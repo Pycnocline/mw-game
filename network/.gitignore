@@ -1,0 +1,5 @@
+/target/
+/state/
+identity.pem
+*.key
+*.pin

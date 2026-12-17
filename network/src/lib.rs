@@ -1,0 +1,40 @@
+//! A headless transport probe. Only the selected connection sends a request.
+#![forbid(unsafe_code)]
+mod client;
+pub mod identity;
+mod server;
+pub mod trust;
+
+pub use client::probe;
+pub use server::Server;
+
+use std::time::Duration;
+
+pub const ALPN: &[u8] = b"mw/1";
+const REQUEST: &[u8; 4] = b"PING";
+const RESPONSE: &[u8; 4] = b"PONG";
+const DEADLINE: Duration = Duration::from_secs(8);
+
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum Mode {
+    Auto,
+    Quic,
+    Tcp,
+}
+
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum Transport {
+    Quic,
+    Tcp,
+}
+
+fn check_quic_protocol(conn: &quinn::Connection) -> anyhow::Result<()> {
+    let details = conn
+        .handshake_data()
+        .and_then(|data| data.downcast::<quinn::crypto::rustls::HandshakeData>().ok());
+    anyhow::ensure!(
+        details.as_ref().and_then(|data| data.protocol.as_deref()) == Some(ALPN),
+        "protocol mismatch"
+    );
+    Ok(())
+}
