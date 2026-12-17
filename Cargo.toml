@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/mw-core", "crates/mw-industry", "apps/mw-simulator"]
+members = ["crates/mw-core", "crates/mw-industry", "crates/mw-factory", "apps/mw-simulator", "apps/mw-demo"]
 resolver = "2"
 
 [workspace.package]
@@ -11,5 +11,6 @@ publish = false
 [workspace.dependencies]
 mw-core = { path = "crates/mw-core" }
 mw-industry = { path = "crates/mw-industry" }
+mw-factory = { path = "crates/mw-factory" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

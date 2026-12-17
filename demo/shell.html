@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>海岬工场 · mw-game</title>
+<style>/*STYLE*/</style>
+<body>
+<canvas id="scene" aria-label="海岬工场第一人称建造场景" tabindex="0"></canvas>
+<div id="shade"></div>
+<div id="hud">
+  <div id="brand" class="row">
+    <svg viewBox="0 0 40 42" aria-hidden="true"><path d="M20 1 38 10 20 19 2 10Z" fill="#ffe29a"/><path d="M2 13 18.6 21.5V41L2 31.5Z" fill="#ffc044"/><path d="M38 13 21.4 21.5V41L38 31.5Z" fill="#ea7e24"/><path d="m8 10 12-6 5 2.5-12 6Z" fill="#fff1c9"/></svg>
+    <div><b>海岬工场</b><small>MW  /  01</small></div>
+    <i></i>
+    <button id="power" data-icon="bolt" title="电源开关 G"></button>
+  </div>
+  <div id="compass" aria-hidden="true"><div id="ticks"></div><div class="pointer"></div></div>
+  <div id="controls" class="row">
+    <div class="row group"><button id="pause" title="暂停或继续 P" aria-label="暂停或继续"></button><button id="speed" title="切换时间倍率 T"></button></div>
+    <button data-panel="orders" class="orders primary" title="订单台 O"><span data-icon="orders"></span>订单台<kbd>O</kbd></button>
+    <button data-panel="world" title="存档和世界" aria-label="存档和世界" data-icon="save"></button>
+    <button data-panel="help" title="操作说明 H" aria-label="操作说明" data-icon="help"></button>
+  </div>
+  <button id="overview" data-panel="orders" aria-label="查看生产订单">
+    <div class="row"><span data-icon="gear" class="yellow"></span><strong id="product">精密齿轮</strong><span id="running"></span></div>
+    <div id="quantity"></div><div class="bar"><div id="ratio"></div></div>
+    <div class="row detail"><span id="eta"></span><span id="moving"></span></div>
+  </button>
+  <div id="aim" hidden></div><div id="target" hidden></div>
+  <div id="flash" role="status" hidden></div>
+  <div id="base">
+    <div id="toolbar" class="row" aria-label="建造栏"></div>
+    <div id="hints"><span><kbd>W A S D</kbd> 移动</span><span>拖动环顾</span><span>左键放置</span><span>右键拆除</span><span><kbd>E</kbd> 检查</span><span><kbd>F</kbd> 飞行</span><span><kbd>L</kbd> 锁定视角</span></div>
+  </div>
+  <div id="flight" hidden></div>
+</div>
+<div id="veil" hidden>
+  <section role="dialog" aria-modal="true" aria-labelledby="heading">
+    <header class="row"><h1 id="heading"></h1><button id="close" data-icon="close" aria-label="关闭"></button></header>
+    <div id="panel"></div>
+  </section>
+</div>
+<div id="boot">正在装载海岬工场…</div>
+<input type="file" accept=".json" id="read" hidden>
+<script>
+'use strict';
+/*SCRIPT*/
+</script>
+</body></html>

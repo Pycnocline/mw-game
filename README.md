@@ -1,12 +1,20 @@
 # mw-game
 
-**v0.2 · M0 工业订单回放器**　[架构草案](docs/0001-industrial-simulation.md) · [验收场景](fixtures/orders/gear-v1.json) · [协作指南](docs/collaboration.md)
+**[进入海岬工场 · 单人试玩指南](demo/README.md)**　[单线工厂规则](docs/0003-factory.md) · [开发路线](ROADMAP.md) · [运行架构](ARCHITECTURE.md)
+
+**M0 工业订单回放器**　[架构草案](docs/0001-industrial-simulation.md) · [验收场景](fixtures/orders/gear-v1.json) · [协作指南](docs/collaboration.md)
 
 开发前请阅读 [协作约定](CONTRIBUTING.md)。先用 Issue 明确验收条件，在任务分支提交，再通过 PR 评审并合入 main。
 
 mw-game 是独立开发的第一人称体素工业沙盒项目。M0 先用一条冲压、运输、装配生产线，验证玩家离开后按不同时间间隔查询，库存、在制品和交期都能对得上。程序在命令行运行，验证生产逻辑时无需图形设备或游戏素材。
 
-## 运行
+## 第一人称试玩
+
+在自动检查的“本地试玩”任务中下载 `mw-demo`，解压后打开 `mw-demo.html`。也可以在安装 `wasm32-unknown-unknown` 目标后执行 `python3 -B demo/build.py`。浏览器在本机运行三维场景和 [M1 工业引擎](crates/mw-factory/src/lib.rs)。
+
+打开示范产线后，用 G 切断总电源，O 查看订单，右键拆管，Z 装回。存档菜单可新建空白工场、导出存档与生产记录。单人试验场只支持一条生产线。完整操作与无画面复核方法见[试玩指南](demo/README.md)。
+
+## M0 命令行回放
 
 在包含根目录 `Cargo.toml` 的目录运行以下命令。使用项目清单指定的 1.85 或更高版本工具链，首次构建需要下载锁文件中的依赖。
 
@@ -82,4 +90,4 @@ cargo test --workspace --locked
 
 [引擎测试](crates/mw-industry/tests/timing.rs)验证停电、同刻观察和时钟上界。[回放测试](apps/mw-simulator/src/replay.rs)针对不同瓶颈，用只保留已发生指令的副本运行至结束，核验当前预测。[命令行测试](apps/mw-simulator/tests/cli.rs)会故意改错期望值、删掉字段、改变批量和时延，验证回放器确实能识别差异。
 
-后续再扩展有限资源与取消订单、存档恢复、数学跳算和多核基准。M0 仅提供回放器，还没有三维客户端或可独立开服的网络服务。计划由单人模式在同一进程内运行模拟，远程联机时由独立服务端负责结算。关机暂停和取消后将已开工批次加工完并转入公共仓库，属于后续实现约定。
+M0 保留为逐事件对照。M1 单线工厂增加有限资源、取消订单及存档恢复。[网络原型](network/README.md)单独验证加密连接。正式联机、数学跳算和多核基准仍待实现。

@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "initial": "{\"version\":1,\"now_ms\":0,\"links\":0,\"supplied\":20000,\"raw\":20000,\"stock\":0,\"collected\":0,\"orders\":[],\"press\":null,\"transit\":[],\"waiting\":[],\"assembly\":null}",
+  "steps": [
+    [0, "links", 16],
+    [0, "links", 19],
+    [0, "links", 23],
+    [0, "links", 31],
+    [0, "order", 10000],
+    [305000, "links", 28],
+    [395000, "links", 31],
+    [1315000, "collect", 0]
+  ],
+  "end_ms": 1315000,
+  "expected": {
+    "now_ms": 1315000,
+    "links": 31,
+    "batch_units": 100,
+    "raw": 10000,
+    "raw_capacity": 30000,
+    "reserved": 0,
+    "available": 10000,
+    "stock": 0,
+    "capacity": 10000,
+    "collected": 10000,
+    "delivered": 10000,
+    "pressing": 0,
+    "press_progress_ms": 0,
+    "assembling": 0,
+    "assembly_progress_ms": 0,
+    "in_transit": 0,
+    "transit_progress_ms": [],
+    "waiting": 0,
+    "blocked_reason": null,
+    "orders": [
+      {
+        "id": 1,
+        "units": 10000,
+        "delivered": 10000,
+        "reserved": 0,
+        "shortage": 0,
+        "status": "complete",
+        "eta_ms": 1315000,
+        "blocked_reason": null
+      }
+    ]
+  }
+}
