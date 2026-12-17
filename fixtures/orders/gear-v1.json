@@ -1,0 +1,954 @@
+{
+  "format": "mw-game/order-replay/v1",
+  "order": {
+    "product": "precision_gear",
+    "units": 10000,
+    "batch_units": 100
+  },
+  "line": {
+    "press_batch_ms": 10000,
+    "transport_ms": 15000,
+    "assembly_batch_ms": 12000,
+    "press_parallel_batches": 1,
+    "assembly_parallel_batches": 1,
+    "input": "unlimited",
+    "warehouse_space": "unlimited",
+    "transport_capacity": "unlimited",
+    "initial_state": "empty",
+    "outage_scope": "press",
+    "power_loss": "pause_and_resume"
+  },
+  "event_order": [
+    "complete_and_arrive",
+    "apply_commands",
+    "allocate_and_start",
+    "observe"
+  ],
+  "cases": [
+    {
+      "name": "continuous",
+      "commands": [],
+      "expected": {
+        "completed_at_ms": 1225000,
+        "checkpoints": [
+          {
+            "at_ms": 0,
+            "pressed": 0,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 0,
+            "pressing": 100,
+            "press_progress_ms": 0,
+            "press_powered": true,
+            "eta_ms": 1225000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 10000,
+            "pressed": 100,
+            "in_transit": 100,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 0,
+            "pressing": 100,
+            "press_progress_ms": 0,
+            "press_powered": true,
+            "eta_ms": 1225000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 25000,
+            "pressed": 200,
+            "in_transit": 100,
+            "waiting": 0,
+            "assembling": 100,
+            "delivered": 0,
+            "pressing": 100,
+            "press_progress_ms": 5000,
+            "press_powered": true,
+            "eta_ms": 1225000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 37000,
+            "pressed": 300,
+            "in_transit": 100,
+            "waiting": 0,
+            "assembling": 100,
+            "delivered": 100,
+            "pressing": 100,
+            "press_progress_ms": 7000,
+            "press_powered": true,
+            "eta_ms": 1225000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 1224000,
+            "pressed": 10000,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 100,
+            "delivered": 9900,
+            "pressing": 0,
+            "press_progress_ms": 0,
+            "press_powered": true,
+            "eta_ms": 1225000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 1225000,
+            "pressed": 10000,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 10000,
+            "pressing": 0,
+            "press_progress_ms": 0,
+            "press_powered": true,
+            "eta_ms": 1225000,
+            "blocked_reason": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "outage_at_buffer_limit",
+      "commands": [
+        {
+          "at_ms": 300000,
+          "kind": "press_off",
+          "seq": 1
+        },
+        {
+          "at_ms": 360000,
+          "kind": "press_on",
+          "seq": 2
+        }
+      ],
+      "expected": {
+        "completed_at_ms": 1225000,
+        "checkpoints": [
+          {
+            "at_ms": 300000,
+            "pressed": 3000,
+            "in_transit": 200,
+            "waiting": 500,
+            "assembling": 100,
+            "delivered": 2200,
+            "pressing": 0,
+            "press_progress_ms": 0,
+            "press_powered": false,
+            "eta_ms": null,
+            "blocked_reason": "press_power_off"
+          },
+          {
+            "at_ms": 385000,
+            "pressed": 3200,
+            "in_transit": 100,
+            "waiting": 0,
+            "assembling": 100,
+            "delivered": 3000,
+            "pressing": 100,
+            "press_progress_ms": 5000,
+            "press_powered": true,
+            "eta_ms": 1225000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 1225000,
+            "pressed": 10000,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 10000,
+            "pressing": 0,
+            "press_progress_ms": 0,
+            "press_powered": true,
+            "eta_ms": 1225000,
+            "blocked_reason": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "outage_past_buffer",
+      "commands": [
+        {
+          "at_ms": 300000,
+          "kind": "press_off",
+          "seq": 1
+        },
+        {
+          "at_ms": 390000,
+          "kind": "press_on",
+          "seq": 2
+        }
+      ],
+      "expected": {
+        "completed_at_ms": 1255000,
+        "checkpoints": [
+          {
+            "at_ms": 300000,
+            "pressed": 3000,
+            "in_transit": 200,
+            "waiting": 500,
+            "assembling": 100,
+            "delivered": 2200,
+            "pressing": 0,
+            "press_progress_ms": 0,
+            "press_powered": false,
+            "eta_ms": null,
+            "blocked_reason": "press_power_off"
+          },
+          {
+            "at_ms": 310000,
+            "pressed": 3000,
+            "in_transit": 100,
+            "waiting": 500,
+            "assembling": 100,
+            "delivered": 2300,
+            "pressing": 0,
+            "press_progress_ms": 0,
+            "press_powered": false,
+            "eta_ms": null,
+            "blocked_reason": "press_power_off"
+          },
+          {
+            "at_ms": 385000,
+            "pressed": 3000,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 3000,
+            "pressing": 0,
+            "press_progress_ms": 0,
+            "press_powered": false,
+            "eta_ms": null,
+            "blocked_reason": "press_power_off"
+          },
+          {
+            "at_ms": 390000,
+            "pressed": 3000,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 3000,
+            "pressing": 100,
+            "press_progress_ms": 0,
+            "press_powered": true,
+            "eta_ms": 1255000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 400000,
+            "pressed": 3100,
+            "in_transit": 100,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 3000,
+            "pressing": 100,
+            "press_progress_ms": 0,
+            "press_powered": true,
+            "eta_ms": 1255000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 415000,
+            "pressed": 3200,
+            "in_transit": 100,
+            "waiting": 0,
+            "assembling": 100,
+            "delivered": 3000,
+            "pressing": 100,
+            "press_progress_ms": 5000,
+            "press_powered": true,
+            "eta_ms": 1255000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 1254000,
+            "pressed": 10000,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 100,
+            "delivered": 9900,
+            "pressing": 0,
+            "press_progress_ms": 0,
+            "press_powered": true,
+            "eta_ms": 1255000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 1255000,
+            "pressed": 10000,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 10000,
+            "pressing": 0,
+            "press_progress_ms": 0,
+            "press_powered": true,
+            "eta_ms": 1255000,
+            "blocked_reason": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "long_outage",
+      "commands": [
+        {
+          "at_ms": 300000,
+          "kind": "press_off",
+          "seq": 1
+        },
+        {
+          "at_ms": 480000,
+          "kind": "press_on",
+          "seq": 2
+        }
+      ],
+      "expected": {
+        "completed_at_ms": 1345000,
+        "checkpoints": [
+          {
+            "at_ms": 385000,
+            "pressed": 3000,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 3000,
+            "pressing": 0,
+            "press_progress_ms": 0,
+            "press_powered": false,
+            "eta_ms": null,
+            "blocked_reason": "press_power_off"
+          },
+          {
+            "at_ms": 480000,
+            "pressed": 3000,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 3000,
+            "pressing": 100,
+            "press_progress_ms": 0,
+            "press_powered": true,
+            "eta_ms": 1345000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 505000,
+            "pressed": 3200,
+            "in_transit": 100,
+            "waiting": 0,
+            "assembling": 100,
+            "delivered": 3000,
+            "pressing": 100,
+            "press_progress_ms": 5000,
+            "press_powered": true,
+            "eta_ms": 1345000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 1345000,
+            "pressed": 10000,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 10000,
+            "pressing": 0,
+            "press_progress_ms": 0,
+            "press_powered": true,
+            "eta_ms": 1345000,
+            "blocked_reason": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "pause_mid_batch",
+      "commands": [
+        {
+          "at_ms": 305000,
+          "kind": "press_off",
+          "seq": 1
+        },
+        {
+          "at_ms": 395000,
+          "kind": "press_on",
+          "seq": 2
+        }
+      ],
+      "expected": {
+        "completed_at_ms": 1255000,
+        "checkpoints": [
+          {
+            "at_ms": 305000,
+            "pressed": 3000,
+            "in_transit": 100,
+            "waiting": 500,
+            "assembling": 100,
+            "delivered": 2300,
+            "pressing": 100,
+            "press_progress_ms": 5000,
+            "press_powered": false,
+            "eta_ms": null,
+            "blocked_reason": "press_power_off"
+          },
+          {
+            "at_ms": 395000,
+            "pressed": 3000,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 3000,
+            "pressing": 100,
+            "press_progress_ms": 5000,
+            "press_powered": true,
+            "eta_ms": 1255000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 399000,
+            "pressed": 3000,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 3000,
+            "pressing": 100,
+            "press_progress_ms": 9000,
+            "press_powered": true,
+            "eta_ms": 1255000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 400000,
+            "pressed": 3100,
+            "in_transit": 100,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 3000,
+            "pressing": 100,
+            "press_progress_ms": 0,
+            "press_powered": true,
+            "eta_ms": 1255000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 415000,
+            "pressed": 3200,
+            "in_transit": 100,
+            "waiting": 0,
+            "assembling": 100,
+            "delivered": 3000,
+            "pressing": 100,
+            "press_progress_ms": 5000,
+            "press_powered": true,
+            "eta_ms": 1255000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 1255000,
+            "pressed": 10000,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 10000,
+            "pressing": 0,
+            "press_progress_ms": 0,
+            "press_powered": true,
+            "eta_ms": 1255000,
+            "blocked_reason": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "same_ms_off_then_on",
+      "commands": [
+        {
+          "at_ms": 305321,
+          "seq": 2,
+          "kind": "press_on"
+        },
+        {
+          "at_ms": 305321,
+          "seq": 1,
+          "kind": "press_off"
+        }
+      ],
+      "expected": {
+        "completed_at_ms": 1225000,
+        "checkpoints": [
+          {
+            "at_ms": 0,
+            "pressed": 0,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 0,
+            "pressing": 100,
+            "press_progress_ms": 0,
+            "press_powered": true,
+            "eta_ms": 1225000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 305320,
+            "pressed": 3000,
+            "in_transit": 100,
+            "waiting": 500,
+            "assembling": 100,
+            "delivered": 2300,
+            "pressing": 100,
+            "press_progress_ms": 5320,
+            "press_powered": true,
+            "eta_ms": 1225000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 305321,
+            "pressed": 3000,
+            "in_transit": 100,
+            "waiting": 500,
+            "assembling": 100,
+            "delivered": 2300,
+            "pressing": 100,
+            "press_progress_ms": 5321,
+            "press_powered": true,
+            "eta_ms": 1225000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 305322,
+            "pressed": 3000,
+            "in_transit": 100,
+            "waiting": 500,
+            "assembling": 100,
+            "delivered": 2300,
+            "pressing": 100,
+            "press_progress_ms": 5322,
+            "press_powered": true,
+            "eta_ms": 1225000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 310000,
+            "pressed": 3100,
+            "in_transit": 200,
+            "waiting": 500,
+            "assembling": 100,
+            "delivered": 2300,
+            "pressing": 100,
+            "press_progress_ms": 0,
+            "press_powered": true,
+            "eta_ms": 1225000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 1225000,
+            "pressed": 10000,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 10000,
+            "pressing": 0,
+            "press_progress_ms": 0,
+            "press_powered": true,
+            "eta_ms": 1225000,
+            "blocked_reason": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "same_ms_on_then_off",
+      "commands": [
+        {
+          "at_ms": 305321,
+          "seq": 2,
+          "kind": "press_off"
+        },
+        {
+          "at_ms": 305321,
+          "seq": 1,
+          "kind": "press_on"
+        },
+        {
+          "at_ms": 395321,
+          "seq": 3,
+          "kind": "press_on"
+        }
+      ],
+      "expected": {
+        "completed_at_ms": 1255000,
+        "checkpoints": [
+          {
+            "at_ms": 0,
+            "pressed": 0,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 0,
+            "pressing": 100,
+            "press_progress_ms": 0,
+            "press_powered": true,
+            "eta_ms": 1225000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 305320,
+            "pressed": 3000,
+            "in_transit": 100,
+            "waiting": 500,
+            "assembling": 100,
+            "delivered": 2300,
+            "pressing": 100,
+            "press_progress_ms": 5320,
+            "press_powered": true,
+            "eta_ms": 1225000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 305321,
+            "pressed": 3000,
+            "in_transit": 100,
+            "waiting": 500,
+            "assembling": 100,
+            "delivered": 2300,
+            "pressing": 100,
+            "press_progress_ms": 5321,
+            "press_powered": false,
+            "eta_ms": null,
+            "blocked_reason": "press_power_off"
+          },
+          {
+            "at_ms": 305322,
+            "pressed": 3000,
+            "in_transit": 100,
+            "waiting": 500,
+            "assembling": 100,
+            "delivered": 2300,
+            "pressing": 100,
+            "press_progress_ms": 5321,
+            "press_powered": false,
+            "eta_ms": null,
+            "blocked_reason": "press_power_off"
+          },
+          {
+            "at_ms": 385000,
+            "pressed": 3000,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 3000,
+            "pressing": 100,
+            "press_progress_ms": 5321,
+            "press_powered": false,
+            "eta_ms": null,
+            "blocked_reason": "press_power_off"
+          },
+          {
+            "at_ms": 395321,
+            "pressed": 3000,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 3000,
+            "pressing": 100,
+            "press_progress_ms": 5321,
+            "press_powered": true,
+            "eta_ms": 1255000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 399999,
+            "pressed": 3000,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 3000,
+            "pressing": 100,
+            "press_progress_ms": 9999,
+            "press_powered": true,
+            "eta_ms": 1255000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 400000,
+            "pressed": 3100,
+            "in_transit": 100,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 3000,
+            "pressing": 100,
+            "press_progress_ms": 0,
+            "press_powered": true,
+            "eta_ms": 1255000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 1255000,
+            "pressed": 10000,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 10000,
+            "pressing": 0,
+            "press_progress_ms": 0,
+            "press_powered": true,
+            "eta_ms": 1255000,
+            "blocked_reason": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "power_off_after_pressing",
+      "commands": [
+        {
+          "at_ms": 1000001,
+          "seq": 1,
+          "kind": "press_off"
+        }
+      ],
+      "expected": {
+        "completed_at_ms": 1225000,
+        "checkpoints": [
+          {
+            "at_ms": 999999,
+            "pressed": 9900,
+            "in_transit": 100,
+            "waiting": 1600,
+            "assembling": 100,
+            "delivered": 8100,
+            "pressing": 100,
+            "press_progress_ms": 9999,
+            "press_powered": true,
+            "eta_ms": 1225000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 1000000,
+            "pressed": 10000,
+            "in_transit": 200,
+            "waiting": 1600,
+            "assembling": 100,
+            "delivered": 8100,
+            "pressing": 0,
+            "press_progress_ms": 0,
+            "press_powered": true,
+            "eta_ms": 1225000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 1000001,
+            "pressed": 10000,
+            "in_transit": 200,
+            "waiting": 1600,
+            "assembling": 100,
+            "delivered": 8100,
+            "pressing": 0,
+            "press_progress_ms": 0,
+            "press_powered": false,
+            "eta_ms": 1225000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 1015000,
+            "pressed": 10000,
+            "in_transit": 0,
+            "waiting": 1700,
+            "assembling": 100,
+            "delivered": 8200,
+            "pressing": 0,
+            "press_progress_ms": 0,
+            "press_powered": false,
+            "eta_ms": 1225000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 1225000,
+            "pressed": 10000,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 10000,
+            "pressing": 0,
+            "press_progress_ms": 0,
+            "press_powered": false,
+            "eta_ms": 1225000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 1230000,
+            "pressed": 10000,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 10000,
+            "pressing": 0,
+            "press_progress_ms": 0,
+            "press_powered": false,
+            "eta_ms": 1225000,
+            "blocked_reason": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "repeated_press_off",
+      "commands": [
+        {
+          "at_ms": 7123,
+          "seq": 1,
+          "kind": "press_off"
+        },
+        {
+          "at_ms": 7123,
+          "seq": 2,
+          "kind": "press_off"
+        },
+        {
+          "at_ms": 12345,
+          "seq": 3,
+          "kind": "press_off"
+        },
+        {
+          "at_ms": 45678,
+          "seq": 4,
+          "kind": "press_off"
+        },
+        {
+          "at_ms": 97123,
+          "seq": 5,
+          "kind": "press_on"
+        }
+      ],
+      "expected": {
+        "completed_at_ms": 1315000,
+        "checkpoints": [
+          {
+            "at_ms": 0,
+            "pressed": 0,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 0,
+            "pressing": 100,
+            "press_progress_ms": 0,
+            "press_powered": true,
+            "eta_ms": 1225000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 7123,
+            "pressed": 0,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 0,
+            "pressing": 100,
+            "press_progress_ms": 7123,
+            "press_powered": false,
+            "eta_ms": null,
+            "blocked_reason": "press_power_off"
+          },
+          {
+            "at_ms": 12345,
+            "pressed": 0,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 0,
+            "pressing": 100,
+            "press_progress_ms": 7123,
+            "press_powered": false,
+            "eta_ms": null,
+            "blocked_reason": "press_power_off"
+          },
+          {
+            "at_ms": 45678,
+            "pressed": 0,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 0,
+            "pressing": 100,
+            "press_progress_ms": 7123,
+            "press_powered": false,
+            "eta_ms": null,
+            "blocked_reason": "press_power_off"
+          },
+          {
+            "at_ms": 97123,
+            "pressed": 0,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 0,
+            "pressing": 100,
+            "press_progress_ms": 7123,
+            "press_powered": true,
+            "eta_ms": 1315000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 99999,
+            "pressed": 0,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 0,
+            "pressing": 100,
+            "press_progress_ms": 9999,
+            "press_powered": true,
+            "eta_ms": 1315000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 100000,
+            "pressed": 100,
+            "in_transit": 100,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 0,
+            "pressing": 100,
+            "press_progress_ms": 0,
+            "press_powered": true,
+            "eta_ms": 1315000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 115000,
+            "pressed": 200,
+            "in_transit": 100,
+            "waiting": 0,
+            "assembling": 100,
+            "delivered": 0,
+            "pressing": 100,
+            "press_progress_ms": 5000,
+            "press_powered": true,
+            "eta_ms": 1315000,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 1315000,
+            "pressed": 10000,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 10000,
+            "pressing": 0,
+            "press_progress_ms": 0,
+            "press_powered": true,
+            "eta_ms": 1315000,
+            "blocked_reason": null
+          }
+        ]
+      }
+    }
+  ]
+}
