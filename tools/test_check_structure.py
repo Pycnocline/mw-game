@@ -38,6 +38,15 @@ class SourceTests(unittest.TestCase):
         self.assertFalse(list(checks.source_errors(Path("demo/machines.js"), b"ctx.restore()")))
         self.assertFalse(list(checks.source_errors(Path("demo/interface.js"), b"c.getContext('2d')")))
 
+    def test_client_build_directory_exclusion_is_scoped(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for prefix in ("client", "client/src"):
+                output = root / prefix / "target"
+                output.mkdir(parents=True)
+                (output / "file.rs").touch()
+            self.assertEqual(list(checks.entries(root)), [root / "client/src/target/file.rs"])
+
 
 class PackageTests(unittest.TestCase):
     root = Path.cwd().resolve()
@@ -63,6 +72,41 @@ class PackageTests(unittest.TestCase):
             self.assertTrue(checks.dependency_error("mw-factory", other, self.root))
         self.assertTrue(checks.dependency_error("mw-core", dict(dep, name="window"), self.root))
 
+    def test_graphics_api_is_private_to_the_backend(self):
+        for name in ("wgpu", "egui-wgpu"):
+            dep = {"name": name, "rename": "glam", "kind": None, "source": "registry+index",
+                   "optional": True, "target": "cfg(windows)"}
+            for owner in checks.PACKAGES:
+                error = checks.dependency_error(owner, dep, self.root)
+                self.assertEqual(error is None, owner == "mw-graphics", (owner, name))
+        backend = {"name": "mw-graphics", "kind": None, "path": self.root / "client/graphics"}
+        self.assertIsNone(checks.dependency_error("mw-desktop", backend, self.root))
+        self.assertTrue(checks.dependency_error("mw-scene", backend, self.root))
+        self.assertTrue(checks.dependency_error("mw-graphics", dict(dep, name="winit"), self.root))
+
+    def test_locked_runtime_leak_via_a_specific_helper_version(self):
+        for owner in ("mw-scene", "mw-factory", "mw-core"):
+            root = {"name": owner, "version": "1", "dependencies": ["helper 1"]}
+            packages = [
+                root,
+                {"name": "helper", "version": "1"},
+                {"name": "helper", "version": "2", "dependencies": ["wgpu", "bevy_tasks"]},
+                {"name": "mw-graphics", "version": "1", "dependencies": ["wgpu"]},
+                {"name": "mw-desktop", "version": "1", "dependencies": ["mw-graphics"]},
+            ]
+            self.assertFalse(list(checks.locked_errors(packages)))
+            root["dependencies"] = ["helper 2"]
+            self.assertEqual(len(list(checks.locked_errors(packages))), 2)
+
+    def test_scene_cannot_borrow_a_nested_package_entry(self):
+        client = self.root / "client"
+        package = {"name": "mw-scene", "manifest_path": client / "Cargo.toml", "dependencies": [],
+                   "targets": [{"name": "lib", "src_path": client / "graphics/src/lib.rs"}]}
+        self.assertTrue(list(checks.package_errors(package, client, self.root)))
+        package["targets"][0]["src_path"] = client / "src/lib.rs"
+        self.assertFalse(list(checks.package_errors(package, client, self.root)))
+        self.assertTrue(list(checks.package_errors(package, self.root, self.root)))
+
     def test_unknown_misplaced_and_cross_workspace_members(self):
         package = {"name": "mw-core", "manifest_path": self.root / "crates/mw-core/Cargo.toml",
                    "targets": [], "dependencies": []}
@@ -75,18 +119,21 @@ class PackageTests(unittest.TestCase):
         self.assertTrue(errors(targets=[{"name": "other", "src_path": self.root / "other.rs"}]))
 
     def test_real_metadata_includes_renamed_target_and_unlisted_manifest(self):
-        # 无外部依赖的两个临时工作区，无需下载任何包。
+        # 无外部依赖的三个临时工作区，无需下载任何包。
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder).resolve()
             (root / "Cargo.toml").write_text('[workspace]\nmembers=["crates/*"]\nresolver="2"\n')
             for name, path in (("mw-core", "crates/mw-core"), ("mw-industry", "crates/mw-industry"),
-                               ("mw-network", "network")):
+                               ("mw-network", "network"), ("mw-scene", "client"),
+                               ("mw-desktop", "client/desktop"), ("mw-graphics", "client/graphics")):
                 module = root / path
                 (module / "src").mkdir(parents=True)
                 (module / "src/lib.rs").touch()
                 text = f'[package]\nname="{name}"\nversion="0.1.0"\nedition="2021"\n'
                 if name == "mw-network":
                     text += "[workspace]\n"
+                if name == "mw-scene":
+                    text += '[workspace]\nmembers=["desktop","graphics"]\n'
                 if name == "mw-core":
                     text += ('[target."cfg(windows)".dependencies]\n'
                              'alias={package="mw-industry",path="../mw-industry",optional=true}\n')

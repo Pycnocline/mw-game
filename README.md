@@ -1,6 +1,6 @@
 # mw-game
 
-**[进入海岬工场 · 单人试玩指南](demo/README.md)**　[单线工厂规则](docs/0003-factory.md) · [开发路线](ROADMAP.md) · [运行架构](ARCHITECTURE.md)
+**[海岬工场 · 桌面试玩](client/README.md)**　[单线工厂规则](docs/0003-factory.md) · [开发路线](ROADMAP.md) · [运行架构](ARCHITECTURE.md)
 
 **M0 工业订单回放器**　[架构草案](docs/0001-industrial-simulation.md) · [验收场景](fixtures/orders/gear-v1.json) · [协作指南](docs/collaboration.md)
 
@@ -8,7 +8,11 @@
 
 mw-game 是独立开发的第一人称体素工业沙盒项目。M0 先用一条冲压、运输、装配生产线，验证玩家离开后按不同时间间隔查询，库存、在制品和交期都能对得上。程序在命令行运行，验证生产逻辑时无需图形设备或游戏素材。
 
-## 第一人称试玩
+## 第一人称桌面试玩
+
+在“桌面试玩”任务中下载 `mw-windows-x64` 或 `mw-macos-arm64`。解压运行，点击画面后左键拆管，按 O 查看交期，再按 Esc 返回并用 Z 撤销。也可在 `client` 目录运行 `cargo run --release --locked -p mw-desktop`。详细步骤见[桌面指南](client/README.md)。
+
+## 早期浏览器原型
 
 在自动检查的“本地试玩”任务中下载 `mw-demo`，解压后打开 `mw-demo.html`。也可以在安装 `wasm32-unknown-unknown` 目标后执行 `python3 -B demo/build.py`。浏览器在本机运行三维场景和 [M1 工业引擎](crates/mw-factory/src/lib.rs)。
 

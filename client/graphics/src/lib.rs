@@ -1,0 +1,184 @@
+//! GPU ownership ends here. Render inputs borrow a complete, read-only scene.
+mod capture;
+mod device;
+mod geometry;
+mod pipeline;
+
+use device::Screen;
+use geometry::{cube_mesh, Batch, Camera};
+use mw_scene::scene::Frame;
+use pipeline::{depth_attachment, Passes};
+use std::path::Path;
+use wgpu::*;
+
+pub struct Renderer {
+    screen: Screen,
+    pipelines: Passes,
+    mesh: Buffer,
+    revision: Option<u64>,
+    landscape: Batch,
+    casters: Batch,
+    structures: Batch,
+    moving: Batch,
+    hud: egui_wgpu::Renderer,
+}
+
+impl Renderer {
+    pub fn window(
+        target: impl Into<SurfaceTarget<'static>>,
+        size: [u32; 2],
+        compat: bool,
+    ) -> Result<Self, String> {
+        Self::new(Screen::open(Some(target.into()), size, compat)?)
+    }
+
+    pub fn offscreen(size: [u32; 2], compat: bool) -> Result<Self, String> {
+        Self::new(Screen::open(None, size, compat)?)
+    }
+
+    fn new(screen: Screen) -> Result<Self, String> {
+        let device = &screen.device;
+        device.push_error_scope(ErrorFilter::Validation);
+        let pipelines = Passes::new(device, screen.format, screen.samples);
+        let mesh = cube_mesh(device);
+        let hud = egui_wgpu::Renderer::new(device, screen.format, None, 1, true);
+        if let Some(err) = pollster::block_on(device.pop_error_scope()) {
+            return Err(err.to_string());
+        }
+        Ok(Self {
+            screen,
+            pipelines,
+            mesh,
+            hud,
+            revision: None,
+            landscape: Batch::default(),
+            casters: Batch::default(),
+            structures: Batch::default(),
+            moving: Batch::default(),
+        })
+    }
+
+    pub fn resize(&mut self, size: [u32; 2]) {
+        self.screen.resize(size);
+    }
+
+    fn scene(&mut self, encoder: &mut CommandEncoder, frame: &Frame<'_>, target: &TextureView) {
+        let s = &self.screen;
+        let p = &self.pipelines;
+        let camera = Camera::new(frame, s.size, s.format.is_srgb());
+        s.queue
+            .write_buffer(&p.camera, 0, bytemuck::bytes_of(&camera));
+        if self.revision.is_none() {
+            self.landscape.upload(&s.device, &s.queue, frame.landscape);
+            let casters: Vec<_> = frame
+                .landscape
+                .iter()
+                .copied()
+                .filter(|c| c.glow >= 0. && c.center[1] < 14.)
+                .collect();
+            self.casters.upload(&s.device, &s.queue, &casters);
+        }
+        if self.revision != Some(frame.revision) {
+            self.structures
+                .upload(&s.device, &s.queue, frame.structures);
+            self.revision = Some(frame.revision);
+            let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
+                label: Some("sunlight"),
+                color_attachments: &[],
+                depth_stencil_attachment: depth_attachment(&p.shadow, StoreOp::Store),
+                ..Default::default()
+            });
+            pass.set_pipeline(&p.depth);
+            pass.set_bind_group(0, &p.global, &[]);
+            pass.set_vertex_buffer(0, self.mesh.slice(..));
+            self.casters.draw(&mut pass);
+            self.structures.draw(&mut pass);
+        }
+        self.moving.upload(&s.device, &s.queue, frame.moving);
+        let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
+            label: Some("coast"),
+            color_attachments: &[Some(RenderPassColorAttachment {
+                view: s.color.as_ref().unwrap_or(target),
+                resolve_target: s.color.as_ref().map(|_| target),
+                ops: Operations {
+                    load: LoadOp::Clear(Color::BLACK),
+                    store: if s.color.is_some() {
+                        StoreOp::Discard
+                    } else {
+                        StoreOp::Store
+                    },
+                },
+            })],
+            depth_stencil_attachment: depth_attachment(&s.depth, StoreOp::Discard),
+            ..Default::default()
+        });
+        pass.set_pipeline(&p.sky);
+        pass.set_bind_group(0, &p.global, &[]);
+        pass.draw(0..3, 0..1);
+        pass.set_pipeline(&p.terrain);
+        pass.set_bind_group(1, &p.sampling, &[]);
+        pass.set_vertex_buffer(0, self.mesh.slice(..));
+        self.structures.draw(&mut pass);
+        self.moving.draw(&mut pass);
+        self.landscape.draw(&mut pass);
+    }
+
+    pub fn draw(
+        &mut self,
+        frame: &Frame<'_>,
+        ctx: &egui::Context,
+        out: egui::FullOutput,
+        file: Option<&Path>,
+    ) -> Result<(), String> {
+        let s = &self.screen;
+        for (id, delta) in &out.textures_delta.set {
+            self.hud.update_texture(&s.device, &s.queue, *id, delta);
+        }
+        let present = s.acquire()?;
+        let snapshot = file.map(|_| capture::texture(&s.device, s.size));
+        if let Some(texture) = snapshot
+            .as_ref()
+            .or_else(|| present.as_ref().map(|p| &p.texture))
+        {
+            let target = texture.create_view(&Default::default());
+            let mut encoder = s.device.create_command_encoder(&Default::default());
+            self.scene(&mut encoder, frame, &target);
+            let s = &self.screen;
+            let screen = egui_wgpu::ScreenDescriptor {
+                size_in_pixels: s.size,
+                pixels_per_point: out.pixels_per_point,
+            };
+            let paint = ctx.tessellate(out.shapes, out.pixels_per_point);
+            let extra = self
+                .hud
+                .update_buffers(&s.device, &s.queue, &mut encoder, &paint, &screen);
+            {
+                let pass = encoder.begin_render_pass(&RenderPassDescriptor {
+                    label: Some("hud"),
+                    color_attachments: &[Some(RenderPassColorAttachment {
+                        view: &target,
+                        resolve_target: None,
+                        ops: Operations {
+                            load: LoadOp::Load,
+                            store: StoreOp::Store,
+                        },
+                    })],
+                    ..Default::default()
+                });
+                self.hud
+                    .render(&mut pass.forget_lifetime(), &paint, &screen);
+            }
+            s.queue.submit(extra.into_iter().chain([encoder.finish()]));
+            if let Some(p) = present {
+                p.present();
+            }
+            if let (Some(image), Some(path)) = (snapshot, file) {
+                capture::save(&s.device, &s.queue, &image, path)?;
+            }
+        }
+        for id in out.textures_delta.free {
+            self.hud.free_texture(&id);
+        }
+        Ok(())
+    }
+}

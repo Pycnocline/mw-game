@@ -1,2 +1,5 @@
 /target/
 .DS_Store
+/client/target/
+/client/package/
+/client/MW.app/

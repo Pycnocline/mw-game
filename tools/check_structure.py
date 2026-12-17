@@ -1,12 +1,13 @@
-"""离线核对源文件规模、实际清单位置和直接依赖。"""
+"""离线核对源文件规模、实际清单位置、直接依赖和锁定的客户端依赖。"""
 
 import json
 from pathlib import Path
 import re
 import subprocess
 import sys
+import tomllib
 
-from project_files import ROOT, entries
+from project_files import ROOT, WORKSPACES, entries
 
 MAX_LINES = 300
 MAX_BYTES = 24 * 1024
@@ -26,8 +27,17 @@ PACKAGES = {
         "anyhow", "aws-lc-rs", "quinn", "rcgen", "rustls", "tempfile", "tokio",
         "tokio-rustls", "webpki-roots",
     }),
+    "mw-scene": ("client", {"mw-factory", "glam", "serde", "serde_json"}),
+    "mw-graphics": ("client/graphics", {
+        "mw-scene", "wgpu", "egui-wgpu", "egui", "bytemuck", "glam", "pollster", "png",
+    }),
+    "mw-desktop": ("client/desktop", {
+        "mw-scene", "mw-graphics", "egui", "egui-winit", "winit", "bevy_tasks", "glam", "serde_json",
+    }),
 }
 TEST_ONLY = {"mw-factory": {"mw-industry"}}
+CLIENT_RUNTIME = {"mw-graphics", "mw-desktop"}
+CLIENT_ONLY = CLIENT_RUNTIME | {"mw-scene", "wgpu", "egui", "winit", "ash", "metal", "naga"}
 
 
 def source_errors(path, data):
@@ -66,6 +76,11 @@ def dependency_error(owner, dep, root):
     return None
 
 
+def closest_directory(path, candidates):
+    return max((p for p in candidates if path.is_relative_to(p)),
+               key=lambda p: len(p.parts), default=None)
+
+
 def package_errors(package, workspace, root):
     name = package["name"]
     manifest = Path(package["manifest_path"]).resolve()
@@ -73,11 +88,13 @@ def package_errors(package, workspace, root):
         yield f"{manifest} 未登记模块 {name}"
         return
     directory = root / PACKAGES[name][0]
-    expected_workspace = root / "network" if name == "mw-network" else root
+    expected_workspace = closest_directory(directory, (root / w for w in WORKSPACES))
     if manifest != directory / "Cargo.toml" or workspace != expected_workspace:
         yield f"{manifest} 模块 {name} 的工作区或目录错误，应位于 {directory}"
     for target in package["targets"]:
-        if not Path(target["src_path"]).resolve().is_relative_to(directory):
+        src = Path(target["src_path"]).resolve()
+        # 场景包位于工作区根，不能借用下级独立包的源码作为自己的入口。
+        if closest_directory(src, (root / p for p, _ in PACKAGES.values())) != directory:
             yield f"{manifest} 目标 {target['name']} 的入口位于模块之外"
     # 包括所有目标、可选、开发和构建依赖，不能只检查当前主机启用的功能。
     for dep in package["dependencies"]:
@@ -86,9 +103,34 @@ def package_errors(package, workspace, root):
             yield f"{manifest} {error}"
 
 
+def locked_errors(packages):
+    # 锁文件只在有同名包时给依赖附加版本或来源。保留精确引用，避免串到别的版本。
+    edges = {}
+    for package in packages:
+        name = package["name"]
+        versioned = f"{name} {package['version']}"
+        edges[name] = edges[versioned] = package.get("dependencies", [])
+        if "source" in package:
+            edges[f"{versioned} ({package['source']})"] = edges[name]
+    for owner in sorted((edges.keys() & PACKAGES.keys()) - CLIENT_RUNTIME):
+        stack = list(edges[owner])
+        seen = set()
+        while stack:
+            dep = stack.pop()
+            if dep in seen:
+                continue
+            seen.add(dep)
+            name = dep.split()[0]
+            if name in CLIENT_ONLY or name.startswith(("bevy_", "wgpu-", "egui-")):
+                yield f"{owner} 的依赖树包含客户端运行或图形库 {name}"
+            else:
+                stack.extend(edges[dep])
+
+
 def workspace_errors(root, manifests):
     found = set()
-    for folder in (root, root / "network"):
+    for workspace in WORKSPACES:
+        folder = root / workspace
         output = subprocess.check_output([
             "cargo", "metadata", "--format-version=1", "--no-deps", "--offline", "--locked",
         ], cwd=folder)
@@ -107,7 +149,7 @@ def main():
     for path in entries(ROOT):
         if path.is_symlink():
             relative = path.relative_to(ROOT)
-            if relative.parts[0] in {"apps", "crates", "network", "demo", "tools"} or path.suffix.lower() in SOURCE:
+            if relative.parts[0] in {"apps", "crates", "network", "client", "demo", "tools"} or path.suffix.lower() in SOURCE:
                 errors.append(f"{relative} 源码和模块目录不可使用符号链接")
             continue
         if path.name == "Cargo.toml":
@@ -116,10 +158,14 @@ def main():
             count += 1
             errors.extend(source_errors(path.relative_to(ROOT), path.read_bytes()))
     errors.extend(workspace_errors(ROOT, manifests))
+    for workspace in WORKSPACES:
+        lock = ROOT / workspace / "Cargo.lock"
+        with lock.open("rb") as file:
+            errors.extend(f"{lock} {error}" for error in locked_errors(tomllib.load(file)["package"]))
     if errors:
         print("\n".join(errors), file=sys.stderr)
         return 1
-    print(f"已检查 {count} 个源文件和两个工作区的模块边界。")
+    print(f"已检查 {count} 个源文件和 {len(WORKSPACES)} 个工作区的模块边界。")
     return 0
 
 

@@ -1,0 +1,16 @@
+[package]
+name = "mw-graphics"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+mw-scene.workspace = true
+wgpu = "24.0.1"
+egui-wgpu = "0.31.1"
+egui.workspace = true
+bytemuck = {version="1", features=["derive"]}
+glam.workspace = true
+pollster = "0.4"
+png = "0.17"
