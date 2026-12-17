@@ -4,16 +4,15 @@ import argparse
 import hashlib
 import html
 import json
-import os
 from pathlib import Path
 import re
 import sys
 import unicodedata
 from urllib.parse import unquote
 
-ROOT = Path(__file__).resolve().parents[1]
+from project_files import ROOT, WORKSPACES, entries
+
 RULES = ROOT / "tools/name-rules.sha256"
-WORKSPACES = (Path("."), Path("network"))
 
 
 def read_rules(path):
@@ -66,17 +65,7 @@ def check(label, text, rules):
 
 
 def project_files():
-    for folder, dirs, files in os.walk(ROOT):
-        relative = Path(folder).relative_to(ROOT)
-        excluded = {".git", "__pycache__"}
-        if relative in WORKSPACES:
-            excluded.add("target")
-        # 在递归前剪枝，其他路径下的同名目录仍按源码检查。
-        dirs[:] = sorted(set(dirs) - excluded)
-        for filename in sorted(files):
-            path = Path(folder) / filename
-            if not path.is_symlink() and path.is_file():
-                yield path
+    return (path for path in entries(ROOT) if not path.is_symlink())
 
 
 def project(rules):
@@ -101,7 +90,7 @@ def project(rules):
         except UnicodeDecodeError:
             continue
         if automation and label == "workflows/naming.yml":
-            text = re.sub(r"\$[A-Z]+_EVENT_PATH\b", "", text)
+            text = re.sub(r"\$[A-Z]+_EVENT_(?:NAME|PATH)\b", "", text)
         count += check(label, text, rules)
     return count
 

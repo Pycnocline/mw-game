@@ -1,4 +1,4 @@
-name: 独立命名
+name: 命名与结构
 on:
   pull_request:
     types: [opened, reopened, synchronize, edited]
@@ -24,5 +24,12 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - run: python3 -B -m unittest discover -s tools
       - run: python3 -B tools/check_names.py --event "$GITHUB_EVENT_PATH"
+      - name: 检查单文件规模与模块边界
+        run: |
+          case "$GITHUB_EVENT_NAME" in
+            pull_request|push)
+              python3 -B -m unittest discover -s tools
+              python3 -B tools/check_structure.py
+              ;;
+          esac
