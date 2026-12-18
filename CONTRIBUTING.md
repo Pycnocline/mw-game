@@ -102,6 +102,7 @@ python3 -B -m unittest discover -s tools
 | `mw-economy` | 无 |
 | `mw-runtime` | `mw-save`、`mw-migrate`、可选 `mw-telemetry` |
 | `mw-mod-power` | `mw-runtime`、`mw-power`、`mw-power-opt` |
+| `mw-mod-structure` | `mw-runtime`、`mw-structure`、`mw-world`、`mw-content` |
 | `mw-headless` | `mw-runtime`、`mw-mod-power`、`mw-save`、`mw-world` |
 | `mw-network` | 无，使用独立工作区 |
 | `mw-scene` | `mw-factory`、`mw-player`、`mw-world`，位于客户端工作区 |

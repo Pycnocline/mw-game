@@ -11,6 +11,7 @@ publish = false
 [workspace.dependencies]
 mw-runtime = { path = "crates/mw-runtime" }
 mw-mod-power = { path = "crates/mw-mod-power" }
+mw-mod-structure = { path = "crates/mw-mod-structure" }
 mw-genome = { path = "crates/mw-genome" }
 mw-rites = { path = "crates/mw-rites" }
 mw-core = { path = "crates/mw-core" }

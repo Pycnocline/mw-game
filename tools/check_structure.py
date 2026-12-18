@@ -80,6 +80,7 @@ PACKAGES = {
     "mw-economy": ("crates/mw-economy", {"serde", "serde_json"}),
     "mw-runtime": ("crates/mw-runtime", {"mw-save", "mw-migrate", "mw-telemetry", "rayon"}),
     "mw-mod-power": ("crates/mw-mod-power", {"mw-runtime", "mw-power", "mw-power-opt"}),
+    "mw-mod-structure": ("crates/mw-mod-structure", {"mw-runtime", "mw-structure", "mw-world", "mw-content"}),
     "mw-headless": ("apps/mw-headless", {"mw-runtime", "mw-mod-power", "mw-save", "mw-world"}),
     "mw-network": ("network", {
         "anyhow", "aws-lc-rs", "quinn", "rcgen", "rustls", "tempfile", "tokio",

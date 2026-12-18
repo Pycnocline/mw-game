@@ -394,6 +394,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-structure"
+version = "0.2.0"
+dependencies = [
+ "mw-content",
+ "mw-runtime",
+ "mw-structure",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-oredist"
 version = "0.2.0"
 dependencies = [
