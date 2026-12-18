@@ -133,27 +133,6 @@ def workbench_side():
     return img
 
 
-def chest_front():
-    img = noise_tile(RAMPS["wood"], 371, contrast=0.5)
-    for x in range(TILE):
-        img.putpixel((x, 0), RAMPS["bark"][0])
-        img.putpixel((x, 15), RAMPS["bark"][0])
-        img.putpixel((x, 6), RAMPS["bark"][0])
-    for x in range(6, 10):
-        for y in range(5, 9):
-            img.putpixel((x, y), STEEL[3 if y < 7 else 1])
-    return img
-
-
-def chest_side():
-    img = noise_tile(RAMPS["wood"], 372, contrast=0.5)
-    for x in range(TILE):
-        img.putpixel((x, 0), RAMPS["bark"][0])
-        img.putpixel((x, 15), RAMPS["bark"][0])
-        img.putpixel((x, 6), RAMPS["bark"][0])
-    return img
-
-
 def tank_side():
     img = casing(16, "side").image()
     for y in range(3, 13):
@@ -198,8 +177,6 @@ def extra_tiles():
              "specialty_frost_moss": frost_moss(), "torch": torch(),
              "furnace_front": furnace_front(), "furnace_side": noise_tile(RAMPS["slate"], 352, bias=-0.1),
              "workbench_top": workbench_top(), "workbench_side": workbench_side(),
-             "chest_front": chest_front(), "chest_side": chest_side(),
-             "chest_top": noise_tile(RAMPS["wood"], 373, contrast=0.5),
              "tank_side": tank_side(), "tank_top": casing(16, "top").image()}
     for i in range(5):
         tiles[f"ore_root_{i}"] = ore_root(i)

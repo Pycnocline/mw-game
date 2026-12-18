@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from pack_crate import crate_tiles
 from pack_extra import extra_tiles, tube_tiles
 from pack_font import build as build_font
 from pack_gui import gui_tiles
@@ -39,10 +40,10 @@ def generate(out, size=16):
     small_machines = machine_tiles(TILE)  # 16 px copies feed the item icons
     for name, img in legacy.items():
         save(upscale(img, k), out / "textures" / "block" / (name + ".png"))
-    for name, img in {**machine_tiles(size), **tube_tiles(size)}.items():
+    for name, img in {**machine_tiles(size), **tube_tiles(size), **crate_tiles(size)}.items():
         save(img, out / "textures" / "block" / (name + ".png"))
     save(upscale(water_frames(), k), out / "textures" / "block" / "water.png")
-    icon_tiles = {**legacy, **small_machines, **tube_tiles(TILE)}
+    icon_tiles = {**legacy, **small_machines, **tube_tiles(TILE), **crate_tiles(TILE)}
     for name, img in {**item_icons(icon_tiles), **vault_icons(icon_tiles)}.items():
         save(upscale(img, k), out / "textures" / "item" / (name + ".png"))
     for name, img in gui_tiles().items():
