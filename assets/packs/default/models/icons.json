@@ -1,0 +1,982 @@
+{
+  "format": 1,
+  "cell": 16,
+  "icons": [
+    {
+      "key": "base:assembler",
+      "texture": "item/assembler"
+    },
+    {
+      "key": "base:battery",
+      "texture": "item/battery"
+    },
+    {
+      "key": "base:bucket",
+      "texture": "item/bucket"
+    },
+    {
+      "key": "base:bucket_bitumen",
+      "texture": "item/bucket_bitumen"
+    },
+    {
+      "key": "base:bucket_crude_oil",
+      "texture": "item/bucket_crude_oil"
+    },
+    {
+      "key": "base:bucket_heavy_oil",
+      "texture": "item/bucket_heavy_oil"
+    },
+    {
+      "key": "base:bucket_hydrogen",
+      "texture": "item/bucket_hydrogen"
+    },
+    {
+      "key": "base:bucket_naphtha",
+      "texture": "item/bucket_naphtha"
+    },
+    {
+      "key": "base:bucket_oxygen",
+      "texture": "item/bucket_oxygen"
+    },
+    {
+      "key": "base:bucket_residue_k3",
+      "texture": "item/bucket_residue_k3"
+    },
+    {
+      "key": "base:bucket_water",
+      "texture": "item/bucket_water"
+    },
+    {
+      "key": "base:bulk_core",
+      "texture": "item/bulk_core"
+    },
+    {
+      "key": "base:cable",
+      "texture": "item/cable"
+    },
+    {
+      "key": "base:charcoal",
+      "texture": "item/charcoal"
+    },
+    {
+      "key": "base:chest",
+      "texture": "item/chest"
+    },
+    {
+      "key": "base:chest_copper",
+      "texture": "item/chest_copper"
+    },
+    {
+      "key": "base:chest_iron",
+      "texture": "item/chest_iron"
+    },
+    {
+      "key": "base:circuit",
+      "texture": "item/circuit"
+    },
+    {
+      "key": "base:coal",
+      "texture": "item/coal"
+    },
+    {
+      "key": "base:cobble",
+      "texture": "item/cobble"
+    },
+    {
+      "key": "base:cooler_t2",
+      "texture": "item/cooler_t2"
+    },
+    {
+      "key": "base:cooling_rack",
+      "texture": "item/cooling_rack"
+    },
+    {
+      "key": "base:copper_dust",
+      "texture": "item/copper_dust"
+    },
+    {
+      "key": "base:copper_ingot",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:copper_ore",
+      "texture": "item/copper_ore"
+    },
+    {
+      "key": "base:copper_pick",
+      "texture": "item/copper_pick"
+    },
+    {
+      "key": "base:copper_plate",
+      "texture": "item/copper_plate"
+    },
+    {
+      "key": "base:copper_rod",
+      "texture": "item/copper_rod"
+    },
+    {
+      "key": "base:crusher",
+      "texture": "item/crusher"
+    },
+    {
+      "key": "base:dirt",
+      "texture": "item/dirt"
+    },
+    {
+      "key": "base:electrolyzer_t1",
+      "texture": "item/electrolyzer_t1"
+    },
+    {
+      "key": "base:fiber",
+      "texture": "item/fiber"
+    },
+    {
+      "key": "base:former_t1",
+      "texture": "item/former_t1"
+    },
+    {
+      "key": "base:fractionator_t2",
+      "texture": "item/fractionator_t2"
+    },
+    {
+      "key": "base:fractionator_t3",
+      "texture": "item/fractionator_t3"
+    },
+    {
+      "key": "base:frame_pack",
+      "texture": "item/frame_pack"
+    },
+    {
+      "key": "base:furnace",
+      "texture": "item/furnace"
+    },
+    {
+      "key": "base:gear",
+      "texture": "item/gear"
+    },
+    {
+      "key": "base:generator",
+      "texture": "item/generator"
+    },
+    {
+      "key": "base:glass",
+      "texture": "item/glass"
+    },
+    {
+      "key": "base:grass",
+      "texture": "item/grass"
+    },
+    {
+      "key": "base:gravel",
+      "texture": "item/gravel"
+    },
+    {
+      "key": "base:iron_dust",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:iron_ingot",
+      "texture": "item/iron_ingot"
+    },
+    {
+      "key": "base:iron_ore",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:iron_pick",
+      "texture": "item/iron_pick"
+    },
+    {
+      "key": "base:iron_plate",
+      "texture": "item/iron_plate"
+    },
+    {
+      "key": "base:iron_rod",
+      "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:iron_tube",
+      "texture": "item/iron_tube"
+    },
+    {
+      "key": "base:labeler",
+      "texture": "item/labeler"
+    },
+    {
+      "key": "base:lathe_t1",
+      "texture": "item/lathe_t1"
+    },
+    {
+      "key": "base:leather_pack",
+      "texture": "item/leather_pack"
+    },
+    {
+      "key": "base:leaves",
+      "texture": "item/leaves"
+    },
+    {
+      "key": "base:log",
+      "texture": "item/log"
+    },
+    {
+      "key": "base:nickel_ore",
+      "texture": "item/nickel_ore"
+    },
+    {
+      "key": "base:pipe",
+      "texture": "item/pipe"
+    },
+    {
+      "key": "base:plank",
+      "texture": "item/plank"
+    },
+    {
+      "key": "base:plate",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:pouch",
+      "texture": "item/pouch"
+    },
+    {
+      "key": "base:press",
+      "texture": "item/press"
+    },
+    {
+      "key": "base:quartz",
+      "texture": "item/quartz"
+    },
+    {
+      "key": "base:red_sand",
+      "texture": "item/red_sand"
+    },
+    {
+      "key": "base:sand",
+      "texture": "item/sand"
+    },
+    {
+      "key": "base:smelting_furnace_t1",
+      "texture": "item/smelting_furnace_t1"
+    },
+    {
+      "key": "base:snow",
+      "texture": "item/snow"
+    },
+    {
+      "key": "base:solar_crystal_slice",
+      "texture": "item/solar_crystal_slice"
+    },
+    {
+      "key": "base:solar_panel_t1",
+      "texture": "item/solar_panel_t1"
+    },
+    {
+      "key": "base:stick",
+      "texture": "item/stick"
+    },
+    {
+      "key": "base:still_t1",
+      "texture": "item/still_t1"
+    },
+    {
+      "key": "base:stone",
+      "texture": "item/stone"
+    },
+    {
+      "key": "base:strap",
+      "texture": "item/strap"
+    },
+    {
+      "key": "base:sulfur",
+      "texture": "item/sulfur"
+    },
+    {
+      "key": "base:survey_crude_oil",
+      "texture": "item/survey_crude_oil"
+    },
+    {
+      "key": "base:survey_light_gas",
+      "texture": "item/survey_light_gas"
+    },
+    {
+      "key": "base:survey_water",
+      "texture": "item/survey_water"
+    },
+    {
+      "key": "base:tin_ore",
+      "texture": "item/tin_ore"
+    },
+    {
+      "key": "base:torch",
+      "texture": "item/torch"
+    },
+    {
+      "key": "base:vault_assembler",
+      "texture": "item/vault_assembler"
+    },
+    {
+      "key": "base:vault_breach_charge",
+      "texture": "item/vault_breach_charge"
+    },
+    {
+      "key": "base:vault_card_adv",
+      "texture": "item/vault_card_adv"
+    },
+    {
+      "key": "base:vault_card_basic",
+      "texture": "item/vault_card_basic"
+    },
+    {
+      "key": "base:vault_card_cap",
+      "texture": "item/vault_card_cap"
+    },
+    {
+      "key": "base:vault_card_craft",
+      "texture": "item/vault_card_craft"
+    },
+    {
+      "key": "base:vault_card_fuzzy",
+      "texture": "item/vault_card_fuzzy"
+    },
+    {
+      "key": "base:vault_card_invert",
+      "texture": "item/vault_card_invert"
+    },
+    {
+      "key": "base:vault_card_range",
+      "texture": "item/vault_card_range"
+    },
+    {
+      "key": "base:vault_card_signal",
+      "texture": "item/vault_card_signal"
+    },
+    {
+      "key": "base:vault_card_speed",
+      "texture": "item/vault_card_speed"
+    },
+    {
+      "key": "base:vault_cell_bench",
+      "texture": "item/vault_cell_bench"
+    },
+    {
+      "key": "base:vault_cell_screen",
+      "texture": "item/vault_cell_screen"
+    },
+    {
+      "key": "base:vault_cell_shell",
+      "texture": "item/vault_cell_shell"
+    },
+    {
+      "key": "base:vault_charger",
+      "texture": "item/vault_charger"
+    },
+    {
+      "key": "base:vault_circuit_count",
+      "texture": "item/vault_circuit_count"
+    },
+    {
+      "key": "base:vault_circuit_orch",
+      "texture": "item/vault_circuit_orch"
+    },
+    {
+      "key": "base:vault_circuit_path",
+      "texture": "item/vault_circuit_path"
+    },
+    {
+      "key": "base:vault_condenser",
+      "texture": "item/vault_condenser"
+    },
+    {
+      "key": "base:vault_core_break",
+      "texture": "item/vault_core_break"
+    },
+    {
+      "key": "base:vault_core_form",
+      "texture": "item/vault_core_form"
+    },
+    {
+      "key": "base:vault_crank",
+      "texture": "item/vault_crank"
+    },
+    {
+      "key": "base:vault_crystal_block",
+      "texture": "item/vault_crystal_block"
+    },
+    {
+      "key": "base:vault_crystal_block_slab",
+      "texture": "item/vault_crystal_block_slab"
+    },
+    {
+      "key": "base:vault_crystal_block_stairs",
+      "texture": "item/vault_crystal_block_stairs"
+    },
+    {
+      "key": "base:vault_crystal_chiseled",
+      "texture": "item/vault_crystal_chiseled"
+    },
+    {
+      "key": "base:vault_crystal_chiseled_slab",
+      "texture": "item/vault_crystal_chiseled_slab"
+    },
+    {
+      "key": "base:vault_crystal_chiseled_stairs",
+      "texture": "item/vault_crystal_chiseled_stairs"
+    },
+    {
+      "key": "base:vault_crystal_lamp",
+      "texture": "item/vault_crystal_lamp"
+    },
+    {
+      "key": "base:vault_crystal_ribbed",
+      "texture": "item/vault_crystal_ribbed"
+    },
+    {
+      "key": "base:vault_crystal_ribbed_slab",
+      "texture": "item/vault_crystal_ribbed_slab"
+    },
+    {
+      "key": "base:vault_crystal_ribbed_stairs",
+      "texture": "item/vault_crystal_ribbed_stairs"
+    },
+    {
+      "key": "base:vault_disk_1",
+      "texture": "item/vault_disk_1"
+    },
+    {
+      "key": "base:vault_disk_2",
+      "texture": "item/vault_disk_2"
+    },
+    {
+      "key": "base:vault_disk_3",
+      "texture": "item/vault_disk_3"
+    },
+    {
+      "key": "base:vault_disk_4",
+      "texture": "item/vault_disk_4"
+    },
+    {
+      "key": "base:vault_disk_creative",
+      "texture": "item/vault_disk_creative"
+    },
+    {
+      "key": "base:vault_disk_fluid_1",
+      "texture": "item/vault_disk_fluid_1"
+    },
+    {
+      "key": "base:vault_disk_fluid_2",
+      "texture": "item/vault_disk_fluid_2"
+    },
+    {
+      "key": "base:vault_disk_fluid_3",
+      "texture": "item/vault_disk_fluid_3"
+    },
+    {
+      "key": "base:vault_disk_fluid_4",
+      "texture": "item/vault_disk_fluid_4"
+    },
+    {
+      "key": "base:vault_disk_region_1",
+      "texture": "item/vault_disk_region_1"
+    },
+    {
+      "key": "base:vault_disk_region_2",
+      "texture": "item/vault_disk_region_2"
+    },
+    {
+      "key": "base:vault_disk_region_3",
+      "texture": "item/vault_disk_region_3"
+    },
+    {
+      "key": "base:vault_frame",
+      "texture": "item/vault_frame"
+    },
+    {
+      "key": "base:vault_glass",
+      "texture": "item/vault_glass"
+    },
+    {
+      "key": "base:vault_glass_lit",
+      "texture": "item/vault_glass_lit"
+    },
+    {
+      "key": "base:vault_grinder",
+      "texture": "item/vault_grinder"
+    },
+    {
+      "key": "base:vault_growth_booster",
+      "texture": "item/vault_growth_booster"
+    },
+    {
+      "key": "base:vault_hub_core",
+      "texture": "item/vault_hub_core"
+    },
+    {
+      "key": "base:vault_line_light",
+      "texture": "item/vault_line_light"
+    },
+    {
+      "key": "base:vault_line_trunk",
+      "texture": "item/vault_line_trunk"
+    },
+    {
+      "key": "base:vault_matter_ball",
+      "texture": "item/vault_matter_ball"
+    },
+    {
+      "key": "base:vault_ore_resonite",
+      "texture": "item/vault_ore_resonite"
+    },
+    {
+      "key": "base:vault_ore_resonite_charged",
+      "texture": "item/vault_ore_resonite_charged"
+    },
+    {
+      "key": "base:vault_paint_ball",
+      "texture": "item/vault_paint_ball"
+    },
+    {
+      "key": "base:vault_paint_ball_lit",
+      "texture": "item/vault_paint_ball_lit"
+    },
+    {
+      "key": "base:vault_panel_lit_bright",
+      "texture": "item/vault_panel_lit_bright"
+    },
+    {
+      "key": "base:vault_panel_lit_dark",
+      "texture": "item/vault_panel_lit_dark"
+    },
+    {
+      "key": "base:vault_part_cell_1",
+      "texture": "item/vault_part_cell_1"
+    },
+    {
+      "key": "base:vault_part_cell_2",
+      "texture": "item/vault_part_cell_2"
+    },
+    {
+      "key": "base:vault_part_cell_3",
+      "texture": "item/vault_part_cell_3"
+    },
+    {
+      "key": "base:vault_part_cell_4",
+      "texture": "item/vault_part_cell_4"
+    },
+    {
+      "key": "base:vault_part_region_1",
+      "texture": "item/vault_part_region_1"
+    },
+    {
+      "key": "base:vault_part_region_2",
+      "texture": "item/vault_part_region_2"
+    },
+    {
+      "key": "base:vault_part_region_3",
+      "texture": "item/vault_part_region_3"
+    },
+    {
+      "key": "base:vault_part_tank_1",
+      "texture": "item/vault_part_tank_1"
+    },
+    {
+      "key": "base:vault_part_tank_2",
+      "texture": "item/vault_part_tank_2"
+    },
+    {
+      "key": "base:vault_part_tank_3",
+      "texture": "item/vault_part_tank_3"
+    },
+    {
+      "key": "base:vault_part_tank_4",
+      "texture": "item/vault_part_tank_4"
+    },
+    {
+      "key": "base:vault_pass_card",
+      "texture": "item/vault_pass_card"
+    },
+    {
+      "key": "base:vault_pocket_disk",
+      "texture": "item/vault_pocket_disk"
+    },
+    {
+      "key": "base:vault_pocket_disk_fluid",
+      "texture": "item/vault_pocket_disk_fluid"
+    },
+    {
+      "key": "base:vault_port_ext",
+      "texture": "item/vault_port_ext"
+    },
+    {
+      "key": "base:vault_port_ext_fluid",
+      "texture": "item/vault_port_ext_fluid"
+    },
+    {
+      "key": "base:vault_port_feed",
+      "texture": "item/vault_port_feed"
+    },
+    {
+      "key": "base:vault_port_gate",
+      "texture": "item/vault_port_gate"
+    },
+    {
+      "key": "base:vault_port_in",
+      "texture": "item/vault_port_in"
+    },
+    {
+      "key": "base:vault_port_in_fluid",
+      "texture": "item/vault_port_in_fluid"
+    },
+    {
+      "key": "base:vault_port_out",
+      "texture": "item/vault_port_out"
+    },
+    {
+      "key": "base:vault_port_out_fluid",
+      "texture": "item/vault_port_out_fluid"
+    },
+    {
+      "key": "base:vault_port_restock",
+      "texture": "item/vault_port_restock"
+    },
+    {
+      "key": "base:vault_port_signal",
+      "texture": "item/vault_port_signal"
+    },
+    {
+      "key": "base:vault_port_toggle",
+      "texture": "item/vault_port_toggle"
+    },
+    {
+      "key": "base:vault_port_toggle_inv",
+      "texture": "item/vault_port_toggle_inv"
+    },
+    {
+      "key": "base:vault_prism_block",
+      "texture": "item/vault_prism_block"
+    },
+    {
+      "key": "base:vault_prism_block_slab",
+      "texture": "item/vault_prism_block_slab"
+    },
+    {
+      "key": "base:vault_prism_block_stairs",
+      "texture": "item/vault_prism_block_stairs"
+    },
+    {
+      "key": "base:vault_prism_crystal",
+      "texture": "item/vault_prism_crystal"
+    },
+    {
+      "key": "base:vault_prism_dust",
+      "texture": "item/vault_prism_dust"
+    },
+    {
+      "key": "base:vault_prism_seed",
+      "texture": "item/vault_prism_seed"
+    },
+    {
+      "key": "base:vault_proc_buffer_t1",
+      "texture": "item/vault_proc_buffer_t1"
+    },
+    {
+      "key": "base:vault_proc_buffer_t2",
+      "texture": "item/vault_proc_buffer_t2"
+    },
+    {
+      "key": "base:vault_proc_buffer_t3",
+      "texture": "item/vault_proc_buffer_t3"
+    },
+    {
+      "key": "base:vault_proc_buffer_t4",
+      "texture": "item/vault_proc_buffer_t4"
+    },
+    {
+      "key": "base:vault_proc_core_t1",
+      "texture": "item/vault_proc_core_t1"
+    },
+    {
+      "key": "base:vault_proc_core_t2",
+      "texture": "item/vault_proc_core_t2"
+    },
+    {
+      "key": "base:vault_proc_core_t3",
+      "texture": "item/vault_proc_core_t3"
+    },
+    {
+      "key": "base:vault_proc_core_t4",
+      "texture": "item/vault_proc_core_t4"
+    },
+    {
+      "key": "base:vault_proc_count",
+      "texture": "item/vault_proc_count"
+    },
+    {
+      "key": "base:vault_proc_monitor",
+      "texture": "item/vault_proc_monitor"
+    },
+    {
+      "key": "base:vault_proc_orch",
+      "texture": "item/vault_proc_orch"
+    },
+    {
+      "key": "base:vault_proc_path",
+      "texture": "item/vault_proc_path"
+    },
+    {
+      "key": "base:vault_proc_shell",
+      "texture": "item/vault_proc_shell"
+    },
+    {
+      "key": "base:vault_rack",
+      "texture": "item/vault_rack"
+    },
+    {
+      "key": "base:vault_rcard_asm",
+      "texture": "item/vault_rcard_asm"
+    },
+    {
+      "key": "base:vault_rcard_blank",
+      "texture": "item/vault_rcard_blank"
+    },
+    {
+      "key": "base:vault_rcard_proc",
+      "texture": "item/vault_rcard_proc"
+    },
+    {
+      "key": "base:vault_resonite",
+      "texture": "item/vault_resonite"
+    },
+    {
+      "key": "base:vault_resonite_charged",
+      "texture": "item/vault_resonite_charged"
+    },
+    {
+      "key": "base:vault_resonite_charged_seed",
+      "texture": "item/vault_resonite_charged_seed"
+    },
+    {
+      "key": "base:vault_resonite_dust",
+      "texture": "item/vault_resonite_dust"
+    },
+    {
+      "key": "base:vault_resonite_seed",
+      "texture": "item/vault_resonite_seed"
+    },
+    {
+      "key": "base:vault_screen_stock",
+      "texture": "item/vault_screen_stock"
+    },
+    {
+      "key": "base:vault_screen_swap",
+      "texture": "item/vault_screen_swap"
+    },
+    {
+      "key": "base:vault_sensor_lux",
+      "texture": "item/vault_sensor_lux"
+    },
+    {
+      "key": "base:vault_silicon",
+      "texture": "item/vault_silicon"
+    },
+    {
+      "key": "base:vault_slate",
+      "texture": "item/vault_slate"
+    },
+    {
+      "key": "base:vault_slate_brick",
+      "texture": "item/vault_slate_brick"
+    },
+    {
+      "key": "base:vault_slate_brick_slab",
+      "texture": "item/vault_slate_brick_slab"
+    },
+    {
+      "key": "base:vault_slate_brick_stairs",
+      "texture": "item/vault_slate_brick_stairs"
+    },
+    {
+      "key": "base:vault_slate_slab",
+      "texture": "item/vault_slate_slab"
+    },
+    {
+      "key": "base:vault_slate_stairs",
+      "texture": "item/vault_slate_stairs"
+    },
+    {
+      "key": "base:vault_slate_tile",
+      "texture": "item/vault_slate_tile"
+    },
+    {
+      "key": "base:vault_slate_tile_slab",
+      "texture": "item/vault_slate_tile_slab"
+    },
+    {
+      "key": "base:vault_slate_tile_stairs",
+      "texture": "item/vault_slate_tile_stairs"
+    },
+    {
+      "key": "base:vault_spatial_io",
+      "texture": "item/vault_spatial_io"
+    },
+    {
+      "key": "base:vault_spatial_pylon",
+      "texture": "item/vault_spatial_pylon"
+    },
+    {
+      "key": "base:vault_stamp_count",
+      "texture": "item/vault_stamp_count"
+    },
+    {
+      "key": "base:vault_stamp_label",
+      "texture": "item/vault_stamp_label"
+    },
+    {
+      "key": "base:vault_stamp_orch",
+      "texture": "item/vault_stamp_orch"
+    },
+    {
+      "key": "base:vault_stamp_path",
+      "texture": "item/vault_stamp_path"
+    },
+    {
+      "key": "base:vault_stamp_silicon",
+      "texture": "item/vault_stamp_silicon"
+    },
+    {
+      "key": "base:vault_stamper",
+      "texture": "item/vault_stamper"
+    },
+    {
+      "key": "base:vault_term",
+      "texture": "item/vault_term"
+    },
+    {
+      "key": "base:vault_term_card",
+      "texture": "item/vault_term_card"
+    },
+    {
+      "key": "base:vault_term_craft",
+      "texture": "item/vault_term_craft"
+    },
+    {
+      "key": "base:vault_term_feed",
+      "texture": "item/vault_term_feed"
+    },
+    {
+      "key": "base:vault_term_fluid",
+      "texture": "item/vault_term_fluid"
+    },
+    {
+      "key": "base:vault_term_roster",
+      "texture": "item/vault_term_roster"
+    },
+    {
+      "key": "base:vault_term_secure",
+      "texture": "item/vault_term_secure"
+    },
+    {
+      "key": "base:vault_tool_cannon",
+      "texture": "item/vault_tool_cannon"
+    },
+    {
+      "key": "base:vault_tool_compass",
+      "texture": "item/vault_tool_compass"
+    },
+    {
+      "key": "base:vault_tool_cutter",
+      "texture": "item/vault_tool_cutter"
+    },
+    {
+      "key": "base:vault_tool_entropy",
+      "texture": "item/vault_tool_entropy"
+    },
+    {
+      "key": "base:vault_tool_memory",
+      "texture": "item/vault_tool_memory"
+    },
+    {
+      "key": "base:vault_tool_painter",
+      "texture": "item/vault_tool_painter"
+    },
+    {
+      "key": "base:vault_tool_pocket",
+      "texture": "item/vault_tool_pocket"
+    },
+    {
+      "key": "base:vault_tool_probe",
+      "texture": "item/vault_tool_probe"
+    },
+    {
+      "key": "base:vault_tool_staff",
+      "texture": "item/vault_tool_staff"
+    },
+    {
+      "key": "base:vault_tool_wrench",
+      "texture": "item/vault_tool_wrench"
+    },
+    {
+      "key": "base:vault_tunnel_channel",
+      "texture": "item/vault_tunnel_channel"
+    },
+    {
+      "key": "base:vault_tunnel_fluid",
+      "texture": "item/vault_tunnel_fluid"
+    },
+    {
+      "key": "base:vault_tunnel_item",
+      "texture": "item/vault_tunnel_item"
+    },
+    {
+      "key": "base:vault_tunnel_light",
+      "texture": "item/vault_tunnel_light"
+    },
+    {
+      "key": "base:vault_tunnel_power",
+      "texture": "item/vault_tunnel_power"
+    },
+    {
+      "key": "base:vault_tunnel_signal",
+      "texture": "item/vault_tunnel_signal"
+    },
+    {
+      "key": "base:vault_twin_core",
+      "texture": "item/vault_twin_core"
+    },
+    {
+      "key": "base:vault_wireless_point",
+      "texture": "item/vault_wireless_point"
+    },
+    {
+      "key": "base:vault_wireless_rx",
+      "texture": "item/vault_wireless_rx"
+    },
+    {
+      "key": "base:warehouse",
+      "texture": "item/warehouse"
+    },
+    {
+      "key": "base:water_pump_t1",
+      "texture": "item/water_pump_t1"
+    },
+    {
+      "key": "base:wire",
+      "texture": "item/wire"
+    },
+    {
+      "key": "base:wire_drawer_t1",
+      "texture": "item/wire_drawer_t1"
+    },
+    {
+      "key": "base:wooden_pick",
+      "texture": "item/wooden_pick"
+    },
+    {
+      "key": "base:workbench",
+      "texture": "item/workbench"
+    },
+    {
+      "key": "base:zinc_ore",
+      "texture": "item/zinc_ore"
+    }
+  ]
+}

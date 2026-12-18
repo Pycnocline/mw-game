@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from PIL import Image
+from check_icons import check_icons
 
 MODELS = {"faces", "connector", "cross"}
 FACE_KEYS = {"all", "side", "up", "down", "north", "south", "east", "west", "front"}
@@ -200,6 +201,8 @@ def check_pack(pack):
         check_block(pack, key, spec, tile, errors, templates)
     if (pack / "models" / "tags.json").is_file():
         check_tags(pack, errors)
+    if (pack / "models" / "icons.json").is_file():
+        check_icons(pack, errors, tile)
     for sub in sorted((pack / "textures").glob("*/*.png")) if (pack / "textures").is_dir() else []:
         with Image.open(sub) as im:
             if im.mode != "RGBA" and im.mode != "P":

@@ -21,6 +21,7 @@ from pack_gui import gui_tiles
 from pack_items import item_icons
 from pack_machines import machine_tiles
 from pack_machines_heavy import heavy_machine_tiles
+from pack_icons_index import write_icons
 from pack_manifest import write_manifests
 from pack_compose import compose
 from pack_palette import TILE, save, upscale
@@ -70,6 +71,7 @@ def generate(out, size=16):
     write_manifests(out, advance, size, templates())
     for item, (form, material) in COMPOSED_ITEMS.items():  # composed from form template and material ramp
         save(compose(out, form, material), out / "textures" / "item" / (item + ".png"))
+    write_icons(out, size)
 
 
 if __name__ == "__main__":

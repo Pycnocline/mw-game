@@ -129,3 +129,7 @@
 ## 地表装饰（默认包）
 
 十字植物（`cross`，`cutout`）：草原 `tall_grass`、`grass_tuft`、`bloom_gold`、`bloom_blue`、`bloom_white`；森林 `fern`、`shroom_brown`、`shroom_red`、`bloom_violet`；针叶林 `needle_shrub`、`pine_sprout`、`shroom_pale`；冻原 `snow_tuft`、`ice_bloom`；湿地 `reed`、`cattail`、`bog_flower`；蒸汽林 `glow_fern`（光 5 级 `#66ffcc`）、`spore_bulb`（光 3 级 `#a6ff6a`）；灌丛与荒漠 `dry_bush`、`thorn_shrub`、`dry_tuft`、`cactus_flower`。实心方块：`cactus`（顶与侧不同）、`clay`、`deep_stone`、`ice`（`translucent`）。
+
+### 物品图标清单（`models/icons.json`）
+
+`{"format":1,"cell":边长,"icons":[{"key":"base:<物品>","texture":"item/<物品>"}...]}`。每件有图标的物品一条，按键名排序且键名唯一；`cell` 等于包的 `tile_size`，每张图标是 `textures/item/<物品>.png` 的正方形 RGBA。缺图标的物品不写条目，也不放空文件，由渲染器替换缺失贴图。图标键跨版本保持稳定，渲染器按键名映射图集槽位。图集打包（单独分页，不进方块贴图层）由渲染器负责，掉落物和手持物品都读同一张图集。校验器检查排序、唯一、文件存在和边长。
