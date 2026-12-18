@@ -43,7 +43,7 @@ pub struct StorageKind {
 const SKY_LIMIT: i32 = 64;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Terminal {
+pub(crate) enum Terminal {
     Source(usize, BlockId),
     Store(usize),
 }
@@ -97,6 +97,14 @@ impl PowerBlocks {
                 Terminal::Store(i) => Some((*pos, grid.stored(i))),
             })
             .collect()
+    }
+
+    pub(crate) fn terminal(&self, pos: BlockPos) -> Option<&Terminal> {
+        self.at.get(&pos)
+    }
+
+    pub(crate) fn generator(&self, block: BlockId) -> Option<&GeneratorKind> {
+        self.generators.get(&block)
     }
 
     pub fn positions(&self) -> Vec<BlockPos> {

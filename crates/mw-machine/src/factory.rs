@@ -4,11 +4,12 @@ use crate::faces::MachineFace;
 use crate::gate::Gate;
 use crate::plant::Plant;
 use crate::power_blocks::PowerBlocks;
+use crate::power_view::{GeneratorView, StorageView};
 use crate::recipe::ItemId;
 use mw_logistics::client::{FluidLink, ItemLink, Shared};
 use mw_logistics::store::ItemStore;
 use mw_logistics::store::Tank;
-use mw_world::{World, WorldEvent};
+use mw_world::{BlockPos, World, WorldEvent};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -100,6 +101,18 @@ impl Factory {
     }
 
     /// Advance machines, grid and clients together to `target_ms`.
+    /// Window model of the generator block at `pos`.
+    pub fn generator_view(&self, pos: BlockPos) -> Option<GeneratorView> {
+        self.power
+            .generator_view(self.plant.grid(), self.plant.flows(), pos)
+    }
+
+    /// Window model of the battery block at `pos`.
+    pub fn storage_view(&self, pos: BlockPos) -> Option<StorageView> {
+        self.power
+            .storage_view(self.plant.grid(), self.plant.flows(), pos)
+    }
+
     pub fn tick_to(&mut self, target_ms: u64) -> Result<(), &'static str> {
         if !self.power.has_sun() {
             return self.plant.advance_to(target_ms);

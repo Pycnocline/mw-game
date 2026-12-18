@@ -17,6 +17,8 @@ pub struct Plant {
     clients: Vec<Box<dyn PowerClient>>,
     allocator: Box<dyn Allocator>,
     now: u64,
+    /// What the grid is doing right now, for windows that show flows.
+    flows: Allocation,
 }
 
 impl Plant {
@@ -28,6 +30,7 @@ impl Plant {
             clients: Vec::new(),
             allocator,
             now: 0,
+            flows: Allocation::default(),
         }
     }
 
@@ -76,6 +79,12 @@ impl Plant {
 
     pub fn grid_mut(&mut self) -> &mut Grid {
         &mut self.grid
+    }
+
+    /// Power flows of the latest settlement: output of each source, charge and
+    /// discharge of each store, in units per second.
+    pub fn flows(&self) -> &Allocation {
+        &self.flows
     }
 
     pub fn now_ms(&self) -> u64 {
@@ -165,6 +174,7 @@ impl Plant {
         }
         loop {
             let (alloc, powered) = self.solve();
+            self.flows = alloc.clone();
             if self.now == target_ms {
                 return Ok(());
             }
