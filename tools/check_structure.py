@@ -47,6 +47,7 @@ PACKAGES = {
     "mw-world": ("crates/mw-world", set()),
     "mw-wire": ("crates/mw-wire", {"mw-world"}),
     "mw-worldgen": ("crates/mw-worldgen", {"mw-world", "mw-fluidfield"}),
+    "mw-ruins": ("crates/mw-ruins", {"mw-world", "mw-worldgen"}),
     "mw-save": ("crates/mw-save", {"mw-world"}),
     "mw-migrate": ("crates/mw-migrate", {"mw-save"}),
     "mw-fluidfield": ("crates/mw-fluidfield", {"mw-save"}),
