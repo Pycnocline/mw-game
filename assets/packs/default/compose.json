@@ -1,0 +1,78 @@
+{
+  "families": {
+    "dust": {
+      "group": "metal",
+      "kind": "item",
+      "layers": [
+        {
+          "template": "dust"
+        }
+      ],
+      "name": "dust_{material}"
+    },
+    "gear": {
+      "group": "metal",
+      "kind": "item",
+      "layers": [
+        {
+          "template": "gear"
+        }
+      ],
+      "name": "gear_{material}"
+    },
+    "ingot": {
+      "group": "metal",
+      "kind": "item",
+      "layers": [
+        {
+          "template": "ingot"
+        }
+      ],
+      "name": "ingot_{material}"
+    },
+    "nugget": {
+      "group": "metal",
+      "kind": "item",
+      "layers": [
+        {
+          "template": "nugget"
+        }
+      ],
+      "name": "nugget_{material}"
+    },
+    "ore": {
+      "group": "ore",
+      "kind": "block",
+      "layers": [
+        {
+          "texture": "block/stone"
+        },
+        {
+          "template": "ore_overlay"
+        }
+      ],
+      "name": "ore_overlay_{material}"
+    },
+    "plate": {
+      "group": "metal",
+      "kind": "item",
+      "layers": [
+        {
+          "template": "plate"
+        }
+      ],
+      "name": "plate_{material}"
+    },
+    "rod": {
+      "group": "metal",
+      "kind": "item",
+      "layers": [
+        {
+          "template": "rod"
+        }
+      ],
+      "name": "rod_{material}"
+    }
+  },
+  "version": 1
+}

@@ -6,6 +6,7 @@ from PIL import Image
 
 from pack_gui import gui_manifest
 from pack_tubes import RADIUS, TIERS
+from pack_templates import templates
 from pack_palette import RAMPS, TILE, rgb, save
 
 FORMAT_VERSION = 1
@@ -91,7 +92,33 @@ def colormap(stops):
     return img
 
 
+METALS = {
+    "iron": "#8c7468", "copper": "#b8683c", "tin": "#8e9aa8", "lead": "#555a82", "gold": "#e0ae34",
+    "zinc": "#7b97b5", "nickel": "#74917a", "silver": "#b4c0d0", "steel": "#5d667e", "bronze": "#a87838",
+}
+FAMILIES = {
+    "ingot": {"kind": "item", "name": "ingot_{material}", "group": "metal", "layers": [{"template": "ingot"}]},
+    "plate": {"kind": "item", "name": "plate_{material}", "group": "metal", "layers": [{"template": "plate"}]},
+    "dust": {"kind": "item", "name": "dust_{material}", "group": "metal", "layers": [{"template": "dust"}]},
+    "gear": {"kind": "item", "name": "gear_{material}", "group": "metal", "layers": [{"template": "gear"}]},
+    "rod": {"kind": "item", "name": "rod_{material}", "group": "metal", "layers": [{"template": "rod"}]},
+    "nugget": {"kind": "item", "name": "nugget_{material}", "group": "metal", "layers": [{"template": "nugget"}]},
+    "ore": {"kind": "block", "name": "ore_overlay_{material}", "group": "ore",
+            "layers": [{"texture": "block/stone"}, {"template": "ore_overlay"}]},
+}
+
+
+def write_layers(out):
+    dump(out / "materials.json", {
+        "materials": {k: {"color": v} for k, v in sorted(METALS.items())},
+        "groups": {"metal": sorted(METALS), "ore": ["iron", "copper", "tin", "lead", "gold", "zinc", "nickel", "silver"]}})
+    dump(out / "compose.json", {"version": 1, "families": FAMILIES})
+    for name, img in templates().items():
+        save(img, out / "templates" / (name + ".png"))
+
+
 def write_manifests(out, advance):
+    write_layers(out)
     dump(out / "pack.json", {
         "format_version": FORMAT_VERSION, "id": "default", "name": "Default",
         "version": "1.0.0", "tile_size": TILE, "authors": ["mw-game contributors"],

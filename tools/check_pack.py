@@ -110,6 +110,7 @@ def check_pack(pack):
         if path.is_file() and Image.open(path).size != (32, 32):
             errors.append(f"colormaps/{cmap}.png must be 32x32")
     check_gui(pack, errors)
+    check_layers(pack, errors)
     check_fonts(pack, errors)
     env = pack / "environment.json"
     if env.is_file():
@@ -143,6 +144,27 @@ def check_fonts(pack, errors):
                 errors.append(f"{meta.name}: advance needs one entry per cell")
         except (KeyError, OSError, ValueError) as e:
             errors.append(f"{meta.name}: {e!r}")
+
+
+def check_layers(pack, errors):
+    if not (pack / "compose.json").is_file():
+        return
+    mats = (load(pack / "materials.json", errors) or {}) if (pack / "materials.json").is_file() else {}
+    rules = (load(pack / "compose.json", errors) or {}).get("families", {})
+    for name, spec in mats.get("materials", {}).items():
+        colors = spec.get("ramp") or [spec.get("color", "")]
+        if not KEY.fullmatch(name) or not all(HEX.match(c) for c in colors) or len(spec.get("ramp", [0] * 5)) != 5:
+            errors.append(f"materials.json: bad material {name}")
+    for fam, rule in rules.items():
+        if rule.get("group") not in mats.get("groups", {}):
+            errors.append(f"compose.json: {fam} uses unknown group {rule.get('group')}")
+        if "{material}" not in rule.get("name", ""):
+            errors.append(f"compose.json: {fam} name needs {{material}}")
+        for layer in rule.get("layers", []):
+            if "template" in layer and not (pack / "templates" / (layer["template"] + ".png")).is_file():
+                errors.append(f"compose.json: {fam} missing template {layer['template']}")
+            if "texture" in layer and not (pack / "textures" / (layer["texture"] + ".png")).is_file():
+                errors.append(f"compose.json: {fam} missing texture {layer['texture']}")
 
 
 def main(argv):

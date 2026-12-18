@@ -1,0 +1,58 @@
+{
+  "groups": {
+    "metal": [
+      "bronze",
+      "copper",
+      "gold",
+      "iron",
+      "lead",
+      "nickel",
+      "silver",
+      "steel",
+      "tin",
+      "zinc"
+    ],
+    "ore": [
+      "iron",
+      "copper",
+      "tin",
+      "lead",
+      "gold",
+      "zinc",
+      "nickel",
+      "silver"
+    ]
+  },
+  "materials": {
+    "bronze": {
+      "color": "#a87838"
+    },
+    "copper": {
+      "color": "#b8683c"
+    },
+    "gold": {
+      "color": "#e0ae34"
+    },
+    "iron": {
+      "color": "#8c7468"
+    },
+    "lead": {
+      "color": "#555a82"
+    },
+    "nickel": {
+      "color": "#74917a"
+    },
+    "silver": {
+      "color": "#b4c0d0"
+    },
+    "steel": {
+      "color": "#5d667e"
+    },
+    "tin": {
+      "color": "#8e9aa8"
+    },
+    "zinc": {
+      "color": "#7b97b5"
+    }
+  }
+}

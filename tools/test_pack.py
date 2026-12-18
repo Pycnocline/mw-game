@@ -67,6 +67,22 @@ class PackTests(unittest.TestCase):
                 icon = COMMITTED / "textures" / "item" / (item["key"] + ".png")
                 self.assertTrue(icon.is_file(), item["key"])
 
+    def test_ramp_derivation_matches_hand_computed_values(self):
+        import pack_compose
+        ramp = pack_compose.derive_ramp("#808080")
+        self.assertEqual(ramp[2], (128, 128, 128, 255))
+        self.assertEqual(ramp[3][:3], (166, 159, 144))  # 30% toward #ffe6b4, rounded half up
+        self.assertEqual(ramp[0][:3], (47, 50, 57))  # 72% toward #10141e, hand-computed: (128*28+16*72+50)//100 = 47
+        self.assertTrue(all(ramp[i][0] <= ramp[i + 1][0] for i in range(4)))
+
+    def test_composition_is_deterministic_and_bakes_every_family(self):
+        import pack_compose
+        a = pack_compose.compose(COMMITTED, "ingot", "copper")
+        b = pack_compose.compose(COMMITTED, "ingot", "copper")
+        self.assertEqual(a.tobytes(), b.tobytes())
+        self.assertNotEqual(a.tobytes(), pack_compose.compose(COMMITTED, "ingot", "tin").tobytes())
+        self.assertEqual(pack_compose.bake(COMMITTED, self.tmp / "baked"), 6 * 10 + 8)
+
     def test_checker_reports_missing_texture_and_bad_tile(self):
         gen_default_pack.generate(self.tmp / "p")
         (self.tmp / "p" / "textures" / "block" / "stone.png").unlink()
