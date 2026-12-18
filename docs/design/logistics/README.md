@@ -66,6 +66,7 @@
 | `machine-covers.md` | 装在设备面上的搬运、过滤与定量件 |
 | `mass-storage.md` | 按能级扩容的单品库与单液库 |
 | `vault-catalog.md` | 库网的方块、物品、配方与外观清单 |
+| `vault-gameplay.md` | 库网的玩法顺序、规则汇总与实现对照 |
 
 内容清单见 `content.md`，第三版补充见 `content-extra-storage.md`、`content-extra-transport.md`、`content-extra-control.md`、`content-loops-extra.md`，覆盖核对见 `content-coverage.md`。
 

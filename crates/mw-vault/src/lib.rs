@@ -13,12 +13,16 @@ pub mod job;
 pub mod media;
 pub mod pattern;
 pub mod plan;
+pub mod pocket;
 pub mod power;
 pub mod processor;
 pub mod restock;
+pub mod roster;
 mod routing;
 pub mod terminal;
+pub mod tunnel;
 pub mod vault;
+pub mod wireless;
 
 /// 资源种类编号。物品和流体各有一套编号，用 [`media::Medium`] 区分。
 pub type Key = u32;
