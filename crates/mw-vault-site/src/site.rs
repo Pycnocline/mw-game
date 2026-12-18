@@ -4,8 +4,9 @@
 
 use std::collections::BTreeMap;
 
-use mw_vault::channels::Layout;
-use mw_vault::channels::Verdict;
+use std::collections::BTreeSet;
+
+use mw_vault::channels::{DeviceKind, Layout, Verdict};
 use mw_vault::DeviceId;
 use mw_world::{
     BlockAccess, BlockId, BlockPos, BlockRegistry, ChunkPos, World, WorldEvent, CHUNK_SIZE,
@@ -121,6 +122,51 @@ impl Site {
             .into_iter()
             .filter_map(|(id, v)| by_id.get(&id).map(|&p| (p, v)))
             .collect()
+    }
+
+    /// 终端所在网络里在线的盘架，按位置排序。终端自己不在线时为空。
+    pub fn racks_for(&self, terminal: BlockPos) -> Vec<BlockPos> {
+        let verdicts = self.verdicts();
+        let is_term = matches!(
+            self.placed.get(&terminal),
+            Some(Role::Device(DeviceKind::Terminal))
+        );
+        if !is_term || !verdicts.get(&terminal).is_some_and(Verdict::online) {
+            return Vec::new();
+        }
+        let conducts =
+            |p: BlockPos| matches!(self.placed.get(&p), Some(Role::Line(_) | Role::Core));
+        let around = |p: BlockPos| {
+            [
+                [-1, 0, 0],
+                [1, 0, 0],
+                [0, -1, 0],
+                [0, 1, 0],
+                [0, 0, -1],
+                [0, 0, 1],
+            ]
+            .map(|d| BlockPos::new(p.x + d[0], p.y + d[1], p.z + d[2]))
+        };
+        let mut comp: BTreeSet<BlockPos> = BTreeSet::new();
+        let mut stack: Vec<BlockPos> = around(terminal)
+            .into_iter()
+            .filter(|&p| conducts(p))
+            .collect();
+        while let Some(c) = stack.pop() {
+            if comp.insert(c) {
+                stack.extend(around(c).into_iter().filter(|&p| conducts(p)));
+            }
+        }
+        let mut racks: BTreeSet<BlockPos> = BTreeSet::new();
+        for &c in &comp {
+            for n in around(c) {
+                let is_rack = matches!(self.placed.get(&n), Some(Role::Device(DeviceKind::Rack)));
+                if is_rack && verdicts.get(&n).is_some_and(Verdict::online) {
+                    racks.insert(n);
+                }
+            }
+        }
+        racks.into_iter().collect()
     }
 
     pub fn online(&self, pos: BlockPos) -> bool {

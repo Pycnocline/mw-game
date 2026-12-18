@@ -1104,6 +1104,8 @@ dependencies = [
  "mw-save",
  "mw-scene",
  "mw-stream",
+ "mw-vault",
+ "mw-vault-site",
  "mw-world",
  "mw-worldgen",
 ]
@@ -1165,6 +1167,18 @@ dependencies = [
  "mw-items",
  "mw-ui",
  "png",
+]
+
+[[package]]
+name = "mw-vault"
+version = "0.2.0"
+
+[[package]]
+name = "mw-vault-site"
+version = "0.2.0"
+dependencies = [
+ "mw-vault",
+ "mw-world",
 ]
 
 [[package]]

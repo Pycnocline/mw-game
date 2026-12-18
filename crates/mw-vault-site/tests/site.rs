@@ -150,3 +150,29 @@ fn load_drops_unknown_items_and_rejects_garbage() {
     assert_eq!(racks.take_all(rack).len(), 1);
     assert_eq!(racks.disks_in(rack), 0);
 }
+
+#[test]
+fn a_terminal_sees_only_the_online_racks_of_its_own_network() {
+    let mut r = Rig::new();
+    for x in 0..4 {
+        r.put("line_trunk", [x, 0, 0]);
+    }
+    r.put("hub_core", [4, 0, 0]);
+    let term = r.put("term", [0, 1, 0]);
+    let a = r.put("rack", [1, 1, 0]);
+    let b = r.put("rack", [3, 1, 0]);
+    // 另一张互不相连的网。
+    r.put("line_trunk", [0, 0, 10]);
+    r.put("hub_core", [1, 0, 10]);
+    let far = r.put("rack", [0, 1, 10]);
+    assert_eq!(r.site.racks_for(term), vec![a, b]);
+    assert!(!r.site.racks_for(term).contains(&far));
+    assert!(r.site.racks_for(far).is_empty(), "a rack is not a terminal");
+    r.world.set_block(BlockPos::new(2, 0, 0), mw_world::AIR);
+    r.sync();
+    assert_eq!(
+        r.site.racks_for(term),
+        vec![a],
+        "the cut leaves only the near rack"
+    );
+}

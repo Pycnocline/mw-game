@@ -7,6 +7,8 @@ publish.workspace = true
 
 [dependencies]
 mw-world = { path = "../../crates/mw-world" }
+mw-vault = { path = "../../crates/mw-vault" }
+mw-vault-site = { path = "../../crates/mw-vault-site" }
 mw-machine = { path = "../../crates/mw-machine" }
 mw-logistics = { path = "../../crates/mw-logistics" }
 mw-power = { path = "../../crates/mw-power" }
