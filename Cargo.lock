@@ -346,6 +346,7 @@ name = "mw-machine"
 version = "0.2.0"
 dependencies = [
  "mw-logistics",
+ "mw-payload",
  "mw-power",
  "mw-save",
  "mw-world",

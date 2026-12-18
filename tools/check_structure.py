@@ -29,7 +29,7 @@ PACKAGES = {
     "mw-reactor": ("crates/mw-reactor", set()),
     "mw-structure": ("crates/mw-structure", {"mw-world", "serde", "serde_json"}),
     "mw-oredist": ("crates/mw-oredist", {"mw-worldgen", "mw-fluidfield", "serde", "serde_json"}),
-    "mw-machine": ("crates/mw-machine", {"mw-power", "mw-world", "mw-logistics", "mw-save"}),
+    "mw-machine": ("crates/mw-machine", {"mw-power", "mw-world", "mw-logistics", "mw-save", "mw-payload"}),
     "mw-thermal": ("crates/mw-thermal", set()),
     "mw-industry": ("crates/mw-industry", {"mw-core"}),
     "mw-crops": ("crates/mw-crops", {"mw-genome", "serde", "serde_json"}),

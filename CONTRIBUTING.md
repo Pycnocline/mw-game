@@ -52,7 +52,7 @@ python3 -B -m unittest discover -s tools
 | `mw-reactor` | 无 |
 | `mw-structure` | `mw-world` |
 | `mw-oredist` | `mw-worldgen`、`mw-fluidfield` |
-| `mw-machine` | `mw-power`、`mw-world`、`mw-logistics`、`mw-save` |
+| `mw-machine` | `mw-power`、`mw-world`、`mw-logistics`、`mw-save`、`mw-payload` |
 | `mw-thermal` | 无 |
 | `mw-industry` | `mw-core` |
 | `mw-crops` | `mw-genome` |

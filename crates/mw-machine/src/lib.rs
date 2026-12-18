@@ -38,6 +38,7 @@ mod gate;
 mod inventory;
 mod machine;
 mod machine_fluids;
+mod payload;
 mod persist;
 mod plant;
 mod power_blocks;
