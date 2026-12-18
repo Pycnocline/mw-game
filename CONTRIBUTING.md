@@ -59,6 +59,7 @@ python3 -B -m unittest discover -s tools
 | `mw-pathfind` | 无，仅测试可引用 `mw-logistics` |
 | `mw-vault` | 无 |
 | `mw-culture` | `mw-genome` |
+| `mw-console` | 无 |
 | `mw-endgame` | 无 |
 | `mw-gates` | 无 |
 | `mw-endgame-grid` | `mw-endgame`、`mw-power` |

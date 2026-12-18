@@ -37,6 +37,7 @@ PACKAGES = {
     "mw-pathfind": ("crates/mw-pathfind", set()),
     "mw-vault": ("crates/mw-vault", set()),
     "mw-culture": ("crates/mw-culture", {"mw-genome", "serde", "serde_json"}),
+    "mw-console": ("crates/mw-console", {"serde", "serde_json"}),
     "mw-endgame": ("crates/mw-endgame", set()),
     "mw-gates": ("crates/mw-gates", set()),
     "mw-endgame-grid": ("crates/mw-endgame-grid", {"mw-endgame", "mw-power"}),
