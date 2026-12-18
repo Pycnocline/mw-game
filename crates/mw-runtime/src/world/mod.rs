@@ -190,13 +190,20 @@ impl World {
         }
         let output = target_node
             .system
-            .command(self.now_ms, &cmd.payload)
+            .command_as(cmd.player, self.now_ms, &cmd.payload)
             .map_err(CommandError::Rejected)?;
 
         target_node.revision += 1;
-        if target_node.due.is_none() {
-            target_node.due = Some((self.now_ms / tick_ms + 1) * tick_ms);
-        }
+        let now = self.now_ms;
+        let next_tick = || now.checked_add(tick_ms - now % tick_ms);
+        target_node.due = match target_node.system.wake_after_command(now) {
+            None => target_node.due.or_else(next_tick),
+            Some(crate::Wake::Idle) => None,
+            Some(crate::Wake::EveryTick) => next_tick(),
+            Some(crate::Wake::At(t)) if t > now => Some(t),
+            // 命令已经提交。无效时刻最早在下一毫秒处理，避免同刻自旋。
+            Some(crate::Wake::At(_)) => now.checked_add(1),
+        };
         if let Some(entry) = self.views.get_mut(target_node.name) {
             entry.0 = target_node.revision;
             entry.1 = target_node.system.snapshot();
@@ -237,7 +244,9 @@ impl World {
             }
         };
         feed(&mut h, &self.now_ms.to_le_bytes());
-        feed(&mut h, &self.dropped_events.to_le_bytes());
+        // 未消费事件计数是宿主诊断，瞬时通知不会随存档回放。
+        // 保留原零计数的摘要格式，不让观察者数量改变业务摘要。
+        feed(&mut h, &0_u64.to_le_bytes());
         for node in nodes {
             feed(&mut h, node.name.as_bytes());
             feed(&mut h, &node.version.to_le_bytes());

@@ -16,9 +16,26 @@ mod world;
 pub use command::{CommandError, RawCmd, Receipt};
 pub use context::Context;
 pub use module::{BuildError, Builder, Module, ModuleSet, WorldConfig};
-pub use mw_save::{Reader, Writer};
+pub use mw_save::{
+    load_all, save_all, Persist, Reader, SaveError as StoreError, StateStore, Writer,
+};
 pub use persist::{LoadReport, SaveError};
 pub use registry::*;
 pub use store::*;
 pub use system::{Stage, System, Wake};
 pub use world::{RunError, StepReport, World};
+
+/// 进程内存档，可为回放、无窗口运行器与临时存档提供独立的域集合。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct MemoryStore(std::collections::BTreeMap<String, Vec<u8>>);
+
+impl StateStore for MemoryStore {
+    fn read_state(&mut self, domain: &str) -> Result<Option<Vec<u8>>, StoreError> {
+        Ok(self.0.get(domain).cloned())
+    }
+
+    fn write_state(&mut self, domain: &str, bytes: &[u8]) -> Result<(), StoreError> {
+        self.0.insert(domain.into(), bytes.to_vec());
+        Ok(())
+    }
+}

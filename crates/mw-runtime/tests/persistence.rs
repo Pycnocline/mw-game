@@ -176,3 +176,46 @@ fn save_roundtrip_kept_domains_migration_and_disable() {
         Some(BuildError::MissingAfter("base:core".into()))
     );
 }
+
+#[test]
+fn missing_declared_domain_does_not_partially_restore() {
+    let mut set = ModuleSet::new();
+    set.add(ValMod("base:a", 1)).add(ValMod("base:b", 1));
+    let mut w = set.build(WorldConfig::default()).unwrap();
+    let mut s = MemStore::default();
+    w.advance(71).unwrap();
+    w.save(&mut s).unwrap();
+    w.submit(RawCmd {
+        player: 1,
+        op: 1,
+        target: "base:a".into(),
+        expected_revision: 0,
+        payload: 9u64.to_le_bytes().to_vec(),
+    })
+    .unwrap();
+    w.advance(31).unwrap();
+    let previous = w.digest();
+    s.0.remove("base-b");
+    assert!(matches!(w.load(&mut s), Err(SaveError::Restore{domain,..}) if domain=="base:b"));
+    assert_eq!(w.digest(), previous);
+}
+
+#[test]
+fn a_reactivated_timer_cannot_run_in_the_past() {
+    let mut set = ModuleSet::new();
+    set.add(ValMod("base:extra", 1));
+    let mut store = MemStore::default();
+    set.build(WorldConfig::default())
+        .unwrap()
+        .save(&mut store)
+        .unwrap();
+    let mut disabled = ModuleSet::new().build(WorldConfig::default()).unwrap();
+    disabled.load(&mut store).unwrap();
+    disabled.advance(5_000).unwrap();
+    disabled.save(&mut store).unwrap();
+    let mut w = set.build(WorldConfig::default()).unwrap();
+    w.load(&mut store).unwrap();
+    assert_eq!(w.next_wake_ms(), Some(5_001));
+    assert_eq!(w.advance(1).unwrap().systems_run, 1);
+    assert_eq!(w.now_ms(), 5_001);
+}

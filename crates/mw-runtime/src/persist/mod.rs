@@ -144,12 +144,20 @@ pub(crate) fn load_world(
     for (b_idx, batch) in world.batches.iter().enumerate() {
         for (n_idx, node) in batch.nodes.iter().enumerate() {
             active.insert(node.name.to_owned());
-            let key = domain_key(node.name);
-            let Some(bytes) = store.read_state(&key)? else {
+            // 只有元数据声明过的域才属于此存档。另一个世界留下的同名文件不能生效。
+            if !meta.known_domains.contains(node.name) {
                 continue;
-            };
+            }
+            let key = domain_key(node.name);
+            let bytes = store.read_state(&key)?.ok_or_else(|| SaveError::Restore {
+                domain: node.name.into(),
+                reason: "元数据声明的存档域缺失".into(),
+            })?;
             let restored = restore_domain(node, &bytes, &world.migrations)?;
-            let node_meta = meta.nodes.get(node.name);
+            let node_meta = meta
+                .nodes
+                .get(node.name)
+                .ok_or_else(|| SaveError::Format(format!("缺少系统 {} 的调度记录", node.name)))?;
             staged.push((b_idx, n_idx, restored, node_meta));
         }
     }
@@ -178,16 +186,21 @@ pub(crate) fn load_world(
         node.system = restored;
         node.dirty = false;
         node.out.clear();
-        if let Some(m) = node_meta {
-            node.revision = m.revision;
-            node.due = m.due;
-        }
+        node.revision = node_meta.revision;
+        node.due = node_meta.due;
         if let Some(entry) = world.views.get_mut(node.name) {
             entry.0 = node.revision;
             entry.1 = node.system.snapshot();
         }
     }
 
+    // 新启用的模块和停用过的模块可能持有早于本次存档的预约。
+    // 不能把整个世界拉回旧时刻。休眠保持不变，逾期预约在下一毫秒处理一次。
+    for node in world.batches.iter_mut().flat_map(|batch| &mut batch.nodes) {
+        if node.due.is_some_and(|due| due <= world.now_ms) {
+            node.due = world.now_ms.checked_add(1);
+        }
+    }
     Ok(LoadReport { kept_domains })
 }
 

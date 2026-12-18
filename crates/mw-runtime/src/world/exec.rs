@@ -145,7 +145,7 @@ fn run_batch(
         }
         node.due = match node.next_wake {
             Wake::Idle => None,
-            Wake::EveryTick => Some((now_ms / tick_ms + 1) * tick_ms),
+            Wake::EveryTick => now_ms.checked_add(tick_ms - now_ms % tick_ms),
             Wake::At(t) => {
                 if t <= now_ms {
                     return Err(RunError::InvalidWake {

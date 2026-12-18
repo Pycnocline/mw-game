@@ -75,6 +75,15 @@ pub trait System: Send + Sync + 'static {
     fn command(&mut self, _now_ms: u64, _payload: &[u8]) -> Result<Vec<u8>, String> {
         Err("不接受外部命令".into())
     }
+    /// 由宿主传入已验证的调用者。涉及权限的命令应使用此身份，不信任载荷自报的身份。
+    fn command_as(&mut self, _player: u64, now_ms: u64, payload: &[u8]) -> Result<Vec<u8>, String> {
+        self.command(now_ms, payload)
+    }
+    /// 成功提交命令后，可按当前状态重排下一次唤醒。指定时刻必须晚于当前时间。
+    /// 返回 None 沿用原有预约，原来休眠的系统在下一固定步运行。
+    fn wake_after_command(&self, _now_ms: u64) -> Option<Wake> {
+        None
+    }
     /// 生成完整快照。读取现有快照不会再次调用此方法。
     fn snapshot(&self) -> Self::Snapshot;
     /// 编码所有影响后续推进的状态。持久数据中的内容标识须使用稳定名称。
@@ -87,7 +96,8 @@ pub trait System: Send + Sync + 'static {
 
 pub(crate) trait Erased: Send + Sync {
     fn tick(&mut self, ctx: &mut Context<'_>) -> Wake;
-    fn command(&mut self, now: u64, payload: &[u8]) -> Result<Vec<u8>, String>;
+    fn command_as(&mut self, player: u64, now: u64, payload: &[u8]) -> Result<Vec<u8>, String>;
+    fn wake_after_command(&self, now: u64) -> Option<Wake>;
     fn snapshot(&self) -> Box<Value>;
     fn save(&self) -> Vec<u8>;
     fn restore(&self, version: u32, bytes: &[u8]) -> Result<Box<dyn Erased>, String>;
@@ -97,8 +107,11 @@ impl<T: System> Erased for T {
     fn tick(&mut self, ctx: &mut Context<'_>) -> Wake {
         System::tick(self, ctx)
     }
-    fn command(&mut self, now: u64, payload: &[u8]) -> Result<Vec<u8>, String> {
-        System::command(self, now, payload)
+    fn command_as(&mut self, player: u64, now: u64, payload: &[u8]) -> Result<Vec<u8>, String> {
+        System::command_as(self, player, now, payload)
+    }
+    fn wake_after_command(&self, now: u64) -> Option<Wake> {
+        System::wake_after_command(self, now)
     }
     fn snapshot(&self) -> Box<Value> {
         Box::new(System::snapshot(self))
