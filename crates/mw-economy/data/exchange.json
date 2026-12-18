@@ -1,0 +1,16 @@
+{
+  "entries": [
+    {
+      "id": "wire",
+      "kind": { "material": { "stage": 1 } },
+      "price": 3,
+      "daily_limit": 2,
+      "give": ["wire", 32]
+    },
+    {
+      "id": "torch",
+      "kind": { "convenience": { "unlock_stage": 3 } },
+      "pending": "待 接手方 与评审方对照设计篇确认"
+    }
+  ]
+}

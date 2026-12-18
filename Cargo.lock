@@ -65,6 +65,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-economy"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-endgame"
 version = "0.2.0"
 
