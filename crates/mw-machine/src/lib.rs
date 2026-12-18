@@ -25,6 +25,7 @@
 #![forbid(unsafe_code)]
 
 mod cables;
+mod cooling;
 mod entities;
 mod faces;
 mod factory;
@@ -44,6 +45,7 @@ mod state;
 mod view;
 
 pub use cables::{CableKind, CableMap, Network, TIER_CAPACITY};
+pub use cooling::{Cooler, CoolerSpec, CoolingRack};
 pub use entities::{BlockEntities, Dropped, MachineKind};
 pub use faces::MachineFace;
 pub use factory::Factory;
