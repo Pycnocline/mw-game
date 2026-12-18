@@ -46,8 +46,19 @@ impl Screen {
         let (adapter, device, queue) = choices
             .into_iter()
             .find_map(|adapter| {
-                match pollster::block_on(adapter.request_device(&DeviceDescriptor::default(), None))
-                {
+                // 方块贴图一块一层放进纹理数组，默认的 256 层不够用，按显卡能给的来要，
+                // 上限 2048；再多的贴图要分页（见 voxel::textures）。
+                let desc = DeviceDescriptor {
+                    required_limits: Limits {
+                        max_texture_array_layers: adapter
+                            .limits()
+                            .max_texture_array_layers
+                            .clamp(256, 2048),
+                        ..Limits::default()
+                    },
+                    ..DeviceDescriptor::default()
+                };
+                match pollster::block_on(adapter.request_device(&desc, None)) {
                     Ok((device, queue)) => Some((adapter, device, queue)),
                     Err(e) => {
                         eprintln!("设备初始化失败 {e}");

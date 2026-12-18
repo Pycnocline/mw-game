@@ -100,6 +100,13 @@ impl VoxelRenderer {
         tiles: &TileSet,
         pack: &ShaderPack,
     ) -> Result<Self, String> {
+        let limit = device.limits().max_texture_array_layers as usize;
+        if tiles.layers.len() > limit {
+            return Err(format!(
+                "贴图 {} 层超过显卡纹理数组的 {limit} 层上限，需要分页驻留",
+                tiles.layers.len()
+            ));
+        }
         let built = match pipelines::build(device, queue, format, samples, tiles, pack) {
             Err(e)
                 if pack.tier == pack::Tier::High || pack.origin != ShaderPack::builtin().origin =>

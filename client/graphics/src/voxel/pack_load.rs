@@ -165,10 +165,23 @@ impl PackStack {
         blocks: &[(String, [u16; 6])],
         climate: (f32, f32),
     ) -> (TileSet, Vec<String>) {
+        self.build_tiles_named(blocks, &[], climate)
+    }
+
+    /// Like [`Self::build_tiles`], plus slots that name a pack texture directly
+    /// (slot, texture name). Multi-box models use these: each box face names
+    /// its own texture and takes no tint.
+    pub fn build_tiles_named(
+        &self,
+        blocks: &[(String, [u16; 6])],
+        named: &[(u16, String)],
+        climate: (f32, f32),
+    ) -> (TileSet, Vec<String>) {
         let size = self.tile_size();
         let count = blocks
             .iter()
             .flat_map(|b| b.1)
+            .chain(named.iter().map(|n| n.0))
             .max()
             .map_or(1, |m| m as usize + 1);
         let mut layers: Vec<Option<Image>> = vec![None; count];
@@ -179,6 +192,16 @@ impl PackStack {
                     layers[slot as usize] = Some(self.layer(name, face, size, climate, &mut log));
                 }
             }
+        }
+        for (slot, name) in named {
+            if layers[*slot as usize].is_some() {
+                continue;
+            }
+            let found = self.texture(name).map(|i| i.first_frame().resized(size));
+            if found.is_none() {
+                log.push(format!("找不到贴图 {name}"));
+            }
+            layers[*slot as usize] = Some(found.unwrap_or_else(|| missing(size)));
         }
         log.sort();
         log.dedup();

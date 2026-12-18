@@ -114,3 +114,17 @@ fn bad_directories_are_errors() {
     .unwrap();
     assert!(load_dir(&dir).is_err());
 }
+
+#[test]
+fn named_slots_load_a_texture_by_name_and_report_missing_ones() {
+    let stack = PackStack::new(vec![load_dir(&default_dir()).unwrap()]);
+    let named = vec![
+        (1u16, "cable_t3_core".to_string()),
+        (2, "no_such_texture".to_string()),
+    ];
+    let (set, log) = stack.build_tiles_named(&[], &named, (0.5, 0.5));
+    assert_eq!(set.layers.len(), 3);
+    assert_ne!(set.layers[1], set.layers[2]);
+    assert!(log.iter().any(|m| m.contains("no_such_texture")));
+    assert!(!log.iter().any(|m| m.contains("cable_t3_core")));
+}

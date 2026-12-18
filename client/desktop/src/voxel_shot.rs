@@ -1,47 +1,71 @@
-//! `--voxel-snapshot 路径`：不开窗口，等区块加载稳定后把体素局的第一帧存成 PNG。
+//! `--voxel-snapshot 路径`：不开窗口，等区块加载稳定后把体素局的画面存成 PNG。
+//!
+//! 环境变量：`MW_SEED` 种子；`MW_AT` 机位列表，形如 `x,z,偏航;x,z,偏航`（偏航为度，0 朝北），
+//! 每个机位存一张 `路径-序号.png`，玩家从高处落到那里的地面再拍；没有 `MW_AT` 时在出生点拍一张。
 
 use crate::voxel_view as view;
+use glam::Vec3;
 use mw_graphics::Renderer;
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_scene::scene::Frame;
 use mw_stream::{LodRing, StreamConfig};
 use std::{
-    path::Path,
+    env,
+    path::{Path, PathBuf},
     time::{Duration, Instant},
 };
 
-pub fn run(path: &Path, compat: bool, high: bool, time_of_day: f32) -> Result<(), String> {
-    let mut gpu = Renderer::offscreen([1600, 1000], compat)?;
-    let cfg = StreamConfig {
-        radius_h: 9,
-        radius_v: 3,
-        lod: vec![LodRing { from: 4, step: 2 }, LodRing { from: 6, step: 4 }],
-        ..StreamConfig::default()
+const SIZE: [u32; 2] = [1600, 1000];
+
+struct Spot {
+    x: f32,
+    z: f32,
+    yaw: f32,
+}
+
+fn spots() -> Result<Vec<Spot>, String> {
+    let Ok(text) = env::var("MW_AT") else {
+        return Ok(Vec::new());
     };
-    let mut game = VoxelGame::new(2026, cfg)?;
-    for line in view::enable(&mut gpu, &game.tile_blocks(), high)? {
-        eprintln!("{line}");
-    }
-    let deadline = Instant::now() + Duration::from_secs(120);
-    let mut settled = 0;
-    while Instant::now() < deadline && settled < 30 {
+    text.split(';')
+        .map(|s| {
+            let v: Vec<f32> = s.split(',').filter_map(|n| n.trim().parse().ok()).collect();
+            match v[..] {
+                [x, z, yaw] => Ok(Spot { x, z, yaw }),
+                _ => Err(format!("MW_AT 的机位格式应为 x,z,偏航：{s}")),
+            }
+        })
+        .collect()
+}
+
+/// 推进到流水线空闲并且玩家站稳。
+fn settle(game: &mut VoxelGame, gpu: &mut Renderer) {
+    let deadline = Instant::now() + Duration::from_secs(180);
+    let mut calm = 0;
+    while Instant::now() < deadline && calm < 30 {
         let mut out = game.frame(&FrameInput::default(), 1. / 60.);
-        view::upload(&mut gpu, &mut out);
+        view::upload(gpu, &mut out);
         let s = game.stats();
-        settled = if out.meshes.is_empty() && s.generating + s.meshing + s.lighting == 0 {
-            settled + 1
+        let busy = s.generating + s.meshing + s.lighting > 0 || !game.player().body.on_ground;
+        calm = if out.meshes.is_empty() && !busy {
+            calm + 1
         } else {
             0
         };
         std::thread::sleep(Duration::from_millis(5));
     }
+}
+
+fn capture(game: &mut VoxelGame, gpu: &mut Renderer, time: f32, path: &Path) -> Result<(), String> {
     let out = game.frame(&FrameInput::default(), 0.);
-    gpu.time_of_day = time_of_day;
+    gpu.time_of_day = time;
     let ctx = egui::Context::default();
-    let size = egui::vec2(1600., 1000.);
     let raw = egui::RawInput {
-        screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
+        screen_rect: Some(egui::Rect::from_min_size(
+            egui::Pos2::ZERO,
+            egui::vec2(SIZE[0] as f32, SIZE[1] as f32),
+        )),
         ..Default::default()
     };
     let full = ctx.run(raw, |ctx| view::hud(ctx, &out.holding, "快照"));
@@ -55,4 +79,46 @@ pub fn run(path: &Path, compat: bool, high: bool, time_of_day: f32) -> Result<()
         moving: &[],
     };
     gpu.draw(&frame, &ctx, full, Some(path))
+}
+
+pub fn run(path: &Path, compat: bool, high: bool, time_of_day: f32) -> Result<(), String> {
+    let mut gpu = Renderer::offscreen(SIZE, compat)?;
+    let cfg = StreamConfig {
+        radius_h: 9,
+        radius_v: 3,
+        lod: vec![LodRing { from: 4, step: 2 }, LodRing { from: 6, step: 4 }],
+        ..StreamConfig::default()
+    };
+    let seed = env::var("MW_SEED")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(2026);
+    let mut game = VoxelGame::new(seed, cfg)?;
+    for line in view::enable(&mut gpu, &game.tile_blocks(), high)? {
+        eprintln!("{line}");
+    }
+    let spots = spots()?;
+    if spots.is_empty() {
+        settle(&mut game, &mut gpu);
+        return capture(&mut game, &mut gpu, time_of_day, path);
+    }
+    for (i, spot) in spots.iter().enumerate() {
+        let player = game.player_mut();
+        player.body.pos = Vec3::new(spot.x, 110., spot.z);
+        player.body.vel = Vec3::ZERO;
+        player.look.yaw = spot.yaw.to_radians();
+        player.look.pitch = -0.05;
+        settle(&mut game, &mut gpu);
+        let name = path
+            .file_stem()
+            .map_or_else(String::new, |s| s.to_string_lossy().into());
+        let file: PathBuf = path.with_file_name(format!("{name}-{i}.png"));
+        capture(&mut game, &mut gpu, time_of_day, &file)?;
+        eprintln!(
+            "机位 {i}：{:?} → {}",
+            game.player().body.pos,
+            file.display()
+        );
+    }
+    Ok(())
 }
