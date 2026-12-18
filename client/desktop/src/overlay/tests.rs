@@ -213,4 +213,18 @@ fn keys_open_chat_and_swallow_escape() {
     assert!(!o.map.open && o.take_swallow());
     o.key(K::F3, None, false, true);
     assert!(o.debug);
+    o.key(K::F6, None, false, true);
+    assert!(o.probe_panel);
+    o.key(K::F6, None, false, true);
+    assert!(!o.probe_panel);
+}
+
+#[test]
+fn probe_panel_draws_hint_without_probe() {
+    let o = Overlay::new(None);
+    let ctx = egui::Context::default();
+    let _ = ctx.run(Default::default(), |ctx| {
+        let p = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, "t".into()));
+        o.draw_probe(&p, ctx.screen_rect());
+    });
 }

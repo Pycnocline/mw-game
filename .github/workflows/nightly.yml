@@ -37,7 +37,7 @@ jobs:
           last=$(gh release view nightly --json targetCommitish --jq .targetCommitish 2>/dev/null || true)
           build=true
           if [ "${{ inputs.force }}" != "true" ] && [ -n "$last" ] && git cat-file -e "$last^{commit}" 2>/dev/null; then
-            if git diff --quiet "$last" HEAD -- client crates assets Cargo.toml Cargo.lock; then
+            if git diff --quiet "$last" HEAD -- client crates apps assets Cargo.toml Cargo.lock; then
               build=false
             fi
           fi
@@ -56,7 +56,7 @@ jobs:
             echo "下载对应系统的压缩包，解压后直接运行 mw-game。文件正在上传，若下方暂无压缩包请几分钟后刷新。"
             echo
             echo "最近提交："
-            git log -n 15 --pretty='- %h %s' -- client crates assets
+            git log -n 15 --pretty='- %h %s' -- client crates apps assets
           } > notes.md
           gh release create nightly --prerelease --target "${{ github.sha }}" \
             --title "测试版 $(date -u +%Y-%m-%d) ($short)" --notes-file notes.md
@@ -112,6 +112,12 @@ jobs:
           fi
           "$exe" --smoke
           echo "EXE=$exe" >> "$GITHUB_ENV"
+      - name: 编译 MCP 服务
+        run: |
+          cargo build --release --locked -p mw-mcp
+          mcp=target/release/mw-mcp
+          [ "$RUNNER_OS" = Windows ] && mcp=$mcp.exe
+          echo "MCP=$mcp" >> "$GITHUB_ENV"
       - name: 打包
         run: |
           d="${{ matrix.name }}"
@@ -119,6 +125,8 @@ jobs:
           cp -r assets/packs/default "$d/assets/packs/"
           cp -r assets/fonts "$d/assets/"
           cp tools/nightly/README-测试版.txt "$d/"
+          cp "$MCP" "$d/"
+          cp docs/devtools.md "$d/开发者工具说明.md"
           echo "build $MW_BUILD commit ${GITHUB_SHA}" > "$d/BUILD.txt"
           if [ "$RUNNER_OS" = Windows ]; then
             cp "$EXE" "$d/mw-game.exe"

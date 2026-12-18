@@ -29,8 +29,18 @@ let named: u64 = f.spans.iter().map(|s| s.1).sum();
         .collect()
 }
 
-/// 每个分段在这些帧里的平均耗时、占平均帧时间的比例与单帧最大值。
-pub fn breakdown(frames: &[Frame]) -> Vec<Value> {
+/// 一个分段的汇总行。
+#[derive(Clone, Debug, PartialEq)]
+pub struct SpanRow {
+    pub name: &'static str,
+    pub avg_ms: f64,
+    pub max_ms: f64,
+    /// 占平均帧时间的比例，0 至 1。
+    pub share: f64,
+}
+
+/// 每个分段在这些帧里的平均耗时、占比与单帧最大值，耗时从高到低。
+pub fn breakdown_rows(frames: &[Frame]) -> Vec<SpanRow> {
     let n = frames.len().max(1) as f64;
     let avg_dt = frames.iter().map(|f| f.dt_us).sum::<u64>() as f64 / n;
     let mut names: Vec<&'static str> = frames
@@ -39,7 +49,7 @@ pub fn breakdown(frames: &[Frame]) -> Vec<Value> {
         .collect();
     names.sort_unstable();
     names.dedup();
-    let mut rows: Vec<(f64, Value)> = names
+    let mut rows: Vec<SpanRow> = names
         .into_iter()
         .map(|name| {
             let us: Vec<u64> = frames
@@ -49,17 +59,29 @@ pub fn breakdown(frames: &[Frame]) -> Vec<Value> {
             let avg = us.iter().sum::<u64>() as f64 / n;
             let max = us.iter().copied().max().unwrap_or(0);
             let share = if avg_dt > 0.0 { avg / avg_dt } else { 0.0 };
-            (
-                avg,
-                json!({
-                    "span": name, "avg_ms": avg / 1000.0, "max_ms": max as f64 / 1000.0,
-                    "share": (share * 1000.0).round() / 1000.0,
-                }),
-            )
+            SpanRow {
+                name,
+                avg_ms: avg / 1000.0,
+                max_ms: max as f64 / 1000.0,
+                share,
+            }
         })
         .collect();
-    rows.sort_by(|a, b| b.0.total_cmp(&a.0));
-    rows.into_iter().map(|r| r.1).collect()
+    rows.sort_by(|a, b| b.avg_ms.total_cmp(&a.avg_ms));
+    rows
+}
+
+/// [`breakdown_rows`] 的 JSON 形式。
+pub fn breakdown(frames: &[Frame]) -> Vec<Value> {
+    breakdown_rows(frames)
+        .into_iter()
+        .map(|r| {
+            json!({
+                "span": r.name, "avg_ms": r.avg_ms, "max_ms": r.max_ms,
+                "share": (r.share * 1000.0).round() / 1000.0,
+            })
+        })
+        .collect()
 }
 
 /// 给 AI 与开发者的文字结论。每条都带依据的数字。

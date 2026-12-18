@@ -95,6 +95,9 @@ impl Overlay {
             if self.debug {
                 self.draw_debug(&p, info);
             }
+            if self.probe_panel {
+                self.draw_probe(&p, screen);
+            }
             if let Some(n) = info.notice {
                 let at = Pos2::new(screen.center().x, screen.bottom() - 100.);
                 label(

@@ -1,4 +1,4 @@
-//! 叠加界面的键盘：聊天输入、地图操作，以及 T、/、M、F1、F3 这些快捷键。
+//! 叠加界面的键盘：聊天输入、地图操作，以及 T、/、M、F1、F3、F6 这些快捷键。
 
 use super::Overlay;
 use mw_chat::{ChatKey, Submitted};
@@ -73,6 +73,7 @@ impl Overlay {
             Key::KeyM => self.map.open_at_player(),
             Key::F1 => self.shown = !self.shown,
             Key::F3 => self.debug = !self.debug,
+            Key::F6 => self.probe_panel = !self.probe_panel,
             _ if text == Some("/") => self.chat.open("/"),
             _ => return Press::Pass,
         }

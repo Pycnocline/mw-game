@@ -185,6 +185,19 @@ impl Telemetry {
             .sample();
     }
 
+    /// 最近一次采样的各线程 CPU 占用，高到低。
+    pub fn threads(&self) -> Vec<crate::threads::ThreadCpu> {
+        self.threads
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .latest
+            .clone()
+    }
+
+    pub fn gauge_value(&self, name: &str) -> Option<f64> {
+        self.lock().gauges.get(name).copied()
+    }
+
     pub fn threads_json(&self) -> serde_json::Value {
         self.threads
             .lock()

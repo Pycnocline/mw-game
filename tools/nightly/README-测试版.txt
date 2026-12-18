@@ -9,6 +9,10 @@ MW 滚动测试版（每日自动构建，可能不稳定）
     3. 也可在终端运行：xattr -dr com.apple.quarantine <解压目录>，然后运行 ./mw-game。
   画面异常或打不开可在启动命令后加 --compat；想要高画质加 --high。
 
+开发者探针与 AI 调试：用 mw-game --probe 启动（或在设置里打开“开发者探针”，重启生效），
+游戏里按 F6 看帧时间曲线、分段耗时、线程 CPU、GPU 耗时和硬件信息。让 AI 动态分析：
+把同目录的 mw-mcp（Windows 为 mw-mcp.exe）登记为 MCP 服务，配置示例和工具清单见“开发者工具说明.md”。
+
 材质包在 assets/packs/default，可直接修改；MW_PACK 环境变量可指向别的材质包。
 存档目录默认在用户数据目录下的 mw-game，MW_SAVE_DIR 可改。测试版之间存档不保证兼容。
 具体版本见 BUILD.txt 和游戏窗口标题。反馈问题时请附上版本号。

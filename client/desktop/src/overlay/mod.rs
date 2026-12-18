@@ -17,6 +17,7 @@ mod map_draw;
 mod map_full;
 mod map_source;
 mod persist;
+mod probe_panel;
 
 pub use clock::DayClock;
 pub use hud::HudInfo;
@@ -33,6 +34,8 @@ pub struct Overlay {
     pub shown: bool,
     /// F3 调试信息。
     pub debug: bool,
+    /// F6 开发者探针面板。
+    pub probe_panel: bool,
     pub minimap: bool,
     /// 作弊开关：打开后生存模式也能用 /give、/clear 和飞行。
     pub cheats: bool,
@@ -55,6 +58,7 @@ impl Overlay {
             waypoints: persist::load(world.as_deref()),
             shown: true,
             debug: false,
+            probe_panel: false,
             minimap: true,
             cheats: persist::load_cheats(world.as_deref()),
             map: map_draw::MapState::default(),
