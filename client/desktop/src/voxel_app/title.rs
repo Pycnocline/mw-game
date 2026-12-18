@@ -146,6 +146,8 @@ impl TitleScene {
             structures: &[],
             revision: 1,
             moving: &[],
+            fov: 0.,
+            far: 0.,
         };
         self.shell.gpu.draw(&frame, &ctx, full, None)?;
         self.shell.window.request_redraw();

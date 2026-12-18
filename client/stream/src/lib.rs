@@ -13,7 +13,7 @@ mod pool;
 mod snapshot;
 mod streamer;
 
-pub use lod::LodRing;
+pub use lod::{rings_for, LodRing};
 pub use streamer::{
     ChunkStreamer, SlotMap, StreamConfig, StreamStats, StreamTimings, StreamUpdate,
 };

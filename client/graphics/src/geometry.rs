@@ -16,11 +16,22 @@ pub struct Camera {
     sun: [f32; 4],
 }
 
+/// 垂直视野（弧度）：设置里给了角度就用它（限制在 30 到 120 度），
+/// 没给（0）沿用旧的按宽高比取的默认值。
+pub fn fovy(fov_degrees: f32, aspect: f32) -> f32 {
+    if fov_degrees > 0. {
+        fov_degrees.clamp(30., 120.).to_radians()
+    } else {
+        2.0 * (0.87 / aspect).clamp(0.54, 0.97).atan()
+    }
+}
+
 impl Camera {
     pub fn view_proj(frame: &Frame<'_>, size: [u32; 2]) -> Mat4 {
         let aspect = size[0] as f32 / size[1] as f32;
-        let fovy = 2.0 * (0.87 / aspect).clamp(0.54, 0.97).atan();
-        Mat4::perspective_rh(fovy, aspect, 0.035, 220.0)
+        let fovy = fovy(frame.fov, aspect);
+        let far = if frame.far > 0. { frame.far } else { 220. };
+        Mat4::perspective_rh(fovy, aspect, 0.035, far)
             * Mat4::look_to_rh(frame.eye, frame.forward, Vec3::Y)
     }
 
@@ -126,5 +137,27 @@ impl Batch {
             pass.set_vertex_buffer(1, self.buffer.as_ref().unwrap().slice(..));
             pass.draw(0..36, 0..self.data.len() as u32);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::fovy;
+
+    #[test]
+    fn settings_fov_sets_the_vertical_angle() {
+        assert!((fovy(90., 16. / 9.) - 90f32.to_radians()).abs() < 1e-5);
+        assert!((fovy(60., 16. / 9.) - 60f32.to_radians()).abs() < 1e-5);
+        assert!(fovy(110., 1.) > fovy(50., 1.));
+    }
+
+    #[test]
+    fn fov_is_clamped_and_zero_keeps_the_legacy_default() {
+        assert!((fovy(500., 1.) - 120f32.to_radians()).abs() < 1e-5);
+        assert!((fovy(1., 1.) - 30f32.to_radians()).abs() < 1e-5);
+        assert!(
+            (fovy(0., 16. / 9.) - 2. * (0.87f32 / (16. / 9.)).clamp(0.54, 0.97).atan()).abs()
+                < 1e-5
+        );
     }
 }

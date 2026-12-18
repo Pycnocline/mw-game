@@ -10,6 +10,24 @@ pub struct LodRing {
     pub step: i32,
 }
 
+/// 水平加载半径 `radius_h`（区块）对应的粗网格环：半径够大才有，从约一半处合并 2 格，
+/// 约七成处合并 4 格。半径 14 得到 7 和 10。
+pub fn rings_for(radius_h: i32) -> Vec<LodRing> {
+    if radius_h < 8 {
+        return Vec::new();
+    }
+    vec![
+        LodRing {
+            from: radius_h / 2,
+            step: 2,
+        },
+        LodRing {
+            from: radius_h * 5 / 7,
+            step: 4,
+        },
+    ]
+}
+
 /// 换回更细一环前要多走近的区块数。
 pub const HYSTERESIS: i32 = 1;
 

@@ -141,6 +141,25 @@ impl ChunkStreamer {
         self
     }
 
+    /// 运行中改视距：水平半径和粗网格环一起换，下一次 `update` 起生效，
+    /// 已加载的区块按新环重新网格化，超出新半径的区块随后卸载。
+    pub fn set_view(&mut self, radius_h: i32) {
+        let radius_h = radius_h.max(2);
+        self.cfg.radius_h = radius_h;
+        self.cfg.lod = if self.cfg.lod.is_empty() {
+            Vec::new()
+        } else {
+            crate::lod::rings_for(radius_h)
+        };
+        self.loader.radius_h = radius_h;
+        self.tiered_at = ChunkPos::new(i32::MIN, 0, 0);
+    }
+
+    /// 当前水平加载半径（区块）。
+    pub fn view_radius(&self) -> i32 {
+        self.cfg.radius_h
+    }
+
     pub fn world(&self) -> &World {
         &self.world
     }

@@ -102,6 +102,8 @@ fn capture(game: &mut VoxelGame, gpu: &mut Renderer, time: f32, path: &Path) -> 
         structures: &[],
         revision: 1,
         moving: &[],
+        fov: 0.,
+        far: 0.,
     };
     gpu.draw(&frame, &ctx, full, Some(path))
 }

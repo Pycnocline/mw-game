@@ -26,6 +26,9 @@ pub struct HudInfo<'a> {
     /// 主线程每帧耗时和显卡每帧耗时，毫秒。
     pub frame_ms: f32,
     pub gpu_ms: Option<f32>,
+    /// 设置里的“显示帧率”和平滑后的帧率；F3 调试面板开着时不重复画。
+    pub show_fps: bool,
+    pub fps: f32,
 }
 
 /// 八方位名称。
@@ -96,6 +99,10 @@ impl Overlay {
             self.draw_status(&p, screen, info);
             if self.debug {
                 self.draw_debug(&p, info);
+            } else if info.show_fps {
+                let text = format!("{:.0} FPS", info.fps);
+                let at = Pos2::new(12., 12.);
+                label(&p, at, Align2::LEFT_TOP, &text, 15., Color32::WHITE);
             }
             for (i, line) in info.look.iter().enumerate() {
                 let at = Pos2::new(screen.center().x, 12. + i as f32 * 22.);

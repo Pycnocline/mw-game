@@ -29,5 +29,7 @@ pub fn hud_info<'a>(
         present: perf.0,
         frame_ms: perf.1,
         gpu_ms: perf.2,
+        show_fps: false,
+        fps: 0.,
     }
 }

@@ -23,6 +23,10 @@ pub struct Frame<'a> {
     pub structures: &'a [Cube],
     pub revision: u64,
     pub moving: &'a [Cube],
+    /// 垂直视野（度）；0 表示沿用旧的按宽高比取的默认值。
+    pub fov: f32,
+    /// 远裁剪面（方块）；0 表示默认 220。视距拉远后要跟着加大，否则远景被裁掉。
+    pub far: f32,
 }
 
 pub use cargo::{cargo_cubes, fluid_cubes, CargoMark, FluidMark};

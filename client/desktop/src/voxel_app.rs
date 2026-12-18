@@ -5,7 +5,6 @@ use glam::Vec2;
 use mw_graphics::Renderer;
 use mw_play::VoxelGame;
 use mw_scene::scene::Frame;
-use mw_stream::{LodRing, StreamConfig};
 use shell::Shell;
 use std::{
     collections::HashSet,
@@ -40,6 +39,7 @@ struct Play {
     next_frame: Instant,
     /// 主线程每帧工作耗时（毫秒，平滑）。
     frame_ms: f32,
+    fps: f32,
     present: String,
     start: Instant,
     locked: bool,
@@ -71,13 +71,13 @@ impl Play {
         } = shell;
         let (models, problems) = crate::voxel_pack::models();
         problems.iter().for_each(|p| eprintln!("{p}"));
-        let game = VoxelGame::open_with(&models, world.clone(), seed, far_view())?;
+        let game = VoxelGame::open_with(&models, world.clone(), seed, pacing::view_config())?;
         let overlay = Overlay::new(world.clone());
         let vui = VoxelUi::in_world(&game, world)?;
         for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), high)? {
             eprintln!("{line}");
         }
-        view::fit_fog(&mut gpu, far_view().radius_h);
+        view::fit_fog(&mut gpu, pacing::view_config().radius_h);
         window.request_redraw();
         let mut play = Self {
             window,
@@ -90,6 +90,7 @@ impl Play {
             last: Instant::now(),
             next_frame: Instant::now(),
             frame_ms: 0.,
+            fps: 0.,
             present: String::new(),
             start: Instant::now(),
             locked: false,
@@ -129,6 +130,7 @@ impl Play {
         let now = Instant::now();
         let dt = (now - self.last).as_secs_f32().min(0.1);
         self.last = now;
+        self.note_frame(dt);
         let input = self.sample();
         let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
         self.game.allow_flight(self.overlay.may_cheat(creative));
@@ -153,6 +155,7 @@ impl Play {
             .unwrap_or_default();
         let mut hud = status::hud_info(&self.game, &self.vui.ui, notice.as_deref(), perf);
         hud.look = &look;
+        self.show_fps(&mut hud);
         let marks = view::marks(&out);
         let ctx = self.gui.egui_ctx().clone();
         let mut raw = self.gui.take_egui_input(&self.window);
@@ -177,6 +180,8 @@ impl Play {
             structures: &[],
             revision: 1,
             moving: &marks,
+            fov: self.fov(out.camera.fov_scale),
+            far: self.far(),
         };
         timed("render", || self.gpu.draw(&frame, &ctx, full, None))?;
         crate::probe::gauges(stats.loaded, stats.live_meshes, self.gpu.gpu_ms());
@@ -276,15 +281,6 @@ impl Play {
                 self.slot = DIGITS.iter().position(|d| *d == k).or(self.slot);
             }
         }
-    }
-}
-
-/// 流式加载范围：近处细网格，远处按距离合并成粗网格，视距比细网格单独能撑的更远。
-fn far_view() -> StreamConfig {
-    StreamConfig {
-        radius_h: 14,
-        lod: vec![LodRing { from: 7, step: 2 }, LodRing { from: 10, step: 4 }],
-        ..StreamConfig::default()
     }
 }
 

@@ -231,6 +231,8 @@ fn main() -> Result<(), String> {
         structures: &[],
         revision: 1,
         moving: &[],
+        fov: 0.,
+        far: 0.,
     };
     let ctx = egui::Context::default();
     let output = ctx.run(Default::default(), |_| {});
