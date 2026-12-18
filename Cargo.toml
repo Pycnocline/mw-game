@@ -24,6 +24,7 @@ mw-endgame = { path = "crates/mw-endgame" }
 mw-endgame-grid = { path = "crates/mw-endgame-grid" }
 mw-save = { path = "crates/mw-save" }
 mw-culture = { path = "crates/mw-culture" }
+mw-console-auth = { path = "crates/mw-console-auth" }
 mw-fluidfield = { path = "crates/mw-fluidfield" }
 mw-power-opt = { path = "crates/mw-power-opt" }
 mw-machine = { path = "crates/mw-machine" }
@@ -57,3 +58,4 @@ mw-economy = { path = "crates/mw-economy" }
 serde = { version = "1", features = ["derive"] }
 mw-claims = { path = "crates/mw-claims" }
 serde_json = "1"
+sha2 = "0.10"
