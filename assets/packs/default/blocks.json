@@ -54,6 +54,62 @@
       },
       "model": "faces"
     },
+    "base:biome_surface_boreal": {
+      "faces": {
+        "down": "dirt",
+        "side": "dirt",
+        "up": "biome_surface_boreal"
+      },
+      "model": "faces"
+    },
+    "base:biome_surface_dry_steppe": {
+      "faces": {
+        "down": "dirt",
+        "side": "dirt",
+        "up": "biome_surface_dry_steppe"
+      },
+      "model": "faces"
+    },
+    "base:biome_surface_gravel_flat": {
+      "faces": {
+        "down": "dirt",
+        "side": "dirt",
+        "up": "biome_surface_gravel_flat"
+      },
+      "model": "faces"
+    },
+    "base:biome_surface_highland": {
+      "faces": {
+        "down": "dirt",
+        "side": "dirt",
+        "up": "biome_surface_highland"
+      },
+      "model": "faces"
+    },
+    "base:biome_surface_riverbank": {
+      "faces": {
+        "down": "dirt",
+        "side": "dirt",
+        "up": "biome_surface_riverbank"
+      },
+      "model": "faces"
+    },
+    "base:biome_surface_snow_ridge": {
+      "faces": {
+        "down": "dirt",
+        "side": "dirt",
+        "up": "biome_surface_snow_ridge"
+      },
+      "model": "faces"
+    },
+    "base:biome_surface_wetland": {
+      "faces": {
+        "down": "dirt",
+        "side": "dirt",
+        "up": "biome_surface_wetland"
+      },
+      "model": "faces"
+    },
     "base:bloom_blue": {
       "model": "cross",
       "render": "cutout",
@@ -421,6 +477,16 @@
         },
         "template": "machine"
       }
+    },
+    "base:crystal_seed": {
+      "faces": {
+        "all": "crystal_seed"
+      },
+      "light": {
+        "color": "#a68cf4",
+        "level": 4
+      },
+      "model": "faces"
     },
     "base:deep_stone": {
       "faces": {
@@ -889,6 +955,36 @@
       "model": "faces",
       "render": "cutout"
     },
+    "base:leaves_birch": {
+      "faces": {
+        "all": {
+          "texture": "leaves_birch",
+          "tint": "foliage"
+        }
+      },
+      "model": "faces",
+      "render": "cutout"
+    },
+    "base:leaves_pine": {
+      "faces": {
+        "all": {
+          "texture": "leaves_pine",
+          "tint": "foliage"
+        }
+      },
+      "model": "faces",
+      "render": "cutout"
+    },
+    "base:leaves_steam": {
+      "faces": {
+        "all": {
+          "texture": "leaves_steam",
+          "tint": "foliage"
+        }
+      },
+      "model": "faces",
+      "render": "cutout"
+    },
     "base:limestone": {
       "faces": {
         "all": "limestone"
@@ -900,6 +996,30 @@
         "down": "log_top",
         "side": "log_side",
         "up": "log_top"
+      },
+      "model": "faces"
+    },
+    "base:log_birch": {
+      "faces": {
+        "down": "log_birch_top",
+        "side": "log_birch_side",
+        "up": "log_birch_top"
+      },
+      "model": "faces"
+    },
+    "base:log_pine": {
+      "faces": {
+        "down": "log_pine_top",
+        "side": "log_pine_side",
+        "up": "log_pine_top"
+      },
+      "model": "faces"
+    },
+    "base:log_steam": {
+      "faces": {
+        "down": "log_steam_top",
+        "side": "log_steam_side",
+        "up": "log_steam_top"
       },
       "model": "faces"
     },
@@ -1317,6 +1437,14 @@
       },
       "model": "faces"
     },
+    "base:planter_bed": {
+      "faces": {
+        "down": "planter_bed_side",
+        "side": "planter_bed_side",
+        "up": "planter_bed_top"
+      },
+      "model": "faces"
+    },
     "base:plate": {
       "faces": {
         "all": "plate"
@@ -1394,6 +1522,11 @@
       "model": "cross",
       "render": "cutout",
       "texture": "shroom_red"
+    },
+    "base:shrub": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "shrub"
     },
     "base:silt": {
       "faces": {
@@ -1506,6 +1639,12 @@
       "model": "cross",
       "render": "cutout",
       "texture": "thorn_shrub"
+    },
+    "base:topsoil_loam": {
+      "faces": {
+        "all": "topsoil_loam"
+      },
+      "model": "faces"
     },
     "base:torch": {
       "light": {

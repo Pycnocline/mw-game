@@ -5,6 +5,7 @@ from pack_decor import decor_tiles
 from pack_fluid_fields import fluid_field_tiles
 from pack_parts import VAULT_LINES
 from pack_tags import tag_tiles
+from pack_world import world_tiles
 from pack_solar import solar_tiles
 from pack_strata import strata_tiles
 from pack_tubes import TIERS, tube_arm, tube_core, tube_cube3d, tube_glow3d, tube_rail3d, tube_ring
@@ -183,4 +184,5 @@ def extra_tiles():
     tiles.update(decor_tiles())
     tiles.update(strata_tiles())
     tiles.update(fluid_field_tiles())
+    tiles.update(world_tiles())
     return tiles
