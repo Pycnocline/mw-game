@@ -40,6 +40,7 @@ mw-console-series = { path = "crates/mw-console-series" }
 mw-items = { path = "crates/mw-items" }
 mw-drops = { path = "crates/mw-drops" }
 mw-session = { path = "crates/mw-session" }
+mw-board = { path = "crates/mw-board" }
 mw-gear = { path = "crates/mw-gear" }
 mw-bench = { path = "crates/mw-bench" }
 mw-ui = { path = "crates/mw-ui" }

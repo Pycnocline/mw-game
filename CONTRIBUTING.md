@@ -69,6 +69,7 @@ python3 -B -m unittest discover -s tools
 | `mw-husbandry` | `mw-genome` |
 | `mw-console-series` | 无 |
 | `mw-items` | 无 |
+| `mw-board` | 无 |
 | `mw-diet` | 无 |
 | `mw-gear` | 无 |
 | `mw-research` | 无 |
