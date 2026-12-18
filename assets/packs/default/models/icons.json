@@ -15,6 +15,54 @@
       "texture": "item/berry"
     },
     {
+      "key": "base:biome_surface_boreal",
+      "texture": "item/biome_surface_boreal"
+    },
+    {
+      "key": "base:biome_surface_dry_steppe",
+      "texture": "item/biome_surface_dry_steppe"
+    },
+    {
+      "key": "base:biome_surface_gravel_flat",
+      "texture": "item/biome_surface_gravel_flat"
+    },
+    {
+      "key": "base:biome_surface_highland",
+      "texture": "item/biome_surface_highland"
+    },
+    {
+      "key": "base:biome_surface_riverbank",
+      "texture": "item/biome_surface_riverbank"
+    },
+    {
+      "key": "base:biome_surface_snow_ridge",
+      "texture": "item/biome_surface_snow_ridge"
+    },
+    {
+      "key": "base:biome_surface_wetland",
+      "texture": "item/biome_surface_wetland"
+    },
+    {
+      "key": "base:bloom_blue",
+      "texture": "item/bloom_blue"
+    },
+    {
+      "key": "base:bloom_gold",
+      "texture": "item/bloom_gold"
+    },
+    {
+      "key": "base:bloom_violet",
+      "texture": "item/bloom_violet"
+    },
+    {
+      "key": "base:bloom_white",
+      "texture": "item/bloom_white"
+    },
+    {
+      "key": "base:bog_flower",
+      "texture": "item/bog_flower"
+    },
+    {
       "key": "base:bucket",
       "texture": "item/bucket"
     },
@@ -63,6 +111,14 @@
       "texture": "item/cable"
     },
     {
+      "key": "base:cactus",
+      "texture": "item/cactus"
+    },
+    {
+      "key": "base:cactus_flower",
+      "texture": "item/cactus_flower"
+    },
+    {
       "key": "base:charcoal",
       "texture": "item/charcoal"
     },
@@ -83,12 +139,28 @@
       "texture": "item/circuit"
     },
     {
+      "key": "base:clay",
+      "texture": "item/clay"
+    },
+    {
+      "key": "base:clump_crust",
+      "texture": "item/clump_crust"
+    },
+    {
+      "key": "base:clump_rock",
+      "texture": "item/clump_rock"
+    },
+    {
       "key": "base:coal",
       "texture": "item/coal"
     },
     {
       "key": "base:cobble",
       "texture": "item/cobble"
+    },
+    {
+      "key": "base:cooled_basalt",
+      "texture": "item/cooled_basalt"
     },
     {
       "key": "base:cooler_t2",
@@ -127,8 +199,16 @@
       "texture": "item/crusher"
     },
     {
+      "key": "base:deep_stone",
+      "texture": "item/deep_stone"
+    },
+    {
       "key": "base:dirt",
       "texture": "item/dirt"
+    },
+    {
+      "key": "base:dry_bush",
+      "texture": "item/dry_bush"
     },
     {
       "key": "base:electrolyzer_t1",
@@ -175,12 +255,28 @@
       "texture": "item/glass"
     },
     {
+      "key": "base:glassy_rock",
+      "texture": "item/glassy_rock"
+    },
+    {
+      "key": "base:glow_fern",
+      "texture": "item/glow_fern"
+    },
+    {
       "key": "base:grass",
       "texture": "item/grass"
     },
     {
       "key": "base:gravel",
       "texture": "item/gravel"
+    },
+    {
+      "key": "base:ice",
+      "texture": "item/ice"
+    },
+    {
+      "key": "base:ice_bloom",
+      "texture": "item/ice_bloom"
     },
     {
       "key": "base:iron_dust",
@@ -227,12 +323,60 @@
       "texture": "item/leaves"
     },
     {
+      "key": "base:leaves_birch",
+      "texture": "item/leaves_birch"
+    },
+    {
+      "key": "base:leaves_pine",
+      "texture": "item/leaves_pine"
+    },
+    {
+      "key": "base:leaves_steam",
+      "texture": "item/leaves_steam"
+    },
+    {
+      "key": "base:limestone",
+      "texture": "item/limestone"
+    },
+    {
       "key": "base:log",
       "texture": "item/log"
     },
     {
+      "key": "base:log_birch",
+      "texture": "item/log_birch"
+    },
+    {
+      "key": "base:log_pine",
+      "texture": "item/log_pine"
+    },
+    {
+      "key": "base:log_steam",
+      "texture": "item/log_steam"
+    },
+    {
+      "key": "base:moss_stone",
+      "texture": "item/moss_stone"
+    },
+    {
+      "key": "base:needle_shrub",
+      "texture": "item/needle_shrub"
+    },
+    {
       "key": "base:nickel_ore",
       "texture": "item/nickel_ore"
+    },
+    {
+      "key": "base:ore_sulfur",
+      "texture": "item/ore_sulfur"
+    },
+    {
+      "key": "base:permafrost",
+      "texture": "item/permafrost"
+    },
+    {
+      "key": "base:pine_sprout",
+      "texture": "item/pine_sprout"
     },
     {
       "key": "base:pipe",
@@ -259,16 +403,128 @@
       "texture": "item/quartz"
     },
     {
+      "key": "base:realm_ground_1",
+      "texture": "item/realm_ground_1"
+    },
+    {
+      "key": "base:realm_ground_2",
+      "texture": "item/realm_ground_2"
+    },
+    {
+      "key": "base:realm_ground_3",
+      "texture": "item/realm_ground_3"
+    },
+    {
+      "key": "base:realm_ground_4",
+      "texture": "item/realm_ground_4"
+    },
+    {
+      "key": "base:realm_ground_5",
+      "texture": "item/realm_ground_5"
+    },
+    {
+      "key": "base:realm_ground_6",
+      "texture": "item/realm_ground_6"
+    },
+    {
       "key": "base:red_sand",
       "texture": "item/red_sand"
+    },
+    {
+      "key": "base:reef_bridge_plank",
+      "texture": "item/reef_bridge_plank"
+    },
+    {
+      "key": "base:reef_crystal_rock",
+      "texture": "item/reef_crystal_rock"
+    },
+    {
+      "key": "base:reef_slag_rock",
+      "texture": "item/reef_slag_rock"
+    },
+    {
+      "key": "base:reef_tundra_soil",
+      "texture": "item/reef_tundra_soil"
+    },
+    {
+      "key": "base:regolith_t1",
+      "texture": "item/regolith_t1"
+    },
+    {
+      "key": "base:regolith_t2",
+      "texture": "item/regolith_t2"
+    },
+    {
+      "key": "base:regolith_t3",
+      "texture": "item/regolith_t3"
     },
     {
       "key": "base:roast_meat",
       "texture": "item/roast_meat"
     },
     {
+      "key": "base:ruin_brick",
+      "texture": "item/ruin_brick"
+    },
+    {
+      "key": "base:ruin_brick_cracked",
+      "texture": "item/ruin_brick_cracked"
+    },
+    {
+      "key": "base:ruin_door_t1",
+      "texture": "item/ruin_door_t1"
+    },
+    {
+      "key": "base:ruin_door_t2",
+      "texture": "item/ruin_door_t2"
+    },
+    {
+      "key": "base:ruin_door_t3",
+      "texture": "item/ruin_door_t3"
+    },
+    {
+      "key": "base:ruin_floor",
+      "texture": "item/ruin_floor"
+    },
+    {
+      "key": "base:ruin_marker",
+      "texture": "item/ruin_marker"
+    },
+    {
+      "key": "base:ruin_pillar",
+      "texture": "item/ruin_pillar"
+    },
+    {
+      "key": "base:ruin_stair",
+      "texture": "item/ruin_stair"
+    },
+    {
       "key": "base:sand",
       "texture": "item/sand"
+    },
+    {
+      "key": "base:sandstone",
+      "texture": "item/sandstone"
+    },
+    {
+      "key": "base:shroom_brown",
+      "texture": "item/shroom_brown"
+    },
+    {
+      "key": "base:shroom_pale",
+      "texture": "item/shroom_pale"
+    },
+    {
+      "key": "base:shroom_red",
+      "texture": "item/shroom_red"
+    },
+    {
+      "key": "base:silt",
+      "texture": "item/silt"
+    },
+    {
+      "key": "base:slag_rock",
+      "texture": "item/slag_rock"
     },
     {
       "key": "base:smelting_furnace_t1",
@@ -285,6 +541,78 @@
     {
       "key": "base:solar_panel_t1",
       "texture": "item/solar_panel_t1"
+    },
+    {
+      "key": "base:specialty_deep_glow_lichen",
+      "texture": "item/specialty_deep_glow_lichen"
+    },
+    {
+      "key": "base:specialty_far_ash_cap",
+      "texture": "item/specialty_far_ash_cap"
+    },
+    {
+      "key": "base:specialty_far_slag_bloom",
+      "texture": "item/specialty_far_slag_bloom"
+    },
+    {
+      "key": "base:specialty_frost_moss",
+      "texture": "item/specialty_frost_moss"
+    },
+    {
+      "key": "base:specialty_near_rime_flower",
+      "texture": "item/specialty_near_rime_flower"
+    },
+    {
+      "key": "base:specialty_near_spore_bloom",
+      "texture": "item/specialty_near_spore_bloom"
+    },
+    {
+      "key": "base:specialty_realm_1",
+      "texture": "item/specialty_realm_1"
+    },
+    {
+      "key": "base:specialty_realm_2",
+      "texture": "item/specialty_realm_2"
+    },
+    {
+      "key": "base:specialty_realm_3",
+      "texture": "item/specialty_realm_3"
+    },
+    {
+      "key": "base:specialty_realm_4",
+      "texture": "item/specialty_realm_4"
+    },
+    {
+      "key": "base:specialty_realm_5",
+      "texture": "item/specialty_realm_5"
+    },
+    {
+      "key": "base:specialty_realm_6",
+      "texture": "item/specialty_realm_6"
+    },
+    {
+      "key": "base:specialty_red_crystal",
+      "texture": "item/specialty_red_crystal"
+    },
+    {
+      "key": "base:specialty_reef_crystal",
+      "texture": "item/specialty_reef_crystal"
+    },
+    {
+      "key": "base:specialty_reef_slag",
+      "texture": "item/specialty_reef_slag"
+    },
+    {
+      "key": "base:specialty_reef_tundra",
+      "texture": "item/specialty_reef_tundra"
+    },
+    {
+      "key": "base:specialty_resin_vine",
+      "texture": "item/specialty_resin_vine"
+    },
+    {
+      "key": "base:spore_bulb",
+      "texture": "item/spore_bulb"
     },
     {
       "key": "base:stick",
@@ -319,12 +647,24 @@
       "texture": "item/survey_water"
     },
     {
+      "key": "base:thorn_shrub",
+      "texture": "item/thorn_shrub"
+    },
+    {
       "key": "base:tin_ore",
       "texture": "item/tin_ore"
     },
     {
+      "key": "base:topsoil_loam",
+      "texture": "item/topsoil_loam"
+    },
+    {
       "key": "base:torch",
       "texture": "item/torch"
+    },
+    {
+      "key": "base:vacuum_dust",
+      "texture": "item/vacuum_dust"
     },
     {
       "key": "base:vault_assembler",
@@ -965,6 +1305,10 @@
     {
       "key": "base:vault_wireless_rx",
       "texture": "item/vault_wireless_rx"
+    },
+    {
+      "key": "base:volcanic_glass",
+      "texture": "item/volcanic_glass"
     },
     {
       "key": "base:warehouse",

@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pack_crate import crate_tiles
+from pack_block_icons import block_icons
 from pack_fallback import fallback_icons
 from pack_fluids import lava_frames
 from pack_extra import extra_tiles, tube_tiles
@@ -60,6 +61,7 @@ def generate(out, size=16):
     save(upscale(lava_frames(), k), out / "textures" / "block" / "lava.png")
     icon_tiles = {**legacy, **small_machines, **tube_tiles(TILE), **crate_tiles(TILE)}
     drawn = {**item_icons(icon_tiles), **vault_icons(icon_tiles)}
+    hand_drawn = set(drawn) | set(COMPOSED_ITEMS)
     # Hand-drawn icons win; registered items still without one get a category fallback.
     drawn.update(fallback_icons(registered_items(), set(drawn) | set(COMPOSED_ITEMS)))
     for name, img in drawn.items():
@@ -71,6 +73,9 @@ def generate(out, size=16):
     write_manifests(out, advance, size, templates())
     for item, (form, material) in COMPOSED_ITEMS.items():  # composed from form template and material ramp
         save(compose(out, form, material), out / "textures" / "item" / (item + ".png"))
+    # Block items without a hand-drawn icon: an isometric cube of the block's own tiles.
+    for name, img in block_icons(out, registered_items(), hand_drawn).items():
+        save(upscale(img, k), out / "textures" / "item" / (name + ".png"))
     write_icons(out, size)
 
 
