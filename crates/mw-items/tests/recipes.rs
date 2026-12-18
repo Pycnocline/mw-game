@@ -175,3 +175,45 @@ fn bad_recipe_data_is_rejected() {
     let dup = r#"{"id":"a","output":{"item":"gear"},"shapeless":["log"]}"#;
     assert!(bad(&format!(r#"{{"recipes":[{dup},{dup}]}}"#)));
 }
+
+#[test]
+fn the_recipe_tree_lists_steps_and_what_is_still_missing() {
+    use mw_items::tree::plan;
+    let (items, recipes) = builtin().unwrap();
+    let id = |k: &str| items.id(k).unwrap();
+    let mut inv = Inventory::new(36);
+    // 木箱要 8 块木板；背包里 1 根原木 + 2 块木板，原木能出 4 块板。
+    inv.set(0, Some(ItemStack::new(id("log"), 1)));
+    inv.set(1, Some(ItemStack::new(id("plank"), 2)));
+    let p = plan(&recipes, &inv, id("chest"), 1).unwrap();
+    assert_eq!(p.steps.last().map(|s| s.0.as_str()), Some("chest"));
+    // 8 板 = 2 现成 + 6 要做（2 次原木出板，共需 2 原木，背包只有 1）。
+    assert_eq!(p.shortfall, vec![ItemStack::new(id("log"), 1)]);
+    // 材料充足时没有缺口。
+    inv.set(2, Some(ItemStack::new(id("log"), 5)));
+    assert!(plan(&recipes, &inv, id("chest"), 1)
+        .unwrap()
+        .shortfall
+        .is_empty());
+}
+
+#[test]
+fn mutually_dependent_recipes_report_a_cycle() {
+    use mw_items::tree::{plan, PlanError};
+    use mw_items::{Kind, Recipe};
+    let (items, _) = builtin().unwrap();
+    let (a, b) = (items.id("gear").unwrap(), items.id("wire").unwrap());
+    let mut recipes = RecipeRegistry::default();
+    for (id, from, to) in [("a", b, a), ("b", a, b)] {
+        recipes
+            .add(Recipe {
+                id: id.into(),
+                station: "workbench".into(),
+                kind: Kind::Shapeless(vec![from]),
+                output: ItemStack::new(to, 1),
+            })
+            .unwrap();
+    }
+    let err = plan(&recipes, &Inventory::new(9), a, 1).unwrap_err();
+    assert_eq!(err, PlanError::Cycle(a));
+}

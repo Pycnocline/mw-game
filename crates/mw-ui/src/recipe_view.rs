@@ -15,6 +15,8 @@ use crate::Data;
 pub enum Mode {
     HowToMake,
     UsedFor,
+    /// 配方树：做一件要哪些步骤、还差什么。
+    Tree,
 }
 
 const COLS: usize = 6;
@@ -74,7 +76,7 @@ impl RecipeScreen {
 
     fn tab(&self, i: usize) -> Rect {
         let x = self.rect.x + grid_width(COLS) + 2.0 * PAD;
-        Rect::new(x + i as f32 * 110.0, self.rect.y + 28.0, 104.0, 24.0)
+        Rect::new(x + i as f32 * 108.0, self.rect.y + 28.0, 102.0, 24.0)
     }
 
     pub fn event(&mut self, ev: &UiEvent, data: &Data) -> Vec<UiAction> {
@@ -103,6 +105,8 @@ impl RecipeScreen {
                     (self.mode, self.page) = (Mode::HowToMake, 0);
                 } else if self.tab(1).contains(x, y) {
                     (self.mode, self.page) = (Mode::UsedFor, 0);
+                } else if self.tab(2).contains(x, y) {
+                    (self.mode, self.page) = (Mode::Tree, 0);
                 }
             }
             _ => {}
@@ -111,10 +115,10 @@ impl RecipeScreen {
     }
 
     fn flip(&mut self) {
-        self.mode = if self.mode == Mode::HowToMake {
-            Mode::UsedFor
-        } else {
-            Mode::HowToMake
+        self.mode = match self.mode {
+            Mode::HowToMake => Mode::UsedFor,
+            Mode::UsedFor => Mode::Tree,
+            Mode::Tree => Mode::HowToMake,
         };
         self.page = 0;
     }
@@ -161,8 +165,8 @@ impl RecipeScreen {
                 self.selected == Some(id),
             );
         }
-        for (i, label) in ["怎么做", "能用来做什么"].iter().enumerate() {
-            let on = (i == 0) == (self.mode == Mode::HowToMake);
+        for (i, label) in ["怎么做", "能用来做什么", "配方树"].iter().enumerate() {
+            let on = i == self.mode as usize;
             let t = self.tab(i);
             button(
                 out,
@@ -183,12 +187,24 @@ impl RecipeScreen {
             );
             return;
         };
+        let x = self.rect.x + grid_width(COLS) + 2.0 * PAD;
+        if self.mode == Mode::Tree {
+            out.text(
+                x,
+                self.rect.y + 62.0,
+                &reg.get(item).name,
+                TITLE_SIZE,
+                TEXT,
+                Align::Left,
+            );
+            crate::recipe_tree_view::draw(out, data, inv, item, x, self.rect.y + 90.0);
+            return;
+        }
         let list = if self.mode == Mode::HowToMake {
             how_to_make(data.recipes, item, inv)
         } else {
             used_for(data.recipes, item, inv)
         };
-        let x = self.rect.x + grid_width(COLS) + 2.0 * PAD;
         out.text(
             x,
             self.rect.y + 62.0,

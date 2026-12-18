@@ -174,3 +174,29 @@ fn dev_probe_toggle_persists() {
     assert!(back.dev_probe);
     assert!(!Settings::from_json("{}").unwrap().dev_probe);
 }
+
+#[test]
+fn recipe_tree_tab_shows_what_is_still_missing() {
+    let w = world();
+    let d = Data {
+        items: &w.items,
+        recipes: &w.recipes,
+    };
+    let (mut ui, mut p) = (Ui::new(SIZE, Settings::default()), PlayerInv::new());
+    ui.event(&UiEvent::Key(Key::Recipes), &d, &mut p, None);
+    let Screen::Recipes(s) = &mut ui.screen else {
+        panic!("未打开配方查询")
+    };
+    s.show(w.items.id("chest").unwrap(), mw_ui::recipe_view::Mode::Tree);
+    let mut list = DrawList::default();
+    ui.draw(&d, &p, None, &mut list);
+    let texts: Vec<&str> = list.texts().collect();
+    assert!(
+        texts.contains(&"还差：") && texts.contains(&"原木 × 2"),
+        "{texts:?}"
+    );
+    p.inv.set(0, Some(stack(&w, "log", 2)));
+    let mut list = DrawList::default();
+    ui.draw(&d, &p, None, &mut list);
+    assert!(list.texts().any(|t| t == "材料够了，没有缺口"));
+}

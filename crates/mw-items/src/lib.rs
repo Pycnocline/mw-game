@@ -12,6 +12,7 @@ pub mod recipe_data;
 pub mod save;
 pub mod sort;
 pub mod transfer;
+pub mod tree;
 
 pub use data::{DataId, ItemData};
 pub use expand::Expand;

@@ -15,6 +15,7 @@ pub mod machine;
 mod machine_ctx;
 pub mod menu;
 pub mod recipe_card;
+mod recipe_tree_view;
 pub mod recipe_view;
 pub mod settings;
 pub mod slot_view;
