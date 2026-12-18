@@ -1,13 +1,18 @@
 use crate::data::*;
 use mw_items::{ItemRegistry, Kind, RecipeRegistry};
 use mw_machine::{
-    CableKind, Factory, FuelSpec, GeneratorKind, MachineKind, Mode, Recipe, StorageKind,
+    CableKind, Factory, FluidIo, FuelSpec, GeneratorKind, MachineKind, Mode, Recipe, StorageKind,
 };
 use mw_power::ChargeMode;
 use mw_world::{BlockId, BlockRegistry};
 use std::collections::BTreeMap;
 
 pub const TIER1_JSON: &str = include_str!("../data/tier1.json");
+/// Fluid machines and recipes of the first chemistry step.
+pub const CHEM1_JSON: &str = include_str!("../data/chem1.json");
+
+/// Fluid recipe ids start here so they never meet item recipe ids of a station.
+const FLUID_RECIPE_BASE: u32 = 100_000;
 
 /// Energy per unit, in milliunits.
 const MILLI: u64 = 1000;
@@ -32,6 +37,7 @@ pub struct Content {
     storages: Vec<(BlockId, StorageKind)>,
     machines: Vec<(BlockId, MachineKind)>,
     recipes: BTreeMap<BlockId, Vec<Recipe>>,
+    fluids: Vec<String>,
 }
 
 impl Content {
@@ -41,6 +47,23 @@ impl Content {
         blocks: &dyn BlockRegistry,
     ) -> Result<Self, ContentError> {
         Self::from_json(TIER1_JSON, items, recipes, blocks)
+    }
+
+    /// The chemistry step: pump, electrolyzer and still. Install it next to [`Content::load`].
+    pub fn load_chem(
+        items: &ItemRegistry,
+        recipes: &RecipeRegistry,
+        blocks: &dyn BlockRegistry,
+    ) -> Result<Self, ContentError> {
+        Self::from_json(CHEM1_JSON, items, recipes, blocks)
+    }
+
+    /// Fluid id for a key, if this content defines it.
+    pub fn fluid_id(&self, key: &str) -> Option<u32> {
+        self.fluids
+            .iter()
+            .position(|f| f == key)
+            .map(|i| i as u32 + 1)
     }
 
     pub fn from_json(
@@ -67,6 +90,14 @@ impl Content {
             storages: vec![],
             machines: vec![],
             recipes: BTreeMap::new(),
+            fluids: d.fluids.clone(),
+        };
+        let fluid = |key: &str| {
+            d.fluids
+                .iter()
+                .position(|f| f == key)
+                .map(|i| i as u32 + 1)
+                .ok_or_else(|| ContentError(format!("unknown fluid {key}")))
         };
         for c in &d.cables {
             let kind = CableKind {
@@ -122,10 +153,37 @@ impl Content {
                 width: m.width,
                 input_cap: m.input_cap,
                 output_cap: m.output_cap,
+                tanks_in: m.tanks_in.clone(),
+                tanks_out: m.tanks_out.clone(),
             };
             out.machines.push((id, kind));
-            out.recipes
-                .insert(id, machine_recipes(recipes, &m.station, m.tier)?);
+            let mut list = machine_recipes(recipes, &m.station, m.tier)?;
+            for (n, r) in d.fluid_recipes.iter().enumerate() {
+                if r.station != m.station {
+                    continue;
+                }
+                if r.time_ms == 0 || u64::from(r.energy) * MILLI % u64::from(r.time_ms) != 0 {
+                    return err(format!("fluid recipe {}: energy is not whole power", r.key));
+                }
+                let side = |v: &[(String, u32)]| -> Result<Vec<(u32, u32)>, ContentError> {
+                    v.iter().map(|(k, ml)| Ok((fluid(k)?, *ml))).collect()
+                };
+                list.push(Recipe {
+                    id: FLUID_RECIPE_BASE + n as u32,
+                    min_tier: m.tier,
+                    inputs: vec![],
+                    outputs: vec![],
+                    fluids: FluidIo {
+                        inputs: side(&r.inputs)?,
+                        outputs: side(&r.outputs)?,
+                    },
+                    modes: vec![Mode {
+                        duration_ms: u64::from(r.time_ms),
+                        power: u64::from(r.energy) * MILLI / u64::from(r.time_ms),
+                    }],
+                });
+            }
+            out.recipes.insert(id, list);
         }
         Ok(out)
     }
@@ -137,7 +195,7 @@ impl Content {
             .for_each(|&(b, k)| factory.cables.register(b, k));
         self.machines
             .iter()
-            .for_each(|&(b, k)| factory.machines.register(b, k));
+            .for_each(|(b, k)| factory.machines.register(*b, k.clone()));
         for (b, k) in &self.generators {
             factory.power.register_generator(*b, k.clone());
         }

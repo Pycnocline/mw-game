@@ -5,9 +5,18 @@ use std::collections::BTreeMap;
 
 #[derive(Deserialize)]
 pub struct Tier1 {
+    /// Fluid keys. A fluid's id is its position here plus one.
+    #[serde(default)]
+    pub fluids: Vec<String>,
+    #[serde(default)]
+    pub fluid_recipes: Vec<FluidRecipeDef>,
+    #[serde(default)]
     pub cables: Vec<CableDef>,
+    #[serde(default)]
     pub generators: Vec<GeneratorDef>,
+    #[serde(default)]
     pub storages: Vec<StorageDef>,
+    #[serde(default)]
     pub machines: Vec<MachineDef>,
 }
 
@@ -58,4 +67,20 @@ pub struct MachineDef {
     pub width: u8,
     pub input_cap: u32,
     pub output_cap: u32,
+    #[serde(default)]
+    pub tanks_in: Vec<u32>,
+    #[serde(default)]
+    pub tanks_out: Vec<u32>,
+}
+
+/// A recipe on fluids. Millilitres in and out; the machine's station key picks the
+/// machine. Energy is for the whole batch, in units, and must be whole power.
+#[derive(Deserialize)]
+pub struct FluidRecipeDef {
+    pub key: String,
+    pub station: String,
+    pub inputs: Vec<(String, u32)>,
+    pub outputs: Vec<(String, u32)>,
+    pub time_ms: u32,
+    pub energy: u32,
 }

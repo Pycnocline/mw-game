@@ -35,6 +35,8 @@ fn cables_wire_a_machine_and_a_cut_pauses_it() {
             width: 1,
             input_cap: 100,
             output_cap: 100,
+            tanks_in: vec![],
+            tanks_out: vec![],
         },
     );
     let mut spec = GridSpec {

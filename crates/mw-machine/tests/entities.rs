@@ -37,6 +37,8 @@ fn placing_and_breaking_machine_blocks() {
         width: 1,
         input_cap: 100,
         output_cap: 100,
+        tanks_in: vec![],
+        tanks_out: vec![],
     };
     ents.register(press, kind);
     assert!(reg.is_usable(press));

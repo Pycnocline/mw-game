@@ -52,6 +52,8 @@ impl Rig {
                 width: 1,
                 input_cap: 100,
                 output_cap: 100,
+                tanks_in: vec![],
+                tanks_out: vec![],
             },
         );
         let mut power = PowerBlocks::default();

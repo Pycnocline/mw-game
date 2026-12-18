@@ -1,0 +1,59 @@
+//! First chemistry step: pump, electrolyzer and still, from `data/chem1.json`.
+use mw_content::Content;
+use mw_items::builtin;
+use mw_world::{BlockDef, BlockRegistry, Registry};
+
+const NAMES: [&str; 3] = [
+    "base:water_pump_t1",
+    "base:electrolyzer_t1",
+    "base:still_t1",
+];
+
+fn setup() -> (Content, Registry) {
+    let (items, recipes) = builtin().unwrap();
+    let mut reg = Registry::new();
+    for (i, n) in NAMES.iter().enumerate() {
+        reg.register(BlockDef::solid(n, i as u32 + 1)).unwrap();
+    }
+    (Content::load_chem(&items, &recipes, &reg).unwrap(), reg)
+}
+
+fn sum(v: &[(u32, u32)]) -> u32 {
+    v.iter().map(|x| x.1).sum()
+}
+
+#[test]
+fn every_fluid_recipe_conserves_volume() {
+    let (c, reg) = setup();
+    for n in NAMES {
+        for r in c.recipes_for(reg.lookup(n).unwrap()) {
+            let f = &r.fluids;
+            if !f.inputs.is_empty() {
+                assert_eq!(sum(&f.inputs), sum(&f.outputs), "{n} recipe {}", r.id);
+            }
+        }
+    }
+}
+
+#[test]
+fn the_still_splits_crude_into_five_cuts_and_the_electrolyzer_makes_two_gases() {
+    let (c, reg) = setup();
+    let still = reg.lookup("base:still_t1").unwrap();
+    let r = c.recipes_for(still)[0].clone();
+    assert_eq!(r.fluids.outputs.len(), 5);
+    assert_eq!(
+        r.fluids.inputs,
+        vec![(c.fluid_id("crude_oil").unwrap(), 1000)]
+    );
+    let e = reg.lookup("base:electrolyzer_t1").unwrap();
+    let r = c.recipes_for(e)[0].clone();
+    assert_eq!(
+        r.fluids.outputs,
+        vec![
+            (c.fluid_id("hydrogen").unwrap(), 800),
+            (c.fluid_id("oxygen").unwrap(), 200)
+        ]
+    );
+    // Power is whole: 80 units over 4 s is 20 units per second.
+    assert_eq!(r.modes[0].power, 20);
+}
