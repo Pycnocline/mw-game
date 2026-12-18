@@ -126,7 +126,7 @@ pub trait BlockRegistry {
     fn has_coloured_light(&self) -> bool {
         false
     }
-    /// 碰撞与选中用的盒子，单位 1/16 格。不实心的方块没有盒子。
+    /// 碰撞与选中用的盒子，单位 1/32 格。不实心的方块没有盒子。
     fn collision_boxes(&self, id: BlockId) -> &[Aabb] {
         const FULL: [Aabb; 1] = [Aabb::FULL];
         match self.def(id) {

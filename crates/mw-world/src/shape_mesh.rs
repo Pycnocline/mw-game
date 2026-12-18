@@ -6,7 +6,7 @@ use crate::coords::{BlockPos, Face};
 use crate::face::Sampler;
 use crate::mesh::{ChunkMesh, Vertex, FLAG_EMISSIVE, FLAG_WAVING};
 use crate::parts::{parts_boxes, PartBox};
-use crate::state::{Aabb, Shape};
+use crate::state::{Aabb, Shape, UNITS};
 
 /// 另一个盒子是否整面盖住 `b` 的 `face` 面。
 fn hidden_by(b: &Aabb, o: &Aabb, a: usize, u: usize, v: usize, positive: bool) -> bool {
@@ -58,7 +58,7 @@ pub fn mesh_boxes(s: &Sampler, pos: BlockPos, local: [i32; 3], id: BlockId, out:
             let (a, ua, va) = (axis(n), axis(u), axis(v));
             let positive = n[a] > 0;
             let plane = if positive { b.max[a] } else { b.min[a] };
-            let boundary = if positive { plane == 16 } else { plane == 0 };
+            let boundary = if positive { plane == UNITS } else { plane == 0 };
             if boundary {
                 let nb = s.block(pos.neighbor(face));
                 if s.registry.face_occludes(nb, face.opposite()) || (def.translucent && nb == id) {
@@ -86,8 +86,8 @@ pub fn mesh_boxes(s: &Sampler, pos: BlockPos, local: [i32; 3], id: BlockId, out:
                 c[ua] = if du == 0 { b.min[ua] } else { b.max[ua] };
                 c[va] = if dv == 0 { b.min[va] } else { b.max[va] };
                 mesh.vertices.push(Vertex {
-                    pos: [0, 1, 2].map(|k| local[k] as f32 + c[k] as f32 / 16.0),
-                    uv: [c[ua] as f32 / 16.0, c[va] as f32 / 16.0],
+                    pos: [0, 1, 2].map(|k| local[k] as f32 + c[k] as f32 / UNITS as f32),
+                    uv: [c[ua] as f32 / UNITS as f32, c[va] as f32 / UNITS as f32],
                     face: fi as u8,
                     texture: pb.textures[fi],
                     ao: 0,

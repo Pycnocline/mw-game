@@ -2,9 +2,14 @@ use std::sync::Arc;
 
 use mw_world::*;
 
+/// 测试里的坐标按 1/16 写，这里放大成 1/32。
+fn h(a: [u8; 3]) -> [u8; 3] {
+    a.map(|v| v * 2)
+}
+
 fn pb(min: [u8; 3], max: [u8; 3], t: [u32; 6]) -> PartBox {
     PartBox {
-        aabb: Aabb::new(min, max),
+        aabb: Aabb::new(h(min), h(max)),
         textures: t,
     }
 }
@@ -57,7 +62,11 @@ fn shape_validation() {
     assert!(PartsShape::new(vec![b; 33], None).is_err());
     assert!(PartsShape::new(vec![b; 32], None).is_ok());
     assert!(PartsShape::new(vec![pb([4, 0, 0], [4, 4, 4], [1; 6])], None).is_err());
-    assert!(PartsShape::new(vec![pb([0, 0, 0], [17, 4, 4], [1; 6])], None).is_err());
+    assert!(PartsShape::new(
+        vec![pb([0, 0, 0], [17, 4, 4], [1; 6]) /* 17/16 超出一格 */],
+        None
+    )
+    .is_err());
     let arms = |n| Arms {
         group: 0,
         boxes: std::array::from_fn(|i| if i == 0 { vec![b; n] } else { vec![] }),
@@ -80,16 +89,22 @@ fn arm_rotation_moves_box_and_end_cap_texture() {
     let at = |f: Face| rotate_arm(&[arm], f)[0];
     assert_eq!(at(Face::PosX), arm);
     let neg = at(Face::NegX);
-    assert_eq!((neg.aabb.min, neg.aabb.max), ([0, 6, 6], [6, 10, 10]));
+    assert_eq!((neg.aabb.min, neg.aabb.max), (h([0, 6, 6]), h([6, 10, 10])));
     assert_eq!(neg.textures[1], 90, "端面跟着转到 -X 面");
     let up = at(Face::PosY);
-    assert_eq!((up.aabb.min, up.aabb.max), ([6, 10, 6], [10, 16, 10]));
+    assert_eq!((up.aabb.min, up.aabb.max), (h([6, 10, 6]), h([10, 16, 10])));
     assert_eq!(up.textures[2], 90);
     let south = at(Face::PosZ);
-    assert_eq!((south.aabb.min, south.aabb.max), ([6, 6, 10], [10, 10, 16]));
+    assert_eq!(
+        (south.aabb.min, south.aabb.max),
+        (h([6, 6, 10]), h([10, 10, 16]))
+    );
     assert_eq!(south.textures[4], 90);
     let down = at(Face::NegY);
-    assert_eq!((down.aabb.min, down.aabb.max), ([6, 0, 6], [10, 6, 10]));
+    assert_eq!(
+        (down.aabb.min, down.aabb.max),
+        (h([6, 0, 6]), h([10, 6, 10]))
+    );
     assert_eq!(down.textures[3], 90);
 }
 
@@ -163,7 +178,7 @@ fn rotated_y_turns_boxes_and_textures_north_to_east() {
     let m = PartsShape::new(vec![pb([2, 0, 0], [6, 8, 4], front)], None).unwrap();
     let e = m.rotated_y(1);
     let b = e.boxes()[0];
-    assert_eq!((b.aabb.min, b.aabb.max), ([12, 0, 2], [16, 8, 6]));
+    assert_eq!((b.aabb.min, b.aabb.max), (h([12, 0, 2]), h([16, 8, 6])));
     assert_eq!(b.textures[0], 6, "北面（-Z）转到东面（+X）");
     assert_eq!(b.textures[4], 1, "原 +X 面转到 +Z");
     assert_eq!(m.rotated_y(4), m);
@@ -183,10 +198,39 @@ fn rotated_y_also_turns_arms() {
     let turned = c.rotated_y(1);
     // 朝 +X 的臂转一圈 90° 后成为朝 +Z 的臂。
     let a = turned.arms().unwrap();
-    assert_eq!(a.boxes[4][0].aabb, Aabb::new([6, 6, 10], [10, 10, 16]));
+    assert_eq!(
+        a.boxes[4][0].aabb,
+        Aabb::new(h([6, 6, 10]), h([10, 10, 16]))
+    );
     assert_eq!(
         a.boxes[0][0].aabb,
-        Aabb::new([10, 6, 6], [16, 10, 10]),
+        Aabb::new(h([10, 6, 6]), h([16, 10, 10])),
         "原来朝 -Z 的臂转到 +X"
     );
+}
+
+#[test]
+fn half_unit_panels_are_representable_and_mesh_at_exact_positions() {
+    // 1/16 格的半个单位，即 1/32 格，是最小分辨率；0.5/16 厚的面板放在格子左侧。
+    let panel = PartBox {
+        aabb: Aabb::new([0, 0, 0], [1, 32, 32]),
+        textures: [7; 6],
+    };
+    let mut r = Registry::new();
+    let id = r
+        .register(BlockDef {
+            opaque: false,
+            shape: Shape::Parts(Arc::new(PartsShape::new(vec![panel], None).unwrap())),
+            ..BlockDef::solid("base:panel", 7)
+        })
+        .unwrap();
+    let c = BlockPos::new(3, 3, 3);
+    let m = FaceCullMesher.mesh(&world(&[(c, id)]), &r, ChunkPos::new(0, 0, 0));
+    assert!(m
+        .opaque
+        .vertices
+        .iter()
+        .any(|v| v.pos[0] == 3.0 + 1.0 / 32.0));
+    assert_eq!(UNITS, 32);
+    assert_eq!(panel.aabb.to_f32().1, [1.0 / 32.0, 1.0, 1.0]);
 }

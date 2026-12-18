@@ -48,7 +48,7 @@ pub use mesh::{
 };
 pub use names::{IdRemap, NameTable};
 pub use parts::{connection_mask, parts_boxes, rotate_arm, Arms, PartBox, PartsShape};
-pub use state::{merge_slab, placement_index, Aabb, Placement, Shape, StateInfo, StateKind};
+pub use state::{merge_slab, placement_index, Aabb, Placement, Shape, StateInfo, StateKind, UNITS};
 pub use tint::TintField;
 pub use vault_blocks::{register_vault_blocks, vault_block_names};
 pub use world::{BlockAccess, Light, LightData, World, WorldEvent};

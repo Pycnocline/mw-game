@@ -2,11 +2,11 @@
 //! 可选地按六个方向的连接掩码挂上“臂”（线缆朝相邻的线缆或机器伸出的一截）。
 //!
 //! 数据全部是普通整数，由资源包加载器填入；本模块只负责校验、旋转辅助、
-//! 连接判断，以及给碰撞、选中和网格取盒子。盒子坐标单位为 1/16 格。
+//! 连接判断，以及给碰撞、选中和网格取盒子。盒子坐标单位为 1/32 格。
 
 use crate::block::{BlockId, BlockRegistry};
 use crate::coords::{BlockPos, Face};
-use crate::state::{Aabb, Shape};
+use crate::state::{Aabb, Shape, UNITS};
 use crate::world::BlockAccess;
 
 /// 一个带六面纹理的盒子。纹理顺序同 [`Face::ALL`]。
@@ -59,7 +59,7 @@ impl PartsShape {
             }
         }
         for b in all {
-            let ok = (0..3).all(|k| b.aabb.min[k] < b.aabb.max[k] && b.aabb.max[k] <= 16);
+            let ok = (0..3).all(|k| b.aabb.min[k] < b.aabb.max[k] && b.aabb.max[k] <= UNITS);
             if !ok {
                 return Err(format!("盒子范围不合法：{:?}", b.aabb));
             }
@@ -122,12 +122,12 @@ fn face_index(f: Face) -> usize {
     Face::ALL.iter().position(|&x| x == f).unwrap()
 }
 
-/// 顺时针转 `n` 个 90°。点 (x, z) 变为 (16 - z, x)，方向 +x 变 +z，-z 变 +x。
+/// 顺时针转 `n` 个 90°。点 (x, z) 变为 (UNITS - z, x)，方向 +x 变 +z，-z 变 +x。
 fn turn_y(b: &PartBox, n: u8) -> PartBox {
     let mut out = *b;
     for _ in 0..n % 4 {
         let (lo, hi) = (out.aabb.min, out.aabb.max);
-        out.aabb = Aabb::new([16 - hi[2], lo[1], lo[0]], [16 - lo[2], hi[1], hi[0]]);
+        out.aabb = Aabb::new([UNITS - hi[2], lo[1], lo[0]], [UNITS - lo[2], hi[1], hi[0]]);
         let mut t = [0u32; 6];
         for f in Face::ALL {
             t[face_index(turn_face(f))] = out.textures[face_index(f)];
@@ -150,7 +150,7 @@ pub fn rotate_arm(authored: &[PartBox], to: Face) -> Vec<PartBox> {
             lo.swap(0, a);
             hi.swap(0, a);
             if negative {
-                let (l, h) = (16 - hi[a], 16 - lo[a]);
+                let (l, h) = (UNITS - hi[a], UNITS - lo[a]);
                 lo[a] = l;
                 hi[a] = h;
             }

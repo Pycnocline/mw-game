@@ -184,26 +184,26 @@ fn collision_boxes_follow_the_shape() {
     assert!(r.collision_boxes(AIR).is_empty());
     assert_eq!(
         r.collision_boxes(b.slab),
-        &[Aabb::new([0, 0, 0], [16, 8, 16])]
+        &[Aabb::new([0, 0, 0], [32, 16, 32])]
     );
     assert_eq!(
         r.collision_boxes(BlockId(b.slab.0 + 1)),
-        &[Aabb::new([0, 8, 0], [16, 16, 16])]
+        &[Aabb::new([0, 16, 0], [32, 32, 32])]
     );
     let stairs_n = r.collision_boxes(b.stairs);
     assert_eq!(stairs_n.len(), 2);
     assert_eq!(
         stairs_n[1],
-        Aabb::new([0, 8, 0], [16, 16, 8]),
+        Aabb::new([0, 16, 0], [32, 32, 16]),
         "向北升高：后半在北侧（z 小）"
     );
     assert_eq!(
         r.collision_boxes(BlockId(b.stairs.0 + 5))[1],
-        Aabb::new([8, 0, 0], [16, 8, 16]),
+        Aabb::new([16, 0, 0], [32, 16, 32]),
         "倒置东向"
     );
     assert_eq!(
-        Aabb::new([0, 8, 0], [16, 16, 8]).to_f32(),
+        Aabb::new([0, 16, 0], [32, 32, 16]).to_f32(),
         ([0.0, 0.5, 0.0], [1.0, 1.0, 0.5])
     );
 }

@@ -7,7 +7,10 @@ use std::sync::Arc;
 use crate::block::{BlockDef, BlockId, BlockRegistry, Registry};
 use crate::coords::Face;
 
-/// 坐标轴对齐的盒子，单位 1/16 格，0..=16。
+/// 每格的分辨率：盒子坐标以 1/32 格为单位。
+pub const UNITS: u8 = 32;
+
+/// 坐标轴对齐的盒子，单位 1/32 格，0..=32。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Aabb {
     pub min: [u8; 3],
@@ -17,7 +20,7 @@ pub struct Aabb {
 impl Aabb {
     pub const FULL: Aabb = Aabb {
         min: [0; 3],
-        max: [16; 3],
+        max: [UNITS; 3],
     };
 
     pub const fn new(min: [u8; 3], max: [u8; 3]) -> Self {
@@ -27,8 +30,8 @@ impl Aabb {
     /// 以格内小数坐标给出的范围，供碰撞与选中使用。
     pub fn to_f32(self) -> ([f32; 3], [f32; 3]) {
         (
-            self.min.map(|v| v as f32 / 16.0),
-            self.max.map(|v| v as f32 / 16.0),
+            self.min.map(|v| v as f32 / UNITS as f32),
+            self.max.map(|v| v as f32 / UNITS as f32),
         )
     }
 
@@ -37,14 +40,14 @@ impl Aabb {
         let (n, _, _) = face.axes();
         let a = (0..3).find(|&a| n[a] != 0).unwrap();
         let on_edge = if n[a] > 0 {
-            self.max[a] == 16
+            self.max[a] == UNITS
         } else {
             self.min[a] == 0
         };
         on_edge
             && (0..3)
                 .filter(|&o| o != a)
-                .all(|o| self.min[o] == 0 && self.max[o] == 16)
+                .all(|o| self.min[o] == 0 && self.max[o] == UNITS)
     }
 }
 
@@ -193,16 +196,16 @@ fn textures(kind: StateKind, base: [u32; 6], i: u8) -> [u32; 6] {
 
 fn stair_boxes(i: u8) -> Vec<Aabb> {
     let (top, facing) = (i >= 4, i % 4);
-    let (lo, hi) = if top { (8, 16) } else { (0, 8) };
+    let (lo, hi) = if top { (16, 32) } else { (0, 16) };
     let step = match facing {
-        0 => ([0, 0], [16, 8]),
-        1 => ([8, 0], [16, 16]),
-        2 => ([0, 8], [16, 16]),
-        _ => ([0, 0], [8, 16]),
+        0 => ([0, 0], [32, 16]),
+        1 => ([16, 0], [32, 32]),
+        2 => ([0, 16], [32, 32]),
+        _ => ([0, 0], [16, 32]),
     };
-    let (ulo, uhi) = if top { (0, 8) } else { (8, 16) };
+    let (ulo, uhi) = if top { (0, 16) } else { (16, 32) };
     vec![
-        Aabb::new([0, lo, 0], [16, hi, 16]),
+        Aabb::new([0, lo, 0], [32, hi, 32]),
         Aabb::new([step.0[0], ulo, step.0[1]], [step.1[0], uhi, step.1[1]]),
     ]
 }
@@ -226,8 +229,8 @@ impl Registry {
             match kind {
                 StateKind::Slab if i == 2 => def.shape = Shape::Full,
                 StateKind::Slab => {
-                    let (lo, hi) = if i == 0 { (0, 8) } else { (8, 16) };
-                    def.shape = self.intern_shape(vec![Aabb::new([0, lo, 0], [16, hi, 16])]);
+                    let (lo, hi) = if i == 0 { (0, 16) } else { (16, 32) };
+                    def.shape = self.intern_shape(vec![Aabb::new([0, lo, 0], [32, hi, 32])]);
                     def.opaque = false;
                 }
                 StateKind::Stairs => {
