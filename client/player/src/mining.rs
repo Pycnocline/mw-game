@@ -1,0 +1,67 @@
+use crate::config::PlayerConfig;
+use crate::ray::Hit;
+use crate::voxel::VoxelView;
+use glam::IVec3;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum MiningEvent {
+    Idle,
+    /// 正在挖，`fraction` 为 0..1。
+    Progress {
+        cell: IVec3,
+        fraction: f32,
+    },
+    /// 挖开，由世界写入者确认并移除。
+    Break(IVec3),
+}
+
+/// 按住攻击键的挖掘进度。换目标或松手即清零，挖开后有重复间隔。
+#[derive(Clone, Debug, Default)]
+pub struct Mining {
+    cell: Option<IVec3>,
+    progress: f32,
+    cooldown: f32,
+}
+
+impl Mining {
+    pub fn update<V: VoxelView + ?Sized>(
+        &mut self,
+        v: &V,
+        cfg: &PlayerConfig,
+        target: Option<&Hit>,
+        held: bool,
+        dt: f32,
+    ) -> MiningEvent {
+        self.cooldown = (self.cooldown - dt).max(0.0);
+        let secs = target
+            .filter(|_| held)
+            .and_then(|h| v.break_seconds(h.cell).map(|s| (h.cell, s)));
+        let Some((cell, secs)) = secs else {
+            self.cell = None;
+            self.progress = 0.0;
+            return MiningEvent::Idle;
+        };
+        if self.cell != Some(cell) {
+            self.cell = Some(cell);
+            self.progress = 0.0;
+        }
+        if self.cooldown > 0.0 {
+            return MiningEvent::Idle;
+        }
+        self.progress += dt;
+        if self.progress >= secs.max(0.0) {
+            self.progress = 0.0;
+            self.cooldown = cfg.break_repeat_delay;
+            return MiningEvent::Break(cell);
+        }
+        MiningEvent::Progress {
+            cell,
+            fraction: self.progress / secs,
+        }
+    }
+}
+
+/// 裂纹贴图阶段 0..=9。
+pub fn crack_stage(fraction: f32) -> u8 {
+    (fraction.clamp(0.0, 0.999) * 10.0) as u8
+}

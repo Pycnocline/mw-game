@@ -1,0 +1,27 @@
+use glam::Vec2;
+
+/// 每个物理步使用的移动输入。`forward`、`right` 取值 -1..=1。
+#[derive(Clone, Copy, Debug, Default)]
+pub struct MoveInput {
+    pub forward: f32,
+    pub right: f32,
+    pub jump: bool,
+    pub sprint: bool,
+    pub sneak: bool,
+}
+
+/// 一帧内采样到的全部输入。
+#[derive(Clone, Copy, Debug, Default)]
+pub struct FrameInput {
+    pub mouse_delta: Vec2,
+    pub movement: MoveInput,
+    pub attack_held: bool,
+    pub use_pressed: bool,
+    pub use_held: bool,
+    /// 滚轮格数，正值选下一格。
+    pub scroll: i32,
+    /// 数字键 0..=8 对应第 1 到第 9 格。
+    pub slot_key: Option<usize>,
+    /// 手持物是否可放置的方块。
+    pub holds_block: bool,
+}

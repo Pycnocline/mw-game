@@ -1,0 +1,50 @@
+//! 把 `mw-world` 的世界和注册表接成玩家看到的 [`VoxelView`]。
+
+use crate::voxel::{Medium, VoxelView};
+use glam::IVec3;
+use mw_world::block::UNBREAKABLE;
+use mw_world::{BlockAccess, BlockPos, BlockRegistry};
+
+pub struct WorldView<'a, W: BlockAccess, R: BlockRegistry> {
+    pub world: &'a W,
+    pub registry: &'a R,
+}
+
+impl<'a, W: BlockAccess, R: BlockRegistry> WorldView<'a, W, R> {
+    pub fn new(world: &'a W, registry: &'a R) -> Self {
+        Self { world, registry }
+    }
+}
+
+fn pos(c: IVec3) -> BlockPos {
+    BlockPos::new(c.x, c.y, c.z)
+}
+
+impl<W: BlockAccess, R: BlockRegistry> VoxelView for WorldView<'_, W, R> {
+    /// 未加载的区块按实心处理，玩家不会掉进尚未生成的地面。
+    fn medium(&self, c: IVec3) -> Medium {
+        match self.world.block(pos(c)) {
+            None => Medium::Solid,
+            Some(id) if self.registry.is_solid(id) => Medium::Solid,
+            Some(id) if self.registry.is_liquid(id) => Medium::Liquid,
+            Some(_) => Medium::Air,
+        }
+    }
+
+    fn break_seconds(&self, c: IVec3) -> Option<f32> {
+        let id = self.world.block(pos(c))?;
+        let ms = self.registry.def(id)?.break_ms;
+        (ms != UNBREAKABLE).then(|| ms as f32 / 1000.0)
+    }
+
+    fn usable(&self, c: IVec3) -> bool {
+        self.world
+            .block(pos(c))
+            .is_some_and(|id| self.registry.is_usable(id))
+    }
+
+    /// 未加载区块不可放置。
+    fn in_bounds(&self, c: IVec3) -> bool {
+        self.world.block(pos(c)).is_some()
+    }
+}

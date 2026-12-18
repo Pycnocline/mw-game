@@ -1,0 +1,76 @@
+use glam::{IVec3, Vec3};
+use mw_player::{
+    raycast, right_click, Aabb, Medium, PlayerConfig, UseAction, VoxelView, WorldView,
+};
+use mw_world::block::UNBREAKABLE;
+use mw_world::{BlockDef, BlockPos, Chunk, ChunkPos, Registry, World};
+
+fn setup() -> (World, Registry) {
+    let mut reg = Registry::new();
+    let stone = reg.register(BlockDef::solid("base:stone", 1)).unwrap();
+    let bedrock = reg
+        .register(BlockDef {
+            break_ms: UNBREAKABLE,
+            ..BlockDef::solid("base:bedrock", 2)
+        })
+        .unwrap();
+    let water = reg
+        .register(BlockDef {
+            solid: false,
+            liquid: true,
+            ..BlockDef::solid("base:water", 3)
+        })
+        .unwrap();
+    let panel = reg
+        .register(BlockDef {
+            usable: true,
+            ..BlockDef::solid("base:panel", 4)
+        })
+        .unwrap();
+    let mut w = World::new();
+    w.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::default());
+    w.set_block(BlockPos::new(1, 1, 1), stone);
+    w.set_block(BlockPos::new(2, 1, 1), bedrock);
+    w.set_block(BlockPos::new(3, 1, 1), water);
+    w.set_block(BlockPos::new(4, 1, 1), panel);
+    (w, reg)
+}
+
+#[test]
+fn maps_registry_properties() {
+    let (w, reg) = setup();
+    let v = WorldView::new(&w, &reg);
+    let c = |x| IVec3::new(x, 1, 1);
+    assert_eq!(v.medium(c(0)), Medium::Air);
+    assert_eq!(v.medium(c(1)), Medium::Solid);
+    assert_eq!(v.medium(c(3)), Medium::Liquid);
+    assert_eq!(v.break_seconds(c(1)), Some(1.0));
+    assert_eq!(v.break_seconds(c(2)), None);
+    assert!(v.usable(c(4)) && !v.usable(c(1)));
+}
+
+#[test]
+fn unloaded_chunks_are_solid_and_not_placeable() {
+    let (w, reg) = setup();
+    let v = WorldView::new(&w, &reg);
+    let far = IVec3::new(100, 1, 1);
+    assert_eq!(v.medium(far), Medium::Solid);
+    assert!(!v.replaceable(far));
+}
+
+#[test]
+fn ray_and_placement_through_real_world() {
+    let (w, reg) = setup();
+    let v = WorldView::new(&w, &reg);
+    let hit = raycast(&v, Vec3::new(0.5, 1.5, 1.5), Vec3::X, 5.0).unwrap();
+    assert_eq!((hit.cell, hit.normal), (IVec3::new(1, 1, 1), IVec3::NEG_X));
+    let body = Aabb::from_feet(
+        Vec3::new(8.5, 5.0, 8.5),
+        PlayerConfig::default().radius,
+        1.8,
+    );
+    assert_eq!(
+        right_click(&v, &hit, true, true, &body),
+        Some(UseAction::Place(IVec3::new(0, 1, 1)))
+    );
+}

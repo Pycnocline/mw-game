@@ -1,0 +1,39 @@
+//! 玩家看到的世界。适配器把真实世界接到这里，未加载区块应报告 `Solid`，
+//! 避免玩家掉出尚未加载的地面。
+
+use glam::IVec3;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Medium {
+    Air,
+    Solid,
+    Liquid,
+}
+
+pub trait VoxelView {
+    fn medium(&self, cell: IVec3) -> Medium;
+
+    /// 实心格的碰撞高度，范围 (0, 1]。半砖等低矮方块返回小于 1 的值。
+    fn solid_height(&self, _cell: IVec3) -> f32 {
+        1.0
+    }
+
+    /// 用当前工具挖开所需秒数。`None` 表示不可破坏，`Some(0.0)` 为瞬间破坏。
+    fn break_seconds(&self, _cell: IVec3) -> Option<f32> {
+        Some(1.0)
+    }
+
+    /// 非潜行右键是否会使用该方块（开面板、转动等）而不是贴面放置。
+    fn usable(&self, _cell: IVec3) -> bool {
+        false
+    }
+
+    /// 能否在此格放置方块。
+    fn replaceable(&self, cell: IVec3) -> bool {
+        self.in_bounds(cell) && self.medium(cell) != Medium::Solid
+    }
+
+    fn in_bounds(&self, _cell: IVec3) -> bool {
+        true
+    }
+}

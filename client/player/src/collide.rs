@@ -1,0 +1,117 @@
+//! 轴对齐盒与体素的碰撞。每个实心格是 `[格, 格 + (1, 高度, 1)]` 的盒子。
+
+use crate::voxel::{Medium, VoxelView};
+use glam::{IVec3, Vec3};
+
+const EPS: f32 = 1e-4;
+/// 碰撞后与障碍保留的间隙，避免浮点误差使盒子嵌入方块。
+const SKIN: f32 = 1e-4;
+
+#[derive(Clone, Copy, Debug)]
+pub struct Aabb {
+    pub min: Vec3,
+    pub max: Vec3,
+}
+
+impl Aabb {
+    /// 以脚底中心、半宽和高度构造。
+    pub fn from_feet(pos: Vec3, radius: f32, height: f32) -> Self {
+        Self {
+            min: pos - Vec3::new(radius, 0.0, radius),
+            max: pos + Vec3::new(radius, height, radius),
+        }
+    }
+
+    pub fn overlaps_cell(&self, cell: IVec3) -> bool {
+        let lo = cell.as_vec3();
+        self.min.cmplt(lo + Vec3::ONE).all() && self.max.cmpgt(lo).all()
+    }
+}
+
+fn span(lo: f32, hi: f32) -> (i32, i32) {
+    ((lo + EPS).floor() as i32, (hi - EPS).floor() as i32)
+}
+
+fn cells(lo: Vec3, hi: Vec3, exact: Option<usize>, b: &Aabb) -> impl Iterator<Item = IVec3> {
+    let r = |a: usize| {
+        if exact == Some(a) {
+            (lo[a].floor() as i32, hi[a].floor() as i32)
+        } else {
+            span(b.min[a], b.max[a])
+        }
+    };
+    let (x, y, z) = (r(0), r(1), r(2));
+    (x.0..=x.1).flat_map(move |i| {
+        (y.0..=y.1).flat_map(move |j| (z.0..=z.1).map(move |k| IVec3::new(i, j, k)))
+    })
+}
+
+/// 盒子是否与任何实心格相交。
+pub fn any_solid<V: VoxelView + ?Sized>(v: &V, b: &Aabb) -> bool {
+    cells(b.min, b.max, None, b)
+        .any(|c| v.medium(c) == Medium::Solid && b.min.y < c.y as f32 + v.solid_height(c) - EPS)
+}
+
+/// 盒子内是否有液体格（取盒子中心点所在格以外的整体判断由调用方负责）。
+pub fn liquid_at<V: VoxelView + ?Sized>(v: &V, p: Vec3) -> bool {
+    v.medium(p.floor().as_ivec3()) == Medium::Liquid
+}
+
+/// 沿一个轴移动 `delta`，返回不穿过实心格的最大位移。
+pub fn sweep<V: VoxelView + ?Sized>(v: &V, b: &Aabb, axis: usize, delta: f32) -> f32 {
+    if delta == 0.0 {
+        return 0.0;
+    }
+    let (mut lo, mut hi) = (b.min, b.max);
+    if delta > 0.0 {
+        hi[axis] += delta;
+    } else {
+        lo[axis] += delta;
+    }
+    let mut allowed = delta;
+    for c in cells(lo, hi, Some(axis), b) {
+        if v.medium(c) != Medium::Solid {
+            continue;
+        }
+        let cmin = c.as_vec3();
+        let cmax = cmin + Vec3::new(1.0, v.solid_height(c), 1.0);
+        let overlap = (0..3)
+            .filter(|&a| a != axis)
+            .all(|a| b.min[a] < cmax[a] - EPS && b.max[a] > cmin[a] + EPS);
+        if !overlap {
+            continue;
+        }
+        if delta > 0.0 {
+            let gap = cmin[axis] - b.max[axis];
+            if gap >= -EPS {
+                allowed = allowed.min(gap);
+            }
+        } else {
+            let gap = cmax[axis] - b.min[axis];
+            if gap <= EPS {
+                allowed = allowed.max(gap);
+            }
+        }
+    }
+    if allowed == delta {
+        delta
+    } else if delta > 0.0 {
+        (allowed - SKIN).max(0.0)
+    } else {
+        (allowed + SKIN).min(0.0)
+    }
+}
+
+/// 盒子正下方 `depth` 内是否有支撑。
+pub fn supported<V: VoxelView + ?Sized>(v: &V, b: &Aabb, depth: f32) -> bool {
+    sweep(v, b, 1, -depth) > -depth
+}
+
+impl Aabb {
+    pub fn translated(&self, d: Vec3) -> Self {
+        Self {
+            min: self.min + d,
+            max: self.max + d,
+        }
+    }
+}

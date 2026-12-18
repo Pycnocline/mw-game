@@ -1,5 +1,5 @@
 [workspace]
-members = ["desktop", "graphics"]
+members = ["desktop", "graphics", "player"]
 default-members = ["desktop"]
 resolver = "3"
 

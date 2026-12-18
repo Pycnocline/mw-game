@@ -1029,6 +1029,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-player"
+version = "0.2.0"
+dependencies = [
+ "glam",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-scene"
 version = "0.2.0"
 dependencies = [
@@ -1037,6 +1045,10 @@ dependencies = [
  "serde",
  "serde_json",
 ]
+
+[[package]]
+name = "mw-world"
+version = "0.2.0"
 
 [[package]]
 name = "naga"
