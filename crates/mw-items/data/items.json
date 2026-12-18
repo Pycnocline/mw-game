@@ -287,6 +287,118 @@
    "color": 7317664
   },
   {
+   "key": "pipe_t1",
+   "name": "运输管 二档",
+   "category": "block",
+   "max_stack": 64,
+   "color": 11764036
+  },
+  {
+   "key": "pipe_t2",
+   "name": "运输管 三档",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13138490
+  },
+  {
+   "key": "pipe_t3",
+   "name": "运输管 四档",
+   "category": "block",
+   "max_stack": 64,
+   "color": 10134700
+  },
+  {
+   "key": "pipe_t4",
+   "name": "运输管 五档",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13817564
+  },
+  {
+   "key": "pipe_t5",
+   "name": "运输管 六档",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14850658
+  },
+  {
+   "key": "pipe_t6",
+   "name": "运输管 七档",
+   "category": "block",
+   "max_stack": 64,
+   "color": 5430250
+  },
+  {
+   "key": "pipe_t7",
+   "name": "运输管 八档",
+   "category": "block",
+   "max_stack": 64,
+   "color": 3848191
+  },
+  {
+   "key": "fluid_pipe",
+   "name": "流体管 一档",
+   "category": "block",
+   "max_stack": 64,
+   "color": 6791887
+  },
+  {
+   "key": "fluid_pipe_t1",
+   "name": "流体管 二档",
+   "category": "block",
+   "max_stack": 64,
+   "color": 11763036
+  },
+  {
+   "key": "fluid_pipe_t2",
+   "name": "流体管 三档",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13137490
+  },
+  {
+   "key": "fluid_pipe_t3",
+   "name": "流体管 四档",
+   "category": "block",
+   "max_stack": 64,
+   "color": 10133700
+  },
+  {
+   "key": "fluid_pipe_t4",
+   "name": "流体管 五档",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13816564
+  },
+  {
+   "key": "fluid_pipe_t5",
+   "name": "流体管 六档",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14849658
+  },
+  {
+   "key": "fluid_pipe_t6",
+   "name": "流体管 七档",
+   "category": "block",
+   "max_stack": 64,
+   "color": 5429250
+  },
+  {
+   "key": "fluid_pipe_t7",
+   "name": "流体管 八档",
+   "category": "block",
+   "max_stack": 64,
+   "color": 3847191
+  },
+  {
+   "key": "tank",
+   "name": "储罐",
+   "category": "device",
+   "max_stack": 64,
+   "color": 9092818
+  },
+  {
    "key": "plate",
    "name": "基板",
    "category": "block",

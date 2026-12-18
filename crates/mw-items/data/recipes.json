@@ -225,6 +225,166 @@
    }
   },
   {
+   "id": "fluid_pipe",
+   "station": "workbench",
+   "shape": ["TTT"],
+   "key": {"T": "iron_tube"},
+   "output": {
+    "item": "fluid_pipe",
+    "count": 3
+   }
+  },
+  {
+   "id": "tank",
+   "station": "workbench",
+   "shape": ["G G", "G G", "GGG"],
+   "key": {"G": "glass"},
+   "output": {
+    "item": "tank",
+    "count": 1
+   }
+  },
+  {
+   "id": "pipe_t1",
+   "station": "workbench",
+   "shape": ["PX"],
+   "key": {"P": "pipe", "X": "copper_plate"},
+   "output": {
+    "item": "pipe_t1",
+    "count": 1
+   }
+  },
+  {
+   "id": "pipe_t2",
+   "station": "workbench",
+   "shape": ["PXX"],
+   "key": {"P": "pipe_t1", "X": "iron_plate"},
+   "output": {
+    "item": "pipe_t2",
+    "count": 1
+   }
+  },
+  {
+   "id": "pipe_t3",
+   "station": "workbench",
+   "shape": ["PXX", "X  "],
+   "key": {"P": "pipe_t2", "X": "copper_plate"},
+   "output": {
+    "item": "pipe_t3",
+    "count": 1
+   }
+  },
+  {
+   "id": "pipe_t4",
+   "station": "workbench",
+   "shape": ["PXX", "XX "],
+   "key": {"P": "pipe_t3", "X": "iron_plate"},
+   "output": {
+    "item": "pipe_t4",
+    "count": 1
+   }
+  },
+  {
+   "id": "pipe_t5",
+   "station": "workbench",
+   "shape": ["PXX", "XXX"],
+   "key": {"P": "pipe_t4", "X": "copper_plate"},
+   "output": {
+    "item": "pipe_t5",
+    "count": 1
+   }
+  },
+  {
+   "id": "pipe_t6",
+   "station": "workbench",
+   "shape": ["PXX", "XXC"],
+   "key": {"P": "pipe_t5", "X": "iron_plate", "C": "circuit"},
+   "output": {
+    "item": "pipe_t6",
+    "count": 1
+   }
+  },
+  {
+   "id": "pipe_t7",
+   "station": "workbench",
+   "shape": ["PXX", "XCC"],
+   "key": {"P": "pipe_t6", "X": "iron_plate", "C": "circuit"},
+   "output": {
+    "item": "pipe_t7",
+    "count": 1
+   }
+  },
+  {
+   "id": "fluid_pipe_t1",
+   "station": "workbench",
+   "shape": ["PX"],
+   "key": {"P": "fluid_pipe", "X": "copper_plate"},
+   "output": {
+    "item": "fluid_pipe_t1",
+    "count": 1
+   }
+  },
+  {
+   "id": "fluid_pipe_t2",
+   "station": "workbench",
+   "shape": ["PXX"],
+   "key": {"P": "fluid_pipe_t1", "X": "iron_plate"},
+   "output": {
+    "item": "fluid_pipe_t2",
+    "count": 1
+   }
+  },
+  {
+   "id": "fluid_pipe_t3",
+   "station": "workbench",
+   "shape": ["PXX", "X  "],
+   "key": {"P": "fluid_pipe_t2", "X": "copper_plate"},
+   "output": {
+    "item": "fluid_pipe_t3",
+    "count": 1
+   }
+  },
+  {
+   "id": "fluid_pipe_t4",
+   "station": "workbench",
+   "shape": ["PXX", "XX "],
+   "key": {"P": "fluid_pipe_t3", "X": "iron_plate"},
+   "output": {
+    "item": "fluid_pipe_t4",
+    "count": 1
+   }
+  },
+  {
+   "id": "fluid_pipe_t5",
+   "station": "workbench",
+   "shape": ["PXX", "XXX"],
+   "key": {"P": "fluid_pipe_t4", "X": "copper_plate"},
+   "output": {
+    "item": "fluid_pipe_t5",
+    "count": 1
+   }
+  },
+  {
+   "id": "fluid_pipe_t6",
+   "station": "workbench",
+   "shape": ["PXX", "XXC"],
+   "key": {"P": "fluid_pipe_t5", "X": "iron_plate", "C": "circuit"},
+   "output": {
+    "item": "fluid_pipe_t6",
+    "count": 1
+   }
+  },
+  {
+   "id": "fluid_pipe_t7",
+   "station": "workbench",
+   "shape": ["PXX", "XCC"],
+   "key": {"P": "fluid_pipe_t6", "X": "iron_plate", "C": "circuit"},
+   "output": {
+    "item": "fluid_pipe_t7",
+    "count": 1
+   }
+  },
+  {
    "id": "press",
    "station": "workbench",
    "shape": [

@@ -44,8 +44,11 @@ impl Mode {
 }
 
 /// `(方块名, 物品名, 能否反向放置)`：名字不同或只掉落不放置的对应。
-const RENAMED: [(&str, &str, bool); 17] = [
+const RENAMED: [(&str, &str, bool); 19] = [
     ("base:planks", "plank", true),
+    // 物品管和流体管一档在方块表里叫 t0，物品沿用旧名。
+    ("base:pipe_t0", "pipe", true),
+    ("base:fluid_pipe_t0", "fluid_pipe", true),
     ("base:ore_iron", "iron_ore", true),
     ("base:ore_copper", "copper_ore", true),
     ("base:ore_coal", "coal", false),
