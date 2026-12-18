@@ -404,6 +404,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-economy"
+version = "0.2.0"
+dependencies = [
+ "mw-economy",
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-mod-fluidfield"
 version = "0.2.0"
 dependencies = [
