@@ -154,7 +154,7 @@ impl VoxelGame {
         self.life.carry_ms -= ms as f32;
         let env = self.surroundings();
         for hit in self.life.vitals.tick(&env, ms) {
-            died = died.or(Some(hit.source).filter(|_| hit.died));
+            died = died.or(hit.died.then_some(hit.source));
         }
         died.map(|source| self.on_death(source, survival))
     }
