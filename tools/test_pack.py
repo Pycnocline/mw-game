@@ -18,9 +18,14 @@ ROOT = Path(__file__).resolve().parent.parent
 COMMITTED = ROOT / "assets" / "packs" / "default"
 
 
+# The sound files and their table come from the audio crate's own synth, not from this generator.
+NOT_GENERATED = ("sounds", "sounds.txt")
+
+
 def digest(root):
     return {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in sorted(root.rglob("*")) if p.is_file()}
+            for p in sorted(root.rglob("*"))
+            if p.is_file() and p.relative_to(root).parts[0] not in NOT_GENERATED}
 
 
 # Allowed imports between pack tool modules: a layered graph with no cycles, so a
@@ -102,7 +107,7 @@ class PackTests(unittest.TestCase):
         import json
         blocks = json.loads((COMMITTED / "blocks.json").read_text())["blocks"]
         names = ["stone", "dirt", "grass", "sand", "red_sand", "gravel", "water", "snow", "log",
-                 "leaves", "bedrock", "panel", "glass", "torch", "furnace", "workbench", "chest",
+                 "leaves", "bedrock", "panel", "glass", "torch_floor", "furnace", "workbench", "chest",
                  "generator", "press", "assembler", "warehouse", "cable", "pipe",
                  "wire", "fluid_pipe", "specialty_red_crystal", "specialty_resin_vine", "specialty_frost_moss"]
         names += ["ore_" + n for n in ("iron", "copper", "coal", "tin", "zinc", "nickel", "sulfur", "quartz")]
