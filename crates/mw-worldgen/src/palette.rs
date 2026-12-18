@@ -116,7 +116,14 @@ impl Palette {
 
     /// 岩石：普通岩石与深层岩，矿体、洞穴、矿点都只在岩石里生成。
     pub fn is_rock(&self, id: BlockId) -> bool {
-        id == self.stone || id == self.decor.deep_stone
+        [
+            self.stone,
+            self.decor.deep_stone,
+            self.decor.limestone,
+            self.decor.sandstone,
+            self.decor.moss_stone,
+        ]
+        .contains(&id)
     }
 
     /// 向注册表登记生成器需要的全部方块。已登记同名方块时报错。

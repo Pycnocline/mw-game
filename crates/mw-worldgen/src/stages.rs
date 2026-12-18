@@ -6,6 +6,7 @@ use crate::generator::{GenCtx, Stage};
 use crate::hash::{below, hash2};
 use crate::lattice::Layer;
 use crate::ores::MAX_RADIUS;
+use crate::strata::{soil, Strata};
 use crate::terrain::SEA_LEVEL;
 
 /// 雪线：高于此处的地表覆盖雪。
@@ -30,14 +31,17 @@ impl Stage for TerrainStage {
             for x in ox..ox + SIZE {
                 let h = ctx.height.surface(ctx.seed, x, z);
                 let biome = ctx.climate.biome(ctx.seed, x, z);
-                let (mut top, filler) = biome.ground(p);
                 let beach = h <= SEA_LEVEL + 1;
+                let (mut top, filler) = biome.ground(p);
+                let (silty_top, filler) = soil(biome, beach, top, filler, p);
+                top = silty_top;
+                let strata = Strata::column(ctx, biome, x, z);
                 // 浅水底的黏土斑块：连同下面三层。
                 let clay = (SEA_LEVEL - 6..SEA_LEVEL).contains(&h)
                     && clay_field.sample(ctx.seed, x, z) > 30;
                 if clay {
                     top = p.decor.clay;
-                } else if beach {
+                } else if beach && biome != Biome::Wetland {
                     top = p.sand;
                 } else if h >= SNOW_LINE {
                     top = p.snow;
@@ -49,11 +53,11 @@ impl Stage for TerrainStage {
                         _ if y < 0 => p.bedrock,
                         0 => p.bedrock,
                         _ if y < h - 3 && y < deep => p.decor.deep_stone,
-                        _ if y < h - 3 => p.stone,
+                        _ if y < h - 3 => strata.rock(h - 3 - y, p.stone, p),
                         _ if y < h => {
                             if clay {
                                 p.decor.clay
-                            } else if beach {
+                            } else if beach && biome != Biome::Wetland {
                                 p.sand
                             } else {
                                 filler

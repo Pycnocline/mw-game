@@ -119,6 +119,15 @@ pub struct Decor {
     pub deep_stone: BlockId,
     /// 冷水面的冰，半透明实心。
     pub ice: BlockId,
+    /// 沉积岩盖层：温润地貌的石灰岩、干燥地貌的砂岩。
+    pub limestone: BlockId,
+    pub sandstone: BlockId,
+    /// 冻原的填充层。
+    pub permafrost: BlockId,
+    /// 湿地岸边与浅水底的沉积。
+    pub silt: BlockId,
+    /// 湿润地貌浅层岩面的苔石。
+    pub moss_stone: BlockId,
 }
 
 impl Decor {
@@ -166,6 +175,11 @@ impl Decor {
                     ..solid(300)
                 },
             )?,
+            limestone: adder.add(reg, "limestone", solid(1400))?,
+            sandstone: adder.add(reg, "sandstone", solid(1200))?,
+            permafrost: adder.add(reg, "permafrost", solid(900))?,
+            silt: adder.add(reg, "silt", solid(400))?,
+            moss_stone: adder.add(reg, "moss_stone", solid(1500))?,
         })
     }
 }
