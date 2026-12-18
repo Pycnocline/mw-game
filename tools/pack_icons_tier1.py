@@ -36,10 +36,28 @@ def labeler():
     return img
 
 
+def flow_tool():
+    """Wrench: a slanted black-steel handle, an open jaw at the top and an amber arrow on it."""
+    img, hull, pearl, amber = new_tile(), RAMPS["hull"], RAMPS["pearl"], RAMPS["amber"]
+    for i in range(9):  # handle, lower left to upper right
+        x, y = 3 + i, 13 - i
+        img.putpixel((x, y), pearl[3])
+        img.putpixel((x + 1, y), hull[1])
+        img.putpixel((x, y + 1), hull[0])
+    for x, y in ((10, 3), (11, 3), (12, 3), (13, 4), (13, 5), (12, 6), (10, 5)):  # jaw
+        img.putpixel((x, y), pearl[4] if y == 3 else pearl[2])
+    for x, y in ((11, 4), (12, 4), (12, 5)):
+        img.putpixel((x, y), (0, 0, 0, 0))
+    for x, y in ((3, 12), (4, 12), (5, 12), (5, 11), (5, 13), (6, 12)):  # arrow on the handle foot
+        img.putpixel((x, y), amber[3] if (x, y) != (6, 12) else amber[4])
+    return img
+
+
 def tier1_icons(t):
     return {
         "charcoal": charcoal(),
         "labeler": labeler(),
+        "flow_tool": flow_tool(),
         "crusher": iso_cube(t["crusher_top"], t["crusher_front"], t["crusher_side"]),
         "battery": iso_cube(t["battery_top"], t["battery_front"], t["battery_side"]),
         **{m: iso_cube(t[m + "_top"], t[m + "_front"], t[m + "_side"])
