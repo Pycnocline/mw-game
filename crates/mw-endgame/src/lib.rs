@@ -9,6 +9,7 @@ pub mod resolver;
 pub mod star_core;
 pub mod star_forge;
 pub mod star_upgrades;
+pub mod vault_tower;
 
 /// 物品或流体的编号，含义由调用方定义，本包只当作不透明的键。
 pub type Key = u32;
