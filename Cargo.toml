@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/mw-*", "apps/mw-simulator", "apps/mw-mcp", "apps/mw-demo"]
+members = ["crates/mw-*", "apps/mw-simulator", "apps/mw-mcp", "apps/mw-demo", "apps/mw-headless"]
 resolver = "2"
 
 [workspace.package]
@@ -9,6 +9,8 @@ rust-version = "1.85"
 publish = false
 
 [workspace.dependencies]
+mw-runtime = { path = "crates/mw-runtime" }
+mw-mod-power = { path = "crates/mw-mod-power" }
 mw-genome = { path = "crates/mw-genome" }
 mw-rites = { path = "crates/mw-rites" }
 mw-core = { path = "crates/mw-core" }

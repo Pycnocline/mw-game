@@ -1,0 +1,152 @@
+//! 一个系统持有自己的状态。只有系统本身可以推进、处理命令和编码这份状态。
+use crate::context::{Event, Value};
+use crate::Context;
+
+/// 固定的阶段次序。到期事件在同刻新的外部命令之前处理。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Default)]
+pub enum Stage {
+    /// 收集之前已提交的输入。
+    Commands,
+    /// 汇总本轮需求。
+    PreSim,
+    /// 推进游戏规则。
+    #[default]
+    Sim,
+    /// 结算与核对。
+    PostSim,
+    /// 准备只读观察结果。
+    Snapshot,
+}
+
+impl Stage {
+    pub(crate) const ALL: [Self; 5] = [
+        Self::Commands,
+        Self::PreSim,
+        Self::Sim,
+        Self::PostSim,
+        Self::Snapshot,
+    ];
+}
+
+/// 一次推进完成后的调度请求。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Wake {
+    /// 在下一个固定步边界运行。
+    EveryTick,
+    /// 在指定游戏毫秒运行，不对齐到外层步长。
+    At(u64),
+    /// 休眠到收到新命令。
+    Idle,
+}
+
+/// 模块可以登记多个独立的系统。每个系统同时是一个版本化存档域。
+pub trait System: Send + Sync + 'static {
+    /// 可跨线程读取的项目自有数据。
+    type Snapshot: Send + Sync + 'static;
+    /// 全局唯一、跨版本稳定的名称。
+    fn name(&self) -> &'static str;
+    /// 存档域版本，必须大于零。
+    fn version(&self) -> u32 {
+        1
+    }
+    /// 所处阶段。
+    fn stage(&self) -> Stage {
+        Stage::Sim
+    }
+    /// 显式前置系统。依赖在构建时解析。
+    fn after(&self) -> &[&'static str] {
+        &[]
+    }
+    /// 所读的系统快照或共享资源名。读者在写者之后运行。
+    fn reads(&self) -> &[&'static str] {
+        &[]
+    }
+    /// 附加的排他资源名。自身状态默认由本系统独占。
+    fn writes(&self) -> &[&'static str] {
+        &[]
+    }
+    /// 首次运行的时间，默认从第一个固定步开始。
+    fn first_wake(&self) -> Wake {
+        Wake::EveryTick
+    }
+    /// 在游戏时刻推进。有可见变化时调用 [Context::changed]。
+    fn tick(&mut self, ctx: &mut Context<'_>) -> Wake;
+    /// 先校验再写入，失败时不能更改状态。成功时自动发布新修订。
+    fn command(&mut self, _now_ms: u64, _payload: &[u8]) -> Result<Vec<u8>, String> {
+        Err("不接受外部命令".into())
+    }
+    /// 生成完整快照。读取现有快照不会再次调用此方法。
+    fn snapshot(&self) -> Self::Snapshot;
+    /// 编码所有影响后续推进的状态。持久数据中的内容标识须使用稳定名称。
+    fn save(&self) -> Vec<u8>;
+    /// 从经迁移的存档构造新实例，全体校验成功才替换运行中的状态。
+    fn restore(&self, version: u32, bytes: &[u8]) -> Result<Self, String>
+    where
+        Self: Sized;
+}
+
+pub(crate) trait Erased: Send + Sync {
+    fn tick(&mut self, ctx: &mut Context<'_>) -> Wake;
+    fn command(&mut self, now: u64, payload: &[u8]) -> Result<Vec<u8>, String>;
+    fn snapshot(&self) -> Box<Value>;
+    fn save(&self) -> Vec<u8>;
+    fn restore(&self, version: u32, bytes: &[u8]) -> Result<Box<dyn Erased>, String>;
+}
+
+impl<T: System> Erased for T {
+    fn tick(&mut self, ctx: &mut Context<'_>) -> Wake {
+        System::tick(self, ctx)
+    }
+    fn command(&mut self, now: u64, payload: &[u8]) -> Result<Vec<u8>, String> {
+        System::command(self, now, payload)
+    }
+    fn snapshot(&self) -> Box<Value> {
+        Box::new(System::snapshot(self))
+    }
+    fn save(&self) -> Vec<u8> {
+        System::save(self)
+    }
+    fn restore(&self, version: u32, bytes: &[u8]) -> Result<Box<dyn Erased>, String> {
+        let next = System::restore(self, version, bytes)?;
+        if next.name() != self.name() || next.version() != self.version() {
+            return Err("还原后系统的标识或版本变化".into());
+        }
+        Ok(Box::new(next))
+    }
+}
+
+pub(crate) struct Node {
+    pub name: &'static str,
+    pub version: u32,
+    pub stage: Stage,
+    pub after: Vec<&'static str>,
+    pub reads: Vec<&'static str>,
+    pub writes: Vec<&'static str>,
+    pub system: Box<dyn Erased>,
+    pub due: Option<u64>,
+    pub revision: u64,
+    pub dirty: bool,
+    pub next_wake: Wake,
+    pub out: Vec<Event>,
+}
+
+impl Node {
+    pub fn new<T: System>(system: T, due: Option<u64>) -> Self {
+        let mut writes = system.writes().to_vec();
+        writes.push(system.name());
+        Self {
+            name: system.name(),
+            version: system.version(),
+            stage: system.stage(),
+            after: system.after().to_vec(),
+            reads: system.reads().to_vec(),
+            writes,
+            system: Box::new(system),
+            due,
+            revision: 0,
+            dirty: false,
+            next_wake: Wake::Idle,
+            out: Vec::new(),
+        }
+    }
+}

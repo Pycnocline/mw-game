@@ -1,0 +1,16 @@
+[package]
+name = "mw-runtime"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[features]
+default = ["telemetry"]
+telemetry = ["dep:mw-telemetry"]
+
+[dependencies]
+mw-save.workspace = true
+mw-migrate.workspace = true
+mw-telemetry = { path = "../mw-telemetry", optional = true }
+rayon = "1.11"

@@ -1,0 +1,70 @@
+//! 一次调度只暴露游戏时间、只读数据和本系统的事件写端。
+use crate::Registry;
+use std::any::Any;
+use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+pub(crate) type Value = dyn Any + Send + Sync;
+pub(crate) type Views = BTreeMap<&'static str, (u64, Box<Value>)>;
+
+pub(crate) struct Event {
+    pub source: &'static str,
+    pub value: Box<Value>,
+    pub read: AtomicBool,
+}
+
+/// 系统运行期间有效。事件在相邻阶段间交换，不持有货物、待办命令或回执。
+pub struct Context<'a> {
+    pub(crate) now: u64,
+    pub(crate) seed: u64,
+    pub(crate) registry: &'a Registry,
+    pub(crate) reads: &'a [&'static str],
+    pub(crate) views: &'a Views,
+    pub(crate) incoming: &'a [Event],
+    pub(crate) name: &'static str,
+    pub(crate) out: &'a mut Vec<Event>,
+    pub(crate) dirty: bool,
+}
+
+impl Context<'_> {
+    /// 当前整数游戏毫秒。
+    pub fn now_ms(&self) -> u64 {
+        self.now
+    }
+    /// 世界种子。
+    pub fn seed(&self) -> u64 {
+        self.seed
+    }
+    /// 冻结后的内容注册表。
+    pub fn registry(&self) -> &Registry {
+        self.registry
+    }
+    /// 标记当前系统快照需在本批结束后刷新。
+    pub fn changed(&mut self) {
+        self.dirty = true;
+    }
+    /// 只可读取构建时声明过的快照。
+    pub fn read<T: 'static>(&self, system: &str) -> Option<(u64, &T)> {
+        if !self.reads.contains(&system) {
+            return None;
+        }
+        let (rev, value) = self.views.get(system)?;
+        Some((*rev, value.downcast_ref()?))
+    }
+    /// 发往下一阶段，同一系统内保留调用顺序。
+    pub fn emit<T: Send + Sync + 'static>(&mut self, value: T) {
+        self.out.push(Event {
+            source: self.name,
+            value: Box::new(value),
+            read: AtomicBool::new(false),
+        });
+    }
+    /// 按来源系统名、发出顺序读取上一阶段的通知。不同读者看到相同的序列。
+    pub fn events<T: 'static>(&self) -> impl Iterator<Item = (&'static str, &T)> {
+        self.incoming.iter().filter_map(|e| {
+            let value = e.value.downcast_ref()?;
+            e.read.store(true, Ordering::Relaxed);
+            Some((e.source, value))
+        })
+    }
+}

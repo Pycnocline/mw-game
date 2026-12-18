@@ -78,6 +78,9 @@ PACKAGES = {
     "mw-session": ("crates/mw-session", set()),
     "mw-demo": ("apps/mw-demo", {"mw-factory", "serde", "serde_json"}),
     "mw-economy": ("crates/mw-economy", {"serde", "serde_json"}),
+    "mw-runtime": ("crates/mw-runtime", {"mw-save", "mw-migrate", "mw-telemetry", "rayon"}),
+    "mw-mod-power": ("crates/mw-mod-power", {"mw-runtime", "mw-power", "mw-power-opt"}),
+    "mw-headless": ("apps/mw-headless", {"mw-runtime", "mw-mod-power", "mw-save", "mw-world"}),
     "mw-network": ("network", {
         "anyhow", "aws-lc-rs", "quinn", "rcgen", "rustls", "tempfile", "tokio",
         "tokio-rustls", "webpki-roots",
