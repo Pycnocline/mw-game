@@ -40,7 +40,7 @@ fn world_with(f: impl Fn(&mut World)) -> World {
     w
 }
 
-type Attr = (u16, u8, u8, u8, u8);
+type Attr = (u32, u8, u8, u8, u8);
 
 /// 把网格拆成单格面：键为（面，面内格的最小角），值为四个顶点的属性。
 fn unit_cells(m: &MeshData) -> BTreeMap<(u8, [i32; 3]), Vec<Attr>> {

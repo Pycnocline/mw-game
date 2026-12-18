@@ -14,7 +14,7 @@ fn blocks() -> Registry {
     let v: serde_json::Value = serde_json::from_str(&text).unwrap();
     let mut reg = Registry::new();
     for (i, name) in v["blocks"].as_object().unwrap().keys().enumerate() {
-        reg.register(BlockDef::solid(name, i as u16)).unwrap();
+        reg.register(BlockDef::solid(name, i as u32)).unwrap();
     }
     reg
 }

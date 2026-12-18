@@ -9,7 +9,7 @@ fn raw(v: &Vertex) -> RawVertex {
     RawVertex {
         pos: v.pos,
         face: v.face,
-        texture: v.texture,
+        texture: mw_scene::voxel::world_mesh::narrow_slot(v.texture),
         ao: v.ao,
         sky_light: v.sky_light,
         block_light: v.block_light,

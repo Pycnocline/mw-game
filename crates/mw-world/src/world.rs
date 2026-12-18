@@ -169,6 +169,15 @@ impl World {
         }
     }
 
+    /// 把全部已加载区块里的方块编号按 `remap` 换算（读档后、世界开始使用前调用）。
+    pub fn remap_blocks(&mut self, remap: &crate::names::IdRemap) {
+        for c in self.chunks.values_mut() {
+            c.remap_blocks(|b| remap.apply(b));
+        }
+        self.dirty.extend(self.chunks.keys().copied());
+        self.light_dirty.extend(self.chunks.keys().copied());
+    }
+
     /// 取走累积的事件。
     pub fn drain_events(&mut self) -> Vec<WorldEvent> {
         std::mem::take(&mut self.events)

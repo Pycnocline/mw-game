@@ -86,7 +86,7 @@ impl Chunk {
         if old == id {
             return old;
         }
-        let new_idx = self.palette_index(id);
+        let new_idx = self.index_of(id);
         let i = p.index();
         let data = self.data.as_mut().expect("调色板多于一项时必有数据");
         let old_idx = data.get(i);
@@ -98,7 +98,7 @@ impl Chunk {
     }
 
     /// 查找或加入调色板项，必要时升位宽。
-    fn palette_index(&mut self, id: BlockId) -> usize {
+    fn index_of(&mut self, id: BlockId) -> usize {
         if let Some(i) = self.palette.iter().position(|&b| b == id) {
             return i;
         }
@@ -137,6 +137,35 @@ impl Chunk {
         }
         self.palette = palette;
         self.counts = counts;
+    }
+
+    /// 调色板：区块里出现过的方块（可能含已无方块的旧项，用 [`Chunk::compact`] 清理）。
+    pub fn palette(&self) -> &[BlockId] {
+        &self.palette
+    }
+
+    /// 线性下标 `i` 的方块在调色板里的位置。整块同一方块时恒为 0。
+    pub fn palette_index(&self, i: usize) -> usize {
+        self.data.as_ref().map_or(0, |d| d.get(i))
+    }
+
+    /// 把区块里的方块编号逐个换成 `f(旧编号)`，只改调色板，不触碰逐格数据（`f` 把两个编号并成一个时才重建）。
+    /// 读档时用来把存档编号换成当前注册表的编号。
+    pub fn remap_blocks(&mut self, f: impl Fn(BlockId) -> BlockId) {
+        let new: Vec<BlockId> = self.palette.iter().map(|&b| f(b)).collect();
+        let mut seen = std::collections::HashSet::new();
+        if new.iter().all(|b| seen.insert(*b)) {
+            self.palette = new;
+            return;
+        }
+        let cells: Vec<BlockId> = (0..CHUNK_VOLUME)
+            .map(|i| new[self.palette_index(i)])
+            .collect();
+        *self = Chunk::filled(cells[0]);
+        for (i, id) in cells.into_iter().enumerate() {
+            self.set(LocalPos::from_index(i), id);
+        }
+        self.compact();
     }
 
     /// 内容修订号，每次实际改动加一。

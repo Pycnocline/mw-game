@@ -35,7 +35,7 @@ fn matches_reference_across_palette_growth() {
         let i = (lcg(&mut s) as usize) % CHUNK_VOLUME;
         // 方块种类随步数逐渐增多，覆盖 1、2、4、8、16 位宽。
         let kinds = 1 + (step / 80) as u64;
-        let id = BlockId((lcg(&mut s) % kinds) as u16);
+        let id = BlockId((lcg(&mut s) % kinds) as u32);
         let old = c.set(LocalPos::from_index(i), id);
         assert_eq!(old, reference[i]);
         reference[i] = id;

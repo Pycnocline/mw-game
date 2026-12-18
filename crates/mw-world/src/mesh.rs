@@ -22,7 +22,7 @@ pub struct Vertex {
     /// 面的下标，同 [`Face::ALL`]，可由渲染器换算法线与明暗。
     pub face: u8,
     /// 逻辑纹理槽位。
-    pub texture: u16,
+    pub texture: u32,
     /// 环境遮蔽等级：0 无遮蔽，3 最暗。
     pub ao: u8,
     /// 天光，0..=255，已在面角四格间平滑。

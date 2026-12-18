@@ -78,7 +78,7 @@ fn families_are_registered_as_consecutive_named_variants() {
 #[test]
 fn facing_rotates_the_front_texture() {
     let b = blocks();
-    let tex = |i: u8| b.reg.def(BlockId(b.machine.0 + i as u16)).unwrap().textures;
+    let tex = |i: u8| b.reg.def(BlockId(b.machine.0 + i as u32)).unwrap().textures;
     assert_eq!(tex(0)[5], 6, "默认前面朝北（-z）");
     assert_eq!(tex(1)[0], 6, "朝东时前面在 +x");
     assert_eq!(tex(2)[4], 6);
@@ -91,7 +91,7 @@ fn facing_rotates_the_front_texture() {
 #[test]
 fn log_axis_moves_the_end_caps() {
     let b = blocks();
-    let tex = |i: u16| b.reg.def(BlockId(b.log.0 + i)).unwrap().textures;
+    let tex = |i: u32| b.reg.def(BlockId(b.log.0 + i)).unwrap().textures;
     assert_eq!(tex(0), [11, 11, 12, 13, 11, 11]);
     assert_eq!((tex(1)[0], tex(1)[1], tex(1)[2]), (12, 13, 11));
     assert_eq!((tex(2)[4], tex(2)[5], tex(2)[0]), (12, 13, 11));

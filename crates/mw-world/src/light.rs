@@ -134,7 +134,7 @@ pub fn compute_region(
             }
             continue;
         }
-        let mut last = (BlockId(u16::MAX), false, 0u8, 0u8);
+        let mut last = (BlockId(u32::MAX), false, 0u8, 0u8);
         for (p, id) in chunk.iter() {
             if id != last.0 {
                 last = (

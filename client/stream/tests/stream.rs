@@ -32,7 +32,7 @@ fn settled_meshes_equal_direct_meshing_of_the_streamed_world() {
                                 && x.sky_light == y.sky_light
                                 && x.block_light == y.block_light
                                 && x.ao == y.ao
-                                && x.tile == y.texture
+                                && u32::from(x.tile) == y.texture
                         })
                 };
                 assert!(same(&m.opaque, &direct.opaque), "opaque {key:?}");

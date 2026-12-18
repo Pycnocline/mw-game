@@ -24,7 +24,7 @@ impl FluidInfo {
 pub struct FluidSpec {
     /// 源方块的名称，流动方块为 `名称:flow1` 到 `名称:flow7`。
     pub name: String,
-    pub texture: u16,
+    pub texture: u32,
     /// 紧邻源或从上方落下的流动方块的液位，决定水平蔓延距离（1..=7）。
     pub max_flow: u8,
     /// 每次更新之间隔多少游戏刻，越大流得越慢。
@@ -49,7 +49,7 @@ pub struct FluidContact {
 #[derive(Clone, Debug)]
 pub struct FluidKindDef {
     pub name: String,
-    pub texture: u16,
+    pub texture: u32,
     pub max_flow: u8,
     pub tick_interval: u32,
     pub infinite: bool,

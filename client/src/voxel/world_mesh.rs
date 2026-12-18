@@ -5,14 +5,21 @@ use crate::voxel::mesh::{ChunkMesh, MeshPart};
 use mw_world::mesh::{ChunkMesh as WorldMesh, MeshData};
 use mw_world::{BlockId, BlockRegistry, ChunkPos};
 
-fn part(data: &MeshData) -> MeshPart {
+/// Logical texture ids are 32-bit in the world core, the renderer vertex keeps a
+/// 16-bit resident slot. Ids that do not fit become slot 0, the missing-texture
+/// tile. A renderer with a resident-slot table uses [`chunk_mesh_with`].
+pub fn narrow_slot(texture: u32) -> u16 {
+    u16::try_from(texture).unwrap_or(0)
+}
+
+fn part(data: &MeshData, slot: &dyn Fn(u32) -> u16) -> MeshPart {
     let raw: Vec<RawVertex> = data
         .vertices
         .iter()
         .map(|v| RawVertex {
             pos: v.pos,
             face: v.face,
-            texture: v.texture,
+            texture: slot(v.texture),
             ao: v.ao,
             sky_light: v.sky_light,
             block_light: v.block_light,
@@ -25,19 +32,30 @@ fn part(data: &MeshData) -> MeshPart {
 /// Renderer mesh for one chunk. `revision` must grow on every rebuild of the
 /// same chunk, so the backend replaces its GPU copy.
 pub fn chunk_mesh(mesh: &WorldMesh, chunk: ChunkPos, revision: u64) -> ChunkMesh {
+    chunk_mesh_with(mesh, chunk, revision, &narrow_slot)
+}
+
+/// Same as [`chunk_mesh`], with the renderer's own map from logical texture id
+/// to resident slot.
+pub fn chunk_mesh_with(
+    mesh: &WorldMesh,
+    chunk: ChunkPos,
+    revision: u64,
+    slot: &dyn Fn(u32) -> u16,
+) -> ChunkMesh {
     ChunkMesh {
         key: [chunk.x, chunk.y, chunk.z],
         revision,
-        opaque: part(&mesh.opaque),
-        translucent: part(&mesh.translucent),
+        opaque: part(&mesh.opaque, slot),
+        translucent: part(&mesh.translucent, slot),
     }
 }
 
 /// Visible blocks with their name and six face texture slots, in registry
 /// order. This is what a resource pack needs to build one tile per slot.
-pub fn block_slots(registry: &dyn BlockRegistry) -> Vec<(String, [u16; 6])> {
-    (0..registry.len().min(u16::MAX as usize + 1))
-        .filter_map(|i| registry.def(BlockId(i as u16)))
+pub fn block_slots(registry: &dyn BlockRegistry) -> Vec<(String, [u32; 6])> {
+    (0..registry.len() as u32)
+        .filter_map(|i| registry.def(BlockId(i)))
         .filter(|d| d.visible)
         .map(|d| (d.name.clone(), d.textures))
         .collect()
@@ -108,7 +126,7 @@ mod tests {
                 (
                     a.pos,
                     a.face,
-                    a.texture,
+                    narrow_slot(a.texture),
                     a.ao,
                     a.sky_light,
                     a.block_light,

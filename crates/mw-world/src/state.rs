@@ -2,11 +2,13 @@
 //! 状态就是编号的一部分，区块存储、存档和网格不需要额外状态数组，
 //! 玩家放置时按视线和点击位置选择族内的变体。
 
+use std::sync::Arc;
+
 use crate::block::{BlockDef, BlockId, BlockRegistry, Registry};
 use crate::coords::Face;
 
 /// 坐标轴对齐的盒子，单位 1/16 格，0..=16。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Aabb {
     pub min: [u8; 3],
     pub max: [u8; 3],
@@ -52,7 +54,7 @@ pub enum Shape {
     /// 整格立方体，由逐面与合并面网格输出。
     Full,
     /// 一组盒子（半砖、楼梯等），用于碰撞、选中和网格。
-    Boxes(Vec<Aabb>),
+    Boxes(Arc<[Aabb]>),
 }
 
 /// 状态族的种类。变体顺序固定，见各项说明。
@@ -154,7 +156,7 @@ fn idx(f: Face) -> usize {
 }
 
 /// 变体的六面纹理：基础纹理里每个面的图案移到变换后的面上。
-fn textures(kind: StateKind, base: [u16; 6], i: u8) -> [u16; 6] {
+fn textures(kind: StateKind, base: [u32; 6], i: u8) -> [u32; 6] {
     let mut out = base;
     match kind {
         StateKind::Facing4 | StateKind::Facing6 if i < 4 => {
@@ -212,7 +214,7 @@ impl Registry {
         base: BlockDef,
         kind: StateKind,
     ) -> Result<BlockId, String> {
-        let first = BlockId(u16::try_from(self.len()).map_err(|_| "方块编号已用尽".to_string())?);
+        let first = BlockId(u32::try_from(self.len()).map_err(|_| "方块编号已用尽".to_string())?);
         for i in 0..kind.variants() {
             let mut def = base.clone();
             if i > 0 {
@@ -223,11 +225,11 @@ impl Registry {
                 StateKind::Slab if i == 2 => def.shape = Shape::Full,
                 StateKind::Slab => {
                     let (lo, hi) = if i == 0 { (0, 8) } else { (8, 16) };
-                    def.shape = Shape::Boxes(vec![Aabb::new([0, lo, 0], [16, hi, 16])]);
+                    def.shape = self.intern_shape(vec![Aabb::new([0, lo, 0], [16, hi, 16])]);
                     def.opaque = false;
                 }
                 StateKind::Stairs => {
-                    def.shape = Shape::Boxes(stair_boxes(i));
+                    def.shape = self.intern_shape(stair_boxes(i));
                     def.opaque = false;
                 }
                 _ => {}
@@ -238,7 +240,7 @@ impl Registry {
                 index: i,
             });
             let id = self.register(def)?;
-            debug_assert_eq!(id.0, first.0 + i as u16);
+            debug_assert_eq!(id.0, first.0 + i as u32);
         }
         Ok(first)
     }

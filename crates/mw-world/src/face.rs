@@ -8,7 +8,7 @@ use crate::world::BlockAccess;
 /// 一个面的全部可见属性。两个面此结构相等，且 [`FaceInfo::uniform`]，才能合并。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FaceInfo {
-    pub texture: u16,
+    pub texture: u32,
     pub flags: u8,
     pub ao: [u8; 4],
     pub sky: [u8; 4],

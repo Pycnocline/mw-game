@@ -56,7 +56,7 @@ pub struct Palette {
 impl Palette {
     /// 向注册表登记生成器需要的全部方块。已登记同名方块时报错。
     pub fn register(reg: &mut Registry) -> Result<Palette, String> {
-        let mut tex = 0u16;
+        let mut tex = 0u32;
         let mut add = |reg: &mut Registry, name: &str, kind: Kind| {
             tex += 1;
             let mut d = BlockDef::solid(&format!("base:{name}"), tex);

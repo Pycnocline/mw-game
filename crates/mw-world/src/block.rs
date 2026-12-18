@@ -6,9 +6,10 @@ use crate::coords::Face;
 use crate::fluid_def::{FluidInfo, FluidKindDef};
 use crate::state::{placement_index, Aabb, Placement, Shape, StateInfo};
 
-/// 方块编号，0 恒为空气。
+/// 方块编号，0 恒为空气。32 位，足够容纳几十万种方块加上它们的状态变体。
+/// 编号只在一个世界的存档内稳定，存档写名称表，见 [`crate::NameTable`]。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct BlockId(pub u16);
+pub struct BlockId(pub u32);
 
 pub const AIR: BlockId = BlockId(0);
 
@@ -24,7 +25,7 @@ pub struct BlockDef {
     /// 是否生成可见网格。
     pub visible: bool,
     /// 六个面的纹理槽位，顺序同 [`crate::Face::ALL`]。
-    pub textures: [u16; 6],
+    pub textures: [u32; 6],
     /// 液体：可进入、可浮游，不参与碰撞与选中。
     pub liquid: bool,
     /// 徒手挖掘所需的游戏毫秒数，0 为瞬间破坏，[`UNBREAKABLE`] 为不可破坏。
@@ -52,7 +53,7 @@ pub const UNBREAKABLE: u32 = u32::MAX;
 
 impl BlockDef {
     /// 实心不透明方块，六面同一纹理。
-    pub fn solid(name: &str, texture: u16) -> Self {
+    pub fn solid(name: &str, texture: u32) -> Self {
         Self {
             name: name.into(),
             solid: true,
@@ -141,7 +142,7 @@ pub trait BlockRegistry {
     /// 同一状态族里序号为 `index` 的变体。
     fn variant(&self, id: BlockId, index: u8) -> Option<BlockId> {
         let st = self.state(id)?;
-        (index < st.kind.variants()).then(|| BlockId(st.first.0 + index as u16))
+        (index < st.kind.variants()).then(|| BlockId(st.first.0 + index as u32))
     }
     /// 放置 `id` 所在的族时按环境选出的变体。不属于状态族的方块原样返回。
     fn placement(&self, id: BlockId, ctx: &Placement) -> BlockId {
@@ -178,6 +179,7 @@ pub struct Registry {
     names: HashMap<String, BlockId>,
     pub(crate) fluid_kinds: Vec<FluidKindDef>,
     pub(crate) fluid_blocks: Vec<[BlockId; 8]>,
+    shapes: HashMap<Vec<Aabb>, Shape>,
 }
 
 impl Default for Registry {
@@ -210,9 +212,18 @@ impl Registry {
             names: HashMap::new(),
             fluid_kinds: Vec::new(),
             fluid_blocks: Vec::new(),
+            shapes: HashMap::new(),
         };
         r.register(air).expect("空气必须能登记");
         r
+    }
+
+    /// 相同的盒子组合只存一份，几十万个变体共用少数几种形状。
+    pub fn intern_shape(&mut self, boxes: Vec<Aabb>) -> Shape {
+        self.shapes
+            .entry(boxes.clone())
+            .or_insert_with(|| Shape::Boxes(boxes.into()))
+            .clone()
     }
 
     /// 登记新方块。名称重复或编号用尽时返回错误。
@@ -220,7 +231,7 @@ impl Registry {
         if self.names.contains_key(&def.name) {
             return Err(format!("方块名称重复：{}", def.name));
         }
-        let id = u16::try_from(self.defs.len()).map_err(|_| "方块编号已用尽".to_string())?;
+        let id = u32::try_from(self.defs.len()).map_err(|_| "方块编号已用尽".to_string())?;
         let id = BlockId(id);
         self.names.insert(def.name.clone(), id);
         self.defs.push(def);
