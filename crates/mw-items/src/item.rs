@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 use std::fmt;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 use serde::Deserialize;
 
@@ -53,6 +54,9 @@ pub struct ItemDef {
     /// 材质包 `textures/item/` 下的贴图名，缺省取物品标识。
     #[serde(default)]
     pub icon: Option<String>,
+    /// 扩容部件：背带、增容核或收纳包。
+    #[serde(default)]
+    pub expand: Option<crate::expand::Expand>,
 }
 
 impl ItemDef {
@@ -83,6 +87,8 @@ impl ItemStack {
 pub struct ItemRegistry {
     defs: Vec<ItemDef>,
     by_key: HashMap<String, ItemId>,
+    /// 增容核带来的堆叠倍数，0 视为 1。只放大本来可叠放的物品。
+    factor: AtomicU32,
 }
 
 impl ItemRegistry {
@@ -126,6 +132,19 @@ impl ItemRegistry {
     }
 
     pub fn max_stack(&self, id: ItemId) -> u32 {
-        self.get(id).max_stack
+        let base = self.get(id).max_stack;
+        if base == 1 {
+            return 1;
+        }
+        base * self.factor.load(Ordering::Relaxed).max(1)
+    }
+
+    pub fn stack_factor(&self) -> u32 {
+        self.factor.load(Ordering::Relaxed).max(1)
+    }
+
+    /// 单人游戏里只有一位玩家，倍数跟随玩家装的增容核。
+    pub fn set_stack_factor(&self, factor: u32) {
+        self.factor.store(factor.max(1), Ordering::Relaxed);
     }
 }

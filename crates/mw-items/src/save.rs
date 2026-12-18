@@ -12,7 +12,7 @@ struct SlotData {
 }
 
 #[derive(Serialize, Deserialize)]
-struct InventoryData {
+pub(crate) struct InventoryData {
     version: u32,
     slots: Vec<Option<SlotData>>,
 }
@@ -54,4 +54,59 @@ pub fn from_json(reg: &ItemRegistry, text: &str) -> Result<Inventory, DataError>
         inv.set(i, Some(ItemStack::new(id, s.count)));
     }
     Ok(inv)
+}
+
+const PLAYER_VERSION: u32 = 1;
+
+#[derive(Serialize, Deserialize)]
+struct PlayerData {
+    version: u32,
+    selected: usize,
+    inv: InventoryData,
+    upgrades: InventoryData,
+    back: InventoryData,
+    pack: InventoryData,
+}
+
+fn data_of(reg: &ItemRegistry, inv: &Inventory) -> InventoryData {
+    serde_json::from_str(&to_json(reg, inv)).expect("刚写出的背包可读回")
+}
+
+fn inv_of(reg: &ItemRegistry, data: &InventoryData) -> Result<Inventory, DataError> {
+    from_json(reg, &serde_json::to_string(data).expect("背包可序列化"))
+}
+
+/// 玩家的全部随身物品：主背包、升级槽、背部槽、收纳包和手持格。指针上的物品不存。
+pub fn player_to_json(reg: &ItemRegistry, p: &crate::PlayerInv) -> String {
+    serde_json::to_string(&PlayerData {
+        version: PLAYER_VERSION,
+        selected: p.selected,
+        inv: data_of(reg, &p.inv),
+        upgrades: data_of(reg, &p.upgrades),
+        back: data_of(reg, &p.back),
+        pack: data_of(reg, &p.pack),
+    })
+    .expect("玩家物品可序列化")
+}
+
+/// 先装回升级槽和背部槽并同步堆叠倍数，再读物品，这样扩容后的数量不会被当作损坏。
+pub fn player_from_json(reg: &ItemRegistry, text: &str) -> Result<crate::PlayerInv, DataError> {
+    let data: PlayerData = serde_json::from_str(text)?;
+    if data.version != PLAYER_VERSION {
+        return Err(DataError(format!("不支持的玩家存档版本 {}", data.version)));
+    }
+    let mut p = crate::PlayerInv::new();
+    p.upgrades = inv_of(reg, &data.upgrades)?;
+    p.back = inv_of(reg, &data.back)?;
+    if p.upgrades.len() != crate::expand::UPGRADE_SLOTS || p.back.len() != 1 {
+        return Err(DataError("升级槽或背部槽数量不对".into()));
+    }
+    p.sync(reg);
+    p.inv = inv_of(reg, &data.inv)?;
+    p.pack = inv_of(reg, &data.pack)?;
+    if p.inv.len() != p.capacity(reg) || p.pack.len() != p.pack_slots(reg) {
+        return Err(DataError("背包格数与已装部件不符".into()));
+    }
+    p.select(data.selected);
+    Ok(p)
 }

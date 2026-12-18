@@ -19,6 +19,7 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "coal",
         "copper_ore",
         "iron_ore",
+        "fiber",
     ];
     for id in items.ids() {
         let d = items.get(id);

@@ -5,6 +5,7 @@ use crate::transfer::Cursor;
 
 /// 快捷栏格数。背包前 9 格是快捷栏，其后是主背包。
 pub const HOTBAR: usize = 9;
+/// 不装背带时的背包格数。
 pub const PLAYER_SLOTS: usize = 36;
 
 /// 玩家随身的物品状态：背包、指针上的物品和当前手持格。
@@ -15,6 +16,12 @@ pub struct PlayerInv {
     pub selected: usize,
     /// 不参与整理的格。
     pub locked: Vec<usize>,
+    /// 升级槽：前 `STRAP_SLOTS` 格放背带，其后放增容核。
+    pub upgrades: Inventory,
+    /// 背部槽，放一件收纳包。
+    pub back: Inventory,
+    /// 收纳包里的物品，格数跟随背部槽里的包。
+    pub pack: Inventory,
 }
 
 impl Default for PlayerInv {
@@ -30,6 +37,9 @@ impl PlayerInv {
             cursor: Cursor::default(),
             selected: 0,
             locked: Vec::new(),
+            upgrades: Inventory::new(crate::expand::UPGRADE_SLOTS),
+            back: Inventory::new(1),
+            pack: Inventory::new(0),
         }
     }
 
@@ -47,13 +57,18 @@ impl PlayerInv {
         self.selected = (self.selected as i32 + delta).rem_euclid(n) as usize;
     }
 
-    /// 捡起物品，返回放不下的部分。
+    /// 捡起物品，先进主背包，再进收纳包。返回放不下的部分。
     pub fn give(&mut self, reg: &ItemRegistry, stack: ItemStack) -> Option<ItemStack> {
-        self.inv.insert(reg, stack)
+        let rest = self.inv.insert(reg, stack)?;
+        if reg.get(rest.item).expand.is_some() {
+            return Some(rest);
+        }
+        self.pack.insert(reg, rest)
     }
 
     /// 整理主背包，快捷栏不动。
     pub fn sort_main(&mut self, reg: &ItemRegistry) {
-        sort_range(reg, &mut self.inv, HOTBAR..PLAYER_SLOTS, &self.locked);
+        let end = self.inv.len();
+        sort_range(reg, &mut self.inv, HOTBAR..end, &self.locked);
     }
 }

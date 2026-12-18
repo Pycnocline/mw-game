@@ -167,6 +167,68 @@
    "category": "block",
    "max_stack": 64,
    "color": 15905857
+  },
+  {
+   "key": "fiber",
+   "name": "植物纤维",
+   "category": "material",
+   "max_stack": 64,
+   "color": 8102463
+  },
+  {
+   "key": "strap",
+   "name": "扩容背带",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 9202238,
+   "expand": {
+    "kind": "strap",
+    "slots": 9
+   }
+  },
+  {
+   "key": "bulk_core",
+   "name": "增容核",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 5219271,
+   "expand": {
+    "kind": "core",
+    "factor": 2
+   }
+  },
+  {
+   "key": "pouch",
+   "name": "布袋",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 13218428,
+   "expand": {
+    "kind": "pack",
+    "slots": 9
+   }
+  },
+  {
+   "key": "leather_pack",
+   "name": "皮背包",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 10119999,
+   "expand": {
+    "kind": "pack",
+    "slots": 18
+   }
+  },
+  {
+   "key": "frame_pack",
+   "name": "加固背包",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 6187896,
+   "expand": {
+    "kind": "pack",
+    "slots": 36
+   }
   }
  ]
 }
