@@ -1,0 +1,157 @@
+use mw_items::lookup::{availability, how_to_make, search, used_for};
+use mw_items::{builtin, Grid, Inventory, ItemStack, RecipeRegistry};
+
+fn put(g: &mut Grid, r: &mw_items::ItemRegistry, cells: &[(usize, &str)]) {
+    for &(i, k) in cells {
+        g.cells.set(i, Some(ItemStack::new(r.id(k).unwrap(), 1)));
+    }
+}
+
+#[test]
+fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
+    let (items, recipes) = builtin().unwrap();
+    assert!(items.len() > 20 && recipes.all().len() > 15);
+    let raw = [
+        "log",
+        "stone",
+        "cobble",
+        "sand",
+        "coal",
+        "copper_ore",
+        "iron_ore",
+    ];
+    for id in items.ids() {
+        let d = items.get(id);
+        assert!(
+            raw.contains(&d.key.as_str()) || !recipes.makers(id).is_empty(),
+            "{} 无来源",
+            d.key
+        );
+    }
+}
+
+#[test]
+fn shapeless_and_shaped_match_anywhere_in_grid() {
+    let (r, rec) = builtin().unwrap();
+    let mut g = Grid::new(3, 3);
+    put(&mut g, &r, &[(4, "log")]);
+    assert_eq!(g.preview(&rec).unwrap().count, 4);
+    let mut g = Grid::new(3, 3);
+    put(&mut g, &r, &[(5, "plank"), (8, "plank")]);
+    assert_eq!(g.find(&rec).unwrap().id, "stick_from_plank");
+    let mut g = Grid::new(2, 2);
+    put(&mut g, &r, &[(1, "plank"), (3, "plank")]);
+    assert_eq!(g.find(&rec).unwrap().id, "stick_from_plank");
+}
+
+#[test]
+fn mirrored_shape_matches_and_wrong_shape_does_not() {
+    let (r, rec) = builtin().unwrap();
+    let mut g = Grid::new(3, 3);
+    put(&mut g, &r, &[(0, "coal"), (3, "stick")]);
+    assert_eq!(g.find(&rec).unwrap().id, "torch");
+    let mut g = Grid::new(3, 3);
+    put(&mut g, &r, &[(0, "stick"), (3, "coal")]);
+    assert!(g.find(&rec).is_none());
+    let mut g = Grid::new(3, 3);
+    put(
+        &mut g,
+        &r,
+        &[
+            (0, "iron_ingot"),
+            (1, "iron_ingot"),
+            (2, "iron_ingot"),
+            (4, "stick"),
+            (7, "stick"),
+        ],
+    );
+    assert_eq!(g.find(&rec).unwrap().id, "iron_pick");
+    let mut m = Grid::new(3, 3);
+    put(
+        &mut m,
+        &r,
+        &[
+            (0, "iron_ingot"),
+            (1, "iron_ingot"),
+            (2, "iron_ingot"),
+            (4, "stick"),
+        ],
+    );
+    assert!(m.find(&rec).is_none());
+}
+
+#[test]
+fn shapeless_ignores_order_but_needs_exact_multiset() {
+    let (r, rec) = builtin().unwrap();
+    let mut g = Grid::new(3, 3);
+    put(
+        &mut g,
+        &r,
+        &[(8, "glass"), (0, "wire"), (4, "iron_ingot"), (2, "wire")],
+    );
+    assert_eq!(g.find(&rec).unwrap().id, "circuit");
+    g.cells
+        .set(5, Some(ItemStack::new(r.id("sand").unwrap(), 1)));
+    assert!(g.find(&rec).is_none());
+}
+
+#[test]
+fn craft_consumes_one_of_each_and_craft_all_stops_when_full() {
+    let (r, rec) = builtin().unwrap();
+    let mut g = Grid::new(2, 2);
+    g.cells
+        .set(0, Some(ItemStack::new(r.id("log").unwrap(), 3)));
+    let out = g.craft_once(&rec).unwrap();
+    assert_eq!(out.count, 4);
+    assert_eq!(g.cells.get(0).unwrap().count, 2);
+    let mut inv = Inventory::new(1);
+    inv.set(0, Some(ItemStack::new(r.id("plank").unwrap(), 60)));
+    assert_eq!(g.craft_all_into(&r, &rec, &mut inv), 1);
+    assert_eq!(inv.get(0).unwrap().count, 64);
+    assert_eq!(g.cells.get(0).unwrap().count, 1);
+}
+
+#[test]
+fn lookup_ranks_craftable_first_and_reports_missing() {
+    let (r, rec) = builtin().unwrap();
+    let mut inv = Inventory::new(9);
+    inv.set(0, Some(ItemStack::new(r.id("iron_ingot").unwrap(), 2)));
+    let gear = r.id("gear").unwrap();
+    let list = how_to_make(&rec, gear, &inv);
+    assert_eq!(list[0].0.id, "press_gear");
+    assert!(list[0].1.craftable);
+    assert!(!list[1].1.craftable);
+    assert_eq!(
+        list[1].1.missing,
+        vec![ItemStack::new(r.id("iron_ingot").unwrap(), 2)]
+    );
+    let pick_uses = used_for(&rec, r.id("stick").unwrap(), &inv);
+    assert!(pick_uses.iter().any(|(x, _)| x.id == "iron_pick"));
+    assert!(availability(rec.get("furnace").unwrap(), &inv).missing[0].count == 8);
+}
+
+#[test]
+fn search_matches_name_and_key() {
+    let (r, _) = builtin().unwrap();
+    assert!(search(&r, "镐").len() == 3);
+    assert!(search(&r, "COPPER").len() >= 3);
+    assert_eq!(search(&r, "").len(), r.len());
+}
+
+#[test]
+fn bad_recipe_data_is_rejected() {
+    let (r, _) = builtin().unwrap();
+    let bad = |s: &str| RecipeRegistry::from_json(&r, s).is_err();
+    assert!(bad(
+        r#"{"recipes":[{"id":"a","output":{"item":"nope"},"shapeless":["log"]}]}"#
+    ));
+    assert!(bad(
+        r#"{"recipes":[{"id":"a","output":{"item":"gear"},"shape":["AB"],"key":{"A":"log"}}]}"#
+    ));
+    assert!(bad(
+        r#"{"recipes":[{"id":"a","output":{"item":"gear"},"shape":["A","AA"],"key":{"A":"log"}}]}"#
+    ));
+    assert!(bad(r#"{"recipes":[{"id":"a","output":{"item":"gear"}}]}"#));
+    let dup = r#"{"id":"a","output":{"item":"gear"},"shapeless":["log"]}"#;
+    assert!(bad(&format!(r#"{{"recipes":[{dup},{dup}]}}"#)));
+}

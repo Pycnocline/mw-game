@@ -1,0 +1,152 @@
+use mw_items::{Inventory, PlayerInv};
+use mw_ui::machine::{GaugeKind, GaugeSpec, MachineModel, MachineSpec, SlotRole, SlotSpec};
+use mw_ui::slots::{Region, Target};
+use mw_ui::{Button, Data, DrawList, Rect, Screen, Settings, Ui, UiEvent};
+mod common;
+use common::*;
+
+struct Furnace {
+    spec: MachineSpec,
+    inv: Inventory,
+    w: World,
+}
+
+impl MachineModel for Furnace {
+    fn spec(&self) -> &MachineSpec {
+        &self.spec
+    }
+    fn inv(&self) -> &Inventory {
+        &self.inv
+    }
+    fn inv_mut(&mut self) -> &mut Inventory {
+        &mut self.inv
+    }
+    fn gauge(&self, i: usize) -> (u64, u64) {
+        if i == 0 {
+            (1500, 3000)
+        } else {
+            (40, 100)
+        }
+    }
+    fn accepts(&self, slot: usize, item: mw_items::ItemId) -> bool {
+        slot != 1 || item == self.w.items.id("coal").unwrap()
+    }
+}
+
+fn furnace() -> Furnace {
+    let slot = |x, y, role| SlotSpec { x, y, role };
+    let spec = MachineSpec {
+        title: "熔炉".into(),
+        height: 80.0,
+        slots: vec![
+            slot(40.0, 0.0, SlotRole::Input),
+            slot(40.0, 44.0, SlotRole::Fuel),
+            slot(200.0, 20.0, SlotRole::Output),
+        ],
+        gauges: vec![
+            GaugeSpec {
+                rect: Rect::new(100.0, 28.0, 70.0, 10.0),
+                kind: GaugeKind::Progress,
+                label: "进度".into(),
+            },
+            GaugeSpec {
+                rect: Rect::new(10.0, 0.0, 10.0, 80.0),
+                kind: GaugeKind::Energy,
+                label: "能量".into(),
+            },
+        ],
+    };
+    Furnace {
+        spec,
+        inv: Inventory::new(3),
+        w: world(),
+    }
+}
+
+#[test]
+fn machine_screen_respects_roles_shift_moves_and_draws_gauges() {
+    let w = world();
+    let d = Data {
+        items: &w.items,
+        recipes: &w.recipes,
+    };
+    let (mut ui, mut p) = (Ui::new(SIZE, Settings::default()), PlayerInv::new());
+    let mut m = furnace();
+    p.inv.set(9, Some(stack(&w, "copper_ore", 5)));
+    p.inv.set(10, Some(stack(&w, "coal", 3)));
+    p.inv.set(11, Some(stack(&w, "sand", 2)));
+    m.inv.set(2, Some(stack(&w, "copper_ingot", 4)));
+    ui.open_machine(&m);
+    let Screen::Machine(s) = &ui.screen else {
+        panic!()
+    };
+    let at = |r: Region, i: usize| {
+        s.panel
+            .slots
+            .iter()
+            .find(|(_, t)| {
+                *t == Target {
+                    region: r,
+                    index: i,
+                }
+            })
+            .unwrap()
+            .0
+    };
+    let (r9, r10, r11, out) = (
+        at(Region::Player, 9),
+        at(Region::Player, 10),
+        at(Region::Player, 11),
+        at(Region::Machine, 2),
+    );
+    let go = |ui: &mut Ui, p: &mut PlayerInv, m: &mut Furnace, r: Rect, ev: UiEvent| {
+        ui.event(
+            &UiEvent::Move {
+                x: r.x + 5.0,
+                y: r.y + 5.0,
+            },
+            &d,
+            p,
+            Some(m),
+        );
+        ui.event(&ev, &d, p, Some(m));
+    };
+    let shift = UiEvent::Press {
+        button: Button::Left,
+        shift: true,
+    };
+    go(&mut ui, &mut p, &mut m, r9, shift);
+    go(&mut ui, &mut p, &mut m, r10, shift);
+    go(&mut ui, &mut p, &mut m, r11, shift);
+    assert_eq!(m.inv.get(0), Some(stack(&w, "copper_ore", 5)));
+    assert_eq!(m.inv.get(1), Some(stack(&w, "coal", 3)));
+    assert_eq!(p.inv.get(11), None, "无处可放的物品回到快捷栏");
+    assert_eq!(p.inv.get(0), Some(stack(&w, "sand", 2)));
+    // 输出格不能放入
+    p.cursor.0 = Some(stack(&w, "copper_ingot", 1));
+    go(
+        &mut ui,
+        &mut p,
+        &mut m,
+        out,
+        UiEvent::Press {
+            button: Button::Left,
+            shift: false,
+        },
+    );
+    go(
+        &mut ui,
+        &mut p,
+        &mut m,
+        out,
+        UiEvent::Release {
+            button: Button::Left,
+        },
+    );
+    assert_eq!(m.inv.get(2), None, "同种物品被补进指针，没有放入");
+    assert_eq!(p.cursor.0, Some(stack(&w, "copper_ingot", 5)));
+    let mut list = DrawList::default();
+    ui.draw(&d, &p, Some(&m), &mut list);
+    let texts: Vec<&str> = list.texts().collect();
+    assert!(texts.contains(&"熔炉") && texts.contains(&"50%"));
+}

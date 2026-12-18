@@ -45,6 +45,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-items"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-logistics"
 version = "0.2.0"
 dependencies = [
@@ -69,6 +77,15 @@ version = "0.2.0"
 dependencies = [
  "mw-core",
  "mw-industry",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "mw-ui"
+version = "0.2.0"
+dependencies = [
+ "mw-items",
  "serde",
  "serde_json",
 ]

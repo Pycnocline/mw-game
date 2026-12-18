@@ -1,0 +1,122 @@
+use std::collections::HashMap;
+use std::fmt;
+
+use serde::Deserialize;
+
+/// 数据错误。只带可读说明，调用方决定是否中止加载。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DataError(pub String);
+
+impl fmt::Display for DataError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for DataError {}
+
+impl From<serde_json::Error> for DataError {
+    fn from(e: serde_json::Error) -> Self {
+        DataError(format!("数据格式错误：{e}"))
+    }
+}
+
+/// 运行期物品编号，只在同一份注册表内有效。存档和网络只使用字符串标识。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct ItemId(pub u32);
+
+/// 排序与界面分组用的类别，声明顺序即排序顺序。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Category {
+    Tool,
+    Device,
+    Block,
+    Material,
+    Other,
+}
+
+fn default_stack() -> u32 {
+    64
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct ItemDef {
+    pub key: String,
+    pub name: String,
+    pub category: Category,
+    #[serde(default = "default_stack")]
+    pub max_stack: u32,
+    /// 界面图标的主色，0xRRGGBB。渲染器没有贴图时用它画色块。
+    #[serde(default)]
+    pub color: u32,
+}
+
+#[derive(Deserialize)]
+struct ItemFile {
+    items: Vec<ItemDef>,
+}
+
+/// 一组同种物品。数量为 0 的堆不应存在。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ItemStack {
+    pub item: ItemId,
+    pub count: u32,
+}
+
+impl ItemStack {
+    pub fn new(item: ItemId, count: u32) -> Self {
+        Self { item, count }
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct ItemRegistry {
+    defs: Vec<ItemDef>,
+    by_key: HashMap<String, ItemId>,
+}
+
+impl ItemRegistry {
+    pub fn from_json(text: &str) -> Result<Self, DataError> {
+        let file: ItemFile = serde_json::from_str(text)?;
+        let mut reg = Self::default();
+        for def in file.items {
+            if def.max_stack == 0 || def.max_stack > 999 {
+                return Err(DataError(format!(
+                    "物品 {} 的堆叠上限须在 1 至 999 之间",
+                    def.key
+                )));
+            }
+            let id = ItemId(reg.defs.len() as u32);
+            if reg.by_key.insert(def.key.clone(), id).is_some() {
+                return Err(DataError(format!("物品标识重复：{}", def.key)));
+            }
+            reg.defs.push(def);
+        }
+        Ok(reg)
+    }
+
+    pub fn get(&self, id: ItemId) -> &ItemDef {
+        &self.defs[id.0 as usize]
+    }
+
+    pub fn id(&self, key: &str) -> Option<ItemId> {
+        self.by_key.get(key).copied()
+    }
+
+    pub fn len(&self) -> usize {
+        self.defs.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.defs.is_empty()
+    }
+
+    pub fn ids(&self) -> impl Iterator<Item = ItemId> {
+        (0..self.defs.len() as u32).map(ItemId)
+    }
+
+    pub fn max_stack(&self, id: ItemId) -> u32 {
+        self.get(id).max_stack
+    }
+}

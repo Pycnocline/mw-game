@@ -1,0 +1,133 @@
+//! 通用小部件的绘制：格子、按钮、量表、悬停提示。
+
+use mw_items::{ItemRegistry, ItemStack};
+
+use crate::draw::{Align, Color, DrawList, Rect};
+use crate::theme::*;
+
+pub fn panel(out: &mut DrawList, rect: Rect, title: &str) {
+    out.fill(rect, PANEL);
+    out.frame(rect, PANEL_EDGE, 2.0);
+    out.frame(rect.inset(2.0), PANEL_LIGHT, 1.0);
+    if !title.is_empty() {
+        out.text(
+            rect.x + PAD,
+            rect.y + 6.0,
+            title,
+            TITLE_SIZE,
+            ACCENT,
+            Align::Left,
+        );
+    }
+}
+
+/// 物品数量角标，只在多于一件时显示。
+pub fn count_label(out: &mut DrawList, rect: Rect, count: u32) {
+    if count > 1 {
+        out.text(
+            rect.right() - 3.0,
+            rect.bottom() - 13.0,
+            count.to_string(),
+            TEXT_SIZE,
+            TEXT,
+            Align::Right,
+        );
+    }
+}
+
+pub fn slot(
+    out: &mut DrawList,
+    reg: &ItemRegistry,
+    rect: Rect,
+    stack: Option<ItemStack>,
+    hover: bool,
+    mark: bool,
+) {
+    out.fill(rect, if hover { SLOT_HOVER } else { SLOT });
+    out.frame(
+        rect,
+        if mark { ACCENT } else { PANEL_EDGE },
+        if mark { 2.0 } else { 1.0 },
+    );
+    if let Some(s) = stack {
+        out.item(rect.inset(5.0), s.item, Color::rgb(reg.get(s.item).color));
+        count_label(out, rect, s.count);
+    }
+}
+
+pub fn button(out: &mut DrawList, rect: Rect, label: &str, hover: bool, enabled: bool) {
+    out.fill(rect, if hover && enabled { PANEL_LIGHT } else { SLOT });
+    out.frame(
+        rect,
+        if hover && enabled { ACCENT } else { PANEL_EDGE },
+        2.0,
+    );
+    let color = if enabled { TEXT } else { TEXT_DIM };
+    out.text(
+        rect.x + rect.w / 2.0,
+        rect.y + (rect.h - TITLE_SIZE) / 2.0,
+        label,
+        TITLE_SIZE,
+        color,
+        Align::Center,
+    );
+}
+
+/// 横向量表：0 至 1 的填充比例，颜色由调用方给出。
+pub fn bar(out: &mut DrawList, rect: Rect, fraction: f32, color: Color) {
+    out.fill(rect, SLOT);
+    let f = fraction.clamp(0.0, 1.0);
+    out.fill(Rect::new(rect.x, rect.y, rect.w * f, rect.h), color);
+    out.frame(rect, PANEL_EDGE, 1.0);
+}
+
+/// 竖向量表，从下往上填充。
+pub fn vbar(out: &mut DrawList, rect: Rect, fraction: f32, color: Color) {
+    out.fill(rect, SLOT);
+    let h = rect.h * fraction.clamp(0.0, 1.0);
+    out.fill(Rect::new(rect.x, rect.bottom() - h, rect.w, h), color);
+    out.frame(rect, PANEL_EDGE, 1.0);
+}
+
+/// 鼠标旁的名称提示，右下角放不下时翻到左上。
+pub fn tooltip(out: &mut DrawList, text: &str, x: f32, y: f32, screen: (f32, f32)) {
+    let w = text
+        .chars()
+        .map(|c| if c.is_ascii() { 7.0 } else { 13.0 })
+        .sum::<f32>()
+        + 12.0;
+    let h = 20.0;
+    let tx = if x + 14.0 + w > screen.0 {
+        (x - 14.0 - w).max(0.0)
+    } else {
+        x + 14.0
+    };
+    let ty = if y + 14.0 + h > screen.1 {
+        (y - 14.0 - h).max(0.0)
+    } else {
+        y + 14.0
+    };
+    let r = Rect::new(tx, ty, w, h);
+    out.fill(r, PANEL_EDGE.with_alpha(235));
+    out.frame(r, ACCENT_DIM, 1.0);
+    out.text(tx + 6.0, ty + 4.0, text, TEXT_SIZE, TEXT, Align::Left);
+}
+
+/// 把 `cols × rows` 个格子排成网格，返回行优先的格子矩形。
+pub fn grid_rects(x: f32, y: f32, cols: usize, rows: usize) -> Vec<Rect> {
+    let step = SLOT_SIZE + SLOT_GAP;
+    (0..cols * rows)
+        .map(|i| {
+            Rect::new(
+                x + (i % cols) as f32 * step,
+                y + (i / cols) as f32 * step,
+                SLOT_SIZE,
+                SLOT_SIZE,
+            )
+        })
+        .collect()
+}
+
+pub fn grid_width(cols: usize) -> f32 {
+    cols as f32 * (SLOT_SIZE + SLOT_GAP) - SLOT_GAP
+}

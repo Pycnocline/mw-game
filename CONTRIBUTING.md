@@ -46,6 +46,8 @@ python3 -B -m unittest discover -s tools
 | `mw-industry` | `mw-core` |
 | `mw-logistics` | `mw-world` |
 | `mw-factory` | `mw-core`，仅测试可引用 `mw-industry` |
+| `mw-items` | 无 |
+| `mw-ui` | `mw-items` |
 | `mw-world` | 无 |
 | `mw-worldgen` | `mw-world` |
 | `mw-simulator` | `mw-core`、`mw-industry` |

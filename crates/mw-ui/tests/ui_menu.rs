@@ -1,0 +1,115 @@
+use mw_items::PlayerInv;
+use mw_ui::{Button, Data, DrawCmd, DrawList, Key, Rect, Screen, Settings, Ui, UiAction, UiEvent};
+mod common;
+use common::*;
+
+#[test]
+fn menu_flow_and_settings_sliders() {
+    let w = world();
+    let d = Data {
+        items: &w.items,
+        recipes: &w.recipes,
+    };
+    let (mut ui, mut p) = (Ui::new(SIZE, Settings::default()), PlayerInv::new());
+    assert_eq!(
+        ui.event(&UiEvent::Key(Key::Escape), &d, &mut p, None),
+        vec![UiAction::Opened]
+    );
+    assert!(ui.pauses_game());
+    let mut list = DrawList::default();
+    ui.draw(&d, &p, None, &mut list);
+    let texts: Vec<_> = list.texts().map(str::to_owned).collect();
+    for t in ["继续游戏", "设置", "保存游戏", "退出游戏"] {
+        assert!(texts.iter().any(|x| x == t), "缺少 {t}");
+    }
+    let find = |list: &DrawList, label: &str| -> Rect {
+        // 按钮文字锚点在按钮水平中心，行高 30。
+        list.cmds
+            .iter()
+            .find_map(|c| match c {
+                DrawCmd::Text { x, y, text, .. } if text == label => {
+                    Some(Rect::new(x - 10.0, y - 8.0, 20.0, 16.0))
+                }
+                _ => None,
+            })
+            .unwrap()
+    };
+    let target = find(&list, "设置");
+    ui.event(
+        &UiEvent::Move {
+            x: target.x + 10.0,
+            y: target.y + 8.0,
+        },
+        &d,
+        &mut p,
+        None,
+    );
+    press(&mut ui, &d, &mut p, Button::Left, false);
+    release(&mut ui, &d, &mut p, Button::Left);
+    let mut list = DrawList::default();
+    ui.draw(&d, &p, None, &mut list);
+    let t = find(&list, "视距");
+    // 滑块在同一行右侧：整行可点，拖到最右端应为最大视距。
+    ui.event(
+        &UiEvent::Move {
+            x: 400.0,
+            y: t.y + 8.0,
+        },
+        &d,
+        &mut p,
+        None,
+    );
+    let a = press(&mut ui, &d, &mut p, Button::Left, false);
+    release(&mut ui, &d, &mut p, Button::Left);
+    assert!(matches!(a.as_slice(), [UiAction::SettingsChanged(s)] if s.render_distance == 32));
+    assert_eq!(ui.settings.render_distance, 32);
+    ui.event(&UiEvent::Key(Key::Escape), &d, &mut p, None);
+    assert_eq!(
+        ui.event(&UiEvent::Key(Key::Escape), &d, &mut p, None),
+        vec![UiAction::Closed]
+    );
+    assert!(!ui.pauses_game());
+}
+
+#[test]
+fn settings_json_is_forward_compatible_and_clamped() {
+    let s = Settings::from_json(r#"{"fov": 500, "render_distance": 1}"#).unwrap();
+    assert_eq!((s.fov, s.render_distance, s.vsync), (110.0, 2, true));
+    assert_eq!(Settings::from_json(&s.to_json()).unwrap(), s);
+    assert!(Settings::from_json("{").is_err());
+}
+
+#[test]
+fn recipe_screen_search_select_and_show_missing() {
+    let w = world();
+    let d = Data {
+        items: &w.items,
+        recipes: &w.recipes,
+    };
+    let (mut ui, mut p) = (Ui::new(SIZE, Settings::default()), PlayerInv::new());
+    ui.event(&UiEvent::Key(Key::Recipes), &d, &mut p, None);
+    for c in "齿轮".chars() {
+        ui.event(&UiEvent::Char(c), &d, &mut p, None);
+    }
+    let Screen::Recipes(s) = &mut ui.screen else {
+        panic!("未打开配方查询")
+    };
+    s.show(
+        w.items.id("gear").unwrap(),
+        mw_ui::recipe_view::Mode::HowToMake,
+    );
+    let mut list = DrawList::default();
+    ui.draw(&d, &p, None, &mut list);
+    let texts: Vec<&str> = list.texts().collect();
+    assert!(
+        texts.contains(&"齿轮") && texts.contains(&"缺少材料"),
+        "{texts:?}"
+    );
+    p.inv.set(0, Some(stack(&w, "iron_ingot", 2)));
+    let mut list = DrawList::default();
+    ui.draw(&d, &p, None, &mut list);
+    assert!(list.texts().any(|t| t == "材料齐全"));
+    ui.event(&UiEvent::Key(Key::Tab), &d, &mut p, None);
+    ui.event(&UiEvent::Key(Key::Escape), &d, &mut p, None);
+    assert!(!ui.wants_pointer());
+}

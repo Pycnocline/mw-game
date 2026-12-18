@@ -1,0 +1,172 @@
+{
+ "items": [
+  {
+   "key": "log",
+   "name": "原木",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8017200
+  },
+  {
+   "key": "plank",
+   "name": "木板",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13081178
+  },
+  {
+   "key": "stick",
+   "name": "木棒",
+   "category": "material",
+   "max_stack": 64,
+   "color": 11108432
+  },
+  {
+   "key": "stone",
+   "name": "岩石",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9080726
+  },
+  {
+   "key": "cobble",
+   "name": "碎石",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7304315
+  },
+  {
+   "key": "sand",
+   "name": "细沙",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14272911
+  },
+  {
+   "key": "coal",
+   "name": "煤块",
+   "category": "material",
+   "max_stack": 64,
+   "color": 2829104
+  },
+  {
+   "key": "copper_ore",
+   "name": "铜矿",
+   "category": "material",
+   "max_stack": 64,
+   "color": 13203786
+  },
+  {
+   "key": "iron_ore",
+   "name": "铁矿",
+   "category": "material",
+   "max_stack": 64,
+   "color": 11772048
+  },
+  {
+   "key": "copper_ingot",
+   "name": "铜锭",
+   "category": "material",
+   "max_stack": 64,
+   "color": 14850658
+  },
+  {
+   "key": "iron_ingot",
+   "name": "铁锭",
+   "category": "material",
+   "max_stack": 64,
+   "color": 13817564
+  },
+  {
+   "key": "gear",
+   "name": "齿轮",
+   "category": "material",
+   "max_stack": 64,
+   "color": 12567756
+  },
+  {
+   "key": "wire",
+   "name": "铜线",
+   "category": "material",
+   "max_stack": 64,
+   "color": 15241807
+  },
+  {
+   "key": "circuit",
+   "name": "控制板",
+   "category": "material",
+   "max_stack": 64,
+   "color": 4168554
+  },
+  {
+   "key": "glass",
+   "name": "玻璃",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12577008
+  },
+  {
+   "key": "furnace",
+   "name": "熔炉",
+   "category": "device",
+   "max_stack": 64,
+   "color": 5593698
+  },
+  {
+   "key": "workbench",
+   "name": "工作台",
+   "category": "device",
+   "max_stack": 64,
+   "color": 10185530
+  },
+  {
+   "key": "chest",
+   "name": "储物箱",
+   "category": "device",
+   "max_stack": 64,
+   "color": 11764036
+  },
+  {
+   "key": "generator",
+   "name": "发电机",
+   "category": "device",
+   "max_stack": 64,
+   "color": 13934636
+  },
+  {
+   "key": "press",
+   "name": "冲压机",
+   "category": "device",
+   "max_stack": 64,
+   "color": 7109260
+  },
+  {
+   "key": "wooden_pick",
+   "name": "木镐",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 11831894
+  },
+  {
+   "key": "copper_pick",
+   "name": "铜镐",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 14850658
+  },
+  {
+   "key": "iron_pick",
+   "name": "铁镐",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 13817564
+  },
+  {
+   "key": "torch",
+   "name": "火把",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15905857
+  }
+ ]
+}

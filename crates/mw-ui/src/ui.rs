@@ -1,0 +1,142 @@
+//! 界面总入口：决定当前显示哪一屏，并把事件分发下去。
+
+use mw_items::{ItemRegistry, PlayerInv, RecipeRegistry};
+
+use crate::action::UiAction;
+use crate::draw::DrawList;
+use crate::hud;
+use crate::input::{Key, UiEvent};
+use crate::inventory_screen::InventoryScreen;
+use crate::machine::{MachineModel, MachineScreen};
+use crate::menu::Menu;
+use crate::recipe_view::RecipeScreen;
+use crate::settings::Settings;
+
+/// 界面读取的只读数据。
+#[derive(Clone, Copy)]
+pub struct Data<'a> {
+    pub items: &'a ItemRegistry,
+    pub recipes: &'a RecipeRegistry,
+}
+
+pub enum Screen {
+    /// 只有快捷栏和准星，鼠标由游戏接管。
+    Hud,
+    Inventory(Box<InventoryScreen>),
+    Machine(Box<MachineScreen>),
+    Recipes(Box<RecipeScreen>),
+    Menu(Box<Menu>),
+}
+
+pub struct Ui {
+    pub screen: Screen,
+    pub settings: Settings,
+    size: (f32, f32),
+}
+
+impl Ui {
+    pub fn new(size: (f32, f32), settings: Settings) -> Self {
+        Self {
+            screen: Screen::Hud,
+            settings,
+            size,
+        }
+    }
+
+    /// 窗口尺寸变化。尺寸为逻辑像素，即窗口像素除以界面缩放。打开的界面随之关闭，避免布局过期。
+    pub fn resize(&mut self, size: (f32, f32)) {
+        self.size = size;
+        self.screen = Screen::Hud;
+    }
+
+    /// 是否需要释放鼠标给界面使用。
+    pub fn wants_pointer(&self) -> bool {
+        !matches!(self.screen, Screen::Hud)
+    }
+
+    /// 暂停菜单打开时游戏时间应暂停（单人）。
+    pub fn pauses_game(&self) -> bool {
+        matches!(self.screen, Screen::Menu(_))
+    }
+
+    pub fn open_inventory(&mut self, workbench: bool) {
+        self.screen = Screen::Inventory(Box::new(InventoryScreen::new(
+            self.size,
+            if workbench { 3 } else { 2 },
+        )));
+    }
+
+    pub fn open_machine(&mut self, machine: &dyn MachineModel) {
+        self.screen = Screen::Machine(Box::new(MachineScreen::new(self.size, machine)));
+    }
+
+    pub fn open_recipes(&mut self, data: &Data) {
+        self.screen = Screen::Recipes(Box::new(RecipeScreen::new(self.size, data.items)));
+    }
+
+    /// `machine` 仅在机器界面打开时使用。
+    pub fn event(
+        &mut self,
+        ev: &UiEvent,
+        data: &Data,
+        player: &mut PlayerInv,
+        machine: Option<&mut dyn MachineModel>,
+    ) -> Vec<UiAction> {
+        let actions = match &mut self.screen {
+            Screen::Hud => return self.hud_event(ev, data, player),
+            Screen::Inventory(s) => s.event(ev, data, player),
+            Screen::Machine(s) => match machine {
+                Some(m) => s.event(ev, data, player, m),
+                None => vec![UiAction::Closed],
+            },
+            Screen::Recipes(s) => s.event(ev, data),
+            Screen::Menu(s) => s.event(ev),
+        };
+        if let Screen::Menu(m) = &self.screen {
+            self.settings = m.settings.clone();
+        }
+        if actions.contains(&UiAction::Closed) {
+            self.screen = Screen::Hud;
+        }
+        actions
+    }
+
+    fn hud_event(&mut self, ev: &UiEvent, data: &Data, player: &mut PlayerInv) -> Vec<UiAction> {
+        match *ev {
+            UiEvent::Key(Key::Number(n)) if (1..=9).contains(&n) => player.select(n as usize - 1),
+            UiEvent::Scroll(d) => player.scroll(d),
+            UiEvent::Key(Key::Inventory) => self.open_inventory(false),
+            UiEvent::Key(Key::Recipes) => self.open_recipes(data),
+            UiEvent::Key(Key::Escape) => {
+                self.screen = Screen::Menu(Box::new(Menu::new(self.size, self.settings.clone())));
+            }
+            _ => return vec![],
+        }
+        if self.wants_pointer() {
+            vec![UiAction::Opened]
+        } else {
+            vec![]
+        }
+    }
+
+    pub fn draw(
+        &self,
+        data: &Data,
+        player: &PlayerInv,
+        machine: Option<&dyn MachineModel>,
+        out: &mut DrawList,
+    ) {
+        hud::draw(data, player, self.size, out);
+        match &self.screen {
+            Screen::Hud => {}
+            Screen::Inventory(s) => s.draw(data, player, out),
+            Screen::Machine(s) => {
+                if let Some(m) = machine {
+                    s.draw(data, player, m, out)
+                }
+            }
+            Screen::Recipes(s) => s.draw(data, &player.inv, out),
+            Screen::Menu(s) => s.draw(out),
+        }
+    }
+}

@@ -1,0 +1,306 @@
+{
+ "recipes": [
+  {
+   "id": "plank_from_log",
+   "station": "hand",
+   "shapeless": [
+    "log"
+   ],
+   "output": {
+    "item": "plank",
+    "count": 4
+   }
+  },
+  {
+   "id": "stick_from_plank",
+   "station": "hand",
+   "shape": [
+    "P",
+    "P"
+   ],
+   "key": {
+    "P": "plank"
+   },
+   "output": {
+    "item": "stick",
+    "count": 4
+   }
+  },
+  {
+   "id": "workbench",
+   "station": "hand",
+   "shape": [
+    "PP",
+    "PP"
+   ],
+   "key": {
+    "P": "plank"
+   },
+   "output": {
+    "item": "workbench",
+    "count": 1
+   }
+  },
+  {
+   "id": "torch",
+   "station": "hand",
+   "shape": [
+    "C",
+    "S"
+   ],
+   "key": {
+    "C": "coal",
+    "S": "stick"
+   },
+   "output": {
+    "item": "torch",
+    "count": 4
+   }
+  },
+  {
+   "id": "wooden_pick",
+   "station": "workbench",
+   "shape": [
+    "PPP",
+    " S ",
+    " S "
+   ],
+   "key": {
+    "P": "plank",
+    "S": "stick"
+   },
+   "output": {
+    "item": "wooden_pick",
+    "count": 1
+   }
+  },
+  {
+   "id": "copper_pick",
+   "station": "workbench",
+   "shape": [
+    "III",
+    " S ",
+    " S "
+   ],
+   "key": {
+    "I": "copper_ingot",
+    "S": "stick"
+   },
+   "output": {
+    "item": "copper_pick",
+    "count": 1
+   }
+  },
+  {
+   "id": "iron_pick",
+   "station": "workbench",
+   "shape": [
+    "III",
+    " S ",
+    " S "
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "S": "stick"
+   },
+   "output": {
+    "item": "iron_pick",
+    "count": 1
+   }
+  },
+  {
+   "id": "furnace",
+   "station": "workbench",
+   "shape": [
+    "CCC",
+    "C C",
+    "CCC"
+   ],
+   "key": {
+    "C": "cobble"
+   },
+   "output": {
+    "item": "furnace",
+    "count": 1
+   }
+  },
+  {
+   "id": "chest",
+   "station": "workbench",
+   "shape": [
+    "PPP",
+    "P P",
+    "PPP"
+   ],
+   "key": {
+    "P": "plank"
+   },
+   "output": {
+    "item": "chest",
+    "count": 1
+   }
+  },
+  {
+   "id": "gear",
+   "station": "workbench",
+   "shape": [
+    " I ",
+    "I I",
+    " I "
+   ],
+   "key": {
+    "I": "iron_ingot"
+   },
+   "output": {
+    "item": "gear",
+    "count": 1
+   }
+  },
+  {
+   "id": "press",
+   "station": "workbench",
+   "shape": [
+    "III",
+    "GCG",
+    "III"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "G": "gear",
+    "C": "circuit"
+   },
+   "output": {
+    "item": "press",
+    "count": 1
+   }
+  },
+  {
+   "id": "generator",
+   "station": "workbench",
+   "shape": [
+    "III",
+    "IFI",
+    "WWW"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "F": "furnace",
+    "W": "wire"
+   },
+   "output": {
+    "item": "generator",
+    "count": 1
+   }
+  },
+  {
+   "id": "circuit",
+   "station": "workbench",
+   "shapeless": [
+    "iron_ingot",
+    "wire",
+    "wire",
+    "glass"
+   ],
+   "output": {
+    "item": "circuit",
+    "count": 1
+   }
+  },
+  {
+   "id": "smelt_copper",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "copper_ore",
+     "count": 1
+    }
+   ],
+   "time_ms": 3000,
+   "energy": 0,
+   "output": {
+    "item": "copper_ingot",
+    "count": 1
+   }
+  },
+  {
+   "id": "smelt_iron",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "iron_ore",
+     "count": 1
+    }
+   ],
+   "time_ms": 4000,
+   "energy": 0,
+   "output": {
+    "item": "iron_ingot",
+    "count": 1
+   }
+  },
+  {
+   "id": "smelt_glass",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "sand",
+     "count": 1
+    }
+   ],
+   "time_ms": 3000,
+   "energy": 0,
+   "output": {
+    "item": "glass",
+    "count": 1
+   }
+  },
+  {
+   "id": "smelt_stone",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "cobble",
+     "count": 1
+    }
+   ],
+   "time_ms": 3000,
+   "energy": 0,
+   "output": {
+    "item": "stone",
+    "count": 1
+   }
+  },
+  {
+   "id": "press_wire",
+   "station": "press",
+   "inputs": [
+    {
+     "item": "copper_ingot",
+     "count": 1
+    }
+   ],
+   "time_ms": 1500,
+   "energy": 30,
+   "output": {
+    "item": "wire",
+    "count": 2
+   }
+  },
+  {
+   "id": "press_gear",
+   "station": "press",
+   "inputs": [
+    {
+     "item": "iron_ingot",
+     "count": 2
+    }
+   ],
+   "time_ms": 2000,
+   "energy": 40,
+   "output": {
+    "item": "gear",
+    "count": 1
+   }
+  }
+ ]
+}
