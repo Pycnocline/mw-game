@@ -18,6 +18,8 @@ pub struct HudInfo<'a> {
     pub loaded: usize,
     pub meshes: usize,
     pub notice: Option<&'a str>,
+    /// 准星指着的方块的信息，第一行是名称；没有目标时为空。
+    pub look: &'a [String],
     pub build: &'a str,
     /// 呈现模式名，如 Immediate、Fifo；离屏渲染为空。
     pub present: &'a str,
@@ -94,6 +96,11 @@ impl Overlay {
             self.draw_status(&p, screen, info);
             if self.debug {
                 self.draw_debug(&p, info);
+            }
+            for (i, line) in info.look.iter().enumerate() {
+                let at = Pos2::new(screen.center().x, 12. + i as f32 * 22.);
+                let size = if i == 0 { 17. } else { 15. };
+                label(&p, at, Align2::CENTER_TOP, line, size, Color32::WHITE);
             }
             if self.probe_panel {
                 self.draw_probe(&p, screen);

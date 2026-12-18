@@ -146,7 +146,13 @@ impl Play {
         self.sync_overlay();
         let notice = (now < self.notice.1).then(|| self.notice.0.clone());
         let perf = (self.present.as_str(), self.frame_ms, self.gpu.gpu_ms());
-        let hud = status::hud_info(&self.game, &self.vui.ui, notice.as_deref(), perf);
+        let look = self
+            .game
+            .look_info(out.target, input.movement.sneak)
+            .map(|l| l.lines)
+            .unwrap_or_default();
+        let mut hud = status::hud_info(&self.game, &self.vui.ui, notice.as_deref(), perf);
+        hud.look = &look;
         let marks = view::marks(&out);
         let ctx = self.gui.egui_ctx().clone();
         let mut raw = self.gui.take_egui_input(&self.window);
