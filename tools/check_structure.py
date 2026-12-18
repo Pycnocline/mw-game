@@ -34,7 +34,7 @@ PACKAGES = {
     "mw-industry": ("crates/mw-industry", {"mw-core"}),
     "mw-crops": ("crates/mw-crops", {"mw-genome", "serde", "serde_json"}),
     "mw-steward": ("crates/mw-steward", {"serde", "serde_json"}),
-    "mw-logistics": ("crates/mw-logistics", {"mw-world", "mw-power"}),
+    "mw-logistics": ("crates/mw-logistics", {"mw-world", "mw-power", "mw-payload"}),
     "mw-pathfind": ("crates/mw-pathfind", set()),
     "mw-vault": ("crates/mw-vault", set()),
     "mw-culture": ("crates/mw-culture", {"mw-genome", "serde", "serde_json"}),

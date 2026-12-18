@@ -47,6 +47,7 @@ pub mod junction;
 pub mod labeler;
 pub mod links;
 pub mod net;
+pub mod payload;
 pub mod pipes;
 pub mod port;
 pub mod pump;
