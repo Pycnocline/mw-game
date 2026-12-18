@@ -234,3 +234,32 @@ fn half_unit_panels_are_representable_and_mesh_at_exact_positions() {
     assert_eq!(UNITS, 32);
     assert_eq!(panel.aabb.to_f32().1, [1.0 / 32.0, 1.0, 1.0]);
 }
+
+/// 机器的微光不让整台机器自发光：夜里它和周围一样暗；明亮的光源才算自发光。
+#[test]
+fn a_machine_glow_does_not_make_the_model_self_lit() {
+    let mut r = Registry::new();
+    let mut parts = |name: &str, emission: u8| {
+        r.register(BlockDef {
+            opaque: false,
+            emission,
+            shape: Shape::Parts(Arc::new(
+                PartsShape::new(vec![pb([1, 0, 1], [15, 14, 15], [20; 6])], None).unwrap(),
+            )),
+            ..BlockDef::solid(name, 3)
+        })
+        .unwrap()
+    };
+    let (dim, lamp) = (parts("base:dim", 4), parts("base:lamp", 14));
+    let c = BlockPos::new(5, 5, 5);
+    let lit = |id| {
+        let m = FaceCullMesher.mesh(&world(&[(c, id)]), &r, ChunkPos::new(0, 0, 0));
+        assert!(!m.opaque.vertices.is_empty());
+        m.opaque
+            .vertices
+            .iter()
+            .all(|v| v.flags & FLAG_EMISSIVE != 0)
+    };
+    assert!(!lit(dim), "发光值 4 的机器按世界光照着色");
+    assert!(lit(lamp), "发光值 14 的光源自发光");
+}

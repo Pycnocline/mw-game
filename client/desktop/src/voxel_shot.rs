@@ -168,7 +168,10 @@ pub fn run(path: &Path, compat: bool, high: bool, time_of_day: f32) -> Result<()
         if env::var_os("MW_DEMO").is_some() {
             demo_row(&mut game);
             settle(&mut game, &mut gpu);
-            demo_drops(&mut game, &mut gpu);
+            // MW_DEMO=row：只摆机器，镜头不低头看掉落物。
+            if env::var("MW_DEMO").as_deref() != Ok("row") {
+                demo_drops(&mut game, &mut gpu);
+            }
         }
         let name = path
             .file_stem()

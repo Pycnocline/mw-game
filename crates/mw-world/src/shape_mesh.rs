@@ -8,6 +8,9 @@ use crate::mesh::{ChunkMesh, Vertex, FLAG_EMISSIVE, FLAG_WAVING};
 use crate::parts::{parts_boxes, PartBox};
 use crate::state::{Aabb, Shape, UNITS};
 
+/// 多盒模型的发光值达到这个等级才整体自发光（火把一类的明亮光源）；机器的微光不算。
+const SELF_LIT_MIN: u8 = 12;
+
 /// 另一个盒子是否整面盖住 `b` 的 `face` 面。
 fn hidden_by(b: &Aabb, o: &Aabb, a: usize, u: usize, v: usize, positive: bool) -> bool {
     let touches = if positive {
@@ -47,7 +50,15 @@ pub fn mesh_boxes(s: &Sampler, pos: BlockPos, local: [i32; 3], id: BlockId, out:
     if def.waving {
         flags |= FLAG_WAVING;
     }
-    if def.emission > 0 {
+    // A model that merely gives off light (a machine's glow) stays lit by the
+    // world: at night it is as dark as its surroundings. Only bright light
+    // sources look self-lit. Marking single faces such as screens needs a
+    // per-face flag in the pack format, which does not exist yet.
+    let glows = match def.shape {
+        Shape::Parts(_) => def.emission >= SELF_LIT_MIN,
+        _ => def.emission > 0,
+    };
+    if glows {
         flags |= FLAG_EMISSIVE;
     }
     for (bi, pb) in parts.iter().enumerate() {

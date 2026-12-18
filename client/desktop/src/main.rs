@@ -59,12 +59,20 @@ fn run() -> Result<(), String> {
     }
     if let Some(i) = args.iter().position(|v| v == "--snapshot") {
         let path = args.get(i + 1).ok_or("请指定截图路径")?;
-        return voxel_shot::run(Path::new(path), has("--compat"), has("--high"), 0.45);
+        return voxel_shot::run(Path::new(path), has("--compat"), has("--high"), snapshot_time());
     }
     {
         probe::init(probe::enabled(&args));
         voxel_app::run(has("--compat"), has("--high"))
     }
+}
+
+/// 截图的时刻（一天的 0..1）：`MW_TIME` 指定，默认白天。
+fn snapshot_time() -> f32 {
+    env::var("MW_TIME")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0.45)
 }
 
 fn main() -> std::process::ExitCode {
