@@ -1,0 +1,169 @@
+//! Chests and tanks, with the receive/give traits used by machine faces.
+
+use crate::{Blocked, FluidId, ItemId, Stack};
+
+/// Something that can give and take items. `give` returns how many items
+/// were accepted; the caller keeps the rest.
+pub trait ItemStore {
+    fn give(&mut self, stack: Stack) -> u32;
+    /// Removes up to `max` items from the first slot passing `filter`.
+    fn take(&mut self, max: u32, filter: &dyn Fn(ItemId) -> bool) -> Option<Stack>;
+    /// Peek at what `take` would return, without changing anything.
+    /// Look at what `take` would return. Stores that cannot tell say `None`.
+    fn peek(&self, _filter: &dyn Fn(ItemId) -> bool) -> Option<Stack> {
+        None
+    }
+}
+
+/// Fixed slot chest. Each slot holds one item kind up to `stack_limit`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Chest {
+    slots: Vec<Option<Stack>>,
+    stack_limit: u32,
+}
+
+impl Chest {
+    pub fn new(slots: usize, stack_limit: u32) -> Self {
+        Self {
+            slots: vec![None; slots],
+            stack_limit,
+        }
+    }
+
+    pub fn total(&self) -> u32 {
+        self.slots.iter().flatten().map(|s| s.count).sum()
+    }
+
+    pub fn count_of(&self, item: ItemId) -> u32 {
+        self.slots
+            .iter()
+            .flatten()
+            .filter(|s| s.item == item)
+            .map(|s| s.count)
+            .sum()
+    }
+
+    pub fn slots(&self) -> &[Option<Stack>] {
+        &self.slots
+    }
+
+    /// Room for `item`, counting partial stacks then empty slots.
+    pub fn space_for(&self, item: ItemId) -> u32 {
+        self.slots
+            .iter()
+            .map(|s| match s {
+                Some(s) if s.item == item => self.stack_limit - s.count,
+                None => self.stack_limit,
+                _ => 0,
+            })
+            .sum()
+    }
+}
+
+impl ItemStore for Chest {
+    /// Tops up matching stacks first, then fills empty slots in index order.
+    fn give(&mut self, stack: Stack) -> u32 {
+        let mut left = stack.count;
+        for s in self.slots.iter_mut().flatten() {
+            if s.item == stack.item && left > 0 {
+                let n = left.min(self.stack_limit - s.count);
+                s.count += n;
+                left -= n;
+            }
+        }
+        for slot in self.slots.iter_mut().filter(|s| s.is_none()) {
+            if left == 0 {
+                break;
+            }
+            let n = left.min(self.stack_limit);
+            *slot = Some(Stack {
+                item: stack.item,
+                count: n,
+            });
+            left -= n;
+        }
+        stack.count - left
+    }
+
+    fn take(&mut self, max: u32, filter: &dyn Fn(ItemId) -> bool) -> Option<Stack> {
+        let slot = self
+            .slots
+            .iter_mut()
+            .find(|s| s.is_some_and(|s| filter(s.item)))?;
+        let s = slot.as_mut()?;
+        let n = max.min(s.count);
+        let out = Stack {
+            item: s.item,
+            count: n,
+        };
+        s.count -= n;
+        if s.count == 0 {
+            *slot = None;
+        }
+        (n > 0).then_some(out)
+    }
+
+    fn peek(&self, filter: &dyn Fn(ItemId) -> bool) -> Option<Stack> {
+        self.slots
+            .iter()
+            .flatten()
+            .find(|s| filter(s.item))
+            .copied()
+    }
+}
+
+/// Single fluid tank in millilitres. An emptied tank forgets its fluid.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Tank {
+    capacity: u32,
+    fluid: Option<(FluidId, u32)>,
+}
+
+impl Tank {
+    pub fn new(capacity: u32) -> Self {
+        Self {
+            capacity,
+            fluid: None,
+        }
+    }
+
+    pub fn contents(&self) -> Option<(FluidId, u32)> {
+        self.fluid
+    }
+
+    pub fn amount(&self) -> u32 {
+        self.fluid.map_or(0, |f| f.1)
+    }
+
+    pub fn space(&self) -> u32 {
+        self.capacity - self.amount()
+    }
+
+    /// Accepts as much as fits. A different fluid is refused outright.
+    pub fn fill(&mut self, fluid: FluidId, ml: u32) -> Result<u32, Blocked> {
+        match &mut self.fluid {
+            Some((f, _)) if *f != fluid => Err(Blocked::FluidMismatch),
+            Some((_, a)) => {
+                let n = ml.min(self.capacity - *a);
+                *a += n;
+                Ok(n)
+            }
+            None => {
+                let n = ml.min(self.capacity);
+                self.fluid = (n > 0).then_some((fluid, n));
+                Ok(n)
+            }
+        }
+    }
+
+    pub fn drain(&mut self, max: u32) -> Option<(FluidId, u32)> {
+        let (f, a) = self.fluid.as_mut()?;
+        let n = max.min(*a);
+        let out = (*f, n);
+        *a -= n;
+        if *a == 0 {
+            self.fluid = None;
+        }
+        (n > 0).then_some(out)
+    }
+}

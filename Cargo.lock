@@ -45,6 +45,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-logistics"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+]
+
+[[package]]
 name = "mw-simulator"
 version = "0.2.0"
 dependencies = [

@@ -1,0 +1,155 @@
+//! Item line: a chain of segments, each holding at most one packet.
+//!
+//! A packet needs a segment's full service time before moving on. In one
+//! instant segments settle downstream first, so a freed segment can refill
+//! but a packet never crosses two segments at the same time.
+
+use crate::store::ItemStore;
+use crate::{ItemId, Stack};
+
+pub const PACKET: u32 = 4;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Segment {
+    /// Service time for one packet, milliseconds. Must be positive.
+    pub service_ms: u32,
+    /// Largest packet this segment carries.
+    pub packet: u32,
+}
+
+impl Segment {
+    pub const NORMAL: Self = Self {
+        service_ms: 1_000,
+        packet: PACKET,
+    };
+    pub const FAST: Self = Self {
+        service_ms: 500,
+        packet: PACKET,
+    };
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Slot {
+    stack: Stack,
+    elapsed: u32,
+}
+
+/// Where a packet is, for drawing: segment index and progress in 1/1000.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PacketView {
+    pub segment: usize,
+    pub stack: Stack,
+    pub permille: u32,
+}
+
+#[derive(Clone, Debug)]
+pub struct Line {
+    /// Items the entry may pull. Empty means anything.
+    pub whitelist: Vec<ItemId>,
+    segs: Vec<Segment>,
+    slots: Vec<Option<Slot>>,
+    now_ms: u64,
+}
+
+impl Line {
+    pub fn new(segs: Vec<Segment>) -> Self {
+        assert!(segs.iter().all(|s| s.service_ms > 0 && s.packet > 0));
+        let slots = vec![None; segs.len()];
+        Self {
+            whitelist: Vec::new(),
+            segs,
+            slots,
+            now_ms: 0,
+        }
+    }
+
+    pub fn now_ms(&self) -> u64 {
+        self.now_ms
+    }
+
+    pub fn in_transit(&self) -> u32 {
+        self.slots.iter().flatten().map(|s| s.stack.count).sum()
+    }
+
+    pub fn packets(&self) -> impl Iterator<Item = PacketView> + '_ {
+        self.slots.iter().enumerate().filter_map(|(i, s)| {
+            s.map(|s| PacketView {
+                segment: i,
+                stack: s.stack,
+                permille: s.elapsed * 1_000 / self.segs[i].service_ms,
+            })
+        })
+    }
+
+    /// Advances game time by `dt` ms. `src` is offered the entry whenever it
+    /// is free; `dst` receives from the last segment. Whatever `dst` refuses
+    /// stays in the last segment.
+    pub fn advance(&mut self, mut dt: u64, src: &mut dyn ItemStore, dst: &mut dyn ItemStore) {
+        loop {
+            self.settle(src, dst);
+            let next = self
+                .slots
+                .iter()
+                .zip(&self.segs)
+                .filter_map(|(s, g)| {
+                    s.filter(|s| s.elapsed < g.service_ms)
+                        .map(|s| g.service_ms - s.elapsed)
+                })
+                .min();
+            match next {
+                Some(n) if u64::from(n) <= dt => self.step(n),
+                _ => {
+                    self.step(dt.min(u64::from(u32::MAX)) as u32);
+                    return;
+                }
+            }
+            dt -= u64::from(next.unwrap());
+        }
+    }
+
+    fn step(&mut self, ms: u32) {
+        self.now_ms += u64::from(ms);
+        for (s, g) in self.slots.iter_mut().zip(&self.segs) {
+            if let Some(s) = s {
+                s.elapsed = (s.elapsed + ms).min(g.service_ms);
+            }
+        }
+    }
+
+    fn settle(&mut self, src: &mut dyn ItemStore, dst: &mut dyn ItemStore) {
+        let n = self.slots.len();
+        for i in (0..n).rev() {
+            let Some(mut s) = self.slots[i] else { continue };
+            if s.elapsed < self.segs[i].service_ms {
+                continue;
+            }
+            if i + 1 == n {
+                let took = dst.give(s.stack);
+                s.stack.count -= took;
+                self.slots[i] = (s.stack.count > 0).then_some(s);
+            } else if self.slots[i + 1].is_none() {
+                let cap = self.segs[i + 1].packet;
+                let mv = s.stack.count.min(cap);
+                self.slots[i + 1] = Some(Slot {
+                    stack: Stack {
+                        item: s.stack.item,
+                        count: mv,
+                    },
+                    elapsed: 0,
+                });
+                s.stack.count -= mv;
+                self.slots[i] = (s.stack.count > 0).then_some(s);
+            }
+        }
+        if self.slots[0].is_none() {
+            let wl = &self.whitelist;
+            let pass = |i: ItemId| wl.is_empty() || wl.contains(&i);
+            if let Some(st) = src.take(self.segs[0].packet, &pass) {
+                self.slots[0] = Some(Slot {
+                    stack: st,
+                    elapsed: 0,
+                });
+            }
+        }
+    }
+}

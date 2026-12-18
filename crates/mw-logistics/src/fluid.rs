@@ -1,0 +1,143 @@
+//! Fluid line: segments with a volume cap and a throughput in ml per second.
+//!
+//! Time is cut into fixed 50 ms ticks so results do not depend on how the
+//! caller slices its updates. Rates keep a fractional budget between ticks.
+
+use crate::store::Tank;
+use crate::{Blocked, FluidId};
+
+pub const TICK_MS: u64 = 50;
+/// Budget units per millilitre: rate (ml/s) * 50 ms = rate / 20 ml.
+const UNIT: u32 = (1_000 / TICK_MS) as u32;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FluidSegment {
+    pub capacity_ml: u32,
+    pub rate_ml_per_s: u32,
+}
+
+impl FluidSegment {
+    /// Material tier `t` pipe: `1000 * (t + 1)` ml, same cap per second.
+    pub fn tier(t: u32) -> Self {
+        let v = 1_000 * (t + 1);
+        Self {
+            capacity_ml: v,
+            rate_ml_per_s: v,
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct FluidLine {
+    segs: Vec<FluidSegment>,
+    volume: Vec<u32>,
+    budget: Vec<u32>,
+    entry_budget: u32,
+    fluid: Option<FluidId>,
+    pending_ms: u64,
+    now_ms: u64,
+    /// Why the last tick could not move more, if it could not.
+    pub blocked: Option<Blocked>,
+}
+
+impl FluidLine {
+    pub fn new(segs: Vec<FluidSegment>) -> Self {
+        let n = segs.len();
+        Self {
+            segs,
+            volume: vec![0; n],
+            budget: vec![0; n],
+            entry_budget: 0,
+            fluid: None,
+            pending_ms: 0,
+            now_ms: 0,
+            blocked: None,
+        }
+    }
+
+    pub fn in_transit(&self) -> u32 {
+        self.volume.iter().sum()
+    }
+
+    pub fn fluid(&self) -> Option<FluidId> {
+        self.fluid
+    }
+
+    pub fn volumes(&self) -> &[u32] {
+        &self.volume
+    }
+
+    pub fn now_ms(&self) -> u64 {
+        self.now_ms
+    }
+
+    pub fn advance(&mut self, dt: u64, src: &mut Tank, dst: &mut Tank) {
+        self.pending_ms += dt;
+        while self.pending_ms >= TICK_MS {
+            self.pending_ms -= TICK_MS;
+            self.now_ms += TICK_MS;
+            self.tick(src, dst);
+        }
+    }
+
+    fn allowance(budget: &mut u32, rate: u32) -> u32 {
+        *budget += rate;
+        *budget / UNIT
+    }
+
+    fn tick(&mut self, src: &mut Tank, dst: &mut Tank) {
+        let n = self.segs.len();
+        self.blocked = None;
+        let mut allow: Vec<u32> = (0..n)
+            .map(|i| Self::allowance(&mut self.budget[i], self.segs[i].rate_ml_per_s))
+            .collect();
+        let mut moved = vec![0u32; n];
+        // Last segment into the sink, then each segment into the next one.
+        if let Some(f) = self.fluid {
+            let want = self.volume[n - 1].min(allow[n - 1]);
+            match dst.fill(f, want) {
+                Ok(k) => {
+                    self.volume[n - 1] -= k;
+                    moved[n - 1] = k;
+                    if k < want {
+                        self.blocked = Some(Blocked::ReceiverFull);
+                    }
+                }
+                Err(e) => self.blocked = Some(e),
+            }
+        }
+        for i in (0..n - 1).rev() {
+            let k = self.volume[i]
+                .min(allow[i])
+                .min(self.segs[i + 1].capacity_ml - self.volume[i + 1]);
+            self.volume[i] -= k;
+            self.volume[i + 1] += k;
+            moved[i] = k;
+        }
+        // Entry takes from the source into segment 0.
+        let room = self.segs[0].capacity_ml - self.volume[0];
+        let want = room.min(Self::allowance(
+            &mut self.entry_budget,
+            self.segs[0].rate_ml_per_s,
+        ));
+        let mut pulled = 0;
+        if let Some((f, avail)) = src.contents() {
+            if self.fluid.is_some_and(|c| c != f) && self.in_transit() > 0 {
+                self.blocked = Some(Blocked::FluidMismatch);
+            } else if let Some((_, k)) = src.drain(want.min(avail)) {
+                self.fluid = Some(f);
+                self.volume[0] += k;
+                pulled = k;
+            }
+        }
+        if self.in_transit() == 0 {
+            self.fluid = None;
+        }
+        for i in 0..n {
+            allow[i] = moved[i];
+            self.budget[i] = (self.budget[i] - moved[i] * UNIT).min(UNIT - 1);
+        }
+        self.entry_budget =
+            (self.entry_budget - pulled.min(self.entry_budget / UNIT) * UNIT).min(UNIT - 1);
+    }
+}
