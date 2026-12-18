@@ -75,6 +75,8 @@ pub enum StateKind {
     Slab,
     /// 楼梯：编号 = 半 × 4 + 朝向，半 0 在下、1 在上，朝向为台阶升高的方向（0 北、1 东、2 南、3 西）。
     Stairs,
+    /// 贴装物（火把）：0..=3 贴在北、东、南、西面的墙上，4 立在下方地面，见 [`crate::mount`]。
+    Mounted,
 }
 
 impl StateKind {
@@ -84,6 +86,7 @@ impl StateKind {
             StateKind::Facing6 => 6,
             StateKind::Axis | StateKind::Slab => 3,
             StateKind::Stairs => 8,
+            StateKind::Mounted => 5,
         }
     }
 
@@ -103,6 +106,7 @@ impl StateKind {
                 "top_south",
                 "top_west",
             ],
+            StateKind::Mounted => &["", "east", "south", "west", "floor"],
         }
     }
 }
@@ -223,7 +227,7 @@ impl Registry {
         for i in 0..kind.variants() {
             let mut def = base.clone();
             if i > 0 {
-                def.name = format!("{}:{}", base.name, kind.labels()[i as usize]);
+                def.name = crate::mount::variant_name(kind, &base.name, kind.labels()[i as usize]);
             }
             def.textures = textures(kind, base.textures, i);
             match kind {
@@ -273,6 +277,7 @@ pub fn placement_index(kind: StateKind, p: &Placement) -> u8 {
         },
         StateKind::Slab => upper as u8,
         StateKind::Stairs => (upper as u8) * 4 + yaw_index(p.horizontal),
+        StateKind::Mounted => crate::mount::index(p),
     }
 }
 

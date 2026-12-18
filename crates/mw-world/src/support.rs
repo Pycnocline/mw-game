@@ -4,12 +4,15 @@
 //! [`crate::Gravity`]：每帧把世界事件交给 [`Support::observe`]，按固定节拍调用 [`Support::step`]，
 //! 返回的 [`Broke`] 说明哪个方块掉了，调用方据此给出对应的物品。
 //!
+//! 贴装的火把靠着墙站时，看的是它依附的那一侧（见 [`crate::mount`]）。
+//!
 //! 下方是未加载的区块时不判断，等区块载入后再说；下方是流体、空气、植物、半砖都算没有支撑。
 
 use std::collections::BTreeSet;
 
 use crate::block::{BlockId, BlockRegistry, AIR};
 use crate::coords::BlockPos;
+use crate::mount::support_face;
 use crate::state::Shape;
 use crate::world::{BlockAccess, World, WorldEvent};
 
@@ -47,7 +50,7 @@ pub fn can_stand(
         return true;
     }
     world
-        .block(pos.offset([0, -1, 0]))
+        .block(pos.neighbor(support_face(reg, block)))
         .is_some_and(|under| supports(reg, under))
 }
 
@@ -61,10 +64,12 @@ impl Support {
         self.pending.len()
     }
 
-    /// 某格的方块变了：它自己（可能是新放下的花）和它上面一格（可能失去了支撑）要重新检查。
+    /// 某格的方块变了：它自己（可能是新放下的花）和它周围六格（可能失去了支撑）要重新检查。
     pub fn notice(&mut self, pos: BlockPos) {
         self.pending.insert(key(pos));
-        self.pending.insert(key(pos.offset([0, 1, 0])));
+        for f in crate::coords::Face::ALL {
+            self.pending.insert(key(pos.neighbor(f)));
+        }
     }
 
     /// 吸收世界事件，只看方块变化。
@@ -95,7 +100,7 @@ impl Support {
             else {
                 continue;
             };
-            let Some(under) = world.block(at.offset([0, -1, 0])) else {
+            let Some(under) = world.block(at.neighbor(support_face(reg, block))) else {
                 continue;
             };
             if !supports(reg, under) {

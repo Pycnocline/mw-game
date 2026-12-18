@@ -24,6 +24,7 @@ pub mod lod;
 pub mod lod_view;
 pub mod machine_blocks;
 pub mod mesh;
+pub mod mount;
 pub mod names;
 pub mod parts;
 pub mod shape_mesh;
@@ -53,6 +54,7 @@ pub use mesh::{
     ChunkMesh, ChunkMesher, FaceCullMesher, MeshData, Vertex, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE,
     FLAG_WAVING,
 };
+pub use mount::support_face;
 pub use names::{IdRemap, NameTable};
 pub use parts::{connection_mask, parts_boxes, rotate_arm, Arms, PartBox, PartsShape};
 pub use state::{merge_slab, placement_index, Aabb, Placement, Shape, StateInfo, StateKind, UNITS};

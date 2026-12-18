@@ -56,8 +56,10 @@ def blocks():
         b["specialty_" + n] = {"model": "cross", "render": "cutout", "texture": "specialty_" + n}
     b["specialty_red_crystal"]["light"] = {"level": 4, "color": "#ff6070"}
     b.update(decor_blocks())
-    b["torch"] = {"model": "cross", "render": "cutout", "texture": "torch",
-                  "light": {"level": 14, "color": "#ffb25a"}}
+    # The torch is a five-variant family: north, east, south, west wall and floor.
+    for label in ("north", "east", "south", "west", "floor"):
+        b["torch_" + label] = {"model": "cross", "render": "cutout", "texture": "torch",
+                               "light": {"level": 14, "color": "#ffb25a"}}
     b["furnace"] = {"model": "faces", "faces": {
         "front": "furnace_front", "side": "furnace_side", "up": "furnace_side", "down": "furnace_side"}}
     b["workbench"] = {"model": "faces", "faces": {

@@ -44,7 +44,7 @@ impl Mode {
 }
 
 /// `(方块名, 物品名, 能否反向放置)`：名字不同或只掉落不放置的对应。
-const RENAMED: [(&str, &str, bool); 16] = [
+const RENAMED: [(&str, &str, bool); 17] = [
     ("base:planks", "plank", true),
     ("base:ore_iron", "iron_ore", true),
     ("base:ore_copper", "copper_ore", true),
@@ -54,6 +54,7 @@ const RENAMED: [(&str, &str, bool); 16] = [
     ("base:ore_nickel", "nickel_ore", false),
     ("base:ore_quartz", "quartz", false),
     // 挖花草得到的东西：灌木出浆果，草类出植物纤维。没有对应物品的花和蘑菇暂时没有掉落。
+    ("base:torch_floor", "torch", true),
     ("base:shrub", "berry", false),
     ("base:grass_tuft", "fiber", false),
     ("base:tall_grass", "fiber", false),
@@ -86,6 +87,15 @@ impl Bindings {
                 b.to_item.insert(block, item);
                 if place {
                     b.to_block.insert(item, block);
+                }
+            }
+        }
+        // 状态族里的每个变体（贴墙的火把）拆了都掉同一个物品。
+        let bound: Vec<_> = b.to_item.iter().map(|(&k, &v)| (k, v)).collect();
+        for (block, item) in bound {
+            for i in 0..blocks.state(block).map_or(0, |s| s.kind.variants()) {
+                if let Some(v) = blocks.variant(block, i) {
+                    b.to_item.entry(v).or_insert(item);
                 }
             }
         }

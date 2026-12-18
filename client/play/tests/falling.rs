@@ -74,7 +74,10 @@ fn a_flower_is_dropped_when_the_ground_under_it_goes_and_cannot_be_placed_in_the
     let mut g = VoxelGame::new(7, cfg()).unwrap();
     run(&mut g, 300);
     let flower = g.registry().lookup("base:grass_tuft").expect("草丛已登记");
-    assert!(g.registry().def(flower).unwrap().needs_support, "植物需要支撑");
+    assert!(
+        g.registry().def(flower).unwrap().needs_support,
+        "植物需要支撑"
+    );
     let stone = g.registry().lookup("base:stone").unwrap();
     let f = g.player().body.pos;
     let (x, z) = (f.x.floor() as i32 + 2, f.z.floor() as i32);
@@ -82,10 +85,18 @@ fn a_flower_is_dropped_when_the_ground_under_it_goes_and_cannot_be_placed_in_the
     g.set_block(BlockPos::new(x, y, z), stone);
     g.set_block(BlockPos::new(x, y + 1, z), flower);
     run(&mut g, 60);
-    assert_eq!(g.block(BlockPos::new(x, y + 1, z)), Some(flower), "有石头托着时不动");
+    assert_eq!(
+        g.block(BlockPos::new(x, y + 1, z)),
+        Some(flower),
+        "有石头托着时不动"
+    );
     g.set_block(BlockPos::new(x, y, z), AIR);
     run(&mut g, 60);
-    assert_eq!(g.block(BlockPos::new(x, y + 1, z)), Some(AIR), "石头一拿走花就掉了");
+    assert_eq!(
+        g.block(BlockPos::new(x, y + 1, z)),
+        Some(AIR),
+        "石头一拿走花就掉了"
+    );
 }
 
 #[test]
@@ -95,7 +106,21 @@ fn digging_plants_gives_items_and_the_torch_needs_a_floor() {
     let items = |name: &str| g.bindings().item_of(reg.lookup(name).expect(name));
     assert!(items("base:shrub").is_some(), "灌木掉浆果");
     assert!(items("base:grass_tuft").is_some(), "草丛掉植物纤维");
-    assert!(items("base:torch").is_some(), "火把掉火把");
-    assert!(reg.def(reg.lookup("base:torch").unwrap()).unwrap().needs_support);
-    assert!(!reg.def(reg.lookup("base:stone").unwrap()).unwrap().needs_support);
+    assert!(items("base:torch_floor").is_some(), "火把掉火把");
+    assert_eq!(
+        items("base:torch_floor"),
+        items("base:torch_north"),
+        "贴墙和立地的火把掉同一个物品"
+    );
+    assert_eq!(items("base:torch_west"), items("base:torch_north"));
+    assert!(
+        reg.def(reg.lookup("base:torch_floor").unwrap())
+            .unwrap()
+            .needs_support
+    );
+    assert!(
+        !reg.def(reg.lookup("base:stone").unwrap())
+            .unwrap()
+            .needs_support
+    );
 }

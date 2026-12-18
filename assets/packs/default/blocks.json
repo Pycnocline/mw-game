@@ -2138,7 +2138,43 @@
       },
       "model": "faces"
     },
-    "base:torch": {
+    "base:torch_east": {
+      "light": {
+        "color": "#ffb25a",
+        "level": 14
+      },
+      "model": "cross",
+      "render": "cutout",
+      "texture": "torch"
+    },
+    "base:torch_floor": {
+      "light": {
+        "color": "#ffb25a",
+        "level": 14
+      },
+      "model": "cross",
+      "render": "cutout",
+      "texture": "torch"
+    },
+    "base:torch_north": {
+      "light": {
+        "color": "#ffb25a",
+        "level": 14
+      },
+      "model": "cross",
+      "render": "cutout",
+      "texture": "torch"
+    },
+    "base:torch_south": {
+      "light": {
+        "color": "#ffb25a",
+        "level": 14
+      },
+      "model": "cross",
+      "render": "cutout",
+      "texture": "torch"
+    },
+    "base:torch_west": {
       "light": {
         "color": "#ffb25a",
         "level": 14

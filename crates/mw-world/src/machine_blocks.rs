@@ -4,6 +4,7 @@
 //! one per distinct face look.
 
 use crate::block::{BlockDef, BlockId, BlockRegistry, Registry};
+use crate::state::StateKind;
 
 /// Slots a block needs: `Cube` one, `Capped` side and top, `Faced` side, front and top.
 #[derive(Clone, Copy)]
@@ -118,12 +119,23 @@ pub(crate) const GLOW: &[(&str, u8, [u8; 3])] = &[
 
 /// Names registered by [`register_machine_blocks`], in order.
 pub fn machine_block_names() -> impl Iterator<Item = String> {
-    BLOCKS.iter().map(|s| format!("base:{}", s.name))
+    BLOCKS.iter().flat_map(|s| names_of(s.name))
 }
 
 /// `(name, level, colour)` of every glowing block, names with the `base:` prefix.
 pub fn machine_block_glow() -> impl Iterator<Item = (String, u8, [u8; 3])> {
-    GLOW.iter().map(|&(n, l, c)| (format!("base:{n}"), l, c))
+    GLOW.iter()
+        .flat_map(|&(n, l, c)| names_of(n).into_iter().map(move |n| (n, l, c)))
+}
+
+/// The registry names a spec stands for: one, or the five variants of the torch (`base:torch_north` and so on).
+fn names_of(name: &str) -> Vec<String> {
+    if name != "torch" {
+        return vec![format!("base:{name}")];
+    }
+    ["north", "east", "south", "west", "floor"]
+        .map(|l| format!("base:torch_{l}"))
+        .to_vec()
 }
 
 fn next_slot(reg: &Registry) -> u32 {
@@ -146,12 +158,19 @@ pub fn register_machine_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, Strin
         let mut def = BlockDef::solid(&format!("base:{}", s.name), slot);
         def.textures = textures;
         (def.solid, def.opaque, def.usable) = (s.solid, s.opaque, s.usable);
-        // 火把立在整格实心方块上，下方被挖走就掉成物品。
+        // 火把靠着一面站住，那一侧的支撑被挖走就掉成物品。
         def.needs_support = s.name == "torch";
         if let Some(&(_, level, color)) = GLOW.iter().find(|g| g.0 == s.name) {
             (def.emission, def.emission_color) = (level, color);
         }
-        ids.push(reg.register(def)?);
+        if s.name == "torch" {
+            // 五个变体：贴北、东、南、西面的墙和立在地面，名称见 `crate::mount`。
+            def.name = "base:torch_north".into();
+            let first = reg.register_stateful(def, StateKind::Mounted)?;
+            ids.extend((0..StateKind::Mounted.variants()).map(|i| BlockId(first.0 + i as u32)));
+        } else {
+            ids.push(reg.register(def)?);
+        }
         slot += used;
     }
     Ok(ids)

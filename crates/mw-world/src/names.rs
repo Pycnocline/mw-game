@@ -6,6 +6,9 @@ use std::collections::HashMap;
 
 use crate::block::{BlockId, BlockRegistry, AIR};
 
+/// 改过名的方块：旧存档里的名称换成现在的名称。火把从前只有一种、立在地上。
+const RENAMED: &[(&str, &str)] = &[("base:torch", "base:torch_floor")];
+
 /// 存档时的编号到名称的表，下标就是存档里的编号。
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct NameTable {
@@ -51,7 +54,10 @@ impl NameTable {
                     .get(name.as_str())
                     .copied()
                     .or_else(|| registry.lookup(name))
-                {
+                    .or_else(|| {
+                        let (_, now) = RENAMED.iter().find(|(old, _)| old == name)?;
+                        registry.lookup(now)
+                    }) {
                     Some(id) => {
                         cache.insert(name, id);
                         id

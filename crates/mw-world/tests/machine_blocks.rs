@@ -41,7 +41,7 @@ fn machines_are_usable_and_slots_never_collide_with_terrain() {
     }
     assert!(!reg.is_usable(reg.lookup("base:planks").unwrap()));
     assert!(!reg.is_opaque(reg.lookup("base:cable").unwrap()));
-    assert!(!reg.is_solid(reg.lookup("base:torch").unwrap()));
+    assert!(!reg.is_solid(reg.lookup("base:torch_floor").unwrap()));
     let g = reg
         .def(reg.lookup("base:generator").unwrap())
         .unwrap()

@@ -209,7 +209,10 @@ impl VoxelGame {
             }
         }
         let mut placed = None;
-        if let (Some(UseAction::Place(cell)), Some(block)) = (out.action, held.filter(|&b| self.can_stand(out.action, b))) {
+        if let (Some(UseAction::Place(cell)), Some(block)) = (
+            out.action,
+            self.block_to_place(out.action, out.target, &out.camera, held),
+        ) {
             placed = Some(pos(cell));
             self.streamer.world_mut().set_block(pos(cell), block);
             if let Some(s) = survival.as_deref_mut() {
