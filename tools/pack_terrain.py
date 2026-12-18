@@ -137,6 +137,10 @@ ORES = {
     "iron": ("iron", 171, 0.40),
     "lead": ("lead", 181, 0.40),
     "gold": ("gold", 191, 0.36),
+    "zinc": ("zinc", 201, 0.40),
+    "nickel": ("nickel", 211, 0.40),
+    "sulfur": ("sulfur", 221, 0.44),
+    "quartz": ("quartz", 231, 0.36),
 }
 
 

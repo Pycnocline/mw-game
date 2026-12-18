@@ -33,14 +33,32 @@ def blocks():
         "water": {"model": "faces", "render": "translucent", "animation": "water",
                   "faces": {"all": "water"}},
     }
-    for ore in ("coal", "copper", "tin", "iron", "lead", "gold"):
+    for ore in ("coal", "copper", "tin", "iron", "lead", "gold", "zinc", "nickel", "sulfur", "quartz"):
         b["ore_" + ore] = cube("ore_" + ore)
+    for i in range(5):
+        b[f"ore_root_{i}"] = {**cube(f"ore_root_{i}"), "light": {"level": 3, "color": "#ffb25a"}}
+    b.update({"bedrock": cube("bedrock"), "red_sand": cube("red_sand"), "panel": cube("plate"),
+              "glass": {"model": "faces", "render": "cutout", "faces": {"all": "glass"}}})
+    for n in ("red_crystal", "resin_vine", "frost_moss"):
+        b["specialty_" + n] = {"model": "cross", "render": "cutout", "texture": "specialty_" + n}
+    b["specialty_red_crystal"]["light"] = {"level": 4, "color": "#ff6070"}
+    b["torch"] = {"model": "cross", "render": "cutout", "texture": "torch",
+                  "light": {"level": 14, "color": "#ffb25a"}}
+    b["furnace"] = {"model": "faces", "faces": {
+        "front": "furnace_front", "side": "furnace_side", "up": "furnace_side", "down": "furnace_side"}}
+    b["workbench"] = {"model": "faces", "faces": {
+        "up": "workbench_top", "down": "planks", "side": "workbench_side"}}
+    b["chest"] = {"model": "faces", "faces": {
+        "front": "chest_front", "side": "chest_side", "up": "chest_top", "down": "chest_top"}}
+    b["tank"] = {"model": "faces", "faces": {"side": "tank_side", "up": "tank_top", "down": "tank_top"}}
     for m in ("generator", "press", "assembler", "warehouse"):
         b[m] = {"model": "faces", "faces": {
             "front": m + "_front", "side": m + "_side", "up": m + "_top", "down": m + "_top"}}
     b["generator"]["light"] = {"level": 5, "color": "#ffb25a"}
     b["cable"] = {"model": "connector", "core": "cable_core", "arm": "cable_arm", "radius_px": 3}
     b["pipe"] = {"model": "connector", "core": "pipe_core", "arm": "pipe_arm", "radius_px": 4}
+    b["wire"] = dict(b["cable"])  # tiered cable blocks reuse the cable look until they get their own
+    b["fluid_pipe"] = {"model": "connector", "core": "fluid_pipe_core", "arm": "fluid_pipe_arm", "radius_px": 4}
     return {"base:" + k: v for k, v in sorted(b.items())}
 
 

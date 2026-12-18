@@ -15,15 +15,45 @@
       },
       "model": "faces"
     },
+    "base:bedrock": {
+      "faces": {
+        "all": "bedrock"
+      },
+      "model": "faces"
+    },
     "base:cable": {
       "arm": "cable_arm",
       "core": "cable_core",
       "model": "connector",
       "radius_px": 3
     },
+    "base:chest": {
+      "faces": {
+        "down": "chest_top",
+        "front": "chest_front",
+        "side": "chest_side",
+        "up": "chest_top"
+      },
+      "model": "faces"
+    },
     "base:dirt": {
       "faces": {
         "all": "dirt"
+      },
+      "model": "faces"
+    },
+    "base:fluid_pipe": {
+      "arm": "fluid_pipe_arm",
+      "core": "fluid_pipe_core",
+      "model": "connector",
+      "radius_px": 4
+    },
+    "base:furnace": {
+      "faces": {
+        "down": "furnace_side",
+        "front": "furnace_front",
+        "side": "furnace_side",
+        "up": "furnace_side"
       },
       "model": "faces"
     },
@@ -39,6 +69,13 @@
         "level": 5
       },
       "model": "faces"
+    },
+    "base:glass": {
+      "faces": {
+        "all": "glass"
+      },
+      "model": "faces",
+      "render": "cutout"
     },
     "base:grass": {
       "faces": {
@@ -109,9 +146,89 @@
       },
       "model": "faces"
     },
+    "base:ore_nickel": {
+      "faces": {
+        "all": "ore_nickel"
+      },
+      "model": "faces"
+    },
+    "base:ore_quartz": {
+      "faces": {
+        "all": "ore_quartz"
+      },
+      "model": "faces"
+    },
+    "base:ore_root_0": {
+      "faces": {
+        "all": "ore_root_0"
+      },
+      "light": {
+        "color": "#ffb25a",
+        "level": 3
+      },
+      "model": "faces"
+    },
+    "base:ore_root_1": {
+      "faces": {
+        "all": "ore_root_1"
+      },
+      "light": {
+        "color": "#ffb25a",
+        "level": 3
+      },
+      "model": "faces"
+    },
+    "base:ore_root_2": {
+      "faces": {
+        "all": "ore_root_2"
+      },
+      "light": {
+        "color": "#ffb25a",
+        "level": 3
+      },
+      "model": "faces"
+    },
+    "base:ore_root_3": {
+      "faces": {
+        "all": "ore_root_3"
+      },
+      "light": {
+        "color": "#ffb25a",
+        "level": 3
+      },
+      "model": "faces"
+    },
+    "base:ore_root_4": {
+      "faces": {
+        "all": "ore_root_4"
+      },
+      "light": {
+        "color": "#ffb25a",
+        "level": 3
+      },
+      "model": "faces"
+    },
+    "base:ore_sulfur": {
+      "faces": {
+        "all": "ore_sulfur"
+      },
+      "model": "faces"
+    },
     "base:ore_tin": {
       "faces": {
         "all": "ore_tin"
+      },
+      "model": "faces"
+    },
+    "base:ore_zinc": {
+      "faces": {
+        "all": "ore_zinc"
+      },
+      "model": "faces"
+    },
+    "base:panel": {
+      "faces": {
+        "all": "plate"
       },
       "model": "faces"
     },
@@ -142,6 +259,12 @@
       },
       "model": "faces"
     },
+    "base:red_sand": {
+      "faces": {
+        "all": "red_sand"
+      },
+      "model": "faces"
+    },
     "base:rock": {
       "faces": {
         "all": "stone"
@@ -166,11 +289,47 @@
       },
       "model": "faces"
     },
+    "base:specialty_frost_moss": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "specialty_frost_moss"
+    },
+    "base:specialty_red_crystal": {
+      "light": {
+        "color": "#ff6070",
+        "level": 4
+      },
+      "model": "cross",
+      "render": "cutout",
+      "texture": "specialty_red_crystal"
+    },
+    "base:specialty_resin_vine": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "specialty_resin_vine"
+    },
     "base:stone": {
       "faces": {
         "all": "stone"
       },
       "model": "faces"
+    },
+    "base:tank": {
+      "faces": {
+        "down": "tank_top",
+        "side": "tank_side",
+        "up": "tank_top"
+      },
+      "model": "faces"
+    },
+    "base:torch": {
+      "light": {
+        "color": "#ffb25a",
+        "level": 14
+      },
+      "model": "cross",
+      "render": "cutout",
+      "texture": "torch"
     },
     "base:warehouse": {
       "faces": {
@@ -188,6 +347,20 @@
       },
       "model": "faces",
       "render": "translucent"
+    },
+    "base:wire": {
+      "arm": "cable_arm",
+      "core": "cable_core",
+      "model": "connector",
+      "radius_px": 3
+    },
+    "base:workbench": {
+      "faces": {
+        "down": "planks",
+        "side": "workbench_side",
+        "up": "workbench_top"
+      },
+      "model": "faces"
     }
   }
 }

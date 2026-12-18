@@ -35,6 +35,14 @@ RAMPS = {
     "iron": ramp("#4a3a3a", "#6b5650", "#8c7468", "#ad9684", "#cdb9a2"),
     "lead": ramp("#2d2f45", "#3f4263", "#555a82", "#7077a0", "#929ac0"),
     "gold": ramp("#80561a", "#b88426", "#e0ae34", "#f7d251", "#fff0a0"),
+    "zinc": ramp("#3b4a63", "#58708f", "#7b97b5", "#a2bdd4", "#cfe3ee"),
+    "nickel": ramp("#3a4a40", "#556b5b", "#74917a", "#98b8a0", "#c4dcc8"),
+    "sulfur": ramp("#6e5a14", "#a68a1c", "#d4b82c", "#efdc4c", "#fff6a0"),
+    "quartz": ramp("#7a6678", "#a58fa0", "#cdb8c4", "#e8d9e0", "#fff6fa"),
+    "crystal": ramp("#5a1228", "#8c1f3c", "#c2304c", "#ec5a68", "#ffa0a8"),
+    "vine": ramp("#1f3a2a", "#2f5a38", "#44803f", "#6aa84c", "#a2d06a"),
+    "frost": ramp("#1c4a66", "#2c7690", "#46a6b4", "#82d2d4", "#d2f4f0"),
+    "glass": ramp("#5a7a90", "#86aabf", "#b4d4e0", "#dcf0f6", "#ffffff"),
     "coal": ramp("#101018", "#1b1b26", "#2a2a38", "#3d3d4f", "#555569"),
 }
 

@@ -7,7 +7,7 @@ from pathlib import Path
 
 from PIL import Image
 
-MODELS = {"faces", "connector"}
+MODELS = {"faces", "connector", "cross"}
 FACE_KEYS = {"all", "side", "up", "down", "north", "south", "east", "west", "front"}
 TINTS = {"grass", "foliage", "water"}
 RENDER = {"opaque", "cutout", "translucent"}
@@ -57,9 +57,11 @@ def check_block(pack, key, spec, tile, errors):
                 for t in (face.get("tint"), face.get("overlay_tint")):
                     if t is not None and t not in TINTS:
                         errors.append(f"{key}: unknown tint '{t}'")
+    elif model == "cross":
+        names = [spec.get("texture")]
     else:
         names = [spec.get("core"), spec.get("arm")]
-        if not 1 <= spec.get("radius_px", 0) <= tile // 2:
+        if model == "connector" and not 1 <= spec.get("radius_px", 0) <= tile // 2:
             errors.append(f"{key}: radius_px out of range")
     for name in names:
         size = tex_size(pack, "block", name) if name else None

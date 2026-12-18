@@ -36,6 +36,22 @@ class PackTests(unittest.TestCase):
     def test_default_pack_is_valid(self):
         self.assertEqual(check_pack.check_pack(COMMITTED), [])
 
+    def test_covers_registered_blocks_and_all_item_keys(self):
+        import json
+        blocks = json.loads((COMMITTED / "blocks.json").read_text())["blocks"]
+        names = ["stone", "dirt", "grass", "sand", "red_sand", "gravel", "water", "snow", "log",
+                 "leaves", "bedrock", "panel", "glass", "torch", "furnace", "workbench", "chest",
+                 "generator", "press", "assembler", "warehouse", "cable", "pipe",
+                 "wire", "fluid_pipe", "specialty_red_crystal", "specialty_resin_vine", "specialty_frost_moss"]
+        names += ["ore_" + n for n in ("iron", "copper", "coal", "tin", "zinc", "nickel", "sulfur", "quartz")]
+        names += [f"ore_root_{i}" for i in range(5)]
+        self.assertEqual([n for n in names if "base:" + n not in blocks], [])
+        items = ROOT / "crates" / "mw-items" / "data" / "items.json"
+        if items.is_file():
+            for item in json.loads(items.read_text())["items"]:
+                icon = COMMITTED / "textures" / "item" / (item["key"] + ".png")
+                self.assertTrue(icon.is_file(), item["key"])
+
     def test_checker_reports_missing_texture_and_bad_tile(self):
         gen_default_pack.generate(self.tmp / "p")
         (self.tmp / "p" / "textures" / "block" / "stone.png").unlink()
