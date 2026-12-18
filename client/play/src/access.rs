@@ -19,12 +19,20 @@ impl VoxelGame {
 
     /// 世界里的机器。界面、存档借它读写机器库存。
     pub fn industry(&mut self) -> &mut Industry {
-        &mut self.industry
+        &mut self
+            .simulation
+            .edit(mw_mod_machine::MACHINE_ID)
+            .expect("模块已安装")
+            .industry
     }
 
     /// 世界里的库网。终端界面和盘架操作借它读写。
     pub fn vault(&mut self) -> &mut VaultNet {
-        &mut self.vault
+        &mut self
+            .simulation
+            .edit(mw_mod_vault::VAULT_ID)
+            .expect("模块已安装")
+            .vault
     }
 
     pub fn player(&self) -> &Player {

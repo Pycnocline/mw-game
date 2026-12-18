@@ -63,6 +63,17 @@ pub struct SurveyChanged {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SurveySnapshot(SurveySave);
 impl SurveySnapshot {
+    /// 已经建立勘探层的玩家，按编号排列。不含个人路标数据。
+    pub fn players(&self) -> impl Iterator<Item = u64> + '_ {
+        self.0.layers.keys().copied()
+    }
+    /// 统计指定玩家已经发现的场地。
+    pub fn count(&self, player: u64, kind: SiteKind) -> usize {
+        self.0
+            .layers
+            .get(&player)
+            .map_or(0, |layer| layer.count_at_least(kind, 1))
+    }
     /// 查询一个已发现位置的等级和最后一次观测读数。
     pub fn project(&self, player: u64, key: SiteKey) -> Option<Entry> {
         self.0.layers.get(&player)?.get(&key).copied()

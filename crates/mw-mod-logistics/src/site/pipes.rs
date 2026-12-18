@@ -6,6 +6,7 @@
 
 use super::conduits::Conduits;
 use super::containers::Containers;
+use super::transit::{self, Parked, Payload, Route};
 use mw_logistics::arrow::WithArrows;
 use mw_logistics::belt::Line;
 use mw_logistics::client::{ItemLink, Shared};
@@ -15,7 +16,7 @@ use mw_logistics::net::{scan, Chain, Ends};
 use mw_logistics::store::ItemStore;
 use mw_logistics::tier::{Class, Material, PipeRules, Size, TierRules};
 use mw_machine::{Dropped, Factory};
-use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos, World, WorldEvent, CHUNK_SIZE};
+use mw_world::{BlockId, BlockPos, World, WorldEvent};
 use std::collections::BTreeSet;
 use std::sync::{Arc, RwLock};
 
@@ -62,6 +63,7 @@ pub struct Pipes {
     runs: Vec<Run>,
     cells: BTreeSet<BlockPos>,
     dirty: bool,
+    parked: Parked<mw_logistics::belt::LineState>,
     /// 源机器里值得取的物品编号。
     all_items: Vec<u32>,
 }
@@ -78,6 +80,7 @@ impl Pipes {
             runs: Vec::new(),
             cells: BTreeSet::new(),
             dirty: false,
+            parked: Parked::new(),
             all_items: (0..item_count as u32).collect(),
         }
     }
@@ -101,24 +104,10 @@ impl Pipes {
                     self.dirty = true;
                 }
                 WorldEvent::ChunkLoaded(c) => {
-                    self.scan_chunk(world, &is_pipe, c);
+                    transit::scan_chunk(world, c, &mut self.cells, &is_pipe);
                     self.dirty = true;
                 }
                 _ => {}
-            }
-        }
-    }
-
-    fn scan_chunk(&mut self, world: &World, is_pipe: &dyn Fn(BlockId) -> bool, c: ChunkPos) {
-        let o = c.origin();
-        for x in 0..CHUNK_SIZE {
-            for y in 0..CHUNK_SIZE {
-                for z in 0..CHUNK_SIZE {
-                    let p = o.offset([x, y, z]);
-                    if world.block(p).is_some_and(is_pipe) {
-                        self.cells.insert(p);
-                    }
-                }
             }
         }
     }
@@ -193,14 +182,25 @@ impl Pipes {
                 .and_then(Option::take);
             let link = match same {
                 Some((_, link)) => Some(link),
-                None => self.link_for(&run),
+                None => {
+                    let mut link = self.link_for(&run);
+                    if let Some(link) = &mut link {
+                        let mut state = self
+                            .parked
+                            .remove(&Route::of(&run.chain))
+                            .unwrap_or_else(|| link.line.capture());
+                        state.now_ms = factory.plant.now_ms();
+                        link.line.restore(state).expect("路径已匹配");
+                    }
+                    link
+                }
             };
             if let Some(link) = link {
                 runs.push(run);
                 items.push(link);
             }
         }
-        let mut back = Vec::new();
+        let mut back = transit::release(&mut self.parked, world);
         for (run, mut link) in old.into_iter().flatten() {
             // 源箱子已经拆掉：它的存储没人认领了，货物不能退进去，要交给调用方。
             let alive = match run.ends.0 {
@@ -280,20 +280,6 @@ impl Pipes {
             dst: run.faces.1.clone(),
         })
     }
-
-    /// 在途货物总数，测试和界面用。
-    pub fn in_transit(&self) -> u32 {
-        self.links
-            .read()
-            .unwrap_or_else(|e| e.into_inner())
-            .items
-            .iter()
-            .map(|l| l.line.in_transit())
-            .sum()
-    }
-
-    /// 在跑的线数。
-    pub fn run_count(&self) -> usize {
-        self.runs.len()
-    }
 }
+
+mod item_transit;

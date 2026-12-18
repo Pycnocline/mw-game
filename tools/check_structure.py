@@ -95,7 +95,12 @@ PACKAGES = {
     }),
     "mw-uipaint": ("client/uipaint", {"mw-ui", "mw-items", "egui", "png"}),
     "mw-desktop": ("client/desktop", {
-        "mw-chat", "mw-audio", "mw-audio-out", "mw-map", "mw-scene", "mw-graphics", "mw-play", "mw-player", "mw-stream", "mw-world", "mw-uipaint", "mw-ui", "mw-items", "mw-machine-ui", "mw-telemetry", "egui", "egui-winit", "winit", "glam", "serde_json",
+        "egui", "egui-winit", "glam", "mw-audio",
+        "mw-audio-out", "mw-chat", "mw-graphics", "mw-items",
+        "mw-machine-ui", "mw-map", "mw-mod-claims", "mw-play",
+        "mw-player", "mw-runtime", "mw-save", "mw-scene",
+        "mw-stream", "mw-telemetry", "mw-ui", "mw-uipaint",
+        "mw-world", "serde_json", "winit",
     }),
 }
 TEST_ONLY = {"mw-pathfind": {"mw-logistics"}, "mw-migrate": {"mw-world"}, "mw-factory": {"mw-industry"}, "mw-machine-ui": {"mw-power"}, "mw-stream": {"mw-worldgen"}, "mw-save": {"mw-worldgen"}}

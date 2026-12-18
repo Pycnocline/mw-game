@@ -371,6 +371,18 @@
       "texture": "item/iron_tube"
     },
     {
+      "key": "base:kiln_brick",
+      "texture": "item/kiln_brick"
+    },
+    {
+      "key": "base:kiln_ctrl",
+      "texture": "item/kiln_ctrl"
+    },
+    {
+      "key": "base:kiln_port",
+      "texture": "item/kiln_port"
+    },
+    {
       "key": "base:labeler",
       "texture": "item/labeler"
     },

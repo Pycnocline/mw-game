@@ -58,6 +58,13 @@ impl Workshop {
             .or_else(|| self.chem.fluid_key(id))
     }
 
+    /// 将存档中的流体名称还原为当前工场的编号。
+    pub fn fluid_id(&self, key: &str) -> Option<u32> {
+        self.content
+            .fluid_id(key)
+            .or_else(|| self.chem.fluid_id(key))
+    }
+
     /// 现场游戏时钟，单位毫秒。
     pub fn now_ms(&self) -> u64 {
         self.factory.plant.now_ms()

@@ -1053,6 +1053,15 @@ name = "mw-chat"
 version = "0.2.0"
 
 [[package]]
+name = "mw-claims"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-content"
 version = "0.2.0"
 dependencies = [
@@ -1082,8 +1091,11 @@ dependencies = [
  "mw-items",
  "mw-machine-ui",
  "mw-map",
+ "mw-mod-claims",
  "mw-play",
  "mw-player",
+ "mw-runtime",
+ "mw-save",
  "mw-scene",
  "mw-stream",
  "mw-telemetry",
@@ -1187,6 +1199,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-claims"
+version = "0.2.0"
+dependencies = [
+ "mw-claims",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-diet"
 version = "0.2.0"
 dependencies = [
@@ -1252,6 +1273,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-structure"
+version = "0.2.0"
+dependencies = [
+ "mw-content",
+ "mw-runtime",
+ "mw-structure",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-vault"
 version = "0.2.0"
 dependencies = [
@@ -1281,9 +1312,11 @@ dependencies = [
  "mw-mod-logistics",
  "mw-mod-machine",
  "mw-mod-power",
+ "mw-mod-structure",
  "mw-mod-vault",
  "mw-player",
  "mw-power",
+ "mw-runtime",
  "mw-save",
  "mw-scene",
  "mw-stream",

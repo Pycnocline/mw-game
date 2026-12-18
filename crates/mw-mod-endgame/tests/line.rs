@@ -107,3 +107,30 @@ fn layers_reject_energy_loss_and_keep_sub_units() {
     w.advance(1000).unwrap();
     assert_eq!(status(&w, 0), Status::Tower(2, 0, 1_001_000_001_001));
 }
+
+#[test]
+fn disabled_endgame_keeps_inflight_forge_and_cannot_accept_orders() {
+    use mw_runtime::StateStore;
+
+    let mut w = setup(&["place 0 0 0 catalyst", "order 0 0 0 2", "power 0 0 0 50"]);
+    w.advance(19_000).unwrap();
+    let mut store = MemoryStore::default();
+    w.save(&mut store).unwrap();
+    let bytes = store.read_state("base-endgame").unwrap().unwrap();
+    let mut off = ModuleSet::new()
+        .add(EndgameModule)
+        .disable(ENDGAME_ID)
+        .build(WorldConfig::default())
+        .unwrap();
+    off.load(&mut store).unwrap();
+    assert!(off.snapshot::<EndgameSnapshot>().is_none());
+    assert!(off.submit(cmd(&w, 4, "order 0 0 0 2")).is_err());
+    off.advance(1000).unwrap();
+    off.save(&mut store).unwrap();
+    assert_eq!(store.read_state("base-endgame").unwrap().unwrap(), bytes);
+    let mut resumed = world(4);
+    resumed.load(&mut store).unwrap();
+    assert_eq!(view(&w), view(&resumed));
+    resumed.advance(20_000).unwrap();
+    assert!(matches!(status(&resumed, 0), Status::Catalyst(2, 0, 0, ..)));
+}

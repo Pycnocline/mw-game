@@ -13,7 +13,7 @@ impl VoxelGame {
     /// shifts the spin and bob of each drop by its own id so a pile does not
     /// move in lockstep.
     pub fn drop_instances(&self) -> Vec<DropInstance> {
-        let items = self.industry.items();
+        let items = self.simulation.state().industry.items();
         let blocks = self
             .block_tiles
             .get_or_init(|| self.tile_blocks().into_iter().collect());
@@ -57,12 +57,17 @@ impl VoxelGame {
     /// Drops `count` of the item with the given key (such as `stone`) at `pos`.
     /// False when the item table has no such key. For tools and demos.
     pub fn drop_by_key(&mut self, pos: [f32; 3], key: &str, count: u32) -> bool {
-        let items = self.industry.items();
+        let items = self.simulation.state().industry.items();
         let Some(id) = items.id(key) else {
             return false;
         };
         let max = items.max_stack(id);
-        self.loose.drops_mut().scatter(pos, id.0, count, max, 0.);
+        self.simulation
+            .edit(mw_mod_drops::DROPS_ID)
+            .expect("模块已安装")
+            .loose
+            .drops_mut()
+            .scatter(pos, id.0, count, max, 0.);
         true
     }
 }

@@ -8,7 +8,9 @@
 #![forbid(unsafe_code)]
 
 mod shard_adapter;
+mod site;
 mod system;
+pub use site::{StructureSite, KILN_BLOCKS, MINI_KILN};
 
 use mw_content::Shard;
 use mw_runtime::{BuildError, Builder, Module};

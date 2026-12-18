@@ -43,15 +43,47 @@ fn add_names(t: &RegionTable, names: &mut BTreeSet<String>) {
     }
 }
 
+fn register_devices(blocks: &mut Registry, structures: &[&str]) -> Result<(), String> {
+    mw_world::register_machine_blocks(blocks)?;
+    mw_world::register_vault_blocks(blocks)?;
+    for &name in structures {
+        blocks.register(BlockDef::solid(name, 0))?;
+    }
+    Ok(())
+}
+
 impl Generators {
     /// 创建全部区域的共同名称表。基础调色板的编号始终排在新增条目前。
     pub fn new(seed: i64) -> Result<Self, String> {
+        Self::build(seed, None)
+    }
+
+    /// 桌面存档保持设备、结构、稀有矿与出生地保底编号。扩展档在已有方块表后追加设备。
+    pub fn for_host(
+        seed: i64,
+        overrides: Option<&str>,
+        structures: &[&str],
+    ) -> Result<Self, String> {
+        let mut gen = Self::build(seed, overrides.map(|_| structures))?;
+        if let Some(text) = overrides {
+            gen.restore_overrides(text)?;
+        } else {
+            register_devices(&mut gen.blocks, structures)?;
+        }
+        Ok(gen)
+    }
+
+    fn build(seed: i64, desktop: Option<&[&str]>) -> Result<Self, String> {
         if GENERATOR_VERSION != LEGACY {
             return Err("基础生成器版本变更，需明确旧档兼容策略".into());
         }
         let tables = builtin_tables().map_err(|e| e.to_string())?;
         let mut blocks = Registry::new();
-        let palette = Palette::register(&mut blocks)?;
+        let mut palette = Palette::register(&mut blocks)?;
+        if let Some(structures) = desktop {
+            register_devices(&mut blocks, structures)?;
+            palette = palette.with_rare_ores(mw_worldgen::rare_ore::vault_ores(&blocks)?);
+        }
         let mut names: BTreeSet<String> = SPECIAL.iter().map(|s| s.to_string()).collect();
         for t in &tables {
             add_names(t, &mut names);
@@ -75,6 +107,24 @@ impl Generators {
             blocks,
             extra,
         })
+    }
+
+    /// 载入本土的保底覆盖，其他区域沿用各自生成阶段。
+    pub fn restore_overrides(&mut self, encoded: &str) -> Result<(), String> {
+        let overrides = mw_worldgen::decode_overrides(encoded).ok_or("存档里的保底记录无法读取")?;
+        if overrides.iter().any(|o| {
+            o.specialty >= mw_worldgen::specialty::SPECIALTIES.len()
+                || i32::try_from(o.x).is_err()
+                || i32::try_from(o.z).is_err()
+        }) {
+            return Err("出生地保底记录越界".into());
+        }
+        self.legacy.apply_guarantee(overrides.clone());
+        self.regions
+            .get_mut("home")
+            .ok_or("缺少本土生成器")?
+            .apply_guarantee(overrides);
+        Ok(())
     }
 
     /// 查询与生成器返回的区块对应的方块表。

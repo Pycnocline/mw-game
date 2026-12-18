@@ -4,17 +4,46 @@
 //! 停放在工厂里，区块流入、机器方块出现的那一刻再取走，所以读档不必等世界加载完。
 
 use crate::industry::Industry;
-use crate::wells;
+use mw_mod_fluidfield::DOMAIN;
 use mw_save::StateStore;
 
+const ITEMS: &str = "pipes_items";
+const FLUIDS: &str = "pipes_fluids";
+
 impl Industry {
+    /// 各管网保存跨区块在途包裹和速率余量，物品与流体使用工场登记名。
+    pub(crate) fn save_transit(&self, store: &mut dyn StateStore) -> Result<(), String> {
+        let items = self.items();
+        let packets = self.pipes.save_transit(|i| {
+            ((i as usize) < items.len()).then(|| items.get(mw_items::ItemId(i)).key.clone())
+        })?;
+        let fluid = self
+            .fluid_pipes
+            .save_transit(|i| self.fluid_key(i).map(String::from))?;
+        store
+            .write_state(ITEMS, &packets)
+            .map_err(|e| e.to_string())?;
+        store.write_state(FLUIDS, &fluid).map_err(|e| e.to_string())
+    }
+
+    pub(crate) fn load_transit(&mut self, store: &mut dyn StateStore) -> Result<(), String> {
+        if let Some(bytes) = store.read_state(ITEMS).map_err(|e| e.to_string())? {
+            self.pipes
+                .load_transit(&bytes, |key| self.shop.items().id(key).map(|i| i.0))?;
+        }
+        if let Some(bytes) = store.read_state(FLUIDS).map_err(|e| e.to_string())? {
+            self.fluid_pipes
+                .load_transit(&bytes, |key| self.shop.fluid_id(key))?;
+        }
+        Ok(())
+    }
+
     /// 保存加工、供电与井口。
     pub fn save_state(&mut self, store: &mut dyn StateStore) -> Vec<String> {
         let mut failed = self.shop.save_blocks(store);
         if let Some(w) = &self.wells {
-            let bytes = w.write().unwrap_or_else(|e| e.into_inner()).save();
-            if let Err(e) = store.write_state(wells::DOMAIN, &bytes) {
-                failed.push((wells::DOMAIN.to_string(), e));
+            if let Err(e) = w.save(store) {
+                failed.push((DOMAIN.to_string(), e));
             }
         }
         failed
@@ -27,14 +56,8 @@ impl Industry {
     pub fn load_state(&mut self, store: &mut dyn StateStore) -> Vec<String> {
         let mut problems = self.shop.load_blocks(store);
         if let Some(w) = &self.wells {
-            match store.read_state(wells::DOMAIN) {
-                Ok(Some(bytes)) => {
-                    if let Err(e) = w.write().unwrap_or_else(|e| e.into_inner()).load(&bytes) {
-                        problems.push(format!("{}：{e}", wells::DOMAIN));
-                    }
-                }
-                Ok(None) => {}
-                Err(e) => problems.push(format!("{}：{e}", wells::DOMAIN)),
+            if let Err(e) = w.load(store) {
+                problems.push(format!("{DOMAIN}：{e}"));
             }
         }
         problems

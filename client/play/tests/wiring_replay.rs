@@ -89,3 +89,5 @@ fn repeat_sandbox_operations() {
     assert_eq!(onsite + pipes + delivered, 6);
     assert!((800..=4000).contains(&water));
 }
+
+mod desktop_runtime;

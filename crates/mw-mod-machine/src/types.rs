@@ -59,6 +59,10 @@ pub struct MachineDiag {
     pub tier: u8,
     /// 正在执行的批次数。
     pub running_batches: usize,
+    /// 最早开工且尚未完成的批次已加工时长，停电时保持原值。
+    pub progress_ms: Option<u64>,
+    /// 按当前恒定供电、库存和预留空间可证明的全部完工时刻，不含运输。
+    pub eta_ms: Option<u64>,
     /// 订单剩余未开始批次数。
     pub remaining_batches: u64,
     /// 累计耗能，单位毫单位。

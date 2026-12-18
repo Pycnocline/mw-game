@@ -116,6 +116,12 @@ impl Chronicle {
     pub fn len(&self, base: u32) -> usize {
         self.bases.get(&base).map_or(0, |h| h.changes.len())
     }
+    /// 最新变更在前。仅访问要展示的条目，避免网页摘要复制整份年表。
+    pub fn recent(&self, base: u32, limit: usize) -> Vec<Change> {
+        self.bases.get(&base).map_or_else(Vec::new, |h| {
+            h.changes.values().rev().take(limit).copied().collect()
+        })
+    }
     pub fn record(&mut self, c: Change) -> Result<(), ChronError> {
         let h = self.bases.entry(c.base).or_default();
         h.insert(c)?;

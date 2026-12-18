@@ -70,8 +70,13 @@ impl Overlay {
             Command::Tp(t) => self.teleport(t, here, game),
             Command::SetHome => {
                 let at = cell(here);
+                if !self.waypoints_ready {
+                    return self.fail("家与路标载入失败，请先修复存档");
+                }
+                if let Err(e) = super::home::set(self.world.as_deref(), at) {
+                    return self.fail(format!("设置家失败，{e}"));
+                }
                 self.waypoints.home = Some(at);
-                self.save_waypoints();
                 self.ok(format!("已把家设在 {} {} {}", at[0], at[1], at[2]));
             }
             Command::Time(op) => self.time(op),

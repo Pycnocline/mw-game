@@ -97,6 +97,76 @@ impl DirStore {
         }
     }
 
+    /// 只读查询。仅在文件不存在或区域中没有该区块时返回空，损坏文件原样保留。
+    pub fn read_checked(&self, pos: ChunkPos) -> Result<Option<Chunk>, SaveError> {
+        let r = region::region_of(pos);
+        let disk;
+        let entries = if let Some(entries) = self.regions.get(&r) {
+            entries
+        } else {
+            let path = self.dir.join(region::file_name(r));
+            match fs::read(path) {
+                Ok(bytes) => {
+                    disk = region::decode(&bytes)?;
+                    if disk.keys().any(|p| region::region_of(*p) != r) {
+                        return Err(SaveError::Corrupt("区块与区域文件不符".into()));
+                    }
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+                Err(e) => return Err(e.into()),
+            }
+            &disk
+        };
+        entries
+            .get(&pos)
+            .map(|b| decode_chunk(b, &self.remap))
+            .transpose()
+    }
+
+    /// 另存已落盘地形，沿用名称表、未访问区块及已停用的状态域。启用域由宿主随后写回。
+    pub fn fork_terrain(
+        &self,
+        dir: impl Into<PathBuf>,
+        registry: &dyn BlockRegistry,
+    ) -> Result<Self, SaveError> {
+        if !self.dirty.is_empty() {
+            return Err(SaveError::Corrupt("另存前需要先写回修改过的区块".into()));
+        }
+        let out = Self::new(dir.into(), registry, self.meta.clone());
+        fs::create_dir_all(&out.dir)?;
+        if out.dir.join("world.txt").try_exists()? {
+            return Err(SaveError::Corrupt("目录里已有存档".into()));
+        }
+        for file in fs::read_dir(&self.dir)? {
+            let file = file?;
+            let name = file.file_name();
+            let Some(n) = name.to_str().filter(|s| {
+                (s.starts_with("r.") && s.ends_with(".mwr"))
+                    || (s.starts_with("state.") && s.ends_with(".mws"))
+            }) else {
+                continue;
+            };
+            let dst = out.dir.join(n);
+            if !file.file_type()?.is_file() || dst.try_exists()? {
+                return Err(SaveError::Corrupt(format!("区域文件无法另存 {n}")));
+            }
+            let bytes = fs::read(file.path())?;
+            if n.starts_with("state.") {
+                crate::state::decode(&bytes)?;
+            } else {
+                let entries = region::decode(&bytes)?;
+                for pos in entries.keys() {
+                    if region::file_name(region::region_of(*pos)) != n {
+                        return Err(SaveError::Corrupt(format!("区块与区域文件不符 {n}")));
+                    }
+                }
+            }
+            write_atomic(&dst, &bytes)?;
+        }
+        write_atomic(&out.dir.join("world.txt"), out.meta.to_text().as_bytes())?;
+        Ok(out)
+    }
+
     /// 存档目录。
     pub(crate) fn dir(&self) -> &Path {
         &self.dir

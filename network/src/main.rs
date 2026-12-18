@@ -1,4 +1,7 @@
+//! 加密探测与按玩家授权的只读场景服务。
 #![forbid(unsafe_code)]
+mod fetch;
+mod host;
 use anyhow::{bail, Context, Result};
 use mw_network::{
     identity::Identity,
@@ -8,10 +11,11 @@ use mw_network::{
 };
 use std::{env, io::Write, net::SocketAddr, path::Path};
 
-const USAGE: &str = "mw-network serve ADDR MODE DIR
-mw-network serve ADDR MODE --cert CHAIN.pem KEY.pem
+const USAGE: &str = "mw-network serve ADDR MODE DIR [--world SAVE --access FILE]
+mw-network serve ADDR MODE --cert CHAIN.pem KEY.pem [--world SAVE --access FILE]
 mw-network probe ADDR MODE DIR [--pin SHA256]
 mw-network probe ADDR MODE --public HOST
+mw-network scene ADDR MODE (DIR [--pin SHA256] | --public HOST) --table FILE --ticket FILE OP X Y Z
 ADDR = IP:port, MODE = auto | quic | tcp";
 
 #[tokio::main]
@@ -33,6 +37,14 @@ async fn main() -> Result<()> {
     let addr: SocketAddr = addr.parse().context("invalid IP address or port")?;
     match action.as_str() {
         "serve" => {
+            let (options, service) = match options {
+                [opts @ .., world, dir, access, file]
+                    if world == "--world" && access == "--access" =>
+                {
+                    (opts, Some(host::service(Path::new(dir), Path::new(file))?))
+                }
+                _ => (options, None),
+            };
             let identity = match options {
                 [dir] if !dir.starts_with('-') => Identity::load_or_create(Path::new(dir))?,
                 [flag, cert, key] if flag == "--cert" => {
@@ -41,6 +53,10 @@ async fn main() -> Result<()> {
                 _ => bail!("{USAGE}"),
             };
             let server = Server::bind(addr, mode, &identity).await?;
+            let server = match service {
+                Some(service) => server.with_sync(service),
+                None => server,
+            };
             println!(
                 "READY {} {mode:?} SPKI-SHA256 {}",
                 server.local_addr(),
@@ -52,7 +68,13 @@ async fn main() -> Result<()> {
                 signal = tokio::signal::ctrl_c() => Ok(signal?),
             }
         }
-        "probe" => {
+        "probe" | "scene" => {
+            let (options, scene) = if action == "scene" {
+                let (opts, args) = options.split_last_chunk::<8>().context(USAGE)?;
+                (opts, Some(args))
+            } else {
+                (options, None)
+            };
             let (trust, store) = match options {
                 [flag, host] if flag == "--public" => (Trust::Public(host.clone()), None),
                 [dir] if !dir.starts_with('-') => (
@@ -65,11 +87,15 @@ async fn main() -> Result<()> {
                 ),
                 _ => bail!("{USAGE}"),
             };
-            let transport = probe(addr, mode, trust.clone()).await?;
+            if let Some(args) = scene {
+                fetch::scene(addr, mode, trust.clone(), args).await?;
+            } else {
+                let transport = probe(addr, mode, trust.clone()).await?;
+                println!("PONG {transport:?}");
+            }
             if let Some(dir) = store {
                 remember(dir, addr, &trust)?;
             }
-            println!("PONG {transport:?}");
             Ok(())
         }
         _ => bail!("{USAGE}"),

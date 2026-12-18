@@ -5,6 +5,8 @@
 #![warn(missing_docs)]
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
+mod live;
+pub use live::{Binding, Lane};
 mod network;
 mod watch;
 use mw_runtime::{
@@ -21,7 +23,17 @@ use watch::Watch;
 pub const AUTOMATION_ID: &str = "base:automation";
 /// 登记库存规则与寻路系统。
 pub struct AutomationModule;
+/// 从装配入口注入数据的调度台模块。只接收物流的只读投影。
+pub struct Connected(pub fn(&mut Desk, &mw_runtime::Context<'_>) -> bool);
 impl Module for AutomationModule {
+    fn id(&self) -> &'static str {
+        AUTOMATION_ID
+    }
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        Connected(|_, _| false).build(b)
+    }
+}
+impl Module for Connected {
     fn id(&self) -> &'static str {
         AUTOMATION_ID
     }
@@ -32,7 +44,7 @@ impl Module for AutomationModule {
             "block",
             ["base:route_node", "base:route_desk_block"].map(str::to_owned),
         )?;
-        b.system(Sites::<Desk>::new(b.seed()))
+        b.system(Sites::<Desk>::new(b.seed()).observing(&["base:logistics"], self.0))
     }
 }
 /// 按世界位置查询的调度台。
@@ -53,8 +65,10 @@ pub struct Reading {
     pub route: Route,
 }
 
+/// 库存规则的唯一所有者，按秒查询当前的物流凭证。
 #[derive(Clone)]
-struct Desk {
+pub struct Desk {
+    live: Option<Binding>,
     base: u32,
     owner: u64,
     paused: bool,
@@ -76,6 +90,7 @@ impl Site for Desk {
             return Err("请提供基地号和所有者".into());
         };
         Ok(Self {
+            live: None,
             base: parse(base)?,
             owner: parse(owner)?,
             paused: false,
@@ -86,6 +101,22 @@ impl Site for Desk {
     }
     fn edit(&mut self, op: &str, args: &[&str]) -> Result<Vec<u8>, String> {
         match (op, args) {
+            ("bind", [key, id, x, y, z, a, b, c, packet]) => {
+                if !self.rules.contains_key(*key) || self.rules.len() != 1 {
+                    return Err("实时绑定需有一条同名库存规则".into());
+                }
+                self.live = Some(Binding::new(
+                    key,
+                    parse(id)?,
+                    [parse(x)?, parse(y)?, parse(z)?],
+                    [parse(a)?, parse(b)?, parse(c)?],
+                    parse(packet)?,
+                )?);
+                self.route = Route::Unreachable;
+                self.rules.get_mut(*key).unwrap().alert.stock = None;
+            }
+            ("pause" | "resume", []) => self.paused = op == "pause",
+            _ if self.live.is_some() => return Err("已绑定真实物流，不能手工改写".into()),
             ("watch", [item, n]) => {
                 if item.len() > 128
                     || self.rules.contains_key(*item)
@@ -107,7 +138,6 @@ impl Site for Desk {
                 item,
                 parse(n)?,
             ),
-            ("pause" | "resume", []) => self.paused = op == "pause",
             _ => {
                 self.graph.edit(op, args)?;
                 self.route = self.graph.query();
@@ -116,6 +146,9 @@ impl Site for Desk {
         Ok(Vec::new())
     }
     fn delay_ms(&self, now: u64) -> Option<NonZeroU64> {
+        if self.live.is_some() && !self.paused {
+            return next_second(now);
+        }
         if !self.active() {
             return None;
         }
@@ -160,6 +193,9 @@ impl Site for Desk {
             rule.write(&mut w);
         }
         self.graph.write(&mut w);
+        if let Some(input) = &self.live {
+            input.write(&mut w, &self.route);
+        }
         w.finish()
     }
     fn decode(bytes: &[u8]) -> Result<Self, String> {
@@ -181,11 +217,20 @@ impl Site for Desk {
             }
         }
         let graph = Network::read(&mut r)?;
+        let (live, route) = if r.is_empty() {
+            (None, graph.query())
+        } else {
+            let (binding, route) = Binding::read(&mut r)?;
+            if rules.len() != 1 || !rules.contains_key(&binding.key) {
+                return Err("实时库存绑定丢失".into());
+            }
+            (Some(binding), route)
+        };
         if !r.is_empty() {
             return Err("自动化存档未读完".into());
         }
-        let route = graph.query();
         Ok(Self {
+            live,
             base,
             owner,
             paused: paused != 0,

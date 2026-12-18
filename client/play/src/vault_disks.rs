@@ -4,10 +4,19 @@
 
 use crate::vault::{disk_for, VaultNet};
 use mw_items::{ItemId, ItemRegistry, ItemStack};
+use mw_save::{Reader, StateStore, Writer};
 use mw_vault::media::{disk_limits, Medium, Store};
 use mw_vault::Key;
 use mw_vault_site::{decode_disk, encode_disk};
-use mw_world::BlockPos;
+use mw_world::{BlockAccess, BlockPos};
+
+const RETURNED: &str = "vault-returned";
+
+/// 兼容旧调用方的背包物品。现场交接时保留盘的真实内容，避免携带另一份物品表的临时句柄。
+pub(crate) enum Pending {
+    Stack(ItemStack),
+    Disk(Store),
+}
 
 /// 盘内容在物品附加数据里的键名。
 pub const DISK_ENTRY: &str = "vault.disk";
@@ -94,38 +103,110 @@ impl VaultNet {
 
     /// 盘架被拆掉后，把里面的盘收成物品，连同上次没放下的一起返回。
     pub fn reap(&mut self, items: &ItemRegistry) -> Vec<ItemStack> {
+        self.reap_loaded(items, |_| true)
+    }
+
+    fn reap_loaded(
+        &mut self,
+        items: &ItemRegistry,
+        loaded: impl Fn(BlockPos) -> bool,
+    ) -> Vec<ItemStack> {
         for pos in self.racks().positions() {
-            if self.is_rack(pos) {
+            if !loaded(pos) || self.is_rack(pos) {
                 continue;
             }
-            for d in self.racks().take_all(pos) {
-                match disk_stack(items, &d) {
-                    Some(s) => self.pending.push(s),
-                    None => eprintln!("盘的级别没有对应物品，已丢弃"),
-                }
-            }
+            self.pending_disks(pos);
         }
         std::mem::take(&mut self.pending)
+            .into_iter()
+            .filter_map(|d| match d {
+                Pending::Stack(s) => Some(s),
+                Pending::Disk(d) => disk_stack(items, &d),
+            })
+            .collect()
+    }
+
+    fn pending_disks(&mut self, pos: BlockPos) {
+        let disks = self.racks().take_all(pos);
+        self.pending.extend(disks.into_iter().map(Pending::Disk));
+    }
+
+    fn park_disks(&mut self, items: &ItemRegistry, left: Vec<ItemStack>) {
+        self.pending.extend(
+            left.into_iter()
+                .filter_map(|s| stack_disk(items, s).map(Pending::Disk)),
+        );
+    }
+
+    pub(crate) fn save_pending(
+        &self,
+        items: &ItemRegistry,
+        store: &mut dyn StateStore,
+    ) -> Result<(), String> {
+        let mut w = Writer::new();
+        w.u32(1).u32(self.pending.len() as u32);
+        for disk in &self.pending {
+            let from_stack;
+            let d = match disk {
+                Pending::Stack(s) => {
+                    from_stack = stack_disk(items, *s).ok_or("未知盘物品")?;
+                    &from_stack
+                }
+                Pending::Disk(d) => d,
+            };
+            w.bytes(&encode_disk(d, &name_of(items)));
+        }
+        store
+            .write_state(RETURNED, &w.finish())
+            .map_err(|e| e.to_string())
+    }
+
+    pub(crate) fn load_pending(
+        &mut self,
+        items: &ItemRegistry,
+        store: &mut dyn StateStore,
+    ) -> Result<(), String> {
+        let Some(bytes) = store.read_state(RETURNED).map_err(|e| e.to_string())? else {
+            return Ok(());
+        };
+        let mut r = Reader::new(&bytes);
+        if r.u32()? != 1 {
+            return Err("未知退盘存档版本".into());
+        }
+        let mut loaded = Vec::new();
+        for _ in 0..r.u32()? {
+            let (d, missing) = decode_disk(r.bytes()?, &|n| items.id(n).map(|i| i.0))?;
+            if missing != 0 || item_key(&d).and_then(|key| items.id(&key)).is_none() {
+                return Err("退盘含未登记内容".into());
+            }
+            loaded.push(Pending::Disk(d));
+        }
+        if !r.is_empty() {
+            return Err("退盘存档含多余数据".into());
+        }
+        self.pending = loaded;
+        Ok(())
     }
 
     /// 放不下的盘退回待取队列，下一帧再试。
     pub fn park(&mut self, left: Vec<ItemStack>) {
-        self.pending.extend(left);
+        self.pending.extend(left.into_iter().map(Pending::Stack));
     }
 }
 
-impl crate::game::VoxelGame {
+impl crate::production::Frame<'_> {
     /// 每帧的盘处理：先把上次没放下和刚拆出的盘给玩家，再处理本帧对盘架和封存口的右键。
     pub(crate) fn disk_round(
         &mut self,
+        vault: &mut VaultNet,
         s: &mut crate::survival::Survival<'_>,
         action: Option<mw_player::UseAction>,
         target: Option<mw_player::Hit>,
         pressed: bool,
     ) -> Option<String> {
-        let disks = self.vault.reap(s.items);
+        let disks = vault.reap_loaded(s.items, |p| self.streamer.world().block(p).is_some());
         let left = s.give_all(disks);
-        self.vault.park(left);
+        vault.park_disks(s.items, left);
         let on_block = match action {
             Some(mw_player::UseAction::Use(c)) => Some(BlockPos::new(c.x, c.y, c.z)),
             _ => None,
@@ -134,11 +215,11 @@ impl crate::game::VoxelGame {
             .filter(|_| pressed)
             .map(|h| BlockPos::new(h.cell.x, h.cell.y, h.cell.z));
         let from_block = on_block.and_then(|at| {
-            rack_use(&mut self.vault, s, at).or_else(|| {
-                crate::vault_region::region_use(self.streamer.world_mut(), &*self.registry, s, at)
+            rack_use(vault, s, at).or_else(|| {
+                crate::vault_region::region_use(self.streamer.world_mut(), self.registry, s, at)
             })
         });
-        from_block.or_else(|| self.tool_round(s, tool?))
+        from_block.or_else(|| self.tool_round(vault, s, tool?))
     }
 }
 
@@ -160,7 +241,7 @@ fn rack_use(
         }
         RackUse::Ejected(stack) => {
             let left = s.give_all([stack]);
-            vault.park(left);
+            vault.park_disks(s.items, left);
             Some("取出一张盘".to_string())
         }
     }

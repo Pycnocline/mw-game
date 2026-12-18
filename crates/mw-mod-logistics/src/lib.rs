@@ -13,12 +13,13 @@ mod link_codec;
 mod remove;
 pub mod site;
 mod system;
+mod transfer;
 mod types;
 
 use mw_runtime::{BuildError, Builder, Module};
 
 pub use system::LogisticsSystem;
-pub use types::{ChestDiag, FreightChanged, ItemCount, LogisticsSnapshot, TankDiag};
+pub use types::{ChestDiag, FreightChanged, ItemCount, LineView, LogisticsSnapshot, TankDiag};
 
 /// 物流模块与系统共用的稳定标识。
 pub const LOGISTICS_ID: &str = "base:logistics";

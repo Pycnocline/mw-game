@@ -21,3 +21,6 @@ tempfile = "3"
 mw-session = { path = "../crates/mw-session" }
 mw-wire = { path = "../crates/mw-wire" }
 mw-world = { path = "../crates/mw-world" }
+mw-save = { path = "../crates/mw-save" }
+mw-runtime = { path = "../crates/mw-runtime" }
+mw-mod-drops = { path = "../crates/mw-mod-drops" }

@@ -75,3 +75,22 @@ fn rejected_idle_command_preserves_persisted_clock() {
     assert_eq!(before, w.digest());
     assert_eq!(view(&w).now_ms, 0);
 }
+
+#[test]
+fn in_progress_and_completed_research_never_consume_a_second_sample() {
+    let mut w = queued();
+    w.submit(cmd(&w, 3, "material_add control_board_t1 1"))
+        .unwrap();
+    let before = w.digest();
+    assert!(w.submit(cmd(&w, 4, "enqueue 2 research.press_t3")).is_err());
+    assert_eq!(before, w.digest());
+    w.submit(cmd(&w, 5, "compute_set 6000")).unwrap();
+    w.advance(1000).unwrap();
+    let before = w.digest();
+    assert!(w.submit(cmd(&w, 6, "enqueue 2 research.press_t3")).is_err());
+    assert!(w
+        .submit(cmd(&w, 7, "material_add control_board_t1 4294967295"))
+        .is_err());
+    assert_eq!(before, w.digest());
+    assert_eq!(view(&w).materials, [("control_board_t1".to_owned(), 1)]);
+}

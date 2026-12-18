@@ -4,7 +4,7 @@
 //! 方块一变（挖开、放置、重力方块落下），本格和邻格就排入待更新；
 //! 新载入的区块里会变化的格子也排入（静止的海面不排入），所以海边的水会按规则流进新露出的缺口。
 
-use crate::game::VoxelGame;
+use crate::production::Frame;
 use mw_world::{FluidSim, WorldEvent};
 
 const TICKS_PER_SECOND: f32 = 20.0;
@@ -20,15 +20,15 @@ pub(crate) struct Fluids {
     clock: f32,
 }
 
-impl VoxelGame {
+impl Frame<'_> {
     /// 吸收这一帧的世界事件并推进流体。
     pub(crate) fn flow(&mut self, events: &[WorldEvent], dt: f32) {
         let f = &mut self.fluids;
         let world = self.streamer.world();
-        f.sim.process_events(world, &*self.registry, events, f.now);
+        f.sim.process_events(world, self.registry, events, f.now);
         for e in events {
             if let WorldEvent::ChunkLoaded(c) = e {
-                f.sim.notify_chunk(world, &*self.registry, *c, f.now);
+                f.sim.notify_chunk(world, self.registry, *c, f.now);
             }
         }
         f.clock += dt;
@@ -38,7 +38,7 @@ impl VoxelGame {
             ticks += 1;
             f.now += 1;
             f.sim
-                .step(self.streamer.world_mut(), &*self.registry, f.now, BUDGET);
+                .step(self.streamer.world_mut(), self.registry, f.now, BUDGET);
         }
         f.clock = f.clock.min(1.0 / TICKS_PER_SECOND);
     }

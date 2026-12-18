@@ -304,6 +304,7 @@ version = "0.2.0"
 dependencies = [
  "mw-bench",
  "mw-content",
+ "mw-fluidfield",
  "mw-mod-automation",
  "mw-mod-chronicle",
  "mw-mod-claims",
@@ -334,9 +335,11 @@ dependencies = [
  "mw-power",
  "mw-runtime",
  "mw-save",
+ "mw-survey",
  "mw-world",
  "mw-worldgen",
  "rayon",
+ "serde_json",
 ]
 
 [[package]]

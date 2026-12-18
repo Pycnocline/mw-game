@@ -1,4 +1,5 @@
-import { overview, base, pair } from "./views.js";
+// 默认从本机年表接口读取。显式预览入口保留给独立的静态页面开发。
+let overview, base, pair;
 
 const app = document.getElementById("app");
 const where = document.getElementById("where");
@@ -20,6 +21,12 @@ function render() {
 }
 
 async function main() {
+  if (new URLSearchParams(location.search).get("preview") !== "1") {
+    await import("./console.js");
+    return;
+  }
+  ({ overview, base, pair } = await import("./views.js"));
+  document.getElementById("home").textContent = "控制台样例";
   const res = await fetch("mock/views.json");
   if (!res.ok) throw new Error("无法加载样例视图：" + res.status);
   data = await res.json();

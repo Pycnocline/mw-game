@@ -7,12 +7,6 @@ use mw_items::ItemStack;
 use mw_mod_drops::ItemDrop;
 
 impl VoxelGame {
-    /// 每帧推进世界里的掉落物，玩家眼睛在 `eye`，生存模式下近处的被捡进背包。
-    pub(crate) fn step_loose(&mut self, dt: f32, eye: Vec3, s: Option<&mut Survival<'_>>) {
-        let world = self.streamer.world();
-        self.loose.step(world, &*self.registry, dt, eye, s);
-    }
-
     fn throw_origin(&self) -> (Vec3, Vec3) {
         let cam = self.player().camera();
         (cam.eye, self.player().look.direction())
@@ -40,19 +34,26 @@ impl VoxelGame {
     /// 把一堆物品从玩家眼前丢出去，例如背包界面里拖到窗口外。
     pub fn throw_stack(&mut self, stack: ItemStack) {
         let (eye, forward) = self.throw_origin();
-        self.loose.throw(eye, forward, stack);
+        self.simulation
+            .edit(mw_mod_drops::DROPS_ID)
+            .expect("模块已安装")
+            .loose
+            .throw(eye, forward, stack);
     }
 
     /// 在世界里 `pos` 处落下一堆物品。地形线程（重力方块碎裂）和生命线程（死亡掉落）调用。
     /// 一堆装不下时按 `max_stack` 拆开，`delay` 秒内不能被捡起。
     pub fn drop_item(&mut self, pos: [f32; 3], stack: ItemStack, max_stack: u32, delay: f32) {
-        self.loose
+        self.simulation
+            .edit(mw_mod_drops::DROPS_ID)
+            .expect("模块已安装")
+            .loose
             .drops_mut()
             .scatter(pos, stack.item.0, stack.count, max_stack, delay);
     }
 
     /// 世界里全部的掉落物，渲染每帧读一次。
     pub fn loose_items(&self) -> impl Iterator<Item = &ItemDrop> {
-        self.loose.all().iter()
+        self.simulation.state().loose.all().iter()
     }
 }

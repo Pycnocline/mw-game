@@ -108,7 +108,7 @@ impl PowerClient for FluidLink {
             !Arc::ptr_eq(&self.src, &self.dst),
             "FluidLink src and dst cannot alias"
         );
-        let dt = now_ms.saturating_sub(self.line.now_ms());
+        let dt = now_ms.saturating_sub(self.line.elapsed_ms());
         let mut src = write_lock(&self.src);
         let mut dst = write_lock(&self.dst);
         self.line.advance(dt, &mut src, &mut dst);

@@ -1092,6 +1092,9 @@
     { "id": "asm_fractionator_t3", "station": "assembler", "inputs": [{ "item": "fractionator_t2", "count": 1 }, { "item": "iron_plate", "count": 8 }, { "item": "iron_tube", "count": 8 }, { "item": "circuit", "count": 5 }], "output": { "item": "fractionator_t3", "count": 1 }, "time_ms": 12000, "energy": 240 },
     { "id": "asm_smelting_furnace_t1", "station": "assembler", "inputs": [{ "item": "furnace", "count": 1 }, { "item": "iron_plate", "count": 8 }, { "item": "circuit", "count": 2 }], "output": { "item": "smelting_furnace_t1", "count": 1 }, "time_ms": 8000, "energy": 160 },
     { "id": "cable_t0", "station": "workbench", "shapeless": ["cable"], "output": { "item": "cable_t0", "count": 1 } },
-    { "id": "cooling_rack", "station": "workbench", "shapeless": ["iron_plate", "iron_plate", "iron_plate", "iron_tube"], "output": { "item": "cooling_rack", "count": 1 } }
+    { "id": "cooling_rack", "station": "workbench", "shapeless": ["iron_plate", "iron_plate", "iron_plate", "iron_tube"], "output": { "item": "cooling_rack", "count": 1 } },
+    { "id": "kiln_brick", "station": "workbench", "shape": ["CS", "SC"], "key": { "C": "cobble", "S": "sand" }, "output": { "item": "kiln_brick", "count": 2 } },
+    { "id": "kiln_ctrl", "station": "workbench", "shape": ["BCB", "IFI", "BWB"], "key": { "B": "kiln_brick", "C": "circuit", "I": "iron_plate", "F": "furnace", "W": "cable" }, "output": { "item": "kiln_ctrl", "count": 1 } },
+    { "id": "kiln_port", "station": "workbench", "shape": ["BIB", "WWW", "BIB"], "key": { "B": "kiln_brick", "I": "iron_plate", "W": "cable" }, "output": { "item": "kiln_port", "count": 1 } }
  ]
 }

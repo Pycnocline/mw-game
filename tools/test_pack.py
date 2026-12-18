@@ -122,6 +122,20 @@ class PackTests(unittest.TestCase):
                 icon = COMMITTED / "textures" / "item" / (item["key"] + ".png")
                 self.assertTrue(icon.is_file(), item["key"])
 
+    def test_kiln_and_processing_items_resolve_to_block_models_and_indexed_icons(self):
+        blocks = json.loads((COMMITTED / "blocks.json").read_text())["blocks"]
+        index = json.loads((COMMITTED / "models" / "icons.json").read_text())["icons"]
+        textures = {entry["key"]: entry["texture"] for entry in index}
+        for name in ("kiln_ctrl", "kiln_port", "kiln_brick", "cooling_rack",
+                     "smelting_furnace_t1", "water_pump_t1"):
+            self.assertIn("base:" + name, blocks)
+            self.assertEqual(textures["base:" + name], "item/" + name)
+        for name, source in gen_default_pack.ICON_SOURCES.items():
+            self.assertIn("base:" + name, blocks)
+            dest = textures["base:" + name]
+            self.assertEqual((COMMITTED / "textures" / (dest + ".png")).read_bytes(),
+                             (COMMITTED / "textures" / (source + ".png")).read_bytes())
+
     def test_conduit_part_textures_are_fully_opaque(self):
         """Thin 3D boxes must not sample transparent pixels, or the mesh looks hollow."""
         from PIL import Image

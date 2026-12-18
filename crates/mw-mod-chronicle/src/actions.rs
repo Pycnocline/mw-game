@@ -1,6 +1,6 @@
 //! 不从载荷读取外部调用者身份，查询路径不调用写接口。
+use super::views::read_query;
 use super::{Archive, Channel};
-use mw_bridge::{parse_inbound, Parsed, Query};
 use mw_chronicle::{Change, Snapshot};
 use mw_runtime::{sites::parse, valid_id, Writer};
 pub(super) fn valid_name(name: &str) -> bool {
@@ -12,29 +12,13 @@ pub(super) fn valid_name(name: &str) -> bool {
 }
 impl Archive {
     pub fn lookup(&self, who: u64, text: &str) -> Result<Vec<u8>, String> {
-        let Parsed::Query(q) = parse_inbound(text) else {
-            return Err("仅支持单行的只读查询".into());
-        };
-        let (name, item) = match q {
-            Query::BaseStatus { base } => (base, None),
-            Query::Stock { base, item } => (base, Some(item)),
-        };
-        let (id, ch) = self
-            .bases
-            .iter()
-            .find(|(_, c)| c.name == name && c.readers.contains(&who))
-            .ok_or("无查询权限")?;
-        let value = match item {
-            Some(k) if valid_id(&k) => ch.stock.get(&k).copied().unwrap_or(0).to_string(),
-            Some(_) => return Err("物品必须使用稳定名称".into()),
-            None => format!(
-                "{} 已保留 {} 条变更，{} 条投递待确认",
-                ch.name,
-                ch.history.len(*id),
-                ch.pending.len()
-            ),
-        };
-        Ok(value.into_bytes())
+        read_query(text, |name| {
+            self.bases
+                .iter()
+                .find(|(_, c)| c.name == name && c.readers.contains(&who))
+                .map(|(&id, c)| (&c.stock, c.history.len(id), c.pending.len()))
+        })
+        .map(String::into_bytes)
     }
     pub fn host(&mut self, now: u64, text: &str) -> Result<Vec<u8>, String> {
         let words = text.split_ascii_whitespace().collect::<Vec<_>>();

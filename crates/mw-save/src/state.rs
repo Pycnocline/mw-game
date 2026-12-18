@@ -78,7 +78,7 @@ fn encode(bytes: &[u8]) -> Vec<u8> {
     out
 }
 
-fn decode(file: &[u8]) -> Result<Vec<u8>, SaveError> {
+pub(crate) fn decode(file: &[u8]) -> Result<Vec<u8>, SaveError> {
     let bad = |what: &str| SaveError::Corrupt(format!("状态文件：{what}"));
     if file.len() < 8 || &file[..4] != MAGIC {
         return Err(bad("文件头不对"));
@@ -96,8 +96,10 @@ impl StateStore for DirStore {
             return Err(SaveError::Corrupt(format!("域名不合法：{domain}")));
         }
         let path = self.dir().join(format!("state.{domain}.mws"));
-        let Ok(file) = fs::read(&path) else {
-            return Ok(None);
+        let file = match fs::read(&path) {
+            Ok(bytes) => bytes,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(e) => return Err(e.into()),
         };
         decode(&file).map(Some).inspect_err(|e| {
             self.note_problem(format!("{domain}：{e}"));

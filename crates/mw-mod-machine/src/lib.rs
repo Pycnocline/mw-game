@@ -8,12 +8,16 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod circuit;
 mod cmd;
 mod decode;
 mod encode;
+mod steady;
 mod system;
 mod system_cmd;
 mod system_state;
+mod thermal_site;
+pub use thermal_site::ThermalSite;
 mod types;
 mod workshop;
 pub use workshop::Workshop;
@@ -33,12 +37,23 @@ pub const POWER_SOURCE_ID: &str = "base:power";
 pub struct MachineModule {
     strategy: AllocStrategy,
     recipes: Vec<RecipeSpec>,
+    wired: bool,
 }
 
 impl MachineModule {
     /// 以指定供电分配策略与简化配方列表构造加工模块。
     pub fn new(strategy: AllocStrategy, recipes: Vec<RecipeSpec>) -> Self {
-        Self { strategy, recipes }
+        Self {
+            strategy,
+            recipes,
+            wired: false,
+        }
+    }
+
+    /// 全套世界只接受方块电网结算，断网时暂停用电设备。
+    pub fn wired(mut self) -> Self {
+        self.wired = true;
+        self
     }
 }
 
@@ -82,6 +97,8 @@ impl Module for MachineModule {
         )?;
         b.registry().kind("recipe");
         b.registry().ids("recipe", recipe_names)?;
-        b.system(MachineSystem::new(self.strategy, by_id))
+        let mut system = MachineSystem::new(self.strategy, by_id);
+        system.physical = self.wired.then_some(0);
+        b.system(system)
     }
 }

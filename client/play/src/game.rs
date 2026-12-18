@@ -2,18 +2,15 @@ use crate::admin::Admin;
 use crate::arrow_use::arrow_use;
 use crate::blocks::{vault_ores, Hotbar};
 use crate::bucket_use::bucket_use;
-use crate::conduits::Conduits;
-use crate::containers::Containers;
-use crate::industry::Industry;
 use crate::labeler_use::label_request;
 use crate::life::Life;
-use crate::loose::Loose;
 pub use crate::output::FrameOutput;
+use crate::production::{Frame, Production};
 use crate::saving::{self, Saving};
 use crate::survival::{Bindings, Hand, Survival};
-use crate::vault::VaultNet;
 use glam::IVec3;
 use mw_player::{FrameInput, MiningEvent, Player, PlayerConfig, UseAction, WorldView};
+use mw_runtime::local::LocalWorld;
 use mw_scene::voxel::{models::Models, slots::TextureSlots, world_mesh::block_slots};
 use mw_stream::{ChunkStreamer, StreamConfig};
 use mw_world::{
@@ -31,16 +28,11 @@ pub struct VoxelGame {
     hotbar: Hotbar,
     pub(crate) slots: Arc<TextureSlots>,
     pub(crate) models: Models,
-    pub(crate) industry: Industry,
-    pub(crate) vault: VaultNet,
-    pub(crate) conduits: Conduits,
-    pub(crate) containers: Containers,
-    pub(crate) loose: Loose,
+    pub(crate) simulation: LocalWorld<Production>,
     pub(crate) look: crate::look_extra::LookRegistry,
     pub(crate) bindings: Bindings,
     pub(crate) falling: crate::falling::Falling,
     pub(crate) fluids: crate::fluids::Fluids,
-    /// Block ids below this are natural terrain, which no machine module cares about.
     pub(crate) terrain_end: u32,
     pub(crate) saving: Option<Saving>,
     pub(crate) admin: Admin,
@@ -78,6 +70,9 @@ impl VoxelGame {
         let terrain_end = registry.len() as u32;
         register_machine_blocks(&mut registry)?;
         register_vault_blocks(&mut registry)?;
+        for name in mw_mod_structure::KILN_BLOCKS {
+            registry.register(mw_world::BlockDef::solid(name, 0))?;
+        }
         for name in crate::models::apply(&mut registry, models)? {
             eprintln!("资源包有模型但方块表没有：{name}");
         }
@@ -85,15 +80,8 @@ impl VoxelGame {
         let opened = saving::open(save_dir, seed, &registry, palette)?;
         let registry = Arc::new(registry);
         let hotbar = Hotbar::resolve(&*registry)?;
-        let mut industry = Industry::new(&*registry)?.with_wells(opened.seed);
-        if let Some(s) = opened.saving.as_ref() {
-            for problem in s.with_store(|store| industry.load_state(store)) {
-                eprintln!("存档里的工业状态读不出：{problem}");
-            }
-        }
-        let (vault, conduits, containers) =
-            crate::state::load(&*registry, &industry, opened.saving.as_ref());
-        let bindings = Bindings::new(&*registry, industry.items());
+        let simulation = Production::open(&registry, opened.seed, opened.saving.as_ref())?;
+        let bindings = Bindings::new(&*registry, simulation.state().industry.items());
         let player = Player::new(opened.feet, PlayerConfig::default());
         let slots = Arc::new(crate::models::slots(&registry, models)?);
         let mapper = slots.clone();
@@ -107,11 +95,7 @@ impl VoxelGame {
             hotbar,
             slots,
             models: models.clone(),
-            industry,
-            vault,
-            conduits,
-            containers,
-            loose: Loose::open(opened.saving.as_ref()),
+            simulation,
             look: Default::default(),
             bindings,
             falling: Default::default(),
@@ -215,7 +199,10 @@ impl VoxelGame {
             let block = self.streamer.world().block(at);
             self.streamer.world_mut().set_block(at, AIR);
             if let (Some(s), Some(b)) = (survival.as_deref(), block) {
-                self.loose
+                self.simulation
+                    .edit(mw_mod_drops::DROPS_ID)
+                    .expect("模块已安装")
+                    .loose
                     .drop_broken(s.items, s.mode, &self.bindings, b, at);
             }
         }
@@ -234,9 +221,14 @@ impl VoxelGame {
         let mut bench = false;
         if let Some(UseAction::Use(cell)) = out.action {
             let p = pos(cell);
-            opened = Some(p).filter(|&p| self.industry.is_machine(p));
-            chest = Some(p).filter(|&p| self.containers.is_chest(self.streamer.world(), p));
-            opened_vault = Some(p).filter(|&p| self.vault.is_terminal(p));
+            opened = Some(p).filter(|&p| self.simulation.state().industry.is_machine(p));
+            chest = Some(p).filter(|&p| {
+                self.simulation
+                    .state()
+                    .containers
+                    .is_chest(self.streamer.world(), p)
+            });
+            opened_vault = Some(p).filter(|&p| self.simulation.state().vault.is_terminal(p));
             bench = self.streamer.world().block(p) == self.registry().lookup("base:workbench");
         }
         self.times.lap("edit");
@@ -248,25 +240,31 @@ impl VoxelGame {
         self.times.lap("streamer");
         // 世界事件交给工厂，也就不会在队列里累积。
         let events = self.streamer.world_mut().drain_events();
-        self.conduits.on_events(self.streamer.world(), &events);
-        self.times.lap("conduits");
-        let mut drops = self.apply_world_events(&events);
-        self.times.lap("events");
-        drops.extend(self.fall(&events, dt));
-        self.times.lap("fall");
-        self.industry.tick(self.streamer.world(), dt);
-        self.times.lap("industry");
-        if let Some(s) = survival.as_deref_mut() {
-            drops = if s.mode == crate::survival::Mode::Creative {
-                crate::creative::discard_items(drops)
-            } else {
-                self.loose.drop_from_machines(s.items, drops)
-            };
-            notices.extend(self.disk_round(s, out.action, out.target, input.use_pressed));
-        }
-        self.times.lap("disks");
-        self.step_loose(dt, out.camera.eye, survival.as_deref_mut());
-        self.times.lap("loose");
+        let device_events = self.device_events(&events);
+        let mut scene = Frame {
+            streamer: &mut self.streamer,
+            registry: &self.registry,
+            player: &self.player,
+            bindings: &self.bindings,
+            falling: &mut self.falling,
+            fluids: &mut self.fluids,
+            survival: survival.as_deref_mut().map(Survival::borrow_frame),
+            events: &device_events,
+            terrain_events: &events,
+            dt,
+            eye: out.camera.eye,
+            action: out.action,
+            target: out.target,
+            pressed: input.use_pressed,
+            drops: Vec::new(),
+            notices: &mut notices,
+            times: &mut self.times,
+        };
+        self.simulation.advance(
+            std::time::Duration::try_from_secs_f32(dt).unwrap_or_default(),
+            &mut scene,
+        );
+        let drops = scene.drops;
         if let Some(s) = self.saving.as_ref() {
             s.evicted(update.evicted);
         }

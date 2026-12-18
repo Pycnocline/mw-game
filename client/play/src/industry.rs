@@ -1,18 +1,17 @@
 //! 桌面每帧组装。把地形、管线与流体田接到同一个方块工场，旧界面沿用原调用方式。
 use crate::fluid_pipes::FluidPipes;
 use crate::pipes::Pipes;
-use crate::wells::Wells;
 use mw_items::ItemRegistry;
 use mw_machine::{Dropped, Machine};
+use mw_mod_fluidfield::WellSite;
 use mw_mod_machine::Workshop;
 use mw_mod_power::site;
 use mw_world::{BlockPos, BlockRegistry, World, WorldEvent};
-use std::sync::{Arc, RwLock};
 
 pub struct Industry {
     pub(crate) shop: Workshop,
     carry: f64,
-    pub(crate) wells: Option<Arc<RwLock<Wells>>>,
+    pub(crate) wells: Option<WellSite>,
     pub(crate) pipes: Pipes,
     pub(crate) fluid_pipes: FluidPipes,
 }
@@ -33,9 +32,8 @@ impl Industry {
     }
 
     pub fn with_wells(mut self, seed: i64) -> Self {
-        let wells = Arc::new(RwLock::new(Wells::new(seed, self.shop.source_fluids())));
-        self.shop.factory.set_gate(wells.clone());
-        self.wells = Some(wells);
+        let names = self.shop.source_fluids();
+        self.wells = Some(WellSite::install(&mut self.shop.factory, seed, names));
         self
     }
 
@@ -62,7 +60,7 @@ impl Industry {
         self.carry -= whole;
         let ms = whole as u64;
         if let Some(w) = &self.wells {
-            w.write().unwrap_or_else(|e| e.into_inner()).advance(ms);
+            w.settle_to(self.now_ms().saturating_add(ms));
         }
         self.shop.advance(world, ms).expect("游戏时钟只能向前");
     }

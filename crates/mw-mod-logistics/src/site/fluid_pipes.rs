@@ -7,6 +7,7 @@
 
 use super::conduits::Conduits;
 use super::containers::Containers;
+use super::transit::{self, Parked, Payload, Route};
 use mw_logistics::arrow::WithArrows;
 use mw_logistics::client::{FluidLink, Shared};
 use mw_logistics::conduit::Family;
@@ -16,7 +17,7 @@ use mw_logistics::net::{scan, Chain, Ends};
 use mw_logistics::store::Tank;
 use mw_logistics::tier::{Class, Material, PipeRules, Size, TierRules};
 use mw_machine::{Dropped, Factory};
-use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos, World, WorldEvent, CHUNK_SIZE};
+use mw_world::{BlockId, BlockPos, World, WorldEvent};
 use std::collections::BTreeSet;
 use std::sync::{Arc, RwLock};
 
@@ -62,6 +63,7 @@ pub struct FluidPipes {
     runs: Vec<Run>,
     cells: BTreeSet<BlockPos>,
     dirty: bool,
+    parked: Parked<mw_logistics::fluid::FluidLineState>,
 }
 
 impl FluidPipes {
@@ -76,6 +78,7 @@ impl FluidPipes {
             runs: Vec::new(),
             cells: BTreeSet::new(),
             dirty: false,
+            parked: Parked::new(),
         }
     }
 
@@ -98,24 +101,10 @@ impl FluidPipes {
                     self.dirty = true;
                 }
                 WorldEvent::ChunkLoaded(c) => {
-                    self.scan_chunk(world, &is_pipe, c);
+                    transit::scan_chunk(world, c, &mut self.cells, &is_pipe);
                     self.dirty = true;
                 }
                 _ => {}
-            }
-        }
-    }
-
-    fn scan_chunk(&mut self, world: &World, is_pipe: &dyn Fn(BlockId) -> bool, c: ChunkPos) {
-        let o = c.origin();
-        for x in 0..CHUNK_SIZE {
-            for y in 0..CHUNK_SIZE {
-                for z in 0..CHUNK_SIZE {
-                    let p = o.offset([x, y, z]);
-                    if world.block(p).is_some_and(is_pipe) {
-                        self.cells.insert(p);
-                    }
-                }
             }
         }
     }
@@ -191,12 +180,21 @@ impl FluidPipes {
                 .and_then(Option::take);
             let link = match same {
                 Some((_, link)) => link,
-                None => link_for(&run),
+                None => {
+                    let mut link = link_for(&run);
+                    let mut state = self
+                        .parked
+                        .remove(&Route::of(&run.chain))
+                        .unwrap_or_else(|| link.line.capture());
+                    state.now_ms = factory.plant.now_ms().saturating_sub(state.pending_ms);
+                    link.line.restore(state).expect("路径已匹配");
+                    link
+                }
             };
             runs.push(run);
             links.push(link);
         }
-        let mut back = Vec::new();
+        let mut back = transit::release(&mut self.parked, world);
         for (run, mut link) in old.into_iter().flatten() {
             let Some((fluid, ml)) = link.line.drain() else {
                 continue;
@@ -234,23 +232,9 @@ impl FluidPipes {
             .replace(Vec::new(), links);
         back
     }
-
-    /// 在途液体总量（毫升），测试和界面用。
-    pub fn in_transit(&self) -> u32 {
-        self.links
-            .read()
-            .unwrap_or_else(|e| e.into_inner())
-            .fluids
-            .iter()
-            .map(|l| l.line.in_transit())
-            .sum()
-    }
-
-    /// 在跑的线数。
-    pub fn run_count(&self) -> usize {
-        self.runs.len()
-    }
 }
+
+mod fluid_transit;
 
 /// 一端的身份和储罐句柄。机器取第一个输出罐当源、第一个输入罐当目标。
 fn open_end(

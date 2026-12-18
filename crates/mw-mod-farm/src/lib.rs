@@ -52,6 +52,7 @@ impl Module for FarmModule {
         let reg = b.registry();
         reg.kind("block");
         reg.kind("item");
+        reg.ids("item", ["base:fiber".into()])?;
         reg.ids(
             "block",
             system

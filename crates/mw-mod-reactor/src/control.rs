@@ -93,9 +93,19 @@ impl Unit {
                 add(&mut t.booster_ul, c)?;
                 add(&mut t.waste_room_ul, d)?;
             }
-            ("load", [power, coolant], Self::Enriched { load, rate, .. }) => {
+            (
+                "load",
+                [power, coolant],
+                Self::Enriched {
+                    load, rate, limit, ..
+                },
+            ) => {
                 *load = parse(power)?;
                 *rate = parse(coolant)?;
+                // 无负载后将不再预约下一秒，必须在这里清掉此前的限制诊断。
+                if *load == 0 {
+                    *limit = e::Limit::Demand;
+                }
             }
             ("feed", [a, b], Self::Ring { feed, .. }) => {
                 add(&mut feed[0], a)?;

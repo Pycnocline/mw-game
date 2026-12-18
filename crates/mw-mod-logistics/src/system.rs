@@ -4,11 +4,10 @@ use crate::codec::{decode_system, encode_system};
 use crate::types::{ChestDiag, LogisticsSnapshot, TankDiag};
 use crate::{FreightChanged, LOGISTICS_ID};
 use mw_logistics::client::{FluidLink, ItemLink, Shared};
+use mw_logistics::fluid::TICK_MS;
 use mw_logistics::store::{Chest, Tank};
 use mw_logistics::tag::TagMap;
 use mw_logistics::tag_look::TagLooks;
-use mw_logistics::{fluid::TICK_MS, store::Nothing};
-use mw_power::PowerClient;
 use mw_runtime::{Context, Stage, System, Wake};
 use mw_world::BlockPos;
 use std::collections::BTreeMap;
@@ -100,16 +99,6 @@ impl LogisticsSystem {
         }
         moved
     }
-
-    fn settle_items(&mut self, now: u64) {
-        for e in &mut self.item_links {
-            e.link.step(now, &[]);
-        }
-        // 多条线共用箱子时，后运行的一条线可能刚给上游腾出空间或供应库存。
-        for e in &mut self.item_links {
-            e.link.step(now, &[]);
-        }
-    }
 }
 
 impl System for LogisticsSystem {
@@ -140,8 +129,10 @@ impl System for LogisticsSystem {
         let item_due = self
             .item_links
             .iter()
-            .any(|e| e.link.line.next_event_ms() == Some(now));
-        self.settle_items(now);
+            .any(|e| e.link.line.next_event_ms().is_some_and(|t| t <= now));
+        if item_due {
+            self.settle_items(now);
+        }
         let fluid_due = now % TICK_MS == 0;
         let fluid_moved = fluid_due && self.fluid_tick();
         if item_due || fluid_moved {
@@ -154,21 +145,6 @@ impl System for LogisticsSystem {
 
     fn command(&mut self, now_ms: u64, payload: &[u8]) -> Result<Vec<u8>, String> {
         let output = self.exec_cmd(now_ms, payload)?;
-        // 上次到期之后，旧包的步内余量不能计入刚刚加入的库存。
-        for e in &mut self.item_links {
-            let mut dt = now_ms.saturating_sub(e.link.line.now_ms());
-            // 线路可能已堵塞数月，所有包均等待接收。跳过等待时间，
-            // 避免规则库用 u32 表示的单段已耗时间与长时差相加溢出。
-            if dt > u64::from(u32::MAX / 2) && e.link.line.next_event_ms().is_none() {
-                let mut state = e.link.line.capture();
-                state.now_ms = now_ms;
-                e.link.line.restore(state).expect("本线状态");
-                dt = 0;
-            }
-            if dt > 0 {
-                e.link.line.advance(dt, &mut Nothing, &mut Nothing);
-            }
-        }
         self.settle_items(now_ms);
         self.now_ms = now_ms;
         Ok(output)
@@ -186,6 +162,17 @@ impl System for LogisticsSystem {
                 ChestDiag {
                     pos,
                     slots: c.slots().len(),
+                    contents: c
+                        .slots()
+                        .iter()
+                        .map(|s| {
+                            s.map(|v| crate::ItemCount {
+                                item: v.item,
+                                count: v.count,
+                            })
+                        })
+                        .collect(),
+                    limit: entry.stack_limit,
                     total,
                 }
             })
@@ -220,6 +207,29 @@ impl System for LogisticsSystem {
             chest_count: chests.len(),
             tank_count: tanks.len(),
             item_link_count: self.item_links.len(),
+            lines: self
+                .item_links
+                .iter()
+                .map(|line| {
+                    use mw_logistics::belt::Segment;
+                    let spec = if line.fast {
+                        Segment::FAST
+                    } else {
+                        Segment::NORMAL
+                    };
+                    crate::LineView {
+                        from: line.src_pos,
+                        to: line.dst_pos,
+                        ms: spec.service_ms * line.segs as u32,
+                        room: if line.link.line.entry_free() {
+                            spec.packet
+                        } else {
+                            0
+                        },
+                        whitelist: line.link.line.whitelist.clone(),
+                    }
+                })
+                .collect(),
             fluid_link_count: self.fluid_links.len(),
             items_stored,
             items_in_transit,

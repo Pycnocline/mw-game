@@ -60,6 +60,7 @@ fn run_timestamp(
     // 可能一次跳过多个空步。恰在保留期末唤醒的读者仍有本轮机会，
     // 更早到期的通知应与逐步推进时一样，先清除再运行任何阶段。
     expire_events(world, now_ms.saturating_sub(1), tick_ms);
+    crate::joint::run(world, now_ms);
     let mut cursor = 0usize;
     for stage in Stage::ALL {
         let start = cursor;
@@ -184,7 +185,7 @@ fn exec_node(
         dirty: false,
     };
     let wake = node.system.tick(&mut ctx);
-    node.dirty = ctx.dirty;
+    node.dirty |= ctx.dirty;
     node.next_wake = wake;
 }
 

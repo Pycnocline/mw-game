@@ -30,3 +30,6 @@ egui-winit = { version = "0.31.1", default-features = false, features = ["x11"] 
 winit = { version = "0.30.9", default-features = false, features = ["rwh_06", "x11"] }
 glam.workspace = true
 serde_json.workspace = true
+mw-mod-claims = { path = "../../crates/mw-mod-claims" }
+mw-save = { path = "../../crates/mw-save" }
+mw-runtime = { path = "../../crates/mw-runtime" }

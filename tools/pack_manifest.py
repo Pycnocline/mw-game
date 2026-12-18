@@ -21,6 +21,12 @@ from pack_palette import RAMPS, TILE, rgb, save, upscale
 
 FORMAT_VERSION = 1
 
+# Independent kiln parts share existing furnace, masonry and power-port materials.
+KILN_PARTS = {"kiln_ctrl": "smelting_furnace_t1", "kiln_brick": "ruin_brick",
+              "kiln_port": "vault_tunnel_power"}
+
+ICON_SOURCES = {name: "item/" + source for name, source in KILN_PARTS.items()}
+
 
 def dump(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -117,6 +123,8 @@ def blocks():
         "parts": slab_parts("solar_panel_t1_top", "solar_panel_t1_side")}
     for m in MACHINES:  # the 2D faces stay as the fallback; `parts` adds real geometry
         b[m]["parts"] = machine_parts(m)
+    for part, source in KILN_PARTS.items():
+        b[part] = dict(b[source])
     # Flowing fluid blocks (`base:<fluid>_flow1` .. `flow7`) look like their source.
     for fluid in ("water", "lava"):
         if fluid in b:

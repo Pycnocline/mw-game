@@ -39,8 +39,13 @@ impl VoxelGame {
             (def.name.clone(), def.break_ms, flags)
         };
         let item = self.bindings().item_of(block);
-        let machine = self.industry.with_machine(pos, MachineRows::of);
-        let items = self.industry.items();
+        let machine = self
+            .simulation
+            .edit(mw_mod_machine::MACHINE_ID)
+            .expect("模块已安装")
+            .industry
+            .with_machine(pos, MachineRows::of);
+        let items = self.simulation.state().industry.items();
         let title = item.map_or_else(|| readable_name(&id), |i| items.get(i).name.clone());
         let mut rows = vec![
             LookLine::detail(mining_line(break_ms)),
@@ -101,7 +106,7 @@ impl VoxelGame {
             })
             .min_by(|a, b| a.0.total_cmp(&b.0))?
             .1;
-        let items = self.industry.items();
+        let items = self.simulation.state().industry.items();
         let def = items.get(ItemId(d.item));
         let id = format!("base:{}", def.key);
         let rows = vec![

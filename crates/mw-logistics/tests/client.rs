@@ -114,3 +114,28 @@ fn fluid_link_conserves_and_stops_when_full() {
         5_000
     );
 }
+
+#[test]
+fn fluid_client_does_not_count_partial_ticks_twice() {
+    let src = Arc::new(RwLock::new(Tank::new(5000)));
+    src.write().unwrap().fill(1, 1000).unwrap();
+    let mut link = FluidLink {
+        line: FluidLine::new(vec![FluidSegment::tier(0)]),
+        src: src.clone(),
+        dst: Arc::new(RwLock::new(Tank::new(5000))),
+    };
+    for now in [16, 32, 48, 48] {
+        link.step(now, &[]);
+    }
+    assert_eq!(src.read().unwrap().amount(), 1000, "第一刻尚未到期");
+    link.step(50, &[]);
+    assert_eq!(src.read().unwrap().amount(), 950);
+    link.step(64, &[]);
+    assert_eq!(link.next_event_ms(64), Some(100));
+    for now in (65..=1000).step_by(17) {
+        link.step(now, &[]);
+    }
+    link.step(1000, &[]);
+    assert_eq!(link.dst.read().unwrap().amount(), 950);
+    assert_eq!(link.line.in_transit(), 50);
+}

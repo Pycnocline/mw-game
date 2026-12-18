@@ -24,10 +24,13 @@ impl MachineSystem {
                 let (blocked, wait) = status_diag(m.status());
                 let energy = m.energy_used();
                 total_energy += energy;
+                let batches = m.batches();
                 MachineDiag {
                     pos,
                     tier: m.tier(),
-                    running_batches: m.batches().len(),
+                    running_batches: batches.len(),
+                    progress_ms: batches.first().map(|b| b.progress_ms),
+                    eta_ms: self.single_eta(&m),
                     remaining_batches: m.remaining_batches(),
                     energy_used: energy,
                     blocked,
@@ -137,6 +140,17 @@ impl MachineSystem {
 
     pub(crate) fn decode_state(&self, bytes: &[u8]) -> Result<Self, String> {
         let d = decode(bytes)?;
+        let mut cells = std::collections::BTreeSet::new();
+        if !d
+            .machines
+            .iter()
+            .map(|e| e.pos)
+            .chain(d.furnaces.iter().map(|e| e.pos))
+            .chain(d.racks.iter().map(|e| e.pos))
+            .all(|p| cells.insert(p))
+        {
+            return Err("设备在存档中重叠".into());
+        }
         let initial_watts = d.ext_granted.unwrap_or(d.power_supply);
         let mut plant = Self::rebuild_plant(self.strategy, initial_watts, d.now_ms);
         let mut machines = BTreeMap::new();
@@ -200,6 +214,7 @@ impl MachineSystem {
             furnaces,
             racks,
             now_ms: d.now_ms,
+            physical: self.physical.map(|_| d.now_ms),
             power_supply: d.power_supply,
             external_power: d.ext_avail.zip(d.ext_granted),
             structures_formed: d.formed,

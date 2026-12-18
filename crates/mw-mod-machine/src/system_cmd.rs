@@ -9,9 +9,17 @@ use mw_machine::{
 use std::sync::{Arc, RwLock};
 
 impl MachineSystem {
+    fn occupied(&self, pos: mw_world::BlockPos) -> bool {
+        self.machines.contains_key(&pos)
+            || self.furnaces.contains_key(&pos)
+            || self.racks.contains_key(&pos)
+    }
     pub(crate) fn apply_cmd(&mut self, now_ms: u64, cmd: MachineCmd) -> Result<Vec<u8>, String> {
         match cmd {
             MachineCmd::Power(watts) => {
+                if self.physical.is_some() {
+                    return Err("方块机组必须通过接线供电".into());
+                }
                 self.power_supply = watts;
                 self.external_power = None;
                 self.plant.grid_mut().set_free_output(0, watts);
@@ -23,7 +31,7 @@ impl MachineSystem {
                 slots,
                 cap,
             } => {
-                if self.machines.contains_key(&pos) {
+                if self.occupied(pos) {
                     return Err("该位置已存在机器".into());
                 }
                 let mut port = default_port();
@@ -95,7 +103,7 @@ impl MachineSystem {
                 duration_ms,
                 power,
             } => {
-                if self.furnaces.contains_key(&pos) {
+                if self.occupied(pos) {
                     return Err("该位置已存在熔炉".into());
                 }
                 let spec = FurnaceSpec {
@@ -144,7 +152,7 @@ impl MachineSystem {
                 slots,
                 cool_ms,
             } => {
-                if self.racks.contains_key(&pos) {
+                if self.occupied(pos) {
                     return Err("该位置已存在冷却架".into());
                 }
                 let mut rack = CoolingRack::new(slots, cool_ms);

@@ -41,6 +41,11 @@ impl Plant {
         }
     }
 
+    /// Next stable machine id. A reconstructed line must preserve future command receipts.
+    pub fn next_machine_id(&self) -> usize {
+        self.next_id
+    }
+
     pub fn add_machine(&mut self, machine: Machine) -> usize {
         let id = self.next_id;
         self.next_id += 1;

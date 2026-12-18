@@ -70,9 +70,9 @@ impl FluidLine {
         self.fluid
     }
 
-    /// Next tick boundary while anything moves or could move.
+    /// Absolute next tick boundary. The clock counts complete ticks only.
     pub fn next_event_ms(&self) -> Option<u64> {
-        (self.in_transit() > 0).then_some(self.now_ms + TICK_MS - self.pending_ms)
+        (self.in_transit() > 0).then(|| self.now_ms.saturating_add(TICK_MS))
     }
 
     /// How full each segment is, in thousandths of its capacity.
@@ -90,6 +90,11 @@ impl FluidLine {
 
     pub fn now_ms(&self) -> u64 {
         self.now_ms
+    }
+
+    /// The host has already paid this much time, including the partial tick.
+    pub(crate) fn elapsed_ms(&self) -> u64 {
+        self.now_ms.saturating_add(self.pending_ms)
     }
 
     pub fn advance(&mut self, dt: u64, src: &mut Tank, dst: &mut Tank) {

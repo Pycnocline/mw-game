@@ -6,6 +6,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+serde_json.workspace = true
 mw-runtime.workspace = true
 mw-mod-power.workspace = true
 mw-save.workspace = true
@@ -40,5 +41,7 @@ mw-mod-worldext = { path = "../../crates/mw-mod-worldext" }
 mw-content.workspace = true
 mw-bench.workspace = true
 mw-worldgen.workspace = true
+mw-survey.workspace = true
+mw-fluidfield.workspace = true
 mw-power.workspace = true
 rayon = "1"

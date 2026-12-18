@@ -62,8 +62,18 @@ fn next_num<T: FromStr>(
         .ok_or_else(|| format!("参数 {name} 缺失或非法"))
 }
 
+pub(crate) fn check_pos(pos: BlockPos) -> Result<BlockPos, String> {
+    if [pos.x, pos.y, pos.z]
+        .iter()
+        .any(|x| x.unsigned_abs() > 30_000_000)
+    {
+        return Err("设备坐标越界".into());
+    }
+    Ok(pos)
+}
+
 fn next_pos(parts: &mut std::str::SplitAsciiWhitespace<'_>) -> Result<BlockPos, String> {
-    Ok(BlockPos::new(
+    check_pos(BlockPos::new(
         next_num(parts, "x")?,
         next_num(parts, "y")?,
         next_num(parts, "z")?,

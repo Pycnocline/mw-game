@@ -1,6 +1,9 @@
 //! 世界运行实例：装配系统、调度步进、命令提交、快照只读视图、确定性摘要与持久化。
 
 mod exec;
+mod steady;
+
+pub use steady::{SteadyContext, SteadySpan};
 
 use crate::command::{CommandError, CommandLog, Lookup, RawCmd, Receipt};
 use crate::context::{Event, Views};
@@ -43,6 +46,8 @@ pub enum RunError {
 
 /// 持有全部状态、注册表、调度计划与命令账本的唯一权威世界实例。
 pub struct World {
+    pub(crate) guards: Vec<crate::joint::Guard>,
+    pub(crate) joints: Vec<crate::joint::Joint>,
     pub(crate) cfg: WorldConfig,
     pub(crate) now_ms: u64,
     pub(crate) registry: Registry,
@@ -83,6 +88,8 @@ impl World {
         }
         Ok(Self {
             cfg: b.cfg,
+            joints: Vec::new(),
+            guards: Vec::new(),
             now_ms: 0,
             registry,
             migrations: b.migrations,
@@ -172,25 +179,33 @@ impl World {
             Lookup::Conflict => return Err(CommandError::Conflict),
             Lookup::Miss => {}
         }
+        let actual = self
+            .revision(&cmd.target)
+            .ok_or_else(|| CommandError::UnknownTarget(cmd.target.clone()))?;
+        if cmd.expected_revision != actual {
+            return Err(CommandError::Stale {
+                expected: cmd.expected_revision,
+                actual,
+            });
+        }
+        for guard in &self.guards {
+            guard(self, &cmd).map_err(CommandError::Rejected)?;
+        }
+        let committed = crate::joint::between_ticks(self, &cmd)?;
         let tick_ms = u64::from(self.cfg.tick_ms);
         let target_node = self
             .batches
             .iter_mut()
             .flat_map(|b| b.nodes.iter_mut())
             .find(|n| n.name == cmd.target)
-            .ok_or_else(|| CommandError::UnknownTarget(cmd.target.clone()))?;
-
-        if cmd.expected_revision != target_node.revision {
-            return Err(CommandError::Stale {
-                expected: cmd.expected_revision,
-                actual: target_node.revision,
-            });
-        }
-        let output = target_node
-            .system
-            .command_as(cmd.player, self.now_ms, &cmd.payload)
-            .map_err(CommandError::Rejected)?;
-
+            .expect("已核对系统和修订");
+        let output = match committed {
+            Some(output) => output,
+            None => target_node
+                .system
+                .command_as(cmd.player, self.now_ms, &cmd.payload)
+                .map_err(CommandError::Rejected)?,
+        };
         target_node.revision += 1;
         let now = self.now_ms;
         let next_tick = || now.checked_add(tick_ms - now % tick_ms);

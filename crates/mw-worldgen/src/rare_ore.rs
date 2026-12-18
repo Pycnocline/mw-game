@@ -11,6 +11,7 @@ use crate::caves::CaveStage;
 use crate::generator::{GenCtx, Stage};
 use crate::hash::{below, hash3};
 use crate::palette::BlockId;
+use mw_world::BlockRegistry;
 
 /// 矿团半径上限（格）。大于此值的矿团会被相邻区块漏掉。
 pub const MAX_RADIUS: i64 = 3;
@@ -26,6 +27,32 @@ pub struct RareOre {
     pub permille: u64,
     /// 矿团半径（格），1 到 [`MAX_RADIUS`]。
     pub radius: i64,
+}
+
+/// 晶体网络的两种矿：共振晶矿在中深层，充能共振晶矿更深更稀有。
+/// 方块由 `register_vault_blocks` 登记，这里按名称查编号。
+pub fn vault_ores(registry: &dyn BlockRegistry) -> Result<Vec<RareOre>, String> {
+    let find = |name: &str| {
+        registry
+            .lookup(name)
+            .ok_or_else(|| format!("方块表里没有 {name}"))
+    };
+    Ok(vec![
+        RareOre {
+            block: find("base:vault_ore_resonite")?,
+            y_min: 8,
+            y_max: 44,
+            permille: 90,
+            radius: 2,
+        },
+        RareOre {
+            block: find("base:vault_ore_resonite_charged")?,
+            y_min: 4,
+            y_max: 22,
+            permille: 25,
+            radius: 2,
+        },
+    ])
 }
 
 /// 矿团中心。`None` 表示这个单元没有此矿的矿团。

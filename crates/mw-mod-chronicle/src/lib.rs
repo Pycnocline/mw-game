@@ -9,10 +9,12 @@
 mod actions;
 mod persist;
 mod queue;
+mod views;
 use mw_bridge::Outbox;
 use mw_chronicle::Chronicle;
 use mw_runtime::{BuildError, Builder, Context, Module, System, Wake};
 use std::collections::{BTreeMap, BTreeSet};
+pub use views::BaseView;
 /// 世界年表和消息队列的共同存档域。
 pub const CHRONICLE_ID: &str = "base:chronicle";
 /// 安装年表、权限表和外部通道。
@@ -67,11 +69,12 @@ pub struct ChannelView {
     /// 重试耗尽后仍未确认的条数。
     pub expired: u64,
 }
-/// 按基地编号查找诊断信息。
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// 按基地编号查找诊断信息。对外只导出认证账户可见的年表。
+#[derive(Clone, PartialEq, Eq)]
 pub struct ChronicleSnapshot {
     /// 各基地独立限流和重试。
     pub bases: BTreeMap<u32, ChannelView>,
+    private: BTreeMap<u32, views::Private>,
 }
 #[derive(Default)]
 struct Archive {
@@ -154,7 +157,12 @@ impl System for Archive {
                 )
             })
             .collect();
-        ChronicleSnapshot { bases }
+        let private = self
+            .bases
+            .iter()
+            .map(|(&id, ch)| (id, views::Private::project(id, ch)))
+            .collect();
+        ChronicleSnapshot { bases, private }
     }
     fn save(&self) -> Vec<u8> {
         self.encode()

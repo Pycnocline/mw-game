@@ -13,6 +13,7 @@ mod clock;
 mod death;
 mod exec;
 mod exec_diet;
+mod home;
 mod hud;
 mod keys;
 mod map_draw;
@@ -34,6 +35,7 @@ pub struct Overlay {
     pub chat: Chat,
     pub clock: DayClock,
     pub waypoints: Waypoints,
+    waypoints_ready: bool,
     /// F1 隐藏全部 HUD。
     pub shown: bool,
     /// F3 调试信息。
@@ -60,10 +62,11 @@ pub struct Overlay {
 
 impl Overlay {
     pub fn new(world: Option<PathBuf>) -> Self {
-        Self {
+        let mut out = Self {
             chat: Chat::default(),
             clock: DayClock::default(),
-            waypoints: persist::load(world.as_deref()),
+            waypoints: Waypoints::default(),
+            waypoints_ready: false,
             shown: true,
             debug: false,
             probe_panel: false,
@@ -78,7 +81,15 @@ impl Overlay {
             swallow: false,
             death_cause: None,
             sfx: crate::sfx::Sfx::default(),
+        };
+        match home::load(out.world.as_deref()) {
+            Ok(points) => {
+                out.waypoints = points;
+                out.waypoints_ready = true;
+            }
+            Err(e) => out.say_fail(format!("家与路标未载入，保留原档。{e}")),
         }
+        out
     }
 
     /// 聊天框或全屏地图打开着：鼠标要释放，按键归它们。
@@ -92,13 +103,15 @@ impl Overlay {
     }
 
     pub fn save(&self) {
-        persist::save(self.world.as_deref(), &self.waypoints);
+        self.save_waypoints();
         persist::save_map(self.world.as_deref(), &self.cache);
     }
 
     /// 路标改动只存路标，不重写整张地图。
     pub(crate) fn save_waypoints(&self) {
-        persist::save(self.world.as_deref(), &self.waypoints);
+        if self.waypoints_ready {
+            persist::save(self.world.as_deref(), &self.waypoints);
+        }
     }
 
     /// 生命状态和重生点跟着世界存、读。

@@ -9,7 +9,9 @@
 
 mod codec;
 mod registered;
+mod site;
 mod system;
+pub use site::WellSite;
 
 use mw_fluidfield::{Field, FieldMap, Ledger};
 use mw_machine::{FluidId, SourceGate};

@@ -1,0 +1,8 @@
+/* 年表与库存查询。 */
+form, label { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+input, button { padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+input { background: var(--bg); color: var(--fg); min-width: 0; max-width: 100%; }
+button { background: var(--ok); color: var(--bg); cursor: pointer; font-weight: 600; }
+section, table { margin-top: 16px; }
+output { color: var(--ok); }
+#status { color: var(--dim); }

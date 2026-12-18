@@ -7,7 +7,7 @@
 
 mod blocks;
 mod grid;
-pub use blocks::{BlockPowerModule, PowerChanged, PowerReading, BLOCK_POWER_ID};
+pub use blocks::{BlockPowerModule, Blocks, PowerChanged, PowerReading, BLOCK_POWER_ID};
 pub mod site;
 
 use grid::{grid, Consumers, LOADS, RATING, SOURCES};
@@ -98,6 +98,28 @@ impl System for PowerSystem {
         self.clients.settle(ctx.now_ms());
         ctx.changed();
         Wake::EveryTick
+    }
+
+    fn steady_span(&self, ctx: &mw_runtime::SteadyContext<'_>) -> Option<mw_runtime::SteadySpan> {
+        // 固定电网只有外部命令会改变分配。无负载时下一步会休眠，交还正常调度。
+        (self.clients.granted != 0 && self.clients.settled_ms == ctx.now_ms()).then_some(
+            mw_runtime::SteadySpan {
+                period_ms: ctx.tick_ms(),
+                max_cycles: (u64::MAX - ctx.now_ms()) / ctx.tick_ms(),
+            },
+        )
+    }
+
+    fn steady_after(&self, ctx: &mw_runtime::SteadyContext<'_>, ms: u64) -> Option<Self> {
+        let mut next = Self::new(
+            self.strategy,
+            self.supply,
+            self.clients.demand,
+            self.clients.settled_ms,
+            self.clients.delivered,
+        );
+        next.clients.settle(ctx.now_ms().checked_add(ms)?);
+        Some(next)
     }
 
     fn command(&mut self, now_ms: u64, payload: &[u8]) -> Result<Vec<u8>, String> {

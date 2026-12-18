@@ -71,6 +71,8 @@ impl<S: Site> Entry<S> {
 
 /// 一条玩法线的方块组件表、绝对时间队列与快照缓存。
 pub struct Sites<S: Site> {
+    reads: &'static [&'static str],
+    sample: Option<fn(&mut S, &Context<'_>) -> bool>,
     seed: u64,
     cells: BTreeMap<BlockPos, Entry<S>>,
     queue: BTreeSet<(u64, BlockPos)>,
@@ -82,10 +84,22 @@ impl<S: Site> Sites<S> {
     pub fn new(seed: u64) -> Self {
         Self {
             seed,
+            reads: &[],
+            sample: None,
             cells: BTreeMap::new(),
             queue: BTreeSet::new(),
             views: BTreeMap::new(),
         }
+    }
+    /// 到期时先读取声明过的上游快照，再按相同毫秒结算本站。读者在存档恢复后保持装配。
+    pub fn observing(
+        mut self,
+        reads: &'static [&'static str],
+        sample: fn(&mut S, &Context<'_>) -> bool,
+    ) -> Self {
+        self.reads = reads;
+        self.sample = Some(sample);
+        self
     }
     fn wake(&self) -> Wake {
         self.queue.first().map_or(Wake::Idle, |(t, _)| Wake::At(*t))
@@ -111,6 +125,9 @@ impl<S: Site> System for Sites<S> {
     fn version(&self) -> u32 {
         S::VERSION
     }
+    fn reads(&self) -> &[&'static str] {
+        self.reads
+    }
     fn first_wake(&self) -> Wake {
         self.wake()
     }
@@ -125,7 +142,10 @@ impl<S: Site> System for Sites<S> {
             }
             self.queue.pop_first();
             let row = self.cells.get_mut(&p).expect("队列只包含已安装的站点");
-            if row.state.advance(row.at, t, self.seed) {
+            let changed = self
+                .sample
+                .is_some_and(|sample| sample(&mut row.state, ctx));
+            if row.state.advance(row.at, t, self.seed) || changed {
                 self.views.insert(p, Arc::new(row.state.view()));
                 ctx.changed();
                 ctx.emit(SiteChanged {
@@ -197,6 +217,8 @@ impl<S: Site> System for Sites<S> {
         }
         let mut r = Reader::new(bytes);
         let mut out = Self::new(self.seed);
+        out.reads = self.reads;
+        out.sample = self.sample;
         for _ in 0..r.u32()? {
             let p = BlockPos::new(r.i32()?, r.i32()?, r.i32()?);
             if out.cells.contains_key(&p) {

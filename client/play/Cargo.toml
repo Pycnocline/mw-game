@@ -6,6 +6,8 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+mw-runtime = { path = "../../crates/mw-runtime" }
+mw-mod-structure = { path = "../../crates/mw-mod-structure" }
 mw-mod-vault = { path = "../../crates/mw-mod-vault" }
 mw-mod-fluidfield = { path = "../../crates/mw-mod-fluidfield" }
 mw-mod-logistics = { path = "../../crates/mw-mod-logistics" }

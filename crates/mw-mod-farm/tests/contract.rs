@@ -98,3 +98,77 @@ fn cross_is_stable_and_persists() {
         assert_eq!(*baseline.get_or_insert(w.digest()), w.digest());
     }
 }
+
+#[test]
+fn independent_wild_spots_regrow_withdraw_and_reload_at_due_time() {
+    let mut w = world(1);
+    for name in ["base:fiber", "base:produce_berry"] {
+        assert!(w.handle("item", name).is_some());
+    }
+    assert!(submit(&mut w, 1, "wild fiber"));
+    assert!(submit(&mut w, 2, "wild berry"));
+    assert_eq!(view(&w).ready_at, [600_000, 900_000]);
+    assert_eq!(view(&w).outputs["base:fiber"], 2);
+    assert!(submit(&mut w, 3, "take base:fiber 1"));
+    let before = w.digest();
+    assert!(!submit(&mut w, 4, "take base:fiber 2"));
+    assert_eq!(before, w.digest());
+    w.advance(600_000).unwrap();
+    assert!(submit(&mut w, 5, "wild berry"));
+    w.advance(299_999).unwrap();
+    let mut save = MemoryStore::default();
+    w.save(&mut save).unwrap();
+    let mut resumed = world(8);
+    resumed.load(&mut save).unwrap();
+    for w in [&mut w, &mut resumed] {
+        let before = w.digest();
+        assert!(!submit(w, 6, "wild fiber"));
+        assert_eq!(before, w.digest());
+        w.advance(1).unwrap();
+        assert!(submit(w, 7, "wild fiber"));
+        assert_eq!(view(w).ready_at, [1_200_000, 1_800_000]);
+        assert_eq!(view(w).outputs["base:fiber"], 3);
+        assert!(submit(w, 8, "take base:fiber 3"));
+        assert!(submit(w, 9, "take base:produce_berry 6"));
+        assert!(view(w).outputs.is_empty());
+    }
+    assert_eq!(w.digest(), resumed.digest());
+}
+
+#[test]
+fn harvest_a_cross_and_replenish_a_blocked_greenhouse() {
+    let mut w = world(1);
+    for (op, text) in [
+        "plant 0 base:crop_wheat",
+        "plant 2 base:crop_rye",
+        "cross 1",
+        "greenhouse 3 base:crop_wheat 4",
+        "supply 1 200",
+    ]
+    .iter()
+    .enumerate()
+    {
+        assert!(submit(&mut w, op as u64 + 1, text));
+    }
+    w.advance(12_000_000).unwrap();
+    let child = view(&w).plots[&1].clone();
+    assert_eq!(child.state, PlotState::Mature);
+    assert_eq!(view(&w).slots[&3].1, None);
+    assert_eq!(view(&w).outputs["base:produce_wheat"], 6);
+    assert!(submit(&mut w, 6, "take base:produce_wheat 6"));
+    assert!(submit(&mut w, 7, "harvest 1"));
+    assert_eq!(view(&w).plots[&1].traits, child.traits);
+    assert!(matches!(
+        view(&w).plots[&1].state,
+        PlotState::Growing { .. }
+    ));
+    let product = child.id.replace("base:crop_", "base:produce_");
+    let count = view(&w).outputs[&product];
+    assert!(count > 0);
+    assert!(submit(&mut w, 8, &format!("take {product} {count}")));
+    assert!(submit(&mut w, 9, "supply 1 200"));
+    assert_eq!(view(&w).slots[&3].1, Some(12_054_546));
+    w.advance(218_184).unwrap();
+    assert_eq!(view(&w).outputs["base:produce_wheat"], 7);
+    assert_eq!(view(&w).stock.water_micro, 0);
+}

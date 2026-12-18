@@ -1,6 +1,7 @@
 //! 工厂使用底座同一份井口系统。流体名称与来源闸门由工厂装配。
 
-pub(crate) use mw_mod_fluidfield::{Wells, DOMAIN};
+#[cfg(test)]
+use mw_mod_fluidfield::Wells;
 
 #[cfg(test)]
 mod tests {

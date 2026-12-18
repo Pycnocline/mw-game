@@ -78,11 +78,18 @@ pub trait Module: Send + Sync + 'static {
 /// 已选择的模块和可选共享工作线程池。
 #[derive(Default)]
 pub struct ModuleSet {
+    guards: Vec<crate::joint::Guard>,
+    pub(crate) joints: Vec<crate::joint::Joint>,
     modules: Vec<Box<dyn Module>>,
     disabled: BTreeSet<String>,
     pool: Option<Arc<rayon::ThreadPool>>,
 }
 impl ModuleSet {
+    /// 在新命令落账前核对多个系统的已提交快照，重复交付仍直接返回原回执。
+    pub fn guard(&mut self, guard: fn(&World, &crate::RawCmd) -> Result<(), String>) {
+        self.guards.push(guard);
+    }
+
     /// 创建空模块集。
     pub fn new() -> Self {
         Self::default()
@@ -153,7 +160,13 @@ impl ModuleSet {
             m.build(&mut b)?;
             b.modules.insert(id, m.version());
         }
-        World::new(b, self.pool.clone())
+        for joint in &self.joints {
+            joint.validate(&mut b.nodes)?;
+        }
+        let mut world = World::new(b, self.pool.clone())?;
+        world.joints.clone_from(&self.joints);
+        world.guards.clone_from(&self.guards);
+        Ok(world)
     }
 }
 

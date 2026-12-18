@@ -78,7 +78,14 @@ def _paint(c, shape):
             c.rect(*shape[i + 1:i + 5], color)
             i += 5
         else:
-            c.poly(shape[i + 1], color)
+            points = shape[i + 1]
+            c.poly(points, color)
+            # At native size both corners of a narrow diagonal cap may truncate
+            # to one grid point. The polygon rasterizer's corner join then varies
+            # with floating-point contraction. Include the rounded cap explicitly.
+            a, b = points[:2]
+            if not c.hd and a != b and tuple(map(int, a)) == tuple(map(int, b)):
+                c.line(a, tuple(map(round, b)), 1, color)
             i += 2
 
 

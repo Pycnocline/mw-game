@@ -31,7 +31,7 @@ pub(crate) fn default_port() -> Port {
 }
 
 fn read_pos(r: &mut Reader<'_>) -> Result<BlockPos, String> {
-    Ok(BlockPos::new(
+    crate::cmd::check_pos(BlockPos::new(
         r.u32()? as i32,
         r.u32()? as i32,
         r.u32()? as i32,

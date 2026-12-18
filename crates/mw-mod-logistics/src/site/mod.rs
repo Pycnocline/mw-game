@@ -7,6 +7,7 @@ mod fluid_pipes;
 mod pipes;
 pub(crate) mod tanks;
 mod tanks_save;
+mod transit;
 
 pub use conduits::{Conduits, LabelerAction};
 pub use containers::{Containers, CHEST_SLOTS};

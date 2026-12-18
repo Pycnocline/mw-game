@@ -23,6 +23,29 @@ pub struct NoSteady;
 
 impl SteadyOracle for NoSteady {}
 
+/// 仅接受底座为当前完整世界证明的稳态，由每个参与系统独立给出批量结果。
+#[derive(Clone, Copy, Debug, Default)]
+pub struct RuntimeSteady;
+
+impl SteadyOracle for RuntimeSteady {
+    fn steady_run(&self, world: &World, now_ms: u64) -> Option<SteadyRun> {
+        if world.now_ms() != now_ms {
+            return None;
+        }
+        let span = world.steady_span()?;
+        Some(SteadyRun {
+            period_ms: span.period_ms,
+            max_cycles: span.max_cycles,
+        })
+    }
+
+    fn skip_steady(&mut self, world: &mut World, run: SteadyRun, cycles: u64) -> bool {
+        run.period_ms
+            .checked_mul(cycles)
+            .is_some_and(|ms| world.skip_steady(ms))
+    }
+}
+
 /// 将 [`World`] 适配为 [`Settleable`] 的离线追帧桥梁。
 pub struct WorldCatchUp<'a, O: SteadyOracle = NoSteady> {
     world: &'a mut World,
@@ -31,6 +54,8 @@ pub struct WorldCatchUp<'a, O: SteadyOracle = NoSteady> {
     error: Option<RunError>,
     steady_jumps: u64,
     fallback_steps: u64,
+    // 单步调用驱动时，准备阶段拒绝的跳算只能消耗一次普通事件。
+    single_step: bool,
 }
 
 impl<'a, O: SteadyOracle> WorldCatchUp<'a, O> {
@@ -43,6 +68,7 @@ impl<'a, O: SteadyOracle> WorldCatchUp<'a, O> {
             error: None,
             steady_jumps: 0,
             fallback_steps: 0,
+            single_step: false,
         }
     }
 
@@ -98,10 +124,16 @@ impl<O: SteadyOracle> Settleable for WorldCatchUp<'_, O> {
             self.steady_jumps += 1;
             return;
         }
-        let Some(delta) = run.period_ms.checked_mul(cycles) else {
+        let Some(mut delta) = run.period_ms.checked_mul(cycles) else {
             self.error = Some(RunError::ClockOverflow);
             return;
         };
+        if self.single_step {
+            let now = self.world.now_ms();
+            if let Some(next) = self.next_event_ms(now) {
+                delta = delta.min(next - now);
+            }
+        }
         if let Err(err) = self.world.advance(delta) {
             self.error = Some(err);
         } else {
@@ -144,10 +176,26 @@ pub fn catch_up_world<O: SteadyOracle>(
     let from_ms = world.now_ms();
     let (target_ms, dormant) = policy.settle_target(last_active_ms, to_ms);
     let mut adapter = WorldCatchUp::new(world, oracle);
-    let progress =
-        fast_forward(&mut adapter, from_ms, target_ms, budget).map_err(CatchUpError::Settle)?;
-    if let Some(err) = adapter.take_error() {
-        return Err(CatchUpError::Run(err));
+    // 规则库的 skip_steady 没有返回值，驱动器会假定整段已经执行。各系统
+    // 仍可能在准备阶段拒绝，故按单步预算调用，并以底座实际提交的时钟为准。
+    adapter.single_step = true;
+    let mut progress = Progress {
+        reached_ms: from_ms,
+        done: from_ms >= target_ms,
+        steps: 0,
+    };
+    while !progress.done && progress.steps < budget {
+        let at_ms = progress.reached_ms;
+        fast_forward(&mut adapter, at_ms, target_ms, 1).map_err(CatchUpError::Settle)?;
+        if let Some(err) = adapter.take_error() {
+            return Err(CatchUpError::Run(err));
+        }
+        progress.reached_ms = adapter.world.now_ms();
+        if progress.reached_ms <= at_ms {
+            return Err(CatchUpError::Settle(SettleError::Stuck { at_ms }));
+        }
+        progress.steps += 1;
+        progress.done = progress.reached_ms >= target_ms;
     }
     Ok(CatchUpOutcome {
         progress,

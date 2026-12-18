@@ -3,8 +3,11 @@
 #![forbid(unsafe_code)]
 
 mod args;
+mod bridge;
 mod log;
+mod offline;
 mod scale;
+mod terrain;
 mod wiring;
 
 use args::Options;
@@ -34,6 +37,9 @@ fn run() -> Result<(), String> {
         return Ok(());
     };
     if let Some(filter) = &opts.bench {
+        if filter == "industry" {
+            return wiring::industry::run();
+        }
         if filter == "scale" {
             return scale::run();
         }
@@ -49,13 +55,21 @@ fn run() -> Result<(), String> {
     let seed = store
         .as_ref()
         .map_or_else(|| opts.seed.unwrap_or(1), |s| s.meta().seed as u64);
+    let terrain = opts
+        .gameplay
+        .then(|| terrain::Terrain::open(seed, opts.load.as_deref(), store.as_ref()))
+        .transpose()?;
     let mut modules = ModuleSet::new();
     modules.add(PowerModule::new(opts.strategy));
     if opts.gameplay {
-        wiring::extend(&mut modules, opts.shards.as_deref())?;
+        wiring::extend(&mut modules, opts.shards.as_deref(), terrain.as_ref())?;
+    } else if opts.line {
+        wiring::line(&mut modules);
     }
     for id in &opts.disabled {
-        if !wiring::known(id, opts.gameplay) {
+        if !(wiring::known(id, opts.gameplay)
+            || opts.line && matches!(id.as_str(), "base:machine" | "base:settle"))
+        {
             return Err(format!("未装配的模块 {id}"));
         }
         modules.disable(id);
@@ -73,21 +87,41 @@ fn run() -> Result<(), String> {
             println!("kept={name}");
         }
     }
-    replay(&mut world, &opts)?;
+    if let Some(t) = &terrain {
+        t.import_home(&mut world)?;
+    }
+    let mut delivery_error = None;
+    replay(&mut world, &opts, terrain.as_ref(), &mut delivery_error)?;
+    if let Some(to) = opts.offline_to {
+        offline::run(&mut world, to, opts.offline_budget)?;
+    }
+    deliver(&mut world, &opts, &mut delivery_error);
     if let Some(dir) = &opts.save {
         let mut output = match store {
             Some(input) if opts.load.as_ref() == Some(dir) => input,
+            Some(input) if terrain.is_some() => input
+                .fork_terrain(dir, terrain.as_ref().expect("地形已装配").blocks())
+                .map_err(|e| format!("另存地形失败，{e}"))?,
             _ => {
                 let meta = WorldMeta {
                     seed: seed as i64,
                     ..WorldMeta::default()
                 };
-                DirStore::create(dir, &registry, meta).map_err(|e| format!("创建存档失败，{e}"))?
+                let (blocks, meta) = terrain
+                    .as_ref()
+                    .map_or((&registry, meta), |t| (t.blocks(), t.metadata()));
+                DirStore::create(dir, blocks, meta).map_err(|e| format!("创建存档失败，{e}"))?
             }
         };
         world
             .save(&mut output)
             .map_err(|e| format!("写档失败，{e:?}"))?;
+        if let Some(t) = &terrain {
+            t.save(&world, &mut output, dir)?;
+        }
+    }
+    if let Some(t) = &terrain {
+        t.report(&world);
     }
     println!("seed={seed} now_ms={}", world.now_ms());
     if let Some((revision, snap)) = world.snapshot::<PowerSnapshot>() {
@@ -96,11 +130,45 @@ fn run() -> Result<(), String> {
             snap.available, snap.requested, snap.granted, snap.delivered
         );
     }
+    if let Some((_, line)) = world.snapshot::<mw_mod_machine::MachineSnapshot>() {
+        for m in &line.machines {
+            println!(
+                "machine={},{},{} input={} output={} progress_ms={:?} eta_ms={:?} energy_mu={}",
+                m.pos.x,
+                m.pos.y,
+                m.pos.z,
+                m.input_total,
+                m.output_total,
+                m.progress_ms,
+                m.eta_ms,
+                m.energy_used
+            );
+        }
+    }
     println!("digest={:016x}", world.digest());
+    if let Some(message) = delivery_error {
+        return Err(message);
+    }
+    if let Some(port) = opts.console {
+        bridge::serve(&world, port)?;
+    }
     Ok(())
 }
 
-fn replay(world: &mut World, opts: &Options) -> Result<(), String> {
+fn deliver(world: &mut World, opts: &Options, error: &mut Option<String>) {
+    if error.is_none() {
+        if let Some(dir) = &opts.bridge_dir {
+            *error = bridge::deliver(world, dir).err();
+        }
+    }
+}
+
+fn replay(
+    world: &mut World,
+    opts: &Options,
+    terrain: Option<&terrain::Terrain>,
+    delivery_error: &mut Option<String>,
+) -> Result<(), String> {
     let first_step = world.now_ms() / u64::from(TICK_MS);
     let mut entries = log::read(opts.log.as_deref(), first_step)?
         .into_iter()
@@ -110,11 +178,15 @@ fn replay(world: &mut World, opts: &Options) -> Result<(), String> {
         let step = first_step + offset;
         let start = Instant::now();
         while let Some(entry) = entries.next_if(|e| e.step == step) {
+            if let Some(t) = terrain {
+                t.prepare(world, &entry.command)?;
+            }
             world
                 .submit(entry.command)
                 .map_err(|e| format!("日志第 {} 行命令被拒绝，{e:?}", entry.line))?;
         }
         let report = world.step().map_err(|e| format!("推进失败，{e:?}"))?;
+        deliver(world, opts, delivery_error);
         let elapsed = start.elapsed().as_nanos();
         writeln!(
             timings,
@@ -122,6 +194,11 @@ fn replay(world: &mut World, opts: &Options) -> Result<(), String> {
             report.systems_run, report.batches, report.max_batch_ns
         )
         .map_err(|e| e.to_string())?;
+    }
+    if let (Some(to), Some(next)) = (opts.offline_to, entries.peek()) {
+        if next.step.saturating_mul(u64::from(TICK_MS)) < to {
+            return Err(format!("离线区间包含尚未回放的命令，第 {} 行", next.line));
+        }
     }
     timings.flush().map_err(|e| e.to_string())
 }

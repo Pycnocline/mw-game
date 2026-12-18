@@ -5,7 +5,7 @@
 //! 落在火把、半砖这类非整格方块上会碎成物品；碎出的物品和机器拆除的一样，
 //! 生存模式下落成世界里的掉落物（见 `crate::loose`），其余交给 [`crate::game::FrameOutput::drops`]。
 
-use crate::game::VoxelGame;
+use crate::production::Frame;
 use mw_machine::Dropped;
 use mw_world::{Fall, Gravity, Support, WorldEvent};
 
@@ -24,7 +24,7 @@ pub(crate) struct Falling {
     clock: f32,
 }
 
-impl VoxelGame {
+impl Frame<'_> {
     /// 吸收这一帧的世界事件并推进下落，返回碎掉的方块变成的物品。
     pub(crate) fn fall(&mut self, events: &[WorldEvent], dt: f32) -> Vec<Dropped> {
         self.flow(events, dt);
@@ -37,7 +37,7 @@ impl VoxelGame {
             self.falling.clock -= TICK;
             ticks += 1;
             let world = self.streamer.world_mut();
-            for f in self.falling.gravity.step(world, &*self.registry, BUDGET) {
+            for f in self.falling.gravity.step(world, self.registry, BUDGET) {
                 if let Fall::Broke { at, block } = f {
                     if let Some(item) = self.bindings.item_of(block) {
                         drops.push(Dropped {
@@ -49,7 +49,7 @@ impl VoxelGame {
                 }
             }
             let world = self.streamer.world_mut();
-            for b in self.falling.support.step(world, &*self.registry, BUDGET) {
+            for b in self.falling.support.step(world, self.registry, BUDGET) {
                 if let Some(item) = self.bindings.item_of(b.block) {
                     drops.push(Dropped {
                         pos: b.at,

@@ -101,7 +101,7 @@ impl VoxelGame {
             }
         }
         totals.sort_by_key(|t| std::cmp::Reverse(t.1));
-        let items = self.industry.items();
+        let items = self.simulation.state().industry.items();
         for (item, n) in totals.into_iter().take(5) {
             lines.push(LookLine::detail(format!("{} × {n}", items.get(item).name)));
         }
@@ -125,7 +125,7 @@ impl VoxelGame {
 
     /// 液体的显示：中文名加完整 id，例如“水（base:water）”。没有中文名时只显示 id。
     pub(crate) fn fluid_text(&self, fluid: u32) -> String {
-        let Some(key) = self.industry.fluid_key(fluid) else {
+        let Some(key) = self.simulation.state().industry.fluid_key(fluid) else {
             return format!("液体 #{fluid}");
         };
         match fluid_name(key) {

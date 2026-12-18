@@ -71,6 +71,19 @@ pub trait System: Send + Sync + 'static {
     }
     /// 在游戏时刻推进。有可见变化时调用 [Context::changed]。
     fn tick(&mut self, ctx: &mut Context<'_>) -> Wake;
+    /// 证明从此刻起可按完整周期跳算。要求每个固定步均唤醒、修订一次、不发事件，
+    /// 且用到的上游读数在区间内恒定。不能证明则沿普通调度逐次运行。
+    fn steady_span(&self, _ctx: &crate::SteadyContext<'_>) -> Option<crate::SteadySpan> {
+        None
+    }
+    /// 按已经证明的整周期准备候选状态。不得修改原系统或共享状态。
+    /// 所有参与者都准备好后才统一提交，否则回退至普通调度。
+    fn steady_after(&self, _ctx: &crate::SteadyContext<'_>, _ms: u64) -> Option<Self>
+    where
+        Self: Sized,
+    {
+        None
+    }
     /// 先校验再写入，失败时不能更改状态。成功时自动发布新修订。
     fn command(&mut self, _now_ms: u64, _payload: &[u8]) -> Result<Vec<u8>, String> {
         Err("不接受外部命令".into())
@@ -95,15 +108,21 @@ pub trait System: Send + Sync + 'static {
 }
 
 pub(crate) trait Erased: Send + Sync {
+    fn system_mut(&mut self) -> &mut dyn std::any::Any;
     fn tick(&mut self, ctx: &mut Context<'_>) -> Wake;
     fn command_as(&mut self, player: u64, now: u64, payload: &[u8]) -> Result<Vec<u8>, String>;
     fn wake_after_command(&self, now: u64) -> Option<Wake>;
+    fn steady_span(&self, ctx: &crate::SteadyContext<'_>) -> Option<crate::SteadySpan>;
+    fn steady_after(&self, ctx: &crate::SteadyContext<'_>, ms: u64) -> Option<Box<dyn Erased>>;
     fn snapshot(&self) -> Box<Value>;
     fn save(&self) -> Vec<u8>;
     fn restore(&self, version: u32, bytes: &[u8]) -> Result<Box<dyn Erased>, String>;
 }
 
 impl<T: System> Erased for T {
+    fn system_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
     fn tick(&mut self, ctx: &mut Context<'_>) -> Wake {
         System::tick(self, ctx)
     }
@@ -112,6 +131,16 @@ impl<T: System> Erased for T {
     }
     fn wake_after_command(&self, now: u64) -> Option<Wake> {
         System::wake_after_command(self, now)
+    }
+    fn steady_span(&self, ctx: &crate::SteadyContext<'_>) -> Option<crate::SteadySpan> {
+        System::steady_span(self, ctx)
+    }
+    fn steady_after(&self, ctx: &crate::SteadyContext<'_>, ms: u64) -> Option<Box<dyn Erased>> {
+        let next = System::steady_after(self, ctx, ms)?;
+        if next.name() != self.name() || next.version() != self.version() {
+            return None;
+        }
+        Some(Box::new(next))
     }
     fn snapshot(&self) -> Box<Value> {
         Box::new(System::snapshot(self))

@@ -119,7 +119,7 @@ pub(crate) fn exec_cmd(sys: &mut ResearchSystem, payload: &[u8]) -> Result<Vec<u
                 return Err("材料数量必须大于 0".into());
             }
             let entry = sys.materials.entry(item).or_insert(0);
-            *entry = entry.saturating_add(count);
+            *entry = entry.checked_add(count).ok_or("样品材料库存溢出")?;
             sys.dirty = true;
             Ok(entry.to_le_bytes().to_vec())
         }

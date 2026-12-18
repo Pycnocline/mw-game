@@ -20,7 +20,7 @@ const RACKS_DOMAIN: &str = "vault-racks";
 pub struct VaultNet {
     network: Network,
     /// 拆盘架得到、背包暂时放不下的盘，下一帧再给玩家。
-    pub(crate) pending: Vec<mw_items::ItemStack>,
+    pub(crate) pending: Vec<crate::vault_disks::Pending>,
 }
 
 struct RacksSave<'a> {
@@ -105,10 +105,14 @@ impl VaultNet {
             racks: self.network.racks(),
             items,
         };
-        save_all(store, &[&save])
+        let mut failed: Vec<_> = save_all(store, &[&save])
             .into_iter()
             .map(|(d, e)| format!("{d}：{e}"))
-            .collect()
+            .collect();
+        if let Err(e) = self.save_pending(items, store) {
+            failed.push(e);
+        }
+        failed
     }
 
     pub fn load_state(&mut self, store: &mut dyn StateStore, items: &ItemRegistry) -> Vec<String> {
@@ -116,6 +120,10 @@ impl VaultNet {
             racks: self.network.racks(),
             items,
         };
-        load_all(store, &mut [&mut save])
+        let mut failed = load_all(store, &mut [&mut save]);
+        if let Err(e) = self.load_pending(items, store) {
+            failed.push(e);
+        }
+        failed
     }
 }

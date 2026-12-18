@@ -12,10 +12,11 @@ mod cmd;
 mod system;
 
 use mw_runtime::{BuildError, Builder, Module};
-use mw_settle::Policy;
+pub use mw_settle::Policy;
 
 pub use catchup::{
-    catch_up_world, CatchUpError, CatchUpOutcome, NoSteady, SteadyOracle, WorldCatchUp,
+    catch_up_world, CatchUpError, CatchUpOutcome, NoSteady, RuntimeSteady, SteadyOracle,
+    WorldCatchUp,
 };
 pub use mw_settle::{Note, NoteKind, Progress, Report, SteadyRun};
 pub use system::{BaseDue, BaseProgress, SettleSnapshot, SettleSystem};

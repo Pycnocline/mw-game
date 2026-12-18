@@ -1032,6 +1032,42 @@
       "render": "cutout",
       "texture": "ice_bloom"
     },
+    "base:kiln_brick": {
+      "faces": {
+        "all": "ruin_brick"
+      },
+      "model": "faces"
+    },
+    "base:kiln_ctrl": {
+      "faces": {
+        "down": "smelting_furnace_t1_top",
+        "front": "smelting_furnace_t1_front",
+        "side": "smelting_furnace_t1_side",
+        "up": "smelting_furnace_t1_top"
+      },
+      "light": {
+        "color": "#ff9a4a",
+        "level": 7
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "smelting_furnace_t1_front",
+          "side": "smelting_furnace_t1_side",
+          "top": "smelting_furnace_t1_top"
+        },
+        "template": "machine"
+      }
+    },
+    "base:kiln_port": {
+      "faces": {
+        "down": "vault_top_amber",
+        "front": "vault_tunnel_power_front",
+        "side": "vault_side_amber",
+        "up": "vault_top_amber"
+      },
+      "model": "faces"
+    },
     "base:lathe_t1": {
       "faces": {
         "down": "lathe_t1_top",

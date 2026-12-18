@@ -155,8 +155,9 @@ impl Saving {
         self.since = 0.;
         self.source.with_store(|s| {
             modified.iter().for_each(|(p, c)| s.put(*p, c));
-            for problem in extra(s) {
-                eprintln!("存档状态没写成：{problem}");
+            let problems = extra(s);
+            if !problems.is_empty() {
+                return Err(format!("存档状态没写成：{}", problems.join("、")));
             }
             s.update_meta(|m| {
                 m.records

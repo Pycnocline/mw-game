@@ -23,7 +23,7 @@ from pack_items import item_icons
 from pack_machines import machine_tiles
 from pack_machines_heavy import heavy_machine_tiles
 from pack_icons_index import write_icons
-from pack_manifest import write_manifests
+from pack_manifest import ICON_SOURCES, write_manifests
 from pack_compose import compose
 from pack_palette import TILE, save, upscale
 from pack_templates import templates
@@ -61,9 +61,9 @@ def generate(out, size=16):
     save(upscale(lava_frames(), k), out / "textures" / "block" / "lava.png")
     icon_tiles = {**legacy, **small_machines, **tube_tiles(TILE), **crate_tiles(TILE)}
     drawn = {**item_icons(icon_tiles), **vault_icons(icon_tiles)}
-    hand_drawn = set(drawn) | set(COMPOSED_ITEMS)
+    hand_drawn = set(drawn) | set(COMPOSED_ITEMS) | set(ICON_SOURCES)
     # Hand-drawn icons win; registered items still without one get a category fallback.
-    drawn.update(fallback_icons(registered_items(), set(drawn) | set(COMPOSED_ITEMS)))
+    drawn.update(fallback_icons(registered_items(), hand_drawn))
     for name, img in drawn.items():
         save(upscale(img, k), out / "textures" / "item" / (name + ".png"))
     for name, img in gui_tiles().items():
@@ -76,6 +76,9 @@ def generate(out, size=16):
     # Block items without a hand-drawn icon: an isometric cube of the block's own tiles.
     for name, img in block_icons(out, registered_items(), hand_drawn).items():
         save(upscale(img, k), out / "textures" / "item" / (name + ".png"))
+    for name, source in ICON_SOURCES.items():
+        (out / "textures" / "item" / (name + ".png")).write_bytes(
+            (out / "textures" / (source + ".png")).read_bytes())
     write_icons(out, size)
 
 

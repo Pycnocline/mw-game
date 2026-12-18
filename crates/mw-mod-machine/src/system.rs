@@ -42,6 +42,7 @@ pub struct MachineSystem {
     pub(crate) furnaces: BTreeMap<BlockPos, FurnaceEntry>,
     pub(crate) racks: BTreeMap<BlockPos, RackEntry>,
     pub(crate) now_ms: u64,
+    pub(crate) physical: Option<u64>,
     pub(crate) power_supply: u64,
     pub(crate) external_power: Option<(u64, u64)>,
     pub(crate) structures_formed: usize,
@@ -102,6 +103,7 @@ impl MachineSystem {
             racks: BTreeMap::new(),
             now_ms: 0,
             power_supply: 0,
+            physical: None,
             external_power: None,
             structures_formed: 0,
             structures_tracked: 0,
@@ -134,7 +136,11 @@ impl System for MachineSystem {
             self.structures_formed = ev.formed;
             self.structures_tracked = ev.tracked;
         }
-        if let Some((_, snap)) = ctx.read::<mw_power::PowerSnapshot>(POWER_SOURCE_ID) {
+        if let Some(last) = self.physical {
+            if last != ctx.now_ms() {
+                self.disconnected(ctx.now_ms());
+            }
+        } else if let Some((_, snap)) = ctx.read::<mw_power::PowerSnapshot>(POWER_SOURCE_ID) {
             self.external_power = Some((snap.available, snap.granted));
             self.plant.grid_mut().set_free_output(0, snap.granted);
         } else if self.external_power.is_some() {
@@ -143,12 +149,14 @@ impl System for MachineSystem {
             self.external_power = Some((0, 0));
             self.plant.grid_mut().set_free_output(0, 0);
         }
-        let _ = self.plant.advance_to(ctx.now_ms());
-        for entry in self.racks.values_mut() {
-            entry.rack.step(ctx.now_ms());
+        if self.physical.is_none() {
+            let _ = self.plant.advance_to(ctx.now_ms());
+            for entry in self.racks.values_mut() {
+                entry.rack.step(ctx.now_ms());
+            }
         }
         self.now_ms = ctx.now_ms();
-        if self.snapshot() != before {
+        if self.physical.is_some() || self.snapshot() != before {
             ctx.changed();
         }
         Wake::EveryTick
@@ -172,5 +180,13 @@ impl System for MachineSystem {
             return Err(format!("不支持的加工系统版本 {version}"));
         }
         self.decode_state(bytes)
+    }
+
+    fn steady_span(&self, ctx: &mw_runtime::SteadyContext<'_>) -> Option<mw_runtime::SteadySpan> {
+        self.production_span(ctx)
+    }
+
+    fn steady_after(&self, ctx: &mw_runtime::SteadyContext<'_>, ms: u64) -> Option<Self> {
+        self.production_after(ctx, ms)
     }
 }

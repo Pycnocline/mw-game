@@ -1376,6 +1376,27 @@
    "category": "device",
    "max_stack": 64,
    "color": 16751178
+  },
+  {
+   "key": "kiln_ctrl",
+   "name": "窑炉控制器",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9913649
+  },
+  {
+   "key": "kiln_brick",
+   "name": "耐火窑砖",
+   "category": "block",
+   "max_stack": 64,
+   "color": 11686972
+  },
+  {
+   "key": "kiln_port",
+   "name": "窑炉供电口",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12877630
   }
  ]
 }

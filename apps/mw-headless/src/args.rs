@@ -5,8 +5,11 @@ use std::path::PathBuf;
 
 pub(crate) const HELP: &str = "mw-headless [--seed N | --load DIR] [--save DIR] [--log FILE]
             [--steps N] [--threads N] [--allocator flow|opt] [--disable base:power]
+--modules line 只运行电网、单线生产及追帧。
+--offline-to 绝对毫秒 [--offline-budget 步数] 在日志回放后按预算结算。
 --modules all 加载玩法模块，--shards DIR 另加载分片。动作前可指定 base:系统名。
---bench module/ 测量全部模块或按名称筛选。--bench scale 比较 1、2、4、8 线程。
+--bridge-dir DIR 将已授权的年表投递到目录。--console PORT 开启本机只读控制台。
+--bench module/ 按名称筛选。--bench scale 测混合场景，--bench industry 测独立产线。
 默认种子 1，推进 1 步，每步 50 游戏毫秒，单线程，使用 flow。
 --save 新建目录存档，若与 --load 路径相同则更新读入的存档。
 日志每行依次是从零开始的绝对步号、玩家、操作号、预期修订、动作、设备编号、功率。
@@ -23,7 +26,12 @@ pub(crate) struct Options {
     pub strategy: Strategy,
     pub disabled: Vec<String>,
     pub gameplay: bool,
+    pub line: bool,
+    pub offline_to: Option<u64>,
+    pub offline_budget: u32,
     pub shards: Option<PathBuf>,
+    pub bridge_dir: Option<PathBuf>,
+    pub console: Option<u16>,
     pub bench: Option<String>,
 }
 
@@ -38,7 +46,12 @@ pub(crate) fn parse() -> Result<Option<Options>, String> {
         strategy: Strategy::Flow,
         disabled: Vec::new(),
         gameplay: false,
+        line: false,
+        offline_to: None,
+        offline_budget: 10000,
         shards: None,
+        bridge_dir: None,
+        console: None,
         bench: None,
     };
     let mut args = std::env::args_os().skip(1);
@@ -76,10 +89,35 @@ pub(crate) fn parse() -> Result<Option<Options>, String> {
             "--allocator" if value == "flow" => opt.strategy = Strategy::Flow,
             "--allocator" if value == "opt" => opt.strategy = Strategy::Opt,
             "--disable" => opt.disabled.push(value.to_str().ok_or_else(bad)?.into()),
+            "--modules" if value == "line" => opt.line = true,
+            "--offline-to" => {
+                opt.offline_to = Some(
+                    value
+                        .to_str()
+                        .and_then(|v| v.parse().ok())
+                        .ok_or_else(bad)?,
+                )
+            }
+            "--offline-budget" => {
+                opt.offline_budget = value
+                    .to_str()
+                    .and_then(|v| v.parse().ok())
+                    .filter(|n| *n > 0)
+                    .ok_or_else(bad)?
+            }
             "--modules" if value == "all" => opt.gameplay = true,
             "--shards" => {
                 opt.gameplay = true;
                 opt.shards = Some(value.into())
+            }
+            "--bridge-dir" => opt.bridge_dir = Some(value.into()),
+            "--console" => {
+                opt.console = Some(
+                    value
+                        .to_str()
+                        .and_then(|v| v.parse().ok())
+                        .ok_or_else(bad)?,
+                )
             }
             "--bench" => opt.bench = Some(value.to_str().ok_or_else(bad)?.into()),
             _ => return Err(bad()),
@@ -87,6 +125,19 @@ pub(crate) fn parse() -> Result<Option<Options>, String> {
     }
     if opt.seed.is_some() && opt.load.is_some() {
         return Err("--load 使用存档种子，不能同时指定 --seed".into());
+    }
+    if (opt.console.is_some() || opt.bridge_dir.is_some())
+        && (!opt.gameplay || opt.disabled.iter().any(|s| s == "base:chronicle"))
+    {
+        return Err("投递与控制台需要启用全套玩法和年表".into());
+    }
+    if opt.line && opt.gameplay {
+        return Err("单线模式不能与全套玩法或分片混用".into());
+    }
+    if opt.offline_to.is_some()
+        && (!(opt.line || opt.gameplay) || opt.disabled.iter().any(|s| s == "base:settle"))
+    {
+        return Err("离线推进需要装配追帧模块 base:settle".into());
     }
     Ok(Some(opt))
 }

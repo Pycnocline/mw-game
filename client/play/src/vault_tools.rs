@@ -3,7 +3,7 @@
 //! 都是手持工具右键方块触发，返回要给玩家的提示。染色器、记忆卡、熵变臂、压缩炮和充能手杖
 //! 的行为还没做。
 
-use crate::game::VoxelGame;
+use crate::production::Frame;
 use crate::survival::{Mode, Survival};
 use mw_vault::channels::Verdict;
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, AIR};
@@ -33,12 +33,17 @@ fn verdict_text(v: &Verdict) -> String {
     }
 }
 
-impl VoxelGame {
+impl Frame<'_> {
     /// 手持库网工具右键 `at`。不相干时返回 `None`。
-    pub(crate) fn tool_round(&mut self, s: &mut Survival<'_>, at: BlockPos) -> Option<String> {
+    pub(crate) fn tool_round(
+        &mut self,
+        vault: &crate::VaultNet,
+        s: &mut Survival<'_>,
+        at: BlockPos,
+    ) -> Option<String> {
         let key = s.items.get(s.inv.held()?.item).key.clone();
         match key.as_str() {
-            "vault_tool_probe" => Some(self.probe(at)),
+            "vault_tool_probe" => Some(Self::probe(vault, at)),
             "vault_tool_wrench" => self.wrench(s, at),
             "vault_tool_cutter" => self.cut(at),
             "vault_tool_compass" => Some(self.compass()),
@@ -51,11 +56,11 @@ impl VoxelGame {
         Some(self.registry.def(id)?.name.clone())
     }
 
-    fn probe(&self, at: BlockPos) -> String {
-        let Some(role) = self.vault.site().role_at(at) else {
+    fn probe(vault: &crate::VaultNet, at: BlockPos) -> String {
+        let Some(role) = vault.site().role_at(at) else {
             return "这里不是库网的线缆、控制核或设备".into();
         };
-        match self.vault.verdict(at) {
+        match vault.verdict(at) {
             Some(v) => verdict_text(&v),
             None => format!("{role:?}：线缆或控制核，本身不占通道"),
         }
@@ -68,7 +73,7 @@ impl VoxelGame {
             return None;
         }
         let id = self.streamer.world().block(at)?;
-        let item = self.bindings().item_of(id)?;
+        let item = self.bindings.item_of(id)?;
         let stack = mw_items::ItemStack::new(item, 1);
         if s.mode == Mode::Survival && !s.inv.can_take(s.items, stack) {
             return Some("背包已满".into());

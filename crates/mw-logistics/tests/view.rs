@@ -80,6 +80,13 @@ fn fluid_fill_and_event_time() {
     let (mut src, mut dst) = (Tank::new(5_000), Tank::new(0));
     src.fill(1, 5_000).unwrap();
     line.advance(120, &mut src, &mut dst); // two ticks
-    assert_eq!(line.next_event_ms(), Some(130));
+                                           // 两个已支付的整刻加 20 ms 余量，第 3 次输送边界仍是 150 ms。
+    assert_eq!(line.next_event_ms(), Some(150));
     assert_eq!(line.fill_permille(), [50, 50]);
+    line.advance(29, &mut src, &mut dst);
+    assert_eq!(line.next_event_ms(), Some(150));
+    assert_eq!(line.fill_permille(), [50, 50]);
+    line.advance(1, &mut src, &mut dst);
+    assert_eq!(line.fill_permille(), [50, 100]);
+    assert_eq!(line.next_event_ms(), Some(200));
 }

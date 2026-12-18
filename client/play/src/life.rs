@@ -213,7 +213,13 @@ impl VoxelGame {
                 break;
             };
             self.set_block(spot, id);
-            let Some(chest) = self.containers.chest_at(self.streamer.world(), spot) else {
+            let Some(chest) = self
+                .simulation
+                .edit(mw_mod_logistics::LOGISTICS_ID)
+                .expect("模块已安装")
+                .containers
+                .chest_at(self.streamer.world(), spot)
+            else {
                 break;
             };
             let mut chest = chest.write().unwrap_or_else(|e| e.into_inner());

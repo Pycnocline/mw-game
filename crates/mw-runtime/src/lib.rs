@@ -5,6 +5,8 @@
 
 mod command;
 mod context;
+mod joint;
+pub mod local;
 mod module;
 mod persist;
 mod registry;
@@ -23,7 +25,7 @@ pub use persist::{LoadReport, SaveError};
 pub use registry::*;
 pub use store::*;
 pub use system::{Stage, System, Wake};
-pub use world::{RunError, StepReport, World};
+pub use world::{RunError, SteadyContext, SteadySpan, StepReport, World};
 
 /// 进程内存档，可为回放、无窗口运行器与临时存档提供独立的域集合。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

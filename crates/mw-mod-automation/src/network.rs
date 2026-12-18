@@ -55,10 +55,10 @@ impl Graph for Map<'_> {
 fn cell(x: &str, y: &str, z: &str) -> Result<Cell, String> {
     Ok([parse(x)?, parse(y)?, parse(z)?])
 }
-fn read_cell(r: &mut Reader<'_>) -> Result<Cell, String> {
+pub(crate) fn read_cell(r: &mut Reader<'_>) -> Result<Cell, String> {
     Ok([r.i32()?, r.i32()?, r.i32()?])
 }
-fn write_cell(w: &mut Writer, c: Cell) {
+pub(crate) fn write_cell(w: &mut Writer, c: Cell) {
     for n in c {
         w.i32(n);
     }

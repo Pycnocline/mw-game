@@ -1,5 +1,9 @@
 //! 桌面之外的玩法装配。固定电网仍可单独运行，启用全套玩法时逐个登记独立存档域。
 mod catalog;
+pub(super) mod industry;
+mod live;
+#[cfg(test)]
+mod matrix;
 mod measure;
 mod more;
 #[cfg(test)]
@@ -27,12 +31,12 @@ fn machine() -> MachineModule {
 }
 
 fn structure(shards: Vec<mw_content::Shard>) -> StructureModule {
-    let kiln = r#"{"id":"base:mini_kiln","controllers":["base:kiln_ctrl"],"cells":[
-        {"at":[0,0,0],"blocks":["base:kiln_ctrl"]},
-        {"at":[1,0,0],"blocks":["base:kiln_brick"]},
-        {"at":[-1,0,0],"blocks":["base:kiln_port"],"port":"power","optional":false}]}"#;
-    let names = ["base:kiln_ctrl", "base:kiln_brick", "base:kiln_port"].map(String::from);
-    StructureModule::new(vec![kiln.into()], names.to_vec(), shards)
+    use mw_mod_structure::{KILN_BLOCKS, MINI_KILN};
+    StructureModule::new(
+        vec![MINI_KILN.into()],
+        KILN_BLOCKS.map(String::from).to_vec(),
+        shards,
+    )
 }
 
 #[derive(Clone, Copy)]
@@ -44,10 +48,27 @@ struct Scenario {
     commands: &'static [&'static str],
 }
 
-pub(super) fn extend(s: &mut ModuleSet, path: Option<&Path>) -> Result<(), String> {
+pub(super) fn line(s: &mut ModuleSet) {
+    s.add(machine()).add(mw_mod_settle::SettleModule::default());
+}
+pub(super) fn extend(
+    s: &mut ModuleSet,
+    path: Option<&Path>,
+    terrain: Option<&crate::terrain::Terrain>,
+) -> Result<(), String> {
+    if let Some(t) = terrain {
+        t.install(s);
+    }
     for c in catalog::catalog() {
         match c.id {
             "base:power" => continue,
+            "base:automation" => {
+                s.add(mw_mod_automation::Connected(live::observe));
+            }
+            "base:machine" => {
+                s.add(machine().wired());
+            }
+            "base:survey" | "base:worldext" if terrain.is_some() => continue,
             "base:structure" if path.is_some() => {
                 let shards =
                     mw_content::load_dir(path.unwrap()).map_err(|e| format!("分片无效 {e:?}"))?;
@@ -56,7 +77,33 @@ pub(super) fn extend(s: &mut ModuleSet, path: Option<&Path>) -> Result<(), Strin
             _ => (c.add)(s),
         }
     }
+    pair(s);
     Ok(())
+}
+
+fn pair(s: &mut ModuleSet) {
+    s.guard(live::check_site);
+    s.coordinate::<mw_mod_machine::MachineSystem, mw_mod_power::Blocks>(
+        mw_mod_machine::MACHINE_ID,
+        mw_mod_power::BLOCK_POWER_ID,
+        |machines, blocks, now| {
+            if machines.circuit_time() == now {
+                return (false, false);
+            }
+            let changed = blocks.settle(now, machines.terminals(), |nodes, factory| {
+                machines.settle_circuit(now, nodes, |plant| {
+                    // 电网和负载借到同一工厂，沿用日照、燃料、储能与负载分配规则。
+                    std::mem::swap(plant.grid_mut(), factory.plant.grid_mut());
+                    std::mem::swap(plant, &mut factory.plant);
+                    factory.tick_to(now).expect("机器时钟单调");
+                    plant.advance_to(now).expect("电网时钟单调");
+                    std::mem::swap(plant, &mut factory.plant);
+                    std::mem::swap(plant.grid_mut(), factory.plant.grid_mut());
+                });
+            });
+            (true, changed)
+        },
+    );
 }
 
 impl Scenario {
@@ -71,10 +118,19 @@ impl Scenario {
         .map_err(|e| format!("{} 装配 {e:?}", self.name))
     }
     fn apply(&self, w: &mut World, retry: bool) -> Result<(), String> {
-        self.apply_from(w, retry, 0)
+        self.apply_from(w, retry, 0, false)
     }
-    fn apply_from(&self, w: &mut World, retry: bool, first: u64) -> Result<(), String> {
+    fn apply_from(&self, w: &mut World, retry: bool, first: u64, full: bool) -> Result<(), String> {
         for (op, &text) in self.commands.iter().enumerate() {
+            // 单模块试验用独立电源，全套回放只能消耗已布线的电能。
+            if self.id == "base:machine" && text.starts_with("power ") && full {
+                continue;
+            }
+            let text = if full && self.id == "base:automation" && text.starts_with("stock ") {
+                "bind 0 0 0 base:coal 1 0 0 0 2 0 0 4"
+            } else {
+                text
+            };
             let cmd = RawCmd {
                 target: self.id.into(),
                 player: match self.id {
