@@ -69,12 +69,39 @@ def check_block(pack, key, spec, tile, errors):
             errors.append(f"{key}: missing texture block/{name}")
         elif size[0] != tile or size[1] % tile:
             errors.append(f"{key}: block/{name} is {size}, width must be {tile} and height a multiple")
+    if "parts" in spec:
+        check_parts(pack, key, spec["parts"], tile, errors)
     anim = spec.get("animation")
     if anim and not (pack / "textures" / "block" / (anim + ".anim.json")).is_file():
         errors.append(f"{key}: missing animation meta for {anim}")
     light = spec.get("light")
     if light and not (0 <= light.get("level", -1) <= 15 and HEX.match(light.get("color", ""))):
         errors.append(f"{key}: light needs level 0-15 and #rrggbb color")
+
+
+LIMITS = {"core": 8, "arm": 8, "boxes": 32}
+
+
+def check_parts(pack, key, parts, tile, errors):
+    """Optional 3D geometry: lists of boxes in 1/16 units with per-face textures."""
+    if not isinstance(parts, dict) or not parts or set(parts) - set(LIMITS):
+        errors.append(f"{key}: parts must use only {sorted(LIMITS)}")
+        return
+    for group, boxes in parts.items():
+        if not isinstance(boxes, list) or not 1 <= len(boxes) <= LIMITS[group]:
+            errors.append(f"{key}: parts.{group} needs 1 to {LIMITS[group]} boxes")
+            continue
+        for b in boxes:
+            lo, hi, faces = b.get("from"), b.get("to"), b.get("faces", {})
+            ok = isinstance(lo, list) and isinstance(hi, list) and len(lo) == len(hi) == 3
+            if not ok or any(not 0 <= a < c <= 16 for a, c in zip(lo, hi)):
+                errors.append(f"{key}: parts.{group} box outside 0..16 or empty")
+                continue
+            if not faces or set(faces) - FACE_KEYS:
+                errors.append(f"{key}: parts.{group} faces must use only {sorted(FACE_KEYS)}")
+            for name in faces.values():
+                if tex_size(pack, "block", name) is None:
+                    errors.append(f"{key}: parts texture block/{name} missing")
 
 
 def check_pack(pack):

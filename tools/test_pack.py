@@ -1,4 +1,5 @@
 import hashlib
+import json
 import shutil
 import sys
 import tempfile
@@ -33,7 +34,8 @@ ALLOWED = {
     "pack_icons_tier1": {"pack_palette", "pack_iso"},
     "pack_items": {"pack_palette", "pack_iso", "pack_icons_survival", "pack_icons_tier1"},
     "pack_extra": {"pack_palette", "pack_terrain", "pack_machines", "pack_tubes"},
-    "pack_manifest": {"pack_palette", "pack_gui", "pack_templates", "pack_tubes"},
+    "pack_parts": set(),
+    "pack_manifest": {"pack_palette", "pack_gui", "pack_templates", "pack_tubes", "pack_parts"},
     "gen_default_pack": {"pack_palette", "pack_compose", "pack_extra", "pack_font", "pack_gui", "pack_items",
                          "pack_machines", "pack_manifest", "pack_templates", "pack_terrain"},
     "check_pack": set(),
@@ -96,6 +98,23 @@ class PackTests(unittest.TestCase):
             for item in json.loads(items.read_text())["items"]:
                 icon = COMMITTED / "textures" / "item" / (item["key"] + ".png")
                 self.assertTrue(icon.is_file(), item["key"])
+
+    def test_parts_models_are_within_limits_and_validated(self):
+        blocks = json.loads((COMMITTED / "blocks.json").read_text(encoding="utf-8"))["blocks"]
+        tubes = [k for k in blocks if "_t" in k and "parts" in blocks[k]]
+        self.assertEqual(len(tubes), 24)
+        for k in tubes:
+            self.assertLessEqual(len(blocks[k]["parts"]["core"]), 8)
+            self.assertLessEqual(len(blocks[k]["parts"]["arm"]), 8)
+        for m in ("generator", "press", "assembler", "warehouse", "crusher", "battery"):
+            self.assertLessEqual(len(blocks["base:" + m]["parts"]["boxes"]), 32)
+        # higher tiers carry more collar rings, so tiers differ in silhouette
+        self.assertGreater(len(blocks["base:cable_t7"]["parts"]["arm"]), len(blocks["base:cable_t0"]["parts"]["arm"]))
+        bad = {"base:x": {"model": "faces", "faces": {"all": "stone"},
+                          "parts": {"boxes": [{"from": [0, 0, 0], "to": [17, 4, 4], "faces": {"all": "stone"}}]}}}
+        errors = []
+        check_pack.check_parts(COMMITTED, "base:x", bad["base:x"]["parts"], 16, errors)
+        self.assertTrue(errors)
 
     def test_ramp_derivation_matches_hand_computed_values(self):
         import pack_compose

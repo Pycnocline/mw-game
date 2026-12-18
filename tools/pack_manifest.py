@@ -5,6 +5,7 @@ from pathlib import Path
 from PIL import Image
 
 from pack_gui import gui_manifest
+from pack_parts import MACHINES, conduit_parts, machine_parts
 from pack_tubes import RADIUS, TIERS
 from pack_templates import templates
 from pack_palette import RAMPS, TILE, rgb, save, upscale
@@ -61,9 +62,12 @@ def blocks():
     for kind in ("cable", "pipe", "fluid_pipe"):
         for tier in range(TIERS):
             b[f"{kind}_t{tier}"] = {"model": "connector", "core": f"{kind}_t{tier}_core",
-                                    "arm": f"{kind}_t{tier}_arm", "radius_px": RADIUS[kind]}
+                                    "arm": f"{kind}_t{tier}_arm", "radius_px": RADIUS[kind],
+                                    "parts": conduit_parts(kind, tier)}
         b[kind] = dict(b[f"{kind}_t0"])  # untiered names are aliases of tier 0
     b["wire"] = dict(b["cable_t0"])
+    for m in MACHINES:  # the 2D faces stay as the fallback; `parts` adds real geometry
+        b[m]["parts"] = machine_parts(m)
     return {"base:" + k: v for k, v in sorted(b.items())}
 
 
