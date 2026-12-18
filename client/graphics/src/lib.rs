@@ -1,6 +1,7 @@
 //! GPU ownership ends here. Render inputs borrow a complete, read-only scene.
 mod capture;
 mod device;
+mod draw_times;
 mod geometry;
 mod gpu_timer;
 mod pipeline;
@@ -8,14 +9,17 @@ pub mod voxel;
 
 pub use device::GpuReport;
 use device::Screen;
+pub use draw_times::DrawTimes;
 use geometry::{cube_mesh, Batch, Camera};
 use mw_scene::scene::Frame;
 use mw_scene::voxel::sky::DayCycle;
 use pipeline::{depth_attachment, Passes};
 use std::path::Path;
+use std::time::Instant;
 use wgpu::*;
 
 pub struct Renderer {
+    times: DrawTimes,
     screen: Screen,
     pipelines: Passes,
     mesh: Buffer,
@@ -53,6 +57,7 @@ impl Renderer {
             return Err(err.to_string());
         }
         Ok(Self {
+            times: DrawTimes::default(),
             screen,
             pipelines,
             mesh,
@@ -85,6 +90,11 @@ impl Renderer {
     pub fn voxels(&mut self) -> Option<(&mut voxel::VoxelRenderer, &wgpu::Device)> {
         let device = &self.screen.device;
         self.voxel.as_mut().map(|v| (v, device))
+    }
+
+    /// 最近一帧 `draw` 各阶段的 CPU 耗时。
+    pub fn draw_times(&self) -> DrawTimes {
+        self.times
     }
 
     /// 最近一帧的 GPU 耗时（毫秒）。设备不支持时间戳查询时为 `None`。
@@ -201,7 +211,9 @@ impl Renderer {
         for (id, delta) in &out.textures_delta.set {
             self.hud.update_texture(&s.device, &s.queue, *id, delta);
         }
+        let t0 = Instant::now();
         let present = s.acquire()?;
+        let acquired = t0.elapsed();
         let snapshot = file.map(|_| capture::texture(&s.device, s.size));
         if let Some(texture) = snapshot
             .as_ref()
@@ -212,7 +224,10 @@ impl Renderer {
             if let Some(t) = &s.timer {
                 t.begin(&mut encoder);
             }
+            let t1 = Instant::now();
             self.scene(&mut encoder, frame, &target);
+            let scene = t1.elapsed();
+            let t2 = Instant::now();
             let s = &self.screen;
             let screen = egui_wgpu::ScreenDescriptor {
                 size_in_pixels: s.size,
@@ -238,19 +253,24 @@ impl Renderer {
                 self.hud
                     .render(&mut pass.forget_lifetime(), &paint, &screen);
             }
+            let hud = t2.elapsed();
             let wrote = self.screen.timer.as_ref().is_some_and(|t| t.will_write());
             if let Some(t) = &mut self.screen.timer {
                 t.end(&mut encoder);
             }
             let s = &self.screen;
+            let t3 = Instant::now();
             s.queue.submit(extra.into_iter().chain([encoder.finish()]));
+            let submit = t3.elapsed();
             if let Some(t) = &mut self.screen.timer {
                 t.collect(&self.screen.device, wrote);
             }
             let s = &self.screen;
+            let t4 = Instant::now();
             if let Some(p) = present {
                 p.present();
             }
+            self.times = DrawTimes::of([acquired, scene, hud, submit, t4.elapsed()]);
             if let (Some(image), Some(path)) = (snapshot, file) {
                 capture::save(&s.device, &s.queue, &image, path)?;
             }

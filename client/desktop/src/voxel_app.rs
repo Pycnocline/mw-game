@@ -189,13 +189,14 @@ impl Play {
         };
         timed("render", || self.gpu.draw(&frame, &ctx, full, None))?;
         crate::probe::gauges(stats.loaded, stats.live_meshes, self.gpu.gpu_ms());
+        crate::probe::draw_times(self.gpu.draw_times());
         for action in self.vui.take_actions() {
             self.vui.vault_action(&mut self.game, &action);
             self.ui_action(events, action);
         }
         let work = now.elapsed().as_secs_f32() * 1000.;
         self.frame_ms += (work - self.frame_ms) * 0.05;
-        self.limit_rate();
+        timed("pace", || self.limit_rate());
         self.window.request_redraw();
         Ok(())
     }

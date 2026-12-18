@@ -69,6 +69,21 @@ pub fn gauges(chunks: usize, meshes: usize, gpu_ms: Option<f32>) {
     }
 }
 
+/// 渲染器 `draw` 各阶段的耗时，帧时间里没有被分段计到的部分多半在这里。
+pub fn draw_times(t: mw_graphics::DrawTimes) {
+    if let Some(d) = get() {
+        for (name, ms) in [
+            ("draw.acquire", t.acquire),
+            ("draw.scene", t.scene),
+            ("draw.hud", t.hud),
+            ("draw.submit", t.submit),
+            ("draw.present", t.present),
+        ] {
+            d.hub.add_span(name, (ms * 1000.) as u64);
+        }
+    }
+}
+
 /// 退出时写出完整报告并关闭探针，返回报告路径。
 pub fn finish() -> Option<PathBuf> {
     let d = get()?;
