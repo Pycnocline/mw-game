@@ -63,7 +63,7 @@ impl Game {
                 self.save_settings();
                 events.exit();
             }
-            UiAction::Drop(_) => {}
+            UiAction::Drop(_) | UiAction::ApplyTag(_) => {}
         }
     }
 

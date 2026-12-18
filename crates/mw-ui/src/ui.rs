@@ -7,6 +7,7 @@ use crate::draw::DrawList;
 use crate::hud;
 use crate::input::{Key, UiEvent};
 use crate::inventory_screen::InventoryScreen;
+use crate::label_screen::{LabelScreen, TagChoice, TagPalette};
 use crate::machine::{MachineModel, MachineScreen};
 use crate::menu::Menu;
 use crate::recipe_view::RecipeScreen;
@@ -25,6 +26,7 @@ pub enum Screen {
     Inventory(Box<InventoryScreen>),
     Machine(Box<MachineScreen>),
     Recipes(Box<RecipeScreen>),
+    Label(Box<LabelScreen>),
     Menu(Box<Menu>),
 }
 
@@ -79,6 +81,13 @@ impl Ui {
         self.screen = Screen::Machine(Box::new(MachineScreen::new(self.size, machine)));
     }
 
+    /// 打开管线标签页。`choice` 是这个标签现有的设置，`palette` 由材质包给出。
+    pub fn open_label(&mut self, choice: TagChoice, palette: TagPalette, name_max: usize) {
+        self.screen = Screen::Label(Box::new(LabelScreen::new(
+            self.size, choice, palette, name_max,
+        )));
+    }
+
     pub fn open_recipes(&mut self, data: &Data) {
         self.screen = Screen::Recipes(Box::new(RecipeScreen::new(self.size, data.items)));
     }
@@ -99,6 +108,7 @@ impl Ui {
                 None => vec![UiAction::Closed],
             },
             Screen::Recipes(s) => s.event(ev, data),
+            Screen::Label(s) => s.event(ev),
             Screen::Menu(s) => s.event(ev),
         };
         if let Screen::Menu(m) = &self.screen {
@@ -163,6 +173,7 @@ impl Ui {
                 }
             }
             Screen::Recipes(s) => s.draw(data, &player.inv, out),
+            Screen::Label(s) => s.draw(out),
             Screen::Menu(s) => s.draw(out),
         }
     }
