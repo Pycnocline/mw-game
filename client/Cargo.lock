@@ -1001,9 +1001,13 @@ dependencies = [
  "glam",
  "mw-graphics",
  "mw-items",
+ "mw-play",
+ "mw-player",
  "mw-scene",
+ "mw-stream",
  "mw-ui",
  "mw-uipaint",
+ "mw-world",
  "serde_json",
  "winit",
 ]
@@ -1037,6 +1041,18 @@ version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "mw-play"
+version = "0.2.0"
+dependencies = [
+ "glam",
+ "mw-player",
+ "mw-scene",
+ "mw-stream",
+ "mw-world",
+ "mw-worldgen",
 ]
 
 [[package]]

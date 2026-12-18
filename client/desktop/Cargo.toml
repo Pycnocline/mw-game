@@ -7,6 +7,10 @@ publish.workspace = true
 
 [dependencies]
 mw-scene.workspace = true
+mw-play = { path = "../play" }
+mw-player = { path = "../player" }
+mw-stream = { path = "../stream" }
+mw-world = { path = "../../crates/mw-world" }
 mw-graphics = { path = "../graphics" }
 mw-uipaint = { path = "../uipaint" }
 mw-ui = { path = "../../crates/mw-ui" }

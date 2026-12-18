@@ -164,9 +164,10 @@ impl ChunkStreamer {
                 self.latest.insert(pos, serial);
                 self.meshing += 1;
                 let snap = Snapshot::take(&self.world, pos);
-                let (mesher, registry, tx, ns) = (
+                let (mesher, registry, slots, tx, ns) = (
                     Arc::clone(&self.mesher),
                     Arc::clone(&self.registry),
+                    Arc::clone(&self.slots),
                     self.tx.clone(),
                     Arc::clone(&self.worker_ns),
                 );
@@ -177,8 +178,8 @@ impl ChunkStreamer {
                     let _ = tx.send(Msg::Meshed {
                         pos,
                         serial,
-                        opaque: part(&m.opaque),
-                        translucent: part(&m.translucent),
+                        opaque: part(&m.opaque, &*slots),
+                        translucent: part(&m.translucent, &*slots),
                     });
                 });
             }

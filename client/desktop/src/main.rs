@@ -7,6 +7,9 @@ mod runtime;
 mod session;
 mod storage;
 mod survival;
+mod voxel_app;
+mod voxel_shot;
+mod voxel_view;
 
 use hud::Panel;
 use mw_graphics::Renderer;
@@ -75,6 +78,13 @@ fn run() -> Result<(), String> {
     let has = |key: &str| args.iter().any(|v| v == key);
     if has("--smoke") {
         return smoke();
+    }
+    if let Some(i) = args.iter().position(|v| v == "--voxel-snapshot") {
+        let path = args.get(i + 1).ok_or("请指定截图路径")?;
+        return voxel_shot::run(Path::new(path), has("--compat"), has("--high"), 0.45);
+    }
+    if has("--voxel") {
+        return voxel_app::run(has("--compat"), has("--high"));
     }
     let serial = has("--serial");
     let compat = has("--compat");

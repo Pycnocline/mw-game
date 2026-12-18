@@ -1,0 +1,11 @@
+//! 体素世界里的一局游戏：世界生成、区块流式加载、玩家和方块编辑串成每帧一次的调用。
+//!
+//! 本包不含窗口、输入设备和 GPU。输入是 [`mw_player::FrameInput`]，输出是
+//! [`FrameOutput`]：相机、要上传和释放的区块网格、准星目标与挖掘进度。
+//! 桌面客户端只负责把输入采样进来、把输出交给渲染器。
+
+mod blocks;
+mod game;
+
+pub use blocks::{Hotbar, HOTBAR_NAMES};
+pub use game::{FrameOutput, VoxelGame};

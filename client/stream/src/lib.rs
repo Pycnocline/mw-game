@@ -11,4 +11,6 @@ mod pool;
 mod snapshot;
 mod streamer;
 
-pub use streamer::{ChunkStreamer, StreamConfig, StreamStats, StreamTimings, StreamUpdate};
+pub use streamer::{
+    ChunkStreamer, SlotMap, StreamConfig, StreamStats, StreamTimings, StreamUpdate,
+};
