@@ -1,6 +1,7 @@
 //! 生成器用到的方块表。向注册表登记名称，得到编号。
 
 use crate::decor::Decor;
+use crate::rare_ore::RareOre;
 pub use mw_world::BlockId;
 use mw_world::{BlockDef, Registry, UNBREAKABLE};
 
@@ -102,9 +103,17 @@ pub struct Palette {
     /// 地貌带特产：赤晶簇、胶汁藤、霜苔，顺序同 `specialty::SPECIALTIES`。
     pub specialty: [BlockId; 3],
     pub decor: Decor,
+    /// 别的包登记的稀有矿，见 [`crate::rare_ore`]。默认没有。
+    pub rare: Vec<RareOre>,
 }
 
 impl Palette {
+    /// 换上稀有矿规格（方块由调用方登记，编号自己查）。
+    pub fn with_rare_ores(mut self, rare: Vec<RareOre>) -> Self {
+        self.rare = rare;
+        self
+    }
+
     /// 岩石：普通岩石与深层岩，矿体、洞穴、矿点都只在岩石里生成。
     pub fn is_rock(&self, id: BlockId) -> bool {
         id == self.stone || id == self.decor.deep_stone
@@ -188,6 +197,7 @@ impl Palette {
                 specialty
             },
             decor: Decor::register(reg, &mut adder)?,
+            rare: Vec::new(),
         };
         Ok(p)
     }

@@ -17,6 +17,7 @@ pub mod lattice;
 pub mod newworld;
 pub mod ores;
 pub mod palette;
+pub mod rare_ore;
 pub mod scatter;
 pub mod spawn;
 pub mod specialty;

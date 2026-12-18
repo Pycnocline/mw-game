@@ -7,6 +7,7 @@ use crate::climate::{ClimateSource, LatticeClimate};
 use crate::decor_stage::DecorStage;
 use crate::ores::{DepositSource, ScatteredDeposits};
 use crate::palette::Palette;
+use crate::rare_ore::RareOreStage;
 use crate::scatter::ScatterStage;
 use crate::specialty::SpecialtyStage;
 use crate::stages::{OreStage, TerrainStage};
@@ -53,6 +54,7 @@ impl WorldGen {
                 Box::new(CaveStage::default()),
                 Box::new(OreStage),
                 Box::new(ScatterStage::default()),
+                Box::new(RareOreStage::default()),
                 Box::new(TreeStage),
                 Box::new(DecorStage),
                 Box::new(CaveFloraStage::default()),
