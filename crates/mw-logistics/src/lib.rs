@@ -5,6 +5,7 @@
 //! receiver is full the cargo stays where it was.
 
 pub mod belt;
+pub mod conduit;
 pub mod fluid;
 pub mod grid;
 pub mod junction;
