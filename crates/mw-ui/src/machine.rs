@@ -1,17 +1,18 @@
 //! 机器界面框架：设备实现 `MachineModel` 描述槽位和量表，界面负责布局与交互。
 
 use mw_items::player::HOTBAR;
+use mw_items::sort::sort_range;
 use mw_items::{Inventory, ItemId, PlayerInv};
 
 use crate::action::UiAction;
 use crate::draw::{Align, Color, DrawList, Rect};
-use crate::input::{Key, UiEvent};
+use crate::input::{Button, Key, UiEvent};
 use crate::inventory_layout::{machine_height, main_rows};
 use crate::machine_ctx::Ctx;
 use crate::slot_view::{draw_pointer, draw_slots};
 use crate::slots::{Region, SlotEvent, SlotPanel, Target};
 use crate::theme::*;
-use crate::widgets::{bar, grid_rects, grid_width, panel, tooltip, vbar};
+use crate::widgets::{bar, button, grid_rects, grid_width, panel, tooltip, vbar};
 use crate::Data;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -66,6 +67,10 @@ pub trait MachineModel {
     /// 这一格是否接受该物品，例如燃料格只收燃料。
     fn accepts(&self, _slot: usize, _item: ItemId) -> bool {
         true
+    }
+    /// 窗口上是否显示“整理”按钮。箱子这类纯存放的容器返回 true。
+    fn sortable(&self) -> bool {
+        false
     }
 }
 
@@ -141,6 +146,16 @@ impl MachineScreen {
         }
     }
 
+    /// 标题栏右侧的“整理”按钮。
+    fn sort_button(&self) -> Rect {
+        Rect::new(
+            self.rect.right() - PAD - 52.0,
+            self.rect.y + 4.0,
+            52.0,
+            20.0,
+        )
+    }
+
     pub fn event(
         &mut self,
         ev: &UiEvent,
@@ -157,6 +172,18 @@ impl MachineScreen {
             let mut actions: Vec<_> = rest.into_iter().map(UiAction::Drop).collect();
             actions.push(UiAction::Closed);
             return actions;
+        }
+        if let UiEvent::Press {
+            button: Button::Left,
+            ..
+        } = ev
+        {
+            let (x, y) = self.panel.pointer;
+            if machine.sortable() && self.sort_button().contains(x, y) {
+                let n = machine.inv().len();
+                sort_range(data.items, machine.inv_mut(), 0..n, &[]);
+                return Vec::new();
+            }
         }
         let mut ctx = Ctx { player, machine };
         let events = self.panel.event(ev, data.items, &mut ctx);
@@ -218,6 +245,10 @@ impl MachineScreen {
                     Align::Center,
                 );
             }
+        }
+        if machine.sortable() {
+            let r = self.sort_button();
+            button(out, r, "整理", r.contains(px, py), true);
         }
         draw_pointer(out, reg, &self.panel, player.cursor, &stack_at, self.size);
         if let Some(h) = hint {

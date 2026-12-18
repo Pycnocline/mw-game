@@ -79,4 +79,8 @@ impl MachineModel for ChestAdapter<'_> {
     fn gauge(&self, _index: usize) -> (u64, u64) {
         (0, 1)
     }
+
+    fn sortable(&self) -> bool {
+        true
+    }
 }

@@ -31,3 +31,80 @@ fn what_the_chest_cannot_hold_goes_back_to_the_player() {
     assert_eq!(refund, vec![ItemStack::new(ItemId(4), 36)]);
     assert_eq!(chest.count_of(4), 64);
 }
+
+#[test]
+fn the_sort_button_merges_and_orders_the_chest() {
+    use mw_items::{builtin, PlayerInv};
+    use mw_ui::{Button, Data, DrawCmd, DrawList, Settings, Ui, UiEvent};
+    let (items, recipes) = builtin().unwrap();
+    let d = Data {
+        items: &items,
+        recipes: &recipes,
+    };
+    let (stone, coal) = (items.id("stone").unwrap().0, items.id("coal").unwrap().0);
+    let mut chest = Chest::new(27, 64);
+    chest.set_slot(
+        3,
+        Some(Stack {
+            item: coal,
+            count: 5,
+        }),
+    );
+    chest.set_slot(
+        9,
+        Some(Stack {
+            item: stone,
+            count: 10,
+        }),
+    );
+    chest.set_slot(
+        20,
+        Some(Stack {
+            item: coal,
+            count: 7,
+        }),
+    );
+    let mut a = ChestAdapter::new(&mut chest, "箱子");
+    let (mut ui, mut p) = (
+        Ui::new((960.0, 640.0), Settings::default()),
+        PlayerInv::new(),
+    );
+    ui.open_machine(&a, p.inv.len());
+    let mut list = DrawList::default();
+    ui.draw(&d, &p, Some(&a), &mut list);
+    let (x, y) = list
+        .cmds
+        .iter()
+        .find_map(|c| match c {
+            DrawCmd::Text { x, y, text, .. } if text == "整理" => Some((*x, *y + 6.0)),
+            _ => None,
+        })
+        .expect("箱子窗口有整理按钮");
+    ui.event(&UiEvent::Move { x, y }, &d, &mut p, Some(&mut a));
+    ui.event(
+        &UiEvent::Press {
+            button: Button::Left,
+            shift: false,
+        },
+        &d,
+        &mut p,
+        Some(&mut a),
+    );
+    assert!(a.finish().is_empty());
+    assert_eq!(
+        chest.slots()[0],
+        Some(Stack {
+            item: stone,
+            count: 10
+        })
+    );
+    assert_eq!(
+        chest.slots()[1],
+        Some(Stack {
+            item: coal,
+            count: 12
+        }),
+        "同种合并"
+    );
+    assert_eq!(chest.slots()[2], None);
+}
