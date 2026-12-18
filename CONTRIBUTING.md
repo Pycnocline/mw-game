@@ -67,6 +67,7 @@ python3 -B -m unittest discover -s tools
 | `mw-gear` | 无 |
 | `mw-ui` | `mw-items` |
 | `mw-world` | 无 |
+| `mw-chronicle` | 无 |
 | `mw-wire` | `mw-world` |
 | `mw-fluidfield` | `mw-save` |
 | `mw-gridstore` | 无 |

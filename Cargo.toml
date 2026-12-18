@@ -39,6 +39,7 @@ mw-machine-ui = { path = "crates/mw-machine-ui" }
 mw-oredist = { path = "crates/mw-oredist" }
 mw-world = { path = "crates/mw-world" }
 mw-gates = { path = "crates/mw-gates" }
+mw-chronicle = { path = "crates/mw-chronicle" }
 mw-logistics = { path = "crates/mw-logistics" }
 mw-survey = { path = "crates/mw-survey" }
 mw-vault = { path = "crates/mw-vault" }
