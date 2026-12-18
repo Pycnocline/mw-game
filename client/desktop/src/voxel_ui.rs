@@ -139,20 +139,12 @@ impl VoxelUi {
         })
     }
 
-    /// 取走界面产生的动作。丢出的物品放回背包，窗口关闭后忘掉机器位置。
+    /// 取走界面产生的动作。窗口关闭后忘掉机器位置，丢出的物品由调用方扔进世界。
     pub fn take_actions(&mut self) -> Vec<UiAction> {
         let actions = self.ui.take_actions();
-        for a in &actions {
-            match a {
-                UiAction::Drop(stack) => {
-                    self.ui.with_survival(|s| s.give_all([*stack]));
-                }
-                UiAction::Closed => {
-                    (self.machine, self.chest) = (None, None);
-                    self.terminal = None;
-                }
-                _ => {}
-            }
+        if actions.contains(&UiAction::Closed) {
+            (self.machine, self.chest) = (None, None);
+            self.terminal = None;
         }
         actions
     }

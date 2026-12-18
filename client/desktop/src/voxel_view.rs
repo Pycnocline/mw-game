@@ -81,3 +81,29 @@ pub fn marks(out: &FrameOutput) -> Vec<Cube> {
     }
     cubes
 }
+
+/// 世界里的掉落物：小方块，上下浮动，宽窄交替当作缓慢旋转；颜色由物品编号定。
+pub fn loose_cubes(game: &mw_play::VoxelGame, seconds: f32) -> Vec<Cube> {
+    game.loose_items()
+        .map(|d| {
+            let phase = seconds * 1.6 + d.id as f32 * 1.7;
+            let turn = phase * 0.5;
+            let hue = (d.item.wrapping_mul(2_654_435_761) >> 8) & 0xffffff;
+            let size = if d.count > 1 { 0.3 } else { 0.24 };
+            Cube {
+                center: [
+                    d.pos[0],
+                    d.pos[1] + size / 2. + 0.06 + 0.05 * phase.sin(),
+                    d.pos[2],
+                ],
+                size: [
+                    size * (0.6 + 0.4 * turn.cos().abs()),
+                    size,
+                    size * (0.6 + 0.4 * turn.sin().abs()),
+                ],
+                color: 0x404040 + (hue & 0xbfbfbf),
+                glow: 0.15,
+            }
+        })
+        .collect()
+}

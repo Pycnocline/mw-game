@@ -2,10 +2,10 @@ use crate::admin::Admin;
 use crate::blocks::{vault_ores, Hotbar};
 use crate::conduits::Conduits;
 use crate::containers::Containers;
-use crate::drops::take_drops;
 use crate::industry::Industry;
 use crate::labeler_use::label_request;
 use crate::life::Life;
+use crate::loose::Loose;
 pub use crate::output::FrameOutput;
 use crate::saving::{self, Saving};
 use crate::survival::{Bindings, Survival};
@@ -33,6 +33,7 @@ pub struct VoxelGame {
     pub(crate) vault: VaultNet,
     pub(crate) conduits: Conduits,
     pub(crate) containers: Containers,
+    pub(crate) loose: Loose,
     pub(crate) bindings: Bindings,
     pub(crate) falling: crate::falling::Falling,
     pub(crate) fluids: crate::fluids::Fluids,
@@ -101,6 +102,7 @@ impl VoxelGame {
             vault,
             conduits,
             containers,
+            loose: Loose::open(opened.saving.as_ref()),
             bindings,
             falling: Default::default(),
             fluids: Default::default(),
@@ -115,13 +117,14 @@ impl VoxelGame {
         let modified = self.streamer.take_modified();
         let feet = self.player.body.pos;
         let (industry, conduits) = (&mut self.industry, &mut self.conduits);
-        let containers = &mut self.containers;
+        let (containers, loose) = (&mut self.containers, &mut self.loose);
         let vault = &mut self.vault;
         match self.saving.as_mut() {
             Some(s) => s.save(modified, feet, |store| {
                 let mut failed = industry.save_state(store);
                 failed.extend(conduits.save_state(store));
                 failed.extend(containers.save_state(store));
+                failed.extend(loose.save_state(store));
                 failed.extend(vault.save_state(store, industry.items()));
                 failed
             }),
@@ -204,18 +207,10 @@ impl VoxelGame {
         if let MiningEvent::Break(cell) = out.mining {
             let at = pos(cell);
             let block = self.streamer.world().block(at);
-            let verdict = match (survival.as_deref(), block) {
-                (Some(s), Some(b)) => s.can_break(&self.bindings, b),
-                _ => Ok(()),
-            };
-            match verdict {
-                Ok(()) => {
-                    self.streamer.world_mut().set_block(at, AIR);
-                    if let (Some(s), Some(b)) = (survival.as_deref_mut(), block) {
-                        s.collect_break(&self.bindings, b);
-                    }
-                }
-                Err(e) => notices.push(e.to_string()),
+            self.streamer.world_mut().set_block(at, AIR);
+            if let (Some(s), Some(b)) = (survival.as_deref(), block) {
+                self.loose
+                    .drop_broken(s.items, s.mode, &self.bindings, b, at);
             }
         }
         if let (Some(UseAction::Place(cell)), Some(block)) = (out.action, held) {
@@ -245,9 +240,10 @@ impl VoxelGame {
         drops.extend(self.fall(&events, dt));
         self.industry.tick(self.streamer.world(), dt);
         if let Some(s) = survival.as_deref_mut() {
-            drops = take_drops(s, drops);
+            drops = self.loose.drop_from_machines(s.items, drops);
             notices.extend(self.disk_round(s, out.action, out.target, input.use_pressed));
         }
+        self.step_loose(dt, out.camera.eye, survival.as_deref_mut());
         if let Some(s) = self.saving.as_ref() {
             s.evicted(update.evicted);
         }

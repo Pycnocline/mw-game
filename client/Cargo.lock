@@ -1033,6 +1033,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-drops"
+version = "0.2.0"
+
+[[package]]
 name = "mw-factory"
 version = "0.2.0"
 dependencies = [
@@ -1108,6 +1112,7 @@ version = "0.2.0"
 dependencies = [
  "glam",
  "mw-content",
+ "mw-drops",
  "mw-fluidfield",
  "mw-items",
  "mw-logistics",

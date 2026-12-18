@@ -1,8 +1,8 @@
 //! 重力方块接入游戏循环：沙、砂砾下方没有支撑时逐格下落，规则见 `mw_world::gravity`。
 //!
 //! 每 [`TICK`] 秒处理一批待查格，下落一格算一步，所以沙大约每秒落 16 格。
-//! 落在火把、半砖这类非整格方块上会碎成物品；目前世界里还没有掉落物实体，
-//! 碎出的物品和机器拆除的一样交给 [`crate::game::FrameOutput::drops`]，生存模式下进背包。
+//! 落在火把、半砖这类非整格方块上会碎成物品；碎出的物品和机器拆除的一样，
+//! 生存模式下落成世界里的掉落物（见 `crate::loose`），其余交给 [`crate::game::FrameOutput::drops`]。
 
 use crate::game::VoxelGame;
 use mw_machine::Dropped;

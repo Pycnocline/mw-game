@@ -33,6 +33,16 @@ impl Play {
         }
     }
 
+    /// Q 丢出手里一件，Ctrl+Q 丢出整组。界面打开或鼠标没抓住时不丢。
+    pub(super) fn throw_key(&mut self) {
+        if !self.locked || self.vui.ui.open() {
+            return;
+        }
+        let whole = self.keys.contains(&winit::keyboard::KeyCode::ControlLeft);
+        let game = &mut self.game;
+        self.vui.ui.with_survival(|s| game.throw_held(s, whole));
+    }
+
     pub(super) fn cursor_moved(&mut self, pos: PhysicalPosition<f64>) {
         let k = self.window.scale_factor() as f32;
         let now = (pos.x as f32 / k, pos.y as f32 / k);

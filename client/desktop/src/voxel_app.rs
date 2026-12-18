@@ -159,7 +159,8 @@ impl Play {
         let mut hud = status::hud_info(&self.game, &self.vui.ui, notice.as_deref(), perf);
         hud.look = &look;
         self.show_fps(&mut hud);
-        let marks = view::marks(&out);
+        let mut marks = view::marks(&out);
+        marks.extend(view::loose_cubes(&self.game, seconds));
         let ctx = self.gui.egui_ctx().clone();
         let mut raw = self.gui.take_egui_input(&self.window);
         if self.overlay.take_swallow() {
@@ -270,6 +271,7 @@ impl Play {
                 self.sprint_tap = true;
                 self.keys.insert(key);
             }
+            Key::KeyQ => self.throw_key(),
             Key::KeyC => match self.vui.ui.toggle_mode() {
                 Ok(mode) => {
                     self.notice = (
