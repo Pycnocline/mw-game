@@ -2,11 +2,22 @@
 
 use super::{title, VoxelUi};
 use mw_machine_ui::chest::ChestAdapter;
-use mw_play::VoxelGame;
+use mw_play::{FrameOutput, VoxelGame};
 use mw_ui::UiAction;
 use mw_world::BlockPos;
 
 impl VoxelUi {
+    /// 本帧右键了箱子就开箱子窗口，右键了工作台就开三乘三合成窗口。
+    pub(super) fn open_chest_or_bench(&mut self, game: &mut VoxelGame, out: &mut FrameOutput) {
+        if let Some(pos) = out.chest.take() {
+            self.open_chest(game, pos);
+        }
+        if out.bench {
+            self.ui.ui.open_inventory(true);
+            self.ui.notify(UiAction::Opened);
+        }
+    }
+
     pub(super) fn open_chest(&mut self, game: &mut VoxelGame, pos: BlockPos) {
         let Some(shared) = game.chest_at(pos) else {
             return;

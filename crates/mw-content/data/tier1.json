@@ -40,6 +40,7 @@
     { "block": "base:press", "station": "press", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64 },
     { "block": "base:lathe_t1", "station": "lathe_t1", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64 },
     { "block": "base:wire_drawer_t1", "station": "wire_drawer_t1", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64 },
-    { "block": "base:former_t1", "station": "former_t1", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64 }
+    { "block": "base:former_t1", "station": "former_t1", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64 },
+    { "block": "base:furnace", "station": "furnace", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64 }
   ]
 }

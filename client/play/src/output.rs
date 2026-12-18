@@ -27,4 +27,6 @@ pub struct FrameOutput {
     pub chest: Option<BlockPos>,
     /// 手持打标器右键了管线：要给哪一格、用哪个标签打开选择器。
     pub label: Option<LabelRequest>,
+    /// 本帧右键了工作台：打开三乘三合成窗口。
+    pub bench: bool,
 }
