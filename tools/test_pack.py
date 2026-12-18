@@ -127,7 +127,8 @@ class PackTests(unittest.TestCase):
             if not str(block.get("parts", {}).get("template", "")).startswith("conduit_"):
                 continue
             for slot in ("rail", "core", "glow", "ring"):
-                img = Image.open(COMMITTED / "textures" / "block" / (params[slot] + ".png")).convert("RGBA")
+                with Image.open(COMMITTED / "textures" / "block" / (params[slot] + ".png")) as raw:
+                    img = raw.convert("RGBA")
                 self.assertEqual(img.getchannel("A").getextrema()[0], 255, f"{key} {slot}")
                 checked += 1
         self.assertGreater(checked, 100)
@@ -146,14 +147,16 @@ class PackTests(unittest.TestCase):
 
     def test_water_is_really_translucent(self):
         from PIL import Image
-        img = Image.open(COMMITTED / "textures" / "block" / "water.png").convert("RGBA")
+        with Image.open(COMMITTED / "textures" / "block" / "water.png") as raw:
+            img = raw.convert("RGBA")
         low, high = img.getchannel("A").getextrema()
         self.assertGreaterEqual(low, 140)
         self.assertLessEqual(high, 185)
 
     def test_lava_is_opaque_four_frame_strip(self):
         from PIL import Image
-        img = Image.open(COMMITTED / "textures" / "block" / "lava.png").convert("RGBA")
+        with Image.open(COMMITTED / "textures" / "block" / "lava.png") as raw:
+            img = raw.convert("RGBA")
         self.assertEqual(img.size[1], img.size[0] * 4)
         self.assertEqual(img.getchannel("A").getextrema(), (255, 255))
         anim = json.loads((COMMITTED / "textures" / "block" / "lava.anim.json").read_text())
@@ -238,15 +241,19 @@ class PackTests(unittest.TestCase):
             self.assertEqual(check_pack.check_pack(self.tmp / f"s{size}"), [])
             self.assertEqual(digest(self.tmp / f"s{size}"), digest(self.tmp / f"t{size}"))
             tile = self.tmp / f"s{size}" / "textures" / "block"
-            self.assertEqual(Image.open(tile / "generator_front.png").size, (size, size))
-            self.assertEqual(Image.open(tile / "cable_t7_arm.png").size, (size, size))
+            with Image.open(tile / "generator_front.png") as im:
+                self.assertEqual(im.size, (size, size))
+            with Image.open(tile / "cable_t7_arm.png") as im:
+                self.assertEqual(im.size, (size, size))
             self.assertEqual(pack_compose.compose(self.tmp / f"s{size}", "ingot", "iron").size, (size, size))
 
     def test_high_detail_is_smoother_than_an_enlarged_16_tile(self):
         from PIL import Image
         gen_default_pack.generate(self.tmp / "d", 32)
-        native = Image.open(self.tmp / "d" / "textures" / "block" / "press_front.png").convert("RGBA")
-        enlarged = Image.open(COMMITTED / "textures" / "block" / "press_front.png").convert("RGBA").resize((32, 32), Image.NEAREST)
+        with Image.open(self.tmp / "d" / "textures" / "block" / "press_front.png") as raw:
+            native = raw.convert("RGBA")
+        with Image.open(COMMITTED / "textures" / "block" / "press_front.png") as raw:
+            enlarged = raw.convert("RGBA").resize((32, 32), Image.NEAREST)
         self.assertNotEqual(native.tobytes(), enlarged.tobytes())
         self.assertGreater(len(set(native.getdata())), len(set(enlarged.getdata())))
 

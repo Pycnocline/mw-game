@@ -11,6 +11,10 @@
       "texture": "item/battery"
     },
     {
+      "key": "base:berry",
+      "texture": "item/berry"
+    },
+    {
       "key": "base:bucket",
       "texture": "item/bucket"
     },
@@ -131,6 +135,10 @@
       "texture": "item/fiber"
     },
     {
+      "key": "base:flow_tool",
+      "texture": "item/flow_tool"
+    },
+    {
       "key": "base:former_t1",
       "texture": "item/former_t1"
     },
@@ -249,6 +257,10 @@
     {
       "key": "base:red_sand",
       "texture": "item/red_sand"
+    },
+    {
+      "key": "base:roast_meat",
+      "texture": "item/roast_meat"
     },
     {
       "key": "base:sand",

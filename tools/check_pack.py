@@ -216,8 +216,10 @@ def check_pack(pack):
             errors.append(f"{anim.name}: frames must match strip height, frame_ticks >= 1")
     for cmap in ("grass", "foliage"):
         path = pack / "colormaps" / (cmap + ".png")
-        if path.is_file() and Image.open(path).size != (32, 32):
-            errors.append(f"colormaps/{cmap}.png must be 32x32")
+        if path.is_file():
+            with Image.open(path) as im:
+                if im.size != (32, 32):
+                    errors.append(f"colormaps/{cmap}.png must be 32x32")
     check_gui(pack, errors)
     check_layers(pack, errors)
     check_fonts(pack, errors)
