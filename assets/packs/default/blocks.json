@@ -418,6 +418,27 @@
       "sway": true,
       "texture": "dry_tuft"
     },
+    "base:electrolyzer_t1": {
+      "faces": {
+        "down": "electrolyzer_t1_top",
+        "front": "electrolyzer_t1_front",
+        "side": "electrolyzer_t1_side",
+        "up": "electrolyzer_t1_top"
+      },
+      "light": {
+        "color": "#5ad8e8",
+        "level": 4
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "electrolyzer_t1_front",
+          "side": "electrolyzer_t1_side",
+          "top": "electrolyzer_t1_top"
+        },
+        "template": "machine"
+      }
+    },
     "base:fern": {
       "model": "cross",
       "render": "cutout",
@@ -1385,6 +1406,27 @@
       "render": "cutout",
       "texture": "spore_bulb"
     },
+    "base:still_t1": {
+      "faces": {
+        "down": "still_t1_top",
+        "front": "still_t1_front",
+        "side": "still_t1_side",
+        "up": "still_t1_top"
+      },
+      "light": {
+        "color": "#ffb25a",
+        "level": 4
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "still_t1_front",
+          "side": "still_t1_side",
+          "top": "still_t1_top"
+        },
+        "template": "machine"
+      }
+    },
     "base:stone": {
       "faces": {
         "all": "stone"
@@ -2098,6 +2140,27 @@
       },
       "model": "faces",
       "render": "translucent"
+    },
+    "base:water_pump_t1": {
+      "faces": {
+        "down": "water_pump_t1_top",
+        "front": "water_pump_t1_front",
+        "side": "water_pump_t1_side",
+        "up": "water_pump_t1_top"
+      },
+      "light": {
+        "color": "#5ad8c8",
+        "level": 3
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "water_pump_t1_front",
+          "side": "water_pump_t1_side",
+          "top": "water_pump_t1_top"
+        },
+        "template": "machine"
+      }
     },
     "base:wire": {
       "arm": "cable_t0_arm",

@@ -1,6 +1,7 @@
 """16x16 item icons keyed by the item keys of mw-items. Block items are small
 isometric cubes composed from the block's own tiles; materials and tools are
 drawn from the ramps."""
+from pack_buckets import bucket_icons
 from pack_icons_survival import survival_icons
 from pack_icons_tier1 import tier1_icons
 from pack_iso import iso_cube
@@ -150,5 +151,6 @@ def item_icons(tiles):
     }
     icons.update(survival_icons(t))
     icons.update(tier1_icons(t))
+    icons.update(bucket_icons())
     icons.update(solar_icons())
     return icons

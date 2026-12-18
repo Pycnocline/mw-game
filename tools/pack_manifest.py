@@ -66,7 +66,11 @@ def blocks():
     for m, (level, color) in {
         "generator": (5, "#ffb25a"), "press": (4, "#5ad8e8"), "assembler": (4, "#5ad8e8"),
         "crusher": (4, "#5ad8e8"), "lathe_t1": (4, "#5ad8e8"), "wire_drawer_t1": (4, "#5ad8e8"),
-        "former_t1": (4, "#5ad8e8"), "warehouse": (3, "#a68cf4"), "battery": (2, "#ffb25a"),
+        "former_t1": (4, "#5ad8e8"),
+        "water_pump_t1": (3, "#5ad8c8"),
+        "electrolyzer_t1": (4, "#5ad8e8"),
+        "still_t1": (4, "#ffb25a"),
+        "warehouse": (3, "#a68cf4"), "battery": (2, "#ffb25a"),
         "furnace": (8, "#ff9a4a"),
     }.items():
         b[m]["light"] = {"level": level, "color": color}

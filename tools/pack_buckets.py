@@ -1,0 +1,38 @@
+"""Fluid bucket icons: a steel pail with a liquid surface. The liquid colors
+are data, so a new fluid needs one table row and no new drawing code."""
+from pack_palette import RAMPS, new_tile
+
+FLUIDS = {
+    "bucket_water": ("#2f7fd8", "#5aa8ee", "#a8d4ff"),
+    "bucket_hydrogen": ("#58c8d8", "#8ee4ee", "#d4f8fc"),
+    "bucket_oxygen": ("#8aa8e0", "#b8cef0", "#eef4ff"),
+    "bucket_crude_oil": ("#14100c", "#2a2218", "#5a4a34"),
+}
+
+
+def _rgba(hex_color):
+    h = hex_color.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
+
+
+def bucket(dark, mid, light):
+    img, steel = new_tile(), RAMPS["steel"]
+    for y in range(5, 14):  # tapered body, wider at the rim
+        inset = (y - 5) // 4
+        for x in range(3 + inset, 13 - inset):
+            edge = x in (3 + inset, 12 - inset)
+            img.putpixel((x, y), steel[1] if edge else steel[3] if y < 7 else steel[2])
+    for x in range(4, 12):  # liquid surface just below the rim
+        img.putpixel((x, 6), _rgba(light))
+        img.putpixel((x, 7), _rgba(mid))
+    for x in range(4, 12):
+        img.putpixel((x, 8), _rgba(dark))
+    for x in range(2, 14):  # rim
+        img.putpixel((x, 5), steel[4])
+    for x, y in ((3, 4), (4, 3), (5, 2), (6, 2), (9, 2), (10, 2), (11, 3), (12, 4)):  # handle
+        img.putpixel((x, y), steel[3])
+    return img
+
+
+def bucket_icons():
+    return {k: bucket(*v) for k, v in FLUIDS.items()}
