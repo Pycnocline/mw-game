@@ -8,7 +8,7 @@ use mw_play::VoxelGame;
 use mw_stream::StreamConfig;
 use mw_ui::Settings;
 
-fn rig() -> (Overlay, VoxelGame, GameUi) {
+pub(super) fn rig() -> (Overlay, VoxelGame, GameUi) {
     let cfg = StreamConfig {
         radius_h: 2,
         radius_v: 1,
@@ -20,7 +20,7 @@ fn rig() -> (Overlay, VoxelGame, GameUi) {
     (Overlay::new(None), game, ui)
 }
 
-fn say(o: &mut Overlay, g: &mut VoxelGame, u: &mut GameUi, line: &str) -> String {
+pub(super) fn say(o: &mut Overlay, g: &mut VoxelGame, u: &mut GameUi, line: &str) -> String {
     let before = o.chat.log.len();
     let sub = match parse(line) {
         Ok(c) => Submitted::Command(c),
@@ -93,6 +93,15 @@ fn tp_home_waypoints_speed_time_and_info() {
 }
 
 fn frame(o: &Overlay, ctx: &egui::Context) -> usize {
+    frame_with(o, ctx, None)
+}
+
+/// 画一帧，返回顶点总数。
+pub(super) fn frame_with(
+    o: &Overlay,
+    ctx: &egui::Context,
+    vitals: Option<mw_play::VitalsView>,
+) -> usize {
     let info = HudInfo {
         pos: Vec3::new(10.5, 64., -3.2),
         yaw: 1.0,
@@ -110,6 +119,7 @@ fn frame(o: &Overlay, ctx: &egui::Context) -> usize {
         present: "",
         frame_ms: 0.,
         gpu_ms: None,
+        vitals,
         show_fps: false,
         fps: 0.,
     };
@@ -121,7 +131,13 @@ fn frame(o: &Overlay, ctx: &egui::Context) -> usize {
         ..Default::default()
     };
     let out = ctx.run(raw, |c| o.draw(c, &info));
-    ctx.tessellate(out.shapes, 1.0).len()
+    ctx.tessellate(out.shapes, 1.0)
+        .iter()
+        .map(|p| match &p.primitive {
+            egui::epaint::Primitive::Mesh(m) => m.vertices.len(),
+            _ => 0,
+        })
+        .sum()
 }
 
 #[test]
@@ -175,6 +191,7 @@ fn update_explores_the_map_and_right_click_adds_a_waypoint() {
         present: "",
         frame_ms: 0.,
         gpu_ms: None,
+        vitals: None,
         show_fps: false,
         fps: 0.,
     };

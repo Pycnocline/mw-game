@@ -122,6 +122,24 @@ pub const SPECS: &[Spec] = &[
         usage: "/clearchat",
         help: "清空聊天记录",
     },
+    Spec {
+        name: "kill",
+        aliases: &[],
+        usage: "/kill",
+        help: "自杀（创造模式或作弊开关打开时）",
+    },
+    Spec {
+        name: "heal",
+        aliases: &[],
+        usage: "/heal [点数]",
+        help: "回血，不带数就回满（创造模式或作弊开关打开时）",
+    },
+    Spec {
+        name: "spawnpoint",
+        aliases: &["setspawn"],
+        usage: "/spawnpoint",
+        help: "把当前位置设为重生点",
+    },
 ];
 
 /// 按名字或别名找命令。

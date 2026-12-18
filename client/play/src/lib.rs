@@ -4,6 +4,7 @@
 //! [`FrameOutput`]：相机、要上传和释放的区块网格、准星目标与挖掘进度。
 //! 桌面客户端只负责把输入采样进来、把输出交给渲染器。
 
+mod access;
 mod admin;
 mod blocks;
 mod conduits;
@@ -20,6 +21,7 @@ mod industry;
 mod industry_pipes;
 mod industry_save;
 mod labeler_use;
+mod life;
 mod look_info;
 mod models;
 mod output;
@@ -44,8 +46,10 @@ pub use containers::{Containers, CHEST_SLOTS};
 pub use game::{FrameOutput, VoxelGame};
 pub use industry::Industry;
 pub use labeler_use::{LabelRequest, LABELER_ITEM};
+pub use life::{Death, VitalsView};
 pub use look_info::LookInfo;
 pub use models::conduit_group;
+pub use mw_vitals::DamageSource;
 pub use pipes::Pipes;
 pub use survival::{Bindings, Mode, Survival};
 pub use tanks::{Cell, Tanks, COLUMN_MAX};

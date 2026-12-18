@@ -177,6 +177,16 @@ pub fn parse(line: &str) -> Result<Command, String> {
         "me" if !args.is_empty() => Ok(Command::Me(args.join(" "))),
         "me" => Err(bad()),
         "clearchat" => no_args(Command::ClearChat),
+        "kill" => no_args(Command::Kill),
+        "spawnpoint" => no_args(Command::Spawnpoint),
+        "heal" => match args.as_slice() {
+            [] => Ok(Command::Heal(None)),
+            [n] => match n.parse::<u32>() {
+                Ok(n) if (1..=1000).contains(&n) => Ok(Command::Heal(Some(n))),
+                _ => Err("回复量要在 1 到 1000 之间".into()),
+            },
+            _ => Err(bad()),
+        },
         _ => Err(bad()),
     }
 }

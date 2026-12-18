@@ -18,6 +18,9 @@ impl Play {
             self.keys.remove(&k);
             return;
         }
+        if self.respawn_key(k, event.repeat) {
+            return;
+        }
         let in_play = self.locked && !self.vui.ui.open();
         match self
             .overlay

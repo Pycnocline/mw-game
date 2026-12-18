@@ -26,6 +26,8 @@ pub struct HudInfo<'a> {
     /// 主线程每帧耗时和显卡每帧耗时，毫秒。
     pub frame_ms: f32,
     pub gpu_ms: Option<f32>,
+    /// 生存模式的生命与氧气；创造模式为空，不画条。
+    pub vitals: Option<mw_play::VitalsView>,
     /// 设置里的“显示帧率”和平滑后的帧率；F3 调试面板开着时不重复画。
     pub show_fps: bool,
     pub fps: f32,
@@ -97,6 +99,9 @@ impl Overlay {
                 Color32::from_gray(225),
             );
             self.draw_status(&p, screen, info);
+            if let Some(v) = info.vitals.as_ref().filter(|v| !v.dead) {
+                self.draw_vitals(&p, screen, v);
+            }
             if self.debug {
                 self.draw_debug(&p, info);
             } else if info.show_fps {
@@ -123,6 +128,9 @@ impl Overlay {
                     Color32::from_rgb(255, 232, 160),
                 );
             }
+        }
+        if info.vitals.is_some_and(|v| v.dead) {
+            self.draw_death(&p, screen);
         }
         self.draw_chat(&p, screen);
     }

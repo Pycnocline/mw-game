@@ -19,5 +19,6 @@ mw-save = { path = "../../crates/mw-save" }
 mw-fluidfield = { path = "../../crates/mw-fluidfield" }
 mw-player = { path = "../player" }
 mw-stream = { path = "../stream" }
+mw-vitals = { path = "../vitals" }
 mw-scene.workspace = true
 glam.workspace = true

@@ -50,3 +50,33 @@ pub fn save_cheats(world: Option<&Path>, on: bool) {
         let _ = std::fs::write(w.join("cheats.txt"), if on { "on" } else { "off" });
     }
 }
+
+/// 生命状态与重生点，存在世界目录的 `vitals.txt`：第一行 `respawn x y z`（或 `respawn none`），
+/// 其余是 `mw-vitals` 的文本。
+pub fn save_vitals(world: Option<&Path>, game: &mw_play::VoxelGame) {
+    let Some(w) = world else { return };
+    let line = match game.respawn_override() {
+        Some(p) => format!("respawn {} {} {}", p.x, p.y, p.z),
+        None => "respawn none".to_string(),
+    };
+    let text = format!("{line}\n{}", game.vitals_text());
+    if let Err(e) = std::fs::write(w.join("vitals.txt"), text) {
+        eprintln!("生命状态写不进 {}：{e}", w.display());
+    }
+}
+
+pub fn load_vitals(world: Option<&Path>, game: &mut mw_play::VoxelGame) {
+    let Some(text) = world.and_then(|w| std::fs::read_to_string(w.join("vitals.txt")).ok()) else {
+        return;
+    };
+    let (head, rest) = text.split_once('\n').unwrap_or((&text, ""));
+    let v: Vec<f32> = head
+        .split_whitespace()
+        .skip(1)
+        .filter_map(|t| t.parse().ok())
+        .collect();
+    if let [x, y, z] = v[..] {
+        game.set_respawn(Some(glam::Vec3::new(x, y, z)));
+    }
+    game.restore_vitals(rest);
+}

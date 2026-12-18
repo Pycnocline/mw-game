@@ -1119,6 +1119,7 @@ dependencies = [
  "mw-stream",
  "mw-vault",
  "mw-vault-site",
+ "mw-vitals",
  "mw-world",
  "mw-worldgen",
 ]
@@ -1200,6 +1201,10 @@ dependencies = [
  "mw-vault",
  "mw-world",
 ]
+
+[[package]]
+name = "mw-vitals"
+version = "0.2.0"
 
 [[package]]
 name = "mw-world"

@@ -207,6 +207,10 @@ fn flying_with_shift_held_still_uses_the_block_in_front() {
         };
         let out = p.update(&w, &input, 1.0 / 60.0);
         let used = matches!(out.action, Some(UseAction::Use(_)));
-        assert_eq!(used, expect_use, "flying={flying} sneak={sneak} {:?} {:?}", out.action, out.target);
+        assert_eq!(
+            used, expect_use,
+            "flying={flying} sneak={sneak} {:?} {:?}",
+            out.action, out.target
+        );
     }
 }

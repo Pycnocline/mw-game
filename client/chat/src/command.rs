@@ -90,4 +90,10 @@ pub enum Command {
     /// 动作消息：`* 名字 文本`。
     Me(String),
     ClearChat,
+    /// 自杀，走死亡流程（需要作弊开关或创造模式）。
+    Kill,
+    /// 回血：不带数就回满。
+    Heal(Option<u32>),
+    /// 把当前位置设为重生点。
+    Spawnpoint,
 }

@@ -1,0 +1,28 @@
+//! 体素局里的生死：死亡记录、重生按键。
+
+use super::Play;
+use mw_play::FrameOutput;
+use winit::keyboard::KeyCode as Key;
+
+impl Play {
+    /// 每帧：刚死就交给叠加界面记录。
+    pub(super) fn on_life(&mut self, out: &FrameOutput) {
+        if let Some(death) = out.died.as_ref() {
+            self.overlay.on_death(death);
+        }
+    }
+
+    /// 死着时 Enter 或空格重生。返回是否用掉了这次按键。
+    pub(super) fn respawn_key(&mut self, k: Key, repeat: bool) -> bool {
+        if !self.game.vitals_view().dead {
+            return false;
+        }
+        if self.overlay.captures() || !matches!(k, Key::Enter | Key::NumpadEnter | Key::Space) {
+            return false;
+        }
+        if !repeat && self.game.respawn() {
+            self.overlay.on_respawn();
+        }
+        true
+    }
+}
