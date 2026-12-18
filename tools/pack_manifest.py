@@ -7,6 +7,8 @@ from PIL import Image
 from pack_decor_blocks import decor_blocks
 from pack_gui import gui_manifest
 from pack_fluid_fields import fluid_field_blocks
+from pack_frontier import frontier_blocks
+from pack_ruins import ruin_blocks
 from pack_world import world_blocks
 from pack_parts import (MACHINES, VAULT_LINES, conduit_parts, machine_parts, slab_parts, tag_overlay,
                         templates as part_templates, vault_line_parts)
@@ -90,6 +92,8 @@ def blocks():
     b.update(vault_blocks())
     b.update(fluid_field_blocks())
     b.update(world_blocks())
+    b.update(ruin_blocks())
+    b.update(frontier_blocks())
     for key in VAULT_LINES:  # storage lines share the conduit geometry; 2D faces remain the fallback
         b[key]["parts"] = vault_line_parts(key)
     b["solar_panel_t1"] = {"model": "faces", "faces": {

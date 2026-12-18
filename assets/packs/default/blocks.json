@@ -457,6 +457,18 @@
       },
       "model": "faces"
     },
+    "base:clump_crust": {
+      "faces": {
+        "all": "clump_crust"
+      },
+      "model": "faces"
+    },
+    "base:clump_rock": {
+      "faces": {
+        "all": "clump_rock"
+      },
+      "model": "faces"
+    },
     "base:crusher": {
       "faces": {
         "down": "crusher_top",
@@ -874,6 +886,12 @@
       },
       "model": "faces",
       "render": "cutout"
+    },
+    "base:glassy_rock": {
+      "faces": {
+        "all": "glassy_rock"
+      },
+      "model": "faces"
     },
     "base:glow_fern": {
       "light": {
@@ -1472,6 +1490,68 @@
         "template": "machine"
       }
     },
+    "base:realm_gate_core": {
+      "faces": {
+        "all": "realm_gate_core"
+      },
+      "light": {
+        "color": "#a68cf4",
+        "level": 5
+      },
+      "model": "faces"
+    },
+    "base:realm_gate_frame": {
+      "faces": {
+        "all": "realm_gate_frame"
+      },
+      "model": "faces"
+    },
+    "base:realm_ground_1": {
+      "faces": {
+        "all": "realm_ground_1"
+      },
+      "model": "faces"
+    },
+    "base:realm_ground_2": {
+      "faces": {
+        "all": "realm_ground_2"
+      },
+      "model": "faces"
+    },
+    "base:realm_ground_3": {
+      "faces": {
+        "all": "realm_ground_3"
+      },
+      "model": "faces"
+    },
+    "base:realm_ground_4": {
+      "faces": {
+        "all": "realm_ground_4"
+      },
+      "model": "faces"
+    },
+    "base:realm_ground_5": {
+      "faces": {
+        "all": "realm_ground_5"
+      },
+      "model": "faces"
+    },
+    "base:realm_ground_6": {
+      "faces": {
+        "all": "realm_ground_6"
+      },
+      "model": "faces"
+    },
+    "base:realm_seal_stone": {
+      "faces": {
+        "all": "realm_seal_stone"
+      },
+      "light": {
+        "color": "#a68cf4",
+        "level": 2
+      },
+      "model": "faces"
+    },
     "base:red_sand": {
       "faces": {
         "all": "red_sand"
@@ -1484,6 +1564,48 @@
       "sway": true,
       "texture": "reed"
     },
+    "base:reef_bridge_plank": {
+      "faces": {
+        "all": "reef_bridge_plank"
+      },
+      "model": "faces"
+    },
+    "base:reef_crystal_rock": {
+      "faces": {
+        "all": "reef_crystal_rock"
+      },
+      "model": "faces"
+    },
+    "base:reef_slag_rock": {
+      "faces": {
+        "all": "reef_slag_rock"
+      },
+      "model": "faces"
+    },
+    "base:reef_tundra_soil": {
+      "faces": {
+        "all": "reef_tundra_soil"
+      },
+      "model": "faces"
+    },
+    "base:regolith_t1": {
+      "faces": {
+        "all": "regolith_t1"
+      },
+      "model": "faces"
+    },
+    "base:regolith_t2": {
+      "faces": {
+        "all": "regolith_t2"
+      },
+      "model": "faces"
+    },
+    "base:regolith_t3": {
+      "faces": {
+        "all": "regolith_t3"
+      },
+      "model": "faces"
+    },
     "base:rock": {
       "faces": {
         "all": "stone"
@@ -1493,6 +1615,77 @@
     "base:rubble": {
       "faces": {
         "all": "rubble"
+      },
+      "model": "faces"
+    },
+    "base:ruin_brick": {
+      "faces": {
+        "all": "ruin_brick"
+      },
+      "model": "faces"
+    },
+    "base:ruin_brick_cracked": {
+      "faces": {
+        "all": "ruin_brick_cracked"
+      },
+      "model": "faces"
+    },
+    "base:ruin_door_t1": {
+      "faces": {
+        "all": "ruin_door_t1"
+      },
+      "light": {
+        "color": "#7eeaf0",
+        "level": 1
+      },
+      "model": "faces"
+    },
+    "base:ruin_door_t2": {
+      "faces": {
+        "all": "ruin_door_t2"
+      },
+      "light": {
+        "color": "#f5b53c",
+        "level": 2
+      },
+      "model": "faces"
+    },
+    "base:ruin_door_t3": {
+      "faces": {
+        "all": "ruin_door_t3"
+      },
+      "light": {
+        "color": "#a68cf4",
+        "level": 3
+      },
+      "model": "faces"
+    },
+    "base:ruin_floor": {
+      "faces": {
+        "all": "ruin_floor"
+      },
+      "model": "faces"
+    },
+    "base:ruin_marker": {
+      "faces": {
+        "all": "ruin_marker"
+      },
+      "model": "faces",
+      "render": "cutout"
+    },
+    "base:ruin_pillar": {
+      "faces": {
+        "down": "ruin_pillar_top",
+        "side": "ruin_pillar_side",
+        "up": "ruin_pillar_top"
+      },
+      "model": "faces"
+    },
+    "base:ruin_stair": {
+      "faces": {
+        "down": "ruin_floor",
+        "side": "ruin_stair",
+        "up": "ruin_floor"
       },
       "model": "faces"
     },
@@ -1534,6 +1727,16 @@
       },
       "model": "faces"
     },
+    "base:slag_rock": {
+      "faces": {
+        "all": "slag_rock"
+      },
+      "light": {
+        "color": "#ff9a4a",
+        "level": 3
+      },
+      "model": "faces"
+    },
     "base:snow": {
       "faces": {
         "all": "snow"
@@ -1561,10 +1764,73 @@
         "template": "slab"
       }
     },
+    "base:specialty_deep_glow_lichen": {
+      "light": {
+        "color": "#7eeaf0",
+        "level": 4
+      },
+      "model": "cross",
+      "render": "cutout",
+      "texture": "specialty_deep_glow_lichen"
+    },
+    "base:specialty_far_ash_cap": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "specialty_far_ash_cap"
+    },
+    "base:specialty_far_slag_bloom": {
+      "light": {
+        "color": "#ff9a4a",
+        "level": 3
+      },
+      "model": "cross",
+      "render": "cutout",
+      "texture": "specialty_far_slag_bloom"
+    },
     "base:specialty_frost_moss": {
       "model": "cross",
       "render": "cutout",
       "texture": "specialty_frost_moss"
+    },
+    "base:specialty_near_rime_flower": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "specialty_near_rime_flower"
+    },
+    "base:specialty_near_spore_bloom": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "specialty_near_spore_bloom"
+    },
+    "base:specialty_realm_1": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "specialty_realm_1"
+    },
+    "base:specialty_realm_2": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "specialty_realm_2"
+    },
+    "base:specialty_realm_3": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "specialty_realm_3"
+    },
+    "base:specialty_realm_4": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "specialty_realm_4"
+    },
+    "base:specialty_realm_5": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "specialty_realm_5"
+    },
+    "base:specialty_realm_6": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "specialty_realm_6"
     },
     "base:specialty_red_crystal": {
       "light": {
@@ -1574,6 +1840,25 @@
       "model": "cross",
       "render": "cutout",
       "texture": "specialty_red_crystal"
+    },
+    "base:specialty_reef_crystal": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "specialty_reef_crystal"
+    },
+    "base:specialty_reef_slag": {
+      "light": {
+        "color": "#ff9a4a",
+        "level": 3
+      },
+      "model": "cross",
+      "render": "cutout",
+      "texture": "specialty_reef_slag"
+    },
+    "base:specialty_reef_tundra": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "specialty_reef_tundra"
     },
     "base:specialty_resin_vine": {
       "model": "cross",
@@ -1654,6 +1939,12 @@
       "model": "cross",
       "render": "cutout",
       "texture": "torch"
+    },
+    "base:vacuum_dust": {
+      "faces": {
+        "all": "vacuum_dust"
+      },
+      "model": "faces"
     },
     "base:vault_assembler": {
       "faces": {
