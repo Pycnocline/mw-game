@@ -42,6 +42,7 @@ PACKAGES = {
     "mw-telemetry": ("crates/mw-telemetry", {"serde_json"}),
     "mw-mcp": ("apps/mw-mcp", {"mw-telemetry", "serde_json"}),
     "mw-simulator": ("apps/mw-simulator", {"mw-core", "mw-industry", "serde", "serde_json"}),
+    "mw-session": ("crates/mw-session", set()),
     "mw-demo": ("apps/mw-demo", {"mw-factory", "serde", "serde_json"}),
     "mw-network": ("network", {
         "anyhow", "aws-lc-rs", "quinn", "rcgen", "rustls", "tempfile", "tokio",

@@ -148,6 +148,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-session"
+version = "0.2.0"
+
+[[package]]
 name = "mw-simulator"
 version = "0.2.0"
 dependencies = [

@@ -1,0 +1,175 @@
+use crate::{
+    versions::VersionLog, Admit, Digest, OpId, OpTable, PlayerId, ResumePlan, SessionError,
+};
+use std::collections::BTreeMap;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Phase {
+    Connecting,
+    SecureOk,
+    Active,
+    Suspended { since_ms: u64 },
+    Closed,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Gate {
+    Ok,
+    NotReady(Phase),
+}
+#[derive(Debug, Clone, Copy)]
+pub struct Config {
+    pub window: usize,
+    pub suspend_ms: u64,
+    pub log_cap: usize,
+}
+impl Default for Config {
+    fn default() -> Self {
+        Self {
+            window: 128,
+            suspend_ms: 120_000,
+            log_cap: 128,
+        }
+    }
+}
+
+struct Session {
+    phase: Phase,
+    token: u64,
+}
+
+pub struct Server {
+    cfg: Config,
+    sessions: BTreeMap<PlayerId, Session>,
+    table: OpTable,
+    log: VersionLog,
+}
+
+impl Server {
+    pub fn new(cfg: Config) -> Self {
+        Self {
+            cfg,
+            sessions: BTreeMap::new(),
+            table: OpTable::new(cfg.window),
+            log: VersionLog::new(cfg.log_cap),
+        }
+    }
+
+    /// Restores receipts only. Every connection must authenticate again.
+    pub fn restore(cfg: Config, bytes: &[u8]) -> Result<Self, SessionError> {
+        Ok(Self {
+            table: OpTable::from_bytes(bytes, cfg.window)?,
+            ..Self::new(cfg)
+        })
+    }
+
+    pub fn operations(&self) -> &OpTable {
+        &self.table
+    }
+    pub fn phase(&self, p: PlayerId) -> Phase {
+        self.sessions.get(&p).map_or(Phase::Connecting, |s| s.phase)
+    }
+    pub fn secure_verified(&mut self, p: PlayerId) {
+        if matches!(self.phase(p), Phase::Connecting | Phase::Closed) {
+            self.sessions.insert(
+                p,
+                Session {
+                    phase: Phase::SecureOk,
+                    token: 0,
+                },
+            );
+        }
+    }
+    pub fn authenticated(&mut self, p: PlayerId, token: u64) -> Result<(), SessionError> {
+        let s = self.sessions.get_mut(&p).ok_or(SessionError::NotSecure)?;
+        match s.phase {
+            Phase::Active | Phase::Suspended { .. } => return Err(SessionError::AlreadyActive),
+            Phase::SecureOk => {
+                s.token = token;
+                s.phase = Phase::Active;
+            }
+            _ => return Err(SessionError::NotSecure),
+        }
+        Ok(())
+    }
+    pub fn disconnected(&mut self, p: PlayerId, now_ms: u64) {
+        if let Some(s) = self.sessions.get_mut(&p) {
+            match s.phase {
+                Phase::Active => s.phase = Phase::Suspended { since_ms: now_ms },
+                Phase::SecureOk => s.phase = Phase::Closed,
+                _ => {}
+            }
+        }
+    }
+
+    /// Called by the host on a timeout or before allowing a fresh login.
+    pub fn expire(&mut self, p: PlayerId, now_ms: u64) -> bool {
+        if let Some(s) = self.sessions.get_mut(&p) {
+            if let Phase::Suspended { since_ms } = s.phase {
+                if now_ms
+                    .checked_sub(since_ms)
+                    .is_some_and(|dt| dt >= self.cfg.suspend_ms)
+                {
+                    s.token = 0;
+                    s.phase = Phase::Closed;
+                    return true;
+                }
+            }
+        }
+        false
+    }
+    pub fn resume(
+        &mut self,
+        p: PlayerId,
+        token: u64,
+        client_version: u64,
+        now_ms: u64,
+        snapshot_bytes: u64,
+    ) -> Result<ResumePlan, SessionError> {
+        self.expire(p, now_ms);
+        let s = self
+            .sessions
+            .get_mut(&p)
+            .ok_or(SessionError::UnknownPlayer)?;
+        match s.phase {
+            Phase::Active => return Err(SessionError::AlreadyActive),
+            Phase::Closed => return Err(SessionError::Expired),
+            Phase::Suspended { since_ms } => {
+                if token != s.token {
+                    return Err(SessionError::BadToken);
+                }
+                if now_ms < since_ms {
+                    return Err(SessionError::TimeReversed);
+                }
+            }
+            _ => return Err(SessionError::NotSecure),
+        }
+        s.phase = Phase::Active;
+        Ok(self.log.plan(client_version, snapshot_bytes))
+    }
+
+    pub fn submit(&mut self, p: PlayerId, op: OpId, d: Digest) -> Result<Admit<'_>, Gate> {
+        let phase = self.phase(p);
+        if phase != Phase::Active {
+            return Err(Gate::NotReady(phase));
+        }
+        Ok(self.table.admit(p, op, d))
+    }
+    // An admitted operation can finish after disconnect.
+    pub fn commit(&mut self, p: PlayerId, op: OpId, result: Vec<u8>) -> Result<(), SessionError> {
+        self.table.commit(p, op, result)
+    }
+    pub fn abort(&mut self, p: PlayerId, op: OpId) {
+        self.table.abort(p, op)
+    }
+    pub fn ack(&mut self, p: PlayerId, up_to: OpId) -> Result<(), Gate> {
+        let phase = self.phase(p);
+        if phase != Phase::Active {
+            return Err(Gate::NotReady(phase));
+        }
+        self.table.ack(p, up_to);
+        Ok(())
+    }
+    pub fn world_advanced(&mut self, version: u64, delta_bytes: u64) {
+        self.log.record(version, delta_bytes)
+    }
+}

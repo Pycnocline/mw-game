@@ -51,6 +51,27 @@ class SourceTests(unittest.TestCase):
 class PackageTests(unittest.TestCase):
     root = Path.cwd().resolve()
 
+    def test_registered_crate_boundaries(self):
+        for owner, (directory, allowed) in checks.PACKAGES.items():
+            if not directory.startswith("crates/"):
+                continue
+            with self.subTest(owner=owner):
+                self.assertEqual(directory, f"crates/{owner}")
+                for dep in allowed | checks.TEST_ONLY.get(owner, set()):
+                    edge = {"name": dep, "kind": None}
+                    if dep in checks.PACKAGES:
+                        edge["path"] = self.root / checks.PACKAGES[dep][0]
+                    else:
+                        edge["source"] = "registry+index"
+                    check = checks.dependency_error
+                    self.assertEqual(check(owner, edge, self.root) is None, dep in allowed)
+                    test = dict(edge, kind="dev")
+                    self.assertEqual(check(owner, test, self.root) is None,
+                                     dep in checks.TEST_ONLY.get(owner, set()))
+                    self.assertTrue(check(owner, dict(edge, kind="build"), self.root))
+                client = {"name": "mw-scene", "kind": None, "path": self.root / "client"}
+                self.assertTrue(checks.dependency_error(owner, client, self.root))
+
     def test_factories_compare_against_reference_only_in_tests(self):
         dep = {"name": "mw-industry", "path": self.root / "crates/mw-industry", "kind": "dev"}
         self.assertIsNone(checks.dependency_error("mw-factory", dep, self.root))
