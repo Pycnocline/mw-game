@@ -11,6 +11,12 @@ pub enum Region {
     Player,
     Grid,
     Machine,
+    /// 背带与增容核的升级槽。
+    Upgrade,
+    /// 背部槽，放收纳包。
+    Back,
+    /// 收纳包里的格子。
+    Pack,
     /// 合成成品格，只能取。
     Result,
 }

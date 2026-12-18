@@ -61,6 +61,13 @@ impl GameUi {
 
     /// 截图用的示例状态：背包里有几样东西，指针抓着一堆木板悬在一格上。
     pub fn demo(&mut self) {
+        for (slot, key) in [(0, "strap"), (1, "strap"), (3, "bulk_core")] {
+            let id = self.items.id(key).expect("内置物品");
+            self.player.upgrades.set(slot, Some(ItemStack::new(id, 1)));
+        }
+        let pouch = self.items.id("leather_pack").expect("内置物品");
+        self.player.back.set(0, Some(ItemStack::new(pouch, 1)));
+        self.player.sync(&self.items);
         for (key, n) in [
             ("iron_pick", 1),
             ("torch", 24),
@@ -76,6 +83,8 @@ impl GameUi {
             let id = self.items.id(key).expect("内置物品");
             self.player.give(&self.items, ItemStack::new(id, n));
         }
+        let coal = self.items.id("coal").expect("内置物品");
+        self.player.pack.set(2, Some(ItemStack::new(coal, 150)));
         self.player.cursor.0 = Some(ItemStack::new(self.items.id("plank").unwrap(), 12));
         self.demo_hover = Some((236., 150.));
     }

@@ -142,7 +142,7 @@ fn inventory_layout_is_inside_screen_and_slots_do_not_overlap() {
                 assert!(apart, "格子重叠 {a:?} {b:?}");
             }
         }
-        assert_eq!(rects.len(), 36 + dim * dim + 1);
+        assert_eq!(rects.len(), 36 + dim * dim + 1 + 5 + 1);
     }
 }
 
@@ -167,4 +167,90 @@ fn hud_draws_one_item_per_filled_slot_and_names_held_item() {
     );
     let texts: Vec<&str> = list.texts().collect();
     assert!(texts.contains(&"12") && texts.contains(&"火把"));
+}
+
+fn aim(ui: &mut Ui, d: &Data, p: &mut PlayerInv, region: Region, index: usize) {
+    // 先让界面按当前背包重排，再按新位置瞄准。
+    ui.event(&UiEvent::Move { x: 0.0, y: 0.0 }, d, p, None);
+    let Screen::Inventory(s) = &ui.screen else {
+        panic!()
+    };
+    let (r, _) = *s
+        .panel
+        .slots
+        .iter()
+        .find(|(_, t)| t.region == region && t.index == index)
+        .expect("格子存在");
+    ui.event(
+        &UiEvent::Move {
+            x: r.x + 4.0,
+            y: r.y + 4.0,
+        },
+        d,
+        p,
+        None,
+    );
+}
+
+#[test]
+fn equipping_straps_and_packs_grows_the_screen_and_guards_the_slots() {
+    let w = world();
+    let d = Data {
+        items: &w.items,
+        recipes: &w.recipes,
+    };
+    let (mut ui, mut p) = (
+        Ui::new((960.0, 640.0), Settings::default()),
+        PlayerInv::new(),
+    );
+    p.sync(&w.items);
+    p.inv.set(0, Some(stack(&w, "strap", 1)));
+    p.inv.set(3, Some(stack(&w, "strap", 1)));
+    p.inv.set(1, Some(stack(&w, "pouch", 1)));
+    p.inv.set(2, Some(stack(&w, "stone", 5)));
+    ui.open_inventory(false);
+    let count = |ui: &Ui, region| {
+        let Screen::Inventory(s) = &ui.screen else {
+            panic!()
+        };
+        s.panel
+            .slots
+            .iter()
+            .filter(|(_, t)| t.region == region)
+            .count()
+    };
+    assert_eq!(
+        (count(&ui, Region::Player), count(&ui, Region::Pack)),
+        (36, 0)
+    );
+    // 放不对的部件被拒绝：石头进不了升级槽
+    aim(&mut ui, &d, &mut p, Region::Player, 2);
+    press(&mut ui, &d, &mut p, Button::Left, false);
+    aim(&mut ui, &d, &mut p, Region::Upgrade, 0);
+    press(&mut ui, &d, &mut p, Button::Left, false);
+    assert_eq!(p.upgrades.get(0), None);
+    press(&mut ui, &d, &mut p, Button::Left, false);
+    // Shift 点击背带和布袋直接装上
+    aim(&mut ui, &d, &mut p, Region::Player, 0);
+    press(&mut ui, &d, &mut p, Button::Left, true);
+    aim(&mut ui, &d, &mut p, Region::Player, 3);
+    press(&mut ui, &d, &mut p, Button::Left, true);
+    aim(&mut ui, &d, &mut p, Region::Player, 1);
+    press(&mut ui, &d, &mut p, Button::Left, true);
+    assert_eq!(p.capacity(&w.items), 54);
+    assert_eq!(p.pack.len(), 9);
+    ui.event(&UiEvent::Move { x: 0.0, y: 0.0 }, &d, &mut p, None);
+    assert_eq!(
+        (count(&ui, Region::Player), count(&ui, Region::Pack)),
+        (54, 9)
+    );
+    // 摘下一条背带，多出来的物品挪进剩余空位
+    p.inv.set(50, Some(stack(&w, "coal", 3)));
+    aim(&mut ui, &d, &mut p, Region::Upgrade, 0);
+    press(&mut ui, &d, &mut p, Button::Left, true);
+    assert_eq!(p.capacity(&w.items), 45);
+    assert_eq!(p.inv.count(w.items.id("coal").unwrap()), 3);
+    ui.event(&UiEvent::Move { x: 0.0, y: 0.0 }, &d, &mut p, None);
+    ui.event(&UiEvent::Move { x: 0.0, y: 0.0 }, &d, &mut p, None);
+    assert_eq!(count(&ui, Region::Player), 45);
 }

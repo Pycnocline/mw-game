@@ -5,6 +5,7 @@ pub mod action;
 pub mod draw;
 pub mod hud;
 pub mod input;
+mod inventory_layout;
 pub mod inventory_screen;
 pub mod machine;
 pub mod menu;
