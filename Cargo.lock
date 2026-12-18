@@ -406,6 +406,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-settle"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-settle",
+]
+
+[[package]]
 name = "mw-mod-structure"
 version = "0.2.0"
 dependencies = [

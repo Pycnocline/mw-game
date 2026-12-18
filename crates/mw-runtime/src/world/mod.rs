@@ -111,6 +111,21 @@ impl World {
         self.now_ms
     }
 
+    /// 配置的固定步长，单位毫秒。
+    pub fn tick_ms(&self) -> u32 {
+        self.cfg.tick_ms
+    }
+
+    /// 当前待运行系统中严格晚于 `now_ms` 的最早唤醒时刻。
+    pub fn next_wake_ms(&self) -> Option<u64> {
+        self.batches
+            .iter()
+            .flat_map(|b| &b.nodes)
+            .filter_map(|n| n.due)
+            .filter(|&d| d > self.now_ms)
+            .min()
+    }
+
     /// 冻结后的只读分类注册表。
     pub fn registry(&self) -> &Registry {
         &self.registry
