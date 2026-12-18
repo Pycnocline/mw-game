@@ -28,6 +28,5 @@ mw-machine-ui = { path = "../../crates/mw-machine-ui" }
 egui.workspace = true
 egui-winit = { version = "0.31.1", default-features = false, features = ["x11"] }
 winit = { version = "0.30.9", default-features = false, features = ["rwh_06", "x11"] }
-bevy_tasks = { version = "0.15.3", features = ["multi_threaded"] }
 glam.workspace = true
 serde_json.workspace = true

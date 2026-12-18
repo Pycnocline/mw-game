@@ -73,10 +73,11 @@ class PackageTests(unittest.TestCase):
                 self.assertTrue(checks.dependency_error(owner, client, self.root))
 
     def test_steward_and_chronicle_dependencies(self):
-        for name in ("mw-steward", "mw-chronicle"):
+        expected = {"mw-steward": {"serde", "serde_json"}, "mw-chronicle": {"serde"}}
+        for name, deps in expected.items():
             with self.subTest(name=name):
                 self.assertEqual(checks.PACKAGES[name][0], f"crates/{name}")
-                self.assertEqual(checks.PACKAGES[name][1], {"serde", "serde_json"})
+                self.assertEqual(checks.PACKAGES[name][1], deps)
                 edge = {"name": "mw-world", "kind": None, "path": self.root / "crates/mw-world"}
                 self.assertTrue(checks.dependency_error(name, edge, self.root))
 
