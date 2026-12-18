@@ -138,6 +138,6 @@ def survival_icons(t):
         "leather_pack": leather_pack(), "frame_pack": frame_pack(),
         "assembler": iso_cube(t["assembler_top"], t["assembler_front"], t["assembler_side"]),
         "warehouse": iso_cube(t["warehouse_top"], t["warehouse_front"], t["warehouse_side"]),
-        "cable": segment(t["cable_arm"]), "pipe": segment(t["pipe_arm"]),
+        "cable": segment(t["cable_t0_arm"]), "pipe": segment(t["pipe_t0_arm"]),
         "plate": plate_icon(), "grass": grass_block(t),
     }

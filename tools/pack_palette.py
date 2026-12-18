@@ -43,6 +43,11 @@ RAMPS = {
     "vine": ramp("#1f3a2a", "#2f5a38", "#44803f", "#6aa84c", "#a2d06a"),
     "frost": ramp("#1c4a66", "#2c7690", "#46a6b4", "#82d2d4", "#d2f4f0"),
     "glass": ramp("#5a7a90", "#86aabf", "#b4d4e0", "#dcf0f6", "#ffffff"),
+    "pearl": ramp("#4a5568", "#7a889c", "#a6b3c6", "#cdd6e3", "#f1f5fa"),
+    "tubegreen": ramp("#0f4a2a", "#1c8a48", "#34c264", "#7ae89a", "#d2ffe0"),
+    "hull": ramp("#10151d", "#1a212c", "#262f3d", "#364354", "#506278"),
+    "glow": ramp("#0e4a5c", "#168aa0", "#28c4d4", "#7eeaf0", "#dffcff"),
+    "violet": ramp("#2c1f5a", "#4a34a0", "#7458d8", "#a68cf4", "#e0d4ff"),
     "coal": ramp("#101018", "#1b1b26", "#2a2a38", "#3d3d4f", "#555569"),
 }
 

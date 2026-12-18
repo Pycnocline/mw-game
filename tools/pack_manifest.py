@@ -5,6 +5,7 @@ from pathlib import Path
 from PIL import Image
 
 from pack_gui import gui_manifest
+from pack_tubes import RADIUS, TIERS
 from pack_palette import RAMPS, TILE, rgb, save
 
 FORMAT_VERSION = 1
@@ -56,10 +57,12 @@ def blocks():
         b[m] = {"model": "faces", "faces": {
             "front": m + "_front", "side": m + "_side", "up": m + "_top", "down": m + "_top"}}
     b["generator"]["light"] = {"level": 5, "color": "#ffb25a"}
-    b["cable"] = {"model": "connector", "core": "cable_core", "arm": "cable_arm", "radius_px": 3}
-    b["pipe"] = {"model": "connector", "core": "pipe_core", "arm": "pipe_arm", "radius_px": 4}
-    b["wire"] = dict(b["cable"])  # tiered cable blocks reuse the cable look until they get their own
-    b["fluid_pipe"] = {"model": "connector", "core": "fluid_pipe_core", "arm": "fluid_pipe_arm", "radius_px": 4}
+    for kind in ("cable", "pipe", "fluid_pipe"):
+        for tier in range(TIERS):
+            b[f"{kind}_t{tier}"] = {"model": "connector", "core": f"{kind}_t{tier}_core",
+                                    "arm": f"{kind}_t{tier}_arm", "radius_px": RADIUS[kind]}
+        b[kind] = dict(b[f"{kind}_t0"])  # untiered names are aliases of tier 0
+    b["wire"] = dict(b["cable_t0"])
     return {"base:" + k: v for k, v in sorted(b.items())}
 
 

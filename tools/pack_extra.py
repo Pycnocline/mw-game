@@ -1,6 +1,7 @@
 """Tiles for the remaining registered blocks: bedrock, red sand, extra ores,
 ore roots, specialty plants and utility blocks."""
-from pack_machines import STEEL, TEAL, AMBER, casing
+from pack_machines import AMBER, STEEL, TEAL, casing
+from pack_tubes import TIERS, tube_arm, tube_core
 from pack_palette import RAMPS, TILE, fbm, h, new_tile, noise_tile, pick
 from pack_terrain import ORES, ore, stone
 
@@ -159,21 +160,15 @@ def tank_side():
     return img
 
 
-def fluid_pipe(kind):
-    """Blue-banded variant of the pipe for fluids, same silhouette as the item pipe."""
-    img = new_tile()
-    ramp = RAMPS["water"]
-    lo, hi = (4, 12)
-    xs = range(4, 12) if kind == "core" else range(TILE)
-    for y in range(lo, hi):
-        for x in xs:
-            edge = y in (lo, hi - 1) or (kind == "core" and x in (4, 11))
-            img.putpixel((x, y), ramp[0] if edge else ramp[3 if y < 8 else 2])
-    if kind == "arm":
-        for x in range(1, TILE, 5):
-            for y in range(lo + 1, hi - 1):
-                img.putpixel((x, y), STEEL[3])
-    return img
+def tube_tiles():
+    """Tiered cables and pipes: textures named <kind>_t<tier>_core and _arm."""
+    kinds = {"cable": RAMPS["amber"], "pipe": RAMPS["tubegreen"], "fluid_pipe": RAMPS["water"]}
+    tiles = {}
+    for kind, ramp in kinds.items():
+        for tier in range(TIERS):
+            tiles[f"{kind}_t{tier}_core"] = tube_core(ramp, tier, kind)
+            tiles[f"{kind}_t{tier}_arm"] = tube_arm(ramp, tier, kind)
+    return tiles
 
 
 def extra_tiles():
@@ -184,8 +179,8 @@ def extra_tiles():
              "workbench_top": workbench_top(), "workbench_side": workbench_side(),
              "chest_front": chest_front(), "chest_side": chest_side(),
              "chest_top": noise_tile(RAMPS["wood"], 373, contrast=0.5),
-             "fluid_pipe_core": fluid_pipe("core"), "fluid_pipe_arm": fluid_pipe("arm"),
              "tank_side": tank_side(), "tank_top": casing(382, "top")}
     for i in range(5):
         tiles[f"ore_root_{i}"] = ore_root(i)
+    tiles.update(tube_tiles())
     return tiles

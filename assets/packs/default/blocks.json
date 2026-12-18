@@ -22,8 +22,56 @@
       "model": "faces"
     },
     "base:cable": {
-      "arm": "cable_arm",
-      "core": "cable_core",
+      "arm": "cable_t0_arm",
+      "core": "cable_t0_core",
+      "model": "connector",
+      "radius_px": 3
+    },
+    "base:cable_t0": {
+      "arm": "cable_t0_arm",
+      "core": "cable_t0_core",
+      "model": "connector",
+      "radius_px": 3
+    },
+    "base:cable_t1": {
+      "arm": "cable_t1_arm",
+      "core": "cable_t1_core",
+      "model": "connector",
+      "radius_px": 3
+    },
+    "base:cable_t2": {
+      "arm": "cable_t2_arm",
+      "core": "cable_t2_core",
+      "model": "connector",
+      "radius_px": 3
+    },
+    "base:cable_t3": {
+      "arm": "cable_t3_arm",
+      "core": "cable_t3_core",
+      "model": "connector",
+      "radius_px": 3
+    },
+    "base:cable_t4": {
+      "arm": "cable_t4_arm",
+      "core": "cable_t4_core",
+      "model": "connector",
+      "radius_px": 3
+    },
+    "base:cable_t5": {
+      "arm": "cable_t5_arm",
+      "core": "cable_t5_core",
+      "model": "connector",
+      "radius_px": 3
+    },
+    "base:cable_t6": {
+      "arm": "cable_t6_arm",
+      "core": "cable_t6_core",
+      "model": "connector",
+      "radius_px": 3
+    },
+    "base:cable_t7": {
+      "arm": "cable_t7_arm",
+      "core": "cable_t7_core",
       "model": "connector",
       "radius_px": 3
     },
@@ -43,8 +91,56 @@
       "model": "faces"
     },
     "base:fluid_pipe": {
-      "arm": "fluid_pipe_arm",
-      "core": "fluid_pipe_core",
+      "arm": "fluid_pipe_t0_arm",
+      "core": "fluid_pipe_t0_core",
+      "model": "connector",
+      "radius_px": 4
+    },
+    "base:fluid_pipe_t0": {
+      "arm": "fluid_pipe_t0_arm",
+      "core": "fluid_pipe_t0_core",
+      "model": "connector",
+      "radius_px": 4
+    },
+    "base:fluid_pipe_t1": {
+      "arm": "fluid_pipe_t1_arm",
+      "core": "fluid_pipe_t1_core",
+      "model": "connector",
+      "radius_px": 4
+    },
+    "base:fluid_pipe_t2": {
+      "arm": "fluid_pipe_t2_arm",
+      "core": "fluid_pipe_t2_core",
+      "model": "connector",
+      "radius_px": 4
+    },
+    "base:fluid_pipe_t3": {
+      "arm": "fluid_pipe_t3_arm",
+      "core": "fluid_pipe_t3_core",
+      "model": "connector",
+      "radius_px": 4
+    },
+    "base:fluid_pipe_t4": {
+      "arm": "fluid_pipe_t4_arm",
+      "core": "fluid_pipe_t4_core",
+      "model": "connector",
+      "radius_px": 4
+    },
+    "base:fluid_pipe_t5": {
+      "arm": "fluid_pipe_t5_arm",
+      "core": "fluid_pipe_t5_core",
+      "model": "connector",
+      "radius_px": 4
+    },
+    "base:fluid_pipe_t6": {
+      "arm": "fluid_pipe_t6_arm",
+      "core": "fluid_pipe_t6_core",
+      "model": "connector",
+      "radius_px": 4
+    },
+    "base:fluid_pipe_t7": {
+      "arm": "fluid_pipe_t7_arm",
+      "core": "fluid_pipe_t7_core",
       "model": "connector",
       "radius_px": 4
     },
@@ -233,8 +329,56 @@
       "model": "faces"
     },
     "base:pipe": {
-      "arm": "pipe_arm",
-      "core": "pipe_core",
+      "arm": "pipe_t0_arm",
+      "core": "pipe_t0_core",
+      "model": "connector",
+      "radius_px": 4
+    },
+    "base:pipe_t0": {
+      "arm": "pipe_t0_arm",
+      "core": "pipe_t0_core",
+      "model": "connector",
+      "radius_px": 4
+    },
+    "base:pipe_t1": {
+      "arm": "pipe_t1_arm",
+      "core": "pipe_t1_core",
+      "model": "connector",
+      "radius_px": 4
+    },
+    "base:pipe_t2": {
+      "arm": "pipe_t2_arm",
+      "core": "pipe_t2_core",
+      "model": "connector",
+      "radius_px": 4
+    },
+    "base:pipe_t3": {
+      "arm": "pipe_t3_arm",
+      "core": "pipe_t3_core",
+      "model": "connector",
+      "radius_px": 4
+    },
+    "base:pipe_t4": {
+      "arm": "pipe_t4_arm",
+      "core": "pipe_t4_core",
+      "model": "connector",
+      "radius_px": 4
+    },
+    "base:pipe_t5": {
+      "arm": "pipe_t5_arm",
+      "core": "pipe_t5_core",
+      "model": "connector",
+      "radius_px": 4
+    },
+    "base:pipe_t6": {
+      "arm": "pipe_t6_arm",
+      "core": "pipe_t6_core",
+      "model": "connector",
+      "radius_px": 4
+    },
+    "base:pipe_t7": {
+      "arm": "pipe_t7_arm",
+      "core": "pipe_t7_core",
       "model": "connector",
       "radius_px": 4
     },
@@ -349,8 +493,8 @@
       "render": "translucent"
     },
     "base:wire": {
-      "arm": "cable_arm",
-      "core": "cable_core",
+      "arm": "cable_t0_arm",
+      "core": "cable_t0_core",
       "model": "connector",
       "radius_px": 3
     },
