@@ -114,7 +114,7 @@
         {
           "faces": {
             "all": {
-              "param": "core"
+              "param": "glow"
             }
           },
           "from": [
@@ -522,6 +522,7 @@
         "bar",
         "rail",
         "core",
+        "glow",
         "ring"
       ]
     },
@@ -638,7 +639,7 @@
         {
           "faces": {
             "all": {
-              "param": "core"
+              "param": "glow"
             }
           },
           "from": [
@@ -1081,6 +1082,7 @@
         "bar",
         "rail",
         "core",
+        "glow",
         "ring"
       ]
     },
@@ -1197,7 +1199,7 @@
         {
           "faces": {
             "all": {
-              "param": "core"
+              "param": "glow"
             }
           },
           "from": [
@@ -1675,6 +1677,7 @@
         "bar",
         "rail",
         "core",
+        "glow",
         "ring"
       ]
     },

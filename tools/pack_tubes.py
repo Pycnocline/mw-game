@@ -78,3 +78,43 @@ def tube_ring(size, tier):
     for bit, x in enumerate((3, 7, 11)):
         c.rect(x, 6, x + 2, 10, ramp[4] if tier >> bit & 1 else HULL[0])
     return c.image()
+
+
+def tube_rail3d(size, tier):
+    """Opaque rail texture for the 3D boxes: black steel with a tier-colored bevel.
+    Every pixel is filled, so thin boxes never show holes."""
+    c = Canvas(size)
+    shade, light = _rail(tier)
+    c.rect(0, 0, 16, 16, HULL[1])
+    c.rect(0, 0, 16, 3, light)
+    c.rect(0, 3, 16, 5, shade)
+    c.rect(0, 13, 16, 16, HULL[0])
+    for x in range(0, 16, 4):
+        c.rect(x, 6, x + 2, 11, HULL[2])
+    return c.image()
+
+
+def tube_cube3d(size, ramp, tier):
+    """Opaque core cube texture: steel frame around a glowing window."""
+    c = Canvas(size)
+    shade, light = _rail(tier)
+    bright = LOOK[tier][2]
+    c.rect(0, 0, 16, 16, HULL[1])
+    c.rect(0, 0, 16, 2, light)
+    c.rect(0, 14, 16, 16, HULL[0])
+    c.rect(0, 0, 2, 16, shade)
+    c.rect(14, 0, 16, 16, HULL[0])
+    c.rect(4, 4, 12, 12, HULL[0])
+    c.rect(5, 5, 11, 11, ramp[bright])
+    c.rect(6, 6, 10, 8, ramp[min(4, bright + 1)])
+    c.bloom(0.45, 150)
+    return c.image()
+
+
+def tube_glow3d(size, ramp, tier):
+    """Opaque glowing inner line: a flat ramp color with a brighter streak."""
+    c = Canvas(size)
+    bright = LOOK[tier][2]
+    c.rect(0, 0, 16, 16, ramp[bright])
+    c.rect(0, 5, 16, 8, ramp[min(4, bright + 1)])
+    return c.image()

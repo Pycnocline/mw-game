@@ -108,6 +108,22 @@ class PackTests(unittest.TestCase):
                 icon = COMMITTED / "textures" / "item" / (item["key"] + ".png")
                 self.assertTrue(icon.is_file(), item["key"])
 
+    def test_conduit_part_textures_are_fully_opaque(self):
+        """Thin 3D boxes must not sample transparent pixels, or the mesh looks hollow."""
+        from PIL import Image
+
+        blocks = json.loads((COMMITTED / "blocks.json").read_text(encoding="utf-8"))["blocks"]
+        checked = 0
+        for key, block in blocks.items():
+            params = block.get("parts", {}).get("params", {})
+            if not str(block.get("parts", {}).get("template", "")).startswith("conduit_"):
+                continue
+            for slot in ("rail", "core", "glow", "ring"):
+                img = Image.open(COMMITTED / "textures" / "block" / (params[slot] + ".png")).convert("RGBA")
+                self.assertEqual(img.getchannel("A").getextrema()[0], 255, f"{key} {slot}")
+                checked += 1
+        self.assertGreater(checked, 100)
+
     def test_parts_templates_expand_within_limits_and_tiers_differ(self):
         blocks = json.loads((COMMITTED / "blocks.json").read_text(encoding="utf-8"))["blocks"]
         tpls = json.loads((COMMITTED / "models" / "templates.json").read_text(encoding="utf-8"))["templates"]

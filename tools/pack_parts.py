@@ -11,7 +11,7 @@ RADIUS = {"cable": 3, "pipe": 4, "fluid_pipe": 4}
 MACHINES = ("generator", "press", "assembler", "warehouse", "crusher", "battery",
             "lathe_t1", "wire_drawer_t1", "former_t1", "water_pump_t1", "electrolyzer_t1", "still_t1")
 BAR = (1, 1.5, 2, 3, 3.5, 4.5, 5, 6)  # gauge length by tier; every coordinate is a multiple of 0.5
-CONDUIT_PARAMS = ["lo", "hi", "lot", "hit", "c0", "c1", "bar", "rail", "core", "ring"]
+CONDUIT_PARAMS = ["lo", "hi", "lot", "hit", "c0", "c1", "bar", "rail", "core", "glow", "ring"]
 
 
 def p(name, add=None):
@@ -29,12 +29,12 @@ def _conduit(collars):
     `collars` thin rings wider than the rails. Params: lo, hi (cube extent), lot,
     hit (inner edges of the rails, so thickness varies by tier), c0, c1 (inner
     line extent), bar (end of the tier gauge on top of the core), rail, core, ring
-    (texture names). The core also wears eight corner caps in the ring texture and
+    (texture names), glow (inner line texture). The core also wears eight corner caps in the ring texture and
     a gauge bar whose length grows with the tier, so a tier reads on a straight run."""
     lo, hi, lot, hit = p("lo"), p("hi"), p("lot"), p("hit")
     arm = [box((hi, y, z), (16, ya, za), p("rail"))
            for y, ya in ((lo, lot), (hit, hi)) for z, za in ((lo, lot), (hit, hi))]
-    arm.append(box((hi, p("c0"), p("c0")), (16, p("c1"), p("c1")), p("core")))
+    arm.append(box((hi, p("c0"), p("c0")), (16, p("c1"), p("c1")), p("glow")))
     for i in range(collars):
         x = 0.5 + 1.5 * i
         arm.append(box((p("hi", x), p("lo", -0.5), p("lo", -0.5)), (p("hi", x + 0.5), p("hi", 0.5), p("hi", 0.5)), p("ring")))
@@ -103,7 +103,7 @@ def conduit_parts(kind, tier, name=None):
     name = name or f"{kind}_t{tier}"
     return {"template": f"conduit_{1 + tier // 3}",
             "params": {"lo": lo, "hi": hi, "lot": lo + th, "hit": hi - th, "c0": 8 - w, "c1": 8 + w, "bar": lo + BAR[tier],
-                       "rail": name + "_arm", "core": name + "_core", "ring": f"tube_ring_t{tier}"}}
+                       "rail": name + "_rail", "core": name + "_cube", "glow": name + "_glow", "ring": f"tube_ring_t{tier}"}}
 
 
 # Storage network lines reuse the conduit look: (shape kind, tier) per block key.
