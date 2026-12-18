@@ -8,6 +8,7 @@ pub use crate::output::FrameOutput;
 use crate::saving::{self, Saving};
 use crate::survival::{Bindings, Survival};
 use crate::vault::VaultNet;
+use crate::vault_disks::disk_round;
 use glam::IVec3;
 use mw_player::{FrameInput, MiningEvent, Player, PlayerConfig, UseAction, WorldView};
 use mw_scene::voxel::{models::Models, slots::TextureSlots, world_mesh::block_slots};
@@ -237,15 +238,15 @@ impl VoxelGame {
         }
         let (mut opened, mut chest, mut opened_vault) = (None, None, None);
         if let Some(UseAction::Use(cell)) = out.action {
-            opened = Some(pos(cell)).filter(|&p| self.industry.is_machine(p));
-            chest = Some(pos(cell)).filter(|&p| self.containers.is_chest(self.streamer.world(), p));
-            opened_vault = Some(pos(cell)).filter(|&p| self.vault.is_terminal(p));
+            let p = pos(cell);
+            opened = Some(p).filter(|&p| self.industry.is_machine(p));
+            chest = Some(p).filter(|&p| self.containers.is_chest(self.streamer.world(), p));
+            opened_vault = Some(p).filter(|&p| self.vault.is_terminal(p));
         }
-        let eye = out.camera.eye;
         let update = self.streamer.update(BlockPos::new(
-            eye.x.floor() as i32,
-            eye.y.floor() as i32,
-            eye.z.floor() as i32,
+            out.camera.eye.x.floor() as i32,
+            out.camera.eye.y.floor() as i32,
+            out.camera.eye.z.floor() as i32,
         ));
         // 世界事件交给工厂，也就不会在队列里累积。
         let events = self.streamer.world_mut().drain_events();
@@ -254,6 +255,7 @@ impl VoxelGame {
         self.industry.tick(self.streamer.world(), dt);
         if let Some(s) = survival.as_deref_mut() {
             drops = take_drops(s, drops);
+            notices.extend(disk_round(&mut self.vault, s, out.action));
         }
         if let Some(s) = self.saving.as_ref() {
             s.evicted(update.evicted);

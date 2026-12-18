@@ -34,14 +34,22 @@ impl GpuTimer {
                     mapped_at_creation: false,
                 })
             };
-            let read = || buffer("gpu-timer-read", BufferUsages::MAP_READ | BufferUsages::COPY_DST);
+            let read = || {
+                buffer(
+                    "gpu-timer-read",
+                    BufferUsages::MAP_READ | BufferUsages::COPY_DST,
+                )
+            };
             Self {
                 set: device.create_query_set(&QuerySetDescriptor {
                     label: Some("gpu-timer"),
                     ty: QueryType::Timestamp,
                     count: 2,
                 }),
-                resolve: buffer("gpu-timer-resolve", BufferUsages::QUERY_RESOLVE | BufferUsages::COPY_SRC),
+                resolve: buffer(
+                    "gpu-timer-resolve",
+                    BufferUsages::QUERY_RESOLVE | BufferUsages::COPY_SRC,
+                ),
                 read: [read(), read(), read()],
                 asked: [false; SLOTS],
                 ready: Default::default(),
@@ -70,9 +78,11 @@ impl GpuTimer {
     pub fn collect(&mut self, device: &Device, wrote: bool) {
         if wrote && !self.asked[self.next] {
             let (slot, flag) = (self.next, self.ready[self.next].clone());
-            self.read[slot].slice(..).map_async(MapMode::Read, move |r| {
-                flag.store(r.is_ok(), Ordering::Release);
-            });
+            self.read[slot]
+                .slice(..)
+                .map_async(MapMode::Read, move |r| {
+                    flag.store(r.is_ok(), Ordering::Release);
+                });
             self.asked[slot] = true;
             self.next = (self.next + 1) % SLOTS;
         }

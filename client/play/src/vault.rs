@@ -21,6 +21,8 @@ const RACKS_DOMAIN: &str = "vault-racks";
 pub struct VaultNet {
     site: Site,
     racks: Racks,
+    /// 拆盘架得到、背包暂时放不下的盘，下一帧再给玩家。
+    pub(crate) pending: Vec<mw_items::ItemStack>,
 }
 
 struct RacksSave<'a> {
@@ -78,11 +80,11 @@ impl VaultNet {
         Self {
             site: Site::new(blocks),
             racks: Racks::new(),
+            pending: Vec::new(),
         }
     }
 
-    /// 世界事件入账。盘架被拆后盘和内容留在原位置，原地重新放下盘架就恢复；
-    /// 物品栈暂时不能携带内容，所以不把盘还给背包，随身带走盘等物品实例数据落地后再做。
+    /// 世界事件入账。盘架被拆后，盘经 [`VaultNet::reap`] 带着内容回到玩家手里。
     pub fn apply(&mut self, world: &World, events: &[WorldEvent]) {
         self.site.apply(world, events);
     }

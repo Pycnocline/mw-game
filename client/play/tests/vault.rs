@@ -109,3 +109,79 @@ fn a_terminal_stores_and_takes_through_the_racks() {
     );
     assert_eq!(g.vault().racks().disk(rack, 0).unwrap().count(item), 6);
 }
+
+mod disks {
+    use mw_items::{builtin, PlayerInv};
+    use mw_play::{disk_stack, stack_disk, Mode, Survival, VoxelGame};
+    use mw_player::FrameInput;
+    use mw_stream::StreamConfig;
+    use mw_vault::media::Medium;
+    use mw_world::{BlockPos, BlockRegistry, AIR};
+
+    fn aim_down(g: &mut VoxelGame, s: &mut Survival) -> BlockPos {
+        let look = FrameInput {
+            mouse_delta: glam::Vec2::new(0., 4000.),
+            ..FrameInput::default()
+        };
+        g.frame_with(&look, 0.016, s);
+        for _ in 0..400 {
+            let out = g.frame_with(&FrameInput::default(), 0.016, s);
+            let cell = out
+                .target
+                .map(|h| BlockPos::new(h.cell.x, h.cell.y, h.cell.z));
+            if let Some(p) = cell.filter(|&p| g.block(p).is_some()) {
+                return p;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        panic!("没有瞄准到方块");
+    }
+
+    fn use_once(g: &mut VoxelGame, s: &mut Survival) -> Vec<String> {
+        let input = FrameInput {
+            use_pressed: true,
+            ..FrameInput::default()
+        };
+        g.frame_with(&input, 0.016, s).notices
+    }
+
+    #[test]
+    fn a_disk_goes_into_a_rack_comes_out_and_returns_when_the_rack_is_broken() {
+        let (items, _) = builtin().unwrap();
+        let mut g = VoxelGame::new(7, StreamConfig::default()).unwrap();
+        let mut inv = PlayerInv::new();
+        inv.sync(&items);
+        let mut s = Survival {
+            inv: &mut inv,
+            items: &items,
+            mode: Mode::Survival,
+        };
+        let at = aim_down(&mut g, &mut s);
+        let rack = g.registry().lookup("base:vault_rack").unwrap();
+        g.set_block(at, rack);
+        let coal = items.id("vault_disk_1").unwrap().0;
+        let mut disk = mw_play::disk_for("vault_disk_2").unwrap();
+        disk.insert(coal, 321);
+        let stack = disk_stack(&items, &disk).unwrap();
+        assert_eq!(stack_disk(&items, stack).unwrap().count(coal), 321);
+
+        *s.inv.inv.slot_mut(0) = Some(stack);
+        assert_eq!(use_once(&mut g, &mut s), ["盘已插入"]);
+        assert!(s.inv.held().is_none(), "手上的盘用掉了");
+        let in_rack = g.vault().racks().disk(at, 0).expect("盘在盘架里");
+        assert_eq!((in_rack.medium, in_rack.count(coal)), (Medium::Item, 321));
+
+        assert_eq!(use_once(&mut g, &mut s), ["取出一张盘"]);
+        let back = s.inv.held().expect("空手右键取回盘");
+        assert_eq!(stack_disk(&items, back).unwrap().count(coal), 321);
+        assert!(g.vault().racks().disk(at, 0).is_none());
+
+        *s.inv.inv.slot_mut(0) = Some(back);
+        assert_eq!(use_once(&mut g, &mut s), ["盘已插入"]);
+        g.set_block(at, AIR);
+        g.frame_with(&FrameInput::default(), 0.016, &mut s);
+        let held = s.inv.held().expect("拆盘架后盘回到背包");
+        assert_eq!(stack_disk(&items, held).unwrap().count(coal), 321);
+        assert_eq!(g.vault().racks().disks_in(at), 0);
+    }
+}

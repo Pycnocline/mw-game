@@ -9,6 +9,7 @@ mod site;
 mod spatial;
 mod spatial_codec;
 
+pub use codec::{decode_disk, encode_disk};
 pub use racks::{Disk, Racks, SLOTS};
 pub use role::{classify, role_of, Role};
 pub use site::Site;

@@ -26,6 +26,7 @@ mod state;
 mod survival;
 mod vault;
 mod vault_api;
+mod vault_disks;
 mod wells;
 
 pub use blocks::{Hotbar, HOTBAR_NAMES};
@@ -39,6 +40,7 @@ pub use pipes::Pipes;
 pub use survival::{Bindings, Mode, Survival};
 pub use vault::{disk_for, VaultNet};
 pub use vault_api::{VaultFilter, VaultLine};
+pub use vault_disks::{disk_stack, stack_disk, RackUse, DISK_ENTRY};
 
 /// 管线标签名称的最大长度，界面据此限制输入。
 pub use mw_logistics::tag_look::{TagLook, NAME_MAX};

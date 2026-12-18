@@ -132,16 +132,26 @@ impl Screen {
                 ("surface_format".into(), format!("{format:?}")),
                 ("msaa_samples".into(), samples.to_string()),
                 ("present_mode".into(), "AutoVsync".into()),
-                ("max_texture_2d".into(), l.max_texture_dimension_2d.to_string()),
-                ("max_texture_array_layers".into(), l.max_texture_array_layers.to_string()),
+                (
+                    "max_texture_2d".into(),
+                    l.max_texture_dimension_2d.to_string(),
+                ),
+                (
+                    "max_texture_array_layers".into(),
+                    l.max_texture_array_layers.to_string(),
+                ),
                 ("max_buffer_size".into(), l.max_buffer_size.to_string()),
                 ("max_bind_groups".into(), l.max_bind_groups.to_string()),
-                ("max_compute_workgroup_storage".into(), l.max_compute_workgroup_storage_size.to_string()),
+                (
+                    "max_compute_workgroup_storage".into(),
+                    l.max_compute_workgroup_storage_size.to_string(),
+                ),
             ],
         };
         let timer = crate::gpu_timer::GpuTimer::new(&device, &queue);
         let mut gpu = gpu;
-        gpu.details.push(("gpu_timestamps".into(), timer.is_some().to_string()));
+        gpu.details
+            .push(("gpu_timestamps".into(), timer.is_some().to_string()));
         Ok(Self {
             gpu,
             timer,

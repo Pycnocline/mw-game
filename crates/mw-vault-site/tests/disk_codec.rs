@@ -1,0 +1,34 @@
+use mw_vault::media::{Medium, Store};
+use mw_vault_site::{decode_disk, encode_disk};
+
+fn name(k: u32) -> Option<String> {
+    (k < 100).then(|| format!("thing{k}"))
+}
+
+fn key(n: &str) -> Option<u32> {
+    n.strip_prefix("thing")?.parse().ok()
+}
+
+#[test]
+fn a_disk_round_trips_with_its_contents_and_settings() {
+    let mut d = Store::disk(Medium::Item, 3).unwrap().with_priority(-2);
+    d.insert(5, 1234);
+    d.insert(9, 7);
+    let bytes = encode_disk(&d, &name);
+    let (back, dropped) = decode_disk(&bytes, &key).unwrap();
+    assert_eq!(dropped, 0);
+    assert_eq!((back.count(5), back.count(9)), (1234, 7));
+    assert_eq!((back.priority, back.limits), (-2, d.limits));
+}
+
+#[test]
+fn unknown_names_are_dropped_and_counted_and_garbage_is_an_error() {
+    let mut d = Store::disk(Medium::Fluid, 1).unwrap();
+    d.insert(5, 10);
+    let bytes = encode_disk(&d, &name);
+    let none = |_: &str| None;
+    let (back, dropped) = decode_disk(&bytes, &none).unwrap();
+    assert_eq!((back.used(), dropped), (0, 1));
+    assert!(decode_disk(&bytes[..3], &key).is_err());
+    assert!(decode_disk(&[], &key).is_err());
+}

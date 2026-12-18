@@ -1,13 +1,13 @@
 //! GPU ownership ends here. Render inputs borrow a complete, read-only scene.
 mod capture;
 mod device;
-mod gpu_timer;
 mod geometry;
+mod gpu_timer;
 mod pipeline;
 pub mod voxel;
 
-use device::Screen;
 pub use device::GpuReport;
+use device::Screen;
 use geometry::{cube_mesh, Batch, Camera};
 use mw_scene::scene::Frame;
 use mw_scene::voxel::sky::DayCycle;

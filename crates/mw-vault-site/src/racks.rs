@@ -40,6 +40,32 @@ impl Racks {
         self.racks.get_mut(&rack)?.get_mut(slot)?.take()
     }
 
+    /// 放进第一个空盘位，返回盘位号。没有空位时原样退回。
+    pub fn insert_first(&mut self, rack: BlockPos, disk: Disk) -> Result<usize, Disk> {
+        let slots = self.racks.entry(rack).or_default();
+        match slots.iter().position(Option::is_none) {
+            Some(i) => {
+                slots[i] = Some(disk);
+                Ok(i)
+            }
+            None => Err(disk),
+        }
+    }
+
+    /// 取出编号最大的那张盘。
+    pub fn eject_last(&mut self, rack: BlockPos) -> Option<Disk> {
+        self.racks
+            .get_mut(&rack)?
+            .iter_mut()
+            .rev()
+            .find_map(Option::take)
+    }
+
+    /// 有盘的盘架位置。
+    pub fn positions(&self) -> Vec<BlockPos> {
+        self.racks.keys().copied().collect()
+    }
+
     /// 取走一个盘架上的全部盘，盘架拆除时用。
     pub fn take_all(&mut self, rack: BlockPos) -> Vec<Disk> {
         self.racks
