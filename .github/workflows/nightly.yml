@@ -117,6 +117,7 @@ jobs:
           d="${{ matrix.name }}"
           mkdir -p "$d/assets/packs"
           cp -r assets/packs/default "$d/assets/packs/"
+          cp -r assets/fonts "$d/assets/"
           cp tools/nightly/README-测试版.txt "$d/"
           echo "build $MW_BUILD commit ${GITHUB_SHA}" > "$d/BUILD.txt"
           if [ "$RUNNER_OS" = Windows ]; then

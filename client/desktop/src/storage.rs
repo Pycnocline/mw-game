@@ -117,6 +117,18 @@ pub fn fonts(ctx: &egui::Context) {
         .map(PathBuf::from)
         .into_iter()
         .collect();
+    // 包内字体优先，三个平台统一；找不到才退回系统字体。
+    paths.extend(
+        [env::current_dir().ok(), env::current_exe().ok()]
+            .into_iter()
+            .flatten()
+            .flat_map(|start| {
+                start
+                    .ancestors()
+                    .map(|d| d.join("assets/fonts/cjk.ttf"))
+                    .collect::<Vec<_>>()
+            }),
+    );
     if let Some(root) = env::var_os("WINDIR") {
         let dir = PathBuf::from(root).join("Fonts");
         paths.extend(
@@ -142,7 +154,7 @@ pub fn fonts(ctx: &egui::Context) {
         .map(|f| dir.join(f)),
     );
     let Some(bytes) = paths.into_iter().find_map(|p| fs::read(p).ok()) else {
-        eprintln!("Set MW_FONT to a font with Chinese characters.");
+        eprintln!("找不到中文字体：assets/fonts/cjk.ttf 缺失，可用 MW_FONT 指定字体文件。");
         return;
     };
     let mut fonts = egui::FontDefinitions::default();
@@ -153,4 +165,26 @@ pub fn fonts(ctx: &egui::Context) {
         family.push("cjk".to_owned());
     }
     ctx.set_fonts(fonts);
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_bundled_font_loads_and_lays_out_chinese_text() {
+        let ctx = egui::Context::default();
+        super::fonts(&ctx);
+        let _ = ctx.run(Default::default(), |c| {
+            let galley = c.fonts(|f| {
+                f.layout_no_wrap(
+                    "新建世界 继续游戏".into(),
+                    egui::FontId::proportional(20.),
+                    egui::Color32::WHITE,
+                )
+            });
+            assert!(galley.size().x > 100., "中文字符应有字形宽度");
+        });
+        assert!(std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../assets/fonts/cjk.ttf")
+            .is_file());
+    }
 }
