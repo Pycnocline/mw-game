@@ -80,3 +80,16 @@ pub fn load_vitals(world: Option<&Path>, game: &mut mw_play::VoxelGame) {
     }
     game.restore_vitals(rest);
 }
+
+/// 饮食强度与饱腹，存在世界目录的 `diet.txt`。
+pub fn save_diet(world: Option<&Path>, game: &mw_play::VoxelGame) {
+    if let Some(w) = world {
+        let _ = std::fs::write(w.join("diet.txt"), game.hunger_text());
+    }
+}
+
+pub fn load_diet(world: Option<&Path>, game: &mut mw_play::VoxelGame) {
+    if let Some(t) = world.and_then(|w| std::fs::read_to_string(w.join("diet.txt")).ok()) {
+        game.restore_hunger(&t);
+    }
+}

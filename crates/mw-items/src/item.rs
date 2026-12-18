@@ -57,6 +57,9 @@ pub struct ItemDef {
     /// 扩容部件：背带、增容核或收纳包。
     #[serde(default)]
     pub expand: Option<crate::expand::Expand>,
+    /// 可食用：右键长按吃掉一件。
+    #[serde(default)]
+    pub food: Option<crate::food::Food>,
 }
 
 impl ItemDef {

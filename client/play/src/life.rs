@@ -42,6 +42,7 @@ pub(crate) struct Life {
     /// 玩家自己设的重生点；没有就回出生点。
     pub respawn: Option<Vec3>,
     carry_ms: f32,
+    pub hunger: crate::hunger::HungerHost,
     /// 帧外（命令、战斗）致死，等下一帧处理遗物。
     pending: Option<DamageSource>,
 }
@@ -52,6 +53,7 @@ impl Life {
             vitals: Vitals::new(VitalsConfig::default()),
             respawn: None,
             carry_ms: 0.0,
+            hunger: crate::hunger::HungerHost::new(),
             pending: None,
         }
     }
@@ -179,7 +181,7 @@ impl VoxelGame {
             head_in_water: head_water,
             head_in_solid: head_solid,
             below_void: b.pos.y < VOID_Y,
-            regen: true,
+            regen: self.life.hunger.regen_ok(),
         }
     }
 

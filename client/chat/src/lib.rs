@@ -14,7 +14,7 @@ pub mod parse;
 pub mod spec;
 
 pub use chat::{Chat, ChatKey, Submitted};
-pub use command::{Command, Coord, GameMode, TimeOp, TimeValue, TpTarget, WaypointOp};
+pub use command::{Command, Coord, DietLevel, GameMode, TimeOp, TimeValue, TpTarget, WaypointOp};
 pub use input::InputLine;
 pub use log::{ChatLog, Kind, Line};
 pub use parse::parse;

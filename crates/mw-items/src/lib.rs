@@ -3,6 +3,7 @@
 
 pub mod data;
 pub mod expand;
+pub mod food;
 pub mod grid;
 pub mod inventory;
 pub mod item;
@@ -17,6 +18,7 @@ pub mod tree;
 
 pub use data::{DataId, ItemData};
 pub use expand::Expand;
+pub use food::Food;
 pub use grid::Grid;
 pub use inventory::Inventory;
 pub use item::{Category, DataError, ItemDef, ItemId, ItemRegistry, ItemStack};

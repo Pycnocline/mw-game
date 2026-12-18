@@ -32,6 +32,15 @@ fn switch(word: &str) -> Option<bool> {
     }
 }
 
+fn diet_level(word: &str) -> Option<DietLevel> {
+    match word.to_lowercase().as_str() {
+        "relaxed" | "easy" | "轻松" => Some(DietLevel::Relaxed),
+        "standard" | "normal" | "标准" => Some(DietLevel::Standard),
+        "strict" | "hard" | "严格" => Some(DietLevel::Strict),
+        _ => None,
+    }
+}
+
 fn mode(word: &str) -> Option<GameMode> {
     match word.to_lowercase().as_str() {
         "survival" | "s" | "0" | "生存" => Some(GameMode::Survival),
@@ -178,6 +187,13 @@ pub fn parse(line: &str) -> Result<Command, String> {
         "me" => Err(bad()),
         "clearchat" => no_args(Command::ClearChat),
         "kill" => no_args(Command::Kill),
+        "diet" => match args.as_slice() {
+            [] => Ok(Command::Diet(None)),
+            [w] => diet_level(w)
+                .map(|l| Command::Diet(Some(l)))
+                .ok_or_else(bad),
+            _ => Err(bad()),
+        },
         "spawnpoint" => no_args(Command::Spawnpoint),
         "heal" => match args.as_slice() {
             [] => Ok(Command::Heal(None)),

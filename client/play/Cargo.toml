@@ -21,5 +21,6 @@ mw-fluidfield = { path = "../../crates/mw-fluidfield" }
 mw-player = { path = "../player" }
 mw-stream = { path = "../stream" }
 mw-vitals = { path = "../vitals" }
+mw-diet = { path = "../../crates/mw-diet" }
 mw-scene.workspace = true
 glam.workspace = true

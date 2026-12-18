@@ -135,6 +135,12 @@ pub const SPECS: &[Spec] = &[
         help: "回血，不带数就回满（创造模式或作弊开关打开时）",
     },
     Spec {
+        name: "diet",
+        aliases: &[],
+        usage: "/diet [relaxed|standard|strict]",
+        help: "查看或设置饮食强度：轻松不用吃饭，标准和严格有饱腹条（只能调低，作弊或创造模式下可调高）",
+    },
+    Spec {
         name: "spawnpoint",
         aliases: &["setspawn"],
         usage: "/spawnpoint",

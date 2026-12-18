@@ -28,6 +28,8 @@ pub struct HudInfo<'a> {
     pub gpu_ms: Option<f32>,
     /// 生存模式的生命与氧气；创造模式为空，不画条。
     pub vitals: Option<mw_play::VitalsView>,
+    /// 饱腹条；创造模式和轻松强度（没有饱腹条）为空。
+    pub hunger: Option<mw_play::HungerView>,
     /// 设置里的“显示帧率”和平滑后的帧率；F3 调试面板开着时不重复画。
     pub show_fps: bool,
     pub fps: f32,
@@ -100,7 +102,7 @@ impl Overlay {
             );
             self.draw_status(&p, screen, info);
             if let Some(v) = info.vitals.as_ref().filter(|v| !v.dead) {
-                self.draw_vitals(&p, screen, v);
+                self.draw_vitals(&p, screen, v, info.hunger.as_ref());
             }
             if self.debug {
                 self.draw_debug(&p, info);

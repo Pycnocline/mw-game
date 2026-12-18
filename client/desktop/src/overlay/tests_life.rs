@@ -56,3 +56,39 @@ fn hearts_bubbles_and_death_screen_draw() {
     assert!(alive > none, "生存模式多画生命条和氧气条");
     assert!(dead > 0);
 }
+
+#[test]
+fn diet_command_lowers_freely_but_raising_needs_cheats() {
+    let (mut o, mut g, mut u) = rig();
+    assert!(say(&mut o, &mut g, &mut u, "/diet").contains("轻松"));
+    assert!(say(&mut o, &mut g, &mut u, "/diet strict").contains("只能调低"));
+    say(&mut o, &mut g, &mut u, "/cheats on");
+    assert!(say(&mut o, &mut g, &mut u, "/diet strict").contains("严格"));
+    say(&mut o, &mut g, &mut u, "/cheats off");
+    assert!(say(&mut o, &mut g, &mut u, "/diet standard").contains("标准"));
+    assert!(say(&mut o, &mut g, &mut u, "/diet strict").contains("只能调低"));
+}
+
+#[test]
+fn hunger_bar_draws_more_than_none() {
+    use mw_play::{HungerView, Intensity};
+    let (o, _g, _u) = rig();
+    let ctx = egui::Context::default();
+    let v = VitalsView {
+        health: 20,
+        max_health: 20,
+        air_ms: 15000,
+        max_air_ms: 15000,
+        burning: false,
+        dead: false,
+    };
+    let h = HungerView {
+        bar: 12,
+        max: 20,
+        eating: 0.0,
+        intensity: Intensity::Standard,
+    };
+    let without = super::tests::frame_with2(&o, &ctx, Some(v), None);
+    let with = super::tests::frame_with2(&o, &ctx, Some(v), Some(h));
+    assert!(with > without);
+}

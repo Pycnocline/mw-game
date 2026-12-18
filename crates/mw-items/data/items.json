@@ -509,6 +509,32 @@
    "category": "tool",
    "max_stack": 16,
    "color": 2761240
+  },
+  {
+   "key": "berry",
+   "name": "浆果",
+   "category": "other",
+   "max_stack": 64,
+   "color": 11936846,
+   "food": {
+    "satiety": 3,
+    "groups": [
+     "produce"
+    ]
+   }
+  },
+  {
+   "key": "roast_meat",
+   "name": "烤肉",
+   "category": "other",
+   "max_stack": 64,
+   "color": 10508835,
+   "food": {
+    "satiety": 6,
+    "groups": [
+     "meat_egg"
+    ]
+   }
   }
  ]
 }

@@ -12,6 +12,7 @@ mod chat_draw;
 mod clock;
 mod death;
 mod exec;
+mod exec_diet;
 mod hud;
 mod keys;
 mod map_draw;
@@ -99,10 +100,12 @@ impl Overlay {
     /// 生命状态和重生点跟着世界存、读。
     pub fn save_vitals(&self, game: &mw_play::VoxelGame) {
         persist::save_vitals(self.world.as_deref(), game);
+        persist::save_diet(self.world.as_deref(), game);
     }
 
     pub fn load_vitals(&self, game: &mut mw_play::VoxelGame) {
         persist::load_vitals(self.world.as_deref(), game);
+        persist::load_diet(self.world.as_deref(), game);
     }
 
     pub(crate) fn set_cheats(&mut self, on: bool) {

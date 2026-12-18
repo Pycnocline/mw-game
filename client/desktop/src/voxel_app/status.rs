@@ -29,6 +29,7 @@ pub fn hud_info<'a>(
         present: perf.0,
         frame_ms: perf.1,
         gpu_ms: perf.2,
+        hunger: Some(game.hunger_view()).filter(|h| h.max > 0 && ui.mode() != Mode::Creative),
         vitals: Some(game.vitals_view()).filter(|v| v.dead || ui.mode() != Mode::Creative),
         show_fps: false,
         fps: 0.,

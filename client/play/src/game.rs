@@ -185,6 +185,7 @@ impl VoxelGame {
             None => Some(self.hotbar.blocks[self.player.hotbar.selected()]),
         };
         input.holds_block = held.is_some();
+        self.tick_hunger(&mut input, survival.as_deref_mut(), dt);
         crate::creative::prepare(&mut input, survival.as_deref());
         let out = {
             let view = WorldView::new(self.streamer.world(), &*self.registry);

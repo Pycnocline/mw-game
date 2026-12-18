@@ -6,6 +6,14 @@ pub enum GameMode {
     Creative,
 }
 
+/// 饮食强度，对应饮食规则的三档预设。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DietLevel {
+    Relaxed,
+    Standard,
+    Strict,
+}
+
 /// 坐标分量：绝对值，或相对当前位置的偏移（命令里写 `~` 或 `~3`）。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Coord {
@@ -96,4 +104,6 @@ pub enum Command {
     Heal(Option<u32>),
     /// 把当前位置设为重生点。
     Spawnpoint,
+    /// 查看或设置饮食强度。`None` 为查看。
+    Diet(Option<DietLevel>),
 }

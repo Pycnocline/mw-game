@@ -102,6 +102,15 @@ pub(super) fn frame_with(
     ctx: &egui::Context,
     vitals: Option<mw_play::VitalsView>,
 ) -> usize {
+    frame_with2(o, ctx, vitals, None)
+}
+
+pub(super) fn frame_with2(
+    o: &Overlay,
+    ctx: &egui::Context,
+    vitals: Option<mw_play::VitalsView>,
+    hunger: Option<mw_play::HungerView>,
+) -> usize {
     let info = HudInfo {
         pos: Vec3::new(10.5, 64., -3.2),
         yaw: 1.0,
@@ -120,6 +129,7 @@ pub(super) fn frame_with(
         frame_ms: 0.,
         gpu_ms: None,
         vitals,
+        hunger,
         show_fps: false,
         fps: 0.,
     };
@@ -192,6 +202,7 @@ fn update_explores_the_map_and_right_click_adds_a_waypoint() {
         frame_ms: 0.,
         gpu_ms: None,
         vitals: None,
+        hunger: None,
         show_fps: false,
         fps: 0.,
     };

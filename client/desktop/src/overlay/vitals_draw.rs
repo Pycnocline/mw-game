@@ -2,7 +2,7 @@
 
 use super::{hud::label, Overlay};
 use egui::{Align2, Color32, Painter, Pos2, Rect, Stroke, StrokeKind};
-use mw_play::VitalsView;
+use mw_play::{HungerView, VitalsView};
 
 /// 快捷栏的高度加下边距，条画在它上面。与 `mw_ui::hud::hotbar_rects` 同一套尺寸。
 const ABOVE_HOTBAR: f32 = 36. + 10. + 8.;
@@ -38,6 +38,30 @@ fn hearts(p: &Painter, from: Pos2, v: &VitalsView) {
     }
 }
 
+/// 饱腹条画在快捷栏右上方，十格，每格两点，从右往左减少。
+fn drumsticks(p: &Painter, right: f32, y: f32, h: &HungerView) {
+    let total = u32::from(h.max).div_ceil(2);
+    for i in 0..total {
+        let at = Pos2::new(right - (i as f32 + 1.0) * (ICON + GAP), y);
+        let r = Rect::from_min_size(at, egui::vec2(ICON, ICON));
+        p.rect_stroke(
+            r,
+            ICON / 2.0,
+            Stroke::new(1.5_f32, Color32::from_rgb(80, 45, 10)),
+            StrokeKind::Inside,
+        );
+        let have = u32::from(h.bar).saturating_sub(i * 2).min(2);
+        if have > 0 {
+            let k = have as f32 / 2.0;
+            p.circle_filled(
+                r.center(),
+                ICON / 2.0 * (0.4 + 0.5 * k),
+                Color32::from_rgb(200, 130, 50),
+            );
+        }
+    }
+}
+
 fn bubbles(p: &Painter, right: f32, y: f32, v: &VitalsView) {
     let total = 10u32;
     let per = (v.max_air_ms / total).max(1);
@@ -63,12 +87,23 @@ fn bubbles(p: &Painter, right: f32, y: f32, v: &VitalsView) {
 
 impl Overlay {
     /// 生存模式下的生命条与氧气条；创造模式不画。
-    pub(super) fn draw_vitals(&self, p: &Painter, screen: Rect, v: &VitalsView) {
+    pub(super) fn draw_vitals(
+        &self,
+        p: &Painter,
+        screen: Rect,
+        v: &VitalsView,
+        hunger: Option<&HungerView>,
+    ) {
         let left = screen.center().x - BAR_W / 2.;
         let y = screen.bottom() - ABOVE_HOTBAR - ICON;
         hearts(p, Pos2::new(left, y), v);
+        let mut top = y;
+        if let Some(h) = hunger.filter(|h| h.max > 0) {
+            drumsticks(p, left + BAR_W, y, h);
+            top = y - ICON - GAP;
+        }
         if v.air_ms < v.max_air_ms {
-            bubbles(p, left + BAR_W, y, v);
+            bubbles(p, left + BAR_W, top, v);
         }
     }
 

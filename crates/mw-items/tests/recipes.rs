@@ -34,6 +34,9 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "vault_ore_resonite",
         "vault_ore_resonite_charged",
         "vault_disk_creative",
+        // 食物：来自农田与饲养，那些玩法接入前由创造背包提供。
+        "berry",
+        "roast_meat",
         // 满桶：从机器流体槽灌装，不走配方。
         "bucket_water",
         "bucket_hydrogen",
