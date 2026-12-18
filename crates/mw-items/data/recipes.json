@@ -387,6 +387,96 @@
     "item": "frame_pack",
     "count": 1
    }
+  },
+  {
+   "id": "fiber_from_grass",
+   "station": "hand",
+   "shapeless": [
+    "grass"
+   ],
+   "output": {
+    "item": "fiber",
+    "count": 2
+   }
+  },
+  {
+   "id": "cable",
+   "station": "hand",
+   "shape": [
+    "W",
+    "W"
+   ],
+   "key": {
+    "W": "wire"
+   },
+   "output": {
+    "item": "cable",
+    "count": 4
+   }
+  },
+  {
+   "id": "pipe",
+   "station": "workbench",
+   "shape": [
+    "III"
+   ],
+   "key": {
+    "I": "iron_ingot"
+   },
+   "output": {
+    "item": "pipe",
+    "count": 3
+   }
+  },
+  {
+   "id": "plate",
+   "station": "hand",
+   "shape": [
+    "SS"
+   ],
+   "key": {
+    "S": "stone"
+   },
+   "output": {
+    "item": "plate",
+    "count": 2
+   }
+  },
+  {
+   "id": "assembler",
+   "station": "workbench",
+   "shape": [
+    "ICI",
+    "GWG",
+    "III"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "C": "circuit",
+    "G": "gear",
+    "W": "workbench"
+   },
+   "output": {
+    "item": "assembler",
+    "count": 1
+   }
+  },
+  {
+   "id": "warehouse",
+   "station": "workbench",
+   "shape": [
+    "PPP",
+    "PCP",
+    "PPP"
+   ],
+   "key": {
+    "P": "plank",
+    "C": "chest"
+   },
+   "output": {
+    "item": "warehouse",
+    "count": 1
+   }
   }
  ]
 }

@@ -37,7 +37,6 @@ impl Screen {
             power: true,
             paused: false,
             speed: 5,
-            selected: 5,
             flying: false,
             target: None,
             toast: "",

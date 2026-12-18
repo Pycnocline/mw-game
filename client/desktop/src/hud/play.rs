@@ -11,11 +11,10 @@ pub(super) fn draw(ctx: &Context, s: &Status<'_>) {
     controls(&p, pos2(screen.right() - margin, top.y), s);
     reticle(&p, screen.center());
     let bar = pos2(screen.center().x, screen.bottom() - 84.);
-    palette(&p, bar, s.selected);
     let hints = if s.flying {
-        "空格 上升    Shift 下降    左键 拆除    右键 放置    Z 撤销    F 退出飞行"
+        "空格 上升    Shift 下降    左键 拆除    右键 放置    C 创造/生存    F 退出飞行"
     } else {
-        "WASD 移动    左键 拆除    右键 放置    滚轮 切换    Z 撤销    F 飞行"
+        "WASD 移动    左键 拆除    右键 放置    E 背包    C 创造/生存    F 飞行"
     };
     chip(&p, bar + vec2(0., 62.), hints, 13., WHITE);
     let above = bar - vec2(0., 71.);
@@ -156,36 +155,4 @@ fn reticle(p: &Painter, pos: Pos2) {
         p.line_segment(line, (2., WHITE));
     }
     p.circle_filled(pos, 1.2, WHITE);
-}
-
-fn palette(p: &Painter, pos: Pos2, selected: usize) {
-    let step = 78.;
-    let band = Rect::from_center_size(pos, vec2(step * SLOTS.len() as f32 + 12., 90.));
-    card(p, band, 14, shade(235));
-    for (i, block) in SLOTS.into_iter().enumerate() {
-        let slot = rect(band.min + vec2(8. + i as f32 * step, 8.), step - 4., 74.);
-        let on = i == selected;
-        let accent = if on { GOLD } else { SOFT };
-        let color = if on {
-            Color::from_rgb(97, 75, 47)
-        } else {
-            Color::from_rgb(45, 68, 81)
-        };
-        let border = if on {
-            Stroke::new(2.0_f32, GOLD)
-        } else {
-            Stroke::NONE
-        };
-        p.rect(slot, 8, color, border, egui::StrokeKind::Inside);
-        text(p, slot.min + vec2(8., 12.), LEFT, i + 1, 12., accent);
-        icons::block(p, slot.center() - vec2(0., 8.), 46., block);
-        text(
-            p,
-            slot.center() + vec2(0., 22.),
-            MID,
-            block.label(),
-            14.,
-            if on { GOLD } else { WHITE },
-        );
-    }
 }

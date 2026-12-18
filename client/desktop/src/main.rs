@@ -6,6 +6,7 @@ mod hud;
 mod runtime;
 mod session;
 mod storage;
+mod survival;
 
 use hud::Panel;
 use mw_graphics::Renderer;

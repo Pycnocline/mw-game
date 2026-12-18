@@ -4,7 +4,7 @@ use crate::{
     storage, Session,
 };
 use mw_graphics::Renderer;
-use mw_scene::world::{Motion, SLOTS};
+use mw_scene::world::Motion;
 use std::{cell::RefCell, collections::HashSet, rc::Rc, sync::Arc, time::Instant};
 use winit::{
     application::ApplicationHandler,
@@ -55,6 +55,7 @@ impl Game {
         }
         let ui = Rc::new(RefCell::new(GameUi::new(settings)?));
         let shared = ui.clone();
+        session.game = Some(ui.clone());
         session.overlay = Some(Box::new(move |ctx| shared.borrow_mut().run(ctx)));
         window.request_redraw();
         Ok(Self {
@@ -77,7 +78,7 @@ impl Game {
         }
         let current = self.session.panel;
         let digits = [
-            Digit1, Digit2, Digit3, Digit4, Digit5, Digit6, Digit7, Digit8,
+            Digit1, Digit2, Digit3, Digit4, Digit5, Digit6, Digit7, Digit8, Digit9,
         ];
         let action = match key {
             // Esc、E、U 在游玩时由物品界面处理。
@@ -97,6 +98,14 @@ impl Game {
                 self.session.world.flying = !self.session.world.flying;
                 return;
             }
+            KeyC => {
+                let result = self.ui.borrow_mut().toggle_mode();
+                match result {
+                    Ok(mode) => self.session.tell(format!("{}模式", mode.label())),
+                    Err(e) => self.session.tell(e),
+                }
+                return;
+            }
             KeyZ => {
                 if let Err(e) = self.session.world.undo() {
                     self.session.tell(e);
@@ -105,7 +114,7 @@ impl Game {
             }
             _ => {
                 if let Some(i) = digits.iter().position(|&k| k == key) {
-                    self.session.selected = i;
+                    self.ui.borrow_mut().player.select(i);
                 }
                 return;
             }
@@ -215,8 +224,7 @@ impl Game {
                     MouseScrollDelta::PixelDelta(v) => v.y as f32,
                 };
                 if y != 0. {
-                    let i = self.session.selected as i32 - y.signum() as i32;
-                    self.session.selected = i.rem_euclid(SLOTS.len() as i32) as usize;
+                    self.ui.borrow_mut().player.scroll(-y.signum() as i32);
                 }
             }
             _ => {}

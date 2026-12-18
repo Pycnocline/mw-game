@@ -2,7 +2,7 @@
 use egui::{
     pos2, vec2, Align2, Color32 as Color, Context, FontId, Painter, Pos2, Rect, Stroke, Ui,
 };
-use mw_scene::world::{Block, SLOTS};
+use mw_scene::world::Block;
 use serde_json::Value;
 
 mod icons;
@@ -38,7 +38,6 @@ pub struct Status<'a> {
     pub power: bool,
     pub paused: bool,
     pub speed: u32,
-    pub selected: usize,
     pub flying: bool,
     pub target: Option<Block>,
     pub toast: &'a str,

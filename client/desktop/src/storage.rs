@@ -18,18 +18,29 @@ fn directory() -> Result<PathBuf, String> {
         .ok_or_else(|| "找不到存档目录".into())
 }
 
-fn write(dir: PathBuf, contents: &str) -> io::Result<()> {
+fn write(dir: PathBuf, name: &str, contents: &str) -> io::Result<()> {
     fs::create_dir_all(&dir)?;
-    let temp = dir.join(format!("workshop-{}.tmp", std::process::id()));
+    let temp = dir.join(format!("{name}-{}.tmp", std::process::id()));
     let mut file = fs::File::create(&temp)?;
     file.write_all(contents.as_bytes())?;
     file.sync_all()?;
     drop(file);
-    fs::rename(temp, dir.join("workshop.json"))
+    fs::rename(temp, dir.join(format!("{name}.json")))
 }
 
 pub fn save(w: &World) -> Result<(), String> {
-    write(directory()?, &w.save()).map_err(|_| "保存失败，请检查磁盘空间和目录权限".into())
+    write(directory()?, "workshop", &w.save())
+        .map_err(|_| "保存失败，请检查磁盘空间和目录权限".into())
+}
+
+/// 玩家物品和游戏模式，与工场存档分开存放。
+pub fn save_player(text: &str) -> Result<(), String> {
+    write(directory()?, "player", text).map_err(|_| "保存背包失败".into())
+}
+
+/// 没有玩家存档时返回 `None`，旧存档照常能读。
+pub fn load_player() -> Option<String> {
+    fs::read_to_string(directory().ok()?.join("player.json")).ok()
 }
 
 pub fn load() -> Result<World, String> {

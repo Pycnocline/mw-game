@@ -102,3 +102,34 @@ fn settings_round_trip_and_broken_file_falls_back_with_a_message() {
     assert_eq!(fallback, Settings::default());
     assert!(problem.is_some());
 }
+
+#[test]
+fn modes_keep_separate_inventories_and_round_trip_through_the_save() {
+    use crate::survival::Mode;
+    use mw_items::ItemStack;
+    let mut ui = game_ui();
+    let coal = ui.items.id("coal").unwrap();
+    ui.player.give(&ui.items, ItemStack::new(coal, 5));
+    assert_eq!(ui.toggle_mode(), Ok(Mode::Creative));
+    assert_eq!(ui.player.inv.count(coal), 0, "创造背包里没有生存的煤");
+    assert!(ui.player.held().is_some(), "创造快捷栏摆着方块");
+    let text = ui.snapshot();
+    assert_eq!(ui.toggle_mode(), Ok(Mode::Survival));
+    assert_eq!(ui.player.inv.count(coal), 5);
+    let mut other = game_ui();
+    other.restore(&text).unwrap();
+    assert_eq!(other.mode, Mode::Creative);
+    other.toggle_mode().unwrap();
+    assert_eq!(other.player.inv.count(coal), 5);
+    assert!(other.restore("{\"mode\":\"x\"}").is_err());
+    other.reset();
+    assert_eq!(other.mode, Mode::Survival);
+    assert_eq!(other.player.inv.count(coal), 0);
+}
+
+#[test]
+fn cannot_switch_modes_while_a_screen_is_open() {
+    let mut ui = game_ui();
+    frame(&mut ui, vec![key(Key::E)]);
+    assert!(ui.toggle_mode().is_err());
+}

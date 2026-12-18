@@ -179,13 +179,26 @@ mod pack {
         out.shapes.into_iter().map(|s| s.shape).collect()
     }
 
+    /// 默认包里实际有贴图文件的物品数。包里没有贴图的物品用平面图标。
+    fn with_icon_file(items: &mw_items::ItemRegistry) -> usize {
+        items
+            .ids()
+            .filter(|&i| {
+                let name = items.get(i).icon_name();
+                default_pack()
+                    .join(format!("textures/item/{name}.png"))
+                    .is_file()
+            })
+            .count()
+    }
+
     #[test]
     fn default_pack_icons_load_and_missing_ones_fall_back() {
         let (items, _) = builtin().unwrap();
         let ctx = Context::default();
         let (icons, problems) = PackIcons::load(&ctx, &[default_pack()], &items);
         assert!(problems.is_empty(), "{problems:?}");
-        assert_eq!(icons.loaded(), items.len());
+        assert_eq!(icons.loaded(), with_icon_file(&items));
         let textured = |key: &str| {
             shapes_for(&icons, items.id(key).unwrap())
                 .iter()
@@ -227,7 +240,7 @@ mod pack {
         assert!(problems[0].contains("coal.png"));
         assert_eq!(
             icons.loaded(),
-            items.len(),
+            with_icon_file(&items),
             "损坏的覆盖图标退回前一个包里的同名图标"
         );
         let (none, _) = PackIcons::load(&ctx, &[], &items);

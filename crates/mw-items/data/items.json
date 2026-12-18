@@ -229,6 +229,48 @@
     "kind": "pack",
     "slots": 36
    }
+  },
+  {
+   "key": "assembler",
+   "name": "装配机",
+   "category": "device",
+   "max_stack": 64,
+   "color": 8032166
+  },
+  {
+   "key": "warehouse",
+   "name": "仓库",
+   "category": "device",
+   "max_stack": 64,
+   "color": 10910802
+  },
+  {
+   "key": "cable",
+   "name": "电缆",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13201195
+  },
+  {
+   "key": "pipe",
+   "name": "运输管",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7317664
+  },
+  {
+   "key": "plate",
+   "name": "基板",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9082016
+  },
+  {
+   "key": "grass",
+   "name": "草块",
+   "category": "block",
+   "max_stack": 64,
+   "color": 6268997
   }
  ]
 }

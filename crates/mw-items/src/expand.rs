@@ -94,6 +94,14 @@ impl PlayerInv {
         left
     }
 
+    /// 能否整堆收下，不改动内容。先看主背包再看收纳包。
+    pub fn can_take(&self, reg: &ItemRegistry, stack: ItemStack) -> bool {
+        let Some(rest) = self.inv.clone().insert(reg, stack) else {
+            return true;
+        };
+        reg.get(rest.item).expand.is_none() && self.pack.can_fit(reg, rest)
+    }
+
     fn pack_insert(&mut self, reg: &ItemRegistry, s: ItemStack) -> Option<ItemStack> {
         if self.pack_allows(reg, s.item) {
             self.pack.insert(reg, s)

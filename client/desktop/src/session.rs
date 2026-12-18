@@ -1,4 +1,5 @@
 use crate::{
+    gameui::GameUi,
     hold::Hold,
     hud::{Action, Hud, Panel, Status},
     runtime::Scene,
@@ -6,9 +7,11 @@ use crate::{
 };
 use glam::Vec3;
 use mw_graphics::Renderer;
-use mw_scene::world::{Motion, World, SLOTS};
+use mw_scene::world::{Motion, World};
 use std::{
+    cell::RefCell,
     path::Path,
+    rc::Rc,
     time::{Duration, Instant},
 };
 
@@ -18,7 +21,6 @@ pub type ScreenFn = Box<dyn FnMut(&egui::Context)>;
 pub struct Session {
     pub world: World,
     pub panel: Panel,
-    pub selected: usize,
     pub locked: bool,
     pub hold: Hold,
     hud: Hud,
@@ -32,6 +34,8 @@ pub struct Session {
     seconds: f32,
     /// 物品界面：在演示界面之后画，铺在它上面。
     pub overlay: Option<ScreenFn>,
+    /// 物品界面与玩家背包。有它时放置和拆除走生存规则，选中格取自快捷栏。
+    pub game: Option<Rc<RefCell<GameUi>>>,
     /// 物品界面的暂停菜单打开时为真，规则与原菜单一致。
     pub frozen: bool,
 }
@@ -44,7 +48,6 @@ impl Session {
             scene,
             hud: Hud::default(),
             panel: Panel::Play,
-            selected: 5,
             locked: false,
             hold: Hold::default(),
             paused: false,
@@ -56,6 +59,7 @@ impl Session {
             production_ns: 0,
             seconds: 0.,
             overlay: None,
+            game: None,
             frozen: false,
         }
     }
@@ -63,19 +67,12 @@ impl Session {
         self.toast = (message.into(), Instant::now() + Duration::from_secs(3));
     }
     pub fn edit(&mut self, remove: bool) {
-        let old = self
-            .world
-            .target()
-            .and_then(|p| self.world.blocks.get(&p))
-            .copied();
-        match self.world.edit(remove, SLOTS[self.selected]) {
-            Ok(()) if remove => {
-                if let Some(i) = SLOTS.iter().position(|b| Some(*b) == old) {
-                    self.selected = i;
-                }
-            }
-            Err(e) => self.tell(e),
-            _ => {}
+        let result = match &self.game {
+            Some(game) => game.borrow_mut().edit(&mut self.world, remove),
+            None => Err("没有可用的背包".into()),
+        };
+        if let Err(e) = result {
+            self.tell(e);
         }
     }
 
@@ -123,7 +120,6 @@ impl Session {
             paused: self.paused,
             power: self.world.power,
             speed: self.speed,
-            selected: self.selected,
             flying: self.world.flying,
             target: target.and_then(|p| self.world.blocks.get(&p).copied()),
             toast: if Instant::now() < self.toast.1 {
@@ -169,6 +165,9 @@ impl Session {
             Action::TogglePower => self.world.toggle_power()?,
             Action::Save => {
                 storage::save(&self.world)?;
+                if let Some(game) = &self.game {
+                    storage::save_player(&game.borrow().snapshot())?;
+                }
                 self.tell("进度已保存");
             }
             Action::Load | Action::New(_) => {
@@ -177,6 +176,13 @@ impl Session {
                 } else {
                     storage::load()?
                 };
+                if let Some(game) = &self.game {
+                    let mut game = game.borrow_mut();
+                    match (action, storage::load_player()) {
+                        (Action::Load, Some(text)) => game.restore(&text)?,
+                        _ => game.reset(),
+                    }
+                }
                 self.panel = Panel::Play;
                 self.previous = self.world.eye;
                 self.fraction = 0.;
@@ -184,7 +190,6 @@ impl Session {
                 self.seconds = 0.;
                 self.paused = false;
                 self.speed = 5;
-                self.selected = 5;
                 self.hud = Hud::default();
                 self.tell(if action == Action::Load {
                     "进度已恢复"
