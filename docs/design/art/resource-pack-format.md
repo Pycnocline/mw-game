@@ -88,6 +88,7 @@
 ## 物品图标与模型
 
 - 物品图标按物品键命名：`textures/item/<物品键>.png`，与物品表一致。缺图标的物品回退到同名方块贴图的等距小方块，再回退到错误贴图。
+- `sway`：`cross` 模型的可选提示，`true` 表示渲染器可以让它随风摆动，不影响不认识它的加载器。
 - `cross` 模型用于植物、火把：两个交叉的竖直面片，字段 `texture`，通常配 `"render": "cutout"`。
 
 ## 分层组合纹理
@@ -124,3 +125,7 @@
 ## 范围外
 
 运行时加载、图集打包和热重载（渲染线程）；声音包；物品模型的三维形态。
+
+## 地表装饰（默认包）
+
+十字植物（`cross`，`cutout`）：草原 `tall_grass`、`grass_tuft`、`bloom_gold`、`bloom_blue`、`bloom_white`；森林 `fern`、`shroom_brown`、`shroom_red`、`bloom_violet`；针叶林 `needle_shrub`、`pine_sprout`、`shroom_pale`；冻原 `snow_tuft`、`ice_bloom`；湿地 `reed`、`cattail`、`bog_flower`；蒸汽林 `glow_fern`（光 5 级 `#66ffcc`）、`spore_bulb`（光 3 级 `#a6ff6a`）；灌丛与荒漠 `dry_bush`、`thorn_shrub`、`dry_tuft`、`cactus_flower`。实心方块：`cactus`（顶与侧不同）、`clay`、`deep_stone`、`ice`（`translucent`）。

@@ -1,6 +1,7 @@
 """Tiles for the remaining registered blocks: bedrock, red sand, extra ores,
 ore roots, specialty plants and utility blocks."""
 from pack_machines import AMBER, STEEL, TEAL, casing
+from pack_decor import decor_tiles
 from pack_tags import tag_tiles
 from pack_tubes import TIERS, tube_arm, tube_core, tube_ring
 from pack_palette import RAMPS, TILE, fbm, h, new_tile, noise_tile, pick
@@ -186,4 +187,5 @@ def extra_tiles():
              "tank_side": tank_side(), "tank_top": casing(16, "top").image()}
     for i in range(5):
         tiles[f"ore_root_{i}"] = ore_root(i)
+    tiles.update(decor_tiles())
     return tiles

@@ -4,6 +4,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from pack_decor_blocks import decor_blocks
 from pack_gui import gui_manifest
 from pack_parts import MACHINES, conduit_parts, machine_parts, tag_overlay, templates as part_templates
 from pack_tags import tags_json
@@ -48,6 +49,7 @@ def blocks():
     for n in ("red_crystal", "resin_vine", "frost_moss"):
         b["specialty_" + n] = {"model": "cross", "render": "cutout", "texture": "specialty_" + n}
     b["specialty_red_crystal"]["light"] = {"level": 4, "color": "#ff6070"}
+    b.update(decor_blocks())
     b["torch"] = {"model": "cross", "render": "cutout", "texture": "torch",
                   "light": {"level": 14, "color": "#ffb25a"}}
     b["furnace"] = {"model": "faces", "faces": {
