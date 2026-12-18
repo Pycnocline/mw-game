@@ -44,7 +44,7 @@ impl Body {
         let lift = f32::from(i.jump) - f32::from(i.sneak);
         let vy =
             lift * c.fly_vertical_speed * c.speed_scale * if self.sprinting { 2.0 } else { 1.0 };
-        self.vel.y = toward_f(self.vel.y, vy, c.fly_accel * dt);
+        self.vel.y = toward_f(self.vel.y, vy, c.fly_vertical_accel * dt);
         self.jump_down = i.jump;
 
         let dy = self.vel.y * dt;

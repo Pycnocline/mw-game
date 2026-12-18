@@ -188,3 +188,74 @@ fn walking_into_a_wall_ends_the_sprint_lock() {
     }
     assert!(!p.body.sprinting);
 }
+
+/// 松开按键后水平方向走了多远（方块）、用了多久（秒）。
+fn stop_after(c: &PlayerConfig, b: &mut Body, w: &GridView) -> (f32, f32) {
+    let (start, dt) = (b.pos, 1.0 / 120.0);
+    let mut t = 0.0;
+    while Vec2::new(b.vel.x, b.vel.z).length() > 0.05 && t < 3.0 {
+        b.step(w, c, 0.0, &MoveInput::default(), dt);
+        t += dt;
+    }
+    (Vec2::new(b.pos.x - start.x, b.pos.z - start.z).length(), t)
+}
+
+#[test]
+fn ground_stops_almost_instantly_and_starts_quickly() {
+    let (w, c) = (GridView::flat(), PlayerConfig::default());
+    let mut b = Body::new(Vec3::new(0.5, 0.0, 0.5), &c);
+    let go = MoveInput {
+        forward: 1.0,
+        sprint: true,
+        ..Default::default()
+    };
+    let mut t = 0.0;
+    while b.vel.length() < c.sprint_speed * 0.95 {
+        b.step(&w, &c, 0.0, &go, 1.0 / 120.0);
+        t += 1.0 / 120.0;
+    }
+    assert!(t < 0.1, "起步到 95% 速度用了 {t} 秒");
+    let (dist, secs) = stop_after(&c, &mut b, &w);
+    assert!(
+        dist < 0.2 && secs < 0.1,
+        "疾跑松键后滑了 {dist} 格、{secs} 秒"
+    );
+}
+
+#[test]
+fn flying_stops_within_a_quarter_second() {
+    let (w, c) = (GridView::flat(), PlayerConfig::default());
+    for sprint in [false, true] {
+        let mut b = Body::new(Vec3::new(0.5, 20.0, 0.5), &c);
+        b.can_fly = true;
+        b.flying = true;
+        let go = MoveInput {
+            forward: 1.0,
+            sprint,
+            ..Default::default()
+        };
+        for _ in 0..240 {
+            b.step(&w, &c, 0.0, &go, 1.0 / 120.0);
+        }
+        let (dist, secs) = stop_after(&c, &mut b, &w);
+        assert!(secs < 0.25, "飞行（疾跑 {sprint}）松键后 {secs} 秒才停");
+        assert!(dist < 1.5, "飞行（疾跑 {sprint}）松键后滑了 {dist} 格");
+    }
+}
+
+#[test]
+fn air_slows_down_quickly_after_release() {
+    let (w, c) = (GridView::flat(), PlayerConfig::default());
+    let mut b = Body::new(Vec3::new(0.5, 30.0, 0.5), &c);
+    let go = MoveInput {
+        forward: 1.0,
+        sprint: true,
+        ..Default::default()
+    };
+    for _ in 0..60 {
+        b.step(&w, &c, 0.0, &go, 1.0 / 120.0);
+    }
+    assert!(!b.on_ground);
+    let (_, secs) = stop_after(&c, &mut b, &w);
+    assert!(secs < 0.7, "空中松键后 {secs} 秒才停");
+}
