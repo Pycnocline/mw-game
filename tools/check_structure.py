@@ -41,6 +41,7 @@ PACKAGES = {
     "mw-save": ("crates/mw-save", {"mw-world"}),
     "mw-migrate": ("crates/mw-migrate", {"mw-save"}),
     "mw-fluidfield": ("crates/mw-fluidfield", {"mw-save"}),
+    "mw-gridstore": ("crates/mw-gridstore", set()),
     "mw-content": ("crates/mw-content", {"mw-machine", "mw-items", "mw-world", "mw-power", "serde", "serde_json"}),
     "mw-machine-ui": ("crates/mw-machine-ui", {"mw-machine", "mw-logistics", "mw-items", "mw-ui"}),
     "mw-telemetry": ("crates/mw-telemetry", {"serde_json"}),
