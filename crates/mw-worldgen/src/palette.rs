@@ -1,7 +1,30 @@
 //! 生成器用到的方块表。向注册表登记名称，得到编号。
 
 pub use mw_world::BlockId;
-use mw_world::{BlockDef, Registry};
+use mw_world::{BlockDef, Registry, UNBREAKABLE};
+
+#[derive(Clone, Copy)]
+enum Shape {
+    Full,
+    Cutout,
+    Water,
+    Plant,
+}
+
+#[derive(Clone, Copy)]
+struct Kind {
+    shape: Shape,
+    break_ms: u32,
+    sway: bool,
+}
+
+const fn solid(break_ms: u32) -> Kind {
+    Kind {
+        shape: Shape::Full,
+        break_ms,
+        sway: false,
+    }
+}
 
 /// 矿石名称：前 4 项为主矿与伴生矿，后 4 项为痕量矿。
 pub const ORE_NAMES: [&str; 8] = [
@@ -34,10 +57,20 @@ impl Palette {
     /// 向注册表登记生成器需要的全部方块。已登记同名方块时报错。
     pub fn register(reg: &mut Registry) -> Result<Palette, String> {
         let mut tex = 0u16;
-        let mut add = |reg: &mut Registry, name: &str, solid: bool, opaque: bool| {
+        let mut add = |reg: &mut Registry, name: &str, kind: Kind| {
             tex += 1;
             let mut d = BlockDef::solid(&format!("base:{name}"), tex);
-            (d.solid, d.opaque) = (solid, opaque);
+            d.break_ms = kind.break_ms;
+            match kind.shape {
+                Shape::Full => {}
+                Shape::Cutout => d.opaque = false,
+                Shape::Water => {
+                    (d.solid, d.opaque, d.liquid, d.translucent) = (false, false, true, true);
+                }
+                Shape::Plant => {
+                    (d.solid, d.opaque, d.waving) = (false, false, kind.sway);
+                }
+            }
             reg.register(d)
         };
         let mut ore = [mw_world::AIR; 8];
@@ -45,26 +78,42 @@ impl Palette {
         let mut specialty = [mw_world::AIR; 3];
         let p = Palette {
             air: mw_world::AIR,
-            stone: add(reg, "stone", true, true)?,
-            dirt: add(reg, "dirt", true, true)?,
-            grass: add(reg, "grass", true, true)?,
-            sand: add(reg, "sand", true, true)?,
-            red_sand: add(reg, "red_sand", true, true)?,
-            gravel: add(reg, "gravel", true, true)?,
-            water: add(reg, "water", false, false)?,
-            snow: add(reg, "snow", true, true)?,
-            log: add(reg, "log", true, true)?,
-            leaves: add(reg, "leaves", true, false)?,
-            bedrock: add(reg, "bedrock", true, true)?,
+            stone: add(reg, "stone", solid(1500))?,
+            dirt: add(reg, "dirt", solid(500))?,
+            grass: add(reg, "grass", solid(600))?,
+            sand: add(reg, "sand", solid(500))?,
+            red_sand: add(reg, "red_sand", solid(500))?,
+            gravel: add(reg, "gravel", solid(600))?,
+            water: add(
+                reg,
+                "water",
+                Kind {
+                    shape: Shape::Water,
+                    break_ms: UNBREAKABLE,
+                    sway: false,
+                },
+            )?,
+            snow: add(reg, "snow", solid(200))?,
+            log: add(reg, "log", solid(1200))?,
+            leaves: add(
+                reg,
+                "leaves",
+                Kind {
+                    shape: Shape::Cutout,
+                    break_ms: 200,
+                    sway: true,
+                },
+            )?,
+            bedrock: add(reg, "bedrock", solid(UNBREAKABLE))?,
             ore: {
                 for (i, n) in ORE_NAMES.iter().enumerate() {
-                    ore[i] = add(reg, &format!("ore_{n}"), true, true)?;
+                    ore[i] = add(reg, &format!("ore_{n}"), solid(3000))?;
                 }
                 ore
             },
             root: {
                 for (i, r) in root.iter_mut().enumerate() {
-                    *r = add(reg, &format!("ore_root_{i}"), true, true)?;
+                    *r = add(reg, &format!("ore_root_{i}"), solid(UNBREAKABLE))?;
                 }
                 root
             },
@@ -73,7 +122,15 @@ impl Palette {
                     .iter_mut()
                     .zip(["red_crystal", "resin_vine", "frost_moss"])
                 {
-                    *r = add(reg, &format!("specialty_{n}"), false, false)?;
+                    *r = add(
+                        reg,
+                        &format!("specialty_{n}"),
+                        Kind {
+                            shape: Shape::Plant,
+                            break_ms: 100,
+                            sway: n != "red_crystal",
+                        },
+                    )?;
                 }
                 specialty
             },

@@ -1,5 +1,5 @@
 [workspace]
-members = ["desktop", "graphics", "player", "uipaint"]
+members = ["desktop", "graphics", "player", "stream", "uipaint"]
 default-members = ["desktop"]
 resolver = "3"
 

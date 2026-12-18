@@ -1,0 +1,14 @@
+//! 区块流式加载。
+//!
+//! 本包只做调度：把 [`mw_world::ChunkSource`]（地形生成）、光照引擎和网格生成器
+//! 串成一条随玩家移动的流水线，不含窗口、输入和 GPU 代码。接缝有三处：
+//! - 输入：每帧用玩家眼位调用 [`ChunkStreamer::update`]；
+//! - 输出：[`StreamUpdate`] 里的 `meshes` 交给渲染器上传，`removed` 让渲染器释放；
+//! - 编辑：通过 [`ChunkStreamer::world_mut`] 改方块，下一次 `update` 自动重建相关网格。
+
+mod convert;
+mod pool;
+mod snapshot;
+mod streamer;
+
+pub use streamer::{ChunkStreamer, StreamConfig, StreamStats, StreamTimings, StreamUpdate};

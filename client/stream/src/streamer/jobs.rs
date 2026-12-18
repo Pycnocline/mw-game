@@ -1,0 +1,192 @@
+//! 流式加载的后台任务：请求、光照、网格化与放入世界。
+
+use super::*;
+use crate::convert::part;
+use crate::snapshot::{light_world, Snapshot};
+use mw_world::{apply_region, compute_region};
+
+impl ChunkStreamer {
+    pub(super) fn center_block(&self) -> BlockPos {
+        self.center.origin()
+    }
+
+    /// 位于加载范围内。`slack` 为卸载滞后量，加载范围本身为 0。
+    pub(super) fn within(&self, p: ChunkPos, slack: i32) -> bool {
+        let (dx, dz) = (
+            i64::from(p.x - self.center.x),
+            i64::from(p.z - self.center.z),
+        );
+        let rh = i64::from(self.cfg.radius_h + slack);
+        dx * dx + dz * dz <= rh * rh && (p.y - self.center.y).abs() <= self.cfg.radius_v + slack
+    }
+
+    pub(super) fn desired(&self, p: ChunkPos) -> bool {
+        self.within(p, self.loader.hysteresis)
+    }
+
+    /// 26 个邻居都已加载，或不会再被加载时，才算齐全。环境遮蔽和顶点光照会采样到
+    /// 棱角相邻的区块，等齐了再算光照和网格，避免同一区块在加载期间反复重建。
+    pub(super) fn neighbours_present(&self, p: ChunkPos) -> bool {
+        p.neighbors26()
+            .into_iter()
+            .all(|n| self.world.is_loaded(n) || !self.within(n, 0))
+    }
+
+    /// 邻居齐全，且周围没有未完成的光照任务时，才网格化。
+    pub(super) fn ready(&self, p: ChunkPos) -> bool {
+        self.light_busy.get(&p).is_none_or(|n| *n == 0) && self.neighbours_present(p)
+    }
+
+    pub(super) fn apply_light(&mut self, pos: ChunkPos, serial: u64, region: Box<RegionLight>) {
+        self.bump_busy(pos, false);
+        if self.lighting.get(&pos) != Some(&serial) {
+            return;
+        }
+        self.lighting.remove(&pos);
+        for changed in apply_region(&mut self.world, pos, *region) {
+            self.world.mark_mesh_dirty(changed);
+            changed
+                .neighbors26()
+                .into_iter()
+                .for_each(|n| self.world.mark_mesh_dirty(n));
+        }
+    }
+
+    /// 光照任务以 `pos` 为中心，会改写 5 × 5 × 5 范围内的区块，范围内的网格都要等它完成。
+    pub(super) fn bump_busy(&mut self, pos: ChunkPos, up: bool) {
+        for dy in -2..=2 {
+            for dz in -2..=2 {
+                for dx in -2..=2 {
+                    let p = ChunkPos::new(pos.x + dx, pos.y + dy, pos.z + dz);
+                    let n = self.light_busy.entry(p).or_default();
+                    if up {
+                        *n += 1;
+                    } else {
+                        *n -= 1;
+                        if *n == 0 {
+                            self.light_busy.remove(&p);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    pub(super) fn request_light(&mut self) {
+        self.waiting_light.extend(self.world.take_light_dirty());
+        let mut list: Vec<ChunkPos> = self.waiting_light.iter().copied().collect();
+        list.sort_by_key(|p| (p.dist_sq(self.center), *p));
+        let mut budget = self.cfg.max_snapshots;
+        for pos in list {
+            if !self.world.is_loaded(pos) {
+                self.waiting_light.remove(&pos);
+                continue;
+            }
+            if budget == 0 {
+                break;
+            }
+            if !self.neighbours_present(pos) {
+                continue;
+            }
+            budget -= 1;
+            self.waiting_light.remove(&pos);
+            self.serial += 1;
+            let serial = self.serial;
+            self.lighting.insert(pos, serial);
+            self.bump_busy(pos, true);
+            let mini = light_world(&self.world, pos);
+            let (registry, tx, ns) = (
+                Arc::clone(&self.registry),
+                self.tx.clone(),
+                Arc::clone(&self.worker_ns),
+            );
+            self.pool.submit(true, move || {
+                let t = Instant::now();
+                let region = Box::new(compute_region(&mini, &*registry, pos));
+                track(&ns, 1, t);
+                let _ = tx.send(Msg::Lit {
+                    pos,
+                    serial,
+                    region,
+                });
+            });
+        }
+    }
+
+    pub(super) fn request_generation(&mut self, load: Vec<ChunkPos>) {
+        for pos in load {
+            if self.generating.len() >= self.cfg.max_generating {
+                break;
+            }
+            if !self.generating.insert(pos) {
+                continue;
+            }
+            let (source, tx, ns) = (
+                Arc::clone(&self.source),
+                self.tx.clone(),
+                Arc::clone(&self.worker_ns),
+            );
+            self.pool.submit(false, move || {
+                let t = Instant::now();
+                let chunk = source.generate(pos);
+                track(&ns, 0, t);
+                let _ = tx.send(Msg::Generated(pos, chunk));
+            });
+        }
+    }
+
+    pub(super) fn insert_arrived(&mut self) {
+        for _ in 0..self.cfg.max_inserts {
+            let Some((pos, chunk)) = self.arrived.pop_front() else {
+                break;
+            };
+            self.generating.remove(&pos);
+            // 玩家已经走远的区块直接丢弃，下次靠近时再生成。
+            if self.desired(pos) && !self.world.is_loaded(pos) {
+                self.world.insert_chunk(pos, chunk);
+            }
+        }
+    }
+
+    pub(super) fn request_meshes(&mut self) {
+        self.wanting_mesh.extend(self.world.take_dirty());
+        let mut list: Vec<ChunkPos> = self.wanting_mesh.iter().copied().collect();
+        list.sort_by_key(|p| (p.dist_sq(self.center), *p));
+        let mut budget = self.cfg.max_snapshots;
+        for pos in list {
+            if !self.world.is_loaded(pos) {
+                self.wanting_mesh.remove(&pos);
+            } else if budget > 0 && self.ready(pos) {
+                budget -= 1;
+                self.wanting_mesh.remove(&pos);
+                self.serial += 1;
+                let serial = self.serial;
+                self.latest.insert(pos, serial);
+                self.meshing += 1;
+                let snap = Snapshot::take(&self.world, pos);
+                let (mesher, registry, tx, ns) = (
+                    Arc::clone(&self.mesher),
+                    Arc::clone(&self.registry),
+                    self.tx.clone(),
+                    Arc::clone(&self.worker_ns),
+                );
+                self.pool.submit(true, move || {
+                    let t = Instant::now();
+                    let m = mesher.mesh(&snap, &*registry, pos);
+                    track(&ns, 2, t);
+                    let _ = tx.send(Msg::Meshed {
+                        pos,
+                        serial,
+                        opaque: part(&m.opaque),
+                        translucent: part(&m.translucent),
+                    });
+                });
+            }
+        }
+    }
+}
+
+fn track(ns: &[AtomicU64; 6], kind: usize, since: Instant) {
+    ns[kind].fetch_add(since.elapsed().as_nanos() as u64, Ordering::Relaxed);
+    ns[kind + 3].fetch_add(1, Ordering::Relaxed);
+}

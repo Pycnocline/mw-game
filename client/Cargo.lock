@@ -1060,6 +1060,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-stream"
+version = "0.2.0"
+dependencies = [
+ "mw-scene",
+ "mw-world",
+ "mw-worldgen",
+]
+
+[[package]]
 name = "mw-ui"
 version = "0.2.0"
 dependencies = [
@@ -1081,6 +1090,13 @@ dependencies = [
 [[package]]
 name = "mw-world"
 version = "0.2.0"
+
+[[package]]
+name = "mw-worldgen"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+]
 
 [[package]]
 name = "naga"

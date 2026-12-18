@@ -1,0 +1,157 @@
+//! 无图形的行走基准：新建世界，在出生点周围加载，再沿固定路线疾行，
+//! 记录主线程每帧 `update` 耗时和缺块情况。
+//! 运行：`cargo run --release -p mw-stream --example walk -- [半径] [线程数] [速度格每秒]`
+
+use mw_stream::{ChunkStreamer, StreamConfig};
+use mw_world::{BlockPos, FaceCullMesher, Registry};
+use mw_worldgen::guarantee::GuaranteePreset;
+use mw_worldgen::{new_world, Palette, SpawnPreset};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+fn ms(d: Duration) -> f64 {
+    d.as_secs_f64() * 1000.0
+}
+
+fn pct(v: &mut [f64], f: f64) -> f64 {
+    v.sort_by(|a, b| a.total_cmp(b));
+    v[((v.len() - 1) as f64 * f) as usize]
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    let arg = |i: usize, d: f64| args.get(i).and_then(|v| v.parse().ok()).unwrap_or(d);
+    let (radius, speed) = (arg(1, 8.) as i32, arg(3, 12.));
+    let mut cfg = StreamConfig {
+        radius_h: radius,
+        ..StreamConfig::default()
+    };
+    if args.len() > 2 {
+        cfg.threads = arg(2, 3.) as usize;
+        cfg.max_generating = cfg.threads * 4;
+    }
+    let mut reg = Registry::new();
+    let palette = Palette::register(&mut reg).unwrap();
+
+    let t = Instant::now();
+    let w = new_world(
+        1,
+        palette,
+        &SpawnPreset::default(),
+        &GuaranteePreset::default(),
+    )
+    .expect("出生点");
+    println!(
+        "新建世界与出生点搜索：{:.0} ms，出生点 ({}, {}, {})",
+        ms(t.elapsed()),
+        w.spawn.x,
+        w.spawn.y,
+        w.spawn.z
+    );
+    let mut s = ChunkStreamer::new(
+        Arc::new(w.gen),
+        Arc::new(reg),
+        Arc::new(FaceCullMesher),
+        cfg.clone(),
+    );
+    let start = BlockPos::new(w.spawn.x as i32, w.spawn.y as i32, w.spawn.z as i32);
+
+    // 可操作：玩家脚下 3 × 3 列都已有地面网格；视距就绪：流水线空闲。
+    let t = Instant::now();
+    let mut playable = None;
+    let mut shown = std::collections::HashSet::new();
+    let c = start.chunk();
+    loop {
+        let u = s.update(start);
+        u.meshes.iter().for_each(|m| {
+            shown.insert(m.key);
+        });
+        u.removed.iter().for_each(|k| {
+            shown.remove(k);
+        });
+        let ground = (-1..=1).all(|dx| {
+            (-1..=1).all(|dz| (-2..=0).any(|dy| shown.contains(&[c.x + dx, c.y + dy, c.z + dz])))
+        });
+        if playable.is_none() && ground {
+            playable = Some(t.elapsed());
+        }
+        if s.is_idle() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    println!(
+        "线程 {}，半径 {}×{} 区块：脚下可操作 {:.0} ms，视距就绪 {:.0} ms，{} 个区块、{} 份网格",
+        cfg.threads,
+        cfg.radius_h,
+        cfg.radius_v,
+        ms(playable.unwrap_or_default()),
+        ms(t.elapsed()),
+        s.stats().loaded,
+        shown.len()
+    );
+
+    let t = s.timings();
+    println!(
+        "工作线程累计：生成 {} ms/{} 个，光照 {} ms/{} 个，网格 {} ms/{} 个",
+        t.worker_ms[0],
+        t.worker_jobs[0],
+        t.worker_ms[1],
+        t.worker_jobs[1],
+        t.worker_ms[2],
+        t.worker_jobs[2]
+    );
+    println!(
+        "初次加载主线程累计：收取 {:.0} / 规划 {:.0} / 放入 {:.0} / 光照 {:.0} / 提交网格 {:.0} ms",
+        ms(t.collect),
+        ms(t.plan),
+        ms(t.insert),
+        ms(t.light),
+        ms(t.meshes)
+    );
+
+    // 沿 +x 方向疾行 20 秒，60 帧每秒。
+    let frames = 20 * 60;
+    let mut costs = Vec::with_capacity(frames);
+    let mut holes = Vec::with_capacity(frames);
+    let begin = Instant::now();
+    for f in 0..frames {
+        let x = start.x as f64 + speed * f as f64 / 60.0;
+        let eye = BlockPos::new(x as i32, start.y, start.z);
+        let t = Instant::now();
+        let u = s.update(eye);
+        costs.push(ms(t.elapsed()));
+        u.meshes.iter().for_each(|m| {
+            shown.insert(m.key);
+        });
+        u.removed.iter().for_each(|k| {
+            shown.remove(k);
+        });
+        // 脚下 4 个区块半径内、地表高度附近缺少网格的列数。
+        let c = eye.chunk();
+        let missing = (-3..=3)
+            .flat_map(|dx| (-3..=3).map(move |dz| (dx, dz)))
+            .filter(|(dx, dz)| (-1..=1).all(|dy| !shown.contains(&[c.x + dx, c.y + dy, c.z + dz])))
+            .count();
+        holes.push(missing as f64);
+        let target = Duration::from_secs_f64((f + 1) as f64 / 60.0);
+        if let Some(wait) = target.checked_sub(begin.elapsed()) {
+            std::thread::sleep(wait);
+        }
+    }
+    let (mut c, mut h) = (costs.clone(), holes.clone());
+    println!(
+        "疾行 {speed} 格/秒 × 20 秒：update 耗时 P50 {:.2} / P95 {:.2} / P99 {:.2} / 最大 {:.2} ms",
+        pct(&mut c, 0.5),
+        pct(&mut c, 0.95),
+        pct(&mut c, 0.99),
+        pct(&mut c, 1.0)
+    );
+    println!(
+        "近处 7×7 列内缺网格的列数：P50 {:.0} / 最大 {:.0}；已加载 {}，在建 {}",
+        pct(&mut h, 0.5),
+        pct(&mut h, 1.0),
+        s.stats().loaded,
+        s.stats().generating
+    );
+}

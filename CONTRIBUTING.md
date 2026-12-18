@@ -56,6 +56,7 @@ python3 -B -m unittest discover -s tools
 | `mw-network` | 无，使用独立工作区 |
 | `mw-scene` | `mw-factory`、`mw-player`、`mw-world`，位于客户端工作区 |
 | `mw-player` | `mw-world`，位于客户端工作区 |
+| `mw-stream` | `mw-world`、`mw-scene`；测试另用 `mw-worldgen`，位于客户端工作区 |
 | `mw-graphics` | `mw-scene` |
 | `mw-uipaint` | `mw-ui`、`mw-items`，位于客户端工作区 |
 | `mw-desktop` | `mw-scene`、`mw-graphics`、`mw-uipaint`、`mw-ui`、`mw-items` |

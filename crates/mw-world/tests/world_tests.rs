@@ -146,3 +146,59 @@ fn ao_darkens_corner_next_to_wall_and_winding_is_outward() {
         assert!(dot > 0.0, "三角形朝向应与面法线一致");
     }
 }
+
+#[test]
+fn corner_neighbours_are_marked_dirty_for_meshing() {
+    // 顶点环境遮蔽与光照会采样到棱、角相邻的区块，它们也要重建。
+    let mut w = World::new();
+    for c in ChunkPos::new(0, 0, 0)
+        .neighbors26()
+        .into_iter()
+        .chain([ChunkPos::new(0, 0, 0)])
+    {
+        w.insert_chunk(c, Chunk::filled(AIR));
+    }
+    w.take_dirty();
+    // 区块 (0,0,0) 的角上改一个方块：七个同侧邻居（面、棱、角）都应脏。
+    w.set_block(BlockPos::new(15, 15, 15), BlockId(1));
+    let dirty = w.take_dirty();
+    assert!(
+        dirty.contains(&ChunkPos::new(1, 1, 1)),
+        "corner chunk not dirty: {dirty:?}"
+    );
+    assert!(dirty.contains(&ChunkPos::new(1, 1, 0)));
+    assert!(dirty.contains(&ChunkPos::new(1, 0, 0)));
+    assert_eq!(dirty.len(), 8);
+    // 区块内部的改动不连累邻居。
+    w.set_block(BlockPos::new(8, 8, 8), BlockId(1));
+    assert_eq!(w.take_dirty(), vec![ChunkPos::new(0, 0, 0)]);
+    // 新区块插入时，26 个邻居都要重建。
+    w.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(AIR));
+    assert_eq!(w.take_dirty().len(), 27);
+}
+
+#[test]
+fn stale_region_light_is_discarded_and_recomputed() {
+    use mw_world::{apply_region, compute_region, FloodLight, LightEngine};
+    let reg = registry();
+    let mut w = World::new();
+    let c = ChunkPos::new(0, 0, 0);
+    w.insert_chunk(c, Chunk::filled(AIR));
+    FloodLight.update(&mut w, &reg);
+    let before = w.light_revision(c);
+    let region = compute_region(&w, &reg, c);
+    // 算光照期间方块被改：修订号变化，旧结果不能写回。
+    w.set_block(BlockPos::new(3, 3, 3), BlockId(1));
+    assert_ne!(w.light_revision(c), before);
+    let _ = w.take_light_dirty();
+    let changed = apply_region(&mut w, c, region);
+    assert!(changed.is_empty());
+    assert!(w.light_dirty(c), "过时结果丢弃后要重新排队");
+    assert_eq!(
+        w.light(BlockPos::new(3, 3, 3)).sky,
+        15,
+        "世界里的光照没被旧结果改写"
+    );
+    FloodLight.update(&mut w, &reg);
+    assert_eq!(w.light(BlockPos::new(3, 3, 3)).sky, 0);
+}

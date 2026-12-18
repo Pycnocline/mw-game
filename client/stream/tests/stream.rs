@@ -1,0 +1,161 @@
+mod common;
+use common::{settle, streamer, Shown};
+use mw_world::{BlockPos, ChunkMesher, FaceCullMesher, LightEngine, Registry, AIR};
+use mw_worldgen::Palette;
+
+fn registry() -> Registry {
+    let mut reg = Registry::new();
+    Palette::register(&mut reg).unwrap();
+    reg
+}
+
+const START: BlockPos = BlockPos::new(8, 70, 8);
+
+#[test]
+fn settled_meshes_equal_direct_meshing_of_the_streamed_world() {
+    let reg = registry();
+    let mut s = streamer(7, 3, 2, 2);
+    let mut shown = Shown::default();
+    settle(&mut s, START, &mut shown);
+    assert!(s.stats().loaded > 30);
+    assert!(!shown.meshes.is_empty());
+    for p in s.world().loaded().collect::<Vec<_>>() {
+        let direct = FaceCullMesher.mesh(s.world(), &reg, p);
+        let key = [p.x, p.y, p.z];
+        match shown.meshes.get(&key) {
+            Some(m) => {
+                let same = |a: &mw_scene::voxel::MeshPart, b: &mw_world::MeshData| {
+                    a.vertices.len() == b.vertices.len()
+                        && a.indices.len() == b.indices.len()
+                        && a.vertices.iter().zip(&b.vertices).all(|(x, y)| {
+                            x.pos == y.pos
+                                && x.sky_light == y.sky_light
+                                && x.block_light == y.block_light
+                                && x.ao == y.ao
+                                && x.tile == y.texture
+                        })
+                };
+                assert!(same(&m.opaque, &direct.opaque), "opaque {key:?}");
+                assert!(
+                    same(&m.translucent, &direct.translucent),
+                    "translucent {key:?}"
+                );
+                assert!(m.opaque.is_valid() && m.translucent.is_valid());
+            }
+            None => assert!(
+                direct.opaque.is_empty() && direct.translucent.is_empty(),
+                "missing {key:?}"
+            ),
+        }
+    }
+}
+
+#[test]
+fn thread_count_does_not_change_the_result() {
+    let run = |threads| {
+        let mut s = streamer(-17, threads, 2, 2);
+        let mut shown = Shown::default();
+        settle(&mut s, START, &mut shown);
+        shown.meshes
+    };
+    let (one, four) = (run(1), run(4));
+    let mut keys: Vec<_> = one.keys().collect();
+    keys.sort();
+    assert_eq!(keys, {
+        let mut k: Vec<_> = four.keys().collect();
+        k.sort();
+        k
+    });
+    let differing: Vec<_> = keys
+        .into_iter()
+        .filter(|k| {
+            (&one[*k].opaque, &one[*k].translucent) != (&four[*k].opaque, &four[*k].translucent)
+        })
+        .collect();
+    assert!(
+        differing.is_empty(),
+        "meshes differ at {:?}",
+        &differing[..differing.len().min(5)]
+    );
+}
+
+#[test]
+fn edits_rebuild_the_chunk_and_its_border_neighbour() {
+    let mut s = streamer(3, 2, 2, 2);
+    let mut shown = Shown::default();
+    settle(&mut s, START, &mut shown);
+    // 在区块 x 边界上挖掉一个地表以下的实心块。
+    let surface = (0..16)
+        .map(|y| BlockPos::new(15, 48 + y, 8))
+        .find(|p| s.world().block_or_air(*p) != AIR)
+        .expect("solid block");
+    let (a, b) = (
+        surface.chunk(),
+        BlockPos::new(surface.x + 1, surface.y, surface.z).chunk(),
+    );
+    assert_ne!(a, b);
+    let before: Vec<_> = [a, b]
+        .iter()
+        .map(|c| shown.meshes.get(&[c.x, c.y, c.z]).map_or(0, |m| m.revision))
+        .collect();
+    s.world_mut().set_block(surface, AIR);
+    settle(&mut s, START, &mut shown);
+    for (c, old) in [a, b].iter().zip(before) {
+        let m = shown.meshes.get(&[c.x, c.y, c.z]).expect("rebuilt");
+        assert!(m.revision > old, "{c:?} was not rebuilt");
+    }
+}
+
+#[test]
+fn walking_away_unloads_and_streams_new_ground() {
+    let mut s = streamer(11, 3, 2, 1);
+    let mut shown = Shown::default();
+    settle(&mut s, START, &mut shown);
+    let first: Vec<_> = shown.meshes.keys().copied().collect();
+    let far = BlockPos::new(START.x + 16 * 40, START.y, START.z);
+    settle(&mut s, far, &mut shown);
+    assert!(
+        first.iter().all(|k| !shown.meshes.contains_key(k)),
+        "old meshes must be released"
+    );
+    assert!(shown
+        .meshes
+        .keys()
+        .all(|k| (k[0] - far.x.div_euclid(16)).abs() <= 3));
+    assert!(!shown.meshes.is_empty());
+    assert!(s.stats().loaded < 200);
+}
+
+#[test]
+fn chunks_are_rebuilt_rarely_during_initial_load() {
+    let mut s = streamer(5, 4, 3, 2);
+    let mut shown = Shown::default();
+    settle(&mut s, START, &mut shown);
+    let total: u32 = shown.builds.values().sum();
+    let ratio = f64::from(total) / shown.builds.len() as f64;
+    eprintln!("builds per chunk: {ratio:.2}");
+    assert!(ratio < 2.5, "too many rebuilds: {ratio}");
+}
+
+#[test]
+fn threaded_light_equals_synchronous_relight_of_the_same_chunks() {
+    let reg = registry();
+    let mut s = streamer(9, 3, 2, 2);
+    let mut shown = Shown::default();
+    settle(&mut s, START, &mut shown);
+    // 参考：把同样的区块放进新世界，用同步光照引擎算到稳定。
+    let mut reference = mw_world::World::new();
+    let mut order: Vec<_> = s.world().loaded().collect();
+    order.sort();
+    for p in &order {
+        reference.insert_chunk(*p, s.world().chunk(*p).unwrap().clone());
+    }
+    mw_world::FloodLight.update(&mut reference, &reg);
+    for p in order {
+        assert_eq!(
+            s.world().light_chunk(p).map(|l| l.to_vec()),
+            reference.light_chunk(p).map(|l| l.to_vec()),
+            "light differs at {p:?}"
+        );
+    }
+}

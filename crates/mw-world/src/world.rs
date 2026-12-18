@@ -46,6 +46,8 @@ pub struct World {
     dirty: BTreeSet<ChunkPos>,
     light: HashMap<ChunkPos, LightData>,
     light_dirty: BTreeSet<ChunkPos>,
+    light_rev: HashMap<ChunkPos, u64>,
+    rev_counter: u64,
 }
 
 impl BlockAccess for World {
@@ -103,6 +105,7 @@ impl World {
                 .push(WorldEvent::BlockChanged { pos, old, new: id });
             self.mark_dirty_around(pos);
             self.light_dirty.insert(pos.chunk());
+            self.bump_light_revision(pos.chunk());
         }
         Some(old)
     }
@@ -110,15 +113,16 @@ impl World {
     /// 放入整块区块（新生成或从存档读出）。同一位置已有区块时替换。
     pub fn insert_chunk(&mut self, pos: ChunkPos, chunk: Chunk) {
         self.chunks.insert(pos, chunk);
+        self.bump_light_revision(pos);
         self.events.push(WorldEvent::ChunkLoaded(pos));
         self.dirty.insert(pos);
         self.light_dirty.insert(pos);
-        // 新区块会改变邻居边界面的遮挡，邻居也需重建。
-        Face::ALL.iter().map(|&f| pos.neighbor(f)).for_each(|n| {
+        // 新区块会改变邻居边界的遮挡和环境遮蔽，棱角相邻的区块也采样到它，全部需重建。
+        for n in pos.neighbors26() {
             if self.chunks.contains_key(&n) {
                 self.dirty.insert(n);
             }
-        });
+        }
     }
 
     /// 移出区块并交还内容，供调用方保存。
@@ -127,6 +131,7 @@ impl World {
         self.events.push(WorldEvent::ChunkUnloaded(pos));
         self.dirty.remove(&pos);
         self.light.remove(&pos);
+        self.light_rev.remove(&pos);
         self.light_dirty.remove(&pos);
         // 邻居失去这个区块的光，需要重算。
         for f in Face::ALL {
@@ -142,24 +147,24 @@ impl World {
         let c = pos.chunk();
         self.dirty.insert(c);
         let l = pos.local();
-        let edge = |v: u8, lo: Face, hi: Face| -> Option<Face> {
+        // 每个轴上：落在区块边缘的方块，其环境遮蔽会被该方向上的邻居区块采样到。
+        let reach = |v: u8| -> Vec<i32> {
+            let mut r = vec![0];
             if v == 0 {
-                Some(lo)
+                r.push(-1);
             } else if v as i32 == CHUNK_SIZE - 1 {
-                Some(hi)
-            } else {
-                None
+                r.push(1);
             }
+            r
         };
-        let faces = [
-            edge(l.x, Face::NegX, Face::PosX),
-            edge(l.y, Face::NegY, Face::PosY),
-            edge(l.z, Face::NegZ, Face::PosZ),
-        ];
-        for f in faces.into_iter().flatten() {
-            let n = c.neighbor(f);
-            if self.chunks.contains_key(&n) {
-                self.dirty.insert(n);
+        for dx in reach(l.x) {
+            for dy in reach(l.y) {
+                for dz in reach(l.z) {
+                    let n = ChunkPos::new(c.x + dx, c.y + dy, c.z + dz);
+                    if n != c && self.chunks.contains_key(&n) {
+                        self.dirty.insert(n);
+                    }
+                }
             }
         }
     }
@@ -198,8 +203,29 @@ impl World {
     /// 写入一个区块的光照。区块未加载时忽略。
     pub fn set_light_chunk(&mut self, pos: ChunkPos, data: LightData) {
         if self.chunks.contains_key(&pos) {
+            if self.light.get(&pos).is_none_or(|old| **old != *data) {
+                self.bump_light_revision(pos);
+            }
             self.light.insert(pos, data);
         }
+    }
+
+    /// 区块光照的输入修订号：方块改动、区块放入或光照被写入都会换一个新值，
+    /// 区块不在世界里时为 0。后台算出的光照带着算时的修订号，写回前核对，不一致就丢弃重算。
+    pub fn light_revision(&self, pos: ChunkPos) -> u64 {
+        self.light_rev.get(&pos).copied().unwrap_or(0)
+    }
+
+    /// 设定修订号。只用于把快照的修订号对齐到源世界。
+    pub fn set_light_revision(&mut self, pos: ChunkPos, rev: u64) {
+        if self.chunks.contains_key(&pos) {
+            self.light_rev.insert(pos, rev);
+        }
+    }
+
+    fn bump_light_revision(&mut self, pos: ChunkPos) {
+        self.rev_counter += 1;
+        self.light_rev.insert(pos, self.rev_counter);
     }
 
     /// 标记区块网格需要重建（光照变化时用）。

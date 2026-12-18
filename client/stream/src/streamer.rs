@@ -1,0 +1,275 @@
+//! 区块流式加载：玩家周围的区块在工作线程生成和网格化，主线程只做放入世界、
+//! 光照和结果收取。输出是渲染器能直接上传的 [`ChunkMesh`] 与待移除的区块键。
+
+use crate::pool::Pool;
+use mw_scene::voxel::{ChunkMesh, MeshPart};
+use mw_world::{
+    BlockPos, BlockRegistry, Chunk, ChunkLoader, ChunkMesher, ChunkPos, ChunkSource, RegionLight,
+    World,
+};
+use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+#[derive(Clone, Debug)]
+pub struct StreamConfig {
+    /// 水平加载半径（区块）。
+    pub radius_h: i32,
+    /// 垂直加载半径（区块）。
+    pub radius_v: i32,
+    pub threads: usize,
+    /// 每次 `update` 最多放入世界的新区块数，限制主线程耗时。
+    pub max_inserts: usize,
+    /// 同时在生成中的区块数。越小，玩家转向时多余的工作越少。
+    pub max_generating: usize,
+    /// 每次 `update` 最多为光照、网格各复制多少份世界快照，限制主线程耗时。
+    pub max_snapshots: usize,
+}
+
+impl Default for StreamConfig {
+    fn default() -> Self {
+        let threads =
+            std::thread::available_parallelism().map_or(2, |n| n.get().saturating_sub(1).max(1));
+        StreamConfig {
+            radius_h: 8,
+            radius_v: 6,
+            threads,
+            max_inserts: 24,
+            max_generating: threads * 4,
+            max_snapshots: 24,
+        }
+    }
+}
+
+/// 一次 `update` 的输出。
+#[derive(Debug, Default)]
+pub struct StreamUpdate {
+    /// 新建或重建的区块网格，修订号比之前交出的更高。
+    pub meshes: Vec<ChunkMesh>,
+    /// 不再有网格的区块（已卸载或变为全空）。
+    pub removed: Vec<[i32; 3]>,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct StreamStats {
+    pub loaded: usize,
+    pub generating: usize,
+    pub waiting_to_insert: usize,
+    pub waiting_to_mesh: usize,
+    pub meshing: usize,
+    pub lighting: usize,
+    pub live_meshes: usize,
+}
+
+/// 主线程各步骤的累计耗时，用于定位卡顿。
+#[derive(Clone, Copy, Debug, Default)]
+pub struct StreamTimings {
+    /// 工作线程累计耗时（毫秒）与任务数：生成、光照、网格。
+    pub worker_ms: [u64; 3],
+    pub worker_jobs: [u64; 3],
+    pub collect: Duration,
+    pub plan: Duration,
+    pub insert: Duration,
+    pub light: Duration,
+    pub meshes: Duration,
+}
+
+enum Msg {
+    Generated(ChunkPos, Chunk),
+    Lit {
+        pos: ChunkPos,
+        serial: u64,
+        region: Box<RegionLight>,
+    },
+    Meshed {
+        pos: ChunkPos,
+        serial: u64,
+        opaque: MeshPart,
+        translucent: MeshPart,
+    },
+}
+
+type Registry = Arc<dyn BlockRegistry + Send + Sync>;
+
+pub struct ChunkStreamer {
+    world: World,
+    registry: Registry,
+    source: Arc<dyn ChunkSource + Send + Sync>,
+    mesher: Arc<dyn ChunkMesher + Send + Sync>,
+    cfg: StreamConfig,
+    loader: ChunkLoader,
+    pool: Pool,
+    tx: Sender<Msg>,
+    rx: Receiver<Msg>,
+    generating: HashSet<ChunkPos>,
+    arrived: VecDeque<(ChunkPos, Chunk)>,
+    wanting_mesh: BTreeSet<ChunkPos>,
+    waiting_light: BTreeSet<ChunkPos>,
+    latest: HashMap<ChunkPos, u64>,
+    meshing: usize,
+    lighting: HashMap<ChunkPos, u64>,
+    light_busy: HashMap<ChunkPos, u32>,
+    live: HashSet<ChunkPos>,
+    serial: u64,
+    center: ChunkPos,
+    timings: StreamTimings,
+    worker_ns: Arc<[AtomicU64; 6]>,
+}
+
+impl ChunkStreamer {
+    pub fn new(
+        source: Arc<dyn ChunkSource + Send + Sync>,
+        registry: Registry,
+        mesher: Arc<dyn ChunkMesher + Send + Sync>,
+        cfg: StreamConfig,
+    ) -> Self {
+        let (tx, rx) = channel();
+        ChunkStreamer {
+            world: World::new(),
+            registry,
+            source,
+            mesher,
+            loader: ChunkLoader::new(cfg.radius_h, cfg.radius_v),
+            pool: Pool::new(cfg.threads),
+            cfg,
+            tx,
+            rx,
+            generating: HashSet::new(),
+            arrived: VecDeque::new(),
+            wanting_mesh: BTreeSet::new(),
+            waiting_light: BTreeSet::new(),
+            latest: HashMap::new(),
+            meshing: 0,
+            lighting: HashMap::new(),
+            light_busy: HashMap::new(),
+            live: HashSet::new(),
+            serial: 0,
+            center: ChunkPos::new(0, 0, 0),
+            timings: StreamTimings::default(),
+            worker_ns: Arc::default(),
+        }
+    }
+
+    pub fn world(&self) -> &World {
+        &self.world
+    }
+
+    /// 编辑世界。改动在下一次 `update` 里转为网格重建。
+    pub fn world_mut(&mut self) -> &mut World {
+        &mut self.world
+    }
+
+    pub fn timings(&self) -> StreamTimings {
+        let mut t = self.timings;
+        for k in 0..3 {
+            t.worker_ms[k] = self.worker_ns[k].load(Ordering::Relaxed) / 1_000_000;
+            t.worker_jobs[k] = self.worker_ns[k + 3].load(Ordering::Relaxed);
+        }
+        t
+    }
+
+    pub fn stats(&self) -> StreamStats {
+        StreamStats {
+            loaded: self.world.loaded_count(),
+            generating: self.generating.len() - self.arrived.len(),
+            waiting_to_insert: self.arrived.len(),
+            waiting_to_mesh: self.wanting_mesh.len(),
+            meshing: self.meshing,
+            lighting: self.lighting.len(),
+            live_meshes: self.live.len(),
+        }
+    }
+
+    /// 玩家周围已全部加载、网格化并已交出。
+    pub fn is_idle(&self) -> bool {
+        self.generating.is_empty()
+            && self.arrived.is_empty()
+            && self.wanting_mesh.is_empty()
+            && self.meshing == 0
+            && self.lighting.is_empty()
+            && self.waiting_light.is_empty()
+            && self
+                .loader
+                .plan(&self.world, self.center_block())
+                .load
+                .is_empty()
+    }
+
+    /// 推进一步。`eye` 是玩家的世界坐标。每帧调用一次，耗时由 [`StreamConfig`] 限定。
+    pub fn update(&mut self, eye: BlockPos) -> StreamUpdate {
+        self.center = eye.chunk();
+        let mut out = StreamUpdate::default();
+        let t = Instant::now();
+        self.collect(&mut out);
+        self.timings.collect += t.elapsed();
+        let t = Instant::now();
+        let plan = self.loader.plan(&self.world, self.center_block());
+        self.unload(&plan.unload, &mut out);
+        self.request_generation(plan.load);
+        self.timings.plan += t.elapsed();
+        let t = Instant::now();
+        self.insert_arrived();
+        self.timings.insert += t.elapsed();
+        let t = Instant::now();
+        self.request_light();
+        self.timings.light += t.elapsed();
+        let t = Instant::now();
+        self.request_meshes();
+        self.timings.meshes += t.elapsed();
+        out
+    }
+
+    fn collect(&mut self, out: &mut StreamUpdate) {
+        while let Ok(msg) = self.rx.try_recv() {
+            match msg {
+                Msg::Generated(pos, chunk) => self.arrived.push_back((pos, chunk)),
+                Msg::Lit {
+                    pos,
+                    serial,
+                    region,
+                } => self.apply_light(pos, serial, region),
+                Msg::Meshed {
+                    pos,
+                    serial,
+                    opaque,
+                    translucent,
+                } => {
+                    self.meshing -= 1;
+                    if self.latest.get(&pos) != Some(&serial) || !self.world.is_loaded(pos) {
+                        continue;
+                    }
+                    let key = [pos.x, pos.y, pos.z];
+                    if opaque.is_empty() && translucent.is_empty() {
+                        if self.live.remove(&pos) {
+                            out.removed.push(key);
+                        }
+                    } else {
+                        self.live.insert(pos);
+                        out.meshes.push(ChunkMesh {
+                            key,
+                            revision: serial,
+                            opaque,
+                            translucent,
+                        });
+                    }
+                }
+            }
+        }
+    }
+
+    fn unload(&mut self, list: &[ChunkPos], out: &mut StreamUpdate) {
+        for &pos in list {
+            self.world.remove_chunk(pos);
+            self.latest.remove(&pos);
+            self.wanting_mesh.remove(&pos);
+            self.waiting_light.remove(&pos);
+            if self.live.remove(&pos) {
+                out.removed.push([pos.x, pos.y, pos.z]);
+            }
+        }
+    }
+}
+
+mod jobs;
