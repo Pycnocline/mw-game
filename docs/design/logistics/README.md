@@ -67,6 +67,8 @@
 | `mass-storage.md` | 按能级扩容的单品库与单液库 |
 | `vault-catalog.md` | 库网的方块、物品、配方与外观清单 |
 
+内容清单见 `content.md`，第三版补充见 `content-extra-storage.md`、`content-extra-transport.md`、`content-extra-control.md`、`content-loops-extra.md`，覆盖核对见 `content-coverage.md`。
+
 ## 不在本目录的内容
 
 逻辑电路、可编程计算机、无线信号、方块搬移、轨道运输由其他类别处理。材料计量、矿物处理、大型结构和热工见各自的提案。本目录引用这些内容时只依赖已经写明的接口。
