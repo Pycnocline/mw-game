@@ -57,9 +57,16 @@ def blocks():
     b["specialty_red_crystal"]["light"] = {"level": 4, "color": "#ff6070"}
     b.update(decor_blocks())
     # The torch is a five-variant family: north, east, south, west wall and floor.
-    for label in ("north", "east", "south", "west", "floor"):
-        b["torch_" + label] = {"model": "cross", "render": "cutout", "texture": "torch",
-                               "light": {"level": 14, "color": "#ffb25a"}}
+    # Wall variants are authored on the north wall and turned; the post leans out of the wall.
+    for turns, label in enumerate(("north", "east", "south", "west", "floor")):
+        post = {"from": [6, 0, 6], "to": [10, 13, 10], "faces": {"all": "torch"}}
+        if label != "floor":
+            post["tilt"] = {"dir": "south", "deg": 25, "pivot": [8, 0, 8], "shift": [0, 3, -5.5]}
+        parts = {"boxes": [post]}
+        if 0 < turns < 4:
+            parts["rotate_y"] = turns
+        b["torch_" + label] = {"model": "faces", "render": "cutout", "faces": {"all": "torch"},
+                               "light": {"level": 14, "color": "#ffb25a"}, "parts": parts}
     b["furnace"] = {"model": "faces", "faces": {
         "front": "furnace_front", "side": "furnace_side", "up": "furnace_side", "down": "furnace_side"}}
     b["workbench"] = {"model": "faces", "faces": {

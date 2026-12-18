@@ -7,6 +7,7 @@ from pathlib import Path
 
 from PIL import Image
 from check_icons import check_icons
+from check_templates import LIMITS, check_tilt, expand
 
 MODELS = {"faces", "connector", "cross"}
 FACE_KEYS = {"all", "side", "up", "down", "north", "south", "east", "west", "front"}
@@ -82,60 +83,18 @@ def check_block(pack, key, spec, tile, errors, templates=None):
         errors.append(f"{key}: light needs level 0-15 and #rrggbb color")
 
 
-LIMITS = {"core": 32, "arm": 8, "boxes": 32}  # after template expansion; arm is per direction
-
-
-def value(v, params, errors, key):
-    """Evaluate a template value: literal, {"param": p} or {"param": p, "add": n}."""
-    if isinstance(v, dict):
-        if set(v) - {"param", "add"} or v.get("param") not in params:
-            errors.append(f"{key}: bad parameter reference {v}")
-            return None
-        base = params[v["param"]]
-        if "add" in v:
-            if isinstance(base, bool) or not isinstance(base, (int, float)):
-                errors.append(f"{key}: parameter '{v['param']}' is not a number")
-                return None
-            return base + v["add"]
-        return base
-    return v
-
-
-def expand(key, parts, templates, errors, fill=None):
-    """Expand a template reference into plain box lists, or return parts as written."""
-    if "template" not in parts:
-        return parts
-    tpl = (templates or {}).get(parts["template"])
-    params = parts.get("params", {})
-    if tpl is None:
-        errors.append(f"{key}: unknown parts template '{parts['template']}'")
-        return None
-    need = set(tpl.get("params", [])) - set(tpl.get("reserved", []))
-    if set(params) != need:
-        errors.append(f"{key}: params must be exactly {sorted(need)}")
-        return None
-    if tpl.get("reserved") and fill is None:
-        errors.append(f"{key}: template '{parts['template']}' has reserved params and is only valid as an overlay")
-        return None
-    params = {**params, **(fill or {})}
-    out = {}
-    for group in ("core", "arm", "boxes"):
-        out[group] = [{"from": [value(a, params, errors, key) for a in b["from"]],
-                       "to": [value(a, params, errors, key) for a in b["to"]],
-                       "faces": {f: value(n, params, errors, key) for f, n in b["faces"].items()}}
-                      for b in tpl.get(group, [])]
-        if not out[group]:
-            del out[group]
-    return out
-
-
 def check_parts(pack, key, parts, tile, errors, templates=None, fill=None):
     """Optional 3D geometry: boxes in 1/16 units with per-face textures."""
     parts = expand(key, parts, templates, errors, fill) if isinstance(parts, dict) else parts
-    if not isinstance(parts, dict) or not parts or set(parts) - set(LIMITS):
-        errors.append(f"{key}: parts must use only {sorted(LIMITS)}")
+    if not isinstance(parts, dict) or not parts or set(parts) - set(LIMITS) - {"rotate_y"}:
+        errors.append(f"{key}: parts must use only {sorted(LIMITS)} and rotate_y")
         return
+    turns = parts.get("rotate_y", 0)
+    if isinstance(turns, bool) or turns not in (0, 1, 2, 3):
+        errors.append(f"{key}: parts.rotate_y must be 0 to 3 quarter turns")
     for group, boxes in parts.items():
+        if group == "rotate_y":
+            continue
         if not isinstance(boxes, list) or not 1 <= len(boxes) <= LIMITS[group]:
             errors.append(f"{key}: parts.{group} needs 1 to {LIMITS[group]} boxes after expansion")
             continue
@@ -151,6 +110,8 @@ def check_parts(pack, key, parts, tile, errors, templates=None, fill=None):
                 continue
             if not faces or set(faces) - FACE_KEYS:
                 errors.append(f"{key}: parts.{group} faces must use only {sorted(FACE_KEYS)}")
+            if "tilt" in b:
+                check_tilt(key, group, b["tilt"], errors)
             for name in faces.values():
                 if not isinstance(name, str) or tex_size(pack, "block", name) is None:
                     errors.append(f"{key}: parts texture block/{name} missing")

@@ -16,6 +16,18 @@ pub struct BoxSpec {
     pub to: [u8; 3],
     /// Texture name for each face; every face of a box must have one.
     pub faces: [String; 6],
+    /// Optional lean, see `mw_world::Tilt`; all in world units.
+    pub tilt: Option<TiltSpec>,
+}
+
+/// A box's lean: the top falls toward `dir` (0 north, 1 east, 2 south, 3 west) by
+/// `deg` degrees around the axis through `pivot`, then everything moves by `shift`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct TiltSpec {
+    pub dir: u8,
+    pub deg: u8,
+    pub pivot: [u8; 3],
+    pub shift: [i8; 3],
 }
 
 /// The three groups a model can have after expansion.
@@ -27,6 +39,8 @@ pub struct PartSpec {
     pub arm: Vec<BoxSpec>,
     /// Static body (machines).
     pub boxes: Vec<BoxSpec>,
+    /// Quarter turns clockwise (north to east) applied to the whole shape.
+    pub turns: u8,
 }
 
 fn number(v: &Value, params: &Map<String, Value>, what: &str) -> Result<f64, String> {
@@ -81,6 +95,38 @@ fn corner(v: Option<&Value>, params: &Map<String, Value>, what: &str) -> Result<
     Ok(out)
 }
 
+fn tilt(v: &Value, params: &Map<String, Value>) -> Result<TiltSpec, String> {
+    let dir = match v.get("dir").and_then(Value::as_str) {
+        Some("north") => 0,
+        Some("east") => 1,
+        Some("south") => 2,
+        Some("west") => 3,
+        _ => return Err("tilt.dir 应为 north、east、south 或 west".into()),
+    };
+    let deg = v.get("deg").and_then(Value::as_u64).filter(|d| *d <= 60);
+    let deg = deg.ok_or("tilt.deg 应为 0 到 60 的整数")? as u8;
+    let pivot = corner(v.get("pivot"), params, "tilt.pivot")?;
+    let list = v
+        .get("shift")
+        .and_then(Value::as_array)
+        .filter(|l| l.len() == 3);
+    let list = list.ok_or("tilt.shift 应为三个数")?;
+    let mut shift = [0i8; 3];
+    for (k, item) in list.iter().enumerate() {
+        let x = number(item, params, "tilt.shift")? * WORLD_PER_PACK;
+        if x.fract() != 0. || x.abs() > 32. {
+            return Err("tilt.shift 必须是 0.5 的整数倍，绝对值不超过 16".into());
+        }
+        shift[k] = x as i8;
+    }
+    Ok(TiltSpec {
+        dir,
+        deg,
+        pivot,
+        shift,
+    })
+}
+
 /// Face table with priority: a named face, then `front` (north), then `side`
 /// (the four vertical faces), then `all`.
 fn faces(v: Option<&Value>, params: &Map<String, Value>) -> Result<[String; 6], String> {
@@ -121,6 +167,11 @@ fn boxes(list: Option<&Value>, params: &Map<String, Value>) -> Result<Vec<BoxSpe
                 from,
                 to,
                 faces: faces(b.get("faces"), params).map_err(at)?,
+                tilt: b
+                    .get("tilt")
+                    .map(|t| tilt(t, params))
+                    .transpose()
+                    .map_err(at)?,
             })
         })
         .collect()
@@ -168,97 +219,13 @@ impl Templates {
             core: boxes(source.get("core"), params)?,
             arm: boxes(source.get("arm"), params)?,
             boxes: boxes(source.get("boxes"), params)?,
+            turns: parts
+                .get("rotate_y")
+                .and_then(Value::as_u64)
+                .map_or(0, |n| (n % 4) as u8),
         })
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
-
-    fn templates() -> Templates {
-        Templates::parse(
-            &json!({"format": 1, "templates": {
-                "post": {"params": ["lo", "hi", "tex"], "core": [
-                    {"from": [{"param": "lo"}, 0, {"param": "lo", "add": 0.5}],
-                     "to": [{"param": "hi"}, 16, {"param": "hi"}],
-                     "faces": {"all": {"param": "tex"}, "up": "cap"}}]},
-                "plate": {"params": ["icon"], "reserved": ["icon"], "boxes": [
-                    {"from": [0, 0, 0], "to": [1, 1, 1], "faces": {"all": "edge"}}]}
-            }})
-            .to_string(),
-        )
-        .unwrap()
-    }
-
-    fn block(params: Value) -> Value {
-        json!({"template": "post", "params": params})
-    }
-
-    #[test]
-    fn parameters_and_half_units_become_world_units() {
-        let p = templates()
-            .expand(&block(json!({"lo": 5, "hi": 11, "tex": "metal"})))
-            .unwrap();
-        let b = &p.core[0];
-        assert_eq!((b.from, b.to), ([10, 0, 11], [22, 32, 22]));
-        assert_eq!(b.faces[2], "cap");
-        assert_eq!(b.faces[0], "metal");
-    }
-
-    #[test]
-    fn same_inputs_give_the_same_boxes() {
-        let t = templates();
-        let params = json!({"lo": 5, "hi": 11, "tex": "m"});
-        assert_eq!(t.expand(&block(params.clone())), t.expand(&block(params)));
-    }
-
-    #[test]
-    fn quarter_units_and_unknown_templates_and_missing_params_are_errors() {
-        let t = templates();
-        assert!(t
-            .expand(&block(json!({"lo": 5.25, "hi": 11, "tex": "m"})))
-            .unwrap_err()
-            .contains("0.5"));
-        assert!(t
-            .expand(&json!({"template": "nope"}))
-            .unwrap_err()
-            .contains("nope"));
-        assert!(t
-            .expand(&block(json!({"lo": 5, "hi": 11})))
-            .unwrap_err()
-            .contains("tex"));
-        assert!(t
-            .expand(&block(json!({"lo": 11, "hi": 5, "tex": "m"})))
-            .unwrap_err()
-            .contains("小于"));
-    }
-
-    #[test]
-    fn reserved_parameters_may_stay_unset() {
-        assert_eq!(
-            templates()
-                .expand(&json!({"template": "plate", "params": {}}))
-                .unwrap()
-                .boxes
-                .len(),
-            1
-        );
-    }
-
-    #[test]
-    fn face_keys_resolve_by_priority() {
-        let p = templates()
-            .expand(
-                &json!({"boxes": [{"from": [0, 0, 0], "to": [1, 1, 1], "faces": {
-                "all": "a", "side": "s", "front": "f", "up": "u", "east": "e"}}]}),
-            )
-            .unwrap();
-        // +x east, -x side, +y up, -y all, +z side, -z front.
-        assert_eq!(
-            p.boxes[0].faces,
-            ["e", "s", "u", "a", "s", "f"].map(String::from)
-        );
-    }
-}
+mod tests;

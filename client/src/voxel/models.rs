@@ -4,7 +4,7 @@
 //! block-texture ids; the renderer maps them to resident slots like any other
 //! logical id. Reading files and registering the shapes are done by callers.
 use crate::voxel::parts_spec::{BoxSpec, PartSpec, Templates};
-use mw_world::{rotate_arm, Aabb, Arms, Face, PartBox, PartsShape};
+use mw_world::{rotate_arm, Aabb, Arms, Face, PartBox, PartsShape, Tilt};
 use serde_json::Value;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -36,6 +36,12 @@ impl Models {
         PartBox {
             aabb: Aabb::new(b.from, b.to),
             textures: std::array::from_fn(|i| self.intern(&b.faces[i])),
+            tilt: b.tilt.map_or(Tilt::NONE, |t| Tilt {
+                dir: t.dir,
+                deg: t.deg,
+                pivot: t.pivot,
+                shift: t.shift,
+            }),
         }
     }
 
@@ -49,7 +55,7 @@ impl Models {
         .map(|b| self.part_box(b))
         .collect();
         if spec.arm.is_empty() {
-            return PartsShape::new(body, None);
+            return Ok(PartsShape::new(body, None)?.rotated_y(spec.turns));
         }
         let authored: Vec<PartBox> = spec.arm.iter().map(|b| self.part_box(b)).collect();
         let arms = Arms {

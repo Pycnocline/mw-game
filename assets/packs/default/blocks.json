@@ -2139,49 +2139,213 @@
       "model": "faces"
     },
     "base:torch_east": {
+      "faces": {
+        "all": "torch"
+      },
       "light": {
         "color": "#ffb25a",
         "level": 14
       },
-      "model": "cross",
-      "render": "cutout",
-      "texture": "torch"
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "torch"
+            },
+            "from": [
+              6,
+              0,
+              6
+            ],
+            "tilt": {
+              "deg": 25,
+              "dir": "south",
+              "pivot": [
+                8,
+                0,
+                8
+              ],
+              "shift": [
+                0,
+                3,
+                -5.5
+              ]
+            },
+            "to": [
+              10,
+              13,
+              10
+            ]
+          }
+        ],
+        "rotate_y": 1
+      },
+      "render": "cutout"
     },
     "base:torch_floor": {
+      "faces": {
+        "all": "torch"
+      },
       "light": {
         "color": "#ffb25a",
         "level": 14
       },
-      "model": "cross",
-      "render": "cutout",
-      "texture": "torch"
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "torch"
+            },
+            "from": [
+              6,
+              0,
+              6
+            ],
+            "to": [
+              10,
+              13,
+              10
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:torch_north": {
+      "faces": {
+        "all": "torch"
+      },
       "light": {
         "color": "#ffb25a",
         "level": 14
       },
-      "model": "cross",
-      "render": "cutout",
-      "texture": "torch"
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "torch"
+            },
+            "from": [
+              6,
+              0,
+              6
+            ],
+            "tilt": {
+              "deg": 25,
+              "dir": "south",
+              "pivot": [
+                8,
+                0,
+                8
+              ],
+              "shift": [
+                0,
+                3,
+                -5.5
+              ]
+            },
+            "to": [
+              10,
+              13,
+              10
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
     },
     "base:torch_south": {
+      "faces": {
+        "all": "torch"
+      },
       "light": {
         "color": "#ffb25a",
         "level": 14
       },
-      "model": "cross",
-      "render": "cutout",
-      "texture": "torch"
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "torch"
+            },
+            "from": [
+              6,
+              0,
+              6
+            ],
+            "tilt": {
+              "deg": 25,
+              "dir": "south",
+              "pivot": [
+                8,
+                0,
+                8
+              ],
+              "shift": [
+                0,
+                3,
+                -5.5
+              ]
+            },
+            "to": [
+              10,
+              13,
+              10
+            ]
+          }
+        ],
+        "rotate_y": 2
+      },
+      "render": "cutout"
     },
     "base:torch_west": {
+      "faces": {
+        "all": "torch"
+      },
       "light": {
         "color": "#ffb25a",
         "level": 14
       },
-      "model": "cross",
-      "render": "cutout",
-      "texture": "torch"
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "torch"
+            },
+            "from": [
+              6,
+              0,
+              6
+            ],
+            "tilt": {
+              "deg": 25,
+              "dir": "south",
+              "pivot": [
+                8,
+                0,
+                8
+              ],
+              "shift": [
+                0,
+                3,
+                -5.5
+              ]
+            },
+            "to": [
+              10,
+              13,
+              10
+            ]
+          }
+        ],
+        "rotate_y": 3
+      },
+      "render": "cutout"
     },
     "base:vacuum_dust": {
       "faces": {

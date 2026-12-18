@@ -7,6 +7,7 @@
 use crate::block::{BlockId, BlockRegistry};
 use crate::coords::{BlockPos, Face};
 use crate::state::{Aabb, Shape, UNITS};
+use crate::tilt::Tilt;
 use crate::world::BlockAccess;
 
 /// 一个带六面纹理的盒子。纹理顺序同 [`Face::ALL`]。
@@ -14,6 +15,8 @@ use crate::world::BlockAccess;
 pub struct PartBox {
     pub aabb: Aabb,
     pub textures: [u32; 6],
+    /// 倾斜（挂墙的火把）；大多数盒子是 [`Tilt::NONE`]。
+    pub tilt: Tilt,
 }
 
 /// 一个方块里最多的主体盒子数。
@@ -63,8 +66,9 @@ impl PartsShape {
             if !ok {
                 return Err(format!("盒子范围不合法：{:?}", b.aabb));
             }
+            b.tilt.validate()?;
         }
-        let core = boxes.iter().map(|b| b.aabb).collect();
+        let core = boxes.iter().map(|b| b.tilt.bounds(&b.aabb)).collect();
         Ok(PartsShape { boxes, arms, core })
     }
 
@@ -133,6 +137,7 @@ fn turn_y(b: &PartBox, n: u8) -> PartBox {
             t[face_index(turn_face(f))] = out.textures[face_index(f)];
         }
         out.textures = t;
+        out.tilt = out.tilt.rotated_y(1);
     }
     out
 }
@@ -178,6 +183,7 @@ pub fn rotate_arm(authored: &[PartBox], to: Face) -> Vec<PartBox> {
             PartBox {
                 aabb: Aabb::new(lo, hi),
                 textures: t,
+                tilt: Tilt::NONE,
             }
         })
         .collect()

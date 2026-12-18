@@ -92,14 +92,14 @@ def glass():
 
 def torch():
     img = new_tile()
-    for y in range(7, 15):
+    for y in range(8, 16):  # the stick reaches the bottom row so the post meets the floor
         img.putpixel((7, y), RAMPS["bark"][3])
         img.putpixel((8, y), RAMPS["bark"][1])
-    for y, x0, x1, ci in ((3, 7, 8, 3), (4, 6, 9, 3), (5, 6, 9, 2), (6, 7, 8, 1)):
+    for y, x0, x1, ci in ((4, 7, 8, 3), (5, 6, 9, 3), (6, 6, 9, 2), (7, 7, 8, 1)):
         for x in range(x0, x1 + 1):
             img.putpixel((x, y), AMBER[ci])
-    img.putpixel((7, 2), AMBER[4])
-    img.putpixel((7, 4), AMBER[4])
+    img.putpixel((7, 3), AMBER[4])
+    img.putpixel((7, 5), AMBER[4])
     return img
 
 
