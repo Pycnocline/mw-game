@@ -44,6 +44,7 @@ PACKAGES = {
     "mw-survey": ("crates/mw-survey", {"mw-world", "mw-save"}),
     "mw-factory": ("crates/mw-factory", {"mw-core", "serde", "serde_json"}),
     "mw-husbandry": ("crates/mw-husbandry", {"mw-genome", "serde", "serde_json"}),
+    "mw-console-series": ("crates/mw-console-series", set()),
     "mw-items": ("crates/mw-items", {"serde", "serde_json"}),
     "mw-drops": ("crates/mw-drops", set()),
     "mw-diet": ("crates/mw-diet", {"serde", "serde_json"}),

@@ -66,6 +66,7 @@ python3 -B -m unittest discover -s tools
 | `mw-survey` | `mw-world`、`mw-save` |
 | `mw-factory` | `mw-core`，仅测试可引用 `mw-industry` |
 | `mw-husbandry` | `mw-genome` |
+| `mw-console-series` | 无 |
 | `mw-items` | 无 |
 | `mw-diet` | 无 |
 | `mw-gear` | 无 |

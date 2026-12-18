@@ -35,6 +35,7 @@ mw-migrate = { path = "crates/mw-migrate" }
 mw-steward = { path = "crates/mw-steward" }
 mw-factory = { path = "crates/mw-factory" }
 mw-wire = { path = "crates/mw-wire" }
+mw-console-series = { path = "crates/mw-console-series" }
 mw-items = { path = "crates/mw-items" }
 mw-drops = { path = "crates/mw-drops" }
 mw-session = { path = "crates/mw-session" }
