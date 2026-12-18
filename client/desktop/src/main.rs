@@ -10,6 +10,7 @@ mod survival;
 mod voxel_app;
 mod voxel_shot;
 mod voxel_ui;
+mod tag_palette;
 mod voxel_view;
 
 use hud::Panel;
