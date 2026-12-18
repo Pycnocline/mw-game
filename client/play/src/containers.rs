@@ -3,6 +3,7 @@
 //! 箱子用物流库的 `Chest`，放在共享句柄里，窗口和管线拿到的是同一份。
 //! 箱子在第一次被用到时才建（右键或管线接口），不用扫描区块。
 
+use crate::tanks::Tanks;
 use mw_logistics::client::Shared;
 use mw_logistics::store::Chest;
 use mw_machine::Dropped;
@@ -14,10 +15,12 @@ use std::rc::Rc;
 /// 普通箱子的格数。
 pub const CHEST_SLOTS: usize = 27;
 /// 箱子方块的名字和格数，由小到大。更大的型号用更好的材料做，格数止于设计里的上限。
-const CHEST_KINDS: [(&str, usize); 3] = [
+const CHEST_KINDS: [(&str, usize); 4] = [
     ("base:chest", CHEST_SLOTS),
     ("base:chest_copper", 36),
     ("base:chest_iron", 54),
+    // 订单入库口：单档 72 格，存取和箱子一样（设计：logistics/content.md 第 12 节）。
+    ("base:warehouse", 72),
 ];
 
 pub struct Containers {
@@ -26,6 +29,8 @@ pub struct Containers {
     /// 每格最多放多少，取物品表里最大的堆叠，免得管线放进去的东西被截断。
     limit: u32,
     chests: BTreeMap<BlockPos, Shared<Chest>>,
+    /// 储罐，和箱子同一个入口。
+    pub(crate) tanks: Tanks,
 }
 
 impl Containers {
@@ -37,6 +42,7 @@ impl Containers {
                 .collect(),
             limit: stack_limit.max(1),
             chests: BTreeMap::new(),
+            tanks: Tanks::new(registry),
         }
     }
 
@@ -64,7 +70,7 @@ impl Containers {
 
     /// 方块变化：箱子被拆掉或换成别的方块时，里面的东西全部掉出，一件不丢。
     pub fn on_events(&mut self, world: &World, events: &[WorldEvent]) -> Vec<Dropped> {
-        let mut drops = Vec::new();
+        let mut drops = self.tanks.on_events(world, events);
         for event in events {
             let WorldEvent::BlockChanged { pos, .. } = *event else {
                 continue;
@@ -91,6 +97,11 @@ impl Containers {
             }
         }
         drops
+    }
+
+    /// 储罐的持有者：窗口和管线从这里拿到同一份液体存储。
+    pub fn tanks(&mut self) -> &mut Tanks {
+        &mut self.tanks
     }
 
     pub(crate) fn chests(&self) -> &BTreeMap<BlockPos, Shared<Chest>> {

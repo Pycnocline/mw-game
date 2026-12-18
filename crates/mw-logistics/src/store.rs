@@ -154,6 +154,18 @@ impl Tank {
         self.fluid
     }
 
+    /// Most this tank can hold, in millilitres.
+    pub fn capacity(&self) -> u32 {
+        self.capacity
+    }
+
+    /// Puts the tank back to a saved state; anything over capacity is cut off.
+    pub fn restore(&mut self, contents: Option<(FluidId, u32)>) {
+        self.fluid = contents
+            .map(|(f, a)| (f, a.min(self.capacity)))
+            .filter(|c| c.1 > 0);
+    }
+
     pub fn amount(&self) -> u32 {
         self.fluid.map_or(0, |f| f.1)
     }
