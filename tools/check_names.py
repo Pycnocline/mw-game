@@ -108,6 +108,12 @@ SESSION_PREFIXES = frozenset({
     "605dbb85928b1b0f8bfac720634613de1ed9c3eb6ee1fba0bc7140b89dd5d05f",
     "0cf9abbf12f864ed555373d37da897fb30bde4b914306f6c5459f16713c0985f",
 })
+# 评论和 PR 正文末尾允许单独一行会话链接，其前缀同样只存摘要。
+BODY_SESSION_PREFIXES = frozenset({
+    "4924e02fbdf587e8ea5a073561ab806f4b2006f47281b85e82a7a03596c2accb",
+})
+# 自动化分支的固定首段，只存摘要。首段之后的部分仍按命名规则检查。
+AUTOMATION_BRANCH = "c857d09db23e6822e3600bc06ad8d58f92ed62bc8efd81c753f77048662cb97d"
 # 首行元数据键与第二行项目地址前缀的组合摘要，不记录用户和会话编号。
 REQUEST_HEADER = "e406a1adf423436cd3a746cdf9b252bb12b2c5934bc1c9b1c3213e49a719fe5c"
 
@@ -129,15 +135,19 @@ def tool_credit(line):
     return bool(match and fingerprint(match[1]) in TOOL_CREDITS)
 
 
+def session_credit(line, prefixes):
+    prefix, sep, identifier = line.rpartition("_")
+    return bool(sep and fingerprint((prefix + sep).casefold()) in prefixes
+                and re.fullmatch(r"[A-Za-z0-9-]+", identifier))
+
+
 def commit_credit(line):
     if re.fullmatch(
         r"(?:co-authored-by|signed-off-by):\s+[^\s<>](?:[^<>]*[^\s<>])?\s+<[^<>\s@]+@[^<>\s@]+>",
         line, re.I,
     ):
         return True
-    prefix, sep, identifier = line.rpartition("_")
-    return bool(sep and fingerprint((prefix + sep).casefold()) in SESSION_PREFIXES
-                and re.fullmatch(r"[A-Za-z0-9-]+", identifier))
+    return session_credit(line, SESSION_PREFIXES)
 
 
 def without_credits(text, *, commit=False):
@@ -155,11 +165,16 @@ def without_credits(text, *, commit=False):
         line = lines[i].strip()
         if not line:
             continue
-        if tool_credit(line) or (commit and commit_credit(line)):
+        if tool_credit(line) or session_credit(line, BODY_SESSION_PREFIXES) or (commit and commit_credit(line)):
             lines[i] = "\n"
         elif not (commit and re.fullmatch(r"[A-Za-z][\w-]*:\s+.+", line)):
             break
     return "".join(lines)
+
+
+def branch_text(ref):
+    head, sep, rest = ref.partition("/")
+    return rest if sep and fingerprint(head.casefold()) == AUTOMATION_BRANCH else ref
 
 
 def event_text(event):
@@ -174,7 +189,7 @@ def event_text(event):
                         value = without_credits(value)
                     yield field, value
             if key == "pull_request" and obj.get("head"):
-                yield "分支", obj["head"]["ref"]
+                yield "分支", branch_text(obj["head"]["ref"])
             return
     for commit in event.get("commits", []):
         yield "提交", without_credits(commit["message"], commit=True)
