@@ -11,6 +11,7 @@ mod entities;
 mod inventory;
 mod machine;
 mod plant;
+mod power_blocks;
 mod recipe;
 mod view;
 
@@ -19,5 +20,6 @@ pub use entities::{BlockEntities, Dropped, MachineKind};
 pub use inventory::Inventory;
 pub use machine::{Batch, Block, Machine};
 pub use plant::Plant;
+pub use power_blocks::{FuelSpec, GeneratorKind, PowerBlocks, StorageKind};
 pub use recipe::{ItemId, Mode, Recipe};
 pub use view::{BatchView, ItemIo, MachineView, Status};
