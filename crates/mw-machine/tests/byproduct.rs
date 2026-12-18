@@ -15,6 +15,7 @@ fn crusher(stone_cap: u32) -> Plant {
         min_tier: 0,
         inputs: vec![(ORE, 100)],
         outputs: vec![(DUST, 180), (STONE, 20)],
+        fluids: Default::default(),
         modes: vec![Mode {
             duration_ms: 10_000,
             power: 20,

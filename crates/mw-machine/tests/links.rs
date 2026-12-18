@@ -37,6 +37,7 @@ fn recipe() -> Recipe {
         min_tier: 0,
         inputs: vec![(ORE, 4)],
         outputs: vec![(PLATE, 4)],
+        fluids: Default::default(),
         modes: vec![Mode {
             duration_ms: 2_000,
             power: 20,

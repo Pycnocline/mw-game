@@ -121,6 +121,7 @@ fn progress_gauge_follows_the_running_batch() {
         min_tier: 0,
         inputs: vec![(ore, 1)],
         outputs: vec![(ingot, 1)],
+        fluids: Default::default(),
         modes: vec![Mode {
             duration_ms: 4000,
             power: 10,

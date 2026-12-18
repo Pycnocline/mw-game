@@ -115,6 +115,7 @@ fn run(output: Power, steps: &[u64]) -> (u32, u32, Energy) {
         min_tier: 0,
         inputs: vec![(ORE, 1)],
         outputs: vec![(PLATE, 1)],
+        fluids: Default::default(),
         modes: vec![Mode {
             duration_ms: 2000,
             power: 20,

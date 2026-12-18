@@ -60,6 +60,7 @@ pub fn stamp() -> Recipe {
         min_tier: 0,
         inputs: vec![(ORE, 100)],
         outputs: vec![(PLATE, 100)],
+        fluids: Default::default(),
         modes: vec![
             Mode {
                 duration_ms: 10_000,

@@ -1,6 +1,15 @@
 use mw_power::Power;
 
 pub type ItemId = u32;
+pub use mw_logistics::FluidId;
+
+/// Fluids a batch takes and gives, in millilitres. The i-th input is drawn from the
+/// machine's i-th input tank, the i-th output goes to its i-th output tank.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FluidIo {
+    pub inputs: Vec<(FluidId, u32)>,
+    pub outputs: Vec<(FluidId, u32)>,
+}
 
 /// One selectable speed. The player picks a mode; it affects new batches only.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -18,6 +27,7 @@ pub struct Recipe {
     pub min_tier: u8,
     pub inputs: Vec<(ItemId, u32)>,
     pub outputs: Vec<(ItemId, u32)>,
+    pub fluids: FluidIo,
     pub modes: Vec<Mode>,
 }
 

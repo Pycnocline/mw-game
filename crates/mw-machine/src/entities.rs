@@ -3,7 +3,7 @@
 use crate::inventory::Inventory;
 use crate::machine::Machine;
 use crate::plant::Plant;
-use crate::recipe::ItemId;
+use crate::recipe::{FluidId, ItemId};
 use crate::state::MachineState;
 use mw_power::Port;
 use mw_world::{BlockId, BlockPos, WorldEvent};
@@ -24,6 +24,8 @@ pub struct MachineKind {
 pub struct Dropped {
     pub pos: BlockPos,
     pub items: Vec<(ItemId, u32)>,
+    /// Fluid left in tanks and running batches, in millilitres. Spilled, not stored.
+    pub fluids: Vec<(FluidId, u32)>,
 }
 
 /// Maps block positions to machine ids in a [`Plant`]. Ids stay valid until the
@@ -96,6 +98,7 @@ impl BlockEntities {
                 {
                     dropped.push(Dropped {
                         pos,
+                        fluids: machine.fluids(),
                         items: machine.dismantle(),
                     });
                 }

@@ -4,7 +4,7 @@
 //! through [`ItemNames`], so a save survives a changed item table.
 
 use crate::machine::{Batch, Machine, Order};
-use crate::recipe::{ItemId, Recipe};
+use crate::recipe::{FluidId, ItemId, Recipe};
 use mw_power::Wait;
 
 /// Item ids to stable names and back. The item registry's owner implements it.
@@ -40,6 +40,11 @@ pub struct MachineState {
     pub batches: Vec<Batch>,
     pub next_seq: u64,
     pub energy_used: u64,
+    /// Fluid tank contents, by tank position.
+    pub tanks_in: Vec<Option<(FluidId, u32)>>,
+    pub tanks_out: Vec<Option<(FluidId, u32)>>,
+    /// Output room held for running batches, by output tank.
+    pub reserved_out: Vec<u32>,
 }
 
 fn slots(inv: &crate::inventory::Inventory) -> Vec<SlotState> {
@@ -68,6 +73,9 @@ impl Machine {
             batches: self.batches.clone(),
             next_seq: self.next_seq,
             energy_used: self.energy_used,
+            tanks_in: self.tanks_in.iter().map(|t| t.contents()).collect(),
+            tanks_out: self.tanks_out.iter().map(|t| t.contents()).collect(),
+            reserved_out: self.reserved_out.clone(),
         }
     }
 
@@ -91,6 +99,20 @@ impl Machine {
         self.batches = s.batches;
         self.next_seq = s.next_seq;
         self.energy_used = s.energy_used;
+        // Tanks keep the capacity the block kind gave them; contents are refilled.
+        for (tank, saved) in self.tanks_in.iter_mut().zip(s.tanks_in) {
+            if let Some((f, ml)) = saved {
+                let _ = tank.fill(f, ml);
+            }
+        }
+        for (tank, saved) in self.tanks_out.iter_mut().zip(s.tanks_out) {
+            if let Some((f, ml)) = saved {
+                let _ = tank.fill(f, ml);
+            }
+        }
+        for (slot, saved) in self.reserved_out.iter_mut().zip(s.reserved_out) {
+            *slot = saved;
+        }
         self.last_wait = Wait::None;
     }
 }

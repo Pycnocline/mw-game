@@ -6,6 +6,7 @@
 //! for chunks that never load again is written back unchanged at the next save.
 
 use crate::factory::Factory;
+use crate::fluid_codec;
 use crate::machine::Batch;
 use crate::recipe::{ItemId, Mode, Recipe};
 use crate::state::{ItemNames, MachineState, OrderState, SlotState};
@@ -111,6 +112,7 @@ fn encode_machine(s: &MachineState, names: &dyn ItemNames) -> Vec<u8> {
         put_items(&mut w, names, &b.outputs);
     }
     w.u64(s.next_seq).u64(s.energy_used);
+    fluid_codec::put_section(&mut w, s);
     w.finish()
 }
 
@@ -134,6 +136,7 @@ fn decode_machine(bytes: &[u8], names: &dyn ItemNames) -> Result<MachineState, S
                 min_tier,
                 inputs,
                 outputs,
+                fluids: Default::default(),
                 modes,
             },
             remaining: r.u64()?,
@@ -154,9 +157,13 @@ fn decode_machine(bytes: &[u8], names: &dyn ItemNames) -> Result<MachineState, S
             progress_ms,
             inputs: get_items(&mut r, names)?,
             outputs: get_items(&mut r, names)?,
+            fluid_in: vec![],
+            fluid_out: vec![],
         });
     }
     let (next_seq, energy_used) = (r.u64()?, r.u64()?);
+    let mut order = order;
+    let tail = fluid_codec::get_section(&mut r, &mut order, &mut batches)?;
     if !r.is_empty() {
         return Err("机器状态末尾有多余字节".into());
     }
@@ -167,6 +174,9 @@ fn decode_machine(bytes: &[u8], names: &dyn ItemNames) -> Result<MachineState, S
         batches,
         next_seq,
         energy_used,
+        tanks_in: tail.0,
+        tanks_out: tail.1,
+        reserved_out: tail.2,
     })
 }
 

@@ -185,6 +185,7 @@ fn machine_recipes(
             min_tier: tier,
             inputs: inputs.iter().map(|s| (s.item.0, s.count)).collect(),
             outputs: vec![(r.output.item.0, r.output.count)],
+            fluids: Default::default(),
             modes: vec![Mode {
                 duration_ms: u64::from(*time_ms),
                 power: u64::from(*energy) * MILLI / u64::from(*time_ms),
