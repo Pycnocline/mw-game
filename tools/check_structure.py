@@ -35,7 +35,7 @@ PACKAGES = {
         "anyhow", "aws-lc-rs", "quinn", "rcgen", "rustls", "tempfile", "tokio",
         "tokio-rustls", "webpki-roots",
     }),
-    "mw-scene": ("client", {"mw-factory", "mw-player", "glam", "serde", "serde_json"}),
+    "mw-scene": ("client", {"mw-factory", "mw-player", "mw-world", "glam", "serde", "serde_json"}),
     "mw-player": ("client/player", {"glam", "mw-world"}),
     "mw-graphics": ("client/graphics", {
         "mw-scene", "wgpu", "egui-wgpu", "egui", "bytemuck", "glam", "pollster", "png",

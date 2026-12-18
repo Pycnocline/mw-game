@@ -11,6 +11,7 @@ pub mod resource;
 pub mod shadow;
 pub mod sky;
 pub mod vertex;
+pub mod world_mesh;
 
 pub use frustum::Frustum;
 pub use mesh::{ChunkMesh, MeshPart};

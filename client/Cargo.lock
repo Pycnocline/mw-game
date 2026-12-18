@@ -1054,6 +1054,7 @@ dependencies = [
  "glam",
  "mw-factory",
  "mw-player",
+ "mw-world",
  "serde",
  "serde_json",
 ]
