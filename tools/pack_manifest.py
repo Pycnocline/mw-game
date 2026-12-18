@@ -78,6 +78,11 @@ def blocks():
         "water_pump_t1": (3, "#5ad8c8"),
         "electrolyzer_t1": (4, "#5ad8e8"),
         "still_t1": (4, "#ffb25a"),
+        "fractionator_t2": (4, "#ffb25a"),
+        "fractionator_t3": (4, "#ffb25a"),
+        "cooling_rack": (2, "#5ad8e8"),
+        "cooler_t2": (3, "#82d2d4"),
+        "smelting_furnace_t1": (7, "#ff9a4a"),
         "warehouse": (3, "#a68cf4"), "battery": (2, "#ffb25a"),
         "furnace": (8, "#ff9a4a"),
     }.items():

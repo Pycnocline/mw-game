@@ -7,6 +7,10 @@ FLUIDS = {
     "bucket_hydrogen": ("#58c8d8", "#8ee4ee", "#d4f8fc"),
     "bucket_oxygen": ("#8aa8e0", "#b8cef0", "#eef4ff"),
     "bucket_crude_oil": ("#14100c", "#2a2218", "#5a4a34"),
+    "bucket_residue_k3": ("#2a1410", "#4a2418", "#7a4a30"),
+    "bucket_heavy_oil": ("#3a2410", "#6a4018", "#a8702c"),
+    "bucket_bitumen": ("#08080a", "#16161a", "#34343c"),
+    "bucket_naphtha": ("#c8a84a", "#e6cc6a", "#fff0a8"),
 }
 
 

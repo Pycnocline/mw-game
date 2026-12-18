@@ -469,6 +469,48 @@
       },
       "model": "faces"
     },
+    "base:cooler_t2": {
+      "faces": {
+        "down": "cooler_t2_top",
+        "front": "cooler_t2_front",
+        "side": "cooler_t2_side",
+        "up": "cooler_t2_top"
+      },
+      "light": {
+        "color": "#82d2d4",
+        "level": 3
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "cooler_t2_front",
+          "side": "cooler_t2_side",
+          "top": "cooler_t2_top"
+        },
+        "template": "machine"
+      }
+    },
+    "base:cooling_rack": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "light": {
+        "color": "#5ad8e8",
+        "level": 2
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "cooling_rack_front",
+          "side": "cooling_rack_side",
+          "top": "cooling_rack_top"
+        },
+        "template": "machine"
+      }
+    },
     "base:crusher": {
       "faces": {
         "down": "crusher_top",
@@ -837,6 +879,48 @@
           "front": "former_t1_front",
           "side": "former_t1_side",
           "top": "former_t1_top"
+        },
+        "template": "machine"
+      }
+    },
+    "base:fractionator_t2": {
+      "faces": {
+        "down": "fractionator_t2_top",
+        "front": "fractionator_t2_front",
+        "side": "fractionator_t2_side",
+        "up": "fractionator_t2_top"
+      },
+      "light": {
+        "color": "#ffb25a",
+        "level": 4
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "fractionator_t2_front",
+          "side": "fractionator_t2_side",
+          "top": "fractionator_t2_top"
+        },
+        "template": "machine"
+      }
+    },
+    "base:fractionator_t3": {
+      "faces": {
+        "down": "fractionator_t3_top",
+        "front": "fractionator_t3_front",
+        "side": "fractionator_t3_side",
+        "up": "fractionator_t3_top"
+      },
+      "light": {
+        "color": "#ffb25a",
+        "level": 4
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "fractionator_t3_front",
+          "side": "fractionator_t3_side",
+          "top": "fractionator_t3_top"
         },
         "template": "machine"
       }
@@ -1736,6 +1820,27 @@
         "level": 3
       },
       "model": "faces"
+    },
+    "base:smelting_furnace_t1": {
+      "faces": {
+        "down": "smelting_furnace_t1_top",
+        "front": "smelting_furnace_t1_front",
+        "side": "smelting_furnace_t1_side",
+        "up": "smelting_furnace_t1_top"
+      },
+      "light": {
+        "color": "#ff9a4a",
+        "level": 7
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "front": "smelting_furnace_t1_front",
+          "side": "smelting_furnace_t1_side",
+          "top": "smelting_furnace_t1_top"
+        },
+        "template": "machine"
+      }
     },
     "base:snow": {
       "faces": {
