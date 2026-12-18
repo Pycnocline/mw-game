@@ -6,6 +6,7 @@
 
 mod blocks;
 mod game;
+mod saving;
 
 pub use blocks::{Hotbar, HOTBAR_NAMES};
 pub use game::{FrameOutput, VoxelGame};

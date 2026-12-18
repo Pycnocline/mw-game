@@ -18,6 +18,14 @@ fn directory() -> Result<PathBuf, String> {
         .ok_or_else(|| "找不到存档目录".into())
 }
 
+/// 体素世界的存档目录，与旧工场存档分开。设了 `MW_NO_SAVE` 时不存档。
+pub fn voxel_world_dir() -> Option<PathBuf> {
+    if env::var_os("MW_NO_SAVE").is_some() {
+        return None;
+    }
+    directory().ok().map(|d| d.join("voxel-world"))
+}
+
 fn write(dir: PathBuf, name: &str, contents: &str) -> io::Result<()> {
     fs::create_dir_all(&dir)?;
     let temp = dir.join(format!("{name}-{}.tmp", std::process::id()));

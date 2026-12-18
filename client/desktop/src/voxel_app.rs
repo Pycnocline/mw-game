@@ -46,7 +46,7 @@ impl Play {
             .with_min_inner_size(LogicalSize::new(960., 600.));
         let window = Arc::new(events.create_window(attrs).map_err(|e| e.to_string())?);
         let mut gpu = Renderer::window(window.clone(), window.inner_size().into(), compat)?;
-        let game = VoxelGame::new(seed(), far_view())?;
+        let game = VoxelGame::open(crate::storage::voxel_world_dir(), seed(), far_view())?;
         for line in view::enable(&mut gpu, &game.tile_blocks(), high)? {
             eprintln!("{line}");
         }
@@ -160,7 +160,12 @@ impl Play {
     fn event(&mut self, events: &ActiveEventLoop, event: WindowEvent) -> Result<(), String> {
         let _ = self.gui.on_window_event(&self.window, &event);
         match event {
-            WindowEvent::CloseRequested => events.exit(),
+            WindowEvent::CloseRequested => {
+                if let Err(e) = self.game.save() {
+                    eprintln!("存档失败：{e}");
+                }
+                events.exit()
+            }
             WindowEvent::Focused(false) => self.grab(false),
             WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => {
                 self.gpu.resize(size.into());
