@@ -50,6 +50,7 @@ pub(crate) fn put_section(w: &mut Writer, s: &MachineState) {
     if let Some(o) = &s.order {
         put_fluids(w, &o.recipe.fluids.inputs);
         put_fluids(w, &o.recipe.fluids.outputs);
+        w.u8(u8::from(o.recipe.fluids.source));
     }
     for b in &s.batches {
         put_fluids(w, &b.fluid_in);
@@ -74,6 +75,7 @@ pub(crate) fn get_section(
     if let Some(o) = order.as_mut() {
         o.recipe.fluids.inputs = get_fluids(r)?;
         o.recipe.fluids.outputs = get_fluids(r)?;
+        o.recipe.fluids.source = r.u8()? == 1;
     }
     for b in batches.iter_mut() {
         b.fluid_in = get_fluids(r)?;

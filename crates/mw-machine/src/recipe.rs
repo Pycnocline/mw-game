@@ -9,6 +9,9 @@ pub use mw_logistics::FluidId;
 pub struct FluidIo {
     pub inputs: Vec<(FluidId, u32)>,
     pub outputs: Vec<(FluidId, u32)>,
+    /// The outputs come out of the ground: each batch asks the machine's
+    /// [`crate::SourceGate`] how much is really there.
+    pub source: bool,
 }
 
 /// One selectable speed. The player picks a mode; it affects new batches only.

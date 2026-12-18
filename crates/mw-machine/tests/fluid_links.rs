@@ -15,7 +15,11 @@ fn recipe(id: u32, inputs: Vec<(FluidId, u32)>, outputs: Vec<(FluidId, u32)>) ->
         min_tier: 0,
         inputs: vec![],
         outputs: vec![],
-        fluids: FluidIo { inputs, outputs },
+        fluids: FluidIo {
+            inputs,
+            outputs,
+            ..Default::default()
+        },
         modes: vec![Mode {
             duration_ms: 2_000,
             power: 20,

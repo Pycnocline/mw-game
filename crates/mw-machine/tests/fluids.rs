@@ -16,6 +16,7 @@ fn split() -> Recipe {
         fluids: FluidIo {
             inputs: vec![(WATER, 1_000)],
             outputs: vec![(HYDROGEN, 800), (OXYGEN, 200)],
+            ..Default::default()
         },
         modes: vec![Mode {
             duration_ms: 4_000,

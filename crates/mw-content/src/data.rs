@@ -86,4 +86,7 @@ pub struct FluidRecipeDef {
     pub outputs: Vec<(String, u32)>,
     pub time_ms: u32,
     pub energy: u32,
+    /// Outputs come out of the ground; the world's source gate limits them.
+    #[serde(default)]
+    pub source: bool,
 }

@@ -17,6 +17,7 @@ fn fluid_tanks_and_running_fluid_batches_survive() {
         fluids: FluidIo {
             inputs: vec![(1, 1_000)],
             outputs: vec![(2, 800)],
+            ..Default::default()
         },
         modes: vec![Mode {
             duration_ms: 1000,

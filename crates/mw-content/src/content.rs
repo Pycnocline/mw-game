@@ -182,6 +182,7 @@ impl Content {
                     fluids: FluidIo {
                         inputs: side(&r.inputs)?,
                         outputs: side(&r.outputs)?,
+                        source: r.source,
                     },
                     modes: vec![Mode {
                         duration_ms: u64::from(r.time_ms),

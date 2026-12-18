@@ -1,10 +1,9 @@
+use crate::gate::GateRef;
 use crate::inventory::Inventory;
 use crate::recipe::{FluidId, ItemId, Mode, Recipe};
 use mw_logistics::client::Shared;
 use mw_logistics::store::Tank;
 use mw_power::{Energy, LoadReq, Port, Wait};
-use std::cell::RefCell;
-use std::rc::Rc;
 
 /// Why a machine cannot start another batch right now.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -55,6 +54,7 @@ pub struct Machine {
     pub tanks_in: Vec<Shared<Tank>>,
     pub tanks_out: Vec<Shared<Tank>>,
     pub(crate) reserved_out: Vec<u32>,
+    pub(crate) gate: Option<GateRef>,
     pub(crate) order: Option<Order>,
     pub(crate) batches: Vec<Batch>,
     pub(crate) next_seq: u64,
@@ -81,35 +81,13 @@ impl Machine {
             tanks_in: Vec::new(),
             tanks_out: Vec::new(),
             reserved_out: Vec::new(),
+            gate: None,
             order: None,
             batches: Vec::new(),
             next_seq: 0,
             energy_used: 0,
             last_wait: Wait::None,
         }
-    }
-
-    /// Give the machine fluid tanks (ml). Empty tanks only; call once after `new`.
-    pub fn with_tanks(mut self, inputs: &[u32], outputs: &[u32]) -> Self {
-        self.tanks_in = inputs
-            .iter()
-            .map(|&c| Rc::new(RefCell::new(Tank::new(c))))
-            .collect();
-        self.tanks_out = outputs
-            .iter()
-            .map(|&c| Rc::new(RefCell::new(Tank::new(c))))
-            .collect();
-        self.reserved_out = vec![0; outputs.len()];
-        self
-    }
-
-    /// Fluids held now, for the caller to hand back when the machine is broken.
-    pub fn fluids(&self) -> Vec<(FluidId, u32)> {
-        let held = self.tanks_in.iter().chain(&self.tanks_out);
-        let running = self.batches.iter().flat_map(|b| b.fluid_in.iter().copied());
-        held.filter_map(|t| t.borrow().contents())
-            .chain(running)
-            .collect()
     }
 
     /// Move the power port to another grid node after the network was rebuilt.
@@ -173,32 +151,7 @@ impl Machine {
             }
             n = n.min(fit);
         }
-        for (i, &(f, k)) in order.recipe.fluids.inputs.iter().enumerate() {
-            let have = match self.tanks_in.get(i).and_then(|t| t.borrow().contents()) {
-                Some((tf, a)) if tf == f => a,
-                _ => 0,
-            };
-            let fit = u64::from(have / k.max(1));
-            if fit == 0 {
-                return Err(Block::MissingFluid(f));
-            }
-            n = n.min(fit);
-        }
-        for (i, &(f, k)) in order.recipe.fluids.outputs.iter().enumerate() {
-            let Some(tank) = self.tanks_out.get(i) else {
-                return Err(Block::FluidFull(f));
-            };
-            let tank = tank.borrow();
-            if tank.contents().is_some_and(|(tf, _)| tf != f) {
-                return Err(Block::FluidFull(f));
-            }
-            let room = tank.space().saturating_sub(self.reserved_out[i]);
-            let fit = u64::from(room / k.max(1));
-            if fit == 0 {
-                return Err(Block::FluidFull(f));
-            }
-            n = n.min(fit);
-        }
+        n = n.min(self.fluid_limit(&order.recipe)?);
         Ok(n)
     }
 
@@ -211,7 +164,8 @@ impl Machine {
 
     /// Start `n` batches, which the caller got from `startable` and power for.
     pub(crate) fn start(&mut self, n: u64) {
-        let Some(order) = self.order.as_mut() else {
+        // Out of `self` while batches start, so the fluid side can borrow it.
+        let Some(mut order) = self.order.take() else {
             return;
         };
         for _ in 0..n {
@@ -221,12 +175,7 @@ impl Machine {
             for &(item, k) in &order.recipe.outputs {
                 self.output.reserve(item, k);
             }
-            for (i, &(_, k)) in order.recipe.fluids.inputs.iter().enumerate() {
-                self.tanks_in[i].borrow_mut().drain(k);
-            }
-            for (i, &(_, k)) in order.recipe.fluids.outputs.iter().enumerate() {
-                self.reserved_out[i] += k;
-            }
+            let fluid_out = self.take_fluids(&order.recipe);
             self.batches.push(Batch {
                 seq: self.next_seq,
                 recipe_id: order.recipe.id,
@@ -236,11 +185,12 @@ impl Machine {
                 inputs: order.recipe.inputs.clone(),
                 outputs: order.recipe.outputs.clone(),
                 fluid_in: order.recipe.fluids.inputs.clone(),
-                fluid_out: order.recipe.fluids.outputs.clone(),
+                fluid_out,
             });
             self.next_seq += 1;
             order.remaining -= 1;
         }
+        self.order = Some(order);
     }
 
     /// Everything the machine holds, for when it is broken: stock, output and the

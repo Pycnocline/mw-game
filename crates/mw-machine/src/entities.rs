@@ -1,5 +1,6 @@
 //! Machines as block entities: world block changes create and remove machines.
 
+use crate::gate::Gate;
 use crate::inventory::Inventory;
 use crate::machine::Machine;
 use crate::plant::Plant;
@@ -40,11 +41,20 @@ pub struct BlockEntities {
     next_port_seq: u32,
     /// Saved state waiting for the machine block at that position to appear.
     parked: BTreeMap<BlockPos, MachineState>,
+    gate: Option<Gate>,
 }
 
 impl BlockEntities {
     pub fn register(&mut self, block: BlockId, kind: MachineKind) {
         self.kinds.insert(block, kind);
+    }
+
+    /// Connect every machine, now and later, to the world's source gate.
+    pub fn set_gate(&mut self, plant: &mut Plant, gate: Gate) {
+        for (&pos, &id) in &self.at {
+            plant.machine_mut(id).set_gate(gate.clone(), pos);
+        }
+        self.gate = Some(gate);
     }
 
     pub fn is_machine(&self, block: BlockId) -> bool {
@@ -122,6 +132,10 @@ impl BlockEntities {
                     Inventory::new(kind.output_cap),
                 )
                 .with_tanks(&kind.tanks_in, &kind.tanks_out);
+                let mut machine = machine;
+                if let Some(g) = &self.gate {
+                    machine.set_gate(g.clone(), pos);
+                }
                 let id = plant.add_machine(machine);
                 if let Some(state) = saved {
                     plant.machine_mut(id).restore(state);

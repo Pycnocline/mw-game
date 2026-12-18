@@ -6,7 +6,7 @@
   {"block": "base:still_t1", "station": "still_t1", "tier": 1, "slots": 1, "width": 1, "input_cap": 0, "output_cap": 0, "tanks_in": [4000], "tanks_out": [2000, 2000, 2000, 2000, 2000]}
  ],
  "fluid_recipes": [
-  {"key": "pump_water", "station": "water_pump_t1", "inputs": [], "outputs": [["water", 1000]], "time_ms": 2000, "energy": 40},
+  {"key": "pump_water", "station": "water_pump_t1", "inputs": [], "outputs": [["water", 1000]], "time_ms": 2000, "energy": 40, "source": true},
   {"key": "split_water", "station": "electrolyzer_t1", "inputs": [["water", 1000]], "outputs": [["hydrogen", 800], ["oxygen", 200]], "time_ms": 4000, "energy": 80},
   {"key": "distill_crude", "station": "still_t1", "inputs": [["crude_oil", 1000]], "outputs": [["light_gas", 100], ["naphtha", 300], ["light_oil", 250], ["heavy_oil", 250], ["bitumen", 100]], "time_ms": 10000, "energy": 200}
  ]

@@ -1,6 +1,7 @@
 use crate::cables::CableMap;
 use crate::entities::{BlockEntities, Dropped};
 use crate::faces::MachineFace;
+use crate::gate::Gate;
 use crate::plant::Plant;
 use crate::power_blocks::PowerBlocks;
 use crate::recipe::ItemId;
@@ -91,6 +92,11 @@ impl Factory {
         let m = m.borrow();
         let tanks = if output { &m.tanks_out } else { &m.tanks_in };
         tanks.get(index).cloned()
+    }
+
+    /// Hand the world's source gate to every machine, existing and future.
+    pub fn set_gate(&mut self, gate: Gate) {
+        self.machines.set_gate(&mut self.plant, gate);
     }
 
     /// Advance machines, grid and clients together to `target_ms`.
