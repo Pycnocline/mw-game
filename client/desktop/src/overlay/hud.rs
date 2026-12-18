@@ -29,6 +29,10 @@ pub struct HudInfo<'a> {
     /// 饱腹条；创造模式和轻松强度（没有饱腹条）为空。
     pub hunger: Option<mw_play::HungerView>,
     /// 设置里的“显示帧率”和平滑后的帧率；F3 调试面板开着时不重复画。
+    /// 快捷栏在屏幕上的矩形（界面点数，含缩放）；生命、饱腹、氧气条据此摆放。
+    pub hotbar: Option<Rect>,
+    /// 界面缩放。
+    pub gui_scale: f32,
     pub show_fps: bool,
     pub fps: f32,
 }
@@ -100,7 +104,8 @@ impl Overlay {
             );
             self.draw_status(&p, screen, info);
             if let Some(v) = info.vitals.as_ref().filter(|v| !v.dead) {
-                self.draw_vitals(&p, screen, v, info.hunger.as_ref());
+                let hotbar = info.hotbar.unwrap_or_else(|| default_hotbar(screen));
+                self.draw_vitals(&p, hotbar, info.gui_scale.max(0.5), v, info.hunger.as_ref());
             }
             if self.debug {
                 self.draw_debug(&p, info);
@@ -207,6 +212,15 @@ impl Overlay {
             y = r.bottom() + 5.;
         }
     }
+}
+
+/// 没有给出快捷栏矩形时，按未缩放的默认尺寸估一个。
+fn default_hotbar(screen: Rect) -> Rect {
+    let (w, h) = (9. * 36. + 8. * 3., 36.);
+    Rect::from_min_size(
+        Pos2::new(screen.center().x - w / 2., screen.bottom() - h - 10.),
+        egui::vec2(w, h),
+    )
 }
 
 #[cfg(test)]

@@ -129,6 +129,8 @@ pub(super) fn frame_with2(
         gpu_ms: None,
         vitals,
         hunger,
+        hotbar: None,
+        gui_scale: 1.,
         show_fps: false,
         fps: 0.,
     };
@@ -201,6 +203,8 @@ fn update_explores_the_map_and_right_click_adds_a_waypoint() {
         gpu_ms: None,
         vitals: None,
         hunger: None,
+        hotbar: None,
+        gui_scale: 1.,
         show_fps: false,
         fps: 0.,
     };

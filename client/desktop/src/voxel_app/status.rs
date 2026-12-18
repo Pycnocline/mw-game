@@ -30,6 +30,8 @@ pub fn hud_info<'a>(
         gpu_ms: perf.2,
         hunger: Some(game.hunger_view()).filter(|h| h.max > 0 && ui.mode() != Mode::Creative),
         vitals: Some(game.vitals_view()).filter(|v| v.dead || ui.mode() != Mode::Creative),
+        hotbar: ui.hotbar_bounds(),
+        gui_scale: ui.scale(),
         show_fps: false,
         fps: 0.,
     }

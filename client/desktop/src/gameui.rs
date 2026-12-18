@@ -71,6 +71,26 @@ impl GameUi {
         self.active && self.ui.wants_pointer()
     }
 
+    /// 界面缩放（窗口太矮时会比设置里的小）。
+    pub fn scale(&self) -> f32 {
+        self.scale
+    }
+
+    /// 快捷栏在屏幕上的矩形，单位是 egui 点；窗口大小还没定下来时为 `None`。
+    pub fn hotbar_bounds(&self) -> Option<egui::Rect> {
+        let (w, h) = self.points;
+        if w <= 0. || h <= 0. {
+            return None;
+        }
+        let rects = mw_ui::hud::hotbar_rects((w / self.scale, h / self.scale));
+        let (a, b) = (rects.first()?, rects.last()?);
+        let k = self.scale;
+        Some(egui::Rect::from_min_max(
+            egui::pos2(a.x * k, a.y * k),
+            egui::pos2((b.x + b.w) * k, (a.y + a.h) * k),
+        ))
+    }
+
     pub fn paused(&self) -> bool {
         self.active && self.ui.pauses_game()
     }
