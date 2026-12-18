@@ -73,7 +73,15 @@
         },
         "template": "conduit_1"
       },
-      "radius_px": 3
+      "radius_px": 3,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 11,
+          "lo": 5
+        },
+        "template": "tag_plate"
+      }
     },
     "base:cable_t0": {
       "arm": "cable_t0_arm",
@@ -94,7 +102,15 @@
         },
         "template": "conduit_1"
       },
-      "radius_px": 3
+      "radius_px": 3,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 11,
+          "lo": 5
+        },
+        "template": "tag_plate"
+      }
     },
     "base:cable_t1": {
       "arm": "cable_t1_arm",
@@ -115,7 +131,15 @@
         },
         "template": "conduit_1"
       },
-      "radius_px": 3
+      "radius_px": 3,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 11,
+          "lo": 5
+        },
+        "template": "tag_plate"
+      }
     },
     "base:cable_t2": {
       "arm": "cable_t2_arm",
@@ -136,7 +160,15 @@
         },
         "template": "conduit_1"
       },
-      "radius_px": 3
+      "radius_px": 3,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 11,
+          "lo": 5
+        },
+        "template": "tag_plate"
+      }
     },
     "base:cable_t3": {
       "arm": "cable_t3_arm",
@@ -157,7 +189,15 @@
         },
         "template": "conduit_2"
       },
-      "radius_px": 3
+      "radius_px": 3,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 11,
+          "lo": 5
+        },
+        "template": "tag_plate"
+      }
     },
     "base:cable_t4": {
       "arm": "cable_t4_arm",
@@ -178,7 +218,15 @@
         },
         "template": "conduit_2"
       },
-      "radius_px": 3
+      "radius_px": 3,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 11,
+          "lo": 5
+        },
+        "template": "tag_plate"
+      }
     },
     "base:cable_t5": {
       "arm": "cable_t5_arm",
@@ -199,7 +247,15 @@
         },
         "template": "conduit_2"
       },
-      "radius_px": 3
+      "radius_px": 3,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 11,
+          "lo": 5
+        },
+        "template": "tag_plate"
+      }
     },
     "base:cable_t6": {
       "arm": "cable_t6_arm",
@@ -220,7 +276,15 @@
         },
         "template": "conduit_3"
       },
-      "radius_px": 3
+      "radius_px": 3,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 11,
+          "lo": 5
+        },
+        "template": "tag_plate"
+      }
     },
     "base:cable_t7": {
       "arm": "cable_t7_arm",
@@ -241,7 +305,15 @@
         },
         "template": "conduit_3"
       },
-      "radius_px": 3
+      "radius_px": 3,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 11,
+          "lo": 5
+        },
+        "template": "tag_plate"
+      }
     },
     "base:chest": {
       "faces": {
@@ -298,7 +370,15 @@
         },
         "template": "conduit_1"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:fluid_pipe_t0": {
       "arm": "fluid_pipe_t0_arm",
@@ -319,7 +399,15 @@
         },
         "template": "conduit_1"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:fluid_pipe_t1": {
       "arm": "fluid_pipe_t1_arm",
@@ -340,7 +428,15 @@
         },
         "template": "conduit_1"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:fluid_pipe_t2": {
       "arm": "fluid_pipe_t2_arm",
@@ -361,7 +457,15 @@
         },
         "template": "conduit_1"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:fluid_pipe_t3": {
       "arm": "fluid_pipe_t3_arm",
@@ -382,7 +486,15 @@
         },
         "template": "conduit_2"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:fluid_pipe_t4": {
       "arm": "fluid_pipe_t4_arm",
@@ -403,7 +515,15 @@
         },
         "template": "conduit_2"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:fluid_pipe_t5": {
       "arm": "fluid_pipe_t5_arm",
@@ -424,7 +544,15 @@
         },
         "template": "conduit_2"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:fluid_pipe_t6": {
       "arm": "fluid_pipe_t6_arm",
@@ -445,7 +573,15 @@
         },
         "template": "conduit_3"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:fluid_pipe_t7": {
       "arm": "fluid_pipe_t7_arm",
@@ -466,7 +602,15 @@
         },
         "template": "conduit_3"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:furnace": {
       "faces": {
@@ -683,7 +827,15 @@
         },
         "template": "conduit_1"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:pipe_t0": {
       "arm": "pipe_t0_arm",
@@ -704,7 +856,15 @@
         },
         "template": "conduit_1"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:pipe_t1": {
       "arm": "pipe_t1_arm",
@@ -725,7 +885,15 @@
         },
         "template": "conduit_1"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:pipe_t2": {
       "arm": "pipe_t2_arm",
@@ -746,7 +914,15 @@
         },
         "template": "conduit_1"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:pipe_t3": {
       "arm": "pipe_t3_arm",
@@ -767,7 +943,15 @@
         },
         "template": "conduit_2"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:pipe_t4": {
       "arm": "pipe_t4_arm",
@@ -788,7 +972,15 @@
         },
         "template": "conduit_2"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:pipe_t5": {
       "arm": "pipe_t5_arm",
@@ -809,7 +1001,15 @@
         },
         "template": "conduit_2"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:pipe_t6": {
       "arm": "pipe_t6_arm",
@@ -830,7 +1030,15 @@
         },
         "template": "conduit_3"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:pipe_t7": {
       "arm": "pipe_t7_arm",
@@ -851,7 +1059,15 @@
         },
         "template": "conduit_3"
       },
-      "radius_px": 4
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
     },
     "base:planks": {
       "faces": {
@@ -1657,7 +1873,15 @@
         },
         "template": "conduit_1"
       },
-      "radius_px": 3
+      "radius_px": 3,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 11,
+          "lo": 5
+        },
+        "template": "tag_plate"
+      }
     },
     "base:workbench": {
       "faces": {

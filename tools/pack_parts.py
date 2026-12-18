@@ -66,10 +66,22 @@ def _machine():
     return {"boxes": boxes}
 
 
+def _tag_plate():
+    """Two 8 x 8 label plates on the core's north and south faces. `icon` is reserved:
+    the renderer substitutes the instance's tag icon texture and tints it.
+    Params: lo, hi (core extent along the face normal), edge (texture name)."""
+    lo, hi, icon, edge = p("lo"), p("hi"), p("icon"), p("edge")
+    return {"core": [
+        box((4, 4, hi), (12, 12, p("hi", 0.5)), {"all": edge, "south": icon}),
+        box((4, 4, p("lo", -0.5)), (12, 12, lo), {"all": edge, "north": icon}),
+    ]}
+
+
 def templates():
     return {"format": 1, "templates": {
         **{f"conduit_{n}": {"params": CONDUIT_PARAMS, **_conduit(n)} for n in (1, 2, 3)},
         "machine": {"params": ["side", "top", "front"], **_machine()},
+        "tag_plate": {"params": ["lo", "hi", "icon", "edge"], "reserved": ["icon"], **_tag_plate()},
     }}
 
 
@@ -84,6 +96,11 @@ def conduit_parts(kind, tier):
     return {"template": f"conduit_{1 + tier // 3}",
             "params": {"lo": lo, "hi": hi, "lot": lo + th, "hit": hi - th, "c0": 8 - w, "c1": 8 + w, "bar": lo + BAR[tier],
                        "rail": name + "_arm", "core": name + "_core", "ring": f"tube_ring_t{tier}"}}
+
+
+def tag_overlay(kind):
+    r = RADIUS[kind]
+    return {"template": "tag_plate", "params": {"lo": 8 - r, "hi": 8 + r, "edge": "tag_plate_edge"}}
 
 
 def machine_parts(name):
