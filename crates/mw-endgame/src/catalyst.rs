@@ -173,7 +173,7 @@ impl Forge {
     }
 
     /// 距下一个会改变状态的时刻（批次完工、催化液够用）还有多少毫秒。
-    fn next_event(&self) -> Option<u64> {
+    pub fn next_event_ms(&self) -> Option<u64> {
         let mut ev = self.running.iter().map(|r| r.0 as u64).min();
         if self.waiting > 0 && self.running.len() < self.cap() {
             if let (Some(Blocked::Catalyst { .. }), Some(t)) =
@@ -189,7 +189,7 @@ impl Forge {
     pub fn advance(&mut self, mut dt_ms: u64) {
         self.fill();
         while dt_ms > 0 {
-            let step = self.next_event().map_or(dt_ms, |n| n.min(dt_ms));
+            let step = self.next_event_ms().map_or(dt_ms, |n| n.min(dt_ms));
             self.regen(step);
             self.clock_ms += step;
             dt_ms -= step;
@@ -216,7 +216,7 @@ impl Forge {
         f.fill();
         while f.waiting > 0 || !f.running.is_empty() {
             // 没有后续事件说明卡死（例如残液罐永远放不下），预览到此为止。
-            let Some(t) = f.next_event() else { break };
+            let Some(t) = f.next_event_ms() else { break };
             f.advance(t);
         }
         let waits = f
@@ -232,6 +232,52 @@ impl Forge {
             waits,
             finish_ms: f.clock_ms - origin,
         }
+    }
+}
+
+/// 可存档的熔炉状态（不含结构参数：并行、再生槽数、罐容、批时长由结构重建）。
+#[derive(Clone, Debug, PartialEq, Eq, Default)]
+pub struct Saved {
+    pub converge: bool,
+    pub catalyst_ml: u64,
+    pub residue_ml: u64,
+    pub waiting: u32,
+    pub running: Vec<(u32, u64)>,
+    pub regen_acc: u64,
+    pub clock_ms: u64,
+    pub done: u32,
+    pub consumed_ml: u64,
+}
+
+impl Forge {
+    pub fn save(&self) -> Saved {
+        Saved {
+            converge: self.mode == Mode::Converge,
+            catalyst_ml: self.catalyst_ml,
+            residue_ml: self.residue_ml,
+            waiting: self.waiting,
+            running: self.running.clone(),
+            regen_acc: self.regen_acc,
+            clock_ms: self.clock_ms,
+            done: self.done,
+            consumed_ml: self.consumed_ml,
+        }
+    }
+
+    pub fn load(&mut self, s: &Saved) {
+        self.mode = if s.converge {
+            Mode::Converge
+        } else {
+            Mode::Normal
+        };
+        self.catalyst_ml = s.catalyst_ml;
+        self.residue_ml = s.residue_ml;
+        self.waiting = s.waiting;
+        self.running = s.running.clone();
+        self.regen_acc = s.regen_acc;
+        self.clock_ms = s.clock_ms;
+        self.done = s.done;
+        self.consumed_ml = s.consumed_ml;
     }
 }
 

@@ -1,0 +1,145 @@
+//! 催化熔炉接电网：在制批次越多功率越大（配方功率 × 模式倍数 × 在制批数），满额拿到才推进。
+//! 没有在制批次时（只在等再生或空闲）不需要电，再生照常进行。
+
+use crate::bytes::{R, W};
+use mw_endgame::catalyst::{Blocked, Forge, Mode, Saved};
+use mw_power::{LoadReq, Port, Power, PowerClient};
+
+#[derive(Clone)]
+pub struct CatalystUnit {
+    port: Port,
+    forge: Forge,
+    /// 一批在常规模式下的功率，单位每秒。
+    recipe_power: Power,
+    now: u64,
+    held: bool,
+    spent_milli: u64,
+}
+
+impl CatalystUnit {
+    pub fn new(port: Port, forge: Forge, recipe_power: Power) -> Self {
+        Self {
+            port,
+            forge,
+            recipe_power,
+            now: 0,
+            held: false,
+            spent_milli: 0,
+        }
+    }
+
+    pub fn forge(&self) -> &Forge {
+        &self.forge
+    }
+
+    /// 下订单（总批数）。已有批在等或在制时累加。
+    pub fn order(&mut self, batches: u32) {
+        self.forge.waiting += batches;
+        self.settle();
+    }
+
+    pub fn set_mode(&mut self, mode: Mode) -> bool {
+        self.forge.set_mode(mode)
+    }
+
+    pub fn blocked(&self) -> Option<Blocked> {
+        self.forge.blocked()
+    }
+
+    pub fn spent_milli(&self) -> u64 {
+        self.spent_milli
+    }
+
+    /// 在制批数乘以功率的当前需求，每秒。
+    pub fn demand(&self) -> Power {
+        self.recipe_power * self.forge.mode.multiplier() as u64 * self.forge.in_flight() as u64
+    }
+
+    fn settle(&mut self) {
+        // 空推进 0 毫秒让炉子补批。
+        self.forge.advance(0);
+    }
+
+    fn advance_to(&mut self, now: u64) {
+        let dt = now.saturating_sub(self.now);
+        self.now = now.max(self.now);
+        if dt == 0 {
+            return;
+        }
+        if self.forge.in_flight() == 0 {
+            self.forge.advance(dt);
+        } else if self.held {
+            self.spent_milli += self.demand() * dt;
+            self.forge.advance(dt);
+        }
+    }
+
+    pub fn snapshot(&self) -> Vec<u8> {
+        let f = self.forge.save();
+        let mut w = W::default();
+        w.u8(f.converge as u8)
+            .u64(f.catalyst_ml)
+            .u64(f.residue_ml)
+            .u32(f.waiting);
+        w.u64(f.regen_acc)
+            .u64(f.clock_ms)
+            .u32(f.done)
+            .u64(f.consumed_ml);
+        w.u64(self.spent_milli).u32(f.running.len() as u32);
+        for (ms, ml) in &f.running {
+            w.u32(*ms).u64(*ml);
+        }
+        w.0
+    }
+
+    pub fn restore(&mut self, bytes: &[u8]) -> Result<(), String> {
+        let mut r = R(bytes);
+        let mut s = Saved {
+            converge: r.u8()? == 1,
+            ..Saved::default()
+        };
+        (s.catalyst_ml, s.residue_ml, s.waiting) = (r.u64()?, r.u64()?, r.u32()?);
+        (s.regen_acc, s.clock_ms, s.done, s.consumed_ml) = (r.u64()?, r.u64()?, r.u32()?, r.u64()?);
+        let spent = r.u64()?;
+        let n = r.u32()? as usize;
+        s.running = (0..n)
+            .map(|_| Ok((r.u32()?, r.u64()?)))
+            .collect::<Result<_, String>>()?;
+        r.end()?;
+        if s.converge && !self.forge.converge_array {
+            return Err("没有汇聚阵列却存了汇聚模式".into());
+        }
+        self.forge.load(&s);
+        self.spent_milli = spent;
+        self.held = false;
+        Ok(())
+    }
+}
+
+impl PowerClient for CatalystUnit {
+    fn requests(&self, now_ms: u64) -> Vec<LoadReq> {
+        let mut at = self.clone();
+        at.advance_to(now_ms);
+        if at.forge.in_flight() == 0 {
+            return Vec::new();
+        }
+        vec![LoadReq {
+            id: 0,
+            port: self.port,
+            min_tier: 0,
+            demand: at.demand(),
+        }]
+    }
+
+    fn next_event_ms(&self, now_ms: u64) -> Option<u64> {
+        let mut at = self.clone();
+        at.advance_to(now_ms);
+        at.forge.next_event_ms().map(|d| now_ms + d)
+    }
+
+    fn step(&mut self, now_ms: u64, granted: &[Power]) {
+        self.advance_to(now_ms);
+        let need = self.demand();
+        self.held = need > 0 && granted.first().is_some_and(|g| *g >= need);
+    }
+}

@@ -122,6 +122,7 @@ pub struct Saved {
     pub remainders: Vec<u32>,
 }
 
+#[derive(Clone, Debug)]
 pub struct Resolver {
     rings: Rings,
     structure_level: u8,

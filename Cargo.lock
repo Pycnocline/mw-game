@@ -44,6 +44,14 @@ name = "mw-endgame"
 version = "0.2.0"
 
 [[package]]
+name = "mw-endgame-grid"
+version = "0.2.0"
+dependencies = [
+ "mw-endgame",
+ "mw-power",
+]
+
+[[package]]
 name = "mw-factory"
 version = "0.2.0"
 dependencies = [
