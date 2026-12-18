@@ -13,7 +13,16 @@ impl TextureSlots {
     /// One slot per distinct logical id used by `blocks`, in id order, so the
     /// same block table always yields the same slots.
     pub fn from_blocks(blocks: &[(String, [u32; 6])]) -> Result<Self, String> {
-        let mut ids: Vec<u32> = blocks.iter().flat_map(|b| b.1).collect();
+        Self::from_blocks_and(blocks, [])
+    }
+
+    /// Like [`Self::from_blocks`], plus ids that no block lists, such as the
+    /// textures of multi-box models.
+    pub fn from_blocks_and(
+        blocks: &[(String, [u32; 6])],
+        extra: impl IntoIterator<Item = u32>,
+    ) -> Result<Self, String> {
+        let mut ids: Vec<u32> = blocks.iter().flat_map(|b| b.1).chain(extra).collect();
         ids.sort_unstable();
         ids.dedup();
         if ids.len() >= usize::from(u16::MAX) {
@@ -66,6 +75,12 @@ mod tests {
         let s = TextureSlots::from_blocks(&blocks()).unwrap();
         assert_eq!((s.slot(7), s.slot(70_000), s.slot(900_000)), (1, 2, 3));
         assert_eq!(s.len(), 4);
+    }
+
+    #[test]
+    fn extra_ids_get_slots_too() {
+        let s = TextureSlots::from_blocks_and(&blocks(), [5, 70_000]).unwrap();
+        assert_eq!((s.slot(5), s.slot(7), s.slot(70_000)), (1, 2, 3));
     }
 
     #[test]

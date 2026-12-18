@@ -249,6 +249,16 @@ impl Registry {
             .clone()
     }
 
+    /// 换掉已登记方块的形状。资源包的三维模型在方块登记之后载入，用它填进来。
+    pub fn set_shape(&mut self, id: BlockId, shape: Shape) -> Result<(), String> {
+        let def = self
+            .defs
+            .get_mut(id.0 as usize)
+            .ok_or_else(|| format!("没有编号为 {} 的方块", id.0))?;
+        def.shape = shape;
+        Ok(())
+    }
+
     /// 登记新方块。名称重复或编号用尽时返回错误。
     pub fn register(&mut self, def: BlockDef) -> Result<BlockId, String> {
         if self.names.contains_key(&def.name) {

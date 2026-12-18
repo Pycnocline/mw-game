@@ -1,0 +1,26 @@
+//! 一帧的结果。
+
+use crate::labeler_use::LabelRequest;
+use mw_machine::Dropped;
+use mw_player::{Camera, Hit, MiningEvent};
+use mw_scene::voxel::ChunkMesh;
+use mw_world::BlockPos;
+
+/// 一帧的结果，交给渲染器和界面。
+pub struct FrameOutput {
+    pub camera: Camera,
+    pub meshes: Vec<ChunkMesh>,
+    pub removed: Vec<[i32; 3]>,
+    pub target: Option<Hit>,
+    pub mining: MiningEvent,
+    /// 手持的方块，快捷栏当前格。
+    pub holding: String,
+    /// 本帧拆掉的机器还出的物品，交给背包。
+    pub drops: Vec<Dropped>,
+    /// 本帧右键打开的机器位置，交给机器界面。
+    pub opened: Option<BlockPos>,
+    /// 本帧要提示玩家的话，例如“背包已满”。
+    pub notices: Vec<String>,
+    /// 手持打标器右键了管线：要给哪一格、用哪个标签打开选择器。
+    pub label: Option<LabelRequest>,
+}

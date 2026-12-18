@@ -57,6 +57,31 @@ fn settle(game: &mut VoxelGame, gpu: &mut Renderer) {
     }
 }
 
+/// `MW_DEMO=1`：在玩家面前的地上摆一排机器和线缆，看三维模型。
+fn demo_row(game: &mut VoxelGame) {
+    use mw_world::{BlockPos, BlockRegistry};
+    let feet = game.player().body.pos;
+    let (x, y, z) = (
+        feet.x.floor() as i32,
+        feet.y.floor() as i32,
+        feet.z.floor() as i32 - 4,
+    );
+    let row = [
+        "base:generator",
+        "base:cable_t1",
+        "base:cable_t3",
+        "base:cable_t5",
+        "base:press",
+        "base:pipe_t2",
+        "base:assembler",
+    ];
+    for (i, name) in row.iter().enumerate() {
+        if let Some(id) = game.registry().lookup(name) {
+            game.set_block(BlockPos::new(x - 3 + i as i32, y, z), id);
+        }
+    }
+}
+
 fn capture(game: &mut VoxelGame, gpu: &mut Renderer, time: f32, path: &Path) -> Result<(), String> {
     let out = game.frame(&FrameInput::default(), 0.);
     gpu.time_of_day = time;
@@ -93,8 +118,10 @@ pub fn run(path: &Path, compat: bool, high: bool, time_of_day: f32) -> Result<()
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(2026);
-    let mut game = VoxelGame::new(seed, cfg)?;
-    for line in view::enable(&mut gpu, &game.tile_blocks(), high)? {
+    let (models, problems) = crate::voxel_pack::models();
+    problems.iter().for_each(|p| eprintln!("{p}"));
+    let mut game = VoxelGame::open_with(&models, None, seed, cfg)?;
+    for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), high)? {
         eprintln!("{line}");
     }
     let spots = spots()?;
@@ -109,6 +136,10 @@ pub fn run(path: &Path, compat: bool, high: bool, time_of_day: f32) -> Result<()
         player.look.yaw = spot.yaw.to_radians();
         player.look.pitch = -0.05;
         settle(&mut game, &mut gpu);
+        if env::var_os("MW_DEMO").is_some() {
+            demo_row(&mut game);
+            settle(&mut game, &mut gpu);
+        }
         let name = path
             .file_stem()
             .map_or_else(String::new, |s| s.to_string_lossy().into());

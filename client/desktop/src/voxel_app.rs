@@ -53,9 +53,16 @@ impl Play {
             .with_min_inner_size(LogicalSize::new(960., 600.));
         let window = Arc::new(events.create_window(attrs).map_err(|e| e.to_string())?);
         let mut gpu = Renderer::window(window.clone(), window.inner_size().into(), compat)?;
-        let game = VoxelGame::open(crate::storage::voxel_world_dir(), seed(), far_view())?;
+        let (models, problems) = crate::voxel_pack::models();
+        problems.iter().for_each(|p| eprintln!("{p}"));
+        let game = VoxelGame::open_with(
+            &models,
+            crate::storage::voxel_world_dir(),
+            seed(),
+            far_view(),
+        )?;
         let vui = VoxelUi::new(&game)?;
-        for line in view::enable(&mut gpu, &game.tile_blocks(), high)? {
+        for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), high)? {
             eprintln!("{line}");
         }
         let ctx = egui::Context::default();

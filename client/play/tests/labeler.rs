@@ -17,7 +17,9 @@ fn aim_down(g: &mut VoxelGame, s: &mut Survival) -> BlockPos {
     for _ in 0..400 {
         let out = g.frame_with(&FrameInput::default(), 0.016, s);
         // 没加载的区块当作实心，要等脚下真有方块再算数。
-        let cell = out.target.map(|h| BlockPos::new(h.cell.x, h.cell.y, h.cell.z));
+        let cell = out
+            .target
+            .map(|h| BlockPos::new(h.cell.x, h.cell.y, h.cell.z));
         if let Some(p) = cell.filter(|&p| g.block(p).is_some()) {
             return p;
         }

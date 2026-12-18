@@ -68,7 +68,12 @@ impl VoxelUi {
             Ok(p) => p,
             Err(e) => return eprintln!("标签调色板读取失败：{e}"),
         };
-        let look = game.conduits().looks().get(tag).cloned().unwrap_or_default();
+        let look = game
+            .conduits()
+            .looks()
+            .get(tag)
+            .cloned()
+            .unwrap_or_default();
         let choice = TagChoice {
             tag,
             name: look.name,
@@ -277,6 +282,10 @@ mod tests {
         assert!(note.contains("已给 2 段"), "{note}");
         assert_eq!(g.pick_tag(at), Some(5));
         assert_eq!(g.conduits().looks().name(5), "铁线");
-        assert_eq!(vui.apply_tag(&mut g, TagChoice::default()), "", "没有目标就不动");
+        assert_eq!(
+            vui.apply_tag(&mut g, TagChoice::default()),
+            "",
+            "没有目标就不动"
+        );
     }
 }

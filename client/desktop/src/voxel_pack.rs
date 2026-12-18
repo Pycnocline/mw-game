@@ -1,0 +1,57 @@
+//! 体素局用的材质包：找目录、读三维模型、生成纹理数组。
+
+use mw_graphics::voxel::{pack_load, textures::TileSet};
+use mw_scene::voxel::{models::Models, parts_spec::Templates};
+use std::{env, fs, path::PathBuf};
+
+/// 材质包目录：`MW_PACK` 优先，否则从当前目录和程序所在目录向上找 `assets/packs/default`。
+pub fn pack_dir() -> Option<PathBuf> {
+    if let Some(dir) = env::var_os("MW_PACK") {
+        return Some(PathBuf::from(dir));
+    }
+    [env::current_dir().ok(), env::current_exe().ok()]
+        .into_iter()
+        .flatten()
+        .flat_map(|start| start.ancestors().map(PathBuf::from).collect::<Vec<_>>())
+        .map(|dir| dir.join("assets/packs/default"))
+        .find(|dir| dir.join("pack.json").is_file())
+}
+
+/// 读资源包的三维模型。读不出来时用空表，方块照旧画成整格，问题写进日志。
+pub fn models() -> (Models, Vec<String>) {
+    let built = pack_dir()
+        .ok_or_else(|| "找不到材质包目录".to_string())
+        .and_then(|dir| {
+            let read = |f: &str| fs::read_to_string(dir.join(f)).map_err(|e| format!("{f}：{e}"));
+            let templates = Templates::parse(&read("models/templates.json")?)?;
+            Models::from_pack(&templates, &read("blocks.json")?, &mw_play::conduit_group)
+        });
+    match built {
+        Ok(models) => (models, Vec::new()),
+        Err(e) => (Models::default(), vec![format!("三维模型不可用：{e}")]),
+    }
+}
+
+/// 给方块表里每个贴图槽一层材质，模型贴图按名称各占一层。找不到材质包时用纯色占位，游戏照常可玩。
+pub fn tiles(blocks: &[(String, [u16; 6])], named: &[(u16, String)]) -> (TileSet, Vec<String>) {
+    let loaded = pack_dir()
+        .ok_or_else(|| "找不到材质包目录".to_string())
+        .and_then(|dir| pack_load::load_dir(&dir));
+    match loaded {
+        Ok(pack) => {
+            pack_load::PackStack::new(vec![pack]).build_tiles_named(blocks, named, (0.6, 0.5))
+        }
+        Err(e) => {
+            let count = blocks
+                .iter()
+                .flat_map(|b| b.1)
+                .chain(named.iter().map(|n| n.0))
+                .max()
+                .map_or(1, |m| m as usize + 1);
+            (
+                TileSet::placeholder(count),
+                vec![format!("材质包不可用，用占位色：{e}")],
+            )
+        }
+    }
+}
