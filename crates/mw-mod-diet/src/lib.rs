@@ -1,0 +1,35 @@
+//! 饮食、营养均衡、菜品多样性与本地厨房协同接线模块。
+//!
+//! 仅依赖 `mw-runtime` 与 `mw-diet`，不直接依赖 `mw-save` 或其他 `mw-mod-*` 模块；
+//! 托管饥饿与四类营养衰减、进食增益与多样性阶梯、本地厨房规划扣料、`MealEaten`/`DishCooked` 事件发布、只读快照与二进制持久化。
+#![warn(missing_docs)]
+#![deny(missing_docs)]
+#![forbid(unsafe_code)]
+
+mod codec;
+mod commands;
+mod model;
+mod system;
+
+use mw_runtime::{BuildError, Builder, Module};
+
+pub use model::{DietSnapshot, DishCooked, MealEaten, PlayerDietView};
+pub use mw_diet::{Buffs, Category, DietRules, HungerStatus, Intensity, ZeroEffect};
+pub use system::DietSystem;
+
+/// 饮食与厨房模块共用的稳定标识。
+pub const DIET_ID: &str = "base:diet";
+
+/// 将玩家饮食营养、进食多样化与厨房烹调系统接入世界底座的模块。
+#[derive(Clone, Copy, Debug, Default)]
+pub struct DietModule;
+
+impl Module for DietModule {
+    fn id(&self) -> &'static str {
+        DIET_ID
+    }
+
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        b.system(DietSystem::empty())
+    }
+}

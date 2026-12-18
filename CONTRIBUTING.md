@@ -112,6 +112,7 @@ python3 -B -m unittest discover -s tools
 | `mw-mod-thermal` | `mw-runtime`、`mw-thermal` |
 | `mw-mod-gridstore` | `mw-runtime`、`mw-gridstore` |
 | `mw-mod-research` | `mw-runtime`、`mw-research` |
+| `mw-mod-diet` | `mw-runtime`、`mw-diet` |
 | `mw-headless` | `mw-runtime`、`mw-mod-power`、`mw-save`、`mw-world` |
 | `mw-network` | 无，使用独立工作区 |
 | `mw-scene` | `mw-factory`、`mw-player`、`mw-world`，位于客户端工作区 |

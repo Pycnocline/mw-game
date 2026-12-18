@@ -21,6 +21,7 @@ mw-mod-vault = { path = "crates/mw-mod-vault" }
 mw-mod-thermal = { path = "crates/mw-mod-thermal" }
 mw-mod-gridstore = { path = "crates/mw-mod-gridstore" }
 mw-mod-research = { path = "crates/mw-mod-research" }
+mw-mod-diet = { path = "crates/mw-mod-diet" }
 mw-genome = { path = "crates/mw-genome" }
 mw-rites = { path = "crates/mw-rites" }
 mw-core = { path = "crates/mw-core" }
