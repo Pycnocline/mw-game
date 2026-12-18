@@ -1,6 +1,6 @@
 # mw-game
 
-**[海岬工场 · 桌面试玩](client/README.md)**　[单线工厂规则](docs/0003-factory.md) · [开发路线](ROADMAP.md) · [运行架构](ARCHITECTURE.md)
+**[体素世界 · 桌面试玩](client/README.md)**　[单线工厂规则](docs/0003-factory.md) · [开发路线](ROADMAP.md) · [运行架构](ARCHITECTURE.md)
 
 **M0 工业订单回放器**　[架构草案](docs/0001-industrial-simulation.md) · [验收场景](fixtures/orders/gear-v1.json) · [协作指南](docs/collaboration.md)
 
@@ -10,7 +10,7 @@ mw-game 是独立开发的第一人称体素工业沙盒项目。M0 先用一条
 
 ## 第一人称桌面试玩
 
-在发版或手动启动的“桌面试玩”任务中下载 `mw-windows-x64` 或 `mw-macos-arm64`。解压运行，点击画面后左键拆管，按 O 查看交期，再按 Esc 返回并用 Z 撤销。也可在 `client` 目录运行 `cargo run --release --locked -p mw-desktop`。详细步骤见[桌面指南](client/README.md)。
+每日滚动测试版在 Releases 的 `nightly` 预发布里，下载对应系统的压缩包，解压后运行 `start-voxel`。也可在 `client` 目录运行 `cargo run --release --locked -p mw-desktop`。详细步骤见[桌面指南](client/README.md)。
 
 ## 早期浏览器原型
 

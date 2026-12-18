@@ -1,10 +1,9 @@
 //! 游戏模式与玩家物品的存取：生存和创造各有一份背包，切换时互换。
 
 use super::GameUi;
-use crate::survival::{self, Mode};
+use crate::survival::Mode;
 use mw_items::{save, PlayerInv};
 use mw_play::Survival;
-use mw_scene::world::World;
 use serde_json::{json, Value};
 
 impl GameUi {
@@ -17,16 +16,6 @@ impl GameUi {
         std::mem::swap(&mut self.player, &mut self.other);
         self.player.sync(&self.items);
         Ok(self.mode)
-    }
-
-    /// 放置或拆除。生存里放置消耗手上的物品，拆除的方块进背包。
-    pub fn edit(&mut self, world: &mut World, remove: bool) -> Result<(), String> {
-        let (mode, items) = (self.mode, &self.items);
-        if remove {
-            survival::mine(mode, world, &mut self.player, items)
-        } else {
-            survival::place(mode, world, &mut self.player, items)
-        }
     }
 
     pub fn items(&self) -> &mw_items::ItemRegistry {
@@ -58,10 +47,11 @@ impl GameUi {
     }
 
     /// 新开一局：回到空背包的生存模式。
+    #[cfg(test)]
     pub fn reset(&mut self) {
         self.mode = Mode::Survival;
         self.player = PlayerInv::new();
-        self.other = survival::creative_kit(&self.items);
+        self.other = crate::survival::creative_kit(&self.items);
         self.player.sync(&self.items);
     }
 

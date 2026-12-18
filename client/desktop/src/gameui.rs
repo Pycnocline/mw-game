@@ -4,7 +4,7 @@
 //! 打开界面后才接管鼠标和其余按键。
 
 use crate::survival::{self, Mode};
-use mw_items::{ItemRegistry, ItemStack, PlayerInv, RecipeRegistry};
+use mw_items::{ItemRegistry, PlayerInv, RecipeRegistry};
 use mw_ui::machine::MachineModel;
 use mw_ui::{Data, DrawList, Key, Screen, Settings, Ui, UiAction, UiEvent};
 use mw_uipaint::{paint, FlatIcons, IconSource, PackIcons, Translator};
@@ -42,8 +42,6 @@ pub struct GameUi {
     icons: Option<Box<dyn IconSource>>,
     points: (f32, f32),
     scale: f32,
-    /// 截图用：窗口尺寸确定后自动打开背包并把指针放到这里（界面坐标）。
-    demo_hover: Option<(f32, f32)>,
 }
 
 impl GameUi {
@@ -62,38 +60,7 @@ impl GameUi {
             actions: Vec::new(),
             icons: None,
             points: (0., 0.),
-            demo_hover: None,
         })
-    }
-
-    /// 截图用的示例状态：背包里有几样东西，指针抓着一堆木板悬在一格上。
-    pub fn demo(&mut self) {
-        for (slot, key) in [(0, "strap"), (1, "strap"), (3, "bulk_core")] {
-            let id = self.items.id(key).expect("内置物品");
-            self.player.upgrades.set(slot, Some(ItemStack::new(id, 1)));
-        }
-        let pouch = self.items.id("leather_pack").expect("内置物品");
-        self.player.back.set(0, Some(ItemStack::new(pouch, 1)));
-        self.player.sync(&self.items);
-        for (key, n) in [
-            ("iron_pick", 1),
-            ("torch", 24),
-            ("plank", 40),
-            ("coal", 17),
-            ("iron_ingot", 9),
-            ("gear", 3),
-            ("copper_ingot", 30),
-            ("workbench", 1),
-            ("log", 64),
-            ("sand", 12),
-        ] {
-            let id = self.items.id(key).expect("内置物品");
-            self.player.give(&self.items, ItemStack::new(id, n));
-        }
-        let coal = self.items.id("coal").expect("内置物品");
-        self.player.pack.set(2, Some(ItemStack::new(coal, 150)));
-        self.player.cursor.0 = Some(ItemStack::new(self.items.id("plank").unwrap(), 12));
-        self.demo_hover = Some((236., 150.));
     }
 
     /// 界面是否正在接管鼠标和键盘。
@@ -137,11 +104,6 @@ impl GameUi {
             (self.points, self.scale) = (points, scale);
             self.translator.set_scale(scale);
             self.ui.resize((points.0 / scale, points.1 / scale));
-            if let Some((x, y)) = self.demo_hover.take() {
-                self.ui.open_inventory(true);
-                self.ui
-                    .event(&UiEvent::Move { x, y }, &data, &mut self.player, None);
-            }
         }
         let (events, time) = ctx.input(|i| (i.events.clone(), i.time));
         let typing = matches!(self.ui.screen, Screen::Recipes(_) | Screen::Label(_));

@@ -1,4 +1,3 @@
-use mw_scene::world::World;
 use std::{
     env, fs,
     io::{self, Write},
@@ -18,7 +17,7 @@ fn directory() -> Result<PathBuf, String> {
         .ok_or_else(|| "找不到存档目录".into())
 }
 
-/// 体素世界的存档目录，与旧工场存档分开。设了 `MW_NO_SAVE` 时不存档。
+/// 体素世界的存档目录。设了 `MW_NO_SAVE` 时不存档。
 pub fn voxel_world_dir() -> Option<PathBuf> {
     if env::var_os("MW_NO_SAVE").is_some() {
         return None;
@@ -36,11 +35,6 @@ fn write(dir: PathBuf, name: &str, contents: &str) -> io::Result<()> {
     fs::rename(temp, dir.join(format!("{name}.json")))
 }
 
-pub fn save(w: &World) -> Result<(), String> {
-    write(directory()?, "workshop", &w.save())
-        .map_err(|_| "保存失败，请检查磁盘空间和目录权限".into())
-}
-
 /// 体素世界里的玩家物品和游戏模式，放在体素世界存档目录里。没有存档目录时不存。
 pub fn save_voxel_player(text: &str) -> Result<(), String> {
     match voxel_world_dir() {
@@ -51,22 +45,6 @@ pub fn save_voxel_player(text: &str) -> Result<(), String> {
 
 pub fn load_voxel_player() -> Option<String> {
     fs::read_to_string(voxel_world_dir()?.join("player.json")).ok()
-}
-
-/// 玩家物品和游戏模式，与工场存档分开存放。
-pub fn save_player(text: &str) -> Result<(), String> {
-    write(directory()?, "player", text).map_err(|_| "保存背包失败".into())
-}
-
-/// 没有玩家存档时返回 `None`，旧存档照常能读。
-pub fn load_player() -> Option<String> {
-    fs::read_to_string(directory().ok()?.join("player.json")).ok()
-}
-
-pub fn load() -> Result<World, String> {
-    let text = fs::read_to_string(directory()?.join("workshop.json"))
-        .map_err(|_| "找不到存档或无法读取".to_string())?;
-    World::restore(&text)
 }
 
 /// 设置文件缺失或损坏时返回默认值，并在后者时把原因交给调用方记录。

@@ -3,8 +3,8 @@
 //! 本模块只连接世界和 [`Factory`]。机器界面、背包和存档各有自己的包，
 //! 通过 [`Industry::with_machine`] 与 [`Dropped`] 这两个小接口交换数据。
 
-use crate::wells::Wells;
 use crate::pipes::Pipes;
+use crate::wells::Wells;
 use mw_content::Content;
 use mw_items::{builtin, ItemRegistry, RecipeRegistry};
 use mw_machine::{Dropped, Factory, Machine, Plant};
