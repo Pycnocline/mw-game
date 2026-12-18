@@ -6,6 +6,15 @@ use crate::snapshot::{light_world, Snapshot};
 use mw_world::{apply_region, compute_region};
 
 impl ChunkStreamer {
+    /// 取走自上次以来改过的已加载区块的副本，供定时存档。区块仍留在世界里。
+    pub fn take_modified(&mut self) -> Vec<(ChunkPos, Chunk)> {
+        let list = self.world.take_modified();
+        let world = &self.world;
+        list.into_iter()
+            .filter_map(|p| world.chunk(p).map(|c| (p, c.clone())))
+            .collect()
+    }
+
     pub(super) fn center_block(&self) -> BlockPos {
         self.center.origin()
     }

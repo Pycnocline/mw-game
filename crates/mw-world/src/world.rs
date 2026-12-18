@@ -47,6 +47,7 @@ pub struct World {
     light: HashMap<ChunkPos, LightData>,
     light_dirty: BTreeSet<ChunkPos>,
     light_rev: HashMap<ChunkPos, u64>,
+    modified: BTreeSet<ChunkPos>,
     rev_counter: u64,
 }
 
@@ -106,6 +107,7 @@ impl World {
             self.mark_dirty_around(pos);
             self.light_dirty.insert(pos.chunk());
             self.bump_light_revision(pos.chunk());
+            self.modified.insert(pos.chunk());
         }
         Some(old)
     }
@@ -132,6 +134,7 @@ impl World {
         self.dirty.remove(&pos);
         self.light.remove(&pos);
         self.light_rev.remove(&pos);
+        self.modified.remove(&pos);
         self.light_dirty.remove(&pos);
         // 邻居失去这个区块的光，需要重算。
         for f in Face::ALL {
@@ -181,6 +184,17 @@ impl World {
     /// 取走累积的事件。
     pub fn drain_events(&mut self) -> Vec<WorldEvent> {
         std::mem::take(&mut self.events)
+    }
+
+    /// 自上次取走以来被 [`World::set_block`] 改过的已加载区块，供存档用。
+    /// 放入或移出区块不算改动；区块被移出时从集合里去掉，要保存请先取走。
+    pub fn take_modified(&mut self) -> Vec<ChunkPos> {
+        std::mem::take(&mut self.modified).into_iter().collect()
+    }
+
+    /// 区块自上次取走以来是否被改过。
+    pub fn is_modified(&self, pos: ChunkPos) -> bool {
+        self.modified.contains(&pos)
     }
 
     /// 取走需要重建网格的区块，按坐标排序，结果与处理顺序无关。

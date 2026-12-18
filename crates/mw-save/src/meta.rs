@@ -1,0 +1,124 @@
+//! 世界元数据：种子、方块名称表、出生点和生成器记录。纯文本，逐行 `键 值`。
+
+use crate::error::SaveError;
+use mw_world::NameTable;
+use std::collections::BTreeMap;
+
+/// 本程序写出的存档格式版本。
+pub const FORMAT_VERSION: u32 = 1;
+const MAGIC: &str = "mw-world-save";
+
+#[derive(Clone, Debug, PartialEq, Eq, Default)]
+pub struct WorldMeta {
+    pub seed: i64,
+    /// 存档时的方块编号到名称的表。
+    pub names: NameTable,
+    /// 出生点方块坐标。
+    pub spawn: Option<[i64; 3]>,
+    /// 调用方自定的记录，如保底点。值可含任意文字，包括换行。
+    pub records: BTreeMap<String, String>,
+}
+
+fn escape(s: &str) -> String {
+    s.replace('\\', "\\\\")
+        .replace('\n', "\\n")
+        .replace('\r', "\\r")
+}
+
+fn unescape(s: &str) -> String {
+    let mut out = String::new();
+    let mut chars = s.chars();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        match chars.next() {
+            Some('n') => out.push('\n'),
+            Some('r') => out.push('\r'),
+            Some(o) => out.push(o),
+            None => out.push('\\'),
+        }
+    }
+    out
+}
+
+impl WorldMeta {
+    pub fn to_text(&self) -> String {
+        let mut s = format!("{MAGIC} {FORMAT_VERSION}\nseed {}\n", self.seed);
+        if let Some([x, y, z]) = self.spawn {
+            s += &format!("spawn {x} {y} {z}\n");
+        }
+        for (k, v) in &self.records {
+            s += &format!("record {} {}\n", escape(k).replace(' ', "\\ "), escape(v));
+        }
+        s += &format!("names {}\n", self.names.names().len());
+        for n in self.names.names() {
+            s += &format!("{}\n", escape(n));
+        }
+        s
+    }
+
+    pub fn from_text(text: &str) -> Result<Self, SaveError> {
+        let bad = |what: &str| SaveError::Corrupt(format!("元数据：{what}"));
+        let mut lines = text.lines();
+        let head = lines.next().ok_or_else(|| bad("空文件"))?;
+        let version: u32 = head
+            .strip_prefix(MAGIC)
+            .and_then(|v| v.trim().parse().ok())
+            .ok_or_else(|| bad("文件头不对"))?;
+        if version > FORMAT_VERSION {
+            return Err(SaveError::Version(version));
+        }
+        let mut meta = WorldMeta::default();
+        let mut seed = None;
+        while let Some(line) = lines.next() {
+            let (key, rest) = line.split_once(' ').unwrap_or((line, ""));
+            match key {
+                "seed" => seed = Some(rest.trim().parse().map_err(|_| bad("种子"))?),
+                "spawn" => {
+                    let v: Vec<i64> = rest.split(' ').filter_map(|t| t.parse().ok()).collect();
+                    meta.spawn = Some(<[i64; 3]>::try_from(v).map_err(|_| bad("出生点"))?);
+                }
+                "record" => {
+                    let (k, v) = split_record(rest);
+                    meta.records.insert(unescape(&k), unescape(v));
+                }
+                "names" => {
+                    let n: usize = rest.trim().parse().map_err(|_| bad("名称表长度"))?;
+                    let names: Vec<String> = lines.by_ref().take(n).map(unescape).collect();
+                    if names.len() != n {
+                        return Err(bad("名称表不完整"));
+                    }
+                    meta.names = NameTable::from_names(names);
+                }
+                _ => {}
+            }
+        }
+        meta.seed = seed.ok_or_else(|| bad("缺少种子"))?;
+        Ok(meta)
+    }
+}
+
+/// 记录的键里的空格写成 `\ `，第一个未转义的空格分开键和值。
+fn split_record(rest: &str) -> (String, &str) {
+    let mut key = String::new();
+    let mut chars = rest.char_indices();
+    while let Some((i, c)) = chars.next() {
+        match c {
+            '\\' => {
+                key.push('\\');
+                if let Some((_, n)) = chars.next() {
+                    if n != ' ' {
+                        key.push(n);
+                    } else {
+                        key.push(' ');
+                    }
+                }
+            }
+            ' ' => return (key, &rest[i + 1..]),
+            _ => key.push(c),
+        }
+    }
+    (key, "")
+}

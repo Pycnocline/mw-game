@@ -28,6 +28,7 @@ PACKAGES = {
     "mw-ui": ("crates/mw-ui", {"mw-items", "serde", "serde_json"}),
     "mw-world": ("crates/mw-world", set()),
     "mw-worldgen": ("crates/mw-worldgen", {"mw-world"}),
+    "mw-save": ("crates/mw-save", {"mw-world"}),
     "mw-content": ("crates/mw-content", {"mw-machine", "mw-items", "mw-world", "mw-power", "serde", "serde_json"}),
     "mw-machine-ui": ("crates/mw-machine-ui", {"mw-machine", "mw-items", "mw-ui"}),
     "mw-simulator": ("apps/mw-simulator", {"mw-core", "mw-industry", "serde", "serde_json"}),
@@ -48,7 +49,7 @@ PACKAGES = {
         "mw-scene", "mw-graphics", "mw-play", "mw-player", "mw-stream", "mw-world", "mw-uipaint", "mw-ui", "mw-items", "egui", "egui-winit", "winit", "bevy_tasks", "glam", "serde_json",
     }),
 }
-TEST_ONLY = {"mw-factory": {"mw-industry"}, "mw-machine-ui": {"mw-power"}, "mw-stream": {"mw-worldgen"}}
+TEST_ONLY = {"mw-factory": {"mw-industry"}, "mw-machine-ui": {"mw-power"}, "mw-stream": {"mw-worldgen"}, "mw-save": {"mw-worldgen"}}
 CLIENT_RUNTIME = {"mw-graphics", "mw-desktop", "mw-stream", "mw-play", "mw-uipaint"}
 CLIENT_ONLY = CLIENT_RUNTIME | {"mw-scene", "wgpu", "egui", "winit", "ash", "metal", "naga"}
 

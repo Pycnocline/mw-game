@@ -23,6 +23,6 @@ pub mod trees;
 pub use access::{digest, ChunkAccess, Slab};
 pub use generator::{GenCtx, Stage, WorldGen};
 pub use hash::{seed_from_text, GENERATOR_VERSION};
-pub use newworld::{new_world, restore_world, NewWorld};
+pub use newworld::{decode_overrides, encode_overrides, new_world, restore_world, NewWorld};
 pub use palette::Palette;
 pub use spawn::{find_spawn, Reject, Spawn, SpawnFailure, SpawnPreset};

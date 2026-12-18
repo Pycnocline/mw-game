@@ -1,5 +1,6 @@
 mod common;
 use common::{settle, streamer, Shown};
+use mw_world::{BlockAccess, BlockId};
 use mw_world::{BlockPos, ChunkMesher, FaceCullMesher, LightEngine, Registry, AIR};
 use mw_worldgen::Palette;
 
@@ -158,4 +159,40 @@ fn threaded_light_equals_synchronous_relight_of_the_same_chunks() {
             "light differs at {p:?}"
         );
     }
+}
+
+#[test]
+fn edited_chunks_are_handed_back_when_unloaded_and_on_request() {
+    let mut s = streamer(11, 3, 2, 1);
+    let mut shown = Shown::default();
+    settle(&mut s, START, &mut shown);
+    assert!(s.take_modified().is_empty(), "loading alone is not an edit");
+    let spot = BlockPos::new(START.x, START.y - 6, START.z);
+    let other = BlockPos::new(START.x + 16, START.y - 6, START.z);
+    for p in [spot, other] {
+        let now = s.world().block(p).unwrap();
+        let new = if now == BlockId(1) {
+            BlockId(3)
+        } else {
+            BlockId(1)
+        };
+        assert!(s.world_mut().set_block(p, new).is_some());
+    }
+    // 定时存档：取走副本，区块仍在世界里。
+    let saved = s.take_modified();
+    assert_eq!(saved.len(), 2);
+    assert!(s.world().is_loaded(spot.chunk()));
+    // 再改一次，然后走远：被卸载的改动区块必须交还，内容含最新改动。
+    s.world_mut().set_block(spot, BlockId(2));
+    assert!(s.world().is_modified(spot.chunk()));
+    let far = BlockPos::new(START.x + 16 * 40, START.y, START.z);
+    settle(&mut s, far, &mut shown);
+    let back: Vec<_> = shown
+        .evicted
+        .iter()
+        .filter(|(p, _)| *p == spot.chunk())
+        .collect();
+    assert_eq!(back.len(), 1);
+    assert_eq!(back[0].1.get(spot.local()), BlockId(2));
+    assert!(shown.evicted.len() <= 2, "未改动的区块不应交还");
 }

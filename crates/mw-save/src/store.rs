@@ -1,0 +1,164 @@
+//! 区块存储接口与目录存档实现。
+
+use crate::codec::{decode_chunk, encode_chunk};
+use crate::error::SaveError;
+use crate::meta::WorldMeta;
+use crate::region::{self, Entries, RegionPos};
+use mw_world::{BlockId, BlockRegistry, Chunk, ChunkPos, IdRemap, NameTable};
+use std::collections::{BTreeSet, HashMap};
+use std::fs;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+
+/// 改过的区块的存放处。实现可以换成数据库、网络等，调用方只依赖这个接口。
+pub trait ChunkStore {
+    /// 读一个区块。从没存过返回 `None`。
+    fn get(&mut self, pos: ChunkPos) -> Result<Option<Chunk>, SaveError>;
+    /// 写一个区块。立刻能被 `get` 读到，落盘由 [`ChunkStore::flush`] 完成。
+    fn put(&mut self, pos: ChunkPos, chunk: &Chunk);
+    /// 把还没落盘的区块写到存储里。
+    fn flush(&mut self) -> Result<(), SaveError>;
+}
+
+/// 目录存档：`world.txt` 加若干区域文件。区域文件整体改写，先写临时文件再换名。
+pub struct DirStore {
+    dir: PathBuf,
+    meta: WorldMeta,
+    remap: IdRemap,
+    /// 当前编号到存档编号。存档名称表只增不改，新方块追加在末尾。
+    to_saved: Vec<BlockId>,
+    regions: HashMap<RegionPos, Entries>,
+    dirty: BTreeSet<RegionPos>,
+    problems: Vec<String>,
+}
+
+fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let tmp = path.with_extension(format!("tmp{}", std::process::id()));
+    let mut f = fs::File::create(&tmp)?;
+    f.write_all(bytes)?;
+    f.sync_all()?;
+    drop(f);
+    fs::rename(tmp, path)
+}
+
+impl DirStore {
+    /// 新建存档目录并写入元数据。目录里已有存档时报错，不覆盖。
+    pub fn create(
+        dir: impl Into<PathBuf>,
+        registry: &dyn BlockRegistry,
+        mut meta: WorldMeta,
+    ) -> Result<Self, SaveError> {
+        let dir = dir.into();
+        fs::create_dir_all(&dir)?;
+        if dir.join("world.txt").exists() {
+            return Err(SaveError::Corrupt("目录里已有存档".into()));
+        }
+        meta.names = NameTable::default();
+        let store = Self::new(dir, registry, meta);
+        write_atomic(
+            &store.dir.join("world.txt"),
+            store.meta.to_text().as_bytes(),
+        )?;
+        Ok(store)
+    }
+
+    /// 打开已有存档，按名称把存档编号换成 `registry` 的当前编号。
+    pub fn open(dir: impl Into<PathBuf>, registry: &dyn BlockRegistry) -> Result<Self, SaveError> {
+        let dir = dir.into();
+        let text = fs::read_to_string(dir.join("world.txt"))?;
+        let meta = WorldMeta::from_text(&text)?;
+        Ok(Self::new(dir, registry, meta))
+    }
+
+    fn new(dir: PathBuf, registry: &dyn BlockRegistry, mut meta: WorldMeta) -> Self {
+        let remap = meta.names.remap_to(registry);
+        let mut table: Vec<String> = meta.names.names().to_vec();
+        let to_saved = (0..registry.len() as u32)
+            .map(|i| {
+                let name = registry
+                    .def(BlockId(i))
+                    .map_or_else(String::new, |d| d.name.clone());
+                let at = table.iter().position(|n| *n == name).unwrap_or_else(|| {
+                    table.push(name);
+                    table.len() - 1
+                });
+                BlockId(at as u32)
+            })
+            .collect();
+        meta.names = NameTable::from_names(table);
+        DirStore {
+            dir,
+            meta,
+            remap,
+            to_saved,
+            regions: HashMap::new(),
+            dirty: BTreeSet::new(),
+            problems: Vec::new(),
+        }
+    }
+
+    pub fn meta(&self) -> &WorldMeta {
+        &self.meta
+    }
+
+    /// 存档里有、当前注册表里没有的方块名称。这些格子读成空气。
+    pub fn missing_blocks(&self) -> &[String] {
+        self.remap.missing()
+    }
+
+    /// 读档时遇到的损坏文件等问题，供界面提示。损坏的区域文件改名为 `.corrupt` 留存。
+    pub fn problems(&self) -> &[String] {
+        &self.problems
+    }
+
+    /// 改写元数据（出生点、记录）并立即落盘。
+    pub fn update_meta(&mut self, f: impl FnOnce(&mut WorldMeta)) -> Result<(), SaveError> {
+        f(&mut self.meta);
+        write_atomic(&self.dir.join("world.txt"), self.meta.to_text().as_bytes())?;
+        Ok(())
+    }
+
+    fn region(&mut self, r: RegionPos) -> &mut Entries {
+        let (dir, problems) = (&self.dir, &mut self.problems);
+        self.regions.entry(r).or_insert_with(|| {
+            let path = dir.join(region::file_name(r));
+            match fs::read(&path) {
+                Ok(bytes) => region::decode(&bytes).unwrap_or_else(|e| {
+                    problems.push(format!("{}：{e}", region::file_name(r)));
+                    let _ = fs::rename(&path, path.with_extension("corrupt"));
+                    Entries::new()
+                }),
+                Err(_) => Entries::new(),
+            }
+        })
+    }
+}
+
+impl ChunkStore for DirStore {
+    fn get(&mut self, pos: ChunkPos) -> Result<Option<Chunk>, SaveError> {
+        let remap = self.remap.clone();
+        match self.region(region::region_of(pos)).get(&pos) {
+            Some(bytes) => decode_chunk(bytes, &remap).map(Some).inspect_err(|e| {
+                self.problems.push(format!("区块 {pos:?}：{e}"));
+            }),
+            None => Ok(None),
+        }
+    }
+
+    fn put(&mut self, pos: ChunkPos, chunk: &Chunk) {
+        let r = region::region_of(pos);
+        let table = self.to_saved.clone();
+        let to_saved = move |id: BlockId| table.get(id.0 as usize).copied().unwrap_or(id);
+        self.region(r).insert(pos, encode_chunk(chunk, &to_saved));
+        self.dirty.insert(r);
+    }
+
+    fn flush(&mut self) -> Result<(), SaveError> {
+        let dirty = std::mem::take(&mut self.dirty);
+        for r in dirty {
+            let bytes = region::encode(&self.regions[&r]);
+            write_atomic(&self.dir.join(region::file_name(r)), &bytes)?;
+        }
+        self.update_meta(|_| {})
+    }
+}
