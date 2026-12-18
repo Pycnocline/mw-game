@@ -1,0 +1,1510 @@
+{
+  "catalog": "magic",
+  "batch": 1,
+  "sources": [
+    "docs/design/magic/content-coverage-a.md",
+    "docs/design/magic/content-coverage-b.md"
+  ],
+  "entries": [
+    {
+      "file": "content-coverage-a",
+      "section": "12",
+      "listed_as": "base:essence_pump",
+      "ids": [
+        "base:essence_pump"
+      ],
+      "name": "谐质泵",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t1",
+      "role": "装在谐质管道上，沿箭头方向主动推送，每秒至多 20 谐；不改变逐段限速与满仓规则（提议）",
+      "origin": "essence-network-storage",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "12",
+      "listed_as": "base:essence_mirror",
+      "ids": [
+        "base:essence_mirror"
+      ],
+      "name": "谐质镜",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t2",
+      "role": "成对放置，同区 32 格内的两面镜之间视作一段谐质管道，每秒 10 谐，不跨区（提议）",
+      "origin": "remote-interaction-devices",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "12",
+      "listed_as": "base:essence_tank_label",
+      "ids": [
+        "base:essence_tank_label"
+      ],
+      "name": "谐罐标签",
+      "kind": "item",
+      "class": "component",
+      "tier": "t1",
+      "role": "贴在谐罐上锁定只接收一种谐质，防止误灌；清空后可更换（提议）",
+      "origin": "infusion-interface",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "12",
+      "listed_as": "base:essence_tank_linked",
+      "ids": [
+        "base:essence_tank_linked"
+      ],
+      "name": "同频谐罐",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t2",
+      "role": "同区同频码至多 4 罐共享库存，总容量 256 谐，规则同频码共享箱（提议）",
+      "origin": "knowledge-conversion",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "12",
+      "listed_as": "base:essence_import_port",
+      "ids": [
+        "base:essence_import_port"
+      ],
+      "name": "谐质导入口",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t1",
+      "role": "按白名单从相邻谐罐抽入网络，每秒上限 20 谐，可设保留量（提议）",
+      "origin": "essence-network-storage",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "12",
+      "listed_as": "base:essence_export_port",
+      "ids": [
+        "base:essence_export_port"
+      ],
+      "name": "谐质导出口",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t1",
+      "role": "把网络里的谐质放入相邻谐罐直到设定目标量，每秒上限 20 谐（提议）",
+      "origin": "essence-network-storage",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "12",
+      "listed_as": "base:essence_extract_pattern",
+      "ids": [
+        "base:essence_extract_pattern"
+      ],
+      "name": "析谐样板",
+      "kind": "item",
+      "class": "component",
+      "tier": "t3",
+      "role": "记录“对某物品析谐”，网络缺某谐质时自动对库存里的废料下单析谐（提议）",
+      "origin": "essence-network-storage",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "12",
+      "listed_as": "base:essence_terminal_portable",
+      "ids": [
+        "base:essence_terminal_portable"
+      ],
+      "name": "便携谐质终端",
+      "kind": "item",
+      "class": "tool",
+      "tier": "t3",
+      "role": "手持，距存储网络 64 格内可读存量、预览缺口并下单，不耗能（提议）",
+      "origin": "essence-network-storage",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "12",
+      "listed_as": "base:essence_auto_workbench",
+      "ids": [
+        "base:essence_auto_workbench"
+      ],
+      "name": "自动谐工作台",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t2",
+      "role": "按样板自动完成谐工作台配方，谐质取自供给口，缺项暂停并说明（提议）",
+      "origin": "essence-network-storage",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "12",
+      "listed_as": "base:essence_generator_t2",
+      "ids": [
+        "base:essence_generator_t2"
+      ],
+      "name": "谐能发电机 2 级",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t2",
+      "role": "仍只烧“炽”、每谐 4 能量，吞吐提高到每秒至多 6 谐，总能量比不变（提议）",
+      "origin": "essence-power-bridge",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "12",
+      "listed_as": "base:parcel_packer",
+      "ids": [
+        "base:parcel_packer"
+      ],
+      "name": "打包机",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t2",
+      "role": "把设定的一批物品（至多 8 种、每种 64 件）打成 1 个包裹，在管道里只占 1 格（提议）",
+      "origin": "automation-arms",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "12",
+      "listed_as": "base:parcel_unpacker",
+      "ids": [
+        "base:parcel_unpacker"
+      ],
+      "name": "拆包机",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t2",
+      "role": "把包裹还原为原清单物品，输出口满则暂停并保留包裹（提议）",
+      "origin": "automation-arms",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "12",
+      "listed_as": "base:parcel",
+      "ids": [
+        "base:parcel"
+      ],
+      "name": "包裹",
+      "kind": "item",
+      "class": "component",
+      "tier": null,
+      "role": "打包机产物，记录内容清单的数据物品，不可堆叠，不可嵌套（提议）",
+      "origin": "automation-arms",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "13",
+      "listed_as": "base:slow_transmuter",
+      "ids": [
+        "base:slow_transmuter"
+      ],
+      "name": "缓转台",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t1",
+      "role": "无需供电，每 10 秒把相邻 8 格内的一个方块按配方转换一次（如泥土转草地）；配方为数据（提议）",
+      "origin": "ritual-circles",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "13",
+      "listed_as": "base:compost_burner",
+      "ids": [
+        "base:compost_burner"
+      ],
+      "name": "腐料炉",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t1",
+      "role": "烧有机废料，每件 15 能量、每秒至多 1 件；与反应釜争用废料，间距规则同灰渣炉（提议）",
+      "origin": "flower-mana-network",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "13",
+      "listed_as": "base:leaf_burner",
+      "ids": [
+        "base:leaf_burner"
+      ],
+      "name": "落叶炉",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t1",
+      "role": "烧树叶、树苗与枯草，每件 6 能量、每秒至多 2 件；间距规则同灰渣炉（提议）",
+      "origin": "flower-mana-network",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "13",
+      "listed_as": "base:lattice_core",
+      "ids": [
+        "base:lattice_core"
+      ],
+      "name": "元胞阵核",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t3",
+      "role": "在 13×13 平面内按邻居数规则逐代演化活格，存活满 5 代的活格每代产 4 能量；每区至多 1 台（提议）",
+      "origin": "flower-mana-network",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "13",
+      "listed_as": "base:lattice_cell",
+      "ids": [
+        "base:lattice_cell"
+      ],
+      "name": "活格",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t3",
+      "role": "阵内的方块，玩家手摆初始图形，演化中死亡的格自动移除；纯布局玩法，无随机（提议）",
+      "origin": "flower-mana-network",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "13",
+      "listed_as": "base:beam_detector",
+      "ids": [
+        "base:beam_detector"
+      ],
+      "name": "光束探测器",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t1",
+      "role": "贴在光束中继旁，输出该线路当前传输量的 0-15 信号（提议）",
+      "origin": "flower-mana-network",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "13",
+      "listed_as": "base:beam_lens_long",
+      "ids": [
+        "base:beam_lens_long"
+      ],
+      "name": "远射透镜",
+      "kind": "item",
+      "class": "component",
+      "tier": "t2",
+      "role": "装入光束中继，每段最长由 12 格改为 24 格，损耗由 1/20 改为 1/10（提议）",
+      "origin": "flower-mana-network",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "13",
+      "listed_as": "base:beam_sink",
+      "ids": [
+        "base:beam_sink"
+      ],
+      "name": "光束泄放口",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t1",
+      "role": "吞掉线路末端多余的能量，避免回堵，不产生任何效果（提议）",
+      "origin": "flower-mana-network",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "13",
+      "listed_as": "base:beam_turntable",
+      "ids": [
+        "base:beam_turntable"
+      ],
+      "name": "光束转台",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t2",
+      "role": "每收到一次信号脉冲，把所载中继转 22.5 度，用于自动切换线路（提议）",
+      "origin": "flower-mana-network",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "13",
+      "listed_as": "base:relay_reader",
+      "ids": [
+        "base:relay_reader"
+      ],
+      "name": "中继读数口",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t2",
+      "role": "绑定设备某面，输出其内部库存占比的 0-15 信号，供贴不上比较器的设备使用（提议）",
+      "origin": "remote-interaction-devices",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "13",
+      "listed_as": "base:crafting_crate",
+      "ids": [
+        "base:crafting_crate"
+      ],
+      "name": "自动合成箱",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t2",
+      "role": "3×3 配方格加输出格，材料齐备即合成，只做已解锁的有序配方，不含谐质配方（提议）",
+      "origin": "automation-arms",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "13",
+      "listed_as": "base:stasis_crate",
+      "ids": [
+        "base:stasis_crate"
+      ],
+      "name": "保鲜箱",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t2",
+      "role": "27 格，箱内物品不腐烂不变质；放入的食物不能被反应釜自动取用，需手动取出（提议）",
+      "origin": "life-essence-altar",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "13",
+      "listed_as": "base:life_altar_portable",
+      "ids": [
+        "base:life_altar_portable"
+      ],
+      "name": "便携祭坛",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t2",
+      "role": "小型灌注装置，储量 2,000 毫升、灌注每秒 10 毫升，无符文位，可整体搬运（提议）",
+      "origin": "life-essence-altar",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "13",
+      "listed_as": "base:herb_distillery",
+      "ids": [
+        "base:herb_distillery"
+      ],
+      "name": "药草蒸馏器",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t2",
+      "role": "2 束药草加 100 毫升水蒸成 1 份药草精，每次 8 秒、每秒 8 能（提议）",
+      "origin": "ritual-circles",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "13",
+      "listed_as": "base:clay_jar",
+      "ids": [
+        "base:clay_jar"
+      ],
+      "name": "陶罐",
+      "kind": "item",
+      "class": "component",
+      "tier": "t0",
+      "role": "手工烧成，装 1,000 毫升一种液体，首件阶段暂存水与生质（提议）",
+      "origin": "life-essence-altar",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "13",
+      "listed_as": "base:mortar_pestle",
+      "ids": [
+        "base:mortar_pestle"
+      ],
+      "name": "研钵",
+      "kind": "item",
+      "class": "tool",
+      "tier": "t0",
+      "role": "手持，把药草束或晶体碾成谐粉，不耗能，效率低于机器（提议）",
+      "origin": "essence-research",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "13",
+      "listed_as": "base:ritual_planner",
+      "ids": [
+        "base:ritual_planner"
+      ],
+      "name": "法阵规划杖",
+      "kind": "item",
+      "class": "tool",
+      "tier": "t1",
+      "role": "手持，选半径后在地面投影刻线位置与缺项，不放置方块（提议）",
+      "origin": "ritual-circles",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "13",
+      "listed_as": "base:node_tuner_cap",
+      "ids": [
+        "base:node_tuner_cap"
+      ],
+      "name": "容量调谐件",
+      "kind": "item",
+      "class": "component",
+      "tier": "t3",
+      "role": "插入谐场核基座，该核改为上限 +800、恢复 +1，替换原加成（提议）",
+      "origin": "node-crafting",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "13",
+      "listed_as": "base:node_tuner_regen",
+      "ids": [
+        "base:node_tuner_regen"
+      ],
+      "name": "恢复调谐件",
+      "kind": "item",
+      "class": "component",
+      "tier": "t3",
+      "role": "插入谐场核基座，该核改为上限 +200、恢复 +6，替换原加成（提议）",
+      "origin": "node-crafting",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "13",
+      "listed_as": "base:temp_platform",
+      "ids": [
+        "base:temp_platform"
+      ],
+      "name": "谐台踏板",
+      "kind": "item",
+      "class": "tool",
+      "tier": "t2",
+      "role": "手持放置一块半透明踏板，存在 60 秒后消失，每次耗 1 流（提议）",
+      "origin": "remote-interaction-devices",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "14",
+      "listed_as": "base:area_grower",
+      "ids": [
+        "base:area_grower"
+      ],
+      "name": "区域催长装置",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t2",
+      "role": "范围内每 10 秒随机让 1 株作物推进 1 个生长阶段，每次从生质账户扣 3 毫升（提议）",
+      "origin": "life-essence-altar",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "14",
+      "listed_as": "base:area_placer",
+      "ids": [
+        "base:area_placer"
+      ],
+      "name": "区域放置装置",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t3",
+      "role": "从相邻容器取方块，按预设卡在 9×9×9 范围内补缺，缺料暂停（提议）",
+      "origin": "life-essence-altar",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "14",
+      "listed_as": "base:area_leveler",
+      "ids": [
+        "base:area_leveler"
+      ],
+      "name": "区域整地装置",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t3",
+      "role": "按设定高度整平范围内地形，多余方块进容器，缺料暂停并说明（提议）",
+      "origin": "life-essence-altar",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "14",
+      "listed_as": "base:ritual_clear",
+      "ids": [
+        "base:ritual_clear"
+      ],
+      "name": "仪式：晴空",
+      "kind": "data",
+      "class": "rule",
+      "tier": "t1",
+      "role": "一阶；范围内 10 分钟无降水，只作用于范围；仪式配方数据而非物品（提议）",
+      "origin": "ritual-circles",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "14",
+      "listed_as": "base:ritual_timber",
+      "ids": [
+        "base:ritual_timber"
+      ],
+      "name": "仪式：伐林",
+      "kind": "data",
+      "class": "rule",
+      "tier": "t2",
+      "role": "二阶；范围内成熟树木一次性采伐成原木并回种树苗；仪式配方数据而非物品（提议）",
+      "origin": "ritual-circles",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "14",
+      "listed_as": "base:life_altar_rune_orb",
+      "ids": [
+        "base:life_altar_rune_orb"
+      ],
+      "name": "宝珠符文",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t3",
+      "role": "生质账户上限每枚 +10%，至多 4 枚生效（提议）",
+      "origin": "life-essence-altar",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "15",
+      "listed_as": "base:harmony_guide",
+      "ids": [
+        "base:harmony_guide"
+      ],
+      "name": "谐学图鉴",
+      "kind": "item",
+      "class": "component",
+      "tier": "t0",
+      "role": "手持图鉴，按已登记样本与已解锁研究显示条目、玩法教程与缺口提示（提议）",
+      "origin": "essence-research",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "15",
+      "listed_as": "base:research_essence_transport",
+      "ids": [
+        "base:research_essence_transport"
+      ],
+      "name": "研究项：谐质传输",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁谐质泵、谐质镜、导入口、导出口、谐罐标签、同频谐罐（数据标识）",
+      "origin": "essence-research",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "15",
+      "listed_as": "base:research_craft_auto",
+      "ids": [
+        "base:research_craft_auto"
+      ],
+      "name": "研究项：自动合成",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁自动谐工作台、自动合成箱、打包机、拆包机、析谐样板、便携终端（数据标识）",
+      "origin": "essence-research",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "15",
+      "listed_as": "base:research_field_tune",
+      "ids": [
+        "base:research_field_tune"
+      ],
+      "name": "研究项：谐场调谐",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁容量与恢复调谐件、第二级谐能发电机（数据标识）",
+      "origin": "essence-research",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "15",
+      "listed_as": "base:research_lattice",
+      "ids": [
+        "base:research_lattice"
+      ],
+      "name": "研究项：元胞发电",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁元胞阵核与活格、腐料炉、落叶炉、缓转台（数据标识）",
+      "origin": "essence-research",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "15",
+      "listed_as": "base:research_alloy",
+      "ids": [
+        "base:research_alloy"
+      ],
+      "name": "研究项：谐合金",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁谐合金锭、谐金线与谐金布、多用工具（数据标识）",
+      "origin": "essence-research",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "15",
+      "listed_as": "base:research_harmony_wood",
+      "ids": [
+        "base:research_harmony_wood"
+      ],
+      "name": "研究项：谐木与谐植",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁谐木、谐植种子、谐肥与研钵之外的进阶配方（数据标识）",
+      "origin": "essence-research",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "15",
+      "listed_as": "base:research_sigil",
+      "ids": [
+        "base:research_sigil"
+      ],
+      "name": "研究项：生质刻印",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁六种刻印、便携祭坛、宝珠符文（数据标识）",
+      "origin": "essence-research",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "15",
+      "listed_as": "base:research_area_adv",
+      "ids": [
+        "base:research_area_adv"
+      ],
+      "name": "研究项：区域装置进阶",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁区域催长、放置、整地装置与晴空、伐林仪式、法阵规划杖（数据标识）",
+      "origin": "essence-research",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "15",
+      "listed_as": "base:research_distill",
+      "ids": [
+        "base:research_distill"
+      ],
+      "name": "研究项：药草蒸馏",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁药草蒸馏器、药草精与新增熬釜基料（数据标识）",
+      "origin": "essence-research",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "15",
+      "listed_as": "base:research_tool_adv",
+      "ids": [
+        "base:research_tool_adv"
+      ],
+      "name": "研究项：野外进阶",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁新增棒头、护甲与工具模块、收纳袋、护符（数据标识）",
+      "origin": "essence-research",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "15",
+      "listed_as": "base:milestone_first_extract",
+      "ids": [
+        "base:milestone_first_extract"
+      ],
+      "name": "里程碑：首次析谐",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "首次析出谐谱，解锁图鉴首页条目（数据标识，提议）",
+      "origin": "essence-research",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "15",
+      "listed_as": "base:milestone_first_infuse",
+      "ids": [
+        "base:milestone_first_infuse"
+      ],
+      "name": "里程碑：首件注谐",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "完成第一件注谐产物（数据标识，提议）",
+      "origin": "essence-research",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "15",
+      "listed_as": "base:milestone_first_wand",
+      "ids": [
+        "base:milestone_first_wand"
+      ],
+      "name": "里程碑：首根谐导棒",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "装配出第一根谐导棒（数据标识，提议）",
+      "origin": "essence-research",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "15",
+      "listed_as": "base:milestone_network",
+      "ids": [
+        "base:milestone_network"
+      ],
+      "name": "里程碑：谐质联网",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "第一次把谐质并入存储网络并完成一单（数据标识，提议）",
+      "origin": "essence-research",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "15",
+      "listed_as": "base:milestone_field_core",
+      "ids": [
+        "base:milestone_field_core"
+      ],
+      "name": "里程碑：造核",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "放置第一个谐场核（数据标识，提议）",
+      "origin": "essence-research",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "15",
+      "listed_as": "base:milestone_altar",
+      "ids": [
+        "base:milestone_altar"
+      ],
+      "name": "里程碑：祭坛启用",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "完成第一次生质灌注（数据标识，提议）",
+      "origin": "essence-research",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "15",
+      "listed_as": "base:milestone_ritual",
+      "ids": [
+        "base:milestone_ritual"
+      ],
+      "name": "里程碑：首场仪式",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "完成第一场仪式（数据标识，提议）",
+      "origin": "essence-research",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-a",
+      "section": "15",
+      "listed_as": "base:milestone_stable_run",
+      "ids": [
+        "base:milestone_stable_run"
+      ],
+      "name": "里程碑：稳定运转",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "任一注谐台连续 10 小时无失稳计数（数据标识，提议）",
+      "origin": "essence-research",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "16",
+      "listed_as": "base:sigil_haste",
+      "ids": [
+        "base:sigil_haste"
+      ],
+      "name": "速采刻印",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "手持启用，从生质账户每秒扣 2 毫升，采掘速度 +20%，账户不足自动关闭（提议）",
+      "origin": "life-essence-altar",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "16",
+      "listed_as": "base:sigil_compress",
+      "ids": [
+        "base:sigil_compress"
+      ],
+      "name": "压缩刻印",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "点击一次把背包里 9 个同种可压缩物压成方块，每次扣 1 毫升（提议）",
+      "origin": "life-essence-altar",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "16",
+      "listed_as": "base:sigil_light",
+      "ids": [
+        "base:sigil_light"
+      ],
+      "name": "照明刻印",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "点击放置或回收一个照明点，每次扣 1 毫升（提议）",
+      "origin": "life-essence-altar",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "16",
+      "listed_as": "base:sigil_grow",
+      "ids": [
+        "base:sigil_grow"
+      ],
+      "name": "催长刻印",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "点击作物使其推进 1 个生长阶段，每次扣 5 毫升（提议）",
+      "origin": "life-essence-altar",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "16",
+      "listed_as": "base:sigil_water",
+      "ids": [
+        "base:sigil_water"
+      ],
+      "name": "注水刻印",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "点击放置或收回 1 格水源，每次扣 2 毫升，高温区内不可用（提议）",
+      "origin": "life-essence-altar",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "16",
+      "listed_as": "base:sigil_swim",
+      "ids": [
+        "base:sigil_swim"
+      ],
+      "name": "水行刻印",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "水中移动速度 +50%，每秒扣 1 毫升，上岸自动停止（提议）",
+      "origin": "life-essence-gear",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "16",
+      "listed_as": "base:charm_shield",
+      "ids": [
+        "base:charm_shield"
+      ],
+      "name": "谐盾护符",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t3",
+      "role": "吸收 20 点伤害后失效，脱战 30 秒回满，不耗谐质（提议）",
+      "origin": "body-augment-slots",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "16",
+      "listed_as": "base:charm_nourish",
+      "ids": [
+        "base:charm_nourish"
+      ],
+      "name": "滋养护符",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "饥饿值低于一半时自动食用背包里指定的食物，每 10 秒至多 1 次（提议）",
+      "origin": "body-augment-slots",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "16",
+      "listed_as": "base:charm_reach",
+      "ids": [
+        "base:charm_reach"
+      ],
+      "name": "远伸护符",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "方块交互距离 +2 格，可在界面关闭（提议）",
+      "origin": "body-augment-slots",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "16",
+      "listed_as": "base:bag_pouch",
+      "ids": [
+        "base:bag_pouch"
+      ],
+      "name": "随身收纳袋",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "27 格个人库存，随身携带，不与背包合并（提议）",
+      "origin": "body-augment-slots",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "16",
+      "listed_as": "base:bag_linked",
+      "ids": [
+        "base:bag_linked"
+      ],
+      "name": "同频背包",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t3",
+      "role": "手持打开，与同频码的频码共享箱共用 27 格库存（提议）",
+      "origin": "knowledge-conversion",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "16",
+      "listed_as": "base:bag_single",
+      "ids": [
+        "base:bag_single"
+      ],
+      "name": "单品囊",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t3",
+      "role": "只存一种方块，至多 4,096 个，手持直接放置（提议）",
+      "origin": "body-augment-slots",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "16",
+      "listed_as": "base:wand_focus_light",
+      "ids": [
+        "base:wand_focus_light"
+      ],
+      "name": "照明棒头",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "点击放置可回收的光源，可染色，耗流 1（提议）",
+      "origin": "wand-industrial-assembly",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "16",
+      "listed_as": "base:wand_focus_swap",
+      "ids": [
+        "base:wand_focus_swap"
+      ],
+      "name": "换位棒头",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "把点击的相连同种方块（至多 9 个）换成背包中的另一种，耗刚 2，原方块入背包（提议）",
+      "origin": "wand-industrial-assembly",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "16",
+      "listed_as": "base:wand_focus_fill",
+      "ids": [
+        "base:wand_focus_fill"
+      ],
+      "name": "铺设棒头",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t3",
+      "role": "在点击面铺一块 3×3、取自背包的同种方块，耗流 3（提议）",
+      "origin": "wand-industrial-assembly",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "16",
+      "listed_as": "base:module_fell",
+      "ids": [
+        "base:module_fell"
+      ],
+      "name": "工具模块：伐木",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t3",
+      "role": "斧专用，相连原木最多 32 块一并采伐，每块多耗 1 点耐久（提议）",
+      "origin": "enchantment-overcharge",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "16",
+      "listed_as": "base:module_survey",
+      "ids": [
+        "base:module_survey"
+      ],
+      "name": "护甲模块：勘测",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "头盔专用，显示所视方块的谐谱与所在区谐场值，不耗能（提议）",
+      "origin": "enchantment-overcharge",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "16",
+      "listed_as": "base:module_step",
+      "ids": [
+        "base:module_step"
+      ],
+      "name": "护甲模块：踏阶",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "靴子专用，自动跨上 1 格高的台阶（提议）",
+      "origin": "enchantment-overcharge",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "16",
+      "listed_as": "base:module_spring",
+      "ids": [
+        "base:module_spring"
+      ],
+      "name": "护甲模块：弹跳",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "靴子专用，跳跃高度 +50%，可与缓冲同装（提议）",
+      "origin": "enchantment-overcharge",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "16",
+      "listed_as": "base:module_tread",
+      "ids": [
+        "base:module_tread"
+      ],
+      "name": "护甲模块：稳行",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "靴子专用，不受冰面打滑与泥沼减速影响（提议）",
+      "origin": "enchantment-overcharge",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "16",
+      "listed_as": "base:multi_tool_t3",
+      "ids": [
+        "base:multi_tool_t3"
+      ],
+      "name": "谐能多用工具 三级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t3",
+      "role": "一件工具切换镐、斧、铲、锄四种形态，耐久 1,500，2 个工具模块位（提议）",
+      "origin": "enchantment-overcharge",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "17",
+      "listed_as": "base:harmony_alloy_ingot",
+      "ids": [
+        "base:harmony_alloy_ingot"
+      ],
+      "name": "谐合金锭",
+      "kind": "item",
+      "class": "component",
+      "tier": "t2",
+      "role": "注谐产物，稳定度 60，清单为韧 12、铸 12，主材为钢锭；谐织盔甲二三级与棒头的进阶材料（提议）",
+      "origin": "corruption-tier-gear",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "17",
+      "listed_as": "base:harmony_alloy_block",
+      "ids": [
+        "base:harmony_alloy_block"
+      ],
+      "name": "谐合金块",
+      "kind": "block",
+      "class": "resource",
+      "tier": "t2",
+      "role": "9 锭压成，可拆回，纯建材与存放（提议）",
+      "origin": "corruption-tier-gear",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "17",
+      "listed_as": "base:thread_alloy",
+      "ids": [
+        "base:thread_alloy"
+      ],
+      "name": "谐金线",
+      "kind": "item",
+      "class": "component",
+      "tier": "t2",
+      "role": "纱与谐合金锭在纺纱机加工，工装二三级与护符的用料（提议）",
+      "origin": "fiber-weaving-equipment",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "17",
+      "listed_as": "base:cloth_alloy",
+      "ids": [
+        "base:cloth_alloy"
+      ],
+      "name": "谐金布",
+      "kind": "item",
+      "class": "component",
+      "tier": "t2",
+      "role": "6 卷谐金线织成 1 匹，织布机加工（提议）",
+      "origin": "fiber-weaving-equipment",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "17",
+      "listed_as": "base:harmony_wood_log",
+      "ids": [
+        "base:harmony_wood_log"
+      ],
+      "name": "谐木原木",
+      "kind": "block",
+      "class": "resource",
+      "tier": "t1",
+      "role": "谐木树的原木，只在谐场当前值不低于上限 25% 的区正常生长（提议）",
+      "origin": "essence-research",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "17",
+      "listed_as": "base:harmony_wood_planks",
+      "ids": [
+        "base:harmony_wood_planks"
+      ],
+      "name": "谐木板",
+      "kind": "block",
+      "class": "resource",
+      "tier": "t1",
+      "role": "谐木加工的板材，可染色，建材与棒身用料（提议）",
+      "origin": "essence-research",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "17",
+      "listed_as": "base:harmony_wood_sapling",
+      "ids": [
+        "base:harmony_wood_sapling"
+      ],
+      "name": "谐木树苗",
+      "kind": "item",
+      "class": "component",
+      "tier": "t1",
+      "role": "谐木原木与谐粉合成，成熟约 8 分钟，每棵成树掉落 1 份谐粉（提议）",
+      "origin": "essence-research",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "17",
+      "listed_as": "base:wand_shaft_wood",
+      "ids": [
+        "base:wand_shaft_wood"
+      ],
+      "name": "谐导棒棒身（谐木）",
+      "kind": "item",
+      "class": "component",
+      "tier": "t0-t3",
+      "role": "车床加工，只影响外观与耐久，同其他棒身（提议）",
+      "origin": "wand-industrial-assembly",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "17",
+      "listed_as": "base:crop_seed_rigid",
+      "ids": [
+        "base:crop_seed_rigid"
+      ],
+      "name": "谐植种子：刚",
+      "kind": "item",
+      "class": "component",
+      "tier": "t1",
+      "role": "谐场不低于上限 25% 的区生长，约 10 分钟成熟，收获 2 份谐粉与 1 谐刚（提议）",
+      "origin": "essence-research",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "17",
+      "listed_as": "base:crop_seed_flow",
+      "ids": [
+        "base:crop_seed_flow"
+      ],
+      "name": "谐植种子：流",
+      "kind": "item",
+      "class": "component",
+      "tier": "t1",
+      "role": "同上，收获 1 谐流（提议）",
+      "origin": "essence-research",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "17",
+      "listed_as": "base:crop_seed_blaze",
+      "ids": [
+        "base:crop_seed_blaze"
+      ],
+      "name": "谐植种子：炽",
+      "kind": "item",
+      "class": "component",
+      "tier": "t1",
+      "role": "同上，收获 1 谐炽（提议）",
+      "origin": "essence-research",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "17",
+      "listed_as": "base:crop_seed_decay",
+      "ids": [
+        "base:crop_seed_decay"
+      ],
+      "name": "谐植种子：蚀",
+      "kind": "item",
+      "class": "component",
+      "tier": "t1",
+      "role": "同上，收获 1 谐蚀（提议）",
+      "origin": "essence-research",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "17",
+      "listed_as": "base:replicate_template",
+      "ids": [
+        "base:replicate_template"
+      ],
+      "name": "复制模板卡",
+      "kind": "item",
+      "class": "component",
+      "tier": "t2",
+      "role": "写入一种目标物品，复制舱按模板取料，免去手工放样本，仍耗 2 倍谐谱（提议）",
+      "origin": "sample-replication",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "17",
+      "listed_as": "base:herb_extract",
+      "ids": [
+        "base:herb_extract"
+      ],
+      "name": "药草精",
+      "kind": "item",
+      "class": "component",
+      "tier": "t2",
+      "role": "蒸馏所得，可顶替熬釜 2 束药草，只占 1 点容量（提议）",
+      "origin": "ritual-circles",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "17",
+      "listed_as": "base:harmony_fertilizer",
+      "ids": [
+        "base:harmony_fertilizer"
+      ],
+      "name": "谐肥",
+      "kind": "item",
+      "class": "component",
+      "tier": "t1",
+      "role": "谐粉加有机废料制成，施于作物一次推进 1 个生长阶段（提议）",
+      "origin": "ritual-circles",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "18",
+      "listed_as": "base:brew_base_breath",
+      "ids": [
+        "base:brew_base_breath"
+      ],
+      "name": "熬釜基料：水息",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t1",
+      "role": "占 2 点，药效为水下呼吸时长 ×2（提议）",
+      "origin": "ritual-circles",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "18",
+      "listed_as": "base:brew_base_heat",
+      "ids": [
+        "base:brew_base_heat"
+      ],
+      "name": "熬釜基料：耐热",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t1",
+      "role": "占 2 点，药效为高温区停留时长 ×2（提议）",
+      "origin": "ritual-circles",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "18",
+      "listed_as": "base:brew_base_carry",
+      "ids": [
+        "base:brew_base_carry"
+      ],
+      "name": "熬釜基料：负重",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t1",
+      "role": "占 2 点，药效为负重上限 +25%（提议）",
+      "origin": "ritual-circles",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "18",
+      "listed_as": "base:potion_breath",
+      "ids": [
+        "base:potion_breath"
+      ],
+      "name": "水息药剂",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t1",
+      "role": "熬釜产出的效率类药剂（提议）",
+      "origin": "ritual-circles",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "18",
+      "listed_as": "base:potion_heat",
+      "ids": [
+        "base:potion_heat"
+      ],
+      "name": "耐热药剂",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t1",
+      "role": "熬釜产出的效率类药剂（提议）",
+      "origin": "ritual-circles",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage-b",
+      "section": "18",
+      "listed_as": "base:potion_carry",
+      "ids": [
+        "base:potion_carry"
+      ],
+      "name": "负重药剂",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t1",
+      "role": "熬釜产出的效率类药剂（提议）",
+      "origin": "ritual-circles",
+      "phase": "later"
+    }
+  ]
+}

@@ -1,0 +1,1449 @@
+{
+  "catalog": "magic",
+  "batch": 4,
+  "sources": [
+    "docs/design/magic/content-knowledge.md"
+  ],
+  "entries": [
+    {
+      "file": "content-knowledge",
+      "section": "6",
+      "listed_as": "base:harmony_scanner",
+      "ids": [
+        "base:harmony_scanner"
+      ],
+      "name": "谐谱读取仪",
+      "kind": "item",
+      "class": "component",
+      "tier": "t1",
+      "role": "手持，显示物品或方块的谐谱与来源配方",
+      "origin": "essence-research",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "6",
+      "listed_as": "base:research_log",
+      "ids": [
+        "base:research_log"
+      ],
+      "name": "研究笔记",
+      "kind": "item",
+      "class": "component",
+      "tier": "t1",
+      "role": "记录已登记样本与待解锁研究，团队共享",
+      "origin": "essence-research",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "6",
+      "listed_as": "base:research_essence_basic",
+      "ids": [
+        "base:research_essence_basic"
+      ],
+      "name": "研究项：谐质基础",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁谐锅、析谐炉、谐罐（数据标识）",
+      "origin": "essence-research",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "6",
+      "listed_as": "base:research_infusion_basic",
+      "ids": [
+        "base:research_infusion_basic"
+      ],
+      "name": "研究项：注谐入门",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁注谐台与稳定度规则（数据标识）",
+      "origin": "essence-research",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "6",
+      "listed_as": "base:research_field_basic",
+      "ids": [
+        "base:research_field_basic"
+      ],
+      "name": "研究项：谐场勘测",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁谐场塔与读数牌（数据标识）",
+      "origin": "essence-research",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "6",
+      "listed_as": "base:research_network_link",
+      "ids": [
+        "base:research_network_link"
+      ],
+      "name": "研究项：谐质联网",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁谐质元件、供给口（数据标识）",
+      "origin": "essence-research",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "6",
+      "listed_as": "base:research_automation_arm",
+      "ids": [
+        "base:research_automation_arm"
+      ],
+      "name": "研究项：注谐自动化",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁机械臂（数据标识）",
+      "origin": "essence-research",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "6",
+      "listed_as": "base:research_node_craft",
+      "ids": [
+        "base:research_node_craft"
+      ],
+      "name": "研究项：谐场核制造",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁谐场核（数据标识）",
+      "origin": "essence-research",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "6",
+      "listed_as": "base:research_life_altar",
+      "ids": [
+        "base:research_life_altar"
+      ],
+      "name": "研究项：生质灌注",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁祭坛与反应釜（数据标识）",
+      "origin": "essence-research",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "6",
+      "listed_as": "base:research_ritual_basic",
+      "ids": [
+        "base:research_ritual_basic"
+      ],
+      "name": "研究项：环境仪式",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁环境祭台、法阵、熬釜（数据标识）",
+      "origin": "essence-research",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "6",
+      "listed_as": "base:research_overcharge",
+      "ids": [
+        "base:research_overcharge"
+      ],
+      "name": "研究项：超限强化",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁超限台（数据标识）",
+      "origin": "essence-research",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "6",
+      "listed_as": "base:research_merge_equip",
+      "ids": [
+        "base:research_merge_equip"
+      ],
+      "name": "研究项：装备合并",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁合并台（数据标识）",
+      "origin": "essence-research",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "6",
+      "listed_as": "base:research_augment",
+      "ids": [
+        "base:research_augment"
+      ],
+      "name": "研究项：机体改装",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁改装舱（数据标识）",
+      "origin": "essence-research",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "6",
+      "listed_as": "base:research_replicate",
+      "ids": [
+        "base:research_replicate"
+      ],
+      "name": "研究项：样本复制",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁复制舱（数据标识）",
+      "origin": "essence-research",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "6",
+      "listed_as": "base:research_wand_craft",
+      "ids": [
+        "base:research_wand_craft"
+      ],
+      "name": "研究项：谐导棒",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁棒身与端帽（数据标识）",
+      "origin": "essence-research",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "6",
+      "listed_as": "base:research_corrupt_alloy",
+      "ids": [
+        "base:research_corrupt_alloy"
+      ],
+      "name": "研究项：蚀钢冶炼",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁蚀钢与蚀钢工具（数据标识）",
+      "origin": "essence-research",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "6",
+      "listed_as": "base:research_remote_ops",
+      "ids": [
+        "base:research_remote_ops"
+      ],
+      "name": "研究项：远程操作",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁中继口等（数据标识）",
+      "origin": "essence-research",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "6",
+      "listed_as": "base:field_surveyor",
+      "ids": [
+        "base:field_surveyor"
+      ],
+      "name": "谐场勘测仪",
+      "kind": "item",
+      "class": "component",
+      "tier": "t1",
+      "role": "手持，显示所在区与相邻 8 区的谐场当前值、上限与恢复；不耗能（提议）",
+      "origin": "essence-research",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "6",
+      "listed_as": "base:research_weaving",
+      "ids": [
+        "base:research_weaving"
+      ],
+      "name": "研究项：纺织选矿",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁纺纱机、织布机、缝纫台、谐质富集台、染色缸（数据标识）",
+      "origin": "essence-research",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "6",
+      "listed_as": "base:research_knowledge_conv",
+      "ids": [
+        "base:research_knowledge_conv"
+      ],
+      "name": "研究项：知识转化",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁资料机、频码共享箱、恒流水罐（数据标识）",
+      "origin": "knowledge-conversion",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "6",
+      "listed_as": "base:research_signal_ctrl",
+      "ids": [
+        "base:research_signal_ctrl"
+      ],
+      "name": "研究项：谐量信号",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁谐量比较器、滞回开关、需求回传线、失稳指示灯、谐质阀（数据标识）",
+      "origin": "signal-essence-automation",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "6",
+      "listed_as": "base:research_free_essence",
+      "ids": [
+        "base:research_free_essence"
+      ],
+      "name": "研究项：游离谐处置",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁泄放口、稳谐砖压机、衰谐堆（数据标识）",
+      "origin": "warp-events",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "6",
+      "listed_as": "base:research_small_gen",
+      "ids": [
+        "base:research_small_gen"
+      ],
+      "name": "研究项：小型发生器",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁灰渣炉、温差桩、秸秆炉、熔渣堆、光束中继与分流镜（数据标识）",
+      "origin": "flower-mana-network",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "6",
+      "listed_as": "base:research_area_device",
+      "ids": [
+        "base:research_area_device"
+      ],
+      "name": "研究项：区域装置",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁区域收割、种植、吸附、照明、灌溉装置（数据标识）",
+      "origin": "life-essence-altar",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "6",
+      "listed_as": "base:research_ritual_adv",
+      "ids": [
+        "base:research_ritual_adv"
+      ],
+      "name": "研究项：高阶仪式",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁半径 5、7 的法阵，以及二、三阶仪式（数据标识）",
+      "origin": "ritual-circles",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "6",
+      "listed_as": "base:research_trinket",
+      "ids": [
+        "base:research_trinket"
+      ],
+      "name": "研究项：护符",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁护符位与三种护符（数据标识）",
+      "origin": "body-augment-slots",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "6",
+      "listed_as": "base:research_wand_focus",
+      "ids": [
+        "base:research_wand_focus"
+      ],
+      "name": "研究项：棒头",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁棒头位与三种棒头（数据标识）",
+      "origin": "wand-industrial-assembly",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "6",
+      "listed_as": "base:research_module_adv",
+      "ids": [
+        "base:research_module_adv"
+      ],
+      "name": "研究项：进阶模块",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "解锁丰采、自熔、精取、谐修与护甲模块（数据标识）",
+      "origin": "enchantment-overcharge",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "8",
+      "listed_as": "base:module_speed",
+      "ids": [
+        "base:module_speed"
+      ],
+      "name": "工具模块：采掘速度",
+      "kind": "item",
+      "class": "component",
+      "tier": "t1-t3",
+      "role": "普通上限 3 级，另可超限至多 2 级",
+      "origin": "enchantment-overcharge",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "8",
+      "listed_as": "base:module_range",
+      "ids": [
+        "base:module_range"
+      ],
+      "name": "工具模块：范围",
+      "kind": "item",
+      "class": "component",
+      "tier": "t1-t3",
+      "role": "普通上限 3 级，另可超限至多 2 级",
+      "origin": "enchantment-overcharge",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "8",
+      "listed_as": "base:module_save",
+      "ids": [
+        "base:module_save"
+      ],
+      "name": "工具模块：耐久节省",
+      "kind": "item",
+      "class": "component",
+      "tier": "t1-t3",
+      "role": "普通上限 3 级，另可超限至多 2 级",
+      "origin": "enchantment-overcharge",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "8",
+      "listed_as": "base:overcharge_1",
+      "ids": [
+        "base:overcharge_1"
+      ],
+      "name": "超限一级成本",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "刚 16、炽 16，每工具超限合计不超过 3",
+      "origin": "enchantment-overcharge",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "8",
+      "listed_as": "base:overcharge_2",
+      "ids": [
+        "base:overcharge_2"
+      ],
+      "name": "超限二级成本",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "刚 32、炽 32；拆下返还一半",
+      "origin": "enchantment-overcharge",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "8",
+      "listed_as": "base:module_slot_tool",
+      "ids": [
+        "base:module_slot_tool"
+      ],
+      "name": "工具模块位",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "工具上放模块的位置（数据）",
+      "origin": "enchantment-overcharge",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "8",
+      "listed_as": "base:module_blank",
+      "ids": [
+        "base:module_blank"
+      ],
+      "name": "空白模块",
+      "kind": "item",
+      "class": "component",
+      "tier": "t1-t3",
+      "role": "压机冲压的模块基座，装入后成各类模块",
+      "origin": "enchantment-overcharge",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "8",
+      "listed_as": "base:module_yield",
+      "ids": [
+        "base:module_yield"
+      ],
+      "name": "工具模块：丰采",
+      "kind": "item",
+      "class": "component",
+      "tier": "t2",
+      "role": "每 4 次采掘额外 +1 份产出，确定性、不掷骰；普通上限 2 级，可超限",
+      "origin": "enchantment-overcharge",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "8",
+      "listed_as": "base:module_smelt",
+      "ids": [
+        "base:module_smelt"
+      ],
+      "name": "工具模块：自熔",
+      "kind": "item",
+      "class": "component",
+      "tier": "t2",
+      "role": "采掘所得若有熔炼配方则直接熔成，每次多耗 1 点耐久，不耗燃料（提议）",
+      "origin": "enchantment-overcharge",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "8",
+      "listed_as": "base:module_precise",
+      "ids": [
+        "base:module_precise"
+      ],
+      "name": "工具模块：精取",
+      "kind": "item",
+      "class": "component",
+      "tier": "t2",
+      "role": "按原样取下方块本体，多耗 2 点耐久（提议）",
+      "origin": "enchantment-overcharge",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "8",
+      "listed_as": "base:module_mend",
+      "ids": [
+        "base:module_mend"
+      ],
+      "name": "工具模块：谐修",
+      "kind": "item",
+      "class": "component",
+      "tier": "t3",
+      "role": "背包有谐导棒时，每 30 秒耗刚 1 修复 1 点耐久（提议）",
+      "origin": "enchantment-overcharge",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "8",
+      "listed_as": "base:module_slot_armor",
+      "ids": [
+        "base:module_slot_armor"
+      ],
+      "name": "护甲模块位",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "谐织盔甲上放模块的位置，每件 2 个（数据）",
+      "origin": "enchantment-overcharge",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "8",
+      "listed_as": "base:module_cushion",
+      "ids": [
+        "base:module_cushion"
+      ],
+      "name": "护甲模块：缓冲",
+      "kind": "item",
+      "class": "component",
+      "tier": "t2",
+      "role": "靴子专用，免除摔落伤害（提议）",
+      "origin": "enchantment-overcharge",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "8",
+      "listed_as": "base:module_gill",
+      "ids": [
+        "base:module_gill"
+      ],
+      "name": "护甲模块：水行",
+      "kind": "item",
+      "class": "component",
+      "tier": "t2",
+      "role": "头盔专用，水下呼吸时长 ×3（提议）",
+      "origin": "enchantment-overcharge",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "8",
+      "listed_as": "base:module_pace",
+      "ids": [
+        "base:module_pace"
+      ],
+      "name": "护甲模块：疾行",
+      "kind": "item",
+      "class": "component",
+      "tier": "t2",
+      "role": "护腿专用，步行速度 +10%，不附带负面状态（提议）",
+      "origin": "enchantment-overcharge",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "9",
+      "listed_as": "base:stabilizer_brick",
+      "ids": [
+        "base:stabilizer_brick"
+      ],
+      "name": "稳谐砖",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t2",
+      "role": "投入失稳注谐台，计数清零并恢复开工",
+      "origin": "warp-events",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "9",
+      "listed_as": "base:brew_base_swift",
+      "ids": [
+        "base:brew_base_swift"
+      ],
+      "name": "熬釜基料：速作",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t1",
+      "role": "占 2 点，决定药剂效果种类",
+      "origin": "ritual-circles",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "9",
+      "listed_as": "base:brew_base_light",
+      "ids": [
+        "base:brew_base_light"
+      ],
+      "name": "熬釜基料：轻足",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t1",
+      "role": "占 2 点，决定药剂效果种类",
+      "origin": "ritual-circles",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "9",
+      "listed_as": "base:brew_base_hardy",
+      "ids": [
+        "base:brew_base_hardy"
+      ],
+      "name": "熬釜基料：坚韧",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t1",
+      "role": "占 2 点，决定药剂效果种类",
+      "origin": "ritual-circles",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "9",
+      "listed_as": "base:brew_base_keen",
+      "ids": [
+        "base:brew_base_keen"
+      ],
+      "name": "熬釜基料：明视",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t1",
+      "role": "占 2 点，决定药剂效果种类",
+      "origin": "ritual-circles",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "9",
+      "listed_as": "base:brew_mod_extend",
+      "ids": [
+        "base:brew_mod_extend"
+      ],
+      "name": "熬釜修饰：延时",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t1",
+      "role": "占 1 点，时长 ×2",
+      "origin": "ritual-circles",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "9",
+      "listed_as": "base:brew_mod_amplify",
+      "ids": [
+        "base:brew_mod_amplify"
+      ],
+      "name": "熬釜修饰：增强",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t1",
+      "role": "占 2 点，强度 +1",
+      "origin": "ritual-circles",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "9",
+      "listed_as": "base:brew_mod_spread",
+      "ids": [
+        "base:brew_mod_spread"
+      ],
+      "name": "熬釜修饰：扩散",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t1",
+      "role": "占 2 点，变范围效果",
+      "origin": "ritual-circles",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "9",
+      "listed_as": "base:potion_swift",
+      "ids": [
+        "base:potion_swift"
+      ],
+      "name": "速作药剂",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t1",
+      "role": "熬釜产出的工作效率类药剂",
+      "origin": "ritual-circles",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "9",
+      "listed_as": "base:potion_light",
+      "ids": [
+        "base:potion_light"
+      ],
+      "name": "轻足药剂",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t1",
+      "role": "熬釜产出的工作效率类药剂",
+      "origin": "ritual-circles",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "9",
+      "listed_as": "base:potion_hardy",
+      "ids": [
+        "base:potion_hardy"
+      ],
+      "name": "坚韧药剂",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t1",
+      "role": "熬釜产出的工作效率类药剂",
+      "origin": "ritual-circles",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "9",
+      "listed_as": "base:potion_keen",
+      "ids": [
+        "base:potion_keen"
+      ],
+      "name": "明视药剂",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t1",
+      "role": "熬釜产出的工作效率类药剂",
+      "origin": "ritual-circles",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "9",
+      "listed_as": "base:organic_waste",
+      "ids": [
+        "base:organic_waste"
+      ],
+      "name": "有机废料",
+      "kind": "item",
+      "class": "supply",
+      "tier": null,
+      "role": "腐烂食物、作物残渣等，反应釜原料",
+      "origin": "life-essence-altar",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "9",
+      "listed_as": "base:cleansing_cloth",
+      "ids": [
+        "base:cleansing_cloth"
+      ],
+      "name": "抹净布",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t1",
+      "role": "一次性消耗：清除一台装置上的绑定与频码标记（中继口绑定、共享箱频码、谐场核归属），不清除失稳计数、不返还成本（提议）",
+      "origin": "node-crafting",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "9",
+      "listed_as": "base:repair_paste_infused",
+      "ids": [
+        "base:repair_paste_infused"
+      ],
+      "name": "灌质修复剂",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t2",
+      "role": "工作台修理“待修”工具",
+      "origin": "life-essence-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "9",
+      "listed_as": "base:potion_bottle",
+      "ids": [
+        "base:potion_bottle"
+      ],
+      "name": "药瓶",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t1",
+      "role": "熬釜出药的容器，空瓶可回收；熬釜一次出 1 瓶（提议）",
+      "origin": "ritual-circles",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "9",
+      "listed_as": "base:brew_base_deft",
+      "ids": [
+        "base:brew_base_deft"
+      ],
+      "name": "熬釜基料：巧手",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t1",
+      "role": "占 2 点，药效为手工制作耗时 −20%",
+      "origin": "ritual-circles",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "9",
+      "listed_as": "base:brew_base_forage",
+      "ids": [
+        "base:brew_base_forage"
+      ],
+      "name": "熬釜基料：采集",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t1",
+      "role": "占 2 点，药效为手工采集耗时 −20%",
+      "origin": "ritual-circles",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "9",
+      "listed_as": "base:brew_mod_concentrate",
+      "ids": [
+        "base:brew_mod_concentrate"
+      ],
+      "name": "熬釜修饰：浓缩",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t1",
+      "role": "占 2 点，一次出 2 瓶（提议）",
+      "origin": "ritual-circles",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "9",
+      "listed_as": "base:potion_deft",
+      "ids": [
+        "base:potion_deft"
+      ],
+      "name": "巧手药剂",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t1",
+      "role": "熬釜产出的工作效率类药剂",
+      "origin": "ritual-circles",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "9",
+      "listed_as": "base:potion_forage",
+      "ids": [
+        "base:potion_forage"
+      ],
+      "name": "采集药剂",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t1",
+      "role": "熬釜产出的工作效率类药剂",
+      "origin": "ritual-circles",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "10",
+      "listed_as": "base:stable_core",
+      "ids": [
+        "base:stable_core"
+      ],
+      "name": "稳频元件",
+      "kind": "item",
+      "class": "component",
+      "tier": "t2",
+      "role": "谐场核的主材，也有注谐路线",
+      "origin": "node-crafting",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "10",
+      "listed_as": "base:decay_steel_ingot",
+      "ids": [
+        "base:decay_steel_ingot"
+      ],
+      "name": "蚀钢锭",
+      "kind": "item",
+      "class": "component",
+      "tier": "t3",
+      "role": "注谐产物，稳定度 80，副产游离谐 2",
+      "origin": "corruption-tier-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "10",
+      "listed_as": "base:infused_steel_ingot",
+      "ids": [
+        "base:infused_steel_ingot"
+      ],
+      "name": "灌质钢锭",
+      "kind": "item",
+      "class": "component",
+      "tier": "t2",
+      "role": "1 块钢锭灌注 500 毫升生质",
+      "origin": "life-essence-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "10",
+      "listed_as": "base:ore_cluster_iron",
+      "ids": [
+        "base:ore_cluster_iron"
+      ],
+      "name": "铁矿晶",
+      "kind": "item",
+      "class": "component",
+      "tier": "t2",
+      "role": "1 块矿石加刚 4，粉碎得 3 份矿粉",
+      "origin": "fiber-weaving-equipment",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "10",
+      "listed_as": "base:ore_cluster_copper",
+      "ids": [
+        "base:ore_cluster_copper"
+      ],
+      "name": "铜矿晶",
+      "kind": "item",
+      "class": "component",
+      "tier": "t2",
+      "role": "同上",
+      "origin": "fiber-weaving-equipment",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "10",
+      "listed_as": "base:ore_cluster_tin",
+      "ids": [
+        "base:ore_cluster_tin"
+      ],
+      "name": "锡矿晶",
+      "kind": "item",
+      "class": "component",
+      "tier": "t2",
+      "role": "同上",
+      "origin": "fiber-weaving-equipment",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "10",
+      "listed_as": "base:ore_cluster_lead",
+      "ids": [
+        "base:ore_cluster_lead"
+      ],
+      "name": "铅矿晶",
+      "kind": "item",
+      "class": "component",
+      "tier": "t2",
+      "role": "同上",
+      "origin": "fiber-weaving-equipment",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "10",
+      "listed_as": "base:ore_cluster_gold",
+      "ids": [
+        "base:ore_cluster_gold"
+      ],
+      "name": "金矿晶",
+      "kind": "item",
+      "class": "component",
+      "tier": "t2",
+      "role": "同上",
+      "origin": "fiber-weaving-equipment",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "10",
+      "listed_as": "base:ore_cluster_zinc",
+      "ids": [
+        "base:ore_cluster_zinc"
+      ],
+      "name": "锌矿晶",
+      "kind": "item",
+      "class": "component",
+      "tier": "t2",
+      "role": "同上",
+      "origin": "fiber-weaving-equipment",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "10",
+      "listed_as": "base:ore_cluster_nickel",
+      "ids": [
+        "base:ore_cluster_nickel"
+      ],
+      "name": "镍矿晶",
+      "kind": "item",
+      "class": "component",
+      "tier": "t2",
+      "role": "同上",
+      "origin": "fiber-weaving-equipment",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "10",
+      "listed_as": "base:ore_cluster_silver",
+      "ids": [
+        "base:ore_cluster_silver"
+      ],
+      "name": "银矿晶",
+      "kind": "item",
+      "class": "component",
+      "tier": "t2",
+      "role": "同上",
+      "origin": "fiber-weaving-equipment",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "10",
+      "listed_as": "base:harmony_dust",
+      "ids": [
+        "base:harmony_dust"
+      ],
+      "name": "谐粉",
+      "kind": "item",
+      "class": "component",
+      "tier": "t1",
+      "role": "谐锅与析谐副产的细粉，供熬釜与注谐辅料",
+      "origin": "essence-research",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "10",
+      "listed_as": "base:node_cap",
+      "ids": [
+        "base:node_cap"
+      ],
+      "name": "谐场核基座",
+      "kind": "item",
+      "class": "component",
+      "tier": "t3",
+      "role": "放置谐场核的专用底座",
+      "origin": "node-crafting",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "10",
+      "listed_as": "base:rune_blank",
+      "ids": [
+        "base:rune_blank"
+      ],
+      "name": "空白符文",
+      "kind": "item",
+      "class": "component",
+      "tier": "t2",
+      "role": "雕刻容量或速度符文的坯料",
+      "origin": "life-essence-altar",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "10",
+      "listed_as": "base:herb_bundle",
+      "ids": [
+        "base:herb_bundle"
+      ],
+      "name": "药草束",
+      "kind": "item",
+      "class": "component",
+      "tier": "t1",
+      "role": "农业产出的草药捆，熬釜基料的原料（农业类登记其来源）",
+      "origin": "ritual-circles",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "10",
+      "listed_as": "base:wand_focus_blank",
+      "ids": [
+        "base:wand_focus_blank"
+      ],
+      "name": "空白棒头",
+      "kind": "item",
+      "class": "component",
+      "tier": "t2",
+      "role": "压机冲压的坯料，刻入后成各类棒头",
+      "origin": "wand-industrial-assembly",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "10",
+      "listed_as": "base:resonance_crystal",
+      "ids": [
+        "base:resonance_crystal"
+      ],
+      "name": "共振晶",
+      "kind": "item",
+      "class": "component",
+      "tier": "t2",
+      "role": "注谐产物，稳定度 50，清单为韧 10、铸 10；棒头、护符与高阶注谐的辅料（提议）",
+      "origin": "essence-research",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "11",
+      "listed_as": "base:deco_stone_brick",
+      "ids": [
+        "base:deco_stone_brick"
+      ],
+      "name": "谐纹石砖",
+      "kind": "block",
+      "class": "decor",
+      "tier": "t0",
+      "role": "纯装饰，无功能，同质材可染色",
+      "origin": "ritual-circles",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "11",
+      "listed_as": "base:deco_glass",
+      "ids": [
+        "base:deco_glass"
+      ],
+      "name": "谐纹玻璃",
+      "kind": "block",
+      "class": "decor",
+      "tier": "t0",
+      "role": "纯装饰，无功能，同质材可染色",
+      "origin": "ritual-circles",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "11",
+      "listed_as": "base:deco_lamp",
+      "ids": [
+        "base:deco_lamp"
+      ],
+      "name": "谐灯",
+      "kind": "block",
+      "class": "decor",
+      "tier": "t0",
+      "role": "纯装饰，无功能，同质材可染色",
+      "origin": "ritual-circles",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "11",
+      "listed_as": "base:deco_pillar",
+      "ids": [
+        "base:deco_pillar"
+      ],
+      "name": "祭坛立柱",
+      "kind": "block",
+      "class": "decor",
+      "tier": "t0",
+      "role": "纯装饰，无功能，同质材可染色",
+      "origin": "ritual-circles",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "11",
+      "listed_as": "base:deco_floor",
+      "ids": [
+        "base:deco_floor"
+      ],
+      "name": "仪式地砖",
+      "kind": "block",
+      "class": "decor",
+      "tier": "t0",
+      "role": "纯装饰，无功能，同质材可染色",
+      "origin": "ritual-circles",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "11",
+      "listed_as": "base:deco_banner",
+      "ids": [
+        "base:deco_banner"
+      ],
+      "name": "谐纹旗",
+      "kind": "block",
+      "class": "decor",
+      "tier": "t0",
+      "role": "纯装饰，无功能，同质材可染色",
+      "origin": "ritual-circles",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "11",
+      "listed_as": "base:infusion_frame_t1",
+      "ids": [
+        "base:infusion_frame_t1"
+      ],
+      "name": "注谐台框架 一级",
+      "kind": "block",
+      "class": "decor",
+      "tier": "t1",
+      "role": "注谐台外观件，不改变功能",
+      "origin": "infusion-interface",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "11",
+      "listed_as": "base:infusion_frame_t2",
+      "ids": [
+        "base:infusion_frame_t2"
+      ],
+      "name": "注谐台框架 二级",
+      "kind": "block",
+      "class": "decor",
+      "tier": "t2",
+      "role": "注谐台外观件，不改变功能",
+      "origin": "infusion-interface",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "11",
+      "listed_as": "base:infusion_frame_t3",
+      "ids": [
+        "base:infusion_frame_t3"
+      ],
+      "name": "注谐台框架 三级",
+      "kind": "block",
+      "class": "decor",
+      "tier": "t3",
+      "role": "注谐台外观件，不改变功能",
+      "origin": "infusion-interface",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "11",
+      "listed_as": "base:deco_slab",
+      "ids": [
+        "base:deco_slab"
+      ],
+      "name": "谐纹石半砖",
+      "kind": "block",
+      "class": "decor",
+      "tier": "t0",
+      "role": "纯装饰，无功能，同质材可染色",
+      "origin": "ritual-circles",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "11",
+      "listed_as": "base:deco_stairs",
+      "ids": [
+        "base:deco_stairs"
+      ],
+      "name": "谐纹石阶",
+      "kind": "block",
+      "class": "decor",
+      "tier": "t0",
+      "role": "纯装饰，无功能，同质材可染色",
+      "origin": "ritual-circles",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "11",
+      "listed_as": "base:deco_wall",
+      "ids": [
+        "base:deco_wall"
+      ],
+      "name": "谐纹石墙",
+      "kind": "block",
+      "class": "decor",
+      "tier": "t0",
+      "role": "纯装饰，无功能，同质材可染色",
+      "origin": "ritual-circles",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "11",
+      "listed_as": "base:deco_chandelier",
+      "ids": [
+        "base:deco_chandelier"
+      ],
+      "name": "谐纹吊灯",
+      "kind": "block",
+      "class": "decor",
+      "tier": "t0",
+      "role": "纯装饰，仅发光",
+      "origin": "ritual-circles",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "11",
+      "listed_as": "base:deco_glyph_floor",
+      "ids": [
+        "base:deco_glyph_floor"
+      ],
+      "name": "刻纹地面",
+      "kind": "block",
+      "class": "decor",
+      "tier": "t0",
+      "role": "纯装饰；不参与法阵判定，法阵只认法阵刻线",
+      "origin": "ritual-circles",
+      "phase": "first"
+    },
+    {
+      "file": "content-knowledge",
+      "section": "11",
+      "listed_as": "base:deco_crystal_lamp",
+      "ids": [
+        "base:deco_crystal_lamp"
+      ],
+      "name": "晶灯",
+      "kind": "block",
+      "class": "decor",
+      "tier": "t0",
+      "role": "纯装饰，仅发光，同质材可染色",
+      "origin": "ritual-circles",
+      "phase": "first"
+    }
+  ]
+}

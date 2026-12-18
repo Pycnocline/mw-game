@@ -1,0 +1,1407 @@
+{
+  "catalog": "magic",
+  "batch": 3,
+  "sources": [
+    "docs/design/magic/content-facilities.md",
+    "docs/design/magic/content-gear.md"
+  ],
+  "entries": [
+    {
+      "file": "content-facilities",
+      "section": "4",
+      "listed_as": "base:essence_pipe",
+      "ids": [
+        "base:essence_pipe"
+      ],
+      "name": "谐质管道",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t1-t3",
+      "role": "复用 `base:fluid_pipe_t*` 的逐段限速规则，需单独染色标识谐质",
+      "origin": "essence-network-storage",
+      "phase": "first"
+    },
+    {
+      "file": "content-facilities",
+      "section": "4",
+      "listed_as": "base:essence_cell_t1",
+      "ids": [
+        "base:essence_cell_t1"
+      ],
+      "name": "谐质存储元件 1 级",
+      "kind": "item",
+      "class": "component",
+      "tier": "t1",
+      "role": "4 种、共 1,000 谐",
+      "origin": "essence-network-storage",
+      "phase": "first"
+    },
+    {
+      "file": "content-facilities",
+      "section": "4",
+      "listed_as": "base:essence_cell_t2",
+      "ids": [
+        "base:essence_cell_t2"
+      ],
+      "name": "谐质存储元件 2 级",
+      "kind": "item",
+      "class": "component",
+      "tier": "t2",
+      "role": "8 种、共 8,000 谐（提议）",
+      "origin": "essence-network-storage",
+      "phase": "first",
+      "attrs": {
+        "kinds": "8",
+        "total": "8000"
+      }
+    },
+    {
+      "file": "content-facilities",
+      "section": "4",
+      "listed_as": "base:essence_cell_t3",
+      "ids": [
+        "base:essence_cell_t3"
+      ],
+      "name": "谐质存储元件 3 级",
+      "kind": "item",
+      "class": "component",
+      "tier": "t3",
+      "role": "11 种（四基谐、六合谐、游离谐全收）、共 64,000 谐（提议）",
+      "origin": "essence-network-storage",
+      "phase": "first",
+      "attrs": {
+        "kinds": "11",
+        "total": "64000"
+      }
+    },
+    {
+      "file": "content-facilities",
+      "section": "4",
+      "listed_as": "base:essence_converter",
+      "ids": [
+        "base:essence_converter"
+      ],
+      "name": "谐质转换口",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t1",
+      "role": "网络与谐罐之间吸入或放出谐质",
+      "origin": "essence-network-storage",
+      "phase": "first"
+    },
+    {
+      "file": "content-facilities",
+      "section": "4",
+      "listed_as": "base:essence_supply_port",
+      "ids": [
+        "base:essence_supply_port"
+      ],
+      "name": "谐质供给口",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t1",
+      "role": "按设备批次清单领取已预留谐质，每秒上限 20 谐",
+      "origin": "essence-network-storage",
+      "phase": "first"
+    },
+    {
+      "file": "content-facilities",
+      "section": "4",
+      "listed_as": "base:essence_terminal",
+      "ids": [
+        "base:essence_terminal"
+      ],
+      "name": "谐质终端",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t1",
+      "role": "显示谐质存量、预览缺口并下单",
+      "origin": "essence-network-storage",
+      "phase": "first"
+    },
+    {
+      "file": "content-facilities",
+      "section": "4",
+      "listed_as": "base:essence_field_meter",
+      "ids": [
+        "base:essence_field_meter"
+      ],
+      "name": "谐场读数牌",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t1",
+      "role": "显示所在区谐场当前值、上限与每秒恢复",
+      "origin": "essence-research",
+      "phase": "first"
+    },
+    {
+      "file": "content-facilities",
+      "section": "4",
+      "listed_as": "base:essence_comparator",
+      "ids": [
+        "base:essence_comparator"
+      ],
+      "name": "谐量比较器",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t1",
+      "role": "输出 ⌊15×量÷容量⌋ 的强度信号",
+      "origin": "signal-essence-automation",
+      "phase": "first"
+    },
+    {
+      "file": "content-facilities",
+      "section": "4",
+      "listed_as": "base:essence_hysteresis",
+      "ids": [
+        "base:essence_hysteresis"
+      ],
+      "name": "滞回开关",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t1",
+      "role": "按上下限向上游发出或撤销需求",
+      "origin": "signal-essence-automation",
+      "phase": "first"
+    },
+    {
+      "file": "content-facilities",
+      "section": "4",
+      "listed_as": "base:essence_demand_link",
+      "ids": [
+        "base:essence_demand_link"
+      ],
+      "name": "需求回传线",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t2",
+      "role": "把需求信号送至析谐炉跳过模式",
+      "origin": "signal-essence-automation",
+      "phase": "first"
+    },
+    {
+      "file": "content-facilities",
+      "section": "4",
+      "listed_as": "base:essence_filter",
+      "ids": [
+        "base:essence_filter"
+      ],
+      "name": "谐质过滤器",
+      "kind": "item",
+      "class": "component",
+      "tier": "t1",
+      "role": "装在谐质管道上，只放行白名单内的谐质种类（提议）",
+      "origin": "essence-network-storage",
+      "phase": "first"
+    },
+    {
+      "file": "content-facilities",
+      "section": "4",
+      "listed_as": "base:essence_valve",
+      "ids": [
+        "base:essence_valve"
+      ],
+      "name": "谐质阀",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t1",
+      "role": "受信号控制的通断阀，信号强度 ≥1 放行（提议）",
+      "origin": "signal-essence-automation",
+      "phase": "first"
+    },
+    {
+      "file": "content-facilities",
+      "section": "5",
+      "listed_as": "base:infusion_arm_t1",
+      "ids": [
+        "base:infusion_arm_t1"
+      ],
+      "name": "注谐机械臂 1 级",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t1",
+      "role": "取主副材摆放底座，每放一件 500 毫秒、每秒 5 能",
+      "origin": "automation-arms",
+      "phase": "first"
+    },
+    {
+      "file": "content-facilities",
+      "section": "5",
+      "listed_as": "base:infusion_arm_t2",
+      "ids": [
+        "base:infusion_arm_t2"
+      ],
+      "name": "注谐机械臂 2 级",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t2",
+      "role": "同上，支持 8 副底座与布局预设",
+      "origin": "automation-arms",
+      "phase": "first"
+    },
+    {
+      "file": "content-facilities",
+      "section": "5",
+      "listed_as": "base:infusion_arm_t3",
+      "ids": [
+        "base:infusion_arm_t3"
+      ],
+      "name": "注谐机械臂 3 级",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t3",
+      "role": "同上，接存储网络供料",
+      "origin": "automation-arms",
+      "phase": "first"
+    },
+    {
+      "file": "content-facilities",
+      "section": "5",
+      "listed_as": "base:infusion_layout_card",
+      "ids": [
+        "base:infusion_layout_card"
+      ],
+      "name": "布局预设卡",
+      "kind": "item",
+      "class": "component",
+      "tier": "t1-t3",
+      "role": "记录配方自带的底座布局，保证稳定度",
+      "origin": "automation-arms",
+      "phase": "first"
+    },
+    {
+      "file": "content-facilities",
+      "section": "5",
+      "listed_as": "base:feed_grate_filter",
+      "ids": [
+        "base:feed_grate_filter"
+      ],
+      "name": "投料格过滤器",
+      "kind": "item",
+      "class": "component",
+      "tier": "t1",
+      "role": "给析谐炉投料格设白名单",
+      "origin": "furnace-feed-grate",
+      "phase": "first"
+    },
+    {
+      "file": "content-facilities",
+      "section": "5",
+      "listed_as": "base:feed_mode_switch",
+      "ids": [
+        "base:feed_mode_switch"
+      ],
+      "name": "投料模式开关",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t1",
+      "role": "顺序或跳过模式切换",
+      "origin": "furnace-feed-grate",
+      "phase": "first"
+    },
+    {
+      "file": "content-facilities",
+      "section": "5",
+      "listed_as": "base:relay_binder",
+      "ids": [
+        "base:relay_binder"
+      ],
+      "name": "中继绑定器",
+      "kind": "item",
+      "class": "tool",
+      "tier": "t2",
+      "role": "手持工具，选定设备面与中继口配对",
+      "origin": "remote-interaction-devices",
+      "phase": "first"
+    },
+    {
+      "file": "content-facilities",
+      "section": "5",
+      "listed_as": "base:arm_action_card",
+      "ids": [
+        "base:arm_action_card"
+      ],
+      "name": "操作臂动作卡",
+      "kind": "item",
+      "class": "component",
+      "tier": "t2",
+      "role": "写入设备声明的可执行动作与间隔",
+      "origin": "remote-interaction-devices",
+      "phase": "first"
+    },
+    {
+      "file": "content-facilities",
+      "section": "5",
+      "listed_as": "base:infusion_pattern",
+      "ids": [
+        "base:infusion_pattern"
+      ],
+      "name": "注谐样板",
+      "kind": "item",
+      "class": "component",
+      "tier": "t3",
+      "role": "记录一个注谐配方的底座布局与谐质清单，使存储网络可对注谐产物自动下单（提议）",
+      "origin": "automation-arms",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:harmony_helmet_t1",
+      "ids": [
+        "base:harmony_helmet_t1"
+      ],
+      "name": "谐织头盔 一级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t1",
+      "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
+      "origin": "life-essence-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:harmony_chest_t1",
+      "ids": [
+        "base:harmony_chest_t1"
+      ],
+      "name": "谐织胸甲 一级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t1",
+      "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
+      "origin": "life-essence-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:harmony_legs_t1",
+      "ids": [
+        "base:harmony_legs_t1"
+      ],
+      "name": "谐织护腿 一级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t1",
+      "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
+      "origin": "life-essence-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:harmony_boots_t1",
+      "ids": [
+        "base:harmony_boots_t1"
+      ],
+      "name": "谐织靴子 一级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t1",
+      "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
+      "origin": "life-essence-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:harmony_helmet_t2",
+      "ids": [
+        "base:harmony_helmet_t2"
+      ],
+      "name": "谐织头盔 二级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
+      "origin": "life-essence-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:harmony_chest_t2",
+      "ids": [
+        "base:harmony_chest_t2"
+      ],
+      "name": "谐织胸甲 二级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
+      "origin": "life-essence-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:harmony_legs_t2",
+      "ids": [
+        "base:harmony_legs_t2"
+      ],
+      "name": "谐织护腿 二级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
+      "origin": "life-essence-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:harmony_boots_t2",
+      "ids": [
+        "base:harmony_boots_t2"
+      ],
+      "name": "谐织靴子 二级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
+      "origin": "life-essence-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:harmony_helmet_t3",
+      "ids": [
+        "base:harmony_helmet_t3"
+      ],
+      "name": "谐织头盔 三级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t3",
+      "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
+      "origin": "life-essence-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:harmony_chest_t3",
+      "ids": [
+        "base:harmony_chest_t3"
+      ],
+      "name": "谐织胸甲 三级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t3",
+      "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
+      "origin": "life-essence-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:harmony_legs_t3",
+      "ids": [
+        "base:harmony_legs_t3"
+      ],
+      "name": "谐织护腿 三级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t3",
+      "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
+      "origin": "life-essence-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:harmony_boots_t3",
+      "ids": [
+        "base:harmony_boots_t3"
+      ],
+      "name": "谐织靴子 三级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t3",
+      "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
+      "origin": "life-essence-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:harmony_helmet_t4",
+      "ids": [
+        "base:harmony_helmet_t4"
+      ],
+      "name": "谐织头盔 四级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t4",
+      "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
+      "origin": "life-essence-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:harmony_chest_t4",
+      "ids": [
+        "base:harmony_chest_t4"
+      ],
+      "name": "谐织胸甲 四级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t4",
+      "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
+      "origin": "life-essence-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:harmony_legs_t4",
+      "ids": [
+        "base:harmony_legs_t4"
+      ],
+      "name": "谐织护腿 四级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t4",
+      "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
+      "origin": "life-essence-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:harmony_boots_t4",
+      "ids": [
+        "base:harmony_boots_t4"
+      ],
+      "name": "谐织靴子 四级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t4",
+      "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
+      "origin": "life-essence-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:harmony_helmet_t5",
+      "ids": [
+        "base:harmony_helmet_t5"
+      ],
+      "name": "谐织头盔 五级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t5",
+      "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
+      "origin": "life-essence-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:harmony_chest_t5",
+      "ids": [
+        "base:harmony_chest_t5"
+      ],
+      "name": "谐织胸甲 五级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t5",
+      "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
+      "origin": "life-essence-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:harmony_legs_t5",
+      "ids": [
+        "base:harmony_legs_t5"
+      ],
+      "name": "谐织护腿 五级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t5",
+      "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
+      "origin": "life-essence-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:harmony_boots_t5",
+      "ids": [
+        "base:harmony_boots_t5"
+      ],
+      "name": "谐织靴子 五级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t5",
+      "role": "谐织盔甲：防护、2 个模块位，不附带负面状态",
+      "origin": "life-essence-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:wand_t1",
+      "ids": [
+        "base:wand_t1"
+      ],
+      "name": "谐导棒 一级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t1",
+      "role": "四基谐各 50 容量",
+      "origin": "wand-industrial-assembly",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:wand_cap_t1",
+      "ids": [
+        "base:wand_cap_t1"
+      ],
+      "name": "谐导棒端帽 一级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t1",
+      "role": "由组装机用板与同级控制板组装，决定容量",
+      "origin": "wand-industrial-assembly",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:wand_t2",
+      "ids": [
+        "base:wand_t2"
+      ],
+      "name": "谐导棒 二级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "四基谐各 150 容量",
+      "origin": "wand-industrial-assembly",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:wand_cap_t2",
+      "ids": [
+        "base:wand_cap_t2"
+      ],
+      "name": "谐导棒端帽 二级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "由组装机用板与同级控制板组装，决定容量",
+      "origin": "wand-industrial-assembly",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:wand_t3",
+      "ids": [
+        "base:wand_t3"
+      ],
+      "name": "谐导棒 三级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t3",
+      "role": "四基谐各 400 容量",
+      "origin": "wand-industrial-assembly",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:wand_cap_t3",
+      "ids": [
+        "base:wand_cap_t3"
+      ],
+      "name": "谐导棒端帽 三级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t3",
+      "role": "由组装机用板与同级控制板组装，决定容量",
+      "origin": "wand-industrial-assembly",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:wand_shaft_iron",
+      "ids": [
+        "base:wand_shaft_iron"
+      ],
+      "name": "谐导棒棒身（铁）",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t0-t3",
+      "role": "车床从杆加工，只影响外观与耐久",
+      "origin": "wand-industrial-assembly",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:wand_shaft_copper",
+      "ids": [
+        "base:wand_shaft_copper"
+      ],
+      "name": "谐导棒棒身（铜）",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t0-t3",
+      "role": "车床从杆加工，只影响外观与耐久",
+      "origin": "wand-industrial-assembly",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:wand_shaft_bronze",
+      "ids": [
+        "base:wand_shaft_bronze"
+      ],
+      "name": "谐导棒棒身（青铜）",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t0-t3",
+      "role": "车床从杆加工，只影响外观与耐久",
+      "origin": "wand-industrial-assembly",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:wand_shaft_steel",
+      "ids": [
+        "base:wand_shaft_steel"
+      ],
+      "name": "谐导棒棒身（钢）",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t0-t3",
+      "role": "车床从杆加工，只影响外观与耐久",
+      "origin": "wand-industrial-assembly",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:wand_shaft_gold",
+      "ids": [
+        "base:wand_shaft_gold"
+      ],
+      "name": "谐导棒棒身（金）",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t0-t3",
+      "role": "车床从杆加工，只影响外观与耐久",
+      "origin": "wand-industrial-assembly",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:work_jacket_t1",
+      "ids": [
+        "base:work_jacket_t1"
+      ],
+      "name": "工装外套 一级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t1",
+      "role": "缝纫台制作，2 个模块位，可装改装模块",
+      "origin": "fiber-weaving-equipment",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:work_jacket_t2",
+      "ids": [
+        "base:work_jacket_t2"
+      ],
+      "name": "工装外套 二级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "缝纫台制作，2 个模块位，可装改装模块",
+      "origin": "fiber-weaving-equipment",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:work_jacket_t3",
+      "ids": [
+        "base:work_jacket_t3"
+      ],
+      "name": "工装外套 三级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t3",
+      "role": "缝纫台制作，2 个模块位，可装改装模块",
+      "origin": "fiber-weaving-equipment",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:infused_pickaxe_t2",
+      "ids": [
+        "base:infused_pickaxe_t2"
+      ],
+      "name": "灌质钢镐 二级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "耐久 1,000，账户余量够则每次使用后扣 5 毫升修复 1 点",
+      "origin": "life-essence-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:infused_axe_t2",
+      "ids": [
+        "base:infused_axe_t2"
+      ],
+      "name": "灌质钢斧 二级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "耐久 1,000，账户余量够则每次使用后扣 5 毫升修复 1 点",
+      "origin": "life-essence-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:infused_shovel_t2",
+      "ids": [
+        "base:infused_shovel_t2"
+      ],
+      "name": "灌质钢铲 二级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "耐久 1,000，账户余量够则每次使用后扣 5 毫升修复 1 点",
+      "origin": "life-essence-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:infused_hoe_t2",
+      "ids": [
+        "base:infused_hoe_t2"
+      ],
+      "name": "灌质钢锄 二级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "耐久 1,000，账户余量够则每次使用后扣 5 毫升修复 1 点",
+      "origin": "life-essence-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:infused_pickaxe_t3",
+      "ids": [
+        "base:infused_pickaxe_t3"
+      ],
+      "name": "灌质钢镐 三级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t3",
+      "role": "耐久 1,000，账户余量够则每次使用后扣 5 毫升修复 1 点",
+      "origin": "life-essence-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:infused_axe_t3",
+      "ids": [
+        "base:infused_axe_t3"
+      ],
+      "name": "灌质钢斧 三级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t3",
+      "role": "耐久 1,000，账户余量够则每次使用后扣 5 毫升修复 1 点",
+      "origin": "life-essence-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:infused_shovel_t3",
+      "ids": [
+        "base:infused_shovel_t3"
+      ],
+      "name": "灌质钢铲 三级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t3",
+      "role": "耐久 1,000，账户余量够则每次使用后扣 5 毫升修复 1 点",
+      "origin": "life-essence-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:infused_hoe_t3",
+      "ids": [
+        "base:infused_hoe_t3"
+      ],
+      "name": "灌质钢锄 三级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t3",
+      "role": "耐久 1,000，账户余量够则每次使用后扣 5 毫升修复 1 点",
+      "origin": "life-essence-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:decay_steel_pickaxe_t4",
+      "ids": [
+        "base:decay_steel_pickaxe_t4"
+      ],
+      "name": "蚀钢镐 四级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t4",
+      "role": "相邻同类方块连锁采掘最多 9 格，每格多耗 1 耐久",
+      "origin": "corruption-tier-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:decay_steel_axe_t4",
+      "ids": [
+        "base:decay_steel_axe_t4"
+      ],
+      "name": "蚀钢斧 四级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t4",
+      "role": "相邻同类方块连锁采掘最多 9 格，每格多耗 1 耐久",
+      "origin": "corruption-tier-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:decay_steel_shovel_t4",
+      "ids": [
+        "base:decay_steel_shovel_t4"
+      ],
+      "name": "蚀钢铲 四级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t4",
+      "role": "相邻同类方块连锁采掘最多 9 格，每格多耗 1 耐久",
+      "origin": "corruption-tier-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:decay_steel_pickaxe_t5",
+      "ids": [
+        "base:decay_steel_pickaxe_t5"
+      ],
+      "name": "蚀钢镐 五级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t5",
+      "role": "相邻同类方块连锁采掘最多 9 格，每格多耗 1 耐久",
+      "origin": "corruption-tier-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:decay_steel_axe_t5",
+      "ids": [
+        "base:decay_steel_axe_t5"
+      ],
+      "name": "蚀钢斧 五级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t5",
+      "role": "相邻同类方块连锁采掘最多 9 格，每格多耗 1 耐久",
+      "origin": "corruption-tier-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:decay_steel_shovel_t5",
+      "ids": [
+        "base:decay_steel_shovel_t5"
+      ],
+      "name": "蚀钢铲 五级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t5",
+      "role": "相邻同类方块连锁采掘最多 9 格，每格多耗 1 耐久",
+      "origin": "corruption-tier-gear",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:augment_night_vision",
+      "ids": [
+        "base:augment_night_vision"
+      ],
+      "name": "改装项目：夜视",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "占 1 槽；便利项，卸下返还一半成本",
+      "origin": "body-augment-slots",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:augment_high_jump",
+      "ids": [
+        "base:augment_high_jump"
+      ],
+      "name": "改装项目：高跳",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "占 1 槽；便利项，卸下返还一半成本",
+      "origin": "body-augment-slots",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:augment_heat_resist",
+      "ids": [
+        "base:augment_heat_resist"
+      ],
+      "name": "改装项目：耐热",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "占 1 槽；便利项，卸下返还一半成本",
+      "origin": "body-augment-slots",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:augment_load_ext",
+      "ids": [
+        "base:augment_load_ext"
+      ],
+      "name": "改装项目：负重扩展",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "占 2 槽；便利项，卸下返还一半成本",
+      "origin": "body-augment-slots",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:merged_gear_mark",
+      "ids": [
+        "base:merged_gear_mark"
+      ],
+      "name": "合并标记",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "标记已合并装备，不可再合并（数据标记）",
+      "origin": "equipment-merge",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:life_orb_t1",
+      "ids": [
+        "base:life_orb_t1"
+      ],
+      "name": "储质宝珠 1 级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t1",
+      "role": "账户上限 5,000 毫升",
+      "origin": "life-essence-altar",
+      "phase": "first",
+      "attrs": {
+        "cap_ml": "5000"
+      }
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:life_orb_t2",
+      "ids": [
+        "base:life_orb_t2"
+      ],
+      "name": "储质宝珠 2 级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "账户上限 25,000 毫升",
+      "origin": "life-essence-altar",
+      "phase": "first",
+      "attrs": {
+        "cap_ml": "25000"
+      }
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:work_gloves_t1",
+      "ids": [
+        "base:work_gloves_t1"
+      ],
+      "name": "工装手套 一级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t1",
+      "role": "缝纫台制作，2 个模块位，可装改装模块（提议：4 匹布）",
+      "origin": "fiber-weaving-equipment",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:work_gloves_t2",
+      "ids": [
+        "base:work_gloves_t2"
+      ],
+      "name": "工装手套 二级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "同上，缝纫用料按能级配比（提议）",
+      "origin": "fiber-weaving-equipment",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:work_gloves_t3",
+      "ids": [
+        "base:work_gloves_t3"
+      ],
+      "name": "工装手套 三级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t3",
+      "role": "同上（提议）",
+      "origin": "fiber-weaving-equipment",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:work_hood_t1",
+      "ids": [
+        "base:work_hood_t1"
+      ],
+      "name": "工装帽 一级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t1",
+      "role": "缝纫台制作，2 个模块位，可装改装模块（提议：4 匹布）",
+      "origin": "fiber-weaving-equipment",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:work_hood_t2",
+      "ids": [
+        "base:work_hood_t2"
+      ],
+      "name": "工装帽 二级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "同上（提议）",
+      "origin": "fiber-weaving-equipment",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:work_hood_t3",
+      "ids": [
+        "base:work_hood_t3"
+      ],
+      "name": "工装帽 三级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t3",
+      "role": "同上（提议）",
+      "origin": "fiber-weaving-equipment",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:charm_slot",
+      "ids": [
+        "base:charm_slot"
+      ],
+      "name": "护符位",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "玩家界面上独立于装备的 2 个位置，同种护符不可重复装（数据；提议）",
+      "origin": "body-augment-slots",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:charm_pouch",
+      "ids": [
+        "base:charm_pouch"
+      ],
+      "name": "谐囊护符",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "随身储 128 谐、只装一种，谐导棒与谐工作台优先从中取用（提议）",
+      "origin": "body-augment-slots",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:charm_sensor",
+      "ids": [
+        "base:charm_sensor"
+      ],
+      "name": "感应护符",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "在界面角落持续显示所在区谐场值与恢复，不耗能（提议）",
+      "origin": "body-augment-slots",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:charm_magnet",
+      "ids": [
+        "base:charm_magnet"
+      ],
+      "name": "吸附护符",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "自动吸附 3 格内掉落物，可在界面关闭（提议）",
+      "origin": "body-augment-slots",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:wand_focus_slot",
+      "ids": [
+        "base:wand_focus_slot"
+      ],
+      "name": "棒头位",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "每根谐导棒 1 个，装一个棒头，棒头动作耗该棒的基谐（数据；提议）",
+      "origin": "wand-industrial-assembly",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:wand_focus_mend",
+      "ids": [
+        "base:wand_focus_mend"
+      ],
+      "name": "修补棒头",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "对手持工具点击，耗刚 2 修复 10 点耐久（提议）",
+      "origin": "wand-industrial-assembly",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:wand_focus_grow",
+      "ids": [
+        "base:wand_focus_grow"
+      ],
+      "name": "催长棒头",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "点击作物，耗流 4 使其推进一个生长阶段（提议）",
+      "origin": "wand-industrial-assembly",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:wand_focus_gather",
+      "ids": [
+        "base:wand_focus_gather"
+      ],
+      "name": "搬运棒头",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "点击容器，耗流 1 把 4 格内同种掉落物吸入该容器（提议）",
+      "origin": "wand-industrial-assembly",
+      "phase": "first"
+    },
+    {
+      "file": "content-gear",
+      "section": "7",
+      "listed_as": "base:life_orb_t3",
+      "ids": [
+        "base:life_orb_t3"
+      ],
+      "name": "储质宝珠 3 级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t3",
+      "role": "账户上限 125,000 毫升（提议）",
+      "origin": "life-essence-altar",
+      "phase": "first",
+      "attrs": {
+        "cap_ml": "125000"
+      }
+    }
+  ]
+}
