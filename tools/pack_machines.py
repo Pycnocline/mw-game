@@ -97,6 +97,31 @@ def front_warehouse(size):
     return c
 
 
+def front_crusher(size):
+    """Two interlocking toothed jaws in a window, cyan like the other processors."""
+    c = casing(size, "front", GLOW)
+    window(c, 3, 3, 13, 11)
+    c.poly([(4, 4), (12, 4), (11, 5), (10, 4.2), (9, 5.6), (8, 4.2), (7, 5.6), (6, 4.2), (5, 5)], GLOW[3])
+    c.poly([(4, 10), (12, 10), (11, 9), (10, 9.8), (9, 8.4), (8, 9.8), (7, 8.4), (6, 9.8), (5, 9)], GLOW[4])
+    c.rect(5, 6, 11, 7, GLOW[1])
+    status(c, 12, GLOW)
+    c.bloom()
+    return c
+
+
+def front_battery(size):
+    """Stacked cell bars in a window: full bars glow amber, the rest stay dark."""
+    c = casing(size, "front", AMBER)
+    window(c, 3, 3, 13, 11)
+    for i, y in enumerate((4, 6, 8)):
+        c.rect(4, y, 12, y + 1, AMBER[4] if i < 2 else HULL[2])
+        c.rect(4, y + 1, 12, y + 2, AMBER[2] if i < 2 else HULL[1])
+    c.rect(6, 2, 10, 3, STEEL[3])  # terminal on the lid edge
+    status(c, 12, AMBER)
+    c.bloom()
+    return c
+
+
 def plate(size):
     c = casing(size, "top")
     c.line((3, 3), (13, 13), 1, PEARL[1])
@@ -108,6 +133,7 @@ def machine_tiles(size=16):
     fronts = {
         "generator": (front_generator, AMBER), "press": (front_press, GLOW),
         "assembler": (front_assembler, GLOW), "warehouse": (front_warehouse, VIOLET),
+        "crusher": (front_crusher, GLOW), "battery": (front_battery, AMBER),
     }
     tiles = {}
     for name, (front, trim) in fronts.items():

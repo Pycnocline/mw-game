@@ -17,9 +17,15 @@ from pack_gui import gui_tiles
 from pack_items import item_icons
 from pack_machines import machine_tiles
 from pack_manifest import write_manifests
+from pack_compose import compose
 from pack_palette import TILE, save, upscale
 from pack_templates import templates
 from pack_terrain import terrain_tiles, water_frames
+
+
+# Item keys whose icon is a form template tinted with a material ramp.
+COMPOSED_ITEMS = {"copper_dust": ("dust", "copper"), "iron_dust": ("dust", "iron"),
+                  "copper_plate": ("plate", "copper"), "iron_plate": ("plate", "iron")}
 
 
 def generate(out, size=16):
@@ -40,6 +46,8 @@ def generate(out, size=16):
     atlas, advance = build_font()
     save(upscale(atlas, k), out / "font" / "default.png")
     write_manifests(out, advance, size, templates())
+    for item, (form, material) in COMPOSED_ITEMS.items():  # composed from form template and material ramp
+        save(compose(out, form, material), out / "textures" / "item" / (item + ".png"))
 
 
 if __name__ == "__main__":

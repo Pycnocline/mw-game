@@ -17,9 +17,10 @@
     },
     "base:battery": {
       "faces": {
-        "down": "tank_top",
-        "side": "tank_side",
-        "up": "tank_top"
+        "down": "battery_top",
+        "front": "battery_front",
+        "side": "battery_side",
+        "up": "battery_top"
       },
       "model": "faces"
     },
@@ -94,10 +95,10 @@
     },
     "base:crusher": {
       "faces": {
-        "down": "press_top",
-        "front": "press_front",
-        "side": "press_side",
-        "up": "press_top"
+        "down": "crusher_top",
+        "front": "crusher_front",
+        "side": "crusher_side",
+        "up": "crusher_top"
       },
       "model": "faces"
     },

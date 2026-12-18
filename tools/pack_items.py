@@ -2,6 +2,7 @@
 isometric cubes composed from the block's own tiles; materials and tools are
 drawn from the ramps."""
 from pack_icons_survival import survival_icons
+from pack_icons_tier1 import tier1_icons
 from pack_iso import iso_cube
 from pack_palette import RAMPS, TILE, new_tile
 
@@ -142,4 +143,5 @@ def item_icons(tiles):
         "wooden_pick": pick("wood"), "copper_pick": pick("copper"), "iron_pick": pick("iron"),
     }
     icons.update(survival_icons(t))
+    icons.update(tier1_icons(t))
     return icons
