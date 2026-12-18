@@ -26,14 +26,14 @@
 
 | 类别 | 设计篇数 | 登记条目 | 规则库 | 游戏内状态 |
 | --- | ---: | ---: | --- | --- |
-| 世界与采掘 world | 26 | 361 | `mw-world`、`mw-worldgen`、`mw-fluidfield` 已做；`mw-oredist`、`mw-ruins`、`mw-gates`、`mw-survey`、`mw-claims` 规则完成·未接线 | 地形、群系、洞穴、矿床、树、流体田、水流已做。区域与外域、遗迹、门网络、采掘平台、轨道采矿未做 |
-| 工业核心 industry-core | 18 | 208 | `mw-machine`、`mw-content` 已做；`mw-structure`（多方块识别）规则完成·未接线；`mw-research` 规则完成·未接线 | 一级 5 台机器与早期化工已做。材料矩阵、控制板、化工全套、研究、流水装配线、多模式结构未做 |
-| 电力 power | 21 | 288 | `mw-power` 已做；`mw-power-opt`、`mw-thermal`、`mw-gridstore`、`mw-reactor` 规则完成·未接线 | 电缆分级、发电机、电池已做。可再生、储能、反应堆、聚变、输电监控未做 |
+| 世界与采掘 world | 26 | 361 | `mw-world`、`mw-worldgen`、`mw-fluidfield` 已做；`mw-gates`、`mw-survey`、`mw-claims` 已接入运行时（命令与存档就绪，界面未接）；`mw-oredist`、`mw-ruins` 规则完成·未接线 | 地形、群系、洞穴、矿床、树、流体田、水流已做。区域与外域、遗迹、门网络、采掘平台、轨道采矿未做 |
+| 工业核心 industry-core | 18 | 208 | `mw-machine`、`mw-content` 已做；`mw-structure`、`mw-research` 已接入运行时（命令与存档就绪，界面未接） | 一级 5 台机器与早期化工已做。材料矩阵、控制板、化工全套、研究、流水装配线、多模式结构未做 |
+| 电力 power | 21 | 288 | `mw-power` 已做；`mw-thermal`、`mw-gridstore`、`mw-reactor` 已接入运行时（命令与存档就绪，界面未接）；`mw-power-opt` 规则完成·未接线 | 电缆分级、发电机、电池已做。可再生、储能、反应堆、聚变、输电监控未做 |
 | 物流 logistics | 33 | 160 | `mw-logistics`、`mw-vault`、`mw-vault-site` 已做；`mw-pathfind` 规则完成·未接线；`mw-steward` 规则完成·未接线 | 箱、罐、物品管、传送带、流体管、库网已做。标签系统在途（#236）；自动制作（#192）、远程终端、隧道管理等未做 |
-| 农业与生物 bio | 26 | 612 | `mw-genome`、`mw-crops`、`mw-husbandry`、`mw-culture`、`mw-diet` 规则完成·未接线 | 未做：游戏里没有种植、饲养、基因实验室和烹饪 |
-| 魔法 magic | 30 | 386 | `mw-magic`（谐质内核）、`mw-rites` 规则完成·未接线 | 未做：内容、方块、界面都未接 |
-| 终局 endgame | 12 | 245 | `mw-endgame`（五项规则核心）、`mw-endgame-grid` 规则完成·未接线 | 未做：方块、物品、结构成形未接 |
-| 工具与辅助 tools | 61 | 435 | `mw-gear`、`mw-wear`、`mw-combat`、`mw-economy` 规则完成·未接线；`mw-ui`、`mw-items`、`mw-player`、`mw-chat`、`mw-map` 已做 | 背包、快捷栏、合成、配方查询、聊天命令、小地图与路标、飞行与疾跑已做。组装工具、饰品栏、副手（在途 #527）、遗物箱、任务书、生物与战斗未做 |
+| 农业与生物 bio | 26 | 612 | `mw-crops`、`mw-husbandry`、`mw-culture`、`mw-diet` 已接入运行时（命令与存档就绪，界面未接）；`mw-genome` 随它们间接使用 | 未做：游戏里没有种植、饲养、基因实验室和烹饪 |
+| 魔法 magic | 30 | 386 | `mw-magic`（谐质内核）已接入运行时（命令与存档就绪，界面未接）；`mw-rites` 规则完成·未接线 | 未做：内容、方块、界面都未接 |
+| 终局 endgame | 12 | 245 | `mw-endgame`（五项规则核心）已接入运行时（命令与存档就绪，界面未接）；`mw-endgame-grid` 规则完成·未接线 | 未做：方块、物品、结构成形未接 |
+| 工具与辅助 tools | 61 | 435 | `mw-gear`、`mw-combat`、`mw-economy` 已接入运行时（命令与存档就绪，界面未接）；`mw-wear` 规则完成·未接线；`mw-ui`、`mw-items`、`mw-player`、`mw-chat`、`mw-map` 已做 | 背包、快捷栏、合成、配方查询、聊天命令、小地图与路标、飞行与疾跑已做。组装工具、饰品栏、副手（在途 #527）、遗物箱、任务书、生物与战斗未做 |
 | 网页控制台 web | 7 | — | 前端壳在 `web/`；后端规则包在途（#499–#506） | 未联通 |
 | 美术与资源包 art | 3 | — | 资源包运行时加载、默认包、检查脚本已做 | 动画帧、环境文件、热重载未做 |
 
