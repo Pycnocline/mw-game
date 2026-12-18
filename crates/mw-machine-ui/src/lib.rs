@@ -1,0 +1,169 @@
+//! 机器界面与机器库之间的适配。
+//!
+//! 机器按物品计数存料，界面按格子显示。`MachineAdapter` 在打开界面时把库存摆成格子，
+//! 界面操作结束后 `finish` 把差额写回机器。机器库的物品编号与物品注册表的 `ItemId`
+//! 数值一致，两边都来自同一份注册表。
+
+use std::cmp::Ordering;
+use std::collections::BTreeMap;
+
+use mw_items::{Inventory, ItemId, ItemRegistry, ItemStack};
+use mw_machine::{Machine, MachineView};
+use mw_ui::machine::{GaugeKind, GaugeSpec, MachineModel, MachineSpec, SlotRole, SlotSpec};
+use mw_ui::Rect;
+
+/// 输入格和输出格的数量，各排成两行两列。
+pub const IN_SLOTS: usize = 4;
+pub const OUT_SLOTS: usize = 4;
+
+fn layout(title: &str) -> MachineSpec {
+    let slot = |col: usize, row: usize, base: f32, role| SlotSpec {
+        x: base + col as f32 * 39.0,
+        y: 6.0 + row as f32 * 39.0,
+        role,
+    };
+    let mut slots = Vec::new();
+    for i in 0..IN_SLOTS {
+        slots.push(slot(i % 2, i / 2, 40.0, SlotRole::Input));
+    }
+    for i in 0..OUT_SLOTS {
+        slots.push(slot(i % 2, i / 2, 232.0, SlotRole::Output));
+    }
+    MachineSpec {
+        title: title.to_string(),
+        height: 90.0,
+        slots,
+        gauges: vec![GaugeSpec {
+            rect: Rect::new(136.0, 30.0, 80.0, 10.0),
+            kind: GaugeKind::Progress,
+            label: "进度".into(),
+        }],
+    }
+}
+
+/// 一次界面会话内借用机器。`finish` 之前不要推进机器。
+pub struct MachineAdapter<'a> {
+    machine: &'a mut Machine,
+    spec: MachineSpec,
+    slots: Inventory,
+    /// 摆进格子的数量。机器里放不下格子的部分不在其中，也就不会被误取走。
+    shown_in: BTreeMap<u32, u32>,
+    shown_out: BTreeMap<u32, u32>,
+}
+
+fn fill(
+    reg: &ItemRegistry,
+    slots: &mut Inventory,
+    range: std::ops::Range<usize>,
+    items: Vec<(u32, u32)>,
+) -> BTreeMap<u32, u32> {
+    let mut shown = BTreeMap::new();
+    let mut cell = range.clone();
+    for (id, mut left) in items {
+        let item = ItemId(id);
+        if id as usize >= reg.len() {
+            continue;
+        }
+        while left > 0 {
+            let Some(i) = cell.next() else { return shown };
+            let n = left.min(reg.max_stack(item));
+            slots.set(i, Some(ItemStack::new(item, n)));
+            *shown.entry(id).or_insert(0) += n;
+            left -= n;
+        }
+    }
+    shown
+}
+
+fn totals(slots: &Inventory, range: std::ops::Range<usize>) -> BTreeMap<u32, u32> {
+    let mut t = BTreeMap::new();
+    for s in range.filter_map(|i| slots.get(i)) {
+        *t.entry(s.item.0).or_insert(0) += s.count;
+    }
+    t
+}
+
+impl<'a> MachineAdapter<'a> {
+    pub fn new(machine: &'a mut Machine, reg: &ItemRegistry, title: &str) -> Self {
+        let mut slots = Inventory::new(IN_SLOTS + OUT_SLOTS);
+        let shown_in = fill(reg, &mut slots, 0..IN_SLOTS, machine.input.items());
+        let shown_out = fill(
+            reg,
+            &mut slots,
+            IN_SLOTS..IN_SLOTS + OUT_SLOTS,
+            machine.output.items(),
+        );
+        Self {
+            machine,
+            spec: layout(title),
+            slots,
+            shown_in,
+            shown_out,
+        }
+    }
+
+    /// 把界面里的变化写回机器，返回机器放不下、应退还给玩家的物品。
+    pub fn finish(self) -> Vec<ItemStack> {
+        let mut refund = Vec::new();
+        let now = totals(&self.slots, 0..IN_SLOTS);
+        for id in now
+            .keys()
+            .chain(self.shown_in.keys())
+            .copied()
+            .collect::<std::collections::BTreeSet<_>>()
+        {
+            let (a, b) = (
+                now.get(&id).copied().unwrap_or(0),
+                self.shown_in.get(&id).copied().unwrap_or(0),
+            );
+            match a.cmp(&b) {
+                Ordering::Greater => {
+                    let taken = self.machine.input.insert(id, a - b);
+                    if taken < a - b {
+                        refund.push(ItemStack::new(ItemId(id), a - b - taken));
+                    }
+                }
+                Ordering::Less => {
+                    self.machine.input.extract(id, b - a);
+                }
+                Ordering::Equal => {}
+            }
+        }
+        let now = totals(&self.slots, IN_SLOTS..IN_SLOTS + OUT_SLOTS);
+        for (&id, &before) in &self.shown_out {
+            let after = now.get(&id).copied().unwrap_or(0);
+            self.machine
+                .output
+                .extract(id, before.saturating_sub(after));
+        }
+        refund
+    }
+}
+
+impl MachineModel for MachineAdapter<'_> {
+    fn spec(&self) -> &MachineSpec {
+        &self.spec
+    }
+
+    fn inv(&self) -> &Inventory {
+        &self.slots
+    }
+
+    fn inv_mut(&mut self) -> &mut Inventory {
+        &mut self.slots
+    }
+
+    fn gauge(&self, index: usize) -> (u64, u64) {
+        let batches = self.machine.batches();
+        match index {
+            0 => batches
+                .first()
+                .map_or((0, 1), |b| (b.progress_ms, b.duration_ms.max(1))),
+            _ => (0, 1),
+        }
+    }
+
+    fn accepts(&self, slot: usize, item: ItemId) -> bool {
+        slot < IN_SLOTS && self.machine.input.space(item.0) > 0
+    }
+}

@@ -50,6 +50,7 @@ python3 -B -m unittest discover -s tools
 | `mw-ui` | `mw-items` |
 | `mw-world` | 无 |
 | `mw-worldgen` | `mw-world` |
+| `mw-machine-ui` | `mw-machine`、`mw-items`、`mw-ui` |
 | `mw-simulator` | `mw-core`、`mw-industry` |
 | `mw-demo` | `mw-factory` |
 | `mw-network` | 无，使用独立工作区 |
