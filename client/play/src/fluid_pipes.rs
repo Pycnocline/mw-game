@@ -1,0 +1,287 @@
+//! 世界里的流体管：把储罐和机器的流体口连成线，液体随工厂时钟流动。
+//!
+//! 和物品管（`pipes.rs`）同一套做法：记着世界里有哪些流体管格子，格子、端点、标签
+//! 或箭头变了就重新扫描、换线，没变的线原样沿用。重建时管里的液体先退回源端，
+//! 放不下的交还调用方，不会消失。端点是储罐方块和机器；机器取第一个输出罐当源、
+//! 第一个输入罐当目标。
+
+use crate::conduits::Conduits;
+use crate::containers::Containers;
+use mw_logistics::arrow::WithArrows;
+use mw_logistics::client::{FluidLink, Shared};
+use mw_logistics::conduit::Family;
+use mw_logistics::fluid::{FluidLine, FluidSegment};
+use mw_logistics::links::{LinkSet, SharedLinks};
+use mw_logistics::net::{scan, Chain, Ends};
+use mw_logistics::store::Tank;
+use mw_logistics::tier::{Class, Material, PipeRules, Size, TierRules};
+use mw_machine::{Dropped, Factory};
+use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos, World, WorldEvent, CHUNK_SIZE};
+use std::cell::RefCell;
+use std::collections::BTreeSet;
+use std::rc::Rc;
+
+/// 线的一端接的是什么。储罐带上存储的身份，拆了重放的新储罐不会被当成旧的。
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum End {
+    Machine(usize),
+    Tank(BlockPos, usize),
+}
+
+struct Run {
+    chain: Chain,
+    ends: (End, End),
+    tanks: (Shared<Tank>, Shared<Tank>),
+}
+
+impl PartialEq for Run {
+    fn eq(&self, other: &Self) -> bool {
+        self.chain == other.chain && self.ends == other.ends
+    }
+}
+
+/// 机器和储罐都是端点，储罐是容器：从储罐流向机器。
+struct WorldEnds<'a> {
+    factory: &'a Factory,
+    containers: &'a Containers,
+    world: &'a World,
+}
+
+impl Ends for WorldEnds<'_> {
+    fn is_endpoint(&self, p: BlockPos) -> bool {
+        self.factory.machines.machine_at(p).is_some() || self.is_container(p)
+    }
+
+    fn is_container(&self, p: BlockPos) -> bool {
+        self.containers.tanks_ref().is_tank(self.world, p)
+    }
+}
+
+pub struct FluidPipes {
+    links: Shared<LinkSet>,
+    runs: Vec<Run>,
+    cells: BTreeSet<BlockPos>,
+    dirty: bool,
+}
+
+impl FluidPipes {
+    /// 把一个线集挂到工厂上，之后只在里面换线。
+    pub fn new(factory: &mut Factory) -> Self {
+        let links: Shared<LinkSet> = Rc::new(RefCell::new(LinkSet::default()));
+        factory
+            .plant
+            .add_client(Box::new(SharedLinks(links.clone())));
+        Self {
+            links,
+            runs: Vec::new(),
+            cells: BTreeSet::new(),
+            dirty: false,
+        }
+    }
+
+    /// 世界事件：记下流体管格子，有变化就标记要重建。
+    pub fn note(&mut self, world: &World, conduits: &Conduits, events: &[WorldEvent]) {
+        let is_pipe = |id: BlockId| {
+            conduits
+                .blocks()
+                .get(id)
+                .is_some_and(|(f, _)| f == Family::FluidPipe)
+        };
+        for event in events {
+            match *event {
+                WorldEvent::BlockChanged { pos, new, .. } => {
+                    if is_pipe(new) {
+                        self.cells.insert(pos);
+                    } else {
+                        self.cells.remove(&pos);
+                    }
+                    self.dirty = true;
+                }
+                WorldEvent::ChunkLoaded(c) => {
+                    self.scan_chunk(world, &is_pipe, c);
+                    self.dirty = true;
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn scan_chunk(&mut self, world: &World, is_pipe: &dyn Fn(BlockId) -> bool, c: ChunkPos) {
+        let o = c.origin();
+        for x in 0..CHUNK_SIZE {
+            for y in 0..CHUNK_SIZE {
+                for z in 0..CHUNK_SIZE {
+                    let p = o.offset([x, y, z]);
+                    if world.block(p).is_some_and(is_pipe) {
+                        self.cells.insert(p);
+                    }
+                }
+            }
+        }
+    }
+
+    /// 标签、箭头或端点变了也要重建。
+    pub fn mark_dirty(&mut self) {
+        self.dirty = true;
+    }
+
+    /// 有变化才重建，没变的线原样沿用。返回放不下的在途液体。
+    pub fn rebuild(
+        &mut self,
+        world: &World,
+        conduits: &Conduits,
+        factory: &Factory,
+        containers: &mut Containers,
+    ) -> Vec<Dropped> {
+        if !std::mem::take(&mut self.dirty) {
+            return Vec::new();
+        }
+        let mut chains: Vec<Chain> = Vec::new();
+        let mut seen = BTreeSet::new();
+        for &seed in &self.cells {
+            if !seen.insert(seed) {
+                continue;
+            }
+            let ends = WorldEnds {
+                factory,
+                containers,
+                world,
+            };
+            let arrows = WithArrows(conduits.arrows());
+            let Ok(chain) = scan(
+                world,
+                conduits.blocks(),
+                conduits.tags(),
+                &ends,
+                &arrows,
+                seed,
+            ) else {
+                continue;
+            };
+            seen.extend(chain.cells.iter().copied());
+            chains.push(chain);
+        }
+        let mut found: Vec<Run> = Vec::new();
+        for chain in chains {
+            let source = open_end(factory, containers, world, chain.source, true);
+            let target = open_end(factory, containers, world, chain.target, false);
+            if let (Some((a, ta)), Some((b, tb))) = (source, target) {
+                found.push(Run {
+                    chain,
+                    ends: (a, b),
+                    tanks: (ta, tb),
+                });
+            }
+        }
+        let (_, old_links) = self.links.borrow_mut().replace(Vec::new(), Vec::new());
+        let mut old: Vec<Option<(Run, FluidLink)>> = std::mem::take(&mut self.runs)
+            .into_iter()
+            .zip(old_links)
+            .map(Some)
+            .collect();
+        let (mut runs, mut links) = (Vec::new(), Vec::new());
+        for run in found {
+            let same = old
+                .iter_mut()
+                .find(|o| o.as_ref().is_some_and(|(r, _)| *r == run))
+                .and_then(Option::take);
+            let link = match same {
+                Some((_, link)) => link,
+                None => link_for(&run),
+            };
+            runs.push(run);
+            links.push(link);
+        }
+        let mut back = Vec::new();
+        for (run, mut link) in old.into_iter().flatten() {
+            let Some((fluid, ml)) = link.line.drain() else {
+                continue;
+            };
+            // 源储罐已经拆掉：它的存储没人认领了，液体不能退进去，要交给调用方。
+            let alive = match run.ends.0 {
+                End::Tank(pos, id) => containers
+                    .tanks_ref()
+                    .all()
+                    .get(&pos)
+                    .is_some_and(|t| Rc::as_ptr(t) as *const () as usize == id),
+                End::Machine(_) => true,
+            };
+            let taken = if alive {
+                link.src.borrow_mut().fill(fluid, ml).unwrap_or(0)
+            } else {
+                0
+            };
+            if taken < ml {
+                back.push(Dropped {
+                    pos: run.chain.source,
+                    items: Vec::new(),
+                    fluids: vec![(fluid, ml - taken)],
+                });
+            }
+        }
+        self.runs = runs;
+        self.links.borrow_mut().replace(Vec::new(), links);
+        back
+    }
+
+    /// 在途液体总量（毫升），测试和界面用。
+    pub fn in_transit(&self) -> u32 {
+        self.links
+            .borrow()
+            .fluids
+            .iter()
+            .map(|l| l.line.in_transit())
+            .sum()
+    }
+
+    /// 在跑的线数。
+    pub fn run_count(&self) -> usize {
+        self.runs.len()
+    }
+}
+
+/// 一端的身份和储罐句柄。机器取第一个输出罐当源、第一个输入罐当目标。
+fn open_end(
+    factory: &Factory,
+    containers: &mut Containers,
+    world: &World,
+    pos: BlockPos,
+    source: bool,
+) -> Option<(End, Shared<Tank>)> {
+    if let Some(id) = factory.machines.machine_at(pos) {
+        return Some((End::Machine(id), factory.machine_tank(id, source, 0)?));
+    }
+    let tank = containers.tanks().tank_at(world, pos)?;
+    let identity = Rc::as_ptr(&tank) as *const () as usize;
+    Some((End::Tank(pos, identity), tank))
+}
+
+fn link_for(run: &Run) -> FluidLink {
+    let metal = |t: u8| Material {
+        class: Class::Metal,
+        tier: u32::from(t),
+    };
+    let segs: Vec<FluidSegment> = run
+        .chain
+        .tiers
+        .iter()
+        .map(|&t| {
+            TierRules
+                .fluid_segment(metal(t), Size::Standard)
+                .unwrap_or(FluidSegment::tier(0))
+        })
+        .collect();
+    let mut line = FluidLine::new(segs);
+    line.rating = run
+        .chain
+        .tiers
+        .iter()
+        .map(|&t| TierRules.heat_rating(metal(t)))
+        .min()
+        .unwrap_or(line.rating);
+    FluidLink {
+        line,
+        src: run.tanks.0.clone(),
+        dst: run.tanks.1.clone(),
+    }
+}

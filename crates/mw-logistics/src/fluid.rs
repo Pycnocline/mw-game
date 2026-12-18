@@ -101,6 +101,14 @@ impl FluidLine {
         }
     }
 
+    /// Takes everything out of the line, for a rebuild that must not lose any.
+    pub fn drain(&mut self) -> Option<(FluidId, u32)> {
+        let total = self.in_transit();
+        let fluid = self.fluid.take()?;
+        self.volume.iter_mut().for_each(|v| *v = 0);
+        (total > 0).then_some((fluid, total))
+    }
+
     fn allowance(budget: &mut u32, rate: u32) -> u32 {
         *budget += rate;
         *budget / UNIT

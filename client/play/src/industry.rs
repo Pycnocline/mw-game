@@ -3,6 +3,7 @@
 //! 本模块只连接世界和 [`Factory`]。机器界面、背包和存档各有自己的包，
 //! 通过 [`Industry::with_machine`] 与 [`Dropped`] 这两个小接口交换数据。
 
+use crate::fluid_pipes::FluidPipes;
 use crate::pipes::Pipes;
 use crate::wells::Wells;
 use mw_content::Content;
@@ -30,6 +31,7 @@ pub struct Industry {
     /// 地下流体田的账本，接在来源配方的闸门上；`with_wells` 之前没有。
     pub(crate) wells: Option<Rc<RefCell<Wells>>>,
     pub(crate) pipes: Pipes,
+    pub(crate) fluid_pipes: FluidPipes,
 }
 
 impl Industry {
@@ -45,6 +47,7 @@ impl Industry {
         content.install(&mut factory);
         chem.install(&mut factory);
         let pipes = Pipes::new(&mut factory, items.len());
+        let fluid_pipes = FluidPipes::new(&mut factory);
         Ok(Self {
             factory,
             content,
@@ -54,6 +57,7 @@ impl Industry {
             carry: 0.0,
             wells: None,
             pipes,
+            fluid_pipes,
         })
     }
 

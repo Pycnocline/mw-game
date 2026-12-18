@@ -99,6 +99,11 @@ impl Containers {
         drops
     }
 
+    /// 储罐的只读视图。
+    pub fn tanks_ref(&self) -> &Tanks {
+        &self.tanks
+    }
+
     /// 储罐的持有者：窗口和管线从这里拿到同一份液体存储。
     pub fn tanks(&mut self) -> &mut Tanks {
         &mut self.tanks
