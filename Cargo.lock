@@ -136,6 +136,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-migrate"
+version = "0.2.0"
+dependencies = [
+ "mw-save",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-power"
 version = "0.2.0"
 

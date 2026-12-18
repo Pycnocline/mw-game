@@ -1,0 +1,145 @@
+//! Upgrade a closed, exclusively held save. Call recover before handing it to a store.
+#![forbid(unsafe_code)]
+mod codec;
+mod dirfs;
+mod journal;
+mod memory;
+mod plan;
+mod registry;
+mod transaction;
+pub use dirfs::DirFs;
+pub use journal::recover;
+pub use memory::MemFs;
+pub use plan::probe;
+pub use registry::*;
+pub use transaction::migrate;
+
+use mw_save::SaveError;
+use std::collections::BTreeMap;
+pub trait SaveFs {
+    fn list(&self) -> Result<Vec<String>, SaveError>;
+    fn read(&self, name: &str) -> Result<Vec<u8>, SaveError>;
+    fn write_atomic(&mut self, name: &str, bytes: &[u8]) -> Result<(), SaveError>;
+    fn rename(&mut self, from: &str, to: &str) -> Result<(), SaveError>;
+    fn remove(&mut self, name: &str) -> Result<(), SaveError>;
+}
+
+#[derive(Debug)]
+pub enum MigrateError {
+    Save(SaveError),
+    Duplicate,
+    NoPath { scope: Scope, at: u32 },
+    BadOutput,
+    InvalidJournal,
+    InvalidBackup,
+}
+impl From<SaveError> for MigrateError {
+    fn from(e: SaveError) -> Self {
+        Self::Save(e)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Targets {
+    pub meta: u32,
+    pub region: u32,
+    pub states: BTreeMap<String, u32>,
+}
+pub fn current_targets() -> Targets {
+    Targets {
+        meta: mw_save::FORMAT_VERSION,
+        region: 1,
+        states: ["machines", "power-blocks", "fluid-fields"]
+            .into_iter()
+            .map(|domain| (domain.into(), 1))
+            .collect(),
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FileKind {
+    Meta,
+    Region,
+    State(String),
+    Backup,
+    Quarantined,
+    Journal,
+    Unknown,
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FileProbe {
+    pub name: String,
+    pub kind: FileKind,
+    pub version: Option<u32>,
+    pub checksum_ok: bool,
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Probe {
+    pub files: Vec<FileProbe>,
+}
+
+#[derive(Default, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CorruptPolicy {
+    #[default]
+    Quarantine,
+    Abort,
+}
+#[derive(Debug, Clone)]
+pub struct Options {
+    pub stamp: u64,
+    pub keep_backups: usize,
+    pub corrupt: CorruptPolicy,
+}
+impl Default for Options {
+    fn default() -> Self {
+        Self {
+            stamp: 0,
+            keep_backups: 3,
+            corrupt: CorruptPolicy::Quarantine,
+        }
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Outcome {
+    NoOp,
+    Migrated,
+    RolledBack(String),
+    Refused(Refusal),
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Refusal {
+    TooNew {
+        name: String,
+        found: u32,
+        supported: u32,
+    },
+    NoPath {
+        scope: Scope,
+        at: u32,
+    },
+    MetaCorrupt(String),
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Report {
+    pub outcome: Outcome,
+    pub backup: Option<String>,
+    pub migrated: Vec<String>,
+    pub quarantined: Vec<String>,
+    pub steps_applied: usize,
+    /// A retained journal must be recovered before the save can be opened.
+    pub recovery_required: bool,
+    /// Deleting an obsolete backup is separate from the committed transaction.
+    pub cleanup_warning: Option<String>,
+}
+impl Report {
+    fn new(outcome: Outcome) -> Self {
+        Self {
+            outcome,
+            backup: None,
+            migrated: vec![],
+            quarantined: vec![],
+            steps_applied: 0,
+            recovery_required: false,
+            cleanup_warning: None,
+        }
+    }
+}
