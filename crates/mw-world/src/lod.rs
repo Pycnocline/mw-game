@@ -38,7 +38,8 @@ impl LodMesher {
         self.step
     }
 
-    /// 粗格的代表方块：格内出现最多的可见方块，同数取编号小的；全是空气则为空气。
+    /// 粗格的代表方块。空气也参与投票：可见方块的总数多于空气（平票算可见）才是实心，
+    /// 实心时取出现最多的可见方块，同数取编号小的。这样地表最多抬高半个粗格，不会凭空长出沙脊。
     fn cell_block(
         &self,
         world: &dyn BlockAccess,
@@ -57,6 +58,11 @@ impl LodMesher {
                     }
                 }
             }
+        }
+        let solid: u32 = counts.values().sum();
+        let air = (s * s * s) as u32 - solid;
+        if air > solid {
+            return AIR;
         }
         counts
             .into_iter()
