@@ -1,0 +1,101 @@
+{
+  "templates": [
+    {
+      "key": "stew",
+      "processes": [
+        "切",
+        "煮"
+      ],
+      "name": "{0}炖{1}",
+      "slots": [
+        {
+          "fill": {
+            "cat": "produce"
+          },
+          "min": 1,
+          "max": 2
+        },
+        {
+          "fill": {
+            "cat": "meat_egg"
+          },
+          "min": 1,
+          "max": 1
+        }
+      ]
+    },
+    {
+      "key": "flatbread_plain",
+      "processes": [
+        "烤"
+      ],
+      "name": "{1}饼",
+      "name_empty": "烤饼",
+      "slots": [
+        {
+          "fill": {
+            "cat": "grain"
+          },
+          "min": 2,
+          "max": 2
+        },
+        {
+          "fill": "any",
+          "min": 0,
+          "max": 1
+        }
+      ]
+    }
+  ],
+  "ingredients": [
+    {
+      "id": "berry",
+      "label": "浆果",
+      "category": "produce",
+      "satiety": 1,
+      "fillable": true
+    },
+    {
+      "id": "meat_raw",
+      "label": "肉",
+      "category": "meat_egg",
+      "satiety": 3,
+      "fillable": true
+    },
+    {
+      "id": "flour",
+      "label": "麦粉",
+      "category": "grain",
+      "satiety": 2,
+      "fillable": true
+    },
+    {
+      "id": "carrot",
+      "label": "胡萝卜",
+      "category": "produce",
+      "satiety": 1,
+      "fillable": true
+    },
+    {
+      "id": "egg",
+      "label": "鸡蛋",
+      "category": "meat_egg",
+      "satiety": 2,
+      "fillable": true
+    },
+    {
+      "id": "base:tofu",
+      "label": "豆腐",
+      "category": "plant_protein",
+      "satiety": 2,
+      "fillable": true
+    },
+    {
+      "id": "seed",
+      "label": "麦种",
+      "category": "grain",
+      "satiety": 0,
+      "fillable": false
+    }
+  ]
+}

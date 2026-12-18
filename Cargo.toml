@@ -12,6 +12,7 @@ publish = false
 mw-core = { path = "crates/mw-core" }
 mw-power = { path = "crates/mw-power" }
 mw-magic = { path = "crates/mw-magic" }
+mw-diet = { path = "crates/mw-diet" }
 mw-endgame = { path = "crates/mw-endgame" }
 mw-endgame-grid = { path = "crates/mw-endgame-grid" }
 mw-save = { path = "crates/mw-save" }
