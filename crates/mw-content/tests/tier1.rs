@@ -235,3 +235,19 @@ fn lathe_and_wire_drawer_turn_one_ingot_into_two_wires() {
     run(&mut f, 4, "copper_rod", 2, 4000);
     assert_eq!(f.plant.machine(drawer).output.count(key("wire")), 2);
 }
+
+#[test]
+fn the_assembler_makes_circuits_and_the_machines_that_use_them() {
+    let (items, _, blocks, content) = setup();
+    let asm = blocks.lookup("base:assembler").unwrap();
+    let rs = content.recipes_for(asm);
+    assert_eq!(rs.len(), 6);
+    let circuit = items.id("circuit").unwrap();
+    let r = rs
+        .iter()
+        .find(|r| r.outputs == vec![(circuit.0, 2)])
+        .unwrap();
+    assert_eq!(r.modes[0].duration_ms, 3000);
+    // 2 circuits from one batch beat the hand recipe's 1.
+    assert!(rs.iter().all(|r| r.min_tier <= 1));
+}
