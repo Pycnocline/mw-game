@@ -1,0 +1,115 @@
+//! 世界掉落物运行时命令解析与执行。
+
+use crate::system::{DropCollected, DropsSystem};
+
+fn next_num<T: std::str::FromStr>(
+    parts: &mut std::str::SplitAsciiWhitespace<'_>,
+    name: &str,
+) -> Result<T, String> {
+    parts
+        .next()
+        .and_then(|s| s.parse().ok())
+        .ok_or_else(|| format!("参数 {name} 缺失或非法"))
+}
+
+fn ensure_end(parts: &mut std::str::SplitAsciiWhitespace<'_>) -> Result<(), String> {
+    if parts.next().is_some() {
+        return Err("命令包含多余参数".into());
+    }
+    Ok(())
+}
+
+fn mm_to_m(mm: i32) -> f32 {
+    mm as f32 / 1000.0
+}
+
+fn parse_pos(parts: &mut std::str::SplitAsciiWhitespace<'_>) -> Result<[f32; 3], String> {
+    Ok([
+        mm_to_m(next_num(parts, "x_mm")?),
+        mm_to_m(next_num(parts, "y_mm")?),
+        mm_to_m(next_num(parts, "z_mm")?),
+    ])
+}
+
+pub(crate) fn exec_cmd(
+    sys: &mut DropsSystem,
+    now_ms: u64,
+    payload: &[u8],
+) -> Result<Vec<u8>, String> {
+    let text = std::str::from_utf8(payload).map_err(|_| "掉落物命令须为 UTF-8")?;
+    let mut parts = text.split_ascii_whitespace();
+    let op = parts.next().ok_or("掉落物命令不能为空")?;
+    match op {
+        "spawn" => {
+            let pos = parse_pos(&mut parts)?;
+            let vel = [
+                mm_to_m(next_num(&mut parts, "vx_mm")?),
+                mm_to_m(next_num(&mut parts, "vy_mm")?),
+                mm_to_m(next_num(&mut parts, "vz_mm")?),
+            ];
+            let item: u32 = next_num(&mut parts, "item")?;
+            let count: u32 = next_num(&mut parts, "count")?;
+            let delay_ms: u32 = next_num(&mut parts, "delay_ms")?;
+            ensure_end(&mut parts)?;
+            if count == 0 {
+                return Err("掉落物数量必须大于 0".into());
+            }
+            if sys.drops.is_empty() {
+                sys.now_ms = now_ms;
+            }
+            let id = sys
+                .drops
+                .spawn(pos, vel, item, count, delay_ms as f32 / 1000.0)
+                .ok_or("掉落物生成失败或场内数量已达上限")?;
+            sys.total_spawned += u64::from(count);
+            sys.dirty = true;
+            Ok(id.to_le_bytes().to_vec())
+        }
+        "scatter" => {
+            let pos = parse_pos(&mut parts)?;
+            let item: u32 = next_num(&mut parts, "item")?;
+            let count: u32 = next_num(&mut parts, "count")?;
+            let delay_ms: u32 = next_num(&mut parts, "delay_ms")?;
+            ensure_end(&mut parts)?;
+            if count == 0 {
+                return Err("撒落数量必须大于 0".into());
+            }
+            if sys.drops.is_empty() {
+                sys.now_ms = now_ms;
+            }
+            let before_sum = sys.item_sum();
+            sys.drops
+                .scatter(pos, item, count, sys.max_stack, delay_ms as f32 / 1000.0);
+            let spawned = (sys.item_sum() - before_sum) as u32;
+            if spawned > 0 {
+                sys.total_spawned += u64::from(spawned);
+                sys.dirty = true;
+            }
+            Ok(spawned.to_le_bytes().to_vec())
+        }
+        "collect" => {
+            let pos = parse_pos(&mut parts)?;
+            let max_take: u32 = next_num(&mut parts, "max_take")?;
+            ensure_end(&mut parts)?;
+            if max_take == 0 {
+                return Err("拾取上限必须大于 0".into());
+            }
+            let mut remaining = max_take;
+            let picked = sys.drops.collect(pos, 0.05, &mut |_, count| {
+                let take = count.min(remaining);
+                remaining -= take;
+                count - take
+            });
+            let taken_total = max_take - remaining;
+            if taken_total > 0 {
+                sys.total_picked += u64::from(taken_total);
+                sys.dirty = true;
+            }
+            for (item, count) in picked {
+                sys.queued.push(DropCollected { item, count });
+            }
+            Ok(taken_total.to_le_bytes().to_vec())
+        }
+        _ => Err(format!("未知掉落物命令：{op}")),
+    }
+}

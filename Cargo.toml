@@ -16,6 +16,7 @@ mw-mod-machine = { path = "crates/mw-mod-machine" }
 mw-mod-settle = { path = "crates/mw-mod-settle" }
 mw-mod-logistics = { path = "crates/mw-mod-logistics" }
 mw-mod-fluidfield = { path = "crates/mw-mod-fluidfield" }
+mw-mod-drops = { path = "crates/mw-mod-drops" }
 mw-genome = { path = "crates/mw-genome" }
 mw-rites = { path = "crates/mw-rites" }
 mw-core = { path = "crates/mw-core" }
