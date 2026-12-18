@@ -1,0 +1,1444 @@
+{
+  "catalog": "power",
+  "batch": 2,
+  "sources": [
+    "docs/design/power/content.md"
+  ],
+  "entries": [
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "turbine_rotor_iron",
+      "ids": [
+        "base:turbine_rotor_iron"
+      ],
+      "name": "铁叶轮",
+      "kind": "item",
+      "class": "component",
+      "tier": "2",
+      "role": "最佳流量 200，峰值效率 70%，寿命 20 小时",
+      "origin": "large-turbines.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "turbine_rotor_steel",
+      "ids": [
+        "base:turbine_rotor_steel"
+      ],
+      "name": "钢叶轮",
+      "kind": "item",
+      "class": "component",
+      "tier": "3",
+      "role": "最佳流量 400，峰值效率 80%，寿命 40 小时",
+      "origin": "large-turbines.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "turbine_rotor_titanium",
+      "ids": [
+        "base:turbine_rotor_titanium"
+      ],
+      "name": "钛合金叶轮",
+      "kind": "item",
+      "class": "component",
+      "tier": "4",
+      "role": "最佳流量 800，峰值效率 85%，寿命 80 小时",
+      "origin": "large-turbines.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "turbine_rotor_refractory",
+      "ids": [
+        "base:turbine_rotor_refractory"
+      ],
+      "name": "难熔合金叶轮",
+      "kind": "item",
+      "class": "component",
+      "tier": "5",
+      "role": "最佳流量 1,600，峰值效率 90%，寿命 160 小时",
+      "origin": "large-turbines.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "blade_wood",
+      "ids": [
+        "base:blade_wood"
+      ],
+      "name": "木叶片",
+      "kind": "item",
+      "class": "component",
+      "tier": "0",
+      "role": "风机叶片，额定 8，空域半径 4",
+      "origin": "kinetic-renewables.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "blade_metal",
+      "ids": [
+        "base:blade_metal"
+      ],
+      "name": "金属叶片",
+      "kind": "item",
+      "class": "component",
+      "tier": "1",
+      "role": "风机叶片，额定 24，空域半径 6",
+      "origin": "kinetic-renewables.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "blade_composite",
+      "ids": [
+        "base:blade_composite"
+      ],
+      "name": "复合叶片",
+      "kind": "item",
+      "class": "component",
+      "tier": "2",
+      "role": "风机叶片，额定 72，空域半径 8",
+      "origin": "kinetic-renewables.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "wind_tower_segment",
+      "ids": [
+        "base:wind_tower_segment"
+      ],
+      "name": "风机塔架段",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "抬高机舱以提高高度项，也是视觉塔身",
+      "origin": "隐含（kinetic-renewables.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "6",
+      "listed_as": "battery",
+      "ids": [
+        "base:battery"
+      ],
+      "name": "一级储能柜",
+      "kind": "block",
+      "class": "storage",
+      "tier": "1",
+      "role": "容量 50,000，能量口宽 1（沿用已登记 id）",
+      "origin": "energy-storage.md",
+      "phase": "first",
+      "existing": [
+        "base:battery"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "6",
+      "listed_as": "battery_t2",
+      "ids": [
+        "base:battery_t2"
+      ],
+      "name": "二级储能柜",
+      "kind": "block",
+      "class": "storage",
+      "tier": "2",
+      "role": "容量 400,000，能量口宽 1",
+      "origin": "energy-storage.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "6",
+      "listed_as": "battery_t3",
+      "ids": [
+        "base:battery_t3"
+      ],
+      "name": "三级储能柜",
+      "kind": "block",
+      "class": "storage",
+      "tier": "3",
+      "role": "容量 3,000,000，能量口宽 2",
+      "origin": "energy-storage.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "6",
+      "listed_as": "battery_charge_slot",
+      "ids": [
+        "base:battery_charge_slot"
+      ],
+      "name": "储能柜充电槽",
+      "kind": "item",
+      "class": "storage",
+      "tier": null,
+      "role": "柜内插槽，给手持电池从柜内存量充电，不占能量口",
+      "origin": "energy-storage.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "6",
+      "listed_as": "cell_t1",
+      "ids": [
+        "base:cell_t1"
+      ],
+      "name": "一级电池",
+      "kind": "item",
+      "class": "storage",
+      "tier": "1",
+      "role": "手持电池，容量 2,000",
+      "origin": "energy-storage.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "6",
+      "listed_as": "cell_t2",
+      "ids": [
+        "base:cell_t2"
+      ],
+      "name": "二级电池",
+      "kind": "item",
+      "class": "storage",
+      "tier": "2",
+      "role": "手持电池，容量 16,000",
+      "origin": "energy-storage.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "6",
+      "listed_as": "cell_t3",
+      "ids": [
+        "base:cell_t3"
+      ],
+      "name": "三级电池",
+      "kind": "item",
+      "class": "storage",
+      "tier": "3",
+      "role": "手持电池，容量 120,000",
+      "origin": "energy-storage.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "6",
+      "listed_as": "battery_pack_t1",
+      "ids": [
+        "base:battery_pack_t1"
+      ],
+      "name": "一级电池组",
+      "kind": "item",
+      "class": "storage",
+      "tier": "1",
+      "role": "储能柜配方部件，一级柜用 4 个",
+      "origin": "energy-storage.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "6",
+      "listed_as": "battery_pack_t2",
+      "ids": [
+        "base:battery_pack_t2"
+      ],
+      "name": "二级电池组",
+      "kind": "item",
+      "class": "storage",
+      "tier": "2",
+      "role": "储能柜配方部件，二级柜用 8 个",
+      "origin": "energy-storage.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "6",
+      "listed_as": "capacitor_pack_t3",
+      "ids": [
+        "base:capacitor_pack_t3"
+      ],
+      "name": "三级电容组",
+      "kind": "item",
+      "class": "storage",
+      "tier": "3",
+      "role": "三级储能柜配方部件，用 8 个",
+      "origin": "energy-storage.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "6",
+      "listed_as": "charge_priority_controller",
+      "ids": [
+        "base:charge_priority_controller"
+      ],
+      "name": "出力优先级调节器",
+      "kind": "block",
+      "class": "storage",
+      "tier": null,
+      "role": "给单个电源或储能设置出力优先级，默认值见储能篇",
+      "origin": "隐含（energy-storage.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "cable_t0",
+      "ids": [
+        "base:cable_t0"
+      ],
+      "name": "细线缆",
+      "kind": "block",
+      "class": "line",
+      "tier": "0",
+      "role": "额定能级 0 的线缆，容量待定（沿用已登记 id）",
+      "origin": "隐含（grid-transmission.md）",
+      "phase": "later",
+      "existing": [
+        "base:cable_t0"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "cable_t1",
+      "ids": [
+        "base:cable_t1"
+      ],
+      "name": "粗铜线",
+      "kind": "block",
+      "class": "line",
+      "tier": "1",
+      "role": "容量 60，导电金属线 2 根加绝缘层",
+      "origin": "grid-transmission.md",
+      "phase": "first",
+      "existing": [
+        "base:cable_t1"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "cable_t2",
+      "ids": [
+        "base:cable_t2"
+      ],
+      "name": "包覆铝线",
+      "kind": "block",
+      "class": "line",
+      "tier": "2",
+      "role": "容量 240，导电金属线 2 根加聚合物板",
+      "origin": "grid-transmission.md",
+      "phase": "first",
+      "existing": [
+        "base:cable_t2"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "cable_t3",
+      "ids": [
+        "base:cable_t3"
+      ],
+      "name": "合金线",
+      "kind": "block",
+      "class": "line",
+      "tier": "3",
+      "role": "容量 900，高导合金线 4 根加聚合物管",
+      "origin": "grid-transmission.md",
+      "phase": "first",
+      "existing": [
+        "base:cable_t3"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "cable_t4",
+      "ids": [
+        "base:cable_t4"
+      ],
+      "name": "高压合金线",
+      "kind": "block",
+      "class": "line",
+      "tier": "4",
+      "role": "额定能级 4 的线缆，容量待定（沿用已登记 id）",
+      "origin": "隐含（grid-transmission.md）",
+      "phase": "later",
+      "existing": [
+        "base:cable_t4"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "cable_t5",
+      "ids": [
+        "base:cable_t5"
+      ],
+      "name": "超导线",
+      "kind": "block",
+      "class": "line",
+      "tier": "5",
+      "role": "容量 9,000，超导线芯加冷却套",
+      "origin": "grid-transmission.md",
+      "phase": "first",
+      "existing": [
+        "base:cable_t5"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "cable_t6",
+      "ids": [
+        "base:cable_t6"
+      ],
+      "name": "低温超导线",
+      "kind": "block",
+      "class": "line",
+      "tier": "6",
+      "role": "额定能级 6 的线缆，容量待定（沿用已登记 id）",
+      "origin": "隐含（grid-transmission.md）",
+      "phase": "later",
+      "existing": [
+        "base:cable_t6"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "cable_t7",
+      "ids": [
+        "base:cable_t7"
+      ],
+      "name": "高能超导线",
+      "kind": "block",
+      "class": "line",
+      "tier": "7",
+      "role": "额定能级 7 的线缆，容量待定（沿用已登记 id）",
+      "origin": "隐含（grid-transmission.md）",
+      "phase": "later",
+      "existing": [
+        "base:cable_t7"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "cable",
+      "ids": [
+        "base:cable"
+      ],
+      "name": "通用线缆",
+      "kind": "block",
+      "class": "line",
+      "tier": "0",
+      "role": "已登记的旧名，等同 `base:cable_t0`，作为别名保留",
+      "origin": "隐含（grid-transmission.md）",
+      "phase": "later",
+      "existing": [
+        "base:cable"
+      ],
+      "alias_of": "base:cable_t0"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "transformer_t1",
+      "ids": [
+        "base:transformer_t1"
+      ],
+      "name": "1→0 变压器",
+      "kind": "block",
+      "class": "line",
+      "tier": "1",
+      "role": "连接第 1 级与第 0 级两个段，高侧宽 1、低侧宽 4，容量按高侧额定功率，双向无损",
+      "origin": "grid-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "transformer_t2",
+      "ids": [
+        "base:transformer_t2"
+      ],
+      "name": "2→1 变压器",
+      "kind": "block",
+      "class": "line",
+      "tier": "2",
+      "role": "连接第 2 级与第 1 级两个段，高侧宽 1、低侧宽 4，容量按高侧额定功率，双向无损",
+      "origin": "grid-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "transformer_t3",
+      "ids": [
+        "base:transformer_t3"
+      ],
+      "name": "3→2 变压器",
+      "kind": "block",
+      "class": "line",
+      "tier": "3",
+      "role": "连接第 3 级与第 2 级两个段，高侧宽 1、低侧宽 4，容量按高侧额定功率，双向无损",
+      "origin": "grid-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "transformer_t4",
+      "ids": [
+        "base:transformer_t4"
+      ],
+      "name": "4→3 变压器",
+      "kind": "block",
+      "class": "line",
+      "tier": "4",
+      "role": "连接第 4 级与第 3 级两个段，高侧宽 1、低侧宽 4，容量按高侧额定功率，双向无损",
+      "origin": "grid-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "transformer_t5",
+      "ids": [
+        "base:transformer_t5"
+      ],
+      "name": "5→4 变压器",
+      "kind": "block",
+      "class": "line",
+      "tier": "5",
+      "role": "连接第 5 级与第 4 级两个段，高侧宽 1、低侧宽 4，容量按高侧额定功率，双向无损",
+      "origin": "grid-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "transformer_t6",
+      "ids": [
+        "base:transformer_t6"
+      ],
+      "name": "6→5 变压器",
+      "kind": "block",
+      "class": "line",
+      "tier": "6",
+      "role": "连接第 6 级与第 5 级两个段，高侧宽 1、低侧宽 4，容量按高侧额定功率，双向无损",
+      "origin": "grid-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "transformer_t7",
+      "ids": [
+        "base:transformer_t7"
+      ],
+      "name": "7→6 变压器",
+      "kind": "block",
+      "class": "line",
+      "tier": "7",
+      "role": "连接第 7 级与第 6 级两个段，高侧宽 1、低侧宽 4，容量按高侧额定功率，双向无损",
+      "origin": "grid-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "busbar_t4",
+      "ids": [
+        "base:busbar_t4"
+      ],
+      "name": "一级母线",
+      "kind": "block",
+      "class": "line",
+      "tier": "4",
+      "role": "容量 3,000，不分能级，只能经端站接入",
+      "origin": "long-range-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "busbar_t6",
+      "ids": [
+        "base:busbar_t6"
+      ],
+      "name": "二级母线",
+      "kind": "block",
+      "class": "line",
+      "tier": "6",
+      "role": "容量 30,000",
+      "origin": "long-range-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "busbar_t7",
+      "ids": [
+        "base:busbar_t7"
+      ],
+      "name": "三级母线",
+      "kind": "block",
+      "class": "line",
+      "tier": "7",
+      "role": "容量 300,000",
+      "origin": "long-range-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "busbar_terminal_t1",
+      "ids": [
+        "base:busbar_terminal_t1"
+      ],
+      "name": "1 级母线端站",
+      "kind": "block",
+      "class": "line",
+      "tier": "1",
+      "role": "一侧接能级 1 的段（上限为额定功率 × 4），另一侧接母线，兼做变压",
+      "origin": "long-range-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "busbar_terminal_t2",
+      "ids": [
+        "base:busbar_terminal_t2"
+      ],
+      "name": "2 级母线端站",
+      "kind": "block",
+      "class": "line",
+      "tier": "2",
+      "role": "一侧接能级 2 的段（上限为额定功率 × 4），另一侧接母线，兼做变压",
+      "origin": "long-range-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "busbar_terminal_t3",
+      "ids": [
+        "base:busbar_terminal_t3"
+      ],
+      "name": "3 级母线端站",
+      "kind": "block",
+      "class": "line",
+      "tier": "3",
+      "role": "一侧接能级 3 的段（上限为额定功率 × 4），另一侧接母线，兼做变压",
+      "origin": "long-range-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "busbar_terminal_t4",
+      "ids": [
+        "base:busbar_terminal_t4"
+      ],
+      "name": "4 级母线端站",
+      "kind": "block",
+      "class": "line",
+      "tier": "4",
+      "role": "一侧接能级 4 的段（上限为额定功率 × 4），另一侧接母线，兼做变压",
+      "origin": "long-range-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "busbar_terminal_t5",
+      "ids": [
+        "base:busbar_terminal_t5"
+      ],
+      "name": "5 级母线端站",
+      "kind": "block",
+      "class": "line",
+      "tier": "5",
+      "role": "一侧接能级 5 的段（上限为额定功率 × 4），另一侧接母线，兼做变压",
+      "origin": "long-range-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "busbar_terminal_t6",
+      "ids": [
+        "base:busbar_terminal_t6"
+      ],
+      "name": "6 级母线端站",
+      "kind": "block",
+      "class": "line",
+      "tier": "6",
+      "role": "一侧接能级 6 的段（上限为额定功率 × 4），另一侧接母线，兼做变压",
+      "origin": "long-range-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "busbar_terminal_t7",
+      "ids": [
+        "base:busbar_terminal_t7"
+      ],
+      "name": "7 级母线端站",
+      "kind": "block",
+      "class": "line",
+      "tier": "7",
+      "role": "一侧接能级 7 的段（上限为额定功率 × 4），另一侧接母线，兼做变压",
+      "origin": "long-range-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "busbar_relay_t4",
+      "ids": [
+        "base:busbar_relay_t4"
+      ],
+      "name": "一级母线中继塔",
+      "kind": "block",
+      "class": "line",
+      "tier": "4",
+      "role": "每段最长 64 格，中继塔处可转向和分支",
+      "origin": "long-range-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "busbar_relay_t6",
+      "ids": [
+        "base:busbar_relay_t6"
+      ],
+      "name": "二级母线中继塔",
+      "kind": "block",
+      "class": "line",
+      "tier": "6",
+      "role": "同上，二级",
+      "origin": "long-range-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "busbar_relay_t7",
+      "ids": [
+        "base:busbar_relay_t7"
+      ],
+      "name": "三级母线中继塔",
+      "kind": "block",
+      "class": "line",
+      "tier": "7",
+      "role": "同上，三级",
+      "origin": "long-range-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "remote_station",
+      "ids": [
+        "base:remote_station"
+      ],
+      "name": "远程输电站",
+      "kind": "block",
+      "class": "line",
+      "tier": null,
+      "role": "成对使用，容量 10,000，每端固定自耗 200 单位/秒，双向",
+      "origin": "long-range-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "cable_support",
+      "ids": [
+        "base:cable_support"
+      ],
+      "name": "线缆支架",
+      "kind": "block",
+      "class": "line",
+      "tier": null,
+      "role": "把线缆架空固定的支撑方块，无电气作用",
+      "origin": "隐含（grid-transmission.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "cable_junction",
+      "ids": [
+        "base:cable_junction"
+      ],
+      "name": "线缆分线盒",
+      "kind": "block",
+      "class": "line",
+      "tier": null,
+      "role": "一格内分支和并排多根同种线，容量按根数相加",
+      "origin": "隐含（grid-transmission.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "grid_switch",
+      "ids": [
+        "base:grid_switch"
+      ],
+      "name": "线路开关",
+      "kind": "block",
+      "class": "line",
+      "tier": "0",
+      "role": "手动或由控制信号断开、接通一段线路，用来临时切分电网段而不必拆线缆；不是过载保护",
+      "origin": "查漏（grid-transmission.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "grid_diode",
+      "ids": [
+        "base:grid_diode"
+      ],
+      "name": "单向阀",
+      "kind": "block",
+      "class": "line",
+      "tier": "1",
+      "role": "只允许能量沿一个方向通过，防止储能反向给发电侧或另一分区供电；容量按所连线缆",
+      "origin": "查漏（grid-transmission.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "8",
+      "listed_as": "readout_plate",
+      "ids": [
+        "base:readout_plate"
+      ],
+      "name": "读数牌",
+      "kind": "block",
+      "class": "monitor",
+      "tier": "0",
+      "role": "贴在设备或线缆上显示 1 个读数，随首台发电机解锁",
+      "origin": "power-monitoring.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "8",
+      "listed_as": "info_screen",
+      "ids": [
+        "base:info_screen"
+      ],
+      "name": "信息屏",
+      "kind": "block",
+      "class": "monitor",
+      "tier": "2",
+      "role": "可拼接屏幕，从基地对象列表挑多个对象的多个读数",
+      "origin": "power-monitoring.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "8",
+      "listed_as": "threshold_switch",
+      "ids": [
+        "base:threshold_switch"
+      ],
+      "name": "阈值开关",
+      "kind": "block",
+      "class": "monitor",
+      "tier": "2",
+      "role": "读数越过上下阈值时输出控制信号，带回差",
+      "origin": "power-monitoring.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "8",
+      "listed_as": "grid_meter",
+      "ids": [
+        "base:grid_meter"
+      ],
+      "name": "电网计量表",
+      "kind": "block",
+      "class": "monitor",
+      "tier": "1",
+      "role": "串在线路中，直接显示通过功率与窗口累计，读数牌的线缆专用形态",
+      "origin": "隐含（power-monitoring.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "8",
+      "listed_as": "alarm_lamp",
+      "ids": [
+        "base:alarm_lamp"
+      ],
+      "name": "报警灯",
+      "kind": "block",
+      "class": "monitor",
+      "tier": "1",
+      "role": "由控制信号驱动，显示等待原因或越限",
+      "origin": "隐含（power-monitoring.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "8",
+      "listed_as": "alarm_horn",
+      "ids": [
+        "base:alarm_horn"
+      ],
+      "name": "报警蜂鸣器",
+      "kind": "block",
+      "class": "monitor",
+      "tier": "1",
+      "role": "由控制信号驱动的声音报警",
+      "origin": "隐含（power-monitoring.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "8",
+      "listed_as": "signal_cable",
+      "ids": [
+        "base:signal_cable"
+      ],
+      "name": "信号线",
+      "kind": "block",
+      "class": "monitor",
+      "tier": "1",
+      "role": "把阈值开关的信号送到被控设备；具体规则在逻辑与控制篇",
+      "origin": "隐含（power-monitoring.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "firewood",
+      "ids": [
+        "base:firewood"
+      ],
+      "name": "木柴",
+      "kind": "item",
+      "class": "supply",
+      "tier": null,
+      "role": "固体燃料，热值 300/份",
+      "origin": "fuel-generators.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "charcoal",
+      "ids": [
+        "base:charcoal"
+      ],
+      "name": "木炭",
+      "kind": "item",
+      "class": "supply",
+      "tier": null,
+      "role": "固体燃料，热值 800/份",
+      "origin": "fuel-generators.md",
+      "phase": "first",
+      "existing": [
+        "base:charcoal"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "coal",
+      "ids": [
+        "base:coal"
+      ],
+      "name": "煤",
+      "kind": "item",
+      "class": "supply",
+      "tier": null,
+      "role": "固体燃料，热值 1,000/份（矿方块沿用 `base:ore_coal`）",
+      "origin": "fuel-generators.md",
+      "phase": "first",
+      "existing": [
+        "base:coal"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "coke",
+      "ids": [
+        "base:coke"
+      ],
+      "name": "焦炭",
+      "kind": "item",
+      "class": "supply",
+      "tier": null,
+      "role": "固体燃料，热值 1,600/份，焦炉另出焦油",
+      "origin": "fuel-generators.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "plant_oil",
+      "ids": [
+        "base:plant_oil"
+      ],
+      "name": "植物油",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": null,
+      "role": "液体燃料，热值 200/100 毫升",
+      "origin": "fuel-generators.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "light_oil",
+      "ids": [
+        "base:light_oil"
+      ],
+      "name": "轻油",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": null,
+      "role": "液体燃料，热值 600/100 毫升",
+      "origin": "fuel-generators.md",
+      "phase": "first",
+      "owner": "industry"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "refined_fuel",
+      "ids": [
+        "base:refined_fuel"
+      ],
+      "name": "精制燃料",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": null,
+      "role": "液体燃料，热值 1,800/100 毫升",
+      "origin": "fuel-generators.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "fuel_gas",
+      "ids": [
+        "base:fuel_gas"
+      ],
+      "name": "可燃气",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": null,
+      "role": "气体燃料，热值 300/100 毫升",
+      "origin": "fuel-generators.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "high_energy_fuel",
+      "ids": [
+        "base:high_energy_fuel"
+      ],
+      "name": "高能燃料",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "4",
+      "role": "液体燃料，热值 4,000/100 毫升，能级 4 化工产物",
+      "origin": "fuel-generators.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "sawdust",
+      "ids": [
+        "base:sawdust"
+      ],
+      "name": "木屑",
+      "kind": "item",
+      "class": "supply",
+      "tier": null,
+      "role": "可燃废料，热值 50/份",
+      "origin": "waste-to-power.md",
+      "phase": "first",
+      "owner": "bio"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "straw",
+      "ids": [
+        "base:straw"
+      ],
+      "name": "秸秆",
+      "kind": "item",
+      "class": "supply",
+      "tier": null,
+      "role": "可燃废料，热值 80/份",
+      "origin": "waste-to-power.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "tar_residue",
+      "ids": [
+        "base:tar_residue"
+      ],
+      "name": "焦油渣",
+      "kind": "item",
+      "class": "supply",
+      "tier": null,
+      "role": "可燃废料，热值 300/份",
+      "origin": "waste-to-power.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "plastic_scrap",
+      "ids": [
+        "base:plastic_scrap"
+      ],
+      "name": "塑料边角",
+      "kind": "item",
+      "class": "supply",
+      "tier": null,
+      "role": "可燃废料，热值 600/份",
+      "origin": "waste-to-power.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "waste_solvent",
+      "ids": [
+        "base:waste_solvent"
+      ],
+      "name": "废溶剂",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": null,
+      "role": "可燃废料，热值 200/100 毫升",
+      "origin": "waste-to-power.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "ash",
+      "ids": [
+        "base:ash"
+      ],
+      "name": "灰",
+      "kind": "item",
+      "class": "supply",
+      "tier": null,
+      "role": "焚烧产物，每 10 份固体废料 1 份，可用于肥料或建材",
+      "origin": "waste-to-power.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "enriched_fuel_t1",
+      "ids": [
+        "base:enriched_fuel_t1"
+      ],
+      "name": "一号富集液",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "4",
+      "role": "每毫升 600 单位",
+      "origin": "enriched-fuel-reactor.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "enriched_fuel_t2",
+      "ids": [
+        "base:enriched_fuel_t2"
+      ],
+      "name": "二号富集液",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "4",
+      "role": "每毫升 1,800 单位",
+      "origin": "enriched-fuel-reactor.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "enriched_fuel_t3",
+      "ids": [
+        "base:enriched_fuel_t3"
+      ],
+      "name": "三号富集液",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "4",
+      "role": "每毫升 5,400 单位",
+      "origin": "enriched-fuel-reactor.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "enriched_fuel_t4",
+      "ids": [
+        "base:enriched_fuel_t4"
+      ],
+      "name": "四号富集液",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "4",
+      "role": "每毫升 16,200 单位，需聚变产物",
+      "origin": "enriched-fuel-reactor.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "reactor_coolant",
+      "ids": [
+        "base:reactor_coolant"
+      ],
+      "name": "堆用冷却液",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": null,
+      "role": "每输出 100 单位耗 1 毫升",
+      "origin": "enriched-fuel-reactor.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "reactor_booster",
+      "ids": [
+        "base:reactor_booster"
+      ],
+      "name": "增益液",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": null,
+      "role": "可选，多发 50%",
+      "origin": "enriched-fuel-reactor.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "inert_waste_liquid",
+      "ids": [
+        "base:inert_waste_liquid"
+      ],
+      "name": "惰性废液",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": null,
+      "role": "富集燃料堆产物，每毫升燃料产 1 毫升",
+      "origin": "enriched-fuel-reactor.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "fusion_feed_a",
+      "ids": [
+        "base:fusion_feed_a"
+      ],
+      "name": "甲聚变料",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "5",
+      "role": "聚变环原料，来自化工篇",
+      "origin": "fusion.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "fusion_feed_b",
+      "ids": [
+        "base:fusion_feed_b"
+      ],
+      "name": "乙聚变料",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "5",
+      "role": "聚变环原料，来自化工篇",
+      "origin": "fusion.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "hot_plasma",
+      "ids": [
+        "base:hot_plasma"
+      ],
+      "name": "高温等离子",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "5",
+      "role": "聚变环产物，等离子涡轮每毫升 800 单位",
+      "origin": "fusion.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "cooled_plasma",
+      "ids": [
+        "base:cooled_plasma"
+      ],
+      "name": "冷却等离子",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "5",
+      "role": "涡轮排出，可再加热或作工艺热源",
+      "origin": "fusion.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "fission_rod_fresh",
+      "ids": [
+        "base:fission_rod_fresh"
+      ],
+      "name": "新燃料棒",
+      "kind": "item",
+      "class": "supply",
+      "tier": "3",
+      "role": "裂变燃料棒的物品形态，满功率可用 7,200 秒",
+      "origin": "隐含（fission-core.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "fission_rod_spent",
+      "ids": [
+        "base:fission_rod_spent"
+      ],
+      "name": "乏燃料棒",
+      "kind": "item",
+      "class": "supply",
+      "tier": "3",
+      "role": "耗尽后留在格子里，交化工篇再处理",
+      "origin": "fission-core.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "decay_pellet",
+      "ids": [
+        "base:decay_pellet"
+      ],
+      "name": "衰变芯块",
+      "kind": "item",
+      "class": "supply",
+      "tier": "3",
+      "role": "衰变热电池的燃料，带初始强度和半衰期，规则沿用放射源；来自化工篇产物",
+      "origin": "查漏（fission-core.md、industry-core/culture-and-radiation.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "decay_pellet_spent",
+      "ids": [
+        "base:decay_pellet_spent"
+      ],
+      "name": "失效芯块",
+      "kind": "item",
+      "class": "supply",
+      "tier": "3",
+      "role": "强度降到阈值以下的芯块，不再发电，回收后交化工篇再处理",
+      "origin": "查漏（industry-core/culture-and-radiation.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "brick",
+      "ids": [
+        "base:brick"
+      ],
+      "name": "砖",
+      "kind": "item",
+      "class": "supply",
+      "tier": null,
+      "role": "小锅炉和锅炉配方用",
+      "origin": "steam-boilers.md",
+      "phase": "first",
+      "owner": "tools"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "firebrick",
+      "ids": [
+        "base:firebrick"
+      ],
+      "name": "耐火砖",
+      "kind": "item",
+      "class": "supply",
+      "tier": null,
+      "role": "焚烧炉和大型内衬配方用",
+      "origin": "waste-to-power.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "coolant_loop_fluid",
+      "ids": [
+        "base:coolant_loop_fluid"
+      ],
+      "name": "工艺冷却液",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": null,
+      "role": "聚变和反应堆部件的冷却套用液，化工篇确定",
+      "origin": "隐含（fusion.md）",
+      "phase": "later"
+    }
+  ]
+}

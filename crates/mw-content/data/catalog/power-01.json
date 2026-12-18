@@ -1,0 +1,1500 @@
+{
+  "catalog": "power",
+  "batch": 1,
+  "sources": [
+    "docs/design/power/content.md"
+  ],
+  "entries": [
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "generator",
+      "ids": [
+        "base:generator"
+      ],
+      "name": "燃烧发电机",
+      "kind": "block",
+      "class": "machine",
+      "tier": "1",
+      "role": "烧液体燃料，输出上限 30，效率 60%，首台电源（沿用已登记 id）",
+      "origin": "fuel-generators.md",
+      "phase": "first",
+      "existing": [
+        "base:generator"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "generator_t2",
+      "ids": [
+        "base:generator_t2"
+      ],
+      "name": "二级燃烧发电机",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2",
+      "role": "烧液体燃料，输出上限 90，效率 60%",
+      "origin": "fuel-generators.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "gas_generator_t1",
+      "ids": [
+        "base:gas_generator_t1"
+      ],
+      "name": "燃气发电机",
+      "kind": "block",
+      "class": "machine",
+      "tier": "1",
+      "role": "烧气体燃料，输出上限 30，效率 60%",
+      "origin": "fuel-generators.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "gas_generator_t2",
+      "ids": [
+        "base:gas_generator_t2"
+      ],
+      "name": "二级燃气发电机",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2",
+      "role": "气体版的二级机型，输出上限 90",
+      "origin": "隐含（fuel-generators.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "steam_engine_t0",
+      "ids": [
+        "base:steam_engine_t0"
+      ],
+      "name": "蒸汽机",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "每 4 毫升蒸汽换 1 单位，额定 10 单位/秒，手工时期唯一电源转换件",
+      "origin": "steam-boilers.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "incinerator_t1",
+      "ids": [
+        "base:incinerator_t1"
+      ],
+      "name": "焚烧炉",
+      "kind": "block",
+      "class": "machine",
+      "tier": "1",
+      "role": "烧可燃废料，输出上限 30，效率 40%，每 10 份固体废料出 1 份灰",
+      "origin": "waste-to-power.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "solar_panel_t1",
+      "ids": [
+        "base:solar_panel_t1"
+      ],
+      "name": "一级光伏板",
+      "kind": "block",
+      "class": "machine",
+      "tier": "1",
+      "role": "峰值 6 单位/秒，白天发电，夜里为 0",
+      "origin": "solar.md",
+      "phase": "first",
+      "existing": [
+        "base:solar_panel_t1"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "solar_panel_t2",
+      "ids": [
+        "base:solar_panel_t2"
+      ],
+      "name": "二级光伏板",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2",
+      "role": "峰值 24 单位/秒，由 4 块一级板加控制板合成",
+      "origin": "solar.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "solar_panel_t3",
+      "ids": [
+        "base:solar_panel_t3"
+      ],
+      "name": "三级光伏板",
+      "kind": "block",
+      "class": "machine",
+      "tier": "3",
+      "role": "峰值 96 单位/秒，由 4 块二级板加控制板合成",
+      "origin": "solar.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "wind_hub",
+      "ids": [
+        "base:wind_hub"
+      ],
+      "name": "风机机舱",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0–2",
+      "role": "装转子叶片的风机本体，输出能级随叶片，高度、遮挡和天气决定出力",
+      "origin": "kinetic-renewables.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "waterwheel_t0",
+      "ids": [
+        "base:waterwheel_t0"
+      ],
+      "name": "木水轮",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "每格流水 0.5 单位/秒，额定 4.5",
+      "origin": "kinetic-renewables.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "waterwheel_t1",
+      "ids": [
+        "base:waterwheel_t1"
+      ],
+      "name": "金属水轮",
+      "kind": "block",
+      "class": "machine",
+      "tier": "1",
+      "role": "每格流水 1.5 单位/秒，额定 13.5",
+      "origin": "kinetic-renewables.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "geothermal_well_t1",
+      "ids": [
+        "base:geothermal_well_t1"
+      ],
+      "name": "地热井",
+      "kind": "block",
+      "class": "machine",
+      "tier": "1",
+      "role": "只能建在热源区上，固定输出 30，每处热源最多 4 口",
+      "origin": "kinetic-renewables.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "geothermal_vent",
+      "ids": [
+        "base:geothermal_vent"
+      ],
+      "name": "地热热源区",
+      "kind": "block",
+      "class": "machine",
+      "tier": null,
+      "role": "世界生成的稀有地形方块，不可合成，限制地热井选址",
+      "origin": "隐含（kinetic-renewables.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "hand_crank_t0",
+      "ids": [
+        "base:hand_crank_t0"
+      ],
+      "name": "手摇发电机",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "玩家站在旁边手动转动，短时间给能级 0 设备供电，输出待定；解决“没有电就造不出第一台设备”的冷启动",
+      "origin": "查漏（steam-boilers.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "solar_boiler_t0",
+      "ids": [
+        "base:solar_boiler_t0"
+      ],
+      "name": "日照锅炉",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "白天用阳光把水变蒸汽，夜里产汽为 0，不烧燃料；水垢积累后产汽下降，需要除垢；产汽量待定",
+      "origin": "查漏（solar.md、steam-boilers.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "decay_generator_t1",
+      "ids": [
+        "base:decay_generator_t1"
+      ],
+      "name": "衰变热电池",
+      "kind": "block",
+      "class": "machine",
+      "tier": "1",
+      "role": "吃衰变芯块，输出随芯块强度按半衰期阶梯下降，上限 30；不需要补给，适合偏远据点；系数待定",
+      "origin": "查漏（fission-core.md、industry-core/culture-and-radiation.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "2",
+      "listed_as": "boiler_small_t0",
+      "ids": [
+        "base:boiler_small_t0"
+      ],
+      "name": "小锅炉",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "单方块，额定产汽 20 毫升/秒，效率 50%，需 100 秒升温",
+      "origin": "steam-boilers.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "2",
+      "listed_as": "boiler_brick_controller_t2",
+      "ids": [
+        "base:boiler_brick_controller_t2"
+      ],
+      "name": "砖砌锅炉控制器",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2",
+      "role": "大型结构控制器，2 至 9 块火箱，效率 75%",
+      "origin": "steam-boilers.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "2",
+      "listed_as": "boiler_firebox_t2",
+      "ids": [
+        "base:boiler_firebox_t2"
+      ],
+      "name": "锅炉火箱",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2",
+      "role": "砖砌锅炉的燃烧单元，每块满热度产汽 60 毫升/秒、燃料热功率 40",
+      "origin": "steam-boilers.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "2",
+      "listed_as": "boiler_water_tank_t2",
+      "ids": [
+        "base:boiler_water_tank_t2"
+      ],
+      "name": "锅炉水箱",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2",
+      "role": "砖砌锅炉的配套水箱，数量与火箱相等",
+      "origin": "steam-boilers.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "2",
+      "listed_as": "steam",
+      "ids": [
+        "base:steam"
+      ],
+      "name": "蒸汽",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": null,
+      "role": "流体，毫升计，锅炉产出，蒸汽机和汽轮机消耗",
+      "origin": "steam-boilers.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "2",
+      "listed_as": "steam_tank_t0",
+      "ids": [
+        "base:steam_tank_t0"
+      ],
+      "name": "蒸汽罐",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "蒸汽专用储罐，初始容量 10,000 毫升；与通用储罐 `base:tank` 的关系见备注",
+      "origin": "隐含（steam-boilers.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "2",
+      "listed_as": "water_pump_t0",
+      "ids": [
+        "base:water_pump_t0"
+      ],
+      "name": "取水机",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "贴着水面把水抽进相邻储罐或管道，给锅炉和蒸汽循环补水；能级 0 版可由手摇或蒸汽机驱动；速率待定",
+      "origin": "查漏（steam-boilers.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "turbine_controller_t3",
+      "ids": [
+        "base:turbine_controller_t3"
+      ],
+      "name": "大型汽轮机控制器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "大型结构控制器，装叶轮，按进汽阀和负载抽汽",
+      "origin": "large-turbines.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "turbine_steam_inlet_t3",
+      "ids": [
+        "base:turbine_steam_inlet_t3"
+      ],
+      "name": "汽轮机进汽口",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "蒸汽进入口，进汽罐缓冲，满罐时上游节流",
+      "origin": "large-turbines.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "turbine_condensate_outlet_t3",
+      "ids": [
+        "base:turbine_condensate_outlet_t3"
+      ],
+      "name": "汽轮机冷凝水出口",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "每进 10 毫升汽排 9 毫升水，水仓满时少进汽",
+      "origin": "large-turbines.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "turbine_rotor_mount_t3",
+      "ids": [
+        "base:turbine_rotor_mount_t3"
+      ],
+      "name": "叶轮座",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "安装并更换叶轮的部件，更换同一时刻生效",
+      "origin": "隐含（large-turbines.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "rotor_feeder_t3",
+      "ids": [
+        "base:rotor_feeder_t3"
+      ],
+      "name": "叶轮自动供给口",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "物流接口：从相邻容器取叶轮，寿命耗尽后自动换装，不停机；叶轮更换的自动化形态",
+      "origin": "查漏（large-turbines.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "steam_valve_t3",
+      "ids": [
+        "base:steam_valve_t3"
+      ],
+      "name": "进汽阀",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "设定进汽量 0 至 1.5F，默认 F；可由界面调节的功能方块",
+      "origin": "large-turbines.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "combustion_chamber_controller_t3",
+      "ids": [
+        "base:combustion_chamber_controller_t3"
+      ],
+      "name": "大型燃烧室控制器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "大型结构，液体、气体燃料，每个发电口 270，效率 80%",
+      "origin": "fuel-generators.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "combustion_chamber_liner_t3",
+      "ids": [
+        "base:combustion_chamber_liner_t3"
+      ],
+      "name": "燃烧室内衬",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "大型燃烧室的耐热内衬方块",
+      "origin": "隐含（fuel-generators.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "incinerator_large_controller_t3",
+      "ids": [
+        "base:incinerator_large_controller_t3"
+      ],
+      "name": "大型焚烧炉控制器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "大型结构，每个发电口 270，效率 55%",
+      "origin": "waste-to-power.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "incinerator_large_liner_t3",
+      "ids": [
+        "base:incinerator_large_liner_t3"
+      ],
+      "name": "大型焚烧炉内衬",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "耐火砖内衬，沿用大型结构篇",
+      "origin": "waste-to-power.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "fission_core_controller_t3",
+      "ids": [
+        "base:fission_core_controller_t3"
+      ],
+      "name": "裂变堆芯控制器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "5×5 格子，发电口能级 3，堆壳容量 9,600 热",
+      "origin": "fission-core.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "fission_fuel_rod",
+      "ids": [
+        "base:fission_fuel_rod"
+      ],
+      "name": "裂变燃料棒",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "基础发电 20、发热 12，可满功率运行 7,200 秒",
+      "origin": "fission-core.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "fission_moderator",
+      "ids": [
+        "base:fission_moderator"
+      ],
+      "name": "慢化块",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "相邻燃料棒发电加 25%，自身不发热",
+      "origin": "fission-core.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "fission_heat_sink",
+      "ids": [
+        "base:fission_heat_sink"
+      ],
+      "name": "散热片",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "每秒最多吸收 10 热，不耗损",
+      "origin": "fission-core.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "fission_core_casing_t3",
+      "ids": [
+        "base:fission_core_casing_t3"
+      ],
+      "name": "堆芯堆壳",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "承载 5×5 格子的外壳，热量累计在堆壳上",
+      "origin": "fission-core.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "fission_rod_port",
+      "ids": [
+        "base:fission_rod_port"
+      ],
+      "name": "燃料棒接口",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "物流存取燃料棒与乏燃料棒的接口",
+      "origin": "隐含（fission-core.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "enriched_reactor_controller_t4",
+      "ids": [
+        "base:enriched_reactor_controller_t4"
+      ],
+      "name": "富集燃料堆控制器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "4",
+      "role": "大型结构，3 个能级 4 发电口，共 2,430，按需燃烧",
+      "origin": "enriched-fuel-reactor.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "enriched_reactor_casing_t4",
+      "ids": [
+        "base:enriched_reactor_casing_t4"
+      ],
+      "name": "富集燃料堆堆壳",
+      "kind": "block",
+      "class": "structure",
+      "tier": "4",
+      "role": "反应堆外壳方块",
+      "origin": "enriched-fuel-reactor.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "reactor_coolant_port_t4",
+      "ids": [
+        "base:reactor_coolant_port_t4"
+      ],
+      "name": "冷却液口",
+      "kind": "block",
+      "class": "structure",
+      "tier": "4",
+      "role": "每输出 100 单位耗 1 毫升冷却液",
+      "origin": "enriched-fuel-reactor.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "reactor_booster_port_t4",
+      "ids": [
+        "base:reactor_booster_port_t4"
+      ],
+      "name": "增益液口",
+      "kind": "block",
+      "class": "structure",
+      "tier": "4",
+      "role": "可选，每毫升燃料多耗 0.1 毫升增益液，多发 50%",
+      "origin": "enriched-fuel-reactor.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "reactor_waste_port_t4",
+      "ids": [
+        "base:reactor_waste_port_t4"
+      ],
+      "name": "废液口",
+      "kind": "block",
+      "class": "structure",
+      "tier": "4",
+      "role": "排出惰性废液，废液仓满时燃烧受限",
+      "origin": "enriched-fuel-reactor.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "fusion_ring_controller_t5",
+      "ids": [
+        "base:fusion_ring_controller_t5"
+      ],
+      "name": "一代聚变环控制器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "5",
+      "role": "启动能量 2,000,000，缓冲 2,200,000，维持 2,000",
+      "origin": "fusion.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "fusion_ring_controller_t6",
+      "ids": [
+        "base:fusion_ring_controller_t6"
+      ],
+      "name": "二代聚变环控制器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "6",
+      "role": "启动能量 20,000,000，缓冲 22,000,000，维持 6,000",
+      "origin": "fusion.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "fusion_ring_controller_t7",
+      "ids": [
+        "base:fusion_ring_controller_t7"
+      ],
+      "name": "三代聚变环控制器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "7",
+      "role": "启动能量 200,000,000，缓冲 220,000,000，维持 18,000",
+      "origin": "fusion.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "fusion_ring_segment_t5",
+      "ids": [
+        "base:fusion_ring_segment_t5"
+      ],
+      "name": "一代环体段",
+      "kind": "block",
+      "class": "structure",
+      "tier": "5",
+      "role": "环形结构的主体方块",
+      "origin": "fusion.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "fusion_ring_segment_t6",
+      "ids": [
+        "base:fusion_ring_segment_t6"
+      ],
+      "name": "二代环体段",
+      "kind": "block",
+      "class": "structure",
+      "tier": "6",
+      "role": "同上，二代",
+      "origin": "fusion.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "fusion_ring_segment_t7",
+      "ids": [
+        "base:fusion_ring_segment_t7"
+      ],
+      "name": "三代环体段",
+      "kind": "block",
+      "class": "structure",
+      "tier": "7",
+      "role": "同上，三代",
+      "origin": "fusion.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "fusion_magnet_t5",
+      "ids": [
+        "base:fusion_magnet_t5"
+      ],
+      "name": "一代约束磁体",
+      "kind": "block",
+      "class": "structure",
+      "tier": "5",
+      "role": "环形结构的约束部件，由超导线圈制成",
+      "origin": "隐含（fusion.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "fusion_magnet_t6",
+      "ids": [
+        "base:fusion_magnet_t6"
+      ],
+      "name": "二代约束磁体",
+      "kind": "block",
+      "class": "structure",
+      "tier": "6",
+      "role": "同上，二代",
+      "origin": "隐含（fusion.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "fusion_magnet_t7",
+      "ids": [
+        "base:fusion_magnet_t7"
+      ],
+      "name": "三代约束磁体",
+      "kind": "block",
+      "class": "structure",
+      "tier": "7",
+      "role": "同上，三代",
+      "origin": "隐含（fusion.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "fusion_fuel_port_t5",
+      "ids": [
+        "base:fusion_fuel_port_t5"
+      ],
+      "name": "聚变料入口",
+      "kind": "block",
+      "class": "structure",
+      "tier": "5–7",
+      "role": "输入甲、乙两种聚变料的流体口",
+      "origin": "fusion.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "fusion_plasma_port_t5",
+      "ids": [
+        "base:fusion_plasma_port_t5"
+      ],
+      "name": "等离子出口",
+      "kind": "block",
+      "class": "structure",
+      "tier": "5–7",
+      "role": "输出高温等离子的流体口",
+      "origin": "fusion.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "plasma_turbine_controller_t5",
+      "ids": [
+        "base:plasma_turbine_controller_t5"
+      ],
+      "name": "等离子涡轮控制器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "5",
+      "role": "发电口宽 2，上限 4,860，每毫升等离子值 800，效率 90%",
+      "origin": "fusion.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "plasma_turbine_casing_t5",
+      "ids": [
+        "base:plasma_turbine_casing_t5"
+      ],
+      "name": "等离子涡轮外壳",
+      "kind": "block",
+      "class": "structure",
+      "tier": "5",
+      "role": "等离子涡轮的外壳方块",
+      "origin": "隐含（fusion.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "pumped_station_controller_t2",
+      "ids": [
+        "base:pumped_station_controller_t2"
+      ],
+      "name": "抽水蓄能站控制器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "2",
+      "role": "记录上水库水量、高差和储能，往返效率可显示",
+      "origin": "pumped-storage.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "pump_unit_t2",
+      "ids": [
+        "base:pump_unit_t2"
+      ],
+      "name": "抽水机组",
+      "kind": "block",
+      "class": "structure",
+      "tier": "2",
+      "role": "能量口上限 90，效率 80%，耗 90 存 72",
+      "origin": "pumped-storage.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "turbine_unit_t2",
+      "ids": [
+        "base:turbine_unit_t2"
+      ],
+      "name": "水轮发电机组",
+      "kind": "block",
+      "class": "structure",
+      "tier": "2",
+      "role": "能量口上限 90，效率 90%，取 100 出 90",
+      "origin": "pumped-storage.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "pump_unit_large_t4",
+      "ids": [
+        "base:pump_unit_large_t4"
+      ],
+      "name": "大型抽水机组",
+      "kind": "block",
+      "class": "structure",
+      "tier": "4",
+      "role": "能量口上限 810，效率 85%",
+      "origin": "pumped-storage.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "turbine_unit_large_t4",
+      "ids": [
+        "base:turbine_unit_large_t4"
+      ],
+      "name": "大型水轮发电机组",
+      "kind": "block",
+      "class": "structure",
+      "tier": "4",
+      "role": "能量口上限 810，效率 92%",
+      "origin": "pumped-storage.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "reservoir_gauge",
+      "ids": [
+        "base:reservoir_gauge"
+      ],
+      "name": "水库水位计",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "贴在上水库边缘，显示水量、高差、储能和最大储能",
+      "origin": "pumped-storage.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "reservoir_intake",
+      "ids": [
+        "base:reservoir_intake"
+      ],
+      "name": "下水源取水口",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "标记下水源水面，计算高差",
+      "origin": "隐含（pumped-storage.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "dam_wall_block",
+      "ids": [
+        "base:dam_wall_block"
+      ],
+      "name": "坝体方块",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "围出上水库的结构方块，水面仅作显示不溢出",
+      "origin": "隐含（pumped-storage.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "storage_array_controller",
+      "ids": [
+        "base:storage_array_controller"
+      ],
+      "name": "储能阵列控制器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3–7",
+      "role": "大型结构控制器，所有单元共用一个能量池",
+      "origin": "energy-storage.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "array_cell_t3",
+      "ids": [
+        "base:array_cell_t3"
+      ],
+      "name": "一代储能单元",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "容量 2,000,000，自放电 1 单位/秒，最低外壳等级 3",
+      "origin": "energy-storage.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "array_cell_t5",
+      "ids": [
+        "base:array_cell_t5"
+      ],
+      "name": "二代储能单元",
+      "kind": "block",
+      "class": "structure",
+      "tier": "5",
+      "role": "容量 20,000,000，自放电 5 单位/秒，最低外壳等级 5",
+      "origin": "energy-storage.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "array_cell_t7",
+      "ids": [
+        "base:array_cell_t7"
+      ],
+      "name": "三代储能单元",
+      "kind": "block",
+      "class": "structure",
+      "tier": "7",
+      "role": "容量 200,000,000，自放电 20 单位/秒，最低外壳等级 7",
+      "origin": "energy-storage.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "structure_shell_t0",
+      "ids": [
+        "base:structure_shell_t0"
+      ],
+      "name": "0 级结构外壳",
+      "kind": "block",
+      "class": "structure",
+      "tier": "0",
+      "role": "大型电力结构的通用外壳，等级限制可装的储能单元和部件",
+      "origin": "隐含（energy-storage.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "structure_shell_t1",
+      "ids": [
+        "base:structure_shell_t1"
+      ],
+      "name": "1 级结构外壳",
+      "kind": "block",
+      "class": "structure",
+      "tier": "1",
+      "role": "大型电力结构的通用外壳，等级限制可装的储能单元和部件",
+      "origin": "隐含（energy-storage.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "structure_shell_t2",
+      "ids": [
+        "base:structure_shell_t2"
+      ],
+      "name": "2 级结构外壳",
+      "kind": "block",
+      "class": "structure",
+      "tier": "2",
+      "role": "大型电力结构的通用外壳，等级限制可装的储能单元和部件",
+      "origin": "隐含（energy-storage.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "structure_shell_t3",
+      "ids": [
+        "base:structure_shell_t3"
+      ],
+      "name": "3 级结构外壳",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "大型电力结构的通用外壳，等级限制可装的储能单元和部件",
+      "origin": "energy-storage.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "structure_shell_t4",
+      "ids": [
+        "base:structure_shell_t4"
+      ],
+      "name": "4 级结构外壳",
+      "kind": "block",
+      "class": "structure",
+      "tier": "4",
+      "role": "大型电力结构的通用外壳，等级限制可装的储能单元和部件",
+      "origin": "隐含（energy-storage.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "structure_shell_t5",
+      "ids": [
+        "base:structure_shell_t5"
+      ],
+      "name": "5 级结构外壳",
+      "kind": "block",
+      "class": "structure",
+      "tier": "5",
+      "role": "大型电力结构的通用外壳，等级限制可装的储能单元和部件",
+      "origin": "energy-storage.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "structure_shell_t6",
+      "ids": [
+        "base:structure_shell_t6"
+      ],
+      "name": "6 级结构外壳",
+      "kind": "block",
+      "class": "structure",
+      "tier": "6",
+      "role": "大型电力结构的通用外壳，等级限制可装的储能单元和部件",
+      "origin": "隐含（energy-storage.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "structure_shell_t7",
+      "ids": [
+        "base:structure_shell_t7"
+      ],
+      "name": "7 级结构外壳",
+      "kind": "block",
+      "class": "structure",
+      "tier": "7",
+      "role": "大型电力结构的通用外壳，等级限制可装的储能单元和部件",
+      "origin": "energy-storage.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "energy_port_t1_w1",
+      "ids": [
+        "base:energy_port_t1_w1"
+      ],
+      "name": "1 级能量口（宽 1）",
+      "kind": "block",
+      "class": "structure",
+      "tier": "1",
+      "role": "输送上限 = 该级额定功率 × 1，只连一个电网段",
+      "origin": "README.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "energy_port_t1_w2",
+      "ids": [
+        "base:energy_port_t1_w2"
+      ],
+      "name": "1 级能量口（宽 2）",
+      "kind": "block",
+      "class": "structure",
+      "tier": "1",
+      "role": "输送上限 = 该级额定功率 × 2，只连一个电网段",
+      "origin": "long-range-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "energy_port_t1_w4",
+      "ids": [
+        "base:energy_port_t1_w4"
+      ],
+      "name": "1 级能量口（宽 4）",
+      "kind": "block",
+      "class": "structure",
+      "tier": "1",
+      "role": "输送上限 = 该级额定功率 × 4，只连一个电网段",
+      "origin": "long-range-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "energy_port_t2_w1",
+      "ids": [
+        "base:energy_port_t2_w1"
+      ],
+      "name": "2 级能量口（宽 1）",
+      "kind": "block",
+      "class": "structure",
+      "tier": "2",
+      "role": "输送上限 = 该级额定功率 × 1，只连一个电网段",
+      "origin": "README.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "energy_port_t2_w2",
+      "ids": [
+        "base:energy_port_t2_w2"
+      ],
+      "name": "2 级能量口（宽 2）",
+      "kind": "block",
+      "class": "structure",
+      "tier": "2",
+      "role": "输送上限 = 该级额定功率 × 2，只连一个电网段",
+      "origin": "long-range-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "energy_port_t2_w4",
+      "ids": [
+        "base:energy_port_t2_w4"
+      ],
+      "name": "2 级能量口（宽 4）",
+      "kind": "block",
+      "class": "structure",
+      "tier": "2",
+      "role": "输送上限 = 该级额定功率 × 4，只连一个电网段",
+      "origin": "long-range-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "energy_port_t3_w1",
+      "ids": [
+        "base:energy_port_t3_w1"
+      ],
+      "name": "3 级能量口（宽 1）",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "输送上限 = 该级额定功率 × 1，只连一个电网段",
+      "origin": "README.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "energy_port_t3_w2",
+      "ids": [
+        "base:energy_port_t3_w2"
+      ],
+      "name": "3 级能量口（宽 2）",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "输送上限 = 该级额定功率 × 2，只连一个电网段",
+      "origin": "long-range-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "energy_port_t3_w4",
+      "ids": [
+        "base:energy_port_t3_w4"
+      ],
+      "name": "3 级能量口（宽 4）",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "输送上限 = 该级额定功率 × 4，只连一个电网段",
+      "origin": "long-range-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "energy_port_t4_w1",
+      "ids": [
+        "base:energy_port_t4_w1"
+      ],
+      "name": "4 级能量口（宽 1）",
+      "kind": "block",
+      "class": "structure",
+      "tier": "4",
+      "role": "输送上限 = 该级额定功率 × 1，只连一个电网段",
+      "origin": "README.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "energy_port_t4_w2",
+      "ids": [
+        "base:energy_port_t4_w2"
+      ],
+      "name": "4 级能量口（宽 2）",
+      "kind": "block",
+      "class": "structure",
+      "tier": "4",
+      "role": "输送上限 = 该级额定功率 × 2，只连一个电网段",
+      "origin": "long-range-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "energy_port_t4_w4",
+      "ids": [
+        "base:energy_port_t4_w4"
+      ],
+      "name": "4 级能量口（宽 4）",
+      "kind": "block",
+      "class": "structure",
+      "tier": "4",
+      "role": "输送上限 = 该级额定功率 × 4，只连一个电网段",
+      "origin": "long-range-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "energy_port_t5_w1",
+      "ids": [
+        "base:energy_port_t5_w1"
+      ],
+      "name": "5 级能量口（宽 1）",
+      "kind": "block",
+      "class": "structure",
+      "tier": "5",
+      "role": "输送上限 = 该级额定功率 × 1，只连一个电网段",
+      "origin": "README.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "energy_port_t5_w2",
+      "ids": [
+        "base:energy_port_t5_w2"
+      ],
+      "name": "5 级能量口（宽 2）",
+      "kind": "block",
+      "class": "structure",
+      "tier": "5",
+      "role": "输送上限 = 该级额定功率 × 2，只连一个电网段",
+      "origin": "long-range-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "energy_port_t5_w4",
+      "ids": [
+        "base:energy_port_t5_w4"
+      ],
+      "name": "5 级能量口（宽 4）",
+      "kind": "block",
+      "class": "structure",
+      "tier": "5",
+      "role": "输送上限 = 该级额定功率 × 4，只连一个电网段",
+      "origin": "long-range-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "energy_port_t6_w1",
+      "ids": [
+        "base:energy_port_t6_w1"
+      ],
+      "name": "6 级能量口（宽 1）",
+      "kind": "block",
+      "class": "structure",
+      "tier": "6",
+      "role": "输送上限 = 该级额定功率 × 1，只连一个电网段",
+      "origin": "README.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "energy_port_t6_w2",
+      "ids": [
+        "base:energy_port_t6_w2"
+      ],
+      "name": "6 级能量口（宽 2）",
+      "kind": "block",
+      "class": "structure",
+      "tier": "6",
+      "role": "输送上限 = 该级额定功率 × 2，只连一个电网段",
+      "origin": "long-range-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "energy_port_t6_w4",
+      "ids": [
+        "base:energy_port_t6_w4"
+      ],
+      "name": "6 级能量口（宽 4）",
+      "kind": "block",
+      "class": "structure",
+      "tier": "6",
+      "role": "输送上限 = 该级额定功率 × 4，只连一个电网段",
+      "origin": "long-range-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "energy_port_t7_w1",
+      "ids": [
+        "base:energy_port_t7_w1"
+      ],
+      "name": "7 级能量口（宽 1）",
+      "kind": "block",
+      "class": "structure",
+      "tier": "7",
+      "role": "输送上限 = 该级额定功率 × 1，只连一个电网段",
+      "origin": "README.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "energy_port_t7_w2",
+      "ids": [
+        "base:energy_port_t7_w2"
+      ],
+      "name": "7 级能量口（宽 2）",
+      "kind": "block",
+      "class": "structure",
+      "tier": "7",
+      "role": "输送上限 = 该级额定功率 × 2，只连一个电网段",
+      "origin": "long-range-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "energy_port_t7_w4",
+      "ids": [
+        "base:energy_port_t7_w4"
+      ],
+      "name": "7 级能量口（宽 4）",
+      "kind": "block",
+      "class": "structure",
+      "tier": "7",
+      "role": "输送上限 = 该级额定功率 × 4，只连一个电网段",
+      "origin": "long-range-transmission.md",
+      "phase": "first"
+    }
+  ]
+}

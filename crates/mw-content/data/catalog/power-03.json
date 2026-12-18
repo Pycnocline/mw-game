@@ -1,0 +1,1461 @@
+{
+  "catalog": "power",
+  "batch": 3,
+  "sources": [
+    "docs/design/power/content.md",
+    "docs/design/power/content-coverage.md"
+  ],
+  "entries": [
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "machine_hull_t0",
+      "ids": [
+        "base:machine_hull_t0"
+      ],
+      "name": "0 级机壳",
+      "kind": "item",
+      "class": "component",
+      "tier": "0",
+      "role": "设备外壳，决定设备能级（供电等级上限）",
+      "origin": "industry-core/materials.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "machine_hull_t1",
+      "ids": [
+        "base:machine_hull_t1"
+      ],
+      "name": "1 级机壳",
+      "kind": "item",
+      "class": "component",
+      "tier": "1",
+      "role": "设备外壳，决定设备能级（供电等级上限）",
+      "origin": "industry-core/materials.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "machine_hull_t2",
+      "ids": [
+        "base:machine_hull_t2"
+      ],
+      "name": "2 级机壳",
+      "kind": "item",
+      "class": "component",
+      "tier": "2",
+      "role": "设备外壳，决定设备能级（供电等级上限）",
+      "origin": "industry-core/materials.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "machine_hull_t3",
+      "ids": [
+        "base:machine_hull_t3"
+      ],
+      "name": "3 级机壳",
+      "kind": "item",
+      "class": "component",
+      "tier": "3",
+      "role": "设备外壳，决定设备能级（供电等级上限）",
+      "origin": "industry-core/materials.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "machine_hull_t4",
+      "ids": [
+        "base:machine_hull_t4"
+      ],
+      "name": "4 级机壳",
+      "kind": "item",
+      "class": "component",
+      "tier": "4",
+      "role": "设备外壳，决定设备能级（供电等级上限）",
+      "origin": "industry-core/materials.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "machine_hull_t5",
+      "ids": [
+        "base:machine_hull_t5"
+      ],
+      "name": "5 级机壳",
+      "kind": "item",
+      "class": "component",
+      "tier": "5",
+      "role": "设备外壳，决定设备能级（供电等级上限）",
+      "origin": "industry-core/materials.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "machine_hull_t6",
+      "ids": [
+        "base:machine_hull_t6"
+      ],
+      "name": "6 级机壳",
+      "kind": "item",
+      "class": "component",
+      "tier": "6",
+      "role": "设备外壳，决定设备能级（供电等级上限）",
+      "origin": "industry-core/materials.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "machine_hull_t7",
+      "ids": [
+        "base:machine_hull_t7"
+      ],
+      "name": "7 级机壳",
+      "kind": "item",
+      "class": "component",
+      "tier": "7",
+      "role": "设备外壳，决定设备能级（供电等级上限）",
+      "origin": "industry-core/materials.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "drive_unit_t0",
+      "ids": [
+        "base:drive_unit_t0"
+      ],
+      "name": "0 级驱动件",
+      "kind": "item",
+      "class": "component",
+      "tier": "0",
+      "role": "旋转动力，高一级时解锁超频档",
+      "origin": "industry-core/materials.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "drive_unit_t1",
+      "ids": [
+        "base:drive_unit_t1"
+      ],
+      "name": "1 级驱动件",
+      "kind": "item",
+      "class": "component",
+      "tier": "1",
+      "role": "旋转动力，高一级时解锁超频档",
+      "origin": "industry-core/materials.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "drive_unit_t2",
+      "ids": [
+        "base:drive_unit_t2"
+      ],
+      "name": "2 级驱动件",
+      "kind": "item",
+      "class": "component",
+      "tier": "2",
+      "role": "旋转动力，高一级时解锁超频档",
+      "origin": "industry-core/materials.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "drive_unit_t3",
+      "ids": [
+        "base:drive_unit_t3"
+      ],
+      "name": "3 级驱动件",
+      "kind": "item",
+      "class": "component",
+      "tier": "3",
+      "role": "旋转动力，高一级时解锁超频档",
+      "origin": "industry-core/materials.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "drive_unit_t4",
+      "ids": [
+        "base:drive_unit_t4"
+      ],
+      "name": "4 级驱动件",
+      "kind": "item",
+      "class": "component",
+      "tier": "4",
+      "role": "旋转动力，高一级时解锁超频档",
+      "origin": "industry-core/materials.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "drive_unit_t5",
+      "ids": [
+        "base:drive_unit_t5"
+      ],
+      "name": "5 级驱动件",
+      "kind": "item",
+      "class": "component",
+      "tier": "5",
+      "role": "旋转动力，高一级时解锁超频档",
+      "origin": "industry-core/materials.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "drive_unit_t6",
+      "ids": [
+        "base:drive_unit_t6"
+      ],
+      "name": "6 级驱动件",
+      "kind": "item",
+      "class": "component",
+      "tier": "6",
+      "role": "旋转动力，高一级时解锁超频档",
+      "origin": "industry-core/materials.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "drive_unit_t7",
+      "ids": [
+        "base:drive_unit_t7"
+      ],
+      "name": "7 级驱动件",
+      "kind": "item",
+      "class": "component",
+      "tier": "7",
+      "role": "旋转动力，高一级时解锁超频档",
+      "origin": "industry-core/materials.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "fluid_unit_t0",
+      "ids": [
+        "base:fluid_unit_t0"
+      ],
+      "name": "0 级流体件",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "0",
+      "role": "泵送，决定流体口吞吐，发电机和泵用",
+      "origin": "industry-core/materials.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "fluid_unit_t1",
+      "ids": [
+        "base:fluid_unit_t1"
+      ],
+      "name": "1 级流体件",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "1",
+      "role": "泵送，决定流体口吞吐，发电机和泵用",
+      "origin": "industry-core/materials.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "fluid_unit_t2",
+      "ids": [
+        "base:fluid_unit_t2"
+      ],
+      "name": "2 级流体件",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "2",
+      "role": "泵送，决定流体口吞吐，发电机和泵用",
+      "origin": "industry-core/materials.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "fluid_unit_t3",
+      "ids": [
+        "base:fluid_unit_t3"
+      ],
+      "name": "3 级流体件",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "3",
+      "role": "泵送，决定流体口吞吐，发电机和泵用",
+      "origin": "industry-core/materials.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "fluid_unit_t4",
+      "ids": [
+        "base:fluid_unit_t4"
+      ],
+      "name": "4 级流体件",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "4",
+      "role": "泵送，决定流体口吞吐，发电机和泵用",
+      "origin": "industry-core/materials.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "fluid_unit_t5",
+      "ids": [
+        "base:fluid_unit_t5"
+      ],
+      "name": "5 级流体件",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "5",
+      "role": "泵送，决定流体口吞吐，发电机和泵用",
+      "origin": "industry-core/materials.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "fluid_unit_t6",
+      "ids": [
+        "base:fluid_unit_t6"
+      ],
+      "name": "6 级流体件",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "6",
+      "role": "泵送，决定流体口吞吐，发电机和泵用",
+      "origin": "industry-core/materials.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "fluid_unit_t7",
+      "ids": [
+        "base:fluid_unit_t7"
+      ],
+      "name": "7 级流体件",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "7",
+      "role": "泵送，决定流体口吞吐，发电机和泵用",
+      "origin": "industry-core/materials.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "control_board_t0",
+      "ids": [
+        "base:control_board_t0"
+      ],
+      "name": "0 级控制板",
+      "kind": "item",
+      "class": "component",
+      "tier": "0",
+      "role": "决定并行工位，光伏高级板合成用",
+      "origin": "industry-core/materials.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "control_board_t1",
+      "ids": [
+        "base:control_board_t1"
+      ],
+      "name": "1 级控制板",
+      "kind": "item",
+      "class": "component",
+      "tier": "1",
+      "role": "决定并行工位，光伏高级板合成用",
+      "origin": "industry-core/materials.md",
+      "phase": "first",
+      "owner": "industry"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "control_board_t2",
+      "ids": [
+        "base:control_board_t2"
+      ],
+      "name": "2 级控制板",
+      "kind": "item",
+      "class": "component",
+      "tier": "2",
+      "role": "决定并行工位，光伏高级板合成用",
+      "origin": "industry-core/materials.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "control_board_t3",
+      "ids": [
+        "base:control_board_t3"
+      ],
+      "name": "3 级控制板",
+      "kind": "item",
+      "class": "component",
+      "tier": "3",
+      "role": "决定并行工位，光伏高级板合成用",
+      "origin": "industry-core/materials.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "control_board_t4",
+      "ids": [
+        "base:control_board_t4"
+      ],
+      "name": "4 级控制板",
+      "kind": "item",
+      "class": "component",
+      "tier": "4",
+      "role": "决定并行工位，光伏高级板合成用",
+      "origin": "industry-core/materials.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "control_board_t5",
+      "ids": [
+        "base:control_board_t5"
+      ],
+      "name": "5 级控制板",
+      "kind": "item",
+      "class": "component",
+      "tier": "5",
+      "role": "决定并行工位，光伏高级板合成用",
+      "origin": "industry-core/materials.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "control_board_t6",
+      "ids": [
+        "base:control_board_t6"
+      ],
+      "name": "6 级控制板",
+      "kind": "item",
+      "class": "component",
+      "tier": "6",
+      "role": "决定并行工位，光伏高级板合成用",
+      "origin": "industry-core/materials.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "control_board_t7",
+      "ids": [
+        "base:control_board_t7"
+      ],
+      "name": "7 级控制板",
+      "kind": "item",
+      "class": "component",
+      "tier": "7",
+      "role": "决定并行工位，光伏高级板合成用",
+      "origin": "industry-core/materials.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "insulation_layer",
+      "ids": [
+        "base:insulation_layer"
+      ],
+      "name": "绝缘层",
+      "kind": "item",
+      "class": "component",
+      "tier": "1",
+      "role": "一级粗铜线的包覆",
+      "origin": "grid-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "cooling_jacket",
+      "ids": [
+        "base:cooling_jacket"
+      ],
+      "name": "冷却套",
+      "kind": "item",
+      "class": "component",
+      "tier": "5",
+      "role": "超导线的低温外套",
+      "origin": "grid-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "superconductor_core",
+      "ids": [
+        "base:superconductor_core"
+      ],
+      "name": "超导线芯",
+      "kind": "item",
+      "class": "component",
+      "tier": "5",
+      "role": "超导线内芯",
+      "origin": "grid-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "superconductor_coil_t5",
+      "ids": [
+        "base:superconductor_coil_t5"
+      ],
+      "name": "5 级超导线圈",
+      "kind": "item",
+      "class": "component",
+      "tier": "5",
+      "role": "约束磁体的核心部件，由超导线和冷却套绕制，磁体配方用",
+      "origin": "查漏（fusion.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "superconductor_coil_t6",
+      "ids": [
+        "base:superconductor_coil_t6"
+      ],
+      "name": "6 级超导线圈",
+      "kind": "item",
+      "class": "component",
+      "tier": "6",
+      "role": "约束磁体的核心部件，由超导线和冷却套绕制，磁体配方用",
+      "origin": "查漏（fusion.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "superconductor_coil_t7",
+      "ids": [
+        "base:superconductor_coil_t7"
+      ],
+      "name": "7 级超导线圈",
+      "kind": "item",
+      "class": "component",
+      "tier": "7",
+      "role": "约束磁体的核心部件，由超导线和冷却套绕制，磁体配方用",
+      "origin": "查漏（fusion.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "12",
+      "listed_as": "grid_scanner",
+      "ids": [
+        "base:grid_scanner"
+      ],
+      "name": "电网扫描仪",
+      "kind": "item",
+      "class": "tool",
+      "tier": "1",
+      "role": "手持，显示线缆已用/容量、电网段能级和瓶颈位置，对应扫描视图",
+      "origin": "grid-transmission.md",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "12",
+      "listed_as": "cable_cutter",
+      "ids": [
+        "base:cable_cutter"
+      ],
+      "name": "线缆钳",
+      "kind": "item",
+      "class": "tool",
+      "tier": "0",
+      "role": "拆线、切分电网段",
+      "origin": "隐含（grid-transmission.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "12",
+      "listed_as": "wrench",
+      "ids": [
+        "base:wrench"
+      ],
+      "name": "扳手",
+      "kind": "item",
+      "class": "tool",
+      "tier": "0",
+      "role": "旋转设备朝向，调整能量口方向与配置",
+      "origin": "隐含（grid-transmission.md）",
+      "phase": "later",
+      "owner": "tools"
+    },
+    {
+      "file": "content",
+      "section": "12",
+      "listed_as": "rod_tongs",
+      "ids": [
+        "base:rod_tongs"
+      ],
+      "name": "燃料棒夹钳",
+      "kind": "item",
+      "class": "tool",
+      "tier": "3",
+      "role": "取放燃料棒和乏燃料棒",
+      "origin": "隐含（fission-core.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "12",
+      "listed_as": "rotor_puller",
+      "ids": [
+        "base:rotor_puller"
+      ],
+      "name": "叶轮拆装器",
+      "kind": "item",
+      "class": "tool",
+      "tier": "2",
+      "role": "更换叶轮和叶片",
+      "origin": "隐含（large-turbines.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "12",
+      "listed_as": "descaling_brush",
+      "ids": [
+        "base:descaling_brush"
+      ],
+      "name": "除垢刷",
+      "kind": "item",
+      "class": "tool",
+      "tier": "0",
+      "role": "刮除锅炉内壁水垢，恢复日照锅炉产汽",
+      "origin": "查漏（steam-boilers.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "12",
+      "listed_as": "gauge_probe",
+      "ids": [
+        "base:gauge_probe"
+      ],
+      "name": "读数探针",
+      "kind": "item",
+      "class": "tool",
+      "tier": "1",
+      "role": "手持查询任一设备的读数和等待原因，不需要放读数牌",
+      "origin": "隐含（power-monitoring.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "13",
+      "listed_as": "control_console",
+      "ids": [
+        "base:control_console"
+      ],
+      "name": "控制台",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "装饰，一面墙的仪表台",
+      "origin": "隐含（power-monitoring.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "13",
+      "listed_as": "chimney",
+      "ids": [
+        "base:chimney"
+      ],
+      "name": "烟囱",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "装饰，锅炉与焚烧炉排烟",
+      "origin": "隐含（steam-boilers.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "13",
+      "listed_as": "cooling_tower",
+      "ids": [
+        "base:cooling_tower"
+      ],
+      "name": "冷却塔块",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "装饰，反应堆与聚变环旁",
+      "origin": "隐含（enriched-fuel-reactor.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "13",
+      "listed_as": "insulator",
+      "ids": [
+        "base:insulator"
+      ],
+      "name": "绝缘子",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "装饰，架空线缆与母线的支点",
+      "origin": "隐含（long-range-transmission.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "13",
+      "listed_as": "warning_sign",
+      "ids": [
+        "base:warning_sign"
+      ],
+      "name": "警示牌",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "装饰，标识高能区域",
+      "origin": "隐含（power-monitoring.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "13",
+      "listed_as": "grid_label",
+      "ids": [
+        "base:grid_label"
+      ],
+      "name": "电网标牌",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "手写标签，标记电网段名称，读数牌可显示",
+      "origin": "隐含（power-monitoring.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "13",
+      "listed_as": "solar_mount",
+      "ids": [
+        "base:solar_mount"
+      ],
+      "name": "光伏支架",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "装饰与支撑，保证板上方无遮挡",
+      "origin": "隐含（solar.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content",
+      "section": "13",
+      "listed_as": "indicator_lamp",
+      "ids": [
+        "base:indicator_lamp"
+      ],
+      "name": "指示灯",
+      "kind": "block",
+      "class": "decor",
+      "tier": "1",
+      "role": "功能方块，有电发光，可作为简单的电网状态指示",
+      "origin": "隐含（power-monitoring.md）",
+      "phase": "later",
+      "owner": "tools"
+    },
+    {
+      "file": "content",
+      "section": "13",
+      "listed_as": "spent_rod_cask",
+      "ids": [
+        "base:spent_rod_cask"
+      ],
+      "name": "乏燃料储运桶",
+      "kind": "block",
+      "class": "decor",
+      "tier": "3",
+      "role": "功能方块，容纳乏燃料棒和失效芯块，防止放射影响周边，可被物流接口取放",
+      "origin": "查漏（fission-core.md、industry-core/culture-and-radiation.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "1",
+      "listed_as": "steam_engine_t1",
+      "ids": [
+        "base:steam_engine_t1"
+      ],
+      "name": "中型蒸汽机",
+      "kind": "block",
+      "class": "machine",
+      "tier": "1",
+      "role": "与 `steam_engine_t0` 同样每 4 毫升蒸汽换 1 单位，额定 30；乏汽不回收，补水压力大于汽轮机闭环",
+      "origin": "核对（steam-boilers.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "1",
+      "listed_as": "steam_engine_t2",
+      "ids": [
+        "base:steam_engine_t2"
+      ],
+      "name": "大型蒸汽机",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2",
+      "role": "同上，额定 90，配砖砌锅炉使用；补上手工蒸汽与能级 3 汽轮机之间的空档",
+      "origin": "核对（steam-boilers.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "1",
+      "listed_as": "semifluid_generator_t1",
+      "ids": [
+        "base:semifluid_generator_t1"
+      ],
+      "name": "半流体发电机",
+      "kind": "block",
+      "class": "machine",
+      "tier": "1",
+      "role": "烧稠状燃料，输出上限 30，效率 55%；让农业类的发酵废料有一条直接变电的出路",
+      "origin": "核对（fuel-generators.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "1",
+      "listed_as": "biomass_slurry",
+      "ids": [
+        "base:biomass_slurry"
+      ],
+      "name": "生物质浆",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": null,
+      "role": "稠状燃料，热值待定，由 `base:biomass` 压榨或发酵得到；归属需与农业类确认",
+      "origin": "核对（fuel-generators.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "1",
+      "listed_as": "solar_panel_t4",
+      "ids": [
+        "base:solar_panel_t4"
+      ],
+      "name": "四级光伏板",
+      "kind": "block",
+      "class": "machine",
+      "tier": "4",
+      "role": "峰值 384 单位/秒，由 4 块三级板加 `control_board_t4` 合成",
+      "origin": "核对（solar.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "1",
+      "listed_as": "solar_panel_t5",
+      "ids": [
+        "base:solar_panel_t5"
+      ],
+      "name": "五级光伏板",
+      "kind": "block",
+      "class": "machine",
+      "tier": "5",
+      "role": "峰值 1,536 单位/秒，由 4 块四级板加 `control_board_t5` 合成；仍按 4 倍升级规则",
+      "origin": "核对（solar.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "1",
+      "listed_as": "creative_source",
+      "ids": [
+        "base:creative_source"
+      ],
+      "name": "创造电源",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0–7",
+      "role": "仅创造模式，不可合成，能级和输出可调，用于测试与搭建；不进入生存配方",
+      "origin": "核对（grid-transmission.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "2",
+      "listed_as": "boiler_firebox_liquid_t2",
+      "ids": [
+        "base:boiler_firebox_liquid_t2"
+      ],
+      "name": "液体火箱",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2",
+      "role": "砖砌锅炉的另一种燃烧单元，规格同 `boiler_firebox_t2`（满热度产汽 60 毫升/秒），改烧液体燃料，用统一热值表",
+      "origin": "核对（steam-boilers.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "2",
+      "listed_as": "steam_superheated",
+      "ids": [
+        "base:steam_superheated"
+      ],
+      "name": "过热蒸汽",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": null,
+      "role": "流体，每毫升顶 2 毫升普通蒸汽，汽轮机可直接使用；是否纳入见待拍板 1",
+      "origin": "核对（large-turbines.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "2",
+      "listed_as": "steam_superheater_t3",
+      "ids": [
+        "base:steam_superheater_t3"
+      ],
+      "name": "过热器",
+      "kind": "block",
+      "class": "machine",
+      "tier": "3",
+      "role": "把蒸汽再加热成过热蒸汽的设备，额外耗少量燃料热；需要高压管路",
+      "origin": "核对（large-turbines.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "2",
+      "listed_as": "steam_relief_valve_t0",
+      "ids": [
+        "base:steam_relief_valve_t0"
+      ],
+      "name": "泄压阀",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "装在锅炉或蒸汽罐上，手动或由信号开启，放掉蒸汽并冒出白烟；检修时快速排空，不是安全装置",
+      "origin": "核对（steam-boilers.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "2",
+      "listed_as": "solar_still_t0",
+      "ids": [
+        "base:solar_still_t0"
+      ],
+      "name": "日照蒸馏器",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "白天把水蒸馏成纯水，不耗燃料，夜里停；速率待定",
+      "origin": "核对（steam-boilers.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "2",
+      "listed_as": "distilled_water",
+      "ids": [
+        "base:distilled_water"
+      ],
+      "name": "蒸馏水",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": null,
+      "role": "流体，给日照锅炉、堆用冷却液和电解槽用；用于锅炉时水垢积累减缓，减缓比例待定",
+      "origin": "核对（steam-boilers.md）",
+      "phase": "later",
+      "owner": "industry"
+    },
+    {
+      "file": "content-coverage",
+      "section": "3",
+      "listed_as": "fuel_cell_controller_t3",
+      "ids": [
+        "base:fuel_cell_controller_t3"
+      ],
+      "name": "燃料电池控制器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "大型结构，吃 `base:hydrogen` 和 `base:oxygen`，出电和 `base:water`，每个发电口 270；无燃烧、无排放",
+      "origin": "核对（energy-storage.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "3",
+      "listed_as": "fuel_cell_stack_t3",
+      "ids": [
+        "base:fuel_cell_stack_t3"
+      ],
+      "name": "一代电解质单元",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "燃料电池的反应单元，效率 50%，装得越多输出越高",
+      "origin": "核对（energy-storage.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "3",
+      "listed_as": "fuel_cell_stack_t4",
+      "ids": [
+        "base:fuel_cell_stack_t4"
+      ],
+      "name": "二代电解质单元",
+      "kind": "block",
+      "class": "structure",
+      "tier": "4",
+      "role": "同上，效率 65%，需要能级 4 外壳",
+      "origin": "核对（energy-storage.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "3",
+      "listed_as": "chamber_oxidizer_port_t3",
+      "ids": [
+        "base:chamber_oxidizer_port_t3"
+      ],
+      "name": "助燃口",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "大型燃烧室可选口，注入 `base:oxygen`，输出多 50%，每毫升燃料多耗氧量待定",
+      "origin": "核对（fuel-generators.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "3",
+      "listed_as": "fuel_salt_processor_t4",
+      "ids": [
+        "base:fuel_salt_processor_t4"
+      ],
+      "name": "燃料盐处理机",
+      "kind": "block",
+      "class": "structure",
+      "tier": "4",
+      "role": "把废盐回收成可再装填的燃料盐，并分出增殖盐；规则见 14 节新循环",
+      "origin": "核对（enriched-fuel-reactor.md）",
+      "phase": "later",
+      "design_pending": true
+    },
+    {
+      "file": "content-coverage",
+      "section": "3",
+      "listed_as": "salt_reactor_controller_t4",
+      "ids": [
+        "base:salt_reactor_controller_t4"
+      ],
+      "name": "熔盐堆控制器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "4",
+      "role": "大型结构，燃料以盐的形式循环，边发电边增殖新燃料；按需燃烧，上限同能级 4",
+      "origin": "核对（enriched-fuel-reactor.md）",
+      "phase": "skip",
+      "skip_reason": "cd8"
+    },
+    {
+      "file": "content-coverage",
+      "section": "3",
+      "listed_as": "salt_reactor_casing_t4",
+      "ids": [
+        "base:salt_reactor_casing_t4"
+      ],
+      "name": "熔盐堆堆壳",
+      "kind": "block",
+      "class": "structure",
+      "tier": "4",
+      "role": "熔盐堆的外壳方块，耐热耐腐",
+      "origin": "核对（enriched-fuel-reactor.md）",
+      "phase": "skip",
+      "skip_reason": "cd8"
+    },
+    {
+      "file": "content-coverage",
+      "section": "3",
+      "listed_as": "fission_heat_exchanger",
+      "ids": [
+        "base:fission_heat_exchanger"
+      ],
+      "name": "热均衡块",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "把相邻两格的热量拉平，每秒最多搬 6 热，不耗损；解布局瓶颈的新积木",
+      "origin": "核对（fission-core.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "3",
+      "listed_as": "fission_coolant_cell",
+      "ids": [
+        "base:fission_coolant_cell"
+      ],
+      "name": "冷却剂缓存块",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "一次性吸收最多 600 热，吸满后变成失效块，取出可回收；适合应对峰值",
+      "origin": "核对（fission-core.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "3",
+      "listed_as": "fission_plating",
+      "ids": [
+        "base:fission_plating"
+      ],
+      "name": "堆壳加固板",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "占一格，不发电，使堆壳容量加 500 热；用格子换安全余量",
+      "origin": "核对（fission-core.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "3",
+      "listed_as": "fission_chamber_ext_t3",
+      "ids": [
+        "base:fission_chamber_ext_t3"
+      ],
+      "name": "堆室扩展舱",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "在 5×5 格子侧面扩出一列 5 格，最多扩 4 列，堆壳容量每列加 1,200；是否纳入见待拍板 2",
+      "origin": "核对（fission-core.md）",
+      "phase": "skip",
+      "skip_reason": "cd7"
+    },
+    {
+      "file": "content-coverage",
+      "section": "3",
+      "listed_as": "fission_steam_port_t3",
+      "ids": [
+        "base:fission_steam_port_t3"
+      ],
+      "name": "堆芯蒸汽口",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "选配：把多余热量用来产蒸汽，交给汽轮机或蒸汽机，代替一部分散热；换算比待定",
+      "origin": "核对（fission-core.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "3",
+      "listed_as": "fission_signal_port_t3",
+      "ids": [
+        "base:fission_signal_port_t3"
+      ],
+      "name": "堆芯信号口",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "收启停信号，输出温度与状态信号，可接 `threshold_switch`，为无人值守阶梯补上最后一块",
+      "origin": "核对（fission-core.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "3",
+      "listed_as": "pump_unit_large_t6",
+      "ids": [
+        "base:pump_unit_large_t6"
+      ],
+      "name": "超大抽水机组",
+      "kind": "block",
+      "class": "structure",
+      "tier": "6",
+      "role": "能量口上限 7,290，效率 87%，供多层水库用",
+      "origin": "核对（pumped-storage.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "3",
+      "listed_as": "turbine_unit_large_t6",
+      "ids": [
+        "base:turbine_unit_large_t6"
+      ],
+      "name": "超大水轮发电机组",
+      "kind": "block",
+      "class": "structure",
+      "tier": "6",
+      "role": "能量口上限 7,290，效率 93%",
+      "origin": "核对（pumped-storage.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "3",
+      "listed_as": "array_cell_t4",
+      "ids": [
+        "base:array_cell_t4"
+      ],
+      "name": "一代半储能单元",
+      "kind": "block",
+      "class": "structure",
+      "tier": "4",
+      "role": "容量 6,000,000，自放电 3 单位/秒，最低外壳等级 4；补平阵列容量阶梯",
+      "origin": "核对（energy-storage.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "3",
+      "listed_as": "array_cell_t6",
+      "ids": [
+        "base:array_cell_t6"
+      ],
+      "name": "二代半储能单元",
+      "kind": "block",
+      "class": "structure",
+      "tier": "6",
+      "role": "容量 60,000,000，自放电 10 单位/秒，最低外壳等级 6",
+      "origin": "核对（energy-storage.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "3",
+      "listed_as": "array_cell_blank",
+      "ids": [
+        "base:array_cell_blank"
+      ],
+      "name": "空白储能单元",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3–7",
+      "role": "占位用，容量 0、无自放电；允许阵列先搭满外形、再逐步换成真单元",
+      "origin": "核对（energy-storage.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "4",
+      "listed_as": "cell_disposable_t0",
+      "ids": [
+        "base:cell_disposable_t0"
+      ],
+      "name": "一次性电池",
+      "kind": "item",
+      "class": "tool",
+      "tier": "0",
+      "role": "容量 600，不可充电，便宜；应急、探险给能级 0 手持设备用",
+      "origin": "核对（energy-storage.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "4",
+      "listed_as": "charge_pad_t1",
+      "ids": [
+        "base:charge_pad_t1"
+      ],
+      "name": "充电垫",
+      "kind": "block",
+      "class": "machine",
+      "tier": "1",
+      "role": "站上去给身上的手持电池和供电装备充电，额定 30 单位/秒，接电网",
+      "origin": "核对（energy-storage.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "4",
+      "listed_as": "charge_pad_t3",
+      "ids": [
+        "base:charge_pad_t3"
+      ],
+      "name": "高级充电垫",
+      "kind": "block",
+      "class": "machine",
+      "tier": "3",
+      "role": "同上，额定 270，可同时给多件装备补能",
+      "origin": "核对（energy-storage.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "5",
+      "listed_as": "power_goggles",
+      "ids": [
+        "base:power_goggles"
+      ],
+      "name": "电力护目镜",
+      "kind": "item",
+      "class": "tool",
+      "tier": "1",
+      "role": "头部装备，戴上后线缆按占用着色、设备头上浮出功率与等待原因，不需逐个放读数牌",
+      "origin": "核对（power-monitoring.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "5",
+      "listed_as": "outage_recorder",
+      "ids": [
+        "base:outage_recorder"
+      ],
+      "name": "断电记录仪",
+      "kind": "block",
+      "class": "machine",
+      "tier": "1",
+      "role": "记录所连电网近 24 小时的暂停和断电事件：时间、位置、原因；界面点一条就在世界里标出位置",
+      "origin": "核对（power-monitoring.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "5",
+      "listed_as": "handheld_info_screen",
+      "ids": [
+        "base:handheld_info_screen"
+      ],
+      "name": "手持信息屏",
+      "kind": "item",
+      "class": "tool",
+      "tier": "2",
+      "role": "绑定一块 `info_screen` 的布局，离开基地也能只读查看，不可操作",
+      "origin": "核对（power-monitoring.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "5",
+      "listed_as": "config_card",
+      "ids": [
+        "base:config_card"
+      ],
+      "name": "配置卡",
+      "kind": "item",
+      "class": "tool",
+      "tier": "1",
+      "role": "把一台设备的阈值、优先级、屏幕布局复制到另一台，批量配置用",
+      "origin": "核对（power-monitoring.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "5",
+      "listed_as": "weather_sensor",
+      "ids": [
+        "base:weather_sensor"
+      ],
+      "name": "气象传感器",
+      "kind": "block",
+      "class": "machine",
+      "tier": "1",
+      "role": "读出日照强度、降雨和风速，输出信号；风场和光伏选址、报警都能用",
+      "origin": "核对（kinetic-renewables.md）",
+      "phase": "later"
+    },
+    {
+      "file": "content-coverage",
+      "section": "6",
+      "listed_as": "fuel_salt",
+      "ids": [
+        "base:fuel_salt"
+      ],
+      "name": "燃料盐",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "4",
+      "role": "熔盐堆的燃料，流体，每毫升发电值待定，用完变废盐",
+      "origin": "核对（enriched-fuel-reactor.md）",
+      "phase": "later",
+      "design_pending": true
+    },
+    {
+      "file": "content-coverage",
+      "section": "6",
+      "listed_as": "breeder_salt",
+      "ids": [
+        "base:breeder_salt"
+      ],
+      "name": "增殖盐",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "4",
+      "role": "熔盐堆中被中子照射后转成新燃料的原料，流体，来自化工",
+      "origin": "核对（enriched-fuel-reactor.md）",
+      "phase": "later",
+      "design_pending": true
+    },
+    {
+      "file": "content-coverage",
+      "section": "6",
+      "listed_as": "spent_salt",
+      "ids": [
+        "base:spent_salt"
+      ],
+      "name": "废盐",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "4",
+      "role": "熔盐堆产物，交燃料盐处理机回收，不能直接排放",
+      "origin": "核对（enriched-fuel-reactor.md）",
+      "phase": "later",
+      "design_pending": true
+    }
+  ]
+}
