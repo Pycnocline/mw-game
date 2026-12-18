@@ -5,6 +5,9 @@
 //! 本包只回答“能不能开工、缺什么、这一刻产出什么”。规则依据 `docs/design/endgame/`。
 
 pub mod resolver;
+pub mod star_core;
+pub mod star_forge;
+pub mod star_upgrades;
 
 /// 物品或流体的编号，含义由调用方定义，本包只当作不透明的键。
 pub type Key = u32;
