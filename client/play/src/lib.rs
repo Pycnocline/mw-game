@@ -8,6 +8,7 @@ mod access;
 mod admin;
 mod arrow_use;
 mod blocks;
+mod bucket_use;
 mod conduits;
 mod conduits_api;
 mod conduits_save;

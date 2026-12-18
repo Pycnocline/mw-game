@@ -490,6 +490,13 @@
    "color": 3112920
   },
   {
+   "key": "bucket_lava",
+   "name": "熔岩桶",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 15690264
+  },
+  {
    "key": "bucket_hydrogen",
    "name": "氢气桶",
    "category": "tool",

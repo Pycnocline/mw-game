@@ -4,6 +4,7 @@ from pack_palette import RAMPS, new_tile
 
 FLUIDS = {
     "bucket_water": ("#2f7fd8", "#5aa8ee", "#a8d4ff"),
+    "bucket_lava": ("#b02a08", "#f06a18", "#ffd070"),
     "bucket_hydrogen": ("#58c8d8", "#8ee4ee", "#d4f8fc"),
     "bucket_oxygen": ("#8aa8e0", "#b8cef0", "#eef4ff"),
     "bucket_crude_oil": ("#14100c", "#2a2218", "#5a4a34"),

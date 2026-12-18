@@ -35,6 +35,10 @@
       "texture": "item/bucket_hydrogen"
     },
     {
+      "key": "base:bucket_lava",
+      "texture": "item/bucket_lava"
+    },
+    {
       "key": "base:bucket_naphtha",
       "texture": "item/bucket_naphtha"
     },

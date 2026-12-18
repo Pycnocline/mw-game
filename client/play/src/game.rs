@@ -1,6 +1,7 @@
 use crate::admin::Admin;
 use crate::arrow_use::arrow_use;
 use crate::blocks::{vault_ores, Hotbar};
+use crate::bucket_use::bucket_use;
 use crate::conduits::Conduits;
 use crate::containers::Containers;
 use crate::industry::Industry;
@@ -162,6 +163,7 @@ impl VoxelGame {
         let mut out = self.step(input, dt, Some(&mut *survival));
         out.label = label_request(self, input, survival, out.target);
         arrow_use(self, input, survival, &mut out);
+        bucket_use(self, input, survival, &mut out);
         out
     }
 
