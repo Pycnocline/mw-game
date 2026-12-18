@@ -68,6 +68,8 @@ struct RawBlock {
     #[serde(default)]
     render: Render,
     core: Option<String>,
+    /// Single texture of `cross` blocks (plants, torches).
+    texture: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -88,7 +90,8 @@ const FACE_KEYS: [&str; 6] = ["east", "west", "up", "down", "south", "north"];
 impl BlockLook {
     /// Look of face `face` (index into `NORMALS`). Specific face wins over
     /// `front` (north only) over `side` (horizontal faces) over `all`.
-    /// Connector blocks show their core texture on every face.
+    /// Connector blocks show their core texture on every face, and `cross`
+    /// blocks their single texture.
     pub fn face(&self, face: usize) -> Option<FaceLook> {
         let horizontal = !(2..4).contains(&face);
         let keys = [
@@ -138,7 +141,7 @@ pub fn parse_blocks(json: &str) -> Result<BTreeMap<String, BlockLook>, String> {
                 BlockLook {
                     render: b.render,
                     faces,
-                    core: b.core,
+                    core: b.core.or(b.texture),
                 },
             )
         })
@@ -155,6 +158,7 @@ mod tests {
             "up":{"texture":"grass_top","tint":"grass"}}},
         "base:press":{"model":"faces","faces":{"all":"a","side":"b","front":"c","up":"d"}},
         "base:cable":{"model":"connector","core":"cable_core","arm":"cable_arm","radius_px":3},
+        "base:torch":{"model":"cross","render":"cutout","texture":"torch","light":{"level":14}},
         "base:glass":{"model":"faces","render":"translucent","faces":{"all":"glass"}}}}"##;
 
     #[test]
@@ -178,6 +182,8 @@ mod tests {
     fn connectors_use_their_core_and_unknown_faces_are_none() {
         let b = parse_blocks(BLOCKS).unwrap();
         assert!((0..6).all(|f| b["base:cable"].face(f).unwrap().texture == "cable_core"));
+        assert!((0..6).all(|f| b["base:torch"].face(f).unwrap().texture == "torch"));
+        assert_eq!(b["base:torch"].render, Render::Cutout);
         let empty = parse_blocks(r#"{"blocks":{"x":{"model":"faces"}}}"#).unwrap();
         assert!(empty["x"].face(0).is_none());
     }
