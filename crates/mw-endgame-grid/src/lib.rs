@@ -9,10 +9,14 @@
 mod bytes;
 pub mod catalyst;
 pub mod collector;
+pub mod handle;
 pub mod resolver;
+pub mod site;
 pub mod tower;
 
 pub use catalyst::CatalystUnit;
 pub use collector::CollectorUnit;
+pub use handle::Handle;
 pub use resolver::ResolverUnit;
+pub use site::Site;
 pub use tower::TowerSite;
