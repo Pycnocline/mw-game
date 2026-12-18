@@ -24,7 +24,8 @@ use wgpu::*;
 pub const MAX_DRAWN: usize = 4096;
 /// Most chunks drawn into the shadow map per frame.
 pub const MAX_SHADOW: usize = 1024;
-const SLOT: u64 = 256;
+/// One chunk origin (xyz + pad) per draw in the origins storage buffer.
+const ORIGIN_BYTES: u64 = 16;
 
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
@@ -63,7 +64,6 @@ pub struct VoxelRenderer {
     groups: [BindGroup; 3],
     chunks: HashMap<[i32; 3], GpuChunk>,
     opaque_draw: Vec<[i32; 3]>,
-    translucent_draw: Vec<[i32; 3]>,
     shadow: Option<shadow::Shadow>,
     shadow_draw: Vec<[i32; 3]>,
     shadow_on: bool,
@@ -133,7 +133,6 @@ impl VoxelRenderer {
             shadow_on: false,
             chunks: HashMap::new(),
             opaque_draw: vec![],
-            translucent_draw: vec![],
             srgb: format.is_srgb(),
             fog: [90., 150.],
             pack_origin: used.origin,
@@ -223,16 +222,18 @@ impl VoxelRenderer {
             .collect();
         seen.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
         seen.truncate(MAX_DRAWN);
+        // A chunk's position in this list is its slot in the origins buffer and
+        // the first instance of its draw; translucent parts walk it backwards.
         self.opaque_draw = seen.iter().map(|s| s.0).collect();
-        self.translucent_draw = seen.iter().rev().map(|s| s.0).collect();
-        let mut data = vec![0u8; seen.len() * SLOT as usize];
-        for (slot, (key, _)) in seen.iter().enumerate() {
-            let o = key.map(|v| (v * 16) as f32);
-            data[slot * SLOT as usize..][..16]
-                .copy_from_slice(bytemuck::bytes_of(&[o[0], o[1], o[2], 0.]));
-        }
+        let data: Vec<[f32; 4]> = seen
+            .iter()
+            .map(|(key, _)| {
+                let o = key.map(|v| (v * 16) as f32);
+                [o[0], o[1], o[2], 0.]
+            })
+            .collect();
         if !data.is_empty() {
-            queue.write_buffer(&self.origins, 0, &data);
+            queue.write_buffer(&self.origins, 0, bytemuck::cast_slice(&data));
         }
         self.select_shadow_casters(queue, eye);
     }
@@ -245,34 +246,38 @@ impl VoxelRenderer {
 
     /// Records opaque chunks front to back, then translucent ones back to front.
     pub fn draw(&self, pass: &mut RenderPass<'_>) {
-        let slot_of: HashMap<_, _> = self
-            .opaque_draw
-            .iter()
-            .enumerate()
-            .map(|(i, k)| (*k, i))
-            .collect();
-        for (pipeline, order, translucent) in [
-            (&self.opaque, &self.opaque_draw, false),
-            (&self.translucent, &self.translucent_draw, true),
-        ] {
-            pass.set_pipeline(pipeline);
+        for translucent in [false, true] {
+            pass.set_pipeline(if translucent {
+                &self.translucent
+            } else {
+                &self.opaque
+            });
             pass.set_bind_group(0, &self.groups[0], &[]);
             pass.set_bind_group(1, &self.groups[1], &[]);
+            pass.set_bind_group(2, &self.groups[2], &[]);
             if let Some(shadow) = &self.shadow {
                 pass.set_bind_group(3, &shadow.group, &[]);
             }
-            for key in order {
+            let mut record = |slot: usize, key: &[i32; 3]| {
                 let chunk = &self.chunks[key];
                 let part = if translucent {
                     &chunk.translucent
                 } else {
                     &chunk.opaque
                 };
-                let Some(part) = part else { continue };
-                pass.set_bind_group(2, &self.groups[2], &[slot_of[key] as u32 * SLOT as u32]);
+                let Some(part) = part else { return };
                 pass.set_vertex_buffer(0, part.vertices.slice(..));
                 pass.set_index_buffer(part.indices.slice(..), IndexFormat::Uint32);
-                pass.draw_indexed(0..part.count, 0, 0..1);
+                pass.draw_indexed(0..part.count, 0, slot as u32..slot as u32 + 1);
+            };
+            if translucent {
+                for (slot, key) in self.opaque_draw.iter().enumerate().rev() {
+                    record(slot, key);
+                }
+            } else {
+                for (slot, key) in self.opaque_draw.iter().enumerate() {
+                    record(slot, key);
+                }
             }
         }
     }

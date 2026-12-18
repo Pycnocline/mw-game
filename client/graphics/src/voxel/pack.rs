@@ -1,6 +1,10 @@
 //! Shader packs: a directory holding `voxel.wgsl` (baseline tier) and
 //! optionally `voxel_high.wgsl` (shadows, volumetric light, reflections).
 //! Anything missing or failing validation falls back to the built-in baseline.
+//!
+//! Chunk origins arrive in a read-only storage buffer at `@group(2) @binding(0)`
+//! (`array<vec4<f32>>`), indexed by the vertex stage's `instance_index`; every
+//! chunk is drawn with its own first instance.
 use std::path::Path;
 
 pub const BUILTIN: &str = include_str!("voxel.wgsl");

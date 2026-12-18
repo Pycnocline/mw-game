@@ -143,15 +143,20 @@ impl super::VoxelRenderer {
             .collect();
         near.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
         near.truncate(super::MAX_SHADOW);
-        let slot = super::SLOT as usize;
-        let mut data = vec![0u8; near.len() * slot];
-        for (i, (key, _)) in near.iter().enumerate() {
-            let o = key.map(|v| (v * 16) as f32);
-            data[i * slot..][..16].copy_from_slice(bytemuck::bytes_of(&[o[0], o[1], o[2], 0.]));
-        }
+        let data: Vec<[f32; 4]> = near
+            .iter()
+            .map(|(key, _)| {
+                let o = key.map(|v| (v * 16) as f32);
+                [o[0], o[1], o[2], 0.]
+            })
+            .collect();
         self.shadow_draw = near.into_iter().map(|n| n.0).collect();
         if !data.is_empty() {
-            queue.write_buffer(&self.origins, super::MAX_DRAWN as u64 * super::SLOT, &data);
+            queue.write_buffer(
+                &self.origins,
+                super::MAX_DRAWN as u64 * super::ORIGIN_BYTES,
+                bytemuck::cast_slice(&data),
+            );
         }
     }
 
@@ -177,15 +182,15 @@ impl super::VoxelRenderer {
         pass.set_pipeline(&shadow.pipeline);
         pass.set_bind_group(0, &self.groups[0], &[]);
         pass.set_bind_group(1, &self.groups[1], &[]);
+        pass.set_bind_group(2, &self.groups[2], &[]);
         for (i, key) in self.shadow_draw.iter().enumerate() {
             let Some(part) = &self.chunks[key].opaque else {
                 continue;
             };
-            let offset = (super::MAX_DRAWN + i) as u32 * super::SLOT as u32;
-            pass.set_bind_group(2, &self.groups[2], &[offset]);
+            let slot = (super::MAX_DRAWN + i) as u32;
             pass.set_vertex_buffer(0, part.vertices.slice(..));
             pass.set_index_buffer(part.indices.slice(..), IndexFormat::Uint32);
-            pass.draw_indexed(0..part.count, 0, 0..1);
+            pass.draw_indexed(0..part.count, 0, slot..slot + 1);
         }
     }
 }

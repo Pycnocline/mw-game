@@ -16,7 +16,8 @@ struct Globals {
 @group(0) @binding(0) var<uniform> g: Globals;
 @group(1) @binding(0) var tiles: texture_2d_array<f32>;
 @group(1) @binding(1) var tile_sampler: sampler;
-@group(2) @binding(0) var<uniform> origin: vec4<f32>;
+// One chunk origin per draw, indexed by the draw's first instance.
+@group(2) @binding(0) var<storage, read> origins: array<vec4<f32>>;
 @group(3) @binding(0) var shadow_map: texture_depth_2d;
 @group(3) @binding(1) var shadow_cmp: sampler_comparison;
 
@@ -42,8 +43,8 @@ const NORMALS = array<vec3<f32>, 6>(
     vec3(1., 0., 0.), vec3(-1., 0., 0.), vec3(0., 1., 0.),
     vec3(0., -1., 0.), vec3(0., 0., 1.), vec3(0., 0., -1.));
 
-fn displaced(i: In) -> vec3<f32> {
-    var p = i.pos + origin.xyz;
+fn displaced(i: In, origin: vec3<f32>) -> vec3<f32> {
+    var p = i.pos + origin;
     let t = g.eye_time.w;
     if ((i.a.w >> 2u) & 1u) != 0u {
         p.x += sin(t * 1.7 + p.z * 0.9 + p.y) * 0.04;
@@ -55,12 +56,12 @@ fn displaced(i: In) -> vec3<f32> {
     return p;
 }
 
-@vertex fn shadow_vs(i: In) -> @builtin(position) vec4<f32> {
-    return g.light_vp * vec4(displaced(i), 1.);
+@vertex fn shadow_vs(i: In, @builtin(instance_index) inst: u32) -> @builtin(position) vec4<f32> {
+    return g.light_vp * vec4(displaced(i, origins[inst].xyz), 1.);
 }
 
-@vertex fn vs(i: In) -> Out {
-    let p = displaced(i);
+@vertex fn vs(i: In, @builtin(instance_index) inst: u32) -> Out {
+    let p = displaced(i, origins[inst].xyz);
     var o: Out;
     o.clip = g.view_proj * vec4(p, 1.);
     o.uv = vec2(f32(i.a.y), f32(i.a.z));

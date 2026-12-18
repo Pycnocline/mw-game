@@ -2,7 +2,7 @@
 use super::pack::ShaderPack;
 use super::shadow::{self, Shadow};
 use super::textures::{TileArray, TileSet};
-use super::{Globals, MAX_DRAWN, MAX_SHADOW, SLOT};
+use super::{Globals, MAX_DRAWN, MAX_SHADOW, ORIGIN_BYTES};
 use crate::pipeline::DEPTH;
 use mw_scene::voxel::vertex::VERTEX_BYTES;
 use wgpu::*;
@@ -66,7 +66,16 @@ pub(super) fn build(
             count: None,
         },
     ]);
-    let origin_layout = layout_of(&[uniform(0, true, ShaderStages::VERTEX)]);
+    let origin_layout = layout_of(&[BindGroupLayoutEntry {
+        binding: 0,
+        visibility: ShaderStages::VERTEX,
+        ty: BindingType::Buffer {
+            ty: BufferBindingType::Storage { read_only: true },
+            has_dynamic_offset: false,
+            min_binding_size: None,
+        },
+        count: None,
+    }]);
     let globals = device.create_buffer(&BufferDescriptor {
         label: Some("voxel globals"),
         size: std::mem::size_of::<Globals>() as u64,
@@ -75,8 +84,8 @@ pub(super) fn build(
     });
     let origins = device.create_buffer(&BufferDescriptor {
         label: Some("chunk origins"),
-        size: SLOT * (MAX_DRAWN + MAX_SHADOW) as u64,
-        usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
+        size: ORIGIN_BYTES * (MAX_DRAWN + MAX_SHADOW) as u64,
+        usage: BufferUsages::STORAGE | BufferUsages::COPY_DST,
         mapped_at_creation: false,
     });
     let array = TileArray::new(device, queue, tiles);
@@ -108,11 +117,7 @@ pub(super) fn build(
             layout: &origin_layout,
             entries: &[BindGroupEntry {
                 binding: 0,
-                resource: BindingResource::Buffer(BufferBinding {
-                    buffer: &origins,
-                    offset: 0,
-                    size: BufferSize::new(16),
-                }),
+                resource: origins.as_entire_binding(),
             }],
         }),
     ];

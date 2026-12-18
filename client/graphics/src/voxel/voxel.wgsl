@@ -14,7 +14,8 @@ struct Globals {
 @group(0) @binding(0) var<uniform> g: Globals;
 @group(1) @binding(0) var tiles: texture_2d_array<f32>;
 @group(1) @binding(1) var tile_sampler: sampler;
-@group(2) @binding(0) var<uniform> origin: vec4<f32>;
+// One chunk origin per draw, indexed by the draw's first instance.
+@group(2) @binding(0) var<storage, read> origins: array<vec4<f32>>;
 
 struct In {
     @location(0) pos: vec3<f32>,
@@ -33,8 +34,8 @@ struct Out {
 const FACE_SHADE = array<f32, 6>(0.78, 0.78, 1.0, 0.55, 0.66, 0.66);
 const AO_SHADE = array<f32, 4>(1.0, 0.8, 0.62, 0.45);
 
-@vertex fn vs(i: In) -> Out {
-    var p = i.pos + origin.xyz;
+@vertex fn vs(i: In, @builtin(instance_index) inst: u32) -> Out {
+    var p = i.pos + origins[inst].xyz;
     let flags = i.a.w >> 2u;
     let t = g.eye_time.w;
     if (flags & 1u) != 0u {
