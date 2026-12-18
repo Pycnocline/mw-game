@@ -13,8 +13,8 @@
 | 世界与采掘 world | 27 | 290 | 509 | 16 | 11 |
 | 工具与装备 tools | 40 | 425 | 814 | 9 | 31 |
 | 终局 endgame | 15 | 240 | 297 | 0 | 15 |
-| 工业核心 industry | 21 | 163 | 600 | 15 | 6 |
-| 合计 | 192 | 2531 | 3736 | 91 | 101 |
+| 工业核心 industry | 20 | 163 | 581 | 14 | 6 |
+| 合计 | 191 | 2531 | 3717 | 90 | 101 |
 
 ## 全部分组
 
@@ -74,7 +74,6 @@
 | `industry-materials-6` | industry | first | 2 | 45 | easy | ready | `mw-machine` |
 | `industry-materials-7` | industry | first | 2 | 45 | easy | ready | `mw-machine` |
 | `industry-materials-8` | industry | first | 12 | 41 | easy | ready | `mw-machine` |
-| `industry-materials-9` | industry | first | 6 | 30 | easy | ready | `mw-machine` |
 | `industry-ore` | industry | first | 8 | 33 | hard | ready | `mw-machine` |
 | `industry-ore-later` | industry | later | 6 | 8 | hard | blocked | `mw-machine` |
 | `industry-structures-1` | industry | first | 12 | 41 | hard | ready | `mw-structure` |
