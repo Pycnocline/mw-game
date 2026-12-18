@@ -1,4 +1,5 @@
 //! 区块存储：调色板加定宽位压缩。整块同一方块时不占数据数组。
+pub mod archive;
 
 use crate::block::{BlockId, AIR};
 use crate::coords::{LocalPos, CHUNK_VOLUME};

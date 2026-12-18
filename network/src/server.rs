@@ -1,4 +1,8 @@
-use crate::{identity::Identity, Mode, ALPN, DEADLINE, REQUEST, RESPONSE};
+use crate::{
+    identity::Identity,
+    snapshot::{self, Key, Publication, Source},
+    Mode, ALPN, DEADLINE, REQUEST, RESPONSE,
+};
 use anyhow::{ensure, Result};
 use quinn::{crypto::rustls::QuicServerConfig, Endpoint};
 use std::{future::pending, net::SocketAddr, sync::Arc};
@@ -11,6 +15,7 @@ use tokio::{
 use tokio_rustls::TlsAcceptor;
 
 pub struct Server {
+    snapshots: Option<Source>,
     tcp: Option<TcpListener>,
     quic: Option<Endpoint>,
     acceptor: TlsAcceptor,
@@ -35,11 +40,23 @@ impl Server {
             quic = Some(endpoint);
         }
         Ok(Self {
+            snapshots: None,
             tcp,
             quic,
             addr,
             acceptor: TlsAcceptor::from(tls),
         })
+    }
+
+    /// Opt in to public, read-only data. The callback should return a cheap
+    /// immutable clone, never block or access private player data. Connections
+    /// authenticate the server only. No player permissions are implied.
+    pub fn with_snapshots(
+        mut self,
+        source: impl Fn(Key) -> Option<Publication> + Send + Sync + 'static,
+    ) -> Self {
+        self.snapshots = Some(Arc::new(source));
+        self
     }
 
     pub fn local_addr(&self) -> SocketAddr {
@@ -73,11 +90,13 @@ impl Server {
                 stream = self.accept_tcp(), if workers.len() < LIMIT => {
                     let socket = stream?;
                     let acceptor = self.acceptor.clone();
-                    workers.spawn(async move { let _ = timeout(DEADLINE, serve_tcp(acceptor, socket)).await; });
+                    let source = self.snapshots.clone();
+                    workers.spawn(async move { let _ = timeout(DEADLINE, serve_tcp(acceptor, socket, source)).await; });
                 }
                 incoming = self.accept_quic(), if workers.len() < LIMIT => {
                     let incoming = incoming?;
-                    workers.spawn(async move { let _ = timeout(DEADLINE, serve_quic(incoming)).await; });
+                    let source = self.snapshots.clone();
+                    workers.spawn(async move { let _ = timeout(DEADLINE, serve_quic(incoming, source)).await; });
                 }
                 Some(result) = workers.join_next(), if !workers.is_empty() => result?,
             }
@@ -85,30 +104,42 @@ impl Server {
     }
 }
 
-async fn serve_tcp(acceptor: TlsAcceptor, socket: TcpStream) -> Result<()> {
+async fn serve_tcp(acceptor: TlsAcceptor, socket: TcpStream, source: Option<Source>) -> Result<()> {
     let mut stream = acceptor.accept(socket).await?;
     ensure!(
         stream.get_ref().1.alpn_protocol() == Some(ALPN),
         "protocol mismatch"
     );
-    let mut message = [0u8; REQUEST.len()];
-    stream.read_exact(&mut message).await?;
-    ensure!(&message == REQUEST, "unknown request");
-    stream.write_all(RESPONSE).await?;
+    let reply = reply(&mut stream, source).await?;
+    stream.write_all(&reply).await?;
     stream.shutdown().await?;
     Ok(())
 }
 
-async fn serve_quic(incoming: quinn::Incoming) -> Result<()> {
+async fn serve_quic(incoming: quinn::Incoming, source: Option<Source>) -> Result<()> {
     let conn = incoming.await?;
     crate::check_quic_protocol(&conn)?;
     let (mut send, mut recv) = conn.accept_bi().await?;
-    let mut message = [0u8; REQUEST.len()];
-    recv.read_exact(&mut message).await?;
-    ensure!(&message == REQUEST, "unknown request");
-    send.write_all(RESPONSE).await?;
+    let reply = reply(&mut recv, source).await?;
+    send.write_all(&reply).await?;
     send.finish()?;
     // Dropping the last connection handle early can discard buffered output.
     send.stopped().await?;
     Ok(())
+}
+
+async fn reply(
+    reader: &mut (impl tokio::io::AsyncRead + Unpin),
+    source: Option<Source>,
+) -> Result<Vec<u8>> {
+    let mut message = [0u8; REQUEST.len()];
+    reader.read_exact(&mut message).await?;
+    if &message == REQUEST {
+        return Ok(RESPONSE.to_vec());
+    }
+    ensure!(&message == snapshot::REQUEST, "unknown request");
+    let source = source.ok_or_else(|| anyhow::anyhow!("snapshots disabled"))?;
+    let mut fields = [0; 12 + 32];
+    reader.read_exact(&mut fields).await?;
+    snapshot::response(&source, &fields)
 }

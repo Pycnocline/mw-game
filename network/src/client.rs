@@ -1,4 +1,5 @@
 use crate::{
+    snapshot::{self, Key, Snapshot, Transfer},
     trust::{Trust, Verifier},
     Mode, Transport, ALPN, DEADLINE, REQUEST, RESPONSE,
 };
@@ -94,11 +95,15 @@ async fn select(
     }
 }
 
-pub async fn probe(addr: SocketAddr, mode: Mode, trust: Trust) -> Result<Transport> {
+async fn connect(addr: SocketAddr, mode: Mode, trust: Trust) -> Result<Channel> {
     let (verifier, tls, name) = Verifier::config(trust)?;
     let attempt = timeout(DEADLINE, select(addr, mode, &tls, name, &verifier)).await;
     verifier.check()?;
-    let mut channel = attempt.context("encrypted handshake timed out")??;
+    attempt.context("encrypted handshake timed out")?
+}
+
+pub async fn probe(addr: SocketAddr, mode: Mode, trust: Trust) -> Result<Transport> {
+    let mut channel = connect(addr, mode, trust).await?;
     timeout(DEADLINE, async {
         let mut reply = [0u8; RESPONSE.len()];
         let transport = match &mut channel {
@@ -121,4 +126,48 @@ pub async fn probe(addr: SocketAddr, mode: Mode, trust: Trust) -> Result<Transpo
     })
     .await
     .context("probe timed out")?
+}
+
+async fn read_frame(reader: &mut (impl tokio::io::AsyncRead + Unpin)) -> Result<Vec<u8>> {
+    let len = reader.read_u32_le().await? as usize;
+    ensure!(
+        (snapshot::HEADER..=snapshot::HEADER + snapshot::MAX_BYTES).contains(&len),
+        "invalid snapshot length"
+    );
+    let mut data = vec![0; len];
+    reader.read_exact(&mut data).await?;
+    Ok(data)
+}
+
+/// Request one read-only record after selecting and authenticating one path.
+/// Scope the cache to this server and world. Recheck the current revision
+/// before publishing a result if other requests can finish concurrently.
+pub async fn fetch_chunk(
+    addr: SocketAddr,
+    mode: Mode,
+    trust: Trust,
+    key: Key,
+    local: Option<&Snapshot>,
+) -> Result<(Transport, Transfer, Snapshot)> {
+    let request = snapshot::request(key, local)?;
+    let channel = connect(addr, mode, trust).await?;
+    let (transport, frame) = timeout(DEADLINE, async {
+        match channel {
+            Channel::Quic(conn) => {
+                let (mut send, mut recv) = conn.open_bi().await?;
+                send.write_all(&request).await?;
+                send.finish()?;
+                Ok::<_, anyhow::Error>((Transport::Quic, read_frame(&mut recv).await?))
+            }
+            Channel::Tcp(mut stream) => {
+                stream.write_all(&request).await?;
+                stream.flush().await?;
+                Ok((Transport::Tcp, read_frame(&mut stream).await?))
+            }
+        }
+    })
+    .await
+    .context("chunk request timed out")??;
+    let (kind, value) = snapshot::decode(&frame, key, local)?;
+    Ok((transport, kind, value))
 }
