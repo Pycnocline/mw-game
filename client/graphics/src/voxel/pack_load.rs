@@ -1,0 +1,191 @@
+//! Reads resource-pack directories and builds the tile array source.
+//! Packs are stacked: a later pack overrides an earlier one by block and by
+//! texture name; anything missing everywhere shows the error checker.
+use super::compose::{missing, Image};
+use super::textures::TileSet;
+use mw_scene::voxel::resource::{parse_blocks, parse_manifest, BlockLook, Manifest, Tint};
+use std::collections::{BTreeMap, HashMap};
+use std::fs;
+use std::path::Path;
+
+pub struct Pack {
+    pub manifest: Manifest,
+    blocks: BTreeMap<String, BlockLook>,
+    textures: HashMap<String, Image>,
+    colormaps: HashMap<String, Image>,
+}
+
+fn decode(path: &Path) -> Result<Image, String> {
+    let file = fs::File::open(path).map_err(|e| format!("{}：{e}", path.display()))?;
+    let mut decoder = png::Decoder::new(std::io::BufReader::new(file));
+    decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
+    let mut reader = decoder
+        .read_info()
+        .map_err(|e| format!("{}：{e}", path.display()))?;
+    let mut buf = vec![0; reader.output_buffer_size()];
+    let info = reader
+        .next_frame(&mut buf)
+        .map_err(|e| format!("{}：{e}", path.display()))?;
+    let data = &buf[..info.buffer_size()];
+    let px: Vec<u8> = match info.color_type {
+        png::ColorType::Rgba => data.to_vec(),
+        png::ColorType::Rgb => data
+            .chunks(3)
+            .flat_map(|p| [p[0], p[1], p[2], 255])
+            .collect(),
+        png::ColorType::GrayscaleAlpha => data
+            .chunks(2)
+            .flat_map(|p| [p[0], p[0], p[0], p[1]])
+            .collect(),
+        png::ColorType::Grayscale => data.iter().flat_map(|&g| [g, g, g, 255]).collect(),
+        png::ColorType::Indexed => return Err(format!("{}：调色板图像未展开", path.display())),
+    };
+    Image::new(info.width, info.height, px)
+        .ok_or_else(|| format!("{}：图像尺寸不符", path.display()))
+}
+
+fn pngs(dir: &Path) -> HashMap<String, Image> {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return HashMap::new();
+    };
+    entries
+        .flatten()
+        .filter_map(|e| {
+            let path = e.path();
+            let name = path.file_name()?.to_str()?.strip_suffix(".png")?.to_owned();
+            match decode(&path) {
+                Ok(img) => Some((name, img)),
+                Err(msg) => {
+                    eprintln!("材质包：跳过 {msg}");
+                    None
+                }
+            }
+        })
+        .collect()
+}
+
+/// Reads one pack directory. Manifest and block table are required.
+pub fn load_dir(dir: &Path) -> Result<Pack, String> {
+    let text = |f: &str| {
+        fs::read_to_string(dir.join(f)).map_err(|e| format!("{}/{f}：{e}", dir.display()))
+    };
+    Ok(Pack {
+        manifest: parse_manifest(&text("pack.json")?)?,
+        blocks: parse_blocks(&text("blocks.json")?)?,
+        textures: pngs(&dir.join("textures/block")),
+        colormaps: pngs(&dir.join("colormaps")),
+    })
+}
+
+/// Packs in override order, the last one wins.
+pub struct PackStack {
+    packs: Vec<Pack>,
+}
+
+impl PackStack {
+    pub fn new(packs: Vec<Pack>) -> Self {
+        Self { packs }
+    }
+
+    pub fn block(&self, name: &str) -> Option<&BlockLook> {
+        self.packs.iter().rev().find_map(|p| p.blocks.get(name))
+    }
+
+    pub fn texture(&self, name: &str) -> Option<&Image> {
+        self.packs.iter().rev().find_map(|p| p.textures.get(name))
+    }
+
+    pub fn colormap(&self, name: &str) -> Option<&Image> {
+        self.packs.iter().rev().find_map(|p| p.colormaps.get(name))
+    }
+
+    /// Largest tile size in the stack; smaller packs are scaled up to it.
+    pub fn tile_size(&self) -> u32 {
+        self.packs
+            .iter()
+            .map(|p| p.manifest.tile_size)
+            .max()
+            .unwrap_or(16)
+    }
+
+    fn tint(&self, tint: Tint, climate: (f32, f32)) -> [u8; 3] {
+        let key = match tint {
+            Tint::Grass => "grass",
+            Tint::Foliage => "foliage",
+            Tint::Water => "water",
+        };
+        match (self.colormap(key), tint) {
+            (Some(map), _) => map.sample_climate(climate.0, climate.1),
+            (None, Tint::Water) => [70, 120, 200],
+            (None, _) => [255, 255, 255],
+        }
+    }
+
+    fn layer(
+        &self,
+        block: &str,
+        face: usize,
+        size: u32,
+        climate: (f32, f32),
+        log: &mut Vec<String>,
+    ) -> Image {
+        let Some(look) = self.block(block).and_then(|b| b.face(face)) else {
+            log.push(format!("{block} 第 {face} 面没有贴图定义"));
+            return missing(size);
+        };
+        let fetch = |name: &str, log: &mut Vec<String>| {
+            let img = self.texture(name).map(|i| i.first_frame().resized(size));
+            if img.is_none() {
+                log.push(format!("找不到贴图 {name}（{block}）"));
+            }
+            img
+        };
+        let Some(mut base) = fetch(&look.texture, log) else {
+            return missing(size);
+        };
+        if let Some(t) = look.tint {
+            base = base.tinted(self.tint(t, climate));
+        }
+        if let Some(over) = look.overlay.as_deref().and_then(|n| fetch(n, log)) {
+            let over = match look.overlay_tint {
+                Some(t) => over.tinted(self.tint(t, climate)),
+                None => over,
+            };
+            base = base.overlaid(&over);
+        }
+        base
+    }
+
+    /// One layer per texture slot used by `blocks` (name and six face slots).
+    /// Unclaimed slots and failures get the error checker; each problem is
+    /// returned once as a message for the log. Tints sample `climate`
+    /// (temperature, humidity), a single point until biome data reaches meshes.
+    pub fn build_tiles(
+        &self,
+        blocks: &[(String, [u16; 6])],
+        climate: (f32, f32),
+    ) -> (TileSet, Vec<String>) {
+        let size = self.tile_size();
+        let count = blocks
+            .iter()
+            .flat_map(|b| b.1)
+            .max()
+            .map_or(1, |m| m as usize + 1);
+        let mut layers: Vec<Option<Image>> = vec![None; count];
+        let mut log = vec![];
+        for (name, slots) in blocks {
+            for (face, &slot) in slots.iter().enumerate() {
+                if layers[slot as usize].is_none() {
+                    layers[slot as usize] = Some(self.layer(name, face, size, climate, &mut log));
+                }
+            }
+        }
+        log.sort();
+        log.dedup();
+        let layers = layers
+            .into_iter()
+            .map(|l| l.unwrap_or_else(|| missing(size)).px)
+            .collect();
+        (TileSet { size, layers }, log)
+    }
+}

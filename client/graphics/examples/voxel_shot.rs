@@ -3,6 +3,7 @@
 use glam::Vec3;
 use mw_graphics::voxel::{
     pack::{ShaderPack, Tier},
+    pack_load,
     textures::TileSet,
     VoxelRenderer,
 };
@@ -16,6 +17,9 @@ const GRASS: u16 = 0;
 const STONE: u16 = 1;
 const WATER: u16 = 2;
 const GLASS: u16 = 3;
+/// Texture slot per face for each block kind (grass has top, side, bottom).
+const SLOTS: [[u16; 6]; 4] = [[0, 0, 1, 2, 0, 0], [3; 6], [4; 6], [5; 6]];
+const NAMES: [&str; 4] = ["base:grass", "base:stone", "base:water", "base:rock"];
 const SEA: i32 = 5;
 
 fn height(x: i32, z: i32) -> i32 {
@@ -143,7 +147,7 @@ fn quad(
             normal: face as u8,
             u: cu as u8,
             v: 1 - cv as u8,
-            tile,
+            tile: SLOTS[tile as usize][face],
             block_light: 0,
             sky_light: (sky as u32 * 255 / 15) as u8,
             ao: ao[i],
@@ -163,10 +167,24 @@ fn quad(
     part.indices.extend([0, 1, 2, 0, 2, 3].map(|i| base + i));
 }
 
+/// Tiles from the resource pack in `MW_PACK`, or flat colours without one.
 fn tiles() -> TileSet {
-    let mut set = TileSet::placeholder(4);
+    if let Some(dir) = std::env::var_os("MW_PACK") {
+        let pack = pack_load::load_dir(std::path::Path::new(&dir)).expect("材质包");
+        let blocks: Vec<_> = NAMES
+            .iter()
+            .zip(SLOTS)
+            .map(|(n, s)| (n.to_string(), s))
+            .collect();
+        let (set, log) = pack_load::PackStack::new(vec![pack]).build_tiles(&blocks, (0.6, 0.5));
+        log.iter().for_each(|m| eprintln!("材质包：{m}"));
+        return set;
+    }
+    let mut set = TileSet::placeholder(6);
     let colours = [
         [96, 160, 70, 255],
+        [96, 160, 70, 255],
+        [120, 90, 60, 255],
         [128, 128, 132, 255],
         [50, 100, 200, 170],
         [190, 225, 235, 90],

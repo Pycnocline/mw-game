@@ -1,6 +1,10 @@
 //! Chunk-mesh drawing: upload by revision, frustum culling, sky and fog.
 //! The caller owns the render pass; this type only records draws into it.
+pub mod compose;
 pub mod pack;
+pub mod pack_load;
+#[cfg(test)]
+mod pack_load_tests;
 mod pipelines;
 pub mod shadow;
 pub mod textures;
