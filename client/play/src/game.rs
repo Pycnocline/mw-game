@@ -1,4 +1,5 @@
 use crate::blocks::Hotbar;
+use crate::conduits::Conduits;
 use crate::industry::Industry;
 use crate::saving::{self, Saving};
 use crate::survival::{Bindings, Survival};
@@ -34,12 +35,13 @@ pub struct FrameOutput {
 }
 
 pub struct VoxelGame {
-    streamer: ChunkStreamer,
+    pub(crate) streamer: ChunkStreamer,
     registry: Arc<Registry>,
     player: Player,
     hotbar: Hotbar,
     slots: Arc<TextureSlots>,
     industry: Industry,
+    pub(crate) conduits: Conduits,
     bindings: Bindings,
     saving: Option<Saving>,
 }
@@ -69,6 +71,7 @@ impl VoxelGame {
                 eprintln!("存档里的工业状态读不出：{problem}");
             }
         }
+        let conduits = Conduits::new(&*registry);
         let bindings = Bindings::new(&*registry, industry.items());
         let player = Player::new(opened.feet, PlayerConfig::default());
         let slots = Arc::new(TextureSlots::from_blocks(&block_slots(&*registry))?);
@@ -83,6 +86,7 @@ impl VoxelGame {
             hotbar,
             slots,
             industry,
+            conduits,
             bindings,
             saving: opened.saving,
         })
@@ -211,6 +215,7 @@ impl VoxelGame {
         ));
         // 世界事件交给工厂，也就不会在队列里累积。
         let events = self.streamer.world_mut().drain_events();
+        self.conduits.on_events(self.streamer.world(), &events);
         let mut drops = self.industry.apply(self.streamer.world(), &events);
         self.industry.tick(self.streamer.world(), dt);
         if let Some(s) = survival.as_deref_mut() {
