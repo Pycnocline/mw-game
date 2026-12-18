@@ -33,7 +33,7 @@ struct Game {
 impl Game {
     fn open(events: &ActiveEventLoop, serial: bool, compat: bool) -> Result<Self, String> {
         let attrs = Window::default_attributes()
-            .with_title("MW · 海岬工场")
+            .with_title(format!("MW · 海岬工场 {}", crate::build_tag()))
             .with_inner_size(LogicalSize::new(1280., 800.))
             .with_min_inner_size(LogicalSize::new(960., 600.));
         let window = Arc::new(events.create_window(attrs).map_err(|e| e.to_string())?);

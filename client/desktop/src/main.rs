@@ -18,6 +18,15 @@ use mw_scene::world::World;
 use session::Session;
 use std::{env, path::Path};
 
+/// 版本号与构建标记（滚动测试版由 `MW_BUILD` 注入），显示在窗口标题。
+fn build_tag() -> String {
+    format!(
+        "{} {}",
+        env!("CARGO_PKG_VERSION"),
+        option_env!("MW_BUILD").unwrap_or("dev")
+    )
+}
+
 fn smoke() -> Result<(), String> {
     let mut w = World::new(true);
     w.toggle_power()?;

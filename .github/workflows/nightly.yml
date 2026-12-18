@@ -1,0 +1,118 @@
+name: 滚动测试版
+# 每天一次（UTC 02:00），仅在上次测试版之后 client、crates、assets 有新提交时才构建。
+# 也可在 Actions 页面手动运行，勾选“强制”则无视是否有新提交。
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 强制构建
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      build: ${{ steps.check.outputs.build }}
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: 判断是否需要构建
+        id: check
+        run: |
+          last=$(gh release view nightly --json targetCommitish --jq .targetCommitish 2>/dev/null || true)
+          build=true
+          if [ "${{ inputs.force }}" != "true" ] && [ -n "$last" ] && git cat-file -e "$last^{commit}" 2>/dev/null; then
+            if git diff --quiet "$last" HEAD -- client crates assets Cargo.toml Cargo.lock; then
+              build=false
+            fi
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+      - name: 重建滚动预发布
+        if: steps.check.outputs.build == 'true'
+        run: |
+          short=$(git rev-parse --short=8 HEAD)
+          gh release delete nightly --cleanup-tag --yes 2>/dev/null || true
+          {
+            echo "滚动测试版，每日自动更新，**不稳定**。"
+            echo
+            echo "- 提交：${{ github.sha }}"
+            echo "- 构建时间：$(date -u '+%Y-%m-%d %H:%M') UTC"
+            echo
+            echo "下载对应系统的压缩包，解压后运行 start-voxel（体素世界）。文件正在上传，若下方暂无压缩包请几分钟后刷新。"
+            echo
+            echo "最近提交："
+            git log -n 15 --pretty='- %h %s' -- client crates assets
+          } > notes.md
+          gh release create nightly --prerelease --target "${{ github.sha }}" \
+            --title "测试版 $(date -u +%Y-%m-%d) ($short)" --notes-file notes.md
+
+  build:
+    needs: prepare
+    if: needs.prepare.outputs.build == 'true'
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-2025, host: x86_64-pc-windows-msvc, name: mw-nightly-windows-x64 }
+          - { os: ubuntu-24.04, host: x86_64-unknown-linux-gnu, name: mw-nightly-linux-x64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MW_BUILD: ${{ github.sha }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: 准备工具链
+        run: |
+          rustup toolchain install 1.85.1 --profile minimal
+          rustup default 1.85.1
+      - name: 编译并冒烟验证
+        working-directory: client
+        run: |
+          export MW_BUILD="$(date -u +%Y%m%d)-${GITHUB_SHA::8}"
+          echo "MW_BUILD=$MW_BUILD" >> "$GITHUB_ENV"
+          cargo build --release --locked -p mw-desktop
+          exe=target/release/mw-desktop
+          [ "$RUNNER_OS" = Windows ] && exe=$exe.exe
+          "$exe" --smoke
+      - name: 打包
+        run: |
+          d="${{ matrix.name }}"
+          mkdir -p "$d/assets/packs"
+          cp -r assets/packs/default "$d/assets/packs/"
+          cp tools/nightly/README-测试版.txt "$d/"
+          echo "build $MW_BUILD commit ${GITHUB_SHA}" > "$d/BUILD.txt"
+          if [ "$RUNNER_OS" = Windows ]; then
+            cp client/target/release/mw-desktop.exe tools/nightly/*.bat "$d/"
+            7z a -tzip "$d.zip" "./$d" > /dev/null
+            echo "asset=$d.zip" >> "$GITHUB_ENV"
+          else
+            cp client/target/release/mw-desktop tools/nightly/*.sh "$d/"
+            tar czf "$d.tar.gz" "$d"
+            echo "asset=$d.tar.gz" >> "$GITHUB_ENV"
+          fi
+      - name: 上传到滚动预发布
+        run: gh release upload nightly "$asset" --clobber

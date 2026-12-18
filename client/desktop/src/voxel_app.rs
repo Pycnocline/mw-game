@@ -48,7 +48,7 @@ struct Play {
 impl Play {
     fn open(events: &ActiveEventLoop, compat: bool, high: bool) -> Result<Self, String> {
         let attrs = Window::default_attributes()
-            .with_title("MW · 体素世界")
+            .with_title(format!("MW · 体素世界 {}", crate::build_tag()))
             .with_inner_size(LogicalSize::new(1280., 800.))
             .with_min_inner_size(LogicalSize::new(960., 600.));
         let window = Arc::new(events.create_window(attrs).map_err(|e| e.to_string())?);

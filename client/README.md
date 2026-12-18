@@ -11,6 +11,8 @@
 | Windows x64 | `mw-windows-x64` | 双击 `mw-desktop.exe` |
 | macOS arm64 | `mw-macos-arm64` | 继续解压里面的 `mw-macos-arm64.zip`，打开 `MW.app` |
 
+每日滚动测试版（体素世界，含材质包）见仓库 Releases 里的 `nightly` 预发布，解压后运行 `start-voxel.bat`。
+
 这是开发预览包。前者未签名，后者只做本地签名，未经公证，系统可能提示风险或拦截。请核对来源，保留系统安全设置。也可按下文从源码构建。界面使用系统中文字体，缺字时可用环境变量 `MW_FONT` 指定本机中文字体文件。
 
 ## 试完一笔订单

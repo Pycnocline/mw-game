@@ -91,6 +91,9 @@ def project(rules):
             continue
         if automation and label == "workflows/naming.yml":
             text = re.sub(r"\$[A-Z]+_EVENT_(?:NAME|PATH)\b", "", text)
+        elif automation and label.startswith("workflows/"):
+            # 工作流只豁免运行器预置的令牌、提交号上下文引用和 $XXXX_ 开头的变量，其余正文仍检查。
+            text = re.sub(r"\$\{\{\s*[a-z]+\.(?:token|sha)\s*\}\}|\$\{?[A-Z]+_[A-Z]+\b", "", text)
         count += check(label, text, rules)
     return count
 
