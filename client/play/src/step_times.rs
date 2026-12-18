@@ -35,6 +35,13 @@ impl StepTimes {
     }
 }
 
+impl crate::game::VoxelGame {
+    /// How long each part of the last step took, for the frame probe.
+    pub fn step_times(&self) -> &[(&'static str, Duration)] {
+        self.times.parts()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

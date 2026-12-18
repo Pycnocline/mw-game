@@ -40,6 +40,8 @@ pub struct VoxelGame {
     pub(crate) bindings: Bindings,
     pub(crate) falling: crate::falling::Falling,
     pub(crate) fluids: crate::fluids::Fluids,
+    /// Block ids below this are natural terrain, which no machine module cares about.
+    pub(crate) terrain_end: u32,
     pub(crate) saving: Option<Saving>,
     pub(crate) admin: Admin,
     pub(crate) life: Life,
@@ -73,6 +75,7 @@ impl VoxelGame {
     ) -> Result<Self, String> {
         let mut registry = Registry::new();
         let palette = Palette::register(&mut registry)?;
+        let terrain_end = registry.len() as u32;
         register_machine_blocks(&mut registry)?;
         register_vault_blocks(&mut registry)?;
         for name in crate::models::apply(&mut registry, models)? {
@@ -113,6 +116,7 @@ impl VoxelGame {
             bindings,
             falling: Default::default(),
             fluids: Default::default(),
+            terrain_end,
             saving: opened.saving,
             admin: Admin::new(opened.seed, opened.spawn),
             life: Life::new(),
@@ -147,11 +151,6 @@ impl VoxelGame {
             .textures()
             .map(|(id, n)| (slot(id), n.to_string()))
             .collect()
-    }
-
-    /// How long each part of the last step took, for the frame probe.
-    pub fn step_times(&self) -> &[(&'static str, std::time::Duration)] {
-        self.times.parts()
     }
 
     /// 推进一帧，不带背包：快捷栏是固定的方块表，放置不消耗，拆除没有掉落。
