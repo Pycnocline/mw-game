@@ -31,7 +31,10 @@ mod tests {
 
     #[test]
     fn default_pack_palette_parses() {
-        let p = parse(include_str!("../../../assets/packs/default/models/tags.json")).unwrap();
+        let p = parse(include_str!(
+            "../../../assets/packs/default/models/tags.json"
+        ))
+        .unwrap();
         assert!(p.icons >= 1 && !p.colors.is_empty());
         assert_eq!(hex("#e8504a"), Some([0xe8, 0x50, 0x4a]));
     }
