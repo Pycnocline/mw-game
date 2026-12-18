@@ -1,0 +1,9 @@
+[package]
+name = "mw-pathfind"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dev-dependencies]
+mw-logistics.workspace = true

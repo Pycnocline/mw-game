@@ -24,6 +24,7 @@ mw-culture = { path = "crates/mw-culture" }
 mw-fluidfield = { path = "crates/mw-fluidfield" }
 mw-power-opt = { path = "crates/mw-power-opt" }
 mw-machine = { path = "crates/mw-machine" }
+mw-pathfind = { path = "crates/mw-pathfind" }
 mw-content = { path = "crates/mw-content" }
 mw-industry = { path = "crates/mw-industry" }
 mw-migrate = { path = "crates/mw-migrate" }

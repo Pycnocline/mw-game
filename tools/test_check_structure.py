@@ -139,6 +139,10 @@ class PackageTests(unittest.TestCase):
             root["dependencies"] = ["helper 2"]
             self.assertEqual(len(list(checks.locked_errors(packages))), 2)
 
+    def test_pathfind_dependencies(self):
+        self.assertEqual(checks.PACKAGES["mw-pathfind"][1], set())
+        self.assertEqual(checks.TEST_ONLY.get("mw-pathfind", set()), {"mw-logistics"})
+
     def test_scene_cannot_borrow_a_nested_package_entry(self):
         client = self.root / "client"
         package = {"name": "mw-scene", "manifest_path": client / "Cargo.toml", "dependencies": [],

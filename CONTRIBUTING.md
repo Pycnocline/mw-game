@@ -54,6 +54,7 @@ python3 -B -m unittest discover -s tools
 | `mw-crops` | `mw-genome` |
 | `mw-steward` | 无 |
 | `mw-logistics` | `mw-world`、`mw-power` |
+| `mw-pathfind` | 无，仅测试可引用 `mw-logistics` |
 | `mw-vault` | 无 |
 | `mw-culture` | `mw-genome` |
 | `mw-endgame` | 无 |

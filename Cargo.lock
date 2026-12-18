@@ -246,6 +246,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-pathfind"
+version = "0.2.0"
+dependencies = [
+ "mw-logistics",
+]
+
+[[package]]
 name = "mw-power"
 version = "0.2.0"
 
