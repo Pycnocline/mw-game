@@ -328,6 +328,7 @@ dependencies = [
 name = "mw-items"
 version = "0.2.0"
 dependencies = [
+ "mw-payload",
  "serde",
  "serde_json",
 ]
@@ -457,6 +458,10 @@ version = "0.2.0"
 dependencies = [
  "mw-logistics",
 ]
+
+[[package]]
+name = "mw-payload"
+version = "0.2.0"
 
 [[package]]
 name = "mw-power"
