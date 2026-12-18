@@ -42,6 +42,7 @@ mw-gates = { path = "crates/mw-gates" }
 mw-logistics = { path = "crates/mw-logistics" }
 mw-survey = { path = "crates/mw-survey" }
 mw-vault = { path = "crates/mw-vault" }
+mw-combat = { path = "crates/mw-combat" }
 mw-structure = { path = "crates/mw-structure" }
 mw-economy = { path = "crates/mw-economy" }
 serde = { version = "1", features = ["derive"] }

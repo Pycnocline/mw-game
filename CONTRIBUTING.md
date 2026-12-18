@@ -77,6 +77,7 @@ python3 -B -m unittest discover -s tools
 | `mw-content` | `mw-machine`、`mw-items`、`mw-world`、`mw-power` |
 | `mw-claims` | `mw-world` |
 | `mw-machine-ui` | `mw-machine`、`mw-items`、`mw-ui` |
+| `mw-combat` | 无 |
 | `mw-telemetry` | 无 |
 | `mw-bench` | `mw-core` |
 | `mw-mcp` | `mw-telemetry` |

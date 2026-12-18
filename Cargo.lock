@@ -32,6 +32,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-combat"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-content"
 version = "0.2.0"
 dependencies = [
