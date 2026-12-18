@@ -64,6 +64,7 @@ impl Play {
         for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), high)? {
             eprintln!("{line}");
         }
+        view::fit_fog(&mut gpu, far_view().radius_h);
         window.request_redraw();
         Ok(Self {
             window,

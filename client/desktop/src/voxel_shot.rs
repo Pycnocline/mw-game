@@ -108,8 +108,9 @@ fn capture(game: &mut VoxelGame, gpu: &mut Renderer, time: f32, path: &Path) -> 
 
 pub fn run(path: &Path, compat: bool, high: bool, time_of_day: f32) -> Result<(), String> {
     let mut gpu = Renderer::offscreen(SIZE, compat)?;
+    let radius_h = 9;
     let cfg = StreamConfig {
-        radius_h: 9,
+        radius_h,
         radius_v: 3,
         lod: vec![LodRing { from: 4, step: 2 }, LodRing { from: 6, step: 4 }],
         ..StreamConfig::default()
@@ -124,6 +125,7 @@ pub fn run(path: &Path, compat: bool, high: bool, time_of_day: f32) -> Result<()
     for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), high)? {
         eprintln!("{line}");
     }
+    view::fit_fog(&mut gpu, radius_h);
     let spots = spots()?;
     if spots.is_empty() {
         settle(&mut game, &mut gpu);

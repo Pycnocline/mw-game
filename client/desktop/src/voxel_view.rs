@@ -24,6 +24,15 @@ pub fn enable(
     Ok(log)
 }
 
+/// 雾跟着流式加载的视距走：远处的粗网格不会停在雾带里半透明地飘着，
+/// 在加载边缘之前就已完全融进天空色。
+pub fn fit_fog(gpu: &mut Renderer, radius_chunks: i32) {
+    let reach = radius_chunks as f32 * 16.;
+    if let Some((voxels, _)) = gpu.voxels() {
+        voxels.fog = [reach * 0.55, reach * 0.9];
+    }
+}
+
 /// 把一帧的网格交给渲染器。
 pub fn upload(gpu: &mut Renderer, out: &mut FrameOutput) {
     if let Some((voxels, device)) = gpu.voxels() {
