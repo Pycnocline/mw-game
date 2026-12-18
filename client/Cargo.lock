@@ -1096,6 +1096,7 @@ version = "0.2.0"
 dependencies = [
  "glam",
  "mw-content",
+ "mw-fluidfield",
  "mw-items",
  "mw-logistics",
  "mw-machine",

@@ -67,7 +67,7 @@ impl VoxelGame {
         let opened = saving::open(save_dir, seed, &registry, palette)?;
         let registry = Arc::new(registry);
         let hotbar = Hotbar::resolve(&*registry)?;
-        let mut industry = Industry::new(&*registry)?;
+        let mut industry = Industry::new(&*registry)?.with_wells(opened.seed);
         if let Some(s) = opened.saving.as_ref() {
             for problem in s.with_store(|store| industry.load_state(store)) {
                 eprintln!("存档里的工业状态读不出：{problem}");

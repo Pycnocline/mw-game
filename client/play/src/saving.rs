@@ -25,6 +25,8 @@ pub struct Saving {
 
 /// 起局所需：区块来源、玩家脚底位置，以及存档（有存档目录时）。
 pub struct Opened {
+    /// 这一局实际用的种子：读档时是存档里的，新开时是传入的。
+    pub seed: i64,
     pub source: Arc<dyn ChunkSource + Send + Sync>,
     pub feet: Vec3,
     pub saving: Option<Saving>,
@@ -65,6 +67,7 @@ pub fn open(
         for line in store.missing_blocks() {
             eprintln!("存档里的方块 {line} 当前不存在，读成空气");
         }
+        let world_seed = meta.seed;
         let source = Arc::new(SavedSource::new(
             restore_world(meta.seed, palette, overrides),
             store,
@@ -74,6 +77,7 @@ pub fn open(
             since: 0.,
         });
         return Ok(Opened {
+            seed: world_seed,
             source,
             feet,
             saving,
@@ -100,6 +104,7 @@ pub fn open(
             let store = DirStore::create(d, registry, meta).map_err(|e| e.to_string())?;
             let source = Arc::new(SavedSource::new(world.gen, store));
             return Ok(Opened {
+                seed,
                 source: source.clone(),
                 feet,
                 saving: Some(Saving { source, since: 0. }),
@@ -108,6 +113,7 @@ pub fn open(
         None => None,
     };
     Ok(Opened {
+        seed,
         source: Arc::new(world.gen),
         feet,
         saving,

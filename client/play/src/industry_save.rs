@@ -4,6 +4,7 @@
 //! 停放在工厂里，区块流入、机器方块出现的那一刻再取走，所以读档不必等世界加载完。
 
 use crate::industry::Industry;
+use crate::wells;
 use mw_items::{ItemId as Item, ItemRegistry};
 use mw_machine::{ItemId, ItemNames, MachinesSave, PowerSave};
 use mw_save::{load_all, save_all, StateStore};
@@ -34,6 +35,12 @@ impl Industry {
             factory: &mut self.factory,
         };
         failed.extend(save_all(store, &[&power]));
+        if let Some(w) = &self.wells {
+            let bytes = w.borrow_mut().save();
+            if let Err(e) = store.write_state(wells::DOMAIN, &bytes) {
+                failed.push((wells::DOMAIN.to_string(), e));
+            }
+        }
         failed
             .into_iter()
             .map(|(d, e)| format!("{d}：{e}"))
@@ -52,6 +59,17 @@ impl Industry {
             factory: &mut self.factory,
         };
         problems.extend(load_all(store, &mut [&mut power]));
+        if let Some(w) = &self.wells {
+            match store.read_state(wells::DOMAIN) {
+                Ok(Some(bytes)) => {
+                    if let Err(e) = w.borrow_mut().load(&bytes) {
+                        problems.push(format!("{}：{e}", wells::DOMAIN));
+                    }
+                }
+                Ok(None) => {}
+                Err(e) => problems.push(format!("{}：{e}", wells::DOMAIN)),
+            }
+        }
         problems
     }
 }

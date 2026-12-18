@@ -3,6 +3,7 @@
 //! 本模块只连接世界和 [`Factory`]。机器界面、背包和存档各有自己的包，
 //! 通过 [`Industry::with_machine`] 与 [`Dropped`] 这两个小接口交换数据。
 
+use crate::wells::Wells;
 use crate::pipes::Pipes;
 use mw_content::Content;
 use mw_items::{builtin, ItemRegistry, RecipeRegistry};
@@ -11,6 +12,8 @@ use mw_power::{GreedyAllocator, Grid, GridSpec};
 use mw_world::{
     BlockAccess, BlockId, BlockPos, BlockRegistry, ChunkPos, World, WorldEvent, CHUNK_SIZE,
 };
+use std::cell::RefCell;
+use std::rc::Rc;
 
 /// 一个机器一次最多自动排的批数。
 const AUTO_BATCHES: u64 = 1_000;
@@ -24,6 +27,8 @@ pub struct Industry {
     /// 游戏时间，毫秒。只按帧时间累加，不读墙钟。
     ms: u64,
     carry: f64,
+    /// 地下流体田的账本，接在来源配方的闸门上；`with_wells` 之前没有。
+    pub(crate) wells: Option<Rc<RefCell<Wells>>>,
     pub(crate) pipes: Pipes,
 }
 
@@ -47,8 +52,21 @@ impl Industry {
             items,
             ms: 0,
             carry: 0.0,
+            wells: None,
             pipes,
         })
+    }
+
+    /// 让来源配方（抽水机）按这个种子的地下流体田出产，而不是无限供应。
+    pub fn with_wells(mut self, seed: i64) -> Self {
+        let names = ["water", "crude_oil", "light_gas"]
+            .into_iter()
+            .filter_map(|k| self.chem.fluid_id(k).map(|id| (id, k.to_string())))
+            .collect();
+        let wells = Rc::new(RefCell::new(Wells::new(seed, names)));
+        self.factory.set_gate(wells.clone());
+        self.wells = Some(wells);
+        self
     }
 
     pub fn items(&self) -> &ItemRegistry {
@@ -103,6 +121,9 @@ impl Industry {
         let whole = self.carry.floor();
         self.carry -= whole;
         self.ms += whole as u64;
+        if let Some(w) = &self.wells {
+            w.borrow_mut().advance(whole as u64);
+        }
         self.auto_orders(world);
         // 时间只会往前，推进不会失败。
         let _ = self.factory.tick_to(self.ms);
