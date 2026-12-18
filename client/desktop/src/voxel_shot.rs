@@ -57,6 +57,42 @@ fn settle(game: &mut VoxelGame, gpu: &mut Renderer) {
     }
 }
 
+/// `MW_DEMO=1`：在玩家面前摆几件掉落物（方块、平面物品、一摞），看掉落物的绘制。
+fn demo_drops(game: &VoxelGame, gpu: &mut Renderer) {
+    use mw_scene::voxel::drops::{bob, copies_for, drop_meshes, spin, DropInstance, DropShape};
+    let tiles = game.tile_blocks();
+    let find = |part: &str| tiles.iter().find(|(n, _)| n.contains(part)).map(|t| t.1);
+    let (feet, look) = (game.player().body.pos, game.player().look.direction());
+    let fwd = Vec3::new(look.x, 0., look.z).normalize_or_zero();
+    let right = Vec3::new(-fwd.z, 0., fwd.x);
+    let mut drops = Vec::new();
+    for (i, part) in ["stone", "grass", "planks", "sand", "log"]
+        .iter()
+        .enumerate()
+    {
+        let Some(t) = find(part) else { continue };
+        let at = feet + fwd * 2.5 + right * (i as f32 - 2.) * 0.7;
+        let age = i as f32 * 0.9;
+        let shape = if i == 3 {
+            DropShape::Sprite { tile: t[2] }
+        } else {
+            DropShape::Cube { tiles: t }
+        };
+        drops.push(DropInstance {
+            pos: at.to_array(),
+            yaw: spin(age),
+            lift: bob(age),
+            shape,
+            copies: copies_for(if i == 4 { 40 } else { 1 }),
+            block_light: 0,
+            sky_light: 255,
+        });
+    }
+    if let Some((voxels, device)) = gpu.voxels() {
+        voxels.set_dynamic(device, &drop_meshes(&drops, 1));
+    }
+}
+
 /// `MW_DEMO=1`：在玩家面前的地上摆一排机器和线缆，看三维模型。
 fn demo_row(game: &mut VoxelGame) {
     use mw_world::{BlockPos, BlockRegistry};
@@ -143,6 +179,7 @@ pub fn run(path: &Path, compat: bool, high: bool, time_of_day: f32) -> Result<()
         if env::var_os("MW_DEMO").is_some() {
             demo_row(&mut game);
             settle(&mut game, &mut gpu);
+            demo_drops(&game, &mut gpu);
         }
         let name = path
             .file_stem()

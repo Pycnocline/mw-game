@@ -49,7 +49,13 @@ struct GpuChunk {
     revision: u64,
     opaque: Option<Slice>,
     translucent: Option<Slice>,
+    /// Short-lived models (dropped items) drawn with this chunk's opaque part;
+    /// replaced as a whole every frame by `set_dynamic`.
+    extra: Option<Slice>,
 }
+
+/// Revision of a chunk entry that exists only to carry dynamic models.
+const PLACEHOLDER: u64 = u64::MAX;
 
 pub struct VoxelRenderer {
     opaque: RenderPipeline,
@@ -59,6 +65,8 @@ pub struct VoxelRenderer {
     origins: Buffer,
     groups: [BindGroup; 3],
     chunks: HashMap<[i32; 3], GpuChunk>,
+    /// Chunks that currently hold dynamic models.
+    dynamic_keys: Vec<[i32; 3]>,
     arena: Arena,
     /// Kept for copying chunk meshes into the arena.
     queue: Queue,
@@ -115,6 +123,7 @@ impl VoxelRenderer {
             shadow_draw: vec![],
             shadow_on: false,
             chunks: HashMap::new(),
+            dynamic_keys: Vec::new(),
             arena: Arena::default(),
             queue: queue.clone(),
             opaque_draw: vec![],
@@ -211,22 +220,23 @@ impl VoxelRenderer {
             let mut bound = None;
             let mut record = |slot: usize, key: &[i32; 3]| {
                 let chunk = &self.chunks[key];
-                let part = if translucent {
-                    &chunk.translucent
+                let parts = if translucent {
+                    [chunk.translucent.as_ref(), None]
                 } else {
-                    &chunk.opaque
+                    [chunk.opaque.as_ref(), chunk.extra.as_ref()]
                 };
-                let Some(part) = part else { return };
-                if bound != Some(part.page) {
-                    self.arena.bind(pass, part.page);
-                    bound = Some(part.page);
+                for part in parts.into_iter().flatten() {
+                    if bound != Some(part.page) {
+                        self.arena.bind(pass, part.page);
+                        bound = Some(part.page);
+                    }
+                    let first = part.first_index;
+                    pass.draw_indexed(
+                        first..first + part.index_count,
+                        part.base_vertex as i32,
+                        slot as u32..slot as u32 + 1,
+                    );
                 }
-                let first = part.first_index;
-                pass.draw_indexed(
-                    first..first + part.index_count,
-                    part.base_vertex as i32,
-                    slot as u32..slot as u32 + 1,
-                );
             };
             if translucent {
                 for (slot, key) in self.opaque_draw.iter().enumerate().rev() {

@@ -4,6 +4,7 @@
 //! task framework. The backend only consumes [`ChunkMesh`] values; any mesher
 //! can feed it by converting its output (see `docs` in the graphics crate).
 pub mod convert;
+pub mod drops;
 pub mod frustum;
 pub mod light;
 pub mod mesh;
