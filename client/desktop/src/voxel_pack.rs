@@ -24,7 +24,13 @@ pub fn models() -> (Models, Vec<String>) {
         .and_then(|dir| {
             let read = |f: &str| fs::read_to_string(dir.join(f)).map_err(|e| format!("{f}：{e}"));
             let templates = Templates::parse(&read("models/templates.json")?)?;
-            Models::from_pack(&templates, &read("blocks.json")?, &mw_play::conduit_group)
+            let mut models =
+                Models::from_pack(&templates, &read("blocks.json")?, &mw_play::conduit_group)?;
+            // Item icons are optional: without the manifest drops show the missing tile.
+            if let Ok(icons) = read("models/icons.json") {
+                models.add_icons(&icons)?;
+            }
+            Ok(models)
         });
     match built {
         Ok(models) => (models, Vec::new()),

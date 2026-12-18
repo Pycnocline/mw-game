@@ -18,6 +18,7 @@ pub struct Models {
     pub shapes: Vec<(String, Arc<PartsShape>)>,
     names: Vec<String>,
     index: HashMap<String, u32>,
+    icons: HashMap<String, u32>,
 }
 
 impl Models {
@@ -100,6 +101,32 @@ impl Models {
         Ok(out)
     }
 
+    /// Registers the item icons of `models/icons.json`: each icon texture gets
+    /// a logical id like a model texture does. Icons whose entry is malformed
+    /// are an error; icons whose PNG is missing show the missing tile later.
+    pub fn add_icons(&mut self, icons_json: &str) -> Result<(), String> {
+        let root: Value =
+            serde_json::from_str(icons_json).map_err(|e| format!("icons.json：{e}"))?;
+        let list = root
+            .get("icons")
+            .and_then(Value::as_array)
+            .ok_or("icons.json 缺少 icons")?;
+        for icon in list {
+            let field = |k: &str| icon.get(k).and_then(Value::as_str);
+            let (Some(key), Some(texture)) = (field("key"), field("texture")) else {
+                return Err("icons.json：图标缺少 key 或 texture".into());
+            };
+            let id = self.intern(texture);
+            self.icons.insert(key.to_string(), id);
+        }
+        Ok(())
+    }
+
+    /// Logical texture id of an item's icon, by item key such as `base:stone`.
+    pub fn icon_id(&self, key: &str) -> Option<u32> {
+        self.icons.get(key).copied()
+    }
+
     /// Every interned texture as (logical id, pack texture name).
     pub fn textures(&self) -> impl Iterator<Item = (u32, &str)> {
         self.names
@@ -112,6 +139,22 @@ impl Models {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn icons_get_their_own_logical_ids() {
+        let mut m = Models::default();
+        m.add_icons(
+            r#"{"format":1,"cell":16,"icons":[{"key":"base:a","texture":"item/a"},{"key":"base:b","texture":"item/b"}]}"#,
+        )
+        .unwrap();
+        let (a, b) = (m.icon_id("base:a").unwrap(), m.icon_id("base:b").unwrap());
+        assert_ne!(a, b);
+        assert!(a >= TEXTURE_BASE);
+        assert_eq!(m.icon_id("base:none"), None);
+        assert!(m.textures().any(|(id, n)| id == a && n == "item/a"));
+        assert!(m.add_icons(r#"{"icons":[{"key":"x"}]}"#).is_err());
+    }
+
     use serde_json::json;
 
     fn templates() -> Templates {

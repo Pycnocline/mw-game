@@ -156,8 +156,8 @@ impl Play {
         let perf = (self.present.as_str(), self.frame_ms, self.gpu.gpu_ms());
         let mut hud = status::hud_info(&self.game, &self.vui.ui, notice.as_deref(), perf);
         self.show_fps(&mut hud);
-        let mut marks = view::marks(&out);
-        marks.extend(view::loose_cubes(&self.game, seconds));
+        let marks = view::marks(&out);
+        view::set_drops(&mut self.gpu, &self.game);
         let ctx = self.gui.egui_ctx().clone();
         let mut raw = self.gui.take_egui_input(&self.window);
         if self.overlay.take_swallow() {

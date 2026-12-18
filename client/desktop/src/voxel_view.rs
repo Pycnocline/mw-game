@@ -82,28 +82,18 @@ pub fn marks(out: &FrameOutput) -> Vec<Cube> {
     cubes
 }
 
-/// 世界里的掉落物：小方块，上下浮动，宽窄交替当作缓慢旋转；颜色由物品编号定。
-pub fn loose_cubes(game: &mw_play::VoxelGame, seconds: f32) -> Vec<Cube> {
-    game.loose_items()
-        .map(|d| {
-            let phase = seconds * 1.6 + d.id as f32 * 1.7;
-            let turn = phase * 0.5;
-            let hue = (d.item.wrapping_mul(2_654_435_761) >> 8) & 0xffffff;
-            let size = if d.count > 1 { 0.3 } else { 0.24 };
-            Cube {
-                center: [
-                    d.pos[0],
-                    d.pos[1] + size / 2. + 0.06 + 0.05 * phase.sin(),
-                    d.pos[2],
-                ],
-                size: [
-                    size * (0.6 + 0.4 * turn.cos().abs()),
-                    size,
-                    size * (0.6 + 0.4 * turn.sin().abs()),
-                ],
-                color: 0x404040 + (hue & 0xbfbfbf),
-                glow: 0.15,
-            }
-        })
-        .collect()
+/// 世界里的掉落物交给渲染器：方块用真实贴图的小方块，其他物品是图标做的薄片。
+/// 每帧调用，没有掉落物时清空上一帧的。
+pub fn set_drops(gpu: &mut Renderer, game: &mw_play::VoxelGame) {
+    let meshes = mw_scene::voxel::drops::drop_meshes(&game.drop_instances(), next_revision());
+    if let Some((voxels, device)) = gpu.voxels() {
+        voxels.set_dynamic(device, &meshes);
+    }
+}
+
+/// 掉落物网格的版本号，每次调用加一，渲染器据此知道要不要重传。
+fn next_revision() -> u64 {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static REVISION: AtomicU64 = AtomicU64::new(1);
+    REVISION.fetch_add(1, Ordering::Relaxed)
 }

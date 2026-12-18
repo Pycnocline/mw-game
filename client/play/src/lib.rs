@@ -15,6 +15,7 @@ mod containers;
 mod containers_api;
 mod containers_save;
 mod creative;
+mod drop_look;
 mod falling;
 mod fluid_pipes;
 mod fluids;

@@ -45,6 +45,11 @@ fn decode(path: &Path) -> Result<Image, String> {
 }
 
 fn pngs(dir: &Path) -> HashMap<String, Image> {
+    pngs_named(dir, "")
+}
+
+/// Like [`pngs`], with `prefix` put in front of every texture name.
+fn pngs_named(dir: &Path, prefix: &str) -> HashMap<String, Image> {
     let Ok(entries) = fs::read_dir(dir) else {
         return HashMap::new();
     };
@@ -54,7 +59,7 @@ fn pngs(dir: &Path) -> HashMap<String, Image> {
             let path = e.path();
             let name = path.file_name()?.to_str()?.strip_suffix(".png")?.to_owned();
             match decode(&path) {
-                Ok(img) => Some((name, img)),
+                Ok(img) => Some((format!("{prefix}{name}"), img)),
                 Err(msg) => {
                     eprintln!("材质包：跳过 {msg}");
                     None
@@ -72,7 +77,12 @@ pub fn load_dir(dir: &Path) -> Result<Pack, String> {
     Ok(Pack {
         manifest: parse_manifest(&text("pack.json")?)?,
         blocks: parse_blocks(&text("blocks.json")?)?,
-        textures: pngs(&dir.join("textures/block")),
+        textures: {
+            // Block textures by plain name, item icons as `item/<name>`.
+            let mut all = pngs(&dir.join("textures/block"));
+            all.extend(pngs_named(&dir.join("textures/item"), "item/"));
+            all
+        },
         colormaps: pngs(&dir.join("colormaps")),
     })
 }

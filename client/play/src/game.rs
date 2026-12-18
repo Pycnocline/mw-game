@@ -28,8 +28,8 @@ pub struct VoxelGame {
     pub(crate) registry: Arc<Registry>,
     pub(crate) player: Player,
     hotbar: Hotbar,
-    slots: Arc<TextureSlots>,
-    models: Models,
+    pub(crate) slots: Arc<TextureSlots>,
+    pub(crate) models: Models,
     pub(crate) industry: Industry,
     pub(crate) vault: VaultNet,
     pub(crate) conduits: Conduits,
@@ -42,6 +42,8 @@ pub struct VoxelGame {
     pub(crate) saving: Option<Saving>,
     pub(crate) admin: Admin,
     pub(crate) life: Life,
+    /// Tile slots by block name, built the first time a drop is drawn.
+    pub(crate) block_tiles: std::sync::OnceLock<std::collections::HashMap<String, [u16; 6]>>,
 }
 
 fn pos(c: IVec3) -> BlockPos {
@@ -112,6 +114,7 @@ impl VoxelGame {
             saving: opened.saving,
             admin: Admin::new(opened.seed, opened.spawn),
             life: Life::new(),
+            block_tiles: Default::default(),
         })
     }
 
