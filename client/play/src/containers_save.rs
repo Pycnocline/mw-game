@@ -20,7 +20,7 @@ fn encode(c: &Containers) -> Vec<u8> {
         for v in [p.x, p.y, p.z] {
             out.extend_from_slice(&v.to_le_bytes());
         }
-        let chest = chest.borrow();
+        let chest = chest.read().unwrap_or_else(|e| e.into_inner());
         out.extend_from_slice(&(chest.slots().len() as u32).to_le_bytes());
         for slot in chest.slots() {
             let (item, count) = slot.map_or((0, 0), |s| (s.item, s.count));

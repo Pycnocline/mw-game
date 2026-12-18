@@ -16,9 +16,8 @@ use mw_logistics::store::ItemStore;
 use mw_logistics::tier::{Class, Material, PipeRules, Size, TierRules};
 use mw_machine::{Dropped, Factory};
 use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos, World, WorldEvent, CHUNK_SIZE};
-use std::cell::RefCell;
 use std::collections::BTreeSet;
-use std::rc::Rc;
+use std::sync::{Arc, RwLock};
 
 /// 线的一端接的是什么。箱子带上存储的身份，拆了重放的新箱子不会被当成旧的。
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -69,7 +68,7 @@ pub struct Pipes {
 impl Pipes {
     /// 把一个线集挂到工厂上，之后只在里面换线。`item_count` 是物品表的大小。
     pub fn new(factory: &mut Factory, item_count: usize) -> Self {
-        let links: Shared<LinkSet> = Rc::new(RefCell::new(LinkSet::default()));
+        let links: Shared<LinkSet> = Arc::new(RwLock::new(LinkSet::default()));
         factory
             .plant
             .add_client(Box::new(SharedLinks(links.clone())));
@@ -175,7 +174,11 @@ impl Pipes {
                 });
             }
         }
-        let (old_links, _) = self.links.borrow_mut().replace(Vec::new(), Vec::new());
+        let (old_links, _) = self
+            .links
+            .write()
+            .unwrap_or_else(|e| e.into_inner())
+            .replace(Vec::new(), Vec::new());
         let mut old: Vec<Option<(Run, ItemLink)>> = std::mem::take(&mut self.runs)
             .into_iter()
             .zip(old_links)
@@ -203,12 +206,15 @@ impl Pipes {
                 End::Chest(pos, id) => containers
                     .chests()
                     .get(&pos)
-                    .is_some_and(|c| Rc::as_ptr(c) as *const () as usize == id),
+                    .is_some_and(|c| Arc::as_ptr(c) as *const () as usize == id),
                 End::Machine(_) => true,
             };
             for stack in link.line.drain() {
                 let taken = if alive {
-                    link.src.borrow_mut().give(stack)
+                    link.src
+                        .write()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .give(stack)
                 } else {
                     0
                 };
@@ -222,7 +228,10 @@ impl Pipes {
             }
         }
         self.runs = runs;
-        self.links.borrow_mut().replace(items, Vec::new());
+        self.links
+            .write()
+            .unwrap_or_else(|e| e.into_inner())
+            .replace(items, Vec::new());
         back
     }
 
@@ -244,7 +253,7 @@ impl Pipes {
             return Some((End::Machine(id), factory.machine_face(id, outputs)?));
         }
         let chest = containers.chest_at(world, pos)?;
-        let identity = Rc::as_ptr(&chest) as *const () as usize;
+        let identity = Arc::as_ptr(&chest) as *const () as usize;
         let store: Shared<dyn ItemStore> = chest;
         Some((End::Chest(pos, identity), store))
     }
@@ -274,7 +283,8 @@ impl Pipes {
     /// 在途货物总数，测试和界面用。
     pub fn in_transit(&self) -> u32 {
         self.links
-            .borrow()
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
             .items
             .iter()
             .map(|l| l.line.in_transit())

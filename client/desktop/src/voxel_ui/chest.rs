@@ -24,7 +24,7 @@ impl VoxelUi {
         };
         let name = title(game, pos);
         let capacity = self.ui.player.inv.len();
-        let mut chest = shared.borrow_mut();
+        let mut chest = shared.write().unwrap_or_else(|e| e.into_inner());
         self.ui
             .ui
             .open_machine(&ChestAdapter::new(&mut chest, &name), capacity);
@@ -50,7 +50,7 @@ impl VoxelUi {
             return None;
         };
         let ui = &mut self.ui;
-        let mut chest = shared.borrow_mut();
+        let mut chest = shared.write().unwrap_or_else(|e| e.into_inner());
         let mut adapter = ChestAdapter::new(&mut chest, &name);
         let full = ctx.run(raw.take().unwrap_or_default(), |c| {
             ui.run_with(c, Some(&mut adapter));

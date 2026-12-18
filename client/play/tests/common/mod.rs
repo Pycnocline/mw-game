@@ -76,6 +76,6 @@ pub fn place_pump(g: &mut VoxelGame) -> BlockPos {
 
 pub fn water_in_tank(g: &mut VoxelGame, pump: BlockPos) -> u32 {
     g.industry()
-        .with_machine(pump, |m| m.tanks_out[0].borrow().amount())
+        .with_machine(pump, |m| m.tanks_out[0].read().unwrap().amount())
         .unwrap()
 }

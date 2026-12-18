@@ -49,7 +49,7 @@ pub struct Allocation {
     pub link_used: Vec<Power>,
 }
 
-pub trait Allocator {
+pub trait Allocator: Send + Sync {
     fn allocate(&self, input: &AllocInput) -> Allocation;
 }
 

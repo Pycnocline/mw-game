@@ -4,7 +4,7 @@ use crate::{Blocked, FluidId, ItemId, Stack};
 
 /// Something that can give and take items. `give` returns how many items
 /// were accepted; the caller keeps the rest.
-pub trait ItemStore {
+pub trait ItemStore: Send + Sync {
     fn give(&mut self, stack: Stack) -> u32;
     /// Removes up to `max` items from the first slot passing `filter`.
     fn take(&mut self, max: u32, filter: &dyn Fn(ItemId) -> bool) -> Option<Stack>;

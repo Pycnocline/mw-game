@@ -52,8 +52,8 @@ fn water_runs_from_the_pump_through_a_line_into_the_electrolyzer() {
     };
     f.add_fluid_link(link);
     f.tick_to(30_000).unwrap();
-    let hydrogen = f.machine_tank(e, true, 0).unwrap().borrow().amount();
-    let oxygen = f.machine_tank(e, true, 1).unwrap().borrow().amount();
+    let hydrogen = f.machine_tank(e, true, 0).unwrap().read().unwrap().amount();
+    let oxygen = f.machine_tank(e, true, 1).unwrap().read().unwrap().amount();
     assert!(hydrogen >= 3_200, "几批之后应有氢，现在 {hydrogen}");
     assert_eq!(hydrogen / 4, oxygen, "氢氧按 4 比 1");
     assert!(f.machine_tank(e, false, 0).is_some());

@@ -144,9 +144,21 @@ impl Site {
         self.at
             .iter()
             .map(|(c, e)| match e {
-                Entry::Resolver(h) => (*c, kind::RESOLVER, h.unit.borrow().snapshot()),
-                Entry::Catalyst(h) => (*c, kind::CATALYST, h.unit.borrow().snapshot()),
-                Entry::Collector(h) => (*c, kind::COLLECTOR, h.unit.borrow().snapshot()),
+                Entry::Resolver(h) => (
+                    *c,
+                    kind::RESOLVER,
+                    h.unit.read().unwrap_or_else(|e| e.into_inner()).snapshot(),
+                ),
+                Entry::Catalyst(h) => (
+                    *c,
+                    kind::CATALYST,
+                    h.unit.read().unwrap_or_else(|e| e.into_inner()).snapshot(),
+                ),
+                Entry::Collector(h) => (
+                    *c,
+                    kind::COLLECTOR,
+                    h.unit.read().unwrap_or_else(|e| e.into_inner()).snapshot(),
+                ),
                 Entry::Tower(t) => (*c, kind::TOWER, vec![t.layers()]),
             })
             .collect()
@@ -156,9 +168,21 @@ impl Site {
     pub fn restore(&mut self, cell: Cell, k: u8, bytes: &[u8]) -> Result<(), String> {
         let bad = || format!("{cell:?} 上的设备种类与存档不符");
         match (self.at.get(&cell).ok_or_else(bad)?, k) {
-            (Entry::Resolver(h), kind::RESOLVER) => h.unit.borrow_mut().restore(bytes),
-            (Entry::Catalyst(h), kind::CATALYST) => h.unit.borrow_mut().restore(bytes),
-            (Entry::Collector(h), kind::COLLECTOR) => h.unit.borrow_mut().restore(bytes),
+            (Entry::Resolver(h), kind::RESOLVER) => h
+                .unit
+                .write()
+                .unwrap_or_else(|e| e.into_inner())
+                .restore(bytes),
+            (Entry::Catalyst(h), kind::CATALYST) => h
+                .unit
+                .write()
+                .unwrap_or_else(|e| e.into_inner())
+                .restore(bytes),
+            (Entry::Collector(h), kind::COLLECTOR) => h
+                .unit
+                .write()
+                .unwrap_or_else(|e| e.into_inner())
+                .restore(bytes),
             (Entry::Tower(t), kind::TOWER) => {
                 // 塔的容量在建塔时按层数进了电网，所以读档先按存档层数建塔，这里只核对。
                 match bytes.first() {

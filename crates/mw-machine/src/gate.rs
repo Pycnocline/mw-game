@@ -7,18 +7,17 @@
 
 use crate::recipe::FluidId;
 use mw_world::BlockPos;
-use std::cell::RefCell;
 use std::fmt;
-use std::rc::Rc;
+use std::sync::{Arc, RwLock};
 
-pub trait SourceGate {
+pub trait SourceGate: Send + Sync {
     /// Take up to `wanted` millilitres of `fluid` at `pos`. Returns what was
     /// really drawn, `0..=wanted`.
     fn draw(&mut self, pos: BlockPos, fluid: FluidId, wanted: u32) -> u32;
 }
 
 /// A gate shared by every machine of a factory.
-pub type Gate = Rc<RefCell<dyn SourceGate>>;
+pub type Gate = Arc<RwLock<dyn SourceGate>>;
 
 /// A machine's link to the gate and its own block position. Opaque to `Debug` and
 /// equal to any other, so machine state compares by what it holds.

@@ -3,8 +3,7 @@ mod common;
 use common::*;
 use mw_machine::*;
 use mw_world::BlockPos;
-use std::cell::RefCell;
-use std::rc::Rc;
+use std::sync::{Arc, RwLock};
 
 const OIL: FluidId = 4;
 
@@ -42,11 +41,11 @@ fn well() -> Recipe {
     }
 }
 
-fn rig(recipe: Recipe) -> (Plant, Rc<RefCell<Field>>) {
+fn rig(recipe: Recipe) -> (Plant, Arc<RwLock<Field>>) {
     let mut p = plant(100);
     let mut m = machine(3, 1, 0, 100).with_tanks(&[], &[10_000]);
     m.set_order(recipe, 1_000, 0).unwrap();
-    let field = Rc::new(RefCell::new(Field {
+    let field = Arc::new(RwLock::new(Field {
         left: 2_500,
         asked: vec![],
     }));
@@ -61,10 +60,11 @@ fn a_well_yields_only_what_the_field_holds() {
     let (mut p, field) = rig(well());
     p.advance_to(20_000).unwrap();
     // 1,000 + 1,000 + 500, then nothing: a dry field gives empty batches.
-    assert_eq!(p.machine(0).tanks_out[0].borrow().amount(), 2_500);
-    assert_eq!(field.borrow().left, 0);
+    assert_eq!(p.machine(0).tanks_out[0].read().unwrap().amount(), 2_500);
+    assert_eq!(field.read().unwrap().left, 0);
     assert!(field
-        .borrow()
+        .read()
+        .unwrap()
         .asked
         .iter()
         .all(|&q| q == BlockPos::new(3, 4, 5)));
@@ -76,6 +76,6 @@ fn an_ordinary_recipe_never_asks_the_gate() {
     r.fluids.source = false;
     let (mut p, field) = rig(r);
     p.advance_to(6_000).unwrap();
-    assert!(field.borrow().asked.is_empty());
-    assert_eq!(p.machine(0).tanks_out[0].borrow().amount(), 3_000);
+    assert!(field.read().unwrap().asked.is_empty());
+    assert_eq!(p.machine(0).tanks_out[0].read().unwrap().amount(), 3_000);
 }

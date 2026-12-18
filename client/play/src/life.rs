@@ -216,7 +216,7 @@ impl VoxelGame {
             let Some(chest) = self.containers.chest_at(self.streamer.world(), spot) else {
                 break;
             };
-            let mut chest = chest.borrow_mut();
+            let mut chest = chest.write().unwrap_or_else(|e| e.into_inner());
             let mut slot = 0;
             for inv in [
                 &mut s.inv.inv,

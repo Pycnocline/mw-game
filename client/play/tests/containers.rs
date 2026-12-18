@@ -41,9 +41,12 @@ fn a_chest_holds_items_and_spills_them_when_broken() {
     let chest = g.registry().lookup("base:chest").expect("箱子方块已登记");
     g.set_block(at, chest);
     let store = g.chest_at(at).expect("箱子方块有存储");
-    assert_eq!(store.borrow_mut().give(Stack { item: 3, count: 40 }), 40);
+    assert_eq!(
+        store.write().unwrap().give(Stack { item: 3, count: 40 }),
+        40
+    );
     let same = g.chest_at(at).unwrap();
-    assert_eq!(same.borrow().total(), 40, "拿到的是同一份存储");
+    assert_eq!(same.read().unwrap().total(), 40, "拿到的是同一份存储");
 
     g.set_block(at, AIR);
     let out = g.frame(&FrameInput::default(), 0.016);
@@ -62,15 +65,15 @@ fn chest_contents_survive_closing_and_reopening() {
         let at = spot(&g);
         g.set_block(at, g.registry().lookup("base:chest").unwrap());
         let store = g.chest_at(at).unwrap();
-        store.borrow_mut().give(Stack { item: 5, count: 12 });
-        store.borrow_mut().give(Stack { item: 9, count: 3 });
+        store.write().unwrap().give(Stack { item: 5, count: 12 });
+        store.write().unwrap().give(Stack { item: 9, count: 3 });
         g.save().unwrap();
         at
     };
     let mut g = VoxelGame::open(Some(d.clone()), 2026, cfg()).unwrap();
     run(&mut g, 300);
     let store = g.chest_at(at).expect("重开后箱子还在");
-    let c = store.borrow();
+    let c = store.read().unwrap();
     assert_eq!((c.count_of(5), c.count_of(9)), (12, 3));
     drop(c);
     let _ = std::fs::remove_dir_all(&d);
@@ -101,8 +104,8 @@ fn bigger_chests_have_more_slots_and_keep_them_across_a_save() {
                     .unwrap_or_else(|| panic!("{name}")),
             );
             let store = g.chest_at(p).unwrap();
-            assert_eq!(store.borrow().slots().len(), *n, "{name}");
-            store.borrow_mut().give(Stack { item: 4, count: 7 });
+            assert_eq!(store.read().unwrap().slots().len(), *n, "{name}");
+            store.write().unwrap().give(Stack { item: 4, count: 7 });
         }
         g.save().unwrap();
         at
@@ -111,8 +114,8 @@ fn bigger_chests_have_more_slots_and_keep_them_across_a_save() {
     run(&mut g, 300);
     for ((name, n), p) in sizes.iter().zip(at) {
         let store = g.chest_at(p).unwrap_or_else(|| panic!("{name} 重开后还在"));
-        assert_eq!(store.borrow().slots().len(), *n, "{name}");
-        assert_eq!(store.borrow().count_of(4), 7);
+        assert_eq!(store.read().unwrap().slots().len(), *n, "{name}");
+        assert_eq!(store.read().unwrap().count_of(4), 7);
     }
     let _ = std::fs::remove_dir_all(&d);
 }

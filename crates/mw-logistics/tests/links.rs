@@ -4,8 +4,7 @@ use mw_logistics::links::{drain_cargo, LinkSet, SharedLinks};
 use mw_logistics::store::{Chest, ItemStore};
 use mw_logistics::Stack;
 use mw_power::PowerClient;
-use std::cell::RefCell;
-use std::rc::Rc;
+use std::sync::{Arc, RwLock};
 
 fn chest(items: u32) -> Shared<Chest> {
     let mut c = Chest::new(8, 64);
@@ -15,7 +14,7 @@ fn chest(items: u32) -> Shared<Chest> {
             count: items,
         });
     }
-    Rc::new(RefCell::new(c))
+    Arc::new(RwLock::new(c))
 }
 
 fn link(src: &Shared<Chest>, dst: &Shared<Chest>, segs: usize) -> ItemLink {
@@ -48,10 +47,10 @@ fn a_set_runs_each_line_like_it_would_alone() {
     let (mut l1, mut l2) = (link(&a2, &b2, 3), link(&c2, &d2, 5));
     drive(&mut l1, 20_000);
     drive(&mut l2, 20_000);
-    assert_eq!(b.borrow().total(), b2.borrow().total());
-    assert_eq!(d.borrow().total(), d2.borrow().total());
-    assert_eq!(a.borrow().total(), a2.borrow().total());
-    assert!(b.borrow().total() > 0 && d.borrow().total() > 0);
+    assert_eq!(b.read().unwrap().total(), b2.read().unwrap().total());
+    assert_eq!(d.read().unwrap().total(), d2.read().unwrap().total());
+    assert_eq!(a.read().unwrap().total(), a2.read().unwrap().total());
+    assert!(b.read().unwrap().total() > 0 && d.read().unwrap().total() > 0);
 }
 
 #[test]
@@ -61,8 +60,8 @@ fn stepping_the_same_instant_twice_changes_nothing() {
     set.replace(vec![link(&a, &b, 3)], vec![]);
     drive(&mut set, 9_000);
     let before = (
-        a.borrow().total(),
-        b.borrow().total(),
+        a.read().unwrap().total(),
+        b.read().unwrap().total(),
         set.items[0].line.in_transit(),
     );
     set.step(9_000, &[]);
@@ -70,8 +69,8 @@ fn stepping_the_same_instant_twice_changes_nothing() {
     assert_eq!(
         before,
         (
-            a.borrow().total(),
-            b.borrow().total(),
+            a.read().unwrap().total(),
+            b.read().unwrap().total(),
             set.items[0].line.in_transit()
         )
     );
@@ -80,15 +79,32 @@ fn stepping_the_same_instant_twice_changes_nothing() {
 #[test]
 fn replacing_returns_the_old_lines_and_all_their_cargo() {
     let (a, b) = (chest(40), chest(0));
-    let shared = Rc::new(RefCell::new(LinkSet::default()));
+    let shared = Arc::new(RwLock::new(LinkSet::default()));
     let mut driver = SharedLinks(shared.clone());
-    shared.borrow_mut().replace(vec![link(&a, &b, 6)], vec![]);
+    shared
+        .write()
+        .unwrap()
+        .replace(vec![link(&a, &b, 6)], vec![]);
     drive(&mut driver, 2_500);
-    let in_line = shared.borrow().items[0].line.in_transit();
+    let in_line = shared.read().unwrap().items[0].line.in_transit();
     assert!(in_line > 0, "something is on its way");
-    let (mut old, _) = shared.borrow_mut().replace(vec![], vec![]);
+    let (mut old, _) = shared.write().unwrap().replace(vec![], vec![]);
     let back = drain_cargo(&mut old);
     assert_eq!(back.iter().map(|s| s.count).sum::<u32>(), in_line);
-    assert_eq!(a.borrow().total() + b.borrow().total() + in_line, 40);
+    assert_eq!(
+        a.read().unwrap().total() + b.read().unwrap().total() + in_line,
+        40
+    );
     assert_eq!(driver.next_event_ms(2_500), None);
+}
+
+#[test]
+fn shared_handles_and_links_are_send_and_sync() {
+    fn assert_send_sync<T: Send + Sync + ?Sized>() {}
+    assert_send_sync::<Shared<Chest>>();
+    assert_send_sync::<Shared<mw_logistics::store::Tank>>();
+    assert_send_sync::<Shared<dyn ItemStore>>();
+    assert_send_sync::<ItemLink>();
+    assert_send_sync::<mw_logistics::client::FluidLink>();
+    assert_send_sync::<SharedLinks>();
 }

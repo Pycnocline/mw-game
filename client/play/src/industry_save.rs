@@ -36,7 +36,7 @@ impl Industry {
         };
         failed.extend(save_all(store, &[&power]));
         if let Some(w) = &self.wells {
-            let bytes = w.borrow_mut().save();
+            let bytes = w.write().unwrap_or_else(|e| e.into_inner()).save();
             if let Err(e) = store.write_state(wells::DOMAIN, &bytes) {
                 failed.push((wells::DOMAIN.to_string(), e));
             }
@@ -62,7 +62,7 @@ impl Industry {
         if let Some(w) = &self.wells {
             match store.read_state(wells::DOMAIN) {
                 Ok(Some(bytes)) => {
-                    if let Err(e) = w.borrow_mut().load(&bytes) {
+                    if let Err(e) = w.write().unwrap_or_else(|e| e.into_inner()).load(&bytes) {
                         problems.push(format!("{}：{e}", wells::DOMAIN));
                     }
                 }

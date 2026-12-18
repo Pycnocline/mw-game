@@ -170,14 +170,14 @@ fn an_unchanged_run_is_kept_while_the_world_changes_elsewhere() {
 fn chest_total(fx: &mut Fx, x: i32) -> u32 {
     fx.cont
         .chest_at(&fx.world, at(x))
-        .map_or(0, |c| c.borrow().total())
+        .map_or(0, |c| c.read().unwrap().total())
 }
 
 fn fill_chest(fx: &mut Fx, x: i32, n: u32) {
     let dust = fx.dust;
     let chest = fx.cont.chest_at(&fx.world, at(x)).unwrap();
     use mw_logistics::store::ItemStore;
-    let accepted = chest.borrow_mut().give(Stack {
+    let accepted = chest.write().unwrap().give(Stack {
         item: dust,
         count: n,
     });
@@ -217,7 +217,7 @@ fn two_chests_go_from_the_smaller_coordinate_and_a_full_target_stops_the_flow() 
     {
         use mw_logistics::store::ItemStore;
         for _ in 0..mw_play::CHEST_SLOTS {
-            full.borrow_mut().give(Stack {
+            full.write().unwrap().give(Stack {
                 item: dust,
                 count: 64,
             });

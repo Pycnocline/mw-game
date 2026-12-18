@@ -7,7 +7,7 @@ use crate::types::{LoadReq, Power};
 /// all others, then calls `step` with what each load received. Energy for the
 /// interval to the next event is settled by the grid. A client works the same
 /// whichever way the caller cuts time, as long as it only acts at `next_event_ms`.
-pub trait PowerClient {
+pub trait PowerClient: Send + Sync {
     /// Loads wanted from `now_ms` on. The driver chooses their ids.
     fn requests(&self, now_ms: u64) -> Vec<LoadReq>;
 

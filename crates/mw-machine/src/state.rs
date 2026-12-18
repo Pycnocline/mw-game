@@ -76,12 +76,12 @@ impl Machine {
             tanks_in: self
                 .tanks_in
                 .iter()
-                .map(|t| t.borrow().contents())
+                .map(|t| t.read().unwrap_or_else(|e| e.into_inner()).contents())
                 .collect(),
             tanks_out: self
                 .tanks_out
                 .iter()
-                .map(|t| t.borrow().contents())
+                .map(|t| t.read().unwrap_or_else(|e| e.into_inner()).contents())
                 .collect(),
             reserved_out: self.reserved_out.clone(),
         }
@@ -110,12 +110,12 @@ impl Machine {
         // Tanks keep the capacity the block kind gave them; contents are refilled.
         for (tank, saved) in self.tanks_in.iter().zip(s.tanks_in) {
             if let Some((f, ml)) = saved {
-                let _ = tank.borrow_mut().fill(f, ml);
+                let _ = tank.write().unwrap_or_else(|e| e.into_inner()).fill(f, ml);
             }
         }
         for (tank, saved) in self.tanks_out.iter().zip(s.tanks_out) {
             if let Some((f, ml)) = saved {
-                let _ = tank.borrow_mut().fill(f, ml);
+                let _ = tank.write().unwrap_or_else(|e| e.into_inner()).fill(f, ml);
             }
         }
         for (slot, saved) in self.reserved_out.iter_mut().zip(s.reserved_out) {

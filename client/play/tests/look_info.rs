@@ -80,7 +80,8 @@ fn a_chest_shows_its_fill_and_top_contents_when_expanded() {
     run(&mut g, 5);
     let chest = g.chest_at(at).expect("箱子");
     chest
-        .borrow_mut()
+        .write()
+        .unwrap()
         .set_slot(0, Some(mw_logistics::Stack { item: 1, count: 9 }));
     let info = g.look_info(hit_at(at), false).unwrap();
     assert!(
@@ -164,7 +165,8 @@ fn a_machine_lists_its_slots_and_a_tank_names_its_fluid() {
     assert_eq!(water, "water");
     g.tank_at(tank_at)
         .unwrap()
-        .borrow_mut()
+        .write()
+        .unwrap()
         .fill(1, 500)
         .unwrap();
     let info = g.look_info(hit_at(tank_at), false).unwrap();

@@ -17,9 +17,8 @@ use mw_logistics::store::Tank;
 use mw_logistics::tier::{Class, Material, PipeRules, Size, TierRules};
 use mw_machine::{Dropped, Factory};
 use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos, World, WorldEvent, CHUNK_SIZE};
-use std::cell::RefCell;
 use std::collections::BTreeSet;
-use std::rc::Rc;
+use std::sync::{Arc, RwLock};
 
 /// 线的一端接的是什么。储罐带上存储的身份，拆了重放的新储罐不会被当成旧的。
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -67,7 +66,7 @@ pub struct FluidPipes {
 impl FluidPipes {
     /// 把一个线集挂到工厂上，之后只在里面换线。
     pub fn new(factory: &mut Factory) -> Self {
-        let links: Shared<LinkSet> = Rc::new(RefCell::new(LinkSet::default()));
+        let links: Shared<LinkSet> = Arc::new(RwLock::new(LinkSet::default()));
         factory
             .plant
             .add_client(Box::new(SharedLinks(links.clone())));
@@ -173,7 +172,11 @@ impl FluidPipes {
                 });
             }
         }
-        let (_, old_links) = self.links.borrow_mut().replace(Vec::new(), Vec::new());
+        let (_, old_links) = self
+            .links
+            .write()
+            .unwrap_or_else(|e| e.into_inner())
+            .replace(Vec::new(), Vec::new());
         let mut old: Vec<Option<(Run, FluidLink)>> = std::mem::take(&mut self.runs)
             .into_iter()
             .zip(old_links)
@@ -203,11 +206,15 @@ impl FluidPipes {
                     .tanks_ref()
                     .all()
                     .get(&pos)
-                    .is_some_and(|t| Rc::as_ptr(t) as *const () as usize == id),
+                    .is_some_and(|t| Arc::as_ptr(t) as *const () as usize == id),
                 End::Machine(_) => true,
             };
             let taken = if alive {
-                link.src.borrow_mut().fill(fluid, ml).unwrap_or(0)
+                link.src
+                    .write()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .fill(fluid, ml)
+                    .unwrap_or(0)
             } else {
                 0
             };
@@ -220,14 +227,18 @@ impl FluidPipes {
             }
         }
         self.runs = runs;
-        self.links.borrow_mut().replace(Vec::new(), links);
+        self.links
+            .write()
+            .unwrap_or_else(|e| e.into_inner())
+            .replace(Vec::new(), links);
         back
     }
 
     /// 在途液体总量（毫升），测试和界面用。
     pub fn in_transit(&self) -> u32 {
         self.links
-            .borrow()
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
             .fluids
             .iter()
             .map(|l| l.line.in_transit())
@@ -252,7 +263,7 @@ fn open_end(
         return Some((End::Machine(id), factory.machine_tank(id, source, 0)?));
     }
     let tank = containers.tanks().tank_at(world, pos)?;
-    let identity = Rc::as_ptr(&tank) as *const () as usize;
+    let identity = Arc::as_ptr(&tank) as *const () as usize;
     Some((End::Tank(pos, identity), tank))
 }
 

@@ -70,14 +70,23 @@ pub struct SharedLinks(pub Shared<LinkSet>);
 
 impl PowerClient for SharedLinks {
     fn requests(&self, now_ms: u64) -> Vec<LoadReq> {
-        self.0.borrow().requests(now_ms)
+        self.0
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .requests(now_ms)
     }
 
     fn next_event_ms(&self, now_ms: u64) -> Option<u64> {
-        self.0.borrow().next_event_ms(now_ms)
+        self.0
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .next_event_ms(now_ms)
     }
 
     fn step(&mut self, now_ms: u64, granted: &[Watts]) {
-        self.0.borrow_mut().step(now_ms, granted);
+        self.0
+            .write()
+            .unwrap_or_else(|e| e.into_inner())
+            .step(now_ms, granted);
     }
 }

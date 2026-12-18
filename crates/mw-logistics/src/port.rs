@@ -20,7 +20,7 @@ pub struct Face<'a, P: ItemPort> {
     pub outputs: &'a [ItemId],
 }
 
-impl<P: ItemPort> ItemStore for Face<'_, P> {
+impl<P: ItemPort + Send + Sync> ItemStore for Face<'_, P> {
     fn give(&mut self, stack: Stack) -> u32 {
         self.port.insert(stack.item, stack.count)
     }

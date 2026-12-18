@@ -171,7 +171,7 @@ impl MachineRows {
                 list.iter()
                     .enumerate()
                     .map(|(i, t)| {
-                        let t = t.borrow();
+                        let t = t.read().unwrap_or_else(|e| e.into_inner());
                         let fluid = t.contents().map(|(f, _)| f);
                         (tag, i + 1, fluid, t.amount(), t.capacity())
                     })

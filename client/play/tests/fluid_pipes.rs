@@ -75,12 +75,12 @@ impl Fx {
         self.cont
             .tanks()
             .tank_at(&self.world, at(x))
-            .map_or(0, |t| t.borrow().amount())
+            .map_or(0, |t| t.read().unwrap().amount())
     }
 
     fn pour(&mut self, x: i32, ml: u32) {
         let t = self.cont.tanks().tank_at(&self.world, at(x)).unwrap();
-        assert_eq!(t.borrow_mut().fill(WATER, ml).unwrap(), ml);
+        assert_eq!(t.write().unwrap().fill(WATER, ml).unwrap(), ml);
     }
 }
 

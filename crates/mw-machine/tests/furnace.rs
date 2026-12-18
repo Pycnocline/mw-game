@@ -3,10 +3,9 @@
 mod common;
 use common::*;
 use mw_machine::*;
-use std::cell::RefCell;
-use std::rc::Rc;
+use std::sync::{Arc, RwLock};
 
-fn rig(target: u32, batches: u64, bricks: u32, avail: u64) -> (Plant, Rc<RefCell<Furnace>>) {
+fn rig(target: u32, batches: u64, bricks: u32, avail: u64) -> (Plant, Arc<RwLock<Furnace>>) {
     let spec = FurnaceSpec {
         port: mw_power::Port {
             tier: 3,
@@ -25,7 +24,7 @@ fn rig(target: u32, batches: u64, bricks: u32, avail: u64) -> (Plant, Rc<RefCell
     let mut f = Furnace::new(spec, recipe);
     f.order(batches, target).unwrap();
     f.add_bricks(bricks);
-    let f = Rc::new(RefCell::new(f));
+    let f = Arc::new(RwLock::new(f));
     let mut p = plant(avail);
     p.add_client(Box::new(FurnaceHandle(f.clone())));
     (p, f)
@@ -39,7 +38,7 @@ fn deliveries(target: u32, n: u64, slice: u64) -> Vec<u64> {
     while out.len() < n as usize && t < 400_000 {
         t += slice;
         p.advance_to(t).unwrap();
-        while f.borrow().delivered() > out.len() as u64 {
+        while f.read().unwrap().delivered() > out.len() as u64 {
             out.push(t);
         }
     }
@@ -60,12 +59,12 @@ fn preheat_and_overtemperature_table() {
 fn energy_matches_the_worked_numbers() {
     let (mut p, f) = rig(1500, 5, 99, 1000);
     p.advance_to(65_000).unwrap();
-    assert_eq!(f.borrow().delivered(), 5);
+    assert_eq!(f.read().unwrap().delivered(), 5);
     // 15 s heating at 40, then 5 batches of 10 s at hold 10 plus process 20.
-    assert_eq!(f.borrow().energy_used(), (600 + 5 * 300) * UNIT);
+    assert_eq!(f.read().unwrap().energy_used(), (600 + 5 * 300) * UNIT);
     let (mut p, f) = rig(2000, 5, 99, 1000);
     p.advance_to(65_000).unwrap();
-    assert_eq!(f.borrow().energy_used(), (800 + 5 * 270) * UNIT);
+    assert_eq!(f.read().unwrap().energy_used(), (800 + 5 * 270) * UNIT);
 }
 
 #[test]
@@ -73,13 +72,13 @@ fn losing_power_cools_the_furnace_and_pauses_the_batch() {
     // 2000 degrees, batch locked at 9 s from 20 s. Power off at 24 s, back at 28 s.
     let (mut p, f) = rig(2000, 2, 99, 1000);
     p.advance_to(24_000).unwrap();
-    assert_eq!(f.borrow().progress_ms(), vec![4000]);
+    assert_eq!(f.read().unwrap().progress_ms(), vec![4000]);
     let (mut p, f) = rig_with_cut(2000, 24_000, 28_000);
     p.advance_to(28_000).unwrap();
-    assert_eq!(f.borrow().temp_deg(), 1800);
+    assert_eq!(f.read().unwrap().temp_deg(), 1800);
     p.advance_to(33_000).unwrap();
-    assert_eq!(f.borrow().delivered(), 1);
-    assert_eq!(f.borrow().running(), 1); // the second batch started at once
+    assert_eq!(f.read().unwrap().delivered(), 1);
+    assert_eq!(f.read().unwrap().running(), 1); // the second batch started at once
 }
 
 #[test]
@@ -87,9 +86,9 @@ fn a_cooler_furnace_waits_for_the_recipe_temperature() {
     // Power back at 36 s: 1400 degrees, one second of heating, delivery at 42 s.
     let (mut p, f) = rig_with_cut(2000, 24_000, 36_000);
     p.advance_to(36_000).unwrap();
-    assert_eq!(f.borrow().temp_deg(), 1400);
+    assert_eq!(f.read().unwrap().temp_deg(), 1400);
     p.advance_to(42_000).unwrap();
-    assert_eq!(f.borrow().delivered(), 1);
+    assert_eq!(f.read().unwrap().delivered(), 1);
 }
 
 #[test]
@@ -101,7 +100,7 @@ fn cut_slicing_gives_the_same_state() {
             t += slice;
             p.advance_to(t).unwrap();
         }
-        let f = f.borrow();
+        let f = f.read().unwrap();
         (f.delivered(), f.temp_deg(), f.energy_used())
     };
     assert_eq!(run(1000), run(60_000));
@@ -112,13 +111,16 @@ fn cut_slicing_gives_the_same_state() {
 fn a_brick_is_taken_for_the_first_and_twenty_first_batch() {
     let (mut p, f) = rig(1500, 30, 1, 1000);
     p.advance_to(15_000 + 20 * 10_000 + 5_000).unwrap();
-    assert_eq!(f.borrow().delivered(), 20);
-    assert_eq!(f.borrow().bricks(), 0);
-    assert_eq!(f.borrow().blocked(), Some(FurnaceBlock::MissingBricks));
-    f.borrow_mut().add_bricks(1);
+    assert_eq!(f.read().unwrap().delivered(), 20);
+    assert_eq!(f.read().unwrap().bricks(), 0);
+    assert_eq!(
+        f.read().unwrap().blocked(),
+        Some(FurnaceBlock::MissingBricks)
+    );
+    f.write().unwrap().add_bricks(1);
     p.advance_to(15_000 + 20 * 10_000 + 6_000).unwrap();
-    assert_eq!(f.borrow().running(), 1);
-    assert_eq!(f.borrow().bricks(), 0);
+    assert_eq!(f.read().unwrap().running(), 1);
+    assert_eq!(f.read().unwrap().bricks(), 0);
 }
 
 /// Gives the furnace no power from `off` to `on` ms, and reports both instants.
@@ -146,7 +148,7 @@ impl mw_power::PowerClient for Cutter {
     }
 }
 
-fn rig_with_cut(target: u32, off: u64, on: u64) -> (Plant, Rc<RefCell<Furnace>>) {
+fn rig_with_cut(target: u32, off: u64, on: u64) -> (Plant, Arc<RwLock<Furnace>>) {
     let (_, f) = rig(target, 2, 99, 1000);
     let mut p = plant(1000);
     let inner = FurnaceHandle(f.clone());

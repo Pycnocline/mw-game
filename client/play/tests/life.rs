@@ -72,7 +72,7 @@ fn death_moves_the_inventory_into_a_relic_chest_then_respawn_restores() {
     let chest = g.registry().lookup("base:chest_iron").unwrap();
     assert_eq!(g.block(relic), Some(chest));
     assert!(s.inv.inv.slots().iter().all(Option::is_none), "背包已清空");
-    let held = g.chest_at(relic).unwrap().borrow().slots()[0];
+    let held = g.chest_at(relic).unwrap().read().unwrap().slots()[0];
     assert_eq!(held.map(|h| (h.item, h.count)), Some((stone.0, 40)));
 
     // 死着不能走动，也不会再死一次。

@@ -8,9 +8,8 @@ use mw_logistics::client::Shared;
 use mw_logistics::store::Chest;
 use mw_machine::Dropped;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World, WorldEvent};
-use std::cell::RefCell;
 use std::collections::BTreeMap;
-use std::rc::Rc;
+use std::sync::{Arc, RwLock};
 
 /// 普通箱子的格数。
 pub const CHEST_SLOTS: usize = 27;
@@ -63,7 +62,7 @@ impl Containers {
             return Some(c.clone());
         }
         let slots = self.slots_of(world, pos)?;
-        let chest = Rc::new(RefCell::new(Chest::new(slots, self.limit)));
+        let chest = Arc::new(RwLock::new(Chest::new(slots, self.limit)));
         self.chests.insert(pos, chest.clone());
         Some(chest)
     }
@@ -82,7 +81,8 @@ impl Containers {
                 continue;
             };
             let items: Vec<(u32, u32)> = chest
-                .borrow()
+                .read()
+                .unwrap_or_else(|e| e.into_inner())
                 .slots()
                 .iter()
                 .flatten()
@@ -114,7 +114,7 @@ impl Containers {
     }
 
     pub(crate) fn restore(&mut self, pos: BlockPos, chest: Chest) {
-        self.chests.insert(pos, Rc::new(RefCell::new(chest)));
+        self.chests.insert(pos, Arc::new(RwLock::new(chest)));
     }
 
     pub(crate) fn limit(&self) -> u32 {

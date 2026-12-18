@@ -6,13 +6,12 @@ use crate::machine::{Block, Machine};
 use crate::recipe::{FluidId, Recipe};
 use mw_logistics::store::Tank;
 use mw_world::BlockPos;
-use std::cell::RefCell;
-use std::rc::Rc;
+use std::sync::{Arc, RwLock};
 
 impl Machine {
     /// Give the machine fluid tanks (ml). Empty tanks only; call once after `new`.
     pub fn with_tanks(mut self, inputs: &[u32], outputs: &[u32]) -> Self {
-        let tank = |&c: &u32| Rc::new(RefCell::new(Tank::new(c)));
+        let tank = |&c: &u32| Arc::new(RwLock::new(Tank::new(c)));
         self.tanks_in = inputs.iter().map(tank).collect();
         self.tanks_out = outputs.iter().map(tank).collect();
         self.reserved_out = vec![0; outputs.len()];
@@ -28,7 +27,7 @@ impl Machine {
     pub fn fluids(&self) -> Vec<(FluidId, u32)> {
         let held = self.tanks_in.iter().chain(&self.tanks_out);
         let running = self.batches.iter().flat_map(|b| b.fluid_in.iter().copied());
-        held.filter_map(|t| t.borrow().contents())
+        held.filter_map(|t| t.read().unwrap_or_else(|e| e.into_inner()).contents())
             .chain(running)
             .collect()
     }
@@ -37,7 +36,11 @@ impl Machine {
     pub(crate) fn fluid_limit(&self, recipe: &Recipe) -> Result<u64, Block> {
         let mut n = u64::MAX;
         for (i, &(f, k)) in recipe.fluids.inputs.iter().enumerate() {
-            let have = match self.tanks_in.get(i).and_then(|t| t.borrow().contents()) {
+            let have = match self
+                .tanks_in
+                .get(i)
+                .and_then(|t| t.read().unwrap_or_else(|e| e.into_inner()).contents())
+            {
                 Some((tf, a)) if tf == f => a,
                 _ => 0,
             };
@@ -51,7 +54,7 @@ impl Machine {
             let Some(tank) = self.tanks_out.get(i) else {
                 return Err(Block::FluidFull(f));
             };
-            let tank = tank.borrow();
+            let tank = tank.read().unwrap_or_else(|e| e.into_inner());
             if tank.contents().is_some_and(|(tf, _)| tf != f) {
                 return Err(Block::FluidFull(f));
             }
@@ -71,14 +74,25 @@ impl Machine {
     /// full amount, so less always fits.
     pub(crate) fn take_fluids(&mut self, recipe: &Recipe) -> Vec<(FluidId, u32)> {
         for (i, &(_, k)) in recipe.fluids.inputs.iter().enumerate() {
-            self.tanks_in[i].borrow_mut().drain(k);
+            self.tanks_in[i]
+                .write()
+                .unwrap_or_else(|e| e.into_inner())
+                .drain(k);
         }
         let out: Vec<(FluidId, u32)> = match (&self.gate, recipe.fluids.source) {
             (Some(g), true) => recipe
                 .fluids
                 .outputs
                 .iter()
-                .map(|&(f, k)| (f, g.gate.borrow_mut().draw(g.pos, f, k).min(k)))
+                .map(|&(f, k)| {
+                    let got = g
+                        .gate
+                        .write()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .draw(g.pos, f, k)
+                        .min(k);
+                    (f, got)
+                })
                 .collect(),
             _ => recipe.fluids.outputs.clone(),
         };

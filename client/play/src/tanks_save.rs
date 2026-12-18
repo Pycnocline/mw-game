@@ -16,7 +16,7 @@ fn encode(t: &Tanks) -> Vec<u8> {
         for v in [p.x, p.y, p.z] {
             out.extend_from_slice(&v.to_le_bytes());
         }
-        let tank = tank.borrow();
+        let tank = tank.read().unwrap_or_else(|e| e.into_inner());
         let (fluid, amount) = tank.contents().unwrap_or((0, 0));
         for v in [tank.capacity(), fluid, amount] {
             out.extend_from_slice(&v.to_le_bytes());

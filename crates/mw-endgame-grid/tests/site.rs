@@ -93,7 +93,13 @@ fn save_and_restore_round_trip() {
     }
     assert_eq!(other.save(), saved);
     assert_eq!(
-        other.resolver([0, 0, 0]).unwrap().unit.borrow().snapshot(),
+        other
+            .resolver([0, 0, 0])
+            .unwrap()
+            .unit
+            .read()
+            .unwrap()
+            .snapshot(),
         saved[0].2
     );
     assert!(other.restore([0, 0, 0], kind::COLLECTOR, &[]).is_err());

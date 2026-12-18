@@ -9,33 +9,34 @@ use crate::recipe::ItemId;
 use crate::view::ItemIo;
 use mw_logistics::store::ItemStore;
 use mw_logistics::Stack;
-use std::cell::RefCell;
-use std::rc::Weak;
+use std::sync::{RwLock, Weak};
 
 /// Seen from a line: `give` fills the machine's inputs, `take` empties its
 /// outputs in the priority order of `outputs`. When the machine is gone the face
 /// accepts and returns nothing, so no cargo is ever lost to a removed block.
 pub struct MachineFace {
-    machine: Weak<RefCell<Machine>>,
+    machine: Weak<RwLock<Machine>>,
     outputs: Vec<ItemId>,
 }
 
 impl MachineFace {
-    pub(crate) fn new(machine: Weak<RefCell<Machine>>, outputs: Vec<ItemId>) -> Self {
+    pub(crate) fn new(machine: Weak<RwLock<Machine>>, outputs: Vec<ItemId>) -> Self {
         Self { machine, outputs }
     }
 }
 
 impl ItemStore for MachineFace {
     fn give(&mut self, stack: Stack) -> u32 {
-        self.machine
-            .upgrade()
-            .map_or(0, |m| m.borrow_mut().insert(stack.item, stack.count))
+        self.machine.upgrade().map_or(0, |m| {
+            m.write()
+                .unwrap_or_else(|e| e.into_inner())
+                .insert(stack.item, stack.count)
+        })
     }
 
     fn take(&mut self, max: u32, filter: &dyn Fn(ItemId) -> bool) -> Option<Stack> {
         let machine = self.machine.upgrade()?;
-        let mut machine = machine.borrow_mut();
+        let mut machine = machine.write().unwrap_or_else(|e| e.into_inner());
         for &item in self.outputs.iter().filter(|&&i| filter(i)) {
             let count = machine.extract(item, max);
             if count > 0 {
@@ -47,7 +48,7 @@ impl ItemStore for MachineFace {
 
     fn peek(&self, filter: &dyn Fn(ItemId) -> bool) -> Option<Stack> {
         let machine = self.machine.upgrade()?;
-        let machine = machine.borrow();
+        let machine = machine.read().unwrap_or_else(|e| e.into_inner());
         self.outputs
             .iter()
             .filter(|&&i| filter(i))

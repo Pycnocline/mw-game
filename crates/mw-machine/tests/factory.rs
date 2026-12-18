@@ -4,8 +4,8 @@
 use mw_machine::*;
 use mw_power::*;
 use mw_world::{BlockDef, BlockId, BlockPos, Chunk, ChunkPos, Registry, World, AIR};
-use std::cell::Cell;
-use std::rc::Rc;
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::Arc;
 
 const ORE: u32 = 1;
 const PLATE: u32 = 2;
@@ -14,9 +14,9 @@ const PULSE: u64 = 1000;
 /// Wants 2 units/s and pulses once per second if that power arrived.
 struct Pulser {
     port: Port,
-    next: Cell<u64>,
-    pulses: Rc<Cell<u32>>,
-    last: Cell<u64>,
+    next: u64,
+    pulses: Arc<AtomicU32>,
+    last: u64,
 }
 
 impl PowerClient for Pulser {
@@ -30,21 +30,21 @@ impl PowerClient for Pulser {
     }
 
     fn next_event_ms(&self, _now: u64) -> Option<u64> {
-        Some(self.next.get())
+        Some(self.next)
     }
 
     fn step(&mut self, now: u64, granted: &[Power]) {
-        while self.next.get() <= now {
+        while self.next <= now {
             if granted[0] == 2 {
-                self.pulses.set(self.pulses.get() + 1);
+                self.pulses.fetch_add(1, Ordering::Relaxed);
             }
-            self.last.set(self.next.get());
-            self.next.set(self.next.get() + PULSE);
+            self.last = self.next;
+            self.next += PULSE;
         }
     }
 }
 
-fn build(output: Power) -> (Factory, World, BlockId, BlockId, Rc<Cell<u32>>) {
+fn build(output: Power) -> (Factory, World, BlockId, BlockId, Arc<AtomicU32>) {
     let mut reg = Registry::new();
     let wire = reg.register(BlockDef::solid("base:wire", 1)).unwrap();
     let press = reg.register(BlockDef::solid("base:press", 2)).unwrap();
@@ -87,7 +87,7 @@ fn build(output: Power) -> (Factory, World, BlockId, BlockId, Rc<Cell<u32>>) {
         tanks_out: vec![],
     };
     f.machines.register(press, kind);
-    let pulses = Rc::new(Cell::new(0));
+    let pulses = Arc::new(AtomicU32::new(0));
     let pump_port = Port {
         node: 0,
         tier: 1,
@@ -96,9 +96,9 @@ fn build(output: Power) -> (Factory, World, BlockId, BlockId, Rc<Cell<u32>>) {
     };
     let pulser = Pulser {
         port: pump_port,
-        next: Cell::new(PULSE),
+        next: PULSE,
         pulses: pulses.clone(),
-        last: Cell::new(0),
+        last: 0,
     };
     f.plant.add_client(Box::new(pulser));
     (f, world, wire, press, pulses)
@@ -129,7 +129,11 @@ fn run(output: Power, steps: &[u64]) -> (u32, u32, Energy) {
         f.tick_to(t).unwrap();
     }
     let m = f.plant.machine(id);
-    (pulses.get(), m.output.count(PLATE), m.energy_used())
+    (
+        pulses.load(Ordering::Relaxed),
+        m.output.count(PLATE),
+        m.energy_used(),
+    )
 }
 
 #[test]

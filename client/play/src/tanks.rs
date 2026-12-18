@@ -10,9 +10,8 @@ use mw_logistics::store::Tank;
 use mw_logistics::FluidId;
 use mw_machine::Dropped;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World, WorldEvent};
-use std::cell::RefCell;
 use std::collections::BTreeMap;
-use std::rc::Rc;
+use std::sync::{Arc, RwLock};
 
 /// 储罐方块的名字和单罐容量（毫升），由小到大。
 const TANK_KINDS: [(&str, u32); 3] = [
@@ -64,17 +63,19 @@ impl Tanks {
     pub fn tank_at(&mut self, world: &World, pos: BlockPos) -> Option<Shared<Tank>> {
         let cap = self.capacity_of(world, pos)?;
         if let Some(t) = self.tanks.get(&pos) {
-            if t.borrow().capacity() == cap {
+            let guard = t.read().unwrap_or_else(|e| e.into_inner());
+            if guard.capacity() == cap {
                 return Some(t.clone());
             }
-            let kept = t.borrow().contents();
+            let kept = guard.contents();
+            drop(guard);
             let mut fresh = Tank::new(cap);
             fresh.restore(kept);
-            let t = Rc::new(RefCell::new(fresh));
+            let t = Arc::new(RwLock::new(fresh));
             self.tanks.insert(pos, t.clone());
             return Some(t);
         }
-        let t = Rc::new(RefCell::new(Tank::new(cap)));
+        let t = Arc::new(RwLock::new(Tank::new(cap)));
         self.tanks.insert(pos, t.clone());
         Some(t)
     }
@@ -98,7 +99,9 @@ impl Tanks {
         let mut fluid: Option<FluidId> = None;
         let mut p = bottom;
         while same(self, p) {
-            let contents = self.tank_at(world, p).and_then(|t| t.borrow().contents());
+            let contents = self
+                .tank_at(world, p)
+                .and_then(|t| t.read().unwrap_or_else(|e| e.into_inner()).contents());
             let full = groups.last().is_some_and(|g| g.len() >= COLUMN_MAX);
             let clash = matches!((fluid, contents), (Some(a), Some((b, _))) if a != b);
             if full || clash {
@@ -134,7 +137,7 @@ impl Tanks {
             let Some(t) = self.tanks.remove(&pos) else {
                 continue;
             };
-            let held = t.borrow().contents();
+            let held = t.read().unwrap_or_else(|e| e.into_inner()).contents();
             if let Some(f) = held {
                 drops.push(Dropped {
                     pos,
@@ -151,6 +154,6 @@ impl Tanks {
     }
 
     pub(crate) fn restore(&mut self, pos: BlockPos, tank: Tank) {
-        self.tanks.insert(pos, Rc::new(RefCell::new(tank)));
+        self.tanks.insert(pos, Arc::new(RwLock::new(tank)));
     }
 }

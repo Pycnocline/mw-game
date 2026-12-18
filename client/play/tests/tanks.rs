@@ -44,7 +44,7 @@ fn put(reg: &Registry, world: &mut World, y: i32, name: &str) {
 
 fn fill(cont: &mut Containers, world: &World, y: i32, fluid: u32, ml: u32) {
     let t = cont.tanks().tank_at(world, at(y)).unwrap();
-    assert_eq!(t.borrow_mut().fill(fluid, ml).unwrap(), ml);
+    assert_eq!(t.write().unwrap().fill(fluid, ml).unwrap(), ml);
 }
 
 #[test]
@@ -53,9 +53,13 @@ fn a_tank_has_its_own_capacity_and_handle() {
     put(&reg, &mut world, 1, "base:tank");
     let a = cont.tanks().tank_at(&world, at(1)).unwrap();
     let b = cont.tanks().tank_at(&world, at(1)).unwrap();
-    assert_eq!(a.borrow().capacity(), 12_000);
-    a.borrow_mut().fill(WATER, 5_000).unwrap();
-    assert_eq!(b.borrow().contents(), Some((WATER, 5_000)), "同一份存储");
+    assert_eq!(a.read().unwrap().capacity(), 12_000);
+    a.write().unwrap().fill(WATER, 5_000).unwrap();
+    assert_eq!(
+        b.read().unwrap().contents(),
+        Some((WATER, 5_000)),
+        "同一份存储"
+    );
     assert!(cont.tanks().tank_at(&world, at(2)).is_none());
 }
 
@@ -64,7 +68,7 @@ fn the_warehouse_holds_seventy_two_slots() {
     let (reg, mut world, mut cont) = setup();
     put(&reg, &mut world, 1, "base:warehouse");
     let w = cont.chest_at(&world, at(1)).unwrap();
-    assert_eq!(w.borrow().slots().len(), 72);
+    assert_eq!(w.read().unwrap().slots().len(), 72);
 }
 
 #[test]
@@ -108,7 +112,7 @@ fn breaking_a_tank_drops_its_fluid_and_keeps_the_others() {
     assert_eq!(drops.len(), 1);
     assert_eq!(drops[0].fluids, vec![(WATER, 7_000)]);
     let up = cont.tanks().tank_at(&world, at(2)).unwrap();
-    assert_eq!(up.borrow().amount(), 7_000);
+    assert_eq!(up.read().unwrap().amount(), 7_000);
 }
 
 #[test]
@@ -121,5 +125,5 @@ fn tank_contents_survive_a_save_round_trip() {
     let mut back = Containers::new(&reg, 64);
     assert!(back.load_state(&mut store).is_empty());
     let t = back.tanks().tank_at(&world, at(1)).unwrap();
-    assert_eq!(t.borrow().contents(), Some((OIL, 3_000)));
+    assert_eq!(t.read().unwrap().contents(), Some((OIL, 3_000)));
 }

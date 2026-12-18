@@ -10,15 +10,14 @@ use mw_logistics::store::{Chest, ItemStore};
 use mw_logistics::Stack;
 use mw_machine::*;
 use mw_power::Port;
-use std::cell::RefCell;
-use std::rc::Rc;
+use std::sync::{Arc, RwLock};
 
 fn chest(item: u32, count: u32) -> Shared<Chest> {
     let mut c = Chest::new(8, 64);
     if count > 0 {
         c.give(Stack { item, count });
     }
-    Rc::new(RefCell::new(c))
+    Arc::new(RwLock::new(c))
 }
 
 fn motor() -> MotorPort {
@@ -88,8 +87,8 @@ fn chest_to_machine_to_chest_conserves_items_and_uses_power() {
     let mut r = rig(40);
     r.f.tick_to(120_000).unwrap();
     // Every ore became a plate in the far chest; nothing was lost on the way.
-    assert_eq!(r.src.borrow().total(), 0);
-    assert_eq!(r.dst.borrow().count_of(PLATE), 40);
+    assert_eq!(r.src.read().unwrap().total(), 0);
+    assert_eq!(r.dst.read().unwrap().count_of(PLATE), 40);
     assert_eq!(holds(&r), 0);
     assert!(r.f.plant.machine(r.id).energy_used() > 0);
 }
@@ -104,8 +103,8 @@ fn slicing_time_finely_gives_the_same_factory() {
     }
     let state = |r: &Rig| {
         (
-            r.src.borrow().total(),
-            r.dst.borrow().count_of(PLATE),
+            r.src.read().unwrap().total(),
+            r.dst.read().unwrap().count_of(PLATE),
             holds(r),
             r.f.plant.machine(r.id).energy_used(),
         )
@@ -121,12 +120,24 @@ fn a_removed_machine_face_gives_and_takes_nothing() {
     let face = r.f.machine_face(r.id, vec![PLATE]).unwrap();
     r.f.plant.remove_machine(r.id);
     assert_eq!(
-        face.borrow_mut().give(Stack {
+        face.write().unwrap().give(Stack {
             item: ORE,
             count: 4
         }),
         0
     );
-    assert!(face.borrow_mut().take(4, &|_| true).is_none());
+    assert!(face.write().unwrap().take(4, &|_| true).is_none());
     assert!(r.f.machine_face(r.id, vec![]).is_none());
+}
+
+#[test]
+fn machine_types_and_handles_are_send_and_sync() {
+    fn assert_send_sync<T: Send + Sync>() {}
+    assert_send_sync::<Machine>();
+    assert_send_sync::<Plant>();
+    assert_send_sync::<Factory>();
+    assert_send_sync::<MachineFace>();
+    assert_send_sync::<Cooler>();
+    assert_send_sync::<FurnaceHandle>();
+    assert_send_sync::<Gate>();
 }

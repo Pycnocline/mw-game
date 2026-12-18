@@ -1,6 +1,6 @@
 //! Lines as grid clients, so the world driver advances them with everything
 //! else. Ends are shared handles: the owner of a chest, tank or machine face
-//! keeps its own handle and sees every change at once. Single threaded.
+//! keeps its own handle and sees every change at once.
 //!
 //! A motor pump asks the grid for its energy at each pulse time. If the entry
 //! is still occupied at that moment the pulse does not happen, and the energy
@@ -12,10 +12,13 @@ use crate::grid::{Granted, MotorPort};
 use crate::pump::{Drive, Pump};
 use crate::store::{ItemStore, Nothing, Tank};
 use mw_power::{LoadReq, Power as Watts, PowerClient};
-use std::cell::RefCell;
-use std::rc::Rc;
+use std::sync::{Arc, RwLock, RwLockWriteGuard};
 
-pub type Shared<T> = Rc<RefCell<T>>;
+pub type Shared<T> = Arc<RwLock<T>>;
+
+fn write_lock<T: ?Sized>(lock: &RwLock<T>) -> RwLockWriteGuard<'_, T> {
+    lock.write().unwrap_or_else(|e| e.into_inner())
+}
 
 /// Item line with an optional pump at its entry.
 pub struct ItemLink {
@@ -31,11 +34,16 @@ pub struct ItemLink {
 impl ItemLink {
     fn advance(&mut self, now_ms: u64) {
         let dt = now_ms.saturating_sub(self.line.now_ms());
-        let mut dst = self.dst.borrow_mut();
         if self.pump.is_some() {
+            let mut dst = write_lock(&self.dst);
             self.line.advance(dt, &mut Nothing, &mut *dst);
         } else {
-            let mut src = self.src.borrow_mut();
+            assert!(
+                !Arc::ptr_eq(&self.src, &self.dst),
+                "ItemLink src and dst cannot alias"
+            );
+            let mut dst = write_lock(&self.dst);
+            let mut src = write_lock(&self.src);
             self.line.advance(dt, &mut *src, &mut *dst);
         }
     }
@@ -72,7 +80,7 @@ impl PowerClient for ItemLink {
         let alloc_units = granted.first().copied().unwrap_or(0);
         let mut power = Granted::from_units(alloc_units);
         let mut pump = self.pump.take().expect("pulse_due implies a pump");
-        let mut src = self.src.borrow_mut();
+        let mut src = write_lock(&self.src);
         let _ = pump.pulse(&mut self.line, &mut *src, &mut power);
         pump.consume_due();
         self.pump = Some(pump);
@@ -96,8 +104,13 @@ impl PowerClient for FluidLink {
     }
 
     fn step(&mut self, now_ms: u64, _: &[Watts]) {
+        assert!(
+            !Arc::ptr_eq(&self.src, &self.dst),
+            "FluidLink src and dst cannot alias"
+        );
         let dt = now_ms.saturating_sub(self.line.now_ms());
-        self.line
-            .advance(dt, &mut self.src.borrow_mut(), &mut self.dst.borrow_mut());
+        let mut src = write_lock(&self.src);
+        let mut dst = write_lock(&self.dst);
+        self.line.advance(dt, &mut src, &mut dst);
     }
 }

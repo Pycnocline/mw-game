@@ -89,7 +89,7 @@ impl VoxelGame {
         let Some(chest) = self.chest_at(pos) else {
             return Vec::new();
         };
-        let chest = chest.borrow();
+        let chest = chest.read().unwrap_or_else(|e| e.into_inner());
         let slots = chest.slots();
         let used = slots.iter().flatten().count();
         let mut lines = vec![LookLine::brief(format!("容量 {used} / {} 格", slots.len()))];
@@ -113,7 +113,7 @@ impl VoxelGame {
         let Some(tank) = self.tank_at(pos) else {
             return Vec::new();
         };
-        let tank = tank.borrow();
+        let tank = tank.read().unwrap_or_else(|e| e.into_inner());
         let text = match tank.contents() {
             Some((fluid, n)) => {
                 format!("{} {n} / {} 毫升", self.fluid_text(fluid), tank.capacity())

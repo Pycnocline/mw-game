@@ -10,8 +10,7 @@ use mw_logistics::client::{FluidLink, ItemLink, Shared};
 use mw_logistics::store::ItemStore;
 use mw_logistics::store::Tank;
 use mw_world::{BlockPos, World, WorldEvent};
-use std::cell::RefCell;
-use std::rc::Rc;
+use std::sync::{Arc, RwLock};
 
 /// The factory side of a world: cable blocks, machine blocks, generator and
 /// storage blocks, and the plant that runs them on one integer clock.
@@ -82,7 +81,7 @@ impl Factory {
     /// lists the items worth pulling from it, best first. `None` for an unknown id.
     pub fn machine_face(&self, id: usize, outputs: Vec<ItemId>) -> Option<Shared<dyn ItemStore>> {
         let face = MachineFace::new(self.plant.machine_handle(id)?, outputs);
-        Some(Rc::new(RefCell::new(face)))
+        Some(Arc::new(RwLock::new(face)))
     }
 
     /// A shared handle on one fluid tank of the machine with this plant id, for
@@ -90,7 +89,7 @@ impl Factory {
     /// input tanks; `index` is the tank's position, the same one recipes use.
     pub fn machine_tank(&self, id: usize, output: bool, index: usize) -> Option<Shared<Tank>> {
         let m = self.plant.machine_handle(id)?.upgrade()?;
-        let m = m.borrow();
+        let m = m.read().unwrap_or_else(|e| e.into_inner());
         let tanks = if output { &m.tanks_out } else { &m.tanks_in };
         tanks.get(index).cloned()
     }
