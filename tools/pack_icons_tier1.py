@@ -16,9 +16,30 @@ def charcoal():
     return img
 
 
+def labeler():
+    """Hand tag printer: a pearl-metal body, a violet screen and a tag strip coming out."""
+    img, hull, pearl, violet = new_tile(), RAMPS["hull"], RAMPS["pearl"], RAMPS["violet"]
+    for y in range(4, 12):  # body
+        for x in range(3, 12):
+            edge = x in (3, 11) or y in (4, 11)
+            img.putpixel((x, y), hull[0] if edge else pearl[3] if y < 6 else pearl[2])
+    for y in range(6, 9):  # screen
+        for x in range(5, 10):
+            img.putpixel((x, y), violet[3] if y == 6 else violet[2])
+    img.putpixel((6, 7), violet[4])
+    for x in (5, 7, 9):  # buttons
+        img.putpixel((x, 10), hull[3])
+    for y in range(11, 15):  # printed tag strip with a notch
+        for x in range(9, 13):
+            img.putpixel((x, y), pearl[4] if (x, y) != (11, 14) else violet[3])
+    img.putpixel((12, 14), hull[1])
+    return img
+
+
 def tier1_icons(t):
     return {
         "charcoal": charcoal(),
+        "labeler": labeler(),
         "crusher": iso_cube(t["crusher_top"], t["crusher_front"], t["crusher_side"]),
         "battery": iso_cube(t["battery_top"], t["battery_front"], t["battery_side"]),
         **{m: iso_cube(t[m + "_top"], t[m + "_front"], t[m + "_side"])
