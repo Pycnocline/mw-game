@@ -1,0 +1,40 @@
+{
+  "version": 41,
+  "now_ms": 86400000,
+  "territories": [
+    {"team": 1, "name": "北岸工坊", "role": "操作", "bases": [
+      {"id": 1, "name": "北矿场", "public": true, "settled_to_ms": 86400000, "live": true,
+       "rate_per_min": {"gear": 15, "steel_plate": 6},
+       "stock": [
+         {"item": "钢板", "amount": 412, "capacity": 500, "target": 300},
+         {"item": "齿轮", "amount": 96, "capacity": 200, "target": 100},
+         {"item": "矿石", "amount": 18, "capacity": 800, "target": 100}
+       ],
+       "power": {"supply": 270, "load": 244, "stored": 18000, "capacity": 40000, "unserved_machines": 0},
+       "machines": [
+         {"id": 11, "label": "炼钢炉 A", "kind": "furnace", "state": "运行", "reason": "", "gap": 0},
+         {"id": 12, "label": "齿轮机 B", "kind": "assembler", "state": "等待料", "reason": "缺矿石", "gap": 12},
+         {"id": 13, "label": "压板机 C", "kind": "press", "state": "输出满", "reason": "钢板仓已满", "gap": 0}
+       ],
+       "orders": [
+         {"id": 5, "recipe": "齿轮", "qty": 50, "done": 31, "eta_ms": 86900000, "late": false},
+         {"id": 6, "recipe": "钢板", "qty": 200, "done": 20, "eta_ms": 90000000, "late": true, "late_reason": "矿石不足"}
+       ],
+       "alerts": [
+         {"at_ms": 82000000, "kind": "缺料停机", "subject": "齿轮机 B", "count": 1}
+       ]},
+      {"id": 2, "name": "东库", "public": false, "settled_to_ms": 79200000, "live": false,
+       "rate_per_min": {}, "stock": [{"item": "钢板", "amount": 500, "capacity": 500, "target": 0}],
+       "power": {"supply": 0, "load": 0, "stored": 0, "capacity": 0, "unserved_machines": 0},
+       "machines": [], "orders": [], "alerts": []}
+    ]},
+    {"team": 2, "name": "个人基地", "role": "管理", "bases": [
+      {"id": 3, "name": "山顶风电站", "public": false, "settled_to_ms": 86400000, "live": false,
+       "rate_per_min": {}, "stock": [],
+       "power": {"supply": 90, "load": 120, "stored": 2000, "capacity": 10000, "unserved_machines": 2},
+       "machines": [{"id": 31, "label": "泵站", "kind": "pump", "state": "等待电", "reason": "电网欠供", "gap": 30}],
+       "orders": [],
+       "alerts": [{"at_ms": 85000000, "kind": "停电", "subject": "山顶风电站", "count": 1}]}
+    ]}
+  ]
+}
