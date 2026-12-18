@@ -34,6 +34,7 @@ pub struct VoxelGame {
     pub(crate) containers: Containers,
     pub(crate) bindings: Bindings,
     pub(crate) falling: crate::falling::Falling,
+    pub(crate) fluids: crate::fluids::Fluids,
     saving: Option<Saving>,
     pub(crate) admin: Admin,
 }
@@ -100,6 +101,7 @@ impl VoxelGame {
             containers,
             bindings,
             falling: Default::default(),
+            fluids: Default::default(),
             saving: opened.saving,
             admin: Admin::new(opened.seed, opened.spawn),
         })

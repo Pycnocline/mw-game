@@ -22,7 +22,7 @@ impl FluidInfo {
 /// 登记一类流体所需的参数。
 #[derive(Clone, Debug)]
 pub struct FluidSpec {
-    /// 源方块的名称，流动方块为 `名称:flow1` 到 `名称:flow7`。
+    /// 源方块的名称，流动方块为 `名称_flow1` 到 `名称_flow7`。
     pub name: String,
     pub texture: u32,
     /// 紧邻源或从上方落下的流动方块的液位，决定水平蔓延距离（1..=7）。
@@ -72,7 +72,7 @@ impl Registry {
             let name = if level == 8 {
                 spec.name.clone()
             } else {
-                format!("{}:flow{level}", spec.name)
+                format!("{}_flow{level}", spec.name)
             };
             let def = BlockDef {
                 name,

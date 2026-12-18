@@ -106,6 +106,11 @@ def blocks():
         "parts": slab_parts("solar_panel_t1_top", "solar_panel_t1_side")}
     for m in MACHINES:  # the 2D faces stay as the fallback; `parts` adds real geometry
         b[m]["parts"] = machine_parts(m)
+    # Flowing fluid blocks (`base:<fluid>_flow1` .. `flow7`) look like their source.
+    for fluid in ("water", "lava"):
+        if fluid in b:
+            for level in range(1, 8):
+                b[f"{fluid}_flow{level}"] = dict(b[fluid])
     return {"base:" + k: v for k, v in sorted(b.items())}
 
 

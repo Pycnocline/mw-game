@@ -3,13 +3,12 @@
 use crate::decor::Decor;
 use crate::rare_ore::RareOre;
 pub use mw_world::BlockId;
-use mw_world::{BlockDef, Registry, UNBREAKABLE};
+use mw_world::{BlockDef, BlockRegistry, FluidInfo, FluidSpec, Registry, UNBREAKABLE};
 
 #[derive(Clone, Copy)]
 pub(crate) enum Shape {
     Full,
     Cutout,
-    Water,
     Plant,
     /// 半透明实心（冰）。
     Glass,
@@ -44,7 +43,51 @@ pub(crate) struct Adder {
     tex: u32,
 }
 
+/// 水：源方块 `base:water`，流动方块 `base:water_flow1` 到 `flow7`；
+/// 蔓延 7 格，每 5 个游戏刻一步，两个相邻的源之间会长出新源。
+const WATER: FluidParams = FluidParams {
+    name: "base:water",
+    max_flow: 7,
+    tick_interval: 5,
+    infinite: true,
+    translucent: true,
+    emission: 0,
+};
+
+/// 登记一类流体所需的参数；贴图编号由 [`Adder`] 分配。
+pub(crate) struct FluidParams {
+    pub name: &'static str,
+    pub max_flow: u8,
+    pub tick_interval: u32,
+    pub infinite: bool,
+    pub translucent: bool,
+    pub emission: u8,
+}
+
 impl Adder {
+    /// 登记一类流体，返回（类别编号，源方块）。
+    pub(crate) fn fluid(
+        &mut self,
+        reg: &mut Registry,
+        p: FluidParams,
+    ) -> Result<(u8, BlockId), String> {
+        self.tex += 1;
+        let kind = reg.register_fluid(FluidSpec {
+            name: p.name.into(),
+            texture: self.tex,
+            max_flow: p.max_flow,
+            tick_interval: p.tick_interval,
+            infinite: p.infinite,
+            translucent: p.translucent,
+            emission: p.emission,
+            light_filter: 0,
+        })?;
+        let source = reg
+            .fluid_block(kind, FluidInfo::SOURCE)
+            .ok_or("流体源没有登记")?;
+        Ok((kind, source))
+    }
+
     pub(crate) fn add(
         &mut self,
         reg: &mut Registry,
@@ -67,9 +110,6 @@ impl Adder {
         match kind.shape {
             Shape::Full => {}
             Shape::Cutout => d.opaque = false,
-            Shape::Water => {
-                (d.solid, d.opaque, d.liquid, d.translucent) = (false, false, true, true);
-            }
             Shape::Plant => {
                 (d.solid, d.opaque, d.waving) = (false, false, kind.sway);
             }
@@ -157,17 +197,7 @@ impl Palette {
             sand: adder.add(reg, "sand", solid(500))?,
             red_sand: adder.add(reg, "red_sand", solid(500))?,
             gravel: adder.add(reg, "gravel", solid(600))?,
-            water: adder.add(
-                reg,
-                "water",
-                Kind {
-                    shape: Shape::Water,
-                    break_ms: UNBREAKABLE,
-                    sway: false,
-                    light: None,
-                    top_bottom: false,
-                },
-            )?,
+            water: adder.fluid(reg, WATER)?.1,
             snow: adder.add(reg, "snow", solid(200))?,
             log: adder.add(reg, "log", solid(1200))?,
             leaves: adder.add(

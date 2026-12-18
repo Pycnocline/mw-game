@@ -2763,6 +2763,62 @@
       "model": "faces",
       "render": "translucent"
     },
+    "base:water_flow1": {
+      "animation": "water",
+      "faces": {
+        "all": "water"
+      },
+      "model": "faces",
+      "render": "translucent"
+    },
+    "base:water_flow2": {
+      "animation": "water",
+      "faces": {
+        "all": "water"
+      },
+      "model": "faces",
+      "render": "translucent"
+    },
+    "base:water_flow3": {
+      "animation": "water",
+      "faces": {
+        "all": "water"
+      },
+      "model": "faces",
+      "render": "translucent"
+    },
+    "base:water_flow4": {
+      "animation": "water",
+      "faces": {
+        "all": "water"
+      },
+      "model": "faces",
+      "render": "translucent"
+    },
+    "base:water_flow5": {
+      "animation": "water",
+      "faces": {
+        "all": "water"
+      },
+      "model": "faces",
+      "render": "translucent"
+    },
+    "base:water_flow6": {
+      "animation": "water",
+      "faces": {
+        "all": "water"
+      },
+      "model": "faces",
+      "render": "translucent"
+    },
+    "base:water_flow7": {
+      "animation": "water",
+      "faces": {
+        "all": "water"
+      },
+      "model": "faces",
+      "render": "translucent"
+    },
     "base:water_pump_t1": {
       "faces": {
         "down": "water_pump_t1_top",

@@ -99,7 +99,7 @@ fn registers_eight_blocks_per_kind() {
             level: 3
         })
     );
-    assert_eq!(s.reg.lookup("base:water:flow3"), Some(f3));
+    assert_eq!(s.reg.lookup("base:water_flow3"), Some(f3));
     assert!(s.reg.is_liquid(f3) && !s.reg.is_solid(f3));
     assert_eq!(s.reg.fluid_block(s.water, 9), None);
 }

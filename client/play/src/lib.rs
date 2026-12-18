@@ -14,6 +14,7 @@ mod containers_api;
 mod containers_save;
 mod drops;
 mod falling;
+mod fluids;
 mod game;
 mod industry;
 mod industry_pipes;

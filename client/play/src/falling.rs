@@ -24,6 +24,7 @@ pub(crate) struct Falling {
 impl VoxelGame {
     /// 吸收这一帧的世界事件并推进下落，返回碎掉的方块变成的物品。
     pub(crate) fn fall(&mut self, events: &[WorldEvent], dt: f32) -> Vec<Dropped> {
+        self.flow(events, dt);
         self.falling.gravity.observe(events);
         self.falling.clock += dt;
         let mut drops = Vec::new();
