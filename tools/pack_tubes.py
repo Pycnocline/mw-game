@@ -118,3 +118,12 @@ def tube_glow3d(size, ramp, tier):
     c.rect(0, 0, 16, 16, ramp[bright])
     c.rect(0, 5, 16, 8, ramp[min(4, bright + 1)])
     return c.image()
+
+
+def flow_arrow(size):
+    """White arrow on transparent, pointing up the v axis. The renderer tints and
+    turns it per instance, so it carries no color of its own."""
+    c = Canvas(size)
+    white = (255, 255, 255, 255)
+    c.poly([(8, 2), (13, 8), (10, 8), (10, 14), (6, 14), (6, 8), (3, 8)], white)
+    return c.image()
