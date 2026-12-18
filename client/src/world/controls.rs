@@ -1,7 +1,7 @@
 use super::{grid, view::Workshop, Cell, Vec3, World};
 use glam::IVec3;
 use mw_player::collide::{any_solid, sweep};
-use mw_player::{raycast, Aabb, Look, PlayerConfig};
+use mw_player::{raycast, Aabb, Look, Mining, MiningEvent, PlayerConfig};
 
 pub use mw_player::MoveInput as Motion;
 
@@ -82,6 +82,20 @@ impl World {
         )?;
         let before: IVec3 = hit.adjacent();
         Some((hit.cell.to_array(), before.to_array()))
+    }
+
+    /// Advance hold-to-mine on the current aim. The caller performs the edit
+    /// when this reports a break, so aiming and drawing stay read-only.
+    pub fn mine(&self, mining: &mut Mining, held: bool, dt: f32) -> MiningEvent {
+        let view = self.shape(false);
+        let hit = raycast(&view, self.eye, self.direction(), self.cfg.reach)
+            .filter(|h| grid::inside(h.cell.to_array()));
+        mining.update(&view, &self.cfg, hit.as_ref(), held, dt)
+    }
+
+    /// Seconds between placements while the button stays down.
+    pub fn place_delay(&self) -> f32 {
+        self.cfg.place_repeat_delay
     }
 
     pub(super) fn intersects(&self, pos: Cell) -> bool {

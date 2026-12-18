@@ -21,9 +21,17 @@ pub struct Mining {
     cell: Option<IVec3>,
     progress: f32,
     cooldown: f32,
+    total: f32,
 }
 
 impl Mining {
+    /// 正在挖的格与进度 0..1。没有进度时为 `None`。
+    pub fn current(&self) -> Option<(IVec3, f32)> {
+        let cell = self.cell?;
+        (self.progress > 0.0 && self.total > 0.0)
+            .then(|| (cell, (self.progress / self.total).min(1.0)))
+    }
+
     pub fn update<V: VoxelView + ?Sized>(
         &mut self,
         v: &V,
@@ -41,6 +49,7 @@ impl Mining {
             self.progress = 0.0;
             return MiningEvent::Idle;
         };
+        self.total = secs;
         if self.cell != Some(cell) {
             self.cell = Some(cell);
             self.progress = 0.0;

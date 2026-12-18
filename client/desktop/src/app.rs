@@ -169,6 +169,7 @@ impl Game {
             WindowEvent::CloseRequested => events.exit(),
             WindowEvent::Focused(focused) => {
                 self.focused = focused;
+                self.session.hold.clear();
                 self.last = Instant::now();
                 if !focused {
                     self.grab(false);
@@ -204,8 +205,11 @@ impl Game {
                 if !self.session.locked {
                     self.grab(true);
                 } else if matches!(button, MouseButton::Left | MouseButton::Right) {
-                    self.session.edit(button == MouseButton::Left);
+                    self.session.hold.button(button == MouseButton::Left, true);
                 }
+            }
+            WindowEvent::MouseInput { button, state, .. } if !state.is_pressed() => {
+                self.session.hold.button(button == MouseButton::Left, false);
             }
             WindowEvent::MouseWheel { delta, .. } if self.session.locked => {
                 let y = match delta {

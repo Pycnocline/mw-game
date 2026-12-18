@@ -17,6 +17,7 @@ use std::{
 };
 
 pub use controls::Motion;
+pub use mw_player::{Mining, MiningEvent, RepeatTimer};
 
 pub type Cell = [i32; 3];
 

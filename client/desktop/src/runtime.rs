@@ -44,6 +44,7 @@ impl Scene {
         eye: Vec3,
         seconds: f32,
         target: Option<Cell>,
+        crack: Option<(Cell, f32)>,
     ) -> Frame<'_> {
         if self.revision != world.revision {
             self.structures = scene::structures(world);
@@ -52,6 +53,9 @@ impl Scene {
         self.moving = scene::moving(world, view, seconds);
         if let Some(cell) = target {
             outline(cell, &mut self.moving);
+        }
+        if let Some((cell, fraction)) = crack {
+            mw_scene::scene::crack::crack(cell, fraction, &mut self.moving);
         }
         Frame {
             eye,
@@ -94,8 +98,8 @@ mod tests {
         let mut serial = Scene::new(&w, true);
         let project = |c: &Cube| (c.center, c.size, c.color, c.glow);
         for n in [0., 0.03, 6.] {
-            let a = fast.frame(&w, &w.view(), w.eye, n, w.target());
-            let b = serial.frame(&w, &w.view(), w.eye, n, w.target());
+            let a = fast.frame(&w, &w.view(), w.eye, n, w.target(), None);
+            let b = serial.frame(&w, &w.view(), w.eye, n, w.target(), None);
             for (x, y) in [
                 (a.landscape, b.landscape),
                 (a.structures, b.structures),

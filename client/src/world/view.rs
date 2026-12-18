@@ -30,7 +30,16 @@ impl VoxelView for Workshop<'_> {
         }
     }
 
-    fn break_seconds(&self, _: IVec3) -> Option<f32> {
-        Some(0.0)
+    /// Hand mining time by kind. Cells without a block, such as the
+    /// indestructible floor below the grid, cannot be mined.
+    fn break_seconds(&self, c: IVec3) -> Option<f32> {
+        let block = self.blocks.get(&c.to_array())?;
+        Some(match block {
+            Block::Cable | Block::Pipe => 0.0,
+            Block::Grass => 0.3,
+            Block::Plate => 0.5,
+            Block::Generator | Block::Press | Block::Assembler | Block::Warehouse => 0.8,
+            Block::Rock => 1.0,
+        })
     }
 }

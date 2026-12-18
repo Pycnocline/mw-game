@@ -1,4 +1,5 @@
 use crate::{
+    hold::Hold,
     hud::{Action, Hud, Panel, Status},
     runtime::Scene,
     storage,
@@ -19,6 +20,7 @@ pub struct Session {
     pub panel: Panel,
     pub selected: usize,
     pub locked: bool,
+    pub hold: Hold,
     hud: Hud,
     scene: Scene,
     paused: bool,
@@ -42,6 +44,7 @@ impl Session {
             panel: Panel::Play,
             selected: 5,
             locked: false,
+            hold: Hold::default(),
             paused: false,
             speed: 5,
             toast: (String::new(), Instant::now()),
@@ -84,6 +87,14 @@ impl Session {
                 self.world.step(input, 1. / 120.);
                 self.fraction -= 1.;
             }
+        }
+        if self.panel == Panel::Play && self.locked {
+            let dt = elapsed.as_secs_f32().min(0.15);
+            for remove in self.hold.update(&self.world, dt) {
+                self.edit(remove);
+            }
+        } else {
+            self.hold.clear();
         }
         if !self.paused {
             self.seconds += elapsed.as_secs_f32();
@@ -132,6 +143,7 @@ impl Session {
             eye,
             self.seconds,
             target.filter(|_| self.locked && self.panel == Panel::Play),
+            self.hold.crack,
         );
         gpu.draw(&frame, ctx, out, path)?;
         Ok((action, platform))
@@ -218,7 +230,7 @@ mod tests {
                     let w = &session.world;
                     session
                         .scene
-                        .frame(w, &w.view(), w.eye, session.seconds, w.target());
+                        .frame(w, &w.view(), w.eye, session.seconds, w.target(), None);
                 }
             }
             session.world.view()

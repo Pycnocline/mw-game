@@ -1,6 +1,7 @@
 //! Backend-independent scenery in world units. A machine is authored on a
 //! 32-unit grid, front towards +Z. Only view-dependent parts change per frame.
 mod coast;
+pub mod crack;
 mod equipment;
 mod ground;
 mod motion;

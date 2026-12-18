@@ -171,3 +171,17 @@ fn player_frame_produces_targets_and_commands() {
     assert_eq!(out.target.map(|h| h.cell), Some(IVec3::new(0, 1, -3)));
     assert!(matches!(out.mining, MiningEvent::Break(c) if c == IVec3::new(0, 1, -3)));
 }
+
+#[test]
+fn mining_reports_progress_for_the_crack_overlay() {
+    let mut w = GridView::flat();
+    w.block(0, 1, -2);
+    let cfg = PlayerConfig::default();
+    let hit = raycast(&w, Vec3::new(0.5, 1.5, 0.5), Vec3::NEG_Z, 5.0).unwrap();
+    let mut m = Mining::default();
+    assert_eq!(m.current(), None);
+    m.update(&w, &cfg, Some(&hit), true, 0.25);
+    assert_eq!(m.current(), Some((hit.cell, 0.25)));
+    m.update(&w, &cfg, Some(&hit), false, 0.1);
+    assert_eq!(m.current(), None);
+}
