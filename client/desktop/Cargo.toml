@@ -5,6 +5,10 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
+[[bin]]
+name = "mw-game"
+path = "src/main.rs"
+
 [dependencies]
 mw-scene.workspace = true
 mw-play = { path = "../play" }

@@ -1,0 +1,138 @@
+//! 窗口外壳：创建窗口和渲染器，在标题界面与游戏局之间切换。
+
+use super::{title::TitleScene, Play};
+use mw_graphics::Renderer;
+use std::{path::PathBuf, sync::Arc};
+use winit::{
+    application::ApplicationHandler,
+    dpi::LogicalSize,
+    event::{DeviceEvent, DeviceId, WindowEvent},
+    event_loop::{ActiveEventLoop, EventLoop},
+    window::{Window, WindowId},
+};
+
+/// 标题和游戏局共用的窗口、界面输入状态和渲染器，切换界面时整体移交。
+pub struct Shell {
+    pub window: Arc<Window>,
+    pub gui: egui_winit::State,
+    pub gpu: Renderer,
+}
+
+impl Shell {
+    fn open(events: &ActiveEventLoop, compat: bool) -> Result<Self, String> {
+        let attrs = Window::default_attributes()
+            .with_title(format!("mw-game {}", crate::build_tag()))
+            .with_inner_size(LogicalSize::new(1280., 800.))
+            .with_min_inner_size(LogicalSize::new(960., 600.));
+        let window = Arc::new(events.create_window(attrs).map_err(|e| e.to_string())?);
+        let gpu = Renderer::window(window.clone(), window.inner_size().into(), compat)?;
+        let ctx = egui::Context::default();
+        crate::storage::fonts(&ctx);
+        let gui = egui_winit::State::new(
+            ctx,
+            egui::ViewportId::ROOT,
+            &window,
+            Some(window.scale_factor() as f32),
+            window.theme(),
+            None,
+        );
+        window.request_redraw();
+        Ok(Self { window, gui, gpu })
+    }
+}
+
+/// 要开的世界：存档目录和种子。已有存档时种子以存档为准。
+pub struct Launch {
+    pub dir: Option<PathBuf>,
+    pub seed: i64,
+}
+
+/// 新世界的种子：环境变量 `MW_SEED`，否则取当前时间。
+pub fn fresh_seed() -> i64 {
+    std::env::var("MW_SEED")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or_else(|| {
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(2026, |d| d.as_millis() as i64 & 0x7fff_ffff)
+        })
+}
+
+enum Scene {
+    Title(Box<TitleScene>),
+    Play(Box<Play>),
+}
+
+struct App {
+    scene: Option<Scene>,
+    error: Option<String>,
+    compat: bool,
+    high: bool,
+}
+
+impl App {
+    fn fail(&mut self, events: &ActiveEventLoop, e: String) {
+        self.error = Some(e);
+        events.exit();
+    }
+
+    fn start(&mut self, events: &ActiveEventLoop, shell: Shell, launch: Launch) {
+        match Play::open(shell, launch.dir, launch.seed, self.high) {
+            Ok(play) => self.scene = Some(Scene::Play(Box::new(play))),
+            Err(e) => self.fail(events, e),
+        }
+    }
+}
+
+impl ApplicationHandler for App {
+    fn resumed(&mut self, events: &ActiveEventLoop) {
+        if self.scene.is_none() {
+            match Shell::open(events, self.compat).and_then(TitleScene::new) {
+                Ok(t) => self.scene = Some(Scene::Title(Box::new(t))),
+                Err(e) => self.fail(events, e),
+            }
+        }
+    }
+
+    fn window_event(&mut self, events: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
+        match self.scene.take() {
+            Some(Scene::Play(mut play)) => match play.event(events, event) {
+                Err(e) => self.fail(events, e),
+                Ok(()) if play.leave => match TitleScene::new(play.into_shell()) {
+                    Ok(t) => self.scene = Some(Scene::Title(Box::new(t))),
+                    Err(e) => self.fail(events, e),
+                },
+                Ok(()) => self.scene = Some(Scene::Play(play)),
+            },
+            Some(Scene::Title(mut title)) => match title.event(events, event) {
+                Err(e) => self.fail(events, e),
+                Ok(Some(launch)) => self.start(events, title.into_shell(), launch),
+                Ok(None) => self.scene = Some(Scene::Title(title)),
+            },
+            None => {}
+        }
+    }
+
+    fn device_event(&mut self, _: &ActiveEventLoop, _: DeviceId, event: DeviceEvent) {
+        if let (Some(Scene::Play(play)), DeviceEvent::MouseMotion { delta: (x, y) }) =
+            (&mut self.scene, event)
+        {
+            if play.locked {
+                play.mouse += glam::Vec2::new(x as f32, y as f32);
+            }
+        }
+    }
+}
+
+pub fn run(compat: bool, high: bool) -> Result<(), String> {
+    let mut app = App {
+        scene: None,
+        error: None,
+        compat,
+        high,
+    };
+    let event_loop = EventLoop::new().map_err(|e| e.to_string())?;
+    event_loop.run_app(&mut app).map_err(|e| e.to_string())?;
+    app.error.map_or(Ok(()), Err)
+}

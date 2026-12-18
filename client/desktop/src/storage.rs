@@ -1,7 +1,7 @@
 use std::{
     env, fs,
     io::{self, Write},
-    path::PathBuf,
+    path::{Path, PathBuf},
 };
 
 fn directory() -> Result<PathBuf, String> {
@@ -17,16 +17,53 @@ fn directory() -> Result<PathBuf, String> {
         .ok_or_else(|| "找不到存档目录".into())
 }
 
-/// 体素世界的存档目录。设了 `MW_NO_SAVE` 时不存档。
-pub fn voxel_world_dir() -> Option<PathBuf> {
+/// 一个已有的世界存档。
+pub struct SavedWorld {
+    pub dir: PathBuf,
+    pub modified: std::time::SystemTime,
+}
+
+/// 已有的世界，最近游玩的在前。设了 `MW_NO_SAVE` 时没有存档。
+/// 旧版本的单一存档目录 `voxel-world` 也算一个世界。
+pub fn saved_worlds() -> Vec<SavedWorld> {
+    if env::var_os("MW_NO_SAVE").is_some() {
+        return Vec::new();
+    }
+    let Ok(root) = directory() else {
+        return Vec::new();
+    };
+    let mut dirs = vec![root.join("voxel-world")];
+    if let Ok(read) = fs::read_dir(root.join("worlds")) {
+        dirs.extend(read.flatten().map(|e| e.path()));
+    }
+    let mut worlds: Vec<_> = dirs
+        .into_iter()
+        .filter(|d| d.is_dir())
+        .filter_map(|dir| {
+            let modified = fs::metadata(&dir).and_then(|m| m.modified()).ok()?;
+            Some(SavedWorld { dir, modified })
+        })
+        .collect();
+    worlds.sort_by_key(|w| std::cmp::Reverse(w.modified));
+    worlds
+}
+
+/// 给新世界分配一个还不存在的存档目录。设了 `MW_NO_SAVE` 时不存档。
+pub fn new_world_dir() -> Option<PathBuf> {
     if env::var_os("MW_NO_SAVE").is_some() {
         return None;
     }
-    directory().ok().map(|d| d.join("voxel-world"))
+    let worlds = directory().ok()?.join("worlds");
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    (0..)
+        .map(|n| worlds.join(format!("world-{stamp}-{n}")))
+        .find(|d| !d.exists())
 }
 
-fn write(dir: PathBuf, name: &str, contents: &str) -> io::Result<()> {
-    fs::create_dir_all(&dir)?;
+fn write(dir: &Path, name: &str, contents: &str) -> io::Result<()> {
+    fs::create_dir_all(dir)?;
     let temp = dir.join(format!("{name}-{}.tmp", std::process::id()));
     let mut file = fs::File::create(&temp)?;
     file.write_all(contents.as_bytes())?;
@@ -35,16 +72,16 @@ fn write(dir: PathBuf, name: &str, contents: &str) -> io::Result<()> {
     fs::rename(temp, dir.join(format!("{name}.json")))
 }
 
-/// 体素世界里的玩家物品和游戏模式，放在体素世界存档目录里。没有存档目录时不存。
-pub fn save_voxel_player(text: &str) -> Result<(), String> {
-    match voxel_world_dir() {
+/// 玩家物品和游戏模式，放在该世界的存档目录里。没有存档目录时不存。
+pub fn save_voxel_player(world: Option<&Path>, text: &str) -> Result<(), String> {
+    match world {
         Some(dir) => write(dir, "player", text).map_err(|_| "保存背包失败".into()),
         None => Ok(()),
     }
 }
 
-pub fn load_voxel_player() -> Option<String> {
-    fs::read_to_string(voxel_world_dir()?.join("player.json")).ok()
+pub fn load_voxel_player(world: Option<&Path>) -> Option<String> {
+    fs::read_to_string(world?.join("player.json")).ok()
 }
 
 /// 设置文件缺失或损坏时返回默认值，并在后者时把原因交给调用方记录。

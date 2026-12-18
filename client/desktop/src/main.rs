@@ -53,7 +53,7 @@ fn run() -> Result<(), String> {
     if has("--smoke") {
         return smoke();
     }
-    if let Some(i) = args.iter().position(|v| v == "--voxel-snapshot") {
+    if let Some(i) = args.iter().position(|v| v == "--snapshot") {
         let path = args.get(i + 1).ok_or("请指定截图路径")?;
         return voxel_shot::run(Path::new(path), has("--compat"), has("--high"), 0.45);
     }

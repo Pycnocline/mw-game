@@ -53,7 +53,7 @@ jobs:
             echo "- 提交：${{ github.sha }}"
             echo "- 构建时间：$(date -u '+%Y-%m-%d %H:%M') UTC"
             echo
-            echo "下载对应系统的压缩包，解压后运行 start-voxel（体素世界）。文件正在上传，若下方暂无压缩包请几分钟后刷新。"
+            echo "下载对应系统的压缩包，解压后直接运行 mw-game。文件正在上传，若下方暂无压缩包请几分钟后刷新。"
             echo
             echo "最近提交："
             git log -n 15 --pretty='- %h %s' -- client crates assets
@@ -100,14 +100,14 @@ jobs:
             (cd client \
               && cargo build --release --locked -p mw-desktop --target aarch64-apple-darwin \
               && cargo build --release --locked -p mw-desktop --target x86_64-apple-darwin)
-            exe=client/target/mw-desktop-universal
+            exe=client/target/mw-game-universal
             lipo -create -output "$exe" \
-              client/target/aarch64-apple-darwin/release/mw-desktop \
-              client/target/x86_64-apple-darwin/release/mw-desktop
+              client/target/aarch64-apple-darwin/release/mw-game \
+              client/target/x86_64-apple-darwin/release/mw-game
             codesign --force --sign - "$exe"
           else
             (cd client && cargo build --release --locked -p mw-desktop)
-            exe=client/target/release/mw-desktop
+            exe=client/target/release/mw-game
             [ "$RUNNER_OS" = Windows ] && exe=$exe.exe
           fi
           "$exe" --smoke
@@ -120,18 +120,17 @@ jobs:
           cp tools/nightly/README-测试版.txt "$d/"
           echo "build $MW_BUILD commit ${GITHUB_SHA}" > "$d/BUILD.txt"
           if [ "$RUNNER_OS" = Windows ]; then
-            cp "$EXE" "$d/mw-desktop.exe"; cp tools/nightly/*.bat "$d/"
+            cp "$EXE" "$d/mw-game.exe"
             7z a -tzip "$d.zip" "./$d" > /dev/null
             echo "asset=$d.zip" >> "$GITHUB_ENV"
           elif [ "$RUNNER_OS" = macOS ]; then
-            cp "$EXE" "$d/mw-desktop"
-            cp tools/nightly/*.command "$d/"
-            chmod +x "$d"/*.command "$d/mw-desktop"
+            cp "$EXE" "$d/mw-game"
+            chmod +x "$d/mw-game"
             ditto -c -k --keepParent "$d" "$d.zip"
             echo "asset=$d.zip" >> "$GITHUB_ENV"
           else
-            cp "$EXE" "$d/mw-desktop"
-            cp tools/nightly/*.sh "$d/"
+            cp "$EXE" "$d/mw-game"
+            chmod +x "$d/mw-game"
             tar czf "$d.tar.gz" "$d"
             echo "asset=$d.tar.gz" >> "$GITHUB_ENV"
           fi

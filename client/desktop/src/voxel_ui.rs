@@ -10,8 +10,11 @@ use mw_play::{FrameOutput, VoxelGame};
 use mw_player::FrameInput;
 use mw_ui::UiAction;
 use mw_world::{BlockPos, BlockRegistry};
+use std::path::PathBuf;
 
 pub struct VoxelUi {
+    /// 玩家物品存放的世界目录。
+    world: Option<PathBuf>,
     pub ui: GameUi,
     /// 正在显示的机器窗口对应的位置。
     machine: Option<BlockPos>,
@@ -28,18 +31,25 @@ fn title(game: &VoxelGame, pos: BlockPos) -> String {
 }
 
 impl VoxelUi {
-    /// 读设置和上次的玩家物品；创造背包按体素世界的方块表生成。
+    /// 不绑定存档的界面（测试用）。
+    #[cfg(test)]
     pub fn new(game: &VoxelGame) -> Result<Self, String> {
+        Self::in_world(game, None)
+    }
+
+    /// 读设置和该世界上次的玩家物品；创造背包按体素世界的方块表生成。
+    pub fn in_world(game: &VoxelGame, world: Option<PathBuf>) -> Result<Self, String> {
         let (settings, _) = storage::load_settings();
         let mut ui = GameUi::new(settings)?;
         let kit = game.bindings().creative_kit(ui.items(), game.registry());
         ui.set_other_inventory(kit);
-        if let Some(text) = storage::load_voxel_player() {
+        if let Some(text) = storage::load_voxel_player(world.as_deref()) {
             if let Err(e) = ui.restore(&text) {
                 eprintln!("玩家物品读取失败，从空背包开始：{e}");
             }
         }
         Ok(Self {
+            world,
             ui,
             machine: None,
             chest: None,
@@ -48,7 +58,7 @@ impl VoxelUi {
     }
 
     pub fn save(&self) {
-        if let Err(e) = storage::save_voxel_player(&self.ui.snapshot()) {
+        if let Err(e) = storage::save_voxel_player(self.world.as_deref(), &self.ui.snapshot()) {
             eprintln!("{e}");
         }
     }

@@ -4,7 +4,7 @@
     <key>CFBundleIdentifier</key>
     <string>game.mw.desktop</string>
     <key>CFBundleExecutable</key>
-    <string>mw-desktop</string>
+    <string>mw-game</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleName</key>

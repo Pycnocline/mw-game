@@ -61,7 +61,11 @@ impl Play {
                 }
             }
             UiAction::SaveGame => self.save(),
-            UiAction::QuitToTitle | UiAction::ExitGame => {
+            UiAction::QuitToTitle => {
+                self.save();
+                self.leave = true;
+            }
+            UiAction::ExitGame => {
                 self.save();
                 events.exit();
             }
