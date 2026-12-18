@@ -1,4 +1,4 @@
-//! 截图：F2（可改键）下一帧把整个画面（含界面）存成 PNG，聊天栏提示路径。
+//! 截图：F2（可改键）把当前帧（含界面）复制出来，后台写成 PNG，聊天栏提示路径。画面不重渲染，主线程不等待。
 
 use super::Play;
 use mw_chat::Kind;
@@ -19,11 +19,17 @@ impl Play {
         }
     }
 
-    /// 截图画完后在聊天栏说明结果。
-    pub(super) fn shot_done(&mut self, path: &std::path::Path, ok: bool) {
-        if ok {
-            let text = format!("截图已保存：{}", path.display());
-            self.overlay.say(Kind::System, text);
+    /// 把已经写完或失败的截图告诉玩家。每帧调一次，不等显卡也不等磁盘；
+    /// 失败只在聊天栏说一句，游戏照常。
+    pub(super) fn report_shots(&mut self) {
+        for (path, result) in self.gpu.take_shots() {
+            match result {
+                Ok(()) => {
+                    let text = format!("截图已保存：{}", path.display());
+                    self.overlay.say(Kind::System, text);
+                }
+                Err(e) => self.overlay.say(Kind::Error, format!("截图失败：{e}")),
+            }
         }
     }
 }

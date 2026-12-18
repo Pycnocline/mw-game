@@ -114,6 +114,10 @@ impl Screen {
                 .find(|f| matches!(f, TextureFormat::Bgra8Unorm | TextureFormat::Rgba8Unorm))
                 .unwrap_or(config.format);
             config.format = format;
+            // Screenshots copy the drawn frame out of the surface texture.
+            if caps.usages.contains(TextureUsages::COPY_SRC) {
+                config.usage |= TextureUsages::COPY_SRC;
+            }
             modes = caps.present_modes;
             config.present_mode = pick_mode(true, &modes);
             s.configure(&device, &config);
@@ -185,6 +189,13 @@ impl Screen {
             surface,
             modes,
         })
+    }
+
+    /// Whether the window frame can be copied out for a screenshot.
+    pub fn can_copy_surface(&self) -> bool {
+        self.surface
+            .as_ref()
+            .is_some_and(|(_, c)| c.usage.contains(TextureUsages::COPY_SRC))
     }
 
     /// Switches between synchronised presentation and the fastest unsynchronised

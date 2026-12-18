@@ -30,6 +30,7 @@ pub struct Renderer {
     moving: Batch,
     hud: egui_wgpu::Renderer,
     voxel: Option<voxel::VoxelRenderer>,
+    shots: capture::Shots,
     /// Time of day, 0 = midnight, 0.5 = noon. Drives sky, fog and skylight.
     pub time_of_day: f32,
 }
@@ -41,6 +42,11 @@ impl Renderer {
         compat: bool,
     ) -> Result<Self, String> {
         Self::new(Screen::open(Some(target.into()), size, compat)?)
+    }
+
+    /// Screenshots finished or failed since the last call; never waits. Call once a frame.
+    pub fn take_shots(&mut self) -> Vec<(std::path::PathBuf, Result<(), String>)> {
+        self.shots.poll(&self.screen.device)
     }
 
     pub fn offscreen(size: [u32; 2], compat: bool) -> Result<Self, String> {
@@ -63,6 +69,7 @@ impl Renderer {
             mesh,
             hud,
             voxel: None,
+            shots: Default::default(),
             time_of_day: 0.45,
             revision: None,
             landscape: Batch::default(),
@@ -214,7 +221,13 @@ impl Renderer {
         let t0 = Instant::now();
         let present = s.acquire()?;
         let acquired = t0.elapsed();
-        let snapshot = file.map(|_| capture::texture(&s.device, s.size));
+        // Window frames are copied out once drawn; offscreen tools draw into their own texture.
+        let snapshot = file
+            .filter(|_| present.is_none())
+            .map(|_| capture::texture(&s.device, s.size, s.format));
+        let copy_out = self
+            .shots
+            .window_copy(file, present.is_some(), s.can_copy_surface());
         if let Some(texture) = snapshot
             .as_ref()
             .or_else(|| present.as_ref().map(|p| &p.texture))
@@ -254,6 +267,9 @@ impl Renderer {
                     .render(&mut pass.forget_lifetime(), &paint, &screen);
             }
             let hud = t2.elapsed();
+            let window = present.as_ref().filter(|_| copy_out).map(|p| &p.texture);
+            let readback =
+                capture::Shots::record(&s.device, &mut encoder, snapshot.as_ref(), window);
             let wrote = self.screen.timer.as_ref().is_some_and(|t| t.will_write());
             if let Some(t) = &mut self.screen.timer {
                 t.end(&mut encoder);
@@ -271,8 +287,9 @@ impl Renderer {
                 p.present();
             }
             self.times = DrawTimes::of([acquired, scene, hud, submit, t4.elapsed()]);
-            if let (Some(image), Some(path)) = (snapshot, file) {
-                capture::save(&s.device, &s.queue, &image, path)?;
+            if let (Some(readback), Some(path)) = (readback, file) {
+                let offscreen = snapshot.is_some();
+                self.shots.submitted(&s.device, readback, path, offscreen)?;
             }
         }
         for id in out.textures_delta.free {

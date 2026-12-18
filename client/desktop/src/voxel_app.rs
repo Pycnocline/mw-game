@@ -198,9 +198,7 @@ impl Play {
         let drawn = timed("render", || {
             self.gpu.draw(&frame, &ctx, full, shot.as_deref())
         });
-        if let Some(p) = &shot {
-            self.shot_done(p, drawn.is_ok());
-        }
+        self.report_shots();
         drawn?;
         crate::probe::gauges(stats.loaded, stats.live_meshes, self.gpu.gpu_ms());
         crate::probe::draw_times(self.gpu.draw_times());
