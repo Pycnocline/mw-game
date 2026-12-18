@@ -1342,6 +1342,21 @@
       "sway": true,
       "texture": "snow_tuft"
     },
+    "base:solar_panel_t1": {
+      "faces": {
+        "down": "solar_panel_t1_side",
+        "side": "solar_panel_t1_side",
+        "up": "solar_panel_t1_top"
+      },
+      "model": "faces",
+      "parts": {
+        "params": {
+          "side": "solar_panel_t1_side",
+          "top": "solar_panel_t1_top"
+        },
+        "template": "slab"
+      }
+    },
     "base:specialty_frost_moss": {
       "model": "cross",
       "render": "cutout",

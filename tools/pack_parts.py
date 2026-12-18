@@ -78,10 +78,17 @@ def _tag_plate():
     ]}
 
 
+def _slab():
+    """A thin slab (3/16 high) for panels: top texture on the lid, side texture elsewhere.
+    Params: top, side (texture names)."""
+    return {"boxes": [box((0, 0, 0), (16, 3, 16), {"all": p("side"), "up": p("top")})]}
+
+
 def templates():
     return {"format": 1, "templates": {
         **{f"conduit_{n}": {"params": CONDUIT_PARAMS, **_conduit(n)} for n in (1, 2, 3)},
         "machine": {"params": ["side", "top", "front"], **_machine()},
+        "slab": {"params": ["top", "side"], **_slab()},
         "tag_plate": {"params": ["lo", "hi", "icon", "edge"], "reserved": ["icon"], **_tag_plate()},
     }}
 
@@ -106,3 +113,7 @@ def tag_overlay(kind):
 
 def machine_parts(name):
     return {"template": "machine", "params": {"side": name + "_side", "top": name + "_top", "front": name + "_front"}}
+
+
+def slab_parts(top, side):
+    return {"template": "slab", "params": {"top": top, "side": side}}

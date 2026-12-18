@@ -1960,6 +1960,34 @@
         "front"
       ]
     },
+    "slab": {
+      "boxes": [
+        {
+          "faces": {
+            "all": {
+              "param": "side"
+            },
+            "up": {
+              "param": "top"
+            }
+          },
+          "from": [
+            0,
+            0,
+            0
+          ],
+          "to": [
+            16,
+            3,
+            16
+          ]
+        }
+      ],
+      "params": [
+        "top",
+        "side"
+      ]
+    },
     "tag_plate": {
       "core": [
         {
