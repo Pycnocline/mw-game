@@ -3,6 +3,7 @@
 //! 本模块只连接世界和 [`Factory`]。机器界面、背包和存档各有自己的包，
 //! 通过 [`Industry::with_machine`] 与 [`Dropped`] 这两个小接口交换数据。
 
+use crate::pipes::Pipes;
 use mw_content::Content;
 use mw_items::{builtin, ItemRegistry, RecipeRegistry};
 use mw_machine::{Dropped, Factory, Machine, Plant};
@@ -23,6 +24,7 @@ pub struct Industry {
     /// 游戏时间，毫秒。只按帧时间累加，不读墙钟。
     ms: u64,
     carry: f64,
+    pub(crate) pipes: Pipes,
 }
 
 impl Industry {
@@ -37,6 +39,7 @@ impl Industry {
         let chem = Content::load_chem(&items, &recipes, blocks).map_err(|e| e.0)?;
         content.install(&mut factory);
         chem.install(&mut factory);
+        let pipes = Pipes::new(&mut factory, items.len());
         Ok(Self {
             factory,
             content,
@@ -44,6 +47,7 @@ impl Industry {
             items,
             ms: 0,
             carry: 0.0,
+            pipes,
         })
     }
 

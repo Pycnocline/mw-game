@@ -253,8 +253,7 @@ impl VoxelGame {
         // 世界事件交给工厂，也就不会在队列里累积。
         let events = self.streamer.world_mut().drain_events();
         self.conduits.on_events(self.streamer.world(), &events);
-        self.vault.apply(self.streamer.world(), &events);
-        let mut drops = self.industry.apply(self.streamer.world(), &events);
+        let mut drops = self.apply_world_events(&events);
         self.industry.tick(self.streamer.world(), dt);
         if let Some(s) = survival.as_deref_mut() {
             drops = take_drops(s, drops);

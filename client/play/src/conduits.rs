@@ -26,6 +26,7 @@ pub struct Conduits {
     blocks: ConduitBlocks,
     tags: TagMap,
     looks: TagLooks,
+    changed: bool,
 }
 
 impl Conduits {
@@ -34,6 +35,7 @@ impl Conduits {
             blocks: ConduitBlocks::from_registry(registry),
             tags: TagMap::default(),
             looks: TagLooks::default(),
+            changed: false,
         }
     }
 
@@ -63,11 +65,18 @@ impl Conduits {
             world,
             blocks: &self.blocks,
         };
-        match action {
+        let n = match action {
             LabelerAction::Cell(p) => lab.tag_cell(&mut self.tags, *p, tag),
             LabelerAction::Line(path) => lab.tag_line(&mut self.tags, path, tag),
             LabelerAction::Network(p) => lab.tag_network(&mut self.tags, *p, tag),
-        }
+        };
+        self.changed |= n > 0;
+        n
+    }
+
+    /// 标签自上次取走以来变过没有。管线网络靠它决定要不要重建。
+    pub fn take_changed(&mut self) -> bool {
+        std::mem::take(&mut self.changed)
     }
 
     /// 界面选择器提交的一次选择：先登记标签的外观，再执行打标。
@@ -92,6 +101,7 @@ impl Conduits {
                     .block(pos)
                     .is_some_and(|b| self.blocks.get(b).is_some());
                 if !still_conduit {
+                    self.changed |= self.tags.tag_at(pos) != 0;
                     self.tags.remove(pos);
                 }
             }

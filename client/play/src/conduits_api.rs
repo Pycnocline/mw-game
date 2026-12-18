@@ -3,7 +3,8 @@
 use crate::conduits::{Conduits, LabelerAction};
 use crate::game::VoxelGame;
 use mw_logistics::tag_look::{LookError, TagLook};
-use mw_world::BlockPos;
+use mw_machine::Dropped;
+use mw_world::{BlockPos, WorldEvent};
 
 impl VoxelGame {
     /// 管线标签、标签外观与手持打标器。界面选择器和渲染器借它读写标签。
@@ -26,5 +27,13 @@ impl VoxelGame {
     /// 右键吸取光标下管线的标签。
     pub fn pick_tag(&self, p: BlockPos) -> Option<u16> {
         self.conduits.pick(self.streamer.world(), p)
+    }
+
+    /// 本帧的世界事件：保险库、机器、管线按顺序处理，返回要还给玩家的物品。
+    pub(crate) fn apply_world_events(&mut self, events: &[WorldEvent]) -> Vec<Dropped> {
+        let world = self.streamer.world();
+        self.vault.apply(world, events);
+        self.industry
+            .apply_with_pipes(world, &mut self.conduits, events)
     }
 }
