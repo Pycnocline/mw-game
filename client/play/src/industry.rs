@@ -7,7 +7,9 @@ use mw_content::Content;
 use mw_items::{builtin, ItemRegistry, RecipeRegistry};
 use mw_machine::{Dropped, Factory, Machine, Plant};
 use mw_power::{GreedyAllocator, Grid, GridSpec};
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, World, WorldEvent};
+use mw_world::{
+    BlockAccess, BlockId, BlockPos, BlockRegistry, ChunkPos, World, WorldEvent, CHUNK_SIZE,
+};
 
 /// 一个机器一次最多自动排的批数。
 const AUTO_BATCHES: u64 = 1_000;
@@ -49,8 +51,41 @@ impl Industry {
     }
 
     /// 世界事件交给工厂：新机器入账，拆掉的机器还出库存。
+    ///
+    /// 区块加载（读档、重新进入视野）时，里面已有的机器和发电设备当作刚放下，
+    /// 但位置上已经有的不重复建档，区块卸载时机器照常留在工厂里。
     pub fn apply(&mut self, world: &World, events: &[WorldEvent]) -> Vec<Dropped> {
-        self.factory.on_events(world, events)
+        let mut all = Vec::with_capacity(events.len());
+        for event in events {
+            all.push(*event);
+            if let WorldEvent::ChunkLoaded(c) = *event {
+                self.present_in(world, c, &mut all);
+            }
+        }
+        self.factory.on_events(world, &all)
+    }
+
+    fn present_in(&self, world: &World, chunk: ChunkPos, out: &mut Vec<WorldEvent>) {
+        let o = chunk.origin();
+        let f = &self.factory;
+        for x in 0..CHUNK_SIZE {
+            for y in 0..CHUNK_SIZE {
+                for z in 0..CHUNK_SIZE {
+                    let pos = o.offset([x, y, z]);
+                    let Some(id) = world.block(pos) else { continue };
+                    let known = f.machines.machine_at(pos).is_some()
+                        || f.power.source_at(pos).is_some()
+                        || f.power.store_at(pos).is_some();
+                    if !known && (f.machines.is_machine(id) || f.power.is_terminal(id)) {
+                        out.push(WorldEvent::BlockChanged {
+                            pos,
+                            old: BlockId(0),
+                            new: id,
+                        });
+                    }
+                }
+            }
+        }
     }
 
     /// 推进 `dt` 秒游戏时间。
@@ -174,6 +209,28 @@ mod tests {
             .sum();
         assert_eq!(back, 6);
         assert!(!ind.is_machine(at(2)));
+    }
+
+    #[test]
+    fn machines_already_in_a_loaded_chunk_get_entries_once() {
+        let mut reg = Registry::new();
+        register_machine_blocks(&mut reg).unwrap();
+        let mut ind = Industry::new(&reg).unwrap();
+        let mut world = World::new();
+        let mut chunk = Chunk::filled(AIR);
+        chunk.set(
+            BlockPos::new(2, 1, 1).local(),
+            reg.lookup("base:press").unwrap(),
+        );
+        world.insert_chunk(ChunkPos::new(0, 0, 0), chunk);
+        let events = world.drain_events();
+        ind.apply(&world, &events);
+        assert!(ind.is_machine(at(2)));
+        // 同一区块再次进入视野，机器和它的库存还是原来那台。
+        let key = ind.items().id("copper_ore").unwrap().0;
+        ind.with_machine(at(2), |m| m.input.insert(key, 3)).unwrap();
+        ind.apply(&world, &events);
+        assert_eq!(ind.with_machine(at(2), |m| m.input.count(key)), Some(3));
     }
 
     #[test]

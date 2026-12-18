@@ -13,239 +13,12 @@
       },
       "model": "faces",
       "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "assembler_side",
-              "up": "assembler_top"
-            },
-            "from": [
-              0,
-              0,
-              0
-            ],
-            "to": [
-              16,
-              2,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "down": "assembler_top",
-              "front": "assembler_front",
-              "side": "assembler_side",
-              "up": "assembler_top"
-            },
-            "from": [
-              1,
-              2,
-              1
-            ],
-            "to": [
-              15,
-              13,
-              15
-            ]
-          },
-          {
-            "faces": {
-              "all": "assembler_side",
-              "up": "assembler_top"
-            },
-            "from": [
-              0,
-              13,
-              0
-            ],
-            "to": [
-              16,
-              15,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "all": "assembler_top"
-            },
-            "from": [
-              2,
-              15,
-              2
-            ],
-            "to": [
-              14,
-              16,
-              14
-            ]
-          },
-          {
-            "faces": {
-              "all": "assembler_side",
-              "north": "assembler_front"
-            },
-            "from": [
-              3,
-              4,
-              0.5
-            ],
-            "to": [
-              13,
-              11,
-              1
-            ]
-          },
-          {
-            "faces": {
-              "all": "assembler_side"
-            },
-            "from": [
-              0,
-              2,
-              0
-            ],
-            "to": [
-              1,
-              13,
-              1
-            ]
-          },
-          {
-            "faces": {
-              "all": "assembler_side"
-            },
-            "from": [
-              0,
-              2,
-              15
-            ],
-            "to": [
-              1,
-              13,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "all": "assembler_side"
-            },
-            "from": [
-              15,
-              2,
-              0
-            ],
-            "to": [
-              16,
-              13,
-              1
-            ]
-          },
-          {
-            "faces": {
-              "all": "assembler_side"
-            },
-            "from": [
-              15,
-              2,
-              15
-            ],
-            "to": [
-              16,
-              13,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "all": "assembler_side"
-            },
-            "from": [
-              0.5,
-              4,
-              4
-            ],
-            "to": [
-              1,
-              5,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "assembler_side"
-            },
-            "from": [
-              15,
-              4,
-              4
-            ],
-            "to": [
-              15.5,
-              5,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "assembler_side"
-            },
-            "from": [
-              0.5,
-              6,
-              4
-            ],
-            "to": [
-              1,
-              7,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "assembler_side"
-            },
-            "from": [
-              15,
-              6,
-              4
-            ],
-            "to": [
-              15.5,
-              7,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "assembler_side"
-            },
-            "from": [
-              0.5,
-              8,
-              4
-            ],
-            "to": [
-              1,
-              9,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "assembler_side"
-            },
-            "from": [
-              15,
-              8,
-              4
-            ],
-            "to": [
-              15.5,
-              9,
-              12
-            ]
-          }
-        ]
+        "params": {
+          "front": "assembler_front",
+          "side": "assembler_side",
+          "top": "assembler_top"
+        },
+        "template": "machine"
       }
     },
     "base:basalt": {
@@ -267,239 +40,12 @@
       },
       "model": "faces",
       "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "battery_side",
-              "up": "battery_top"
-            },
-            "from": [
-              0,
-              0,
-              0
-            ],
-            "to": [
-              16,
-              2,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "down": "battery_top",
-              "front": "battery_front",
-              "side": "battery_side",
-              "up": "battery_top"
-            },
-            "from": [
-              1,
-              2,
-              1
-            ],
-            "to": [
-              15,
-              13,
-              15
-            ]
-          },
-          {
-            "faces": {
-              "all": "battery_side",
-              "up": "battery_top"
-            },
-            "from": [
-              0,
-              13,
-              0
-            ],
-            "to": [
-              16,
-              15,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "all": "battery_top"
-            },
-            "from": [
-              2,
-              15,
-              2
-            ],
-            "to": [
-              14,
-              16,
-              14
-            ]
-          },
-          {
-            "faces": {
-              "all": "battery_side",
-              "north": "battery_front"
-            },
-            "from": [
-              3,
-              4,
-              0.5
-            ],
-            "to": [
-              13,
-              11,
-              1
-            ]
-          },
-          {
-            "faces": {
-              "all": "battery_side"
-            },
-            "from": [
-              0,
-              2,
-              0
-            ],
-            "to": [
-              1,
-              13,
-              1
-            ]
-          },
-          {
-            "faces": {
-              "all": "battery_side"
-            },
-            "from": [
-              0,
-              2,
-              15
-            ],
-            "to": [
-              1,
-              13,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "all": "battery_side"
-            },
-            "from": [
-              15,
-              2,
-              0
-            ],
-            "to": [
-              16,
-              13,
-              1
-            ]
-          },
-          {
-            "faces": {
-              "all": "battery_side"
-            },
-            "from": [
-              15,
-              2,
-              15
-            ],
-            "to": [
-              16,
-              13,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "all": "battery_side"
-            },
-            "from": [
-              0.5,
-              4,
-              4
-            ],
-            "to": [
-              1,
-              5,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "battery_side"
-            },
-            "from": [
-              15,
-              4,
-              4
-            ],
-            "to": [
-              15.5,
-              5,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "battery_side"
-            },
-            "from": [
-              0.5,
-              6,
-              4
-            ],
-            "to": [
-              1,
-              7,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "battery_side"
-            },
-            "from": [
-              15,
-              6,
-              4
-            ],
-            "to": [
-              15.5,
-              7,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "battery_side"
-            },
-            "from": [
-              0.5,
-              8,
-              4
-            ],
-            "to": [
-              1,
-              9,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "battery_side"
-            },
-            "from": [
-              15,
-              8,
-              4
-            ],
-            "to": [
-              15.5,
-              9,
-              12
-            ]
-          }
-        ]
+        "params": {
+          "front": "battery_front",
+          "side": "battery_side",
+          "top": "battery_top"
+        },
+        "template": "machine"
       }
     },
     "base:bedrock": {
@@ -513,115 +59,19 @@
       "core": "cable_t0_core",
       "model": "connector",
       "parts": {
-        "arm": [
-          {
-            "faces": {
-              "all": "cable_t0_arm"
-            },
-            "from": [
-              11,
-              5,
-              5
-            ],
-            "to": [
-              16,
-              6.5,
-              6.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t0_arm"
-            },
-            "from": [
-              11,
-              5,
-              9.5
-            ],
-            "to": [
-              16,
-              6.5,
-              11.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t0_arm"
-            },
-            "from": [
-              11,
-              9.5,
-              5
-            ],
-            "to": [
-              16,
-              11.0,
-              6.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t0_arm"
-            },
-            "from": [
-              11,
-              9.5,
-              9.5
-            ],
-            "to": [
-              16,
-              11.0,
-              11.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t0_core"
-            },
-            "from": [
-              11,
-              7,
-              7
-            ],
-            "to": [
-              16,
-              9,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t0_arm"
-            },
-            "from": [
-              12,
-              4.5,
-              4.5
-            ],
-            "to": [
-              13,
-              11.5,
-              11.5
-            ]
-          }
-        ],
-        "core": [
-          {
-            "faces": {
-              "all": "cable_t0_core"
-            },
-            "from": [
-              5,
-              5,
-              5
-            ],
-            "to": [
-              11,
-              11,
-              11
-            ]
-          }
-        ]
+        "params": {
+          "bar": 6,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "cable_t0_core",
+          "hi": 11,
+          "hit": 10.0,
+          "lo": 5,
+          "lot": 6.0,
+          "rail": "cable_t0_arm",
+          "ring": "tube_ring_t0"
+        },
+        "template": "conduit_1"
       },
       "radius_px": 3
     },
@@ -630,115 +80,19 @@
       "core": "cable_t0_core",
       "model": "connector",
       "parts": {
-        "arm": [
-          {
-            "faces": {
-              "all": "cable_t0_arm"
-            },
-            "from": [
-              11,
-              5,
-              5
-            ],
-            "to": [
-              16,
-              6.5,
-              6.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t0_arm"
-            },
-            "from": [
-              11,
-              5,
-              9.5
-            ],
-            "to": [
-              16,
-              6.5,
-              11.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t0_arm"
-            },
-            "from": [
-              11,
-              9.5,
-              5
-            ],
-            "to": [
-              16,
-              11.0,
-              6.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t0_arm"
-            },
-            "from": [
-              11,
-              9.5,
-              9.5
-            ],
-            "to": [
-              16,
-              11.0,
-              11.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t0_core"
-            },
-            "from": [
-              11,
-              7,
-              7
-            ],
-            "to": [
-              16,
-              9,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t0_arm"
-            },
-            "from": [
-              12,
-              4.5,
-              4.5
-            ],
-            "to": [
-              13,
-              11.5,
-              11.5
-            ]
-          }
-        ],
-        "core": [
-          {
-            "faces": {
-              "all": "cable_t0_core"
-            },
-            "from": [
-              5,
-              5,
-              5
-            ],
-            "to": [
-              11,
-              11,
-              11
-            ]
-          }
-        ]
+        "params": {
+          "bar": 6,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "cable_t0_core",
+          "hi": 11,
+          "hit": 10.0,
+          "lo": 5,
+          "lot": 6.0,
+          "rail": "cable_t0_arm",
+          "ring": "tube_ring_t0"
+        },
+        "template": "conduit_1"
       },
       "radius_px": 3
     },
@@ -747,115 +101,19 @@
       "core": "cable_t1_core",
       "model": "connector",
       "parts": {
-        "arm": [
-          {
-            "faces": {
-              "all": "cable_t1_arm"
-            },
-            "from": [
-              11,
-              5,
-              5
-            ],
-            "to": [
-              16,
-              6.5,
-              6.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t1_arm"
-            },
-            "from": [
-              11,
-              5,
-              9.5
-            ],
-            "to": [
-              16,
-              6.5,
-              11.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t1_arm"
-            },
-            "from": [
-              11,
-              9.5,
-              5
-            ],
-            "to": [
-              16,
-              11.0,
-              6.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t1_arm"
-            },
-            "from": [
-              11,
-              9.5,
-              9.5
-            ],
-            "to": [
-              16,
-              11.0,
-              11.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t1_core"
-            },
-            "from": [
-              11,
-              7,
-              7
-            ],
-            "to": [
-              16,
-              9,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t1_arm"
-            },
-            "from": [
-              12,
-              4.5,
-              4.5
-            ],
-            "to": [
-              13,
-              11.5,
-              11.5
-            ]
-          }
-        ],
-        "core": [
-          {
-            "faces": {
-              "all": "cable_t1_core"
-            },
-            "from": [
-              5,
-              5,
-              5
-            ],
-            "to": [
-              11,
-              11,
-              11
-            ]
-          }
-        ]
+        "params": {
+          "bar": 6.5,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "cable_t1_core",
+          "hi": 11,
+          "hit": 10.0,
+          "lo": 5,
+          "lot": 6.0,
+          "rail": "cable_t1_arm",
+          "ring": "tube_ring_t1"
+        },
+        "template": "conduit_1"
       },
       "radius_px": 3
     },
@@ -864,115 +122,19 @@
       "core": "cable_t2_core",
       "model": "connector",
       "parts": {
-        "arm": [
-          {
-            "faces": {
-              "all": "cable_t2_arm"
-            },
-            "from": [
-              11,
-              5,
-              5
-            ],
-            "to": [
-              16,
-              6.5,
-              6.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t2_arm"
-            },
-            "from": [
-              11,
-              5,
-              9.5
-            ],
-            "to": [
-              16,
-              6.5,
-              11.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t2_arm"
-            },
-            "from": [
-              11,
-              9.5,
-              5
-            ],
-            "to": [
-              16,
-              11.0,
-              6.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t2_arm"
-            },
-            "from": [
-              11,
-              9.5,
-              9.5
-            ],
-            "to": [
-              16,
-              11.0,
-              11.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t2_core"
-            },
-            "from": [
-              11,
-              7,
-              7
-            ],
-            "to": [
-              16,
-              9,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t2_arm"
-            },
-            "from": [
-              12,
-              4.5,
-              4.5
-            ],
-            "to": [
-              13,
-              11.5,
-              11.5
-            ]
-          }
-        ],
-        "core": [
-          {
-            "faces": {
-              "all": "cable_t2_core"
-            },
-            "from": [
-              5,
-              5,
-              5
-            ],
-            "to": [
-              11,
-              11,
-              11
-            ]
-          }
-        ]
+        "params": {
+          "bar": 7,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "cable_t2_core",
+          "hi": 11,
+          "hit": 9.5,
+          "lo": 5,
+          "lot": 6.5,
+          "rail": "cable_t2_arm",
+          "ring": "tube_ring_t2"
+        },
+        "template": "conduit_1"
       },
       "radius_px": 3
     },
@@ -981,115 +143,19 @@
       "core": "cable_t3_core",
       "model": "connector",
       "parts": {
-        "arm": [
-          {
-            "faces": {
-              "all": "cable_t3_arm"
-            },
-            "from": [
-              11,
-              5,
-              5
-            ],
-            "to": [
-              16,
-              6.5,
-              6.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t3_arm"
-            },
-            "from": [
-              11,
-              5,
-              9.5
-            ],
-            "to": [
-              16,
-              6.5,
-              11.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t3_arm"
-            },
-            "from": [
-              11,
-              9.5,
-              5
-            ],
-            "to": [
-              16,
-              11.0,
-              6.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t3_arm"
-            },
-            "from": [
-              11,
-              9.5,
-              9.5
-            ],
-            "to": [
-              16,
-              11.0,
-              11.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t3_core"
-            },
-            "from": [
-              11,
-              7,
-              7
-            ],
-            "to": [
-              16,
-              9,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t3_arm"
-            },
-            "from": [
-              12,
-              4.5,
-              4.5
-            ],
-            "to": [
-              13,
-              11.5,
-              11.5
-            ]
-          }
-        ],
-        "core": [
-          {
-            "faces": {
-              "all": "cable_t3_core"
-            },
-            "from": [
-              5,
-              5,
-              5
-            ],
-            "to": [
-              11,
-              11,
-              11
-            ]
-          }
-        ]
+        "params": {
+          "bar": 8,
+          "c0": 6.5,
+          "c1": 9.5,
+          "core": "cable_t3_core",
+          "hi": 11,
+          "hit": 9.5,
+          "lo": 5,
+          "lot": 6.5,
+          "rail": "cable_t3_arm",
+          "ring": "tube_ring_t3"
+        },
+        "template": "conduit_2"
       },
       "radius_px": 3
     },
@@ -1098,130 +164,19 @@
       "core": "cable_t4_core",
       "model": "connector",
       "parts": {
-        "arm": [
-          {
-            "faces": {
-              "all": "cable_t4_arm"
-            },
-            "from": [
-              11,
-              5,
-              5
-            ],
-            "to": [
-              16,
-              6.5,
-              6.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t4_arm"
-            },
-            "from": [
-              11,
-              5,
-              9.5
-            ],
-            "to": [
-              16,
-              6.5,
-              11.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t4_arm"
-            },
-            "from": [
-              11,
-              9.5,
-              5
-            ],
-            "to": [
-              16,
-              11.0,
-              6.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t4_arm"
-            },
-            "from": [
-              11,
-              9.5,
-              9.5
-            ],
-            "to": [
-              16,
-              11.0,
-              11.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t4_core"
-            },
-            "from": [
-              11,
-              7,
-              7
-            ],
-            "to": [
-              16,
-              9,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t4_arm"
-            },
-            "from": [
-              12,
-              4.5,
-              4.5
-            ],
-            "to": [
-              13,
-              11.5,
-              11.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t4_arm"
-            },
-            "from": [
-              14,
-              4.5,
-              4.5
-            ],
-            "to": [
-              15,
-              11.5,
-              11.5
-            ]
-          }
-        ],
-        "core": [
-          {
-            "faces": {
-              "all": "cable_t4_core"
-            },
-            "from": [
-              5,
-              5,
-              5
-            ],
-            "to": [
-              11,
-              11,
-              11
-            ]
-          }
-        ]
+        "params": {
+          "bar": 8.5,
+          "c0": 6.5,
+          "c1": 9.5,
+          "core": "cable_t4_core",
+          "hi": 11,
+          "hit": 9.5,
+          "lo": 5,
+          "lot": 6.5,
+          "rail": "cable_t4_arm",
+          "ring": "tube_ring_t4"
+        },
+        "template": "conduit_2"
       },
       "radius_px": 3
     },
@@ -1230,130 +185,19 @@
       "core": "cable_t5_core",
       "model": "connector",
       "parts": {
-        "arm": [
-          {
-            "faces": {
-              "all": "cable_t5_arm"
-            },
-            "from": [
-              11,
-              5,
-              5
-            ],
-            "to": [
-              16,
-              6.5,
-              6.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t5_arm"
-            },
-            "from": [
-              11,
-              5,
-              9.5
-            ],
-            "to": [
-              16,
-              6.5,
-              11.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t5_arm"
-            },
-            "from": [
-              11,
-              9.5,
-              5
-            ],
-            "to": [
-              16,
-              11.0,
-              6.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t5_arm"
-            },
-            "from": [
-              11,
-              9.5,
-              9.5
-            ],
-            "to": [
-              16,
-              11.0,
-              11.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t5_core"
-            },
-            "from": [
-              11,
-              7,
-              7
-            ],
-            "to": [
-              16,
-              9,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t5_arm"
-            },
-            "from": [
-              12,
-              4.5,
-              4.5
-            ],
-            "to": [
-              13,
-              11.5,
-              11.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t5_arm"
-            },
-            "from": [
-              14,
-              4.5,
-              4.5
-            ],
-            "to": [
-              15,
-              11.5,
-              11.5
-            ]
-          }
-        ],
-        "core": [
-          {
-            "faces": {
-              "all": "cable_t5_core"
-            },
-            "from": [
-              5,
-              5,
-              5
-            ],
-            "to": [
-              11,
-              11,
-              11
-            ]
-          }
-        ]
+        "params": {
+          "bar": 9.5,
+          "c0": 6.5,
+          "c1": 9.5,
+          "core": "cable_t5_core",
+          "hi": 11,
+          "hit": 9.0,
+          "lo": 5,
+          "lot": 7.0,
+          "rail": "cable_t5_arm",
+          "ring": "tube_ring_t5"
+        },
+        "template": "conduit_2"
       },
       "radius_px": 3
     },
@@ -1362,130 +206,19 @@
       "core": "cable_t6_core",
       "model": "connector",
       "parts": {
-        "arm": [
-          {
-            "faces": {
-              "all": "cable_t6_arm"
-            },
-            "from": [
-              11,
-              5,
-              5
-            ],
-            "to": [
-              16,
-              6.5,
-              6.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t6_arm"
-            },
-            "from": [
-              11,
-              5,
-              9.5
-            ],
-            "to": [
-              16,
-              6.5,
-              11.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t6_arm"
-            },
-            "from": [
-              11,
-              9.5,
-              5
-            ],
-            "to": [
-              16,
-              11.0,
-              6.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t6_arm"
-            },
-            "from": [
-              11,
-              9.5,
-              9.5
-            ],
-            "to": [
-              16,
-              11.0,
-              11.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t6_core"
-            },
-            "from": [
-              11,
-              7,
-              7
-            ],
-            "to": [
-              16,
-              9,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t6_arm"
-            },
-            "from": [
-              12,
-              4.5,
-              4.5
-            ],
-            "to": [
-              13,
-              11.5,
-              11.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t6_arm"
-            },
-            "from": [
-              14,
-              4.5,
-              4.5
-            ],
-            "to": [
-              15,
-              11.5,
-              11.5
-            ]
-          }
-        ],
-        "core": [
-          {
-            "faces": {
-              "all": "cable_t6_core"
-            },
-            "from": [
-              5,
-              5,
-              5
-            ],
-            "to": [
-              11,
-              11,
-              11
-            ]
-          }
-        ]
+        "params": {
+          "bar": 10,
+          "c0": 6.0,
+          "c1": 10.0,
+          "core": "cable_t6_core",
+          "hi": 11,
+          "hit": 9.0,
+          "lo": 5,
+          "lot": 7.0,
+          "rail": "cable_t6_arm",
+          "ring": "tube_ring_t6"
+        },
+        "template": "conduit_3"
       },
       "radius_px": 3
     },
@@ -1494,130 +227,19 @@
       "core": "cable_t7_core",
       "model": "connector",
       "parts": {
-        "arm": [
-          {
-            "faces": {
-              "all": "cable_t7_arm"
-            },
-            "from": [
-              11,
-              5,
-              5
-            ],
-            "to": [
-              16,
-              6.5,
-              6.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t7_arm"
-            },
-            "from": [
-              11,
-              5,
-              9.5
-            ],
-            "to": [
-              16,
-              6.5,
-              11.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t7_arm"
-            },
-            "from": [
-              11,
-              9.5,
-              5
-            ],
-            "to": [
-              16,
-              11.0,
-              6.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t7_arm"
-            },
-            "from": [
-              11,
-              9.5,
-              9.5
-            ],
-            "to": [
-              16,
-              11.0,
-              11.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t7_core"
-            },
-            "from": [
-              11,
-              7,
-              7
-            ],
-            "to": [
-              16,
-              9,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t7_arm"
-            },
-            "from": [
-              12,
-              4.5,
-              4.5
-            ],
-            "to": [
-              13,
-              11.5,
-              11.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t7_arm"
-            },
-            "from": [
-              14,
-              4.5,
-              4.5
-            ],
-            "to": [
-              15,
-              11.5,
-              11.5
-            ]
-          }
-        ],
-        "core": [
-          {
-            "faces": {
-              "all": "cable_t7_core"
-            },
-            "from": [
-              5,
-              5,
-              5
-            ],
-            "to": [
-              11,
-              11,
-              11
-            ]
-          }
-        ]
+        "params": {
+          "bar": 11,
+          "c0": 6.0,
+          "c1": 10.0,
+          "core": "cable_t7_core",
+          "hi": 11,
+          "hit": 9.0,
+          "lo": 5,
+          "lot": 7.0,
+          "rail": "cable_t7_arm",
+          "ring": "tube_ring_t7"
+        },
+        "template": "conduit_3"
       },
       "radius_px": 3
     },
@@ -1643,239 +265,12 @@
       },
       "model": "faces",
       "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "crusher_side",
-              "up": "crusher_top"
-            },
-            "from": [
-              0,
-              0,
-              0
-            ],
-            "to": [
-              16,
-              2,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "down": "crusher_top",
-              "front": "crusher_front",
-              "side": "crusher_side",
-              "up": "crusher_top"
-            },
-            "from": [
-              1,
-              2,
-              1
-            ],
-            "to": [
-              15,
-              13,
-              15
-            ]
-          },
-          {
-            "faces": {
-              "all": "crusher_side",
-              "up": "crusher_top"
-            },
-            "from": [
-              0,
-              13,
-              0
-            ],
-            "to": [
-              16,
-              15,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "all": "crusher_top"
-            },
-            "from": [
-              2,
-              15,
-              2
-            ],
-            "to": [
-              14,
-              16,
-              14
-            ]
-          },
-          {
-            "faces": {
-              "all": "crusher_side",
-              "north": "crusher_front"
-            },
-            "from": [
-              3,
-              4,
-              0.5
-            ],
-            "to": [
-              13,
-              11,
-              1
-            ]
-          },
-          {
-            "faces": {
-              "all": "crusher_side"
-            },
-            "from": [
-              0,
-              2,
-              0
-            ],
-            "to": [
-              1,
-              13,
-              1
-            ]
-          },
-          {
-            "faces": {
-              "all": "crusher_side"
-            },
-            "from": [
-              0,
-              2,
-              15
-            ],
-            "to": [
-              1,
-              13,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "all": "crusher_side"
-            },
-            "from": [
-              15,
-              2,
-              0
-            ],
-            "to": [
-              16,
-              13,
-              1
-            ]
-          },
-          {
-            "faces": {
-              "all": "crusher_side"
-            },
-            "from": [
-              15,
-              2,
-              15
-            ],
-            "to": [
-              16,
-              13,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "all": "crusher_side"
-            },
-            "from": [
-              0.5,
-              4,
-              4
-            ],
-            "to": [
-              1,
-              5,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "crusher_side"
-            },
-            "from": [
-              15,
-              4,
-              4
-            ],
-            "to": [
-              15.5,
-              5,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "crusher_side"
-            },
-            "from": [
-              0.5,
-              6,
-              4
-            ],
-            "to": [
-              1,
-              7,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "crusher_side"
-            },
-            "from": [
-              15,
-              6,
-              4
-            ],
-            "to": [
-              15.5,
-              7,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "crusher_side"
-            },
-            "from": [
-              0.5,
-              8,
-              4
-            ],
-            "to": [
-              1,
-              9,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "crusher_side"
-            },
-            "from": [
-              15,
-              8,
-              4
-            ],
-            "to": [
-              15.5,
-              9,
-              12
-            ]
-          }
-        ]
+        "params": {
+          "front": "crusher_front",
+          "side": "crusher_side",
+          "top": "crusher_top"
+        },
+        "template": "machine"
       }
     },
     "base:dirt": {
@@ -1889,115 +284,19 @@
       "core": "fluid_pipe_t0_core",
       "model": "connector",
       "parts": {
-        "arm": [
-          {
-            "faces": {
-              "all": "fluid_pipe_t0_arm"
-            },
-            "from": [
-              12,
-              4,
-              4
-            ],
-            "to": [
-              16,
-              5.5,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t0_arm"
-            },
-            "from": [
-              12,
-              4,
-              10.5
-            ],
-            "to": [
-              16,
-              5.5,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t0_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              4
-            ],
-            "to": [
-              16,
-              12.0,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t0_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              10.5
-            ],
-            "to": [
-              16,
-              12.0,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t0_core"
-            },
-            "from": [
-              12,
-              7,
-              7
-            ],
-            "to": [
-              16,
-              9,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t0_arm"
-            },
-            "from": [
-              13,
-              3.5,
-              3.5
-            ],
-            "to": [
-              14,
-              12.5,
-              12.5
-            ]
-          }
-        ],
-        "core": [
-          {
-            "faces": {
-              "all": "fluid_pipe_t0_core"
-            },
-            "from": [
-              4,
-              4,
-              4
-            ],
-            "to": [
-              12,
-              12,
-              12
-            ]
-          }
-        ]
+        "params": {
+          "bar": 5,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "fluid_pipe_t0_core",
+          "hi": 12,
+          "hit": 11.0,
+          "lo": 4,
+          "lot": 5.0,
+          "rail": "fluid_pipe_t0_arm",
+          "ring": "tube_ring_t0"
+        },
+        "template": "conduit_1"
       },
       "radius_px": 4
     },
@@ -2006,115 +305,19 @@
       "core": "fluid_pipe_t0_core",
       "model": "connector",
       "parts": {
-        "arm": [
-          {
-            "faces": {
-              "all": "fluid_pipe_t0_arm"
-            },
-            "from": [
-              12,
-              4,
-              4
-            ],
-            "to": [
-              16,
-              5.5,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t0_arm"
-            },
-            "from": [
-              12,
-              4,
-              10.5
-            ],
-            "to": [
-              16,
-              5.5,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t0_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              4
-            ],
-            "to": [
-              16,
-              12.0,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t0_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              10.5
-            ],
-            "to": [
-              16,
-              12.0,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t0_core"
-            },
-            "from": [
-              12,
-              7,
-              7
-            ],
-            "to": [
-              16,
-              9,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t0_arm"
-            },
-            "from": [
-              13,
-              3.5,
-              3.5
-            ],
-            "to": [
-              14,
-              12.5,
-              12.5
-            ]
-          }
-        ],
-        "core": [
-          {
-            "faces": {
-              "all": "fluid_pipe_t0_core"
-            },
-            "from": [
-              4,
-              4,
-              4
-            ],
-            "to": [
-              12,
-              12,
-              12
-            ]
-          }
-        ]
+        "params": {
+          "bar": 5,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "fluid_pipe_t0_core",
+          "hi": 12,
+          "hit": 11.0,
+          "lo": 4,
+          "lot": 5.0,
+          "rail": "fluid_pipe_t0_arm",
+          "ring": "tube_ring_t0"
+        },
+        "template": "conduit_1"
       },
       "radius_px": 4
     },
@@ -2123,115 +326,19 @@
       "core": "fluid_pipe_t1_core",
       "model": "connector",
       "parts": {
-        "arm": [
-          {
-            "faces": {
-              "all": "fluid_pipe_t1_arm"
-            },
-            "from": [
-              12,
-              4,
-              4
-            ],
-            "to": [
-              16,
-              5.5,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t1_arm"
-            },
-            "from": [
-              12,
-              4,
-              10.5
-            ],
-            "to": [
-              16,
-              5.5,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t1_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              4
-            ],
-            "to": [
-              16,
-              12.0,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t1_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              10.5
-            ],
-            "to": [
-              16,
-              12.0,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t1_core"
-            },
-            "from": [
-              12,
-              7,
-              7
-            ],
-            "to": [
-              16,
-              9,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t1_arm"
-            },
-            "from": [
-              13,
-              3.5,
-              3.5
-            ],
-            "to": [
-              14,
-              12.5,
-              12.5
-            ]
-          }
-        ],
-        "core": [
-          {
-            "faces": {
-              "all": "fluid_pipe_t1_core"
-            },
-            "from": [
-              4,
-              4,
-              4
-            ],
-            "to": [
-              12,
-              12,
-              12
-            ]
-          }
-        ]
+        "params": {
+          "bar": 5.5,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "fluid_pipe_t1_core",
+          "hi": 12,
+          "hit": 11.0,
+          "lo": 4,
+          "lot": 5.0,
+          "rail": "fluid_pipe_t1_arm",
+          "ring": "tube_ring_t1"
+        },
+        "template": "conduit_1"
       },
       "radius_px": 4
     },
@@ -2240,115 +347,19 @@
       "core": "fluid_pipe_t2_core",
       "model": "connector",
       "parts": {
-        "arm": [
-          {
-            "faces": {
-              "all": "fluid_pipe_t2_arm"
-            },
-            "from": [
-              12,
-              4,
-              4
-            ],
-            "to": [
-              16,
-              5.5,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t2_arm"
-            },
-            "from": [
-              12,
-              4,
-              10.5
-            ],
-            "to": [
-              16,
-              5.5,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t2_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              4
-            ],
-            "to": [
-              16,
-              12.0,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t2_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              10.5
-            ],
-            "to": [
-              16,
-              12.0,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t2_core"
-            },
-            "from": [
-              12,
-              7,
-              7
-            ],
-            "to": [
-              16,
-              9,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t2_arm"
-            },
-            "from": [
-              13,
-              3.5,
-              3.5
-            ],
-            "to": [
-              14,
-              12.5,
-              12.5
-            ]
-          }
-        ],
-        "core": [
-          {
-            "faces": {
-              "all": "fluid_pipe_t2_core"
-            },
-            "from": [
-              4,
-              4,
-              4
-            ],
-            "to": [
-              12,
-              12,
-              12
-            ]
-          }
-        ]
+        "params": {
+          "bar": 6,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "fluid_pipe_t2_core",
+          "hi": 12,
+          "hit": 10.5,
+          "lo": 4,
+          "lot": 5.5,
+          "rail": "fluid_pipe_t2_arm",
+          "ring": "tube_ring_t2"
+        },
+        "template": "conduit_1"
       },
       "radius_px": 4
     },
@@ -2357,115 +368,19 @@
       "core": "fluid_pipe_t3_core",
       "model": "connector",
       "parts": {
-        "arm": [
-          {
-            "faces": {
-              "all": "fluid_pipe_t3_arm"
-            },
-            "from": [
-              12,
-              4,
-              4
-            ],
-            "to": [
-              16,
-              5.5,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t3_arm"
-            },
-            "from": [
-              12,
-              4,
-              10.5
-            ],
-            "to": [
-              16,
-              5.5,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t3_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              4
-            ],
-            "to": [
-              16,
-              12.0,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t3_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              10.5
-            ],
-            "to": [
-              16,
-              12.0,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t3_core"
-            },
-            "from": [
-              12,
-              7,
-              7
-            ],
-            "to": [
-              16,
-              9,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t3_arm"
-            },
-            "from": [
-              13,
-              3.5,
-              3.5
-            ],
-            "to": [
-              14,
-              12.5,
-              12.5
-            ]
-          }
-        ],
-        "core": [
-          {
-            "faces": {
-              "all": "fluid_pipe_t3_core"
-            },
-            "from": [
-              4,
-              4,
-              4
-            ],
-            "to": [
-              12,
-              12,
-              12
-            ]
-          }
-        ]
+        "params": {
+          "bar": 7,
+          "c0": 6.5,
+          "c1": 9.5,
+          "core": "fluid_pipe_t3_core",
+          "hi": 12,
+          "hit": 10.5,
+          "lo": 4,
+          "lot": 5.5,
+          "rail": "fluid_pipe_t3_arm",
+          "ring": "tube_ring_t3"
+        },
+        "template": "conduit_2"
       },
       "radius_px": 4
     },
@@ -2474,130 +389,19 @@
       "core": "fluid_pipe_t4_core",
       "model": "connector",
       "parts": {
-        "arm": [
-          {
-            "faces": {
-              "all": "fluid_pipe_t4_arm"
-            },
-            "from": [
-              12,
-              4,
-              4
-            ],
-            "to": [
-              16,
-              5.5,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t4_arm"
-            },
-            "from": [
-              12,
-              4,
-              10.5
-            ],
-            "to": [
-              16,
-              5.5,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t4_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              4
-            ],
-            "to": [
-              16,
-              12.0,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t4_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              10.5
-            ],
-            "to": [
-              16,
-              12.0,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t4_core"
-            },
-            "from": [
-              12,
-              7,
-              7
-            ],
-            "to": [
-              16,
-              9,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t4_arm"
-            },
-            "from": [
-              13,
-              3.5,
-              3.5
-            ],
-            "to": [
-              14,
-              12.5,
-              12.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t4_arm"
-            },
-            "from": [
-              15,
-              3.5,
-              3.5
-            ],
-            "to": [
-              16,
-              12.5,
-              12.5
-            ]
-          }
-        ],
-        "core": [
-          {
-            "faces": {
-              "all": "fluid_pipe_t4_core"
-            },
-            "from": [
-              4,
-              4,
-              4
-            ],
-            "to": [
-              12,
-              12,
-              12
-            ]
-          }
-        ]
+        "params": {
+          "bar": 7.5,
+          "c0": 6.5,
+          "c1": 9.5,
+          "core": "fluid_pipe_t4_core",
+          "hi": 12,
+          "hit": 10.5,
+          "lo": 4,
+          "lot": 5.5,
+          "rail": "fluid_pipe_t4_arm",
+          "ring": "tube_ring_t4"
+        },
+        "template": "conduit_2"
       },
       "radius_px": 4
     },
@@ -2606,130 +410,19 @@
       "core": "fluid_pipe_t5_core",
       "model": "connector",
       "parts": {
-        "arm": [
-          {
-            "faces": {
-              "all": "fluid_pipe_t5_arm"
-            },
-            "from": [
-              12,
-              4,
-              4
-            ],
-            "to": [
-              16,
-              5.5,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t5_arm"
-            },
-            "from": [
-              12,
-              4,
-              10.5
-            ],
-            "to": [
-              16,
-              5.5,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t5_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              4
-            ],
-            "to": [
-              16,
-              12.0,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t5_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              10.5
-            ],
-            "to": [
-              16,
-              12.0,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t5_core"
-            },
-            "from": [
-              12,
-              7,
-              7
-            ],
-            "to": [
-              16,
-              9,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t5_arm"
-            },
-            "from": [
-              13,
-              3.5,
-              3.5
-            ],
-            "to": [
-              14,
-              12.5,
-              12.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t5_arm"
-            },
-            "from": [
-              15,
-              3.5,
-              3.5
-            ],
-            "to": [
-              16,
-              12.5,
-              12.5
-            ]
-          }
-        ],
-        "core": [
-          {
-            "faces": {
-              "all": "fluid_pipe_t5_core"
-            },
-            "from": [
-              4,
-              4,
-              4
-            ],
-            "to": [
-              12,
-              12,
-              12
-            ]
-          }
-        ]
+        "params": {
+          "bar": 8.5,
+          "c0": 6.5,
+          "c1": 9.5,
+          "core": "fluid_pipe_t5_core",
+          "hi": 12,
+          "hit": 10.0,
+          "lo": 4,
+          "lot": 6.0,
+          "rail": "fluid_pipe_t5_arm",
+          "ring": "tube_ring_t5"
+        },
+        "template": "conduit_2"
       },
       "radius_px": 4
     },
@@ -2738,130 +431,19 @@
       "core": "fluid_pipe_t6_core",
       "model": "connector",
       "parts": {
-        "arm": [
-          {
-            "faces": {
-              "all": "fluid_pipe_t6_arm"
-            },
-            "from": [
-              12,
-              4,
-              4
-            ],
-            "to": [
-              16,
-              5.5,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t6_arm"
-            },
-            "from": [
-              12,
-              4,
-              10.5
-            ],
-            "to": [
-              16,
-              5.5,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t6_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              4
-            ],
-            "to": [
-              16,
-              12.0,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t6_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              10.5
-            ],
-            "to": [
-              16,
-              12.0,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t6_core"
-            },
-            "from": [
-              12,
-              7,
-              7
-            ],
-            "to": [
-              16,
-              9,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t6_arm"
-            },
-            "from": [
-              13,
-              3.5,
-              3.5
-            ],
-            "to": [
-              14,
-              12.5,
-              12.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t6_arm"
-            },
-            "from": [
-              15,
-              3.5,
-              3.5
-            ],
-            "to": [
-              16,
-              12.5,
-              12.5
-            ]
-          }
-        ],
-        "core": [
-          {
-            "faces": {
-              "all": "fluid_pipe_t6_core"
-            },
-            "from": [
-              4,
-              4,
-              4
-            ],
-            "to": [
-              12,
-              12,
-              12
-            ]
-          }
-        ]
+        "params": {
+          "bar": 9,
+          "c0": 6.0,
+          "c1": 10.0,
+          "core": "fluid_pipe_t6_core",
+          "hi": 12,
+          "hit": 10.0,
+          "lo": 4,
+          "lot": 6.0,
+          "rail": "fluid_pipe_t6_arm",
+          "ring": "tube_ring_t6"
+        },
+        "template": "conduit_3"
       },
       "radius_px": 4
     },
@@ -2870,130 +452,19 @@
       "core": "fluid_pipe_t7_core",
       "model": "connector",
       "parts": {
-        "arm": [
-          {
-            "faces": {
-              "all": "fluid_pipe_t7_arm"
-            },
-            "from": [
-              12,
-              4,
-              4
-            ],
-            "to": [
-              16,
-              5.5,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t7_arm"
-            },
-            "from": [
-              12,
-              4,
-              10.5
-            ],
-            "to": [
-              16,
-              5.5,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t7_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              4
-            ],
-            "to": [
-              16,
-              12.0,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t7_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              10.5
-            ],
-            "to": [
-              16,
-              12.0,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t7_core"
-            },
-            "from": [
-              12,
-              7,
-              7
-            ],
-            "to": [
-              16,
-              9,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t7_arm"
-            },
-            "from": [
-              13,
-              3.5,
-              3.5
-            ],
-            "to": [
-              14,
-              12.5,
-              12.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "fluid_pipe_t7_arm"
-            },
-            "from": [
-              15,
-              3.5,
-              3.5
-            ],
-            "to": [
-              16,
-              12.5,
-              12.5
-            ]
-          }
-        ],
-        "core": [
-          {
-            "faces": {
-              "all": "fluid_pipe_t7_core"
-            },
-            "from": [
-              4,
-              4,
-              4
-            ],
-            "to": [
-              12,
-              12,
-              12
-            ]
-          }
-        ]
+        "params": {
+          "bar": 10,
+          "c0": 6.0,
+          "c1": 10.0,
+          "core": "fluid_pipe_t7_core",
+          "hi": 12,
+          "hit": 10.0,
+          "lo": 4,
+          "lot": 6.0,
+          "rail": "fluid_pipe_t7_arm",
+          "ring": "tube_ring_t7"
+        },
+        "template": "conduit_3"
       },
       "radius_px": 4
     },
@@ -3023,239 +494,12 @@
       },
       "model": "faces",
       "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "generator_side",
-              "up": "generator_top"
-            },
-            "from": [
-              0,
-              0,
-              0
-            ],
-            "to": [
-              16,
-              2,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "down": "generator_top",
-              "front": "generator_front",
-              "side": "generator_side",
-              "up": "generator_top"
-            },
-            "from": [
-              1,
-              2,
-              1
-            ],
-            "to": [
-              15,
-              13,
-              15
-            ]
-          },
-          {
-            "faces": {
-              "all": "generator_side",
-              "up": "generator_top"
-            },
-            "from": [
-              0,
-              13,
-              0
-            ],
-            "to": [
-              16,
-              15,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "all": "generator_top"
-            },
-            "from": [
-              2,
-              15,
-              2
-            ],
-            "to": [
-              14,
-              16,
-              14
-            ]
-          },
-          {
-            "faces": {
-              "all": "generator_side",
-              "north": "generator_front"
-            },
-            "from": [
-              3,
-              4,
-              0.5
-            ],
-            "to": [
-              13,
-              11,
-              1
-            ]
-          },
-          {
-            "faces": {
-              "all": "generator_side"
-            },
-            "from": [
-              0,
-              2,
-              0
-            ],
-            "to": [
-              1,
-              13,
-              1
-            ]
-          },
-          {
-            "faces": {
-              "all": "generator_side"
-            },
-            "from": [
-              0,
-              2,
-              15
-            ],
-            "to": [
-              1,
-              13,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "all": "generator_side"
-            },
-            "from": [
-              15,
-              2,
-              0
-            ],
-            "to": [
-              16,
-              13,
-              1
-            ]
-          },
-          {
-            "faces": {
-              "all": "generator_side"
-            },
-            "from": [
-              15,
-              2,
-              15
-            ],
-            "to": [
-              16,
-              13,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "all": "generator_side"
-            },
-            "from": [
-              0.5,
-              4,
-              4
-            ],
-            "to": [
-              1,
-              5,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "generator_side"
-            },
-            "from": [
-              15,
-              4,
-              4
-            ],
-            "to": [
-              15.5,
-              5,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "generator_side"
-            },
-            "from": [
-              0.5,
-              6,
-              4
-            ],
-            "to": [
-              1,
-              7,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "generator_side"
-            },
-            "from": [
-              15,
-              6,
-              4
-            ],
-            "to": [
-              15.5,
-              7,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "generator_side"
-            },
-            "from": [
-              0.5,
-              8,
-              4
-            ],
-            "to": [
-              1,
-              9,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "generator_side"
-            },
-            "from": [
-              15,
-              8,
-              4
-            ],
-            "to": [
-              15.5,
-              9,
-              12
-            ]
-          }
-        ]
+        "params": {
+          "front": "generator_front",
+          "side": "generator_side",
+          "top": "generator_top"
+        },
+        "template": "machine"
       }
     },
     "base:glass": {
@@ -3425,115 +669,19 @@
       "core": "pipe_t0_core",
       "model": "connector",
       "parts": {
-        "arm": [
-          {
-            "faces": {
-              "all": "pipe_t0_arm"
-            },
-            "from": [
-              12,
-              4,
-              4
-            ],
-            "to": [
-              16,
-              5.5,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t0_arm"
-            },
-            "from": [
-              12,
-              4,
-              10.5
-            ],
-            "to": [
-              16,
-              5.5,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t0_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              4
-            ],
-            "to": [
-              16,
-              12.0,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t0_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              10.5
-            ],
-            "to": [
-              16,
-              12.0,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t0_core"
-            },
-            "from": [
-              12,
-              7,
-              7
-            ],
-            "to": [
-              16,
-              9,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t0_arm"
-            },
-            "from": [
-              13,
-              3.5,
-              3.5
-            ],
-            "to": [
-              14,
-              12.5,
-              12.5
-            ]
-          }
-        ],
-        "core": [
-          {
-            "faces": {
-              "all": "pipe_t0_core"
-            },
-            "from": [
-              4,
-              4,
-              4
-            ],
-            "to": [
-              12,
-              12,
-              12
-            ]
-          }
-        ]
+        "params": {
+          "bar": 5,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "pipe_t0_core",
+          "hi": 12,
+          "hit": 11.0,
+          "lo": 4,
+          "lot": 5.0,
+          "rail": "pipe_t0_arm",
+          "ring": "tube_ring_t0"
+        },
+        "template": "conduit_1"
       },
       "radius_px": 4
     },
@@ -3542,115 +690,19 @@
       "core": "pipe_t0_core",
       "model": "connector",
       "parts": {
-        "arm": [
-          {
-            "faces": {
-              "all": "pipe_t0_arm"
-            },
-            "from": [
-              12,
-              4,
-              4
-            ],
-            "to": [
-              16,
-              5.5,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t0_arm"
-            },
-            "from": [
-              12,
-              4,
-              10.5
-            ],
-            "to": [
-              16,
-              5.5,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t0_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              4
-            ],
-            "to": [
-              16,
-              12.0,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t0_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              10.5
-            ],
-            "to": [
-              16,
-              12.0,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t0_core"
-            },
-            "from": [
-              12,
-              7,
-              7
-            ],
-            "to": [
-              16,
-              9,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t0_arm"
-            },
-            "from": [
-              13,
-              3.5,
-              3.5
-            ],
-            "to": [
-              14,
-              12.5,
-              12.5
-            ]
-          }
-        ],
-        "core": [
-          {
-            "faces": {
-              "all": "pipe_t0_core"
-            },
-            "from": [
-              4,
-              4,
-              4
-            ],
-            "to": [
-              12,
-              12,
-              12
-            ]
-          }
-        ]
+        "params": {
+          "bar": 5,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "pipe_t0_core",
+          "hi": 12,
+          "hit": 11.0,
+          "lo": 4,
+          "lot": 5.0,
+          "rail": "pipe_t0_arm",
+          "ring": "tube_ring_t0"
+        },
+        "template": "conduit_1"
       },
       "radius_px": 4
     },
@@ -3659,115 +711,19 @@
       "core": "pipe_t1_core",
       "model": "connector",
       "parts": {
-        "arm": [
-          {
-            "faces": {
-              "all": "pipe_t1_arm"
-            },
-            "from": [
-              12,
-              4,
-              4
-            ],
-            "to": [
-              16,
-              5.5,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t1_arm"
-            },
-            "from": [
-              12,
-              4,
-              10.5
-            ],
-            "to": [
-              16,
-              5.5,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t1_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              4
-            ],
-            "to": [
-              16,
-              12.0,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t1_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              10.5
-            ],
-            "to": [
-              16,
-              12.0,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t1_core"
-            },
-            "from": [
-              12,
-              7,
-              7
-            ],
-            "to": [
-              16,
-              9,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t1_arm"
-            },
-            "from": [
-              13,
-              3.5,
-              3.5
-            ],
-            "to": [
-              14,
-              12.5,
-              12.5
-            ]
-          }
-        ],
-        "core": [
-          {
-            "faces": {
-              "all": "pipe_t1_core"
-            },
-            "from": [
-              4,
-              4,
-              4
-            ],
-            "to": [
-              12,
-              12,
-              12
-            ]
-          }
-        ]
+        "params": {
+          "bar": 5.5,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "pipe_t1_core",
+          "hi": 12,
+          "hit": 11.0,
+          "lo": 4,
+          "lot": 5.0,
+          "rail": "pipe_t1_arm",
+          "ring": "tube_ring_t1"
+        },
+        "template": "conduit_1"
       },
       "radius_px": 4
     },
@@ -3776,115 +732,19 @@
       "core": "pipe_t2_core",
       "model": "connector",
       "parts": {
-        "arm": [
-          {
-            "faces": {
-              "all": "pipe_t2_arm"
-            },
-            "from": [
-              12,
-              4,
-              4
-            ],
-            "to": [
-              16,
-              5.5,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t2_arm"
-            },
-            "from": [
-              12,
-              4,
-              10.5
-            ],
-            "to": [
-              16,
-              5.5,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t2_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              4
-            ],
-            "to": [
-              16,
-              12.0,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t2_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              10.5
-            ],
-            "to": [
-              16,
-              12.0,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t2_core"
-            },
-            "from": [
-              12,
-              7,
-              7
-            ],
-            "to": [
-              16,
-              9,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t2_arm"
-            },
-            "from": [
-              13,
-              3.5,
-              3.5
-            ],
-            "to": [
-              14,
-              12.5,
-              12.5
-            ]
-          }
-        ],
-        "core": [
-          {
-            "faces": {
-              "all": "pipe_t2_core"
-            },
-            "from": [
-              4,
-              4,
-              4
-            ],
-            "to": [
-              12,
-              12,
-              12
-            ]
-          }
-        ]
+        "params": {
+          "bar": 6,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "pipe_t2_core",
+          "hi": 12,
+          "hit": 10.5,
+          "lo": 4,
+          "lot": 5.5,
+          "rail": "pipe_t2_arm",
+          "ring": "tube_ring_t2"
+        },
+        "template": "conduit_1"
       },
       "radius_px": 4
     },
@@ -3893,115 +753,19 @@
       "core": "pipe_t3_core",
       "model": "connector",
       "parts": {
-        "arm": [
-          {
-            "faces": {
-              "all": "pipe_t3_arm"
-            },
-            "from": [
-              12,
-              4,
-              4
-            ],
-            "to": [
-              16,
-              5.5,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t3_arm"
-            },
-            "from": [
-              12,
-              4,
-              10.5
-            ],
-            "to": [
-              16,
-              5.5,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t3_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              4
-            ],
-            "to": [
-              16,
-              12.0,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t3_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              10.5
-            ],
-            "to": [
-              16,
-              12.0,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t3_core"
-            },
-            "from": [
-              12,
-              7,
-              7
-            ],
-            "to": [
-              16,
-              9,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t3_arm"
-            },
-            "from": [
-              13,
-              3.5,
-              3.5
-            ],
-            "to": [
-              14,
-              12.5,
-              12.5
-            ]
-          }
-        ],
-        "core": [
-          {
-            "faces": {
-              "all": "pipe_t3_core"
-            },
-            "from": [
-              4,
-              4,
-              4
-            ],
-            "to": [
-              12,
-              12,
-              12
-            ]
-          }
-        ]
+        "params": {
+          "bar": 7,
+          "c0": 6.5,
+          "c1": 9.5,
+          "core": "pipe_t3_core",
+          "hi": 12,
+          "hit": 10.5,
+          "lo": 4,
+          "lot": 5.5,
+          "rail": "pipe_t3_arm",
+          "ring": "tube_ring_t3"
+        },
+        "template": "conduit_2"
       },
       "radius_px": 4
     },
@@ -4010,130 +774,19 @@
       "core": "pipe_t4_core",
       "model": "connector",
       "parts": {
-        "arm": [
-          {
-            "faces": {
-              "all": "pipe_t4_arm"
-            },
-            "from": [
-              12,
-              4,
-              4
-            ],
-            "to": [
-              16,
-              5.5,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t4_arm"
-            },
-            "from": [
-              12,
-              4,
-              10.5
-            ],
-            "to": [
-              16,
-              5.5,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t4_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              4
-            ],
-            "to": [
-              16,
-              12.0,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t4_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              10.5
-            ],
-            "to": [
-              16,
-              12.0,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t4_core"
-            },
-            "from": [
-              12,
-              7,
-              7
-            ],
-            "to": [
-              16,
-              9,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t4_arm"
-            },
-            "from": [
-              13,
-              3.5,
-              3.5
-            ],
-            "to": [
-              14,
-              12.5,
-              12.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t4_arm"
-            },
-            "from": [
-              15,
-              3.5,
-              3.5
-            ],
-            "to": [
-              16,
-              12.5,
-              12.5
-            ]
-          }
-        ],
-        "core": [
-          {
-            "faces": {
-              "all": "pipe_t4_core"
-            },
-            "from": [
-              4,
-              4,
-              4
-            ],
-            "to": [
-              12,
-              12,
-              12
-            ]
-          }
-        ]
+        "params": {
+          "bar": 7.5,
+          "c0": 6.5,
+          "c1": 9.5,
+          "core": "pipe_t4_core",
+          "hi": 12,
+          "hit": 10.5,
+          "lo": 4,
+          "lot": 5.5,
+          "rail": "pipe_t4_arm",
+          "ring": "tube_ring_t4"
+        },
+        "template": "conduit_2"
       },
       "radius_px": 4
     },
@@ -4142,130 +795,19 @@
       "core": "pipe_t5_core",
       "model": "connector",
       "parts": {
-        "arm": [
-          {
-            "faces": {
-              "all": "pipe_t5_arm"
-            },
-            "from": [
-              12,
-              4,
-              4
-            ],
-            "to": [
-              16,
-              5.5,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t5_arm"
-            },
-            "from": [
-              12,
-              4,
-              10.5
-            ],
-            "to": [
-              16,
-              5.5,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t5_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              4
-            ],
-            "to": [
-              16,
-              12.0,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t5_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              10.5
-            ],
-            "to": [
-              16,
-              12.0,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t5_core"
-            },
-            "from": [
-              12,
-              7,
-              7
-            ],
-            "to": [
-              16,
-              9,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t5_arm"
-            },
-            "from": [
-              13,
-              3.5,
-              3.5
-            ],
-            "to": [
-              14,
-              12.5,
-              12.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t5_arm"
-            },
-            "from": [
-              15,
-              3.5,
-              3.5
-            ],
-            "to": [
-              16,
-              12.5,
-              12.5
-            ]
-          }
-        ],
-        "core": [
-          {
-            "faces": {
-              "all": "pipe_t5_core"
-            },
-            "from": [
-              4,
-              4,
-              4
-            ],
-            "to": [
-              12,
-              12,
-              12
-            ]
-          }
-        ]
+        "params": {
+          "bar": 8.5,
+          "c0": 6.5,
+          "c1": 9.5,
+          "core": "pipe_t5_core",
+          "hi": 12,
+          "hit": 10.0,
+          "lo": 4,
+          "lot": 6.0,
+          "rail": "pipe_t5_arm",
+          "ring": "tube_ring_t5"
+        },
+        "template": "conduit_2"
       },
       "radius_px": 4
     },
@@ -4274,130 +816,19 @@
       "core": "pipe_t6_core",
       "model": "connector",
       "parts": {
-        "arm": [
-          {
-            "faces": {
-              "all": "pipe_t6_arm"
-            },
-            "from": [
-              12,
-              4,
-              4
-            ],
-            "to": [
-              16,
-              5.5,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t6_arm"
-            },
-            "from": [
-              12,
-              4,
-              10.5
-            ],
-            "to": [
-              16,
-              5.5,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t6_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              4
-            ],
-            "to": [
-              16,
-              12.0,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t6_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              10.5
-            ],
-            "to": [
-              16,
-              12.0,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t6_core"
-            },
-            "from": [
-              12,
-              7,
-              7
-            ],
-            "to": [
-              16,
-              9,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t6_arm"
-            },
-            "from": [
-              13,
-              3.5,
-              3.5
-            ],
-            "to": [
-              14,
-              12.5,
-              12.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t6_arm"
-            },
-            "from": [
-              15,
-              3.5,
-              3.5
-            ],
-            "to": [
-              16,
-              12.5,
-              12.5
-            ]
-          }
-        ],
-        "core": [
-          {
-            "faces": {
-              "all": "pipe_t6_core"
-            },
-            "from": [
-              4,
-              4,
-              4
-            ],
-            "to": [
-              12,
-              12,
-              12
-            ]
-          }
-        ]
+        "params": {
+          "bar": 9,
+          "c0": 6.0,
+          "c1": 10.0,
+          "core": "pipe_t6_core",
+          "hi": 12,
+          "hit": 10.0,
+          "lo": 4,
+          "lot": 6.0,
+          "rail": "pipe_t6_arm",
+          "ring": "tube_ring_t6"
+        },
+        "template": "conduit_3"
       },
       "radius_px": 4
     },
@@ -4406,130 +837,19 @@
       "core": "pipe_t7_core",
       "model": "connector",
       "parts": {
-        "arm": [
-          {
-            "faces": {
-              "all": "pipe_t7_arm"
-            },
-            "from": [
-              12,
-              4,
-              4
-            ],
-            "to": [
-              16,
-              5.5,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t7_arm"
-            },
-            "from": [
-              12,
-              4,
-              10.5
-            ],
-            "to": [
-              16,
-              5.5,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t7_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              4
-            ],
-            "to": [
-              16,
-              12.0,
-              5.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t7_arm"
-            },
-            "from": [
-              12,
-              10.5,
-              10.5
-            ],
-            "to": [
-              16,
-              12.0,
-              12.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t7_core"
-            },
-            "from": [
-              12,
-              7,
-              7
-            ],
-            "to": [
-              16,
-              9,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t7_arm"
-            },
-            "from": [
-              13,
-              3.5,
-              3.5
-            ],
-            "to": [
-              14,
-              12.5,
-              12.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "pipe_t7_arm"
-            },
-            "from": [
-              15,
-              3.5,
-              3.5
-            ],
-            "to": [
-              16,
-              12.5,
-              12.5
-            ]
-          }
-        ],
-        "core": [
-          {
-            "faces": {
-              "all": "pipe_t7_core"
-            },
-            "from": [
-              4,
-              4,
-              4
-            ],
-            "to": [
-              12,
-              12,
-              12
-            ]
-          }
-        ]
+        "params": {
+          "bar": 10,
+          "c0": 6.0,
+          "c1": 10.0,
+          "core": "pipe_t7_core",
+          "hi": 12,
+          "hit": 10.0,
+          "lo": 4,
+          "lot": 6.0,
+          "rail": "pipe_t7_arm",
+          "ring": "tube_ring_t7"
+        },
+        "template": "conduit_3"
       },
       "radius_px": 4
     },
@@ -4558,239 +878,12 @@
       },
       "model": "faces",
       "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "press_side",
-              "up": "press_top"
-            },
-            "from": [
-              0,
-              0,
-              0
-            ],
-            "to": [
-              16,
-              2,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "down": "press_top",
-              "front": "press_front",
-              "side": "press_side",
-              "up": "press_top"
-            },
-            "from": [
-              1,
-              2,
-              1
-            ],
-            "to": [
-              15,
-              13,
-              15
-            ]
-          },
-          {
-            "faces": {
-              "all": "press_side",
-              "up": "press_top"
-            },
-            "from": [
-              0,
-              13,
-              0
-            ],
-            "to": [
-              16,
-              15,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "all": "press_top"
-            },
-            "from": [
-              2,
-              15,
-              2
-            ],
-            "to": [
-              14,
-              16,
-              14
-            ]
-          },
-          {
-            "faces": {
-              "all": "press_side",
-              "north": "press_front"
-            },
-            "from": [
-              3,
-              4,
-              0.5
-            ],
-            "to": [
-              13,
-              11,
-              1
-            ]
-          },
-          {
-            "faces": {
-              "all": "press_side"
-            },
-            "from": [
-              0,
-              2,
-              0
-            ],
-            "to": [
-              1,
-              13,
-              1
-            ]
-          },
-          {
-            "faces": {
-              "all": "press_side"
-            },
-            "from": [
-              0,
-              2,
-              15
-            ],
-            "to": [
-              1,
-              13,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "all": "press_side"
-            },
-            "from": [
-              15,
-              2,
-              0
-            ],
-            "to": [
-              16,
-              13,
-              1
-            ]
-          },
-          {
-            "faces": {
-              "all": "press_side"
-            },
-            "from": [
-              15,
-              2,
-              15
-            ],
-            "to": [
-              16,
-              13,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "all": "press_side"
-            },
-            "from": [
-              0.5,
-              4,
-              4
-            ],
-            "to": [
-              1,
-              5,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "press_side"
-            },
-            "from": [
-              15,
-              4,
-              4
-            ],
-            "to": [
-              15.5,
-              5,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "press_side"
-            },
-            "from": [
-              0.5,
-              6,
-              4
-            ],
-            "to": [
-              1,
-              7,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "press_side"
-            },
-            "from": [
-              15,
-              6,
-              4
-            ],
-            "to": [
-              15.5,
-              7,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "press_side"
-            },
-            "from": [
-              0.5,
-              8,
-              4
-            ],
-            "to": [
-              1,
-              9,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "press_side"
-            },
-            "from": [
-              15,
-              8,
-              4
-            ],
-            "to": [
-              15.5,
-              9,
-              12
-            ]
-          }
-        ]
+        "params": {
+          "front": "press_front",
+          "side": "press_side",
+          "top": "press_top"
+        },
+        "template": "machine"
       }
     },
     "base:red_sand": {
@@ -5529,239 +1622,12 @@
       },
       "model": "faces",
       "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "warehouse_side",
-              "up": "warehouse_top"
-            },
-            "from": [
-              0,
-              0,
-              0
-            ],
-            "to": [
-              16,
-              2,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "down": "warehouse_top",
-              "front": "warehouse_front",
-              "side": "warehouse_side",
-              "up": "warehouse_top"
-            },
-            "from": [
-              1,
-              2,
-              1
-            ],
-            "to": [
-              15,
-              13,
-              15
-            ]
-          },
-          {
-            "faces": {
-              "all": "warehouse_side",
-              "up": "warehouse_top"
-            },
-            "from": [
-              0,
-              13,
-              0
-            ],
-            "to": [
-              16,
-              15,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "all": "warehouse_top"
-            },
-            "from": [
-              2,
-              15,
-              2
-            ],
-            "to": [
-              14,
-              16,
-              14
-            ]
-          },
-          {
-            "faces": {
-              "all": "warehouse_side",
-              "north": "warehouse_front"
-            },
-            "from": [
-              3,
-              4,
-              0.5
-            ],
-            "to": [
-              13,
-              11,
-              1
-            ]
-          },
-          {
-            "faces": {
-              "all": "warehouse_side"
-            },
-            "from": [
-              0,
-              2,
-              0
-            ],
-            "to": [
-              1,
-              13,
-              1
-            ]
-          },
-          {
-            "faces": {
-              "all": "warehouse_side"
-            },
-            "from": [
-              0,
-              2,
-              15
-            ],
-            "to": [
-              1,
-              13,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "all": "warehouse_side"
-            },
-            "from": [
-              15,
-              2,
-              0
-            ],
-            "to": [
-              16,
-              13,
-              1
-            ]
-          },
-          {
-            "faces": {
-              "all": "warehouse_side"
-            },
-            "from": [
-              15,
-              2,
-              15
-            ],
-            "to": [
-              16,
-              13,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "all": "warehouse_side"
-            },
-            "from": [
-              0.5,
-              4,
-              4
-            ],
-            "to": [
-              1,
-              5,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "warehouse_side"
-            },
-            "from": [
-              15,
-              4,
-              4
-            ],
-            "to": [
-              15.5,
-              5,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "warehouse_side"
-            },
-            "from": [
-              0.5,
-              6,
-              4
-            ],
-            "to": [
-              1,
-              7,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "warehouse_side"
-            },
-            "from": [
-              15,
-              6,
-              4
-            ],
-            "to": [
-              15.5,
-              7,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "warehouse_side"
-            },
-            "from": [
-              0.5,
-              8,
-              4
-            ],
-            "to": [
-              1,
-              9,
-              12
-            ]
-          },
-          {
-            "faces": {
-              "all": "warehouse_side"
-            },
-            "from": [
-              15,
-              8,
-              4
-            ],
-            "to": [
-              15.5,
-              9,
-              12
-            ]
-          }
-        ]
+        "params": {
+          "front": "warehouse_front",
+          "side": "warehouse_side",
+          "top": "warehouse_top"
+        },
+        "template": "machine"
       }
     },
     "base:water": {
@@ -5777,115 +1643,19 @@
       "core": "cable_t0_core",
       "model": "connector",
       "parts": {
-        "arm": [
-          {
-            "faces": {
-              "all": "cable_t0_arm"
-            },
-            "from": [
-              11,
-              5,
-              5
-            ],
-            "to": [
-              16,
-              6.5,
-              6.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t0_arm"
-            },
-            "from": [
-              11,
-              5,
-              9.5
-            ],
-            "to": [
-              16,
-              6.5,
-              11.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t0_arm"
-            },
-            "from": [
-              11,
-              9.5,
-              5
-            ],
-            "to": [
-              16,
-              11.0,
-              6.5
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t0_arm"
-            },
-            "from": [
-              11,
-              9.5,
-              9.5
-            ],
-            "to": [
-              16,
-              11.0,
-              11.0
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t0_core"
-            },
-            "from": [
-              11,
-              7,
-              7
-            ],
-            "to": [
-              16,
-              9,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "cable_t0_arm"
-            },
-            "from": [
-              12,
-              4.5,
-              4.5
-            ],
-            "to": [
-              13,
-              11.5,
-              11.5
-            ]
-          }
-        ],
-        "core": [
-          {
-            "faces": {
-              "all": "cable_t0_core"
-            },
-            "from": [
-              5,
-              5,
-              5
-            ],
-            "to": [
-              11,
-              11,
-              11
-            ]
-          }
-        ]
+        "params": {
+          "bar": 6,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "cable_t0_core",
+          "hi": 11,
+          "hit": 10.0,
+          "lo": 5,
+          "lot": 6.0,
+          "rail": "cable_t0_arm",
+          "ring": "tube_ring_t0"
+        },
+        "template": "conduit_1"
       },
       "radius_px": 3
     },

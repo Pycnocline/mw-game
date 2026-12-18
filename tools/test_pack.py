@@ -101,22 +101,35 @@ class PackTests(unittest.TestCase):
                 icon = COMMITTED / "textures" / "item" / (item["key"] + ".png")
                 self.assertTrue(icon.is_file(), item["key"])
 
-    def test_parts_models_are_within_limits_and_validated(self):
+    def test_parts_templates_expand_within_limits_and_tiers_differ(self):
         blocks = json.loads((COMMITTED / "blocks.json").read_text(encoding="utf-8"))["blocks"]
+        tpls = json.loads((COMMITTED / "models" / "templates.json").read_text(encoding="utf-8"))["templates"]
         tubes = [k for k in blocks if "_t" in k and "parts" in blocks[k]]
         self.assertEqual(len(tubes), 24)
+        sizes = set()
         for k in tubes:
-            self.assertLessEqual(len(blocks[k]["parts"]["core"]), 8)
-            self.assertLessEqual(len(blocks[k]["parts"]["arm"]), 8)
+            errors = []
+            out = check_pack.expand(k, blocks[k]["parts"], tpls, errors)
+            self.assertEqual(errors, [], k)
+            sizes.add(len(out["arm"]))
+        self.assertEqual(sizes, {6, 7, 8})  # collar count grows with the tier
+        a0 = check_pack.expand("a", blocks["base:cable_t0"]["parts"], tpls, [])["arm"][0]
+        a7 = check_pack.expand("b", blocks["base:cable_t7"]["parts"], tpls, [])["arm"][0]
+        self.assertEqual(a0["to"][1] - a0["from"][1], 1.0)  # rail thickness by tier
+        self.assertEqual(a7["to"][1] - a7["from"][1], 2.0)
         for m in ("generator", "press", "assembler", "warehouse", "crusher", "battery"):
-            self.assertLessEqual(len(blocks["base:" + m]["parts"]["boxes"]), 32)
-        # higher tiers carry more collar rings, so tiers differ in silhouette
-        self.assertGreater(len(blocks["base:cable_t7"]["parts"]["arm"]), len(blocks["base:cable_t0"]["parts"]["arm"]))
-        bad = {"base:x": {"model": "faces", "faces": {"all": "stone"},
-                          "parts": {"boxes": [{"from": [0, 0, 0], "to": [17, 4, 4], "faces": {"all": "stone"}}]}}}
-        errors = []
-        check_pack.check_parts(COMMITTED, "base:x", bad["base:x"]["parts"], 16, errors)
-        self.assertTrue(errors)
+            self.assertLessEqual(len(check_pack.expand(m, blocks["base:" + m]["parts"], tpls, [])["boxes"]), 32)
+
+    def test_parts_validation_rejects_bad_geometry_and_params(self):
+        tpls = {"t": {"params": ["x"], "boxes": [
+            {"from": [0, 0, 0], "to": [{"param": "x", "add": 9}, 4, 4], "faces": {"all": "stone"}}]}}
+        for parts, text in (({"template": "t", "params": {"x": 8}}, "outside"),
+                            ({"template": "t", "params": {}}, "params must be"),
+                            ({"template": "nope", "params": {}}, "unknown parts template"),
+                            ({"boxes": [{"from": [0, 0, 0], "to": [4.25, 4, 4], "faces": {"all": "stone"}}]}, "multiples of 0.5")):
+            errors = []
+            check_pack.check_parts(COMMITTED, "base:x", parts, 16, errors, tpls)
+            self.assertTrue(any(text in e for e in errors), (parts, errors))
 
     def test_ramp_derivation_matches_hand_computed_values(self):
         import pack_compose

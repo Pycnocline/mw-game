@@ -3,10 +3,16 @@
 //!
 //! 规则依据 `docs/design/logistics/storage-network.md` 与 `fluid-network.md`。
 
+pub mod card;
 pub mod channels;
+pub mod engine;
 pub mod federation;
+pub mod job;
 pub mod media;
+pub mod plan;
 pub mod power;
+pub mod processor;
+pub mod restock;
 mod routing;
 pub mod vault;
 

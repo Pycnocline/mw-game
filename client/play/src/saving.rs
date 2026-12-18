@@ -1,0 +1,145 @@
+//! 一局游戏的存档：新建或读取世界、卸载区块写回、定时落盘。
+//!
+//! 只存玩家改过的区块和元数据（种子、出生点、保底点、玩家位置），其余区块读档后
+//! 由种子重新生成。没有存档目录时整个模块不起作用，世界只存在于内存。
+
+use glam::Vec3;
+use mw_save::{ChunkStore, DirStore, SavedSource, WorldMeta};
+use mw_world::{Chunk, ChunkPos, ChunkSource, Registry};
+use mw_worldgen::guarantee::GuaranteePreset;
+use mw_worldgen::{
+    decode_overrides, encode_overrides, new_world, restore_world, Palette, SpawnPreset, WorldGen,
+};
+use std::path::PathBuf;
+use std::sync::Arc;
+
+/// 自动存档间隔，秒。
+const AUTOSAVE_SECONDS: f32 = 30.;
+
+type Source = SavedSource<WorldGen, DirStore>;
+
+pub struct Saving {
+    source: Arc<Source>,
+    since: f32,
+}
+
+/// 起局所需：区块来源、玩家脚底位置，以及存档（有存档目录时）。
+pub struct Opened {
+    pub source: Arc<dyn ChunkSource + Send + Sync>,
+    pub feet: Vec3,
+    pub saving: Option<Saving>,
+}
+
+fn parse_vec(text: &str) -> Option<Vec3> {
+    let v: Vec<f32> = text.split(' ').filter_map(|t| t.parse().ok()).collect();
+    <[f32; 3]>::try_from(v).ok().map(Vec3::from)
+}
+
+/// 新开一局，或在 `dir` 里已有存档时接着玩。
+pub fn open(
+    dir: Option<PathBuf>,
+    seed: i64,
+    registry: &Registry,
+    palette: Palette,
+) -> Result<Opened, String> {
+    if let Some(d) = dir.as_ref().filter(|d| d.join("world.txt").exists()) {
+        let store = DirStore::open(d, registry).map_err(|e| e.to_string())?;
+        let meta = store.meta().clone();
+        let overrides = meta
+            .records
+            .get("overrides")
+            .and_then(|t| decode_overrides(t))
+            .ok_or("存档里的保底记录无法读取")?;
+        let spawn = meta.spawn.ok_or("存档里没有出生点")?;
+        let feet = meta
+            .records
+            .get("player")
+            .and_then(|t| parse_vec(t))
+            .unwrap_or_else(|| {
+                Vec3::new(
+                    spawn[0] as f32 + 0.5,
+                    spawn[1] as f32,
+                    spawn[2] as f32 + 0.5,
+                )
+            });
+        for line in store.missing_blocks() {
+            eprintln!("存档里的方块 {line} 当前不存在，读成空气");
+        }
+        let source = Arc::new(SavedSource::new(
+            restore_world(meta.seed, palette, overrides),
+            store,
+        ));
+        let saving = Some(Saving {
+            source: source.clone(),
+            since: 0.,
+        });
+        return Ok(Opened {
+            source,
+            feet,
+            saving,
+        });
+    }
+    let world = new_world(
+        seed,
+        palette,
+        &SpawnPreset::default(),
+        &GuaranteePreset::default(),
+    )
+    .map_err(|e| format!("找不到合适的出生点（试了 {} 个候选）", e.candidates))?;
+    let s = world.spawn;
+    let feet = Vec3::new(s.x as f32 + 0.5, s.y as f32 + 1.0, s.z as f32 + 0.5);
+    let saving = match dir {
+        Some(d) => {
+            let mut meta = WorldMeta {
+                seed,
+                spawn: Some([s.x, s.y, s.z]),
+                ..WorldMeta::default()
+            };
+            meta.records
+                .insert("overrides".into(), encode_overrides(&world.overrides));
+            let store = DirStore::create(d, registry, meta).map_err(|e| e.to_string())?;
+            let source = Arc::new(SavedSource::new(world.gen, store));
+            return Ok(Opened {
+                source: source.clone(),
+                feet,
+                saving: Some(Saving { source, since: 0. }),
+            });
+        }
+        None => None,
+    };
+    Ok(Opened {
+        source: Arc::new(world.gen),
+        feet,
+        saving,
+    })
+}
+
+impl Saving {
+    /// 被卸载的改动区块立刻交给存储，之后再读到的是改后的内容。
+    pub fn evicted(&self, list: Vec<(ChunkPos, Chunk)>) {
+        if !list.is_empty() {
+            self.source
+                .with_store(|s| list.iter().for_each(|(p, c)| s.put(*p, c)));
+        }
+    }
+
+    /// 累计时间，到了间隔返回 `true`。
+    pub fn due(&mut self, dt: f32) -> bool {
+        self.since += dt;
+        self.since >= AUTOSAVE_SECONDS
+    }
+
+    /// 写入仍在世界里的改动区块和玩家位置，并落盘。
+    pub fn save(&mut self, modified: Vec<(ChunkPos, Chunk)>, feet: Vec3) -> Result<(), String> {
+        self.since = 0.;
+        self.source.with_store(|s| {
+            modified.iter().for_each(|(p, c)| s.put(*p, c));
+            s.update_meta(|m| {
+                m.records
+                    .insert("player".into(), format!("{} {} {}", feet.x, feet.y, feet.z));
+            })
+            .and_then(|()| s.flush())
+            .map_err(|e| e.to_string())
+        })
+    }
+}

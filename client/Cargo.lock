@@ -1082,6 +1082,7 @@ dependencies = [
  "mw-machine",
  "mw-player",
  "mw-power",
+ "mw-save",
  "mw-scene",
  "mw-stream",
  "mw-world",
@@ -1099,6 +1100,13 @@ dependencies = [
 [[package]]
 name = "mw-power"
 version = "0.2.0"
+
+[[package]]
+name = "mw-save"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+]
 
 [[package]]
 name = "mw-scene"

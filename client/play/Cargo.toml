@@ -12,6 +12,7 @@ mw-power = { path = "../../crates/mw-power" }
 mw-content = { path = "../../crates/mw-content" }
 mw-items = { path = "../../crates/mw-items" }
 mw-worldgen = { path = "../../crates/mw-worldgen" }
+mw-save = { path = "../../crates/mw-save" }
 mw-player = { path = "../player" }
 mw-stream = { path = "../stream" }
 mw-scene.workspace = true
