@@ -16,8 +16,9 @@ use crate::world::BlockAccess;
 /// 粗格最多每边 16 个（step=1）。
 const MAX: usize = CHUNK_SIZE as usize;
 
-/// 一格的面信息，并记录是否半透明（决定输出到哪一组）。
-type Cell = Option<(FaceInfo, bool)>;
+/// 一格的面信息、是否半透明（决定输出到哪一组），以及顶面要下沉的方块数。
+/// 液面不一定落在粗格的上沿，下沉量让粗网格的水面与细网格同高。
+type Cell = Option<(FaceInfo, bool, u8)>;
 
 /// 粗网格生成器。`step` 必须是能整除区块边长的 2 的幂（2、4、8）；1 等价于不合并。
 #[derive(Clone, Copy, Debug)]
@@ -105,15 +106,15 @@ impl ChunkMesher for LodMesher {
                 }
                 for j in 0..n {
                     for i in 0..n {
-                        let Some((info, translucent)) = mask[j][i] else {
+                        let Some((info, translucent, drop)) = mask[j][i] else {
                             continue;
                         };
                         let (mut w, mut h) = (1, 1);
-                        while i + w < n && mask[j][i + w] == Some((info, translucent)) {
+                        while i + w < n && mask[j][i + w] == Some((info, translucent, drop)) {
                             w += 1;
                         }
                         while j + h < n
-                            && (0..w).all(|k| mask[j + h][i + k] == Some((info, translucent)))
+                            && (0..w).all(|k| mask[j + h][i + k] == Some((info, translucent, drop)))
                         {
                             h += 1;
                         }
@@ -132,6 +133,7 @@ impl ChunkMesher for LodMesher {
                         for vert in &mut target.vertices[first..] {
                             vert.pos = vert.pos.map(|x| x * s as f32);
                             vert.uv = vert.uv.map(|x| x * s as f32);
+                            vert.pos[1] -= f32::from(drop);
                         }
                     }
                 }
@@ -161,10 +163,32 @@ impl LodMesher {
         if registry.is_opaque(nid) || (translucent && nid == id) {
             return None;
         }
+        let drop = if face == Face::PosY && registry.is_liquid(id) {
+            self.liquid_drop(world, cell, id)
+        } else {
+            0
+        };
         Some((
             face_info(world, registry, id, cell, face, self.step),
             translucent,
+            drop,
         ))
+    }
+
+    /// 粗格里最高的同种液体格距格顶有几格：粗格顶面比真实液面高出的方块数。
+    fn liquid_drop(&self, world: &dyn BlockAccess, cell: [i32; 3], id: BlockId) -> u8 {
+        let s = self.step;
+        for dy in (0..s).rev() {
+            for dz in 0..s {
+                for dx in 0..s {
+                    let p = BlockPos::new(cell[0] * s + dx, cell[1] * s + dy, cell[2] * s + dz);
+                    if world.block(p) == Some(id) {
+                        return (s - 1 - dy) as u8;
+                    }
+                }
+            }
+        }
+        0
     }
 }
 

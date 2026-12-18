@@ -182,3 +182,36 @@ fn fine_chunk_next_to_coarse_chunk_draws_its_boundary_faces() {
     let other = |m: &ChunkMesh| m.opaque.vertices.iter().filter(|v| v.face == 1).count();
     assert_eq!(other(&plain), other(&seamed));
 }
+
+#[test]
+fn coarse_water_surface_matches_the_fine_surface() {
+    let r = registry();
+    // 水填到 y=14（含），真实水面在 15.0。粗格的上沿在 16，顶面要落回 15。
+    let w = world(|w| {
+        for z in 0..16 {
+            for x in 0..16 {
+                for y in 0..=14 {
+                    w.set_block(BlockPos::new(x, y, z), WATER);
+                }
+            }
+        }
+    });
+    let c = ChunkPos::new(0, 0, 0);
+    let top = |m: mw_world::ChunkMesh| {
+        m.translucent
+            .vertices
+            .iter()
+            .filter(|v| v.flags & FLAG_LIQUID_SURFACE != 0)
+            .map(|v| v.pos[1])
+            .fold(0.0f32, f32::max)
+    };
+    let fine = top(FaceCullMesher.mesh(&w, &r, c));
+    assert_eq!(fine, 15.0);
+    for step in [2, 4, 8] {
+        assert_eq!(
+            top(LodMesher::new(step).mesh(&w, &r, c)),
+            fine,
+            "步长 {step}"
+        );
+    }
+}
