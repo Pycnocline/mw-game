@@ -4,6 +4,7 @@ use crate::access::{ChunkAccess, SIZE};
 use crate::climate::Biome;
 use crate::generator::{GenCtx, Stage};
 use crate::hash::{below, hash2};
+use crate::land::Species;
 use crate::terrain::SEA_LEVEL;
 
 /// 冠幅最大半径，区块要检查这么远的邻列。
@@ -27,9 +28,9 @@ pub enum Shape {
 impl Shape {
     pub fn of(biome: Biome) -> Shape {
         match biome {
-            Biome::Tundra | Biome::Taiga => Shape::Cone,
+            Biome::Tundra | Biome::Taiga | Biome::SnowRidge => Shape::Cone,
             Biome::SteamForest => Shape::Tall,
-            Biome::Scrub => Shape::Shrub,
+            Biome::Scrub | Biome::GravelFlat => Shape::Shrub,
             Biome::Wetland => Shape::Squat,
             _ => Shape::Round,
         }
@@ -65,6 +66,7 @@ pub struct Tree {
     pub base_y: i64,
     pub trunk: i64,
     pub shape: Shape,
+    pub species: Species,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -86,9 +88,20 @@ fn candidate(ctx: &GenCtx, x: i64, z: i64) -> Option<Tree> {
         x,
         z,
         base_y: y,
-        trunk: min + below(h >> 24, count) as i64,
+        trunk: min + below(h.rotate_left(24), count) as i64,
         shape,
+        species: species(biome, h),
     })
+}
+
+/// 树种：针叶带用松，蒸林用蒸林树，高地一半白桦一半橡树，其余橡树。
+fn species(biome: Biome, h: u64) -> Species {
+    match biome {
+        Biome::Tundra | Biome::Taiga | Biome::SnowRidge => Species::Pine,
+        Biome::SteamForest => Species::Steam,
+        Biome::Highland if h.rotate_left(20) & 1 == 0 => Species::Birch,
+        _ => Species::Oak,
+    }
 }
 
 /// 该列是否有树。相邻两列不同时长树：后者让位。
@@ -108,6 +121,7 @@ impl Stage for TreeStage {
     fn apply(&self, ctx: &GenCtx, chunk: &mut dyn ChunkAccess) {
         let (ox, oy, oz) = chunk.origin();
         let p = ctx.palette;
+        let wood = |s: Species| p.land.wood(s, (p.log, p.leaves));
         for z in oz - REACH..oz + SIZE + REACH {
             for x in ox - REACH..ox + SIZE + REACH {
                 let Some(t) = tree_at(ctx, x, z) else {
@@ -117,13 +131,14 @@ impl Stage for TreeStage {
                     continue;
                 }
                 let top = t.base_y + t.trunk;
+                let (log, leaves) = wood(t.species);
                 for &(dy, r) in t.shape.crown() {
                     for dz in -r..=r {
                         for dx in -r..=r {
                             let corner = dx.abs() == r && dz.abs() == r && r >= 2;
                             let (bx, by, bz) = (t.x + dx, top + dy, t.z + dz);
                             if !corner && chunk.get(bx, by, bz) == Some(p.air) {
-                                chunk.set(bx, by, bz, p.leaves);
+                                chunk.set(bx, by, bz, leaves);
                             }
                         }
                     }
@@ -131,9 +146,9 @@ impl Stage for TreeStage {
                 for y in t.base_y + 1..=top {
                     if chunk
                         .get(t.x, y, t.z)
-                        .is_some_and(|b| b == p.air || b == p.leaves)
+                        .is_some_and(|b| b == p.air || b == leaves)
                     {
-                        chunk.set(t.x, y, t.z, p.log);
+                        chunk.set(t.x, y, t.z, log);
                     }
                 }
             }
@@ -153,17 +168,20 @@ mod tests {
             Taiga,
             Scrub,
             Meadow,
-            Forest,
+            Highland,
+            Riverbank,
             Wetland,
             RedSand,
             SteamForest,
+            SnowRidge,
+            GravelFlat,
         ] {
             let s = Shape::of(b);
             assert!(s.crown().iter().all(|(_, r)| (0..=REACH).contains(r)));
             assert!(s.trunk().1 > 0);
         }
-        assert_ne!(Shape::of(Taiga), Shape::of(Forest));
-        assert_ne!(Shape::of(SteamForest), Shape::of(Forest));
+        assert_ne!(Shape::of(Taiga), Shape::of(Highland));
+        assert_ne!(Shape::of(SteamForest), Shape::of(Highland));
     }
 
     #[test]

@@ -73,13 +73,11 @@ mod tests {
 
     #[test]
     fn restored_world_matches_new_world() {
-        let g = GuaranteePreset {
-            radius: 450,
-            ..GuaranteePreset::default()
-        };
-        let w = new_world(5, palette(), &SpawnPreset::default(), &g).unwrap();
+        // 种子 2 需要保底改一块地貌，所以有保底记录。
+        let g = GuaranteePreset::default();
+        let w = new_world(2, palette(), &SpawnPreset::default(), &g).unwrap();
         assert!(!w.overrides.is_empty());
-        let again = restore_world(5, palette(), w.overrides.clone());
+        let again = restore_world(2, palette(), w.overrides.clone());
         for o in &w.overrides {
             let c = mw_world::BlockPos::new(o.x as i32, 64, o.z as i32).chunk();
             for cy in 3..6 {

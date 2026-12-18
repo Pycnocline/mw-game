@@ -30,6 +30,12 @@ fn scan(seed: i64, mut f: impl FnMut(BlockPos, mw_world::BlockId)) {
 fn flora_sits_on_ground_and_is_sparse() {
     let g = make(5);
     let (mut flora, mut surface) = (0usize, 0usize);
+    // 各地貌带的地表方块都算地表。
+    let surfaces: Vec<_> = mw_worldgen::land::SURFACE_NAMES
+        .iter()
+        .enumerate()
+        .map(|(i, _)| g.palette.land.surface_at(i))
+        .collect();
     scan(5, |at, b| {
         if g.palette.decor.is_flora(b) {
             flora += 1;
@@ -37,7 +43,7 @@ fn flora_sits_on_ground_and_is_sparse() {
             let under = below.get(BlockPos::new(at.x, at.y - 1, at.z).local());
             assert_ne!(under, g.palette.air, "floating plant at {at:?}");
         }
-        if b == g.palette.grass {
+        if b == g.palette.grass || surfaces.contains(&b) {
             surface += 1;
         }
     });

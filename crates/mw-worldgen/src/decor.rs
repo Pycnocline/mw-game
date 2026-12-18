@@ -29,10 +29,11 @@ pub enum Flora {
     ThornShrub,
     DryTuft,
     CactusFlower,
+    Shrub,
 }
 
 impl Flora {
-    pub const ALL: [Flora; 23] = {
+    pub const ALL: [Flora; 24] = {
         use Flora::*;
         [
             GrassTuft,
@@ -58,6 +59,7 @@ impl Flora {
             ThornShrub,
             DryTuft,
             CactusFlower,
+            Shrub,
         ]
     };
 
@@ -87,6 +89,7 @@ impl Flora {
             ThornShrub => "thorn_shrub",
             DryTuft => "dry_tuft",
             CactusFlower => "cactus_flower",
+            Shrub => "shrub",
         }
     }
 
@@ -95,7 +98,7 @@ impl Flora {
         use Flora::*;
         matches!(
             self,
-            TallGrass | GrassTuft | Fern | SnowTuft | Reed | Cattail | DryTuft
+            TallGrass | GrassTuft | Fern | SnowTuft | Reed | Cattail | DryTuft | Shrub
         )
     }
 

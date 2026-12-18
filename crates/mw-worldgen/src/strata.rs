@@ -25,10 +25,12 @@ pub(crate) struct Strata {
 impl Strata {
     pub(crate) fn column(ctx: &GenCtx, biome: Biome, x: i64, z: i64) -> Self {
         let d = &ctx.palette.decor;
-        let dry = matches!(biome, Biome::RedSand | Biome::Scrub);
+        let dry = matches!(biome, Biome::RedSand | Biome::Scrub | Biome::GravelFlat);
         let patchy = CAP_PATCH.sample(ctx.seed, x, z) > -40;
-        let moss = matches!(biome, Biome::Wetland | Biome::SteamForest | Biome::Forest)
-            && MOSS_PATCH.sample(ctx.seed, x, z) > 35;
+        let moss = matches!(
+            biome,
+            Biome::Wetland | Biome::SteamForest | Biome::Highland | Biome::Riverbank
+        ) && MOSS_PATCH.sample(ctx.seed, x, z) > 35;
         Strata {
             cap: if dry { d.sandstone } else { d.limestone },
             cap_depth: if patchy {

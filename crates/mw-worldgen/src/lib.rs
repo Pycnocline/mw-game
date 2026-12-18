@@ -15,6 +15,7 @@ pub mod fluids;
 pub mod generator;
 pub mod guarantee;
 pub mod hash;
+pub mod land;
 pub mod lattice;
 pub mod newworld;
 pub mod ores;

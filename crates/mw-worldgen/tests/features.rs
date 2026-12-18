@@ -26,8 +26,15 @@ fn count_in(
 #[test]
 fn surface_has_water_trees_and_layers() {
     assert!(count_in(5, 3..=4, |p| vec![p.water]) > 0);
-    assert!(count_in(5, 3..=6, |p| vec![p.log]) > 0, "no trees");
-    assert!(count_in(5, 3..=6, |p| vec![p.leaves]) > 0);
+    let woods = |p: &mw_worldgen::Palette| {
+        use mw_worldgen::land::Species::*;
+        [Oak, Birch, Pine, Steam].map(|s| p.land.wood(s, (p.log, p.leaves)))
+    };
+    assert!(
+        count_in(5, 3..=6, |p| woods(p).iter().map(|w| w.0).collect()) > 0,
+        "no trees"
+    );
+    assert!(count_in(5, 3..=6, |p| woods(p).iter().map(|w| w.1).collect()) > 0);
     assert!(count_in(5, 0..=0, |p| vec![p.bedrock]) > 0);
 }
 
@@ -174,14 +181,14 @@ mod guarantee {
     #[test]
     fn tight_radius_adds_overrides_repeatably_and_order_independent() {
         let sp = SpawnPreset::default();
-        let (s, p) = find_spawn_guaranteed(&make(5), &sp, &tight()).unwrap();
-        assert!(!p.is_empty(), "seed 5 should need an override");
+        let (s, p) = find_spawn_guaranteed(&make(2), &sp, &tight()).unwrap();
+        assert!(!p.is_empty(), "seed 2 should need an override");
         assert_eq!(
-            find_spawn_guaranteed(&make(5), &SpawnPreset { threads: 1, ..sp }, &tight()).unwrap(),
+            find_spawn_guaranteed(&make(2), &SpawnPreset { threads: 1, ..sp }, &tight()).unwrap(),
             (s, p.clone())
         );
-        assert_eq!(plan(&make(5), (s.x, s.z), &tight()).unwrap(), p);
-        let (mut g1, mut g2) = (make(5), make(5));
+        assert_eq!(plan(&make(2), (s.x, s.z), &tight()).unwrap(), p);
+        let (mut g1, mut g2) = (make(2), make(2));
         g1.apply_guarantee(p.clone());
         g2.apply_guarantee(p.clone());
         let mut order: Vec<ChunkPos> = p
@@ -206,7 +213,7 @@ mod guarantee {
 
     #[test]
     fn override_places_specialty_block_at_surface() {
-        let mut g = make(5);
+        let mut g = make(2);
         let (_, p) = find_spawn_guaranteed(&g, &SpawnPreset::default(), &tight()).unwrap();
         g.apply_guarantee(p.clone());
         assert!(!p.is_empty());

@@ -43,9 +43,9 @@ fn strata_appear_in_the_biomes_they_belong_to() {
     let g = make(0);
     let d = &g.palette.decor;
     let wet = find(&g, &[Biome::Wetland]);
-    let dry = find(&g, &[Biome::RedSand, Biome::Scrub]);
+    let dry = find(&g, &[Biome::RedSand, Biome::Scrub, Biome::GravelFlat]);
     let cold = find(&g, &[Biome::Tundra]);
-    let green = find(&g, &[Biome::Meadow, Biome::Forest, Biome::Taiga]);
+    let green = find(&g, &[Biome::Meadow, Biome::Highland, Biome::Taiga]);
     assert!(count_near(&g, wet, d.silt) > 50, "silt");
     assert!(count_near(&g, dry, d.sandstone) > 100, "sandstone");
     assert!(count_near(&g, cold, d.permafrost) > 100, "permafrost");
@@ -55,7 +55,7 @@ fn strata_appear_in_the_biomes_they_belong_to() {
 #[test]
 fn moss_stone_grows_in_damp_biomes() {
     let g = make(0);
-    let at = find(&g, &[Biome::Wetland, Biome::SteamForest, Biome::Forest]);
+    let at = find(&g, &[Biome::Wetland, Biome::SteamForest, Biome::Highland]);
     assert!(count_near(&g, at, g.palette.decor.moss_stone) > 20);
 }
 

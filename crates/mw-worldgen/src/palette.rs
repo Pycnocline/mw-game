@@ -103,6 +103,8 @@ pub struct Palette {
     /// 地貌带特产：赤晶簇、胶汁藤、霜苔，顺序同 `specialty::SPECIALTIES`。
     pub specialty: [BlockId; 3],
     pub decor: Decor,
+    /// 本土地貌带的地表、沃壤和各树种的木材。
+    pub land: crate::land::Land,
     /// 流体田的地表标记。
     pub markers: crate::fluid_markers::Markers,
     /// 别的包登记的稀有矿，见 [`crate::rare_ore`]。默认没有。
@@ -206,6 +208,7 @@ impl Palette {
                 specialty
             },
             decor: Decor::register(reg, &mut adder)?,
+            land: crate::land::Land::register(reg, &mut adder)?,
             markers: crate::fluid_markers::Markers::register(reg, &mut adder)?,
             rare: Vec::new(),
         };
