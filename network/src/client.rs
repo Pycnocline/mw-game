@@ -16,7 +16,7 @@ use tokio_rustls::{client::TlsStream, TlsConnector};
 
 const HEAD_START: Duration = Duration::from_millis(250);
 
-enum Channel {
+pub(crate) enum Channel {
     Quic(quinn::Connection),
     Tcp(Box<TlsStream<TcpStream>>),
 }
@@ -95,7 +95,7 @@ async fn select(
     }
 }
 
-async fn connect(addr: SocketAddr, mode: Mode, trust: Trust) -> Result<Channel> {
+pub(crate) async fn connect(addr: SocketAddr, mode: Mode, trust: Trust) -> Result<Channel> {
     let (verifier, tls, name) = Verifier::config(trust)?;
     let attempt = timeout(DEADLINE, select(addr, mode, &tls, name, &verifier)).await;
     verifier.check()?;

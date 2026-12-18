@@ -18,7 +18,15 @@ fn cfg(threads: usize) -> WorldConfig {
 fn cmd(op: u64, expected_revision: u64, text: &str) -> RawCmd {
     RawCmd {
         target: VAULT_ID.into(),
-        player: 1,
+        player: match text.split_ascii_whitespace().next() {
+            Some("acl_set" | "insert" | "extract" | "query") => text
+                .split_ascii_whitespace()
+                .nth(1)
+                .unwrap()
+                .parse()
+                .unwrap(),
+            _ => 1,
+        },
         op,
         expected_revision,
         payload: text.as_bytes().to_vec(),

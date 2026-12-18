@@ -180,7 +180,6 @@ pub(crate) fn load_world(
     world.commands = meta.commands;
     world.kept_domains = kept_map;
     world.incoming.clear();
-    world.incoming_at.clear();
     for (b_idx, n_idx, restored, node_meta) in staged {
         let node = &mut world.batches[b_idx].nodes[n_idx];
         node.system = restored;

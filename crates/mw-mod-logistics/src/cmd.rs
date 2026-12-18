@@ -4,7 +4,7 @@ use crate::system::{ChestEntry, FluidLinkEntry, ItemLinkEntry, LogisticsSystem, 
 use mw_logistics::belt::{Line, Segment};
 use mw_logistics::client::{FluidLink, ItemLink, Shared};
 use mw_logistics::fluid::{FluidLine, FluidSegment};
-use mw_logistics::store::{Chest, ItemStore, Nothing, Tank};
+use mw_logistics::store::{Chest, ItemStore, Tank};
 use mw_logistics::Stack;
 use mw_world::BlockPos;
 use std::str::FromStr;
@@ -46,7 +46,10 @@ impl LogisticsSystem {
                 let slots: usize = next_num(&mut parts, "slots")?;
                 let limit: u32 = next_num(&mut parts, "limit")?;
                 ensure_end(&mut parts)?;
-                if slots == 0 || limit == 0 || self.chests.contains_key(&pos) {
+                if !super::valid_chest(slots, limit)
+                    || self.chests.contains_key(&pos)
+                    || self.tanks.contains_key(&pos)
+                {
                     return Err("箱子参数非法或该格已存在箱子".into());
                 }
                 self.chests.insert(
@@ -75,7 +78,7 @@ impl LogisticsSystem {
                 let pos = next_pos(&mut parts)?;
                 let cap: u32 = next_num(&mut parts, "cap_ml")?;
                 ensure_end(&mut parts)?;
-                if cap == 0 || self.tanks.contains_key(&pos) {
+                if cap == 0 || self.tanks.contains_key(&pos) || self.chests.contains_key(&pos) {
                     return Err("储罐容量非法或该格已存在储罐".into());
                 }
                 self.tanks.insert(
@@ -100,8 +103,14 @@ impl LogisticsSystem {
                     .map_err(|e| format!("注入液体失败：{e:?}"))?;
                 Ok(filled.to_le_bytes().to_vec())
             }
-            "link_item" => self.exec_link_item(now_ms, &mut parts),
+            "link_item" | "link_belt" => self.exec_link_item(now_ms, &mut parts),
             "link_fluid" => self.exec_link_fluid(now_ms, &mut parts),
+            "unlink_item" | "unlink_fluid" => {
+                let src = next_pos(&mut parts)?;
+                let dst = next_pos(&mut parts)?;
+                ensure_end(&mut parts)?;
+                self.unlink(src, dst, op == "unlink_item")
+            }
             "tag_set" => {
                 let pos = next_pos(&mut parts)?;
                 let tag: u16 = next_num(&mut parts, "tag")?;
@@ -132,7 +141,7 @@ impl LogisticsSystem {
         let segs: usize = next_num(parts, "segs")?;
         let fast_flag: u8 = next_num(parts, "fast")?;
         ensure_end(parts)?;
-        if src_pos == dst_pos || segs == 0 || fast_flag > 1 {
+        if src_pos == dst_pos || !super::valid_length(segs) || fast_flag > 1 {
             return Err("物品管线端格或段数非法".into());
         }
         let src =
@@ -147,7 +156,9 @@ impl LogisticsSystem {
         let seg = if fast { Segment::FAST } else { Segment::NORMAL };
         let mut line = Line::new(vec![seg; segs]);
         if now_ms > 0 {
-            line.advance(now_ms, &mut Nothing, &mut Nothing);
+            let mut state = line.capture();
+            state.now_ms = now_ms;
+            line.restore(state)?;
         }
         self.item_links.push(ItemLinkEntry {
             src_pos,
@@ -175,7 +186,7 @@ impl LogisticsSystem {
         let segs: usize = next_num(parts, "segs")?;
         let tier: u32 = next_num(parts, "tier")?;
         ensure_end(parts)?;
-        if src_pos == dst_pos || segs == 0 {
+        if src_pos == dst_pos || !super::valid_length(segs) || tier > 7 {
             return Err("流体管线端格或段数非法".into());
         }
         let src = self.tanks.get(&src_pos).ok_or("缺少源储罐")?.store.clone();
@@ -187,8 +198,9 @@ impl LogisticsSystem {
             .clone();
         let mut line = FluidLine::new(vec![FluidSegment::tier(tier); segs]);
         if now_ms > 0 {
-            let (mut s, mut d) = (Tank::new(0), Tank::new(0));
-            line.advance(now_ms, &mut s, &mut d);
+            let mut state = line.capture();
+            state.now_ms = now_ms;
+            line.restore(state)?;
         }
         self.fluid_links.push(FluidLinkEntry {
             src_pos,

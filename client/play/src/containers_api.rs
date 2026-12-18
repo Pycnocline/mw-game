@@ -21,11 +21,13 @@ impl VoxelGame {
 
     /// 这一格储罐的共享存储；方块不是储罐时为 `None`。
     pub fn tank_at(&mut self, pos: BlockPos) -> Option<Shared<Tank>> {
-        self.containers.tanks.tank_at(self.streamer.world(), pos)
+        self.containers.tanks().tank_at(self.streamer.world(), pos)
     }
 
     /// 包含这一格的竖向连罐，自下而上，每格带自己的液体和容量。
     pub fn tank_column(&mut self, pos: BlockPos) -> Vec<Cell> {
-        self.containers.tanks.column_at(self.streamer.world(), pos)
+        self.containers
+            .tanks()
+            .column_at(self.streamer.world(), pos)
     }
 }

@@ -1,0 +1,163 @@
+//! 世界里的储罐：每个储罐方块一份流体存储，拆掉时液体掉出，不凭空消失。
+//!
+//! 设计见 `docs/design/logistics/tiered-tanks.md`。储罐用物流库的 `Tank`，放在共享句柄里，
+//! 窗口和管线拿到的是同一份。罐在第一次被用到时才建，不扫描区块。
+//! 竖向连罐只是读取视图（[`Tanks::column_at`]）：每个罐仍有自己的存量，
+//! 注入从最下面的罐往上填由接入的管线按这个视图做。
+
+use mw_logistics::client::Shared;
+use mw_logistics::store::Tank;
+use mw_logistics::FluidId;
+use mw_machine::Dropped;
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World, WorldEvent};
+use std::collections::BTreeMap;
+use std::sync::{Arc, RwLock};
+
+/// 储罐方块的名字和单罐容量（毫升），由小到大。
+pub(crate) const TANK_KINDS: [(&str, u32); 3] = [
+    ("base:tank", 12_000),
+    ("base:tank_t1", 36_000),
+    ("base:tank_t2", 96_000),
+];
+
+/// 一根连柱最多几个罐。
+pub const COLUMN_MAX: usize = 8;
+
+/// 连柱里的一格。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Cell {
+    /// 世界坐标。
+    pub pos: BlockPos,
+    /// 这一格里的液体种类和量。
+    pub contents: Option<(FluidId, u32)>,
+    /// 该格可容纳的毫升数。
+    pub capacity: u32,
+}
+
+/// 按世界坐标维护储罐及其组成的连柱。
+pub struct Tanks {
+    kinds: Vec<(BlockId, u32)>,
+    tanks: BTreeMap<BlockPos, Shared<Tank>>,
+}
+
+impl Tanks {
+    /// 从方块表提取本局可用的型号。
+    pub fn new(registry: &dyn BlockRegistry) -> Self {
+        Self {
+            kinds: TANK_KINDS
+                .iter()
+                .filter_map(|&(name, cap)| registry.lookup(name).map(|b| (b, cap)))
+                .collect(),
+            tanks: BTreeMap::new(),
+        }
+    }
+
+    /// 这一格是不是储罐方块。
+    pub fn is_tank(&self, world: &World, pos: BlockPos) -> bool {
+        self.capacity_of(world, pos).is_some()
+    }
+
+    fn capacity_of(&self, world: &World, pos: BlockPos) -> Option<u32> {
+        let block = world.block(pos)?;
+        self.kinds.iter().find(|k| k.0 == block).map(|k| k.1)
+    }
+
+    /// 这一格储罐的存储。方块是储罐但还没建过时现建一个空的；
+    /// 原地升级后容量变了，液体保留。
+    pub fn tank_at(&mut self, world: &World, pos: BlockPos) -> Option<Shared<Tank>> {
+        let cap = self.capacity_of(world, pos)?;
+        if let Some(t) = self.tanks.get(&pos) {
+            let guard = t.read().unwrap_or_else(|e| e.into_inner());
+            if guard.capacity() == cap {
+                return Some(t.clone());
+            }
+            let kept = guard.contents();
+            drop(guard);
+            let mut fresh = Tank::new(cap);
+            fresh.restore(kept);
+            let t = Arc::new(RwLock::new(fresh));
+            self.tanks.insert(pos, t.clone());
+            return Some(t);
+        }
+        let t = Arc::new(RwLock::new(Tank::new(cap)));
+        self.tanks.insert(pos, t.clone());
+        Some(t)
+    }
+
+    /// 包含这一格的竖向连柱，自下而上。
+    ///
+    /// 竖向相邻、同型号的罐连在一起；空罐不能连通两种不同液体，遇到异种液体
+    /// 或第九个罐时另起一柱。这一格不是储罐时为空。
+    pub fn column_at(&mut self, world: &World, pos: BlockPos) -> Vec<Cell> {
+        let Some(cap) = self.capacity_of(world, pos) else {
+            return Vec::new();
+        };
+        let same = |t: &Self, p: BlockPos| {
+            t.capacity_of(world, p) == Some(cap) && world.block(p) == world.block(pos)
+        };
+        let mut bottom = pos;
+        while same(self, BlockPos::new(bottom.x, bottom.y - 1, bottom.z)) {
+            bottom = BlockPos::new(bottom.x, bottom.y - 1, bottom.z);
+        }
+        let mut groups: Vec<Vec<Cell>> = vec![Vec::new()];
+        let mut fluid: Option<FluidId> = None;
+        let mut p = bottom;
+        while same(self, p) {
+            let contents = self
+                .tank_at(world, p)
+                .and_then(|t| t.read().unwrap_or_else(|e| e.into_inner()).contents());
+            let full = groups.last().is_some_and(|g| g.len() >= COLUMN_MAX);
+            let clash = matches!((fluid, contents), (Some(a), Some((b, _))) if a != b);
+            if full || clash {
+                groups.push(Vec::new());
+                fluid = None;
+            }
+            if let Some((f, _)) = contents {
+                fluid = Some(f);
+            }
+            groups.last_mut().expect("at least one group").push(Cell {
+                pos: p,
+                contents,
+                capacity: cap,
+            });
+            p = BlockPos::new(p.x, p.y + 1, p.z);
+        }
+        groups
+            .into_iter()
+            .find(|g| g.iter().any(|c| c.pos == pos))
+            .unwrap_or_default()
+    }
+
+    /// 方块变化：储罐被拆掉或换成别的方块时，里面的液体掉出，一毫升不丢。
+    pub fn on_events(&mut self, world: &World, events: &[WorldEvent]) -> Vec<Dropped> {
+        let mut drops = Vec::new();
+        for event in events {
+            let WorldEvent::BlockChanged { pos, .. } = *event else {
+                continue;
+            };
+            if self.is_tank(world, pos) {
+                continue;
+            }
+            let Some(t) = self.tanks.remove(&pos) else {
+                continue;
+            };
+            let held = t.read().unwrap_or_else(|e| e.into_inner()).contents();
+            if let Some(f) = held {
+                drops.push(Dropped {
+                    pos,
+                    items: Vec::new(),
+                    fluids: vec![f],
+                });
+            }
+        }
+        drops
+    }
+
+    pub(crate) fn all(&self) -> &BTreeMap<BlockPos, Shared<Tank>> {
+        &self.tanks
+    }
+
+    pub(crate) fn restore(&mut self, pos: BlockPos, tank: Tank) {
+        self.tanks.insert(pos, Arc::new(RwLock::new(tank)));
+    }
+}

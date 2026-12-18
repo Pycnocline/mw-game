@@ -1,0 +1,114 @@
+"""接线模块及宿主的直接依赖白名单。分层方向仍由底座规则检查。"""
+
+WIRING = {
+    "mw-mod-automation": ("crates/mw-mod-automation", {
+        "mw-pathfind", "mw-runtime", "mw-steward",
+    }),
+    "mw-mod-chronicle": ("crates/mw-mod-chronicle", {
+        "mw-bridge", "mw-chronicle", "mw-runtime",
+    }),
+    "mw-mod-claims": ("crates/mw-mod-claims", {
+        "mw-claims", "mw-runtime", "mw-world",
+    }),
+    "mw-mod-combat": ("crates/mw-mod-combat", {
+        "mw-combat", "mw-runtime",
+    }),
+    "mw-mod-culture": ("crates/mw-mod-culture", {
+        "mw-culture", "mw-genome", "mw-runtime",
+    }),
+    "mw-mod-diet": ("crates/mw-mod-diet", {
+        "mw-diet", "mw-runtime",
+    }),
+    "mw-mod-drops": ("crates/mw-mod-drops", {
+        "mw-drops", "mw-runtime",
+    }),
+    "mw-mod-economy": ("crates/mw-mod-economy", {
+        "mw-economy", "mw-runtime",
+    }),
+    "mw-mod-endgame": ("crates/mw-mod-endgame", {
+        "mw-endgame", "mw-endgame-grid", "mw-power", "mw-runtime",
+    }),
+    "mw-mod-farm": ("crates/mw-mod-farm", {
+        "mw-crops", "mw-genome", "mw-runtime",
+    }),
+    "mw-mod-fluidfield": ("crates/mw-mod-fluidfield", {
+        "mw-fluidfield", "mw-machine", "mw-runtime", "mw-world",
+        "mw-worldgen",
+    }),
+    "mw-mod-gates": ("crates/mw-mod-gates", {
+        "mw-gates", "mw-runtime",
+    }),
+    "mw-mod-gear": ("crates/mw-mod-gear", {
+        "mw-gear", "mw-runtime", "mw-wear",
+    }),
+    "mw-mod-gridstore": ("crates/mw-mod-gridstore", {
+        "mw-gridstore", "mw-runtime",
+    }),
+    "mw-mod-husbandry": ("crates/mw-mod-husbandry", {
+        "mw-genome", "mw-husbandry", "mw-runtime",
+    }),
+    "mw-mod-logistics": ("crates/mw-mod-logistics", {
+        "mw-logistics", "mw-machine", "mw-power", "mw-runtime",
+        "mw-world",
+    }),
+    "mw-mod-machine": ("crates/mw-mod-machine", {
+        "mw-content", "mw-items", "mw-machine", "mw-power",
+        "mw-power-opt", "mw-runtime", "mw-structure", "mw-world",
+    }),
+    "mw-mod-magic": ("crates/mw-mod-magic", {
+        "mw-magic", "mw-rites", "mw-runtime",
+    }),
+    "mw-mod-power": ("crates/mw-mod-power", {
+        "mw-content", "mw-items", "mw-machine", "mw-power",
+        "mw-power-opt", "mw-runtime", "mw-world",
+    }),
+    "mw-mod-reactor": ("crates/mw-mod-reactor", {
+        "mw-reactor", "mw-runtime",
+    }),
+    "mw-mod-research": ("crates/mw-mod-research", {
+        "mw-research", "mw-runtime",
+    }),
+    "mw-mod-settle": ("crates/mw-mod-settle", {
+        "mw-runtime", "mw-settle",
+    }),
+    "mw-mod-structure": ("crates/mw-mod-structure", {
+        "mw-content", "mw-runtime", "mw-structure", "mw-world",
+    }),
+    "mw-mod-survey": ("crates/mw-mod-survey", {
+        "mw-runtime", "mw-survey",
+    }),
+    "mw-mod-thermal": ("crates/mw-mod-thermal", {
+        "mw-runtime", "mw-thermal",
+    }),
+    "mw-mod-vault": ("crates/mw-mod-vault", {
+        "mw-runtime", "mw-vault", "mw-vault-site", "mw-world",
+    }),
+    "mw-mod-worldext": ("crates/mw-mod-worldext", {
+        "mw-oredist", "mw-ruins", "mw-runtime", "mw-world",
+        "mw-worldgen",
+    }),
+    "mw-headless": ("apps/mw-headless", {
+        "mw-bench", "mw-content", "mw-mod-automation", "mw-mod-chronicle",
+        "mw-mod-claims", "mw-mod-combat", "mw-mod-culture", "mw-mod-diet",
+        "mw-mod-drops", "mw-mod-economy", "mw-mod-endgame", "mw-mod-farm",
+        "mw-mod-fluidfield", "mw-mod-gates", "mw-mod-gear", "mw-mod-gridstore",
+        "mw-mod-husbandry", "mw-mod-logistics", "mw-mod-machine", "mw-mod-magic",
+        "mw-mod-power", "mw-mod-reactor", "mw-mod-research", "mw-mod-settle",
+        "mw-mod-structure", "mw-mod-survey", "mw-mod-thermal", "mw-mod-vault",
+        "mw-mod-worldext", "mw-power", "mw-runtime", "mw-save",
+        "mw-world", "mw-worldgen", "rayon",
+    }),
+    "mw-play": ("client/play", {
+        "glam", "mw-diet", "mw-fluidfield", "mw-items",
+        "mw-logistics", "mw-machine", "mw-mod-diet", "mw-mod-drops",
+        "mw-mod-fluidfield", "mw-mod-logistics", "mw-mod-machine", "mw-mod-power",
+        "mw-mod-vault", "mw-player", "mw-power", "mw-save",
+        "mw-scene", "mw-stream", "mw-vault", "mw-vault-site",
+        "mw-vitals", "mw-world", "mw-worldgen",
+    }),
+    "mw-network": ("network", {
+        "anyhow", "aws-lc-rs", "mw-session", "mw-wire",
+        "mw-world", "quinn", "rcgen", "rustls",
+        "tempfile", "tokio", "tokio-rustls", "webpki-roots",
+    }),
+}

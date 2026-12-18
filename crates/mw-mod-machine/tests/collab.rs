@@ -164,3 +164,51 @@ fn subscribes_to_power_snapshot_structure_events_and_disable() {
     assert_eq!(dw.snapshot::<PowerSnapshot>().unwrap().1.granted, 80);
     assert!(dw.snapshot::<MachineSnapshot>().is_none());
 }
+
+#[test]
+fn disabled_external_grid_cannot_grant_saved_power() {
+    let mut set = ModuleSet::new();
+    set.add(CollabModules).add(stamp_module());
+    let mut w = set.build(WorldConfig::default()).unwrap();
+    w.submit(cmd("base:power", 1, 0, "100")).unwrap();
+    for (i, s) in [
+        "place_machine 0 0 0 1 1 64",
+        "insert 0 0 0 1 2",
+        "order 0 0 0 1 1",
+    ]
+    .iter()
+    .enumerate()
+    {
+        w.submit(cmd(
+            MACHINE_ID,
+            2 + i as u64,
+            w.revision(MACHINE_ID).unwrap(),
+            s,
+        ))
+        .unwrap();
+    }
+    w.advance(500).unwrap();
+    let mut store = mw_runtime::MemoryStore::default();
+    w.save(&mut store).unwrap();
+    let mut trimmed = ModuleSet::new();
+    trimmed
+        .add(CollabModules)
+        .add(stamp_module())
+        .disable("base:collab");
+    let mut resumed = trimmed.build(WorldConfig::default()).unwrap();
+    resumed.load(&mut store).unwrap();
+    resumed.advance(2_000).unwrap();
+    let (rev, stalled) = resumed.snapshot::<MachineSnapshot>().unwrap();
+    assert_eq!(stalled.power_granted, 0);
+    assert_eq!(stalled.machines[0].running_batches, 1);
+    assert_eq!(
+        stalled.machines[0].energy_used,
+        w.snapshot::<MachineSnapshot>().unwrap().1.machines[0].energy_used
+    );
+    resumed.submit(cmd(MACHINE_ID, 5, rev, "power 20")).unwrap();
+    resumed.advance(500).unwrap();
+    assert_eq!(
+        resumed.snapshot::<MachineSnapshot>().unwrap().1.machines[0].output_total,
+        1
+    );
+}

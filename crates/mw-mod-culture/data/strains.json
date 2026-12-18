@@ -1,0 +1,106 @@
+{
+  "group_colony": 40,
+  "colony_cap": 160,
+  "base_power_w": 16,
+  "shift_power_w": 8,
+  "hand_time_x": 4,
+  "strains": [
+    {
+      "id": "yeast",
+      "optimal_temp": 3,
+      "recipe": {
+        "inputs": [
+          [
+            "fruit_puree",
+            4
+          ],
+          [
+            "water",
+            4
+          ]
+        ],
+        "outputs": [
+          [
+            "ethanol",
+            2000
+          ]
+        ],
+        "duration_ms": 120000
+      }
+    },
+    {
+      "id": "enzyme",
+      "optimal_temp": 2,
+      "recipe": {
+        "inputs": [
+          [
+            "honey",
+            2
+          ],
+          [
+            "water",
+            2
+          ]
+        ],
+        "outputs": [
+          [
+            "fluid_extract",
+            2000
+          ]
+        ],
+        "duration_ms": 60000
+      }
+    },
+    {
+      "id": "culture",
+      "optimal_temp": 2,
+      "recipe": {
+        "inputs": [
+          [
+            "biomass",
+            2
+          ],
+          [
+            "water",
+            2
+          ]
+        ],
+        "outputs": [
+          [
+            "culture_medium",
+            1000
+          ]
+        ],
+        "duration_ms": 90000
+      }
+    },
+    {
+      "id": "leach",
+      "optimal_temp": 3,
+      "recipe": {
+        "inputs": [
+          [
+            "tailings",
+            4
+          ],
+          [
+            "water",
+            2
+          ]
+        ],
+        "outputs": [
+          [
+            "metal_dust",
+            8000
+          ],
+          [
+            "leach_residue",
+            2000
+          ]
+        ],
+        "partial": "tailings",
+        "duration_ms": 300000
+      }
+    }
+  ]
+}

@@ -39,6 +39,12 @@ pub(crate) fn read(path: Option<&Path>, start: u64) -> Result<Vec<Entry>, String
         let op = number()?;
         let expected_revision = number()?;
         if step >= start {
+            let mut fields = fields.peekable();
+            let target = if fields.peek().is_some_and(|s| s.starts_with("base:")) {
+                fields.next().unwrap()
+            } else {
+                POWER_ID
+            };
             entries.push(Entry {
                 line,
                 step,
@@ -46,7 +52,7 @@ pub(crate) fn read(path: Option<&Path>, start: u64) -> Result<Vec<Entry>, String
                     player,
                     op,
                     expected_revision,
-                    target: POWER_ID.into(),
+                    target: target.into(),
                     payload: fields.collect::<Vec<_>>().join(" ").into_bytes(),
                 },
             });

@@ -26,10 +26,10 @@ impl Industry {
         }
         let mut back = self
             .pipes
-            .rebuild(world, conduits, &self.factory, containers);
+            .rebuild(world, conduits, &self.shop.factory, containers);
         back.extend(
             self.fluid_pipes
-                .rebuild(world, conduits, &self.factory, containers),
+                .rebuild(world, conduits, &self.shop.factory, containers),
         );
         back
     }

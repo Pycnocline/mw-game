@@ -1,6 +1,6 @@
 //! 饮食与厨房系统二进制存档编码与解码。
 
-use crate::system::{DietSystem, DishCooked, MealEaten, PlayerDiet};
+use crate::system::{DietSystem, DishCooked, MealEaten, Member};
 use mw_diet::{DietRules, Hunger, Intensity, Kitchen, Nutrients, Variety};
 use mw_runtime::{Reader, Writer};
 use std::collections::BTreeMap;
@@ -18,9 +18,9 @@ pub(crate) fn save_state(sys: &DietSystem) -> Vec<u8> {
     w.u32(sys.players.len() as u32);
     for (&player, pd) in &sys.players {
         w.u32(player)
-            .bytes(&pd.hunger.encode())
-            .bytes(&pd.nutrients.encode())
-            .bytes(&pd.variety.encode())
+            .bytes(&pd.diet.hunger.encode())
+            .bytes(&pd.diet.nutrients.encode())
+            .bytes(&pd.diet.variety.encode())
             .u32(pd.bag.len() as u32);
         for (item, &cnt) in &pd.bag {
             w.str(item).u32(cnt);
@@ -80,10 +80,13 @@ pub(crate) fn restore_state(
         }
         players.insert(
             player,
-            PlayerDiet {
-                hunger,
-                nutrients,
-                variety,
+            Member {
+                diet: crate::PlayerDiet {
+                    level: intensity,
+                    hunger,
+                    nutrients,
+                    variety,
+                },
                 bag,
             },
         );

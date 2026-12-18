@@ -22,6 +22,6 @@ pub(crate) fn load(
             eprintln!("存档里的管线标签读不出：{problem}");
         }
     }
-    let containers = Containers::open(registry, industry.items(), saving);
+    let containers = crate::containers_save::open(registry, industry.items(), saving);
     (vault, conduits, containers)
 }

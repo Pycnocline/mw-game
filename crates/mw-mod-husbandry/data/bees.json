@@ -1,0 +1,236 @@
+{
+  "schema": {
+    "kind": "bee",
+    "loci": [
+      {
+        "id": "species",
+        "alleles": [
+          {
+            "id": "field",
+            "dominant": true
+          },
+          {
+            "id": "shade",
+            "dominant": true
+          },
+          {
+            "id": "nectar",
+            "dominant": false
+          },
+          {
+            "id": "ore_iron",
+            "dominant": true
+          },
+          {
+            "id": "dew",
+            "dominant": true
+          }
+        ]
+      },
+      {
+        "id": "work",
+        "ordered": false,
+        "alleles": [
+          {
+            "id": "work70",
+            "dominant": false
+          },
+          {
+            "id": "work100",
+            "dominant": true
+          },
+          {
+            "id": "work130",
+            "dominant": false
+          },
+          {
+            "id": "work170",
+            "dominant": false
+          }
+        ]
+      },
+      {
+        "id": "life",
+        "ordered": false,
+        "alleles": [
+          {
+            "id": "life8",
+            "dominant": false
+          },
+          {
+            "id": "life12",
+            "dominant": true
+          },
+          {
+            "id": "life20",
+            "dominant": false
+          }
+        ]
+      },
+      {
+        "id": "fecundity",
+        "ordered": false,
+        "alleles": [
+          {
+            "id": "fecundity1",
+            "dominant": false
+          },
+          {
+            "id": "fecundity2",
+            "dominant": true
+          },
+          {
+            "id": "fecundity3",
+            "dominant": false
+          }
+        ]
+      },
+      {
+        "id": "temp_tol",
+        "ordered": true,
+        "alleles": [
+          {
+            "id": "temp_tol0",
+            "dominant": true
+          },
+          {
+            "id": "temp_tol1",
+            "dominant": false
+          },
+          {
+            "id": "temp_tol2",
+            "dominant": false
+          }
+        ]
+      },
+      {
+        "id": "humid_tol",
+        "ordered": true,
+        "alleles": [
+          {
+            "id": "humid_tol0",
+            "dominant": true
+          },
+          {
+            "id": "humid_tol1",
+            "dominant": false
+          },
+          {
+            "id": "humid_tol2",
+            "dominant": false
+          }
+        ]
+      }
+    ]
+  },
+  "values": {
+    "work": [
+      70,
+      100,
+      130,
+      170
+    ],
+    "life": [
+      8,
+      12,
+      20
+    ],
+    "fecundity": [
+      1,
+      2,
+      3
+    ],
+    "temp_tol": [
+      0,
+      1,
+      2
+    ],
+    "humid_tol": [
+      0,
+      1,
+      2
+    ]
+  },
+  "species": [
+    {
+      "allele": "field",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_field",
+          "rate_milli": 400
+        }
+      ]
+    },
+    {
+      "allele": "shade",
+      "temp": 1,
+      "humid": 2,
+      "products": [
+        {
+          "item": "base:comb_shade",
+          "rate_milli": 350
+        }
+      ]
+    },
+    {
+      "allele": "nectar",
+      "temp": 3,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_nectar",
+          "rate_milli": 300
+        },
+        {
+          "item": "base:propolis",
+          "rate_milli": 100
+        }
+      ]
+    },
+    {
+      "allele": "ore_iron",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_ore_iron",
+          "rate_milli": 500,
+          "cap_items": 1,
+          "metal": "iron"
+        }
+      ]
+    },
+    {
+      "allele": "dew",
+      "temp": 1,
+      "humid": 2,
+      "products": [
+        {
+          "item": "base:comb_dew",
+          "rate_milli": 100
+        }
+      ],
+      "fallback": "shade"
+    }
+  ],
+  "mutations": {
+    "locus": "species",
+    "rules": [
+      {
+        "parents": [
+          "field",
+          "shade"
+        ],
+        "result": "nectar",
+        "chance": 1500,
+        "conds": [
+          {
+            "humid_at_least": 1
+          }
+        ]
+      }
+    ]
+  }
+}

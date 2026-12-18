@@ -39,7 +39,7 @@ impl GridStoreSystem {
 
     fn wake(&self) -> Wake {
         if self.dirty || self.has_active_flow() {
-            Wake::EveryTick
+            self.now_ms.checked_add(50).map_or(Wake::Idle, Wake::At)
         } else {
             Wake::Idle
         }
@@ -58,7 +58,10 @@ impl System for GridStoreSystem {
     }
 
     fn first_wake(&self) -> Wake {
-        Wake::Idle
+        self.wake()
+    }
+    fn wake_after_command(&self, _: u64) -> Option<Wake> {
+        Some(self.wake())
     }
 
     fn tick(&mut self, ctx: &mut Context<'_>) -> Wake {
@@ -68,21 +71,32 @@ impl System for GridStoreSystem {
         if dt > 0 {
             let mut tick_charged = 0u64;
             let mut tick_discharged = 0u64;
+            let mut room = if self.lines.is_empty() {
+                u64::MAX
+            } else {
+                before.line_capacity_sum
+            };
             for entry in self.cabinets.values_mut() {
                 if entry.discharge_units > 0 {
-                    let offer = entry.discharge_units.saturating_mul(dt);
+                    let offer = entry.discharge_units.min(room).saturating_mul(dt);
                     let got = entry.cabinet.transfer(dt, offer, false);
+                    room = room.saturating_sub(got.div_ceil(dt));
                     tick_discharged = tick_discharged.saturating_add(got);
                 } else if entry.charge_units > 0 {
-                    let offer = entry.charge_units.saturating_mul(dt);
+                    let offer = entry.charge_units.min(room).saturating_mul(dt);
                     let accepted = entry.cabinet.transfer(dt, offer, true);
+                    room = room.saturating_sub(accepted.div_ceil(dt));
                     tick_charged = tick_charged.saturating_add(accepted);
                 }
             }
             for entry in self.stations.values_mut() {
-                let step = entry
-                    .station
-                    .advance(dt, entry.pump_supply, entry.turbine_demand);
+                let step = entry.station.advance(
+                    dt,
+                    entry.pump_supply.min(room),
+                    entry.turbine_demand.min(room),
+                );
+                room = room
+                    .saturating_sub(step.drawn_mu.saturating_add(step.delivered_mu).div_ceil(dt));
                 tick_charged = tick_charged.saturating_add(step.drawn_mu);
                 tick_discharged = tick_discharged.saturating_add(step.delivered_mu);
             }
@@ -90,7 +104,10 @@ impl System for GridStoreSystem {
             self.total_discharged_mu = self.total_discharged_mu.saturating_add(tick_discharged);
             let throughput = tick_charged.saturating_add(tick_discharged);
             let net_power = throughput / dt;
-            self.meter.record(dt, net_power);
+            // 用整数功率记录不足一时间片的末段，避免累计损失毫单位。
+            self.meter
+                .record(throughput % dt, net_power.saturating_add(1));
+            self.meter.record(dt - throughput % dt, net_power);
             if throughput > 0 {
                 ctx.emit(GridStoreDispatched {
                     now_ms: now,
@@ -108,7 +125,12 @@ impl System for GridStoreSystem {
     }
 
     fn command(&mut self, now_ms: u64, payload: &[u8]) -> Result<Vec<u8>, String> {
-        commands::exec_cmd(self, now_ms, payload)
+        let idle = !self.has_active_flow();
+        let receipt = commands::exec_cmd(self, now_ms, payload)?;
+        if idle {
+            self.now_ms = self.now_ms.max(now_ms);
+        }
+        Ok(receipt)
     }
 
     fn snapshot(&self) -> GridStoreSnapshot {

@@ -3,8 +3,8 @@
 use crate::game::VoxelGame;
 use crate::survival::Survival;
 use glam::Vec3;
-use mw_drops::ItemDrop;
 use mw_items::ItemStack;
+use mw_mod_drops::ItemDrop;
 
 impl VoxelGame {
     /// 每帧推进世界里的掉落物，玩家眼睛在 `eye`，生存模式下近处的被捡进背包。

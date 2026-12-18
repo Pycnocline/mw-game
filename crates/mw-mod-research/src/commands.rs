@@ -62,26 +62,19 @@ fn exec_gate(parts: &mut std::str::SplitAsciiWhitespace<'_>) -> Result<Vec<u8>, 
     Ok(vec![code])
 }
 
-pub(crate) fn exec_cmd(
-    sys: &mut ResearchSystem,
-    now_ms: u64,
-    payload: &[u8],
-) -> Result<Vec<u8>, String> {
+pub(crate) fn exec_cmd(sys: &mut ResearchSystem, payload: &[u8]) -> Result<Vec<u8>, String> {
     let text = std::str::from_utf8(payload).map_err(|_| "研究命令须为 UTF-8")?;
     let trimmed = text.trim();
     if trimmed.is_empty() {
         return Err("研究命令不能为空".into());
-    }
-    if !sys.has_active_jobs() {
-        sys.now_ms = sys.now_ms.max(now_ms);
     }
     let (op, rest) = match trimmed.split_once(char::is_whitespace) {
         Some((head, tail)) => (head, tail.trim()),
         None => (trimmed, ""),
     };
     if op == "graph_load" {
-        if sys.has_active_jobs() {
-            return Err("存在进行中的研究任务时不可替换研究图".into());
+        if sys.has_active_jobs() || sys.lab.done().iter().next().is_some() {
+            return Err("已有研究进度，不可替换研究图".into());
         }
         let body = rest
             .split(';')

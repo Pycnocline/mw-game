@@ -1,8 +1,8 @@
 //! 储罐内容的存档：一个域，位置加容量、液体种类和量。读不出的域保持读档前的样子。
 
-use crate::tanks::Tanks;
+use super::tanks::Tanks;
 use mw_logistics::store::Tank;
-use mw_save::Persist;
+use mw_runtime::Persist;
 use mw_world::BlockPos;
 
 const VERSION: u8 = 1;

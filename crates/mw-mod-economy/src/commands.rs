@@ -81,6 +81,10 @@ pub(crate) fn exec_cmd(
                 .exchange
                 .buy(acc, &entry_id, times, *stage, sys.day)
                 .map_err(|e| format!("兑换失败：{e:?}"))?;
+            sys.pockets
+                .entry(player)
+                .or_default()
+                .credit(item.clone(), count)?;
             sys.total_bought = sys.total_bought.saturating_add(u64::from(count));
             sys.dirty = true;
             sys.queued_bought.push(ExchangeBought {
@@ -101,9 +105,18 @@ pub(crate) fn exec_cmd(
                 .issuer
                 .issue(event_id, player, tier)
                 .map_err(|e| format!("发放奖励袋失败：{e:?}"))?;
+            if bag.id.player != player || bag.id.tier != tier {
+                return Err("同一签发事件对应不同玩家或档位".into());
+            }
             let next_seq = sys.issuer.progress(player, tier).1;
             if next_seq > prev_seq {
-                sys.total_bags_issued += 1;
+                sys.pockets
+                    .entry(player)
+                    .or_default()
+                    .bags
+                    .insert((tier, bag.id.seq));
+                sys.total_bags_issued =
+                    sys.total_bags_issued.checked_add(1).ok_or("签发序号溢出")?;
                 sys.dirty = true;
                 sys.queued_issued.push(BagIssued {
                     player,
@@ -128,7 +141,13 @@ pub(crate) fn exec_cmd(
                 .open_once(BagId { player, tier, seq }, space_flag == 1)
                 .map_err(|e| format!("开启奖励袋失败：{e:?}"))?;
             if fresh {
-                sys.total_bags_opened += 1;
+                let p = sys.pockets.entry(player).or_default();
+                p.bags.remove(&(tier, seq));
+                for (k, n) in &receipt.items {
+                    p.credit(k.clone(), *n)?;
+                }
+                sys.total_bags_opened =
+                    sys.total_bags_opened.checked_add(1).ok_or("开袋次数溢出")?;
                 sys.dirty = true;
                 sys.queued_opened.push(BagOpened {
                     player,

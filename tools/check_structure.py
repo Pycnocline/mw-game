@@ -8,6 +8,7 @@ import sys
 import tomllib
 
 import foundation_rules as foundation
+from wiring_rules import WIRING
 from project_files import ROOT, WORKSPACES, entries
 
 MAX_LINES = 300
@@ -80,25 +81,7 @@ PACKAGES = {
     "mw-demo": ("apps/mw-demo", {"mw-factory", "serde", "serde_json"}),
     "mw-economy": ("crates/mw-economy", {"serde", "serde_json"}),
     "mw-runtime": ("crates/mw-runtime", {"mw-save", "mw-migrate", "mw-telemetry", "rayon"}),
-    "mw-mod-power": ("crates/mw-mod-power", {"mw-runtime", "mw-power", "mw-power-opt"}),
-    "mw-mod-structure": ("crates/mw-mod-structure", {"mw-runtime", "mw-structure", "mw-world", "mw-content"}),
-    "mw-mod-machine": ("crates/mw-mod-machine", {"mw-runtime", "mw-machine", "mw-power", "mw-power-opt", "mw-structure", "mw-world"}),
-    "mw-mod-settle": ("crates/mw-mod-settle", {"mw-runtime", "mw-settle"}),
-    "mw-mod-logistics": ("crates/mw-mod-logistics", {"mw-runtime", "mw-logistics", "mw-power", "mw-world"}),
-    "mw-mod-fluidfield": ("crates/mw-mod-fluidfield", {"mw-runtime", "mw-fluidfield"}),
-    "mw-mod-drops": ("crates/mw-mod-drops", {"mw-runtime", "mw-drops"}),
-    "mw-mod-vault": ("crates/mw-mod-vault", {"mw-runtime", "mw-vault", "mw-vault-site", "mw-world"}),
-    "mw-mod-thermal": ("crates/mw-mod-thermal", {"mw-runtime", "mw-thermal"}),
-    "mw-mod-gridstore": ("crates/mw-mod-gridstore", {"mw-runtime", "mw-gridstore"}),
-    "mw-mod-research": ("crates/mw-mod-research", {"mw-runtime", "mw-research"}),
-    "mw-mod-diet": ("crates/mw-mod-diet", {"mw-runtime", "mw-diet"}),
-    "mw-mod-gear": ("crates/mw-mod-gear", {"mw-runtime", "mw-gear", "mw-wear"}),
-    "mw-mod-economy": ("crates/mw-mod-economy", {"mw-runtime", "mw-economy"}),
-    "mw-headless": ("apps/mw-headless", {"mw-runtime", "mw-mod-power", "mw-save", "mw-world"}),
-    "mw-network": ("network", {
-        "anyhow", "aws-lc-rs", "quinn", "rcgen", "rustls", "tempfile", "tokio",
-        "tokio-rustls", "webpki-roots",
-    }),
+    **WIRING,
     "mw-scene": ("client", {"mw-factory", "mw-player", "mw-world", "glam", "serde", "serde_json"}),
     "mw-player": ("client/player", {"glam", "mw-world"}),
     "mw-chat": ("client/chat", set()),
@@ -107,7 +90,6 @@ PACKAGES = {
     "mw-audio": ("client/audio", set()),
     "mw-audio-out": ("client/audio-out", {"mw-audio", "rodio"}),
     "mw-stream": ("client/stream", {"mw-world", "mw-scene"}),
-    "mw-play": ("client/play", {"mw-vault", "mw-vault-site", "mw-world", "mw-worldgen", "mw-save", "mw-fluidfield", "mw-player", "mw-stream", "mw-scene", "mw-machine", "mw-logistics", "mw-power", "mw-content", "mw-items", "mw-drops", "mw-vitals", "mw-diet", "glam"}),
     "mw-graphics": ("client/graphics", {
         "mw-scene", "wgpu", "egui-wgpu", "egui", "bytemuck", "glam", "pollster", "png",
     }),

@@ -1,0 +1,197 @@
+//! 库存预警和路线查询。place x y z 基地号 所有者，watch 物品 阈值，stock 物品 实存，
+//! pause 或 resume 挂起或恢复。node 相对坐标 服务毫秒 余量，cut 相对坐标，
+//! route 起点三坐标 终点三坐标 包量，clear 解除路线要求。所有操作名后须带站点坐标。
+//! 只执行本站通知。不会以客户端提供的身份下单或改变别处机器。
+#![warn(missing_docs)]
+#![deny(missing_docs)]
+#![forbid(unsafe_code)]
+mod network;
+mod watch;
+use mw_runtime::{
+    sites::{next_second, parse, Site, SiteViews, Sites},
+    BuildError, Builder, Module, Reader, Writer,
+};
+use network::Network;
+pub use network::Route;
+use std::{collections::BTreeMap, num::NonZeroU64};
+pub use watch::Alert;
+use watch::Watch;
+
+/// 模块与存档域。
+pub const AUTOMATION_ID: &str = "base:automation";
+/// 登记库存规则与寻路系统。
+pub struct AutomationModule;
+impl Module for AutomationModule {
+    fn id(&self) -> &'static str {
+        AUTOMATION_ID
+    }
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        let r = b.registry();
+        r.kind("block");
+        r.ids(
+            "block",
+            ["base:route_node", "base:route_desk_block"].map(str::to_owned),
+        )?;
+        b.system(Sites::<Desk>::new(b.seed()))
+    }
+}
+/// 按世界位置查询的调度台。
+pub type AutomationSnapshot = SiteViews<Reading>;
+
+/// 调度台状态。发生故障时保留当前路线约束，修复后自动恢复。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Reading {
+    /// 基地号。
+    pub base: u32,
+    /// 通知接收者。
+    pub owner: u64,
+    /// 是否由所有者手动暂停。
+    pub paused: bool,
+    /// 规则及其上次执行成果，按物品标识索引。
+    pub alerts: BTreeMap<String, Alert>,
+    /// 当前管线是否可运送所需包量及预计时长。
+    pub route: Route,
+}
+
+#[derive(Clone)]
+struct Desk {
+    base: u32,
+    owner: u64,
+    paused: bool,
+    rules: BTreeMap<String, Watch>,
+    graph: Network,
+    route: Route,
+}
+impl Desk {
+    fn active(&self) -> bool {
+        !self.paused && matches!(self.route, Route::None | Route::Ready { .. })
+    }
+}
+
+impl Site for Desk {
+    const ID: &'static str = AUTOMATION_ID;
+    type View = Reading;
+    fn place(args: &[&str]) -> Result<Self, String> {
+        let [base, owner] = args else {
+            return Err("请提供基地号和所有者".into());
+        };
+        Ok(Self {
+            base: parse(base)?,
+            owner: parse(owner)?,
+            paused: false,
+            rules: BTreeMap::new(),
+            graph: Network::default(),
+            route: Route::None,
+        })
+    }
+    fn edit(&mut self, op: &str, args: &[&str]) -> Result<Vec<u8>, String> {
+        match (op, args) {
+            ("watch", [item, n]) => {
+                if item.len() > 128
+                    || self.rules.contains_key(*item)
+                    || self.rules.len() >= mw_steward::MAX_RULES_PER_BASE
+                {
+                    return Err("物品已登记或规则超限".into());
+                }
+                let rule = Watch::new(
+                    self.rules.len() as u32,
+                    self.base,
+                    self.owner,
+                    item,
+                    parse(n)?,
+                )?;
+                self.rules.insert((*item).to_owned(), rule);
+            }
+            ("stock", [item, n]) => self.rules.get_mut(*item).ok_or("尚未登记该物品")?.observe(
+                self.base,
+                item,
+                parse(n)?,
+            ),
+            ("pause" | "resume", []) => self.paused = op == "pause",
+            _ => {
+                self.graph.edit(op, args)?;
+                self.route = self.graph.query();
+            }
+        }
+        Ok(Vec::new())
+    }
+    fn delay_ms(&self, now: u64) -> Option<NonZeroU64> {
+        if !self.active() {
+            return None;
+        }
+        let next = next_second(now)?.get();
+        self.rules
+            .values()
+            .filter_map(|r| r.delay(now, next))
+            .min()
+            .and_then(NonZeroU64::new)
+    }
+    fn advance(&mut self, _: u64, to: u64, _: u64) -> bool {
+        if to % 1000 != 0 || !self.active() {
+            return false;
+        }
+        let mut changed = false;
+        for r in self.rules.values_mut() {
+            changed |= r.evaluate(self.base, self.owner, to);
+        }
+        changed
+    }
+    fn view(&self) -> Reading {
+        Reading {
+            base: self.base,
+            owner: self.owner,
+            paused: self.paused,
+            alerts: self
+                .rules
+                .iter()
+                .map(|(item, r)| (item.clone(), r.alert.clone()))
+                .collect(),
+            route: self.route.clone(),
+        }
+    }
+    fn encode(&self) -> Vec<u8> {
+        let mut w = Writer::new();
+        w.u32(self.base)
+            .u64(self.owner)
+            .u8(self.paused as u8)
+            .u32(self.rules.len() as u32);
+        for (item, rule) in &self.rules {
+            w.str(item);
+            rule.write(&mut w);
+        }
+        self.graph.write(&mut w);
+        w.finish()
+    }
+    fn decode(bytes: &[u8]) -> Result<Self, String> {
+        let mut r = Reader::new(bytes);
+        let (base, owner, paused, count) = (r.u32()?, r.u64()?, r.u8()?, r.u32()? as usize);
+        if paused > 1 || count > mw_steward::MAX_RULES_PER_BASE {
+            return Err("规则数量或状态错误".into());
+        }
+        let mut rules = BTreeMap::new();
+        for _ in 0..count {
+            let item = r.str()?;
+            if item.is_empty()
+                || item.len() > 128
+                || rules
+                    .insert(item.to_owned(), Watch::read(&mut r)?)
+                    .is_some()
+            {
+                return Err("非法或重复的规则".into());
+            }
+        }
+        let graph = Network::read(&mut r)?;
+        if !r.is_empty() {
+            return Err("自动化存档未读完".into());
+        }
+        let route = graph.query();
+        Ok(Self {
+            base,
+            owner,
+            paused: paused != 0,
+            rules,
+            graph,
+            route,
+        })
+    }
+}

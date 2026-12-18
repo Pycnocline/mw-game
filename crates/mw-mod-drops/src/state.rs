@@ -1,0 +1,75 @@
+//! 游戏宿主之间共享的掉落状态。旧版存档仍按原物品表和字节格式读取。
+use mw_drops::{Drops, Field, ItemDrop};
+use std::collections::BTreeSet;
+
+use crate::DropsSystem;
+
+impl DropsSystem {
+    /// 不复制物品堆的渲染视图。
+    pub fn iter(&self) -> impl Iterator<Item = &ItemDrop> {
+        self.drops.iter()
+    }
+    /// 在指定位置散落，按物品上限拆分，冷却单位为秒。
+    pub fn scatter(&mut self, pos: [f32; 3], item: u32, count: u32, max: u32, delay: f32) {
+        self.total_spawned = self.total_spawned.saturating_add(u64::from(count));
+        self.drops.scatter(pos, item, count, max, delay);
+    }
+    /// 按给定初速投出一堆物品，冷却单位为秒。
+    pub fn spawn(&mut self, pos: [f32; 3], vel: [f32; 3], item: u32, count: u32, delay: f32) {
+        self.total_spawned = self.total_spawned.saturating_add(u64::from(count));
+        self.drops.spawn(pos, vel, item, count, delay);
+    }
+    /// 推进一个物理步，按地形、水流和堆叠上限合并或移除物品。
+    pub fn step(&mut self, dt: f32, ground: &dyn Field, limit: &dyn Fn(u32) -> u32) {
+        self.drops.tick(dt, ground, limit);
+    }
+    /// 按玩家中心拾取。回调返回未收下的件数，结果仅含实际取走的数量。
+    pub fn collect(
+        &mut self,
+        body: [f32; 3],
+        dt: f32,
+        accept: &mut dyn FnMut(u32, u32) -> u32,
+    ) -> Vec<(u32, u32)> {
+        let taken = self.drops.collect(body, dt, accept);
+        self.total_picked = self
+            .total_picked
+            .saturating_add(taken.iter().map(|(_, n)| u64::from(*n)).sum());
+        taken
+    }
+    /// 原有单机存档的物品表顺序由宿主固定。旧档另由宿主提供同一编号映射。
+    pub fn legacy_bytes(&self) -> Vec<u8> {
+        self.drops.to_bytes()
+    }
+    /// 校验旧域中的浮点值、计数、编号和容量，失败不替换现有物品堆。
+    pub fn load_legacy(&mut self, bytes: &[u8]) -> Result<(), String> {
+        let mut drops = Drops::new();
+        let cap = drops.params.cap;
+        // 规则库 v1 前缀为版本、条数、下一编号，每堆 48 字节。
+        if bytes.len() > 16 + cap * 48 {
+            return Err("掉落数量超限".into());
+        }
+        drops.restore(bytes).map_err(|e| e.to_string())?;
+        let next = u64::from_le_bytes(bytes[8..16].try_into().map_err(|_| "缺少下一编号")?);
+        let mut seen = BTreeSet::new();
+        if next > u64::MAX - u64::from(u32::MAX)
+            || drops.iter().any(|d| {
+                d.count == 0
+                    || d.id >= next
+                    || !seen.insert(d.id)
+                    || !d.age.is_finite()
+                    || d.age < 0.
+                    || d.age >= drops.params.lifetime
+                    || !d.delay.is_finite()
+                    || d.delay < 0.
+                    || d.pos.iter().chain(&d.vel).any(|x| !x.is_finite())
+            })
+        {
+            return Err("掉落物存档字段非法".into());
+        }
+        self.drops = drops;
+        self.total_spawned = self.item_sum();
+        self.total_picked = 0;
+        self.queued.clear();
+        Ok(())
+    }
+}

@@ -11,3 +11,5 @@ mw-power-opt = { workspace = true }
 mw-runtime = { workspace = true }
 mw-structure = { workspace = true }
 mw-world = { workspace = true }
+mw-content.workspace = true
+mw-items.workspace = true

@@ -32,15 +32,13 @@ fn find_rotor(id: &str) -> Result<Rotor, String> {
 
 pub(crate) fn exec_cmd(
     sys: &mut ThermalSystem,
-    now_ms: u64,
+    _now_ms: u64,
     payload: &[u8],
 ) -> Result<Vec<u8>, String> {
     let text = std::str::from_utf8(payload).map_err(|_| "热能命令须为 UTF-8")?;
     let mut parts = text.split_ascii_whitespace();
     let op = parts.next().ok_or("热能命令不能为空")?;
-    if sys.is_empty() {
-        sys.now_ms = now_ms;
-    }
+
     match op {
         "boiler_add" => {
             let id: u32 = next_num(&mut parts, "id")?;
@@ -87,7 +85,10 @@ pub(crate) fn exec_cmd(
                 .and_then(|v| v.checked_mul(count))
                 .ok_or("燃料热值合计溢出")?;
             let unit = sys.boilers.get_mut(&boiler_id).ok_or("指定锅炉不存在")?;
-            unit.fuel_mheat = unit.fuel_mheat.saturating_add(add_mheat);
+            unit.fuel_mheat = unit
+                .fuel_mheat
+                .checked_add(add_mheat)
+                .ok_or("燃料总量越界")?;
             sys.dirty = true;
             Ok(unit.fuel_mheat.to_le_bytes().to_vec())
         }
@@ -151,6 +152,56 @@ pub(crate) fn exec_cmd(
                 .insert(id, RenewableUnit::Solar { peak_units });
             sys.dirty = true;
             Ok(Vec::new())
+        }
+        "river_add" | "generator_add" => {
+            let id: u32 = next_num(&mut parts, "id")?;
+            if sys.renewables.contains_key(&id) {
+                return Err("发电机编号重复".into());
+            }
+            let unit = if op == "river_add" {
+                let per_cell = next_num(&mut parts, "per_cell")?;
+                let flow = next_num(&mut parts, "flow")?;
+                if per_cell == 0 || flow > 9 {
+                    return Err("水轮参数非法".into());
+                }
+                RenewableUnit::River {
+                    per_cell,
+                    flow,
+                    carry: 0,
+                }
+            } else {
+                let spec = match parts.next() {
+                    Some("gas") => mw_thermal::GAS_GEN_T1,
+                    Some("liquid") => mw_thermal::FUEL_GEN_T2,
+                    _ => return Err("未知燃料发电机".into()),
+                };
+                RenewableUnit::Fuel {
+                    machine: mw_thermal::Generator::new(spec),
+                    load: next_num(&mut parts, "load")?,
+                }
+            };
+            ensure_end(&mut parts)?;
+            sys.renewables.insert(id, unit);
+            sys.dirty = true;
+            Ok(Vec::new())
+        }
+        "generator_fuel" => {
+            let id: u32 = next_num(&mut parts, "id")?;
+            let fuel = parts.next().and_then(heat_of).ok_or("未知燃料")?;
+            let n: u64 = next_num(&mut parts, "count")?;
+            ensure_end(&mut parts)?;
+            let Some(RenewableUnit::Fuel { machine, .. }) = sys.renewables.get_mut(&id) else {
+                return Err("没有该燃料机组".into());
+            };
+            fuel.heat
+                .checked_mul(1000)
+                .and_then(|v| v.checked_mul(n))
+                .filter(|v| *v > 0)
+                .and_then(|v| machine.heat_milli().checked_add(v))
+                .ok_or("燃料总量越界")?;
+            machine.insert(fuel, n).map_err(|_| "机组不接受该燃料")?;
+            sys.dirty = true;
+            Ok(machine.heat_milli().to_le_bytes().to_vec())
         }
         "wind_add" => {
             let id: u32 = next_num(&mut parts, "id")?;

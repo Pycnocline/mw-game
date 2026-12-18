@@ -1,6 +1,6 @@
 //! 饮食与厨房系统的只读视图、事件与玩家状态结构。
 
-use mw_diet::{Buffs, DietRules, Hunger, HungerStatus, Intensity, Nutrients, Variety, ZeroEffect};
+use mw_diet::{Buffs, DietRules, HungerStatus, Intensity, ZeroEffect};
 use std::collections::BTreeMap;
 
 /// 玩家完成一次进食后向同刻后续阶段发出的事件。
@@ -46,6 +46,8 @@ pub struct PlayerDietView {
     pub variety_tier: u8,
     /// 当前生效的营养与多样性合并增益。
     pub buffs: Buffs,
+    /// 已移交给厨房的原料和已做好的菜品。
+    pub bag: BTreeMap<String, u32>,
 }
 
 /// 饮食与厨房系统可跨线程读取的只读快照。
@@ -90,9 +92,8 @@ impl Default for DietSnapshot {
     }
 }
 
-pub(crate) struct PlayerDiet {
-    pub hunger: Hunger,
-    pub nutrients: Nutrients,
-    pub variety: Variety,
+#[derive(Clone)]
+pub(crate) struct Member {
+    pub diet: crate::PlayerDiet,
     pub bag: BTreeMap<String, u32>,
 }

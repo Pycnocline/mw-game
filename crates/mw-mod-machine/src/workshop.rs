@@ -1,0 +1,180 @@
+//! 方块工场。配方、加工状态和工厂时钟归工场所有，设备和管线在同一工厂内推进。
+use mw_content::Content;
+use mw_items::{builtin, ItemRegistry, RecipeRegistry};
+use mw_machine::{Factory, Machine, Plant};
+use mw_power::{GreedyAllocator, Grid, GridSpec};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, World};
+
+/// 一个机器一次最多自动排的批数。
+const AUTO_BATCHES: u64 = 1_000;
+
+/// 桌面和无窗口方块模拟共用的加工现场，按世界的方块注册顺序解析配方。
+pub struct Workshop {
+    /// 电力与管线接入同一份工厂。
+    pub factory: Factory,
+    content: Content,
+    chem: Content,
+    items: ItemRegistry,
+}
+
+impl Workshop {
+    /// 安装基础和化工配方，内容校验失败时不创建现场。
+    pub fn new(blocks: &dyn BlockRegistry) -> Result<Self, String> {
+        let (items, recipes): (ItemRegistry, RecipeRegistry) =
+            builtin().map_err(|e| format!("物品表：{e:?}"))?;
+        let content = Content::load(&items, &recipes, blocks).map_err(|e| e.0)?;
+        let mut factory = Factory::new(Plant::new(
+            Grid::new(GridSpec::default()),
+            Box::new(GreedyAllocator),
+        ));
+        let chem = Content::load_chem(&items, &recipes, blocks).map_err(|e| e.0)?;
+        content.install(&mut factory);
+        chem.install(&mut factory);
+        Ok(Self {
+            factory,
+            content,
+            chem,
+            items,
+        })
+    }
+
+    /// 用流体稳定名称为外部供料闸门建立索引。
+    pub fn source_fluids(&self) -> std::collections::BTreeMap<u32, String> {
+        ["water", "crude_oil", "light_gas"]
+            .into_iter()
+            .filter_map(|k| self.chem.fluid_id(k).map(|id| (id, k.to_string())))
+            .collect()
+    }
+
+    /// 当前世界的物品表。
+    pub fn items(&self) -> &ItemRegistry {
+        &self.items
+    }
+
+    /// 流体编号对应的键，例如 `water`。
+    pub fn fluid_key(&self, id: u32) -> Option<&str> {
+        self.content
+            .fluid_key(id)
+            .or_else(|| self.chem.fluid_key(id))
+    }
+
+    /// 现场游戏时钟，单位毫秒。
+    pub fn now_ms(&self) -> u64 {
+        self.factory.plant.now_ms()
+    }
+
+    /// 使用本地库存排产，在同一个游戏时钟推进发电、运输和加工。
+    pub fn advance(&mut self, world: &World, ms: u64) -> Result<(), &'static str> {
+        let target = self.now_ms().checked_add(ms).ok_or("游戏时钟溢出")?;
+        self.auto_orders(world);
+        self.factory.tick_to(target)
+    }
+
+    /// 没有活可干的机器，按库存里有料的第一个配方排单。
+    fn auto_orders(&mut self, world: &World) {
+        for pos in self.factory.machines.positions() {
+            let (Some(id), Some(block)) = (self.factory.machines.machine_at(pos), world.block(pos))
+            else {
+                continue;
+            };
+            let mut machine = self.factory.plant.machine_mut(id);
+            if machine.remaining_batches() > 0 {
+                continue;
+            }
+            let all = self
+                .content
+                .recipes_for(block)
+                .iter()
+                .chain(self.chem.recipes_for(block));
+            for recipe in all {
+                let items = recipe
+                    .inputs
+                    .iter()
+                    .map(|&(item, k)| u64::from(machine.input.count(item) / k.max(1)));
+                let fluids = recipe.fluids.inputs.iter().enumerate().map(|(i, &(f, k))| {
+                    match machine
+                        .tanks_in
+                        .get(i)
+                        .and_then(|t| t.read().unwrap_or_else(|e| e.into_inner()).contents())
+                    {
+                        Some((tf, ml)) if tf == f => u64::from(ml / k.max(1)),
+                        _ => 0,
+                    }
+                });
+                // 没有任何输入的配方（抽水机）靠出口空间限制，开单即可。
+                let fit = items.chain(fluids).min().unwrap_or(AUTO_BATCHES);
+                if fit > 0
+                    && machine
+                        .set_order(recipe.clone(), fit.min(AUTO_BATCHES), 0)
+                        .is_ok()
+                {
+                    break;
+                }
+            }
+        }
+    }
+
+    /// 该位置有机器就借给 `f`，没有则返回 `None`。
+    pub fn with_machine<R>(
+        &mut self,
+        pos: BlockPos,
+        f: impl FnOnce(&mut Machine) -> R,
+    ) -> Option<R> {
+        let id = self.factory.machines.machine_at(pos)?;
+        let mut machine = self.factory.plant.machine_mut(id);
+        Some(f(&mut machine))
+    }
+
+    /// 位置上是否存在可用机器。
+    pub fn is_machine(&self, pos: BlockPos) -> bool {
+        self.factory.machines.machine_at(pos).is_some()
+    }
+}
+
+use mw_items::ItemId as Item;
+use mw_machine::{ItemId, ItemNames, MachinesSave, PowerSave};
+use mw_runtime::{load_all, save_all, StateStore, StoreError};
+
+struct Names<'a>(&'a ItemRegistry);
+
+impl ItemNames for Names<'_> {
+    fn name(&self, id: ItemId) -> Option<String> {
+        ((id as usize) < self.0.len()).then(|| self.0.get(Item(id)).key.clone())
+    }
+
+    fn id(&self, name: &str) -> Option<ItemId> {
+        self.0.id(name).map(|i| i.0)
+    }
+}
+
+impl Workshop {
+    /// 按名称和方块坐标保存加工状态与发电机、电池的旧存档域。
+    pub fn save_blocks(&mut self, store: &mut dyn StateStore) -> Vec<(String, StoreError)> {
+        let names = Names(&self.items);
+        let machines = MachinesSave {
+            factory: &mut self.factory,
+            names: &names,
+        };
+        // 两个域各借一次工厂：先存机器，再存电力。
+        let mut failed = save_all(store, &[&machines]);
+        let power = PowerSave {
+            factory: &mut self.factory,
+        };
+        failed.extend(save_all(store, &[&power]));
+        failed
+    }
+    /// 区块加载之前读取旧域，等待相应的方块到位。
+    pub fn load_blocks(&mut self, store: &mut dyn StateStore) -> Vec<String> {
+        let names = Names(&self.items);
+        let mut machines = MachinesSave {
+            factory: &mut self.factory,
+            names: &names,
+        };
+        let mut problems = load_all(store, &mut [&mut machines]);
+        let mut power = PowerSave {
+            factory: &mut self.factory,
+        };
+        problems.extend(load_all(store, &mut [&mut power]));
+        problems
+    }
+}

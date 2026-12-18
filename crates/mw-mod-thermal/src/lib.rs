@@ -1,5 +1,7 @@
 //! 锅炉、汽轮机、燃料与可再生发电接线模块。
 //!
+//! 燃液与燃气机组用 generator_add 编号 liquid/gas 负载、generator_fuel 编号 燃料 数量。
+//! 水轮用 river_add 编号 每格百分单位 水流格。
 //! 仅依赖 `mw-runtime` 与 `mw-thermal`，不直接依赖 `mw-save` 或其他 `mw-mod-*` 模块；
 //! 托管锅炉升温产汽、汽轮机耗汽发电与转子磨损、风光可再生发电积分、`ThermalGenerated` 事件发布、只读快照与二进制持久化。
 #![warn(missing_docs)]
@@ -29,6 +31,24 @@ impl Module for ThermalModule {
     }
 
     fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        let reg = b.registry();
+        reg.kind("block");
+        reg.ids(
+            "block",
+            [
+                "base:boiler_small_t0",
+                "base:boiler_brick_controller_t2",
+                "base:turbine_controller_t3",
+                "base:generator_t2",
+                "base:gas_generator_t1",
+                "base:solar_panel_t2",
+                "base:wind_hub",
+                "base:waterwheel_t0",
+            ]
+            .map(str::to_owned),
+        )?;
+        reg.kind("fluid");
+        reg.ids("fluid", ["base:steam".to_owned()])?;
         b.system(ThermalSystem::empty())
     }
 }

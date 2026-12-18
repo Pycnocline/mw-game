@@ -1,0 +1,221 @@
+//! 按方块独立存档的站点系统。命令统一为“操作 x y z 参数…”，place 在空格安装。
+//! 每个位置单独记录上次结算时间与预约，不会因为其他位置的命令分割业务周期。
+use crate::{BlockPos, Context, Reader, System, Wake, Writer};
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
+
+/// 站点对宿主开放的只读视图。快照没有站点的可写句柄。
+pub type SiteViews<V> = BTreeMap<BlockPos, Arc<V>>;
+
+/// 单个站点发生可观察变化的通知。真实交付始终以站点账目为准。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SiteChanged {
+    /// 所属系统标识。
+    pub system: &'static str,
+    /// 发生变化的位置。
+    pub pos: BlockPos,
+    /// 结算时刻。
+    pub at_ms: u64,
+}
+
+/// 从字符串读取一个参数，不接受缺失、越界或带后缀的数。
+pub fn parse<T: std::str::FromStr>(s: &str) -> Result<T, String> {
+    s.parse().map_err(|_| format!("参数 {s} 格式或范围错误"))
+}
+
+/// 只有相互独立、声明完整状态和下一次到期时间的站点才使用这个宿主。
+/// 多个位置共享资源或需要全局分配的模块应自行实现 [System]。
+pub trait Site: Clone + Send + Sync + 'static {
+    /// 模块、系统与存档域共用的稳定标识。
+    const ID: &'static str;
+    /// 站点二进制状态的版本号。
+    const VERSION: u32 = 1;
+    /// 可以安全跨线程使用的视图。
+    type View: Send + Sync + 'static;
+    /// 在空格创建站点。参数不含操作名和坐标。
+    fn place(args: &[&str]) -> Result<Self, String>;
+    /// 执行除 place 之外的操作。失败时宿主丢弃本次尝试。
+    fn edit(&mut self, op: &str, args: &[&str]) -> Result<Vec<u8>, String>;
+    /// 下次结算还需多少毫秒。返回 None 休眠到新命令。
+    fn delay_ms(&self, now: u64) -> Option<std::num::NonZeroU64>;
+    /// 以整数游戏时间推进。返回视图是否需要刷新。
+    fn advance(&mut self, from: u64, to: u64, seed: u64) -> bool;
+    /// 生成本位置的只读视图。
+    fn view(&self) -> Self::View;
+    /// 保存站点私有状态，时钟和坐标由宿主保存。
+    fn encode(&self) -> Vec<u8>;
+    /// 还原并校验单个站点的私有状态。
+    fn decode(bytes: &[u8]) -> Result<Self, String>;
+}
+
+/// 按绝对时间的下一整秒唤醒，适合按秒计量的独立设备。
+pub fn next_second(now: u64) -> Option<std::num::NonZeroU64> {
+    std::num::NonZeroU64::new(1000 - now % 1000)
+}
+
+#[derive(Clone)]
+struct Entry<S> {
+    state: S,
+    at: u64,
+    due: Option<u64>,
+}
+impl<S: Site> Entry<S> {
+    fn schedule(&mut self, now: u64) {
+        self.at = now;
+        self.due = self
+            .state
+            .delay_ms(now)
+            .and_then(|n| now.checked_add(n.get()));
+    }
+}
+
+/// 一条玩法线的方块组件表、绝对时间队列与快照缓存。
+pub struct Sites<S: Site> {
+    seed: u64,
+    cells: BTreeMap<BlockPos, Entry<S>>,
+    queue: BTreeSet<(u64, BlockPos)>,
+    views: SiteViews<S::View>,
+}
+
+impl<S: Site> Sites<S> {
+    /// 使用构建器的世界种子建立空站点集。
+    pub fn new(seed: u64) -> Self {
+        Self {
+            seed,
+            cells: BTreeMap::new(),
+            queue: BTreeSet::new(),
+            views: BTreeMap::new(),
+        }
+    }
+    fn wake(&self) -> Wake {
+        self.queue.first().map_or(Wake::Idle, |(t, _)| Wake::At(*t))
+    }
+    fn install(&mut self, pos: BlockPos, mut row: Entry<S>) {
+        if let Some(at) = self.cells.get(&pos).and_then(|e| e.due) {
+            self.queue.remove(&(at, pos));
+        }
+        row.schedule(row.at);
+        if let Some(at) = row.due {
+            self.queue.insert((at, pos));
+        }
+        self.views.insert(pos, Arc::new(row.state.view()));
+        self.cells.insert(pos, row);
+    }
+}
+
+impl<S: Site> System for Sites<S> {
+    type Snapshot = SiteViews<S::View>;
+    fn name(&self) -> &'static str {
+        S::ID
+    }
+    fn version(&self) -> u32 {
+        S::VERSION
+    }
+    fn first_wake(&self) -> Wake {
+        self.wake()
+    }
+    fn wake_after_command(&self, _: u64) -> Option<Wake> {
+        Some(self.wake())
+    }
+    fn tick(&mut self, ctx: &mut Context<'_>) -> Wake {
+        let now = ctx.now_ms();
+        while let Some(&(t, p)) = self.queue.first() {
+            if t > now {
+                break;
+            }
+            self.queue.pop_first();
+            let row = self.cells.get_mut(&p).expect("队列只包含已安装的站点");
+            if row.state.advance(row.at, t, self.seed) {
+                self.views.insert(p, Arc::new(row.state.view()));
+                ctx.changed();
+                ctx.emit(SiteChanged {
+                    system: S::ID,
+                    pos: p,
+                    at_ms: t,
+                });
+            }
+            row.schedule(t);
+            if let Some(next) = row.due {
+                self.queue.insert((next, p));
+            }
+        }
+        self.wake()
+    }
+    fn command(&mut self, now: u64, bytes: &[u8]) -> Result<Vec<u8>, String> {
+        let args: Vec<_> = std::str::from_utf8(bytes)
+            .map_err(|_| "站点操作须为有效文本")?
+            .split_ascii_whitespace()
+            .collect();
+        let [op, x, y, z, params @ ..] = args.as_slice() else {
+            return Err("需要操作和三个坐标".into());
+        };
+        let pos = BlockPos::new(parse(x)?, parse(y)?, parse(z)?);
+        let (state, receipt) = if *op == "place" {
+            if self.cells.contains_key(&pos) {
+                return Err("此位置已有设备".into());
+            }
+            (S::place(params)?, Vec::new())
+        } else {
+            let mut row = self.cells.get(&pos).ok_or("此位置没有设备")?.clone();
+            if now < row.at {
+                return Err("操作时间早于上次结算".into());
+            }
+            if now > row.at && row.due.is_some() {
+                row.state.advance(row.at, now, self.seed);
+            }
+            let output = row.state.edit(op, params)?;
+            (row.state, output)
+        };
+        self.install(
+            pos,
+            Entry {
+                state,
+                at: now,
+                due: None,
+            },
+        );
+        Ok(receipt)
+    }
+    fn snapshot(&self) -> Self::Snapshot {
+        self.views.clone()
+    }
+    fn save(&self) -> Vec<u8> {
+        let mut w = Writer::new();
+        w.u32(self.cells.len() as u32);
+        for (p, row) in &self.cells {
+            w.i32(p.x)
+                .i32(p.y)
+                .i32(p.z)
+                .u64(row.at)
+                .bytes(&row.state.encode());
+        }
+        w.finish()
+    }
+    fn restore(&self, version: u32, bytes: &[u8]) -> Result<Self, String> {
+        if version != S::VERSION {
+            return Err("站点版本不匹配".into());
+        }
+        let mut r = Reader::new(bytes);
+        let mut out = Self::new(self.seed);
+        for _ in 0..r.u32()? {
+            let p = BlockPos::new(r.i32()?, r.i32()?, r.i32()?);
+            if out.cells.contains_key(&p) {
+                return Err("存档重复占用同一位置".into());
+            }
+            let at = r.u64()?;
+            let state = S::decode(r.bytes()?)?;
+            out.install(
+                p,
+                Entry {
+                    state,
+                    at,
+                    due: None,
+                },
+            );
+        }
+        if !r.is_empty() {
+            return Err("站点存档尾部有多余数据".into());
+        }
+        Ok(out)
+    }
+}

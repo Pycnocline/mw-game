@@ -32,8 +32,13 @@ impl MachineSystem {
                     energy_used: energy,
                     blocked,
                     wait,
-                    input_total: m.input.items().into_iter().map(|(_, n)| n).sum(),
-                    output_total: m.output.items().into_iter().map(|(_, n)| n).sum(),
+                    input_total: m.input.items().into_iter().map(|(_, n)| u64::from(n)).sum(),
+                    output_total: m
+                        .output
+                        .items()
+                        .into_iter()
+                        .map(|(_, n)| u64::from(n))
+                        .sum(),
                 }
             })
             .collect();
@@ -78,9 +83,12 @@ impl MachineSystem {
     }
 
     pub(crate) fn encode_state(&self) -> Vec<u8> {
-        let machines: Vec<SavedMachine> = self
-            .machines
-            .iter()
+        // 工厂依次给运行中的批次、外部负载、待开工批次分配功率，同类按接入顺序。
+        // 沿用 v1 记录格式，用记录顺序保留这个优先级，读旧档仍按档内顺序重建。
+        let mut machines: Vec<_> = self.machines.iter().collect();
+        machines.sort_unstable_by_key(|(_, e)| e.id);
+        let machines: Vec<SavedMachine> = machines
+            .into_iter()
             .map(|(&pos, entry)| SavedMachine {
                 pos,
                 tier: entry.tier,
@@ -89,9 +97,10 @@ impl MachineSystem {
                 state: self.plant.machine(entry.id).capture(),
             })
             .collect();
-        let furnaces: Vec<SavedFurnace> = self
-            .furnaces
-            .iter()
+        let mut furnaces: Vec<_> = self.furnaces.iter().collect();
+        furnaces.sort_unstable_by_key(|(_, e)| e.id);
+        let furnaces: Vec<SavedFurnace> = furnaces
+            .into_iter()
             .map(|(&pos, entry)| SavedFurnace {
                 pos,
                 spec: entry.spec,
@@ -159,10 +168,11 @@ impl MachineSystem {
             let mut furnace = Furnace::new(sf.spec, sf.recipe);
             furnace.restore(sf.state);
             let handle = FurnaceHandle(Arc::new(RwLock::new(furnace)));
-            plant.add_client(Box::new(handle.clone()));
+            let id = plant.add_client(Box::new(handle.clone()));
             furnaces.insert(
                 sf.pos,
                 FurnaceEntry {
+                    id,
                     handle,
                     spec: sf.spec,
                     recipe: sf.recipe,

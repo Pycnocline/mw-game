@@ -67,16 +67,6 @@ pub enum RackUse {
 }
 
 impl VaultNet {
-    /// 这个位置是不是盘架。
-    pub fn is_rack(&self, pos: BlockPos) -> bool {
-        use mw_vault::channels::DeviceKind;
-        use mw_vault_site::Role;
-        matches!(
-            self.site().role_at(pos),
-            Some(Role::Device(DeviceKind::Rack))
-        )
-    }
-
     /// 右键盘架：手持盘就插入，空手就取出最后一张盘。插入时手上的盘由调用方扣除。
     pub fn use_rack(
         &mut self,

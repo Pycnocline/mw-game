@@ -1,184 +1,196 @@
-//! 地下流体田运行时系统：储量账本、产量衰减、停抽恢复与抽取事件。
+//! 调度器只在储量将发生变化时唤醒。设备冷却按命令时刻即时判断。
 
-use crate::FLUIDFIELD_ID;
-use mw_fluidfield::{Field, FieldId, Ledger};
-use mw_runtime::{Context, Reader, Stage, System, Wake, Writer};
+use crate::{FieldDiag, FieldSnapshot, FluidDrawn, Wells, CYCLE_MS, FLUIDFIELD_ID};
+use mw_fluidfield::{Field, FieldId, RECOVER_MS};
+use mw_runtime::{Context, System, Wake};
+use mw_world::BlockPos;
 use std::collections::BTreeMap;
 
-/// 单次开采动作完成后向同刻后续阶段发出的事件。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct FluidDrawn {
-    /// 被抽取的流体田网格坐标。
-    pub field: FieldId,
-    /// 本周期实际产出的流体量，单位毫升。
-    pub amount: u32,
-    /// 本次抽取后该田剩余储量，单位毫升。
-    pub reserve: u32,
-}
-
-/// 单块流体田的只读状态诊断。
+/// 某块田在停抽后恢复了储量。
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct FieldDiag {
-    /// 田格坐标。
+pub struct FieldRecovered {
+    /// 田格编号，一个田格可有多个井口。
     pub id: FieldId,
-    /// 流体名称，如 `crude_oil`。
-    pub fluid: String,
-    /// 当前剩余储量，单位毫升。
+    /// 新增储量，毫升。
+    pub added: u32,
+}
+
+/// 单个抽取设备的观察值。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PumpReading {
+    /// 设备方块坐标。
+    pub pos: BlockPos,
+    /// 田的初始参数、编号和流体名称。
+    pub field: Field,
+    /// 共享储量，毫升。
     pub reserve: u32,
-    /// 初始满储量，单位毫升。
-    pub initial_reserve: u32,
-    /// 若下一周期开采预计产出的毫升数。
-    pub next_out: u32,
-    /// 是否已降至 20% 维持产量平台。
-    pub sustained: bool,
+    /// 设备中已扣未领的量，毫升。
+    pub owed: u32,
+    /// 最早可重新抽取的绝对游戏毫秒。
+    pub ready_at: u64,
 }
 
-/// 地下流体田系统可跨线程读取的只读快照。
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct FluidFieldSnapshot {
-    /// 当前推进到的游戏毫秒。
-    pub now_ms: u64,
-    /// 已登记流体田总数。
-    pub field_count: usize,
-    /// 账本中实际有抽取或恢复记录的田数。
-    pub tracked_count: usize,
-    /// 自开局或读档以来累计开采出的总毫升数。
-    pub total_drawn_ml: u64,
-    /// 全部流体田诊断，按网格坐标升序排列。
-    pub fields: Vec<FieldDiag>,
-}
-
-/// 管理地下流体田开采衰减与停抽恢复的运行时系统。
-#[derive(Default)]
-pub struct FluidFieldSystem {
-    now_ms: u64,
-    total_drawn_ml: u64,
-    fields: BTreeMap<FieldId, Field>,
-    ledger: Ledger,
-    queued: Vec<FluidDrawn>,
-}
-
-fn next_num<T: std::str::FromStr>(
-    parts: &mut std::str::SplitAsciiWhitespace<'_>,
-    name: &str,
-) -> Result<T, String> {
-    parts
-        .next()
-        .and_then(|s| s.parse().ok())
-        .ok_or_else(|| format!("参数 {name} 缺失或非法"))
-}
-
-fn ensure_end(parts: &mut std::str::SplitAsciiWhitespace<'_>) -> Result<(), String> {
-    if parts.next().is_some() {
-        return Err("命令包含多余参数".into());
-    }
-    Ok(())
-}
-
-impl FluidFieldSystem {
-    /// 构造空流体田系统。
-    pub fn empty() -> Self {
-        Self::default()
-    }
-
-    fn wake(&self) -> Wake {
-        let recovering = self
-            .fields
-            .values()
-            .any(|f| self.ledger.reserve(f) < f.reserve);
-        if recovering || !self.queued.is_empty() {
-            Wake::EveryTick
-        } else {
-            Wake::Idle
-        }
-    }
-}
-
-impl System for FluidFieldSystem {
-    type Snapshot = FluidFieldSnapshot;
+impl System for Wells {
+    type Snapshot = FieldSnapshot;
 
     fn name(&self) -> &'static str {
         FLUIDFIELD_ID
     }
 
-    fn stage(&self) -> Stage {
-        Stage::PreSim
+    fn stage(&self) -> mw_runtime::Stage {
+        mw_runtime::Stage::PreSim
     }
 
     fn first_wake(&self) -> Wake {
         Wake::Idle
     }
 
+    fn writes(&self) -> &[&'static str] {
+        &["base:field_reserves"]
+    }
+
+    fn wake_after_command(&self, now_ms: u64) -> Option<Wake> {
+        if self.fields.is_empty() {
+            now_ms.checked_add(1).map(Wake::At)
+        } else {
+            Some(Wake::EveryTick)
+        }
+    }
+
     fn tick(&mut self, ctx: &mut Context<'_>) -> Wake {
-        let before = self.snapshot();
+        for event in self.queued.drain(..) {
+            ctx.emit(event);
+        }
+        if !self.fields.is_empty() {
+            if ctx.now_ms() > self.now {
+                self.advance(ctx.now_ms() - self.now);
+                ctx.changed();
+            }
+            let recovering = self
+                .fields
+                .values()
+                .any(|f| self.ledger.reserve(f) < f.reserve)
+                || self.taps.keys().any(|&p| {
+                    self.field_at(p)
+                        .is_some_and(|f| self.ledger.reserve(&f) < f.reserve)
+                });
+            return if recovering {
+                Wake::EveryTick
+            } else {
+                Wake::Idle
+            };
+        }
+        // 同田最后一口井抽取时重置停抽计时，一块田每次只通知一次。
+        let mut fields = BTreeMap::new();
+        for (&pos, tap) in &self.taps {
+            if let Some(f) = self.field_at(pos) {
+                let last = tap.ready_at - CYCLE_MS;
+                let row = fields.entry(f.id).or_insert((f, last));
+                row.1 = row.1.max(last);
+            }
+        }
         let now = ctx.now_ms();
-        if now > self.now_ms {
-            self.ledger.advance(now - self.now_ms);
-            self.now_ms = now;
+        let mut next = None;
+        let mut due = Vec::new();
+        for (f, last) in fields.values() {
+            let old = self.ledger.reserve(f);
+            if old == f.reserve {
+                continue;
+            }
+            let Some(when) = self
+                .now
+                .checked_add(RECOVER_MS - (self.now - last) % RECOVER_MS)
+            else {
+                continue;
+            };
+            if when <= now {
+                due.push((f, old));
+            } else {
+                next = Some(next.unwrap_or(when).min(when));
+            }
         }
-        for ev in self.queued.drain(..) {
-            ctx.emit(ev);
+        if !due.is_empty() {
+            self.advance(now - self.now);
+            for (f, old) in due {
+                let reserve = self.ledger.reserve(f);
+                if reserve != old {
+                    ctx.emit(FieldRecovered {
+                        id: f.id,
+                        added: reserve - old,
+                    });
+                    ctx.changed();
+                }
+                if reserve < f.reserve {
+                    if let Some(when) = now.checked_add(RECOVER_MS) {
+                        next = Some(next.unwrap_or(when).min(when));
+                    }
+                }
+            }
         }
-        if self.snapshot() != before {
-            ctx.changed();
-        }
-        self.wake()
+        next.map_or(Wake::Idle, Wake::At)
     }
 
     fn command(&mut self, now_ms: u64, payload: &[u8]) -> Result<Vec<u8>, String> {
-        let text = std::str::from_utf8(payload).map_err(|_| "流体田命令须为 UTF-8")?;
-        let mut parts = text.split_ascii_whitespace();
-        let op = parts.next().ok_or("流体田命令不能为空")?;
-        match op {
-            "field_add" => {
-                let id = FieldId {
-                    x: next_num(&mut parts, "fx")?,
-                    z: next_num(&mut parts, "fz")?,
-                };
-                let fluid = parts.next().ok_or("缺少流体名称")?.to_string();
-                let reserve: u32 = next_num(&mut parts, "reserve")?;
-                let rate: u32 = next_num(&mut parts, "rate")?;
-                ensure_end(&mut parts)?;
-                if fluid.is_empty() || rate < 5 || reserve < rate || self.fields.contains_key(&id) {
-                    return Err("流体田参数非法或该坐标已有流体田".into());
-                }
-                self.fields.insert(
-                    id,
-                    Field {
-                        id,
-                        fluid,
-                        reserve,
-                        rate,
-                    },
-                );
-                Ok(Vec::new())
-            }
-            "draw" => {
-                let id = FieldId {
-                    x: next_num(&mut parts, "fx")?,
-                    z: next_num(&mut parts, "fz")?,
-                };
-                ensure_end(&mut parts)?;
-                let field = self.fields.get(&id).ok_or("指定坐标没有流体田")?.clone();
-                if now_ms > self.now_ms {
-                    self.ledger.advance(now_ms - self.now_ms);
-                    self.now_ms = now_ms;
-                }
-                let amount = self.ledger.draw(&field);
-                let reserve = self.ledger.reserve(&field);
-                self.total_drawn_ml += u64::from(amount);
-                self.queued.push(FluidDrawn {
-                    field: id,
-                    amount,
-                    reserve,
-                });
-                Ok(amount.to_le_bytes().to_vec())
-            }
-            _ => Err(format!("未知流体田命令：{op}")),
+        let text = std::str::from_utf8(payload).map_err(|_| "井口命令编码无效")?;
+        if text.split_ascii_whitespace().count() != 6
+            || text.split_ascii_whitespace().next() == Some("field_add")
+        {
+            return self.registered_command(now_ms, payload);
         }
+        let mut it = text.split_ascii_whitespace();
+        if it.next() != Some("draw") {
+            return Err("井口只接受 draw 命令".into());
+        }
+        let mut coord = || it.next().and_then(|s| s.parse().ok()).ok_or("井口坐标无效");
+        let pos = BlockPos::new(coord()?, coord()?, coord()?);
+        let fluid = it.next().ok_or("缺少流体名")?;
+        let wanted = it
+            .next()
+            .and_then(|s| s.parse().ok())
+            .ok_or("井口抽取量无效")?;
+        let field = self.field_at(pos).ok_or("井口下没有田")?;
+        if self.fields.contains_key(&field.id)
+            || it.next().is_some()
+            || field.fluid != fluid
+            || wanted == 0
+        {
+            return Err("抽取参数与田不匹配".into());
+        }
+        let dt = now_ms.checked_sub(self.now).ok_or("抽取时间倒退")?;
+        if self
+            .taps
+            .get(&pos)
+            .is_some_and(|t| t.owed == 0 && t.ready_at > now_ms)
+        {
+            return Err("井口尚未冷却".into());
+        }
+        now_ms.checked_add(CYCLE_MS).ok_or("抽取时间越界")?;
+        self.advance(dt);
+        let amount = self.extract(pos, &field, wanted);
+        self.total_drawn_ml = self.total_drawn_ml.saturating_add(u64::from(amount));
+        self.queued.push(FluidDrawn {
+            field: field.id,
+            amount,
+            reserve: self.ledger.reserve(&field),
+        });
+        Ok(amount.to_le_bytes().to_vec())
     }
 
-    fn snapshot(&self) -> FluidFieldSnapshot {
+    fn snapshot(&self) -> FieldSnapshot {
+        let pumps = self
+            .taps
+            .iter()
+            .filter_map(|(&pos, tap)| {
+                let field = self.field_at(pos)?;
+                Some(PumpReading {
+                    pos,
+                    reserve: self.ledger.reserve(&field),
+                    field,
+                    owed: tap.owed,
+                    ready_at: tap.ready_at,
+                })
+            })
+            .collect();
         let fields = self
             .fields
             .values()
@@ -194,93 +206,24 @@ impl System for FluidFieldSystem {
                 }
             })
             .collect();
-        FluidFieldSnapshot {
-            now_ms: self.now_ms,
+        FieldSnapshot {
+            pumps,
+            fields,
             field_count: self.fields.len(),
             tracked_count: self.ledger.tracked_count(),
             total_drawn_ml: self.total_drawn_ml,
-            fields,
+            now_ms: self.now,
         }
     }
 
     fn save(&self) -> Vec<u8> {
-        let mut w = Writer::new();
-        w.u64(self.now_ms)
-            .u64(self.total_drawn_ml)
-            .bytes(&self.ledger.to_bytes())
-            .u32(self.fields.len() as u32);
-        for f in self.fields.values() {
-            w.u64(f.id.x as u64)
-                .u64(f.id.z as u64)
-                .str(&f.fluid)
-                .u32(f.reserve)
-                .u32(f.rate);
-        }
-        w.u32(self.queued.len() as u32);
-        for ev in &self.queued {
-            w.u64(ev.field.x as u64)
-                .u64(ev.field.z as u64)
-                .u32(ev.amount)
-                .u32(ev.reserve);
-        }
-        w.finish()
+        Wells::save(self)
     }
 
     fn restore(&self, version: u32, bytes: &[u8]) -> Result<Self, String> {
         if version != self.version() {
-            return Err(format!("不支持的流体田系统版本 {version}"));
+            return Err("井口域版本未知".into());
         }
-        let mut r = Reader::new(bytes);
-        let now_ms = r.u64()?;
-        let total_drawn_ml = r.u64()?;
-        let ledger = Ledger::from_bytes(r.bytes()?)?;
-        let f_len = r.u32()? as usize;
-        let mut fields = BTreeMap::new();
-        for _ in 0..f_len {
-            let id = FieldId {
-                x: r.u64()? as i64,
-                z: r.u64()? as i64,
-            };
-            let fluid = r.str()?.to_string();
-            let reserve = r.u32()?;
-            let rate = r.u32()?;
-            if fluid.is_empty() || rate < 5 || reserve < rate {
-                return Err("流体田存档条目非法".into());
-            }
-            fields.insert(
-                id,
-                Field {
-                    id,
-                    fluid,
-                    reserve,
-                    rate,
-                },
-            );
-        }
-        let q_len = r.u32()? as usize;
-        let mut queued = Vec::with_capacity(q_len.min(256));
-        for _ in 0..q_len {
-            let field = FieldId {
-                x: r.u64()? as i64,
-                z: r.u64()? as i64,
-            };
-            let amount = r.u32()?;
-            let reserve = r.u32()?;
-            queued.push(FluidDrawn {
-                field,
-                amount,
-                reserve,
-            });
-        }
-        if !r.is_empty() {
-            return Err("流体田存档存在多余字节".into());
-        }
-        Ok(Self {
-            now_ms,
-            total_drawn_ml,
-            fields,
-            ledger,
-            queued,
-        })
+        self.decode(bytes)
     }
 }

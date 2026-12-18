@@ -68,9 +68,9 @@ pub struct MachineDiag {
     /// 正在跑批但供电不足时的等待诊断。
     pub wait: String,
     /// 输入槽总物品数。
-    pub input_total: u32,
+    pub input_total: u64,
     /// 输出槽总物品数。
-    pub output_total: u32,
+    pub output_total: u64,
 }
 
 /// 单座高温熔炉的只读运行摘要。

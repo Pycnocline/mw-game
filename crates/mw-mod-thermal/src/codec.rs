@@ -63,6 +63,12 @@ pub(crate) fn save_state(sys: &ThermalSystem) -> Vec<u8> {
     for (&id, u) in &sys.renewables {
         w.u32(id);
         match u {
+            RenewableUnit::River {
+                per_cell,
+                flow,
+                carry,
+            } => w.u32(2).u64(*per_cell).u32(*flow).u64(*carry),
+            RenewableUnit::Fuel { machine, load } => w.u32(3).bytes(&machine.encode()).u64(*load),
             RenewableUnit::Solar { peak_units } => w.u32(0).u64(*peak_units),
             RenewableUnit::Wind {
                 rated_units,
@@ -178,7 +184,23 @@ pub(crate) fn restore_state(
                     wind_rem,
                 }
             }
-            _ => return Err("可再生机组类型非法".into()),
+            2 => {
+                let (per_cell, flow, carry) = (r.u64()?, r.u32()?, r.u64()?);
+                if per_cell == 0 || flow > 9 || carry >= 100 {
+                    return Err("水轮参数非法".into());
+                }
+                RenewableUnit::River {
+                    per_cell,
+                    flow,
+                    carry,
+                }
+            }
+            3 => RenewableUnit::Fuel {
+                machine: mw_thermal::Generator::decode(r.bytes()?)
+                    .map_err(|_| "燃料机组数据非法")?,
+                load: r.u64()?,
+            },
+            _ => return Err("机组类型非法".into()),
         };
         renewables.insert(id, unit);
     }

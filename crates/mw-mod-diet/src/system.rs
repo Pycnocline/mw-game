@@ -5,15 +5,16 @@ use mw_diet::{combine, DietRules, Intensity, Kitchen};
 use mw_runtime::{Context, Stage, System, Wake};
 use std::collections::BTreeMap;
 
-pub(crate) use crate::model::PlayerDiet;
+pub(crate) use crate::model::Member;
 pub use crate::model::{DietSnapshot, DishCooked, MealEaten, PlayerDietView};
 
 /// 管理玩家饥饿衰减、营养均衡、菜品多样性与厨房供料的运行时系统。
+#[derive(Clone)]
 pub struct DietSystem {
     pub(crate) now_ms: u64,
     pub(crate) intensity: Intensity,
     pub(crate) rules: DietRules,
-    pub(crate) players: BTreeMap<u32, PlayerDiet>,
+    pub(crate) players: BTreeMap<u32, Member>,
     pub(crate) kitchen: Kitchen,
     pub(crate) total_meals_eaten: u64,
     pub(crate) total_cooked: u64,
@@ -49,15 +50,22 @@ impl DietSystem {
     }
 
     fn wake(&self) -> Wake {
-        if !self.players.is_empty()
-            || self.dirty
-            || !self.queued_meals.is_empty()
-            || !self.queued_cooked.is_empty()
-        {
-            Wake::EveryTick
-        } else {
-            Wake::Idle
+        if self.dirty || !self.queued_meals.is_empty() || !self.queued_cooked.is_empty() {
+            return Wake::EveryTick;
         }
+        self.players
+            .values()
+            .filter_map(|m| m.diet.next_decay())
+            .min()
+            .and_then(|dt| self.now_ms.checked_add(dt))
+            .map_or(Wake::Idle, Wake::At)
+    }
+    fn advance_to(&mut self, now: u64) {
+        let dt = now - self.now_ms;
+        for p in self.players.values_mut() {
+            p.diet.advance(dt);
+        }
+        self.now_ms = now;
     }
 }
 
@@ -73,36 +81,48 @@ impl System for DietSystem {
     }
 
     fn first_wake(&self) -> Wake {
-        Wake::Idle
+        self.wake()
+    }
+    fn wake_after_command(&self, _: u64) -> Option<Wake> {
+        Some(self.wake())
     }
 
     fn tick(&mut self, ctx: &mut Context<'_>) -> Wake {
-        let before = self.snapshot();
-        let now = ctx.now_ms();
-        let dt = now.saturating_sub(self.now_ms);
-        if dt > 0 {
-            let preset = self.intensity.preset();
-            for p in self.players.values_mut() {
-                p.hunger.tick(&preset, dt);
-                p.nutrients.tick(dt);
-            }
-            self.now_ms = now;
-        }
+        self.advance_to(ctx.now_ms());
         for ev in self.queued_meals.drain(..) {
             ctx.emit(ev);
         }
         for ev in self.queued_cooked.drain(..) {
             ctx.emit(ev);
         }
-        if self.dirty || self.snapshot() != before {
-            self.dirty = false;
-            ctx.changed();
-        }
+        self.dirty = false;
+        ctx.changed();
         self.wake()
     }
 
     fn command(&mut self, now_ms: u64, payload: &[u8]) -> Result<Vec<u8>, String> {
-        commands::exec_cmd(self, now_ms, payload)
+        if now_ms < self.now_ms {
+            return Err("饮食时钟倒退".into());
+        }
+        let mut next = self.clone();
+        next.advance_to(now_ms);
+        let result = commands::exec_cmd(&mut next, now_ms, payload)?;
+        *self = next;
+        Ok(result)
+    }
+    fn command_as(&mut self, who: u64, now: u64, bytes: &[u8]) -> Result<Vec<u8>, String> {
+        let text = std::str::from_utf8(bytes).map_err(|_| "命令应为文本")?;
+        let mut args = text.split_ascii_whitespace();
+        if who != 0
+            && matches!(
+                args.next(),
+                Some("player_join" | "eat" | "cook" | "prepare" | "consume" | "bag_put")
+            )
+            && args.next().and_then(|s| s.parse::<u64>().ok()) != Some(who)
+        {
+            return Err("无权操作其他玩家的饮食".into());
+        }
+        self.command(now, bytes)
     }
 
     fn snapshot(&self) -> DietSnapshot {
@@ -112,13 +132,14 @@ impl System for DietSystem {
             .iter()
             .map(|(&player, p)| PlayerDietView {
                 player,
-                hunger_bar: p.hunger.bar,
-                status: p.hunger.status(&preset),
-                zero_effect: p.hunger.zero_effect(&preset),
-                nutrients: p.nutrients.vals,
-                variety_distinct: p.variety.distinct(),
-                variety_tier: p.variety.tier(),
-                buffs: combine(&self.rules, &p.nutrients, &p.variety),
+                bag: p.bag.clone(),
+                hunger_bar: p.diet.hunger.bar,
+                status: p.diet.hunger.status(&preset),
+                zero_effect: p.diet.hunger.zero_effect(&preset),
+                nutrients: p.diet.nutrients.vals,
+                variety_distinct: p.diet.variety.distinct(),
+                variety_tier: p.diet.variety.tier(),
+                buffs: combine(&self.rules, &p.diet.nutrients, &p.diet.variety),
             })
             .collect();
         DietSnapshot {

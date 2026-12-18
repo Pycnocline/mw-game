@@ -112,7 +112,14 @@ impl System for ResearchSystem {
     }
 
     fn command(&mut self, now_ms: u64, payload: &[u8]) -> Result<Vec<u8>, String> {
-        commands::exec_cmd(self, now_ms, payload)
+        // 零算力时即使有任务也会休眠。恢复时从命令生效时刻开始计费，
+        // 避免把整个停机期按新算力补算。拒绝的命令不能推进存档内时钟。
+        let idle = self.compute_per_s == 0 || !self.has_active_jobs();
+        let output = commands::exec_cmd(self, payload)?;
+        if idle {
+            self.now_ms = self.now_ms.max(now_ms);
+        }
+        Ok(output)
     }
 
     fn snapshot(&self) -> ResearchSnapshot {

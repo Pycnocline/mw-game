@@ -1,0 +1,10 @@
+[package]
+name = "mw-mod-combat"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+mw-runtime.workspace = true
+mw-combat.workspace = true

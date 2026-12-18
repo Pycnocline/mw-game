@@ -82,4 +82,10 @@ pub struct EconomySnapshot {
     pub trophy_count: usize,
     /// 全部玩家账本只读视图，按玩家编号升序。
     pub accounts: Vec<AccountView>,
+    /// 任务名、进度、完成者与领取标志。
+    pub goals: std::collections::BTreeMap<String, (u32, Option<u64>, bool)>,
+    /// 已经颁发的奖杯详情。
+    pub trophies: Vec<mw_economy::Award>,
+    /// 按玩家标识查询待领物品与引导。
+    pub players: std::collections::BTreeMap<u64, crate::PlayerView>,
 }

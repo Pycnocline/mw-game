@@ -302,10 +302,41 @@ version = "0.2.0"
 name = "mw-headless"
 version = "0.2.0"
 dependencies = [
+ "mw-bench",
+ "mw-content",
+ "mw-mod-automation",
+ "mw-mod-chronicle",
+ "mw-mod-claims",
+ "mw-mod-combat",
+ "mw-mod-culture",
+ "mw-mod-diet",
+ "mw-mod-drops",
+ "mw-mod-economy",
+ "mw-mod-endgame",
+ "mw-mod-farm",
+ "mw-mod-fluidfield",
+ "mw-mod-gates",
+ "mw-mod-gear",
+ "mw-mod-gridstore",
+ "mw-mod-husbandry",
+ "mw-mod-logistics",
+ "mw-mod-machine",
+ "mw-mod-magic",
  "mw-mod-power",
+ "mw-mod-reactor",
+ "mw-mod-research",
+ "mw-mod-settle",
+ "mw-mod-structure",
+ "mw-mod-survey",
+ "mw-mod-thermal",
+ "mw-mod-vault",
+ "mw-mod-worldext",
+ "mw-power",
  "mw-runtime",
  "mw-save",
  "mw-world",
+ "mw-worldgen",
+ "rayon",
 ]
 
 [[package]]
@@ -388,6 +419,50 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-automation"
+version = "0.2.0"
+dependencies = [
+ "mw-pathfind",
+ "mw-runtime",
+ "mw-steward",
+]
+
+[[package]]
+name = "mw-mod-chronicle"
+version = "0.2.0"
+dependencies = [
+ "mw-bridge",
+ "mw-chronicle",
+ "mw-runtime",
+]
+
+[[package]]
+name = "mw-mod-claims"
+version = "0.2.0"
+dependencies = [
+ "mw-claims",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-mod-combat"
+version = "0.2.0"
+dependencies = [
+ "mw-combat",
+ "mw-runtime",
+]
+
+[[package]]
+name = "mw-mod-culture"
+version = "0.2.0"
+dependencies = [
+ "mw-culture",
+ "mw-genome",
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-mod-diet"
 version = "0.2.0"
 dependencies = [
@@ -412,10 +487,40 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-endgame"
+version = "0.2.0"
+dependencies = [
+ "mw-endgame",
+ "mw-endgame-grid",
+ "mw-power",
+ "mw-runtime",
+]
+
+[[package]]
+name = "mw-mod-farm"
+version = "0.2.0"
+dependencies = [
+ "mw-crops",
+ "mw-genome",
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-mod-fluidfield"
 version = "0.2.0"
 dependencies = [
  "mw-fluidfield",
+ "mw-machine",
+ "mw-runtime",
+ "mw-world",
+ "mw-worldgen",
+]
+
+[[package]]
+name = "mw-mod-gates"
+version = "0.2.0"
+dependencies = [
+ "mw-gates",
  "mw-runtime",
 ]
 
@@ -437,10 +542,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-husbandry"
+version = "0.2.0"
+dependencies = [
+ "mw-genome",
+ "mw-husbandry",
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-mod-logistics"
 version = "0.2.0"
 dependencies = [
  "mw-logistics",
+ "mw-machine",
  "mw-power",
  "mw-runtime",
  "mw-world",
@@ -450,6 +565,8 @@ dependencies = [
 name = "mw-mod-machine"
 version = "0.2.0"
 dependencies = [
+ "mw-content",
+ "mw-items",
  "mw-machine",
  "mw-power",
  "mw-power-opt",
@@ -459,11 +576,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-magic"
+version = "0.2.0"
+dependencies = [
+ "mw-magic",
+ "mw-rites",
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-mod-power"
 version = "0.2.0"
 dependencies = [
+ "mw-content",
+ "mw-items",
+ "mw-machine",
  "mw-power",
  "mw-power-opt",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-mod-reactor"
+version = "0.2.0"
+dependencies = [
+ "mw-reactor",
  "mw-runtime",
 ]
 
@@ -494,6 +632,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-survey"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-survey",
+]
+
+[[package]]
 name = "mw-mod-thermal"
 version = "0.2.0"
 dependencies = [
@@ -509,6 +655,17 @@ dependencies = [
  "mw-vault",
  "mw-vault-site",
  "mw-world",
+]
+
+[[package]]
+name = "mw-mod-worldext"
+version = "0.2.0"
+dependencies = [
+ "mw-oredist",
+ "mw-ruins",
+ "mw-runtime",
+ "mw-world",
+ "mw-worldgen",
 ]
 
 [[package]]

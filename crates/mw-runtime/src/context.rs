@@ -8,6 +8,7 @@ pub(crate) type Value = dyn Any + Send + Sync;
 pub(crate) type Views = BTreeMap<&'static str, (u64, Box<Value>)>;
 
 pub(crate) struct Event {
+    pub emitted_at: u64,
     pub source: &'static str,
     pub value: Box<Value>,
     pub read: AtomicBool,
@@ -54,12 +55,14 @@ impl Context<'_> {
     /// 发往下一阶段，同一系统内保留调用顺序。
     pub fn emit<T: Send + Sync + 'static>(&mut self, value: T) {
         self.out.push(Event {
+            emitted_at: self.now,
             source: self.name,
             value: Box::new(value),
             read: AtomicBool::new(false),
         });
     }
-    /// 按来源系统名、发出顺序读取上一阶段的通知。不同读者看到相同的序列。
+    /// 按冻结的调度顺序读取先前阶段发出的通知。同刻各读者共享完整序列，
+    /// 已读通知在该毫秒所有阶段结束时清除，未读通知最多保留一个固定步长。
     pub fn events<T: 'static>(&self) -> impl Iterator<Item = (&'static str, &T)> {
         self.incoming.iter().filter_map(|e| {
             let value = e.value.downcast_ref()?;

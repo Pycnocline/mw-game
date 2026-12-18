@@ -1,6 +1,6 @@
 //! 物流管网、箱罐与标签接线模块。
 //!
-//! 仅依赖 `mw-runtime`、`mw-logistics`、`mw-power` 与 `mw-world`，
+//! 沙盒端点通过 `mw-machine` 接入同一工厂时钟，
 //! 不直接依赖 `mw-save` 或其他 `mw-mod-*` 模块；通过确定性步进管理物品管、
 //! 流体管、箱子、储罐与管道标签表的运行、只读快照与二进制持久化。
 #![warn(missing_docs)]
@@ -9,13 +9,16 @@
 
 mod cmd;
 mod codec;
+mod link_codec;
+mod remove;
+pub mod site;
 mod system;
 mod types;
 
 use mw_runtime::{BuildError, Builder, Module};
 
 pub use system::LogisticsSystem;
-pub use types::{ChestDiag, ItemCount, LogisticsSnapshot, TankDiag};
+pub use types::{ChestDiag, FreightChanged, ItemCount, LogisticsSnapshot, TankDiag};
 
 /// 物流模块与系统共用的稳定标识。
 pub const LOGISTICS_ID: &str = "base:logistics";
@@ -30,6 +33,30 @@ impl Module for LogisticsModule {
     }
 
     fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        let registry = b.registry();
+        registry.kind("block");
+        let containers = site::containers::CHEST_KINDS
+            .iter()
+            .map(|s| s.0.to_owned())
+            .chain(site::tanks::TANK_KINDS.iter().map(|s| s.0.to_owned()));
+        let lines = (0..=mw_logistics::conduit::MAX_TIER)
+            .flat_map(|t| [format!("base:pipe_t{t}"), format!("base:fluid_pipe_t{t}")]);
+        registry.ids(
+            "block",
+            containers
+                .chain(lines)
+                .chain(["base:belt".to_owned(), "base:belt_fast".to_owned()]),
+        )?;
+        registry.kind("item");
+        registry.ids("item", ["base:labeler".to_owned()])?;
         b.system(LogisticsSystem::empty())
     }
+}
+
+fn valid_chest(slots: usize, limit: u32) -> bool {
+    (1..=1024).contains(&slots) && limit > 0 && (slots as u32).checked_mul(limit).is_some()
+}
+
+fn valid_length(segs: usize) -> bool {
+    (1..=1024).contains(&segs)
 }

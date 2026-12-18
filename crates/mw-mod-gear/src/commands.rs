@@ -173,6 +173,9 @@ fn exec_bag(
                 return Err("数量与堆叠上限必须大于 0".into());
             }
             let bag = sys.bags.get_mut(&id).ok_or("指定背包不存在")?;
+            if !mw_wear::can_nest(crate::PACKS.contains(&item)) {
+                return Err("背包不可嵌套".into());
+            }
             let (absorbed, _) = bag.absorb(item, qty, stack_max);
             if absorbed > 0 {
                 sys.dirty = true;
@@ -191,10 +194,10 @@ pub(crate) fn exec_cmd(
     let text = std::str::from_utf8(payload).map_err(|_| "装备命令须为 UTF-8")?;
     let mut parts = text.split_ascii_whitespace();
     let op = parts.next().ok_or("装备命令不能为空")?;
-    if !sys.any_lamp_on() {
-        sys.now_ms = sys.now_ms.max(now_ms);
+    if now_ms < sys.now_ms {
+        return Err("装备时钟不能回退".into());
     }
-    match op {
+    let result = match op {
         "tool_craft" | "tool_use" | "tool_repair" => exec_tool(sys, op, &mut parts),
         "bag_add" | "bag_upgrade" | "bag_filter" | "bag_absorb" => exec_bag(sys, op, &mut parts),
         "lamp_add" => {
@@ -229,8 +232,12 @@ pub(crate) fn exec_cmd(
             if on_flag > 1 {
                 return Err("开关标志仅支持 0 或 1".into());
             }
-            let entry = sys.lamps.get_mut(&id).ok_or("指定灯具不存在")?;
-            entry.lamp.on = on_flag == 1;
+            if !sys.lamps.contains_key(&id) {
+                return Err("指定灯具不存在".into());
+            }
+            // 先按旧开关状态结算到命令毫秒，再修改灯具状态。
+            sys.settle(now_ms);
+            sys.lamps.get_mut(&id).unwrap().lamp.on = on_flag == 1;
             sys.dirty = true;
             Ok(Vec::new())
         }
@@ -247,5 +254,7 @@ pub(crate) fn exec_cmd(
             Ok(Vec::new())
         }
         _ => Err(format!("未知装备命令：{op}")),
-    }
+    }?;
+    sys.settle(now_ms);
+    Ok(result)
 }

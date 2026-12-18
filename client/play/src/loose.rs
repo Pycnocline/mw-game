@@ -6,18 +6,12 @@
 use crate::saving::Saving;
 use crate::survival::{Bindings, Mode, Survival};
 use glam::Vec3;
-use mw_drops::{Drops, Field};
 use mw_items::{ItemId, ItemRegistry, ItemStack};
 use mw_machine::Dropped;
+use mw_mod_drops::{DropsSystem, Field};
 use mw_save::{load_all, save_all, Persist, StateStore};
 use mw_world::fluid::flow_vector;
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, World};
-
-/// 刚落下的物品多久后才能被捡起（秒），避免挖开方块的瞬间就吸进背包。
-const FRESH_DELAY: f32 = 0.4;
-/// 玩家丢出的物品的冷却，丢出去不会立刻又被吸回来。
-const THROWN_DELAY: f32 = 1.6;
-
 /// 脚下的世界：没加载的区块当作实心，物品不会掉进虚空。
 struct Ground<'a> {
     world: &'a World,
@@ -53,14 +47,14 @@ impl Field for Ground<'_> {
 
 /// 世界里全部的掉落物，及其存档。
 pub(crate) struct Loose {
-    drops: Drops,
+    drops: DropsSystem,
 }
 
 impl Loose {
     /// 新建并读档。
     pub(crate) fn open(saving: Option<&Saving>) -> Self {
         let mut me = Self {
-            drops: Drops::new(),
+            drops: DropsSystem::default(),
         };
         if let Some(s) = saving {
             for problem in s.with_store(|store| me.load_state(store)) {
@@ -71,11 +65,11 @@ impl Loose {
     }
 
     /// 给渲染和测试看的全部掉落物。
-    pub(crate) fn all(&self) -> &Drops {
+    pub(crate) fn all(&self) -> &DropsSystem {
         &self.drops
     }
 
-    pub(crate) fn drops_mut(&mut self) -> &mut Drops {
+    pub(crate) fn drops_mut(&mut self) -> &mut DropsSystem {
         &mut self.drops
     }
 
@@ -92,9 +86,8 @@ impl Loose {
             return;
         }
         if let Some(item) = bindings.item_of(block) {
-            let c = center(at);
             self.drops
-                .scatter(c, item.0, 1, items.max_stack(item), FRESH_DELAY);
+                .broken([at.x, at.y, at.z], item.0, 1, items.max_stack(item));
         }
     }
 
@@ -106,10 +99,13 @@ impl Loose {
     ) -> Vec<Dropped> {
         let mut spilled = Vec::new();
         for d in dropped {
-            let c = center(d.pos);
             for &(item, n) in &d.items {
-                self.drops
-                    .scatter(c, item, n, items.max_stack(ItemId(item)), FRESH_DELAY);
+                self.drops.broken(
+                    [d.pos.x, d.pos.y, d.pos.z],
+                    item,
+                    n,
+                    items.max_stack(ItemId(item)),
+                );
             }
             if !d.fluids.is_empty() {
                 spilled.push(Dropped {
@@ -124,14 +120,11 @@ impl Loose {
 
     /// 玩家从眼睛位置朝视线方向丢出一堆物品。
     pub(crate) fn throw(&mut self, eye: Vec3, forward: Vec3, stack: ItemStack) {
-        let start = eye + forward * 0.4 - Vec3::Y * 0.2;
-        let v = forward * 5.0 + Vec3::Y * 1.5;
-        self.drops.spawn(
-            start.to_array(),
-            v.to_array(),
+        self.drops.throw(
+            eye.to_array(),
+            forward.to_array(),
             stack.item.0,
             stack.count,
-            THROWN_DELAY,
         );
     }
 
@@ -144,10 +137,9 @@ impl Loose {
         eye: Vec3,
         survival: Option<&mut Survival<'_>>,
     ) -> Vec<String> {
-        let ground = Ground { world, reg };
         let items = survival.as_deref().map(|s| s.items);
         let limit = |item: u32| items.map_or(64, |r| r.max_stack(ItemId(item)));
-        self.drops.tick(dt, &ground, &limit);
+        self.drops.step(dt, &Ground { world, reg }, &limit);
         let Some(s) = survival else {
             return Vec::new();
         };
@@ -161,11 +153,7 @@ impl Loose {
     }
 }
 
-fn center(p: BlockPos) -> [f32; 3] {
-    [p.x as f32 + 0.5, p.y as f32 + 0.5, p.z as f32 + 0.5]
-}
-
-struct Domain<'a>(&'a mut Drops);
+struct Domain<'a>(&'a mut DropsSystem);
 
 impl Persist for Domain<'_> {
     fn domain(&self) -> &'static str {
@@ -173,11 +161,11 @@ impl Persist for Domain<'_> {
     }
 
     fn save_state(&self) -> Vec<u8> {
-        self.0.to_bytes()
+        self.0.legacy_bytes()
     }
 
     fn load_state(&mut self, bytes: &[u8]) -> Result<(), String> {
-        self.0.restore(bytes).map_err(|e| e.to_string())
+        self.0.load_legacy(bytes)
     }
 }
 

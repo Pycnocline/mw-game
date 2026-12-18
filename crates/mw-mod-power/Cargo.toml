@@ -9,3 +9,7 @@ publish.workspace = true
 mw-runtime.workspace = true
 mw-power.workspace = true
 mw-power-opt.workspace = true
+mw-machine.workspace = true
+mw-world.workspace = true
+mw-content.workspace = true
+mw-items.workspace = true

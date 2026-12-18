@@ -62,3 +62,10 @@ pub struct ItemCount {
     /// 数量。
     pub count: u32,
 }
+
+/// 到期运输触发的刷新通知，不分配或转移库存。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FreightChanged {
+    /// 物流结算的游戏毫秒。
+    pub at_ms: u64,
+}

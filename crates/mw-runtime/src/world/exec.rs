@@ -57,6 +57,9 @@ fn run_timestamp(
     #[cfg(feature = "telemetry")]
     let _span = telemetry.as_ref().map(|t| t.span("runtime.tick"));
 
+    // 可能一次跳过多个空步。恰在保留期末唤醒的读者仍有本轮机会，
+    // 更早到期的通知应与逐步推进时一样，先清除再运行任何阶段。
+    expire_events(world, now_ms.saturating_sub(1), tick_ms);
     let mut cursor = 0usize;
     for stage in Stage::ALL {
         let start = cursor;
@@ -77,7 +80,7 @@ fn run_timestamp(
             }
             cursor += 1;
         }
-        swap_stage_events(world, start..cursor, now_ms, tick_ms);
+        swap_stage_events(world, start..cursor);
     }
     expire_events(world, now_ms, tick_ms);
     Ok(())
@@ -185,49 +188,27 @@ fn exec_node(
     node.next_wake = wake;
 }
 
-fn swap_stage_events(world: &mut World, range: std::ops::Range<usize>, now_ms: u64, tick_ms: u64) {
-    let any_out = world.batches[range.clone()]
-        .iter()
-        .any(|b| b.nodes.iter().any(|n| !n.out.is_empty()));
-    if !any_out {
-        return;
-    }
-    expire_events(world, now_ms, tick_ms);
-    let mut idx = 0usize;
-    while idx < world.incoming.len() {
-        if world.incoming[idx].read.load(Ordering::Relaxed) {
-            world.incoming.swap_remove(idx);
-            world.incoming_at.swap_remove(idx);
-        } else {
-            idx += 1;
-        }
-    }
+fn swap_stage_events(world: &mut World, range: std::ops::Range<usize>) {
+    // 其他阶段是否发出新通知，不应影响本毫秒后续读者能看见的通知。
     for b in &mut world.batches[range] {
         for node in &mut b.nodes {
-            for ev in node.out.drain(..) {
-                world.incoming.push(ev);
-                world.incoming_at.push(now_ms);
+            if !node.out.is_empty() {
+                world.incoming.append(&mut node.out);
             }
         }
     }
 }
 
-fn expire_events(world: &mut World, now_ms: u64, tick_ms: u64) {
-    if world.incoming.is_empty() {
-        return;
-    }
-    let mut idx = 0usize;
-    while idx < world.incoming.len() {
-        let emitted_at = world.incoming_at[idx];
-        let expired = emitted_at.saturating_add(tick_ms) <= now_ms;
-        if expired {
-            let ev = world.incoming.swap_remove(idx);
-            world.incoming_at.swap_remove(idx);
-            if !ev.read.load(Ordering::Relaxed) {
-                world.dropped_events += 1;
-            }
-        } else {
-            idx += 1;
+fn expire_events(world: &mut World, through_ms: u64, tick_ms: u64) {
+    // 原地稳定过滤。交换删除会打乱其余未读通知的发出顺序。
+    world.incoming.retain(|ev| {
+        if ev.read.load(Ordering::Relaxed) {
+            return false;
         }
-    }
+        if through_ms.saturating_sub(ev.emitted_at) >= tick_ms {
+            world.dropped_events += 1;
+            return false;
+        }
+        true
+    });
 }

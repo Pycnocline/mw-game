@@ -74,13 +74,15 @@ pub(crate) fn exec_cmd(
             if count == 0 {
                 return Err("撒落数量必须大于 0".into());
             }
+            if count.div_ceil(sys.max_stack) as usize > sys.drops.params.cap {
+                return Err("单次散落超出容量".into());
+            }
             if sys.drops.is_empty() {
                 sys.now_ms = now_ms;
             }
-            let before_sum = sys.item_sum();
             sys.drops
                 .scatter(pos, item, count, sys.max_stack, delay_ms as f32 / 1000.0);
-            let spawned = (sys.item_sum() - before_sum) as u32;
+            let spawned = count;
             if spawned > 0 {
                 sys.total_spawned += u64::from(spawned);
                 sys.dirty = true;

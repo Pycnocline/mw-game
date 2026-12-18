@@ -10,3 +10,35 @@ mw-runtime.workspace = true
 mw-mod-power.workspace = true
 mw-save.workspace = true
 mw-world.workspace = true
+# 可选玩法与基准
+mw-mod-automation = { path = "../../crates/mw-mod-automation" }
+mw-mod-chronicle = { path = "../../crates/mw-mod-chronicle" }
+mw-mod-claims = { path = "../../crates/mw-mod-claims" }
+mw-mod-combat = { path = "../../crates/mw-mod-combat" }
+mw-mod-culture = { path = "../../crates/mw-mod-culture" }
+mw-mod-diet = { path = "../../crates/mw-mod-diet" }
+mw-mod-drops = { path = "../../crates/mw-mod-drops" }
+mw-mod-economy = { path = "../../crates/mw-mod-economy" }
+mw-mod-endgame = { path = "../../crates/mw-mod-endgame" }
+mw-mod-farm = { path = "../../crates/mw-mod-farm" }
+mw-mod-fluidfield = { path = "../../crates/mw-mod-fluidfield" }
+mw-mod-gates = { path = "../../crates/mw-mod-gates" }
+mw-mod-gear = { path = "../../crates/mw-mod-gear" }
+mw-mod-gridstore = { path = "../../crates/mw-mod-gridstore" }
+mw-mod-husbandry = { path = "../../crates/mw-mod-husbandry" }
+mw-mod-logistics = { path = "../../crates/mw-mod-logistics" }
+mw-mod-machine = { path = "../../crates/mw-mod-machine" }
+mw-mod-magic = { path = "../../crates/mw-mod-magic" }
+mw-mod-reactor = { path = "../../crates/mw-mod-reactor" }
+mw-mod-research = { path = "../../crates/mw-mod-research" }
+mw-mod-settle = { path = "../../crates/mw-mod-settle" }
+mw-mod-structure = { path = "../../crates/mw-mod-structure" }
+mw-mod-survey = { path = "../../crates/mw-mod-survey" }
+mw-mod-thermal = { path = "../../crates/mw-mod-thermal" }
+mw-mod-vault = { path = "../../crates/mw-mod-vault" }
+mw-mod-worldext = { path = "../../crates/mw-mod-worldext" }
+mw-content.workspace = true
+mw-bench.workspace = true
+mw-worldgen.workspace = true
+mw-power.workspace = true
+rayon = "1"

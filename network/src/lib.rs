@@ -1,9 +1,10 @@
-//! Headless probe and optional read-only chunk transport. Only the selected connection sends a request.
+//! Encrypted probe, public chunks and opt-in player scene synchronization. Only the selected connection sends a request.
 #![forbid(unsafe_code)]
 mod client;
 pub mod identity;
 mod server;
 pub mod snapshot;
+pub mod sync;
 pub mod trust;
 
 pub use client::{fetch_chunk, probe};

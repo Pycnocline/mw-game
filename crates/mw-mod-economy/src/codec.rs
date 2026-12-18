@@ -57,6 +57,7 @@ pub(crate) fn save_state(sys: &EconomySystem) -> Vec<u8> {
     for ev in &sys.queued_trophies {
         w.str(&ev.id).u64(ev.player).u32(ev.day);
     }
+    sys.write_guidance(&mut w);
     w.finish()
 }
 
@@ -158,11 +159,14 @@ pub(crate) fn restore_state(
             day: r.u32()?,
         });
     }
+    let (book, pockets) = crate::persist::read_guidance(&mut r, &issuer)?;
     if !r.is_empty() {
         return Err("经济存档存在多余字节".into());
     }
 
     Ok(EconomySystem {
+        book,
+        pockets,
         now_ms,
         day,
         exchange,

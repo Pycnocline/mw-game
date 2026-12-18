@@ -21,6 +21,7 @@ pub(crate) struct MachineEntry {
 }
 
 pub(crate) struct FurnaceEntry {
+    pub id: usize,
     pub handle: FurnaceHandle,
     pub spec: FurnaceSpec,
     pub recipe: FurnaceRecipe,
@@ -136,6 +137,11 @@ impl System for MachineSystem {
         if let Some((_, snap)) = ctx.read::<mw_power::PowerSnapshot>(POWER_SOURCE_ID) {
             self.external_power = Some((snap.available, snap.granted));
             self.plant.grid_mut().set_free_output(0, snap.granted);
+        } else if self.external_power.is_some() {
+            // 暂停外部电网后，之前的供电快照不能继续兑现。手动 power 命令
+            // 会明确切回独立供电，保留未接入过电网的单模块行为。
+            self.external_power = Some((0, 0));
+            self.plant.grid_mut().set_free_output(0, 0);
         }
         let _ = self.plant.advance_to(ctx.now_ms());
         for entry in self.racks.values_mut() {

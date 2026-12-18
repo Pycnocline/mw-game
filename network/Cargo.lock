@@ -352,6 +352,9 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "aws-lc-rs",
+ "mw-session",
+ "mw-wire",
+ "mw-world",
  "quinn",
  "rcgen",
  "rustls",
@@ -360,6 +363,21 @@ dependencies = [
  "tokio-rustls",
  "webpki-roots",
 ]
+
+[[package]]
+name = "mw-session"
+version = "0.2.0"
+
+[[package]]
+name = "mw-wire"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+]
+
+[[package]]
+name = "mw-world"
+version = "0.2.0"
 
 [[package]]
 name = "nom"

@@ -30,6 +30,26 @@ impl Module for ResearchModule {
     }
 
     fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
-        b.system(ResearchSystem::empty())
+        let mut system = ResearchSystem::empty();
+        system.graph_text = include_str!("../../mw-research/data/research.txt").to_owned();
+        system.graph = mw_research::ResearchGraph::parse(&system.graph_text)
+            .map_err(|e| BuildError::Invalid(format!("{e:?}")))?;
+        system.lab = mw_research::Lab::new(system.graph.clone());
+        b.registry().kind("research");
+        b.registry().ids(
+            "research",
+            system
+                .graph
+                .layers()
+                .into_iter()
+                .flatten()
+                .map(|id| format!("base:{}", id.replace('.', "_"))),
+        )?;
+        b.registry().kind("block");
+        b.registry().ids(
+            "block",
+            ["base:research_bench_t3".into(), "base:compute_rack".into()],
+        )?;
+        b.system(system)
     }
 }

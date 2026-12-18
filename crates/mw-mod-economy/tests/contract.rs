@@ -21,7 +21,8 @@ fn cfg(threads: usize) -> WorldConfig {
 fn cmd(op: u64, expected_revision: u64, text: &str) -> RawCmd {
     RawCmd {
         target: ECONOMY_ID.into(),
-        player: 1,
+        // 管理命令由受信宿主签发，购买和开袋由玩家自己发起。
+        player: u64::from(text.starts_with("buy ") || text.starts_with("bag_open ")),
         op,
         expected_revision,
         payload: text.as_bytes().to_vec(),

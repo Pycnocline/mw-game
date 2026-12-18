@@ -22,15 +22,13 @@ fn ensure_end(parts: &mut std::str::SplitAsciiWhitespace<'_>) -> Result<(), Stri
 
 pub(crate) fn exec_cmd(
     sys: &mut GridStoreSystem,
-    now_ms: u64,
+    _now_ms: u64,
     payload: &[u8],
 ) -> Result<Vec<u8>, String> {
     let text = std::str::from_utf8(payload).map_err(|_| "电网储能命令须为 UTF-8")?;
     let mut parts = text.split_ascii_whitespace();
     let op = parts.next().ok_or("电网储能命令不能为空")?;
-    if !sys.has_active_flow() {
-        sys.now_ms = sys.now_ms.max(now_ms);
-    }
+
     match op {
         "cabinet_add" => {
             let id: u32 = next_num(&mut parts, "id")?;

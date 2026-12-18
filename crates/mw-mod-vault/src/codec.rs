@@ -51,7 +51,7 @@ pub(crate) fn save_state(sys: &VaultSystem) -> Vec<u8> {
         .u64(sys.total_extracted)
         .u32(u32::from(sys.dirty));
 
-    let placed: Vec<(BlockPos, Role)> = sys.site.placed().collect();
+    let placed: Vec<(BlockPos, Role)> = sys.net.site.placed().collect();
     w.u32(placed.len() as u32);
     for (pos, role) in placed {
         w.u32(pos.x as u32)
@@ -60,7 +60,7 @@ pub(crate) fn save_state(sys: &VaultSystem) -> Vec<u8> {
             .u32(role_to_code(role));
     }
 
-    w.bytes(&sys.racks.save(&key_name));
+    w.bytes(&sys.net.racks.save(&key_name));
 
     let acl: Vec<(PlayerId, Perm)> = sys.acl.entries().collect();
     w.u32(acl.len() as u32);
@@ -80,6 +80,19 @@ pub(crate) fn save_state(sys: &VaultSystem) -> Vec<u8> {
             .u32(med)
             .u32(ev.key)
             .u64(ev.delta as u64);
+    }
+    // 旧档无尾段。存在待装盘或设备顺序不同于坐标顺序时，附加可选扩展。
+    let devices = sys.net.site.devices();
+    if sys.issued > 0 || !devices.windows(2).all(|w| w[0].1 < w[1].1) {
+        w.u64(sys.issued).u32(sys.detached.len() as u32);
+        for (id, disk) in &sys.detached {
+            w.u64(*id)
+                .bytes(&mw_vault_site::encode_disk(disk, &key_name));
+        }
+        w.u32(devices.len() as u32);
+        for (_, p) in devices {
+            w.i32(p.x).i32(p.y).i32(p.z);
+        }
     }
     w.finish()
 }
@@ -105,6 +118,7 @@ pub(crate) fn restore_state(
     let mut entries = Vec::with_capacity(placed_len.min(1024));
     for _ in 0..placed_len {
         let pos = BlockPos::new(r.u32()? as i32, r.u32()? as i32, r.u32()? as i32);
+        crate::commands::check_pos(pos)?;
         let role = code_to_role(r.u32()?)?;
         entries.push((pos, role));
     }
@@ -147,14 +161,49 @@ pub(crate) fn restore_state(
             delta,
         });
     }
+    let mut detached = std::collections::BTreeMap::new();
+    let mut issued = 0;
+    if !r.is_empty() {
+        issued = r.u64()?;
+        for _ in 0..r.u32()? {
+            let id = r.u64()?;
+            let (disk, lost) = mw_vault_site::decode_disk(r.bytes()?, &parse_key)?;
+            if id == 0 || id > issued || lost != 0 || detached.insert(id, disk).is_some() {
+                return Err("无效待装盘".into());
+            }
+        }
+        let mut ordered = Site::default();
+        for (p, role) in site.placed().filter(|(_, r)| !matches!(r, Role::Device(_))) {
+            ordered.set_role(p, Some(role));
+        }
+        for _ in 0..r.u32()? {
+            let p = BlockPos::new(r.i32()?, r.i32()?, r.i32()?);
+            if ordered.role_at(p).is_some() || !matches!(site.role_at(p), Some(Role::Device(_))) {
+                return Err("设备次序有误".into());
+            }
+            ordered.set_role(p, site.role_at(p));
+        }
+        if ordered.devices().len() != site.devices().len() {
+            return Err("设备次序不完整".into());
+        }
+        site = ordered;
+    }
+    if racks
+        .positions()
+        .into_iter()
+        .any(|p| !matches!(site.role_at(p), Some(Role::Device(DeviceKind::Rack))))
+    {
+        return Err("缺少对应盘架".into());
+    }
     if !r.is_empty() {
         return Err("库网存档存在多余字节".into());
     }
 
     Ok(VaultSystem {
         now_ms,
-        site,
-        racks,
+        net: crate::Network { site, racks },
+        issued,
+        detached,
         acl,
         total_inserted,
         total_extracted,

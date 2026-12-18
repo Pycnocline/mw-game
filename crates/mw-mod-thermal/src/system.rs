@@ -32,7 +32,8 @@ impl ThermalSystem {
 
     fn wake(&self) -> Wake {
         if !self.is_empty() || self.dirty {
-            Wake::EveryTick
+            // 采用固定的 50 毫秒热力结算周期，不随外部更新频率改变锅炉与汽轮机边界。
+            self.now_ms.checked_add(50).map_or(Wake::Idle, Wake::At)
         } else {
             Wake::Idle
         }
@@ -91,6 +92,17 @@ impl ThermalSystem {
         let seed = ctx.seed();
         for (&id, unit) in &mut self.renewables {
             let (kind, energy_mu) = match unit {
+                RenewableUnit::River {
+                    per_cell,
+                    flow,
+                    carry,
+                } => {
+                    let cu = mw_thermal::water_output_cu(*per_cell, *flow);
+                    let total = u128::from(*carry) + u128::from(cu) * u128::from(dt);
+                    *carry = (total % 100) as u64;
+                    (3, u64::try_from(total / 100).unwrap_or(u64::MAX))
+                }
+                RenewableUnit::Fuel { machine, load } => (4, machine.advance(dt, *load).0),
                 RenewableUnit::Solar { peak_units } => (
                     1,
                     solar_energy_mu(*peak_units, prev, now, raining_at(seed, prev)),
@@ -136,7 +148,10 @@ impl System for ThermalSystem {
     }
 
     fn first_wake(&self) -> Wake {
-        Wake::Idle
+        self.wake()
+    }
+    fn wake_after_command(&self, _: u64) -> Option<Wake> {
+        Some(self.wake())
     }
 
     fn tick(&mut self, ctx: &mut Context<'_>) -> Wake {
@@ -158,11 +173,24 @@ impl System for ThermalSystem {
     }
 
     fn command(&mut self, now_ms: u64, payload: &[u8]) -> Result<Vec<u8>, String> {
-        commands::exec_cmd(self, now_ms, payload)
+        let first = self.is_empty();
+        let receipt = commands::exec_cmd(self, now_ms, payload)?;
+        if first {
+            self.now_ms = now_ms;
+        }
+        Ok(receipt)
     }
 
     fn snapshot(&self) -> ThermalSnapshot {
         let mut total_fuel_mheat = 0u64;
+        let mut renewable_count = 0;
+        for unit in self.renewables.values() {
+            if let RenewableUnit::Fuel { machine, .. } = unit {
+                total_fuel_mheat = total_fuel_mheat.saturating_add(machine.heat_milli());
+            } else {
+                renewable_count += 1;
+            }
+        }
         let boilers: Vec<BoilerView> = self
             .boilers
             .iter()
@@ -193,7 +221,7 @@ impl System for ThermalSystem {
             now_ms: self.now_ms,
             boiler_count: boilers.len(),
             turbine_count: turbines.len(),
-            renewable_count: self.renewables.len(),
+            renewable_count,
             total_steam_ml: self.total_steam_ml,
             total_fuel_mheat,
             total_energy_mu: self.total_energy_mu,

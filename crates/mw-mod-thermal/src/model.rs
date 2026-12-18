@@ -2,7 +2,7 @@
 
 use mw_thermal::{Boiler, Turbine, TurbineLimit};
 
-/// 发电来源分类：汽轮机 `0`、光伏 `1`、风电 `2`。
+/// 发电来源分类：汽轮机 `0`、光伏 `1`、风电 `2`、水轮 `3`、燃料机组 `4`。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ThermalGenerated {
     /// 来源分类码（`0` 汽轮机，`1` 光伏，`2` 风电）。
@@ -54,11 +54,11 @@ pub struct ThermalSnapshot {
     pub boiler_count: usize,
     /// 已登记汽轮机数。
     pub turbine_count: usize,
-    /// 已登记风光机组数。
+    /// 已登记风光和水轮机组数。
     pub renewable_count: usize,
     /// 自开局或读档以来锅炉累计产出的蒸汽总量，单位毫升。
     pub total_steam_ml: u64,
-    /// 当前全部锅炉炉内剩余燃料热值合计，单位毫热。
+    /// 当前全部锅炉与燃料机组内剩余燃料热值合计，单位毫热。
     pub total_fuel_mheat: u64,
     /// 自开局或读档以来全部机组累计发电量，单位微单位。
     pub total_energy_mu: u64,
@@ -89,6 +89,15 @@ pub(crate) struct TurbineUnit {
 }
 
 pub(crate) enum RenewableUnit {
+    River {
+        per_cell: u64,
+        flow: u32,
+        carry: u64,
+    },
+    Fuel {
+        machine: mw_thermal::Generator,
+        load: u64,
+    },
     Solar {
         peak_units: u64,
     },

@@ -4,9 +4,11 @@
 
 mod args;
 mod log;
+mod scale;
+mod wiring;
 
 use args::Options;
-use mw_mod_power::{PowerModule, PowerSnapshot, POWER_ID};
+use mw_mod_power::{PowerModule, PowerSnapshot};
 use mw_runtime::{ModuleSet, World, WorldConfig};
 use mw_save::{DirStore, WorldMeta};
 use mw_world::Registry;
@@ -31,6 +33,12 @@ fn run() -> Result<(), String> {
         println!("{}", args::HELP);
         return Ok(());
     };
+    if let Some(filter) = &opts.bench {
+        if filter == "scale" {
+            return scale::run();
+        }
+        return wiring::bench(filter, opts.threads);
+    }
     let registry = Registry::new();
     let mut store = opts
         .load
@@ -43,8 +51,14 @@ fn run() -> Result<(), String> {
         .map_or_else(|| opts.seed.unwrap_or(1), |s| s.meta().seed as u64);
     let mut modules = ModuleSet::new();
     modules.add(PowerModule::new(opts.strategy));
-    if opts.disabled {
-        modules.disable(POWER_ID);
+    if opts.gameplay {
+        wiring::extend(&mut modules, opts.shards.as_deref())?;
+    }
+    for id in &opts.disabled {
+        if !wiring::known(id, opts.gameplay) {
+            return Err(format!("未装配的模块 {id}"));
+        }
+        modules.disable(id);
     }
     let mut world = modules
         .build(WorldConfig {

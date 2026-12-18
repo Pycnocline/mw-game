@@ -5,7 +5,10 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod blocks;
 mod grid;
+pub use blocks::{BlockPowerModule, PowerChanged, PowerReading, BLOCK_POWER_ID};
+pub mod site;
 
 use grid::{grid, Consumers, LOADS, RATING, SOURCES};
 use mw_power::Grid;

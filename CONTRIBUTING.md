@@ -101,12 +101,12 @@ python3 -B -m unittest discover -s tools
 | `mw-demo` | `mw-factory` |
 | `mw-economy` | 无 |
 | `mw-runtime` | `mw-save`、`mw-migrate`、可选 `mw-telemetry` |
-| `mw-mod-power` | `mw-runtime`、`mw-power`、`mw-power-opt` |
+| `mw-mod-power` | `mw-content`、`mw-items`、`mw-machine`、`mw-power`、`mw-power-opt`、`mw-runtime`、`mw-world` |
 | `mw-mod-structure` | `mw-runtime`、`mw-structure`、`mw-world`、`mw-content` |
-| `mw-mod-machine` | `mw-runtime`、`mw-machine`、`mw-power`、`mw-power-opt`、`mw-structure`、`mw-world` |
+| `mw-mod-machine` | `mw-content`、`mw-items`、`mw-machine`、`mw-power`、`mw-power-opt`、`mw-runtime`、`mw-structure`、`mw-world` |
 | `mw-mod-settle` | `mw-runtime`、`mw-settle` |
-| `mw-mod-logistics` | `mw-runtime`、`mw-logistics`、`mw-power`、`mw-world` |
-| `mw-mod-fluidfield` | `mw-runtime`、`mw-fluidfield` |
+| `mw-mod-logistics` | `mw-logistics`、`mw-machine`、`mw-power`、`mw-runtime`、`mw-world` |
+| `mw-mod-fluidfield` | `mw-fluidfield`、`mw-machine`、`mw-runtime`、`mw-world`、`mw-worldgen` |
 | `mw-mod-drops` | `mw-runtime`、`mw-drops` |
 | `mw-mod-vault` | `mw-runtime`、`mw-vault`、`mw-vault-site`、`mw-world` |
 | `mw-mod-thermal` | `mw-runtime`、`mw-thermal` |
@@ -115,8 +115,21 @@ python3 -B -m unittest discover -s tools
 | `mw-mod-diet` | `mw-runtime`、`mw-diet` |
 | `mw-mod-gear` | `mw-runtime`、`mw-gear`、`mw-wear` |
 | `mw-mod-economy` | `mw-runtime`、`mw-economy` |
-| `mw-headless` | `mw-runtime`、`mw-mod-power`、`mw-save`、`mw-world` |
-| `mw-network` | 无，使用独立工作区 |
+| `mw-mod-automation` | `mw-pathfind`、`mw-runtime`、`mw-steward` |
+| `mw-mod-chronicle` | `mw-bridge`、`mw-chronicle`、`mw-runtime` |
+| `mw-mod-claims` | `mw-claims`、`mw-runtime`、`mw-world` |
+| `mw-mod-combat` | `mw-combat`、`mw-runtime` |
+| `mw-mod-culture` | `mw-culture`、`mw-genome`、`mw-runtime` |
+| `mw-mod-endgame` | `mw-endgame`、`mw-endgame-grid`、`mw-power`、`mw-runtime` |
+| `mw-mod-farm` | `mw-crops`、`mw-genome`、`mw-runtime` |
+| `mw-mod-gates` | `mw-gates`、`mw-runtime` |
+| `mw-mod-husbandry` | `mw-genome`、`mw-husbandry`、`mw-runtime` |
+| `mw-mod-magic` | `mw-magic`、`mw-rites`、`mw-runtime` |
+| `mw-mod-reactor` | `mw-reactor`、`mw-runtime` |
+| `mw-mod-survey` | `mw-runtime`、`mw-survey` |
+| `mw-mod-worldext` | `mw-oredist`、`mw-ruins`、`mw-runtime`、`mw-world`、`mw-worldgen` |
+| `mw-headless` | `mw-bench`、`mw-content`、`mw-mod-automation`、`mw-mod-chronicle`、`mw-mod-claims`、`mw-mod-combat`、`mw-mod-culture`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-economy`、`mw-mod-endgame`、`mw-mod-farm`、`mw-mod-fluidfield`、`mw-mod-gates`、`mw-mod-gear`、`mw-mod-gridstore`、`mw-mod-husbandry`、`mw-mod-logistics`、`mw-mod-machine`、`mw-mod-magic`、`mw-mod-power`、`mw-mod-reactor`、`mw-mod-research`、`mw-mod-settle`、`mw-mod-structure`、`mw-mod-survey`、`mw-mod-thermal`、`mw-mod-vault`、`mw-mod-worldext`、`mw-power`、`mw-runtime`、`mw-save`、`mw-world`、`mw-worldgen`、`rayon` |
+| `mw-network` | `anyhow`、`aws-lc-rs`、`mw-session`、`mw-wire`、`mw-world`、`quinn`、`rcgen`、`rustls`、`tempfile`、`tokio`、`tokio-rustls`、`webpki-roots` |
 | `mw-scene` | `mw-factory`、`mw-player`、`mw-world`，位于客户端工作区 |
 | `mw-player` | `mw-world`，位于客户端工作区 |
 | `mw-chat` | 无，位于客户端工作区 |
@@ -125,7 +138,7 @@ python3 -B -m unittest discover -s tools
 | `mw-audio` | 无，位于客户端工作区 |
 | `mw-audio-out` | `mw-audio`、`rodio`，位于客户端工作区；Linux 编译需要 `libasound2-dev` 与 `pkg-config` |
 | `mw-stream` | `mw-world`、`mw-scene`；测试另用 `mw-worldgen`，位于客户端工作区 |
-| `mw-play` | `mw-world`、`mw-worldgen`、`mw-save`、`mw-fluidfield`、`mw-player`、`mw-stream`、`mw-scene`、`mw-machine`、`mw-logistics`、`mw-power`、`mw-content`、`mw-items`、`mw-vitals`、`mw-diet`、`glam`，位于客户端工作区 |
+| `mw-play` | `glam`、`mw-diet`、`mw-fluidfield`、`mw-items`、`mw-logistics`、`mw-machine`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-fluidfield`、`mw-mod-logistics`、`mw-mod-machine`、`mw-mod-power`、`mw-mod-vault`、`mw-player`、`mw-power`、`mw-save`、`mw-scene`、`mw-stream`、`mw-vault`、`mw-vault-site`、`mw-vitals`、`mw-world`、`mw-worldgen` |
 | `mw-graphics` | `mw-scene` |
 | `mw-uipaint` | `mw-ui`、`mw-items`，位于客户端工作区 |
 | `mw-desktop` | `mw-chat`、`mw-audio`、`mw-audio-out`、`mw-map`、`mw-scene`、`mw-graphics`、`mw-uipaint`、`mw-ui`、`mw-items`、`mw-telemetry` |

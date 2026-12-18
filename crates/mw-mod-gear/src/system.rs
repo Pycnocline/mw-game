@@ -46,6 +46,17 @@ impl GearSystem {
         self.lamps.values().any(|l| l.lamp.on)
     }
 
+    pub(crate) fn settle(&mut self, now: u64) {
+        let dt = now.saturating_sub(self.now_ms);
+        if dt == 0 {
+            return;
+        }
+        for entry in self.lamps.values_mut().filter(|e| e.lamp.on) {
+            entry.on_ms = entry.on_ms.saturating_add(dt);
+        }
+        self.now_ms = now;
+    }
+
     fn wake(&self) -> Wake {
         if self.dirty || !self.queued.is_empty() || self.any_lamp_on() {
             Wake::EveryTick
@@ -66,26 +77,25 @@ impl System for GearSystem {
         Stage::Sim
     }
 
+    fn writes(&self) -> &[&'static str] {
+        &["base:tool_wear", "base:bag_inventory", "base:lamp_energy"]
+    }
+
+    fn wake_after_command(&self, _: u64) -> Option<Wake> {
+        Some(self.wake())
+    }
+
     fn first_wake(&self) -> Wake {
         Wake::Idle
     }
 
     fn tick(&mut self, ctx: &mut Context<'_>) -> Wake {
-        let before = self.snapshot();
-        let now = ctx.now_ms();
-        let dt = now.saturating_sub(self.now_ms);
-        if dt > 0 {
-            for entry in self.lamps.values_mut() {
-                if entry.lamp.on {
-                    entry.on_ms = entry.on_ms.saturating_add(dt);
-                }
-            }
-            self.now_ms = now;
-        }
+        let previous = self.now_ms;
+        self.settle(ctx.now_ms());
         for ev in self.queued.drain(..) {
             ctx.emit(ev);
         }
-        if self.dirty || self.snapshot() != before {
+        if self.dirty || self.now_ms != previous {
             self.dirty = false;
             ctx.changed();
         }

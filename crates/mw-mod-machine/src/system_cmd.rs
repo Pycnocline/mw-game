@@ -44,12 +44,25 @@ impl MachineSystem {
                 Ok((id as u32).to_le_bytes().to_vec())
             }
             MachineCmd::RemoveMachine(pos) => {
-                let entry = self.machines.remove(&pos).ok_or("该位置没有机器")?;
-                let items = self
-                    .plant
-                    .remove_machine(entry.id)
-                    .map_or(0, |m| m.dismantle().into_iter().map(|(_, n)| n).sum());
-                Ok(items.to_le_bytes().to_vec())
+                let id = self.machines.get(&pos).ok_or("该位置没有机器")?.id;
+                // 一种物品可能同时在输入、在制和输出。直接累计每一处的实存，
+                // 不经过每种物品只容纳 u32 的掉落表，不计预留的输出空间。
+                let state = self.plant.machine(id).capture();
+                let held = state.input.iter().chain(&state.output).map(|s| s.count);
+                let running = state
+                    .batches
+                    .iter()
+                    .flat_map(|b| b.inputs.iter().map(|&(_, n)| n));
+                let items = held
+                    .chain(running)
+                    .try_fold(0u64, |sum, n| sum.checked_add(u64::from(n)))
+                    .ok_or("拆机返还超出计数范围")?;
+                self.machines.remove(&pos);
+                self.plant.remove_machine(id);
+                Ok(match u32::try_from(items) {
+                    Ok(n) => n.to_le_bytes().to_vec(),
+                    Err(_) => items.to_le_bytes().to_vec(),
+                })
             }
             MachineCmd::Insert { pos, item, count } => {
                 let entry = self.machines.get(&pos).ok_or("该位置没有机器")?;
@@ -97,10 +110,11 @@ impl MachineSystem {
                     power,
                 };
                 let handle = FurnaceHandle(Arc::new(RwLock::new(Furnace::new(spec, recipe))));
-                self.plant.add_client(Box::new(handle.clone()));
+                let id = self.plant.add_client(Box::new(handle.clone()));
                 self.furnaces.insert(
                     pos,
                     FurnaceEntry {
+                        id,
                         handle,
                         spec,
                         recipe,
@@ -111,6 +125,7 @@ impl MachineSystem {
             MachineCmd::FurnaceBricks { pos, count } => {
                 let f = self.furnaces.get(&pos).ok_or("该位置没有熔炉")?;
                 let mut guard = f.handle.0.write().unwrap_or_else(|e| e.into_inner());
+                guard.bricks().checked_add(count).ok_or("炉衬砖总量越界")?;
                 guard.add_bricks(count);
                 Ok(guard.bricks().to_le_bytes().to_vec())
             }

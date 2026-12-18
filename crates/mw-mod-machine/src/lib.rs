@@ -1,5 +1,6 @@
 //! 加工机器、熔炉与冷却架接线模块。
 //!
+//! remove_machine 回执为小端件数，原有范围用四字节，超过 u32 上限时扩展为八字节。
 //! 仅依赖 `mw-runtime` 与规则库（`mw-machine`、`mw-power`、`mw-power-opt`、`mw-structure`、`mw-world`），
 //! 不直接依赖 `mw-save` 或其他 `mw-mod-*` 模块；通过只读快照 `base:power` 订阅供电能力，
 //! 并读取 `Stage::PreSim` 发出的 [`mw_structure::StructureChanged`] 事件。
@@ -14,6 +15,8 @@ mod system;
 mod system_cmd;
 mod system_state;
 mod types;
+mod workshop;
+pub use workshop::Workshop;
 
 use mw_runtime::{BuildError, Builder, Module};
 use std::collections::BTreeMap;

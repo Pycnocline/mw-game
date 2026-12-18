@@ -7,6 +7,10 @@
 #![forbid(unsafe_code)]
 
 mod codec;
+mod meals;
+mod menu;
+mod player;
+pub use player::{category, level_key, level_of, Nutrition, PlayerDiet};
 mod commands;
 mod model;
 mod system;
@@ -30,6 +34,8 @@ impl Module for DietModule {
     }
 
     fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        b.registry().kind("item");
+        b.registry().ids("item", menu::menu().keys().cloned())?;
         b.system(DietSystem::empty())
     }
 }

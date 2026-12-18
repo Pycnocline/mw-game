@@ -16,6 +16,7 @@ use tokio_rustls::TlsAcceptor;
 
 pub struct Server {
     snapshots: Option<Source>,
+    sync: Option<Arc<crate::sync::SyncService>>,
     tcp: Option<TcpListener>,
     quic: Option<Endpoint>,
     acceptor: TlsAcceptor,
@@ -41,6 +42,7 @@ impl Server {
         }
         Ok(Self {
             snapshots: None,
+            sync: None,
             tcp,
             quic,
             addr,
@@ -56,6 +58,12 @@ impl Server {
         source: impl Fn(Key) -> Option<Publication> + Send + Sync + 'static,
     ) -> Self {
         self.snapshots = Some(Arc::new(source));
+        self
+    }
+
+    /// 显式开启玩家场景同步。每个请求在加密握手后独立校验票据与访问范围。
+    pub fn with_sync(mut self, service: crate::sync::SyncService) -> Self {
+        self.sync = Some(Arc::new(service));
         self
     }
 
@@ -91,12 +99,14 @@ impl Server {
                     let socket = stream?;
                     let acceptor = self.acceptor.clone();
                     let source = self.snapshots.clone();
-                    workers.spawn(async move { let _ = timeout(DEADLINE, serve_tcp(acceptor, socket, source)).await; });
+                    let sync = self.sync.clone();
+                    workers.spawn(async move { let _ = timeout(DEADLINE, serve_tcp(acceptor, socket, source, sync)).await; });
                 }
                 incoming = self.accept_quic(), if workers.len() < LIMIT => {
                     let incoming = incoming?;
                     let source = self.snapshots.clone();
-                    workers.spawn(async move { let _ = timeout(DEADLINE, serve_quic(incoming, source)).await; });
+                    let sync = self.sync.clone();
+                    workers.spawn(async move { let _ = timeout(DEADLINE, serve_quic(incoming, source, sync)).await; });
                 }
                 Some(result) = workers.join_next(), if !workers.is_empty() => result?,
             }
@@ -104,23 +114,32 @@ impl Server {
     }
 }
 
-async fn serve_tcp(acceptor: TlsAcceptor, socket: TcpStream, source: Option<Source>) -> Result<()> {
+async fn serve_tcp(
+    acceptor: TlsAcceptor,
+    socket: TcpStream,
+    source: Option<Source>,
+    sync: Option<Arc<crate::sync::SyncService>>,
+) -> Result<()> {
     let mut stream = acceptor.accept(socket).await?;
     ensure!(
         stream.get_ref().1.alpn_protocol() == Some(ALPN),
         "protocol mismatch"
     );
-    let reply = reply(&mut stream, source).await?;
+    let reply = reply(&mut stream, source, sync).await?;
     stream.write_all(&reply).await?;
     stream.shutdown().await?;
     Ok(())
 }
 
-async fn serve_quic(incoming: quinn::Incoming, source: Option<Source>) -> Result<()> {
+async fn serve_quic(
+    incoming: quinn::Incoming,
+    source: Option<Source>,
+    sync: Option<Arc<crate::sync::SyncService>>,
+) -> Result<()> {
     let conn = incoming.await?;
     crate::check_quic_protocol(&conn)?;
     let (mut send, mut recv) = conn.accept_bi().await?;
-    let reply = reply(&mut recv, source).await?;
+    let reply = reply(&mut recv, source, sync).await?;
     send.write_all(&reply).await?;
     send.finish()?;
     // Dropping the last connection handle early can discard buffered output.
@@ -131,11 +150,18 @@ async fn serve_quic(incoming: quinn::Incoming, source: Option<Source>) -> Result
 async fn reply(
     reader: &mut (impl tokio::io::AsyncRead + Unpin),
     source: Option<Source>,
+    sync: Option<Arc<crate::sync::SyncService>>,
 ) -> Result<Vec<u8>> {
     let mut message = [0u8; REQUEST.len()];
     reader.read_exact(&mut message).await?;
     if &message == REQUEST {
         return Ok(RESPONSE.to_vec());
+    }
+    if &message == crate::sync::REQUEST {
+        return sync
+            .ok_or_else(|| anyhow::anyhow!("player sync disabled"))?
+            .respond(reader)
+            .await;
     }
     ensure!(&message == snapshot::REQUEST, "unknown request");
     let source = source.ok_or_else(|| anyhow::anyhow!("snapshots disabled"))?;

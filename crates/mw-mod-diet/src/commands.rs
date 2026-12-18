@@ -1,10 +1,7 @@
 //! 饮食与厨房系统运行时命令解析与执行。
 
-use crate::system::{DietSystem, DishCooked, MealEaten, PlayerDiet};
-use mw_diet::{
-    effective_satiety, plan, try_apply, Cabinet, Category, DietRules, Hunger, Intensity, Need,
-    Nutrients, Pos, Variety,
-};
+use crate::system::{DietSystem, DishCooked, MealEaten, Member};
+use mw_diet::{plan, try_apply, Cabinet, Category, DietRules, Intensity, Need, Pos};
 use std::collections::BTreeMap;
 
 fn next_num<T: std::str::FromStr>(
@@ -187,6 +184,9 @@ pub(crate) fn exec_cmd(
                 return Err("只能下调饥饿难度，不能反向调高".into());
             }
             sys.intensity = next;
+            for m in sys.players.values_mut() {
+                m.diet.change_level(next, false);
+            }
             sys.dirty = true;
             Ok(Vec::new())
         }
@@ -210,13 +210,10 @@ pub(crate) fn exec_cmd(
             if sys.players.contains_key(&player) {
                 return Err("该玩家已登记".into());
             }
-            let preset = sys.intensity.preset();
             sys.players.insert(
                 player,
-                PlayerDiet {
-                    hunger: Hunger::new(&preset),
-                    nutrients: Nutrients::new(),
-                    variety: Variety::default(),
+                Member {
+                    diet: crate::PlayerDiet::new(sys.intensity),
                     bag: BTreeMap::new(),
                 },
             );
@@ -240,28 +237,30 @@ pub(crate) fn exec_cmd(
             sys.dirty = true;
             Ok(Vec::new())
         }
+        "prepare" | "consume" => {
+            let player = next_num(&mut parts, "player")?;
+            let key = parts.next().ok_or("缺少菜品标识")?;
+            ensure_end(&mut parts)?;
+            crate::meals::serve(sys, player, key, op == "prepare")
+        }
         "eat" => {
             let player: u32 = next_num(&mut parts, "player")?;
             let dish_key = parts.next().ok_or("缺少菜品标识")?.to_string();
             let base_satiety: u32 = next_num(&mut parts, "satiety")?;
             let cats = parse_cats(parts.next().ok_or("缺少营养类别列表")?)?;
             ensure_end(&mut parts)?;
-            let preset = sys.intensity.preset();
             let pd = sys
                 .players
                 .get_mut(&player)
                 .ok_or("指定玩家未加入饮食系统")?;
-            let eff = effective_satiety(base_satiety, &preset);
-            pd.hunger.eat(&preset, eff);
-            pd.nutrients.eat(eff, &cats);
-            pd.variety.eat(&dish_key);
+            let eff = pd.diet.record(&dish_key, base_satiety, &cats);
             sys.total_meals_eaten += 1;
             sys.dirty = true;
             sys.queued_meals.push(MealEaten {
                 player,
                 dish_key,
                 effective_satiety: eff,
-                variety_tier: pd.variety.tier(),
+                variety_tier: pd.diet.variety.tier(),
             });
             Ok(eff.to_le_bytes().to_vec())
         }

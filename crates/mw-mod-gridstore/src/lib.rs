@@ -1,5 +1,6 @@
 //! 储能柜、抽水蓄能电站、输电线缆与电力仪表接线模块。
 //!
+//! 未登记线路时设备直连，登记后共享并联总容量，按柜号再按电站号分配。
 //! 仅依赖 `mw-runtime` 与 `mw-gridstore`，不直接依赖 `mw-save` 或其他 `mw-mod-*` 模块；
 //! 托管储能柜充放限流、抽水蓄能充放与水头变化、输电线缆压限、`Meter` 读数、`GridStoreDispatched` 事件发布、只读快照与二进制持久化。
 #![warn(missing_docs)]
@@ -30,6 +31,20 @@ impl Module for GridStoreModule {
     }
 
     fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        let reg = b.registry();
+        reg.kind("block");
+        reg.ids(
+            "block",
+            [
+                "base:battery_t2",
+                "base:battery_t3",
+                "base:pumped_station_controller_t2",
+                "base:pump_unit_t2",
+                "base:turbine_unit_t2",
+                "base:grid_meter",
+            ]
+            .map(str::to_owned),
+        )?;
         b.system(GridStoreSystem::empty())
     }
 }

@@ -10,7 +10,10 @@ pub use crate::model::{
 };
 
 /// 管理工分账本、奖励袋发行账本与奖杯记录的运行时系统。
+#[derive(Clone)]
 pub struct EconomySystem {
+    pub(crate) book: mw_economy::Book,
+    pub(crate) pockets: BTreeMap<u64, crate::actions::Pocket>,
     pub(crate) now_ms: u64,
     pub(crate) day: u32,
     pub(crate) exchange: Exchange,
@@ -37,16 +40,34 @@ impl Default for EconomySystem {
 impl EconomySystem {
     /// 构造加载内建兑换表与奖励袋表的空经济系统。
     pub fn empty() -> Self {
+        Self::seeded(1)
+    }
+    pub(crate) fn seeded(seed: u64) -> Self {
         let exchange =
             Exchange::from_json(EXCHANGE_JSON).expect("builtin exchange table must be valid");
-        let issuer = Issuer::from_json(1, BAGS_JSON, &|_| true, &|_| false)
-            .expect("builtin bags table must be valid");
+        let issuer = Issuer::from_json(
+            seed,
+            BAGS_JSON,
+            &|k| {
+                matches!(
+                    k,
+                    "torch" | "coal" | "pouch" | "charcoal" | "strap" | "leather_pack"
+                )
+            },
+            &|k| matches!(k, "crusher" | "steel_plate"),
+        )
+        .expect("builtin bags table must be valid");
         Self {
             now_ms: 0,
             day: 0,
             exchange,
             issuer,
-            trophies: Trophies::default(),
+            trophies: Trophies::new([(
+                crate::CHALLENGE.into(),
+                mw_economy::Challenge::LowEnergy { limit: 10000 },
+            )]),
+            book: mw_economy::Book::default(),
+            pockets: BTreeMap::new(),
             accounts: BTreeMap::new(),
             total_bought: 0,
             total_bags_issued: 0,
@@ -68,6 +89,8 @@ impl EconomySystem {
             || !self.queued_trophies.is_empty()
         {
             Wake::EveryTick
+        } else if !self.accounts.is_empty() && self.day < u32::MAX {
+            Wake::At((u64::from(self.day) + 1) * 1_200_000)
         } else {
             Wake::Idle
         }
@@ -86,15 +109,18 @@ impl System for EconomySystem {
     }
 
     fn first_wake(&self) -> Wake {
-        Wake::Idle
+        self.wake()
     }
-
+    fn wake_after_command(&self, _: u64) -> Option<Wake> {
+        Some(self.wake())
+    }
     fn tick(&mut self, ctx: &mut Context<'_>) -> Wake {
-        let before = self.snapshot();
         let now = ctx.now_ms();
         if now > self.now_ms {
             self.now_ms = now;
-            self.day = self.day.max((now / 1_200_000) as u32);
+            self.day = self
+                .day
+                .max(u32::try_from(now / 1_200_000).unwrap_or(u32::MAX));
         }
         for ev in self.queued_bought.drain(..) {
             ctx.emit(ev);
@@ -108,15 +134,43 @@ impl System for EconomySystem {
         for ev in self.queued_trophies.drain(..) {
             ctx.emit(ev);
         }
-        if self.dirty || self.snapshot() != before {
-            self.dirty = false;
-            ctx.changed();
-        }
+        self.dirty = false;
+        ctx.changed();
         self.wake()
     }
 
     fn command(&mut self, now_ms: u64, payload: &[u8]) -> Result<Vec<u8>, String> {
-        commands::exec_cmd(self, now_ms, payload)
+        self.command_as(0, now_ms, payload)
+    }
+    fn command_as(&mut self, who: u64, now: u64, payload: &[u8]) -> Result<Vec<u8>, String> {
+        if now < self.now_ms {
+            return Err("账本时钟倒退".into());
+        }
+        let text = std::str::from_utf8(payload).map_err(|_| "账本命令不是文本")?;
+        let args = text.split_ascii_whitespace().collect::<Vec<_>>();
+        let mut next = self.clone();
+        next.now_ms = now;
+        next.day = next
+            .day
+            .max(u32::try_from(now / 1_200_000).unwrap_or(u32::MAX));
+        let output = match args.as_slice() {
+            ["bag_issue", id, ..] if crate::actions::reserved(id)? => {
+                return Err("任务签发序号已保留".into())
+            }
+            ["buy", player, _, _] | ["bag_open", player, _, _, _]
+                if who != 0 && player.parse::<u64>() != Ok(who) =>
+            {
+                return Err("无权操作他人账户".into())
+            }
+            ["buy", _, _, _] | ["bag_open", _, _, _, _] => {
+                commands::exec_cmd(&mut next, now, payload)?
+            }
+            ["observe" | "finish" | "energy", ..] if who == 0 => next.action(who, &args)?,
+            _ if who == 0 => commands::exec_cmd(&mut next, now, payload)?,
+            _ => next.action(who, &args)?,
+        };
+        *self = next;
+        Ok(output)
     }
 
     fn snapshot(&self) -> EconomySnapshot {
@@ -143,6 +197,13 @@ impl System for EconomySystem {
             total_bags_opened: self.total_bags_opened,
             trophy_count: self.awarded_ids.len(),
             accounts,
+            players: self.player_views(),
+            goals: self.goals(),
+            trophies: self
+                .awarded_ids
+                .iter()
+                .filter_map(|k| self.trophies.award(k).cloned())
+                .collect(),
         }
     }
 

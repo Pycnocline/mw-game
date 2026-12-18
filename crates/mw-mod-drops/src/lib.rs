@@ -8,11 +8,13 @@
 
 mod codec;
 mod commands;
+mod state;
 mod system;
+mod terrain;
 
 use mw_runtime::{BuildError, Builder, Module};
 
-pub use mw_drops::ItemDrop;
+pub use mw_drops::{Field, ItemDrop};
 pub use system::{DropCollected, DropView, DropsSnapshot, DropsSystem};
 
 /// 世界掉落物模块与系统共用的稳定标识。
@@ -28,6 +30,8 @@ impl Module for DropsModule {
     }
 
     fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        b.registry().kind("entity");
+        b.registry().ids("entity", ["base:item_drop".into()])?;
         b.system(DropsSystem::empty())
     }
 }

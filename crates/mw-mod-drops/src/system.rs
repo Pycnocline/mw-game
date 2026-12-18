@@ -130,6 +130,10 @@ impl System for DropsSystem {
         DROPS_ID
     }
 
+    fn writes(&self) -> &[&'static str] {
+        &["base:item_drop"]
+    }
+
     fn stage(&self) -> Stage {
         Stage::Sim
     }
@@ -139,7 +143,7 @@ impl System for DropsSystem {
     }
 
     fn tick(&mut self, ctx: &mut Context<'_>) -> Wake {
-        let before = self.snapshot();
+        let moving = !self.drops.is_empty();
         let now = ctx.now_ms();
         if !self.drops.is_empty() && now > self.now_ms {
             let dt = (now - self.now_ms) as f32 / 1000.0;
@@ -153,7 +157,7 @@ impl System for DropsSystem {
         for ev in self.queued.drain(..) {
             ctx.emit(ev);
         }
-        if self.dirty || self.snapshot() != before {
+        if self.dirty || moving {
             self.dirty = false;
             ctx.changed();
         }

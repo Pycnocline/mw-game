@@ -9,6 +9,20 @@ rust-version = "1.85"
 publish = false
 
 [workspace.dependencies]
+mw-mod-worldext = { path = "crates/mw-mod-worldext" }
+mw-mod-survey = { path = "crates/mw-mod-survey" }
+mw-mod-reactor = { path = "crates/mw-mod-reactor" }
+mw-mod-magic = { path = "crates/mw-mod-magic" }
+mw-mod-husbandry = { path = "crates/mw-mod-husbandry" }
+mw-mod-gates = { path = "crates/mw-mod-gates" }
+mw-mod-farm = { path = "crates/mw-mod-farm" }
+mw-mod-endgame = { path = "crates/mw-mod-endgame" }
+mw-mod-culture = { path = "crates/mw-mod-culture" }
+mw-mod-combat = { path = "crates/mw-mod-combat" }
+mw-mod-claims = { path = "crates/mw-mod-claims" }
+mw-mod-chronicle = { path = "crates/mw-mod-chronicle" }
+mw-mod-automation = { path = "crates/mw-mod-automation" }
+mw-worldgen = { path = "crates/mw-worldgen" }
 mw-runtime = { path = "crates/mw-runtime" }
 mw-mod-power = { path = "crates/mw-mod-power" }
 mw-mod-structure = { path = "crates/mw-mod-structure" }
