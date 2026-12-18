@@ -41,13 +41,15 @@ pub enum Action {
     Use,
     /// 截图，默认 F2。
     Screenshot,
+    /// 选取准星对着的方块或物品，默认鼠标中键。
+    PickBlock,
 }
 
 /// 设置页里的分组，每组一页。
 pub const GROUPS: [&str; 5] = ["移动", "界面", "功能键", "快捷栏", "鼠标"];
 
 /// 动作、界面上显示的名称和默认键。
-pub const ACTIONS: [(Action, &str, &str); 31] = [
+pub const ACTIONS: [(Action, &str, &str); 32] = [
     (Action::Forward, "前进", "KeyW"),
     (Action::Back, "后退", "KeyS"),
     (Action::Left, "向左", "KeyA"),
@@ -79,6 +81,7 @@ pub const ACTIONS: [(Action, &str, &str); 31] = [
     (Action::Attack, "攻击 / 挖掘", "MouseLeft"),
     (Action::Use, "使用 / 放置", "MouseRight"),
     (Action::Screenshot, "截图", "F2"),
+    (Action::PickBlock, "选取方块 / 物品", "MouseMiddle"),
 ];
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -152,7 +155,7 @@ impl Action {
             | Action::LookPanel
             | Action::Screenshot => 2,
             Action::Slot(_) => 3,
-            Action::Attack | Action::Use => 4,
+            Action::Attack | Action::Use | Action::PickBlock => 4,
             _ => 1,
         }
     }

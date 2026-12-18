@@ -39,7 +39,7 @@ fn canonical(a: Action) -> Option<KeyCode> {
         Action::Chat => KeyCode::KeyT,
         Action::Command => KeyCode::Slash,
         Action::Map => KeyCode::KeyM,
-        Action::Attack | Action::Use => return None,
+        Action::Attack | Action::Use | Action::PickBlock => return None,
     })
 }
 
@@ -47,7 +47,7 @@ fn canonical(a: Action) -> Option<KeyCode> {
 pub fn pointer_action(binds: &KeyBinds, name: &str) -> Option<Action> {
     binds
         .action_of(name)
-        .filter(|a| matches!(a, Action::Attack | Action::Use))
+        .filter(|a| matches!(a, Action::Attack | Action::Use | Action::PickBlock))
 }
 
 /// 绑在键名（多半是鼠标键）上的键盘类动作，翻成它原本认的键。
@@ -113,6 +113,7 @@ mod tests {
         assert_eq!(translate(&b, KeyCode::KeyM), None);
         // 默认的鼠标键认作攻击与使用，改到键盘键后键盘键也认。
         assert_eq!(pointer_action(&b, "MouseLeft"), Some(Action::Attack));
+        assert_eq!(pointer_action(&b, "MouseMiddle"), Some(Action::PickBlock));
         b.rebind(Action::Attack, "KeyX");
         assert_eq!(pointer_action(&b, "KeyX"), Some(Action::Attack));
         assert_eq!(translate(&b, KeyCode::KeyX), None);

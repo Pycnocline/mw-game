@@ -61,9 +61,9 @@ impl Play {
         } else {
             let keys = &self.vui.ui.ui.settings.keys;
             match keys.action_of(&name) {
-                Some(a @ (mw_ui::Action::Attack | mw_ui::Action::Use)) => {
-                    self.pointer_button(a, down)
-                }
+                Some(
+                    a @ (mw_ui::Action::Attack | mw_ui::Action::Use | mw_ui::Action::PickBlock),
+                ) => self.pointer_button(a, down),
                 Some(_) => {
                     if let Some(k) = super::binds::mapped_key(keys, &name) {
                         self.press_key(k, None, false, down);
@@ -83,6 +83,7 @@ impl Play {
                 self.using = down && active;
                 self.use_pressed |= down && active;
             }
+            mw_ui::Action::PickBlock => self.pick |= down && active,
             _ => {}
         }
     }

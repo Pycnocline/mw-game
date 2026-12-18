@@ -25,6 +25,7 @@ mod input;
 mod life;
 mod lookat;
 mod pacing;
+mod pick;
 mod shell;
 mod shot;
 mod status;
@@ -53,6 +54,8 @@ struct Play {
     attack: bool,
     /// 下一帧截图。
     shot: bool,
+    /// 中键：下一帧选取准星对着的东西。
+    pick: bool,
     using: bool,
     use_pressed: bool,
     holding: String,
@@ -107,6 +110,7 @@ impl Play {
             slot: None,
             attack: false,
             shot: false,
+            pick: false,
             using: false,
             use_pressed: false,
             holding: String::new(),
@@ -144,6 +148,7 @@ impl Play {
         let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
         self.game.allow_flight(self.overlay.may_cheat(creative));
         let mut out = timed("update", || self.vui.frame(&mut self.game, &input, dt));
+        self.do_pick(&out);
         view::upload(&mut self.gpu, &mut out);
         self.on_life(&out, dt);
         self.holding = out.holding.clone();
