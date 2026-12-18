@@ -1,0 +1,92 @@
+//! 终局 03 设计篇的验收样例。
+use mw_endgame::catalyst::*;
+
+fn forge(mode: Mode, cat: u64, parallel: u32) -> Forge {
+    let mut f = Forge::new(parallel, 1, cat, 1_000_000);
+    f.converge_array = true;
+    assert!(f.set_mode(mode));
+    f
+}
+
+fn run(mode: Mode, parallel: u32) -> Forge {
+    let mut f = forge(mode, 100_000, parallel);
+    f.waiting = 10;
+    while f.done < 10 {
+        f.advance(1_000);
+    }
+    f
+}
+
+#[test]
+fn net_loss() {
+    let n = run(Mode::Normal, 1);
+    assert_eq!(n.consumed_ml, 10_000);
+    assert_eq!(n.clock_ms, 200_000);
+    let c = run(Mode::Converge, 1);
+    assert_eq!(c.consumed_ml, 6_000);
+    assert_eq!(c.clock_ms, 100_000);
+    assert_eq!(Mode::Normal.net_loss_ml() * 10, 1_000);
+    assert_eq!(Mode::Converge.net_loss_ml() * 10, 300);
+}
+
+#[test]
+fn last_regen_times() {
+    let mut f = forge(Mode::Normal, 100_000, 1);
+    f.waiting = 10;
+    f.advance(209_000);
+    assert_eq!((f.residue_ml, f.catalyst_ml), (0, 100_000 - 10_000 + 9_000));
+    let mut f = forge(Mode::Normal, 100_000, 1);
+    f.waiting = 10;
+    f.advance(208_999);
+    assert!(f.residue_ml > 0);
+
+    let mut f = forge(Mode::Converge, 100_000, 1);
+    f.waiting = 10;
+    f.advance(111_399);
+    assert!(f.residue_ml > 0);
+    f.advance(1);
+    assert_eq!(f.residue_ml, 0);
+}
+
+#[test]
+fn startup_stock_and_preview() {
+    let mut f = forge(Mode::Normal, 2_000, 1);
+    let p = f.preview(3);
+    assert_eq!(p.waits, vec![(3, 1_000)]);
+    assert_eq!(p.finish_ms, 61_000);
+    f.waiting = 3;
+    f.advance(20_000);
+    assert_eq!((f.catalyst_ml, f.done), (0, 1));
+    f.advance(9_000);
+    assert_eq!(f.catalyst_ml, 900);
+    f.advance(11_000);
+    assert_eq!(f.blocked(), Some(Blocked::Catalyst { missing_ml: 100 }));
+    f.advance(1_000);
+    assert_eq!(f.starts, vec![0, 20_000, 41_000]);
+    f.advance(20_000);
+    assert_eq!(f.done, 3);
+    assert_eq!(f.clock_ms, 61_000);
+    assert!(forge(Mode::Normal, 2_100, 1).preview(3).waits.is_empty());
+}
+
+#[test]
+fn residue_tank_full() {
+    let mut f = Forge::new(1, 1, 5_000, 500);
+    f.waiting = 1;
+    assert_eq!(f.blocked(), Some(Blocked::ResidueSpace { missing_ml: 400 }));
+    f.advance(1_000);
+    assert_eq!((f.catalyst_ml, f.in_flight()), (5_000, 0));
+    f.converge_array = true;
+    assert!(f.set_mode(Mode::Converge));
+    assert_eq!(f.blocked(), Some(Blocked::ResidueSpace { missing_ml: 70 }));
+}
+
+#[test]
+fn converge_needs_array_and_idle() {
+    let mut f = Forge::new(1, 1, 5_000, 10_000);
+    assert!(!f.set_mode(Mode::Converge));
+    f.converge_array = true;
+    f.waiting = 1;
+    f.advance(1);
+    assert!(!f.set_mode(Mode::Converge));
+}
