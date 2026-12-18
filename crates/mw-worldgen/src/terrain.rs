@@ -18,6 +18,10 @@ pub struct LayeredTerrain {
     /// 台地遮罩：取值高于阈值处，基础高度按台阶取整，形成大片平地。
     pub terrace: Layer,
     pub terrace_step: i64,
+    /// 大陆尺度：很低处是海洋盆地，很高处是山脉。
+    pub continent: Layer,
+    /// 山脊：山脉里取 `RIDGE_AMP - |值|` 作为脊线，脊线最高。
+    pub ridge: Layer,
 }
 
 impl Default for LayeredTerrain {
@@ -33,9 +37,25 @@ impl Default for LayeredTerrain {
             river: Layer::new(0x120, 128, 32),
             terrace: Layer::new(0x130, 160, 20),
             terrace_step: 6,
+            continent: Layer::new(0x140, 640, 100),
+            ridge: Layer::new(0x141, 112, 48),
         }
     }
 }
+
+/// 大陆值低于 `-OCEAN_FROM` 起是海盆，低到 `-OCEAN_FULL` 完全是深海。
+const OCEAN_FROM: i64 = 28;
+const OCEAN_FULL: i64 = 60;
+/// 大陆值高于 `RANGE_FROM` 起是山脉，到 `RANGE_FULL` 山势最盛。
+const RANGE_FROM: i64 = 26;
+const RANGE_FULL: i64 = 58;
+const RIDGE_AMP: i64 = 48;
+/// 深海底比海面低多少格，浅处是大陆架。
+const DEEP_DROP: i64 = 34;
+
+/// 原点附近的平缓区：内圈没有大陆尺度的起伏，外圈之间线性放开。
+const CALM_NEAR: i64 = 200;
+const CALM_FAR: i64 = 600;
 
 /// 台地里丘陵起伏保留的百分比。
 const TERRACE_RELIEF: i64 = 45;
@@ -78,6 +98,16 @@ impl HeightSource for LayeredTerrain {
         if w > 0 {
             h = mix(h, self.terraced(h), w);
         }
+        // 出生地附近保持平缓：离原点 CALM_NEAR 以内没有海盆和山脉，到 CALM_FAR 才完全放开。
+        let dist = (x * x + z * z).isqrt();
+        let open = ((dist - CALM_NEAR) * 1024 / (CALM_FAR - CALM_NEAR)).clamp(0, 1024);
+        let c = self.continent.sample(seed, x, z) * open / 1024;
+        // 山脉：渐入的山势乘以山脊线，脊线处最高，山脚缓缓抬起。
+        if c > RANGE_FROM {
+            let w = ((c - RANGE_FROM) * 1024 / (RANGE_FULL - RANGE_FROM)).min(1024);
+            let ridge = RIDGE_AMP - self.ridge.sample(seed, x, z).abs();
+            h += (w * w / 1024) * (24 + ridge * 3 / 2) / 1024;
+        }
         let peak = self.mountain.sample(seed, x, z) - 24;
         if peak > 0 {
             h += peak * 3 / 2;
@@ -95,6 +125,19 @@ impl HeightSource for LayeredTerrain {
             let bed = SEA_LEVEL - 3 + d + ripple;
             if bed < h {
                 h = mix(h, bed, s * s / 1024);
+            }
+        }
+        // 海盆：二次渐变，海岸是缓坡，往外逐渐变深，海底只带细小起伏。
+        if c < -OCEAN_FROM {
+            let w = ((-c - OCEAN_FROM) * 1024 / (OCEAN_FULL - OCEAN_FROM)).min(1024);
+            let floor = SEA_LEVEL - 4 - DEEP_DROP * w / 1024
+                + self.hills[1..]
+                    .iter()
+                    .map(|l| l.sample(seed, x, z))
+                    .sum::<i64>()
+                    / 3;
+            if floor < h {
+                h = mix(h, floor, w * w / 1024);
             }
         }
         h.clamp(4, 230)
@@ -129,13 +172,13 @@ mod tests {
                     let d = (t.surface(seed, x + 1, z) - h)
                         .abs()
                         .max((t.surface(seed, x, z + 1) - h).abs());
-                    assert!(d <= 10, "seed {seed} ({x},{z}) 落差 {d}");
+                    assert!(d <= 12, "seed {seed} ({x},{z}) 落差 {d}");
                     total += 1;
                     steep += u32::from(d >= 5);
                 }
             }
-            // 以前约 5% 的列有五格以上的断崖。
-            assert!(steep * 200 < total, "seed {seed}: {steep}/{total}");
+            // 以前约 5% 的列有五格以上的断崖；山脉本身陡一些，仍要远少于从前。
+            assert!(steep * 40 < total, "seed {seed}: {steep}/{total}");
         }
     }
 
@@ -161,5 +204,29 @@ mod tests {
         assert!(hs.iter().any(|h| *h < SEA_LEVEL));
         assert!(hs.iter().any(|h| *h > SEA_LEVEL + 20));
         assert!(*hs.iter().max().unwrap() - *hs.iter().min().unwrap() > 40);
+    }
+
+    /// 大陆尺度的起伏：远处有深海和高山，出生地附近一律平缓。
+    #[test]
+    fn oceans_and_mountain_ranges_exist_but_not_near_the_origin() {
+        let t = LayeredTerrain::default();
+        for seed in [1, 2, 2026] {
+            let (mut deep, mut high) = (0, 0);
+            for x in (-1500..1500).step_by(10) {
+                for z in (-1500..1500).step_by(10) {
+                    let h = t.surface(seed, x, z);
+                    deep += i32::from(h < 45);
+                    high += i32::from(h > 110);
+                }
+            }
+            assert!(deep > 100, "seed {seed}: 深海只有 {deep} 列");
+            assert!(high > 100, "seed {seed}: 高山只有 {high} 列");
+            for x in (-180..=180).step_by(6) {
+                for z in (-180..=180).step_by(6) {
+                    let h = t.surface(seed, x, z);
+                    assert!((40..=125).contains(&h), "seed {seed} ({x},{z}) h={h}");
+                }
+            }
+        }
     }
 }
