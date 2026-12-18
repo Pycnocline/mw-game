@@ -14,6 +14,7 @@ mw-rites = { path = "crates/mw-rites" }
 mw-core = { path = "crates/mw-core" }
 mw-wear = { path = "crates/mw-wear" }
 mw-crops = { path = "crates/mw-crops" }
+mw-settle = { path = "crates/mw-settle" }
 mw-power = { path = "crates/mw-power" }
 mw-husbandry = { path = "crates/mw-husbandry" }
 mw-magic = { path = "crates/mw-magic" }

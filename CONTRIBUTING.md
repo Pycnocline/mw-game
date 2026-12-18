@@ -41,6 +41,7 @@ python3 -B -m unittest discover -s tools
 | 模块 | 允许直接引用的项目模块 |
 | --- | --- |
 | `mw-core` | 无 |
+| `mw-settle` | 无 |
 | `mw-genome` | 无 |
 | `mw-power` | 无 |
 | `mw-power-opt` | `mw-power` |
