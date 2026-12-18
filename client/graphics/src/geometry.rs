@@ -17,11 +17,15 @@ pub struct Camera {
 }
 
 impl Camera {
-    pub fn new(frame: &Frame<'_>, size: [u32; 2], srgb: bool) -> Self {
+    pub fn view_proj(frame: &Frame<'_>, size: [u32; 2]) -> Mat4 {
         let aspect = size[0] as f32 / size[1] as f32;
         let fovy = 2.0 * (0.87 / aspect).clamp(0.54, 0.97).atan();
-        let view = Mat4::perspective_rh(fovy, aspect, 0.035, 220.0)
-            * Mat4::look_to_rh(frame.eye, frame.forward, Vec3::Y);
+        Mat4::perspective_rh(fovy, aspect, 0.035, 220.0)
+            * Mat4::look_to_rh(frame.eye, frame.forward, Vec3::Y)
+    }
+
+    pub fn new(frame: &Frame<'_>, size: [u32; 2], srgb: bool) -> Self {
+        let view = Self::view_proj(frame, size);
         let sun = Vec3::new(-0.72, 1., 0.52).normalize();
         let light = Mat4::orthographic_rh(-21., 21., -21., 21., 1., 120.)
             * Mat4::look_at_rh(sun * 60., Vec3::ZERO, Vec3::Y);

@@ -1,0 +1,214 @@
+//! Pipeline and bind-group construction for the chunk renderer.
+use super::pack::ShaderPack;
+use super::textures::{TileArray, TileSet};
+use super::{Globals, MAX_DRAWN, SLOT};
+use crate::pipeline::DEPTH;
+use mw_scene::voxel::vertex::VERTEX_BYTES;
+use wgpu::*;
+
+pub(super) struct Built {
+    pub opaque: RenderPipeline,
+    pub translucent: RenderPipeline,
+    pub sky: RenderPipeline,
+    pub globals: Buffer,
+    pub origins: Buffer,
+    pub groups: [BindGroup; 3],
+}
+
+pub(super) fn build(
+    device: &Device,
+    queue: &Queue,
+    format: TextureFormat,
+    samples: u32,
+    tiles: &TileSet,
+    pack: &ShaderPack,
+) -> Result<Built, String> {
+    device.push_error_scope(ErrorFilter::Validation);
+    let module = device.create_shader_module(ShaderModuleDescriptor {
+        label: Some("voxel"),
+        source: ShaderSource::Wgsl(pack.source.as_str().into()),
+    });
+    let uniform = |binding: u32, dynamic: bool, stage: ShaderStages| BindGroupLayoutEntry {
+        binding,
+        visibility: stage,
+        ty: BindingType::Buffer {
+            ty: BufferBindingType::Uniform,
+            has_dynamic_offset: dynamic,
+            min_binding_size: None,
+        },
+        count: None,
+    };
+    let both = ShaderStages::VERTEX_FRAGMENT;
+    let layout_of = |entries: &[BindGroupLayoutEntry]| {
+        device.create_bind_group_layout(&BindGroupLayoutDescriptor {
+            label: None,
+            entries,
+        })
+    };
+    let globals_layout = layout_of(&[uniform(0, false, both)]);
+    let tiles_layout = layout_of(&[
+        BindGroupLayoutEntry {
+            binding: 0,
+            visibility: ShaderStages::FRAGMENT,
+            ty: BindingType::Texture {
+                sample_type: TextureSampleType::Float { filterable: true },
+                view_dimension: TextureViewDimension::D2Array,
+                multisampled: false,
+            },
+            count: None,
+        },
+        BindGroupLayoutEntry {
+            binding: 1,
+            visibility: ShaderStages::FRAGMENT,
+            ty: BindingType::Sampler(SamplerBindingType::Filtering),
+            count: None,
+        },
+    ]);
+    let origin_layout = layout_of(&[uniform(0, true, ShaderStages::VERTEX)]);
+    let globals = device.create_buffer(&BufferDescriptor {
+        label: Some("voxel globals"),
+        size: std::mem::size_of::<Globals>() as u64,
+        usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    });
+    let origins = device.create_buffer(&BufferDescriptor {
+        label: Some("chunk origins"),
+        size: SLOT * MAX_DRAWN as u64,
+        usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    });
+    let array = TileArray::new(device, queue, tiles);
+    let groups = [
+        device.create_bind_group(&BindGroupDescriptor {
+            label: None,
+            layout: &globals_layout,
+            entries: &[BindGroupEntry {
+                binding: 0,
+                resource: globals.as_entire_binding(),
+            }],
+        }),
+        device.create_bind_group(&BindGroupDescriptor {
+            label: None,
+            layout: &tiles_layout,
+            entries: &[
+                BindGroupEntry {
+                    binding: 0,
+                    resource: BindingResource::TextureView(&array.view),
+                },
+                BindGroupEntry {
+                    binding: 1,
+                    resource: BindingResource::Sampler(&array.sampler),
+                },
+            ],
+        }),
+        device.create_bind_group(&BindGroupDescriptor {
+            label: None,
+            layout: &origin_layout,
+            entries: &[BindGroupEntry {
+                binding: 0,
+                resource: BindingResource::Buffer(BufferBinding {
+                    buffer: &origins,
+                    offset: 0,
+                    size: BufferSize::new(16),
+                }),
+            }],
+        }),
+    ];
+    let sky_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
+        label: None,
+        bind_group_layouts: &[&globals_layout],
+        push_constant_ranges: &[],
+    });
+    let world_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
+        label: None,
+        bind_group_layouts: &[&globals_layout, &tiles_layout, &origin_layout],
+        push_constant_ranges: &[],
+    });
+    let attributes = [
+        VertexAttribute {
+            format: VertexFormat::Float32x3,
+            offset: 0,
+            shader_location: 0,
+        },
+        VertexAttribute {
+            format: VertexFormat::Uint8x4,
+            offset: 12,
+            shader_location: 1,
+        },
+        VertexAttribute {
+            format: VertexFormat::Uint8x4,
+            offset: 16,
+            shader_location: 2,
+        },
+    ];
+    let buffers = [VertexBufferLayout {
+        array_stride: VERTEX_BYTES as u64,
+        step_mode: VertexStepMode::Vertex,
+        attributes: &attributes,
+    }];
+    let make =
+        |label: &str, layout: &PipelineLayout, vs: &str, fs: &str, blend: bool, sky: bool| {
+            device.create_render_pipeline(&RenderPipelineDescriptor {
+                label: Some(label),
+                layout: Some(layout),
+                vertex: VertexState {
+                    module: &module,
+                    entry_point: Some(vs),
+                    buffers: if sky { &[] } else { &buffers },
+                    compilation_options: Default::default(),
+                },
+                primitive: PrimitiveState {
+                    cull_mode: (!blend && !sky).then_some(Face::Back),
+                    ..Default::default()
+                },
+                depth_stencil: Some(DepthStencilState {
+                    format: DEPTH,
+                    depth_write_enabled: !blend && !sky,
+                    depth_compare: if sky {
+                        CompareFunction::Always
+                    } else {
+                        CompareFunction::LessEqual
+                    },
+                    stencil: Default::default(),
+                    bias: Default::default(),
+                }),
+                multisample: MultisampleState {
+                    count: samples,
+                    ..Default::default()
+                },
+                fragment: Some(FragmentState {
+                    module: &module,
+                    entry_point: Some(fs),
+                    targets: &[Some(ColorTargetState {
+                        format,
+                        blend: blend.then_some(BlendState::ALPHA_BLENDING),
+                        write_mask: ColorWrites::ALL,
+                    })],
+                    compilation_options: Default::default(),
+                }),
+                cache: None,
+                multiview: None,
+            })
+        };
+    let opaque = make("voxel opaque", &world_layout, "vs", "opaque", false, false);
+    let translucent = make(
+        "voxel translucent",
+        &world_layout,
+        "vs",
+        "translucent",
+        true,
+        false,
+    );
+    let sky = make("voxel sky", &sky_layout, "sky_vs", "sky_fs", false, true);
+    if let Some(e) = pollster::block_on(device.pop_error_scope()) {
+        return Err(e.to_string());
+    }
+    Ok(Built {
+        opaque,
+        translucent,
+        sky,
+        globals,
+        origins,
+        groups,
+    })
+}

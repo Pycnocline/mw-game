@@ -1,0 +1,237 @@
+//! Chunk-mesh drawing: upload by revision, frustum culling, sky and fog.
+//! The caller owns the render pass; this type only records draws into it.
+pub mod pack;
+mod pipelines;
+pub mod textures;
+
+use glam::{Mat4, Vec3};
+use mw_scene::voxel::sky::SkyState;
+use mw_scene::voxel::vertex::pack as pack_vertices;
+use mw_scene::voxel::{ChunkMesh, Frustum, MeshPart};
+use pack::ShaderPack;
+use std::collections::HashMap;
+use textures::TileSet;
+use wgpu::util::{BufferInitDescriptor, DeviceExt};
+use wgpu::*;
+
+/// Most chunks drawn per frame; further ones are dropped, farthest first.
+pub const MAX_DRAWN: usize = 4096;
+const SLOT: u64 = 256;
+
+#[repr(C)]
+#[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
+struct Globals {
+    view_proj: [f32; 16],
+    inv_view_proj: [f32; 16],
+    eye_time: [f32; 4],
+    sun: [f32; 4],
+    fog: [f32; 4],
+    range: [f32; 4],
+    zenith: [f32; 4],
+    horizon: [f32; 4],
+}
+
+struct GpuPart {
+    vertices: Buffer,
+    indices: Buffer,
+    count: u32,
+}
+
+#[derive(Default)]
+struct GpuChunk {
+    revision: u64,
+    opaque: Option<GpuPart>,
+    translucent: Option<GpuPart>,
+}
+
+pub struct VoxelRenderer {
+    opaque: RenderPipeline,
+    translucent: RenderPipeline,
+    sky: RenderPipeline,
+    globals: Buffer,
+    origins: Buffer,
+    groups: [BindGroup; 3],
+    chunks: HashMap<[i32; 3], GpuChunk>,
+    opaque_draw: Vec<[i32; 3]>,
+    translucent_draw: Vec<[i32; 3]>,
+    srgb: bool,
+    /// Distance where fog starts and ends, in blocks.
+    pub fog: [f32; 2],
+    pub pack_origin: String,
+}
+
+fn upload_part(device: &Device, part: &MeshPart) -> Option<GpuPart> {
+    (part.is_valid() && !part.is_empty()).then(|| GpuPart {
+        vertices: device.create_buffer_init(&BufferInitDescriptor {
+            label: Some("chunk vertices"),
+            contents: &pack_vertices(&part.vertices),
+            usage: BufferUsages::VERTEX,
+        }),
+        indices: device.create_buffer_init(&BufferInitDescriptor {
+            label: Some("chunk indices"),
+            contents: bytemuck::cast_slice(&part.indices),
+            usage: BufferUsages::INDEX,
+        }),
+        count: part.indices.len() as u32,
+    })
+}
+
+impl VoxelRenderer {
+    /// Builds pipelines from `pack`. A pack that fails validation is replaced
+    /// by the built-in baseline, and the reason is returned in the log line.
+    pub fn new(
+        device: &Device,
+        queue: &Queue,
+        format: TextureFormat,
+        samples: u32,
+        tiles: &TileSet,
+        pack: &ShaderPack,
+    ) -> Result<Self, String> {
+        let built = match pipelines::build(device, queue, format, samples, tiles, pack) {
+            Err(e) if pack.origin != ShaderPack::builtin().origin => {
+                eprintln!("着色器包 {} 不可用，改用内置基础档：{e}", pack.origin);
+                let builtin = ShaderPack::builtin();
+                (
+                    pipelines::build(device, queue, format, samples, tiles, &builtin)?,
+                    builtin,
+                )
+            }
+            other => (other?, pack.clone()),
+        };
+        let (b, used) = built;
+        Ok(Self {
+            opaque: b.opaque,
+            translucent: b.translucent,
+            sky: b.sky,
+            globals: b.globals,
+            origins: b.origins,
+            groups: b.groups,
+            chunks: HashMap::new(),
+            opaque_draw: vec![],
+            translucent_draw: vec![],
+            srgb: format.is_srgb(),
+            fog: [90., 150.],
+            pack_origin: used.origin,
+        })
+    }
+
+    /// Adds or replaces chunks whose revision changed; unchanged ones are skipped.
+    pub fn upload(&mut self, device: &Device, meshes: &[ChunkMesh]) {
+        for m in meshes {
+            if self
+                .chunks
+                .get(&m.key)
+                .is_some_and(|c| c.revision == m.revision)
+            {
+                continue;
+            }
+            let chunk = GpuChunk {
+                revision: m.revision,
+                opaque: upload_part(device, &m.opaque),
+                translucent: upload_part(device, &m.translucent),
+            };
+            self.chunks.insert(m.key, chunk);
+        }
+    }
+
+    pub fn remove(&mut self, key: [i32; 3]) {
+        self.chunks.remove(&key);
+    }
+
+    pub fn clear(&mut self) {
+        self.chunks.clear();
+    }
+
+    pub fn has_chunks(&self) -> bool {
+        !self.chunks.is_empty()
+    }
+
+    pub fn chunk_count(&self) -> usize {
+        self.chunks.len()
+    }
+
+    /// Writes per-frame uniforms and picks the chunks inside the view.
+    pub fn prepare(
+        &mut self,
+        queue: &Queue,
+        view_proj: Mat4,
+        eye: Vec3,
+        seconds: f32,
+        sky: &SkyState,
+    ) {
+        let f = |c: [f32; 3], w: f32| [c[0], c[1], c[2], w];
+        let globals = Globals {
+            view_proj: view_proj.to_cols_array(),
+            inv_view_proj: view_proj.inverse().to_cols_array(),
+            eye_time: eye.extend(seconds).to_array(),
+            sun: f(sky.sun_dir, sky.daylight),
+            fog: f(sky.fog, 0.),
+            range: [self.fog[0], self.fog[1], f32::from(self.srgb), 0.],
+            zenith: f(sky.zenith, 0.),
+            horizon: f(sky.horizon, 0.),
+        };
+        queue.write_buffer(&self.globals, 0, bytemuck::bytes_of(&globals));
+        let frustum = Frustum::from_view_proj(view_proj);
+        let centre =
+            |k: &[i32; 3]| Vec3::new(k[0] as f32, k[1] as f32, k[2] as f32) * 16. + Vec3::splat(8.);
+        let mut seen: Vec<([i32; 3], f32)> = self
+            .chunks
+            .iter()
+            .filter(|(k, _)| {
+                let o = k.map(|v| (v * 16) as f32);
+                frustum.intersects_aabb(o, o.map(|v| v + 16.))
+            })
+            .map(|(k, _)| (*k, centre(k).distance_squared(eye)))
+            .collect();
+        seen.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
+        seen.truncate(MAX_DRAWN);
+        self.opaque_draw = seen.iter().map(|s| s.0).collect();
+        self.translucent_draw = seen.iter().rev().map(|s| s.0).collect();
+        let mut data = vec![0u8; seen.len() * SLOT as usize];
+        for (slot, (key, _)) in seen.iter().enumerate() {
+            let o = key.map(|v| (v * 16) as f32);
+            data[slot * SLOT as usize..][..16]
+                .copy_from_slice(bytemuck::bytes_of(&[o[0], o[1], o[2], 0.]));
+        }
+        if !data.is_empty() {
+            queue.write_buffer(&self.origins, 0, &data);
+        }
+    }
+
+    pub fn draw_sky(&self, pass: &mut RenderPass<'_>) {
+        pass.set_pipeline(&self.sky);
+        pass.set_bind_group(0, &self.groups[0], &[]);
+        pass.draw(0..3, 0..1);
+    }
+
+    /// Records opaque chunks front to back, then translucent ones back to front.
+    pub fn draw(&self, pass: &mut RenderPass<'_>) {
+        let slot_of: HashMap<_, _> = self
+            .opaque_draw
+            .iter()
+            .enumerate()
+            .map(|(i, k)| (*k, i))
+            .collect();
+        for (pipeline, order, translucent) in [
+            (&self.opaque, &self.opaque_draw, false),
+            (&self.translucent, &self.translucent_draw, true),
+        ] {
+            pass.set_pipeline(pipeline);
+            pass.set_bind_group(0, &self.groups[0], &[]);
+            pass.set_bind_group(1, &self.groups[1], &[]);
+            for key in order {
+                let chunk = &self.chunks[key];
+                let part = if translucent {
+                    &chunk.translucent
+                } else {
+                    &chunk.opaque
+                };
+                let Some(part) = part else { continue };
+                pass.set_bind_group(2, &self.groups[2], &[slot_of[key] as u32 * SLOT as u32]);
+                pass.set_vertex_buffer(0, part.vertices.slice(..));
+                pass.set_index_buffer(part.indices.slice(..), IndexFormat::Uint32);
+                pass.draw_indexed(0..part.count, 0, 0..1);
+            }
+        }
+    }
+}

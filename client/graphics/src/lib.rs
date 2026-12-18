@@ -3,10 +3,12 @@ mod capture;
 mod device;
 mod geometry;
 mod pipeline;
+pub mod voxel;
 
 use device::Screen;
 use geometry::{cube_mesh, Batch, Camera};
 use mw_scene::scene::Frame;
+use mw_scene::voxel::sky::DayCycle;
 use pipeline::{depth_attachment, Passes};
 use std::path::Path;
 use wgpu::*;
@@ -21,6 +23,9 @@ pub struct Renderer {
     structures: Batch,
     moving: Batch,
     hud: egui_wgpu::Renderer,
+    voxel: Option<voxel::VoxelRenderer>,
+    /// Time of day, 0 = midnight, 0.5 = noon. Drives sky, fog and skylight.
+    pub time_of_day: f32,
 }
 
 impl Renderer {
@@ -50,12 +55,34 @@ impl Renderer {
             pipelines,
             mesh,
             hud,
+            voxel: None,
+            time_of_day: 0.45,
             revision: None,
             landscape: Batch::default(),
             casters: Batch::default(),
             structures: Batch::default(),
             moving: Batch::default(),
         })
+    }
+
+    /// Turns on the chunk renderer. `pack` selects the shader set; unusable
+    /// packs fall back to the built-in baseline. Returns the pack in use.
+    pub fn enable_voxels(
+        &mut self,
+        tiles: &voxel::textures::TileSet,
+        pack: &voxel::pack::ShaderPack,
+    ) -> Result<String, String> {
+        let s = &self.screen;
+        let v = voxel::VoxelRenderer::new(&s.device, &s.queue, s.format, s.samples, tiles, pack)?;
+        let origin = v.pack_origin.clone();
+        self.voxel = Some(v);
+        Ok(origin)
+    }
+
+    /// Chunk renderer, once enabled. Use it to feed meshes.
+    pub fn voxels(&mut self) -> Option<(&mut voxel::VoxelRenderer, &wgpu::Device)> {
+        let device = &self.screen.device;
+        self.voxel.as_mut().map(|v| (v, device))
     }
 
     pub fn resize(&mut self, size: [u32; 2]) {
@@ -95,6 +122,12 @@ impl Renderer {
             self.structures.draw(&mut pass);
         }
         self.moving.upload(&s.device, &s.queue, frame.moving);
+        let sky = DayCycle::new(self.time_of_day).state();
+        let active_voxels = self.voxel.as_mut().filter(|v| v.has_chunks()).map(|v| {
+            let vp = Camera::view_proj(frame, s.size);
+            v.prepare(&s.queue, vp, frame.eye, frame.seconds, &sky);
+            &*v
+        });
         let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
             label: Some("coast"),
             color_attachments: &[Some(RenderPassColorAttachment {
@@ -112,15 +145,26 @@ impl Renderer {
             depth_stencil_attachment: depth_attachment(&s.depth, StoreOp::Discard),
             ..Default::default()
         });
-        pass.set_pipeline(&p.sky);
-        pass.set_bind_group(0, &p.global, &[]);
-        pass.draw(0..3, 0..1);
+        match active_voxels.as_ref() {
+            Some(v) => v.draw_sky(&mut pass),
+            None => {
+                pass.set_pipeline(&p.sky);
+                pass.set_bind_group(0, &p.global, &[]);
+                pass.draw(0..3, 0..1);
+            }
+        }
         pass.set_pipeline(&p.terrain);
+        pass.set_bind_group(0, &p.global, &[]);
         pass.set_bind_group(1, &p.sampling, &[]);
         pass.set_vertex_buffer(0, self.mesh.slice(..));
         self.structures.draw(&mut pass);
         self.moving.draw(&mut pass);
-        self.landscape.draw(&mut pass);
+        if active_voxels.is_none() {
+            self.landscape.draw(&mut pass);
+        }
+        if let Some(v) = active_voxels {
+            v.draw(&mut pass);
+        }
     }
 
     pub fn draw(

@@ -1,0 +1,18 @@
+//! Voxel rendering data shared by the world and the graphics backend.
+//!
+//! Everything here is plain data and pure functions: no window, GPU handle or
+//! task framework. The backend only consumes [`ChunkMesh`] values; any mesher
+//! can feed it by converting its output (see `docs` in the graphics crate).
+pub mod convert;
+pub mod frustum;
+pub mod light;
+pub mod mesh;
+pub mod sky;
+pub mod vertex;
+
+pub use frustum::Frustum;
+pub use mesh::{ChunkMesh, MeshPart};
+pub use vertex::ChunkVertex;
+
+/// Edge length of a chunk in blocks.
+pub const CHUNK: i32 = 16;
