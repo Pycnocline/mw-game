@@ -4,6 +4,7 @@
 //! 通过 [`Conduits::apply_choice`] 提交一次选择，渲染器通过 [`Conduits::tags`] 和
 //! [`Conduits::looks`] 读取每格的标签与外观。
 
+use mw_logistics::arrow::Arrows;
 use mw_logistics::conduit::ConduitBlocks;
 use mw_logistics::labeler::Labeler;
 use mw_logistics::tag::{Tag, TagMap};
@@ -26,6 +27,7 @@ pub struct Conduits {
     blocks: ConduitBlocks,
     tags: TagMap,
     looks: TagLooks,
+    arrows: Arrows,
     changed: bool,
 }
 
@@ -35,6 +37,7 @@ impl Conduits {
             blocks: ConduitBlocks::from_registry(registry),
             tags: TagMap::default(),
             looks: TagLooks::default(),
+            arrows: Arrows::default(),
             changed: false,
         }
     }
@@ -47,6 +50,28 @@ impl Conduits {
     /// 标签的名称、图标和颜色。
     pub fn looks(&self) -> &TagLooks {
         &self.looks
+    }
+
+    /// 玩家设的流向箭头。管线网络按它定一条线的方向。
+    pub fn arrows(&self) -> &Arrows {
+        &self.arrows
+    }
+
+    /// 让这一格管线朝相邻的 `toward` 流。这一格不是管线、`toward` 不相邻或箭头没变时返回 `false`。
+    pub fn set_arrow(&mut self, world: &World, cell: BlockPos, toward: BlockPos) -> bool {
+        let is_conduit = world
+            .block(cell)
+            .is_some_and(|b| self.blocks.get(b).is_some());
+        let changed = is_conduit && self.arrows.set(cell, toward);
+        self.changed |= changed;
+        changed
+    }
+
+    /// 取下这一格的箭头，线路回到默认方向。
+    pub fn clear_arrow(&mut self, cell: BlockPos) -> bool {
+        let changed = self.arrows.clear(cell);
+        self.changed |= changed;
+        changed
     }
 
     /// 管线方块名称表，供路径与绘制判断某个方块是不是管线。
@@ -103,13 +128,14 @@ impl Conduits {
                 if !still_conduit {
                     self.changed |= self.tags.tag_at(pos) != 0;
                     self.tags.remove(pos);
+                    self.changed |= self.arrows.clear(pos);
                 }
             }
         }
     }
 
-    pub(crate) fn tables_mut(&mut self) -> (&mut TagMap, &mut TagLooks) {
-        (&mut self.tags, &mut self.looks)
+    pub(crate) fn tables_mut(&mut self) -> (&mut TagMap, &mut TagLooks, &mut Arrows) {
+        (&mut self.tags, &mut self.looks, &mut self.arrows)
     }
 
     fn labeler<'a>(&'a self, world: &'a World) -> Labeler<'a, World> {

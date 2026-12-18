@@ -29,6 +29,16 @@ impl VoxelGame {
         self.conduits.pick(self.streamer.world(), p)
     }
 
+    /// 让这一格管线朝相邻的 `toward` 流；之后整条线按箭头方向搬运。
+    pub fn set_arrow(&mut self, cell: BlockPos, toward: BlockPos) -> bool {
+        self.conduits.set_arrow(self.streamer.world(), cell, toward)
+    }
+
+    /// 取下这一格的箭头。
+    pub fn clear_arrow(&mut self, cell: BlockPos) -> bool {
+        self.conduits.clear_arrow(cell)
+    }
+
     /// 本帧的世界事件：保险库、机器、管线、箱子按顺序处理，返回要还给玩家的物品。
     pub(crate) fn apply_world_events(&mut self, events: &[WorldEvent]) -> Vec<Dropped> {
         let world = self.streamer.world();

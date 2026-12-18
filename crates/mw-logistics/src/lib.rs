@@ -37,6 +37,7 @@
 //!   `next_event_ms`; stepping by events or all at once gives the same result.
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
+pub mod arrow;
 pub mod belt;
 pub mod client;
 pub mod conduit;

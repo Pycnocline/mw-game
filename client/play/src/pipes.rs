@@ -6,11 +6,12 @@
 
 use crate::conduits::Conduits;
 use crate::containers::Containers;
+use mw_logistics::arrow::WithArrows;
 use mw_logistics::belt::Line;
 use mw_logistics::client::{ItemLink, Shared};
 use mw_logistics::conduit::Family;
 use mw_logistics::links::{LinkSet, SharedLinks};
-use mw_logistics::net::{scan, Chain, ContainerFirst, Ends};
+use mw_logistics::net::{scan, Chain, Ends};
 use mw_logistics::store::ItemStore;
 use mw_logistics::tier::{Class, Material, PipeRules, Size, TierRules};
 use mw_machine::{Dropped, Factory};
@@ -154,7 +155,7 @@ impl Pipes {
                 conduits.blocks(),
                 conduits.tags(),
                 &ends,
-                &ContainerFirst,
+                &WithArrows(conduits.arrows()),
                 seed,
             ) else {
                 continue;

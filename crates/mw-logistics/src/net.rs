@@ -42,6 +42,8 @@ pub enum Skipped {
     Ambiguous(BlockPos),
     /// Both ends reach the same endpoint block.
     SameEndpoint(BlockPos),
+    /// Two arrows in the run point against each other, or one points off it.
+    ArrowConflict(BlockPos),
 }
 
 /// Decides which end is the source. Replaceable once pumps or valves give a
@@ -55,6 +57,12 @@ pub trait Direction {
         a_container: bool,
         b_container: bool,
     ) -> bool;
+
+    /// The neighbouring cell this conduit cell is set to flow toward, if the
+    /// player gave it an arrow. Arrows win over [`Direction::source_is_first`].
+    fn arrow(&self, _cell: BlockPos) -> Option<BlockPos> {
+        None
+    }
 }
 
 /// A container end is the source of a run to a non-container. Otherwise the
@@ -180,17 +188,45 @@ pub fn scan<W: BlockAccess>(
     if ea == eb {
         return Err(Skipped::SameEndpoint(ea));
     }
-    let forward = dir.source_is_first(ea, eb, ends.is_container(ea), ends.is_container(eb));
-    let (start, source, target) = if forward { (a, ea, eb) } else { (b, eb, ea) };
-
-    let mut cells = vec![start];
-    let mut prev = None;
-    while let Some(next) = links(*cells.last().expect("not empty"))
-        .into_iter()
-        .find(|&n| Some(n) != prev && !cells.contains(&n))
-    {
-        prev = cells.last().copied();
-        cells.push(next);
+    let walk = |first: BlockPos| {
+        let mut cells = vec![first];
+        let mut prev = None;
+        while let Some(next) = links(*cells.last().expect("not empty"))
+            .into_iter()
+            .find(|&n| Some(n) != prev && !cells.contains(&n))
+        {
+            prev = cells.last().copied();
+            cells.push(next);
+        }
+        cells
+    };
+    let mut cells = walk(a);
+    // Arrows decide the direction; without any, the direction rule does.
+    let mut forward = None;
+    for (i, &c) in cells.iter().enumerate() {
+        let Some(to) = dir.arrow(c) else { continue };
+        let says = if cells.get(i + 1) == Some(&to) {
+            true
+        } else if i > 0 && cells[i - 1] == to {
+            false
+        } else if to == eb && i + 1 == cells.len() {
+            true
+        } else if to == ea && i == 0 {
+            false
+        } else {
+            return Err(Skipped::ArrowConflict(c));
+        };
+        if forward.is_some_and(|f| f != says) {
+            return Err(Skipped::ArrowConflict(c));
+        }
+        forward = Some(says);
+    }
+    let forward = forward.unwrap_or_else(|| {
+        dir.source_is_first(ea, eb, ends.is_container(ea), ends.is_container(eb))
+    });
+    let (source, target) = if forward { (ea, eb) } else { (eb, ea) };
+    if !forward {
+        cells.reverse();
     }
     let tiers = cells
         .iter()

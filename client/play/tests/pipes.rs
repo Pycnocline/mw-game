@@ -66,6 +66,7 @@ impl Fx {
     /// 处理世界事件；返回退不回源机器的货物数。
     fn settle(&mut self) -> u32 {
         let events = self.world.drain_events();
+        self.cond.on_events(&self.world, &events);
         let mut drops = self.cont.on_events(&self.world, &events);
         drops.extend(self.ind.apply_with_pipes(
             &self.world,
@@ -246,4 +247,38 @@ fn breaking_the_source_chest_hands_back_everything() {
     let got = fx.ind.with_machine(at(4), |m| m.input.count(dust)).unwrap();
     assert_eq!(fx.ind.pipes().run_count(), 0);
     assert_eq!(spilled + got, 8, "箱子里剩的和在途的都掉出来，一件不丢");
+}
+
+#[test]
+fn an_arrow_sends_machine_output_into_the_chest() {
+    let mut fx = build("base:crusher", 3, "base:chest");
+    let dust = fx.dust;
+    fx.ind
+        .with_machine(at(0), |m| m.output.insert(dust, 6))
+        .unwrap();
+    // 没有箭头：箱子是源，机器是目标，机器的产出出不来。
+    fx.run(20);
+    assert_eq!(chest_total(&mut fx, 4), 0);
+    assert!(fx.cond.set_arrow(&fx.world, at(2), at(3)));
+    fx.settle();
+    fx.run(40);
+    assert_eq!(chest_total(&mut fx, 4), 6, "机器的产出流进了箱子");
+    assert_eq!(fx.ind.pipes().in_transit(), 0);
+}
+
+#[test]
+fn an_arrow_is_dropped_with_its_pipe_and_conflicting_arrows_stop_the_run() {
+    let mut fx = build("base:crusher", 3, "base:chest");
+    assert!(fx.cond.set_arrow(&fx.world, at(1), at(2)));
+    assert!(fx.cond.set_arrow(&fx.world, at(3), at(2)));
+    fx.settle();
+    assert_eq!(fx.ind.pipes().run_count(), 0, "两个箭头互相矛盾");
+    let glass = fx.reg.lookup("base:glass").unwrap();
+    fx.world.set_block(at(3), glass);
+    fx.settle();
+    assert!(fx.cond.arrows().get(at(3)).is_none());
+    assert!(
+        !fx.cond.set_arrow(&fx.world, at(9), at(10)),
+        "不是管线不能设"
+    );
 }
