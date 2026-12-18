@@ -29,7 +29,7 @@ impl TitleScene {
         if let Some(p) = &problem {
             eprintln!("{p}");
         }
-        let scale = settings.gui_scale;
+        let scale = crate::gameui::start_scale(settings.gui_scale);
         let has_save = !storage::saved_worlds().is_empty();
         shell.window.set_cursor_visible(true);
         shell.window.request_redraw();
@@ -79,12 +79,7 @@ impl TitleScene {
         let full = ctx.run(raw, |c| {
             let rect = c.screen_rect();
             let points = (rect.width(), rect.height());
-            scale = self
-                .title
-                .settings()
-                .gui_scale
-                .min(points.1 / 420.)
-                .max(0.5);
+            scale = mw_ui::effective_scale(self.title.settings().gui_scale, points);
             if points != self.points || scale != self.scale {
                 (self.points, self.scale) = (points, scale);
                 self.translator.set_scale(scale);

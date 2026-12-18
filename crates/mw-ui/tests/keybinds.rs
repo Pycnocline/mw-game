@@ -96,6 +96,10 @@ fn keys_page_rebinds_a_function_key_and_saves_it_in_settings() {
     click(&mut ui, &mut p, (at.0, at.1 + 8.0));
     list = DrawList::default();
     ui.draw(&d, &p, None, &mut list);
+    let at = center(&list, "操作");
+    click(&mut ui, &mut p, (at.0, at.1 + 8.0));
+    list = DrawList::default();
+    ui.draw(&d, &p, None, &mut list);
     let at = center(&list, "按键设置…");
     click(&mut ui, &mut p, (at.0, at.1 + 8.0));
     list = DrawList::default();
@@ -163,6 +167,8 @@ fn a_mouse_button_can_be_bound_and_swaps_with_the_one_it_takes() {
     };
     ui.event(&UiEvent::Key(Key::Escape), &d, &mut p, None);
     let at = center(&draw(&ui, &p), "设置");
+    press(&mut ui, &mut p, (at.0, at.1 + 8.0), Button::Left);
+    let at = center(&draw(&ui, &p), "操作");
     press(&mut ui, &mut p, (at.0, at.1 + 8.0), Button::Left);
     let at = center(&draw(&ui, &p), "按键设置…");
     press(&mut ui, &mut p, (at.0, at.1 + 8.0), Button::Left);

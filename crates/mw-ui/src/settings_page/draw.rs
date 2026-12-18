@@ -1,0 +1,76 @@
+//! 设置页的绘制。
+
+use super::*;
+use crate::draw::{Align, DrawList, Rect};
+use crate::widgets::{bar, button, panel};
+
+impl SettingsPage {
+    pub fn draw(&self, size: (f32, f32), pointer: (f32, f32), s: &Settings, out: &mut DrawList) {
+        let g = self.geo(size);
+        panel(out, g.panel, "设置");
+        for (i, r) in g.tabs.iter().enumerate() {
+            if i == self.tab {
+                out.fill(*r, PANEL_LIGHT);
+                out.fill(Rect::new(r.x, r.bottom() - 3.0, r.w, 3.0), ACCENT);
+                out.text(
+                    r.x + r.w / 2.0,
+                    r.y + 6.0,
+                    TABS[i].0,
+                    TEXT_SIZE + 1.0,
+                    TEXT,
+                    Align::Center,
+                );
+            } else {
+                button(out, *r, TABS[i].0, r.contains(pointer.0, pointer.1), true);
+            }
+        }
+        for (i, cell) in self.cells().iter().enumerate() {
+            let Some(r) = self.cell_rect(&g, i) else {
+                continue;
+            };
+            let hover = r.contains(pointer.0, pointer.1);
+            match cell {
+                Cell::Keys => button(out, r, "按键设置…", hover, true),
+                Cell::Field(f) => {
+                    if hover {
+                        out.fill(r, SLOT_HOVER);
+                    }
+                    out.text(
+                        r.x + 4.0,
+                        r.y + 3.0,
+                        label(*f),
+                        TEXT_SIZE,
+                        TEXT,
+                        Align::Left,
+                    );
+                    out.text(
+                        r.right() - 4.0,
+                        r.y + 3.0,
+                        s.value_text(*f),
+                        TEXT_SIZE,
+                        ACCENT,
+                        Align::Right,
+                    );
+                    if !Settings::is_toggle(*f) {
+                        bar(out, Self::slider(r), s.fraction(*f), ACCENT_DIM);
+                    }
+                }
+            }
+        }
+        if let Some(t) = self.track(&g) {
+            let max = self.max_scroll(&g) as f32;
+            let total = self.total_rows(&g) as f32;
+            let thumb = (t.h * g.visible_rows as f32 / total).max(12.0);
+            let y = t.y + (t.h - thumb) * (self.scroll as f32 / max);
+            out.fill(t, SLOT);
+            out.fill(Rect::new(t.x, y, t.w, thumb), ACCENT_DIM);
+        }
+        button(
+            out,
+            g.done,
+            "完成",
+            g.done.contains(pointer.0, pointer.1),
+            true,
+        );
+    }
+}

@@ -50,7 +50,7 @@ fn settings_open_in_place_and_return_to_the_title() {
     let mut list = DrawList::default();
     t.draw(&mut list);
     assert!(list.texts().any(|x| x == "视距"));
-    let done = click(&mut t, "返回");
+    let done = click(&mut t, "完成");
     assert!(matches!(done[..], [TitleAction::SettingsDone(_)]));
     let mut list = DrawList::default();
     t.draw(&mut list);

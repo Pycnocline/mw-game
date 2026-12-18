@@ -11,6 +11,7 @@ pub struct Settings {
     /// 垂直视野，度。
     pub fov: f32,
     pub sensitivity: f32,
+    /// 界面缩放；0 为自动，按窗口大小选放得下的最大整数倍。
     pub gui_scale: f32,
     pub master_volume: f32,
     pub vsync: bool,
@@ -34,7 +35,7 @@ impl Default for Settings {
             detail_distance: 10,
             fov: 75.0,
             sensitivity: 1.0,
-            gui_scale: 2.0,
+            gui_scale: 0.0,
             master_volume: 0.8,
             vsync: true,
             fps_cap: 0,
@@ -87,7 +88,11 @@ impl Settings {
         self.detail_distance = self.detail_distance.clamp(2, 32);
         self.fov = self.fov.clamp(50.0, 110.0);
         self.sensitivity = self.sensitivity.clamp(0.1, 3.0);
-        self.gui_scale = self.gui_scale.clamp(1.0, 3.0);
+        if self.gui_scale > 0.0 {
+            self.gui_scale = self.gui_scale.clamp(1.0, 3.0);
+        } else {
+            self.gui_scale = 0.0;
+        }
         self.master_volume = self.master_volume.clamp(0.0, 1.0);
         if !FPS_CAPS.contains(&self.fps_cap) {
             self.fps_cap = 0;
@@ -133,7 +138,7 @@ impl Settings {
             Field::DetailDistance => (self.detail_distance as f32 - 2.0) / 30.0,
             Field::Fov => (self.fov - 50.0) / 60.0,
             Field::Sensitivity => (self.sensitivity - 0.1) / 2.9,
-            Field::GuiScale => (self.gui_scale - 1.0) / 2.0,
+            Field::GuiScale => self.gui_scale.round().clamp(0.0, 3.0) / 3.0,
             Field::Volume => self.master_volume,
             Field::Vsync => self.vsync as u8 as f32,
             Field::FpsCap => {
@@ -157,7 +162,8 @@ impl Settings {
             Field::DetailDistance => self.detail_distance = (2.0 + t * 30.0).round() as u32,
             Field::Fov => self.fov = (50.0 + t * 60.0).round(),
             Field::Sensitivity => self.sensitivity = ((0.1 + t * 2.9) * 20.0).round() / 20.0,
-            Field::GuiScale => self.gui_scale = ((1.0 + t * 2.0) * 2.0).round() / 2.0,
+            // 四档：自动、1×、2×、3×。
+            Field::GuiScale => self.gui_scale = (t * 3.0).round(),
             Field::Volume => self.master_volume = (t * 20.0).round() / 20.0,
             Field::FpsCap => {
                 let i = (t * (FPS_CAPS.len() - 1) as f32).round() as usize;
@@ -177,7 +183,8 @@ impl Settings {
             Field::DetailDistance => format!("{} 区块", self.detail_distance),
             Field::Fov => format!("{}°", self.fov),
             Field::Sensitivity => format!("{:.2}", self.sensitivity),
-            Field::GuiScale => format!("{:.1}×", self.gui_scale),
+            Field::GuiScale if self.gui_scale <= 0.0 => "自动".into(),
+            Field::GuiScale => format!("{}×", self.gui_scale),
             Field::Volume => format!("{}%", (self.master_volume * 100.0).round()),
             Field::FpsCap => match self.fps_cap {
                 0 => "不限".into(),

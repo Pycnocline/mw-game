@@ -111,6 +111,11 @@ pub fn tallest_panel() -> f32 {
     inventory.max(machine_height(140.0, PLAYER_SLOTS + 3 * 9))
 }
 
+/// 背包扩到最大时，最宽的那个界面的宽度。
+pub fn widest_panel() -> f32 {
+    layout((0.0, 0.0), 3, PLAYER_SLOTS + 3 * 9, 36).rect.w
+}
+
 /// 机器窗口里主背包的行数，至少三行。
 pub(crate) fn main_rows(capacity: usize) -> usize {
     capacity.saturating_sub(HOTBAR).div_ceil(9).max(3)

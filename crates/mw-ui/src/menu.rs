@@ -4,9 +4,10 @@ use crate::action::UiAction;
 use crate::draw::{Align, DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
 use crate::keys_page::{is_left_press, KeysPage};
-use crate::settings::{Settings, FIELDS};
+use crate::settings::Settings;
+use crate::settings_page::{Outcome, SettingsPage};
 use crate::theme::*;
-use crate::widgets::{bar, button, panel};
+use crate::widgets::{button, panel};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Page {
@@ -19,14 +20,13 @@ const MAIN_ITEMS: [&str; 5] = ["继续游戏", "设置", "保存游戏", "返回
 const WIDTH: f32 = 320.0;
 const ROW: f32 = 30.0;
 const GAP: f32 = 8.0;
-const SLIDER_W: f32 = 130.0;
 
 pub struct Menu {
     pub page: Page,
     pub settings: Settings,
     size: (f32, f32),
     pointer: (f32, f32),
-    dragging: Option<usize>,
+    settings_page: SettingsPage,
     keys: KeysPage,
 }
 
@@ -37,7 +37,7 @@ impl Menu {
             settings,
             size,
             pointer: (0.0, 0.0),
-            dragging: None,
+            settings_page: SettingsPage::default(),
             keys: KeysPage::default(),
         }
     }
@@ -67,22 +67,9 @@ impl Menu {
         )
     }
 
-    fn slider(&self, i: usize) -> Rect {
-        let r = self.row(FIELDS.len() + 2, i);
-        Rect::new(r.right() - SLIDER_W - 70.0, r.y + 11.0, SLIDER_W, 8.0)
-    }
-
     /// 设置页最后一行是“返回”。
     fn hit_row(&self, rows: usize) -> Option<usize> {
         (0..rows).find(|&i| self.row(rows, i).contains(self.pointer.0, self.pointer.1))
-    }
-
-    fn apply_drag(&mut self, i: usize) {
-        let (f, _) = FIELDS[i];
-        if !Settings::is_toggle(f) {
-            let r = self.slider(i);
-            self.settings.set_fraction(f, (self.pointer.0 - r.x) / r.w);
-        }
     }
 
     /// 按键页正在等新键。窗口层此时应把下一个物理键交给 `bind_key`，而不是当作游戏输入。
@@ -95,13 +82,30 @@ impl Menu {
         self.keys.bind(key, &mut self.settings)
     }
 
+    fn settings_event(&mut self, ev: &UiEvent) -> Vec<UiAction> {
+        match self
+            .settings_page
+            .event(self.size, self.pointer, ev, &mut self.settings)
+        {
+            Outcome::None => vec![],
+            Outcome::Changed => vec![UiAction::SettingsChanged(self.settings.clone())],
+            Outcome::Done => {
+                self.page = Page::Main;
+                vec![]
+            }
+            Outcome::OpenKeys => {
+                self.page = Page::Keys;
+                vec![]
+            }
+        }
+    }
+
     pub fn event(&mut self, ev: &UiEvent) -> Vec<UiAction> {
         match (*ev, self.page) {
             (UiEvent::Move { x, y }, _) => {
                 self.pointer = (x, y);
-                if let Some(i) = self.dragging {
-                    self.apply_drag(i);
-                    return vec![UiAction::SettingsChanged(self.settings.clone())];
+                if self.page == Page::Settings {
+                    return self.settings_event(ev);
                 }
                 vec![]
             }
@@ -128,10 +132,10 @@ impl Menu {
                 }
                 vec![UiAction::SettingsChanged(self.settings.clone())]
             }
-            (UiEvent::Release { .. }, _) => {
-                self.dragging = None;
-                vec![]
+            (UiEvent::Release { .. } | UiEvent::Scroll(_), Page::Settings) => {
+                self.settings_event(ev)
             }
+            (UiEvent::Press { .. }, Page::Settings) => self.settings_event(ev),
             (
                 UiEvent::Press {
                     button: Button::Left,
@@ -148,33 +152,6 @@ impl Menu {
                 Some(3) => vec![UiAction::QuitToTitle],
                 Some(4) => vec![UiAction::ExitGame],
                 _ => vec![],
-            },
-            (
-                UiEvent::Press {
-                    button: Button::Left,
-                    ..
-                },
-                Page::Settings,
-            ) => match self.hit_row(FIELDS.len() + 2) {
-                Some(i) if i == FIELDS.len() => {
-                    self.page = Page::Keys;
-                    vec![]
-                }
-                Some(i) if i == FIELDS.len() + 1 => {
-                    self.page = Page::Main;
-                    vec![]
-                }
-                Some(i) => {
-                    let (f, _) = FIELDS[i];
-                    if Settings::is_toggle(f) {
-                        self.settings.toggle(f);
-                    } else {
-                        self.dragging = Some(i);
-                        self.apply_drag(i);
-                    }
-                    vec![UiAction::SettingsChanged(self.settings.clone())]
-                }
-                None => vec![],
             },
             _ => vec![],
         }
@@ -193,46 +170,16 @@ impl Menu {
                 let c = self.column(MAIN_ITEMS.len());
                 out.text(
                     c.x + c.w / 2.0,
-                    c.bottom() + 8.0,
+                    (c.bottom() + 8.0).min(self.size.1 - TEXT_SIZE - 4.0),
                     crate::keybinds::function_hint(&self.settings.keys),
                     TEXT_SIZE,
                     TEXT_DIM,
                     Align::Center,
                 );
             }
-            Page::Settings => {
-                let rows = FIELDS.len() + 2;
-                panel(out, self.column(rows), "设置");
-                for (i, (f, label)) in FIELDS.iter().enumerate() {
-                    let r = self.row(rows, i);
-                    if r.contains(px, py) {
-                        out.fill(r, SLOT_HOVER);
-                    }
-                    out.text(
-                        r.x + 6.0,
-                        r.y + 8.0,
-                        *label,
-                        TEXT_SIZE + 1.0,
-                        TEXT,
-                        Align::Left,
-                    );
-                    if !Settings::is_toggle(*f) {
-                        bar(out, self.slider(i), self.settings.fraction(*f), ACCENT_DIM);
-                    }
-                    out.text(
-                        r.right() - 6.0,
-                        r.y + 8.0,
-                        self.settings.value_text(*f),
-                        TEXT_SIZE + 1.0,
-                        ACCENT,
-                        Align::Right,
-                    );
-                }
-                let keys = self.row(rows, FIELDS.len());
-                button(out, keys, "按键设置…", keys.contains(px, py), true);
-                let back = self.row(rows, FIELDS.len() + 1);
-                button(out, back, "返回", back.contains(px, py), true);
-            }
+            Page::Settings => self
+                .settings_page
+                .draw(self.size, self.pointer, &self.settings, out),
             Page::Keys => self.keys.draw(self.size, self.pointer, &self.settings, out),
         }
     }

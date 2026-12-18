@@ -50,10 +50,12 @@ fn menu_flow_and_settings_sliders() {
     ui.draw(&d, &p, None, &mut list);
     let t = find(&list, "视距");
     // 滑块在同一行右侧：整行可点，拖到最右端应为最大视距。
+    // 视距在第一列，格宽 (520 - 2*PAD - 10 - 12) / 2；点到格子最右端。
+    let cell_x = t.x + 10.0 - 4.0;
     ui.event(
         &UiEvent::Move {
-            x: 400.0,
-            y: t.y + 8.0,
+            x: cell_x + (520.0 - 2.0 * mw_ui::theme::PAD - 22.0) / 2.0 - 2.0,
+            y: t.y + 20.0,
         },
         &d,
         &mut p,

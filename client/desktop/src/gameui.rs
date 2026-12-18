@@ -46,6 +46,15 @@ pub struct GameUi {
     scale: f32,
 }
 
+/// 窗口大小未知时先用的缩放；第一帧会按窗口重新算。
+pub(crate) fn start_scale(setting: f32) -> f32 {
+    if setting > 0.0 {
+        setting
+    } else {
+        2.0
+    }
+}
+
 impl GameUi {
     pub fn new(settings: Settings) -> Result<Self, String> {
         let (items, recipes) = mw_items::builtin().map_err(|e| e.to_string())?;
@@ -53,8 +62,8 @@ impl GameUi {
             other: survival::creative_kit(&items),
             items,
             recipes,
-            translator: Translator::new(settings.gui_scale),
-            scale: settings.gui_scale,
+            translator: Translator::new(start_scale(settings.gui_scale)),
+            scale: start_scale(settings.gui_scale),
             ui: Ui::new((0., 0.), settings),
             player: PlayerInv::new(),
             mode: Mode::Survival,
@@ -110,10 +119,8 @@ impl GameUi {
         let mut machine = machine;
         let rect = ctx.screen_rect();
         let points = (rect.width(), rect.height());
-        // 窗口太矮放不下最高的面板时，自动把界面缩小一点。
-        let scale = (self.ui.settings.gui_scale)
-            .min(points.1 / mw_ui::tallest_panel())
-            .max(0.5);
+        // 自动档取放得下的最大整数倍；手动值放不下时降档。
+        let scale = mw_ui::effective_scale(self.ui.settings.gui_scale, points);
         let data = Data {
             items: &self.items,
             recipes: &self.recipes,
