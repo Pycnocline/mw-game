@@ -443,6 +443,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-research"
+version = "0.2.0"
+dependencies = [
+ "mw-research",
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-mod-settle"
 version = "0.2.0"
 dependencies = [

@@ -1,0 +1,164 @@
+//! 研究解锁运行时系统：研究队列推进、算力分配、解锁事件与快照。
+
+use crate::{codec, commands, RESEARCH_ID};
+use mw_research::{BenchInput, Lab, Pause, ResearchGraph};
+use mw_runtime::{Context, Stage, System, Wake};
+use std::collections::BTreeMap;
+
+pub use crate::model::{JobView, ResearchSnapshot, ResearchUnlocked};
+
+/// 管理研究图、实验台任务、样品库存与算力分配的运行时系统。
+pub struct ResearchSystem {
+    pub(crate) now_ms: u64,
+    pub(crate) graph_text: String,
+    pub(crate) graph: ResearchGraph,
+    pub(crate) lab: Lab,
+    pub(crate) compute_per_s: u64,
+    pub(crate) power_tier: u8,
+    pub(crate) benches: BTreeMap<u32, bool>,
+    pub(crate) materials: BTreeMap<String, u32>,
+    pub(crate) last_pauses: Vec<(u32, Pause)>,
+    pub(crate) dirty: bool,
+}
+
+impl Default for ResearchSystem {
+    fn default() -> Self {
+        Self::empty()
+    }
+}
+
+impl ResearchSystem {
+    /// 构造默认空研究图的研究系统。
+    pub fn empty() -> Self {
+        let graph = ResearchGraph::parse("").expect("empty research graph is valid");
+        Self {
+            now_ms: 0,
+            graph_text: String::new(),
+            lab: Lab::new(graph.clone()),
+            graph,
+            compute_per_s: 0,
+            power_tier: 0,
+            benches: BTreeMap::new(),
+            materials: BTreeMap::new(),
+            last_pauses: Vec::new(),
+            dirty: false,
+        }
+    }
+
+    pub(crate) fn has_active_jobs(&self) -> bool {
+        self.benches.keys().any(|&b| self.lab.job(b).is_some())
+    }
+
+    fn wake(&self) -> Wake {
+        if self.dirty
+            || (!self.benches.is_empty() && self.compute_per_s > 0 && self.has_active_jobs())
+        {
+            Wake::EveryTick
+        } else {
+            Wake::Idle
+        }
+    }
+}
+
+impl System for ResearchSystem {
+    type Snapshot = ResearchSnapshot;
+
+    fn name(&self) -> &'static str {
+        RESEARCH_ID
+    }
+
+    fn stage(&self) -> Stage {
+        Stage::Sim
+    }
+
+    fn first_wake(&self) -> Wake {
+        Wake::Idle
+    }
+
+    fn tick(&mut self, ctx: &mut Context<'_>) -> Wake {
+        let before = self.snapshot();
+        let now = ctx.now_ms();
+        let dt = now.saturating_sub(self.now_ms);
+        if dt > 0 {
+            let inputs: Vec<BenchInput> = self
+                .benches
+                .iter()
+                .map(|(&bench, &sample_present)| BenchInput {
+                    bench,
+                    sample_present,
+                })
+                .collect();
+            let step = self.lab.advance(dt, self.compute_per_s, &inputs);
+            self.last_pauses = step.pauses;
+            for research_id in step.finished {
+                let unlocks = self
+                    .graph
+                    .get(&research_id)
+                    .map(|n| n.unlocks.clone())
+                    .unwrap_or_default();
+                ctx.emit(ResearchUnlocked {
+                    research_id,
+                    unlocks,
+                });
+            }
+            self.benches.retain(|&b, _| self.lab.job(b).is_some());
+            self.now_ms = now;
+        }
+        if self.dirty || self.snapshot() != before {
+            self.dirty = false;
+            ctx.changed();
+        }
+        self.wake()
+    }
+
+    fn command(&mut self, now_ms: u64, payload: &[u8]) -> Result<Vec<u8>, String> {
+        commands::exec_cmd(self, now_ms, payload)
+    }
+
+    fn snapshot(&self) -> ResearchSnapshot {
+        let done: Vec<String> = self.lab.done().iter().map(str::to_string).collect();
+        let unlocked_recipes: Vec<String> = self
+            .graph
+            .unlocked_recipes(self.lab.done())
+            .into_iter()
+            .map(str::to_string)
+            .collect();
+        let active_jobs: Vec<JobView> = self
+            .benches
+            .iter()
+            .filter_map(|(&bench, &sample_present)| {
+                let job = self.lab.job(bench)?;
+                Some(JobView {
+                    bench,
+                    research: job.research.clone(),
+                    progress_milli: job.progress_milli,
+                    sample_present,
+                })
+            })
+            .collect();
+        let materials = self
+            .materials
+            .iter()
+            .map(|(k, &v)| (k.clone(), v))
+            .collect();
+        ResearchSnapshot {
+            now_ms: self.now_ms,
+            compute_per_s: self.compute_per_s,
+            power_tier: self.power_tier,
+            done_count: done.len(),
+            done,
+            unlocked_recipes,
+            active_jobs,
+            last_pauses: self.last_pauses.clone(),
+            materials,
+        }
+    }
+
+    fn save(&self) -> Vec<u8> {
+        codec::save_state(self)
+    }
+
+    fn restore(&self, version: u32, bytes: &[u8]) -> Result<Self, String> {
+        codec::restore_state(self.version(), version, bytes)
+    }
+}
