@@ -1,0 +1,207 @@
+{
+  "format": "mw-game/order-replay/v1",
+  "order": {
+    "product": "precision_gear",
+    "units": 624,
+    "batch_units": 1
+  },
+  "line": {
+    "press_batch_ms": 20,
+    "transport_ms": 3,
+    "assembly_batch_ms": 5,
+    "press_parallel_batches": 1,
+    "assembly_parallel_batches": 1,
+    "input": "unlimited",
+    "warehouse_space": "unlimited",
+    "transport_capacity": "unlimited",
+    "initial_state": "empty",
+    "outage_scope": "press",
+    "power_loss": "pause_and_resume"
+  },
+  "event_order": [
+    "complete_and_arrive",
+    "apply_commands",
+    "allocate_and_start",
+    "observe"
+  ],
+  "cases": [
+    {
+      "name": "dense_continuous",
+      "commands": [],
+      "expected": {
+        "completed_at_ms": 12488,
+        "checkpoints": [
+          {
+            "at_ms": 0,
+            "pressed": 0,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 0,
+            "pressing": 1,
+            "press_progress_ms": 0,
+            "press_powered": true,
+            "eta_ms": 12488,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 19,
+            "pressed": 0,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 0,
+            "pressing": 1,
+            "press_progress_ms": 19,
+            "press_powered": true,
+            "eta_ms": 12488,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 20,
+            "pressed": 1,
+            "in_transit": 1,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 0,
+            "pressing": 1,
+            "press_progress_ms": 0,
+            "press_powered": true,
+            "eta_ms": 12488,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 22,
+            "pressed": 1,
+            "in_transit": 1,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 0,
+            "pressing": 1,
+            "press_progress_ms": 2,
+            "press_powered": true,
+            "eta_ms": 12488,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 23,
+            "pressed": 1,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 1,
+            "delivered": 0,
+            "pressing": 1,
+            "press_progress_ms": 3,
+            "press_powered": true,
+            "eta_ms": 12488,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 27,
+            "pressed": 1,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 1,
+            "delivered": 0,
+            "pressing": 1,
+            "press_progress_ms": 7,
+            "press_powered": true,
+            "eta_ms": 12488,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 28,
+            "pressed": 1,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 1,
+            "pressing": 1,
+            "press_progress_ms": 8,
+            "press_powered": true,
+            "eta_ms": 12488,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 6244,
+            "pressed": 312,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 1,
+            "delivered": 311,
+            "pressing": 1,
+            "press_progress_ms": 4,
+            "press_powered": true,
+            "eta_ms": 12488,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 12479,
+            "pressed": 623,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 623,
+            "pressing": 1,
+            "press_progress_ms": 19,
+            "press_powered": true,
+            "eta_ms": 12488,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 12480,
+            "pressed": 624,
+            "in_transit": 1,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 623,
+            "pressing": 0,
+            "press_progress_ms": 0,
+            "press_powered": true,
+            "eta_ms": 12488,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 12483,
+            "pressed": 624,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 1,
+            "delivered": 623,
+            "pressing": 0,
+            "press_progress_ms": 0,
+            "press_powered": true,
+            "eta_ms": 12488,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 12488,
+            "pressed": 624,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 624,
+            "pressing": 0,
+            "press_progress_ms": 0,
+            "press_powered": true,
+            "eta_ms": 12488,
+            "blocked_reason": null
+          },
+          {
+            "at_ms": 12500,
+            "pressed": 624,
+            "in_transit": 0,
+            "waiting": 0,
+            "assembling": 0,
+            "delivered": 624,
+            "pressing": 0,
+            "press_progress_ms": 0,
+            "press_powered": true,
+            "eta_ms": 12488,
+            "blocked_reason": null
+          }
+        ]
+      }
+    }
+  ]
+}

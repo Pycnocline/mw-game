@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+mod bench;
 mod fixture;
 mod replay;
 
@@ -11,7 +12,12 @@ use std::{
 };
 
 const EXAMPLE: &[u8] = include_bytes!("../../../fixtures/orders/gear-v1.json");
-const HELP: &str = "Usage: mw-simulator [FILE|-] [--at CASE MILLISECONDS]\nWithout FILE, use the embedded gear-v1 example. Use - for standard input.";
+const HELP: &str = "Usage: mw-simulator [FILE|-] [--at CASE MILLISECONDS]\nWithout FILE, use the embedded gear-v1 example. Use - for standard input.
+       mw-simulator FILE --bench [--lines N] [--duration-ms N]
+Benchmark independent lines in fixture order (round robin), default 256 or one per case.
+Duration defaults to the latest observed completion. Output is one JSON object.
+Worker count includes the caller. Each timed step waits for all shards. Backlog is unpaid time at the requested TPS.
+Process peak RSS is cumulative across the entire run, or null when unavailable.";
 
 fn main() -> ExitCode {
     match run(env::args().skip(1).collect()) {
@@ -28,6 +34,9 @@ fn run(args: Vec<String>) -> Result<(), String> {
     if matches!(args, [arg] if arg=="--help" || arg=="-h") {
         println!("{HELP}");
         return Ok(());
+    }
+    if matches!(args, [flag, ..] if flag == "--bench") {
+        return Err(HELP.into());
     }
     let fixture = match args {
         [path, rest @ ..] if path != "--at" => {
@@ -48,6 +57,10 @@ fn run(args: Vec<String>) -> Result<(), String> {
 
     match args {
         [] => verify(&fixture),
+        [flag, options @ ..] if flag == "--bench" => {
+            println!("{}", bench::run(&fixture, options)?);
+            Ok(())
+        }
         [flag, name, t] if flag == "--at" => {
             let case = fixture
                 .cases
