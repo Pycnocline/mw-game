@@ -32,6 +32,7 @@ PACKAGES = {
     "mw-gates": ("crates/mw-gates", set()),
     "mw-endgame-grid": ("crates/mw-endgame-grid", {"mw-endgame", "mw-power"}),
     "mw-vault-site": ("crates/mw-vault-site", {"mw-vault", "mw-world"}),
+    "mw-survey": ("crates/mw-survey", {"mw-world", "mw-save"}),
     "mw-factory": ("crates/mw-factory", {"mw-core", "serde", "serde_json"}),
     "mw-items": ("crates/mw-items", {"serde", "serde_json"}),
     "mw-diet": ("crates/mw-diet", {"serde", "serde_json"}),

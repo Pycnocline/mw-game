@@ -210,6 +210,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-survey"
+version = "0.2.0"
+dependencies = [
+ "mw-save",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-telemetry"
 version = "0.2.0"
 dependencies = [

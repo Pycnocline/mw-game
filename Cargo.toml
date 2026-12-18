@@ -33,6 +33,7 @@ mw-machine-ui = { path = "crates/mw-machine-ui" }
 mw-world = { path = "crates/mw-world" }
 mw-gates = { path = "crates/mw-gates" }
 mw-logistics = { path = "crates/mw-logistics" }
+mw-survey = { path = "crates/mw-survey" }
 mw-vault = { path = "crates/mw-vault" }
 mw-structure = { path = "crates/mw-structure" }
 serde = { version = "1", features = ["derive"] }
