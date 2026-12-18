@@ -1,0 +1,13 @@
+[package]
+name = "mw-mod-machine"
+version = "0.2.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+mw-machine = { workspace = true }
+mw-power = { workspace = true }
+mw-power-opt = { workspace = true }
+mw-runtime = { workspace = true }
+mw-structure = { workspace = true }
+mw-world = { workspace = true }

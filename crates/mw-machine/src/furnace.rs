@@ -43,33 +43,33 @@ pub enum FurnaceBlock {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-struct Run {
-    progress_ms: u64,
-    locked_ms: u64,
+pub(crate) struct Run {
+    pub(crate) progress_ms: u64,
+    pub(crate) locked_ms: u64,
 }
 
 /// Which loads were served over the current stretch, in request order.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-struct Held {
-    heat: bool,
-    hold: bool,
-    runs: Vec<bool>,
+pub(crate) struct Held {
+    pub(crate) heat: bool,
+    pub(crate) hold: bool,
+    pub(crate) runs: Vec<bool>,
 }
 
 #[derive(Clone, Debug)]
 pub struct Furnace {
-    spec: FurnaceSpec,
-    recipe: FurnaceRecipe,
-    target_md: u64,
-    temp_md: u64,
-    left: u64,
-    bricks: u32,
-    started: u64,
-    delivered: u64,
-    runs: Vec<Run>,
-    anchor: u64,
-    held: Held,
-    energy: Energy,
+    pub(crate) spec: FurnaceSpec,
+    pub(crate) recipe: FurnaceRecipe,
+    pub(crate) target_md: u64,
+    pub(crate) temp_md: u64,
+    pub(crate) left: u64,
+    pub(crate) bricks: u32,
+    pub(crate) started: u64,
+    pub(crate) delivered: u64,
+    pub(crate) runs: Vec<Run>,
+    pub(crate) anchor: u64,
+    pub(crate) held: Held,
+    pub(crate) energy: Energy,
 }
 
 impl Furnace {

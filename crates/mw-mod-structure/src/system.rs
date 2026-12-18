@@ -10,13 +10,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 /// 本步结构状态发生变化后向同刻后续阶段发出的事件。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct StructureChanged {
-    /// 当前处于完整成形状态的多方块结构数量。
-    pub formed: usize,
-    /// 当前正在追踪的控制器数量。
-    pub tracked: usize,
-}
+pub use mw_structure::StructureChanged;
 
 /// 可跨线程读取的多方块结构只读快照。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

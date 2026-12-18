@@ -108,3 +108,16 @@ pub enum TermStatus {
     /// The segment has no tier because nothing feeds it.
     NoSupply,
 }
+
+/// 可跨线程传递的电网只读状态快照。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PowerSnapshot {
+    /// 发电机可用总功率，单位/秒。
+    pub available: u64,
+    /// 负载申请的总功率，单位/秒。
+    pub requested: u64,
+    /// 经过线路限制和整批分配后实际获得的功率，单位/秒。
+    pub granted: u64,
+    /// 从世界开局起实际供给的累计电量，毫单位。
+    pub delivered: u128,
+}

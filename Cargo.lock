@@ -385,6 +385,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-machine"
+version = "0.2.0"
+dependencies = [
+ "mw-machine",
+ "mw-power",
+ "mw-power-opt",
+ "mw-runtime",
+ "mw-structure",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-power"
 version = "0.2.0"
 dependencies = [

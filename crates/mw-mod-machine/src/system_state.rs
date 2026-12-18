@@ -1,0 +1,199 @@
+//! 加工机器系统快照生成、存档编码与状态恢复。
+
+use crate::decode::{decode, default_port};
+use crate::encode::{encode, EncodedWorld, SavedFurnace, SavedMachine, SavedRack};
+use crate::system::{FurnaceEntry, MachineEntry, MachineSystem, RackEntry};
+use crate::types::{
+    format_furnace_block, status_diag, FurnaceDiag, MachineDiag, MachineSnapshot, RackDiag,
+};
+use mw_machine::{CoolingRack, Furnace, FurnaceHandle, Inventory, Machine, MachineView};
+use std::collections::BTreeMap;
+use std::sync::{Arc, RwLock};
+
+impl MachineSystem {
+    pub(crate) fn build_snapshot(&self) -> MachineSnapshot {
+        let (power_available, power_granted) = self
+            .external_power
+            .unwrap_or((self.power_supply, self.power_supply));
+        let mut total_energy = 0u64;
+        let machines = self
+            .machines
+            .iter()
+            .map(|(&pos, entry)| {
+                let m = self.plant.machine(entry.id);
+                let (blocked, wait) = status_diag(m.status());
+                let energy = m.energy_used();
+                total_energy += energy;
+                MachineDiag {
+                    pos,
+                    tier: m.tier(),
+                    running_batches: m.batches().len(),
+                    remaining_batches: m.remaining_batches(),
+                    energy_used: energy,
+                    blocked,
+                    wait,
+                    input_total: m.input.items().into_iter().map(|(_, n)| n).sum(),
+                    output_total: m.output.items().into_iter().map(|(_, n)| n).sum(),
+                }
+            })
+            .collect();
+        let furnaces = self
+            .furnaces
+            .iter()
+            .map(|(&pos, entry)| {
+                let f = entry.handle.0.read().unwrap_or_else(|e| e.into_inner());
+                let energy = f.energy_used();
+                total_energy += energy;
+                FurnaceDiag {
+                    pos,
+                    temp_deg: f.temp_deg(),
+                    delivered: f.delivered(),
+                    running: f.running(),
+                    bricks: f.bricks(),
+                    blocked: f.blocked().map(format_furnace_block),
+                    energy_used: energy,
+                }
+            })
+            .collect();
+        let racks = self
+            .racks
+            .iter()
+            .map(|(&pos, entry)| RackDiag {
+                pos,
+                cooling: entry.rack.cooling(),
+                cooled: entry.rack.cooled(),
+            })
+            .collect();
+        MachineSnapshot {
+            now_ms: self.now_ms,
+            power_available,
+            power_granted,
+            structures_formed: self.structures_formed,
+            structures_tracked: self.structures_tracked,
+            total_energy,
+            machines,
+            furnaces,
+            racks,
+        }
+    }
+
+    pub(crate) fn encode_state(&self) -> Vec<u8> {
+        let machines: Vec<SavedMachine> = self
+            .machines
+            .iter()
+            .map(|(&pos, entry)| SavedMachine {
+                pos,
+                tier: entry.tier,
+                slots: entry.slots,
+                cap: entry.cap,
+                state: self.plant.machine(entry.id).capture(),
+            })
+            .collect();
+        let furnaces: Vec<SavedFurnace> = self
+            .furnaces
+            .iter()
+            .map(|(&pos, entry)| SavedFurnace {
+                pos,
+                spec: entry.spec,
+                recipe: entry.recipe,
+                state: entry
+                    .handle
+                    .0
+                    .read()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .capture(),
+            })
+            .collect();
+        let racks: Vec<SavedRack> = self
+            .racks
+            .iter()
+            .map(|(&pos, entry)| SavedRack {
+                pos,
+                slots: entry.slots,
+                cool_ms: entry.cool_ms,
+                state: entry.rack.capture(),
+            })
+            .collect();
+        encode(EncodedWorld {
+            now_ms: self.now_ms,
+            power_supply: self.power_supply,
+            ext: self.external_power,
+            formed: self.structures_formed,
+            tracked: self.structures_tracked,
+            machines: &machines,
+            furnaces: &furnaces,
+            racks: &racks,
+        })
+    }
+
+    pub(crate) fn decode_state(&self, bytes: &[u8]) -> Result<Self, String> {
+        let d = decode(bytes)?;
+        let initial_watts = d.ext_granted.unwrap_or(d.power_supply);
+        let mut plant = Self::rebuild_plant(self.strategy, initial_watts, d.now_ms);
+        let mut machines = BTreeMap::new();
+        for sm in d.machines {
+            let mut port = default_port();
+            port.node = usize::from(sm.tier);
+            port.tier = sm.tier;
+            let mut mach = Machine::new(
+                sm.tier,
+                sm.slots,
+                port,
+                Inventory::new(sm.cap),
+                Inventory::new(sm.cap),
+            );
+            mach.restore(sm.state);
+            let id = plant.add_machine(mach);
+            machines.insert(
+                sm.pos,
+                MachineEntry {
+                    id,
+                    tier: sm.tier,
+                    slots: sm.slots,
+                    cap: sm.cap,
+                },
+            );
+        }
+        let mut furnaces = BTreeMap::new();
+        for sf in d.furnaces {
+            let mut furnace = Furnace::new(sf.spec, sf.recipe);
+            furnace.restore(sf.state);
+            let handle = FurnaceHandle(Arc::new(RwLock::new(furnace)));
+            plant.add_client(Box::new(handle.clone()));
+            furnaces.insert(
+                sf.pos,
+                FurnaceEntry {
+                    handle,
+                    spec: sf.spec,
+                    recipe: sf.recipe,
+                },
+            );
+        }
+        let mut racks = BTreeMap::new();
+        for sr in d.racks {
+            let mut rack = CoolingRack::new(sr.slots, sr.cool_ms);
+            rack.restore(sr.state);
+            racks.insert(
+                sr.pos,
+                RackEntry {
+                    rack,
+                    slots: sr.slots,
+                    cool_ms: sr.cool_ms,
+                },
+            );
+        }
+        Ok(Self {
+            strategy: self.strategy,
+            recipes: self.recipes.clone(),
+            plant,
+            machines,
+            furnaces,
+            racks,
+            now_ms: d.now_ms,
+            power_supply: d.power_supply,
+            external_power: d.ext_avail.zip(d.ext_granted),
+            structures_formed: d.formed,
+            structures_tracked: d.tracked,
+        })
+    }
+}

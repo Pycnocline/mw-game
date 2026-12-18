@@ -21,3 +21,12 @@ pub use blueprint::{Blueprint, Cell, Facing, PortKind, Slot, Telescope};
 pub use check::{check, Check, Formed, Issue, Report};
 pub use data::BlueprintError;
 pub use tracker::{StructureEvent, Structures};
+
+/// 多方块结构状态变化事件值，可供订阅该事件的其他系统跨模块读取。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct StructureChanged {
+    /// 当前处于完整成形状态的多方块结构数量。
+    pub formed: usize,
+    /// 当前正在追踪的控制器数量。
+    pub tracked: usize,
+}

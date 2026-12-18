@@ -30,10 +30,10 @@ pub struct Batch {
     pub min_tier: u8,
     pub mode: Mode,
     pub progress_ms: u64,
-    pub(crate) inputs: Vec<(ItemId, u32)>,
-    pub(crate) outputs: Vec<(ItemId, u32)>,
-    pub(crate) fluid_in: Vec<(FluidId, u32)>,
-    pub(crate) fluid_out: Vec<(FluidId, u32)>,
+    pub inputs: Vec<(ItemId, u32)>,
+    pub outputs: Vec<(ItemId, u32)>,
+    pub fluid_in: Vec<(FluidId, u32)>,
+    pub fluid_out: Vec<(FluidId, u32)>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

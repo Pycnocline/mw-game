@@ -1,0 +1,66 @@
+//! 加工机器、熔炉与冷却架接线模块。
+//!
+//! 仅依赖 `mw-runtime` 与规则库（`mw-machine`、`mw-power`、`mw-power-opt`、`mw-structure`、`mw-world`），
+//! 不直接依赖 `mw-save` 或其他 `mw-mod-*` 模块；通过只读快照 `base:power` 订阅供电能力，
+//! 并读取 `Stage::PreSim` 发出的 [`mw_structure::StructureChanged`] 事件。
+#![warn(missing_docs)]
+#![deny(missing_docs)]
+#![forbid(unsafe_code)]
+
+mod cmd;
+mod decode;
+mod encode;
+mod system;
+mod system_cmd;
+mod system_state;
+mod types;
+
+use mw_runtime::{BuildError, Builder, Module};
+use std::collections::BTreeMap;
+
+pub use system::MachineSystem;
+pub use types::{AllocStrategy, FurnaceDiag, MachineDiag, MachineSnapshot, RackDiag, RecipeSpec};
+
+/// 加工机器模块与系统共用的稳定标识。
+pub const MACHINE_ID: &str = "base:machine";
+/// 加工机器订阅的供电快照系统标识。
+pub const POWER_SOURCE_ID: &str = "base:power";
+
+/// 将加工机器、熔炉、冷却架与配方注册表接入世界底座的模块。
+pub struct MachineModule {
+    strategy: AllocStrategy,
+    recipes: Vec<RecipeSpec>,
+}
+
+impl MachineModule {
+    /// 以指定供电分配策略与简化配方列表构造加工模块。
+    pub fn new(strategy: AllocStrategy, recipes: Vec<RecipeSpec>) -> Self {
+        Self { strategy, recipes }
+    }
+}
+
+impl Module for MachineModule {
+    fn id(&self) -> &'static str {
+        MACHINE_ID
+    }
+
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        let mut by_id = BTreeMap::new();
+        let mut recipe_names = Vec::with_capacity(self.recipes.len());
+        for spec in &self.recipes {
+            if spec.duration_ms == 0 || spec.name.is_empty() {
+                return Err(BuildError::Invalid(format!(
+                    "配方 {}（{}）参数非法",
+                    spec.name, spec.id
+                )));
+            }
+            if by_id.insert(spec.id, spec.clone()).is_some() {
+                return Err(BuildError::Invalid(format!("重复配方编号 {}", spec.id)));
+            }
+            recipe_names.push(spec.name.clone());
+        }
+        b.registry().kind("recipe");
+        b.registry().ids("recipe", recipe_names)?;
+        b.system(MachineSystem::new(self.strategy, by_id))
+    }
+}

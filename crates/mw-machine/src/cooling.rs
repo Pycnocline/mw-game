@@ -58,6 +58,36 @@ impl CoolingRack {
     pub fn cooling(&self) -> usize {
         self.left.len()
     }
+
+    /// Pieces already finished and waiting to be taken.
+    pub fn cooled(&self) -> u32 {
+        self.cooled
+    }
+
+    /// Capture mutable cooling timers without cloning fixed slot limits.
+    pub fn capture(&self) -> CoolingRackState {
+        CoolingRackState {
+            left: self.left.clone(),
+            cooled: self.cooled,
+            now: self.now,
+        }
+    }
+
+    /// Restore previously captured cooling timers.
+    pub fn restore(&mut self, s: CoolingRackState) {
+        self.left = s.left;
+        self.left.truncate(self.slots);
+        self.cooled = s.cooled;
+        self.now = s.now;
+    }
+}
+
+/// Plain-data state of a [`CoolingRack`] excluding fixed slots and cool time.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CoolingRackState {
+    pub left: Vec<u64>,
+    pub cooled: u32,
+    pub now: u64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
