@@ -122,6 +122,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-structure"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-ui"
 version = "0.2.0"
 dependencies = [

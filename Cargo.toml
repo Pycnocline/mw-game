@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/mw-core", "crates/mw-logistics", "crates/mw-vault", "crates/mw-vault-site", "crates/mw-power", "crates/mw-machine", "crates/mw-content", "crates/mw-industry", "crates/mw-factory", "crates/mw-world", "crates/mw-worldgen", "crates/mw-save", "crates/mw-fluidfield", "crates/mw-items", "crates/mw-ui", "crates/mw-machine-ui", "apps/mw-simulator", "apps/mw-demo"]
+members = ["crates/mw-core", "crates/mw-logistics", "crates/mw-vault", "crates/mw-vault-site", "crates/mw-power", "crates/mw-machine", "crates/mw-content", "crates/mw-industry", "crates/mw-factory", "crates/mw-world", "crates/mw-worldgen", "crates/mw-save", "crates/mw-fluidfield", "crates/mw-items", "crates/mw-ui", "crates/mw-machine-ui", "crates/mw-structure", "apps/mw-simulator", "apps/mw-demo"]
 resolver = "2"
 
 [workspace.package]
@@ -23,5 +23,6 @@ mw-machine-ui = { path = "crates/mw-machine-ui" }
 mw-world = { path = "crates/mw-world" }
 mw-logistics = { path = "crates/mw-logistics" }
 mw-vault = { path = "crates/mw-vault" }
+mw-structure = { path = "crates/mw-structure" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
