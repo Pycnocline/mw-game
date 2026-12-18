@@ -81,6 +81,21 @@ impl Line {
         Ok(())
     }
 
+    /// Game time of the next change inside the line, or `None` when every
+    /// packet is already waiting (empty, or blocked by a full receiver).
+    pub fn next_event_ms(&self) -> Option<u64> {
+        let left = self
+            .slots
+            .iter()
+            .zip(&self.segs)
+            .filter_map(|(s, g)| {
+                s.filter(|s| s.elapsed < g.service_ms)
+                    .map(|s| g.service_ms - s.elapsed)
+            })
+            .min()?;
+        Some(self.now_ms + u64::from(left))
+    }
+
     pub fn in_transit(&self) -> u32 {
         self.slots.iter().flatten().map(|s| s.stack.count).sum()
     }

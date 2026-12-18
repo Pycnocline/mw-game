@@ -70,6 +70,20 @@ impl FluidLine {
         self.fluid
     }
 
+    /// Next tick boundary while anything moves or could move.
+    pub fn next_event_ms(&self) -> Option<u64> {
+        (self.in_transit() > 0).then_some(self.now_ms + TICK_MS - self.pending_ms)
+    }
+
+    /// How full each segment is, in thousandths of its capacity.
+    pub fn fill_permille(&self) -> Vec<u32> {
+        self.volume
+            .iter()
+            .zip(&self.segs)
+            .map(|(&v, g)| (u64::from(v) * 1_000 / u64::from(g.capacity_ml.max(1))) as u32)
+            .collect()
+    }
+
     pub fn volumes(&self) -> &[u32] {
         &self.volume
     }
