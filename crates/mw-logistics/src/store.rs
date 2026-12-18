@@ -167,3 +167,16 @@ impl Tank {
         (n > 0).then_some(out)
     }
 }
+
+/// A source with nothing in it, for lines fed by a pump instead.
+pub struct Nothing;
+
+impl ItemStore for Nothing {
+    fn give(&mut self, _: Stack) -> u32 {
+        0
+    }
+
+    fn take(&mut self, _: u32, _: &dyn Fn(ItemId) -> bool) -> Option<Stack> {
+        None
+    }
+}
