@@ -1,0 +1,145 @@
+use crate::machine::Machine;
+use mw_power::{Allocation, Allocator, Grid, LoadReq, Wait};
+use std::collections::BTreeMap;
+
+/// Machines plus the grid that powers them, advanced on one integer clock.
+///
+/// Each step settles in the shared order: running batches are served before new
+/// ones, ordered by machine then batch sequence. A new batch starts only if the
+/// grid grants its whole power, so no material is taken for a batch that cannot run.
+pub struct Plant {
+    grid: Grid,
+    /// Stable ids, served in ascending order so the result never depends on layout.
+    machines: BTreeMap<usize, Machine>,
+    next_id: usize,
+    allocator: Box<dyn Allocator>,
+    now: u64,
+}
+
+impl Plant {
+    pub fn new(grid: Grid, allocator: Box<dyn Allocator>) -> Self {
+        Self {
+            grid,
+            machines: BTreeMap::new(),
+            next_id: 0,
+            allocator,
+            now: 0,
+        }
+    }
+
+    pub fn add_machine(&mut self, machine: Machine) -> usize {
+        let id = self.next_id;
+        self.next_id += 1;
+        self.machines.insert(id, machine);
+        id
+    }
+
+    /// Take a machine out, for example when its block is broken.
+    pub fn remove_machine(&mut self, id: usize) -> Option<Machine> {
+        self.machines.remove(&id)
+    }
+
+    pub fn machine(&self, index: usize) -> &Machine {
+        &self.machines[&index]
+    }
+
+    pub fn machine_mut(&mut self, index: usize) -> &mut Machine {
+        self.machines.get_mut(&index).expect("machine id")
+    }
+
+    pub fn grid(&self) -> &Grid {
+        &self.grid
+    }
+
+    pub fn grid_mut(&mut self) -> &mut Grid {
+        &mut self.grid
+    }
+
+    pub fn now_ms(&self) -> u64 {
+        self.now
+    }
+
+    /// Allocate power, then start the new batches that received it.
+    fn solve(&mut self) -> (Allocation, BTreeMap<usize, Vec<bool>>) {
+        let mut loads: Vec<LoadReq> = Vec::new();
+        let mut keys: Vec<(usize, bool)> = Vec::new();
+        for (&id, machine) in &self.machines {
+            for batch in &machine.batches {
+                loads.push(machine.load(loads.len(), batch.mode, batch.min_tier));
+                keys.push((id, false));
+            }
+        }
+        let mut starts = Vec::new();
+        for (&id, machine) in &self.machines {
+            if let (Ok(n), Some((mode, min_tier))) = (machine.startable(), machine.candidate()) {
+                starts.push(id);
+                for _ in 0..n {
+                    loads.push(machine.load(loads.len(), mode, min_tier));
+                    keys.push((id, true));
+                }
+            }
+        }
+        let alloc = self.grid.allocate(self.allocator.as_ref(), &loads);
+        let mut powered: BTreeMap<usize, Vec<bool>> = self
+            .machines
+            .iter()
+            .map(|(&id, m)| (id, vec![false; m.batches.len()]))
+            .collect();
+        let mut cursor: BTreeMap<usize, usize> = BTreeMap::new();
+        let mut waits: BTreeMap<usize, Wait> = BTreeMap::new();
+        let mut granted_new: BTreeMap<usize, u64> = BTreeMap::new();
+        for (result, &(id, is_new)) in alloc.loads.iter().zip(&keys) {
+            let ok = result.granted == loads[result.id].demand;
+            if is_new {
+                *granted_new.entry(id).or_default() += u64::from(ok);
+            } else {
+                let at = cursor.entry(id).or_default();
+                powered.get_mut(&id).expect("id")[*at] = ok;
+                *at += 1;
+            }
+            let wait = waits.entry(id).or_insert(Wait::None);
+            if !ok && *wait == Wait::None {
+                *wait = result.wait;
+            }
+        }
+        for id in starts {
+            let n = granted_new.get(&id).copied().unwrap_or(0);
+            self.machines.get_mut(&id).expect("id").start(n);
+            powered
+                .get_mut(&id)
+                .expect("id")
+                .extend(std::iter::repeat_n(true, n as usize));
+        }
+        for (id, machine) in self.machines.iter_mut() {
+            machine.last_wait = waits.get(id).copied().unwrap_or(Wait::None);
+        }
+        (alloc, powered)
+    }
+
+    /// Run to `target_ms`. Same inputs give the same state however the span is cut.
+    pub fn advance_to(&mut self, target_ms: u64) -> Result<(), &'static str> {
+        if target_ms < self.now {
+            return Err("cannot move game time backwards");
+        }
+        loop {
+            let (alloc, powered) = self.solve();
+            if self.now == target_ms {
+                return Ok(());
+            }
+            let mut dt = target_ms - self.now;
+            if let Some(e) = self.grid.next_event_ms(&alloc) {
+                dt = dt.min(e);
+            }
+            for (id, machine) in &self.machines {
+                if let Some(e) = machine.next_event_ms(&powered[id]) {
+                    dt = dt.min(e);
+                }
+            }
+            self.grid.advance(&alloc, dt);
+            for (id, machine) in self.machines.iter_mut() {
+                machine.advance(dt, &powered[id]);
+            }
+            self.now += dt;
+        }
+    }
+}

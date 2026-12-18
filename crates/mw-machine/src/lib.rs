@@ -1,0 +1,21 @@
+//! Processing machines as block entities: recipes, batches, progress and a plant
+//! driver that schedules them against an `mw-power` grid.
+//!
+//! A machine knows nothing about world blocks. Callers give it a power port (a grid
+//! node) and move items through the [`ItemIo`] trait, so the voxel world, logistics
+//! and GUI layers can each hold it through the small trait they need.
+#![forbid(unsafe_code)]
+
+mod entities;
+mod inventory;
+mod machine;
+mod plant;
+mod recipe;
+mod view;
+
+pub use entities::{BlockEntities, Dropped, MachineKind};
+pub use inventory::Inventory;
+pub use machine::{Batch, Block, Machine};
+pub use plant::Plant;
+pub use recipe::{ItemId, Mode, Recipe};
+pub use view::{BatchView, ItemIo, MachineView, Status};

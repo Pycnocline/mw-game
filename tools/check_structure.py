@@ -20,6 +20,7 @@ SOURCE = {
 PACKAGES = {
     "mw-core": ("crates/mw-core", set()),
     "mw-power": ("crates/mw-power", set()),
+    "mw-machine": ("crates/mw-machine", {"mw-power", "mw-world"}),
     "mw-industry": ("crates/mw-industry", {"mw-core"}),
     "mw-logistics": ("crates/mw-logistics", {"mw-world"}),
     "mw-factory": ("crates/mw-factory", {"mw-core", "serde", "serde_json"}),

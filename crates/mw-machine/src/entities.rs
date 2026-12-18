@@ -1,0 +1,88 @@
+//! Machines as block entities: world block changes create and remove machines.
+
+use crate::inventory::Inventory;
+use crate::machine::Machine;
+use crate::plant::Plant;
+use crate::recipe::ItemId;
+use mw_power::Port;
+use mw_world::{BlockId, BlockPos, WorldEvent};
+use std::collections::BTreeMap;
+
+/// What a machine block becomes when placed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MachineKind {
+    pub tier: u8,
+    pub slots: usize,
+    pub width: u8,
+    pub input_cap: u32,
+    pub output_cap: u32,
+}
+
+/// Items returned to the player when a machine block is broken or replaced.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Dropped {
+    pub pos: BlockPos,
+    pub items: Vec<(ItemId, u32)>,
+}
+
+/// Maps block positions to machine ids in a [`Plant`]. Ids stay valid until the
+/// block goes away, so the GUI and logistics can hold them.
+#[derive(Default)]
+pub struct BlockEntities {
+    kinds: BTreeMap<BlockId, MachineKind>,
+    at: BTreeMap<BlockPos, usize>,
+    next_port_seq: u32,
+}
+
+impl BlockEntities {
+    pub fn register(&mut self, block: BlockId, kind: MachineKind) {
+        self.kinds.insert(block, kind);
+    }
+
+    pub fn machine_at(&self, pos: BlockPos) -> Option<usize> {
+        self.at.get(&pos).copied()
+    }
+
+    /// Apply world events in order. `node_of` says which grid node a block position
+    /// connects to, which the cable adapter provides.
+    pub fn sync(
+        &mut self,
+        plant: &mut Plant,
+        node_of: impl Fn(BlockPos) -> usize,
+        events: &[WorldEvent],
+    ) -> Vec<Dropped> {
+        let mut dropped = Vec::new();
+        for event in events {
+            let WorldEvent::BlockChanged { pos, old, new } = *event else {
+                continue;
+            };
+            if self.kinds.contains_key(&old) {
+                if let Some(machine) = self.at.remove(&pos).and_then(|id| plant.remove_machine(id))
+                {
+                    dropped.push(Dropped {
+                        pos,
+                        items: machine.dismantle(),
+                    });
+                }
+            }
+            if let Some(kind) = self.kinds.get(&new) {
+                let port = Port {
+                    node: node_of(pos),
+                    tier: kind.tier,
+                    width: kind.width,
+                    seq: self.next_port_seq,
+                };
+                self.next_port_seq += 1;
+                let machine = Machine::new(
+                    kind.tier,
+                    kind.slots,
+                    port,
+                    Inventory::new(kind.input_cap),
+                    Inventory::new(kind.output_cap),
+                );
+                self.at.insert(pos, plant.add_machine(machine));
+            }
+        }
+        dropped
+    }
+}

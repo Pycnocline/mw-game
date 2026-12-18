@@ -1,0 +1,215 @@
+use crate::inventory::Inventory;
+use crate::recipe::{ItemId, Mode, Recipe};
+use mw_power::{Energy, LoadReq, Port, Wait};
+
+/// Why a machine cannot start another batch right now.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Block {
+    NoOrder,
+    /// The machine is below the recipe's tier.
+    TierTooLow,
+    MissingInput(ItemId),
+    /// Not enough output room, counting reservations of running batches.
+    OutputFull(ItemId),
+    SlotsBusy,
+}
+
+/// A running batch. Its recipe, mode and reserved outputs are fixed at start, so a
+/// later change of order or mode never touches it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Batch {
+    pub seq: u64,
+    pub recipe_id: u32,
+    pub min_tier: u8,
+    pub mode: Mode,
+    pub progress_ms: u64,
+    pub(crate) inputs: Vec<(ItemId, u32)>,
+    pub(crate) outputs: Vec<(ItemId, u32)>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Order {
+    recipe: Recipe,
+    remaining: u64,
+    mode: usize,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Machine {
+    pub(crate) tier: u8,
+    pub(crate) slots: usize,
+    pub(crate) port: Port,
+    pub input: Inventory,
+    pub output: Inventory,
+    order: Option<Order>,
+    pub(crate) batches: Vec<Batch>,
+    next_seq: u64,
+    pub(crate) energy_used: Energy,
+    pub(crate) last_wait: Wait,
+}
+
+impl Machine {
+    /// `port.tier` is overwritten with the machine tier.
+    pub fn new(
+        tier: u8,
+        slots: usize,
+        mut port: Port,
+        input: Inventory,
+        output: Inventory,
+    ) -> Self {
+        port.tier = tier;
+        Self {
+            tier,
+            slots,
+            port,
+            input,
+            output,
+            order: None,
+            batches: Vec::new(),
+            next_seq: 0,
+            energy_used: 0,
+            last_wait: Wait::None,
+        }
+    }
+
+    /// Replace the order. Running batches keep what they started with.
+    pub fn set_order(
+        &mut self,
+        recipe: Recipe,
+        batches: u64,
+        mode: usize,
+    ) -> Result<(), &'static str> {
+        if !recipe.is_valid() || mode >= recipe.modes.len() {
+            return Err("recipe needs a mode with positive duration and a valid mode choice");
+        }
+        self.order = Some(Order {
+            recipe,
+            remaining: batches,
+            mode,
+        });
+        Ok(())
+    }
+
+    /// Stops new batches. Batches already started still finish.
+    pub fn cancel_order(&mut self) {
+        self.order = None;
+    }
+
+    pub fn remaining_batches(&self) -> u64 {
+        self.order.as_ref().map_or(0, |o| o.remaining)
+    }
+
+    /// How many new batches could start now, or the reason none can.
+    pub fn startable(&self) -> Result<u64, Block> {
+        let order = self
+            .order
+            .as_ref()
+            .filter(|o| o.remaining > 0)
+            .ok_or(Block::NoOrder)?;
+        if order.recipe.min_tier > self.tier {
+            return Err(Block::TierTooLow);
+        }
+        let free = self.slots.saturating_sub(self.batches.len()) as u64;
+        if free == 0 {
+            return Err(Block::SlotsBusy);
+        }
+        let mut n = free.min(order.remaining);
+        for &(item, k) in &order.recipe.inputs {
+            let fit = u64::from(self.input.count(item) / k.max(1));
+            if fit == 0 {
+                return Err(Block::MissingInput(item));
+            }
+            n = n.min(fit);
+        }
+        for &(item, k) in &order.recipe.outputs {
+            let fit = u64::from(self.output.space(item) / k.max(1));
+            if fit == 0 {
+                return Err(Block::OutputFull(item));
+            }
+            n = n.min(fit);
+        }
+        Ok(n)
+    }
+
+    /// The mode a new batch would use, with the recipe's tier floor.
+    pub(crate) fn candidate(&self) -> Option<(Mode, u8)> {
+        self.order
+            .as_ref()
+            .map(|o| (o.recipe.modes[o.mode], o.recipe.min_tier))
+    }
+
+    /// Start `n` batches, which the caller got from `startable` and power for.
+    pub(crate) fn start(&mut self, n: u64) {
+        let Some(order) = self.order.as_mut() else {
+            return;
+        };
+        for _ in 0..n {
+            for &(item, k) in &order.recipe.inputs {
+                self.input.extract(item, k);
+            }
+            for &(item, k) in &order.recipe.outputs {
+                self.output.reserve(item, k);
+            }
+            self.batches.push(Batch {
+                seq: self.next_seq,
+                recipe_id: order.recipe.id,
+                min_tier: order.recipe.min_tier,
+                mode: order.recipe.modes[order.mode],
+                progress_ms: 0,
+                inputs: order.recipe.inputs.clone(),
+                outputs: order.recipe.outputs.clone(),
+            });
+            self.next_seq += 1;
+            order.remaining -= 1;
+        }
+    }
+
+    /// Everything the machine holds, for when it is broken: stock, output and the
+    /// inputs of unfinished batches. No item is lost.
+    pub fn dismantle(self) -> Vec<(ItemId, u32)> {
+        let mut all: std::collections::BTreeMap<ItemId, u32> = Default::default();
+        let held = self.input.items().into_iter().chain(self.output.items());
+        let unfinished = self.batches.iter().flat_map(|b| b.inputs.iter().copied());
+        for (item, n) in held.chain(unfinished) {
+            *all.entry(item).or_default() += n;
+        }
+        all.into_iter().filter(|&(_, n)| n > 0).collect()
+    }
+
+    pub(crate) fn load(&self, id: usize, mode: Mode, min_tier: u8) -> LoadReq {
+        LoadReq {
+            id,
+            port: self.port,
+            min_tier,
+            demand: mode.power,
+        }
+    }
+
+    /// Time until the next running batch completes, given which ones have power.
+    pub(crate) fn next_event_ms(&self, powered: &[bool]) -> Option<u64> {
+        let running = self.batches.iter().zip(powered).filter(|(_, p)| **p);
+        running
+            .map(|(b, _)| b.mode.duration_ms - b.progress_ms)
+            .min()
+    }
+
+    /// Batches without power keep their progress, materials and reservations.
+    pub(crate) fn advance(&mut self, dt_ms: u64, powered: &[bool]) {
+        for (batch, &on) in self.batches.iter_mut().zip(powered) {
+            if on {
+                batch.progress_ms += dt_ms;
+                self.energy_used += batch.mode.power * dt_ms;
+            }
+        }
+        let output = &mut self.output;
+        self.batches.retain(|b| {
+            let done = b.progress_ms >= b.mode.duration_ms;
+            if done {
+                for &(item, k) in &b.outputs {
+                    output.commit(item, k);
+                }
+            }
+            !done
+        });
+    }
+}
