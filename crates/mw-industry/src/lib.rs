@@ -4,16 +4,28 @@
 use mw_core::{Delivery, Order, Recipe, Snapshot};
 use std::collections::VecDeque;
 
+// An active batch has a deadline. Only a paused batch needs a saved remainder.
+#[derive(Clone, Debug, Copy, PartialEq, Eq)]
+enum Press {
+    Idle,
+    Running { end_ms: u64 },
+    Paused { left_ms: u64 },
+}
+
 /// All mutable state is local to the line. Counts inside the line are whole batches.
 #[derive(Clone, Debug, PartialEq, Eq)]
+// Keep the two hot clock fields together at the beginning of each line.
+#[repr(C)]
 pub struct Line {
+    now: u64,
+    // An observation strictly before the next transition only changes clocks.
+    // Never includes future external commands.
+    next_transition: u64,
+    press: Press,
+    powered: bool,
     order: Order,
     recipe: Recipe,
     command_time_limit_ms: u64,
-    now: u64,
-    powered: bool,
-    // Some(0) is a held batch that has just started. None means an empty press.
-    press_progress: Option<u64>,
     pressed: u64,
     arrivals: VecDeque<u64>,
     waiting: u64,
@@ -54,8 +66,19 @@ impl Line {
             recipe,
             command_time_limit_ms: u64::MAX - serial_duration,
             now: 0,
+            next_transition: if powered {
+                recipe.press_batch_ms
+            } else {
+                u64::MAX
+            },
             powered,
-            press_progress: powered.then_some(0),
+            press: if powered {
+                Press::Running {
+                    end_ms: recipe.press_batch_ms,
+                }
+            } else {
+                Press::Idle
+            },
             pressed: 0,
             arrivals: VecDeque::new(),
             waiting: 0,
@@ -85,10 +108,10 @@ impl Line {
 
     /// Next machine or transport event. External input belongs to the caller.
     pub fn next_internal_event_ms(&self) -> Option<u64> {
-        let press_end = self
-            .press_progress
-            .filter(|_| self.powered)
-            .map(|progress| self.now + (self.recipe.press_batch_ms - progress));
+        let press_end = match self.press {
+            Press::Running { end_ms } => Some(end_ms),
+            _ => None,
+        };
         [press_end, self.arrivals.front().copied(), self.assembly_end]
             .into_iter()
             .flatten()
@@ -97,6 +120,7 @@ impl Line {
 
     /// Apply the final setting for this timestamp after completions and before
     /// allocation. A timestamp already observed is closed to additional commands.
+    #[inline]
     pub fn advance_to(
         &mut self,
         target_ms: u64,
@@ -105,6 +129,27 @@ impl Line {
         if target_ms < self.now {
             return Err("cannot move game time backwards");
         }
+        if power_at_target.is_none() && target_ms < self.next_transition {
+            self.now = target_ms;
+            return Ok(());
+        }
+        self.advance_events(target_ms, power_at_target)
+    }
+
+    fn press_progress(&self) -> Option<u64> {
+        let left = match self.press {
+            Press::Idle => return None,
+            Press::Running { end_ms } => end_ms - self.now,
+            Press::Paused { left_ms } => left_ms,
+        };
+        Some(self.recipe.press_batch_ms - left)
+    }
+
+    fn advance_events(
+        &mut self,
+        target_ms: u64,
+        power_at_target: Option<bool>,
+    ) -> Result<(), &'static str> {
         if power_at_target.is_some() {
             if target_ms == self.now {
                 return Err("commands must precede observation of their timestamp");
@@ -114,23 +159,30 @@ impl Line {
             }
         }
         while self.now < target_ms {
-            let end = self
-                .next_internal_event_ms()
-                .map_or(target_ms, |t| t.min(target_ms));
-            if self.powered {
-                if let Some(progress) = &mut self.press_progress {
-                    *progress += end - self.now;
-                }
-            }
+            let end = self.next_transition.min(target_ms);
             self.now = end;
+            if end < self.next_transition && power_at_target.is_none() {
+                break;
+            }
             self.complete_and_arrive();
             if end == target_ms {
                 if let Some(powered) = power_at_target {
+                    self.press = match (powered, self.press) {
+                        (false, Press::Running { end_ms }) => Press::Paused {
+                            left_ms: end_ms - end,
+                        },
+                        (true, Press::Paused { left_ms }) => Press::Running {
+                            end_ms: end + left_ms,
+                        },
+                        (_, unchanged) => unchanged,
+                    };
                     self.powered = powered;
                 }
             }
-            if self.powered && self.pressed < self.batches() {
-                self.press_progress.get_or_insert(0);
+            if self.powered && self.press == Press::Idle && self.pressed < self.batches() {
+                self.press = Press::Running {
+                    end_ms: end + self.recipe.press_batch_ms,
+                };
             }
             if self.assembly_end.is_none() && self.waiting > 0 {
                 self.waiting -= 1;
@@ -143,13 +195,14 @@ impl Line {
                     + u64::from(self.assembly_end.is_some())
                     + self.delivered
             );
+            self.next_transition = self.next_internal_event_ms().unwrap_or(u64::MAX);
         }
         Ok(())
     }
 
     fn complete_and_arrive(&mut self) {
-        if self.press_progress == Some(self.recipe.press_batch_ms) {
-            self.press_progress = None;
+        if matches!(self.press, Press::Running {end_ms} if end_ms == self.now) {
+            self.press = Press::Idle;
             self.pressed += 1;
             let arrival = self.now + self.recipe.transport_ms;
             self.arrivals.push_back(arrival);
@@ -188,7 +241,7 @@ impl Line {
         let a = self.recipe.assembly_batch_ms;
         let p = self.recipe.press_batch_ms;
         let progress = self
-            .press_progress
+            .press_progress()
             .expect("powered unfinished press holds a batch");
         let first_arrival = self.now + (p - progress) + self.recipe.transport_ms;
         let input_bound = first_arrival + a + (remaining - 1) * p.max(a);
@@ -200,8 +253,8 @@ impl Line {
         let size = self.order.batch_units;
         Snapshot {
             at_ms: self.now,
-            pressing: u64::from(self.press_progress.is_some()) * size,
-            press_progress_ms: self.press_progress.unwrap_or_default(),
+            pressing: u64::from(self.press != Press::Idle) * size,
+            press_progress_ms: self.press_progress().unwrap_or_default(),
             press_powered: self.powered,
             pressed: self.pressed * size,
             in_transit: self.arrivals.len() as u64 * size,

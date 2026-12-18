@@ -5,7 +5,12 @@ use mw_industry::Line;
 use std::collections::{HashSet, VecDeque};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+// Keep the command deadline and the two line clocks in one 32-byte prefix.
+#[repr(C, align(32))]
 pub struct Replay {
+    // Cached queue front stays outside the industrial model. Equality with
+    // the target always goes through the normal command path.
+    next_command_ms: u64,
     line: Line,
     pending: VecDeque<PowerCommand>,
 }
@@ -40,7 +45,12 @@ impl Replay {
         {
             return Err("simulation time exceeds the u64 millisecond range");
         }
-        Ok(Self { line, pending })
+        let next_command_ms = pending.front().map_or(u64::MAX, |cmd| cmd.at_ms);
+        Ok(Self {
+            line,
+            pending,
+            next_command_ms,
+        })
     }
 
     pub fn now_ms(&self) -> u64 {
@@ -64,9 +74,17 @@ impl Replay {
     }
 
     pub fn advance_to(&mut self, target_ms: u64) -> Result<(), &'static str> {
+        if target_ms < self.next_command_ms {
+            return self.line.advance_to(target_ms, None);
+        }
+        self.apply_commands(target_ms)
+    }
+
+    fn apply_commands(&mut self, target_ms: u64) -> Result<(), &'static str> {
         while let Some(cmd) = self.pending.front().filter(|cmd| cmd.at_ms <= target_ms) {
             self.line.advance_to(cmd.at_ms, Some(cmd.powered))?;
             self.pending.pop_front();
+            self.next_command_ms = self.pending.front().map_or(u64::MAX, |cmd| cmd.at_ms);
         }
         self.line.advance_to(target_ms, None)
     }
@@ -88,6 +106,43 @@ mod tests {
             seq,
             powered,
         }
+    }
+
+    #[test]
+    fn commands_are_never_delayed_by_a_cached_machine_deadline() {
+        let recipe = Recipe {
+            press_batch_ms: 10,
+            transport_ms: 4,
+            assembly_batch_ms: 8,
+        };
+        let mut driver = Replay::new(
+            ORDER,
+            recipe,
+            vec![
+                switch(8, 1, false),
+                switch(11, 2, true),
+                switch(13, 3, true),
+                switch(13, 4, false),
+                switch(17, 5, true),
+            ],
+        )
+        .unwrap();
+        driver.advance_to(7).unwrap();
+        assert_eq!(driver.next_event_ms(), Some(8));
+        driver.advance_to(8).unwrap();
+        assert_eq!(driver.snapshot().press_progress_ms, 8);
+        assert_eq!(driver.next_event_ms(), Some(11));
+        driver.advance_to(16).unwrap();
+        let s = driver.snapshot();
+        assert_eq!((s.pressed, s.pressing, s.press_powered), (7, 0, false));
+        let before = driver.clone();
+        assert!(driver.advance_to(15).is_err());
+        assert_eq!(driver, before);
+        driver.advance_to(18).unwrap();
+        let s = driver.snapshot();
+        assert_eq!((s.assembling, s.press_progress_ms), (7, 1));
+        driver.advance_to(u64::MAX).unwrap();
+        assert_eq!(driver.snapshot().delivered, ORDER.units);
     }
 
     #[test]
