@@ -19,6 +19,7 @@ SOURCE = {
 # 目录、运行时直接依赖。只按真实包名匹配，别名不改变依赖方向。
 PACKAGES = {
     "mw-core": ("crates/mw-core", set()),
+    "mw-power": ("crates/mw-power", set()),
     "mw-industry": ("crates/mw-industry", {"mw-core"}),
     "mw-logistics": ("crates/mw-logistics", {"mw-world"}),
     "mw-factory": ("crates/mw-factory", {"mw-core", "serde", "serde_json"}),

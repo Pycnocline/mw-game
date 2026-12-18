@@ -1,0 +1,16 @@
+//! Deterministic power grid: topology, allocation and settlement layers.
+//!
+//! Power is whole units per second and energy is milliunits, so one millisecond at
+//! one unit per second is exactly one milliunit. No remainder is ever dropped.
+#![forbid(unsafe_code)]
+
+mod alloc;
+mod grid;
+mod route;
+mod topology;
+mod types;
+
+pub use alloc::{AllocInput, Allocation, Allocator, GreedyAllocator, LoadResult, Wait};
+pub use grid::Grid;
+pub use topology::{build_topology, Topology};
+pub use types::*;

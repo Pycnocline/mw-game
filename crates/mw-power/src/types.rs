@@ -1,0 +1,110 @@
+//! Plain data describing a grid. Nothing here reads a world.
+
+pub type Power = u64;
+/// Milliunits.
+pub type Energy = u64;
+
+pub const MAX_TIER: u8 = 7;
+
+/// Rated power of an energy tier: 10 units/s at tier 0, tripling per tier.
+pub fn rated_power(tier: u8) -> Power {
+    10 * 3u64.pow(u32::from(tier.min(MAX_TIER)))
+}
+
+/// An energy port. `seq` orders attachment: the earliest source or store in a
+/// segment fixes its tier.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Port {
+    pub node: usize,
+    pub tier: u8,
+    pub width: u8,
+    pub seq: u32,
+}
+
+impl Port {
+    pub fn capacity(&self) -> Power {
+        rated_power(self.tier) * u64::from(self.width)
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LinkKind {
+    /// Usable only in a segment whose tier is at most `rated_tier`.
+    Cable { rated_tier: u8 },
+    /// Joins tier `high_tier` on side `a` to `high_tier - 1` on side `b`.
+    Transformer { high_tier: u8 },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Link {
+    pub a: usize,
+    pub b: usize,
+    pub kind: LinkKind,
+    /// Units per second, shared by both directions.
+    pub capacity: Power,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SourceKind {
+    /// Burns stored fuel energy on demand, one-to-one.
+    Fuel,
+    /// Sun, wind, water or heat: output is set externally and cannot be stored.
+    Free,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Source {
+    pub port: Port,
+    pub kind: SourceKind,
+    /// Lower value is drawn first.
+    pub priority: u8,
+    pub max_output: Power,
+}
+
+/// Which sources may charge a store.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ChargeMode {
+    FreeOnly,
+    Any,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Store {
+    pub port: Port,
+    pub capacity: Energy,
+    /// Units per second lost while energy is held.
+    pub leak: Power,
+    pub charge: ChargeMode,
+    pub priority: u8,
+}
+
+/// A consumer asks for exactly `demand` or nothing, as with a whole batch.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LoadReq {
+    pub id: usize,
+    /// `port.tier` is the highest tier the device accepts.
+    pub port: Port,
+    pub min_tier: u8,
+    pub demand: Power,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct GridSpec {
+    pub nodes: usize,
+    pub links: Vec<Link>,
+    pub sources: Vec<Source>,
+    pub stores: Vec<Store>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TermStatus {
+    Ok,
+    /// Another terminal fixed a different tier on this segment first.
+    TierConflict,
+    /// Segment tier above what the device accepts. Only this face is isolated.
+    Overvoltage,
+    /// Segment tier below what the recipe needs.
+    TierTooLow,
+    /// The segment has no tier because nothing feeds it.
+    NoSupply,
+}
