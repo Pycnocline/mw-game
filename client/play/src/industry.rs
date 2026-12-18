@@ -126,7 +126,7 @@ impl Industry {
                     .iter()
                     .map(|&(item, k)| u64::from(machine.input.count(item) / k.max(1)));
                 let fluids = recipe.fluids.inputs.iter().enumerate().map(|(i, &(f, k))| {
-                    match machine.tanks_in.get(i).and_then(|t| t.contents()) {
+                    match machine.tanks_in.get(i).and_then(|t| t.borrow().contents()) {
                         Some((tf, ml)) if tf == f => u64::from(ml / k.max(1)),
                         _ => 0,
                     }

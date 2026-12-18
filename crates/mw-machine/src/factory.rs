@@ -6,6 +6,7 @@ use crate::power_blocks::PowerBlocks;
 use crate::recipe::ItemId;
 use mw_logistics::client::{FluidLink, ItemLink, Shared};
 use mw_logistics::store::ItemStore;
+use mw_logistics::store::Tank;
 use mw_world::{World, WorldEvent};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -80,6 +81,16 @@ impl Factory {
     pub fn machine_face(&self, id: usize, outputs: Vec<ItemId>) -> Option<Shared<dyn ItemStore>> {
         let face = MachineFace::new(self.plant.machine_handle(id)?, outputs);
         Some(Rc::new(RefCell::new(face)))
+    }
+
+    /// A shared handle on one fluid tank of the machine with this plant id, for
+    /// the ends of a [`FluidLink`]. `output` picks the output tanks, otherwise the
+    /// input tanks; `index` is the tank's position, the same one recipes use.
+    pub fn machine_tank(&self, id: usize, output: bool, index: usize) -> Option<Shared<Tank>> {
+        let m = self.plant.machine_handle(id)?.upgrade()?;
+        let m = m.borrow();
+        let tanks = if output { &m.tanks_out } else { &m.tanks_in };
+        tanks.get(index).cloned()
     }
 
     /// Advance machines, grid and clients together to `target_ms`.

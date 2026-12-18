@@ -32,21 +32,21 @@ fn electrolyzer() -> Machine {
 fn water_splits_into_two_gases_and_nothing_is_lost() {
     let mut p = plant(100);
     let mut m = machine(3, 2, 0, 100).with_tanks(&[4_000], &[2_000, 2_000]);
-    m.tanks_in[0].fill(WATER, 2_500).unwrap();
+    m.tanks_in[0].borrow_mut().fill(WATER, 2_500).unwrap();
     m.set_order(split(), 5, 0).unwrap();
     p.add_machine(m);
     p.advance_to(20_000).unwrap();
     let m = p.machine(0);
     // Two batches of water were available; the third lacked 500 ml.
-    assert_eq!(m.tanks_in[0].amount(), 500);
-    assert_eq!(m.tanks_out[0].contents(), Some((HYDROGEN, 1_600)));
-    assert_eq!(m.tanks_out[1].contents(), Some((OXYGEN, 400)));
+    assert_eq!(m.tanks_in[0].borrow().amount(), 500);
+    assert_eq!(m.tanks_out[0].borrow().contents(), Some((HYDROGEN, 1_600)));
+    assert_eq!(m.tanks_out[1].borrow().contents(), Some((OXYGEN, 400)));
 }
 
 #[test]
 fn output_tank_room_limits_new_batches() {
     let mut m = electrolyzer();
-    m.tanks_in[0].fill(WATER, 4_000).unwrap();
+    m.tanks_in[0].borrow_mut().fill(WATER, 4_000).unwrap();
     m.set_order(split(), 9, 0).unwrap();
     // The hydrogen tank holds 1,000 ml: one batch of 800 fits, a second does not.
     assert_eq!(m.startable(), Ok(1));
@@ -55,7 +55,7 @@ fn output_tank_room_limits_new_batches() {
 #[test]
 fn another_fluid_in_the_tank_blocks_the_recipe() {
     let mut m = electrolyzer();
-    m.tanks_in[0].fill(OXYGEN, 4_000).unwrap();
+    m.tanks_in[0].borrow_mut().fill(OXYGEN, 4_000).unwrap();
     m.set_order(split(), 1, 0).unwrap();
     assert_eq!(m.startable(), Err(Block::MissingFluid(WATER)));
 }
@@ -64,7 +64,7 @@ fn another_fluid_in_the_tank_blocks_the_recipe() {
 fn a_running_batch_keeps_its_water_for_dismantling() {
     let mut p = plant(100);
     let mut m = electrolyzer();
-    m.tanks_in[0].fill(WATER, 1_000).unwrap();
+    m.tanks_in[0].borrow_mut().fill(WATER, 1_000).unwrap();
     m.set_order(split(), 1, 0).unwrap();
     p.add_machine(m);
     p.advance_to(1_000).unwrap();

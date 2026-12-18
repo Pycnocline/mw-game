@@ -25,7 +25,7 @@ fn fluid_tanks_and_running_fluid_batches_survive() {
     };
     {
         let mut m = a.factory.plant.machine_mut(id);
-        m.tanks_in[0].fill(1, 2_500).unwrap();
+        m.tanks_in[0].borrow_mut().fill(1, 2_500).unwrap();
         m.set_order(fluid, 3, 0).unwrap();
     }
     a.factory.plant.grid_mut().add_fuel(0, 40_000);

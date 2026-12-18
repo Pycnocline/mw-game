@@ -47,7 +47,7 @@ fn a_powered_water_pump_fills_its_tank() {
     run(&mut g, 600);
     let water = g
         .industry()
-        .with_machine(at(1, 1), |m| m.tanks_out[0].amount())
+        .with_machine(at(1, 1), |m| m.tanks_out[0].borrow().amount())
         .unwrap();
     assert!(water >= 1_000, "抽水机应当出水，现在 {water} 毫升");
 }
