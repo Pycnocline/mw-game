@@ -3,7 +3,7 @@
 use crate::block::BlockRegistry;
 use crate::coords::{ChunkPos, Face, CHUNK_SIZE};
 use crate::face::{emit_quad, Sampler};
-use crate::fluid_mesh::mesh_fluids;
+use crate::special::mesh_special;
 use crate::world::BlockAccess;
 
 /// 顶点标志：随风摆动（植物）。
@@ -96,7 +96,7 @@ impl ChunkMesher for FaceCullMesher {
                 }
             }
         }
-        mesh_fluids(&s, chunk, &mut out);
+        mesh_special(&s, chunk, &mut out);
         out
     }
 }

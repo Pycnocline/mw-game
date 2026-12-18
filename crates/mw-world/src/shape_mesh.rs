@@ -1,0 +1,92 @@
+//! 盒子拼成的方块（半砖、楼梯）的网格。每个盒子的每个面单独判断：
+//! 贴着格边界且被邻居整面遮住的面不输出，被同一方块里别的盒子挡住的面也不输出。
+
+use crate::block::BlockId;
+use crate::coords::{BlockPos, Face};
+use crate::face::Sampler;
+use crate::mesh::{ChunkMesh, Vertex, FLAG_EMISSIVE, FLAG_WAVING};
+use crate::state::{Aabb, Shape};
+
+/// 另一个盒子是否整面盖住 `b` 的 `face` 面。
+fn hidden_by(b: &Aabb, o: &Aabb, a: usize, u: usize, v: usize, positive: bool) -> bool {
+    let touches = if positive {
+        o.min[a] == b.max[a]
+    } else {
+        o.max[a] == b.min[a]
+    };
+    touches
+        && o.min[u] <= b.min[u]
+        && o.max[u] >= b.max[u]
+        && o.min[v] <= b.min[v]
+        && o.max[v] >= b.max[v]
+}
+
+/// 输出格 `pos`（区块内坐标 `local`）里 `id` 的全部可见面。
+pub fn mesh_boxes(s: &Sampler, pos: BlockPos, local: [i32; 3], id: BlockId, out: &mut ChunkMesh) {
+    let Some(def) = s.registry.def(id) else {
+        return;
+    };
+    let Shape::Boxes(boxes) = &def.shape else {
+        return;
+    };
+    let mesh = if def.translucent {
+        &mut out.translucent
+    } else {
+        &mut out.opaque
+    };
+    let mut flags = 0;
+    if def.waving {
+        flags |= FLAG_WAVING;
+    }
+    if def.emission > 0 {
+        flags |= FLAG_EMISSIVE;
+    }
+    for (bi, b) in boxes.iter().enumerate() {
+        for (fi, &face) in Face::ALL.iter().enumerate() {
+            let (n, u, v) = face.axes();
+            let axis = |d: [i32; 3]| (0..3).find(|&k| d[k] != 0).unwrap();
+            let (a, ua, va) = (axis(n), axis(u), axis(v));
+            let positive = n[a] > 0;
+            let plane = if positive { b.max[a] } else { b.min[a] };
+            let boundary = if positive { plane == 16 } else { plane == 0 };
+            if boundary {
+                let nb = s.block(pos.neighbor(face));
+                if s.registry.face_occludes(nb, face.opposite()) || (def.translucent && nb == id) {
+                    continue;
+                }
+            }
+            let covered = boxes
+                .iter()
+                .enumerate()
+                .any(|(oi, o)| oi != bi && hidden_by(b, o, a, ua, va, positive));
+            if covered {
+                continue;
+            }
+            let light = s
+                .world
+                .light(if boundary { pos.neighbor(face) } else { pos });
+            let (sky, block) = (
+                (light.sky as u32 * 17) as u8,
+                (light.block as u32 * 17) as u8,
+            );
+            let base = mesh.vertices.len() as u32;
+            for (du, dv) in [(0, 0), (1, 0), (1, 1), (0, 1)] {
+                let mut c = [0u8; 3];
+                c[a] = plane;
+                c[ua] = if du == 0 { b.min[ua] } else { b.max[ua] };
+                c[va] = if dv == 0 { b.min[va] } else { b.max[va] };
+                mesh.vertices.push(Vertex {
+                    pos: [0, 1, 2].map(|k| local[k] as f32 + c[k] as f32 / 16.0),
+                    uv: [c[ua] as f32 / 16.0, c[va] as f32 / 16.0],
+                    face: fi as u8,
+                    texture: def.textures[fi],
+                    ao: 0,
+                    sky_light: sky,
+                    block_light: block,
+                    flags,
+                });
+            }
+            mesh.indices.extend([0, 1, 2, 0, 2, 3].map(|i| base + i));
+        }
+    }
+}

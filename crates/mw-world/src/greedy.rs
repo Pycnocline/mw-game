@@ -4,8 +4,8 @@
 use crate::block::BlockRegistry;
 use crate::coords::{ChunkPos, Face, CHUNK_SIZE};
 use crate::face::{emit_quad, FaceInfo, Sampler};
-use crate::fluid_mesh::mesh_fluids;
 use crate::mesh::{ChunkMesh, ChunkMesher};
+use crate::special::mesh_special;
 use crate::world::BlockAccess;
 
 const S: usize = CHUNK_SIZE as usize;
@@ -73,7 +73,7 @@ impl ChunkMesher for GreedyMesher {
                 }
             }
         }
-        mesh_fluids(&s, chunk, &mut out);
+        mesh_special(&s, chunk, &mut out);
         out
     }
 }

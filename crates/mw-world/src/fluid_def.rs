@@ -88,6 +88,8 @@ impl Registry {
                 emission: spec.emission,
                 light_filter: spec.light_filter,
                 fluid: Some(FluidInfo { kind, level }),
+                shape: crate::state::Shape::Full,
+                state: None,
             };
             row[level as usize - 1] = self.register(def)?;
         }

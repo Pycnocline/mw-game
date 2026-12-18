@@ -1,26 +1,11 @@
 //! 流体网格：表面高度随液位变化，四个顶角的高度取共用该角的同类流体格的平均，
 //! 相邻格之间表面连续、不留缝，所以流体内部相邻面不需要输出。
 
-use crate::coords::{BlockPos, ChunkPos, Face, CHUNK_SIZE};
+use crate::coords::{BlockPos, Face};
 use crate::face::Sampler;
 use crate::fluid::level_height;
 use crate::fluid_def::FluidInfo;
 use crate::mesh::{ChunkMesh, MeshData, Vertex, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE};
-
-/// 给出区块里所有流体格的网格，半透明流体进半透明组，其余进不透明组。
-pub fn mesh_fluids(s: &Sampler, chunk: ChunkPos, out: &mut ChunkMesh) {
-    let origin = chunk.origin();
-    for y in 0..CHUNK_SIZE {
-        for z in 0..CHUNK_SIZE {
-            for x in 0..CHUNK_SIZE {
-                let pos = origin.offset([x, y, z]);
-                if let Some(info) = s.registry.fluid(s.block(pos)) {
-                    mesh_cell(s, pos, [x, y, z], info, out);
-                }
-            }
-        }
-    }
-}
 
 fn same(s: &Sampler, pos: BlockPos, kind: u8) -> Option<FluidInfo> {
     s.registry.fluid(s.block(pos)).filter(|f| f.kind == kind)
@@ -43,7 +28,13 @@ fn corner_height(s: &Sampler, pos: BlockPos, info: FluidInfo, cx: i32, cz: i32) 
     sum / n.max(1) as f32
 }
 
-fn mesh_cell(s: &Sampler, pos: BlockPos, local: [i32; 3], info: FluidInfo, out: &mut ChunkMesh) {
+pub(crate) fn mesh_cell(
+    s: &Sampler,
+    pos: BlockPos,
+    local: [i32; 3],
+    info: FluidInfo,
+    out: &mut ChunkMesh,
+) {
     let Some(kind) = s.registry.fluid_kind(info.kind) else {
         return;
     };

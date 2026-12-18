@@ -19,6 +19,9 @@ pub mod greedy;
 pub mod light;
 pub mod loader;
 pub mod mesh;
+pub mod shape_mesh;
+pub mod special;
+pub mod state;
 pub mod world;
 
 pub use block::{BlockDef, BlockId, BlockRegistry, Registry, AIR, UNBREAKABLE};
@@ -34,4 +37,5 @@ pub use mesh::{
     ChunkMesh, ChunkMesher, FaceCullMesher, MeshData, Vertex, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE,
     FLAG_WAVING,
 };
+pub use state::{merge_slab, placement_index, Aabb, Placement, Shape, StateInfo, StateKind};
 pub use world::{BlockAccess, Light, LightData, World, WorldEvent};
