@@ -1,0 +1,1513 @@
+{
+  "catalog": "tools",
+  "batch": 4,
+  "sources": [
+    "docs/design/tools/content-extra-guide.md",
+    "docs/design/tools/content-guide.md",
+    "docs/design/tools/content-mobs.md",
+    "docs/design/tools/content-utility.md"
+  ],
+  "entries": [
+    {
+      "file": "content-extra-guide",
+      "section": "领地与社交（补充 10 条）",
+      "listed_as": "base:ui_team_chat",
+      "ids": [
+        "base:ui_team_chat"
+      ],
+      "name": "队伍聊天",
+      "kind": "data",
+      "class": "claims",
+      "tier": null,
+      "role": "数据条目：队伍成员间的独立频道，系统消息与路标分享在此显示",
+      "origin": "claims-and-homes",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "领地与社交（补充 10 条）",
+      "listed_as": "base:mailbox",
+      "ids": [
+        "base:mailbox"
+      ],
+      "name": "邮箱",
+      "kind": "block",
+      "class": "claims",
+      "tier": "t1",
+      "role": "放在领地内的方块，收下队友寄来的信件；离线时也能收，打开后一次性取出（补充）",
+      "origin": "claims-and-homes",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "领地与社交（补充 10 条）",
+      "listed_as": "base:letter",
+      "ids": [
+        "base:letter"
+      ],
+      "name": "信件",
+      "kind": "item",
+      "class": "claims",
+      "tier": "t0",
+      "role": "写给队友的信，带最多 4 格物品附件与一段固定文字模板，不开放自由文字",
+      "origin": "claims-and-homes",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "领地与社交（补充 10 条）",
+      "listed_as": "base:ui_afk_mark",
+      "ids": [
+        "base:ui_afk_mark"
+      ],
+      "name": "挂机标记",
+      "kind": "data",
+      "class": "claims",
+      "tier": null,
+      "role": "数据条目：长时间没有操作的玩家被标记，“多数人睡觉”计数时不算他",
+      "origin": "claims-and-homes、field-bedroll",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "领地与社交（补充 10 条）",
+      "listed_as": "base:ui_claim_enter_title",
+      "ids": [
+        "base:ui_claim_enter_title"
+      ],
+      "name": "进入领地提示",
+      "kind": "data",
+      "class": "claims",
+      "tier": null,
+      "role": "数据条目：进入领地时显示队伍名与颜色标题，可由队伍自定义",
+      "origin": "claims-and-homes",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "领地与社交（补充 10 条）",
+      "listed_as": "base:ui_claim_flags",
+      "ids": [
+        "base:ui_claim_flags"
+      ],
+      "name": "领地选项",
+      "kind": "data",
+      "class": "claims",
+      "tier": null,
+      "role": "数据条目：领地内禁止敌对生成、使用物品所需权限档、是否自由加入三项开关",
+      "origin": "claims-and-homes",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "领地与社交（补充 10 条）",
+      "listed_as": "base:ui_player_stats",
+      "ids": [
+        "base:ui_player_stats"
+      ],
+      "name": "个人统计",
+      "kind": "data",
+      "class": "economy",
+      "tier": null,
+      "role": "数据条目：游玩时间、走过的距离、击败的各类生物数量、建造的方块数；只读，随存档保存",
+      "origin": "claims-and-homes、trophies",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "领地与社交（补充 10 条）",
+      "listed_as": "base:ui_cleanup_notice",
+      "ids": [
+        "base:ui_cleanup_notice"
+      ],
+      "name": "掉落物清理预告",
+      "kind": "data",
+      "class": "claims",
+      "tier": null,
+      "role": "数据条目：地面零散掉落物过多时提前 30 秒预告清理，清理对象不含玩家刚丢下的物品与遗物箱内容",
+      "origin": "claims-and-homes",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "领地与社交（补充 10 条）",
+      "listed_as": "base:ui_death_return",
+      "ids": [
+        "base:ui_death_return"
+      ],
+      "name": "返回死亡点",
+      "kind": "data",
+      "class": "claims",
+      "tier": null,
+      "role": "数据条目：死亡后可看到遗物箱位置并设一次性路标，不提供传送",
+      "origin": "claims-and-homes、map-waypoints",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "领地与社交（补充 10 条）",
+      "listed_as": "base:ui_home_warmup",
+      "ids": [
+        "base:ui_home_warmup"
+      ],
+      "name": "回家点预热",
+      "kind": "data",
+      "class": "claims",
+      "tier": null,
+      "role": "数据条目：回家传送前有短暂预热倒计时，被攻击时取消，并显示剩余秒数",
+      "origin": "claims-and-homes",
+      "phase": "later"
+    },
+    {
+      "file": "content-guide",
+      "section": "任务与指南（2 条）",
+      "listed_as": "base:quest_book",
+      "ids": [
+        "base:quest_book"
+      ],
+      "name": "任务书",
+      "kind": "item",
+      "class": "economy",
+      "tier": "t0",
+      "role": "从第一分钟出现，观察型目标，不收缴物品；奖励不替代必需首件",
+      "origin": "quest-guidance",
+      "phase": "first"
+    },
+    {
+      "file": "content-guide",
+      "section": "任务与指南（2 条）",
+      "listed_as": "base:guide_book",
+      "ids": [
+        "base:guide_book"
+      ],
+      "name": "指南书",
+      "kind": "item",
+      "class": "economy",
+      "tier": "t0",
+      "role": "打开图文指南，页面直接读取游戏数据，物品提示上的“?”可进入",
+      "origin": "guide-pages",
+      "phase": "later"
+    },
+    {
+      "file": "content-guide",
+      "section": "章节、指南与任务类型（数据条目）（37 条）",
+      "listed_as": "base:chapter_{g0,g1,g2,g3,g4}",
+      "ids": [
+        "base:chapter_g0",
+        "base:chapter_g1",
+        "base:chapter_g2",
+        "base:chapter_g3",
+        "base:chapter_g4"
+      ],
+      "name": "主线章节 G0 至 G4",
+      "kind": "data",
+      "class": "economy",
+      "tier": null,
+      "role": "基础沙盒阶段，关键任务带星标",
+      "origin": "quest-guidance",
+      "phase": "first"
+    },
+    {
+      "file": "content-guide",
+      "section": "章节、指南与任务类型（数据条目）（37 条）",
+      "listed_as": "base:chapter_{i1,i2,i3,i4,i5}",
+      "ids": [
+        "base:chapter_i1",
+        "base:chapter_i2",
+        "base:chapter_i3",
+        "base:chapter_i4",
+        "base:chapter_i5"
+      ],
+      "name": "主线章节 I1 至 I5",
+      "kind": "data",
+      "class": "economy",
+      "tier": null,
+      "role": "工业成长阶段",
+      "origin": "quest-guidance",
+      "phase": "first"
+    },
+    {
+      "file": "content-guide",
+      "section": "章节、指南与任务类型（数据条目）（37 条）",
+      "listed_as": "base:chapter_{expedition,breeding,decor}",
+      "ids": [
+        "base:chapter_expedition",
+        "base:chapter_breeding",
+        "base:chapter_decor"
+      ],
+      "name": "专题章节 远行/繁育/装饰",
+      "kind": "data",
+      "class": "economy",
+      "tier": null,
+      "role": "可选，不阻挡主线",
+      "origin": "quest-guidance",
+      "phase": "first"
+    },
+    {
+      "file": "content-guide",
+      "section": "章节、指南与任务类型（数据条目）（37 条）",
+      "listed_as": "base:chapter_{building,combat,navigation}",
+      "ids": [
+        "base:chapter_building",
+        "base:chapter_combat",
+        "base:chapter_navigation"
+      ],
+      "name": "专题章节 建造/战斗/导航",
+      "kind": "data",
+      "class": "economy",
+      "tier": null,
+      "role": "可选，对应蓝图与区域建造、护甲与炮台、地图与路标；完成奖励为装饰奖励袋或便利物品（补充）",
+      "origin": "quest-guidance",
+      "phase": "first"
+    },
+    {
+      "file": "content-guide",
+      "section": "章节、指南与任务类型（数据条目）（37 条）",
+      "listed_as": "base:quest_task_{observe,craft,place,reach,deliver}",
+      "ids": [
+        "base:quest_task_observe",
+        "base:quest_task_craft",
+        "base:quest_task_place",
+        "base:quest_task_reach",
+        "base:quest_task_deliver"
+      ],
+      "name": "任务类型 观察/制作/放置/抵达/交付",
+      "kind": "data",
+      "class": "economy",
+      "tier": null,
+      "role": "任务只用这五种目标类型，全部由游戏事件判定，不收缴物品，交付指交订单（补充）",
+      "origin": "quest-guidance",
+      "phase": "first"
+    },
+    {
+      "file": "content-guide",
+      "section": "章节、指南与任务类型（数据条目）（37 条）",
+      "listed_as": "base:ui_quest_tracker",
+      "ids": [
+        "base:ui_quest_tracker"
+      ],
+      "name": "任务追踪",
+      "kind": "data",
+      "class": "economy",
+      "tier": "G0",
+      "role": "屏幕侧栏显示最多 3 个追踪中的任务，目标处出现方向提示，可一键关闭（补充）",
+      "origin": "quest-guidance",
+      "phase": "first"
+    },
+    {
+      "file": "content-guide",
+      "section": "章节、指南与任务类型（数据条目）（37 条）",
+      "listed_as": "base:ui_coin_balance",
+      "ids": [
+        "base:ui_coin_balance"
+      ],
+      "name": "工分余额",
+      "kind": "data",
+      "class": "economy",
+      "tier": "G2",
+      "role": "背包界面与兑换机显示余额与今日已兑换额度，不是物品（补充）",
+      "origin": "coin-exchange",
+      "phase": "later"
+    },
+    {
+      "file": "content-guide",
+      "section": "章节、指南与任务类型（数据条目）（37 条）",
+      "listed_as": "base:guide_page_{items,machines,mechanics,hostile,regions}",
+      "ids": [
+        "base:guide_page_items",
+        "base:guide_page_machines",
+        "base:guide_page_mechanics",
+        "base:guide_page_hostile",
+        "base:guide_page_regions"
+      ],
+      "name": "指南页分类",
+      "kind": "data",
+      "class": "economy",
+      "tier": null,
+      "role": "每个主线设备至少被一页关联，缺失时构建警告",
+      "origin": "guide-pages",
+      "phase": "later"
+    },
+    {
+      "file": "content-guide",
+      "section": "章节、指南与任务类型（数据条目）（37 条）",
+      "listed_as": "base:guide_page_{tools,wear,building,navigation,team}",
+      "ids": [
+        "base:guide_page_tools",
+        "base:guide_page_wear",
+        "base:guide_page_building",
+        "base:guide_page_navigation",
+        "base:guide_page_team"
+      ],
+      "name": "指南页分类 工具/穿戴/建造/导航/队伍",
+      "kind": "data",
+      "class": "economy",
+      "tier": null,
+      "role": "本类内容各有一类，首次获得对应物品时解锁（补充）",
+      "origin": "guide-pages",
+      "phase": "later"
+    },
+    {
+      "file": "content-guide",
+      "section": "章节、指南与任务类型（数据条目）（37 条）",
+      "listed_as": "base:guide_widget_{item,recipe,structure,order_sample}",
+      "ids": [
+        "base:guide_widget_item",
+        "base:guide_widget_recipe",
+        "base:guide_widget_structure",
+        "base:guide_widget_order_sample"
+      ],
+      "name": "指南嵌入组件 物品/配方/结构/订单示例",
+      "kind": "data",
+      "class": "economy",
+      "tier": null,
+      "role": "直接读取游戏数据，不手写数值",
+      "origin": "guide-pages",
+      "phase": "later"
+    },
+    {
+      "file": "content-guide",
+      "section": "奖励袋与掉落表（13 条）",
+      "listed_as": "base:reward_bag_{t1,t2,t3,t4}",
+      "ids": [
+        "base:reward_bag_t1",
+        "base:reward_bag_t2",
+        "base:reward_bag_t3",
+        "base:reward_bag_t4"
+      ],
+      "name": "{一/二/三/四}级奖励袋",
+      "kind": "item",
+      "class": "economy",
+      "tier": "t1–t4",
+      "role": "任务、精英与宝库奖励，开袋只兑现已确定内容",
+      "origin": "reward-bags",
+      "phase": "later"
+    },
+    {
+      "file": "content-guide",
+      "section": "奖励袋与掉落表（13 条）",
+      "listed_as": "base:loot_table_bag_{t1,t2,t3,t4}",
+      "ids": [
+        "base:loot_table_bag_t1",
+        "base:loot_table_bag_t2",
+        "base:loot_table_bag_t3",
+        "base:loot_table_bag_t4"
+      ],
+      "name": "奖励袋掉落表 {一/二/三/四}级",
+      "kind": "data",
+      "class": "economy",
+      "tier": null,
+      "role": "三组掉落；条目必须是已注册物品，不含主线必需首件",
+      "origin": "reward-bags",
+      "phase": "later"
+    },
+    {
+      "file": "content-guide",
+      "section": "奖励袋与掉落表（13 条）",
+      "listed_as": "base:loot_group_{common,uncommon,rare}",
+      "ids": [
+        "base:loot_group_common",
+        "base:loot_group_uncommon",
+        "base:loot_group_rare"
+      ],
+      "name": "掉落组 常见/少见/稀有",
+      "kind": "data",
+      "class": "economy",
+      "tier": null,
+      "role": "权重 70、25、5",
+      "origin": "reward-bags",
+      "phase": "later"
+    },
+    {
+      "file": "content-guide",
+      "section": "奖励袋与掉落表（13 条）",
+      "listed_as": "base:reward_bag_decor",
+      "ids": [
+        "base:reward_bag_decor"
+      ],
+      "name": "装饰奖励袋",
+      "kind": "item",
+      "class": "economy",
+      "tier": "t1",
+      "role": "专题章节奖励：地毯、展示框、瓷砖外观材料、涂料等装饰物，不含任何功能性装备，不参与保底计数（补充）",
+      "origin": "reward-bags、quest-guidance",
+      "phase": "first"
+    },
+    {
+      "file": "content-guide",
+      "section": "奖励袋与掉落表（13 条）",
+      "listed_as": "base:loot_table_bag_decor",
+      "ids": [
+        "base:loot_table_bag_decor"
+      ],
+      "name": "奖励袋掉落表 装饰",
+      "kind": "data",
+      "class": "economy",
+      "tier": null,
+      "role": "只含装饰类与涂料，条目必须是已注册物品（补充）",
+      "origin": "reward-bags",
+      "phase": "later"
+    },
+    {
+      "file": "content-guide",
+      "section": "代币兑换（5 条）",
+      "listed_as": "base:exchange_machine",
+      "ids": [
+        "base:exchange_machine"
+      ],
+      "name": "兑换机",
+      "kind": "block",
+      "class": "economy",
+      "tier": "t1",
+      "role": "一级设备，不耗电；接入联网存储后可直接送入存储",
+      "origin": "coin-exchange",
+      "phase": "later"
+    },
+    {
+      "file": "content-guide",
+      "section": "代币兑换（5 条）",
+      "listed_as": "base:exchange_stock_{t1,t2,t3,t4}",
+      "ids": [
+        "base:exchange_stock_t1",
+        "base:exchange_stock_t2",
+        "base:exchange_stock_t3",
+        "base:exchange_stock_t4"
+      ],
+      "name": "兑换条目 {一/二/三/四}阶段",
+      "kind": "data",
+      "class": "economy",
+      "tier": null,
+      "role": "便利物品与低一阶段的通用材料，每个游戏日限购，下一阶段条目显示但不可买",
+      "origin": "coin-exchange",
+      "phase": "later"
+    },
+    {
+      "file": "content-guide",
+      "section": "成就与奖杯（14 条）",
+      "listed_as": "base:trophy_first_structure",
+      "ids": [
+        "base:trophy_first_structure"
+      ],
+      "name": "首座大型结构奖杯",
+      "kind": "item",
+      "class": "economy",
+      "tier": null,
+      "role": "里程碑，底座显示达成时间（游戏日）与达成者",
+      "origin": "trophies",
+      "phase": "later"
+    },
+    {
+      "file": "content-guide",
+      "section": "成就与奖杯（14 条）",
+      "listed_as": "base:trophy_tier_{t1,t2,t3,t4,t5,t6}",
+      "ids": [
+        "base:trophy_tier_t1",
+        "base:trophy_tier_t2",
+        "base:trophy_tier_t3",
+        "base:trophy_tier_t4",
+        "base:trophy_tier_t5",
+        "base:trophy_tier_t6"
+      ],
+      "name": "首次达到 {一至六}级能级奖杯",
+      "kind": "item",
+      "class": "economy",
+      "tier": "t1–t6",
+      "role": "里程碑",
+      "origin": "trophies",
+      "phase": "later"
+    },
+    {
+      "file": "content-guide",
+      "section": "成就与奖杯（14 条）",
+      "listed_as": "base:trophy_output_record",
+      "ids": [
+        "base:trophy_output_record"
+      ],
+      "name": "订单产量纪录奖杯",
+      "kind": "item",
+      "class": "economy",
+      "tier": null,
+      "role": "首次订单产量超过某值",
+      "origin": "trophies",
+      "phase": "later"
+    },
+    {
+      "file": "content-guide",
+      "section": "成就与奖杯（14 条）",
+      "listed_as": "base:trophy_challenge_{no_area_builder,low_energy}",
+      "ids": [
+        "base:trophy_challenge_no_area_builder",
+        "base:trophy_challenge_low_energy"
+      ],
+      "name": "挑战奖杯 不用区域建造器/低能耗",
+      "kind": "item",
+      "class": "economy",
+      "tier": null,
+      "role": "需开局主动报名，避免事后才发现失去资格",
+      "origin": "trophies",
+      "phase": "later"
+    },
+    {
+      "file": "content-guide",
+      "section": "成就与奖杯（14 条）",
+      "listed_as": "base:trophy_first_{elite,vault,blueprint}",
+      "ids": [
+        "base:trophy_first_elite",
+        "base:trophy_first_vault",
+        "base:trophy_first_blueprint"
+      ],
+      "name": "首次击败精英/破解宝库/复现蓝图奖杯",
+      "kind": "item",
+      "class": "economy",
+      "tier": null,
+      "role": "里程碑：对应首次击败一只精英、首次开启宝库奖励台、首次按蓝图投影完成整座结构（补充）",
+      "origin": "trophies",
+      "phase": "later"
+    },
+    {
+      "file": "content-guide",
+      "section": "成就与奖杯（14 条）",
+      "listed_as": "base:trophy_plinth",
+      "ids": [
+        "base:trophy_plinth"
+      ],
+      "name": "奖杯底座",
+      "kind": "block",
+      "class": "economy",
+      "tier": "t0",
+      "role": "放置奖杯用，显示达成时间和达成者",
+      "origin": "trophies",
+      "phase": "later"
+    },
+    {
+      "file": "content-guide",
+      "section": "谜题宝库（13 条）",
+      "listed_as": "base:vault_room_{sequence,circuit}",
+      "ids": [
+        "base:vault_room_sequence",
+        "base:vault_room_circuit"
+      ],
+      "name": "宝库房间 序列记忆/电路连线",
+      "kind": "block",
+      "tier": null,
+      "role": "世界生成模板，进入一次后关闭",
+      "origin": "puzzle-vaults",
+      "phase": "later"
+    },
+    {
+      "file": "content-guide",
+      "section": "谜题宝库（13 条）",
+      "listed_as": "base:vault_board_{sequence,circuit}",
+      "ids": [
+        "base:vault_board_sequence",
+        "base:vault_board_circuit"
+      ],
+      "name": "游戏板 序列记忆/电路连线",
+      "kind": "block",
+      "tier": null,
+      "role": "序列 4 关长度 4、6、8、10，允许失误 2 次；电路为 6×6，步数越少奖励越多",
+      "origin": "puzzle-vaults",
+      "phase": "later"
+    },
+    {
+      "file": "content-guide",
+      "section": "谜题宝库（13 条）",
+      "listed_as": "base:vault_room_sweep",
+      "ids": [
+        "base:vault_room_sweep"
+      ],
+      "name": "宝库房间 排查",
+      "kind": "block",
+      "tier": null,
+      "role": "第三种模板：5×5 地砖，翻开显示邻格危险数，标出全部危险格即通过；踩中危险格只重置，无伤害（补充）",
+      "origin": "puzzle-vaults",
+      "phase": "later"
+    },
+    {
+      "file": "content-guide",
+      "section": "谜题宝库（13 条）",
+      "listed_as": "base:vault_board_sweep",
+      "ids": [
+        "base:vault_board_sweep"
+      ],
+      "name": "游戏板 排查",
+      "kind": "block",
+      "tier": null,
+      "role": "排查谜题的板面，危险格数量 4、6、8 随区域阶段增加，布局由世界种子与坐标派生（补充）",
+      "origin": "puzzle-vaults",
+      "phase": "later"
+    },
+    {
+      "file": "content-guide",
+      "section": "谜题宝库（13 条）",
+      "listed_as": "base:vault_pedestal",
+      "ids": [
+        "base:vault_pedestal"
+      ],
+      "name": "奖励台",
+      "kind": "block",
+      "tier": null,
+      "role": "按所在区域阶段选择奖励袋等级",
+      "origin": "puzzle-vaults",
+      "phase": "later"
+    },
+    {
+      "file": "content-guide",
+      "section": "谜题宝库（13 条）",
+      "listed_as": "base:vault_wire_{straight,corner,tee,cross}",
+      "ids": [
+        "base:vault_wire_straight",
+        "base:vault_wire_corner",
+        "base:vault_wire_tee",
+        "base:vault_wire_cross"
+      ],
+      "name": "导线块 直线/转角/三通/十字",
+      "kind": "block",
+      "tier": null,
+      "role": "电路谜题可旋转的导线块",
+      "origin": "puzzle-vaults",
+      "phase": "later"
+    },
+    {
+      "file": "content-guide",
+      "section": "谜题宝库（13 条）",
+      "listed_as": "base:vault_source",
+      "ids": [
+        "base:vault_source"
+      ],
+      "name": "谜题电源",
+      "kind": "block",
+      "tier": null,
+      "role": "电路谜题的起点",
+      "origin": "puzzle-vaults",
+      "phase": "later"
+    },
+    {
+      "file": "content-guide",
+      "section": "谜题宝库（13 条）",
+      "listed_as": "base:vault_lamp",
+      "ids": [
+        "base:vault_lamp"
+      ],
+      "name": "谜题灯",
+      "kind": "block",
+      "tier": null,
+      "role": "电路谜题需全部连通的目标",
+      "origin": "puzzle-vaults",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "野外与可驯服生物（7 条）",
+      "listed_as": "base:fauna_boar",
+      "ids": [
+        "base:fauna_boar"
+      ],
+      "name": "野猪",
+      "kind": "entity",
+      "class": "combat",
+      "tier": "t0",
+      "role": "中立，掉落生皮与油脂",
+      "origin": "hostile-fauna",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "野外与可驯服生物（7 条）",
+      "listed_as": "base:fauna_sheep",
+      "ids": [
+        "base:fauna_sheep"
+      ],
+      "name": "绵羊",
+      "kind": "entity",
+      "class": "combat",
+      "tier": "t0",
+      "role": "中立，掉落羊毛",
+      "origin": "hostile-fauna",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "野外与可驯服生物（7 条）",
+      "listed_as": "base:fauna_hare",
+      "ids": [
+        "base:fauna_hare"
+      ],
+      "name": "野兔",
+      "kind": "entity",
+      "class": "combat",
+      "tier": "t0",
+      "role": "中立，掉落少量生皮与骨",
+      "origin": "hostile-fauna",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "野外与可驯服生物（7 条）",
+      "listed_as": "base:fauna_snow_elk",
+      "ids": [
+        "base:fauna_snow_elk"
+      ],
+      "name": "雪原驼鹿",
+      "kind": "entity",
+      "class": "combat",
+      "tier": "t1",
+      "role": "中立，守护霜苔丛（守护生物）",
+      "origin": "neutral-anger",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "野外与可驯服生物（7 条）",
+      "listed_as": "base:fauna_crystal_beetle",
+      "ids": [
+        "base:fauna_crystal_beetle"
+      ],
+      "name": "晶甲虫",
+      "kind": "entity",
+      "class": "combat",
+      "tier": "t2",
+      "role": "中立，守护红晶簇（守护生物）",
+      "origin": "neutral-anger",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "野外与可驯服生物（7 条）",
+      "listed_as": "base:fauna_vine_sloth",
+      "ids": [
+        "base:fauna_vine_sloth"
+      ],
+      "name": "藤树懒",
+      "kind": "entity",
+      "class": "combat",
+      "tier": "t2",
+      "role": "中立，守护树脂藤（守护生物）",
+      "origin": "neutral-anger",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "野外与可驯服生物（7 条）",
+      "listed_as": "base:fauna_work_hound",
+      "ids": [
+        "base:fauna_work_hound"
+      ],
+      "name": "工作犬",
+      "kind": "entity",
+      "class": "combat",
+      "tier": "t3",
+      "role": "可驯服，跟随玩家，警示附近敌人；G4 后期出现；驯服方式为连续 3 次喂油脂，不另做项圈与犬粮；8 格内有敌对生物时吠叫并在界面上提示方向，不攻击，不会死亡只会倒下 60 秒",
+      "origin": "hostile-fauna",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "敌对生物与变种（24 条）",
+      "listed_as": "base:mob_wanderer",
+      "ids": [
+        "base:mob_wanderer"
+      ],
+      "name": "游荡者",
+      "kind": "entity",
+      "class": "combat",
+      "tier": "t0",
+      "role": "夜晚地表近战，亮度不超过 3 时生成",
+      "origin": "hostile-fauna、night-darkness",
+      "phase": "first"
+    },
+    {
+      "file": "content-mobs",
+      "section": "敌对生物与变种（24 条）",
+      "listed_as": "base:mob_slinger",
+      "ids": [
+        "base:mob_slinger"
+      ],
+      "name": "投掷者",
+      "kind": "entity",
+      "class": "combat",
+      "tier": "t1",
+      "role": "地表远程，投掷石块",
+      "origin": "hostile-fauna",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "敌对生物与变种（24 条）",
+      "listed_as": "base:mob_crawler",
+      "ids": [
+        "base:mob_crawler"
+      ],
+      "name": "爬行者",
+      "kind": "entity",
+      "class": "combat",
+      "tier": "t1",
+      "role": "洞口与森林，速度中等的小型近战",
+      "origin": "hostile-fauna",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "敌对生物与变种（24 条）",
+      "listed_as": "base:mob_lurker",
+      "ids": [
+        "base:mob_lurker"
+      ],
+      "name": "潜伏者",
+      "kind": "entity",
+      "class": "combat",
+      "tier": "t2",
+      "role": "洞穴深处伏击型近战",
+      "origin": "hostile-fauna",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "敌对生物与变种（24 条）",
+      "listed_as": "base:mob_burrower",
+      "ids": [
+        "base:mob_burrower"
+      ],
+      "name": "掘洞者",
+      "kind": "entity",
+      "class": "combat",
+      "tier": "t2",
+      "role": "洞穴深处，只在暗处出现，不破坏方块",
+      "origin": "hostile-fauna",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "敌对生物与变种（24 条）",
+      "listed_as": "base:mob_glider",
+      "ids": [
+        "base:mob_glider"
+      ],
+      "name": "滑翔蝠",
+      "kind": "entity",
+      "class": "combat",
+      "tier": "t3",
+      "role": "深洞飞行敌人，群居",
+      "origin": "hostile-fauna",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "敌对生物与变种（24 条）",
+      "listed_as": "base:mob_wanderer_{leap,ranged,pack}",
+      "ids": [
+        "base:mob_wanderer_leap",
+        "base:mob_wanderer_ranged",
+        "base:mob_wanderer_pack"
+      ],
+      "name": "游荡者变种 跳跃/远程/群体",
+      "kind": "entity",
+      "class": "combat",
+      "tier": "t0–t2",
+      "role": "按区域群系配置",
+      "origin": "mob-variants",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "敌对生物与变种（24 条）",
+      "listed_as": "base:mob_slinger_{leap,dash,pack}",
+      "ids": [
+        "base:mob_slinger_leap",
+        "base:mob_slinger_dash",
+        "base:mob_slinger_pack"
+      ],
+      "name": "投掷者变种 跳跃/加速/群体",
+      "kind": "entity",
+      "class": "combat",
+      "tier": "t1–t3",
+      "role": "按区域群系配置",
+      "origin": "mob-variants",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "敌对生物与变种（24 条）",
+      "listed_as": "base:mob_crawler_{leap,dash,pack}",
+      "ids": [
+        "base:mob_crawler_leap",
+        "base:mob_crawler_dash",
+        "base:mob_crawler_pack"
+      ],
+      "name": "爬行者变种 跳跃/加速/群体",
+      "kind": "entity",
+      "class": "combat",
+      "tier": "t1–t3",
+      "role": "按区域群系配置",
+      "origin": "mob-variants",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "敌对生物与变种（24 条）",
+      "listed_as": "base:mob_lurker_{ranged,dash,pack}",
+      "ids": [
+        "base:mob_lurker_ranged",
+        "base:mob_lurker_dash",
+        "base:mob_lurker_pack"
+      ],
+      "name": "潜伏者变种 远程/加速/群体",
+      "kind": "entity",
+      "class": "combat",
+      "tier": "t2–t4",
+      "role": "按区域群系配置",
+      "origin": "mob-variants",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "敌对生物与变种（24 条）",
+      "listed_as": "base:mob_burrower_{leap,ranged,pack}",
+      "ids": [
+        "base:mob_burrower_leap",
+        "base:mob_burrower_ranged",
+        "base:mob_burrower_pack"
+      ],
+      "name": "掘洞者变种 跳跃/远程/群体",
+      "kind": "entity",
+      "class": "combat",
+      "tier": "t2–t4",
+      "role": "按区域群系配置",
+      "origin": "mob-variants",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "敌对生物与变种（24 条）",
+      "listed_as": "base:mob_glider_{ranged,dash,pack}",
+      "ids": [
+        "base:mob_glider_ranged",
+        "base:mob_glider_dash",
+        "base:mob_glider_pack"
+      ],
+      "name": "滑翔蝠变种 远程/加速/群体",
+      "kind": "entity",
+      "class": "combat",
+      "tier": "t3–t5",
+      "role": "按区域群系配置",
+      "origin": "mob-variants",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "精英词条、守护与掉落表（数据条目）（16 条）",
+      "listed_as": "base:affix_{sturdy,swift,heavy,regen,guard,fireproof}",
+      "ids": [
+        "base:affix_sturdy",
+        "base:affix_swift",
+        "base:affix_heavy",
+        "base:affix_regen",
+        "base:affix_guard",
+        "base:affix_fireproof"
+      ],
+      "name": "词条 坚固/迅捷/重击/再生/护卫/耐火",
+      "kind": "data",
+      "class": "combat",
+      "tier": null,
+      "role": "血量 ×2 / 移速 +30% / 伤害 +50% / 每秒回 1 点 / 召唤 2 个普通同类 / 免疫火焰",
+      "origin": "elite-mobs",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "精英词条、守护与掉落表（数据条目）（16 条）",
+      "listed_as": "base:elite_reward_{t1,t2,t3,t4}",
+      "ids": [
+        "base:elite_reward_t1",
+        "base:elite_reward_t2",
+        "base:elite_reward_t3",
+        "base:elite_reward_t4"
+      ],
+      "name": "精英奖励等级 {一至四}",
+      "kind": "data",
+      "class": "combat",
+      "tier": "t1–t4",
+      "role": "精英掉落一个同级奖励袋",
+      "origin": "elite-mobs",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "精英词条、守护与掉落表（数据条目）（16 条）",
+      "listed_as": "base:loot_table_mob_{surface,cave}",
+      "ids": [
+        "base:loot_table_mob_surface",
+        "base:loot_table_mob_cave"
+      ],
+      "name": "敌对生物掉落表 地表/洞穴",
+      "kind": "data",
+      "class": "combat",
+      "tier": null,
+      "role": "地表只掉骨与少量生皮，洞穴加甲壳或翼膜；条目均有非战斗来源；不含奖励袋，奖励袋只来自精英与宝库（补充）",
+      "origin": "hostile-fauna、elite-mobs",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "精英词条、守护与掉落表（数据条目）（16 条）",
+      "listed_as": "base:guard_link_frost_moss",
+      "ids": [
+        "base:guard_link_frost_moss"
+      ],
+      "name": "守护关系 霜苔丛 ← 雪原驼鹿",
+      "kind": "data",
+      "class": "combat",
+      "tier": null,
+      "role": "挖 base:specialty_frost_moss 时半径 16 格内守护生物转为敌对 60 秒，准星事先提示",
+      "origin": "neutral-anger",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "精英词条、守护与掉落表（数据条目）（16 条）",
+      "listed_as": "base:guard_link_red_crystal",
+      "ids": [
+        "base:guard_link_red_crystal"
+      ],
+      "name": "守护关系 红晶簇 ← 晶甲虫",
+      "kind": "data",
+      "class": "combat",
+      "tier": null,
+      "role": "挖 base:specialty_red_crystal 同上",
+      "origin": "neutral-anger",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "精英词条、守护与掉落表（数据条目）（16 条）",
+      "listed_as": "base:guard_link_resin_vine",
+      "ids": [
+        "base:guard_link_resin_vine"
+      ],
+      "name": "守护关系 树脂藤 ← 藤树懒",
+      "kind": "data",
+      "class": "combat",
+      "tier": null,
+      "role": "挖 base:specialty_resin_vine 同上，无爆炸反应",
+      "origin": "neutral-anger",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "基地防御与陷阱（6 条）",
+      "listed_as": "base:guard_turret_t1",
+      "ids": [
+        "base:guard_turret_t1"
+      ],
+      "name": "守卫塔",
+      "kind": "block",
+      "class": "combat",
+      "tier": "t1",
+      "role": "射程 16 格，每秒 1 次，每次 6 点伤害，每次耗 200 能量",
+      "origin": "base-turrets",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "基地防御与陷阱（6 条）",
+      "listed_as": "base:guard_turret_t2",
+      "ids": [
+        "base:guard_turret_t2"
+      ],
+      "name": "二级守卫塔",
+      "kind": "block",
+      "class": "combat",
+      "tier": "t2",
+      "role": "射程 24 格，每次 10 点伤害，每次耗 400 能量",
+      "origin": "base-turrets",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "基地防御与陷阱（6 条）",
+      "listed_as": "base:turret_range_overlay",
+      "ids": [
+        "base:turret_range_overlay"
+      ],
+      "name": "射程投影",
+      "kind": "data",
+      "class": "combat",
+      "tier": null,
+      "role": "放置时显示射程的地面投影（数据条目）",
+      "origin": "base-turrets",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "基地防御与陷阱（6 条）",
+      "listed_as": "base:mob_sensor",
+      "ids": [
+        "base:mob_sensor"
+      ],
+      "name": "生物探测器",
+      "kind": "block",
+      "class": "combat",
+      "tier": "t1",
+      "role": "24 格内出现敌对生物时输出信号，只认敌对不认玩家与中立，可接指示灯与警报器；不耗能量，信号持续到敌人离开（补充）",
+      "origin": "base-turrets、night-darkness",
+      "phase": "first"
+    },
+    {
+      "file": "content-mobs",
+      "section": "基地防御与陷阱（6 条）",
+      "listed_as": "base:alarm_siren",
+      "ids": [
+        "base:alarm_siren"
+      ],
+      "name": "警报器",
+      "kind": "block",
+      "class": "combat",
+      "tier": "t1",
+      "role": "收到信号发出响声与屏幕提示，范围 32 格；不影响生物行为（补充）",
+      "origin": "base-turrets",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "基地防御与陷阱（6 条）",
+      "listed_as": "base:snare_trap",
+      "ids": [
+        "base:snare_trap"
+      ],
+      "name": "捕兽夹",
+      "kind": "block",
+      "class": "combat",
+      "tier": "t0",
+      "role": "地面陷阱，敌对生物踩上受 4 点伤害并定身 3 秒，之后需用扳手重新张开；玩家与中立生物不触发（补充）",
+      "origin": "base-turrets",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "生物掉落物与掉落表（7 条）",
+      "listed_as": "base:wool",
+      "ids": [
+        "base:wool"
+      ],
+      "name": "羊毛",
+      "kind": "item",
+      "class": "combat",
+      "tier": "t0",
+      "role": "来自绵羊；非战斗来源：作物纤维纺线",
+      "origin": "hostile-fauna",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "生物掉落物与掉落表（7 条）",
+      "listed_as": "base:bone",
+      "ids": [
+        "base:bone"
+      ],
+      "name": "骨",
+      "kind": "item",
+      "class": "combat",
+      "tier": "t0",
+      "role": "来自野兔与敌对生物；非战斗来源：骨粉压制",
+      "origin": "hostile-fauna",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "生物掉落物与掉落表（7 条）",
+      "listed_as": "base:fat",
+      "ids": [
+        "base:fat"
+      ],
+      "name": "油脂",
+      "kind": "item",
+      "class": "combat",
+      "tier": "t0",
+      "role": "来自野猪；非战斗来源：作物压榨",
+      "origin": "hostile-fauna",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "生物掉落物与掉落表（7 条）",
+      "listed_as": "base:chitin",
+      "ids": [
+        "base:chitin"
+      ],
+      "name": "甲壳",
+      "kind": "item",
+      "class": "combat",
+      "tier": "t2",
+      "role": "来自晶甲虫与爬行者；非战斗来源：陶瓷与树脂压板；只用于装饰与普通合成，不是任何主线必需首件（补充）",
+      "origin": "hostile-fauna",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "生物掉落物与掉落表（7 条）",
+      "listed_as": "base:membrane",
+      "ids": [
+        "base:membrane"
+      ],
+      "name": "翼膜",
+      "kind": "item",
+      "class": "combat",
+      "tier": "t3",
+      "role": "来自滑翔蝠；非战斗来源：合成布；用于滑翔翼的备用布料（补充）",
+      "origin": "hostile-fauna、utility-blocks",
+      "phase": "later"
+    },
+    {
+      "file": "content-mobs",
+      "section": "生物掉落物与掉落表（7 条）",
+      "listed_as": "base:antler",
+      "ids": [
+        "base:antler"
+      ],
+      "name": "鹿角",
+      "kind": "item",
+      "class": "combat",
+      "tier": "t1",
+      "role": "来自雪原驼鹿（每个游戏日换角时在地上留下一对，不杀也能拾到）；非战斗来源：骨粉压制；装饰与工具握柄的骨材料替代（补充）",
+      "origin": "neutral-anger",
+      "phase": "later"
+    },
+    {
+      "file": "content-utility",
+      "section": "便利方块与小物件（10 条）",
+      "listed_as": "base:lift_pad",
+      "ids": [
+        "base:lift_pad"
+      ],
+      "name": "升降台",
+      "kind": "block",
+      "tier": "t1",
+      "role": "同一纵列、相隔不超过 32 格的两块之间，跳跃上行、潜行下行，瞬间到达",
+      "origin": "utility-blocks",
+      "phase": "later"
+    },
+    {
+      "file": "content-utility",
+      "section": "便利方块与小物件（10 条）",
+      "listed_as": "base:relic_chest",
+      "ids": [
+        "base:relic_chest"
+      ],
+      "name": "遗物箱",
+      "kind": "block",
+      "tier": null,
+      "role": "死亡时在死亡位置生成，存入背包物品；只有死者或队伍成员能开，不被爆炸破坏；一开始就生效，不用制作",
+      "origin": "utility-blocks",
+      "phase": "first"
+    },
+    {
+      "file": "content-utility",
+      "section": "便利方块与小物件（10 条）",
+      "listed_as": "base:glider",
+      "ids": [
+        "base:glider"
+      ],
+      "name": "滑翔翼",
+      "kind": "item",
+      "tier": "t1",
+      "role": "手持展开，下落每秒 2 格，水平每秒 8 格",
+      "origin": "utility-blocks",
+      "phase": "later"
+    },
+    {
+      "file": "content-utility",
+      "section": "便利方块与小物件（10 条）",
+      "listed_as": "base:wrench",
+      "ids": [
+        "base:wrench"
+      ],
+      "name": "扳手",
+      "kind": "item",
+      "tier": "t1",
+      "role": "右键旋转，潜行右键预览拆卸并重新检查目标身份、版本与权限；拆下的设备保留六面设置",
+      "origin": "misc-gadgets",
+      "phase": "later"
+    },
+    {
+      "file": "content-utility",
+      "section": "便利方块与小物件（10 条）",
+      "listed_as": "base:drop_collector",
+      "ids": [
+        "base:drop_collector"
+      ],
+      "name": "掉落收集器",
+      "kind": "block",
+      "tier": "t1",
+      "role": "把 5×5×3 范围内的掉落物吸入内置 9 格仓库，可被物流抽取，不耗电",
+      "origin": "misc-gadgets",
+      "phase": "later"
+    },
+    {
+      "file": "content-utility",
+      "section": "便利方块与小物件（10 条）",
+      "listed_as": "base:campfire",
+      "ids": [
+        "base:campfire"
+      ],
+      "name": "营火",
+      "kind": "block",
+      "class": "wear",
+      "tier": "t0",
+      "role": "野外营地点光源，亮度 12，木柴烧 8 分钟，半径 8 格内敌对生物不生成；与睡袋、远行背囊组成营地，不改变重生点，也不做烹饪（补充）",
+      "origin": "night-darkness、field-bedroll",
+      "phase": "first"
+    },
+    {
+      "file": "content-utility",
+      "section": "便利方块与小物件（10 条）",
+      "listed_as": "base:sponge",
+      "ids": [
+        "base:sponge"
+      ],
+      "name": "海绵",
+      "kind": "block",
+      "tier": "t0",
+      "role": "放下后吸走半径 4 格内的水源块，吸满变湿海绵，在熔炉里烘干复用；施工排水用（补充）",
+      "origin": "utility-blocks",
+      "phase": "later"
+    },
+    {
+      "file": "content-utility",
+      "section": "便利方块与小物件（10 条）",
+      "listed_as": "base:bounce_pad",
+      "ids": [
+        "base:bounce_pad"
+      ],
+      "name": "弹跳垫",
+      "kind": "block",
+      "tier": "t1",
+      "role": "落上去不受坠落伤害并弹起 6 格，潜行穿过；不改变水平速度（补充）",
+      "origin": "utility-blocks",
+      "phase": "later"
+    },
+    {
+      "file": "content-utility",
+      "section": "地图、路标与领地（5 条，另 1 条首版不做）",
+      "listed_as": "base:map_chart",
+      "ids": [
+        "base:map_chart"
+      ],
+      "name": "地图",
+      "kind": "item",
+      "tier": "t0",
+      "role": "手持展开地图界面，按区块缓存颜色与高度",
+      "origin": "map-waypoints",
+      "phase": "first"
+    },
+    {
+      "file": "content-utility",
+      "section": "地图、路标与领地（5 条，另 1 条首版不做）",
+      "listed_as": "base:compass",
+      "ids": [
+        "base:compass"
+      ],
+      "name": "指南针",
+      "kind": "item",
+      "tier": "t0",
+      "role": "指向出生点或选定路标",
+      "origin": "map-waypoints",
+      "phase": "first"
+    },
+    {
+      "file": "content-utility",
+      "section": "地图、路标与领地（5 条，另 1 条首版不做）",
+      "listed_as": "base:waypoint_beacon",
+      "ids": [
+        "base:waypoint_beacon"
+      ],
+      "name": "路标光柱",
+      "kind": "block",
+      "tier": "t0",
+      "role": "手动路标的世界显示，可关闭；也可设为队伍可见",
+      "origin": "map-waypoints",
+      "phase": "first"
+    },
+    {
+      "file": "content-utility",
+      "section": "地图、路标与领地（5 条，另 1 条首版不做）",
+      "listed_as": "base:home_anchor",
+      "ids": [
+        "base:home_anchor"
+      ],
+      "name": "家标记",
+      "kind": "block",
+      "class": "claims",
+      "tier": "t0",
+      "role": "设置回家点的方块，每名玩家 1 个，回家需 10 秒不受伤的引导，冷却 10 分钟",
+      "origin": "claims-and-homes",
+      "phase": "later"
+    },
+    {
+      "file": "content-utility",
+      "section": "地图、路标与领地（5 条，另 1 条首版不做）",
+      "listed_as": "base:claim_boundary",
+      "ids": [
+        "base:claim_boundary"
+      ],
+      "name": "领地界碑",
+      "kind": "block",
+      "class": "claims",
+      "tier": "t0",
+      "role": "在地图界面圈地后显示区块边界的标记（补充），基础 16 区块，队伍共享额度；可放置的边界光柱，被圈区域内不能放置他人的界碑",
+      "origin": "claims-and-homes",
+      "phase": "later"
+    },
+    {
+      "file": "content-utility",
+      "section": "地图、路标与领地（5 条，另 1 条首版不做）",
+      "listed_as": "base:team_banner",
+      "ids": [
+        "base:team_banner"
+      ],
+      "name": "队伍旗（首版不做）",
+      "kind": "block",
+      "class": "claims",
+      "tier": "t0",
+      "role": "加入或建立队伍的标志物；改为在队伍面板操作，不做物品",
+      "origin": "claims-and-homes",
+      "phase": "skip",
+      "skip_reason": "cd5"
+    },
+    {
+      "file": "content-utility",
+      "section": "图层与权限（数据条目）（9 条）",
+      "listed_as": "base:layer_{ore,device,claim,deathpoint,cave,team}",
+      "ids": [
+        "base:layer_ore",
+        "base:layer_device",
+        "base:layer_claim",
+        "base:layer_deathpoint",
+        "base:layer_cave",
+        "base:layer_team"
+      ],
+      "name": "地图图层 矿脉/设备/领地/死亡点/洞穴/队友",
+      "kind": "data",
+      "tier": "G1/I2",
+      "role": "矿脉只显示已探测到的矿床；设备图层异常标红；死亡点自动记最近 3 次；洞穴层按高度切片显示已走过的洞道；队友层显示在线队友的位置与朝向，离线不显示（后两项补充）",
+      "origin": "map-waypoints",
+      "phase": "first"
+    },
+    {
+      "file": "content-utility",
+      "section": "图层与权限（数据条目）（9 条）",
+      "listed_as": "base:perm_{member,guest,other}",
+      "ids": [
+        "base:perm_member",
+        "base:perm_guest",
+        "base:perm_other"
+      ],
+      "name": "权限档 成员/访客/其他",
+      "kind": "data",
+      "class": "claims",
+      "tier": null,
+      "role": "成员全部权限，访客开门与用公共终端，其他只能看",
+      "origin": "claims-and-homes",
+      "phase": "later"
+    }
+  ]
+}

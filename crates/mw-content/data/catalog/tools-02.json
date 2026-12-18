@@ -1,0 +1,1480 @@
+{
+  "catalog": "tools",
+  "batch": 2,
+  "sources": [
+    "docs/design/tools/content-equipment.md",
+    "docs/design/tools/content-extra-build.md",
+    "docs/design/tools/content-extra-gear.md"
+  ],
+  "entries": [
+    {
+      "file": "content-equipment",
+      "section": "整件工具与武器（10 条）",
+      "listed_as": "base:tool_pickaxe",
+      "ids": [
+        "base:tool_pickaxe"
+      ],
+      "name": "镐",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t0–t5",
+      "role": "挖石与矿，硬度等级决定可挖范围",
+      "origin": "modular-tools、tool-mastery",
+      "phase": "first"
+    },
+    {
+      "file": "content-equipment",
+      "section": "整件工具与武器（10 条）",
+      "listed_as": "base:tool_axe",
+      "ids": [
+        "base:tool_axe"
+      ],
+      "name": "斧",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t0–t5",
+      "role": "砍树、拆木质方块",
+      "origin": "modular-tools",
+      "phase": "first"
+    },
+    {
+      "file": "content-equipment",
+      "section": "整件工具与武器（10 条）",
+      "listed_as": "base:tool_shovel",
+      "ids": [
+        "base:tool_shovel"
+      ],
+      "name": "锹",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t0–t5",
+      "role": "挖土、沙、砾",
+      "origin": "modular-tools",
+      "phase": "first"
+    },
+    {
+      "file": "content-equipment",
+      "section": "整件工具与武器（10 条）",
+      "listed_as": "base:tool_hammer",
+      "ids": [
+        "base:tool_hammer"
+      ],
+      "name": "锤",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t0–t5",
+      "role": "敲碎岩石；兼作框架方块的朝向切换工具",
+      "origin": "modular-tools、frame-blocks",
+      "phase": "first"
+    },
+    {
+      "file": "content-equipment",
+      "section": "整件工具与武器（10 条）",
+      "listed_as": "base:tool_knife",
+      "ids": [
+        "base:tool_knife"
+      ],
+      "name": "刀",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t0–t5",
+      "role": "割取与近战，伤害低、速度快",
+      "origin": "modular-tools",
+      "phase": "first"
+    },
+    {
+      "file": "content-equipment",
+      "section": "整件工具与武器（10 条）",
+      "listed_as": "base:tool_sword",
+      "ids": [
+        "base:tool_sword"
+      ],
+      "name": "剑",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t0–t5",
+      "role": "近战主武器，锋利特性加伤害（补充：原稿只写“攻击伤害”，需一种正式武器形状）",
+      "origin": "tool-material-traits",
+      "phase": "later"
+    },
+    {
+      "file": "content-equipment",
+      "section": "整件工具与武器（10 条）",
+      "listed_as": "base:tool_spear",
+      "ids": [
+        "base:tool_spear"
+      ],
+      "name": "矛",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t0–t5",
+      "role": "近战长距，打击范围多半格（补充）",
+      "origin": "tool-material-traits",
+      "phase": "later"
+    },
+    {
+      "file": "content-equipment",
+      "section": "整件工具与武器（10 条）",
+      "listed_as": "base:blowtorch",
+      "ids": [
+        "base:blowtorch"
+      ],
+      "name": "喷灯",
+      "kind": "item",
+      "class": "wear",
+      "tier": "t2",
+      "role": "手持燃料工具，燃料可直接取自远行背囊的燃油罐",
+      "origin": "expedition-pack",
+      "phase": "later"
+    },
+    {
+      "file": "content-equipment",
+      "section": "整件工具与武器（10 条）",
+      "listed_as": "base:repair_kit",
+      "ids": [
+        "base:repair_kit"
+      ],
+      "name": "野外修补包",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t1",
+      "role": "一次性消耗品，手持使用恢复当前工具 25% 耐久，每把工具每游戏日限 3 次；不能替代修复台拆装（补充）",
+      "origin": "modular-tools",
+      "phase": "first"
+    },
+    {
+      "file": "content-equipment",
+      "section": "整件工具与武器（10 条）",
+      "listed_as": "base:training_dummy",
+      "ids": [
+        "base:training_dummy"
+      ],
+      "name": "训练木桩",
+      "kind": "block",
+      "class": "gear",
+      "tier": "t0",
+      "role": "放置后挨打显示每次伤害与每秒伤害，不掉血不反击；用来比较材料、特性与改装的实际效果（补充）",
+      "origin": "tool-material-traits、tool-extra-slots",
+      "phase": "later"
+    },
+    {
+      "file": "content-equipment",
+      "section": "首版不做（4 条）",
+      "listed_as": "base:bow",
+      "ids": [
+        "base:bow"
+      ],
+      "name": "弓（首版不做）",
+      "kind": "item",
+      "class": "combat",
+      "tier": "t1",
+      "role": "远程武器，耐久与握柄相同规则",
+      "origin": "dual-wield-combat",
+      "phase": "skip",
+      "skip_reason": "cd5"
+    },
+    {
+      "file": "content-equipment",
+      "section": "首版不做（4 条）",
+      "listed_as": "base:arrow_{flint,bronze,steel}",
+      "ids": [
+        "base:arrow_flint",
+        "base:arrow_bronze",
+        "base:arrow_steel"
+      ],
+      "name": "{材料}箭（首版不做）",
+      "kind": "item",
+      "class": "combat",
+      "tier": "t1–t3",
+      "role": "弓的弹药，随材料提高伤害",
+      "origin": "dual-wield-combat",
+      "phase": "skip",
+      "skip_reason": "cd5"
+    },
+    {
+      "file": "content-equipment",
+      "section": "制作与维护设备（7 条）",
+      "listed_as": "base:workbench",
+      "ids": [
+        "base:workbench"
+      ],
+      "name": "工作台（已有）",
+      "kind": "block",
+      "class": "gear",
+      "tier": "t0",
+      "role": "3×3 手工制作，损坏工具的修复也在此完成",
+      "origin": "modular-tools",
+      "phase": "first",
+      "existing": [
+        "base:workbench"
+      ],
+      "owner": "industry"
+    },
+    {
+      "file": "content-equipment",
+      "section": "制作与维护设备（7 条）",
+      "listed_as": "base:carving_bench",
+      "ids": [
+        "base:carving_bench"
+      ],
+      "name": "刻模台",
+      "kind": "block",
+      "class": "gear",
+      "tier": "t0",
+      "role": "用纸样把木、燧石、骨直接成形为部件，不需要熔炼",
+      "origin": "modular-tools",
+      "phase": "first"
+    },
+    {
+      "file": "content-equipment",
+      "section": "制作与维护设备（7 条）",
+      "listed_as": "base:melt_pool",
+      "ids": [
+        "base:melt_pool"
+      ],
+      "name": "熔炼池",
+      "kind": "block",
+      "class": "gear",
+      "tier": "t1",
+      "role": "只熔化，不加产量；每种液体单独计量，按微份记账",
+      "origin": "modular-tools",
+      "phase": "first"
+    },
+    {
+      "file": "content-equipment",
+      "section": "制作与维护设备（7 条）",
+      "listed_as": "base:casting_table",
+      "ids": [
+        "base:casting_table"
+      ],
+      "name": "浇铸台",
+      "kind": "block",
+      "class": "gear",
+      "tier": "t1",
+      "role": "把熔池里的液体浇入部件模，整份扣除，不足一个部件不开浇",
+      "origin": "modular-tools",
+      "phase": "first"
+    },
+    {
+      "file": "content-equipment",
+      "section": "制作与维护设备（7 条）",
+      "listed_as": "base:repair_bench",
+      "ids": [
+        "base:repair_bench"
+      ],
+      "name": "修复台",
+      "kind": "block",
+      "class": "gear",
+      "tier": "t1",
+      "role": "拆下改装件并返还一半材料，也可批量修复",
+      "origin": "modular-tools、tool-extra-slots",
+      "phase": "first"
+    },
+    {
+      "file": "content-equipment",
+      "section": "制作与维护设备（7 条）",
+      "listed_as": "base:mod_bench",
+      "ids": [
+        "base:mod_bench"
+      ],
+      "name": "改装台",
+      "kind": "block",
+      "class": "gear",
+      "tier": "t3",
+      "role": "消耗 1 个精密改装套件，60 秒为工具加 1 个改装槽，每把工具限一次，需供电",
+      "origin": "tool-extra-slots",
+      "phase": "later"
+    },
+    {
+      "file": "content-equipment",
+      "section": "制作与维护设备（7 条）",
+      "listed_as": "base:precision_kit",
+      "ids": [
+        "base:precision_kit"
+      ],
+      "name": "精密改装套件",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t3",
+      "role": "改装台的消耗品，三级产线可订单生产",
+      "origin": "tool-extra-slots",
+      "phase": "later"
+    },
+    {
+      "file": "content-equipment",
+      "section": "改装件（7 条）",
+      "listed_as": "base:mod_haste_{1,2,3}",
+      "ids": [
+        "base:mod_haste_1",
+        "base:mod_haste_2",
+        "base:mod_haste_3"
+      ],
+      "name": "加速改装件 {1,2,3} 型",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t1–t3",
+      "role": "效率 +10% / +20% / +30%，同类取上限",
+      "origin": "modular-tools",
+      "phase": "first"
+    },
+    {
+      "file": "content-equipment",
+      "section": "改装件（7 条）",
+      "listed_as": "base:mod_reinforce_{1,2,3}",
+      "ids": [
+        "base:mod_reinforce_1",
+        "base:mod_reinforce_2",
+        "base:mod_reinforce_3"
+      ],
+      "name": "加固改装件 {1,2,3} 型",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t1–t3",
+      "role": "耐久 +20% / +35% / +50%，同类取上限",
+      "origin": "modular-tools",
+      "phase": "first"
+    },
+    {
+      "file": "content-equipment",
+      "section": "改装件（7 条）",
+      "listed_as": "base:mod_timber",
+      "ids": [
+        "base:mod_timber"
+      ],
+      "name": "伐木改装件",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "仅斧；砍倒一棵树时整棵相连原木一次完成（上限 64 块，每块仍耗耐久；只算同一棵树，不连锁到别的树）（补充）",
+      "origin": "modular-tools",
+      "phase": "first"
+    },
+    {
+      "file": "content-equipment",
+      "section": "特性与等级（数据条目）（9 条）",
+      "listed_as": "base:trait_{tough,light,conductive,regen,keen}",
+      "ids": [
+        "base:trait_tough",
+        "base:trait_light",
+        "base:trait_conductive",
+        "base:trait_regen",
+        "base:trait_keen"
+      ],
+      "name": "特性 坚韧/轻巧/导热/自愈/锋利",
+      "kind": "data",
+      "class": "gear",
+      "tier": null,
+      "role": "坚韧：每 4 次耗耐久只扣 3 次；轻巧：效率 +1；导热：矿石直接掉落熔炼产物；自愈：每 60 秒回 1 点；锋利：攻击 +2",
+      "origin": "tool-material-traits",
+      "phase": "later"
+    },
+    {
+      "file": "content-equipment",
+      "section": "特性与等级（数据条目）（9 条）",
+      "listed_as": "base:mastery_level_{2,3,4,5}",
+      "ids": [
+        "base:mastery_level_2",
+        "base:mastery_level_3",
+        "base:mastery_level_4",
+        "base:mastery_level_5"
+      ],
+      "name": "熟练度 2 至 5 级奖励",
+      "kind": "data",
+      "class": "gear",
+      "tier": null,
+      "role": "2 级槽 +1，3 级效率 +10%，4 级槽 +1，5 级淬炼（硬度等级 +1，仅一次）",
+      "origin": "tool-mastery",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "区域建造器、延展杖与蓝图（补充 15 条）",
+      "listed_as": "base:area_upgrade_blank",
+      "ids": [
+        "base:area_upgrade_blank"
+      ],
+      "name": "空白升级件",
+      "kind": "item",
+      "tier": "t3",
+      "role": "区域建造器的升级件底料，与目标升级同合成；每台最多装 2 件（补充）",
+      "origin": "area-builder",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "区域建造器、延展杖与蓝图（补充 15 条）",
+      "listed_as": "base:area_upgrade_rate",
+      "ids": [
+        "base:area_upgrade_rate"
+      ],
+      "name": "增速升级件",
+      "kind": "item",
+      "tier": "t4",
+      "role": "每秒放置速率翻倍，耗电不变（单块耗能不变，总耗电随速率提高）（补充）",
+      "origin": "area-builder",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "区域建造器、延展杖与蓝图（补充 15 条）",
+      "listed_as": "base:area_upgrade_saving",
+      "ids": [
+        "base:area_upgrade_saving"
+      ],
+      "name": "节能升级件",
+      "kind": "item",
+      "tier": "t4",
+      "role": "每块耗能减半，两件增速与节能互不冲突（补充）",
+      "origin": "area-builder",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "区域建造器、延展杖与蓝图（补充 15 条）",
+      "listed_as": "base:area_link",
+      "ids": [
+        "base:area_link"
+      ],
+      "name": "取料接口件",
+      "kind": "item",
+      "tier": "t3",
+      "role": "让区域建造器连接联网存储取料与退料；不装时只用背包（补充）",
+      "origin": "area-builder",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "区域建造器、延展杖与蓝图（补充 15 条）",
+      "listed_as": "base:ui_area_mode_move",
+      "ids": [
+        "base:ui_area_mode_move"
+      ],
+      "name": "区域建造器移动模式",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：把选区整体搬到另一处，原处同步清除、新处同步放置，两侧都计入撤销与能量",
+      "origin": "area-builder",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "区域建造器、延展杖与蓝图（补充 15 条）",
+      "listed_as": "base:ui_area_mode_route",
+      "ids": [
+        "base:ui_area_mode_route"
+      ],
+      "name": "区域建造器铺线模式",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：沿选定路径铺设线缆、管道、导轨，转角自动取合适形状，缺料时停在当前位置",
+      "origin": "area-builder",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "区域建造器、延展杖与蓝图（补充 15 条）",
+      "listed_as": "base:ui_wand_axis_lock",
+      "ids": [
+        "base:ui_wand_axis_lock"
+      ],
+      "name": "延展杖轴向锁定",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：锁定南北、东西、水平或竖直方向，避免一次铺到不想要的面",
+      "origin": "builder-wand",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "区域建造器、延展杖与蓝图（补充 15 条）",
+      "listed_as": "base:ui_wand_fluid_mode",
+      "ids": [
+        "base:ui_wand_fluid_mode"
+      ],
+      "name": "延展杖流体模式",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：切换“遇流体停止”与“穿过流体”两种；穿过时只放置在静止的水面下方",
+      "origin": "builder-wand",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "区域建造器、延展杖与蓝图（补充 15 条）",
+      "listed_as": "base:ui_wand_undo",
+      "ids": [
+        "base:ui_wand_undo"
+      ],
+      "name": "延展杖撤销",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：撤销最近一次放置，返还材料；联机时只撤销自己的放置",
+      "origin": "builder-wand",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "区域建造器、延展杖与蓝图（补充 15 条）",
+      "listed_as": "base:ui_blueprint_transform",
+      "ids": [
+        "base:ui_blueprint_transform"
+      ],
+      "name": "蓝图旋转与翻转",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：投影时可按 90 度旋转、左右翻转、整体平移，机器朝向跟着换算",
+      "origin": "blueprint-projection",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "区域建造器、延展杖与蓝图（补充 15 条）",
+      "listed_as": "base:ui_blueprint_materials",
+      "ids": [
+        "base:ui_blueprint_materials"
+      ],
+      "name": "蓝图材料清单",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：按“需要 / 已放置 / 背包中有 / 仓库中有”四列列出，可导出为采购清单交给配方查询",
+      "origin": "blueprint-projection",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "区域建造器、延展杖与蓝图（补充 15 条）",
+      "listed_as": "base:ui_blueprint_selection",
+      "ids": [
+        "base:ui_blueprint_selection"
+      ],
+      "name": "蓝图选区保存",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：用两个标记框选，带名称保存为蓝图，可覆盖或另存",
+      "origin": "blueprint-projection",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "区域建造器、延展杖与蓝图（补充 15 条）",
+      "listed_as": "base:ui_blueprint_unload",
+      "ids": [
+        "base:ui_blueprint_unload"
+      ],
+      "name": "蓝图卸载",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：卸载当前投影并保留位置记录，下次加载可回到同一处",
+      "origin": "blueprint-projection",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "区域建造器、延展杖与蓝图（补充 15 条）",
+      "listed_as": "base:ui_blueprint_showhide",
+      "ids": [
+        "base:ui_blueprint_showhide"
+      ],
+      "name": "蓝图显隐与透明度",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：投影的显隐、透明度与高亮缺失方块三项设置，保存在本地不改世界",
+      "origin": "blueprint-projection",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "区域建造器、延展杖与蓝图（补充 15 条）",
+      "listed_as": "base:surveyor_stake",
+      "ids": [
+        "base:surveyor_stake"
+      ],
+      "name": "测绘桩",
+      "kind": "block",
+      "tier": "t0",
+      "role": "地面小桩，用于标出区域边角；两桩之间显示虚线框，可直接作为区域建造器与蓝图的选区（补充）",
+      "origin": "area-builder、blueprint-projection",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "方块外观与基础建材（补充 42 条）",
+      "listed_as": "base:metal_block",
+      "ids": [
+        "base:metal_block"
+      ],
+      "name": "金属块",
+      "kind": "block",
+      "tier": "t2",
+      "role": "新增的金属基础建材，工业风格的底，挖下后回到基础块（补充）",
+      "origin": "block-variants",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "方块外观与基础建材（补充 42 条）",
+      "listed_as": "base:marble",
+      "ids": [
+        "base:marble"
+      ],
+      "name": "大理石",
+      "kind": "block",
+      "tier": "t2",
+      "role": "新增的浅色石材基础建材，由石材类加工产出（补充）",
+      "origin": "block-variants",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "方块外观与基础建材（补充 42 条）",
+      "listed_as": "base:look_metal_{plate,rivet,grate,vent,ribbed,diamond}",
+      "ids": [
+        "base:look_metal_plate",
+        "base:look_metal_rivet",
+        "base:look_metal_grate",
+        "base:look_metal_vent",
+        "base:look_metal_ribbed",
+        "base:look_metal_diamond"
+      ],
+      "name": "金属外观 平板/铆钉/格栅/通风/肋条/菱纹",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目，共 6 条",
+      "origin": "block-variants",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "方块外观与基础建材（补充 42 条）",
+      "listed_as": "base:look_marble_{polished,brick,pillar,tile,carved}",
+      "ids": [
+        "base:look_marble_polished",
+        "base:look_marble_brick",
+        "base:look_marble_pillar",
+        "base:look_marble_tile",
+        "base:look_marble_carved"
+      ],
+      "name": "大理石外观 磨光/砖/柱/瓷/雕花",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目，共 5 条",
+      "origin": "block-variants",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "方块外观与基础建材（补充 42 条）",
+      "listed_as": "base:look_sand_{smooth,brick,pillar,carved}",
+      "ids": [
+        "base:look_sand_smooth",
+        "base:look_sand_brick",
+        "base:look_sand_pillar",
+        "base:look_sand_carved"
+      ],
+      "name": "沙石外观 平滑/砖/柱/雕花",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目，共 4 条，底为已有沙块",
+      "origin": "block-variants",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "方块外观与基础建材（补充 42 条）",
+      "listed_as": "base:look_dirt_{packed,brick,tile}",
+      "ids": [
+        "base:look_dirt_packed",
+        "base:look_dirt_brick",
+        "base:look_dirt_tile"
+      ],
+      "name": "泥土外观 夯实/土砖/铺地",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目，共 3 条，底为已有泥土块",
+      "origin": "block-variants",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "方块外观与基础建材（补充 42 条）",
+      "listed_as": "base:look_stone_{pitted,fluted,runic,inlay}",
+      "ids": [
+        "base:look_stone_pitted",
+        "base:look_stone_fluted",
+        "base:look_stone_runic",
+        "base:look_stone_inlay"
+      ],
+      "name": "石头外观 蜂窝/槽纹/符文/镶嵌",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目，共 4 条，补入已有石头外观组",
+      "origin": "block-variants",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "方块外观与基础建材（补充 42 条）",
+      "listed_as": "base:glow_brush",
+      "ids": [
+        "base:glow_brush"
+      ],
+      "name": "荧光刷",
+      "kind": "item",
+      "class": "wear",
+      "tier": "t2",
+      "role": "给方块涂上“发光”属性，亮度 6，只改亮度，不带颜色；用刮刀去掉",
+      "origin": "block-variants、floodlights",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "方块外观与基础建材（补充 42 条）",
+      "listed_as": "base:frame_layer",
+      "ids": [
+        "base:frame_layer"
+      ],
+      "name": "分层方块",
+      "kind": "block",
+      "tier": "t0",
+      "role": "框架方块的一种：1 至 8 层可调厚度，右键层数加一，贴面规则同框架",
+      "origin": "frame-blocks",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "方块外观与基础建材（补充 42 条）",
+      "listed_as": "base:frame_tool",
+      "ids": [
+        "base:frame_tool"
+      ],
+      "name": "框架槌",
+      "kind": "item",
+      "tier": "t0",
+      "role": "在框架上切换形态、拆下贴面、复制贴面；一件工具覆盖所有框架操作",
+      "origin": "frame-blocks",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "方块外观与基础建材（补充 42 条）",
+      "listed_as": "base:frame_overlay_{snow,vine,moss}",
+      "ids": [
+        "base:frame_overlay_snow",
+        "base:frame_overlay_vine",
+        "base:frame_overlay_moss"
+      ],
+      "name": "覆面 雪/藤/苔",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目，共 3 条：框架顶面可叠的覆盖，不改变物理属性",
+      "origin": "frame-blocks",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "方块外观与基础建材（补充 42 条）",
+      "listed_as": "base:safe",
+      "ids": [
+        "base:safe"
+      ],
+      "name": "保险箱",
+      "kind": "block",
+      "class": "claims",
+      "tier": "t2",
+      "role": "27 格并自带锁，有“只进、只出、禁自动化”三档自动化开关；所有者与队伍成员可开（补充）",
+      "origin": "utility-blocks、claims-and-homes",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "方块外观与基础建材（补充 42 条）",
+      "listed_as": "base:picture_frame",
+      "ids": [
+        "base:picture_frame"
+      ],
+      "name": "画框",
+      "kind": "block",
+      "tier": "t0",
+      "role": "嵌入固定图案或一张地图，5 种边框外观，墙面与立面都能挂",
+      "origin": "display-furniture",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "方块外观与基础建材（补充 42 条）",
+      "listed_as": "base:map_frame",
+      "ids": [
+        "base:map_frame"
+      ],
+      "name": "地图框",
+      "kind": "block",
+      "tier": "t1",
+      "role": "挂上地图后自动随探索更新，不用手持；整面墙拼成总览",
+      "origin": "display-furniture、map-waypoints",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "方块外观与基础建材（补充 42 条）",
+      "listed_as": "base:curtain",
+      "ids": [
+        "base:curtain"
+      ],
+      "name": "布帘",
+      "kind": "block",
+      "tier": "t0",
+      "role": "可染 8 色，右键开合；开合不影响视线以外的物理（补充）",
+      "origin": "animated-doors",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "方块外观与基础建材（补充 42 条）",
+      "listed_as": "base:clock_block",
+      "ids": [
+        "base:clock_block"
+      ],
+      "name": "定时器",
+      "kind": "block",
+      "tier": "t1",
+      "role": "每隔设定秒数输出一次脉冲或持续信号；可选 1 至 600 秒（补充）",
+      "origin": "animated-doors、drawbridge",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "方块外观与基础建材（补充 42 条）",
+      "listed_as": "base:desk_bell",
+      "ids": [
+        "base:desk_bell"
+      ],
+      "name": "门铃",
+      "kind": "block",
+      "tier": "t0",
+      "role": "按一下发出声响并输出短脉冲，用于宝库与基地门口（补充）",
+      "origin": "utility-blocks",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "方块外观与基础建材（补充 42 条）",
+      "listed_as": "base:target_block",
+      "ids": [
+        "base:target_block"
+      ],
+      "name": "靶块",
+      "kind": "block",
+      "tier": "t0",
+      "role": "被击中输出信号并显示命中次数；用于训练与机关（补充）",
+      "origin": "misc-gadgets",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "方块外观与基础建材（补充 42 条）",
+      "listed_as": "base:ui_plate_trigger",
+      "ids": [
+        "base:ui_plate_trigger"
+      ],
+      "name": "压力板触发对象",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：压力板可选“只认玩家 / 只认敌对 / 只认动物 / 全部”",
+      "origin": "animated-doors",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "方块外观与基础建材（补充 42 条）",
+      "listed_as": "base:look_concrete_{asphalt,paving}",
+      "ids": [
+        "base:look_concrete_asphalt",
+        "base:look_concrete_paving"
+      ],
+      "name": "混凝土外观 沥青/铺路",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目，共 2 条：路面外观，用于路与停车区（补充）",
+      "origin": "block-variants",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "方块外观与基础建材（补充 42 条）",
+      "listed_as": "base:look_glass_paneled",
+      "ids": [
+        "base:look_glass_paneled"
+      ],
+      "name": "玻璃外观 窗格",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：补入已有玻璃外观组，共 1 条",
+      "origin": "block-variants",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "方块外观与基础建材（补充 42 条）",
+      "listed_as": "base:look_planks_tiled",
+      "ids": [
+        "base:look_planks_tiled"
+      ],
+      "name": "木板外观 方格",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：补入已有木板外观组，共 1 条",
+      "origin": "block-variants",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "信号、感应与门（补充 14 条）",
+      "listed_as": "base:daylight_sensor",
+      "ids": [
+        "base:daylight_sensor"
+      ],
+      "name": "日照传感器",
+      "kind": "block",
+      "class": "wear",
+      "tier": "t1",
+      "role": "白天输出信号，夜晚相反，可翻转；用于夜间自动亮灯（补充）",
+      "origin": "night-darkness、floodlights",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "信号、感应与门（补充 14 条）",
+      "listed_as": "base:moon_sensor",
+      "ids": [
+        "base:moon_sensor"
+      ],
+      "name": "月相传感器",
+      "kind": "block",
+      "class": "wear",
+      "tier": "t2",
+      "role": "按月相输出 1 至 8 档强度信号，夜间灯光与守卫联动（补充）",
+      "origin": "night-darkness",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "信号、感应与门（补充 14 条）",
+      "listed_as": "base:player_sensor",
+      "ids": [
+        "base:player_sensor"
+      ],
+      "name": "玩家感应器",
+      "kind": "block",
+      "class": "claims",
+      "tier": "t1",
+      "role": "半径内有玩家时输出信号，可限定队伍成员；自动门的触发源（补充）",
+      "origin": "animated-doors、claims-and-homes",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "信号、感应与门（补充 14 条）",
+      "listed_as": "base:wireless_lever",
+      "ids": [
+        "base:wireless_lever"
+      ],
+      "name": "无线拉杆",
+      "kind": "block",
+      "tier": "t3",
+      "role": "与同一领地内一根配对拉杆同步状态，免去走线（补充）",
+      "origin": "animated-doors",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "信号、感应与门（补充 14 条）",
+      "listed_as": "base:phase_frame",
+      "ids": [
+        "base:phase_frame"
+      ],
+      "name": "隐现框",
+      "kind": "block",
+      "tier": "t3",
+      "role": "收到信号时变为可穿过的透明态，信号撤去恢复；用于机关门与宝库隔墙（补充）",
+      "origin": "animated-doors、puzzle-vaults",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "信号、感应与门（补充 14 条）",
+      "listed_as": "base:door_bars",
+      "ids": [
+        "base:door_bars"
+      ],
+      "name": "栅栏门",
+      "kind": "block",
+      "tier": "t2",
+      "role": "钢制栅栏门，隔开但不挡视线，可上锁（补充）",
+      "origin": "animated-doors",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "信号、感应与门（补充 14 条）",
+      "listed_as": "base:door_saloon",
+      "ids": [
+        "base:door_saloon"
+      ],
+      "name": "摆门",
+      "kind": "block",
+      "tier": "t0",
+      "role": "半高双开摆门，推过即开，不接信号（补充）",
+      "origin": "animated-doors",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "信号、感应与门（补充 14 条）",
+      "listed_as": "base:door_airlock",
+      "ids": [
+        "base:door_airlock"
+      ],
+      "name": "气密门",
+      "kind": "block",
+      "tier": "t3",
+      "role": "一对联锁门：一扇开着时另一扇锁住，用于净化车间与宝库入口（补充）",
+      "origin": "animated-doors",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "信号、感应与门（补充 14 条）",
+      "listed_as": "base:catwalk_wood",
+      "ids": [
+        "base:catwalk_wood"
+      ],
+      "name": "木走道",
+      "kind": "block",
+      "tier": "t0",
+      "role": "木框走道，早期搭桥与栈道用",
+      "origin": "catwalks",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "信号、感应与门（补充 14 条）",
+      "listed_as": "base:catwalk_glass",
+      "ids": [
+        "base:catwalk_glass"
+      ],
+      "name": "玻璃走道",
+      "kind": "block",
+      "tier": "t2",
+      "role": "可透视的走道，装饰与观察窗用",
+      "origin": "catwalks",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "信号、感应与门（补充 14 条）",
+      "listed_as": "base:catwalk_cable",
+      "ids": [
+        "base:catwalk_cable"
+      ],
+      "name": "支索",
+      "kind": "block",
+      "tier": "t1",
+      "role": "从走道端部向地面斜拉，装饰兼提示承重，可从走道一端放出",
+      "origin": "catwalks",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "信号、感应与门（补充 14 条）",
+      "listed_as": "base:fluid_gauge",
+      "ids": [
+        "base:fluid_gauge"
+      ],
+      "name": "液位显示板",
+      "kind": "fluid",
+      "tier": "t1",
+      "role": "贴在罐旁的墙板，显示相邻罐的存量与流向；只读",
+      "origin": "utility-blocks",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "信号、感应与门（补充 14 条）",
+      "listed_as": "base:pedometer",
+      "ids": [
+        "base:pedometer"
+      ],
+      "name": "计步器",
+      "kind": "item",
+      "tier": "t0",
+      "role": "手持显示累计步数与当前速度，写入个人统计",
+      "origin": "misc-gadgets",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "信号、感应与门（补充 14 条）",
+      "listed_as": "base:heal_pad",
+      "ids": [
+        "base:heal_pad"
+      ],
+      "name": "疗养垫",
+      "kind": "block",
+      "tier": "t3",
+      "role": "站上去按电量缓慢恢复血量，被攻击即中断，不改战斗数值（补充）",
+      "origin": "utility-blocks",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "灯具与地面标记（补充 20 条）",
+      "listed_as": "base:filament",
+      "ids": [
+        "base:filament"
+      ],
+      "name": "灯丝",
+      "kind": "item",
+      "class": "wear",
+      "tier": "t1",
+      "role": "灯泡的核心部件，由细线材拉丝烧成；灯泡配方改为灯丝加玻璃壳（补充）",
+      "origin": "floodlights",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "灯具与地面标记（补充 20 条）",
+      "listed_as": "base:mantle",
+      "ids": [
+        "base:mantle"
+      ],
+      "name": "灯纱罩",
+      "kind": "item",
+      "class": "wear",
+      "tier": "t1",
+      "role": "燃料灯的发光罩，耗损后更换（补充）",
+      "origin": "floodlights",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "灯具与地面标记（补充 20 条）",
+      "listed_as": "base:floodlight_fuel",
+      "ids": [
+        "base:floodlight_fuel"
+      ],
+      "name": "燃料探照灯",
+      "kind": "item",
+      "class": "wear",
+      "tier": "t1",
+      "role": "不耗电，罐内燃料烧完熄灭，早期和停电时备用；亮度低于电动型（补充）",
+      "origin": "floodlights",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "灯具与地面标记（补充 20 条）",
+      "listed_as": "base:fluorescent_{tube,panel}",
+      "ids": [
+        "base:fluorescent_tube",
+        "base:fluorescent_panel"
+      ],
+      "name": "荧光灯 灯管/灯板",
+      "kind": "block",
+      "class": "wear",
+      "tier": "t2",
+      "role": "室内顶灯两款，省电、均匀；与吸顶灯同槽位规则，共 2 条（补充）",
+      "origin": "floodlights",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "灯具与地面标记（补充 20 条）",
+      "listed_as": "base:grow_lamp",
+      "ids": [
+        "base:grow_lamp"
+      ],
+      "name": "植物生长灯",
+      "kind": "block",
+      "class": "wear",
+      "tier": "t3",
+      "role": "为室内植物提供与白天等效的光照，耗电；农业类读取其亮度（补充）",
+      "origin": "floodlights",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "灯具与地面标记（补充 20 条）",
+      "listed_as": "base:uv_lamp",
+      "ids": [
+        "base:uv_lamp"
+      ],
+      "name": "紫外灯",
+      "kind": "block",
+      "class": "wear",
+      "tier": "t2",
+      "role": "照亮紫外涂料写的标记，宝库与基地暗号用（补充）",
+      "origin": "floodlights、puzzle-vaults",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "灯具与地面标记（补充 20 条）",
+      "listed_as": "base:paint_uv",
+      "ids": [
+        "base:paint_uv"
+      ],
+      "name": "紫外涂料",
+      "kind": "item",
+      "tier": "t2",
+      "role": "平时不可见的涂料，只在紫外灯下显现（补充）",
+      "origin": "floor-markings",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "灯具与地面标记（补充 20 条）",
+      "listed_as": "base:ui_floodlight_mode",
+      "ids": [
+        "base:ui_floodlight_mode"
+      ],
+      "name": "探照灯模式",
+      "kind": "data",
+      "class": "wear",
+      "tier": null,
+      "role": "数据条目：直射 / 窄锥 / 宽锥，及信号反相开关",
+      "origin": "floodlights",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "灯具与地面标记（补充 20 条）",
+      "listed_as": "base:chalk",
+      "ids": [
+        "base:chalk"
+      ],
+      "name": "粉笔",
+      "kind": "item",
+      "tier": "t0",
+      "role": "在地面或墙面画临时标记，两分钟后褪去，不占贴花槽，不消耗涂料（补充）",
+      "origin": "floor-markings",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "灯具与地面标记（补充 20 条）",
+      "listed_as": "base:decal_{cross4,tee,end,edge,square,lane,stripes}",
+      "ids": [
+        "base:decal_cross4",
+        "base:decal_tee",
+        "base:decal_end",
+        "base:decal_edge",
+        "base:decal_square",
+        "base:decal_lane",
+        "base:decal_stripes"
+      ],
+      "name": "贴花 十字路口/丁字路口/尽头/边线/方框/车道/条纹",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目，共 7 条，补入已有贴花组",
+      "origin": "floor-markings",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "灯具与地面标记（补充 20 条）",
+      "listed_as": "base:decal_symbol_{no_entry,no_step}",
+      "ids": [
+        "base:decal_symbol_no_entry",
+        "base:decal_symbol_no_step"
+      ],
+      "name": "贴花符号 禁入/禁踏",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目，共 2 条",
+      "origin": "floor-markings",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-build",
+      "section": "灯具与地面标记（补充 20 条）",
+      "listed_as": "base:ui_decal_layout",
+      "ids": [
+        "base:ui_decal_layout"
+      ],
+      "name": "贴花对齐",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：沿已有贴花自动对齐与续接，连续铺线时转角自动换形状",
+      "origin": "floor-markings",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "手持工具与回收（补充 29 条）",
+      "listed_as": "base:tool_mattock",
+      "ids": [
+        "base:tool_mattock"
+      ],
+      "name": "鹤嘴锄",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "一把顶斧与锹：挖土、沙、砾与木类方块，不能挖岩石；一件工具减少换手，部件为 `base:blade_mattock_{mat}`、握柄与箍件（补充）",
+      "origin": "modular-tools",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "手持工具与回收（补充 29 条）",
+      "listed_as": "base:tool_cleaver",
+      "ids": [
+        "base:tool_cleaver"
+      ],
+      "name": "重劈刀",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t3",
+      "role": "重型近战：出手慢、单次伤害高，与剑、矛同占近战位，适合清理守护区域之外的成群敌人（补充）",
+      "origin": "modular-tools",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "手持工具与回收（补充 29 条）",
+      "listed_as": "base:blade_{shape2}_{mat}",
+      "ids": [
+        "base:blade_mattock_wood",
+        "base:blade_mattock_flint",
+        "base:blade_mattock_bone",
+        "base:blade_mattock_bronze",
+        "base:blade_mattock_iron",
+        "base:blade_mattock_steel",
+        "base:blade_mattock_nickel_steel",
+        "base:blade_mattock_titanium",
+        "base:blade_mattock_tungsten",
+        "base:blade_cleaver_wood",
+        "base:blade_cleaver_flint",
+        "base:blade_cleaver_bone",
+        "base:blade_cleaver_bronze",
+        "base:blade_cleaver_iron",
+        "base:blade_cleaver_steel",
+        "base:blade_cleaver_nickel_steel",
+        "base:blade_cleaver_titanium",
+        "base:blade_cleaver_tungsten"
+      ],
+      "name": "{材料}{鹤嘴锄/重劈刀}刃部",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t0–t5",
+      "role": "刃部 2 份材料，规则同其他刃部，共 18 条",
+      "origin": "modular-tools",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "手持工具与回收（补充 29 条）",
+      "listed_as": "base:pattern_{shape2}",
+      "ids": [
+        "base:pattern_mattock",
+        "base:pattern_cleaver"
+      ],
+      "name": "{鹤嘴锄/重劈刀}纸样",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t0",
+      "role": "刻模台用纸样，共 2 条",
+      "origin": "modular-tools",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "手持工具与回收（补充 29 条）",
+      "listed_as": "base:mold_{shape2}",
+      "ids": [
+        "base:mold_mattock",
+        "base:mold_cleaver"
+      ],
+      "name": "{鹤嘴锄/重劈刀}铸模",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "浇铸用铸模，共 2 条（与 `base:mold_{part}` 同规则）",
+      "origin": "modular-tools",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "手持工具与回收（补充 29 条）",
+      "listed_as": "base:tool_shard",
+      "ids": [
+        "base:tool_shard"
+      ],
+      "name": "工具碎片",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t1",
+      "role": "在修复台“拆解”一件已损坏部件得到 1 个，同材质 4 个碎片在熔炼池得 1 份材料；让报废部件有归宿，不强制拆解（补充）",
+      "origin": "modular-tools、tool-material-traits",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "手持工具与回收（补充 29 条）",
+      "listed_as": "base:pattern_chest",
+      "ids": [
+        "base:pattern_chest"
+      ],
+      "name": "样板箱",
+      "kind": "block",
+      "class": "gear",
+      "tier": "t1",
+      "role": "只接纸样与铸模的专用箱，按部件分页并显示已有与缺失，接联网存储时供刻模台与浇铸台直接取用（补充）",
+      "origin": "modular-tools",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "手持工具与回收（补充 29 条）",
+      "listed_as": "base:machete",
+      "ids": [
+        "base:machete"
+      ],
+      "name": "砍刀",
+      "kind": "item",
+      "tier": "t1",
+      "role": "一击清除身前 3×3 的草、叶、藤，只产生这些植被的普通掉落，耐久低耗；用于开路与清理营地（补充）",
+      "origin": "misc-gadgets",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "手持工具与回收（补充 29 条）",
+      "listed_as": "base:ui_tool_tooltip",
+      "ids": [
+        "base:ui_tool_tooltip"
+      ],
+      "name": "工具属性提示",
+      "kind": "data",
+      "class": "gear",
+      "tier": "G1",
+      "role": "数据条目：按住功能键时逐部件显示材质、耐久、特性、可修复材料与对各类敌人的加成，纸样与铸模显示可用材料",
+      "origin": "modular-tools、tool-material-traits",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "手持工具与回收（补充 29 条）",
+      "listed_as": "base:ui_mastery_progress",
+      "ids": [
+        "base:ui_mastery_progress"
+      ],
+      "name": "熟练度进度条",
+      "kind": "data",
+      "class": "gear",
+      "tier": "G2",
+      "role": "数据条目：提示栏显示熟练度等级与到下一级的进度，升级时在屏幕边缘提示一次，不弹窗",
+      "origin": "tool-mastery",
+      "phase": "later"
+    }
+  ]
+}

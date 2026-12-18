@@ -1,0 +1,1447 @@
+{
+  "catalog": "tools",
+  "batch": 3,
+  "sources": [
+    "docs/design/tools/content-extra-gear.md",
+    "docs/design/tools/content-extra-guide.md"
+  ],
+  "entries": [
+    {
+      "file": "content-extra-gear",
+      "section": "护甲与动力服（补充 13 条）",
+      "listed_as": "base:armor_mod_step",
+      "ids": [
+        "base:armor_mod_step"
+      ],
+      "name": "助跳改装件",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t3",
+      "role": "护甲脚部改装：行走时可直接迈上 1 格高的方块，不加跳跃高度，不影响坠落；适合工厂区贴墙行走（补充）",
+      "origin": "modular-armor",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "护甲与动力服（补充 13 条）",
+      "listed_as": "base:suit_battery_t{3,4}",
+      "ids": [
+        "base:suit_battery_t3",
+        "base:suit_battery_t4"
+      ],
+      "name": "背包电池 三级/四级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t3–t4",
+      "role": "容量逐级提高，同时可给动力服其他部件、手持电动工具充电；与二级共用同一槽位（补充）",
+      "origin": "powered-suit",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "护甲与动力服（补充 13 条）",
+      "listed_as": "base:suit_drill_t{3,4}",
+      "ids": [
+        "base:suit_drill_t3",
+        "base:suit_drill_t4"
+      ],
+      "name": "电钻 三级/四级",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t3–t4",
+      "role": "逐级提高每秒挖掘速度与连挖范围；四级可用精准模式只取一格（补充）",
+      "origin": "powered-suit",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "护甲与动力服（补充 13 条）",
+      "listed_as": "base:ui_drill_precise",
+      "ids": [
+        "base:ui_drill_precise"
+      ],
+      "name": "电钻精准模式",
+      "kind": "data",
+      "class": "gear",
+      "tier": null,
+      "role": "数据条目：切换后电钻只采一格并保留方块原样掉落，不影响连挖；与区域建造器的清除互不替代",
+      "origin": "powered-suit",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "护甲与动力服（补充 13 条）",
+      "listed_as": "base:ui_suit_hover",
+      "ids": [
+        "base:ui_suit_hover"
+      ],
+      "name": "推进背带悬停",
+      "kind": "data",
+      "class": "gear",
+      "tier": null,
+      "role": "数据条目：背带的悬停开关，开启后在高度限制内定高，耗电为上升的一半；电量耗尽缓降规则不变",
+      "origin": "powered-suit",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "护甲与动力服（补充 13 条）",
+      "listed_as": "base:suit_medkit_t4",
+      "ids": [
+        "base:suit_medkit_t4"
+      ],
+      "name": "急救注射器",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t4",
+      "role": "动力服胸甲的附件，耗电与 1 支急救药剂立即恢复大半血量，冷却 5 分钟；药剂由生产线制造，不依赖生物掉落（补充）",
+      "origin": "powered-suit",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "护甲与动力服（补充 13 条）",
+      "listed_as": "base:nano_vial",
+      "ids": [
+        "base:nano_vial"
+      ],
+      "name": "急救药剂",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t4",
+      "role": "急救注射器的消耗品，工厂产出；背包内最多带 3 支（补充）",
+      "origin": "powered-suit",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "护甲与动力服（补充 13 条）",
+      "listed_as": "base:ui_suit_status",
+      "ids": [
+        "base:ui_suit_status"
+      ],
+      "name": "动力服状态面板",
+      "kind": "data",
+      "class": "gear",
+      "tier": null,
+      "role": "数据条目：列出各部件开关、剩余电量、护盾连接状态；护盾胸甲在没有连接护盾中继时给出明确提示而非静默失效",
+      "origin": "powered-suit",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "护甲与动力服（补充 13 条）",
+      "listed_as": "base:trinket_antidote_ring",
+      "ids": [
+        "base:trinket_antidote_ring"
+      ],
+      "name": "解毒戒指",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "效果类“解毒”：免疫毒性状态（毒性变种与毒性词条的持续伤害），不影响其他伤害（补充）",
+      "origin": "accessory-slots、accessory-trinkets",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "护甲与动力服（补充 13 条）",
+      "listed_as": "base:ui_trinket_slot_hint",
+      "ids": [
+        "base:ui_trinket_slot_hint"
+      ],
+      "name": "饰品槽适配提示",
+      "kind": "data",
+      "class": "gear",
+      "tier": null,
+      "role": "数据条目：饰品提示行显示可装入的槽类，并以颜色标明当前槽位是否适配；饰品栏打开有专门按键",
+      "origin": "accessory-slots",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "护甲与动力服（补充 13 条）",
+      "listed_as": "base:armor_set_bonus",
+      "ids": [
+        "base:armor_set_bonus"
+      ],
+      "name": "套装加成",
+      "kind": "data",
+      "class": "gear",
+      "tier": null,
+      "role": "数据条目：同一档位护甲 4 件齐全时给一条小加成（耐久磨损降低 20%），不叠战斗数值（补充）",
+      "origin": "modular-armor",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "背包（补充 6 条）",
+      "listed_as": "base:pack_workbench",
+      "ids": [
+        "base:pack_workbench"
+      ],
+      "name": "工作台背包",
+      "kind": "item",
+      "class": "wear",
+      "tier": "t1",
+      "role": "18 格并内置 3×3 手工台，打开即可合成，不能放置成箱子；适合没带远行背囊时作业（补充）",
+      "origin": "backpacks",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "背包（补充 6 条）",
+      "listed_as": "base:pack_linked",
+      "ids": [
+        "base:pack_linked"
+      ],
+      "name": "联线背包",
+      "kind": "item",
+      "class": "wear",
+      "tier": "t4",
+      "role": "在联网存储覆盖范围内可打开，直接读写仓库的一个分区；离开覆盖范围灰掉，避免全图远程存取（补充）",
+      "origin": "backpacks",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "背包（补充 6 条）",
+      "listed_as": "base:ui_pack_rename",
+      "ids": [
+        "base:ui_pack_rename"
+      ],
+      "name": "背包命名",
+      "kind": "data",
+      "class": "wear",
+      "tier": null,
+      "role": "数据条目：给背包起名并在提示栏显示，便于多只背包分工",
+      "origin": "backpacks",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "背包（补充 6 条）",
+      "listed_as": "base:ui_pack_skin",
+      "ids": [
+        "base:ui_pack_skin"
+      ],
+      "name": "背包外观",
+      "kind": "data",
+      "class": "wear",
+      "tier": null,
+      "role": "数据条目：背包外观沿用染色属性 `base:tint_{color8}` 与 3 种布面花纹，不单列物品",
+      "origin": "backpacks",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "背包（补充 6 条）",
+      "listed_as": "base:pack_tank_gauge",
+      "ids": [
+        "base:pack_tank_gauge"
+      ],
+      "name": "液罐读数",
+      "kind": "data",
+      "class": "wear",
+      "tier": null,
+      "role": "数据条目：远行背囊两个液罐的读数显示在物品栏旁，并显示软管当前模式",
+      "origin": "expedition-pack",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "背包（补充 6 条）",
+      "listed_as": "base:pack_hose_mode",
+      "ids": [
+        "base:pack_hose_mode"
+      ],
+      "name": "软管模式切换",
+      "kind": "data",
+      "class": "wear",
+      "tier": null,
+      "role": "数据条目：软管三种模式用滚轮切换，所选罐位记在软管上",
+      "origin": "expedition-pack",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "生物、词条与陷阱（补充 34 条）",
+      "listed_as": "base:mob_blinker",
+      "ids": [
+        "base:mob_blinker"
+      ],
+      "name": "瞬移幼体",
+      "kind": "entity",
+      "class": "combat",
+      "tier": "t2",
+      "role": "中立的小型野外生物，受袭会短距离瞬移，被它攻击的目标不会受伤只会被推开；攻击爆炸类生物",
+      "origin": "hostile-fauna、neutral-anger",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "生物、词条与陷阱（补充 34 条）",
+      "listed_as": "base:mob_shocker",
+      "ids": [
+        "base:mob_shocker"
+      ],
+      "name": "震荡者",
+      "kind": "entity",
+      "class": "combat",
+      "tier": "t3",
+      "role": "夜间野外敌对，自爆不破坏方块，只把周围生物随机挪开数格；躲开比击杀更省力",
+      "origin": "hostile-fauna",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "生物、词条与陷阱（补充 34 条）",
+      "listed_as": "base:shock_powder",
+      "ids": [
+        "base:shock_powder"
+      ],
+      "name": "震荡粉",
+      "kind": "item",
+      "class": "combat",
+      "tier": "t3",
+      "role": "震荡者掉落，用作探测器、警报器的灵敏度配方材料",
+      "origin": "hostile-fauna",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "生物、词条与陷阱（补充 34 条）",
+      "listed_as": "base:warp_shard",
+      "ids": [
+        "base:warp_shard"
+      ],
+      "name": "跃迁碎片",
+      "kind": "item",
+      "class": "combat",
+      "tier": "t3",
+      "role": "瞬移幼体掉落，新增用途：家标记的配方材料之一（补充）",
+      "origin": "hostile-fauna、claims-and-homes",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "生物、词条与陷阱（补充 34 条）",
+      "listed_as": "base:variant_{armored,giant,mini,brood,web,toxic,splitting,quake}",
+      "ids": [
+        "base:variant_armored",
+        "base:variant_giant",
+        "base:variant_mini",
+        "base:variant_brood",
+        "base:variant_web",
+        "base:variant_toxic",
+        "base:variant_splitting",
+        "base:variant_quake"
+      ],
+      "name": "变种特性 披甲/巨型/迷你/育雏/结网/毒性/分裂/震地",
+      "kind": "data",
+      "class": "combat",
+      "tier": null,
+      "role": "数据条目，共 8 条：作为新特性叠在已有 6 种敌对生物的变种上，每个生物只取 1 个，不新增模型",
+      "origin": "mob-variants",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "生物、词条与陷阱（补充 34 条）",
+      "listed_as": "base:variant_biome_{desert,frost}",
+      "ids": [
+        "base:variant_biome_desert",
+        "base:variant_biome_frost"
+      ],
+      "name": "地区变种 沙地/冰原",
+      "kind": "data",
+      "class": "combat",
+      "tier": null,
+      "role": "数据条目，共 2 条：在沙地与冰原按外观与特性替换基础变种，掉落表不变",
+      "origin": "mob-variants",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "生物、词条与陷阱（补充 34 条）",
+      "listed_as": "base:affix_{scorch,clone,blink,stalker,bomber,repel,toxic,drain}",
+      "ids": [
+        "base:affix_scorch",
+        "base:affix_clone",
+        "base:affix_blink",
+        "base:affix_stalker",
+        "base:affix_bomber",
+        "base:affix_repel",
+        "base:affix_toxic",
+        "base:affix_drain"
+      ],
+      "name": "精英词条 灼烧/分身/闪现/隐匿/投弹/排斥/毒性/汲取",
+      "kind": "data",
+      "class": "combat",
+      "tier": null,
+      "role": "数据条目，共 8 条：灼烧使近身着火、分身在半血时召出 1 个弱化复制体、闪现短距离绕背、隐匿只在黑暗处半透明、投弹抛出会炸开的方块（不破坏方块）、排斥击退、毒性施加持续伤害、汲取回复自身少量血量",
+      "origin": "elite-mobs",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "生物、词条与陷阱（补充 34 条）",
+      "listed_as": "base:spike_stake",
+      "ids": [
+        "base:spike_stake"
+      ],
+      "name": "尖桩",
+      "kind": "block",
+      "class": "combat",
+      "tier": "t0",
+      "role": "地面障碍，敌对生物踩上受少量伤害并减速；玩家与中立生物绕行不触发，可由扳手收回（补充）",
+      "origin": "base-turrets",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "生物、词条与陷阱（补充 34 条）",
+      "listed_as": "base:barricade",
+      "ids": [
+        "base:barricade"
+      ],
+      "name": "路障",
+      "kind": "block",
+      "class": "combat",
+      "tier": "t1",
+      "role": "木质或钢质路障，阻挡敌对生物的路径，被攻击会损坏，可以修复；与捕兽夹、守卫塔配合形成防线（补充）",
+      "origin": "base-turrets",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "生物、词条与陷阱（补充 34 条）",
+      "listed_as": "base:guard_turret_t3",
+      "ids": [
+        "base:guard_turret_t3"
+      ],
+      "name": "三级守卫塔",
+      "kind": "block",
+      "class": "combat",
+      "tier": "t3",
+      "role": "射程 32 格，每次 16 点伤害，每次耗 800 能量，只攻击敌对生物（补充）",
+      "origin": "base-turrets",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "生物、词条与陷阱（补充 34 条）",
+      "listed_as": "base:turret_upgrade_{rate,range,efficiency}",
+      "ids": [
+        "base:turret_upgrade_rate",
+        "base:turret_upgrade_range",
+        "base:turret_upgrade_efficiency"
+      ],
+      "name": "炮台改装件 射速/射程/节能",
+      "kind": "item",
+      "class": "combat",
+      "tier": "t3",
+      "role": "各一槽：射速 +25%、射程 +8 格、耗能 −25%；每座塔最多 2 件，同种不叠加（补充）",
+      "origin": "base-turrets",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "生物、词条与陷阱（补充 34 条）",
+      "listed_as": "base:turret_power_expander",
+      "ids": [
+        "base:turret_power_expander"
+      ],
+      "name": "炮台供电扩展",
+      "kind": "item",
+      "class": "combat",
+      "tier": "t2",
+      "role": "贴在塔底的缓冲，缺电时多撑 20 次发射，避免夜里断续（补充）",
+      "origin": "base-turrets",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "生物、词条与陷阱（补充 34 条）",
+      "listed_as": "base:turret_wall",
+      "ids": [
+        "base:turret_wall"
+      ],
+      "name": "炮台护墙",
+      "kind": "block",
+      "class": "combat",
+      "tier": "t2",
+      "role": "围在塔周的加固墙，承受敌人攻击而不让塔受损，可被修复（补充）",
+      "origin": "base-turrets",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "生物、词条与陷阱（补充 34 条）",
+      "listed_as": "base:ui_turret_targets",
+      "ids": [
+        "base:ui_turret_targets"
+      ],
+      "name": "炮台目标名单",
+      "kind": "data",
+      "class": "combat",
+      "tier": null,
+      "role": "数据条目：按类别勾选攻击对象（地表敌对、洞穴敌对、精英），玩家与中立生物不可勾选",
+      "origin": "base-turrets",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "生物、词条与陷阱（补充 34 条）",
+      "listed_as": "base:ui_spawn_protection",
+      "ids": [
+        "base:ui_spawn_protection"
+      ],
+      "name": "新手保护",
+      "kind": "data",
+      "class": "combat",
+      "tier": null,
+      "role": "数据条目：新进入世界的玩家在前 10 分钟内，敌对生物不会主动盯上他，伤害仍按原规则；打出第一击即提前结束（补充）",
+      "origin": "neutral-anger、night-darkness",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "生物、词条与陷阱（补充 34 条）",
+      "listed_as": "base:ui_mob_drops",
+      "ids": [
+        "base:ui_mob_drops"
+      ],
+      "name": "掉落与概率页",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：生物信息中显示掉落表、概率与限定条件（如仅限某地区、仅限夜晚），首次击败后解锁",
+      "origin": "look-at-info",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-gear",
+      "section": "生物、词条与陷阱（补充 34 条）",
+      "listed_as": "base:ui_bestiary",
+      "ids": [
+        "base:ui_bestiary"
+      ],
+      "name": "生物图鉴",
+      "kind": "data",
+      "class": "economy",
+      "tier": null,
+      "role": "数据条目：按已击败与已遇见的生物逐条记录，打开可看变种、词条与掉落；和成就并列但不发属性",
+      "origin": "look-at-info、trophies",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "任务、奖励与兑换（补充 26 条）",
+      "listed_as": "base:quest_task_{hunt,break,fluid,tame,interact,checkbox}",
+      "ids": [
+        "base:quest_task_hunt",
+        "base:quest_task_break",
+        "base:quest_task_fluid",
+        "base:quest_task_tame",
+        "base:quest_task_interact",
+        "base:quest_task_checkbox"
+      ],
+      "name": "任务类型 击败/挖掘/液体提交/驯服/交互/自报",
+      "kind": "data",
+      "class": "economy",
+      "tier": null,
+      "role": "数据条目，共 6 条：击败指定生物若干只、挖掘指定方块若干块、向提交台提交液体、驯服指定生物、对指定物品或生物使用一次、需玩家点击确认的自报任务",
+      "origin": "quest-guidance",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "任务、奖励与兑换（补充 26 条）",
+      "listed_as": "base:quest_optional",
+      "ids": [
+        "base:quest_optional"
+      ],
+      "name": "可选任务标记",
+      "kind": "data",
+      "class": "economy",
+      "tier": null,
+      "role": "数据条目：标为可选的任务不拦后续任务，只给额外奖励",
+      "origin": "quest-guidance",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "任务、奖励与兑换（补充 26 条）",
+      "listed_as": "base:quest_prereq",
+      "ids": [
+        "base:quest_prereq"
+      ],
+      "name": "任务前置关系",
+      "kind": "data",
+      "class": "economy",
+      "tier": null,
+      "role": "数据条目：任务之间的先后与“任一满足 / 全部满足”两种前置，可被指南页读取",
+      "origin": "quest-guidance",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "任务、奖励与兑换（补充 26 条）",
+      "listed_as": "base:quest_reward_{choice,unlock}",
+      "ids": [
+        "base:quest_reward_choice",
+        "base:quest_reward_unlock"
+      ],
+      "name": "奖励类型 任选一/配方解锁",
+      "kind": "data",
+      "class": "economy",
+      "tier": null,
+      "role": "数据条目，共 2 条：多项里选一项，或解锁一条配方",
+      "origin": "quest-guidance",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "任务、奖励与兑换（补充 26 条）",
+      "listed_as": "base:quest_party_share",
+      "ids": [
+        "base:quest_party_share"
+      ],
+      "name": "队伍共享奖励",
+      "kind": "data",
+      "class": "economy",
+      "tier": null,
+      "role": "数据条目：队伍成员完成同一任务时，奖励只发放一次，选项里可改为每人一份",
+      "origin": "quest-guidance",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "任务、奖励与兑换（补充 26 条）",
+      "listed_as": "base:quest_submit_station",
+      "ids": [
+        "base:quest_submit_station"
+      ],
+      "name": "提交台",
+      "kind": "block",
+      "class": "economy",
+      "tier": "t0",
+      "role": "世界中的方块，统一提交物品与液体，到数后自动勾选；不会吞掉没要求的物品（补充）",
+      "origin": "quest-guidance",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "任务、奖励与兑换（补充 26 条）",
+      "listed_as": "base:quest_observe_station",
+      "ids": [
+        "base:quest_observe_station"
+      ],
+      "name": "观察台",
+      "kind": "block",
+      "class": "economy",
+      "tier": "t0",
+      "role": "世界中的方块，放在目标机器旁，机器首次工作后算作“观察”完成，不取走物品（补充）",
+      "origin": "quest-guidance",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "任务、奖励与兑换（补充 26 条）",
+      "listed_as": "base:ui_quest_claim_all",
+      "ids": [
+        "base:ui_quest_claim_all"
+      ],
+      "name": "一键领取",
+      "kind": "data",
+      "class": "economy",
+      "tier": null,
+      "role": "数据条目：一次领取全部已完成任务的奖励；含任选一奖励的任务先弹选择",
+      "origin": "quest-guidance",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "任务、奖励与兑换（补充 26 条）",
+      "listed_as": "base:ui_quest_recover",
+      "ids": [
+        "base:ui_quest_recover"
+      ],
+      "name": "任务进度恢复",
+      "kind": "data",
+      "class": "economy",
+      "tier": null,
+      "role": "数据条目：任务进度存档读不出时，从队友的存档里恢复已完成项，奖励记为已领取",
+      "origin": "quest-guidance",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "任务、奖励与兑换（补充 26 条）",
+      "listed_as": "base:reward_bag_boost",
+      "ids": [
+        "base:reward_bag_boost"
+      ],
+      "name": "奖励袋强化件",
+      "kind": "item",
+      "class": "economy",
+      "tier": "t2",
+      "role": "与一级奖励袋合成，使低档掉落组的权重减半；每个袋最多强化一次，开出的仍受保底规则约束",
+      "origin": "reward-bags",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "任务、奖励与兑换（补充 26 条）",
+      "listed_as": "base:ui_bag_preview",
+      "ids": [
+        "base:ui_bag_preview"
+      ],
+      "name": "奖励袋预览",
+      "kind": "data",
+      "class": "economy",
+      "tier": null,
+      "role": "数据条目：显示每个掉落组的权重、数量范围与上限，查询不推进随机序列",
+      "origin": "reward-bags",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "任务、奖励与兑换（补充 26 条）",
+      "listed_as": "base:ui_exchange_wallet",
+      "ids": [
+        "base:ui_exchange_wallet"
+      ],
+      "name": "兑换钱包切换",
+      "kind": "data",
+      "class": "economy",
+      "tier": null,
+      "role": "数据条目：个人钱包与队伍钱包切换，退币与存币都可选目的地",
+      "origin": "coin-exchange",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "任务、奖励与兑换（补充 26 条）",
+      "listed_as": "base:ui_exchange_cooldown",
+      "ids": [
+        "base:ui_exchange_cooldown"
+      ],
+      "name": "兑换限购与冷却",
+      "kind": "data",
+      "class": "economy",
+      "tier": null,
+      "role": "数据条目：每个条目有周期限购，上限随在线队友数缩放，显示剩余次数与重置倒计时",
+      "origin": "coin-exchange",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "任务、奖励与兑换（补充 26 条）",
+      "listed_as": "base:ui_exchange_search",
+      "ids": [
+        "base:ui_exchange_search"
+      ],
+      "name": "兑换搜索与收藏",
+      "kind": "data",
+      "class": "economy",
+      "tier": null,
+      "role": "数据条目：按名称搜索、排序、收藏常用条目，可切换列表与图块两种显示",
+      "origin": "coin-exchange",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "任务、奖励与兑换（补充 26 条）",
+      "listed_as": "base:ui_exchange_require_quest",
+      "ids": [
+        "base:ui_exchange_require_quest"
+      ],
+      "name": "兑换条目任务门槛",
+      "kind": "data",
+      "class": "economy",
+      "tier": null,
+      "role": "数据条目：某些条目需要完成指定任务才出现，缺少时显示缺哪一项",
+      "origin": "coin-exchange、quest-guidance",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "任务、奖励与兑换（补充 26 条）",
+      "listed_as": "base:trophy_plaque",
+      "ids": [
+        "base:trophy_plaque"
+      ],
+      "name": "奖杯铭牌",
+      "kind": "block",
+      "class": "economy",
+      "tier": "t0",
+      "role": "奖杯底座上的铭牌，记录获得者与获得时间，联机显示所有者",
+      "origin": "trophies",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "任务、奖励与兑换（补充 26 条）",
+      "listed_as": "base:ui_trophy_tree",
+      "ids": [
+        "base:ui_trophy_tree"
+      ],
+      "name": "成就树界面",
+      "kind": "data",
+      "class": "economy",
+      "tier": null,
+      "role": "数据条目：成就以树状排列，箭头用三种颜色标出“已完成 / 可解锁 / 未解锁”，可滚动与缩放",
+      "origin": "trophies",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "任务、奖励与兑换（补充 26 条）",
+      "listed_as": "base:trophy_drill_max",
+      "ids": [
+        "base:trophy_drill_max"
+      ],
+      "name": "电钻满级奖杯",
+      "kind": "item",
+      "class": "economy",
+      "tier": "t4",
+      "role": "把电钻升到最高级时发放，不提供属性",
+      "origin": "trophies、powered-suit",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "任务、奖励与兑换（补充 26 条）",
+      "listed_as": "base:trophy_first_hover",
+      "ids": [
+        "base:trophy_first_hover"
+      ],
+      "name": "首次悬停奖杯",
+      "kind": "item",
+      "class": "economy",
+      "tier": "t3",
+      "role": "第一次用推进背带悬停到限定高度时发放",
+      "origin": "trophies、powered-suit",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "任务、奖励与兑换（补充 26 条）",
+      "listed_as": "base:trophy_shield_block",
+      "ids": [
+        "base:trophy_shield_block"
+      ],
+      "name": "护盾挡下奖杯",
+      "kind": "item",
+      "class": "economy",
+      "tier": "t4",
+      "role": "护盾胸甲挡下一次重击时发放；不提供属性",
+      "origin": "trophies、powered-suit",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "宝库与谜题（补充 11 条）",
+      "listed_as": "base:vault_room_sudoku",
+      "ids": [
+        "base:vault_room_sudoku"
+      ],
+      "name": "宝库房间 数独",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：第三种房间，9×9 数独，预填值由种子决定，需要唯一解",
+      "origin": "puzzle-vaults",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "宝库与谜题（补充 11 条）",
+      "listed_as": "base:vault_board_sudoku",
+      "ids": [
+        "base:vault_board_sudoku"
+      ],
+      "name": "游戏板 数独",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：游戏板方块，右键加一、潜行右键减一，提交后验证",
+      "origin": "puzzle-vaults",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "宝库与谜题（补充 11 条）",
+      "listed_as": "base:vault_wall",
+      "ids": [
+        "base:vault_wall"
+      ],
+      "name": "宝库墙",
+      "kind": "block",
+      "tier": "t0",
+      "role": "宝库专用墙，敌对生物不能在其上生成",
+      "origin": "puzzle-vaults",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "宝库与谜题（补充 11 条）",
+      "listed_as": "base:vault_ceiling",
+      "ids": [
+        "base:vault_ceiling"
+      ],
+      "name": "宝库顶",
+      "kind": "block",
+      "tier": "t0",
+      "role": "宝库专用顶板，同墙规则",
+      "origin": "puzzle-vaults",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "宝库与谜题（补充 11 条）",
+      "listed_as": "base:vault_floor",
+      "ids": [
+        "base:vault_floor"
+      ],
+      "name": "宝库地面",
+      "kind": "block",
+      "tier": "t0",
+      "role": "宝库专用地面，同墙规则",
+      "origin": "puzzle-vaults",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "宝库与谜题（补充 11 条）",
+      "listed_as": "base:vault_wall_cracked",
+      "ids": [
+        "base:vault_wall_cracked"
+      ],
+      "name": "裂纹宝库墙",
+      "kind": "block",
+      "tier": "t0",
+      "role": "外观提示隐藏通道，用镐可凿开，凿开后不可复原",
+      "origin": "puzzle-vaults",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "宝库与谜题（补充 11 条）",
+      "listed_as": "base:vault_ceiling_cracked",
+      "ids": [
+        "base:vault_ceiling_cracked"
+      ],
+      "name": "裂纹宝库顶",
+      "kind": "block",
+      "tier": "t0",
+      "role": "同上，位于顶板",
+      "origin": "puzzle-vaults",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "宝库与谜题（补充 11 条）",
+      "listed_as": "base:vault_floor_cracked",
+      "ids": [
+        "base:vault_floor_cracked"
+      ],
+      "name": "裂纹宝库地面",
+      "kind": "block",
+      "tier": "t0",
+      "role": "同上，位于地面",
+      "origin": "puzzle-vaults",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "宝库与谜题（补充 11 条）",
+      "listed_as": "base:vault_lamp_broken",
+      "ids": [
+        "base:vault_lamp_broken"
+      ],
+      "name": "破损谜题灯",
+      "kind": "block",
+      "tier": "t0",
+      "role": "谜题灯的损坏外观，作线索与装饰，不发光",
+      "origin": "puzzle-vaults",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "宝库与谜题（补充 11 条）",
+      "listed_as": "base:vault_board_border",
+      "ids": [
+        "base:vault_board_border"
+      ],
+      "name": "游戏板边框",
+      "kind": "block",
+      "tier": "t0",
+      "role": "围住游戏板，使板面不被误踩；失败后板面重置",
+      "origin": "puzzle-vaults",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "宝库与谜题（补充 11 条）",
+      "listed_as": "base:ui_vault_attempts",
+      "ids": [
+        "base:ui_vault_attempts"
+      ],
+      "name": "剩余尝试次数",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：游戏板上方显示剩余尝试次数；用完后房间一段时间不响应，不惩罚",
+      "origin": "puzzle-vaults",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "查询、导航与整理（补充 31 条）",
+      "listed_as": "base:ui_guide_search",
+      "ids": [
+        "base:ui_guide_search"
+      ],
+      "name": "指南搜索",
+      "kind": "data",
+      "class": "economy",
+      "tier": null,
+      "role": "数据条目：在全部指南页中按关键字搜索，结果带摘要与所在章节",
+      "origin": "guide-pages",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "查询、导航与整理（补充 31 条）",
+      "listed_as": "base:ui_guide_history",
+      "ids": [
+        "base:ui_guide_history"
+      ],
+      "name": "指南历史与书签",
+      "kind": "data",
+      "class": "economy",
+      "tier": null,
+      "role": "数据条目：返回上一页、浏览历史与书签，书签随存档保存",
+      "origin": "guide-pages",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "查询、导航与整理（补充 31 条）",
+      "listed_as": "base:guide_widget_scene",
+      "ids": [
+        "base:guide_widget_scene"
+      ],
+      "name": "指南控件 立体场景",
+      "kind": "data",
+      "class": "economy",
+      "tier": null,
+      "role": "数据条目：可旋转的三维场景，带分层滑块与标注，用来展示大型结构的搭法",
+      "origin": "guide-pages",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "查询、导航与整理（补充 31 条）",
+      "listed_as": "base:ui_recipe_overlay",
+      "ids": [
+        "base:ui_recipe_overlay"
+      ],
+      "name": "配方一键填充",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：点击配方把背包里的材料填进合成格，缺料的格显示红框",
+      "origin": "recipe-lookup",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "查询、导航与整理（补充 31 条）",
+      "listed_as": "base:ui_recipe_usage",
+      "ids": [
+        "base:ui_recipe_usage"
+      ],
+      "name": "用途查询",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：反查一个物品参与哪些配方，按已解锁状态排序",
+      "origin": "recipe-lookup",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "查询、导航与整理（补充 31 条）",
+      "listed_as": "base:ui_item_tags",
+      "ids": [
+        "base:ui_item_tags"
+      ],
+      "name": "物品标签与燃烧时间",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：提示栏显示物品所属的通用标签与燃烧时长",
+      "origin": "recipe-lookup",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "查询、导航与整理（补充 31 条）",
+      "listed_as": "base:ui_loot_lookup",
+      "ids": [
+        "base:ui_loot_lookup"
+      ],
+      "name": "掉落查询",
+      "kind": "data",
+      "class": "economy",
+      "tier": null,
+      "role": "数据条目：按生物、宝库、奖励袋查看掉落与概率，只读",
+      "origin": "recipe-lookup、reward-bags",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "查询、导航与整理（补充 31 条）",
+      "listed_as": "base:ui_diagram_tier_ladder",
+      "ids": [
+        "base:ui_diagram_tier_ladder"
+      ],
+      "name": "档位阶梯图",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：流程图的一种，按档位列出主要产线、电力与存储，用来对照下一档要求",
+      "origin": "process-diagrams",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "查询、导航与整理（补充 31 条）",
+      "listed_as": "base:ui_look_harvest",
+      "ids": [
+        "base:ui_look_harvest"
+      ],
+      "name": "挖掘需求",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：准星信息显示所需工具类别与档位，以及当前手持是否合格",
+      "origin": "look-at-info",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "查询、导航与整理（补充 31 条）",
+      "listed_as": "base:ui_look_machine",
+      "ids": [
+        "base:ui_look_machine"
+      ],
+      "name": "机器状态",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：准星信息显示机器进度、能量、输入输出面，缺原料时显示缺什么",
+      "origin": "look-at-info",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "查询、导航与整理（补充 31 条）",
+      "listed_as": "base:ui_look_growth",
+      "ids": [
+        "base:ui_look_growth"
+      ],
+      "name": "成长进度",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：准星信息显示植物成长阶段与剩余时间",
+      "origin": "look-at-info",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "查询、导航与整理（补充 31 条）",
+      "listed_as": "base:ui_look_owner",
+      "ids": [
+        "base:ui_look_owner"
+      ],
+      "name": "所有者与锁",
+      "kind": "data",
+      "class": "claims",
+      "tier": null,
+      "role": "数据条目：准星信息显示容器与门的所有者、锁状态与可用权限",
+      "origin": "look-at-info、claims-and-homes",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "查询、导航与整理（补充 31 条）",
+      "listed_as": "base:ui_look_layout",
+      "ids": [
+        "base:ui_look_layout"
+      ],
+      "name": "准星信息位置",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：可拖动准星信息框并调整缩放，保存在本地",
+      "origin": "look-at-info",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "查询、导航与整理（补充 31 条）",
+      "listed_as": "base:holo_glasses",
+      "ids": [
+        "base:holo_glasses"
+      ],
+      "name": "全息镜",
+      "kind": "item",
+      "tier": "t3",
+      "role": "戴上后看向容器就在空中显示其内容，只读，不会开箱；对已上锁的容器只显示物品种类（补充）",
+      "origin": "look-at-info",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "查询、导航与整理（补充 31 条）",
+      "listed_as": "base:ui_spawn_overlay",
+      "ids": [
+        "base:ui_spawn_overlay"
+      ],
+      "name": "生成区域覆盖层",
+      "kind": "data",
+      "class": "wear",
+      "tier": null,
+      "role": "数据条目：用颜色标出光照不足、敌对生物可能生成的地面格，配合夜晚照明规划",
+      "origin": "night-darkness",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "查询、导航与整理（补充 31 条）",
+      "listed_as": "base:ui_map_type",
+      "ids": [
+        "base:ui_map_type"
+      ],
+      "name": "地图视图切换",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：昼、夜、等高线、洞穴四种底图视图",
+      "origin": "map-waypoints",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "查询、导航与整理（补充 31 条）",
+      "listed_as": "base:ui_map_grid",
+      "ids": [
+        "base:ui_map_grid"
+      ],
+      "name": "地图区块网格",
+      "kind": "data",
+      "class": "claims",
+      "tier": null,
+      "role": "数据条目：叠加区块边界网格，用于圈地与领地规划",
+      "origin": "map-waypoints、claims-and-homes",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "查询、导航与整理（补充 31 条）",
+      "listed_as": "base:ui_map_region_name",
+      "ids": [
+        "base:ui_map_region_name"
+      ],
+      "name": "区域名显示",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：地图与屏幕角落显示所在区域名与档位提示",
+      "origin": "map-waypoints",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "查询、导航与整理（补充 31 条）",
+      "listed_as": "base:ui_waypoint_manager",
+      "ids": [
+        "base:ui_waypoint_manager"
+      ],
+      "name": "路标管理",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：路标按距离、名称、维度排序，可启停、改色（8 色）、改图标，死亡点自动生成并可清除",
+      "origin": "map-waypoints",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "查询、导航与整理（补充 31 条）",
+      "listed_as": "base:ui_waypoint_share",
+      "ids": [
+        "base:ui_waypoint_share"
+      ],
+      "name": "路标分享",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：把路标发给队友，对方可保存或临时作为光柱，格式为一段可复制的短码",
+      "origin": "map-waypoints",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "查询、导航与整理（补充 31 条）",
+      "listed_as": "base:atlas",
+      "ids": [
+        "base:atlas"
+      ],
+      "name": "地图册",
+      "kind": "item",
+      "tier": "t2",
+      "role": "收纳多张地图，打开自动翻到所在位置，可手动缩放与居中；联机时可共享给队伍",
+      "origin": "map-waypoints、display-furniture",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "查询、导航与整理（补充 31 条）",
+      "listed_as": "base:death_compass",
+      "ids": [
+        "base:death_compass"
+      ],
+      "name": "遗物罗盘",
+      "kind": "item",
+      "class": "claims",
+      "tier": "t2",
+      "role": "指针指向最近一次遗物箱，没有遗物箱时指向家标记；不显示距离（补充）",
+      "origin": "map-waypoints、claims-and-homes",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "查询、导航与整理（补充 31 条）",
+      "listed_as": "base:relief_table",
+      "ids": [
+        "base:relief_table"
+      ],
+      "name": "地貌沙盘",
+      "kind": "block",
+      "tier": "t3",
+      "role": "把已探索区域的地形高度显示为立体沙盘，可缩放，只显示探索过的部分（补充）",
+      "origin": "map-waypoints",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "查询、导航与整理（补充 31 条）",
+      "listed_as": "base:ui_sort_profiles",
+      "ids": [
+        "base:ui_sort_profiles"
+      ],
+      "name": "整理方案",
+      "kind": "data",
+      "class": "wear",
+      "tier": null,
+      "role": "数据条目：保存多套排序规则，按容器类型自动选用，可单独设置每个容器",
+      "origin": "inventory-sorting",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "查询、导航与整理（补充 31 条）",
+      "listed_as": "base:ui_move_hotkeys",
+      "ids": [
+        "base:ui_move_hotkeys"
+      ],
+      "name": "批量移动键",
+      "kind": "data",
+      "class": "wear",
+      "tier": null,
+      "role": "数据条目：一键把同类全部、全部或一个移到另一处，也可丢出；热键可自定义",
+      "origin": "inventory-sorting",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "查询、导航与整理（补充 31 条）",
+      "listed_as": "base:ui_compress_item",
+      "ids": [
+        "base:ui_compress_item"
+      ],
+      "name": "压缩与解压",
+      "kind": "data",
+      "class": "wear",
+      "tier": null,
+      "role": "数据条目：背包里把 9 个同类锭压成块或反向解开，按配方的逆过程进行，不丢失",
+      "origin": "inventory-sorting",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "查询、导航与整理（补充 31 条）",
+      "listed_as": "base:ui_grid_rotate",
+      "ids": [
+        "base:ui_grid_rotate"
+      ],
+      "name": "合成格旋转",
+      "kind": "data",
+      "class": "wear",
+      "tier": null,
+      "role": "数据条目：旋转合成格内的摆放，便于对称配方",
+      "origin": "inventory-sorting",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "查询、导航与整理（补充 31 条）",
+      "listed_as": "base:ui_drag_distribute",
+      "ids": [
+        "base:ui_drag_distribute"
+      ],
+      "name": "拖拽均分",
+      "kind": "data",
+      "class": "wear",
+      "tier": null,
+      "role": "数据条目：右键拖过多个格子均分，左键拖过同类物品合并拾取",
+      "origin": "inventory-sorting",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "查询、导航与整理（补充 31 条）",
+      "listed_as": "base:ui_wheel_move",
+      "ids": [
+        "base:ui_wheel_move"
+      ],
+      "name": "滚轮移动",
+      "kind": "data",
+      "class": "wear",
+      "tier": null,
+      "role": "数据条目：悬停物品滚动滚轮，一个一个移到另一边",
+      "origin": "inventory-sorting",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "查询、导航与整理（补充 31 条）",
+      "listed_as": "base:ui_pack_trash_filter",
+      "ids": [
+        "base:ui_pack_trash_filter"
+      ],
+      "name": "拒收过滤",
+      "kind": "data",
+      "class": "wear",
+      "tier": null,
+      "role": "数据条目：背包满时，被列入名单的物品不会再拾取，留在原地，不销毁",
+      "origin": "backpacks、inventory-sorting",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-guide",
+      "section": "查询、导航与整理（补充 31 条）",
+      "listed_as": "base:ui_find_block",
+      "ids": [
+        "base:ui_find_block"
+      ],
+      "name": "附近查找方块",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：和查找物品并列，按方块名称在半径内高亮",
+      "origin": "find-item",
+      "phase": "later"
+    }
+  ]
+}

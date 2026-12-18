@@ -1,0 +1,1516 @@
+{
+  "catalog": "tools",
+  "batch": 1,
+  "sources": [
+    "docs/design/tools/content-building.md",
+    "docs/design/tools/content-equipment.md"
+  ],
+  "entries": [
+    {
+      "file": "content-building",
+      "section": "建造工具（12 条）",
+      "listed_as": "base:wand_{wood,copper,steel}",
+      "ids": [
+        "base:wand_wood",
+        "base:wand_copper",
+        "base:wand_steel"
+      ],
+      "name": "{木/铜/钢}延展杖",
+      "kind": "item",
+      "tier": "t0/t1/t3",
+      "role": "一次放置 9 / 25 / 64 块，四向相连、同种方块；消耗手中方块，不耗耐久",
+      "origin": "builder-wand",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "建造工具（12 条）",
+      "listed_as": "base:area_builder_{l1,l2,l3}",
+      "ids": [
+        "base:area_builder_l1",
+        "base:area_builder_l2",
+        "base:area_builder_l3"
+      ],
+      "name": "区域建造器 {一/二/三}型",
+      "kind": "block",
+      "tier": "t3/t4/t5",
+      "role": "填充、清除、替换、复制、粘贴；区域上限 16 / 32 / 64 立方，每秒 20 / 80 / 320 块，每块耗 10 能量；一型在三级产线解锁，二、三型随四、五级产线出现（提议，见总览）",
+      "origin": "area-builder",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "建造工具（12 条）",
+      "listed_as": "base:blueprint_sheet",
+      "ids": [
+        "base:blueprint_sheet"
+      ],
+      "name": "空白蓝图",
+      "kind": "item",
+      "tier": "t0",
+      "role": "记录尺寸、方块表、每格编号与可选机器配置的文本蓝图",
+      "origin": "blueprint-projection",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "建造工具（12 条）",
+      "listed_as": "base:blueprint_scanner",
+      "ids": [
+        "base:blueprint_scanner"
+      ],
+      "name": "蓝图扫描器",
+      "kind": "item",
+      "tier": "t1",
+      "role": "把选区保存成蓝图，带格式版本",
+      "origin": "blueprint-projection",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "建造工具（12 条）",
+      "listed_as": "base:projection_marker",
+      "ids": [
+        "base:projection_marker"
+      ],
+      "name": "投影标记",
+      "kind": "block",
+      "tier": "t1",
+      "role": "世界中的标记物，随存档保存，队伍共享；显示全部/当前层/仅错误",
+      "origin": "blueprint-projection",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "建造工具（12 条）",
+      "listed_as": "base:chisel",
+      "ids": [
+        "base:chisel"
+      ],
+      "name": "雕刻刀",
+      "kind": "item",
+      "tier": "t0",
+      "role": "滚轮切换外观，右键已放置方块改变外观，不耗材料与耐久",
+      "origin": "block-variants",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "建造工具（12 条）",
+      "listed_as": "base:measure_tape",
+      "ids": [
+        "base:measure_tape"
+      ],
+      "name": "卷尺",
+      "kind": "item",
+      "tier": "t0",
+      "role": "右键两点显示三向距离与体积，可在世界里留 60 秒虚线；不放置不消耗，用来规划蓝图与区域（补充）",
+      "origin": "area-builder、blueprint-projection",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "建造工具（12 条）",
+      "listed_as": "base:blueprint_book",
+      "ids": [
+        "base:blueprint_book"
+      ],
+      "name": "蓝图册",
+      "kind": "item",
+      "tier": "t1",
+      "role": "收纳最多 16 张蓝图并按名称切换，队伍共享时按原作者保留署名（补充）",
+      "origin": "blueprint-projection",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "伸缩臂、信号与门锁（8 条）",
+      "listed_as": "base:bridge_arm",
+      "ids": [
+        "base:bridge_arm"
+      ],
+      "name": "伸缩臂",
+      "kind": "block",
+      "tier": "t1",
+      "role": "内置 1 格最多 64 块，每 250 毫秒放出或收回 1 格，只收回自己放出的方块",
+      "origin": "drawbridge",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "伸缩臂、信号与门锁（8 条）",
+      "listed_as": "base:ignition_port",
+      "ids": [
+        "base:ignition_port"
+      ],
+      "name": "点火口",
+      "kind": "block",
+      "tier": "t1",
+      "role": "收到信号放出 5 秒火焰，不耗燃料",
+      "origin": "drawbridge",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "伸缩臂、信号与门锁（8 条）",
+      "listed_as": "base:lever",
+      "ids": [
+        "base:lever"
+      ],
+      "name": "拉杆",
+      "kind": "block",
+      "tier": "t0",
+      "role": "持续信号开关（补充：伸缩臂与门需要信号源）",
+      "origin": "drawbridge、animated-doors",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "伸缩臂、信号与门锁（8 条）",
+      "listed_as": "base:button",
+      "ids": [
+        "base:button"
+      ],
+      "name": "按钮",
+      "kind": "block",
+      "tier": "t0",
+      "role": "短脉冲信号（补充）",
+      "origin": "animated-doors",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "伸缩臂、信号与门锁（8 条）",
+      "listed_as": "base:pressure_plate_{wood,steel}",
+      "ids": [
+        "base:pressure_plate_wood",
+        "base:pressure_plate_steel"
+      ],
+      "name": "{木/钢}压力板",
+      "kind": "block",
+      "tier": "t0/t2",
+      "role": "踩上触发信号，钢板只识别玩家（补充）",
+      "origin": "animated-doors",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "伸缩臂、信号与门锁（8 条）",
+      "listed_as": "base:door_lock",
+      "ids": [
+        "base:door_lock"
+      ],
+      "name": "门锁",
+      "kind": "block",
+      "class": "claims",
+      "tier": "t1",
+      "role": "装在门、活板、大门或箱子上；绑定设置者与其队伍，持有对应钥匙或成员身份才能开；不在领地内也生效；爆炸与挖掘不受影响，由所有者用扳手拆下（补充，权限规则以领地篇为准）",
+      "origin": "claims-and-homes、animated-doors",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "伸缩臂、信号与门锁（8 条）",
+      "listed_as": "base:key",
+      "ids": [
+        "base:key"
+      ],
+      "name": "钥匙",
+      "kind": "item",
+      "class": "claims",
+      "tier": "t1",
+      "role": "与一把门锁配对，可在工作台复制；丢失后可在门锁处重置并作废旧钥匙（补充）",
+      "origin": "claims-and-homes",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "基础建材与框架（16 条，其中 6 条首版不做）",
+      "listed_as": "base:concrete",
+      "ids": [
+        "base:concrete"
+      ],
+      "name": "混凝土",
+      "kind": "block",
+      "tier": "t1",
+      "role": "新增的无色基础建材，作为外观系统的一个底（补充）",
+      "origin": "block-variants",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "基础建材与框架（16 条，其中 6 条首版不做）",
+      "listed_as": "base:brick",
+      "ids": [
+        "base:brick"
+      ],
+      "name": "砖",
+      "kind": "block",
+      "tier": "t0",
+      "role": "新增的黏土砖块，作为外观系统的一个底（补充）",
+      "origin": "block-variants",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "基础建材与框架（16 条，其中 6 条首版不做）",
+      "listed_as": "base:ceramic_tile",
+      "ids": [
+        "base:ceramic_tile"
+      ],
+      "name": "瓷砖",
+      "kind": "block",
+      "tier": "t1",
+      "role": "新增的陶瓷基础建材，室内洁净风格的底，窑内烧制（补充）",
+      "origin": "block-variants",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "基础建材与框架（16 条，其中 6 条首版不做）",
+      "listed_as": "base:glow_block",
+      "ids": [
+        "base:glow_block"
+      ],
+      "name": "荧光块",
+      "kind": "block",
+      "class": "wear",
+      "tier": "t1",
+      "role": "不需供电的装饰光源，亮度 10，不可作为设备供电；用荧光粉合成，粉来自材料类（补充）",
+      "origin": "floodlights、night-darkness",
+      "phase": "first"
+    },
+    {
+      "file": "content-building",
+      "section": "基础建材与框架（16 条，其中 6 条首版不做）",
+      "listed_as": "base:scaffold",
+      "ids": [
+        "base:scaffold"
+      ],
+      "name": "脚手架",
+      "kind": "block",
+      "tier": "t0",
+      "role": "可攀爬、可站立的临时块；从顶部向上连续放置，空手挖一块整根收回，不返还以外的材料（补充）",
+      "origin": "catwalks",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "基础建材与框架（16 条，其中 6 条首版不做）",
+      "listed_as": "base:frame_{slope,inner_corner,outer_corner,slab,stair}",
+      "ids": [
+        "base:frame_slope",
+        "base:frame_inner_corner",
+        "base:frame_outer_corner",
+        "base:frame_slab",
+        "base:frame_stair"
+      ],
+      "name": "框架 斜坡/内角/外角/半砖/楼梯",
+      "kind": "block",
+      "tier": "t0",
+      "role": "形状方块，物理属性取贴上的方块；挖下后返还框架与贴面各 1 个",
+      "origin": "frame-blocks",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "基础建材与框架（16 条，其中 6 条首版不做）",
+      "listed_as": "base:saw_bench",
+      "ids": [
+        "base:saw_bench"
+      ],
+      "name": "锯台（扩展）",
+      "kind": "block",
+      "tier": "t2",
+      "role": "切出圆柱、拱、八角形状；首版不做",
+      "origin": "shape-cutting",
+      "phase": "skip",
+      "skip_reason": "cd5"
+    },
+    {
+      "file": "content-building",
+      "section": "基础建材与框架（16 条，其中 6 条首版不做）",
+      "listed_as": "base:shape_{cylinder_half,arch,octagon}",
+      "ids": [
+        "base:shape_cylinder_half",
+        "base:shape_arch",
+        "base:shape_octagon"
+      ],
+      "name": "形状 半圆柱/拱/八角（扩展）",
+      "kind": "block",
+      "tier": "t2",
+      "role": "锯台产物，1 块切出 2 个半圆柱，向下取整",
+      "origin": "shape-cutting",
+      "phase": "skip",
+      "skip_reason": "cd5"
+    },
+    {
+      "file": "content-building",
+      "section": "基础建材与框架（16 条，其中 6 条首版不做）",
+      "listed_as": "base:micro_chisel",
+      "ids": [
+        "base:micro_chisel"
+      ],
+      "name": "微刀（扩展）",
+      "kind": "item",
+      "tier": "t3",
+      "role": "把方块细分为 4×4×4 微格；需先有存档与渲染的决策记录",
+      "origin": "micro-tiles",
+      "phase": "skip",
+      "skip_reason": "cd5"
+    },
+    {
+      "file": "content-building",
+      "section": "基础建材与框架（16 条，其中 6 条首版不做）",
+      "listed_as": "base:micro_tile",
+      "ids": [
+        "base:micro_tile"
+      ],
+      "name": "微型方块（扩展）",
+      "kind": "block",
+      "tier": "t3",
+      "role": "同材质小格合并存储",
+      "origin": "micro-tiles",
+      "phase": "skip",
+      "skip_reason": "cd5"
+    },
+    {
+      "file": "content-building",
+      "section": "外观属性值（数据条目）（52 条）",
+      "listed_as": "base:look_stone_{brick,cobble,smooth,tile,chiseled,mossy,cracked,pillar}",
+      "ids": [
+        "base:look_stone_brick",
+        "base:look_stone_cobble",
+        "base:look_stone_smooth",
+        "base:look_stone_tile",
+        "base:look_stone_chiseled",
+        "base:look_stone_mossy",
+        "base:look_stone_cracked",
+        "base:look_stone_pillar"
+      ],
+      "name": "石头外观",
+      "kind": "data",
+      "tier": null,
+      "role": "8 种",
+      "origin": "block-variants",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "外观属性值（数据条目）（52 条）",
+      "listed_as": "base:look_planks_{board,parquet,herringbone,crate,lattice,weathered}",
+      "ids": [
+        "base:look_planks_board",
+        "base:look_planks_parquet",
+        "base:look_planks_herringbone",
+        "base:look_planks_crate",
+        "base:look_planks_lattice",
+        "base:look_planks_weathered"
+      ],
+      "name": "木板外观",
+      "kind": "data",
+      "tier": null,
+      "role": "6 种",
+      "origin": "block-variants",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "外观属性值（数据条目）（52 条）",
+      "listed_as": "base:look_basalt_{polished,brick,tile,column,rough,ribbed}",
+      "ids": [
+        "base:look_basalt_polished",
+        "base:look_basalt_brick",
+        "base:look_basalt_tile",
+        "base:look_basalt_column",
+        "base:look_basalt_rough",
+        "base:look_basalt_ribbed"
+      ],
+      "name": "玄武岩外观",
+      "kind": "data",
+      "tier": null,
+      "role": "6 种",
+      "origin": "block-variants",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "外观属性值（数据条目）（52 条）",
+      "listed_as": "base:look_glass_{framed,tinted,pane,frosted}",
+      "ids": [
+        "base:look_glass_framed",
+        "base:look_glass_tinted",
+        "base:look_glass_pane",
+        "base:look_glass_frosted"
+      ],
+      "name": "玻璃外观",
+      "kind": "data",
+      "tier": null,
+      "role": "4 种",
+      "origin": "block-variants",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "外观属性值（数据条目）（52 条）",
+      "listed_as": "base:look_log_{bark,stripped,ringed,beam}",
+      "ids": [
+        "base:look_log_bark",
+        "base:look_log_stripped",
+        "base:look_log_ringed",
+        "base:look_log_beam"
+      ],
+      "name": "原木外观",
+      "kind": "data",
+      "tier": null,
+      "role": "4 种",
+      "origin": "block-variants",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "外观属性值（数据条目）（52 条）",
+      "listed_as": "base:look_concrete_{smooth,panel,grooved,hazard,riveted,tiled}",
+      "ids": [
+        "base:look_concrete_smooth",
+        "base:look_concrete_panel",
+        "base:look_concrete_grooved",
+        "base:look_concrete_hazard",
+        "base:look_concrete_riveted",
+        "base:look_concrete_tiled"
+      ],
+      "name": "混凝土外观",
+      "kind": "data",
+      "tier": null,
+      "role": "6 种",
+      "origin": "block-variants",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "外观属性值（数据条目）（52 条）",
+      "listed_as": "base:look_brick_{red,plain,herringbone,glazed,arched}",
+      "ids": [
+        "base:look_brick_red",
+        "base:look_brick_plain",
+        "base:look_brick_herringbone",
+        "base:look_brick_glazed",
+        "base:look_brick_arched"
+      ],
+      "name": "砖外观",
+      "kind": "data",
+      "tier": null,
+      "role": "5 种",
+      "origin": "block-variants",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "外观属性值（数据条目）（52 条）",
+      "listed_as": "base:look_ceramic_{white,checker,mosaic,subway,glazed}",
+      "ids": [
+        "base:look_ceramic_white",
+        "base:look_ceramic_checker",
+        "base:look_ceramic_mosaic",
+        "base:look_ceramic_subway",
+        "base:look_ceramic_glazed"
+      ],
+      "name": "瓷砖外观",
+      "kind": "data",
+      "tier": null,
+      "role": "5 种（补充）",
+      "origin": "block-variants",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "外观属性值（数据条目）（52 条）",
+      "listed_as": "base:tint_{color8}",
+      "ids": [
+        "base:tint_white",
+        "base:tint_black",
+        "base:tint_red",
+        "base:tint_orange",
+        "base:tint_yellow",
+        "base:tint_green",
+        "base:tint_blue",
+        "base:tint_purple"
+      ],
+      "name": "染色属性 {色}",
+      "kind": "data",
+      "tier": null,
+      "role": "方块的染色属性，8 色，与外观正交；用涂色刷染混凝土、砖、瓷砖、木板、地毯，挖下后保留染色（补充）",
+      "origin": "block-variants、floor-markings",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "展示与家具（15 条，另 8 条首版不做）",
+      "listed_as": "base:display_rack",
+      "ids": [
+        "base:display_rack"
+      ],
+      "name": "展示架",
+      "kind": "block",
+      "tier": "t0",
+      "role": "4 格容器，物品显示在架上，可被物流抽取",
+      "origin": "display-furniture",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "展示与家具（15 条，另 8 条首版不做）",
+      "listed_as": "base:tool_rack",
+      "ids": [
+        "base:tool_rack"
+      ],
+      "name": "工具架",
+      "kind": "block",
+      "tier": "t0",
+      "role": "挂 4 件工具或武器，右键快速取放",
+      "origin": "display-furniture",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "展示与家具（15 条，另 8 条首版不做）",
+      "listed_as": "base:notice_board",
+      "ids": [
+        "base:notice_board"
+      ],
+      "name": "告示板",
+      "kind": "block",
+      "tier": "t0",
+      "role": "多行文字；I2 起可绑定一台设备显示状态摘要",
+      "origin": "display-furniture",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "展示与家具（15 条，另 8 条首版不做）",
+      "listed_as": "base:table",
+      "ids": [
+        "base:table"
+      ],
+      "name": "桌子",
+      "kind": "block",
+      "tier": "t0",
+      "role": "装饰，台面可放小物件（补充）",
+      "origin": "display-furniture",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "展示与家具（15 条，另 8 条首版不做）",
+      "listed_as": "base:chair",
+      "ids": [
+        "base:chair"
+      ],
+      "name": "椅子",
+      "kind": "block",
+      "tier": "t0",
+      "role": "可坐下，不改变重生点（补充）",
+      "origin": "display-furniture",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "展示与家具（15 条，另 8 条首版不做）",
+      "listed_as": "base:carpet_{color8}",
+      "ids": [
+        "base:carpet_white",
+        "base:carpet_black",
+        "base:carpet_red",
+        "base:carpet_orange",
+        "base:carpet_yellow",
+        "base:carpet_green",
+        "base:carpet_blue",
+        "base:carpet_purple"
+      ],
+      "name": "{色}地毯",
+      "kind": "block",
+      "tier": "t0",
+      "role": "8 色，不影响碰撞（补充）",
+      "origin": "display-furniture",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "展示与家具（15 条，另 8 条首版不做）",
+      "listed_as": "base:item_frame",
+      "ids": [
+        "base:item_frame"
+      ],
+      "name": "展示框",
+      "kind": "block",
+      "tier": "t0",
+      "role": "贴墙放一件物品，可旋转，不被物流抽取；与展示架分工：框只看，架可存（补充）",
+      "origin": "display-furniture",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "展示与家具（15 条，另 8 条首版不做）",
+      "listed_as": "base:armor_stand",
+      "ids": [
+        "base:armor_stand"
+      ],
+      "name": "护甲架",
+      "kind": "block",
+      "class": "gear",
+      "tier": "t0",
+      "role": "摆一整套护甲与主手物品，右键整体换装，用来给护甲搭配留位（补充）",
+      "origin": "display-furniture、modular-armor",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "展示与家具（15 条，另 8 条首版不做）",
+      "listed_as": "base:banner_{color8}",
+      "ids": [
+        "base:banner_white",
+        "base:banner_black",
+        "base:banner_red",
+        "base:banner_orange",
+        "base:banner_yellow",
+        "base:banner_green",
+        "base:banner_blue",
+        "base:banner_purple"
+      ],
+      "name": "{色}旗帜（首版不做）",
+      "kind": "block",
+      "tier": "t0",
+      "role": "8 色，挂墙装饰；队伍旗也不做，装饰用染色地毯与展示框代替",
+      "origin": "display-furniture",
+      "phase": "skip",
+      "skip_reason": "cd5"
+    },
+    {
+      "file": "content-building",
+      "section": "门、桥、栅栏与梯子（16 条）",
+      "listed_as": "base:door_{wood,steel}",
+      "ids": [
+        "base:door_wood",
+        "base:door_steel"
+      ],
+      "name": "{木/钢}门",
+      "kind": "block",
+      "tier": "t0/t2",
+      "role": "普通单扇门；钢门需信号或钥匙（补充）",
+      "origin": "animated-doors",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "门、桥、栅栏与梯子（16 条）",
+      "listed_as": "base:hatch_{wood,steel}",
+      "ids": [
+        "base:hatch_wood",
+        "base:hatch_steel"
+      ],
+      "name": "{木/钢}活板门",
+      "kind": "block",
+      "tier": "t0/t2",
+      "role": "地面或墙面的活板（补充）",
+      "origin": "animated-doors",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "门、桥、栅栏与梯子（16 条）",
+      "listed_as": "base:door_sliding",
+      "ids": [
+        "base:door_sliding"
+      ],
+      "name": "推拉门",
+      "kind": "block",
+      "tier": "t1",
+      "role": "离散开关，门内有实体则不关并提示受阻",
+      "origin": "animated-doors",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "门、桥、栅栏与梯子（16 条）",
+      "listed_as": "base:door_shutter",
+      "ids": [
+        "base:door_shutter"
+      ],
+      "name": "卷帘门",
+      "kind": "block",
+      "tier": "t1",
+      "role": "宽门，卷帘动画仅客户端",
+      "origin": "animated-doors",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "门、桥、栅栏与梯子（16 条）",
+      "listed_as": "base:gate_segment",
+      "ids": [
+        "base:gate_segment"
+      ],
+      "name": "大门模块",
+      "kind": "block",
+      "tier": "t1",
+      "role": "拼成宽 2 至 8、高 2 至 6 的大门，整体作为一个结构",
+      "origin": "animated-doors",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "门、桥、栅栏与梯子（16 条）",
+      "listed_as": "base:door_gate_controller",
+      "ids": [
+        "base:door_gate_controller"
+      ],
+      "name": "大门控制器",
+      "kind": "block",
+      "tier": "t1",
+      "role": "检测门框并统一开合",
+      "origin": "animated-doors",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "门、桥、栅栏与梯子（16 条）",
+      "listed_as": "base:boardwalk_plank",
+      "ids": [
+        "base:boardwalk_plank"
+      ],
+      "name": "栈道板",
+      "kind": "block",
+      "tier": "t0",
+      "role": "贴崖壁的木栈道，不加移速（补充）",
+      "origin": "catwalks",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "门、桥、栅栏与梯子（16 条）",
+      "listed_as": "base:rope_bridge",
+      "ids": [
+        "base:rope_bridge"
+      ],
+      "name": "绳桥",
+      "kind": "block",
+      "tier": "t0",
+      "role": "由绳与木板组成的悬索桥，可踩可摇晃（补充）",
+      "origin": "catwalks",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "门、桥、栅栏与梯子（16 条）",
+      "listed_as": "base:fence_{wood,steel}",
+      "ids": [
+        "base:fence_wood",
+        "base:fence_steel"
+      ],
+      "name": "{木/钢}栅栏",
+      "kind": "block",
+      "tier": "t0/t2",
+      "role": "高度 1.5 格，不能跳过，自动连接相邻栅栏与墙体；钢栅栏透视（补充）",
+      "origin": "catwalks",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "门、桥、栅栏与梯子（16 条）",
+      "listed_as": "base:fence_gate_{wood,steel}",
+      "ids": [
+        "base:fence_gate_wood",
+        "base:fence_gate_steel"
+      ],
+      "name": "{木/钢}栅栏门",
+      "kind": "block",
+      "tier": "t0/t2",
+      "role": "嵌在栅栏中的小门，规则同普通门（补充）",
+      "origin": "animated-doors",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "门、桥、栅栏与梯子（16 条）",
+      "listed_as": "base:ladder_wood",
+      "ids": [
+        "base:ladder_wood"
+      ],
+      "name": "木梯",
+      "kind": "block",
+      "tier": "t0",
+      "role": "贴墙梯子，可连续向上放置（补充）",
+      "origin": "catwalks",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "门、桥、栅栏与梯子（16 条）",
+      "listed_as": "base:rope_ladder",
+      "ids": [
+        "base:rope_ladder"
+      ],
+      "name": "绳梯",
+      "kind": "block",
+      "tier": "t0",
+      "role": "从上方悬垂，空手或扳手点最下端整根收回；崖壁与洞穴下降用（补充）",
+      "origin": "catwalks",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "走道、护栏与梯架（12 条）",
+      "listed_as": "base:catwalk_{iron,steel,titanium}",
+      "ids": [
+        "base:catwalk_iron",
+        "base:catwalk_steel",
+        "base:catwalk_titanium"
+      ],
+      "name": "{铁/钢/钛}网格走道",
+      "kind": "block",
+      "tier": "t1/t3/t4",
+      "role": "薄板方块",
+      "origin": "catwalks",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "走道、护栏与梯架（12 条）",
+      "listed_as": "base:catwalk_rail_{iron,steel,titanium}",
+      "ids": [
+        "base:catwalk_rail_iron",
+        "base:catwalk_rail_steel",
+        "base:catwalk_rail_titanium"
+      ],
+      "name": "{铁/钢/钛}护栏",
+      "kind": "block",
+      "tier": "t1/t3/t4",
+      "role": "按相邻走道自动连接，扳手可切单边",
+      "origin": "catwalks",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "走道、护栏与梯架（12 条）",
+      "listed_as": "base:catwalk_ladder_{iron,steel,titanium}",
+      "ids": [
+        "base:catwalk_ladder_iron",
+        "base:catwalk_ladder_steel",
+        "base:catwalk_ladder_titanium"
+      ],
+      "name": "{铁/钢/钛}梯架",
+      "kind": "block",
+      "tier": "t1/t3/t4",
+      "role": "可和走道相连的梯子",
+      "origin": "catwalks",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "走道、护栏与梯架（12 条）",
+      "listed_as": "base:catwalk_stair_{iron,steel,titanium}",
+      "ids": [
+        "base:catwalk_stair_iron",
+        "base:catwalk_stair_steel",
+        "base:catwalk_stair_titanium"
+      ],
+      "name": "{铁/钢/钛}走道楼梯",
+      "kind": "block",
+      "tier": "t1/t3/t4",
+      "role": "连接上下层走道（补充）",
+      "origin": "catwalks",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "灯具与指示（9 条）",
+      "listed_as": "base:torch",
+      "ids": [
+        "base:torch"
+      ],
+      "name": "火把（已有）",
+      "kind": "block",
+      "class": "wear",
+      "tier": "t0",
+      "role": "点光源，无需供电",
+      "origin": "night-darkness",
+      "phase": "first",
+      "existing": [
+        "base:torch"
+      ]
+    },
+    {
+      "file": "content-building",
+      "section": "灯具与指示（9 条）",
+      "listed_as": "base:lantern",
+      "ids": [
+        "base:lantern"
+      ],
+      "name": "提灯",
+      "kind": "block",
+      "class": "wear",
+      "tier": "t0",
+      "role": "可放置、可手持的点光源（补充）",
+      "origin": "night-darkness",
+      "phase": "first"
+    },
+    {
+      "file": "content-building",
+      "section": "灯具与指示（9 条）",
+      "listed_as": "base:lens",
+      "ids": [
+        "base:lens"
+      ],
+      "name": "镜片",
+      "kind": "item",
+      "class": "combat",
+      "tier": "t1",
+      "role": "探照灯、守卫塔的光学部件，由玻璃磨制",
+      "origin": "floodlights、base-turrets",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "灯具与指示（9 条）",
+      "listed_as": "base:lamp_bulb",
+      "ids": [
+        "base:lamp_bulb"
+      ],
+      "name": "灯泡",
+      "kind": "item",
+      "class": "wear",
+      "tier": "t1",
+      "role": "吸顶灯、壁灯、路灯的发光部件",
+      "origin": "floodlights",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "灯具与指示（9 条）",
+      "listed_as": "base:ceiling_lamp",
+      "ids": [
+        "base:ceiling_lamp"
+      ],
+      "name": "吸顶灯",
+      "kind": "block",
+      "class": "wear",
+      "tier": "t1",
+      "role": "每秒耗 1 能量，亮度 15 的点光源",
+      "origin": "floodlights",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "灯具与指示（9 条）",
+      "listed_as": "base:indicator_lamp",
+      "ids": [
+        "base:indicator_lamp"
+      ],
+      "name": "指示灯",
+      "kind": "block",
+      "class": "wear",
+      "tier": "t1",
+      "role": "绿、黄、红三态，跟随邻接信号或设备状态（正常、告警、故障），不耗能，亮度 5；用来在工厂里一眼看出哪台出问题（补充）",
+      "origin": "floodlights、look-at-info",
+      "phase": "first"
+    },
+    {
+      "file": "content-building",
+      "section": "灯具与指示（9 条）",
+      "listed_as": "base:lamp_post",
+      "ids": [
+        "base:lamp_post"
+      ],
+      "name": "路灯",
+      "kind": "block",
+      "class": "wear",
+      "tier": "t1",
+      "role": "室外立柱灯（补充）",
+      "origin": "floodlights",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "灯具与指示（9 条）",
+      "listed_as": "base:strip_light",
+      "ids": [
+        "base:strip_light"
+      ],
+      "name": "灯带",
+      "kind": "block",
+      "class": "wear",
+      "tier": "t1",
+      "role": "沿走道和管线铺设的线状光源（补充）",
+      "origin": "floodlights",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "灯具与指示（9 条）",
+      "listed_as": "base:floodlight",
+      "ids": [
+        "base:floodlight"
+      ],
+      "name": "探照灯",
+      "kind": "block",
+      "class": "wear",
+      "tier": "t2",
+      "role": "每秒耗 5 能量，沿朝向照亮 32 格长、3×3 截面",
+      "origin": "floodlights",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "地面标线、涂装与路牌（33 条）",
+      "listed_as": "base:spray_can",
+      "ids": [
+        "base:spray_can"
+      ],
+      "name": "喷涂罐",
+      "kind": "item",
+      "tier": "t1",
+      "role": "画贴花，每次耗 1 点涂料",
+      "origin": "floor-markings",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "地面标线、涂装与路牌（33 条）",
+      "listed_as": "base:paint_{color8}",
+      "ids": [
+        "base:paint_white",
+        "base:paint_black",
+        "base:paint_red",
+        "base:paint_orange",
+        "base:paint_yellow",
+        "base:paint_green",
+        "base:paint_blue",
+        "base:paint_purple"
+      ],
+      "name": "{色}涂料",
+      "kind": "item",
+      "tier": "t1",
+      "role": "8 色，一级产线可生产",
+      "origin": "floor-markings",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "地面标线、涂装与路牌（33 条）",
+      "listed_as": "base:decal_{line,corner,arrow,hatch}",
+      "ids": [
+        "base:decal_line",
+        "base:decal_corner",
+        "base:decal_arrow",
+        "base:decal_hatch"
+      ],
+      "name": "贴花 直线/转角/箭头/斜纹",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：贴花图案",
+      "origin": "floor-markings",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "地面标线、涂装与路牌（33 条）",
+      "listed_as": "base:decal_digit_{0,1,2,3,4,5,6,7,8,9}",
+      "ids": [
+        "base:decal_digit_0",
+        "base:decal_digit_1",
+        "base:decal_digit_2",
+        "base:decal_digit_3",
+        "base:decal_digit_4",
+        "base:decal_digit_5",
+        "base:decal_digit_6",
+        "base:decal_digit_7",
+        "base:decal_digit_8",
+        "base:decal_digit_9"
+      ],
+      "name": "贴花数字 0 至 9",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：数字贴花",
+      "origin": "floor-markings",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "地面标线、涂装与路牌（33 条）",
+      "listed_as": "base:decal_{dashed,double,hazard}",
+      "ids": [
+        "base:decal_dashed",
+        "base:decal_double",
+        "base:decal_hazard"
+      ],
+      "name": "贴花 虚线/双线/警示条",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：道路与区域划分（补充）",
+      "origin": "floor-markings",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "地面标线、涂装与路牌（33 条）",
+      "listed_as": "base:decal_symbol_{warning,power,fluid,exit}",
+      "ids": [
+        "base:decal_symbol_warning",
+        "base:decal_symbol_power",
+        "base:decal_symbol_fluid",
+        "base:decal_symbol_exit"
+      ],
+      "name": "贴花符号 警告/电力/流体/出口",
+      "kind": "data",
+      "tier": null,
+      "role": "数据条目：安全标识，贴在设备周围的地面或墙上（补充）",
+      "origin": "floor-markings",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "地面标线、涂装与路牌（33 条）",
+      "listed_as": "base:scraper",
+      "ids": [
+        "base:scraper"
+      ],
+      "name": "刮刀",
+      "kind": "item",
+      "tier": "t1",
+      "role": "清除贴花，不返还涂料，不伤方块（补充）",
+      "origin": "floor-markings",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "地面标线、涂装与路牌（33 条）",
+      "listed_as": "base:brush_paint",
+      "ids": [
+        "base:brush_paint"
+      ],
+      "name": "涂色刷",
+      "kind": "item",
+      "tier": "t1",
+      "role": "给方块染色（染色属性 `base:tint_{color8}`），每次耗 1 点涂料，可连续刷同种方块（补充）",
+      "origin": "block-variants、floor-markings",
+      "phase": "later"
+    },
+    {
+      "file": "content-building",
+      "section": "地面标线、涂装与路牌（33 条）",
+      "listed_as": "base:signpost",
+      "ids": [
+        "base:signpost"
+      ],
+      "name": "路牌",
+      "kind": "block",
+      "tier": "t0",
+      "role": "立在地面的指路牌，三行文字加一个箭头方向，箭头可指向某个路标；队伍可见（补充）",
+      "origin": "map-waypoints、display-furniture",
+      "phase": "first"
+    },
+    {
+      "file": "content-equipment",
+      "section": "工具材料声明（数据条目）（9 条）",
+      "listed_as": "base:toolmat_wood",
+      "ids": [
+        "base:toolmat_wood"
+      ],
+      "name": "木",
+      "kind": "data",
+      "class": "gear",
+      "tier": "t0",
+      "role": "硬度 0，效率 2，基础耐久 60，握柄系数 100；无特性",
+      "origin": "modular-tools",
+      "phase": "first"
+    },
+    {
+      "file": "content-equipment",
+      "section": "工具材料声明（数据条目）（9 条）",
+      "listed_as": "base:toolmat_flint",
+      "ids": [
+        "base:toolmat_flint"
+      ],
+      "name": "燧石",
+      "kind": "data",
+      "class": "gear",
+      "tier": "t1",
+      "role": "硬度 1，效率 4，基础耐久 120；不可做握柄；特性锋利",
+      "origin": "modular-tools",
+      "phase": "first"
+    },
+    {
+      "file": "content-equipment",
+      "section": "工具材料声明（数据条目）（9 条）",
+      "listed_as": "base:toolmat_bone",
+      "ids": [
+        "base:toolmat_bone"
+      ],
+      "name": "骨",
+      "kind": "data",
+      "class": "gear",
+      "tier": "t1",
+      "role": "硬度 1，手工成形；特性轻巧",
+      "origin": "modular-tools",
+      "phase": "first"
+    },
+    {
+      "file": "content-equipment",
+      "section": "工具材料声明（数据条目）（9 条）",
+      "listed_as": "base:toolmat_bronze",
+      "ids": [
+        "base:toolmat_bronze"
+      ],
+      "name": "青铜",
+      "kind": "data",
+      "class": "gear",
+      "tier": "t2",
+      "role": "硬度 2，效率 6，基础耐久 400，握柄系数 120，箍件 +50；特性导热",
+      "origin": "modular-tools、tool-material-traits",
+      "phase": "first"
+    },
+    {
+      "file": "content-equipment",
+      "section": "工具材料声明（数据条目）（9 条）",
+      "listed_as": "base:toolmat_iron",
+      "ids": [
+        "base:toolmat_iron"
+      ],
+      "name": "铁",
+      "kind": "data",
+      "class": "gear",
+      "tier": "t2",
+      "role": "硬度 2，与青铜同档的替代材料，无特性，价格更低",
+      "origin": "tool-material-traits",
+      "phase": "later"
+    },
+    {
+      "file": "content-equipment",
+      "section": "工具材料声明（数据条目）（9 条）",
+      "listed_as": "base:toolmat_steel",
+      "ids": [
+        "base:toolmat_steel"
+      ],
+      "name": "钢",
+      "kind": "data",
+      "class": "gear",
+      "tier": "t3",
+      "role": "硬度 3，效率 7，基础耐久 800，握柄系数 150，箍件 +100；特性坚韧",
+      "origin": "modular-tools",
+      "phase": "first"
+    },
+    {
+      "file": "content-equipment",
+      "section": "工具材料声明（数据条目）（9 条）",
+      "listed_as": "base:toolmat_nickel_steel",
+      "ids": [
+        "base:toolmat_nickel_steel"
+      ],
+      "name": "镍钢",
+      "kind": "data",
+      "class": "gear",
+      "tier": "t3",
+      "role": "硬度 3，高耐久低效率的合金；特性锋利",
+      "origin": "tool-material-traits",
+      "phase": "later"
+    },
+    {
+      "file": "content-equipment",
+      "section": "工具材料声明（数据条目）（9 条）",
+      "listed_as": "base:toolmat_titanium",
+      "ids": [
+        "base:toolmat_titanium"
+      ],
+      "name": "钛",
+      "kind": "data",
+      "class": "gear",
+      "tier": "t4",
+      "role": "硬度 4，轻而硬；特性自愈",
+      "origin": "tool-material-traits",
+      "phase": "later"
+    },
+    {
+      "file": "content-equipment",
+      "section": "工具材料声明（数据条目）（9 条）",
+      "listed_as": "base:toolmat_tungsten",
+      "ids": [
+        "base:toolmat_tungsten"
+      ],
+      "name": "钨",
+      "kind": "data",
+      "class": "gear",
+      "tier": "t5",
+      "role": "硬度 4（取档位与 4 的较小值），耐久最高；特性坚韧",
+      "origin": "tool-material-traits",
+      "phase": "later"
+    },
+    {
+      "file": "content-equipment",
+      "section": "部件与模具（98 条）",
+      "listed_as": "base:blade_{shape}_{mat}",
+      "ids": [
+        "base:blade_pickaxe_wood",
+        "base:blade_pickaxe_flint",
+        "base:blade_pickaxe_bone",
+        "base:blade_pickaxe_bronze",
+        "base:blade_pickaxe_iron",
+        "base:blade_pickaxe_steel",
+        "base:blade_pickaxe_nickel_steel",
+        "base:blade_pickaxe_titanium",
+        "base:blade_pickaxe_tungsten",
+        "base:blade_axe_wood",
+        "base:blade_axe_flint",
+        "base:blade_axe_bone",
+        "base:blade_axe_bronze",
+        "base:blade_axe_iron",
+        "base:blade_axe_steel",
+        "base:blade_axe_nickel_steel",
+        "base:blade_axe_titanium",
+        "base:blade_axe_tungsten",
+        "base:blade_shovel_wood",
+        "base:blade_shovel_flint",
+        "base:blade_shovel_bone",
+        "base:blade_shovel_bronze",
+        "base:blade_shovel_iron",
+        "base:blade_shovel_steel",
+        "base:blade_shovel_nickel_steel",
+        "base:blade_shovel_titanium",
+        "base:blade_shovel_tungsten",
+        "base:blade_hammer_wood",
+        "base:blade_hammer_flint",
+        "base:blade_hammer_bone",
+        "base:blade_hammer_bronze",
+        "base:blade_hammer_iron",
+        "base:blade_hammer_steel",
+        "base:blade_hammer_nickel_steel",
+        "base:blade_hammer_titanium",
+        "base:blade_hammer_tungsten",
+        "base:blade_knife_wood",
+        "base:blade_knife_flint",
+        "base:blade_knife_bone",
+        "base:blade_knife_bronze",
+        "base:blade_knife_iron",
+        "base:blade_knife_steel",
+        "base:blade_knife_nickel_steel",
+        "base:blade_knife_titanium",
+        "base:blade_knife_tungsten",
+        "base:blade_sword_wood",
+        "base:blade_sword_flint",
+        "base:blade_sword_bone",
+        "base:blade_sword_bronze",
+        "base:blade_sword_iron",
+        "base:blade_sword_steel",
+        "base:blade_sword_nickel_steel",
+        "base:blade_sword_titanium",
+        "base:blade_sword_tungsten",
+        "base:blade_spear_wood",
+        "base:blade_spear_flint",
+        "base:blade_spear_bone",
+        "base:blade_spear_bronze",
+        "base:blade_spear_iron",
+        "base:blade_spear_steel",
+        "base:blade_spear_nickel_steel",
+        "base:blade_spear_titanium",
+        "base:blade_spear_tungsten"
+      ],
+      "name": "{材料}{形状}刃部",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t0–t5",
+      "role": "决定硬度等级、效率、基础耐久和特性；7 种形状 × 9 种材料",
+      "origin": "modular-tools",
+      "phase": "first"
+    },
+    {
+      "file": "content-equipment",
+      "section": "部件与模具（98 条）",
+      "listed_as": "base:handle_{hmat}",
+      "ids": [
+        "base:handle_wood",
+        "base:handle_bone",
+        "base:handle_bronze",
+        "base:handle_iron",
+        "base:handle_steel",
+        "base:handle_nickel_steel",
+        "base:handle_titanium",
+        "base:handle_tungsten"
+      ],
+      "name": "{材料}握柄",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t0–t5",
+      "role": "耐久系数；8 种材料（燧石不可用）",
+      "origin": "modular-tools",
+      "phase": "first"
+    },
+    {
+      "file": "content-equipment",
+      "section": "部件与模具（98 条）",
+      "listed_as": "base:binding_{mat}",
+      "ids": [
+        "base:binding_wood",
+        "base:binding_flint",
+        "base:binding_bone",
+        "base:binding_bronze",
+        "base:binding_iron",
+        "base:binding_steel",
+        "base:binding_nickel_steel",
+        "base:binding_titanium",
+        "base:binding_tungsten"
+      ],
+      "name": "{材料}箍件",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t0–t5",
+      "role": "固定耐久加值；9 种材料",
+      "origin": "modular-tools",
+      "phase": "first"
+    },
+    {
+      "file": "content-equipment",
+      "section": "部件与模具（98 条）",
+      "listed_as": "base:pattern_{part}",
+      "ids": [
+        "base:pattern_pickaxe",
+        "base:pattern_axe",
+        "base:pattern_shovel",
+        "base:pattern_hammer",
+        "base:pattern_knife",
+        "base:pattern_sword",
+        "base:pattern_spear",
+        "base:pattern_handle",
+        "base:pattern_binding"
+      ],
+      "name": "{部件}纸样",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t0",
+      "role": "手工成形用的纸样，每种形状一个，含握柄与箍件",
+      "origin": "modular-tools",
+      "phase": "first"
+    },
+    {
+      "file": "content-equipment",
+      "section": "部件与模具（98 条）",
+      "listed_as": "base:mold_{part}",
+      "ids": [
+        "base:mold_pickaxe",
+        "base:mold_axe",
+        "base:mold_shovel",
+        "base:mold_hammer",
+        "base:mold_knife",
+        "base:mold_sword",
+        "base:mold_spear",
+        "base:mold_handle",
+        "base:mold_binding"
+      ],
+      "name": "{部件}铸模",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t1",
+      "role": "首次用某形状时用木部件压出的黏土铸模，之后反复使用，金属部件浇铸必需",
+      "origin": "modular-tools",
+      "phase": "first"
+    }
+  ]
+}

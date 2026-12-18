@@ -1,0 +1,866 @@
+{
+  "catalog": "tools",
+  "batch": 5,
+  "sources": [
+    "docs/design/tools/content-utility.md",
+    "docs/design/tools/content-wear.md"
+  ],
+  "entries": [
+    {
+      "file": "content-utility",
+      "section": "界面功能（数据条目）（20 条）",
+      "listed_as": "base:ui_look_info",
+      "ids": [
+        "base:ui_look_info"
+      ],
+      "name": "准星信息",
+      "kind": "data",
+      "tier": "G0/I1",
+      "role": "名称、挖掘需求、设备状态；潜行展开批次进度与供电；容器浮窗前 9 种物品",
+      "origin": "look-at-info",
+      "phase": "first"
+    },
+    {
+      "file": "content-utility",
+      "section": "界面功能（数据条目）（20 条）",
+      "listed_as": "base:ui_recipe_lookup",
+      "ids": [
+        "base:ui_recipe_lookup"
+      ],
+      "name": "配方查询",
+      "kind": "data",
+      "tier": "G2",
+      "role": "按玩家状态排序、配方树、缺口、速率计算与书签",
+      "origin": "recipe-lookup",
+      "phase": "first"
+    },
+    {
+      "file": "content-utility",
+      "section": "界面功能（数据条目）（20 条）",
+      "listed_as": "base:ui_process_diagram",
+      "ids": [
+        "base:ui_process_diagram"
+      ],
+      "name": "工艺流程图",
+      "kind": "data",
+      "tier": "I1",
+      "role": "下游流程图，副产物无去处标红",
+      "origin": "process-diagrams",
+      "phase": "later"
+    },
+    {
+      "file": "content-utility",
+      "section": "界面功能（数据条目）（20 条）",
+      "listed_as": "base:ui_find_item",
+      "ids": [
+        "base:ui_find_item"
+      ],
+      "name": "附近查找",
+      "kind": "data",
+      "tier": "G3/I3",
+      "role": "默认 Y 键，16 格内容器与设备，联网存储走授权终端；高亮 5 秒",
+      "origin": "find-item",
+      "phase": "later"
+    },
+    {
+      "file": "content-utility",
+      "section": "界面功能（数据条目）（20 条）",
+      "listed_as": "base:ui_sort",
+      "ids": [
+        "base:ui_sort"
+      ],
+      "name": "排序与拖动放置",
+      "kind": "data",
+      "class": "wear",
+      "tier": "G2",
+      "role": "中键排序，左键均分，右键逐个，Shift 双击转移同种全部",
+      "origin": "inventory-sorting",
+      "phase": "first"
+    },
+    {
+      "file": "content-utility",
+      "section": "界面功能（数据条目）（20 条）",
+      "listed_as": "base:ui_worktable_helper",
+      "ids": [
+        "base:ui_worktable_helper"
+      ],
+      "name": "工作台平均分配与清空",
+      "kind": "data",
+      "class": "wear",
+      "tier": "G2",
+      "role": "两个按钮，不做旋转",
+      "origin": "inventory-sorting",
+      "phase": "first"
+    },
+    {
+      "file": "content-utility",
+      "section": "界面功能（数据条目）（20 条）",
+      "listed_as": "base:ui_use_in_inventory",
+      "ids": [
+        "base:ui_use_in_inventory"
+      ],
+      "name": "背包内直接使用",
+      "kind": "data",
+      "class": "wear",
+      "tier": "G2",
+      "role": "背包、地图、指南可在背包界面右键直接打开",
+      "origin": "inventory-sorting",
+      "phase": "first"
+    },
+    {
+      "file": "content-utility",
+      "section": "界面功能（数据条目）（20 条）",
+      "listed_as": "base:ui_pack_filter",
+      "ids": [
+        "base:ui_pack_filter"
+      ],
+      "name": "背包捡拾过滤",
+      "kind": "data",
+      "class": "wear",
+      "tier": "G3",
+      "role": "最多 9 种过滤物品",
+      "origin": "backpacks",
+      "phase": "first"
+    },
+    {
+      "file": "content-utility",
+      "section": "界面功能（数据条目）（20 条）",
+      "listed_as": "base:ui_darkness_option",
+      "ids": [
+        "base:ui_darkness_option"
+      ],
+      "name": "夜晚亮度选项",
+      "kind": "data",
+      "class": "wear",
+      "tier": "G1",
+      "role": "标准、昏暗、漆黑，只能调低；标准夜晚户外最低 4、洞穴最低 2",
+      "origin": "night-darkness",
+      "phase": "first"
+    },
+    {
+      "file": "content-utility",
+      "section": "界面功能（数据条目）（20 条）",
+      "listed_as": "base:ui_light_readout",
+      "ids": [
+        "base:ui_light_readout"
+      ],
+      "name": "亮度提示",
+      "kind": "data",
+      "class": "wear",
+      "tier": "G3",
+      "role": "准星信息显示此处亮度及是否会生成敌对生物",
+      "origin": "floodlights、look-at-info",
+      "phase": "first"
+    },
+    {
+      "file": "content-utility",
+      "section": "界面功能（数据条目）（20 条）",
+      "listed_as": "base:ui_minimap",
+      "ids": [
+        "base:ui_minimap"
+      ],
+      "name": "小地图",
+      "kind": "data",
+      "tier": "G1",
+      "role": "屏幕角落的当前区域缩略图，只显示已探索地表，不显示生物与他人；可关闭或缩放，路标与死亡点同步显示（补充）",
+      "origin": "map-waypoints",
+      "phase": "first"
+    },
+    {
+      "file": "content-utility",
+      "section": "界面功能（数据条目）（20 条）",
+      "listed_as": "base:ui_durability_bar",
+      "ids": [
+        "base:ui_durability_bar"
+      ],
+      "name": "耐久条与护甲条",
+      "kind": "data",
+      "class": "gear",
+      "tier": "G0",
+      "role": "手持工具与已穿护甲的耐久、剩余改装槽；损坏时变灰；护甲值总和显示在背包界面（补充）",
+      "origin": "look-at-info、modular-tools",
+      "phase": "first"
+    },
+    {
+      "file": "content-utility",
+      "section": "界面功能（数据条目）（20 条）",
+      "listed_as": "base:ui_mob_info",
+      "ids": [
+        "base:ui_mob_info"
+      ],
+      "name": "生物信息",
+      "kind": "data",
+      "class": "combat",
+      "tier": "G4",
+      "role": "准星对准生物显示名称、血量、变种能力、精英词条与掉落；掉落只显示已被发现的（补充）",
+      "origin": "look-at-info、mob-variants",
+      "phase": "first"
+    },
+    {
+      "file": "content-utility",
+      "section": "界面功能（数据条目）（20 条）",
+      "listed_as": "base:ui_quick_stack",
+      "ids": [
+        "base:ui_quick_stack"
+      ],
+      "name": "快速存放",
+      "kind": "data",
+      "class": "wear",
+      "tier": "G3",
+      "role": "一个按钮，把背包中与附近 16 格容器内已有的同类物品放进去，不动已锁槽位（补充）",
+      "origin": "inventory-sorting",
+      "phase": "first"
+    },
+    {
+      "file": "content-utility",
+      "section": "界面功能（数据条目）（20 条）",
+      "listed_as": "base:ui_lock_slot",
+      "ids": [
+        "base:ui_lock_slot"
+      ],
+      "name": "槽位锁定",
+      "kind": "data",
+      "class": "wear",
+      "tier": "G2",
+      "role": "锁定背包槽位，排序、快速存放与一键转移都不动它，随存档保存（补充）",
+      "origin": "inventory-sorting",
+      "phase": "first"
+    },
+    {
+      "file": "content-utility",
+      "section": "界面功能（数据条目）（20 条）",
+      "listed_as": "base:ui_search_inventory",
+      "ids": [
+        "base:ui_search_inventory"
+      ],
+      "name": "背包搜索",
+      "kind": "data",
+      "class": "wear",
+      "tier": "G2",
+      "role": "输入名称或标签高亮匹配物品，也适用于容器界面（补充）",
+      "origin": "inventory-sorting、recipe-lookup",
+      "phase": "first"
+    },
+    {
+      "file": "content-utility",
+      "section": "界面功能（数据条目）（20 条）",
+      "listed_as": "base:ui_claim_map",
+      "ids": [
+        "base:ui_claim_map"
+      ],
+      "name": "圈地界面",
+      "kind": "data",
+      "class": "claims",
+      "tier": "G4",
+      "role": "在地图界面按区块点选圈地、取消圈地，显示额度与他人领地；单人游戏隐藏（补充）",
+      "origin": "claims-and-homes",
+      "phase": "later"
+    },
+    {
+      "file": "content-utility",
+      "section": "界面功能（数据条目）（20 条）",
+      "listed_as": "base:ui_team_panel",
+      "ids": [
+        "base:ui_team_panel"
+      ],
+      "name": "队伍面板",
+      "kind": "data",
+      "class": "claims",
+      "tier": "G4",
+      "role": "创建、邀请、移出、调整成员权限档，显示共享额度与队伍路标；替代队伍旗（补充）",
+      "origin": "claims-and-homes",
+      "phase": "later"
+    },
+    {
+      "file": "content-utility",
+      "section": "界面功能（数据条目）（20 条）",
+      "listed_as": "base:ui_wand_mirror",
+      "ids": [
+        "base:ui_wand_mirror"
+      ],
+      "name": "延展杖对称模式",
+      "kind": "data",
+      "tier": "G2",
+      "role": "延展杖可设一个镜像轴，一次对称放置；不改变数量上限（补充）",
+      "origin": "builder-wand",
+      "phase": "later"
+    },
+    {
+      "file": "content-utility",
+      "section": "界面功能（数据条目）（20 条）",
+      "listed_as": "base:ui_blueprint_layers",
+      "ids": [
+        "base:ui_blueprint_layers"
+      ],
+      "name": "蓝图层切换",
+      "kind": "data",
+      "tier": "I2",
+      "role": "投影显示全部、当前层、仅错误三档，按键上下移动当前层；缺料汇总列出每种方块的缺口（补充）",
+      "origin": "blueprint-projection",
+      "phase": "later"
+    },
+    {
+      "file": "content-wear",
+      "section": "护甲部件与整件（31 条）",
+      "listed_as": "base:plate_{slot4}_{amat}",
+      "ids": [
+        "base:plate_head_leather",
+        "base:plate_head_bronze",
+        "base:plate_head_steel",
+        "base:plate_head_titanium",
+        "base:plate_chest_leather",
+        "base:plate_chest_bronze",
+        "base:plate_chest_steel",
+        "base:plate_chest_titanium",
+        "base:plate_legs_leather",
+        "base:plate_legs_bronze",
+        "base:plate_legs_steel",
+        "base:plate_legs_titanium",
+        "base:plate_feet_leather",
+        "base:plate_feet_bronze",
+        "base:plate_feet_steel",
+        "base:plate_feet_titanium"
+      ],
+      "name": "{材料}{部位}甲片",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t0–t4",
+      "role": "4 部位 × 4 材料；甲片用量头 2、胸 4、腿 3、脚 2 份",
+      "origin": "modular-armor",
+      "phase": "later"
+    },
+    {
+      "file": "content-wear",
+      "section": "护甲部件与整件（31 条）",
+      "listed_as": "base:lining_{leather,cloth,wire_mesh}",
+      "ids": [
+        "base:lining_leather",
+        "base:lining_cloth",
+        "base:lining_wire_mesh"
+      ],
+      "name": "{皮/布/钢丝网}衬里",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t0–t3",
+      "role": "决定耐久：皮 100、布 150、钢丝网 300",
+      "origin": "modular-armor",
+      "phase": "later"
+    },
+    {
+      "file": "content-wear",
+      "section": "护甲部件与整件（31 条）",
+      "listed_as": "base:fastener_{plain,bronze,steel,titanium}",
+      "ids": [
+        "base:fastener_plain",
+        "base:fastener_bronze",
+        "base:fastener_steel",
+        "base:fastener_titanium"
+      ],
+      "name": "{素/青铜/钢/钛}扣件",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t0–t4",
+      "role": "每件一个特性，由扣件材料决定",
+      "origin": "modular-armor",
+      "phase": "later"
+    },
+    {
+      "file": "content-wear",
+      "section": "护甲部件与整件（31 条）",
+      "listed_as": "base:armor_{slot4}",
+      "ids": [
+        "base:armor_head",
+        "base:armor_chest",
+        "base:armor_legs",
+        "base:armor_feet"
+      ],
+      "name": "{部位}护甲整件",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t0–t4",
+      "role": "组装产物，损坏后保留，修复后可用；每件 2 个改装槽",
+      "origin": "modular-armor",
+      "phase": "later"
+    },
+    {
+      "file": "content-wear",
+      "section": "护甲部件与整件（31 条）",
+      "listed_as": "base:armor_mod_fireproof",
+      "ids": [
+        "base:armor_mod_fireproof"
+      ],
+      "name": "防火改装件",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "免疫熔岩接触伤害，5 秒冷却",
+      "origin": "modular-armor",
+      "phase": "later"
+    },
+    {
+      "file": "content-wear",
+      "section": "护甲部件与整件（31 条）",
+      "listed_as": "base:armor_mod_featherfall",
+      "ids": [
+        "base:armor_mod_featherfall"
+      ],
+      "name": "缓降改装件",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "坠落伤害减半",
+      "origin": "modular-armor",
+      "phase": "later"
+    },
+    {
+      "file": "content-wear",
+      "section": "护甲部件与整件（31 条）",
+      "listed_as": "base:armor_mod_night_lens",
+      "ids": [
+        "base:armor_mod_night_lens"
+      ],
+      "name": "夜视镜片",
+      "kind": "item",
+      "class": "wear",
+      "tier": "t3",
+      "role": "仅头盔，画面亮度至少 8，不改变生物生成",
+      "origin": "modular-armor、night-darkness",
+      "phase": "first"
+    },
+    {
+      "file": "content-wear",
+      "section": "护甲部件与整件（31 条）",
+      "listed_as": "base:armor_mod_breath",
+      "ids": [
+        "base:armor_mod_breath"
+      ],
+      "name": "水下呼吸改装件",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t3",
+      "role": "仅头盔，延长水下停留；饰品栏不再另做潜水项链（补充）",
+      "origin": "modular-armor",
+      "phase": "later"
+    },
+    {
+      "file": "content-wear",
+      "section": "盾牌（副手）（4 条）",
+      "listed_as": "base:shield_{wood,bronze,steel,titanium}",
+      "ids": [
+        "base:shield_wood",
+        "base:shield_bronze",
+        "base:shield_steel",
+        "base:shield_titanium"
+      ],
+      "name": "{木/青铜/钢/钛}盾",
+      "kind": "item",
+      "class": "combat",
+      "tier": "t0/t2/t3/t4",
+      "role": "按住右键举盾，正前方左右 45 度内格挡；满值 100 / 150 / 200 / 250（后三者为建议值）",
+      "origin": "dual-wield-combat、offhand-slot",
+      "phase": "first"
+    },
+    {
+      "file": "content-wear",
+      "section": "充能动力服（5 条）",
+      "listed_as": "base:suit_battery_t2",
+      "ids": [
+        "base:suit_battery_t2"
+      ],
+      "name": "背包电池",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "容量 100,000，每秒最多给身上其他部件充 200",
+      "origin": "powered-suit",
+      "phase": "later"
+    },
+    {
+      "file": "content-wear",
+      "section": "充能动力服（5 条）",
+      "listed_as": "base:suit_drill_t2",
+      "ids": [
+        "base:suit_drill_t2"
+      ],
+      "name": "电钻",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "容量 40,000，每次挖掘耗 50，效率 12",
+      "origin": "powered-suit",
+      "phase": "later"
+    },
+    {
+      "file": "content-wear",
+      "section": "充能动力服（5 条）",
+      "listed_as": "base:suit_thruster_t3",
+      "ids": [
+        "base:suit_thruster_t3"
+      ],
+      "name": "推进背带",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t3",
+      "role": "容量 200,000，悬停与上升每秒 100，滑翔每秒 20",
+      "origin": "powered-suit",
+      "phase": "later"
+    },
+    {
+      "file": "content-wear",
+      "section": "充能动力服（5 条）",
+      "listed_as": "base:suit_shield_chest_t4",
+      "ids": [
+        "base:suit_shield_chest_t4"
+      ],
+      "name": "护盾胸甲",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t4",
+      "role": "容量 500,000，每挡 1 点伤害耗 200",
+      "origin": "powered-suit",
+      "phase": "later"
+    },
+    {
+      "file": "content-wear",
+      "section": "充能动力服（5 条）",
+      "listed_as": "base:charge_dock",
+      "ids": [
+        "base:charge_dock"
+      ],
+      "name": "充电座",
+      "kind": "block",
+      "class": "gear",
+      "tier": "t2",
+      "role": "普通设备，按输入面检查供电等级，给动力服部件与电池充电",
+      "origin": "powered-suit",
+      "phase": "later"
+    },
+    {
+      "file": "content-wear",
+      "section": "背包与背囊（14 条）",
+      "listed_as": "base:pack_cloth",
+      "ids": [
+        "base:pack_cloth"
+      ],
+      "name": "布袋",
+      "kind": "item",
+      "class": "wear",
+      "tier": "t0",
+      "role": "9 格；布与绳制作",
+      "origin": "backpacks",
+      "phase": "first"
+    },
+    {
+      "file": "content-wear",
+      "section": "背包与背囊（14 条）",
+      "listed_as": "base:pack_leather",
+      "ids": [
+        "base:pack_leather"
+      ],
+      "name": "皮背包",
+      "kind": "item",
+      "class": "wear",
+      "tier": "t1",
+      "role": "18 格；皮革与铜扣",
+      "origin": "backpacks",
+      "phase": "first"
+    },
+    {
+      "file": "content-wear",
+      "section": "背包与背囊（14 条）",
+      "listed_as": "base:pack_reinforced",
+      "ids": [
+        "base:pack_reinforced"
+      ],
+      "name": "加固背包",
+      "kind": "item",
+      "class": "wear",
+      "tier": "t2",
+      "role": "36 格；钢扣与合成布",
+      "origin": "backpacks",
+      "phase": "first"
+    },
+    {
+      "file": "content-wear",
+      "section": "背包与背囊（14 条）",
+      "listed_as": "base:pack_expedition",
+      "ids": [
+        "base:pack_expedition"
+      ],
+      "name": "远行背囊",
+      "kind": "item",
+      "class": "wear",
+      "tier": "t2",
+      "role": "24 格物品加 2 个液体罐（每罐 8,000 毫升），内置 3×3 手工台，可放置成上锁箱子",
+      "origin": "expedition-pack",
+      "phase": "later"
+    },
+    {
+      "file": "content-wear",
+      "section": "背包与背囊（14 条）",
+      "listed_as": "base:field_bedroll",
+      "ids": [
+        "base:field_bedroll"
+      ],
+      "name": "睡袋",
+      "kind": "item",
+      "class": "wear",
+      "tier": "t1",
+      "role": "手持展开，不改变重生点，醒来自动收回；联机按多数人睡觉计数",
+      "origin": "field-bedroll",
+      "phase": "later"
+    },
+    {
+      "file": "content-wear",
+      "section": "背包与背囊（14 条）",
+      "listed_as": "base:leather",
+      "ids": [
+        "base:leather"
+      ],
+      "name": "皮革",
+      "kind": "item",
+      "class": "wear",
+      "tier": "t1",
+      "role": "由生皮鞣制，护甲衬里与皮背包的材料",
+      "origin": "backpacks、modular-armor",
+      "phase": "first"
+    },
+    {
+      "file": "content-wear",
+      "section": "背包与背囊（14 条）",
+      "listed_as": "base:synthetic_cloth",
+      "ids": [
+        "base:synthetic_cloth"
+      ],
+      "name": "合成布",
+      "kind": "item",
+      "class": "wear",
+      "tier": "t2",
+      "role": "加固背包材料，工厂产出，不依赖生物掉落",
+      "origin": "backpacks",
+      "phase": "first"
+    },
+    {
+      "file": "content-wear",
+      "section": "背包与背囊（14 条）",
+      "listed_as": "base:wire_mesh",
+      "ids": [
+        "base:wire_mesh"
+      ],
+      "name": "钢丝网",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t3",
+      "role": "护甲衬里的高耐久材料，工厂拉丝编网",
+      "origin": "modular-armor",
+      "phase": "later"
+    },
+    {
+      "file": "content-wear",
+      "section": "背包与背囊（14 条）",
+      "listed_as": "base:clasp_{copper,steel}",
+      "ids": [
+        "base:clasp_copper",
+        "base:clasp_steel"
+      ],
+      "name": "{铜/钢}扣",
+      "kind": "item",
+      "class": "wear",
+      "tier": "t1–t2",
+      "role": "背包扣件",
+      "origin": "backpacks",
+      "phase": "first"
+    },
+    {
+      "file": "content-wear",
+      "section": "背包与背囊（14 条）",
+      "listed_as": "base:canister_copper",
+      "ids": [
+        "base:canister_copper"
+      ],
+      "name": "铜罐",
+      "kind": "item",
+      "class": "wear",
+      "tier": "t2",
+      "role": "远行背囊的液体罐部件，只装水、燃油、冷却液",
+      "origin": "expedition-pack",
+      "phase": "later"
+    },
+    {
+      "file": "content-wear",
+      "section": "背包与背囊（14 条）",
+      "listed_as": "base:pack_hose",
+      "ids": [
+        "base:pack_hose"
+      ],
+      "name": "背囊软管",
+      "kind": "item",
+      "class": "wear",
+      "tier": "t2",
+      "role": "手持，三种模式：从方块或地面吸取液体入罐、向外倾倒、饮用清水；一次 1,000 毫升；只对远行背囊起效（补充）",
+      "origin": "expedition-pack",
+      "phase": "later"
+    },
+    {
+      "file": "content-wear",
+      "section": "饰品栏与饰品（22 条）",
+      "listed_as": "base:trinket_magnet_ring_{1,2,3}",
+      "ids": [
+        "base:trinket_magnet_ring_1",
+        "base:trinket_magnet_ring_2",
+        "base:trinket_magnet_ring_3"
+      ],
+      "name": "拾取磁环 {1,2,3} 型",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t1–t3",
+      "role": "效果类“吸取”：半径 5 / 8 / 12 格内掉落物飞向玩家",
+      "origin": "accessory-slots",
+      "phase": "first"
+    },
+    {
+      "file": "content-wear",
+      "section": "饰品栏与饰品（22 条）",
+      "listed_as": "base:trinket_swift_belt_{1,2,3}",
+      "ids": [
+        "base:trinket_swift_belt_1",
+        "base:trinket_swift_belt_2",
+        "base:trinket_swift_belt_3"
+      ],
+      "name": "疾行腰带 {1,2,3} 型",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t1–t3",
+      "role": "效果类“移速”：+10% / +15% / +20%",
+      "origin": "accessory-slots",
+      "phase": "first"
+    },
+    {
+      "file": "content-wear",
+      "section": "饰品栏与饰品（22 条）",
+      "listed_as": "base:trinket_night_visor",
+      "ids": [
+        "base:trinket_night_visor"
+      ],
+      "name": "夜视头饰",
+      "kind": "item",
+      "class": "wear",
+      "tier": "t3",
+      "role": "效果类“夜视”：画面亮度至少 8",
+      "origin": "accessory-slots、night-darkness",
+      "phase": "first"
+    },
+    {
+      "file": "content-wear",
+      "section": "饰品栏与饰品（22 条）",
+      "listed_as": "base:trinket_miner_ring_{1,2,3}",
+      "ids": [
+        "base:trinket_miner_ring_1",
+        "base:trinket_miner_ring_2",
+        "base:trinket_miner_ring_3"
+      ],
+      "name": "矿工戒指 {1,2,3} 型",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t1–t3",
+      "role": "效果类“挖掘”：效率 +10% / +20% / +30%",
+      "origin": "accessory-slots",
+      "phase": "first"
+    },
+    {
+      "file": "content-wear",
+      "section": "饰品栏与饰品（22 条）",
+      "listed_as": "base:trinket_crafter_ring_{1,2,3}",
+      "ids": [
+        "base:trinket_crafter_ring_1",
+        "base:trinket_crafter_ring_2",
+        "base:trinket_crafter_ring_3"
+      ],
+      "name": "工匠戒指 {1,2,3} 型",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t1–t3",
+      "role": "效果类“返料”：手工制作返还主材料 5% / 10% / 15%，余量保存在戒指上",
+      "origin": "accessory-trinkets",
+      "phase": "first"
+    },
+    {
+      "file": "content-wear",
+      "section": "饰品栏与饰品（22 条）",
+      "listed_as": "base:trinket_compass_necklace",
+      "ids": [
+        "base:trinket_compass_necklace"
+      ],
+      "name": "寻路项链",
+      "kind": "item",
+      "tier": "t2",
+      "role": "效果类“指引”：屏幕边缘显示最近路标方向（补充）",
+      "origin": "map-waypoints",
+      "phase": "first"
+    },
+    {
+      "file": "content-wear",
+      "section": "饰品栏与饰品（22 条）",
+      "listed_as": "base:trinket_featherfall_charm",
+      "ids": [
+        "base:trinket_featherfall_charm"
+      ],
+      "name": "缓降护符",
+      "kind": "item",
+      "class": "gear",
+      "tier": "t2",
+      "role": "效果类“跌落”：坠落伤害减半（补充，补护符槽）",
+      "origin": "accessory-slots",
+      "phase": "first"
+    },
+    {
+      "file": "content-wear",
+      "section": "饰品栏与饰品（22 条）",
+      "listed_as": "base:trinket_headlamp",
+      "ids": [
+        "base:trinket_headlamp"
+      ],
+      "name": "矿灯头饰",
+      "kind": "item",
+      "class": "wear",
+      "tier": "t2",
+      "role": "效果类“照明”：身周亮度 8 的光照，不放方块，随人移动；与夜视头饰同占头饰槽，二选一（补充，代替已删的照明改装件）",
+      "origin": "night-darkness、accessory-slots",
+      "phase": "first"
+    },
+    {
+      "file": "content-wear",
+      "section": "饰品栏与饰品（22 条）",
+      "listed_as": "base:trinket_calm_charm",
+      "ids": [
+        "base:trinket_calm_charm"
+      ],
+      "name": "安抚护符",
+      "kind": "item",
+      "class": "combat",
+      "tier": "t2",
+      "role": "效果类“安抚”：守护生物的转敌对半径由 16 格减为 8 格，已转敌对的不受影响（补充）",
+      "origin": "neutral-anger、accessory-slots",
+      "phase": "first"
+    },
+    {
+      "file": "content-wear",
+      "section": "饰品栏与饰品（22 条）",
+      "listed_as": "base:slot_{head,necklace,ring,belt,charm}",
+      "ids": [
+        "base:slot_head",
+        "base:slot_necklace",
+        "base:slot_ring",
+        "base:slot_belt",
+        "base:slot_charm"
+      ],
+      "name": "槽类 头饰/项链/戒指/腰带/护符",
+      "kind": "data",
+      "class": "gear",
+      "tier": null,
+      "role": "数据条目：槽类标识，扩展内容只能声明使用这 5 种",
+      "origin": "accessory-slots",
+      "phase": "first"
+    }
+  ]
+}
