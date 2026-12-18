@@ -1,0 +1,10 @@
+[package]
+name = "mw-vault-site"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+mw-vault = { path = "../mw-vault" }
+mw-world = { path = "../mw-world" }

@@ -1,0 +1,12 @@
+//! 库网在世界里的落点：把方块摆放翻译成 `mw-vault` 能算的布局，并保管盘架里的盘。
+//!
+//! 不含窗口、输入和存档文件格式；盘架状态编成字节，由调用方存取，见 [`Racks::save`]。
+
+mod codec;
+mod racks;
+mod role;
+mod site;
+
+pub use racks::{Disk, Racks, SLOTS};
+pub use role::{classify, role_of, Role};
+pub use site::Site;

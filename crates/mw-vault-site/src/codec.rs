@@ -1,0 +1,155 @@
+//! 盘架状态的字节编码。物品按名称存，增删物品不会让旧存档错位；
+//! 名称查不到的物品读档时丢弃并计数，不让整个存档失败。
+
+use mw_vault::media::{Limits, Medium, Store};
+use mw_vault::Key;
+use mw_world::BlockPos;
+
+use crate::racks::{medium_code, Racks, SLOTS};
+
+const VERSION: u8 = 1;
+
+struct Out(Vec<u8>);
+
+impl Out {
+    fn u8(&mut self, v: u8) {
+        self.0.push(v);
+    }
+    fn u32(&mut self, v: u32) {
+        self.0.extend_from_slice(&v.to_le_bytes());
+    }
+    fn u64(&mut self, v: u64) {
+        self.0.extend_from_slice(&v.to_le_bytes());
+    }
+    fn str(&mut self, s: &str) {
+        self.u32(s.len() as u32);
+        self.0.extend_from_slice(s.as_bytes());
+    }
+}
+
+struct In<'a>(&'a [u8]);
+
+impl In<'_> {
+    fn take(&mut self, n: usize) -> Result<&[u8], String> {
+        if self.0.len() < n {
+            return Err("数据被截断".into());
+        }
+        let (a, b) = self.0.split_at(n);
+        self.0 = b;
+        Ok(a)
+    }
+    fn u8(&mut self) -> Result<u8, String> {
+        Ok(self.take(1)?[0])
+    }
+    fn u32(&mut self) -> Result<u32, String> {
+        Ok(u32::from_le_bytes(self.take(4)?.try_into().unwrap()))
+    }
+    fn u64(&mut self) -> Result<u64, String> {
+        Ok(u64::from_le_bytes(self.take(8)?.try_into().unwrap()))
+    }
+    fn str(&mut self) -> Result<String, String> {
+        let n = self.u32()? as usize;
+        String::from_utf8(self.take(n)?.to_vec()).map_err(|_| "名称不是文本".to_string())
+    }
+}
+
+impl Racks {
+    /// 编码全部盘架。`name_of` 把物品编号换成名称，没有名称的条目跳过。
+    pub fn save(&self, name_of: &dyn Fn(Key) -> Option<String>) -> Vec<u8> {
+        let mut o = Out(vec![VERSION]);
+        o.u32(self.raw().len() as u32);
+        for (pos, slots) in self.raw() {
+            for v in [pos.x, pos.y, pos.z] {
+                o.u32(v as u32);
+            }
+            o.u8(slots.iter().flatten().count() as u8);
+            for (i, disk) in slots.iter().enumerate() {
+                let Some(d) = disk else { continue };
+                o.u8(i as u8);
+                o.u8(medium_code(d.medium));
+                o.u32(d.limits.kinds);
+                o.u64(d.limits.total);
+                o.u8(d.priority as u8);
+                o.u8(u8::from(d.read_only));
+                let named = |k: Key| name_of(k).map(|n| (k, n));
+                let wl: Vec<_> = d
+                    .whitelist
+                    .iter()
+                    .flatten()
+                    .filter_map(|&k| named(k))
+                    .collect();
+                o.u8(u8::from(d.whitelist.is_some()));
+                o.u32(wl.len() as u32);
+                for (_, n) in &wl {
+                    o.str(n);
+                }
+                let items: Vec<_> = d
+                    .contents()
+                    .filter_map(|(k, n)| named(k).map(|x| (x.1, n)))
+                    .collect();
+                o.u32(items.len() as u32);
+                for (n, c) in &items {
+                    o.str(n);
+                    o.u64(*c);
+                }
+            }
+        }
+        o.0
+    }
+
+    /// 读回盘架，覆盖现有内容。返回因名称查不到而丢弃的物品条目数。
+    pub fn load(
+        &mut self,
+        bytes: &[u8],
+        key_of: &dyn Fn(&str) -> Option<Key>,
+    ) -> Result<usize, String> {
+        let mut i = In(bytes);
+        if i.u8()? != VERSION {
+            return Err("盘架存档版本不认识".into());
+        }
+        let mut dropped = 0;
+        let mut fresh = Racks::new();
+        for _ in 0..i.u32()? {
+            let pos = BlockPos::new(i.u32()? as i32, i.u32()? as i32, i.u32()? as i32);
+            for _ in 0..i.u8()? {
+                let slot = usize::from(i.u8()?);
+                let medium = match i.u8()? {
+                    0 => Medium::Item,
+                    1 => Medium::Fluid,
+                    _ => return Err("介质不认识".into()),
+                };
+                let limits = Limits {
+                    kinds: i.u32()?,
+                    total: i.u64()?,
+                };
+                let mut disk = Store::new(medium, limits).with_priority(i.u8()? as i8);
+                disk.read_only = i.u8()? != 0;
+                let has_wl = i.u8()? != 0;
+                let mut wl = Vec::new();
+                for _ in 0..i.u32()? {
+                    match key_of(&i.str()?) {
+                        Some(k) => wl.push(k),
+                        None => dropped += 1,
+                    }
+                }
+                if has_wl {
+                    disk = disk.with_whitelist(wl);
+                }
+                for _ in 0..i.u32()? {
+                    let (name, n) = (i.str()?, i.u64()?);
+                    match key_of(&name) {
+                        Some(k) => {
+                            disk.insert(k, n);
+                        }
+                        None => dropped += 1,
+                    }
+                }
+                if slot >= SLOTS || fresh.insert(pos, slot, disk).is_err() {
+                    return Err("盘位重复或越界".into());
+                }
+            }
+        }
+        *self = fresh;
+        Ok(dropped)
+    }
+}

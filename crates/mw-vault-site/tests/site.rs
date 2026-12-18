@@ -1,0 +1,152 @@
+use mw_vault::channels::Verdict;
+use mw_vault::media::{Medium, Store};
+use mw_vault_site::{Racks, Role, Site};
+use mw_world::{
+    register_vault_blocks, BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World,
+};
+
+struct Rig {
+    world: World,
+    reg: Registry,
+    site: Site,
+}
+
+impl Rig {
+    fn new() -> Self {
+        let mut reg = Registry::new();
+        let mut stone = BlockDef::solid("base:stone", 1);
+        stone.textures = [1; 6];
+        reg.register(stone).unwrap();
+        register_vault_blocks(&mut reg).unwrap();
+        let mut world = World::new();
+        world.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::default());
+        let site = Site::new(&reg);
+        Self { world, reg, site }
+    }
+
+    fn put(&mut self, name: &str, at: [i32; 3]) -> BlockPos {
+        let pos = BlockPos::new(at[0], at[1], at[2]);
+        let id = self.reg.lookup(&format!("base:vault_{name}")).unwrap();
+        self.world.set_block(pos, id);
+        self.sync();
+        pos
+    }
+
+    fn sync(&mut self) {
+        let ev = self.world.drain_events();
+        self.site.apply(&self.world, &ev);
+    }
+}
+
+#[test]
+fn small_net_takes_six_devices_and_names_the_seventh() {
+    let mut r = Rig::new();
+    for x in 0..8 {
+        r.put("line_trunk", [x, 0, 0]);
+    }
+    let terms: Vec<_> = (0..7).map(|x| r.put("term", [x, 1, 0])).collect();
+    let v = r.site.verdicts();
+    assert!(terms[..6].iter().all(|p| v[p].online()));
+    assert_eq!(v[&terms[6]], Verdict::NeedsController);
+    r.put("hub_core", [8, 0, 0]);
+    assert!(r.site.verdicts().values().all(Verdict::online));
+}
+
+#[test]
+fn breaking_a_cable_cuts_the_device_off() {
+    let mut r = Rig::new();
+    r.put("line_light", [0, 0, 0]);
+    let t = r.put("term", [1, 1, 0]);
+    r.put("line_light", [1, 0, 0]);
+    assert!(r.site.online(t));
+    r.world.set_block(BlockPos::new(1, 0, 0), mw_world::AIR);
+    r.world.set_block(BlockPos::new(0, 0, 0), mw_world::AIR);
+    r.sync();
+    assert_eq!(r.site.verdicts()[&t], Verdict::Unreachable);
+    assert_eq!(r.site.role_at(BlockPos::new(0, 0, 0)), None);
+    assert!(matches!(r.site.role_at(t), Some(Role::Device(_))));
+}
+
+#[test]
+fn chunk_load_picks_up_existing_blocks_and_ids_stay_stable() {
+    let mut r = Rig::new();
+    let a = r.put("term", [3, 3, 3]);
+    let id = r.site.device_id(a).unwrap();
+    let ev = vec![mw_world::WorldEvent::ChunkLoaded(ChunkPos::new(0, 0, 0))];
+    r.site.apply(&r.world, &ev);
+    assert_eq!(r.site.device_id(a), Some(id), "a rescan keeps the id");
+    let b = r.put("term", [4, 3, 3]);
+    assert!(r.site.device_id(b).unwrap() > id);
+}
+
+fn names(k: u32) -> Option<String> {
+    (k < 100).then(|| format!("item_{k}"))
+}
+
+fn keys(n: &str) -> Option<u32> {
+    n.strip_prefix("item_")?.parse().ok().filter(|&k| k < 100)
+}
+
+#[test]
+fn racks_assemble_store_and_persist() {
+    let rack = BlockPos::new(1, 2, 3);
+    let mut racks = Racks::new();
+    let mut disk = Store::disk(Medium::Item, 2).unwrap().with_priority(3);
+    disk.insert(5, 700);
+    racks.insert(rack, 0, disk).unwrap();
+    racks
+        .insert(rack, 1, Store::disk(Medium::Fluid, 1).unwrap())
+        .unwrap();
+    assert!(
+        racks
+            .insert(rack, 1, Store::disk(Medium::Item, 1).unwrap())
+            .is_err(),
+        "slot taken"
+    );
+    assert!(
+        racks
+            .insert(rack, 8, Store::disk(Medium::Item, 1).unwrap())
+            .is_err(),
+        "no such slot"
+    );
+
+    let mut vault = racks.assemble(&[rack]);
+    assert_eq!(vault.total(Medium::Item, 5), 700);
+    assert_eq!(vault.extract(Medium::Item, 5, 200), 200);
+    vault.insert(Medium::Item, 6, 40);
+    racks.write_back(&[rack], &vault);
+    assert_eq!(racks.disk(rack, 0).unwrap().count(5), 500);
+
+    let bytes = racks.save(&names);
+    let mut back = Racks::new();
+    assert_eq!(back.load(&bytes, &keys), Ok(0));
+    assert_eq!(back.disks_in(rack), 2);
+    let d = back.disk(rack, 0).unwrap();
+    assert_eq!((d.count(5), d.count(6), d.priority), (500, 40, 3));
+    assert_eq!(back.save(&names), bytes, "saving again is byte-identical");
+}
+
+#[test]
+fn load_drops_unknown_items_and_rejects_garbage() {
+    let rack = BlockPos::new(0, 0, 0);
+    let mut racks = Racks::new();
+    let mut disk = Store::disk(Medium::Item, 1).unwrap();
+    disk.insert(7, 10);
+    disk.insert(8, 20);
+    racks.insert(rack, 0, disk).unwrap();
+    let bytes = racks.save(&names);
+    let mut back = Racks::new();
+    let only_seven = |n: &str| keys(n).filter(|&k| k == 7);
+    assert_eq!(back.load(&bytes, &only_seven), Ok(1));
+    assert_eq!(back.disk(rack, 0).unwrap().count(7), 10);
+    assert_eq!(back.disk(rack, 0).unwrap().count(8), 0);
+    assert!(back.load(&bytes[..bytes.len() - 3], &keys).is_err());
+    assert!(back.load(&[9], &keys).is_err());
+    assert_eq!(
+        back.disks_in(rack),
+        1,
+        "a failed load leaves the state alone"
+    );
+    assert_eq!(racks.take_all(rack).len(), 1);
+    assert_eq!(racks.disks_in(rack), 0);
+}
