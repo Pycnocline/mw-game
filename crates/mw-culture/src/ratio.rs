@@ -36,10 +36,10 @@ impl Ratio {
     pub fn basis_points(self) -> u16 {
         // q/10000 <= n/d iff ceil(q*d/10000) <= n. Split d before
         // multiplying so even a denominator near u128::MAX remains exact.
-        let mut lo = 0;
-        let mut hi = 10_000;
+        let mut lo: u128 = 0;
+        let mut hi: u128 = 10_000;
         while lo < hi {
-            let mid = (lo + hi + 1) / 2;
+            let mid = (lo + hi).div_ceil(2);
             let threshold =
                 (self.den / 10_000) * mid + ((self.den % 10_000) * mid).div_ceil(10_000);
             if threshold <= self.num {
