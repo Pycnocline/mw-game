@@ -111,3 +111,35 @@ fn player_save_round_trips_with_expanded_stacks() {
     let bad = text.replace("\"count\":120", "\"count\":999");
     assert!(mw_items::save::player_from_json(&reg2, &bad).is_err());
 }
+
+#[test]
+fn items_already_in_the_pack_are_picked_up_into_it_first() {
+    let (reg, mut p) = fresh();
+    p.back.set(0, Some(stack(&reg, "pouch", 1)));
+    p.sync(&reg);
+    p.pack.set(0, Some(stack(&reg, "coal", 10)));
+    assert_eq!(p.give(&reg, stack(&reg, "coal", 20)), None);
+    assert_eq!(p.pack.count(reg.id("coal").unwrap()), 30, "煤进了包");
+    assert_eq!(p.inv.count(reg.id("coal").unwrap()), 0);
+    assert_eq!(p.give(&reg, stack(&reg, "stone", 5)), None);
+    assert_eq!(
+        p.inv.count(reg.id("stone").unwrap()),
+        5,
+        "包里没有的照旧进主背包"
+    );
+    assert_eq!(p.pack.count(reg.id("stone").unwrap()), 0);
+}
+
+#[test]
+fn a_full_pack_lets_the_rest_fall_back_to_the_main_inventory() {
+    let (reg, mut p) = fresh();
+    p.back.set(0, Some(stack(&reg, "pouch", 1)));
+    p.sync(&reg);
+    let coal = reg.id("coal").unwrap();
+    for i in 0..p.pack.len() {
+        p.pack
+            .set(i, Some(stack(&reg, "coal", reg.max_stack(coal))));
+    }
+    assert_eq!(p.give(&reg, stack(&reg, "coal", 5)), None);
+    assert_eq!(p.inv.count(coal), 5, "包满了，多出的进主背包，不丢");
+}
