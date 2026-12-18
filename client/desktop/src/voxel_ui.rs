@@ -3,15 +3,17 @@
 
 use crate::{gameui::GameUi, storage};
 use mw_machine_ui::MachineAdapter;
-use mw_play::{FrameOutput, VoxelGame};
+use mw_play::{FrameOutput, LabelerAction, TagLook, VoxelGame, NAME_MAX};
 use mw_player::FrameInput;
-use mw_ui::UiAction;
+use mw_ui::{TagChoice, UiAction};
 use mw_world::{BlockPos, BlockRegistry};
 
 pub struct VoxelUi {
     pub ui: GameUi,
     /// 正在显示的机器窗口对应的位置。
     machine: Option<BlockPos>,
+    /// 标签选择器对应的管线位置；应用时对这一整张网络打标。
+    label_at: Option<BlockPos>,
 }
 
 fn title(game: &VoxelGame, pos: BlockPos) -> String {
@@ -32,7 +34,11 @@ impl VoxelUi {
                 eprintln!("玩家物品读取失败，从空背包开始：{e}");
             }
         }
-        Ok(Self { ui, machine: None })
+        Ok(Self {
+            ui,
+            machine: None,
+            label_at: None,
+        })
     }
 
     pub fn save(&self) {
@@ -48,7 +54,47 @@ impl VoxelUi {
         if let Some(pos) = out.opened.take() {
             self.open_machine(game, pos);
         }
+        if let Some(req) = out.label.take() {
+            self.open_label(game, req.pos, req.tag);
+        }
         out
+    }
+
+    /// 手持打标器右键管线：带着标签现有的名称、图标和颜色打开选择器。
+    fn open_label(&mut self, game: &VoxelGame, pos: BlockPos, tag: u16) {
+        let palette = match crate::tag_palette::parse(include_str!(
+            "../../../assets/packs/default/models/tags.json"
+        )) {
+            Ok(p) => p,
+            Err(e) => return eprintln!("标签调色板读取失败：{e}"),
+        };
+        let look = game.conduits().looks().get(tag).cloned().unwrap_or_default();
+        let choice = TagChoice {
+            tag,
+            name: look.name,
+            icon: look.icon,
+            color: look.color,
+        };
+        self.ui.ui.open_label(choice, palette, NAME_MAX);
+        self.label_at = Some(pos);
+        self.ui.notify(UiAction::Opened);
+    }
+
+    /// 选择器点了“应用”：登记外观并对整张网络打标，返回给玩家看的提示。
+    pub fn apply_tag(&mut self, game: &mut VoxelGame, c: TagChoice) -> String {
+        let Some(pos) = self.label_at.take() else {
+            return String::new();
+        };
+        let look = TagLook {
+            name: c.name,
+            icon: c.icon,
+            color: c.color,
+        };
+        match game.label(c.tag, look, &LabelerAction::Network(pos)) {
+            Ok(0) => format!("标签 {} 没有改动", c.tag),
+            Ok(n) => format!("已给 {n} 段管线打上标签 {}", c.tag),
+            Err(e) => format!("标签未保存：{e:?}"),
+        }
     }
 
     fn open_machine(&mut self, game: &mut VoxelGame, pos: BlockPos) {
@@ -208,5 +254,29 @@ mod tests {
             &|_| {},
         );
         assert!(!vui.ui.machine_open());
+    }
+
+    #[test]
+    fn the_label_picker_tags_the_whole_conduit_network() {
+        let mut g = game();
+        let feet = g.player().body.pos;
+        let at = BlockPos::new(feet.x as i32 + 2, feet.y as i32, feet.z as i32);
+        let id = g.registry().lookup("base:pipe_t0").unwrap();
+        g.set_block(at, id);
+        g.set_block(BlockPos::new(at.x + 1, at.y, at.z), id);
+        let mut vui = VoxelUi::new(&g).unwrap();
+        vui.open_label(&g, at, 5);
+        assert!(matches!(vui.ui.ui.screen, mw_ui::Screen::Label(_)));
+        let pick = TagChoice {
+            tag: 5,
+            name: "铁线".into(),
+            icon: Some(2),
+            color: None,
+        };
+        let note = vui.apply_tag(&mut g, pick);
+        assert!(note.contains("已给 2 段"), "{note}");
+        assert_eq!(g.pick_tag(at), Some(5));
+        assert_eq!(g.conduits().looks().name(5), "铁线");
+        assert_eq!(vui.apply_tag(&mut g, TagChoice::default()), "", "没有目标就不动");
     }
 }

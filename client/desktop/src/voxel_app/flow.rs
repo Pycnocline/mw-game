@@ -65,8 +65,10 @@ impl Play {
                 self.save();
                 events.exit();
             }
-            // 标签选择：等物流线程的 VoxelGame::label 合入后接上（PR 281）。
-            UiAction::ApplyTag(_) => {}
+            UiAction::ApplyTag(c) => {
+                let note = self.vui.apply_tag(&mut self.game, c);
+                self.notice = (note, Instant::now() + std::time::Duration::from_secs(3));
+            }
             UiAction::SettingsChanged(_) | UiAction::Drop(_) => {}
         }
     }

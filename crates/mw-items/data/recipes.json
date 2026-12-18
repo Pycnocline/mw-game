@@ -157,6 +157,23 @@
    }
   },
   {
+   "id": "labeler",
+   "station": "workbench",
+   "shape": [
+    "IC",
+    " P"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "C": "circuit",
+    "P": "iron_plate"
+   },
+   "output": {
+    "item": "labeler",
+    "count": 1
+   }
+  },
+  {
    "id": "press",
    "station": "workbench",
    "shape": [

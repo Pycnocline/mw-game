@@ -1,5 +1,4 @@
 //! 从材质包的 `models/tags.json` 读出标签界面的调色板。
-#![allow(dead_code)] // 打标机的右键入口接入后即用上，见 PR 说明。
 //! 图标和颜色的个数以文件为准，这里不写死。
 
 use mw_ui::TagPalette;

@@ -148,6 +148,13 @@
    "color": 11831894
   },
   {
+   "key": "labeler",
+   "name": "打标器",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 5430250
+  },
+  {
    "key": "copper_pick",
    "name": "铜镐",
    "category": "tool",

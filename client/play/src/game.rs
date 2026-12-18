@@ -1,5 +1,6 @@
 use crate::blocks::{vault_ores, Hotbar};
 use crate::conduits::Conduits;
+use crate::labeler_use::{label_request, LabelRequest};
 use crate::drops::take_drops;
 use crate::industry::Industry;
 use crate::saving::{self, Saving};
@@ -33,6 +34,8 @@ pub struct FrameOutput {
     pub opened: Option<BlockPos>,
     /// 本帧要提示玩家的话，例如“背包已满”。
     pub notices: Vec<String>,
+    /// 手持打标器右键了管线：要给哪一格、用哪个标签打开选择器。
+    pub label: Option<LabelRequest>,
 }
 
 pub struct VoxelGame {
@@ -180,7 +183,9 @@ impl VoxelGame {
         dt: f32,
         survival: &mut Survival<'_>,
     ) -> FrameOutput {
-        self.step(input, dt, Some(survival))
+        let mut out = self.step(input, dt, Some(&mut *survival));
+        out.label = label_request(self, input, survival, out.target);
+        out
     }
 
     fn step(
@@ -276,6 +281,7 @@ impl VoxelGame {
             drops,
             opened,
             notices,
+            label: None,
         }
     }
 }
