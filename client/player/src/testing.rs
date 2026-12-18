@@ -10,6 +10,8 @@ pub struct GridView {
     pub liquids: HashSet<IVec3>,
     pub hard: HashSet<IVec3>,
     pub usable: HashSet<IVec3>,
+    /// 不实心但能选中、能挖的格（花草）。
+    pub plants: HashSet<IVec3>,
     pub break_time: f32,
     /// 小于此高度的格都是实心。
     pub floor_y: i32,
@@ -64,5 +66,9 @@ impl VoxelView for GridView {
 
     fn usable(&self, c: IVec3) -> bool {
         self.usable.contains(&c)
+    }
+
+    fn selectable(&self, c: IVec3) -> bool {
+        self.plants.contains(&c)
     }
 }

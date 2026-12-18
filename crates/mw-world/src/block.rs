@@ -55,6 +55,8 @@ pub struct BlockDef {
     pub fluid: Option<FluidInfo>,
     /// 重力方块（沙、砂砾）：下方没有支撑时逐格下落，见 [`crate::gravity`]。
     pub falling: bool,
+    /// 需要支撑：正下方不是整格实心方块时自己掉落成物品（花草、作物），见 [`crate::support`]。
+    pub needs_support: bool,
 }
 
 /// 不可破坏的挖掘时间。
@@ -82,6 +84,7 @@ impl BlockDef {
             light_filter: 0,
             fluid: None,
             falling: false,
+            needs_support: false,
         }
     }
 }
@@ -214,24 +217,12 @@ impl Default for Registry {
 impl Registry {
     pub fn new() -> Self {
         let air = BlockDef {
-            name: "base:air".into(),
             solid: false,
             opaque: false,
             visible: false,
             textures: [0; 6],
-            liquid: false,
             break_ms: UNBREAKABLE,
-            usable: false,
-            translucent: false,
-            waving: false,
-            emission: 0,
-            emission_color: WHITE,
-            link_groups: 0,
-            shape: Shape::Full,
-            state: None,
-            light_filter: 0,
-            fluid: None,
-            falling: false,
+            ..BlockDef::solid("base:air", 0)
         };
         let mut r = Self {
             defs: Vec::new(),

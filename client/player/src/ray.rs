@@ -16,7 +16,7 @@ impl Hit {
     }
 }
 
-/// 逐格推进的体素射线。液体不可选中，起点所在的实心格算作命中。
+/// 逐格推进的体素射线。液体不可选中，起点所在的实心格算作命中；植物这类不实心但可选的格子也会被命中。
 pub fn raycast<V: VoxelView + ?Sized>(v: &V, origin: Vec3, dir: Vec3, reach: f32) -> Option<Hit> {
     let dir = dir.try_normalize()?;
     let mut cell = origin.floor().as_ivec3();
@@ -55,7 +55,7 @@ pub fn raycast<V: VoxelView + ?Sized>(v: &V, origin: Vec3, dir: Vec3, reach: f32
         }
         cell[a] += step[a];
         next[a] += delta[a];
-        if v.medium(cell) == Medium::Solid {
+        if v.medium(cell) == Medium::Solid || v.selectable(cell) {
             let mut normal = IVec3::ZERO;
             normal[a] = -step[a];
             return Some(Hit {

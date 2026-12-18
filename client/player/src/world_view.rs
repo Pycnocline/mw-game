@@ -31,6 +31,15 @@ impl<W: BlockAccess, R: BlockRegistry> VoxelView for WorldView<'_, W, R> {
         }
     }
 
+    /// 看得见、不实心、不是液体的方块（植物、火把）：准星能选中，也能挖。
+    fn selectable(&self, c: IVec3) -> bool {
+        self.world.block(pos(c)).is_some_and(|id| {
+            self.registry
+                .def(id)
+                .is_some_and(|d| d.visible && !d.solid && !d.liquid)
+        })
+    }
+
     fn break_seconds(&self, c: IVec3) -> Option<f32> {
         let id = self.world.block(pos(c))?;
         let ms = self.registry.def(id)?.break_ms;

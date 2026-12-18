@@ -44,7 +44,7 @@ impl Mode {
 }
 
 /// `(方块名, 物品名, 能否反向放置)`：名字不同或只掉落不放置的对应。
-const RENAMED: [(&str, &str, bool); 8] = [
+const RENAMED: [(&str, &str, bool); 16] = [
     ("base:planks", "plank", true),
     ("base:ore_iron", "iron_ore", true),
     ("base:ore_copper", "copper_ore", true),
@@ -53,6 +53,15 @@ const RENAMED: [(&str, &str, bool); 8] = [
     ("base:ore_zinc", "zinc_ore", false),
     ("base:ore_nickel", "nickel_ore", false),
     ("base:ore_quartz", "quartz", false),
+    // 挖花草得到的东西：灌木出浆果，草类出植物纤维。没有对应物品的花和蘑菇暂时没有掉落。
+    ("base:shrub", "berry", false),
+    ("base:grass_tuft", "fiber", false),
+    ("base:tall_grass", "fiber", false),
+    ("base:fern", "fiber", false),
+    ("base:dry_tuft", "fiber", false),
+    ("base:snow_tuft", "fiber", false),
+    ("base:reed", "fiber", false),
+    ("base:cattail", "fiber", false),
 ];
 
 /// 方块与物品的双向对应，建局时按两张表生成。

@@ -13,6 +13,11 @@ pub enum Medium {
 pub trait VoxelView {
     fn medium(&self, cell: IVec3) -> Medium;
 
+    /// 不是实心、却能被准星选中和徒手挖掉的格子（花草、灌木、火把）。射线穿不过它们。
+    fn selectable(&self, _cell: IVec3) -> bool {
+        false
+    }
+
     /// 实心格的碰撞高度，范围 (0, 1]。半砖等低矮方块返回小于 1 的值。
     fn solid_height(&self, _cell: IVec3) -> f32 {
         1.0

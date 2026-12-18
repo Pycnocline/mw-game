@@ -112,6 +112,7 @@ impl Adder {
             Shape::Cutout => d.opaque = false,
             Shape::Plant => {
                 (d.solid, d.opaque, d.waving) = (false, false, kind.sway);
+                d.needs_support = true;
             }
             Shape::Glass => {
                 (d.opaque, d.translucent) = (false, true);

@@ -146,6 +146,8 @@ pub fn register_machine_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, Strin
         let mut def = BlockDef::solid(&format!("base:{}", s.name), slot);
         def.textures = textures;
         (def.solid, def.opaque, def.usable) = (s.solid, s.opaque, s.usable);
+        // 火把立在整格实心方块上，下方被挖走就掉成物品。
+        def.needs_support = s.name == "torch";
         if let Some(&(_, level, color)) = GLOW.iter().find(|g| g.0 == s.name) {
             (def.emission, def.emission_color) = (level, color);
         }

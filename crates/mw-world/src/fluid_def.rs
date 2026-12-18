@@ -93,6 +93,7 @@ impl Registry {
                 shape: crate::state::Shape::Full,
                 state: None,
                 falling: false,
+                needs_support: false,
             };
             row[level as usize - 1] = self.register(def)?;
         }

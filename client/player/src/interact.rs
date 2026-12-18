@@ -26,7 +26,12 @@ pub fn right_click<V: VoxelView + ?Sized>(
     if !holds_block || hit.normal == IVec3::ZERO {
         return None;
     }
-    let cell = hit.adjacent();
+    // 对着花草放方块：直接替换它，不是放在它旁边。
+    let cell = if v.selectable(hit.cell) {
+        hit.cell
+    } else {
+        hit.adjacent()
+    };
     (v.replaceable(cell) && !body.overlaps_cell(cell)).then_some(UseAction::Place(cell))
 }
 
