@@ -83,6 +83,6 @@ fn glowing_blocks_match_the_pack_light_entries() {
         assert_eq!(reg.emission(id), level);
         assert_eq!(reg.emission_color(id), [r, g, b]);
     }
-    let plain = reg.lookup("base:press").unwrap();
+    let plain = reg.lookup("base:chest").unwrap();
     assert_eq!(reg.emission(plain), 0);
 }

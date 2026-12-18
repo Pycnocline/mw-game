@@ -83,6 +83,12 @@ const BLOCKS: &[Spec] = &[
 pub(crate) const GLOW: &[(&str, u8, [u8; 3])] = &[
     ("torch", 14, [0xff, 0xb2, 0x5a]),
     ("generator", 5, [0xff, 0xb2, 0x5a]),
+    ("battery", 2, [0xff, 0xb2, 0x5a]),
+    ("furnace", 8, [0xff, 0x9a, 0x4a]),
+    ("press", 4, [0x5a, 0xd8, 0xe8]),
+    ("crusher", 4, [0x5a, 0xd8, 0xe8]),
+    ("assembler", 4, [0x5a, 0xd8, 0xe8]),
+    ("warehouse", 3, [0xa6, 0x8c, 0xf4]),
 ];
 
 /// Names registered by [`register_machine_blocks`], in order.
