@@ -1,19 +1,8 @@
 name: 桌面试玩
 on:
   workflow_dispatch:
-  pull_request:
-    paths: &client_paths
-      - 'client/**'
-      - 'crates/mw-core/**'
-      - 'crates/mw-factory/**'
-      - '!**/*.md'
-      - 'Cargo.*'
-      - '.cargo/**'
-      - 'rust-toolchain*'
-      - '**/workflows/client.yml'
   push:
-    branches: [main]
-    paths: *client_paths
+    tags: ['v*']
 permissions:
   contents: read
 
