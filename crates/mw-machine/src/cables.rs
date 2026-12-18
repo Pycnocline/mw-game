@@ -31,6 +31,10 @@ impl CableMap {
         self.kinds.insert(block, kind);
     }
 
+    pub fn is_cable(&self, block: BlockId) -> bool {
+        self.kinds.contains_key(&block)
+    }
+
     pub fn len(&self) -> usize {
         self.cables.len()
     }

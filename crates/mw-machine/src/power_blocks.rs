@@ -59,6 +59,10 @@ impl PowerBlocks {
         self.storages.insert(block, kind);
     }
 
+    pub fn is_terminal(&self, block: BlockId) -> bool {
+        self.generators.contains_key(&block) || self.storages.contains_key(&block)
+    }
+
     pub fn positions(&self) -> Vec<BlockPos> {
         self.at.keys().copied().collect()
     }
@@ -136,17 +140,19 @@ impl PowerBlocks {
         changed
     }
 
-    /// Move terminals to their nodes in a rebuilt network.
+    /// Move terminals to their nodes in a rebuilt network, with one grid rebuild.
     pub fn rewire(&self, grid: &mut Grid, net: &Network) {
+        let (mut sources, mut stores) = (Vec::new(), Vec::new());
         for (pos, t) in &self.at {
             let Some(&node) = net.attach.get(pos) else {
                 continue;
             };
             match *t {
-                Terminal::Source(i, _) => grid.set_source_node(i, node),
-                Terminal::Store(i) => grid.set_store_node(i, node),
+                Terminal::Source(i, _) => sources.push((i, node)),
+                Terminal::Store(i) => stores.push((i, node)),
             }
         }
+        grid.set_terminal_nodes(&sources, &stores);
     }
 
     /// Put fuel items into the tank at `pos`. Returns how many were taken.

@@ -32,7 +32,15 @@ impl Factory {
     /// terminals, then rebuild the network once and re-attach everything. Items
     /// from removed machines come back as drops.
     pub fn on_events(&mut self, world: &World, events: &[WorldEvent]) -> Vec<Dropped> {
-        if events.is_empty() {
+        // Stone, dirt and the like never touch the network: skip the rebuild.
+        let relevant = |id| {
+            self.cables.is_cable(id) || self.machines.is_machine(id) || self.power.is_terminal(id)
+        };
+        let touches = events.iter().any(|e| match *e {
+            WorldEvent::BlockChanged { old, new, .. } => relevant(old) || relevant(new),
+            _ => true,
+        });
+        if !touches {
             return Vec::new();
         }
         self.cables.apply(world, events);

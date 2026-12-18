@@ -39,6 +39,10 @@ impl BlockEntities {
         self.kinds.insert(block, kind);
     }
 
+    pub fn is_machine(&self, block: BlockId) -> bool {
+        self.kinds.contains_key(&block)
+    }
+
     pub fn machine_at(&self, pos: BlockPos) -> Option<usize> {
         self.at.get(&pos).copied()
     }

@@ -43,6 +43,18 @@ impl Grid {
         self.topo = build_topology(&self.spec);
     }
 
+    /// Move many terminals at once with one topology rebuild. Pairs are
+    /// `(index, node)`.
+    pub fn set_terminal_nodes(&mut self, sources: &[(usize, usize)], stores: &[(usize, usize)]) {
+        for &(i, node) in sources {
+            self.spec.sources[i].port.node = node;
+        }
+        for &(i, node) in stores {
+            self.spec.stores[i].port.node = node;
+        }
+        self.topo = build_topology(&self.spec);
+    }
+
     pub fn set_source_node(&mut self, source: usize, node: usize) {
         self.spec.sources[source].port.node = node;
         self.topo = build_topology(&self.spec);
