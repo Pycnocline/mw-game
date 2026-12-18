@@ -4,8 +4,8 @@ use super::*;
 use crate::convert::part;
 use crate::lod::step_for;
 use crate::snapshot::{light_world, Snapshot};
-use mw_world::LodMesher;
 use mw_world::{apply_region, compute_region};
+use mw_world::{CoarseView, LodMesher};
 
 impl ChunkStreamer {
     /// 取走自上次以来改过的已加载区块的副本，供定时存档。区块仍留在世界里。
@@ -171,7 +171,21 @@ impl ChunkStreamer {
             .filter(|(p, s)| step_for(&self.cfg.lod, self.center, **p, **s) != **s)
             .map(|(p, _)| *p)
             .collect();
+        // 粗细切换后，贴着它的细区块要重新网格化，边界面才会跟着变。
+        let fine_next_to: Vec<ChunkPos> = stale
+            .iter()
+            .flat_map(|p| neighbours(*p))
+            .filter(|n| self.mesh_step.get(n).copied() == Some(1))
+            .collect();
         self.wanting_mesh.extend(stale);
+        self.wanting_mesh.extend(fine_next_to);
+    }
+
+    /// 邻接的区块里，当前以粗网格显示的那些。
+    fn coarse_around(&self, pos: ChunkPos) -> HashSet<ChunkPos> {
+        neighbours(pos)
+            .filter(|n| self.mesh_step.get(n).is_some_and(|s| *s > 1))
+            .collect()
     }
 
     pub(super) fn request_meshes(&mut self) {
@@ -209,9 +223,20 @@ impl ChunkStreamer {
                     Arc::clone(&self.worker_ns),
                 );
                 let skirt = (step > 1).then_some(step as f32);
+                // 细区块贴着粗区块时，把粗区块读作空气，朝它的边界面才会画出来。
+                let coarse = if step == 1 {
+                    self.coarse_around(pos)
+                } else {
+                    HashSet::new()
+                };
                 self.pool.submit(true, move || {
                     let t = Instant::now();
-                    let m = mesher.mesh(&snap, &*registry, pos);
+                    let is_coarse = |c: ChunkPos| coarse.contains(&c);
+                    let m = if coarse.is_empty() {
+                        mesher.mesh(&snap, &*registry, pos)
+                    } else {
+                        mesher.mesh(&CoarseView::new(&snap, &is_coarse), &*registry, pos)
+                    };
                     track(&ns, 2, t);
                     let _ = tx.send(Msg::Meshed {
                         pos,
@@ -223,6 +248,17 @@ impl ChunkStreamer {
             }
         }
     }
+}
+
+/// 区块周围 26 个相邻区块。
+fn neighbours(p: ChunkPos) -> impl Iterator<Item = ChunkPos> {
+    (-1..=1).flat_map(move |dy| {
+        (-1..=1).flat_map(move |dz| {
+            (-1..=1)
+                .filter(move |dx| (*dx, dy, dz) != (0, 0, 0))
+                .map(move |dx| ChunkPos::new(p.x + dx, p.y + dy, p.z + dz))
+        })
+    })
 }
 
 fn track(ns: &[AtomicU64; 6], kind: usize, since: Instant) {
