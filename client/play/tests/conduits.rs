@@ -6,9 +6,8 @@ use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry};
 use std::time::{Duration, Instant};
 
-/// 一局已经把玩家脚下的区块加载好，返回玩家头顶上方的一个空格。
-fn game() -> (VoxelGame, BlockPos) {
-    let mut g = VoxelGame::new(7, StreamConfig::default()).unwrap();
+/// 把区块流进来，返回玩家头顶上方的一个空格。
+fn settle(g: &mut VoxelGame) -> BlockPos {
     let deadline = Instant::now() + Duration::from_secs(60);
     loop {
         g.frame(&FrameInput::default(), 1. / 60.);
@@ -19,10 +18,16 @@ fn game() -> (VoxelGame, BlockPos) {
             f.z.floor() as i32,
         );
         if g.block(p).is_some() || Instant::now() > deadline {
-            return (g, p);
+            return p;
         }
         std::thread::sleep(Duration::from_millis(5));
     }
+}
+
+fn game() -> (VoxelGame, BlockPos) {
+    let mut g = VoxelGame::new(7, StreamConfig::default()).unwrap();
+    let p = settle(&mut g);
+    (g, p)
 }
 
 fn look(name: &str) -> TagLook {
@@ -72,4 +77,34 @@ fn too_long_name_changes_nothing() {
 fn non_conduit_cells_are_not_tagged() {
     let (mut g, p) = game();
     assert_eq!(g.label(3, look("x"), &LabelerAction::Cell(p)).unwrap(), 0);
+}
+
+#[test]
+fn tags_and_looks_survive_closing_and_reopening() {
+    let dir = std::env::temp_dir().join(format!("mw-play-tags-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let cfg = StreamConfig {
+        radius_h: 2,
+        radius_v: 1,
+        threads: 2,
+        ..StreamConfig::default()
+    };
+    let spot = {
+        let mut g = VoxelGame::open(Some(dir.clone()), 2026, cfg.clone()).unwrap();
+        let p = settle(&mut g);
+        let id = conduit(&g);
+        g.set_block(p, id);
+        g.label(12, look("铁线"), &LabelerAction::Cell(p)).unwrap();
+        g.save().unwrap();
+        p
+    };
+    let mut g = VoxelGame::open(Some(dir.clone()), 999, cfg).unwrap();
+    assert_eq!(g.conduits().looks().name(12), "铁线");
+    assert_eq!(g.conduits().looks().look(12, (0, 0)), Some((3, 5)));
+    for _ in 0..300 {
+        g.frame(&FrameInput::default(), 0.016);
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    assert_eq!(g.pick_tag(spot), Some(12), "标签还在");
+    let _ = std::fs::remove_dir_all(dir);
 }

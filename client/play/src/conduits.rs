@@ -98,6 +98,10 @@ impl Conduits {
         }
     }
 
+    pub(crate) fn tables_mut(&mut self) -> (&mut TagMap, &mut TagLooks) {
+        (&mut self.tags, &mut self.looks)
+    }
+
     fn labeler<'a>(&'a self, world: &'a World) -> Labeler<'a, World> {
         Labeler {
             world,

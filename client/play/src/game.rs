@@ -73,7 +73,12 @@ impl VoxelGame {
                 eprintln!("存档里的工业状态读不出：{problem}");
             }
         }
-        let conduits = Conduits::new(&*registry);
+        let mut conduits = Conduits::new(&*registry);
+        if let Some(s) = opened.saving.as_ref() {
+            for problem in s.with_store(|store| conduits.load_state(store)) {
+                eprintln!("存档里的管线标签读不出：{problem}");
+            }
+        }
         let bindings = Bindings::new(&*registry, industry.items());
         let player = Player::new(opened.feet, PlayerConfig::default());
         let slots = Arc::new(TextureSlots::from_blocks(&block_slots(&*registry))?);
@@ -98,9 +103,13 @@ impl VoxelGame {
     pub fn save(&mut self) -> Result<(), String> {
         let modified = self.streamer.take_modified();
         let feet = self.player.body.pos;
-        let industry = &mut self.industry;
+        let (industry, conduits) = (&mut self.industry, &mut self.conduits);
         match self.saving.as_mut() {
-            Some(s) => s.save(modified, feet, |store| industry.save_state(store)),
+            Some(s) => s.save(modified, feet, |store| {
+                let mut failed = industry.save_state(store);
+                failed.extend(conduits.save_state(store));
+                failed
+            }),
             None => Ok(()),
         }
     }
