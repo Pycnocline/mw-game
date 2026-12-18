@@ -111,6 +111,38 @@
       "texture": "item/cable"
     },
     {
+      "key": "base:cable_t0",
+      "texture": "item/cable_t0"
+    },
+    {
+      "key": "base:cable_t1",
+      "texture": "item/cable_t1"
+    },
+    {
+      "key": "base:cable_t2",
+      "texture": "item/cable_t2"
+    },
+    {
+      "key": "base:cable_t3",
+      "texture": "item/cable_t3"
+    },
+    {
+      "key": "base:cable_t4",
+      "texture": "item/cable_t4"
+    },
+    {
+      "key": "base:cable_t5",
+      "texture": "item/cable_t5"
+    },
+    {
+      "key": "base:cable_t6",
+      "texture": "item/cable_t6"
+    },
+    {
+      "key": "base:cable_t7",
+      "texture": "item/cable_t7"
+    },
+    {
       "key": "base:cactus",
       "texture": "item/cactus"
     },
@@ -221,6 +253,38 @@
     {
       "key": "base:flow_tool",
       "texture": "item/flow_tool"
+    },
+    {
+      "key": "base:fluid_pipe",
+      "texture": "item/fluid_pipe"
+    },
+    {
+      "key": "base:fluid_pipe_t1",
+      "texture": "item/fluid_pipe_t1"
+    },
+    {
+      "key": "base:fluid_pipe_t2",
+      "texture": "item/fluid_pipe_t2"
+    },
+    {
+      "key": "base:fluid_pipe_t3",
+      "texture": "item/fluid_pipe_t3"
+    },
+    {
+      "key": "base:fluid_pipe_t4",
+      "texture": "item/fluid_pipe_t4"
+    },
+    {
+      "key": "base:fluid_pipe_t5",
+      "texture": "item/fluid_pipe_t5"
+    },
+    {
+      "key": "base:fluid_pipe_t6",
+      "texture": "item/fluid_pipe_t6"
+    },
+    {
+      "key": "base:fluid_pipe_t7",
+      "texture": "item/fluid_pipe_t7"
     },
     {
       "key": "base:former_t1",
@@ -381,6 +445,34 @@
     {
       "key": "base:pipe",
       "texture": "item/pipe"
+    },
+    {
+      "key": "base:pipe_t1",
+      "texture": "item/pipe_t1"
+    },
+    {
+      "key": "base:pipe_t2",
+      "texture": "item/pipe_t2"
+    },
+    {
+      "key": "base:pipe_t3",
+      "texture": "item/pipe_t3"
+    },
+    {
+      "key": "base:pipe_t4",
+      "texture": "item/pipe_t4"
+    },
+    {
+      "key": "base:pipe_t5",
+      "texture": "item/pipe_t5"
+    },
+    {
+      "key": "base:pipe_t6",
+      "texture": "item/pipe_t6"
+    },
+    {
+      "key": "base:pipe_t7",
+      "texture": "item/pipe_t7"
     },
     {
       "key": "base:plank",
@@ -645,6 +737,10 @@
     {
       "key": "base:survey_water",
       "texture": "item/survey_water"
+    },
+    {
+      "key": "base:tank",
+      "texture": "item/tank"
     },
     {
       "key": "base:thorn_shrub",

@@ -132,8 +132,19 @@ def plate_icon():
     return img
 
 
+def conduit_icons(t):
+    """物品管和流体管各档的物品图标：画对应档位方块的管臂，一档沿用旧名。"""
+    out = {"fluid_pipe": segment(t["fluid_pipe_t0_arm"])}
+    for n in range(1, 8):
+        out[f"pipe_t{n}"] = segment(t[f"pipe_t{n}_arm"])
+        out[f"fluid_pipe_t{n}"] = segment(t[f"fluid_pipe_t{n}_arm"])
+    out["tank"] = iso_cube(t["tank_top"], t["tank_side"], t["tank_side"])
+    return out
+
+
 def survival_icons(t):
     return {
+        **conduit_icons(t),
         "fiber": fiber(), "strap": strap(), "bulk_core": bulk_core(), "pouch": pouch(),
         "leather_pack": leather_pack(), "frame_pack": frame_pack(),
         "assembler": iso_cube(t["assembler_top"], t["assembler_front"], t["assembler_side"]),
