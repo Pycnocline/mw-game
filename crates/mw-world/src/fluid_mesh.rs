@@ -96,6 +96,7 @@ pub(crate) fn mesh_cell(
                 ao: 0,
                 sky_light: sky,
                 block_light: block,
+                tint: s.tint.at(pos),
                 flags: fl,
             });
         }

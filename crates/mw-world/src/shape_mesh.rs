@@ -83,6 +83,7 @@ pub fn mesh_boxes(s: &Sampler, pos: BlockPos, local: [i32; 3], id: BlockId, out:
                     ao: 0,
                     sky_light: sky,
                     block_light: block,
+                    tint: s.tint.at(if boundary { pos.neighbor(face) } else { pos }),
                     flags,
                 });
             }

@@ -7,7 +7,7 @@
 
 use std::collections::HashMap;
 
-use crate::block::{BlockId, BlockRegistry, AIR};
+use crate::block::{BlockId, BlockRegistry, AIR, WHITE};
 use crate::coords::{BlockPos, ChunkPos, Face, CHUNK_SIZE};
 use crate::face::{emit_quad, FaceInfo};
 use crate::mesh::{ChunkMesh, ChunkMesher, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE};
@@ -196,5 +196,6 @@ fn face_info(
         ao: [0; 4],
         sky: [sky; 4],
         block: [block; 4],
+        tint: [WHITE; 4],
     }
 }

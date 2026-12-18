@@ -29,6 +29,8 @@ pub struct Vertex {
     pub sky_light: u8,
     /// 方块光，0..=255，已平滑。
     pub block_light: u8,
+    /// 方块光的色调，各通道 0..=255，最亮通道为 255；白色表示无色，渲染器用它给方块光着色。
+    pub tint: [u8; 3],
     /// 标志位，见 `FLAG_*`。
     pub flags: u8,
 }
@@ -76,7 +78,7 @@ impl ChunkMesher for FaceCullMesher {
         chunk: ChunkPos,
     ) -> ChunkMesh {
         let mut out = ChunkMesh::default();
-        let s = Sampler { world, registry };
+        let s = Sampler::new(world, registry, chunk);
         let origin = chunk.origin();
         for y in 0..CHUNK_SIZE {
             for z in 0..CHUNK_SIZE {

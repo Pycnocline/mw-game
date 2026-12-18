@@ -24,7 +24,7 @@ impl ChunkMesher for GreedyMesher {
         chunk: ChunkPos,
     ) -> ChunkMesh {
         let mut out = ChunkMesh::default();
-        let s = Sampler { world, registry };
+        let s = Sampler::new(world, registry, chunk);
         let origin = chunk.origin();
         for face in Face::ALL {
             let (n, u, v) = face.axes();

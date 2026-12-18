@@ -1,8 +1,9 @@
 //! 单个面的顶点属性计算与四边形输出，逐面与合并面两种网格生成器共用。
 
-use crate::block::{BlockId, BlockRegistry};
-use crate::coords::{BlockPos, Face};
+use crate::block::{BlockId, BlockRegistry, WHITE};
+use crate::coords::{BlockPos, ChunkPos, Face};
 use crate::mesh::{MeshData, Vertex, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE, FLAG_WAVING};
+use crate::tint::TintField;
 use crate::world::BlockAccess;
 
 /// 一个面的全部可见属性。两个面此结构相等，且 [`FaceInfo::uniform`]，才能合并。
@@ -13,13 +14,18 @@ pub struct FaceInfo {
     pub ao: [u8; 4],
     pub sky: [u8; 4],
     pub block: [u8; 4],
+    /// 四角的方块光色调。
+    pub tint: [[u8; 3]; 4],
 }
 
 impl FaceInfo {
     /// 四角遮蔽与光照都相同。只有这样的面合并后插值才与逐格一致。
     pub fn uniform(&self) -> bool {
         let same = |a: &[u8; 4]| a.iter().all(|&v| v == a[0]);
-        same(&self.ao) && same(&self.sky) && same(&self.block)
+        same(&self.ao)
+            && same(&self.sky)
+            && same(&self.block)
+            && self.tint.iter().all(|t| *t == self.tint[0])
     }
 }
 
@@ -27,6 +33,23 @@ impl FaceInfo {
 pub struct Sampler<'a> {
     pub world: &'a dyn BlockAccess,
     pub registry: &'a dyn BlockRegistry,
+    pub tint: TintField,
+}
+
+impl<'a> Sampler<'a> {
+    /// 为 `chunk` 的网格准备采样上下文。
+    pub fn new(
+        world: &'a dyn BlockAccess,
+        registry: &'a dyn BlockRegistry,
+        chunk: ChunkPos,
+    ) -> Self {
+        let tint = TintField::collect(world, registry, chunk);
+        Sampler {
+            world,
+            registry,
+            tint,
+        }
+    }
 }
 
 impl Sampler<'_> {
@@ -65,6 +88,7 @@ impl Sampler<'_> {
         let (nrm, u, v) = face.axes();
         let front = pos.offset(nrm);
         let (mut ao, mut sky, mut block) = ([0u8; 4], [0u8; 4], [0u8; 4]);
+        let mut tint = [WHITE; 4];
         for (k, (du, dv)) in [(0, 0), (1, 0), (1, 1), (0, 1)].into_iter().enumerate() {
             let (su, sv) = (2 * du - 1, 2 * dv - 1);
             let cell = |a: i32, b: i32| {
@@ -93,6 +117,7 @@ impl Sampler<'_> {
             let cnt = cnt.max(1);
             sky[k] = (sk * 17 / cnt) as u8;
             block[k] = (bl * 17 / cnt) as u8;
+            tint[k] = self.tint.at(front);
         }
         Some(FaceInfo {
             texture,
@@ -100,6 +125,7 @@ impl Sampler<'_> {
             ao,
             sky,
             block,
+            tint,
         })
     }
 }
@@ -131,6 +157,7 @@ pub fn emit_quad(
             ao: info.ao[k],
             sky_light: info.sky[k],
             block_light: info.block[k],
+            tint: info.tint[k],
             flags: info.flags,
         });
     }
