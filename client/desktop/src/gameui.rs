@@ -106,7 +106,10 @@ impl GameUi {
             self.ui.resize((points.0 / scale, points.1 / scale));
         }
         let (events, time) = ctx.input(|i| (i.events.clone(), i.time));
-        let typing = matches!(self.ui.screen, Screen::Recipes(_) | Screen::Label(_));
+        let typing = matches!(
+            self.ui.screen,
+            Screen::Recipes(_) | Screen::Label(_) | Screen::Vault(_)
+        );
         let hud_only = !self.ui.wants_pointer();
         for ev in self.translator.translate(&events, time, typing) {
             // 没有界面打开时，只认 Esc、E、U，其余输入留给游戏。

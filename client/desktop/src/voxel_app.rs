@@ -140,6 +140,7 @@ impl Play {
         timed("render", || self.gpu.draw(&frame, &ctx, full, None))?;
         crate::probe::gauges(stats.loaded, stats.live_meshes, self.gpu.gpu_ms());
         for action in self.vui.take_actions() {
+            self.vui.vault_action(&mut self.game, &action);
             self.ui_action(events, action);
         }
         self.window.request_redraw();

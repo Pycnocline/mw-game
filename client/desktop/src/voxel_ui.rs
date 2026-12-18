@@ -20,6 +20,8 @@ pub struct VoxelUi {
     machine: Option<BlockPos>,
     /// 正在显示的箱子窗口对应的位置。
     chest: Option<BlockPos>,
+    /// 正在显示的库网终端页对应的位置，和当前的查询条件。
+    pub(crate) terminal: Option<(BlockPos, mw_play::VaultFilter)>,
     /// 标签选择器对应的管线位置；应用时对这一整张网络打标。
     label_at: Option<BlockPos>,
 }
@@ -53,6 +55,7 @@ impl VoxelUi {
             ui,
             machine: None,
             chest: None,
+            terminal: None,
             label_at: None,
         })
     }
@@ -70,6 +73,7 @@ impl VoxelUi {
         if let Some(pos) = out.opened.take() {
             self.open_machine(game, pos);
         }
+        self.open_requested_terminal(game, out.opened_vault.take());
         if let Some(pos) = out.chest.take() {
             self.open_chest(game, pos);
         }
@@ -146,7 +150,10 @@ impl VoxelUi {
                 UiAction::Drop(stack) => {
                     self.ui.with_survival(|s| s.give_all([*stack]));
                 }
-                UiAction::Closed => (self.machine, self.chest) = (None, None),
+                UiAction::Closed => {
+                    (self.machine, self.chest) = (None, None);
+                    self.terminal = None;
+                }
                 _ => {}
             }
         }

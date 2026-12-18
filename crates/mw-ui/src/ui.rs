@@ -12,6 +12,7 @@ use crate::machine::{MachineModel, MachineScreen};
 use crate::menu::Menu;
 use crate::recipe_view::RecipeScreen;
 use crate::settings::Settings;
+use crate::vault_screen::{VaultRow, VaultScreen};
 
 /// 界面读取的只读数据。
 #[derive(Clone, Copy)]
@@ -27,6 +28,7 @@ pub enum Screen {
     Machine(Box<MachineScreen>),
     Recipes(Box<RecipeScreen>),
     Label(Box<LabelScreen>),
+    Vault(Box<VaultScreen>),
     Menu(Box<Menu>),
 }
 
@@ -89,6 +91,18 @@ impl Ui {
         )));
     }
 
+    /// 打开库网终端页。`rows` 是按默认条件查出的条目。
+    pub fn open_vault(&mut self, rows: Vec<VaultRow>) {
+        self.screen = Screen::Vault(Box::new(VaultScreen::new(self.size, rows)));
+    }
+
+    /// 换上重新查询后的条目。终端页没开着时什么也不做。
+    pub fn set_vault_rows(&mut self, rows: Vec<VaultRow>) {
+        if let Screen::Vault(s) = &mut self.screen {
+            s.set_rows(rows);
+        }
+    }
+
     pub fn open_recipes(&mut self, data: &Data) {
         self.screen = Screen::Recipes(Box::new(RecipeScreen::new(self.size, data.items)));
     }
@@ -110,6 +124,7 @@ impl Ui {
             },
             Screen::Recipes(s) => s.event(ev, data),
             Screen::Label(s) => s.event(ev),
+            Screen::Vault(s) => s.event(ev),
             Screen::Menu(s) => s.event(ev),
         };
         if let Screen::Menu(m) = &self.screen {
@@ -175,6 +190,7 @@ impl Ui {
             }
             Screen::Recipes(s) => s.draw(data, &player.inv, out),
             Screen::Label(s) => s.draw(out),
+            Screen::Vault(s) => s.draw(out),
             Screen::Menu(s) => s.draw(out),
         }
     }

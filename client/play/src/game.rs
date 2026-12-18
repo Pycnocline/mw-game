@@ -235,10 +235,11 @@ impl VoxelGame {
                 s.consume_placed();
             }
         }
-        let (mut opened, mut chest) = (None, None);
+        let (mut opened, mut chest, mut opened_vault) = (None, None, None);
         if let Some(UseAction::Use(cell)) = out.action {
             opened = Some(pos(cell)).filter(|&p| self.industry.is_machine(p));
             chest = Some(pos(cell)).filter(|&p| self.containers.is_chest(self.streamer.world(), p));
+            opened_vault = Some(pos(cell)).filter(|&p| self.vault.is_terminal(p));
         }
         let eye = out.camera.eye;
         let update = self.streamer.update(BlockPos::new(
@@ -280,6 +281,7 @@ impl VoxelGame {
             holding: name,
             drops,
             opened,
+            opened_vault,
             notices,
             chest,
             label: None,

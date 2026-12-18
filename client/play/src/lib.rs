@@ -38,6 +38,7 @@ pub use models::conduit_group;
 pub use pipes::Pipes;
 pub use survival::{Bindings, Mode, Survival};
 pub use vault::{disk_for, VaultNet};
+pub use vault_api::{VaultFilter, VaultLine};
 
 /// 管线标签名称的最大长度，界面据此限制输入。
 pub use mw_logistics::tag_look::{TagLook, NAME_MAX};

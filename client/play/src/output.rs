@@ -19,6 +19,8 @@ pub struct FrameOutput {
     pub drops: Vec<Dropped>,
     /// 本帧右键打开的机器位置，交给机器界面。
     pub opened: Option<BlockPos>,
+    /// 本帧右键打开的库网终端位置，交给终端界面。
+    pub opened_vault: Option<BlockPos>,
     /// 本帧要提示玩家的话，例如“背包已满”。
     pub notices: Vec<String>,
     /// 本帧右键打开的箱子位置，交给箱子窗口。

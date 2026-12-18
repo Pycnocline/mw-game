@@ -8,6 +8,7 @@ mod voxel_app;
 mod voxel_pack;
 mod voxel_shot;
 mod voxel_ui;
+mod voxel_vault;
 mod voxel_view;
 
 use mw_play::VoxelGame;

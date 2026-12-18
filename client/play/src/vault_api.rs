@@ -37,3 +37,70 @@ impl VoxelGame {
         self.vault.take(term, medium, key, n, limit)
     }
 }
+
+/// 终端页的查询条件，只用普通类型，界面外壳不必认识库网。
+#[derive(Clone, Debug, Default)]
+pub struct VaultFilter {
+    pub search: String,
+    pub items: bool,
+    pub fluids: bool,
+    pub by_count: bool,
+    pub descending: bool,
+}
+
+/// 终端页的一行库存。流体数量是毫升。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct VaultLine {
+    pub key: u32,
+    pub fluid: bool,
+    pub name: String,
+    pub count: u64,
+    pub craftable: bool,
+}
+
+impl VoxelGame {
+    /// 按条件列出终端所在网络的库存。终端不在线时为 `None`。
+    pub fn vault_lines(&mut self, term: BlockPos, f: &VaultFilter) -> Option<Vec<VaultLine>> {
+        use mw_vault::terminal::{Sort, Tab};
+        let view = Terminal {
+            tab: match (f.items, f.fluids) {
+                (true, false) => Tab::Items,
+                (false, true) => Tab::Fluids,
+                _ => Tab::Both,
+            },
+            search: f.search.clone(),
+            sort: if f.by_count { Sort::Count } else { Sort::Name },
+            descending: f.descending,
+            craftable_only: false,
+        };
+        let entries = self.vault_entries(term, &view)?;
+        Some(
+            entries
+                .into_iter()
+                .map(|e| VaultLine {
+                    key: e.key,
+                    fluid: e.medium == Medium::Fluid,
+                    name: e.name,
+                    count: e.count,
+                    craftable: e.craftable,
+                })
+                .collect(),
+        )
+    }
+
+    /// 取出物品，返回实际取出的件数。网络不在线或没有时为 0。
+    pub fn vault_take_item(&mut self, term: BlockPos, key: Key, n: u32) -> u32 {
+        match self.vault_take(term, Medium::Item, key, u64::from(n), u64::from(n)) {
+            Some(Ok(got)) => got as u32,
+            _ => 0,
+        }
+    }
+
+    /// 存入物品，返回存入的件数，装不下的留给调用方。
+    pub fn vault_put_item(&mut self, term: BlockPos, key: Key, n: u32) -> u32 {
+        match self.vault_put(term, Medium::Item, key, u64::from(n)) {
+            Some(Ok(put)) => put as u32,
+            _ => 0,
+        }
+    }
+}

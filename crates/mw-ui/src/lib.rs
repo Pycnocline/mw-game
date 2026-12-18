@@ -19,6 +19,7 @@ pub mod slots;
 pub mod theme;
 pub mod title;
 pub mod ui;
+pub mod vault_screen;
 pub mod widgets;
 
 pub use action::UiAction;
@@ -29,3 +30,4 @@ pub use label_screen::{TagChoice, TagPalette};
 pub use settings::Settings;
 pub use title::{Title, TitleAction};
 pub use ui::{Data, Screen, Ui};
+pub use vault_screen::{VaultQuery, VaultRow, VaultScreen, VaultSort, VaultTab};

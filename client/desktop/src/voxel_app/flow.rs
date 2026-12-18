@@ -73,6 +73,8 @@ impl Play {
                 let note = self.vui.apply_tag(&mut self.game, c);
                 self.notice = (note, Instant::now() + std::time::Duration::from_secs(3));
             }
+            // 库网终端的动作在 `VoxelUi::vault_action` 里处理。
+            UiAction::VaultQuery(_) | UiAction::VaultTake { .. } | UiAction::VaultPutHeld => {}
             UiAction::SettingsChanged(_) | UiAction::Drop(_) => {}
         }
     }
