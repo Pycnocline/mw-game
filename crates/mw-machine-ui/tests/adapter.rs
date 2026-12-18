@@ -129,11 +129,13 @@ fn progress_gauge_follows_the_running_batch() {
     m.set_order(recipe, 1, 0).unwrap();
     let mut p = plant(m);
     {
-        let a = MachineAdapter::new(p.machine_mut(0), &reg, "熔炉");
+        let mut m = p.machine_mut(0);
+        let a = MachineAdapter::new(&mut m, &reg, "熔炉");
         assert_eq!(a.gauge(0), (0, 1), "还没有批次时进度为空");
     }
     p.advance_to(1000).unwrap();
-    let a = MachineAdapter::new(p.machine_mut(0), &reg, "熔炉");
+    let mut m = p.machine_mut(0);
+    let a = MachineAdapter::new(&mut m, &reg, "熔炉");
     let (done, total) = a.gauge(0);
     assert!(total == 4000 && done > 0 && done < total, "{done}/{total}");
 }

@@ -1,6 +1,8 @@
 use crate::machine::Machine;
 use mw_power::{Allocation, Allocator, Grid, LoadReq, PowerClient, Wait};
+use std::cell::{Ref, RefCell, RefMut};
 use std::collections::BTreeMap;
+use std::rc::{Rc, Weak};
 
 /// Machines plus the grid that powers them, advanced on one integer clock.
 ///
@@ -10,7 +12,7 @@ use std::collections::BTreeMap;
 pub struct Plant {
     grid: Grid,
     /// Stable ids, served in ascending order so the result never depends on layout.
-    machines: BTreeMap<usize, Machine>,
+    machines: BTreeMap<usize, Rc<RefCell<Machine>>>,
     next_id: usize,
     clients: Vec<Box<dyn PowerClient>>,
     allocator: Box<dyn Allocator>,
@@ -32,7 +34,7 @@ impl Plant {
     pub fn add_machine(&mut self, machine: Machine) -> usize {
         let id = self.next_id;
         self.next_id += 1;
-        self.machines.insert(id, machine);
+        self.machines.insert(id, Rc::new(RefCell::new(machine)));
         id
     }
 
@@ -44,16 +46,28 @@ impl Plant {
     }
 
     /// Take a machine out, for example when its block is broken.
+    /// Faces made for it stop working at once: they give and take nothing.
     pub fn remove_machine(&mut self, id: usize) -> Option<Machine> {
-        self.machines.remove(&id)
+        let rc = self.machines.remove(&id)?;
+        Some(match Rc::try_unwrap(rc) {
+            Ok(cell) => cell.into_inner(),
+            Err(rc) => rc.borrow().clone(),
+        })
     }
 
-    pub fn machine(&self, index: usize) -> &Machine {
-        &self.machines[&index]
+    pub fn machine(&self, index: usize) -> Ref<'_, Machine> {
+        self.machines[&index].borrow()
     }
 
-    pub fn machine_mut(&mut self, index: usize) -> &mut Machine {
-        self.machines.get_mut(&index).expect("machine id")
+    pub fn machine_mut(&mut self, index: usize) -> RefMut<'_, Machine> {
+        self.machines[&index].borrow_mut()
+    }
+
+    /// A non-owning handle for logistics faces. It stays valid until the machine
+    /// is removed, then reports nothing. The plant must not be stepped while the
+    /// caller holds a borrow of the machine.
+    pub fn machine_handle(&self, index: usize) -> Option<Weak<RefCell<Machine>>> {
+        self.machines.get(&index).map(Rc::downgrade)
     }
 
     pub fn grid(&self) -> &Grid {
@@ -72,7 +86,8 @@ impl Plant {
     fn solve(&mut self) -> (Allocation, BTreeMap<usize, Vec<bool>>) {
         let mut loads: Vec<LoadReq> = Vec::new();
         let mut keys: Vec<(usize, bool)> = Vec::new();
-        for (&id, machine) in &self.machines {
+        for (&id, cell) in &self.machines {
+            let machine = cell.borrow();
             for batch in &machine.batches {
                 loads.push(machine.load(loads.len(), batch.mode, batch.min_tier));
                 keys.push((id, false));
@@ -89,7 +104,8 @@ impl Plant {
             client_spans.push(start..loads.len());
         }
         let mut starts = Vec::new();
-        for (&id, machine) in &self.machines {
+        for (&id, cell) in &self.machines {
+            let machine = cell.borrow();
             if let (Ok(n), Some((mode, min_tier))) = (machine.startable(), machine.candidate()) {
                 starts.push(id);
                 for _ in 0..n {
@@ -102,7 +118,7 @@ impl Plant {
         let mut powered: BTreeMap<usize, Vec<bool>> = self
             .machines
             .iter()
-            .map(|(&id, m)| (id, vec![false; m.batches.len()]))
+            .map(|(&id, m)| (id, vec![false; m.borrow().batches.len()]))
             .collect();
         let mut cursor: BTreeMap<usize, usize> = BTreeMap::new();
         let mut waits: BTreeMap<usize, Wait> = BTreeMap::new();
@@ -130,14 +146,14 @@ impl Plant {
         }
         for id in starts {
             let n = granted_new.get(&id).copied().unwrap_or(0);
-            self.machines.get_mut(&id).expect("id").start(n);
+            self.machines[&id].borrow_mut().start(n);
             powered
                 .get_mut(&id)
                 .expect("id")
                 .extend(std::iter::repeat_n(true, n as usize));
         }
-        for (id, machine) in self.machines.iter_mut() {
-            machine.last_wait = waits.get(id).copied().unwrap_or(Wait::None);
+        for (id, machine) in &self.machines {
+            machine.borrow_mut().last_wait = waits.get(id).copied().unwrap_or(Wait::None);
         }
         (alloc, powered)
     }
@@ -157,7 +173,7 @@ impl Plant {
                 dt = dt.min(e);
             }
             for (id, machine) in &self.machines {
-                if let Some(e) = machine.next_event_ms(&powered[id]) {
+                if let Some(e) = machine.borrow().next_event_ms(&powered[id]) {
                     dt = dt.min(e);
                 }
             }
@@ -167,8 +183,8 @@ impl Plant {
                 }
             }
             self.grid.advance(&alloc, dt);
-            for (id, machine) in self.machines.iter_mut() {
-                machine.advance(dt, &powered[id]);
+            for (id, machine) in &self.machines {
+                machine.borrow_mut().advance(dt, &powered[id]);
             }
             self.now += dt;
         }

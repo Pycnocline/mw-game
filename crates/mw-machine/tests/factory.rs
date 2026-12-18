@@ -125,11 +125,8 @@ fn run(output: Power, steps: &[u64]) -> (u32, u32, Energy) {
     for &t in steps {
         f.tick_to(t).unwrap();
     }
-    (
-        pulses.get(),
-        f.plant.machine(id).output.count(PLATE),
-        f.plant.machine(id).energy_used(),
-    )
+    let m = f.plant.machine(id);
+    (pulses.get(), m.output.count(PLATE), m.energy_used())
 }
 
 #[test]

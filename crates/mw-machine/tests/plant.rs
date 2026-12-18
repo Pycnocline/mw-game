@@ -75,7 +75,7 @@ fn chunking_does_not_change_energy_or_progress() {
     for t in [20, 40, 60, 80, 100] {
         b.advance_to(t).unwrap();
     }
-    assert_eq!(a.machine(0), b.machine(0));
+    assert_eq!(*a.machine(0), *b.machine(0));
     assert_eq!(a.machine(0).energy_used(), 2 * UNIT);
 }
 

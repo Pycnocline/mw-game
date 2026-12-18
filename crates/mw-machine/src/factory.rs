@@ -1,8 +1,14 @@
 use crate::cables::CableMap;
 use crate::entities::{BlockEntities, Dropped};
+use crate::faces::MachineFace;
 use crate::plant::Plant;
 use crate::power_blocks::PowerBlocks;
+use crate::recipe::ItemId;
+use mw_logistics::client::{FluidLink, ItemLink, Shared};
+use mw_logistics::store::ItemStore;
 use mw_world::{World, WorldEvent};
+use std::cell::RefCell;
+use std::rc::Rc;
 
 /// The factory side of a world: cable blocks, machine blocks, generator and
 /// storage blocks, and the plant that runs them on one integer clock.
@@ -53,6 +59,24 @@ impl Factory {
         self.machines.rewire(&mut self.plant, &net);
         self.power.rewire(self.plant.grid_mut(), &net);
         drops
+    }
+
+    /// Put an item line under the driver. It runs with the grid and the machines
+    /// on the same clock; a motor pump draws its power from the grid.
+    pub fn add_item_link(&mut self, link: ItemLink) -> usize {
+        self.plant.add_client(Box::new(link))
+    }
+
+    /// Put a fluid line under the driver.
+    pub fn add_fluid_link(&mut self, link: FluidLink) -> usize {
+        self.plant.add_client(Box::new(link))
+    }
+
+    /// A shared end for a link, backed by the machine with this plant id. `outputs`
+    /// lists the items worth pulling from it, best first. `None` for an unknown id.
+    pub fn machine_face(&self, id: usize, outputs: Vec<ItemId>) -> Option<Shared<dyn ItemStore>> {
+        let face = MachineFace::new(self.plant.machine_handle(id)?, outputs);
+        Some(Rc::new(RefCell::new(face)))
     }
 
     /// Advance machines, grid and clients together to `target_ms`.
