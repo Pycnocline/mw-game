@@ -1,8 +1,10 @@
 # 魔法类详细内容清单
 
-**状态**　提案，待维护者确认。关联 #163。本文件是总览：列出分册索引、全部玩法循环、上一版“待定”数字的提议、有意不做的内容与数量汇总。逐条清单拆在三个分册里（单文件超过 25,000 字节后拆分）。只列我们自己需要的内容，覆盖面大于单篇设计。
+**状态**　提案，待维护者确认。关联 #163。本文件是总览：列出分册索引、全部玩法循环、上一版“待定”数字的提议、有意不做的内容与数量汇总。逐条清单拆在五个分册里，另有一篇覆盖核对（单文件超过 25,000 字节后拆分）。只列我们自己需要的内容，覆盖面大于单篇设计。
 
 **与本目录的对应**　分册最后一列“来源篇”写本目录文件名（不含 `.md`）。词汇见 `README.md`，数值以各篇设计为准，清单只写一句话作用。本轮新增条目没有对应的独立设计篇，数值带“（提议）”的都是本篇提出，待维护者确认后回写到来源篇。
+
+**覆盖核对**　#205 按参考对象逐个核对内容清单，新增 112 条、16 条玩法循环、11 条“有意不做”，见 [`content-audit.md`](content-audit.md)。
 
 **ID 约定**　全部写作 `base:xxx`，小写下划线，全局唯一。已登记的 `base:workbench`、`base:assembler`、`base:furnace`、`base:generator`、`base:tank`、`base:press`、`base:chest`、`base:warehouse`、`base:cable_t*`、`base:pipe_t*`、`base:fluid_pipe_t*` 等沿用原 id，不在此重复登记。档位后缀沿用 `_t0` 到 `_t9`；本类别只用到 `_t1` 到 `_t5`。
 
@@ -15,10 +17,13 @@
 | [`content-facilities.md`](content-facilities.md) | 第 1 节谐质与基础资源、第 2 节祭坛与仪式方块、第 3 节设施与机器、第 4 节网络线缆与存储、第 5 节自动化设备 |
 | [`content-knowledge.md`](content-knowledge.md) | 第 6 节研究与知识物品、第 8 节附魔与升级、第 9 节消耗品、第 10 节材料、第 11 节装饰方块 |
 | [`content-gear.md`](content-gear.md) | 第 7 节装备（谐织盔甲、谐导棒与棒头、工装、灌质与蚀钢工具、护符、改装项目、宝珠） |
+| [`content-coverage-a.md`](content-coverage-a.md) | 第 12 节谐质传输与网络补充、第 13 节设施与机器补充、第 14 节区域装置与仪式补充、第 15 节研究、图鉴与里程碑 |
+| [`content-coverage-b.md`](content-coverage-b.md) | 第 16 节便利装备与刻印、第 17 节材料与作物、第 18 节熬釜药剂补充、第 19 节装饰方块补充 |
+| [`content-audit.md`](content-audit.md) | 逐参考对象的覆盖核对、未取到清单说明、新增“有意不做”16 至 26 |
 
 ## 玩法循环
 
-每条一行：循环名｜起点｜步骤涉及的 id｜产出与反馈｜解锁档位。id 省去 `base:` 前缀；`{a,b}` 表示逐个展开，`t{1-3}` 表示 t1 到 t3。每个 id 至少出现在一条循环里；只作装饰的归入最后一条“纯装饰与占位”。新增条目的数值均为提议，见文末说明。
+每条一行：循环名｜起点｜步骤涉及的 id｜产出与反馈｜解锁档位。id 省去 `base:` 前缀；`{a,b}` 表示逐个展开，`t{1-3}` 表示 t1 到 t3。每个 id 至少出现在一条循环里；只作装饰的归入最后一条“纯装饰与占位”（#205 新增的装饰在其前一条“装饰扩展”）。新增条目的数值均为提议，见文末说明。
 
 | 循环 | 起点 | 步骤涉及的 id | 产出与反馈 | 档位 |
 | --- | --- | --- | --- | --- |
@@ -55,6 +60,22 @@
 | 远程操作与产线重构 | 设备贴不上管道 | `relay_port`、`relay_binder`、`machine_mover`、`timed_arm`、`arm_action_card`、`research_remote_ops` | 绑定 16 格内设备某面，搬迁保留全部状态，操作臂执行设备声明的动作 | t2 |
 | 同区便利 | 早期用水与分拣 | `freq_chest`、`constant_water_tank`、`research_knowledge_conv` | 同频码至多 4 箱共享 27 格；每区至多 4 个恒流水罐 | t1 |
 | 谐质转入工业主线 | 替代成长线的谐质产出 | `stable_core`、`ore_cluster_iron`、`essence_generator`、`infusion_table_t2`、`stabilizer_brick` | 稳频元件、矿晶增产、谐能发电都在配方树与电力路线并列可选；玩家可只走工业主线，也可靠谐质提速，订单面板并列显示耗材与耗时 | t1-t3 |
+| 谐质传输扩展 | 多罐、多区谐质难调度 | `essence_pump`、`essence_mirror`、`essence_import_port`、`essence_export_port`、`essence_tank_label`、`essence_tank_linked`、`essence_terminal_portable`、`research_essence_transport` | 泵与镜把谐质送到管道够不着的地方，导入导出口按白名单与目标量搬运，标签防误灌，同频罐共享库存；便携终端随时看存量 | t1-t3 |
+| 缺料自动析谐 | 网络里某种谐质见底 | `essence_extract_pattern`、`essence_auto_workbench`、`essence_export_port`、`research_craft_auto` | 析谐样板让网络对库存废料下单析谐，自动谐工作台按样板做需要谐质的配方，缺项只暂停并说明 | t2-t3 |
+| 打包与自动合成 | 产线里物品种类多、占格多 | `parcel_packer`、`parcel_unpacker`、`parcel`、`crafting_crate` | 一批物品打成 1 个包裹占 1 格，拆包还原；合成箱把 3×3 有序配方变成无电小件 | t2 |
+| 缓转与废料发电 | 产线里的有机废料、落叶 | `slow_transmuter`、`compost_burner`、`leaf_burner`、`stasis_crate`、`research_lattice` | 缓转台零能耗转换方块；腐料炉与落叶炉把废料变能量；保鲜箱存食物，废料去向由玩家取舍 | t1-t2 |
+| 元胞阵发电 | 一块 13×13 的空地 | `lattice_core`、`lattice_cell`、`research_lattice` | 手摆初始图形，逐代演化，存活满 5 代的活格产能；没有随机，图形好坏决定产量 | t3 |
+| 光束线路调度 | 光束线路越拉越长 | `beam_detector`、`beam_lens_long`、`beam_sink`、`beam_turntable`、`relay_reader` | 探测器出信号，远射透镜拉长段距，泄放口防回堵，转台随信号换线，读数口把贴不上的设备读成信号 | t1-t2 |
+| 谐场调谐 | 已放满 2 个谐场核的区 | `node_tuner_cap`、`node_tuner_regen`、`research_field_tune`、`essence_generator_t2` | 按用途在“上限”与“恢复”间二选一，重装可替换；第二级发电机吃下更大的谐质吞吐 | t3 |
+| 谐木与谐植 | 一块有谐场的空地 | `harmony_wood_sapling`、`harmony_wood_log`、`harmony_wood_planks`、`wand_shaft_wood`、`crop_seed_{rigid,flow,blaze,decay}`、`harmony_fertilizer`、`mortar_pestle`、`research_harmony_wood` | 谐场不低于上限 25% 才正常生长；树出谐粉与木材，谐植直接收获基谐，研钵让首件阶段不用机器也有谐粉 | t0-t2 |
+| 谐合金与织物进阶 | 钢锭与注谐台 | `harmony_alloy_ingot`、`harmony_alloy_block`、`thread_alloy`、`cloth_alloy`、`research_alloy` | 谐合金做盔甲与棒头进阶材料，谐金线布做二三级工装与护符；注谐成本公开 | t2 |
+| 生质刻印 | 账户里有余量的生质 | `sigil_{haste,compress,light,grow,water,swim}`、`life_altar_portable`、`life_altar_rune_orb`、`research_sigil` | 手持刻印按次或按秒从账户扣；便携祭坛让灌注可以搬到野外；宝珠符文提高账户上限 | t2-t3 |
+| 药草蒸馏与熬釜扩展 | 药草束与水 | `herb_distillery`、`herb_extract`、`clay_jar`、`brew_base_{breath,heat,carry}`、`potion_{breath,heat,carry}`、`research_distill` | 蒸馏出药草精省容量，陶罐让首件阶段就能存水；新增 3 种效率类药效 | t0-t2 |
+| 区域整备 | 需要大面积整地、补建、催长 | `area_grower`、`area_placer`、`area_leveler`、`ritual_planner`、`ritual_clear`、`ritual_timber`、`research_area_adv` | 规划杖投影法阵，仪式晴空与伐林做范围效果，三种装置按预设卡补建、整平、催长；缺料暂停并说明 | t1-t3 |
+| 野外便利 | 在外面需要临时搭、改、取 | `temp_platform`、`multi_tool_t3`、`wand_focus_{light,swap,fill}`、`module_{fell,survey,step,spring,tread}`、`bag_{pouch,linked,single}`、`charm_{shield,nourish,reach}`、`research_tool_adv` | 踏板与棒头做临时搭建，多用工具与伐木模块减少换工具，收纳袋与同频背包随身存取；护符与模块全是便利项 | t2-t3 |
+| 按模板复制 | 稀缺有机材料反复复制 | `replicate_template`、`replicator` | 模板卡免去手工放样本，成本仍是 2 倍谐谱 | t2 |
+| 学习与里程碑 | 刚进入魔法线的新玩家 | `harmony_guide`、`milestone_{first_extract,first_infuse,first_wand,network,field_core,altar,ritual,stable_run}` | 图鉴按进度显示条目与缺口，里程碑只提示、不发奖励 | t0-t3 |
+| 装饰扩展 | 建造美化 | `deco_{quartz_block,quartz_pillar,quartz_chiseled,float_candle,crystal_block,crystal_slab,aged_brick,aged_cobble,aged_slab,glow_stone,statue,pedestal_skin}` | 无功能，可染色；谐晶方块只是装饰，不加稳定度、不改谐场 | t0-t1 |
 | 纯装饰与占位 | 建造美化 | `deco_{stone_brick,glass,lamp,pillar,floor,banner,slab,stairs,wall,chandelier,glyph_floor,crystal_lamp}`、`infusion_frame_t{1-3}` | 无功能，同质材可染色；法阵只认法阵刻线 | t0-t3 |
 
 ## 数量汇总
@@ -72,7 +93,15 @@
 | 消耗品 | `content-knowledge.md` | 15 | 6 | 21 |
 | 材料 | `content-knowledge.md` | 17 | 3 | 20 |
 | 装饰方块 | `content-knowledge.md` | 9 | 6 | 15 |
-| 合计 | | 207 | 72 | 279 |
+| 12 节 谐质传输与网络补充（#205） | `content-coverage-a.md` | 0 | 13 | 13 |
+| 13 节 设施与机器补充（#205） | `content-coverage-a.md` | 0 | 20 | 20 |
+| 14 节 区域装置、仪式与祭坛补充（#205） | `content-coverage-a.md` | 0 | 6 | 6 |
+| 15 节 研究、图鉴与里程碑（#205） | `content-coverage-a.md` | 0 | 19 | 19 |
+| 16 节 便利装备、刻印、护符、棒头与模块（#205） | `content-coverage-b.md` | 0 | 21 | 21 |
+| 17 节 材料、作物与配件（#205） | `content-coverage-b.md` | 0 | 15 | 15 |
+| 18 节 熬釜药剂补充（#205） | `content-coverage-b.md` | 0 | 6 | 6 |
+| 19 节 装饰方块补充（#205） | `content-coverage-b.md` | 0 | 12 | 12 |
+| 合计 | | 207 | 184 | 391 |
 
 ## 上一版“待定”数字的提议
 
@@ -107,6 +136,8 @@
 | 13 | 魔法线专属的生物繁育 | 归繁育类别，本类不重复登记 |
 | 14 | 第二种能量单位（魔力） | 0004 规定本体只有一种能量单位，发生器全部输出同一单位 |
 | 15 | 把谐质拆回基谐、无限转换 | 合谐不可拆回，避免循环套利，见 `essence-power-bridge` |
+
+新增的第 16 至 26 条见 [`content-audit.md`](content-audit.md)。
 
 ## 待补与其他类的交界
 
