@@ -72,6 +72,10 @@ class PackageTests(unittest.TestCase):
                 client = {"name": "mw-scene", "kind": None, "path": self.root / "client"}
                 self.assertTrue(checks.dependency_error(owner, client, self.root))
 
+    def test_genome_dependencies(self):
+        self.assertEqual(checks.PACKAGES["mw-genome"][1], {"serde", "serde_json"})
+        self.assertEqual(checks.TEST_ONLY.get("mw-genome", set()), set())
+
     def test_factories_compare_against_reference_only_in_tests(self):
         dep = {"name": "mw-industry", "path": self.root / "crates/mw-industry", "kind": "dev"}
         self.assertIsNone(checks.dependency_error("mw-factory", dep, self.root))

@@ -9,6 +9,7 @@ rust-version = "1.85"
 publish = false
 
 [workspace.dependencies]
+mw-genome = { path = "crates/mw-genome" }
 mw-core = { path = "crates/mw-core" }
 mw-power = { path = "crates/mw-power" }
 mw-magic = { path = "crates/mw-magic" }
