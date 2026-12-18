@@ -99,3 +99,4 @@
 
 - 玩法循环与“有意不做”：见 [`content-loops.md`](content-loops.md) 与 `content.md` 文末。
 - 封印区、矿团、流体表、气候表与遗迹战利品的提议：见 [`content-proposals.md`](content-proposals.md)。
+- 逐个参考内容核对后的新增条目：见 [`content-added-a.md`](content-added-a.md)、[`content-added-b.md`](content-added-b.md)，对应循环见 [`content-loops-more.md`](content-loops-more.md)，核对结论、总数与新增“有意不做”见 [`content-coverage.md`](content-coverage.md)。
