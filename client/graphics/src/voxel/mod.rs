@@ -1,23 +1,25 @@
 //! Chunk-mesh drawing: upload by revision, frustum culling, sky and fog.
 //! The caller owns the render pass; this type only records draws into it.
+mod arena;
+mod chunk_store;
 pub mod compose;
 pub mod pack;
 pub mod pack_load;
 #[cfg(test)]
 mod pack_load_tests;
 mod pipelines;
+mod range_alloc;
 pub mod shadow;
 pub mod textures;
 
+use arena::{Arena, Slice};
 use glam::{Mat4, Vec3};
 use mw_scene::voxel::shadow::{shadow_matrix, sun_casts_shadows};
 use mw_scene::voxel::sky::SkyState;
-use mw_scene::voxel::vertex::pack as pack_vertices;
-use mw_scene::voxel::{ChunkMesh, Frustum, MeshPart};
+use mw_scene::voxel::Frustum;
 use pack::ShaderPack;
 use std::collections::HashMap;
 use textures::TileSet;
-use wgpu::util::{BufferInitDescriptor, DeviceExt};
 use wgpu::*;
 
 /// Most chunks drawn per frame; further ones are dropped, farthest first.
@@ -42,17 +44,11 @@ struct Globals {
     shadow: [f32; 4],
 }
 
-struct GpuPart {
-    vertices: Buffer,
-    indices: Buffer,
-    count: u32,
-}
-
 #[derive(Default)]
 struct GpuChunk {
     revision: u64,
-    opaque: Option<GpuPart>,
-    translucent: Option<GpuPart>,
+    opaque: Option<Slice>,
+    translucent: Option<Slice>,
 }
 
 pub struct VoxelRenderer {
@@ -63,6 +59,9 @@ pub struct VoxelRenderer {
     origins: Buffer,
     groups: [BindGroup; 3],
     chunks: HashMap<[i32; 3], GpuChunk>,
+    arena: Arena,
+    /// Kept for copying chunk meshes into the arena.
+    queue: Queue,
     opaque_draw: Vec<[i32; 3]>,
     shadow: Option<shadow::Shadow>,
     shadow_draw: Vec<[i32; 3]>,
@@ -71,22 +70,6 @@ pub struct VoxelRenderer {
     /// Distance where fog starts and ends, in blocks.
     pub fog: [f32; 2],
     pub pack_origin: String,
-}
-
-fn upload_part(device: &Device, part: &MeshPart) -> Option<GpuPart> {
-    (part.is_valid() && !part.is_empty()).then(|| GpuPart {
-        vertices: device.create_buffer_init(&BufferInitDescriptor {
-            label: Some("chunk vertices"),
-            contents: &pack_vertices(&part.vertices),
-            usage: BufferUsages::VERTEX,
-        }),
-        indices: device.create_buffer_init(&BufferInitDescriptor {
-            label: Some("chunk indices"),
-            contents: bytemuck::cast_slice(&part.indices),
-            usage: BufferUsages::INDEX,
-        }),
-        count: part.indices.len() as u32,
-    })
 }
 
 impl VoxelRenderer {
@@ -132,46 +115,13 @@ impl VoxelRenderer {
             shadow_draw: vec![],
             shadow_on: false,
             chunks: HashMap::new(),
+            arena: Arena::default(),
+            queue: queue.clone(),
             opaque_draw: vec![],
             srgb: format.is_srgb(),
             fog: [90., 150.],
             pack_origin: used.origin,
         })
-    }
-
-    /// Adds or replaces chunks whose revision changed; unchanged ones are skipped.
-    pub fn upload(&mut self, device: &Device, meshes: &[ChunkMesh]) {
-        for m in meshes {
-            if self
-                .chunks
-                .get(&m.key)
-                .is_some_and(|c| c.revision == m.revision)
-            {
-                continue;
-            }
-            let chunk = GpuChunk {
-                revision: m.revision,
-                opaque: upload_part(device, &m.opaque),
-                translucent: upload_part(device, &m.translucent),
-            };
-            self.chunks.insert(m.key, chunk);
-        }
-    }
-
-    pub fn remove(&mut self, key: [i32; 3]) {
-        self.chunks.remove(&key);
-    }
-
-    pub fn clear(&mut self) {
-        self.chunks.clear();
-    }
-
-    pub fn has_chunks(&self) -> bool {
-        !self.chunks.is_empty()
-    }
-
-    pub fn chunk_count(&self) -> usize {
-        self.chunks.len()
     }
 
     /// Writes per-frame uniforms and picks the chunks inside the view.
@@ -258,6 +208,7 @@ impl VoxelRenderer {
             if let Some(shadow) = &self.shadow {
                 pass.set_bind_group(3, &shadow.group, &[]);
             }
+            let mut bound = None;
             let mut record = |slot: usize, key: &[i32; 3]| {
                 let chunk = &self.chunks[key];
                 let part = if translucent {
@@ -266,9 +217,16 @@ impl VoxelRenderer {
                     &chunk.opaque
                 };
                 let Some(part) = part else { return };
-                pass.set_vertex_buffer(0, part.vertices.slice(..));
-                pass.set_index_buffer(part.indices.slice(..), IndexFormat::Uint32);
-                pass.draw_indexed(0..part.count, 0, slot as u32..slot as u32 + 1);
+                if bound != Some(part.page) {
+                    self.arena.bind(pass, part.page);
+                    bound = Some(part.page);
+                }
+                let first = part.first_index;
+                pass.draw_indexed(
+                    first..first + part.index_count,
+                    part.base_vertex as i32,
+                    slot as u32..slot as u32 + 1,
+                );
             };
             if translucent {
                 for (slot, key) in self.opaque_draw.iter().enumerate().rev() {

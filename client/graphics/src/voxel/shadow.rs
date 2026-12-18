@@ -183,14 +183,22 @@ impl super::VoxelRenderer {
         pass.set_bind_group(0, &self.groups[0], &[]);
         pass.set_bind_group(1, &self.groups[1], &[]);
         pass.set_bind_group(2, &self.groups[2], &[]);
+        let mut bound = None;
         for (i, key) in self.shadow_draw.iter().enumerate() {
             let Some(part) = &self.chunks[key].opaque else {
                 continue;
             };
             let slot = (super::MAX_DRAWN + i) as u32;
-            pass.set_vertex_buffer(0, part.vertices.slice(..));
-            pass.set_index_buffer(part.indices.slice(..), IndexFormat::Uint32);
-            pass.draw_indexed(0..part.count, 0, slot..slot + 1);
+            if bound != Some(part.page) {
+                self.arena.bind(&mut pass, part.page);
+                bound = Some(part.page);
+            }
+            let first = part.first_index;
+            pass.draw_indexed(
+                first..first + part.index_count,
+                part.base_vertex as i32,
+                slot..slot + 1,
+            );
         }
     }
 }
