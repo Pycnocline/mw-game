@@ -169,6 +169,13 @@
    "color": 5430250
   },
   {
+   "key": "flow_tool",
+   "name": "流向扳手",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 3848191
+  },
+  {
    "key": "copper_pick",
    "name": "铜镐",
    "category": "tool",

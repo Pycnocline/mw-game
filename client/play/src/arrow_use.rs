@@ -1,0 +1,66 @@
+//! 手持流向扳手右键管线：朝视线方向设箭头，潜行右键取下。
+//!
+//! 箭头指向的是视线最正对的、不是空气的相邻格，所以沿着管线看过去再点就是顺着看的方向流。
+//! 数据和重建在 `Conduits` 里，本模块只把一次点击翻译成 [`VoxelGame::set_arrow`]。
+
+use crate::game::VoxelGame;
+use crate::output::FrameOutput;
+use crate::survival::Survival;
+use glam::Vec3;
+use mw_player::FrameInput;
+use mw_world::{BlockPos, AIR};
+
+/// 流向扳手的物品标识，写在 items.json。
+pub const ARROW_ITEM: &str = "flow_tool";
+
+const STEPS: [[i32; 3]; 6] = [
+    [1, 0, 0],
+    [-1, 0, 0],
+    [0, 1, 0],
+    [0, -1, 0],
+    [0, 0, 1],
+    [0, 0, -1],
+];
+
+/// 视线最正对的、有方块的相邻格。
+fn facing_neighbour(game: &VoxelGame, cell: BlockPos, look: Vec3) -> Option<BlockPos> {
+    STEPS
+        .iter()
+        .map(|s| {
+            (
+                cell.offset(*s),
+                Vec3::new(s[0] as f32, s[1] as f32, s[2] as f32),
+            )
+        })
+        .filter(|(n, _)| game.block(*n).is_some_and(|b| b != AIR))
+        .map(|(n, d)| (n, d.dot(look)))
+        .filter(|&(_, dot)| dot > 0.0)
+        .max_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(n, _)| n)
+}
+
+/// 本帧右键且手持流向扳手，指着一格管线时设或取下箭头，结果写进 `out.notices`。
+pub(crate) fn arrow_use(
+    game: &mut VoxelGame,
+    input: &FrameInput,
+    survival: &Survival<'_>,
+    out: &mut FrameOutput,
+) {
+    let Some(held) = survival.inv.held() else {
+        return;
+    };
+    if !input.use_pressed || survival.items.get(held.item).key != ARROW_ITEM {
+        return;
+    }
+    let Some(hit) = out.target else { return };
+    let cell = BlockPos::new(hit.cell.x, hit.cell.y, hit.cell.z);
+    let notice = if input.movement.sneak {
+        game.clear_arrow(cell).then_some("流向已清除")
+    } else {
+        let look = game.player().look.direction();
+        facing_neighbour(game, cell, look)
+            .is_some_and(|n| game.set_arrow(cell, n))
+            .then_some("流向已设置")
+    };
+    out.notices.extend(notice.map(String::from));
+}

@@ -208,6 +208,23 @@
    }
   },
   {
+   "id": "flow_tool",
+   "station": "workbench",
+   "shape": [
+    "IG",
+    " P"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "G": "gear",
+    "P": "iron_plate"
+   },
+   "output": {
+    "item": "flow_tool",
+    "count": 1
+   }
+  },
+  {
    "id": "press",
    "station": "workbench",
    "shape": [

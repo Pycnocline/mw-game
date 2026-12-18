@@ -1,4 +1,5 @@
 use crate::admin::Admin;
+use crate::arrow_use::arrow_use;
 use crate::blocks::{vault_ores, Hotbar};
 use crate::conduits::Conduits;
 use crate::containers::Containers;
@@ -37,7 +38,7 @@ pub struct VoxelGame {
     pub(crate) bindings: Bindings,
     pub(crate) falling: crate::falling::Falling,
     pub(crate) fluids: crate::fluids::Fluids,
-    saving: Option<Saving>,
+    pub(crate) saving: Option<Saving>,
     pub(crate) admin: Admin,
     pub(crate) life: Life,
 }
@@ -112,26 +113,6 @@ impl VoxelGame {
         })
     }
 
-    /// 立刻存档：改过的区块、玩家位置、元数据。没有存档目录时什么也不做。
-    pub fn save(&mut self) -> Result<(), String> {
-        let modified = self.streamer.take_modified();
-        let feet = self.player.body.pos;
-        let (industry, conduits) = (&mut self.industry, &mut self.conduits);
-        let (containers, loose) = (&mut self.containers, &mut self.loose);
-        let vault = &mut self.vault;
-        match self.saving.as_mut() {
-            Some(s) => s.save(modified, feet, |store| {
-                let mut failed = industry.save_state(store);
-                failed.extend(conduits.save_state(store));
-                failed.extend(containers.save_state(store));
-                failed.extend(loose.save_state(store));
-                failed.extend(vault.save_state(store, industry.items()));
-                failed
-            }),
-            None => Ok(()),
-        }
-    }
-
     /// 世界里一格的方块，区块未加载时为 `None`。
     pub fn block(&self, p: BlockPos) -> Option<BlockId> {
         self.streamer.world().block(p)
@@ -175,6 +156,7 @@ impl VoxelGame {
     ) -> FrameOutput {
         let mut out = self.step(input, dt, Some(&mut *survival));
         out.label = label_request(self, input, survival, out.target);
+        arrow_use(self, input, survival, &mut out);
         out
     }
 
