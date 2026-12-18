@@ -60,6 +60,7 @@ impl WorldGen {
                 Box::new(DecorStage),
                 Box::new(CaveFloraStage::default()),
                 Box::new(SpecialtyStage),
+                Box::new(crate::support::SupportStage),
             ],
         }
     }

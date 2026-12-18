@@ -1,0 +1,50 @@
+//! 重力方块接入游戏循环：沙、砂砾下方没有支撑时逐格下落，规则见 `mw_world::gravity`。
+//!
+//! 每 [`TICK`] 秒处理一批待查格，下落一格算一步，所以沙大约每秒落 16 格。
+//! 落在火把、半砖这类非整格方块上会碎成物品；目前世界里还没有掉落物实体，
+//! 碎出的物品和机器拆除的一样交给 [`crate::game::FrameOutput::drops`]，生存模式下进背包。
+
+use crate::game::VoxelGame;
+use mw_machine::Dropped;
+use mw_world::{Fall, Gravity, WorldEvent};
+
+/// 两次处理之间的游戏秒数。
+const TICK: f32 = 0.06;
+/// 一次处理最多检查的格数。
+const BUDGET: usize = 64;
+/// 一帧最多补几次处理，卡顿时不会一帧里算太多。
+const MAX_TICKS: u32 = 3;
+
+#[derive(Default)]
+pub(crate) struct Falling {
+    gravity: Gravity,
+    clock: f32,
+}
+
+impl VoxelGame {
+    /// 吸收这一帧的世界事件并推进下落，返回碎掉的方块变成的物品。
+    pub(crate) fn fall(&mut self, events: &[WorldEvent], dt: f32) -> Vec<Dropped> {
+        self.falling.gravity.observe(events);
+        self.falling.clock += dt;
+        let mut drops = Vec::new();
+        let mut ticks = 0;
+        while self.falling.clock >= TICK && ticks < MAX_TICKS {
+            self.falling.clock -= TICK;
+            ticks += 1;
+            let world = self.streamer.world_mut();
+            for f in self.falling.gravity.step(world, &*self.registry, BUDGET) {
+                if let Fall::Broke { at, block } = f {
+                    if let Some(item) = self.bindings.item_of(block) {
+                        drops.push(Dropped {
+                            pos: at,
+                            items: vec![(item.0, 1)],
+                            fluids: Vec::new(),
+                        });
+                    }
+                }
+            }
+        }
+        self.falling.clock = self.falling.clock.min(TICK);
+        drops
+    }
+}

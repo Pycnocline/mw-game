@@ -53,6 +53,8 @@ pub struct BlockDef {
     pub light_filter: u8,
     /// 若是流体，给出类别与液位。
     pub fluid: Option<FluidInfo>,
+    /// 重力方块（沙、砂砾）：下方没有支撑时逐格下落，见 [`crate::gravity`]。
+    pub falling: bool,
 }
 
 /// 不可破坏的挖掘时间。
@@ -79,6 +81,7 @@ impl BlockDef {
             state: None,
             light_filter: 0,
             fluid: None,
+            falling: false,
         }
     }
 }
@@ -228,6 +231,7 @@ impl Registry {
             state: None,
             light_filter: 0,
             fluid: None,
+            falling: false,
         };
         let mut r = Self {
             defs: Vec::new(),

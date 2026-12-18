@@ -36,6 +36,9 @@ pub(crate) const fn solid(break_ms: u32) -> Kind {
     }
 }
 
+/// 重力方块：下方没有支撑就会下落（见 `mw_world::gravity`）。
+pub const FALLING: [&str; 3] = ["sand", "red_sand", "gravel"];
+
 /// 逐个登记方块并分配互不重复的纹理编号。
 pub(crate) struct Adder {
     tex: u32,
@@ -51,6 +54,7 @@ impl Adder {
         self.tex += 1;
         let mut d = BlockDef::solid(&format!("base:{name}"), self.tex);
         d.break_ms = kind.break_ms;
+        d.falling = FALLING.contains(&name);
         if kind.top_bottom {
             // 顶、侧、底各用一个纹理编号，面顺序同 `Face::ALL`（±X、±Y、±Z）。
             let (side, top, bottom) = (self.tex, self.tex + 1, self.tex + 2);
