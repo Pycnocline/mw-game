@@ -15,18 +15,24 @@ def _rgba(hex_color):
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
 
 
-def bucket(dark, mid, light):
+def bucket(dark=None, mid=None, light=None):
+    """Without liquid colors this is the empty pail: the same steel body, dark inside."""
     img, steel = new_tile(), RAMPS["steel"]
     for y in range(5, 14):  # tapered body, wider at the rim
         inset = (y - 5) // 4
         for x in range(3 + inset, 13 - inset):
             edge = x in (3 + inset, 12 - inset)
             img.putpixel((x, y), steel[1] if edge else steel[3] if y < 7 else steel[2])
-    for x in range(4, 12):  # liquid surface just below the rim
-        img.putpixel((x, 6), _rgba(light))
-        img.putpixel((x, 7), _rgba(mid))
-    for x in range(4, 12):
-        img.putpixel((x, 8), _rgba(dark))
+    if dark is None:  # empty: a shadowed opening under the rim
+        for x in range(4, 12):
+            img.putpixel((x, 6), steel[0])
+            img.putpixel((x, 7), steel[1])
+    else:
+        for x in range(4, 12):  # liquid surface just below the rim
+            img.putpixel((x, 6), _rgba(light))
+            img.putpixel((x, 7), _rgba(mid))
+        for x in range(4, 12):
+            img.putpixel((x, 8), _rgba(dark))
     for x in range(2, 14):  # rim
         img.putpixel((x, 5), steel[4])
     for x, y in ((3, 4), (4, 3), (5, 2), (6, 2), (9, 2), (10, 2), (11, 3), (12, 4)):  # handle
@@ -35,4 +41,4 @@ def bucket(dark, mid, light):
 
 
 def bucket_icons():
-    return {k: bucket(*v) for k, v in FLUIDS.items()}
+    return {"bucket": bucket(), **{k: bucket(*v) for k, v in FLUIDS.items()}}
