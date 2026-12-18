@@ -33,6 +33,7 @@ ALLOWED = {
     "pack_icons_survival": {"pack_palette", "pack_iso"},
     "pack_icons_tier1": {"pack_palette", "pack_iso"},
     "pack_buckets": {"pack_palette"},
+    "pack_fallback": {"pack_palette", "pack_compose", "pack_iso"},
     "pack_crate": {"pack_palette", "pack_canvas"},
     "pack_fluid_fields": {"pack_palette"},
     "pack_items": {"pack_palette", "pack_iso", "pack_icons_survival", "pack_icons_tier1", "pack_solar", "pack_buckets",
@@ -46,7 +47,7 @@ ALLOWED = {
     "pack_manifest": {"pack_palette", "pack_gui", "pack_templates", "pack_tubes", "pack_parts", "pack_tags",
                       "pack_vault", "pack_decor_blocks", "pack_fluid_fields"},
     "gen_default_pack": {"pack_palette", "pack_compose", "pack_extra", "pack_font", "pack_gui", "pack_items",
-                         "pack_machines", "pack_manifest", "pack_crate", "pack_templates", "pack_terrain",
+                         "pack_machines", "pack_manifest", "pack_crate", "pack_fallback", "pack_templates", "pack_terrain",
                          "pack_vault", "pack_vault_icons"},
     "check_pack": set(),
 }
@@ -124,6 +125,18 @@ class PackTests(unittest.TestCase):
                 self.assertEqual(img.getchannel("A").getextrema()[0], 255, f"{key} {slot}")
                 checked += 1
         self.assertGreater(checked, 100)
+
+    def test_fallback_icons_fill_gaps_only_and_are_deterministic(self):
+        import pack_fallback
+        items = [{"key": k, "category": c, "color": 0x5aa8ee}
+                 for k, c in (("x_mat", "material"), ("x_tool", "tool"), ("x_dev", "device"), ("x_blk", "block"), ("drawn", "tool"))]
+        a = pack_fallback.fallback_icons(items, {"drawn"})
+        b = pack_fallback.fallback_icons(items, {"drawn"})
+        self.assertEqual(sorted(a), ["x_blk", "x_dev", "x_mat", "x_tool"])
+        for key in a:
+            self.assertEqual(a[key].size, (16, 16))
+            self.assertEqual(a[key].tobytes(), b[key].tobytes())
+            self.assertGreater(sum(1 for px in a[key].getdata() if px[3]), 20, key)
 
     def test_parts_templates_expand_within_limits_and_tiers_differ(self):
         blocks = json.loads((COMMITTED / "blocks.json").read_text(encoding="utf-8"))["blocks"]

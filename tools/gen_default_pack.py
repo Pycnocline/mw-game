@@ -7,11 +7,13 @@ part is redrawn. Output is deterministic.
 
 Usage: python3 -B tools/gen_default_pack.py [DIR] [--size 16|32|64|128]
 """
+import json
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pack_crate import crate_tiles
+from pack_fallback import fallback_icons
 from pack_extra import extra_tiles, tube_tiles
 from pack_font import build as build_font
 from pack_gui import gui_tiles
@@ -32,6 +34,15 @@ COMPOSED_ITEMS = {"copper_dust": ("dust", "copper"), "iron_dust": ("dust", "iron
                   "iron_rod": ("rod", "iron"), "copper_rod": ("rod", "copper"), "iron_tube": ("tube", "iron")}
 
 
+def registered_items():
+    """Items of the content crates; a data dependency only, nothing from their code."""
+    items = []
+    for path in sorted((Path(__file__).resolve().parent.parent / "crates").glob("*/data/*items*.json")):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        items += [i for i in data.get("items", []) if {"key", "category", "color"} <= set(i)]
+    return items
+
+
 def generate(out, size=16):
     if size % TILE:
         raise ValueError("size must be a multiple of 16")
@@ -44,7 +55,10 @@ def generate(out, size=16):
         save(img, out / "textures" / "block" / (name + ".png"))
     save(upscale(water_frames(), k), out / "textures" / "block" / "water.png")
     icon_tiles = {**legacy, **small_machines, **tube_tiles(TILE), **crate_tiles(TILE)}
-    for name, img in {**item_icons(icon_tiles), **vault_icons(icon_tiles)}.items():
+    drawn = {**item_icons(icon_tiles), **vault_icons(icon_tiles)}
+    # Hand-drawn icons win; registered items still without one get a category fallback.
+    drawn.update(fallback_icons(registered_items(), set(drawn) | set(COMPOSED_ITEMS)))
+    for name, img in drawn.items():
         save(upscale(img, k), out / "textures" / "item" / (name + ".png"))
     for name, img in gui_tiles().items():
         save(upscale(img, k), out / "textures" / "gui" / (name + ".png"))
