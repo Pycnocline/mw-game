@@ -1,0 +1,178 @@
+//! 命令表：名字、别名、用法和说明，用于帮助文本和补全。
+
+pub struct Spec {
+    pub name: &'static str,
+    pub aliases: &'static [&'static str],
+    pub usage: &'static str,
+    pub help: &'static str,
+}
+
+pub const SPECS: &[Spec] = &[
+    Spec {
+        name: "help",
+        aliases: &["?"],
+        usage: "/help [命令]",
+        help: "列出命令，或查看某条命令的用法",
+    },
+    Spec {
+        name: "gamemode",
+        aliases: &["gm"],
+        usage: "/gamemode <survival|creative>",
+        help: "切换生存或创造模式（s、c、0、1 也行）",
+    },
+    Spec {
+        name: "tp",
+        aliases: &["teleport"],
+        usage: "/tp <x> <y> <z> | spawn | home | <路标名>",
+        help: "传送；坐标可用 ~ 表示相对当前位置，例如 /tp ~ ~10 ~",
+    },
+    Spec {
+        name: "spawn",
+        aliases: &[],
+        usage: "/spawn",
+        help: "回到出生点",
+    },
+    Spec {
+        name: "home",
+        aliases: &[],
+        usage: "/home",
+        help: "回到 /sethome 记下的地点",
+    },
+    Spec {
+        name: "sethome",
+        aliases: &[],
+        usage: "/sethome",
+        help: "把当前位置记为家",
+    },
+    Spec {
+        name: "time",
+        aliases: &[],
+        usage: "/time <set 时刻|add 小时|query|stop|start>",
+        help: "时刻可写 day、noon、night、midnight、sunrise、sunset 或 14:30",
+    },
+    Spec {
+        name: "give",
+        aliases: &[],
+        usage: "/give <物品> [数量]",
+        help: "把物品放进背包（创造模式）",
+    },
+    Spec {
+        name: "clear",
+        aliases: &[],
+        usage: "/clear",
+        help: "清空背包（创造模式）",
+    },
+    Spec {
+        name: "fly",
+        aliases: &[],
+        usage: "/fly [on|off]",
+        help: "开关飞行（创造模式；也可双击空格）",
+    },
+    Spec {
+        name: "speed",
+        aliases: &[],
+        usage: "/speed <0.1 到 10>",
+        help: "移动速度倍率，1 为默认",
+    },
+    Spec {
+        name: "pos",
+        aliases: &["coords"],
+        usage: "/pos",
+        help: "显示当前坐标和朝向",
+    },
+    Spec {
+        name: "seed",
+        aliases: &[],
+        usage: "/seed",
+        help: "显示世界种子",
+    },
+    Spec {
+        name: "cheats",
+        aliases: &[],
+        usage: "/cheats [on|off]",
+        help: "开关作弊：打开后生存模式也能用 /give、/clear 和飞行",
+    },
+    Spec {
+        name: "map",
+        aliases: &[],
+        usage: "/map",
+        help: "打开或关闭全屏地图（也可按 M）",
+    },
+    Spec {
+        name: "minimap",
+        aliases: &[],
+        usage: "/minimap [on|off]",
+        help: "显示或隐藏小地图",
+    },
+    Spec {
+        name: "waypoint",
+        aliases: &["wp"],
+        usage: "/waypoint <add 名字|remove 名字|list>",
+        help: "管理地图上的路标",
+    },
+    Spec {
+        name: "me",
+        aliases: &[],
+        usage: "/me <动作>",
+        help: "发一条动作消息",
+    },
+    Spec {
+        name: "clearchat",
+        aliases: &["cls"],
+        usage: "/clearchat",
+        help: "清空聊天记录",
+    },
+];
+
+/// 按名字或别名找命令。
+pub fn find(name: &str) -> Option<&'static Spec> {
+    let name = name.to_lowercase();
+    SPECS
+        .iter()
+        .find(|s| s.name == name || s.aliases.contains(&name.as_str()))
+}
+
+const MODES: &[&str] = &["survival", "creative"];
+const TIMES: &[&str] = &["set", "add", "query", "stop", "start"];
+const TIME_VALUES: &[&str] = &["day", "noon", "night", "midnight", "sunrise", "sunset"];
+const SWITCH: &[&str] = &["on", "off"];
+const WAYPOINT: &[&str] = &["add", "remove", "list"];
+
+/// 输入行的补全候选（整行替换后的样子），按字母排序。只补全命令名和固定的选项词。
+pub fn suggest(line: &str) -> Vec<String> {
+    let Some(body) = line.strip_prefix('/') else {
+        return Vec::new();
+    };
+    let ends_space = body.ends_with(char::is_whitespace);
+    let words: Vec<&str> = body.split_whitespace().collect();
+    let (head, done, partial) = match (words.len(), ends_space) {
+        (0, _) => (None, 0, ""),
+        (1, false) => (None, 0, words[0]),
+        (n, true) => (Some(words[0]), n, ""),
+        (n, false) => (Some(words[0]), n - 1, words[n - 1]),
+    };
+    let pool: Vec<&str> = match head {
+        None => SPECS.iter().map(|s| s.name).collect(),
+        Some(h) => match (find(h).map(|s| s.name), done) {
+            (Some("gamemode"), 1) => MODES.to_vec(),
+            (Some("time"), 1) => TIMES.to_vec(),
+            (Some("time"), 2) if words.get(1) == Some(&"set") => TIME_VALUES.to_vec(),
+            (Some("fly" | "minimap" | "cheats"), 1) => SWITCH.to_vec(),
+            (Some("waypoint"), 1) => WAYPOINT.to_vec(),
+            (Some("help"), 1) => SPECS.iter().map(|s| s.name).collect(),
+            _ => Vec::new(),
+        },
+    };
+    let prefix: String = if done == 0 {
+        "/".into()
+    } else {
+        format!("/{} ", words[..done].join(" "))
+    };
+    let mut out: Vec<String> = pool
+        .into_iter()
+        .filter(|w| w.starts_with(&partial.to_lowercase()))
+        .map(|w| format!("{prefix}{w}"))
+        .collect();
+    out.sort();
+    out
+}

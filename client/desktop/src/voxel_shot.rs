@@ -93,7 +93,7 @@ fn capture(game: &mut VoxelGame, gpu: &mut Renderer, time: f32, path: &Path) -> 
         )),
         ..Default::default()
     };
-    let full = ctx.run(raw, |ctx| view::hud(ctx, &out.holding, "快照"));
+    let full = ctx.run(raw, |_| {});
     let frame = Frame {
         eye: out.camera.eye,
         forward: game.player().look.direction(),

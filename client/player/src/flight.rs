@@ -1,0 +1,77 @@
+//! 飞行：创造模式下不受重力的移动。空格上升、潜行下降，落到地面自动结束。
+
+use crate::body::{toward, toward_f, Body, StepReport};
+use crate::collide::{liquid_at, supported, sweep, Aabb};
+use crate::config::PlayerConfig;
+use crate::input::MoveInput;
+use crate::movement::move_horizontal;
+use crate::voxel::VoxelView;
+use glam::{Vec2, Vec3};
+
+impl Body {
+    /// 飞行中的一个物理步。由 [`Body::step`] 在 `flying` 时调用。
+    pub(crate) fn fly_step<V: VoxelView + ?Sized>(
+        &mut self,
+        v: &V,
+        c: &PlayerConfig,
+        yaw: f32,
+        i: &MoveInput,
+        dt: f32,
+    ) -> StepReport {
+        let rep = StepReport::default();
+        self.crouching = false;
+        self.in_liquid = liquid_at(v, self.pos + Vec3::Y * 0.4);
+        self.head_in_liquid = liquid_at(v, self.eye());
+
+        let (s, co) = yaw.sin_cos();
+        let raw = Vec3::new(s, 0.0, -co) * i.forward + Vec3::new(co, 0.0, s) * i.right;
+        let amount = raw.length().min(1.0);
+        let wish = Vec2::new(raw.x, raw.z).normalize_or_zero();
+        let moving = amount > 1e-3;
+        self.sprinting = i.sprint && !i.sneak;
+        let top = if self.sprinting {
+            c.fly_sprint_speed
+        } else {
+            c.fly_speed
+        };
+        let top = top * c.speed_scale;
+        let h = Vec2::new(self.vel.x, self.vel.z);
+        let rate = if moving { c.fly_accel } else { c.fly_friction };
+        let h = toward(h, wish * top * amount, rate * dt);
+        self.vel.x = h.x;
+        self.vel.z = h.y;
+
+        let lift = f32::from(i.jump) - f32::from(i.sneak);
+        let vy =
+            lift * c.fly_vertical_speed * c.speed_scale * if self.sprinting { 2.0 } else { 1.0 };
+        self.vel.y = toward_f(self.vel.y, vy, c.fly_accel * dt);
+        self.jump_down = i.jump;
+
+        let dy = self.vel.y * dt;
+        let ay = sweep(v, &self.aabb(c), 1, dy);
+        self.pos.y += ay;
+        if (ay - dy).abs() > 1e-6 {
+            self.vel.y = 0.0;
+        }
+        let d = Vec2::new(self.vel.x, self.vel.z) * dt;
+        let (res, _) = move_horizontal(v, c, self.pos, c.height, d, false, false);
+        self.pos = res.pos;
+        if res.blocked[0] {
+            self.vel.x = 0.0;
+        }
+        if res.blocked[1] {
+            self.vel.z = 0.0;
+        }
+
+        self.on_ground = supported(v, &Aabb::from_feet(self.pos, c.radius, c.height), 0.003);
+        // 向下飞到地面就落地，结束飞行。
+        if self.on_ground && i.sneak {
+            self.flying = false;
+        }
+        self.apex_y = self.pos.y;
+        self.eye_height = toward_f(self.eye_height, c.eye_height, c.eye_speed * dt);
+        let fov = if self.sprinting && moving { 1.0 } else { 0.0 };
+        self.fov_boost = toward_f(self.fov_boost, fov, c.fov_rate * dt);
+        rep
+    }
+}

@@ -1,0 +1,21 @@
+//! 聊天框与斜杠命令：消息记录、输入行编辑、命令解析和补全。
+//!
+//! 本包不依赖任何其他包，也不碰窗口、世界和玩家。输入是抽象的 [`ChatKey`] 与文本，
+//! 输出是 [`Submitted`]：一句聊天、一条解析好的 [`Command`] 或一条错误提示。
+//! 命令怎么在游戏里生效由调用方决定（桌面客户端的 `chat_exec`），这里只定义“说了什么”。
+//!
+//! 命令表在 [`spec`]，新增命令要同时改 [`command`]、[`parse`] 和 [`spec`] 三处，测试会核对三者一致。
+
+pub mod chat;
+pub mod command;
+pub mod input;
+pub mod log;
+pub mod parse;
+pub mod spec;
+
+pub use chat::{Chat, ChatKey, Submitted};
+pub use command::{Command, Coord, GameMode, TimeOp, TimeValue, TpTarget, WaypointOp};
+pub use input::InputLine;
+pub use log::{ChatLog, Kind, Line};
+pub use parse::parse;
+pub use spec::{suggest, Spec, SPECS};

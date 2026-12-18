@@ -67,11 +67,13 @@ python3 -B -m unittest discover -s tools
 | `mw-network` | 无，使用独立工作区 |
 | `mw-scene` | `mw-factory`、`mw-player`、`mw-world`，位于客户端工作区 |
 | `mw-player` | `mw-world`，位于客户端工作区 |
+| `mw-chat` | 无，位于客户端工作区 |
+| `mw-map` | 无，位于客户端工作区 |
 | `mw-stream` | `mw-world`、`mw-scene`；测试另用 `mw-worldgen`，位于客户端工作区 |
 | `mw-play` | `mw-world`、`mw-worldgen`、`mw-save`、`mw-fluidfield`、`mw-player`、`mw-stream`、`mw-scene`、`mw-machine`、`mw-logistics`、`mw-power`、`mw-content`、`mw-items`、`glam`，位于客户端工作区 |
 | `mw-graphics` | `mw-scene` |
 | `mw-uipaint` | `mw-ui`、`mw-items`，位于客户端工作区 |
-| `mw-desktop` | `mw-scene`、`mw-graphics`、`mw-uipaint`、`mw-ui`、`mw-items`、`mw-telemetry` |
+| `mw-desktop` | `mw-chat`、`mw-map`、`mw-scene`、`mw-graphics`、`mw-uipaint`、`mw-ui`、`mw-items`、`mw-telemetry` |
 
 客户端的场景数据与存档不得依赖窗口、任务框架或图形库。检查器按锁文件检查间接依赖。按常规声明组织源文件，避免用路径属性、内嵌源码或符号链接绕过依赖关系。试玩的工厂调用由会话层管理，三维上下文由渲染器创建。脚本对常见的越界写法做静态检查，仍需人工复核间接依赖和实际数据流。
 

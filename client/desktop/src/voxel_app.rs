@@ -1,6 +1,6 @@
 //! 窗口循环：先是标题主菜单，从菜单进入一局游戏，游戏里可返回标题。
 
-use crate::{probe::timed, voxel_ui::VoxelUi, voxel_view as view};
+use crate::{overlay::Overlay, probe::timed, voxel_ui::VoxelUi, voxel_view as view};
 use glam::Vec2;
 use mw_graphics::Renderer;
 use mw_play::VoxelGame;
@@ -14,17 +14,16 @@ use std::{
     time::{Duration, Instant},
 };
 use winit::{
-    event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent},
+    event::{ElementState, Ime, MouseButton, MouseScrollDelta, WindowEvent},
     event_loop::ActiveEventLoop,
-    keyboard::{KeyCode as Key, PhysicalKey},
+    keyboard::KeyCode as Key,
     window::Window,
 };
 
-/// 一天的长度，秒。
-const DAY_SECONDS: f32 = 600.;
-
 mod flow;
+mod input;
 mod shell;
+mod status;
 mod title;
 
 struct Play {
@@ -45,6 +44,13 @@ struct Play {
     using: bool,
     use_pressed: bool,
     holding: String,
+    overlay: Overlay,
+    /// 叠加界面（聊天、地图）正占着鼠标。
+    free: bool,
+    ime: bool,
+    sprint_tap: bool,
+    cursor: (f32, f32),
+    left_down: bool,
     /// 玩家选了“返回标题”，窗口循环收到后换回标题界面。
     leave: bool,
 }
@@ -60,6 +66,7 @@ impl Play {
         let (models, problems) = crate::voxel_pack::models();
         problems.iter().for_each(|p| eprintln!("{p}"));
         let game = VoxelGame::open_with(&models, world.clone(), seed, far_view())?;
+        let overlay = Overlay::new(world.clone());
         let vui = VoxelUi::in_world(&game, world)?;
         for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), high)? {
             eprintln!("{line}");
@@ -84,6 +91,12 @@ impl Play {
             using: false,
             use_pressed: false,
             holding: String::new(),
+            overlay,
+            free: false,
+            ime: false,
+            sprint_tap: false,
+            cursor: (0., 0.),
+            left_down: false,
             leave: false,
         })
     }
@@ -106,6 +119,8 @@ impl Play {
         let dt = (now - self.last).as_secs_f32().min(0.1);
         self.last = now;
         let input = self.sample();
+        let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
+        self.game.allow_flight(self.overlay.may_cheat(creative));
         let mut out = timed("update", || self.vui.frame(&mut self.game, &input, dt));
         view::upload(&mut self.gpu, &mut out);
         self.holding = out.holding.clone();
@@ -113,20 +128,28 @@ impl Play {
             self.notice = (n, now + Duration::from_secs(3));
         }
         let seconds = (now - self.start).as_secs_f32();
-        self.gpu.time_of_day = 0.3 + seconds / DAY_SECONDS;
+        self.overlay
+            .update(&self.game, dt, seconds as f64, self.vui.ui.paused());
+        self.gpu.time_of_day = self.overlay.clock.fraction();
         let stats = self.game.stats();
-        let mut info = format!("区块 {}  网格 {}", stats.loaded, stats.live_meshes);
-        if now < self.notice.1 {
-            info = format!("{}    {info}", self.notice.0);
-        }
+        self.sync_overlay();
+        let notice = (now < self.notice.1).then(|| self.notice.0.clone());
+        let hud = status::hud_info(&self.game, &self.vui.ui, notice.as_deref());
         let marks = view::marks(&out);
         let ctx = self.gui.egui_ctx().clone();
-        let raw = self.gui.take_egui_input(&self.window);
-        let holding = self.holding.clone();
+        let mut raw = self.gui.take_egui_input(&self.window);
+        if self.overlay.take_swallow() {
+            raw.events.retain(|e| {
+                !matches!(
+                    e,
+                    egui::Event::Key { .. } | egui::Event::Text(_) | egui::Event::Ime(_)
+                )
+            });
+        }
+        let overlay = &self.overlay;
         let full = timed("ui", || {
-            self.vui.run(&mut self.game, &ctx, raw, &|c| {
-                view::hud(c, &holding, &info)
-            })
+            self.vui
+                .run(&mut self.game, &ctx, raw, &|c| overlay.draw(c, &hud))
         });
         let frame = Frame {
             eye: out.camera.eye,
@@ -159,19 +182,18 @@ impl Play {
                 self.gpu.resize(size.into());
             }
             WindowEvent::RedrawRequested => self.draw(events)?,
-            WindowEvent::KeyboardInput { event, .. } => {
-                if let PhysicalKey::Code(k) = event.physical_key {
-                    if event.state.is_pressed() && !event.repeat {
-                        self.key_down(k);
-                    } else if !event.state.is_pressed() {
-                        self.keys.remove(&k);
-                    }
-                }
-            }
+            WindowEvent::KeyboardInput { event, .. } => self.keyboard(event),
+            WindowEvent::Ime(Ime::Commit(text)) => self.overlay.commit(&text),
+            WindowEvent::CursorMoved { position, .. } => self.cursor_moved(position),
             WindowEvent::MouseInput { button, state, .. } => {
                 let down = state == ElementState::Pressed;
+                if button == MouseButton::Left {
+                    self.left_down = down;
+                }
                 if self.vui.ui.open() {
                     // 界面接管鼠标，点击交给界面。
+                } else if self.overlay.captures() {
+                    self.overlay_click(button, down);
                 } else if down && !self.locked {
                     self.grab(true);
                 } else if button == MouseButton::Left {
@@ -180,6 +202,13 @@ impl Play {
                     self.using = down;
                     self.use_pressed |= down;
                 }
+            }
+            WindowEvent::MouseWheel { delta, .. } if self.overlay.map.open => {
+                let y = match delta {
+                    MouseScrollDelta::LineDelta(_, y) => y,
+                    MouseScrollDelta::PixelDelta(v) => v.y as f32,
+                };
+                self.overlay.map.zoom(y.signum() as i32);
             }
             WindowEvent::MouseWheel { delta, .. } if self.locked => {
                 let y = match delta {
@@ -208,6 +237,10 @@ impl Play {
         match key {
             // Esc 交给界面：打开暂停菜单或关闭当前界面。
             Key::Escape => {}
+            Key::ControlLeft => {
+                self.sprint_tap = true;
+                self.keys.insert(key);
+            }
             Key::KeyC => match self.vui.ui.toggle_mode() {
                 Ok(mode) => {
                     self.notice = (

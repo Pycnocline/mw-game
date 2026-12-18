@@ -16,6 +16,8 @@ pub struct PlayerConfig {
     pub crouch_eye_height: f32,
     pub eye_speed: f32,
     pub step_height: f32,
+    /// 全部移动速度的倍率，命令 /speed 改它。
+    pub speed_scale: f32,
     // 水平速度与加速度
     pub walk_speed: f32,
     pub sprint_speed: f32,
@@ -40,6 +42,14 @@ pub struct PlayerConfig {
     pub swim_up_speed: f32,
     pub sink_speed: f32,
     pub water_exit_speed: f32,
+    // 飞行（创造模式）
+    pub fly_speed: f32,
+    pub fly_sprint_speed: f32,
+    pub fly_vertical_speed: f32,
+    pub fly_accel: f32,
+    pub fly_friction: f32,
+    /// 两次按键算作“连按”的最长间隔，秒。双击空格开关飞行、双击前进键疾跑共用。
+    pub double_tap_window: f32,
     // 交互
     pub reach: f32,
     pub break_repeat_delay: f32,
@@ -62,6 +72,7 @@ impl Default for PlayerConfig {
             crouch_eye_height: 1.27,
             eye_speed: 6.0,
             step_height: 0.6,
+            speed_scale: 1.0,
             walk_speed: 4.3,
             sprint_speed: 5.6,
             crouch_speed: 1.4,
@@ -83,6 +94,12 @@ impl Default for PlayerConfig {
             swim_up_speed: 4.0,
             sink_speed: 1.6,
             water_exit_speed: 8.5,
+            fly_speed: 10.9,
+            fly_sprint_speed: 21.6,
+            fly_vertical_speed: 7.5,
+            fly_accel: 60.0,
+            fly_friction: 45.0,
+            double_tap_window: 0.3,
             reach: 5.0,
             break_repeat_delay: 0.25,
             place_repeat_delay: 0.2,

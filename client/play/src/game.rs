@@ -1,3 +1,4 @@
+use crate::admin::Admin;
 use crate::blocks::{vault_ores, Hotbar};
 use crate::conduits::Conduits;
 use crate::containers::Containers;
@@ -33,6 +34,7 @@ pub struct VoxelGame {
     pub(crate) containers: Containers,
     bindings: Bindings,
     saving: Option<Saving>,
+    pub(crate) admin: Admin,
 }
 
 fn pos(c: IVec3) -> BlockPos {
@@ -97,6 +99,7 @@ impl VoxelGame {
             containers,
             bindings,
             saving: opened.saving,
+            admin: Admin::new(opened.seed, opened.spawn),
         })
     }
 
@@ -194,6 +197,7 @@ impl VoxelGame {
         dt: f32,
         mut survival: Option<&mut Survival<'_>>,
     ) -> FrameOutput {
+        self.settle_teleport();
         let mut input = *input;
         let mut notices = Vec::new();
         let held = match survival.as_deref_mut() {
@@ -286,14 +290,6 @@ impl VoxelGame {
             notices,
             chest,
             label: None,
-        }
-    }
-}
-
-impl Drop for VoxelGame {
-    fn drop(&mut self) {
-        if let Err(e) = self.save() {
-            eprintln!("退出时存档失败：{e}");
         }
     }
 }

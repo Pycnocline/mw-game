@@ -48,6 +48,8 @@ PACKAGES = {
     }),
     "mw-scene": ("client", {"mw-factory", "mw-player", "mw-world", "glam", "serde", "serde_json"}),
     "mw-player": ("client/player", {"glam", "mw-world"}),
+    "mw-chat": ("client/chat", set()),
+    "mw-map": ("client/map", set()),
     "mw-stream": ("client/stream", {"mw-world", "mw-scene"}),
     "mw-play": ("client/play", {"mw-vault", "mw-vault-site", "mw-world", "mw-worldgen", "mw-save", "mw-fluidfield", "mw-player", "mw-stream", "mw-scene", "mw-machine", "mw-logistics", "mw-power", "mw-content", "mw-items", "glam"}),
     "mw-graphics": ("client/graphics", {
@@ -55,7 +57,7 @@ PACKAGES = {
     }),
     "mw-uipaint": ("client/uipaint", {"mw-ui", "mw-items", "egui", "png"}),
     "mw-desktop": ("client/desktop", {
-        "mw-scene", "mw-graphics", "mw-play", "mw-player", "mw-stream", "mw-world", "mw-uipaint", "mw-ui", "mw-items", "mw-machine-ui", "mw-telemetry", "egui", "egui-winit", "winit", "bevy_tasks", "glam", "serde_json",
+        "mw-chat", "mw-map", "mw-scene", "mw-graphics", "mw-play", "mw-player", "mw-stream", "mw-world", "mw-uipaint", "mw-ui", "mw-items", "mw-machine-ui", "mw-telemetry", "egui", "egui-winit", "winit", "bevy_tasks", "glam", "serde_json",
     }),
 }
 TEST_ONLY = {"mw-factory": {"mw-industry"}, "mw-machine-ui": {"mw-power"}, "mw-stream": {"mw-worldgen"}, "mw-save": {"mw-worldgen"}}

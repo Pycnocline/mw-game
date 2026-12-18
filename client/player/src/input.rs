@@ -15,6 +15,8 @@ pub struct MoveInput {
 pub struct FrameInput {
     pub mouse_delta: Vec2,
     pub movement: MoveInput,
+    /// 疾跑键本帧刚按下。按一下进入疾跑，直到停止前进。
+    pub sprint_pressed: bool,
     pub attack_held: bool,
     pub use_pressed: bool,
     pub use_held: bool,

@@ -29,6 +29,8 @@ pub struct Opened {
     pub seed: i64,
     pub source: Arc<dyn ChunkSource + Send + Sync>,
     pub feet: Vec3,
+    /// 出生点的脚底位置，/spawn 回到这里。
+    pub spawn: Vec3,
     pub saving: Option<Saving>,
 }
 
@@ -53,17 +55,16 @@ pub fn open(
             .and_then(|t| decode_overrides(t))
             .ok_or("存档里的保底记录无法读取")?;
         let spawn = meta.spawn.ok_or("存档里没有出生点")?;
+        let at_spawn = Vec3::new(
+            spawn[0] as f32 + 0.5,
+            spawn[1] as f32 + 1.0,
+            spawn[2] as f32 + 0.5,
+        );
         let feet = meta
             .records
             .get("player")
             .and_then(|t| parse_vec(t))
-            .unwrap_or_else(|| {
-                Vec3::new(
-                    spawn[0] as f32 + 0.5,
-                    spawn[1] as f32,
-                    spawn[2] as f32 + 0.5,
-                )
-            });
+            .unwrap_or(at_spawn);
         for line in store.missing_blocks() {
             eprintln!("存档里的方块 {line} 当前不存在，读成空气");
         }
@@ -80,6 +81,7 @@ pub fn open(
             seed: world_seed,
             source,
             feet,
+            spawn: at_spawn,
             saving,
         });
     }
@@ -107,6 +109,7 @@ pub fn open(
                 seed,
                 source: source.clone(),
                 feet,
+                spawn: feet,
                 saving: Some(Saving { source, since: 0. }),
             });
         }
@@ -116,6 +119,7 @@ pub fn open(
         seed,
         source: Arc::new(world.gen),
         feet,
+        spawn: feet,
         saving,
     })
 }

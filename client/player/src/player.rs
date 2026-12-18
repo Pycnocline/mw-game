@@ -9,6 +9,7 @@ use crate::interact::{right_click, RepeatTimer, UseAction};
 use crate::look::Look;
 use crate::mining::{Mining, MiningEvent};
 use crate::ray::{raycast, Hit};
+use crate::taps::{DoubleTap, Sprint};
 use crate::voxel::VoxelView;
 use glam::Vec3;
 
@@ -40,6 +41,8 @@ pub struct Player {
     clock: FixedClock,
     mining: Mining,
     place: RepeatTimer,
+    jump_tap: DoubleTap,
+    sprint: Sprint,
     prev_pos: Vec3,
     prev_eye: f32,
 }
@@ -53,11 +56,22 @@ impl Player {
             hotbar: Hotbar::default(),
             mining: Mining::default(),
             place: RepeatTimer::default(),
+            jump_tap: DoubleTap::default(),
+            sprint: Sprint::default(),
             prev_pos: pos,
             prev_eye: body.eye_height,
             body,
             cfg,
         }
+    }
+
+    /// 把玩家直接放到 `feet`（脚底中心），清掉速度。相机不做插值，直接跳过去。
+    pub fn teleport(&mut self, feet: Vec3) {
+        self.body.pos = feet;
+        self.body.vel = Vec3::ZERO;
+        self.body.apex_y = feet.y;
+        self.prev_pos = feet;
+        self.prev_eye = self.body.eye_height;
     }
 
     pub fn camera(&self) -> Camera {
@@ -84,18 +98,30 @@ impl Player {
         }
         self.hotbar.scroll(input.scroll);
 
+        let mut movement = input.movement;
+        let window = self.cfg.double_tap_window;
+        if self.jump_tap.update(movement.jump, frame_dt, window) && self.body.can_fly {
+            self.body.flying = !self.body.flying;
+            self.body.vel.y = 0.0;
+        }
+        let horizontal = glam::Vec2::new(self.body.vel.x, self.body.vel.z);
+        movement.sprint = self.sprint.update(
+            &movement,
+            input.sprint_pressed,
+            horizontal,
+            frame_dt,
+            window,
+        );
+
         let steps = self.clock.advance(frame_dt);
         let mut report = StepReport::default();
         for _ in 0..steps {
             self.prev_pos = self.body.pos;
             self.prev_eye = self.body.eye_height;
-            report.merge(self.body.step(
-                v,
-                &self.cfg,
-                self.look.yaw,
-                &input.movement,
-                self.clock.dt(),
-            ));
+            report.merge(
+                self.body
+                    .step(v, &self.cfg, self.look.yaw, &movement, self.clock.dt()),
+            );
         }
 
         let camera = self.camera();
@@ -113,7 +139,7 @@ impl Player {
             (true, Some(hit)) => right_click(
                 v,
                 &hit,
-                input.movement.sneak,
+                movement.sneak,
                 input.holds_block,
                 &self.body.aabb(&self.cfg),
             ),

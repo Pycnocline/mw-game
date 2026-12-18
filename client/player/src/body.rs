@@ -46,14 +46,18 @@ pub struct Body {
     pub sprinting: bool,
     pub eye_height: f32,
     pub fov_boost: f32,
-    apex_y: f32,
+    /// 正在飞行：不受重力，空格上升、潜行下降。只有 `can_fly` 为真时才能进入。
+    pub flying: bool,
+    /// 当前模式允许飞行（创造模式）。关掉时立刻落下。
+    pub can_fly: bool,
+    pub(crate) apex_y: f32,
     coyote: f32,
     buffer: f32,
     repeat: f32,
-    jump_down: bool,
+    pub(crate) jump_down: bool,
 }
 
-fn toward(cur: Vec2, target: Vec2, max: f32) -> Vec2 {
+pub(crate) fn toward(cur: Vec2, target: Vec2, max: f32) -> Vec2 {
     let d = target - cur;
     let len = d.length();
     if len <= max {
@@ -63,7 +67,7 @@ fn toward(cur: Vec2, target: Vec2, max: f32) -> Vec2 {
     }
 }
 
-fn toward_f(cur: f32, target: f32, max: f32) -> f32 {
+pub(crate) fn toward_f(cur: f32, target: f32, max: f32) -> f32 {
     cur + (target - cur).clamp(-max, max)
 }
 
@@ -79,6 +83,8 @@ impl Body {
             sprinting: false,
             eye_height: cfg.eye_height,
             fov_boost: 0.0,
+            flying: false,
+            can_fly: false,
             apex_y: pos.y,
             coyote: 0.0,
             buffer: 0.0,
@@ -108,6 +114,12 @@ impl Body {
         i: &MoveInput,
         dt: f32,
     ) -> StepReport {
+        if !self.can_fly {
+            self.flying = false;
+        }
+        if self.flying {
+            return self.fly_step(v, c, yaw, i, dt);
+        }
         let mut rep = StepReport::default();
         let was_ground = self.on_ground;
         let was_liquid = self.in_liquid;
@@ -133,7 +145,8 @@ impl Body {
             (_, true, _) => c.crouch_speed,
             (_, _, true) => c.sprint_speed,
             _ => c.walk_speed,
-        } * amount;
+        } * amount
+            * c.speed_scale;
         let h = Vec2::new(self.vel.x, self.vel.z);
         let target = wish * speed;
         let h = if self.in_liquid {

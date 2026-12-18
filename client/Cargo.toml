@@ -1,6 +1,6 @@
 [workspace]
-members = ["desktop", "graphics", "play", "player", "stream", "uipaint"]
-default-members = ["desktop"]
+members = ["chat", "map", "desktop", "graphics", "play", "player", "stream", "uipaint"]
+default-members = ["chat", "map", "desktop"]
 resolver = "3"
 
 [workspace.package]

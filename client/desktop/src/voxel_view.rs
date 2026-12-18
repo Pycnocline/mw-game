@@ -81,25 +81,3 @@ pub fn marks(out: &FrameOutput) -> Vec<Cube> {
     }
     cubes
 }
-
-/// 准星和手持方块名。
-pub fn hud(ctx: &egui::Context, holding: &str, stats: &str) {
-    egui::Area::new("voxel-hud".into())
-        .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
-        .interactable(false)
-        .show(ctx, |ui| {
-            ui.label(
-                egui::RichText::new("+")
-                    .size(22.)
-                    .color(egui::Color32::WHITE),
-            );
-        });
-    egui::Area::new("voxel-info".into())
-        .anchor(egui::Align2::LEFT_BOTTOM, egui::vec2(12., -12.))
-        .interactable(false)
-        .show(ctx, |ui| {
-            ui.label(
-                egui::RichText::new(format!("{holding}   {stats}")).color(egui::Color32::WHITE),
-            );
-        });
-}

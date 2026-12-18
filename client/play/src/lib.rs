@@ -4,6 +4,7 @@
 //! [`FrameOutput`]：相机、要上传和释放的区块网格、准星目标与挖掘进度。
 //! 桌面客户端只负责把输入采样进来、把输出交给渲染器。
 
+mod admin;
 mod blocks;
 mod conduits;
 mod conduits_api;

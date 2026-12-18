@@ -988,6 +988,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-chat"
+version = "0.2.0"
+
+[[package]]
 name = "mw-content"
 version = "0.2.0"
 dependencies = [
@@ -1011,9 +1015,11 @@ dependencies = [
  "egui",
  "egui-winit",
  "glam",
+ "mw-chat",
  "mw-graphics",
  "mw-items",
  "mw-machine-ui",
+ "mw-map",
  "mw-play",
  "mw-player",
  "mw-scene",
@@ -1091,6 +1097,10 @@ dependencies = [
  "mw-machine",
  "mw-ui",
 ]
+
+[[package]]
+name = "mw-map"
+version = "0.2.0"
 
 [[package]]
 name = "mw-play"

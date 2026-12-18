@@ -1,0 +1,122 @@
+//! 体素局的叠加界面：聊天框与命令、HUD 信息、小地图与全屏地图、昼夜时钟、路标。
+//!
+//! 这里持有全部叠加状态，窗口循环只做三件事：把按键交给 [`Overlay::key`]、每帧调用
+//! [`Overlay::update`] 刷新、把 [`Overlay::draw`] 放进界面绘制。命令的执行在 `exec`。
+
+use mw_chat::Chat;
+use mw_map::{MapCache, Waypoints};
+use std::cell::RefCell;
+use std::path::PathBuf;
+
+mod chat_draw;
+mod clock;
+mod exec;
+mod hud;
+mod keys;
+mod map_draw;
+mod map_full;
+mod map_source;
+mod persist;
+
+pub use clock::DayClock;
+pub use hud::HudInfo;
+pub use keys::Press;
+
+/// 小地图的像素边长（显示时放大两倍）。
+pub(crate) const MINI_PX: u32 = 96;
+
+pub struct Overlay {
+    pub chat: Chat,
+    pub clock: DayClock,
+    pub waypoints: Waypoints,
+    /// F1 隐藏全部 HUD。
+    pub shown: bool,
+    /// F3 调试信息。
+    pub debug: bool,
+    pub minimap: bool,
+    /// 作弊开关：打开后生存模式也能用 /give、/clear 和飞行。
+    pub cheats: bool,
+    pub map: map_draw::MapState,
+    cache: MapCache,
+    gfx: RefCell<map_draw::Gfx>,
+    world: Option<PathBuf>,
+    /// 当前时刻，秒，用来给聊天行打时间戳。
+    now: f64,
+    fps: f32,
+    /// 刚刚用按键关掉了聊天或地图：本帧的按键不要再交给物品界面（否则 Esc 会顺手打开菜单）。
+    swallow: bool,
+}
+
+impl Overlay {
+    pub fn new(world: Option<PathBuf>) -> Self {
+        Self {
+            chat: Chat::default(),
+            clock: DayClock::default(),
+            waypoints: persist::load(world.as_deref()),
+            shown: true,
+            debug: false,
+            minimap: true,
+            cheats: persist::load_cheats(world.as_deref()),
+            map: map_draw::MapState::default(),
+            cache: persist::load_map(world.as_deref()),
+            gfx: RefCell::default(),
+            world,
+            now: 0.,
+            fps: 60.,
+            swallow: false,
+        }
+    }
+
+    /// 聊天框或全屏地图打开着：鼠标要释放，按键归它们。
+    pub fn captures(&self) -> bool {
+        self.chat.is_open() || self.map.open
+    }
+
+    /// 本帧是否该把按键挡在物品界面之外；读一次就清掉。
+    pub fn take_swallow(&mut self) -> bool {
+        std::mem::take(&mut self.swallow) || self.captures()
+    }
+
+    pub fn save(&self) {
+        persist::save(self.world.as_deref(), &self.waypoints);
+        persist::save_map(self.world.as_deref(), &self.cache);
+    }
+
+    /// 路标改动只存路标，不重写整张地图。
+    pub(crate) fn save_waypoints(&self) {
+        persist::save(self.world.as_deref(), &self.waypoints);
+    }
+
+    pub(crate) fn set_cheats(&mut self, on: bool) {
+        self.cheats = on;
+        persist::save_cheats(self.world.as_deref(), on);
+    }
+
+    /// 当前是否允许作弊类命令和飞行：创造模式，或作弊开关打开。
+    pub fn may_cheat(&self, creative: bool) -> bool {
+        creative || self.cheats
+    }
+
+    /// 每帧一次：推进时钟，记 FPS，刷新地图缓存。
+    pub fn update(&mut self, game: &mw_play::VoxelGame, dt: f32, now: f64, paused: bool) {
+        self.now = now;
+        if dt > 0. {
+            self.fps += (1. / dt - self.fps) * 0.05;
+        }
+        if !paused {
+            self.clock.tick(dt);
+        }
+        if self.minimap || self.map.open {
+            let p = game.player().body.pos;
+            let src = map_source::WorldColumns(game);
+            let at = (p.x.floor() as i32, p.z.floor() as i32);
+            let changed = self.cache.scan(&src, at, p.y.floor() as i32, 80, 1600);
+            if changed > 0 {
+                self.gfx.borrow_mut().mark_dirty();
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

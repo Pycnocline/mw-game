@@ -1,0 +1,116 @@
+//! 命令用得到的游戏操作：传送、出生点、种子、飞行许可和移速倍率。
+
+use crate::game::VoxelGame;
+use glam::Vec3;
+use mw_world::{BlockPos, BlockRegistry};
+
+/// 一局的固定信息和进行中的传送。
+pub(crate) struct Admin {
+    pub seed: i64,
+    pub spawn: Vec3,
+    /// 已下达但目的地区块还没加载好的传送。
+    pub pending: Option<Vec3>,
+}
+
+impl Admin {
+    pub fn new(seed: i64, spawn: Vec3) -> Self {
+        Self {
+            seed,
+            spawn,
+            pending: None,
+        }
+    }
+}
+
+/// 传送落点最多向上找多少格。
+const LIFT_MAX: i32 = 96;
+
+impl VoxelGame {
+    pub fn seed(&self) -> i64 {
+        self.admin.seed
+    }
+
+    /// 出生点的脚底位置。
+    pub fn spawn(&self) -> Vec3 {
+        self.admin.spawn
+    }
+
+    /// 传送到 `feet`（脚底中心）。目的地区块没加载时玩家停在原地等它加载，
+    /// 加载好后若落点卡在方块里，会往上抬到有两格空位的地方。
+    pub fn teleport(&mut self, feet: Vec3) {
+        self.admin.pending = Some(feet);
+        self.player.teleport(feet);
+    }
+
+    /// 是否有传送正在等区块加载。
+    pub fn teleporting(&self) -> bool {
+        self.admin.pending.is_some()
+    }
+
+    /// 允许或禁止飞行（创造模式才允许）。禁止时立刻停止飞行。
+    pub fn allow_flight(&mut self, on: bool) {
+        self.player.body.can_fly = on;
+        if !on {
+            self.player.body.flying = false;
+        }
+    }
+
+    pub fn flying(&self) -> bool {
+        self.player.body.flying
+    }
+
+    /// 开关飞行。不允许飞行时返回 `false`。
+    pub fn set_flying(&mut self, on: bool) -> bool {
+        if on && !self.player.body.can_fly {
+            return false;
+        }
+        self.player.body.flying = on;
+        self.player.body.vel.y = 0.0;
+        true
+    }
+
+    /// 移动速度倍率，1 为默认。
+    pub fn set_speed_scale(&mut self, k: f32) {
+        self.player.cfg.speed_scale = k;
+    }
+
+    pub fn speed_scale(&self) -> f32 {
+        self.player.cfg.speed_scale
+    }
+
+    fn blocked(&self, x: i32, y: i32, z: i32) -> bool {
+        let solid = |dy| {
+            self.block(BlockPos::new(x, y + dy, z))
+                .and_then(|b| self.registry.def(b))
+                .is_some_and(|d| d.solid)
+        };
+        solid(0) || solid(1)
+    }
+
+    /// 每帧开头调用：等到目的地区块加载好，再把落点抬出方块。
+    pub(crate) fn settle_teleport(&mut self) {
+        let Some(at) = self.admin.pending else {
+            return;
+        };
+        let (x, z) = (at.x.floor() as i32, at.z.floor() as i32);
+        let mut y = at.y.floor() as i32;
+        if self.block(BlockPos::new(x, y, z)).is_none() {
+            self.player.teleport(at);
+            return;
+        }
+        let top = y + LIFT_MAX;
+        while y < top && self.blocked(x, y, z) {
+            y += 1;
+        }
+        self.admin.pending = None;
+        self.player.teleport(Vec3::new(at.x, y as f32, at.z));
+    }
+}
+
+impl Drop for VoxelGame {
+    fn drop(&mut self) {
+        if let Err(e) = self.save() {
+            eprintln!("退出时存档失败：{e}");
+        }
+    }
+}

@@ -40,6 +40,7 @@ impl Play {
             } else {
                 MoveInput::default()
             },
+            sprint_pressed: active && std::mem::take(&mut self.sprint_tap),
             attack_held: active && self.attack,
             use_pressed: active && std::mem::take(&mut self.use_pressed),
             use_held: active && self.using,
@@ -84,5 +85,6 @@ impl Play {
             eprintln!("存档失败：{e}");
         }
         self.vui.save();
+        self.overlay.save();
     }
 }
