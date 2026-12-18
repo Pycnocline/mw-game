@@ -1,0 +1,9 @@
+[package]
+name = "mw-mod-gridstore"
+version = "0.2.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+mw-gridstore = { workspace = true }
+mw-runtime = { workspace = true }

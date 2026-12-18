@@ -1,0 +1,35 @@
+//! 储能柜、抽水蓄能电站、输电线缆与电力仪表接线模块。
+//!
+//! 仅依赖 `mw-runtime` 与 `mw-gridstore`，不直接依赖 `mw-save` 或其他 `mw-mod-*` 模块；
+//! 托管储能柜充放限流、抽水蓄能充放与水头变化、输电线缆压限、`Meter` 读数、`GridStoreDispatched` 事件发布、只读快照与二进制持久化。
+#![warn(missing_docs)]
+#![deny(missing_docs)]
+#![forbid(unsafe_code)]
+
+mod codec;
+mod commands;
+mod model;
+mod system;
+
+use mw_runtime::{BuildError, Builder, Module};
+
+pub use model::{CabinetView, GridStoreDispatched, GridStoreSnapshot, StationView};
+pub use mw_gridstore::HeadPolicy;
+pub use system::GridStoreSystem;
+
+/// 储能、抽水蓄能与输电模块共用的稳定标识。
+pub const GRIDSTORE_ID: &str = "base:gridstore";
+
+/// 将储能柜、抽水蓄能、输电容量与电网仪表接入世界底座的模块。
+#[derive(Clone, Copy, Debug, Default)]
+pub struct GridStoreModule;
+
+impl Module for GridStoreModule {
+    fn id(&self) -> &'static str {
+        GRIDSTORE_ID
+    }
+
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        b.system(GridStoreSystem::empty())
+    }
+}

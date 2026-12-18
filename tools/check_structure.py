@@ -95,6 +95,7 @@ PACKAGES = {
         {"mw-runtime", "mw-vault", "mw-vault-site", "mw-world"},
     ),
     "mw-mod-thermal": ("crates/mw-mod-thermal", {"mw-runtime", "mw-thermal"}),
+    "mw-mod-gridstore": ("crates/mw-mod-gridstore", {"mw-runtime", "mw-gridstore"}),
     "mw-headless": ("apps/mw-headless", {"mw-runtime", "mw-mod-power", "mw-save", "mw-world"}),
     "mw-network": ("network", {
         "anyhow", "aws-lc-rs", "quinn", "rcgen", "rustls", "tempfile", "tokio",

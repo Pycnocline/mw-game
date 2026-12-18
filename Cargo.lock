@@ -402,6 +402,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-gridstore"
+version = "0.2.0"
+dependencies = [
+ "mw-gridstore",
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-mod-logistics"
 version = "0.2.0"
 dependencies = [

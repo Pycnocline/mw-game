@@ -19,6 +19,7 @@ mw-mod-fluidfield = { path = "crates/mw-mod-fluidfield" }
 mw-mod-drops = { path = "crates/mw-mod-drops" }
 mw-mod-vault = { path = "crates/mw-mod-vault" }
 mw-mod-thermal = { path = "crates/mw-mod-thermal" }
+mw-mod-gridstore = { path = "crates/mw-mod-gridstore" }
 mw-genome = { path = "crates/mw-genome" }
 mw-rites = { path = "crates/mw-rites" }
 mw-core = { path = "crates/mw-core" }
@@ -67,6 +68,7 @@ mw-survey = { path = "crates/mw-survey" }
 mw-vault = { path = "crates/mw-vault" }
 mw-vault-site = { path = "crates/mw-vault-site" }
 mw-thermal = { path = "crates/mw-thermal" }
+mw-gridstore = { path = "crates/mw-gridstore" }
 mw-combat = { path = "crates/mw-combat" }
 mw-console = { path = "crates/mw-console" }
 mw-structure = { path = "crates/mw-structure" }

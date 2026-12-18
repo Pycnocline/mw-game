@@ -1,0 +1,172 @@
+//! 储能、抽水蓄能与输电运行时系统：充放调度、水头调峰、仪表计量与事件。
+
+use crate::{codec, commands, GRIDSTORE_ID};
+use mw_gridstore::Meter;
+use mw_runtime::{Context, Stage, System, Wake};
+use std::collections::BTreeMap;
+
+pub(crate) use crate::model::{CabinetEntry, LineSpec, StationEntry};
+pub use crate::model::{CabinetView, GridStoreDispatched, GridStoreSnapshot, StationView};
+
+/// 管理储能柜、抽水蓄能电站、输电线路容量与电网仪表的运行时系统。
+#[derive(Default)]
+pub struct GridStoreSystem {
+    pub(crate) now_ms: u64,
+    pub(crate) total_charged_mu: u64,
+    pub(crate) total_discharged_mu: u64,
+    pub(crate) dirty: bool,
+    pub(crate) cabinets: BTreeMap<u32, CabinetEntry>,
+    pub(crate) stations: BTreeMap<u32, StationEntry>,
+    pub(crate) lines: BTreeMap<u32, LineSpec>,
+    pub(crate) meter: Meter,
+}
+
+impl GridStoreSystem {
+    /// 构造空电网储能系统。
+    pub fn empty() -> Self {
+        Self::default()
+    }
+
+    pub(crate) fn has_active_flow(&self) -> bool {
+        self.cabinets
+            .values()
+            .any(|c| c.charge_units > 0 || c.discharge_units > 0)
+            || self
+                .stations
+                .values()
+                .any(|s| !s.broken && s.head > 0 && (s.pump_supply > 0 || s.turbine_demand > 0))
+    }
+
+    fn wake(&self) -> Wake {
+        if self.dirty || self.has_active_flow() {
+            Wake::EveryTick
+        } else {
+            Wake::Idle
+        }
+    }
+}
+
+impl System for GridStoreSystem {
+    type Snapshot = GridStoreSnapshot;
+
+    fn name(&self) -> &'static str {
+        GRIDSTORE_ID
+    }
+
+    fn stage(&self) -> Stage {
+        Stage::Sim
+    }
+
+    fn first_wake(&self) -> Wake {
+        Wake::Idle
+    }
+
+    fn tick(&mut self, ctx: &mut Context<'_>) -> Wake {
+        let before = self.snapshot();
+        let now = ctx.now_ms();
+        let dt = now.saturating_sub(self.now_ms);
+        if dt > 0 {
+            let mut tick_charged = 0u64;
+            let mut tick_discharged = 0u64;
+            for entry in self.cabinets.values_mut() {
+                if entry.discharge_units > 0 {
+                    let offer = entry.discharge_units.saturating_mul(dt);
+                    let got = entry.cabinet.transfer(dt, offer, false);
+                    tick_discharged = tick_discharged.saturating_add(got);
+                } else if entry.charge_units > 0 {
+                    let offer = entry.charge_units.saturating_mul(dt);
+                    let accepted = entry.cabinet.transfer(dt, offer, true);
+                    tick_charged = tick_charged.saturating_add(accepted);
+                }
+            }
+            for entry in self.stations.values_mut() {
+                let step = entry
+                    .station
+                    .advance(dt, entry.pump_supply, entry.turbine_demand);
+                tick_charged = tick_charged.saturating_add(step.drawn_mu);
+                tick_discharged = tick_discharged.saturating_add(step.delivered_mu);
+            }
+            self.total_charged_mu = self.total_charged_mu.saturating_add(tick_charged);
+            self.total_discharged_mu = self.total_discharged_mu.saturating_add(tick_discharged);
+            let throughput = tick_charged.saturating_add(tick_discharged);
+            let net_power = throughput / dt;
+            self.meter.record(dt, net_power);
+            if throughput > 0 {
+                ctx.emit(GridStoreDispatched {
+                    now_ms: now,
+                    charged_mu: tick_charged,
+                    discharged_mu: tick_discharged,
+                });
+            }
+            self.now_ms = now;
+        }
+        if self.dirty || self.snapshot() != before {
+            self.dirty = false;
+            ctx.changed();
+        }
+        self.wake()
+    }
+
+    fn command(&mut self, now_ms: u64, payload: &[u8]) -> Result<Vec<u8>, String> {
+        commands::exec_cmd(self, now_ms, payload)
+    }
+
+    fn snapshot(&self) -> GridStoreSnapshot {
+        let mut total_stored_mu = 0u64;
+        let cabinets: Vec<CabinetView> = self
+            .cabinets
+            .iter()
+            .map(|(&id, e)| {
+                let stored_mu = e.cabinet.stored_mu();
+                total_stored_mu = total_stored_mu.saturating_add(stored_mu);
+                CabinetView {
+                    id,
+                    tier: e.tier,
+                    port_cap: e.cabinet.port_cap(),
+                    stored_mu,
+                }
+            })
+            .collect();
+        let stations: Vec<StationView> = self
+            .stations
+            .iter()
+            .map(|(&id, e)| {
+                let stored_mu = e.station.stored_mu();
+                total_stored_mu = total_stored_mu.saturating_add(stored_mu);
+                StationView {
+                    id,
+                    head: e.head,
+                    broken: e.broken,
+                    stored_mu,
+                    max_units: e.station.max_units(),
+                    round_trip_permille: e.station.round_trip_permille(),
+                }
+            })
+            .collect();
+        let line_capacity_sum = self
+            .lines
+            .values()
+            .fold(0u64, |acc, l| acc.saturating_add(l.capacity));
+        GridStoreSnapshot {
+            now_ms: self.now_ms,
+            cabinet_count: cabinets.len(),
+            pumped_count: stations.len(),
+            line_count: self.lines.len(),
+            total_stored_mu,
+            total_charged_mu: self.total_charged_mu,
+            total_discharged_mu: self.total_discharged_mu,
+            line_capacity_sum,
+            meter_last_power: self.meter.last_power,
+            cabinets,
+            stations,
+        }
+    }
+
+    fn save(&self) -> Vec<u8> {
+        codec::save_state(self)
+    }
+
+    fn restore(&self, version: u32, bytes: &[u8]) -> Result<Self, String> {
+        codec::restore_state(self.version(), version, bytes)
+    }
+}
