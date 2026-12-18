@@ -9,6 +9,7 @@ pub mod light;
 pub mod mesh;
 pub mod models;
 pub mod parts_spec;
+pub mod residency;
 pub mod resource;
 pub mod shadow;
 pub mod skirt;
