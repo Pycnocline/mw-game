@@ -59,7 +59,12 @@ fn run() -> Result<(), String> {
     }
     if let Some(i) = args.iter().position(|v| v == "--snapshot") {
         let path = args.get(i + 1).ok_or("请指定截图路径")?;
-        return voxel_shot::run(Path::new(path), has("--compat"), has("--high"), snapshot_time());
+        return voxel_shot::run(
+            Path::new(path),
+            has("--compat"),
+            has("--high"),
+            snapshot_time(),
+        );
     }
     {
         probe::init(probe::enabled(&args));

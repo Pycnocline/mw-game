@@ -124,3 +124,44 @@ fn the_middle_click_target_is_the_block_in_front_and_a_nearer_drop_wins() {
     // 看向天空：没有目标，不选取。
     assert_eq!(game.pick_target(None, eye, [0.0, 1.0, 0.0]), None);
 }
+
+#[test]
+fn middle_click_on_water_or_lava_picks_the_matching_bucket() {
+    use mw_world::{BlockPos, BlockRegistry};
+    let (items, _) = builtin().unwrap();
+    let mut game = VoxelGame::open(None, 2026, cfg()).unwrap();
+    let mut inv = PlayerInv::new();
+    inv.sync(&items);
+    let mut s = Survival {
+        inv: &mut inv,
+        items: &items,
+        mode: Mode::Creative,
+    };
+    for _ in 0..300 {
+        game.frame_with(&FrameInput::default(), 0.016, &mut s);
+        std::thread::sleep(std::time::Duration::from_millis(2));
+    }
+    let look = FrameInput {
+        mouse_delta: Vec2::new(0., 4000.),
+        ..FrameInput::default()
+    };
+    let out = game.frame_with(&look, 0.0, &mut s);
+    let (eye, dir) = (out.camera.eye, game.player().look.direction());
+    let p = eye + dir * 1.2;
+    let spot = BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32);
+    let (eye, dir) = (eye.to_array(), dir.to_array());
+    for (block, bucket) in [("base:water", "bucket_water"), ("base:lava", "bucket_lava")] {
+        let id = game.registry().lookup(block).unwrap();
+        game.set_block(spot, id);
+        let want = items.id(bucket).unwrap();
+        assert_eq!(
+            game.pick_target(out.target, eye, dir),
+            Some(want),
+            "{block}"
+        );
+    }
+    // 创造模式中键取到桶放进手里。
+    assert_eq!(game.pick_look(&mut s, out.target, eye, dir), None);
+    let held = s.inv.inv.get(s.inv.selected).unwrap();
+    assert_eq!(held.item, items.id("bucket_lava").unwrap());
+}

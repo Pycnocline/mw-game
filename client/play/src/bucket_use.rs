@@ -11,6 +11,18 @@ use mw_player::FrameInput;
 use mw_world::fluid::replaceable;
 use mw_world::{BlockPos, BlockRegistry, FluidInfo};
 
+/// 流体格对应的满桶物品；不是水或熔岩（或这份物品表里没有满桶）返回 `None`。
+pub(crate) fn bucket_for(
+    game: &VoxelGame,
+    items: &mw_items::ItemRegistry,
+    pos: BlockPos,
+) -> Option<ItemId> {
+    let id = game.block(pos)?;
+    let def = game.registry().def(id)?;
+    let key = FILLED_BUCKETS.iter().find(|(_, b)| *b == def.name)?.0;
+    items.id(key)
+}
+
 /// 空桶的物品标识，写在 items.json。
 pub const EMPTY_BUCKET: &str = "bucket";
 
@@ -24,7 +36,11 @@ const REACH: f32 = 5.0;
 const STEP: f32 = 0.05;
 
 /// 视线上第一个流体格或实心格。返回（格，是流体源）；先碰到实心格或没碰到返回 `None`。
-fn first_fluid(game: &VoxelGame, eye: [f32; 3], dir: [f32; 3]) -> Option<(BlockPos, bool)> {
+pub(crate) fn first_fluid(
+    game: &VoxelGame,
+    eye: [f32; 3],
+    dir: [f32; 3],
+) -> Option<(BlockPos, bool)> {
     let reg = game.registry();
     let mut last = None;
     let mut t = 0.0;
