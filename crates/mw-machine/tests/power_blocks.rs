@@ -67,6 +67,7 @@ impl Rig {
             max_output: 30,
             priority: 3,
             fuel: Some(fuel),
+            free: None,
         };
         power.register_generator(burner, burner_kind);
         let bank_kind = StorageKind {

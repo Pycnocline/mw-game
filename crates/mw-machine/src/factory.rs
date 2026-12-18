@@ -46,6 +46,8 @@ impl Factory {
             WorldEvent::BlockChanged { old, new, .. } => relevant(old) || relevant(new),
             _ => true,
         });
+        // A block over a panel changes its output without touching the network.
+        self.power.refresh_sky(world, events);
         if !touches {
             return Vec::new();
         }
@@ -58,6 +60,7 @@ impl Factory {
         let net = self.cables.network(&terminals);
         self.machines.rewire(&mut self.plant, &net);
         self.power.rewire(self.plant.grid_mut(), &net);
+        self.power.refresh_sky(world, events);
         drops
     }
 
@@ -81,6 +84,19 @@ impl Factory {
 
     /// Advance machines, grid and clients together to `target_ms`.
     pub fn tick_to(&mut self, target_ms: u64) -> Result<(), &'static str> {
-        self.plant.advance_to(target_ms)
+        if !self.power.has_sun() {
+            return self.plant.advance_to(target_ms);
+        }
+        // Sun-driven sources change output on whole seconds of game time, so the
+        // result does not depend on how the caller slices the span.
+        let mut t = self.plant.now_ms();
+        while t < target_ms {
+            let second = t / 1000 * 1000;
+            self.power.apply_free(self.plant.grid_mut(), second);
+            let next = (second + 1000).min(target_ms);
+            self.plant.advance_to(next)?;
+            t = next;
+        }
+        Ok(())
     }
 }

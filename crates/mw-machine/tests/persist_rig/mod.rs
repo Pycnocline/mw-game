@@ -83,6 +83,7 @@ pub fn rig() -> Rig {
                 tank: 100_000,
                 values: vec![(COAL, 4_000)],
             }),
+            free: None,
         },
     );
     factory.power.register_storage(

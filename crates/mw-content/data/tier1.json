@@ -14,6 +14,14 @@
         "tank_units": 38400,
         "items": { "coal": 600, "charcoal": 480, "log": 180 }
       }
+    },
+    {
+      "block": "base:solar_panel_t1",
+      "tier": 1,
+      "width": 1,
+      "max_output": 6,
+      "priority": 1,
+      "free": "sun"
     }
   ],
   "storages": [

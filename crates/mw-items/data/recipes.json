@@ -788,6 +788,45 @@
     "item": "former_t1",
     "count": 1
    }
+  },
+  {
+   "id": "smelt_solar_slice",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "sand",
+     "count": 2
+    },
+    {
+     "item": "coal",
+     "count": 1
+    }
+   ],
+   "time_ms": 6000,
+   "energy": 0,
+   "output": {
+    "item": "solar_crystal_slice",
+    "count": 1
+   }
+  },
+  {
+   "id": "solar_panel_t1",
+   "station": "workbench",
+   "shape": [
+    "SSS",
+    "ICI",
+    "PPP"
+   ],
+   "key": {
+    "S": "solar_crystal_slice",
+    "I": "iron_ingot",
+    "C": "cable",
+    "P": "iron_plate"
+   },
+   "output": {
+    "item": "solar_panel_t1",
+    "count": 1
+   }
   }
  ]
 }

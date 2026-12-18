@@ -432,6 +432,20 @@
    "category": "device",
    "max_stack": 64,
    "color": 6579300
+  },
+  {
+   "key": "solar_crystal_slice",
+   "name": "光伏晶体切片",
+   "category": "material",
+   "max_stack": 64,
+   "color": 5921439
+  },
+  {
+   "key": "solar_panel_t1",
+   "name": "一级光伏板",
+   "category": "device",
+   "max_stack": 64,
+   "color": 3365529
   }
  ]
 }

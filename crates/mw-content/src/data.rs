@@ -43,6 +43,9 @@ pub struct GeneratorDef {
     pub max_output: u64,
     pub priority: u8,
     pub fuel: Option<FuelDef>,
+    /// `"sun"` for a panel whose output follows the day.
+    #[serde(default)]
+    pub free: Option<String>,
 }
 
 #[derive(Deserialize)]
