@@ -1,0 +1,11 @@
+[package]
+name = "mw-mod-vault"
+version = "0.2.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+mw-runtime = { workspace = true }
+mw-vault = { workspace = true }
+mw-vault-site = { workspace = true }
+mw-world = { workspace = true }

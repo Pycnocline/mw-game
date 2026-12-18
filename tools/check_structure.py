@@ -90,6 +90,10 @@ PACKAGES = {
     "mw-mod-logistics": ("crates/mw-mod-logistics", {"mw-runtime", "mw-logistics", "mw-power", "mw-world"}),
     "mw-mod-fluidfield": ("crates/mw-mod-fluidfield", {"mw-runtime", "mw-fluidfield"}),
     "mw-mod-drops": ("crates/mw-mod-drops", {"mw-runtime", "mw-drops"}),
+    "mw-mod-vault": (
+        "crates/mw-mod-vault",
+        {"mw-runtime", "mw-vault", "mw-vault-site", "mw-world"},
+    ),
     "mw-headless": ("apps/mw-headless", {"mw-runtime", "mw-mod-power", "mw-save", "mw-world"}),
     "mw-network": ("network", {
         "anyhow", "aws-lc-rs", "quinn", "rcgen", "rustls", "tempfile", "tokio",

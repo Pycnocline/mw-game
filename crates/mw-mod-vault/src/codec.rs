@@ -1,0 +1,164 @@
+//! 库网与盘架系统二进制存档编码与解码。
+
+use crate::system::{VaultChanged, VaultSystem};
+use mw_runtime::{Reader, Writer};
+use mw_vault::access::{Acl, Perm, PlayerId};
+use mw_vault::channels::{DeviceKind, LineKind};
+use mw_vault::media::Medium;
+use mw_vault::{Key, Key as VaultKey};
+use mw_vault_site::{Racks, Role, Site};
+use mw_world::BlockPos;
+
+fn role_to_code(role: Role) -> u32 {
+    match role {
+        Role::Line(LineKind::Light) => 0,
+        Role::Line(LineKind::Trunk) => 1,
+        Role::Core => 2,
+        Role::Device(DeviceKind::Terminal) => 3,
+        Role::Device(DeviceKind::Rack) => 4,
+        Role::Device(DeviceKind::ExtPort) => 5,
+        Role::Device(DeviceKind::Feed) => 6,
+        Role::Device(DeviceKind::Gate) => 7,
+    }
+}
+
+fn code_to_role(code: u32) -> Result<Role, String> {
+    match code {
+        0 => Ok(Role::Line(LineKind::Light)),
+        1 => Ok(Role::Line(LineKind::Trunk)),
+        2 => Ok(Role::Core),
+        3 => Ok(Role::Device(DeviceKind::Terminal)),
+        4 => Ok(Role::Device(DeviceKind::Rack)),
+        5 => Ok(Role::Device(DeviceKind::ExtPort)),
+        6 => Ok(Role::Device(DeviceKind::Feed)),
+        7 => Ok(Role::Device(DeviceKind::Gate)),
+        _ => Err(format!("库网存档角色编号非法：{code}")),
+    }
+}
+
+fn key_name(key: VaultKey) -> Option<String> {
+    Some(format!("k:{key}"))
+}
+
+fn parse_key(name: &str) -> Option<Key> {
+    name.strip_prefix("k:")?.parse::<Key>().ok()
+}
+
+pub(crate) fn save_state(sys: &VaultSystem) -> Vec<u8> {
+    let mut w = Writer::new();
+    w.u64(sys.now_ms)
+        .u64(sys.total_inserted)
+        .u64(sys.total_extracted)
+        .u32(u32::from(sys.dirty));
+
+    let placed: Vec<(BlockPos, Role)> = sys.site.placed().collect();
+    w.u32(placed.len() as u32);
+    for (pos, role) in placed {
+        w.u32(pos.x as u32)
+            .u32(pos.y as u32)
+            .u32(pos.z as u32)
+            .u32(role_to_code(role));
+    }
+
+    w.bytes(&sys.racks.save(&key_name));
+
+    let acl: Vec<(PlayerId, Perm)> = sys.acl.entries().collect();
+    w.u32(acl.len() as u32);
+    for (player, perm) in acl {
+        w.u64(player).u32(u32::from(perm.0));
+    }
+
+    w.u32(sys.queued.len() as u32);
+    for ev in &sys.queued {
+        let med = match ev.medium {
+            Medium::Item => 0u32,
+            Medium::Fluid => 1u32,
+        };
+        w.u32(ev.terminal[0] as u32)
+            .u32(ev.terminal[1] as u32)
+            .u32(ev.terminal[2] as u32)
+            .u32(med)
+            .u32(ev.key)
+            .u64(ev.delta as u64);
+    }
+    w.finish()
+}
+
+pub(crate) fn restore_state(
+    expected_version: u32,
+    version: u32,
+    bytes: &[u8],
+) -> Result<VaultSystem, String> {
+    if version != expected_version {
+        return Err(format!("不支持的库网系统版本 {version}"));
+    }
+    let mut r = Reader::new(bytes);
+    let now_ms = r.u64()?;
+    let total_inserted = r.u64()?;
+    let total_extracted = r.u64()?;
+    let dirty_flag = r.u32()?;
+    if dirty_flag > 1 {
+        return Err("库网存档脏标记非法".into());
+    }
+
+    let placed_len = r.u32()? as usize;
+    let mut entries = Vec::with_capacity(placed_len.min(1024));
+    for _ in 0..placed_len {
+        let pos = BlockPos::new(r.u32()? as i32, r.u32()? as i32, r.u32()? as i32);
+        let role = code_to_role(r.u32()?)?;
+        entries.push((pos, role));
+    }
+    let mut site = Site::default();
+    site.restore_roles(entries);
+
+    let mut racks = Racks::new();
+    let dropped = racks.load(r.bytes()?, &parse_key)?;
+    if dropped > 0 {
+        return Err("库网存档存在无法解析的资源编号".into());
+    }
+
+    let acl_len = r.u32()? as usize;
+    let mut acl_entries = Vec::with_capacity(acl_len.min(256));
+    for _ in 0..acl_len {
+        let player = r.u64()?;
+        let bits = r.u32()?;
+        if bits > u32::from(Perm::ALL.0) {
+            return Err("库网存档权限位非法".into());
+        }
+        acl_entries.push((player, Perm(bits as u8)));
+    }
+    let acl = Acl::from_entries(acl_entries);
+
+    let q_len = r.u32()? as usize;
+    let mut queued = Vec::with_capacity(q_len.min(256));
+    for _ in 0..q_len {
+        let terminal = [r.u32()? as i32, r.u32()? as i32, r.u32()? as i32];
+        let medium = match r.u32()? {
+            0 => Medium::Item,
+            1 => Medium::Fluid,
+            m => return Err(format!("库网存档介质编号非法：{m}")),
+        };
+        let key = r.u32()?;
+        let delta = r.u64()? as i64;
+        queued.push(VaultChanged {
+            terminal,
+            medium,
+            key,
+            delta,
+        });
+    }
+    if !r.is_empty() {
+        return Err("库网存档存在多余字节".into());
+    }
+
+    Ok(VaultSystem {
+        now_ms,
+        site,
+        racks,
+        acl,
+        total_inserted,
+        total_extracted,
+        dirty: dirty_flag == 1,
+        queued,
+    })
+}

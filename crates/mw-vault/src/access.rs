@@ -77,4 +77,18 @@ impl Acl {
     pub fn shared(&self, bound_by: PlayerId, holder: PlayerId) -> Perm {
         self.perm(bound_by).and(self.perm(holder))
     }
+
+    /// 按操作者编号升序遍历权限表条目。
+    pub fn entries(&self) -> impl Iterator<Item = (PlayerId, Perm)> + '_ {
+        self.members.iter().map(|(&id, &perm)| (id, perm))
+    }
+
+    /// 从序列化条目重建权限表，自动忽略空权限条目。
+    pub fn from_entries(iter: impl IntoIterator<Item = (PlayerId, Perm)>) -> Self {
+        let members = iter
+            .into_iter()
+            .filter(|(_, perm)| *perm != Perm::NONE)
+            .collect();
+        Self { members }
+    }
 }

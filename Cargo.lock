@@ -451,6 +451,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-vault"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-vault",
+ "mw-vault-site",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-oredist"
 version = "0.2.0"
 dependencies = [

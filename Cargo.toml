@@ -17,6 +17,7 @@ mw-mod-settle = { path = "crates/mw-mod-settle" }
 mw-mod-logistics = { path = "crates/mw-mod-logistics" }
 mw-mod-fluidfield = { path = "crates/mw-mod-fluidfield" }
 mw-mod-drops = { path = "crates/mw-mod-drops" }
+mw-mod-vault = { path = "crates/mw-mod-vault" }
 mw-genome = { path = "crates/mw-genome" }
 mw-rites = { path = "crates/mw-rites" }
 mw-core = { path = "crates/mw-core" }
@@ -63,6 +64,7 @@ mw-chronicle = { path = "crates/mw-chronicle" }
 mw-logistics = { path = "crates/mw-logistics" }
 mw-survey = { path = "crates/mw-survey" }
 mw-vault = { path = "crates/mw-vault" }
+mw-vault-site = { path = "crates/mw-vault-site" }
 mw-combat = { path = "crates/mw-combat" }
 mw-console = { path = "crates/mw-console" }
 mw-structure = { path = "crates/mw-structure" }

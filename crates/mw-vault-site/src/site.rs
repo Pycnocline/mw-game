@@ -61,12 +61,20 @@ impl Site {
     }
 
     fn set(&mut self, pos: BlockPos, block: BlockId) {
-        match self.roles.get(&block).copied() {
+        self.set_role(pos, self.roles.get(&block).copied());
+    }
+
+    /// 直接按库网角色更新某格摆放，便于无方块表宿主或读档重建布局。
+    pub fn set_role(&mut self, pos: BlockPos, role: Option<Role>) {
+        match role {
             Some(role) => {
                 if self.placed.insert(pos, role) != Some(role) {
                     self.ids.remove(&pos);
                 }
                 if matches!(role, Role::Device(_)) && !self.ids.contains_key(&pos) {
+                    if self.next_id == 0 {
+                        self.next_id = 1;
+                    }
                     self.ids.insert(pos, self.next_id);
                     self.next_id += 1;
                 }
@@ -75,6 +83,23 @@ impl Site {
                 self.placed.remove(&pos);
                 self.ids.remove(&pos);
             }
+        }
+    }
+
+    /// 遍历已登记的库网方块位置及角色，按位置升序。
+    pub fn placed(&self) -> impl Iterator<Item = (BlockPos, Role)> + '_ {
+        self.placed.iter().map(|(&pos, &role)| (pos, role))
+    }
+
+    /// 清空并按位置升序重建全部库网角色与设备编号。
+    pub fn restore_roles(&mut self, entries: impl IntoIterator<Item = (BlockPos, Role)>) {
+        self.placed.clear();
+        self.ids.clear();
+        self.next_id = 1;
+        let mut ordered: Vec<(BlockPos, Role)> = entries.into_iter().collect();
+        ordered.sort_by_key(|(pos, _)| *pos);
+        for (pos, role) in ordered {
+            self.set_role(pos, Some(role));
         }
     }
 
