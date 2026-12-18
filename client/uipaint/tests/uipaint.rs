@@ -185,7 +185,7 @@ mod pack {
         let ctx = Context::default();
         let (icons, problems) = PackIcons::load(&ctx, &[default_pack()], &items);
         assert!(problems.is_empty(), "{problems:?}");
-        assert_eq!(icons.loaded(), 4);
+        assert_eq!(icons.loaded(), items.len());
         let textured = |key: &str| {
             shapes_for(&icons, items.id(key).unwrap())
                 .iter()
@@ -197,8 +197,15 @@ mod pack {
                 && textured("copper_ingot")
                 && textured("iron_ingot")
         );
-        assert!(!textured("log"), "没有图标的物品用平面图标");
-        assert!(!shapes_for(&icons, items.id("log").unwrap()).is_empty());
+        let (none, _) = PackIcons::load(&ctx, &[], &items);
+        let log = items.id("log").unwrap();
+        assert!(
+            !shapes_for(&none, log)
+                .iter()
+                .any(|s| matches!(s, Shape::Mesh(_))),
+            "没有图标的物品用平面图标"
+        );
+        assert!(!shapes_for(&none, log).is_empty());
     }
 
     #[test]
@@ -209,8 +216,8 @@ mod pack {
         std::fs::create_dir_all(&tex).unwrap();
         std::fs::write(tex.join("coal.png"), b"not a png").unwrap();
         std::fs::copy(
-            default_pack().join("textures/item/ingot_iron.png"),
-            tex.join("ingot_copper.png"),
+            default_pack().join("textures/item/iron_ingot.png"),
+            tex.join("copper_ingot.png"),
         )
         .unwrap();
         let ctx = Context::default();
@@ -218,7 +225,11 @@ mod pack {
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(problems.len(), 1, "{problems:?}");
         assert!(problems[0].contains("coal.png"));
-        assert_eq!(icons.loaded(), 4, "损坏的覆盖图标退回前一个包里的同名图标");
+        assert_eq!(
+            icons.loaded(),
+            items.len(),
+            "损坏的覆盖图标退回前一个包里的同名图标"
+        );
         let (none, _) = PackIcons::load(&ctx, &[], &items);
         assert_eq!(none.loaded(), 0);
     }
