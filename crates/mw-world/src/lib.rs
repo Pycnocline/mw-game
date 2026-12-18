@@ -1,0 +1,22 @@
+//! 体素世界核心：方块注册、区块存储、加载规划、变更事件和网格数据。
+//!
+//! 本包不依赖任何图形、窗口或运行框架库，也不依赖其他项目模块。
+//! 地形生成、渲染、玩家和机器都通过下面的小接口接入：
+//! - [`BlockRegistry`]：按编号查询方块属性。
+//! - [`BlockAccess`]：只读查询世界中的方块。
+//! - [`ChunkSource`]：按区块坐标提供初始内容（地形生成实现它）。
+//! - [`ChunkMesher`]：把区块变成纯顶点数据（渲染器消费它）。
+
+pub mod block;
+pub mod chunk;
+pub mod coords;
+pub mod loader;
+pub mod mesh;
+pub mod world;
+
+pub use block::{BlockDef, BlockId, BlockRegistry, Registry, AIR, UNBREAKABLE};
+pub use chunk::Chunk;
+pub use coords::{BlockPos, ChunkPos, Face, LocalPos, CHUNK_SIZE, CHUNK_VOLUME};
+pub use loader::{ChunkLoader, ChunkSource, LoadPlan};
+pub use mesh::{ChunkMesher, FaceCullMesher, MeshData, Vertex};
+pub use world::{BlockAccess, World, WorldEvent};
