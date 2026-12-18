@@ -1,6 +1,6 @@
 # 开发约定
 
-权威来源是 [CONTRIBUTING.md](../../CONTRIBUTING.md)、[AGENTS.md](../../AGENTS.md)、[docs/collaboration.md](../collaboration.md)。本篇是浓缩版，冲突时以那几份为准。
+权威来源是 [CONTRIBUTING.md](../../CONTRIBUTING.md)、[AGENTS.md](../../AGENTS.md)、[docs/guides/collaboration.md](../guides/collaboration.md)。本篇是浓缩版，冲突时以那几份为准。
 
 ## 流程
 

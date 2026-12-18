@@ -7,7 +7,7 @@
 | 短板 | 原则 | 落点 |
 | --- | --- | --- |
 | 逻辑单线程，大型工厂越建越卡 | 模拟层是不依赖引擎的纯 Rust；按事件时刻推进，空闲机器不占计算；区块加载、网格和光照放工作线程 | `crates/mw-core`、`crates/mw-machine`、`crates/mw-world`；[决策 0001](../decisions/0001-simulation.md)、[0002](../decisions/0002-runtime.md) |
-| 区块卸载后机器就停，基地必须一直开着 | 模拟与渲染分开；远处基地离线时按速率整段结算，不逐刻模拟 | 计划：`crates/mw-machine` 的离线结算；[决策 0003](../0003-factory.md) |
+| 区块卸载后机器就停，基地必须一直开着 | 模拟与渲染分开；远处基地离线时按速率整段结算，不逐刻模拟 | 计划：`crates/mw-machine` 的离线结算；[M1 工厂规则](simulation/factory-orders.md) |
 | 方块 ID 与材质数量上限低 | 方块编号 32 位，状态族与调色板独立编码，材质分页按需加载 | `crates/mw-world`、`assets/packs/default`；[资源包格式](art/resource-pack-format.md) |
 | 远处看不清，视距代价高 | 远景细节层级与合并网格，视距靠网格合并而非加载更多区块 | `client/graphics`、`client/stream` |
 | 光照只有明暗 | 光照带颜色，灯具可着色 | `crates/mw-world` 光照模块 |

@@ -2,9 +2,11 @@
 
 [游戏愿景](VISION.md) · [运行架构](ARCHITECTURE.md) · [工业模拟决策](docs/decisions/0001-simulation.md) · [协作约定](CONTRIBUTING.md)
 
-**当前进度**　M0 提供逐事件对照。M1 在单条齿轮产线上验证有限仓储与物流。[首次单人试玩](demo/README.md)和[工厂规则](docs/0003-factory.md)已可复现。[原生桌面试玩](client/README.md)沿用同一条产线，首批打包 `windows-x86_64` 和 `macos-aarch64`。其他客户端平台后续另行排期。M3 之后的顺序仍待确认。
+**当前进度**　M0 提供逐事件对照。M1 在单条齿轮产线上验证有限仓储与物流。[首次单人试玩](demo/README.md)和[工厂规则](docs/design/simulation/factory-orders.md)已可复现。[原生桌面试玩](client/README.md)沿用同一条产线，首批打包 `windows-x86_64` 和 `macos-aarch64`。其他客户端平台后续另行排期。M3 之后的顺序仍待确认。
 
-**待确认的试玩路线**　[决策 0005](docs/decisions/0005-sandbox.md)提出并行验证基础沙盒与工业成长。下一次完整试玩拟从种子建世界开始，完成拆建、采集、制作和重进检查。普通世界从手工制作和本地容器起步，联网制作需要[相应部件与终端](docs/automation-components.md)。桌面操作、命令与加载速度的验收口径见提案。确认前沿用以下阶段目标。
+**产品定位与顺序**　按[决策 0007](docs/decisions/0007-platform-and-dlc.md)，mw-game 是方块沙盒底座，工业工厂是其上的大型玩法包（DLC）：先搭底座，再做工厂，两者不并行。下面的 M0 至 M3 是工厂玩法包的模拟验收阶段，已做的部分保留为它的回归基线。
+
+**待确认的试玩路线**　[决策 0005](docs/decisions/0005-sandbox.md)定义底座的第一次完整试玩（G0 至 G2）。下一次完整试玩拟从种子建世界开始，完成拆建、采集、制作和重进检查。普通世界从手工制作和本地容器起步，联网制作需要[相应部件与终端](docs/design/simulation/automation-components.md)。桌面操作、命令与加载速度的验收口径见提案。确认前沿用以下阶段目标。
 
 ## 阶段与验收
 

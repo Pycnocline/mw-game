@@ -77,5 +77,5 @@ flowchart TB
 - **mw-bench**：确定性回放、状态对照与性能统计框架，具体模拟与计时通过接口传入。外部接手方（#432）。只依赖 `mw-core`。
 - **mw-simulator**（`apps/`）：M0 命令行回放器。`cargo run --locked -p mw-simulator -- fixtures/orders/gear-v1.json` 末行应为 `PASS 9 cases, 57 checkpoints, 3 schedules`；另有 `--at` 查询与 `--bench`。
 - **mw-demo**（`apps/` 与 `demo/`）：浏览器原型。同一个 `mw-machine::orders` 编成 WebAssembly，由 `demo/*.js` 渲染；`python3 -B demo/build.py` 构建。
-- **mw-telemetry**（约 1400 行）：运行时遥测（帧时间环、分段耗时、计数器、日志环、系统与显卡参数、卡顿检测、只读探针）；**mw-mcp**（`apps/`）把探针转成 MCP 工具供 AI 动态分析，见 `docs/devtools.md`。
+- **mw-telemetry**（约 1400 行）：运行时遥测（帧时间环、分段耗时、计数器、日志环、系统与显卡参数、卡顿检测、只读探针）；**mw-mcp**（`apps/`）把探针转成 MCP 工具供 AI 动态分析，见 `docs/guides/devtools.md`。
 - **web/**：网页控制台前端，静态页面，无构建步骤；目前只有前端壳，用 `mock/views.json` 渲染总览与基地页。网关、配对码、告警、离线结算、团队需求板、聊天桥接等后端规则包（`mw-console*`、`mw-settle`、`mw-board`、`mw-bridge`）是在途的交接 Issue（#499–#506）与 PR（#518–#526），尚未合入 main。

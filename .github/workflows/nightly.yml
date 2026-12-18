@@ -131,7 +131,7 @@ jobs:
           cp -r assets/fonts "$d/assets/"
           cp tools/nightly/README-测试版.txt "$d/"
           cp "$MCP" "$d/"
-          cp docs/devtools.md "$d/开发者工具说明.md"
+          cp docs/guides/devtools.md "$d/开发者工具说明.md"
           echo "build $MW_BUILD commit ${GITHUB_SHA}" > "$d/BUILD.txt"
           if [ "$RUNNER_OS" = Windows ]; then
             cp "$EXE" "$d/mw-game.exe"

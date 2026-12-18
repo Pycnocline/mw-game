@@ -1,12 +1,12 @@
 # mw-game
 
-**[mw-game · 桌面试玩](client/README.md)**　[单线工厂规则](docs/0003-factory.md) · [开发路线](ROADMAP.md) · [运行架构](ARCHITECTURE.md)
+**[mw-game · 桌面试玩](client/README.md)**　[单线工厂规则](docs/design/simulation/factory-orders.md) · [开发路线](ROADMAP.md) · [运行架构](ARCHITECTURE.md)
 
-**M0 工业订单回放器**　[架构草案](docs/0001-industrial-simulation.md) · [验收场景](fixtures/orders/gear-v1.json) · [协作指南](docs/collaboration.md)
+**M0 工业订单回放器**　[架构草案](docs/design/simulation/industrial-simulation-rfc.md) · [验收场景](fixtures/orders/gear-v1.json) · [协作指南](docs/guides/collaboration.md)
 
 [模块总览（内部开发用）](docs/overview/README.md) · 开发前请阅读 [协作约定](CONTRIBUTING.md)。先用 Issue 明确验收条件，在任务分支提交，再通过 PR 评审并合入 main。
 
-mw-game 是独立开发的第一人称体素工业沙盒项目。M0 先用一条冲压、运输、装配生产线，验证玩家离开后按不同时间间隔查询，库存、在制品和交期都能对得上。程序在命令行运行，验证生产逻辑时无需图形设备或游戏素材。
+mw-game 是独立开发的第一人称体素沙盒底座：世界、方块、物品、玩家、界面、存档、联机和模组加载由底座提供，丰富的内容以模组（玩法包）运行在其上。工业工厂是建在底座上的第一个大型玩法包，开发顺序是先底座后工厂，见[决策 0007](docs/decisions/0007-platform-and-dlc.md)。工厂的 M0 先用一条冲压、运输、装配生产线，验证玩家离开后按不同时间间隔查询，库存、在制品和交期都能对得上。程序在命令行运行，验证生产逻辑时无需图形设备或游戏素材。
 
 ## 第一人称桌面试玩
 
