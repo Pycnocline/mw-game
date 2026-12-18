@@ -59,13 +59,14 @@ def blocks():
     b["chest"] = {"model": "faces", "faces": {
         "front": "chest_front", "side": "chest_side", "up": "chest_top", "down": "chest_top"}}
     b["tank"] = {"model": "faces", "faces": {"side": "tank_side", "up": "tank_top", "down": "tank_top"}}
-    for m in ("generator", "press", "assembler", "warehouse", "crusher", "battery"):
+    for m in MACHINES:
         b[m] = {"model": "faces", "faces": {
             "front": m + "_front", "side": m + "_side", "up": m + "_top", "down": m + "_top"}}
     # Glow while working: amber is power, cyan is processing, violet is storage.
     for m, (level, color) in {
         "generator": (5, "#ffb25a"), "press": (4, "#5ad8e8"), "assembler": (4, "#5ad8e8"),
-        "crusher": (4, "#5ad8e8"), "warehouse": (3, "#a68cf4"), "battery": (2, "#ffb25a"),
+        "crusher": (4, "#5ad8e8"), "lathe_t1": (4, "#5ad8e8"), "wire_drawer_t1": (4, "#5ad8e8"),
+        "former_t1": (4, "#5ad8e8"), "warehouse": (3, "#a68cf4"), "battery": (2, "#ffb25a"),
         "furnace": (8, "#ff9a4a"),
     }.items():
         b[m]["light"] = {"level": level, "color": color}

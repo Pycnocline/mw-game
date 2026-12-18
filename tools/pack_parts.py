@@ -8,7 +8,8 @@ north. A value is a literal, {"param": p}, or {"param": p, "add": n}.
 Importing nothing keeps this module replaceable without touching drawing code."""
 
 RADIUS = {"cable": 3, "pipe": 4, "fluid_pipe": 4}
-MACHINES = ("generator", "press", "assembler", "warehouse", "crusher", "battery")
+MACHINES = ("generator", "press", "assembler", "warehouse", "crusher", "battery",
+            "lathe_t1", "wire_drawer_t1", "former_t1")
 BAR = (1, 1.5, 2, 3, 3.5, 4.5, 5, 6)  # gauge length by tier; every coordinate is a multiple of 0.5
 CONDUIT_PARAMS = ["lo", "hi", "lot", "hit", "c0", "c1", "bar", "rail", "core", "ring"]
 

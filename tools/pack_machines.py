@@ -122,6 +122,49 @@ def front_battery(size):
     return c
 
 
+def front_lathe(size):
+    """A chuck ring on the left, a cutter bar and a spark on the right."""
+    c = casing(size, "front", GLOW)
+    window(c, 3, 3, 13, 11)
+    c.poly([(5, 5.5), (7, 5), (8, 6.5), (8, 8.5), (7, 10), (5, 9.5), (4, 8)], GLOW[2])
+    c.poly([(5.5, 6.5), (6.5, 6.2), (7, 7), (6.8, 8.2), (5.8, 8.4), (5.2, 7.5)], HULL[0])
+    c.rect(8, 7, 12, 8, GLOW[3])
+    c.rect(11, 5, 12, 7, GLOW[4])
+    c.pixel(10, 9, GLOW[4])
+    c.pixel(11, 9, GLOW[3])
+    status(c, 12, GLOW)
+    c.bloom()
+    return c
+
+
+def front_wire_drawer(size):
+    """A spool of stock feeding a thread through a die plate."""
+    c = casing(size, "front", GLOW)
+    window(c, 3, 3, 13, 11)
+    c.poly([(4, 5.5), (7, 5.5), (7, 9.5), (4, 9.5)], GLOW[1])
+    for y in (6, 7, 8):
+        c.rect(4.5, y, 6.5, y + 0.5, GLOW[3])
+    c.rect(7, 7, 12, 7.5, GLOW[4])
+    c.rect(9, 5, 10, 10, GLOW[2])
+    c.pixel(9, 7, HULL[0])
+    status(c, 12, GLOW)
+    c.bloom()
+    return c
+
+
+def front_former(size):
+    """A bent bracket between two plates: a bar being shaped around a curve."""
+    c = casing(size, "front", GLOW)
+    window(c, 3, 3, 13, 11)
+    c.rect(4, 4.5, 12, 5.5, GLOW[2])
+    c.rect(4, 9.5, 12, 10.5, GLOW[2])
+    c.poly([(8, 5.5), (10.5, 6.2), (11.5, 7.5), (10.5, 8.8), (8, 9.5), (8, 8.5), (9.5, 8), (9.8, 7.5), (9.5, 7), (8, 6.5)], GLOW[4])
+    c.rect(5, 7, 8, 8, GLOW[3])
+    status(c, 12, GLOW)
+    c.bloom()
+    return c
+
+
 def plate(size):
     c = casing(size, "top")
     c.line((3, 3), (13, 13), 1, PEARL[1])
@@ -134,6 +177,8 @@ def machine_tiles(size=16):
         "generator": (front_generator, AMBER), "press": (front_press, GLOW),
         "assembler": (front_assembler, GLOW), "warehouse": (front_warehouse, VIOLET),
         "crusher": (front_crusher, GLOW), "battery": (front_battery, AMBER),
+        "lathe_t1": (front_lathe, GLOW), "wire_drawer_t1": (front_wire_drawer, GLOW),
+        "former_t1": (front_former, GLOW),
     }
     tiles = {}
     for name, (front, trim) in fronts.items():
