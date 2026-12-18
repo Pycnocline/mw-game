@@ -5,11 +5,13 @@
 //! 重建时在途货物先退回源机器，放不下的交还调用方，不会消失。
 
 use crate::conduits::Conduits;
+use crate::containers::Containers;
 use mw_logistics::belt::Line;
 use mw_logistics::client::{ItemLink, Shared};
 use mw_logistics::conduit::Family;
 use mw_logistics::links::{LinkSet, SharedLinks};
 use mw_logistics::net::{scan, Chain, ContainerFirst, Ends};
+use mw_logistics::store::ItemStore;
 use mw_logistics::tier::{Class, Material, PipeRules, Size, TierRules};
 use mw_machine::{Dropped, Factory};
 use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos, World, WorldEvent, CHUNK_SIZE};
@@ -17,19 +19,40 @@ use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
-/// 一条在跑的线和它接的两台机器。机器换了编号，线就要重建。
-#[derive(PartialEq, Eq)]
-struct Run {
-    chain: Chain,
-    ids: (usize, usize),
+/// 线的一端接的是什么。箱子带上存储的身份，拆了重放的新箱子不会被当成旧的。
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum End {
+    Machine(usize),
+    Chest(BlockPos, usize),
 }
 
-/// 工厂里的机器就是端点；第一版没有容器。
-struct MachineEnds<'a>(&'a Factory);
+/// 一条在跑的线和它接的两端，加上两端的存储句柄。比较只看链和两端的身份。
+struct Run {
+    chain: Chain,
+    ends: (End, End),
+    faces: (Shared<dyn ItemStore>, Shared<dyn ItemStore>),
+}
 
-impl Ends for MachineEnds<'_> {
+impl PartialEq for Run {
+    fn eq(&self, other: &Self) -> bool {
+        self.chain == other.chain && self.ends == other.ends
+    }
+}
+
+/// 机器和箱子都是端点，箱子是容器：从箱子流向机器。
+struct WorldEnds<'a> {
+    factory: &'a Factory,
+    containers: &'a Containers,
+    world: &'a World,
+}
+
+impl Ends for WorldEnds<'_> {
     fn is_endpoint(&self, p: BlockPos) -> bool {
-        self.0.machines.machine_at(p).is_some()
+        self.factory.machines.machine_at(p).is_some() || self.is_container(p)
+    }
+
+    fn is_container(&self, p: BlockPos) -> bool {
+        self.containers.is_chest(self.world, p)
     }
 }
 
@@ -110,17 +133,22 @@ impl Pipes {
         world: &World,
         conduits: &Conduits,
         factory: &Factory,
+        containers: &mut Containers,
     ) -> Vec<Dropped> {
         if !std::mem::take(&mut self.dirty) {
             return Vec::new();
         }
-        let ends = MachineEnds(factory);
-        let mut found: Vec<Run> = Vec::new();
+        let mut chains: Vec<Chain> = Vec::new();
         let mut seen = BTreeSet::new();
         for &seed in &self.cells {
             if !seen.insert(seed) {
                 continue;
             }
+            let ends = WorldEnds {
+                factory,
+                containers,
+                world,
+            };
             let Ok(chain) = scan(
                 world,
                 conduits.blocks(),
@@ -132,9 +160,18 @@ impl Pipes {
                 continue;
             };
             seen.extend(chain.cells.iter().copied());
-            let id = |p| factory.machines.machine_at(p);
-            if let (Some(a), Some(b)) = (id(chain.source), id(chain.target)) {
-                found.push(Run { chain, ids: (a, b) });
+            chains.push(chain);
+        }
+        let mut found: Vec<Run> = Vec::new();
+        for chain in chains {
+            let source = self.open_end(factory, containers, world, chain.source, true);
+            let target = self.open_end(factory, containers, world, chain.target, false);
+            if let (Some((a, fa)), Some((b, fb))) = (source, target) {
+                found.push(Run {
+                    chain,
+                    ends: (a, b),
+                    faces: (fa, fb),
+                });
             }
         }
         let (old_links, _) = self.links.borrow_mut().replace(Vec::new(), Vec::new());
@@ -151,7 +188,7 @@ impl Pipes {
                 .and_then(Option::take);
             let link = match same {
                 Some((_, link)) => Some(link),
-                None => self.link_for(factory, &run),
+                None => self.link_for(&run),
             };
             if let Some(link) = link {
                 runs.push(run);
@@ -160,8 +197,20 @@ impl Pipes {
         }
         let mut back = Vec::new();
         for (run, mut link) in old.into_iter().flatten() {
+            // 源箱子已经拆掉：它的存储没人认领了，货物不能退进去，要交给调用方。
+            let alive = match run.ends.0 {
+                End::Chest(pos, id) => containers
+                    .chests()
+                    .get(&pos)
+                    .is_some_and(|c| Rc::as_ptr(c) as *const () as usize == id),
+                End::Machine(_) => true,
+            };
             for stack in link.line.drain() {
-                let taken = link.src.borrow_mut().give(stack);
+                let taken = if alive {
+                    link.src.borrow_mut().give(stack)
+                } else {
+                    0
+                };
                 if taken < stack.count {
                     back.push(Dropped {
                         pos: run.chain.source,
@@ -176,7 +225,30 @@ impl Pipes {
         back
     }
 
-    fn link_for(&self, factory: &Factory, run: &Run) -> Option<ItemLink> {
+    /// 一端的身份和存储句柄。`source` 为真时机器取货按物品表，否则只收货。
+    fn open_end(
+        &self,
+        factory: &Factory,
+        containers: &mut Containers,
+        world: &World,
+        pos: BlockPos,
+        source: bool,
+    ) -> Option<(End, Shared<dyn ItemStore>)> {
+        if let Some(id) = factory.machines.machine_at(pos) {
+            let outputs = if source {
+                self.all_items.clone()
+            } else {
+                Vec::new()
+            };
+            return Some((End::Machine(id), factory.machine_face(id, outputs)?));
+        }
+        let chest = containers.chest_at(world, pos)?;
+        let identity = Rc::as_ptr(&chest) as *const () as usize;
+        let store: Shared<dyn ItemStore> = chest;
+        Some((End::Chest(pos, identity), store))
+    }
+
+    fn link_for(&self, run: &Run) -> Option<ItemLink> {
         let segs = run
             .chain
             .tiers
@@ -193,8 +265,8 @@ impl Pipes {
             line: Line::new(segs),
             pump: None,
             motor: None,
-            src: factory.machine_face(run.ids.0, self.all_items.clone())?,
-            dst: factory.machine_face(run.ids.1, Vec::new())?,
+            src: run.faces.0.clone(),
+            dst: run.faces.1.clone(),
         })
     }
 

@@ -1,6 +1,7 @@
 //! 工业状态里的管线：世界事件触发重建，货物随工厂时钟搬运。
 
 use crate::conduits::Conduits;
+use crate::containers::Containers;
 use crate::industry::Industry;
 use crate::pipes::Pipes;
 use mw_machine::Dropped;
@@ -13,13 +14,15 @@ impl Industry {
         &mut self,
         world: &World,
         conduits: &mut Conduits,
+        containers: &mut Containers,
         events: &[WorldEvent],
     ) -> Vec<Dropped> {
         self.pipes.note(world, conduits, events);
         if conduits.take_changed() {
             self.pipes.mark_dirty();
         }
-        self.pipes.rebuild(world, conduits, &self.factory)
+        self.pipes
+            .rebuild(world, conduits, &self.factory, containers)
     }
 
     /// 一帧的世界事件：先让机器入账，再重建管线，两边的还物合在一起返回。
@@ -27,10 +30,11 @@ impl Industry {
         &mut self,
         world: &World,
         conduits: &mut Conduits,
+        containers: &mut Containers,
         events: &[WorldEvent],
     ) -> Vec<Dropped> {
         let mut drops = self.apply(world, events);
-        drops.extend(self.run_pipes(world, conduits, events));
+        drops.extend(self.run_pipes(world, conduits, containers, events));
         drops
     }
 

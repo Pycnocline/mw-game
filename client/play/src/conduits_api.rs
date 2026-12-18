@@ -33,10 +33,14 @@ impl VoxelGame {
     pub(crate) fn apply_world_events(&mut self, events: &[WorldEvent]) -> Vec<Dropped> {
         let world = self.streamer.world();
         self.vault.apply(world, events);
-        let mut drops = self
-            .industry
-            .apply_with_pipes(world, &mut self.conduits, events);
-        drops.extend(self.containers.on_events(world, events));
+        // 先让拆掉的箱子掉出东西，管线重建时才不会再接到它。
+        let mut drops = self.containers.on_events(world, events);
+        drops.extend(self.industry.apply_with_pipes(
+            world,
+            &mut self.conduits,
+            &mut self.containers,
+            events,
+        ));
         drops
     }
 }
