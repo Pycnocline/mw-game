@@ -40,7 +40,7 @@
 - `model`：`faces` 或 `connector`。
 - `render`：`opaque`（默认）、`cutout`（透明像素直接丢弃）、`translucent`。
 - `animation`：动画贴图名，需有同名 `.anim.json`（`frames`、`frame_ticks`），贴图为纵向条带，高度 = `frames × tile_size`。
-- `light`：`{"level": 0-15, "color": "#rrggbb"}`，发光等级与颜色。
+- `light`：`{"level": 0-15, "color": "#rrggbb"}`，发光等级与颜色。机器的默认值是工作时的发光；停机时是否熄灭由游戏数据决定。默认包里电力琥珀、加工青色、存储紫色，与屏幕颜色一致。
 
 `faces` 的 `faces` 表的键：`all`、`side`（四个水平面）、`up`、`down`、`north`、`south`、`east`、`west`、`front`。`front` 随方块朝向旋转，其余水平面取 `side`。具体面优先于 `side`，`side` 优先于 `all`。值可以是贴图名，或对象：
 

@@ -59,7 +59,13 @@ def blocks():
     for m in ("generator", "press", "assembler", "warehouse", "crusher", "battery"):
         b[m] = {"model": "faces", "faces": {
             "front": m + "_front", "side": m + "_side", "up": m + "_top", "down": m + "_top"}}
-    b["generator"]["light"] = {"level": 5, "color": "#ffb25a"}
+    # Glow while working: amber is power, cyan is processing, violet is storage.
+    for m, (level, color) in {
+        "generator": (5, "#ffb25a"), "press": (4, "#5ad8e8"), "assembler": (4, "#5ad8e8"),
+        "crusher": (4, "#5ad8e8"), "warehouse": (3, "#a68cf4"), "battery": (2, "#ffb25a"),
+        "furnace": (8, "#ff9a4a"),
+    }.items():
+        b[m]["light"] = {"level": level, "color": color}
     for kind in ("cable", "pipe", "fluid_pipe"):
         for tier in range(TIERS):
             b[f"{kind}_t{tier}"] = {"model": "connector", "core": f"{kind}_t{tier}_core",

@@ -7,6 +7,10 @@
         "side": "assembler_side",
         "up": "assembler_top"
       },
+      "light": {
+        "color": "#5ad8e8",
+        "level": 4
+      },
       "model": "faces",
       "parts": {
         "boxes": [
@@ -256,6 +260,10 @@
         "front": "battery_front",
         "side": "battery_side",
         "up": "battery_top"
+      },
+      "light": {
+        "color": "#ffb25a",
+        "level": 2
       },
       "model": "faces",
       "parts": {
@@ -1629,6 +1637,10 @@
         "side": "crusher_side",
         "up": "crusher_top"
       },
+      "light": {
+        "color": "#5ad8e8",
+        "level": 4
+      },
       "model": "faces",
       "parts": {
         "boxes": [
@@ -2991,6 +3003,10 @@
         "front": "furnace_front",
         "side": "furnace_side",
         "up": "furnace_side"
+      },
+      "light": {
+        "color": "#ff9a4a",
+        "level": 8
       },
       "model": "faces"
     },
@@ -4536,6 +4552,10 @@
         "side": "press_side",
         "up": "press_top"
       },
+      "light": {
+        "color": "#5ad8e8",
+        "level": 4
+      },
       "model": "faces",
       "parts": {
         "boxes": [
@@ -5502,6 +5522,10 @@
         "front": "warehouse_front",
         "side": "warehouse_side",
         "up": "warehouse_top"
+      },
+      "light": {
+        "color": "#a68cf4",
+        "level": 3
       },
       "model": "faces",
       "parts": {
