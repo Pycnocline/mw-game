@@ -1,0 +1,11 @@
+[package]
+name = "mw-uipaint"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+mw-ui = { path = "../../crates/mw-ui" }
+mw-items = { path = "../../crates/mw-items" }
+egui.workspace = true

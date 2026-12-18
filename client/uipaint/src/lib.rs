@@ -1,0 +1,9 @@
+//! 把渲染器无关的界面接到 egui：绘制命令画成 egui 图形，egui 输入事件翻译成界面事件。
+
+mod icons;
+mod input;
+mod paint;
+
+pub use icons::{FlatIcons, IconSource};
+pub use input::{KeyMap, Translator};
+pub use paint::paint;

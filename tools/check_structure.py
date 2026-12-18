@@ -39,12 +39,13 @@ PACKAGES = {
     "mw-graphics": ("client/graphics", {
         "mw-scene", "wgpu", "egui-wgpu", "egui", "bytemuck", "glam", "pollster", "png",
     }),
+    "mw-uipaint": ("client/uipaint", {"mw-ui", "mw-items", "egui"}),
     "mw-desktop": ("client/desktop", {
-        "mw-scene", "mw-graphics", "egui", "egui-winit", "winit", "bevy_tasks", "glam", "serde_json",
+        "mw-scene", "mw-graphics", "mw-uipaint", "mw-ui", "mw-items", "egui", "egui-winit", "winit", "bevy_tasks", "glam", "serde_json",
     }),
 }
 TEST_ONLY = {"mw-factory": {"mw-industry"}}
-CLIENT_RUNTIME = {"mw-graphics", "mw-desktop"}
+CLIENT_RUNTIME = {"mw-graphics", "mw-desktop", "mw-uipaint"}
 CLIENT_ONLY = CLIENT_RUNTIME | {"mw-scene", "wgpu", "egui", "winit", "ash", "metal", "naga"}
 
 

@@ -1000,7 +1000,10 @@ dependencies = [
  "egui-winit",
  "glam",
  "mw-graphics",
+ "mw-items",
  "mw-scene",
+ "mw-ui",
+ "mw-uipaint",
  "serde_json",
  "winit",
 ]
@@ -1029,6 +1032,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-items"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-player"
 version = "0.2.0"
 dependencies = [
@@ -1045,6 +1056,24 @@ dependencies = [
  "mw-player",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "mw-ui"
+version = "0.2.0"
+dependencies = [
+ "mw-items",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "mw-uipaint"
+version = "0.2.0"
+dependencies = [
+ "egui",
+ "mw-items",
+ "mw-ui",
 ]
 
 [[package]]

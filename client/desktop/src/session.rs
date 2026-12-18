@@ -11,6 +11,9 @@ use std::{
     time::{Duration, Instant},
 };
 
+/// 每帧在 egui 上下文里画界面的回调。
+pub type ScreenFn = Box<dyn FnMut(&egui::Context)>;
+
 pub struct Session {
     pub world: World,
     pub panel: Panel,
@@ -25,6 +28,8 @@ pub struct Session {
     fraction: f64,
     production_ns: u128,
     seconds: f32,
+    /// 设置后替代演示用的界面，由新的物品界面使用。
+    pub screen_override: Option<ScreenFn>,
 }
 
 impl Session {
@@ -45,6 +50,7 @@ impl Session {
             fraction: 0.,
             production_ns: 0,
             seconds: 0.,
+            screen_override: None,
         }
     }
     pub fn tell(&mut self, message: impl Into<String>) {
@@ -114,7 +120,10 @@ impl Session {
             locked: self.locked,
         };
         let mut action = None;
-        let mut out = ctx.run(input, |ui| action = self.hud.draw(ui, &status));
+        let mut out = ctx.run(input, |ui| match &mut self.screen_override {
+            Some(draw) => draw(ui),
+            None => action = self.hud.draw(ui, &status),
+        });
         let platform = std::mem::take(&mut out.platform_output);
         let eye = self.previous.lerp(self.world.eye, self.fraction as f32);
         let frame = self.scene.frame(

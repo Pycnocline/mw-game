@@ -1,5 +1,6 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 mod app;
+mod gameui;
 mod hud;
 mod runtime;
 mod session;
@@ -48,6 +49,25 @@ fn snapshot(serial: bool, compat: bool, panel: Panel, path: &Path) -> Result<(),
     Ok(())
 }
 
+fn snapshot_ui(serial: bool, compat: bool, path: &Path) -> Result<(), String> {
+    let mut game = Session::new(serial);
+    let mut ui = gameui::GameUi::new(Default::default())?;
+    ui.demo();
+    game.screen_override = Some(Box::new(move |ctx| {
+        ui.run(ctx);
+    }));
+    let ctx = egui::Context::default();
+    storage::fonts(&ctx);
+    let mut gpu = Renderer::offscreen([1600, 1000], compat)?;
+    let size = egui::vec2(1600., 1000.);
+    let input = egui::RawInput {
+        screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
+        ..Default::default()
+    };
+    game.render(&mut gpu, &ctx, input, Some(path))?;
+    Ok(())
+}
+
 fn run() -> Result<(), String> {
     let args: Vec<_> = env::args_os().skip(1).collect();
     let has = |key: &str| args.iter().any(|v| v == key);
@@ -56,6 +76,10 @@ fn run() -> Result<(), String> {
     }
     let serial = has("--serial");
     let compat = has("--compat");
+    if let Some(i) = args.iter().position(|v| v == "--snapshot-ui") {
+        let path = args.get(i + 1).ok_or("请指定截图路径")?;
+        return snapshot_ui(serial, compat, Path::new(path));
+    }
     for (arg, panel) in [
         ("--snapshot", Panel::Play),
         ("--snapshot-orders", Panel::Orders),
