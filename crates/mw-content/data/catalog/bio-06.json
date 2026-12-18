@@ -1,0 +1,1684 @@
+{
+  "catalog": "bio",
+  "batch": 6,
+  "sources": [
+    "docs/design/bio/content-extra-dishes.md",
+    "docs/design/bio/content-extra-field.md",
+    "docs/design/bio/content-extra-kitchen.md"
+  ],
+  "entries": [
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_infuse_tea",
+      "ids": [
+        "base:dish_infuse_tea"
+      ],
+      "name": "茶",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "冲：煮；1 份干茶叶加水；饱足 0；类别 无（计入饮食多样次数）",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "冲",
+        "satiety": "0",
+        "groups": "无（计入饮食多样次数）"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_infuse_tea_milk",
+      "ids": [
+        "base:dish_infuse_tea_milk"
+      ],
+      "name": "奶茶",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "冲：煮；1 份干茶叶加 1 份鲜奶加水；饱足 2；类别 乳品",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "冲",
+        "satiety": "2",
+        "groups": "乳品"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_infuse_coffee",
+      "ids": [
+        "base:dish_infuse_coffee"
+      ],
+      "name": "咖啡",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "冲：煮；1 份咖啡粉加水；饱足 0；类别 无（计入饮食多样次数）",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "冲",
+        "satiety": "0",
+        "groups": "无（计入饮食多样次数）"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_infuse_coffee_milk",
+      "ids": [
+        "base:dish_infuse_coffee_milk"
+      ],
+      "name": "奶咖",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "冲：煮；1 份咖啡粉加 1 份鲜奶加水；饱足 2；类别 乳品",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "冲",
+        "satiety": "2",
+        "groups": "乳品"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_infuse_coffee_sweet",
+      "ids": [
+        "base:dish_infuse_coffee_sweet"
+      ],
+      "name": "甜咖啡",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "冲：煮；1 份咖啡粉加 1 份糖加水；饱足 1；类别 无（计入饮食多样次数）",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "冲",
+        "satiety": "1",
+        "groups": "无（计入饮食多样次数）"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_infuse_cocoa",
+      "ids": [
+        "base:dish_infuse_cocoa"
+      ],
+      "name": "热可可",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "冲：煮；1 份可可粉加 1 份鲜奶加 1 份糖；饱足 3；类别 乳品",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "冲",
+        "satiety": "3",
+        "groups": "乳品"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_cake_plain",
+      "ids": [
+        "base:dish_cake_plain"
+      ],
+      "name": "蛋糕",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "蛋糕：烤；2 份麦粉加 1 份糖、1 份鸡蛋、1 份黄油；饱足 9；类别 谷物、肉蛋、乳品",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "蛋糕",
+        "satiety": "9",
+        "groups": "谷物、肉蛋、乳品"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_cake_berry",
+      "ids": [
+        "base:dish_cake_berry"
+      ],
+      "name": "浆果蛋糕",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "蛋糕：烤；蛋糕原料加 1 份浆果；饱足 10；类别 谷物、肉蛋、乳品、蔬果",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "蛋糕",
+        "satiety": "10",
+        "groups": "谷物、肉蛋、乳品、蔬果"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_cake_choc",
+      "ids": [
+        "base:dish_cake_choc"
+      ],
+      "name": "巧克力蛋糕",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "蛋糕：烤；蛋糕原料加 1 份巧克力；饱足 10；类别 谷物、肉蛋、乳品",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "蛋糕",
+        "satiety": "10",
+        "groups": "谷物、肉蛋、乳品"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_cake_cheese",
+      "ids": [
+        "base:dish_cake_cheese"
+      ],
+      "name": "奶酪蛋糕",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "蛋糕：烤；2 份麦粉加 1 份糖、1 份鸡蛋、1 份奶酪；饱足 11；类别 谷物、肉蛋、乳品",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "蛋糕",
+        "satiety": "11",
+        "groups": "谷物、肉蛋、乳品"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_cookie_plain",
+      "ids": [
+        "base:dish_cookie_plain"
+      ],
+      "name": "糖饼干",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饼干：烤；1 份麦粉加 1 份糖、1 份黄油；饱足 4；类别 谷物、乳品",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "饼干",
+        "satiety": "4",
+        "groups": "谷物、乳品"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_cookie_nut",
+      "ids": [
+        "base:dish_cookie_nut"
+      ],
+      "name": "坚果饼干",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饼干：烤；糖饼干原料加 1 份坚果；饱足 6；类别 谷物、乳品、蔬果",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "饼干",
+        "satiety": "6",
+        "groups": "谷物、乳品、蔬果"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_cookie_choc",
+      "ids": [
+        "base:dish_cookie_choc"
+      ],
+      "name": "巧克力饼干",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饼干：烤；糖饼干原料加 1 份巧克力；饱足 5；类别 谷物、乳品",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "饼干",
+        "satiety": "5",
+        "groups": "谷物、乳品"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_cookie_barley",
+      "ids": [
+        "base:dish_cookie_barley"
+      ],
+      "name": "大麦饼干",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饼干：烤；1 份大麦粉加 1 份糖、1 份黄油；饱足 4；类别 谷物、乳品",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "饼干",
+        "satiety": "4",
+        "groups": "谷物、乳品"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_frozen_plain",
+      "ids": [
+        "base:dish_frozen_plain"
+      ],
+      "name": "奶冻",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "冻：冻；1 份奶油加 1 份糖、1 份冰屑；饱足 3；类别 乳品",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "冻",
+        "satiety": "3",
+        "groups": "乳品"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_frozen_berry",
+      "ids": [
+        "base:dish_frozen_berry"
+      ],
+      "name": "浆果冻",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "冻：冻；奶冻原料加 1 份浆果；饱足 4；类别 乳品、蔬果",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "冻",
+        "satiety": "4",
+        "groups": "乳品、蔬果"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_frozen_choc",
+      "ids": [
+        "base:dish_frozen_choc"
+      ],
+      "name": "巧克力冻",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "冻：冻；奶冻原料加 1 份巧克力；饱足 4；类别 乳品",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "冻",
+        "satiety": "4",
+        "groups": "乳品"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_frozen_citrus",
+      "ids": [
+        "base:dish_frozen_citrus"
+      ],
+      "name": "柑橘冻",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "冻：冻；奶冻原料加 1 份柑橘；饱足 4；类别 乳品、蔬果",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "冻",
+        "satiety": "4",
+        "groups": "乳品、蔬果"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_pickle_cucumber",
+      "ids": [
+        "base:dish_pickle_cucumber"
+      ],
+      "name": "腌黄瓜",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "腌：切、发酵；2 份黄瓜加 1 份盐，可加醋；饱足 2；类别 蔬果",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "腌",
+        "satiety": "2",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_pickle_cabbage",
+      "ids": [
+        "base:dish_pickle_cabbage"
+      ],
+      "name": "腌甘蓝",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "腌：切、发酵；2 份甘蓝加 1 份盐，可加醋；饱足 2；类别 蔬果",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "腌",
+        "satiety": "2",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_pickle_carrot",
+      "ids": [
+        "base:dish_pickle_carrot"
+      ],
+      "name": "腌胡萝卜",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "腌：切、发酵；2 份胡萝卜加 1 份盐，可加醋；饱足 2；类别 蔬果",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "腌",
+        "satiety": "2",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_pickle_chili",
+      "ids": [
+        "base:dish_pickle_chili"
+      ],
+      "name": "腌辣椒",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "腌：切、发酵；2 份辣椒加 1 份盐，可加醋；饱足 2；类别 蔬果",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "腌",
+        "satiety": "2",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_stirfry_egg_tomato",
+      "ids": [
+        "base:dish_stirfry_egg_tomato"
+      ],
+      "name": "番茄炒蛋",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "炒：切、煎；1 份鸡蛋加 2 份番茄；饱足 5；类别 肉蛋、蔬果",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "炒",
+        "satiety": "5",
+        "groups": "肉蛋、蔬果"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_stirfry_meat_chili",
+      "ids": [
+        "base:dish_stirfry_meat_chili"
+      ],
+      "name": "辣椒炒肉",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "炒：切、煎；1 份生肉加 2 份辣椒；饱足 6；类别 肉蛋、蔬果",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "炒",
+        "satiety": "6",
+        "groups": "肉蛋、蔬果"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_stirfry_meat_cabbage",
+      "ids": [
+        "base:dish_stirfry_meat_cabbage"
+      ],
+      "name": "甘蓝炒肉",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "炒：切、煎；1 份生肉加 2 份甘蓝；饱足 6；类别 肉蛋、蔬果",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "炒",
+        "satiety": "6",
+        "groups": "肉蛋、蔬果"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_stirfry_tofu_bean",
+      "ids": [
+        "base:dish_stirfry_tofu_bean"
+      ],
+      "name": "豆腐炒豆",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "炒：切、煎；1 份豆腐加 2 份豆；饱足 7；类别 肉蛋、蔬果",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "炒",
+        "satiety": "7",
+        "groups": "肉蛋、蔬果",
+        "cd30": "植物蛋白类"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_stirfry_fish_leek",
+      "ids": [
+        "base:dish_stirfry_fish_leek"
+      ],
+      "name": "葱炒鱼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "炒：切、煎；1 份鲜鱼加 2 份葱；饱足 5；类别 肉蛋、蔬果",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "炒",
+        "satiety": "5",
+        "groups": "肉蛋、蔬果"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_skewer_meat_chili",
+      "ids": [
+        "base:dish_skewer_meat_chili"
+      ],
+      "name": "辣椒肉串",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "串：切、烤；1 份生肉加 1 份辣椒；饱足 5；类别 肉蛋、蔬果",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "串",
+        "satiety": "5",
+        "groups": "肉蛋、蔬果"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_skewer_meat_shroom",
+      "ids": [
+        "base:dish_skewer_meat_shroom"
+      ],
+      "name": "菇肉串",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "串：切、烤；1 份生肉加 1 份菇；饱足 5；类别 肉蛋、蔬果",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "串",
+        "satiety": "5",
+        "groups": "肉蛋、蔬果"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_skewer_fish_citrus",
+      "ids": [
+        "base:dish_skewer_fish_citrus"
+      ],
+      "name": "柑橘鱼串",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "串：切、烤；1 份鲜鱼加 1 份柑橘；饱足 3；类别 肉蛋、蔬果",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "串",
+        "satiety": "3",
+        "groups": "肉蛋、蔬果"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_skewer_tofu_leek",
+      "ids": [
+        "base:dish_skewer_tofu_leek"
+      ],
+      "name": "葱豆腐串",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "串：切、烤；1 份豆腐加 1 份葱；饱足 3；类别 肉蛋、蔬果",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "串",
+        "satiety": "3",
+        "groups": "肉蛋、蔬果",
+        "cd30": "植物蛋白类"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_burger_meat",
+      "ids": [
+        "base:dish_burger_meat"
+      ],
+      "name": "肉夹饼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "夹：切、煎、烤；2 份麦粉加 1 份生肉加 1 份甘蓝；饱足 11；类别 谷物、肉蛋、蔬果",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "夹",
+        "satiety": "11",
+        "groups": "谷物、肉蛋、蔬果"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_burger_egg",
+      "ids": [
+        "base:dish_burger_egg"
+      ],
+      "name": "蛋夹饼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "夹：切、煎、烤；2 份麦粉加 1 份鸡蛋加 1 份甘蓝；饱足 10；类别 谷物、肉蛋、蔬果",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "夹",
+        "satiety": "10",
+        "groups": "谷物、肉蛋、蔬果"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_burger_meat_cheese",
+      "ids": [
+        "base:dish_burger_meat_cheese"
+      ],
+      "name": "奶酪肉夹饼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "夹：切、煎、烤；肉夹饼原料加 1 份奶酪；饱足 15；类别 谷物、肉蛋、蔬果、乳品",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "夹",
+        "satiety": "15",
+        "groups": "谷物、肉蛋、蔬果、乳品"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_burger_tofu",
+      "ids": [
+        "base:dish_burger_tofu"
+      ],
+      "name": "豆腐夹饼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "夹：切、煎、烤；2 份麦粉加 1 份豆腐加 1 份甘蓝；饱足 10；类别 谷物、肉蛋、蔬果",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "夹",
+        "satiety": "10",
+        "groups": "谷物、肉蛋、蔬果",
+        "cd30": "植物蛋白类"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_flatbread_cheese",
+      "ids": [
+        "base:dish_flatbread_cheese"
+      ],
+      "name": "奶酪薄饼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "薄饼：切、烤；2 份麦粉加 1 份番茄加 1 份奶酪；饱足 10；类别 谷物、蔬果、乳品",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "薄饼",
+        "satiety": "10",
+        "groups": "谷物、蔬果、乳品"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_flatbread_meat",
+      "ids": [
+        "base:dish_flatbread_meat"
+      ],
+      "name": "肉薄饼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "薄饼：切、烤；奶酪薄饼原料加 1 份生肉；饱足 14；类别 谷物、蔬果、乳品、肉蛋",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "薄饼",
+        "satiety": "14",
+        "groups": "谷物、蔬果、乳品、肉蛋"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_flatbread_shroom",
+      "ids": [
+        "base:dish_flatbread_shroom"
+      ],
+      "name": "菇薄饼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "薄饼：切、烤；奶酪薄饼原料加 1 份菇；饱足 11；类别 谷物、蔬果、乳品",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "薄饼",
+        "satiety": "11",
+        "groups": "谷物、蔬果、乳品"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_rice_egg_leek",
+      "ids": [
+        "base:dish_rice_egg_leek"
+      ],
+      "name": "蛋葱炒饭",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饭：煮、煎；2 份稻米整粒加 1 份鸡蛋加 1 份葱；饱足 9；类别 谷物、肉蛋、蔬果",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "饭",
+        "satiety": "9",
+        "groups": "谷物、肉蛋、蔬果"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_rice_meat",
+      "ids": [
+        "base:dish_rice_meat"
+      ],
+      "name": "肉炒饭",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饭：煮、煎；2 份稻米整粒加 1 份生肉；饱足 9；类别 谷物、肉蛋",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "饭",
+        "satiety": "9",
+        "groups": "谷物、肉蛋"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_rice_bean",
+      "ids": [
+        "base:dish_rice_bean"
+      ],
+      "name": "豆饭",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饭：煮、煎；2 份稻米整粒加 1 份豆；饱足 7；类别 谷物、蔬果",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "饭",
+        "satiety": "7",
+        "groups": "谷物、蔬果"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_rice_fish",
+      "ids": [
+        "base:dish_rice_fish"
+      ],
+      "name": "鱼饭",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饭：煮、煎；2 份稻米整粒加 1 份鲜鱼；饱足 7；类别 谷物、肉蛋",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "饭",
+        "satiety": "7",
+        "groups": "谷物、肉蛋"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_fry_tofu",
+      "ids": [
+        "base:dish_fry_tofu"
+      ],
+      "name": "煎豆腐",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "煎：煎；1 份豆腐；饱足 2；类别 肉蛋",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "煎",
+        "satiety": "2",
+        "groups": "肉蛋",
+        "cd30": "植物蛋白类"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_fry_tofu_chili",
+      "ids": [
+        "base:dish_fry_tofu_chili"
+      ],
+      "name": "辣椒煎豆腐",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "煎：煎；1 份豆腐加 1 份辣椒；饱足 3；类别 肉蛋、蔬果",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "煎",
+        "satiety": "3",
+        "groups": "肉蛋、蔬果",
+        "cd30": "植物蛋白类"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_salad_berry_fruit",
+      "ids": [
+        "base:dish_salad_berry_fruit"
+      ],
+      "name": "果拼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "沙拉：切；浆果、野果各 1 份；饱足 2；类别 蔬果",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "沙拉",
+        "satiety": "2",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_salad_citrus_nut",
+      "ids": [
+        "base:dish_salad_citrus_nut"
+      ],
+      "name": "柑橘坚果拌",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "沙拉：切；柑橘、坚果各 1 份；饱足 3；类别 蔬果",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "沙拉",
+        "satiety": "3",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_brew_grape",
+      "ids": [
+        "base:dish_brew_grape"
+      ],
+      "name": "葡萄酒",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "酿：发酵；2 份葡萄；饱足 2；类别 蔬果",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "酿",
+        "satiety": "2",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_brew_hops",
+      "ids": [
+        "base:dish_brew_hops"
+      ],
+      "name": "酒花麦酒",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "酿：发酵；2 份大麦整粒加 1 份啤酒花；饱足 4；类别 谷物",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "酿",
+        "satiety": "4",
+        "groups": "谷物"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_soup_bamboo",
+      "ids": [
+        "base:dish_soup_bamboo"
+      ],
+      "name": "竹笋汤",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "汤：切、煮；2 份竹笋加水；饱足 2；类别 蔬果",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "汤",
+        "satiety": "2",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_soup_cactus",
+      "ids": [
+        "base:dish_soup_cactus"
+      ],
+      "name": "仙人掌汤",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "汤：切、煮；2 份仙人掌果加水；饱足 2；类别 蔬果",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "汤",
+        "satiety": "2",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_sweet_grape",
+      "ids": [
+        "base:dish_sweet_grape"
+      ],
+      "name": "葡萄蜜饯",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "糖点：煮；1 份糖加 1 份葡萄干；饱足 2；类别 蔬果",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "糖点",
+        "satiety": "2",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_sweet_citrus",
+      "ids": [
+        "base:dish_sweet_citrus"
+      ],
+      "name": "柑橘蜜饯",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "糖点：煮；1 份糖加 1 份柑橘；饱足 2；类别 蔬果",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "糖点",
+        "satiety": "2",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_sweet_nut",
+      "ids": [
+        "base:dish_sweet_nut"
+      ],
+      "name": "坚果糖",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "糖点：煮；1 份糖加 1 份坚果；饱足 3；类别 蔬果",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "糖点",
+        "satiety": "3",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content-extra-dishes",
+      "section": "42",
+      "listed_as": "base:dish_steam_wheat_bamboo",
+      "ids": [
+        "base:dish_steam_wheat_bamboo"
+      ],
+      "name": "笋包",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "蒸点：切、蒸；2 份麦粉加 1 份竹笋；饱足 6；类别 谷物、蔬果",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "craft": "蒸点",
+        "satiety": "6",
+        "groups": "谷物、蔬果"
+      }
+    },
+    {
+      "file": "content-extra-field",
+      "section": "33",
+      "listed_as": "base:soil_humus",
+      "ids": [
+        "base:soil_humus"
+      ],
+      "name": "腐殖土",
+      "kind": "block",
+      "class": "field",
+      "tier": "0",
+      "role": "耕地替代方块：1 份生物质加 4 块泥土在堆肥桶里腐熟所得；养分库存上限 150 点，湿润判定距离由 4 格增至 6 格；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-field",
+      "section": "33",
+      "listed_as": "base:soil_bog",
+      "ids": [
+        "base:soil_bog"
+      ],
+      "name": "沼泽土",
+      "kind": "block",
+      "class": "field",
+      "tier": "0",
+      "role": "耕地替代方块：泥炭加泥土制成；种在其上的作物视为所在格湿度带上调一档（至多到湿），养分库存上限 100 点；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-field",
+      "section": "33",
+      "listed_as": "base:peat",
+      "ids": [
+        "base:peat"
+      ],
+      "name": "泥炭",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "堆肥桶多放 12 分钟加 1 份水所得；菇与荧光菇种在其上周期缩短 20%，也是沼泽土原料；可作手工燃料，燃烧数值归电力类确认；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-field",
+      "section": "33",
+      "listed_as": "base:ash_plant",
+      "ids": [
+        "base:ash_plant"
+      ],
+      "name": "草木灰",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "熔炉或篝火烧纤维、草料与木屑所得，1/8 份肥料的养分；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-field",
+      "section": "33",
+      "listed_as": "base:sawdust",
+      "ids": [
+        "base:sawdust"
+      ],
+      "name": "锯末",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "锯木台的副产物：纤维分解菌的原料，也可压成木浆或当燃料引子；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-field",
+      "section": "33",
+      "listed_as": "base:wood_pulp",
+      "ids": [
+        "base:wood_pulp"
+      ],
+      "name": "木浆",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "木屑或甘蔗渣打碎加水所得，压干成纸的原料；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-field",
+      "section": "33",
+      "listed_as": "base:paper",
+      "ids": [
+        "base:paper"
+      ],
+      "name": "纸",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "木浆压成；数据卡与鉴定记录的原料之一，交研究类确认；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-field",
+      "section": "33",
+      "listed_as": "base:fluid_fertilizer",
+      "ids": [
+        "base:fluid_fertilizer"
+      ],
+      "name": "液肥",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "2",
+      "role": "肥料与水在搅拌机里调成的流体，照料器与温室可直接管道输入；1 份液肥折 1 份肥料；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-field",
+      "section": "34",
+      "listed_as": "base:tool_soil_probe",
+      "ids": [
+        "base:tool_soil_probe"
+      ],
+      "name": "土壤探针",
+      "kind": "item",
+      "class": "tool",
+      "tier": "0",
+      "role": "手持：点选农田或种植槽，显示养分库存、湿润状态、基质与所在格光照；排查停工原因用",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-field",
+      "section": "34",
+      "listed_as": "base:tool_grafter",
+      "ids": [
+        "base:tool_grafter"
+      ],
+      "name": "嫁接刀",
+      "kind": "item",
+      "class": "tool",
+      "tier": "0",
+      "role": "手持：对被授粉的树叶使用必定掉落混合树苗且树叶保留；对未授粉树叶按 5% 给原生木树苗；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-field",
+      "section": "34",
+      "listed_as": "base:shade_hood",
+      "ids": [
+        "base:shade_hood"
+      ],
+      "name": "遮光罩",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "手工方块：罩住 3×3 范围的作物，使光照要求“夜”的作物在白天也算满足；不耗能",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-field",
+      "section": "34",
+      "listed_as": "base:grow_lamp_t1",
+      "ids": [
+        "base:grow_lamp_t1"
+      ],
+      "name": "补光灯",
+      "kind": "block",
+      "class": "machine",
+      "tier": "1",
+      "role": "半径 3 格内视为昼间光照，供洞穴与夜间种植；功率每秒 2",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-field",
+      "section": "34",
+      "listed_as": "base:bonsai",
+      "ids": [
+        "base:bonsai"
+      ],
+      "name": "盆景",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "纯装饰方块：把树苗种进浅盆，不生长、不产出、不参与授粉与杂交",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-field",
+      "section": "35",
+      "listed_as": "base:sawmill_t1",
+      "ids": [
+        "base:sawmill_t1"
+      ],
+      "name": "锯木台",
+      "kind": "block",
+      "class": "machine",
+      "tier": "1",
+      "role": "原木加水锯成木板，出板量比手工多 25%，副产锯末；12 秒周期，功率每秒 4；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-field",
+      "section": "35",
+      "listed_as": "base:nursery_t2",
+      "ids": [
+        "base:nursery_t2"
+      ],
+      "name": "苗圃",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2",
+      "role": "放入两棵不同品种树苗与 1/4 份水，3 分钟按遗传规则产出 1 棵混合树苗，不需要蜂群与成树；功率每秒 8；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-field",
+      "section": "35",
+      "listed_as": "base:seed_extractor_t1",
+      "ids": [
+        "base:seed_extractor_t1"
+      ],
+      "name": "取种机",
+      "kind": "block",
+      "class": "machine",
+      "tier": "1",
+      "role": "放入 1 份成熟收获物，10 秒得 1 个同种种子，性状为 0、0、0；保证品种不会因没种子而绝；功率每秒 2；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-field",
+      "section": "35",
+      "listed_as": "base:crop_breeder_t3",
+      "ids": [
+        "base:crop_breeder_t3"
+      ],
+      "name": "作物杂交机",
+      "kind": "block",
+      "class": "machine",
+      "tier": "3",
+      "role": "放入两种亲本种子与 1/4 份肥料，90 秒按杂交表与数值性状规则产出 1 个子代种子；亲本不消耗；功率每秒 16；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-field",
+      "section": "35",
+      "listed_as": "base:crop_synth_t4",
+      "ids": [
+        "base:crop_synth_t4"
+      ],
+      "name": "定向杂交台",
+      "kind": "block",
+      "class": "machine",
+      "tier": "4",
+      "role": "放入两个亲本种子与 1/2 份浓肥，300 秒产出 1 个子代种子：品种取杂交表所列，性状逐项取亲本较大值减 1，没有随机；功率每秒 32；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-field",
+      "section": "35",
+      "listed_as": "base:greenhouse_module_growth_t3",
+      "ids": [
+        "base:greenhouse_module_growth_t3"
+      ],
+      "name": "温室生长加速模块",
+      "kind": "item",
+      "class": "module",
+      "tier": "3",
+      "role": "插入温室控制器：作物阶段时长 −25%，追加功率每秒 8，上限 2 个；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-field",
+      "section": "35",
+      "listed_as": "base:greenhouse_module_fert_t3",
+      "ids": [
+        "base:greenhouse_module_fert_t3"
+      ],
+      "name": "温室施肥模块",
+      "kind": "item",
+      "class": "module",
+      "tier": "3",
+      "role": "插入温室控制器：每个槽每周期自动从物品口或流体口取肥，养分库存不足时补满；追加功率每秒 4，上限 1 个；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-field",
+      "section": "35",
+      "listed_as": "base:greenhouse_module_harvest_t4",
+      "ids": [
+        "base:greenhouse_module_harvest_t4"
+      ],
+      "name": "温室收获模块",
+      "kind": "item",
+      "class": "module",
+      "tier": "4",
+      "role": "插入温室控制器：每次收获额外 +20 产出加成，追加功率每秒 12，上限 1 个；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-field",
+      "section": "35",
+      "listed_as": "base:greenhouse_slot_timber_t4",
+      "ids": [
+        "base:greenhouse_slot_timber_t4"
+      ],
+      "name": "林木槽",
+      "kind": "block",
+      "class": "structure",
+      "tier": "4",
+      "role": "温室种植槽的林木变体：一槽一种树，最多 16 株，产原木与树苗，树苗保留；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-field",
+      "section": "35",
+      "listed_as": "base:fish_pond_t3",
+      "ids": [
+        "base:fish_pond_t3"
+      ],
+      "name": "大型养鱼塘",
+      "kind": "block",
+      "class": "machine",
+      "tier": "3",
+      "role": "围出 5×5 水域，吃 1/2 份配合饲料，每 2 分钟产 1 条鲜鱼，功率每秒 16，可接管道与物流；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-kitchen",
+      "section": "39",
+      "listed_as": "base:coffee_ground",
+      "ids": [
+        "base:coffee_ground"
+      ],
+      "name": "咖啡粉",
+      "kind": "item",
+      "class": "ingredient",
+      "tier": "0",
+      "role": "饮品配料，饱足值 0；石磨把咖啡豆磨成；冲泡模板的主料",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-kitchen",
+      "section": "39",
+      "listed_as": "base:tea_dried",
+      "ids": [
+        "base:tea_dried"
+      ],
+      "name": "干茶叶",
+      "kind": "item",
+      "class": "ingredient",
+      "tier": "0",
+      "role": "饮品配料，饱足值 0；茶叶在晾晒架上晾成；冲泡模板的主料",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-kitchen",
+      "section": "39",
+      "listed_as": "base:cocoa_powder",
+      "ids": [
+        "base:cocoa_powder"
+      ],
+      "name": "可可粉",
+      "kind": "item",
+      "class": "ingredient",
+      "tier": "0",
+      "role": "甜品配料，饱足值 0；石磨把可可豆磨成；可冲热可可，也可熬巧克力",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-kitchen",
+      "section": "39",
+      "listed_as": "base:chocolate",
+      "ids": [
+        "base:chocolate"
+      ],
+      "name": "巧克力",
+      "kind": "item",
+      "class": "ingredient",
+      "tier": "0",
+      "role": "甜品配料，饱足值 1，不计营养类别；1 份糖加 1 份可可粉煮成；蛋糕、饼干、冻点的可选配料",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-kitchen",
+      "section": "39",
+      "listed_as": "base:dried_grape",
+      "ids": [
+        "base:dried_grape"
+      ],
+      "name": "葡萄干",
+      "kind": "item",
+      "class": "ingredient",
+      "tier": "0",
+      "role": "蔬果食材，饱足值 1；葡萄在晾晒架上晾成；糖点与饼干的可选配料",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-kitchen",
+      "section": "39",
+      "listed_as": "base:tofu",
+      "ids": [
+        "base:tofu"
+      ],
+      "name": "豆腐",
+      "kind": "item",
+      "class": "ingredient",
+      "tier": "0",
+      "role": "肉蛋食材，饱足值 2；2 份豆磨浆加盐煮凝而成；让不养家畜也能凑齐肉蛋类营养的素食来源",
+      "origin": "覆盖核对",
+      "phase": "later",
+      "attrs": {
+        "cd30": "植物蛋白类"
+      }
+    },
+    {
+      "file": "content-extra-kitchen",
+      "section": "39",
+      "listed_as": "base:ice_shard",
+      "ids": [
+        "base:ice_shard"
+      ],
+      "name": "冰屑",
+      "kind": "item",
+      "class": "ingredient",
+      "tier": "0",
+      "role": "冷却配料，不计饱足与营养；霜晶蜂巢离心所得，或在寒带区域采冰磨碎；“冻”工艺的耗材",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-kitchen",
+      "section": "40",
+      "listed_as": "base:cookware_icebox",
+      "ids": [
+        "base:cookware_icebox"
+      ],
+      "name": "冰盒",
+      "kind": "item",
+      "class": "cookware",
+      "tier": "0",
+      "role": "提供“冻”，手工炊具；每次使用消耗 1 份冰屑；无电无水也能做冻点",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-kitchen",
+      "section": "40",
+      "listed_as": "base:cold_cabinet_t1",
+      "ids": [
+        "base:cold_cabinet_t1"
+      ],
+      "name": "冷柜",
+      "kind": "block",
+      "class": "machine",
+      "tier": "1",
+      "role": "提供“冻”并储物 18 格，可标为“保留”，计入厨房连接；不消耗冰屑，功率每秒 4；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-kitchen",
+      "section": "40",
+      "listed_as": "base:kitchen_floor",
+      "ids": [
+        "base:kitchen_floor"
+      ],
+      "name": "厨房地砖",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "装饰与连接方块：把相隔不超过 4 格的厨房方块视为相连，仍计入 32 个方块上限；可用 12 色染料染色",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-kitchen",
+      "section": "40",
+      "listed_as": "base:lunch_box",
+      "ids": [
+        "base:lunch_box"
+      ],
+      "name": "饭盒",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "手持容器，9 格，只能装做好的菜品；持盒进食时按格序取用，未吃过的菜优先；便于探险带饭；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-kitchen",
+      "section": "41",
+      "listed_as": "base:rule_meal_class",
+      "ids": [
+        "base:rule_meal_class"
+      ],
+      "name": "规则·份量分级",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "数据项：菜品按饱足值分小食（≤2）、轻食（3–5）、正餐（6–9）、大餐（≥10）；进食时长分别为 0.8、1.2、1.6、2.4 秒；严格预设下仍按折算前的饱足值分档；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-kitchen",
+      "section": "41",
+      "listed_as": "base:rule_hunger_status",
+      "ids": [
+        "base:rule_hunger_status"
+      ],
+      "name": "规则·饱足提示",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "数据项：标准与严格预设下，饱足值按 100%、75%、50%、25%、0 分为饱、微饿、饿、很饿、空五档，只在状态栏显示文字，不带任何减益",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-kitchen",
+      "section": "41",
+      "listed_as": "base:rule_food_tooltip",
+      "ids": [
+        "base:rule_food_tooltip"
+      ],
+      "name": "规则·食物提示",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "数据项：食物物品的悬浮说明显示饱足值、营养类别、最近 12 次进食里吃过几次，从未吃过的写“尚未尝过”；与食谱图鉴同源",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-kitchen",
+      "section": "41",
+      "listed_as": "base:rule_nutrient_panel",
+      "ids": [
+        "base:rule_nutrient_panel"
+      ],
+      "name": "规则·营养面板",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "数据项：按键打开的面板，列出四类营养当前值、增益阈值 50 的位置、每类最近一次补充来源；只读，无命令入口；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-kitchen",
+      "section": "41",
+      "listed_as": "base:rule_recipe_sort",
+      "ids": [
+        "base:rule_recipe_sort"
+      ],
+      "name": "规则·菜谱排序",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "数据项：灶台菜谱视图可按名称、饱足值、营养类别、已吃次数排序，并按“材料够/不够”筛选；与食谱图鉴的已做过标记并用",
+      "origin": "覆盖核对",
+      "phase": "later"
+    }
+  ]
+}

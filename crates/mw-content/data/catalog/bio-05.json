@@ -1,0 +1,849 @@
+{
+  "catalog": "bio",
+  "batch": 5,
+  "sources": [
+    "docs/design/bio/content-extra-crops.md"
+  ],
+  "entries": [
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:crop_coffee",
+      "ids": [
+        "base:crop_coffee"
+      ],
+      "name": "咖啡（作物）",
+      "kind": "item",
+      "class": "crop",
+      "tier": "0",
+      "role": "饮品原料作物；温度 暖±1（温至炽），湿度 常±1；4×60,000 毫秒；基础 1,000 千分件；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:crop_tea",
+      "ids": [
+        "base:crop_tea"
+      ],
+      "name": "茶（作物）",
+      "kind": "item",
+      "class": "crop",
+      "tier": "0",
+      "role": "饮品原料作物；温度 凉±1（寒至温），湿度 湿±1（常至湿）；3×54,000 毫秒；基础 1,200 千分件；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:crop_hops",
+      "ids": [
+        "base:crop_hops"
+      ],
+      "name": "啤酒花（作物）",
+      "kind": "item",
+      "class": "crop",
+      "tier": "0",
+      "role": "酿造配料作物；温度 凉±1（寒至温），湿度 常±1；3×54,000 毫秒；基础 1,000 千分件；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:crop_grape",
+      "ids": [
+        "base:crop_grape"
+      ],
+      "name": "葡萄（作物）",
+      "kind": "item",
+      "class": "crop",
+      "tier": "0",
+      "role": "蔬果作物；温度 温±1（凉至暖），湿度 常±1；4×60,000 毫秒；基础 1,200 千分件；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:crop_cane",
+      "ids": [
+        "base:crop_cane"
+      ],
+      "name": "甘蔗（作物）",
+      "kind": "item",
+      "class": "crop",
+      "tier": "0",
+      "role": "糖料作物；温度 暖±1（温至炽），湿度 湿±1（常至湿）；3×50,000 毫秒；基础 1,500 千分件；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:crop_flax",
+      "ids": [
+        "base:crop_flax"
+      ],
+      "name": "亚麻（作物）",
+      "kind": "item",
+      "class": "crop",
+      "tier": "0",
+      "role": "纤维油料作物；温度 凉±1（寒至温），湿度 常±1；4×60,000 毫秒；基础 1,100 千分件；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:crop_bamboo",
+      "ids": [
+        "base:crop_bamboo"
+      ],
+      "name": "竹（作物）",
+      "kind": "item",
+      "class": "crop",
+      "tier": "0",
+      "role": "速生建材作物；温度 暖±1（温至炽），湿度 湿±1（常至湿）；3×40,000 毫秒；基础 1,800 千分件；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:crop_cactus",
+      "ids": [
+        "base:crop_cactus"
+      ],
+      "name": "仙人掌（作物）",
+      "kind": "item",
+      "class": "crop",
+      "tier": "0",
+      "role": "耐旱蔬果作物；温度 炽±1（暖至炽），湿度 干±1（干至常）；4×60,000 毫秒；基础 1,000 千分件；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:crop_glowcap",
+      "ids": [
+        "base:crop_glowcap"
+      ],
+      "name": "荧光菇（作物）",
+      "kind": "item",
+      "class": "crop",
+      "tier": "0",
+      "role": "光源作物；光照 夜（温室槽内视为满足），温度 凉±1（寒至温），湿度 湿±1（常至湿）；3×50,000 毫秒；基础 800 千分件；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:crop_cocoa",
+      "ids": [
+        "base:crop_cocoa"
+      ],
+      "name": "可可（作物）",
+      "kind": "item",
+      "class": "crop",
+      "tier": "0",
+      "role": "甜品原料作物；温度 炽±1（暖至炽），湿度 湿±1（常至湿）；4×60,000 毫秒；基础 1,000 千分件；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:crop_peanut",
+      "ids": [
+        "base:crop_peanut"
+      ],
+      "name": "花生（作物）",
+      "kind": "item",
+      "class": "crop",
+      "tier": "0",
+      "role": "坚果油料作物；温度 温±1（凉至暖），湿度 常±1；4×60,000 毫秒；基础 1,100 千分件；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:crop_cucumber",
+      "ids": [
+        "base:crop_cucumber"
+      ],
+      "name": "黄瓜（作物）",
+      "kind": "item",
+      "class": "crop",
+      "tier": "0",
+      "role": "蔬果作物；温度 温±1（凉至暖），湿度 常±1；3×50,000 毫秒；基础 1,500 千分件；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:crop_garlic",
+      "ids": [
+        "base:crop_garlic"
+      ],
+      "name": "蒜（作物）",
+      "kind": "item",
+      "class": "crop",
+      "tier": "0",
+      "role": "调味作物；温度 凉±1（寒至温），湿度 干±1（干至常）；3×54,000 毫秒；基础 1,200 千分件；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:seed_coffee",
+      "ids": [
+        "base:seed_coffee"
+      ],
+      "name": "咖啡种子",
+      "kind": "item",
+      "class": "seed",
+      "tier": "0",
+      "role": "咖啡的种子袋，携带长势、结实、抗性三项性状（0–15）；野生菜园偶得，或由取种机取得",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:seed_tea",
+      "ids": [
+        "base:seed_tea"
+      ],
+      "name": "茶种子",
+      "kind": "item",
+      "class": "seed",
+      "tier": "0",
+      "role": "茶的种子袋，携带长势、结实、抗性三项性状（0–15）；野生菜园偶得，或由取种机取得",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:seed_hops",
+      "ids": [
+        "base:seed_hops"
+      ],
+      "name": "啤酒花种子",
+      "kind": "item",
+      "class": "seed",
+      "tier": "0",
+      "role": "啤酒花的种子袋，携带长势、结实、抗性三项性状（0–15）；野生菜园偶得，或由取种机取得",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:seed_grape",
+      "ids": [
+        "base:seed_grape"
+      ],
+      "name": "葡萄种子",
+      "kind": "item",
+      "class": "seed",
+      "tier": "0",
+      "role": "葡萄的种子袋，携带长势、结实、抗性三项性状（0–15）；野生菜园偶得，或由取种机取得",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:seed_cane",
+      "ids": [
+        "base:seed_cane"
+      ],
+      "name": "甘蔗种子",
+      "kind": "item",
+      "class": "seed",
+      "tier": "0",
+      "role": "甘蔗的种子袋，携带长势、结实、抗性三项性状（0–15）；野生菜园偶得，或由取种机取得",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:seed_flax",
+      "ids": [
+        "base:seed_flax"
+      ],
+      "name": "亚麻种子",
+      "kind": "item",
+      "class": "seed",
+      "tier": "0",
+      "role": "亚麻的种子袋，携带长势、结实、抗性三项性状（0–15）；野生菜园偶得，或由取种机取得",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:seed_bamboo",
+      "ids": [
+        "base:seed_bamboo"
+      ],
+      "name": "竹种子",
+      "kind": "item",
+      "class": "seed",
+      "tier": "0",
+      "role": "竹的种子袋，携带长势、结实、抗性三项性状（0–15）；野生菜园偶得，或由取种机取得",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:seed_cactus",
+      "ids": [
+        "base:seed_cactus"
+      ],
+      "name": "仙人掌种子",
+      "kind": "item",
+      "class": "seed",
+      "tier": "0",
+      "role": "仙人掌的种子袋，携带长势、结实、抗性三项性状（0–15）；野生菜园偶得，或由取种机取得",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:seed_glowcap",
+      "ids": [
+        "base:seed_glowcap"
+      ],
+      "name": "荧光菇种子",
+      "kind": "item",
+      "class": "seed",
+      "tier": "0",
+      "role": "荧光菇的种子袋，携带长势、结实、抗性三项性状（0–15）；野生菜园偶得，或由取种机取得",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:seed_cocoa",
+      "ids": [
+        "base:seed_cocoa"
+      ],
+      "name": "可可种子",
+      "kind": "item",
+      "class": "seed",
+      "tier": "0",
+      "role": "可可的种子袋，携带长势、结实、抗性三项性状（0–15）；野生菜园偶得，或由取种机取得",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:seed_peanut",
+      "ids": [
+        "base:seed_peanut"
+      ],
+      "name": "花生种子",
+      "kind": "item",
+      "class": "seed",
+      "tier": "0",
+      "role": "花生的种子袋，携带长势、结实、抗性三项性状（0–15）；野生菜园偶得，或由取种机取得",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:seed_cucumber",
+      "ids": [
+        "base:seed_cucumber"
+      ],
+      "name": "黄瓜种子",
+      "kind": "item",
+      "class": "seed",
+      "tier": "0",
+      "role": "黄瓜的种子袋，携带长势、结实、抗性三项性状（0–15）；野生菜园偶得，或由取种机取得",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:seed_garlic",
+      "ids": [
+        "base:seed_garlic"
+      ],
+      "name": "蒜种子",
+      "kind": "item",
+      "class": "seed",
+      "tier": "0",
+      "role": "蒜的种子袋，携带长势、结实、抗性三项性状（0–15）；野生菜园偶得，或由取种机取得",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:produce_coffee",
+      "ids": [
+        "base:produce_coffee"
+      ],
+      "name": "咖啡豆",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "饮品原料，不可直接食用；磨成咖啡粉后冲泡；收获物",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:produce_tea",
+      "ids": [
+        "base:produce_tea"
+      ],
+      "name": "茶叶",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "饮品原料，不可直接食用；晾成干茶叶后冲泡；收获物",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:produce_hops",
+      "ids": [
+        "base:produce_hops"
+      ],
+      "name": "啤酒花",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "酿造配料，饱足值 0，只可作配料；与大麦同酿得酒花麦酒；收获物",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:produce_grape",
+      "ids": [
+        "base:produce_grape"
+      ],
+      "name": "葡萄",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "蔬果食材，饱足值 1；可酿酒或晾成葡萄干；收获物",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:produce_cane",
+      "ids": [
+        "base:produce_cane"
+      ],
+      "name": "甘蔗",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "糖料与纤维原料，不可食用；榨汁得糖，渣可打成木浆；收获物",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:produce_flax",
+      "ids": [
+        "base:produce_flax"
+      ],
+      "name": "亚麻秆",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "纤维原料，不可食用；纺车直接纺成纱线，出纱量为纤维的 1.5 倍，籽可榨植物油；收获物",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:produce_bamboo",
+      "ids": [
+        "base:produce_bamboo"
+      ],
+      "name": "竹笋",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "蔬果食材，饱足值 1；收获时另得竹竿；收获物",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:produce_cactus",
+      "ids": [
+        "base:produce_cactus"
+      ],
+      "name": "仙人掌果",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "蔬果食材，饱足值 1；压榨另得 1/8 份水；收获物",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:produce_glowcap",
+      "ids": [
+        "base:produce_glowcap"
+      ],
+      "name": "荧光菇",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "光源材料，不可食用；摆放成亮度 6 的灯光方块，磨粉可作荧光涂料原料；收获物",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:produce_cocoa",
+      "ids": [
+        "base:produce_cocoa"
+      ],
+      "name": "可可豆",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "甜品原料，不可直接食用；磨成可可粉；收获物",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:produce_peanut",
+      "ids": [
+        "base:produce_peanut"
+      ],
+      "name": "花生",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "蔬果食材，饱足值 2；可榨植物油，也可作饼干与糖点配料；收获物",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:produce_cucumber",
+      "ids": [
+        "base:produce_cucumber"
+      ],
+      "name": "黄瓜",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "蔬果食材，饱足值 1；腌制模板的主料；收获物",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "31",
+      "listed_as": "base:produce_garlic",
+      "ids": [
+        "base:produce_garlic"
+      ],
+      "name": "蒜",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "调味配料，饱足值 0，只可作配料；炒与腌的可选配料；收获物",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "32",
+      "listed_as": "base:sapling_nut",
+      "ids": [
+        "base:sapling_nut"
+      ],
+      "name": "坚果树树苗",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "坚果树树苗；凉至暖；结果性状高时每次收获坚果；耐温 温±1；主要产出：坚果",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "32",
+      "listed_as": "base:log_nut",
+      "ids": [
+        "base:log_nut"
+      ],
+      "name": "坚果木原木",
+      "kind": "block",
+      "class": "field",
+      "tier": "0",
+      "role": "坚果树的原木，质地硬，可加工为木板与燃料",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "32",
+      "listed_as": "base:leaves_nut",
+      "ids": [
+        "base:leaves_nut"
+      ],
+      "name": "坚果树树叶",
+      "kind": "block",
+      "class": "field",
+      "tier": "0",
+      "role": "坚果树的树叶；被授粉后下次收获掉落混合树苗",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "32",
+      "listed_as": "base:nut",
+      "ids": [
+        "base:nut"
+      ],
+      "name": "坚果",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "蔬果食材，饱足值 2；坚果树产出；可榨植物油，也可作饼干与糖点配料",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "32",
+      "listed_as": "base:sapling_citrus",
+      "ids": [
+        "base:sapling_citrus"
+      ],
+      "name": "柑橘树树苗",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "柑橘树树苗；暖至炽；结果性状高时每次收获柑橘；耐温 暖±1；主要产出：柑橘",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "32",
+      "listed_as": "base:log_citrus",
+      "ids": [
+        "base:log_citrus"
+      ],
+      "name": "柑橘木原木",
+      "kind": "block",
+      "class": "field",
+      "tier": "0",
+      "role": "柑橘树的原木，可加工为木板与燃料",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "32",
+      "listed_as": "base:leaves_citrus",
+      "ids": [
+        "base:leaves_citrus"
+      ],
+      "name": "柑橘树树叶",
+      "kind": "block",
+      "class": "field",
+      "tier": "0",
+      "role": "柑橘树的树叶；被授粉后下次收获掉落混合树苗",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "32",
+      "listed_as": "base:citrus",
+      "ids": [
+        "base:citrus"
+      ],
+      "name": "柑橘",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "蔬果食材，饱足值 1；柑橘树产出；可蜜饯、冻点与串烤",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "32",
+      "listed_as": "base:wild_nut_tree",
+      "ids": [
+        "base:wild_nut_tree"
+      ],
+      "name": "野生坚果树",
+      "kind": "block",
+      "class": "field",
+      "tier": "0",
+      "role": "野外成树，掉落坚果与树苗；凉至暖区域的起始来源",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "32",
+      "listed_as": "base:wild_citrus_tree",
+      "ids": [
+        "base:wild_citrus_tree"
+      ],
+      "name": "野生柑橘树",
+      "kind": "block",
+      "class": "field",
+      "tier": "0",
+      "role": "野外成树，掉落柑橘与树苗；暖至炽区域的起始来源",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "32",
+      "listed_as": "base:wild_hive_marsh",
+      "ids": [
+        "base:wild_hive_marsh"
+      ],
+      "name": "湿地野蜂巢",
+      "kind": "block",
+      "class": "field",
+      "tier": "0",
+      "role": "湿润低地的野外世界方块，采集得 1 只沼蜂母蜂与若干雄蜂；巢保留，15 分钟后可再采",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "32",
+      "listed_as": "base:wild_hive_deep",
+      "ids": [
+        "base:wild_hive_deep"
+      ],
+      "name": "深层野蜂巢",
+      "kind": "block",
+      "class": "field",
+      "tier": "0",
+      "role": "洞穴深处的野外世界方块，采集得 1 只洞蜂母蜂与若干雄蜂；巢保留，15 分钟后可再采",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "32",
+      "listed_as": "base:wild_hive_frost",
+      "ids": [
+        "base:wild_hive_frost"
+      ],
+      "name": "寒地野蜂巢",
+      "kind": "block",
+      "class": "field",
+      "tier": "0",
+      "role": "寒带的野外世界方块，采集得 1 只霜蜂母蜂与若干雄蜂；巢保留，15 分钟后可再采",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "32",
+      "listed_as": "base:wild_cactus",
+      "ids": [
+        "base:wild_cactus"
+      ],
+      "name": "野生仙人掌",
+      "kind": "block",
+      "class": "field",
+      "tier": "0",
+      "role": "炽至暖的干燥区野外方块，采得 2 个仙人掌果与 1/8 份水，采后 10 分钟再长；可用移栽铲挖回",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "32",
+      "listed_as": "base:wild_cane_patch",
+      "ids": [
+        "base:wild_cane_patch"
+      ],
+      "name": "野生甘蔗丛",
+      "kind": "block",
+      "class": "field",
+      "tier": "0",
+      "role": "水边野外方块，割得 2 份甘蔗，15 分钟长回；可用移栽铲挖回",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "32",
+      "listed_as": "base:wild_bamboo_grove",
+      "ids": [
+        "base:wild_bamboo_grove"
+      ],
+      "name": "野生竹丛",
+      "kind": "block",
+      "class": "field",
+      "tier": "0",
+      "role": "暖至炽湿润区的野外方块，采得 2 个竹笋，偶得竹竿，12 分钟再长",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-crops",
+      "section": "32",
+      "listed_as": "base:wild_grape_vine",
+      "ids": [
+        "base:wild_grape_vine"
+      ],
+      "name": "野生葡萄藤",
+      "kind": "block",
+      "class": "field",
+      "tier": "0",
+      "role": "温带的野外攀藤，采得 3 串葡萄，采后 10 分钟再长；可用移栽铲挖回",
+      "origin": "覆盖核对",
+      "phase": "later"
+    }
+  ]
+}

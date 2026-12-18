@@ -1,0 +1,674 @@
+{
+  "catalog": "bio",
+  "batch": 8,
+  "sources": [
+    "docs/design/bio/content-supplement.md"
+  ],
+  "entries": [
+    {
+      "file": "content-supplement",
+      "section": "26",
+      "listed_as": "base:dish_soup_pumpkin",
+      "ids": [
+        "base:dish_soup_pumpkin"
+      ],
+      "name": "南瓜汤",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "汤：切、煮；2 份南瓜加水；饱足 5；类别 蔬果",
+      "origin": "补充",
+      "phase": "later",
+      "attrs": {
+        "craft": "汤",
+        "satiety": "5",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content-supplement",
+      "section": "26",
+      "listed_as": "base:dish_soup_potato",
+      "ids": [
+        "base:dish_soup_potato"
+      ],
+      "name": "薯汤",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "汤：切、煮；2 份薯加水；饱足 5；类别 蔬果",
+      "origin": "补充",
+      "phase": "later",
+      "attrs": {
+        "craft": "汤",
+        "satiety": "5",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content-supplement",
+      "section": "26",
+      "listed_as": "base:dish_soup_tomato",
+      "ids": [
+        "base:dish_soup_tomato"
+      ],
+      "name": "番茄汤",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "汤：切、煮；2 份番茄加水；饱足 2；类别 蔬果",
+      "origin": "补充",
+      "phase": "later",
+      "attrs": {
+        "craft": "汤",
+        "satiety": "2",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content-supplement",
+      "section": "26",
+      "listed_as": "base:dish_soup_shroom",
+      "ids": [
+        "base:dish_soup_shroom"
+      ],
+      "name": "菇汤",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "汤：切、煮；2 份菇加水；饱足 2；类别 蔬果",
+      "origin": "补充",
+      "phase": "later",
+      "attrs": {
+        "craft": "汤",
+        "satiety": "2",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content-supplement",
+      "section": "26",
+      "listed_as": "base:dish_salad_tomato_cabbage",
+      "ids": [
+        "base:dish_salad_tomato_cabbage"
+      ],
+      "name": "番茄甘蓝拌",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "沙拉：切；番茄、甘蓝各 1 份；饱足 2；类别 蔬果",
+      "origin": "补充",
+      "phase": "later",
+      "attrs": {
+        "craft": "沙拉",
+        "satiety": "2",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content-supplement",
+      "section": "26",
+      "listed_as": "base:dish_salad_carrot_leek",
+      "ids": [
+        "base:dish_salad_carrot_leek"
+      ],
+      "name": "胡萝卜葱拌",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "沙拉：切；胡萝卜、葱各 1 份；饱足 2；类别 蔬果",
+      "origin": "补充",
+      "phase": "later",
+      "attrs": {
+        "craft": "沙拉",
+        "satiety": "2",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content-supplement",
+      "section": "26",
+      "listed_as": "base:dish_salad_bean_potato",
+      "ids": [
+        "base:dish_salad_bean_potato"
+      ],
+      "name": "豆薯拌",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "沙拉：切；豆、薯各 1 份；饱足 4；类别 蔬果",
+      "origin": "补充",
+      "phase": "later",
+      "attrs": {
+        "craft": "沙拉",
+        "satiety": "4",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content-supplement",
+      "section": "26",
+      "listed_as": "base:dish_porridge_rice",
+      "ids": [
+        "base:dish_porridge_rice"
+      ],
+      "name": "稻粥",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "粥：煮；2 份稻米整粒加水；饱足 4；类别 谷物",
+      "origin": "补充",
+      "phase": "later",
+      "attrs": {
+        "craft": "粥",
+        "satiety": "4",
+        "groups": "谷物"
+      }
+    },
+    {
+      "file": "content-supplement",
+      "section": "26",
+      "listed_as": "base:dish_porridge_rice_berry",
+      "ids": [
+        "base:dish_porridge_rice_berry"
+      ],
+      "name": "稻浆果粥",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "粥：煮；2 份稻米整粒加 1 份浆果加水；饱足 5；类别 谷物、蔬果",
+      "origin": "补充",
+      "phase": "later",
+      "attrs": {
+        "craft": "粥",
+        "satiety": "5",
+        "groups": "谷物、蔬果"
+      }
+    },
+    {
+      "file": "content-supplement",
+      "section": "26",
+      "listed_as": "base:dish_porridge_maize_milk",
+      "ids": [
+        "base:dish_porridge_maize_milk"
+      ],
+      "name": "玉米奶粥",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "粥：煮；2 份玉米整粒加 1 份鲜奶加水；饱足 6；类别 谷物、乳品",
+      "origin": "补充",
+      "phase": "later",
+      "attrs": {
+        "craft": "粥",
+        "satiety": "6",
+        "groups": "谷物、乳品"
+      }
+    },
+    {
+      "file": "content-supplement",
+      "section": "26",
+      "listed_as": "base:dish_porridge_barley",
+      "ids": [
+        "base:dish_porridge_barley"
+      ],
+      "name": "大麦粥",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "粥：煮；2 份大麦整粒加水；饱足 4；类别 谷物",
+      "origin": "补充",
+      "phase": "later",
+      "attrs": {
+        "craft": "粥",
+        "satiety": "4",
+        "groups": "谷物"
+      }
+    },
+    {
+      "file": "content-supplement",
+      "section": "26",
+      "listed_as": "base:dish_noodle_wheat",
+      "ids": [
+        "base:dish_noodle_wheat"
+      ],
+      "name": "麦面",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "面：切、煮；2 份麦粉加水；饱足 5；类别 谷物",
+      "origin": "补充",
+      "phase": "later",
+      "attrs": {
+        "craft": "面",
+        "satiety": "5",
+        "groups": "谷物"
+      }
+    },
+    {
+      "file": "content-supplement",
+      "section": "26",
+      "listed_as": "base:dish_noodle_wheat_egg",
+      "ids": [
+        "base:dish_noodle_wheat_egg"
+      ],
+      "name": "蛋面",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "面：切、煮；2 份麦粉加 1 份鸡蛋加水；饱足 7；类别 谷物、肉蛋",
+      "origin": "补充",
+      "phase": "later",
+      "attrs": {
+        "craft": "面",
+        "satiety": "7",
+        "groups": "谷物、肉蛋"
+      }
+    },
+    {
+      "file": "content-supplement",
+      "section": "26",
+      "listed_as": "base:dish_noodle_wheat_meat",
+      "ids": [
+        "base:dish_noodle_wheat_meat"
+      ],
+      "name": "肉面",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "面：切、煮；2 份麦粉加 1 份肉加水；饱足 9；类别 谷物、肉蛋",
+      "origin": "补充",
+      "phase": "later",
+      "attrs": {
+        "craft": "面",
+        "satiety": "9",
+        "groups": "谷物、肉蛋"
+      }
+    },
+    {
+      "file": "content-supplement",
+      "section": "26",
+      "listed_as": "base:dish_noodle_rye_tomato",
+      "ids": [
+        "base:dish_noodle_rye_tomato"
+      ],
+      "name": "番茄黑麦面",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "面：切、煮；2 份黑麦粉加 1 份番茄加水；饱足 6；类别 谷物、蔬果",
+      "origin": "补充",
+      "phase": "later",
+      "attrs": {
+        "craft": "面",
+        "satiety": "6",
+        "groups": "谷物、蔬果"
+      }
+    },
+    {
+      "file": "content-supplement",
+      "section": "26",
+      "listed_as": "base:dish_pie_wheat_berry",
+      "ids": [
+        "base:dish_pie_wheat_berry"
+      ],
+      "name": "浆果派",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "派：切、烤；2 份麦粉加 2 份浆果；饱足 7；类别 谷物、蔬果",
+      "origin": "补充",
+      "phase": "later",
+      "attrs": {
+        "craft": "派",
+        "satiety": "7",
+        "groups": "谷物、蔬果"
+      }
+    },
+    {
+      "file": "content-supplement",
+      "section": "26",
+      "listed_as": "base:dish_pie_wheat_pumpkin",
+      "ids": [
+        "base:dish_pie_wheat_pumpkin"
+      ],
+      "name": "南瓜派",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "派：切、烤；2 份麦粉加 2 份南瓜；饱足 10；类别 谷物、蔬果",
+      "origin": "补充",
+      "phase": "later",
+      "attrs": {
+        "craft": "派",
+        "satiety": "10",
+        "groups": "谷物、蔬果"
+      }
+    },
+    {
+      "file": "content-supplement",
+      "section": "26",
+      "listed_as": "base:dish_pie_wheat_fruit",
+      "ids": [
+        "base:dish_pie_wheat_fruit"
+      ],
+      "name": "野果派",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "派：切、烤；2 份麦粉加 2 份野果；饱足 7；类别 谷物、蔬果",
+      "origin": "补充",
+      "phase": "later",
+      "attrs": {
+        "craft": "派",
+        "satiety": "7",
+        "groups": "谷物、蔬果"
+      }
+    },
+    {
+      "file": "content-supplement",
+      "section": "26",
+      "listed_as": "base:dish_pie_maize_pumpkin",
+      "ids": [
+        "base:dish_pie_maize_pumpkin"
+      ],
+      "name": "玉米南瓜派",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "派：切、烤；2 份玉米粉加 2 份南瓜；饱足 10；类别 谷物、蔬果",
+      "origin": "补充",
+      "phase": "later",
+      "attrs": {
+        "craft": "派",
+        "satiety": "10",
+        "groups": "谷物、蔬果"
+      }
+    },
+    {
+      "file": "content-supplement",
+      "section": "26",
+      "listed_as": "base:dish_sweet_berry",
+      "ids": [
+        "base:dish_sweet_berry"
+      ],
+      "name": "浆果蜜饯",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "糖点：煮；1 份糖加 1 份浆果；饱足 2；类别 蔬果",
+      "origin": "补充",
+      "phase": "later",
+      "attrs": {
+        "craft": "糖点",
+        "satiety": "2",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content-supplement",
+      "section": "26",
+      "listed_as": "base:dish_sweet_melon",
+      "ids": [
+        "base:dish_sweet_melon"
+      ],
+      "name": "甜瓜蜜饯",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "糖点：煮；1 份糖加 1 份甜瓜；饱足 2；类别 蔬果",
+      "origin": "补充",
+      "phase": "later",
+      "attrs": {
+        "craft": "糖点",
+        "satiety": "2",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content-supplement",
+      "section": "26",
+      "listed_as": "base:dish_sweet_pumpkin",
+      "ids": [
+        "base:dish_sweet_pumpkin"
+      ],
+      "name": "南瓜糖",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "糖点：煮；1 份糖加 1 份南瓜；饱足 3；类别 蔬果",
+      "origin": "补充",
+      "phase": "later",
+      "attrs": {
+        "craft": "糖点",
+        "satiety": "3",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content-supplement",
+      "section": "26",
+      "listed_as": "base:dish_sweet_fruit",
+      "ids": [
+        "base:dish_sweet_fruit"
+      ],
+      "name": "野果糖",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "糖点：煮；1 份糖加 1 份野果；饱足 2；类别 蔬果",
+      "origin": "补充",
+      "phase": "later",
+      "attrs": {
+        "craft": "糖点",
+        "satiety": "2",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content-supplement",
+      "section": "26",
+      "listed_as": "base:dish_steam_wheat",
+      "ids": [
+        "base:dish_steam_wheat"
+      ],
+      "name": "馒头",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "蒸点：蒸；2 份麦粉；饱足 4；类别 谷物",
+      "origin": "补充",
+      "phase": "later",
+      "attrs": {
+        "craft": "蒸点",
+        "satiety": "4",
+        "groups": "谷物"
+      }
+    },
+    {
+      "file": "content-supplement",
+      "section": "26",
+      "listed_as": "base:dish_steam_wheat_meat",
+      "ids": [
+        "base:dish_steam_wheat_meat"
+      ],
+      "name": "肉包",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "蒸点：切、蒸；2 份麦粉加 1 份肉；饱足 9；类别 谷物、肉蛋",
+      "origin": "补充",
+      "phase": "later",
+      "attrs": {
+        "craft": "蒸点",
+        "satiety": "9",
+        "groups": "谷物、肉蛋"
+      }
+    },
+    {
+      "file": "content-supplement",
+      "section": "26",
+      "listed_as": "base:dish_steam_rice_bean",
+      "ids": [
+        "base:dish_steam_rice_bean"
+      ],
+      "name": "豆沙团",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "蒸点：切、蒸；2 份稻米粉加 1 份豆；饱足 7；类别 谷物、蔬果",
+      "origin": "补充",
+      "phase": "later",
+      "attrs": {
+        "craft": "蒸点",
+        "satiety": "7",
+        "groups": "谷物、蔬果"
+      }
+    },
+    {
+      "file": "content-supplement",
+      "section": "26",
+      "listed_as": "base:dish_brew_honey",
+      "ids": [
+        "base:dish_brew_honey"
+      ],
+      "name": "蜜酒",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "酿：发酵；1 份蜂蜜加水；饱足 2；类别 无（计入饮食多样次数）",
+      "origin": "补充",
+      "phase": "later",
+      "attrs": {
+        "craft": "酿",
+        "satiety": "2",
+        "groups": "无（计入饮食多样次数）"
+      }
+    },
+    {
+      "file": "content-supplement",
+      "section": "26",
+      "listed_as": "base:dish_brew_berry",
+      "ids": [
+        "base:dish_brew_berry"
+      ],
+      "name": "果酒",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "酿：发酵；2 份浆果；饱足 2；类别 蔬果",
+      "origin": "补充",
+      "phase": "later",
+      "attrs": {
+        "craft": "酿",
+        "satiety": "2",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content-supplement",
+      "section": "26",
+      "listed_as": "base:dish_brew_barley",
+      "ids": [
+        "base:dish_brew_barley"
+      ],
+      "name": "麦酒",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "酿：发酵；2 份大麦整粒；饱足 4；类别 谷物",
+      "origin": "补充",
+      "phase": "later",
+      "attrs": {
+        "craft": "酿",
+        "satiety": "4",
+        "groups": "谷物"
+      }
+    },
+    {
+      "file": "content-supplement",
+      "section": "26",
+      "listed_as": "base:dish_fry_fish",
+      "ids": [
+        "base:dish_fry_fish"
+      ],
+      "name": "煎鱼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "煎：煎；1 份鲜鱼；饱足 2；类别 肉蛋",
+      "origin": "补充",
+      "phase": "later",
+      "attrs": {
+        "craft": "煎",
+        "satiety": "2",
+        "groups": "肉蛋"
+      }
+    },
+    {
+      "file": "content-supplement",
+      "section": "26",
+      "listed_as": "base:dish_fry_fish_tomato",
+      "ids": [
+        "base:dish_fry_fish_tomato"
+      ],
+      "name": "番茄煎鱼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "煎：煎；1 份鲜鱼加 1 份番茄；饱足 3；类别 肉蛋、蔬果",
+      "origin": "补充",
+      "phase": "later",
+      "attrs": {
+        "craft": "煎",
+        "satiety": "3",
+        "groups": "肉蛋、蔬果"
+      }
+    },
+    {
+      "file": "content-supplement",
+      "section": "27",
+      "listed_as": "base:trellis",
+      "ids": [
+        "base:trellis"
+      ],
+      "name": "棚架",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "纯装饰方块，摆在作物架旁，不影响杂交与产出",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "27",
+      "listed_as": "base:tool_basket",
+      "ids": [
+        "base:tool_basket"
+      ],
+      "name": "手提篮",
+      "kind": "item",
+      "class": "tool",
+      "tier": "0",
+      "role": "手持容器，12 格，只能装种子、食材与饲料；采摘时自动入篮；提议",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "28",
+      "listed_as": "base:atlas_cuisine",
+      "ids": [
+        "base:atlas_cuisine"
+      ],
+      "name": "食谱图鉴",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "数据项：玩家队伍首次做出某道菜时登记；与饮食多样性的“最近 12 次进食”无关，只提供收集进度与菜谱视图的“已做过”标记；提议",
+      "origin": "补充",
+      "phase": "later"
+    }
+  ]
+}

@@ -1,0 +1,1787 @@
+{
+  "catalog": "bio",
+  "batch": 3,
+  "sources": [
+    "docs/design/bio/content.md"
+  ],
+  "entries": [
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_stew_berry_meat",
+      "ids": [
+        "base:dish_stew_berry_meat"
+      ],
+      "name": "浆果炖肉",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "炖：切、煮；2 份浆果加 1 份肉；饱足 6；类别 蔬果、肉蛋",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "炖",
+        "satiety": "6",
+        "groups": "蔬果、肉蛋"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_stew_berry_egg",
+      "ids": [
+        "base:dish_stew_berry_egg"
+      ],
+      "name": "浆果炖鸡蛋",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "炖：切、煮；2 份浆果加 1 份鸡蛋；饱足 5；类别 蔬果、肉蛋",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "炖",
+        "satiety": "5",
+        "groups": "蔬果、肉蛋"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_stew_carrot_meat",
+      "ids": [
+        "base:dish_stew_carrot_meat"
+      ],
+      "name": "胡萝卜炖肉",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "炖：切、煮；2 份胡萝卜加 1 份肉；饱足 6；类别 蔬果、肉蛋",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "炖",
+        "satiety": "6",
+        "groups": "蔬果、肉蛋"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_stew_carrot_egg",
+      "ids": [
+        "base:dish_stew_carrot_egg"
+      ],
+      "name": "胡萝卜炖鸡蛋",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "炖：切、煮；2 份胡萝卜加 1 份鸡蛋；饱足 5；类别 蔬果、肉蛋",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "炖",
+        "satiety": "5",
+        "groups": "蔬果、肉蛋"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_stew_cabbage_meat",
+      "ids": [
+        "base:dish_stew_cabbage_meat"
+      ],
+      "name": "甘蓝炖肉",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "炖：切、煮；2 份甘蓝加 1 份肉；饱足 6；类别 蔬果、肉蛋",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "炖",
+        "satiety": "6",
+        "groups": "蔬果、肉蛋"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_stew_cabbage_egg",
+      "ids": [
+        "base:dish_stew_cabbage_egg"
+      ],
+      "name": "甘蓝炖鸡蛋",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "炖：切、煮；2 份甘蓝加 1 份鸡蛋；饱足 5；类别 蔬果、肉蛋",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "炖",
+        "satiety": "5",
+        "groups": "蔬果、肉蛋"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_stew_potato_meat",
+      "ids": [
+        "base:dish_stew_potato_meat"
+      ],
+      "name": "薯炖肉",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "炖：切、煮；2 份薯加 1 份肉；饱足 9；类别 蔬果、肉蛋",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "炖",
+        "satiety": "9",
+        "groups": "蔬果、肉蛋"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_stew_potato_egg",
+      "ids": [
+        "base:dish_stew_potato_egg"
+      ],
+      "name": "薯炖鸡蛋",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "炖：切、煮；2 份薯加 1 份鸡蛋；饱足 7；类别 蔬果、肉蛋",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "炖",
+        "satiety": "7",
+        "groups": "蔬果、肉蛋"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_stew_bean_meat",
+      "ids": [
+        "base:dish_stew_bean_meat"
+      ],
+      "name": "豆炖肉",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "炖：切、煮；2 份豆加 1 份肉；饱足 9；类别 蔬果、肉蛋",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "炖",
+        "satiety": "9",
+        "groups": "蔬果、肉蛋"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_stew_bean_egg",
+      "ids": [
+        "base:dish_stew_bean_egg"
+      ],
+      "name": "豆炖鸡蛋",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "炖：切、煮；2 份豆加 1 份鸡蛋；饱足 7；类别 蔬果、肉蛋",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "炖",
+        "satiety": "7",
+        "groups": "蔬果、肉蛋"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_stew_pumpkin_meat",
+      "ids": [
+        "base:dish_stew_pumpkin_meat"
+      ],
+      "name": "南瓜炖肉",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "炖：切、煮；2 份南瓜加 1 份肉；饱足 9；类别 蔬果、肉蛋",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "炖",
+        "satiety": "9",
+        "groups": "蔬果、肉蛋"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_stew_pumpkin_egg",
+      "ids": [
+        "base:dish_stew_pumpkin_egg"
+      ],
+      "name": "南瓜炖鸡蛋",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "炖：切、煮；2 份南瓜加 1 份鸡蛋；饱足 7；类别 蔬果、肉蛋",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "炖",
+        "satiety": "7",
+        "groups": "蔬果、肉蛋"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_stew_tomato_meat",
+      "ids": [
+        "base:dish_stew_tomato_meat"
+      ],
+      "name": "番茄炖肉",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "炖：切、煮；2 份番茄加 1 份肉；饱足 6；类别 蔬果、肉蛋",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "炖",
+        "satiety": "6",
+        "groups": "蔬果、肉蛋"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_stew_tomato_egg",
+      "ids": [
+        "base:dish_stew_tomato_egg"
+      ],
+      "name": "番茄炖鸡蛋",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "炖：切、煮；2 份番茄加 1 份鸡蛋；饱足 5；类别 蔬果、肉蛋",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "炖",
+        "satiety": "5",
+        "groups": "蔬果、肉蛋"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_stew_chili_meat",
+      "ids": [
+        "base:dish_stew_chili_meat"
+      ],
+      "name": "辣椒炖肉",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "炖：切、煮；2 份辣椒加 1 份肉；饱足 6；类别 蔬果、肉蛋",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "炖",
+        "satiety": "6",
+        "groups": "蔬果、肉蛋"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_stew_chili_egg",
+      "ids": [
+        "base:dish_stew_chili_egg"
+      ],
+      "name": "辣椒炖鸡蛋",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "炖：切、煮；2 份辣椒加 1 份鸡蛋；饱足 5；类别 蔬果、肉蛋",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "炖",
+        "satiety": "5",
+        "groups": "蔬果、肉蛋"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_stew_melon_meat",
+      "ids": [
+        "base:dish_stew_melon_meat"
+      ],
+      "name": "甜瓜炖肉",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "炖：切、煮；2 份甜瓜加 1 份肉；饱足 6；类别 蔬果、肉蛋",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "炖",
+        "satiety": "6",
+        "groups": "蔬果、肉蛋"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_stew_melon_egg",
+      "ids": [
+        "base:dish_stew_melon_egg"
+      ],
+      "name": "甜瓜炖鸡蛋",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "炖：切、煮；2 份甜瓜加 1 份鸡蛋；饱足 5；类别 蔬果、肉蛋",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "炖",
+        "satiety": "5",
+        "groups": "蔬果、肉蛋"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_fry_meat",
+      "ids": [
+        "base:dish_fry_meat"
+      ],
+      "name": "煎肉",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "煎：煎；1 份肉；饱足 3；类别 肉蛋",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "煎",
+        "satiety": "3",
+        "groups": "肉蛋"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_fry_egg",
+      "ids": [
+        "base:dish_fry_egg"
+      ],
+      "name": "煎鸡蛋",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "煎：煎；1 份鸡蛋；饱足 2；类别 肉蛋",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "煎",
+        "satiety": "2",
+        "groups": "肉蛋"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_fry_tomato_meat",
+      "ids": [
+        "base:dish_fry_tomato_meat"
+      ],
+      "name": "番茄煎肉",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "煎：煎；1 份肉加 1 份番茄；饱足 4；类别 肉蛋、蔬果",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "煎",
+        "satiety": "4",
+        "groups": "肉蛋、蔬果"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_fry_tomato_egg",
+      "ids": [
+        "base:dish_fry_tomato_egg"
+      ],
+      "name": "番茄煎鸡蛋",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "煎：煎；1 份鸡蛋加 1 份番茄；饱足 3；类别 肉蛋、蔬果",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "煎",
+        "satiety": "3",
+        "groups": "肉蛋、蔬果"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_fry_chili_meat",
+      "ids": [
+        "base:dish_fry_chili_meat"
+      ],
+      "name": "辣椒煎肉",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "煎：煎；1 份肉加 1 份辣椒；饱足 4；类别 肉蛋、蔬果",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "煎",
+        "satiety": "4",
+        "groups": "肉蛋、蔬果"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_fry_chili_egg",
+      "ids": [
+        "base:dish_fry_chili_egg"
+      ],
+      "name": "辣椒煎鸡蛋",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "煎：煎；1 份鸡蛋加 1 份辣椒；饱足 3；类别 肉蛋、蔬果",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "煎",
+        "satiety": "3",
+        "groups": "肉蛋、蔬果"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_fry_bean_meat",
+      "ids": [
+        "base:dish_fry_bean_meat"
+      ],
+      "name": "豆煎肉",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "煎：煎；1 份肉加 1 份豆；饱足 5；类别 肉蛋、蔬果",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "煎",
+        "satiety": "5",
+        "groups": "肉蛋、蔬果"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_fry_bean_egg",
+      "ids": [
+        "base:dish_fry_bean_egg"
+      ],
+      "name": "豆煎鸡蛋",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "煎：煎；1 份鸡蛋加 1 份豆；饱足 4；类别 肉蛋、蔬果",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "煎",
+        "satiety": "4",
+        "groups": "肉蛋、蔬果"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_fry_potato_meat",
+      "ids": [
+        "base:dish_fry_potato_meat"
+      ],
+      "name": "薯煎肉",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "煎：煎；1 份肉加 1 份薯；饱足 5；类别 肉蛋、蔬果",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "煎",
+        "satiety": "5",
+        "groups": "肉蛋、蔬果"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_fry_potato_egg",
+      "ids": [
+        "base:dish_fry_potato_egg"
+      ],
+      "name": "薯煎鸡蛋",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "煎：煎；1 份鸡蛋加 1 份薯；饱足 4；类别 肉蛋、蔬果",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "煎",
+        "satiety": "4",
+        "groups": "肉蛋、蔬果"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_bake_wheat",
+      "ids": [
+        "base:dish_bake_wheat"
+      ],
+      "name": "烤饼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饼：烤；2 份麦粉；饱足 4；类别 谷物",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "饼",
+        "satiety": "4",
+        "groups": "谷物"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_bake_wheat_berry",
+      "ids": [
+        "base:dish_bake_wheat_berry"
+      ],
+      "name": "浆果饼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饼：烤；2 份麦粉加 1 份浆果；饱足 5；类别 谷物、蔬果",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "饼",
+        "satiety": "5",
+        "groups": "谷物、蔬果"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_bake_wheat_pumpkin",
+      "ids": [
+        "base:dish_bake_wheat_pumpkin"
+      ],
+      "name": "南瓜饼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饼：烤；2 份麦粉加 1 份南瓜；饱足 6；类别 谷物、蔬果",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "饼",
+        "satiety": "6",
+        "groups": "谷物、蔬果"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_bake_wheat_carrot",
+      "ids": [
+        "base:dish_bake_wheat_carrot"
+      ],
+      "name": "胡萝卜饼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饼：烤；2 份麦粉加 1 份胡萝卜；饱足 5；类别 谷物、蔬果",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "饼",
+        "satiety": "5",
+        "groups": "谷物、蔬果"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_bake_wheat_milk",
+      "ids": [
+        "base:dish_bake_wheat_milk"
+      ],
+      "name": "鲜奶饼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饼：烤；2 份麦粉加 1 份鲜奶；饱足 6；类别 谷物、乳品",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "饼",
+        "satiety": "6",
+        "groups": "谷物、乳品"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_bake_wheat_egg",
+      "ids": [
+        "base:dish_bake_wheat_egg"
+      ],
+      "name": "鸡蛋饼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饼：烤；2 份麦粉加 1 份鸡蛋；饱足 6；类别 谷物、肉蛋",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "饼",
+        "satiety": "6",
+        "groups": "谷物、肉蛋"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_bake_rye",
+      "ids": [
+        "base:dish_bake_rye"
+      ],
+      "name": "黑麦烤饼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饼：烤；2 份黑麦粉；饱足 4；类别 谷物",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "饼",
+        "satiety": "4",
+        "groups": "谷物"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_bake_rye_berry",
+      "ids": [
+        "base:dish_bake_rye_berry"
+      ],
+      "name": "黑麦浆果饼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饼：烤；2 份黑麦粉加 1 份浆果；饱足 5；类别 谷物、蔬果",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "饼",
+        "satiety": "5",
+        "groups": "谷物、蔬果"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_bake_rye_pumpkin",
+      "ids": [
+        "base:dish_bake_rye_pumpkin"
+      ],
+      "name": "黑麦南瓜饼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饼：烤；2 份黑麦粉加 1 份南瓜；饱足 6；类别 谷物、蔬果",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "饼",
+        "satiety": "6",
+        "groups": "谷物、蔬果"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_bake_rye_carrot",
+      "ids": [
+        "base:dish_bake_rye_carrot"
+      ],
+      "name": "黑麦胡萝卜饼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饼：烤；2 份黑麦粉加 1 份胡萝卜；饱足 5；类别 谷物、蔬果",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "饼",
+        "satiety": "5",
+        "groups": "谷物、蔬果"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_bake_rye_milk",
+      "ids": [
+        "base:dish_bake_rye_milk"
+      ],
+      "name": "黑麦鲜奶饼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饼：烤；2 份黑麦粉加 1 份鲜奶；饱足 6；类别 谷物、乳品",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "饼",
+        "satiety": "6",
+        "groups": "谷物、乳品"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_bake_rye_egg",
+      "ids": [
+        "base:dish_bake_rye_egg"
+      ],
+      "name": "黑麦鸡蛋饼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饼：烤；2 份黑麦粉加 1 份鸡蛋；饱足 6；类别 谷物、肉蛋",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "饼",
+        "satiety": "6",
+        "groups": "谷物、肉蛋"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_bake_rice",
+      "ids": [
+        "base:dish_bake_rice"
+      ],
+      "name": "稻米烤饼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饼：烤；2 份稻米粉；饱足 4；类别 谷物",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "饼",
+        "satiety": "4",
+        "groups": "谷物"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_bake_rice_berry",
+      "ids": [
+        "base:dish_bake_rice_berry"
+      ],
+      "name": "稻米浆果饼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饼：烤；2 份稻米粉加 1 份浆果；饱足 5；类别 谷物、蔬果",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "饼",
+        "satiety": "5",
+        "groups": "谷物、蔬果"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_bake_rice_pumpkin",
+      "ids": [
+        "base:dish_bake_rice_pumpkin"
+      ],
+      "name": "稻米南瓜饼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饼：烤；2 份稻米粉加 1 份南瓜；饱足 6；类别 谷物、蔬果",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "饼",
+        "satiety": "6",
+        "groups": "谷物、蔬果"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_bake_rice_carrot",
+      "ids": [
+        "base:dish_bake_rice_carrot"
+      ],
+      "name": "稻米胡萝卜饼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饼：烤；2 份稻米粉加 1 份胡萝卜；饱足 5；类别 谷物、蔬果",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "饼",
+        "satiety": "5",
+        "groups": "谷物、蔬果"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_bake_rice_milk",
+      "ids": [
+        "base:dish_bake_rice_milk"
+      ],
+      "name": "稻米鲜奶饼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饼：烤；2 份稻米粉加 1 份鲜奶；饱足 6；类别 谷物、乳品",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "饼",
+        "satiety": "6",
+        "groups": "谷物、乳品"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_bake_rice_egg",
+      "ids": [
+        "base:dish_bake_rice_egg"
+      ],
+      "name": "稻米鸡蛋饼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饼：烤；2 份稻米粉加 1 份鸡蛋；饱足 6；类别 谷物、肉蛋",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "饼",
+        "satiety": "6",
+        "groups": "谷物、肉蛋"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_bake_maize",
+      "ids": [
+        "base:dish_bake_maize"
+      ],
+      "name": "玉米烤饼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饼：烤；2 份玉米粉；饱足 4；类别 谷物",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "饼",
+        "satiety": "4",
+        "groups": "谷物"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_bake_maize_berry",
+      "ids": [
+        "base:dish_bake_maize_berry"
+      ],
+      "name": "玉米浆果饼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饼：烤；2 份玉米粉加 1 份浆果；饱足 5；类别 谷物、蔬果",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "饼",
+        "satiety": "5",
+        "groups": "谷物、蔬果"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_bake_maize_pumpkin",
+      "ids": [
+        "base:dish_bake_maize_pumpkin"
+      ],
+      "name": "玉米南瓜饼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饼：烤；2 份玉米粉加 1 份南瓜；饱足 6；类别 谷物、蔬果",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "饼",
+        "satiety": "6",
+        "groups": "谷物、蔬果"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_bake_maize_carrot",
+      "ids": [
+        "base:dish_bake_maize_carrot"
+      ],
+      "name": "玉米胡萝卜饼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饼：烤；2 份玉米粉加 1 份胡萝卜；饱足 5；类别 谷物、蔬果",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "饼",
+        "satiety": "5",
+        "groups": "谷物、蔬果"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_bake_maize_milk",
+      "ids": [
+        "base:dish_bake_maize_milk"
+      ],
+      "name": "玉米鲜奶饼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饼：烤；2 份玉米粉加 1 份鲜奶；饱足 6；类别 谷物、乳品",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "饼",
+        "satiety": "6",
+        "groups": "谷物、乳品"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_bake_maize_egg",
+      "ids": [
+        "base:dish_bake_maize_egg"
+      ],
+      "name": "玉米鸡蛋饼",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饼：烤；2 份玉米粉加 1 份鸡蛋；饱足 6；类别 谷物、肉蛋",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "饼",
+        "satiety": "6",
+        "groups": "谷物、肉蛋"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_drink_berry",
+      "ids": [
+        "base:dish_drink_berry"
+      ],
+      "name": "浆果饮",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饮：榨；2 份浆果；饱足 2；类别 蔬果",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "饮",
+        "satiety": "2",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_drink_berry_milk",
+      "ids": [
+        "base:dish_drink_berry_milk"
+      ],
+      "name": "浆果奶饮",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饮：榨；2 份浆果加 1 份鲜奶；饱足 4；类别 蔬果、乳品",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "饮",
+        "satiety": "4",
+        "groups": "蔬果、乳品"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_drink_melon",
+      "ids": [
+        "base:dish_drink_melon"
+      ],
+      "name": "甜瓜饮",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饮：榨；2 份甜瓜；饱足 2；类别 蔬果",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "饮",
+        "satiety": "2",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_drink_melon_milk",
+      "ids": [
+        "base:dish_drink_melon_milk"
+      ],
+      "name": "甜瓜奶饮",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饮：榨；2 份甜瓜加 1 份鲜奶；饱足 4；类别 蔬果、乳品",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "饮",
+        "satiety": "4",
+        "groups": "蔬果、乳品"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_drink_tomato",
+      "ids": [
+        "base:dish_drink_tomato"
+      ],
+      "name": "番茄饮",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饮：榨；2 份番茄；饱足 2；类别 蔬果",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "饮",
+        "satiety": "2",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_drink_tomato_milk",
+      "ids": [
+        "base:dish_drink_tomato_milk"
+      ],
+      "name": "番茄奶饮",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饮：榨；2 份番茄加 1 份鲜奶；饱足 4；类别 蔬果、乳品",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "饮",
+        "satiety": "4",
+        "groups": "蔬果、乳品"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_drink_carrot",
+      "ids": [
+        "base:dish_drink_carrot"
+      ],
+      "name": "胡萝卜饮",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饮：榨；2 份胡萝卜；饱足 2；类别 蔬果",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "饮",
+        "satiety": "2",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_drink_carrot_milk",
+      "ids": [
+        "base:dish_drink_carrot_milk"
+      ],
+      "name": "胡萝卜奶饮",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饮：榨；2 份胡萝卜加 1 份鲜奶；饱足 4；类别 蔬果、乳品",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "饮",
+        "satiety": "4",
+        "groups": "蔬果、乳品"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_drink_pumpkin",
+      "ids": [
+        "base:dish_drink_pumpkin"
+      ],
+      "name": "南瓜饮",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饮：榨；2 份南瓜；饱足 4；类别 蔬果",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "饮",
+        "satiety": "4",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_drink_pumpkin_milk",
+      "ids": [
+        "base:dish_drink_pumpkin_milk"
+      ],
+      "name": "南瓜奶饮",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "饮：榨；2 份南瓜加 1 份鲜奶；饱足 6；类别 蔬果、乳品",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "饮",
+        "satiety": "6",
+        "groups": "蔬果、乳品"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_paste_berry",
+      "ids": [
+        "base:dish_paste_berry"
+      ],
+      "name": "浆果酱",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "酱：切、发酵；2 份浆果；饱足 2；类别 蔬果",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "酱",
+        "satiety": "2",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_paste_tomato",
+      "ids": [
+        "base:dish_paste_tomato"
+      ],
+      "name": "番茄酱",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "酱：切、发酵；2 份番茄；饱足 2；类别 蔬果",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "酱",
+        "satiety": "2",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_paste_chili",
+      "ids": [
+        "base:dish_paste_chili"
+      ],
+      "name": "辣椒酱",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "酱：切、发酵；2 份辣椒；饱足 2；类别 蔬果",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "酱",
+        "satiety": "2",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_paste_carrot",
+      "ids": [
+        "base:dish_paste_carrot"
+      ],
+      "name": "胡萝卜酱",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "酱：切、发酵；2 份胡萝卜；饱足 2；类别 蔬果",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "酱",
+        "satiety": "2",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_paste_cabbage",
+      "ids": [
+        "base:dish_paste_cabbage"
+      ],
+      "name": "甘蓝酱",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "酱：切、发酵；2 份甘蓝；饱足 2；类别 蔬果",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "酱",
+        "satiety": "2",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_paste_pumpkin",
+      "ids": [
+        "base:dish_paste_pumpkin"
+      ],
+      "name": "南瓜酱",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "酱：切、发酵；2 份南瓜；饱足 5；类别 蔬果",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "酱",
+        "satiety": "5",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_paste_melon",
+      "ids": [
+        "base:dish_paste_melon"
+      ],
+      "name": "甜瓜酱",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "酱：切、发酵；2 份甜瓜；饱足 2；类别 蔬果",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "酱",
+        "satiety": "2",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content",
+      "section": "15",
+      "listed_as": "base:dish_paste_bean",
+      "ids": [
+        "base:dish_paste_bean"
+      ],
+      "name": "豆酱",
+      "kind": "item",
+      "class": "dish",
+      "tier": "0",
+      "role": "酱：切、发酵；2 份豆；饱足 5；类别 蔬果",
+      "origin": "garden-and-dishes",
+      "phase": "first",
+      "attrs": {
+        "craft": "酱",
+        "satiety": "5",
+        "groups": "蔬果"
+      }
+    },
+    {
+      "file": "content",
+      "section": "16",
+      "listed_as": "base:honey",
+      "ids": [
+        "base:honey"
+      ],
+      "name": "蜂蜜",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "蜂巢加工所得，鉴定台与培养箱的耗材，发酵原料",
+      "origin": "breeding-genome",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "16",
+      "listed_as": "base:beeswax",
+      "ids": [
+        "base:beeswax"
+      ],
+      "name": "蜂蜡",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "蜂巢加工所得，早期密封、绝缘涂层与载体液原料",
+      "origin": "breeding-genome、genetics-lab",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "16",
+      "listed_as": "base:propolis",
+      "ids": [
+        "base:propolis"
+      ],
+      "name": "蜂胶",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "花蜜蜂巢产出，早期胶粘剂的生物来源",
+      "origin": "breeding-genome",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "16",
+      "listed_as": "base:fiber",
+      "ids": [
+        "base:fiber"
+      ],
+      "name": "纤维",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "纤维草所得，3 份编成 1 份绳",
+      "origin": "wild-flora",
+      "phase": "first",
+      "existing": [
+        "base:fiber"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "16",
+      "listed_as": "base:rope",
+      "ids": [
+        "base:rope"
+      ],
+      "name": "绳",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "由纤维编成，早期工具绑扎与第一台过滤装置",
+      "origin": "wild-flora",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "16",
+      "listed_as": "base:resin",
+      "ids": [
+        "base:resin"
+      ],
+      "name": "树脂",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "树脂藤或树脂树所得，熔炉熬成胶",
+      "origin": "wild-flora",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "16",
+      "listed_as": "base:glue",
+      "ids": [
+        "base:glue"
+      ],
+      "name": "胶",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "由树脂熬成，早期密封与绝缘涂层，控制板可选原料",
+      "origin": "wild-flora",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "16",
+      "listed_as": "base:fertilizer",
+      "ids": [
+        "base:fertilizer"
+      ],
+      "name": "肥料",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "堆肥桶或工业路线所得；1/4 份加 25 点养分",
+      "origin": "crop-crossing",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "16",
+      "listed_as": "base:biomass",
+      "ids": [
+        "base:biomass"
+      ],
+      "name": "生物质",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "作物残渣与饲养栏废料，堆肥、发酵的通用原料",
+      "origin": "culture-vat",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "16",
+      "listed_as": "base:fruit_puree",
+      "ids": [
+        "base:fruit_puree"
+      ],
+      "name": "果泥",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "浆果等压榨而成，培养箱与酵母的原料",
+      "origin": "culture-vat",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "16",
+      "listed_as": "base:fluid_honey",
+      "ids": [
+        "base:fluid_honey"
+      ],
+      "name": "蜂蜜液",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "0",
+      "role": "蜂蜜的流体形态，管道与罐体用",
+      "origin": "culture-vat",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "16",
+      "listed_as": "base:fluid_ethanol",
+      "ids": [
+        "base:fluid_ethanol"
+      ],
+      "name": "乙醇",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "2",
+      "role": "酵母发酵产出的流体",
+      "origin": "culture-vat",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "16",
+      "listed_as": "base:fluid_extract",
+      "ids": [
+        "base:fluid_extract"
+      ],
+      "name": "提取液",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "2",
+      "role": "酶菌转化蜂蜜而成，取样台耗材",
+      "origin": "genetics-lab",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "16",
+      "listed_as": "base:fluid_vector",
+      "ids": [
+        "base:fluid_vector"
+      ],
+      "name": "载体液",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "2",
+      "role": "蜂蜡与提取液各 1/2 份调配而成，注入台耗材",
+      "origin": "genetics-lab",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "16",
+      "listed_as": "base:acclimation_temp",
+      "ids": [
+        "base:acclimation_temp"
+      ],
+      "name": "耐温驯化剂",
+      "kind": "item",
+      "class": "supply",
+      "tier": "3",
+      "role": "驯化舱耗材，提高耐温容差一档",
+      "origin": "genetics-lab",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "16",
+      "listed_as": "base:acclimation_humid",
+      "ids": [
+        "base:acclimation_humid"
+      ],
+      "name": "耐湿驯化剂",
+      "kind": "item",
+      "class": "supply",
+      "tier": "3",
+      "role": "驯化舱耗材，提高耐湿容差一档",
+      "origin": "genetics-lab",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "16",
+      "listed_as": "base:mutagen",
+      "ids": [
+        "base:mutagen"
+      ],
+      "name": "诱变剂",
+      "kind": "item",
+      "class": "supply",
+      "tier": "4",
+      "role": "由尾砂中分离出的痕量矿物与提取液调配，诱变舱耗材",
+      "origin": "gene-industry",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "16",
+      "listed_as": "base:culture_medium",
+      "ids": [
+        "base:culture_medium"
+      ],
+      "name": "培养基",
+      "kind": "item",
+      "class": "supply",
+      "tier": "3",
+      "role": "培养菌转化生物质所得，培育槽与模拟舱耗材",
+      "origin": "culture-vat、gene-industry",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "16",
+      "listed_as": "base:fluid_spent_medium",
+      "ids": [
+        "base:fluid_spent_medium"
+      ],
+      "name": "废培养液",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "5",
+      "role": "培育槽副产物，每次 1/4 份，需预留输出空间",
+      "origin": "gene-industry",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "16",
+      "listed_as": "base:leach_residue",
+      "ids": [
+        "base:leach_residue"
+      ],
+      "name": "浸出渣",
+      "kind": "item",
+      "class": "supply",
+      "tier": "3",
+      "role": "生物浸出的副产物，含伴生与痕量，1 份含两者各 60 微份",
+      "origin": "culture-vat",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "17",
+      "listed_as": "base:tool_scraper",
+      "ids": [
+        "base:tool_scraper"
+      ],
+      "name": "刮刀",
+      "kind": "item",
+      "class": "tool",
+      "tier": "0",
+      "role": "从树脂藤和树脂树取树脂",
+      "origin": "wild-flora",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "17",
+      "listed_as": "base:tool_transplant_spade",
+      "ids": [
+        "base:tool_transplant_spade"
+      ],
+      "name": "移栽铲",
+      "kind": "item",
+      "class": "tool",
+      "tier": "0",
+      "role": "把浆果丛、纤维草挖成种子袋带回基地；补充项",
+      "origin": "wild-flora",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "17",
+      "listed_as": "base:tool_sickle",
+      "ids": [
+        "base:tool_sickle"
+      ],
+      "name": "镰刀",
+      "kind": "item",
+      "class": "tool",
+      "tier": "0",
+      "role": "割纤维草、收草料；补充项",
+      "origin": "wild-flora",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "17",
+      "listed_as": "base:tool_sampling_needle",
+      "ids": [
+        "base:tool_sampling_needle"
+      ],
+      "name": "采样针",
+      "kind": "item",
+      "class": "tool",
+      "tier": "2",
+      "role": "对活的生物取得生物档案，不伤害对象",
+      "origin": "creature-yield",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "17",
+      "listed_as": "base:tool_genome_scanner",
+      "ids": [
+        "base:tool_genome_scanner"
+      ],
+      "name": "性状读取器",
+      "kind": "item",
+      "class": "tool",
+      "tier": "0",
+      "role": "手持：读取种子袋、蜂群与树苗的表现与已鉴定等位；可选的便利项，待确认",
+      "origin": "breeding-readout",
+      "phase": "first"
+    }
+  ]
+}

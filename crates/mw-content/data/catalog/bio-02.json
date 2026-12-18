@@ -1,0 +1,1254 @@
+{
+  "catalog": "bio",
+  "batch": 2,
+  "sources": [
+    "docs/design/bio/content.md"
+  ],
+  "entries": [
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:crop_stick",
+      "ids": [
+        "base:crop_stick"
+      ],
+      "name": "作物架（单）",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "木杆架，种一株作物；已有作物时开始阶段计时",
+      "origin": "crop-crossing",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:crop_stick_double",
+      "ids": [
+        "base:crop_stick_double"
+      ],
+      "name": "作物架（双）",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "留空用于杂交；相邻至少 2 株成熟作物时每 30 秒检查一次杂交",
+      "origin": "crop-crossing",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:farmland",
+      "ids": [
+        "base:farmland"
+      ],
+      "name": "农田",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "带养分库存（上限 100 点）的耕地；4 格内有水源才算湿润",
+      "origin": "crop-crossing",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:tender_t1",
+      "ids": [
+        "base:tender_t1"
+      ],
+      "name": "照料器",
+      "kind": "block",
+      "class": "machine",
+      "tier": "1",
+      "role": "半径 4 格内补水补肥，从相连储罐和箱子取料，养分低于 25 时补 1/4 份肥料；功率每秒 2",
+      "origin": "crop-crossing",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:composter",
+      "ids": [
+        "base:composter"
+      ],
+      "name": "堆肥桶",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "把生物质转成肥料的手工容器；设计篇隐含但未写明的肥料来源，补充项",
+      "origin": "crop-crossing",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:farm_manager_t2",
+      "ids": [
+        "base:farm_manager_t2"
+      ],
+      "name": "农场管理器",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2",
+      "role": "配合边框组成 5 至 15 格边长的矩形农区，自动补种与收获，消耗肥料与水",
+      "origin": "breeding-genome",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:farm_frame",
+      "ids": [
+        "base:farm_frame"
+      ],
+      "name": "农区边框",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2",
+      "role": "划定农场管理器的农区边界",
+      "origin": "breeding-genome",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:climate_hood_temp_up_t2",
+      "ids": [
+        "base:climate_hood_temp_up_t2"
+      ],
+      "name": "升温罩",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2",
+      "role": "把范围内温度带整体上调一档；补充项，设计篇只提到“气候调节设备”",
+      "origin": "breeding-genome",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:climate_hood_temp_down_t2",
+      "ids": [
+        "base:climate_hood_temp_down_t2"
+      ],
+      "name": "降温罩",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2",
+      "role": "把范围内温度带整体下调一档",
+      "origin": "breeding-genome",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:climate_hood_humid_up_t2",
+      "ids": [
+        "base:climate_hood_humid_up_t2"
+      ],
+      "name": "增湿罩",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2",
+      "role": "把范围内湿度带上调一档",
+      "origin": "breeding-genome",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:climate_hood_humid_down_t2",
+      "ids": [
+        "base:climate_hood_humid_down_t2"
+      ],
+      "name": "减湿罩",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2",
+      "role": "把范围内湿度带下调一档",
+      "origin": "breeding-genome",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:climate_probe",
+      "ids": [
+        "base:climate_probe"
+      ],
+      "name": "气候探针",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "手持方块：显示所在格的温度带与湿度带，供判断环境窗口；补充项",
+      "origin": "breeding-readout",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "8",
+      "listed_as": "base:greenhouse_t3",
+      "ids": [
+        "base:greenhouse_t3"
+      ],
+      "name": "温室控制器（一级）",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "温室阵列的控制器，支持 8 个种植槽，基础功率每秒 32",
+      "origin": "greenhouse-array",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "8",
+      "listed_as": "base:greenhouse_t4",
+      "ids": [
+        "base:greenhouse_t4"
+      ],
+      "name": "温室控制器（二级）",
+      "kind": "block",
+      "class": "structure",
+      "tier": "4",
+      "role": "支持 32 个种植槽，气候平移最多两档",
+      "origin": "greenhouse-array",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "8",
+      "listed_as": "base:greenhouse_shell",
+      "ids": [
+        "base:greenhouse_shell"
+      ],
+      "name": "温室外壳",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "玻璃外壳方块，与控制器围成结构；等级由控制器决定",
+      "origin": "greenhouse-array",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "8",
+      "listed_as": "base:greenhouse_slot",
+      "ids": [
+        "base:greenhouse_slot"
+      ],
+      "name": "种植槽",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "每槽一种作物，最多 64 株，性状必须相同；有作物时另加每秒 2 功率",
+      "origin": "greenhouse-array",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "8",
+      "listed_as": "base:greenhouse_port_item",
+      "ids": [
+        "base:greenhouse_port_item"
+      ],
+      "name": "温室物品口",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "输入种子、肥料，输出收获物",
+      "origin": "greenhouse-array",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "8",
+      "listed_as": "base:greenhouse_port_fluid",
+      "ids": [
+        "base:greenhouse_port_fluid"
+      ],
+      "name": "温室流体口",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "输入水（每株每阶段 10 微份）",
+      "origin": "greenhouse-array",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "8",
+      "listed_as": "base:greenhouse_port_power",
+      "ids": [
+        "base:greenhouse_port_power"
+      ],
+      "name": "温室能量口",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "能量输入面，遵守供电等级与过压隔离",
+      "origin": "greenhouse-array",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "8",
+      "listed_as": "base:greenhouse_climate_module_t3",
+      "ids": [
+        "base:greenhouse_climate_module_t3"
+      ],
+      "name": "温室气候模块（一级）",
+      "kind": "item",
+      "class": "module",
+      "tier": "3",
+      "role": "温度或湿度平移一档，每档功率每秒 8",
+      "origin": "greenhouse-array",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "8",
+      "listed_as": "base:greenhouse_climate_module_t4",
+      "ids": [
+        "base:greenhouse_climate_module_t4"
+      ],
+      "name": "温室气候模块（二级）",
+      "kind": "item",
+      "class": "module",
+      "tier": "4",
+      "role": "平移至多两档，每档功率每秒 8",
+      "origin": "greenhouse-array",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:apiary_wood",
+      "ids": [
+        "base:apiary_wood"
+      ],
+      "name": "木制蜂箱",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "放入一只母蜂和一只雄蜂成为蜂王，周期 20 秒；手工设备",
+      "origin": "breeding-genome",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:apiary_industrial_t3",
+      "ids": [
+        "base:apiary_industrial_t3"
+      ],
+      "name": "工业蜂场",
+      "kind": "block",
+      "class": "machine",
+      "tier": "3",
+      "role": "一台等于一个蜂箱，4 个模块位，基础功率每秒 8",
+      "origin": "gene-industry",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:apiary_module_yield",
+      "ids": [
+        "base:apiary_module_yield"
+      ],
+      "name": "蜂场增产模块",
+      "kind": "item",
+      "class": "module",
+      "tier": "3",
+      "role": "产出加成 +40，追加功率每秒 8，上限 3 个",
+      "origin": "gene-industry",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:apiary_module_life",
+      "ids": [
+        "base:apiary_module_life"
+      ],
+      "name": "蜂场延寿模块",
+      "kind": "item",
+      "class": "module",
+      "tier": "3",
+      "role": "寿命 ×2，追加功率每秒 4，上限 1 个",
+      "origin": "gene-industry",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:apiary_module_temp",
+      "ids": [
+        "base:apiary_module_temp"
+      ],
+      "name": "蜂场调温模块",
+      "kind": "item",
+      "class": "module",
+      "tier": "3",
+      "role": "温度带平移一档，追加功率每秒 6，与调湿合计上限 2 个",
+      "origin": "gene-industry",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:apiary_module_humid",
+      "ids": [
+        "base:apiary_module_humid"
+      ],
+      "name": "蜂场调湿模块",
+      "kind": "item",
+      "class": "module",
+      "tier": "3",
+      "role": "湿度带平移一档，追加功率每秒 6",
+      "origin": "gene-industry",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:apiary_module_loop",
+      "ids": [
+        "base:apiary_module_loop"
+      ],
+      "name": "蜂场循环模块",
+      "kind": "item",
+      "class": "module",
+      "tier": "3",
+      "role": "寿命归零后留下 1 只母蜂和第 1 只雄蜂立即开始下一代，追加功率每秒 2，上限 1 个",
+      "origin": "gene-industry",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:identify_bench",
+      "ids": [
+        "base:identify_bench"
+      ],
+      "name": "鉴定台",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "手动设备：消耗 1/4 份蜂蜜，把个体的另一份等位永久记在个体上",
+      "origin": "breeding-genome、breeding-readout",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:centrifuge_t1",
+      "ids": [
+        "base:centrifuge_t1"
+      ],
+      "name": "离心机",
+      "kind": "block",
+      "class": "machine",
+      "tier": "1",
+      "role": "把蜂巢分离为蜂蜜、蜂蜡、蜂胶与品种特产；设计篇提及但未定义，补充项",
+      "origin": "breeding-genome",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:sampler_t2",
+      "ids": [
+        "base:sampler_t2"
+      ],
+      "name": "取样台",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2",
+      "role": "消耗个体与 1 份提取液，30 秒取出所选基因位的表现等位；必定成功",
+      "origin": "genetics-lab",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:gene_bank_t2",
+      "ids": [
+        "base:gene_bank_t2"
+      ],
+      "name": "基因库终端",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2",
+      "role": "登记样本；按“对象类别×基因位×等位”记录，属于玩家队伍，兼作图鉴",
+      "origin": "genetics-lab、breeding-readout",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:injector_t2",
+      "ids": [
+        "base:injector_t2"
+      ],
+      "name": "注入台",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2",
+      "role": "消耗 1/2 份载体液，60 秒把目标基因位两份等位改为所选已登记等位",
+      "origin": "genetics-lab",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:acclimator_t3",
+      "ids": [
+        "base:acclimator_t3"
+      ],
+      "name": "驯化舱",
+      "kind": "block",
+      "class": "machine",
+      "tier": "3",
+      "role": "每 10 分钟消耗 1 份驯化剂，四次后耐温或耐湿容差加一档，上限 2",
+      "origin": "genetics-lab",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:mutagen_chamber_t4",
+      "ids": [
+        "base:mutagen_chamber_t4"
+      ],
+      "name": "定向诱变舱",
+      "kind": "block",
+      "class": "machine",
+      "tier": "4",
+      "role": "放入母蜂、雄蜂与 1 份诱变剂，120 秒必定突变；功率每秒 64",
+      "origin": "gene-industry",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:template_writer_t4",
+      "ids": [
+        "base:template_writer_t4"
+      ],
+      "name": "模板刻录台",
+      "kind": "block",
+      "class": "machine",
+      "tier": "4",
+      "role": "按基因库已登记等位逐位选定，写入数据卡成为品系模板",
+      "origin": "gene-industry",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:growth_vat_t5",
+      "ids": [
+        "base:growth_vat_t5"
+      ],
+      "name": "培育槽",
+      "kind": "block",
+      "class": "machine",
+      "tier": "5",
+      "role": "放入品系模板与 3 份培养基，200 秒产出一只纯合个体；功率每秒 200，副产废培养液",
+      "origin": "gene-industry",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:strain_template",
+      "ids": [
+        "base:strain_template"
+      ],
+      "name": "品系模板",
+      "kind": "item",
+      "class": "record",
+      "tier": "4",
+      "role": "写好的数据卡：每个基因位一条已登记等位；培育槽用，不消耗",
+      "origin": "gene-industry",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:data_card",
+      "ids": [
+        "base:data_card"
+      ],
+      "name": "数据卡",
+      "kind": "item",
+      "class": "record",
+      "tier": "2",
+      "role": "通用数据载体，与研究和配方解锁共用；空卡可存模板",
+      "origin": "gene-industry",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:mixer_t1",
+      "ids": [
+        "base:mixer_t1"
+      ],
+      "name": "搅拌机",
+      "kind": "block",
+      "class": "machine",
+      "tier": "1",
+      "role": "按比例调配液体，例如载体液；属工业类通用设备，此处只登记用途",
+      "origin": "genetics-lab",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "11",
+      "listed_as": "base:ferment_vat",
+      "ids": [
+        "base:ferment_vat"
+      ],
+      "name": "发酵缸",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "手工设备：加工菌种配方，时长为培养罐 4 倍，温度取区域气候，无菌群倍率",
+      "origin": "culture-vat",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "11",
+      "listed_as": "base:incubator_t2",
+      "ids": [
+        "base:incubator_t2"
+      ],
+      "name": "培养箱",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2",
+      "role": "1 份果泥加 1/4 份蜂蜜，10 分钟得一管所选菌种",
+      "origin": "culture-vat",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "11",
+      "listed_as": "base:culture_vat_t3",
+      "ids": [
+        "base:culture_vat_t3"
+      ],
+      "name": "培养罐控制器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "培养罐的控制器，一个菌种位，基础功率每秒 16，可设目标温度带",
+      "origin": "culture-vat",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "11",
+      "listed_as": "base:culture_vat_shell",
+      "ids": [
+        "base:culture_vat_shell"
+      ],
+      "name": "培养罐外壳",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "罐体外壳方块，决定罐体规格",
+      "origin": "culture-vat",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "11",
+      "listed_as": "base:culture_vat_port_fluid",
+      "ids": [
+        "base:culture_vat_port_fluid"
+      ],
+      "name": "培养罐流体口",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "输入水、果泥、蜂蜜、尾砂浆等，输出乙醇、提取液等",
+      "origin": "culture-vat",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "11",
+      "listed_as": "base:culture_vat_port_item",
+      "ids": [
+        "base:culture_vat_port_item"
+      ],
+      "name": "培养罐物品口",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "输入尾砂、生物质，输出碎粉、浸出渣",
+      "origin": "culture-vat",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "11",
+      "listed_as": "base:culture_vat_port_power",
+      "ids": [
+        "base:culture_vat_port_power"
+      ],
+      "name": "培养罐能量口",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "能量输入面",
+      "origin": "culture-vat",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "11",
+      "listed_as": "base:strain_yeast",
+      "ids": [
+        "base:strain_yeast"
+      ],
+      "name": "酵母菌种",
+      "kind": "item",
+      "class": "strain",
+      "tier": "2",
+      "role": "最适温度暖：果泥发酵成乙醇；不消耗，放入菌种位",
+      "origin": "culture-vat",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "11",
+      "listed_as": "base:strain_enzyme",
+      "ids": [
+        "base:strain_enzyme"
+      ],
+      "name": "酶菌菌种",
+      "kind": "item",
+      "class": "strain",
+      "tier": "2",
+      "role": "最适温度温：蜂蜜转成提取液",
+      "origin": "culture-vat",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "11",
+      "listed_as": "base:strain_culture",
+      "ids": [
+        "base:strain_culture"
+      ],
+      "name": "培养菌菌种",
+      "kind": "item",
+      "class": "strain",
+      "tier": "2",
+      "role": "最适温度温：生物质转成培养基",
+      "origin": "culture-vat",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "11",
+      "listed_as": "base:strain_leach",
+      "ids": [
+        "base:strain_leach"
+      ],
+      "name": "浸出菌菌种",
+      "kind": "item",
+      "class": "strain",
+      "tier": "2",
+      "role": "最适温度暖：从尾砂浸出主金属，产浸出渣",
+      "origin": "culture-vat",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "12",
+      "listed_as": "base:trough",
+      "ids": [
+        "base:trough"
+      ],
+      "name": "饲槽",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "放入围栏区域即成饲养栏；周期开头扣饲料，不足则该个体暂停",
+      "origin": "creature-yield",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "12",
+      "listed_as": "base:pen_fence",
+      "ids": [
+        "base:pen_fence"
+      ],
+      "name": "围栏",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "圈出饲养栏范围；每 4 格地面最多 1 只成年个体",
+      "origin": "creature-yield",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "12",
+      "listed_as": "base:feeder_t1",
+      "ids": [
+        "base:feeder_t1"
+      ],
+      "name": "饲料机",
+      "kind": "block",
+      "class": "machine",
+      "tier": "1",
+      "role": "自动向饲槽补料",
+      "origin": "creature-yield",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "12",
+      "listed_as": "base:collector_t1",
+      "ids": [
+        "base:collector_t1"
+      ],
+      "name": "产物收集器",
+      "kind": "block",
+      "class": "machine",
+      "tier": "1",
+      "role": "把饲养栏产物送入物流",
+      "origin": "creature-yield",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "12",
+      "listed_as": "base:animal_dairy",
+      "ids": [
+        "base:animal_dairy"
+      ],
+      "name": "乳畜",
+      "kind": "entity",
+      "class": "livestock",
+      "tier": "0",
+      "role": "实体类型：5 分钟周期，吃 1 份草料，产鲜奶 1,000 千分件",
+      "origin": "creature-yield",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "12",
+      "listed_as": "base:animal_fleece",
+      "ids": [
+        "base:animal_fleece"
+      ],
+      "name": "绒畜",
+      "kind": "entity",
+      "class": "livestock",
+      "tier": "0",
+      "role": "实体类型：10 分钟周期，吃 1 份草料，产绒毛 2,000 千分件",
+      "origin": "creature-yield",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "12",
+      "listed_as": "base:animal_fowl",
+      "ids": [
+        "base:animal_fowl"
+      ],
+      "name": "羽禽",
+      "kind": "entity",
+      "class": "livestock",
+      "tier": "0",
+      "role": "实体类型：4 分钟周期，吃 1/4 份谷物，产鸡蛋 1,000 千分件",
+      "origin": "creature-yield",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "12",
+      "listed_as": "base:sim_pod_t4",
+      "ids": [
+        "base:sim_pod_t4"
+      ],
+      "name": "生物模拟舱",
+      "kind": "block",
+      "class": "machine",
+      "tier": "4",
+      "role": "放入生物档案，30 秒周期，功率每秒 128，每周期 1/4 份培养基；不生成实体",
+      "origin": "creature-yield",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "12",
+      "listed_as": "base:creature_archive",
+      "ids": [
+        "base:creature_archive"
+      ],
+      "name": "生物档案",
+      "kind": "item",
+      "class": "record",
+      "tier": "2",
+      "role": "采样针取得的数据载体，只记录种类；种类写在数据里",
+      "origin": "creature-yield",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "13",
+      "listed_as": "base:stove_hub",
+      "ids": [
+        "base:stove_hub"
+      ],
+      "name": "灶台",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "厨房的中心方块，汇总相连厨具存货并按菜谱一键制作；就地制作，不接订单",
+      "origin": "kitchen-network",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "13",
+      "listed_as": "base:cabinet",
+      "ids": [
+        "base:cabinet"
+      ],
+      "name": "橱柜",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "18 格储物，可标为“保留”",
+      "origin": "kitchen-network",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "13",
+      "listed_as": "base:sink",
+      "ids": [
+        "base:sink"
+      ],
+      "name": "水槽",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "存 8 份水，可接水管；“煮”工艺每次用 1/4 份水",
+      "origin": "kitchen-network",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "13",
+      "listed_as": "base:cookware_slot",
+      "ids": [
+        "base:cookware_slot"
+      ],
+      "name": "炊具位",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "放置炊具的台面，使厨房具备对应工艺",
+      "origin": "kitchen-network",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "13",
+      "listed_as": "base:cookware_board",
+      "ids": [
+        "base:cookware_board"
+      ],
+      "name": "刀板",
+      "kind": "item",
+      "class": "cookware",
+      "tier": "0",
+      "role": "提供“切”，手工炊具，不消耗",
+      "origin": "garden-and-dishes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "13",
+      "listed_as": "base:cookware_clay_pot",
+      "ids": [
+        "base:cookware_clay_pot"
+      ],
+      "name": "陶锅",
+      "kind": "item",
+      "class": "cookware",
+      "tier": "0",
+      "role": "提供“煮”",
+      "origin": "garden-and-dishes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "13",
+      "listed_as": "base:cookware_pan",
+      "ids": [
+        "base:cookware_pan"
+      ],
+      "name": "铁锅",
+      "kind": "item",
+      "class": "cookware",
+      "tier": "0",
+      "role": "提供“煎”",
+      "origin": "garden-and-dishes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "13",
+      "listed_as": "base:cookware_earth_oven",
+      "ids": [
+        "base:cookware_earth_oven"
+      ],
+      "name": "土烤炉",
+      "kind": "item",
+      "class": "cookware",
+      "tier": "0",
+      "role": "提供“烤”",
+      "origin": "garden-and-dishes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "13",
+      "listed_as": "base:cookware_juicer",
+      "ids": [
+        "base:cookware_juicer"
+      ],
+      "name": "压榨器",
+      "kind": "item",
+      "class": "cookware",
+      "tier": "0",
+      "role": "提供“榨”（id 避开已有的 base:press）",
+      "origin": "garden-and-dishes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "13",
+      "listed_as": "base:cookware_ferment_jar",
+      "ids": [
+        "base:cookware_ferment_jar"
+      ],
+      "name": "发酵坛",
+      "kind": "item",
+      "class": "cookware",
+      "tier": "0",
+      "role": "提供“发酵”，厨房内的小型版本；独立发酵缸见培养与发酵一节",
+      "origin": "garden-and-dishes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "13",
+      "listed_as": "base:stove_electric_t1",
+      "ids": [
+        "base:stove_electric_t1"
+      ],
+      "name": "电灶",
+      "kind": "block",
+      "class": "machine",
+      "tier": "1",
+      "role": "同时提供煮、煎、烤，可接入物流并按订单排产",
+      "origin": "garden-and-dishes、kitchen-network",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "14",
+      "listed_as": "base:flour_wheat",
+      "ids": [
+        "base:flour_wheat"
+      ],
+      "name": "麦粉",
+      "kind": "item",
+      "class": "ingredient",
+      "tier": "0",
+      "role": "谷物食材，饱足值 2；由麦粒加工而成",
+      "origin": "garden-and-dishes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "14",
+      "listed_as": "base:flour_rye",
+      "ids": [
+        "base:flour_rye"
+      ],
+      "name": "黑麦粉",
+      "kind": "item",
+      "class": "ingredient",
+      "tier": "0",
+      "role": "谷物食材，饱足值 2",
+      "origin": "garden-and-dishes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "14",
+      "listed_as": "base:flour_rice",
+      "ids": [
+        "base:flour_rice"
+      ],
+      "name": "米粉",
+      "kind": "item",
+      "class": "ingredient",
+      "tier": "0",
+      "role": "谷物食材，饱足值 2；稻磨成",
+      "origin": "garden-and-dishes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "14",
+      "listed_as": "base:flour_maize",
+      "ids": [
+        "base:flour_maize"
+      ],
+      "name": "玉米粉",
+      "kind": "item",
+      "class": "ingredient",
+      "tier": "0",
+      "role": "谷物食材，饱足值 2",
+      "origin": "garden-and-dishes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "14",
+      "listed_as": "base:meat_raw",
+      "ids": [
+        "base:meat_raw"
+      ],
+      "name": "生肉",
+      "kind": "item",
+      "class": "ingredient",
+      "tier": "0",
+      "role": "肉蛋食材，饱足值 3；饲养栏淘汰个体或野外所得；补充项",
+      "origin": "garden-and-dishes、creature-yield",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "14",
+      "listed_as": "base:egg",
+      "ids": [
+        "base:egg"
+      ],
+      "name": "鸡蛋",
+      "kind": "item",
+      "class": "ingredient",
+      "tier": "0",
+      "role": "肉蛋食材，饱足值 2；羽禽产出",
+      "origin": "garden-and-dishes、creature-yield",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "14",
+      "listed_as": "base:milk",
+      "ids": [
+        "base:milk"
+      ],
+      "name": "鲜奶",
+      "kind": "item",
+      "class": "ingredient",
+      "tier": "0",
+      "role": "乳品食材，饱足值 2；乳畜产出",
+      "origin": "garden-and-dishes、creature-yield",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "14",
+      "listed_as": "base:wild_fruit",
+      "ids": [
+        "base:wild_fruit"
+      ],
+      "name": "野果",
+      "kind": "block",
+      "class": "field",
+      "tier": "0",
+      "role": "蔬果食材，饱足值 1；果木产出",
+      "origin": "garden-and-dishes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "14",
+      "listed_as": "base:fodder",
+      "ids": [
+        "base:fodder"
+      ],
+      "name": "草料",
+      "kind": "item",
+      "class": "ingredient",
+      "tier": "0",
+      "role": "家畜饲料；由割草或作物茎秆得到，1 份喂 1 个周期；补充项",
+      "origin": "creature-yield",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "14",
+      "listed_as": "base:fleece",
+      "ids": [
+        "base:fleece"
+      ],
+      "name": "绒毛",
+      "kind": "item",
+      "class": "ingredient",
+      "tier": "0",
+      "role": "绒畜产出，纺织原料",
+      "origin": "creature-yield",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "14",
+      "listed_as": "base:bone_shard",
+      "ids": [
+        "base:bone_shard"
+      ],
+      "name": "骨片",
+      "kind": "item",
+      "class": "ingredient",
+      "tier": "4",
+      "role": "模拟舱按掉落表产出的生物材料",
+      "origin": "creature-yield",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "14",
+      "listed_as": "base:silk_thread",
+      "ids": [
+        "base:silk_thread"
+      ],
+      "name": "丝线",
+      "kind": "item",
+      "class": "ingredient",
+      "tier": "4",
+      "role": "模拟舱按掉落表产出的生物材料",
+      "origin": "creature-yield",
+      "phase": "first"
+    }
+  ]
+}

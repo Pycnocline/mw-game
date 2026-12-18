@@ -1,0 +1,1224 @@
+{
+  "catalog": "bio",
+  "batch": 7,
+  "sources": [
+    "docs/design/bio/content-supplement.md"
+  ],
+  "entries": [
+    {
+      "file": "content-supplement",
+      "section": "20",
+      "listed_as": "base:crop_leek",
+      "ids": [
+        "base:crop_leek"
+      ],
+      "name": "葱（作物）",
+      "kind": "item",
+      "class": "crop",
+      "tier": "0",
+      "role": "蔬果作物；温度 凉±1，湿度 常±1；3×54,000 毫秒；基础 1,400 千分件；提议",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "20",
+      "listed_as": "base:crop_beet",
+      "ids": [
+        "base:crop_beet"
+      ],
+      "name": "甜菜（作物）",
+      "kind": "item",
+      "class": "crop",
+      "tier": "0",
+      "role": "蔬果作物，榨糖；温度 凉±1，湿度 常±1；4×60,000 毫秒；基础 1,300 千分件；提议",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "20",
+      "listed_as": "base:crop_barley",
+      "ids": [
+        "base:crop_barley"
+      ],
+      "name": "大麦（作物）",
+      "kind": "item",
+      "class": "crop",
+      "tier": "0",
+      "role": "谷物作物，酿造与饲料；温度 凉±1（寒至温），湿度 干±1（干至常）；4×60,000 毫秒；基础 1,400 千分件；提议",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "20",
+      "listed_as": "base:crop_cotton",
+      "ids": [
+        "base:crop_cotton"
+      ],
+      "name": "棉（作物）",
+      "kind": "item",
+      "class": "crop",
+      "tier": "0",
+      "role": "纤维作物，产棉絮；温度 暖±1（温至炽），湿度 常±1；4×60,000 毫秒；基础 1,000 千分件；提议",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "20",
+      "listed_as": "base:crop_sunseed",
+      "ids": [
+        "base:crop_sunseed"
+      ],
+      "name": "葵籽（作物）",
+      "kind": "item",
+      "class": "crop",
+      "tier": "0",
+      "role": "油料作物，榨植物油；温度 温±1（凉至暖），湿度 常±1；4×60,000 毫秒；基础 1,100 千分件；提议",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "20",
+      "listed_as": "base:crop_herb",
+      "ids": [
+        "base:crop_herb"
+      ],
+      "name": "香草（作物）",
+      "kind": "item",
+      "class": "crop",
+      "tier": "0",
+      "role": "调味作物，只作配料；温度 温±2，湿度 常±1；3×50,000 毫秒；基础 1,200 千分件；提议",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "20",
+      "listed_as": "base:crop_shroom",
+      "ids": [
+        "base:crop_shroom"
+      ],
+      "name": "菇（作物）",
+      "kind": "item",
+      "class": "crop",
+      "tier": "0",
+      "role": "蔬果作物，要求光照“夜”（头顶无天光或夜间），温室槽内视为满足；温度 凉±1（寒至温），湿度 湿±1（常至湿）；3×50,000 毫秒；基础 1,500 千分件；提议",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "20",
+      "listed_as": "base:seed_leek",
+      "ids": [
+        "base:seed_leek"
+      ],
+      "name": "葱种子",
+      "kind": "item",
+      "class": "seed",
+      "tier": "0",
+      "role": "葱的种子袋，携带长势、结实、抗性三项性状（0–15）；割草或野生菜园偶得",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "20",
+      "listed_as": "base:seed_beet",
+      "ids": [
+        "base:seed_beet"
+      ],
+      "name": "甜菜种子",
+      "kind": "item",
+      "class": "seed",
+      "tier": "0",
+      "role": "甜菜的种子袋，携带长势、结实、抗性三项性状（0–15）；割草或野生菜园偶得",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "20",
+      "listed_as": "base:seed_barley",
+      "ids": [
+        "base:seed_barley"
+      ],
+      "name": "大麦种子",
+      "kind": "item",
+      "class": "seed",
+      "tier": "0",
+      "role": "大麦的种子袋，携带长势、结实、抗性三项性状（0–15）；割草或野生菜园偶得",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "20",
+      "listed_as": "base:seed_cotton",
+      "ids": [
+        "base:seed_cotton"
+      ],
+      "name": "棉种子",
+      "kind": "item",
+      "class": "seed",
+      "tier": "0",
+      "role": "棉的种子袋，携带长势、结实、抗性三项性状（0–15）；割草或野生菜园偶得",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "20",
+      "listed_as": "base:seed_sunseed",
+      "ids": [
+        "base:seed_sunseed"
+      ],
+      "name": "葵籽种子",
+      "kind": "item",
+      "class": "seed",
+      "tier": "0",
+      "role": "葵籽的种子袋，携带长势、结实、抗性三项性状（0–15）；割草或野生菜园偶得",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "20",
+      "listed_as": "base:seed_herb",
+      "ids": [
+        "base:seed_herb"
+      ],
+      "name": "香草种子",
+      "kind": "item",
+      "class": "seed",
+      "tier": "0",
+      "role": "香草的种子袋，携带长势、结实、抗性三项性状（0–15）；割草或野生菜园偶得",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "20",
+      "listed_as": "base:seed_shroom",
+      "ids": [
+        "base:seed_shroom"
+      ],
+      "name": "菇种子",
+      "kind": "item",
+      "class": "seed",
+      "tier": "0",
+      "role": "菇的种子袋，携带长势、结实、抗性三项性状（0–15）；割草或野生菜园偶得",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "20",
+      "listed_as": "base:produce_leek",
+      "ids": [
+        "base:produce_leek"
+      ],
+      "name": "葱",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "蔬果食材，饱足值 1；收获物；可作配料",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "20",
+      "listed_as": "base:produce_beet",
+      "ids": [
+        "base:produce_beet"
+      ],
+      "name": "甜菜",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "蔬果食材，饱足值 1；收获物；榨得糖",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "20",
+      "listed_as": "base:produce_barley",
+      "ids": [
+        "base:produce_barley"
+      ],
+      "name": "大麦",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "谷物食材，饱足值 2；收获物；磨粉或酿造",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "20",
+      "listed_as": "base:produce_cotton",
+      "ids": [
+        "base:produce_cotton"
+      ],
+      "name": "棉絮",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "纤维原料，不可食用；收获物；纺车纺成纱线",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "20",
+      "listed_as": "base:produce_sunseed",
+      "ids": [
+        "base:produce_sunseed"
+      ],
+      "name": "葵籽仁",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "油料，不可食用；收获物；榨成植物油",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "20",
+      "listed_as": "base:produce_herb",
+      "ids": [
+        "base:produce_herb"
+      ],
+      "name": "香草叶",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "调味配料，饱足值 0，只可作配料；收获物；晾干得香料",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "20",
+      "listed_as": "base:produce_shroom",
+      "ids": [
+        "base:produce_shroom"
+      ],
+      "name": "菇",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "蔬果食材，饱足值 1；收获物；野外菌丛亦可采",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "21",
+      "listed_as": "base:sapling_maple",
+      "ids": [
+        "base:sapling_maple"
+      ],
+      "name": "糖枫树苗",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "糖枫树苗；凉至温；装上汁嘴后持续渗出枫汁；耐温 温±1；主要产出：枫汁",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "21",
+      "listed_as": "base:log_maple",
+      "ids": [
+        "base:log_maple"
+      ],
+      "name": "糖枫原木",
+      "kind": "block",
+      "class": "field",
+      "tier": "0",
+      "role": "糖枫原木，可加工为木板与燃料",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "21",
+      "listed_as": "base:leaves_maple",
+      "ids": [
+        "base:leaves_maple"
+      ],
+      "name": "糖枫树叶",
+      "kind": "block",
+      "class": "field",
+      "tier": "0",
+      "role": "糖枫树叶；被授粉后下次收获掉落混合树苗",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "21",
+      "listed_as": "base:sapling_giant",
+      "ids": [
+        "base:sapling_giant"
+      ],
+      "name": "巨杉树苗",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "巨杉树苗；寒至温的湿润区；材积性状基础值高，生长慢；耐温 凉±1；主要产出：木材",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "21",
+      "listed_as": "base:log_giant",
+      "ids": [
+        "base:log_giant"
+      ],
+      "name": "巨杉原木",
+      "kind": "block",
+      "class": "field",
+      "tier": "0",
+      "role": "巨杉原木，一棵出材量约为原生木的 3 倍；提议",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "21",
+      "listed_as": "base:leaves_giant",
+      "ids": [
+        "base:leaves_giant"
+      ],
+      "name": "巨杉树叶",
+      "kind": "block",
+      "class": "field",
+      "tier": "0",
+      "role": "巨杉树叶；被授粉后下次收获掉落混合树苗",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "21",
+      "listed_as": "base:wild_maple",
+      "ids": [
+        "base:wild_maple"
+      ],
+      "name": "野生糖枫",
+      "kind": "block",
+      "class": "field",
+      "tier": "0",
+      "role": "野外成树，装汁嘴可取枫汁，掉落树苗；凉至温区域的起始来源",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "21",
+      "listed_as": "base:wild_giant_tree",
+      "ids": [
+        "base:wild_giant_tree"
+      ],
+      "name": "野生巨杉",
+      "kind": "block",
+      "class": "field",
+      "tier": "0",
+      "role": "野外成树，稀有，掉落树苗与大量原木；寒至凉的湿润区",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "21",
+      "listed_as": "base:wild_mushroom_patch",
+      "ids": [
+        "base:wild_mushroom_patch"
+      ],
+      "name": "野生菌丛",
+      "kind": "block",
+      "class": "field",
+      "tier": "0",
+      "role": "洞穴与阴暗处的野外方块，采得 2 个菇，采后 12 分钟再长；可用移栽铲挖回",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "21",
+      "listed_as": "base:wild_herb_patch",
+      "ids": [
+        "base:wild_herb_patch"
+      ],
+      "name": "野生香草丛",
+      "kind": "block",
+      "class": "field",
+      "tier": "0",
+      "role": "草地野外方块，采得 2 份香草叶，采后 10 分钟再长；可用移栽铲挖回",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "21",
+      "listed_as": "base:sap_tap",
+      "ids": [
+        "base:sap_tap"
+      ],
+      "name": "汁嘴",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "装在糖枫原木侧面的方块，每 10 分钟渗出 1/4 份枫汁，存入自带 1 份容量，可接管；提议",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "21",
+      "listed_as": "base:fluid_maple_sap",
+      "ids": [
+        "base:fluid_maple_sap"
+      ],
+      "name": "枫汁",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "0",
+      "role": "糖枫渗出的流体，煮浓得枫糖浆",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "21",
+      "listed_as": "base:syrup_maple",
+      "ids": [
+        "base:syrup_maple"
+      ],
+      "name": "枫糖浆",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "枫汁在炊具或熔炉里煮浓所得，4 份枫汁得 1 份；可直接作甜味配料或熬成糖",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "22",
+      "listed_as": "base:tool_watering_can",
+      "ids": [
+        "base:tool_watering_can"
+      ],
+      "name": "洒水壶",
+      "kind": "item",
+      "class": "tool",
+      "tier": "0",
+      "role": "手持工具：从水源装水，浇灌所点方块 3×3 范围的农田，使其按湿润计 10 分钟；早期补水，不替代水源或照料器",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "22",
+      "listed_as": "base:rain_catcher",
+      "ids": [
+        "base:rain_catcher"
+      ],
+      "name": "集雨桶",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "手工容器，存 4 份水，只在下雨时进水；无水源的起始区域的早期水来源；提议",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "22",
+      "listed_as": "base:farmland_rich",
+      "ids": [
+        "base:farmland_rich"
+      ],
+      "name": "肥沃农田",
+      "kind": "block",
+      "class": "machine",
+      "tier": "1",
+      "role": "养分库存上限 200 点的耕地，由农田加肥沃土配方升级；提议",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "22",
+      "listed_as": "base:fertilizer_rich",
+      "ids": [
+        "base:fertilizer_rich"
+      ],
+      "name": "浓肥",
+      "kind": "item",
+      "class": "supply",
+      "tier": "1",
+      "role": "1/4 份加 50 点养分；由肥料与骨粉合成；提议",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "22",
+      "listed_as": "base:bone_meal",
+      "ids": [
+        "base:bone_meal"
+      ],
+      "name": "骨粉",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "淘汰家畜所得，也可由模拟舱的骨片磨成；肥料的升级原料",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "22",
+      "listed_as": "base:farm_module_crop_t2",
+      "ids": [
+        "base:farm_module_crop_t2"
+      ],
+      "name": "农场作物模块",
+      "kind": "item",
+      "class": "module",
+      "tier": "2",
+      "role": "插入农场管理器后管理作物；多个模块可处理不同作物区；提议",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "22",
+      "listed_as": "base:farm_module_tree_t2",
+      "ids": [
+        "base:farm_module_tree_t2"
+      ],
+      "name": "农场林木模块",
+      "kind": "item",
+      "class": "module",
+      "tier": "2",
+      "role": "插入农场管理器后种植并收获树木，树苗按基因位择优；提议",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "22",
+      "listed_as": "base:farm_port_item_t2",
+      "ids": [
+        "base:farm_port_item_t2"
+      ],
+      "name": "农区物品口",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2",
+      "role": "农场管理器的物品进出口：输入种子、肥料，输出收获物；对应设计篇“输出格”",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "22",
+      "listed_as": "base:farm_port_fluid_t2",
+      "ids": [
+        "base:farm_port_fluid_t2"
+      ],
+      "name": "农区流体口",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2",
+      "role": "农场管理器的流体输入口：输入水",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "22",
+      "listed_as": "base:drying_rack",
+      "ids": [
+        "base:drying_rack"
+      ],
+      "name": "晾晒架",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "手工方块：放入草、香草叶、辣椒，按时间晾成草料、香草料、辣椒料；不耗能",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "22",
+      "listed_as": "base:greenhouse_slot_orchard_t4",
+      "ids": [
+        "base:greenhouse_slot_orchard_t4"
+      ],
+      "name": "果木槽",
+      "kind": "block",
+      "class": "structure",
+      "tier": "4",
+      "role": "温室种植槽的林木变体：一槽一种果木，最多 16 株，产野果与树苗；提议",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "23",
+      "listed_as": "base:tool_hive_scoop",
+      "ids": [
+        "base:tool_hive_scoop"
+      ],
+      "name": "取巢勺",
+      "kind": "item",
+      "class": "tool",
+      "tier": "0",
+      "role": "手持工具：采集野生蜂巢，得 1 只母蜂与若干只雄蜂，巢保留并在 15 分钟后可再采",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "23",
+      "listed_as": "base:hive_frame_yield",
+      "ids": [
+        "base:hive_frame_yield"
+      ],
+      "name": "增产蜂框",
+      "kind": "item",
+      "class": "module",
+      "tier": "0",
+      "role": "木制蜂箱的手工模块：产出加成 +20，每个周期扣 1 点耐久，共 60 点；提议",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "23",
+      "listed_as": "base:hive_frame_life",
+      "ids": [
+        "base:hive_frame_life"
+      ],
+      "name": "延寿蜂框",
+      "kind": "item",
+      "class": "module",
+      "tier": "0",
+      "role": "木制蜂箱的手工模块：寿命 +4 周期，耐久同上；提议",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "23",
+      "listed_as": "base:hive_frame_climate",
+      "ids": [
+        "base:hive_frame_climate"
+      ],
+      "name": "调温蜂框",
+      "kind": "item",
+      "class": "module",
+      "tier": "0",
+      "role": "木制蜂箱的手工模块：温度带平移一档，耐久同上；提议",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "23",
+      "listed_as": "base:royal_jelly",
+      "ids": [
+        "base:royal_jelly"
+      ],
+      "name": "王浆",
+      "kind": "item",
+      "class": "supply",
+      "tier": "2",
+      "role": "花蜜蜂巢离心的次级产物，蜂场延寿模块与驯化剂的原料；基础 100 千分件",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "23",
+      "listed_as": "base:pollen_cluster",
+      "ids": [
+        "base:pollen_cluster"
+      ],
+      "name": "花粉团",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "蜂箱每周期以 200 千分件附带产出；手持对树叶使用可手工授粉，与蜂群授粉同效",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "23",
+      "listed_as": "base:candle",
+      "ids": [
+        "base:candle"
+      ],
+      "name": "蜡烛",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "蜂蜡加纤维制成的照明方块，亮度 8，可被 12 色染料染色，不耗能",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "23",
+      "listed_as": "base:skep",
+      "ids": [
+        "base:skep"
+      ],
+      "name": "草编蜂窝",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "纯装饰方块，用纤维编成，不具蜂箱功能",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "24",
+      "listed_as": "base:animal_swine",
+      "ids": [
+        "base:animal_swine"
+      ],
+      "name": "肉畜",
+      "kind": "entity",
+      "class": "livestock",
+      "tier": "0",
+      "role": "实体类型：不按周期产物，繁殖与成长同其他家畜，成年后可淘汰得生肉 3、皮 1、骨粉 1；提议",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "24",
+      "listed_as": "base:wild_herd_swine",
+      "ids": [
+        "base:wild_herd_swine"
+      ],
+      "name": "野生肉畜",
+      "kind": "entity",
+      "class": "livestock",
+      "tier": "0",
+      "role": "野外家畜：被圈入饲养栏后成为肉畜成年个体",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "24",
+      "listed_as": "base:fish_trap",
+      "ids": [
+        "base:fish_trap"
+      ],
+      "name": "鱼篓",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "放在水中的方块，每 10 分钟得 1 条鲜鱼，上限 4 条待取；提议",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "24",
+      "listed_as": "base:fish_pond_t1",
+      "ids": [
+        "base:fish_pond_t1"
+      ],
+      "name": "养鱼塘",
+      "kind": "block",
+      "class": "machine",
+      "tier": "1",
+      "role": "围出 3×3 水域，吃 1/4 份谷物或草料，每 6 分钟产 1 条鲜鱼；提议",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "24",
+      "listed_as": "base:fish_raw",
+      "ids": [
+        "base:fish_raw"
+      ],
+      "name": "鲜鱼",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "肉蛋食材，饱足值 2",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "24",
+      "listed_as": "base:feed_mix",
+      "ids": [
+        "base:feed_mix"
+      ],
+      "name": "配合饲料",
+      "kind": "item",
+      "class": "supply",
+      "tier": "1",
+      "role": "麸皮、草料与谷物混合；1 份代替 2 份草料，家畜周期缩短 10%；提议",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "24",
+      "listed_as": "base:bran",
+      "ids": [
+        "base:bran"
+      ],
+      "name": "麸皮",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "磨粉的副产物，可喂家畜或合成配合饲料",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "24",
+      "listed_as": "base:hide",
+      "ids": [
+        "base:hide"
+      ],
+      "name": "皮",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "淘汰家畜所得，纺织与鞣制原料",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "24",
+      "listed_as": "base:feather",
+      "ids": [
+        "base:feather"
+      ],
+      "name": "羽毛",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "淘汰羽禽所得，装饰与填充原料",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "24",
+      "listed_as": "base:cream",
+      "ids": [
+        "base:cream"
+      ],
+      "name": "奶油",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "鲜奶在搅乳桶静置所得，乳品食材，饱足值 2",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "24",
+      "listed_as": "base:butter",
+      "ids": [
+        "base:butter"
+      ],
+      "name": "黄油",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "奶油在搅乳桶搅成，乳品食材，饱足值 1，可作配料",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "24",
+      "listed_as": "base:cheese",
+      "ids": [
+        "base:cheese"
+      ],
+      "name": "奶酪",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "鲜奶在发酵坛凝成，乳品食材，饱足值 3",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "24",
+      "listed_as": "base:strain_lactic",
+      "ids": [
+        "base:strain_lactic"
+      ],
+      "name": "乳酸菌菌种",
+      "kind": "item",
+      "class": "strain",
+      "tier": "2",
+      "role": "最适温度温：培养罐内把鲜奶转成奶酪凝乳，批量供给厨房；不消耗，放入菌种位",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "24",
+      "listed_as": "base:spinner",
+      "ids": [
+        "base:spinner"
+      ],
+      "name": "纺车",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "手工设备：把绒毛、棉絮、纤维纺成纱线，不耗能",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "24",
+      "listed_as": "base:loom",
+      "ids": [
+        "base:loom"
+      ],
+      "name": "织机",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "手工设备：把纱线织成布",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "24",
+      "listed_as": "base:yarn",
+      "ids": [
+        "base:yarn"
+      ],
+      "name": "纱线",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "绒毛、棉絮或纤维纺成，织布原料",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "24",
+      "listed_as": "base:cloth",
+      "ids": [
+        "base:cloth"
+      ],
+      "name": "布",
+      "kind": "item",
+      "class": "supply",
+      "tier": "0",
+      "role": "纱线织成；早期过滤、绷带与旗帜原料，归材料类消费",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "25",
+      "listed_as": "base:cookware_quern",
+      "ids": [
+        "base:cookware_quern"
+      ],
+      "name": "石磨",
+      "kind": "item",
+      "class": "cookware",
+      "tier": "0",
+      "role": "提供“磨”：把谷物磨成粉并出麸皮，手工炊具，不消耗",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "25",
+      "listed_as": "base:cookware_steamer",
+      "ids": [
+        "base:cookware_steamer"
+      ],
+      "name": "蒸笼",
+      "kind": "item",
+      "class": "cookware",
+      "tier": "0",
+      "role": "提供“蒸”，手工炊具",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "25",
+      "listed_as": "base:cookware_churn",
+      "ids": [
+        "base:cookware_churn"
+      ],
+      "name": "搅乳桶",
+      "kind": "item",
+      "class": "cookware",
+      "tier": "0",
+      "role": "提供“搅”：鲜奶搅成奶油、奶油搅成黄油",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "25",
+      "listed_as": "base:kitchen_counter",
+      "ids": [
+        "base:kitchen_counter"
+      ],
+      "name": "台面",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "连接灶台与炊具位的台面方块，计入 32 个方块上限，无其他功能",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "25",
+      "listed_as": "base:feast_table",
+      "ids": [
+        "base:feast_table"
+      ],
+      "name": "宴席桌",
+      "kind": "block",
+      "class": "machine",
+      "tier": "1",
+      "role": "放入一道已做好的菜（最多 4 份），邻近玩家各取一份；每人各自计入饮食多样；提议",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "25",
+      "listed_as": "base:flour_barley",
+      "ids": [
+        "base:flour_barley"
+      ],
+      "name": "大麦粉",
+      "kind": "item",
+      "class": "ingredient",
+      "tier": "0",
+      "role": "谷物食材，饱足值 2，由大麦磨成",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "25",
+      "listed_as": "base:sugar",
+      "ids": [
+        "base:sugar"
+      ],
+      "name": "糖",
+      "kind": "item",
+      "class": "ingredient",
+      "tier": "0",
+      "role": "甜味配料，饱足值 1：甜菜榨汁、枫糖浆熬干所得；属“调味”，不计营养类别",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "25",
+      "listed_as": "base:salt",
+      "ids": [
+        "base:salt"
+      ],
+      "name": "盐",
+      "kind": "item",
+      "class": "ingredient",
+      "tier": "1",
+      "role": "调味配料，不计饱足与营养；由盐水蒸发所得，来源归矿物与流体类；提议",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "25",
+      "listed_as": "base:fluid_plant_oil",
+      "ids": [
+        "base:fluid_plant_oil"
+      ],
+      "name": "植物油",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "0",
+      "role": "葵籽仁压榨所得流体；交界：可作工业早期润滑与燃料原料，是否采纳由工业类确认；提议",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "25",
+      "listed_as": "base:spice_herb",
+      "ids": [
+        "base:spice_herb"
+      ],
+      "name": "香草料",
+      "kind": "item",
+      "class": "ingredient",
+      "tier": "0",
+      "role": "香草叶晾干所得，汤的可选配料，不计饱足",
+      "origin": "补充",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "25",
+      "listed_as": "base:spice_chili",
+      "ids": [
+        "base:spice_chili"
+      ],
+      "name": "辣椒料",
+      "kind": "item",
+      "class": "ingredient",
+      "tier": "0",
+      "role": "辣椒晾干所得，汤与煎的可选配料；提议",
+      "origin": "补充",
+      "phase": "later"
+    }
+  ]
+}

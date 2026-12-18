@@ -1,0 +1,1165 @@
+{
+  "catalog": "bio",
+  "batch": 4,
+  "sources": [
+    "docs/design/bio/content.md",
+    "docs/design/bio/content-extra-bees.md"
+  ],
+  "entries": [
+    {
+      "file": "content",
+      "section": "18",
+      "listed_as": "base:flower_red",
+      "ids": [
+        "base:flower_red"
+      ],
+      "name": "红花",
+      "kind": "block",
+      "class": "decor",
+      "tier": "0",
+      "role": "红色观赏花，明度作为方块状态分 3 档；杂交按色环取中点",
+      "origin": "genetics-lab",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "18",
+      "listed_as": "base:flower_orange",
+      "ids": [
+        "base:flower_orange"
+      ],
+      "name": "橙花",
+      "kind": "block",
+      "class": "decor",
+      "tier": "0",
+      "role": "橙色观赏花，明度作为方块状态分 3 档；杂交按色环取中点",
+      "origin": "genetics-lab",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "18",
+      "listed_as": "base:flower_yellow",
+      "ids": [
+        "base:flower_yellow"
+      ],
+      "name": "黄花",
+      "kind": "block",
+      "class": "decor",
+      "tier": "0",
+      "role": "黄色观赏花，明度作为方块状态分 3 档；杂交按色环取中点",
+      "origin": "genetics-lab",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "18",
+      "listed_as": "base:flower_lime",
+      "ids": [
+        "base:flower_lime"
+      ],
+      "name": "黄绿花",
+      "kind": "block",
+      "class": "decor",
+      "tier": "0",
+      "role": "黄绿色观赏花，明度作为方块状态分 3 档；杂交按色环取中点",
+      "origin": "genetics-lab",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "18",
+      "listed_as": "base:flower_green",
+      "ids": [
+        "base:flower_green"
+      ],
+      "name": "绿花",
+      "kind": "block",
+      "class": "decor",
+      "tier": "0",
+      "role": "绿色观赏花，明度作为方块状态分 3 档；杂交按色环取中点",
+      "origin": "genetics-lab",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "18",
+      "listed_as": "base:flower_teal",
+      "ids": [
+        "base:flower_teal"
+      ],
+      "name": "青绿花",
+      "kind": "block",
+      "class": "decor",
+      "tier": "0",
+      "role": "青绿色观赏花，明度作为方块状态分 3 档；杂交按色环取中点",
+      "origin": "genetics-lab",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "18",
+      "listed_as": "base:flower_cyan",
+      "ids": [
+        "base:flower_cyan"
+      ],
+      "name": "青花",
+      "kind": "block",
+      "class": "decor",
+      "tier": "0",
+      "role": "青色观赏花，明度作为方块状态分 3 档；杂交按色环取中点",
+      "origin": "genetics-lab",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "18",
+      "listed_as": "base:flower_azure",
+      "ids": [
+        "base:flower_azure"
+      ],
+      "name": "天蓝花",
+      "kind": "block",
+      "class": "decor",
+      "tier": "0",
+      "role": "天蓝色观赏花，明度作为方块状态分 3 档；杂交按色环取中点",
+      "origin": "genetics-lab",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "18",
+      "listed_as": "base:flower_blue",
+      "ids": [
+        "base:flower_blue"
+      ],
+      "name": "蓝花",
+      "kind": "block",
+      "class": "decor",
+      "tier": "0",
+      "role": "蓝色观赏花，明度作为方块状态分 3 档；杂交按色环取中点",
+      "origin": "genetics-lab",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "18",
+      "listed_as": "base:flower_violet",
+      "ids": [
+        "base:flower_violet"
+      ],
+      "name": "紫花",
+      "kind": "block",
+      "class": "decor",
+      "tier": "0",
+      "role": "紫色观赏花，明度作为方块状态分 3 档；杂交按色环取中点",
+      "origin": "genetics-lab",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "18",
+      "listed_as": "base:flower_magenta",
+      "ids": [
+        "base:flower_magenta"
+      ],
+      "name": "品红花",
+      "kind": "block",
+      "class": "decor",
+      "tier": "0",
+      "role": "品红色观赏花，明度作为方块状态分 3 档；杂交按色环取中点",
+      "origin": "genetics-lab",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "18",
+      "listed_as": "base:flower_rose",
+      "ids": [
+        "base:flower_rose"
+      ],
+      "name": "玫红花",
+      "kind": "block",
+      "class": "decor",
+      "tier": "0",
+      "role": "玫红色观赏花，明度作为方块状态分 3 档；杂交按色环取中点",
+      "origin": "genetics-lab",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "18",
+      "listed_as": "base:dye_red",
+      "ids": [
+        "base:dye_red"
+      ],
+      "name": "红染料",
+      "kind": "block",
+      "class": "decor",
+      "tier": "0",
+      "role": "红色染料，由对应色相的花加工",
+      "origin": "genetics-lab",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "18",
+      "listed_as": "base:dye_orange",
+      "ids": [
+        "base:dye_orange"
+      ],
+      "name": "橙染料",
+      "kind": "block",
+      "class": "decor",
+      "tier": "0",
+      "role": "橙色染料，由对应色相的花加工",
+      "origin": "genetics-lab",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "18",
+      "listed_as": "base:dye_yellow",
+      "ids": [
+        "base:dye_yellow"
+      ],
+      "name": "黄染料",
+      "kind": "block",
+      "class": "decor",
+      "tier": "0",
+      "role": "黄色染料，由对应色相的花加工",
+      "origin": "genetics-lab",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "18",
+      "listed_as": "base:dye_lime",
+      "ids": [
+        "base:dye_lime"
+      ],
+      "name": "黄绿染料",
+      "kind": "block",
+      "class": "decor",
+      "tier": "0",
+      "role": "黄绿色染料，由对应色相的花加工",
+      "origin": "genetics-lab",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "18",
+      "listed_as": "base:dye_green",
+      "ids": [
+        "base:dye_green"
+      ],
+      "name": "绿染料",
+      "kind": "block",
+      "class": "decor",
+      "tier": "0",
+      "role": "绿色染料，由对应色相的花加工",
+      "origin": "genetics-lab",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "18",
+      "listed_as": "base:dye_teal",
+      "ids": [
+        "base:dye_teal"
+      ],
+      "name": "青绿染料",
+      "kind": "block",
+      "class": "decor",
+      "tier": "0",
+      "role": "青绿色染料，由对应色相的花加工",
+      "origin": "genetics-lab",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "18",
+      "listed_as": "base:dye_cyan",
+      "ids": [
+        "base:dye_cyan"
+      ],
+      "name": "青染料",
+      "kind": "block",
+      "class": "decor",
+      "tier": "0",
+      "role": "青色染料，由对应色相的花加工",
+      "origin": "genetics-lab",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "18",
+      "listed_as": "base:dye_azure",
+      "ids": [
+        "base:dye_azure"
+      ],
+      "name": "天蓝染料",
+      "kind": "block",
+      "class": "decor",
+      "tier": "0",
+      "role": "天蓝色染料，由对应色相的花加工",
+      "origin": "genetics-lab",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "18",
+      "listed_as": "base:dye_blue",
+      "ids": [
+        "base:dye_blue"
+      ],
+      "name": "蓝染料",
+      "kind": "block",
+      "class": "decor",
+      "tier": "0",
+      "role": "蓝色染料，由对应色相的花加工",
+      "origin": "genetics-lab",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "18",
+      "listed_as": "base:dye_violet",
+      "ids": [
+        "base:dye_violet"
+      ],
+      "name": "紫染料",
+      "kind": "block",
+      "class": "decor",
+      "tier": "0",
+      "role": "紫色染料，由对应色相的花加工",
+      "origin": "genetics-lab",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "18",
+      "listed_as": "base:dye_magenta",
+      "ids": [
+        "base:dye_magenta"
+      ],
+      "name": "品红染料",
+      "kind": "block",
+      "class": "decor",
+      "tier": "0",
+      "role": "品红色染料，由对应色相的花加工",
+      "origin": "genetics-lab",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "18",
+      "listed_as": "base:dye_rose",
+      "ids": [
+        "base:dye_rose"
+      ],
+      "name": "玫红染料",
+      "kind": "block",
+      "class": "decor",
+      "tier": "0",
+      "role": "玫红色染料，由对应色相的花加工",
+      "origin": "genetics-lab",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "18",
+      "listed_as": "base:flower_pot",
+      "ids": [
+        "base:flower_pot"
+      ],
+      "name": "花盆",
+      "kind": "block",
+      "class": "decor",
+      "tier": "0",
+      "role": "摆放单株观赏花的装饰方块",
+      "origin": "genetics-lab",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "18",
+      "listed_as": "base:planter_box",
+      "ids": [
+        "base:planter_box"
+      ],
+      "name": "种植箱",
+      "kind": "block",
+      "class": "decor",
+      "tier": "0",
+      "role": "装饰型种植容器，不参与杂交与自动化",
+      "origin": "crop-crossing",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "18",
+      "listed_as": "base:hay_bale",
+      "ids": [
+        "base:hay_bale"
+      ],
+      "name": "草垛",
+      "kind": "block",
+      "class": "decor",
+      "tier": "0",
+      "role": "草料的压缩储存方块",
+      "origin": "creature-yield",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "18",
+      "listed_as": "base:grain_bin",
+      "ids": [
+        "base:grain_bin"
+      ],
+      "name": "粮桶",
+      "kind": "block",
+      "class": "decor",
+      "tier": "0",
+      "role": "谷物与食材的装饰储存方块",
+      "origin": "garden-and-dishes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "18",
+      "listed_as": "base:scarecrow",
+      "ids": [
+        "base:scarecrow"
+      ],
+      "name": "稻草人",
+      "kind": "block",
+      "class": "decor",
+      "tier": "0",
+      "role": "装饰方块，设计篇无功能，纯装饰",
+      "origin": "garden-and-dishes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "18",
+      "listed_as": "base:dining_table",
+      "ids": [
+        "base:dining_table"
+      ],
+      "name": "餐桌",
+      "kind": "block",
+      "class": "decor",
+      "tier": "0",
+      "role": "装饰方块，不影响饮食规则",
+      "origin": "kitchen-network",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "19",
+      "listed_as": "base:preset_diet_relaxed",
+      "ids": [
+        "base:preset_diet_relaxed"
+      ],
+      "name": "饮食强度·轻松",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "默认预设：不启用饱腹值",
+      "origin": "hunger-pacing",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "19",
+      "listed_as": "base:preset_diet_standard",
+      "ids": [
+        "base:preset_diet_standard"
+      ],
+      "name": "饮食强度·标准",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "饱腹每 4 分钟降 1 点，为 0 时停止自然回复",
+      "origin": "hunger-pacing",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "19",
+      "listed_as": "base:preset_diet_strict",
+      "ids": [
+        "base:preset_diet_strict"
+      ],
+      "name": "饮食强度·严格",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "饱腹每 2 分钟降 1 点，菜品饱足值 75%，作物与饲养周期 150%",
+      "origin": "hunger-pacing",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "19",
+      "listed_as": "base:buff_nutrient_grain",
+      "ids": [
+        "base:buff_nutrient_grain"
+      ],
+      "name": "营养·谷物",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "谷物营养不低于 50：移动速度 +5%",
+      "origin": "nutrient-groups",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "19",
+      "listed_as": "base:buff_nutrient_produce",
+      "ids": [
+        "base:buff_nutrient_produce"
+      ],
+      "name": "营养·蔬果",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "蔬果营养不低于 50：自然回复速度 +10%",
+      "origin": "nutrient-groups",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "19",
+      "listed_as": "base:buff_nutrient_meat",
+      "ids": [
+        "base:buff_nutrient_meat"
+      ],
+      "name": "营养·肉蛋",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "肉蛋营养不低于 50：近战伤害 +10%",
+      "origin": "nutrient-groups",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "19",
+      "listed_as": "base:buff_nutrient_dairy",
+      "ids": [
+        "base:buff_nutrient_dairy"
+      ],
+      "name": "营养·乳品",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "乳品营养不低于 50：摔落伤害 −20%",
+      "origin": "nutrient-groups",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "19",
+      "listed_as": "base:buff_nutrient_balanced",
+      "ids": [
+        "base:buff_nutrient_balanced"
+      ],
+      "name": "营养均衡",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "四类都不低于 50：手工制作速度 +5%",
+      "origin": "nutrient-groups",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "19",
+      "listed_as": "base:buff_variety_t1",
+      "ids": [
+        "base:buff_variety_t1"
+      ],
+      "name": "饮食多样·一档",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "最近 12 次进食不同菜品 4 至 6 种：自然回复 +10%",
+      "origin": "diet-variety",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "19",
+      "listed_as": "base:buff_variety_t2",
+      "ids": [
+        "base:buff_variety_t2"
+      ],
+      "name": "饮食多样·二档",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "不同菜品 7 至 9 种：另加手工制作和采掘 +5%",
+      "origin": "diet-variety",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "19",
+      "listed_as": "base:buff_variety_t3",
+      "ids": [
+        "base:buff_variety_t3"
+      ],
+      "name": "饮食多样·三档",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "不同菜品 10 至 12 种：自然回复 +20%，手工制作和采掘 +10%",
+      "origin": "diet-variety",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "19",
+      "listed_as": "base:atlas_breeding",
+      "ids": [
+        "base:atlas_breeding"
+      ],
+      "name": "繁育图鉴",
+      "kind": "data",
+      "class": "rule",
+      "tier": null,
+      "role": "两个亲本都鉴定过后显示对应突变行，未得到的产物显示为问号；与基因库共用",
+      "origin": "breeding-readout",
+      "phase": "first"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "36",
+      "listed_as": "base:comb_frost",
+      "ids": [
+        "base:comb_frost"
+      ],
+      "name": "霜晶蜂巢",
+      "kind": "item",
+      "class": "comb",
+      "tier": "0",
+      "role": "霜蜂品种的产物（隐性，中心温湿 寒/常）：霜晶蜂巢 300；寒地野蜂巢野外得到，不靠突变；离心得 冰屑 2、蜂蜡 1/4",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "36",
+      "listed_as": "base:comb_marsh",
+      "ids": [
+        "base:comb_marsh"
+      ],
+      "name": "沼泽蜂巢",
+      "kind": "item",
+      "class": "comb",
+      "tier": "0",
+      "role": "沼蜂品种的产物（显性，中心温湿 温/湿）：沼泽蜂巢 300；湿地野蜂巢野外得到，不靠突变；离心得 泥炭 1/2、蜂蜡 1/4",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "36",
+      "listed_as": "base:comb_deep",
+      "ids": [
+        "base:comb_deep"
+      ],
+      "name": "洞穴蜂巢",
+      "kind": "item",
+      "class": "comb",
+      "tier": "0",
+      "role": "洞蜂品种的产物（隐性，中心温湿 凉/常）：洞穴蜂巢 250、蜂胶 80；深层野蜂巢野外得到，不靠突变；离心得 菇 1、蜂胶 1/4",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "36",
+      "listed_as": "base:comb_sugar",
+      "ids": [
+        "base:comb_sugar"
+      ],
+      "name": "甜蜜蜂巢",
+      "kind": "item",
+      "class": "comb",
+      "tier": "2",
+      "role": "糖蜂品种的产物（显性，中心温湿 暖/常）：甜蜜蜂巢 300；原野 × 花蜜，概率 1,200，湿度不低于常；离心得 糖 1、蜂蜡 1/4",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "36",
+      "listed_as": "base:comb_milk",
+      "ids": [
+        "base:comb_milk"
+      ],
+      "name": "乳白蜂巢",
+      "kind": "item",
+      "class": "comb",
+      "tier": "2",
+      "role": "乳蜂品种的产物（显性，中心温湿 凉/湿）：乳白蜂巢 300；林荫 × 花蜜，概率 1,000，湿度不低于湿；离心得 鲜奶 1/2、蜂蜡 1/4",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "36",
+      "listed_as": "base:comb_wax",
+      "ids": [
+        "base:comb_wax"
+      ],
+      "name": "蜡质蜂巢",
+      "kind": "item",
+      "class": "comb",
+      "tier": "2",
+      "role": "蜡蜂品种的产物（隐性，中心温湿 温/常）：蜡质蜂巢 350；糖蜂 × 乳蜂，概率 900；离心得 蜂蜡 1",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "36",
+      "listed_as": "base:comb_fruit",
+      "ids": [
+        "base:comb_fruit"
+      ],
+      "name": "果香蜂巢",
+      "kind": "item",
+      "class": "comb",
+      "tier": "2",
+      "role": "果蜂品种的产物（显性，中心温湿 温/常）：果香蜂巢 300；糖蜂 × 林荫，概率 900，近旁 4 格内有果木树叶；离心得 果泥 1/2、蜂蜡 1/4",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "36",
+      "listed_as": "base:comb_seed",
+      "ids": [
+        "base:comb_seed"
+      ],
+      "name": "谷籽蜂巢",
+      "kind": "item",
+      "class": "comb",
+      "tier": "2",
+      "role": "籽蜂品种的产物（显性，中心温湿 温/干）：谷籽蜂巢 250；糖蜂 × 原野，概率 900，近旁 4 格内有作物架；离心得 野生种子袋 1/4（按所在区域作物表抽取）、蜂蜡 1/4",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "36",
+      "listed_as": "base:comb_compost",
+      "ids": [
+        "base:comb_compost"
+      ],
+      "name": "腐熟蜂巢",
+      "kind": "item",
+      "class": "comb",
+      "tier": "3",
+      "role": "肥蜂品种的产物（隐性，中心温湿 暖/常）：腐熟蜂巢 300；乳蜂 × 原野，概率 800，近旁 4 格内有堆肥桶；离心得 肥料 1/4、蜂蜡 1/4",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "36",
+      "listed_as": "base:comb_bone",
+      "ids": [
+        "base:comb_bone"
+      ],
+      "name": "骨质蜂巢",
+      "kind": "item",
+      "class": "comb",
+      "tier": "3",
+      "role": "骨蜂品种的产物（隐性，中心温湿 凉/干）：骨质蜂巢 250；乳蜂 × 肥蜂，概率 700；离心得 骨粉 1/2、蜂蜡 1/4",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "36",
+      "listed_as": "base:comb_oil",
+      "ids": [
+        "base:comb_oil"
+      ],
+      "name": "油润蜂巢",
+      "kind": "item",
+      "class": "comb",
+      "tier": "3",
+      "role": "油蜂品种的产物（隐性，中心温湿 温/常）：油润蜂巢 250；籽蜂 × 果蜂，概率 700；离心得 植物油 1/2、蜂蜡 1/4",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "36",
+      "listed_as": "base:comb_ferment",
+      "ids": [
+        "base:comb_ferment"
+      ],
+      "name": "酒香蜂巢",
+      "kind": "item",
+      "class": "comb",
+      "tier": "3",
+      "role": "酒蜂品种的产物（隐性，中心温湿 暖/湿）：酒香蜂巢 250；果蜂 × 糖蜂，概率 700，蜂箱接入的储罐内有乙醇 1 份（突变时消耗）；离心得 乙醇 1/2、蜂蜡 1/4",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "36",
+      "listed_as": "base:comb_amber",
+      "ids": [
+        "base:comb_amber"
+      ],
+      "name": "琥珀蜂巢",
+      "kind": "item",
+      "class": "comb",
+      "tier": "3",
+      "role": "琥珀蜂品种的产物（隐性，中心温湿 暖/湿）：琥珀蜂巢 250；蜡蜂 × 林荫，概率 700，近旁 4 格内有树脂树原木；离心得 树脂 1/2、蜂蜡 1/4",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "36",
+      "listed_as": "base:comb_silk",
+      "ids": [
+        "base:comb_silk"
+      ],
+      "name": "蚕丝蜂巢",
+      "kind": "item",
+      "class": "comb",
+      "tier": "3",
+      "role": "丝蜂品种的产物（隐性，中心温湿 温/常）：蚕丝蜂巢 200；蜡蜂 × 肥蜂，概率 600；离心得 丝线 1、蜂蜡 1/4",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "36",
+      "listed_as": "base:comb_dye_red",
+      "ids": [
+        "base:comb_dye_red"
+      ],
+      "name": "赤彩蜂巢",
+      "kind": "item",
+      "class": "comb",
+      "tier": "3",
+      "role": "红蜂品种的产物（隐性，中心温湿 温/常）：赤彩蜂巢 250；果蜂 × 籽蜂，概率 500，近旁 4 格内有红花；离心得 红染料 1",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "36",
+      "listed_as": "base:comb_dye_yellow",
+      "ids": [
+        "base:comb_dye_yellow"
+      ],
+      "name": "黄彩蜂巢",
+      "kind": "item",
+      "class": "comb",
+      "tier": "3",
+      "role": "黄蜂品种的产物（隐性，中心温湿 温/常）：黄彩蜂巢 250；果蜂 × 籽蜂，概率 500，近旁 4 格内有黄花（同组合按表序依次判定）；离心得 黄染料 1",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "36",
+      "listed_as": "base:comb_dye_blue",
+      "ids": [
+        "base:comb_dye_blue"
+      ],
+      "name": "蓝彩蜂巢",
+      "kind": "item",
+      "class": "comb",
+      "tier": "3",
+      "role": "蓝蜂品种的产物（隐性，中心温湿 温/常）：蓝彩蜂巢 250；果蜂 × 籽蜂，概率 500，近旁 4 格内有蓝花（同组合按表序依次判定）；离心得 蓝染料 1",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "37",
+      "listed_as": "base:hive_frame_humid",
+      "ids": [
+        "base:hive_frame_humid"
+      ],
+      "name": "调湿蜂框",
+      "kind": "item",
+      "class": "module",
+      "tier": "0",
+      "role": "木制蜂箱的手工模块：湿度带平移一档，耐久同其他蜂框，每周期扣 1 点，共 60 点；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "37",
+      "listed_as": "base:hive_frame_mutate",
+      "ids": [
+        "base:hive_frame_mutate"
+      ],
+      "name": "增变蜂框",
+      "kind": "item",
+      "class": "module",
+      "tier": "0",
+      "role": "木制蜂箱的手工模块：突变概率 ×1.5，寿命 −2 周期，耐久同上；风险与回报并存；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "37",
+      "listed_as": "base:hive_frame_stable",
+      "ids": [
+        "base:hive_frame_stable"
+      ],
+      "name": "稳定蜂框",
+      "kind": "item",
+      "class": "module",
+      "tier": "0",
+      "role": "木制蜂箱的手工模块：本箱不发生突变，基因位照常遗传，用于把已纯化的品系保持下去；耐久同上；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "37",
+      "listed_as": "base:apiary_module_mutate",
+      "ids": [
+        "base:apiary_module_mutate"
+      ],
+      "name": "蜂场增变模块",
+      "kind": "item",
+      "class": "module",
+      "tier": "3",
+      "role": "工业蜂场模块：突变概率 ×1.5，每 4 次产下后代消耗 1 份诱变剂，追加功率每秒 6，上限 1 个，与稳定模块互斥；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "37",
+      "listed_as": "base:apiary_module_stable",
+      "ids": [
+        "base:apiary_module_stable"
+      ],
+      "name": "蜂场稳定模块",
+      "kind": "item",
+      "class": "module",
+      "tier": "3",
+      "role": "工业蜂场模块：本场不发生突变，追加功率每秒 2，上限 1 个，与增变模块互斥；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "37",
+      "listed_as": "base:apiary_module_pollinate",
+      "ids": [
+        "base:apiary_module_pollinate"
+      ],
+      "name": "蜂场授粉模块",
+      "kind": "item",
+      "class": "module",
+      "tier": "3",
+      "role": "工业蜂场模块：树木授粉半径由 6 格增至 12 格，授粉概率 800 增至 1,600，追加功率每秒 4，上限 1 个；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "37",
+      "listed_as": "base:apiary_module_sieve",
+      "ids": [
+        "base:apiary_module_sieve"
+      ],
+      "name": "蜂场筛粉模块",
+      "kind": "item",
+      "class": "module",
+      "tier": "3",
+      "role": "工业蜂场模块：花粉团产出由 200 增至 600 千分件并自动进输出格，追加功率每秒 2，上限 1 个；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "37",
+      "listed_as": "base:tool_hive_locator",
+      "ids": [
+        "base:tool_hive_locator"
+      ],
+      "name": "蜂巢定位器",
+      "kind": "item",
+      "class": "tool",
+      "tier": "0",
+      "role": "手持：指向 128 格内最近的野生蜂巢，可按已鉴定过的品种过滤；找不到时提示“范围内没有”；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "38",
+      "listed_as": "base:mutagen_maker_t3",
+      "ids": [
+        "base:mutagen_maker_t3"
+      ],
+      "name": "诱变剂合成机",
+      "kind": "block",
+      "class": "machine",
+      "tier": "3",
+      "role": "1 份提取液加 1 份痕量碎粉，40 秒合成 1 份诱变剂，功率每秒 32；让诱变剂不再靠手工调配；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "38",
+      "listed_as": "base:liquefier_t2",
+      "ids": [
+        "base:liquefier_t2"
+      ],
+      "name": "蛋白液化机",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2",
+      "role": "生肉、鸡蛋、骨片或鲜鱼打成蛋白液，20 秒周期，功率每秒 16；每份食材折 2 份蛋白液；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "38",
+      "listed_as": "base:fluid_protein",
+      "ids": [
+        "base:fluid_protein"
+      ],
+      "name": "蛋白液",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "2",
+      "role": "肉蛋类食材液化所得的流体；培养菌菌种可直接用它转成培养基，用量只需生物质的一半；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "38",
+      "listed_as": "base:injector_array_t3",
+      "ids": [
+        "base:injector_array_t3"
+      ],
+      "name": "批量注入台",
+      "kind": "block",
+      "class": "machine",
+      "tier": "3",
+      "role": "一次注入至多 3 个基因位，消耗 1.5 份载体液，150 秒，功率每秒 48，比三次单注省 20% 的载体液；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "38",
+      "listed_as": "base:tile_ceramic",
+      "ids": [
+        "base:tile_ceramic"
+      ],
+      "name": "釉陶砖",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "装饰方块：烧制的釉面砖，可用 12 色染料染色；不参与任何循环",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "38",
+      "listed_as": "base:glass_pigmented",
+      "ids": [
+        "base:glass_pigmented"
+      ],
+      "name": "彩绘玻璃",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "装饰方块：在现有玻璃上染色，可用 12 色染料染色；不参与任何循环",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "38",
+      "listed_as": "base:strain_cellulose",
+      "ids": [
+        "base:strain_cellulose"
+      ],
+      "name": "纤维分解菌种",
+      "kind": "item",
+      "class": "strain",
+      "tier": "3",
+      "role": "最适温度暖：培养罐内把锯末或木浆转成生物质，副产少量乙醇；不消耗，放入菌种位；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "38",
+      "listed_as": "base:strain_fixer",
+      "ids": [
+        "base:strain_fixer"
+      ],
+      "name": "固氮菌种",
+      "kind": "item",
+      "class": "strain",
+      "tier": "3",
+      "role": "最适温度温：培养罐内把生物质加水转成液肥，工业肥料路线；不消耗，放入菌种位；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "38",
+      "listed_as": "base:strain_acetic",
+      "ids": [
+        "base:strain_acetic"
+      ],
+      "name": "醋菌菌种",
+      "kind": "item",
+      "class": "strain",
+      "tier": "3",
+      "role": "最适温度暖：培养罐内把乙醇转成醋；不消耗，放入菌种位；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra-bees",
+      "section": "38",
+      "listed_as": "base:vinegar",
+      "ids": [
+        "base:vinegar"
+      ],
+      "name": "醋",
+      "kind": "item",
+      "class": "supply",
+      "tier": "3",
+      "role": "调味配料，不计饱足与营养；乙醇经醋菌发酵所得；腌制的可选配料，加入不改变饱足值，只让该道腌菜在食谱图鉴里记为另一道；提议",
+      "origin": "覆盖核对",
+      "phase": "later"
+    }
+  ]
+}
