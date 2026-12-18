@@ -50,6 +50,8 @@ pub enum SlotEvent {
     Dropped(ItemStack),
     /// 中键点击，请求整理主背包。
     Sort,
+    /// 中键点击背包格，切换该格的锁定（整理时不动）。
+    ToggleLock(usize),
 }
 
 #[derive(Clone, Debug)]
@@ -159,6 +161,9 @@ impl SlotPanel {
             return;
         };
         if button == Button::Middle {
+            if t.region == Region::Player {
+                out.push(SlotEvent::ToggleLock(t.index));
+            }
             return;
         }
         if t.region == Region::Result {

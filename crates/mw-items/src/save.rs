@@ -105,6 +105,9 @@ struct PlayerData {
     upgrades: InventoryData,
     back: InventoryData,
     pack: InventoryData,
+    /// 被锁定的背包格；旧存档没有这一项。
+    #[serde(default)]
+    locked: Vec<usize>,
 }
 
 fn data_of(reg: &ItemRegistry, inv: &Inventory) -> InventoryData {
@@ -124,6 +127,7 @@ pub fn player_to_json(reg: &ItemRegistry, p: &crate::PlayerInv) -> String {
         upgrades: data_of(reg, &p.upgrades),
         back: data_of(reg, &p.back),
         pack: data_of(reg, &p.pack),
+        locked: p.locked.clone(),
     })
     .expect("玩家物品可序列化")
 }
@@ -146,6 +150,11 @@ pub fn player_from_json(reg: &ItemRegistry, text: &str) -> Result<crate::PlayerI
     if p.inv.len() != p.capacity(reg) || p.pack.len() != p.pack_slots(reg) {
         return Err(DataError("背包格数与已装部件不符".into()));
     }
+    p.locked = data
+        .locked
+        .into_iter()
+        .filter(|&i| i < p.inv.len())
+        .collect();
     p.select(data.selected);
     Ok(p)
 }

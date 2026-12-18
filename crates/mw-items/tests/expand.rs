@@ -102,11 +102,13 @@ fn player_save_round_trips_with_expanded_stacks() {
     p.inv.set(40, Some(stack(&reg, "stone", 120)));
     p.pack.set(1, Some(stack(&reg, "coal", 7)));
     p.select(3);
+    p.toggle_lock(40);
     let text = mw_items::save::player_to_json(&reg, &p);
     let (reg2, _) = builtin().unwrap();
     let q = mw_items::save::player_from_json(&reg2, &text).unwrap();
     assert_eq!((q.inv.len(), q.pack.len(), q.selected), (45, 9, 3));
     assert_eq!(q.inv.get(40), Some(stack(&reg2, "stone", 120)));
+    assert_eq!(q.locked, vec![40]);
     assert_eq!(q.pack.get(1), Some(stack(&reg2, "coal", 7)));
     let bad = text.replace("\"count\":120", "\"count\":999");
     assert!(mw_items::save::player_from_json(&reg2, &bad).is_err());

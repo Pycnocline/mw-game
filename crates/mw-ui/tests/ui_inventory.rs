@@ -254,3 +254,43 @@ fn equipping_straps_and_packs_grows_the_screen_and_guards_the_slots() {
     ui.event(&UiEvent::Move { x: 0.0, y: 0.0 }, &d, &mut p, None);
     assert_eq!(count(&ui, Region::Player), 45);
 }
+
+#[test]
+fn middle_click_locks_a_slot_so_sorting_leaves_it_alone() {
+    let w = world();
+    let d = Data {
+        items: &w.items,
+        recipes: &w.recipes,
+    };
+    let (mut ui, mut p) = (Ui::new(SIZE, Settings::default()), PlayerInv::new());
+    p.inv.set(20, Some(stack(&w, "log", 1)));
+    p.inv.set(12, Some(stack(&w, "stick", 1)));
+    ui.open_inventory(false);
+    click(
+        &mut ui,
+        &d,
+        &mut p,
+        Region::Player,
+        20,
+        Button::Middle,
+        false,
+    );
+    assert_eq!(p.locked, vec![20]);
+    let mut out = DrawList::default();
+    ui.draw(&d, &p, None, &mut out);
+    // 空白处中键整理：锁定的格不动。
+    ui.event(&UiEvent::Move { x: 2.0, y: 2.0 }, &d, &mut p, None);
+    press(&mut ui, &d, &mut p, Button::Middle, false);
+    release(&mut ui, &d, &mut p, Button::Middle);
+    assert_eq!(p.inv.get(20), Some(stack(&w, "log", 1)));
+    click(
+        &mut ui,
+        &d,
+        &mut p,
+        Region::Player,
+        20,
+        Button::Middle,
+        false,
+    );
+    assert!(p.locked.is_empty());
+}

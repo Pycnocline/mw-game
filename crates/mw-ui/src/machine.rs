@@ -9,7 +9,7 @@ use crate::draw::{Align, Color, DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
 use crate::inventory_layout::{machine_height, main_rows};
 use crate::machine_ctx::Ctx;
-use crate::slot_view::{draw_pointer, draw_slots};
+use crate::slot_view::{draw_locks, draw_pointer, draw_slots};
 use crate::slots::{Region, SlotEvent, SlotPanel, Target};
 use crate::theme::*;
 use crate::widgets::{bar, button, grid_rects, grid_width, panel, tooltip, vbar};
@@ -192,6 +192,7 @@ impl MachineScreen {
             match e {
                 SlotEvent::Dropped(s) => actions.push(UiAction::Drop(s)),
                 SlotEvent::Sort => ctx.player.sort_main(data.items),
+                SlotEvent::ToggleLock(i) => ctx.player.toggle_lock(i),
                 SlotEvent::Changed => {}
             }
         }
@@ -216,6 +217,7 @@ impl MachineScreen {
         draw_slots(out, reg, &self.panel, &stack_at, &|t| {
             t.region == Region::Player && t.index == player.selected
         });
+        draw_locks(out, &self.panel, &player.locked);
         let (px, py) = self.panel.pointer;
         let mut hint = None;
         for (i, g) in machine.spec().gauges.iter().enumerate() {

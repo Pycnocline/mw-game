@@ -73,6 +73,16 @@ impl PlayerInv {
         self.pack.insert(reg, rest)
     }
 
+    /// 切换某格的锁定：锁定的格整理时不动。
+    pub fn toggle_lock(&mut self, index: usize) {
+        match self.locked.iter().position(|&i| i == index) {
+            Some(p) => {
+                self.locked.remove(p);
+            }
+            None => self.locked.push(index),
+        }
+    }
+
     /// 整理主背包，快捷栏不动。
     pub fn sort_main(&mut self, reg: &ItemRegistry) {
         let end = self.inv.len();
