@@ -1,0 +1,1645 @@
+{
+  "catalog": "logistics",
+  "batch": 1,
+  "sources": [
+    "docs/design/logistics/content.md"
+  ],
+  "entries": [
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:chest",
+      "ids": [
+        "base:chest"
+      ],
+      "name": "木箱（已登记）",
+      "kind": "block",
+      "class": "storage",
+      "tier": "t0 一级",
+      "role": "24 格，起步容器",
+      "origin": "tiered-chests",
+      "phase": "first",
+      "existing": [
+        "base:chest"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:chest_t{1..3}",
+      "ids": [
+        "base:chest_t1",
+        "base:chest_t2",
+        "base:chest_t3"
+      ],
+      "name": "铜箍箱、铁皮箱、钢柜",
+      "kind": "block",
+      "class": "storage",
+      "tier": "t1 至 t3 二至四级",
+      "role": "36、54、72 格；钢柜允许用搬运钩整箱封存",
+      "origin": "tiered-chests",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:warehouse",
+      "ids": [
+        "base:warehouse"
+      ],
+      "name": "仓库（已登记）",
+      "kind": "block",
+      "class": "storage",
+      "tier": "单档，起步",
+      "role": "工厂试场的成品入库点：订单产物的最终落点与出货端，工作台用 8 块木板加 1 个木箱合成，沿用现有标识；不并入散货桶系，容量与出货规则见第 12 节第 1 条",
+      "origin": "0003、0001",
+      "phase": "first",
+      "existing": [
+        "base:warehouse"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:barrel",
+      "ids": [
+        "base:barrel"
+      ],
+      "name": "散货桶",
+      "kind": "block",
+      "class": "storage",
+      "tier": "单档",
+      "role": "单品种 4,096 件，品种锁可关",
+      "origin": "bulk-barrels",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:barrel_expander",
+      "ids": [
+        "base:barrel_expander"
+      ],
+      "name": "扩容环",
+      "kind": "item",
+      "class": "component",
+      "tier": "单档",
+      "role": "每个加 4,096 件，一桶最多 4 个",
+      "origin": "bulk-barrels",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:overflow_void_kit",
+      "ids": [
+        "base:overflow_void_kit"
+      ],
+      "name": "溢出销毁件",
+      "kind": "item",
+      "class": "upgrade",
+      "tier": "单档",
+      "role": "满后销毁，须对品种确认一次；桶、抽屉柜、单品库、单液库通用",
+      "origin": "bulk-barrels、drawers、mass-storage",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:drawer_{1,2,4}",
+      "ids": [
+        "base:drawer_1",
+        "base:drawer_2",
+        "base:drawer_4"
+      ],
+      "name": "单格柜、双格柜、四格柜",
+      "kind": "block",
+      "class": "storage",
+      "tier": "按格数",
+      "role": "每格基础容量 2,048、1,024、512",
+      "origin": "drawers",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:drawer_depth_kit",
+      "ids": [
+        "base:drawer_depth_kit"
+      ],
+      "name": "加深件",
+      "kind": "item",
+      "class": "upgrade",
+      "tier": "单档",
+      "role": "每个让每格加一倍基础容量，最多 3 个",
+      "origin": "drawers",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:drawer_hub",
+      "ids": [
+        "base:drawer_hub"
+      ],
+      "name": "联柜器",
+      "kind": "block",
+      "class": "storage",
+      "tier": "单档",
+      "role": "连接 12 格内最多 32 个柜子，只进已有品种的格",
+      "origin": "drawers",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:drawer_convert",
+      "ids": [
+        "base:drawer_convert"
+      ],
+      "name": "换算抽屉",
+      "kind": "item",
+      "class": "component",
+      "tier": "单档",
+      "role": "2 格共用一个总数，只接受双向无损的形态对",
+      "origin": "drawers",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:mass_vault_t{0..7}",
+      "ids": [
+        "base:mass_vault_t0",
+        "base:mass_vault_t1",
+        "base:mass_vault_t2",
+        "base:mass_vault_t3",
+        "base:mass_vault_t4",
+        "base:mass_vault_t5",
+        "base:mass_vault_t6",
+        "base:mass_vault_t7"
+      ],
+      "name": "单品库",
+      "kind": "block",
+      "class": "storage",
+      "tier": "t0 至 t7 一至八级",
+      "role": "单种物品，一级 32,000 件，每级乘 4",
+      "origin": "mass-storage",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:mass_tank_t{0..7}",
+      "ids": [
+        "base:mass_tank_t0",
+        "base:mass_tank_t1",
+        "base:mass_tank_t2",
+        "base:mass_tank_t3",
+        "base:mass_tank_t4",
+        "base:mass_tank_t5",
+        "base:mass_tank_t6",
+        "base:mass_tank_t7"
+      ],
+      "name": "单液库",
+      "kind": "block",
+      "class": "storage",
+      "tier": "t0 至 t7 一至八级",
+      "role": "单种液体，一级 256,000 毫升，每级乘 4",
+      "origin": "mass-storage",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:freq_chest",
+      "ids": [
+        "base:freq_chest"
+      ],
+      "name": "同频箱",
+      "kind": "block",
+      "class": "storage",
+      "tier": "单档",
+      "role": "18 格，按三位频码共享一份库存",
+      "origin": "frequency-storage",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:container_lock",
+      "ids": [
+        "base:container_lock"
+      ],
+      "name": "容器锁",
+      "kind": "item",
+      "class": "component",
+      "tier": "单档",
+      "role": "装在箱、桶、抽屉柜、单品库或单液库上，只允许所有者及其授权的玩家存取，管道与面件按已授权设备身份通行；联机时防止误取",
+      "origin": "查漏新增，待补设计",
+      "phase": "later",
+      "design_pending": true
+    },
+    {
+      "file": "content",
+      "section": "2",
+      "listed_as": "base:tank",
+      "ids": [
+        "base:tank"
+      ],
+      "name": "陶罐（已登记）",
+      "kind": "block",
+      "class": "storage",
+      "tier": "t0 一级",
+      "role": "12,000 毫升，常温",
+      "origin": "tiered-tanks",
+      "phase": "first",
+      "existing": [
+        "base:tank"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "2",
+      "listed_as": "base:tank_t{1..2}",
+      "ids": [
+        "base:tank_t1",
+        "base:tank_t2"
+      ],
+      "name": "铜罐、钢罐",
+      "kind": "block",
+      "class": "storage",
+      "tier": "t1 至 t2 二至三级",
+      "role": "36,000、96,000 毫升；耐温中温、高温",
+      "origin": "tiered-tanks",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "2",
+      "listed_as": "base:freq_tank",
+      "ids": [
+        "base:freq_tank"
+      ],
+      "name": "同频罐",
+      "kind": "block",
+      "class": "storage",
+      "tier": "单档",
+      "role": "16,000 毫升，按频码共享",
+      "origin": "frequency-storage",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "base:chest_upgrade_t{0..2}",
+      "ids": [
+        "base:chest_upgrade_t0",
+        "base:chest_upgrade_t1",
+        "base:chest_upgrade_t2"
+      ],
+      "name": "箱子升级件",
+      "kind": "item",
+      "class": "upgrade",
+      "tier": "t0 至 t2",
+      "role": "就地升一级：木箱到铜箍箱、铜箍箱到铁皮箱、铁皮箱到钢柜",
+      "origin": "tiered-chests",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "base:tank_upgrade_t{0..1}",
+      "ids": [
+        "base:tank_upgrade_t0",
+        "base:tank_upgrade_t1"
+      ],
+      "name": "储罐升级件",
+      "kind": "item",
+      "class": "upgrade",
+      "tier": "t0 至 t1",
+      "role": "就地升一级：陶罐到铜罐、铜罐到钢罐，液体保留",
+      "origin": "tiered-tanks",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "base:vault_upgrade_t{0..6}",
+      "ids": [
+        "base:vault_upgrade_t0",
+        "base:vault_upgrade_t1",
+        "base:vault_upgrade_t2",
+        "base:vault_upgrade_t3",
+        "base:vault_upgrade_t4",
+        "base:vault_upgrade_t5",
+        "base:vault_upgrade_t6"
+      ],
+      "name": "单品库升级件",
+      "kind": "item",
+      "class": "upgrade",
+      "tier": "t0 至 t6",
+      "role": "整机原位升一级，内容保留",
+      "origin": "mass-storage",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "base:mass_tank_upgrade_t{0..6}",
+      "ids": [
+        "base:mass_tank_upgrade_t0",
+        "base:mass_tank_upgrade_t1",
+        "base:mass_tank_upgrade_t2",
+        "base:mass_tank_upgrade_t3",
+        "base:mass_tank_upgrade_t4",
+        "base:mass_tank_upgrade_t5",
+        "base:mass_tank_upgrade_t6"
+      ],
+      "name": "单液库升级件",
+      "kind": "item",
+      "class": "upgrade",
+      "tier": "t0 至 t6",
+      "role": "整机原位升一级，液体保留",
+      "origin": "mass-storage",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4.1",
+      "listed_as": "base:pipe_t{0..7}",
+      "ids": [
+        "base:pipe_t0",
+        "base:pipe_t1",
+        "base:pipe_t2",
+        "base:pipe_t3",
+        "base:pipe_t4",
+        "base:pipe_t5",
+        "base:pipe_t6",
+        "base:pipe_t7"
+      ],
+      "name": "普通物品管（已登记）",
+      "kind": "block",
+      "class": "line",
+      "tier": "t0 至 t7",
+      "role": "每段一包最多 4 件，经一段 1,000、500 或 250 毫秒按加工档；拆下时本段货散落",
+      "origin": "early-pipes、pipes-by-material",
+      "phase": "first",
+      "existing": [
+        "base:pipe_t0",
+        "base:pipe_t1",
+        "base:pipe_t2",
+        "base:pipe_t3",
+        "base:pipe_t4",
+        "base:pipe_t5",
+        "base:pipe_t6",
+        "base:pipe_t7"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "4.1",
+      "listed_as": "base:pipe_sealed_t{0..7}",
+      "ids": [
+        "base:pipe_sealed_t0",
+        "base:pipe_sealed_t1",
+        "base:pipe_sealed_t2",
+        "base:pipe_sealed_t3",
+        "base:pipe_sealed_t4",
+        "base:pipe_sealed_t5",
+        "base:pipe_sealed_t6",
+        "base:pipe_sealed_t7"
+      ],
+      "name": "密封物品管",
+      "kind": "block",
+      "class": "line",
+      "tier": "t0 至 t7",
+      "role": "同上吞吐，拆下时货随件封存并保存进度",
+      "origin": "early-pipes、routed-pipes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4.1",
+      "listed_as": "base:pipe_wide_t{0..7}",
+      "ids": [
+        "base:pipe_wide_t0",
+        "base:pipe_wide_t1",
+        "base:pipe_wide_t2",
+        "base:pipe_wide_t3",
+        "base:pipe_wide_t4",
+        "base:pipe_wide_t5",
+        "base:pipe_wide_t6",
+        "base:pipe_wide_t7"
+      ],
+      "name": "粗物品管",
+      "kind": "block",
+      "class": "line",
+      "tier": "t0 至 t7",
+      "role": "用料 3 倍，每段一包最多 8 件；拆下时散落",
+      "origin": "pipes-by-material",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4.1",
+      "listed_as": "base:pipe_wide_sealed_t{0..7}",
+      "ids": [
+        "base:pipe_wide_sealed_t0",
+        "base:pipe_wide_sealed_t1",
+        "base:pipe_wide_sealed_t2",
+        "base:pipe_wide_sealed_t3",
+        "base:pipe_wide_sealed_t4",
+        "base:pipe_wide_sealed_t5",
+        "base:pipe_wide_sealed_t6",
+        "base:pipe_wide_sealed_t7"
+      ],
+      "name": "密封粗物品管",
+      "kind": "block",
+      "class": "line",
+      "tier": "t0 至 t7",
+      "role": "粗管的封存版",
+      "origin": "pipes-by-material",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4.1",
+      "listed_as": "base:fluid_pipe_t{0..7}",
+      "ids": [
+        "base:fluid_pipe_t0",
+        "base:fluid_pipe_t1",
+        "base:fluid_pipe_t2",
+        "base:fluid_pipe_t3",
+        "base:fluid_pipe_t4",
+        "base:fluid_pipe_t5",
+        "base:fluid_pipe_t6",
+        "base:fluid_pipe_t7"
+      ],
+      "name": "流体管（已登记）",
+      "kind": "fluid",
+      "class": "line",
+      "tier": "t0 至 t7",
+      "role": "每秒通过 1,000 × (加工档 + 1) 毫升，按材料定耐温",
+      "origin": "pipes-by-material",
+      "phase": "first",
+      "existing": [
+        "base:fluid_pipe_t0",
+        "base:fluid_pipe_t1",
+        "base:fluid_pipe_t2",
+        "base:fluid_pipe_t3",
+        "base:fluid_pipe_t4",
+        "base:fluid_pipe_t5",
+        "base:fluid_pipe_t6",
+        "base:fluid_pipe_t7"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "4.1",
+      "listed_as": "base:fluid_pipe_wide_t{0..7}",
+      "ids": [
+        "base:fluid_pipe_wide_t0",
+        "base:fluid_pipe_wide_t1",
+        "base:fluid_pipe_wide_t2",
+        "base:fluid_pipe_wide_t3",
+        "base:fluid_pipe_wide_t4",
+        "base:fluid_pipe_wide_t5",
+        "base:fluid_pipe_wide_t6",
+        "base:fluid_pipe_wide_t7"
+      ],
+      "name": "粗流体管",
+      "kind": "fluid",
+      "class": "line",
+      "tier": "t0 至 t7",
+      "role": "用料 3 倍，通过量 4 倍",
+      "origin": "pipes-by-material",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4.1",
+      "listed_as": "base:fluid_pipe_quad_t{0..7}",
+      "ids": [
+        "base:fluid_pipe_quad_t0",
+        "base:fluid_pipe_quad_t1",
+        "base:fluid_pipe_quad_t2",
+        "base:fluid_pipe_quad_t3",
+        "base:fluid_pipe_quad_t4",
+        "base:fluid_pipe_quad_t5",
+        "base:fluid_pipe_quad_t6",
+        "base:fluid_pipe_quad_t7"
+      ],
+      "name": "四路流体管",
+      "kind": "fluid",
+      "class": "line",
+      "tier": "t0 至 t7",
+      "role": "一格 4 条互相隔离的通道，每条为标准管的一半",
+      "origin": "pipes-by-material",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4.1",
+      "listed_as": "base:pipe_plug",
+      "ids": [
+        "base:pipe_plug"
+      ],
+      "name": "封堵件",
+      "kind": "item",
+      "class": "component",
+      "tier": "单档",
+      "role": "装在管道某一面，断开该面连接",
+      "origin": "early-pipes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4.1",
+      "listed_as": "base:pipe_filter",
+      "ids": [
+        "base:pipe_filter"
+      ],
+      "name": "筛管",
+      "kind": "block",
+      "class": "line",
+      "tier": "单档",
+      "role": "白名单最多 9 项，只放行名单内物品",
+      "origin": "transfer-nodes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4.1",
+      "listed_as": "base:pipe_limiter",
+      "ids": [
+        "base:pipe_limiter"
+      ],
+      "name": "限量管",
+      "kind": "block",
+      "class": "line",
+      "tier": "单档",
+      "role": "其后容器每种物品最多保有设定数量",
+      "origin": "transfer-nodes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4.1",
+      "listed_as": "base:pipe_fork",
+      "ids": [
+        "base:pipe_fork"
+      ],
+      "name": "分叉管",
+      "kind": "block",
+      "class": "line",
+      "tier": "单档",
+      "role": "按出口面编号轮流分配，跳过已满出口",
+      "origin": "early-pipes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4.1",
+      "listed_as": "base:pipe_sorter",
+      "ids": [
+        "base:pipe_sorter"
+      ],
+      "name": "分拣管",
+      "kind": "block",
+      "class": "line",
+      "tier": "单档",
+      "role": "每个出口面一份白名单，最多 6 项",
+      "origin": "early-pipes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4.1",
+      "listed_as": "base:pipe_extractor",
+      "ids": [
+        "base:pipe_extractor"
+      ],
+      "name": "抽取管",
+      "kind": "block",
+      "class": "line",
+      "tier": "单档",
+      "role": "接在容器上，每次动力脉冲抽一包最多 4 件",
+      "origin": "early-pipes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4.1",
+      "listed_as": "base:pipe_check",
+      "ids": [
+        "base:pipe_check"
+      ],
+      "name": "单向管",
+      "kind": "block",
+      "class": "line",
+      "tier": "单档",
+      "role": "货物只能沿箭头方向通过，防止岔路回流；封存与散落规则同普通管",
+      "origin": "查漏新增，待补设计",
+      "phase": "later",
+      "design_pending": true
+    },
+    {
+      "file": "content",
+      "section": "4.1",
+      "listed_as": "base:pipe_pickup",
+      "ids": [
+        "base:pipe_pickup"
+      ],
+      "name": "拾取管",
+      "kind": "block",
+      "class": "line",
+      "tier": "单档",
+      "role": "管口朝向地面，只吸入周围掉落的物品并送入管线，不向外喷出任何货物（通则 3）",
+      "origin": "查漏新增，待补设计",
+      "phase": "later",
+      "design_pending": true
+    },
+    {
+      "file": "content",
+      "section": "4.1",
+      "listed_as": "base:fluid_pipe_extractor",
+      "ids": [
+        "base:fluid_pipe_extractor"
+      ],
+      "name": "流体抽取管",
+      "kind": "fluid",
+      "class": "line",
+      "tier": "单档",
+      "role": "接在储罐上，用与抽取管相同的三种动力抽液，补上无电阶段流体上线的入口",
+      "origin": "查漏新增，待补设计",
+      "phase": "later",
+      "design_pending": true
+    },
+    {
+      "file": "content",
+      "section": "4.1",
+      "listed_as": "base:fluid_pipe_filter",
+      "ids": [
+        "base:fluid_pipe_filter"
+      ],
+      "name": "流体筛管",
+      "kind": "fluid",
+      "class": "line",
+      "tier": "单档",
+      "role": "只放行白名单液体，供一条干线给多个罐分液",
+      "origin": "查漏新增，待补设计",
+      "phase": "later",
+      "design_pending": true
+    },
+    {
+      "file": "content",
+      "section": "4.1",
+      "listed_as": "base:fluid_valve",
+      "ids": [
+        "base:fluid_valve"
+      ],
+      "name": "流体单向阀",
+      "kind": "fluid",
+      "class": "line",
+      "tier": "单档",
+      "role": "液体只能沿箭头方向通过，防止回流与串罐",
+      "origin": "查漏新增，待补设计",
+      "phase": "later",
+      "design_pending": true
+    },
+    {
+      "file": "content",
+      "section": "4.2",
+      "listed_as": "base:conduit",
+      "ids": [
+        "base:conduit"
+      ],
+      "name": "复合线槽壳",
+      "kind": "block",
+      "class": "line",
+      "tier": "单档",
+      "role": "一格最多容纳 4 条（物品、流体、能量、信号各一条），默认各面为送入、线号 1",
+      "origin": "bundled-conduits",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4.2",
+      "listed_as": "base:conduit_item",
+      "ids": [
+        "base:conduit_item"
+      ],
+      "name": "物品条",
+      "kind": "block",
+      "class": "line",
+      "tier": "单档",
+      "role": "每段 250 毫秒、一包最多 4 件，抽取面每 500 毫秒取一包",
+      "origin": "bundled-conduits",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4.2",
+      "listed_as": "base:conduit_fluid",
+      "ids": [
+        "base:conduit_fluid"
+      ],
+      "name": "流体条",
+      "kind": "block",
+      "class": "line",
+      "tier": "单档",
+      "role": "每段 1,000 毫升，同线号同时只走一种液体，耐温中温",
+      "origin": "bundled-conduits",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4.2",
+      "listed_as": "base:conduit_energy_t{0..7}",
+      "ids": [
+        "base:conduit_energy_t0",
+        "base:conduit_energy_t1",
+        "base:conduit_energy_t2",
+        "base:conduit_energy_t3",
+        "base:conduit_energy_t4",
+        "base:conduit_energy_t5",
+        "base:conduit_energy_t6",
+        "base:conduit_energy_t7"
+      ],
+      "name": "能量条",
+      "kind": "block",
+      "class": "line",
+      "tier": "t0 至 t7",
+      "role": "等级与吞吐对应同档线缆的供电等级",
+      "origin": "bundled-conduits",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4.2",
+      "listed_as": "base:conduit_signal",
+      "ids": [
+        "base:conduit_signal"
+      ],
+      "name": "信号条",
+      "kind": "block",
+      "class": "line",
+      "tier": "单档",
+      "role": "传 0 至 15 的强度，不做运算",
+      "origin": "bundled-conduits",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4.2",
+      "listed_as": "base:conduit_speed_kit",
+      "ids": [
+        "base:conduit_speed_kit"
+      ],
+      "name": "加速件",
+      "kind": "item",
+      "class": "upgrade",
+      "tier": "单档",
+      "role": "抽取间隔减半，最多 2 个，即 125 毫秒",
+      "origin": "bundled-conduits",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4.3",
+      "listed_as": "base:cable_t{0..7}",
+      "ids": [
+        "base:cable_t0",
+        "base:cable_t1",
+        "base:cable_t2",
+        "base:cable_t3",
+        "base:cable_t4",
+        "base:cable_t5",
+        "base:cable_t6",
+        "base:cable_t7"
+      ],
+      "name": "电缆（已登记）",
+      "kind": "block",
+      "class": "line",
+      "tier": "t0 至 t7",
+      "role": "属于电力类别，本类只引用；能量条的等级与它对应",
+      "origin": "bundled-conduits",
+      "phase": "first",
+      "existing": [
+        "base:cable_t0",
+        "base:cable_t1",
+        "base:cable_t2",
+        "base:cable_t3",
+        "base:cable_t4",
+        "base:cable_t5",
+        "base:cable_t6",
+        "base:cable_t7"
+      ],
+      "owner": "power"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:hand_crank",
+      "ids": [
+        "base:hand_crank"
+      ],
+      "name": "手摇柄",
+      "kind": "block",
+      "class": "machine",
+      "tier": "起步",
+      "role": "玩家右键一次让抽取管抽一包",
+      "origin": "early-pipes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:clockwork_box",
+      "ids": [
+        "base:clockwork_box"
+      ],
+      "name": "发条盒",
+      "kind": "block",
+      "class": "machine",
+      "tier": "一级",
+      "role": "上满 20 圈，每秒释放一圈抽一包",
+      "origin": "early-pipes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:small_driver",
+      "ids": [
+        "base:small_driver"
+      ],
+      "name": "小型动力机",
+      "kind": "block",
+      "class": "machine",
+      "tier": "二级",
+      "role": "接入能源，每秒抽一包，耗 2 单位",
+      "origin": "early-pipes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:transfer_node",
+      "ids": [
+        "base:transfer_node"
+      ],
+      "name": "抽送节点",
+      "kind": "block",
+      "class": "machine",
+      "tier": "单档",
+      "role": "贴在来源容器上，每 1,000 毫秒抽一包，维护有序目的地列表",
+      "origin": "transfer-nodes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:transfer_boost_kit",
+      "ids": [
+        "base:transfer_boost_kit"
+      ],
+      "name": "提速件",
+      "kind": "item",
+      "class": "upgrade",
+      "tier": "单档",
+      "role": "每个缩短 250 毫秒，最多 3 个",
+      "origin": "transfer-nodes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:link_tab_item",
+      "ids": [
+        "base:link_tab_item"
+      ],
+      "name": "物品接驳片",
+      "kind": "item",
+      "class": "component",
+      "tier": "单档",
+      "role": "贴在容器面上，同一接驳格最多 6 片，每 500 毫秒搬最多 4 件",
+      "origin": "adjacent-transfer",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:link_tab_fluid",
+      "ids": [
+        "base:link_tab_fluid"
+      ],
+      "name": "流体接驳片",
+      "kind": "item",
+      "class": "component",
+      "tier": "单档",
+      "role": "每 500 毫秒搬最多 500 毫升",
+      "origin": "adjacent-transfer",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:cover_push_t{0..3}",
+      "ids": [
+        "base:cover_push_t0",
+        "base:cover_push_t1",
+        "base:cover_push_t2",
+        "base:cover_push_t3"
+      ],
+      "name": "推送件",
+      "kind": "item",
+      "class": "component",
+      "tier": "t0 至 t3 一至四级",
+      "role": "推出或拉入相邻容器，每级速率加倍，一级 4 件每秒",
+      "origin": "machine-covers",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:cover_pump_t{0..3}",
+      "ids": [
+        "base:cover_pump_t0",
+        "base:cover_pump_t1",
+        "base:cover_pump_t2",
+        "base:cover_pump_t3"
+      ],
+      "name": "液泵件",
+      "kind": "item",
+      "class": "component",
+      "tier": "t0 至 t3 一至四级",
+      "role": "推出或拉入相邻储罐，一级 1,000 毫升每秒",
+      "origin": "machine-covers",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:cover_meter",
+      "ids": [
+        "base:cover_meter"
+      ],
+      "name": "定量件",
+      "kind": "item",
+      "class": "component",
+      "tier": "单档",
+      "role": "补到、每次正好、保留三种模式，每次最多 16 件",
+      "origin": "machine-covers",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:cover_signal",
+      "ids": [
+        "base:cover_signal"
+      ],
+      "name": "信号件",
+      "kind": "item",
+      "class": "component",
+      "tier": "单档",
+      "role": "输出设备库存、进度或状态，强度 0 至 15",
+      "origin": "machine-covers",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:cover_valve",
+      "ids": [
+        "base:cover_valve"
+      ],
+      "name": "阀门件",
+      "kind": "item",
+      "class": "component",
+      "tier": "单档",
+      "role": "把设备一个面限定为只进、只出或封闭，管道才不会把产物吸回或把原料塞进出料面",
+      "origin": "查漏新增，待补设计",
+      "phase": "later",
+      "design_pending": true
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:filter_card",
+      "ids": [
+        "base:filter_card"
+      ],
+      "name": "过滤卡",
+      "kind": "item",
+      "class": "component",
+      "tier": "单档",
+      "role": "9 项白名单或黑名单，可插入接驳片、面件与线槽的物品面、流体面（线槽过滤件的处理结论，见第 12 节第 4 条）",
+      "origin": "adjacent-transfer、machine-covers",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "6",
+      "listed_as": "base:route_node",
+      "ids": [
+        "base:route_node"
+      ],
+      "name": "调度节点",
+      "kind": "block",
+      "class": "machine",
+      "tier": "单档",
+      "role": "装在管段上面向一个容器，最多插 2 个模块",
+      "origin": "routed-pipes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "6",
+      "listed_as": "base:route_mod_receive",
+      "ids": [
+        "base:route_mod_receive"
+      ],
+      "name": "收货模块",
+      "kind": "item",
+      "class": "component",
+      "tier": "单档",
+      "role": "接受指定或任意物品，带优先级",
+      "origin": "routed-pipes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "6",
+      "listed_as": "base:route_mod_supply",
+      "ids": [
+        "base:route_mod_supply"
+      ],
+      "name": "供货模块",
+      "kind": "item",
+      "class": "component",
+      "tier": "单档",
+      "role": "把容器内物品提供给请求，可设白名单和保留量",
+      "origin": "routed-pipes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "6",
+      "listed_as": "base:route_mod_maintain",
+      "ids": [
+        "base:route_mod_maintain"
+      ],
+      "name": "维持模块",
+      "kind": "item",
+      "class": "component",
+      "tier": "单档",
+      "role": "让容器保持目标数量，扣除在途量后才补请求",
+      "origin": "routed-pipes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "6",
+      "listed_as": "base:route_mod_desk",
+      "ids": [
+        "base:route_mod_desk"
+      ],
+      "name": "请求台模块",
+      "kind": "item",
+      "class": "component",
+      "tier": "单档",
+      "role": "玩家选物品和数量，向网络下单",
+      "origin": "routed-pipes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "6",
+      "listed_as": "base:dispatch_console",
+      "ids": [
+        "base:dispatch_console"
+      ],
+      "name": "调度台",
+      "kind": "block",
+      "class": "machine",
+      "tier": "单档",
+      "role": "画流程图程序，每秒最多搬 128 件或 16,000 毫升",
+      "origin": "inventory-programs",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "6",
+      "listed_as": "base:dispatch_tap",
+      "ids": [
+        "base:dispatch_tap"
+      ],
+      "name": "挂线接头",
+      "kind": "item",
+      "class": "component",
+      "tier": "单档",
+      "role": "装在容器或机器上并命名、编组，供调度台指挥",
+      "origin": "inventory-programs",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "6",
+      "listed_as": "base:dispatch_line",
+      "ids": [
+        "base:dispatch_line"
+      ],
+      "name": "挂线",
+      "kind": "block",
+      "class": "line",
+      "tier": "单档",
+      "role": "只传指令，总长不超过 64 格，一台调度台最多 16 个接头",
+      "origin": "inventory-programs",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "6",
+      "listed_as": "base:dispatch_disk",
+      "ids": [
+        "base:dispatch_disk"
+      ],
+      "name": "程序盘",
+      "kind": "item",
+      "class": "component",
+      "tier": "单档",
+      "role": "存放一份程序图，可在调度台之间复制、备份与分享，一盘一份",
+      "origin": "查漏新增，待补设计",
+      "phase": "later",
+      "design_pending": true
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:zone_relay",
+      "ids": [
+        "base:zone_relay"
+      ],
+      "name": "跨区中继",
+      "kind": "block",
+      "class": "machine",
+      "tier": "单档",
+      "role": "同频与遥接口跨区使用，需两个区域各放一个，属 I4",
+      "origin": "frequency-storage、remote-interface",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:remote_port",
+      "ids": [
+        "base:remote_port"
+      ],
+      "name": "遥接口",
+      "kind": "block",
+      "class": "machine",
+      "tier": "单档",
+      "role": "绑定一个目标容器或储罐，每窗口最多 32 件或 4,000 毫升",
+      "origin": "remote-interface",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:locator_chip",
+      "ids": [
+        "base:locator_chip"
+      ],
+      "name": "定位芯片",
+      "kind": "item",
+      "class": "component",
+      "tier": "单档",
+      "role": "写入目标实体、区域、坐标与接入面，只定位不授权",
+      "origin": "remote-interface",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:freq_pouch",
+      "ids": [
+        "base:freq_pouch"
+      ],
+      "name": "同频随身袋",
+      "kind": "item",
+      "class": "tool",
+      "tier": "单档",
+      "role": "随身携带的同频端点，设三位频码后可打开对应频码的同频箱库存，靠自带电量运行，不改变库存规则",
+      "origin": "查漏新增，待补设计",
+      "phase": "later",
+      "design_pending": true
+    },
+    {
+      "file": "content",
+      "section": "8",
+      "listed_as": "base:tool_wrench",
+      "ids": [
+        "base:tool_wrench"
+      ],
+      "name": "物流扳手",
+      "kind": "item",
+      "class": "tool",
+      "tier": "单档",
+      "role": "设置面件方向、旋转、拆装管件，拆下载货管件时按规则散落或封存",
+      "origin": "early-pipes、machine-covers",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "8",
+      "listed_as": "base:tool_probe",
+      "ids": [
+        "base:tool_probe"
+      ],
+      "name": "物流探针",
+      "kind": "item",
+      "class": "tool",
+      "tier": "单档",
+      "role": "查看管线、线槽、调度节点的目的地列表、限速和等待原因",
+      "origin": "transfer-nodes、routed-pipes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "8",
+      "listed_as": "base:tool_carry_hook",
+      "ids": [
+        "base:tool_carry_hook"
+      ],
+      "name": "搬运钩",
+      "kind": "item",
+      "class": "tool",
+      "tier": "单档",
+      "role": "把钢柜或散货桶连同内容封存成随身物品，持有时不能疾跑、只能拿一个",
+      "origin": "bulk-barrels、tiered-chests",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "8",
+      "listed_as": "base:tool_locator",
+      "ids": [
+        "base:tool_locator"
+      ],
+      "name": "定位器",
+      "kind": "item",
+      "class": "tool",
+      "tier": "单档",
+      "role": "记录目标容器信息并写入定位芯片",
+      "origin": "remote-interface",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "8",
+      "listed_as": "base:tool_config_copy",
+      "ids": [
+        "base:tool_config_copy"
+      ],
+      "name": "配置拷贝器",
+      "kind": "item",
+      "class": "tool",
+      "tier": "单档",
+      "role": "复制并粘贴面件、接驳片、线槽面的设置，减少逐个检查（设计隐含需求，待确认）",
+      "origin": "machine-covers、bundled-conduits",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:part_chest_frame_t{0..3}",
+      "ids": [
+        "base:part_chest_frame_t0",
+        "base:part_chest_frame_t1",
+        "base:part_chest_frame_t2",
+        "base:part_chest_frame_t3"
+      ],
+      "name": "箱体框架",
+      "kind": "item",
+      "class": "component",
+      "tier": "t0 至 t3",
+      "role": "各级箱子的主件，由对应金属板与木料合成",
+      "origin": "tiered-chests",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:part_tank_liner_t{0..2}",
+      "ids": [
+        "base:part_tank_liner_t0",
+        "base:part_tank_liner_t1",
+        "base:part_tank_liner_t2"
+      ],
+      "name": "罐体衬层",
+      "kind": "item",
+      "class": "component",
+      "tier": "t0 至 t2",
+      "role": "各级储罐的主件，决定耐温档",
+      "origin": "tiered-tanks",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:part_barrel_stave",
+      "ids": [
+        "base:part_barrel_stave"
+      ],
+      "name": "桶板",
+      "kind": "item",
+      "class": "component",
+      "tier": "单档",
+      "role": "散货桶主件，木板与铁件合成",
+      "origin": "bulk-barrels",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:part_drawer_slide",
+      "ids": [
+        "base:part_drawer_slide"
+      ],
+      "name": "抽屉滑轨",
+      "kind": "item",
+      "class": "component",
+      "tier": "单档",
+      "role": "抽屉柜、换算抽屉的主件",
+      "origin": "drawers",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:part_convert_core",
+      "ids": [
+        "base:part_convert_core"
+      ],
+      "name": "换算芯",
+      "kind": "item",
+      "class": "component",
+      "tier": "单档",
+      "role": "换算抽屉的核心，保存比例与总数",
+      "origin": "drawers",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:part_spring",
+      "ids": [
+        "base:part_spring"
+      ],
+      "name": "发条弹簧",
+      "kind": "item",
+      "class": "component",
+      "tier": "单档",
+      "role": "发条盒的储能件",
+      "origin": "early-pipes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:part_extract_head",
+      "ids": [
+        "base:part_extract_head"
+      ],
+      "name": "抽取头",
+      "kind": "item",
+      "class": "component",
+      "tier": "单档",
+      "role": "抽取管、抽送节点的取货机构",
+      "origin": "early-pipes、transfer-nodes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:part_valve",
+      "ids": [
+        "base:part_valve"
+      ],
+      "name": "分流阀芯",
+      "kind": "item",
+      "class": "component",
+      "tier": "单档",
+      "role": "分叉管、分拣管的出口选择件",
+      "origin": "early-pipes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:part_mesh",
+      "ids": [
+        "base:part_mesh"
+      ],
+      "name": "滤网片",
+      "kind": "item",
+      "class": "component",
+      "tier": "单档",
+      "role": "筛管、过滤卡、限量管的筛选件",
+      "origin": "transfer-nodes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:part_seal_ring",
+      "ids": [
+        "base:part_seal_ring"
+      ],
+      "name": "密封圈",
+      "kind": "item",
+      "class": "component",
+      "tier": "单档",
+      "role": "密封管、四路流体管、线槽的密封件",
+      "origin": "pipes-by-material、bundled-conduits",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:part_cover_core_t{0..3}",
+      "ids": [
+        "base:part_cover_core_t0",
+        "base:part_cover_core_t1",
+        "base:part_cover_core_t2",
+        "base:part_cover_core_t3"
+      ],
+      "name": "面件核心",
+      "kind": "item",
+      "class": "component",
+      "tier": "t0 至 t3",
+      "role": "推送件与定量件的驱动核心，随级别增强",
+      "origin": "machine-covers",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:part_pump_core_t{0..3}",
+      "ids": [
+        "base:part_pump_core_t0",
+        "base:part_pump_core_t1",
+        "base:part_pump_core_t2",
+        "base:part_pump_core_t3"
+      ],
+      "name": "泵核心",
+      "kind": "item",
+      "class": "component",
+      "tier": "t0 至 t3",
+      "role": "液泵件的驱动核心",
+      "origin": "machine-covers",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:part_link_tab",
+      "ids": [
+        "base:part_link_tab"
+      ],
+      "name": "接驳片基件",
+      "kind": "item",
+      "class": "component",
+      "tier": "单档",
+      "role": "两种接驳片的共用基件",
+      "origin": "adjacent-transfer",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:part_route_chip",
+      "ids": [
+        "base:part_route_chip"
+      ],
+      "name": "调度芯片",
+      "kind": "item",
+      "class": "component",
+      "tier": "单档",
+      "role": "调度节点与各模块的存储与路由芯片",
+      "origin": "routed-pipes",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:part_program_chip",
+      "ids": [
+        "base:part_program_chip"
+      ],
+      "name": "程序芯片",
+      "kind": "item",
+      "class": "component",
+      "tier": "单档",
+      "role": "调度台的流程执行芯片",
+      "origin": "inventory-programs",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:part_freq_crystal",
+      "ids": [
+        "base:part_freq_crystal"
+      ],
+      "name": "频率晶片",
+      "kind": "item",
+      "class": "component",
+      "tier": "单档",
+      "role": "同频箱与同频罐用于区分频码的晶片",
+      "origin": "frequency-storage",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:part_relay_antenna",
+      "ids": [
+        "base:part_relay_antenna"
+      ],
+      "name": "中继天线",
+      "kind": "item",
+      "class": "component",
+      "tier": "单档",
+      "role": "跨区中继的核心件",
+      "origin": "frequency-storage",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:part_big_cell_core",
+      "ids": [
+        "base:part_big_cell_core"
+      ],
+      "name": "海量存储核",
+      "kind": "item",
+      "class": "component",
+      "tier": "单档",
+      "role": "单品库与单液库的核心，随能级叠加",
+      "origin": "mass-storage",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:part_pickup_mouth",
+      "ids": [
+        "base:part_pickup_mouth"
+      ],
+      "name": "拾取口",
+      "kind": "item",
+      "class": "component",
+      "tier": "单档",
+      "role": "拾取管的吸入口件",
+      "origin": "查漏新增，待补设计",
+      "phase": "later",
+      "design_pending": true
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:part_lock_cylinder",
+      "ids": [
+        "base:part_lock_cylinder"
+      ],
+      "name": "锁芯",
+      "kind": "item",
+      "class": "component",
+      "tier": "单档",
+      "role": "容器锁的核心件，记录所有者与授权名单",
+      "origin": "查漏新增，待补设计",
+      "phase": "later",
+      "design_pending": true
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:part_disk_blank",
+      "ids": [
+        "base:part_disk_blank"
+      ],
+      "name": "空白盘片",
+      "kind": "item",
+      "class": "component",
+      "tier": "单档",
+      "role": "程序盘的基件",
+      "origin": "查漏新增，待补设计",
+      "phase": "later",
+      "design_pending": true
+    }
+  ]
+}
