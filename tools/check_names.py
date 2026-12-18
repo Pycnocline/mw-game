@@ -95,19 +95,89 @@ def project(rules):
     return count
 
 
+# 与命名规则一样只存摘要。署名目标是完整的工具名或 Markdown 链接，
+# 会话前缀包含字段名、域名、路径及编号前的下划线。按原文 casefold 后计算。
+TOOL_CREDITS = frozenset({
+    "a625159d18da57180b7215e56c4ca20cabf8bcd9b7030c8c460aeed7b5588c6c",
+    "c7458d52788846fabbd410c7704bc20b2d4f2ff7a3157c0158f620e8cc3ac20a",
+    "fd582a28843da31a57cde48ba9de2eb0700918e4b56af8d92dca50d4164eddde",
+    "57de4cf40144bdf7d00010f2f5557a7d642c2b9705309bfade167dd313e2ca93",
+    "6ac782e417f979b44dfab7c7b67320d06b8d46e0472acfa2e4959189ffd489ab",
+})
+SESSION_PREFIXES = frozenset({
+    "605dbb85928b1b0f8bfac720634613de1ed9c3eb6ee1fba0bc7140b89dd5d05f",
+    "0cf9abbf12f864ed555373d37da897fb30bde4b914306f6c5459f16713c0985f",
+})
+# 首行元数据键与第二行项目地址前缀的组合摘要，不记录用户和会话编号。
+REQUEST_HEADER = "e406a1adf423436cd3a746cdf9b252bb12b2c5934bc1c9b1c3213e49a719fe5c"
+
+
+def request_header(first, second):
+    meta = re.fullmatch(r'(.+)"[A-Za-z0-9-]{1,39}"} -->', first)
+    link = re.fullmatch(
+        r"_Requested by \*\*[^*\[\]<>]{1,128}\*\* · \[project thread\]"
+        r"\((https://[^?()\s]+/)chan_[A-Za-z0-9]+\?thread=cmsg_[A-Za-z0-9]+\)_",
+        second,
+    )
+    return bool(meta and link and fingerprint(meta[1] + "\n" + link[1]) == REQUEST_HEADER)
+
+
+def tool_credit(line):
+    if line.startswith("_") and line.endswith("_"):
+        line = line[1:-1]
+    match = re.fullmatch(r"(?:🤖\s*)?generated\s+(?:with|by)\s+(.+)", line.casefold())
+    return bool(match and fingerprint(match[1]) in TOOL_CREDITS)
+
+
+def commit_credit(line):
+    if re.fullmatch(
+        r"(?:co-authored-by|signed-off-by):\s+[^\s<>](?:[^<>]*[^\s<>])?\s+<[^<>\s@]+@[^<>\s@]+>",
+        line, re.I,
+    ):
+        return True
+    prefix, sep, identifier = line.rpartition("_")
+    return bool(sep and fingerprint((prefix + sep).casefold()) in SESSION_PREFIXES
+                and re.fullmatch(r"[A-Za-z0-9-]+", identifier))
+
+
+def without_credits(text, *, commit=False):
+    """只略过协作署名。保留正文的原始行号和提交标题。"""
+    lines = text.splitlines(keepends=True)
+    start = next((i for i, line in enumerate(lines) if line.strip()), len(lines))
+    if commit:
+        start += 1
+        while start < len(lines) and not lines[start].strip():
+            start += 1
+    if len(lines) >= start + 2 and request_header(lines[start].strip(), lines[start + 1].strip()):
+        lines[start:start + 2] = ["\n", "\n"]
+    # 其他提交尾部字段保持原文，不能因它们紧跟在共同作者之后而漏查。
+    for i in reversed(range(start, len(lines))):
+        line = lines[i].strip()
+        if not line:
+            continue
+        if tool_credit(line) or (commit and commit_credit(line)):
+            lines[i] = "\n"
+        elif not (commit and re.fullmatch(r"[A-Za-z][\w-]*:\s+.+", line)):
+            break
+    return "".join(lines)
+
+
 def event_text(event):
     # 评论只查本次提交的内容，避免反复报告关联讨论中的历史文本。
     for key in ("comment", "review", "pull_request", "issue", "release"):
         obj = event.get(key)
         if obj:
             for field in ("title", "name", "body"):
-                if obj.get(field):
-                    yield field, obj[field]
+                value = obj.get(field)
+                if value:
+                    if field == "body" and key != "release":
+                        value = without_credits(value)
+                    yield field, value
             if key == "pull_request" and obj.get("head"):
                 yield "分支", obj["head"]["ref"]
             return
     for commit in event.get("commits", []):
-        yield "提交", commit["message"]
+        yield "提交", without_credits(commit["message"], commit=True)
 
 
 def main():

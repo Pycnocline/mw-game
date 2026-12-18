@@ -70,5 +70,87 @@ class NamingTests(unittest.TestCase):
         self.assertIn(3, rules)
 
 
+class AttributionTests(unittest.TestCase):
+    target = "[zq403x](https://example.test/dev)"
+    session = "Zq403x-Session: https://example.test/session_"
+    header = '<!-- zq403x-attribution: {"login":'
+    project = "https://example.test/project/"
+    author = "Co-Authored-By: Zq403x Developer <dev@example.test>"
+    rules = NamingTests.rules
+
+    def setUp(self):
+        self.footer = "_Generated with " + self.target + "_"
+        self.credit = (self.header + '"demo"} -->\n'
+                       + "_Requested by **Demo** · [project thread]("
+                       + self.project + "chan_ab12?thread=cmsg_cd34)_\n")
+        for key, value in (
+            ("TOOL_CREDITS", {names.fingerprint(self.target)}),
+            ("SESSION_PREFIXES", {names.fingerprint(self.session.casefold())}),
+            ("REQUEST_HEADER", names.fingerprint(self.header + "\n" + self.project)),
+        ):
+            helper = patch.object(names, key, value)
+            helper.start()
+            self.addCleanup(helper.stop)
+
+    def reports(self, event):
+        log = io.StringIO()
+        with contextlib.redirect_stderr(log):
+            for label, text in names.event_text(event):
+                names.check(label, text, self.rules)
+        return log.getvalue().splitlines()
+
+    def test_collaboration_only(self):
+        for key in ("issue", "pull_request", "comment", "review"):
+            for word in ("by", "with"):
+                body = f"修订\r\n\r\n---\r\n_Generated {word} {self.target}_\r\n\r\n"
+                self.assertEqual(self.reports({key: {"body": body}}), [])
+        self.assertEqual(self.reports({"review": {"body": "🤖 Generated with " + self.target}}), [])
+        self.assertEqual(self.reports({
+            "comment": {"body": self.footer}, "pull_request": {"title": "zq403x"}
+        }), [])
+
+    def test_header_requires_both_lines_and_preserves_line_numbers(self):
+        body = self.credit + "\n正文 zq403x\n\n" + self.footer
+        self.assertEqual(self.reports({"issue": {"body": body}}), ["body 第 4 行需复核独立命名"])
+        for bad in (self.credit.splitlines()[0], self.credit.replace("test/", "test.evil/"),
+                    "普通段落\n" + self.credit, self.credit.replace(")_", "?extra=1)_")):
+            self.assertTrue(self.reports({"pull_request": {"body": bad}}))
+
+    def test_unknown_links_and_ordinary_text_still_fail(self):
+        for bad in ("正文 " + self.footer, self.footer + " 后记", self.footer + "\n后记",
+                    self.footer[:-2], self.footer.replace("dev)", "dev?extra=1)"),
+                    self.footer.replace("example.test", "example.test.evil"),
+                    self.footer.replace("zq403x", "q8y"), self.author, self.session + "ABC"):
+            with self.subTest(bad=bad):
+                self.assertTrue(self.reports({"comment": {"body": bad}}))
+
+    def test_commit_trailers_and_subject(self):
+        def commit(text):
+            return self.reports({"commits": [{"message": text}]})
+
+        suffix = self.author + "\n" + self.author.lower() + "\n" + self.session + "ab12"
+        self.assertEqual(commit("修复\n\n" + self.credit + "正文\n" + self.footer + "\n\n" + suffix), [])
+        self.assertEqual(commit("zq403x\n\n" + suffix), ["提交 第 1 行需复核独立命名"])
+        self.assertEqual(commit("\n" + self.author), ["提交 第 2 行需复核独立命名"])
+        mixed = "修复\n\n" + self.author + "\nSigned-off-by: User <test@example.test>"
+        self.assertEqual(commit(mixed), [])
+        self.assertEqual(commit(mixed + "\nNotes: zq403x"), ["提交 第 5 行需复核独立命名"])
+        for bad in (self.author, self.footer, "内容\n" + self.author + "\n后记",
+                    "内容\n" + self.author + " 附言", "内容\n" + self.session + "ab?x=1"):
+            self.assertTrue(commit(bad))
+
+    def test_release_title_branch_and_files_keep_full_checks(self):
+        f = self.footer
+        self.assertEqual(len(self.reports({"release": {"name": f, "body": f}})), 2)
+        self.assertEqual(len(self.reports({
+            "pull_request": {"title": f, "head": {"ref": f}, "body": f}
+        })), 2)
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "README.md").write_text(f, encoding="utf-8")
+            with patch.object(names, "ROOT", root), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(names.project(self.rules), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
