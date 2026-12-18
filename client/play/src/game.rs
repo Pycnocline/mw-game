@@ -32,7 +32,8 @@ pub struct VoxelGame {
     pub(crate) vault: VaultNet,
     pub(crate) conduits: Conduits,
     pub(crate) containers: Containers,
-    bindings: Bindings,
+    pub(crate) bindings: Bindings,
+    pub(crate) falling: crate::falling::Falling,
     saving: Option<Saving>,
     pub(crate) admin: Admin,
 }
@@ -98,6 +99,7 @@ impl VoxelGame {
             conduits,
             containers,
             bindings,
+            falling: Default::default(),
             saving: opened.saving,
             admin: Admin::new(opened.seed, opened.spawn),
         })
@@ -255,6 +257,7 @@ impl VoxelGame {
         let events = self.streamer.world_mut().drain_events();
         self.conduits.on_events(self.streamer.world(), &events);
         let mut drops = self.apply_world_events(&events);
+        drops.extend(self.fall(&events, dt));
         self.industry.tick(self.streamer.world(), dt);
         if let Some(s) = survival.as_deref_mut() {
             drops = take_drops(s, drops);

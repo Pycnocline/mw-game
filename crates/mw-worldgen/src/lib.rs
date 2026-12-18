@@ -27,6 +27,7 @@ pub mod spawn;
 pub mod specialty;
 pub mod stages;
 mod strata;
+pub mod support;
 pub mod terrain;
 pub mod trees;
 

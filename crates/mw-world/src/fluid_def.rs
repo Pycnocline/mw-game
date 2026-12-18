@@ -92,6 +92,7 @@ impl Registry {
                 fluid: Some(FluidInfo { kind, level }),
                 shape: crate::state::Shape::Full,
                 state: None,
+                falling: false,
             };
             row[level as usize - 1] = self.register(def)?;
         }
