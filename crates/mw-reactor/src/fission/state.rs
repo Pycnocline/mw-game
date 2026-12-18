@@ -1,0 +1,213 @@
+use super::*;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Core {
+    pub(super) layout: Layout,
+    pub(super) life: [[u64; COLS]; ROWS],
+    pub(super) mode: Mode,
+    pub(super) manual_stop: bool,
+    pub(super) shell_x24: i64,
+    pub(super) half_mu: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Step {
+    pub energy_mu: u64,
+    pub mode: Mode,
+    pub events: Vec<Event>,
+    /// Cooling left unused because heat cannot go below zero.
+    pub discarded_cooling_x24: u128,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Event {
+    Derated,
+    Recovered,
+    Stopped,
+    Restarted,
+    RodSpent { row: u8, col: u8 },
+    NoCooling,
+}
+
+impl Core {
+    /// Placed rods start fresh. A spent rod occupies its cell until removed.
+    pub fn new(layout: Layout) -> Self {
+        let life = layout
+            .cells
+            .map(|row| row.map(|c| if c == Cell::Rod { ROD_LIFE_HALF_MS } else { 0 }));
+        Self {
+            layout,
+            life,
+            mode: Mode::Full,
+            manual_stop: false,
+            shell_x24: 0,
+            half_mu: false,
+        }
+    }
+
+    pub fn load_rod(&mut self, row: usize, col: usize, life_half_ms: u64) {
+        if row >= ROWS || col >= COLS || life_half_ms > ROD_LIFE_HALF_MS {
+            return;
+        }
+        if matches!(self.layout.cells[row][col], Cell::Empty | Cell::Rod) {
+            self.layout.cells[row][col] = Cell::Rod;
+            self.life[row][col] = life_half_ms;
+        }
+    }
+
+    pub fn take_spent(&mut self, row: usize, col: usize) -> bool {
+        if row >= ROWS
+            || col >= COLS
+            || self.layout.cells[row][col] != Cell::Rod
+            || self.life[row][col] != 0
+        {
+            return false;
+        }
+        self.layout.cells[row][col] = Cell::Empty;
+        true
+    }
+
+    pub fn set_manual_stop(&mut self, stop: bool) {
+        if self.manual_stop == stop {
+            return;
+        }
+        self.manual_stop = stop;
+        self.mode = if stop || self.shell_x24 >= STOP {
+            Mode::Stopped
+        } else if self.shell_x24 >= HIGH {
+            Mode::Derated
+        } else {
+            Mode::Full
+        };
+    }
+
+    pub fn mode(&self) -> Mode {
+        self.mode
+    }
+    pub fn shell_mheat(&self) -> i64 {
+        self.shell_x24 / 24
+    }
+    pub fn shell_x24(&self) -> i64 {
+        self.shell_x24
+    }
+    pub fn layout(&self) -> &Layout {
+        &self.layout
+    }
+    pub fn life_half_ms(&self, row: usize, col: usize) -> Option<u64> {
+        self.life.get(row)?.get(col).copied()
+    }
+    pub fn current_rates(&self) -> Rates {
+        rates(
+            &self.layout,
+            &self.life.map(|row| row.map(|x| x > 0)),
+            self.mode,
+        )
+    }
+
+    fn deadline(&self, r: &Rates) -> Option<u64> {
+        if self.manual_stop {
+            return None;
+        }
+        let heat = r.shell_heat_x24;
+        let distance = match self.mode {
+            Mode::Full if heat > 0 => Some(HIGH - self.shell_x24),
+            Mode::Derated if heat > 0 => Some(STOP - self.shell_x24),
+            Mode::Derated if heat < 0 => Some(self.shell_x24 - LOW),
+            Mode::Stopped if heat < 0 => Some(self.shell_x24 - START),
+            _ => None,
+        };
+        let thermal = distance.map(|v| (v as u64).div_ceil(heat.unsigned_abs()));
+        let burn = self.mode.factor();
+        if burn == 0 {
+            return thermal;
+        }
+        self.life
+            .iter()
+            .flatten()
+            .copied()
+            .filter(|&x| x != 0)
+            .map(|x| x.div_ceil(burn))
+            .chain(thermal)
+            .min()
+    }
+    pub fn next_event_ms(&self) -> Option<u64> {
+        self.deadline(&self.current_rates())
+    }
+
+    pub fn advance(&mut self, mut dt_ms: u64) -> Step {
+        let mut out = Step {
+            energy_mu: 0,
+            mode: self.mode,
+            events: Vec::new(),
+            discarded_cooling_x24: 0,
+        };
+        while dt_ms != 0 {
+            let r = self.current_rates();
+            let dt = self.deadline(&r).unwrap_or(dt_ms).min(dt_ms);
+            let heat = i128::from(self.shell_x24) + i128::from(r.shell_heat_x24) * i128::from(dt);
+            if heat < 0 {
+                out.discarded_cooling_x24 += heat.unsigned_abs()
+            }
+            self.shell_x24 = heat.max(0) as i64;
+            // Active intervals cannot outlast a single loaded rod.
+            let half = r.power_x2 * dt + u64::from(self.half_mu);
+            out.energy_mu += half / 2;
+            self.half_mu = half % 2 != 0;
+            self.burn(dt, &mut out.events);
+            self.transition(&mut out.events);
+            dt_ms -= dt;
+        }
+        out.mode = self.mode;
+        out
+    }
+
+    fn burn(&mut self, dt: u64, events: &mut Vec<Event>) {
+        let used = self.mode.factor().saturating_mul(dt);
+        if used == 0 {
+            return;
+        }
+        for (r, row) in self.life.iter_mut().enumerate() {
+            for (c, life) in row.iter_mut().enumerate() {
+                if *life == 0 {
+                    continue;
+                }
+                *life = life.saturating_sub(used);
+                if *life == 0 {
+                    events.push(Event::RodSpent {
+                        row: r as u8,
+                        col: c as u8,
+                    })
+                }
+            }
+        }
+    }
+
+    fn transition(&mut self, events: &mut Vec<Event>) {
+        if self.manual_stop {
+            return;
+        }
+        let heat = self.shell_x24;
+        match self.mode {
+            Mode::Full if heat >= HIGH => {
+                self.mode = Mode::Derated;
+                events.push(Event::Derated)
+            }
+            Mode::Derated if heat >= STOP => {
+                self.mode = Mode::Stopped;
+                events.push(Event::Stopped);
+                if !self.layout.cells.iter().flatten().any(|&c| c == Cell::Sink) {
+                    events.push(Event::NoCooling)
+                }
+            }
+            Mode::Derated if heat <= LOW => {
+                self.mode = Mode::Full;
+                events.push(Event::Recovered)
+            }
+            Mode::Stopped if heat <= START => {
+                self.mode = Mode::Full;
+                events.push(Event::Restarted)
+            }
+            _ => {}
+        }
+    }
+}
