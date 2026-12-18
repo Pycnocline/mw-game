@@ -8,7 +8,7 @@ use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
 use mw_items::{Inventory, ItemId, ItemRegistry, ItemStack};
-use mw_machine::{Machine, MachineView};
+use mw_machine::{Machine, MachineView, Status};
 use mw_ui::machine::{GaugeKind, GaugeSpec, MachineModel, MachineSpec, SlotRole, SlotSpec};
 use mw_ui::Rect;
 
@@ -33,11 +33,18 @@ fn layout(title: &str) -> MachineSpec {
         title: title.to_string(),
         height: 90.0,
         slots,
-        gauges: vec![GaugeSpec {
-            rect: Rect::new(136.0, 30.0, 80.0, 10.0),
-            kind: GaugeKind::Progress,
-            label: "进度".into(),
-        }],
+        gauges: vec![
+            GaugeSpec {
+                rect: Rect::new(136.0, 30.0, 80.0, 10.0),
+                kind: GaugeKind::Progress,
+                label: "进度".into(),
+            },
+            GaugeSpec {
+                rect: Rect::new(10.0, 6.0, 12.0, 78.0),
+                kind: GaugeKind::Energy,
+                label: "供电".into(),
+            },
+        ],
     }
 }
 
@@ -159,6 +166,15 @@ impl MachineModel for MachineAdapter<'_> {
             0 => batches
                 .first()
                 .map_or((0, 1), |b| (b.progress_ms, b.duration_ms.max(1))),
+            // 供电：有批次在跑时看电网给了多少。电网按需供电，没有存量，
+            // 所以满格表示需求全部满足，空格表示批次在等电。
+            1 => {
+                let demand: u64 = batches.iter().map(|b| b.power).sum();
+                match self.machine.status() {
+                    Status::Running => (demand, demand.max(1)),
+                    _ => (0, demand.max(1)),
+                }
+            }
             _ => (0, 1),
         }
     }

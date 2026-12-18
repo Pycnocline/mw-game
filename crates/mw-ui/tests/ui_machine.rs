@@ -76,7 +76,7 @@ fn machine_screen_respects_roles_shift_moves_and_draws_gauges() {
     p.inv.set(10, Some(stack(&w, "coal", 3)));
     p.inv.set(11, Some(stack(&w, "sand", 2)));
     m.inv.set(2, Some(stack(&w, "copper_ingot", 4)));
-    ui.open_machine(&m);
+    ui.open_machine(&m, p.inv.len());
     let Screen::Machine(s) = &ui.screen else {
         panic!()
     };
@@ -149,4 +149,37 @@ fn machine_screen_respects_roles_shift_moves_and_draws_gauges() {
     ui.draw(&d, &p, Some(&m), &mut list);
     let texts: Vec<&str> = list.texts().collect();
     assert!(texts.contains(&"熔炉") && texts.contains(&"50%"));
+}
+
+#[test]
+fn machine_window_shows_every_main_slot_of_an_expanded_inventory() {
+    let w = world();
+    let mut p = PlayerInv::new();
+    p.upgrades.set(0, Some(stack(&w, "strap", 1)));
+    p.upgrades.set(1, Some(stack(&w, "strap", 1)));
+    p.sync(&w.items);
+    let cap = p.inv.len();
+    assert!(cap > 36, "背带加了格子");
+    let mut ui = Ui::new((960.0, 640.0), Settings::default());
+    ui.open_machine(&furnace(), cap);
+    let Screen::Machine(s) = &ui.screen else {
+        panic!()
+    };
+    let shown = |region| {
+        s.panel
+            .slots
+            .iter()
+            .filter(|(_, t)| t.region == region)
+            .count()
+    };
+    assert_eq!(shown(Region::Player), cap, "所有背包格都能点到");
+    assert!(
+        s.panel.slots.iter().all(|(r, _)| r.bottom() <= 640.0),
+        "面板在窗口里"
+    );
+}
+
+#[test]
+fn the_tallest_panel_is_taller_than_the_default_inventory() {
+    assert!(mw_ui::tallest_panel() > 300.0);
 }

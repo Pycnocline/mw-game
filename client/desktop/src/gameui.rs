@@ -119,8 +119,11 @@ impl GameUi {
     pub fn run_with(&mut self, ctx: &egui::Context, machine: Option<&mut dyn MachineModel>) {
         let mut machine = machine;
         let rect = ctx.screen_rect();
-        let scale = self.ui.settings.gui_scale;
         let points = (rect.width(), rect.height());
+        // 窗口太矮放不下最高的面板时，自动把界面缩小一点。
+        let scale = (self.ui.settings.gui_scale)
+            .min(points.1 / mw_ui::tallest_panel())
+            .max(0.5);
         let data = Data {
             items: &self.items,
             recipes: &self.recipes,

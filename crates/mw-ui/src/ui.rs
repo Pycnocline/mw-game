@@ -77,8 +77,9 @@ impl Ui {
         )));
     }
 
-    pub fn open_machine(&mut self, machine: &dyn MachineModel) {
-        self.screen = Screen::Machine(Box::new(MachineScreen::new(self.size, machine)));
+    /// `capacity` 是玩家背包的格数，机器窗口按它排主背包的行数。
+    pub fn open_machine(&mut self, machine: &dyn MachineModel, capacity: usize) {
+        self.screen = Screen::Machine(Box::new(MachineScreen::new(self.size, machine, capacity)));
     }
 
     /// 打开管线标签页。`choice` 是这个标签现有的设置，`palette` 由材质包给出。

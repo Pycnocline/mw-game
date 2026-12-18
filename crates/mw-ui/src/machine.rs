@@ -1,14 +1,15 @@
 //! 机器界面框架：设备实现 `MachineModel` 描述槽位和量表，界面负责布局与交互。
 
-use mw_items::player::{HOTBAR, PLAYER_SLOTS};
-use mw_items::transfer::quick_move_within;
-use mw_items::{Cursor, Inventory, ItemId, ItemRegistry, PlayerInv};
+use mw_items::player::HOTBAR;
+use mw_items::{Inventory, ItemId, PlayerInv};
 
 use crate::action::UiAction;
 use crate::draw::{Align, Color, DrawList, Rect};
 use crate::input::{Key, UiEvent};
+use crate::inventory_layout::{machine_height, main_rows};
+use crate::machine_ctx::Ctx;
 use crate::slot_view::{draw_pointer, draw_slots};
-use crate::slots::{Containers, Region, SlotEvent, SlotPanel, Target};
+use crate::slots::{Region, SlotEvent, SlotPanel, Target};
 use crate::theme::*;
 use crate::widgets::{bar, grid_rects, grid_width, panel, tooltip, vbar};
 use crate::Data;
@@ -75,90 +76,14 @@ pub struct MachineScreen {
     size: (f32, f32),
 }
 
-struct Ctx<'a> {
-    player: &'a mut PlayerInv,
-    machine: &'a mut dyn MachineModel,
-}
-
-impl Containers for Ctx<'_> {
-    fn parts(&mut self, region: Region) -> Option<(&mut Inventory, &mut Cursor)> {
-        match region {
-            Region::Player => Some((&mut self.player.inv, &mut self.player.cursor)),
-            Region::Machine => Some((self.machine.inv_mut(), &mut self.player.cursor)),
-            _ => None,
-        }
-    }
-
-    fn cursor(&mut self) -> &mut Cursor {
-        &mut self.player.cursor
-    }
-
-    fn allows(&self, t: Target, item: ItemId) -> bool {
-        match t.region {
-            Region::Player => true,
-            Region::Machine => {
-                self.machine
-                    .spec()
-                    .slots
-                    .get(t.index)
-                    .is_some_and(|s| s.role != SlotRole::Output)
-                    && self.machine.accepts(t.index, item)
-            }
-            _ => false,
-        }
-    }
-
-    fn quick_move(&mut self, reg: &ItemRegistry, t: Target) {
-        match t.region {
-            Region::Machine => {
-                if let Some(s) = self.machine.inv().get(t.index) {
-                    let rest = self.player.inv.insert(reg, s);
-                    self.machine.inv_mut().set(t.index, rest);
-                }
-            }
-            Region::Player => {
-                let Some(mut s) = self.player.inv.get(t.index) else {
-                    return;
-                };
-                for i in 0..self.machine.spec().slots.len() {
-                    let ok = self.allows(
-                        Target {
-                            region: Region::Machine,
-                            index: i,
-                        },
-                        s.item,
-                    );
-                    if ok {
-                        match self.machine.inv_mut().insert_into(reg, s, i..i + 1) {
-                            Some(rest) => s = rest,
-                            None => {
-                                self.player.inv.set(t.index, None);
-                                return;
-                            }
-                        }
-                    }
-                }
-                self.player.inv.set(t.index, Some(s));
-                let to = if t.index < HOTBAR {
-                    HOTBAR..PLAYER_SLOTS
-                } else {
-                    0..HOTBAR
-                };
-                quick_move_within(reg, &mut self.player.inv, t.index, to);
-            }
-            _ => {}
-        }
-    }
-
-    fn take_result(&mut self, _reg: &ItemRegistry, _all: bool) {}
-}
-
 impl MachineScreen {
-    pub fn new(size: (f32, f32), machine: &dyn MachineModel) -> Self {
+    /// `capacity` 是玩家背包的格数；背带加格后主背包不止三行。
+    pub fn new(size: (f32, f32), machine: &dyn MachineModel, capacity: usize) -> Self {
         let spec = machine.spec();
         let step = SLOT_SIZE + SLOT_GAP;
+        let main_rows = main_rows(capacity);
         let w = grid_width(9) + 2.0 * PAD;
-        let h = 28.0 + spec.height + 14.0 + 3.0 * step + 8.0 + SLOT_SIZE + PAD + 4.0;
+        let h = machine_height(spec.height, capacity);
         let rect = Rect::new(
             ((size.0 - w) / 2.0).floor(),
             ((size.1 - h) / 2.0).floor(),
@@ -182,16 +107,21 @@ impl MachineScreen {
             })
             .collect();
         let main_y = origin.1 + spec.height + 14.0;
-        for (i, r) in grid_rects(origin.0, main_y, 9, 3).into_iter().enumerate() {
-            slots.push((
-                r,
-                Target {
-                    region: Region::Player,
-                    index: HOTBAR + i,
-                },
-            ));
+        for (i, r) in grid_rects(origin.0, main_y, 9, main_rows)
+            .into_iter()
+            .enumerate()
+        {
+            if HOTBAR + i < capacity {
+                slots.push((
+                    r,
+                    Target {
+                        region: Region::Player,
+                        index: HOTBAR + i,
+                    },
+                ));
+            }
         }
-        for (i, r) in grid_rects(origin.0, main_y + 3.0 * step + 8.0, 9, 1)
+        for (i, r) in grid_rects(origin.0, main_y + main_rows as f32 * step + 8.0, 9, 1)
             .into_iter()
             .enumerate()
         {
