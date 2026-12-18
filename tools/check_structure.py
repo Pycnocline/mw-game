@@ -26,6 +26,7 @@ PACKAGES = {
     "mw-industry": ("crates/mw-industry", {"mw-core"}),
     "mw-logistics": ("crates/mw-logistics", {"mw-world", "mw-power"}),
     "mw-vault": ("crates/mw-vault", set()),
+    "mw-endgame": ("crates/mw-endgame", set()),
     "mw-vault-site": ("crates/mw-vault-site", {"mw-vault", "mw-world"}),
     "mw-factory": ("crates/mw-factory", {"mw-core", "serde", "serde_json"}),
     "mw-items": ("crates/mw-items", {"serde", "serde_json"}),
