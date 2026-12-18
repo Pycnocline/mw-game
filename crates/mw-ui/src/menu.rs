@@ -3,6 +3,7 @@
 use crate::action::UiAction;
 use crate::draw::{Align, DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
+use crate::keys_page::{is_left_press, KeysPage};
 use crate::settings::{Settings, FIELDS};
 use crate::theme::*;
 use crate::widgets::{bar, button, panel};
@@ -11,6 +12,7 @@ use crate::widgets::{bar, button, panel};
 pub enum Page {
     Main,
     Settings,
+    Keys,
 }
 
 const MAIN_ITEMS: [&str; 5] = ["继续游戏", "设置", "保存游戏", "返回标题", "退出游戏"];
@@ -25,6 +27,7 @@ pub struct Menu {
     size: (f32, f32),
     pointer: (f32, f32),
     dragging: Option<usize>,
+    keys: KeysPage,
 }
 
 impl Menu {
@@ -35,6 +38,7 @@ impl Menu {
             size,
             pointer: (0.0, 0.0),
             dragging: None,
+            keys: KeysPage::default(),
         }
     }
 
@@ -64,7 +68,7 @@ impl Menu {
     }
 
     fn slider(&self, i: usize) -> Rect {
-        let r = self.row(FIELDS.len() + 1, i);
+        let r = self.row(FIELDS.len() + 2, i);
         Rect::new(r.right() - SLIDER_W - 70.0, r.y + 11.0, SLIDER_W, 8.0)
     }
 
@@ -81,6 +85,16 @@ impl Menu {
         }
     }
 
+    /// 按键页正在等新键。窗口层此时应把下一个物理键交给 `bind_key`，而不是当作游戏输入。
+    pub fn listening(&self) -> bool {
+        self.page == Page::Keys && self.keys.listening.is_some()
+    }
+
+    /// 把物理键名（`KeyE` 这类）绑给正在等待的动作。
+    pub fn bind_key(&mut self, key: &str) -> Vec<UiAction> {
+        self.keys.bind(key, &mut self.settings)
+    }
+
     pub fn event(&mut self, ev: &UiEvent) -> Vec<UiAction> {
         match (*ev, self.page) {
             (UiEvent::Move { x, y }, _) => {
@@ -95,6 +109,20 @@ impl Menu {
             (UiEvent::Key(Key::Escape), Page::Settings) => {
                 self.page = Page::Main;
                 vec![]
+            }
+            (UiEvent::Key(Key::Escape), Page::Keys) => {
+                if self.keys.listening.take().is_none() {
+                    self.page = Page::Settings;
+                }
+                vec![]
+            }
+            (ev, Page::Keys) if is_left_press(&ev) => {
+                match self.keys.click(self.size, self.pointer, &mut self.settings) {
+                    Some(true) => self.page = Page::Settings,
+                    Some(false) => {}
+                    None => self.keys.listening = None,
+                }
+                vec![UiAction::SettingsChanged(self.settings.clone())]
             }
             (UiEvent::Release { .. }, _) => {
                 self.dragging = None;
@@ -123,8 +151,12 @@ impl Menu {
                     ..
                 },
                 Page::Settings,
-            ) => match self.hit_row(FIELDS.len() + 1) {
+            ) => match self.hit_row(FIELDS.len() + 2) {
                 Some(i) if i == FIELDS.len() => {
+                    self.page = Page::Keys;
+                    vec![]
+                }
+                Some(i) if i == FIELDS.len() + 1 => {
                     self.page = Page::Main;
                     vec![]
                 }
@@ -154,9 +186,18 @@ impl Menu {
                     let r = self.row(MAIN_ITEMS.len(), i);
                     button(out, r, label, r.contains(px, py), true);
                 }
+                let c = self.column(MAIN_ITEMS.len());
+                out.text(
+                    c.x + c.w / 2.0,
+                    c.bottom() + 8.0,
+                    crate::keybinds::function_hint(&self.settings.keys),
+                    TEXT_SIZE,
+                    TEXT_DIM,
+                    Align::Center,
+                );
             }
             Page::Settings => {
-                let rows = FIELDS.len() + 1;
+                let rows = FIELDS.len() + 2;
                 panel(out, self.column(rows), "设置");
                 for (i, (f, label)) in FIELDS.iter().enumerate() {
                     let r = self.row(rows, i);
@@ -183,9 +224,12 @@ impl Menu {
                         Align::Right,
                     );
                 }
-                let back = self.row(rows, FIELDS.len());
+                let keys = self.row(rows, FIELDS.len());
+                button(out, keys, "按键设置…", keys.contains(px, py), true);
+                let back = self.row(rows, FIELDS.len() + 1);
                 button(out, back, "返回", back.contains(px, py), true);
             }
+            Page::Keys => self.keys.draw(self.size, self.pointer, &self.settings, out),
         }
     }
 }

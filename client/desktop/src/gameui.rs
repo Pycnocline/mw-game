@@ -115,6 +115,12 @@ impl GameUi {
             Screen::Creative(c) => c.typing(),
             _ => false,
         };
+        let binds = &self.ui.settings.keys;
+        self.translator.keys = mw_uipaint::KeyMap::from_names(
+            binds.key(mw_ui::Action::Inventory),
+            binds.key(mw_ui::Action::Recipes),
+            binds.key(mw_ui::Action::SwapHands),
+        );
         let hud_only = !self.ui.wants_pointer();
         for ev in self.translator.translate(&events, time, typing) {
             // 没有界面打开时，只认 Esc、E、U、F，其余输入留给游戏。

@@ -11,7 +11,19 @@ use winit::{
 impl Play {
     /// 键盘事件：先给叠加界面（聊天、地图、T 和 / 等快捷键），用不上的再交给游戏。
     pub(super) fn keyboard(&mut self, event: KeyEvent) {
-        let PhysicalKey::Code(k) = event.physical_key else {
+        let PhysicalKey::Code(raw) = event.physical_key else {
+            return;
+        };
+        // 按键设置页等新键时，这个键只用来改键（Esc 留给界面取消）。
+        if event.state == ElementState::Pressed
+            && !event.repeat
+            && raw != winit::keyboard::KeyCode::Escape
+            && self.vui.ui.ui.listening_key()
+        {
+            self.vui.ui.ui.bind_key(&format!("{raw:?}"));
+            return;
+        }
+        let Some(k) = super::binds::translate(&self.vui.ui.ui.settings.keys, raw) else {
             return;
         };
         if event.state == ElementState::Released {

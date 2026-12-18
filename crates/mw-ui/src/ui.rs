@@ -63,6 +63,21 @@ impl Ui {
 
     /// 窗口尺寸变化。尺寸为逻辑像素，即窗口像素除以界面缩放。暂停菜单就地重新布局，
     /// 其他界面关闭，避免布局过期。
+    /// 按键设置页正在等新键。窗口层此时应把物理键名交给 `bind_key`。
+    pub fn listening_key(&self) -> bool {
+        matches!(&self.screen, Screen::Menu(m) if m.listening())
+    }
+
+    /// 把物理键名绑给按键页里正在等待的动作，并同步设置。
+    pub fn bind_key(&mut self, key: &str) -> Vec<UiAction> {
+        let Screen::Menu(m) = &mut self.screen else {
+            return vec![];
+        };
+        let actions = m.bind_key(key);
+        self.settings = m.settings.clone();
+        actions
+    }
+
     pub fn resize(&mut self, size: (f32, f32)) {
         self.size = size;
         match &mut self.screen {

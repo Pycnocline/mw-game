@@ -19,6 +19,23 @@ impl Default for KeyMap {
     }
 }
 
+impl KeyMap {
+    /// 由物理键名（`KeyE`、`F2` 这类）建键位表；认不出的键保持默认。
+    pub fn from_names(inventory: &str, recipes: &str, swap_hands: &str) -> Self {
+        let d = Self::default();
+        let key = |name: &str, fallback: K| {
+            let n = name.strip_prefix("Key").unwrap_or(name);
+            let n = n.strip_prefix("Digit").unwrap_or(n);
+            K::from_name(n).unwrap_or(fallback)
+        };
+        Self {
+            inventory: key(inventory, d.inventory),
+            recipes: key(recipes, d.recipes),
+            swap_hands: key(swap_hands, d.swap_hands),
+        }
+    }
+}
+
 const DOUBLE_CLICK_SECONDS: f64 = 0.4;
 const DOUBLE_CLICK_PIXELS: f32 = 6.0;
 

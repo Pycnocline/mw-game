@@ -23,6 +23,8 @@ pub struct Settings {
     pub advanced_tips: bool,
     /// 开发者探针：开放本机只读诊断接口，下次启动生效。
     pub dev_probe: bool,
+    /// 按键绑定。
+    pub keys: crate::keybinds::KeyBinds,
 }
 
 impl Default for Settings {
@@ -40,6 +42,7 @@ impl Default for Settings {
             look_panel: true,
             advanced_tips: false,
             dev_probe: false,
+            keys: Default::default(),
         }
     }
 }

@@ -19,6 +19,7 @@ use winit::{
     window::Window,
 };
 
+mod binds;
 mod flow;
 mod input;
 mod life;
