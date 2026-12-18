@@ -1,6 +1,7 @@
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import check_structure as checks
 
@@ -211,6 +212,77 @@ class PackageTests(unittest.TestCase):
             self.assertEqual(len(errors), 2)
             self.assertIn("mw-core 不允许依赖 mw-industry", errors[0])
             self.assertIn("extra", errors[1])
+
+
+class FoundationTests(unittest.TestCase):
+    def source(self, code, path="crates/mw-power/src/lib.rs"):
+        return list(checks.source_errors(Path(path), code.encode()))
+
+    def test_clocks_and_threads(self):
+        for call in ("std::thread::spawn", "std::time::Instant::now", "SystemTime::now",
+                     "thread :: /* run */ spawn", "Instant ::\n now"):
+            self.assertTrue(self.source(f"fn f() {{ {call}(); }}"), call)
+        self.assertFalse(self.source("fn f(now_ms: u64) -> u64 { now_ms }"))
+
+    def test_exact_test_scopes(self):
+        body = 'fn f() { if true { let _ = "}"; } Instant::now(); }'
+        for attr in ("#[test]", "#[cfg(test)]", "#![cfg(test)]"):
+            self.assertFalse(self.source(f"{attr} {body}"))
+        code = f"#[cfg(test)] mod cases {{ {body} }}"
+        self.assertFalse(self.source(code))
+        self.assertEqual(len(self.source(code + body)), 1)
+        for attr in ("#[cfg(not(test))]", "#[cfg(any(test, unix))]", "#[cfg(test)] mod t;"):
+            self.assertTrue(self.source(f"{attr} {body}"))
+        self.assertTrue(self.source(body, "crates/mw-power/src/tests.rs"))
+        self.assertFalse(self.source(body, "crates/mw-power/tests/nested/case.rs"))
+
+    def test_non_code_and_timing_tools(self):
+        self.assertFalse(self.source('/* /* */ Instant::now() */ // std::thread::spawn'))
+        self.assertFalse(self.source('let s = r#" " SystemTime::now() "#;'))
+        for name in ("mw-telemetry", "mw-bench", "mw-runtime"):
+            self.assertFalse(self.source("Instant::now();", f"crates/{name}/src/lib.rs"))
+
+    def graph(self, **edges):
+        packages = [{"name": name.replace("_", "-"), "version": "1", "dependencies": deps}
+                    for name, deps in edges.items()]
+        return list(checks.locked_errors(packages))
+
+    def test_no_reverse_edges_even_via_external_helpers(self):
+        for target in ("mw-runtime", "mw-mod-power"):
+            self.assertTrue(self.graph(mw_power=[target]))
+            self.assertTrue(self.graph(mw_power=["helper"], helper=[target]))
+        self.assertFalse(self.graph(mw_power_opt=["mw-power"]))
+
+    def test_no_sibling_adapters(self):
+        self.assertFalse(self.graph(mw_mod_a=["mw-runtime", "mw-power", "mw-power-opt"]))
+        self.assertTrue(self.graph(mw_mod_a=["mw-mod-b"]))
+        self.assertTrue(self.graph(mw_mod_a=["helper"], helper=["mw-mod-b"]))
+        self.assertTrue(self.graph(mw_mod_a=["mw-save"]))
+
+    def test_runtime_reaches_world_only_through_storage(self):
+        self.assertFalse(self.graph(mw_runtime=["mw-save", "mw-migrate", "mw-telemetry"],
+                                    mw_save=["mw-world", "mw-worldgen"],
+                                    mw_migrate=["mw-save", "mw-world"]))
+        self.assertTrue(self.graph(mw_runtime=["mw-world"]))
+        self.assertTrue(self.graph(mw_runtime=["mw-save"], mw_save=["mw-power"]))
+        self.assertTrue(self.graph(mw_runtime=["helper", "mw-save"], mw_save=["mw-world"],
+                                   helper=["mw-world"]))
+
+    def test_no_graphics_or_async_in_runtime(self):
+        for dep in ("winit", "wgpu", "bevy_ecs", "tokio", "async-std", "smol"):
+            self.assertTrue(self.graph(mw_runtime=["helper"], helper=[dep]), dep)
+
+    def test_allowlist_does_not_override_layers(self):
+        root = Path.cwd().resolve()
+        packages = {"mw-mod-a": ("crates/mw-mod-a", {"mw-mod-b", "mw-power", "serde"}),
+                    "mw-mod-b": ("crates/mw-mod-b", set())}
+        with patch.dict(checks.PACKAGES, packages):
+            def check(name, **dep):
+                return checks.dependency_error("mw-mod-a", dict(name=name, kind=None, **dep), root)
+            self.assertIsNone(check("mw-power", path=root / "crates/mw-power"))
+            self.assertTrue(check("mw-mod-b", path=root / "crates/mw-mod-b", rename="helper"))
+            self.assertIsNone(check("serde", source="registry+index"))
+            self.assertTrue(check("serde_json", source="registry+index"))
 
 
 if __name__ == "__main__":

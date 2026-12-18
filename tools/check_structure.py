@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tomllib
 
+import foundation_rules as foundation
 from project_files import ROOT, WORKSPACES, entries
 
 MAX_LINES = 300
@@ -135,6 +136,7 @@ def source_errors(path, data):
         yield (f"{path} 有 {lines} 行、{len(data)} 字节，"
                f"上限为 {MAX_LINES} 行、{MAX_BYTES} 字节，请按职责拆分")
     if path.suffix == ".rs":
+        yield from foundation.source_errors(path, data)
         if re.search(rb"\binclude\s*!|#\s*\[\s*path\s*=", data):
             yield f"{path} 请用常规模块和显式依赖组织源码，禁止直接嵌入其他源码"
     if path.suffix == ".js" and path.parts[0] == "demo":
@@ -153,6 +155,9 @@ def dependency_error(owner, dep, root):
     allowed = PACKAGES[owner][1] if kind == "normal" else set()
     if kind == "dev":
         allowed = TEST_ONLY.get(owner, set())
+    error = foundation.layer_error(owner, owner, name, PACKAGES)
+    if error:
+        return error
     if name not in allowed:
         return f"{owner} 不允许依赖 {name} ({kind})"
     if name in PACKAGES:
@@ -199,19 +204,30 @@ def locked_errors(packages):
         edges[name] = edges[versioned] = package.get("dependencies", [])
         if "source" in package:
             edges[f"{versioned} ({package['source']})"] = edges[name]
-    for owner in sorted((edges.keys() & PACKAGES.keys()) - CLIENT_RUNTIME):
-        stack = list(edges[owner])
+    roots = {p["name"] for p in packages if p["name"] in PACKAGES or
+             p["name"] == foundation.RUNTIME or foundation.adapter(p["name"])}
+    for owner in sorted(roots - CLIENT_RUNTIME):
+        stack = [(owner, dep) for dep in edges[owner]]
         seen = set()
         while stack:
-            dep = stack.pop()
+            parent, dep = stack.pop()
+            name = dep.split()[0]
+            # 锁文件合并了开发依赖。仅略过这两条非运行时边，直接类型由 metadata 另验。
+            if owner == foundation.RUNTIME and (parent, name) in {
+                ("mw-save", "mw-worldgen"), ("mw-migrate", "mw-world")
+            } and name in TEST_ONLY.get(parent, set()):
+                continue
+            error = foundation.layer_error(owner, parent, name, PACKAGES)
+            if error:
+                yield error
+                continue
             if dep in seen:
                 continue
             seen.add(dep)
-            name = dep.split()[0]
             if name in CLIENT_ONLY or name.startswith(("bevy_", "wgpu-", "egui-")):
                 yield f"{owner} 的依赖树包含客户端运行或图形库 {name}"
             else:
-                stack.extend(edges[dep])
+                stack.extend((name, child) for child in edges.get(dep, []))
 
 
 def workspace_errors(root, manifests):
