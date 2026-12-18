@@ -3,6 +3,7 @@
 //! 全部是整数计量，不使用随机数和系统时钟，时间由调用方以毫秒推进。本包不依赖任何
 //! 其他项目模块：库存、供电、结构成形都由调用方（机器层）以本包的公开类型传入，
 //! 本包只回答“能不能开工、缺什么、这一刻产出什么”。规则依据 `docs/design/endgame/`。
+#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod archive;
 pub mod catalyst;

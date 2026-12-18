@@ -3,6 +3,7 @@
 //! 设计见 `docs/design/tools/modular-tools.md`。本包不依赖任何其他项目模块：
 //! 物品系统、界面和客户端通过本包的公开类型读写工具，存档只用 [`ToolState::to_bytes`]
 //! 产生的字节（放进物品附加数据的 `gear.tool` 键）。
+#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod cast;
 pub mod material;

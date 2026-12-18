@@ -3,6 +3,7 @@
 //! Power is whole units per second and energy is milliunits, so one millisecond at
 //! one unit per second is exactly one milliunit. No remainder is ever dropped.
 #![forbid(unsafe_code)]
+#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 mod alloc;
 mod client;

@@ -1,5 +1,6 @@
 //! Integer game-time rules for vats, lab queues, and trait previews.
 #![forbid(unsafe_code)]
+#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 mod codec;
 mod colony;
 mod jobs;

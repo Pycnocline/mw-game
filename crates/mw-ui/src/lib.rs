@@ -1,5 +1,6 @@
 //! 与渲染器无关的游戏界面。输入是 `UiEvent`，输出是 `DrawList` 和 `UiAction`。
 //! 后端只需实现 `Painter`，界面不引用窗口、图形库或运行框架。
+#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod action;
 mod creative_ops;

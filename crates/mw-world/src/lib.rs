@@ -6,6 +6,7 @@
 //! - [`BlockAccess`]：只读查询世界中的方块。
 //! - [`ChunkSource`]：按区块坐标提供初始内容（地形生成实现它）。
 //! - [`ChunkMesher`]：把区块变成纯顶点数据（渲染器消费它）。
+#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod block;
 pub mod chunk;

@@ -1,5 +1,6 @@
 //! 区域通行与领域隔离的纯规则。由调用方传入游戏时间和账面数量，不读时钟或库存。
 #![forbid(unsafe_code)]
+#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 pub mod access;
 pub mod address;
 mod codec;

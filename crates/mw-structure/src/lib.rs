@@ -10,6 +10,7 @@
 //! - [`check`]: a pure function over any [`mw_world::BlockAccess`].
 //! - [`Structures`]: tracks controllers and rechecks only the structures a block
 //!   change can touch, never by polling.
+#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 mod blueprint;
 mod check;

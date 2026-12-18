@@ -1,4 +1,5 @@
 //! 物品、背包与合成的数据模型。不依赖窗口、图形或运行框架。
+#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod data;
 pub mod expand;

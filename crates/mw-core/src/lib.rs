@@ -1,5 +1,6 @@
 //! Shared industrial definitions. One integer time axis, measured in game milliseconds.
 #![forbid(unsafe_code)]
+#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 /// Fixed-duration M0 recipe. Each operation transforms a whole batch one-for-one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -11,6 +11,7 @@
 //! * [`stability`], [`Infusion`]: pedestal layout and infusing a high tier item.
 //! * [`Burner`], [`check_no_arbitrage`]: essence power with the loop-profit guard.
 #![forbid(unsafe_code)]
+#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 mod bridge;
 mod cauldron;

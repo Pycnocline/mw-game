@@ -2,6 +2,7 @@
 //! 隔离口和供电，全部是整数计量，只依赖调用方给的游戏状态，不做任何随机或计时。
 //!
 //! 规则依据 `docs/design/logistics/storage-network.md` 与 `fluid-network.md`。
+#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod access;
 pub mod card;

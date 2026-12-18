@@ -1,6 +1,7 @@
 //! Shared rules for game traits, environmental gates and whole-item yields.
 //! The caller owns the clock, input sequence, world and inventory transactions.
 #![forbid(unsafe_code)]
+#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 mod accum;
 mod bank;

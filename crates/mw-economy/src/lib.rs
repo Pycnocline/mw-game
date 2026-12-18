@@ -1,5 +1,6 @@
 //! 观察式引导与奖励账本。调用方负责把账本变更与背包、仓库写入一起提交。
 #![forbid(unsafe_code)]
+#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod bag;
 pub mod coin;

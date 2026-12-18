@@ -14,6 +14,7 @@
 //!
 //! 只依赖 `mw-save`（只用它的 `Persist` 与字节读写器）。抽取设备（`mw-machine`、
 //! `mw-content`）不依赖本包也能工作：会话层把 [`Ledger::draw`] 的结果当作泵的产出。
+#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 mod field;
 mod ledger;

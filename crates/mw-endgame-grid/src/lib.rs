@@ -5,6 +5,7 @@
 //! 位置、输入输出容器由上层（机器层、会话层）持有，经本包公开的计数接口出入。
 //! 各设备的字节快照（`snapshot`/`restore`）由上层按方块位置存档。
 #![forbid(unsafe_code)]
+#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 mod bytes;
 pub mod catalyst;

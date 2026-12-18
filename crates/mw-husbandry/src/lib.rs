@@ -1,6 +1,7 @@
 //! Deterministic hive, pen and archive production without world handles.
 //! Advance through the old input interval before reporting changed inputs.
 #![forbid(unsafe_code)]
+#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 mod birth;
 mod budget;
 mod codec;

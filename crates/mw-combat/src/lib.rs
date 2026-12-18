@@ -1,6 +1,7 @@
 //! Integer combat rules. The host supplies target classifications, positions,
 //! clocks and deterministic rolls and applies damage to its own entities.
 #![forbid(unsafe_code)]
+#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 mod anger;
 mod damage;
 mod drops;

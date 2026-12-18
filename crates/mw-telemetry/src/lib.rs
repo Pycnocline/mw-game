@@ -4,6 +4,7 @@
 //! 在主循环里调用 [`Telemetry::frame`]、[`Telemetry::span`]，把渲染器报告的
 //! 显卡信息交给 [`Telemetry::set_gpu`]。只读探针 [`probe`] 在本机回环地址上
 //! 按行收发 JSON，供外置工具（如 `mw-mcp`）动态查询；也可以在退出时写出整份报告。
+#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod analyze;
 pub mod hub;

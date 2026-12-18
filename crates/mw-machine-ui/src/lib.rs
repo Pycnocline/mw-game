@@ -3,6 +3,7 @@
 //! 机器按物品计数存料，界面按格子显示。`MachineAdapter` 在打开界面时把库存摆成格子，
 //! 界面操作结束后 `finish` 把差额写回机器。机器库的物品编号与物品注册表的 `ItemId`
 //! 数值一致，两边都来自同一份注册表。
+#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 pub mod chest;
 

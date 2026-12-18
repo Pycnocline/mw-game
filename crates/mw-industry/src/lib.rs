@@ -1,5 +1,6 @@
 //! Deterministic, single-press / single-assembler reference model for M0.
 #![forbid(unsafe_code)]
+#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 use mw_core::{Delivery, Order, Recipe, Snapshot};
 use std::collections::VecDeque;

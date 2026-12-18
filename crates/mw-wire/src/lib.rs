@@ -1,5 +1,6 @@
 //! Bounded, canonical messages. Revision tracking is independent of local chunk edits.
 #![forbid(unsafe_code)]
+#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 mod chunks;
 mod codec;
 mod entities;

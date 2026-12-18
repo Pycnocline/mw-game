@@ -1,6 +1,7 @@
 //! Integer grid dispatch with optional peer groups and level sharing.
 //! A solve owns all reservations. No grid or previous dispatch is mutated.
 #![forbid(unsafe_code)]
+#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 mod accept;
 mod charge;

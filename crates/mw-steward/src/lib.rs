@@ -2,6 +2,7 @@
 //! must submit it as the current owner through normal authorization and command
 //! validation. This crate never reads or mutates the world.
 #![forbid(unsafe_code)]
+#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 mod engine;
 mod observation;

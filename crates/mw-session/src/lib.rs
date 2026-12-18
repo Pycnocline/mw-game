@@ -1,5 +1,6 @@
 //! In-memory protocol rules. The host owns authentication, time and durable transactions.
 #![forbid(unsafe_code)]
+#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 mod client;
 mod codec;

@@ -1,6 +1,7 @@
 //! 基地变更年表。调用方提供已按领地过滤的变更和快照索引。
 //! 查询只返回保留的分钟末次写入，不保留同一分钟内的位置中间态。
 #![forbid(unsafe_code)]
+#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 mod codec;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;

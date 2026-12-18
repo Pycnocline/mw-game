@@ -1,5 +1,6 @@
 //! Integer generation, fluid budgets and daylight integrals for the game.
 #![forbid(unsafe_code)]
+#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 pub mod boiler;
 mod codec;
 pub mod fuel;

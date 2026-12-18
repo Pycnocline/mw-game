@@ -1,6 +1,7 @@
 //! 遗迹与浮礁。布局、坐标求值和战利品只依赖输入，不读取邻块或共享随机流。
 //! 地面世界将 RuinStage 插在 trees 之后，浮礁世界用 island_worldgen 单独生成。
 #![forbid(unsafe_code)]
+#![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 mod blocks;
 mod island;
