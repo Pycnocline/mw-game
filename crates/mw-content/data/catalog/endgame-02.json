@@ -1,0 +1,1224 @@
+{
+  "catalog": "endgame",
+  "batch": 2,
+  "sources": [
+    "docs/design/endgame/content-items.md"
+  ],
+  "entries": [
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:stellar_alloy_dust",
+      "ids": [
+        "base:stellar_alloy_dust"
+      ],
+      "name": "星熔合金粉",
+      "kind": "item",
+      "class": "component",
+      "tier": "t7",
+      "role": "星熔合金的粉形态",
+      "origin": "终局 02",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:stellar_alloy_tiny_dust",
+      "ids": [
+        "base:stellar_alloy_tiny_dust"
+      ],
+      "name": "星熔合金碎粉",
+      "kind": "item",
+      "class": "component",
+      "tier": "t7",
+      "role": "星熔合金的碎粉形态",
+      "origin": "终局 02",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:stellar_alloy_ingot",
+      "ids": [
+        "base:stellar_alloy_ingot"
+      ],
+      "name": "星熔合金锭",
+      "kind": "item",
+      "class": "component",
+      "tier": "t7",
+      "role": "星熔合金的锭形态；加工档 7，锭为热锭，恒星熔炉产出",
+      "origin": "终局 02",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:stellar_alloy_plate",
+      "ids": [
+        "base:stellar_alloy_plate"
+      ],
+      "name": "星熔合金板",
+      "kind": "item",
+      "class": "component",
+      "tier": "t7",
+      "role": "星熔合金的板形态",
+      "origin": "终局 02",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:stellar_alloy_rod",
+      "ids": [
+        "base:stellar_alloy_rod"
+      ],
+      "name": "星熔合金杆",
+      "kind": "item",
+      "class": "component",
+      "tier": "t7",
+      "role": "星熔合金的杆形态",
+      "origin": "终局 02",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:stellar_alloy_wire",
+      "ids": [
+        "base:stellar_alloy_wire"
+      ],
+      "name": "星熔合金线",
+      "kind": "item",
+      "class": "component",
+      "tier": "t7",
+      "role": "星熔合金的线形态",
+      "origin": "终局 02",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:stellar_alloy_gear",
+      "ids": [
+        "base:stellar_alloy_gear"
+      ],
+      "name": "星熔合金齿轮",
+      "kind": "item",
+      "class": "component",
+      "tier": "t7",
+      "role": "星熔合金的齿轮形态",
+      "origin": "终局 02",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:stellar_alloy_tube",
+      "ids": [
+        "base:stellar_alloy_tube"
+      ],
+      "name": "星熔合金管",
+      "kind": "item",
+      "class": "component",
+      "tier": "t7",
+      "role": "星熔合金的管形态",
+      "origin": "终局 02",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:stellar_alloy_molten",
+      "ids": [
+        "base:stellar_alloy_molten"
+      ],
+      "name": "星熔合金熔融",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "t7",
+      "role": "星熔合金的熔融形态",
+      "origin": "终局 02",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:catalyst_alloy_dust",
+      "ids": [
+        "base:catalyst_alloy_dust"
+      ],
+      "name": "催化合金粉",
+      "kind": "item",
+      "class": "component",
+      "tier": "t6",
+      "role": "催化合金的粉形态",
+      "origin": "终局 03",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:catalyst_alloy_tiny_dust",
+      "ids": [
+        "base:catalyst_alloy_tiny_dust"
+      ],
+      "name": "催化合金碎粉",
+      "kind": "item",
+      "class": "component",
+      "tier": "t6",
+      "role": "催化合金的碎粉形态",
+      "origin": "终局 03",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:catalyst_alloy_ingot",
+      "ids": [
+        "base:catalyst_alloy_ingot"
+      ],
+      "name": "催化合金锭",
+      "kind": "item",
+      "class": "component",
+      "tier": "t6",
+      "role": "催化合金的锭形态；加工档 6，催化熔炉主产物，用于炉衬与再生槽",
+      "origin": "终局 03",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:catalyst_alloy_plate",
+      "ids": [
+        "base:catalyst_alloy_plate"
+      ],
+      "name": "催化合金板",
+      "kind": "item",
+      "class": "component",
+      "tier": "t6",
+      "role": "催化合金的板形态",
+      "origin": "终局 03",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:catalyst_alloy_rod",
+      "ids": [
+        "base:catalyst_alloy_rod"
+      ],
+      "name": "催化合金杆",
+      "kind": "item",
+      "class": "component",
+      "tier": "t6",
+      "role": "催化合金的杆形态",
+      "origin": "终局 03",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:catalyst_alloy_wire",
+      "ids": [
+        "base:catalyst_alloy_wire"
+      ],
+      "name": "催化合金线",
+      "kind": "item",
+      "class": "component",
+      "tier": "t6",
+      "role": "催化合金的线形态",
+      "origin": "终局 03",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:catalyst_alloy_gear",
+      "ids": [
+        "base:catalyst_alloy_gear"
+      ],
+      "name": "催化合金齿轮",
+      "kind": "item",
+      "class": "component",
+      "tier": "t6",
+      "role": "催化合金的齿轮形态",
+      "origin": "终局 03",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:catalyst_alloy_tube",
+      "ids": [
+        "base:catalyst_alloy_tube"
+      ],
+      "name": "催化合金管",
+      "kind": "item",
+      "class": "component",
+      "tier": "t6",
+      "role": "催化合金的管形态",
+      "origin": "终局 03",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:catalyst_alloy_molten",
+      "ids": [
+        "base:catalyst_alloy_molten"
+      ],
+      "name": "催化合金熔融",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "t6",
+      "role": "催化合金的熔融形态",
+      "origin": "终局 03",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:primal_alloy_dust",
+      "ids": [
+        "base:primal_alloy_dust"
+      ],
+      "name": "原初合金粉",
+      "kind": "item",
+      "class": "component",
+      "tier": "t7",
+      "role": "原初合金的粉形态",
+      "origin": "终局 05",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:primal_alloy_tiny_dust",
+      "ids": [
+        "base:primal_alloy_tiny_dust"
+      ],
+      "name": "原初合金碎粉",
+      "kind": "item",
+      "class": "component",
+      "tier": "t7",
+      "role": "原初合金的碎粉形态",
+      "origin": "终局 05",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:primal_alloy_ingot",
+      "ids": [
+        "base:primal_alloy_ingot"
+      ],
+      "name": "原初合金锭",
+      "kind": "item",
+      "class": "component",
+      "tier": "t7",
+      "role": "原初合金的锭形态；加工档 7，集齐致密核加一份超高温材料合成",
+      "origin": "终局 05",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:primal_alloy_plate",
+      "ids": [
+        "base:primal_alloy_plate"
+      ],
+      "name": "原初合金板",
+      "kind": "item",
+      "class": "component",
+      "tier": "t7",
+      "role": "原初合金的板形态",
+      "origin": "终局 05",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:primal_alloy_rod",
+      "ids": [
+        "base:primal_alloy_rod"
+      ],
+      "name": "原初合金杆",
+      "kind": "item",
+      "class": "component",
+      "tier": "t7",
+      "role": "原初合金的杆形态",
+      "origin": "终局 05",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:primal_alloy_wire",
+      "ids": [
+        "base:primal_alloy_wire"
+      ],
+      "name": "原初合金线",
+      "kind": "item",
+      "class": "component",
+      "tier": "t7",
+      "role": "原初合金的线形态",
+      "origin": "终局 05",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:primal_alloy_gear",
+      "ids": [
+        "base:primal_alloy_gear"
+      ],
+      "name": "原初合金齿轮",
+      "kind": "item",
+      "class": "component",
+      "tier": "t7",
+      "role": "原初合金的齿轮形态",
+      "origin": "终局 05",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:primal_alloy_tube",
+      "ids": [
+        "base:primal_alloy_tube"
+      ],
+      "name": "原初合金管",
+      "kind": "item",
+      "class": "component",
+      "tier": "t7",
+      "role": "原初合金的管形态",
+      "origin": "终局 05",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:primal_alloy_molten",
+      "ids": [
+        "base:primal_alloy_molten"
+      ],
+      "name": "原初合金熔融",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "t7",
+      "role": "原初合金的熔融形态",
+      "origin": "终局 05",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:star_ceramic_dust",
+      "ids": [
+        "base:star_ceramic_dust"
+      ],
+      "name": "耐星陶瓷粉",
+      "kind": "item",
+      "class": "component",
+      "tier": "t6",
+      "role": "矿物，外壳与炉衬的原料",
+      "origin": "终局 02",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:star_ceramic_ingot",
+      "ids": [
+        "base:star_ceramic_ingot"
+      ],
+      "name": "耐星陶瓷锭",
+      "kind": "item",
+      "class": "component",
+      "tier": "t6",
+      "role": "烧结成耐极高温的外壳件",
+      "origin": "终局 02",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:dense_lattice_ingot",
+      "ids": [
+        "base:dense_lattice_ingot"
+      ],
+      "name": "致密晶块",
+      "kind": "item",
+      "class": "component",
+      "tier": "t7",
+      "role": "晶体，压缩环与储能层的骨架",
+      "origin": "终局 05",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:dense_lattice_plate",
+      "ids": [
+        "base:dense_lattice_plate"
+      ],
+      "name": "致密切片",
+      "kind": "item",
+      "class": "component",
+      "tier": "t7",
+      "role": "晶体切片，储能层与外壳衬板",
+      "origin": "终局 04",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:void_glass_plate",
+      "ids": [
+        "base:void_glass_plate"
+      ],
+      "name": "真空玻璃板",
+      "kind": "item",
+      "class": "component",
+      "tier": "t6",
+      "role": "观察窗与高温外壳的透明件",
+      "origin": "补全",
+      "phase": "later"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:plasma_stream",
+      "ids": [
+        "base:plasma_stream"
+      ],
+      "name": "等离子流",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "t7",
+      "role": "等离子舱的流体产物",
+      "origin": "终局 02",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:plasma_condensate",
+      "ids": [
+        "base:plasma_condensate"
+      ],
+      "name": "等离子凝液",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "t7",
+      "role": "等离子流冷凝后的可运输流体",
+      "origin": "终局 02",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:primal_ring_core",
+      "ids": [
+        "base:primal_ring_core"
+      ],
+      "name": "原初环芯",
+      "kind": "item",
+      "class": "component",
+      "tier": "t7",
+      "role": "解析炉三级环与恒星熔炉第三环的最后一级部件",
+      "origin": "终局 05",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:primal_stabilizer_core",
+      "ids": [
+        "base:primal_stabilizer_core"
+      ],
+      "name": "原初稳定芯",
+      "kind": "item",
+      "class": "component",
+      "tier": "t7",
+      "role": "储能塔第 8 层与稳定器的最后一级部件",
+      "origin": "终局 05",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:primal_converge_core",
+      "ids": [
+        "base:primal_converge_core"
+      ],
+      "name": "原初汇聚芯",
+      "kind": "item",
+      "class": "component",
+      "tier": "t7",
+      "role": "汇聚阵列的最后一级部件",
+      "origin": "终局 05",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "8",
+      "listed_as": "base:primal_cell_core",
+      "ids": [
+        "base:primal_cell_core"
+      ],
+      "name": "原初单元芯",
+      "kind": "item",
+      "class": "component",
+      "tier": "t7",
+      "role": "收集阵列第 n 个以后单元的最后一级部件",
+      "origin": "终局 05",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "9",
+      "listed_as": "base:blueprint_resolver",
+      "ids": [
+        "base:blueprint_resolver"
+      ],
+      "name": "解析炉蓝图",
+      "kind": "item",
+      "class": "reward",
+      "tier": null,
+      "role": "研究后得到，投影结构并列缺料清单",
+      "origin": "终局 01",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "9",
+      "listed_as": "base:blueprint_star_forge",
+      "ids": [
+        "base:blueprint_star_forge"
+      ],
+      "name": "恒星熔炉蓝图",
+      "kind": "item",
+      "class": "reward",
+      "tier": null,
+      "role": "同上",
+      "origin": "终局 02",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "9",
+      "listed_as": "base:blueprint_catalyst_forge",
+      "ids": [
+        "base:blueprint_catalyst_forge"
+      ],
+      "name": "催化熔炉蓝图",
+      "kind": "item",
+      "class": "reward",
+      "tier": null,
+      "role": "同上",
+      "origin": "终局 03",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "9",
+      "listed_as": "base:blueprint_vault",
+      "ids": [
+        "base:blueprint_vault"
+      ],
+      "name": "储能塔蓝图",
+      "kind": "item",
+      "class": "reward",
+      "tier": null,
+      "role": "同上",
+      "origin": "终局 04",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "9",
+      "listed_as": "base:blueprint_particle_array",
+      "ids": [
+        "base:blueprint_particle_array"
+      ],
+      "name": "收集阵列蓝图",
+      "kind": "item",
+      "class": "reward",
+      "tier": null,
+      "role": "同上",
+      "origin": "终局 05",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "9",
+      "listed_as": "base:dense_atlas_stamp_base_metal",
+      "ids": [
+        "base:dense_atlas_stamp_base_metal"
+      ],
+      "name": "基础金属族印章",
+      "kind": "item",
+      "class": "reward",
+      "tier": null,
+      "role": "基础金属族集齐时获得的纪念物",
+      "origin": "补全",
+      "phase": "later"
+    },
+    {
+      "file": "content-items",
+      "section": "9",
+      "listed_as": "base:dense_atlas_stamp_rare_metal",
+      "ids": [
+        "base:dense_atlas_stamp_rare_metal"
+      ],
+      "name": "稀有金属族印章",
+      "kind": "item",
+      "class": "reward",
+      "tier": null,
+      "role": "同上",
+      "origin": "补全",
+      "phase": "later"
+    },
+    {
+      "file": "content-items",
+      "section": "9",
+      "listed_as": "base:dense_atlas_stamp_crystal",
+      "ids": [
+        "base:dense_atlas_stamp_crystal"
+      ],
+      "name": "晶体族印章",
+      "kind": "item",
+      "class": "reward",
+      "tier": null,
+      "role": "同上",
+      "origin": "补全",
+      "phase": "later"
+    },
+    {
+      "file": "content-items",
+      "section": "9",
+      "listed_as": "base:dense_atlas_stamp_mineral",
+      "ids": [
+        "base:dense_atlas_stamp_mineral"
+      ],
+      "name": "矿物族印章",
+      "kind": "item",
+      "class": "reward",
+      "tier": null,
+      "role": "同上",
+      "origin": "补全",
+      "phase": "later"
+    },
+    {
+      "file": "content-items",
+      "section": "9",
+      "listed_as": "base:dense_atlas_stamp_polymer",
+      "ids": [
+        "base:dense_atlas_stamp_polymer"
+      ],
+      "name": "聚合物族印章",
+      "kind": "item",
+      "class": "reward",
+      "tier": null,
+      "role": "同上",
+      "origin": "补全",
+      "phase": "later"
+    },
+    {
+      "file": "content-items",
+      "section": "9",
+      "listed_as": "base:dense_atlas_stamp_energy",
+      "ids": [
+        "base:dense_atlas_stamp_energy"
+      ],
+      "name": "能源物质族印章",
+      "kind": "item",
+      "class": "reward",
+      "tier": null,
+      "role": "同上",
+      "origin": "补全",
+      "phase": "later"
+    },
+    {
+      "file": "content-items",
+      "section": "9",
+      "listed_as": "base:primal_medal",
+      "ids": [
+        "base:primal_medal"
+      ],
+      "name": "终局勋章",
+      "kind": "item",
+      "class": "reward",
+      "tier": null,
+      "role": "首次完成原初合金订单时获得，进度句号",
+      "origin": "终局 05",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "9",
+      "listed_as": "base:medal_resolver",
+      "ids": [
+        "base:medal_resolver"
+      ],
+      "name": "解析炉勋章",
+      "kind": "item",
+      "class": "reward",
+      "tier": null,
+      "role": "提议：首次完成一批解析时获得，纯纪念物",
+      "origin": "提议",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "9",
+      "listed_as": "base:medal_star_forge",
+      "ids": [
+        "base:medal_star_forge"
+      ],
+      "name": "恒星熔炉勋章",
+      "kind": "item",
+      "class": "reward",
+      "tier": null,
+      "role": "提议：首次点火并完成一批熔炼时获得，纯纪念物",
+      "origin": "提议",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "9",
+      "listed_as": "base:medal_catalyst_forge",
+      "ids": [
+        "base:medal_catalyst_forge"
+      ],
+      "name": "催化熔炉勋章",
+      "kind": "item",
+      "class": "reward",
+      "tier": null,
+      "role": "提议：首次完成一批并再生全部残液时获得，纯纪念物",
+      "origin": "提议",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "9",
+      "listed_as": "base:medal_vault",
+      "ids": [
+        "base:medal_vault"
+      ],
+      "name": "储能塔勋章",
+      "kind": "item",
+      "class": "reward",
+      "tier": null,
+      "role": "提议：首次把一层储能塔存满时获得，纯纪念物",
+      "origin": "提议",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "9",
+      "listed_as": "base:medal_particle_array",
+      "ids": [
+        "base:medal_particle_array"
+      ],
+      "name": "收集阵列勋章",
+      "kind": "item",
+      "class": "reward",
+      "tier": null,
+      "role": "提议：收集阵列首次产出星际微粒时获得，纯纪念物",
+      "origin": "提议",
+      "phase": "first"
+    },
+    {
+      "file": "content-items",
+      "section": "10",
+      "listed_as": "base:deco_star_ceramic_block",
+      "ids": [
+        "base:deco_star_ceramic_block"
+      ],
+      "name": "耐星陶瓷块",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "结构外观与建筑",
+      "origin": "补全",
+      "phase": "later"
+    },
+    {
+      "file": "content-items",
+      "section": "10",
+      "listed_as": "base:deco_star_ceramic_pillar",
+      "ids": [
+        "base:deco_star_ceramic_pillar"
+      ],
+      "name": "耐星陶瓷柱",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "承重外观柱",
+      "origin": "补全",
+      "phase": "later"
+    },
+    {
+      "file": "content-items",
+      "section": "10",
+      "listed_as": "base:deco_star_ceramic_brick",
+      "ids": [
+        "base:deco_star_ceramic_brick"
+      ],
+      "name": "耐星陶瓷砖",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "墙面",
+      "origin": "补全",
+      "phase": "later"
+    },
+    {
+      "file": "content-items",
+      "section": "10",
+      "listed_as": "base:deco_void_glass_block",
+      "ids": [
+        "base:deco_void_glass_block"
+      ],
+      "name": "真空玻璃块",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "透明建筑块",
+      "origin": "补全",
+      "phase": "later"
+    },
+    {
+      "file": "content-items",
+      "section": "10",
+      "listed_as": "base:deco_resolver_walkway",
+      "ids": [
+        "base:deco_resolver_walkway"
+      ],
+      "name": "解析炉走道",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "环形结构的检修走道",
+      "origin": "补全",
+      "phase": "later"
+    },
+    {
+      "file": "content-items",
+      "section": "10",
+      "listed_as": "base:deco_star_lamp",
+      "ids": [
+        "base:deco_star_lamp"
+      ],
+      "name": "星光灯",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "高亮度光源",
+      "origin": "补全",
+      "phase": "later"
+    },
+    {
+      "file": "content-items",
+      "section": "10",
+      "listed_as": "base:deco_vault_plinth",
+      "ids": [
+        "base:deco_vault_plinth"
+      ],
+      "name": "储能塔基座",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "塔身装饰基座",
+      "origin": "补全",
+      "phase": "later"
+    },
+    {
+      "file": "content-items",
+      "section": "10",
+      "listed_as": "base:deco_vault_pillar",
+      "ids": [
+        "base:deco_vault_pillar"
+      ],
+      "name": "储能塔装饰柱",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "塔身装饰柱",
+      "origin": "补全",
+      "phase": "later"
+    },
+    {
+      "file": "content-items",
+      "section": "10",
+      "listed_as": "base:deco_catalyst_pipe_frame",
+      "ids": [
+        "base:deco_catalyst_pipe_frame"
+      ],
+      "name": "催化管架",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "暴露管线的外观框架",
+      "origin": "补全",
+      "phase": "later"
+    },
+    {
+      "file": "content-items",
+      "section": "10",
+      "listed_as": "base:deco_catalyst_glow_conduit",
+      "ids": [
+        "base:deco_catalyst_glow_conduit"
+      ],
+      "name": "催化发光管",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "装饰导管，发光",
+      "origin": "补全",
+      "phase": "later"
+    },
+    {
+      "file": "content-items",
+      "section": "10",
+      "listed_as": "base:deco_primal_alloy_block",
+      "ids": [
+        "base:deco_primal_alloy_block"
+      ],
+      "name": "原初合金块",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "九锭压成的储物与建筑块",
+      "origin": "补全",
+      "phase": "later"
+    },
+    {
+      "file": "content-items",
+      "section": "10",
+      "listed_as": "base:deco_primal_alloy_grate",
+      "ids": [
+        "base:deco_primal_alloy_grate"
+      ],
+      "name": "原初合金格栅",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "通风与走道",
+      "origin": "补全",
+      "phase": "later"
+    },
+    {
+      "file": "content-items",
+      "section": "10",
+      "listed_as": "base:deco_stellar_alloy_block",
+      "ids": [
+        "base:deco_stellar_alloy_block"
+      ],
+      "name": "星熔合金块",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "九锭压成的储物与建筑块",
+      "origin": "补全",
+      "phase": "later"
+    },
+    {
+      "file": "content-items",
+      "section": "10",
+      "listed_as": "base:deco_catalyst_alloy_block",
+      "ids": [
+        "base:deco_catalyst_alloy_block"
+      ],
+      "name": "催化合金块",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "九锭压成的储物与建筑块",
+      "origin": "补全",
+      "phase": "later"
+    },
+    {
+      "file": "content-items",
+      "section": "10",
+      "listed_as": "base:deco_dense_core_pedestal",
+      "ids": [
+        "base:deco_dense_core_pedestal"
+      ],
+      "name": "致密核展台",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "摆放一颗致密核",
+      "origin": "补全",
+      "phase": "later"
+    },
+    {
+      "file": "content-items",
+      "section": "10",
+      "listed_as": "base:deco_dense_atlas_wall",
+      "ids": [
+        "base:deco_dense_atlas_wall"
+      ],
+      "name": "图鉴展墙",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "按族陈列致密核与印章",
+      "origin": "补全",
+      "phase": "later"
+    },
+    {
+      "file": "content-items",
+      "section": "10",
+      "listed_as": "base:deco_resolver_ring_lamp",
+      "ids": [
+        "base:deco_resolver_ring_lamp"
+      ],
+      "name": "解析炉环灯带",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "环形结构的灯带，亮度随批次进度外观变化，不参与结构",
+      "origin": "查漏",
+      "phase": "later"
+    },
+    {
+      "file": "content-items",
+      "section": "10",
+      "listed_as": "base:deco_resolver_pillar",
+      "ids": [
+        "base:deco_resolver_pillar"
+      ],
+      "name": "解析炉装饰柱",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "环外的承重外观柱",
+      "origin": "查漏",
+      "phase": "later"
+    },
+    {
+      "file": "content-items",
+      "section": "10",
+      "listed_as": "base:deco_star_forge_sun_model",
+      "ids": [
+        "base:deco_star_forge_sun_model"
+      ],
+      "name": "恒星模型",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "纯展示的小型发光恒星，不耗燃料、不产热",
+      "origin": "查漏",
+      "phase": "later"
+    },
+    {
+      "file": "content-items",
+      "section": "10",
+      "listed_as": "base:deco_star_forge_catwalk",
+      "ids": [
+        "base:deco_star_forge_catwalk"
+      ],
+      "name": "恒星熔炉栈桥",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "环段之间的外观走桥",
+      "origin": "查漏",
+      "phase": "later"
+    },
+    {
+      "file": "content-items",
+      "section": "10",
+      "listed_as": "base:deco_catalyst_display_tank",
+      "ids": [
+        "base:deco_catalyst_display_tank"
+      ],
+      "name": "催化展示罐",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "透明展示罐，只摆设，不存流体",
+      "origin": "查漏",
+      "phase": "later"
+    },
+    {
+      "file": "content-items",
+      "section": "10",
+      "listed_as": "base:deco_vault_core_model",
+      "ids": [
+        "base:deco_vault_core_model"
+      ],
+      "name": "储能核心模型",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "展示用核心，不存能量，不参与结构",
+      "origin": "查漏",
+      "phase": "later"
+    },
+    {
+      "file": "content-items",
+      "section": "10",
+      "listed_as": "base:deco_particle_dish",
+      "ids": [
+        "base:deco_particle_dish"
+      ],
+      "name": "收集天线盘",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "收集阵列旁的外观天线",
+      "origin": "查漏",
+      "phase": "later"
+    },
+    {
+      "file": "content-items",
+      "section": "10",
+      "listed_as": "base:deco_primal_alloy_pillar",
+      "ids": [
+        "base:deco_primal_alloy_pillar"
+      ],
+      "name": "原初合金柱",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "九锭压成的承重外观柱",
+      "origin": "查漏",
+      "phase": "later"
+    },
+    {
+      "file": "content-items",
+      "section": "10",
+      "listed_as": "base:deco_medal_case",
+      "ids": [
+        "base:deco_medal_case"
+      ],
+      "name": "勋章陈列柜",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "陈列终局勋章与各族印章",
+      "origin": "查漏",
+      "phase": "later"
+    },
+    {
+      "file": "content-items",
+      "section": "11",
+      "listed_as": "base:endgame_overview_screen",
+      "ids": [
+        "base:endgame_overview_screen"
+      ],
+      "name": "终局总览屏",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "提议：只读屏，一页汇总五类结构的状态与原因：燃料可烧时长、催化液与残液库存、储能存量与耗尽时刻、微粒进度、解析炉批次进度；可接报警灯，读数来源与电力篇监控共用接口",
+      "origin": "提议",
+      "phase": "first"
+    }
+  ]
+}

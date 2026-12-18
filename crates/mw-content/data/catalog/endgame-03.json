@@ -1,0 +1,1471 @@
+{
+  "catalog": "endgame",
+  "batch": 3,
+  "sources": [
+    "docs/design/endgame/content-structures.md"
+  ],
+  "entries": [
+    {
+      "file": "content-structures",
+      "section": "1",
+      "listed_as": "base:resolver_controller_t3 … _t7（5 项）",
+      "ids": [
+        "base:resolver_controller_t3",
+        "base:resolver_controller_t4",
+        "base:resolver_controller_t5",
+        "base:resolver_controller_t6",
+        "base:resolver_controller_t7"
+      ],
+      "name": "解析炉控制器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t3–t7",
+      "role": "检查结构并开工，保存余量与批次进度；结构等级不低于样本等级才能处理",
+      "origin": "终局 01",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "1",
+      "listed_as": "base:resolver_shell_t3 … _t7（5 项）",
+      "ids": [
+        "base:resolver_shell_t3",
+        "base:resolver_shell_t4",
+        "base:resolver_shell_t5",
+        "base:resolver_shell_t6",
+        "base:resolver_shell_t7"
+      ],
+      "name": "解析炉外壳",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t3–t7",
+      "role": "封闭结构的外壳格，等级须与控制器一致",
+      "origin": "终局 01",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "1",
+      "listed_as": "base:resolver_ring_frame",
+      "ids": [
+        "base:resolver_ring_frame"
+      ],
+      "name": "环形骨架",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "承载三类环的环形底座，决定环位数量",
+      "origin": "补全",
+      "phase": "later"
+    },
+    {
+      "file": "content-structures",
+      "section": "1",
+      "listed_as": "base:resolver_compress_ring_t1 … _t3（3 项）",
+      "ids": [
+        "base:resolver_compress_ring_t1",
+        "base:resolver_compress_ring_t2",
+        "base:resolver_compress_ring_t3"
+      ],
+      "name": "压缩环",
+      "kind": "block",
+      "class": "structure",
+      "tier": "部件级 1–3",
+      "role": "同时处理的样本数为环级 c",
+      "origin": "终局 01",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "1",
+      "listed_as": "base:resolver_lag_ring_t1 … _t3（3 项）",
+      "ids": [
+        "base:resolver_lag_ring_t1",
+        "base:resolver_lag_ring_t2",
+        "base:resolver_lag_ring_t3"
+      ],
+      "name": "时滞环",
+      "kind": "block",
+      "class": "structure",
+      "tier": "部件级 1–3",
+      "role": "每批时长 600 秒 ÷ (1 + t)；0 级即不安装",
+      "origin": "终局 01",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "1",
+      "listed_as": "base:resolver_stab_ring_t1 … _t3（3 项）",
+      "ids": [
+        "base:resolver_stab_ring_t1",
+        "base:resolver_stab_ring_t2",
+        "base:resolver_stab_ring_t3"
+      ],
+      "name": "稳定环",
+      "kind": "block",
+      "class": "structure",
+      "tier": "部件级 1–3",
+      "role": "产出率 70% + 10% × s；0 级即不安装",
+      "origin": "终局 01",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "1",
+      "listed_as": "base:resolver_sample_port",
+      "ids": [
+        "base:resolver_sample_port"
+      ],
+      "name": "样本入口",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "输入区域样本，按订单预留",
+      "origin": "终局 01",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "1",
+      "listed_as": "base:resolver_output_port",
+      "ids": [
+        "base:resolver_output_port"
+      ],
+      "name": "产物出口",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "输出样本产出表中的各项产物，按默认保护检查容量",
+      "origin": "终局 01",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "1",
+      "listed_as": "base:resolver_medium_in",
+      "ids": [
+        "base:resolver_medium_in"
+      ],
+      "name": "工质入口",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "接入轻质工质气体，每批 20,000 升",
+      "origin": "终局 01",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "1",
+      "listed_as": "base:resolver_medium_out",
+      "ids": [
+        "base:resolver_medium_out"
+      ],
+      "name": "高温工质出口",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "输出完工返还的 16,000 升高温工质",
+      "origin": "终局 01",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "1",
+      "listed_as": "base:resolver_medium_mixer",
+      "ids": [
+        "base:resolver_medium_mixer"
+      ],
+      "name": "工质调制器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t5",
+      "role": "用基础气体调配轻质工质气体，是每批 20,000 升的来源",
+      "origin": "查漏",
+      "phase": "later"
+    },
+    {
+      "file": "content-structures",
+      "section": "1",
+      "listed_as": "base:resolver_medium_tank",
+      "ids": [
+        "base:resolver_medium_tank"
+      ],
+      "name": "工质罐",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t5",
+      "role": "存放轻质工质气体，容量不低于一批 20,000 升，防止与其他气体混装",
+      "origin": "查漏",
+      "phase": "later"
+    },
+    {
+      "file": "content-structures",
+      "section": "1",
+      "listed_as": "base:resolver_hot_tank",
+      "ids": [
+        "base:resolver_hot_tank"
+      ],
+      "name": "高温工质罐",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t5",
+      "role": "承接工质出口，空间不足时解析炉不开新批",
+      "origin": "查漏",
+      "phase": "later"
+    },
+    {
+      "file": "content-structures",
+      "section": "1",
+      "listed_as": "base:resolver_energy_port_t3 … _t7（5 项）",
+      "ids": [
+        "base:resolver_energy_port_t3",
+        "base:resolver_energy_port_t4",
+        "base:resolver_energy_port_t5",
+        "base:resolver_energy_port_t6",
+        "base:resolver_energy_port_t7"
+      ],
+      "name": "解析炉能量口",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t3–t7",
+      "role": "接入供电，运行功率每秒 1,000 × (1 + c + t + s)",
+      "origin": "终局 01",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "1",
+      "listed_as": "base:resolver_status_panel",
+      "ids": [
+        "base:resolver_status_panel"
+      ],
+      "name": "解析炉状态面板",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "显示批次进度、产物余量、工质损耗与缺口原因",
+      "origin": "补全",
+      "phase": "later"
+    },
+    {
+      "file": "content-structures",
+      "section": "1",
+      "listed_as": "base:resolver_sample_archive",
+      "ids": [
+        "base:resolver_sample_archive"
+      ],
+      "name": "样本档案终端",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "列出已取样的区域、样本等级、样本产出表与累计产出，订单预览据此指出缺哪种样本",
+      "origin": "查漏",
+      "phase": "later"
+    },
+    {
+      "file": "content-structures",
+      "section": "1",
+      "listed_as": "base:core_drill_t1 … _t7（7 项）",
+      "ids": [
+        "base:core_drill_t1",
+        "base:core_drill_t2",
+        "base:core_drill_t3",
+        "base:core_drill_t4",
+        "base:core_drill_t5",
+        "base:core_drill_t6",
+        "base:core_drill_t7"
+      ],
+      "name": "区域取芯钻",
+      "kind": "item",
+      "class": "component",
+      "tier": "t1–t7",
+      "role": "人在现场从区域取得区域样本，钻头等级对应可取样本等级",
+      "origin": "终局 01",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "1",
+      "listed_as": "base:region_sample_t1 … _t7（7 项）",
+      "ids": [
+        "base:region_sample_t1",
+        "base:region_sample_t2",
+        "base:region_sample_t3",
+        "base:region_sample_t4",
+        "base:region_sample_t5",
+        "base:region_sample_t6",
+        "base:region_sample_t7"
+      ],
+      "name": "区域样本",
+      "kind": "item",
+      "class": "component",
+      "tier": "t1–t7",
+      "role": "代表一个区域的样本，等级随区域运载等级；具体区域由区域资源表以数据变体声明",
+      "origin": "终局 01",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "1",
+      "listed_as": "base:sample_case",
+      "ids": [
+        "base:sample_case"
+      ],
+      "name": "样本盒",
+      "kind": "item",
+      "class": "component",
+      "tier": null,
+      "role": "随身保存多份样本并防止不同区域样本混放",
+      "origin": "补全",
+      "phase": "later"
+    },
+    {
+      "file": "content-structures",
+      "section": "1",
+      "listed_as": "base:hot_medium_cooler",
+      "ids": [
+        "base:hot_medium_cooler"
+      ],
+      "name": "高温工质冷却器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t4",
+      "role": "把高温工质冷却回轻质工质气体，供循环使用",
+      "origin": "终局 01",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "1",
+      "listed_as": "base:hot_medium_generator",
+      "ids": [
+        "base:hot_medium_generator"
+      ],
+      "name": "高温工质发电机",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t5",
+      "role": "用高温工质发电，降低解析炉的净耗能（归电力类）",
+      "origin": "终局 01",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:star_forge_core_controller",
+      "ids": [
+        "base:star_forge_core_controller"
+      ],
+      "name": "恒星核心控制器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t6",
+      "role": "检查结构、保存燃烧档、余量与星痕进度",
+      "origin": "终局 02",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:star_forge_core",
+      "ids": [
+        "base:star_forge_core"
+      ],
+      "name": "恒星核心",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t6",
+      "role": "中心方块，持续消耗星核燃料产生核温",
+      "origin": "终局 02",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:star_forge_core_shell",
+      "ids": [
+        "base:star_forge_core_shell"
+      ],
+      "name": "核心约束外壳",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t6",
+      "role": "包住核心的高温外壳格",
+      "origin": "终局 02",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:star_forge_ring_t1 … _t3（3 项）",
+      "ids": [
+        "base:star_forge_ring_t1",
+        "base:star_forge_ring_t2",
+        "base:star_forge_ring_t3"
+      ],
+      "name": "环段",
+      "kind": "block",
+      "class": "structure",
+      "tier": "环 1–3",
+      "role": "每环提供 2 个模块位，环数 1 到 3",
+      "origin": "终局 02",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:star_forge_module_socket",
+      "ids": [
+        "base:star_forge_module_socket"
+      ],
+      "name": "模块位底座",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "环上的挂接位，装一个舱",
+      "origin": "终局 02",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:star_forge_smelt_bay",
+      "ids": [
+        "base:star_forge_smelt_bay"
+      ],
+      "name": "熔炼舱",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t6",
+      "role": "并行 4 × k，处理高温冶炼配方",
+      "origin": "终局 02",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:star_forge_molten_bay",
+      "ids": [
+        "base:star_forge_molten_bay"
+      ],
+      "name": "熔融舱",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t6",
+      "role": "并行 2 × k，直接产出熔融金属，跳过热锭冷却",
+      "origin": "终局 02",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:star_forge_plasma_bay",
+      "ids": [
+        "base:star_forge_plasma_bay"
+      ],
+      "name": "等离子舱",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t7",
+      "role": "k ≥ 3 才能工作，并行 k，处理等离子配方",
+      "origin": "终局 02",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:star_forge_final_bay",
+      "ids": [
+        "base:star_forge_final_bay"
+      ],
+      "name": "终局合成舱",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t7",
+      "role": "提议：k = 5 且已开放终局配方许可才能工作，并行 1，只处理最终材料配方",
+      "origin": "提议",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:star_forge_fuel_port",
+      "ids": [
+        "base:star_forge_fuel_port"
+      ],
+      "name": "燃料口",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "送入星核燃料，按余量规则连续扣除",
+      "origin": "终局 02",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:star_fuel_synthesizer",
+      "ids": [
+        "base:star_fuel_synthesizer"
+      ],
+      "name": "星核燃料合成器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t6",
+      "role": "用星核燃料原料与星际微粒合成星核燃料，配方见 content.md 占位项提议 C",
+      "origin": "查漏",
+      "phase": "later"
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:star_fuel_depot",
+      "ids": [
+        "base:star_fuel_depot"
+      ],
+      "name": "燃料储仓",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t6",
+      "role": "缓存星核燃料，按当前燃烧档显示可烧时长，向燃料口供料，断供前提前报警",
+      "origin": "查漏",
+      "phase": "later"
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:star_forge_item_in",
+      "ids": [
+        "base:star_forge_item_in"
+      ],
+      "name": "物品入口",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "舱的固体原料入口",
+      "origin": "补全",
+      "phase": "later"
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:star_forge_item_out",
+      "ids": [
+        "base:star_forge_item_out"
+      ],
+      "name": "物品出口",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "舱的固体产物出口",
+      "origin": "补全",
+      "phase": "later"
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:star_forge_fluid_in",
+      "ids": [
+        "base:star_forge_fluid_in"
+      ],
+      "name": "流体入口",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "舱的流体原料入口（等离子原料等）",
+      "origin": "补全",
+      "phase": "later"
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:star_forge_molten_out",
+      "ids": [
+        "base:star_forge_molten_out"
+      ],
+      "name": "熔融出口",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "熔融舱的熔融金属出口",
+      "origin": "终局 02",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:star_forge_plasma_out",
+      "ids": [
+        "base:star_forge_plasma_out"
+      ],
+      "name": "等离子出口",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "等离子舱的等离子产物出口",
+      "origin": "补全",
+      "phase": "later"
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:plasma_condenser",
+      "ids": [
+        "base:plasma_condenser"
+      ],
+      "name": "等离子冷凝器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t7",
+      "role": "把等离子流冷凝成等离子凝液，便于运输与存放",
+      "origin": "查漏",
+      "phase": "later"
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:plasma_vaporizer",
+      "ids": [
+        "base:plasma_vaporizer"
+      ],
+      "name": "等离子汽化器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t7",
+      "role": "把等离子凝液还原为等离子流，供等离子配方使用",
+      "origin": "查漏",
+      "phase": "later"
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:plasma_tank",
+      "ids": [
+        "base:plasma_tank"
+      ],
+      "name": "等离子罐",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t7",
+      "role": "存放等离子流或凝液，防止与其他流体混装",
+      "origin": "查漏",
+      "phase": "later"
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:star_forge_hot_out",
+      "ids": [
+        "base:star_forge_hot_out"
+      ],
+      "name": "热锭出口",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "高温锭只能送入冷却位，不进普通仓库",
+      "origin": "终局 02",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:star_forge_energy_port_t6 … _t7（2 项）",
+      "ids": [
+        "base:star_forge_energy_port_t6",
+        "base:star_forge_energy_port_t7"
+      ],
+      "name": "熔炉能量口",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t6–t7",
+      "role": "接入供电",
+      "origin": "补全",
+      "phase": "later"
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:star_forge_ignitor",
+      "ids": [
+        "base:star_forge_ignitor"
+      ],
+      "name": "点火器",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "熄火后再点火，先付 100 份燃料",
+      "origin": "终局 02",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:star_forge_burn_console",
+      "ids": [
+        "base:star_forge_burn_console"
+      ],
+      "name": "燃烧档控制台",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "选择燃烧档 k，显示核温、燃料消耗与各舱门槛",
+      "origin": "终局 02",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:star_forge_upgrade_console",
+      "ids": [
+        "base:star_forge_upgrade_console"
+      ],
+      "name": "星痕升级台",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "显示两条里程碑进度，分配星痕点，空闲时免费重置",
+      "origin": "终局 02",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:star_forge_up_smelt_parallel",
+      "ids": [
+        "base:star_forge_up_smelt_parallel"
+      ],
+      "name": "升级节点：熔炼舱并行",
+      "kind": "data",
+      "class": "upgrade",
+      "tier": "点数 3",
+      "role": "+k",
+      "origin": "终局 02",
+      "phase": "first",
+      "attrs": {
+        "points": "3"
+      }
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:star_forge_up_molten_parallel",
+      "ids": [
+        "base:star_forge_up_molten_parallel"
+      ],
+      "name": "升级节点：熔融舱并行",
+      "kind": "data",
+      "class": "upgrade",
+      "tier": "点数 3",
+      "role": "+k",
+      "origin": "终局 02",
+      "phase": "first",
+      "attrs": {
+        "points": "3"
+      }
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:star_forge_up_plasma_parallel",
+      "ids": [
+        "base:star_forge_up_plasma_parallel"
+      ],
+      "name": "升级节点：等离子舱并行",
+      "kind": "data",
+      "class": "upgrade",
+      "tier": "点数 4",
+      "role": "+1",
+      "origin": "终局 02",
+      "phase": "first",
+      "attrs": {
+        "points": "4"
+      }
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:star_forge_up_fuel_saving_1",
+      "ids": [
+        "base:star_forge_up_fuel_saving_1"
+      ],
+      "name": "升级节点：燃料节约一",
+      "kind": "data",
+      "class": "upgrade",
+      "tier": "点数 2",
+      "role": "每分钟耗量 −5%",
+      "origin": "终局 02",
+      "phase": "first",
+      "attrs": {
+        "points": "2"
+      }
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:star_forge_up_fuel_saving_2",
+      "ids": [
+        "base:star_forge_up_fuel_saving_2"
+      ],
+      "name": "升级节点：燃料节约二",
+      "kind": "data",
+      "class": "upgrade",
+      "tier": "点数 3",
+      "role": "每分钟耗量再 −5%",
+      "origin": "终局 02",
+      "phase": "first",
+      "attrs": {
+        "points": "3"
+      }
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:star_forge_up_heat_boost",
+      "ids": [
+        "base:star_forge_up_heat_boost"
+      ],
+      "name": "升级节点：核温增益",
+      "kind": "data",
+      "class": "upgrade",
+      "tier": "点数 3",
+      "role": "核温 +500 度",
+      "origin": "终局 02",
+      "phase": "first",
+      "attrs": {
+        "points": "3"
+      }
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:star_forge_up_cycle_cut_1",
+      "ids": [
+        "base:star_forge_up_cycle_cut_1"
+      ],
+      "name": "升级节点：时长缩减一",
+      "kind": "data",
+      "class": "upgrade",
+      "tier": "点数 2",
+      "role": "批时长 −10%",
+      "origin": "终局 02",
+      "phase": "first",
+      "attrs": {
+        "points": "2"
+      }
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:star_forge_up_cycle_cut_2",
+      "ids": [
+        "base:star_forge_up_cycle_cut_2"
+      ],
+      "name": "升级节点：时长缩减二",
+      "kind": "data",
+      "class": "upgrade",
+      "tier": "点数 3",
+      "role": "批时长再 −10%",
+      "origin": "终局 02",
+      "phase": "first",
+      "attrs": {
+        "points": "3"
+      }
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:star_forge_up_ignite_saving",
+      "ids": [
+        "base:star_forge_up_ignite_saving"
+      ],
+      "name": "升级节点：点火优化",
+      "kind": "data",
+      "class": "upgrade",
+      "tier": "点数 1",
+      "role": "重新点火费用 −50 份",
+      "origin": "终局 02",
+      "phase": "first",
+      "attrs": {
+        "points": "1"
+      }
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:star_forge_up_mark_boost",
+      "ids": [
+        "base:star_forge_up_mark_boost"
+      ],
+      "name": "升级节点：里程碑加速",
+      "kind": "data",
+      "class": "upgrade",
+      "tier": "点数 4",
+      "role": "燃料里程碑阈值降为每 800 份",
+      "origin": "终局 02",
+      "phase": "first",
+      "attrs": {
+        "points": "4"
+      }
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:star_forge_up_heat_recycle",
+      "ids": [
+        "base:star_forge_up_heat_recycle"
+      ],
+      "name": "升级节点：余热回收",
+      "kind": "data",
+      "class": "upgrade",
+      "tier": "点数 2",
+      "role": "换档过渡期不额外耗燃料",
+      "origin": "终局 02",
+      "phase": "first",
+      "attrs": {
+        "points": "2"
+      }
+    },
+    {
+      "file": "content-structures",
+      "section": "2",
+      "listed_as": "base:star_forge_up_final_license",
+      "ids": [
+        "base:star_forge_up_final_license"
+      ],
+      "name": "升级节点：终局配方许可",
+      "kind": "data",
+      "class": "upgrade",
+      "tier": "点数 5",
+      "role": "开放最终材料配方",
+      "origin": "终局 02",
+      "phase": "first",
+      "attrs": {
+        "points": "5"
+      }
+    },
+    {
+      "file": "content-structures",
+      "section": "3",
+      "listed_as": "base:catalyst_forge_controller",
+      "ids": [
+        "base:catalyst_forge_controller"
+      ],
+      "name": "催化熔炉控制器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t7",
+      "role": "检查结构，开工时锁定常规或汇聚模式",
+      "origin": "终局 03",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "3",
+      "listed_as": "base:catalyst_forge_shell",
+      "ids": [
+        "base:catalyst_forge_shell"
+      ],
+      "name": "催化熔炉外壳",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t6",
+      "role": "封闭外壳格",
+      "origin": "终局 03",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "3",
+      "listed_as": "base:catalyst_forge_coil_t6 … _t7（2 项）",
+      "ids": [
+        "base:catalyst_forge_coil_t6",
+        "base:catalyst_forge_coil_t7"
+      ],
+      "name": "催化加热线圈",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t6–t7",
+      "role": "满足极高的炉温要求，等级对应催化液档位上限",
+      "origin": "终局 03",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "3",
+      "listed_as": "base:catalyst_forge_item_in",
+      "ids": [
+        "base:catalyst_forge_item_in"
+      ],
+      "name": "物品入口",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "固体原料入口",
+      "origin": "终局 03",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "3",
+      "listed_as": "base:catalyst_forge_item_out",
+      "ids": [
+        "base:catalyst_forge_item_out"
+      ],
+      "name": "物品出口",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "产物出口",
+      "origin": "终局 03",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "3",
+      "listed_as": "base:catalyst_forge_catalyst_in",
+      "ids": [
+        "base:catalyst_forge_catalyst_in"
+      ],
+      "name": "催化液入口",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "从催化液罐取每批用量",
+      "origin": "终局 03",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "3",
+      "listed_as": "base:catalyst_forge_residue_out",
+      "ids": [
+        "base:catalyst_forge_residue_out"
+      ],
+      "name": "残液出口",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "把残液送往再生槽或残液罐，满则不开新批",
+      "origin": "终局 03",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "3",
+      "listed_as": "base:catalyst_forge_energy_port_t6 … _t7（2 项）",
+      "ids": [
+        "base:catalyst_forge_energy_port_t6",
+        "base:catalyst_forge_energy_port_t7"
+      ],
+      "name": "催化熔炉能量口",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t6–t7",
+      "role": "接入供电",
+      "origin": "补全",
+      "phase": "later"
+    },
+    {
+      "file": "content-structures",
+      "section": "3",
+      "listed_as": "base:catalyst_forge_preview_panel",
+      "ids": [
+        "base:catalyst_forge_preview_panel"
+      ],
+      "name": "订单预览面板",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "列出每批催化液、返还、净损耗与再生槽负荷",
+      "origin": "终局 03",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "3",
+      "listed_as": "base:catalyst_converge_array",
+      "ids": [
+        "base:catalyst_converge_array"
+      ],
+      "name": "汇聚阵列",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t7",
+      "role": "安装后允许汇聚模式：催化液 600、功率与并行 ×2",
+      "origin": "终局 03",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "3",
+      "listed_as": "base:catalyst_regenerator",
+      "ids": [
+        "base:catalyst_regenerator"
+      ],
+      "name": "再生槽",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t6",
+      "role": "把残液 1:1 还原为催化液，每秒 100 毫升，另耗少量补料",
+      "origin": "终局 03",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "3",
+      "listed_as": "base:catalyst_brewer",
+      "ids": [
+        "base:catalyst_brewer"
+      ],
+      "name": "催化液调配器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t5",
+      "role": "用基础原料从催化前体制备新催化液",
+      "origin": "终局 03",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "3",
+      "listed_as": "base:catalyst_hand_flask",
+      "ids": [
+        "base:catalyst_hand_flask"
+      ],
+      "name": "手制催化瓶",
+      "kind": "item",
+      "class": "component",
+      "tier": "t4",
+      "role": "首件阶段手工制备少量催化液的容器",
+      "origin": "终局 03",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "3",
+      "listed_as": "base:catalyst_tank",
+      "ids": [
+        "base:catalyst_tank"
+      ],
+      "name": "催化液罐",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t5",
+      "role": "存放催化液，防止与其他流体混装",
+      "origin": "补全",
+      "phase": "later"
+    },
+    {
+      "file": "content-structures",
+      "section": "3",
+      "listed_as": "base:catalyst_residue_tank",
+      "ids": [
+        "base:catalyst_residue_tank"
+      ],
+      "name": "残液罐",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "t5",
+      "role": "存放残液，空间不足时熔炉不开新批",
+      "origin": "终局 03",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "3",
+      "listed_as": "base:catalyst_drain_valve",
+      "ids": [
+        "base:catalyst_drain_valve"
+      ],
+      "name": "残液排放阀",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t5",
+      "role": "提议：手动把残液放入空罐或手制瓶，不销毁；用于解除残液罐满造成的停工",
+      "origin": "提议",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "4",
+      "listed_as": "base:vault_core",
+      "ids": [
+        "base:vault_core"
+      ],
+      "name": "储能塔核心",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "结构的中心，保存存量，结构失效时存量不丢",
+      "origin": "终局 04",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "4",
+      "listed_as": "base:vault_layer_t1 … _t8（8 项）",
+      "ids": [
+        "base:vault_layer_t1",
+        "base:vault_layer_t2",
+        "base:vault_layer_t3",
+        "base:vault_layer_t4",
+        "base:vault_layer_t5",
+        "base:vault_layer_t6",
+        "base:vault_layer_t7",
+        "base:vault_layer_t8"
+      ],
+      "name": "储能层",
+      "kind": "block",
+      "class": "structure",
+      "tier": "层 1–8",
+      "role": "第 n 层放 `vault_layer_tn`，每加一层容量 ×4，存量不变",
+      "origin": "终局 04",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "4",
+      "listed_as": "base:vault_stabilizer",
+      "ids": [
+        "base:vault_stabilizer"
+      ],
+      "name": "稳定器",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "核心四个方向各放一个；缺失时停止输入输出并提示坐标",
+      "origin": "终局 04",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "4",
+      "listed_as": "base:vault_port_t3 … _t7（5 项）",
+      "ids": [
+        "base:vault_port_t3",
+        "base:vault_port_t4",
+        "base:vault_port_t5",
+        "base:vault_port_t6",
+        "base:vault_port_t7"
+      ],
+      "name": "储能塔能量口",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t3–t7",
+      "role": "单独声明输入或输出，有供电等级和每秒速率上限",
+      "origin": "终局 04",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "4",
+      "listed_as": "base:vault_shell",
+      "ids": [
+        "base:vault_shell"
+      ],
+      "name": "储能塔外壳",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "封闭外壳格",
+      "origin": "补全",
+      "phase": "later"
+    },
+    {
+      "file": "content-structures",
+      "section": "4",
+      "listed_as": "base:vault_panel",
+      "ids": [
+        "base:vault_panel"
+      ],
+      "name": "收支面板",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "显示存量、容量、60 秒净流入、充满或耗尽时刻",
+      "origin": "终局 04",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "4",
+      "listed_as": "base:vault_charge_dock",
+      "ids": [
+        "base:vault_charge_dock"
+      ],
+      "name": "储能塔充电坞",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t5",
+      "role": "从塔内存量给手持电池与带电装备充电，不占能量口",
+      "origin": "查漏",
+      "phase": "later"
+    },
+    {
+      "file": "content-structures",
+      "section": "5",
+      "listed_as": "base:dense_compressor",
+      "ids": [
+        "base:dense_compressor"
+      ],
+      "name": "致密压缩机",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t5",
+      "role": "按材料各记进度，轮流吸收，达标产出致密核",
+      "origin": "终局 05",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "5",
+      "listed_as": "base:dense_overflow_tap",
+      "ids": [
+        "base:dense_overflow_tap"
+      ],
+      "name": "溢出分流口",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "接在产线溢出端，把过剩材料引向压缩机",
+      "origin": "终局 05",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "5",
+      "listed_as": "base:dense_atlas_terminal",
+      "ids": [
+        "base:dense_atlas_terminal"
+      ],
+      "name": "致密图鉴终端",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "按族显示致密核点亮情况与所需材料",
+      "origin": "终局 05",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "5",
+      "listed_as": "base:dense_core_shelf",
+      "ids": [
+        "base:dense_core_shelf"
+      ],
+      "name": "致密核架",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "存放致密核，不占普通库存分类；原初合金订单从架上预留，取回即放入物品栏",
+      "origin": "查漏",
+      "phase": "later"
+    },
+    {
+      "file": "content-structures",
+      "section": "5",
+      "listed_as": "base:dense_core_unsealer",
+      "ids": [
+        "base:dense_core_unsealer"
+      ],
+      "name": "致密核解封器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t5",
+      "role": "提议：把一颗致密核还原为其目标数量的一部分材料，图鉴点亮不因解封熄灭，比例见占位项提议 B",
+      "origin": "提议",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "5",
+      "listed_as": "base:particle_collector",
+      "ids": [
+        "base:particle_collector"
+      ],
+      "name": "微粒收集器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t5",
+      "role": "单台，供电，每 300 秒 1 份星际微粒，断电暂停保留进度",
+      "origin": "终局 05",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "5",
+      "listed_as": "base:particle_array_controller",
+      "ids": [
+        "base:particle_array_controller"
+      ],
+      "name": "收集阵列控制器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t6",
+      "role": "检查结构，并行等于收集单元数",
+      "origin": "终局 05",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "5",
+      "listed_as": "base:particle_array_shell",
+      "ids": [
+        "base:particle_array_shell"
+      ],
+      "name": "收集阵列外壳",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t6",
+      "role": "封闭外壳格",
+      "origin": "终局 05",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "5",
+      "listed_as": "base:particle_array_cell",
+      "ids": [
+        "base:particle_array_cell"
+      ],
+      "name": "收集单元",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t6",
+      "role": "每个并行 +1，功率同步增加",
+      "origin": "终局 05",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "5",
+      "listed_as": "base:particle_array_output",
+      "ids": [
+        "base:particle_array_output"
+      ],
+      "name": "收集阵列出口",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "输出星际微粒",
+      "origin": "终局 05",
+      "phase": "first"
+    },
+    {
+      "file": "content-structures",
+      "section": "5",
+      "listed_as": "base:particle_array_energy_port",
+      "ids": [
+        "base:particle_array_energy_port"
+      ],
+      "name": "收集阵列能量口",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t6",
+      "role": "接入供电",
+      "origin": "补全",
+      "phase": "later"
+    }
+  ]
+}
