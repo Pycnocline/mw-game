@@ -135,4 +135,6 @@ def item_icons(tiles):
         "gear": gear(), "wire": wire(), "circuit": circuit(),
         "wooden_pick": pick("wood"), "copper_pick": pick("copper"), "iron_pick": pick("iron"),
     }
+    from pack_icons_survival import survival_icons
+    icons.update(survival_icons(t))
     return icons

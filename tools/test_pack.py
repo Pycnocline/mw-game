@@ -59,6 +59,9 @@ class PackTests(unittest.TestCase):
         names += [f"ore_root_{i}" for i in range(5)]
         self.assertEqual([n for n in names if "base:" + n not in blocks], [])
         items = ROOT / "crates" / "mw-items" / "data" / "items.json"
+        for key in ("fiber", "strap", "bulk_core", "pouch", "leather_pack", "frame_pack", "assembler",
+                    "warehouse", "cable", "pipe", "plate", "grass"):
+            self.assertTrue((COMMITTED / "textures" / "item" / (key + ".png")).is_file(), key)
         if items.is_file():
             for item in json.loads(items.read_text())["items"]:
                 icon = COMMITTED / "textures" / "item" / (item["key"] + ".png")
