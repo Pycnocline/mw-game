@@ -10,6 +10,7 @@ publish = false
 
 [workspace.dependencies]
 mw-genome = { path = "crates/mw-genome" }
+mw-rites = { path = "crates/mw-rites" }
 mw-core = { path = "crates/mw-core" }
 mw-wear = { path = "crates/mw-wear" }
 mw-crops = { path = "crates/mw-crops" }

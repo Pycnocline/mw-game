@@ -68,6 +68,7 @@ python3 -B -m unittest discover -s tools
 | `mw-diet` | 无 |
 | `mw-gear` | 无 |
 | `mw-ui` | `mw-items` |
+| `mw-rites` | 无 |
 | `mw-world` | 无 |
 | `mw-chronicle` | 无 |
 | `mw-wire` | `mw-world` |

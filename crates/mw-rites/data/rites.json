@@ -1,0 +1,6 @@
+{
+  "plants": {"grass": 1, "leaves": 2, "flowers": 3},
+  "runes": {"capacity_ml": 2000, "speed_per_s": 5},
+  "modules": {"regular_max": 3, "over_cost": [16, 32], "load_max": 3},
+  "copyable": {"leather": true, "iron_ingot": false}
+}
