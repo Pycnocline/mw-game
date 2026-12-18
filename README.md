@@ -4,7 +4,7 @@
 
 **M0 工业订单回放器**　[架构草案](docs/0001-industrial-simulation.md) · [验收场景](fixtures/orders/gear-v1.json) · [协作指南](docs/collaboration.md)
 
-开发前请阅读 [协作约定](CONTRIBUTING.md)。先用 Issue 明确验收条件，在任务分支提交，再通过 PR 评审并合入 main。
+[模块总览（内部开发用）](docs/overview/README.md) · 开发前请阅读 [协作约定](CONTRIBUTING.md)。先用 Issue 明确验收条件，在任务分支提交，再通过 PR 评审并合入 main。
 
 mw-game 是独立开发的第一人称体素工业沙盒项目。M0 先用一条冲压、运输、装配生产线，验证玩家离开后按不同时间间隔查询，库存、在制品和交期都能对得上。程序在命令行运行，验证生产逻辑时无需图形设备或游戏素材。
 
