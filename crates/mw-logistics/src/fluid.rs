@@ -4,6 +4,7 @@
 //! caller slices its updates. Rates keep a fractional budget between ticks.
 
 use crate::store::Tank;
+use crate::tier::Heat;
 use crate::{Blocked, FluidId};
 
 pub const TICK_MS: u64 = 50;
@@ -36,6 +37,10 @@ pub struct FluidLine {
     fluid: Option<FluidId>,
     pending_ms: u64,
     now_ms: u64,
+    /// Hottest fluid this line accepts.
+    pub rating: Heat,
+    /// Heat of what the source offers. Set by the caller from the fluid.
+    pub source_heat: Heat,
     /// Why the last tick could not move more, if it could not.
     pub blocked: Option<Blocked>,
 }
@@ -51,6 +56,8 @@ impl FluidLine {
             fluid: None,
             pending_ms: 0,
             now_ms: 0,
+            rating: Heat::Extreme,
+            source_heat: Heat::Ambient,
             blocked: None,
         }
     }
@@ -122,7 +129,9 @@ impl FluidLine {
         ));
         let mut pulled = 0;
         if let Some((f, avail)) = src.contents() {
-            if self.fluid.is_some_and(|c| c != f) && self.in_transit() > 0 {
+            if self.source_heat > self.rating {
+                self.blocked = Some(Blocked::TooHot);
+            } else if self.fluid.is_some_and(|c| c != f) && self.in_transit() > 0 {
                 self.blocked = Some(Blocked::FluidMismatch);
             } else if let Some((_, k)) = src.drain(want.min(avail)) {
                 self.fluid = Some(f);
