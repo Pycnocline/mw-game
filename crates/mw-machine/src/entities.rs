@@ -43,6 +43,23 @@ impl BlockEntities {
         self.at.get(&pos).copied()
     }
 
+    /// Positions of all machine blocks, ascending. Pass them to
+    /// [`crate::CableMap::network`] as terminals.
+    pub fn positions(&self) -> Vec<BlockPos> {
+        self.at.keys().copied().collect()
+    }
+
+    /// Move every machine to its node in a rebuilt network, then install the
+    /// network. Batches, stock and fuel are untouched.
+    pub fn rewire(&self, plant: &mut Plant, net: &crate::Network) {
+        for (pos, &id) in &self.at {
+            if let Some(&node) = net.attach.get(pos) {
+                plant.machine_mut(id).set_node(node);
+            }
+        }
+        plant.grid_mut().set_network(net.nodes, net.links.clone());
+    }
+
     /// Apply world events in order. `node_of` says which grid node a block position
     /// connects to, which the cable adapter provides.
     pub fn sync(

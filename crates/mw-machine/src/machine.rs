@@ -72,6 +72,11 @@ impl Machine {
         }
     }
 
+    /// Move the power port to another grid node after the network was rebuilt.
+    pub fn set_node(&mut self, node: usize) {
+        self.port.node = node;
+    }
+
     /// Replace the order. Running batches keep what they started with.
     pub fn set_order(
         &mut self,

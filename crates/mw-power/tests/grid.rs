@@ -250,3 +250,25 @@ fn loads_on_one_port_share_its_capacity() {
         (vec![20, 0], Wait::PortLimit)
     );
 }
+
+#[test]
+fn rebuilt_network_keeps_state_and_tolerates_dangling_terminals() {
+    let mut spec = GridSpec {
+        nodes: 2,
+        ..Default::default()
+    };
+    spec.sources.push(Source {
+        port: port(1, 1, 1, 0),
+        kind: SourceKind::Fuel,
+        priority: 1,
+        max_output: 30,
+    });
+    let mut grid = Grid::new(spec);
+    grid.add_fuel(0, 5_000);
+    grid.set_network(1, vec![]);
+    let a = grid.allocate(&GreedyAllocator, &[load(0, 0, 1, 1, 10)]);
+    assert_eq!(granted(&a), [0]);
+    grid.set_source_node(0, 0);
+    let a = grid.allocate(&GreedyAllocator, &[load(0, 0, 1, 1, 10)]);
+    assert_eq!((granted(&a), grid.fuel(0)), (vec![10], 5_000));
+}

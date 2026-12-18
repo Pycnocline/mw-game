@@ -47,6 +47,16 @@ pub fn build_topology(spec: &GridSpec) -> Topology {
     let mut source_status = vec![TermStatus::Ok; spec.sources.len()];
     let mut store_status = vec![TermStatus::Ok; spec.stores.len()];
     for (_, is_source, idx, port) in terms {
+        if port.node >= spec.nodes {
+            // Left dangling by a network rebuild until the caller moves it.
+            let status = TermStatus::NoSupply;
+            if is_source {
+                source_status[idx] = status;
+            } else {
+                store_status[idx] = status;
+            }
+            continue;
+        }
         let seg = segment_of[port.node];
         let status = match segment_tier[seg] {
             None => {
@@ -91,7 +101,11 @@ pub fn build_topology(spec: &GridSpec) -> Topology {
 
 impl Topology {
     pub fn load_status(&self, load: &LoadReq) -> TermStatus {
-        match self.segment_tier[self.segment_of[load.port.node]] {
+        let tier = self
+            .segment_of
+            .get(load.port.node)
+            .and_then(|&s| self.segment_tier[s]);
+        match tier {
             None => TermStatus::NoSupply,
             Some(t) if t > load.port.tier => TermStatus::Overvoltage,
             Some(t) if t < load.min_tier => TermStatus::TierTooLow,

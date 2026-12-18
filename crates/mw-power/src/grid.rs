@@ -33,6 +33,26 @@ impl Grid {
         &self.topo
     }
 
+    /// Replace the node set and links, for example after cables were placed or
+    /// broken. Fuel, free output and stored energy stay as they are. Callers move
+    /// the terminals that sat on removed nodes with `set_source_node` and
+    /// `set_store_node` before the next allocation.
+    pub fn set_network(&mut self, nodes: usize, links: Vec<Link>) {
+        self.spec.nodes = nodes;
+        self.spec.links = links;
+        self.topo = build_topology(&self.spec);
+    }
+
+    pub fn set_source_node(&mut self, source: usize, node: usize) {
+        self.spec.sources[source].port.node = node;
+        self.topo = build_topology(&self.spec);
+    }
+
+    pub fn set_store_node(&mut self, store: usize, node: usize) {
+        self.spec.stores[store].port.node = node;
+        self.topo = build_topology(&self.spec);
+    }
+
     pub fn add_fuel(&mut self, source: usize, energy: Energy) {
         self.fuel[source] += energy;
     }
