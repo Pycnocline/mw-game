@@ -59,7 +59,7 @@ impl ChunkVertex {
         out[12] = self.normal;
         out[13] = self.u;
         out[14] = self.v;
-        out[15] = (self.ao & 3) | self.flags << 2;
+        out[15] = (self.ao & 3) | (self.flags << 2);
         out[16..18].copy_from_slice(&self.tile.to_le_bytes());
         out[18] = self.block_light;
         out[19] = self.sky_light;
