@@ -124,19 +124,24 @@ impl VaultNet {
     }
 }
 
-/// 每帧的盘处理：先把上次没放下和刚拆出的盘给玩家，再处理本帧对盘架的右键。
-pub(crate) fn disk_round(
-    vault: &mut VaultNet,
-    s: &mut crate::survival::Survival<'_>,
-    action: Option<mw_player::UseAction>,
-) -> Option<String> {
-    let disks = vault.reap(s.items);
-    let left = s.give_all(disks);
-    vault.park(left);
-    let Some(mw_player::UseAction::Use(c)) = action else {
-        return None;
-    };
-    rack_use(vault, s, BlockPos::new(c.x, c.y, c.z))
+impl crate::game::VoxelGame {
+    /// 每帧的盘处理：先把上次没放下和刚拆出的盘给玩家，再处理本帧对盘架和封存口的右键。
+    pub(crate) fn disk_round(
+        &mut self,
+        s: &mut crate::survival::Survival<'_>,
+        action: Option<mw_player::UseAction>,
+    ) -> Option<String> {
+        let disks = self.vault.reap(s.items);
+        let left = s.give_all(disks);
+        self.vault.park(left);
+        let Some(mw_player::UseAction::Use(c)) = action else {
+            return None;
+        };
+        let at = BlockPos::new(c.x, c.y, c.z);
+        rack_use(&mut self.vault, s, at).or_else(|| {
+            crate::vault_region::region_use(self.streamer.world_mut(), &*self.registry, s, at)
+        })
+    }
 }
 
 /// 玩家右键盘架：插盘、取盘并给出提示。手持的盘在插入后扣一张（创造模式不扣）。
