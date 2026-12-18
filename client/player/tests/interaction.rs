@@ -185,3 +185,28 @@ fn mining_reports_progress_for_the_crack_overlay() {
     m.update(&w, &cfg, Some(&hit), false, 0.1);
     assert_eq!(m.current(), None);
 }
+
+#[test]
+fn flying_with_shift_held_still_uses_the_block_in_front() {
+    let mut w = GridView::flat();
+    w.block(0, 6, -3);
+    w.usable.insert(IVec3::new(0, 6, -3));
+    for (flying, sneak, expect_use) in [(true, true, true), (false, true, false)] {
+        let mut p = Player::new(Vec3::new(0.5, 5.0, 0.5), PlayerConfig::default());
+        p.look.pitch = 0.0;
+        p.body.can_fly = true;
+        p.body.flying = flying;
+        let input = FrameInput {
+            use_pressed: true,
+            holds_block: true,
+            movement: mw_player::MoveInput {
+                sneak,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let out = p.update(&w, &input, 1.0 / 60.0);
+        let used = matches!(out.action, Some(UseAction::Use(_)));
+        assert_eq!(used, expect_use, "flying={flying} sneak={sneak} {:?} {:?}", out.action, out.target);
+    }
+}

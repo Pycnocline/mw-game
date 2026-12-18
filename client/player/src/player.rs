@@ -139,7 +139,8 @@ impl Player {
             (true, Some(hit)) => right_click(
                 v,
                 &hit,
-                movement.sneak,
+                // 飞行时 Shift 是下降键，不算潜行：右键可交互方块总是先打开界面。
+                movement.sneak && !self.body.flying,
                 input.holds_block,
                 &self.body.aabb(&self.cfg),
             ),
