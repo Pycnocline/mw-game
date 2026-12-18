@@ -64,6 +64,12 @@ fn every_first_tier_item_is_reachable_from_raw_resources() {
         "cable",
         "crusher",
         "battery",
+        "iron_rod",
+        "copper_rod",
+        "iron_tube",
+        "lathe_t1",
+        "wire_drawer_t1",
+        "former_t1",
     ];
     let missing: Vec<_> = tier1
         .iter()
@@ -165,4 +171,67 @@ fn fuel_values_follow_the_design_table() {
             .insert_fuel(f.plant.grid_mut(), pos, items.id("coal").unwrap().0, 100),
         62 - 2
     );
+}
+
+#[test]
+fn lathe_and_wire_drawer_turn_one_ingot_into_two_wires() {
+    let (items, _, blocks, content) = setup();
+    let id = |n| blocks.lookup(n).unwrap();
+    let key = |k: &str| items.id(k).unwrap().0;
+    let mut world = World::new();
+    world.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(AIR));
+    world.drain_events();
+    let mut f = Factory::new(Plant::new(
+        Grid::new(GridSpec::default()),
+        Box::new(GreedyAllocator),
+    ));
+    content.install(&mut f);
+    // A cable run along x with the two machines sitting on top of it.
+    let at = |x| BlockPos::new(x, 1, 0);
+    for x in 1..=4 {
+        world.set_block(BlockPos::new(x, 0, 0), id("base:cable"));
+    }
+    world.set_block(BlockPos::new(0, 0, 0), id("base:generator"));
+    world.set_block(at(2), id("base:lathe_t1"));
+    world.set_block(at(4), id("base:wire_drawer_t1"));
+    let events = world.drain_events();
+    f.on_events(&world, &events);
+    f.power
+        .insert_fuel(f.plant.grid_mut(), BlockPos::new(0, 0, 0), key("coal"), 1);
+    let run = |f: &mut Factory, x: i32, input: &str, n: u64, until: u64| {
+        let machine = f.machines.machine_at(at(x)).unwrap();
+        let block = world_block(x);
+        let recipe = content
+            .recipes_for(id(block))
+            .iter()
+            .find(|r| r.inputs[0].0 == key(input))
+            .unwrap();
+        f.plant
+            .machine_mut(machine)
+            .set_order(recipe.clone(), n, 0)
+            .unwrap();
+        f.tick_to(until).unwrap();
+        machine
+    };
+    fn world_block(x: i32) -> &'static str {
+        if x == 2 {
+            "base:lathe_t1"
+        } else {
+            "base:wire_drawer_t1"
+        }
+    }
+    let lathe = f.machines.machine_at(at(2)).unwrap();
+    f.plant.machine_mut(lathe).insert(key("copper_ingot"), 1);
+    run(&mut f, 2, "copper_ingot", 1, 2000);
+    assert_eq!(f.plant.machine(lathe).output.count(key("copper_rod")), 2);
+    // Hand the rods over, as a belt would.
+    let rods = f
+        .plant
+        .machine_mut(lathe)
+        .output
+        .extract(key("copper_rod"), 2);
+    let drawer = f.machines.machine_at(at(4)).unwrap();
+    f.plant.machine_mut(drawer).insert(key("copper_rod"), rods);
+    run(&mut f, 4, "copper_rod", 2, 4000);
+    assert_eq!(f.plant.machine(drawer).output.count(key("wire")), 2);
 }

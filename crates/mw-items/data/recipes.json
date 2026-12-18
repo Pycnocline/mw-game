@@ -652,6 +652,142 @@
     "item": "wire",
     "count": 1
    }
+  },
+  {
+   "id": "lathe_iron_rod",
+   "station": "lathe_t1",
+   "inputs": [
+    {
+     "item": "iron_ingot",
+     "count": 1
+    }
+   ],
+   "time_ms": 2000,
+   "energy": 40,
+   "output": {
+    "item": "iron_rod",
+    "count": 2
+   }
+  },
+  {
+   "id": "lathe_copper_rod",
+   "station": "lathe_t1",
+   "inputs": [
+    {
+     "item": "copper_ingot",
+     "count": 1
+    }
+   ],
+   "time_ms": 2000,
+   "energy": 40,
+   "output": {
+    "item": "copper_rod",
+    "count": 2
+   }
+  },
+  {
+   "id": "draw_wire",
+   "station": "wire_drawer_t1",
+   "inputs": [
+    {
+     "item": "copper_rod",
+     "count": 1
+    }
+   ],
+   "time_ms": 1000,
+   "energy": 20,
+   "output": {
+    "item": "wire",
+    "count": 1
+   }
+  },
+  {
+   "id": "form_gear",
+   "station": "former_t1",
+   "inputs": [
+    {
+     "item": "iron_ingot",
+     "count": 3
+    }
+   ],
+   "time_ms": 3000,
+   "energy": 60,
+   "output": {
+    "item": "gear",
+    "count": 1
+   }
+  },
+  {
+   "id": "form_tube",
+   "station": "former_t1",
+   "inputs": [
+    {
+     "item": "iron_ingot",
+     "count": 2
+    }
+   ],
+   "time_ms": 2000,
+   "energy": 40,
+   "output": {
+    "item": "iron_tube",
+    "count": 1
+   }
+  },
+  {
+   "id": "lathe_t1",
+   "station": "workbench",
+   "shape": [
+    "IGI",
+    "ICI",
+    "III"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "G": "gear",
+    "C": "circuit"
+   },
+   "output": {
+    "item": "lathe_t1",
+    "count": 1
+   }
+  },
+  {
+   "id": "wire_drawer_t1",
+   "station": "workbench",
+   "shape": [
+    "IWI",
+    "GCG",
+    "III"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "W": "wire",
+    "G": "gear",
+    "C": "circuit"
+   },
+   "output": {
+    "item": "wire_drawer_t1",
+    "count": 1
+   }
+  },
+  {
+   "id": "former_t1",
+   "station": "workbench",
+   "shape": [
+    "III",
+    "GCG",
+    "IPI"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "G": "gear",
+    "C": "circuit",
+    "P": "iron_plate"
+   },
+   "output": {
+    "item": "former_t1",
+    "count": 1
+   }
   }
  ]
 }

@@ -390,6 +390,48 @@
    "category": "material",
    "max_stack": 64,
    "color": 15722716
+  },
+  {
+   "key": "iron_rod",
+   "name": "铁杆",
+   "category": "material",
+   "max_stack": 64,
+   "color": 13817564
+  },
+  {
+   "key": "copper_rod",
+   "name": "铜杆",
+   "category": "material",
+   "max_stack": 64,
+   "color": 15241807
+  },
+  {
+   "key": "iron_tube",
+   "name": "铁管",
+   "category": "material",
+   "max_stack": 64,
+   "color": 12567756
+  },
+  {
+   "key": "lathe_t1",
+   "name": "车床",
+   "category": "device",
+   "max_stack": 64,
+   "color": 6579300
+  },
+  {
+   "key": "wire_drawer_t1",
+   "name": "拉丝机",
+   "category": "device",
+   "max_stack": 64,
+   "color": 6579300
+  },
+  {
+   "key": "former_t1",
+   "name": "成形机",
+   "category": "device",
+   "max_stack": 64,
+   "color": 6579300
   }
  ]
 }

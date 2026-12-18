@@ -72,6 +72,9 @@ const BLOCKS: &[Spec] = &[
     spec("generator", Look::Faced, true, true, true),
     spec("press", Look::Faced, true, true, true),
     spec("crusher", Look::Faced, true, true, true),
+    spec("lathe_t1", Look::Faced, true, true, true),
+    spec("wire_drawer_t1", Look::Faced, true, true, true),
+    spec("former_t1", Look::Faced, true, true, true),
     spec("assembler", Look::Faced, true, true, true),
     spec("warehouse", Look::Faced, true, true, true),
     spec("tank", Look::Capped, true, true, true),
@@ -88,6 +91,9 @@ pub(crate) const GLOW: &[(&str, u8, [u8; 3])] = &[
     ("press", 4, [0x5a, 0xd8, 0xe8]),
     ("crusher", 4, [0x5a, 0xd8, 0xe8]),
     ("assembler", 4, [0x5a, 0xd8, 0xe8]),
+    ("lathe_t1", 4, [0x5a, 0xd8, 0xe8]),
+    ("wire_drawer_t1", 4, [0x5a, 0xd8, 0xe8]),
+    ("former_t1", 4, [0x5a, 0xd8, 0xe8]),
     ("warehouse", 3, [0xa6, 0x8c, 0xf4]),
 ];
 
