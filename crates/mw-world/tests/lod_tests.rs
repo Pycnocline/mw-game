@@ -14,6 +14,12 @@ fn registry() -> Registry {
         ..BlockDef::solid("base:water", 2)
     })
     .unwrap();
+    r.register(BlockDef {
+        opaque: false,
+        waving: true,
+        ..BlockDef::solid("base:leaves", 3)
+    })
+    .unwrap();
     r
 }
 
@@ -214,4 +220,30 @@ fn coarse_water_surface_matches_the_fine_surface() {
             "步长 {step}"
         );
     }
+}
+
+#[test]
+fn crowns_get_a_pillar_instead_of_floating() {
+    let r = registry();
+    let lowest = |block: BlockId| {
+        // 4×4×4 的一团方块悬在 y=8..11，下面全是空气。
+        let w = world(|w| {
+            for z in 0..4 {
+                for x in 0..4 {
+                    for y in 8..12 {
+                        w.set_block(BlockPos::new(x, y, z), block);
+                    }
+                }
+            }
+        });
+        let m = LodMesher::new(4).mesh(&w, &r, ChunkPos::new(0, 0, 0));
+        m.opaque
+            .vertices
+            .iter()
+            .chain(m.translucent.vertices.iter())
+            .map(|v| v.pos[1])
+            .fold(f32::MAX, f32::min)
+    };
+    assert_eq!(lowest(BlockId(3)), 0.0, "树冠下补柱到 y=0");
+    assert_eq!(lowest(STONE), 8.0, "实心块悬空不补");
 }

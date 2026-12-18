@@ -13,6 +13,18 @@ use crate::face::{emit_quad, FaceInfo};
 use crate::mesh::{ChunkMesh, ChunkMesher, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE};
 use crate::world::BlockAccess;
 
+/// 一次网格生成里已算出的粗格代表方块。每个粗格会被它自己和六个邻居反复查询。
+#[derive(Default)]
+struct Votes {
+    /// 补柱之后的代表方块。
+    cell: HashMap<[i32; 3], BlockId>,
+    /// 只投票、不补柱的结果。
+    raw: HashMap<[i32; 3], BlockId>,
+}
+
+/// 树冠下面最多补几格柱子。
+const CROWN_PILLAR: i32 = 2;
+
 /// 粗格最多每边 16 个（step=1）。
 const MAX: usize = CHUNK_SIZE as usize;
 
@@ -39,9 +51,63 @@ impl LodMesher {
         self.step
     }
 
-    /// 粗格的代表方块。空气也参与投票：可见方块的总数多于空气（平票算可见）才是实心，
-    /// 实心时取出现最多的可见方块，同数取编号小的。这样地表最多抬高半个粗格，不会凭空长出沙脊。
+    /// 粗格的代表方块：先投票；投出空气时，若正上方不远处是随风摆动的植被（树冠），
+    /// 就用它代替，让树冠下面补出一根柱子，而不是悬在半空。柱子最多补 [`CROWN_PILLAR`] 格。
     fn cell_block(
+        &self,
+        world: &dyn BlockAccess,
+        registry: &dyn BlockRegistry,
+        cache: &mut Votes,
+        cell: [i32; 3],
+    ) -> BlockId {
+        if let Some(&id) = cache.cell.get(&cell) {
+            return id;
+        }
+        let id = self.pillar_or_vote(world, registry, cache, cell);
+        cache.cell.insert(cell, id);
+        id
+    }
+
+    fn pillar_or_vote(
+        &self,
+        world: &dyn BlockAccess,
+        registry: &dyn BlockRegistry,
+        cache: &mut Votes,
+        cell: [i32; 3],
+    ) -> BlockId {
+        let id = self.raw_vote(world, registry, cache, cell);
+        if id != AIR {
+            return id;
+        }
+        for up in 1..=CROWN_PILLAR {
+            let above = self.raw_vote(world, registry, cache, [cell[0], cell[1] + up, cell[2]]);
+            if above == AIR {
+                continue;
+            }
+            let foliage = registry.def(above).is_some_and(|d| d.waving);
+            return if foliage { above } else { AIR };
+        }
+        AIR
+    }
+
+    fn raw_vote(
+        &self,
+        world: &dyn BlockAccess,
+        registry: &dyn BlockRegistry,
+        cache: &mut Votes,
+        cell: [i32; 3],
+    ) -> BlockId {
+        if let Some(&id) = cache.raw.get(&cell) {
+            return id;
+        }
+        let id = self.vote(world, registry, cell);
+        cache.raw.insert(cell, id);
+        id
+    }
+
+    /// 单格投票。空气也参与投票：可见方块的总数多于空气（平票算可见）才是实心，
+    /// 实心时取出现最多的可见方块，同数取编号小的。这样地表最多抬高半个粗格，不会凭空长出沙脊。
+    fn vote(
         &self,
         world: &dyn BlockAccess,
         registry: &dyn BlockRegistry,
@@ -90,6 +156,7 @@ impl ChunkMesher for LodMesher {
         let o = chunk.origin();
         let base = [o.x.div_euclid(s), o.y.div_euclid(s), o.z.div_euclid(s)];
         let mut out = ChunkMesh::default();
+        let mut cache = Votes::default();
         for face in Face::ALL {
             let (nv, u, v) = face.axes();
             let axis = |d: [i32; 3]| d.iter().position(|&c| c != 0).unwrap();
@@ -101,7 +168,7 @@ impl ChunkMesher for LodMesher {
                         let mut c = [0i32; 3];
                         (c[an], c[au], c[av]) = (layer as i32, i as i32, j as i32);
                         let cell = [base[0] + c[0], base[1] + c[1], base[2] + c[2]];
-                        *slot = self.face_cell(world, registry, cell, face);
+                        *slot = self.face_cell(world, registry, &mut cache, cell, face);
                     }
                 }
                 for j in 0..n {
@@ -149,16 +216,17 @@ impl LodMesher {
         &self,
         world: &dyn BlockAccess,
         registry: &dyn BlockRegistry,
+        cache: &mut Votes,
         cell: [i32; 3],
         face: Face,
     ) -> Cell {
-        let id = self.cell_block(world, registry, cell);
+        let id = self.cell_block(world, registry, cache, cell);
         if id == AIR {
             return None;
         }
         let (nv, _, _) = face.axes();
         let nb = [cell[0] + nv[0], cell[1] + nv[1], cell[2] + nv[2]];
-        let nid = self.cell_block(world, registry, nb);
+        let nid = self.cell_block(world, registry, cache, nb);
         let translucent = registry.is_translucent(id);
         if registry.is_opaque(nid) || (translucent && nid == id) {
             return None;
