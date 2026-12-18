@@ -58,6 +58,20 @@ impl Pump {
         add
     }
 
+    /// Next pulse time for clockwork and motor drives. `None` for a hand
+    /// crank or a clockwork with no turns left.
+    pub fn due_ms(&self) -> Option<u64> {
+        match self.drive {
+            Drive::Hand | Drive::Clockwork { turns: 0 } => None,
+            _ => Some(self.next_ms),
+        }
+    }
+
+    /// Marks the pulse due now as handled, whether or not it could happen.
+    pub fn consume_due(&mut self) {
+        self.next_ms += PULSE_MS;
+    }
+
     /// One pull right now, at the line's current time.
     pub fn pulse(
         &mut self,

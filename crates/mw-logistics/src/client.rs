@@ -1,0 +1,103 @@
+//! Lines as grid clients, so the world driver advances them with everything
+//! else. Ends are shared handles: the owner of a chest, tank or machine face
+//! keeps its own handle and sees every change at once. Single threaded.
+//!
+//! A motor pump asks the grid for its energy at each pulse time. If the entry
+//! is still occupied at that moment the pulse does not happen, and the energy
+//! granted for it is not used.
+
+use crate::belt::Line;
+use crate::fluid::FluidLine;
+use crate::grid::{Granted, MotorPort};
+use crate::pump::{Drive, Pump};
+use crate::store::{ItemStore, Nothing, Tank};
+use mw_power::{LoadReq, Power as Watts, PowerClient};
+use std::cell::RefCell;
+use std::rc::Rc;
+
+pub type Shared<T> = Rc<RefCell<T>>;
+
+/// Item line with an optional pump at its entry.
+pub struct ItemLink {
+    pub line: Line,
+    pub pump: Option<Pump>,
+    /// Grid port of a motor pump. Not needed for other drives.
+    pub motor: Option<MotorPort>,
+    /// Pulled from by the line itself when there is no pump.
+    pub src: Shared<dyn ItemStore>,
+    pub dst: Shared<dyn ItemStore>,
+}
+
+impl ItemLink {
+    fn advance(&mut self, now_ms: u64) {
+        let dt = now_ms.saturating_sub(self.line.now_ms());
+        let mut dst = self.dst.borrow_mut();
+        if self.pump.is_some() {
+            self.line.advance(dt, &mut Nothing, &mut *dst);
+        } else {
+            let mut src = self.src.borrow_mut();
+            self.line.advance(dt, &mut *src, &mut *dst);
+        }
+    }
+
+    fn pulse_due(&self, now_ms: u64) -> bool {
+        self.pump.as_ref().and_then(Pump::due_ms) == Some(now_ms)
+    }
+}
+
+impl PowerClient for ItemLink {
+    fn requests(&self, now_ms: u64) -> Vec<LoadReq> {
+        let motor = self.pump.as_ref().is_some_and(|p| p.drive == Drive::Motor);
+        match (&self.motor, motor && self.pulse_due(now_ms)) {
+            (Some(port), true) => vec![port.load(0)],
+            _ => Vec::new(),
+        }
+    }
+
+    fn next_event_ms(&self, now_ms: u64) -> Option<u64> {
+        let line = self.line.next_event_ms();
+        let pump = self.pump.as_ref().and_then(Pump::due_ms);
+        [line, pump]
+            .into_iter()
+            .flatten()
+            .filter(|&t| t > now_ms)
+            .min()
+    }
+
+    fn step(&mut self, now_ms: u64, granted: &[Watts]) {
+        self.advance(now_ms);
+        if !self.pulse_due(now_ms) {
+            return;
+        }
+        let alloc_units = granted.first().copied().unwrap_or(0);
+        let mut power = Granted::from_units(alloc_units);
+        let mut pump = self.pump.take().expect("pulse_due implies a pump");
+        let mut src = self.src.borrow_mut();
+        let _ = pump.pulse(&mut self.line, &mut *src, &mut power);
+        pump.consume_due();
+        self.pump = Some(pump);
+    }
+}
+
+/// Fluid line between two tanks. Needs no power.
+pub struct FluidLink {
+    pub line: FluidLine,
+    pub src: Shared<Tank>,
+    pub dst: Shared<Tank>,
+}
+
+impl PowerClient for FluidLink {
+    fn requests(&self, _: u64) -> Vec<LoadReq> {
+        Vec::new()
+    }
+
+    fn next_event_ms(&self, now_ms: u64) -> Option<u64> {
+        self.line.next_event_ms().filter(|&t| t > now_ms)
+    }
+
+    fn step(&mut self, now_ms: u64, _: &[Watts]) {
+        let dt = now_ms.saturating_sub(self.line.now_ms());
+        self.line
+            .advance(dt, &mut self.src.borrow_mut(), &mut self.dst.borrow_mut());
+    }
+}

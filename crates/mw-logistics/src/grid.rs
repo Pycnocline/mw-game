@@ -43,6 +43,13 @@ impl Granted {
     }
 }
 
+impl Granted {
+    /// A grant of `units` straight from a client's granted list.
+    pub fn from_units(units: u64) -> Self {
+        Self { units }
+    }
+}
+
 impl Power for Granted {
     fn draw(&mut self, units: u32) -> bool {
         let need = u64::from(units);

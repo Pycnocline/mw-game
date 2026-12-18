@@ -37,6 +37,7 @@
 //!   `next_event_ms`; stepping by events or all at once gives the same result.
 
 pub mod belt;
+pub mod client;
 pub mod conduit;
 pub mod fluid;
 pub mod grid;
