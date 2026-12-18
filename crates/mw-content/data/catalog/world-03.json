@@ -1,0 +1,1507 @@
+{
+  "catalog": "world",
+  "batch": 3,
+  "sources": [
+    "docs/design/world/content.md",
+    "docs/design/world/content-added-a.md"
+  ],
+  "entries": [
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:plot_door",
+      "ids": [
+        "base:plot_door"
+      ],
+      "name": "地块门",
+      "kind": "block",
+      "class": "gates",
+      "tier": "1",
+      "role": "基地内进出试验地块的入口。",
+      "origin": "pocket-plots",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:plot_locker",
+      "ids": [
+        "base:plot_locker"
+      ],
+      "name": "寄存柜",
+      "kind": "block",
+      "class": "gates",
+      "tier": "1",
+      "role": "进入时存放真实随身物品，离开时原样归还。",
+      "origin": "pocket-plots",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:plot_virtual_bin",
+      "ids": [
+        "base:plot_virtual_bin"
+      ],
+      "name": "虚拟料箱",
+      "kind": "block",
+      "class": "gates",
+      "tier": "1",
+      "role": "领取任意自己在主世界至少真实生产过一次的材料，数量不限。",
+      "origin": "pocket-plots",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:plot_virtual_power",
+      "ids": [
+        "base:plot_virtual_power"
+      ],
+      "name": "虚拟电源",
+      "kind": "block",
+      "class": "gates",
+      "tier": "1",
+      "role": "设定供电等级与可用功率，模拟不同电网。",
+      "origin": "pocket-plots",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:plot_exit_filter",
+      "ids": [
+        "base:plot_exit_filter"
+      ],
+      "name": "出口过滤",
+      "kind": "block",
+      "class": "gates",
+      "tier": "1",
+      "role": "离开时移除虚拟物品并提示移除了什么。",
+      "origin": "pocket-plots",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:plot_report_panel",
+      "ids": [
+        "base:plot_report_panel"
+      ],
+      "name": "产能报告面板",
+      "kind": "block",
+      "class": "gates",
+      "tier": "1",
+      "role": "地块内订单给出首批交付、整单交付、峰值功率与总能耗。",
+      "origin": "pocket-plots",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:blueprint",
+      "ids": [
+        "base:blueprint"
+      ],
+      "name": "蓝图",
+      "kind": "item",
+      "class": "gates",
+      "tier": "1",
+      "role": "把地块里的设备布局导出，在主世界按真实材料建造。",
+      "origin": "pocket-plots",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:blueprint_table",
+      "ids": [
+        "base:blueprint_table"
+      ],
+      "name": "蓝图台",
+      "kind": "block",
+      "class": "gates",
+      "tier": "1",
+      "role": "补：导出与读取蓝图的工作台。",
+      "origin": "pocket-plots",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:survey_scroll",
+      "ids": [
+        "base:survey_scroll"
+      ],
+      "name": "勘测卷",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "0",
+      "role": "拷贝某时刻的勘测图层，读入时按取较高知识等级、较晚读数的规则合并。",
+      "origin": "survey-map",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:ruin_archive",
+      "ids": [
+        "base:ruin_archive"
+      ],
+      "name": "遗迹档案",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "读取后在勘测图层上标出附近 3 个矿床的位置与主矿。",
+      "origin": "deep-ruins",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:survey_table",
+      "ids": [
+        "base:survey_table"
+      ],
+      "name": "勘测台",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "补：读写勘测卷、查看合并结果的桌面方块。",
+      "origin": "survey-map",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:survey_map_item",
+      "ids": [
+        "base:survey_map_item"
+      ],
+      "name": "勘测图",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "0",
+      "role": "补：随身查看勘测图层的物品，单人游戏直接显示在地图上。",
+      "origin": "survey-map",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "9",
+      "listed_as": "base:team_beacon",
+      "ids": [
+        "base:team_beacon"
+      ],
+      "name": "队伍图层信标",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "补：多人游戏中同队图层自动合并的标识。",
+      "origin": "survey-map",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:item_ore_chunk_{iron,copper,coal,tin,zinc,nickel,sulfur,quartz,gold,lead,silver}",
+      "ids": [
+        "base:item_ore_chunk_iron",
+        "base:item_ore_chunk_copper",
+        "base:item_ore_chunk_coal",
+        "base:item_ore_chunk_tin",
+        "base:item_ore_chunk_zinc",
+        "base:item_ore_chunk_nickel",
+        "base:item_ore_chunk_sulfur",
+        "base:item_ore_chunk_quartz",
+        "base:item_ore_chunk_gold",
+        "base:item_ore_chunk_lead",
+        "base:item_ore_chunk_silver"
+      ],
+      "name": "原矿块",
+      "kind": "item",
+      "class": "resource",
+      "tier": "0",
+      "role": "开采得到，每块当量 330 微份，交给选矿链。",
+      "origin": "excavation-rig",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:item_ore_chunk_{titanium,tungsten,iridium}",
+      "ids": [
+        "base:item_ore_chunk_titanium",
+        "base:item_ore_chunk_tungsten",
+        "base:item_ore_chunk_iridium"
+      ],
+      "name": "外域原矿块",
+      "kind": "item",
+      "class": "resource",
+      "tier": "1",
+      "role": "三种外域特产金属矿的原矿块。",
+      "origin": "region-ore-tables",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:item_ore_chunk_{reef_crystal,reef_slag}",
+      "ids": [
+        "base:item_ore_chunk_reef_crystal",
+        "base:item_ore_chunk_reef_slag"
+      ],
+      "name": "浮礁原矿块",
+      "kind": "item",
+      "class": "resource",
+      "tier": "4",
+      "role": "浮礁矿物的原矿块。",
+      "origin": "frontier-islands",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:item_ore_chunk_realm_{1,2,3,4,5,6}",
+      "ids": [
+        "base:item_ore_chunk_realm_1",
+        "base:item_ore_chunk_realm_2",
+        "base:item_ore_chunk_realm_3",
+        "base:item_ore_chunk_realm_4",
+        "base:item_ore_chunk_realm_5",
+        "base:item_ore_chunk_realm_6"
+      ],
+      "name": "封印区原矿块",
+      "kind": "item",
+      "class": "gates",
+      "tier": "3",
+      "role": "封印区特产矿。",
+      "origin": "gated-realm",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:item_ore_chunk_clump_{a,b,c,d}",
+      "ids": [
+        "base:item_ore_chunk_clump_a",
+        "base:item_ore_chunk_clump_b",
+        "base:item_ore_chunk_clump_c",
+        "base:item_ore_chunk_clump_d"
+      ],
+      "name": "矿团矿块",
+      "kind": "item",
+      "class": "resource",
+      "tier": "3",
+      "role": "碎石带与升降塔采得的矿块。",
+      "origin": "orbital-mining",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:item_stone_powder",
+      "ids": [
+        "base:item_stone_powder"
+      ],
+      "name": "石粉",
+      "kind": "item",
+      "class": "resource",
+      "tier": "0",
+      "role": "破碎机副产物，1 份压成 1 块回填料。",
+      "origin": "excavation-rig",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:item_backfill",
+      "ids": [
+        "base:item_backfill"
+      ],
+      "name": "回填料",
+      "kind": "item",
+      "class": "resource",
+      "tier": "2",
+      "role": "由石粉压成，平台回填竖井用。",
+      "origin": "excavation-rig",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:item_drillfluid",
+      "ids": [
+        "base:item_drillfluid"
+      ],
+      "name": "钻液",
+      "kind": "item",
+      "class": "resource",
+      "tier": "2",
+      "role": "平台每 20 块消耗 1 份，按微份累计。",
+      "origin": "excavation-rig",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:item_drill_bit",
+      "ids": [
+        "base:item_drill_bit"
+      ],
+      "name": "钻头",
+      "kind": "item",
+      "class": "resource",
+      "tier": "7",
+      "role": "升降塔每 8 趟消耗 1 个，按趟累计余量。",
+      "origin": "orbital-mining",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:item_medium_{focus_a,focus_b,focus_c}",
+      "ids": [
+        "base:item_medium_focus_a",
+        "base:item_medium_focus_b",
+        "base:item_medium_focus_c"
+      ],
+      "name": "定向介质",
+      "kind": "item",
+      "class": "resource",
+      "tier": "6",
+      "role": "萃取塔每 10 块消耗 1 份，选定成分权重加 5。",
+      "origin": "remote-extractor",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:item_fuel_cell",
+      "ids": [
+        "base:item_fuel_cell"
+      ],
+      "name": "航段燃料",
+      "kind": "item",
+      "class": "resource",
+      "tier": "2",
+      "role": "远行舱、货运发射台与轨道站的燃料，按航段计。",
+      "origin": "region-access",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:item_station_fuel",
+      "ids": [
+        "base:item_station_fuel"
+      ],
+      "name": "轨道站燃料",
+      "kind": "item",
+      "class": "resource",
+      "tier": "5",
+      "role": "轨道站航行用，每航段 ⌈质量 ÷ 20⌉。",
+      "origin": "mobile-stations",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:item_gas_canister",
+      "ids": [
+        "base:item_gas_canister"
+      ],
+      "name": "气源罐装",
+      "kind": "item",
+      "class": "resource",
+      "tier": "2",
+      "role": "密封舱气源，也可由当地产出。",
+      "origin": "region-environments",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:item_oxidizer",
+      "ids": [
+        "base:item_oxidizer"
+      ],
+      "name": "氧化剂",
+      "kind": "item",
+      "class": "resource",
+      "tier": "2",
+      "role": "补：远行燃料配方的第二成分。",
+      "origin": "region-access",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:fluid_crude",
+      "ids": [
+        "base:fluid_crude"
+      ],
+      "name": "原油",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "1",
+      "role": "流体田出产之一，化工起点。",
+      "origin": "underground-fluids",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:fluid_gas",
+      "ids": [
+        "base:fluid_gas"
+      ],
+      "name": "天然气",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "1",
+      "role": "流体田出产之一，发电与化工原料。",
+      "origin": "underground-fluids",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:fluid_brine",
+      "ids": [
+        "base:fluid_brine"
+      ],
+      "name": "卤水",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "1",
+      "role": "流体田出产之一，提取盐与稀有成分。",
+      "origin": "underground-fluids",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:fluid_geothermal",
+      "ids": [
+        "base:fluid_geothermal"
+      ],
+      "name": "地热水",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "2",
+      "role": "地热田出产，给热工用。",
+      "origin": "underground-fluids",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:fluid_noble_{near,far,deep}",
+      "ids": [
+        "base:fluid_noble_near",
+        "base:fluid_noble_far",
+        "base:fluid_noble_deep"
+      ],
+      "name": "区域特有流体",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "1",
+      "role": "近、远、深外域各一种特有流体，经运输送回本土。",
+      "origin": "underground-fluids",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:item_resin",
+      "ids": [
+        "base:item_resin"
+      ],
+      "name": "胶汁",
+      "kind": "item",
+      "class": "resource",
+      "tier": "0",
+      "role": "割取胶汁藤所得，聚合物起点。",
+      "origin": "biome-catalog",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:item_red_crystal",
+      "ids": [
+        "base:item_red_crystal"
+      ],
+      "name": "赤晶",
+      "kind": "item",
+      "class": "resource",
+      "tier": "0",
+      "role": "开采赤晶簇所得，能级 2 配方需要。",
+      "origin": "biome-catalog",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:item_frost_moss",
+      "ids": [
+        "base:item_frost_moss"
+      ],
+      "name": "霜苔采集物",
+      "kind": "item",
+      "class": "resource",
+      "tier": "0",
+      "role": "采集霜苔所得，低温反应原料。",
+      "origin": "biome-catalog",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:item_specialty_refined_{1,2,3,4,5,6}",
+      "ids": [
+        "base:item_specialty_refined_1",
+        "base:item_specialty_refined_2",
+        "base:item_specialty_refined_3",
+        "base:item_specialty_refined_4",
+        "base:item_specialty_refined_5",
+        "base:item_specialty_refined_6"
+      ],
+      "name": "特产精炼品",
+      "kind": "item",
+      "class": "gates",
+      "tier": "3",
+      "role": "供奉台兑换的各封印区特产精炼品。",
+      "origin": "gated-realm",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:item_ruin_scrap_{gear,motor,board}",
+      "ids": [
+        "base:item_ruin_scrap_gear",
+        "base:item_ruin_scrap_motor",
+        "base:item_ruin_scrap_board"
+      ],
+      "name": "残存设备",
+      "kind": "item",
+      "class": "resource",
+      "tier": "0",
+      "role": "旧齿轮、旧电机、旧控制板，损坏状态，只能拆解。",
+      "origin": "deep-ruins",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:item_ruin_scrap_{coil,valve,casing}",
+      "ids": [
+        "base:item_ruin_scrap_coil",
+        "base:item_ruin_scrap_valve",
+        "base:item_ruin_scrap_casing"
+      ],
+      "name": "残存设备（补）",
+      "kind": "item",
+      "class": "resource",
+      "tier": "1",
+      "role": "旧线圈、旧阀、旧机壳，丰富拆解来源。",
+      "origin": "deep-ruins",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "10",
+      "listed_as": "base:item_seed_{resin,frost,crystal}",
+      "ids": [
+        "base:item_seed_resin",
+        "base:item_seed_frost",
+        "base:item_seed_crystal"
+      ],
+      "name": "特产种苗",
+      "kind": "item",
+      "class": "resource",
+      "tier": "1",
+      "role": "补：胶汁藤、霜苔和晶核的移栽材料。",
+      "origin": "biome-catalog",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "11",
+      "listed_as": "base:mat_silver",
+      "ids": [
+        "base:mat_silver"
+      ],
+      "name": "银",
+      "kind": "item",
+      "class": "resource",
+      "tier": "2",
+      "role": "材料表已有，补矿源后可由银矿得到。",
+      "origin": "region-ore-tables",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "11",
+      "listed_as": "base:mat_titanium",
+      "ids": [
+        "base:mat_titanium"
+      ],
+      "name": "钛",
+      "kind": "item",
+      "class": "resource",
+      "tier": "1",
+      "role": "近外域特产金属。",
+      "origin": "region-access",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "11",
+      "listed_as": "base:mat_tungsten",
+      "ids": [
+        "base:mat_tungsten"
+      ],
+      "name": "钨",
+      "kind": "item",
+      "class": "resource",
+      "tier": "2",
+      "role": "远外域特产金属。",
+      "origin": "region-access",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "11",
+      "listed_as": "base:mat_iridium",
+      "ids": [
+        "base:mat_iridium"
+      ],
+      "name": "铱",
+      "kind": "item",
+      "class": "resource",
+      "tier": "3",
+      "role": "深外域特产金属。",
+      "origin": "region-ore-tables",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "11",
+      "listed_as": "base:mat_resin",
+      "ids": [
+        "base:mat_resin"
+      ],
+      "name": "胶",
+      "kind": "item",
+      "class": "resource",
+      "tier": "0",
+      "role": "由胶汁得到的聚合物基料。",
+      "origin": "biome-catalog",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "11",
+      "listed_as": "base:mat_red_crystal",
+      "ids": [
+        "base:mat_red_crystal"
+      ],
+      "name": "赤晶",
+      "kind": "item",
+      "class": "resource",
+      "tier": "0",
+      "role": "晶体类材料，能级 2 配方需要。",
+      "origin": "biome-catalog",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "11",
+      "listed_as": "base:mat_frost_core",
+      "ids": [
+        "base:mat_frost_core"
+      ],
+      "name": "霜芯",
+      "kind": "item",
+      "class": "resource",
+      "tier": "0",
+      "role": "低温反应用的活性材料。",
+      "origin": "biome-catalog",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "11",
+      "listed_as": "base:mat_reef_crystal",
+      "ids": [
+        "base:mat_reef_crystal"
+      ],
+      "name": "浮礁晶",
+      "kind": "item",
+      "class": "resource",
+      "tier": "4",
+      "role": "浮礁晶簇所得的晶体材料。",
+      "origin": "frontier-islands",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "11",
+      "listed_as": "base:mat_reef_slag",
+      "ids": [
+        "base:mat_reef_slag"
+      ],
+      "name": "浮礁渣",
+      "kind": "item",
+      "class": "resource",
+      "tier": "4",
+      "role": "熔渣浮礁所得材料。",
+      "origin": "frontier-islands",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "11",
+      "listed_as": "base:mat_realm_{1,2,3,4,5,6}",
+      "ids": [
+        "base:mat_realm_1",
+        "base:mat_realm_2",
+        "base:mat_realm_3",
+        "base:mat_realm_4",
+        "base:mat_realm_5",
+        "base:mat_realm_6"
+      ],
+      "name": "封印区材料",
+      "kind": "item",
+      "class": "gates",
+      "tier": "3",
+      "role": "六种外面没有的材料。",
+      "origin": "gated-realm",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "11",
+      "listed_as": "base:mat_clump_{a,b,c,d}",
+      "ids": [
+        "base:mat_clump_a",
+        "base:mat_clump_b",
+        "base:mat_clump_c",
+        "base:mat_clump_d"
+      ],
+      "name": "矿团材料",
+      "kind": "item",
+      "class": "resource",
+      "tier": "3",
+      "role": "碎石带四类矿团的主产物。",
+      "origin": "orbital-mining",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "11",
+      "listed_as": "base:mat_backfill_binder",
+      "ids": [
+        "base:mat_backfill_binder"
+      ],
+      "name": "回填胶结料",
+      "kind": "item",
+      "class": "resource",
+      "tier": "2",
+      "role": "补：提高填料强度的辅料，可选。",
+      "origin": "excavation-rig",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "11",
+      "listed_as": "base:mat_shield_lead_alloy",
+      "ids": [
+        "base:mat_shield_lead_alloy"
+      ],
+      "name": "屏蔽铅合金",
+      "kind": "item",
+      "class": "resource",
+      "tier": "1",
+      "role": "补：屏蔽层与屏蔽部件的基础材料。",
+      "origin": "region-environments",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "11",
+      "listed_as": "base:mat_seal_gasket",
+      "ids": [
+        "base:mat_seal_gasket"
+      ],
+      "name": "密封垫",
+      "kind": "item",
+      "class": "resource",
+      "tier": "2",
+      "role": "补：密封壳、舱壁的共用耗材。",
+      "origin": "region-environments",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "11",
+      "listed_as": "base:mat_insulating_foam",
+      "ids": [
+        "base:mat_insulating_foam"
+      ],
+      "name": "隔热泡沫",
+      "kind": "item",
+      "class": "resource",
+      "tier": "2",
+      "role": "补：隔热套与舱壁的材料。",
+      "origin": "region-environments",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "11",
+      "listed_as": "base:mat_thruster_alloy",
+      "ids": [
+        "base:mat_thruster_alloy"
+      ],
+      "name": "推进合金",
+      "kind": "item",
+      "class": "resource",
+      "tier": "5",
+      "role": "补：推进单元的耐热材料。",
+      "origin": "mobile-stations",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "11",
+      "listed_as": "base:mat_gate_lattice",
+      "ids": [
+        "base:mat_gate_lattice"
+      ],
+      "name": "门格材料",
+      "kind": "item",
+      "class": "gates",
+      "tier": "5",
+      "role": "补：跃迁门框架材料，由外域特产合成。",
+      "origin": "gate-network",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "12",
+      "listed_as": "base:tool_pick_survey",
+      "ids": [
+        "base:tool_pick_survey"
+      ],
+      "name": "勘测镐",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "0",
+      "role": "补：挖矿体时自动记录知识等级 1 的矿镐，只用本体就能走通首件。",
+      "origin": "survey-map",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "12",
+      "listed_as": "base:vehicle_shuttle",
+      "ids": [
+        "base:vehicle_shuttle"
+      ],
+      "name": "往返梭载具",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "5",
+      "role": "轨道站与地表之间往返。",
+      "origin": "mobile-stations",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "12",
+      "listed_as": "base:vehicle_hopper",
+      "ids": [
+        "base:vehicle_hopper"
+      ],
+      "name": "浮礁载具",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "4",
+      "role": "浮礁间短程往返。",
+      "origin": "frontier-islands",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "12",
+      "listed_as": "base:vehicle_drone",
+      "ids": [
+        "base:vehicle_drone"
+      ],
+      "name": "采集无人机",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "7",
+      "role": "升降塔采集模块派出，按趟计耗，不单独实体化也可。",
+      "origin": "orbital-mining",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "12",
+      "listed_as": "base:vehicle_dolly",
+      "ids": [
+        "base:vehicle_dolly"
+      ],
+      "name": "手推平板车",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "0",
+      "role": "补：早期搬运矿块的低能级载具。",
+      "origin": "excavation-rig",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "13",
+      "listed_as": "base:deco_ruin_{brick,pillar,slab,lamp}",
+      "ids": [
+        "base:deco_ruin_brick",
+        "base:deco_ruin_pillar",
+        "base:deco_ruin_slab",
+        "base:deco_ruin_lamp"
+      ],
+      "name": "遗迹套",
+      "kind": "block",
+      "class": "decor",
+      "tier": "0",
+      "role": "遗迹风格的砖、柱、台阶、灯。",
+      "origin": "deep-ruins",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "13",
+      "listed_as": "base:deco_near_{brick,pillar,slab,lamp}",
+      "ids": [
+        "base:deco_near_brick",
+        "base:deco_near_pillar",
+        "base:deco_near_slab",
+        "base:deco_near_lamp"
+      ],
+      "name": "近外域套",
+      "kind": "block",
+      "class": "decor",
+      "tier": "1",
+      "role": "近外域风化层衍生的砖、柱、台阶、灯。",
+      "origin": "region-environments",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "13",
+      "listed_as": "base:deco_far_{brick,pillar,slab,lamp}",
+      "ids": [
+        "base:deco_far_brick",
+        "base:deco_far_pillar",
+        "base:deco_far_slab",
+        "base:deco_far_lamp"
+      ],
+      "name": "远外域套",
+      "kind": "block",
+      "class": "decor",
+      "tier": "2",
+      "role": "熔渣岩衍生的砖、柱、台阶、灯。",
+      "origin": "region-environments",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "13",
+      "listed_as": "base:deco_deep_{brick,pillar,slab,lamp}",
+      "ids": [
+        "base:deco_deep_brick",
+        "base:deco_deep_pillar",
+        "base:deco_deep_slab",
+        "base:deco_deep_lamp"
+      ],
+      "name": "深外域套",
+      "kind": "block",
+      "class": "decor",
+      "tier": "3",
+      "role": "晶化岩衍生的砖、柱、台阶、灯。",
+      "origin": "region-environments",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "13",
+      "listed_as": "base:deco_realm_{brick,pillar,slab,lamp}",
+      "ids": [
+        "base:deco_realm_brick",
+        "base:deco_realm_pillar",
+        "base:deco_realm_slab",
+        "base:deco_realm_lamp"
+      ],
+      "name": "秘境套",
+      "kind": "block",
+      "class": "gates",
+      "tier": "3",
+      "role": "封印区主题的砖、柱、台阶、灯。",
+      "origin": "gated-realm",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "13",
+      "listed_as": "base:deco_reef_{brick,pillar,slab,lamp}",
+      "ids": [
+        "base:deco_reef_brick",
+        "base:deco_reef_pillar",
+        "base:deco_reef_slab",
+        "base:deco_reef_lamp"
+      ],
+      "name": "浮礁套",
+      "kind": "block",
+      "class": "decor",
+      "tier": "4",
+      "role": "浮礁岩衍生的砖、柱、台阶、灯。",
+      "origin": "frontier-islands",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "13",
+      "listed_as": "base:deco_hab_{panel,trim,vent,lamp}",
+      "ids": [
+        "base:deco_hab_panel",
+        "base:deco_hab_trim",
+        "base:deco_hab_vent",
+        "base:deco_hab_lamp"
+      ],
+      "name": "舱室套",
+      "kind": "block",
+      "class": "decor",
+      "tier": "2",
+      "role": "密封舱内外的面板、饰边、通风口、灯。",
+      "origin": "region-environments",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "13",
+      "listed_as": "base:deco_station_{panel,trim,vent,lamp}",
+      "ids": [
+        "base:deco_station_panel",
+        "base:deco_station_trim",
+        "base:deco_station_vent",
+        "base:deco_station_lamp"
+      ],
+      "name": "轨道站套",
+      "kind": "block",
+      "class": "decor",
+      "tier": "5",
+      "role": "站体外观的面板、饰边、通风口、灯。",
+      "origin": "mobile-stations",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "13",
+      "listed_as": "base:deco_gate_{ring,glyph,base,lamp}",
+      "ids": [
+        "base:deco_gate_ring",
+        "base:deco_gate_glyph",
+        "base:deco_gate_base",
+        "base:deco_gate_lamp"
+      ],
+      "name": "门套",
+      "kind": "block",
+      "class": "gates",
+      "tier": "5",
+      "role": "跃迁门的环、符文、底座、灯。",
+      "origin": "gate-network",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "13",
+      "listed_as": "base:deco_plot_{tile,wall,sign,lamp}",
+      "ids": [
+        "base:deco_plot_tile",
+        "base:deco_plot_wall",
+        "base:deco_plot_sign",
+        "base:deco_plot_lamp"
+      ],
+      "name": "地块套",
+      "kind": "block",
+      "class": "gates",
+      "tier": "1",
+      "role": "试验地块内的地砖、墙、标牌、灯。",
+      "origin": "pocket-plots",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "13",
+      "listed_as": "base:deco_survey_{marker,flag,sign,post}",
+      "ids": [
+        "base:deco_survey_marker",
+        "base:deco_survey_flag",
+        "base:deco_survey_sign",
+        "base:deco_survey_post"
+      ],
+      "name": "勘测套",
+      "kind": "block",
+      "class": "decor",
+      "tier": "0",
+      "role": "勘测标记旗、牌、桩，供玩家在世界里做记号。",
+      "origin": "survey-map",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "13",
+      "listed_as": "base:deco_banner_{region_a,region_b,region_c}",
+      "ids": [
+        "base:deco_banner_region_a",
+        "base:deco_banner_region_b",
+        "base:deco_banner_region_c"
+      ],
+      "name": "区域旗帜",
+      "kind": "block",
+      "class": "decor",
+      "tier": "1",
+      "role": "各区域的旗帜，纯外观。",
+      "origin": "region-access",
+      "phase": "first"
+    },
+    {
+      "file": "content-added-a",
+      "section": "22",
+      "listed_as": "base:region_map_panel",
+      "ids": [
+        "base:region_map_panel"
+      ],
+      "name": "区域星图面板",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2",
+      "role": "列出全部已知区域，显示通行等级、温度带、气压、辐照、航段数与勘测进度；选中后把目的区域写入远行控制台。",
+      "origin": "region-access",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-a",
+      "section": "22",
+      "listed_as": "base:capsule_workbench",
+      "ids": [
+        "base:capsule_workbench"
+      ],
+      "name": "远行舱装配台",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2",
+      "role": "把壳体、核心、燃料仓、货舱四类组件装配成整舱；缺哪一件、差哪一级，界面逐项列出。",
+      "origin": "region-access",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-a",
+      "section": "22",
+      "listed_as": "base:capsule_fuel_loader",
+      "ids": [
+        "base:capsule_fuel_loader"
+      ],
+      "name": "远行舱加注机",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2",
+      "role": "贴着发射台放置，把管道里的燃料与氧化剂按航段数装入舱内；缺哪一种、缺多少直接写在界面上。",
+      "origin": "region-access",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-a",
+      "section": "22",
+      "listed_as": "base:capsule_cargo_{loader,unloader}",
+      "ids": [
+        "base:capsule_cargo_loader",
+        "base:capsule_cargo_unloader"
+      ],
+      "name": "货舱装载机与卸载机",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2",
+      "role": "在发射台旁，把物流送来的货物装入舱内货舱，或把落地后的货物卸回物流；舱满、空舱、无目标分别给出提示。",
+      "origin": "region-access",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-a",
+      "section": "22",
+      "listed_as": "base:item_fluid_canister",
+      "ids": [
+        "base:item_fluid_canister"
+      ],
+      "name": "便携流体罐",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "1",
+      "role": "手持，容量 100 份，可从手动泵、喷口集气罩灌装，也可倒入加注机与探索车；只负责手搬，批量运输仍用管道。",
+      "origin": "underground-fluids",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-a",
+      "section": "22",
+      "listed_as": "base:landing_flag",
+      "ids": [
+        "base:landing_flag"
+      ],
+      "name": "着陆旗",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2",
+      "role": "首次抵达某区域时自动立在默认着陆点，同时在勘测图层上点亮该区域的到达标记；纯标记，不影响生产与通行。",
+      "origin": "region-access",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-a",
+      "section": "22",
+      "listed_as": "base:rover_part_{chassis,wheel,cargo_box}",
+      "ids": [
+        "base:rover_part_chassis",
+        "base:rover_part_wheel",
+        "base:rover_part_cargo_box"
+      ],
+      "name": "探索车部件",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "2",
+      "role": "地面载具的底盘、轮组、货箱三类组件，在装配台合成整车；车型档位由底盘决定。",
+      "origin": "region-access",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-a",
+      "section": "22",
+      "listed_as": "base:rover_refuel_pad",
+      "ids": [
+        "base:rover_refuel_pad"
+      ],
+      "name": "探索车补给垫",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2",
+      "role": "车辆停放其上时补充燃料与电量；没有补给时车辆照常停放，不会被困。",
+      "origin": "region-access",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-a",
+      "section": "23",
+      "listed_as": "base:station_mass_scale",
+      "ids": [
+        "base:station_mass_scale"
+      ],
+      "name": "站体称重台",
+      "kind": "block",
+      "class": "structure",
+      "tier": "5",
+      "role": "显示正上方方块的质量，用来在动工前估算整站质量与推力是否够用。",
+      "origin": "mobile-stations",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-a",
+      "section": "23",
+      "listed_as": "base:station_config_terminal",
+      "ids": [
+        "base:station_config_terminal"
+      ],
+      "name": "站务终端",
+      "kind": "block",
+      "class": "structure",
+      "tier": "5",
+      "role": "给轨道站命名、选择在星图上的图标与颜色，并与停靠权限面板共用同一份名单。",
+      "origin": "mobile-stations",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-a",
+      "section": "23",
+      "listed_as": "base:station_siphon_t{1,2}",
+      "ids": [
+        "base:station_siphon_t1",
+        "base:station_siphon_t2"
+      ],
+      "name": "气态抽吸器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "6–7",
+      "role": "只能装在位于气态天体轨道位的站上，按设定深度持续抽取流体；一、二级耗能不同，同一深度产率相同。",
+      "origin": "orbital-mining",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-a",
+      "section": "23",
+      "listed_as": "base:station_siphon_pipe",
+      "ids": [
+        "base:station_siphon_pipe"
+      ],
+      "name": "抽吸管段",
+      "kind": "block",
+      "class": "structure",
+      "tier": "6",
+      "role": "抽吸器向下放的管段，每个深度需要 4 段，不足时抽吸器不开工并提示缺几段。",
+      "origin": "orbital-mining",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-a",
+      "section": "23",
+      "listed_as": "base:station_siphon_casing",
+      "ids": [
+        "base:station_siphon_casing"
+      ],
+      "name": "抽吸外壳",
+      "kind": "block",
+      "class": "structure",
+      "tier": "6",
+      "role": "抽吸器的结构外壳，决定可接的流体口数量。",
+      "origin": "orbital-mining",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-a",
+      "section": "23",
+      "listed_as": "base:siphon_depth_panel",
+      "ids": [
+        "base:siphon_depth_panel"
+      ],
+      "name": "抽吸深度面板",
+      "kind": "block",
+      "class": "structure",
+      "tier": "6",
+      "role": "设定深度 1 至 4，并直接列出每个深度对应的流体与每周期产量，不用查外部资料。",
+      "origin": "orbital-mining",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-a",
+      "section": "23",
+      "listed_as": "base:lift_motor_t{1,2,3}",
+      "ids": [
+        "base:lift_motor_t1",
+        "base:lift_motor_t2",
+        "base:lift_motor_t3"
+      ],
+      "name": "升降塔电机",
+      "kind": "block",
+      "class": "structure",
+      "tier": "7",
+      "role": "决定可挂模块数量（4、8、12）与模块等级上限，电机等级不够时模块槽灰显并提示需要哪一级。",
+      "origin": "orbital-mining",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-a",
+      "section": "23",
+      "listed_as": "base:lift_cable",
+      "ids": [
+        "base:lift_cable"
+      ],
+      "name": "升降塔缆",
+      "kind": "block",
+      "class": "structure",
+      "tier": "7",
+      "role": "连接轨道配重与地面塔基的结构段，缺段时塔体不成形。",
+      "origin": "orbital-mining",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-a",
+      "section": "23",
+      "listed_as": "base:lift_casing_{base,support,inner}",
+      "ids": [
+        "base:lift_casing_base",
+        "base:lift_casing_support",
+        "base:lift_casing_inner"
+      ],
+      "name": "升降塔外壳",
+      "kind": "block",
+      "class": "structure",
+      "tier": "7",
+      "role": "塔基、支撑、内构三种结构外壳，是塔体成形检查的必需件。",
+      "origin": "orbital-mining",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-a",
+      "section": "23",
+      "listed_as": "base:lift_filter_panel",
+      "ids": [
+        "base:lift_filter_panel"
+      ],
+      "name": "矿团筛选板",
+      "kind": "block",
+      "class": "structure",
+      "tier": "7",
+      "role": "白名单或黑名单选择候选矿团类型，被排除的类型不进入轮询序列，序列位置清零。",
+      "origin": "orbital-mining",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-a",
+      "section": "23",
+      "listed_as": "base:lift_booster_port",
+      "ids": [
+        "base:lift_booster_port"
+      ],
+      "name": "增益口",
+      "kind": "block",
+      "class": "structure",
+      "tier": "7",
+      "role": "投入定向介质以提高每趟带回量；增益数值待评审，不改变平滑加权轮询的次序规则。",
+      "origin": "orbital-mining",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-a",
+      "section": "23",
+      "listed_as": "base:lift_drone_dock",
+      "ids": [
+        "base:lift_drone_dock"
+      ],
+      "name": "无人机仓",
+      "kind": "block",
+      "class": "structure",
+      "tier": "7",
+      "role": "存放采集无人机，显示在途、在仓、待补的数量，耗尽时提示缺几架。",
+      "origin": "orbital-mining",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-a",
+      "section": "23",
+      "listed_as": "base:extractor_filter_panel",
+      "ids": [
+        "base:extractor_filter_panel"
+      ],
+      "name": "萃取塔筛选板",
+      "kind": "block",
+      "class": "structure",
+      "tier": "6",
+      "role": "白名单或黑名单选择只产哪些矿种，被排除的矿种不占序列位置；规则与升降塔筛选板一致。",
+      "origin": "remote-extractor",
+      "phase": "later"
+    }
+  ]
+}

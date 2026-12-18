@@ -1,0 +1,1634 @@
+{
+  "catalog": "world",
+  "batch": 1,
+  "sources": [
+    "docs/design/world/content.md"
+  ],
+  "entries": [
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:stone",
+      "ids": [
+        "base:stone"
+      ],
+      "name": "石头",
+      "kind": "block",
+      "class": "terrain",
+      "tier": null,
+      "role": "【已登记】本土基岩以上的主体岩层。",
+      "origin": "terrain-generation",
+      "phase": "first",
+      "existing": [
+        "base:stone"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:dirt",
+      "ids": [
+        "base:dirt"
+      ],
+      "name": "泥土",
+      "kind": "block",
+      "class": "terrain",
+      "tier": null,
+      "role": "【已登记】草地与林地下的土层。",
+      "origin": "terrain-generation",
+      "phase": "first",
+      "existing": [
+        "base:dirt"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:grass",
+      "ids": [
+        "base:grass"
+      ],
+      "name": "草方块",
+      "kind": "block",
+      "class": "terrain",
+      "tier": null,
+      "role": "【已登记】温润草原等气候带的地表。",
+      "origin": "biome-catalog",
+      "phase": "first",
+      "existing": [
+        "base:grass"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:sand",
+      "ids": [
+        "base:sand"
+      ],
+      "name": "沙",
+      "kind": "block",
+      "class": "terrain",
+      "tier": null,
+      "role": "【已登记】河岸与荒漠地表，可熔制玻璃。",
+      "origin": "terrain-generation",
+      "phase": "first",
+      "existing": [
+        "base:sand"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:red_sand",
+      "ids": [
+        "base:red_sand"
+      ],
+      "name": "红沙",
+      "kind": "block",
+      "class": "terrain",
+      "tier": null,
+      "role": "【已登记】赤砂带地表。",
+      "origin": "biome-catalog",
+      "phase": "first",
+      "existing": [
+        "base:red_sand"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:gravel",
+      "ids": [
+        "base:gravel"
+      ],
+      "name": "砂砾",
+      "kind": "block",
+      "class": "terrain",
+      "tier": null,
+      "role": "【已登记】河床与崖脚堆积层。",
+      "origin": "terrain-generation",
+      "phase": "first",
+      "existing": [
+        "base:gravel"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:water",
+      "ids": [
+        "base:water"
+      ],
+      "name": "水",
+      "kind": "block",
+      "class": "terrain",
+      "tier": null,
+      "role": "【已登记】水源，起步区检查与洗选用水都依赖它。",
+      "origin": "terrain-generation",
+      "phase": "first",
+      "existing": [
+        "base:water"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:snow",
+      "ids": [
+        "base:snow"
+      ],
+      "name": "雪",
+      "kind": "block",
+      "class": "terrain",
+      "tier": null,
+      "role": "【已登记】冻原地表。",
+      "origin": "biome-catalog",
+      "phase": "first",
+      "existing": [
+        "base:snow"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:log",
+      "ids": [
+        "base:log"
+      ],
+      "name": "原木",
+      "kind": "block",
+      "class": "terrain",
+      "tier": null,
+      "role": "【已登记】树木主干。",
+      "origin": "terrain-generation",
+      "phase": "first",
+      "existing": [
+        "base:log"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:leaves",
+      "ids": [
+        "base:leaves"
+      ],
+      "name": "树叶",
+      "kind": "block",
+      "class": "terrain",
+      "tier": null,
+      "role": "【已登记】树冠。",
+      "origin": "terrain-generation",
+      "phase": "first",
+      "existing": [
+        "base:leaves"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:bedrock",
+      "ids": [
+        "base:bedrock"
+      ],
+      "name": "基岩",
+      "kind": "block",
+      "class": "terrain",
+      "tier": null,
+      "role": "【已登记】区域底层，不可破坏，采掘平台到此为止。",
+      "origin": "excavation-rig",
+      "phase": "first",
+      "existing": [
+        "base:bedrock"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:basalt",
+      "ids": [
+        "base:basalt"
+      ],
+      "name": "玄武岩",
+      "kind": "block",
+      "class": "terrain",
+      "tier": null,
+      "role": "【已登记】深层岩与熔渣地貌的主体。",
+      "origin": "terrain-generation",
+      "phase": "first",
+      "existing": [
+        "base:basalt"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:rock",
+      "ids": [
+        "base:rock"
+      ],
+      "name": "岩块",
+      "kind": "block",
+      "class": "terrain",
+      "tier": null,
+      "role": "【已登记】崖壁与台地的裸露岩体。",
+      "origin": "terrain-generation",
+      "phase": "first",
+      "existing": [
+        "base:rock"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:rubble",
+      "ids": [
+        "base:rubble"
+      ],
+      "name": "碎石堆",
+      "kind": "block",
+      "class": "terrain",
+      "tier": null,
+      "role": "【已登记】遗迹塔基残骸与采掘回收的散料。",
+      "origin": "deep-ruins",
+      "phase": "first",
+      "existing": [
+        "base:rubble"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:planks",
+      "ids": [
+        "base:planks"
+      ],
+      "name": "木板",
+      "kind": "block",
+      "class": "terrain",
+      "tier": null,
+      "role": "【已登记】最早期的建造与合成材料。",
+      "origin": "terrain-generation",
+      "phase": "first",
+      "existing": [
+        "base:planks"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:glass",
+      "ids": [
+        "base:glass"
+      ],
+      "name": "玻璃",
+      "kind": "block",
+      "class": "terrain",
+      "tier": null,
+      "role": "【已登记】密封舱观察窗与温室外壳的基础。",
+      "origin": "region-environments",
+      "phase": "first",
+      "existing": [
+        "base:glass"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:clay",
+      "ids": [
+        "base:clay"
+      ],
+      "name": "黏土",
+      "kind": "block",
+      "class": "terrain",
+      "tier": null,
+      "role": "河床底层，烧制砖与早期坩埚。",
+      "origin": "terrain-generation",
+      "phase": "first",
+      "existing": [
+        "base:clay"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:silt",
+      "ids": [
+        "base:silt"
+      ],
+      "name": "淤泥",
+      "kind": "block",
+      "class": "terrain",
+      "tier": null,
+      "role": "湿地与河口沉积，洗选后得细砂。",
+      "origin": "terrain-generation",
+      "phase": "first",
+      "existing": [
+        "base:silt"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:ice",
+      "ids": [
+        "base:ice"
+      ],
+      "name": "冰",
+      "kind": "block",
+      "class": "terrain",
+      "tier": null,
+      "role": "冻原水面与冰川，融化得水。",
+      "origin": "biome-catalog",
+      "phase": "first",
+      "existing": [
+        "base:ice"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:permafrost",
+      "ids": [
+        "base:permafrost"
+      ],
+      "name": "冻土",
+      "kind": "block",
+      "class": "terrain",
+      "tier": null,
+      "role": "冻原地表下一层，挖掘较慢。",
+      "origin": "biome-catalog",
+      "phase": "first",
+      "existing": [
+        "base:permafrost"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:limestone",
+      "ids": [
+        "base:limestone"
+      ],
+      "name": "石灰岩",
+      "kind": "block",
+      "class": "terrain",
+      "tier": null,
+      "role": "中层沉积岩，破碎得石粉，是回填料的来源之一。",
+      "origin": "excavation-rig",
+      "phase": "first",
+      "existing": [
+        "base:limestone"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:sandstone",
+      "ids": [
+        "base:sandstone"
+      ],
+      "name": "砂岩",
+      "kind": "block",
+      "class": "terrain",
+      "tier": null,
+      "role": "荒漠与赤砂带下的沉积岩。",
+      "origin": "biome-catalog",
+      "phase": "first",
+      "existing": [
+        "base:sandstone"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:moss_stone",
+      "ids": [
+        "base:moss_stone"
+      ],
+      "name": "苔石",
+      "kind": "block",
+      "class": "terrain",
+      "tier": null,
+      "role": "湿润地貌的岩面，装饰兼作遗迹外观。",
+      "origin": "deep-ruins",
+      "phase": "first",
+      "existing": [
+        "base:moss_stone"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:topsoil_loam",
+      "ids": [
+        "base:topsoil_loam"
+      ],
+      "name": "沃壤",
+      "kind": "block",
+      "class": "terrain",
+      "tier": null,
+      "role": "蒸林带与草原的肥沃表土，利于移栽植物特产。",
+      "origin": "biome-catalog",
+      "phase": "first",
+      "existing": [
+        "base:topsoil_loam"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:regolith_t{1,2,3}",
+      "ids": [
+        "base:regolith_t1",
+        "base:regolith_t2",
+        "base:regolith_t3"
+      ],
+      "name": "近外域风化层",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "1",
+      "role": "近外域地表，按通行等级 1、2、3 各一种外观：灰壤、赭壤、黛壤。",
+      "origin": "region-environments",
+      "phase": "first",
+      "existing": [
+        "base:regolith_t1",
+        "base:regolith_t2",
+        "base:regolith_t3"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:slag_rock",
+      "ids": [
+        "base:slag_rock"
+      ],
+      "name": "熔渣岩",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "2",
+      "role": "远外域炽热地貌的地表与岩层。",
+      "origin": "region-environments",
+      "phase": "first",
+      "existing": [
+        "base:slag_rock"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:glassy_rock",
+      "ids": [
+        "base:glassy_rock"
+      ],
+      "name": "晶化岩",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "3",
+      "role": "深外域岩层，表面带晶膜。",
+      "origin": "region-environments",
+      "phase": "first",
+      "existing": [
+        "base:glassy_rock"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:vacuum_dust",
+      "ids": [
+        "base:vacuum_dust"
+      ],
+      "name": "真空尘",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "2",
+      "role": "无气压区域的表层尘土，不长植物。",
+      "origin": "region-environments",
+      "phase": "first",
+      "existing": [
+        "base:vacuum_dust"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:clump_rock",
+      "ids": [
+        "base:clump_rock"
+      ],
+      "name": "矿团岩",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "3",
+      "role": "碎石带悬空矿团的主体岩，每团 20 至 80 块。",
+      "origin": "region-ore-tables",
+      "phase": "first",
+      "existing": [
+        "base:clump_rock"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:clump_crust",
+      "ids": [
+        "base:clump_crust"
+      ],
+      "name": "矿团壳",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "3",
+      "role": "矿团外层的薄壳，开采后露出矿体。",
+      "origin": "region-ore-tables",
+      "phase": "first",
+      "existing": [
+        "base:clump_crust"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:reef_crystal_rock",
+      "ids": [
+        "base:reef_crystal_rock"
+      ],
+      "name": "晶簇浮礁岩",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "4",
+      "role": "晶簇浮礁的主体。",
+      "origin": "frontier-islands",
+      "phase": "first",
+      "existing": [
+        "base:reef_crystal_rock"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:reef_slag_rock",
+      "ids": [
+        "base:reef_slag_rock"
+      ],
+      "name": "熔渣浮礁岩",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "4",
+      "role": "熔渣浮礁的主体。",
+      "origin": "frontier-islands",
+      "phase": "first",
+      "existing": [
+        "base:reef_slag_rock"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:reef_tundra_soil",
+      "ids": [
+        "base:reef_tundra_soil"
+      ],
+      "name": "苔原浮礁土",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "4",
+      "role": "苔原浮礁的表土。",
+      "origin": "frontier-islands",
+      "phase": "first",
+      "existing": [
+        "base:reef_tundra_soil"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:reef_bridge_plank",
+      "ids": [
+        "base:reef_bridge_plank"
+      ],
+      "name": "礁间栈桥板",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "4",
+      "role": "浮礁之间搭桥用的轻质桥面。",
+      "origin": "frontier-islands",
+      "phase": "first",
+      "existing": [
+        "base:reef_bridge_plank"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:realm_ground_{1,2,3,4,5,6}",
+      "ids": [
+        "base:realm_ground_1",
+        "base:realm_ground_2",
+        "base:realm_ground_3",
+        "base:realm_ground_4",
+        "base:realm_ground_5",
+        "base:realm_ground_6"
+      ],
+      "name": "秘境封印区地表",
+      "kind": "block",
+      "class": "gates",
+      "tier": "3",
+      "role": "六个封印区各一种地表，外观区分区位。",
+      "origin": "gated-realm",
+      "phase": "first",
+      "existing": [
+        "base:realm_ground_1",
+        "base:realm_ground_2",
+        "base:realm_ground_3",
+        "base:realm_ground_4",
+        "base:realm_ground_5",
+        "base:realm_ground_6"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:realm_seal_stone",
+      "ids": [
+        "base:realm_seal_stone"
+      ],
+      "name": "封印石",
+      "kind": "block",
+      "class": "gates",
+      "tier": "3",
+      "role": "未解封区域边缘的界石，只提示、不伤害。",
+      "origin": "gated-realm",
+      "phase": "first",
+      "existing": [
+        "base:realm_seal_stone"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:realm_gate_frame",
+      "ids": [
+        "base:realm_gate_frame"
+      ],
+      "name": "秘境入口框",
+      "kind": "block",
+      "class": "gates",
+      "tier": "3",
+      "role": "用能级 3 材料开启秘境的入口结构件。",
+      "origin": "gated-realm",
+      "phase": "first",
+      "existing": [
+        "base:realm_gate_frame"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:realm_gate_core",
+      "ids": [
+        "base:realm_gate_core"
+      ],
+      "name": "秘境入口核心",
+      "kind": "block",
+      "class": "gates",
+      "tier": "3",
+      "role": "入口框中央，供入口激活材料。",
+      "origin": "gated-realm",
+      "phase": "first",
+      "existing": [
+        "base:realm_gate_core"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:ruin_brick",
+      "ids": [
+        "base:ruin_brick"
+      ],
+      "name": "遗迹砖",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "地下遗迹的墙体。",
+      "origin": "deep-ruins",
+      "phase": "first",
+      "existing": [
+        "base:ruin_brick"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:ruin_brick_cracked",
+      "ids": [
+        "base:ruin_brick_cracked"
+      ],
+      "name": "裂纹遗迹砖",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "遗迹的破损墙体，纯外观。",
+      "origin": "deep-ruins",
+      "phase": "first",
+      "existing": [
+        "base:ruin_brick_cracked"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:ruin_floor",
+      "ids": [
+        "base:ruin_floor"
+      ],
+      "name": "遗迹地砖",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "遗迹地面。",
+      "origin": "deep-ruins",
+      "phase": "first",
+      "existing": [
+        "base:ruin_floor"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:ruin_pillar",
+      "ids": [
+        "base:ruin_pillar"
+      ],
+      "name": "遗迹柱",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "遗迹承重柱，外观。",
+      "origin": "deep-ruins",
+      "phase": "first",
+      "existing": [
+        "base:ruin_pillar"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:ruin_door_t{1,2,3}",
+      "ids": [
+        "base:ruin_door_t1",
+        "base:ruin_door_t2",
+        "base:ruin_door_t3"
+      ],
+      "name": "遗迹封门",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "1",
+      "role": "遗迹第 2、3、4 层的封门，分别需要能级 1、2、3 的切割工具。",
+      "origin": "deep-ruins",
+      "phase": "first",
+      "existing": [
+        "base:ruin_door_t1",
+        "base:ruin_door_t2",
+        "base:ruin_door_t3"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:ruin_marker",
+      "ids": [
+        "base:ruin_marker"
+      ],
+      "name": "塔基残标",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "地表的残破塔基，标记遗迹入口。",
+      "origin": "deep-ruins",
+      "phase": "first",
+      "existing": [
+        "base:ruin_marker"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:ruin_stair",
+      "ids": [
+        "base:ruin_stair"
+      ],
+      "name": "遗迹阶梯",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "各层之间的下行通道。",
+      "origin": "deep-ruins",
+      "phase": "first",
+      "existing": [
+        "base:ruin_stair"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:ruin_chest",
+      "ids": [
+        "base:ruin_chest"
+      ],
+      "name": "遗迹储物箱",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "放置残存设备与档案的固定容器，内容由种子与坐标决定。",
+      "origin": "deep-ruins",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:ruin_dismantler",
+      "ids": [
+        "base:ruin_dismantler"
+      ],
+      "name": "拆解台",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "把残存设备拆为材料，返还配方材料的一半，按微份计。",
+      "origin": "deep-ruins",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:plot_floor",
+      "ids": [
+        "base:plot_floor"
+      ],
+      "name": "地块平地层",
+      "kind": "block",
+      "class": "gates",
+      "tier": "1",
+      "role": "试验地块的平地层，可选 1 至若干层。",
+      "origin": "pocket-plots",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:plot_boundary",
+      "ids": [
+        "base:plot_boundary"
+      ],
+      "name": "地块边界",
+      "kind": "block",
+      "class": "gates",
+      "tier": "1",
+      "role": "64 × 64 × 64 地块的不可破坏边界。",
+      "origin": "pocket-plots",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "1",
+      "listed_as": "base:void_fill",
+      "ids": [
+        "base:void_fill"
+      ],
+      "name": "地块空域",
+      "kind": "block",
+      "class": "gates",
+      "tier": "1",
+      "role": "空地块的底面标记，不可交互。",
+      "origin": "pocket-plots",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "2",
+      "listed_as": "base:specialty_red_crystal",
+      "ids": [
+        "base:specialty_red_crystal"
+      ],
+      "name": "赤晶簇",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "【已登记】赤砂带（温度 4、湿度 0）的晶簇特产，只能开采，靠晶核持续生长。",
+      "origin": "biome-catalog",
+      "phase": "first",
+      "existing": [
+        "base:specialty_red_crystal"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "2",
+      "listed_as": "base:specialty_resin_vine",
+      "ids": [
+        "base:specialty_resin_vine"
+      ],
+      "name": "胶汁藤",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "【已登记】蒸林带（温度 4、湿度 3）的植物特产，割取得胶汁，可移栽。",
+      "origin": "biome-catalog",
+      "phase": "first",
+      "existing": [
+        "base:specialty_resin_vine"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "2",
+      "listed_as": "base:specialty_frost_moss",
+      "ids": [
+        "base:specialty_frost_moss"
+      ],
+      "name": "霜苔",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "【已登记】冻原（温度 1、湿度 1）的特产，低温反应的原料。",
+      "origin": "biome-catalog",
+      "phase": "first",
+      "existing": [
+        "base:specialty_frost_moss"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "2",
+      "listed_as": "base:crystal_seed",
+      "ids": [
+        "base:crystal_seed"
+      ],
+      "name": "晶核",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "晶簇类特产的生长核，保底与持续采集的依据。",
+      "origin": "biome-catalog",
+      "phase": "first",
+      "existing": [
+        "base:crystal_seed"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "2",
+      "listed_as": "base:planter_bed",
+      "ids": [
+        "base:planter_bed"
+      ],
+      "name": "移栽床",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "1",
+      "role": "把植物特产移栽成持续产出的设施，只在允许的区域有效。",
+      "origin": "biome-catalog",
+      "phase": "first",
+      "existing": [
+        "base:planter_bed"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "2",
+      "listed_as": "base:biome_surface_{highland,riverbank,wetland,gravel_flat,snow_ridge,dry_steppe,boreal}",
+      "ids": [
+        "base:biome_surface_highland",
+        "base:biome_surface_riverbank",
+        "base:biome_surface_wetland",
+        "base:biome_surface_gravel_flat",
+        "base:biome_surface_snow_ridge",
+        "base:biome_surface_dry_steppe",
+        "base:biome_surface_boreal"
+      ],
+      "name": "补充地貌带地表",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "其余 5 × 5 格补齐所需的七种无特产地表，只换外观与地表方块。",
+      "origin": "biome-catalog",
+      "phase": "first",
+      "existing": [
+        "base:biome_surface_highland",
+        "base:biome_surface_riverbank",
+        "base:biome_surface_wetland",
+        "base:biome_surface_gravel_flat",
+        "base:biome_surface_snow_ridge",
+        "base:biome_surface_dry_steppe",
+        "base:biome_surface_boreal"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "2",
+      "listed_as": "base:log_{birch,pine,steam}",
+      "ids": [
+        "base:log_birch",
+        "base:log_pine",
+        "base:log_steam"
+      ],
+      "name": "地貌带原木",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "白桦、松、蒸林三种树的原木，与 `base:log` 并列，按地貌带分布。",
+      "origin": "biome-catalog",
+      "phase": "first",
+      "existing": [
+        "base:log_birch",
+        "base:log_pine",
+        "base:log_steam"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "2",
+      "listed_as": "base:leaves_{birch,pine,steam}",
+      "ids": [
+        "base:leaves_birch",
+        "base:leaves_pine",
+        "base:leaves_steam"
+      ],
+      "name": "地貌带树叶",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "与上述三种原木对应的树叶。",
+      "origin": "biome-catalog",
+      "phase": "first",
+      "existing": [
+        "base:leaves_birch",
+        "base:leaves_pine",
+        "base:leaves_steam"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "2",
+      "listed_as": "base:shrub",
+      "ids": [
+        "base:shrub"
+      ],
+      "name": "灌木",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "草原与荒原的低矮植物，纯外观。",
+      "origin": "biome-catalog",
+      "phase": "first",
+      "existing": [
+        "base:shrub"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "2",
+      "listed_as": "base:reed",
+      "ids": [
+        "base:reed"
+      ],
+      "name": "芦苇",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "河岸与湿地植物，指示水源。",
+      "origin": "terrain-generation",
+      "phase": "first",
+      "existing": [
+        "base:reed"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "2",
+      "listed_as": "base:specialty_near_{spore_bloom,rime_flower}",
+      "ids": [
+        "base:specialty_near_spore_bloom",
+        "base:specialty_near_rime_flower"
+      ],
+      "name": "近外域植物特产",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "1",
+      "role": "近外域两个地貌带各一种植物特产，可在本土移栽床中试种。",
+      "origin": "region-ore-tables",
+      "phase": "first",
+      "existing": [
+        "base:specialty_near_spore_bloom",
+        "base:specialty_near_rime_flower"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "2",
+      "listed_as": "base:specialty_far_{ash_cap,slag_bloom}",
+      "ids": [
+        "base:specialty_far_ash_cap",
+        "base:specialty_far_slag_bloom"
+      ],
+      "name": "远外域特产",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "2",
+      "role": "炽热与稀薄环境下的特产，只能当地采集。",
+      "origin": "region-ore-tables",
+      "phase": "first",
+      "existing": [
+        "base:specialty_far_ash_cap",
+        "base:specialty_far_slag_bloom"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "2",
+      "listed_as": "base:specialty_deep_glow_lichen",
+      "ids": [
+        "base:specialty_deep_glow_lichen"
+      ],
+      "name": "辉苔",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "3",
+      "role": "深外域特产，辐照环境下生长。",
+      "origin": "region-ore-tables",
+      "phase": "first",
+      "existing": [
+        "base:specialty_deep_glow_lichen"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "2",
+      "listed_as": "base:specialty_reef_{crystal,slag,tundra}",
+      "ids": [
+        "base:specialty_reef_crystal",
+        "base:specialty_reef_slag",
+        "base:specialty_reef_tundra"
+      ],
+      "name": "浮礁特产",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "4",
+      "role": "三类浮礁各一种特产。",
+      "origin": "frontier-islands",
+      "phase": "first",
+      "existing": [
+        "base:specialty_reef_crystal",
+        "base:specialty_reef_slag",
+        "base:specialty_reef_tundra"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "2",
+      "listed_as": "base:specialty_realm_{1,2,3,4,5,6}",
+      "ids": [
+        "base:specialty_realm_1",
+        "base:specialty_realm_2",
+        "base:specialty_realm_3",
+        "base:specialty_realm_4",
+        "base:specialty_realm_5",
+        "base:specialty_realm_6"
+      ],
+      "name": "封印区特产",
+      "kind": "block",
+      "class": "gates",
+      "tier": "3",
+      "role": "每个封印区一种外面没有的特产，解封后可开采，可装矿根钻机。",
+      "origin": "gated-realm",
+      "phase": "first",
+      "existing": [
+        "base:specialty_realm_1",
+        "base:specialty_realm_2",
+        "base:specialty_realm_3",
+        "base:specialty_realm_4",
+        "base:specialty_realm_5",
+        "base:specialty_realm_6"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "base:ore_iron",
+      "ids": [
+        "base:ore_iron"
+      ],
+      "name": "铁矿",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "【已登记】本土主矿。",
+      "origin": "region-ore-tables",
+      "phase": "first",
+      "existing": [
+        "base:ore_iron"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "base:ore_copper",
+      "ids": [
+        "base:ore_copper"
+      ],
+      "name": "铜矿",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "【已登记】本土主矿。",
+      "origin": "region-ore-tables",
+      "phase": "first",
+      "existing": [
+        "base:ore_copper"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "base:ore_coal",
+      "ids": [
+        "base:ore_coal"
+      ],
+      "name": "煤",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "【已登记】燃料与碳源。",
+      "origin": "region-ore-tables",
+      "phase": "first",
+      "existing": [
+        "base:ore_coal"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "base:ore_tin",
+      "ids": [
+        "base:ore_tin"
+      ],
+      "name": "锡矿",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "【已登记】青铜与焊料原料。",
+      "origin": "region-ore-tables",
+      "phase": "first",
+      "existing": [
+        "base:ore_tin"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "base:ore_zinc",
+      "ids": [
+        "base:ore_zinc"
+      ],
+      "name": "锌矿",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "【已登记】黄铜与镀层原料。",
+      "origin": "region-ore-tables",
+      "phase": "first",
+      "existing": [
+        "base:ore_zinc"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "base:ore_nickel",
+      "ids": [
+        "base:ore_nickel"
+      ],
+      "name": "镍矿",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "1",
+      "role": "【已登记】合金与磁性材料。",
+      "origin": "region-ore-tables",
+      "phase": "first",
+      "existing": [
+        "base:ore_nickel"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "base:ore_sulfur",
+      "ids": [
+        "base:ore_sulfur"
+      ],
+      "name": "硫矿",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "1",
+      "role": "【已登记】痕量矿，化工原料。",
+      "origin": "region-ore-tables",
+      "phase": "first",
+      "existing": [
+        "base:ore_sulfur"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "base:ore_quartz",
+      "ids": [
+        "base:ore_quartz"
+      ],
+      "name": "石英矿",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "1",
+      "role": "【已登记】痕量矿，晶体与玻璃原料。",
+      "origin": "region-ore-tables",
+      "phase": "first",
+      "existing": [
+        "base:ore_quartz"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "base:ore_gold",
+      "ids": [
+        "base:ore_gold"
+      ],
+      "name": "金矿",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "1",
+      "role": "【已登记】电子触点与装饰。",
+      "origin": "region-ore-tables",
+      "phase": "first",
+      "existing": [
+        "base:ore_gold"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "base:ore_lead",
+      "ids": [
+        "base:ore_lead"
+      ],
+      "name": "铅矿",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "1",
+      "role": "【已登记】屏蔽层与电池原料。",
+      "origin": "region-ore-tables",
+      "phase": "first",
+      "existing": [
+        "base:ore_lead"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "base:ore_silver",
+      "ids": [
+        "base:ore_silver"
+      ],
+      "name": "银矿",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "2",
+      "role": "补：材料表已有银，需要对应矿源。",
+      "origin": "region-ore-tables",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "base:ore_root_{0,1,2,3,4}",
+      "ids": [
+        "base:ore_root_0",
+        "base:ore_root_1",
+        "base:ore_root_2",
+        "base:ore_root_3",
+        "base:ore_root_4"
+      ],
+      "name": "矿根",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "【已登记】矿床中心不可开采的一块，装钻机后永续产出，五种对应默认矿床表。",
+      "origin": "ore",
+      "phase": "first",
+      "existing": [
+        "base:ore_root_0",
+        "base:ore_root_1",
+        "base:ore_root_2",
+        "base:ore_root_3",
+        "base:ore_root_4"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "base:ore_root_{5,6,7,8,9,10,11}",
+      "ids": [
+        "base:ore_root_5",
+        "base:ore_root_6",
+        "base:ore_root_7",
+        "base:ore_root_8",
+        "base:ore_root_9",
+        "base:ore_root_10",
+        "base:ore_root_11"
+      ],
+      "name": "外域矿根",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "1",
+      "role": "补：近外域 2、远外域 2、深外域 2、浮礁 1 的矿根，各区域矿床表引用。",
+      "origin": "region-ore-tables",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "base:ore_titanium",
+      "ids": [
+        "base:ore_titanium"
+      ],
+      "name": "钛矿",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "1",
+      "role": "近外域特产金属矿，二级远行舱的组件原料。",
+      "origin": "region-access",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "base:ore_tungsten",
+      "ids": [
+        "base:ore_tungsten"
+      ],
+      "name": "钨矿",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "2",
+      "role": "远外域特产金属矿，三级远行舱的组件原料。",
+      "origin": "region-access",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "base:ore_iridium",
+      "ids": [
+        "base:ore_iridium"
+      ],
+      "name": "铱矿",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "3",
+      "role": "深外域特产金属矿，能级 6、7 设备的原料。",
+      "origin": "region-ore-tables",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "base:ore_reef_crystal",
+      "ids": [
+        "base:ore_reef_crystal"
+      ],
+      "name": "浮礁晶矿",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "4",
+      "role": "晶簇浮礁的矿物，随浮礁晶簇生长。",
+      "origin": "frontier-islands",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "base:ore_reef_slag",
+      "ids": [
+        "base:ore_reef_slag"
+      ],
+      "name": "浮礁渣矿",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "4",
+      "role": "熔渣浮礁的矿物。",
+      "origin": "frontier-islands",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "base:ore_realm_{1,2,3,4,5,6}",
+      "ids": [
+        "base:ore_realm_1",
+        "base:ore_realm_2",
+        "base:ore_realm_3",
+        "base:ore_realm_4",
+        "base:ore_realm_5",
+        "base:ore_realm_6"
+      ],
+      "name": "封印区矿",
+      "kind": "block",
+      "class": "gates",
+      "tier": "3",
+      "role": "六个封印区各一种矿，与 `specialty_realm_*` 对应，矿根钻机可持续采。",
+      "origin": "gated-realm",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "base:ore_clump_{a,b,c,d}",
+      "ids": [
+        "base:ore_clump_a",
+        "base:ore_clump_b",
+        "base:ore_clump_c",
+        "base:ore_clump_d"
+      ],
+      "name": "碎石带矿团矿",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "3",
+      "role": "矿团类型 A 至 D 的主矿，不带矿根。",
+      "origin": "region-ore-tables",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "base:ore_scatter_{home,near,far,deep,belt}",
+      "ids": [
+        "base:ore_scatter_home",
+        "base:ore_scatter_near",
+        "base:ore_scatter_far",
+        "base:ore_scatter_deep",
+        "base:ore_scatter_belt"
+      ],
+      "name": "零散矿点",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "每柱每深度带固定数量，开采得 1 块该区域痕量矿，不随机。",
+      "origin": "region-ore-tables",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "base:outcrop_{iron,copper,coal,tin,zinc,nickel,sulfur,quartz,gold,lead,silver}",
+      "ids": [
+        "base:outcrop_iron",
+        "base:outcrop_copper",
+        "base:outcrop_coal",
+        "base:outcrop_tin",
+        "base:outcrop_zinc",
+        "base:outcrop_nickel",
+        "base:outcrop_sulfur",
+        "base:outcrop_quartz",
+        "base:outcrop_gold",
+        "base:outcrop_lead",
+        "base:outcrop_silver"
+      ],
+      "name": "露头",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "矿床正上方的地表提示方块，外观提示主矿，供起步区检查与首件找矿。",
+      "origin": "ore",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "3",
+      "listed_as": "base:outcrop_generic",
+      "ids": [
+        "base:outcrop_generic"
+      ],
+      "name": "通用露头",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "主矿尚未勘测到时的中性外观。",
+      "origin": "survey-map",
+      "phase": "first"
+    }
+  ]
+}

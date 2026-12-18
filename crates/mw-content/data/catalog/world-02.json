@@ -1,0 +1,1438 @@
+{
+  "catalog": "world",
+  "batch": 2,
+  "sources": [
+    "docs/design/world/content.md"
+  ],
+  "entries": [
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "base:detector_t{1,2,3}",
+      "ids": [
+        "base:detector_t1",
+        "base:detector_t2",
+        "base:detector_t3"
+      ],
+      "name": "矿床探测器",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "1–3",
+      "role": "一、二、三级，范围 48、96、160 格，分别显示位置与主矿、完整成分、剩余块数与矿根位置，自动写入勘测图层。",
+      "origin": "ore",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "base:detector_handheld",
+      "ids": [
+        "base:detector_handheld"
+      ],
+      "name": "手持探测仪",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "1",
+      "role": "随身版一级探测，挖隧道时用。",
+      "origin": "ore",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "base:remote_survey_array",
+      "ids": [
+        "base:remote_survey_array"
+      ],
+      "name": "远程勘探阵列",
+      "kind": "block",
+      "class": "structure",
+      "tier": "5",
+      "role": "覆盖未加载区域的勘探设施，是 ore.md 的待确认项之一。",
+      "origin": "ore",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "base:drill_t{1,2,3}",
+      "ids": [
+        "base:drill_t1",
+        "base:drill_t2",
+        "base:drill_t3"
+      ],
+      "name": "矿根钻机",
+      "kind": "block",
+      "class": "structure",
+      "tier": "1–3",
+      "role": "装在矿根上永续产出，一、二、三级每 10、5、2.5 秒 1 块。",
+      "origin": "ore",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "base:drill_t{4,5,6}",
+      "ids": [
+        "base:drill_t4",
+        "base:drill_t5",
+        "base:drill_t6"
+      ],
+      "name": "高阶矿根钻机",
+      "kind": "block",
+      "class": "structure",
+      "tier": "4–6",
+      "role": "补：规模供应阶段的高速钻机，序列规则不变。",
+      "origin": "ore",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "base:drill_mount",
+      "ids": [
+        "base:drill_mount"
+      ],
+      "name": "钻机底座",
+      "kind": "block",
+      "class": "structure",
+      "tier": "1",
+      "role": "钻机与矿根之间的固定件，输出口所在。",
+      "origin": "ore",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "base:rig_t{2,4,6}",
+      "ids": [
+        "base:rig_t2",
+        "base:rig_t4",
+        "base:rig_t6"
+      ],
+      "name": "采掘平台",
+      "kind": "block",
+      "class": "structure",
+      "tier": "2–6",
+      "role": "覆盖半径 4、8、16，每块 1、0.5、0.25 秒，逐层向下，只采矿体。",
+      "origin": "excavation-rig",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "base:rig_frame",
+      "ids": [
+        "base:rig_frame"
+      ],
+      "name": "平台框架",
+      "kind": "block",
+      "class": "structure",
+      "tier": "2",
+      "role": "采掘平台的结构件，可扩展覆盖。",
+      "origin": "excavation-rig",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "base:rig_backfill_head",
+      "ids": [
+        "base:rig_backfill_head"
+      ],
+      "name": "回填头",
+      "kind": "block",
+      "class": "structure",
+      "tier": "2",
+      "role": "开启回填后在采走的位置放填料，缺料记入待回填清单。",
+      "origin": "excavation-rig",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "base:rig_drillfluid_port",
+      "ids": [
+        "base:rig_drillfluid_port"
+      ],
+      "name": "钻液口",
+      "kind": "block",
+      "class": "structure",
+      "tier": "2",
+      "role": "接钻液，每 20 块消耗 1 份。",
+      "origin": "excavation-rig",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "base:rig_output_port",
+      "ids": [
+        "base:rig_output_port"
+      ],
+      "name": "平台输出口",
+      "kind": "block",
+      "class": "structure",
+      "tier": "2",
+      "role": "原矿块输出到选矿链，不在平台内倍增。",
+      "origin": "excavation-rig",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "base:rig_controller",
+      "ids": [
+        "base:rig_controller"
+      ],
+      "name": "平台控制器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "2",
+      "role": "记录当前层、阶段与每层原始矿体位置，提示“矿体已清空”。",
+      "origin": "excavation-rig",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "base:extractor_controller",
+      "ids": [
+        "base:extractor_controller"
+      ],
+      "name": "萃取塔控制器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "6",
+      "role": "只计入勘测到完整成分的矿床类型，能级 6 每 2 秒 1 块、能级 7 每 1 秒 1 块。",
+      "origin": "remote-extractor",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "base:extractor_casing_t{6,7}",
+      "ids": [
+        "base:extractor_casing_t6",
+        "base:extractor_casing_t7"
+      ],
+      "name": "萃取塔外壳",
+      "kind": "block",
+      "class": "structure",
+      "tier": "6–7",
+      "role": "结构外壳，两档。",
+      "origin": "remote-extractor",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "base:extractor_io",
+      "ids": [
+        "base:extractor_io"
+      ],
+      "name": "萃取塔输出口",
+      "kind": "block",
+      "class": "structure",
+      "tier": "6",
+      "role": "产出矿石的出口。",
+      "origin": "remote-extractor",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "base:extractor_power_port",
+      "ids": [
+        "base:extractor_power_port"
+      ],
+      "name": "萃取塔能量口",
+      "kind": "block",
+      "class": "structure",
+      "tier": "6",
+      "role": "接入高功率电网。",
+      "origin": "remote-extractor",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "base:extractor_medium_port",
+      "ids": [
+        "base:extractor_medium_port"
+      ],
+      "name": "萃取塔介质口",
+      "kind": "block",
+      "class": "structure",
+      "tier": "6",
+      "role": "接定向介质，每 10 块耗 1 份。",
+      "origin": "remote-extractor",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "base:lift_core",
+      "ids": [
+        "base:lift_core"
+      ],
+      "name": "升降塔主体",
+      "kind": "block",
+      "class": "structure",
+      "tier": "7",
+      "role": "连接地面与轨道的巨型结构控制核心。",
+      "origin": "orbital-mining",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "base:lift_shaft",
+      "ids": [
+        "base:lift_shaft"
+      ],
+      "name": "升降塔身",
+      "kind": "block",
+      "class": "structure",
+      "tier": "7",
+      "role": "塔身标准段。",
+      "origin": "orbital-mining",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "base:lift_module_slot",
+      "ids": [
+        "base:lift_module_slot"
+      ],
+      "name": "模块槽",
+      "kind": "block",
+      "class": "structure",
+      "tier": "7",
+      "role": "每个模块槽装一个功能模块。",
+      "origin": "orbital-mining",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "base:lift_collector",
+      "ids": [
+        "base:lift_collector"
+      ],
+      "name": "采集模块",
+      "kind": "block",
+      "class": "structure",
+      "tier": "7",
+      "role": "每个提供 1 个工位，设定作业距离 1 至 100，每趟往返 2d + 20 秒，带回 64 块。",
+      "origin": "orbital-mining",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "base:lift_distance_panel",
+      "ids": [
+        "base:lift_distance_panel"
+      ],
+      "name": "距离面板",
+      "kind": "block",
+      "class": "structure",
+      "tier": "7",
+      "role": "设定距离，直接列出候选矿团类型、每轮比例与成分。",
+      "origin": "orbital-mining",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "base:lift_output_port",
+      "ids": [
+        "base:lift_output_port"
+      ],
+      "name": "升降塔输出口",
+      "kind": "block",
+      "class": "structure",
+      "tier": "7",
+      "role": "矿块送回地面的出口。",
+      "origin": "orbital-mining",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "base:lift_power_port",
+      "ids": [
+        "base:lift_power_port"
+      ],
+      "name": "升降塔能量口",
+      "kind": "block",
+      "class": "structure",
+      "tier": "7",
+      "role": "接入电网。",
+      "origin": "orbital-mining",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "base:pump_manual",
+      "ids": [
+        "base:pump_manual"
+      ],
+      "name": "手动泵",
+      "kind": "block",
+      "class": "structure",
+      "tier": "1",
+      "role": "地表浅田的手动抽取，满足第一批化工配方。",
+      "origin": "underground-fluids",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "base:pump_t{2,3,4,5,6}",
+      "ids": [
+        "base:pump_t2",
+        "base:pump_t3",
+        "base:pump_t4",
+        "base:pump_t5",
+        "base:pump_t6"
+      ],
+      "name": "电动抽取机",
+      "kind": "block",
+      "class": "structure",
+      "tier": "2–6",
+      "role": "在流体田上连续抽取，每 10 秒一个周期，多台按编号升序结算。",
+      "origin": "underground-fluids",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "base:pump_pad",
+      "ids": [
+        "base:pump_pad"
+      ],
+      "name": "抽取底座",
+      "kind": "block",
+      "class": "structure",
+      "tier": "2",
+      "role": "抽取机与流体田之间的接口件，保证每田设备编号稳定。",
+      "origin": "underground-fluids",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "4",
+      "listed_as": "base:field_gauge",
+      "ids": [
+        "base:field_gauge"
+      ],
+      "name": "流体田读数仪",
+      "kind": "block",
+      "class": "structure",
+      "tier": "1",
+      "role": "显示当前产率、储量比例与降到维持产量的预计周期。",
+      "origin": "underground-fluids",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:capsule_t{2,3,4}",
+      "ids": [
+        "base:capsule_t2",
+        "base:capsule_t3",
+        "base:capsule_t4"
+      ],
+      "name": "远行舱",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "2–4",
+      "role": "通行等级 1、2、3 各一种，后缀即所需能级 L+1；等级低于目标区域通行等级时不能前往。",
+      "origin": "region-access",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:capsule_hull_t{2,3,4}",
+      "ids": [
+        "base:capsule_hull_t2",
+        "base:capsule_hull_t3",
+        "base:capsule_hull_t4"
+      ],
+      "name": "远行舱壳体组件",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2–4",
+      "role": "补：远行舱的结构组件，其中一项材料只产自通行等级 L−1 的外域。",
+      "origin": "region-access",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:capsule_core_t{2,3,4}",
+      "ids": [
+        "base:capsule_core_t2",
+        "base:capsule_core_t3",
+        "base:capsule_core_t4"
+      ],
+      "name": "远行舱导航核心",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2–4",
+      "role": "补：飞行控制组件，读取信标。",
+      "origin": "region-access",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:capsule_tank_t{2,3,4}",
+      "ids": [
+        "base:capsule_tank_t2",
+        "base:capsule_tank_t3",
+        "base:capsule_tank_t4"
+      ],
+      "name": "远行舱燃料仓",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2–4",
+      "role": "补：容纳航段燃料，出发前预览往返燃料。",
+      "origin": "region-access",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:capsule_cargo_t{2,3,4}",
+      "ids": [
+        "base:capsule_cargo_t2",
+        "base:capsule_cargo_t3",
+        "base:capsule_cargo_t4"
+      ],
+      "name": "远行舱货舱",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2–4",
+      "role": "补：载货份数影响燃料，每 100 份一档。",
+      "origin": "region-access",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:launch_pad_t{2,3,4}",
+      "ids": [
+        "base:launch_pad_t2",
+        "base:launch_pad_t3",
+        "base:launch_pad_t4"
+      ],
+      "name": "发射台",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2–4",
+      "role": "补：远行舱起降平台，与货运发射台区分。",
+      "origin": "region-access",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:beacon",
+      "ids": [
+        "base:beacon"
+      ],
+      "name": "信标",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2",
+      "role": "外域落点，首次前往落在默认着陆点，玩家另建信标后可选。",
+      "origin": "region-access",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:landing_default",
+      "ids": [
+        "base:landing_default"
+      ],
+      "name": "默认着陆点",
+      "kind": "data",
+      "class": "survey",
+      "tier": "2",
+      "role": "每个区域的首次到达点。",
+      "origin": "region-access",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:cargo_launcher",
+      "ids": [
+        "base:cargo_launcher"
+      ],
+      "name": "货运发射台",
+      "kind": "block",
+      "class": "machine",
+      "tier": "4",
+      "role": "每 600 秒发射一舱，舱容 400 份，飞行 60 秒 × 航段数，不占电力。",
+      "origin": "region-access",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:cargo_receiver",
+      "ids": [
+        "base:cargo_receiver"
+      ],
+      "name": "货运接收台",
+      "kind": "block",
+      "class": "machine",
+      "tier": "4",
+      "role": "本土接收端，仓满时货舱停靠并保留在途。",
+      "origin": "region-access",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:cargo_pod",
+      "ids": [
+        "base:cargo_pod"
+      ],
+      "name": "货舱",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "4",
+      "role": "货运发射的一次性运输单元，订单里显示预计到达时刻。",
+      "origin": "region-access",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:cargo_queue_panel",
+      "ids": [
+        "base:cargo_queue_panel"
+      ],
+      "name": "在途面板",
+      "kind": "block",
+      "class": "machine",
+      "tier": "4",
+      "role": "补：订单面板里显示每批货物在哪里的界面方块。",
+      "origin": "region-access",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:station_core",
+      "ids": [
+        "base:station_core"
+      ],
+      "name": "轨道站核心",
+      "kind": "block",
+      "class": "machine",
+      "tier": "5",
+      "role": "轨道站的控制核心，保存轨道位置、设备批次与库存。",
+      "origin": "mobile-stations",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:station_hull",
+      "ids": [
+        "base:station_hull"
+      ],
+      "name": "站体方块",
+      "kind": "block",
+      "class": "machine",
+      "tier": "5",
+      "role": "站体结构，每块计 1 点质量。",
+      "origin": "mobile-stations",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:station_thruster_t{5,6,7}",
+      "ids": [
+        "base:station_thruster_t5",
+        "base:station_thruster_t6",
+        "base:station_thruster_t7"
+      ],
+      "name": "推进单元",
+      "kind": "block",
+      "class": "machine",
+      "tier": "5–7",
+      "role": "每个推力 10，总推力不低于质量的 1/50 才能起航。",
+      "origin": "mobile-stations",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:station_fuel_tank",
+      "ids": [
+        "base:station_fuel_tank"
+      ],
+      "name": "站用燃料箱",
+      "kind": "block",
+      "class": "machine",
+      "tier": "5",
+      "role": "每航段燃料 ⌈质量 ÷ 20⌉。",
+      "origin": "mobile-stations",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:station_dock",
+      "ids": [
+        "base:station_dock"
+      ],
+      "name": "站内对接口",
+      "kind": "block",
+      "class": "machine",
+      "tier": "5",
+      "role": "接收发往站点的货舱，航行中货物计为在途。",
+      "origin": "mobile-stations",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:station_shuttle",
+      "ids": [
+        "base:station_shuttle"
+      ],
+      "name": "地表往返梭",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "5",
+      "role": "轨道站与下方地表之间往返，单程燃料 20。",
+      "origin": "mobile-stations",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:station_thrust_gauge",
+      "ids": [
+        "base:station_thrust_gauge"
+      ],
+      "name": "推力读数",
+      "kind": "block",
+      "class": "machine",
+      "tier": "5",
+      "role": "补：显示“还差多少推力”的提示件。",
+      "origin": "mobile-stations",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:gate_frame_t5",
+      "ids": [
+        "base:gate_frame_t5"
+      ],
+      "name": "跃迁门框架",
+      "kind": "block",
+      "class": "gates",
+      "tier": "5",
+      "role": "大型结构，两端都由玩家亲自建造。",
+      "origin": "gate-network",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:gate_controller",
+      "ids": [
+        "base:gate_controller"
+      ],
+      "name": "跃迁门控制器",
+      "kind": "block",
+      "class": "gates",
+      "tier": "5",
+      "role": "显示本门地址，拨号 5 秒，开门能量 2,000 + 1,000 × 航段数。",
+      "origin": "gate-network",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:gate_dial_pad",
+      "ids": [
+        "base:gate_dial_pad"
+      ],
+      "name": "拨号台",
+      "kind": "block",
+      "class": "gates",
+      "tier": "5",
+      "role": "输入已记录的地址，未知地址不扣能量。",
+      "origin": "gate-network",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:gate_power_port",
+      "ids": [
+        "base:gate_power_port"
+      ],
+      "name": "跃迁门能量口",
+      "kind": "block",
+      "class": "gates",
+      "tier": "5",
+      "role": "主叫端付能量，每秒预留 10。",
+      "origin": "gate-network",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:gate_cargo_port",
+      "ids": [
+        "base:gate_cargo_port"
+      ],
+      "name": "跃迁门物流口",
+      "kind": "block",
+      "class": "gates",
+      "tier": "5",
+      "role": "每秒最多 20 份，每秒一批原子结算。",
+      "origin": "gate-network",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:gate_receive_only_switch",
+      "ids": [
+        "base:gate_receive_only_switch"
+      ],
+      "name": "只收货开关",
+      "kind": "block",
+      "class": "gates",
+      "tier": "5",
+      "role": "被叫端设为只接收货物、不接收人员。",
+      "origin": "gate-network",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:gate_pass_zone",
+      "ids": [
+        "base:gate_pass_zone"
+      ],
+      "name": "通过区",
+      "kind": "block",
+      "class": "gates",
+      "tier": "5",
+      "role": "人员通过的有效区域。",
+      "origin": "gate-network",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "5",
+      "listed_as": "base:gate_address_book",
+      "ids": [
+        "base:gate_address_book"
+      ],
+      "name": "地址簿",
+      "kind": "item",
+      "class": "gates",
+      "tier": "5",
+      "role": "记录已见过的门地址，不能由坐标推算。",
+      "origin": "gate-network",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "6",
+      "listed_as": "base:suit_core",
+      "ids": [
+        "base:suit_core"
+      ],
+      "name": "防护服主体",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "2",
+      "role": "提供环境额度上限 600，在户外每秒消耗，在舱内每秒恢复 20。",
+      "origin": "region-environments",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "6",
+      "listed_as": "base:suit_insulation",
+      "ids": [
+        "base:suit_insulation"
+      ],
+      "name": "隔热部件",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "2",
+      "role": "抵消温度带不匹配的 1 级。",
+      "origin": "region-environments",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "6",
+      "listed_as": "base:suit_seal",
+      "ids": [
+        "base:suit_seal"
+      ],
+      "name": "密封部件",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "2",
+      "role": "抵消气压不匹配的 1 级。",
+      "origin": "region-environments",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "6",
+      "listed_as": "base:suit_shield_t{1,2,3}",
+      "ids": [
+        "base:suit_shield_t1",
+        "base:suit_shield_t2",
+        "base:suit_shield_t3"
+      ],
+      "name": "屏蔽部件",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "1–3",
+      "role": "抵消辐照 1、2、3 级，缺少的级数计入消耗。",
+      "origin": "region-environments",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "6",
+      "listed_as": "base:suit_helmet",
+      "ids": [
+        "base:suit_helmet"
+      ],
+      "name": "面罩",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "2",
+      "role": "补：防护服的头部模型件，外观与额度显示。",
+      "origin": "region-environments",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "6",
+      "listed_as": "base:suit_gauge",
+      "ids": [
+        "base:suit_gauge"
+      ],
+      "name": "额度表",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "2",
+      "role": "补：显示额度、每秒消耗与还能停留多久。",
+      "origin": "region-environments",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "6",
+      "listed_as": "base:suit_recharge_pack",
+      "ids": [
+        "base:suit_recharge_pack"
+      ],
+      "name": "额度补充包",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "3",
+      "role": "补：户外补充少量额度，不改变上限。",
+      "origin": "region-environments",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "6",
+      "listed_as": "base:capsule_homing",
+      "ids": [
+        "base:capsule_homing"
+      ],
+      "name": "回舱信号器",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "2",
+      "role": "补：额度为 0 时自动返回最近舱室的触发件，背包原样保留。",
+      "origin": "region-environments",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "6",
+      "listed_as": "base:cut_tool_t{1,2,3}",
+      "ids": [
+        "base:cut_tool_t1",
+        "base:cut_tool_t2",
+        "base:cut_tool_t3"
+      ],
+      "name": "切割工具",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "1–3",
+      "role": "打开遗迹第 2、3、4 层封门，能级决定能开哪一层。",
+      "origin": "deep-ruins",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "6",
+      "listed_as": "base:handheld_tap",
+      "ids": [
+        "base:handheld_tap"
+      ],
+      "name": "手持汲能器",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "3",
+      "role": "给远方小型设备临时供电，p = r 时可无限持续。",
+      "origin": "frontier-islands",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "6",
+      "listed_as": "base:reef_hopper",
+      "ids": [
+        "base:reef_hopper"
+      ],
+      "name": "短程载具",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "4",
+      "role": "补：浮礁之间往返的载具，无敌对生物、无坠落惩罚。",
+      "origin": "frontier-islands",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:adapter_insulation",
+      "ids": [
+        "base:adapter_insulation"
+      ],
+      "name": "隔热套",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "2",
+      "role": "设备适配炽或寒的温度带，缺则不能开工。",
+      "origin": "region-environments",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:adapter_sealed",
+      "ids": [
+        "base:adapter_sealed"
+      ],
+      "name": "密封壳",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "2",
+      "role": "设备适配无或稀的气压。",
+      "origin": "region-environments",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:adapter_shield_t{1,2,3}",
+      "ids": [
+        "base:adapter_shield_t1",
+        "base:adapter_shield_t2",
+        "base:adapter_shield_t3"
+      ],
+      "name": "屏蔽层",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "1–3",
+      "role": "设备适配辐照 1、2、3 级，密封舱内设备只需此项。",
+      "origin": "region-environments",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:adapter_slot",
+      "ids": [
+        "base:adapter_slot"
+      ],
+      "name": "适配槽",
+      "kind": "block",
+      "class": "structure",
+      "tier": "2",
+      "role": "补：设备上放适配件的槽位，界面列出缺哪一项、差几级。",
+      "origin": "region-environments",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:hab_wall",
+      "ids": [
+        "base:hab_wall"
+      ],
+      "name": "舱壁",
+      "kind": "block",
+      "class": "structure",
+      "tier": "2",
+      "role": "围成密封舱的墙体方块。",
+      "origin": "region-environments",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:hab_window",
+      "ids": [
+        "base:hab_window"
+      ],
+      "name": "舱窗",
+      "kind": "block",
+      "class": "structure",
+      "tier": "2",
+      "role": "透光的舱壁变体。",
+      "origin": "region-environments",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:hab_airlock",
+      "ids": [
+        "base:hab_airlock"
+      ],
+      "name": "气闸门",
+      "kind": "block",
+      "class": "structure",
+      "tier": "2",
+      "role": "人员进出，保持密封判定。",
+      "origin": "region-environments",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:hab_door_big",
+      "ids": [
+        "base:hab_door_big"
+      ],
+      "name": "大型货门",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3",
+      "role": "补：让载具与货物进出而不破坏密封。",
+      "origin": "region-environments",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:hab_seal_check",
+      "ids": [
+        "base:hab_seal_check"
+      ],
+      "name": "密封检测器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "2",
+      "role": "补：舱壁被拆或断供时显示失密封位置。",
+      "origin": "region-environments",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:hab_gas_supply",
+      "ids": [
+        "base:hab_gas_supply"
+      ],
+      "name": "供气机",
+      "kind": "block",
+      "class": "structure",
+      "tier": "2",
+      "role": "每分钟每 100 格体积消耗 1 份气源。",
+      "origin": "region-environments",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:hab_gas_tank",
+      "ids": [
+        "base:hab_gas_tank"
+      ],
+      "name": "气源罐",
+      "kind": "block",
+      "class": "structure",
+      "tier": "2",
+      "role": "存放气源。",
+      "origin": "region-environments",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:hab_gas_separator_t{3,4,5}",
+      "ids": [
+        "base:hab_gas_separator_t3",
+        "base:hab_gas_separator_t4",
+        "base:hab_gas_separator_t5"
+      ],
+      "name": "气体分离器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "3–5",
+      "role": "就地从当地流体产出气源。",
+      "origin": "underground-fluids",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:hab_core",
+      "ids": [
+        "base:hab_core"
+      ],
+      "name": "舱室核心",
+      "kind": "block",
+      "class": "structure",
+      "tier": "2",
+      "role": "补：记录体积、气源与密封状态的控制件。",
+      "origin": "region-environments",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:hab_light",
+      "ids": [
+        "base:hab_light"
+      ],
+      "name": "舱内灯",
+      "kind": "block",
+      "class": "structure",
+      "tier": "2",
+      "role": "补：基础照明。",
+      "origin": "region-environments",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "7",
+      "listed_as": "base:hab_pressure_port",
+      "ids": [
+        "base:hab_pressure_port"
+      ],
+      "name": "压力接口",
+      "kind": "block",
+      "class": "structure",
+      "tier": "2",
+      "role": "补：接管道与线缆穿墙而不破坏密封。",
+      "origin": "region-environments",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "8",
+      "listed_as": "base:trial_altar_{1,2,3,4,5,6}",
+      "ids": [
+        "base:trial_altar_1",
+        "base:trial_altar_2",
+        "base:trial_altar_3",
+        "base:trial_altar_4",
+        "base:trial_altar_5",
+        "base:trial_altar_6"
+      ],
+      "name": "试炼台",
+      "kind": "block",
+      "class": "gates",
+      "tier": "3",
+      "role": "每个封印区一座，任意连续 300 秒内交付规定数量物品即解封。",
+      "origin": "gated-realm",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "8",
+      "listed_as": "base:trial_input_port",
+      "ids": [
+        "base:trial_input_port"
+      ],
+      "name": "试炼台输入口",
+      "kind": "block",
+      "class": "gates",
+      "tier": "3",
+      "role": "物流送来或手工放入，窗口为 (t − 300, t]。",
+      "origin": "gated-realm",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "8",
+      "listed_as": "base:trial_progress_panel",
+      "ids": [
+        "base:trial_progress_panel"
+      ],
+      "name": "试炼进度面板",
+      "kind": "block",
+      "class": "gates",
+      "tier": "3",
+      "role": "显示当前窗口内的累计数与还差多少。",
+      "origin": "gated-realm",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "8",
+      "listed_as": "base:offering_altar_{1,2,3,4,5,6}",
+      "ids": [
+        "base:offering_altar_1",
+        "base:offering_altar_2",
+        "base:offering_altar_3",
+        "base:offering_altar_4",
+        "base:offering_altar_5",
+        "base:offering_altar_6"
+      ],
+      "name": "供奉台",
+      "kind": "block",
+      "class": "gates",
+      "tier": "3",
+      "role": "解封后由试炼台转换，交付规定数量换一份当区特产的精炼品。",
+      "origin": "gated-realm",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "8",
+      "listed_as": "base:realm_beacon",
+      "ids": [
+        "base:realm_beacon"
+      ],
+      "name": "秘境入口信标",
+      "kind": "block",
+      "class": "gates",
+      "tier": "3",
+      "role": "补：入口激活后在本土留下的标记，列出已解封区数量。",
+      "origin": "gated-realm",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "8",
+      "listed_as": "base:realm_seal_aura",
+      "ids": [
+        "base:realm_seal_aura"
+      ],
+      "name": "封印标记",
+      "kind": "data",
+      "class": "gates",
+      "tier": "3",
+      "role": "未解封区边缘的提示，不造成伤害。",
+      "origin": "gated-realm",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "8",
+      "listed_as": "base:energy_cluster_{crystal,slag,tundra}",
+      "ids": [
+        "base:energy_cluster_crystal",
+        "base:energy_cluster_slag",
+        "base:energy_cluster_tundra"
+      ],
+      "name": "能量簇",
+      "kind": "block",
+      "class": "machine",
+      "tier": "4",
+      "role": "固定世界方块，容量 C 与恢复速率 r 由数据给出，不永久损坏。",
+      "origin": "frontier-islands",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "8",
+      "listed_as": "base:energy_cluster_tap_t{4,5,6}",
+      "ids": [
+        "base:energy_cluster_tap_t4",
+        "base:energy_cluster_tap_t5",
+        "base:energy_cluster_tap_t6"
+      ],
+      "name": "汲能器",
+      "kind": "block",
+      "class": "machine",
+      "tier": "4–6",
+      "role": "放在能量簇旁以速率 p 向电网输出，p > r 时储能下降，降到 0 后输出 r。",
+      "origin": "frontier-islands",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "8",
+      "listed_as": "base:energy_cluster_gauge",
+      "ids": [
+        "base:energy_cluster_gauge"
+      ],
+      "name": "簇读数仪",
+      "kind": "block",
+      "class": "machine",
+      "tier": "4",
+      "role": "补：显示储能、恢复速率与预计何时降到恢复速率。",
+      "origin": "frontier-islands",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "8",
+      "listed_as": "base:reef_lantern",
+      "ids": [
+        "base:reef_lantern"
+      ],
+      "name": "浮礁信标灯",
+      "kind": "block",
+      "class": "machine",
+      "tier": "4",
+      "role": "补：标出浮礁边界与可搭桥点。",
+      "origin": "frontier-islands",
+      "phase": "first"
+    },
+    {
+      "file": "content",
+      "section": "8",
+      "listed_as": "base:reef_anchor",
+      "ids": [
+        "base:reef_anchor"
+      ],
+      "name": "浮礁锚点",
+      "kind": "block",
+      "class": "machine",
+      "tier": "4",
+      "role": "补：固定建造的锚，避免浮礁漂移带来的坐标误差。",
+      "origin": "frontier-islands",
+      "phase": "first"
+    }
+  ]
+}

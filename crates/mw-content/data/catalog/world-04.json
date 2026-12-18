@@ -1,0 +1,1374 @@
+{
+  "catalog": "world",
+  "batch": 4,
+  "sources": [
+    "docs/design/world/content-added-a.md",
+    "docs/design/world/content-added-b.md",
+    "docs/design/world/content-extra.md"
+  ],
+  "entries": [
+    {
+      "file": "content-added-a",
+      "section": "24",
+      "listed_as": "base:miner_tunnel_t{1,2,3}",
+      "ids": [
+        "base:miner_tunnel_t1",
+        "base:miner_tunnel_t2",
+        "base:miner_tunnel_t3"
+      ],
+      "name": "隧道采矿机",
+      "kind": "block",
+      "class": "machine",
+      "tier": "1–3",
+      "role": "沿设定方向按固定节拍向前掘进一条小隧道，只采矿体与零散矿点，一、二、三级每块 4、2、1 秒；缺电暂停并保留进度。",
+      "origin": "excavation-rig",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-a",
+      "section": "24",
+      "listed_as": "base:miner_tunnel_mount",
+      "ids": [
+        "base:miner_tunnel_mount"
+      ],
+      "name": "采矿机底座",
+      "kind": "block",
+      "class": "machine",
+      "tier": "1",
+      "role": "隧道采矿机的固定件，决定朝向与起点，输出口在此。",
+      "origin": "excavation-rig",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-a",
+      "section": "24",
+      "listed_as": "base:tool_probe_rod",
+      "ids": [
+        "base:tool_probe_rod"
+      ],
+      "name": "探岩杆",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "0",
+      "role": "点击岩块，提示该方向 3 格内有水、空洞或矿体；不写入知识等级，只用于挖隧道时避让。",
+      "origin": "survey-map",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-a",
+      "section": "24",
+      "listed_as": "base:tool_rock_saw_t{1,2,3}",
+      "ids": [
+        "base:tool_rock_saw_t1",
+        "base:tool_rock_saw_t2",
+        "base:tool_rock_saw_t3"
+      ],
+      "name": "岩块切锯",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "1–3",
+      "role": "完整采下整块岩体而不碎成碎石，用于造景；一、二、三级分别能切浅层、中层、深层岩。",
+      "origin": "terrain-generation",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-a",
+      "section": "24",
+      "listed_as": "base:tool_sickle_t{0,1,2}",
+      "ids": [
+        "base:tool_sickle_t0",
+        "base:tool_sickle_t1",
+        "base:tool_sickle_t2"
+      ],
+      "name": "镰刀",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "0–2",
+      "role": "一次割取 3 × 3 范围内的植物特产与芦苇，档位越高越不易损耗；晶簇类特产不受影响。",
+      "origin": "biome-catalog",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-a",
+      "section": "24",
+      "listed_as": "base:biome_compass",
+      "ids": [
+        "base:biome_compass"
+      ],
+      "name": "地貌带罗盘",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "0",
+      "role": "先选一个已见过的地貌带，指针指向最近的该带，找不到时不指向；保底检查失败时给出方向。",
+      "origin": "biome-catalog",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-a",
+      "section": "24",
+      "listed_as": "base:biome_guide",
+      "ids": [
+        "base:biome_guide"
+      ],
+      "name": "地貌带图鉴",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "0",
+      "role": "物品，列出全部地貌带、气候格、特产与已发现状态；未发现的条目只显示气候格。",
+      "origin": "biome-catalog",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-a",
+      "section": "25",
+      "listed_as": "base:survey_waypoint",
+      "ids": [
+        "base:survey_waypoint"
+      ],
+      "name": "勘测路标",
+      "kind": "data",
+      "class": "survey",
+      "tier": "0",
+      "role": "在图层上给矿床、流体田或遗迹放一个路标，再次点击切换显示，路标随图层合并；不改变知识等级。",
+      "origin": "survey-map",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-a",
+      "section": "25",
+      "listed_as": "base:survey_filter_panel",
+      "ids": [
+        "base:survey_filter_panel"
+      ],
+      "name": "图层筛选面板",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "按矿种或流体种类高亮图层，其余淡化，可同时选几种；选择只存在本机界面里，不影响共享。",
+      "origin": "survey-map",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-a",
+      "section": "25",
+      "listed_as": "base:survey_depleted_mark",
+      "ids": [
+        "base:survey_depleted_mark"
+      ],
+      "name": "采空标记",
+      "kind": "data",
+      "class": "survey",
+      "tier": "0",
+      "role": "矿床剩余块数读到 0 时自动在图层上标为已采空并淡化，避免玩家反复赶往同一处；玩家可手动取消。",
+      "origin": "survey-map",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-a",
+      "section": "25",
+      "listed_as": "base:survey_layer_reset",
+      "ids": [
+        "base:survey_layer_reset"
+      ],
+      "name": "图层清除开关",
+      "kind": "data",
+      "class": "survey",
+      "tier": "0",
+      "role": "清除自己的勘测图层并重新开始，需要二次确认；队伍已合并的部分不受影响，且明确提示。",
+      "origin": "survey-map",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-a",
+      "section": "25",
+      "listed_as": "base:ruin_map_item",
+      "ids": [
+        "base:ruin_map_item"
+      ],
+      "name": "遗迹层图",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "0",
+      "role": "读取后显示该遗迹当前层的格局与封门位置，不显示箱内物品；每层各一张，由该层档案附带。",
+      "origin": "deep-ruins",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-a",
+      "section": "25",
+      "listed_as": "base:ruin_hidden_door",
+      "ids": [
+        "base:ruin_hidden_door"
+      ],
+      "name": "遗迹暗门",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "遗迹第 2 层以下墙面里的隐藏短路，外观与遗迹砖相近，用探岩杆点击可发现；纯捷径，不藏独占奖励。",
+      "origin": "deep-ruins",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "26",
+      "listed_as": "base:surface_vent_{near,far,deep}",
+      "ids": [
+        "base:surface_vent_near",
+        "base:surface_vent_far",
+        "base:surface_vent_deep"
+      ],
+      "name": "地表喷口",
+      "kind": "block",
+      "class": "machine",
+      "tier": "1–3",
+      "role": "近、远、深外域地表上的天然喷口，分别喷出卤水、地热水、深外域特有流体；产率固定，不衰减，不致伤。",
+      "origin": "underground-fluids",
+      "phase": "later",
+      "attrs": {
+        "conflict": "cd24"
+      }
+    },
+    {
+      "file": "content-added-b",
+      "section": "26",
+      "listed_as": "base:vent_cap",
+      "ids": [
+        "base:vent_cap"
+      ],
+      "name": "喷口集气罩",
+      "kind": "block",
+      "class": "machine",
+      "tier": "1",
+      "role": "盖在喷口上，把喷出的流体接入管道或便携流体罐；每 10 秒 1 份，不计入流体田的设备编号结算。",
+      "origin": "underground-fluids",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "26",
+      "listed_as": "base:mud",
+      "ids": [
+        "base:mud"
+      ],
+      "name": "泥浆",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "湿地低洼处的地表，行走减速但不致伤也不会困住玩家；挖起得黏土，是黏土的第二个来源。",
+      "origin": "terrain-generation",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "26",
+      "listed_as": "base:stalagmite",
+      "ids": [
+        "base:stalagmite"
+      ],
+      "name": "石笋",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "溶洞地面的石柱，与钟乳石成对，外观，标示洞穴走向。",
+      "origin": "terrain-generation",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "26",
+      "listed_as": "base:hab_shield_field_t{3,4}",
+      "ids": [
+        "base:hab_shield_field_t3",
+        "base:hab_shield_field_t4"
+      ],
+      "name": "屏蔽场发生器",
+      "kind": "block",
+      "class": "machine",
+      "tier": "3–4",
+      "role": "在半径 8、16 格的露天范围内抵消辐照 1 级、2 级，让营地不必整体封成密封舱；耗电，断电时停止并提示。",
+      "origin": "region-environments",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "26",
+      "listed_as": "base:hab_shield_field_pylon",
+      "ids": [
+        "base:hab_shield_field_pylon"
+      ],
+      "name": "屏蔽场立柱",
+      "kind": "block",
+      "class": "machine",
+      "tier": "3",
+      "role": "屏蔽场的边界标示件，每根把范围向外扩 2 格，最多 4 根。",
+      "origin": "region-environments",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "27",
+      "listed_as": "base:reef_core_{crystal,slag,tundra}",
+      "ids": [
+        "base:reef_core_crystal",
+        "base:reef_core_slag",
+        "base:reef_core_tundra"
+      ],
+      "name": "浮礁核心",
+      "kind": "block",
+      "class": "machine",
+      "tier": "4",
+      "role": "每座浮礁的中心方块，决定该礁主题、特产种类与能量簇位置；不可破坏，周围 4 格内不可放置大型设备。",
+      "origin": "frontier-islands",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "27",
+      "listed_as": "base:reef_core_gauge",
+      "ids": [
+        "base:reef_core_gauge"
+      ],
+      "name": "礁核读数仪",
+      "kind": "block",
+      "class": "machine",
+      "tier": "4",
+      "role": "显示所在浮礁的主题、半径、特产与能量簇的容量及恢复速率。",
+      "origin": "frontier-islands",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "27",
+      "listed_as": "base:realm_pedestal",
+      "ids": [
+        "base:realm_pedestal"
+      ],
+      "name": "秘境展示台",
+      "kind": "block",
+      "class": "gates",
+      "tier": "3",
+      "role": "放置各区精炼品或特产采集物的陈列台，显示来源区编号与数量，纯展示。",
+      "origin": "gated-realm",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "27",
+      "listed_as": "base:realm_progress_stele",
+      "ids": [
+        "base:realm_progress_stele"
+      ],
+      "name": "解封进度碑",
+      "kind": "block",
+      "class": "gates",
+      "tier": "3",
+      "role": "立在秘境入口旁，以六枚刻面显示各区已解封与未解封，随解封逐面点亮。",
+      "origin": "gated-realm",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "27",
+      "listed_as": "base:gate_core_crystal",
+      "ids": [
+        "base:gate_core_crystal"
+      ],
+      "name": "门核心晶体",
+      "kind": "item",
+      "class": "gates",
+      "tier": "5",
+      "role": "门框架的必需件，由门格材料与外域特产合成；缺失时框架只显示轮廓。",
+      "origin": "gate-network",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "27",
+      "listed_as": "base:gate_dial_crystal",
+      "ids": [
+        "base:gate_dial_crystal"
+      ],
+      "name": "拨号晶体",
+      "kind": "item",
+      "class": "gates",
+      "tier": "5",
+      "role": "门控制器的必需件，决定可存多少条地址（建议 12 条），升级只增加条数。",
+      "origin": "gate-network",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "27",
+      "listed_as": "base:gate_address_card",
+      "ids": [
+        "base:gate_address_card"
+      ],
+      "name": "地址卡",
+      "kind": "item",
+      "class": "gates",
+      "tier": "5",
+      "role": "记录一个门地址的物品，可复制，交给他人即可写入其地址簿；是否允许在多人游戏中使用见设计篇待确认。",
+      "origin": "gate-network",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "27",
+      "listed_as": "base:gate_signal_port",
+      "ids": [
+        "base:gate_signal_port"
+      ],
+      "name": "门信号口",
+      "kind": "block",
+      "class": "gates",
+      "tier": "5",
+      "role": "输出“通道开启、来电、关闭”三种信号给自动化，不能由它拨号或改规则。",
+      "origin": "gate-network",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "27",
+      "listed_as": "base:gate_base_camo",
+      "ids": [
+        "base:gate_base_camo"
+      ],
+      "name": "门底座伪装件",
+      "kind": "item",
+      "class": "gates",
+      "tier": "5",
+      "role": "底座贴图可替换成任意本类建材，纯外观。",
+      "origin": "gate-network",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "28",
+      "listed_as": "base:plot_sky_panel",
+      "ids": [
+        "base:plot_sky_panel"
+      ],
+      "name": "地块天空面板",
+      "kind": "block",
+      "class": "gates",
+      "tier": "1",
+      "role": "选择地块的天空外观（本土昼空、外域昏空、星空）与星光亮度，只改观感，不改任何设备规则。",
+      "origin": "pocket-plots",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "28",
+      "listed_as": "base:plot_weather_panel",
+      "ids": [
+        "base:plot_weather_panel"
+      ],
+      "name": "地块天气面板",
+      "kind": "block",
+      "class": "gates",
+      "tier": "1",
+      "role": "切换晴、雨、雪三种天气，用来测试对天气敏感的设备；天气不影响地块外。",
+      "origin": "pocket-plots",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "28",
+      "listed_as": "base:plot_center_marker",
+      "ids": [
+        "base:plot_center_marker"
+      ],
+      "name": "地块中心标记",
+      "kind": "block",
+      "class": "gates",
+      "tier": "1",
+      "role": "在地块中心放一个方向标，便于对齐蓝图的朝向与原点。",
+      "origin": "pocket-plots",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "28",
+      "listed_as": "base:plot_layer_editor",
+      "ids": [
+        "base:plot_layer_editor"
+      ],
+      "name": "地层编辑台",
+      "kind": "block",
+      "class": "gates",
+      "tier": "1",
+      "role": "自定义地块的地层顺序与厚度（最多 8 层），只允许本类已登记的基础方块；保存为预设。",
+      "origin": "pocket-plots",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "28",
+      "listed_as": "base:plot_preset_table",
+      "ids": [
+        "base:plot_preset_table"
+      ],
+      "name": "地块预设台",
+      "kind": "block",
+      "class": "gates",
+      "tier": "1",
+      "role": "保存、读取地层与环境的整套预设，预设可随蓝图一起导出。",
+      "origin": "pocket-plots",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "28",
+      "listed_as": "base:plot_void_switch",
+      "ids": [
+        "base:plot_void_switch"
+      ],
+      "name": "空域模式开关",
+      "kind": "block",
+      "class": "gates",
+      "tier": "1",
+      "role": "把地块切成无地表的空域，只留边界，用于测试悬空与轨道类设备。",
+      "origin": "pocket-plots",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "28",
+      "listed_as": "base:plot_door_relink",
+      "ids": [
+        "base:plot_door_relink"
+      ],
+      "name": "地块门重连器",
+      "kind": "item",
+      "class": "gates",
+      "tier": "1",
+      "role": "地块门被拆除后，在新位置重新连回原地块，不会丢失地块内容。",
+      "origin": "pocket-plots",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "29",
+      "listed_as": "base:trophy_world_first_drill",
+      "ids": [
+        "base:trophy_world_first_drill"
+      ],
+      "name": "首台矿根钻机奖杯",
+      "kind": "trigger",
+      "class": "trophy_trigger",
+      "tier": "1",
+      "role": "首次让矿根钻机连续运转 10 分钟。",
+      "origin": "survey-map",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "29",
+      "listed_as": "base:trophy_world_first_rig",
+      "ids": [
+        "base:trophy_world_first_rig"
+      ],
+      "name": "首次平台采掘奖杯",
+      "kind": "trigger",
+      "class": "trophy_trigger",
+      "tier": "2",
+      "role": "首次用采掘平台把一层矿体清空并回填。",
+      "origin": "excavation-rig",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "29",
+      "listed_as": "base:trophy_world_first_pump",
+      "ids": [
+        "base:trophy_world_first_pump"
+      ],
+      "name": "首块流体田奖杯",
+      "kind": "trigger",
+      "class": "trophy_trigger",
+      "tier": "1",
+      "role": "首次从流体田连续抽取满一个衰减周期。",
+      "origin": "underground-fluids",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "29",
+      "listed_as": "base:trophy_world_first_capsule",
+      "ids": [
+        "base:trophy_world_first_capsule"
+      ],
+      "name": "首次远行奖杯",
+      "kind": "trigger",
+      "class": "trophy_trigger",
+      "tier": "2",
+      "role": "首次抵达任意外域并平安返回。",
+      "origin": "region-access",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "29",
+      "listed_as": "base:trophy_world_first_station",
+      "ids": [
+        "base:trophy_world_first_station"
+      ],
+      "name": "首座轨道站奖杯",
+      "kind": "trigger",
+      "class": "trophy_trigger",
+      "tier": "5",
+      "role": "首次让轨道站完成一个航段。",
+      "origin": "mobile-stations",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "29",
+      "listed_as": "base:trophy_world_first_gate",
+      "ids": [
+        "base:trophy_world_first_gate"
+      ],
+      "name": "首次跃迁通行奖杯",
+      "kind": "trigger",
+      "class": "trophy_trigger",
+      "tier": "5",
+      "role": "首次通过两端自建的跃迁门。",
+      "origin": "gate-network",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "29",
+      "listed_as": "base:trophy_world_first_reef",
+      "ids": [
+        "base:trophy_world_first_reef"
+      ],
+      "name": "首次登礁奖杯",
+      "kind": "trigger",
+      "class": "trophy_trigger",
+      "tier": "4",
+      "role": "首次抵达浮礁带并在礁上立起一台设备。",
+      "origin": "frontier-islands",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "29",
+      "listed_as": "base:trophy_world_realm_first",
+      "ids": [
+        "base:trophy_world_realm_first"
+      ],
+      "name": "首个封印区解封奖杯",
+      "kind": "trigger",
+      "class": "trophy_trigger",
+      "tier": "3",
+      "role": "首个封印区的试炼达成。",
+      "origin": "gated-realm",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "29",
+      "listed_as": "base:trophy_world_realm_all",
+      "ids": [
+        "base:trophy_world_realm_all"
+      ],
+      "name": "六区全部解封奖杯",
+      "kind": "trigger",
+      "class": "trophy_trigger",
+      "tier": "3",
+      "role": "六个封印区全部解封，底座显示六个达成时刻。",
+      "origin": "gated-realm",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "29",
+      "listed_as": "base:trophy_world_ruin_deep",
+      "ids": [
+        "base:trophy_world_ruin_deep"
+      ],
+      "name": "深层遗迹奖杯",
+      "kind": "trigger",
+      "class": "trophy_trigger",
+      "tier": "3",
+      "role": "首次打开遗迹第 4 层封门并取出档案。",
+      "origin": "deep-ruins",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "29",
+      "listed_as": "base:trophy_world_first_extractor",
+      "ids": [
+        "base:trophy_world_first_extractor"
+      ],
+      "name": "首次远程萃取奖杯",
+      "kind": "trigger",
+      "class": "trophy_trigger",
+      "tier": "6",
+      "role": "萃取塔首次完成一次产出并入库。",
+      "origin": "remote-extractor",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "29",
+      "listed_as": "base:trophy_world_first_lift",
+      "ids": [
+        "base:trophy_world_first_lift"
+      ],
+      "name": "首次升降塔采集奖杯",
+      "kind": "trigger",
+      "class": "trophy_trigger",
+      "tier": "7",
+      "role": "升降塔首次完成一趟往返并带回矿块。",
+      "origin": "orbital-mining",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "30",
+      "listed_as": "base:crag_rock",
+      "ids": [
+        "base:crag_rock"
+      ],
+      "name": "峭岩",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "崖壁与峡谷壁的外观岩层，与岩块并列，挖起得岩块；让崖面层次分明。",
+      "origin": "terrain-generation",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "30",
+      "listed_as": "base:hardpan",
+      "ids": [
+        "base:hardpan"
+      ],
+      "name": "硬土层",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "干草原与赤砂带地表下的板结土层，挖掘较慢，破碎得泥土。",
+      "origin": "biome-catalog",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "30",
+      "listed_as": "base:flora_{cattail,kelp,leaf_pile}",
+      "ids": [
+        "base:flora_cattail",
+        "base:flora_kelp",
+        "base:flora_leaf_pile"
+      ],
+      "name": "水岸与林地植被",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "香蒲、水下藻与落叶堆三种纯外观植被，分别指示浅水河岸、深水与成熟林地。",
+      "origin": "terrain-generation",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "30",
+      "listed_as": "base:landmark_{boulder,spire,arch}",
+      "ids": [
+        "base:landmark_boulder",
+        "base:landmark_spire",
+        "base:landmark_arch"
+      ],
+      "name": "地标岩",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "巨石、石针、石拱三种大型自然地标，生成在台地与峡谷，不可开采，供玩家远眺时辨认方位。",
+      "origin": "terrain-generation",
+      "phase": "later"
+    },
+    {
+      "file": "content-added-b",
+      "section": "30",
+      "listed_as": "base:cave_crystal",
+      "ids": [
+        "base:cave_crystal"
+      ],
+      "name": "洞晶",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "1",
+      "role": "溶洞内壁的发光晶体，可采集后当作微光照明，不进配方。",
+      "origin": "terrain-generation",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "14",
+      "listed_as": "base:slag_pool",
+      "ids": [
+        "base:slag_pool"
+      ],
+      "name": "熔渣池",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "2",
+      "role": "远外域熔渣地貌的外观流体，不致伤，只阻挡放置与通行，可作热工原料的取样点。",
+      "origin": "region-environments",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "14",
+      "listed_as": "base:cave_moss",
+      "ids": [
+        "base:cave_moss"
+      ],
+      "name": "洞苔",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "溶洞内壁的发光苔，给地下探索提供微弱照明。",
+      "origin": "terrain-generation",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "14",
+      "listed_as": "base:glow_mushroom",
+      "ids": [
+        "base:glow_mushroom"
+      ],
+      "name": "发光菇",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "溶洞地面的小型光源，可采集带走当作应急照明。",
+      "origin": "terrain-generation",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "14",
+      "listed_as": "base:stalactite",
+      "ids": [
+        "base:stalactite"
+      ],
+      "name": "钟乳石",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "溶洞顶部与底部的石柱，外观，标示洞穴走向。",
+      "origin": "terrain-generation",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "14",
+      "listed_as": "base:stone_banded",
+      "ids": [
+        "base:stone_banded"
+      ],
+      "name": "条带岩",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "中层岩层的外观变种，让深度带肉眼可辨，辅助判断露头所在层。",
+      "origin": "terrain-generation",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "14",
+      "listed_as": "base:sapling_{oak,birch,pine,steam}",
+      "ids": [
+        "base:sapling_oak",
+        "base:sapling_birch",
+        "base:sapling_pine",
+        "base:sapling_steam"
+      ],
+      "name": "树苗",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "与 `base:log` 及三种地貌带原木对应的树苗，让木材可再生，起步区不依赖天然林。",
+      "origin": "biome-catalog",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "14",
+      "listed_as": "base:flora_{meadow,heath,marsh,dune,frost,steam}",
+      "ids": [
+        "base:flora_meadow",
+        "base:flora_heath",
+        "base:flora_marsh",
+        "base:flora_dune",
+        "base:flora_frost",
+        "base:flora_steam"
+      ],
+      "name": "地貌带植物",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "六类地貌带各一种小型植物，纯外观，帮玩家从地表认出地貌带。",
+      "origin": "biome-catalog",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "14",
+      "listed_as": "base:flora_water_{lily,weed}",
+      "ids": [
+        "base:flora_water_lily",
+        "base:flora_water_weed"
+      ],
+      "name": "水生植物",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "0",
+      "role": "浅水睡莲与水草，指示水深与水源，纯外观。",
+      "origin": "terrain-generation",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "14",
+      "listed_as": "base:region_surface_{near_spore,near_rime,far_ash,far_slag,deep_glow}",
+      "ids": [
+        "base:region_surface_near_spore",
+        "base:region_surface_near_rime",
+        "base:region_surface_far_ash",
+        "base:region_surface_far_slag",
+        "base:region_surface_deep_glow"
+      ],
+      "name": "外域地貌带地表",
+      "kind": "block",
+      "class": "terrain",
+      "tier": "1",
+      "role": "五个外域地貌带的地表方块，与对应特产成对出现，近外域、远外域、深外域分别为档位 1、2、3。",
+      "origin": "region-ore-tables",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "15",
+      "listed_as": "base:survey_progress_panel",
+      "ids": [
+        "base:survey_progress_panel"
+      ],
+      "name": "勘测进度面板",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "显示各区域已勘测矿床数与下一级远行舱图纸还差几处，勘测进度解锁图纸的反馈入口。",
+      "origin": "region-access",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "15",
+      "listed_as": "base:fluid_probe_t{1,2,3}",
+      "ids": [
+        "base:fluid_probe_t1",
+        "base:fluid_probe_t2",
+        "base:fluid_probe_t3"
+      ],
+      "name": "流体田探测器",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "1–3",
+      "role": "范围 48、96、160 格；一级显示田的位置与种类，二级显示储量比例，三级显示初始储量与基础产率，读数写入勘测图层。",
+      "origin": "underground-fluids",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "15",
+      "listed_as": "base:ruin_compass",
+      "ids": [
+        "base:ruin_compass"
+      ],
+      "name": "遗迹罗盘",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "0",
+      "role": "指向 256 格内最近的塔基残标，找不到时不指向，只给方向不给层数。",
+      "origin": "deep-ruins",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "15",
+      "listed_as": "base:outcrop_{titanium,tungsten,iridium,reef_crystal,reef_slag}",
+      "ids": [
+        "base:outcrop_titanium",
+        "base:outcrop_tungsten",
+        "base:outcrop_iridium",
+        "base:outcrop_reef_crystal",
+        "base:outcrop_reef_slag"
+      ],
+      "name": "外域露头",
+      "kind": "block",
+      "class": "machine",
+      "tier": "1",
+      "role": "外域特产矿床的地表提示方块，让外域首次勘测同样从看见露头开始，档位 1 至 4。",
+      "origin": "survey-map",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "15",
+      "listed_as": "base:drill_power_port",
+      "ids": [
+        "base:drill_power_port"
+      ],
+      "name": "钻机能量口",
+      "kind": "block",
+      "class": "machine",
+      "tier": "1",
+      "role": "钻机接电的端口，设备越高级能量口等级越高，缺电时暂停并保留进度。",
+      "origin": "ore",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "15",
+      "listed_as": "base:rig_power_port",
+      "ids": [
+        "base:rig_power_port"
+      ],
+      "name": "平台能量口",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2",
+      "role": "采掘平台接电，缺电时当前块进度保留，来电后继续。",
+      "origin": "excavation-rig",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "15",
+      "listed_as": "base:extractor_status_panel",
+      "ids": [
+        "base:extractor_status_panel"
+      ],
+      "name": "萃取塔状态面板",
+      "kind": "block",
+      "class": "machine",
+      "tier": "6",
+      "role": "列出已计入的矿床类型、各成分权重、介质剩余份数，未计入的类型提示缺什么勘测等级。",
+      "origin": "remote-extractor",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "15",
+      "listed_as": "base:ruin_archive_far",
+      "ids": [
+        "base:ruin_archive_far"
+      ],
+      "name": "远域遗迹档案",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "第 3 层产出，读取后标出 1,024 至 2,048 格内 3 个矿床的位置与主矿。",
+      "origin": "deep-ruins",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "15",
+      "listed_as": "base:ruin_archive_deep",
+      "ids": [
+        "base:ruin_archive_deep"
+      ],
+      "name": "深层遗迹档案",
+      "kind": "block",
+      "class": "machine",
+      "tier": "0",
+      "role": "第 4 层产出，读取后把 1 个矿床直接升到知识等级 2（完整成分）。",
+      "origin": "deep-ruins",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "16",
+      "listed_as": "base:capsule_console",
+      "ids": [
+        "base:capsule_console"
+      ],
+      "name": "远行控制台",
+      "kind": "block",
+      "class": "machine",
+      "tier": "2",
+      "role": "选择目的区域与信标，出发前显示往返燃料、载货份数与是否缺燃料返程。",
+      "origin": "region-access",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "16",
+      "listed_as": "base:cargo_fuel_port",
+      "ids": [
+        "base:cargo_fuel_port"
+      ],
+      "name": "货运发射台燃料口",
+      "kind": "block",
+      "class": "machine",
+      "tier": "4",
+      "role": "货运发射台的燃料入口，缺燃料时该批货物不发射并提示缺多少。",
+      "origin": "region-access",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "16",
+      "listed_as": "base:station_nav_console",
+      "ids": [
+        "base:station_nav_console"
+      ],
+      "name": "轨道站航行台",
+      "kind": "block",
+      "class": "machine",
+      "tier": "5",
+      "role": "选择目标轨道位置，显示质量、总推力、每航段时间与燃料。",
+      "origin": "mobile-stations",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "16",
+      "listed_as": "base:station_permission_panel",
+      "ids": [
+        "base:station_permission_panel"
+      ],
+      "name": "停靠权限面板",
+      "kind": "block",
+      "class": "machine",
+      "tier": "5",
+      "role": "设定谁能向轨道站发货或停靠：所有人、名单内、仅所有者，多人游戏中保护站内设施。",
+      "origin": "mobile-stations",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "16",
+      "listed_as": "base:station_window",
+      "ids": [
+        "base:station_window"
+      ],
+      "name": "站窗",
+      "kind": "block",
+      "class": "machine",
+      "tier": "5",
+      "role": "透光的站体方块，计 1 点质量，外观。",
+      "origin": "mobile-stations",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "16",
+      "listed_as": "base:gate_access_panel",
+      "ids": [
+        "base:gate_access_panel"
+      ],
+      "name": "门禁面板",
+      "kind": "block",
+      "class": "gates",
+      "tier": "5",
+      "role": "被叫端设定允许哪些地址来电，不在名单内的拨号被拒绝且主叫端不扣能量。",
+      "origin": "gate-network",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "17",
+      "listed_as": "base:env_scanner",
+      "ids": [
+        "base:env_scanner"
+      ],
+      "name": "环境读数仪",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "2",
+      "role": "手持，显示当前区域的温度带、气压与辐照，并算出当前装备的未防护等级。",
+      "origin": "region-environments",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "17",
+      "listed_as": "base:suit_headlamp",
+      "ids": [
+        "base:suit_headlamp"
+      ],
+      "name": "面罩灯",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "2",
+      "role": "防护服的照明件，用于无光照的外域与深层溶洞，不占额度。",
+      "origin": "region-environments",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "18",
+      "listed_as": "base:realm_activator",
+      "ids": [
+        "base:realm_activator"
+      ],
+      "name": "入口激活件",
+      "kind": "block",
+      "class": "gates",
+      "tier": "3",
+      "role": "放进秘境入口核心的一次性激活材料，由能级 3 配方制作，消耗后入口永久开启。",
+      "origin": "gated-realm",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "18",
+      "listed_as": "base:realm_map",
+      "ids": [
+        "base:realm_map"
+      ],
+      "name": "秘境进度图",
+      "kind": "item",
+      "class": "gates",
+      "tier": "3",
+      "role": "物品，显示六个封印区的位置、解封状态与各区试炼要求。",
+      "origin": "gated-realm",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "18",
+      "listed_as": "base:realm_trophy_{1,2,3,4,5,6}",
+      "ids": [
+        "base:realm_trophy_1",
+        "base:realm_trophy_2",
+        "base:realm_trophy_3",
+        "base:realm_trophy_4",
+        "base:realm_trophy_5",
+        "base:realm_trophy_6"
+      ],
+      "name": "解封纪念台",
+      "kind": "item",
+      "class": "gates",
+      "tier": "3",
+      "role": "解封当刻出现在入口旁的外观台座，刻有解封时刻与达成的 300 秒累计量。",
+      "origin": "gated-realm",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "18",
+      "listed_as": "base:trial_record_panel",
+      "ids": [
+        "base:trial_record_panel"
+      ],
+      "name": "试炼纪录面板",
+      "kind": "block",
+      "class": "gates",
+      "tier": "3",
+      "role": "显示该区历史最高的 300 秒窗口累计量，给玩家“把产线做得更稳”的目标。",
+      "origin": "gated-realm",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "19",
+      "listed_as": "base:plot_layer_{stone,dirt,sand,water}",
+      "ids": [
+        "base:plot_layer_stone",
+        "base:plot_layer_dirt",
+        "base:plot_layer_sand",
+        "base:plot_layer_water"
+      ],
+      "name": "地块地层预设",
+      "kind": "block",
+      "class": "gates",
+      "tier": "1",
+      "role": "首次进入时可选的平地层材质，对应岩石、泥土、沙与浅水四种，便于测试对地表有要求的设备。",
+      "origin": "pocket-plots",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "19",
+      "listed_as": "base:plot_reset_switch",
+      "ids": [
+        "base:plot_reset_switch"
+      ],
+      "name": "地块重置开关",
+      "kind": "block",
+      "class": "gates",
+      "tier": "1",
+      "role": "清空地块内的设备并重新选择地层，不影响主世界与蓝图。",
+      "origin": "pocket-plots",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "20",
+      "listed_as": "base:item_specialty_{near_spore,near_rime,far_ash,far_slag,deep_glow,reef_crystal,reef_slag,reef_tundra}",
+      "ids": [
+        "base:item_specialty_near_spore",
+        "base:item_specialty_near_rime",
+        "base:item_specialty_far_ash",
+        "base:item_specialty_far_slag",
+        "base:item_specialty_deep_glow",
+        "base:item_specialty_reef_crystal",
+        "base:item_specialty_reef_slag",
+        "base:item_specialty_reef_tundra"
+      ],
+      "name": "外域特产采集物",
+      "kind": "item",
+      "class": "resource",
+      "tier": "1",
+      "role": "八种外域特产方块对应的采集物，进配方时的实际物品，档位 1 至 4。",
+      "origin": "region-ore-tables",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "20",
+      "listed_as": "base:item_specialty_realm_{1,2,3,4,5,6}",
+      "ids": [
+        "base:item_specialty_realm_1",
+        "base:item_specialty_realm_2",
+        "base:item_specialty_realm_3",
+        "base:item_specialty_realm_4",
+        "base:item_specialty_realm_5",
+        "base:item_specialty_realm_6"
+      ],
+      "name": "封印区特产采集物",
+      "kind": "item",
+      "class": "gates",
+      "tier": "3",
+      "role": "六个封印区特产的采集物，供各自的材料配方使用。",
+      "origin": "gated-realm",
+      "phase": "later"
+    },
+    {
+      "file": "content-extra",
+      "section": "21",
+      "listed_as": "base:vehicle_rover_t{2,3}",
+      "ids": [
+        "base:vehicle_rover_t2",
+        "base:vehicle_rover_t3"
+      ],
+      "name": "外域探索车",
+      "kind": "item",
+      "class": "equipment",
+      "tier": "2–3",
+      "role": "近外域与远外域的地面载具，自带小型货箱；密封舱内可停放，不受环境额度外的限制，无坠落惩罚。",
+      "origin": "region-access",
+      "phase": "later"
+    }
+  ]
+}
