@@ -1,0 +1,13 @@
+{
+ "materials": [
+  {"key": "wood", "name": "木", "tier": 0, "hardness": 0, "efficiency": 2, "durability": 60, "handle": 100, "binding": 0, "traits": []},
+  {"key": "flint", "name": "燧石", "tier": 1, "hardness": 1, "efficiency": 4, "durability": 120, "handle": null, "binding": 0, "traits": ["sharp"]},
+  {"key": "bone", "name": "骨", "tier": 1, "hardness": 1, "efficiency": 3, "durability": 100, "handle": 90, "binding": 0, "traits": ["light"]},
+  {"key": "bronze", "name": "青铜", "tier": 2, "hardness": 2, "efficiency": 6, "durability": 400, "handle": 120, "binding": 50, "traits": ["conductive"]},
+  {"key": "iron", "name": "铁", "tier": 2, "hardness": 2, "efficiency": 5, "durability": 350, "handle": 115, "binding": 40, "traits": []},
+  {"key": "steel", "name": "钢", "tier": 3, "hardness": 3, "efficiency": 7, "durability": 800, "handle": 150, "binding": 100, "traits": ["tough"]},
+  {"key": "nickel_steel", "name": "镍钢", "tier": 3, "hardness": 3, "efficiency": 6, "durability": 950, "handle": 150, "binding": 110, "traits": ["sharp"]},
+  {"key": "titanium", "name": "钛", "tier": 4, "hardness": 4, "efficiency": 9, "durability": 1100, "handle": 170, "binding": 150, "traits": ["self_heal"]},
+  {"key": "tungsten", "name": "钨", "tier": 5, "hardness": 4, "efficiency": 8, "durability": 1800, "handle": 180, "binding": 200, "traits": ["tough"]}
+ ]
+}

@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/mw-core", "crates/mw-logistics", "crates/mw-vault", "crates/mw-vault-site", "crates/mw-telemetry", "crates/mw-power", "crates/mw-machine", "crates/mw-content", "crates/mw-industry", "crates/mw-factory", "crates/mw-world", "crates/mw-worldgen", "crates/mw-save", "crates/mw-fluidfield", "crates/mw-items", "crates/mw-ui", "crates/mw-machine-ui", "crates/mw-structure", "apps/mw-simulator", "apps/mw-mcp", "apps/mw-demo"]
+members = ["crates/mw-core", "crates/mw-logistics", "crates/mw-vault", "crates/mw-vault-site", "crates/mw-telemetry", "crates/mw-power", "crates/mw-machine", "crates/mw-content", "crates/mw-industry", "crates/mw-factory", "crates/mw-world", "crates/mw-worldgen", "crates/mw-save", "crates/mw-fluidfield", "crates/mw-items", "crates/mw-gear", "crates/mw-ui", "crates/mw-machine-ui", "crates/mw-structure", "apps/mw-simulator", "apps/mw-mcp", "apps/mw-demo"]
 resolver = "2"
 
 [workspace.package]
@@ -18,6 +18,7 @@ mw-content = { path = "crates/mw-content" }
 mw-industry = { path = "crates/mw-industry" }
 mw-factory = { path = "crates/mw-factory" }
 mw-items = { path = "crates/mw-items" }
+mw-gear = { path = "crates/mw-gear" }
 mw-ui = { path = "crates/mw-ui" }
 mw-machine-ui = { path = "crates/mw-machine-ui" }
 mw-world = { path = "crates/mw-world" }

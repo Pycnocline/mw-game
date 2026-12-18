@@ -57,6 +57,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-gear"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-industry"
 version = "0.2.0"
 dependencies = [

@@ -1,0 +1,21 @@
+//! 组装工具的无图形核心：材料、部件、性能公式、损坏与修复、浇铸记账。
+//!
+//! 设计见 `docs/design/tools/modular-tools.md`。本包不依赖任何其他项目模块：
+//! 物品系统、界面和客户端通过本包的公开类型读写工具，存档只用 [`ToolState::to_bytes`]
+//! 产生的字节（放进物品附加数据的 `gear.tool` 键）。
+
+pub mod cast;
+pub mod material;
+pub mod tool;
+
+pub use cast::{Pool, UNITS_PER_PART_UNIT};
+pub use material::{Material, MaterialError, MaterialTable};
+pub use tool::{break_time_ms, Part, Shape, Stats, ToolParts, ToolState};
+
+/// 随包提供的材料表。
+pub const MATERIALS_JSON: &str = include_str!("../data/materials.json");
+
+/// 读取随包材料表。
+pub fn builtin() -> Result<MaterialTable, MaterialError> {
+    MaterialTable::from_json(MATERIALS_JSON)
+}
