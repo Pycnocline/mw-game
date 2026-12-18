@@ -68,7 +68,7 @@ impl Default for PlayerConfig {
             ground_accel: 55.0,
             ground_friction: 60.0,
             air_accel: 14.0,
-            air_drag: 0.8,
+            air_drag: 4.0,
             gravity: 32.0,
             terminal_speed: 55.0,
             jump_speed: 9.0,

@@ -27,6 +27,7 @@ mw-factory = { path = "../crates/mw-factory" }
 serde = { version = "1", features = ["derive"] }
 serde_json.workspace = true
 glam.workspace = true
+mw-player = { path = "player" }
 
 [profile.release]
 strip = true

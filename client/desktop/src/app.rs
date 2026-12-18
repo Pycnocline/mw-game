@@ -256,9 +256,7 @@ impl ApplicationHandler for App {
         if let Some(game) = &mut self.game {
             if let DeviceEvent::MouseMotion { delta: (x, y) } = event {
                 if game.session.locked {
-                    let world = &mut game.session.world;
-                    world.yaw += x as f32 * 0.0025;
-                    world.pitch = (world.pitch - y as f32 * 0.0025).clamp(-1.54, 1.54);
+                    game.session.world.look(x as f32, y as f32);
                 }
             }
         }

@@ -34,7 +34,7 @@ PACKAGES = {
         "anyhow", "aws-lc-rs", "quinn", "rcgen", "rustls", "tempfile", "tokio",
         "tokio-rustls", "webpki-roots",
     }),
-    "mw-scene": ("client", {"mw-factory", "glam", "serde", "serde_json"}),
+    "mw-scene": ("client", {"mw-factory", "mw-player", "glam", "serde", "serde_json"}),
     "mw-player": ("client/player", {"glam", "mw-world"}),
     "mw-graphics": ("client/graphics", {
         "mw-scene", "wgpu", "egui-wgpu", "egui", "bytemuck", "glam", "pollster", "png",
@@ -45,7 +45,7 @@ PACKAGES = {
 }
 TEST_ONLY = {"mw-factory": {"mw-industry"}}
 CLIENT_RUNTIME = {"mw-graphics", "mw-desktop"}
-CLIENT_ONLY = CLIENT_RUNTIME | {"mw-scene", "mw-player", "wgpu", "egui", "winit", "ash", "metal", "naga"}
+CLIENT_ONLY = CLIENT_RUNTIME | {"mw-scene", "wgpu", "egui", "winit", "ash", "metal", "naga"}
 
 
 def source_errors(path, data):

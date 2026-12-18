@@ -57,8 +57,8 @@ impl World {
         if world.view()["links"] != world.links {
             return Err("存档中的连接状态与方块布局不符".into());
         }
-        world.eye = Vec3::from_array(save.eye);
-        if world.collides(world.eye)
+        world.place_eye(Vec3::from_array(save.eye));
+        if world.body_collides()
             || !save.yaw.is_finite()
             || !save.pitch.is_finite()
             || save.pitch.abs() > std::f32::consts::FRAC_PI_2

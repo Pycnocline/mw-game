@@ -4,7 +4,7 @@ use serde_json::{json, Value};
 fn simulate(world: &mut World, input: Motion, steps: u32) {
     for _ in 0..steps {
         world.step(input, 1.0 / 120.0);
-        assert!(!world.collides(world.eye));
+        assert!(!world.body_collides());
     }
 }
 
@@ -163,7 +163,7 @@ fn build_range_player_clearance_and_respawn() {
     w.undo().unwrap();
     w.blocks.insert([1, 0, 6], Block::Plate);
     w.home();
-    assert!((w.eye.y - 2.72).abs() < 0.001);
+    assert!((w.eye.y - 2.62).abs() < 0.001);
     w.eye.y = 10.0;
     w.pitch = -std::f32::consts::FRAC_PI_2;
     assert!(w.target().is_none());
@@ -199,11 +199,12 @@ fn walking_sprinting_collision_jump_and_flight() {
             jump: true,
             ..forward
         },
-        65,
+        30,
     );
-    assert!(w.eye.y > 2.72 && w.eye.z < 1.0);
-    simulate(&mut w, Motion::default(), 60);
-    assert!((w.eye.y - 2.72).abs() < 0.001);
+    assert!(w.eye.y > 2.62 && w.eye.z < 1.3);
+    simulate(&mut w, Motion::default(), 90);
+    assert!(w.eye.z > 0.5 && w.eye.z < 1.1);
+    assert!((w.eye.y - 2.62).abs() < 0.001);
     w.flying = true;
     simulate(
         &mut w,
@@ -213,7 +214,7 @@ fn walking_sprinting_collision_jump_and_flight() {
         },
         60,
     );
-    assert!((w.eye.y - 5.22).abs() < 0.001);
+    assert!((w.eye.y - 5.12).abs() < 0.001);
     simulate(
         &mut w,
         Motion {
@@ -222,7 +223,7 @@ fn walking_sprinting_collision_jump_and_flight() {
         },
         120,
     );
-    assert!((w.eye.y - 2.72).abs() < 0.001);
+    assert!((w.eye.y - 2.62).abs() < 0.001);
 }
 
 #[test]
@@ -243,7 +244,7 @@ fn sneak_stops_at_the_edge_until_released() {
         240,
     );
     assert!((5.7..5.75).contains(&w.eye.z));
-    assert_eq!(w.eye.y, 1.72);
+    assert_eq!(w.eye.y, 1.27);
     simulate(&mut w, forward, 30);
     assert!(w.eye.y < 1.6);
 }
