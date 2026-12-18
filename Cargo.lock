@@ -109,6 +109,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-magic"
+version = "0.2.0"
+dependencies = [
+ "mw-power",
+]
+
+[[package]]
 name = "mw-mcp"
 version = "0.2.0"
 dependencies = [
