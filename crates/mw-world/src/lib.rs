@@ -18,6 +18,7 @@ pub mod fluid_sim;
 pub mod greedy;
 pub mod light;
 pub mod loader;
+pub mod machine_blocks;
 pub mod mesh;
 pub mod shape_mesh;
 pub mod special;
@@ -33,6 +34,7 @@ pub use fluid_sim::FluidSim;
 pub use greedy::GreedyMesher;
 pub use light::{FloodLight, LightEngine};
 pub use loader::{ChunkLoader, ChunkSource, LoadPlan};
+pub use machine_blocks::{machine_block_names, register_machine_blocks};
 pub use mesh::{
     ChunkMesh, ChunkMesher, FaceCullMesher, MeshData, Vertex, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE,
     FLAG_WAVING,

@@ -1,0 +1,63 @@
+use mw_world::{machine_block_names, register_machine_blocks, BlockDef, BlockRegistry, Registry};
+
+#[test]
+fn every_name_is_a_pack_block() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../assets/packs/default/blocks.json"
+    );
+    let pack = std::fs::read_to_string(path).unwrap();
+    // The crusher and battery pack entries arrive with the first-tier content
+    // change; drop them from this list once it is merged.
+    let later = ["base:crusher", "base:battery"];
+    let missing: Vec<_> = machine_block_names()
+        .filter(|n| !later.contains(&n.as_ref()) && !n.contains("_t"))
+        .filter(|n| !pack.contains(&format!("\"{n}\"")))
+        .collect();
+    assert!(missing.is_empty(), "not in the pack: {missing:?}");
+}
+
+#[test]
+fn machines_are_usable_and_slots_never_collide_with_terrain() {
+    let mut reg = Registry::new();
+    // A stand-in terrain block already holding slots 1 to 3.
+    let mut stone = BlockDef::solid("base:stone", 1);
+    stone.textures = [1, 1, 2, 3, 1, 1];
+    reg.register(stone).unwrap();
+    let ids = register_machine_blocks(&mut reg).unwrap();
+    assert!(
+        register_machine_blocks(&mut reg).is_err(),
+        "names are unique"
+    );
+    for name in [
+        "generator",
+        "press",
+        "crusher",
+        "assembler",
+        "warehouse",
+        "battery",
+        "chest",
+    ] {
+        assert!(
+            reg.is_usable(reg.lookup(&format!("base:{name}")).unwrap()),
+            "{name}"
+        );
+    }
+    assert!(!reg.is_usable(reg.lookup("base:planks").unwrap()));
+    assert!(!reg.is_opaque(reg.lookup("base:cable").unwrap()));
+    assert!(!reg.is_solid(reg.lookup("base:torch").unwrap()));
+    let g = reg
+        .def(reg.lookup("base:generator").unwrap())
+        .unwrap()
+        .textures;
+    assert!(
+        g[4] != g[0] && g[2] != g[0] && g[4] != g[2],
+        "front, side and top differ"
+    );
+    for id in ids {
+        assert!(
+            reg.def(id).unwrap().textures.iter().all(|t| *t > 3),
+            "slot reused"
+        );
+    }
+}

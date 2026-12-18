@@ -16,7 +16,7 @@ mod power_blocks;
 mod recipe;
 mod view;
 
-pub use cables::{CableKind, CableMap, Network};
+pub use cables::{CableKind, CableMap, Network, TIER_CAPACITY};
 pub use entities::{BlockEntities, Dropped, MachineKind};
 pub use factory::Factory;
 pub use inventory::Inventory;

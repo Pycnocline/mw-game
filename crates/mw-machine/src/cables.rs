@@ -26,7 +26,33 @@ pub struct CableMap {
     cables: BTreeMap<BlockPos, CableKind>,
 }
 
+/// Capacity of a single cable per tier, in units/s. Tiers 1, 2, 3 and 5 follow the
+/// transmission design table; the others are interpolated on the same curve.
+pub const TIER_CAPACITY: [Power; 8] = [20, 60, 240, 900, 3_000, 9_000, 27_000, 81_000];
+
 impl CableMap {
+    /// Registers `base:cable` (tier 0) and `base:cable_t0` to `base:cable_t7` for
+    /// every name the registry knows. Returns how many blocks were registered.
+    pub fn register_tiers(&mut self, reg: &dyn mw_world::BlockRegistry) -> usize {
+        let mut n = 0;
+        let names = std::iter::once(("base:cable".to_string(), 0u8))
+            .chain((0..=7u8).map(|t| (format!("base:cable_t{t}"), t)));
+        for (name, tier) in names {
+            if let Some(id) = reg.lookup(&name) {
+                let capacity = TIER_CAPACITY[usize::from(tier)];
+                self.register(
+                    id,
+                    CableKind {
+                        rated_tier: tier,
+                        capacity,
+                    },
+                );
+                n += 1;
+            }
+        }
+        n
+    }
+
     pub fn register(&mut self, block: BlockId, kind: CableKind) {
         self.kinds.insert(block, kind);
     }

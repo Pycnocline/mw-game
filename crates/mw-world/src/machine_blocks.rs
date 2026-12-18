@@ -1,0 +1,93 @@
+//! Registry entries for the non-terrain blocks of the default pack: machines,
+//! connectors and furniture. Names match `assets/packs/default/blocks.json`, so the
+//! renderer finds each block's look by name. Texture slots are logical numbers,
+//! one per distinct face look.
+
+use crate::block::{BlockDef, BlockId, BlockRegistry, Registry};
+
+/// Slots a block needs: `Cube` one, `Capped` side and top, `Faced` side, front and top.
+#[derive(Clone, Copy)]
+enum Look {
+    Cube,
+    Capped,
+    Faced,
+}
+
+struct Spec {
+    name: &'static str,
+    look: Look,
+    solid: bool,
+    opaque: bool,
+    usable: bool,
+}
+
+const fn spec(name: &'static str, look: Look, solid: bool, opaque: bool, usable: bool) -> Spec {
+    Spec {
+        name,
+        look,
+        solid,
+        opaque,
+        usable,
+    }
+}
+
+const BLOCKS: &[Spec] = &[
+    spec("planks", Look::Cube, true, true, false),
+    spec("panel", Look::Cube, true, true, false),
+    spec("glass", Look::Cube, true, false, false),
+    spec("torch", Look::Cube, false, false, false),
+    // Thin connectors: selectable and solid to the player, never hiding neighbours.
+    spec("wire", Look::Cube, true, false, false),
+    spec("cable", Look::Cube, true, false, false),
+    // Tiered cables share the plain cable's look until the pack gives them their own.
+    spec("cable_t1", Look::Cube, true, false, false),
+    spec("cable_t2", Look::Cube, true, false, false),
+    spec("cable_t3", Look::Cube, true, false, false),
+    spec("cable_t4", Look::Cube, true, false, false),
+    spec("cable_t5", Look::Cube, true, false, false),
+    spec("cable_t6", Look::Cube, true, false, false),
+    spec("cable_t7", Look::Cube, true, false, false),
+    spec("pipe", Look::Cube, true, false, false),
+    spec("fluid_pipe", Look::Cube, true, false, false),
+    spec("workbench", Look::Capped, true, true, true),
+    spec("furnace", Look::Faced, true, true, true),
+    spec("chest", Look::Faced, true, true, true),
+    spec("generator", Look::Faced, true, true, true),
+    spec("press", Look::Faced, true, true, true),
+    spec("crusher", Look::Faced, true, true, true),
+    spec("assembler", Look::Faced, true, true, true),
+    spec("warehouse", Look::Faced, true, true, true),
+    spec("tank", Look::Capped, true, true, true),
+    spec("battery", Look::Capped, true, true, true),
+];
+
+/// Names registered by [`register_machine_blocks`], in order.
+pub fn machine_block_names() -> impl Iterator<Item = String> {
+    BLOCKS.iter().map(|s| format!("base:{}", s.name))
+}
+
+fn next_slot(reg: &Registry) -> u16 {
+    let all = (0..reg.len()).filter_map(|i| reg.def(BlockId(i as u16)));
+    all.flat_map(|d| d.textures).max().map_or(1, |t| t + 1)
+}
+
+/// Register the machine, connector and furniture blocks. Call after the terrain
+/// palette so slots continue where it stopped. Fails on a duplicate name.
+pub fn register_machine_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, String> {
+    let mut slot = next_slot(reg);
+    let mut ids = Vec::new();
+    for s in BLOCKS {
+        // Order is +x, -x, +y, -y, +z, -z, and the front looks along +z.
+        let (textures, used) = match s.look {
+            Look::Cube => ([slot; 6], 1),
+            Look::Capped => ([slot, slot, slot + 1, slot + 1, slot, slot], 2),
+            Look::Faced => ([slot, slot, slot + 2, slot + 2, slot + 1, slot], 3),
+        };
+        let mut def = BlockDef::solid(&format!("base:{}", s.name), slot);
+        def.textures = textures;
+        (def.solid, def.opaque, def.usable) = (s.solid, s.opaque, s.usable);
+        ids.push(reg.register(def)?);
+        slot += used;
+    }
+    Ok(ids)
+}
