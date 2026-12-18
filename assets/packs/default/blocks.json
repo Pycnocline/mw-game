@@ -827,11 +827,23 @@
       "model": "faces",
       "render": "cutout"
     },
+    "base:limestone": {
+      "faces": {
+        "all": "limestone"
+      },
+      "model": "faces"
+    },
     "base:log": {
       "faces": {
         "down": "log_top",
         "side": "log_side",
         "up": "log_top"
+      },
+      "model": "faces"
+    },
+    "base:moss_stone": {
+      "faces": {
+        "all": "moss_stone"
       },
       "model": "faces"
     },
@@ -953,6 +965,12 @@
     "base:panel": {
       "faces": {
         "all": "plate"
+      },
+      "model": "faces"
+    },
+    "base:permafrost": {
+      "faces": {
+        "all": "permafrost"
       },
       "model": "faces"
     },
@@ -1285,6 +1303,12 @@
       },
       "model": "faces"
     },
+    "base:sandstone": {
+      "faces": {
+        "all": "sandstone"
+      },
+      "model": "faces"
+    },
     "base:shroom_brown": {
       "model": "cross",
       "render": "cutout",
@@ -1299,6 +1323,12 @@
       "model": "cross",
       "render": "cutout",
       "texture": "shroom_red"
+    },
+    "base:silt": {
+      "faces": {
+        "all": "silt"
+      },
+      "model": "faces"
     },
     "base:snow": {
       "faces": {

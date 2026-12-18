@@ -20,6 +20,8 @@ def decor_blocks():
         if name in LIGHTS:
             b[name]["light"] = {"level": LIGHTS[name][0], "color": LIGHTS[name][1]}
     b["cactus"] = {"model": "faces", "faces": {"side": "cactus_side", "up": "cactus_top", "down": "cactus_top"}}
+    for name in ("limestone", "sandstone", "permafrost", "silt", "moss_stone"):  # sedimentary strata cubes
+        b[name] = {"model": "faces", "faces": {"all": name}}
     b["clay"] = {"model": "faces", "faces": {"all": "clay"}}
     b["deep_stone"] = {"model": "faces", "faces": {"all": "deep_stone"}}
     b["ice"] = {"model": "faces", "render": "translucent", "faces": {"all": "ice"}}

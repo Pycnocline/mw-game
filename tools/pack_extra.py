@@ -3,6 +3,7 @@ ore roots, specialty plants and utility blocks."""
 from pack_machines import AMBER, STEEL, TEAL, casing
 from pack_decor import decor_tiles
 from pack_tags import tag_tiles
+from pack_strata import strata_tiles
 from pack_tubes import TIERS, tube_arm, tube_core, tube_ring
 from pack_palette import RAMPS, TILE, fbm, h, new_tile, noise_tile, pick
 from pack_terrain import ORES, ore, stone
@@ -188,4 +189,5 @@ def extra_tiles():
     for i in range(5):
         tiles[f"ore_root_{i}"] = ore_root(i)
     tiles.update(decor_tiles())
+    tiles.update(strata_tiles())
     return tiles
