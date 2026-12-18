@@ -1,6 +1,7 @@
 //! Allocation layer: pure data in, pure data out. Swap [`Allocator`] to change the
 //! algorithm; settlement and callers do not care how the answer was found.
 
+use crate::route::{Method, Routes};
 use crate::topology::Topology;
 use crate::types::*;
 use std::collections::BTreeMap;
@@ -55,181 +56,183 @@ pub trait Allocator {
 /// Loads in order, each by shortest path, whole batch or nothing.
 pub struct GreedyAllocator;
 
+/// Maximize grants in load priority order, taking whole batches only.
+///
+/// A supply is exhausted or has no residual path before the next one is
+/// tried. Once cut off, it stays cut off for this load: augmenting paths
+/// from other supplies cannot enter the set unable to reach that load.
+/// Thus a failed batch has no feasible routing with earlier grants fixed.
+/// Lower priority batches never displace a higher priority grant.
+pub struct FlowAllocator;
+
 #[derive(Clone, Copy)]
 enum Supply {
     Source(usize),
     Store(usize),
 }
 
-use crate::route::{push, Adj, Left};
-
 impl Allocator for GreedyAllocator {
     fn allocate(&self, input: &AllocInput) -> Allocation {
-        let (spec, topo) = (input.spec, input.topo);
-        let mut adj: Adj = vec![Vec::new(); spec.nodes];
-        for (i, link) in spec.links.iter().enumerate() {
-            if topo.link_usable(link) {
-                adj[link.a].push((i, link.b));
-                adj[link.b].push((i, link.a));
-            }
-        }
-        let capped = |avail: Power, max: Power, port: &Port, ok: bool| {
-            if ok {
-                avail.min(max).min(port.capacity())
-            } else {
-                0
-            }
-        };
-        let mut left = Left {
-            link: spec.links.iter().map(|l| l.capacity).collect(),
-            source: spec
-                .sources
-                .iter()
-                .enumerate()
-                .map(|(i, s)| {
-                    capped(
-                        input.source_avail[i],
-                        s.max_output,
-                        &s.port,
-                        topo.source_status[i] == TermStatus::Ok,
-                    )
-                })
-                .collect(),
-            store: spec
-                .stores
-                .iter()
-                .enumerate()
-                .map(|(i, s)| {
-                    capped(
-                        input.store_avail[i],
-                        Power::MAX,
-                        &s.port,
-                        topo.store_status[i] == TermStatus::Ok,
-                    )
-                })
-                .collect(),
-        };
-        let initial = left.clone();
-        let mut order: Vec<(u8, usize, Supply)> = Vec::new();
-        order.extend(
-            spec.sources
-                .iter()
-                .enumerate()
-                .map(|(i, s)| (s.priority, i, Supply::Source(i))),
-        );
-        order.extend(
-            spec.stores
-                .iter()
-                .enumerate()
-                .map(|(i, s)| (s.priority, i + spec.sources.len(), Supply::Store(i))),
-        );
-        order.sort_by_key(|o| (o.0, o.1));
+        allocate(input, Method::Greedy)
+    }
+}
 
-        // Loads sharing a port, keyed by (node, seq), share its capacity.
-        let mut port_left: BTreeMap<(usize, u32), Power> = BTreeMap::new();
-        let mut loads = Vec::new();
-        for load in input.loads {
-            let status = topo.load_status(load);
-            let mut result = LoadResult {
-                id: load.id,
-                granted: 0,
-                wait: Wait::None,
-            };
-            if status != TermStatus::Ok {
-                result.wait = Wait::Status(status);
-            } else if load.demand
-                > *port_left
-                    .entry((load.port.node, load.port.seq))
-                    .or_insert(load.port.capacity())
-            {
-                result.wait = Wait::PortLimit;
-            } else if load.demand > 0 {
-                let backup = left.clone();
-                let mut need = load.demand;
-                let mut wait = Wait::SourceShort;
-                for &(_, _, supply) in &order {
-                    if need == 0 {
-                        break;
-                    }
-                    let (node, have) = match supply {
-                        Supply::Source(i) => (spec.sources[i].port.node, left.source[i]),
-                        Supply::Store(i) => (spec.stores[i].port.node, left.store[i]),
-                    };
-                    if have == 0 {
-                        continue;
-                    }
-                    let (moved, blocked) =
-                        push(&adj, &mut left, load.port.node, node, have.min(need));
-                    match supply {
-                        Supply::Source(i) => left.source[i] -= moved,
-                        Supply::Store(i) => left.store[i] -= moved,
-                    }
-                    need -= moved;
-                    if moved == 0 || blocked.is_some() {
-                        wait = blocked.map_or(Wait::NoPath, Wait::Link);
-                    }
-                }
-                if need == 0 {
-                    result.granted = load.demand;
-                    *port_left
-                        .entry((load.port.node, load.port.seq))
-                        .or_default() -= load.demand;
-                } else {
-                    left = backup;
-                    result.wait = wait;
-                }
-            }
-            loads.push(result);
-        }
+impl Allocator for FlowAllocator {
+    fn allocate(&self, input: &AllocInput) -> Allocation {
+        allocate(input, Method::Flow)
+    }
+}
 
-        // Surplus charges stores, lowest index first. Stores never feed stores.
-        let mut store_in = vec![0; spec.stores.len()];
-        for (i, store) in spec.stores.iter().enumerate() {
-            if topo.store_status[i] != TermStatus::Ok {
-                continue;
-            }
-            let mut want = input.store_room[i].min(store.port.capacity());
+fn allocate(input: &AllocInput, method: Method) -> Allocation {
+    let (spec, topo) = (input.spec, input.topo);
+    let mut routes = Routes::new(spec, topo, method);
+    let capped = |avail: Power, max: Power, port: &Port, ok: bool| {
+        if ok {
+            avail.min(max).min(port.capacity())
+        } else {
+            0
+        }
+    };
+    let mut sources: Vec<Power> = spec
+        .sources
+        .iter()
+        .enumerate()
+        .map(|(i, s)| {
+            capped(
+                input.source_avail[i],
+                s.max_output,
+                &s.port,
+                topo.source_status[i] == TermStatus::Ok,
+            )
+        })
+        .collect();
+    let mut stores: Vec<Power> = spec
+        .stores
+        .iter()
+        .enumerate()
+        .map(|(i, s)| {
+            capped(
+                input.store_avail[i],
+                Power::MAX,
+                &s.port,
+                topo.store_status[i] == TermStatus::Ok,
+            )
+        })
+        .collect();
+    let mut source_out = vec![0; sources.len()];
+    let mut store_out = vec![0; stores.len()];
+    let mut trial = Vec::new();
+    let mut order: Vec<(u8, usize, Supply)> = Vec::new();
+    order.extend(
+        spec.sources
+            .iter()
+            .enumerate()
+            .map(|(i, s)| (s.priority, i, Supply::Source(i))),
+    );
+    order.extend(
+        spec.stores
+            .iter()
+            .enumerate()
+            .map(|(i, s)| (s.priority, i + spec.sources.len(), Supply::Store(i))),
+    );
+    order.sort_by_key(|o| (o.0, o.1));
+
+    // Loads sharing a port, keyed by (node, seq), share its capacity.
+    let mut port_left: BTreeMap<(usize, u32), Power> = BTreeMap::new();
+    let mut loads = Vec::new();
+    for load in input.loads {
+        let status = topo.load_status(load);
+        let mut result = LoadResult {
+            id: load.id,
+            granted: 0,
+            wait: Wait::None,
+        };
+        if status != TermStatus::Ok {
+            result.wait = Wait::Status(status);
+        } else if load.demand
+            > *port_left
+                .entry((load.port.node, load.port.seq))
+                .or_insert(load.port.capacity())
+        {
+            result.wait = Wait::PortLimit;
+        } else if load.demand > 0 {
+            trial.clear();
+            let mut need = load.demand;
+            let mut wait = Wait::SourceShort;
             for &(_, _, supply) in &order {
-                let Supply::Source(s) = supply else { continue };
-                let allowed =
-                    spec.sources[s].kind == SourceKind::Free || store.charge == ChargeMode::Any;
-                if want == 0 || left.source[s] == 0 || !allowed {
+                if need == 0 {
+                    break;
+                }
+                let (node, have) = match supply {
+                    Supply::Source(i) => (spec.sources[i].port.node, sources[i]),
+                    Supply::Store(i) => (spec.stores[i].port.node, stores[i]),
+                };
+                if have == 0 {
                     continue;
                 }
-                let cap = left.source[s].min(want);
-                let (moved, _) = push(
-                    &adj,
-                    &mut left,
-                    store.port.node,
-                    spec.sources[s].port.node,
-                    cap,
-                );
-                left.source[s] -= moved;
-                want -= moved;
-                store_in[i] += moved;
+                let (moved, blocked) = routes.push(load.port.node, node, have.min(need));
+                if moved > 0 {
+                    trial.push((supply, moved));
+                }
+                need -= moved;
+                if moved == 0 || blocked.is_some() {
+                    wait = blocked.map_or(Wait::NoPath, Wait::Link);
+                }
+            }
+            routes.finish_batch(need == 0);
+            if need == 0 {
+                for &(supply, moved) in &trial {
+                    match supply {
+                        Supply::Source(i) => {
+                            sources[i] -= moved;
+                            source_out[i] += moved;
+                        }
+                        Supply::Store(i) => {
+                            stores[i] -= moved;
+                            store_out[i] += moved;
+                        }
+                    }
+                }
+                result.granted = load.demand;
+                *port_left
+                    .entry((load.port.node, load.port.seq))
+                    .or_default() -= load.demand;
+            } else {
+                result.wait = wait;
             }
         }
-        Allocation {
-            loads,
-            source_out: initial
-                .source
-                .iter()
-                .zip(&left.source)
-                .map(|(a, b)| a - b)
-                .collect(),
-            store_out: initial
-                .store
-                .iter()
-                .zip(&left.store)
-                .map(|(a, b)| a - b)
-                .collect(),
-            store_in,
-            link_used: spec
-                .links
-                .iter()
-                .zip(&left.link)
-                .map(|(l, r)| l.capacity - r)
-                .collect(),
+        loads.push(result);
+    }
+
+    // Surplus charges stores, lowest index first. Stores never feed stores.
+    routes.begin_charging();
+    let mut store_in = vec![0; spec.stores.len()];
+    for (i, store) in spec.stores.iter().enumerate() {
+        if topo.store_status[i] != TermStatus::Ok {
+            continue;
         }
+        let mut want = input.store_room[i].min(store.port.capacity());
+        for &(_, _, supply) in &order {
+            let Supply::Source(s) = supply else { continue };
+            let allowed =
+                spec.sources[s].kind == SourceKind::Free || store.charge == ChargeMode::Any;
+            if want == 0 || sources[s] == 0 || !allowed {
+                continue;
+            }
+            let cap = sources[s].min(want);
+            let (moved, _) = routes.push(store.port.node, spec.sources[s].port.node, cap);
+            routes.finish_batch(true);
+            sources[s] -= moved;
+            source_out[s] += moved;
+            want -= moved;
+            store_in[i] += moved;
+        }
+    }
+    Allocation {
+        loads,
+        source_out,
+        store_out,
+        store_in,
+        link_used: routes.usage(),
     }
 }

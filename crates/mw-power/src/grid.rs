@@ -118,6 +118,12 @@ impl Grid {
         self.stored[store] = energy.min(self.spec.stores[store].capacity);
     }
 
+    /// Dispatch using the default priority-preserving flow allocator.
+    /// Use [`Grid::allocate`] to select another strategy explicitly.
+    pub fn dispatch(&self, loads: &[LoadReq]) -> Allocation {
+        self.allocate(&crate::FlowAllocator, loads)
+    }
+
     pub fn allocate(&self, allocator: &dyn Allocator, loads: &[LoadReq]) -> Allocation {
         let spec = &self.spec;
         let source_avail = spec.sources.iter().enumerate().map(|(i, s)| match s.kind {

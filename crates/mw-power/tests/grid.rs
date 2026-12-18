@@ -1,6 +1,7 @@
 //! Acceptance cases from docs/design/power, written as integer arithmetic.
 
 mod common;
+mod flow;
 
 use common::*;
 use mw_power::*;
@@ -16,14 +17,14 @@ fn cable_capacity_pauses_second_load_until_second_cable() {
     let loads = [load(0, 1, 1, 2, 40), load(1, 1, 1, 2, 40)];
     let mut grid = Grid::new(spec.clone());
     grid.set_free_output(0, 100);
-    let a = grid.allocate(&GreedyAllocator, &loads);
+    let a = agreed(&grid, &loads);
     assert_eq!(granted(&a), [40, 0]);
     assert_eq!(a.loads[1].wait, Wait::Link(0));
     assert_eq!(a.link_used[0], 40); // the failed second batch returned its 20
     spec.links[0].capacity = 120;
     let mut grid = Grid::new(spec);
     grid.set_free_output(0, 100);
-    let a = grid.allocate(&GreedyAllocator, &loads);
+    let a = agreed(&grid, &loads);
     assert_eq!((granted(&a), a.link_used[0]), (vec![40, 40], 80));
 }
 
@@ -38,7 +39,7 @@ fn overvoltage_isolates_and_transformer_fixes_it() {
     let loads = [load(0, 1, 1, 2, 40)];
     let mut grid = Grid::new(spec.clone());
     grid.set_free_output(0, 90);
-    let a = grid.allocate(&GreedyAllocator, &loads);
+    let a = agreed(&grid, &loads);
     assert_eq!(a.loads[0].wait, Wait::Status(TermStatus::Overvoltage));
     spec.links[0] = Link {
         a: 0,
@@ -48,7 +49,7 @@ fn overvoltage_isolates_and_transformer_fixes_it() {
     };
     let mut grid = Grid::new(spec);
     grid.set_free_output(0, 90);
-    let a = grid.allocate(&GreedyAllocator, &loads);
+    let a = agreed(&grid, &loads);
     assert_eq!((granted(&a), a.link_used[0]), (vec![40], 40));
 }
 
@@ -68,11 +69,11 @@ fn transformer_capacity_limits_fourth_machine() {
     let loads: Vec<_> = (0..4).map(|i| load(i, 1, 2, 1, 80)).collect();
     let mut grid = Grid::new(spec);
     grid.set_free_output(0, 400);
-    let a = grid.allocate(&GreedyAllocator, &loads);
+    let a = agreed(&grid, &loads);
     assert_eq!(granted(&a), [80, 80, 80, 0]);
     assert_eq!(a.loads[3].wait, Wait::Link(0));
     // Machine 0 finishes; machine 3 now fits at once.
-    let a = grid.allocate(&GreedyAllocator, &loads[1..]);
+    let a = agreed(&grid, &loads[1..]);
     assert_eq!(granted(&a), [80, 80, 80]);
 }
 
@@ -88,7 +89,7 @@ fn two_sources_fill_in_index_order() {
     let mut grid = Grid::new(spec);
     grid.set_free_output(0, 50);
     grid.set_free_output(1, 50);
-    let a = grid.allocate(&GreedyAllocator, &[load(0, 3, 1, 4, 80)]);
+    let a = agreed(&grid, &[load(0, 3, 1, 4, 80)]);
     assert_eq!(
         (granted(&a), a.source_out.clone()),
         (vec![80], vec![50, 30])
@@ -166,13 +167,13 @@ fn free_power_then_store_then_fuel() {
     grid.add_fuel(1, 1_000_000);
     grid.set_stored(0, 10_000_000);
     let loads = [load(0, 0, 1, 2, 50)];
-    let a = grid.allocate(&GreedyAllocator, &loads);
+    let a = agreed(&grid, &loads);
     assert_eq!(
         (a.source_out.clone(), a.store_out.clone()),
         (vec![20, 0], vec![30])
     );
     grid.set_stored(0, 0);
-    let a = grid.allocate(&GreedyAllocator, &loads);
+    let a = agreed(&grid, &loads);
     assert_eq!(
         (a.source_out.clone(), a.store_out.clone()),
         (vec![20, 30], vec![0])
@@ -189,7 +190,7 @@ fn store_port_limits_discharge() {
         .push(store(0, 1, 1, 50_000, 0, ChargeMode::FreeOnly));
     let mut grid = Grid::new(spec);
     grid.set_stored(0, 50_000_000);
-    let a = grid.allocate(&GreedyAllocator, &[load(0, 0, 1, 2, 40)]);
+    let a = agreed(&grid, &[load(0, 0, 1, 2, 40)]);
     assert_eq!((granted(&a), a.loads[0].wait), (vec![0], Wait::SourceShort));
 }
 
@@ -244,7 +245,7 @@ fn loads_on_one_port_share_its_capacity() {
     a.port.seq = 5;
     let mut b = load(1, 0, 1, 1, 20);
     b.port.seq = 5;
-    let r = grid.allocate(&GreedyAllocator, &[a, b]);
+    let r = agreed(&grid, &[a, b]);
     assert_eq!(
         (granted(&r), r.loads[1].wait),
         (vec![20, 0], Wait::PortLimit)
@@ -266,9 +267,9 @@ fn rebuilt_network_keeps_state_and_tolerates_dangling_terminals() {
     let mut grid = Grid::new(spec);
     grid.add_fuel(0, 5_000);
     grid.set_network(1, vec![]);
-    let a = grid.allocate(&GreedyAllocator, &[load(0, 0, 1, 1, 10)]);
+    let a = agreed(&grid, &[load(0, 0, 1, 1, 10)]);
     assert_eq!(granted(&a), [0]);
     grid.set_source_node(0, 0);
-    let a = grid.allocate(&GreedyAllocator, &[load(0, 0, 1, 1, 10)]);
+    let a = agreed(&grid, &[load(0, 0, 1, 1, 10)]);
     assert_eq!((granted(&a), grid.fuel(0)), (vec![10], 5_000));
 }

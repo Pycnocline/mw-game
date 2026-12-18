@@ -57,7 +57,7 @@ pub fn store(
 pub fn run(grid: &mut Grid, loads: &[LoadReq], from: u64, to: u64) -> Allocation {
     let mut t = from;
     loop {
-        let alloc = grid.allocate(&GreedyAllocator, loads);
+        let alloc = agreed(grid, loads);
         let dt = grid.next_event_ms(&alloc).map_or(to - t, |e| e.min(to - t));
         if dt == 0 {
             return alloc;
@@ -65,11 +65,19 @@ pub fn run(grid: &mut Grid, loads: &[LoadReq], from: u64, to: u64) -> Allocation
         grid.advance(&alloc, dt);
         t += dt;
         if t == to {
-            return grid.allocate(&GreedyAllocator, loads);
+            return agreed(grid, loads);
         }
     }
 }
 
 pub fn granted(a: &Allocation) -> Vec<Power> {
     a.loads.iter().map(|l| l.granted).collect()
+}
+
+/// On these simple acceptance fixtures both strategies must agree exactly,
+/// including wait reasons, charge and link occupancy.
+pub fn agreed(grid: &Grid, loads: &[LoadReq]) -> Allocation {
+    let flow = grid.dispatch(loads);
+    assert_eq!(flow, grid.allocate(&GreedyAllocator, loads));
+    flow
 }
