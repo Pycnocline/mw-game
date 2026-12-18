@@ -133,3 +133,37 @@ fn cannot_switch_modes_while_a_screen_is_open() {
     frame(&mut ui, vec![key(Key::E)]);
     assert!(ui.toggle_mode().is_err());
 }
+
+/// 窗口循环走的是 `GameUi::run`（只画打开的界面，快捷栏另画），准星信息卡必须在这条路上出现。
+#[test]
+fn the_look_card_is_painted_by_the_window_path() {
+    let mut ui = game_ui();
+    let card = mw_ui::LookCard {
+        icon: None,
+        lines: vec!["压印机".into(), "base:press · 来源 base".into()],
+    };
+    ui.ui.set_look(Some(card));
+    let input = RawInput {
+        screen_rect: Some(egui::Rect::from_min_size(
+            egui::Pos2::ZERO,
+            egui::vec2(1280., 800.),
+        )),
+        ..Default::default()
+    };
+    let out = egui::Context::default().run(input, |ctx| ui.run(ctx));
+    let texts: Vec<String> = out
+        .shapes
+        .iter()
+        .filter_map(|s| match &s.shape {
+            egui::Shape::Text(t) => Some(t.galley.text().to_string()),
+            _ => None,
+        })
+        .collect();
+    assert!(texts.iter().any(|t| t == "压印机"), "面板标题：{texts:?}");
+    assert!(
+        texts.iter().any(|t| t.contains("base:press")),
+        "id 行：{texts:?}"
+    );
+    // 打开界面时不画。
+    ui.ui.set_look(None);
+}

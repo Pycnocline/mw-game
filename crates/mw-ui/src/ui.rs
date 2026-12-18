@@ -210,9 +210,6 @@ impl Ui {
         out: &mut DrawList,
     ) {
         hud::draw(data, player, self.size, out);
-        if let (Screen::Hud, Some(card)) = (&self.screen, &self.look) {
-            crate::look_card::draw(card, data.items, self.size, out);
-        }
         self.draw_screen(data, player, machine, out);
     }
 
@@ -225,7 +222,12 @@ impl Ui {
         out: &mut DrawList,
     ) {
         match &self.screen {
-            Screen::Hud => {}
+            Screen::Hud => {
+                // 外壳自己画快捷栏时也走这里，准星信息卡不能只在 `draw` 里画。
+                if let Some(card) = &self.look {
+                    crate::look_card::draw(card, data.items, self.size, out);
+                }
+            }
             Screen::Inventory(s) => s.draw(data, player, out),
             Screen::Creative(s) => s.draw(data, player, out),
             Screen::Machine(s) => {
