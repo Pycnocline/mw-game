@@ -41,6 +41,18 @@ pub fn save(w: &World) -> Result<(), String> {
         .map_err(|_| "保存失败，请检查磁盘空间和目录权限".into())
 }
 
+/// 体素世界里的玩家物品和游戏模式，放在体素世界存档目录里。没有存档目录时不存。
+pub fn save_voxel_player(text: &str) -> Result<(), String> {
+    match voxel_world_dir() {
+        Some(dir) => write(dir, "player", text).map_err(|_| "保存背包失败".into()),
+        None => Ok(()),
+    }
+}
+
+pub fn load_voxel_player() -> Option<String> {
+    fs::read_to_string(voxel_world_dir()?.join("player.json")).ok()
+}
+
 /// 玩家物品和游戏模式，与工场存档分开存放。
 pub fn save_player(text: &str) -> Result<(), String> {
     write(directory()?, "player", text).map_err(|_| "保存背包失败".into())

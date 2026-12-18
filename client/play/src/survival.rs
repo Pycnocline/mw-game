@@ -1,0 +1,161 @@
+//! 体素世界里的生存规则：方块与物品的对应、放置消耗、拆除掉落。
+//!
+//! 背包本身属于调用方（界面持有），这里只借用一次。方块和物品按名字对应：
+//! 物品 `stone` 对应方块 `base:stone`，不同名的写在 [`RENAMED`]。
+
+use mw_items::{ItemId, ItemRegistry, ItemStack, PlayerInv};
+use mw_world::{BlockId, BlockRegistry};
+use std::collections::HashMap;
+
+/// 游戏模式。生存里放置消耗物品、拆除掉落；创造里放置不消耗、拆除没有掉落。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mode {
+    Survival,
+    Creative,
+}
+
+impl Mode {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Survival => "生存",
+            Self::Creative => "创造",
+        }
+    }
+
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Survival => "survival",
+            Self::Creative => "creative",
+        }
+    }
+
+    pub fn from_key(key: &str) -> Option<Self> {
+        [Self::Survival, Self::Creative]
+            .into_iter()
+            .find(|m| m.key() == key)
+    }
+
+    pub fn other(self) -> Self {
+        match self {
+            Self::Survival => Self::Creative,
+            Self::Creative => Self::Survival,
+        }
+    }
+}
+
+/// `(方块名, 物品名, 能否反向放置)`：名字不同或只掉落不放置的对应。
+const RENAMED: [(&str, &str, bool); 8] = [
+    ("base:planks", "plank", true),
+    ("base:ore_iron", "iron_ore", true),
+    ("base:ore_copper", "copper_ore", true),
+    ("base:ore_coal", "coal", false),
+    ("base:ore_tin", "tin_ore", false),
+    ("base:ore_zinc", "zinc_ore", false),
+    ("base:ore_nickel", "nickel_ore", false),
+    ("base:ore_quartz", "quartz", false),
+];
+
+/// 方块与物品的双向对应，建局时按两张表生成。
+#[derive(Clone, Debug, Default)]
+pub struct Bindings {
+    to_item: HashMap<BlockId, ItemId>,
+    to_block: HashMap<ItemId, BlockId>,
+}
+
+impl Bindings {
+    pub fn new(blocks: &dyn BlockRegistry, items: &ItemRegistry) -> Self {
+        let mut b = Self::default();
+        for id in items.ids() {
+            let key = &items.get(id).key;
+            if let Some(block) = blocks.lookup(&format!("base:{key}")) {
+                b.to_item.insert(block, id);
+                b.to_block.insert(id, block);
+            }
+        }
+        for (block, item, place) in RENAMED {
+            if let (Some(block), Some(item)) = (blocks.lookup(block), items.id(item)) {
+                b.to_item.insert(block, item);
+                if place {
+                    b.to_block.insert(item, block);
+                }
+            }
+        }
+        b
+    }
+
+    /// 拆掉这个方块得到的物品。没有对应物品的方块拆了没有掉落。
+    pub fn item_of(&self, block: BlockId) -> Option<ItemId> {
+        self.to_item.get(&block).copied()
+    }
+
+    /// 手持这个物品能放下的方块。
+    pub fn block_of(&self, item: ItemId) -> Option<BlockId> {
+        self.to_block.get(&item).copied()
+    }
+
+    /// 创造模式的初始背包：快捷栏按给定的方块名顺序摆满。
+    pub fn creative_kit(&self, items: &ItemRegistry, blocks: &dyn BlockRegistry) -> PlayerInv {
+        let mut p = PlayerInv::new();
+        p.sync(items);
+        let mut slot = 0;
+        for name in crate::HOTBAR_NAMES {
+            let item = blocks.lookup(name).and_then(|b| self.item_of(b));
+            if let Some(item) = item {
+                p.inv
+                    .set(slot, Some(ItemStack::new(item, items.max_stack(item))));
+                slot += 1;
+            }
+        }
+        p
+    }
+}
+
+/// 一次调用里借用的玩家物品与规则。
+pub struct Survival<'a> {
+    pub inv: &'a mut PlayerInv,
+    pub items: &'a ItemRegistry,
+    pub mode: Mode,
+}
+
+impl Survival<'_> {
+    /// 手持格里能放下的方块。
+    pub fn held_block(&self, bindings: &Bindings) -> Option<BlockId> {
+        bindings.block_of(self.inv.held()?.item)
+    }
+
+    /// 放置成功后扣一件。创造模式不扣。
+    pub fn consume_placed(&mut self) {
+        if self.mode == Mode::Survival {
+            self.inv.inv.take_from(self.inv.selected, 1);
+        }
+    }
+
+    /// 拆除前检查背包放得下掉落。放不下返回提示，方块应保持原样。
+    pub fn can_break(&self, bindings: &Bindings, block: BlockId) -> Result<(), &'static str> {
+        match (self.mode, bindings.item_of(block)) {
+            (Mode::Survival, Some(item))
+                if !self.inv.can_take(self.items, ItemStack::new(item, 1)) =>
+            {
+                Err("背包已满")
+            }
+            _ => Ok(()),
+        }
+    }
+
+    /// 方块已拆掉，把掉落收进背包。
+    pub fn collect_break(&mut self, bindings: &Bindings, block: BlockId) {
+        if self.mode == Mode::Survival {
+            if let Some(item) = bindings.item_of(block) {
+                self.inv.give(self.items, ItemStack::new(item, 1));
+            }
+        }
+    }
+
+    /// 机器还出的物品或界面退还的物品，收进背包，放不下的原样返回。
+    pub fn give_all(&mut self, stacks: impl IntoIterator<Item = ItemStack>) -> Vec<ItemStack> {
+        stacks
+            .into_iter()
+            .filter_map(|s| self.inv.give(self.items, s))
+            .collect()
+    }
+}

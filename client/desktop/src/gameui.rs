@@ -5,6 +5,7 @@
 
 use crate::survival::{self, Mode};
 use mw_items::{ItemRegistry, ItemStack, PlayerInv, RecipeRegistry};
+use mw_ui::machine::MachineModel;
 use mw_ui::{Data, DrawList, Key, Screen, Settings, Ui, UiAction, UiEvent};
 use mw_uipaint::{paint, FlatIcons, IconSource, PackIcons, Translator};
 use std::{env, path::PathBuf};
@@ -111,6 +112,12 @@ impl GameUi {
 
     /// 每帧调用一次：处理本帧输入，再画出当前界面。
     pub fn run(&mut self, ctx: &egui::Context) {
+        self.run_with(ctx, None);
+    }
+
+    /// 同 [`run`](Self::run)，机器界面打开时用 `machine` 提供格子内容。
+    pub fn run_with(&mut self, ctx: &egui::Context, machine: Option<&mut dyn MachineModel>) {
+        let mut machine = machine;
         let rect = ctx.screen_rect();
         let scale = self.ui.settings.gui_scale;
         let points = (rect.width(), rect.height());
@@ -146,8 +153,11 @@ impl GameUi {
             {
                 continue;
             }
-            self.actions
-                .extend(self.ui.event(&ev, &data, &mut self.player, None));
+            let got = match machine.as_mut() {
+                Some(m) => self.ui.event(&ev, &data, &mut self.player, Some(&mut **m)),
+                None => self.ui.event(&ev, &data, &mut self.player, None),
+            };
+            self.actions.extend(got);
         }
         if self.icons.is_none() {
             let (icons, problems) = PackIcons::load(ctx, &pack_dirs(), &self.items);
@@ -156,7 +166,8 @@ impl GameUi {
         }
         let icons = self.icons.as_deref().unwrap_or(&FlatIcons);
         let mut list = DrawList::default();
-        self.ui.draw_screen(&data, &self.player, None, &mut list);
+        let shown = machine.as_deref();
+        self.ui.draw_screen(&data, &self.player, shown, &mut list);
         let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("mw-ui"));
         paint(
             &ctx.layer_painter(layer),

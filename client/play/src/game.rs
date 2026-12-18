@@ -1,7 +1,9 @@
 use crate::blocks::Hotbar;
 use crate::industry::Industry;
 use crate::saving::{self, Saving};
+use crate::survival::{Bindings, Survival};
 use glam::IVec3;
+use mw_items::ItemStack;
 use mw_machine::Dropped;
 use mw_player::{Camera, FrameInput, Hit, MiningEvent, Player, PlayerConfig, UseAction, WorldView};
 use mw_scene::voxel::{slots::TextureSlots, world_mesh::block_slots, ChunkMesh};
@@ -27,6 +29,8 @@ pub struct FrameOutput {
     pub drops: Vec<Dropped>,
     /// 本帧右键打开的机器位置，交给机器界面。
     pub opened: Option<BlockPos>,
+    /// 本帧要提示玩家的话，例如“背包已满”。
+    pub notices: Vec<String>,
 }
 
 pub struct VoxelGame {
@@ -36,6 +40,7 @@ pub struct VoxelGame {
     hotbar: Hotbar,
     slots: Arc<TextureSlots>,
     industry: Industry,
+    bindings: Bindings,
     saving: Option<Saving>,
 }
 
@@ -59,6 +64,7 @@ impl VoxelGame {
         let registry = Arc::new(registry);
         let hotbar = Hotbar::resolve(&*registry)?;
         let industry = Industry::new(&*registry)?;
+        let bindings = Bindings::new(&*registry, industry.items());
         let player = Player::new(opened.feet, PlayerConfig::default());
         let slots = Arc::new(TextureSlots::from_blocks(&block_slots(&*registry))?);
         let mapper = slots.clone();
@@ -72,6 +78,7 @@ impl VoxelGame {
             hotbar,
             slots,
             industry,
+            bindings,
             saving: opened.saving,
         })
     }
@@ -109,6 +116,11 @@ impl VoxelGame {
         self.streamer.stats()
     }
 
+    /// 方块与物品的对应，界面生成创造背包时用。
+    pub fn bindings(&self) -> &Bindings {
+        &self.bindings
+    }
+
     /// 世界里的机器。界面、存档借它读写机器库存。
     pub fn industry(&mut self) -> &mut Industry {
         &mut self.industry
@@ -118,20 +130,68 @@ impl VoxelGame {
         &self.player
     }
 
-    /// 推进一帧：玩家按输入移动，区块按眼位流式加载，编辑写回世界。
+    /// 推进一帧，不带背包：快捷栏是固定的方块表，放置不消耗，拆除没有掉落。
     pub fn frame(&mut self, input: &FrameInput, dt: f32) -> FrameOutput {
+        self.step(input, dt, None)
+    }
+
+    /// 推进一帧，按生存规则使用 `survival` 借来的背包：快捷栏取自背包前九格，
+    /// 放置消耗手持物品，拆除的方块变成物品进背包，机器拆除还出的物品也进背包。
+    pub fn frame_with(
+        &mut self,
+        input: &FrameInput,
+        dt: f32,
+        survival: &mut Survival<'_>,
+    ) -> FrameOutput {
+        self.step(input, dt, Some(survival))
+    }
+
+    fn step(
+        &mut self,
+        input: &FrameInput,
+        dt: f32,
+        mut survival: Option<&mut Survival<'_>>,
+    ) -> FrameOutput {
         let mut input = *input;
-        let held = self.hotbar.blocks[self.player.hotbar.selected()];
-        input.holds_block = true;
+        let mut notices = Vec::new();
+        let held = match survival.as_deref_mut() {
+            Some(s) => {
+                if let Some(slot) = input.slot_key.take() {
+                    self.player.hotbar.select(slot);
+                }
+                self.player.hotbar.scroll(std::mem::take(&mut input.scroll));
+                s.inv.select(self.player.hotbar.selected());
+                s.held_block(&self.bindings)
+            }
+            None => Some(self.hotbar.blocks[self.player.hotbar.selected()]),
+        };
+        input.holds_block = held.is_some();
         let out = {
             let view = WorldView::new(self.streamer.world(), &*self.registry);
             self.player.update(&view, &input, dt)
         };
         if let MiningEvent::Break(cell) = out.mining {
-            self.streamer.world_mut().set_block(pos(cell), AIR);
+            let at = pos(cell);
+            let block = self.streamer.world().block(at);
+            let verdict = match (survival.as_deref(), block) {
+                (Some(s), Some(b)) => s.can_break(&self.bindings, b),
+                _ => Ok(()),
+            };
+            match verdict {
+                Ok(()) => {
+                    self.streamer.world_mut().set_block(at, AIR);
+                    if let (Some(s), Some(b)) = (survival.as_deref_mut(), block) {
+                        s.collect_break(&self.bindings, b);
+                    }
+                }
+                Err(e) => notices.push(e.to_string()),
+            }
         }
-        if let Some(UseAction::Place(cell)) = out.action {
-            self.streamer.world_mut().set_block(pos(cell), held);
+        if let (Some(UseAction::Place(cell)), Some(block)) = (out.action, held) {
+            self.streamer.world_mut().set_block(pos(cell), block);
+            if let Some(s) = survival.as_deref_mut() {
+                s.consume_placed();
+            }
         }
         let mut opened = None;
         if let Some(UseAction::Use(cell)) = out.action {
@@ -145,8 +205,11 @@ impl VoxelGame {
         ));
         // 世界事件交给工厂，也就不会在队列里累积。
         let events = self.streamer.world_mut().drain_events();
-        let drops = self.industry.apply(self.streamer.world(), &events);
+        let mut drops = self.industry.apply(self.streamer.world(), &events);
         self.industry.tick(self.streamer.world(), dt);
+        if let Some(s) = survival.as_deref_mut() {
+            drops = take_drops(s, drops);
+        }
         if let Some(s) = self.saving.as_ref() {
             s.evicted(update.evicted);
         }
@@ -155,10 +218,15 @@ impl VoxelGame {
                 eprintln!("自动存档失败：{e}");
             }
         }
-        let name = self
-            .registry
-            .def(held)
-            .map_or_else(String::new, |d| d.name.clone());
+        let name = match survival.as_deref() {
+            Some(s) => s
+                .inv
+                .held()
+                .map_or_else(String::new, |h| s.items.get(h.item).name.clone()),
+            None => held
+                .and_then(|b| self.registry.def(b))
+                .map_or_else(String::new, |d| d.name.clone()),
+        };
         FrameOutput {
             camera: out.camera,
             meshes: update.meshes,
@@ -168,8 +236,32 @@ impl VoxelGame {
             holding: name,
             drops,
             opened,
+            notices,
         }
     }
+}
+
+/// 机器还出的物品收进背包，放不下的留在返回值里。
+fn take_drops(s: &mut Survival<'_>, drops: Vec<Dropped>) -> Vec<Dropped> {
+    let mut left = Vec::new();
+    for d in drops {
+        let stacks = d
+            .items
+            .iter()
+            .map(|&(item, n)| ItemStack::new(mw_items::ItemId(item), n));
+        let rest: Vec<(u32, u32)> = s
+            .give_all(stacks)
+            .into_iter()
+            .map(|st| (st.item.0, st.count))
+            .collect();
+        if !rest.is_empty() {
+            left.push(Dropped {
+                pos: d.pos,
+                items: rest,
+            });
+        }
+    }
+    left
 }
 
 impl Drop for VoxelGame {

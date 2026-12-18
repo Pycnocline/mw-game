@@ -1013,6 +1013,7 @@ dependencies = [
  "glam",
  "mw-graphics",
  "mw-items",
+ "mw-machine-ui",
  "mw-play",
  "mw-player",
  "mw-scene",
@@ -1070,6 +1071,15 @@ dependencies = [
  "mw-logistics",
  "mw-power",
  "mw-world",
+]
+
+[[package]]
+name = "mw-machine-ui"
+version = "0.2.0"
+dependencies = [
+ "mw-items",
+ "mw-machine",
+ "mw-ui",
 ]
 
 [[package]]

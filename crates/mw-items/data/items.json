@@ -320,6 +320,76 @@
    "category": "device",
    "max_stack": 64,
    "color": 5263480
+  },
+  {
+   "key": "dirt",
+   "name": "泥土",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9136970
+  },
+  {
+   "key": "leaves",
+   "name": "树叶",
+   "category": "block",
+   "max_stack": 64,
+   "color": 5151292
+  },
+  {
+   "key": "gravel",
+   "name": "砾石",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9341832
+  },
+  {
+   "key": "snow",
+   "name": "雪块",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15266036
+  },
+  {
+   "key": "red_sand",
+   "name": "红砂",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12871228
+  },
+  {
+   "key": "tin_ore",
+   "name": "锡矿",
+   "category": "material",
+   "max_stack": 64,
+   "color": 12174025
+  },
+  {
+   "key": "zinc_ore",
+   "name": "锌矿",
+   "category": "material",
+   "max_stack": 64,
+   "color": 10466496
+  },
+  {
+   "key": "nickel_ore",
+   "name": "镍矿",
+   "category": "material",
+   "max_stack": 64,
+   "color": 12104346
+  },
+  {
+   "key": "sulfur",
+   "name": "硫磺",
+   "category": "material",
+   "max_stack": 64,
+   "color": 14930506
+  },
+  {
+   "key": "quartz",
+   "name": "石英",
+   "category": "material",
+   "max_stack": 64,
+   "color": 15722716
   }
  ]
 }

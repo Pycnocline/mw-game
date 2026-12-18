@@ -5,40 +5,7 @@
 use mw_items::{ItemRegistry, ItemStack, PlayerInv};
 use mw_scene::world::{Block, World};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Mode {
-    Survival,
-    Creative,
-}
-
-impl Mode {
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Survival => "生存",
-            Self::Creative => "创造",
-        }
-    }
-
-    pub fn key(self) -> &'static str {
-        match self {
-            Self::Survival => "survival",
-            Self::Creative => "creative",
-        }
-    }
-
-    pub fn from_key(key: &str) -> Option<Self> {
-        [Self::Survival, Self::Creative]
-            .into_iter()
-            .find(|m| m.key() == key)
-    }
-
-    pub fn other(self) -> Self {
-        match self {
-            Self::Survival => Self::Creative,
-            Self::Creative => Self::Survival,
-        }
-    }
-}
+pub use mw_play::Mode;
 
 const TABLE: [(Block, &str); 9] = [
     (Block::Generator, "generator"),

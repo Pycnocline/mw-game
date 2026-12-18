@@ -3,6 +3,7 @@
 use super::GameUi;
 use crate::survival::{self, Mode};
 use mw_items::{save, PlayerInv};
+use mw_play::Survival;
 use mw_scene::world::World;
 use serde_json::{json, Value};
 
@@ -26,6 +27,34 @@ impl GameUi {
         } else {
             survival::place(mode, world, &mut self.player, items)
         }
+    }
+
+    pub fn items(&self) -> &mw_items::ItemRegistry {
+        &self.items
+    }
+
+    /// 机器界面正在显示。
+    pub fn machine_open(&self) -> bool {
+        matches!(self.ui.screen, mw_ui::Screen::Machine(_))
+    }
+
+    /// 借出背包与规则，交给体素世界按生存规则推进一帧。
+    pub fn with_survival<R>(&mut self, f: impl FnOnce(&mut Survival<'_>) -> R) -> R {
+        f(&mut Survival {
+            inv: &mut self.player,
+            items: &self.items,
+            mode: self.mode,
+        })
+    }
+
+    /// 换掉另一个模式的背包，体素世界用自己的方块表生成创造背包。
+    pub fn set_other_inventory(&mut self, kit: PlayerInv) {
+        self.other = kit;
+    }
+
+    /// 补一条要交给游戏处理的动作，例如代码直接打开了某个界面。
+    pub fn notify(&mut self, action: mw_ui::UiAction) {
+        self.actions.push(action);
     }
 
     /// 新开一局：回到空背包的生存模式。
