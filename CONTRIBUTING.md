@@ -106,6 +106,7 @@ python3 -B -m unittest discover -s tools
 | `mw-mod-machine` | `mw-runtime`、`mw-machine`、`mw-power`、`mw-power-opt`、`mw-structure`、`mw-world` |
 | `mw-mod-settle` | `mw-runtime`、`mw-settle` |
 | `mw-mod-logistics` | `mw-runtime`、`mw-logistics`、`mw-power`、`mw-world` |
+| `mw-mod-fluidfield` | `mw-runtime`、`mw-fluidfield` |
 | `mw-headless` | `mw-runtime`、`mw-mod-power`、`mw-save`、`mw-world` |
 | `mw-network` | 无，使用独立工作区 |
 | `mw-scene` | `mw-factory`、`mw-player`、`mw-world`，位于客户端工作区 |

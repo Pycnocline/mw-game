@@ -11,22 +11,20 @@ const VERSION: u8 = 1;
 /// 把 [`Ledger`] 接到 `mw-save`。
 pub struct LedgerSave<'a>(pub &'a mut Ledger);
 
-impl Persist for LedgerSave<'_> {
-    fn domain(&self) -> &'static str {
-        DOMAIN
-    }
-
-    fn save_state(&self) -> Vec<u8> {
+impl Ledger {
+    /// 将全部被记录的流体田状态编码为确定性小端字节。
+    pub fn to_bytes(&self) -> Vec<u8> {
         let mut w = Writer::new();
-        w.u8(VERSION).u32(self.0.fields.len() as u32);
-        for (id, s) in &self.0.fields {
+        w.u8(VERSION).u32(self.fields.len() as u32);
+        for (id, s) in &self.fields {
             w.u64(id.x as u64).u64(id.z as u64);
             w.u32(s.reserve).u64(s.idle_ms).u32(s.frac).u32(s.r0);
         }
         w.finish()
     }
 
-    fn load_state(&mut self, bytes: &[u8]) -> Result<(), String> {
+    /// 从 [`Ledger::to_bytes`] 产生的字节解码并构造新账本，校验失败不返回部分状态。
+    pub fn from_bytes(bytes: &[u8]) -> Result<Self, String> {
         let mut r = Reader::new(bytes);
         if r.u8()? != VERSION {
             return Err("流体田存档版本不认识".into());
@@ -55,7 +53,21 @@ impl Persist for LedgerSave<'_> {
         if !r.is_empty() {
             return Err("流体田存档末尾有多余字节".into());
         }
-        self.0.fields = fields;
+        Ok(Self { fields })
+    }
+}
+
+impl Persist for LedgerSave<'_> {
+    fn domain(&self) -> &'static str {
+        DOMAIN
+    }
+
+    fn save_state(&self) -> Vec<u8> {
+        self.0.to_bytes()
+    }
+
+    fn load_state(&mut self, bytes: &[u8]) -> Result<(), String> {
+        *self.0 = Ledger::from_bytes(bytes)?;
         Ok(())
     }
 }

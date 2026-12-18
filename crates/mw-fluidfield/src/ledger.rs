@@ -28,6 +28,11 @@ impl Ledger {
         self.fields.get(&f.id).map_or(f.reserve, |s| s.reserve)
     }
 
+    /// 已被记录或抽采过的流体田数量。
+    pub fn tracked_count(&self) -> usize {
+        self.fields.len()
+    }
+
     /// 抽一个周期：返回这个周期的产量，并扣掉储量。同一周期里有多台设备时，
     /// 调用方按设备编号升序依次调用，后者看到前者扣减后的储量。
     pub fn draw(&mut self, f: &Field) -> u32 {
