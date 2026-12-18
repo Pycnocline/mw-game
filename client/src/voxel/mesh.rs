@@ -71,7 +71,8 @@ mod tests {
         let v = ChunkVertex {
             pos: [0.; 3],
             normal: 0,
-            corner: 0,
+            u: 0,
+            v: 0,
             tile: 0,
             block_light: 0,
             sky_light: 0,

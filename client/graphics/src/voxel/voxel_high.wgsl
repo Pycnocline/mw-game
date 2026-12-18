@@ -22,8 +22,8 @@ struct Globals {
 
 struct In {
     @location(0) pos: vec3<f32>,
-    @location(1) a: vec4<u32>, // normal, corner, tile low, tile high
-    @location(2) l: vec4<u32>, // block light, sky light, ao, flags
+    @location(1) a: vec4<u32>, // normal, u, v, ao | flags << 2
+    @location(2) l: vec4<u32>, // tile low, tile high, block light, sky light
 }
 struct Out {
     @builtin(position) clip: vec4<f32>,
@@ -45,11 +45,11 @@ const NORMALS = array<vec3<f32>, 6>(
 fn displaced(i: In) -> vec3<f32> {
     var p = i.pos + origin.xyz;
     let t = g.eye_time.w;
-    if (i.l.w & 1u) != 0u {
+    if ((i.a.w >> 2u) & 1u) != 0u {
         p.x += sin(t * 1.7 + p.z * 0.9 + p.y) * 0.04;
         p.z += cos(t * 1.3 + p.x * 0.8) * 0.04;
     }
-    if (i.l.w & 2u) != 0u {
+    if ((i.a.w >> 2u) & 2u) != 0u {
         p.y += sin(t * 1.1 + p.x * 0.7 + p.z * 0.5) * 0.03 - 0.1;
     }
     return p;
@@ -63,16 +63,16 @@ fn displaced(i: In) -> vec3<f32> {
     let p = displaced(i);
     var o: Out;
     o.clip = g.view_proj * vec4(p, 1.);
-    o.uv = vec2(f32(i.a.y & 1u), 1. - f32((i.a.y >> 1u) & 1u));
-    o.tile = i.a.z | (i.a.w << 8u);
-    var block = f32(i.l.x) / 255.;
-    if (i.l.w & 4u) != 0u { block = 1.; }
-    let sky = f32(i.l.y) / 255.;
+    o.uv = vec2(f32(i.a.y), f32(i.a.z));
+    o.tile = i.l.x | (i.l.y << 8u);
+    var block = f32(i.l.z) / 255.;
+    if ((i.a.w >> 2u) & 4u) != 0u { block = 1.; }
+    let sky = f32(i.l.w) / 255.;
     o.light = vec3(block, sky * g.sun.w, sky);
-    o.shade = FACE_SHADE[i.a.x] * AO_SHADE[min(i.l.z, 3u)];
+    o.shade = FACE_SHADE[i.a.x] * AO_SHADE[i.a.w & 3u];
     o.world = p;
     o.face = i.a.x;
-    o.flags = i.l.w;
+    o.flags = i.a.w >> 2u;
     return o;
 }
 

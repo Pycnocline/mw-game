@@ -141,7 +141,8 @@ fn quad(
         *slot = Some(ChunkVertex {
             pos: pos.map(|c| c as f32),
             normal: face as u8,
-            corner: i as u8,
+            u: cu as u8,
+            v: 1 - cv as u8,
             tile,
             block_light: 0,
             sky_light: (sky as u32 * 255 / 15) as u8,

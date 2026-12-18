@@ -29,8 +29,11 @@ pub struct ChunkVertex {
     pub pos: [f32; 3],
     /// Index into [`NORMALS`].
     pub normal: u8,
-    /// Bit 0: u coordinate, bit 1: v coordinate of this quad corner.
-    pub corner: u8,
+    /// Texture coordinate in blocks, origin at the upper left of the face as
+    /// seen from outside. A quad covering several blocks counts up, and the
+    /// backend samples with repeat addressing so every block shows one tile.
+    pub u: u8,
+    pub v: u8,
     /// Layer in the block texture array.
     pub tile: u16,
     /// Smoothed block light, 0..=255.
@@ -45,7 +48,7 @@ pub struct ChunkVertex {
 
 impl ChunkVertex {
     pub fn uv(&self) -> [f32; 2] {
-        [(self.corner & 1) as f32, ((self.corner >> 1) & 1) as f32]
+        [self.u as f32, self.v as f32]
     }
 
     pub fn to_bytes(&self) -> [u8; VERTEX_BYTES] {
@@ -54,9 +57,12 @@ impl ChunkVertex {
             out[i * 4..i * 4 + 4].copy_from_slice(&v.to_le_bytes());
         }
         out[12] = self.normal;
-        out[13] = self.corner;
-        out[14..16].copy_from_slice(&self.tile.to_le_bytes());
-        out[16..20].copy_from_slice(&[self.block_light, self.sky_light, self.ao, self.flags]);
+        out[13] = self.u;
+        out[14] = self.v;
+        out[15] = (self.ao & 3) | self.flags << 2;
+        out[16..18].copy_from_slice(&self.tile.to_le_bytes());
+        out[18] = self.block_light;
+        out[19] = self.sky_light;
         out
     }
 
@@ -65,12 +71,13 @@ impl ChunkVertex {
         Self {
             pos: [f(0), f(4), f(8)],
             normal: b[12],
-            corner: b[13],
-            tile: u16::from_le_bytes([b[14], b[15]]),
-            block_light: b[16],
-            sky_light: b[17],
-            ao: b[18],
-            flags: b[19],
+            u: b[13],
+            v: b[14],
+            tile: u16::from_le_bytes([b[16], b[17]]),
+            block_light: b[18],
+            sky_light: b[19],
+            ao: b[15] & 3,
+            flags: b[15] >> 2,
         }
     }
 }
@@ -89,7 +96,8 @@ mod tests {
         let v = ChunkVertex {
             pos: [1.5, -2.0, 15.0],
             normal: 3,
-            corner: 2,
+            u: 3,
+            v: 2,
             tile: 513,
             block_light: 17,
             sky_light: 255,
@@ -98,6 +106,6 @@ mod tests {
         };
         assert_eq!(ChunkVertex::from_bytes(&v.to_bytes()), v);
         assert_eq!(pack(&[v, v]).len(), 2 * VERTEX_BYTES);
-        assert_eq!(v.uv(), [0., 1.]);
+        assert_eq!(v.uv(), [3., 2.]);
     }
 }

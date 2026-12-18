@@ -32,32 +32,42 @@ fn right_axis(face: u8) -> (usize, f32) {
 }
 
 /// Builds a part from quads (four consecutive vertices each) and a triangle
-/// list. A trailing incomplete group keeps corner 0.
+/// list. Texture coordinates are derived from the positions, in blocks: `u`
+/// grows to the right and `v` downwards on side faces, and along +X and +Z on
+/// top and bottom faces, both starting at 0 in the quad's own corner. A quad
+/// spanning several blocks therefore repeats the tile once per block. A
+/// trailing incomplete group gets zeros.
 pub fn to_part(vertices: &[RawVertex], indices: &[u32]) -> MeshPart {
     let mut out = Vec::with_capacity(vertices.len());
     for quad in vertices.chunks(4) {
         let whole = quad.len() == 4;
         let face = quad[0].face;
-        let (u_axis, u_sign, v_axis) = match face {
-            2 | 3 => (0, 1., 2),
+        let (u_axis, u_sign, v_axis, v_sign) = match face {
+            2 | 3 => (0, 1., 2, 1.),
             _ => {
                 let (a, s) = right_axis(face);
-                (a, s, 1)
+                (a, s, 1, -1.)
             }
         };
-        let top = |axis: usize, sign: f32| {
+        let low = |axis: usize, sign: f32| {
             quad.iter()
                 .map(|v| v.pos[axis] * sign)
-                .fold(f32::MIN, f32::max)
+                .fold(f32::MAX, f32::min)
         };
-        let (max_u, max_v) = (top(u_axis, u_sign), top(v_axis, 1.));
+        let (min_u, min_v) = (low(u_axis, u_sign), low(v_axis, v_sign));
+        let coord = |v: &RawVertex, axis: usize, sign: f32, min: f32| {
+            if whole {
+                ((v.pos[axis] * sign - min).round() as i64).clamp(0, 255) as u8
+            } else {
+                0
+            }
+        };
         for v in quad {
-            let u_bit = whole && v.pos[u_axis] * u_sign == max_u;
-            let v_bit = whole && v.pos[v_axis] == max_v;
             out.push(ChunkVertex {
                 pos: v.pos,
                 normal: v.face,
-                corner: u_bit as u8 | (v_bit as u8) << 1,
+                u: coord(v, u_axis, u_sign, min_u),
+                v: coord(v, v_axis, v_sign, min_v),
                 tile: v.texture,
                 block_light: v.block_light,
                 sky_light: v.sky_light,
@@ -90,37 +100,52 @@ mod tests {
             .to_vec()
     }
 
-    fn corners(part: &MeshPart) -> Vec<u8> {
-        part.vertices.iter().map(|v| v.corner).collect()
+    fn uvs(part: &MeshPart) -> Vec<[u8; 2]> {
+        part.vertices.iter().map(|v| [v.u, v.v]).collect()
     }
 
     #[test]
-    fn side_faces_keep_up_as_v_and_mirror_with_direction() {
+    fn side_faces_put_v_zero_at_the_top_and_mirror_with_direction() {
         // +X face at x=1: vertices (z, y) = (0,0) (0,1) (1,1) (1,0). Right is -Z.
         let q = quad(0, [[1., 0., 0.], [1., 1., 0.], [1., 1., 1.], [1., 0., 1.]]);
-        assert_eq!(corners(&to_part(&q, &[0, 1, 2, 0, 2, 3])), vec![1, 3, 2, 0]);
+        assert_eq!(
+            uvs(&to_part(&q, &[0, 1, 2])),
+            [[1, 1], [1, 0], [0, 0], [0, 1]]
+        );
         // -X face is the mirror image: right is +Z.
         let q = quad(1, [[0., 0., 0.], [0., 1., 0.], [0., 1., 1.], [0., 0., 1.]]);
-        assert_eq!(corners(&to_part(&q, &[0, 1, 2])), vec![0, 2, 3, 1]);
+        assert_eq!(
+            uvs(&to_part(&q, &[0, 1, 2])),
+            [[0, 1], [0, 0], [1, 0], [1, 1]]
+        );
     }
 
     #[test]
-    fn top_face_uses_x_and_z_and_data_is_carried_over() {
-        let q = quad(2, [[0., 1., 0.], [0., 1., 1.], [1., 1., 1.], [1., 1., 0.]]);
-        let part = to_part(&q, &[0, 1, 2]);
-        assert_eq!(corners(&part), vec![0, 2, 3, 1]);
+    fn merged_quads_count_blocks_and_data_is_carried_over() {
+        // A 3 wide, 2 high -Z face (right is -X): x runs 4..1, y runs 5..7.
+        let q = quad(5, [[4., 5., 0.], [4., 7., 0.], [1., 7., 0.], [1., 5., 0.]]);
+        let part = to_part(&q, &[0, 1, 2, 0, 2, 3]);
+        assert_eq!(uvs(&part), [[0, 2], [0, 0], [3, 0], [3, 2]]);
         let v = part.vertices[0];
         assert_eq!(
             (v.tile, v.ao, v.sky_light, v.block_light, v.flags, v.normal),
-            (7, 3, 200, 5, 1, 2)
+            (7, 3, 200, 5, 1, 5)
         );
         assert!(part.is_valid());
     }
 
     #[test]
+    fn top_face_uses_x_and_z() {
+        let q = quad(2, [[0., 1., 0.], [0., 1., 2.], [4., 1., 2.], [4., 1., 0.]]);
+        assert_eq!(
+            uvs(&to_part(&q, &[0, 1, 2])),
+            [[0, 0], [0, 2], [4, 2], [4, 0]]
+        );
+    }
+
+    #[test]
     fn incomplete_trailing_group_is_tolerated() {
         let q = quad(4, [[0., 0., 1.], [1., 0., 1.], [1., 1., 1.], [0., 1., 1.]]);
-        let part = to_part(&q[..3], &[]);
-        assert_eq!(corners(&part), vec![0, 0, 0]);
+        assert_eq!(uvs(&to_part(&q[..3], &[])), [[0, 0]; 3]);
     }
 }

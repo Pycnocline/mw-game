@@ -18,8 +18,8 @@ struct Globals {
 
 struct In {
     @location(0) pos: vec3<f32>,
-    @location(1) a: vec4<u32>, // normal, corner, tile low, tile high
-    @location(2) l: vec4<u32>, // block light, sky light, ao, flags
+    @location(1) a: vec4<u32>, // normal, u, v, ao | flags << 2
+    @location(2) l: vec4<u32>, // tile low, tile high, block light, sky light
 }
 struct Out {
     @builtin(position) clip: vec4<f32>,
@@ -35,7 +35,7 @@ const AO_SHADE = array<f32, 4>(1.0, 0.8, 0.62, 0.45);
 
 @vertex fn vs(i: In) -> Out {
     var p = i.pos + origin.xyz;
-    let flags = i.l.w;
+    let flags = i.a.w >> 2u;
     let t = g.eye_time.w;
     if (flags & 1u) != 0u {
         p.x += sin(t * 1.7 + p.z * 0.9 + p.y) * 0.04;
@@ -46,12 +46,12 @@ const AO_SHADE = array<f32, 4>(1.0, 0.8, 0.62, 0.45);
     }
     var o: Out;
     o.clip = g.view_proj * vec4(p, 1.);
-    o.uv = vec2(f32(i.a.y & 1u), 1. - f32((i.a.y >> 1u) & 1u));
-    o.tile = i.a.z | (i.a.w << 8u);
-    var block = f32(i.l.x) / 255.;
+    o.uv = vec2(f32(i.a.y), f32(i.a.z));
+    o.tile = i.l.x | (i.l.y << 8u);
+    var block = f32(i.l.z) / 255.;
     if (flags & 4u) != 0u { block = 1.; }
-    o.light = vec2(block, f32(i.l.y) / 255. * g.sun.w);
-    o.shade = FACE_SHADE[i.a.x] * AO_SHADE[min(i.l.z, 3u)];
+    o.light = vec2(block, f32(i.l.w) / 255. * g.sun.w);
+    o.shade = FACE_SHADE[i.a.x] * AO_SHADE[i.a.w & 3u];
     o.dist = distance(p, g.eye_time.xyz);
     return o;
 }
