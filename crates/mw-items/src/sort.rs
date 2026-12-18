@@ -13,7 +13,7 @@ pub fn sort_range(reg: &ItemRegistry, inv: &mut Inventory, range: Range<usize>, 
     let mut stacks: Vec<ItemStack> = Vec::new();
     for &i in &free {
         if let Some(s) = inv.take_from(i, u32::MAX) {
-            match stacks.iter_mut().find(|t| t.item == s.item) {
+            match stacks.iter_mut().find(|t| t.same_kind(&s)) {
                 Some(t) => t.count += s.count,
                 None => stacks.push(s),
             }
@@ -21,7 +21,7 @@ pub fn sort_range(reg: &ItemRegistry, inv: &mut Inventory, range: Range<usize>, 
     }
     stacks.sort_by(|a, b| {
         let (da, db) = (reg.get(a.item), reg.get(b.item));
-        (da.category, &da.key).cmp(&(db.category, &db.key))
+        (da.category, &da.key, a.data).cmp(&(db.category, &db.key, b.data))
     });
     let mut cell = free.iter();
     for s in stacks {
@@ -30,7 +30,7 @@ pub fn sort_range(reg: &ItemRegistry, inv: &mut Inventory, range: Range<usize>, 
         while left > 0 {
             let Some(&i) = cell.next() else { return };
             let n = left.min(max);
-            inv.set(i, Some(ItemStack::new(s.item, n)));
+            inv.set(i, Some(s.with_count(n)));
             left -= n;
         }
     }

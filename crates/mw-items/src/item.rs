@@ -75,11 +75,27 @@ struct ItemFile {
 pub struct ItemStack {
     pub item: ItemId,
     pub count: u32,
+    /// 附加数据句柄。句柄不同的堆不合并，见 [`crate::data`]。
+    pub data: Option<crate::data::DataId>,
 }
 
 impl ItemStack {
     pub fn new(item: ItemId, count: u32) -> Self {
-        Self { item, count }
+        Self {
+            item,
+            count,
+            data: None,
+        }
+    }
+
+    /// 同种、同数据，数量改为 n。
+    pub fn with_count(self, count: u32) -> Self {
+        Self { count, ..self }
+    }
+
+    /// 两堆能否合并：物品和附加数据都相同。
+    pub fn same_kind(&self, other: &ItemStack) -> bool {
+        self.item == other.item && self.data == other.data
     }
 }
 
@@ -89,9 +105,14 @@ pub struct ItemRegistry {
     by_key: HashMap<String, ItemId>,
     /// 增容核带来的堆叠倍数，0 视为 1。只放大本来可叠放的物品。
     factor: AtomicU32,
+    data: crate::data::SharedTable,
 }
 
 impl ItemRegistry {
+    pub(crate) fn data_table(&self) -> &crate::data::SharedTable {
+        &self.data
+    }
+
     pub fn from_json(text: &str) -> Result<Self, DataError> {
         let file: ItemFile = serde_json::from_str(text)?;
         let mut reg = Self::default();

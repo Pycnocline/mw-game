@@ -24,10 +24,10 @@ pub fn click_left(reg: &ItemRegistry, slot: &mut Option<ItemStack>, cursor: &mut
             *slot = Some(c);
             cursor.0 = None;
         }
-        (Some(c), Some(s)) if c.item == s.item => {
+        (Some(c), Some(s)) if c.same_kind(&s) => {
             let moved = (reg.max_stack(s.item) - s.count).min(c.count);
-            *slot = Some(ItemStack::new(s.item, s.count + moved));
-            cursor.0 = (c.count > moved).then(|| ItemStack::new(c.item, c.count - moved));
+            *slot = Some(s.with_count(s.count + moved));
+            cursor.0 = (c.count > moved).then(|| c.with_count(c.count - moved));
         }
         (Some(c), Some(s)) => {
             *slot = Some(c);
@@ -41,15 +41,15 @@ pub fn click_right(reg: &ItemRegistry, slot: &mut Option<ItemStack>, cursor: &mu
     match (cursor.0, *slot) {
         (None, Some(s)) => {
             let take = s.count.div_ceil(2);
-            cursor.0 = Some(ItemStack::new(s.item, take));
-            *slot = (s.count > take).then(|| ItemStack::new(s.item, s.count - take));
+            cursor.0 = Some(s.with_count(take));
+            *slot = (s.count > take).then(|| s.with_count(s.count - take));
         }
         (None, None) => {}
         (Some(c), None) => put_one(slot, cursor, c),
-        (Some(c), Some(s)) if c.item == s.item => {
+        (Some(c), Some(s)) if c.same_kind(&s) => {
             if s.count < reg.max_stack(s.item) {
-                *slot = Some(ItemStack::new(s.item, s.count + 1));
-                cursor.0 = (c.count > 1).then(|| ItemStack::new(c.item, c.count - 1));
+                *slot = Some(s.with_count(s.count + 1));
+                cursor.0 = (c.count > 1).then(|| c.with_count(c.count - 1));
             }
         }
         (Some(c), Some(s)) => {
@@ -60,8 +60,8 @@ pub fn click_right(reg: &ItemRegistry, slot: &mut Option<ItemStack>, cursor: &mu
 }
 
 fn put_one(slot: &mut Option<ItemStack>, cursor: &mut Cursor, c: ItemStack) {
-    *slot = Some(ItemStack::new(c.item, 1));
-    cursor.0 = (c.count > 1).then(|| ItemStack::new(c.item, c.count - 1));
+    *slot = Some(c.with_count(1));
+    cursor.0 = (c.count > 1).then(|| c.with_count(c.count - 1));
 }
 
 /// 按住拖过若干格：`one_each` 为真时每格放一件（右键拖动），否则平均分配（左键拖动）。
@@ -77,7 +77,7 @@ pub fn drag(
     let max = reg.max_stack(c.item);
     let room = |inv: &Inventory, i: usize| match inv.get(i) {
         None => Some(max),
-        Some(s) if s.item == c.item && s.count < max => Some(max - s.count),
+        Some(s) if s.same_kind(&c) && s.count < max => Some(max - s.count),
         _ => None,
     };
     let mut targets: Vec<usize> = Vec::new();
@@ -101,10 +101,10 @@ pub fn drag(
             continue;
         }
         let have = inv.get(i).map_or(0, |s| s.count);
-        inv.set(i, Some(ItemStack::new(c.item, have + n)));
+        inv.set(i, Some(c.with_count(have + n)));
         left -= n;
     }
-    cursor.0 = (left > 0).then(|| ItemStack::new(c.item, left));
+    cursor.0 = (left > 0).then(|| c.with_count(left));
 }
 
 /// Shift 加左键：把一格整堆移进目标范围，放不下的留在原格。
@@ -143,7 +143,7 @@ pub fn collect_to_cursor(reg: &ItemRegistry, inv: &mut Inventory, cursor: &mut C
     for full_pass in [false, true] {
         for i in 0..inv.len() {
             let Some(s) = inv.get(i) else { continue };
-            if s.item != c.item || (!full_pass && s.count >= max) {
+            if !s.same_kind(&c) || (!full_pass && s.count >= max) {
                 continue;
             }
             if let Some(t) = inv.take_from(i, max - c.count) {

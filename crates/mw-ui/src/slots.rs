@@ -151,8 +151,8 @@ impl SlotPanel {
                 (Button::Middle, _) => out.push(SlotEvent::Sort),
                 (b, Some(c)) => {
                     let n = if b == Button::Right { 1 } else { c.count };
-                    ctx.cursor().0 = (c.count > n).then(|| ItemStack::new(c.item, c.count - n));
-                    out.push(SlotEvent::Dropped(ItemStack::new(c.item, n)));
+                    ctx.cursor().0 = (c.count > n).then(|| c.with_count(c.count - n));
+                    out.push(SlotEvent::Dropped(c.with_count(n)));
                 }
                 _ => {}
             }
@@ -210,10 +210,10 @@ fn click(reg: &ItemRegistry, ctx: &mut dyn Containers, t: Target, button: Button
     if !allowed {
         // 只能取的格子：空手可取，手里是同种物品时可补满。
         match (cur.0, inv.get(t.index)) {
-            (Some(c), Some(s)) if c.item == s.item => {
+            (Some(c), Some(s)) if c.same_kind(&s) => {
                 let n = (reg.max_stack(c.item) - c.count).min(s.count);
                 inv.take_from(t.index, n);
-                cur.0 = Some(ItemStack::new(c.item, c.count + n));
+                cur.0 = Some(c.with_count(c.count + n));
             }
             _ => {}
         }

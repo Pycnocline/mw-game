@@ -59,7 +59,7 @@ impl Inventory {
                 break;
             }
             if let Some(s) = &mut self.slots[i] {
-                if s.item == stack.item && s.count < max {
+                if s.same_kind(&stack) && s.count < max {
                     let moved = (max - s.count).min(stack.count);
                     s.count += moved;
                     stack.count -= moved;
@@ -72,7 +72,7 @@ impl Inventory {
             }
             if self.slots[i].is_none() {
                 let moved = max.min(stack.count);
-                self.slots[i] = Some(ItemStack::new(stack.item, moved));
+                self.slots[i] = Some(stack.with_count(moved));
                 stack.count -= moved;
             }
         }
@@ -98,11 +98,11 @@ impl Inventory {
         let s = self.slots[i].as_mut()?;
         let moved = n.min(s.count);
         s.count -= moved;
-        let item = s.item;
+        let taken = s.with_count(moved);
         if s.count == 0 {
             self.slots[i] = None;
         }
-        (moved > 0).then(|| ItemStack::new(item, moved))
+        (moved > 0).then_some(taken)
     }
 
     /// 凑够才扣除，不够则不改动。从后往前扣，先用掉靠后的堆。

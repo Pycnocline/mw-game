@@ -54,11 +54,10 @@ impl Ctx<'_> {
         let Some(&free) = slots.iter().find(|&&i| inv.get(i).is_none()) else {
             return false;
         };
-        inv.set(free, Some(ItemStack::new(s.item, 1)));
-        self.player.inv.set(
-            index,
-            (s.count > 1).then(|| ItemStack::new(s.item, s.count - 1)),
-        );
+        inv.set(free, Some(s.with_count(1)));
+        self.player
+            .inv
+            .set(index, (s.count > 1).then(|| s.with_count(s.count - 1)));
         self.changed();
         true
     }

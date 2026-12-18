@@ -1,5 +1,6 @@
 //! 物品、背包与合成的数据模型。不依赖窗口、图形或运行框架。
 
+pub mod data;
 pub mod expand;
 pub mod grid;
 pub mod inventory;
@@ -12,6 +13,7 @@ pub mod save;
 pub mod sort;
 pub mod transfer;
 
+pub use data::{DataId, ItemData};
 pub use expand::Expand;
 pub use grid::Grid;
 pub use inventory::Inventory;
