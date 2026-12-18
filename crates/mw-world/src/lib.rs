@@ -22,6 +22,7 @@ pub mod lod;
 pub mod machine_blocks;
 pub mod mesh;
 pub mod names;
+pub mod parts;
 pub mod shape_mesh;
 pub mod special;
 pub mod state;
@@ -46,6 +47,7 @@ pub use mesh::{
     FLAG_WAVING,
 };
 pub use names::{IdRemap, NameTable};
+pub use parts::{connection_mask, parts_boxes, rotate_arm, Arms, PartBox, PartsShape};
 pub use state::{merge_slab, placement_index, Aabb, Placement, Shape, StateInfo, StateKind};
 pub use tint::TintField;
 pub use vault_blocks::{register_vault_blocks, vault_block_names};

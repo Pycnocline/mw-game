@@ -55,6 +55,8 @@ pub enum Shape {
     Full,
     /// 一组盒子（半砖、楼梯等），用于碰撞、选中和网格。
     Boxes(Arc<[Aabb]>),
+    /// 多盒子模型（线缆、管道、机器），每个盒子有自己的六面纹理，见 [`crate::parts`]。
+    Parts(Arc<crate::parts::PartsShape>),
 }
 
 /// 状态族的种类。变体顺序固定，见各项说明。

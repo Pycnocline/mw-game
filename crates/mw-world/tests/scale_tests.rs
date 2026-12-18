@@ -143,7 +143,7 @@ fn identical_shapes_are_shared_across_families() {
         .unwrap();
     let shape = |id: BlockId| match &r.def(id).unwrap().shape {
         Shape::Boxes(v) => v.clone(),
-        Shape::Full => panic!("楼梯不是整格"),
+        _ => panic!("楼梯应是盒子形状"),
     };
     for i in 0..8 {
         assert!(Arc::ptr_eq(
