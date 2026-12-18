@@ -1,0 +1,193 @@
+{
+  "blocks": {
+    "base:assembler": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:basalt": {
+      "faces": {
+        "all": "basalt"
+      },
+      "model": "faces"
+    },
+    "base:cable": {
+      "arm": "cable_arm",
+      "core": "cable_core",
+      "model": "connector",
+      "radius_px": 3
+    },
+    "base:dirt": {
+      "faces": {
+        "all": "dirt"
+      },
+      "model": "faces"
+    },
+    "base:generator": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "light": {
+        "color": "#ffb25a",
+        "level": 5
+      },
+      "model": "faces"
+    },
+    "base:grass": {
+      "faces": {
+        "down": "dirt",
+        "side": {
+          "overlay": "grass_side_overlay",
+          "overlay_tint": "grass",
+          "texture": "dirt"
+        },
+        "up": {
+          "texture": "grass_top",
+          "tint": "grass"
+        }
+      },
+      "model": "faces"
+    },
+    "base:gravel": {
+      "faces": {
+        "all": "gravel"
+      },
+      "model": "faces"
+    },
+    "base:leaves": {
+      "faces": {
+        "all": {
+          "texture": "leaves",
+          "tint": "foliage"
+        }
+      },
+      "model": "faces",
+      "render": "cutout"
+    },
+    "base:log": {
+      "faces": {
+        "down": "log_top",
+        "side": "log_side",
+        "up": "log_top"
+      },
+      "model": "faces"
+    },
+    "base:ore_coal": {
+      "faces": {
+        "all": "ore_coal"
+      },
+      "model": "faces"
+    },
+    "base:ore_copper": {
+      "faces": {
+        "all": "ore_copper"
+      },
+      "model": "faces"
+    },
+    "base:ore_gold": {
+      "faces": {
+        "all": "ore_gold"
+      },
+      "model": "faces"
+    },
+    "base:ore_iron": {
+      "faces": {
+        "all": "ore_iron"
+      },
+      "model": "faces"
+    },
+    "base:ore_lead": {
+      "faces": {
+        "all": "ore_lead"
+      },
+      "model": "faces"
+    },
+    "base:ore_tin": {
+      "faces": {
+        "all": "ore_tin"
+      },
+      "model": "faces"
+    },
+    "base:pipe": {
+      "arm": "pipe_arm",
+      "core": "pipe_core",
+      "model": "connector",
+      "radius_px": 4
+    },
+    "base:planks": {
+      "faces": {
+        "all": "planks"
+      },
+      "model": "faces"
+    },
+    "base:plate": {
+      "faces": {
+        "all": "plate"
+      },
+      "model": "faces"
+    },
+    "base:press": {
+      "faces": {
+        "down": "press_top",
+        "front": "press_front",
+        "side": "press_side",
+        "up": "press_top"
+      },
+      "model": "faces"
+    },
+    "base:rock": {
+      "faces": {
+        "all": "stone"
+      },
+      "model": "faces"
+    },
+    "base:rubble": {
+      "faces": {
+        "all": "rubble"
+      },
+      "model": "faces"
+    },
+    "base:sand": {
+      "faces": {
+        "all": "sand"
+      },
+      "model": "faces"
+    },
+    "base:snow": {
+      "faces": {
+        "all": "snow"
+      },
+      "model": "faces"
+    },
+    "base:stone": {
+      "faces": {
+        "all": "stone"
+      },
+      "model": "faces"
+    },
+    "base:warehouse": {
+      "faces": {
+        "down": "warehouse_top",
+        "front": "warehouse_front",
+        "side": "warehouse_side",
+        "up": "warehouse_top"
+      },
+      "model": "faces"
+    },
+    "base:water": {
+      "animation": "water",
+      "faces": {
+        "all": "water"
+      },
+      "model": "faces",
+      "render": "translucent"
+    }
+  }
+}

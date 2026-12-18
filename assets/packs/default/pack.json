@@ -1,0 +1,12 @@
+{
+  "authors": [
+    "mw-game contributors"
+  ],
+  "description": "Cool slate shadows, warm amber highlights.",
+  "format_version": 1,
+  "id": "default",
+  "license": "Project asset, produced by tools/gen_default_pack.py",
+  "name": "Default",
+  "tile_size": 16,
+  "version": "1.0.0"
+}

@@ -1,0 +1,82 @@
+"""JSON manifests, color maps and environment data of the default pack."""
+import json
+from pathlib import Path
+
+from PIL import Image
+
+from pack_palette import RAMPS, TILE, rgb, save
+
+FORMAT_VERSION = 1
+
+
+def dump(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def cube(name, **extra):
+    return {"model": "faces", "faces": {"all": name}, **extra}
+
+
+def blocks():
+    b = {
+        "stone": cube("stone"), "rock": cube("stone"), "basalt": cube("basalt"),
+        "rubble": cube("rubble"), "dirt": cube("dirt"), "sand": cube("sand"),
+        "gravel": cube("gravel"), "snow": cube("snow"), "planks": cube("planks"),
+        "plate": cube("plate"),
+        "grass": {"model": "faces", "faces": {
+            "up": {"texture": "grass_top", "tint": "grass"}, "down": "dirt",
+            "side": {"texture": "dirt", "overlay": "grass_side_overlay", "overlay_tint": "grass"}}},
+        "log": {"model": "faces", "faces": {"up": "log_top", "down": "log_top", "side": "log_side"}},
+        "leaves": {"model": "faces", "render": "cutout",
+                   "faces": {"all": {"texture": "leaves", "tint": "foliage"}}},
+        "water": {"model": "faces", "render": "translucent", "animation": "water",
+                  "faces": {"all": "water"}},
+    }
+    for ore in ("coal", "copper", "tin", "iron", "lead", "gold"):
+        b["ore_" + ore] = cube("ore_" + ore)
+    for m in ("generator", "press", "assembler", "warehouse"):
+        b[m] = {"model": "faces", "faces": {
+            "front": m + "_front", "side": m + "_side", "up": m + "_top", "down": m + "_top"}}
+    b["generator"]["light"] = {"level": 5, "color": "#ffb25a"}
+    b["cable"] = {"model": "connector", "core": "cable_core", "arm": "cable_arm", "radius_px": 3}
+    b["pipe"] = {"model": "connector", "core": "pipe_core", "arm": "pipe_arm", "radius_px": 4}
+    return {"base:" + k: v for k, v in sorted(b.items())}
+
+
+def environment():
+    return {
+        "sky": {"day": "#8fb8e8", "dusk": "#e8935a", "night": "#10142a"},
+        "sun_color": "#ffe2b0", "moon_color": "#9db4e8",
+        "ambient": {"day": "#8a95b8", "night": "#262c4a"},
+        "fog": {"color": "#a9bde0", "start": 0.6, "end": 1.0},
+        "block_light_color": "#ffb25a",
+        "shadow_tint": "#2a3560", "ambient_occlusion": 0.55,
+        "tone": {"contrast": 1.08, "saturation": 1.05},
+    }
+
+
+def colormap(stops):
+    """32x32 map: x is cold to hot, y is dry to wet; top-left is the cold, dry corner."""
+    img = Image.new("RGBA", (32, 32))
+    c = [rgb(s) for s in stops]
+    for y in range(32):
+        for x in range(32):
+            t, w = x / 31, y / 31
+            p = [c[0][k] + (c[1][k] - c[0][k]) * t for k in range(3)]
+            q = [c[2][k] + (c[3][k] - c[2][k]) * t for k in range(3)]
+            img.putpixel((x, y), tuple(int(p[k] + (q[k] - p[k]) * w) for k in range(3)) + (255,))
+    return img
+
+
+def write_manifests(out):
+    dump(out / "pack.json", {
+        "format_version": FORMAT_VERSION, "id": "default", "name": "Default",
+        "version": "1.0.0", "tile_size": TILE, "authors": ["mw-game contributors"],
+        "license": "Project asset, produced by tools/gen_default_pack.py",
+        "description": "Cool slate shadows, warm amber highlights."})
+    dump(out / "blocks.json", {"blocks": blocks()})
+    dump(out / "environment.json", environment())
+    dump(out / "textures" / "block" / "water.anim.json", {"frames": 4, "frame_ticks": 12})
+    save(colormap(["#6f8f7a", "#8fb058", "#4f7a58", "#4f9a3a"]), out / "colormaps" / "grass.png")
+    save(colormap(["#5c7a6a", "#7ca04a", "#3f6a4e", "#3d8a30"]), out / "colormaps" / "foliage.png")

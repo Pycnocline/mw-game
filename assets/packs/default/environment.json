@@ -1,0 +1,25 @@
+{
+  "ambient": {
+    "day": "#8a95b8",
+    "night": "#262c4a"
+  },
+  "ambient_occlusion": 0.55,
+  "block_light_color": "#ffb25a",
+  "fog": {
+    "color": "#a9bde0",
+    "end": 1.0,
+    "start": 0.6
+  },
+  "moon_color": "#9db4e8",
+  "shadow_tint": "#2a3560",
+  "sky": {
+    "day": "#8fb8e8",
+    "dusk": "#e8935a",
+    "night": "#10142a"
+  },
+  "sun_color": "#ffe2b0",
+  "tone": {
+    "contrast": 1.08,
+    "saturation": 1.05
+  }
+}

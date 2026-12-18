@@ -1,0 +1,88 @@
+"""Shared palette and deterministic noise for the default resource pack.
+
+Every ramp runs dark to light. Shadows lean cool blue, highlights lean warm
+amber: this hue shift is the look of the default pack.
+"""
+from PIL import Image
+
+TILE = 16
+
+
+def rgb(hexstr):
+    return tuple(int(hexstr[i:i + 2], 16) for i in (1, 3, 5)) + (255,)
+
+
+def ramp(*colors):
+    return [rgb(c) for c in colors]
+
+
+RAMPS = {
+    "slate": ramp("#34364a", "#484b62", "#5f647e", "#787e99", "#9399b2"),
+    "basalt": ramp("#22232f", "#30313f", "#40424f", "#53566a", "#686c82"),
+    "soil": ramp("#35272a", "#4c372f", "#664a39", "#826149", "#9d7b5c"),
+    "leaf": ramp("#2a3f36", "#3b5b3c", "#52793f", "#72973f", "#99b552"),
+    "gray_tint": ramp("#6a6a6a", "#8a8a8a", "#a8a8a8", "#c4c4c4", "#e0e0e0"),
+    "sand": ramp("#8c7458", "#a98e66", "#c5a974", "#dcc386", "#ecd9a0"),
+    "snow": ramp("#9aa7c8", "#b5c2de", "#cfd9ec", "#e6edf8", "#f8fbff"),
+    "water": ramp("#1c3f70", "#25568c", "#3070a6", "#4a8fbd", "#74b4d6"),
+    "bark": ramp("#2c2224", "#3f2e2c", "#563c33", "#6e4e3d", "#88664d"),
+    "wood": ramp("#5a3a2e", "#7a5239", "#9a6d45", "#b98a56", "#d3a76d"),
+    "steel": ramp("#2d3345", "#434b60", "#5d667e", "#7d879f", "#a2abc0"),
+    "amber": ramp("#7a3a12", "#b5601a", "#e08a22", "#f5b53c", "#ffe08a"),
+    "teal": ramp("#12474f", "#1b6a70", "#25908f", "#3fb5ab", "#7ddcc8"),
+    "copper": ramp("#5a2f26", "#8a4a32", "#b8683c", "#dc8d4e", "#f2b878"),
+    "tin": ramp("#4a5662", "#6b7886", "#8e9aa8", "#b1bcc8", "#d6dee6"),
+    "iron": ramp("#4a3a3a", "#6b5650", "#8c7468", "#ad9684", "#cdb9a2"),
+    "lead": ramp("#2d2f45", "#3f4263", "#555a82", "#7077a0", "#929ac0"),
+    "gold": ramp("#80561a", "#b88426", "#e0ae34", "#f7d251", "#fff0a0"),
+    "coal": ramp("#101018", "#1b1b26", "#2a2a38", "#3d3d4f", "#555569"),
+}
+
+
+def h(x, y, seed):
+    n = (x * 374761393 + y * 668265263 + seed * 1442695041) & 0xFFFFFFFF
+    n = ((n ^ (n >> 13)) * 1274126177) & 0xFFFFFFFF
+    return ((n ^ (n >> 16)) & 0xFFFF) / 65535.0
+
+
+def _smooth(t):
+    return t * t * (3 - 2 * t)
+
+
+def vnoise(x, y, seed, cell):
+    """Value noise that tiles seamlessly across a 16 px tile."""
+    n = TILE // cell
+    gx, gy = x // cell, y // cell
+    fx, fy = _smooth((x % cell) / cell), _smooth((y % cell) / cell)
+    a = h(gx % n, gy % n, seed)
+    b = h((gx + 1) % n, gy % n, seed)
+    c = h(gx % n, (gy + 1) % n, seed)
+    d = h((gx + 1) % n, (gy + 1) % n, seed)
+    return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy
+
+
+def fbm(x, y, seed):
+    return 0.5 * vnoise(x, y, seed, 8) + 0.3 * vnoise(x, y, seed + 1, 4) + 0.2 * h(x, y, seed + 2)
+
+
+def pick(colors, v, shift=0):
+    i = int(max(0.0, min(0.9999, v)) * len(colors)) + shift
+    return colors[max(0, min(len(colors) - 1, i))]
+
+
+def new_tile(height=TILE):
+    return Image.new("RGBA", (TILE, height), (0, 0, 0, 0))
+
+
+def noise_tile(colors, seed, bias=0.0, contrast=1.0):
+    img = new_tile()
+    for y in range(TILE):
+        for x in range(TILE):
+            v = (fbm(x, y, seed) - 0.5) * contrast + 0.5 + bias
+            img.putpixel((x, y), pick(colors, v))
+    return img
+
+
+def save(img, path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    img.save(path, format="PNG")

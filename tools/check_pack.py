@@ -1,0 +1,131 @@
+"""Validates a resource pack directory against format v1.
+Usage: python3 -B tools/check_pack.py [DIR ...]   (default: assets/packs/*)"""
+import json
+import re
+import sys
+from pathlib import Path
+
+from PIL import Image
+
+MODELS = {"faces", "connector"}
+FACE_KEYS = {"all", "side", "up", "down", "north", "south", "east", "west", "front"}
+TINTS = {"grass", "foliage", "water"}
+RENDER = {"opaque", "cutout", "translucent"}
+HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
+KEY = re.compile(r"^[a-z0-9_]+(:[a-z0-9_]+)?$")
+
+
+def load(path, errors):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        errors.append(f"{path}: {e}")
+        return None
+
+
+def tex_size(pack, kind, name):
+    path = pack / "textures" / kind / (name + ".png")
+    if not path.is_file():
+        return None
+    with Image.open(path) as im:
+        return im.size
+
+
+def face_textures(face):
+    if isinstance(face, str):
+        return [face]
+    return [face.get("texture")] + ([face["overlay"]] if "overlay" in face else [])
+
+
+def check_block(pack, key, spec, tile, errors):
+    if not KEY.fullmatch(key):
+        errors.append(f"block key '{key}' must be lowercase with optional namespace")
+    model = spec.get("model")
+    if model not in MODELS:
+        errors.append(f"{key}: unknown model '{model}'")
+        return
+    if spec.get("render", "opaque") not in RENDER:
+        errors.append(f"{key}: bad render mode")
+    names = []
+    if model == "faces":
+        faces = spec.get("faces", {})
+        if not faces or set(faces) - FACE_KEYS:
+            errors.append(f"{key}: faces must use only {sorted(FACE_KEYS)}")
+        for face in faces.values():
+            names += face_textures(face)
+            if isinstance(face, dict):
+                for t in (face.get("tint"), face.get("overlay_tint")):
+                    if t is not None and t not in TINTS:
+                        errors.append(f"{key}: unknown tint '{t}'")
+    else:
+        names = [spec.get("core"), spec.get("arm")]
+        if not 1 <= spec.get("radius_px", 0) <= tile // 2:
+            errors.append(f"{key}: radius_px out of range")
+    for name in names:
+        size = tex_size(pack, "block", name) if name else None
+        if size is None:
+            errors.append(f"{key}: missing texture block/{name}")
+        elif size[0] != tile or size[1] % tile:
+            errors.append(f"{key}: block/{name} is {size}, width must be {tile} and height a multiple")
+    anim = spec.get("animation")
+    if anim and not (pack / "textures" / "block" / (anim + ".anim.json")).is_file():
+        errors.append(f"{key}: missing animation meta for {anim}")
+    light = spec.get("light")
+    if light and not (0 <= light.get("level", -1) <= 15 and HEX.match(light.get("color", ""))):
+        errors.append(f"{key}: light needs level 0-15 and #rrggbb color")
+
+
+def check_pack(pack):
+    pack, errors = Path(pack), []
+    meta = load(pack / "pack.json", errors)
+    if meta is None:
+        return errors
+    if meta.get("format_version") != 1:
+        errors.append("pack.json: format_version must be 1")
+    tile = meta.get("tile_size")
+    if tile not in (16, 32, 64, 128):
+        errors.append("pack.json: tile_size must be 16, 32, 64 or 128")
+        return errors
+    for field in ("id", "name", "version"):
+        if not meta.get(field):
+            errors.append(f"pack.json: missing {field}")
+    data = load(pack / "blocks.json", errors)
+    for key, spec in (data or {}).get("blocks", {}).items():
+        check_block(pack, key, spec, tile, errors)
+    for sub in sorted((pack / "textures").glob("*/*.png")) if (pack / "textures").is_dir() else []:
+        with Image.open(sub) as im:
+            if im.mode != "RGBA" and im.mode != "P":
+                errors.append(f"{sub.name}: PNG must be RGBA")
+            if im.size[0] != tile and sub.parent.name in ("block", "item"):
+                errors.append(f"{sub.name}: width {im.size[0]} != tile_size {tile}")
+    for anim in (pack / "textures" / "block").glob("*.anim.json"):
+        info = load(anim, errors) or {}
+        size = tex_size(pack, "block", anim.name[: -len(".anim.json")])
+        if not size or size[1] != tile * info.get("frames", 0) or info.get("frame_ticks", 0) < 1:
+            errors.append(f"{anim.name}: frames must match strip height, frame_ticks >= 1")
+    for cmap in ("grass", "foliage"):
+        path = pack / "colormaps" / (cmap + ".png")
+        if path.is_file() and Image.open(path).size != (32, 32):
+            errors.append(f"colormaps/{cmap}.png must be 32x32")
+    env = pack / "environment.json"
+    if env.is_file():
+        for color in re.findall(r'"(#[^"]*)"', env.read_text(encoding="utf-8")):
+            if not HEX.match(color):
+                errors.append(f"environment.json: bad color {color}")
+    return errors
+
+
+def main(argv):
+    packs = [Path(a) for a in argv] or sorted(Path("assets/packs").glob("*"))
+    failed = False
+    for pack in packs:
+        errors = check_pack(pack)
+        failed |= bool(errors)
+        print(f"{pack}: " + ("ok" if not errors else f"{len(errors)} error(s)"))
+        for e in errors:
+            print("  " + e)
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
