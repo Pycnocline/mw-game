@@ -18,6 +18,7 @@ pub mod guarantee;
 pub mod hash;
 pub mod land;
 pub mod lattice;
+pub mod lava;
 pub mod newworld;
 pub mod ores;
 pub mod outer;

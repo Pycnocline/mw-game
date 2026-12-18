@@ -138,6 +138,8 @@ pub struct Palette {
     pub red_sand: BlockId,
     pub gravel: BlockId,
     pub water: BlockId,
+    /// 熔岩与它生成的岩石。
+    pub lava: crate::lava::Lava,
     pub snow: BlockId,
     pub log: BlockId,
     pub leaves: BlockId,
@@ -182,7 +184,7 @@ impl Palette {
         let mut ore = [mw_world::AIR; 8];
         let mut root = [mw_world::AIR; ROOT_COUNT];
         let mut specialty = [mw_world::AIR; 3];
-        let p = Palette {
+        let mut p = Palette {
             air: mw_world::AIR,
             stone: adder.add(reg, "stone", solid(1500))?,
             dirt: adder.add(reg, "dirt", solid(500))?,
@@ -198,6 +200,7 @@ impl Palette {
             red_sand: adder.add(reg, "red_sand", solid(500))?,
             gravel: adder.add(reg, "gravel", solid(600))?,
             water: adder.fluid(reg, WATER)?.1,
+            lava: Default::default(),
             snow: adder.add(reg, "snow", solid(200))?,
             log: adder.add(reg, "log", solid(1200))?,
             leaves: adder.add(
@@ -249,6 +252,8 @@ impl Palette {
             outer: crate::outer::Outer::register(reg, &mut adder)?,
             rare: Vec::new(),
         };
+        // 熔岩要引用水的流体类别，所以排在最后登记，已有方块的编号不变。
+        p.lava = crate::lava::Lava::register(reg, &mut adder, p.water)?;
         Ok(p)
     }
 }

@@ -52,6 +52,7 @@ impl WorldGen {
             stages: vec![
                 Box::new(TerrainStage),
                 Box::new(CaveStage::default()),
+                Box::new(crate::lava::LavaStage),
                 Box::new(OreStage),
                 Box::new(ScatterStage::default()),
                 Box::new(RareOreStage::default()),

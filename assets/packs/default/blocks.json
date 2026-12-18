@@ -1065,6 +1065,90 @@
       "model": "faces",
       "render": "opaque"
     },
+    "base:lava_flow1": {
+      "animation": "lava",
+      "faces": {
+        "all": "lava"
+      },
+      "light": {
+        "color": "#ff8a3a",
+        "level": 15
+      },
+      "model": "faces",
+      "render": "opaque"
+    },
+    "base:lava_flow2": {
+      "animation": "lava",
+      "faces": {
+        "all": "lava"
+      },
+      "light": {
+        "color": "#ff8a3a",
+        "level": 15
+      },
+      "model": "faces",
+      "render": "opaque"
+    },
+    "base:lava_flow3": {
+      "animation": "lava",
+      "faces": {
+        "all": "lava"
+      },
+      "light": {
+        "color": "#ff8a3a",
+        "level": 15
+      },
+      "model": "faces",
+      "render": "opaque"
+    },
+    "base:lava_flow4": {
+      "animation": "lava",
+      "faces": {
+        "all": "lava"
+      },
+      "light": {
+        "color": "#ff8a3a",
+        "level": 15
+      },
+      "model": "faces",
+      "render": "opaque"
+    },
+    "base:lava_flow5": {
+      "animation": "lava",
+      "faces": {
+        "all": "lava"
+      },
+      "light": {
+        "color": "#ff8a3a",
+        "level": 15
+      },
+      "model": "faces",
+      "render": "opaque"
+    },
+    "base:lava_flow6": {
+      "animation": "lava",
+      "faces": {
+        "all": "lava"
+      },
+      "light": {
+        "color": "#ff8a3a",
+        "level": 15
+      },
+      "model": "faces",
+      "render": "opaque"
+    },
+    "base:lava_flow7": {
+      "animation": "lava",
+      "faces": {
+        "all": "lava"
+      },
+      "light": {
+        "color": "#ff8a3a",
+        "level": 15
+      },
+      "model": "faces",
+      "render": "opaque"
+    },
     "base:leaves": {
       "faces": {
         "all": {
