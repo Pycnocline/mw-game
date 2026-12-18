@@ -92,6 +92,10 @@ class PackageTests(unittest.TestCase):
         for package in ("mw-core", "mw-factory", "mw-industry", "mw-network"):
             self.assertTrue(checks.dependency_error(package, dep, self.root))
 
+    def test_husbandry_dependencies(self):
+        self.assertEqual(checks.PACKAGES["mw-husbandry"][1], {"mw-genome", "serde", "serde_json"})
+        self.assertEqual(checks.TEST_ONLY.get("mw-husbandry", set()), set())
+
     def test_reject_unregistered_external_and_spoofed_local_dependencies(self):
         dep = {"name": "mw-core", "kind": None, "path": self.root / "crates/mw-core"}
         self.assertIsNone(checks.dependency_error("mw-industry", dep, self.root))

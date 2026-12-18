@@ -39,6 +39,7 @@
 - `mw-fluidfield` 是地下流体田的规则（`mw-worldgen` 另有 `FluidMarkerStage`，在轻质气体田和水田的地表放气孔与泉眼标记，原油田没有标记）：`Field` 是一块田（流体名、初始储量、基础产率），`FieldMap` 说明哪里有田，`cycle` 与 `Ledger` 按周期结算产量和储量（产量随储量降到维持产量后不再枯竭，停抽后缓慢恢复），`LedgerSave` 把储量接到 `mw-save`。它只依赖 `mw-save`，机器包不依赖它；会话层把 `Ledger::draw` 的结果当作抽取设备的产出。`mw-worldgen` 的 `LatticeFields` 按种子实现 `FieldMap`（48×48 田格，边界经噪声扭曲）。 `mw-play` 的 `wells` 是接缝：实现 `mw_machine::SourceGate`，按机器所在的柱查田，每台设备每 10 秒周期结算一次，批次从中取量；储量走状态存档（域 `fluid-fields`），读档用存档里的种子。
 - `mw-gridstore` 用整数单位结算储能、抽水蓄能与输电，并提供读数。调用方负责拓扑和世界读写。
 - `mw-factory` 负责有限物资、多单、加工、运输、交期和存档校验。沿用核心配方类型，以 M0 及独立数据对照结果。M1 的三维试玩与原生回放共享这一个执行器。
+- `mw-husbandry` 用共用基因组模拟蜂箱与饲养栏的繁育和产出，模拟舱只处理显式投入与周期结算。
 - `mw-vault` 是库网（联网存储）的无图形核心：通道分配、存储盘与优先级存取、外部容器、隔离口和供电，不依赖任何其他项目模块，规则见 `docs/design/logistics/storage-network.md`。
 - `mw-claims` 使用方块与区块坐标判断领地、队伍权限和回家点，授权结果由调用方执行。
 - `mw-endgame` 是终局巨构的无图形规则核心（天体解析炉等），整数毫秒推进、不读世界与电网，库存、供电和结构成形由机器层经公开类型传入，规则见 `docs/design/endgame/`。
