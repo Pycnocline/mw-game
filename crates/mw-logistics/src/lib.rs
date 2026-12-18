@@ -3,6 +3,38 @@
 //! Everything is integer based (items, millilitres, milliseconds) and driven
 //! only by the caller's game time. Nothing here destroys cargo: when a
 //! receiver is full the cargo stays where it was.
+//!
+//! # Modules
+//!
+//! | module | role | needs from outside |
+//! | --- | --- | --- |
+//! | [`store`] | chests, tanks, the [`store::ItemStore`] trait | nothing |
+//! | [`belt`] | item line with per-segment service time | an `ItemStore` at each end |
+//! | [`fluid`] | fluid line in whole millilitres | a [`store::Tank`] at each end |
+//! | [`pump`] | hand, clockwork and motor extraction | [`pump::Power`] for motors |
+//! | [`junction`] | splitter and sorter exit choice | the caller says which exits have room |
+//! | [`route`] | route finding and channel sharing traits | [`route::Topology`] |
+//! | [`tier`] | speed and heat limits from material tier | nothing, rules swap via `PipeRules` |
+//! | [`conduit`] | block names, tier and family of each conduit block | a world block registry |
+//! | [`view`] | read-only cargo placement for drawing | nothing |
+//!
+//! # Where other modules plug in
+//!
+//! Dependencies run one way: this crate reads `mw-world` and `mw-power` and
+//! nothing reads back into it except through the types below.
+//!
+//! - **Machines** implement [`port::ItemPort`] (same shape as their own item
+//!   hand-off trait) and are wrapped in [`port::Face`]. This crate never
+//!   depends on the machine crate.
+//! - **Power**: [`grid::MotorPort`] describes a motor as a grid load and
+//!   [`grid::Granted`] reads the allocation back as [`pump::Power`]. The grid
+//!   owner keeps allocating and settling energy.
+//! - **World blocks**: [`voxel::WorldTopology`] turns conduit blocks into a
+//!   [`route::Topology`]; [`conduit::ConduitBlocks`] knows which block is which.
+//! - **Drawing**: the client reads [`view::place`] and `fill_permille` and does
+//!   its own coordinates and colours.
+//! - **World tick**: the driver advances every line to the time given by its
+//!   `next_event_ms`; stepping by events or all at once gives the same result.
 
 pub mod belt;
 pub mod conduit;
