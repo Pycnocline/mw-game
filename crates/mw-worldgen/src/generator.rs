@@ -1,6 +1,7 @@
 //! 把各来源与阶段组合成世界生成器。每个阶段在 trait 之后，可单独替换。
 
 use crate::access::{ChunkAccess, Slab};
+use crate::cave_flora::CaveFloraStage;
 use crate::caves::CaveStage;
 use crate::climate::{ClimateSource, LatticeClimate};
 use crate::decor_stage::DecorStage;
@@ -54,6 +55,7 @@ impl WorldGen {
                 Box::new(ScatterStage::default()),
                 Box::new(TreeStage),
                 Box::new(DecorStage),
+                Box::new(CaveFloraStage::default()),
                 Box::new(SpecialtyStage),
             ],
         }
