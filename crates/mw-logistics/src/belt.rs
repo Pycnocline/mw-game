@@ -96,6 +96,16 @@ impl Line {
         Some(self.now_ms + u64::from(left))
     }
 
+    /// Takes every packet out of the line, entry side first. Nothing is lost:
+    /// the caller decides where the cargo goes.
+    pub fn drain(&mut self) -> Vec<Stack> {
+        self.slots
+            .iter_mut()
+            .filter_map(Option::take)
+            .map(|s| s.stack)
+            .collect()
+    }
+
     pub fn in_transit(&self) -> u32 {
         self.slots.iter().flatten().map(|s| s.stack.count).sum()
     }
