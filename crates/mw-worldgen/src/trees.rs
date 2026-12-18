@@ -1,12 +1,62 @@
 //! 树木。起点只由种子和列坐标决定，邻近区块各自写入落在自己范围内的部分。
 
 use crate::access::{ChunkAccess, SIZE};
+use crate::climate::Biome;
 use crate::generator::{GenCtx, Stage};
 use crate::hash::{below, hash2};
 use crate::terrain::SEA_LEVEL;
 
 /// 冠幅最大半径，区块要检查这么远的邻列。
-const REACH: i64 = 2;
+const REACH: i64 = 3;
+
+/// 树形。每种树按（相对树顶的层高，半径）列出树冠，半径达到 3 或 2 的层削去四角。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Shape {
+    /// 圆冠阔叶：森林、草原。
+    Round,
+    /// 塔形针叶：苔原、针叶林。
+    Cone,
+    /// 高大宽冠：蒸林。
+    Tall,
+    /// 低矮灌木：灌丛。
+    Shrub,
+    /// 矮而宽：湿地。
+    Squat,
+}
+
+impl Shape {
+    pub fn of(biome: Biome) -> Shape {
+        match biome {
+            Biome::Tundra | Biome::Taiga => Shape::Cone,
+            Biome::SteamForest => Shape::Tall,
+            Biome::Scrub => Shape::Shrub,
+            Biome::Wetland => Shape::Squat,
+            _ => Shape::Round,
+        }
+    }
+
+    /// 树干高度范围：最小值与取值个数。
+    fn trunk(self) -> (i64, u64) {
+        match self {
+            Shape::Round => (4, 3),
+            Shape::Cone => (6, 4),
+            Shape::Tall => (9, 5),
+            Shape::Shrub => (2, 2),
+            Shape::Squat => (3, 2),
+        }
+    }
+
+    /// 树冠各层：（相对树干顶的层高，半径），自下而上。
+    pub fn crown(self) -> &'static [(i64, i64)] {
+        match self {
+            Shape::Round => &[(-2, 2), (-1, 2), (0, 1), (1, 1)],
+            Shape::Cone => &[(-5, 2), (-4, 2), (-3, 1), (-2, 2), (-1, 1), (0, 1), (1, 0)],
+            Shape::Tall => &[(-4, 3), (-3, 3), (-2, 3), (-1, 2), (0, 2), (1, 1)],
+            Shape::Shrub => &[(0, 1), (1, 1)],
+            Shape::Squat => &[(-1, 2), (0, 2), (1, 1)],
+        }
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Tree {
@@ -14,6 +64,7 @@ pub struct Tree {
     pub z: i64,
     pub base_y: i64,
     pub trunk: i64,
+    pub shape: Shape,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -29,11 +80,14 @@ fn candidate(ctx: &GenCtx, x: i64, z: i64) -> Option<Tree> {
     let gentle = [(1, 0), (-1, 0), (0, 1), (0, -1)]
         .iter()
         .all(|(dx, dz)| (ctx.height.surface(ctx.seed, x + dx, z + dz) - y).abs() <= 2);
+    let shape = Shape::of(biome);
+    let (min, count) = shape.trunk();
     (y > SEA_LEVEL + 1 && y < 150 && gentle).then(|| Tree {
         x,
         z,
         base_y: y,
-        trunk: 4 + below(h >> 24, 3) as i64,
+        trunk: min + below(h >> 24, count) as i64,
+        shape,
     })
 }
 
@@ -59,15 +113,14 @@ impl Stage for TreeStage {
                 let Some(t) = tree_at(ctx, x, z) else {
                     continue;
                 };
-                if t.base_y + t.trunk + 2 < oy || t.base_y - 3 >= oy + SIZE {
+                if t.base_y + t.trunk + 2 < oy || t.base_y - 6 >= oy + SIZE {
                     continue;
                 }
                 let top = t.base_y + t.trunk;
-                for dy in -2..=1i64 {
-                    let r = if dy >= 0 { 1 } else { REACH };
+                for &(dy, r) in t.shape.crown() {
                     for dz in -r..=r {
                         for dx in -r..=r {
-                            let corner = dx.abs() == r && dz.abs() == r && r == REACH;
+                            let corner = dx.abs() == r && dz.abs() == r && r >= 2;
                             let (bx, by, bz) = (t.x + dx, top + dy, t.z + dz);
                             if !corner && chunk.get(bx, by, bz) == Some(p.air) {
                                 chunk.set(bx, by, bz, p.leaves);
@@ -84,6 +137,51 @@ impl Stage for TreeStage {
                     }
                 }
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_biome_has_a_shape_and_crowns_stay_within_reach() {
+        use Biome::*;
+        for b in [
+            Tundra,
+            Taiga,
+            Scrub,
+            Meadow,
+            Forest,
+            Wetland,
+            RedSand,
+            SteamForest,
+        ] {
+            let s = Shape::of(b);
+            assert!(s.crown().iter().all(|(_, r)| (0..=REACH).contains(r)));
+            assert!(s.trunk().1 > 0);
+        }
+        assert_ne!(Shape::of(Taiga), Shape::of(Forest));
+        assert_ne!(Shape::of(SteamForest), Shape::of(Forest));
+    }
+
+    #[test]
+    fn crown_layers_sit_above_the_ground_and_end_above_the_trunk_top() {
+        for s in [
+            Shape::Round,
+            Shape::Cone,
+            Shape::Tall,
+            Shape::Shrub,
+            Shape::Squat,
+        ] {
+            let (min, _) = s.trunk();
+            let lowest = s.crown().iter().map(|(dy, _)| *dy).min().unwrap();
+            assert!(min + lowest >= 1, "{s:?}：树冠不能低过地面");
+            assert!(
+                s.crown().iter().any(|(dy, _)| *dy >= 1),
+                "{s:?}：树顶要有叶"
+            );
         }
     }
 }

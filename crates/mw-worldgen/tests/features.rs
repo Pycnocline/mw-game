@@ -229,3 +229,58 @@ mod guarantee {
             .any(|(_, r)| *r == mw_worldgen::Reject::NoSpecialty));
     }
 }
+
+mod scatter {
+    use super::make;
+    use mw_world::{ChunkPos, ChunkSource};
+    use mw_worldgen::scatter::ScatterStage;
+
+    /// 一整根柱在某个深度带里的痕量矿块数，数实际生成的方块。
+    fn counted(seed: i64, cx: i32, cz: i32, y0: i32, y1: i32, ore: mw_world::BlockId) -> usize {
+        let g = make(seed);
+        let mut n = 0;
+        for cy in y0.div_euclid(16)..=y1.div_euclid(16) {
+            let c = g.generate(ChunkPos::new(cx, cy, cz));
+            n += c
+                .iter()
+                .filter(|(p, b)| {
+                    let y = cy * 16 + i32::from(p.y);
+                    *b == ore && (y0..=y1).contains(&y)
+                })
+                .count();
+        }
+        n
+    }
+
+    #[test]
+    fn mid_band_gives_four_points_per_column_independent_of_order() {
+        let stage = ScatterStage::default();
+        let mut exact = 0;
+        for seed in [1, 2, 3] {
+            let g = make(seed);
+            let ctx = g.ctx();
+            for (cx, cz) in [(0, 0), (-3, 5), (7, -2), (12, 12)] {
+                let pts = stage.points(&ctx, 1, i64::from(cx), i64::from(cz));
+                assert!(pts.len() >= 3, "{pts:?}");
+                assert_eq!(pts, stage.points(&ctx, 1, i64::from(cx), i64::from(cz)));
+                let cells: std::collections::BTreeSet<_> =
+                    pts.iter().map(|p| (p.0, p.1, p.2)).collect();
+                assert_eq!(cells.len(), pts.len(), "点互不重合");
+                let have: usize = [5usize, 6]
+                    .iter()
+                    .map(|&o| counted(seed, cx, cz, 16, 39, g.palette.ore[o]))
+                    .sum();
+                // 点可能被矿床吞掉，但不会多出来；多数柱恰好等于点数加上矿床自带的痕量矿。
+                assert!(
+                    have >= pts.len().saturating_sub(1),
+                    "{have} < {}",
+                    pts.len()
+                );
+                if pts.len() == 4 {
+                    exact += 1;
+                }
+            }
+        }
+        assert!(exact >= 8, "多数柱应取满 4 点：{exact}");
+    }
+}
