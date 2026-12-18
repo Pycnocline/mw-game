@@ -453,6 +453,41 @@
    "category": "device",
    "max_stack": 64,
    "color": 3365529
+  },
+  {
+   "key": "bucket",
+   "name": "桶",
+   "category": "tool",
+   "max_stack": 16,
+   "color": 10134702
+  },
+  {
+   "key": "bucket_water",
+   "name": "水桶",
+   "category": "tool",
+   "max_stack": 16,
+   "color": 3112920
+  },
+  {
+   "key": "bucket_hydrogen",
+   "name": "氢气桶",
+   "category": "tool",
+   "max_stack": 16,
+   "color": 5818584
+  },
+  {
+   "key": "bucket_oxygen",
+   "name": "氧气桶",
+   "category": "tool",
+   "max_stack": 16,
+   "color": 9087200
+  },
+  {
+   "key": "bucket_crude_oil",
+   "name": "原油桶",
+   "category": "tool",
+   "max_stack": 16,
+   "color": 2761240
   }
  ]
 }

@@ -844,6 +844,21 @@
     "item": "solar_panel_t1",
     "count": 1
    }
+  },
+  {
+   "id": "bucket",
+   "station": "workbench",
+   "shape": [
+    "P P",
+    " P "
+   ],
+   "key": {
+    "P": "iron_plate"
+   },
+   "output": {
+    "item": "bucket",
+    "count": 1
+   }
   }
  ]
 }

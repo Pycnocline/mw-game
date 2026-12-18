@@ -34,6 +34,11 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "vault_ore_resonite",
         "vault_ore_resonite_charged",
         "vault_disk_creative",
+        // 满桶：从机器流体槽灌装，不走配方。
+        "bucket_water",
+        "bucket_hydrogen",
+        "bucket_oxygen",
+        "bucket_crude_oil",
     ];
     for id in items.ids() {
         let d = items.get(id);
