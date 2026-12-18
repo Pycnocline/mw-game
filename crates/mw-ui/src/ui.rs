@@ -41,15 +41,23 @@ pub struct Ui {
     size: (f32, f32),
     /// 创造模式：按 E 打开创造物品栏而不是普通背包。
     creative: bool,
+    /// 准星信息卡；只在没有打开界面时画。
+    look: Option<crate::look_card::LookCard>,
 }
 
 impl Ui {
+    /// 换上这一帧的准星信息卡；`None` 表示没有可显示的目标。
+    pub fn set_look(&mut self, card: Option<crate::look_card::LookCard>) {
+        self.look = card;
+    }
+
     pub fn new(size: (f32, f32), settings: Settings) -> Self {
         Self {
             screen: Screen::Hud,
             settings,
             size,
             creative: false,
+            look: None,
         }
     }
 
@@ -187,6 +195,9 @@ impl Ui {
         out: &mut DrawList,
     ) {
         hud::draw(data, player, self.size, out);
+        if let (Screen::Hud, Some(card)) = (&self.screen, &self.look) {
+            crate::look_card::draw(card, data.items, self.size, out);
+        }
         self.draw_screen(data, player, machine, out);
     }
 

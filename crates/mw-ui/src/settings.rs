@@ -17,6 +17,10 @@ pub struct Settings {
     /// 帧率上限；0 为不限。
     pub fps_cap: u32,
     pub show_fps: bool,
+    /// 准星信息面板：看着方块、机器或掉落物时在屏幕上方显示名称、id 等。
+    pub look_panel: bool,
+    /// 物品悬停提示里加“高级信息”：id、类别、堆叠上限。
+    pub advanced_tips: bool,
     /// 开发者探针：开放本机只读诊断接口，下次启动生效。
     pub dev_probe: bool,
 }
@@ -33,6 +37,8 @@ impl Default for Settings {
             vsync: true,
             fps_cap: 0,
             show_fps: false,
+            look_panel: true,
+            advanced_tips: false,
             dev_probe: false,
         }
     }
@@ -49,13 +55,15 @@ pub enum Field {
     Vsync,
     FpsCap,
     ShowFps,
+    LookPanel,
+    AdvancedTips,
     DevProbe,
 }
 
 /// 帧率上限的档位，最后一档 0 表示不限。
 pub const FPS_CAPS: [u32; 9] = [30, 60, 90, 120, 144, 165, 240, 360, 0];
 
-pub const FIELDS: [(Field, &str); 10] = [
+pub const FIELDS: [(Field, &str); 12] = [
     (Field::RenderDistance, "视距"),
     (Field::DetailDistance, "细节距离"),
     (Field::Fov, "视野"),
@@ -65,6 +73,8 @@ pub const FIELDS: [(Field, &str); 10] = [
     (Field::Vsync, "垂直同步"),
     (Field::FpsCap, "帧率上限"),
     (Field::ShowFps, "显示帧率"),
+    (Field::LookPanel, "准星信息面板"),
+    (Field::AdvancedTips, "物品高级提示"),
     (Field::DevProbe, "开发者探针（重启生效）"),
 ];
 
@@ -92,13 +102,22 @@ impl Settings {
     }
 
     pub fn is_toggle(f: Field) -> bool {
-        matches!(f, Field::Vsync | Field::ShowFps | Field::DevProbe)
+        matches!(
+            f,
+            Field::Vsync
+                | Field::ShowFps
+                | Field::LookPanel
+                | Field::AdvancedTips
+                | Field::DevProbe
+        )
     }
 
     pub fn toggle(&mut self, f: Field) {
         match f {
             Field::Vsync => self.vsync = !self.vsync,
             Field::ShowFps => self.show_fps = !self.show_fps,
+            Field::LookPanel => self.look_panel = !self.look_panel,
+            Field::AdvancedTips => self.advanced_tips = !self.advanced_tips,
             Field::DevProbe => self.dev_probe = !self.dev_probe,
             _ => {}
         }
@@ -122,6 +141,8 @@ impl Settings {
                 i as f32 / (FPS_CAPS.len() - 1) as f32
             }
             Field::ShowFps => self.show_fps as u8 as f32,
+            Field::LookPanel => self.look_panel as u8 as f32,
+            Field::AdvancedTips => self.advanced_tips as u8 as f32,
             Field::DevProbe => self.dev_probe as u8 as f32,
         }
     }
@@ -139,7 +160,11 @@ impl Settings {
                 let i = (t * (FPS_CAPS.len() - 1) as f32).round() as usize;
                 self.fps_cap = FPS_CAPS[i];
             }
-            Field::Vsync | Field::ShowFps | Field::DevProbe => {}
+            Field::Vsync
+            | Field::ShowFps
+            | Field::LookPanel
+            | Field::AdvancedTips
+            | Field::DevProbe => {}
         }
     }
 
@@ -157,6 +182,8 @@ impl Settings {
             },
             Field::Vsync => if self.vsync { "开" } else { "关" }.into(),
             Field::ShowFps => if self.show_fps { "开" } else { "关" }.into(),
+            Field::LookPanel => if self.look_panel { "开" } else { "关" }.into(),
+            Field::AdvancedTips => if self.advanced_tips { "开" } else { "关" }.into(),
             Field::DevProbe => if self.dev_probe { "开" } else { "关" }.into(),
         }
     }

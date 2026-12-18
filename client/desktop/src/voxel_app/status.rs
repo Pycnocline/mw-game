@@ -24,7 +24,6 @@ pub fn hud_info<'a>(
         loaded: stats.loaded,
         meshes: stats.live_meshes,
         notice,
-        look: &[],
         build: env!("CARGO_PKG_VERSION"),
         present: perf.0,
         frame_ms: perf.1,

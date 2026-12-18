@@ -48,6 +48,8 @@ pub fn draw_pointer(
         out.item(r, c.item, Color::rgb(reg.get(c.item).color));
         widgets::count_label(out, r.inset(-6.0), c.count);
     } else if let Some(s) = panel.hit().and_then(stack_at) {
-        widgets::tooltip(out, &reg.get(s.item).name, x, y, screen);
+        let lines = crate::tips::item_lines(reg, s.item);
+        let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
+        widgets::tooltip_lines(out, &lines, x, y, screen);
     }
 }

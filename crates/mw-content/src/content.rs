@@ -59,6 +59,13 @@ impl Content {
         Self::from_json(CHEM1_JSON, items, recipes, blocks)
     }
 
+    /// Key of a fluid id (1-based, as in [`Self::fluid_id`]).
+    pub fn fluid_key(&self, id: u32) -> Option<&str> {
+        self.fluids
+            .get((id as usize).checked_sub(1)?)
+            .map(String::as_str)
+    }
+
     /// Fluid id for a key, if this content defines it.
     pub fn fluid_id(&self, key: &str) -> Option<u32> {
         self.fluids

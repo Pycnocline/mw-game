@@ -1,11 +1,13 @@
 //! 准星信息：看着一个方块时给界面的几行字。
 //!
-//! 只读，不推进任何结算。第一行名称，第二行挖掘需要的时间，机器再加一行状态；
-//! 潜行时机器多给进度。非机器不会因为注视而有任何变化。
+//! 只读，不推进任何结算。第一行名称，第二行完整 id 和来源模块，再是机器状态、
+//! 箱子和储罐的内容摘要；按住 Shift 展开挖掘时间、方块状态、机器进度和能耗等详细行。
+//! 别的模块可通过 [`crate::VoxelGame::add_look_provider`] 多加几行。
 
 use crate::game::VoxelGame;
+use crate::look_extra::{module_of, LookLine, LookTarget};
 use mw_items::ItemId;
-use mw_machine::{Block, MachineView, Status};
+use mw_machine::{Block, Machine, MachineView, Status};
 use mw_player::Hit;
 use mw_power::{TermStatus, Wait};
 use mw_world::{BlockPos, BlockRegistry};
@@ -13,33 +15,178 @@ use mw_world::{BlockPos, BlockRegistry};
 /// 要显示的几行字，第一行是标题。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LookInfo {
+    /// 面板左边的图标：对应的物品编号，纯地形方块没有。
+    pub icon: Option<u32>,
     pub lines: Vec<String>,
 }
 
 impl VoxelGame {
     /// 准星指着的方块的信息；没有目标或区块没加载返回 `None`。
-    /// `sneak` 为真时机器多给进度。只读，不影响任何结算。
-    pub fn look_info(&mut self, hit: Option<Hit>, sneak: bool) -> Option<LookInfo> {
+    /// `expand` 为真（按住 Shift）时多给详细行。只读，不影响任何结算。
+    pub fn look_info(&mut self, hit: Option<Hit>, expand: bool) -> Option<LookInfo> {
         let hit = hit?;
         let pos = BlockPos::new(hit.cell.x, hit.cell.y, hit.cell.z);
         let block = self.block(pos)?;
-        let (block_name, break_ms) = {
-            let def = self.registry().def(block)?;
-            (def.name.clone(), def.break_ms)
+        let (id, break_ms, flags) = {
+            let reg = self.registry();
+            let def = reg.def(block)?;
+            let flags = block_flags(
+                reg.is_solid(block),
+                reg.is_opaque(block),
+                reg.is_usable(block),
+                reg.is_liquid(block),
+            );
+            (def.name.clone(), def.break_ms, flags)
         };
         let item = self.bindings().item_of(block);
-        let machine = self.industry.with_machine(pos, |m| {
-            (m.status(), if sneak { progress_line(&*m) } else { None })
-        });
+        let machine = self.industry.with_machine(pos, MachineRows::of);
         let items = self.industry.items();
-        let name = item.map_or_else(|| block_name, |i| items.get(i).name.clone());
-        let mut lines = vec![name, mining_line(break_ms)];
-        if let Some((status, progress)) = machine {
+        let title = item.map_or_else(|| id.clone(), |i| items.get(i).name.clone());
+        let mut rows = vec![
+            LookLine::detail(mining_line(break_ms)),
+            LookLine::detail(flags),
+        ];
+        if let Some(m) = machine {
             let item_name = |i: u32| items.get(ItemId(i)).name.clone();
-            lines.push(status_line(status, &item_name));
-            lines.extend(progress);
+            rows.push(LookLine::brief(status_line(m.status, &item_name)));
+            rows.extend(m.progress.map(LookLine::detail));
+            rows.push(LookLine::detail(format!(
+                "累计耗能 {} 单位",
+                m.energy / 1000
+            )));
+            let stacks = |tag: &str, v: &[(u32, u32)]| -> Vec<LookLine> {
+                v.iter()
+                    .map(|&(i, n)| {
+                        LookLine::detail(format!("{tag}：{} × {n}", items.get(ItemId(i)).name))
+                    })
+                    .collect()
+            };
+            rows.extend(stacks("输入槽", &m.inputs));
+            rows.extend(stacks("输出槽", &m.outputs));
+            for (tag, n, fluid, amount, cap) in &m.tanks {
+                let name = fluid.map_or_else(|| "空".to_string(), |f| self.fluid_text(f));
+                rows.push(LookLine::detail(format!(
+                    "{tag}罐 {n}：{name} {amount} / {cap}"
+                )));
+            }
         }
-        Some(LookInfo { lines })
+        rows.extend(self.chest_lines(pos));
+        rows.extend(self.tank_lines(pos));
+        rows.extend(self.look.lines(&LookTarget { pos, id: &id }));
+        Some(compose(title, item.map(|i| i.0), &id, rows, expand))
+    }
+
+    /// 准星指着的掉落物；射线 `eye` + `dir` 在 `reach` 格内擦过掉落物时返回。
+    pub fn look_drop(
+        &self,
+        eye: [f32; 3],
+        dir: [f32; 3],
+        reach: f32,
+        expand: bool,
+    ) -> Option<LookInfo> {
+        let d = self
+            .loose_items()
+            .filter_map(|d| {
+                let to = [
+                    d.pos[0] - eye[0],
+                    d.pos[1] + 0.15 - eye[1],
+                    d.pos[2] - eye[2],
+                ];
+                let t = to[0] * dir[0] + to[1] * dir[1] + to[2] * dir[2];
+                let off = (0..3)
+                    .map(|k| (to[k] - dir[k] * t).powi(2))
+                    .sum::<f32>()
+                    .sqrt();
+                (t > 0.0 && t <= reach && off <= 0.35).then_some((t, d))
+            })
+            .min_by(|a, b| a.0.total_cmp(&b.0))?
+            .1;
+        let items = self.industry.items();
+        let def = items.get(ItemId(d.item));
+        let id = format!("base:{}", def.key);
+        let rows = vec![
+            LookLine::brief(format!("数量 {}", d.count)),
+            LookLine::detail(format!("{} 秒后消失", (300.0 - d.age).max(0.0).round())),
+            LookLine::detail(if d.delay > 0.0 {
+                format!("{:.1} 秒后可拾取", d.delay)
+            } else {
+                "可拾取".into()
+            }),
+        ];
+        Some(compose(def.name.clone(), Some(d.item), &id, rows, expand))
+    }
+}
+
+/// 把标题、id 和各行拼成面板的行：标题，“id · 来源”，简要行，展开时再加详细行。
+fn compose(
+    title: String,
+    icon: Option<u32>,
+    id: &str,
+    rows: Vec<LookLine>,
+    expand: bool,
+) -> LookInfo {
+    let mut lines = vec![title, format!("{id} · 来源 {}", module_of(id))];
+    lines.extend(
+        rows.into_iter()
+            .filter(|r| expand || !r.detail)
+            .map(|r| r.text),
+    );
+    LookInfo { icon, lines }
+}
+
+/// 方块的物理状态，一行字。
+fn block_flags(solid: bool, opaque: bool, usable: bool, liquid: bool) -> String {
+    let mut parts = vec![if liquid {
+        "液体"
+    } else if solid {
+        "实心"
+    } else {
+        "可穿过"
+    }];
+    if opaque {
+        parts.push("不透明");
+    }
+    if usable {
+        parts.push("可交互");
+    }
+    format!("状态：{}", parts.join("，"))
+}
+
+/// 机器上要显示的原始数据：状态、进度、能耗、输入输出槽、流体罐。
+struct MachineRows {
+    status: Status,
+    progress: Option<String>,
+    energy: u64,
+    inputs: Vec<(u32, u32)>,
+    outputs: Vec<(u32, u32)>,
+    /// （输入/输出，序号，液体编号，量，容量）
+    tanks: Vec<(&'static str, usize, Option<u32>, u32, u32)>,
+}
+
+impl MachineRows {
+    fn of(m: &mut Machine) -> Self {
+        let tank =
+            |tag: &'static str,
+             list: &[mw_logistics::client::Shared<mw_logistics::store::Tank>]| {
+                list.iter()
+                    .enumerate()
+                    .map(|(i, t)| {
+                        let t = t.borrow();
+                        let fluid = t.contents().map(|(f, _)| f);
+                        (tag, i + 1, fluid, t.amount(), t.capacity())
+                    })
+                    .collect::<Vec<_>>()
+            };
+        let mut tanks = tank("输入", &m.tanks_in);
+        tanks.extend(tank("输出", &m.tanks_out));
+        Self {
+            status: m.status(),
+            progress: progress_line(&*m),
+            energy: m.energy_used(),
+            inputs: m.input.items(),
+            outputs: m.output.items(),
+            tanks,
+        }
     }
 }
 

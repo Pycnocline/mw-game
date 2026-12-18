@@ -77,6 +77,13 @@ impl Industry {
         &self.items
     }
 
+    /// 流体编号对应的键，例如 `water`。
+    pub fn fluid_key(&self, id: u32) -> Option<&str> {
+        self.content
+            .fluid_key(id)
+            .or_else(|| self.chem.fluid_key(id))
+    }
+
     pub fn now_ms(&self) -> u64 {
         self.ms
     }

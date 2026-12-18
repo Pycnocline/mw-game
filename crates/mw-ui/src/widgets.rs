@@ -91,12 +91,18 @@ pub fn vbar(out: &mut DrawList, rect: Rect, fraction: f32, color: Color) {
 
 /// 鼠标旁的名称提示，右下角放不下时翻到左上。
 pub fn tooltip(out: &mut DrawList, text: &str, x: f32, y: f32, screen: (f32, f32)) {
-    let w = text
-        .chars()
-        .map(|c| if c.is_ascii() { 7.0 } else { 13.0 })
-        .sum::<f32>()
-        + 12.0;
-    let h = 20.0;
+    tooltip_lines(out, &[text], x, y, screen);
+}
+
+/// 多行的鼠标提示，第一行是标题，其余行颜色淡一些。
+pub fn tooltip_lines(out: &mut DrawList, lines: &[&str], x: f32, y: f32, screen: (f32, f32)) {
+    let width = |t: &str| {
+        t.chars()
+            .map(|c| if c.is_ascii() { 7.0 } else { 13.0 })
+            .sum::<f32>()
+    };
+    let w = lines.iter().map(|l| width(l)).fold(0.0, f32::max) + 12.0;
+    let h = 8.0 + 16.0 * lines.len() as f32;
     let tx = if x + 14.0 + w > screen.0 {
         (x - 14.0 - w).max(0.0)
     } else {
@@ -110,7 +116,17 @@ pub fn tooltip(out: &mut DrawList, text: &str, x: f32, y: f32, screen: (f32, f32
     let r = Rect::new(tx, ty, w, h);
     out.fill(r, PANEL_EDGE.with_alpha(235));
     out.frame(r, ACCENT_DIM, 1.0);
-    out.text(tx + 6.0, ty + 4.0, text, TEXT_SIZE, TEXT, Align::Left);
+    for (i, line) in lines.iter().enumerate() {
+        let color = if i == 0 { TEXT } else { ACCENT_DIM };
+        out.text(
+            tx + 6.0,
+            ty + 4.0 + 16.0 * i as f32,
+            *line,
+            TEXT_SIZE,
+            color,
+            Align::Left,
+        );
+    }
 }
 
 /// 把 `cols × rows` 个格子排成网格，返回行优先的格子矩形。
