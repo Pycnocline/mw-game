@@ -6,6 +6,8 @@
 
 mod blocks;
 mod game;
+mod industry;
 
 pub use blocks::{Hotbar, HOTBAR_NAMES};
 pub use game::{FrameOutput, VoxelGame};
+pub use industry::Industry;
