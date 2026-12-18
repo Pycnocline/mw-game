@@ -6,6 +6,8 @@ use serde::{Deserialize, Serialize};
 pub struct Settings {
     /// 视距，区块数。
     pub render_distance: u32,
+    /// 细节距离，区块数：这个范围内用完整网格，更远的按距离合并成粗网格。
+    pub detail_distance: u32,
     /// 垂直视野，度。
     pub fov: f32,
     pub sensitivity: f32,
@@ -23,6 +25,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             render_distance: 12,
+            detail_distance: 10,
             fov: 75.0,
             sensitivity: 1.0,
             gui_scale: 2.0,
@@ -38,6 +41,7 @@ impl Default for Settings {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Field {
     RenderDistance,
+    DetailDistance,
     Fov,
     Sensitivity,
     GuiScale,
@@ -51,8 +55,9 @@ pub enum Field {
 /// 帧率上限的档位，最后一档 0 表示不限。
 pub const FPS_CAPS: [u32; 9] = [30, 60, 90, 120, 144, 165, 240, 360, 0];
 
-pub const FIELDS: [(Field, &str); 9] = [
+pub const FIELDS: [(Field, &str); 10] = [
     (Field::RenderDistance, "视距"),
+    (Field::DetailDistance, "细节距离"),
     (Field::Fov, "视野"),
     (Field::Sensitivity, "鼠标灵敏度"),
     (Field::GuiScale, "界面缩放"),
@@ -66,6 +71,7 @@ pub const FIELDS: [(Field, &str); 9] = [
 impl Settings {
     pub fn clamped(mut self) -> Self {
         self.render_distance = self.render_distance.clamp(2, 32);
+        self.detail_distance = self.detail_distance.clamp(2, 32);
         self.fov = self.fov.clamp(50.0, 110.0);
         self.sensitivity = self.sensitivity.clamp(0.1, 3.0);
         self.gui_scale = self.gui_scale.clamp(1.0, 3.0);
@@ -102,6 +108,7 @@ impl Settings {
     pub fn fraction(&self, f: Field) -> f32 {
         match f {
             Field::RenderDistance => (self.render_distance as f32 - 2.0) / 30.0,
+            Field::DetailDistance => (self.detail_distance as f32 - 2.0) / 30.0,
             Field::Fov => (self.fov - 50.0) / 60.0,
             Field::Sensitivity => (self.sensitivity - 0.1) / 2.9,
             Field::GuiScale => (self.gui_scale - 1.0) / 2.0,
@@ -123,6 +130,7 @@ impl Settings {
         let t = t.clamp(0.0, 1.0);
         match f {
             Field::RenderDistance => self.render_distance = (2.0 + t * 30.0).round() as u32,
+            Field::DetailDistance => self.detail_distance = (2.0 + t * 30.0).round() as u32,
             Field::Fov => self.fov = (50.0 + t * 60.0).round(),
             Field::Sensitivity => self.sensitivity = ((0.1 + t * 2.9) * 20.0).round() / 20.0,
             Field::GuiScale => self.gui_scale = ((1.0 + t * 2.0) * 2.0).round() / 2.0,
@@ -138,6 +146,7 @@ impl Settings {
     pub fn value_text(&self, f: Field) -> String {
         match f {
             Field::RenderDistance => format!("{} 区块", self.render_distance),
+            Field::DetailDistance => format!("{} 区块", self.detail_distance),
             Field::Fov => format!("{}°", self.fov),
             Field::Sensitivity => format!("{:.2}", self.sensitivity),
             Field::GuiScale => format!("{:.1}×", self.gui_scale),
@@ -150,6 +159,27 @@ impl Settings {
             Field::ShowFps => if self.show_fps { "开" } else { "关" }.into(),
             Field::DevProbe => if self.dev_probe { "开" } else { "关" }.into(),
         }
+    }
+}
+
+#[cfg(test)]
+mod detail_tests {
+    use super::*;
+
+    #[test]
+    fn detail_distance_slider_round_trips_and_is_clamped() {
+        let mut s = Settings::default();
+        for d in [2, 10, 32] {
+            s.detail_distance = d;
+            let t = s.fraction(Field::DetailDistance);
+            s.detail_distance = 5;
+            s.set_fraction(Field::DetailDistance, t);
+            assert_eq!(s.detail_distance, d);
+        }
+        let s = Settings::from_json(r#"{"detail_distance": 99}"#).unwrap();
+        assert_eq!(s.detail_distance, 32);
+        assert_eq!(Settings::from_json("{}").unwrap().detail_distance, 10);
+        assert_eq!(s.value_text(Field::DetailDistance), "32 区块");
     }
 }
 

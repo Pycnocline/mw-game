@@ -34,9 +34,13 @@ impl Play {
     /// 把设置里的垂直同步应用到显示表面，并记下实际的呈现模式。
     pub(super) fn apply_settings(&mut self) {
         let s = &self.vui.ui.ui.settings;
-        let (vsync, radius) = (s.vsync, s.render_distance.max(2) as i32);
+        let (vsync, radius, detail) = (
+            s.vsync,
+            s.render_distance.max(2) as i32,
+            s.detail_distance as i32,
+        );
         self.present = self.gpu.set_vsync(vsync);
-        self.game.set_view_distance(radius);
+        self.game.set_view_distance(radius, detail);
         view::fit_fog(&mut self.gpu, radius);
     }
 
@@ -66,10 +70,11 @@ impl Play {
 
 /// 开局的流式加载范围：视距取自已保存的设置，远处按距离合并成粗网格。
 pub(super) fn view_config() -> StreamConfig {
-    let radius_h = crate::storage::load_settings().0.render_distance.max(2) as i32;
+    let settings = crate::storage::load_settings().0;
+    let radius_h = settings.render_distance.max(2) as i32;
     StreamConfig {
         radius_h,
-        lod: rings_for(radius_h),
+        lod: rings_for(radius_h, settings.detail_distance as i32),
         ..StreamConfig::default()
     }
 }
