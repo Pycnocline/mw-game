@@ -469,6 +469,12 @@
       },
       "model": "faces"
     },
+    "base:cooled_basalt": {
+      "faces": {
+        "all": "cooled_basalt"
+      },
+      "model": "faces"
+    },
     "base:cooler_t2": {
       "faces": {
         "down": "cooler_t2_top",
@@ -1046,6 +1052,18 @@
         },
         "template": "machine"
       }
+    },
+    "base:lava": {
+      "animation": "lava",
+      "faces": {
+        "all": "lava"
+      },
+      "light": {
+        "color": "#ff8a3a",
+        "level": 15
+      },
+      "model": "faces",
+      "render": "opaque"
     },
     "base:leaves": {
       "faces": {
@@ -2731,6 +2749,12 @@
         "front": "vault_wireless_point_front",
         "side": "vault_side_violet",
         "up": "vault_top_violet"
+      },
+      "model": "faces"
+    },
+    "base:volcanic_glass": {
+      "faces": {
+        "all": "volcanic_glass"
       },
       "model": "faces"
     },

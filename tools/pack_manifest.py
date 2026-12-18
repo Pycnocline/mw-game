@@ -7,6 +7,7 @@ from PIL import Image
 from pack_decor_blocks import decor_blocks
 from pack_gui import gui_manifest
 from pack_fluid_fields import fluid_field_blocks
+from pack_fluids import fluid_blocks
 from pack_frontier import frontier_blocks
 from pack_ruins import ruin_blocks
 from pack_world import world_blocks
@@ -98,6 +99,7 @@ def blocks():
     b.update(fluid_field_blocks())
     b.update(world_blocks())
     b.update(ruin_blocks())
+    b.update(fluid_blocks())
     b.update(frontier_blocks())
     for key in VAULT_LINES:  # storage lines share the conduit geometry; 2D faces remain the fallback
         b[key]["parts"] = vault_line_parts(key)
@@ -183,5 +185,6 @@ def write_manifests(out, advance, size=TILE, tpls=None):
         "line_height": 10 * k, "baseline": 7 * k, "advance": [a * k for a in advance], "tint": True,
         "coverage": "ascii; other characters fall back to the system font"})
     dump(out / "textures" / "block" / "water.anim.json", {"frames": 4, "frame_ticks": 12})
+    dump(out / "textures" / "block" / "lava.anim.json", {"frames": 4, "frame_ticks": 20})
     save(colormap(["#6f8f7a", "#8fb058", "#4f7a58", "#4f9a3a"]), out / "colormaps" / "grass.png")
     save(colormap(["#5c7a6a", "#7ca04a", "#3f6a4e", "#3d8a30"]), out / "colormaps" / "foliage.png")

@@ -35,6 +35,7 @@ ALLOWED = {
     "pack_buckets": {"pack_palette"},
     "pack_machines_heavy": {"pack_palette", "pack_machines"},
     "pack_world": {"pack_palette"},
+    "pack_fluids": {"pack_palette"},
     "pack_ruins": {"pack_palette"},
     "pack_frontier": {"pack_palette"},
     "pack_fallback": {"pack_palette", "pack_compose", "pack_iso"},
@@ -43,15 +44,15 @@ ALLOWED = {
     "pack_items": {"pack_palette", "pack_iso", "pack_icons_survival", "pack_icons_tier1", "pack_solar", "pack_buckets",
                   "pack_fluid_fields"},
     "pack_solar": {"pack_palette", "pack_canvas"},
-    "pack_extra": {"pack_palette", "pack_terrain", "pack_machines", "pack_tubes", "pack_tags", "pack_decor", "pack_strata", "pack_solar", "pack_parts", "pack_fluid_fields", "pack_world", "pack_ruins", "pack_frontier"},
+    "pack_extra": {"pack_palette", "pack_terrain", "pack_machines", "pack_tubes", "pack_tags", "pack_decor", "pack_strata", "pack_solar", "pack_parts", "pack_fluid_fields", "pack_world", "pack_ruins", "pack_frontier", "pack_fluids"},
     "pack_vault": {"pack_palette"}, "pack_vault_icons": {"pack_palette", "pack_iso", "pack_vault"},
     "pack_parts": set(), "pack_tags": {"pack_palette", "pack_canvas", "pack_tag_icons"},
     "pack_tag_icons": {"pack_palette", "pack_canvas"},
     "pack_decor": {"pack_palette"}, "pack_strata": {"pack_palette", "pack_terrain"}, "pack_decor_blocks": set(),
     "pack_manifest": {"pack_palette", "pack_gui", "pack_templates", "pack_tubes", "pack_parts", "pack_tags",
-                      "pack_vault", "pack_decor_blocks", "pack_fluid_fields", "pack_world", "pack_ruins", "pack_frontier"},
+                      "pack_vault", "pack_decor_blocks", "pack_fluid_fields", "pack_world", "pack_ruins", "pack_frontier", "pack_fluids"},
     "gen_default_pack": {"pack_palette", "pack_compose", "pack_extra", "pack_font", "pack_gui", "pack_items",
-                         "pack_machines", "pack_machines_heavy", "pack_manifest", "pack_crate", "pack_fallback", "pack_templates", "pack_terrain",
+                         "pack_machines", "pack_machines_heavy", "pack_manifest", "pack_fluids", "pack_crate", "pack_fallback", "pack_templates", "pack_terrain",
                          "pack_vault", "pack_vault_icons"},
     "check_pack": set(),
 }
@@ -148,6 +149,14 @@ class PackTests(unittest.TestCase):
         low, high = img.getchannel("A").getextrema()
         self.assertGreaterEqual(low, 140)
         self.assertLessEqual(high, 185)
+
+    def test_lava_is_opaque_four_frame_strip(self):
+        from PIL import Image
+        img = Image.open(COMMITTED / "textures" / "block" / "lava.png").convert("RGBA")
+        self.assertEqual(img.size[1], img.size[0] * 4)
+        self.assertEqual(img.getchannel("A").getextrema(), (255, 255))
+        anim = json.loads((COMMITTED / "textures" / "block" / "lava.anim.json").read_text())
+        self.assertEqual(anim["frames"], 4)
 
     def test_parts_templates_expand_within_limits_and_tiers_differ(self):
         blocks = json.loads((COMMITTED / "blocks.json").read_text(encoding="utf-8"))["blocks"]

@@ -5,6 +5,7 @@ from pack_decor import decor_tiles
 from pack_fluid_fields import fluid_field_tiles
 from pack_parts import VAULT_LINES
 from pack_tags import tag_tiles
+from pack_fluids import fluid_tiles
 from pack_frontier import frontier_tiles
 from pack_ruins import ruin_tiles
 from pack_world import world_tiles
@@ -188,5 +189,6 @@ def extra_tiles():
     tiles.update(fluid_field_tiles())
     tiles.update(world_tiles())
     tiles.update(ruin_tiles())
+    tiles.update(fluid_tiles())
     tiles.update(frontier_tiles())
     return tiles
