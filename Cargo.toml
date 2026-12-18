@@ -31,6 +31,7 @@ mw-bench = { path = "crates/mw-bench" }
 mw-ui = { path = "crates/mw-ui" }
 mw-machine-ui = { path = "crates/mw-machine-ui" }
 mw-world = { path = "crates/mw-world" }
+mw-gates = { path = "crates/mw-gates" }
 mw-logistics = { path = "crates/mw-logistics" }
 mw-vault = { path = "crates/mw-vault" }
 mw-structure = { path = "crates/mw-structure" }
