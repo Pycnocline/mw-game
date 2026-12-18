@@ -10,6 +10,7 @@ pub mod caves;
 pub mod climate;
 pub mod decor;
 pub mod decor_stage;
+pub mod fluids;
 pub mod generator;
 pub mod guarantee;
 pub mod hash;
@@ -27,6 +28,7 @@ pub mod terrain;
 pub mod trees;
 
 pub use access::{digest, ChunkAccess, Slab};
+pub use fluids::LatticeFields;
 pub use generator::{GenCtx, Stage, WorldGen};
 pub use hash::{seed_from_text, GENERATOR_VERSION};
 pub use newworld::{decode_overrides, encode_overrides, new_world, restore_world, NewWorld};

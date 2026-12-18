@@ -1035,6 +1035,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-fluidfield"
+version = "0.2.0"
+dependencies = [
+ "mw-save",
+]
+
+[[package]]
 name = "mw-graphics"
 version = "0.2.0"
 dependencies = [
@@ -1168,6 +1175,7 @@ version = "0.2.0"
 name = "mw-worldgen"
 version = "0.2.0"
 dependencies = [
+ "mw-fluidfield",
  "mw-world",
 ]
 

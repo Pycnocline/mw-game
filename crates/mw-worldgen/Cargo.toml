@@ -7,3 +7,4 @@ publish.workspace = true
 
 [dependencies]
 mw-world = { path = "../mw-world" }
+mw-fluidfield = { path = "../mw-fluidfield" }
