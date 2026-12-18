@@ -5,9 +5,18 @@
 //! node) and move items through the [`ItemIo`] trait, so the voxel world, logistics
 //! and GUI layers can each hold it through the small trait they need.
 //!
+//! # Saving
+//!
+//! [`MachinesSave`] and [`PowerSave`] implement `mw_save::Persist`. They write
+//! machine stock, orders and running batches (items by name through
+//! [`ItemNames`]) and generator fuel and storage charge, each by block position.
+//! Saved state is parked until the block at that position appears, so loading a
+//! save before the world's chunks arrive works.
+//!
 //! # Boundaries
 //!
-//! Depends on `mw-power` (grid), `mw-world` (blocks) and `mw-logistics` (only its
+//! Depends on `mw-power` (grid), `mw-world` (blocks), `mw-save` (only its
+//! `Persist` trait and byte helpers) and `mw-logistics` (only its
 //! [`mw_logistics::store::ItemStore`] trait and link types); none of them depends
 //! back. [`MachineFace`] is the single adapter between machines and item lines:
 //! [`Factory::machine_face`] hands out a handle for a plant machine, and
@@ -21,9 +30,11 @@ mod faces;
 mod factory;
 mod inventory;
 mod machine;
+mod persist;
 mod plant;
 mod power_blocks;
 mod recipe;
+mod state;
 mod view;
 
 pub use cables::{CableKind, CableMap, Network, TIER_CAPACITY};
@@ -32,7 +43,9 @@ pub use faces::MachineFace;
 pub use factory::Factory;
 pub use inventory::Inventory;
 pub use machine::{Batch, Block, Machine};
+pub use persist::{MachinesSave, PowerSave, MACHINES_DOMAIN, POWER_DOMAIN};
 pub use plant::Plant;
 pub use power_blocks::{FuelSpec, GeneratorKind, PowerBlocks, StorageKind};
 pub use recipe::{ItemId, Mode, Recipe};
+pub use state::{ItemNames, MachineState, OrderState, SlotState};
 pub use view::{BatchView, ItemIo, MachineView, Status};

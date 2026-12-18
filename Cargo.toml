@@ -11,6 +11,7 @@ publish = false
 [workspace.dependencies]
 mw-core = { path = "crates/mw-core" }
 mw-power = { path = "crates/mw-power" }
+mw-save = { path = "crates/mw-save" }
 mw-machine = { path = "crates/mw-machine" }
 mw-content = { path = "crates/mw-content" }
 mw-industry = { path = "crates/mw-industry" }

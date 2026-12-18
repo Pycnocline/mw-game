@@ -1,0 +1,96 @@
+//! Saved machine state: what a machine holds and is doing, as plain data.
+//!
+//! Items appear by id here. The encoding in [`crate::persist`] turns ids into names
+//! through [`ItemNames`], so a save survives a changed item table.
+
+use crate::machine::{Batch, Machine, Order};
+use crate::recipe::{ItemId, Recipe};
+use mw_power::Wait;
+
+/// Item ids to stable names and back. The item registry's owner implements it.
+pub trait ItemNames {
+    fn name(&self, id: ItemId) -> Option<String>;
+    fn id(&self, name: &str) -> Option<ItemId>;
+}
+
+/// One inventory slot: stock, room held for running batches, and its cap.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SlotState {
+    pub item: ItemId,
+    pub count: u32,
+    pub reserved: u32,
+    pub cap: u32,
+}
+
+/// The standing order: the whole recipe is kept, so it still means the same
+/// thing after the recipe tables change.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OrderState {
+    pub recipe: Recipe,
+    pub remaining: u64,
+    pub mode: usize,
+}
+
+/// Everything about a machine that is not fixed by its block kind.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MachineState {
+    pub input: Vec<SlotState>,
+    pub output: Vec<SlotState>,
+    pub order: Option<OrderState>,
+    pub batches: Vec<Batch>,
+    pub next_seq: u64,
+    pub energy_used: u64,
+}
+
+fn slots(inv: &crate::inventory::Inventory) -> Vec<SlotState> {
+    inv.raw_slots()
+        .into_iter()
+        .map(|(item, count, reserved, cap)| SlotState {
+            item,
+            count,
+            reserved,
+            cap,
+        })
+        .collect()
+}
+
+impl Machine {
+    /// Copy out the state worth saving.
+    pub fn capture(&self) -> MachineState {
+        MachineState {
+            input: slots(&self.input),
+            output: slots(&self.output),
+            order: self.order.as_ref().map(|o| OrderState {
+                recipe: o.recipe.clone(),
+                remaining: o.remaining,
+                mode: o.mode,
+            }),
+            batches: self.batches.clone(),
+            next_seq: self.next_seq,
+            energy_used: self.energy_used,
+        }
+    }
+
+    /// Put saved state back. Slots, batches and order replace the current ones;
+    /// the block kind (tier, slots, port) stays as the world gave it. A running
+    /// batch beyond this machine's slot count is kept, it just finishes first.
+    pub fn restore(&mut self, s: MachineState) {
+        for (inv, saved) in [(&mut self.input, s.input), (&mut self.output, s.output)] {
+            for slot in saved {
+                inv.restore_slot(slot.item, slot.count, slot.reserved, slot.cap);
+            }
+        }
+        self.order = s
+            .order
+            .filter(|o| o.recipe.is_valid() && o.mode < o.recipe.modes.len())
+            .map(|o| Order {
+                recipe: o.recipe,
+                remaining: o.remaining,
+                mode: o.mode,
+            });
+        self.batches = s.batches;
+        self.next_seq = s.next_seq;
+        self.energy_used = s.energy_used;
+        self.last_wait = Wait::None;
+    }
+}

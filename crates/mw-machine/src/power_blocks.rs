@@ -48,6 +48,8 @@ pub struct PowerBlocks {
     storages: BTreeMap<BlockId, StorageKind>,
     at: BTreeMap<BlockPos, Terminal>,
     next_seq: u32,
+    /// Saved fuel or charge (milliunits) waiting for its block to appear.
+    parked: BTreeMap<BlockPos, Energy>,
 }
 
 impl PowerBlocks {
@@ -61,6 +63,32 @@ impl PowerBlocks {
 
     pub fn is_terminal(&self, block: BlockId) -> bool {
         self.generators.contains_key(&block) || self.storages.contains_key(&block)
+    }
+
+    /// Saved energy for positions whose block does not exist yet.
+    pub fn parked(&self) -> impl Iterator<Item = (&BlockPos, &Energy)> {
+        self.parked.iter()
+    }
+
+    /// Keep saved fuel or charge for the block that will appear at `pos`.
+    pub fn park(&mut self, pos: BlockPos, energy: Energy) {
+        self.parked.insert(pos, energy);
+    }
+
+    /// Fuel in each generator tank and charge in each store, by position. Free
+    /// sources hold nothing and are left out.
+    pub fn energy_levels(&self, grid: &Grid) -> Vec<(BlockPos, Energy)> {
+        self.at
+            .iter()
+            .filter_map(|(pos, t)| match *t {
+                Terminal::Source(i, block) => self
+                    .generators
+                    .get(&block)
+                    .and_then(|g| g.fuel.as_ref())
+                    .map(|_| (*pos, grid.fuel(i))),
+                Terminal::Store(i) => Some((*pos, grid.stored(i))),
+            })
+            .collect()
     }
 
     pub fn positions(&self) -> Vec<BlockPos> {
@@ -94,6 +122,7 @@ impl PowerBlocks {
             let WorldEvent::BlockChanged { pos, new, .. } = *event else {
                 continue;
             };
+            let saved = self.parked.remove(&pos);
             if let Some(t) = self.at.remove(&pos) {
                 match t {
                     Terminal::Source(i, _) => grid.retire_source(i),
@@ -120,8 +149,11 @@ impl PowerBlocks {
                     priority: g.priority,
                     max_output: g.max_output,
                 };
-                self.at
-                    .insert(pos, Terminal::Source(grid.add_source(src), new));
+                let i = grid.add_source(src);
+                if let (Some(e), Some(fuel)) = (saved, g.fuel.as_ref()) {
+                    grid.add_fuel(i, e.min(fuel.tank));
+                }
+                self.at.insert(pos, Terminal::Source(i, new));
             } else if let Some(s) = self.storages.get(&new) {
                 let store = Store {
                     port: port(s.tier, s.width),
@@ -130,7 +162,11 @@ impl PowerBlocks {
                     charge: s.charge,
                     priority: s.priority,
                 };
-                self.at.insert(pos, Terminal::Store(grid.add_store(store)));
+                let i = grid.add_store(store);
+                if let Some(e) = saved {
+                    grid.set_stored(i, e.min(s.capacity));
+                }
+                self.at.insert(pos, Terminal::Store(i));
             } else {
                 continue;
             }

@@ -74,6 +74,29 @@ impl Inventory {
         taken
     }
 
+    /// Every slot as `(item, count, reserved, cap)`, ascending by item, for saving.
+    pub(crate) fn raw_slots(&self) -> Vec<(ItemId, u32, u32, u32)> {
+        self.slots
+            .iter()
+            .map(|(&i, s)| (i, s.count, s.reserved, s.cap))
+            .collect()
+    }
+
+    /// Put a slot back exactly as saved. Stock plus reservation is clamped to the
+    /// cap so a smaller cap in a newer build cannot break the invariant.
+    pub(crate) fn restore_slot(&mut self, item: ItemId, count: u32, reserved: u32, cap: u32) {
+        let reserved = reserved.min(cap);
+        let count = count.min(cap - reserved);
+        self.slots.insert(
+            item,
+            Slot {
+                count,
+                reserved,
+                cap,
+            },
+        );
+    }
+
     pub(crate) fn reserve(&mut self, item: ItemId, n: u32) {
         self.slot(item).reserved += n;
     }

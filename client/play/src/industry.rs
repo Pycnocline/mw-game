@@ -15,9 +15,9 @@ use mw_world::{
 const AUTO_BATCHES: u64 = 1_000;
 
 pub struct Industry {
-    factory: Factory,
+    pub(crate) factory: Factory,
     content: Content,
-    items: ItemRegistry,
+    pub(crate) items: ItemRegistry,
     /// 游戏时间，毫秒。只按帧时间累加，不读墙钟。
     ms: u64,
     carry: f64,

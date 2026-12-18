@@ -129,11 +129,25 @@ impl Saving {
         self.since >= AUTOSAVE_SECONDS
     }
 
-    /// 写入仍在世界里的改动区块和玩家位置，并落盘。
-    pub fn save(&mut self, modified: Vec<(ChunkPos, Chunk)>, feet: Vec3) -> Result<(), String> {
+    /// 在存档存储上做一件事，如读档时还原工业状态。
+    pub fn with_store<R>(&self, f: impl FnOnce(&mut DirStore) -> R) -> R {
+        self.source.with_store(f)
+    }
+
+    /// 写入仍在世界里的改动区块和玩家位置，并落盘。`extra` 趁同一次落盘写别的状态，
+    /// 返回没写成的说明，只提示不中断。
+    pub fn save(
+        &mut self,
+        modified: Vec<(ChunkPos, Chunk)>,
+        feet: Vec3,
+        extra: impl FnOnce(&mut DirStore) -> Vec<String>,
+    ) -> Result<(), String> {
         self.since = 0.;
         self.source.with_store(|s| {
             modified.iter().for_each(|(p, c)| s.put(*p, c));
+            for problem in extra(s) {
+                eprintln!("存档状态没写成：{problem}");
+            }
             s.update_meta(|m| {
                 m.records
                     .insert("player".into(), format!("{} {} {}", feet.x, feet.y, feet.z));

@@ -28,10 +28,10 @@ pub struct Batch {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-struct Order {
-    recipe: Recipe,
-    remaining: u64,
-    mode: usize,
+pub(crate) struct Order {
+    pub(crate) recipe: Recipe,
+    pub(crate) remaining: u64,
+    pub(crate) mode: usize,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -41,9 +41,9 @@ pub struct Machine {
     pub(crate) port: Port,
     pub input: Inventory,
     pub output: Inventory,
-    order: Option<Order>,
+    pub(crate) order: Option<Order>,
     pub(crate) batches: Vec<Batch>,
-    next_seq: u64,
+    pub(crate) next_seq: u64,
     pub(crate) energy_used: Energy,
     pub(crate) last_wait: Wait,
 }

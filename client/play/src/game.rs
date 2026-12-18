@@ -63,7 +63,12 @@ impl VoxelGame {
         let opened = saving::open(save_dir, seed, &registry, palette)?;
         let registry = Arc::new(registry);
         let hotbar = Hotbar::resolve(&*registry)?;
-        let industry = Industry::new(&*registry)?;
+        let mut industry = Industry::new(&*registry)?;
+        if let Some(s) = opened.saving.as_ref() {
+            for problem in s.with_store(|store| industry.load_state(store)) {
+                eprintln!("存档里的工业状态读不出：{problem}");
+            }
+        }
         let bindings = Bindings::new(&*registry, industry.items());
         let player = Player::new(opened.feet, PlayerConfig::default());
         let slots = Arc::new(TextureSlots::from_blocks(&block_slots(&*registry))?);
@@ -87,8 +92,9 @@ impl VoxelGame {
     pub fn save(&mut self) -> Result<(), String> {
         let modified = self.streamer.take_modified();
         let feet = self.player.body.pos;
+        let industry = &mut self.industry;
         match self.saving.as_mut() {
-            Some(s) => s.save(modified, feet),
+            Some(s) => s.save(modified, feet, |store| industry.save_state(store)),
             None => Ok(()),
         }
     }
