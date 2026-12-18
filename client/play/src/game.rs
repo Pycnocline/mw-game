@@ -254,7 +254,7 @@ impl VoxelGame {
         self.industry.tick(self.streamer.world(), dt);
         if let Some(s) = survival.as_deref_mut() {
             drops = take_drops(s, drops);
-            notices.extend(self.disk_round(s, out.action));
+            notices.extend(self.disk_round(s, out.action, out.target, input.use_pressed));
         }
         if let Some(s) = self.saving.as_ref() {
             s.evicted(update.evicted);

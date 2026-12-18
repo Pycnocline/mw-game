@@ -130,17 +130,25 @@ impl crate::game::VoxelGame {
         &mut self,
         s: &mut crate::survival::Survival<'_>,
         action: Option<mw_player::UseAction>,
+        target: Option<mw_player::Hit>,
+        pressed: bool,
     ) -> Option<String> {
         let disks = self.vault.reap(s.items);
         let left = s.give_all(disks);
         self.vault.park(left);
-        let Some(mw_player::UseAction::Use(c)) = action else {
-            return None;
+        let on_block = match action {
+            Some(mw_player::UseAction::Use(c)) => Some(BlockPos::new(c.x, c.y, c.z)),
+            _ => None,
         };
-        let at = BlockPos::new(c.x, c.y, c.z);
-        rack_use(&mut self.vault, s, at).or_else(|| {
-            crate::vault_region::region_use(self.streamer.world_mut(), &*self.registry, s, at)
-        })
+        let tool = target
+            .filter(|_| pressed)
+            .map(|h| BlockPos::new(h.cell.x, h.cell.y, h.cell.z));
+        let from_block = on_block.and_then(|at| {
+            rack_use(&mut self.vault, s, at).or_else(|| {
+                crate::vault_region::region_use(self.streamer.world_mut(), &*self.registry, s, at)
+            })
+        });
+        from_block.or_else(|| self.tool_round(s, tool?))
     }
 }
 
