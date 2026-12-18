@@ -988,6 +988,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-content"
+version = "0.2.0"
+dependencies = [
+ "mw-items",
+ "mw-machine",
+ "mw-power",
+ "mw-world",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-core"
 version = "0.2.0"
 
@@ -1044,11 +1056,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-logistics"
+version = "0.2.0"
+dependencies = [
+ "mw-power",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-machine"
+version = "0.2.0"
+dependencies = [
+ "mw-logistics",
+ "mw-power",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-play"
 version = "0.2.0"
 dependencies = [
  "glam",
+ "mw-content",
+ "mw-items",
+ "mw-machine",
  "mw-player",
+ "mw-power",
  "mw-save",
  "mw-scene",
  "mw-stream",
@@ -1063,6 +1096,10 @@ dependencies = [
  "glam",
  "mw-world",
 ]
+
+[[package]]
+name = "mw-power"
+version = "0.2.0"
 
 [[package]]
 name = "mw-save"

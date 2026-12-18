@@ -1,6 +1,8 @@
 use crate::blocks::Hotbar;
+use crate::industry::Industry;
 use crate::saving::{self, Saving};
 use glam::IVec3;
+use mw_machine::Dropped;
 use mw_player::{Camera, FrameInput, Hit, MiningEvent, Player, PlayerConfig, UseAction, WorldView};
 use mw_scene::voxel::{slots::TextureSlots, world_mesh::block_slots, ChunkMesh};
 use mw_stream::{ChunkStreamer, StreamConfig, StreamStats};
@@ -21,6 +23,10 @@ pub struct FrameOutput {
     pub mining: MiningEvent,
     /// 手持的方块，快捷栏当前格。
     pub holding: String,
+    /// 本帧拆掉的机器还出的物品，交给背包。
+    pub drops: Vec<Dropped>,
+    /// 本帧右键打开的机器位置，交给机器界面。
+    pub opened: Option<BlockPos>,
 }
 
 pub struct VoxelGame {
@@ -29,6 +35,7 @@ pub struct VoxelGame {
     player: Player,
     hotbar: Hotbar,
     slots: Arc<TextureSlots>,
+    industry: Industry,
     saving: Option<Saving>,
 }
 
@@ -51,6 +58,7 @@ impl VoxelGame {
         let opened = saving::open(save_dir, seed, &registry, palette)?;
         let registry = Arc::new(registry);
         let hotbar = Hotbar::resolve(&*registry)?;
+        let industry = Industry::new(&*registry)?;
         let player = Player::new(opened.feet, PlayerConfig::default());
         let slots = Arc::new(TextureSlots::from_blocks(&block_slots(&*registry))?);
         let mapper = slots.clone();
@@ -63,6 +71,7 @@ impl VoxelGame {
             player,
             hotbar,
             slots,
+            industry,
             saving: opened.saving,
         })
     }
@@ -100,6 +109,11 @@ impl VoxelGame {
         self.streamer.stats()
     }
 
+    /// 世界里的机器。界面、存档借它读写机器库存。
+    pub fn industry(&mut self) -> &mut Industry {
+        &mut self.industry
+    }
+
     pub fn player(&self) -> &Player {
         &self.player
     }
@@ -119,14 +133,20 @@ impl VoxelGame {
         if let Some(UseAction::Place(cell)) = out.action {
             self.streamer.world_mut().set_block(pos(cell), held);
         }
+        let mut opened = None;
+        if let Some(UseAction::Use(cell)) = out.action {
+            opened = Some(pos(cell)).filter(|&p| self.industry.is_machine(p));
+        }
         let eye = out.camera.eye;
         let update = self.streamer.update(BlockPos::new(
             eye.x.floor() as i32,
             eye.y.floor() as i32,
             eye.z.floor() as i32,
         ));
-        // 世界事件在这里没人用，不取走会一直累积。
-        self.streamer.world_mut().drain_events();
+        // 世界事件交给工厂，也就不会在队列里累积。
+        let events = self.streamer.world_mut().drain_events();
+        let drops = self.industry.apply(self.streamer.world(), &events);
+        self.industry.tick(self.streamer.world(), dt);
         if let Some(s) = self.saving.as_ref() {
             s.evicted(update.evicted);
         }
@@ -146,6 +166,8 @@ impl VoxelGame {
             target: out.target,
             mining: out.mining,
             holding: name,
+            drops,
+            opened,
         }
     }
 }

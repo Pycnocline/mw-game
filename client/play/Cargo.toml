@@ -7,6 +7,10 @@ publish.workspace = true
 
 [dependencies]
 mw-world = { path = "../../crates/mw-world" }
+mw-machine = { path = "../../crates/mw-machine" }
+mw-power = { path = "../../crates/mw-power" }
+mw-content = { path = "../../crates/mw-content" }
+mw-items = { path = "../../crates/mw-items" }
 mw-worldgen = { path = "../../crates/mw-worldgen" }
 mw-save = { path = "../../crates/mw-save" }
 mw-player = { path = "../player" }
