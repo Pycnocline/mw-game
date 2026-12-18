@@ -1,6 +1,7 @@
 //! 世界：区块表、方块读写、变更事件和待重建网格的区块集合。
 
 use std::collections::{BTreeSet, HashMap};
+use std::sync::Arc;
 
 use crate::block::{BlockId, AIR};
 use crate::chunk::Chunk;
@@ -41,12 +42,13 @@ pub enum WorldEvent {
 /// 单个世界。同一时刻只应有一个写入者，见运行架构。
 #[derive(Default)]
 pub struct World {
-    chunks: HashMap<ChunkPos, Chunk>,
+    /// 区块用 `Arc` 存放：后台任务的快照共享同一份数据，主线程写入时才按需复制（写时复制）。
+    pub(crate) chunks: HashMap<ChunkPos, Arc<Chunk>>,
     events: Vec<WorldEvent>,
     dirty: BTreeSet<ChunkPos>,
-    light: HashMap<ChunkPos, LightData>,
+    pub(crate) light: HashMap<ChunkPos, Arc<[u8; CHUNK_VOLUME]>>,
     light_dirty: BTreeSet<ChunkPos>,
-    light_rev: HashMap<ChunkPos, u64>,
+    pub(crate) light_rev: HashMap<ChunkPos, u64>,
     modified: BTreeSet<ChunkPos>,
     rev_counter: u64,
 }
@@ -80,7 +82,7 @@ impl World {
     }
 
     pub fn chunk(&self, pos: ChunkPos) -> Option<&Chunk> {
-        self.chunks.get(&pos)
+        self.chunks.get(&pos).map(|c| &**c)
     }
 
     pub fn loaded_count(&self) -> usize {
@@ -100,7 +102,7 @@ impl World {
     /// 内容变化时发出事件，并标记本区块及贴边的相邻区块需要重建网格。
     pub fn set_block(&mut self, pos: BlockPos, id: BlockId) -> Option<BlockId> {
         let chunk = self.chunks.get_mut(&pos.chunk())?;
-        let old = chunk.set(pos.local(), id);
+        let old = Arc::make_mut(chunk).set(pos.local(), id);
         if old != id {
             self.events
                 .push(WorldEvent::BlockChanged { pos, old, new: id });
@@ -114,7 +116,7 @@ impl World {
 
     /// 放入整块区块（新生成或从存档读出）。同一位置已有区块时替换。
     pub fn insert_chunk(&mut self, pos: ChunkPos, chunk: Chunk) {
-        self.chunks.insert(pos, chunk);
+        self.chunks.insert(pos, Arc::new(chunk));
         self.bump_light_revision(pos);
         self.events.push(WorldEvent::ChunkLoaded(pos));
         self.dirty.insert(pos);
@@ -143,7 +145,8 @@ impl World {
                 self.light_dirty.insert(n);
             }
         }
-        Some(chunk)
+        // 没有快照还抓着它就直接拿走，否则复制一份。
+        Some(Arc::try_unwrap(chunk).unwrap_or_else(|shared| (*shared).clone()))
     }
 
     fn mark_dirty_around(&mut self, pos: BlockPos) {
@@ -175,7 +178,7 @@ impl World {
     /// 把全部已加载区块里的方块编号按 `remap` 换算（读档后、世界开始使用前调用）。
     pub fn remap_blocks(&mut self, remap: &crate::names::IdRemap) {
         for c in self.chunks.values_mut() {
-            c.remap_blocks(|b| remap.apply(b));
+            Arc::make_mut(c).remap_blocks(|b| remap.apply(b));
         }
         self.dirty.extend(self.chunks.keys().copied());
         self.light_dirty.extend(self.chunks.keys().copied());
@@ -229,7 +232,7 @@ impl World {
             if self.light.get(&pos).is_none_or(|old| **old != *data) {
                 self.bump_light_revision(pos);
             }
-            self.light.insert(pos, data);
+            self.light.insert(pos, Arc::new(*data));
         }
     }
 

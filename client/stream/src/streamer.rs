@@ -49,6 +49,9 @@ pub struct StreamTimings {
     pub meshes: Duration,
 }
 
+/// 一帧里收工作线程结果的时间预算。
+const COLLECT_BUDGET: Duration = Duration::from_micros(2500);
+
 enum Msg {
     Generated(ChunkPos, Chunk),
     Lit {
@@ -94,6 +97,9 @@ pub struct ChunkStreamer {
     center: ChunkPos,
     /// 上次检查网格步长时的中心区块。
     tiered_at: ChunkPos,
+    /// 上次规划时的中心区块，和规划节流。
+    planned_at: ChunkPos,
+    plan_gate: budget::PlanGate,
     timings: StreamTimings,
     worker_ns: Arc<[AtomicU64; 6]>,
 }
@@ -130,6 +136,8 @@ impl ChunkStreamer {
             serial: 0,
             center: ChunkPos::new(0, 0, 0),
             tiered_at: ChunkPos::new(i32::MIN, 0, 0),
+            planned_at: ChunkPos::new(i32::MIN, 0, 0),
+            plan_gate: budget::PlanGate::default(),
             timings: StreamTimings::default(),
             worker_ns: Arc::default(),
         }
@@ -213,9 +221,13 @@ impl ChunkStreamer {
         self.collect(&mut out);
         self.timings.collect += t.elapsed();
         let t = Instant::now();
-        let plan = self.loader.plan(&self.world, self.center_block());
-        self.unload(&plan.unload, &mut out);
-        self.request_generation(plan.load);
+        let moved = self.center != self.planned_at;
+        if self.plan_gate.due(moved) {
+            self.planned_at = self.center;
+            let plan = self.loader.plan(&self.world, self.center_block());
+            self.unload(&plan.unload, &mut out);
+            self.request_generation(plan.load);
+        }
         self.timings.plan += t.elapsed();
         let t = Instant::now();
         self.insert_arrived();
@@ -231,7 +243,17 @@ impl ChunkStreamer {
     }
 
     fn collect(&mut self, out: &mut StreamUpdate) {
-        while let Ok(msg) = self.rx.try_recv() {
+        let budget = budget::Budget::new(COLLECT_BUDGET);
+        let mut handled = 0;
+        loop {
+            // 一帧最多花这么久处理工作线程的结果，剩下的留在通道里下一帧再收。
+            if handled > 0 && budget.spent() {
+                break;
+            }
+            let Ok(msg) = self.rx.try_recv() else {
+                break;
+            };
+            handled += 1;
             match msg {
                 Msg::Generated(pos, chunk) => self.arrived.push_back((pos, chunk)),
                 Msg::Lit {
@@ -287,4 +309,5 @@ impl ChunkStreamer {
     }
 }
 
+mod budget;
 mod jobs;

@@ -1,29 +1,31 @@
 //! 网格任务用的世界快照：目标区块与其 26 个邻居的方块和光照副本。
 
-use mw_world::{BlockAccess, BlockId, BlockPos, Chunk, ChunkPos, Light, World, CHUNK_VOLUME};
+use mw_world::{BlockAccess, BlockId, BlockPos, Chunk, ChunkPos, Light, SharedChunk, CHUNK_VOLUME};
 use std::collections::HashMap;
+use std::sync::Arc;
 
-type Entry = (Chunk, Option<Box<[u8; CHUNK_VOLUME]>>);
+type Entry = (Arc<Chunk>, Option<Arc<[u8; CHUNK_VOLUME]>>);
 
+/// 网格任务用的世界快照：目标区块与其 26 个邻居。数据与世界共享（写时复制），
+/// 主线程只收集指针，由工作线程用 [`Snapshot::from_shared`] 拼出来。
 pub struct Snapshot {
     chunks: HashMap<ChunkPos, Entry>,
 }
 
 impl Snapshot {
-    pub fn take(world: &World, center: ChunkPos) -> Self {
-        let mut chunks = HashMap::new();
-        for dy in -1..=1 {
-            for dz in -1..=1 {
-                for dx in -1..=1 {
-                    let p = ChunkPos::new(center.x + dx, center.y + dy, center.z + dz);
-                    if let Some(c) = world.chunk(p) {
-                        let light = world.light_chunk(p).map(|l| Box::new(*l));
-                        chunks.insert(p, (c.clone(), light));
-                    }
-                }
-            }
+    /// 直接从世界取（测试用）。
+    #[cfg(test)]
+    pub fn take(world: &mw_world::World, center: ChunkPos) -> Self {
+        Self::from_shared(world.share_around(center, 1))
+    }
+
+    pub fn from_shared(parts: Vec<SharedChunk>) -> Self {
+        Snapshot {
+            chunks: parts
+                .into_iter()
+                .map(|p| (p.pos, (p.chunk, p.light)))
+                .collect(),
         }
-        Snapshot { chunks }
     }
 }
 
@@ -49,31 +51,10 @@ impl BlockAccess for Snapshot {
     }
 }
 
-/// 光照任务用的迷你世界：以 `center` 为中心的 5 × 5 × 5 区块的方块和光照副本。
-/// 3 × 3 × 3 的范围要读方块，外围一圈只读已有光照。
-pub fn light_world(world: &World, center: ChunkPos) -> World {
-    let mut mini = World::new();
-    for dy in -2..=2 {
-        for dz in -2..=2 {
-            for dx in -2..=2 {
-                let p = ChunkPos::new(center.x + dx, center.y + dy, center.z + dz);
-                if let Some(c) = world.chunk(p) {
-                    mini.insert_chunk(p, c.clone());
-                    if let Some(l) = world.light_chunk(p) {
-                        mini.set_light_chunk(p, Box::new(*l));
-                    }
-                    mini.set_light_revision(p, world.light_revision(p));
-                }
-            }
-        }
-    }
-    mini
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mw_world::{BlockId, AIR};
+    use mw_world::{BlockId, World, AIR};
 
     #[test]
     fn matches_world_for_blocks_and_missing_chunks() {

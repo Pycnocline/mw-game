@@ -33,6 +33,7 @@ pub mod tint;
 pub mod vault_blocks;
 mod vault_table;
 pub mod world;
+mod world_share;
 
 pub use block::{BlockDef, BlockId, BlockRegistry, Registry, AIR, UNBREAKABLE, WHITE};
 pub use chunk::Chunk;
@@ -57,3 +58,4 @@ pub use state::{merge_slab, placement_index, Aabb, Placement, Shape, StateInfo, 
 pub use tint::TintField;
 pub use vault_blocks::{register_vault_blocks, vault_block_names};
 pub use world::{BlockAccess, Light, LightData, World, WorldEvent};
+pub use world_share::SharedChunk;

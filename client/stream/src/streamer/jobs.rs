@@ -1,11 +1,15 @@
 //! 流式加载的后台任务：请求、光照、网格化与放入世界。
 
+use super::budget::Budget;
 use super::*;
 use crate::convert::part;
 use crate::lod::step_for;
-use crate::snapshot::{light_world, Snapshot};
+use crate::snapshot::Snapshot;
 use mw_world::{apply_region, compute_region};
 use mw_world::{CoarseView, LodMesher};
+
+/// 一帧里复制光照和网格快照的时间预算（光照和网格各一份）。
+const SNAPSHOT_BUDGET: Duration = Duration::from_micros(1500);
 
 impl ChunkStreamer {
     /// 取走自上次以来改过的已加载区块的副本，供定时存档。区块仍留在世界里。
@@ -88,12 +92,14 @@ impl ChunkStreamer {
         let mut list: Vec<ChunkPos> = self.waiting_light.iter().copied().collect();
         list.sort_by_key(|p| (p.dist_sq(self.center), *p));
         let mut budget = self.cfg.max_snapshots;
+        let time = Budget::new(SNAPSHOT_BUDGET);
         for pos in list {
             if !self.world.is_loaded(pos) {
                 self.waiting_light.remove(&pos);
                 continue;
             }
-            if budget == 0 {
+            // 复制 5×5×5 区块的快照很重，一帧最多花这么久，剩下的下一帧再交。
+            if budget == 0 || (budget < self.cfg.max_snapshots && time.spent()) {
                 break;
             }
             if !self.neighbours_present(pos) {
@@ -105,7 +111,8 @@ impl ChunkStreamer {
             let serial = self.serial;
             self.lighting.insert(pos, serial);
             self.bump_busy(pos, true);
-            let mini = light_world(&self.world, pos);
+            // 主线程只收集共享指针，5×5×5 的小世界到工作线程里再拼。
+            let shared = self.world.share_around(pos, 2);
             let (registry, tx, ns) = (
                 Arc::clone(&self.registry),
                 self.tx.clone(),
@@ -113,6 +120,7 @@ impl ChunkStreamer {
             );
             self.pool.submit(true, move || {
                 let t = Instant::now();
+                let mini = World::from_shared(shared);
                 let region = Box::new(compute_region(&mini, &*registry, pos));
                 track(&ns, 1, t);
                 let _ = tx.send(Msg::Lit {
@@ -193,17 +201,21 @@ impl ChunkStreamer {
         let mut list: Vec<ChunkPos> = self.wanting_mesh.iter().copied().collect();
         list.sort_by_key(|p| (p.dist_sq(self.center), *p));
         let mut budget = self.cfg.max_snapshots;
+        let time = Budget::new(SNAPSHOT_BUDGET);
         for pos in list {
             if !self.world.is_loaded(pos) {
                 self.wanting_mesh.remove(&pos);
-            } else if budget > 0 && self.ready(pos) {
+            } else if budget > 0
+                && !(budget < self.cfg.max_snapshots && time.spent())
+                && self.ready(pos)
+            {
                 budget -= 1;
                 self.wanting_mesh.remove(&pos);
                 self.serial += 1;
                 let serial = self.serial;
                 self.latest.insert(pos, serial);
                 self.meshing += 1;
-                let snap = Snapshot::take(&self.world, pos);
+                let shared = self.world.share_around(pos, 1);
                 let step = step_for(
                     &self.cfg.lod,
                     self.center,
@@ -231,6 +243,7 @@ impl ChunkStreamer {
                 };
                 self.pool.submit(true, move || {
                     let t = Instant::now();
+                    let snap = Snapshot::from_shared(shared);
                     let is_coarse = |c: ChunkPos| coarse.contains(&c);
                     let m = if coarse.is_empty() {
                         mesher.mesh(&snap, &*registry, pos)
