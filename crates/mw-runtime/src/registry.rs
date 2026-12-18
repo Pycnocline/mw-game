@@ -129,6 +129,7 @@ impl NameTable {
 pub struct RegistryBuilder {
     kinds: BTreeSet<String>,
     entries: Vec<(String, String)>,
+    shard_entries: Vec<(String, String)>,
 }
 
 impl RegistryBuilder {
@@ -157,6 +158,19 @@ impl RegistryBuilder {
         Ok(())
     }
 
+    /// 分片提供的后备名称。冻结前不假定宿主与接线模块的装配次序。
+    /// 内建同名同类定义优先。两个分片重名、两份内建定义及跨类冲突依旧报错。
+    pub fn shard_id(&mut self, kind: &str, id: &str) -> Result<(), RegistryError> {
+        if !valid_word(kind) {
+            return Err(RegistryError::InvalidKind(kind.to_owned()));
+        }
+        if !valid_id(id) {
+            return Err(RegistryError::InvalidId(id.to_owned()));
+        }
+        self.shard_entries.push((id.to_owned(), kind.to_owned()));
+        Ok(())
+    }
+
     /// 按名称、种类排序，检查全局唯一性，在每个种类内从零编号。
     pub fn freeze(mut self) -> Result<Registry, RegistryError> {
         let mut tables = BTreeMap::new();
@@ -166,6 +180,19 @@ impl RegistryBuilder {
             }
             tables.insert(kind, NameTable::default());
         }
+        self.shard_entries.sort_unstable();
+        for pair in self.shard_entries.windows(2) {
+            if pair[0].0 == pair[1].0 {
+                return Err(RegistryError::DuplicateId {
+                    id: pair[0].0.clone(),
+                    kinds: (pair[0].1.clone(), pair[1].1.clone()),
+                });
+            }
+        }
+        self.entries.sort_unstable();
+        self.shard_entries
+            .retain(|entry| self.entries.binary_search(entry).is_err());
+        self.entries.append(&mut self.shard_entries);
         self.entries.sort_unstable();
         for pair in self.entries.windows(2) {
             if pair[0].0 == pair[1].0 {

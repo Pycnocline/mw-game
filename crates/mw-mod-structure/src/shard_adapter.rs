@@ -12,7 +12,7 @@ pub const STANDARD_KINDS: [&str; 7] = [
 /// 按内容种类统计的分片认领结果。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ShardClaims {
-    /// 成功提交到底座注册表的总条目数。
+    /// 提交的分片条目数，包含冻结时由同类内建定义提供的条目。
     pub total: usize,
     /// 各类别提交的条目计数。
     pub by_kind: BTreeMap<String, usize>,
@@ -27,7 +27,7 @@ pub fn register_shards(b: &mut Builder, shards: &[Shard]) -> Result<ShardClaims,
     let mut claims = ShardClaims::default();
     for shard in shards {
         for entry in &shard.entries {
-            reg.ids(&entry.kind, [entry.id.clone()])?;
+            reg.shard_id(&entry.kind, &entry.id)?;
             claims.total += 1;
             *claims.by_kind.entry(entry.kind.clone()).or_insert(0) += 1;
         }

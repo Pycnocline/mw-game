@@ -59,6 +59,24 @@ impl Module for MachineModule {
             }
             recipe_names.push(spec.name.clone());
         }
+        // 既有一阶机组和冷却架由本模块提供，分片负责补充其余档位。
+        b.registry().kind("block");
+        b.registry().ids(
+            "block",
+            [
+                "base:furnace",
+                "base:press",
+                "base:crusher",
+                "base:lathe_t1",
+                "base:wire_drawer_t1",
+                "base:former_t1",
+                "base:assembler",
+                "base:cooler_t2",
+                "base:electrolyzer_t1",
+                "base:water_pump_t1",
+            ]
+            .map(String::from),
+        )?;
         b.registry().kind("recipe");
         b.registry().ids("recipe", recipe_names)?;
         b.system(MachineSystem::new(self.strategy, by_id))
