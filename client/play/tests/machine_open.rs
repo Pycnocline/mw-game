@@ -1,0 +1,101 @@
+use mw_play::VoxelGame;
+use mw_player::FrameInput;
+use mw_stream::StreamConfig;
+use mw_world::{BlockPos, BlockRegistry};
+
+fn cfg() -> StreamConfig {
+    StreamConfig {
+        radius_h: 2,
+        radius_v: 1,
+        threads: 2,
+        ..StreamConfig::default()
+    }
+}
+
+fn run(g: &mut VoxelGame, frames: usize) {
+    for _ in 0..frames {
+        g.frame(&FrameInput::default(), 0.016);
+        std::thread::sleep(std::time::Duration::from_millis(2));
+    }
+}
+
+#[test]
+fn every_placed_machine_block_is_registered_with_the_industry() {
+    let mut g = VoxelGame::new(7, cfg()).unwrap();
+    run(&mut g, 300);
+    let f = g.player().body.pos;
+    let base = BlockPos::new(
+        f.x.floor() as i32 + 2,
+        f.y.floor() as i32 + 3,
+        f.z.floor() as i32,
+    );
+    let names = ["press", "crusher", "lathe_t1"];
+    for (i, n) in names.iter().enumerate() {
+        let at = BlockPos::new(base.x, base.y, base.z + 2 * i as i32);
+        let id = g.registry().lookup(&format!("base:{n}")).unwrap();
+        g.set_block(at, id);
+    }
+    run(&mut g, 5);
+    for (i, n) in names.iter().enumerate() {
+        let at = BlockPos::new(base.x, base.y, base.z + 2 * i as i32);
+        let usable = g
+            .registry()
+            .is_usable(g.registry().lookup(&format!("base:{n}")).unwrap());
+        assert!(usable, "{n} 不可交互");
+        assert!(g.industry().is_machine(at), "{n} 没有登记到工业侧");
+    }
+}
+
+mod aim {
+    use super::*;
+    use mw_items::{builtin, ItemStack, PlayerInv};
+    use mw_play::{Mode, Survival};
+
+    fn aim_down(g: &mut VoxelGame, s: &mut Survival) -> BlockPos {
+        let look = FrameInput {
+            mouse_delta: glam::Vec2::new(0., 4000.),
+            ..FrameInput::default()
+        };
+        g.frame_with(&look, 0.016, s);
+        for _ in 0..400 {
+            let out = g.frame_with(&FrameInput::default(), 0.016, s);
+            let cell = out
+                .target
+                .map(|h| BlockPos::new(h.cell.x, h.cell.y, h.cell.z));
+            if let Some(p) = cell.filter(|&p| g.block(p).is_some()) {
+                return p;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        panic!("没有瞄准到方块");
+    }
+
+    /// 手里拿着机器，对着已放下的机器右键：打开窗口，不是再放一个。
+    #[test]
+    fn right_clicking_a_machine_while_holding_one_opens_it_in_either_mode() {
+        let (items, _) = builtin().unwrap();
+        for mode in [Mode::Survival, Mode::Creative] {
+            let mut g = VoxelGame::new(7, cfg()).unwrap();
+            let mut inv = PlayerInv::new();
+            inv.sync(&items);
+            inv.inv
+                .set(0, Some(ItemStack::new(items.id("press").unwrap(), 3)));
+            let mut s = Survival {
+                inv: &mut inv,
+                items: &items,
+                mode,
+            };
+            let at = aim_down(&mut g, &mut s);
+            let press = g.registry().lookup("base:press").unwrap();
+            g.set_block(at, press);
+            g.frame_with(&FrameInput::default(), 0.016, &mut s);
+            let input = FrameInput {
+                use_pressed: true,
+                ..FrameInput::default()
+            };
+            let out = g.frame_with(&input, 0.016, &mut s);
+            assert_eq!(out.opened, Some(at), "{mode:?}：右键冲压机应打开机器窗口");
+            assert_eq!(s.inv.held().map(|x| x.count), Some(3), "没有多放一台");
+        }
+    }
+}

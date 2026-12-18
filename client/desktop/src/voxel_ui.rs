@@ -1,5 +1,4 @@
-//! 体素局里的物品界面：背包、快捷栏、机器窗口、暂停菜单，以及玩家物品的存取。
-//! 窗口循环只通过这里的几个方法和界面打交道。
+//! 体素局里的物品界面：背包、快捷栏、机器窗口、暂停菜单，以及玩家物品的存取，窗口循环只通过这里的方法和界面打交道。
 
 use crate::{gameui::GameUi, storage};
 
@@ -163,6 +162,7 @@ impl VoxelUi {
 
 #[cfg(test)]
 mod tests {
+    mod open;
     use super::*;
     use mw_stream::StreamConfig;
     use mw_ui::TagChoice;
