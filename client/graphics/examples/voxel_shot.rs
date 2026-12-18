@@ -1,5 +1,5 @@
 //! Renders a small generated landscape through the chunk renderer into a PNG.
-//! Usage: cargo run -p mw-graphics --example voxel_shot -- out.png [time_of_day] [shader_dir]
+//! Usage: cargo run -p mw-graphics --example voxel_shot -- out.png [time_of_day] [base|high] [shader_dir]
 use glam::Vec3;
 use mw_graphics::voxel::{
     pack::{ShaderPack, Tier},
@@ -37,6 +37,9 @@ fn block(x: i32, y: i32, z: i32) -> B {
     }
     if (20..=24).contains(&x) && (20..=22).contains(&z) && (9..=11).contains(&y) && y != 11 {
         return B::Glass;
+    }
+    if matches!((x, z), (12, 14) | (30, 26) | (31, 26) | (30, 27) | (31, 27)) && y < 14 {
+        return B::Solid(STONE);
     }
     let h = height(x, z);
     if y < h {
@@ -183,9 +186,13 @@ fn main() -> Result<(), String> {
     let mut args = std::env::args().skip(1);
     let out = args.next().unwrap_or("voxel.png".into());
     let time: f32 = args.next().and_then(|t| t.parse().ok()).unwrap_or(0.42);
+    let tier = match args.next().as_deref() {
+        Some("high") => Tier::High,
+        _ => Tier::Baseline,
+    };
     let dir = args.next().map(std::path::PathBuf::from);
     let mut r = Renderer::offscreen([960, 540], false)?;
-    let pack = ShaderPack::load(dir.as_deref(), Tier::Baseline);
+    let pack = ShaderPack::load(dir.as_deref(), tier);
     println!("着色器：{}", r.enable_voxels(&tiles(), &pack)?);
     r.time_of_day = time;
     {

@@ -2,9 +2,11 @@
 //! The caller owns the render pass; this type only records draws into it.
 pub mod pack;
 mod pipelines;
+pub mod shadow;
 pub mod textures;
 
 use glam::{Mat4, Vec3};
+use mw_scene::voxel::shadow::{shadow_matrix, sun_casts_shadows};
 use mw_scene::voxel::sky::SkyState;
 use mw_scene::voxel::vertex::pack as pack_vertices;
 use mw_scene::voxel::{ChunkMesh, Frustum, MeshPart};
@@ -16,6 +18,8 @@ use wgpu::*;
 
 /// Most chunks drawn per frame; further ones are dropped, farthest first.
 pub const MAX_DRAWN: usize = 4096;
+/// Most chunks drawn into the shadow map per frame.
+pub const MAX_SHADOW: usize = 1024;
 const SLOT: u64 = 256;
 
 #[repr(C)]
@@ -29,6 +33,8 @@ struct Globals {
     range: [f32; 4],
     zenith: [f32; 4],
     horizon: [f32; 4],
+    light_vp: [f32; 16],
+    shadow: [f32; 4],
 }
 
 struct GpuPart {
@@ -54,6 +60,9 @@ pub struct VoxelRenderer {
     chunks: HashMap<[i32; 3], GpuChunk>,
     opaque_draw: Vec<[i32; 3]>,
     translucent_draw: Vec<[i32; 3]>,
+    shadow: Option<shadow::Shadow>,
+    shadow_draw: Vec<[i32; 3]>,
+    shadow_on: bool,
     srgb: bool,
     /// Distance where fog starts and ends, in blocks.
     pub fog: [f32; 2],
@@ -88,7 +97,9 @@ impl VoxelRenderer {
         pack: &ShaderPack,
     ) -> Result<Self, String> {
         let built = match pipelines::build(device, queue, format, samples, tiles, pack) {
-            Err(e) if pack.origin != ShaderPack::builtin().origin => {
+            Err(e)
+                if pack.tier == pack::Tier::High || pack.origin != ShaderPack::builtin().origin =>
+            {
                 eprintln!("着色器包 {} 不可用，改用内置基础档：{e}", pack.origin);
                 let builtin = ShaderPack::builtin();
                 (
@@ -106,6 +117,9 @@ impl VoxelRenderer {
             globals: b.globals,
             origins: b.origins,
             groups: b.groups,
+            shadow: b.shadow,
+            shadow_draw: vec![],
+            shadow_on: false,
             chunks: HashMap::new(),
             opaque_draw: vec![],
             translucent_draw: vec![],
@@ -160,6 +174,12 @@ impl VoxelRenderer {
         sky: &SkyState,
     ) {
         let f = |c: [f32; 3], w: f32| [c[0], c[1], c[2], w];
+        self.shadow_on = self.shadow.is_some() && sun_casts_shadows(sky.sun_dir);
+        let light_vp = if self.shadow_on {
+            shadow_matrix(eye, Vec3::from(sky.sun_dir), shadow::RADIUS, shadow::SIZE)
+        } else {
+            Mat4::IDENTITY
+        };
         let globals = Globals {
             view_proj: view_proj.to_cols_array(),
             inv_view_proj: view_proj.inverse().to_cols_array(),
@@ -169,6 +189,13 @@ impl VoxelRenderer {
             range: [self.fog[0], self.fog[1], f32::from(self.srgb), 0.],
             zenith: f(sky.zenith, 0.),
             horizon: f(sky.horizon, 0.),
+            light_vp: light_vp.to_cols_array(),
+            shadow: [
+                f32::from(self.shadow_on),
+                1. / shadow::SIZE as f32,
+                shadow::RADIUS,
+                0.,
+            ],
         };
         queue.write_buffer(&self.globals, 0, bytemuck::bytes_of(&globals));
         let frustum = Frustum::from_view_proj(view_proj);
@@ -196,6 +223,7 @@ impl VoxelRenderer {
         if !data.is_empty() {
             queue.write_buffer(&self.origins, 0, &data);
         }
+        self.select_shadow_casters(queue, eye);
     }
 
     pub fn draw_sky(&self, pass: &mut RenderPass<'_>) {
@@ -219,6 +247,9 @@ impl VoxelRenderer {
             pass.set_pipeline(pipeline);
             pass.set_bind_group(0, &self.groups[0], &[]);
             pass.set_bind_group(1, &self.groups[1], &[]);
+            if let Some(shadow) = &self.shadow {
+                pass.set_bind_group(3, &shadow.group, &[]);
+            }
             for key in order {
                 let chunk = &self.chunks[key];
                 let part = if translucent {

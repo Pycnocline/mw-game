@@ -126,6 +126,7 @@ impl Renderer {
         let active_voxels = self.voxel.as_mut().filter(|v| v.has_chunks()).map(|v| {
             let vp = Camera::view_proj(frame, s.size);
             v.prepare(&s.queue, vp, frame.eye, frame.seconds, &sky);
+            v.draw_shadow(encoder);
             &*v
         });
         let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {

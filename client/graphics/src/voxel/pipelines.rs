@@ -1,7 +1,8 @@
 //! Pipeline and bind-group construction for the chunk renderer.
 use super::pack::ShaderPack;
+use super::shadow::{self, Shadow};
 use super::textures::{TileArray, TileSet};
-use super::{Globals, MAX_DRAWN, SLOT};
+use super::{Globals, MAX_DRAWN, MAX_SHADOW, SLOT};
 use crate::pipeline::DEPTH;
 use mw_scene::voxel::vertex::VERTEX_BYTES;
 use wgpu::*;
@@ -13,6 +14,7 @@ pub(super) struct Built {
     pub globals: Buffer,
     pub origins: Buffer,
     pub groups: [BindGroup; 3],
+    pub shadow: Option<Shadow>,
 }
 
 pub(super) fn build(
@@ -73,7 +75,7 @@ pub(super) fn build(
     });
     let origins = device.create_buffer(&BufferDescriptor {
         label: Some("chunk origins"),
-        size: SLOT * MAX_DRAWN as u64,
+        size: SLOT * (MAX_DRAWN + MAX_SHADOW) as u64,
         usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
         mapped_at_creation: false,
     });
@@ -119,11 +121,24 @@ pub(super) fn build(
         bind_group_layouts: &[&globals_layout],
         push_constant_ranges: &[],
     });
-    let world_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
+    let pass_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
         label: None,
         bind_group_layouts: &[&globals_layout, &tiles_layout, &origin_layout],
         push_constant_ranges: &[],
     });
+    let shadow_layout = shadow::layout(device);
+    let high = pack.tier == super::pack::Tier::High;
+    let high_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
+        label: None,
+        bind_group_layouts: &[
+            &globals_layout,
+            &tiles_layout,
+            &origin_layout,
+            &shadow_layout,
+        ],
+        push_constant_ranges: &[],
+    });
+    let world_layout = if high { &high_layout } else { &pass_layout };
     let attributes = [
         VertexAttribute {
             format: VertexFormat::Float32x3,
@@ -190,14 +205,22 @@ pub(super) fn build(
                 multiview: None,
             })
         };
-    let opaque = make("voxel opaque", &world_layout, "vs", "opaque", false, false);
+    let opaque = make("voxel opaque", world_layout, "vs", "opaque", false, false);
     let translucent = make(
         "voxel translucent",
-        &world_layout,
+        world_layout,
         "vs",
         "translucent",
         true,
         false,
+    );
+    let shadow = shadow::create(
+        device,
+        &module,
+        &shadow_layout,
+        &pass_layout,
+        &buffers,
+        pack,
     );
     let sky = make("voxel sky", &sky_layout, "sky_vs", "sky_fs", false, true);
     if let Some(e) = pollster::block_on(device.pop_error_scope()) {
@@ -210,5 +233,6 @@ pub(super) fn build(
         globals,
         origins,
         groups,
+        shadow,
     })
 }

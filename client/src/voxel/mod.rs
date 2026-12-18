@@ -7,6 +7,7 @@ pub mod convert;
 pub mod frustum;
 pub mod light;
 pub mod mesh;
+pub mod shadow;
 pub mod sky;
 pub mod vertex;
 
