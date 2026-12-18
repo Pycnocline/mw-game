@@ -71,6 +71,7 @@ python3 -B -m unittest discover -s tools
 | `mw-save` | `mw-world`；测试另用 `mw-worldgen` |
 | `mw-migrate` | `mw-save`，仅测试可引用 `mw-world` |
 | `mw-content` | `mw-machine`、`mw-items`、`mw-world`、`mw-power` |
+| `mw-claims` | `mw-world` |
 | `mw-machine-ui` | `mw-machine`、`mw-items`、`mw-ui` |
 | `mw-telemetry` | 无 |
 | `mw-bench` | `mw-core` |
