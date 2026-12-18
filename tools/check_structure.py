@@ -54,6 +54,7 @@ PACKAGES = {
     "mw-telemetry": ("crates/mw-telemetry", {"serde_json"}),
     "mw-bench": ("crates/mw-bench", {"mw-core", "serde_json"}),
     "mw-mcp": ("apps/mw-mcp", {"mw-telemetry", "serde_json"}),
+    "mw-wear": ("crates/mw-wear", {"serde", "serde_json"}),
     "mw-simulator": ("apps/mw-simulator", {"mw-core", "mw-industry", "serde", "serde_json"}),
     "mw-session": ("crates/mw-session", set()),
     "mw-demo": ("apps/mw-demo", {"mw-factory", "serde", "serde_json"}),

@@ -76,6 +76,7 @@ python3 -B -m unittest discover -s tools
 | `mw-telemetry` | 无 |
 | `mw-bench` | `mw-core` |
 | `mw-mcp` | `mw-telemetry` |
+| `mw-wear` | 无 |
 | `mw-simulator` | `mw-core`、`mw-industry` |
 | `mw-session` | 无 |
 | `mw-demo` | `mw-factory` |
