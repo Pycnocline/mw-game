@@ -1,0 +1,145 @@
+//! 单个面的顶点属性计算与四边形输出，逐面与合并面两种网格生成器共用。
+
+use crate::block::{BlockId, BlockRegistry};
+use crate::coords::{BlockPos, Face};
+use crate::mesh::{MeshData, Vertex, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE, FLAG_WAVING};
+use crate::world::BlockAccess;
+
+/// 一个面的全部可见属性。两个面此结构相等，且 [`FaceInfo::uniform`]，才能合并。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FaceInfo {
+    pub texture: u16,
+    pub flags: u8,
+    pub ao: [u8; 4],
+    pub sky: [u8; 4],
+    pub block: [u8; 4],
+}
+
+impl FaceInfo {
+    /// 四角遮蔽与光照都相同。只有这样的面合并后插值才与逐格一致。
+    pub fn uniform(&self) -> bool {
+        let same = |a: &[u8; 4]| a.iter().all(|&v| v == a[0]);
+        same(&self.ao) && same(&self.sky) && same(&self.block)
+    }
+}
+
+/// 读取世界与注册表的上下文。
+pub struct Sampler<'a> {
+    pub world: &'a dyn BlockAccess,
+    pub registry: &'a dyn BlockRegistry,
+}
+
+impl Sampler<'_> {
+    pub fn block(&self, p: BlockPos) -> BlockId {
+        self.world.block(p).unwrap_or(BlockId(0))
+    }
+
+    pub fn opaque(&self, p: BlockPos) -> bool {
+        self.registry.is_opaque(self.block(p))
+    }
+
+    /// 方块 `pos` 的 `face` 面是否可见，可见则给出其属性。
+    pub fn face_info(&self, pos: BlockPos, face: Face) -> Option<FaceInfo> {
+        let r = self.registry;
+        let id = self.block(pos);
+        if !r.is_visible(id) {
+            return None;
+        }
+        let n = self.block(pos.neighbor(face));
+        if r.is_opaque(n) || (r.is_translucent(id) && n == id) {
+            return None;
+        }
+        let mut flags = 0;
+        if r.is_waving(id) {
+            flags |= FLAG_WAVING;
+        }
+        if r.is_liquid(id) && face == Face::PosY {
+            flags |= FLAG_LIQUID_SURFACE;
+        }
+        if r.emission(id) > 0 {
+            flags |= FLAG_EMISSIVE;
+        }
+        let texture = r.def(id).map_or(0, |d| {
+            d.textures[Face::ALL.iter().position(|&f| f == face).unwrap()]
+        });
+        let (nrm, u, v) = face.axes();
+        let front = pos.offset(nrm);
+        let (mut ao, mut sky, mut block) = ([0u8; 4], [0u8; 4], [0u8; 4]);
+        for (k, (du, dv)) in [(0, 0), (1, 0), (1, 1), (0, 1)].into_iter().enumerate() {
+            let (su, sv) = (2 * du - 1, 2 * dv - 1);
+            let cell = |a: i32, b: i32| {
+                front.offset([
+                    u[0] * a + v[0] * b,
+                    u[1] * a + v[1] * b,
+                    u[2] * a + v[2] * b,
+                ])
+            };
+            let (s1, s2, c) = (
+                self.opaque(cell(su, 0)) as u8,
+                self.opaque(cell(0, sv)) as u8,
+                self.opaque(cell(su, sv)) as u8,
+            );
+            ao[k] = if s1 + s2 == 2 { 3 } else { s1 + s2 + c };
+            // 光照取面前四格的平均，不透明格不计。
+            let (mut sk, mut bl, mut cnt) = (0u32, 0u32, 0u32);
+            for p in [front, cell(su, 0), cell(0, sv), cell(su, sv)] {
+                if !self.opaque(p) {
+                    let l = self.world.light(p);
+                    sk += l.sky as u32;
+                    bl += l.block as u32;
+                    cnt += 1;
+                }
+            }
+            let cnt = cnt.max(1);
+            sky[k] = (sk * 17 / cnt) as u8;
+            block[k] = (bl * 17 / cnt) as u8;
+        }
+        Some(FaceInfo {
+            texture,
+            flags,
+            ao,
+            sky,
+            block,
+        })
+    }
+}
+
+/// 输出一个 `w × h` 格的矩形面。`local` 为矩形起点格的区块内坐标，
+/// 贴图坐标按方块数从 0 增长到 `w`、`h`，渲染器应让贴图重复平铺。
+pub fn emit_quad(
+    mesh: &mut MeshData,
+    local: [i32; 3],
+    face: Face,
+    info: &FaceInfo,
+    w: i32,
+    h: i32,
+) {
+    let (n, u, v) = face.axes();
+    let fi = Face::ALL.iter().position(|&f| f == face).unwrap() as u8;
+    let base = mesh.vertices.len() as u32;
+    for (k, (du, dv)) in [(0, 0), (1, 0), (1, 1), (0, 1)].into_iter().enumerate() {
+        let mut p = [0f32; 3];
+        for a in 0..3 {
+            let along_n = if n[a] > 0 { 1 } else { 0 } * n[a].abs();
+            p[a] = (local[a] + along_n + u[a] * du * w + v[a] * dv * h) as f32;
+        }
+        mesh.vertices.push(Vertex {
+            pos: p,
+            uv: [(du * w) as f32, (dv * h) as f32],
+            face: fi,
+            texture: info.texture,
+            ao: info.ao[k],
+            sky_light: info.sky[k],
+            block_light: info.block[k],
+            flags: info.flags,
+        });
+    }
+    let ao = info.ao;
+    // 沿遮蔽差异较小的对角线切分，避免明暗出现折痕。
+    let quad = if ao[0] + ao[2] > ao[1] + ao[3] {
+        [1, 2, 3, 1, 3, 0]
+    } else {
+        [0, 1, 2, 0, 2, 3]
+    };
+    mesh.indices.extend(quad.iter().map(|i| base + i));
+}

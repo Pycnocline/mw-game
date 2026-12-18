@@ -10,6 +10,8 @@
 pub mod block;
 pub mod chunk;
 pub mod coords;
+pub mod face;
+pub mod greedy;
 pub mod light;
 pub mod loader;
 pub mod mesh;
@@ -18,6 +20,7 @@ pub mod world;
 pub use block::{BlockDef, BlockId, BlockRegistry, Registry, AIR, UNBREAKABLE};
 pub use chunk::Chunk;
 pub use coords::{BlockPos, ChunkPos, Face, LocalPos, CHUNK_SIZE, CHUNK_VOLUME};
+pub use greedy::GreedyMesher;
 pub use light::{FloodLight, LightEngine};
 pub use loader::{ChunkLoader, ChunkSource, LoadPlan};
 pub use mesh::{
