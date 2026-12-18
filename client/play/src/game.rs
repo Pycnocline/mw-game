@@ -203,7 +203,9 @@ impl VoxelGame {
                     .drop_broken(s.items, s.mode, &self.bindings, b, at);
             }
         }
+        let mut placed = None;
         if let (Some(UseAction::Place(cell)), Some(block)) = (out.action, held) {
+            placed = Some(pos(cell));
             self.streamer.world_mut().set_block(pos(cell), block);
             if let Some(s) = survival.as_deref_mut() {
                 s.consume_from(hand);
@@ -262,6 +264,7 @@ impl VoxelGame {
             label: None,
             vitals: self.vitals_view(),
             died,
+            placed,
             bench,
         }
     }

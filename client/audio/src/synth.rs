@@ -1,0 +1,99 @@
+//! 占位音：资源包没有对应文件时现场合成。确定性：同一个音效名永远合成同一段。
+
+/// 一段单声道音频，浮点采样，-1..=1。
+#[derive(Clone, Debug, PartialEq)]
+pub struct Clip {
+    pub rate: u32,
+    pub samples: Vec<f32>,
+}
+
+pub const RATE: u32 = 22_050;
+
+struct Noise(u32);
+
+impl Noise {
+    fn next(&mut self) -> f32 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 17;
+        self.0 ^= self.0 << 5;
+        (self.0 as f32 / u32::MAX as f32) * 2.0 - 1.0
+    }
+}
+
+fn seed_of(key: &str) -> u32 {
+    key.bytes().fold(2_166_136_261u32, |h, b| {
+        (h ^ u32::from(b)).wrapping_mul(16_777_619)
+    }) | 1
+}
+
+/// 由音效名合成占位音：材质决定音色（越硬越亮越短），事件决定长度和形状。
+pub fn placeholder(key: &str) -> Clip {
+    placeholder_variant(key, 0)
+}
+
+/// 同一个音效名的第 `variant` 个变体：噪声种子不同，听起来不单调。
+pub fn placeholder_variant(key: &str, variant: u32) -> Clip {
+    let (head, tail) = key.split_once('.').unwrap_or((key, ""));
+    // 低通系数：越大越亮。
+    let bright = match tail {
+        "stone" | "metal" | "glass" => 0.55,
+        "wood" => 0.3,
+        "sand" | "grass" => 0.18,
+        "dirt" => 0.12,
+        "water" => 0.1,
+        _ => 0.25,
+    };
+    let (secs, tone) = match head {
+        "step" => (0.09, 0.0),
+        "dig" => (0.07, 0.0),
+        "break" => (0.18, 0.0),
+        "place" => (0.1, 0.0),
+        "land" => (0.14, 0.0),
+        "splash" => (0.3, 0.0),
+        "hurt" => (0.25, 180.0),
+        "death" => (0.7, 110.0),
+        "eat" => (0.12, 0.0),
+        _ => (0.06, 880.0),
+    };
+    let n = (secs * RATE as f32) as usize;
+    let mut noise = Noise(seed_of(key).wrapping_add(variant.wrapping_mul(0x9E37_79B9)) | 1);
+    let mut low = 0.0f32;
+    let samples = (0..n)
+        .map(|i| {
+            let t = i as f32 / n as f32;
+            let env = (1.0 - t).powi(2) * (t * 40.0).min(1.0);
+            low += bright * (noise.next() - low);
+            let hum = if tone > 0.0 {
+                let f = tone * (1.0 - 0.4 * t);
+                (std::f32::consts::TAU * f * i as f32 / RATE as f32).sin()
+            } else {
+                0.0
+            };
+            (low * 1.6 + hum * 0.6) * env * 0.8
+        })
+        .collect();
+    Clip {
+        rate: RATE,
+        samples,
+    }
+}
+
+/// 变调：改变播放速度，`pitch` 大于 1 更高更短。简单线性插值。
+pub fn repitch(clip: &Clip, pitch: f32) -> Clip {
+    let p = pitch.clamp(0.25, 4.0);
+    let n = (clip.samples.len() as f32 / p) as usize;
+    let samples = (0..n)
+        .map(|i| {
+            let x = i as f32 * p;
+            let i0 = x as usize;
+            let f = x - i0 as f32;
+            let a = clip.samples.get(i0).copied().unwrap_or(0.0);
+            let b = clip.samples.get(i0 + 1).copied().unwrap_or(a);
+            a + (b - a) * f
+        })
+        .collect();
+    Clip {
+        rate: clip.rate,
+        samples,
+    }
+}

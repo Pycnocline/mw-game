@@ -2,6 +2,7 @@
 mod gameui;
 mod overlay;
 mod probe;
+mod sfx;
 mod storage;
 mod survival;
 mod tag_palette;

@@ -12,6 +12,8 @@ path = "src/main.rs"
 [dependencies]
 mw-scene.workspace = true
 mw-play = { path = "../play" }
+mw-audio = { path = "../audio" }
+mw-audio-out = { path = "../audio-out" }
 mw-chat = { path = "../chat" }
 mw-map = { path = "../map" }
 mw-player = { path = "../player" }

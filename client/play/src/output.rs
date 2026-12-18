@@ -34,6 +34,8 @@ pub struct FrameOutput {
     pub died: Option<Death>,
     /// 本帧右键了工作台：打开三乘三合成窗口。
     pub bench: bool,
+    /// 本帧放下方块的位置，给放置音效用。
+    pub placed: Option<BlockPos>,
 }
 
 impl crate::game::VoxelGame {

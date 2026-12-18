@@ -1,0 +1,132 @@
+//! 会发声的事件与材质类别。
+
+/// 方块的材质类别，决定脚步、挖掘、放置的音色。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Surface {
+    Stone,
+    Dirt,
+    Grass,
+    Sand,
+    Wood,
+    Metal,
+    Glass,
+    Water,
+}
+
+impl Surface {
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Stone => "stone",
+            Self::Dirt => "dirt",
+            Self::Grass => "grass",
+            Self::Sand => "sand",
+            Self::Wood => "wood",
+            Self::Metal => "metal",
+            Self::Glass => "glass",
+            Self::Water => "water",
+        }
+    }
+}
+
+/// 按方块名猜材质，如 `base:ore_iron` 是金属。认不出的当石头。
+pub fn surface_of(block_name: &str) -> Surface {
+    let n = block_name.rsplit(':').next().unwrap_or(block_name);
+    let has = |words: &[&str]| words.iter().any(|w| n.contains(w));
+    if has(&["water", "lava", "fluid"]) {
+        Surface::Water
+    } else if has(&["glass"]) {
+        Surface::Glass
+    } else if has(&["grass", "leaves", "leaf", "moss", "snow"]) {
+        Surface::Grass
+    } else if has(&["dirt", "mud", "clay", "soil"]) {
+        Surface::Dirt
+    } else if has(&["sand", "gravel"]) {
+        Surface::Sand
+    } else if has(&["log", "plank", "wood", "chest", "bench"]) {
+        Surface::Wood
+    } else if has(&[
+        "ore", "iron", "copper", "steel", "machine", "cable", "pipe", "metal",
+    ]) {
+        Surface::Metal
+    } else {
+        Surface::Stone
+    }
+}
+
+/// 游戏里会发声的事件。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Sound {
+    Step(Surface),
+    Dig(Surface),
+    Break(Surface),
+    Place(Surface),
+    Land,
+    Splash,
+    Hurt,
+    Death,
+    Eat,
+    Click,
+}
+
+impl Sound {
+    /// 资源包里的音效名，如 `step.stone`。
+    pub fn key(self) -> String {
+        match self {
+            Self::Step(s) => format!("step.{}", s.key()),
+            Self::Dig(s) => format!("dig.{}", s.key()),
+            Self::Break(s) => format!("break.{}", s.key()),
+            Self::Place(s) => format!("place.{}", s.key()),
+            Self::Land => "land".into(),
+            Self::Splash => "splash".into(),
+            Self::Hurt => "hurt".into(),
+            Self::Death => "death".into(),
+            Self::Eat => "eat".into(),
+            Self::Click => "click".into(),
+        }
+    }
+
+    /// 混音分类，分别有自己的音量。
+    pub fn category(self) -> crate::Category {
+        match self {
+            Self::Step(_) | Self::Land | Self::Splash => crate::Category::Movement,
+            Self::Dig(_) | Self::Break(_) | Self::Place(_) => crate::Category::Blocks,
+            Self::Hurt | Self::Death | Self::Eat => crate::Category::Player,
+            Self::Click => crate::Category::Ui,
+        }
+    }
+}
+
+/// 一次发声请求：什么声音、在哪、多大声、音高。位置为 `None` 是不分方位的（界面、自己的受伤）。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Cue {
+    pub sound: Sound,
+    pub at: Option<[f32; 3]>,
+    pub volume: f32,
+    pub pitch: f32,
+}
+
+impl Cue {
+    pub fn new(sound: Sound) -> Self {
+        Self {
+            sound,
+            at: None,
+            volume: 1.0,
+            pitch: 1.0,
+        }
+    }
+
+    pub fn at(mut self, at: [f32; 3]) -> Self {
+        self.at = Some(at);
+        self
+    }
+
+    pub fn volume(mut self, v: f32) -> Self {
+        self.volume = v;
+        self
+    }
+
+    pub fn pitch(mut self, p: f32) -> Self {
+        self.pitch = p;
+        self
+    }
+}

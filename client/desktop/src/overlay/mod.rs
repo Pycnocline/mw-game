@@ -53,6 +53,8 @@ pub struct Overlay {
     swallow: bool,
     /// 死着时画面上写的死因；活着为空。
     pub death_cause: Option<String>,
+    /// 音效：每帧由窗口循环喂游戏状态。
+    pub sfx: crate::sfx::Sfx,
 }
 
 impl Overlay {
@@ -74,6 +76,7 @@ impl Overlay {
             fps: 60.,
             swallow: false,
             death_cause: None,
+            sfx: crate::sfx::Sfx::default(),
         }
     }
 
@@ -106,6 +109,11 @@ impl Overlay {
     pub fn load_vitals(&self, game: &mut mw_play::VoxelGame) {
         persist::load_vitals(self.world.as_deref(), game);
         persist::load_diet(self.world.as_deref(), game);
+    }
+
+    /// 接上声卡和资源包里的音效。开一局时调用一次；测试不调用，保持无声。
+    pub fn start_audio(&mut self, pack: Option<PathBuf>) {
+        self.sfx = crate::sfx::Sfx::open(pack);
     }
 
     pub(crate) fn set_cheats(&mut self, on: bool) {
