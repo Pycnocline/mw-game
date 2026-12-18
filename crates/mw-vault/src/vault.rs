@@ -128,6 +128,22 @@ impl Vault {
         self.visible_of(medium).map(|s| s.store.count(key)).sum()
     }
 
+    /// 制作规划只使用实际可取出的库存。终端的可见清单仍包括只读来源。
+    pub fn available(&self) -> BTreeMap<(Medium, Key), u64> {
+        let mut out = BTreeMap::new();
+        for slot in self
+            .slots
+            .values()
+            .filter(|s| s.writable() && !s.store.read_only)
+        {
+            for (k, n) in slot.store.contents() {
+                let count = out.entry((slot.store.medium, k)).or_insert(0u64);
+                *count = count.saturating_add(n);
+            }
+        }
+        out
+    }
+
     /// 全部可见种类及数量，终端据此列表。
     pub fn listing(&self, medium: Medium) -> BTreeMap<Key, u64> {
         let mut out = BTreeMap::new();

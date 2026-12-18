@@ -8,9 +8,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::card::{CardBook, MachineId};
 use crate::job::{Job, JobId, Receipt, State};
 use crate::media::Medium;
-use crate::plan::{expand, Chooser, Plan, Request};
+use crate::plan::{expand, Chooser, Claims, Expansion, Plan, Request};
 use crate::processor::{Processor, Shortage};
 use crate::vault::Vault;
+
+mod returns;
 
 /// 机器没按时回流时的等待原因，来自机器自己的状态。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -40,12 +42,20 @@ pub enum Wait {
     },
 }
 
+// 工艺卡随任务冻结，换卡不改变已经发出的批次。
+struct Execution {
+    book: CardBook,
+    claims: Claims,
+    receipts: BTreeSet<Receipt>,
+    return_limit: BTreeMap<(Medium, u32), u64>,
+}
+
 #[derive(Default)]
 pub struct Engine {
     pub book: CardBook,
     jobs: BTreeMap<JobId, Job>,
-    ops: BTreeMap<u64, JobId>,
-    receipts: BTreeSet<Receipt>,
+    ops: BTreeMap<u64, (JobId, Vec<Request>, Processor)>,
+    active: BTreeMap<JobId, Execution>,
     stalls: BTreeMap<MachineId, Stall>,
     /// 放不进网络的回流产物，留在这里，不销毁。
     pub overflow: BTreeMap<(Medium, u32), u64>,
@@ -75,13 +85,7 @@ impl Engine {
 
     /// 预览：只读，不扣料、不占位。
     pub fn preview(&self, vault: &Vault, requests: &[Request], chooser: &dyn Chooser) -> Plan {
-        let mut stock = BTreeMap::new();
-        for m in [Medium::Item, Medium::Fluid] {
-            for (k, n) in vault.listing(m) {
-                stock.insert((m, k), n);
-            }
-        }
-        expand(&self.book, &stock, requests, chooser)
+        expand(&self.book, &vault.available(), requests, chooser)
     }
 
     /// 确认：重新核对库存和处理器，全部满足才扣料建任务。同一操作编号重试只返回原结果。
@@ -93,159 +97,111 @@ impl Engine {
         chooser: &dyn Chooser,
         processor: Processor,
     ) -> Result<JobId, SubmitError> {
-        if let Some(&id) = self.ops.get(&op) {
-            return Ok(id);
+        if let Some((id, original, cpu)) = self.ops.get(&op) {
+            return if original == requests && *cpu == processor {
+                Ok(*id)
+            } else {
+                Err(SubmitError::NotConfirmable)
+            };
         }
-        let plan = self.preview(vault, requests, chooser);
+        let stock = vault.available();
+        let (plan, mut claims, return_limit) =
+            Expansion::new(&self.book, &stock, requests, chooser).compile();
         if !plan.confirmable() {
             return Err(SubmitError::NotConfirmable);
         }
         processor
             .check(plan.volume, plan.fluid_volume)
             .map_err(SubmitError::Capacity)?;
-        if plan.used.iter().any(|(&(m, k), &n)| vault.total(m, k) < n) {
-            return Err(SubmitError::StockChanged);
-        }
-        for (&(m, k), &n) in &plan.used {
-            vault.extract(m, k, n);
+        let mut book = CardBook::new();
+        for step in &plan.steps {
+            let card = self
+                .book
+                .get(step.card)
+                .ok_or(SubmitError::NotConfirmable)?;
+            if self.now.checked_add(card.duration_ms).is_none() {
+                return Err(SubmitError::NotConfirmable);
+            }
+            book.add(card.clone());
         }
         let id = self.next_job;
-        self.next_job += 1;
-        self.jobs.insert(id, Job::new(id, &plan, processor));
-        self.ops.insert(op, id);
-        self.issue_all(self.now);
+        let next = id.checked_add(1).ok_or(SubmitError::NotConfirmable)?;
+        // available 与 extract 使用相同的写权限。单写入者在整个确认期间独占库网。
+        if plan
+            .used
+            .iter()
+            .any(|(res, n)| stock.get(res).is_none_or(|q| q < n))
+        {
+            return Err(SubmitError::StockChanged);
+        }
+        let mut job = Job::new(id, &plan, processor);
+        if plan.steps.is_empty() {
+            // 全部已有，无需搬运或暂扣库存。
+            job.pool.clear();
+            job.state = State::Done;
+        } else {
+            // 物理存储可能中途拆除，满仓时也必须能完整表示所有退料和产物。
+            if !return_limit
+                .iter()
+                .all(|(&res, &n)| self.can_account(res, n))
+            {
+                return Err(SubmitError::NotConfirmable);
+            }
+            for (&(m, k), &n) in &plan.used {
+                let taken = vault.extract(m, k, n);
+                debug_assert_eq!(taken, n);
+                claims.assign((m, k), n);
+            }
+            self.active.insert(
+                id,
+                Execution {
+                    book,
+                    claims,
+                    receipts: BTreeSet::new(),
+                    return_limit,
+                },
+            );
+        }
+        self.next_job = next;
+        self.jobs.insert(id, job);
+        self.ops.insert(op, (id, requests.to_vec(), processor));
+        self.issue_all();
         Ok(id)
     }
 
-    fn issue_all(&mut self, now: u64) {
-        let mut busy: BTreeSet<MachineId> = self
-            .jobs
-            .values()
-            .flat_map(|j| j.flights.iter().filter_map(|f| f.machine))
-            .collect();
-        for job in self.jobs.values_mut() {
-            job.issue(now, &self.book, &mut busy);
+    fn issue_all(&mut self) {
+        let mut busy: BTreeSet<MachineId> = self.stalls.keys().copied().collect();
+        for id in self.active.keys() {
+            busy.extend(self.jobs[id].flights.iter().filter_map(|f| f.machine));
+        }
+        for (id, exec) in &mut self.active {
+            let job = self.jobs.get_mut(id).unwrap();
+            job.issue_ready(self.now, &exec.book, &mut busy, Some(&mut exec.claims));
         }
     }
 
-    /// 推进到 `now`。每个到期时刻先结算回流，再发新批次，最后检查完成。
+    /// 恢复后最早只能在当前时刻回流，不能追回受阻期间的加工时间。
     pub fn advance(&mut self, now: u64, vault: &mut Vault) {
+        if now < self.now {
+            return;
+        }
+        self.settle(vault);
+        self.issue_all();
         loop {
             let due = self
-                .jobs
-                .values()
-                .flat_map(|j| {
-                    j.flights
-                        .iter()
-                        .filter(|f| !self.stalls.contains_key(&f.machine.unwrap_or(u32::MAX)))
-                        .map(|f| f.due)
-                })
+                .active
+                .keys()
+                .flat_map(|id| self.jobs[id].flights.iter())
+                .filter(|f| !f.machine.is_some_and(|m| self.stalls.contains_key(&m)))
+                .map(|f| f.due.max(self.now))
                 .filter(|&d| d <= now)
                 .min();
             let Some(t) = due else { break };
             self.now = t;
-            self.settle(t, vault);
-            self.issue_all(t);
-            self.finish(vault);
+            self.settle(vault);
+            self.issue_all();
         }
         self.now = now;
-    }
-
-    fn settle(&mut self, t: u64, vault: &mut Vault) {
-        let ids: Vec<JobId> = self.jobs.keys().copied().collect();
-        for id in ids {
-            let done: Vec<_> = self.jobs[&id]
-                .flights
-                .iter()
-                .filter(|f| f.due <= t && !self.stalls.contains_key(&f.machine.unwrap_or(u32::MAX)))
-                .copied()
-                .collect();
-            for f in done {
-                let outs = self
-                    .book
-                    .get(f.card)
-                    .map(|c| c.outputs.clone())
-                    .unwrap_or_default();
-                self.jobs
-                    .get_mut(&id)
-                    .unwrap()
-                    .flights
-                    .retain(|x| x.batch != f.batch);
-                for (i, o) in outs.iter().enumerate() {
-                    self.receive(
-                        Receipt {
-                            job: id,
-                            batch: f.batch,
-                            output: i as u32,
-                        },
-                        o.medium,
-                        o.key,
-                        o.qty,
-                        vault,
-                    );
-                }
-            }
-        }
-    }
-
-    /// 收一个回流。凭据已处理过就忽略，不重复增加实存。
-    /// 任务还在跑时进任务暂存，撤单或已结束的任务产物进公共存储。
-    pub fn receive(
-        &mut self,
-        r: Receipt,
-        medium: Medium,
-        key: u32,
-        qty: u64,
-        vault: &mut Vault,
-    ) -> bool {
-        if !self.receipts.insert(r) {
-            return false;
-        }
-        match self.jobs.get_mut(&r.job) {
-            Some(j) if j.state == State::Running => {
-                *j.pool.entry((medium, key)).or_insert(0) += qty
-            }
-            _ => self.hand_to_vault(medium, key, qty, vault),
-        }
-        true
-    }
-
-    fn hand_to_vault(&mut self, medium: Medium, key: u32, qty: u64, vault: &mut Vault) {
-        let dep = vault.insert(medium, key, qty);
-        if dep.rest > 0 {
-            *self.overflow.entry((medium, key)).or_insert(0) += dep.rest;
-        }
-    }
-
-    fn finish(&mut self, vault: &mut Vault) {
-        let ids: Vec<JobId> = self
-            .jobs
-            .iter()
-            .filter(|(_, j)| j.state == State::Running && j.finished())
-            .map(|(&i, _)| i)
-            .collect();
-        for id in ids {
-            let pool = std::mem::take(&mut self.jobs.get_mut(&id).unwrap().pool);
-            self.jobs.get_mut(&id).unwrap().state = State::Done;
-            for ((m, k), n) in pool {
-                self.hand_to_vault(m, k, n, vault);
-            }
-        }
-    }
-
-    /// 撤单：未发出的步骤释放预留，已推进机器的批次继续加工，产物进公共存储，
-    /// 不计入该任务。重复撤单不重复退料。
-    pub fn cancel(&mut self, id: JobId, vault: &mut Vault) -> bool {
-        let Some(job) = self.jobs.get_mut(&id).filter(|j| j.state == State::Running) else {
-            return false;
-        };
-        job.state = State::Cancelled;
-        job.pending.clear();
-        let pool = std::mem::take(&mut job.pool);
-        for ((m, k), n) in pool {
-            self.hand_to_vault(m, k, n, vault);
-        }
-        true
     }
 
     /// 任务在等什么。
@@ -254,9 +210,9 @@ impl Engine {
             return Wait::Nothing;
         };
         for f in &job.flights {
-            let declared = self.book.get(f.card).map_or(0, |c| c.duration_ms);
+            let declared = f.due - f.start;
             if let Some(m) = f.machine {
-                if self.now > f.start + 3 * declared
+                if self.now.saturating_sub(f.start) > declared.saturating_mul(3)
                     && (self.stalls.contains_key(&m) || self.now >= f.due)
                 {
                     return Wait::Timeout {

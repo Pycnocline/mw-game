@@ -2,6 +2,8 @@
 
 use crate::media::Medium;
 use crate::Key;
+use std::cmp::Reverse;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub type CardId = u32;
 /// 执行加工卡的机器（供料口所贴的那台）。
@@ -74,14 +76,17 @@ impl Card {
             .iter()
             .filter(|o| o.medium == medium && o.key == key)
             .map(|o| o.qty)
-            .sum()
+            .fold(0, u64::saturating_add)
     }
 }
+
+type MakerOrder = BTreeSet<(Reverse<i32>, CardId)>;
 
 /// 全部已知工艺卡，按卡编号排列。
 #[derive(Clone, Debug, Default)]
 pub struct CardBook {
-    cards: Vec<Card>,
+    cards: BTreeMap<CardId, Card>,
+    by_output: BTreeMap<(Medium, Key), MakerOrder>,
 }
 
 impl CardBook {
@@ -89,23 +94,46 @@ impl CardBook {
         Self::default()
     }
 
-    /// 编号重复时返回 `false`，原卡不动。
-    pub fn add(&mut self, card: Card) -> bool {
-        if self.get(card.id).is_some() || card.outputs.is_empty() {
+    /// 编号重复、零时长、无产物或单批数量无效时返回 false，原卡不动。
+    pub fn add(&mut self, mut card: Card) -> bool {
+        if self.cards.contains_key(&card.id)
+            || card.duration_ms == 0
+            || card.outputs.is_empty()
+            || card.outputs.len() > u32::MAX as usize
+        {
             return false;
         }
-        self.cards.push(card);
-        self.cards.sort_by_key(|c| c.id);
+        // 同种输入必须整批检查，合并时保留首个槽位的先后顺序。
+        let Some(inputs) = totals(&card.inputs) else {
+            return false;
+        };
+        let Some(outputs) = totals(&card.outputs) else {
+            return false;
+        };
+        let mut seen = BTreeSet::new();
+        card.inputs.retain_mut(|a| {
+            let res = (a.medium, a.key);
+            a.qty = inputs[&res];
+            seen.insert(res)
+        });
+        // 输出序号是回执身份的一部分，保留原槽位，仅对选卡索引去重。
+        for res in outputs.keys() {
+            self.by_output
+                .entry(*res)
+                .or_default()
+                .insert((Reverse(card.priority), card.id));
+        }
+        self.cards.insert(card.id, card);
         true
     }
 
     pub fn get(&self, id: CardId) -> Option<&Card> {
-        self.cards.iter().find(|c| c.id == id)
+        self.cards.get(&id)
     }
 
     /// 给没有执行位置的加工卡接上机器，之后的预览就能选用它。
     pub fn bind(&mut self, id: CardId, machine: MachineId) -> bool {
-        match self.cards.iter_mut().find(|c| c.id == id) {
+        match self.cards.get_mut(&id) {
             Some(c) => {
                 c.machine = Some(machine);
                 true
@@ -116,12 +144,24 @@ impl CardBook {
 
     /// 能做出某资源的卡，按优先级从高到低、再按卡编号。
     pub fn makers(&self, medium: Medium, key: Key) -> Vec<&Card> {
-        let mut v: Vec<&Card> = self
-            .cards
-            .iter()
-            .filter(|c| c.usable() && c.yield_of(medium, key) > 0)
-            .collect();
-        v.sort_by_key(|c| (std::cmp::Reverse(c.priority), c.id));
-        v
+        self.by_output
+            .get(&(medium, key))
+            .into_iter()
+            .flatten()
+            .map(|(_, id)| &self.cards[id])
+            .filter(|c| c.usable())
+            .collect()
     }
+}
+
+fn totals(rows: &[Amount]) -> Option<BTreeMap<(Medium, Key), u64>> {
+    let mut totals = BTreeMap::new();
+    for row in rows {
+        if row.qty == 0 {
+            return None;
+        }
+        let n = totals.entry((row.medium, row.key)).or_insert(0u64);
+        *n = n.checked_add(row.qty)?;
+    }
+    Some(totals)
 }

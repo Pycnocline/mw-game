@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::card::{Card, CardBook, CardId, MachineId};
-use crate::plan::{Plan, Res};
+use crate::plan::{Claims, Plan, Res};
 use crate::processor::Processor;
 
 pub type JobId = u64;
@@ -83,6 +83,16 @@ impl Job {
 
     /// 在 `now` 时刻尽量发批次。`busy` 是此刻被占用的机器，发出后立即加入。
     pub fn issue(&mut self, now: u64, book: &CardBook, busy: &mut BTreeSet<MachineId>) {
+        self.issue_ready(now, book, busy, None);
+    }
+
+    pub(crate) fn issue_ready(
+        &mut self,
+        now: u64,
+        book: &CardBook,
+        busy: &mut BTreeSet<MachineId>,
+        mut claims: Option<&mut Claims>,
+    ) {
         if self.state != State::Running {
             return;
         }
@@ -96,6 +106,15 @@ impl Job {
                 if !self.has_inputs(card) || card.machine.is_some_and(|m| busy.contains(&m)) {
                     break;
                 }
+                let Some(due) = now.checked_add(card.duration_ms) else {
+                    break;
+                };
+                let Some(next) = self.next_batch.checked_add(1) else {
+                    break;
+                };
+                if claims.as_mut().is_some_and(|c| !c.consume(card)) {
+                    break;
+                }
                 for i in &card.inputs {
                     *self.pool.get_mut(&(i.medium, i.key)).unwrap() -= i.qty;
                 }
@@ -103,14 +122,14 @@ impl Job {
                     busy.insert(m);
                 }
                 let batch = self.next_batch;
-                self.next_batch += 1;
+                self.next_batch = next;
                 self.pending[idx].left -= 1;
                 self.flights.push(Flight {
                     batch,
                     card: card.id,
                     machine: card.machine,
                     start: now,
-                    due: now + card.duration_ms,
+                    due,
                 });
             }
         }
