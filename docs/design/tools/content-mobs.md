@@ -73,7 +73,6 @@
 
 | id | 名称 | 档位 | 一句话作用 | 来源篇 |
 | --- | --- | --- | --- | --- |
-| `base:hide` | 生皮 | t0 | 来自野猪、野兔；非战斗来源：合成皮工艺 | `hostile-fauna` |
 | `base:wool` | 羊毛 | t0 | 来自绵羊；非战斗来源：作物纤维纺线 | `hostile-fauna` |
 | `base:bone` | 骨 | t0 | 来自野兔与敌对生物；非战斗来源：骨粉压制 | `hostile-fauna` |
 | `base:fat` | 油脂 | t0 | 来自野猪；非战斗来源：作物压榨 | `hostile-fauna` |
@@ -87,3 +86,6 @@
 2. 守护方块沿用已登记的 `base:specialty_frost_moss`、`base:specialty_red_crystal`、`base:specialty_resin_vine`，这些方块本身归世界与矿床类。
 3. 夜视与照明的规则见 `content-utility.md` 与 `content-building.md`。
 4. 敌人和变种的外观与数值留给内容实现，这里只登记标识。
+
+
+> 生皮 `base:hide` 由农业生物类登记，本类的野猪、野兔掉落引用它。

@@ -22,8 +22,6 @@
 | `base:campfire` | 营火 | t0 | 野外营地点光源，亮度 12，木柴烧 8 分钟，半径 8 格内敌对生物不生成；与睡袋、远行背囊组成营地，不改变重生点，也不做烹饪（补充） | `night-darkness`、`field-bedroll` |
 | `base:sponge` | 海绵 | t0 | 放下后吸走半径 4 格内的水源块，吸满变湿海绵，在熔炉里烘干复用；施工排水用（补充） | `utility-blocks` |
 | `base:bounce_pad` | 弹跳垫 | t1 | 落上去不受坠落伤害并弹起 6 格，潜行穿过；不改变水平速度（补充） | `utility-blocks` |
-| `base:chest` | 箱子（已有） | t0 | 通用容器 | `inventory-sorting` |
-| `base:warehouse` | 仓库（已有） | t1 | 大容量容器，接入联网存储 | `inventory-sorting` |
 
 ## 地图、路标与领地（5 条，另 1 条首版不做）
 
@@ -79,3 +77,6 @@
 3. 指南书与任务书见 `content-guide.md`。
 4. 门锁与钥匙放在 `content-building.md`，权限判断以本文件的权限档为准；队伍旗改为队伍面板，不做物品。
 5. 小地图、耐久条等界面功能只读游戏数据，不推进模拟，单人与联机行为一致。
+
+
+> 箱子 `base:chest`、仓库 `base:warehouse` 由物流类登记，本类只引用。

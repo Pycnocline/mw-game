@@ -54,8 +54,6 @@
 | `base:pack_reinforced` | 加固背包 | t2 | 36 格；钢扣与合成布 | `backpacks` |
 | `base:pack_expedition` | 远行背囊 | t2 | 24 格物品加 2 个液体罐（每罐 8,000 毫升），内置 3×3 手工台，可放置成上锁箱子 | `expedition-pack` |
 | `base:field_bedroll` | 睡袋 | t1 | 手持展开，不改变重生点，醒来自动收回；联机按多数人睡觉计数 | `field-bedroll` |
-| `base:cloth` | 布 | t0 | 背包、睡袋、衬里的基础材料，来自羊毛或植物纤维纺线 | `backpacks` |
-| `base:rope` | 绳 | t0 | 背包与绳桥用，由植物纤维拧成 | `backpacks` |
 | `base:leather` | 皮革 | t1 | 由生皮鞣制，护甲衬里与皮背包的材料 | `backpacks`、`modular-armor` |
 | `base:synthetic_cloth` | 合成布 | t2 | 加固背包材料，工厂产出，不依赖生物掉落 | `backpacks` |
 | `base:wire_mesh` | 钢丝网 | t3 | 护甲衬里的高耐久材料，工厂拉丝编网 | `modular-armor` |
@@ -87,3 +85,6 @@
 3. 未登记的原料（锭、粉、液体、生皮、羊毛）归材料篇与 `content-mobs.md`。皮革由生皮鞣制，必须另有非战斗来源，已在 `content-mobs.md` 的掉落表标出。
 4. 动力服的电池与充电依赖发电与储能类，本表只列装备本体。
 5. 滑翔翼在 `content-utility.md`，它与推进背带共享“滑翔”规则。
+
+
+> 布 `base:cloth`、绳 `base:rope` 由农业生物类登记，本类只引用。

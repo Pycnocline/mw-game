@@ -82,7 +82,7 @@
 | `base:augment_pod` | 改装舱 | t2 | 多格结构，5 个改装槽 | `body-augment-slots` |
 | `base:life_reactor` | 生质反应釜 | t1 | 把有机废料转为生质，每份 20 毫升 | `life-essence-altar` |
 | `base:constant_water_tank` | 恒流水罐 | t1 | 不耗能，每秒出水 100 毫升，每区至多 4 个生效 | `knowledge-conversion` |
-| `base:freq_chest` | 频码共享箱 | t1 | 同区同频码至多 4 箱共享 27 格库存 | `knowledge-conversion` |
+| `base:freq_vault_harmony` | 频码共享箱 | t1 | 同区同频码至多 4 箱共享 27 格库存 | `knowledge-conversion` |
 | `base:relay_port` | 中继口 | t2 | 绑定 16 格内同区设备某一面，每台至多被 2 个绑定 | `remote-interaction-devices` |
 | `base:machine_mover` | 整体搬迁器 | t2 | 拿起设备并保留全部状态，放下后续跑 | `remote-interaction-devices` |
 | `base:timed_arm` | 定时操作臂 | t2 | 按固定间隔执行设备声明的“使用”动作 | `remote-interaction-devices` |
@@ -93,8 +93,6 @@
 | `base:area_harvester` | 区域收割装置 | t2 | 从储能池或生质账户取用，范围内自动收割 | `life-essence-altar` |
 | `base:area_planter` | 区域种植装置 | t2 | 范围内自动种植，同属区域功能装置 | `flower-mana-network` |
 | `base:area_collector` | 区域吸附装置 | t2 | 范围内把掉落物吸入指定容器 | `life-essence-altar` |
-| `base:spinner` | 纺纱机 | t1 | 4 份纤维得 1 卷纱，2 秒 | `fiber-weaving-equipment` |
-| `base:loom` | 织布机 | t1 | 6 卷纱得 1 匹布，6 秒 | `fiber-weaving-equipment` |
 | `base:sewing_table` | 缝纫台 | t1 | 8 匹布得 1 件工装外套 | `fiber-weaving-equipment` |
 | `base:enrich_table` | 谐质富集台 | t2 | 1 块矿石加刚 4 得 1 簇矿晶 | `fiber-weaving-equipment` |
 | `base:lathe_wand` | 棒身车床 | t1 | 把杆车成谐导棒棒身（也可复用通用车床） | `wand-industrial-assembly` |
@@ -146,3 +144,6 @@
 | `base:relay_binder` | 中继绑定器 | t2 | 手持工具，选定设备面与中继口配对 | `remote-interaction-devices` |
 | `base:arm_action_card` | 操作臂动作卡 | t2 | 写入设备声明的可执行动作与间隔 | `remote-interaction-devices` |
 | `base:infusion_pattern` | 注谐样板 | t3 | 记录一个注谐配方的底座布局与谐质清单，使存储网络可对注谐产物自动下单（提议） | `automation-arms` |
+
+
+> 纺纱机 `base:spinner`、织布机 `base:loom` 由农业生物类登记，本类只引用；谐质版加速作为农业类设备的升级件另议。

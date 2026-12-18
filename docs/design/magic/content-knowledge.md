@@ -96,9 +96,6 @@
 | `base:stable_core` | 稳频元件 | t2 | 谐场核的主材，也有注谐路线 | `node-crafting` |
 | `base:decay_steel_ingot` | 蚀钢锭 | t3 | 注谐产物，稳定度 80，副产游离谐 2 | `corruption-tier-gear` |
 | `base:infused_steel_ingot` | 灌质钢锭 | t2 | 1 块钢锭灌注 500 毫升生质 | `life-essence-gear` |
-| `base:fiber` | 纤维 | t0 | 纺纱原料 | `fiber-weaving-equipment` |
-| `base:yarn` | 纱 | t1 | 4 份纤维纺成 1 卷 | `fiber-weaving-equipment` |
-| `base:cloth` | 布 | t1 | 6 卷纱织成 1 匹 | `fiber-weaving-equipment` |
 | `base:ore_cluster_iron` | 铁矿晶 | t2 | 1 块矿石加刚 4，粉碎得 3 份矿粉 | `fiber-weaving-equipment` |
 | `base:ore_cluster_copper` | 铜矿晶 | t2 | 同上 | `fiber-weaving-equipment` |
 | `base:ore_cluster_tin` | 锡矿晶 | t2 | 同上 | `fiber-weaving-equipment` |
@@ -135,3 +132,6 @@
 | `base:deco_chandelier` | 谐纹吊灯 | t0 | 纯装饰，仅发光 | `ritual-circles` |
 | `base:deco_glyph_floor` | 刻纹地面 | t0 | 纯装饰；不参与法阵判定，法阵只认法阵刻线 | `ritual-circles` |
 | `base:deco_crystal_lamp` | 晶灯 | t0 | 纯装饰，仅发光，同质材可染色 | `ritual-circles` |
+
+
+> 纤维、纱、布的条目由农业生物类登记（`base:fiber`、`base:yarn`、`base:cloth`），本类只引用；配方数量（4 份纤维纺 1 卷、6 卷织 1 匹）待与农业类对齐。

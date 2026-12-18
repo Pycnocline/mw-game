@@ -91,7 +91,7 @@
 | `base:door_sliding` | 推拉门 | t1 | 离散开关，门内有实体则不关并提示受阻 | `animated-doors` |
 | `base:door_shutter` | 卷帘门 | t1 | 宽门，卷帘动画仅客户端 | `animated-doors` |
 | `base:gate_segment` | 大门模块 | t1 | 拼成宽 2 至 8、高 2 至 6 的大门，整体作为一个结构 | `animated-doors` |
-| `base:gate_controller` | 大门控制器 | t1 | 检测门框并统一开合 | `animated-doors` |
+| `base:door_gate_controller` | 大门控制器 | t1 | 检测门框并统一开合 | `animated-doors` |
 | `base:boardwalk_plank` | 栈道板 | t0 | 贴崖壁的木栈道，不加移速（补充） | `catwalks` |
 | `base:rope_bridge` | 绳桥 | t0 | 由绳与木板组成的悬索桥，可踩可摇晃（补充） | `catwalks` |
 | `base:fence_{wood,steel}` | {木/钢}栅栏 | t0/t2 | 高度 1.5 格，不能跳过，自动连接相邻栅栏与墙体；钢栅栏透视（补充） | `catwalks` |
