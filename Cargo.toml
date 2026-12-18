@@ -27,6 +27,7 @@ mw-power-opt = { path = "crates/mw-power-opt" }
 mw-machine = { path = "crates/mw-machine" }
 mw-pathfind = { path = "crates/mw-pathfind" }
 mw-content = { path = "crates/mw-content" }
+mw-research = { path = "crates/mw-research" }
 mw-industry = { path = "crates/mw-industry" }
 mw-migrate = { path = "crates/mw-migrate" }
 mw-steward = { path = "crates/mw-steward" }

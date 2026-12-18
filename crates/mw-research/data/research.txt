@@ -1,0 +1,3 @@
+# id | 名称 | 算力 | 样品 | 前置研究 | 解锁配方 | 最低设备能级
+research.press_t3 | 冲压工艺 | 6000 | control_board_t1 | - | recipe.press_plate,recipe.press_rod | 3
+research.line_t3  | 组件流水线 | 12000 | casing_t1 | research.press_t3 | recipe.line_casing_t1 | 3

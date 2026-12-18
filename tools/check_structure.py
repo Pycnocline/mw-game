@@ -45,6 +45,7 @@ PACKAGES = {
     "mw-items": ("crates/mw-items", {"serde", "serde_json"}),
     "mw-diet": ("crates/mw-diet", {"serde", "serde_json"}),
     "mw-gear": ("crates/mw-gear", {"serde", "serde_json"}),
+    "mw-research": ("crates/mw-research", set()),
     "mw-ui": ("crates/mw-ui", {"mw-items", "serde", "serde_json"}),
     "mw-rites": ("crates/mw-rites", {"serde", "serde_json"}),
     "mw-world": ("crates/mw-world", set()),
