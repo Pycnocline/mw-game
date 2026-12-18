@@ -86,6 +86,8 @@ class AttributionTests(unittest.TestCase):
         for key, value in (
             ("TOOL_CREDITS", {names.fingerprint(self.target)}),
             ("SESSION_PREFIXES", {names.fingerprint(self.session.casefold())}),
+            ("BODY_SESSION_PREFIXES", {names.fingerprint("https://example.test/s_")}),
+            ("AUTOMATION_BRANCH", names.fingerprint("auto")),
             ("REQUEST_HEADER", names.fingerprint(self.header + "\n" + self.project)),
         ):
             helper = patch.object(names, key, value)
@@ -123,6 +125,17 @@ class AttributionTests(unittest.TestCase):
                     self.footer.replace("zq403x", "q8y"), self.author, self.session + "ABC"):
             with self.subTest(bad=bad):
                 self.assertTrue(self.reports({"comment": {"body": bad}}))
+
+    def test_body_session_link_and_automation_branch(self):
+        link = "https://example.test/s_ab12"
+        self.assertEqual(self.reports({"pull_request": {"body": "修订\n\n" + self.footer + "\n\n" + link}}), [])
+        self.assertTrue(self.reports({"pull_request": {"body": link + " zq403x"}}))
+        self.assertTrue(self.reports({"pull_request": {"body": "zq403x\n" + link}}))
+        ref = lambda value: {"pull_request": {"head": {"ref": value}}}
+        self.assertEqual(self.reports(ref("auto/topic-1")), [])
+        self.assertEqual(self.reports(ref("fix/auto")), [])
+        self.assertEqual(len(self.reports(ref("auto/zq403x"))), 1)
+        self.assertEqual(len(self.reports(ref("zq403x/topic"))), 1)
 
     def test_commit_trailers_and_subject(self):
         def commit(text):
