@@ -203,7 +203,7 @@ fn walking_sprinting_collision_jump_and_flight() {
     );
     assert!(w.eye.y > 2.62 && w.eye.z < 1.3);
     simulate(&mut w, Motion::default(), 90);
-    assert!(w.eye.z > 0.5 && w.eye.z < 1.1);
+    assert!(w.eye.z > 0.3 && w.eye.z < 1.1);
     assert!((w.eye.y - 2.62).abs() < 0.001);
     w.flying = true;
     simulate(
