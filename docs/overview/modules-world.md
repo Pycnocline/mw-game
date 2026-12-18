@@ -24,7 +24,7 @@ flowchart LR
 ## mw-core
 
 - **做什么**：整套整数时间轴（游戏毫秒）和 M0 回放用的共享定义，只有 46 行。
-- **依赖 / 被依赖**：无依赖；被 `mw-industry`、`mw-factory`、`mw-bench`、`mw-simulator` 使用。
+- **依赖 / 被依赖**：无依赖；被 `mw-industry`、`mw-machine::orders`、`mw-bench`、`mw-simulator` 使用。
 - **负责方**：本方。
 - **完成度**：够用。注意它属于最早的 M0 线，体素世界一侧不用它。
 

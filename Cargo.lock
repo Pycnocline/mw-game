@@ -220,7 +220,7 @@ dependencies = [
 name = "mw-demo"
 version = "0.2.0"
 dependencies = [
- "mw-factory",
+ "mw-machine",
  "serde",
  "serde_json",
 ]
@@ -255,16 +255,6 @@ version = "0.2.0"
 dependencies = [
  "mw-endgame",
  "mw-power",
-]
-
-[[package]]
-name = "mw-factory"
-version = "0.2.0"
-dependencies = [
- "mw-core",
- "mw-industry",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -380,11 +370,15 @@ dependencies = [
 name = "mw-machine"
 version = "0.2.0"
 dependencies = [
+ "mw-core",
+ "mw-industry",
  "mw-logistics",
  "mw-payload",
  "mw-power",
  "mw-save",
  "mw-world",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

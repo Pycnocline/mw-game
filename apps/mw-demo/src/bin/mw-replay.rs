@@ -1,7 +1,7 @@
 //! Play a recorded factory session natively. Expected results are only read
 //! after applying all input, never while forecasting or allocating resources.
 #![forbid(unsafe_code)]
-use mw_factory::Factory;
+use mw_machine::orders::Factory;
 use serde::Deserialize;
 use std::{env, fs::File, io::Read, process::ExitCode};
 

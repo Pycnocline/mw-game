@@ -1,6 +1,6 @@
 //! Single-player bridge. Every page owns an isolated instance of the same
 //! factory used by the native test suite. The host copies bytes synchronously.
-use mw_factory::Factory;
+use mw_machine::orders::Factory;
 use std::cell::RefCell;
 
 const SAVE_LIMIT: usize = 512 * 1024;

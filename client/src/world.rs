@@ -9,7 +9,7 @@ mod tests;
 mod view;
 
 use glam::Vec3;
-use mw_factory::Factory;
+use mw_machine::orders::Factory;
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, BTreeSet, VecDeque},

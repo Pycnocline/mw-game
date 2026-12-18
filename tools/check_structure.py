@@ -30,7 +30,7 @@ PACKAGES = {
     "mw-reactor": ("crates/mw-reactor", set()),
     "mw-structure": ("crates/mw-structure", {"mw-world", "serde", "serde_json"}),
     "mw-oredist": ("crates/mw-oredist", {"mw-worldgen", "mw-fluidfield", "serde", "serde_json"}),
-    "mw-machine": ("crates/mw-machine", {"mw-power", "mw-world", "mw-logistics", "mw-save", "mw-payload"}),
+    "mw-machine": ("crates/mw-machine", {"mw-power", "mw-world", "mw-logistics", "mw-save", "mw-payload", "mw-core", "serde", "serde_json"}),
     "mw-thermal": ("crates/mw-thermal", set()),
     "mw-industry": ("crates/mw-industry", {"mw-core"}),
     "mw-crops": ("crates/mw-crops", {"mw-genome", "serde", "serde_json"}),
@@ -45,7 +45,6 @@ PACKAGES = {
     "mw-endgame-grid": ("crates/mw-endgame-grid", {"mw-endgame", "mw-power"}),
     "mw-vault-site": ("crates/mw-vault-site", {"mw-vault", "mw-world"}),
     "mw-survey": ("crates/mw-survey", {"mw-world", "mw-save"}),
-    "mw-factory": ("crates/mw-factory", {"mw-core", "serde", "serde_json"}),
     "mw-husbandry": ("crates/mw-husbandry", {"mw-genome", "serde", "serde_json"}),
     "mw-console-series": ("crates/mw-console-series", set()),
     "mw-items": ("crates/mw-items", {"mw-payload", "serde", "serde_json"}),
@@ -78,11 +77,11 @@ PACKAGES = {
     "mw-wear": ("crates/mw-wear", {"serde", "serde_json"}),
     "mw-simulator": ("apps/mw-simulator", {"mw-core", "mw-industry", "serde", "serde_json"}),
     "mw-session": ("crates/mw-session", set()),
-    "mw-demo": ("apps/mw-demo", {"mw-factory", "serde", "serde_json"}),
+    "mw-demo": ("apps/mw-demo", {"mw-machine", "serde", "serde_json"}),
     "mw-economy": ("crates/mw-economy", {"serde", "serde_json"}),
     "mw-runtime": ("crates/mw-runtime", {"mw-save", "mw-migrate", "mw-telemetry", "rayon"}),
     **WIRING,
-    "mw-scene": ("client", {"mw-factory", "mw-player", "mw-world", "glam", "serde", "serde_json"}),
+    "mw-scene": ("client", {"mw-machine", "mw-player", "mw-world", "glam", "serde", "serde_json"}),
     "mw-player": ("client/player", {"glam", "mw-world"}),
     "mw-chat": ("client/chat", set()),
     "mw-map": ("client/map", set()),
@@ -103,7 +102,7 @@ PACKAGES = {
         "mw-world", "serde_json", "winit",
     }),
 }
-TEST_ONLY = {"mw-pathfind": {"mw-logistics"}, "mw-migrate": {"mw-world"}, "mw-factory": {"mw-industry"}, "mw-machine-ui": {"mw-power"}, "mw-stream": {"mw-worldgen"}, "mw-save": {"mw-worldgen"}}
+TEST_ONLY = {"mw-pathfind": {"mw-logistics"}, "mw-migrate": {"mw-world"}, "mw-machine": {"mw-industry"}, "mw-machine-ui": {"mw-power"}, "mw-stream": {"mw-worldgen"}, "mw-save": {"mw-worldgen"}}
 CLIENT_RUNTIME = {"mw-graphics", "mw-desktop", "mw-stream", "mw-play", "mw-uipaint"}
 CLIENT_ONLY = CLIENT_RUNTIME | {"mw-scene", "wgpu", "egui", "winit", "ash", "metal", "naga"}
 
@@ -111,7 +110,7 @@ CLIENT_ONLY = CLIENT_RUNTIME | {"mw-scene", "wgpu", "egui", "winit", "ash", "met
 # 名单外的包不得用 allow 绕过 missing_docs。见 Issue 556。
 DOC_DEBT = {
     "mw-bench", "mw-chronicle", "mw-claims", "mw-combat", "mw-content", "mw-core", "mw-crops",
-    "mw-culture", "mw-diet", "mw-economy", "mw-endgame", "mw-endgame-grid", "mw-factory",
+    "mw-culture", "mw-diet", "mw-economy", "mw-endgame", "mw-endgame-grid",
     "mw-fluidfield", "mw-gates", "mw-gear", "mw-genome", "mw-gridstore", "mw-husbandry",
     "mw-industry", "mw-items", "mw-logistics", "mw-machine", "mw-machine-ui", "mw-magic",
     "mw-migrate", "mw-oredist", "mw-pathfind", "mw-power", "mw-power-opt", "mw-reactor",

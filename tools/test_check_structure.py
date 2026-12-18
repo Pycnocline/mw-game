@@ -97,9 +97,9 @@ class PackageTests(unittest.TestCase):
 
     def test_factories_compare_against_reference_only_in_tests(self):
         dep = {"name": "mw-industry", "path": self.root / "crates/mw-industry", "kind": "dev"}
-        self.assertIsNone(checks.dependency_error("mw-factory", dep, self.root))
+        self.assertIsNone(checks.dependency_error("mw-machine", dep, self.root))
         for kind in (None, "build"):
-            self.assertTrue(checks.dependency_error("mw-factory", dict(dep, kind=kind), self.root))
+            self.assertTrue(checks.dependency_error("mw-machine", dict(dep, kind=kind), self.root))
 
     def test_crops_dependencies(self):
         self.assertEqual(checks.PACKAGES["mw-crops"][1], {"mw-genome", "serde", "serde_json"})
@@ -108,7 +108,7 @@ class PackageTests(unittest.TestCase):
     def test_renaming_optional_platform_dependency_does_not_change_direction(self):
         dep = {"name": "mw-demo", "kind": None, "rename": "mw-core",
                "optional": True, "target": "cfg(windows)", "path": self.root / "apps/mw-demo"}
-        for package in ("mw-core", "mw-factory", "mw-industry", "mw-network"):
+        for package in ("mw-core", "mw-machine", "mw-industry", "mw-network"):
             self.assertTrue(checks.dependency_error(package, dep, self.root))
 
     def test_husbandry_dependencies(self):
@@ -121,7 +121,7 @@ class PackageTests(unittest.TestCase):
         for name in ("mw-core", "serde", "window"):
             other = {"name": name, "kind": None, "path": self.root / "apps/mw-demo"}
             self.assertTrue(checks.dependency_error("mw-demo", other, self.root))
-            self.assertTrue(checks.dependency_error("mw-factory", other, self.root))
+            self.assertTrue(checks.dependency_error("mw-machine", other, self.root))
         self.assertTrue(checks.dependency_error("mw-core", dict(dep, name="window"), self.root))
 
     def test_diet_dependencies(self):
@@ -145,7 +145,7 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(checks.TEST_ONLY.get("mw-culture", set()), set())
 
     def test_locked_runtime_leak_via_a_specific_helper_version(self):
-        for owner in ("mw-scene", "mw-factory", "mw-core"):
+        for owner in ("mw-scene", "mw-machine", "mw-core"):
             root = {"name": owner, "version": "1", "dependencies": ["helper 1"]}
             packages = [
                 root,

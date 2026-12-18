@@ -1,6 +1,6 @@
 # 工业层：电力、机器、物流、库网、产线
 
-本篇收录：`mw-power`、`mw-power-opt`、`mw-thermal`、`mw-gridstore`、`mw-reactor`、`mw-machine`、`mw-logistics`、`mw-pathfind`、`mw-vault`、`mw-vault-site`、`mw-steward`，终局与魔法线 `mw-endgame`、`mw-endgame-grid`、`mw-magic`、`mw-rites`，以及最早的两条产线验证 `mw-industry`、`mw-factory`。写法同 [modules-world.md](modules-world.md)。
+本篇收录：`mw-power`、`mw-power-opt`、`mw-thermal`、`mw-gridstore`、`mw-reactor`、`mw-machine`、`mw-logistics`、`mw-pathfind`、`mw-vault`、`mw-vault-site`、`mw-steward`，终局与魔法线 `mw-endgame`、`mw-endgame-grid`、`mw-magic`、`mw-rites`，以及最早的两条产线验证 `mw-industry`、`mw-machine::orders`。写法同 [modules-world.md](modules-world.md)。
 
 ```mermaid
 flowchart LR
@@ -137,8 +137,8 @@ flowchart LR
 - **负责方**：外部接手方（#440）。
 - **完成度与缺口**：规则完成，未接线。
 
-## mw-industry 与 mw-factory　最早的两条产线
+## mw-industry 与 mw-machine::orders　最早的两条产线
 
-- **mw-industry**（约 470 行）：M0 参考模型，单冲压加单装配，事件逐个推进，是回放验收的“答案”。只依赖 `mw-core`，被 `mw-simulator` 使用，`mw-factory` 的测试拿它对照。
-- **mw-factory**（约 880 行）：M1 有限物资产线：多单、加工、运输、交期、存档校验。沿用 M0 的配方类型，由调用方给时间和五条连接。依赖 `mw-core`。被 `mw-demo`（浏览器原型）与 `mw-scene`（桌面试玩的工场场景）使用。
+- **mw-industry**（约 470 行）：M0 参考模型，单冲压加单装配，事件逐个推进，是回放验收的“答案”。只依赖 `mw-core`，被 `mw-simulator` 使用，`mw-machine::orders` 的测试拿它对照。
+- **mw-machine::orders**（原 mw-factory，约 880 行，已并入 mw-machine）：M1 有限物资产线：多单、加工、运输、交期、存档校验。沿用 M0 的配方类型，由调用方给时间和五条连接。依赖 `mw-core`。被 `mw-demo`（浏览器原型）与 `mw-scene`（桌面试玩的工场场景）使用。
 - **负责方**：本方。**完成度**：M0、M1 验收通过，是 CI 里“工业回放快检”的对象。它们不接入体素世界里的机器线（`mw-machine`），两条线是并行的：前者验证“订单与交期”，后者承载真正的沙盒玩法。后续是否合并两条线是一个待讨论的架构问题（见 [status.md](status.md) 的待决事项）。

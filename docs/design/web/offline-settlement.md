@@ -1,6 +1,6 @@
 # 离线结算
 
-**状态**　提案，待维护者确认。关联任务 #487。落实[设计原则](../principles.md)中“远处基地离线时按速率整段结算，不逐刻模拟”一行，与 `mw-factory`、`mw-machine`、`mw-power` 的现有时钟语义对齐。
+**状态**　提案，待维护者确认。关联任务 #487。落实[设计原则](../principles.md)中“远处基地离线时按速率整段结算，不逐刻模拟”一行，与 `mw-machine::orders`、`mw-machine`、`mw-power` 的现有时钟语义对齐。
 
 ## 解决什么问题
 
@@ -84,7 +84,7 @@ pub struct Policy { pub max_settle_ms: u64, pub report_cap: usize }
 pub struct Scheduler { /* 按“下一个告警类事件时刻”排序的基地队列，确定性并列顺序：先时刻，再基地编号 */ }
 ```
 
-接线层（`mw-machine` 的 `Plant`、`mw-factory`）各自实现 `Settleable`，由我方完成；`mw-settle` 本身不认识机器与电网。
+接线层（`mw-machine` 的 `Plant`、`mw-machine::orders`）各自实现 `Settleable`，由我方完成；`mw-settle` 本身不认识机器与电网。
 
 ## 验收样例
 

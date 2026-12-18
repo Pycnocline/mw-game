@@ -52,7 +52,7 @@ python3 -B -m unittest discover -s tools
 | `mw-reactor` | 无 |
 | `mw-structure` | `mw-world` |
 | `mw-oredist` | `mw-worldgen`、`mw-fluidfield` |
-| `mw-machine` | `mw-power`、`mw-world`、`mw-logistics`、`mw-save`、`mw-payload` |
+| `mw-machine` | `mw-power`、`mw-world`、`mw-logistics`、`mw-save`、`mw-payload`、`mw-core`，仅测试可引用 `mw-industry` |
 | `mw-thermal` | 无 |
 | `mw-industry` | `mw-core` |
 | `mw-crops` | `mw-genome` |
@@ -67,7 +67,6 @@ python3 -B -m unittest discover -s tools
 | `mw-endgame-grid` | `mw-endgame`、`mw-power` |
 | `mw-vault-site` | `mw-vault`、`mw-world` |
 | `mw-survey` | `mw-world`、`mw-save` |
-| `mw-factory` | `mw-core`，仅测试可引用 `mw-industry` |
 | `mw-husbandry` | `mw-genome` |
 | `mw-console-series` | 无 |
 | `mw-items` | 无 |
@@ -98,7 +97,7 @@ python3 -B -m unittest discover -s tools
 | `mw-wear` | 无 |
 | `mw-simulator` | `mw-core`、`mw-industry` |
 | `mw-session` | 无 |
-| `mw-demo` | `mw-factory` |
+| `mw-demo` | `mw-machine` |
 | `mw-economy` | 无 |
 | `mw-runtime` | `mw-save`、`mw-migrate`、可选 `mw-telemetry` |
 | `mw-mod-power` | `mw-content`、`mw-items`、`mw-machine`、`mw-power`、`mw-power-opt`、`mw-runtime`、`mw-world` |
@@ -130,7 +129,7 @@ python3 -B -m unittest discover -s tools
 | `mw-mod-worldext` | `mw-oredist`、`mw-ruins`、`mw-runtime`、`mw-world`、`mw-worldgen` |
 | `mw-headless` | `mw-bench`、`mw-content`、`mw-fluidfield`、`mw-mod-automation`、`mw-mod-chronicle`、`mw-mod-claims`、`mw-mod-combat`、`mw-mod-culture`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-economy`、`mw-mod-endgame`、`mw-mod-farm`、`mw-mod-fluidfield`、`mw-mod-gates`、`mw-mod-gear`、`mw-mod-gridstore`、`mw-mod-husbandry`、`mw-mod-logistics`、`mw-mod-machine`、`mw-mod-magic`、`mw-mod-power`、`mw-mod-reactor`、`mw-mod-research`、`mw-mod-settle`、`mw-mod-structure`、`mw-mod-survey`、`mw-mod-thermal`、`mw-mod-vault`、`mw-mod-worldext`、`mw-power`、`mw-runtime`、`mw-save`、`mw-survey`、`mw-world`、`mw-worldgen`、`rayon`、`serde_json` |
 | `mw-network` | `anyhow`、`aws-lc-rs`、`mw-mod-drops`、`mw-runtime`、`mw-save`、`mw-session`、`mw-wire`、`mw-world`、`quinn`、`rcgen`、`rustls`、`tempfile`、`tokio`、`tokio-rustls`、`webpki-roots` |
-| `mw-scene` | `mw-factory`、`mw-player`、`mw-world`，位于客户端工作区 |
+| `mw-scene` | `mw-machine`、`mw-player`、`mw-world`，位于客户端工作区 |
 | `mw-player` | `mw-world`，位于客户端工作区 |
 | `mw-chat` | 无，位于客户端工作区 |
 | `mw-map` | 无，位于客户端工作区 |

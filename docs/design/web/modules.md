@@ -32,12 +32,12 @@
                           ▼
             受限客户端（0002 加密通道）──▶ 游戏服务器
                                               │ 实现 Settleable 的接线在我方：
-                                              ▼   mw-machine::Plant、mw-factory
+                                              ▼   mw-machine::Plant、mw-machine::orders
                                           mw-settle
 ```
 
 - 网关进程**不**依赖 `mw-machine`、`mw-power`、`mw-world`：它只认识视图和指令的数据类型。机器与电网的数据怎样变成视图，在游戏服务器侧的接线层完成，接线层位于现有服务器进程，由我方实现。
-- `mw-settle` 不依赖电网与机器。`mw-machine` 与 `mw-factory` 对它是单向依赖（它们实现 `Settleable`），对应的 CONTRIBUTING 表行在接线 PR 中加。
+- `mw-settle` 不依赖电网与机器。`mw-machine` 与 `mw-machine::orders` 对它是单向依赖（它们实现 `Settleable`），对应的 CONTRIBUTING 表行在接线 PR 中加。
 - `mw-console` 不依赖 `mw-claims`：队伍关系通过 trait `TeamDirectory` 注入，接线层把 `mw-claims::Registry` 适配进去。这样领地交接 #439 和网页互不阻塞。
 
 ### 3. 同一 PR 要更新的文件（实现方每个包都要做）

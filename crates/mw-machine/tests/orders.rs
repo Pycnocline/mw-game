@@ -1,6 +1,6 @@
 use mw_core::{Order, Recipe};
-use mw_factory::Factory;
 use mw_industry::Line;
+use mw_machine::orders::Factory;
 
 #[test]
 fn uninterrupted_order_agrees_with_the_reference_line() {

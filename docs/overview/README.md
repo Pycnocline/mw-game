@@ -71,7 +71,7 @@ flowchart TB
   save --> world
   worldgen --> world & fluid
   sim --> core[mw-core / mw-industry]
-  demo --> factory[mw-factory]
+  demo --> factory[mw-machine]
   scene --> factory
 ```
 

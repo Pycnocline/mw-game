@@ -1119,15 +1119,6 @@ name = "mw-drops"
 version = "0.2.0"
 
 [[package]]
-name = "mw-factory"
-version = "0.2.0"
-dependencies = [
- "mw-core",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "mw-fluidfield"
 version = "0.2.0"
 dependencies = [
@@ -1170,11 +1161,14 @@ dependencies = [
 name = "mw-machine"
 version = "0.2.0"
 dependencies = [
+ "mw-core",
  "mw-logistics",
  "mw-payload",
  "mw-power",
  "mw-save",
  "mw-world",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -1368,7 +1362,7 @@ name = "mw-scene"
 version = "0.2.0"
 dependencies = [
  "glam",
- "mw-factory",
+ "mw-machine",
  "mw-player",
  "mw-world",
  "serde",

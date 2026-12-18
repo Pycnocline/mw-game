@@ -22,6 +22,10 @@
 //! [`Factory::machine_face`] hands out a handle for a plant machine, and
 //! [`Factory::add_item_link`] / [`Factory::add_fluid_link`] run lines on the same
 //! clock as the grid and the machines.
+//!
+//! [`orders`] is the separate finite order line (orders, delivery times, replay
+//! checkpoints) that used to be the `mw-factory` crate. It shares no state with
+//! the plant and depends only on `mw-core`, `serde` and `serde_json`.
 #![forbid(unsafe_code)]
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
@@ -38,6 +42,7 @@ mod gate;
 mod inventory;
 mod machine;
 mod machine_fluids;
+pub mod orders;
 mod payload;
 mod persist;
 mod plant;

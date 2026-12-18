@@ -20,8 +20,8 @@ flowchart TB
 
 ## mw-scene　场景与网格格式（`client/src`）
 
-- **做什么**：桌面客户端各包之间的“交换格式”：工场方块、碰撞、线路、版本化存档与只读场景描述（连到 `mw-factory`）；`voxel` 子模块定义区块网格格式（20 字节顶点：局部坐标、面、贴图坐标、纹理层、方块光、天光、环境遮蔽、标志位）、视锥剔除、昼夜与天空参数，以及材质包的纯数据解析（`pack.json`、`blocks.json`）。不含图形库类型，任何网格生成器只要产出 `ChunkMesh` 即可接入。
-- **依赖 / 被依赖**：依赖 `mw-factory`、`mw-player`；被 `mw-desktop`、`mw-graphics`、`mw-play`、`mw-stream` 使用。
+- **做什么**：桌面客户端各包之间的“交换格式”：工场方块、碰撞、线路、版本化存档与只读场景描述（连到 `mw-machine::orders`）；`voxel` 子模块定义区块网格格式（20 字节顶点：局部坐标、面、贴图坐标、纹理层、方块光、天光、环境遮蔽、标志位）、视锥剔除、昼夜与天空参数，以及材质包的纯数据解析（`pack.json`、`blocks.json`）。不含图形库类型，任何网格生成器只要产出 `ChunkMesh` 即可接入。
+- **依赖 / 被依赖**：依赖 `mw-machine::orders`、`mw-player`；被 `mw-desktop`、`mw-graphics`、`mw-play`、`mw-stream` 使用。
 - **负责方**：本方（渲染线程）。
 - **完成度与缺口**：已接入。`environment.json`、动画帧选择与热重载尚未接入。
 
@@ -76,6 +76,6 @@ flowchart TB
 
 - **mw-bench**：确定性回放、状态对照与性能统计框架，具体模拟与计时通过接口传入。外部接手方（#432）。只依赖 `mw-core`。
 - **mw-simulator**（`apps/`）：M0 命令行回放器。`cargo run --locked -p mw-simulator -- fixtures/orders/gear-v1.json` 末行应为 `PASS 9 cases, 57 checkpoints, 3 schedules`；另有 `--at` 查询与 `--bench`。
-- **mw-demo**（`apps/` 与 `demo/`）：浏览器原型。同一个 `mw-factory` 编成 WebAssembly，由 `demo/*.js` 渲染；`python3 -B demo/build.py` 构建。
+- **mw-demo**（`apps/` 与 `demo/`）：浏览器原型。同一个 `mw-machine::orders` 编成 WebAssembly，由 `demo/*.js` 渲染；`python3 -B demo/build.py` 构建。
 - **mw-telemetry**（约 1400 行）：运行时遥测（帧时间环、分段耗时、计数器、日志环、系统与显卡参数、卡顿检测、只读探针）；**mw-mcp**（`apps/`）把探针转成 MCP 工具供 AI 动态分析，见 `docs/devtools.md`。
 - **web/**：网页控制台前端，静态页面，无构建步骤；目前只有前端壳，用 `mock/views.json` 渲染总览与基地页。网关、配对码、告警、离线结算、团队需求板、聊天桥接等后端规则包（`mw-console*`、`mw-settle`、`mw-board`、`mw-bridge`）是在途的交接 Issue（#499–#506）与 PR（#518–#526），尚未合入 main。

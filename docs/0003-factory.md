@@ -1,6 +1,6 @@
 # M1 · 单线工厂规则与验收
 
-[工业模拟草案](0001-industrial-simulation.md) · [工厂引擎](../crates/mw-factory/src/lib.rs) · [原生验收](../crates/mw-factory/tests/production.rs)
+[工业模拟草案](0001-industrial-simulation.md) · [工厂引擎](../crates/mw-machine/src/orders/mod.rs) · [原生验收](../crates/mw-machine/tests/orders.rs)
 
 ## 首笔订单
 
@@ -42,12 +42,12 @@ M0 回放器读取预排指令，按游戏时刻和序号分组。M1 的 `Factor
 
 ## 存档与验证
 
-`save()` 输出产线状态。[恢复逻辑](../crates/mw-factory/src/checkpoint.rs)限制输入为 128 KiB，检查版本、计时与容量上界、批次归属和顺序、原料与产物守恒及结算一致性。`restore` 仅在校验通过后返回新实例，停机时间不计入生产。校验用于发现损坏，不提供防篡改、玩家认证或网络重试去重。地形和玩家状态由调用方另存。
+`save()` 输出产线状态。[恢复逻辑](../crates/mw-machine/src/orders/checkpoint.rs)限制输入为 128 KiB，检查版本、计时与容量上界、批次归属和顺序、原料与产物守恒及结算一致性。`restore` 仅在校验通过后返回新实例，停机时间不计入生产。校验用于发现损坏，不提供防篡改、玩家认证或网络重试去重。地形和玩家状态由调用方另存。
 
 在仓库根目录执行下列命令。
 
 ```sh
-cargo test --locked -p mw-factory
+cargo test --locked -p mw-machine --test orders
 cargo test --locked -p mw-demo
 cargo run --locked -p mw-simulator -- fixtures/orders/gear-v1.json
 ```

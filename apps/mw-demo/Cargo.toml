@@ -9,6 +9,6 @@ publish.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-mw-factory.workspace = true
+mw-machine.workspace = true
 serde.workspace = true
 serde_json.workspace = true

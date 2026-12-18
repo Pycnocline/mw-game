@@ -11,3 +11,9 @@ mw-world.workspace = true
 mw-logistics.workspace = true
 mw-save.workspace = true
 mw-payload.workspace = true
+mw-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+mw-industry.workspace = true
