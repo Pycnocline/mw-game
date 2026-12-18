@@ -9,7 +9,8 @@ use std::time::{Duration, Instant};
 
 fn settle(g: &mut VoxelGame) {
     let deadline = Instant::now() + Duration::from_secs(60);
-    while Instant::now() < deadline && !(g.player().body.on_ground && !g.teleporting()) {
+    let settled = |g: &VoxelGame| g.player().body.on_ground && !g.teleporting();
+    while Instant::now() < deadline && !settled(g) {
         g.frame(&FrameInput::default(), 1. / 60.);
         std::thread::sleep(Duration::from_millis(5));
     }
