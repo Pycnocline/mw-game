@@ -17,6 +17,8 @@ const AUTO_BATCHES: u64 = 1_000;
 pub struct Industry {
     pub(crate) factory: Factory,
     content: Content,
+    /// 化工第一步：抽水机、电解槽、蒸馏釜。
+    chem: Content,
     pub(crate) items: ItemRegistry,
     /// 游戏时间，毫秒。只按帧时间累加，不读墙钟。
     ms: u64,
@@ -32,10 +34,13 @@ impl Industry {
             Grid::new(GridSpec::default()),
             Box::new(GreedyAllocator),
         ));
+        let chem = Content::load_chem(&items, &recipes, blocks).map_err(|e| e.0)?;
         content.install(&mut factory);
+        chem.install(&mut factory);
         Ok(Self {
             factory,
             content,
+            chem,
             items,
             ms: 0,
             carry: 0.0,
@@ -110,13 +115,24 @@ impl Industry {
             if machine.remaining_batches() > 0 {
                 continue;
             }
-            for recipe in self.content.recipes_for(block) {
-                let fit = recipe
+            let all = self
+                .content
+                .recipes_for(block)
+                .iter()
+                .chain(self.chem.recipes_for(block));
+            for recipe in all {
+                let items = recipe
                     .inputs
                     .iter()
-                    .map(|&(item, k)| u64::from(machine.input.count(item) / k.max(1)))
-                    .min()
-                    .unwrap_or(0);
+                    .map(|&(item, k)| u64::from(machine.input.count(item) / k.max(1)));
+                let fluids = recipe.fluids.inputs.iter().enumerate().map(|(i, &(f, k))| {
+                    match machine.tanks_in.get(i).and_then(|t| t.contents()) {
+                        Some((tf, ml)) if tf == f => u64::from(ml / k.max(1)),
+                        _ => 0,
+                    }
+                });
+                // 没有任何输入的配方（抽水机）靠出口空间限制，开单即可。
+                let fit = items.chain(fluids).min().unwrap_or(AUTO_BATCHES);
                 if fit > 0
                     && machine
                         .set_order(recipe.clone(), fit.min(AUTO_BATCHES), 0)
