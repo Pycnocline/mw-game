@@ -30,6 +30,7 @@ pub fn card(
         outputs: vec![Amount::item(out.0, out.1)],
         duration_ms: ms,
         machine,
+        maybe: Vec::new(),
     }
 }
 

@@ -52,13 +52,20 @@ pub struct Card {
     /// 第一项是主产物，其余是预计副产物。
     pub outputs: Vec<Amount>,
     pub duration_ms: u64,
-    /// 加工卡的执行机器。装配卡为 `None`。
+    /// 加工卡的执行机器。装配卡为 `None`；加工卡为 `None` 表示“当前没有执行位置”。
     pub machine: Option<MachineId>,
+    /// 有概率的副产物（百分比）。只作提示，不参与计划需求。
+    pub maybe: Vec<(Amount, u8)>,
 }
 
 impl Card {
     pub fn primary(&self) -> Amount {
         self.outputs[0]
+    }
+
+    /// 能被计划选用：加工卡必须有执行位置。
+    pub fn usable(&self) -> bool {
+        self.kind == CardKind::Assembly || self.machine.is_some()
     }
 
     /// 本卡每批产出某资源的数量，主产物与副产物都算。
@@ -96,12 +103,23 @@ impl CardBook {
         self.cards.iter().find(|c| c.id == id)
     }
 
+    /// 给没有执行位置的加工卡接上机器，之后的预览就能选用它。
+    pub fn bind(&mut self, id: CardId, machine: MachineId) -> bool {
+        match self.cards.iter_mut().find(|c| c.id == id) {
+            Some(c) => {
+                c.machine = Some(machine);
+                true
+            }
+            None => false,
+        }
+    }
+
     /// 能做出某资源的卡，按优先级从高到低、再按卡编号。
     pub fn makers(&self, medium: Medium, key: Key) -> Vec<&Card> {
         let mut v: Vec<&Card> = self
             .cards
             .iter()
-            .filter(|c| c.yield_of(medium, key) > 0)
+            .filter(|c| c.usable() && c.yield_of(medium, key) > 0)
             .collect();
         v.sort_by_key(|c| (std::cmp::Reverse(c.priority), c.id));
         v
