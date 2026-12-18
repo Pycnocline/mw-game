@@ -97,9 +97,9 @@ fn single_block_mesh_has_six_faces() {
     let mut w = World::new();
     w.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::default());
     w.set_block(BlockPos::new(3, 3, 3), BlockId(1));
-    let m = FaceCullMesher.mesh(&w, &r, ChunkPos::new(0, 0, 0));
+    let m = FaceCullMesher.mesh(&w, &r, ChunkPos::new(0, 0, 0)).opaque;
     assert_eq!((m.vertices.len(), m.indices.len()), (24, 36));
-    assert!(m.vertices.iter().all(|v| v.ao == 3));
+    assert!(m.vertices.iter().all(|v| v.ao == 0));
 }
 
 #[test]
@@ -110,8 +110,8 @@ fn adjacent_blocks_hide_shared_faces_across_chunks() {
     w.insert_chunk(ChunkPos::new(1, 0, 0), Chunk::default());
     w.set_block(BlockPos::new(15, 0, 0), BlockId(1));
     w.set_block(BlockPos::new(16, 0, 0), BlockId(1));
-    let a = FaceCullMesher.mesh(&w, &r, ChunkPos::new(0, 0, 0));
-    let b = FaceCullMesher.mesh(&w, &r, ChunkPos::new(1, 0, 0));
+    let a = FaceCullMesher.mesh(&w, &r, ChunkPos::new(0, 0, 0)).opaque;
+    let b = FaceCullMesher.mesh(&w, &r, ChunkPos::new(1, 0, 0)).opaque;
     assert_eq!(a.vertices.len() / 4, 5);
     assert_eq!(b.vertices.len() / 4, 5);
 }
@@ -123,13 +123,13 @@ fn ao_darkens_corner_next_to_wall_and_winding_is_outward() {
     w.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::default());
     w.set_block(BlockPos::new(5, 5, 5), BlockId(1));
     w.set_block(BlockPos::new(5, 6, 5 + 1), BlockId(1)); // 与顶面相邻的侧壁
-    let m = FaceCullMesher.mesh(&w, &r, ChunkPos::new(0, 0, 0));
+    let m = FaceCullMesher.mesh(&w, &r, ChunkPos::new(0, 0, 0)).opaque;
     let top: Vec<_> = m
         .vertices
         .iter()
         .filter(|v| v.face == 2 && v.pos[1] == 6.0 && v.pos[0] < 7.0 && v.pos[2] <= 6.0)
         .collect();
-    assert!(top.iter().any(|v| v.ao < 3));
+    assert!(top.iter().any(|v| v.ao > 0));
     for tri in m.indices.chunks(3) {
         let p: Vec<[f32; 3]> = tri.iter().map(|&i| m.vertices[i as usize].pos).collect();
         let f = Face::ALL[m.vertices[tri[0] as usize].face as usize].normal();

@@ -4,12 +4,27 @@ use std::collections::{BTreeSet, HashMap};
 
 use crate::block::{BlockId, AIR};
 use crate::chunk::Chunk;
-use crate::coords::{BlockPos, ChunkPos, Face, CHUNK_SIZE};
+use crate::coords::{BlockPos, ChunkPos, Face, CHUNK_SIZE, CHUNK_VOLUME};
 
 /// 只读查询。未加载区块返回 `None`，调用方自行决定如何处理。
 pub trait BlockAccess {
     fn block(&self, pos: BlockPos) -> Option<BlockId>;
+
+    /// 该格的光照。默认实现视为全天光、无方块光，供不带光照的世界使用。
+    fn light(&self, _pos: BlockPos) -> Light {
+        Light { sky: 15, block: 0 }
+    }
 }
+
+/// 一格的光照，各 0..=15。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Light {
+    pub sky: u8,
+    pub block: u8,
+}
+
+/// 一个区块的光照，每格一字节：高四位天光，低四位方块光，下标同 [`crate::LocalPos::index`]。
+pub type LightData = Box<[u8; CHUNK_VOLUME]>;
 
 /// 世界发出的事件，按发生顺序由 [`World::drain_events`] 取走。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -29,11 +44,26 @@ pub struct World {
     chunks: HashMap<ChunkPos, Chunk>,
     events: Vec<WorldEvent>,
     dirty: BTreeSet<ChunkPos>,
+    light: HashMap<ChunkPos, LightData>,
+    light_dirty: BTreeSet<ChunkPos>,
 }
 
 impl BlockAccess for World {
     fn block(&self, pos: BlockPos) -> Option<BlockId> {
         self.chunks.get(&pos.chunk()).map(|c| c.get(pos.local()))
+    }
+
+    fn light(&self, pos: BlockPos) -> Light {
+        match self.light.get(&pos.chunk()) {
+            Some(d) => {
+                let v = d[pos.local().index()];
+                Light {
+                    sky: v >> 4,
+                    block: v & 15,
+                }
+            }
+            None => Light::default(),
+        }
     }
 }
 
@@ -72,6 +102,7 @@ impl World {
             self.events
                 .push(WorldEvent::BlockChanged { pos, old, new: id });
             self.mark_dirty_around(pos);
+            self.light_dirty.insert(pos.chunk());
         }
         Some(old)
     }
@@ -81,6 +112,7 @@ impl World {
         self.chunks.insert(pos, chunk);
         self.events.push(WorldEvent::ChunkLoaded(pos));
         self.dirty.insert(pos);
+        self.light_dirty.insert(pos);
         // 新区块会改变邻居边界面的遮挡，邻居也需重建。
         Face::ALL.iter().map(|&f| pos.neighbor(f)).for_each(|n| {
             if self.chunks.contains_key(&n) {
@@ -94,6 +126,15 @@ impl World {
         let chunk = self.chunks.remove(&pos)?;
         self.events.push(WorldEvent::ChunkUnloaded(pos));
         self.dirty.remove(&pos);
+        self.light.remove(&pos);
+        self.light_dirty.remove(&pos);
+        // 邻居失去这个区块的光，需要重算。
+        for f in Face::ALL {
+            let n = pos.neighbor(f);
+            if self.chunks.contains_key(&n) {
+                self.light_dirty.insert(n);
+            }
+        }
         Some(chunk)
     }
 
@@ -131,5 +172,40 @@ impl World {
     /// 取走需要重建网格的区块，按坐标排序，结果与处理顺序无关。
     pub fn take_dirty(&mut self) -> Vec<ChunkPos> {
         std::mem::take(&mut self.dirty).into_iter().collect()
+    }
+}
+
+impl World {
+    /// 取走需要重算光照的区块。
+    pub fn take_light_dirty(&mut self) -> Vec<ChunkPos> {
+        std::mem::take(&mut self.light_dirty).into_iter().collect()
+    }
+
+    pub fn light_dirty(&self, pos: ChunkPos) -> bool {
+        self.light_dirty.contains(&pos)
+    }
+
+    pub fn mark_light_dirty(&mut self, pos: ChunkPos) {
+        if self.chunks.contains_key(&pos) {
+            self.light_dirty.insert(pos);
+        }
+    }
+
+    pub fn light_chunk(&self, pos: ChunkPos) -> Option<&[u8; CHUNK_VOLUME]> {
+        self.light.get(&pos).map(|d| &**d)
+    }
+
+    /// 写入一个区块的光照。区块未加载时忽略。
+    pub fn set_light_chunk(&mut self, pos: ChunkPos, data: LightData) {
+        if self.chunks.contains_key(&pos) {
+            self.light.insert(pos, data);
+        }
+    }
+
+    /// 标记区块网格需要重建（光照变化时用）。
+    pub fn mark_mesh_dirty(&mut self, pos: ChunkPos) {
+        if self.chunks.contains_key(&pos) {
+            self.dirty.insert(pos);
+        }
     }
 }

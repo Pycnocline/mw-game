@@ -27,6 +27,12 @@ pub struct BlockDef {
     pub break_ms: u32,
     /// 可被玩家使用（右键交互），如机器、容器。
     pub usable: bool,
+    /// 半透明（水、玻璃）：单独成组绘制，同种相邻面不生成。
+    pub translucent: bool,
+    /// 随风摆动（植物）。
+    pub waving: bool,
+    /// 自身发出的方块光，0..=15。
+    pub emission: u8,
 }
 
 /// 不可破坏的挖掘时间。
@@ -44,6 +50,9 @@ impl BlockDef {
             liquid: false,
             break_ms: 1000,
             usable: false,
+            translucent: false,
+            waving: false,
+            emission: 0,
         }
     }
 }
@@ -74,6 +83,15 @@ pub trait BlockRegistry {
     fn break_ms(&self, id: BlockId) -> u32 {
         self.def(id).map_or(UNBREAKABLE, |d| d.break_ms)
     }
+    fn is_translucent(&self, id: BlockId) -> bool {
+        self.def(id).is_some_and(|d| d.translucent)
+    }
+    fn is_waving(&self, id: BlockId) -> bool {
+        self.def(id).is_some_and(|d| d.waving)
+    }
+    fn emission(&self, id: BlockId) -> u8 {
+        self.def(id).map_or(0, |d| d.emission.min(15))
+    }
     fn is_visible(&self, id: BlockId) -> bool {
         self.def(id).is_some_and(|d| d.visible)
     }
@@ -102,6 +120,9 @@ impl Registry {
             liquid: false,
             break_ms: UNBREAKABLE,
             usable: false,
+            translucent: false,
+            waving: false,
+            emission: 0,
         };
         let mut r = Self {
             defs: Vec::new(),
