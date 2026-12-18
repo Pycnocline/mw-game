@@ -6,11 +6,13 @@
 //! 唯一的例外是天光竖直贯穿：范围边界上的值若变了，就把外侧区块再标为脏，逐块向下接力。
 //! 结果与处理顺序无关。
 
-use std::collections::VecDeque;
+use std::cmp::Reverse;
+use std::collections::{BTreeMap, VecDeque};
 
-use crate::block::BlockRegistry;
+use crate::block::{BlockId, BlockRegistry};
 use crate::coords::{BlockPos, ChunkPos, Face, LocalPos, CHUNK_SIZE, CHUNK_VOLUME};
 use crate::world::{BlockAccess, LightData, World};
+use std::collections::BTreeSet;
 
 /// 光照引擎接口，可换成更快的增量实现。
 pub trait LightEngine {
@@ -32,23 +34,26 @@ pub struct FloodLight;
 
 impl LightEngine for FloodLight {
     fn update(&self, world: &mut World, registry: &dyn BlockRegistry) -> usize {
+        // 自上而下处理：上方先算好，天光向下接力时下方只需算一遍。
+        let key = |c: ChunkPos| (Reverse(c.y), c.x, c.z);
+        let mut pending: BTreeMap<(Reverse<i32>, i32, i32), ChunkPos> = BTreeMap::new();
         let mut changed_total = 0;
         loop {
-            let dirty = world.take_light_dirty();
-            if dirty.is_empty() {
-                return changed_total;
+            for c in world.take_light_dirty() {
+                pending.insert(key(c), c);
             }
-            for c in dirty {
-                if !world.is_loaded(c) {
-                    continue;
-                }
-                for ch in relight_region(world, registry, c) {
-                    changed_total += 1;
-                    world.mark_mesh_dirty(ch);
-                    Face::ALL
-                        .iter()
-                        .for_each(|&f| world.mark_mesh_dirty(ch.neighbor(f)));
-                }
+            let Some((_, c)) = pending.pop_first() else {
+                return changed_total;
+            };
+            if !world.is_loaded(c) {
+                continue;
+            }
+            for ch in relight_region(world, registry, c) {
+                changed_total += 1;
+                world.mark_mesh_dirty(ch);
+                Face::ALL
+                    .iter()
+                    .for_each(|&f| world.mark_mesh_dirty(ch.neighbor(f)));
             }
         }
     }
@@ -73,6 +78,14 @@ fn relight_region(
 ) -> Vec<ChunkPos> {
     let base_chunk = ChunkPos::new(center.x - 1, center.y - 1, center.z - 1);
     let base = base_chunk.origin();
+    let props: Vec<(bool, u8)> = (0..registry.len() as u16)
+        .map(|i| {
+            (
+                registry.is_opaque(BlockId(i)),
+                registry.emission(BlockId(i)),
+            )
+        })
+        .collect();
     let mut opaque = vec![true; N3];
     let mut emit = vec![0u8; N3];
     let mut loaded = [false; 27];
@@ -89,8 +102,9 @@ fn relight_region(
         let (ox, oy, oz) = ((n % 3) * 16, (n / 9) * 16, ((n / 3) % 3) * 16);
         for (p, id) in chunk.iter() {
             let i = idx(ox + p.x as usize, oy + p.y as usize, oz + p.z as usize);
-            opaque[i] = registry.is_opaque(id);
-            emit[i] = registry.emission(id);
+            let (o, e) = props.get(id.0 as usize).copied().unwrap_or((false, 0));
+            opaque[i] = o;
+            emit[i] = e;
         }
     }
     let mut levels = [vec![0u8; N3], vec![0u8; N3]]; // 0 天光，1 方块光
@@ -106,7 +120,7 @@ fn relight_region(
         seed_from_outside(world, &opaque, lv, sky, base, &loaded, &mut queue);
         flood(lv, &opaque, sky, &mut queue);
     }
-    write_back(world, base_chunk, &loaded, &levels, base)
+    write_back(world, base_chunk, &loaded, &levels)
 }
 
 /// 已加载区块里与外部相邻的格子从外部取光。外部指范围之外，或范围内尚未加载的区块。
@@ -127,7 +141,8 @@ fn seed_from_outside(
     for y in 0..N {
         for z in 0..N {
             for x in 0..N {
-                if opaque[idx(x, y, z)] {
+                let edge = |c: usize| c & 15 == 0 || c & 15 == 15;
+                if !(edge(x) || edge(y) || edge(z)) || opaque[idx(x, y, z)] {
                     continue;
                 }
                 for f in Face::ALL {
@@ -162,17 +177,35 @@ fn seed_from_outside(
 }
 
 fn flood(lv: &mut [u8], opaque: &[bool], sky: bool, queue: &mut VecDeque<usize>) {
+    // 六个方向：(坐标轴, 符号)。-Y 是向下。
+    const DIRS: [(usize, bool); 6] = [
+        (0, true),
+        (0, false),
+        (1, true),
+        (1, false),
+        (2, true),
+        (2, false),
+    ];
+    const STRIDE: [usize; 3] = [1, N * N, N];
     while let Some(i) = queue.pop_front() {
-        let (x, z, y) = (i % N, (i / N) % N, i / (N * N));
-        for f in Face::ALL {
-            let n = f.normal();
-            let (nx, ny, nz) = (x as i32 + n[0], y as i32 + n[1], z as i32 + n[2]);
-            if ![nx, ny, nz].iter().all(|v| (0..N as i32).contains(v)) {
+        let c = [i % N, i / (N * N), (i / N) % N];
+        let level = lv[i];
+        for (axis, positive) in DIRS {
+            let at_edge = if positive {
+                c[axis] == N - 1
+            } else {
+                c[axis] == 0
+            };
+            if at_edge {
                 continue;
             }
-            let j = idx(nx as usize, ny as usize, nz as usize);
-            let v = spread(lv[i], sky, f == Face::NegY);
-            if !opaque[j] && v > lv[j] {
+            let j = if positive {
+                i + STRIDE[axis]
+            } else {
+                i - STRIDE[axis]
+            };
+            let v = spread(level, sky, axis == 1 && !positive);
+            if v > lv[j] && !opaque[j] {
                 lv[j] = v;
                 queue.push_back(j);
             }
@@ -180,16 +213,16 @@ fn flood(lv: &mut [u8], opaque: &[bool], sky: bool, queue: &mut VecDeque<usize>)
     }
 }
 
-/// 把结果写回已加载的区块。表面格子若有变化，外侧区块也要重算（天光向下接力）。
+/// 把结果写回已加载的区块。天光会竖直贯穿，所以范围底面上的值若有变化，
+/// 下方区块也要重算；水平方向的光最多传 15 格，不会越出范围。
 fn write_back(
     world: &mut World,
     base_chunk: ChunkPos,
     loaded: &[bool; 27],
     levels: &[Vec<u8>; 2],
-    base: BlockPos,
 ) -> Vec<ChunkPos> {
     let mut changed = Vec::new();
-    let mut surface_changed: Vec<BlockPos> = Vec::new();
+    let mut below: BTreeSet<ChunkPos> = BTreeSet::new();
     for n in (0..27usize).filter(|&n| loaded[n]) {
         let cp = ChunkPos::new(
             base_chunk.x + (n % 3) as i32,
@@ -197,37 +230,29 @@ fn write_back(
             base_chunk.z + ((n / 3) % 3) as i32,
         );
         let (ox, oy, oz) = ((n % 3) * 16, (n / 9) * 16, ((n / 3) % 3) * 16);
-        let old = world.light_chunk(cp).copied();
+        let zeros = [0u8; CHUNK_VOLUME];
+        let old = world.light_chunk(cp).copied().unwrap_or(zeros);
         let mut data: LightData = Box::new([0u8; CHUNK_VOLUME]);
-        for i in 0..CHUNK_VOLUME {
+        for (i, slot) in data.iter_mut().enumerate() {
             let p = LocalPos::from_index(i);
             let g = idx(ox + p.x as usize, oy + p.y as usize, oz + p.z as usize);
-            let v = (levels[0][g] << 4) | levels[1][g];
-            data[i] = v;
-            let on_surface = [ox + p.x as usize, oy + p.y as usize, oz + p.z as usize]
-                .iter()
-                .any(|&c| c == 0 || c == N - 1);
-            if on_surface && old.is_none_or(|o| o[i] != v) {
-                surface_changed.push(base.offset([
-                    (ox + p.x as usize) as i32,
-                    (oy + p.y as usize) as i32,
-                    (oz + p.z as usize) as i32,
-                ]));
-            }
+            *slot = (levels[0][g] << 4) | levels[1][g];
         }
-        if old.is_none_or(|o| o != *data) {
+        if oy == 0
+            && (0..CHUNK_SIZE as usize * CHUNK_SIZE as usize).any(|k| {
+                let i = LocalPos::new((k % 16) as u8, 0, (k / 16) as u8).index();
+                old[i] != data[i]
+            })
+        {
+            below.insert(ChunkPos::new(cp.x, cp.y - 1, cp.z));
+        }
+        if old != *data {
             changed.push(cp);
         }
         world.set_light_chunk(cp, data);
     }
-    for p in surface_changed {
-        for f in Face::ALL {
-            let q = p.neighbor(f);
-            let rel = [q.x - base.x, q.y - base.y, q.z - base.z];
-            if rel.iter().any(|&c| !(0..N as i32).contains(&c)) {
-                world.mark_light_dirty(q.chunk());
-            }
-        }
+    for c in below {
+        world.mark_light_dirty(c);
     }
     changed
 }
