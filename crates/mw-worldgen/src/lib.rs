@@ -19,6 +19,7 @@ pub mod land;
 pub mod lattice;
 pub mod newworld;
 pub mod ores;
+pub mod outer;
 pub mod palette;
 pub mod rare_ore;
 pub mod scatter;
