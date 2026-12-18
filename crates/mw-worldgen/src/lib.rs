@@ -7,6 +7,8 @@
 pub mod access;
 pub mod caves;
 pub mod climate;
+pub mod decor;
+pub mod decor_stage;
 pub mod generator;
 pub mod guarantee;
 pub mod hash;

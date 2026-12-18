@@ -45,7 +45,7 @@ impl Stage for CaveStage {
                 let top = ctx.height.surface(ctx.seed, x, z) - 4;
                 for y in oy.max(2)..=top.min(oy + SIZE - 1) {
                     if self.is_cave(ctx.seed, x, y, z)
-                        && chunk.get(x, y, z) == Some(ctx.palette.stone)
+                        && chunk.get(x, y, z).is_some_and(|c| ctx.palette.is_rock(c))
                     {
                         chunk.set(x, y, z, ctx.palette.air);
                     }

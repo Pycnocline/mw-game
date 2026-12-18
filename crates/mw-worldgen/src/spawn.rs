@@ -91,11 +91,17 @@ impl Cache<'_> {
         let feet = self.block(x, y, z);
         let ground = [p.air, p.water, p.leaves, p.log].contains(&feet);
         let air = p.air;
-        // 脚下是实地，头顶留出余量，周围一圈也不能有树叶或树干挡住视线。
+        let flora = |b: mw_world::BlockId| p.decor.is_flora(b);
+        // 脚下是实地，头顶留出余量；周围一圈不能有树叶或树干挡住视线，矮草可以。
         !ground
             && (1..=4).all(|d| self.block(x, y + d, z) == air)
             && (-1..=1).all(|dz| {
-                (-1..=1).all(|dx| (1..=3).all(|d| self.block(x + dx, y + d, z + dz) == air))
+                (-1..=1).all(|dx| {
+                    (1..=3).all(|d| {
+                        let b = self.block(x + dx, y + d, z + dz);
+                        b == air || (d == 1 && flora(b))
+                    })
+                })
             })
     }
 }

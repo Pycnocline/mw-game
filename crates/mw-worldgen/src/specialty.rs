@@ -108,7 +108,7 @@ impl Stage for GuaranteeStage {
                     let y = ctx.height.surface(ctx.seed, x, z);
                     if dx * dx + dz * dz > DISC * DISC
                         || y <= SEA_LEVEL
-                        || chunk.get(x, y, z).is_none_or(|b| b == ctx.palette.stone)
+                        || chunk.get(x, y, z).is_none_or(|b| ctx.palette.is_rock(b))
                     {
                         continue;
                     }

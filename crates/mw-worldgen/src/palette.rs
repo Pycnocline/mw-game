@@ -1,28 +1,78 @@
 //! 生成器用到的方块表。向注册表登记名称，得到编号。
 
+use crate::decor::Decor;
 pub use mw_world::BlockId;
 use mw_world::{BlockDef, Registry, UNBREAKABLE};
 
 #[derive(Clone, Copy)]
-enum Shape {
+pub(crate) enum Shape {
     Full,
     Cutout,
     Water,
     Plant,
+    /// 半透明实心（冰）。
+    Glass,
 }
 
 #[derive(Clone, Copy)]
-struct Kind {
-    shape: Shape,
-    break_ms: u32,
-    sway: bool,
+pub(crate) struct Kind {
+    pub shape: Shape,
+    pub break_ms: u32,
+    pub sway: bool,
+    /// 自发光：亮度与颜色。
+    pub light: Option<(u8, [u8; 3])>,
+    /// 顶面与底面各用独立纹理编号（草、仙人掌）。
+    pub top_bottom: bool,
 }
 
-const fn solid(break_ms: u32) -> Kind {
+pub(crate) const fn solid(break_ms: u32) -> Kind {
     Kind {
         shape: Shape::Full,
         break_ms,
         sway: false,
+        light: None,
+        top_bottom: false,
+    }
+}
+
+/// 逐个登记方块并分配互不重复的纹理编号。
+pub(crate) struct Adder {
+    tex: u32,
+}
+
+impl Adder {
+    pub(crate) fn add(
+        &mut self,
+        reg: &mut Registry,
+        name: &str,
+        kind: Kind,
+    ) -> Result<BlockId, String> {
+        self.tex += 1;
+        let mut d = BlockDef::solid(&format!("base:{name}"), self.tex);
+        d.break_ms = kind.break_ms;
+        if kind.top_bottom {
+            // 顶、侧、底各用一个纹理编号，面顺序同 `Face::ALL`（±X、±Y、±Z）。
+            let (side, top, bottom) = (self.tex, self.tex + 1, self.tex + 2);
+            self.tex += 2;
+            d.textures = [side, side, top, bottom, side, side];
+        }
+        if let Some((level, color)) = kind.light {
+            (d.emission, d.emission_color) = (level, color);
+        }
+        match kind.shape {
+            Shape::Full => {}
+            Shape::Cutout => d.opaque = false,
+            Shape::Water => {
+                (d.solid, d.opaque, d.liquid, d.translucent) = (false, false, true, true);
+            }
+            Shape::Plant => {
+                (d.solid, d.opaque, d.waving) = (false, false, kind.sway);
+            }
+            Shape::Glass => {
+                (d.opaque, d.translucent) = (false, true);
+            }
+        }
+        reg.register(d)
     }
 }
 
@@ -51,82 +101,70 @@ pub struct Palette {
     pub root: [BlockId; ROOT_COUNT],
     /// 地貌带特产：赤晶簇、胶汁藤、霜苔，顺序同 `specialty::SPECIALTIES`。
     pub specialty: [BlockId; 3],
+    pub decor: Decor,
 }
 
 impl Palette {
+    /// 岩石：普通岩石与深层岩，矿体、洞穴、矿点都只在岩石里生成。
+    pub fn is_rock(&self, id: BlockId) -> bool {
+        id == self.stone || id == self.decor.deep_stone
+    }
+
     /// 向注册表登记生成器需要的全部方块。已登记同名方块时报错。
     pub fn register(reg: &mut Registry) -> Result<Palette, String> {
-        let mut tex = 0u32;
-        let mut add = |reg: &mut Registry, name: &str, kind: Kind| {
-            tex += 1;
-            let mut d = BlockDef::solid(&format!("base:{name}"), tex);
-            d.break_ms = kind.break_ms;
-            if name == "grass" {
-                // 草方块顶、侧、底各用一个纹理编号，面顺序同 `Face::ALL`（±X、±Y、±Z）。
-                let (top, bottom) = (tex + 1, tex + 2);
-                tex += 2;
-                d.textures = [
-                    d.textures[0],
-                    d.textures[0],
-                    top,
-                    bottom,
-                    d.textures[0],
-                    d.textures[0],
-                ];
-            }
-            match kind.shape {
-                Shape::Full => {}
-                Shape::Cutout => d.opaque = false,
-                Shape::Water => {
-                    (d.solid, d.opaque, d.liquid, d.translucent) = (false, false, true, true);
-                }
-                Shape::Plant => {
-                    (d.solid, d.opaque, d.waving) = (false, false, kind.sway);
-                }
-            }
-            reg.register(d)
-        };
+        let mut adder = Adder { tex: 0 };
         let mut ore = [mw_world::AIR; 8];
         let mut root = [mw_world::AIR; ROOT_COUNT];
         let mut specialty = [mw_world::AIR; 3];
         let p = Palette {
             air: mw_world::AIR,
-            stone: add(reg, "stone", solid(1500))?,
-            dirt: add(reg, "dirt", solid(500))?,
-            grass: add(reg, "grass", solid(600))?,
-            sand: add(reg, "sand", solid(500))?,
-            red_sand: add(reg, "red_sand", solid(500))?,
-            gravel: add(reg, "gravel", solid(600))?,
-            water: add(
+            stone: adder.add(reg, "stone", solid(1500))?,
+            dirt: adder.add(reg, "dirt", solid(500))?,
+            grass: adder.add(
+                reg,
+                "grass",
+                Kind {
+                    top_bottom: true,
+                    ..solid(600)
+                },
+            )?,
+            sand: adder.add(reg, "sand", solid(500))?,
+            red_sand: adder.add(reg, "red_sand", solid(500))?,
+            gravel: adder.add(reg, "gravel", solid(600))?,
+            water: adder.add(
                 reg,
                 "water",
                 Kind {
                     shape: Shape::Water,
                     break_ms: UNBREAKABLE,
                     sway: false,
+                    light: None,
+                    top_bottom: false,
                 },
             )?,
-            snow: add(reg, "snow", solid(200))?,
-            log: add(reg, "log", solid(1200))?,
-            leaves: add(
+            snow: adder.add(reg, "snow", solid(200))?,
+            log: adder.add(reg, "log", solid(1200))?,
+            leaves: adder.add(
                 reg,
                 "leaves",
                 Kind {
                     shape: Shape::Cutout,
                     break_ms: 200,
                     sway: true,
+                    light: None,
+                    top_bottom: false,
                 },
             )?,
-            bedrock: add(reg, "bedrock", solid(UNBREAKABLE))?,
+            bedrock: adder.add(reg, "bedrock", solid(UNBREAKABLE))?,
             ore: {
                 for (i, n) in ORE_NAMES.iter().enumerate() {
-                    ore[i] = add(reg, &format!("ore_{n}"), solid(3000))?;
+                    ore[i] = adder.add(reg, &format!("ore_{n}"), solid(3000))?;
                 }
                 ore
             },
             root: {
                 for (i, r) in root.iter_mut().enumerate() {
-                    *r = add(reg, &format!("ore_root_{i}"), solid(UNBREAKABLE))?;
+                    *r = adder.add(reg, &format!("ore_root_{i}"), solid(UNBREAKABLE))?;
                 }
                 root
             },
@@ -135,18 +173,21 @@ impl Palette {
                     .iter_mut()
                     .zip(["red_crystal", "resin_vine", "frost_moss"])
                 {
-                    *r = add(
+                    *r = adder.add(
                         reg,
                         &format!("specialty_{n}"),
                         Kind {
                             shape: Shape::Plant,
                             break_ms: 100,
                             sway: n != "red_crystal",
+                            light: None,
+                            top_bottom: false,
                         },
                     )?;
                 }
                 specialty
             },
+            decor: Decor::register(reg, &mut adder)?,
         };
         Ok(p)
     }

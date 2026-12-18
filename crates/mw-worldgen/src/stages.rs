@@ -1,12 +1,18 @@
 //! 基础地形阶段与矿床阶段。
 
 use crate::access::{ChunkAccess, SIZE};
+use crate::climate::Biome;
 use crate::generator::{GenCtx, Stage};
+use crate::hash::{below, hash2};
+use crate::lattice::Layer;
 use crate::ores::MAX_RADIUS;
 use crate::terrain::SEA_LEVEL;
 
 /// 雪线：高于此处的地表覆盖雪。
 const SNOW_LINE: i64 = 118;
+
+/// 深层岩的平均顶面高度，边界按列抖动 ±2 格。
+const DEEP_Y: i64 = 24;
 
 /// 基岩、岩层、填充层、地表层和海平面以下的水。
 pub struct TerrainStage;
@@ -19,29 +25,42 @@ impl Stage for TerrainStage {
     fn apply(&self, ctx: &GenCtx, chunk: &mut dyn ChunkAccess) {
         let (ox, oy, oz) = chunk.origin();
         let p = ctx.palette;
+        let clay_field = Layer::new(0x810, 20, 100);
         for z in oz..oz + SIZE {
             for x in ox..ox + SIZE {
                 let h = ctx.height.surface(ctx.seed, x, z);
-                let (mut top, filler) = ctx.climate.biome(ctx.seed, x, z).ground(p);
+                let biome = ctx.climate.biome(ctx.seed, x, z);
+                let (mut top, filler) = biome.ground(p);
                 let beach = h <= SEA_LEVEL + 1;
-                if beach {
+                // 浅水底的黏土斑块：连同下面三层。
+                let clay = (SEA_LEVEL - 6..SEA_LEVEL).contains(&h)
+                    && clay_field.sample(ctx.seed, x, z) > 30;
+                if clay {
+                    top = p.decor.clay;
+                } else if beach {
                     top = p.sand;
                 } else if h >= SNOW_LINE {
                     top = p.snow;
                 }
+                let deep = DEEP_Y - 2 + below(hash2(ctx.seed, 0x801, x, z), 5) as i64;
+                let frozen = biome == Biome::Tundra && h < SEA_LEVEL;
                 for y in oy..oy + SIZE {
                     let b = match y {
                         _ if y < 0 => p.bedrock,
                         0 => p.bedrock,
+                        _ if y < h - 3 && y < deep => p.decor.deep_stone,
                         _ if y < h - 3 => p.stone,
                         _ if y < h => {
-                            if beach {
+                            if clay {
+                                p.decor.clay
+                            } else if beach {
                                 p.sand
                             } else {
                                 filler
                             }
                         }
                         _ if y == h => top,
+                        _ if y == SEA_LEVEL && frozen => p.decor.ice,
                         _ if y <= SEA_LEVEL => p.water,
                         _ => continue,
                     };
@@ -80,7 +99,8 @@ impl Stage for OreStage {
                         let Some(b) = d.block_at(ctx.seed, kinds, x, y, z) else {
                             continue;
                         };
-                        if chunk.get(x, y, z) == Some(ctx.palette.stone) || b == kinds[d.kind].root
+                        if chunk.get(x, y, z).is_some_and(|c| ctx.palette.is_rock(c))
+                            || b == kinds[d.kind].root
                         {
                             chunk.set(x, y, z, b);
                         }

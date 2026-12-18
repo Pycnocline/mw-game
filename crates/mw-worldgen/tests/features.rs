@@ -124,8 +124,14 @@ fn spawn_has_clear_headroom_and_open_surroundings() {
         // 脚在 y，眼睛约在 y+1.6：头顶 3 格和周围一圈 3 格内都是空气。
         assert!((0..=3).all(|d| at(0, d, 0) == g.palette.air), "seed {seed}");
         for (dx, dz) in [(-1, 0), (1, 0), (0, -1), (0, 1), (1, 1), (-1, -1)] {
+            // 脚边一格允许矮草花，其上必须是空气。
+            let low = at(dx, 0, dz);
             assert!(
-                (0..=2).all(|d| at(dx, d, dz) == g.palette.air),
+                low == g.palette.air || g.palette.decor.is_flora(low),
+                "seed {seed}"
+            );
+            assert!(
+                (1..=2).all(|d| at(dx, d, dz) == g.palette.air),
                 "seed {seed}"
             );
         }

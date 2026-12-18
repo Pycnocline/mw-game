@@ -3,6 +3,7 @@
 use crate::access::{ChunkAccess, Slab};
 use crate::caves::CaveStage;
 use crate::climate::{ClimateSource, LatticeClimate};
+use crate::decor_stage::DecorStage;
 use crate::ores::{DepositSource, ScatteredDeposits};
 use crate::palette::Palette;
 use crate::scatter::ScatterStage;
@@ -52,6 +53,7 @@ impl WorldGen {
                 Box::new(OreStage),
                 Box::new(ScatterStage::default()),
                 Box::new(TreeStage),
+                Box::new(DecorStage),
                 Box::new(SpecialtyStage),
             ],
         }
