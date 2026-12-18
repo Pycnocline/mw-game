@@ -1,0 +1,182 @@
+{
+  "crops": [
+    {
+      "id": "wheat",
+      "temp": 2,
+      "temp_tol": 1,
+      "humid": 1,
+      "humid_tol": 1,
+      "stages": 4,
+      "stage_ms": 60000,
+      "rate_milli": 1500,
+      "produce": "base:produce_wheat"
+    },
+    {
+      "id": "rye",
+      "temp": 1,
+      "temp_tol": 1,
+      "humid": 0,
+      "humid_tol": 1,
+      "stages": 4,
+      "stage_ms": 60000,
+      "rate_milli": 1300,
+      "produce": "base:produce_rye"
+    },
+    {
+      "id": "rice",
+      "temp": 3,
+      "temp_tol": 1,
+      "humid": 2,
+      "humid_tol": 0,
+      "stages": 4,
+      "stage_ms": 66000,
+      "rate_milli": 1800,
+      "produce": "base:produce_rice"
+    },
+    {
+      "id": "maize",
+      "temp": 3,
+      "temp_tol": 1,
+      "humid": 1,
+      "humid_tol": 1,
+      "stages": 4,
+      "stage_ms": 60000,
+      "rate_milli": 1600,
+      "produce": "base:produce_maize"
+    },
+    {
+      "id": "carrot",
+      "temp": 1,
+      "temp_tol": 1,
+      "humid": 1,
+      "humid_tol": 1,
+      "stages": 3,
+      "stage_ms": 60000,
+      "rate_milli": 1400,
+      "produce": "base:produce_carrot"
+    },
+    {
+      "id": "cabbage",
+      "temp": 0,
+      "temp_tol": 1,
+      "humid": 1,
+      "humid_tol": 1,
+      "stages": 4,
+      "stage_ms": 54000,
+      "rate_milli": 1500,
+      "produce": "base:produce_cabbage"
+    },
+    {
+      "id": "potato",
+      "temp": 1,
+      "temp_tol": 1,
+      "humid": 1,
+      "humid_tol": 1,
+      "stages": 4,
+      "stage_ms": 60000,
+      "rate_milli": 1700,
+      "produce": "base:produce_potato"
+    },
+    {
+      "id": "bean",
+      "temp": 2,
+      "temp_tol": 1,
+      "humid": 1,
+      "humid_tol": 0,
+      "stages": 3,
+      "stage_ms": 60000,
+      "rate_milli": 1200,
+      "produce": "base:produce_bean"
+    },
+    {
+      "id": "pumpkin",
+      "temp": 2,
+      "temp_tol": 1,
+      "humid": 1,
+      "humid_tol": 1,
+      "stages": 5,
+      "stage_ms": 60000,
+      "rate_milli": 1000,
+      "produce": "base:produce_pumpkin"
+    },
+    {
+      "id": "tomato",
+      "temp": 3,
+      "temp_tol": 1,
+      "humid": 1,
+      "humid_tol": 1,
+      "stages": 4,
+      "stage_ms": 60000,
+      "rate_milli": 1500,
+      "produce": "base:produce_tomato"
+    },
+    {
+      "id": "chili",
+      "temp": 4,
+      "temp_tol": 1,
+      "humid": 0,
+      "humid_tol": 1,
+      "stages": 4,
+      "stage_ms": 60000,
+      "rate_milli": 1100,
+      "produce": "base:produce_chili"
+    },
+    {
+      "id": "melon",
+      "temp": 4,
+      "temp_tol": 1,
+      "humid": 1,
+      "humid_tol": 1,
+      "stages": 5,
+      "stage_ms": 60000,
+      "rate_milli": 1000,
+      "produce": "base:produce_melon"
+    },
+    {
+      "id": "berry",
+      "temp": 2,
+      "temp_tol": 1,
+      "humid": 2,
+      "humid_tol": 1,
+      "stages": 3,
+      "stage_ms": 50000,
+      "rate_milli": 1500,
+      "produce": "base:produce_berry"
+    },
+    {
+      "id": "emmer",
+      "temp": 2,
+      "temp_tol": 1,
+      "humid": 1,
+      "humid_tol": 1,
+      "stages": 4,
+      "stage_ms": 60000,
+      "rate_milli": 1500,
+      "produce": "base:produce_emmer"
+    },
+    {
+      "id": "ore_iron",
+      "temp": 2,
+      "temp_tol": 1,
+      "humid": 1,
+      "humid_tol": 1,
+      "stages": 4,
+      "stage_ms": 60000,
+      "rate_milli": 600,
+      "produce": "base:dust_iron",
+      "substrate": "base:ore_iron",
+      "cap_items": 1
+    }
+  ],
+  "mutations": [
+    {
+      "parents": [
+        "wheat",
+        "rye"
+      ],
+      "result": "emmer",
+      "chance": 800,
+      "conds": []
+    }
+  ]
+}

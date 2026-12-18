@@ -12,6 +12,7 @@ publish = false
 mw-genome = { path = "crates/mw-genome" }
 mw-core = { path = "crates/mw-core" }
 mw-wear = { path = "crates/mw-wear" }
+mw-crops = { path = "crates/mw-crops" }
 mw-power = { path = "crates/mw-power" }
 mw-magic = { path = "crates/mw-magic" }
 mw-diet = { path = "crates/mw-diet" }
