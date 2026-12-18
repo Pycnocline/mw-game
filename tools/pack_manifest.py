@@ -4,6 +4,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from pack_gui import gui_manifest
 from pack_palette import RAMPS, TILE, rgb, save
 
 FORMAT_VERSION = 1
@@ -87,7 +88,7 @@ def colormap(stops):
     return img
 
 
-def write_manifests(out):
+def write_manifests(out, advance):
     dump(out / "pack.json", {
         "format_version": FORMAT_VERSION, "id": "default", "name": "Default",
         "version": "1.0.0", "tile_size": TILE, "authors": ["mw-game contributors"],
@@ -95,6 +96,11 @@ def write_manifests(out):
         "description": "Cool slate shadows, warm amber highlights."})
     dump(out / "blocks.json", {"blocks": blocks()})
     dump(out / "environment.json", environment())
+    dump(out / "gui.json", gui_manifest())
+    dump(out / "font" / "default.json", {
+        "texture": "default", "cell": [8, 8], "first": 32, "columns": 16, "rows": 6,
+        "line_height": 10, "baseline": 7, "advance": advance, "tint": True,
+        "coverage": "ascii; other characters fall back to the system font"})
     dump(out / "textures" / "block" / "water.anim.json", {"frames": 4, "frame_ticks": 12})
     save(colormap(["#6f8f7a", "#8fb058", "#4f7a58", "#4f9a3a"]), out / "colormaps" / "grass.png")
     save(colormap(["#5c7a6a", "#7ca04a", "#3f6a4e", "#3d8a30"]), out / "colormaps" / "foliage.png")

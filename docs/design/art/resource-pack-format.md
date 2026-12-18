@@ -19,6 +19,9 @@
   textures/block/*.anim.json  动画元数据，可选
   textures/item/*.png  物品图标，宽度 = tile_size
   colormaps/grass.png, foliage.png   32×32 色图，可选
+  textures/gui/*.png   界面皮肤，可选
+  gui.json             界面元素的九宫格切边、缩放与配色，可选
+  font/<name>.png, <name>.json   位图字体，可选
 ```
 
 ## pack.json
@@ -57,6 +60,17 @@
 
 纯数据的氛围：天空色（白天、傍晚、夜）、太阳与月光色、环境光、雾、方块光源色、阴影偏色、环境遮蔽强度、反差与饱和度。渲染器读取后驱动光照，缺省项用内置默认值。
 
+## 界面皮肤与字体
+
+- `gui.json`：`scale` 是整数放大倍数（最近邻）；`elements` 表的键为元素名，值含 `texture`（`textures/gui/` 下的图）和可选的 `slice`（上、右、下、左四个切边像素，用于九宫格拉伸）；`colors` 给文字、强调色等界面配色，界面代码以此替代写死的颜色。
+- 默认包的元素：`panel`、`panel_inset`、`slot`（常态、悬停、选中）、`button`（常态、悬停、按下、禁用）、`bar_bg` 与四种填充条、`tab`、`tab_active`、`tooltip`、`crosshair`。
+- 字体 json：`cell`（单元宽高）、`first`（起始码点）、`columns`、`rows`、`advance`（每个单元的前进宽度）、`line_height`、`baseline`、`tint`（图集白底，渲染时乘文字颜色）。默认字体覆盖 ASCII，其他字符回退到系统字体。
+
+## 物品图标与模型
+
+- 物品图标按物品键命名：`textures/item/<物品键>.png`，与物品表一致。缺图标的物品回退到同名方块贴图的等距小方块，再回退到错误贴图。
+- `cross` 模型用于植物、火把：两个交叉的竖直面片，字段 `texture`，通常配 `"render": "cutout"`。
+
 ## 叠加与后备
 
 玩家可同时启用多个包，后面的包覆盖前面的：同名方块条目整体覆盖，同名贴图覆盖，缺的项落到下一个包，最后落到内置默认包。仍缺失时渲染器用高对比的洋红黑格作为显眼的错误贴图并记录日志。包只在加载时读取，更换包需要重建图集，不影响世界存档和模拟。
@@ -67,7 +81,7 @@
 
 ## 校验
 
-`python3 -B tools/check_pack.py [目录]` 检查：清单字段、方块名称格式、贴图存在且宽度等于 `tile_size`、动画帧数与条带一致、色图尺寸、环境颜色格式。
+`python3 -B tools/check_pack.py [目录]` 检查：清单字段、界面元素与切边、字体图集、方块名称格式、贴图存在且宽度等于 `tile_size`、动画帧数与条带一致、色图尺寸、环境颜色格式。
 
 ## 光影包与材质包
 

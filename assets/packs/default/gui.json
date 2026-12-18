@@ -1,0 +1,128 @@
+{
+  "colors": {
+    "accent": "#e0883a",
+    "energy": "#e8c43a",
+    "good": "#6cbf7a",
+    "shadow": "#0e1418",
+    "text": "#e9e4d8",
+    "text_dim": "#8d9aa2",
+    "warn": "#d9534f"
+  },
+  "elements": {
+    "bar_bg": {
+      "slice": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "texture": "bar_bg"
+    },
+    "bar_energy": {
+      "texture": "bar_energy"
+    },
+    "bar_good": {
+      "texture": "bar_good"
+    },
+    "bar_progress": {
+      "texture": "bar_progress"
+    },
+    "bar_warn": {
+      "texture": "bar_warn"
+    },
+    "button": {
+      "slice": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "texture": "button"
+    },
+    "button_disabled": {
+      "slice": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "texture": "button_disabled"
+    },
+    "button_hover": {
+      "slice": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "texture": "button_hover"
+    },
+    "button_pressed": {
+      "slice": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "texture": "button_pressed"
+    },
+    "crosshair": {
+      "texture": "crosshair"
+    },
+    "panel": {
+      "slice": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "texture": "panel"
+    },
+    "panel_inset": {
+      "slice": [
+        3,
+        3,
+        3,
+        3
+      ],
+      "texture": "panel_inset"
+    },
+    "slot": {
+      "texture": "slot"
+    },
+    "slot_hover": {
+      "texture": "slot_hover"
+    },
+    "slot_selected": {
+      "texture": "slot_selected"
+    },
+    "tab": {
+      "slice": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "texture": "tab"
+    },
+    "tab_active": {
+      "slice": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "texture": "tab_active"
+    },
+    "tooltip": {
+      "slice": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "texture": "tooltip"
+    }
+  },
+  "scale": 2
+}

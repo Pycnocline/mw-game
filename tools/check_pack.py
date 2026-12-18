@@ -109,12 +109,40 @@ def check_pack(pack):
         path = pack / "colormaps" / (cmap + ".png")
         if path.is_file() and Image.open(path).size != (32, 32):
             errors.append(f"colormaps/{cmap}.png must be 32x32")
+    check_gui(pack, errors)
+    check_fonts(pack, errors)
     env = pack / "environment.json"
     if env.is_file():
         for color in re.findall(r'"(#[^"]*)"', env.read_text(encoding="utf-8")):
             if not HEX.match(color):
                 errors.append(f"environment.json: bad color {color}")
     return errors
+
+
+def check_gui(pack, errors):
+    data = load(pack / "gui.json", errors) if (pack / "gui.json").is_file() else None
+    for name, el in (data or {}).get("elements", {}).items():
+        size = tex_size(pack, "gui", el.get("texture", ""))
+        if size is None:
+            errors.append(f"gui.json: {name} has no texture gui/{el.get('texture')}")
+            continue
+        cut = el.get("slice")
+        if cut and (len(cut) != 4 or 2 * max(cut) >= min(size)):
+            errors.append(f"gui.json: {name} slice {cut} does not fit {size}")
+
+
+def check_fonts(pack, errors):
+    for meta in sorted((pack / "font").glob("*.json")) if (pack / "font").is_dir() else []:
+        info = load(meta, errors) or {}
+        try:
+            cw, ch = info["cell"]
+            with Image.open(pack / "font" / (info["texture"] + ".png")) as im:
+                if im.size != (info["columns"] * cw, info["rows"] * ch):
+                    errors.append(f"{meta.name}: atlas size {im.size} does not match cell grid")
+            if len(info["advance"]) != info["columns"] * info["rows"]:
+                errors.append(f"{meta.name}: advance needs one entry per cell")
+        except (KeyError, OSError, ValueError) as e:
+            errors.append(f"{meta.name}: {e!r}")
 
 
 def main(argv):
