@@ -145,3 +145,16 @@ fn a_full_pack_lets_the_rest_fall_back_to_the_main_inventory() {
     assert_eq!(p.give(&reg, stack(&reg, "coal", 5)), None);
     assert_eq!(p.inv.count(coal), 5, "包满了，多出的进主背包，不丢");
 }
+
+#[test]
+fn swap_hands_trades_the_held_slot_with_the_offhand_and_saves() {
+    let (reg, mut p) = fresh();
+    p.inv.set(0, Some(stack(&reg, "stone", 5)));
+    p.off.set(0, Some(stack(&reg, "torch", 3)));
+    p.swap_hands();
+    assert_eq!(p.held(), Some(stack(&reg, "torch", 3)));
+    assert_eq!(p.off_held(), Some(stack(&reg, "stone", 5)));
+    let text = mw_items::save::player_to_json(&reg, &p);
+    let q = mw_items::save::player_from_json(&reg, &text).unwrap();
+    assert_eq!(q.off_held(), Some(stack(&reg, "stone", 5)));
+}

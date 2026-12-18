@@ -17,6 +17,8 @@ pub enum Region {
     Back,
     /// 收纳包里的格子。
     Pack,
+    /// 副手格。
+    Off,
     /// 合成成品格，只能取。
     Result,
 }

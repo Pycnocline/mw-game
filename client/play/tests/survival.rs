@@ -108,6 +108,30 @@ fn creative_digs_for_nothing_and_places_for_free() {
 }
 
 #[test]
+fn the_offhand_places_when_the_main_hand_has_nothing_to_place() {
+    let (items, _) = builtin().unwrap();
+    let game = VoxelGame::open(None, 2026, cfg()).unwrap();
+    let dirt = items.id("dirt").unwrap();
+    let mut inv = PlayerInv::new();
+    inv.sync(&items);
+    inv.inv
+        .set(0, Some(ItemStack::new(items.id("iron_pick").unwrap(), 1)));
+    inv.off.set(0, Some(ItemStack::new(dirt, 2)));
+    let mut s = Survival {
+        inv: &mut inv,
+        items: &items,
+        mode: Mode::Survival,
+    };
+    let (_, hand) = s.placing(game.bindings()).expect("镐不能放，用副手的泥土");
+    assert_eq!(hand, mw_play::Hand::Off);
+    s.consume_from(hand);
+    assert_eq!(s.inv.off_held().map(|x| x.count), Some(1));
+    // 主手能放时用主手。
+    s.inv.inv.set(0, Some(ItemStack::new(dirt, 1)));
+    assert_eq!(s.placing(game.bindings()).unwrap().1, mw_play::Hand::Main);
+}
+
+#[test]
 fn creative_breaks_instantly_without_drops_and_a_sword_does_not_break() {
     let (items, _) = builtin().unwrap();
     let mut game = VoxelGame::open(None, 2026, cfg()).unwrap();

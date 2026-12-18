@@ -117,11 +117,11 @@ impl GameUi {
         };
         let hud_only = !self.ui.wants_pointer();
         for ev in self.translator.translate(&events, time, typing) {
-            // 没有界面打开时，只认 Esc、E、U，其余输入留给游戏。
+            // 没有界面打开时，只认 Esc、E、U、F，其余输入留给游戏。
             if hud_only
                 && !matches!(
                     ev,
-                    UiEvent::Key(Key::Escape | Key::Inventory | Key::Recipes)
+                    UiEvent::Key(Key::Escape | Key::Inventory | Key::Recipes | Key::SwapHands)
                 )
             {
                 continue;

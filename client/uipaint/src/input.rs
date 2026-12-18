@@ -6,6 +6,7 @@ use mw_ui::{Button, Key, UiEvent};
 pub struct KeyMap {
     pub inventory: K,
     pub recipes: K,
+    pub swap_hands: K,
 }
 
 impl Default for KeyMap {
@@ -13,6 +14,7 @@ impl Default for KeyMap {
         Self {
             inventory: K::E,
             recipes: K::U,
+            swap_hands: K::F,
         }
     }
 }
@@ -145,6 +147,7 @@ impl Translator {
             _ if typing || repeat => return None,
             k if k == self.keys.inventory => Key::Inventory,
             k if k == self.keys.recipes => Key::Recipes,
+            k if k == self.keys.swap_hands => Key::SwapHands,
             k => Key::Number(number(k)?),
         };
         Some(UiEvent::Key(mapped))

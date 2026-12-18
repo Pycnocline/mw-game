@@ -117,7 +117,34 @@ pub struct Survival<'a> {
     pub mode: Mode,
 }
 
+/// 放方块用的是哪只手。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Hand {
+    Main,
+    Off,
+}
+
 impl Survival<'_> {
+    /// 右键放置用的方块和手：主手能放就用主手，否则试副手。
+    pub fn placing(&self, bindings: &Bindings) -> Option<(BlockId, Hand)> {
+        if let Some(b) = self.held_block(bindings) {
+            return Some((b, Hand::Main));
+        }
+        let b = bindings.block_of(self.inv.off_held()?.item)?;
+        Some((b, Hand::Off))
+    }
+
+    /// 放置成功后从放置用的那只手扣一件。创造模式不扣。
+    pub fn consume_from(&mut self, hand: Hand) {
+        match hand {
+            Hand::Main => self.consume_placed(),
+            Hand::Off if self.mode == Mode::Survival => {
+                self.inv.off.take_from(0, 1);
+            }
+            Hand::Off => {}
+        }
+    }
+
     /// 手持格里能放下的方块。
     pub fn held_block(&self, bindings: &Bindings) -> Option<BlockId> {
         bindings.block_of(self.inv.held()?.item)

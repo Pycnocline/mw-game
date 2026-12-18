@@ -14,6 +14,8 @@ pub enum Key {
     Inventory,
     /// 打开或关闭配方查询。
     Recipes,
+    /// 主手和副手互换。
+    SwapHands,
     /// 数字键 1 至 9，对应快捷栏。
     Number(u8),
     Left,

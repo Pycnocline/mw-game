@@ -22,6 +22,8 @@ pub struct PlayerInv {
     pub back: Inventory,
     /// 收纳包里的物品，格数跟随背部槽里的包。
     pub pack: Inventory,
+    /// 副手格：放什么都行，主手没有放置动作时才用它。
+    pub off: Inventory,
 }
 
 impl Default for PlayerInv {
@@ -40,11 +42,23 @@ impl PlayerInv {
             upgrades: Inventory::new(crate::expand::UPGRADE_SLOTS),
             back: Inventory::new(1),
             pack: Inventory::new(0),
+            off: Inventory::new(1),
         }
     }
 
     pub fn held(&self) -> Option<ItemStack> {
         self.inv.get(self.selected)
+    }
+
+    pub fn off_held(&self) -> Option<ItemStack> {
+        self.off.get(0)
+    }
+
+    /// 主手和副手互换。
+    pub fn swap_hands(&mut self) {
+        let (main, off) = (self.inv.get(self.selected), self.off.get(0));
+        self.inv.set(self.selected, off);
+        self.off.set(0, main);
     }
 
     pub fn select(&mut self, slot: usize) {

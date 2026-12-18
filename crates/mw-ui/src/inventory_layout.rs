@@ -75,10 +75,15 @@ pub(crate) fn layout(size: (f32, f32), dim: usize, capacity: usize, pack: usize)
     }
     y += step + 8.0;
     labels.push((sx, y - 2.0, "背部收纳"));
+    labels.push((sx + 3.0 * step, y - 2.0, "副手"));
     y += 16.0;
     slots.push((
         Rect::new(sx, y, SLOT_SIZE, SLOT_SIZE),
         target(Region::Back, 0),
+    ));
+    slots.push((
+        Rect::new(sx + 3.0 * step, y, SLOT_SIZE, SLOT_SIZE),
+        target(Region::Off, 0),
     ));
     y += step + 4.0;
     for (i, r) in grid_rects(sx, y, PACK_COLS, pack_rows)

@@ -165,6 +165,7 @@ impl Ui {
             UiEvent::Key(Key::Inventory) if self.creative => self.open_creative(data.items),
             UiEvent::Key(Key::Inventory) => self.open_inventory(false),
             UiEvent::Key(Key::Recipes) => self.open_recipes(data),
+            UiEvent::Key(Key::SwapHands) => player.swap_hands(),
             UiEvent::Key(Key::Escape) => {
                 self.screen = Screen::Menu(Box::new(Menu::new(self.size, self.settings.clone())));
             }

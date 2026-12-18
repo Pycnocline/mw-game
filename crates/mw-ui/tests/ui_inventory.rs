@@ -142,7 +142,7 @@ fn inventory_layout_is_inside_screen_and_slots_do_not_overlap() {
                 assert!(apart, "格子重叠 {a:?} {b:?}");
             }
         }
-        assert_eq!(rects.len(), 36 + dim * dim + 1 + 5 + 1);
+        assert_eq!(rects.len(), 36 + dim * dim + 1 + 5 + 1 + 1);
     }
 }
 

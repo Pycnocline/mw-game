@@ -71,6 +71,7 @@ impl Containers for Ctx<'_> {
             Region::Grid => Some((&mut self.grid.cells, &mut self.player.cursor)),
             Region::Upgrade => Some((&mut self.player.upgrades, &mut self.player.cursor)),
             Region::Back => Some((&mut self.player.back, &mut self.player.cursor)),
+            Region::Off => Some((&mut self.player.off, &mut self.player.cursor)),
             Region::Pack => Some((&mut self.player.pack, &mut self.player.cursor)),
             _ => None,
         }
@@ -107,10 +108,11 @@ impl Containers for Ctx<'_> {
                 };
                 quick_move_within(reg, &mut self.player.inv, t.index, to);
             }
-            Region::Upgrade | Region::Back | Region::Pack => {
+            Region::Upgrade | Region::Back | Region::Pack | Region::Off => {
                 let inv = match t.region {
                     Region::Upgrade => &mut self.player.upgrades,
                     Region::Back => &mut self.player.back,
+                    Region::Off => &mut self.player.off,
                     _ => &mut self.player.pack,
                 };
                 if let Some(s) = inv.get(t.index) {
@@ -285,6 +287,7 @@ impl InventoryScreen {
             Region::Result => preview,
             Region::Upgrade => player.upgrades.get(t.index),
             Region::Back => player.back.get(t.index),
+            Region::Off => player.off.get(t.index),
             Region::Pack => player.pack.get(t.index),
             Region::Machine => None,
         };

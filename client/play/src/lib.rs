@@ -57,7 +57,7 @@ pub use look_info::LookInfo;
 pub use models::conduit_group;
 pub use mw_vitals::DamageSource;
 pub use pipes::Pipes;
-pub use survival::{Bindings, Mode, Survival};
+pub use survival::{Bindings, Hand, Mode, Survival};
 pub use tanks::{Cell, Tanks, COLUMN_MAX};
 pub use vault::{disk_for, VaultNet};
 pub use vault_api::{VaultFilter, VaultLine};

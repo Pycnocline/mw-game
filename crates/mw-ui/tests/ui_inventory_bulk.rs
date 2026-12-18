@@ -104,3 +104,20 @@ fn spread_and_clear_buttons_rearrange_the_crafting_grid() {
     assert!(s.grid.cells.slots().iter().all(|c| c.is_none()));
     assert_eq!(p.inv.count(w.items.id("log").unwrap()), 9);
 }
+
+#[test]
+fn f_swaps_hands_and_the_offhand_slot_takes_items() {
+    let w = world();
+    let d = Data {
+        items: &w.items,
+        recipes: &w.recipes,
+    };
+    let (mut ui, mut p) = (Ui::new(SIZE, Settings::default()), PlayerInv::new());
+    p.inv.set(0, Some(stack(&w, "log", 3)));
+    ui.event(&UiEvent::Key(mw_ui::Key::SwapHands), &d, &mut p, None);
+    assert_eq!(p.off_held(), Some(stack(&w, "log", 3)));
+    assert!(p.held().is_none());
+    ui.open_inventory(false);
+    click(&mut ui, &d, &mut p, Region::Off, 0, Button::Left, false);
+    assert_eq!(p.cursor.0, Some(stack(&w, "log", 3)), "副手格能点起");
+}

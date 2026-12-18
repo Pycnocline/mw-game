@@ -108,6 +108,9 @@ struct PlayerData {
     /// 被锁定的背包格；旧存档没有这一项。
     #[serde(default)]
     locked: Vec<usize>,
+    /// 副手格；旧存档没有这一项。
+    #[serde(default)]
+    off: Option<InventoryData>,
 }
 
 fn data_of(reg: &ItemRegistry, inv: &Inventory) -> InventoryData {
@@ -128,6 +131,7 @@ pub fn player_to_json(reg: &ItemRegistry, p: &crate::PlayerInv) -> String {
         back: data_of(reg, &p.back),
         pack: data_of(reg, &p.pack),
         locked: p.locked.clone(),
+        off: Some(data_of(reg, &p.off)),
     })
     .expect("玩家物品可序列化")
 }
@@ -155,6 +159,12 @@ pub fn player_from_json(reg: &ItemRegistry, text: &str) -> Result<crate::PlayerI
         .into_iter()
         .filter(|&i| i < p.inv.len())
         .collect();
+    if let Some(off) = &data.off {
+        p.off = inv_of(reg, off)?;
+        if p.off.len() != 1 {
+            return Err(DataError("副手格数量不对".into()));
+        }
+    }
     p.select(data.selected);
     Ok(p)
 }
