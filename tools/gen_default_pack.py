@@ -27,7 +27,8 @@ from pack_terrain import terrain_tiles, water_frames
 
 # Item keys whose icon is a form template tinted with a material ramp.
 COMPOSED_ITEMS = {"copper_dust": ("dust", "copper"), "iron_dust": ("dust", "iron"),
-                  "copper_plate": ("plate", "copper"), "iron_plate": ("plate", "iron")}
+                  "copper_plate": ("plate", "copper"), "iron_plate": ("plate", "iron"),
+                  "iron_rod": ("rod", "iron"), "copper_rod": ("rod", "copper"), "iron_tube": ("tube", "iron")}
 
 
 def generate(out, size=16):

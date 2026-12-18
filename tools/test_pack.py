@@ -170,7 +170,7 @@ class PackTests(unittest.TestCase):
         b = pack_compose.compose(COMMITTED, "ingot", "copper")
         self.assertEqual(a.tobytes(), b.tobytes())
         self.assertNotEqual(a.tobytes(), pack_compose.compose(COMMITTED, "ingot", "tin").tobytes())
-        self.assertEqual(pack_compose.bake(COMMITTED, self.tmp / "baked"), 6 * 10 + 8)
+        self.assertEqual(pack_compose.bake(COMMITTED, self.tmp / "baked"), 7 * 10 + 8)
 
     def test_other_sizes_are_valid_native_where_drawn_and_deterministic(self):
         import pack_compose

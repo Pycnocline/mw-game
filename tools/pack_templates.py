@@ -62,6 +62,19 @@ def rod():
     return img
 
 
+def tube():
+    """A hollow pipe on the diagonal: a lit upper wall, a shaded lower wall and a dark bore at the open end."""
+    img = blank()
+    for i in range(3, 13):
+        put(img, i, 14 - i, 4)
+        put(img, i + 1, 14 - i, 3)
+        put(img, i + 1, 15 - i, 2)
+        put(img, i + 2, 15 - i, 1)
+    for x, y in ((12, 3), (13, 3), (12, 4), (13, 4)):
+        put(img, x, y, 0 if (x, y) != (12, 3) else 4)
+    return img
+
+
 def nugget():
     img = blank()
     for y in range(6, 11):
@@ -87,4 +100,4 @@ def ore_overlay():
 
 def templates():
     return {"ingot": ingot(), "plate": plate(), "dust": dust(), "gear": gear(),
-            "rod": rod(), "nugget": nugget(), "ore_overlay": ore_overlay()}
+            "rod": rod(), "tube": tube(), "nugget": nugget(), "ore_overlay": ore_overlay()}

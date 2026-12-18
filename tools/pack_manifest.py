@@ -118,6 +118,7 @@ FAMILIES = {
     "dust": {"kind": "item", "name": "dust_{material}", "group": "metal", "layers": [{"template": "dust"}]},
     "gear": {"kind": "item", "name": "gear_{material}", "group": "metal", "layers": [{"template": "gear"}]},
     "rod": {"kind": "item", "name": "rod_{material}", "group": "metal", "layers": [{"template": "rod"}]},
+    "tube": {"kind": "item", "name": "tube_{material}", "group": "metal", "layers": [{"template": "tube"}]},
     "nugget": {"kind": "item", "name": "nugget_{material}", "group": "metal", "layers": [{"template": "nugget"}]},
     "ore": {"kind": "block", "name": "ore_overlay_{material}", "group": "ore",
             "layers": [{"texture": "block/stone"}, {"template": "ore_overlay"}]},

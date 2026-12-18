@@ -72,6 +72,16 @@
         }
       ],
       "name": "rod_{material}"
+    },
+    "tube": {
+      "group": "metal",
+      "kind": "item",
+      "layers": [
+        {
+          "template": "tube"
+        }
+      ],
+      "name": "tube_{material}"
     }
   },
   "version": 1
