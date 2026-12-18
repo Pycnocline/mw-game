@@ -2,6 +2,8 @@
 ore roots, specialty plants and utility blocks."""
 from pack_machines import AMBER, STEEL, TEAL, casing
 from pack_decor import decor_tiles
+from pack_fluid_fields import fluid_field_tiles
+from pack_parts import VAULT_LINES
 from pack_tags import tag_tiles
 from pack_solar import solar_tiles
 from pack_strata import strata_tiles
@@ -174,6 +176,9 @@ def tube_tiles(size=16):
             tiles[f"{kind}_t{tier}_arm"] = tube_arm(size, ramp, tier, kind)
     for tier in range(TIERS):
         tiles[f"tube_ring_t{tier}"] = tube_ring(size, tier)
+    for key, (kind, tier) in VAULT_LINES.items():  # storage lines: violet core, same black-steel lattice
+        tiles[key + "_core"] = tube_core(size, RAMPS["violet"], tier, kind)
+        tiles[key + "_arm"] = tube_arm(size, RAMPS["violet"], tier, kind)
     tiles.update(tag_tiles(size))
     tiles.update(solar_tiles(size))
     return tiles
@@ -192,4 +197,5 @@ def extra_tiles():
         tiles[f"ore_root_{i}"] = ore_root(i)
     tiles.update(decor_tiles())
     tiles.update(strata_tiles())
+    tiles.update(fluid_field_tiles())
     return tiles

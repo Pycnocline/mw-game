@@ -740,6 +740,11 @@
       },
       "model": "faces"
     },
+    "base:gas_vent": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "gas_vent"
+    },
     "base:generator": {
       "faces": {
         "down": "generator_top",
@@ -1406,6 +1411,11 @@
       "render": "cutout",
       "texture": "spore_bulb"
     },
+    "base:spring": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "spring"
+    },
     "base:still_t1": {
       "faces": {
         "down": "still_t1_top",
@@ -1623,12 +1633,42 @@
       "arm": "vault_line_light_arm",
       "core": "vault_line_light_core",
       "model": "connector",
+      "parts": {
+        "params": {
+          "bar": 6.5,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "vault_line_light_core",
+          "hi": 11,
+          "hit": 10.0,
+          "lo": 5,
+          "lot": 6.0,
+          "rail": "vault_line_light_arm",
+          "ring": "tube_ring_t1"
+        },
+        "template": "conduit_1"
+      },
       "radius_px": 3
     },
     "base:vault_line_trunk": {
       "arm": "vault_line_trunk_arm",
       "core": "vault_line_trunk_core",
       "model": "connector",
+      "parts": {
+        "params": {
+          "bar": 9,
+          "c0": 6.0,
+          "c1": 10.0,
+          "core": "vault_line_trunk_core",
+          "hi": 12,
+          "hit": 10.0,
+          "lo": 4,
+          "lot": 6.0,
+          "rail": "vault_line_trunk_arm",
+          "ring": "tube_ring_t6"
+        },
+        "template": "conduit_3"
+      },
       "radius_px": 4
     },
     "base:vault_ore_resonite": {

@@ -6,7 +6,9 @@ from PIL import Image
 
 from pack_decor_blocks import decor_blocks
 from pack_gui import gui_manifest
-from pack_parts import MACHINES, conduit_parts, machine_parts, slab_parts, tag_overlay, templates as part_templates
+from pack_fluid_fields import fluid_field_blocks
+from pack_parts import (MACHINES, VAULT_LINES, conduit_parts, machine_parts, slab_parts, tag_overlay,
+                        templates as part_templates, vault_line_parts)
 from pack_tags import tags_json
 from pack_tubes import RADIUS, TIERS
 from pack_vault import vault_blocks
@@ -82,6 +84,9 @@ def blocks():
         b[kind] = dict(b[f"{kind}_t0"])  # untiered names are aliases of tier 0
     b["wire"] = dict(b["cable_t0"])
     b.update(vault_blocks())
+    b.update(fluid_field_blocks())
+    for key in VAULT_LINES:  # storage lines share the conduit geometry; 2D faces remain the fallback
+        b[key]["parts"] = vault_line_parts(key)
     b["solar_panel_t1"] = {"model": "faces", "faces": {
         "up": "solar_panel_t1_top", "down": "solar_panel_t1_side", "side": "solar_panel_t1_side"},
         "parts": slab_parts("solar_panel_t1_top", "solar_panel_t1_side")}

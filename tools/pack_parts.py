@@ -93,17 +93,26 @@ def templates():
     }}
 
 
-def conduit_parts(kind, tier):
+def conduit_parts(kind, tier, name=None):
     """Tiers differ three ways: rail thickness, inner-line size and collar count
     (shape), and the ring texture, tinted by tier with binary notches (readout)."""
     r = RADIUS[kind]
     lo, hi = 8 - r, 8 + r
     th = (1.0, 1.0, 1.5, 1.5, 1.5, 2.0, 2.0, 2.0)[tier]
     w = (1.0, 1.0, 1.0, 1.5, 1.5, 1.5, 2.0, 2.0)[tier]
-    name = f"{kind}_t{tier}"
+    name = name or f"{kind}_t{tier}"
     return {"template": f"conduit_{1 + tier // 3}",
             "params": {"lo": lo, "hi": hi, "lot": lo + th, "hit": hi - th, "c0": 8 - w, "c1": 8 + w, "bar": lo + BAR[tier],
                        "rail": name + "_arm", "core": name + "_core", "ring": f"tube_ring_t{tier}"}}
+
+
+# Storage network lines reuse the conduit look: (shape kind, tier) per block key.
+VAULT_LINES = {"vault_line_light": ("cable", 1), "vault_line_trunk": ("pipe", 6)}
+
+
+def vault_line_parts(key):
+    kind, tier = VAULT_LINES[key]
+    return conduit_parts(kind, tier, name=key)
 
 
 def tag_overlay(kind):
