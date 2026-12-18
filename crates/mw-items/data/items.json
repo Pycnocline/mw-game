@@ -1256,6 +1256,126 @@
    "category": "block",
    "max_stack": 64,
    "color": 3816000
+  },
+  {
+   "key": "cable_t0",
+   "name": "零级电缆",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13201195,
+   "icon": "cable"
+  },
+  {
+   "key": "cable_t1",
+   "name": "一级电缆",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13677711,
+   "icon": "cable"
+  },
+  {
+   "key": "cable_t2",
+   "name": "二级电缆",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13214575,
+   "icon": "cable"
+  },
+  {
+   "key": "cable_t3",
+   "name": "三级电缆",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12160853,
+   "icon": "cable"
+  },
+  {
+   "key": "cable_t4",
+   "name": "四级电缆",
+   "category": "block",
+   "max_stack": 64,
+   "color": 10844738,
+   "icon": "cable"
+  },
+  {
+   "key": "cable_t5",
+   "name": "五级电缆",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9464376,
+   "icon": "cable"
+  },
+  {
+   "key": "cable_t6",
+   "name": "六级电缆",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8149552,
+   "icon": "cable"
+  },
+  {
+   "key": "cable_t7",
+   "name": "七级电缆",
+   "category": "block",
+   "max_stack": 64,
+   "color": 6966056,
+   "icon": "cable"
+  },
+  {
+   "key": "water_pump_t1",
+   "name": "抽水机",
+   "category": "device",
+   "max_stack": 64,
+   "color": 5953736
+  },
+  {
+   "key": "electrolyzer_t1",
+   "name": "电解槽",
+   "category": "device",
+   "max_stack": 64,
+   "color": 5953768
+  },
+  {
+   "key": "still_t1",
+   "name": "小型蒸馏釜",
+   "category": "device",
+   "max_stack": 64,
+   "color": 16757338
+  },
+  {
+   "key": "fractionator_t2",
+   "name": "三层分馏塔",
+   "category": "device",
+   "max_stack": 64,
+   "color": 16757338
+  },
+  {
+   "key": "fractionator_t3",
+   "name": "五层分馏塔",
+   "category": "device",
+   "max_stack": 64,
+   "color": 16757338
+  },
+  {
+   "key": "cooling_rack",
+   "name": "冷却架",
+   "category": "device",
+   "max_stack": 64,
+   "color": 5953768
+  },
+  {
+   "key": "cooler_t2",
+   "name": "冷却器",
+   "category": "device",
+   "max_stack": 64,
+   "color": 8573652
+  },
+  {
+   "key": "smelting_furnace_t1",
+   "name": "冶炼炉",
+   "category": "device",
+   "max_stack": 64,
+   "color": 16751178
   }
  ]
 }

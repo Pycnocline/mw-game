@@ -241,7 +241,7 @@ fn the_assembler_makes_circuits_and_the_machines_that_use_them() {
     let (items, _, blocks, content) = setup();
     let asm = blocks.lookup("base:assembler").unwrap();
     let rs = content.recipes_for(asm);
-    assert_eq!(rs.len(), 6);
+    assert_eq!(rs.len(), 6 + 7 + 7);
     let circuit = items.id("circuit").unwrap();
     let r = rs
         .iter()

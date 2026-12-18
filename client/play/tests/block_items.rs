@@ -5,20 +5,8 @@ use mw_play::VoxelGame;
 use mw_stream::StreamConfig;
 use mw_world::{BlockId, BlockRegistry};
 
-/// 线缆和机器分档变体由工业线程的接线模块负责物品绑定，这里先不查。
-const OWNED_ELSEWHERE: [&str; 11] = [
-    "cable_t",
-    "water_pump",
-    "electrolyzer",
-    "still_t",
-    "fractionator",
-    "cooling_rack",
-    "cooler_t",
-    "smelting_furnace",
-    "base:panel",
-    "gas_vent",
-    "base:spring",
-];
+/// 地貌装饰由世界线程负责物品绑定，这里先不查。
+const OWNED_ELSEWHERE: [&str; 3] = ["base:panel", "gas_vent", "base:spring"];
 
 #[test]
 fn every_breakable_block_drops_an_item() {
