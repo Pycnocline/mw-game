@@ -64,3 +64,17 @@ def tube_core(size, ramp, tier, kind):
     c.pixel(mid - 1, mid - 1, ramp[min(4, bright + 1)])
     c.bloom(0.45, 150)
     return c.image()
+
+
+def tube_ring(size, tier):
+    """Collar ring texture: the tier's rail color with three notches that spell the
+    tier number in binary (bright = 1), so tiers can be counted up close."""
+    c = Canvas(size)
+    name = LOOK[tier][0]
+    ramp = HULL if name is None else RAMPS[name]
+    c.rect(0, 0, 16, 16, ramp[2])
+    c.rect(0, 0, 16, 2, ramp[3])
+    c.rect(0, 14, 16, 16, ramp[1])
+    for bit, x in enumerate((3, 7, 11)):
+        c.rect(x, 6, x + 2, 10, ramp[4] if tier >> bit & 1 else HULL[0])
+    return c.image()

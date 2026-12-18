@@ -5,7 +5,7 @@ from pathlib import Path
 from PIL import Image
 
 from pack_gui import gui_manifest
-from pack_parts import MACHINES, conduit_parts, machine_parts
+from pack_parts import MACHINES, conduit_parts, machine_parts, templates as part_templates
 from pack_tubes import RADIUS, TIERS
 from pack_vault import vault_blocks
 from pack_templates import templates
@@ -138,6 +138,7 @@ def write_manifests(out, advance, size=TILE, tpls=None):
         "license": "Project asset, produced by tools/gen_default_pack.py",
         "description": "Cool slate shadows, warm amber highlights."})
     dump(out / "blocks.json", {"blocks": blocks()})
+    dump(out / "models" / "templates.json", part_templates())
     dump(out / "environment.json", environment())
     dump(out / "gui.json", gui_manifest(k))
     dump(out / "font" / "default.json", {

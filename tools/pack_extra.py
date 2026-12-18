@@ -1,7 +1,7 @@
 """Tiles for the remaining registered blocks: bedrock, red sand, extra ores,
 ore roots, specialty plants and utility blocks."""
 from pack_machines import AMBER, STEEL, TEAL, casing
-from pack_tubes import TIERS, tube_arm, tube_core
+from pack_tubes import TIERS, tube_arm, tube_core, tube_ring
 from pack_palette import RAMPS, TILE, fbm, h, new_tile, noise_tile, pick
 from pack_terrain import ORES, ore, stone
 
@@ -168,6 +168,8 @@ def tube_tiles(size=16):
         for tier in range(TIERS):
             tiles[f"{kind}_t{tier}_core"] = tube_core(size, ramp, tier, kind)
             tiles[f"{kind}_t{tier}_arm"] = tube_arm(size, ramp, tier, kind)
+    for tier in range(TIERS):
+        tiles[f"tube_ring_t{tier}"] = tube_ring(size, tier)
     return tiles
 
 

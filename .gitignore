@@ -3,3 +3,6 @@
 /client/target/
 /client/package/
 /client/MW.app/
+
+__pycache__/
+*.pyc

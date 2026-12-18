@@ -1,53 +1,90 @@
-"""Three-dimensional part lists for cables, pipes and machines.
+"""Template-driven 3D parts for cables, pipes and machines.
 
-A part list is data only: boxes in 1/16 block units (scaled by the tile size at
-load time), each naming the textures of its faces. Conduit arms are authored along
-+X and rotated by the renderer; machines are authored facing north. Importing
-nothing keeps this module free to replace without touching drawing code."""
+Geometry is written once per template in `models/templates.json`; a block only
+names a template and its parameters, so thousands of tiers cost one table row
+each. Boxes are in 1/16 block units (scaled by the tile size at load time).
+Conduit arms are authored along +X and rotated by the renderer; machines face
+north. A value is a literal, {"param": p}, or {"param": p, "add": n}.
+Importing nothing keeps this module replaceable without touching drawing code."""
 
-CORE_LIMIT, ARM_LIMIT, MACHINE_LIMIT = 8, 8, 32
 RADIUS = {"cable": 3, "pipe": 4, "fluid_pipe": 4}
 MACHINES = ("generator", "press", "assembler", "warehouse", "crusher", "battery")
+BAR = (1, 1.5, 2, 3, 3.5, 4.5, 5, 6)  # gauge length by tier; every coordinate is a multiple of 0.5
+CONDUIT_PARAMS = ["lo", "hi", "lot", "hit", "c0", "c1", "bar", "rail", "core", "ring"]
+
+
+def p(name, add=None):
+    return {"param": name} if add is None else {"param": name, "add": add}
 
 
 def box(lo, hi, faces):
-    """One axis-aligned box. `faces` is a texture name (all faces) or a face table."""
-    return {"from": list(lo), "to": list(hi), "faces": {"all": faces} if isinstance(faces, str) else faces}
+    """`faces` is one texture (a name or a param ref) for all faces, or a face table."""
+    table = faces if isinstance(faces, dict) and "param" not in faces else {"all": faces}
+    return {"from": list(lo), "to": list(hi), "faces": table}
 
 
-def conduit_parts(kind, tier):
-    """A core cube; four corner rails and a glowing inner line along the arm; and
-    one or two collar rings by tier, so tiers read in silhouette."""
-    r = RADIUS[kind]
-    lo, hi = 8 - r, 8 + r
-    name = f"{kind}_t{tier}"
-    rail, core = name + "_arm", name + "_core"
-    t = 1.5  # rail thickness
-    core_boxes = [box((lo, lo, lo), (hi, hi, hi), core)]
-    arm = [box((hi, y, z), (16, y + t, z + t), rail)
-           for y in (lo, hi - t) for z in (lo, hi - t)]
-    arm.append(box((hi, 7, 7), (16, 9, 9), core))
-    for i in range(1 + tier // 4):  # collar rings: wider than the rails, thin along the arm
-        x = hi + 1 + 2 * i
-        arm.append(box((x, lo - 0.5, lo - 0.5), (x + 1, hi + 0.5, hi + 0.5), rail))
+def _conduit(collars):
+    """Core cube; four corner rails and a glowing inner line along the arm; then
+    `collars` thin rings wider than the rails. Params: lo, hi (cube extent), lot,
+    hit (inner edges of the rails, so thickness varies by tier), c0, c1 (inner
+    line extent), bar (end of the tier gauge on top of the core), rail, core, ring
+    (texture names). The core also wears eight corner caps in the ring texture and
+    a gauge bar whose length grows with the tier, so a tier reads on a straight run."""
+    lo, hi, lot, hit = p("lo"), p("hi"), p("lot"), p("hit")
+    arm = [box((hi, y, z), (16, ya, za), p("rail"))
+           for y, ya in ((lo, lot), (hit, hi)) for z, za in ((lo, lot), (hit, hi))]
+    arm.append(box((hi, p("c0"), p("c0")), (16, p("c1"), p("c1")), p("core")))
+    for i in range(collars):
+        x = 0.5 + 1.5 * i
+        arm.append(box((p("hi", x), p("lo", -0.5), p("lo", -0.5)), (p("hi", x + 0.5), p("hi", 0.5), p("hi", 0.5)), p("ring")))
+    core_boxes = [box((lo, lo, lo), (hi, hi, hi), p("core"))]
+    for x0, x1 in ((p("lo", -0.5), p("lo", 1)), (p("hi", -1), p("hi", 0.5))):
+        for y0, y1 in ((p("lo", -0.5), p("lo", 1)), (p("hi", -1), p("hi", 0.5))):
+            for z0, z1 in ((p("lo", -0.5), p("lo", 1)), (p("hi", -1), p("hi", 0.5))):
+                core_boxes.append(box((x0, y0, z0), (x1, y1, z1), p("ring")))
+    core_boxes.append(box((lo, p("hi", 0.5), 7), (p("bar"), p("hi", 1.5), 9), p("ring")))
     return {"core": core_boxes, "arm": arm}
 
 
-def machine_parts(name):
-    """Plinth, body, lid, side vents, a recessed front panel and corner posts."""
-    side, top, front = name + "_side", name + "_top", name + "_front"
-    body = {"side": side, "up": top, "down": top, "front": front}
+def _machine():
+    """Plinth, body, lid, lid cap, front panel, corner posts and side vents.
+    Params: side, top, front (texture names)."""
+    side, top, front = p("side"), p("top"), p("front")
     boxes = [
         box((0, 0, 0), (16, 2, 16), {"all": side, "up": top}),
-        box((1, 2, 1), (15, 13, 15), body),
+        box((1, 2, 1), (15, 13, 15), {"side": side, "up": top, "down": top, "front": front}),
         box((0, 13, 0), (16, 15, 16), {"all": side, "up": top}),
         box((2, 15, 2), (14, 16, 14), top),
         box((3, 4, 0.5), (13, 11, 1), {"all": side, "north": front}),
     ]
-    for x in (0, 15):  # corner posts
+    for x in (0, 15):
         for z in (0, 15):
             boxes.append(box((x, 2, z), (x + 1, 13, z + 1), side))
-    for y in (4, 6, 8):  # side vents on both flanks
+    for y in (4, 6, 8):
         boxes.append(box((0.5, y, 4), (1, y + 1, 12), side))
         boxes.append(box((15, y, 4), (15.5, y + 1, 12), side))
     return {"boxes": boxes}
+
+
+def templates():
+    return {"format": 1, "templates": {
+        **{f"conduit_{n}": {"params": CONDUIT_PARAMS, **_conduit(n)} for n in (1, 2, 3)},
+        "machine": {"params": ["side", "top", "front"], **_machine()},
+    }}
+
+
+def conduit_parts(kind, tier):
+    """Tiers differ three ways: rail thickness, inner-line size and collar count
+    (shape), and the ring texture, tinted by tier with binary notches (readout)."""
+    r = RADIUS[kind]
+    lo, hi = 8 - r, 8 + r
+    th = (1.0, 1.0, 1.5, 1.5, 1.5, 2.0, 2.0, 2.0)[tier]
+    w = (1.0, 1.0, 1.0, 1.5, 1.5, 1.5, 2.0, 2.0)[tier]
+    name = f"{kind}_t{tier}"
+    return {"template": f"conduit_{1 + tier // 3}",
+            "params": {"lo": lo, "hi": hi, "lot": lo + th, "hit": hi - th, "c0": 8 - w, "c1": 8 + w, "bar": lo + BAR[tier],
+                       "rail": name + "_arm", "core": name + "_core", "ring": f"tube_ring_t{tier}"}}
+
+
+def machine_parts(name):
+    return {"template": "machine", "params": {"side": name + "_side", "top": name + "_top", "front": name + "_front"}}
