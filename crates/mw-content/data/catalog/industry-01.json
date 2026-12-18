@@ -263,7 +263,10 @@
       "tier": "t0",
       "role": "无需供电，每块热锭冷却 60 秒，首件路线",
       "origin": "structures",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:cooling_rack"
+      ]
     },
     {
       "file": "content",
@@ -280,7 +283,10 @@
       "tier": "t2–t4",
       "role": "每块热锭 5 秒、耗 30 毫升冷却液，产出温水",
       "origin": "structures",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:cooler_t2"
+      ]
     },
     {
       "file": "content",
