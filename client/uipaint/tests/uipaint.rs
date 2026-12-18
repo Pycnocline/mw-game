@@ -57,7 +57,7 @@ fn pointer_events_scale_to_ui_units_and_shift_is_kept() {
 fn second_quick_click_becomes_double_click_only_when_close_in_time_and_place() {
     let mut t = Translator::new(1.0);
     let p = Pos2::new(10.0, 10.0);
-    let has_double = |v: &[UiEvent]| v.contains(&UiEvent::DoubleClick);
+    let has_double = |v: &[UiEvent]| v.iter().any(|e| matches!(e, UiEvent::DoubleClick { .. }));
     assert!(!has_double(&t.translate(
         &[press(p, true, false)],
         1.0,

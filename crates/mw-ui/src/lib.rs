@@ -3,6 +3,7 @@
 
 pub mod action;
 pub mod draw;
+mod grid_buttons;
 pub mod hud;
 pub mod input;
 mod inventory_layout;

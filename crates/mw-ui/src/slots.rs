@@ -111,7 +111,14 @@ impl SlotPanel {
                     out.push(SlotEvent::Changed);
                 }
             }
-            UiEvent::DoubleClick => {
+            UiEvent::DoubleClick { shift: true } => {
+                self.drag = None;
+                if let Some(t) = self.hit().filter(|t| t.region != Region::Result) {
+                    self.move_all_same(reg, ctx, t);
+                    out.push(SlotEvent::Changed);
+                }
+            }
+            UiEvent::DoubleClick { shift: false } => {
                 self.drag = None;
                 if let Some(t) = self.hit().filter(|t| t.region != Region::Result) {
                     if let Some((inv, cur)) = ctx.parts(t.region) {
@@ -138,6 +145,32 @@ impl SlotPanel {
             _ => {}
         }
         out
+    }
+
+    /// Shift+双击：把同一区域里与被点格相同的物品全部快速转移。
+    fn move_all_same(&self, reg: &ItemRegistry, ctx: &mut dyn Containers, t: Target) {
+        let Some(item) = ctx
+            .parts(t.region)
+            .and_then(|(inv, _)| inv.get(t.index))
+            .map(|s| s.item)
+        else {
+            return;
+        };
+        let same: Vec<Target> = self
+            .slots
+            .iter()
+            .map(|&(_, s)| s)
+            .filter(|s| s.region == t.region)
+            .filter(|s| {
+                ctx.parts(s.region)
+                    .and_then(|(inv, _)| inv.get(s.index))
+                    .is_some_and(|x| x.item == item)
+            })
+            .collect();
+        for s in same {
+            ctx.quick_move(reg, s);
+        }
+        ctx.changed();
     }
 
     fn press(

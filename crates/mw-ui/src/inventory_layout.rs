@@ -14,6 +14,9 @@ pub(crate) struct Layout {
     pub slots: Vec<(Rect, Target)>,
     pub arrow: (f32, f32),
     pub labels: Vec<(f32, f32, &'static str)>,
+    /// 合成格左侧的“平分”和“清空”按钮。
+    pub spread: Rect,
+    pub clear: Rect,
 }
 
 pub(crate) const PACK_COLS: usize = 6;
@@ -54,6 +57,9 @@ pub(crate) fn layout(size: (f32, f32), dim: usize, capacity: usize, pack: usize)
     {
         slots.push((r, target(Region::Grid, i)));
     }
+    let bw = 2.0 * step - 6.0;
+    let spread = Rect::new(x, craft_y, bw, 20.0);
+    let clear = Rect::new(x, craft_y + 24.0, bw, 20.0);
     let result_x = craft_x + dim as f32 * step + 2.0 * step;
     let result_y = craft_y + (dim as f32 * step - SLOT_SIZE) / 2.0;
     slots.push((
@@ -88,6 +94,8 @@ pub(crate) fn layout(size: (f32, f32), dim: usize, capacity: usize, pack: usize)
         slots,
         arrow: (result_x - step * 1.5, craft_y + step * 0.5 + 4.0),
         labels,
+        spread,
+        clear,
     }
 }
 

@@ -85,7 +85,9 @@ impl Translator {
                     if !*pressed {
                         out.push(UiEvent::Release { button: b });
                     } else if self.is_double(b, time, *pos) {
-                        out.push(UiEvent::DoubleClick);
+                        out.push(UiEvent::DoubleClick {
+                            shift: modifiers.shift,
+                        });
                     } else {
                         out.push(UiEvent::Press {
                             button: b,

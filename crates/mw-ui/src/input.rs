@@ -27,10 +27,21 @@ pub enum Key {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum UiEvent {
-    Move { x: f32, y: f32 },
-    Press { button: Button, shift: bool },
-    Release { button: Button },
-    DoubleClick,
+    Move {
+        x: f32,
+        y: f32,
+    },
+    Press {
+        button: Button,
+        shift: bool,
+    },
+    Release {
+        button: Button,
+    },
+    /// 左键双击；`shift` 为真时把同类物品全部转移。
+    DoubleClick {
+        shift: bool,
+    },
     Scroll(i32),
     Key(Key),
     Char(char),

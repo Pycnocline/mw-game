@@ -42,6 +42,35 @@ impl Grid {
         Some((x1 - x0 + 1, y1 - y0 + 1, out))
     }
 
+    /// 把格子里同一种物品平均分到所有已有物品的格子里，余数给靠前的格子。
+    /// 摆了不同物品、或不足两格时不动。
+    pub fn spread(&mut self) {
+        let cells: Vec<usize> = (0..self.cells.len())
+            .filter(|&i| self.cells.get(i).is_some())
+            .collect();
+        let Some(first) = cells.first().and_then(|&i| self.cells.get(i)) else {
+            return;
+        };
+        let same = cells
+            .iter()
+            .all(|&i| self.cells.get(i).is_some_and(|s| s.item == first.item));
+        if cells.len() < 2 || !same {
+            return;
+        }
+        let total: u32 = cells
+            .iter()
+            .filter_map(|&i| self.cells.get(i))
+            .map(|s| s.count)
+            .sum();
+        let n = cells.len() as u32;
+        for (k, &i) in cells.iter().enumerate() {
+            if let Some(mut s) = self.cells.get(i) {
+                s.count = total / n + u32::from((k as u32) < total % n);
+                self.cells.set(i, Some(s));
+            }
+        }
+    }
+
     /// 当前摆放能做出什么。同时匹配时取注册顺序靠前的配方。
     pub fn find<'a>(&self, recipes: &'a RecipeRegistry) -> Option<&'a Recipe> {
         let (w, h, cells) = self.trimmed()?;
