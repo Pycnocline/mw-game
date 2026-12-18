@@ -6,7 +6,7 @@ use mw_graphics::Renderer;
 use mw_play::VoxelGame;
 use mw_player::{FrameInput, MoveInput};
 use mw_scene::scene::Frame;
-use mw_stream::StreamConfig;
+use mw_stream::{LodRing, StreamConfig};
 use std::{collections::HashSet, sync::Arc, time::Instant};
 use winit::{
     application::ApplicationHandler,
@@ -46,7 +46,7 @@ impl Play {
             .with_min_inner_size(LogicalSize::new(960., 600.));
         let window = Arc::new(events.create_window(attrs).map_err(|e| e.to_string())?);
         let mut gpu = Renderer::window(window.clone(), window.inner_size().into(), compat)?;
-        let game = VoxelGame::new(seed(), StreamConfig::default())?;
+        let game = VoxelGame::new(seed(), far_view())?;
         for line in view::enable(&mut gpu, &game.tile_blocks(), high)? {
             eprintln!("{line}");
         }
@@ -218,6 +218,15 @@ impl Play {
                 self.slot = DIGITS.iter().position(|d| *d == k).or(self.slot);
             }
         }
+    }
+}
+
+/// 流式加载范围：近处细网格，远处按距离合并成粗网格，视距比细网格单独能撑的更远。
+fn far_view() -> StreamConfig {
+    StreamConfig {
+        radius_h: 14,
+        lod: vec![LodRing { from: 7, step: 2 }, LodRing { from: 10, step: 4 }],
+        ..StreamConfig::default()
     }
 }
 

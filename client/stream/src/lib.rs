@@ -6,11 +6,14 @@
 //! - 输出：[`StreamUpdate`] 里的 `meshes` 交给渲染器上传，`removed` 让渲染器释放；
 //! - 编辑：通过 [`ChunkStreamer::world_mut`] 改方块，下一次 `update` 自动重建相关网格。
 
+mod config;
 mod convert;
+mod lod;
 mod pool;
 mod snapshot;
 mod streamer;
 
+pub use lod::LodRing;
 pub use streamer::{
     ChunkStreamer, SlotMap, StreamConfig, StreamStats, StreamTimings, StreamUpdate,
 };

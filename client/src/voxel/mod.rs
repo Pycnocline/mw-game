@@ -9,6 +9,7 @@ pub mod light;
 pub mod mesh;
 pub mod resource;
 pub mod shadow;
+pub mod skirt;
 pub mod sky;
 pub mod slots;
 pub mod vertex;

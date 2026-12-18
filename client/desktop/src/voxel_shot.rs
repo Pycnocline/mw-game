@@ -5,7 +5,7 @@ use mw_graphics::Renderer;
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_scene::scene::Frame;
-use mw_stream::StreamConfig;
+use mw_stream::{LodRing, StreamConfig};
 use std::{
     path::Path,
     time::{Duration, Instant},
@@ -14,8 +14,9 @@ use std::{
 pub fn run(path: &Path, compat: bool, high: bool, time_of_day: f32) -> Result<(), String> {
     let mut gpu = Renderer::offscreen([1600, 1000], compat)?;
     let cfg = StreamConfig {
-        radius_h: 5,
+        radius_h: 9,
         radius_v: 3,
+        lod: vec![LodRing { from: 4, step: 2 }, LodRing { from: 6, step: 4 }],
         ..StreamConfig::default()
     };
     let mut game = VoxelGame::new(2026, cfg)?;
