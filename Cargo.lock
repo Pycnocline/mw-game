@@ -56,6 +56,7 @@ dependencies = [
 name = "mw-logistics"
 version = "0.2.0"
 dependencies = [
+ "mw-power",
  "mw-world",
 ]
 

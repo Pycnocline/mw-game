@@ -22,7 +22,7 @@ PACKAGES = {
     "mw-power": ("crates/mw-power", set()),
     "mw-machine": ("crates/mw-machine", {"mw-power", "mw-world"}),
     "mw-industry": ("crates/mw-industry", {"mw-core"}),
-    "mw-logistics": ("crates/mw-logistics", {"mw-world"}),
+    "mw-logistics": ("crates/mw-logistics", {"mw-world", "mw-power"}),
     "mw-factory": ("crates/mw-factory", {"mw-core", "serde", "serde_json"}),
     "mw-items": ("crates/mw-items", {"serde", "serde_json"}),
     "mw-ui": ("crates/mw-ui", {"mw-items", "serde", "serde_json"}),
