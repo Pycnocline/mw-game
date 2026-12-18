@@ -109,6 +109,7 @@ python3 -B -m unittest discover -s tools
 | `mw-mod-fluidfield` | `mw-runtime`、`mw-fluidfield` |
 | `mw-mod-drops` | `mw-runtime`、`mw-drops` |
 | `mw-mod-vault` | `mw-runtime`、`mw-vault`、`mw-vault-site`、`mw-world` |
+| `mw-mod-thermal` | `mw-runtime`、`mw-thermal` |
 | `mw-headless` | `mw-runtime`、`mw-mod-power`、`mw-save`、`mw-world` |
 | `mw-network` | 无，使用独立工作区 |
 | `mw-scene` | `mw-factory`、`mw-player`、`mw-world`，位于客户端工作区 |

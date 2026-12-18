@@ -451,6 +451,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-thermal"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-thermal",
+]
+
+[[package]]
 name = "mw-mod-vault"
 version = "0.2.0"
 dependencies = [
