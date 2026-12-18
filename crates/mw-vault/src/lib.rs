@@ -1,0 +1,18 @@
+//! 库网：联网存储的无图形核心。通道分配、存储盘、优先级存取、外部容器、
+//! 隔离口和供电，全部是整数计量，只依赖调用方给的游戏状态，不做任何随机或计时。
+//!
+//! 规则依据 `docs/design/logistics/storage-network.md` 与 `fluid-network.md`。
+
+pub mod channels;
+pub mod federation;
+pub mod media;
+pub mod power;
+mod routing;
+pub mod vault;
+
+/// 资源种类编号。物品和流体各有一套编号，用 [`media::Medium`] 区分。
+pub type Key = u32;
+/// 设备编号。同刻竞争一律按编号升序处理。
+pub type DeviceId = u32;
+/// 方块格坐标。
+pub type Cell = [i32; 3];
