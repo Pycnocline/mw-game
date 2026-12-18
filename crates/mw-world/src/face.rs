@@ -42,7 +42,7 @@ impl Sampler<'_> {
     pub fn face_info(&self, pos: BlockPos, face: Face) -> Option<FaceInfo> {
         let r = self.registry;
         let id = self.block(pos);
-        if !r.is_visible(id) {
+        if !r.is_visible(id) || r.fluid(id).is_some() {
             return None;
         }
         let n = self.block(pos.neighbor(face));

@@ -4,6 +4,7 @@
 use crate::block::BlockRegistry;
 use crate::coords::{ChunkPos, Face, CHUNK_SIZE};
 use crate::face::{emit_quad, FaceInfo, Sampler};
+use crate::fluid_mesh::mesh_fluids;
 use crate::mesh::{ChunkMesh, ChunkMesher};
 use crate::world::BlockAccess;
 
@@ -72,6 +73,7 @@ impl ChunkMesher for GreedyMesher {
                 }
             }
         }
+        mesh_fluids(&s, chunk, &mut out);
         out
     }
 }

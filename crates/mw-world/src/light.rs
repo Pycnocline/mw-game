@@ -59,14 +59,15 @@ impl LightEngine for FloodLight {
     }
 }
 
-/// 传播规则：沿方向走一格后的光照。
-fn spread(level: u8, sky: bool, down: bool) -> u8 {
+/// 传播规则：沿方向走进一格后的光照。`filter` 是目标格的额外衰减（水等）。
+fn spread(level: u8, sky: bool, down: bool, filter: u8) -> u8 {
     if level == 0 {
         0
     } else if sky && down && level == 15 {
-        15
+        // 直射天光竖直向下不衰减，只扣额外的过滤。
+        15 - filter.min(15)
     } else {
-        level - 1
+        level.saturating_sub(1 + filter)
     }
 }
 
@@ -78,16 +79,19 @@ fn relight_region(
 ) -> Vec<ChunkPos> {
     let base_chunk = ChunkPos::new(center.x - 1, center.y - 1, center.z - 1);
     let base = base_chunk.origin();
-    let props: Vec<(bool, u8)> = (0..registry.len() as u16)
+    let props: Vec<(bool, u8, u8)> = (0..registry.len() as u16)
         .map(|i| {
+            let id = BlockId(i);
             (
-                registry.is_opaque(BlockId(i)),
-                registry.emission(BlockId(i)),
+                registry.is_opaque(id),
+                registry.emission(id),
+                registry.light_filter(id),
             )
         })
         .collect();
     let mut opaque = vec![true; N3];
     let mut emit = vec![0u8; N3];
+    let mut filter = vec![0u8; N3];
     let mut loaded = [false; 27];
     for (n, is_loaded) in loaded.iter_mut().enumerate() {
         let cp = ChunkPos::new(
@@ -102,9 +106,10 @@ fn relight_region(
         let (ox, oy, oz) = ((n % 3) * 16, (n / 9) * 16, ((n / 3) % 3) * 16);
         for (p, id) in chunk.iter() {
             let i = idx(ox + p.x as usize, oy + p.y as usize, oz + p.z as usize);
-            let (o, e) = props.get(id.0 as usize).copied().unwrap_or((false, 0));
+            let (o, e, f) = props.get(id.0 as usize).copied().unwrap_or((false, 0, 0));
             opaque[i] = o;
             emit[i] = e;
+            filter[i] = f;
         }
     }
     let mut levels = [vec![0u8; N3], vec![0u8; N3]]; // 0 天光，1 方块光
@@ -117,17 +122,19 @@ fn relight_region(
                 queue.push_back(i);
             }
         }
-        seed_from_outside(world, &opaque, lv, sky, base, &loaded, &mut queue);
-        flood(lv, &opaque, sky, &mut queue);
+        seed_from_outside(world, &opaque, &filter, lv, sky, base, &loaded, &mut queue);
+        flood(lv, &opaque, &filter, sky, &mut queue);
     }
     write_back(world, base_chunk, &loaded, &levels)
 }
 
 /// 已加载区块里与外部相邻的格子从外部取光。外部指范围之外，或范围内尚未加载的区块。
 /// 外部区块已加载时读它保存的光照；未加载时只有上方视为开阔天空。
+#[allow(clippy::too_many_arguments)]
 fn seed_from_outside(
     world: &World,
     opaque: &[bool],
+    filter: &[u8],
     lv: &mut [u8],
     sky: bool,
     base: BlockPos,
@@ -164,7 +171,7 @@ fn seed_from_outside(
                     } else {
                         0
                     };
-                    let v = spread(out, sky, f == Face::PosY);
+                    let v = spread(out, sky, f == Face::PosY, filter[idx(x, y, z)]);
                     let i = idx(x, y, z);
                     if v > lv[i] {
                         lv[i] = v;
@@ -176,7 +183,7 @@ fn seed_from_outside(
     }
 }
 
-fn flood(lv: &mut [u8], opaque: &[bool], sky: bool, queue: &mut VecDeque<usize>) {
+fn flood(lv: &mut [u8], opaque: &[bool], filter: &[u8], sky: bool, queue: &mut VecDeque<usize>) {
     // 六个方向：(坐标轴, 符号)。-Y 是向下。
     const DIRS: [(usize, bool); 6] = [
         (0, true),
@@ -204,7 +211,7 @@ fn flood(lv: &mut [u8], opaque: &[bool], sky: bool, queue: &mut VecDeque<usize>)
             } else {
                 i - STRIDE[axis]
             };
-            let v = spread(level, sky, axis == 1 && !positive);
+            let v = spread(level, sky, axis == 1 && !positive, filter[j]);
             if v > lv[j] && !opaque[j] {
                 lv[j] = v;
                 queue.push_back(j);
