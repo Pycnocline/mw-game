@@ -84,7 +84,9 @@ def water_frames(frames=4):
             for x in range(TILE):
                 wave = vnoise((x + 4 * f) % TILE, y, 91, 8)
                 ripple = vnoise(x, (y + 4 * f) % TILE, 92, 4)
-                img.putpixel((x, f * TILE + y), pick(RAMPS["water"], 0.6 * wave + 0.4 * ripple))
+                r, g, b, _ = pick(RAMPS["water"], 0.6 * wave + 0.4 * ripple)
+                # Real transparency so the translucent pass can blend: brighter ripples are a little more opaque.
+                img.putpixel((x, f * TILE + y), (r, g, b, 150 + int(30 * ripple)))
     return img
 
 

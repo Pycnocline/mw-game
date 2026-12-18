@@ -141,6 +141,13 @@ class PackTests(unittest.TestCase):
             self.assertEqual(a[key].tobytes(), b[key].tobytes())
             self.assertGreater(sum(1 for px in a[key].getdata() if px[3]), 20, key)
 
+    def test_water_is_really_translucent(self):
+        from PIL import Image
+        img = Image.open(COMMITTED / "textures" / "block" / "water.png").convert("RGBA")
+        low, high = img.getchannel("A").getextrema()
+        self.assertGreaterEqual(low, 140)
+        self.assertLessEqual(high, 185)
+
     def test_parts_templates_expand_within_limits_and_tiers_differ(self):
         blocks = json.loads((COMMITTED / "blocks.json").read_text(encoding="utf-8"))["blocks"]
         tpls = json.loads((COMMITTED / "models" / "templates.json").read_text(encoding="utf-8"))["templates"]
