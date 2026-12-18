@@ -3,10 +3,12 @@ use mw_content::Content;
 use mw_items::builtin;
 use mw_world::{BlockDef, BlockRegistry, Registry};
 
-const NAMES: [&str; 3] = [
+const NAMES: [&str; 5] = [
     "base:water_pump_t1",
     "base:electrolyzer_t1",
     "base:still_t1",
+    "base:fractionator_t2",
+    "base:fractionator_t3",
 ];
 
 fn setup() -> (Content, Registry) {
@@ -63,4 +65,26 @@ fn the_small_still_takes_one_cut_and_the_electrolyzer_makes_two_gases() {
     );
     // Power is whole: 80 units over 4 s is 20 units per second.
     assert_eq!(r.modes[0].power, 20);
+}
+
+#[test]
+fn a_three_layer_tower_leaves_residue_that_a_five_layer_tower_splits() {
+    let (c, reg) = setup();
+    let id = |k: &str| c.fluid_id(k).unwrap();
+    let t2 = c.recipes_for(reg.lookup("base:fractionator_t2").unwrap())[0].clone();
+    assert_eq!(
+        t2.fluids.outputs,
+        vec![
+            (id("light_gas"), 100),
+            (id("naphtha"), 300),
+            (id("light_oil"), 250),
+            (id("residue_k3"), 350)
+        ]
+    );
+    let t3 = c.recipes_for(reg.lookup("base:fractionator_t3").unwrap())[0].clone();
+    assert_eq!(t3.fluids.inputs, vec![(id("residue_k3"), 350)]);
+    assert_eq!(
+        t3.fluids.outputs,
+        vec![(id("heavy_oil"), 250), (id("bitumen"), 100)]
+    );
 }

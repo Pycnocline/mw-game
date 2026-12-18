@@ -59,6 +59,40 @@
     2000,
     2000
    ]
+  },
+  {
+   "block": "base:fractionator_t2",
+   "station": "fractionator_t2",
+   "tier": 2,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [
+    8000
+   ],
+   "tanks_out": [
+    4000,
+    4000,
+    4000,
+    4000
+   ]
+  },
+  {
+   "block": "base:fractionator_t3",
+   "station": "fractionator_t3",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [
+    8000
+   ],
+   "tanks_out": [
+    4000,
+    4000
+   ]
   }
  ],
  "fluid_recipes": [
@@ -119,6 +153,58 @@
    ],
    "time_ms": 8000,
    "energy": 160
+  },
+  {
+   "key": "fractionate_3",
+   "station": "fractionator_t2",
+   "inputs": [
+    [
+     "crude_oil",
+     1000
+    ]
+   ],
+   "outputs": [
+    [
+     "light_gas",
+     100
+    ],
+    [
+     "naphtha",
+     300
+    ],
+    [
+     "light_oil",
+     250
+    ],
+    [
+     "residue_k3",
+     350
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 320
+  },
+  {
+   "key": "refine_residue_k3",
+   "station": "fractionator_t3",
+   "inputs": [
+    [
+     "residue_k3",
+     350
+    ]
+   ],
+   "outputs": [
+    [
+     "heavy_oil",
+     250
+    ],
+    [
+     "bitumen",
+     100
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 640
   }
  ]
 }
