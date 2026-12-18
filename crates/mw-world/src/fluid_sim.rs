@@ -67,7 +67,8 @@ impl FluidSim {
         }
     }
 
-    /// 新载入区块里可能流动的流体（紧邻空位的流体格）排入待更新。
+    /// 新载入区块里真正会变化的格子排入待更新：流体格本身，和紧邻它的可替换空位。
+    /// 静止的水体（海面、湖面）不排入，只有被扰动的格才会计算。
     pub fn notify_chunk(
         &mut self,
         world: &World,
@@ -85,16 +86,18 @@ impl FluidSim {
                 continue;
             };
             let pos = origin.offset([lp.x as i32, lp.y as i32, lp.z as i32]);
-            let open = ALL6.iter().any(|&d| {
-                world
-                    .block(pos.offset(d))
-                    .is_some_and(|n| replaceable(registry, n))
-            });
-            if open {
-                let delay = registry
-                    .fluid_kind(info.kind)
-                    .map_or(1, |k| k.tick_interval) as u64;
+            let delay = registry
+                .fluid_kind(info.kind)
+                .map_or(1, |k| k.tick_interval) as u64;
+            if next_state(world, registry, pos).is_some() {
                 self.due.insert((now + delay, pos));
+            }
+            for d in ALL6 {
+                let n = pos.offset(d);
+                let open = world.block(n).is_some_and(|b| replaceable(registry, b));
+                if open && next_state(world, registry, n).is_some() {
+                    self.due.insert((now + delay, n));
+                }
             }
         }
     }

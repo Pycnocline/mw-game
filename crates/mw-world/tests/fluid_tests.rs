@@ -228,17 +228,26 @@ fn queries_report_heights_and_flow() {
 }
 
 #[test]
-fn notify_chunk_starts_only_open_fluid_cells() {
+fn a_still_sea_is_not_queued_but_a_gap_at_its_edge_is() {
     let (s, mut w, mut sim) = (setup(), world(), FluidSim::new());
     let water = s.reg.fluid_block(s.water, 8).unwrap();
+    let stone = s.reg.lookup("base:stone").unwrap();
     for x in 0..16 {
         for z in 0..16 {
-            w.set_block(BlockPos::new(x, 0, z), water);
+            w.set_block(BlockPos::new(x, 2, z), stone);
+            w.set_block(BlockPos::new(x, 3, z), water);
         }
     }
     sim.notify_chunk(&w, &s.reg, ChunkPos::new(0, 0, 0), 0);
-    // 水面一层都紧邻上方空气，被排入；每格各一次。
-    assert_eq!(sim.pending(), 256);
+    // 水面一层都紧邻上方空气，但中间没有一格会变化：只有四周没有岸的一圈会向外流。
+    assert!(sim.pending() <= 64, "pending {}", sim.pending());
     settle(&mut w, &mut sim, &s, usize::MAX);
-    assert_eq!(level(&w, &s, 8, 0, 8), 8);
+    assert_eq!(level(&w, &s, 8, 3, 8), 8);
+    // 水边的空位下面有支撑时会被水填入，载入时就排入。
+    let (mut w, mut sim) = (world(), FluidSim::new());
+    w.set_block(BlockPos::new(5, 3, 5), water);
+    w.set_block(BlockPos::new(5, 2, 5), stone);
+    w.set_block(BlockPos::new(6, 2, 5), stone);
+    sim.notify_chunk(&w, &s.reg, ChunkPos::new(0, 0, 0), 0);
+    assert!(sim.pending() >= 1);
 }
