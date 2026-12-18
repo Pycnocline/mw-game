@@ -2,7 +2,25 @@
 
 use mw_items::{ItemRegistry, ItemStack, PlayerInv, RecipeRegistry};
 use mw_ui::{Data, DrawList, Screen, Settings, Ui, UiAction, UiEvent};
-use mw_uipaint::{paint, FlatIcons, Translator};
+use mw_uipaint::{paint, FlatIcons, IconSource, PackIcons, Translator};
+use std::{env, path::PathBuf};
+
+/// 材质包目录：`MW_PACK` 优先，否则从当前目录和程序所在目录向上找 `assets/packs/default`。
+fn pack_dirs() -> Vec<PathBuf> {
+    if let Some(dir) = env::var_os("MW_PACK") {
+        return vec![PathBuf::from(dir)];
+    }
+    let starts = [env::current_dir().ok(), env::current_exe().ok()];
+    for start in starts.into_iter().flatten() {
+        for dir in start.ancestors() {
+            let pack = dir.join("assets/packs/default");
+            if pack.join("pack.json").is_file() {
+                return vec![pack];
+            }
+        }
+    }
+    Vec::new()
+}
 
 pub struct GameUi {
     items: ItemRegistry,
@@ -10,7 +28,7 @@ pub struct GameUi {
     pub ui: Ui,
     pub player: PlayerInv,
     translator: Translator,
-    icons: FlatIcons,
+    icons: Option<Box<dyn IconSource>>,
     size: (f32, f32),
     /// 截图用：窗口尺寸确定后自动打开背包并把指针放到这里（界面坐标）。
     demo_hover: Option<(f32, f32)>,
@@ -25,7 +43,7 @@ impl GameUi {
             translator: Translator::new(settings.gui_scale),
             ui: Ui::new((0., 0.), settings),
             player: PlayerInv::new(),
-            icons: FlatIcons,
+            icons: None,
             size: (0., 0.),
             demo_hover: None,
         })
@@ -77,6 +95,12 @@ impl GameUi {
         for ev in self.translator.translate(&events, time, typing) {
             actions.extend(self.ui.event(&ev, &data, &mut self.player, None));
         }
+        if self.icons.is_none() {
+            let (icons, problems) = PackIcons::load(ctx, &pack_dirs(), &self.items);
+            problems.iter().for_each(|p| eprintln!("材质包图标：{p}"));
+            self.icons = Some(Box::new(icons));
+        }
+        let icons = self.icons.as_deref().unwrap_or(&FlatIcons);
         let mut list = DrawList::default();
         self.ui.draw(&data, &self.player, None, &mut list);
         let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("mw-ui"));
@@ -85,7 +109,7 @@ impl GameUi {
             &list,
             scale,
             egui::Vec2::ZERO,
-            &self.icons,
+            icons,
         );
         actions
     }

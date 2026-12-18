@@ -50,6 +50,15 @@ pub struct ItemDef {
     /// 界面图标的主色，0xRRGGBB。渲染器没有贴图时用它画色块。
     #[serde(default)]
     pub color: u32,
+    /// 材质包 `textures/item/` 下的贴图名，缺省取物品标识。
+    #[serde(default)]
+    pub icon: Option<String>,
+}
+
+impl ItemDef {
+    pub fn icon_name(&self) -> &str {
+        self.icon.as_deref().unwrap_or(&self.key)
+    }
 }
 
 #[derive(Deserialize)]

@@ -157,3 +157,69 @@ fn inventory_paints_slots_icons_and_text_into_egui_shapes() {
         .count();
     assert_eq!(texts, list.texts().count());
 }
+
+mod pack {
+    use std::path::PathBuf;
+
+    use egui::{Context, LayerId, Pos2, Rect, Shape, Vec2};
+    use mw_items::builtin;
+    use mw_uipaint::{IconSource, PackIcons};
+
+    fn default_pack() -> PathBuf {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assets/packs/default")
+    }
+
+    fn shapes_for(icons: &PackIcons, item: mw_items::ItemId) -> Vec<Shape> {
+        let ctx = Context::default();
+        let out = ctx.run(Default::default(), |ctx| {
+            let painter = ctx.layer_painter(LayerId::background());
+            let rect = Rect::from_min_size(Pos2::ZERO, Vec2::splat(32.0));
+            icons.paint(&painter, rect, item, egui::Color32::RED);
+        });
+        out.shapes.into_iter().map(|s| s.shape).collect()
+    }
+
+    #[test]
+    fn default_pack_icons_load_and_missing_ones_fall_back() {
+        let (items, _) = builtin().unwrap();
+        let ctx = Context::default();
+        let (icons, problems) = PackIcons::load(&ctx, &[default_pack()], &items);
+        assert!(problems.is_empty(), "{problems:?}");
+        assert_eq!(icons.loaded(), 4);
+        let textured = |key: &str| {
+            shapes_for(&icons, items.id(key).unwrap())
+                .iter()
+                .any(|s| matches!(s, Shape::Mesh(_)))
+        };
+        assert!(
+            textured("coal")
+                && textured("gear")
+                && textured("copper_ingot")
+                && textured("iron_ingot")
+        );
+        assert!(!textured("log"), "没有图标的物品用平面图标");
+        assert!(!shapes_for(&icons, items.id("log").unwrap()).is_empty());
+    }
+
+    #[test]
+    fn later_pack_overrides_and_broken_files_fall_back_with_a_report() {
+        let (items, _) = builtin().unwrap();
+        let dir = std::env::temp_dir().join(format!("mw-pack-test-{}", std::process::id()));
+        let tex = dir.join("textures/item");
+        std::fs::create_dir_all(&tex).unwrap();
+        std::fs::write(tex.join("coal.png"), b"not a png").unwrap();
+        std::fs::copy(
+            default_pack().join("textures/item/ingot_iron.png"),
+            tex.join("ingot_copper.png"),
+        )
+        .unwrap();
+        let ctx = Context::default();
+        let (icons, problems) = PackIcons::load(&ctx, &[default_pack(), dir.clone()], &items);
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(problems.len(), 1, "{problems:?}");
+        assert!(problems[0].contains("coal.png"));
+        assert_eq!(icons.loaded(), 4, "损坏的覆盖图标退回前一个包里的同名图标");
+        let (none, _) = PackIcons::load(&ctx, &[], &items);
+        assert_eq!(none.loaded(), 0);
+    }
+}

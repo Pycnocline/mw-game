@@ -1074,6 +1074,7 @@ dependencies = [
  "egui",
  "mw-items",
  "mw-ui",
+ "png",
 ]
 
 [[package]]

@@ -47,7 +47,8 @@
    "name": "煤块",
    "category": "material",
    "max_stack": 64,
-   "color": 2829104
+   "color": 2829104,
+   "icon": "coal"
   },
   {
    "key": "copper_ore",
@@ -68,21 +69,24 @@
    "name": "铜锭",
    "category": "material",
    "max_stack": 64,
-   "color": 14850658
+   "color": 14850658,
+   "icon": "ingot_copper"
   },
   {
    "key": "iron_ingot",
    "name": "铁锭",
    "category": "material",
    "max_stack": 64,
-   "color": 13817564
+   "color": 13817564,
+   "icon": "ingot_iron"
   },
   {
    "key": "gear",
    "name": "齿轮",
    "category": "material",
    "max_stack": 64,
-   "color": 12567756
+   "color": 12567756,
+   "icon": "gear_steel"
   },
   {
    "key": "wire",

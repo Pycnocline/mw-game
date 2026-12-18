@@ -40,7 +40,7 @@ PACKAGES = {
     "mw-graphics": ("client/graphics", {
         "mw-scene", "wgpu", "egui-wgpu", "egui", "bytemuck", "glam", "pollster", "png",
     }),
-    "mw-uipaint": ("client/uipaint", {"mw-ui", "mw-items", "egui"}),
+    "mw-uipaint": ("client/uipaint", {"mw-ui", "mw-items", "egui", "png"}),
     "mw-desktop": ("client/desktop", {
         "mw-scene", "mw-graphics", "mw-uipaint", "mw-ui", "mw-items", "egui", "egui-winit", "winit", "bevy_tasks", "glam", "serde_json",
     }),

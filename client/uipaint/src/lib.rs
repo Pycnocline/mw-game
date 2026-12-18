@@ -2,8 +2,10 @@
 
 mod icons;
 mod input;
+mod pack_icons;
 mod paint;
 
 pub use icons::{FlatIcons, IconSource};
 pub use input::{KeyMap, Translator};
+pub use pack_icons::PackIcons;
 pub use paint::paint;
