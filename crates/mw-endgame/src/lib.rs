@@ -4,6 +4,7 @@
 //! 其他项目模块：库存、供电、结构成形都由调用方（机器层）以本包的公开类型传入，
 //! 本包只回答“能不能开工、缺什么、这一刻产出什么”。规则依据 `docs/design/endgame/`。
 
+pub mod archive;
 pub mod catalyst;
 pub mod resolver;
 pub mod star_core;
