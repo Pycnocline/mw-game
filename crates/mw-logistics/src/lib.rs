@@ -48,6 +48,7 @@ pub mod pump;
 pub mod route;
 pub mod store;
 pub mod tag;
+pub mod tag_look;
 pub mod tag_machine;
 pub mod tier;
 pub mod view;
