@@ -81,6 +81,15 @@ impl GameUi {
     }
 
     /// 界面缩放（窗口太矮时会比设置里的小）。
+    /// 当前界面带搜索框或输入框：字母键作文字输入，窗口层要打开输入法。
+    pub fn typing(&self) -> bool {
+        match &self.ui.screen {
+            Screen::Recipes(_) | Screen::Label(_) | Screen::Vault(_) => true,
+            Screen::Creative(c) => c.typing(),
+            _ => false,
+        }
+    }
+
     pub fn scale(&self) -> f32 {
         self.scale
     }
@@ -137,11 +146,7 @@ impl GameUi {
         }
         let (events, time) = ctx.input(|i| (i.events.clone(), i.time));
         self.ui.set_creative(self.mode == Mode::Creative);
-        let typing = match &self.ui.screen {
-            Screen::Recipes(_) | Screen::Label(_) | Screen::Vault(_) => true,
-            Screen::Creative(c) => c.typing(),
-            _ => false,
-        };
+        let typing = self.typing();
         let binds = &self.ui.settings.keys;
         self.translator.keys = mw_uipaint::KeyMap::from_names(
             binds.key(mw_ui::Action::Inventory),

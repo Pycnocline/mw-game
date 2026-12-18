@@ -112,19 +112,10 @@ impl Bindings {
         self.to_block.get(&item).copied()
     }
 
-    /// 创造模式的初始背包：快捷栏按给定的方块名顺序摆满。
-    pub fn creative_kit(&self, items: &ItemRegistry, blocks: &dyn BlockRegistry) -> PlayerInv {
+    /// 创造模式的初始背包：空的。方块从创造物品栏（按 E）里取，切换模式不会往背包里塞东西。
+    pub fn creative_kit(&self, items: &ItemRegistry, _blocks: &dyn BlockRegistry) -> PlayerInv {
         let mut p = PlayerInv::new();
         p.sync(items);
-        let mut slot = 0;
-        for name in crate::HOTBAR_NAMES {
-            let item = blocks.lookup(name).and_then(|b| self.item_of(b));
-            if let Some(item) = item {
-                p.inv
-                    .set(slot, Some(ItemStack::new(item, items.max_stack(item))));
-                slot += 1;
-            }
-        }
         p
     }
 }

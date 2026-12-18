@@ -125,6 +125,9 @@ impl Translator {
                     }
                 }
                 Event::Text(t) if typing => out.extend(t.chars().map(UiEvent::Char)),
+                Event::Ime(egui::ImeEvent::Commit(t)) if typing => {
+                    out.extend(t.chars().map(UiEvent::Char))
+                }
                 Event::Key {
                     key,
                     pressed: true,

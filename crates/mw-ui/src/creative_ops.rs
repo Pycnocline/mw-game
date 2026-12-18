@@ -82,6 +82,11 @@ impl CreativeScreen {
 
 /// 创造页本体的绘制：搜索框、网格、快捷栏、滚动条、垃圾格和光标。
 impl CreativeScreen {
+    /// 搜索框的位置。
+    pub(crate) fn search_rect(&self, r: Rect) -> Rect {
+        Rect::new(r.x + PAD, r.y + 30.0, r.w - 2.0 * PAD, 22.0)
+    }
+
     pub(crate) fn draw_creative(
         &self,
         reg: &ItemRegistry,
@@ -92,12 +97,15 @@ impl CreativeScreen {
         let (px, py) = self.pointer;
         out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
         panel(out, r, "创造");
-        let search = Rect::new(r.x + PAD, r.y + 30.0, r.w - 2.0 * PAD, 22.0);
+        let search = self.search_rect(r);
         out.fill(search, SLOT);
-        out.frame(search, ACCENT_DIM, 1.0);
+        out.frame(search, if self.focused { ACCENT } else { ACCENT_DIM }, 1.0);
+        // 搜索框始终有焦点：没有文字时给提示，有文字时末尾画光标。
         let (text, color) = match self.query.is_empty() {
-            true => ("输入名称搜索", TEXT_DIM),
-            false => (self.query.as_str(), TEXT),
+            true if self.focused => ("|".to_string(), TEXT),
+            true => ("点击这里输入名称搜索".to_string(), TEXT_DIM),
+            false if self.focused => (format!("{}|", self.query), TEXT),
+            false => (self.query.clone(), TEXT),
         };
         out.text(
             search.x + 6.0,
@@ -161,6 +169,11 @@ impl CreativeScreen {
     }
 
     /// 第 `i` 个标签的位置（创造页状态下）。
+    /// 搜索框的位置，测试和外壳用。
+    pub fn search_box(&self) -> Rect {
+        self.search_rect(self.rect())
+    }
+
     pub fn tab_rect(&self, i: usize) -> Rect {
         self.tab_rects(self.rect())[i]
     }

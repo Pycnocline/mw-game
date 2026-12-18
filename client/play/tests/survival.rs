@@ -90,6 +90,9 @@ fn creative_digs_for_nothing_and_places_for_free() {
     let (items, _) = builtin().unwrap();
     let mut game = VoxelGame::open(None, 2026, cfg()).unwrap();
     let mut inv = game.bindings().creative_kit(&items, game.registry());
+    assert_eq!(total(&inv), 0, "创造背包一开始是空的");
+    inv.inv
+        .set(0, Some(ItemStack::new(items.id("stone").unwrap(), 64)));
     let before = total(&inv);
     assert!(before > 0);
     let mut s = Survival {

@@ -36,6 +36,8 @@ const BAG: usize = TABS.len() - 1;
 pub struct CreativeScreen {
     pub tab: usize,
     pub query: String,
+    /// 搜索框是否在输入：点一下搜索框才进入，点别处退出。
+    pub focused: bool,
     pub(crate) scroll: usize,
     /// 正在拖动滚动条。
     pub(crate) dragging: bool,
@@ -50,6 +52,7 @@ impl CreativeScreen {
         let mut s = Self {
             tab: 0,
             query: String::new(),
+            focused: false,
             scroll: 0,
             dragging: false,
             results: Vec::new(),
@@ -147,15 +150,21 @@ impl CreativeScreen {
         let panel = self.rect();
         let rows = self.results.len().div_ceil(COLS).saturating_sub(ROWS);
         match *ev {
+            // 输入时 Esc 先清空文字，再按一次退出输入，没在输入时才关闭界面。
+            UiEvent::Key(Key::Escape) if self.focused && !self.query.is_empty() => {
+                self.query.clear();
+                self.requery(reg);
+            }
+            UiEvent::Key(Key::Escape) if self.focused => self.focused = false,
             UiEvent::Key(Key::Escape | Key::Inventory) => {
                 player.cursor.0 = None;
                 return vec![UiAction::Closed];
             }
-            UiEvent::Char(c) if !c.is_control() => {
+            UiEvent::Char(c) if self.focused && !c.is_control() => {
                 self.query.push(c);
                 self.requery(reg);
             }
-            UiEvent::Key(Key::Backspace) => {
+            UiEvent::Key(Key::Backspace) if self.focused => {
                 self.query.pop();
                 self.requery(reg);
             }
@@ -177,7 +186,7 @@ impl CreativeScreen {
 
     /// 搜索框开着：字母键作为文字输入，不触发其他快捷键。
     pub fn typing(&self) -> bool {
-        self.tab != BAG
+        self.tab != BAG && self.focused
     }
 
     fn item_at(&self, panel: Rect) -> Option<ItemId> {
@@ -209,6 +218,9 @@ impl CreativeScreen {
         p: &mut PlayerInv,
     ) {
         let (x, y) = self.pointer;
+        if b == Button::Left {
+            self.focused = self.search_rect(panel).contains(x, y);
+        }
         if let Some(item) = self.item_at(panel) {
             match (b, shift) {
                 (Button::Left, true) => {

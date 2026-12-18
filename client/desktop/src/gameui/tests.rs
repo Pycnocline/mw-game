@@ -112,7 +112,7 @@ fn modes_keep_separate_inventories_and_round_trip_through_the_save() {
     ui.player.give(&ui.items, ItemStack::new(coal, 5));
     assert_eq!(ui.toggle_mode(), Ok(Mode::Creative));
     assert_eq!(ui.player.inv.count(coal), 0, "创造背包里没有生存的煤");
-    assert!(ui.player.held().is_some(), "创造快捷栏摆着方块");
+    assert!(ui.player.held().is_none(), "切换模式不往创造背包里塞东西");
     let text = ui.snapshot();
     assert_eq!(ui.toggle_mode(), Ok(Mode::Survival));
     assert_eq!(ui.player.inv.count(coal), 5);

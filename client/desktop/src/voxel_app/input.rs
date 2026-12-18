@@ -164,7 +164,7 @@ impl Play {
                 self.grab(true);
             }
         }
-        let ime = self.overlay.chat.is_open();
+        let ime = self.overlay.chat.is_open() || self.vui.ui.typing();
         if ime != self.ime {
             self.ime = ime;
             self.window.set_ime_allowed(ime);

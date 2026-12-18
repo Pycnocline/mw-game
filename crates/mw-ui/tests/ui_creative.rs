@@ -45,6 +45,9 @@ fn tabs_filter_by_category_and_search_narrows() {
     assert!(shown
         .iter()
         .all(|&i| w.items.get(i).category == Category::Device));
+    let search = screen(&mut ui).search_box();
+    goto(&mut ui, &d, &mut p, search);
+    press(&mut ui, &d, &mut p, Button::Left, false);
     for c in "发电".chars() {
         ui.event(&UiEvent::Char(c), &d, &mut p, None);
     }
@@ -159,4 +162,39 @@ fn the_trash_does_not_cover_the_hotbar_and_the_scrollbar_drags() {
     // 滚轮也能滚回去。
     ui.event(&UiEvent::Scroll(-100), &d, &mut p, None);
     assert_eq!(screen(&mut ui).scrolled(), 0);
+}
+
+#[test]
+fn the_search_box_needs_a_click_to_type_and_esc_steps_back() {
+    use mw_ui::{Key, UiAction};
+    let w = world();
+    let d = Data {
+        items: &w.items,
+        recipes: &w.recipes,
+    };
+    let (mut ui, mut p) = open(&w);
+    // 没点搜索框：不在输入，字母键留给快捷键。
+    assert!(!screen(&mut ui).typing());
+    let all = screen(&mut ui).shown().len();
+    ui.event(&UiEvent::Char('煤'), &d, &mut p, None);
+    assert!(screen(&mut ui).query.is_empty(), "没聚焦时文字不进搜索框");
+    // 点一下搜索框才进入输入。
+    let search = screen(&mut ui).search_box();
+    goto(&mut ui, &d, &mut p, search);
+    press(&mut ui, &d, &mut p, Button::Left, false);
+    assert!(screen(&mut ui).typing());
+    ui.event(&UiEvent::Char('煤'), &d, &mut p, None);
+    assert_eq!(screen(&mut ui).query, "煤");
+    assert!(screen(&mut ui).shown().len() < all);
+    // Esc：先清空，再退出输入，最后才关闭界面。
+    assert!(ui
+        .event(&UiEvent::Key(Key::Escape), &d, &mut p, None)
+        .is_empty());
+    assert!(screen(&mut ui).query.is_empty() && screen(&mut ui).typing());
+    assert!(ui
+        .event(&UiEvent::Key(Key::Escape), &d, &mut p, None)
+        .is_empty());
+    assert!(!screen(&mut ui).typing());
+    let a = ui.event(&UiEvent::Key(Key::Escape), &d, &mut p, None);
+    assert!(a.contains(&UiAction::Closed));
 }

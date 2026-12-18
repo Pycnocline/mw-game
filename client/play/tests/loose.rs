@@ -145,3 +145,28 @@ fn drops_on_the_ground_survive_a_save() {
     assert_eq!(got, vec![(dirt.0, 7)]);
     let _ = std::fs::remove_dir_all(&d);
 }
+
+#[test]
+fn bare_hand_digging_in_survival_yields_an_item_that_is_picked_up() {
+    let (items, _) = builtin().unwrap();
+    let mut game = VoxelGame::open(None, 2026, cfg()).unwrap();
+    let mut inv = PlayerInv::new();
+    inv.sync(&items);
+    let mut s = Survival {
+        inv: &mut inv,
+        items: &items,
+        mode: Mode::Survival,
+    };
+    settle(&mut game, &mut s);
+    dig_down(&mut game, &mut s, 6.0);
+    let on_ground: u32 = game.loose_items().map(|d| d.count).sum();
+    assert!(
+        total(s.inv) + on_ground >= 1,
+        "挖了方块却既没进背包也没落在地上"
+    );
+    // 再等一会儿，落在脚边的被吸进背包。
+    for _ in 0..200 {
+        game.frame_with(&FrameInput::default(), 0.016, &mut s);
+    }
+    assert!(total(s.inv) >= 1, "站在掉落物旁边应当拾取");
+}

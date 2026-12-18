@@ -41,7 +41,7 @@ impl VoxelGame {
         let item = self.bindings().item_of(block);
         let machine = self.industry.with_machine(pos, MachineRows::of);
         let items = self.industry.items();
-        let title = item.map_or_else(|| id.clone(), |i| items.get(i).name.clone());
+        let title = item.map_or_else(|| readable_name(&id), |i| items.get(i).name.clone());
         let mut rows = vec![
             LookLine::detail(mining_line(break_ms)),
             LookLine::detail(flags),
@@ -236,6 +236,22 @@ fn block_text(b: Block, item: &dyn Fn(u32) -> String) -> String {
         Block::MissingFluid(_) => "缺少流体".into(),
         Block::FluidFull(_) => "流体槽满了".into(),
     }
+}
+
+/// 没有物品绑定的方块没有译名：由 id 生成可读名（`base:ruin_door_t1` → `ruin door t1`），
+/// 并把缺译名的 id 记到标准错误，每个 id 只记一次。
+pub(crate) fn readable_name(id: &str) -> String {
+    use std::collections::HashSet;
+    use std::sync::{Mutex, OnceLock};
+    static SEEN: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
+    let first = SEEN
+        .get_or_init(Mutex::default)
+        .lock()
+        .is_ok_and(|mut s| s.insert(id.to_string()));
+    if first {
+        eprintln!("缺少译名：{id}");
+    }
+    id.split(':').next_back().unwrap_or(id).replace('_', " ")
 }
 
 #[cfg(test)]
