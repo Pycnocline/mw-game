@@ -271,6 +271,55 @@
    "category": "block",
    "max_stack": 64,
    "color": 6268997
+  },
+  {
+   "key": "charcoal",
+   "name": "木炭",
+   "category": "material",
+   "max_stack": 64,
+   "color": 3355443
+  },
+  {
+   "key": "copper_dust",
+   "name": "铜粉",
+   "category": "material",
+   "max_stack": 64,
+   "color": 12746563
+  },
+  {
+   "key": "iron_dust",
+   "name": "铁粉",
+   "category": "material",
+   "max_stack": 64,
+   "color": 9144944
+  },
+  {
+   "key": "copper_plate",
+   "name": "铜板",
+   "category": "material",
+   "max_stack": 64,
+   "color": 13395516
+  },
+  {
+   "key": "iron_plate",
+   "name": "铁板",
+   "category": "material",
+   "max_stack": 64,
+   "color": 12632256
+  },
+  {
+   "key": "crusher",
+   "name": "粉碎机",
+   "category": "device",
+   "max_stack": 64,
+   "color": 6579300
+  },
+  {
+   "key": "battery",
+   "name": "储能柜",
+   "category": "device",
+   "max_stack": 64,
+   "color": 5263480
   }
  ]
 }

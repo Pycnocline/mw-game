@@ -1,0 +1,34 @@
+{
+  "cables": [
+    { "block": "base:wire", "tier": 0, "capacity": 20 },
+    { "block": "base:cable", "tier": 1, "capacity": 60 }
+  ],
+  "generators": [
+    {
+      "block": "base:generator",
+      "tier": 1,
+      "width": 1,
+      "max_output": 30,
+      "priority": 3,
+      "fuel": {
+        "tank_units": 38400,
+        "items": { "coal": 600, "charcoal": 480, "log": 180 }
+      }
+    }
+  ],
+  "storages": [
+    {
+      "block": "base:battery",
+      "tier": 1,
+      "width": 1,
+      "capacity_units": 50000,
+      "leak": 0,
+      "charge": "free_only",
+      "priority": 2
+    }
+  ],
+  "machines": [
+    { "block": "base:crusher", "station": "crusher", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64 },
+    { "block": "base:press", "station": "press", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64 }
+  ]
+}

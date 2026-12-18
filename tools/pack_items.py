@@ -103,6 +103,34 @@ def circuit():
     return img
 
 
+def dust(metal):
+    """A small heap of grains."""
+    c = RAMPS[metal]
+    img = new_tile()
+    for y in range(7, 13):
+        for x in range(3 + (12 - y) // 2, 13 - (12 - y) // 2):
+            img.putpixel((x, y), c[4] if (x * 3 + y) % 5 == 0 else c[3] if y < 10 else c[2])
+    for x in range(4, 12):
+        img.putpixel((x, 13), c[0])
+    return img
+
+
+def plate(metal):
+    c = RAMPS[metal]
+    img = new_tile()
+    for y in range(5, 12):
+        for x in range(2, 14):
+            img.putpixel((x, y), c[4] if y == 5 else c[2] if y < 10 else c[1])
+    return img
+
+
+def charcoal():
+    img = lump("coal", ((5, 7), (8, 9), (10, 7)))
+    for p in ((6, 5), (9, 11)):
+        img.putpixel(p, RAMPS["bark"][1])
+    return img
+
+
 def pick(head):
     img, c = new_tile(), RAMPS[head]
     for i in range(2, 14):
@@ -132,6 +160,10 @@ def item_icons(tiles):
         "stick": stick(), "coal": lump("coal", ((6, 6), (9, 8))),
         "copper_ore": ore_lump("copper"), "iron_ore": ore_lump("iron"),
         "copper_ingot": ingot("copper"), "iron_ingot": ingot("iron"),
+        "charcoal": charcoal(), "copper_dust": dust("copper"), "iron_dust": dust("iron"),
+        "copper_plate": plate("copper"), "iron_plate": plate("iron"),
+        "crusher": iso_cube(t["press_top"], t["press_front"], t["press_side"]),
+        "battery": iso_cube(t["tank_top"], t["tank_side"], t["tank_side"]),
         "gear": gear(), "wire": wire(), "circuit": circuit(),
         "wooden_pick": pick("wood"), "copper_pick": pick("copper"), "iron_pick": pick("iron"),
     }

@@ -7,11 +7,7 @@ fn every_name_is_a_pack_block() {
         "/../../assets/packs/default/blocks.json"
     );
     let pack = std::fs::read_to_string(path).unwrap();
-    // The crusher and battery pack entries arrive with the first-tier content
-    // change; drop them from this list once it is merged.
-    let later = ["base:crusher", "base:battery"];
     let missing: Vec<_> = machine_block_names()
-        .filter(|n| !later.contains(&n.as_ref()) && !n.contains("_t"))
         .filter(|n| !pack.contains(&format!("\"{n}\"")))
         .collect();
     assert!(missing.is_empty(), "not in the pack: {missing:?}");

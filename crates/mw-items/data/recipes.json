@@ -477,6 +477,181 @@
     "item": "warehouse",
     "count": 1
    }
+  },
+  {
+   "id": "smelt_copper_dust",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "copper_dust",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "copper_ingot",
+    "count": 1
+   },
+   "time_ms": 3000,
+   "energy": 0
+  },
+  {
+   "id": "smelt_iron_dust",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "iron_dust",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "iron_ingot",
+    "count": 1
+   },
+   "time_ms": 4000,
+   "energy": 0
+  },
+  {
+   "id": "smelt_charcoal",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "log",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "charcoal",
+    "count": 1
+   },
+   "time_ms": 4000,
+   "energy": 0
+  },
+  {
+   "id": "crush_copper_ore",
+   "station": "crusher",
+   "inputs": [
+    {
+     "item": "copper_ore",
+     "count": 2
+    }
+   ],
+   "output": {
+    "item": "copper_dust",
+    "count": 3
+   },
+   "time_ms": 4000,
+   "energy": 80
+  },
+  {
+   "id": "crush_iron_ore",
+   "station": "crusher",
+   "inputs": [
+    {
+     "item": "iron_ore",
+     "count": 2
+    }
+   ],
+   "output": {
+    "item": "iron_dust",
+    "count": 3
+   },
+   "time_ms": 5000,
+   "energy": 100
+  },
+  {
+   "id": "crush_cobble",
+   "station": "crusher",
+   "inputs": [
+    {
+     "item": "cobble",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "sand",
+    "count": 1
+   },
+   "time_ms": 2000,
+   "energy": 40
+  },
+  {
+   "id": "press_copper_plate",
+   "station": "press",
+   "inputs": [
+    {
+     "item": "copper_ingot",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "copper_plate",
+    "count": 1
+   },
+   "time_ms": 2500,
+   "energy": 50
+  },
+  {
+   "id": "press_iron_plate",
+   "station": "press",
+   "inputs": [
+    {
+     "item": "iron_ingot",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "iron_plate",
+    "count": 1
+   },
+   "time_ms": 3000,
+   "energy": 60
+  },
+  {
+   "id": "crusher",
+   "station": "workbench",
+   "shape": [
+    "III",
+    "GFG",
+    "III"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "G": "gear",
+    "F": "furnace"
+   },
+   "output": {
+    "item": "crusher",
+    "count": 1
+   }
+  },
+  {
+   "id": "battery",
+   "station": "workbench",
+   "shape": [
+    "PIP",
+    "ICI",
+    "PIP"
+   ],
+   "key": {
+    "P": "iron_plate",
+    "I": "copper_ingot",
+    "C": "circuit"
+   },
+   "output": {
+    "item": "battery",
+    "count": 1
+   }
+  },
+  {
+   "id": "wire_by_hand",
+   "station": "workbench",
+   "shapeless": [
+    "copper_ingot"
+   ],
+   "output": {
+    "item": "wire",
+    "count": 1
+   }
   }
  ]
 }

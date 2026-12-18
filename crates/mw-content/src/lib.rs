@@ -1,0 +1,9 @@
+//! First-tier content: which blocks are cables, machines, generators and storage,
+//! with their numbers, read from `data/tier1.json`. Machine recipes come from the
+//! shared recipe table (`Process` recipes), so one recipe is written once.
+#![forbid(unsafe_code)]
+
+mod content;
+mod data;
+
+pub use content::{Content, ContentError, TIER1_JSON};
