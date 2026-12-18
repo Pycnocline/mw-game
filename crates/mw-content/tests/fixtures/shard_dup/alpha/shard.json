@@ -1,0 +1,12 @@
+{
+  "group": "alpha",
+  "entries": [
+    {
+      "id": "base:x",
+      "kind": "item",
+      "tier": 0,
+      "provisional": true,
+      "fields": {}
+    }
+  ]
+}

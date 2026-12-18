@@ -1,0 +1,12 @@
+{
+  "group": "beta",
+  "entries": [
+    {
+      "id": "base:x",
+      "kind": "block",
+      "tier": 1,
+      "provisional": false,
+      "fields": {}
+    }
+  ]
+}

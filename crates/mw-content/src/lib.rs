@@ -7,5 +7,7 @@
 pub mod catalog;
 mod content;
 mod data;
+pub mod shard;
 
 pub use content::{Content, ContentError, TIER1_JSON};
+pub use shard::*;

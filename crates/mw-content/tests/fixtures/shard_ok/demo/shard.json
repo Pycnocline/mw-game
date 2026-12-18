@@ -1,0 +1,40 @@
+{
+  "group": "demo",
+  "entries": [
+    {
+      "id": "base:demo_ore",
+      "kind": "block",
+      "tier": 1,
+      "provisional": false,
+      "fields": {
+        "hardness": 3,
+        "drops": [["base:demo_ingot", 1]]
+      }
+    },
+    {
+      "id": "base:demo_ingot",
+      "kind": "item",
+      "tier": 1,
+      "provisional": true,
+      "fields": {
+        "stack": 64
+      }
+    },
+    {
+      "id": "base:demo_gear",
+      "kind": "item",
+      "tier": 1,
+      "provisional": false,
+      "fields": {
+        "recipes": [
+          {
+            "inputs": [["base:demo_ingot", 4]],
+            "outputs": [["base:demo_gear", 1]],
+            "ms": 2000,
+            "machine": "base:press"
+          }
+        ]
+      }
+    }
+  ]
+}
