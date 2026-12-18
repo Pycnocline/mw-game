@@ -20,6 +20,8 @@ from pack_manifest import write_manifests
 from pack_compose import compose
 from pack_palette import TILE, save, upscale
 from pack_templates import templates
+from pack_vault import vault_tiles
+from pack_vault_icons import vault_icons
 from pack_terrain import terrain_tiles, water_frames
 
 
@@ -32,14 +34,15 @@ def generate(out, size=16):
     if size % TILE:
         raise ValueError("size must be a multiple of 16")
     out, k = Path(out), size // TILE
-    legacy = {**terrain_tiles(), **extra_tiles()}
+    legacy = {**terrain_tiles(), **extra_tiles(), **vault_tiles()}
     small_machines = machine_tiles(TILE)  # 16 px copies feed the item icons
     for name, img in legacy.items():
         save(upscale(img, k), out / "textures" / "block" / (name + ".png"))
     for name, img in {**machine_tiles(size), **tube_tiles(size)}.items():
         save(img, out / "textures" / "block" / (name + ".png"))
     save(upscale(water_frames(), k), out / "textures" / "block" / "water.png")
-    for name, img in item_icons({**legacy, **small_machines, **tube_tiles(TILE)}).items():
+    icon_tiles = {**legacy, **small_machines, **tube_tiles(TILE)}
+    for name, img in {**item_icons(icon_tiles), **vault_icons(icon_tiles)}.items():
         save(upscale(img, k), out / "textures" / "item" / (name + ".png"))
     for name, img in gui_tiles().items():
         save(upscale(img, k), out / "textures" / "gui" / (name + ".png"))

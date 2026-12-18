@@ -20,6 +20,10 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "copper_ore",
         "iron_ore",
         "grass",
+        // 库网：矿脉方块只能开采，创造盘只来自创造模式。
+        "vault_ore_resonite",
+        "vault_ore_resonite_charged",
+        "vault_disk_creative",
     ];
     for id in items.ids() {
         let d = items.get(id);

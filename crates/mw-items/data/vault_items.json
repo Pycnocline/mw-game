@@ -1,0 +1,1124 @@
+{
+ "items": [
+  {
+   "key": "vault_resonite",
+   "name": "共振晶",
+   "category": "material",
+   "max_stack": 64,
+   "color": 15260128
+  },
+  {
+   "key": "vault_resonite_charged",
+   "name": "充能共振晶",
+   "category": "material",
+   "max_stack": 64,
+   "color": 8317680
+  },
+  {
+   "key": "vault_prism_crystal",
+   "name": "彩晶",
+   "category": "material",
+   "max_stack": 64,
+   "color": 8573652
+  },
+  {
+   "key": "vault_resonite_dust",
+   "name": "共振晶粉",
+   "category": "material",
+   "max_stack": 64,
+   "color": 15260128
+  },
+  {
+   "key": "vault_prism_dust",
+   "name": "彩晶粉",
+   "category": "material",
+   "max_stack": 64,
+   "color": 8573652
+  },
+  {
+   "key": "vault_resonite_seed",
+   "name": "共振晶种",
+   "category": "material",
+   "max_stack": 64,
+   "color": 15260128
+  },
+  {
+   "key": "vault_resonite_charged_seed",
+   "name": "充能晶种",
+   "category": "material",
+   "max_stack": 64,
+   "color": 8317680
+  },
+  {
+   "key": "vault_prism_seed",
+   "name": "彩晶种",
+   "category": "material",
+   "max_stack": 64,
+   "color": 8573652
+  },
+  {
+   "key": "vault_silicon",
+   "name": "硅板",
+   "category": "material",
+   "max_stack": 64,
+   "color": 13489891
+  },
+  {
+   "key": "vault_stamp_silicon",
+   "name": "硅压模",
+   "category": "material",
+   "max_stack": 16,
+   "color": 13489891
+  },
+  {
+   "key": "vault_stamp_path",
+   "name": "路径压模",
+   "category": "material",
+   "max_stack": 16,
+   "color": 8054938
+  },
+  {
+   "key": "vault_stamp_count",
+   "name": "计数压模",
+   "category": "material",
+   "max_stack": 16,
+   "color": 16102716
+  },
+  {
+   "key": "vault_stamp_orch",
+   "name": "编排压模",
+   "category": "material",
+   "max_stack": 16,
+   "color": 8317680
+  },
+  {
+   "key": "vault_stamp_label",
+   "name": "铭牌压模",
+   "category": "material",
+   "max_stack": 16,
+   "color": 15260128
+  },
+  {
+   "key": "vault_circuit_path",
+   "name": "路径电路板",
+   "category": "material",
+   "max_stack": 64,
+   "color": 8054938
+  },
+  {
+   "key": "vault_circuit_count",
+   "name": "计数电路板",
+   "category": "material",
+   "max_stack": 64,
+   "color": 16102716
+  },
+  {
+   "key": "vault_circuit_orch",
+   "name": "编排电路板",
+   "category": "material",
+   "max_stack": 64,
+   "color": 8317680
+  },
+  {
+   "key": "vault_proc_path",
+   "name": "路径处理器",
+   "category": "material",
+   "max_stack": 64,
+   "color": 8054938
+  },
+  {
+   "key": "vault_proc_count",
+   "name": "计数处理器",
+   "category": "material",
+   "max_stack": 64,
+   "color": 16102716
+  },
+  {
+   "key": "vault_proc_orch",
+   "name": "编排处理器",
+   "category": "material",
+   "max_stack": 64,
+   "color": 8317680
+  },
+  {
+   "key": "vault_core_form",
+   "name": "成型核心",
+   "category": "material",
+   "max_stack": 64,
+   "color": 8054938
+  },
+  {
+   "key": "vault_core_break",
+   "name": "拆解核心",
+   "category": "material",
+   "max_stack": 64,
+   "color": 15489640
+  },
+  {
+   "key": "vault_cell_shell",
+   "name": "存储外壳",
+   "category": "material",
+   "max_stack": 64,
+   "color": 13489891
+  },
+  {
+   "key": "vault_cell_screen",
+   "name": "显示元件",
+   "category": "material",
+   "max_stack": 64,
+   "color": 8573652
+  },
+  {
+   "key": "vault_wireless_rx",
+   "name": "无线接收器",
+   "category": "material",
+   "max_stack": 64,
+   "color": 10915060
+  },
+  {
+   "key": "vault_twin_core",
+   "name": "孪生核",
+   "category": "material",
+   "max_stack": 64,
+   "color": 10915060
+  },
+  {
+   "key": "vault_rcard_blank",
+   "name": "空白工艺卡",
+   "category": "material",
+   "max_stack": 64,
+   "color": 13489891
+  },
+  {
+   "key": "vault_rcard_asm",
+   "name": "装配工艺卡",
+   "category": "material",
+   "max_stack": 1,
+   "color": 8317680
+  },
+  {
+   "key": "vault_rcard_proc",
+   "name": "加工工艺卡",
+   "category": "material",
+   "max_stack": 1,
+   "color": 8054938
+  },
+  {
+   "key": "vault_pass_card",
+   "name": "身份卡",
+   "category": "material",
+   "max_stack": 1,
+   "color": 15489640
+  },
+  {
+   "key": "vault_card_basic",
+   "name": "基础卡",
+   "category": "material",
+   "max_stack": 64,
+   "color": 7896729
+  },
+  {
+   "key": "vault_card_adv",
+   "name": "高级卡",
+   "category": "material",
+   "max_stack": 64,
+   "color": 16102716
+  },
+  {
+   "key": "vault_card_speed",
+   "name": "加速卡",
+   "category": "material",
+   "max_stack": 64,
+   "color": 8317680
+  },
+  {
+   "key": "vault_card_cap",
+   "name": "容量卡",
+   "category": "material",
+   "max_stack": 64,
+   "color": 10915060
+  },
+  {
+   "key": "vault_card_signal",
+   "name": "信号卡",
+   "category": "material",
+   "max_stack": 64,
+   "color": 15489640
+  },
+  {
+   "key": "vault_card_invert",
+   "name": "反相卡",
+   "category": "material",
+   "max_stack": 64,
+   "color": 4013391
+  },
+  {
+   "key": "vault_card_fuzzy",
+   "name": "模糊卡",
+   "category": "material",
+   "max_stack": 64,
+   "color": 8573652
+  },
+  {
+   "key": "vault_card_craft",
+   "name": "制作卡",
+   "category": "material",
+   "max_stack": 64,
+   "color": 8054938
+  },
+  {
+   "key": "vault_card_range",
+   "name": "增程件",
+   "category": "material",
+   "max_stack": 64,
+   "color": 15260128
+  },
+  {
+   "key": "vault_paint_ball",
+   "name": "染色球",
+   "category": "material",
+   "max_stack": 64,
+   "color": 4886461
+  },
+  {
+   "key": "vault_paint_ball_lit",
+   "name": "光色染色球",
+   "category": "material",
+   "max_stack": 64,
+   "color": 16102716
+  },
+  {
+   "key": "vault_matter_ball",
+   "name": "压缩弹丸",
+   "category": "material",
+   "max_stack": 64,
+   "color": 7896729
+  },
+  {
+   "key": "vault_breach_charge",
+   "name": "微型爆破包",
+   "category": "material",
+   "max_stack": 64,
+   "color": 15489640
+  },
+  {
+   "key": "vault_tool_wrench",
+   "name": "线路扳手",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 15260128
+  },
+  {
+   "key": "vault_tool_probe",
+   "name": "网络检测仪",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 8317680
+  },
+  {
+   "key": "vault_tool_memory",
+   "name": "记忆卡",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 10915060
+  },
+  {
+   "key": "vault_tool_painter",
+   "name": "染色器",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 4886461
+  },
+  {
+   "key": "vault_tool_cutter",
+   "name": "晶体切割刀",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 15260128
+  },
+  {
+   "key": "vault_tool_compass",
+   "name": "矿脉罗盘",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 16102716
+  },
+  {
+   "key": "vault_tool_pocket",
+   "name": "随身终端",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 10915060
+  },
+  {
+   "key": "vault_tool_entropy",
+   "name": "熵变臂",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 15489640
+  },
+  {
+   "key": "vault_tool_cannon",
+   "name": "压缩炮",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 7896729
+  },
+  {
+   "key": "vault_tool_staff",
+   "name": "充能手杖",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 8317680
+  },
+  {
+   "key": "vault_pocket_disk",
+   "name": "便携存储盘",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 10915060
+  },
+  {
+   "key": "vault_pocket_disk_fluid",
+   "name": "便携流体盘",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 4886461
+  },
+  {
+   "key": "vault_disk_creative",
+   "name": "创造存储盘",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 15489640
+  },
+  {
+   "key": "vault_part_cell_1",
+   "name": "1 级存储组件",
+   "category": "material",
+   "max_stack": 64,
+   "color": 10915060
+  },
+  {
+   "key": "vault_disk_1",
+   "name": "1 级存储盘",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 10915060
+  },
+  {
+   "key": "vault_part_cell_2",
+   "name": "2 级存储组件",
+   "category": "material",
+   "max_stack": 64,
+   "color": 10915060
+  },
+  {
+   "key": "vault_disk_2",
+   "name": "2 级存储盘",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 10915060
+  },
+  {
+   "key": "vault_part_cell_3",
+   "name": "3 级存储组件",
+   "category": "material",
+   "max_stack": 64,
+   "color": 10915060
+  },
+  {
+   "key": "vault_disk_3",
+   "name": "3 级存储盘",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 10915060
+  },
+  {
+   "key": "vault_part_cell_4",
+   "name": "4 级存储组件",
+   "category": "material",
+   "max_stack": 64,
+   "color": 10915060
+  },
+  {
+   "key": "vault_disk_4",
+   "name": "4 级存储盘",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 10915060
+  },
+  {
+   "key": "vault_part_tank_1",
+   "name": "1 级流体组件",
+   "category": "material",
+   "max_stack": 64,
+   "color": 4886461
+  },
+  {
+   "key": "vault_disk_fluid_1",
+   "name": "1 级流体盘",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 4886461
+  },
+  {
+   "key": "vault_part_tank_2",
+   "name": "2 级流体组件",
+   "category": "material",
+   "max_stack": 64,
+   "color": 4886461
+  },
+  {
+   "key": "vault_disk_fluid_2",
+   "name": "2 级流体盘",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 4886461
+  },
+  {
+   "key": "vault_part_tank_3",
+   "name": "3 级流体组件",
+   "category": "material",
+   "max_stack": 64,
+   "color": 4886461
+  },
+  {
+   "key": "vault_disk_fluid_3",
+   "name": "3 级流体盘",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 4886461
+  },
+  {
+   "key": "vault_part_tank_4",
+   "name": "4 级流体组件",
+   "category": "material",
+   "max_stack": 64,
+   "color": 4886461
+  },
+  {
+   "key": "vault_disk_fluid_4",
+   "name": "4 级流体盘",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 4886461
+  },
+  {
+   "key": "vault_part_region_1",
+   "name": "4³ 封存组件",
+   "category": "material",
+   "max_stack": 64,
+   "color": 8573652
+  },
+  {
+   "key": "vault_disk_region_1",
+   "name": "4³ 封存盘",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 8573652
+  },
+  {
+   "key": "vault_part_region_2",
+   "name": "10³ 封存组件",
+   "category": "material",
+   "max_stack": 64,
+   "color": 8573652
+  },
+  {
+   "key": "vault_disk_region_2",
+   "name": "10³ 封存盘",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 8573652
+  },
+  {
+   "key": "vault_part_region_3",
+   "name": "24³ 封存组件",
+   "category": "material",
+   "max_stack": 64,
+   "color": 8573652
+  },
+  {
+   "key": "vault_disk_region_3",
+   "name": "24³ 封存盘",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 8573652
+  },
+  {
+   "key": "vault_hub_core",
+   "name": "枢纽核",
+   "category": "device",
+   "max_stack": 64,
+   "color": 10915060
+  },
+  {
+   "key": "vault_rack",
+   "name": "盘架",
+   "category": "device",
+   "max_stack": 64,
+   "color": 10915060
+  },
+  {
+   "key": "vault_port_in",
+   "name": "导入口",
+   "category": "device",
+   "max_stack": 64,
+   "color": 8054938
+  },
+  {
+   "key": "vault_port_out",
+   "name": "导出口",
+   "category": "device",
+   "max_stack": 64,
+   "color": 8054938
+  },
+  {
+   "key": "vault_port_in_fluid",
+   "name": "流体导入口",
+   "category": "device",
+   "max_stack": 64,
+   "color": 4886461
+  },
+  {
+   "key": "vault_port_out_fluid",
+   "name": "流体导出口",
+   "category": "device",
+   "max_stack": 64,
+   "color": 4886461
+  },
+  {
+   "key": "vault_port_ext",
+   "name": "外部存储接口",
+   "category": "device",
+   "max_stack": 64,
+   "color": 10915060
+  },
+  {
+   "key": "vault_port_ext_fluid",
+   "name": "外部流体接口",
+   "category": "device",
+   "max_stack": 64,
+   "color": 4886461
+  },
+  {
+   "key": "vault_port_feed",
+   "name": "供料口",
+   "category": "device",
+   "max_stack": 64,
+   "color": 8317680
+  },
+  {
+   "key": "vault_port_gate",
+   "name": "隔离口",
+   "category": "device",
+   "max_stack": 64,
+   "color": 10915060
+  },
+  {
+   "key": "vault_port_restock",
+   "name": "补货接口",
+   "category": "device",
+   "max_stack": 64,
+   "color": 8317680
+  },
+  {
+   "key": "vault_port_signal",
+   "name": "库存信号口",
+   "category": "device",
+   "max_stack": 64,
+   "color": 16102716
+  },
+  {
+   "key": "vault_port_toggle",
+   "name": "开关信号口",
+   "category": "device",
+   "max_stack": 64,
+   "color": 16102716
+  },
+  {
+   "key": "vault_port_toggle_inv",
+   "name": "反相信号口",
+   "category": "device",
+   "max_stack": 64,
+   "color": 16102716
+  },
+  {
+   "key": "vault_sensor_lux",
+   "name": "亮度探测器",
+   "category": "block",
+   "max_stack": 64,
+   "color": 16102716
+  },
+  {
+   "key": "vault_term",
+   "name": "终端",
+   "category": "device",
+   "max_stack": 64,
+   "color": 10915060
+  },
+  {
+   "key": "vault_term_craft",
+   "name": "合成终端",
+   "category": "device",
+   "max_stack": 64,
+   "color": 8317680
+  },
+  {
+   "key": "vault_term_card",
+   "name": "工艺卡编码终端",
+   "category": "device",
+   "max_stack": 64,
+   "color": 8317680
+  },
+  {
+   "key": "vault_term_fluid",
+   "name": "流体终端",
+   "category": "device",
+   "max_stack": 64,
+   "color": 4886461
+  },
+  {
+   "key": "vault_term_feed",
+   "name": "供料终端",
+   "category": "device",
+   "max_stack": 64,
+   "color": 8054938
+  },
+  {
+   "key": "vault_term_roster",
+   "name": "隧道名册终端",
+   "category": "device",
+   "max_stack": 64,
+   "color": 10915060
+  },
+  {
+   "key": "vault_term_secure",
+   "name": "权限终端",
+   "category": "device",
+   "max_stack": 64,
+   "color": 15489640
+  },
+  {
+   "key": "vault_screen_stock",
+   "name": "库存屏",
+   "category": "device",
+   "max_stack": 64,
+   "color": 10915060
+  },
+  {
+   "key": "vault_screen_swap",
+   "name": "兑换屏",
+   "category": "device",
+   "max_stack": 64,
+   "color": 10915060
+  },
+  {
+   "key": "vault_assembler",
+   "name": "自动装配台",
+   "category": "device",
+   "max_stack": 64,
+   "color": 8317680
+  },
+  {
+   "key": "vault_proc_monitor",
+   "name": "任务监视块",
+   "category": "device",
+   "max_stack": 64,
+   "color": 8317680
+  },
+  {
+   "key": "vault_wireless_point",
+   "name": "无线接入点",
+   "category": "device",
+   "max_stack": 64,
+   "color": 10915060
+  },
+  {
+   "key": "vault_tunnel_channel",
+   "name": "通道隧道端点",
+   "category": "device",
+   "max_stack": 64,
+   "color": 10915060
+  },
+  {
+   "key": "vault_tunnel_item",
+   "name": "物品隧道端点",
+   "category": "device",
+   "max_stack": 64,
+   "color": 8054938
+  },
+  {
+   "key": "vault_tunnel_fluid",
+   "name": "流体隧道端点",
+   "category": "device",
+   "max_stack": 64,
+   "color": 4886461
+  },
+  {
+   "key": "vault_tunnel_power",
+   "name": "能量隧道端点",
+   "category": "device",
+   "max_stack": 64,
+   "color": 16102716
+  },
+  {
+   "key": "vault_tunnel_signal",
+   "name": "信号隧道端点",
+   "category": "device",
+   "max_stack": 64,
+   "color": 15489640
+  },
+  {
+   "key": "vault_tunnel_light",
+   "name": "光隧道端点",
+   "category": "device",
+   "max_stack": 64,
+   "color": 15260128
+  },
+  {
+   "key": "vault_spatial_io",
+   "name": "区域封存口",
+   "category": "device",
+   "max_stack": 64,
+   "color": 8573652
+  },
+  {
+   "key": "vault_stamper",
+   "name": "压印机",
+   "category": "device",
+   "max_stack": 64,
+   "color": 8317680
+  },
+  {
+   "key": "vault_grinder",
+   "name": "晶磨机",
+   "category": "device",
+   "max_stack": 64,
+   "color": 8317680
+  },
+  {
+   "key": "vault_charger",
+   "name": "充能器",
+   "category": "device",
+   "max_stack": 64,
+   "color": 16102716
+  },
+  {
+   "key": "vault_growth_booster",
+   "name": "晶体催生器",
+   "category": "device",
+   "max_stack": 64,
+   "color": 8317680
+  },
+  {
+   "key": "vault_condenser",
+   "name": "物质聚合器",
+   "category": "device",
+   "max_stack": 64,
+   "color": 4886461
+  },
+  {
+   "key": "vault_cell_bench",
+   "name": "元件工作台",
+   "category": "device",
+   "max_stack": 64,
+   "color": 10915060
+  },
+  {
+   "key": "vault_proc_shell",
+   "name": "处理机壳",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8317680
+  },
+  {
+   "key": "vault_spatial_pylon",
+   "name": "区域封存塔",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8573652
+  },
+  {
+   "key": "vault_crank",
+   "name": "手摇曲柄",
+   "category": "device",
+   "max_stack": 64,
+   "color": 16102716
+  },
+  {
+   "key": "vault_proc_buffer_t1",
+   "name": "64 件暂存块",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8317680
+  },
+  {
+   "key": "vault_proc_core_t1",
+   "name": "1 路处理核",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8317680
+  },
+  {
+   "key": "vault_proc_buffer_t2",
+   "name": "256 件暂存块",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8317680
+  },
+  {
+   "key": "vault_proc_core_t2",
+   "name": "2 路处理核",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8317680
+  },
+  {
+   "key": "vault_proc_buffer_t3",
+   "name": "1024 件暂存块",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8317680
+  },
+  {
+   "key": "vault_proc_core_t3",
+   "name": "4 路处理核",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8317680
+  },
+  {
+   "key": "vault_proc_buffer_t4",
+   "name": "4096 件暂存块",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8317680
+  },
+  {
+   "key": "vault_proc_core_t4",
+   "name": "8 路处理核",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8317680
+  },
+  {
+   "key": "vault_line_light",
+   "name": "轻线",
+   "category": "block",
+   "max_stack": 64,
+   "color": 10915060
+  },
+  {
+   "key": "vault_line_trunk",
+   "name": "干线",
+   "category": "block",
+   "max_stack": 64,
+   "color": 10915060
+  },
+  {
+   "key": "vault_ore_resonite",
+   "name": "共振晶矿",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15260128
+  },
+  {
+   "key": "vault_ore_resonite_charged",
+   "name": "充能共振晶矿",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15260128
+  },
+  {
+   "key": "vault_glass",
+   "name": "晶格玻璃",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14479606
+  },
+  {
+   "key": "vault_crystal_lamp",
+   "name": "晶灯",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15260128
+  },
+  {
+   "key": "vault_glass_lit",
+   "name": "辉光玻璃",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15260128
+  },
+  {
+   "key": "vault_panel_lit_dark",
+   "name": "暗色照明板",
+   "category": "block",
+   "max_stack": 64,
+   "color": 3556180
+  },
+  {
+   "key": "vault_panel_lit_bright",
+   "name": "亮色照明板",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13489891
+  },
+  {
+   "key": "vault_frame",
+   "name": "矩阵框架",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13489891
+  },
+  {
+   "key": "vault_crystal_block",
+   "name": "共振晶块",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15260128
+  },
+  {
+   "key": "vault_crystal_block_stairs",
+   "name": "共振晶块楼梯",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15260128
+  },
+  {
+   "key": "vault_crystal_block_slab",
+   "name": "共振晶块台阶",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15260128
+  },
+  {
+   "key": "vault_prism_block",
+   "name": "彩晶块",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8573652
+  },
+  {
+   "key": "vault_prism_block_stairs",
+   "name": "彩晶块楼梯",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8573652
+  },
+  {
+   "key": "vault_prism_block_slab",
+   "name": "彩晶块台阶",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8573652
+  },
+  {
+   "key": "vault_crystal_ribbed",
+   "name": "竖纹晶块",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15260128
+  },
+  {
+   "key": "vault_crystal_ribbed_stairs",
+   "name": "竖纹晶块楼梯",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15260128
+  },
+  {
+   "key": "vault_crystal_ribbed_slab",
+   "name": "竖纹晶块台阶",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15260128
+  },
+  {
+   "key": "vault_crystal_chiseled",
+   "name": "雕面晶块",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15260128
+  },
+  {
+   "key": "vault_crystal_chiseled_stairs",
+   "name": "雕面晶块楼梯",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15260128
+  },
+  {
+   "key": "vault_crystal_chiseled_slab",
+   "name": "雕面晶块台阶",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15260128
+  },
+  {
+   "key": "vault_slate",
+   "name": "深岩",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7896729
+  },
+  {
+   "key": "vault_slate_stairs",
+   "name": "深岩楼梯",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7896729
+  },
+  {
+   "key": "vault_slate_slab",
+   "name": "深岩台阶",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7896729
+  },
+  {
+   "key": "vault_slate_brick",
+   "name": "深岩砖",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7896729
+  },
+  {
+   "key": "vault_slate_brick_stairs",
+   "name": "深岩砖楼梯",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7896729
+  },
+  {
+   "key": "vault_slate_brick_slab",
+   "name": "深岩砖台阶",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7896729
+  },
+  {
+   "key": "vault_slate_tile",
+   "name": "深岩方砖",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7896729
+  },
+  {
+   "key": "vault_slate_tile_stairs",
+   "name": "深岩方砖楼梯",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7896729
+  },
+  {
+   "key": "vault_slate_tile_slab",
+   "name": "深岩方砖台阶",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7896729
+  }
+ ]
+}

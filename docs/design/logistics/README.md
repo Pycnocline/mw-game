@@ -65,6 +65,7 @@
 | `pipes-by-material.md` | 按材料决定吞吐与耐温的管道 |
 | `machine-covers.md` | 装在设备面上的搬运、过滤与定量件 |
 | `mass-storage.md` | 按能级扩容的单品库与单液库 |
+| `vault-catalog.md` | 库网的方块、物品、配方与外观清单 |
 
 ## 不在本目录的内容
 

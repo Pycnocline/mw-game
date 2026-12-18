@@ -1,0 +1,2275 @@
+{
+ "recipes": [
+  {
+   "id": "vault_smelt_resonite",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "vault_ore_resonite",
+     "count": 1
+    }
+   ],
+   "time_ms": 3200,
+   "energy": 0,
+   "output": {
+    "item": "vault_resonite",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_smelt_resonite_charged",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "vault_ore_resonite_charged",
+     "count": 1
+    }
+   ],
+   "time_ms": 4000,
+   "energy": 0,
+   "output": {
+    "item": "vault_resonite_charged",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_smelt_silicon",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "sand",
+     "count": 2
+    }
+   ],
+   "time_ms": 3000,
+   "energy": 0,
+   "output": {
+    "item": "vault_silicon",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_grind_ore",
+   "station": "vault_grinder",
+   "inputs": [
+    {
+     "item": "vault_ore_resonite",
+     "count": 1
+    }
+   ],
+   "time_ms": 2500,
+   "energy": 30,
+   "output": {
+    "item": "vault_resonite_dust",
+    "count": 2
+   }
+  },
+  {
+   "id": "vault_grind_resonite",
+   "station": "vault_grinder",
+   "inputs": [
+    {
+     "item": "vault_resonite",
+     "count": 1
+    }
+   ],
+   "time_ms": 1500,
+   "energy": 20,
+   "output": {
+    "item": "vault_resonite_dust",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_charge_resonite",
+   "station": "vault_charger",
+   "inputs": [
+    {
+     "item": "vault_resonite",
+     "count": 1
+    }
+   ],
+   "time_ms": 4000,
+   "energy": 400,
+   "output": {
+    "item": "vault_resonite_charged",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_prism_dust",
+   "station": "workbench",
+   "shapeless": [
+    "vault_resonite_charged",
+    "wire",
+    "sand"
+   ],
+   "output": {
+    "item": "vault_prism_dust",
+    "count": 2
+   }
+  },
+  {
+   "id": "vault_resonite_seed",
+   "station": "workbench",
+   "shapeless": [
+    "vault_resonite_dust",
+    "sand"
+   ],
+   "output": {
+    "item": "vault_resonite_seed",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_resonite_charged_seed",
+   "station": "workbench",
+   "shapeless": [
+    "vault_resonite_dust",
+    "vault_resonite_charged"
+   ],
+   "output": {
+    "item": "vault_resonite_charged_seed",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_prism_seed",
+   "station": "workbench",
+   "shapeless": [
+    "vault_prism_dust",
+    "sand"
+   ],
+   "output": {
+    "item": "vault_prism_seed",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_grow_resonite",
+   "station": "vault_growth_booster",
+   "inputs": [
+    {
+     "item": "vault_resonite_seed",
+     "count": 1
+    }
+   ],
+   "time_ms": 15000,
+   "energy": 60,
+   "output": {
+    "item": "vault_resonite",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_grow_resonite_charged",
+   "station": "vault_growth_booster",
+   "inputs": [
+    {
+     "item": "vault_resonite_charged_seed",
+     "count": 1
+    }
+   ],
+   "time_ms": 15000,
+   "energy": 60,
+   "output": {
+    "item": "vault_resonite_charged",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_grow_prism_crystal",
+   "station": "vault_growth_booster",
+   "inputs": [
+    {
+     "item": "vault_prism_seed",
+     "count": 1
+    }
+   ],
+   "time_ms": 15000,
+   "energy": 60,
+   "output": {
+    "item": "vault_prism_crystal",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_stamp_silicon",
+   "station": "workbench",
+   "shape": [
+    "PPP",
+    "PXP",
+    "PPP"
+   ],
+   "key": {
+    "P": "plate",
+    "X": "vault_silicon"
+   },
+   "output": {
+    "item": "vault_stamp_silicon",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_stamp_path",
+   "station": "workbench",
+   "shape": [
+    "PPP",
+    "PXP",
+    "PPP"
+   ],
+   "key": {
+    "P": "plate",
+    "X": "circuit"
+   },
+   "output": {
+    "item": "vault_stamp_path",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_stamp_count",
+   "station": "workbench",
+   "shape": [
+    "PPP",
+    "PXP",
+    "PPP"
+   ],
+   "key": {
+    "P": "plate",
+    "X": "gear"
+   },
+   "output": {
+    "item": "vault_stamp_count",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_stamp_orch",
+   "station": "workbench",
+   "shape": [
+    "PPP",
+    "PXP",
+    "PPP"
+   ],
+   "key": {
+    "P": "plate",
+    "X": "vault_resonite_charged"
+   },
+   "output": {
+    "item": "vault_stamp_orch",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_stamp_label",
+   "station": "workbench",
+   "shape": [
+    "PPP",
+    "PXP",
+    "PPP"
+   ],
+   "key": {
+    "P": "plate",
+    "X": "stick"
+   },
+   "output": {
+    "item": "vault_stamp_label",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_print_path",
+   "station": "vault_stamper",
+   "inputs": [
+    {
+     "item": "copper_ingot",
+     "count": 1
+    }
+   ],
+   "time_ms": 1800,
+   "energy": 50,
+   "output": {
+    "item": "vault_circuit_path",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_make_proc_path",
+   "station": "vault_stamper",
+   "inputs": [
+    {
+     "item": "vault_circuit_path",
+     "count": 1
+    },
+    {
+     "item": "vault_silicon",
+     "count": 1
+    },
+    {
+     "item": "wire",
+     "count": 2
+    }
+   ],
+   "time_ms": 2400,
+   "energy": 80,
+   "output": {
+    "item": "vault_proc_path",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_print_count",
+   "station": "vault_stamper",
+   "inputs": [
+    {
+     "item": "vault_resonite",
+     "count": 1
+    }
+   ],
+   "time_ms": 1800,
+   "energy": 50,
+   "output": {
+    "item": "vault_circuit_count",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_make_proc_count",
+   "station": "vault_stamper",
+   "inputs": [
+    {
+     "item": "vault_circuit_count",
+     "count": 1
+    },
+    {
+     "item": "vault_silicon",
+     "count": 1
+    },
+    {
+     "item": "wire",
+     "count": 2
+    }
+   ],
+   "time_ms": 2400,
+   "energy": 80,
+   "output": {
+    "item": "vault_proc_count",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_print_orch",
+   "station": "vault_stamper",
+   "inputs": [
+    {
+     "item": "vault_resonite_charged",
+     "count": 1
+    }
+   ],
+   "time_ms": 1800,
+   "energy": 50,
+   "output": {
+    "item": "vault_circuit_orch",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_make_proc_orch",
+   "station": "vault_stamper",
+   "inputs": [
+    {
+     "item": "vault_circuit_orch",
+     "count": 1
+    },
+    {
+     "item": "vault_silicon",
+     "count": 1
+    },
+    {
+     "item": "wire",
+     "count": 2
+    }
+   ],
+   "time_ms": 2400,
+   "energy": 80,
+   "output": {
+    "item": "vault_proc_orch",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_core_form",
+   "station": "workbench",
+   "shapeless": [
+    "vault_resonite_charged",
+    "vault_proc_path",
+    "vault_silicon"
+   ],
+   "output": {
+    "item": "vault_core_form",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_core_break",
+   "station": "workbench",
+   "shapeless": [
+    "vault_resonite_charged",
+    "vault_proc_orch",
+    "vault_silicon"
+   ],
+   "output": {
+    "item": "vault_core_break",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_cell_shell",
+   "station": "workbench",
+   "shape": [
+    "GWG",
+    "W W",
+    "III"
+   ],
+   "key": {
+    "G": "glass",
+    "W": "wire",
+    "I": "iron_ingot"
+   },
+   "output": {
+    "item": "vault_cell_shell",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_cell_screen",
+   "station": "workbench",
+   "shapeless": [
+    "glass",
+    "vault_resonite_charged",
+    "wire"
+   ],
+   "output": {
+    "item": "vault_cell_screen",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_wireless_rx",
+   "station": "workbench",
+   "shape": [
+    "  R",
+    "ICI",
+    " I "
+   ],
+   "key": {
+    "R": "vault_resonite_charged",
+    "I": "iron_ingot",
+    "C": "circuit"
+   },
+   "output": {
+    "item": "vault_wireless_rx",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_twin_core",
+   "station": "workbench",
+   "shapeless": [
+    "vault_prism_crystal",
+    "vault_resonite_charged",
+    "vault_proc_orch"
+   ],
+   "output": {
+    "item": "vault_twin_core",
+    "count": 2
+   }
+  },
+  {
+   "id": "vault_rcard_blank",
+   "station": "workbench",
+   "shapeless": [
+    "plate",
+    "vault_resonite_dust"
+   ],
+   "output": {
+    "item": "vault_rcard_blank",
+    "count": 2
+   }
+  },
+  {
+   "id": "vault_rcard_asm",
+   "station": "vault_term_card",
+   "shapeless": [
+    "vault_rcard_blank"
+   ],
+   "output": {
+    "item": "vault_rcard_asm",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_rcard_proc",
+   "station": "vault_term_card",
+   "shapeless": [
+    "vault_rcard_blank",
+    "vault_resonite_dust"
+   ],
+   "output": {
+    "item": "vault_rcard_proc",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_pass_card",
+   "station": "workbench",
+   "shapeless": [
+    "plate",
+    "vault_silicon"
+   ],
+   "output": {
+    "item": "vault_pass_card",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_paint_ball",
+   "station": "workbench",
+   "shapeless": [
+    "vault_resonite_dust",
+    "sand",
+    "vault_silicon"
+   ],
+   "output": {
+    "item": "vault_paint_ball",
+    "count": 4
+   }
+  },
+  {
+   "id": "vault_paint_ball_lit",
+   "station": "workbench",
+   "shapeless": [
+    "vault_paint_ball",
+    "vault_resonite_charged"
+   ],
+   "output": {
+    "item": "vault_paint_ball_lit",
+    "count": 2
+   }
+  },
+  {
+   "id": "vault_matter_ball",
+   "station": "workbench",
+   "shapeless": [
+    "iron_ingot",
+    "vault_resonite_dust"
+   ],
+   "output": {
+    "item": "vault_matter_ball",
+    "count": 8
+   }
+  },
+  {
+   "id": "vault_breach_charge",
+   "station": "workbench",
+   "shapeless": [
+    "coal",
+    "vault_resonite_dust",
+    "wire",
+    "sand"
+   ],
+   "output": {
+    "item": "vault_breach_charge",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_part_cell_1",
+   "station": "workbench",
+   "shape": [
+    "RSR",
+    "SPS",
+    "RSR"
+   ],
+   "key": {
+    "R": "vault_resonite_dust",
+    "S": "vault_silicon",
+    "P": "vault_proc_path"
+   },
+   "output": {
+    "item": "vault_part_cell_1",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_part_tank_1",
+   "station": "workbench",
+   "shape": [
+    "RGR",
+    "GPG",
+    "RGR"
+   ],
+   "key": {
+    "R": "vault_resonite_dust",
+    "G": "glass",
+    "P": "vault_proc_path"
+   },
+   "output": {
+    "item": "vault_part_tank_1",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_part_cell_2",
+   "station": "workbench",
+   "shapeless": [
+    "vault_part_cell_1",
+    "vault_part_cell_1",
+    "vault_part_cell_1",
+    "vault_proc_path",
+    "vault_silicon"
+   ],
+   "output": {
+    "item": "vault_part_cell_2",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_part_cell_3",
+   "station": "workbench",
+   "shapeless": [
+    "vault_part_cell_2",
+    "vault_part_cell_2",
+    "vault_part_cell_2",
+    "vault_proc_count",
+    "vault_silicon"
+   ],
+   "output": {
+    "item": "vault_part_cell_3",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_part_cell_4",
+   "station": "workbench",
+   "shapeless": [
+    "vault_part_cell_3",
+    "vault_part_cell_3",
+    "vault_part_cell_3",
+    "vault_proc_orch",
+    "vault_silicon"
+   ],
+   "output": {
+    "item": "vault_part_cell_4",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_part_tank_2",
+   "station": "workbench",
+   "shapeless": [
+    "vault_part_tank_1",
+    "vault_part_tank_1",
+    "vault_part_tank_1",
+    "vault_proc_path",
+    "glass"
+   ],
+   "output": {
+    "item": "vault_part_tank_2",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_part_tank_3",
+   "station": "workbench",
+   "shapeless": [
+    "vault_part_tank_2",
+    "vault_part_tank_2",
+    "vault_part_tank_2",
+    "vault_proc_count",
+    "glass"
+   ],
+   "output": {
+    "item": "vault_part_tank_3",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_part_tank_4",
+   "station": "workbench",
+   "shapeless": [
+    "vault_part_tank_3",
+    "vault_part_tank_3",
+    "vault_part_tank_3",
+    "vault_proc_orch",
+    "glass"
+   ],
+   "output": {
+    "item": "vault_part_tank_4",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_part_region_1",
+   "station": "workbench",
+   "shapeless": [
+    "vault_part_cell_2",
+    "vault_prism_crystal",
+    "vault_proc_count"
+   ],
+   "output": {
+    "item": "vault_part_region_1",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_part_region_2",
+   "station": "workbench",
+   "shapeless": [
+    "vault_part_region_1",
+    "vault_part_region_1",
+    "vault_part_region_1",
+    "vault_proc_orch",
+    "vault_silicon"
+   ],
+   "output": {
+    "item": "vault_part_region_2",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_part_region_3",
+   "station": "workbench",
+   "shapeless": [
+    "vault_part_region_2",
+    "vault_part_region_2",
+    "vault_part_region_2",
+    "vault_proc_orch",
+    "vault_twin_core"
+   ],
+   "output": {
+    "item": "vault_part_region_3",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_disk_1",
+   "station": "workbench",
+   "shapeless": [
+    "vault_cell_shell",
+    "vault_part_cell_1"
+   ],
+   "output": {
+    "item": "vault_disk_1",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_disk_2",
+   "station": "workbench",
+   "shapeless": [
+    "vault_cell_shell",
+    "vault_part_cell_2"
+   ],
+   "output": {
+    "item": "vault_disk_2",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_disk_3",
+   "station": "workbench",
+   "shapeless": [
+    "vault_cell_shell",
+    "vault_part_cell_3"
+   ],
+   "output": {
+    "item": "vault_disk_3",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_disk_4",
+   "station": "workbench",
+   "shapeless": [
+    "vault_cell_shell",
+    "vault_part_cell_4"
+   ],
+   "output": {
+    "item": "vault_disk_4",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_disk_fluid_1",
+   "station": "workbench",
+   "shapeless": [
+    "vault_cell_shell",
+    "vault_part_tank_1"
+   ],
+   "output": {
+    "item": "vault_disk_fluid_1",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_disk_fluid_2",
+   "station": "workbench",
+   "shapeless": [
+    "vault_cell_shell",
+    "vault_part_tank_2"
+   ],
+   "output": {
+    "item": "vault_disk_fluid_2",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_disk_fluid_3",
+   "station": "workbench",
+   "shapeless": [
+    "vault_cell_shell",
+    "vault_part_tank_3"
+   ],
+   "output": {
+    "item": "vault_disk_fluid_3",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_disk_fluid_4",
+   "station": "workbench",
+   "shapeless": [
+    "vault_cell_shell",
+    "vault_part_tank_4"
+   ],
+   "output": {
+    "item": "vault_disk_fluid_4",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_disk_region_1",
+   "station": "workbench",
+   "shapeless": [
+    "vault_cell_shell",
+    "vault_part_region_1"
+   ],
+   "output": {
+    "item": "vault_disk_region_1",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_disk_region_2",
+   "station": "workbench",
+   "shapeless": [
+    "vault_cell_shell",
+    "vault_part_region_2"
+   ],
+   "output": {
+    "item": "vault_disk_region_2",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_disk_region_3",
+   "station": "workbench",
+   "shapeless": [
+    "vault_cell_shell",
+    "vault_part_region_3"
+   ],
+   "output": {
+    "item": "vault_disk_region_3",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_pocket_disk",
+   "station": "workbench",
+   "shapeless": [
+    "vault_cell_shell",
+    "vault_part_cell_1",
+    "vault_cell_screen",
+    "vault_proc_path"
+   ],
+   "output": {
+    "item": "vault_pocket_disk",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_pocket_disk_fluid",
+   "station": "workbench",
+   "shapeless": [
+    "vault_cell_shell",
+    "vault_part_tank_1",
+    "vault_cell_screen",
+    "vault_proc_path"
+   ],
+   "output": {
+    "item": "vault_pocket_disk_fluid",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_card_basic",
+   "station": "workbench",
+   "shapeless": [
+    "plate",
+    "vault_silicon",
+    "vault_resonite_dust",
+    "wire"
+   ],
+   "output": {
+    "item": "vault_card_basic",
+    "count": 2
+   }
+  },
+  {
+   "id": "vault_card_adv",
+   "station": "workbench",
+   "shapeless": [
+    "vault_card_basic",
+    "vault_resonite_charged",
+    "vault_proc_count"
+   ],
+   "output": {
+    "item": "vault_card_adv",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_card_speed",
+   "station": "workbench",
+   "shapeless": [
+    "vault_card_adv",
+    "vault_prism_dust",
+    "gear"
+   ],
+   "output": {
+    "item": "vault_card_speed",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_card_cap",
+   "station": "workbench",
+   "shapeless": [
+    "vault_card_basic",
+    "vault_silicon",
+    "vault_resonite_dust"
+   ],
+   "output": {
+    "item": "vault_card_cap",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_card_signal",
+   "station": "workbench",
+   "shapeless": [
+    "vault_card_basic",
+    "wire",
+    "wire"
+   ],
+   "output": {
+    "item": "vault_card_signal",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_card_invert",
+   "station": "workbench",
+   "shapeless": [
+    "vault_card_basic",
+    "coal"
+   ],
+   "output": {
+    "item": "vault_card_invert",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_card_fuzzy",
+   "station": "workbench",
+   "shapeless": [
+    "vault_card_basic",
+    "glass",
+    "vault_prism_dust"
+   ],
+   "output": {
+    "item": "vault_card_fuzzy",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_card_craft",
+   "station": "workbench",
+   "shapeless": [
+    "vault_card_adv",
+    "workbench"
+   ],
+   "output": {
+    "item": "vault_card_craft",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_card_range",
+   "station": "workbench",
+   "shapeless": [
+    "vault_card_adv",
+    "vault_twin_core"
+   ],
+   "output": {
+    "item": "vault_card_range",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_tool_wrench",
+   "station": "workbench",
+   "shape": [
+    "I I",
+    "IRI",
+    " I "
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "R": "vault_resonite"
+   },
+   "output": {
+    "item": "vault_tool_wrench",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_tool_probe",
+   "station": "workbench",
+   "shapeless": [
+    "circuit",
+    "vault_resonite_charged",
+    "vault_cell_screen"
+   ],
+   "output": {
+    "item": "vault_tool_probe",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_tool_memory",
+   "station": "workbench",
+   "shapeless": [
+    "vault_card_basic",
+    "vault_proc_path",
+    "vault_cell_screen"
+   ],
+   "output": {
+    "item": "vault_tool_memory",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_tool_painter",
+   "station": "workbench",
+   "shapeless": [
+    "vault_paint_ball",
+    "iron_ingot",
+    "vault_proc_path"
+   ],
+   "output": {
+    "item": "vault_tool_painter",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_tool_cutter",
+   "station": "workbench",
+   "shape": [
+    "R",
+    "S"
+   ],
+   "key": {
+    "R": "vault_resonite",
+    "S": "stick"
+   },
+   "output": {
+    "item": "vault_tool_cutter",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_tool_compass",
+   "station": "workbench",
+   "shapeless": [
+    "iron_ingot",
+    "vault_resonite_charged",
+    "vault_proc_path",
+    "vault_silicon"
+   ],
+   "output": {
+    "item": "vault_tool_compass",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_tool_pocket",
+   "station": "workbench",
+   "shapeless": [
+    "vault_wireless_rx",
+    "vault_term",
+    "vault_cell_screen",
+    "vault_proc_count"
+   ],
+   "output": {
+    "item": "vault_tool_pocket",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_tool_entropy",
+   "station": "workbench",
+   "shapeless": [
+    "vault_tool_wrench",
+    "vault_proc_orch",
+    "vault_resonite_charged"
+   ],
+   "output": {
+    "item": "vault_tool_entropy",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_tool_cannon",
+   "station": "workbench",
+   "shapeless": [
+    "vault_matter_ball",
+    "iron_ingot",
+    "vault_proc_count",
+    "pipe"
+   ],
+   "output": {
+    "item": "vault_tool_cannon",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_tool_staff",
+   "station": "workbench",
+   "shapeless": [
+    "vault_resonite_charged",
+    "vault_proc_orch",
+    "stick",
+    "vault_twin_core"
+   ],
+   "output": {
+    "item": "vault_tool_staff",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_crystal_block",
+   "station": "workbench",
+   "shape": [
+    "BB",
+    "BB"
+   ],
+   "key": {
+    "B": "vault_resonite"
+   },
+   "output": {
+    "item": "vault_crystal_block",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_prism_block",
+   "station": "workbench",
+   "shape": [
+    "BB",
+    "BB"
+   ],
+   "key": {
+    "B": "vault_prism_crystal"
+   },
+   "output": {
+    "item": "vault_prism_block",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_crystal_ribbed",
+   "station": "workbench",
+   "shape": [
+    "B",
+    "B"
+   ],
+   "key": {
+    "B": "vault_crystal_block"
+   },
+   "output": {
+    "item": "vault_crystal_ribbed",
+    "count": 2
+   }
+  },
+  {
+   "id": "vault_crystal_chiseled",
+   "station": "workbench",
+   "shapeless": [
+    "vault_crystal_block_slab",
+    "vault_crystal_block_slab"
+   ],
+   "output": {
+    "item": "vault_crystal_chiseled",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_slate",
+   "station": "workbench",
+   "shapeless": [
+    "stone",
+    "vault_resonite_dust"
+   ],
+   "output": {
+    "item": "vault_slate",
+    "count": 2
+   }
+  },
+  {
+   "id": "vault_slate_brick",
+   "station": "workbench",
+   "shape": [
+    "SS",
+    "SS"
+   ],
+   "key": {
+    "S": "vault_slate"
+   },
+   "output": {
+    "item": "vault_slate_brick",
+    "count": 4
+   }
+  },
+  {
+   "id": "vault_slate_tile",
+   "station": "workbench",
+   "shape": [
+    "SS",
+    "SS"
+   ],
+   "key": {
+    "S": "vault_slate_brick"
+   },
+   "output": {
+    "item": "vault_slate_tile",
+    "count": 4
+   }
+  },
+  {
+   "id": "vault_crystal_block_stairs",
+   "station": "workbench",
+   "shape": [
+    "B  ",
+    "BB ",
+    "BBB"
+   ],
+   "key": {
+    "B": "vault_crystal_block"
+   },
+   "output": {
+    "item": "vault_crystal_block_stairs",
+    "count": 4
+   }
+  },
+  {
+   "id": "vault_crystal_block_slab",
+   "station": "workbench",
+   "shape": [
+    "BBB"
+   ],
+   "key": {
+    "B": "vault_crystal_block"
+   },
+   "output": {
+    "item": "vault_crystal_block_slab",
+    "count": 6
+   }
+  },
+  {
+   "id": "vault_prism_block_stairs",
+   "station": "workbench",
+   "shape": [
+    "B  ",
+    "BB ",
+    "BBB"
+   ],
+   "key": {
+    "B": "vault_prism_block"
+   },
+   "output": {
+    "item": "vault_prism_block_stairs",
+    "count": 4
+   }
+  },
+  {
+   "id": "vault_prism_block_slab",
+   "station": "workbench",
+   "shape": [
+    "BBB"
+   ],
+   "key": {
+    "B": "vault_prism_block"
+   },
+   "output": {
+    "item": "vault_prism_block_slab",
+    "count": 6
+   }
+  },
+  {
+   "id": "vault_crystal_ribbed_stairs",
+   "station": "workbench",
+   "shape": [
+    "B  ",
+    "BB ",
+    "BBB"
+   ],
+   "key": {
+    "B": "vault_crystal_ribbed"
+   },
+   "output": {
+    "item": "vault_crystal_ribbed_stairs",
+    "count": 4
+   }
+  },
+  {
+   "id": "vault_crystal_ribbed_slab",
+   "station": "workbench",
+   "shape": [
+    "BBB"
+   ],
+   "key": {
+    "B": "vault_crystal_ribbed"
+   },
+   "output": {
+    "item": "vault_crystal_ribbed_slab",
+    "count": 6
+   }
+  },
+  {
+   "id": "vault_crystal_chiseled_stairs",
+   "station": "workbench",
+   "shape": [
+    "B  ",
+    "BB ",
+    "BBB"
+   ],
+   "key": {
+    "B": "vault_crystal_chiseled"
+   },
+   "output": {
+    "item": "vault_crystal_chiseled_stairs",
+    "count": 4
+   }
+  },
+  {
+   "id": "vault_crystal_chiseled_slab",
+   "station": "workbench",
+   "shape": [
+    "BBB"
+   ],
+   "key": {
+    "B": "vault_crystal_chiseled"
+   },
+   "output": {
+    "item": "vault_crystal_chiseled_slab",
+    "count": 6
+   }
+  },
+  {
+   "id": "vault_slate_stairs",
+   "station": "workbench",
+   "shape": [
+    "B  ",
+    "BB ",
+    "BBB"
+   ],
+   "key": {
+    "B": "vault_slate"
+   },
+   "output": {
+    "item": "vault_slate_stairs",
+    "count": 4
+   }
+  },
+  {
+   "id": "vault_slate_slab",
+   "station": "workbench",
+   "shape": [
+    "BBB"
+   ],
+   "key": {
+    "B": "vault_slate"
+   },
+   "output": {
+    "item": "vault_slate_slab",
+    "count": 6
+   }
+  },
+  {
+   "id": "vault_slate_brick_stairs",
+   "station": "workbench",
+   "shape": [
+    "B  ",
+    "BB ",
+    "BBB"
+   ],
+   "key": {
+    "B": "vault_slate_brick"
+   },
+   "output": {
+    "item": "vault_slate_brick_stairs",
+    "count": 4
+   }
+  },
+  {
+   "id": "vault_slate_brick_slab",
+   "station": "workbench",
+   "shape": [
+    "BBB"
+   ],
+   "key": {
+    "B": "vault_slate_brick"
+   },
+   "output": {
+    "item": "vault_slate_brick_slab",
+    "count": 6
+   }
+  },
+  {
+   "id": "vault_slate_tile_stairs",
+   "station": "workbench",
+   "shape": [
+    "B  ",
+    "BB ",
+    "BBB"
+   ],
+   "key": {
+    "B": "vault_slate_tile"
+   },
+   "output": {
+    "item": "vault_slate_tile_stairs",
+    "count": 4
+   }
+  },
+  {
+   "id": "vault_slate_tile_slab",
+   "station": "workbench",
+   "shape": [
+    "BBB"
+   ],
+   "key": {
+    "B": "vault_slate_tile"
+   },
+   "output": {
+    "item": "vault_slate_tile_slab",
+    "count": 6
+   }
+  },
+  {
+   "id": "vault_crystal_lamp",
+   "station": "workbench",
+   "shape": [
+    "R",
+    "S"
+   ],
+   "key": {
+    "R": "vault_resonite_charged",
+    "S": "stick"
+   },
+   "output": {
+    "item": "vault_crystal_lamp",
+    "count": 2
+   }
+  },
+  {
+   "id": "vault_glass_lit",
+   "station": "workbench",
+   "shapeless": [
+    "glass",
+    "vault_resonite_charged"
+   ],
+   "output": {
+    "item": "vault_glass_lit",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_glass",
+   "station": "workbench",
+   "shapeless": [
+    "glass",
+    "vault_resonite_dust"
+   ],
+   "output": {
+    "item": "vault_glass",
+    "count": 2
+   }
+  },
+  {
+   "id": "vault_panel_lit_dark",
+   "station": "workbench",
+   "shape": [
+    "GG"
+   ],
+   "key": {
+    "G": "vault_glass"
+   },
+   "output": {
+    "item": "vault_panel_lit_dark",
+    "count": 2
+   }
+  },
+  {
+   "id": "vault_panel_lit_bright",
+   "station": "workbench",
+   "shapeless": [
+    "vault_panel_lit_dark",
+    "vault_resonite_charged"
+   ],
+   "output": {
+    "item": "vault_panel_lit_bright",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_frame",
+   "station": "workbench",
+   "shape": [
+    "PIP",
+    "I I",
+    "PIP"
+   ],
+   "key": {
+    "P": "plate",
+    "I": "iron_ingot"
+   },
+   "output": {
+    "item": "vault_frame",
+    "count": 2
+   }
+  },
+  {
+   "id": "vault_hub_core",
+   "station": "workbench",
+   "shape": [
+    "IRI",
+    "RPR",
+    "IRI"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "R": "vault_resonite_charged",
+    "P": "vault_proc_orch"
+   },
+   "output": {
+    "item": "vault_hub_core",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_line_light",
+   "station": "workbench",
+   "shapeless": [
+    "wire",
+    "wire",
+    "fiber"
+   ],
+   "output": {
+    "item": "vault_line_light",
+    "count": 2
+   }
+  },
+  {
+   "id": "vault_line_trunk",
+   "station": "workbench",
+   "shapeless": [
+    "vault_line_light",
+    "vault_line_light",
+    "vault_line_light",
+    "vault_line_light",
+    "plate"
+   ],
+   "output": {
+    "item": "vault_line_trunk",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_rack",
+   "station": "workbench",
+   "shape": [
+    "IGI",
+    "GCG",
+    "IWI"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "G": "glass",
+    "C": "chest",
+    "W": "vault_proc_path"
+   },
+   "output": {
+    "item": "vault_rack",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_port_in",
+   "station": "workbench",
+   "shapeless": [
+    "vault_core_form",
+    "vault_line_light"
+   ],
+   "output": {
+    "item": "vault_port_in",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_port_out",
+   "station": "workbench",
+   "shapeless": [
+    "vault_core_break",
+    "vault_line_light"
+   ],
+   "output": {
+    "item": "vault_port_out",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_port_in_fluid",
+   "station": "workbench",
+   "shapeless": [
+    "vault_port_in",
+    "pipe"
+   ],
+   "output": {
+    "item": "vault_port_in_fluid",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_port_out_fluid",
+   "station": "workbench",
+   "shapeless": [
+    "vault_port_out",
+    "pipe"
+   ],
+   "output": {
+    "item": "vault_port_out_fluid",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_port_ext",
+   "station": "workbench",
+   "shapeless": [
+    "vault_core_form",
+    "vault_core_break",
+    "chest"
+   ],
+   "output": {
+    "item": "vault_port_ext",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_port_ext_fluid",
+   "station": "workbench",
+   "shapeless": [
+    "vault_port_ext",
+    "pipe"
+   ],
+   "output": {
+    "item": "vault_port_ext_fluid",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_port_feed",
+   "station": "workbench",
+   "shapeless": [
+    "vault_core_form",
+    "vault_proc_count",
+    "vault_line_light"
+   ],
+   "output": {
+    "item": "vault_port_feed",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_port_gate",
+   "station": "workbench",
+   "shapeless": [
+    "vault_core_form",
+    "vault_proc_orch",
+    "vault_line_trunk"
+   ],
+   "output": {
+    "item": "vault_port_gate",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_port_restock",
+   "station": "workbench",
+   "shapeless": [
+    "vault_core_form",
+    "vault_proc_count",
+    "vault_cell_screen"
+   ],
+   "output": {
+    "item": "vault_port_restock",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_port_signal",
+   "station": "workbench",
+   "shapeless": [
+    "vault_core_form",
+    "wire",
+    "vault_cell_screen"
+   ],
+   "output": {
+    "item": "vault_port_signal",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_port_toggle",
+   "station": "workbench",
+   "shapeless": [
+    "vault_core_form",
+    "wire",
+    "vault_resonite"
+   ],
+   "output": {
+    "item": "vault_port_toggle",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_port_toggle_inv",
+   "station": "workbench",
+   "shapeless": [
+    "vault_port_toggle",
+    "coal"
+   ],
+   "output": {
+    "item": "vault_port_toggle_inv",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_sensor_lux",
+   "station": "workbench",
+   "shapeless": [
+    "vault_resonite_charged",
+    "vault_proc_path",
+    "glass"
+   ],
+   "output": {
+    "item": "vault_sensor_lux",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_term",
+   "station": "workbench",
+   "shapeless": [
+    "vault_cell_screen",
+    "vault_proc_path",
+    "vault_line_light",
+    "iron_ingot"
+   ],
+   "output": {
+    "item": "vault_term",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_term_craft",
+   "station": "workbench",
+   "shapeless": [
+    "vault_term",
+    "workbench",
+    "vault_proc_count"
+   ],
+   "output": {
+    "item": "vault_term_craft",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_term_card",
+   "station": "workbench",
+   "shapeless": [
+    "vault_term",
+    "vault_rcard_blank",
+    "vault_proc_orch"
+   ],
+   "output": {
+    "item": "vault_term_card",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_term_fluid",
+   "station": "workbench",
+   "shapeless": [
+    "vault_term",
+    "pipe",
+    "glass"
+   ],
+   "output": {
+    "item": "vault_term_fluid",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_term_feed",
+   "station": "workbench",
+   "shapeless": [
+    "vault_term",
+    "vault_port_feed"
+   ],
+   "output": {
+    "item": "vault_term_feed",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_term_roster",
+   "station": "workbench",
+   "shapeless": [
+    "vault_term",
+    "vault_twin_core"
+   ],
+   "output": {
+    "item": "vault_term_roster",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_term_secure",
+   "station": "workbench",
+   "shapeless": [
+    "vault_term",
+    "vault_pass_card",
+    "vault_proc_count"
+   ],
+   "output": {
+    "item": "vault_term_secure",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_screen_stock",
+   "station": "workbench",
+   "shapeless": [
+    "vault_cell_screen",
+    "vault_proc_count",
+    "vault_line_light"
+   ],
+   "output": {
+    "item": "vault_screen_stock",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_screen_swap",
+   "station": "workbench",
+   "shapeless": [
+    "vault_screen_stock",
+    "vault_proc_orch"
+   ],
+   "output": {
+    "item": "vault_screen_swap",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_assembler",
+   "station": "workbench",
+   "shapeless": [
+    "assembler",
+    "vault_proc_count",
+    "vault_core_form",
+    "vault_silicon"
+   ],
+   "output": {
+    "item": "vault_assembler",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_proc_monitor",
+   "station": "workbench",
+   "shapeless": [
+    "vault_cell_screen",
+    "vault_proc_shell",
+    "vault_proc_orch"
+   ],
+   "output": {
+    "item": "vault_proc_monitor",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_wireless_point",
+   "station": "workbench",
+   "shapeless": [
+    "vault_wireless_rx",
+    "vault_core_form",
+    "vault_line_light"
+   ],
+   "output": {
+    "item": "vault_wireless_point",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_tunnel_channel",
+   "station": "workbench",
+   "shapeless": [
+    "vault_twin_core",
+    "vault_line_trunk",
+    "vault_line_trunk"
+   ],
+   "output": {
+    "item": "vault_tunnel_channel",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_tunnel_item",
+   "station": "workbench",
+   "shapeless": [
+    "vault_twin_core",
+    "pipe",
+    "vault_line_trunk"
+   ],
+   "output": {
+    "item": "vault_tunnel_item",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_tunnel_fluid",
+   "station": "workbench",
+   "shapeless": [
+    "vault_twin_core",
+    "pipe",
+    "glass",
+    "vault_line_trunk"
+   ],
+   "output": {
+    "item": "vault_tunnel_fluid",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_tunnel_power",
+   "station": "workbench",
+   "shapeless": [
+    "vault_twin_core",
+    "cable",
+    "vault_line_trunk"
+   ],
+   "output": {
+    "item": "vault_tunnel_power",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_tunnel_signal",
+   "station": "workbench",
+   "shapeless": [
+    "vault_twin_core",
+    "wire",
+    "vault_line_trunk"
+   ],
+   "output": {
+    "item": "vault_tunnel_signal",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_tunnel_light",
+   "station": "workbench",
+   "shapeless": [
+    "vault_twin_core",
+    "glass",
+    "vault_line_trunk"
+   ],
+   "output": {
+    "item": "vault_tunnel_light",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_spatial_io",
+   "station": "workbench",
+   "shapeless": [
+    "vault_core_form",
+    "vault_core_break",
+    "vault_part_region_1",
+    "vault_proc_orch"
+   ],
+   "output": {
+    "item": "vault_spatial_io",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_stamper",
+   "station": "workbench",
+   "shapeless": [
+    "press",
+    "vault_proc_path",
+    "vault_resonite",
+    "iron_ingot"
+   ],
+   "output": {
+    "item": "vault_stamper",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_grinder",
+   "station": "workbench",
+   "shapeless": [
+    "gear",
+    "gear",
+    "iron_ingot",
+    "vault_resonite"
+   ],
+   "output": {
+    "item": "vault_grinder",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_charger",
+   "station": "workbench",
+   "shapeless": [
+    "generator",
+    "vault_resonite_charged",
+    "vault_line_light"
+   ],
+   "output": {
+    "item": "vault_charger",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_growth_booster",
+   "station": "workbench",
+   "shapeless": [
+    "glass",
+    "vault_resonite_charged",
+    "vault_proc_path",
+    "iron_ingot"
+   ],
+   "output": {
+    "item": "vault_growth_booster",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_condenser",
+   "station": "workbench",
+   "shapeless": [
+    "vault_cell_screen",
+    "pipe",
+    "vault_proc_count",
+    "iron_ingot"
+   ],
+   "output": {
+    "item": "vault_condenser",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_cell_bench",
+   "station": "workbench",
+   "shapeless": [
+    "workbench",
+    "vault_proc_path",
+    "vault_cell_shell"
+   ],
+   "output": {
+    "item": "vault_cell_bench",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_crank",
+   "station": "workbench",
+   "shape": [
+    "S  ",
+    "SII",
+    "  I"
+   ],
+   "key": {
+    "S": "stick",
+    "I": "iron_ingot"
+   },
+   "output": {
+    "item": "vault_crank",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_spatial_pylon",
+   "station": "workbench",
+   "shape": [
+    "GRG",
+    "RPR",
+    "GRG"
+   ],
+   "key": {
+    "G": "glass",
+    "R": "vault_prism_crystal",
+    "P": "vault_proc_count"
+   },
+   "output": {
+    "item": "vault_spatial_pylon",
+    "count": 2
+   }
+  },
+  {
+   "id": "vault_proc_shell",
+   "station": "workbench",
+   "shape": [
+    "IPI",
+    "PGP",
+    "IPI"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "P": "plate",
+    "G": "glass"
+   },
+   "output": {
+    "item": "vault_proc_shell",
+    "count": 2
+   }
+  },
+  {
+   "id": "vault_proc_buffer_t1",
+   "station": "workbench",
+   "shapeless": [
+    "vault_proc_shell",
+    "vault_part_cell_1"
+   ],
+   "output": {
+    "item": "vault_proc_buffer_t1",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_proc_core_t1",
+   "station": "workbench",
+   "shapeless": [
+    "vault_proc_shell",
+    "vault_proc_path"
+   ],
+   "output": {
+    "item": "vault_proc_core_t1",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_proc_buffer_t2",
+   "station": "workbench",
+   "shapeless": [
+    "vault_proc_shell",
+    "vault_part_cell_2"
+   ],
+   "output": {
+    "item": "vault_proc_buffer_t2",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_proc_core_t2",
+   "station": "workbench",
+   "shapeless": [
+    "vault_proc_shell",
+    "vault_proc_path",
+    "vault_proc_core_t1"
+   ],
+   "output": {
+    "item": "vault_proc_core_t2",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_proc_buffer_t3",
+   "station": "workbench",
+   "shapeless": [
+    "vault_proc_shell",
+    "vault_part_cell_3"
+   ],
+   "output": {
+    "item": "vault_proc_buffer_t3",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_proc_core_t3",
+   "station": "workbench",
+   "shapeless": [
+    "vault_proc_shell",
+    "vault_proc_count",
+    "vault_proc_core_t2"
+   ],
+   "output": {
+    "item": "vault_proc_core_t3",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_proc_buffer_t4",
+   "station": "workbench",
+   "shapeless": [
+    "vault_proc_shell",
+    "vault_part_cell_4"
+   ],
+   "output": {
+    "item": "vault_proc_buffer_t4",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_proc_core_t4",
+   "station": "workbench",
+   "shapeless": [
+    "vault_proc_shell",
+    "vault_proc_orch",
+    "vault_proc_core_t3"
+   ],
+   "output": {
+    "item": "vault_proc_core_t4",
+    "count": 1
+   }
+  }
+ ]
+}

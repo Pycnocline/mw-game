@@ -4845,6 +4845,657 @@
       "render": "cutout",
       "texture": "torch"
     },
+    "base:vault_assembler": {
+      "faces": {
+        "down": "vault_top_glow",
+        "front": "vault_assembler_front",
+        "side": "vault_side_glow",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_cell_bench": {
+      "faces": {
+        "down": "vault_top_violet",
+        "front": "vault_cell_bench_front",
+        "side": "vault_side_violet",
+        "up": "vault_top_violet"
+      },
+      "model": "faces"
+    },
+    "base:vault_charger": {
+      "faces": {
+        "down": "vault_top_amber",
+        "front": "vault_charger_front",
+        "side": "vault_side_amber",
+        "up": "vault_top_amber"
+      },
+      "model": "faces"
+    },
+    "base:vault_condenser": {
+      "faces": {
+        "down": "vault_top_water",
+        "front": "vault_condenser_front",
+        "side": "vault_side_water",
+        "up": "vault_top_water"
+      },
+      "model": "faces"
+    },
+    "base:vault_crank": {
+      "faces": {
+        "down": "vault_top_amber",
+        "side": "vault_crank_side",
+        "up": "vault_top_amber"
+      },
+      "model": "faces"
+    },
+    "base:vault_crystal_block": {
+      "faces": {
+        "all": "vault_crystal_block"
+      },
+      "model": "faces"
+    },
+    "base:vault_crystal_block_slab": {
+      "faces": {
+        "all": "vault_crystal_block"
+      },
+      "model": "faces"
+    },
+    "base:vault_crystal_block_stairs": {
+      "faces": {
+        "all": "vault_crystal_block"
+      },
+      "model": "faces"
+    },
+    "base:vault_crystal_chiseled": {
+      "faces": {
+        "all": "vault_crystal_chiseled"
+      },
+      "model": "faces"
+    },
+    "base:vault_crystal_chiseled_slab": {
+      "faces": {
+        "all": "vault_crystal_chiseled"
+      },
+      "model": "faces"
+    },
+    "base:vault_crystal_chiseled_stairs": {
+      "faces": {
+        "all": "vault_crystal_chiseled"
+      },
+      "model": "faces"
+    },
+    "base:vault_crystal_lamp": {
+      "faces": {
+        "all": "vault_crystal_lamp"
+      },
+      "light": {
+        "color": "#a8e4ff",
+        "level": 14
+      },
+      "model": "faces"
+    },
+    "base:vault_crystal_ribbed": {
+      "faces": {
+        "all": "vault_crystal_ribbed"
+      },
+      "model": "faces"
+    },
+    "base:vault_crystal_ribbed_slab": {
+      "faces": {
+        "all": "vault_crystal_ribbed"
+      },
+      "model": "faces"
+    },
+    "base:vault_crystal_ribbed_stairs": {
+      "faces": {
+        "all": "vault_crystal_ribbed"
+      },
+      "model": "faces"
+    },
+    "base:vault_frame": {
+      "faces": {
+        "all": "vault_frame"
+      },
+      "model": "faces"
+    },
+    "base:vault_glass": {
+      "faces": {
+        "all": "vault_glass"
+      },
+      "model": "faces",
+      "render": "cutout"
+    },
+    "base:vault_glass_lit": {
+      "faces": {
+        "all": "vault_glass_lit"
+      },
+      "light": {
+        "color": "#a8e4ff",
+        "level": 10
+      },
+      "model": "faces"
+    },
+    "base:vault_grinder": {
+      "faces": {
+        "down": "vault_top_glow",
+        "front": "vault_grinder_front",
+        "side": "vault_side_glow",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_growth_booster": {
+      "faces": {
+        "down": "vault_top_glow",
+        "front": "vault_growth_booster_front",
+        "side": "vault_side_glow",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_hub_core": {
+      "faces": {
+        "down": "vault_top_violet",
+        "front": "vault_hub_core_front",
+        "side": "vault_side_violet",
+        "up": "vault_top_violet"
+      },
+      "model": "faces"
+    },
+    "base:vault_line_light": {
+      "arm": "vault_line_light_arm",
+      "core": "vault_line_light_core",
+      "model": "connector",
+      "radius_px": 3
+    },
+    "base:vault_line_trunk": {
+      "arm": "vault_line_trunk_arm",
+      "core": "vault_line_trunk_core",
+      "model": "connector",
+      "radius_px": 4
+    },
+    "base:vault_ore_resonite": {
+      "faces": {
+        "all": "vault_ore_resonite"
+      },
+      "model": "faces"
+    },
+    "base:vault_ore_resonite_charged": {
+      "faces": {
+        "all": "vault_ore_resonite_charged"
+      },
+      "model": "faces"
+    },
+    "base:vault_panel_lit_bright": {
+      "faces": {
+        "all": "vault_panel_lit_bright"
+      },
+      "light": {
+        "color": "#a8e4ff",
+        "level": 13
+      },
+      "model": "faces"
+    },
+    "base:vault_panel_lit_dark": {
+      "faces": {
+        "all": "vault_panel_lit_dark"
+      },
+      "light": {
+        "color": "#a8e4ff",
+        "level": 6
+      },
+      "model": "faces"
+    },
+    "base:vault_port_ext": {
+      "faces": {
+        "down": "vault_top_violet",
+        "front": "vault_port_ext_front",
+        "side": "vault_side_violet",
+        "up": "vault_top_violet"
+      },
+      "model": "faces"
+    },
+    "base:vault_port_ext_fluid": {
+      "faces": {
+        "down": "vault_top_water",
+        "front": "vault_port_ext_fluid_front",
+        "side": "vault_side_water",
+        "up": "vault_top_water"
+      },
+      "model": "faces"
+    },
+    "base:vault_port_feed": {
+      "faces": {
+        "down": "vault_top_glow",
+        "front": "vault_port_feed_front",
+        "side": "vault_side_glow",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_port_gate": {
+      "faces": {
+        "down": "vault_top_violet",
+        "front": "vault_port_gate_front",
+        "side": "vault_side_violet",
+        "up": "vault_top_violet"
+      },
+      "model": "faces"
+    },
+    "base:vault_port_in": {
+      "faces": {
+        "down": "vault_top_tubegreen",
+        "front": "vault_port_in_front",
+        "side": "vault_side_tubegreen",
+        "up": "vault_top_tubegreen"
+      },
+      "model": "faces"
+    },
+    "base:vault_port_in_fluid": {
+      "faces": {
+        "down": "vault_top_water",
+        "front": "vault_port_in_fluid_front",
+        "side": "vault_side_water",
+        "up": "vault_top_water"
+      },
+      "model": "faces"
+    },
+    "base:vault_port_out": {
+      "faces": {
+        "down": "vault_top_tubegreen",
+        "front": "vault_port_out_front",
+        "side": "vault_side_tubegreen",
+        "up": "vault_top_tubegreen"
+      },
+      "model": "faces"
+    },
+    "base:vault_port_out_fluid": {
+      "faces": {
+        "down": "vault_top_water",
+        "front": "vault_port_out_fluid_front",
+        "side": "vault_side_water",
+        "up": "vault_top_water"
+      },
+      "model": "faces"
+    },
+    "base:vault_port_restock": {
+      "faces": {
+        "down": "vault_top_glow",
+        "front": "vault_port_restock_front",
+        "side": "vault_side_glow",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_port_signal": {
+      "faces": {
+        "down": "vault_top_amber",
+        "front": "vault_port_signal_front",
+        "side": "vault_side_amber",
+        "up": "vault_top_amber"
+      },
+      "model": "faces"
+    },
+    "base:vault_port_toggle": {
+      "faces": {
+        "down": "vault_top_amber",
+        "front": "vault_port_toggle_front",
+        "side": "vault_side_amber",
+        "up": "vault_top_amber"
+      },
+      "model": "faces"
+    },
+    "base:vault_port_toggle_inv": {
+      "faces": {
+        "down": "vault_top_amber",
+        "front": "vault_port_toggle_inv_front",
+        "side": "vault_side_amber",
+        "up": "vault_top_amber"
+      },
+      "model": "faces"
+    },
+    "base:vault_prism_block": {
+      "faces": {
+        "all": "vault_prism_block"
+      },
+      "model": "faces"
+    },
+    "base:vault_prism_block_slab": {
+      "faces": {
+        "all": "vault_prism_block"
+      },
+      "model": "faces"
+    },
+    "base:vault_prism_block_stairs": {
+      "faces": {
+        "all": "vault_prism_block"
+      },
+      "model": "faces"
+    },
+    "base:vault_proc_buffer_t1": {
+      "faces": {
+        "down": "vault_top_glow",
+        "side": "vault_proc_buffer_t1_side",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_proc_buffer_t2": {
+      "faces": {
+        "down": "vault_top_glow",
+        "side": "vault_proc_buffer_t2_side",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_proc_buffer_t3": {
+      "faces": {
+        "down": "vault_top_glow",
+        "side": "vault_proc_buffer_t3_side",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_proc_buffer_t4": {
+      "faces": {
+        "down": "vault_top_glow",
+        "side": "vault_proc_buffer_t4_side",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_proc_core_t1": {
+      "faces": {
+        "down": "vault_top_glow",
+        "side": "vault_proc_core_t1_side",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_proc_core_t2": {
+      "faces": {
+        "down": "vault_top_glow",
+        "side": "vault_proc_core_t2_side",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_proc_core_t3": {
+      "faces": {
+        "down": "vault_top_glow",
+        "side": "vault_proc_core_t3_side",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_proc_core_t4": {
+      "faces": {
+        "down": "vault_top_glow",
+        "side": "vault_proc_core_t4_side",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_proc_monitor": {
+      "faces": {
+        "down": "vault_top_glow",
+        "front": "vault_proc_monitor_front",
+        "side": "vault_side_glow",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_proc_shell": {
+      "faces": {
+        "down": "vault_top_glow",
+        "side": "vault_proc_shell_side",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_rack": {
+      "faces": {
+        "down": "vault_top_violet",
+        "front": "vault_rack_front",
+        "side": "vault_side_violet",
+        "up": "vault_top_violet"
+      },
+      "model": "faces"
+    },
+    "base:vault_screen_stock": {
+      "faces": {
+        "down": "vault_top_violet",
+        "front": "vault_screen_stock_front",
+        "side": "vault_side_violet",
+        "up": "vault_top_violet"
+      },
+      "model": "faces"
+    },
+    "base:vault_screen_swap": {
+      "faces": {
+        "down": "vault_top_violet",
+        "front": "vault_screen_swap_front",
+        "side": "vault_side_violet",
+        "up": "vault_top_violet"
+      },
+      "model": "faces"
+    },
+    "base:vault_sensor_lux": {
+      "faces": {
+        "down": "vault_top_amber",
+        "front": "vault_sensor_lux_front",
+        "side": "vault_side_amber",
+        "up": "vault_top_amber"
+      },
+      "model": "faces"
+    },
+    "base:vault_slate": {
+      "faces": {
+        "all": "vault_slate"
+      },
+      "model": "faces"
+    },
+    "base:vault_slate_brick": {
+      "faces": {
+        "all": "vault_slate_brick"
+      },
+      "model": "faces"
+    },
+    "base:vault_slate_brick_slab": {
+      "faces": {
+        "all": "vault_slate_brick"
+      },
+      "model": "faces"
+    },
+    "base:vault_slate_brick_stairs": {
+      "faces": {
+        "all": "vault_slate_brick"
+      },
+      "model": "faces"
+    },
+    "base:vault_slate_slab": {
+      "faces": {
+        "all": "vault_slate"
+      },
+      "model": "faces"
+    },
+    "base:vault_slate_stairs": {
+      "faces": {
+        "all": "vault_slate"
+      },
+      "model": "faces"
+    },
+    "base:vault_slate_tile": {
+      "faces": {
+        "all": "vault_slate_tile"
+      },
+      "model": "faces"
+    },
+    "base:vault_slate_tile_slab": {
+      "faces": {
+        "all": "vault_slate_tile"
+      },
+      "model": "faces"
+    },
+    "base:vault_slate_tile_stairs": {
+      "faces": {
+        "all": "vault_slate_tile"
+      },
+      "model": "faces"
+    },
+    "base:vault_spatial_io": {
+      "faces": {
+        "down": "vault_top_frost",
+        "front": "vault_spatial_io_front",
+        "side": "vault_side_frost",
+        "up": "vault_top_frost"
+      },
+      "model": "faces"
+    },
+    "base:vault_spatial_pylon": {
+      "faces": {
+        "down": "vault_top_frost",
+        "side": "vault_spatial_pylon_side",
+        "up": "vault_top_frost"
+      },
+      "model": "faces"
+    },
+    "base:vault_stamper": {
+      "faces": {
+        "down": "vault_top_glow",
+        "front": "vault_stamper_front",
+        "side": "vault_side_glow",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_term": {
+      "faces": {
+        "down": "vault_top_violet",
+        "front": "vault_term_front",
+        "side": "vault_side_violet",
+        "up": "vault_top_violet"
+      },
+      "model": "faces"
+    },
+    "base:vault_term_card": {
+      "faces": {
+        "down": "vault_top_glow",
+        "front": "vault_term_card_front",
+        "side": "vault_side_glow",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_term_craft": {
+      "faces": {
+        "down": "vault_top_glow",
+        "front": "vault_term_craft_front",
+        "side": "vault_side_glow",
+        "up": "vault_top_glow"
+      },
+      "model": "faces"
+    },
+    "base:vault_term_feed": {
+      "faces": {
+        "down": "vault_top_tubegreen",
+        "front": "vault_term_feed_front",
+        "side": "vault_side_tubegreen",
+        "up": "vault_top_tubegreen"
+      },
+      "model": "faces"
+    },
+    "base:vault_term_fluid": {
+      "faces": {
+        "down": "vault_top_water",
+        "front": "vault_term_fluid_front",
+        "side": "vault_side_water",
+        "up": "vault_top_water"
+      },
+      "model": "faces"
+    },
+    "base:vault_term_roster": {
+      "faces": {
+        "down": "vault_top_violet",
+        "front": "vault_term_roster_front",
+        "side": "vault_side_violet",
+        "up": "vault_top_violet"
+      },
+      "model": "faces"
+    },
+    "base:vault_term_secure": {
+      "faces": {
+        "down": "vault_top_crystal",
+        "front": "vault_term_secure_front",
+        "side": "vault_side_crystal",
+        "up": "vault_top_crystal"
+      },
+      "model": "faces"
+    },
+    "base:vault_tunnel_channel": {
+      "faces": {
+        "down": "vault_top_violet",
+        "front": "vault_tunnel_channel_front",
+        "side": "vault_side_violet",
+        "up": "vault_top_violet"
+      },
+      "model": "faces"
+    },
+    "base:vault_tunnel_fluid": {
+      "faces": {
+        "down": "vault_top_water",
+        "front": "vault_tunnel_fluid_front",
+        "side": "vault_side_water",
+        "up": "vault_top_water"
+      },
+      "model": "faces"
+    },
+    "base:vault_tunnel_item": {
+      "faces": {
+        "down": "vault_top_tubegreen",
+        "front": "vault_tunnel_item_front",
+        "side": "vault_side_tubegreen",
+        "up": "vault_top_tubegreen"
+      },
+      "model": "faces"
+    },
+    "base:vault_tunnel_light": {
+      "faces": {
+        "down": "vault_top_quartz",
+        "front": "vault_tunnel_light_front",
+        "side": "vault_side_quartz",
+        "up": "vault_top_quartz"
+      },
+      "model": "faces"
+    },
+    "base:vault_tunnel_power": {
+      "faces": {
+        "down": "vault_top_amber",
+        "front": "vault_tunnel_power_front",
+        "side": "vault_side_amber",
+        "up": "vault_top_amber"
+      },
+      "model": "faces"
+    },
+    "base:vault_tunnel_signal": {
+      "faces": {
+        "down": "vault_top_crystal",
+        "front": "vault_tunnel_signal_front",
+        "side": "vault_side_crystal",
+        "up": "vault_top_crystal"
+      },
+      "model": "faces"
+    },
+    "base:vault_wireless_point": {
+      "faces": {
+        "down": "vault_top_violet",
+        "front": "vault_wireless_point_front",
+        "side": "vault_side_violet",
+        "up": "vault_top_violet"
+      },
+      "model": "faces"
+    },
     "base:warehouse": {
       "faces": {
         "down": "warehouse_top",
