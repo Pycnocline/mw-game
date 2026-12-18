@@ -1,0 +1,115 @@
+use mw_items::{Category, PlayerInv};
+use mw_ui::{Button, Data, Screen, Settings, Ui, UiEvent};
+mod common;
+use common::*;
+
+fn open(w: &World) -> (Ui, PlayerInv) {
+    let mut ui = Ui::new(SIZE, Settings::default());
+    ui.set_creative(true);
+    let mut p = PlayerInv::new();
+    let d = Data {
+        items: &w.items,
+        recipes: &w.recipes,
+    };
+    ui.event(&UiEvent::Key(mw_ui::Key::Inventory), &d, &mut p, None);
+    (ui, p)
+}
+
+fn screen(ui: &mut Ui) -> &mut mw_ui::creative_screen::CreativeScreen {
+    let Screen::Creative(s) = &mut ui.screen else {
+        panic!("没有打开创造物品栏")
+    };
+    s
+}
+
+#[test]
+fn e_opens_the_creative_inventory_listing_every_item() {
+    let w = world();
+    let (mut ui, _) = open(&w);
+    assert_eq!(screen(&mut ui).shown().len(), w.items.ids().count());
+}
+
+#[test]
+fn tabs_filter_by_category_and_search_narrows() {
+    let w = world();
+    let d = Data {
+        items: &w.items,
+        recipes: &w.recipes,
+    };
+    let (mut ui, mut p) = open(&w);
+    let tab = screen(&mut ui).tab_rect(2);
+    goto(&mut ui, &d, &mut p, tab);
+    press(&mut ui, &d, &mut p, Button::Left, false);
+    let shown = screen(&mut ui).shown().to_vec();
+    assert!(!shown.is_empty());
+    assert!(shown
+        .iter()
+        .all(|&i| w.items.get(i).category == Category::Device));
+    for c in "发电".chars() {
+        ui.event(&UiEvent::Char(c), &d, &mut p, None);
+    }
+    let names: Vec<_> = screen(&mut ui)
+        .shown()
+        .iter()
+        .map(|&i| w.items.get(i).name.clone())
+        .collect();
+    assert_eq!(names, vec!["发电机".to_string()]);
+}
+
+#[test]
+fn clicking_takes_a_full_stack_and_the_hotbar_and_trash_work() {
+    let w = world();
+    let d = Data {
+        items: &w.items,
+        recipes: &w.recipes,
+    };
+    let (mut ui, mut p) = open(&w);
+    let first = screen(&mut ui).shown()[0];
+    let cell = screen(&mut ui).result_cell(0).unwrap();
+    goto(&mut ui, &d, &mut p, cell);
+    press(&mut ui, &d, &mut p, Button::Left, false);
+    assert_eq!(
+        p.cursor.0.map(|c| (c.item, c.count)),
+        Some((first, w.items.max_stack(first)))
+    );
+    let hot = screen(&mut ui).hotbar_cell(4);
+    goto(&mut ui, &d, &mut p, hot);
+    press(&mut ui, &d, &mut p, Button::Left, false);
+    assert_eq!(p.inv.get(4).map(|s| s.item), Some(first));
+    assert!(p.cursor.0.is_none(), "放下后光标空了");
+    // 中键取满，再点垃圾格删掉。
+    goto(&mut ui, &d, &mut p, cell);
+    press(&mut ui, &d, &mut p, Button::Middle, false);
+    assert!(p.cursor.0.is_some());
+    let trash = screen(&mut ui).trash_cell();
+    goto(&mut ui, &d, &mut p, trash);
+    press(&mut ui, &d, &mut p, Button::Left, false);
+    assert!(p.cursor.0.is_none());
+    // Shift+左键直接进背包。
+    goto(&mut ui, &d, &mut p, cell);
+    press(&mut ui, &d, &mut p, Button::Left, true);
+    assert!(p.inv.count(first) > w.items.max_stack(first));
+}
+
+#[test]
+fn the_bag_tab_shows_the_normal_inventory_and_escape_closes() {
+    let w = world();
+    let d = Data {
+        items: &w.items,
+        recipes: &w.recipes,
+    };
+    let (mut ui, mut p) = open(&w);
+    let tab = screen(&mut ui).tab_rect(6);
+    goto(&mut ui, &d, &mut p, tab);
+    press(&mut ui, &d, &mut p, Button::Left, false);
+    let mut list = mw_ui::DrawList::default();
+    ui.draw(&d, &p, None, &mut list);
+    let texts: Vec<&str> = list.texts().collect();
+    assert!(
+        texts.contains(&"背带与增容核") && texts.contains(&"背包"),
+        "{texts:?}"
+    );
+    let acts = ui.event(&UiEvent::Key(mw_ui::Key::Escape), &d, &mut p, None);
+    assert_eq!(acts, vec![mw_ui::UiAction::Closed]);
+    assert!(!ui.wants_pointer());
+}

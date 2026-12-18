@@ -2,6 +2,8 @@
 //! 后端只需实现 `Painter`，界面不引用窗口、图形库或运行框架。
 
 pub mod action;
+mod creative_ops;
+pub mod creative_screen;
 pub mod draw;
 mod grid_buttons;
 pub mod hud;

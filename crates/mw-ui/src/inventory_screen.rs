@@ -179,7 +179,7 @@ impl InventoryScreen {
         }
     }
 
-    fn current_layout(
+    pub(crate) fn current_layout(
         &self,
         reg: &ItemRegistry,
         player: &PlayerInv,

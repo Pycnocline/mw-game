@@ -3,6 +3,7 @@
 use mw_items::{ItemRegistry, PlayerInv, RecipeRegistry};
 
 use crate::action::UiAction;
+use crate::creative_screen::CreativeScreen;
 use crate::draw::DrawList;
 use crate::hud;
 use crate::input::{Key, UiEvent};
@@ -25,6 +26,8 @@ pub enum Screen {
     /// 只有快捷栏和准星，鼠标由游戏接管。
     Hud,
     Inventory(Box<InventoryScreen>),
+    /// 创造模式的物品栏：分类标签页，“背包”标签里是普通背包。
+    Creative(Box<CreativeScreen>),
     Machine(Box<MachineScreen>),
     Recipes(Box<RecipeScreen>),
     Label(Box<LabelScreen>),
@@ -36,6 +39,8 @@ pub struct Ui {
     pub screen: Screen,
     pub settings: Settings,
     size: (f32, f32),
+    /// 创造模式：按 E 打开创造物品栏而不是普通背包。
+    creative: bool,
 }
 
 impl Ui {
@@ -44,6 +49,7 @@ impl Ui {
             screen: Screen::Hud,
             settings,
             size,
+            creative: false,
         }
     }
 
@@ -70,6 +76,15 @@ impl Ui {
     /// 直接关闭当前界面，回到只有快捷栏的状态。
     pub fn close(&mut self) {
         self.screen = Screen::Hud;
+    }
+
+    /// 创造模式下按 E 打开创造物品栏。
+    pub fn set_creative(&mut self, on: bool) {
+        self.creative = on;
+    }
+
+    pub fn open_creative(&mut self, reg: &ItemRegistry) {
+        self.screen = Screen::Creative(Box::new(CreativeScreen::new(self.size, reg)));
     }
 
     pub fn open_inventory(&mut self, workbench: bool) {
@@ -118,6 +133,7 @@ impl Ui {
         let actions = match &mut self.screen {
             Screen::Hud => return self.hud_event(ev, data, player),
             Screen::Inventory(s) => s.event(ev, data, player),
+            Screen::Creative(s) => s.event(ev, data, player),
             Screen::Machine(s) => match machine {
                 Some(m) => s.event(ev, data, player, m),
                 None => vec![UiAction::Closed],
@@ -146,6 +162,7 @@ impl Ui {
         match *ev {
             UiEvent::Key(Key::Number(n)) if (1..=9).contains(&n) => player.select(n as usize - 1),
             UiEvent::Scroll(d) => player.scroll(d),
+            UiEvent::Key(Key::Inventory) if self.creative => self.open_creative(data.items),
             UiEvent::Key(Key::Inventory) => self.open_inventory(false),
             UiEvent::Key(Key::Recipes) => self.open_recipes(data),
             UiEvent::Key(Key::Escape) => {
@@ -183,6 +200,7 @@ impl Ui {
         match &self.screen {
             Screen::Hud => {}
             Screen::Inventory(s) => s.draw(data, player, out),
+            Screen::Creative(s) => s.draw(data, player, out),
             Screen::Machine(s) => {
                 if let Some(m) = machine {
                     s.draw(data, player, m, out)
