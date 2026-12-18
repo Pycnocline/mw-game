@@ -38,15 +38,21 @@ impl Mining {
         cfg: &PlayerConfig,
         target: Option<&Hit>,
         held: bool,
+        instant: bool,
         dt: f32,
     ) -> MiningEvent {
         self.cooldown = (self.cooldown - dt).max(0.0);
         let secs = target
             .filter(|_| held)
-            .and_then(|h| v.break_seconds(h.cell).map(|s| (h.cell, s)));
+            .and_then(|h| v.break_seconds(h.cell).map(|s| (h.cell, s)))
+            .map(|(cell, s)| (cell, if instant { 0.0 } else { s }));
         let Some((cell, secs)) = secs else {
             self.cell = None;
             self.progress = 0.0;
+            if instant && !held {
+                // 松开再按，第一下立刻生效。
+                self.cooldown = 0.0;
+            }
             return MiningEvent::Idle;
         };
         self.total = secs;
@@ -60,7 +66,11 @@ impl Mining {
         self.progress += dt;
         if self.progress >= secs.max(0.0) {
             self.progress = 0.0;
-            self.cooldown = cfg.break_repeat_delay;
+            self.cooldown = if instant {
+                cfg.creative_break_delay
+            } else {
+                cfg.break_repeat_delay
+            };
             return MiningEvent::Break(cell);
         }
         MiningEvent::Progress {

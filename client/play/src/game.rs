@@ -181,6 +181,7 @@ impl VoxelGame {
             None => Some(self.hotbar.blocks[self.player.hotbar.selected()]),
         };
         input.holds_block = held.is_some();
+        crate::creative::prepare(&mut input, survival.as_deref());
         let out = {
             let view = WorldView::new(self.streamer.world(), &*self.registry);
             self.player.update(&view, &input, dt)
@@ -222,7 +223,11 @@ impl VoxelGame {
         drops.extend(self.fall(&events, dt));
         self.industry.tick(self.streamer.world(), dt);
         if let Some(s) = survival.as_deref_mut() {
-            drops = self.loose.drop_from_machines(s.items, drops);
+            drops = if s.mode == crate::survival::Mode::Creative {
+                crate::creative::discard_items(drops)
+            } else {
+                self.loose.drop_from_machines(s.items, drops)
+            };
             notices.extend(self.disk_round(s, out.action, out.target, input.use_pressed));
         }
         self.step_loose(dt, out.camera.eye, survival.as_deref_mut());

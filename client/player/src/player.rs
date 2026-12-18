@@ -126,9 +126,15 @@ impl Player {
 
         let camera = self.camera();
         let target = raycast(v, camera.eye, self.look.direction(), self.cfg.reach);
-        let mining = self
-            .mining
-            .update(v, &self.cfg, target.as_ref(), input.attack_held, frame_dt);
+        let attack = input.attack_held && !input.holds_weapon;
+        let mining = self.mining.update(
+            v,
+            &self.cfg,
+            target.as_ref(),
+            attack,
+            input.creative_break,
+            frame_dt,
+        );
         let fire = self.place.tick(
             input.use_pressed,
             input.use_held,

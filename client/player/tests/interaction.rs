@@ -51,13 +51,16 @@ fn mining_needs_hold_and_resets_on_new_target() {
     let mut m = Mining::default();
     let mut ev = MiningEvent::Idle;
     for _ in 0..40 {
-        ev = m.update(&w, &cfg, Some(&a), true, 0.02);
+        ev = m.update(&w, &cfg, Some(&a), true, false, 0.02);
     }
     assert!(matches!(ev, MiningEvent::Progress { fraction, .. } if (0.7..0.9).contains(&fraction)));
-    assert_eq!(m.update(&w, &cfg, Some(&a), false, 0.02), MiningEvent::Idle);
+    assert_eq!(
+        m.update(&w, &cfg, Some(&a), false, false, 0.02),
+        MiningEvent::Idle
+    );
     let mut broke = None;
     for _ in 0..60 {
-        if let MiningEvent::Break(c) = m.update(&w, &cfg, Some(&a), true, 0.02) {
+        if let MiningEvent::Break(c) = m.update(&w, &cfg, Some(&a), true, false, 0.02) {
             broke = Some(c);
             break;
         }
@@ -71,7 +74,10 @@ fn mining_needs_hold_and_resets_on_new_target() {
     let b = raycast(&w, o, Vec3::new(1.0, 0.0, -2.0), 5.0).unwrap();
     assert_eq!(b.cell, IVec3::new(1, 1, -2));
     for _ in 0..200 {
-        assert_eq!(m.update(&w, &cfg, Some(&b), true, 0.02), MiningEvent::Idle);
+        assert_eq!(
+            m.update(&w, &cfg, Some(&b), true, false, 0.02),
+            MiningEvent::Idle
+        );
     }
     assert_eq!(
         (crack_stage(0.0), crack_stage(0.55), crack_stage(1.0)),
@@ -88,12 +94,15 @@ fn instant_blocks_break_with_repeat_delay() {
     let hit = raycast(&w, Vec3::new(0.5, 1.5, 0.5), Vec3::NEG_Z, 5.0).unwrap();
     let mut m = Mining::default();
     assert_eq!(
-        m.update(&w, &cfg, Some(&hit), true, 0.01),
+        m.update(&w, &cfg, Some(&hit), true, false, 0.01),
         MiningEvent::Break(IVec3::new(0, 1, -2))
     );
-    assert_eq!(m.update(&w, &cfg, Some(&hit), true, 0.1), MiningEvent::Idle);
+    assert_eq!(
+        m.update(&w, &cfg, Some(&hit), true, false, 0.1),
+        MiningEvent::Idle
+    );
     assert!(matches!(
-        m.update(&w, &cfg, Some(&hit), true, 0.2),
+        m.update(&w, &cfg, Some(&hit), true, false, 0.2),
         MiningEvent::Break(_)
     ));
 }
@@ -180,10 +189,84 @@ fn mining_reports_progress_for_the_crack_overlay() {
     let hit = raycast(&w, Vec3::new(0.5, 1.5, 0.5), Vec3::NEG_Z, 5.0).unwrap();
     let mut m = Mining::default();
     assert_eq!(m.current(), None);
-    m.update(&w, &cfg, Some(&hit), true, 0.25);
+    m.update(&w, &cfg, Some(&hit), true, false, 0.25);
     assert_eq!(m.current(), Some((hit.cell, 0.25)));
-    m.update(&w, &cfg, Some(&hit), false, 0.1);
+    m.update(&w, &cfg, Some(&hit), false, false, 0.1);
     assert_eq!(m.current(), None);
+}
+
+/// 一堵硬墙：生存里要挖很久，创造里一下就破。
+fn wall_hit() -> (GridView, mw_player::Hit) {
+    let mut w = GridView::flat();
+    w.block(0, 1, -2);
+    w.block(0, 1, -3);
+    w.break_time = 100.0;
+    let hit = raycast(&w, Vec3::new(0.5, 1.5, 0.5), Vec3::NEG_Z, 5.0).expect("hit");
+    (w, hit)
+}
+
+#[test]
+fn creative_break_is_instant_and_repeats_on_its_own_delay() {
+    let (w, hit) = wall_hit();
+    let cfg = PlayerConfig::default();
+    let mut m = Mining::default();
+    assert_eq!(
+        m.update(&w, &cfg, Some(&hit), true, true, 0.016),
+        MiningEvent::Break(hit.cell),
+        "按下的第一帧就破，不管方块多硬"
+    );
+    let mut breaks = 0;
+    let mut t = 0.0;
+    while t < 1.0 {
+        if let MiningEvent::Break(_) = m.update(&w, &cfg, Some(&hit), true, true, 0.016) {
+            breaks += 1;
+        }
+        t += 0.016;
+    }
+    assert!(
+        (5..=7).contains(&breaks),
+        "按住 1 秒按 0.15 秒间隔该破 6 次左右，实际 {breaks}"
+    );
+    // 松开后再按，第一下立刻生效，不用等间隔。
+    m.update(&w, &cfg, Some(&hit), false, true, 0.016);
+    assert_eq!(
+        m.update(&w, &cfg, Some(&hit), true, true, 0.016),
+        MiningEvent::Break(hit.cell)
+    );
+}
+
+#[test]
+fn survival_mining_still_takes_time_on_hard_blocks() {
+    let (w, hit) = wall_hit();
+    let cfg = PlayerConfig::default();
+    let mut m = Mining::default();
+    for _ in 0..30 {
+        let ev = m.update(&w, &cfg, Some(&hit), true, false, 0.016);
+        assert!(!matches!(ev, MiningEvent::Break(_)), "硬方块不该半秒内挖开");
+    }
+}
+
+#[test]
+fn holding_a_weapon_never_mines() {
+    let (w, _) = wall_hit();
+    let mut p = Player::new(Vec3::new(0.5, 0.0, 0.5), PlayerConfig::default());
+    let attack = |weapon| FrameInput {
+        attack_held: true,
+        creative_break: true,
+        holds_weapon: weapon,
+        ..Default::default()
+    };
+    p.look.yaw = 0.0;
+    p.look.pitch = 0.0;
+    p.update(&w, &FrameInput::default(), 0.2);
+    let swing = p.update(&w, &attack(true), 0.016);
+    assert_eq!(swing.mining, MiningEvent::Idle);
+    let dig = p.update(&w, &attack(false), 0.016);
+    assert!(
+        matches!(dig.mining, MiningEvent::Break(_)),
+        "{:?}",
+        dig.mining
+    );
 }
 
 #[test]

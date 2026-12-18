@@ -106,3 +106,40 @@ fn creative_digs_for_nothing_and_places_for_free() {
     game.frame_with(&place, 0.016, &mut s);
     assert_eq!(total(s.inv), before);
 }
+
+#[test]
+fn creative_breaks_instantly_without_drops_and_a_sword_does_not_break() {
+    let (items, _) = builtin().unwrap();
+    let mut game = VoxelGame::open(None, 2026, cfg()).unwrap();
+    let mut inv = PlayerInv::new();
+    inv.sync(&items);
+    let mut s = Survival {
+        inv: &mut inv,
+        items: &items,
+        mode: Mode::Creative,
+    };
+    settle(&mut game, &mut s);
+    let look = FrameInput {
+        mouse_delta: Vec2::new(0., 4000.),
+        ..FrameInput::default()
+    };
+    let cell = game
+        .frame_with(&look, 0.016, &mut s)
+        .target
+        .expect("看着脚下")
+        .cell;
+    let at = mw_world::BlockPos::new(cell.x, cell.y, cell.z);
+    let before = game.block(at).expect("已加载");
+    let attack = FrameInput {
+        attack_held: true,
+        ..FrameInput::default()
+    };
+    game.frame_with(&attack, 0.016, &mut s);
+    assert_eq!(
+        game.block(at),
+        Some(mw_world::AIR),
+        "创造模式一帧就破（原先是 {before:?}）"
+    );
+    assert_eq!(total(s.inv), 0, "创造模式破坏不掉落");
+    assert!(mw_play::is_weapon("iron_sword") && !mw_play::is_weapon("iron_ingot"));
+}

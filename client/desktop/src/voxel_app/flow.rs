@@ -42,6 +42,8 @@ impl Play {
             },
             sprint_pressed: active && std::mem::take(&mut self.sprint_tap),
             attack_held: active && self.attack,
+            creative_break: false,
+            holds_weapon: false,
             use_pressed: active && std::mem::take(&mut self.use_pressed),
             use_held: active && self.using,
             scroll: std::mem::take(&mut self.scroll),

@@ -18,6 +18,10 @@ pub struct FrameInput {
     /// 疾跑键本帧刚按下。按一下进入疾跑，直到停止前进。
     pub sprint_pressed: bool,
     pub attack_held: bool,
+    /// 创造模式：左键瞬间破坏，不需要挖掘时间，按住时按 `creative_break_delay` 连续破坏。
+    pub creative_break: bool,
+    /// 手持武器（剑类）：左键不破坏方块。
+    pub holds_weapon: bool,
     pub use_pressed: bool,
     pub use_held: bool,
     /// 滚轮格数，正值选下一格。

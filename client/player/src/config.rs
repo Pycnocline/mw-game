@@ -54,6 +54,8 @@ pub struct PlayerConfig {
     // 交互
     pub reach: f32,
     pub break_repeat_delay: f32,
+    /// 创造模式按住左键连续破坏的间隔。
+    pub creative_break_delay: f32,
     pub place_repeat_delay: f32,
     pub sprint_fov_boost: f32,
     pub fov_rate: f32,
@@ -104,6 +106,7 @@ impl Default for PlayerConfig {
             double_tap_window: 0.3,
             reach: 5.0,
             break_repeat_delay: 0.25,
+            creative_break_delay: 0.15,
             place_repeat_delay: 0.2,
             sprint_fov_boost: 0.12,
             fov_rate: 8.0,
