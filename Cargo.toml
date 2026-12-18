@@ -17,6 +17,7 @@ mw-crops = { path = "crates/mw-crops" }
 mw-settle = { path = "crates/mw-settle" }
 mw-power = { path = "crates/mw-power" }
 mw-husbandry = { path = "crates/mw-husbandry" }
+mw-bridge = { path = "crates/mw-bridge" }
 mw-magic = { path = "crates/mw-magic" }
 mw-diet = { path = "crates/mw-diet" }
 mw-endgame = { path = "crates/mw-endgame" }
