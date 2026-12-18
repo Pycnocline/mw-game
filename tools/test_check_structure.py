@@ -121,6 +121,10 @@ class PackageTests(unittest.TestCase):
         self.assertTrue(checks.dependency_error("mw-scene", backend, self.root))
         self.assertTrue(checks.dependency_error("mw-graphics", dict(dep, name="winit"), self.root))
 
+    def test_culture_dependencies(self):
+        self.assertEqual(checks.PACKAGES["mw-culture"][1], {"mw-genome", "serde", "serde_json"})
+        self.assertEqual(checks.TEST_ONLY.get("mw-culture", set()), set())
+
     def test_locked_runtime_leak_via_a_specific_helper_version(self):
         for owner in ("mw-scene", "mw-factory", "mw-core"):
             root = {"name": owner, "version": "1", "dependencies": ["helper 1"]}

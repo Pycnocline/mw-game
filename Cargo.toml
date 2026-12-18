@@ -20,6 +20,7 @@ mw-diet = { path = "crates/mw-diet" }
 mw-endgame = { path = "crates/mw-endgame" }
 mw-endgame-grid = { path = "crates/mw-endgame-grid" }
 mw-save = { path = "crates/mw-save" }
+mw-culture = { path = "crates/mw-culture" }
 mw-fluidfield = { path = "crates/mw-fluidfield" }
 mw-power-opt = { path = "crates/mw-power-opt" }
 mw-machine = { path = "crates/mw-machine" }

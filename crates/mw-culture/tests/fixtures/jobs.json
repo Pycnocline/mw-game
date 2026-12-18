@@ -1,0 +1,10 @@
+{
+  "specs":[
+    {"kind":"incubate","duration_ms":600000,"power_w":0,"inputs":[["fruit_puree",120],["honey",30]]},
+    {"kind":"sample","duration_ms":30000,"power_w":0,"inputs":[["fluid_extract",120]]},
+    {"kind":"inject","duration_ms":60000,"power_w":0,"inputs":[["carrier",60]]},
+    {"kind":"acclimate","duration_ms":600000,"power_w":0,"steps":4,"inputs":[["acclimation_agent",120]]},
+    {"kind":"mutagen","duration_ms":120000,"power_w":64,"inputs":[["mutagen",120]]},
+    {"kind":"grow","duration_ms":200000,"power_w":200,"inputs":[["culture_medium",360]],"byproducts":[["fluid_spent_medium",30]]}
+  ]
+}

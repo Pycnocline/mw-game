@@ -55,6 +55,7 @@ python3 -B -m unittest discover -s tools
 | `mw-steward` | 无 |
 | `mw-logistics` | `mw-world`、`mw-power` |
 | `mw-vault` | 无 |
+| `mw-culture` | `mw-genome` |
 | `mw-endgame` | 无 |
 | `mw-gates` | 无 |
 | `mw-endgame-grid` | `mw-endgame`、`mw-power` |
