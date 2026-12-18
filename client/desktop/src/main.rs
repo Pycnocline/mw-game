@@ -1,5 +1,6 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 mod gameui;
+mod probe;
 mod storage;
 mod survival;
 mod tag_palette;
@@ -57,7 +58,10 @@ fn run() -> Result<(), String> {
         let path = args.get(i + 1).ok_or("请指定截图路径")?;
         return voxel_shot::run(Path::new(path), has("--compat"), has("--high"), 0.45);
     }
-    voxel_app::run(has("--compat"), has("--high"))
+    {
+        probe::init(probe::enabled(&args));
+        voxel_app::run(has("--compat"), has("--high"))
+    }
 }
 
 fn main() -> std::process::ExitCode {

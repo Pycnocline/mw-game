@@ -1,7 +1,23 @@
 use crate::pipeline::{attachment, DEPTH};
 use wgpu::*;
 
+/// 显卡与图形后端的详细参数，供诊断工具记录。不依赖任何遥测库。
+#[derive(Clone, Debug, Default)]
+pub struct GpuReport {
+    pub name: String,
+    pub vendor_id: u32,
+    pub device_id: u32,
+    pub device_type: String,
+    pub backend: String,
+    pub driver: String,
+    pub driver_info: String,
+    /// 设备上限与实际选择，如最大纹理边长、多重采样数、表面格式。
+    pub details: Vec<(String, String)>,
+}
+
 pub struct Screen {
+    pub gpu: GpuReport,
+    pub timer: Option<crate::gpu_timer::GpuTimer>,
     pub device: Device,
     pub queue: Queue,
     pub size: [u32; 2],
@@ -49,6 +65,7 @@ impl Screen {
                 // 方块贴图一块一层放进纹理数组，默认的 256 层不够用，按显卡能给的来要，
                 // 上限 2048；再多的贴图要分页（见 voxel::textures）。
                 let desc = DeviceDescriptor {
+                    required_features: adapter.features() & crate::gpu_timer::FEATURES,
                     required_limits: Limits {
                         max_texture_array_layers: adapter
                             .limits()
@@ -102,7 +119,32 @@ impl Screen {
         );
         let color = multisample.then(|| attachment(&device, size, format, samples, false));
         let depth = attachment(&device, size, DEPTH, samples, false);
+        let l = device.limits();
+        let gpu = GpuReport {
+            name: info.name.clone(),
+            vendor_id: info.vendor,
+            device_id: info.device,
+            device_type: format!("{:?}", info.device_type).to_lowercase(),
+            backend: format!("{:?}", info.backend).to_lowercase(),
+            driver: info.driver.clone(),
+            driver_info: info.driver_info.clone(),
+            details: vec![
+                ("surface_format".into(), format!("{format:?}")),
+                ("msaa_samples".into(), samples.to_string()),
+                ("present_mode".into(), "AutoVsync".into()),
+                ("max_texture_2d".into(), l.max_texture_dimension_2d.to_string()),
+                ("max_texture_array_layers".into(), l.max_texture_array_layers.to_string()),
+                ("max_buffer_size".into(), l.max_buffer_size.to_string()),
+                ("max_bind_groups".into(), l.max_bind_groups.to_string()),
+                ("max_compute_workgroup_storage".into(), l.max_compute_workgroup_storage_size.to_string()),
+            ],
+        };
+        let timer = crate::gpu_timer::GpuTimer::new(&device, &queue);
+        let mut gpu = gpu;
+        gpu.details.push(("gpu_timestamps".into(), timer.is_some().to_string()));
         Ok(Self {
+            gpu,
+            timer,
             device,
             queue,
             size,

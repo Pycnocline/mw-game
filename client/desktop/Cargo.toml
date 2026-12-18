@@ -18,6 +18,7 @@ mw-world = { path = "../../crates/mw-world" }
 mw-graphics = { path = "../graphics" }
 mw-uipaint = { path = "../uipaint" }
 mw-ui = { path = "../../crates/mw-ui" }
+mw-telemetry = { path = "../../crates/mw-telemetry" }
 mw-items = { path = "../../crates/mw-items" }
 mw-machine-ui = { path = "../../crates/mw-machine-ui" }
 egui.workspace = true

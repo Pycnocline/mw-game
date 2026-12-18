@@ -1018,6 +1018,7 @@ dependencies = [
  "mw-player",
  "mw-scene",
  "mw-stream",
+ "mw-telemetry",
  "mw-ui",
  "mw-uipaint",
  "mw-world",
@@ -1150,6 +1151,13 @@ dependencies = [
  "mw-scene",
  "mw-world",
  "mw-worldgen",
+]
+
+[[package]]
+name = "mw-telemetry"
+version = "0.2.0"
+dependencies = [
+ "serde_json",
 ]
 
 [[package]]

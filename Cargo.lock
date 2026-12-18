@@ -101,6 +101,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mcp"
+version = "0.2.0"
+dependencies = [
+ "mw-telemetry",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-power"
 version = "0.2.0"
 
@@ -128,6 +136,13 @@ version = "0.2.0"
 dependencies = [
  "mw-world",
  "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "mw-telemetry"
+version = "0.2.0"
+dependencies = [
  "serde_json",
 ]
 

@@ -163,3 +163,14 @@ fn resizing_keeps_the_menu_but_closes_other_screens() {
     ui.resize((800.0, 450.0));
     assert!(!ui.wants_pointer());
 }
+
+#[test]
+fn dev_probe_toggle_persists() {
+    use mw_ui::settings::{Field, Settings};
+    let mut s = Settings::default();
+    assert!(!s.dev_probe && Settings::is_toggle(Field::DevProbe));
+    s.toggle(Field::DevProbe);
+    let back = Settings::from_json(&s.to_json()).unwrap();
+    assert!(back.dev_probe);
+    assert!(!Settings::from_json("{}").unwrap().dev_probe);
+}

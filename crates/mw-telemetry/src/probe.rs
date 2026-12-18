@@ -1,0 +1,229 @@
+//! 只读探针：回环地址上的按行 JSON 协议。
+//!
+//! 请求 `{"cmd":"stats","last":600,"token":"…"}`，应答一行 JSON。所有命令只读，
+//! 不能改变游戏状态。端口与令牌写进发现文件 `endpoint.json`（仅当前用户可读），
+//! 外置工具据此连接。
+
+use crate::analyze;
+use crate::hub::Telemetry;
+use crate::logs::Level;
+use crate::sysinfo::process_status;
+use serde_json::{json, Value};
+use std::collections::hash_map::RandomState;
+use std::hash::{BuildHasher, Hasher};
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use std::time::Duration;
+
+const MAX_LINE: u64 = 64 * 1024;
+
+fn num(req: &Value, key: &str, default: u64) -> u64 {
+    req.get(key).and_then(Value::as_u64).unwrap_or(default)
+}
+
+/// 执行一条请求，返回应答。纯函数式，便于单元测试。
+pub fn handle(hub: &Telemetry, req: &Value) -> Value {
+    let last = num(req, "last", 600) as usize;
+    let cmd = req.get("cmd").and_then(Value::as_str).unwrap_or("");
+    match cmd {
+        "ping" => json!({"ok": true, "uptime_ms": hub.uptime_ms()}),
+        "info" => {
+            let (rss, threads) = process_status();
+            json!({"ok": true, "system": hub.system().to_json(), "process": {
+                "pid": std::process::id(), "rss_kb": rss, "threads": threads,
+                "uptime_ms": hub.uptime_ms()}})
+        }
+        "stats" => json!({"ok": true, "stats": hub.stats(last).to_json()}),
+        "frames" => {
+            let rows: Vec<Value> = hub.recent_frames(last.min(2000)).iter().map(|f| json!({
+                "frame": f.index, "t_ms": f.t_ms, "dt_ms": f.dt_us as f64 / 1000.0,
+                "spans_ms": f.spans.iter().map(|(n, u)| json!([n, *u as f64 / 1000.0])).collect::<Vec<_>>(),
+            })).collect();
+            json!({"ok": true, "frames": rows})
+        }
+        "spans" => {
+            let frames = hub.recent_frames(last);
+            let g = hub.lock();
+            let total: Vec<Value> = g
+                .spans
+                .iter()
+                .map(|(n, t)| {
+                    json!({
+                "span": n, "calls": t.count, "total_ms": t.total_us as f64 / 1000.0,
+                "max_ms": t.max_us as f64 / 1000.0})
+                })
+                .collect();
+            json!({"ok": true, "window": analyze::breakdown(&frames), "since_start": total})
+        }
+        "counters" => {
+            let g = hub.lock();
+            json!({"ok": true, "gauges": g.gauges, "counters": g.counters, "frame_count": g.frame_count})
+        }
+        "logs" => {
+            let min = req
+                .get("level")
+                .and_then(Value::as_str)
+                .and_then(Level::parse)
+                .unwrap_or(Level::Trace);
+            let found = hub.lock().logs.query(
+                num(req, "since", 0),
+                min,
+                req.get("contains").and_then(Value::as_str),
+                num(req, "limit", 200).min(2000) as usize,
+            );
+            let rows: Vec<Value> = found
+                .iter()
+                .map(|e| {
+                    json!({
+                "seq": e.seq, "t_ms": e.t_ms, "level": e.level.name(),
+                "target": e.target, "message": e.message})
+                })
+                .collect();
+            json!({"ok": true, "logs": rows, "dropped": hub.lock().logs.dropped()})
+        }
+        "hitches" => {
+            let frames = hub.recent_frames(last);
+            let thr = req.get("threshold_ms").and_then(Value::as_f64).map_or_else(
+                || analyze::default_threshold_us(&frames),
+                |ms| (ms * 1000.0) as u64,
+            );
+            json!({"ok": true, "threshold_ms": thr as f64 / 1000.0, "hitches": analyze::hitches(&frames, thr)})
+        }
+        "threads" => json!({"ok": true, "cpu": hub.threads_json()}),
+        "diagnose" => json!({"ok": true, "findings": analyze::diagnose(hub, last)}),
+        "report" => report(hub),
+        _ => json!({"ok": false, "error": format!("未知命令 {cmd:?}"),
+            "commands": ["ping","info","stats","frames","spans","counters","logs","hitches","threads","diagnose","report"]}),
+    }
+}
+
+/// 完整报告：系统参数、统计、分段、计数器、诊断与最近日志。
+pub fn report(hub: &Telemetry) -> Value {
+    let frames = hub.recent_frames(usize::MAX);
+    let thr = analyze::default_threshold_us(&frames);
+    let (rss, threads) = process_status();
+    let g = hub.lock();
+    let logs: Vec<Value> = g.logs.query(0, Level::Trace, None, 500).iter().map(|e| json!({
+        "seq": e.seq, "t_ms": e.t_ms, "level": e.level.name(), "target": e.target, "message": e.message})).collect();
+    let (gauges, counters, system) = (g.gauges.clone(), g.counters.clone(), g.system.to_json());
+    drop(g);
+    json!({"ok": true, "system": system, "process": {"rss_kb": rss, "threads": threads},
+        "stats": hub.stats(0).to_json(), "threads": hub.threads_json(), "spans": analyze::breakdown(&frames),
+        "hitches": analyze::hitches(&frames, thr), "findings": analyze::diagnose(hub, 0),
+        "gauges": gauges, "counters": counters, "logs": logs, "uptime_ms": hub.uptime_ms()})
+}
+
+pub fn write_report(hub: &Telemetry, path: &Path) -> std::io::Result<()> {
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    std::fs::write(path, serde_json::to_vec_pretty(&report(hub))?)
+}
+
+/// 默认发现目录。可用环境变量 `MW_PROBE_DIR` 覆盖。
+pub fn default_dir() -> PathBuf {
+    std::env::var_os("MW_PROBE_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| std::env::temp_dir().join("mw-probe"))
+}
+
+pub struct Probe {
+    pub addr: SocketAddr,
+    stop: Arc<AtomicBool>,
+    file: PathBuf,
+}
+
+impl Probe {
+    /// 在 127.0.0.1 上监听（`port` 为 0 则自动选），并写出发现文件。
+    pub fn start(hub: Telemetry, port: u16, dir: &Path) -> std::io::Result<Self> {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port))?;
+        listener.set_nonblocking(true)?;
+        let addr = listener.local_addr()?;
+        let mut h = RandomState::new().build_hasher();
+        h.write_u128(
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_nanos()),
+        );
+        h.write_u32(std::process::id());
+        let token = format!("{:016x}", h.finish());
+        std::fs::create_dir_all(dir)?;
+        let file = dir.join("endpoint.json");
+        let body = json!({"addr": addr.to_string(), "token": token, "pid": std::process::id()});
+        std::fs::write(&file, serde_json::to_vec_pretty(&body)?)?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o600))?;
+        }
+        let stop = Arc::new(AtomicBool::new(false));
+        let flag = stop.clone();
+        std::thread::Builder::new()
+            .name("mw-probe".into())
+            .spawn(move || {
+                while !flag.load(Ordering::Relaxed) {
+                    match listener.accept() {
+                        Ok((conn, _)) => {
+                            let (hub, token, flag) = (hub.clone(), token.clone(), flag.clone());
+                            let _ = std::thread::Builder::new()
+                                .name("mw-probe-conn".into())
+                                .spawn(move || serve(conn, &hub, &token, &flag));
+                        }
+                        Err(_) => std::thread::sleep(Duration::from_millis(50)),
+                    }
+                }
+            })?;
+        Ok(Self { addr, stop, file })
+    }
+}
+
+impl Drop for Probe {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Relaxed);
+        let _ = std::fs::remove_file(&self.file);
+    }
+}
+
+fn serve(conn: TcpStream, hub: &Telemetry, token: &str, stop: &AtomicBool) {
+    let _ = conn.set_nonblocking(false);
+    let _ = conn.set_read_timeout(Some(Duration::from_millis(500)));
+    let Ok(mut out) = conn.try_clone() else {
+        return;
+    };
+    let mut input = BufReader::new(conn);
+    let mut line = String::new();
+    while !stop.load(Ordering::Relaxed) {
+        match (&mut input).take(MAX_LINE).read_line(&mut line) {
+            Ok(0) => return,
+            Ok(_) => {}
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+                ) =>
+            {
+                continue
+            }
+            Err(_) => return,
+        }
+        if !line.ends_with('\n') {
+            if line.len() as u64 >= MAX_LINE {
+                return;
+            }
+            continue;
+        }
+        let parsed = serde_json::from_str::<Value>(line.trim());
+        line.clear();
+        let reply = match parsed {
+            Ok(req) if req.get("token").and_then(Value::as_str) == Some(token) => handle(hub, &req),
+            Ok(_) => json!({"ok": false, "error": "令牌错误"}),
+            Err(e) => json!({"ok": false, "error": format!("请求不是合法 JSON：{e}")}),
+        };
+        if writeln!(out, "{reply}").is_err() {
+            return;
+        }
+    }
+}

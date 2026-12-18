@@ -1,0 +1,20 @@
+//! 运行时遥测：帧时间、分段耗时、计数器、日志环和系统参数。
+//!
+//! 不依赖任何项目模块、窗口或图形库。游戏进程持有一个 [`Telemetry`]，
+//! 在主循环里调用 [`Telemetry::frame`]、[`Telemetry::span`]，把渲染器报告的
+//! 显卡信息交给 [`Telemetry::set_gpu`]。只读探针 [`probe`] 在本机回环地址上
+//! 按行收发 JSON，供外置工具（如 `mw-mcp`）动态查询；也可以在退出时写出整份报告。
+
+pub mod analyze;
+pub mod hub;
+pub mod logs;
+pub mod probe;
+pub mod stats;
+pub mod sysinfo;
+pub mod threads;
+mod threads_os;
+
+pub use hub::{Frame, SpanGuard, Telemetry};
+pub use logs::{Level, LogEntry};
+pub use stats::FrameStats;
+pub use sysinfo::{GpuInfo, SystemInfo};

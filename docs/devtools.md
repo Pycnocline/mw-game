@@ -1,0 +1,55 @@
+# 开发者工具与 MCP 接口
+
+让开发者和 AI 在游戏运行时动态观察性能、日志和硬件环境。分三层，依赖单向：
+
+| 层 | 位置 | 职责 |
+| --- | --- | --- |
+| 遥测库 | `crates/mw-telemetry` | 帧时间环、分段耗时、计数器与量表、日志环、系统与显卡参数、卡顿检测与诊断、只读探针。不依赖任何项目模块、窗口或图形库 |
+| 游戏接线 | `client/desktop/src/probe.rs` | `--probe` 启动时创建遥测中枢、开放探针、把渲染器的显卡参数交给它，主循环按分段计时，退出时写报告 |
+| MCP 服务 | `apps/mw-mcp` | 标准输入输出上的 JSON-RPC，把工具调用转成探针请求。只认识探针协议，不认识游戏内部 |
+
+## 记录的参数
+
+- CPU：型号、逻辑与物理核数、最高频率、缓存、指令集（SSE4.2、AVX、AVX2、AVX-512、FMA、NEON 等）。
+- 内存：整机内存；进程驻留内存与线程数（实时）。
+- 系统：系统名与版本、内核、架构。不记录主机名和用户名。
+- 显卡：名称、厂商与设备编号、类型（独显、集显、软件渲染）、图形后端（Vulkan、Metal、DX12）、驱动与驱动信息、表面格式、多重采样数、呈现模式、纹理边长、数组层数、缓冲区上限等。
+- 会话：游戏版本、构建档位、种子、窗口大小等，由接线层用 `set_extra` 追加。
+- 运行时：每帧耗时与分段（`update`、`ui`、`render`）、区块数、网格数，其他系统用 `gauge`、`count` 自行登记。
+
+## 使用
+
+```bash
+# 启动游戏，开放探针（只监听 127.0.0.1，令牌写入仅当前用户可读的发现文件）
+cargo run --release --manifest-path client/Cargo.toml -- --probe
+
+# 构建 MCP 服务
+cargo build --release -p mw-mcp
+```
+
+在支持 MCP 的客户端中登记（以 JSON 配置为例）：
+
+```json
+{ "mcpServers": { "mw": { "command": "target/release/mw-mcp" } } }
+```
+
+环境变量：`MW_PROBE=1` 等同 `--probe`（从启动脚本或标题菜单入口启动时用它）；`MW_PROBE_PORT` 固定端口；`MW_PROBE_DIR` 改发现文件目录；`MW_PROBE_ADDR` 与 `MW_PROBE_TOKEN` 让 `mw-mcp` 直连指定地址。
+
+## 工具
+
+`mw_status`、`mw_info`（硬件与软件参数）、`mw_frame_stats`（FPS、1% 低帧、p50/p95/p99）、`mw_frames`（逐帧）、`mw_spans`（分段占比）、`mw_hitches`（卡顿帧与最慢分段）、`mw_threads`（逐线程 CPU）、`mw_counters`、`mw_logs`（按序号增量、级别、关键字）、`mw_diagnose`（自动结论）、`mw_report`（整份报告）、`mw_read_report`（读退出时写出的 `last-report.json`，游戏关闭后仍可分析）。
+
+## 在代码里埋点
+
+```rust
+hub.frame();                       // 每帧开头一次
+let _s = hub.span("mesh");         // 离开作用域时计时
+hub.gauge("gpu.upload_bytes", n);  // 量表
+hub.log(Level::Warn, "stream", "区块加载超时");
+```
+
+## 安全与限制
+
+- 探针只读，没有任何修改游戏状态的命令；只绑定回环地址，请求必须带令牌。
+- 日志和帧环是有界的，满后丢弃最旧的。`mw_logs` 的 `dropped` 说明丢了多少。
+- GPU 耗时（`gpu.frame_ms`，晚两三帧）需要显卡支持时间戳查询，不支持时诊断会说明。逐线程 CPU 采样支持 Linux、Windows、macOS（Windows 与 macOS 用手写系统调用声明，未在真机跑过，靠 CI 的三平台构建与单测验证）。诊断会提示“不在任何分段内”的时间。

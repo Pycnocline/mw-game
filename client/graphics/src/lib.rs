@@ -1,11 +1,13 @@
 //! GPU ownership ends here. Render inputs borrow a complete, read-only scene.
 mod capture;
 mod device;
+mod gpu_timer;
 mod geometry;
 mod pipeline;
 pub mod voxel;
 
 use device::Screen;
+pub use device::GpuReport;
 use geometry::{cube_mesh, Batch, Camera};
 use mw_scene::scene::Frame;
 use mw_scene::voxel::sky::DayCycle;
@@ -83,6 +85,16 @@ impl Renderer {
     pub fn voxels(&mut self) -> Option<(&mut voxel::VoxelRenderer, &wgpu::Device)> {
         let device = &self.screen.device;
         self.voxel.as_mut().map(|v| (v, device))
+    }
+
+    /// 最近一帧的 GPU 耗时（毫秒）。设备不支持时间戳查询时为 `None`。
+    pub fn gpu_ms(&self) -> Option<f32> {
+        self.screen.timer.as_ref()?.last_ms
+    }
+
+    /// 当前显卡、驱动与后端的详细参数。
+    pub fn gpu_report(&self) -> &GpuReport {
+        &self.screen.gpu
     }
 
     pub fn resize(&mut self, size: [u32; 2]) {
@@ -187,6 +199,9 @@ impl Renderer {
         {
             let target = texture.create_view(&Default::default());
             let mut encoder = s.device.create_command_encoder(&Default::default());
+            if let Some(t) = &s.timer {
+                t.begin(&mut encoder);
+            }
             self.scene(&mut encoder, frame, &target);
             let s = &self.screen;
             let screen = egui_wgpu::ScreenDescriptor {
@@ -213,7 +228,16 @@ impl Renderer {
                 self.hud
                     .render(&mut pass.forget_lifetime(), &paint, &screen);
             }
+            let wrote = self.screen.timer.as_ref().is_some_and(|t| t.will_write());
+            if let Some(t) = &mut self.screen.timer {
+                t.end(&mut encoder);
+            }
+            let s = &self.screen;
             s.queue.submit(extra.into_iter().chain([encoder.finish()]));
+            if let Some(t) = &mut self.screen.timer {
+                t.collect(&self.screen.device, wrote);
+            }
+            let s = &self.screen;
             if let Some(p) = present {
                 p.present();
             }

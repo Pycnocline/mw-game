@@ -1,6 +1,6 @@
 //! 窗口循环：先是标题主菜单，从菜单进入一局游戏，游戏里可返回标题。
 
-use crate::{voxel_ui::VoxelUi, voxel_view as view};
+use crate::{probe::timed, voxel_ui::VoxelUi, voxel_view as view};
 use glam::Vec2;
 use mw_graphics::Renderer;
 use mw_play::VoxelGame;
@@ -101,11 +101,12 @@ impl Play {
         if size.width == 0 || size.height == 0 {
             return Ok(());
         }
+        crate::probe::frame();
         let now = Instant::now();
         let dt = (now - self.last).as_secs_f32().min(0.1);
         self.last = now;
         let input = self.sample();
-        let mut out = self.vui.frame(&mut self.game, &input, dt);
+        let mut out = timed("update", || self.vui.frame(&mut self.game, &input, dt));
         view::upload(&mut self.gpu, &mut out);
         self.holding = out.holding.clone();
         if let Some(n) = out.notices.pop() {
@@ -122,8 +123,10 @@ impl Play {
         let ctx = self.gui.egui_ctx().clone();
         let raw = self.gui.take_egui_input(&self.window);
         let holding = self.holding.clone();
-        let full = self.vui.run(&mut self.game, &ctx, raw, &|c| {
-            view::hud(c, &holding, &info)
+        let full = timed("ui", || {
+            self.vui.run(&mut self.game, &ctx, raw, &|c| {
+                view::hud(c, &holding, &info)
+            })
         });
         let frame = Frame {
             eye: out.camera.eye,
@@ -134,7 +137,8 @@ impl Play {
             revision: 1,
             moving: &marks,
         };
-        self.gpu.draw(&frame, &ctx, full, None)?;
+        timed("render", || self.gpu.draw(&frame, &ctx, full, None))?;
+        crate::probe::gauges(stats.loaded, stats.live_meshes, self.gpu.gpu_ms());
         for action in self.vui.take_actions() {
             self.ui_action(events, action);
         }

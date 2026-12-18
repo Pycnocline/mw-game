@@ -26,6 +26,7 @@ impl Shell {
             .with_min_inner_size(LogicalSize::new(960., 600.));
         let window = Arc::new(events.create_window(attrs).map_err(|e| e.to_string())?);
         let gpu = Renderer::window(window.clone(), window.inner_size().into(), compat)?;
+        crate::probe::attach_gpu(&gpu);
         let ctx = egui::Context::default();
         crate::storage::fonts(&ctx);
         let gui = egui_winit::State::new(
@@ -134,5 +135,8 @@ pub fn run(compat: bool, high: bool) -> Result<(), String> {
     };
     let event_loop = EventLoop::new().map_err(|e| e.to_string())?;
     event_loop.run_app(&mut app).map_err(|e| e.to_string())?;
+    if let Some(path) = crate::probe::finish() {
+        eprintln!("诊断报告：{}", path.display());
+    }
     app.error.map_or(Ok(()), Err)
 }

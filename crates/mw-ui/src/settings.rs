@@ -13,6 +13,8 @@ pub struct Settings {
     pub master_volume: f32,
     pub vsync: bool,
     pub show_fps: bool,
+    /// 开发者探针：开放本机只读诊断接口，下次启动生效。
+    pub dev_probe: bool,
 }
 
 impl Default for Settings {
@@ -25,6 +27,7 @@ impl Default for Settings {
             master_volume: 0.8,
             vsync: true,
             show_fps: false,
+            dev_probe: false,
         }
     }
 }
@@ -38,9 +41,10 @@ pub enum Field {
     Volume,
     Vsync,
     ShowFps,
+    DevProbe,
 }
 
-pub const FIELDS: [(Field, &str); 7] = [
+pub const FIELDS: [(Field, &str); 8] = [
     (Field::RenderDistance, "视距"),
     (Field::Fov, "视野"),
     (Field::Sensitivity, "鼠标灵敏度"),
@@ -48,6 +52,7 @@ pub const FIELDS: [(Field, &str); 7] = [
     (Field::Volume, "总音量"),
     (Field::Vsync, "垂直同步"),
     (Field::ShowFps, "显示帧率"),
+    (Field::DevProbe, "开发者探针（重启生效）"),
 ];
 
 impl Settings {
@@ -70,13 +75,14 @@ impl Settings {
     }
 
     pub fn is_toggle(f: Field) -> bool {
-        matches!(f, Field::Vsync | Field::ShowFps)
+        matches!(f, Field::Vsync | Field::ShowFps | Field::DevProbe)
     }
 
     pub fn toggle(&mut self, f: Field) {
         match f {
             Field::Vsync => self.vsync = !self.vsync,
             Field::ShowFps => self.show_fps = !self.show_fps,
+            Field::DevProbe => self.dev_probe = !self.dev_probe,
             _ => {}
         }
     }
@@ -91,6 +97,7 @@ impl Settings {
             Field::Volume => self.master_volume,
             Field::Vsync => self.vsync as u8 as f32,
             Field::ShowFps => self.show_fps as u8 as f32,
+            Field::DevProbe => self.dev_probe as u8 as f32,
         }
     }
 
@@ -102,7 +109,7 @@ impl Settings {
             Field::Sensitivity => self.sensitivity = ((0.1 + t * 2.9) * 20.0).round() / 20.0,
             Field::GuiScale => self.gui_scale = ((1.0 + t * 2.0) * 2.0).round() / 2.0,
             Field::Volume => self.master_volume = (t * 20.0).round() / 20.0,
-            Field::Vsync | Field::ShowFps => {}
+            Field::Vsync | Field::ShowFps | Field::DevProbe => {}
         }
     }
 
@@ -115,6 +122,7 @@ impl Settings {
             Field::Volume => format!("{}%", (self.master_volume * 100.0).round()),
             Field::Vsync => if self.vsync { "开" } else { "关" }.into(),
             Field::ShowFps => if self.show_fps { "开" } else { "关" }.into(),
+            Field::DevProbe => if self.dev_probe { "开" } else { "关" }.into(),
         }
     }
 }
