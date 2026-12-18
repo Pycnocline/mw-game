@@ -97,6 +97,16 @@ impl Renderer {
         &self.screen.gpu
     }
 
+    /// 垂直同步开关；关闭时用显卡支持的最快非同步模式。返回当前模式名。
+    pub fn set_vsync(&mut self, on: bool) -> String {
+        format!("{:?}", self.screen.set_vsync(on))
+    }
+
+    /// 当前呈现模式名；离屏渲染没有。
+    pub fn present_mode(&self) -> Option<String> {
+        self.screen.present_mode().map(|m| format!("{m:?}"))
+    }
+
     pub fn resize(&mut self, size: [u32; 2]) {
         self.screen.resize(size);
     }

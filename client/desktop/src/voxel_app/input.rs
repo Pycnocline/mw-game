@@ -51,7 +51,7 @@ impl Play {
         let size = self.window.inner_size();
         let k = self.window.scale_factor() as f32;
         let screen = (size.width as f32 / k, size.height as f32 / k);
-        let info = status::hud_info(&self.game, &self.vui.ui, None);
+        let info = status::hud_info(&self.game, &self.vui.ui, None, ("", 0., None));
         if let Some(note) = self.overlay.waypoint_at_hover(screen, &info) {
             self.notice = (
                 note,

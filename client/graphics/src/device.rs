@@ -15,6 +15,19 @@ pub struct GpuReport {
     pub details: Vec<(String, String)>,
 }
 
+/// Chooses a present mode. With sync on that is the automatic synchronised
+/// mode; with it off, Immediate (lowest latency), then Mailbox, then whatever
+/// automatic unsynchronised mode exists.
+fn pick_mode(vsync: bool, supported: &[PresentMode]) -> PresentMode {
+    if vsync {
+        return PresentMode::AutoVsync;
+    }
+    [PresentMode::Immediate, PresentMode::Mailbox]
+        .into_iter()
+        .find(|m| supported.contains(m))
+        .unwrap_or(PresentMode::AutoNoVsync)
+}
+
 pub struct Screen {
     pub gpu: GpuReport,
     pub timer: Option<crate::gpu_timer::GpuTimer>,
@@ -26,6 +39,8 @@ pub struct Screen {
     pub color: Option<TextureView>,
     pub depth: TextureView,
     surface: Option<(Surface<'static>, SurfaceConfiguration)>,
+    /// Present modes the surface supports, for choosing among them later.
+    modes: Vec<PresentMode>,
 }
 
 impl Screen {
@@ -87,18 +102,20 @@ impl Screen {
         let limits = device.limits();
         let size = size.map(|v| v.clamp(1, limits.max_texture_dimension_2d));
         let mut format = TextureFormat::Rgba8Unorm;
+        let mut modes = Vec::new();
         let surface = if let Some(s) = surface {
             let mut config = s
                 .get_default_config(&adapter, size[0], size[1])
                 .ok_or("无法配置窗口")?;
             let caps = s.get_capabilities(&adapter);
-            format = caps
-                .formats
+            let formats = caps.formats.clone();
+            format = formats
                 .into_iter()
                 .find(|f| matches!(f, TextureFormat::Bgra8Unorm | TextureFormat::Rgba8Unorm))
                 .unwrap_or(config.format);
             config.format = format;
-            config.present_mode = PresentMode::AutoVsync;
+            modes = caps.present_modes;
+            config.present_mode = pick_mode(true, &modes);
             s.configure(&device, &config);
             Some((s, config))
         } else {
@@ -131,7 +148,10 @@ impl Screen {
             details: vec![
                 ("surface_format".into(), format!("{format:?}")),
                 ("msaa_samples".into(), samples.to_string()),
-                ("present_mode".into(), "AutoVsync".into()),
+                (
+                    "present_mode".into(),
+                    format!("{:?}", pick_mode(true, &modes)),
+                ),
                 (
                     "max_texture_2d".into(),
                     l.max_texture_dimension_2d.to_string(),
@@ -163,7 +183,26 @@ impl Screen {
             color,
             depth,
             surface,
+            modes,
         })
+    }
+
+    /// Switches between synchronised presentation and the fastest unsynchronised
+    /// mode the surface offers. Returns the mode now in use.
+    pub fn set_vsync(&mut self, on: bool) -> PresentMode {
+        let mode = pick_mode(on, &self.modes);
+        if let Some((surface, config)) = &mut self.surface {
+            if config.present_mode != mode {
+                config.present_mode = mode;
+                surface.configure(&self.device, config);
+            }
+            return config.present_mode;
+        }
+        mode
+    }
+
+    pub fn present_mode(&self) -> Option<PresentMode> {
+        self.surface.as_ref().map(|(_, c)| c.present_mode)
     }
 
     pub fn resize(&mut self, size: [u32; 2]) {
@@ -195,5 +234,23 @@ impl Screen {
             Err(SurfaceError::Timeout) => Ok(None),
             Err(e) => Err(e.to_string()),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unsynchronised_prefers_immediate_then_mailbox() {
+        let all = [
+            PresentMode::Fifo,
+            PresentMode::Mailbox,
+            PresentMode::Immediate,
+        ];
+        assert_eq!(pick_mode(false, &all), PresentMode::Immediate);
+        assert_eq!(pick_mode(false, &all[..2]), PresentMode::Mailbox);
+        assert_eq!(pick_mode(false, &all[..1]), PresentMode::AutoNoVsync);
+        assert_eq!(pick_mode(true, &all), PresentMode::AutoVsync);
     }
 }

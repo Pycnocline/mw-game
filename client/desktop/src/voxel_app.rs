@@ -22,6 +22,7 @@ use winit::{
 
 mod flow;
 mod input;
+mod pacing;
 mod shell;
 mod status;
 mod title;
@@ -35,6 +36,11 @@ struct Play {
     notice: (String, Instant),
     keys: HashSet<Key>,
     last: Instant,
+    /// 帧率上限用：下一帧最早开始的时刻。
+    next_frame: Instant,
+    /// 主线程每帧工作耗时（毫秒，平滑）。
+    frame_ms: f32,
+    present: String,
     start: Instant,
     locked: bool,
     mouse: Vec2,
@@ -73,7 +79,7 @@ impl Play {
         }
         view::fit_fog(&mut gpu, far_view().radius_h);
         window.request_redraw();
-        Ok(Self {
+        let mut play = Self {
             window,
             gui,
             gpu,
@@ -82,6 +88,9 @@ impl Play {
             notice: (String::new(), Instant::now()),
             keys: HashSet::new(),
             last: Instant::now(),
+            next_frame: Instant::now(),
+            frame_ms: 0.,
+            present: String::new(),
             start: Instant::now(),
             locked: false,
             mouse: Vec2::ZERO,
@@ -98,7 +107,9 @@ impl Play {
             cursor: (0., 0.),
             left_down: false,
             leave: false,
-        })
+        };
+        play.apply_settings();
+        Ok(play)
     }
 
     fn into_shell(self) -> Shell {
@@ -134,7 +145,8 @@ impl Play {
         let stats = self.game.stats();
         self.sync_overlay();
         let notice = (now < self.notice.1).then(|| self.notice.0.clone());
-        let hud = status::hud_info(&self.game, &self.vui.ui, notice.as_deref());
+        let perf = (self.present.as_str(), self.frame_ms, self.gpu.gpu_ms());
+        let hud = status::hud_info(&self.game, &self.vui.ui, notice.as_deref(), perf);
         let marks = view::marks(&out);
         let ctx = self.gui.egui_ctx().clone();
         let mut raw = self.gui.take_egui_input(&self.window);
@@ -166,6 +178,9 @@ impl Play {
             self.vui.vault_action(&mut self.game, &action);
             self.ui_action(events, action);
         }
+        let work = now.elapsed().as_secs_f32() * 1000.;
+        self.frame_ms += (work - self.frame_ms) * 0.05;
+        self.limit_rate();
         self.window.request_redraw();
         Ok(())
     }

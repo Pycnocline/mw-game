@@ -106,6 +106,9 @@ fn frame(o: &Overlay, ctx: &egui::Context) -> usize {
         meshes: 50,
         notice: Some("背包已满"),
         build: "test",
+        present: "",
+        frame_ms: 0.,
+        gpu_ms: None,
     };
     let raw = egui::RawInput {
         screen_rect: Some(egui::Rect::from_min_size(
@@ -165,6 +168,9 @@ fn update_explores_the_map_and_right_click_adds_a_waypoint() {
         meshes: 0,
         notice: None,
         build: "t",
+        present: "",
+        frame_ms: 0.,
+        gpu_ms: None,
     };
     o.map.hover = Some((640., 400.));
     let note = o.waypoint_at_hover((1280., 800.), &info).expect("added");

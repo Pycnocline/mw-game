@@ -12,6 +12,8 @@ pub struct Settings {
     pub gui_scale: f32,
     pub master_volume: f32,
     pub vsync: bool,
+    /// 帧率上限；0 为不限。
+    pub fps_cap: u32,
     pub show_fps: bool,
     /// 开发者探针：开放本机只读诊断接口，下次启动生效。
     pub dev_probe: bool,
@@ -26,6 +28,7 @@ impl Default for Settings {
             gui_scale: 2.0,
             master_volume: 0.8,
             vsync: true,
+            fps_cap: 0,
             show_fps: false,
             dev_probe: false,
         }
@@ -40,17 +43,22 @@ pub enum Field {
     GuiScale,
     Volume,
     Vsync,
+    FpsCap,
     ShowFps,
     DevProbe,
 }
 
-pub const FIELDS: [(Field, &str); 8] = [
+/// 帧率上限的档位，最后一档 0 表示不限。
+pub const FPS_CAPS: [u32; 9] = [30, 60, 90, 120, 144, 165, 240, 360, 0];
+
+pub const FIELDS: [(Field, &str); 9] = [
     (Field::RenderDistance, "视距"),
     (Field::Fov, "视野"),
     (Field::Sensitivity, "鼠标灵敏度"),
     (Field::GuiScale, "界面缩放"),
     (Field::Volume, "总音量"),
     (Field::Vsync, "垂直同步"),
+    (Field::FpsCap, "帧率上限"),
     (Field::ShowFps, "显示帧率"),
     (Field::DevProbe, "开发者探针（重启生效）"),
 ];
@@ -62,6 +70,9 @@ impl Settings {
         self.sensitivity = self.sensitivity.clamp(0.1, 3.0);
         self.gui_scale = self.gui_scale.clamp(1.0, 3.0);
         self.master_volume = self.master_volume.clamp(0.0, 1.0);
+        if !FPS_CAPS.contains(&self.fps_cap) {
+            self.fps_cap = 0;
+        }
         self
     }
 
@@ -96,6 +107,13 @@ impl Settings {
             Field::GuiScale => (self.gui_scale - 1.0) / 2.0,
             Field::Volume => self.master_volume,
             Field::Vsync => self.vsync as u8 as f32,
+            Field::FpsCap => {
+                let i = FPS_CAPS
+                    .iter()
+                    .position(|c| *c == self.fps_cap)
+                    .unwrap_or(FPS_CAPS.len() - 1);
+                i as f32 / (FPS_CAPS.len() - 1) as f32
+            }
             Field::ShowFps => self.show_fps as u8 as f32,
             Field::DevProbe => self.dev_probe as u8 as f32,
         }
@@ -109,6 +127,10 @@ impl Settings {
             Field::Sensitivity => self.sensitivity = ((0.1 + t * 2.9) * 20.0).round() / 20.0,
             Field::GuiScale => self.gui_scale = ((1.0 + t * 2.0) * 2.0).round() / 2.0,
             Field::Volume => self.master_volume = (t * 20.0).round() / 20.0,
+            Field::FpsCap => {
+                let i = (t * (FPS_CAPS.len() - 1) as f32).round() as usize;
+                self.fps_cap = FPS_CAPS[i];
+            }
             Field::Vsync | Field::ShowFps | Field::DevProbe => {}
         }
     }
@@ -120,9 +142,38 @@ impl Settings {
             Field::Sensitivity => format!("{:.2}", self.sensitivity),
             Field::GuiScale => format!("{:.1}×", self.gui_scale),
             Field::Volume => format!("{}%", (self.master_volume * 100.0).round()),
+            Field::FpsCap => match self.fps_cap {
+                0 => "不限".into(),
+                n => format!("{n}"),
+            },
             Field::Vsync => if self.vsync { "开" } else { "关" }.into(),
             Field::ShowFps => if self.show_fps { "开" } else { "关" }.into(),
             Field::DevProbe => if self.dev_probe { "开" } else { "关" }.into(),
         }
+    }
+}
+
+#[cfg(test)]
+mod fps_cap_tests {
+    use super::*;
+
+    #[test]
+    fn cap_slider_round_trips_every_step_and_bad_values_fall_back() {
+        for cap in FPS_CAPS {
+            let mut s = Settings {
+                fps_cap: cap,
+                ..Settings::default()
+            };
+            let t = s.fraction(Field::FpsCap);
+            s.fps_cap = 1;
+            s.set_fraction(Field::FpsCap, t);
+            assert_eq!(s.fps_cap, cap);
+        }
+        let bad = Settings {
+            fps_cap: 77,
+            ..Settings::default()
+        }
+        .clamped();
+        assert_eq!(bad.fps_cap, 0);
     }
 }

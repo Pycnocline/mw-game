@@ -19,6 +19,11 @@ pub struct HudInfo<'a> {
     pub meshes: usize,
     pub notice: Option<&'a str>,
     pub build: &'a str,
+    /// 呈现模式名，如 Immediate、Fifo；离屏渲染为空。
+    pub present: &'a str,
+    /// 主线程每帧耗时和显卡每帧耗时，毫秒。
+    pub frame_ms: f32,
+    pub gpu_ms: Option<f32>,
 }
 
 /// 八方位名称。
@@ -139,6 +144,16 @@ impl Overlay {
         let lines = [
             format!("mw-game {}", info.build),
             format!("{:.0} FPS", self.fps),
+            format!(
+                "帧 {:.2} ms  显卡 {}  呈现 {}",
+                info.frame_ms,
+                info.gpu_ms.map_or("—".into(), |m| format!("{m:.2} ms")),
+                if info.present.is_empty() {
+                    "—"
+                } else {
+                    info.present
+                }
+            ),
             format!(
                 "XYZ  {:.2}  {:.2}  {:.2}",
                 info.pos.x, info.pos.y, info.pos.z

@@ -3,7 +3,12 @@
 use crate::{gameui::GameUi, overlay::HudInfo, survival::Mode};
 use mw_play::VoxelGame;
 
-pub fn hud_info<'a>(game: &VoxelGame, ui: &GameUi, notice: Option<&'a str>) -> HudInfo<'a> {
+pub fn hud_info<'a>(
+    game: &VoxelGame,
+    ui: &GameUi,
+    notice: Option<&'a str>,
+    perf: (&'a str, f32, Option<f32>),
+) -> HudInfo<'a> {
     let player = game.player();
     let body = &player.body;
     let stats = game.stats();
@@ -20,5 +25,8 @@ pub fn hud_info<'a>(game: &VoxelGame, ui: &GameUi, notice: Option<&'a str>) -> H
         meshes: stats.live_meshes,
         notice,
         build: env!("CARGO_PKG_VERSION"),
+        present: perf.0,
+        frame_ms: perf.1,
+        gpu_ms: perf.2,
     }
 }

@@ -76,7 +76,8 @@ impl Play {
             }
             // 库网终端的动作在 `VoxelUi::vault_action` 里处理。
             UiAction::VaultQuery(_) | UiAction::VaultTake { .. } | UiAction::VaultPutHeld => {}
-            UiAction::SettingsChanged(_) | UiAction::Drop(_) => {}
+            UiAction::SettingsChanged(_) => self.apply_settings(),
+            UiAction::Drop(_) => {}
         }
     }
 
