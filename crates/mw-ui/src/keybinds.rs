@@ -27,10 +27,27 @@ pub enum Action {
     ProbePanel,
     /// F7：准星信息面板。
     LookPanel,
+    /// 快捷栏第 n 格，0 至 8。
+    Slot(u8),
+    /// 打开聊天。
+    Chat,
+    /// 打开聊天并输入 `/`。
+    Command,
+    /// 打开全屏地图。
+    Map,
+    /// 攻击 / 挖掘，默认鼠标左键。
+    Attack,
+    /// 使用 / 放置，默认鼠标右键。
+    Use,
+    /// 截图，默认 F2。
+    Screenshot,
 }
 
+/// 设置页里的分组，每组一页。
+pub const GROUPS: [&str; 5] = ["移动", "界面", "功能键", "快捷栏", "鼠标"];
+
 /// 动作、界面上显示的名称和默认键。
-pub const ACTIONS: [(Action, &str, &str); 16] = [
+pub const ACTIONS: [(Action, &str, &str); 31] = [
     (Action::Forward, "前进", "KeyW"),
     (Action::Back, "后退", "KeyS"),
     (Action::Left, "向左", "KeyA"),
@@ -47,6 +64,21 @@ pub const ACTIONS: [(Action, &str, &str); 16] = [
     (Action::DebugInfo, "调试信息", "F3"),
     (Action::ProbePanel, "探针面板", "F6"),
     (Action::LookPanel, "准星信息面板", "F7"),
+    (Action::Slot(0), "快捷栏 1", "Digit1"),
+    (Action::Slot(1), "快捷栏 2", "Digit2"),
+    (Action::Slot(2), "快捷栏 3", "Digit3"),
+    (Action::Slot(3), "快捷栏 4", "Digit4"),
+    (Action::Slot(4), "快捷栏 5", "Digit5"),
+    (Action::Slot(5), "快捷栏 6", "Digit6"),
+    (Action::Slot(6), "快捷栏 7", "Digit7"),
+    (Action::Slot(7), "快捷栏 8", "Digit8"),
+    (Action::Slot(8), "快捷栏 9", "Digit9"),
+    (Action::Chat, "聊天", "KeyT"),
+    (Action::Command, "命令", "Slash"),
+    (Action::Map, "全屏地图", "KeyM"),
+    (Action::Attack, "攻击 / 挖掘", "MouseLeft"),
+    (Action::Use, "使用 / 放置", "MouseRight"),
+    (Action::Screenshot, "截图", "F2"),
 ];
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -73,7 +105,7 @@ impl KeyBinds {
     pub fn key(&self, a: Action) -> &str {
         let i = index(a);
         match self.keys.get(i) {
-            Some(k) if self.keys.len() == ACTIONS.len() && !k.is_empty() => k,
+            Some(k) if !k.is_empty() => k,
             _ => ACTIONS[i].2,
         }
     }
@@ -85,9 +117,10 @@ impl KeyBinds {
 
     /// 把键绑给动作。键已被别的动作占用时两者互换，返回被换走的动作。
     pub fn rebind(&mut self, a: Action, key: &str) -> Option<Action> {
-        if self.keys.len() != ACTIONS.len() {
-            *self = Self::default();
-        }
+        // 旧文件只存了前面的动作：补齐成默认再改。
+        let have = self.keys.len();
+        self.keys
+            .extend(ACTIONS[have..].iter().map(|a| a.2.to_string()));
         let old = self.key(a).to_string();
         let other = self.action_of(key).filter(|o| *o != a);
         if let Some(o) = other {
@@ -103,11 +136,36 @@ impl KeyBinds {
 }
 
 impl Action {
+    /// 设置页里属于哪一组，对应 `GROUPS` 的下标。
+    pub fn group(self) -> usize {
+        match self {
+            Action::Forward
+            | Action::Back
+            | Action::Left
+            | Action::Right
+            | Action::Jump
+            | Action::Sneak
+            | Action::Sprint => 0,
+            Action::HideHud
+            | Action::DebugInfo
+            | Action::ProbePanel
+            | Action::LookPanel
+            | Action::Screenshot => 2,
+            Action::Slot(_) => 3,
+            Action::Attack | Action::Use => 4,
+            _ => 1,
+        }
+    }
+
     /// 功能键一类的动作：界面上单独成组，窗口层把它们转回固定的功能键处理。
     pub fn is_function(self) -> bool {
         matches!(
             self,
-            Action::HideHud | Action::DebugInfo | Action::ProbePanel | Action::LookPanel
+            Action::HideHud
+                | Action::DebugInfo
+                | Action::ProbePanel
+                | Action::LookPanel
+                | Action::Screenshot
         )
     }
 
@@ -145,7 +203,18 @@ pub fn key_label(name: &str) -> String {
     if let Some(d) = name.strip_prefix("Digit") {
         return d.to_string();
     }
+    if let Some(m) = name.strip_prefix("Mouse") {
+        return match m {
+            "Left" => "鼠标左键".into(),
+            "Right" => "鼠标右键".into(),
+            "Middle" => "鼠标中键".into(),
+            "Back" => "鼠标侧键后".into(),
+            "Forward" => "鼠标侧键前".into(),
+            n => format!("鼠标键{n}"),
+        };
+    }
     match name {
+        "Slash" => "/".into(),
         "Space" => "空格".into(),
         "ShiftLeft" => "左Shift".into(),
         "ShiftRight" => "右Shift".into(),

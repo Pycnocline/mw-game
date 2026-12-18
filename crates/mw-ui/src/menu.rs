@@ -116,6 +116,10 @@ impl Menu {
                 }
                 vec![]
             }
+            (UiEvent::Press { button, .. }, Page::Keys) if self.keys.listening.is_some() => {
+                self.keys.mouse(button, &mut self.settings);
+                vec![UiAction::SettingsChanged(self.settings.clone())]
+            }
             (ev, Page::Keys) if is_left_press(&ev) => {
                 match self.keys.click(self.size, self.pointer, &mut self.settings) {
                     Some(true) => self.page = Page::Settings,

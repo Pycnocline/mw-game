@@ -23,24 +23,90 @@ impl Play {
             self.vui.ui.ui.bind_key(&format!("{raw:?}"));
             return;
         }
+        let name = format!("{raw:?}");
+        let down = event.state == ElementState::Pressed;
+        if let Some(a) = super::binds::pointer_action(&self.vui.ui.ui.settings.keys, &name) {
+            if !event.repeat {
+                self.pointer_button(a, down);
+            }
+            return;
+        }
         let Some(k) = super::binds::translate(&self.vui.ui.ui.settings.keys, raw) else {
             return;
         };
-        if event.state == ElementState::Released {
+        self.press_key(k, event.text.as_deref(), event.repeat, down);
+    }
+
+    /// 鼠标按下或松开：界面开着交给界面，否则按绑定当攻击、使用或别的动作。
+    pub(super) fn mouse_button(&mut self, button: MouseButton, down: bool) {
+        if button == MouseButton::Left {
+            self.left_down = down;
+        }
+        let name = super::binds::mouse_name(button);
+        // 设置里等新键时，侧键等界面认不出的鼠标键直接拿来绑。
+        let plain = matches!(
+            button,
+            MouseButton::Left | MouseButton::Right | MouseButton::Middle
+        );
+        if down && !plain && self.vui.ui.ui.listening_key() {
+            self.vui.ui.ui.bind_key(&name);
+            return;
+        }
+        if self.vui.ui.open() {
+            // 界面接管鼠标，点击交给界面。
+        } else if self.overlay.captures() {
+            self.overlay_click(button, down);
+        } else if down && !self.locked {
+            self.grab(true);
+        } else {
+            let keys = &self.vui.ui.ui.settings.keys;
+            match keys.action_of(&name) {
+                Some(a @ (mw_ui::Action::Attack | mw_ui::Action::Use)) => {
+                    self.pointer_button(a, down)
+                }
+                Some(_) => {
+                    if let Some(k) = super::binds::mapped_key(keys, &name) {
+                        self.press_key(k, None, false, down);
+                    }
+                }
+                None => {}
+            }
+        }
+    }
+
+    /// 攻击或使用：只在游玩中（鼠标已捕获、没开界面和叠加层）生效。
+    pub(super) fn pointer_button(&mut self, a: mw_ui::Action, down: bool) {
+        let active = self.locked && !self.vui.ui.open() && !self.overlay.captures();
+        match a {
+            mw_ui::Action::Attack => self.attack = down && active,
+            mw_ui::Action::Use => {
+                self.using = down && active;
+                self.use_pressed |= down && active;
+            }
+            _ => {}
+        }
+    }
+
+    /// 一个已翻成功能原键的按下或松开。
+    pub(super) fn press_key(
+        &mut self,
+        k: winit::keyboard::KeyCode,
+        text: Option<&str>,
+        repeat: bool,
+        down: bool,
+    ) {
+        if !down {
             self.keys.remove(&k);
             return;
         }
-        if self.respawn_key(k, event.repeat) {
+        if self.respawn_key(k, repeat) {
             return;
         }
         let in_play = self.locked && !self.vui.ui.open();
-        match self
-            .overlay
-            .key(k, event.text.as_deref(), event.repeat, in_play)
-        {
+        match self.overlay.key(k, text, repeat, in_play) {
             Press::Used(Some(sent)) => self.overlay.submit(sent, &mut self.game, &mut self.vui.ui),
             Press::Used(None) => {}
-            Press::Pass if !event.repeat => self.key_down(k),
+            Press::Pass if !repeat => self.key_down(k),
             Press::Pass => {}
         }
     }

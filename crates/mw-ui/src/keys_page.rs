@@ -3,7 +3,7 @@
 use crate::action::UiAction;
 use crate::draw::{Align, DrawList, Rect};
 use crate::input::{Button, UiEvent};
-use crate::keybinds::{key_label, ACTIONS};
+use crate::keybinds::{key_label, ACTIONS, GROUPS};
 use crate::settings::Settings;
 use crate::theme::*;
 use crate::widgets::{button, panel};
@@ -12,12 +12,14 @@ const WIDTH: f32 = 340.0;
 const ROW: f32 = 20.0;
 const GAP: f32 = 2.0;
 
-/// 页面行数：每个动作一行，再加“恢复默认”和“返回”。
-const ROWS: usize = ACTIONS.len() + 2;
+/// 面板固定高度按最长的一组算：9 个动作加“分组”“恢复默认”“返回”。
+const ROWS: usize = 12;
 
 #[derive(Debug, Default)]
 pub struct KeysPage {
-    /// 正在等待新键的动作行。
+    /// 当前显示的分组，`GROUPS` 的下标。
+    pub group: usize,
+    /// 正在等待新键的动作（`ACTIONS` 下标）。
     pub listening: Option<usize>,
     /// 最近一次改键的提示。
     pub note: String,
@@ -44,23 +46,46 @@ impl KeysPage {
         )
     }
 
-    /// 点击；返回 `true` 表示点了“返回”。
+    /// 本组的动作在 `ACTIONS` 里的下标。
+    fn members(&self) -> Vec<usize> {
+        (0..ACTIONS.len())
+            .filter(|&i| ACTIONS[i].0.group() == self.group)
+            .collect()
+    }
+
+    /// 点击；返回 `Some(true)` 表示点了“返回”，点在行外返回 `None`。
     pub fn click(&mut self, size: (f32, f32), at: (f32, f32), s: &mut Settings) -> Option<bool> {
         let hit = (0..ROWS).find(|&i| Self::row(size, i).contains(at.0, at.1))?;
         self.note.clear();
+        let n = self.members().len();
         match hit {
-            i if i < ACTIONS.len() => self.listening = Some(i),
-            i if i == ACTIONS.len() => {
+            i if i < n => self.listening = Some(self.members()[i]),
+            i if i == n => {
+                self.group = (self.group + 1) % GROUPS.len();
+                self.listening = None;
+            }
+            i if i == n + 1 => {
                 s.keys.reset();
                 self.listening = None;
                 self.note = "已恢复默认按键".into();
             }
-            _ => {
+            i if i == n + 2 => {
                 self.listening = None;
                 return Some(true);
             }
+            _ => {}
         }
         Some(false)
+    }
+
+    /// 等待新键时点了鼠标键：把这个鼠标键绑上去。
+    pub fn mouse(&mut self, button: Button, s: &mut Settings) -> Vec<UiAction> {
+        let name = match button {
+            Button::Left => "MouseLeft",
+            Button::Right => "MouseRight",
+            Button::Middle => "MouseMiddle",
+        };
+        self.bind(name, s)
     }
 
     /// 等待新键时收到一个键。Esc 取消。
@@ -83,17 +108,23 @@ impl KeysPage {
     }
 
     pub fn draw(&self, size: (f32, f32), pointer: (f32, f32), s: &Settings, out: &mut DrawList) {
-        panel(out, Self::column(size), "按键");
-        for (i, (action, label, _)) in ACTIONS.iter().enumerate() {
-            let r = Self::row(size, i);
+        panel(
+            out,
+            Self::column(size),
+            &format!("按键 · {}", GROUPS[self.group]),
+        );
+        let members = self.members();
+        for (row, &i) in members.iter().enumerate() {
+            let (action, label, _) = ACTIONS[i];
+            let r = Self::row(size, row);
             if r.contains(pointer.0, pointer.1) || self.listening == Some(i) {
                 out.fill(r, SLOT_HOVER);
             }
-            out.text(r.x + 6.0, r.y + 4.0, *label, TEXT_SIZE, TEXT, Align::Left);
+            out.text(r.x + 6.0, r.y + 4.0, label, TEXT_SIZE, TEXT, Align::Left);
             let shown = if self.listening == Some(i) {
                 "按下新键…".to_string()
             } else {
-                key_label(s.keys.key(*action))
+                key_label(s.keys.key(action))
             };
             out.text(
                 r.right() - 6.0,
@@ -104,16 +135,18 @@ impl KeysPage {
                 Align::Right,
             );
         }
-        let reset = Self::row(size, ACTIONS.len());
+        let n = members.len();
+        let next = GROUPS[(self.group + 1) % GROUPS.len()];
+        let hover = |i| Self::row(size, i).contains(pointer.0, pointer.1);
         button(
             out,
-            reset,
-            "恢复默认",
-            reset.contains(pointer.0, pointer.1),
+            Self::row(size, n),
+            &format!("切换到：{next}"),
+            hover(n),
             true,
         );
-        let back = Self::row(size, ACTIONS.len() + 1);
-        button(out, back, "返回", back.contains(pointer.0, pointer.1), true);
+        button(out, Self::row(size, n + 1), "恢复默认", hover(n + 1), true);
+        button(out, Self::row(size, n + 2), "返回", hover(n + 2), true);
         if !self.note.is_empty() {
             let c = Self::column(size);
             out.text(

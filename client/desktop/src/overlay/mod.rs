@@ -20,6 +20,7 @@ mod map_full;
 mod map_source;
 mod persist;
 mod probe_panel;
+mod say;
 mod vitals_draw;
 
 pub use clock::DayClock;

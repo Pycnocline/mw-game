@@ -13,7 +13,7 @@ use std::{
     time::{Duration, Instant},
 };
 use winit::{
-    event::{ElementState, Ime, MouseButton, MouseScrollDelta, WindowEvent},
+    event::{ElementState, Ime, MouseScrollDelta, WindowEvent},
     event_loop::ActiveEventLoop,
     keyboard::KeyCode as Key,
     window::Window,
@@ -26,6 +26,7 @@ mod life;
 mod lookat;
 mod pacing;
 mod shell;
+mod shot;
 mod status;
 mod title;
 
@@ -50,6 +51,8 @@ struct Play {
     scroll: i32,
     slot: Option<usize>,
     attack: bool,
+    /// 下一帧截图。
+    shot: bool,
     using: bool,
     use_pressed: bool,
     holding: String,
@@ -103,6 +106,7 @@ impl Play {
             scroll: 0,
             slot: None,
             attack: false,
+            shot: false,
             using: false,
             use_pressed: false,
             holding: String::new(),
@@ -185,7 +189,14 @@ impl Play {
             fov: self.fov(out.camera.fov_scale),
             far: self.far(),
         };
-        timed("render", || self.gpu.draw(&frame, &ctx, full, None))?;
+        let shot = self.shot_path();
+        let drawn = timed("render", || {
+            self.gpu.draw(&frame, &ctx, full, shot.as_deref())
+        });
+        if let Some(p) = &shot {
+            self.shot_done(p, drawn.is_ok());
+        }
+        drawn?;
         crate::probe::gauges(stats.loaded, stats.live_meshes, self.gpu.gpu_ms());
         crate::probe::draw_times(self.gpu.draw_times());
         for action in self.vui.take_actions() {
@@ -215,22 +226,7 @@ impl Play {
             WindowEvent::Ime(Ime::Commit(text)) => self.overlay.commit(&text),
             WindowEvent::CursorMoved { position, .. } => self.cursor_moved(position),
             WindowEvent::MouseInput { button, state, .. } => {
-                let down = state == ElementState::Pressed;
-                if button == MouseButton::Left {
-                    self.left_down = down;
-                }
-                if self.vui.ui.open() {
-                    // 界面接管鼠标，点击交给界面。
-                } else if self.overlay.captures() {
-                    self.overlay_click(button, down);
-                } else if down && !self.locked {
-                    self.grab(true);
-                } else if button == MouseButton::Left {
-                    self.attack = down;
-                } else if button == MouseButton::Right {
-                    self.using = down;
-                    self.use_pressed |= down;
-                }
+                self.mouse_button(button, state == ElementState::Pressed)
             }
             WindowEvent::MouseWheel { delta, .. } if self.overlay.map.open => {
                 let y = match delta {
@@ -271,6 +267,7 @@ impl Play {
                 self.keys.insert(key);
             }
             Key::KeyQ => self.throw_key(),
+            Key::F2 => self.shot = true,
             Key::F7 => self.toggle_look_panel(),
             Key::KeyC => match self.vui.ui.toggle_mode() {
                 Ok(mode) => {

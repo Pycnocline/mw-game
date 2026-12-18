@@ -101,6 +101,44 @@ pub fn load_settings() -> (mw_ui::Settings, Option<String>) {
     }
 }
 
+/// 截图的新文件路径：存档目录下的 `screenshots/`。
+pub fn screenshot_path() -> Result<PathBuf, String> {
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    screenshot_in(&directory()?, secs)
+}
+
+/// 在 `root/screenshots/` 里取一个还没用过的文件名：带时间，重名时加序号。
+fn screenshot_in(root: &Path, secs: u64) -> Result<PathBuf, String> {
+    let dir = root.join("screenshots");
+    fs::create_dir_all(&dir)
+        .map_err(|_| "截图目录创建失败，请检查磁盘空间和目录权限".to_string())?;
+    let mut path = dir.join(format!("screenshot-{secs}.png"));
+    let mut n = 1;
+    while path.exists() {
+        path = dir.join(format!("screenshot-{secs}-{n}.png"));
+        n += 1;
+    }
+    Ok(path)
+}
+
+#[cfg(test)]
+mod shot_tests {
+    use super::*;
+
+    #[test]
+    fn screenshots_go_under_screenshots_and_never_overwrite() {
+        let root = env::temp_dir().join(format!("mw-shot-{}", std::process::id()));
+        let first = screenshot_in(&root, 100).unwrap();
+        assert_eq!(first, root.join("screenshots/screenshot-100.png"));
+        fs::write(&first, b"x").unwrap();
+        let second = screenshot_in(&root, 100).unwrap();
+        assert_eq!(second, root.join("screenshots/screenshot-100-1.png"));
+        let _ = fs::remove_dir_all(&root);
+    }
+}
+
 pub fn save_settings(settings: &mw_ui::Settings) -> Result<(), String> {
     let dir = directory()?;
     let write = || -> io::Result<()> {
