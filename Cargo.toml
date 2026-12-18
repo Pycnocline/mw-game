@@ -26,6 +26,7 @@ mw-wire = { path = "crates/mw-wire" }
 mw-items = { path = "crates/mw-items" }
 mw-session = { path = "crates/mw-session" }
 mw-gear = { path = "crates/mw-gear" }
+mw-bench = { path = "crates/mw-bench" }
 mw-ui = { path = "crates/mw-ui" }
 mw-machine-ui = { path = "crates/mw-machine-ui" }
 mw-world = { path = "crates/mw-world" }
