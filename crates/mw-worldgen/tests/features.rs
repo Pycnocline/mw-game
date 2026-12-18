@@ -110,6 +110,28 @@ fn many_seeds_find_a_spawn() {
     assert!(ok >= 1, "no seed produced a valid spawn");
 }
 
+#[test]
+fn spawn_has_clear_headroom_and_open_surroundings() {
+    for seed in 0..8 {
+        let g = make(seed);
+        let Ok(s) = find_spawn(&g, &SpawnPreset::default()) else {
+            continue;
+        };
+        let at = |dx: i32, dy: i32, dz: i32| {
+            let b = BlockPos::new(s.x as i32 + dx, s.y as i32 + dy, s.z as i32 + dz);
+            g.generate(b.chunk()).get(b.local())
+        };
+        // 脚在 y，眼睛约在 y+1.6：头顶 3 格和周围一圈 3 格内都是空气。
+        assert!((0..=3).all(|d| at(0, d, 0) == g.palette.air), "seed {seed}");
+        for (dx, dz) in [(-1, 0), (1, 0), (0, -1), (0, 1), (1, 1), (-1, -1)] {
+            assert!(
+                (0..=2).all(|d| at(dx, d, dz) == g.palette.air),
+                "seed {seed}"
+            );
+        }
+    }
+}
+
 mod guarantee {
     use super::make;
     use mw_world::{BlockPos, ChunkPos, ChunkSource};

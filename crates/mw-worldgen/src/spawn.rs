@@ -90,7 +90,13 @@ impl Cache<'_> {
         let p = &self.wg.palette;
         let feet = self.block(x, y, z);
         let ground = [p.air, p.water, p.leaves, p.log].contains(&feet);
-        !ground && [1, 2].iter().all(|d| self.block(x, y + d, z) == p.air)
+        let air = p.air;
+        // 脚下是实地，头顶留出余量，周围一圈也不能有树叶或树干挡住视线。
+        !ground
+            && (1..=4).all(|d| self.block(x, y + d, z) == air)
+            && (-1..=1).all(|dz| {
+                (-1..=1).all(|dx| (1..=3).all(|d| self.block(x + dx, y + d, z + dz) == air))
+            })
     }
 }
 
