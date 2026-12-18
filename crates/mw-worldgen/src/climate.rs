@@ -53,8 +53,18 @@ impl Biome {
     }
 }
 
+/// 查表得到该地貌带的全部（温度档，湿度档）。
+pub fn tiers_of(biome: Biome) -> Vec<(usize, usize)> {
+    (0..5)
+        .flat_map(|t| (0..5).map(move |h| (t, h)))
+        .filter(|(t, h)| BIOME_TABLE[*t][*h] == biome)
+        .collect()
+}
+
 pub trait ClimateSource: Send + Sync {
     fn tiers(&self, seed: i64, x: i64, z: i64) -> (usize, usize);
+    /// 气候格点的间距。格点处的温湿度档即格点值，保底据此枚举候选。
+    fn node_spacing(&self) -> i64;
     fn biome(&self, seed: i64, x: i64, z: i64) -> Biome {
         let (t, h) = self.tiers(seed, x, z);
         BIOME_TABLE[t][h]
@@ -81,6 +91,10 @@ fn tier(v: i64) -> usize {
 }
 
 impl ClimateSource for LatticeClimate {
+    fn node_spacing(&self) -> i64 {
+        self.temperature.spacing
+    }
+
     fn tiers(&self, seed: i64, x: i64, z: i64) -> (usize, usize) {
         (
             tier(self.temperature.sample(seed, x, z)),

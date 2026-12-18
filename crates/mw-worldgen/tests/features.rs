@@ -109,3 +109,101 @@ fn many_seeds_find_a_spawn() {
         .count();
     assert!(ok >= 1, "no seed produced a valid spawn");
 }
+
+mod guarantee {
+    use super::make;
+    use mw_world::{BlockPos, ChunkPos, ChunkSource};
+    use mw_worldgen::guarantee::{find_spawn_guaranteed, plan, GuaranteePreset};
+    use mw_worldgen::specialty::{natural_sources, SPECIALTIES};
+    use mw_worldgen::SpawnPreset;
+
+    #[test]
+    fn guaranteed_spawn_has_every_required_specialty_within_radius() {
+        let g = make(1);
+        let gp = GuaranteePreset::default();
+        let (s, overrides) = find_spawn_guaranteed(&g, &SpawnPreset::default(), &gp).unwrap();
+        let ctx = g.ctx();
+        let r = gp.radius;
+        for sp in 0..SPECIALTIES.len() {
+            let natural = natural_sources(&ctx, sp, s.x - r, s.z - r, s.x + r, s.z + r)
+                .iter()
+                .any(|(x, z)| (x - s.x).pow(2) + (z - s.z).pow(2) <= r * r);
+            let added = overrides
+                .iter()
+                .any(|o| o.specialty == sp && (o.x - s.x).pow(2) + (o.z - s.z).pow(2) <= r * r);
+            assert!(natural || added, "specialty {sp} missing");
+        }
+    }
+
+    fn tight() -> GuaranteePreset {
+        // 缩小半径，迫使保底真正补充特产点。
+        GuaranteePreset {
+            radius: 450,
+            ..GuaranteePreset::default()
+        }
+    }
+
+    #[test]
+    fn tight_radius_adds_overrides_repeatably_and_order_independent() {
+        let sp = SpawnPreset::default();
+        let (s, p) = find_spawn_guaranteed(&make(5), &sp, &tight()).unwrap();
+        assert!(!p.is_empty(), "seed 5 should need an override");
+        assert_eq!(
+            find_spawn_guaranteed(&make(5), &SpawnPreset { threads: 1, ..sp }, &tight()).unwrap(),
+            (s, p.clone())
+        );
+        assert_eq!(plan(&make(5), (s.x, s.z), &tight()).unwrap(), p);
+        let (mut g1, mut g2) = (make(5), make(5));
+        g1.apply_guarantee(p.clone());
+        g2.apply_guarantee(p.clone());
+        let mut order: Vec<ChunkPos> = p
+            .iter()
+            .flat_map(|o| {
+                let c = BlockPos::new(o.x as i32, 60, o.z as i32).chunk();
+                (0..8).map(move |cy| ChunkPos::new(c.x, cy, c.z))
+            })
+            .collect();
+        let fwd: Vec<_> = order
+            .iter()
+            .map(|c| mw_worldgen::digest(&g1.generate(*c)))
+            .collect();
+        order.reverse();
+        let mut rev: Vec<_> = order
+            .iter()
+            .map(|c| mw_worldgen::digest(&g2.generate(*c)))
+            .collect();
+        rev.reverse();
+        assert_eq!(fwd, rev);
+    }
+
+    #[test]
+    fn override_places_specialty_block_at_surface() {
+        let mut g = make(5);
+        let (_, p) = find_spawn_guaranteed(&g, &SpawnPreset::default(), &tight()).unwrap();
+        g.apply_guarantee(p.clone());
+        assert!(!p.is_empty());
+        for o in p {
+            let y = g.height.surface(g.seed, o.x, o.z);
+            let pos = BlockPos::new(o.x as i32, y as i32 + 1, o.z as i32);
+            assert_eq!(
+                g.generate(pos.chunk()).get(pos.local()),
+                g.palette.specialty[o.specialty]
+            );
+        }
+    }
+
+    #[test]
+    fn unsatisfiable_guarantee_fails_every_candidate_with_reason() {
+        // 半径小于避让距离，补充点无处可放，缺项又无自然来源时整个搜索失败。
+        let gp = GuaranteePreset {
+            radius: 140,
+            ..GuaranteePreset::default()
+        };
+        let err = find_spawn_guaranteed(&make(3), &SpawnPreset::default(), &gp).unwrap_err();
+        assert_eq!(err.candidates, 81);
+        assert!(err
+            .reasons
+            .iter()
+            .any(|(_, r)| *r == mw_worldgen::Reject::NoSpecialty));
+    }
+}

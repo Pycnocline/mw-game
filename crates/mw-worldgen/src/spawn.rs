@@ -39,6 +39,7 @@ pub enum Reject {
     NoStandableCell,
     NoWater,
     NoOutcrop,
+    NoSpecialty,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -194,15 +195,28 @@ fn check(wg: &WorldGen, index: usize, c: (i64, i64), p: &SpawnPreset) -> Result<
 }
 
 pub fn find_spawn(wg: &WorldGen, preset: &SpawnPreset) -> Result<Spawn, SpawnFailure> {
+    find_spawn_with(wg, preset, Ok)
+}
+
+/// 候选通过三项检查后，再交给 `extra` 追加检查（如保底）。
+/// 并行检查，仍选序号最小的通过者。
+pub fn find_spawn_with<T: Send>(
+    wg: &WorldGen,
+    preset: &SpawnPreset,
+    extra: impl Fn(Spawn) -> Result<T, Reject> + Sync,
+) -> Result<T, SpawnFailure> {
     let list = candidates(preset);
     let threads = preset.threads.max(1);
     let mut reasons = Vec::new();
+    let extra = &extra;
     for (round, batch) in list.chunks(threads).enumerate() {
-        let results: Vec<Result<Spawn, Reject>> = std::thread::scope(|sc| {
+        let results: Vec<Result<T, Reject>> = std::thread::scope(|sc| {
             let hs: Vec<_> = batch
                 .iter()
                 .enumerate()
-                .map(|(i, c)| sc.spawn(move || check(wg, round * threads + i, *c, preset)))
+                .map(|(i, c)| {
+                    sc.spawn(move || check(wg, round * threads + i, *c, preset).and_then(extra))
+                })
                 .collect();
             hs.into_iter()
                 .map(|h| h.join().expect("检查线程不应 panic"))

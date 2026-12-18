@@ -5,6 +5,7 @@ use crate::caves::CaveStage;
 use crate::climate::{ClimateSource, LatticeClimate};
 use crate::ores::{DepositSource, ScatteredDeposits};
 use crate::palette::Palette;
+use crate::specialty::SpecialtyStage;
 use crate::stages::{OreStage, TerrainStage};
 use crate::terrain::{HeightSource, LayeredTerrain};
 use crate::trees::TreeStage;
@@ -49,6 +50,7 @@ impl WorldGen {
                 Box::new(CaveStage::default()),
                 Box::new(OreStage),
                 Box::new(TreeStage),
+                Box::new(SpecialtyStage),
             ],
         }
     }
@@ -61,6 +63,16 @@ impl WorldGen {
             climate: &*self.climate,
             deposits: &*self.deposits,
         }
+    }
+
+    /// 在名为 `after` 的阶段之后插入新阶段；找不到时放到最后。
+    pub fn insert_after(&mut self, after: &str, stage: Box<dyn Stage>) {
+        let at = self
+            .stages
+            .iter()
+            .position(|s| s.name() == after)
+            .map_or(self.stages.len(), |i| i + 1);
+        self.stages.insert(at, stage);
     }
 
     pub fn stage_names(&self) -> Vec<&'static str> {

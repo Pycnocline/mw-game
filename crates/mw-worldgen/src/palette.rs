@@ -26,6 +26,8 @@ pub struct Palette {
     pub bedrock: BlockId,
     pub ore: [BlockId; 8],
     pub root: [BlockId; ROOT_COUNT],
+    /// 地貌带特产：赤晶簇、胶汁藤、霜苔，顺序同 `specialty::SPECIALTIES`。
+    pub specialty: [BlockId; 3],
 }
 
 impl Palette {
@@ -40,6 +42,7 @@ impl Palette {
         };
         let mut ore = [mw_world::AIR; 8];
         let mut root = [mw_world::AIR; ROOT_COUNT];
+        let mut specialty = [mw_world::AIR; 3];
         let p = Palette {
             air: mw_world::AIR,
             stone: add(reg, "stone", true, true)?,
@@ -64,6 +67,15 @@ impl Palette {
                     *r = add(reg, &format!("ore_root_{i}"), true, true)?;
                 }
                 root
+            },
+            specialty: {
+                for (r, n) in specialty
+                    .iter_mut()
+                    .zip(["red_crystal", "resin_vine", "frost_moss"])
+                {
+                    *r = add(reg, &format!("specialty_{n}"), false, false)?;
+                }
+                specialty
             },
         };
         Ok(p)
