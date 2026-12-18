@@ -1,0 +1,24 @@
+//! 种子确定性的地形与世界生成。
+//!
+//! 全部算法只用整数，结果由种子、生成器版本和坐标决定，与线程数、区块加载顺序无关。
+//! 各来源（高度、气候、矿床）和阶段（地形、洞穴、矿床、树木）都在 trait 之后，可单独替换。
+//! 通过 [`mw_world::ChunkSource`] 接入体素世界，生成器本身不依赖图形或运行框架。
+
+pub mod access;
+pub mod caves;
+pub mod climate;
+pub mod generator;
+pub mod hash;
+pub mod lattice;
+pub mod ores;
+pub mod palette;
+pub mod spawn;
+pub mod stages;
+pub mod terrain;
+pub mod trees;
+
+pub use access::{digest, ChunkAccess, Slab};
+pub use generator::{GenCtx, Stage, WorldGen};
+pub use hash::{seed_from_text, GENERATOR_VERSION};
+pub use palette::Palette;
+pub use spawn::{find_spawn, Reject, Spawn, SpawnFailure, SpawnPreset};

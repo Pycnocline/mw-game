@@ -1,0 +1,70 @@
+//! 稳定的整数散列与种子转换。结果只取决于输入，与平台、线程、调用顺序无关。
+
+/// 生成器版本。算法或参数的任何不兼容改动都要递增。
+pub const GENERATOR_VERSION: u32 = 1;
+
+fn mix64(mut z: u64) -> u64 {
+    z = z.wrapping_add(0x9E37_79B9_7F4A_7C15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^ (z >> 31)
+}
+
+/// 由种子、用途标识和三个整数坐标得到 64 位散列。
+pub fn hash3(seed: i64, purpose: u32, x: i64, y: i64, z: i64) -> u64 {
+    let mut h = mix64(seed as u64 ^ ((u64::from(purpose) << 32) | u64::from(GENERATOR_VERSION)));
+    h = mix64(h ^ x as u64);
+    h = mix64(h ^ y as u64);
+    mix64(h ^ z as u64)
+}
+
+pub fn hash2(seed: i64, purpose: u32, x: i64, z: i64) -> u64 {
+    hash3(seed, purpose, x, 0, z)
+}
+
+/// 取 0..n 的均匀整数（n > 0）。
+pub fn below(h: u64, n: u64) -> u64 {
+    ((u128::from(h) * u128::from(n)) >> 64) as u64
+}
+
+/// 文字种子转换为 64 位整数，使用 FNV-1a。纯数字按十进制整数解析，越界返回 `None`。
+pub fn seed_from_text(text: &str) -> Option<i64> {
+    let t = text.trim();
+    let digits = t.strip_prefix('-').unwrap_or(t);
+    if !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()) {
+        return t.parse::<i64>().ok();
+    }
+    let mut h: u64 = 0xCBF2_9CE4_8422_2325;
+    for b in t.bytes() {
+        h = (h ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01B3);
+    }
+    Some(h as i64)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hash_is_pure_and_sensitive() {
+        assert_eq!(hash2(7, 1, 3, -4), hash2(7, 1, 3, -4));
+        assert_ne!(hash2(7, 1, 3, -4), hash2(7, 2, 3, -4));
+        assert_ne!(hash2(7, 1, 3, -4), hash2(7, 1, -4, 3));
+    }
+
+    #[test]
+    fn below_stays_in_range() {
+        for i in 0..1000 {
+            assert!(below(hash2(1, 1, i, 0), 7) < 7);
+        }
+    }
+
+    #[test]
+    fn text_seed_rules() {
+        assert_eq!(seed_from_text("-17"), Some(-17));
+        assert_eq!(seed_from_text("9223372036854775807"), Some(i64::MAX));
+        assert_eq!(seed_from_text("9223372036854775808"), None);
+        assert_eq!(seed_from_text("hello"), seed_from_text(" hello "));
+        assert_ne!(seed_from_text("hello"), seed_from_text("world"));
+    }
+}

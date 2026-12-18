@@ -59,6 +59,13 @@ name = "mw-world"
 version = "0.2.0"
 
 [[package]]
+name = "mw-worldgen"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+]
+
+[[package]]
 name = "proc-macro2"
 version = "1.0.107"
 source = "registry+https://github.com/rust-lang/crates.io-index"
