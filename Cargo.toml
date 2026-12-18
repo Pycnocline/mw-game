@@ -31,6 +31,7 @@ mw-gear = { path = "crates/mw-gear" }
 mw-bench = { path = "crates/mw-bench" }
 mw-ui = { path = "crates/mw-ui" }
 mw-machine-ui = { path = "crates/mw-machine-ui" }
+mw-oredist = { path = "crates/mw-oredist" }
 mw-world = { path = "crates/mw-world" }
 mw-gates = { path = "crates/mw-gates" }
 mw-logistics = { path = "crates/mw-logistics" }

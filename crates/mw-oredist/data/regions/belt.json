@@ -1,0 +1,120 @@
+{
+  "region": "belt",
+  "pass_level": null,
+  "bands": {
+    "shallow": [
+      48,
+      80
+    ],
+    "mid": [
+      24,
+      47
+    ],
+    "deep": [
+      5,
+      23
+    ]
+  },
+  "kinds": [],
+  "specialty": [
+    "mat_clump_a",
+    "mat_clump_b",
+    "mat_clump_c",
+    "mat_clump_d"
+  ],
+  "scatter": null,
+  "fluids": {
+    "weights": [],
+    "empty": 0
+  },
+  "clumps": [
+    {
+      "name": "A",
+      "range": [
+        1,
+        40
+      ],
+      "weight": 4,
+      "comp": [
+        [
+          "ore_iron",
+          6
+        ],
+        [
+          "ore_nickel",
+          3
+        ],
+        [
+          "ore_sulfur",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "B",
+      "range": [
+        20,
+        60
+      ],
+      "weight": 3,
+      "comp": [
+        [
+          "ore_copper",
+          6
+        ],
+        [
+          "ore_tin",
+          3
+        ],
+        [
+          "ore_quartz",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "C",
+      "range": [
+        40,
+        80
+      ],
+      "weight": 2,
+      "comp": [
+        [
+          "ore_gold",
+          5
+        ],
+        [
+          "ore_silver",
+          3
+        ],
+        [
+          "ore_lead",
+          2
+        ]
+      ]
+    },
+    {
+      "name": "D",
+      "range": [
+        70,
+        100
+      ],
+      "weight": 1,
+      "comp": [
+        [
+          "ore_titanium",
+          5
+        ],
+        [
+          "ore_tungsten",
+          3
+        ],
+        [
+          "ore_iridium",
+          2
+        ]
+      ]
+    }
+  ]
+}

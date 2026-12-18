@@ -1,0 +1,266 @@
+{
+  "region": "home",
+  "pass_level": 0,
+  "bands": {
+    "shallow": [
+      48,
+      80
+    ],
+    "mid": [
+      24,
+      47
+    ],
+    "deep": [
+      5,
+      23
+    ]
+  },
+  "kinds": [
+    {
+      "id": "home_iron",
+      "weight": 30,
+      "y": [
+        40,
+        80
+      ],
+      "radius": 6,
+      "main": [
+        "ore_iron",
+        7
+      ],
+      "companions": [
+        [
+          "ore_copper",
+          2
+        ]
+      ],
+      "trace": [
+        "ore_zinc",
+        1
+      ],
+      "root": 0
+    },
+    {
+      "id": "home_copper",
+      "weight": 30,
+      "y": [
+        40,
+        80
+      ],
+      "radius": 6,
+      "main": [
+        "ore_copper",
+        7
+      ],
+      "companions": [
+        [
+          "ore_iron",
+          2
+        ]
+      ],
+      "trace": [
+        "ore_nickel",
+        1
+      ],
+      "root": 1
+    },
+    {
+      "id": "home_coal",
+      "weight": 20,
+      "y": [
+        20,
+        50
+      ],
+      "radius": 8,
+      "main": [
+        "ore_coal",
+        7
+      ],
+      "companions": [
+        [
+          "ore_tin",
+          2
+        ]
+      ],
+      "trace": [
+        "ore_sulfur",
+        1
+      ],
+      "root": 2
+    },
+    {
+      "id": "home_tin",
+      "weight": 20,
+      "y": [
+        16,
+        44
+      ],
+      "radius": 8,
+      "main": [
+        "ore_tin",
+        7
+      ],
+      "companions": [
+        [
+          "ore_coal",
+          2
+        ]
+      ],
+      "trace": [
+        "ore_quartz",
+        1
+      ],
+      "root": 3
+    },
+    {
+      "id": "home_mixture",
+      "weight": 10,
+      "y": [
+        5,
+        28
+      ],
+      "radius": 10,
+      "main": [
+        "ore_iron",
+        7
+      ],
+      "companions": [
+        [
+          "ore_coal",
+          2
+        ],
+        [
+          "ore_copper",
+          2
+        ]
+      ],
+      "trace": [
+        "ore_sulfur",
+        1
+      ],
+      "root": 4
+    },
+    {
+      "id": "home_bauxite",
+      "weight": 12,
+      "y": [
+        44,
+        80
+      ],
+      "radius": 6,
+      "main": [
+        "ore_bauxite",
+        7
+      ],
+      "companions": [
+        [
+          "ore_iron",
+          2
+        ]
+      ],
+      "trace": [
+        "ore_quartz",
+        1
+      ],
+      "root": 0
+    },
+    {
+      "id": "home_silver",
+      "weight": 8,
+      "y": [
+        20,
+        50
+      ],
+      "radius": 8,
+      "main": [
+        "ore_silver",
+        7
+      ],
+      "companions": [
+        [
+          "ore_copper",
+          2
+        ]
+      ],
+      "trace": [
+        "ore_zinc",
+        1
+      ],
+      "root": 1
+    },
+    {
+      "id": "home_chromium",
+      "weight": 6,
+      "y": [
+        5,
+        28
+      ],
+      "radius": 10,
+      "main": [
+        "ore_chromium",
+        7
+      ],
+      "companions": [
+        [
+          "ore_iron",
+          2
+        ]
+      ],
+      "trace": [
+        "ore_nickel",
+        1
+      ],
+      "root": 4
+    },
+    {
+      "id": "home_uranium",
+      "weight": 4,
+      "y": [
+        5,
+        24
+      ],
+      "radius": 10,
+      "main": [
+        "ore_uranium",
+        7
+      ],
+      "companions": [
+        [
+          "ore_tin",
+          2
+        ]
+      ],
+      "trace": [
+        "ore_quartz",
+        1
+      ],
+      "root": 4
+    }
+  ],
+  "specialty": [],
+  "scatter": {
+    "trace": "ore_zinc",
+    "counts": {
+      "shallow": 2,
+      "mid": 4,
+      "deep": 6
+    }
+  },
+  "fluids": {
+    "weights": [
+      [
+        "crude_oil",
+        250
+      ],
+      [
+        "light_gas",
+        120
+      ],
+      [
+        "water",
+        80
+      ]
+    ],
+    "empty": 550
+  }
+}

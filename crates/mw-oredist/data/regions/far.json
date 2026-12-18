@@ -1,0 +1,120 @@
+{
+  "region": "far",
+  "pass_level": 2,
+  "bands": {
+    "shallow": [
+      48,
+      80
+    ],
+    "mid": [
+      24,
+      47
+    ],
+    "deep": [
+      5,
+      23
+    ]
+  },
+  "kinds": [
+    {
+      "id": "far_copper_iron",
+      "weight": 30,
+      "y": [
+        24,
+        47
+      ],
+      "radius": 8,
+      "main": [
+        "ore_copper",
+        7
+      ],
+      "companions": [
+        [
+          "ore_iron",
+          2
+        ]
+      ],
+      "trace": [
+        "ore_nickel",
+        1
+      ],
+      "root": 7
+    },
+    {
+      "id": "far_tungsten",
+      "weight": 20,
+      "y": [
+        5,
+        23
+      ],
+      "radius": 10,
+      "main": [
+        "ore_tungsten",
+        7
+      ],
+      "companions": [
+        [
+          "ore_tin",
+          2
+        ]
+      ],
+      "trace": [
+        "ore_quartz",
+        1
+      ],
+      "root": 8
+    },
+    {
+      "id": "far_uranium",
+      "weight": 10,
+      "y": [
+        5,
+        23
+      ],
+      "radius": 8,
+      "main": [
+        "ore_uranium",
+        7
+      ],
+      "companions": [
+        [
+          "ore_nickel",
+          2
+        ]
+      ],
+      "trace": [
+        "ore_sulfur",
+        1
+      ],
+      "root": 8
+    }
+  ],
+  "specialty": [
+    "ore_tungsten"
+  ],
+  "scatter": {
+    "trace": "ore_nickel",
+    "counts": {
+      "shallow": 2,
+      "mid": 4,
+      "deep": 6
+    }
+  },
+  "fluids": {
+    "weights": [
+      [
+        "crude_oil",
+        3
+      ],
+      [
+        "fluid_geothermal",
+        3
+      ],
+      [
+        "fluid_noble_far",
+        2
+      ]
+    ],
+    "empty": 3
+  }
+}

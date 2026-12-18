@@ -1,0 +1,120 @@
+{
+  "region": "near",
+  "pass_level": 1,
+  "bands": {
+    "shallow": [
+      48,
+      80
+    ],
+    "mid": [
+      24,
+      47
+    ],
+    "deep": [
+      5,
+      23
+    ]
+  },
+  "kinds": [
+    {
+      "id": "near_iron_copper",
+      "weight": 30,
+      "y": [
+        24,
+        47
+      ],
+      "radius": 8,
+      "main": [
+        "ore_iron",
+        7
+      ],
+      "companions": [
+        [
+          "ore_copper",
+          2
+        ]
+      ],
+      "trace": [
+        "ore_quartz",
+        1
+      ],
+      "root": 6
+    },
+    {
+      "id": "near_titanium",
+      "weight": 20,
+      "y": [
+        5,
+        23
+      ],
+      "radius": 10,
+      "main": [
+        "ore_titanium",
+        7
+      ],
+      "companions": [
+        [
+          "ore_nickel",
+          2
+        ]
+      ],
+      "trace": [
+        "ore_quartz",
+        1
+      ],
+      "root": 5
+    },
+    {
+      "id": "near_silver",
+      "weight": 10,
+      "y": [
+        24,
+        47
+      ],
+      "radius": 7,
+      "main": [
+        "ore_silver",
+        7
+      ],
+      "companions": [
+        [
+          "ore_zinc",
+          2
+        ]
+      ],
+      "trace": [
+        "ore_quartz",
+        1
+      ],
+      "root": 6
+    }
+  ],
+  "specialty": [
+    "ore_titanium"
+  ],
+  "scatter": {
+    "trace": "ore_quartz",
+    "counts": {
+      "shallow": 2,
+      "mid": 4,
+      "deep": 6
+    }
+  },
+  "fluids": {
+    "weights": [
+      [
+        "fluid_brine",
+        4
+      ],
+      [
+        "fluid_gas",
+        3
+      ],
+      [
+        "fluid_noble_near",
+        2
+      ]
+    ],
+    "empty": 4
+  }
+}

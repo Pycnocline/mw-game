@@ -1,0 +1,12 @@
+[package]
+name = "mw-oredist"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+mw-worldgen = { path = "../mw-worldgen" }
+mw-fluidfield.workspace = true
+serde.workspace = true
+serde_json.workspace = true

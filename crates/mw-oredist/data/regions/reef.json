@@ -1,0 +1,31 @@
+{
+  "region": "reef",
+  "pass_level": null,
+  "bands": {
+    "shallow": [
+      48,
+      80
+    ],
+    "mid": [
+      24,
+      47
+    ],
+    "deep": [
+      5,
+      23
+    ]
+  },
+  "kinds": [],
+  "specialty": [
+    "ore_reef_crystal",
+    "ore_reef_slag"
+  ],
+  "scatter": null,
+  "fluids": {
+    "weights": [],
+    "empty": 0
+  },
+  "reserved_roots": [
+    11
+  ]
+}

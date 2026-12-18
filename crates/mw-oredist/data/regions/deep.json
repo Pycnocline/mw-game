@@ -1,0 +1,96 @@
+{
+  "region": "deep",
+  "pass_level": 3,
+  "bands": {
+    "shallow": [
+      48,
+      80
+    ],
+    "mid": [
+      24,
+      47
+    ],
+    "deep": [
+      5,
+      23
+    ]
+  },
+  "kinds": [
+    {
+      "id": "deep_iron_nickel",
+      "weight": 20,
+      "y": [
+        24,
+        47
+      ],
+      "radius": 8,
+      "main": [
+        "ore_iron",
+        7
+      ],
+      "companions": [
+        [
+          "ore_nickel",
+          2
+        ]
+      ],
+      "trace": [
+        "ore_sulfur",
+        1
+      ],
+      "root": 9
+    },
+    {
+      "id": "deep_iridium",
+      "weight": 20,
+      "y": [
+        5,
+        23
+      ],
+      "radius": 10,
+      "main": [
+        "ore_iridium",
+        7
+      ],
+      "companions": [
+        [
+          "ore_silver",
+          2
+        ]
+      ],
+      "trace": [
+        "ore_quartz",
+        1
+      ],
+      "root": 10
+    }
+  ],
+  "specialty": [
+    "ore_iridium"
+  ],
+  "scatter": {
+    "trace": "ore_sulfur",
+    "counts": {
+      "shallow": 2,
+      "mid": 4,
+      "deep": 6
+    }
+  },
+  "fluids": {
+    "weights": [
+      [
+        "fluid_gas",
+        3
+      ],
+      [
+        "fluid_geothermal",
+        2
+      ],
+      [
+        "fluid_noble_deep",
+        3
+      ]
+    ],
+    "empty": 3
+  }
+}
