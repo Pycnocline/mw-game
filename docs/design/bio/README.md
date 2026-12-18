@@ -76,3 +76,16 @@
 ## 不做的事
 
 不加饥饿致死，不加离线损毁或腐烂，不靠手工巡田维持产量。饮食只提供增益，严格程度作为世界预设由玩家选择。
+
+## 内容清单文件
+
+| 文件 | 内容 |
+| --- | --- |
+| `content.md`、`content-supplement.md` | 首批与查漏补充的条目清单 |
+| `content-extra-crops.md` | 第二批作物、坚果与柑橘林木、野外来源 |
+| `content-extra-field.md` | 土壤、田间设备、作物自动化与温室强化 |
+| `content-extra-bees.md` | 功能蜂种、蜂框与蜂场模块、基因与培养补充 |
+| `content-extra-kitchen.md` | 加工食材、厨房扩建、饮食规则的显示与分档 |
+| `content-extra-dishes.md` | 新增菜品模板与首批菜品 |
+| `content-loops.md`、`content-extra-loops.md` | 玩法循环 |
+| `content-coverage.md` | 对参考来源的逐一覆盖核对与“有意不做”续表 |
