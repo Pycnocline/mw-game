@@ -75,3 +75,35 @@ fn chest_contents_survive_closing_and_reopening() {
     drop(c);
     let _ = std::fs::remove_dir_all(&d);
 }
+
+#[test]
+fn bigger_chests_have_more_slots_and_keep_them_across_a_save() {
+    let d: PathBuf = std::env::temp_dir().join(format!("mw-play-bigchest-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    let sizes = [("base:chest", 27), ("base:chest_copper", 36), ("base:chest_iron", 54)];
+    let spots = |g: &VoxelGame| {
+        let at = spot(g);
+        [0, 2, 4].map(|dx| BlockPos::new(at.x, at.y, at.z + dx))
+    };
+    let at = {
+        let mut g = VoxelGame::open(Some(d.clone()), 2027, cfg()).unwrap();
+        run(&mut g, 300);
+        let at = spots(&g);
+        for ((name, n), p) in sizes.iter().zip(at) {
+            g.set_block(p, g.registry().lookup(name).unwrap_or_else(|| panic!("{name}")));
+            let store = g.chest_at(p).unwrap();
+            assert_eq!(store.borrow().slots().len(), *n, "{name}");
+            store.borrow_mut().give(Stack { item: 4, count: 7 });
+        }
+        g.save().unwrap();
+        at
+    };
+    let mut g = VoxelGame::open(Some(d.clone()), 2027, cfg()).unwrap();
+    run(&mut g, 300);
+    for ((name, n), p) in sizes.iter().zip(at) {
+        let store = g.chest_at(p).unwrap_or_else(|| panic!("{name} 重开后还在"));
+        assert_eq!(store.borrow().slots().len(), *n, "{name}");
+        assert_eq!(store.borrow().count_of(4), 7);
+    }
+    let _ = std::fs::remove_dir_all(&d);
+}

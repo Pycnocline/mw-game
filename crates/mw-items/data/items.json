@@ -127,6 +127,20 @@
    "color": 11764036
   },
   {
+   "key": "chest_copper",
+   "name": "铜箍箱",
+   "category": "device",
+   "max_stack": 64,
+   "color": 13138490
+  },
+  {
+   "key": "chest_iron",
+   "name": "铁皮箱",
+   "category": "device",
+   "max_stack": 64,
+   "color": 10134700
+  },
+  {
    "key": "generator",
    "name": "发电机",
    "category": "device",

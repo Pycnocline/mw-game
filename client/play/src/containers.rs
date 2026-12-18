@@ -11,13 +11,18 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-/// 一个箱子的格数。
+/// 普通箱子的格数。
 pub const CHEST_SLOTS: usize = 27;
-/// 箱子方块的名字。
-const CHEST_BLOCK: &str = "base:chest";
+/// 箱子方块的名字和格数，由小到大。更大的型号用更好的材料做，格数止于设计里的上限。
+const CHEST_KINDS: [(&str, usize); 3] = [
+    ("base:chest", CHEST_SLOTS),
+    ("base:chest_copper", 36),
+    ("base:chest_iron", 54),
+];
 
 pub struct Containers {
-    chest_block: Option<BlockId>,
+    /// 各箱子方块和它的格数；注册表里没有的型号不在其中。
+    kinds: Vec<(BlockId, usize)>,
     /// 每格最多放多少，取物品表里最大的堆叠，免得管线放进去的东西被截断。
     limit: u32,
     chests: BTreeMap<BlockPos, Shared<Chest>>,
@@ -26,7 +31,10 @@ pub struct Containers {
 impl Containers {
     pub fn new(registry: &dyn BlockRegistry, stack_limit: u32) -> Self {
         Self {
-            chest_block: registry.lookup(CHEST_BLOCK),
+            kinds: CHEST_KINDS
+                .iter()
+                .filter_map(|&(name, n)| registry.lookup(name).map(|b| (b, n)))
+                .collect(),
             limit: stack_limit.max(1),
             chests: BTreeMap::new(),
         }
@@ -34,7 +42,13 @@ impl Containers {
 
     /// 这一格是不是箱子方块。
     pub fn is_chest(&self, world: &World, pos: BlockPos) -> bool {
-        self.chest_block.is_some() && world.block(pos) == self.chest_block
+        self.slots_of(world, pos).is_some()
+    }
+
+    /// 这一格是箱子方块时，它应有多少格。
+    fn slots_of(&self, world: &World, pos: BlockPos) -> Option<usize> {
+        let block = world.block(pos)?;
+        self.kinds.iter().find(|k| k.0 == block).map(|k| k.1)
     }
 
     /// 这一格箱子的存储。方块是箱子但还没建过存储时现建一个空的。
@@ -42,10 +56,8 @@ impl Containers {
         if let Some(c) = self.chests.get(&pos) {
             return Some(c.clone());
         }
-        if !self.is_chest(world, pos) {
-            return None;
-        }
-        let chest = Rc::new(RefCell::new(Chest::new(CHEST_SLOTS, self.limit)));
+        let slots = self.slots_of(world, pos)?;
+        let chest = Rc::new(RefCell::new(Chest::new(slots, self.limit)));
         self.chests.insert(pos, chest.clone());
         Some(chest)
     }

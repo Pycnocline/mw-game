@@ -377,6 +377,24 @@
       },
       "model": "faces"
     },
+    "base:chest_copper": {
+      "faces": {
+        "down": "chest_top",
+        "front": "chest_front",
+        "side": "chest_side",
+        "up": "chest_top"
+      },
+      "model": "faces"
+    },
+    "base:chest_iron": {
+      "faces": {
+        "down": "chest_top",
+        "front": "chest_front",
+        "side": "chest_side",
+        "up": "chest_top"
+      },
+      "model": "faces"
+    },
     "base:clay": {
       "faces": {
         "all": "clay"

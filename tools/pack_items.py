@@ -138,6 +138,8 @@ def item_icons(tiles):
         "furnace": iso_cube(t["furnace_side"], t["furnace_front"], t["furnace_side"]),
         "workbench": iso_cube(t["workbench_top"], t["workbench_side"]),
         "chest": iso_cube(t["chest_top"], t["chest_front"], t["chest_side"]),
+        "chest_copper": iso_cube(t["chest_top"], t["chest_front"], t["chest_side"]),
+        "chest_iron": iso_cube(t["chest_top"], t["chest_front"], t["chest_side"]),
         "generator": iso_cube(t["generator_top"], t["generator_front"], t["generator_side"]),
         "press": iso_cube(t["press_top"], t["press_front"], t["press_side"]),
         "stick": stick(), "coal": lump("coal", ((6, 6), (9, 8))),

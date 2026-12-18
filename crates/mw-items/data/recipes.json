@@ -141,6 +141,40 @@
    }
   },
   {
+   "id": "chest_copper",
+   "station": "workbench",
+   "shape": [
+    "C C",
+    " X ",
+    "C C"
+   ],
+   "key": {
+    "C": "copper_plate",
+    "X": "chest"
+   },
+   "output": {
+    "item": "chest_copper",
+    "count": 1
+   }
+  },
+  {
+   "id": "chest_iron",
+   "station": "workbench",
+   "shape": [
+    "I I",
+    " X ",
+    "I I"
+   ],
+   "key": {
+    "I": "iron_plate",
+    "X": "chest_copper"
+   },
+   "output": {
+    "item": "chest_iron",
+    "count": 1
+   }
+  },
+  {
    "id": "gear",
    "station": "workbench",
    "shape": [

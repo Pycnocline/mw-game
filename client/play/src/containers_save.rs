@@ -8,7 +8,8 @@ use mw_logistics::Stack;
 use mw_save::{load_all, save_all, Persist, StateStore};
 use mw_world::{BlockPos, BlockRegistry};
 
-const VERSION: u8 = 1;
+/// 版本 2 起每个箱子带自己的格数；版本 1 的箱子一律 27 格。
+const VERSION: u8 = 2;
 
 struct Domain<'a>(&'a mut Containers);
 
@@ -19,7 +20,9 @@ fn encode(c: &Containers) -> Vec<u8> {
         for v in [p.x, p.y, p.z] {
             out.extend_from_slice(&v.to_le_bytes());
         }
-        for slot in chest.borrow().slots() {
+        let chest = chest.borrow();
+        out.extend_from_slice(&(chest.slots().len() as u32).to_le_bytes());
+        for slot in chest.slots() {
             let (item, count) = slot.map_or((0, 0), |s| (s.item, s.count));
             out.extend_from_slice(&item.to_le_bytes());
             out.extend_from_slice(&count.to_le_bytes());
@@ -37,7 +40,8 @@ fn decode(bytes: &[u8], limit: u32) -> Result<Vec<(BlockPos, Chest)>, String> {
         Ok(part)
     };
     let word = |b: &[u8]| u32::from_le_bytes([b[0], b[1], b[2], b[3]]);
-    if next(1)?[0] != VERSION {
+    let version = next(1)?[0];
+    if version != 1 && version != VERSION {
         return Err("箱子存档版本不认识".into());
     }
     let n = word(next(4)?);
@@ -48,8 +52,16 @@ fn decode(bytes: &[u8], limit: u32) -> Result<Vec<(BlockPos, Chest)>, String> {
             word(next(4)?) as i32,
             word(next(4)?) as i32,
         );
-        let mut chest = Chest::new(CHEST_SLOTS, limit);
-        for i in 0..CHEST_SLOTS {
+        let slots = if version == 1 {
+            CHEST_SLOTS
+        } else {
+            word(next(4)?) as usize
+        };
+        if slots == 0 || slots > 1024 {
+            return Err("箱子存档里的格数不合理".into());
+        }
+        let mut chest = Chest::new(slots, limit);
+        for i in 0..slots {
             let (item, count) = (word(next(4)?), word(next(4)?));
             if count > 0 {
                 chest.set_slot(i, Some(Stack { item, count }));

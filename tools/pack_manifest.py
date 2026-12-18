@@ -60,6 +60,9 @@ def blocks():
         "up": "workbench_top", "down": "planks", "side": "workbench_side"}}
     b["chest"] = {"model": "faces", "faces": {
         "front": "chest_front", "side": "chest_side", "up": "chest_top", "down": "chest_top"}}
+    # Bigger chests share the plain chest's look until the pack gives them their own.
+    for big in ("chest_copper", "chest_iron"):
+        b[big] = dict(b["chest"])
     b["tank"] = {"model": "faces", "faces": {"side": "tank_side", "up": "tank_top", "down": "tank_top"}}
     for m in MACHINES:
         b[m] = {"model": "faces", "faces": {

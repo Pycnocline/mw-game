@@ -69,6 +69,8 @@ const BLOCKS: &[Spec] = &[
     spec("workbench", Look::Capped, true, true, true),
     spec("furnace", Look::Faced, true, true, true),
     spec("chest", Look::Faced, true, true, true),
+    spec("chest_copper", Look::Faced, true, true, true),
+    spec("chest_iron", Look::Faced, true, true, true),
     spec("generator", Look::Faced, true, true, true),
     spec("press", Look::Faced, true, true, true),
     spec("crusher", Look::Faced, true, true, true),
