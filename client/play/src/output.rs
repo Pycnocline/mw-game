@@ -21,6 +21,8 @@ pub struct FrameOutput {
     pub opened: Option<BlockPos>,
     /// 本帧要提示玩家的话，例如“背包已满”。
     pub notices: Vec<String>,
+    /// 本帧右键打开的箱子位置，交给箱子窗口。
+    pub chest: Option<BlockPos>,
     /// 手持打标器右键了管线：要给哪一格、用哪个标签打开选择器。
     pub label: Option<LabelRequest>,
 }

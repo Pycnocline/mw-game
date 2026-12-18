@@ -29,11 +29,14 @@ impl VoxelGame {
         self.conduits.pick(self.streamer.world(), p)
     }
 
-    /// 本帧的世界事件：保险库、机器、管线按顺序处理，返回要还给玩家的物品。
+    /// 本帧的世界事件：保险库、机器、管线、箱子按顺序处理，返回要还给玩家的物品。
     pub(crate) fn apply_world_events(&mut self, events: &[WorldEvent]) -> Vec<Dropped> {
         let world = self.streamer.world();
         self.vault.apply(world, events);
-        self.industry
-            .apply_with_pipes(world, &mut self.conduits, events)
+        let mut drops = self
+            .industry
+            .apply_with_pipes(world, &mut self.conduits, events);
+        drops.extend(self.containers.on_events(world, events));
+        drops
     }
 }

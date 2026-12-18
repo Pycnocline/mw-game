@@ -33,3 +33,16 @@ fn tank_refuses_mixing_and_forgets_fluid_when_empty() {
     assert_eq!(t.contents(), None);
     assert_eq!(t.fill(8, 10), Ok(10));
 }
+
+#[test]
+fn set_slot_overwrites_clamps_and_returns_the_surplus() {
+    let mut c = Chest::new(2, 64);
+    let s = |n| Some(Stack { item: 1, count: n });
+    assert_eq!(c.set_slot(0, s(10)), None);
+    assert_eq!(c.count_of(1), 10);
+    assert_eq!(c.set_slot(0, s(70)), s(6), "超出上限的部分退回");
+    assert_eq!(c.count_of(1), 64);
+    assert_eq!(c.set_slot(0, None), None);
+    assert_eq!(c.total(), 0);
+    assert_eq!(c.set_slot(5, s(3)), s(3), "越界原样退回");
+}

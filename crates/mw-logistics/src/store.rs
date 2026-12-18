@@ -47,6 +47,29 @@ impl Chest {
         &self.slots
     }
 
+    /// Overwrites slot `i`, for a window that edits the chest slot by slot.
+    /// A count above the stack limit keeps the limit and the surplus is returned,
+    /// as is the whole stack when `i` is out of range. Nothing is destroyed.
+    pub fn set_slot(&mut self, i: usize, stack: Option<Stack>) -> Option<Stack> {
+        let limit = self.stack_limit;
+        let Some(slot) = self.slots.get_mut(i) else {
+            return stack;
+        };
+        let Some(s) = stack.filter(|s| s.count > 0) else {
+            *slot = None;
+            return None;
+        };
+        let kept = s.count.min(limit);
+        *slot = Some(Stack {
+            item: s.item,
+            count: kept,
+        });
+        (s.count > kept).then_some(Stack {
+            item: s.item,
+            count: s.count - kept,
+        })
+    }
+
     /// Room for `item`, counting partial stacks then empty slots.
     pub fn space_for(&self, item: ItemId) -> u32 {
         self.slots

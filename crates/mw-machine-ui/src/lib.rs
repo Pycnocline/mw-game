@@ -4,6 +4,8 @@
 //! 界面操作结束后 `finish` 把差额写回机器。机器库的物品编号与物品注册表的 `ItemId`
 //! 数值一致，两边都来自同一份注册表。
 
+pub mod chest;
+
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
 

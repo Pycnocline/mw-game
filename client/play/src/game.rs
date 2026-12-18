@@ -1,9 +1,10 @@
 use crate::blocks::{vault_ores, Hotbar};
 use crate::conduits::Conduits;
+use crate::containers::Containers;
 use crate::drops::take_drops;
+pub use crate::output::FrameOutput;
 use crate::industry::Industry;
 use crate::labeler_use::label_request;
-pub use crate::output::FrameOutput;
 use crate::saving::{self, Saving};
 use crate::survival::{Bindings, Survival};
 use crate::vault::VaultNet;
@@ -29,6 +30,7 @@ pub struct VoxelGame {
     pub(crate) industry: Industry,
     pub(crate) vault: VaultNet,
     pub(crate) conduits: Conduits,
+    pub(crate) containers: Containers,
     bindings: Bindings,
     saving: Option<Saving>,
 }
@@ -73,18 +75,8 @@ impl VoxelGame {
                 eprintln!("存档里的工业状态读不出：{problem}");
             }
         }
-        let mut vault = VaultNet::new(&*registry);
-        if let Some(s) = opened.saving.as_ref() {
-            for problem in s.with_store(|store| vault.load_state(store, industry.items())) {
-                eprintln!("存档里的库网状态读不出：{problem}");
-            }
-        }
-        let mut conduits = Conduits::new(&*registry);
-        if let Some(s) = opened.saving.as_ref() {
-            for problem in s.with_store(|store| conduits.load_state(store)) {
-                eprintln!("存档里的管线标签读不出：{problem}");
-            }
-        }
+        let (vault, conduits, containers) =
+            crate::state::load(&*registry, &industry, opened.saving.as_ref());
         let bindings = Bindings::new(&*registry, industry.items());
         let player = Player::new(opened.feet, PlayerConfig::default());
         let slots = Arc::new(crate::models::slots(&registry, models)?);
@@ -102,6 +94,7 @@ impl VoxelGame {
             industry,
             vault,
             conduits,
+            containers,
             bindings,
             saving: opened.saving,
         })
@@ -112,11 +105,13 @@ impl VoxelGame {
         let modified = self.streamer.take_modified();
         let feet = self.player.body.pos;
         let (industry, conduits) = (&mut self.industry, &mut self.conduits);
+        let containers = &mut self.containers;
         let vault = &mut self.vault;
         match self.saving.as_mut() {
             Some(s) => s.save(modified, feet, |store| {
                 let mut failed = industry.save_state(store);
                 failed.extend(conduits.save_state(store));
+                failed.extend(containers.save_state(store));
                 failed.extend(vault.save_state(store, industry.items()));
                 failed
             }),
@@ -240,9 +235,10 @@ impl VoxelGame {
                 s.consume_placed();
             }
         }
-        let mut opened = None;
+        let (mut opened, mut chest) = (None, None);
         if let Some(UseAction::Use(cell)) = out.action {
             opened = Some(pos(cell)).filter(|&p| self.industry.is_machine(p));
+            chest = Some(pos(cell)).filter(|&p| self.containers.is_chest(self.streamer.world(), p));
         }
         let eye = out.camera.eye;
         let update = self.streamer.update(BlockPos::new(
@@ -285,6 +281,7 @@ impl VoxelGame {
             drops,
             opened,
             notices,
+            chest,
             label: None,
         }
     }

@@ -2,16 +2,21 @@
 //! 窗口循环只通过这里的几个方法和界面打交道。
 
 use crate::{gameui::GameUi, storage};
+
+mod chest;
+mod label;
 use mw_machine_ui::MachineAdapter;
-use mw_play::{FrameOutput, LabelerAction, TagLook, VoxelGame, NAME_MAX};
+use mw_play::{FrameOutput, VoxelGame};
 use mw_player::FrameInput;
-use mw_ui::{TagChoice, UiAction};
+use mw_ui::UiAction;
 use mw_world::{BlockPos, BlockRegistry};
 
 pub struct VoxelUi {
     pub ui: GameUi,
     /// 正在显示的机器窗口对应的位置。
     machine: Option<BlockPos>,
+    /// 正在显示的箱子窗口对应的位置。
+    chest: Option<BlockPos>,
     /// 标签选择器对应的管线位置；应用时对这一整张网络打标。
     label_at: Option<BlockPos>,
 }
@@ -37,6 +42,7 @@ impl VoxelUi {
         Ok(Self {
             ui,
             machine: None,
+            chest: None,
             label_at: None,
         })
     }
@@ -54,52 +60,13 @@ impl VoxelUi {
         if let Some(pos) = out.opened.take() {
             self.open_machine(game, pos);
         }
+        if let Some(pos) = out.chest.take() {
+            self.open_chest(game, pos);
+        }
         if let Some(req) = out.label.take() {
             self.open_label(game, req.pos, req.tag);
         }
         out
-    }
-
-    /// 手持打标器右键管线：带着标签现有的名称、图标和颜色打开选择器。
-    fn open_label(&mut self, game: &VoxelGame, pos: BlockPos, tag: u16) {
-        let palette = match crate::tag_palette::parse(include_str!(
-            "../../../assets/packs/default/models/tags.json"
-        )) {
-            Ok(p) => p,
-            Err(e) => return eprintln!("标签调色板读取失败：{e}"),
-        };
-        let look = game
-            .conduits()
-            .looks()
-            .get(tag)
-            .cloned()
-            .unwrap_or_default();
-        let choice = TagChoice {
-            tag,
-            name: look.name,
-            icon: look.icon,
-            color: look.color,
-        };
-        self.ui.ui.open_label(choice, palette, NAME_MAX);
-        self.label_at = Some(pos);
-        self.ui.notify(UiAction::Opened);
-    }
-
-    /// 选择器点了“应用”：登记外观并对整张网络打标，返回给玩家看的提示。
-    pub fn apply_tag(&mut self, game: &mut VoxelGame, c: TagChoice) -> String {
-        let Some(pos) = self.label_at.take() else {
-            return String::new();
-        };
-        let look = TagLook {
-            name: c.name,
-            icon: c.icon,
-            color: c.color,
-        };
-        match game.label(c.tag, look, &LabelerAction::Network(pos)) {
-            Ok(0) => format!("标签 {} 没有改动", c.tag),
-            Ok(n) => format!("已给 {n} 段管线打上标签 {}", c.tag),
-            Err(e) => format!("标签未保存：{e:?}"),
-        }
     }
 
     fn open_machine(&mut self, game: &mut VoxelGame, pos: BlockPos) {
@@ -126,6 +93,9 @@ impl VoxelUi {
         extra: &dyn Fn(&egui::Context),
     ) -> egui::FullOutput {
         let mut raw = Some(raw);
+        if let Some(full) = self.run_chest(game, ctx, &mut raw, extra) {
+            return full;
+        }
         if let (true, Some(pos)) = (self.ui.machine_open(), self.machine) {
             let name = title(game, pos);
             let ui = &mut self.ui;
@@ -166,7 +136,7 @@ impl VoxelUi {
                 UiAction::Drop(stack) => {
                     self.ui.with_survival(|s| s.give_all([*stack]));
                 }
-                UiAction::Closed => self.machine = None,
+                UiAction::Closed => (self.machine, self.chest) = (None, None),
                 _ => {}
             }
         }
@@ -178,6 +148,7 @@ impl VoxelUi {
 mod tests {
     use super::*;
     use mw_stream::StreamConfig;
+    use mw_ui::TagChoice;
 
     fn game() -> VoxelGame {
         let cfg = StreamConfig {
@@ -288,5 +259,25 @@ mod tests {
             "",
             "没有目标就不动"
         );
+    }
+
+    #[test]
+    fn a_chest_opens_in_a_window_and_closes_when_broken() {
+        let mut g = game();
+        let feet = g.player().body.pos;
+        let at = BlockPos::new(feet.x as i32 + 2, feet.y as i32, feet.z as i32);
+        g.set_block(at, g.registry().lookup("base:chest").unwrap());
+        let mut vui = VoxelUi::new(&g).unwrap();
+        let ctx = egui::Context::default();
+        vui.run(&mut g, &ctx, sized(escape_free()), &|_| {});
+        vui.open_chest(&mut g, at);
+        assert!(vui.ui.machine_open());
+        assert!(vui.take_actions().contains(&UiAction::Opened));
+        vui.run(&mut g, &ctx, sized(escape_free()), &|_| {});
+        assert!(vui.ui.machine_open(), "窗口保持打开");
+        g.set_block(at, mw_world::AIR);
+        g.frame(&FrameInput::default(), 0.016);
+        vui.run(&mut g, &ctx, sized(escape_free()), &|_| {});
+        assert!(!vui.ui.machine_open(), "箱子被拆，窗口关掉");
     }
 }
