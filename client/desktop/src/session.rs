@@ -30,8 +30,10 @@ pub struct Session {
     fraction: f64,
     production_ns: u128,
     seconds: f32,
-    /// 设置后替代演示用的界面，由新的物品界面使用。
-    pub screen_override: Option<ScreenFn>,
+    /// 物品界面：在演示界面之后画，铺在它上面。
+    pub overlay: Option<ScreenFn>,
+    /// 物品界面的暂停菜单打开时为真，规则与原菜单一致。
+    pub frozen: bool,
 }
 
 impl Session {
@@ -53,7 +55,8 @@ impl Session {
             fraction: 0.,
             production_ns: 0,
             seconds: 0.,
-            screen_override: None,
+            overlay: None,
+            frozen: false,
         }
     }
     pub fn tell(&mut self, message: impl Into<String>) {
@@ -77,7 +80,7 @@ impl Session {
     }
 
     pub fn tick(&mut self, elapsed: Duration, input: Motion) {
-        if matches!(self.panel, Panel::Menu | Panel::Help) {
+        if self.frozen || matches!(self.panel, Panel::Menu | Panel::Help) {
             return;
         }
         if self.panel == Panel::Play {
@@ -131,9 +134,11 @@ impl Session {
             locked: self.locked,
         };
         let mut action = None;
-        let mut out = ctx.run(input, |ui| match &mut self.screen_override {
-            Some(draw) => draw(ui),
-            None => action = self.hud.draw(ui, &status),
+        let mut out = ctx.run(input, |ui| {
+            action = self.hud.draw(ui, &status);
+            if let Some(draw) = &mut self.overlay {
+                draw(ui);
+            }
         });
         let platform = std::mem::take(&mut out.platform_output);
         let eye = self.previous.lerp(self.world.eye, self.fraction as f32);

@@ -54,7 +54,7 @@ fn snapshot_ui(serial: bool, compat: bool, path: &Path) -> Result<(), String> {
     let mut game = Session::new(serial);
     let mut ui = gameui::GameUi::new(Default::default())?;
     ui.demo();
-    game.screen_override = Some(Box::new(move |ctx| {
+    game.overlay = Some(Box::new(move |ctx| {
         ui.run(ctx);
     }));
     let ctx = egui::Context::default();

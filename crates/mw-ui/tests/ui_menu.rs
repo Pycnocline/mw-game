@@ -113,3 +113,53 @@ fn recipe_screen_search_select_and_show_missing() {
     ui.event(&UiEvent::Key(Key::Escape), &d, &mut p, None);
     assert!(!ui.wants_pointer());
 }
+
+#[test]
+fn leaving_actions_close_the_menu() {
+    let w = world();
+    let d = Data {
+        items: &w.items,
+        recipes: &w.recipes,
+    };
+    let (mut ui, mut p) = (Ui::new(SIZE, Settings::default()), PlayerInv::new());
+    ui.event(&UiEvent::Key(Key::Escape), &d, &mut p, None);
+    let mut list = DrawList::default();
+    ui.draw(&d, &p, None, &mut list);
+    let at = list
+        .cmds
+        .iter()
+        .find_map(|c| match c {
+            DrawCmd::Text { x, y, text, .. } if text == "返回标题" => Some((*x, *y + 8.0)),
+            _ => None,
+        })
+        .unwrap();
+    ui.event(&UiEvent::Move { x: at.0, y: at.1 }, &d, &mut p, None);
+    let a = ui.event(
+        &UiEvent::Press {
+            button: Button::Left,
+            shift: false,
+        },
+        &d,
+        &mut p,
+        None,
+    );
+    assert_eq!(a, vec![UiAction::QuitToTitle]);
+    assert!(!ui.wants_pointer(), "返回标题后界面应已关闭");
+}
+
+#[test]
+fn resizing_keeps_the_menu_but_closes_other_screens() {
+    let w = world();
+    let d = Data {
+        items: &w.items,
+        recipes: &w.recipes,
+    };
+    let (mut ui, mut p) = (Ui::new(SIZE, Settings::default()), PlayerInv::new());
+    ui.event(&UiEvent::Key(Key::Escape), &d, &mut p, None);
+    ui.resize((800.0, 450.0));
+    assert!(ui.pauses_game());
+    ui.event(&UiEvent::Key(Key::Escape), &d, &mut p, None);
+    ui.open_inventory(false);
+    ui.resize((800.0, 450.0));
+    assert!(!ui.wants_pointer());
+}

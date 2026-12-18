@@ -1,18 +1,21 @@
 use crate::{
+    gameui::GameUi,
     hud::{Action, Panel},
     storage, Session,
 };
 use mw_graphics::Renderer;
 use mw_scene::world::{Motion, SLOTS};
-use std::{collections::HashSet, sync::Arc, time::Instant};
+use std::{cell::RefCell, collections::HashSet, rc::Rc, sync::Arc, time::Instant};
 use winit::{
     application::ApplicationHandler,
     dpi::LogicalSize,
     event::{DeviceEvent, DeviceId, MouseButton, MouseScrollDelta, WindowEvent},
     event_loop::{ActiveEventLoop, EventLoop},
     keyboard::{KeyCode as Key, PhysicalKey},
-    window::{CursorGrabMode, Window, WindowId},
+    window::{Window, WindowId},
 };
+
+mod flow;
 
 struct Game {
     window: Arc<Window>,
@@ -22,6 +25,9 @@ struct Game {
     last: Instant,
     focused: bool,
     session: Session,
+    ui: Rc<RefCell<GameUi>>,
+    /// 打开界面期间改过设置，关闭或退出时写盘。
+    settings_dirty: bool,
 }
 
 impl Game {
@@ -42,65 +48,45 @@ impl Game {
             window.theme(),
             None,
         );
-        let session = Session::new(serial);
+        let mut session = Session::new(serial);
+        let (settings, problem) = storage::load_settings();
+        if let Some(problem) = problem {
+            session.tell(problem);
+        }
+        let ui = Rc::new(RefCell::new(GameUi::new(settings)?));
+        let shared = ui.clone();
+        session.overlay = Some(Box::new(move |ctx| shared.borrow_mut().run(ctx)));
         window.request_redraw();
         Ok(Self {
             window,
             gpu,
             gui,
             session,
+            ui,
+            settings_dirty: false,
             keys: HashSet::new(),
             last: Instant::now(),
             focused: true,
         })
     }
 
-    fn grab(&mut self, on: bool) {
-        self.keys.clear();
-        self.session.locked = if on && self.focused {
-            let result = self
-                .window
-                .set_cursor_grab(CursorGrabMode::Locked)
-                .or_else(|_| self.window.set_cursor_grab(CursorGrabMode::Confined));
-            if result.is_err() {
-                self.session.tell("请点击窗口后重试");
-            }
-            result.is_ok()
-        } else {
-            let _ = self.window.set_cursor_grab(CursorGrabMode::None);
-            false
-        };
-        self.window.set_cursor_visible(!self.session.locked);
-    }
-
-    fn act(&mut self, events: &ActiveEventLoop, action: Action) {
-        if action == Action::Quit {
-            events.exit();
-            return;
-        }
-        let panel = self.session.panel;
-        if let Err(e) = self.session.apply(action) {
-            self.session.tell(e);
-        }
-        if self.session.panel != panel {
-            self.last = Instant::now();
-            self.grab(self.session.panel == Panel::Play);
-        }
-    }
-
     fn key(&mut self, events: &ActiveEventLoop, key: Key) {
         use Key::*;
+        if self.ui.borrow().open() {
+            return;
+        }
         let current = self.session.panel;
         let digits = [
             Digit1, Digit2, Digit3, Digit4, Digit5, Digit6, Digit7, Digit8,
         ];
         let action = match key {
-            Escape if current == Panel::Play => Action::Open(Panel::Menu),
+            // Esc、E、U 在游玩时由物品界面处理。
+            Escape if current == Panel::Play => return,
             Escape => Action::Open(Panel::Play),
             KeyO | KeyE if current == Panel::Orders => Action::Open(Panel::Play),
             KeyH if current == Panel::Help => Action::Open(Panel::Play),
             _ if current != Panel::Play => return,
-            KeyO | KeyE => Action::Open(Panel::Orders),
+            KeyO => Action::Open(Panel::Orders),
             KeyH => Action::Open(Panel::Help),
             KeyP => Action::TogglePause,
             KeyG => Action::TogglePower,
@@ -147,6 +133,11 @@ impl Game {
             self.session.tick(now - self.last, input);
         }
         self.last = now;
+        {
+            let mut ui = self.ui.borrow_mut();
+            ui.active = self.session.panel == Panel::Play;
+        }
+        self.session.frozen = self.ui.borrow().paused();
         let input = self.gui.take_egui_input(&self.window);
         let (action, output) =
             self.session
@@ -156,6 +147,10 @@ impl Game {
         }
         if let Some(a) = action {
             self.act(events, a);
+        }
+        let actions = self.ui.borrow_mut().take_actions();
+        for a in actions {
+            self.ui_action(events, a);
         }
         if self.focused {
             self.window.request_redraw();
@@ -200,7 +195,10 @@ impl Game {
                 }
             }
             WindowEvent::MouseInput { button, state, .. }
-                if self.focused && state.is_pressed() && self.session.panel == Panel::Play =>
+                if self.focused
+                    && state.is_pressed()
+                    && self.session.panel == Panel::Play
+                    && !self.ui.borrow().open() =>
             {
                 if !self.session.locked {
                     self.grab(true);
@@ -260,7 +258,8 @@ impl ApplicationHandler for App {
         if let Some(game) = &mut self.game {
             if let DeviceEvent::MouseMotion { delta: (x, y) } = event {
                 if game.session.locked {
-                    game.session.world.look(x as f32, y as f32);
+                    let k = game.ui.borrow().ui.settings.sensitivity;
+                    game.session.world.look(x as f32 * k, y as f32 * k);
                 }
             }
         }

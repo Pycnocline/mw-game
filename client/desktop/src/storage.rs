@@ -38,6 +38,34 @@ pub fn load() -> Result<World, String> {
     World::restore(&text)
 }
 
+/// 设置文件缺失或损坏时返回默认值，并在后者时把原因交给调用方记录。
+pub fn load_settings() -> (mw_ui::Settings, Option<String>) {
+    let Ok(dir) = directory() else {
+        return (Default::default(), None);
+    };
+    match fs::read_to_string(dir.join("settings.json")) {
+        Err(_) => (Default::default(), None),
+        Ok(text) => match mw_ui::Settings::from_json(&text) {
+            Ok(settings) => (settings, None),
+            Err(e) => (
+                Default::default(),
+                Some(format!("设置文件无法读取，已用默认设置：{e}")),
+            ),
+        },
+    }
+}
+
+pub fn save_settings(settings: &mw_ui::Settings) -> Result<(), String> {
+    let dir = directory()?;
+    let write = || -> io::Result<()> {
+        fs::create_dir_all(&dir)?;
+        let temp = dir.join(format!("settings-{}.tmp", std::process::id()));
+        fs::write(&temp, settings.to_json())?;
+        fs::rename(temp, dir.join("settings.json"))
+    };
+    write().map_err(|_| "设置保存失败，请检查磁盘空间和目录权限".into())
+}
+
 pub fn fonts(ctx: &egui::Context) {
     let mut paths: Vec<PathBuf> = env::var_os("MW_FONT")
         .map(PathBuf::from)

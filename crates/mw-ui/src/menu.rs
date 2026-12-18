@@ -38,6 +38,11 @@ impl Menu {
         }
     }
 
+    /// 窗口尺寸或界面缩放变化后重新布局，保留当前页和设置。
+    pub fn set_size(&mut self, size: (f32, f32)) {
+        self.size = size;
+    }
+
     fn column(&self, rows: usize) -> Rect {
         let h = rows as f32 * (ROW + GAP) + 44.0;
         Rect::new(

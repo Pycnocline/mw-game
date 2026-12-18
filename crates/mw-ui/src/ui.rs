@@ -43,10 +43,14 @@ impl Ui {
         }
     }
 
-    /// 窗口尺寸变化。尺寸为逻辑像素，即窗口像素除以界面缩放。打开的界面随之关闭，避免布局过期。
+    /// 窗口尺寸变化。尺寸为逻辑像素，即窗口像素除以界面缩放。暂停菜单就地重新布局，
+    /// 其他界面关闭，避免布局过期。
     pub fn resize(&mut self, size: (f32, f32)) {
         self.size = size;
-        self.screen = Screen::Hud;
+        match &mut self.screen {
+            Screen::Menu(m) => m.set_size(size),
+            screen => *screen = Screen::Hud,
+        }
     }
 
     /// 是否需要释放鼠标给界面使用。
@@ -57,6 +61,11 @@ impl Ui {
     /// 暂停菜单打开时游戏时间应暂停（单人）。
     pub fn pauses_game(&self) -> bool {
         matches!(self.screen, Screen::Menu(_))
+    }
+
+    /// 直接关闭当前界面，回到只有快捷栏的状态。
+    pub fn close(&mut self) {
+        self.screen = Screen::Hud;
     }
 
     pub fn open_inventory(&mut self, workbench: bool) {
@@ -95,7 +104,13 @@ impl Ui {
         if let Screen::Menu(m) = &self.screen {
             self.settings = m.settings.clone();
         }
-        if actions.contains(&UiAction::Closed) {
+        let leaving = |a: &UiAction| {
+            matches!(
+                a,
+                UiAction::Closed | UiAction::QuitToTitle | UiAction::ExitGame
+            )
+        };
+        if actions.iter().any(leaving) {
             self.screen = Screen::Hud;
         }
         actions
@@ -119,6 +134,7 @@ impl Ui {
         }
     }
 
+    /// 快捷栏、准星和当前界面。
     pub fn draw(
         &self,
         data: &Data,
@@ -127,6 +143,17 @@ impl Ui {
         out: &mut DrawList,
     ) {
         hud::draw(data, player, self.size, out);
+        self.draw_screen(data, player, machine, out);
+    }
+
+    /// 只画打开的界面，不画快捷栏和准星。外壳另有常驻界面时使用。
+    pub fn draw_screen(
+        &self,
+        data: &Data,
+        player: &PlayerInv,
+        machine: Option<&dyn MachineModel>,
+        out: &mut DrawList,
+    ) {
         match &self.screen {
             Screen::Hud => {}
             Screen::Inventory(s) => s.draw(data, player, out),
