@@ -1,5 +1,9 @@
 //! Route finding and channel sharing behind swappable traits.
 
+mod fastest;
+pub use fastest::FastestPath;
+pub(crate) use fastest::Routes;
+
 use crate::Cell;
 use std::collections::{HashMap, VecDeque};
 
