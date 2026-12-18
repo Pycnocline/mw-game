@@ -1,0 +1,1806 @@
+{
+  "catalog": "industry",
+  "batch": 2,
+  "sources": [
+    "docs/design/industry-core/content-materials.md",
+    "docs/design/industry-core/content-supplement.md"
+  ],
+  "entries": [
+    {
+      "file": "content-materials",
+      "section": "8.1",
+      "listed_as": "base:powder_<材料>",
+      "ids": [
+        "base:powder_copper",
+        "base:powder_tin",
+        "base:powder_lead",
+        "base:powder_solder",
+        "base:powder_zinc",
+        "base:powder_bronze",
+        "base:powder_iron",
+        "base:powder_gold",
+        "base:powder_silver",
+        "base:powder_brass",
+        "base:powder_nickel",
+        "base:powder_steel",
+        "base:powder_aluminum",
+        "base:powder_stainless",
+        "base:powder_electrum",
+        "base:powder_nichrome",
+        "base:powder_platinum",
+        "base:powder_chromium",
+        "base:powder_uranium",
+        "base:powder_titanium",
+        "base:powder_tungsten",
+        "base:powder_quartz",
+        "base:powder_silicon",
+        "base:powder_glass",
+        "base:powder_coal",
+        "base:powder_sulfur",
+        "base:powder_stone",
+        "base:powder_clay",
+        "base:powder_plastic",
+        "base:powder_rubber",
+        "base:powder_resin"
+      ],
+      "name": "粉",
+      "kind": "item",
+      "class": "form",
+      "tier": "随加工档",
+      "role": "1 份，粉碎与合成的基本形态",
+      "origin": "materials",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.1",
+      "listed_as": "base:fines_<材料>",
+      "ids": [
+        "base:fines_copper",
+        "base:fines_tin",
+        "base:fines_lead",
+        "base:fines_solder",
+        "base:fines_zinc",
+        "base:fines_bronze",
+        "base:fines_iron",
+        "base:fines_gold",
+        "base:fines_silver",
+        "base:fines_brass",
+        "base:fines_nickel",
+        "base:fines_steel",
+        "base:fines_aluminum",
+        "base:fines_stainless",
+        "base:fines_electrum",
+        "base:fines_nichrome",
+        "base:fines_platinum",
+        "base:fines_chromium",
+        "base:fines_uranium",
+        "base:fines_titanium",
+        "base:fines_tungsten",
+        "base:fines_quartz",
+        "base:fines_glass",
+        "base:fines_coal",
+        "base:fines_sulfur",
+        "base:fines_stone",
+        "base:fines_clay",
+        "base:fines_plastic",
+        "base:fines_rubber",
+        "base:fines_resin"
+      ],
+      "name": "碎粉",
+      "kind": "item",
+      "class": "form",
+      "tier": "随加工档",
+      "role": "1/4 份，手工损耗与选矿副产的返还形态，4 份可直接合成 1 份粉",
+      "origin": "materials",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.1",
+      "listed_as": "base:ingot_<材料>",
+      "ids": [
+        "base:ingot_copper",
+        "base:ingot_tin",
+        "base:ingot_lead",
+        "base:ingot_solder",
+        "base:ingot_zinc",
+        "base:ingot_bronze",
+        "base:ingot_iron",
+        "base:ingot_gold",
+        "base:ingot_silver",
+        "base:ingot_brass",
+        "base:ingot_nickel",
+        "base:ingot_steel",
+        "base:ingot_aluminum",
+        "base:ingot_stainless",
+        "base:ingot_electrum",
+        "base:ingot_nichrome",
+        "base:ingot_platinum",
+        "base:ingot_chromium",
+        "base:ingot_uranium",
+        "base:ingot_titanium",
+        "base:ingot_tungsten",
+        "base:boule_quartz",
+        "base:boule_silicon",
+        "base:boule_glass"
+      ],
+      "name": "锭",
+      "kind": "item",
+      "class": "form",
+      "tier": "随加工档",
+      "role": "1 份，熔炼的基本产物（晶体称晶块）",
+      "origin": "materials",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.1",
+      "listed_as": "base:plate_<材料>",
+      "ids": [
+        "base:plate_copper",
+        "base:plate_tin",
+        "base:plate_lead",
+        "base:plate_solder",
+        "base:plate_zinc",
+        "base:plate_bronze",
+        "base:plate_iron",
+        "base:plate_gold",
+        "base:plate_silver",
+        "base:plate_brass",
+        "base:plate_nickel",
+        "base:plate_steel",
+        "base:plate_aluminum",
+        "base:plate_stainless",
+        "base:plate_electrum",
+        "base:plate_nichrome",
+        "base:plate_platinum",
+        "base:plate_chromium",
+        "base:plate_uranium",
+        "base:plate_titanium",
+        "base:plate_tungsten",
+        "base:slice_quartz",
+        "base:slice_silicon",
+        "base:slice_glass",
+        "base:plate_plastic",
+        "base:plate_rubber",
+        "base:plate_resin"
+      ],
+      "name": "板",
+      "kind": "item",
+      "class": "form",
+      "tier": "随加工档",
+      "role": "1 份，压板机产物（晶体称切片）",
+      "origin": "materials",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.1",
+      "listed_as": "base:rod_<材料>",
+      "ids": [
+        "base:rod_copper",
+        "base:rod_tin",
+        "base:rod_lead",
+        "base:rod_solder",
+        "base:rod_zinc",
+        "base:rod_bronze",
+        "base:rod_iron",
+        "base:rod_gold",
+        "base:rod_silver",
+        "base:rod_brass",
+        "base:rod_nickel",
+        "base:rod_steel",
+        "base:rod_aluminum",
+        "base:rod_stainless",
+        "base:rod_electrum",
+        "base:rod_nichrome",
+        "base:rod_platinum",
+        "base:rod_chromium",
+        "base:rod_uranium",
+        "base:rod_titanium",
+        "base:rod_tungsten",
+        "base:rod_quartz",
+        "base:rod_silicon",
+        "base:rod_glass"
+      ],
+      "name": "杆",
+      "kind": "item",
+      "class": "form",
+      "tier": "随加工档",
+      "role": "1/2 份，车床产物",
+      "origin": "materials",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.1",
+      "listed_as": "base:wire_<材料>",
+      "ids": [
+        "base:wire_copper",
+        "base:wire_tin",
+        "base:wire_lead",
+        "base:wire_solder",
+        "base:wire_zinc",
+        "base:wire_bronze",
+        "base:wire_iron",
+        "base:wire_gold",
+        "base:wire_silver",
+        "base:wire_brass",
+        "base:wire_nickel",
+        "base:wire_steel",
+        "base:wire_aluminum",
+        "base:wire_stainless",
+        "base:wire_electrum",
+        "base:wire_nichrome",
+        "base:wire_platinum",
+        "base:wire_chromium",
+        "base:wire_uranium",
+        "base:wire_titanium",
+        "base:wire_tungsten"
+      ],
+      "name": "线",
+      "kind": "item",
+      "class": "form",
+      "tier": "随加工档",
+      "role": "1/2 份，拉丝机产物，导体用",
+      "origin": "materials",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.1",
+      "listed_as": "base:gear_<材料>",
+      "ids": [
+        "base:gear_copper",
+        "base:gear_tin",
+        "base:gear_lead",
+        "base:gear_solder",
+        "base:gear_zinc",
+        "base:gear_bronze",
+        "base:gear_iron",
+        "base:gear_gold",
+        "base:gear_silver",
+        "base:gear_brass",
+        "base:gear_nickel",
+        "base:gear_steel",
+        "base:gear_aluminum",
+        "base:gear_stainless",
+        "base:gear_electrum",
+        "base:gear_nichrome",
+        "base:gear_platinum",
+        "base:gear_chromium",
+        "base:gear_uranium",
+        "base:gear_titanium",
+        "base:gear_tungsten"
+      ],
+      "name": "齿轮",
+      "kind": "item",
+      "class": "form",
+      "tier": "随加工档",
+      "role": "3 份，成型机产物",
+      "origin": "materials",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.1",
+      "listed_as": "base:tube_<材料>",
+      "ids": [
+        "base:tube_copper",
+        "base:tube_tin",
+        "base:tube_lead",
+        "base:tube_solder",
+        "base:tube_zinc",
+        "base:tube_bronze",
+        "base:tube_iron",
+        "base:tube_gold",
+        "base:tube_silver",
+        "base:tube_brass",
+        "base:tube_nickel",
+        "base:tube_steel",
+        "base:tube_aluminum",
+        "base:tube_stainless",
+        "base:tube_electrum",
+        "base:tube_nichrome",
+        "base:tube_platinum",
+        "base:tube_chromium",
+        "base:tube_uranium",
+        "base:tube_titanium",
+        "base:tube_tungsten",
+        "base:tube_plastic",
+        "base:tube_rubber",
+        "base:tube_resin"
+      ],
+      "name": "管",
+      "kind": "item",
+      "class": "form",
+      "tier": "随加工档",
+      "role": "2 份，成型机产物",
+      "origin": "materials",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.1",
+      "listed_as": "base:molten_<材料>",
+      "ids": [
+        "base:molten_copper",
+        "base:molten_tin",
+        "base:molten_lead",
+        "base:molten_solder",
+        "base:molten_zinc",
+        "base:molten_bronze",
+        "base:molten_iron",
+        "base:molten_gold",
+        "base:molten_silver",
+        "base:molten_brass",
+        "base:molten_nickel",
+        "base:molten_steel",
+        "base:molten_aluminum",
+        "base:molten_stainless",
+        "base:molten_electrum",
+        "base:molten_nichrome",
+        "base:molten_platinum",
+        "base:molten_chromium",
+        "base:molten_uranium",
+        "base:molten_titanium",
+        "base:molten_tungsten",
+        "base:molten_plastic",
+        "base:molten_rubber",
+        "base:molten_resin"
+      ],
+      "name": "熔融（流体）",
+      "kind": "fluid",
+      "class": "form",
+      "tier": "随加工档",
+      "role": "1 份 = 120 毫升，熔炼与铸造的中间态",
+      "origin": "materials",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.2",
+      "listed_as": "copper",
+      "ids": [
+        "material:copper"
+      ],
+      "name": "铜",
+      "kind": "material",
+      "class": "material",
+      "tier": "加工档 0，硬度 2，导电",
+      "role": "金属，线缆与控制板导体",
+      "origin": "materials",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.2",
+      "listed_as": "tin",
+      "ids": [
+        "material:tin"
+      ],
+      "name": "锡",
+      "kind": "material",
+      "class": "material",
+      "tier": "加工档 0，硬度 1，导电",
+      "role": "金属，低温软金属，合金原料",
+      "origin": "materials",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.2",
+      "listed_as": "lead",
+      "ids": [
+        "material:lead"
+      ],
+      "name": "铅",
+      "kind": "material",
+      "class": "material",
+      "tier": "加工档 0，硬度 1，不导电",
+      "role": "金属，屏蔽与低温合金",
+      "origin": "materials",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.2",
+      "listed_as": "solder",
+      "ids": [
+        "material:solder"
+      ],
+      "name": "焊料",
+      "kind": "material",
+      "class": "material",
+      "tier": "加工档 0，硬度 1，导电",
+      "role": "合金，锡与铅混成，分立元件与控制板连接用",
+      "origin": "查漏",
+      "phase": "later"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.2",
+      "listed_as": "zinc",
+      "ids": [
+        "material:zinc"
+      ],
+      "name": "锌",
+      "kind": "material",
+      "class": "material",
+      "tier": "加工档 1，硬度 3，不导电",
+      "role": "金属，黄铜原料",
+      "origin": "materials",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.2",
+      "listed_as": "bronze",
+      "ids": [
+        "material:bronze"
+      ],
+      "name": "青铜",
+      "kind": "material",
+      "class": "material",
+      "tier": "加工档 1，硬度 4，不导电",
+      "role": "合金，早期结构件",
+      "origin": "materials",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.2",
+      "listed_as": "iron",
+      "ids": [
+        "material:iron"
+      ],
+      "name": "铁",
+      "kind": "material",
+      "class": "material",
+      "tier": "加工档 1，硬度 5，不导电",
+      "role": "金属，主线基础结构件",
+      "origin": "materials",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.2",
+      "listed_as": "gold",
+      "ids": [
+        "material:gold"
+      ],
+      "name": "金",
+      "kind": "material",
+      "class": "material",
+      "tier": "加工档 1，硬度 2，导电",
+      "role": "金属，高可靠导体",
+      "origin": "materials",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.2",
+      "listed_as": "silver",
+      "ids": [
+        "material:silver"
+      ],
+      "name": "银",
+      "kind": "material",
+      "class": "material",
+      "tier": "加工档 1，硬度 2，导电",
+      "role": "金属，高导电",
+      "origin": "materials",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.2",
+      "listed_as": "brass",
+      "ids": [
+        "material:brass"
+      ],
+      "name": "黄铜",
+      "kind": "material",
+      "class": "material",
+      "tier": "加工档 1，硬度 3，导电",
+      "role": "合金，线缆接头与端口",
+      "origin": "补·materials",
+      "phase": "later"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.2",
+      "listed_as": "nickel",
+      "ids": [
+        "material:nickel"
+      ],
+      "name": "镍",
+      "kind": "material",
+      "class": "material",
+      "tier": "加工档 2，硬度 4，不导电",
+      "role": "金属，中阶合金原料",
+      "origin": "materials",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.2",
+      "listed_as": "steel",
+      "ids": [
+        "material:steel"
+      ],
+      "name": "钢",
+      "kind": "material",
+      "class": "material",
+      "tier": "加工档 2，硬度 6，不导电",
+      "role": "合金，中阶机壳",
+      "origin": "materials",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.2",
+      "listed_as": "aluminum",
+      "ids": [
+        "material:aluminum"
+      ],
+      "name": "铝",
+      "kind": "material",
+      "class": "material",
+      "tier": "加工档 2，硬度 3，导电",
+      "role": "金属，轻型机壳与线缆",
+      "origin": "补·ore",
+      "phase": "later"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.2",
+      "listed_as": "stainless",
+      "ids": [
+        "material:stainless"
+      ],
+      "name": "不锈钢",
+      "kind": "material",
+      "class": "material",
+      "tier": "加工档 3，硬度 7，不导电",
+      "role": "合金，化工容器与管道",
+      "origin": "补·chemistry",
+      "phase": "later"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.2",
+      "listed_as": "electrum",
+      "ids": [
+        "material:electrum"
+      ],
+      "name": "琥珀金",
+      "kind": "material",
+      "class": "material",
+      "tier": "加工档 2，硬度 2，导电",
+      "role": "合金，金与银按比例混成，高导电线缆接头与高阶端口，合金炉产出",
+      "origin": "查漏·第三轮",
+      "phase": "later"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.2",
+      "listed_as": "nichrome",
+      "ids": [
+        "material:nichrome"
+      ],
+      "name": "镍铬",
+      "kind": "material",
+      "class": "material",
+      "tier": "加工档 3，硬度 6，导电",
+      "role": "合金，镍与铬按比例混成，电热元件与二级炉衬的发热层，合金炉产出",
+      "origin": "查漏·第三轮",
+      "phase": "later"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.2",
+      "listed_as": "platinum",
+      "ids": [
+        "material:platinum"
+      ],
+      "name": "铂",
+      "kind": "material",
+      "class": "material",
+      "tier": "加工档 4，硬度 3，导电",
+      "role": "金属，只能从尾砂的痕量成分里分出，催化剂与高阶触点的原料，没有矿石块",
+      "origin": "查漏·第三轮",
+      "phase": "later"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.2",
+      "listed_as": "chromium",
+      "ids": [
+        "material:chromium"
+      ],
+      "name": "铬",
+      "kind": "material",
+      "class": "material",
+      "tier": "加工档 3，硬度 8，不导电",
+      "role": "金属，炉衬与不锈钢",
+      "origin": "补·structures",
+      "phase": "later"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.2",
+      "listed_as": "uranium",
+      "ids": [
+        "material:uranium"
+      ],
+      "name": "铀",
+      "kind": "material",
+      "class": "material",
+      "tier": "加工档 3，硬度 5，不导电",
+      "role": "金属，源棒原料",
+      "origin": "补·culture-and-radiation",
+      "phase": "later"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.2",
+      "listed_as": "titanium",
+      "ids": [
+        "material:titanium"
+      ],
+      "name": "钛",
+      "kind": "material",
+      "class": "material",
+      "tier": "加工档 4，硬度 7，不导电",
+      "role": "金属，高阶机壳与结构",
+      "origin": "补·ore",
+      "phase": "later"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.2",
+      "listed_as": "tungsten",
+      "ids": [
+        "material:tungsten"
+      ],
+      "name": "钨",
+      "kind": "material",
+      "class": "material",
+      "tier": "加工档 5，硬度 9，不导电",
+      "role": "金属，最高温炉衬与终局件",
+      "origin": "补·structures",
+      "phase": "later"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.2",
+      "listed_as": "quartz",
+      "ids": [
+        "material:quartz"
+      ],
+      "name": "石英",
+      "kind": "material",
+      "class": "material",
+      "tier": "加工档 1，硬度 7，不导电",
+      "role": "晶体，五种形态",
+      "origin": "ore",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.2",
+      "listed_as": "silicon",
+      "ids": [
+        "material:silicon"
+      ],
+      "name": "硅",
+      "kind": "material",
+      "class": "material",
+      "tier": "加工档 3，硬度 6，导电",
+      "role": "晶体，晶片与芯片原料，破片以碎晶返还",
+      "origin": "circuits",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.2",
+      "listed_as": "glass",
+      "ids": [
+        "material:glass"
+      ],
+      "name": "玻璃",
+      "kind": "material",
+      "class": "material",
+      "tier": "加工档 1，硬度 3，不导电",
+      "role": "晶体，五种形态；观察窗、洁净壁板与化工视窗的原料，由石英熔成。与已登记的 `base:glass` 方块不冲突，方块由切片合成",
+      "origin": "查漏",
+      "phase": "later"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.2",
+      "listed_as": "coal",
+      "ids": [
+        "material:coal"
+      ],
+      "name": "煤",
+      "kind": "material",
+      "class": "material",
+      "tier": "加工档 0，硬度 2，不导电",
+      "role": "矿物，粉与碎粉，烟尘可再处理成碳粉",
+      "origin": "structures",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.2",
+      "listed_as": "sulfur",
+      "ids": [
+        "material:sulfur"
+      ],
+      "name": "硫",
+      "kind": "material",
+      "class": "material",
+      "tier": "加工档 0，硬度 1，不导电",
+      "role": "矿物，粉与碎粉，化工原料",
+      "origin": "补·chemistry",
+      "phase": "later"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.2",
+      "listed_as": "stone",
+      "ids": [
+        "material:stone"
+      ],
+      "name": "石",
+      "kind": "material",
+      "class": "material",
+      "tier": "加工档 0，硬度 4，不导电",
+      "role": "矿物，粉与碎粉，破碎副产石粉",
+      "origin": "0004",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.2",
+      "listed_as": "clay",
+      "ids": [
+        "material:clay"
+      ],
+      "name": "黏土",
+      "kind": "material",
+      "class": "material",
+      "tier": "加工档 0，硬度 1，不导电",
+      "role": "矿物，粉与碎粉，不可熔，只能烧成耐火砖",
+      "origin": "查漏",
+      "phase": "later"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.2",
+      "listed_as": "plastic",
+      "ids": [
+        "material:plastic"
+      ],
+      "name": "塑料",
+      "kind": "material",
+      "class": "material",
+      "tier": "加工档 2，硬度 2，不导电",
+      "role": "聚合物，绝缘与外壳",
+      "origin": "chemistry",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.2",
+      "listed_as": "rubber",
+      "ids": [
+        "material:rubber"
+      ],
+      "name": "橡胶",
+      "kind": "material",
+      "class": "material",
+      "tier": "加工档 1，硬度 1，不导电",
+      "role": "聚合物，线缆绝缘与密封",
+      "origin": "补·chemistry",
+      "phase": "later"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.2",
+      "listed_as": "resin",
+      "ids": [
+        "material:resin"
+      ],
+      "name": "树脂",
+      "kind": "material",
+      "class": "material",
+      "tier": "加工档 0，硬度 1，不导电",
+      "role": "聚合物，从树脂藤得到，塑料与橡胶的早期来源",
+      "origin": "补·materials",
+      "phase": "later"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.3",
+      "listed_as": "base:slag",
+      "ids": [
+        "base:slag"
+      ],
+      "name": "炉渣",
+      "kind": "item",
+      "class": "byproduct",
+      "tier": null,
+      "role": "直接熔炼的声明损耗，不可回收，订单里单列",
+      "origin": "ore",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.3",
+      "listed_as": "base:tailings",
+      "ids": [
+        "base:tailings"
+      ],
+      "name": "尾砂",
+      "kind": "item",
+      "class": "byproduct",
+      "tier": null,
+      "role": "破碎洗选未回收的部分，可先存后补收",
+      "origin": "ore",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.3",
+      "listed_as": "base:soot",
+      "ids": [
+        "base:soot"
+      ],
+      "name": "烟尘",
+      "kind": "item",
+      "class": "byproduct",
+      "tier": null,
+      "role": "冶炼与燃烧的副产物，送排放口，可再处理成碳粉",
+      "origin": "structures",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.3",
+      "listed_as": "base:powder_carbon",
+      "ids": [
+        "base:powder_carbon"
+      ],
+      "name": "碳粉",
+      "kind": "item",
+      "class": "byproduct",
+      "tier": null,
+      "role": "烟尘再处理得到，也可由煤直接粉碎",
+      "origin": "补·structures",
+      "phase": "later"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.3",
+      "listed_as": "base:fines_silicon",
+      "ids": [
+        "base:fines_silicon"
+      ],
+      "name": "碎晶",
+      "kind": "item",
+      "class": "byproduct",
+      "tier": null,
+      "role": "芯片少出的部分返还，粉碎后重新拉晶",
+      "origin": "circuits",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "8.3",
+      "listed_as": "base:hot_ingot",
+      "ids": [
+        "base:hot_ingot"
+      ],
+      "name": "热锭",
+      "kind": "item",
+      "class": "byproduct",
+      "tier": null,
+      "role": "配方温度 2,000 度及以上的产物的统称，带材料标记，只能进冷却位，冷却后变回对应的锭",
+      "origin": "补·structures（查漏）",
+      "phase": "later"
+    },
+    {
+      "file": "content-materials",
+      "section": "9",
+      "listed_as": "base:casing_t1",
+      "ids": [
+        "base:casing_t1",
+        "base:casing_t2",
+        "base:casing_t3",
+        "base:casing_t4",
+        "base:casing_t5",
+        "base:casing_t6",
+        "base:casing_t7"
+      ],
+      "name": "机壳",
+      "kind": "item",
+      "class": "component",
+      "tier": "t1–t7",
+      "role": "决定设备能级，即供电等级上限",
+      "origin": "materials",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "9",
+      "listed_as": "base:control_board_t1",
+      "ids": [
+        "base:control_board_t1",
+        "base:control_board_t2",
+        "base:control_board_t3",
+        "base:control_board_t4",
+        "base:control_board_t5",
+        "base:control_board_t6",
+        "base:control_board_t7"
+      ],
+      "name": "控制板",
+      "kind": "item",
+      "class": "component",
+      "tier": "t1–t7",
+      "role": "决定并行工位，每高出设备能级一级加 1 个工位，最多加 2 个",
+      "origin": "materials",
+      "phase": "first",
+      "attrs": {
+        "owner:base:control_board_t2": "power",
+        "owner:base:control_board_t3": "power",
+        "owner:base:control_board_t4": "power",
+        "owner:base:control_board_t5": "power",
+        "owner:base:control_board_t6": "power",
+        "owner:base:control_board_t7": "power"
+      }
+    },
+    {
+      "file": "content-materials",
+      "section": "9",
+      "listed_as": "base:drive_t1",
+      "ids": [
+        "base:drive_t1",
+        "base:drive_t2",
+        "base:drive_t3",
+        "base:drive_t4",
+        "base:drive_t5",
+        "base:drive_t6",
+        "base:drive_t7"
+      ],
+      "name": "驱动件",
+      "kind": "item",
+      "class": "component",
+      "tier": "t1–t7",
+      "role": "旋转动力，比设备高至少一级时解锁超频档",
+      "origin": "materials",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "9",
+      "listed_as": "base:actuator_t1",
+      "ids": [
+        "base:actuator_t1",
+        "base:actuator_t2",
+        "base:actuator_t3",
+        "base:actuator_t4",
+        "base:actuator_t5",
+        "base:actuator_t6",
+        "base:actuator_t7"
+      ],
+      "name": "执行件",
+      "kind": "item",
+      "class": "component",
+      "tier": "t1–t7",
+      "role": "推压与抓取，决定压板、成型等执行类工艺的能级",
+      "origin": "materials",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "9",
+      "listed_as": "base:fluid_part_t1",
+      "ids": [
+        "base:fluid_part_t1",
+        "base:fluid_part_t2",
+        "base:fluid_part_t3",
+        "base:fluid_part_t4",
+        "base:fluid_part_t5",
+        "base:fluid_part_t6",
+        "base:fluid_part_t7"
+      ],
+      "name": "流体件",
+      "kind": "fluid",
+      "class": "component",
+      "tier": "t1–t7",
+      "role": "泵送，决定流体口每秒吞吐",
+      "origin": "materials",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "9",
+      "listed_as": "base:wafer_g2",
+      "ids": [
+        "base:wafer_g2",
+        "base:wafer_g3",
+        "base:wafer_g4",
+        "base:wafer_g5"
+      ],
+      "name": "晶片",
+      "kind": "item",
+      "class": "component",
+      "tier": "g2–g5（×4）",
+      "role": "在洁净车间里切出的芯片坯料，按工艺代命名",
+      "origin": "circuits",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "9",
+      "listed_as": "base:chip_g2",
+      "ids": [
+        "base:chip_g2",
+        "base:chip_g3",
+        "base:chip_g4",
+        "base:chip_g5"
+      ],
+      "name": "芯片",
+      "kind": "item",
+      "class": "component",
+      "tier": "g2–g5（×4）",
+      "role": "每批 8 片，实际片数由开工时洁净度锁定（99 以上 8，95 至 98 为 7，90 至 94 为 6）",
+      "origin": "circuits",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "9",
+      "listed_as": "base:discrete_part",
+      "ids": [
+        "base:discrete_part"
+      ],
+      "name": "分立元件",
+      "kind": "item",
+      "class": "component",
+      "tier": null,
+      "role": "第 1 代控制板的配方原料",
+      "origin": "circuits",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "9",
+      "listed_as": "base:substrate",
+      "ids": [
+        "base:substrate"
+      ],
+      "name": "基板",
+      "kind": "item",
+      "class": "component",
+      "tier": null,
+      "role": "塑料板与铜线压成的底板，控制板与分立元件的承载件",
+      "origin": "查漏",
+      "phase": "later"
+    },
+    {
+      "file": "content-materials",
+      "section": "10",
+      "listed_as": "base:hammer",
+      "ids": [
+        "base:hammer"
+      ],
+      "name": "手锤",
+      "kind": "item",
+      "class": "tool",
+      "tier": "t0",
+      "role": "手工锤板（3 锭成 2 板），损耗以碎粉返还",
+      "origin": "materials",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "10",
+      "listed_as": "base:file",
+      "ids": [
+        "base:file"
+      ],
+      "name": "锉刀",
+      "kind": "item",
+      "class": "tool",
+      "tier": "t0",
+      "role": "手工锉杆（1 锭成 1 杆）与手工齿轮，损耗以碎粉返还",
+      "origin": "materials",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "10",
+      "listed_as": "base:prospector_t1",
+      "ids": [
+        "base:prospector_t1",
+        "base:prospector_t2",
+        "base:prospector_t3"
+      ],
+      "name": "探测器",
+      "kind": "item",
+      "class": "tool",
+      "tier": "t1–t3",
+      "role": "一级 48 格显示位置与主矿，二级 96 格加成分，三级 160 格加剩余块数与矿根，结果写入游戏内地图",
+      "origin": "ore",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "11",
+      "listed_as": "base:refractory_brick",
+      "ids": [
+        "base:refractory_brick"
+      ],
+      "name": "耐火砖",
+      "kind": "item",
+      "class": "supply",
+      "tier": null,
+      "role": "炉衬每 20 批消耗 1 块，缺砖时不开新批",
+      "origin": "structures",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "11",
+      "listed_as": "base:catalyst",
+      "ids": [
+        "base:catalyst"
+      ],
+      "name": "催化剂",
+      "kind": "item",
+      "class": "supply",
+      "tier": null,
+      "role": "化工催化床每 50 批消耗 1 份",
+      "origin": "chemistry",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "11",
+      "listed_as": "base:culture_sample",
+      "ids": [
+        "base:culture_sample"
+      ],
+      "name": "菌种样本",
+      "kind": "item",
+      "class": "supply",
+      "tier": null,
+      "role": "培养罐接种用，从特产稀有材料中获得，首件",
+      "origin": "culture-and-radiation",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "11",
+      "listed_as": "base:source_rod_t1",
+      "ids": [
+        "base:source_rod_t1",
+        "base:source_rod_t2",
+        "base:source_rod_t3"
+      ],
+      "name": "源棒",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t1–t3",
+      "role": "放进放射源仓，各档初始强度和半衰期不同，到期整段减半",
+      "origin": "culture-and-radiation",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "11",
+      "listed_as": "base:source_rod_depleted",
+      "ids": [
+        "base:source_rod_depleted"
+      ],
+      "name": "衰竭源棒",
+      "kind": "item",
+      "class": "supply",
+      "tier": null,
+      "role": "强度减到 0 的源棒，可回收铀碎粉，保证守恒",
+      "origin": "补·culture-and-radiation",
+      "phase": "later"
+    },
+    {
+      "file": "content-materials",
+      "section": "12",
+      "listed_as": "base:water",
+      "ids": [
+        "base:water"
+      ],
+      "name": "水",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": null,
+      "role": "洗选、冷却与蒸汽原料。已登记",
+      "origin": "0004",
+      "phase": "first",
+      "existing": [
+        "base:water"
+      ],
+      "owner": "world"
+    },
+    {
+      "file": "content-materials",
+      "section": "12",
+      "listed_as": "base:crude_oil",
+      "ids": [
+        "base:crude_oil"
+      ],
+      "name": "原油",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": null,
+      "role": "分馏塔原料，每批 1,000 毫升",
+      "origin": "chemistry",
+      "phase": "skip",
+      "alias_of": "base:fluid_crude",
+      "skip_reason": "cd12"
+    },
+    {
+      "file": "content-materials",
+      "section": "12",
+      "listed_as": "base:light_gas",
+      "ids": [
+        "base:light_gas"
+      ],
+      "name": "轻气",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": null,
+      "role": "第 1 层馏分 100，可明确允许焚烧并单列损耗",
+      "origin": "chemistry",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "12",
+      "listed_as": "base:naphtha",
+      "ids": [
+        "base:naphtha"
+      ],
+      "name": "石脑油",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": null,
+      "role": "第 2 层馏分 300",
+      "origin": "chemistry",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "12",
+      "listed_as": "base:light_oil",
+      "ids": [
+        "base:light_oil"
+      ],
+      "name": "轻油",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": null,
+      "role": "第 3 层馏分 250，也是裂解的目标产物",
+      "origin": "chemistry",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "12",
+      "listed_as": "base:heavy_oil",
+      "ids": [
+        "base:heavy_oil"
+      ],
+      "name": "重油",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": null,
+      "role": "第 4 层馏分 250，裂解原料",
+      "origin": "chemistry",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "12",
+      "listed_as": "base:bitumen",
+      "ids": [
+        "base:bitumen"
+      ],
+      "name": "沥青",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": null,
+      "role": "第 5 层馏分 100",
+      "origin": "chemistry",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "12",
+      "listed_as": "base:residue_oil_k1",
+      "ids": [
+        "base:residue_oil_k1",
+        "base:residue_oil_k2",
+        "base:residue_oil_k3",
+        "base:residue_oil_k4"
+      ],
+      "name": "塔底残油",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": "k1–k4（×4）",
+      "role": "按塔层数 k 存放，保留尚未分出的组成，只可由更高的塔继续分离",
+      "origin": "chemistry",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "12",
+      "listed_as": "base:hydrogen",
+      "ids": [
+        "base:hydrogen"
+      ],
+      "name": "氢",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": null,
+      "role": "裂解耗材，轻度 20、重度 40 毫升",
+      "origin": "chemistry",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "12",
+      "listed_as": "base:coolant",
+      "ids": [
+        "base:coolant"
+      ],
+      "name": "冷却液",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": null,
+      "role": "冷却器每块热锭耗 30 毫升，机房每秒耗 10 毫升",
+      "origin": "structures",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "12",
+      "listed_as": "base:warm_water",
+      "ids": [
+        "base:warm_water"
+      ],
+      "name": "温水",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": null,
+      "role": "冷却液加热后的回流，可循环",
+      "origin": "structures",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "12",
+      "listed_as": "base:nutrient",
+      "ids": [
+        "base:nutrient"
+      ],
+      "name": "营养液",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": null,
+      "role": "培养罐菌群翻倍所需",
+      "origin": "culture-and-radiation",
+      "phase": "first"
+    },
+    {
+      "file": "content-materials",
+      "section": "12",
+      "listed_as": "base:solvent",
+      "ids": [
+        "base:solvent"
+      ],
+      "name": "溶剂",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": null,
+      "role": "聚合与洗选的辅助流体，化工终端产物",
+      "origin": "补·chemistry",
+      "phase": "later"
+    },
+    {
+      "file": "content-materials",
+      "section": "12",
+      "listed_as": "base:acid",
+      "ids": [
+        "base:acid"
+      ],
+      "name": "酸液",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": null,
+      "role": "金属精炼与芯片蚀刻",
+      "origin": "补·circuits",
+      "phase": "later"
+    },
+    {
+      "file": "content-materials",
+      "section": "12",
+      "listed_as": "base:fuel_oil",
+      "ids": [
+        "base:fuel_oil"
+      ],
+      "name": "燃料油",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": null,
+      "role": "重油改质得到的燃料，供发电类设备",
+      "origin": "补·chemistry",
+      "phase": "later"
+    },
+    {
+      "file": "content-materials",
+      "section": "12",
+      "listed_as": "base:oxygen",
+      "ids": [
+        "base:oxygen"
+      ],
+      "name": "氧",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": null,
+      "role": "电解的另一半产物，供高温冶炼富氧与洁净车间换气，可排空，排空量单列损耗",
+      "origin": "查漏",
+      "phase": "later"
+    },
+    {
+      "file": "content-materials",
+      "section": "13",
+      "listed_as": "base:shell_window",
+      "ids": [
+        "base:shell_window"
+      ],
+      "name": "观察窗",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "结构外壳位置可替换的透明格，不影响成形判断",
+      "origin": "补·structures",
+      "phase": "later"
+    },
+    {
+      "file": "content-materials",
+      "section": "13",
+      "listed_as": "base:hazard_plate",
+      "ids": [
+        "base:hazard_plate"
+      ],
+      "name": "警示板",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "标记高温或放射区域的地板与墙面",
+      "origin": "补·structures",
+      "phase": "later"
+    },
+    {
+      "file": "content-materials",
+      "section": "13",
+      "listed_as": "base:floor_grate",
+      "ids": [
+        "base:floor_grate"
+      ],
+      "name": "格栅地板",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "车间地面，可走人，不影响洁净度",
+      "origin": "补·circuits",
+      "phase": "later"
+    },
+    {
+      "file": "content-materials",
+      "section": "13",
+      "listed_as": "base:pipe_rack",
+      "ids": [
+        "base:pipe_rack"
+      ],
+      "name": "管线架",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "成排固定管道与线缆的支架",
+      "origin": "补·structures",
+      "phase": "later"
+    },
+    {
+      "file": "content-materials",
+      "section": "13",
+      "listed_as": "base:industrial_lamp",
+      "ids": [
+        "base:industrial_lamp"
+      ],
+      "name": "工业灯",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "车间照明，纯装饰，不接信号线",
+      "origin": "查漏",
+      "phase": "later"
+    },
+    {
+      "file": "content-materials",
+      "section": "13",
+      "listed_as": "base:catwalk",
+      "ids": [
+        "base:catwalk"
+      ],
+      "name": "检修步道",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "架在设备上方的步道，可走人，纯装饰",
+      "origin": "查漏",
+      "phase": "later"
+    },
+    {
+      "file": "content-materials",
+      "section": "13",
+      "listed_as": "base:stripe_floor",
+      "ids": [
+        "base:stripe_floor"
+      ],
+      "name": "划线地板",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "标出物流通道与工位的彩线地面，纯装饰",
+      "origin": "查漏",
+      "phase": "later"
+    },
+    {
+      "file": "content-materials",
+      "section": "13",
+      "listed_as": "base:tier_plaque",
+      "ids": [
+        "base:tier_plaque"
+      ],
+      "name": "档位铭牌",
+      "kind": "block",
+      "class": "decor",
+      "tier": null,
+      "role": "挂在设备旁的铭牌，显示该设备族与档位，纯装饰",
+      "origin": "查漏",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "15.1",
+      "listed_as": "base:grindstone",
+      "ids": [
+        "base:grindstone"
+      ],
+      "name": "磨盘",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t0",
+      "role": "无电手摇粉碎，右键一次碎一件，产出粉与碎粉，损耗以碎粉返还；只能碎矿石与锭，不能做板与线",
+      "origin": "查漏·三（materials）",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "15.1",
+      "listed_as": "base:centrifuge_t2",
+      "ids": [
+        "base:centrifuge_t2",
+        "base:centrifuge_t3",
+        "base:centrifuge_t4"
+      ],
+      "name": "离心机",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t2–t4",
+      "role": "把混合粉或溶液按声明比例拆成组分，微份守恒；t1 由生物类登记，工业类接管二至四档，也是选矿族与化工族的“分离”换模工艺",
+      "origin": "查漏·三（ore）",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "15.1",
+      "listed_as": "base:mixer_t2",
+      "ids": [
+        "base:mixer_t2",
+        "base:mixer_t3",
+        "base:mixer_t4"
+      ],
+      "name": "混合机",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t2–t4",
+      "role": "按声明比例把粉与粉、粉与液调成浆料或溶液，反过来由离心机拆回；t1 由生物类登记",
+      "origin": "查漏·三（chemistry）",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "15.1",
+      "listed_as": "base:air_separator_t2",
+      "ids": [
+        "base:air_separator_t2",
+        "base:air_separator_t3",
+        "base:air_separator_t4"
+      ],
+      "name": "空分机",
+      "kind": "block",
+      "class": "machine",
+      "tier": "t2–t4",
+      "role": "取环境空气得氮与氧，无需取气管，输出口满则停；氮供保护气，氧补电解之外的来源",
+      "origin": "查漏·三（chemistry）",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "15.1",
+      "listed_as": "base:grinding_ball",
+      "ids": [
+        "base:grinding_ball"
+      ],
+      "name": "研磨球",
+      "kind": "item",
+      "class": "supply",
+      "tier": null,
+      "role": "选矿族细磨工艺的耗材，钢制，每 40 批扣 1 个，缺球只停细磨；建议 1 份钢板压成 4 个",
+      "origin": "查漏·三（ore）",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "15.1",
+      "listed_as": "base:etched_board",
+      "ids": [
+        "base:etched_board"
+      ],
+      "name": "蚀刻板",
+      "kind": "item",
+      "class": "component",
+      "tier": null,
+      "role": "基板在化工结构里用酸蚀出走线，第 2 代起控制板与贴片元件的承载件",
+      "origin": "查漏·三（circuits）",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "15.1",
+      "listed_as": "base:smd_part",
+      "ids": [
+        "base:smd_part"
+      ],
+      "name": "贴片元件",
+      "kind": "item",
+      "class": "component",
+      "tier": null,
+      "role": "每批 8 个，第 2 代起替代分立元件，同一块控制板成本更低；旧配方照常可用",
+      "origin": "查漏·三（circuits）",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "15.2",
+      "listed_as": "base:port_void",
+      "ids": [
+        "base:port_void"
+      ],
+      "name": "销毁口",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "结构的输出端口，默认关闭；启用后输出满了不停批而是按声明销毁多余部分，销毁量逐批记入订单“销毁损耗”",
+      "origin": "查漏·三（structures）",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "15.2",
+      "listed_as": "base:port_fluid_multi_t1",
+      "ids": [
+        "base:port_fluid_multi_t1",
+        "base:port_fluid_multi_t2",
+        "base:port_fluid_multi_t3",
+        "base:port_fluid_multi_t4"
+      ],
+      "name": "多路流体口",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t1–t4",
+      "role": "一个口同时连分格储罐的全部格子，按流体种类自动选格存取，吞吐随档位",
+      "origin": "查漏·三（storage-arrays）",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "15.2",
+      "listed_as": "base:component_line_controller_t3",
+      "ids": [
+        "base:component_line_controller_t3",
+        "base:component_line_controller_t4",
+        "base:component_line_controller_t5",
+        "base:component_line_controller_t6",
+        "base:component_line_controller_t7"
+      ],
+      "name": "组件线控制器",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t3–t7",
+      "role": "流水线族的另一座结构，按外壳档位批量做机壳、控制板、驱动件、执行件、流体件，一批 4 件，比手工装配省 10% 原料",
+      "origin": "查漏·三（assembly-line）",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "15.2",
+      "listed_as": "base:line_casing_t1",
+      "ids": [
+        "base:line_casing_t1",
+        "base:line_casing_t2",
+        "base:line_casing_t3",
+        "base:line_casing_t4",
+        "base:line_casing_t5",
+        "base:line_casing_t6",
+        "base:line_casing_t7"
+      ],
+      "name": "线外壳",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t1–t7",
+      "role": "组件线的外壳，档位决定能做的组件最高档，外壳低于组件档位时不开工",
+      "origin": "查漏·三（assembly-line）",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "15.2",
+      "listed_as": "base:reinforced_glass_t1",
+      "ids": [
+        "base:reinforced_glass_t1",
+        "base:reinforced_glass_t2",
+        "base:reinforced_glass_t3",
+        "base:reinforced_glass_t4"
+      ],
+      "name": "强化玻璃",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t1–t4",
+      "role": "观察窗的加强版，培养罐、洁净车间、束能腔的玻璃位必须支撑能量口档位：一档支撑到 t2，二档到 t4，三档到 t6，四档到 t7",
+      "origin": "查漏·三（circuits）",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "15.2",
+      "listed_as": "base:source_shield_plate",
+      "ids": [
+        "base:source_shield_plate"
+      ],
+      "name": "源仓屏蔽板",
+      "kind": "block",
+      "class": "structure",
+      "tier": null,
+      "role": "放射源仓的围壁，由铅板与不锈钢板压成，缺格不成形；只是结构条件，不设辐射伤害",
+      "origin": "查漏·三（culture-and-radiation）",
+      "phase": "later"
+    }
+  ]
+}

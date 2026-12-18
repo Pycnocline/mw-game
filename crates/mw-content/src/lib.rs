@@ -3,6 +3,7 @@
 //! shared recipe table (`Process` recipes), so one recipe is written once.
 #![forbid(unsafe_code)]
 
+pub mod catalog;
 mod content;
 mod data;
 

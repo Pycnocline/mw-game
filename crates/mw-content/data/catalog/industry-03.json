@@ -1,0 +1,149 @@
+{
+  "catalog": "industry",
+  "batch": 3,
+  "sources": [
+    "docs/design/industry-core/content-supplement.md"
+  ],
+  "entries": [
+    {
+      "file": "content-supplement",
+      "section": "15.3",
+      "listed_as": "base:nitrogen",
+      "ids": [
+        "base:nitrogen"
+      ],
+      "name": "氮",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": null,
+      "role": "空分所得的保护气，通入冶炼炉后同层炉衬多支撑 5 批，也可做低温冷却的备用介质；排空量单列损耗",
+      "origin": "查漏·三（structures）",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "15.3",
+      "listed_as": "base:distilled_water",
+      "ids": [
+        "base:distilled_water"
+      ],
+      "name": "蒸馏水",
+      "kind": "fluid",
+      "class": "fluid",
+      "tier": null,
+      "role": "小型蒸馏釜把水去杂所得，1,000 毫升水得 900 毫升，其余蒸发单列；冷却回路、机房与洁净车间的配方要求它",
+      "origin": "查漏·三（chemistry）",
+      "phase": "later"
+    },
+    {
+      "file": "content-supplement",
+      "section": "15.5",
+      "listed_as": "base:centrifuge_t1、base:mixer_t1",
+      "ids": [
+        "base:centrifuge_t1",
+        "base:mixer_t1"
+      ],
+      "name": "生物类",
+      "kind": "data",
+      "class": "ref",
+      "tier": null,
+      "role": "作为通用设备的一档，二至四档见 15.1",
+      "origin": "生物类",
+      "phase": "later",
+      "owner": "bio"
+    },
+    {
+      "file": "content-supplement",
+      "section": "15.5",
+      "listed_as": "base:fluid_crude、base:fluid_gas、base:fluid_brine、base:pump_t2 至 base:pump_t6",
+      "ids": [
+        "base:fluid_crude",
+        "base:fluid_gas",
+        "base:fluid_brine",
+        "base:pump_t2",
+        "base:pump_t3",
+        "base:pump_t4",
+        "base:pump_t5",
+        "base:pump_t6"
+      ],
+      "name": "世界类",
+      "kind": "data",
+      "class": "ref",
+      "tier": null,
+      "role": "化工原料的来源，见 14.7「流体田接入化工」",
+      "origin": "世界类",
+      "phase": "later",
+      "owner": "world"
+    },
+    {
+      "file": "content-supplement",
+      "section": "15.5",
+      "listed_as": "base:salt",
+      "ids": [
+        "base:salt"
+      ],
+      "name": "生物类",
+      "kind": "data",
+      "class": "ref",
+      "tier": null,
+      "role": "卤水拆出的盐，作调味与化工原料",
+      "origin": "生物类",
+      "phase": "later",
+      "owner": "bio"
+    },
+    {
+      "file": "content-supplement",
+      "section": "15.5",
+      "listed_as": "base:wrench、base:tool_wrench",
+      "ids": [
+        "base:wrench",
+        "base:tool_wrench"
+      ],
+      "name": "工具类",
+      "kind": "data",
+      "class": "ref",
+      "tier": null,
+      "role": "拆设备保留六面设置",
+      "origin": "工具类",
+      "phase": "later",
+      "owner": "tools",
+      "attrs": {
+        "owner:base:tool_wrench": "logistics"
+      }
+    },
+    {
+      "file": "content-supplement",
+      "section": "15.5",
+      "listed_as": "base:trophy_first_structure、base:trophy_first_blueprint",
+      "ids": [
+        "base:trophy_first_structure",
+        "base:trophy_first_blueprint"
+      ],
+      "name": "工具类",
+      "kind": "data",
+      "class": "ref",
+      "tier": null,
+      "role": "首次成形结构与首张蓝图的里程碑",
+      "origin": "工具类",
+      "phase": "later",
+      "owner": "tools"
+    },
+    {
+      "file": "content-supplement",
+      "section": "15.5",
+      "listed_as": "base:blueprint_scanner、base:projection_marker",
+      "ids": [
+        "base:blueprint_scanner",
+        "base:projection_marker"
+      ],
+      "name": "工具类",
+      "kind": "data",
+      "class": "ref",
+      "tier": null,
+      "role": "蓝图旋转、镜像与分层查看",
+      "origin": "工具类",
+      "phase": "later",
+      "owner": "tools"
+    }
+  ]
+}
