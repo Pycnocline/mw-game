@@ -5,12 +5,14 @@
 #![forbid(unsafe_code)]
 
 mod alloc;
+mod client;
 mod grid;
 mod route;
 mod topology;
 mod types;
 
 pub use alloc::{AllocInput, Allocation, Allocator, GreedyAllocator, LoadResult, Wait};
+pub use client::PowerClient;
 pub use grid::Grid;
 pub use topology::{build_topology, Topology};
 pub use types::*;

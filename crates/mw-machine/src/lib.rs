@@ -8,6 +8,7 @@
 
 mod cables;
 mod entities;
+mod factory;
 mod inventory;
 mod machine;
 mod plant;
@@ -17,6 +18,7 @@ mod view;
 
 pub use cables::{CableKind, CableMap, Network};
 pub use entities::{BlockEntities, Dropped, MachineKind};
+pub use factory::Factory;
 pub use inventory::Inventory;
 pub use machine::{Batch, Block, Machine};
 pub use plant::Plant;

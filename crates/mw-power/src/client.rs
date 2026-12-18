@@ -1,0 +1,21 @@
+use crate::types::{LoadReq, Power};
+
+/// Anything outside the machines that draws power on the shared clock, such as a
+/// motor pump. The driver owns time: a client never advances the grid.
+///
+/// At every event time the driver asks for the client's loads, allocates them with
+/// all others, then calls `step` with what each load received. Energy for the
+/// interval to the next event is settled by the grid. A client works the same
+/// whichever way the caller cuts time, as long as it only acts at `next_event_ms`.
+pub trait PowerClient {
+    /// Loads wanted from `now_ms` on. The driver chooses their ids.
+    fn requests(&self, now_ms: u64) -> Vec<LoadReq>;
+
+    /// Next time the client must see the clock, after `now_ms`, or `None` if idle.
+    fn next_event_ms(&self, now_ms: u64) -> Option<u64>;
+
+    /// Bring the client to `now_ms`. `granted` has one entry per request, in order.
+    /// The driver may call this more than once for the same instant, so acting
+    /// twice at one time must change nothing.
+    fn step(&mut self, now_ms: u64, granted: &[Power]);
+}

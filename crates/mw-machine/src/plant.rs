@@ -1,5 +1,5 @@
 use crate::machine::Machine;
-use mw_power::{Allocation, Allocator, Grid, LoadReq, Wait};
+use mw_power::{Allocation, Allocator, Grid, LoadReq, PowerClient, Wait};
 use std::collections::BTreeMap;
 
 /// Machines plus the grid that powers them, advanced on one integer clock.
@@ -12,6 +12,7 @@ pub struct Plant {
     /// Stable ids, served in ascending order so the result never depends on layout.
     machines: BTreeMap<usize, Machine>,
     next_id: usize,
+    clients: Vec<Box<dyn PowerClient>>,
     allocator: Box<dyn Allocator>,
     now: u64,
 }
@@ -22,6 +23,7 @@ impl Plant {
             grid,
             machines: BTreeMap::new(),
             next_id: 0,
+            clients: Vec::new(),
             allocator,
             now: 0,
         }
@@ -32,6 +34,13 @@ impl Plant {
         self.next_id += 1;
         self.machines.insert(id, machine);
         id
+    }
+
+    /// Add an outside consumer, such as a pump. Clients are served after running
+    /// batches and before new ones, in the order they were added.
+    pub fn add_client(&mut self, client: Box<dyn PowerClient>) -> usize {
+        self.clients.push(client);
+        self.clients.len() - 1
     }
 
     /// Take a machine out, for example when its block is broken.
@@ -69,6 +78,16 @@ impl Plant {
                 keys.push((id, false));
             }
         }
+        let mut client_spans = Vec::new();
+        for client in &self.clients {
+            let start = loads.len();
+            for mut req in client.requests(self.now) {
+                req.id = loads.len();
+                loads.push(req);
+                keys.push((usize::MAX, false));
+            }
+            client_spans.push(start..loads.len());
+        }
         let mut starts = Vec::new();
         for (&id, machine) in &self.machines {
             if let (Ok(n), Some((mode, min_tier))) = (machine.startable(), machine.candidate()) {
@@ -88,7 +107,14 @@ impl Plant {
         let mut cursor: BTreeMap<usize, usize> = BTreeMap::new();
         let mut waits: BTreeMap<usize, Wait> = BTreeMap::new();
         let mut granted_new: BTreeMap<usize, u64> = BTreeMap::new();
+        for (client, span) in self.clients.iter_mut().zip(client_spans) {
+            let granted: Vec<_> = alloc.loads[span].iter().map(|r| r.granted).collect();
+            client.step(self.now, &granted);
+        }
         for (result, &(id, is_new)) in alloc.loads.iter().zip(&keys) {
+            if id == usize::MAX {
+                continue;
+            }
             let ok = result.granted == loads[result.id].demand;
             if is_new {
                 *granted_new.entry(id).or_default() += u64::from(ok);
@@ -133,6 +159,11 @@ impl Plant {
             for (id, machine) in &self.machines {
                 if let Some(e) = machine.next_event_ms(&powered[id]) {
                     dt = dt.min(e);
+                }
+            }
+            for client in &self.clients {
+                if let Some(e) = client.next_event_ms(self.now) {
+                    dt = dt.min(e.saturating_sub(self.now).max(1));
                 }
             }
             self.grid.advance(&alloc, dt);
