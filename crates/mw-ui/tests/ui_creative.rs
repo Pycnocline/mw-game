@@ -113,3 +113,50 @@ fn the_bag_tab_shows_the_normal_inventory_and_escape_closes() {
     assert_eq!(acts, vec![mw_ui::UiAction::Closed]);
     assert!(!ui.wants_pointer());
 }
+
+#[test]
+fn the_trash_does_not_cover_the_hotbar_and_the_scrollbar_drags() {
+    let w = world();
+    let d = Data {
+        items: &w.items,
+        recipes: &w.recipes,
+    };
+    let (mut ui, mut p) = open(&w);
+    let s = screen(&mut ui);
+    let (trash, last) = (s.trash_cell(), s.hotbar_cell(8));
+    assert!(last.right() <= trash.x, "垃圾格压住了快捷栏最后一格");
+    let first_before = s.result_cell(0).is_some();
+    assert!(first_before);
+    // 物品够多时拖动滚动条到底：结果网格往下滚了。
+    let bar = s.bar_rect();
+    let shown = s.shown().len();
+    assert!(shown > 36, "测试需要超过四行物品，现在 {shown}");
+    ui.event(
+        &UiEvent::Move {
+            x: bar.x + bar.w / 2.0,
+            y: bar.y + 2.0,
+        },
+        &d,
+        &mut p,
+        None,
+    );
+    press(&mut ui, &d, &mut p, Button::Left, false);
+    ui.event(
+        &UiEvent::Move {
+            x: bar.x + bar.w / 2.0,
+            y: bar.bottom() - 1.0,
+        },
+        &d,
+        &mut p,
+        None,
+    );
+    let at_bottom = screen(&mut ui).scrolled();
+    assert!(at_bottom > 0, "拖到底应该滚下去");
+    release(&mut ui, &d, &mut p, Button::Left);
+    // 松开后再动鼠标不再拖动。
+    ui.event(&UiEvent::Move { x: bar.x, y: bar.y }, &d, &mut p, None);
+    assert_eq!(screen(&mut ui).scrolled(), at_bottom);
+    // 滚轮也能滚回去。
+    ui.event(&UiEvent::Scroll(-100), &d, &mut p, None);
+    assert_eq!(screen(&mut ui).scrolled(), 0);
+}

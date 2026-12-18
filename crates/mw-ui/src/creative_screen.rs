@@ -9,11 +9,11 @@ use mw_items::{Category, ItemId, ItemRegistry, ItemStack, PlayerInv};
 
 use crate::action::UiAction;
 use crate::creative_ops::{click_hotbar, full};
-use crate::draw::{Align, Color, DrawList, Rect};
+use crate::draw::{DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
 use crate::inventory_screen::InventoryScreen;
 use crate::theme::*;
-use crate::widgets::{button, count_label, grid_rects, grid_width, panel, slot, tooltip};
+use crate::widgets::{button, grid_rects, grid_width};
 use crate::Data;
 
 const COLS: usize = 9;
@@ -36,11 +36,13 @@ const BAG: usize = TABS.len() - 1;
 pub struct CreativeScreen {
     pub tab: usize,
     pub query: String,
-    scroll: usize,
+    pub(crate) scroll: usize,
+    /// 正在拖动滚动条。
+    pub(crate) dragging: bool,
     pub(crate) results: Vec<ItemId>,
     inner: InventoryScreen,
-    size: (f32, f32),
-    pointer: (f32, f32),
+    pub(crate) size: (f32, f32),
+    pub(crate) pointer: (f32, f32),
 }
 
 impl CreativeScreen {
@@ -49,6 +51,7 @@ impl CreativeScreen {
             tab: 0,
             query: String::new(),
             scroll: 0,
+            dragging: false,
             results: Vec::new(),
             inner: InventoryScreen::new(size, 2),
             size,
@@ -65,11 +68,14 @@ impl CreativeScreen {
             .filter(|&i| cat.is_none_or(|c| reg.get(i).category == c))
             .collect();
         self.scroll = 0;
+        self.dragging = false;
     }
 
     /// 创造页面板的位置。
     pub(crate) fn rect(&self) -> Rect {
-        let w = (grid_width(COLS) + 2.0 * PAD).max(60.0 + TABS.len() as f32 * TAB_W);
+        // 右边一列放滚动条和垃圾格，不压在快捷栏上。
+        let w =
+            (grid_width(COLS) + 2.0 * PAD + 8.0 + SLOT_SIZE).max(60.0 + TABS.len() as f32 * TAB_W);
         let h = 58.0 + ROWS as f32 * STEP + 10.0 + SLOT_SIZE + PAD + 4.0;
         Rect::new(
             ((self.size.0 - w) / 2.0).floor().max(0.0),
@@ -96,7 +102,7 @@ impl CreativeScreen {
     }
 
     pub(crate) fn cells(&self, r: Rect) -> Vec<(Rect, ItemId)> {
-        let x = r.x + (r.w - grid_width(COLS)) / 2.0;
+        let x = r.x + PAD;
         grid_rects(x, r.y + 58.0, COLS, ROWS)
             .into_iter()
             .zip(self.results.iter().skip(self.scroll * COLS).copied())
@@ -104,7 +110,7 @@ impl CreativeScreen {
     }
 
     pub(crate) fn hotbar(&self, r: Rect) -> Vec<Rect> {
-        let x = r.x + (r.w - grid_width(COLS)) / 2.0;
+        let x = r.x + PAD;
         grid_rects(x, r.y + 58.0 + ROWS as f32 * STEP + 10.0, COLS, 1)
     }
 
@@ -117,6 +123,12 @@ impl CreativeScreen {
         let reg = data.items;
         if let UiEvent::Move { x, y } = *ev {
             self.pointer = (x, y);
+            if self.dragging {
+                self.scroll = self.scroll_at(self.rect(), y);
+            }
+        }
+        if let UiEvent::Release { .. } = ev {
+            self.dragging = false;
         }
         if let UiEvent::Press {
             button: Button::Left,
@@ -148,7 +160,14 @@ impl CreativeScreen {
                 self.requery(reg);
             }
             UiEvent::Scroll(d) => {
-                self.scroll = (self.scroll as i32 - d).clamp(0, rows as i32) as usize
+                self.scroll = (self.scroll as i32 + d).clamp(0, rows as i32) as usize
+            }
+            UiEvent::Press {
+                button: Button::Left,
+                ..
+            } if self.bar(panel).contains(self.pointer.0, self.pointer.1) => {
+                self.dragging = true;
+                self.scroll = self.scroll_at(panel, self.pointer.1);
             }
             UiEvent::Press { button, shift } => self.press(button, shift, panel, reg, player),
             _ => {}
@@ -221,60 +240,6 @@ impl CreativeScreen {
         for (i, t) in self.tab_rects(r).into_iter().enumerate() {
             let on = i == self.tab || t.contains(self.pointer.0, self.pointer.1);
             button(out, t, TABS[i].0, on, true);
-        }
-    }
-
-    fn draw_creative(&self, reg: &ItemRegistry, player: &PlayerInv, r: Rect, out: &mut DrawList) {
-        let (px, py) = self.pointer;
-        out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
-        panel(out, r, "创造");
-        let search = Rect::new(r.x + PAD, r.y + 30.0, r.w - 2.0 * PAD, 22.0);
-        out.fill(search, SLOT);
-        out.frame(search, ACCENT_DIM, 1.0);
-        let (text, color) = match self.query.is_empty() {
-            true => ("输入名称搜索", TEXT_DIM),
-            false => (self.query.as_str(), TEXT),
-        };
-        out.text(
-            search.x + 6.0,
-            search.y + 5.0,
-            text,
-            TEXT_SIZE,
-            color,
-            Align::Left,
-        );
-        let mut hint = None;
-        for (cell, item) in self.cells(r) {
-            let hover = cell.contains(px, py);
-            slot(out, reg, cell, Some(ItemStack::new(item, 1)), hover, false);
-            if hover {
-                hint = Some(reg.get(item).name.clone());
-            }
-        }
-        for (i, cell) in self.hotbar(r).into_iter().enumerate() {
-            let s = player.inv.get(i);
-            let hover = cell.contains(px, py);
-            slot(out, reg, cell, s, hover, i == player.selected);
-            if hover {
-                hint = s.map(|s| reg.get(s.item).name.clone());
-            }
-        }
-        let t = self.trash(r);
-        slot(out, reg, t, None, t.contains(px, py), false);
-        out.text(
-            t.x + t.w / 2.0,
-            t.y + 10.0,
-            "删",
-            TITLE_SIZE,
-            WARN,
-            Align::Center,
-        );
-        if let Some(c) = player.cursor.0 {
-            let cr = Rect::new(px - 14.0, py - 14.0, 28.0, 28.0);
-            out.item(cr, c.item, Color::rgb(reg.get(c.item).color));
-            count_label(out, cr.inset(-6.0), c.count);
-        } else if let Some(h) = hint {
-            tooltip(out, &h, px, py, self.size);
         }
     }
 
