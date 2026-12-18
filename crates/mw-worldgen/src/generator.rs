@@ -56,6 +56,7 @@ impl WorldGen {
                 Box::new(ScatterStage::default()),
                 Box::new(RareOreStage::default()),
                 Box::new(TreeStage),
+                Box::new(crate::fluid_markers::FluidMarkerStage),
                 Box::new(DecorStage),
                 Box::new(CaveFloraStage::default()),
                 Box::new(SpecialtyStage),

@@ -10,6 +10,7 @@ pub mod caves;
 pub mod climate;
 pub mod decor;
 pub mod decor_stage;
+pub mod fluid_markers;
 pub mod fluids;
 pub mod generator;
 pub mod guarantee;
