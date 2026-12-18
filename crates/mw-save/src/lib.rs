@@ -4,18 +4,25 @@
 //! 保底点等）由调用方编码成文本，放进 [`WorldMeta::records`]。存储实现藏在
 //! [`ChunkStore`] trait 之后，目录存档 [`DirStore`] 是默认实现，可整体替换。
 //!
+//! 方块以外的状态（机器库存、燃料、物流标签表等）经 [`StateStore`] 按域名存取，持有者实现
+//! [`Persist`]；本包不认识其内容，只管整体换名写入和校验。
+//!
 //! 方块编号只在一次登记顺序下有意义，所以存档写名称表，读档时按名称换成当前编号，
 //! 增删方块或调整登记顺序都不会让旧存档错位。
 
+mod bytes;
 mod codec;
 mod error;
 mod meta;
 mod region;
 mod source;
+mod state;
 mod store;
 
+pub use bytes::{decode_entries, encode_entries, Reader, Writer};
 pub use codec::{decode_chunk, encode_chunk};
 pub use error::SaveError;
 pub use meta::{WorldMeta, FORMAT_VERSION};
 pub use source::SavedSource;
+pub use state::{load_all, save_all, Persist, StateStore};
 pub use store::{ChunkStore, DirStore};

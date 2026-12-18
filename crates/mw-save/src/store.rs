@@ -97,6 +97,15 @@ impl DirStore {
         }
     }
 
+    /// 存档目录。
+    pub(crate) fn dir(&self) -> &Path {
+        &self.dir
+    }
+
+    pub(crate) fn note_problem(&mut self, text: String) {
+        self.problems.push(text);
+    }
+
     pub fn meta(&self) -> &WorldMeta {
         &self.meta
     }
