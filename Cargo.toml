@@ -29,6 +29,7 @@ mw-fluidfield = { path = "crates/mw-fluidfield" }
 mw-power-opt = { path = "crates/mw-power-opt" }
 mw-machine = { path = "crates/mw-machine" }
 mw-pathfind = { path = "crates/mw-pathfind" }
+mw-console-alerts = { path = "crates/mw-console-alerts" }
 mw-content = { path = "crates/mw-content" }
 mw-research = { path = "crates/mw-research" }
 mw-industry = { path = "crates/mw-industry" }

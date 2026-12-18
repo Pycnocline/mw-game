@@ -69,6 +69,7 @@ PACKAGES = {
     "mw-machine-ui": ("crates/mw-machine-ui", {"mw-machine", "mw-logistics", "mw-items", "mw-ui"}),
     "mw-combat": ("crates/mw-combat", {"serde", "serde_json"}),
     "mw-telemetry": ("crates/mw-telemetry", {"serde_json"}),
+    "mw-console-alerts": ("crates/mw-console-alerts", {"serde", "serde_json"}),
     "mw-bench": ("crates/mw-bench", {"mw-core", "serde_json"}),
     "mw-mcp": ("apps/mw-mcp", {"mw-telemetry", "serde_json"}),
     "mw-wear": ("crates/mw-wear", {"serde", "serde_json"}),
