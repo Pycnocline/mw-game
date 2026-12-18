@@ -110,13 +110,13 @@ def gui_tiles():
     }
 
 
-def gui_manifest():
+def gui_manifest(k=1):
     nine = {"panel": 4, "panel_inset": 3, "button": 4, "button_hover": 4, "button_pressed": 4,
             "button_disabled": 4, "tab": 4, "tab_active": 4, "tooltip": 4, "bar_bg": 2}
-    elements = {k: {"texture": k, "slice": [v] * 4} for k, v in nine.items()}
-    for k in ("slot", "slot_hover", "slot_selected", "crosshair", "bar_energy", "bar_progress",
+    elements = {n: {"texture": n, "slice": [v * k] * 4} for n, v in nine.items()}
+    for n in ("slot", "slot_hover", "slot_selected", "crosshair", "bar_energy", "bar_progress",
               "bar_good", "bar_warn"):
-        elements[k] = {"texture": k}
-    return {"scale": 2, "elements": elements, "colors": {
+        elements[n] = {"texture": n}
+    return {"scale": 2 if k == 1 else 2 / k, "elements": elements, "colors": {
         "text": "#e9e4d8", "text_dim": "#8d9aa2", "accent": "#e0883a", "warn": "#d9534f",
         "good": "#6cbf7a", "energy": "#e8c43a", "shadow": "#0e1418"}}

@@ -7,7 +7,7 @@ from PIL import Image
 from pack_gui import gui_manifest
 from pack_tubes import RADIUS, TIERS
 from pack_templates import templates
-from pack_palette import RAMPS, TILE, rgb, save
+from pack_palette import RAMPS, TILE, rgb, save, upscale
 
 FORMAT_VERSION = 1
 
@@ -111,28 +111,29 @@ FAMILIES = {
 }
 
 
-def write_layers(out):
+def write_layers(out, k, tpls):
     dump(out / "materials.json", {
         "materials": {k: {"color": v} for k, v in sorted(METALS.items())},
         "groups": {"metal": sorted(METALS), "ore": ["iron", "copper", "tin", "lead", "gold", "zinc", "nickel", "silver"]}})
     dump(out / "compose.json", {"version": 1, "families": FAMILIES})
-    for name, img in templates().items():
-        save(img, out / "templates" / (name + ".png"))
+    for name, img in tpls.items():
+        save(upscale(img, k), out / "templates" / (name + ".png"))
 
 
-def write_manifests(out, advance):
-    write_layers(out)
+def write_manifests(out, advance, size=TILE, tpls=None):
+    k = size // TILE
+    write_layers(out, k, tpls or templates())
     dump(out / "pack.json", {
         "format_version": FORMAT_VERSION, "id": "default", "name": "Default",
-        "version": "1.0.0", "tile_size": TILE, "authors": ["mw-game contributors"],
+        "version": "1.0.0", "tile_size": size, "authors": ["mw-game contributors"],
         "license": "Project asset, produced by tools/gen_default_pack.py",
         "description": "Cool slate shadows, warm amber highlights."})
     dump(out / "blocks.json", {"blocks": blocks()})
     dump(out / "environment.json", environment())
-    dump(out / "gui.json", gui_manifest())
+    dump(out / "gui.json", gui_manifest(k))
     dump(out / "font" / "default.json", {
-        "texture": "default", "cell": [8, 8], "first": 32, "columns": 16, "rows": 6,
-        "line_height": 10, "baseline": 7, "advance": advance, "tint": True,
+        "texture": "default", "cell": [8 * k, 8 * k], "first": 32, "columns": 16, "rows": 6,
+        "line_height": 10 * k, "baseline": 7 * k, "advance": [a * k for a in advance], "tint": True,
         "coverage": "ascii; other characters fall back to the system font"})
     dump(out / "textures" / "block" / "water.anim.json", {"frames": 4, "frame_ticks": 12})
     save(colormap(["#6f8f7a", "#8fb058", "#4f7a58", "#4f9a3a"]), out / "colormaps" / "grass.png")

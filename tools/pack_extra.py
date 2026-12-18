@@ -149,7 +149,7 @@ def chest_side():
 
 
 def tank_side():
-    img = casing(381, "side")
+    img = casing(16, "side").image()
     for y in range(3, 13):
         for x in range(4, 12):
             wave = 0.3 + (0.35 if y > 6 else 0.0) + (0.1 if x % 3 == 0 else 0.0)
@@ -160,14 +160,14 @@ def tank_side():
     return img
 
 
-def tube_tiles():
+def tube_tiles(size=16):
     """Tiered cables and pipes: textures named <kind>_t<tier>_core and _arm."""
     kinds = {"cable": RAMPS["amber"], "pipe": RAMPS["tubegreen"], "fluid_pipe": RAMPS["water"]}
     tiles = {}
     for kind, ramp in kinds.items():
         for tier in range(TIERS):
-            tiles[f"{kind}_t{tier}_core"] = tube_core(ramp, tier, kind)
-            tiles[f"{kind}_t{tier}_arm"] = tube_arm(ramp, tier, kind)
+            tiles[f"{kind}_t{tier}_core"] = tube_core(size, ramp, tier, kind)
+            tiles[f"{kind}_t{tier}_arm"] = tube_arm(size, ramp, tier, kind)
     return tiles
 
 
@@ -179,8 +179,7 @@ def extra_tiles():
              "workbench_top": workbench_top(), "workbench_side": workbench_side(),
              "chest_front": chest_front(), "chest_side": chest_side(),
              "chest_top": noise_tile(RAMPS["wood"], 373, contrast=0.5),
-             "tank_side": tank_side(), "tank_top": casing(382, "top")}
+             "tank_side": tank_side(), "tank_top": casing(16, "top").image()}
     for i in range(5):
         tiles[f"ore_root_{i}"] = ore_root(i)
-    tiles.update(tube_tiles())
     return tiles

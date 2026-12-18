@@ -22,6 +22,35 @@ def digest(root):
             for p in sorted(root.rglob("*")) if p.is_file()}
 
 
+# Allowed imports between pack tool modules: a layered graph with no cycles, so a
+# module can be rewritten or reassigned without touching its neighbors.
+ALLOWED = {
+    "pack_palette": set(), "pack_canvas": set(), "pack_font": set(), "pack_compose": set(),
+    "pack_iso": {"pack_palette"}, "pack_templates": {"pack_palette"}, "pack_gui": {"pack_palette"},
+    "pack_terrain": {"pack_palette"}, "pack_machines": {"pack_palette", "pack_canvas"},
+    "pack_tubes": {"pack_palette", "pack_canvas"},
+    "pack_icons_survival": {"pack_palette", "pack_iso"},
+    "pack_items": {"pack_palette", "pack_iso", "pack_icons_survival"},
+    "pack_extra": {"pack_palette", "pack_terrain", "pack_machines", "pack_tubes"},
+    "pack_manifest": {"pack_palette", "pack_gui", "pack_templates", "pack_tubes"},
+    "gen_default_pack": {"pack_palette", "pack_extra", "pack_font", "pack_gui", "pack_items",
+                         "pack_machines", "pack_manifest", "pack_templates", "pack_terrain"},
+    "check_pack": set(),
+}
+
+
+class BoundaryTests(unittest.TestCase):
+    def test_modules_only_import_what_the_layer_table_allows(self):
+        import re
+        tools = ROOT / "tools"
+        names = {p.stem for p in tools.glob("pack_*.py")} | {"gen_default_pack", "check_pack"}
+        self.assertEqual(names, set(ALLOWED))
+        for name in names:
+            text = (tools / (name + ".py")).read_text(encoding="utf-8")
+            used = {m for m in re.findall(r"^\s*(?:from|import)\s+(pack_\w+)", text, re.M)}
+            self.assertLessEqual(used, ALLOWED[name], name)
+
+
 class PackTests(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
@@ -82,6 +111,27 @@ class PackTests(unittest.TestCase):
         self.assertEqual(a.tobytes(), b.tobytes())
         self.assertNotEqual(a.tobytes(), pack_compose.compose(COMMITTED, "ingot", "tin").tobytes())
         self.assertEqual(pack_compose.bake(COMMITTED, self.tmp / "baked"), 6 * 10 + 8)
+
+    def test_other_sizes_are_valid_native_where_drawn_and_deterministic(self):
+        import pack_compose
+        from PIL import Image
+        for size in (32, 64):
+            gen_default_pack.generate(self.tmp / f"s{size}", size)
+            gen_default_pack.generate(self.tmp / f"t{size}", size)
+            self.assertEqual(check_pack.check_pack(self.tmp / f"s{size}"), [])
+            self.assertEqual(digest(self.tmp / f"s{size}"), digest(self.tmp / f"t{size}"))
+            tile = self.tmp / f"s{size}" / "textures" / "block"
+            self.assertEqual(Image.open(tile / "generator_front.png").size, (size, size))
+            self.assertEqual(Image.open(tile / "cable_t7_arm.png").size, (size, size))
+            self.assertEqual(pack_compose.compose(self.tmp / f"s{size}", "ingot", "iron").size, (size, size))
+
+    def test_high_detail_is_smoother_than_an_enlarged_16_tile(self):
+        from PIL import Image
+        gen_default_pack.generate(self.tmp / "d", 32)
+        native = Image.open(self.tmp / "d" / "textures" / "block" / "press_front.png").convert("RGBA")
+        enlarged = Image.open(COMMITTED / "textures" / "block" / "press_front.png").convert("RGBA").resize((32, 32), Image.NEAREST)
+        self.assertNotEqual(native.tobytes(), enlarged.tobytes())
+        self.assertGreater(len(set(native.getdata())), len(set(enlarged.getdata())))
 
     def test_checker_reports_missing_texture_and_bad_tile(self):
         gen_default_pack.generate(self.tmp / "p")

@@ -2,7 +2,7 @@
 plus block items added with the survival mode."""
 from PIL import Image
 
-from pack_items import iso_cube
+from pack_iso import iso_cube
 from pack_palette import RAMPS, TILE, new_tile
 
 WOOD, BARK, STEEL, AMBER, TEAL = (RAMPS[k] for k in ("wood", "bark", "steel", "amber", "teal"))

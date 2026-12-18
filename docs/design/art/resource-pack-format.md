@@ -30,7 +30,7 @@
 | --- | --- |
 | `format_version` | 整数，当前为 1。加载器遇到更高版本应拒绝并提示 |
 | `id` / `name` / `version` | 包标识、显示名、版本 |
-| `tile_size` | 16、32、64 或 128 |
+| `tile_size` | 16、32、64 或 128。同一包内全部方块和物品贴图宽度都等于它 |
 | `authors` / `license` / `description` | 署名与许可 |
 
 ## blocks.json
@@ -62,7 +62,7 @@
 
 ## 界面皮肤与字体
 
-- `gui.json`：`scale` 是整数放大倍数（最近邻）；`elements` 表的键为元素名，值含 `texture`（`textures/gui/` 下的图）和可选的 `slice`（上、右、下、左四个切边像素，用于九宫格拉伸）；`colors` 给文字、强调色等界面配色，界面代码以此替代写死的颜色。
+- `gui.json`：`scale` 是放大倍数（最近邻，高清包可小于 1，如 0.5）；`elements` 表的键为元素名，值含 `texture`（`textures/gui/` 下的图）和可选的 `slice`（上、右、下、左四个切边像素，用于九宫格拉伸）；`colors` 给文字、强调色等界面配色，界面代码以此替代写死的颜色。
 - 默认包的元素：`panel`、`panel_inset`、`slot`（常态、悬停、选中）、`button`（常态、悬停、按下、禁用）、`bar_bg` 与四种填充条、`tab`、`tab_active`、`tooltip`、`crosshair`。
 - 字体 json：`cell`（单元宽高）、`first`（起始码点）、`columns`、`rows`、`advance`（每个单元的前进宽度）、`line_height`、`baseline`、`tint`（图集白底，渲染时乘文字颜色）。默认字体覆盖 ASCII，其他字符回退到系统字体。
 

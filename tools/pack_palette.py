@@ -105,3 +105,8 @@ def save(img, path):
 # with a warm copper accent.
 RAMPS["ui"] = ramp("#0e1418", "#121b21", "#1d2830", "#2a3b46", "#34454f", "#4a6070")
 RAMPS["accent"] = ramp("#5a3418", "#8f5524", "#c26f2c", "#e0883a", "#f4b878")
+
+
+def upscale(img, k):
+    """Integer nearest-neighbor enlargement, the fallback for 16-native art."""
+    return img if k == 1 else img.resize((img.width * k, img.height * k), Image.NEAREST)

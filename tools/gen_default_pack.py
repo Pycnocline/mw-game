@@ -1,34 +1,49 @@
-"""Writes the default resource pack. Output is deterministic: running it twice
-gives byte-identical files. Usage: python3 -B tools/gen_default_pack.py [DIR]"""
-import json
+"""Writes the default resource pack at any tile size.
+
+Machines, cables and pipes are drawn natively at the requested size. Terrain,
+items, the UI skin and the font are still 16-native art and are enlarged by an
+integer factor, so a 32 or 64 pack is complete today and gets sharper as each
+part is redrawn. Output is deterministic.
+
+Usage: python3 -B tools/gen_default_pack.py [DIR] [--size 16|32|64|128]
+"""
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from pack_extra import extra_tiles, tube_tiles
 from pack_font import build as build_font
 from pack_gui import gui_tiles
-from pack_extra import extra_tiles
 from pack_items import item_icons
 from pack_machines import machine_tiles
 from pack_manifest import write_manifests
-from pack_palette import save
+from pack_palette import TILE, save, upscale
+from pack_templates import templates
 from pack_terrain import terrain_tiles, water_frames
 
 
-def generate(out):
-    out = Path(out)
-    tiles = {**terrain_tiles(), **machine_tiles(), **extra_tiles()}
-    for name, img in tiles.items():
+def generate(out, size=16):
+    if size % TILE:
+        raise ValueError("size must be a multiple of 16")
+    out, k = Path(out), size // TILE
+    legacy = {**terrain_tiles(), **extra_tiles()}
+    small_machines = machine_tiles(TILE)  # 16 px copies feed the item icons
+    for name, img in legacy.items():
+        save(upscale(img, k), out / "textures" / "block" / (name + ".png"))
+    for name, img in {**machine_tiles(size), **tube_tiles(size)}.items():
         save(img, out / "textures" / "block" / (name + ".png"))
-    save(water_frames(), out / "textures" / "block" / "water.png")
-    for name, img in item_icons(tiles).items():
-        save(img, out / "textures" / "item" / (name + ".png"))
+    save(upscale(water_frames(), k), out / "textures" / "block" / "water.png")
+    for name, img in item_icons({**legacy, **small_machines, **tube_tiles(TILE)}).items():
+        save(upscale(img, k), out / "textures" / "item" / (name + ".png"))
     for name, img in gui_tiles().items():
-        save(img, out / "textures" / "gui" / (name + ".png"))
+        save(upscale(img, k), out / "textures" / "gui" / (name + ".png"))
     atlas, advance = build_font()
-    save(atlas, out / "font" / "default.png")
-    write_manifests(out, advance)
+    save(upscale(atlas, k), out / "font" / "default.png")
+    write_manifests(out, advance, size, templates())
 
 
 if __name__ == "__main__":
-    generate(sys.argv[1] if len(sys.argv) > 1 else "assets/packs/default")
+    args = sys.argv[1:]
+    size = int(args[args.index("--size") + 1]) if "--size" in args else 16
+    paths = [a for i, a in enumerate(args) if not a.startswith("--") and (i == 0 or args[i - 1] != "--size")]
+    generate(paths[0] if paths else "assets/packs/default", size)
