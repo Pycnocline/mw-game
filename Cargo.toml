@@ -24,6 +24,7 @@ mw-machine = { path = "crates/mw-machine" }
 mw-content = { path = "crates/mw-content" }
 mw-industry = { path = "crates/mw-industry" }
 mw-migrate = { path = "crates/mw-migrate" }
+mw-steward = { path = "crates/mw-steward" }
 mw-factory = { path = "crates/mw-factory" }
 mw-wire = { path = "crates/mw-wire" }
 mw-items = { path = "crates/mw-items" }

@@ -240,6 +240,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-steward"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-structure"
 version = "0.2.0"
 dependencies = [
