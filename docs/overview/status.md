@@ -57,7 +57,7 @@
 2. **接线节奏**：29 个规则库等接线，先接哪条线？接线要同时做方块、物品、界面、存档，成本远大于规则本身。建议按“能让试玩更完整”排序：热力与储能 → 作物与饮食 → 研究 → 勘探与领地。
 3. **两处重复**：`mw-survey` 对 `mw-map`；`mw-claims` 对 `mw-play::admin` 的家与出生点。
 4. **内容登记册只登记不生效**：2695 条里，哪些进首版？已确认取舍 1 规定首版只做工具类首版优先项，其他类别需要重新排序。
-5. **登记册里未统一的 13 个跨类重复 id**（chest、cloth、fiber、freq_chest、gate_controller、hide、loom、rope、specialty_frost_moss、specialty_resin_vine、spinner、warehouse、yarn）仍待统一。
+5. **登记册里的 13 个跨类重复 id**（chest、cloth、fiber、freq_chest、gate_controller、hide、loom、rope、specialty_frost_moss、specialty_resin_vine、spinner、warehouse、yarn）**已统一**：每个展开 id 只有一个登记方，其他类别以 `owner` 引用，测试 `catalog_one_owner` 逐一核对，不需要别名迁移。
 6. **决策 0004、0005 仍是“提案待确认”**，而代码已按其方向在做，需要正式确认。
 7. **联机**：`mw-wire`、`mw-session`、`network/` 三块各自完成，没有连成一条线；联机版本尚未排期。
 8. **技术选型**：渲染器用 wgpu 自研、模拟层保持纯 Rust 的方向已落地，最终是否沿用，负责人尚未明确拍板。
