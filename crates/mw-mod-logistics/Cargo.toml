@@ -1,0 +1,11 @@
+[package]
+name = "mw-mod-logistics"
+version = "0.2.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+mw-logistics = { workspace = true }
+mw-power = { workspace = true }
+mw-runtime = { workspace = true }
+mw-world = { workspace = true }
