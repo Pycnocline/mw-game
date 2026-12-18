@@ -84,6 +84,38 @@ pub fn draw_times(t: mw_graphics::DrawTimes) {
     }
 }
 
+/// 游戏一步里各部分的耗时（`update.<部分>`），加上 `update.extras`：
+/// 一帧 `update` 总耗时里不在这些部分里的，如打开界面、手持物品的使用。
+pub fn step_times(parts: &[(&'static str, std::time::Duration)], total: std::time::Duration) {
+    let Some(d) = get() else { return };
+    const NAMES: [(&str, &str); 13] = [
+        ("input", "update.input"),
+        ("hunger", "update.hunger"),
+        ("player", "update.player"),
+        ("life", "update.life"),
+        ("edit", "update.edit"),
+        ("streamer", "update.streamer"),
+        ("conduits", "update.conduits"),
+        ("events", "update.events"),
+        ("fall", "update.fall"),
+        ("industry", "update.industry"),
+        ("disks", "update.disks"),
+        ("loose", "update.loose"),
+        ("save", "update.save"),
+    ];
+    let mut sum = std::time::Duration::ZERO;
+    for (name, time) in parts {
+        sum += *time;
+        if let Some((_, span)) = NAMES.iter().find(|(n, _)| n == name) {
+            d.hub.add_span(span, time.as_micros() as u64);
+        }
+    }
+    d.hub.add_span(
+        "update.extras",
+        total.saturating_sub(sum).as_micros() as u64,
+    );
+}
+
 /// 退出时写出完整报告并关闭探针，返回报告路径。
 pub fn finish() -> Option<PathBuf> {
     let d = get()?;

@@ -43,6 +43,7 @@ pub struct VoxelGame {
     pub(crate) saving: Option<Saving>,
     pub(crate) admin: Admin,
     pub(crate) life: Life,
+    pub(crate) times: crate::step_times::StepTimes,
     /// Tile slots by block name, built the first time a drop is drawn.
     pub(crate) block_tiles: std::sync::OnceLock<std::collections::HashMap<String, [u16; 6]>>,
 }
@@ -115,6 +116,7 @@ impl VoxelGame {
             saving: opened.saving,
             admin: Admin::new(opened.seed, opened.spawn),
             life: Life::new(),
+            times: Default::default(),
             block_tiles: Default::default(),
         })
     }
@@ -147,6 +149,11 @@ impl VoxelGame {
             .collect()
     }
 
+    /// How long each part of the last step took, for the frame probe.
+    pub fn step_times(&self) -> &[(&'static str, std::time::Duration)] {
+        self.times.parts()
+    }
+
     /// 推进一帧，不带背包：快捷栏是固定的方块表，放置不消耗，拆除没有掉落。
     pub fn frame(&mut self, input: &FrameInput, dt: f32) -> FrameOutput {
         self.step(input, dt, None)
@@ -173,6 +180,7 @@ impl VoxelGame {
         dt: f32,
         mut survival: Option<&mut Survival<'_>>,
     ) -> FrameOutput {
+        self.times.begin();
         self.settle_teleport();
         let mut input = self.gate_input(*input);
         let mut notices = Vec::new();
@@ -192,13 +200,17 @@ impl VoxelGame {
             None => Some(self.hotbar.blocks[self.player.hotbar.selected()]),
         };
         input.holds_block = held.is_some();
+        self.times.lap("input");
         self.tick_hunger(&mut input, survival.as_deref_mut(), dt);
         crate::creative::prepare(&mut input, survival.as_deref());
+        self.times.lap("hunger");
         let out = {
             let view = WorldView::new(self.streamer.world(), &*self.registry);
             self.player.update(&view, &input, dt)
         };
+        self.times.lap("player");
         let died = self.tick_life(&out.report, survival.as_deref_mut(), dt);
+        self.times.lap("life");
         if let MiningEvent::Break(cell) = out.mining {
             let at = pos(cell);
             let block = self.streamer.world().block(at);
@@ -228,17 +240,23 @@ impl VoxelGame {
             opened_vault = Some(p).filter(|&p| self.vault.is_terminal(p));
             bench = self.streamer.world().block(p) == self.registry().lookup("base:workbench");
         }
+        self.times.lap("edit");
         let update = self.streamer.update(BlockPos::new(
             out.camera.eye.x.floor() as i32,
             out.camera.eye.y.floor() as i32,
             out.camera.eye.z.floor() as i32,
         ));
+        self.times.lap("streamer");
         // 世界事件交给工厂，也就不会在队列里累积。
         let events = self.streamer.world_mut().drain_events();
         self.conduits.on_events(self.streamer.world(), &events);
+        self.times.lap("conduits");
         let mut drops = self.apply_world_events(&events);
+        self.times.lap("events");
         drops.extend(self.fall(&events, dt));
+        self.times.lap("fall");
         self.industry.tick(self.streamer.world(), dt);
+        self.times.lap("industry");
         if let Some(s) = survival.as_deref_mut() {
             drops = if s.mode == crate::survival::Mode::Creative {
                 crate::creative::discard_items(drops)
@@ -247,7 +265,9 @@ impl VoxelGame {
             };
             notices.extend(self.disk_round(s, out.action, out.target, input.use_pressed));
         }
+        self.times.lap("disks");
         self.step_loose(dt, out.camera.eye, survival.as_deref_mut());
+        self.times.lap("loose");
         if let Some(s) = self.saving.as_ref() {
             s.evicted(update.evicted);
         }
@@ -256,6 +276,7 @@ impl VoxelGame {
                 eprintln!("自动存档失败：{e}");
             }
         }
+        self.times.lap("save");
         let name = self.holding_name(survival.as_deref(), held);
         FrameOutput {
             camera: out.camera,

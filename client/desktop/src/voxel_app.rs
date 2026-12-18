@@ -147,7 +147,9 @@ impl Play {
         let input = self.sample();
         let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
         self.game.allow_flight(self.overlay.may_cheat(creative));
+        let began = Instant::now();
         let mut out = timed("update", || self.vui.frame(&mut self.game, &input, dt));
+        crate::probe::step_times(self.game.step_times(), began.elapsed());
         self.do_pick(&out);
         view::upload(&mut self.gpu, &mut out);
         self.on_life(&out, dt);
