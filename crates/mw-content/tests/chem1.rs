@@ -36,11 +36,18 @@ fn every_fluid_recipe_conserves_volume() {
 }
 
 #[test]
-fn the_still_splits_crude_into_five_cuts_and_the_electrolyzer_makes_two_gases() {
+fn the_small_still_takes_one_cut_and_the_electrolyzer_makes_two_gases() {
     let (c, reg) = setup();
     let still = reg.lookup("base:still_t1").unwrap();
     let r = c.recipes_for(still)[0].clone();
-    assert_eq!(r.fluids.outputs.len(), 5);
+    // 一层的小釜只取第一种馏分，其余合成塔底残油：100 + 900。
+    assert_eq!(
+        r.fluids.outputs,
+        vec![
+            (c.fluid_id("light_gas").unwrap(), 100),
+            (c.fluid_id("residue_k1").unwrap(), 900)
+        ]
+    );
     assert_eq!(
         r.fluids.inputs,
         vec![(c.fluid_id("crude_oil").unwrap(), 1000)]
