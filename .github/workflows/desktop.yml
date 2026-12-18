@@ -1,23 +1,8 @@
 name: 四平台回归
 on:
   workflow_dispatch:
-  pull_request:
-    paths: ['**/workflows/desktop.yml']
   push:
-    branches: [main]
-    paths:
-      - 'Cargo.*'
-      - 'crates/**'
-      - 'apps/**'
-      - 'fixtures/**'
-      - 'network/**'
-      - '!**/*.md'
-      - 'tools/check_simulator.sh'
-      - '.cargo/**'
-      - 'rust-toolchain*'
-      - '**/workflows/industrial.yml'
-      - '**/workflows/network.yml'
-      - '**/workflows/desktop.yml'
+    tags: ['v*']
 permissions:
   contents: read
 

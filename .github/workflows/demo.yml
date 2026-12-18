@@ -1,21 +1,8 @@
 name: 本地试玩
 on:
   workflow_dispatch:
-  pull_request:
-    paths: &demo_paths
-      - 'demo/**'
-      - '!demo/**/*.md'
-      - 'apps/mw-demo/**'
-      - 'crates/mw-core/**'
-      - 'crates/mw-factory/**'
-      - 'fixtures/**'
-      - 'Cargo.*'
-      - '.cargo/**'
-      - 'rust-toolchain*'
-      - '**/workflows/demo.yml'
   push:
-    branches: [main]
-    paths: *demo_paths
+    tags: ['v*']
 permissions:
   contents: read
 
