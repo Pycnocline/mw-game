@@ -38,7 +38,7 @@ pub use greedy::GreedyMesher;
 pub use light::{apply_region, compute_region, FloodLight, LightEngine, RegionLight};
 pub use loader::{ChunkLoader, ChunkSource, LoadPlan};
 pub use lod::LodMesher;
-pub use machine_blocks::{machine_block_names, register_machine_blocks};
+pub use machine_blocks::{machine_block_glow, machine_block_names, register_machine_blocks};
 pub use mesh::{
     ChunkMesh, ChunkMesher, FaceCullMesher, MeshData, Vertex, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE,
     FLAG_WAVING,

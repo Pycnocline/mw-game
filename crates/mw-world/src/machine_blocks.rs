@@ -78,9 +78,21 @@ const BLOCKS: &[Spec] = &[
     spec("battery", Look::Capped, true, true, true),
 ];
 
+/// Blocks that glow: name, light level and colour. Matches the `light` entries of
+/// the default pack, which the tests check. Everything else gives off no light.
+pub(crate) const GLOW: &[(&str, u8, [u8; 3])] = &[
+    ("torch", 14, [0xff, 0xb2, 0x5a]),
+    ("generator", 5, [0xff, 0xb2, 0x5a]),
+];
+
 /// Names registered by [`register_machine_blocks`], in order.
 pub fn machine_block_names() -> impl Iterator<Item = String> {
     BLOCKS.iter().map(|s| format!("base:{}", s.name))
+}
+
+/// `(name, level, colour)` of every glowing block, names with the `base:` prefix.
+pub fn machine_block_glow() -> impl Iterator<Item = (String, u8, [u8; 3])> {
+    GLOW.iter().map(|&(n, l, c)| (format!("base:{n}"), l, c))
 }
 
 fn next_slot(reg: &Registry) -> u32 {
@@ -103,6 +115,9 @@ pub fn register_machine_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, Strin
         let mut def = BlockDef::solid(&format!("base:{}", s.name), slot);
         def.textures = textures;
         (def.solid, def.opaque, def.usable) = (s.solid, s.opaque, s.usable);
+        if let Some(&(_, level, color)) = GLOW.iter().find(|g| g.0 == s.name) {
+            (def.emission, def.emission_color) = (level, color);
+        }
         ids.push(reg.register(def)?);
         slot += used;
     }

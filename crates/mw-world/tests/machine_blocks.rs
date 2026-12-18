@@ -57,3 +57,32 @@ fn machines_are_usable_and_slots_never_collide_with_terrain() {
         );
     }
 }
+
+#[test]
+fn glowing_blocks_match_the_pack_light_entries() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../assets/packs/default/blocks.json"
+    );
+    let pack = std::fs::read_to_string(path).unwrap();
+    let mut reg = Registry::new();
+    register_machine_blocks(&mut reg).unwrap();
+    for (name, level, [r, g, b]) in mw_world::machine_block_glow() {
+        let at = pack.find(&format!("\"{name}\"")).expect("block in pack");
+        let rest = &pack[at..];
+        let entry = &rest[..rest[1..].find("\"base:").map_or(rest.len(), |n| n + 1)];
+        assert!(
+            entry.contains(&format!("\"level\": {level}")),
+            "{name} level"
+        );
+        assert!(
+            entry.contains(&format!("\"#{r:02x}{g:02x}{b:02x}\"")),
+            "{name} colour"
+        );
+        let id = reg.lookup(&name).unwrap();
+        assert_eq!(reg.emission(id), level);
+        assert_eq!(reg.emission_color(id), [r, g, b]);
+    }
+    let plain = reg.lookup("base:press").unwrap();
+    assert_eq!(reg.emission(plain), 0);
+}
