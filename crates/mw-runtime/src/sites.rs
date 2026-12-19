@@ -7,15 +7,34 @@ use std::sync::Arc;
 /// 站点对宿主开放的只读视图。快照没有站点的可写句柄。
 pub type SiteViews<V> = BTreeMap<BlockPos, Arc<V>>;
 
-/// 单个站点发生可观察变化的通知。真实交付始终以站点账目为准。
+/// 单个站点在某一时刻发生的可观察变化。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct SiteChanged {
-    /// 所属系统标识。
-    pub system: &'static str,
-    /// 发生变化的位置。
-    pub pos: BlockPos,
+pub struct SiteChange {
     /// 结算时刻。
     pub at_ms: u64,
+    /// 发生变化的位置。
+    pub pos: BlockPos,
+}
+
+/// 一次调度内所有站点变化的批量通知，每个系统每次调度最多发出一条，没有变化时不发。
+/// `changes` 严格按（时刻，位置）升序，与线程数和分区无关。真实交付始终以站点账目为准。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SitesChanged {
+    /// 所属系统标识。
+    pub system: &'static str,
+    /// 本次调度内发生的变化，按（时刻，位置）升序。
+    pub changes: Vec<SiteChange>,
+}
+
+impl SitesChanged {
+    /// 有变化时发出一条批量通知。变化列表会先排序。
+    pub(crate) fn emit(ctx: &mut Context<'_>, system: &'static str, mut changes: Vec<SiteChange>) {
+        if changes.is_empty() {
+            return;
+        }
+        changes.sort_unstable_by_key(|c| (c.at_ms, c.pos));
+        ctx.emit(Self { system, changes });
+    }
 }
 
 /// 从字符串读取一个参数，不接受缺失、越界或带后缀的数。
@@ -87,8 +106,10 @@ impl<S: Site> Entry<S> {
 mod bucket;
 mod command;
 mod shard;
+mod views;
 
 use bucket::Storage;
+use views::Views;
 
 /// 一条玩法线的方块组件表、绝对时间队列与快照缓存。
 pub struct Sites<S: Site> {
@@ -96,7 +117,7 @@ pub struct Sites<S: Site> {
     sample: Option<fn(&mut S, &Context<'_>) -> bool>,
     seed: u64,
     storage: Storage<S>,
-    views: SiteViews<S::View>,
+    views: Views<S::View>,
     /// 刚从存档恢复，尚未结算过。此时早于当前时刻的预约只可能来自停用或离线期间。
     resumed: bool,
 }
@@ -109,7 +130,7 @@ impl<S: Site> Sites<S> {
             reads: &[],
             sample: None,
             storage: Storage::flat(),
-            views: BTreeMap::new(),
+            views: Views::new(),
             resumed: false,
         }
     }
@@ -139,12 +160,12 @@ impl<S: Site> Sites<S> {
     }
     fn install(&mut self, pos: BlockPos, row: Entry<S>) {
         let view = self.storage.install(pos, row);
-        self.views.insert(pos, view);
+        self.views.set(pos, view);
     }
     /// 拆除站点，同时清理账目、视图与预约队列。
     fn uninstall(&mut self, pos: BlockPos) {
         self.storage.uninstall(pos);
-        self.views.remove(&pos);
+        self.views.remove(pos);
     }
 }
 
@@ -186,24 +207,15 @@ impl<S: Site> System for Sites<S> {
                         .sample
                         .is_some_and(|sample| sample(&mut row.state, ctx));
                     if row.state.advance(row.at, t, self.seed) || changed {
-                        let view = Arc::new(row.state.view());
-                        if let Some(slot) = self.views.get_mut(&p) {
-                            *slot = view;
-                        } else {
-                            self.views.insert(p, view);
-                        }
+                        self.views.settled(t, p, Arc::new(row.state.view()));
                         ctx.changed();
-                        ctx.emit(SiteChanged {
-                            system: S::ID,
-                            pos: p,
-                            at_ms: t,
-                        });
                     }
                     row.schedule(t);
                     if let Some(next) = row.due {
                         queue.insert((next, p));
                     }
                 }
+                SitesChanged::emit(ctx, S::ID, self.views.take_changes());
             }
         }
         self.wake()
@@ -215,7 +227,10 @@ impl<S: Site> System for Sites<S> {
         self.run_command(Some(player), now, bytes)
     }
     fn snapshot(&self) -> Self::Snapshot {
-        self.views.clone()
+        self.views.snapshot()
+    }
+    fn refresh_snapshot(&mut self, previous: &mut Self::Snapshot) {
+        self.views.refresh(previous);
     }
     fn save(&self) -> Vec<u8> {
         self.storage.save()
@@ -230,7 +245,7 @@ impl<S: Site> System for Sites<S> {
             sample: self.sample,
             seed: self.seed,
             storage: self.storage.empty_like(),
-            views: BTreeMap::new(),
+            views: Views::new(),
             resumed: true,
         };
         for _ in 0..r.u32()? {
@@ -252,6 +267,7 @@ impl<S: Site> System for Sites<S> {
         if !r.is_empty() {
             return Err("站点存档尾部有多余数据".into());
         }
+        out.views.settle();
         Ok(out)
     }
 }

@@ -1,6 +1,6 @@
 //! 分桶 Sites 与平面 Sites 的逐字节存档、事件顺序、恢复逾期钳制与多线程一致性校验。
 
-use mw_runtime::sites::{Site, SiteChanged, Sites};
+use mw_runtime::sites::{Site, Sites, SitesChanged};
 use mw_runtime::{
     BlockPos, BuildError, Builder, Context, MemoryStore, Module, ModuleSet, RawCmd, RegionGrid,
     Stage, System, Wake, World, WorldConfig,
@@ -80,8 +80,8 @@ impl System for Watch {
     }
     fn tick(&mut self, ctx: &mut Context<'_>) -> Wake {
         let mut log = self.0.lock().unwrap();
-        for (_, e) in ctx.events::<SiteChanged>() {
-            log.push((e.at_ms, e.pos));
+        for (_, batch) in ctx.events::<SitesChanged>() {
+            log.extend(batch.changes.iter().map(|c| (c.at_ms, c.pos)));
         }
         Wake::EveryTick
     }

@@ -1,6 +1,6 @@
 //! 一次调度只暴露游戏时间、只读数据和本系统的事件写端。
 use crate::Registry;
-use std::any::Any;
+use std::any::{Any, TypeId};
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -12,6 +12,8 @@ pub(crate) struct Event {
     pub seq: u64,
     pub emitted_at: u64,
     pub source: &'static str,
+    /// 值的具体类型，读取时先比较它，再做向下转型。
+    pub type_id: TypeId,
     pub value: Box<Value>,
     pub read: AtomicBool,
 }
@@ -67,6 +69,7 @@ impl<'a> Context<'a> {
             seq: 0,
             emitted_at: self.now,
             source: self.name,
+            type_id: TypeId::of::<T>(),
             value: Box::new(value),
             read: AtomicBool::new(false),
         });
@@ -75,9 +78,10 @@ impl<'a> Context<'a> {
     /// 读取不会影响其他系统：通知保留满一个固定步长，早阶段的订阅者在下一毫秒仍能读到。
     pub fn events<T: 'static>(&self) -> impl Iterator<Item = (&'static str, &T)> {
         let seen = self.seen;
+        let wanted = TypeId::of::<T>();
         self.incoming
             .iter()
-            .filter(move |e| e.seq > seen)
+            .filter(move |e| e.seq > seen && e.type_id == wanted)
             .filter_map(|e| {
                 let value = e.value.downcast_ref()?;
                 e.read.store(true, Ordering::Relaxed);

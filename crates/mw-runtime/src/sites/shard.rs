@@ -1,7 +1,8 @@
 //! 按区域分桶原地并行结算到期站点，结果与串行一致。
 
 use super::bucket::{Bucket, Bucketed};
-use super::{Site, SiteChanged, SiteViews};
+use super::views::Views;
+use super::{Site, SitesChanged};
 use crate::{BlockPos, Context, RegionId};
 use std::cmp::Reverse;
 use std::collections::{BTreeSet, BinaryHeap};
@@ -13,7 +14,19 @@ type WorkItem<'a, S> = (RegionId, &'a mut Bucket<S>, Vec<Done<<S as Site>::View>
 pub(super) fn tick_bucketed<S: Site>(
     ctx: &mut Context<'_>,
     b: &mut Bucketed<S>,
-    views: &mut SiteViews<S::View>,
+    views: &mut Views<S::View>,
+    seed: u64,
+    resumed: bool,
+    now: u64,
+) {
+    run_due(ctx, b, views, seed, resumed, now);
+    SitesChanged::emit(ctx, S::ID, views.take_changes());
+}
+
+fn run_due<S: Site>(
+    ctx: &mut Context<'_>,
+    b: &mut Bucketed<S>,
+    views: &mut Views<S::View>,
     seed: u64,
     resumed: bool,
     now: u64,
@@ -82,7 +95,7 @@ pub(super) fn tick_bucketed<S: Site>(
 fn tick_bucketed_serial<S: Site>(
     ctx: &mut Context<'_>,
     b: &mut Bucketed<S>,
-    views: &mut SiteViews<S::View>,
+    views: &mut Views<S::View>,
     due_rids: &[RegionId],
     seed: u64,
     resumed: bool,
@@ -103,7 +116,7 @@ fn tick_bucketed_serial<S: Site>(
         let row = bucket.cells.get_mut(&p).expect("队列只包含已安装的站点");
         if row.state.advance(row.at, t, seed) {
             ctx.changed();
-            apply_done::<S>(ctx, views, t, p, Arc::new(row.state.view()));
+            views.settled(t, p, Arc::new(row.state.view()));
         }
         row.schedule(t);
         if let Some(next) = row.due {
@@ -125,7 +138,7 @@ fn tick_bucketed_serial<S: Site>(
 
 fn merge_done<S: Site>(
     ctx: &mut Context<'_>,
-    views: &mut SiteViews<S::View>,
+    views: &mut Views<S::View>,
     lists: Vec<Vec<Done<S::View>>>,
 ) {
     let mut iters: Vec<_> = lists.into_iter().map(Vec::into_iter).collect();
@@ -135,7 +148,7 @@ fn merge_done<S: Site>(
     ctx.changed();
     if iters.len() == 1 {
         for (at_ms, pos, view) in iters.pop().expect("len == 1") {
-            apply_done::<S>(ctx, views, at_ms, pos, view);
+            views.settled(at_ms, pos, view);
         }
         return;
     }
@@ -156,25 +169,6 @@ fn merge_done<S: Site>(
             heap.push(Reverse((next.0, next.1, idx)));
             heads[idx] = Some(next);
         }
-        apply_done::<S>(ctx, views, at_ms, pos, view);
+        views.settled(at_ms, pos, view);
     }
-}
-
-fn apply_done<S: Site>(
-    ctx: &mut Context<'_>,
-    views: &mut SiteViews<S::View>,
-    at_ms: u64,
-    pos: BlockPos,
-    view: Arc<S::View>,
-) {
-    if let Some(slot) = views.get_mut(&pos) {
-        *slot = view;
-    } else {
-        views.insert(pos, view);
-    }
-    ctx.emit(SiteChanged {
-        system: S::ID,
-        pos,
-        at_ms,
-    });
 }

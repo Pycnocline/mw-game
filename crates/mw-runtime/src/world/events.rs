@@ -28,6 +28,7 @@ impl World {
             seq: self.next_seq,
             emitted_at: self.now_ms,
             source: "base:world",
+            type_id: std::any::TypeId::of::<T>(),
             value: Box::new(value),
             read: std::sync::atomic::AtomicBool::new(false),
         });
