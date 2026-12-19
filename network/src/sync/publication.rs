@@ -10,6 +10,16 @@ use mw_wire::{
 use mw_world::{BlockId, Chunk, ChunkPos, NameTable};
 use std::{collections::BTreeMap, sync::Arc};
 
+// 发布时就为长度与内容标签留出空间。标签只覆盖帧，保持既有线格式与缓存基准。
+const HEADER: usize = 4 + 32;
+
+fn envelope(mut encoded: Vec<u8>, tag: [u8; 32]) -> Arc<[u8]> {
+    let len = (encoded.len() - 4) as u32;
+    encoded[..4].copy_from_slice(&len.to_le_bytes());
+    encoded[4..HEADER].copy_from_slice(&tag);
+    encoded.into()
+}
+
 /// 宿主已筛选为当前玩家可见的实体。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Entity {
@@ -42,6 +52,7 @@ pub struct Publication {
     items: Arc<NameTable>,
     tag: [u8; 32],
     full: Arc<[u8]>,
+    unchanged: Arc<[u8]>,
     delta: Option<([u8; 32], Arc<[u8]>)>,
 }
 
@@ -59,13 +70,14 @@ impl Publication {
     ) -> Result<Self> {
         validate_scene(&current, &names, &items)?;
         let full = encode(&current, None, &names, None, &items, None)?;
-        let tag = digest(&SHA256, &full).as_ref().try_into()?;
+        let tag = digest(&SHA256, &full[HEADER..]).as_ref().try_into()?;
         Ok(Self {
             current: Arc::new(current),
             names,
             items,
             tag,
-            full: full.into(),
+            full: envelope(full, tag),
+            unchanged: envelope(vec![0; HEADER], tag),
             delta: None,
         })
     }
@@ -100,7 +112,7 @@ impl Publication {
             Some(&self.items),
         ) {
             if diff.len() < newer.full.len() {
-                newer.delta = Some((self.tag, diff.into()));
+                newer.delta = Some((self.tag, envelope(diff, newer.tag)));
             }
         }
         *self = newer;
@@ -111,23 +123,19 @@ impl Publication {
         self.current.pos
     }
 
-    pub(super) fn reply(&self, tag: [u8; 32]) -> Vec<u8> {
-        let body = if tag == self.tag {
-            &[][..]
+    pub(super) fn reply(&self, tag: [u8; 32]) -> Arc<[u8]> {
+        if tag == self.tag {
+            self.unchanged.clone()
         } else if let Some((_, d)) = self.delta.as_ref().filter(|(base, _)| *base == tag) {
-            d.as_ref()
+            d.clone()
         } else {
-            self.full.as_ref()
-        };
-        let mut out = ((32 + body.len()) as u32).to_le_bytes().to_vec();
-        out.extend(self.tag);
-        out.extend(body);
-        out
+            self.full.clone()
+        }
     }
 
     #[cfg(test)]
     pub(crate) fn reply_for_test(&self, tag: [u8; 32]) -> Vec<u8> {
-        self.reply(tag)
+        self.reply(tag).to_vec()
     }
 }
 
@@ -174,7 +182,7 @@ fn encode(
     items: &NameTable,
     old_items: Option<&NameTable>,
 ) -> Result<Vec<u8>> {
-    let mut out = Vec::new();
+    let mut out = vec![0; HEADER];
     let base_blocks = old_names.map_or(0, |t| t.names().len());
     if old.is_none() || names.names().len() > base_blocks {
         let table = TableUpdate {

@@ -1,6 +1,8 @@
 //! 后台联机工作线程：持有独立 `tokio` 运行时，调度状态机、区块同步与命令队列。
 
 mod ops;
+#[cfg(test)]
+mod resync_tests;
 
 use crate::{RemoteChunkSource, RemoteConfig, SessionEvent, SessionState, WorkerMsg};
 use mw_network::authority::{AuthorityCommand, LiveClient};

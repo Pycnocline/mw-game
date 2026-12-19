@@ -59,3 +59,48 @@ fn delta_omits_unchanged_tables_and_appends_suffix_only() {
         vec![Kind::Table, Kind::ChunkDelta, Kind::Entity]
     );
 }
+
+#[test]
+fn publication_clones_share_the_exact_wire_variant_and_release_old_replies() {
+    let blocks = Arc::new(NameTable::from_names(vec![
+        "base:air".into(),
+        "base:stone".into(),
+    ]));
+    let mut scene = Scene {
+        pos: ChunkPos::new(7, 0, -3),
+        revision: 1,
+        chunk: Chunk::default(),
+        entities: BTreeMap::new(),
+    };
+    let mut current = Publication::new(scene.clone(), blocks).unwrap();
+    let base = current.tag;
+    let original = current.reply([0; 32]);
+    let old = Arc::downgrade(&original);
+    scene.revision += 1;
+    scene.chunk.set(LocalPos::from_index(0), BlockId(1));
+    current.advance(scene).unwrap();
+    // 旧版的最后一次发送结束后，发布端不会保留它。
+    assert_eq!(Arc::strong_count(&original), 1);
+    drop(original);
+    assert!(old.upgrade().is_none());
+
+    let other = current.clone();
+    let tag = current.tag;
+    for requested in [[0; 32], base, tag] {
+        let bytes = current.reply(requested);
+        assert!(Arc::ptr_eq(&bytes, &other.reply(requested)));
+        assert_eq!(
+            u32::from_le_bytes(bytes[..4].try_into().unwrap()) as usize,
+            bytes.len() - 4
+        );
+        assert_eq!(&bytes[4..36], &tag);
+    }
+    let full = current.reply([0; 32]);
+    assert_eq!(digest(&SHA256, &full[36..]).as_ref(), &tag);
+    assert_eq!(current.reply(tag).len(), 36);
+    assert_eq!(
+        frame_kinds(&current.reply(base)),
+        vec![Kind::ChunkDelta, Kind::Entity]
+    );
+    assert!(Arc::ptr_eq(&full, &current.reply([1; 32])));
+}

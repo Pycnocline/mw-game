@@ -131,7 +131,7 @@ pub enum SessionEvent {
         /// 服务端返回的回执。
         receipt: CommandReceipt,
     },
-    /// 权威命令被服务端拒绝。
+    /// 权威命令被拒绝，或回执过期、执行结果无法确认。
     CommandErr {
         /// 幂等操作编号。
         op: OpId,

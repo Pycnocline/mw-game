@@ -41,7 +41,7 @@ fn interleaved_receipts_survive_restarts() {
             Admit::Replay(bytes) => {
                 let (prior, result) = &committed[&(p, id)];
                 assert_eq!(*prior, d);
-                assert_eq!(result, bytes);
+                assert_eq!(result, &bytes.to_bytes());
             }
             Admit::Conflict => assert_ne!(committed[&(p, id)].0, d),
             Admit::Stale { floor } => assert!(id < floor),

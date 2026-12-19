@@ -1,10 +1,16 @@
-use crate::{Digest, OpId, PlayerId, SessionError};
+use crate::ledger::{LedgerConfig, Payload, ReceiptLedger, Table};
+use crate::{Digest, OpId, PlayerId, Receipt, SessionError};
 use std::collections::BTreeMap;
+use std::sync::atomic::{
+    AtomicU64,
+    Ordering::{Acquire, Release},
+};
+use std::sync::{Arc, Weak};
 
 #[derive(Debug, PartialEq, Eq)]
-pub enum Admit<'a> {
+pub enum Admit {
     New,
-    Replay(&'a [u8]),
+    Replay(Receipt),
     InFlight,
     Conflict,
     Stale { floor: OpId },
@@ -13,21 +19,28 @@ pub enum Admit<'a> {
 
 #[derive(Default, Debug)]
 pub(crate) struct History {
-    // Inclusive. It remains possible to retire u64::MAX without wrapping to zero.
-    pub retired: u64,
-    pub done: BTreeMap<OpId, (Digest, Vec<u8>)>,
+    // Inclusive. Shared only with this player's entries of this operation table.
+    pub retired: Arc<AtomicU64>,
+    pub done: BTreeMap<OpId, (Digest, Weak<Payload>)>,
     running: BTreeMap<OpId, Digest>,
 }
 
 impl History {
-    fn floor(&self) -> OpId {
-        OpId(self.retired.saturating_add(1))
+    pub fn prefix(&self) -> u64 {
+        self.retired.load(Acquire)
     }
-    pub fn trim(&mut self, window: usize) {
-        while self.done.len() > window {
-            if let Some((op, _)) = self.done.pop_first() {
-                self.retired = op.0;
-            }
+    fn floor(&self) -> OpId {
+        OpId(self.prefix().saturating_add(1))
+    }
+    // Entries removed by the ledger always form a prefix. No per-slot locks or window scan.
+    fn settle(&mut self) {
+        let prefix = self.prefix();
+        while self
+            .done
+            .first_key_value()
+            .is_some_and(|(op, _)| op.0 <= prefix)
+        {
+            self.done.pop_first();
         }
     }
 }
@@ -36,8 +49,26 @@ impl History {
 /// must have no persistent side effects. Only the retired prefix and receipts persist.
 #[derive(Debug)]
 pub struct OpTable {
-    pub(crate) window: usize,
+    window: usize,
     pub(crate) players: BTreeMap<PlayerId, History>,
+    ledger: Arc<ReceiptLedger>,
+    table: Table,
+}
+
+impl std::fmt::Debug for ReceiptLedger {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("ReceiptLedger")
+    }
+}
+
+impl Drop for OpTable {
+    fn drop(&mut self) {
+        for (&p, h) in &self.players {
+            if !h.done.is_empty() {
+                self.ledger.remove(self.table, p, h.done.keys().copied());
+            }
+        }
+    }
 }
 
 impl Default for OpTable {
@@ -47,10 +78,18 @@ impl Default for OpTable {
 }
 
 impl OpTable {
+    /// 不限字节的独立表，窗口按条数裁剪。
     pub fn new(window: usize) -> Self {
+        Self::with_ledger(window, ReceiptLedger::new(LedgerConfig::unbounded()), 0)
+    }
+
+    /// 接入共享账本。名次小的服务先被淘汰，名次相同的表仍各有独立的操作号空间。
+    pub fn with_ledger(window: usize, ledger: Arc<ReceiptLedger>, rank: u8) -> Self {
         Self {
             window,
             players: BTreeMap::new(),
+            table: ledger.register(rank),
+            ledger,
         }
     }
 
@@ -58,19 +97,30 @@ impl OpTable {
         self.players.get(&p).map_or(OpId(1), History::floor)
     }
 
-    pub fn admit(&mut self, p: PlayerId, op: OpId, d: Digest) -> Admit<'_> {
+    pub fn admit(&mut self, p: PlayerId, op: OpId, d: Digest) -> Admit {
+        let result = self.check(p, op, d);
+        self.ledger.record(&result);
+        result
+    }
+
+    fn check(&mut self, p: PlayerId, op: OpId, d: Digest) -> Admit {
         if op.0 == 0 {
             return Admit::Invalid;
         }
         let h = self.players.entry(p).or_default();
-        if op.0 <= h.retired {
+        if op.0 <= h.prefix() {
             return Admit::Stale { floor: h.floor() };
         }
-        if let Some((old, result)) = h.done.get(&op) {
-            return if *old == d {
-                Admit::Replay(result)
-            } else {
-                Admit::Conflict
+        if let Some((old, slot)) = h.done.get(&op) {
+            // Pin first, then check the prefix, even when another sender still pins this body.
+            return match slot.upgrade() {
+                Some(_) if op.0 <= h.prefix() => Admit::Stale { floor: h.floor() },
+                Some(payload) if *old == d => Admit::Replay(Receipt(payload)),
+                Some(_) => Admit::Conflict,
+                None => {
+                    h.retired.fetch_max(op.0, Release);
+                    Admit::Stale { floor: h.floor() }
+                }
             };
         }
         if let Some(old) = h.running.get(&op) {
@@ -85,21 +135,62 @@ impl OpTable {
     }
 
     pub fn commit(&mut self, p: PlayerId, op: OpId, result: Vec<u8>) -> Result<(), SessionError> {
+        self.commit_payload(p, op, Payload::plain(result))
+    }
+
+    /// 提交带共享回复体的回执。头部归这个玩家，回复体可以被多个玩家的回执共用。
+    pub fn commit_shared(
+        &mut self,
+        p: PlayerId,
+        op: OpId,
+        head: Vec<u8>,
+        body: Arc<[u8]>,
+    ) -> Result<(), SessionError> {
+        self.commit_payload(p, op, Payload::shared(head, body))
+    }
+
+    fn commit_payload(
+        &mut self,
+        p: PlayerId,
+        op: OpId,
+        payload: Payload,
+    ) -> Result<(), SessionError> {
         let h = self.players.get_mut(&p).ok_or(SessionError::NotInFlight)?;
         let d = h.running.remove(&op).ok_or(SessionError::NotInFlight)?;
-        // Out-of-order completions can retire an earlier operation while it runs.
-        if op.0 > h.retired {
-            h.done.insert(op, (d, result));
-            h.trim(self.window);
-        }
+        self.cache(p, op, d, Arc::new(payload));
         Ok(())
+    }
+
+    pub(crate) fn cache(&mut self, p: PlayerId, op: OpId, d: Digest, payload: Arc<Payload>) {
+        let h = self.players.get_mut(&p).expect("known player");
+        h.settle();
+        if op.0 <= h.prefix() {
+            return;
+        }
+        let replace = if h.done.len() >= self.window {
+            let oldest = h.done.first_key_value().map_or(op, |(&n, _)| n);
+            if op <= oldest {
+                h.retired.fetch_max(op.0, Release);
+                return;
+            }
+            Some(oldest)
+        } else {
+            None
+        };
+        let slot = Arc::downgrade(&payload);
+        self.ledger
+            .insert(self.table, p, op, payload, &h.retired, replace);
+        if op.0 > h.prefix() {
+            h.done.insert(op, (d, slot));
+        }
+        h.settle();
     }
 
     /// Use only after rolling back all side effects.
     pub fn abort(&mut self, p: PlayerId, op: OpId) {
         if let Some(h) = self.players.get_mut(&p) {
             h.running.remove(&op);
-            if h.running.is_empty() && h.done.is_empty() && h.retired == 0 {
+            if h.running.is_empty() && h.done.is_empty() && h.prefix() == 0 {
                 self.players.remove(&p);
             }
         }
@@ -111,12 +202,10 @@ impl OpTable {
             return;
         }
         let h = self.players.entry(p).or_default();
-        if h.retired >= up_to.0 {
-            return;
+        if h.retired.fetch_max(up_to.0, Release) < up_to.0 {
+            self.ledger
+                .remove(self.table, p, h.done.range(..=up_to).map(|(&id, _)| id));
         }
-        h.retired = up_to.0;
-        while h.done.first_key_value().is_some_and(|(id, _)| *id <= up_to) {
-            h.done.pop_first();
-        }
+        h.settle();
     }
 }

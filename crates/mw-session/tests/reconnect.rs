@@ -32,7 +32,10 @@ fn ready_only_after_both_gates() {
     assert!(s.ack(P, ID).is_err());
     s.commit(P, ID, vec![1]).unwrap();
     s.resume(P, 1, 0, 2, 0).unwrap();
-    assert_eq!(s.submit(P, ID, H), Ok(Admit::Replay(&[1])));
+    assert_eq!(
+        s.submit(P, ID, H),
+        Ok(Admit::Replay(Receipt::from(&[1][..])))
+    );
 }
 
 #[test]
@@ -113,7 +116,10 @@ fn expiry_preserves_receipts() {
     assert_eq!(s.phase(P), Phase::Closed);
     s.secure_verified(P);
     s.authenticated(P, 2).unwrap();
-    assert_eq!(s.submit(P, ID, H), Ok(Admit::Replay(&[3])));
+    assert_eq!(
+        s.submit(P, ID, H),
+        Ok(Admit::Replay(Receipt::from(&[3][..])))
+    );
 }
 
 #[test]

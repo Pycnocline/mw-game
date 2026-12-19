@@ -33,6 +33,8 @@ pub struct AuthorityConfig {
     pub publish: PublishOptions,
     /// 可选线程预算模式；为 `None` 时保持单线程（适合确定性测试）。
     pub thread_mode: Option<ThreadMode>,
+    /// 回执字节预算，命令服务与场景同步服务共用。
+    pub receipts: mw_session::LedgerConfig,
 }
 
 impl AuthorityConfig {
@@ -45,6 +47,7 @@ impl AuthorityConfig {
             tick_ms: 50,
             publish: PublishOptions::default(),
             thread_mode: None,
+            receipts: mw_session::LedgerConfig::default(),
         }
     }
 }
@@ -55,6 +58,7 @@ pub struct AuthorityService {
     grants: AuthorityGrants,
     publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
     budget: ThreadBudget,
+    ledger: Arc<mw_session::ReceiptLedger>,
 }
 
 impl Drop for AuthorityService {
@@ -70,6 +74,8 @@ impl AuthorityService {
         let positions = cfg.grants.positions();
         ensure!(!positions.is_empty(), "access list is empty");
         let grants = cfg.grants.clone();
+        let ledger = mw_session::ReceiptLedger::new(cfg.receipts);
+        let thread_ledger = Arc::clone(&ledger);
         let publications = Arc::new(RwLock::new(BTreeMap::new()));
         let pubs_for_thread = Arc::clone(&publications);
         let queue = Arc::new(Queue::new(REQUEST_CAPACITY));
@@ -78,7 +84,7 @@ impl AuthorityService {
         std::thread::Builder::new()
             .name("mw-authority".into())
             .spawn(move || {
-                let mut st = match build_state(cfg, positions, pubs_for_thread) {
+                let mut st = match build_state(cfg, positions, pubs_for_thread, thread_ledger) {
                     Ok((st, budget)) => {
                         let _ = ready_tx.send(Ok(budget));
                         st
@@ -98,6 +104,7 @@ impl AuthorityService {
             grants,
             publications,
             budget,
+            ledger,
         }))
     }
 
@@ -162,9 +169,10 @@ impl AuthorityService {
     pub fn sync_service(self: &Arc<Self>) -> SyncService {
         let grants = self.grants.clone();
         let pubs = Arc::clone(&self.publications);
-        SyncService::new(
+        SyncService::with_ledger(
             move |ticket, pos| grants.authorize(ticket, pos),
             move |_, pos| pubs.read().ok()?.get(&pos).map(|p| (**p).clone()),
+            Arc::clone(&self.ledger),
         )
     }
 

@@ -556,4 +556,4 @@ desk.net.btn_title = 返回标题
 desk.net.players_title = 在线玩家（{count}） · r{rev}
 desk.net.players_empty = 暂无在线玩家
 desk.net.player_row = 玩家 #{id}
-desk.net.cmd_err = 操作被服务端拒绝：{error}
+desk.net.cmd_err = 操作提示 · {error}

@@ -12,6 +12,10 @@ pub enum RequestError {
     Rejected,
     /// 双方没有共同的协议版本。
     Incompatible,
+    /// 这个操作号的回执已被服务端淘汰（或下界已越过它）。服务端没有再次执行。
+    /// 只读请求重新取最新状态后换新操作号；**命令请求不得自动换号重发**，
+    /// 必须先重新取权威状态核对效果。
+    ResyncRequired,
 }
 
 impl RequestError {
@@ -28,6 +32,7 @@ impl RequestError {
             Self::Timeout => 2,
             Self::Rejected => 3,
             Self::Incompatible => 4,
+            Self::ResyncRequired => 5,
         }
     }
 
@@ -36,6 +41,7 @@ impl RequestError {
             1 => Self::Busy,
             2 => Self::Timeout,
             4 => Self::Incompatible,
+            5 => Self::ResyncRequired,
             _ => Self::Rejected,
         }
     }
@@ -55,6 +61,7 @@ impl fmt::Display for RequestError {
             Self::Timeout => "request timed out",
             Self::Rejected => "request rejected",
             Self::Incompatible => "protocol version incompatible, upgrade client or server",
+            Self::ResyncRequired => "receipt expired, resynchronize before retrying",
         })
     }
 }
