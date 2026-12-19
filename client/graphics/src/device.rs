@@ -1,3 +1,5 @@
+pub use crate::device_select::supports_mdi;
+use crate::device_select::{pick_mode, OPTIONAL_FEATURES};
 use crate::pipeline::{attachment, DEPTH};
 use wgpu::*;
 
@@ -15,22 +17,10 @@ pub struct GpuReport {
     pub details: Vec<(String, String)>,
 }
 
-/// Chooses a present mode. With sync on that is the automatic synchronised
-/// mode; with it off, Immediate (lowest latency), then Mailbox, then whatever
-/// automatic unsynchronised mode exists.
-fn pick_mode(vsync: bool, supported: &[PresentMode]) -> PresentMode {
-    if vsync {
-        return PresentMode::AutoVsync;
-    }
-    [PresentMode::Immediate, PresentMode::Mailbox]
-        .into_iter()
-        .find(|m| supported.contains(m))
-        .unwrap_or(PresentMode::AutoNoVsync)
-}
-
 pub struct Screen {
     pub gpu: GpuReport,
     pub timer: Option<crate::gpu_timer::GpuTimer>,
+    pub mdi: bool,
     pub device: Device,
     pub queue: Queue,
     pub size: [u32; 2],
@@ -80,7 +70,7 @@ impl Screen {
                 // 方块贴图一块一层放进纹理数组，默认的 256 层不够用，按显卡能给的来要，
                 // 上限 2048；再多的贴图要分页（见 voxel::textures）。
                 let desc = DeviceDescriptor {
-                    required_features: adapter.features() & crate::gpu_timer::FEATURES,
+                    required_features: adapter.features() & OPTIONAL_FEATURES,
                     required_limits: Limits {
                         max_texture_array_layers: adapter
                             .limits()
@@ -173,12 +163,16 @@ impl Screen {
             ],
         };
         let timer = crate::gpu_timer::GpuTimer::new(&device, &queue);
+        let mdi = supports_mdi(info.backend, device.features());
         let mut gpu = gpu;
         gpu.details
             .push(("gpu_timestamps".into(), timer.is_some().to_string()));
+        gpu.details
+            .push(("multi_draw_indirect".into(), mdi.to_string()));
         Ok(Self {
             gpu,
             timer,
+            mdi,
             device,
             queue,
             size,
@@ -245,23 +239,5 @@ impl Screen {
             Err(SurfaceError::Timeout) => Ok(None),
             Err(e) => Err(e.to_string()),
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn unsynchronised_prefers_immediate_then_mailbox() {
-        let all = [
-            PresentMode::Fifo,
-            PresentMode::Mailbox,
-            PresentMode::Immediate,
-        ];
-        assert_eq!(pick_mode(false, &all), PresentMode::Immediate);
-        assert_eq!(pick_mode(false, &all[..2]), PresentMode::Mailbox);
-        assert_eq!(pick_mode(false, &all[..1]), PresentMode::AutoNoVsync);
-        assert_eq!(pick_mode(true, &all), PresentMode::AutoVsync);
     }
 }

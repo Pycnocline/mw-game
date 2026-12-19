@@ -50,6 +50,7 @@ impl VoxelStats {
 }
 
 /// 统计按单区块提交路径下主通道（不透明 + 附加动态模型 + 半透明）的 Draw Call 数。
+#[cfg(test)]
 pub(super) fn count_chunk_draw_calls(parts: impl IntoIterator<Item = (bool, bool, bool)>) -> usize {
     parts
         .into_iter()
@@ -66,7 +67,7 @@ mod tests {
     #[test]
     fn stats_tracks_truncation_draw_calls_and_pages() {
         let visible = 5000;
-        let drawn = super::super::MAX_DRAWN.min(visible);
+        let drawn = super::super::INITIAL_DRAWN_CAP.min(visible);
         let draw_calls =
             count_chunk_draw_calls((0..drawn).map(|i| (true, i % 10 == 0, i % 4 == 0)));
         let stats = VoxelStats::from_counts(visible, drawn, draw_calls, 3, 120_000, 180_000);

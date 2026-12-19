@@ -123,8 +123,13 @@ pub(super) fn create(
 
 impl super::VoxelRenderer {
     /// Picks chunks near the viewer that may cast shadows into view and
-    /// uploads their origins after the camera slots.
-    pub(super) fn select_shadow_casters(&mut self, queue: &Queue, eye: glam::Vec3) {
+    /// uploads their origins into the dedicated growable `shadow_origins` buffer.
+    pub(super) fn select_shadow_casters(
+        &mut self,
+        device: &Device,
+        queue: &Queue,
+        eye: glam::Vec3,
+    ) {
         self.shadow_draw.clear();
         if !self.shadow_on {
             return;
@@ -151,11 +156,14 @@ impl super::VoxelRenderer {
             })
             .collect();
         self.shadow_draw = near.into_iter().map(|n| n.0).collect();
-        if !data.is_empty() {
-            queue.write_buffer(
-                &self.origins,
-                super::MAX_DRAWN as u64 * super::ORIGIN_BYTES,
-                bytemuck::cast_slice(&data),
+        if self
+            .shadow_origins
+            .write_bytes(device, queue, bytemuck::cast_slice(&data))
+        {
+            self.shadow_origin_group = super::gpu_buf::origin_bind_group(
+                device,
+                &self.origin_layout,
+                self.shadow_origins.buffer(),
             );
         }
     }
@@ -182,13 +190,13 @@ impl super::VoxelRenderer {
         pass.set_pipeline(&shadow.pipeline);
         pass.set_bind_group(0, &self.groups[0], &[]);
         pass.set_bind_group(1, &self.groups[1], &[]);
-        pass.set_bind_group(2, &self.groups[2], &[]);
+        pass.set_bind_group(2, &self.shadow_origin_group, &[]);
         let mut bound = None;
         for (i, key) in self.shadow_draw.iter().enumerate() {
             let Some(part) = &self.chunks[key].opaque else {
                 continue;
             };
-            let slot = (super::MAX_DRAWN + i) as u32;
+            let slot = i as u32;
             if bound != Some(part.page) {
                 self.arena.bind(&mut pass, part.page);
                 bound = Some(part.page);

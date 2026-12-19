@@ -34,7 +34,12 @@ impl VoxelRenderer {
             let chunk = GpuChunk {
                 revision: m.revision,
                 opaque: upload_part(&mut self.arena, device, &self.queue, &m.opaque),
-                translucent: upload_part(&mut self.arena, device, &self.queue, &m.translucent),
+                translucent: upload_part(
+                    &mut self.translucent_arena,
+                    device,
+                    &self.queue,
+                    &m.translucent,
+                ),
                 extra,
             };
             self.chunks.insert(m.key, chunk);
@@ -43,8 +48,11 @@ impl VoxelRenderer {
 
     pub fn remove(&mut self, key: [i32; 3]) {
         if let Some(c) = self.chunks.remove(&key) {
-            for s in [c.opaque, c.translucent, c.extra].iter().flatten() {
+            for s in [c.opaque, c.extra].iter().flatten() {
                 self.arena.free(s);
+            }
+            if let Some(s) = &c.translucent {
+                self.translucent_arena.free(s);
             }
         }
     }
@@ -92,7 +100,12 @@ impl VoxelRenderer {
     /// Arena pages, and vertices and indices in use, for diagnostics.
     pub fn arena_stats(&self) -> (usize, u32, u32) {
         let (v, i) = self.arena.used();
-        (self.arena.pages(), v, i)
+        let (tv, ti) = self.translucent_arena.used();
+        (
+            self.arena.pages() + self.translucent_arena.pages(),
+            v + tv,
+            i + ti,
+        )
     }
 
     pub fn chunk_count(&self) -> usize {
@@ -121,8 +134,8 @@ impl VoxelRenderer {
 
     /// 返回上一帧的体素渲染统计结果（`draw` 尚未执行时读到的是上一帧数据），并刷新当前实时 `Arena` 页数与占用。
     pub fn voxel_stats(&self) -> VoxelStats {
-        let (v, i) = self.arena.used();
-        self.last_stats.with_arena(self.arena.pages(), v, i)
+        let (pages, v, i) = self.arena_stats();
+        self.last_stats.with_arena(pages, v, i)
     }
 
     /// 检查给定目标区块集合是否均已进入本次绘制队列，或位于视锥之外（可剔除）。

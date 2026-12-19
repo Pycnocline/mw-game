@@ -1,8 +1,14 @@
 //! Chunk-mesh drawing: upload by revision, frustum culling, sky and fog.
 //! The caller owns the render pass; this type only records draws into it.
 mod arena;
+#[doc(hidden)]
+pub mod batch;
+#[cfg(test)]
+mod batch_tests;
 mod chunk_store;
 pub mod compose;
+mod frame;
+mod gpu_buf;
 pub mod pack;
 pub mod pack_load;
 #[cfg(test)]
@@ -16,21 +22,22 @@ pub mod textures;
 pub use stats::VoxelStats;
 
 use arena::{Arena, Slice};
-use glam::{Mat4, Vec3};
-use mw_scene::voxel::shadow::{shadow_matrix, sun_casts_shadows};
+use batch::{BatchPlan, DrawIndexedIndirectArgs};
+use gpu_buf::GrowBuffer;
 use mw_scene::voxel::sky::SkyState;
-use mw_scene::voxel::Frustum;
 use pack::ShaderPack;
 use std::collections::{HashMap, HashSet};
 use textures::TileSet;
 use wgpu::*;
 
-/// Most chunks drawn per frame; further ones are dropped, farthest first.
-pub const MAX_DRAWN: usize = 4096;
-/// Most chunks drawn into the shadow map per frame.
+/// Initial capacity hint for the growable chunk origins buffer (no longer truncates draws).
+pub const INITIAL_DRAWN_CAP: usize = 4096;
+/// Initial capacity hint and caster limit for the dedicated shadow origins buffer.
 pub const MAX_SHADOW: usize = 1024;
 /// One chunk origin (xyz + pad) per draw in the origins storage buffer.
 const ORIGIN_BYTES: u64 = 16;
+/// Byte size of one indirect indexed draw command.
+const INDIRECT_BYTES: u64 = std::mem::size_of::<DrawIndexedIndirectArgs>() as u64;
 
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
@@ -65,16 +72,26 @@ pub struct VoxelRenderer {
     translucent: RenderPipeline,
     sky: RenderPipeline,
     globals: Buffer,
-    origins: Buffer,
+    origins: GrowBuffer,
+    origin_layout: BindGroupLayout,
+    shadow_origins: GrowBuffer,
+    shadow_origin_group: BindGroup,
+    opaque_indirect: GrowBuffer,
+    translucent_indirect: GrowBuffer,
     groups: [BindGroup; 3],
     chunks: HashMap<[i32; 3], GpuChunk>,
     /// Chunks that currently hold dynamic models.
     dynamic_keys: Vec<[i32; 3]>,
     arena: Arena,
+    /// Independent pool for translucent parts so strict back-to-front order stays batched.
+    translucent_arena: Arena,
     /// Kept for copying chunk meshes into the arena.
     queue: Queue,
     opaque_draw: Vec<[i32; 3]>,
     opaque_draw_set: HashSet<[i32; 3]>,
+    opaque_plan: BatchPlan,
+    translucent_plan: BatchPlan,
+    mdi: bool,
     last_stats: VoxelStats,
     shadow: Option<shadow::Shadow>,
     shadow_draw: Vec<[i32; 3]>,
@@ -95,6 +112,7 @@ impl VoxelRenderer {
         queue: &Queue,
         format: TextureFormat,
         samples: u32,
+        mdi: bool,
         tiles: &TileSet,
         pack: &ShaderPack,
     ) -> Result<Self, String> {
@@ -119,12 +137,39 @@ impl VoxelRenderer {
             other => (other?, pack.clone()),
         };
         let (b, used) = built;
+        let indirect_usage = BufferUsages::INDIRECT | BufferUsages::COPY_DST;
+        let origin_usage = BufferUsages::STORAGE | BufferUsages::COPY_DST;
         Ok(Self {
             opaque: b.opaque,
             translucent: b.translucent,
             sky: b.sky,
             globals: b.globals,
-            origins: b.origins,
+            origins: GrowBuffer::from_existing(
+                b.origins,
+                ORIGIN_BYTES * INITIAL_DRAWN_CAP as u64,
+                "chunk origins",
+                origin_usage,
+            ),
+            origin_layout: b.origin_layout,
+            shadow_origins: GrowBuffer::from_existing(
+                b.shadow_origins,
+                ORIGIN_BYTES * MAX_SHADOW as u64,
+                "shadow chunk origins",
+                origin_usage,
+            ),
+            shadow_origin_group: b.shadow_origin_group,
+            opaque_indirect: GrowBuffer::new(
+                device,
+                "opaque indirect",
+                INDIRECT_BYTES * INITIAL_DRAWN_CAP as u64,
+                indirect_usage,
+            ),
+            translucent_indirect: GrowBuffer::new(
+                device,
+                "translucent indirect",
+                INDIRECT_BYTES * 1024,
+                indirect_usage,
+            ),
             groups: b.groups,
             shadow: b.shadow,
             shadow_draw: vec![],
@@ -132,153 +177,18 @@ impl VoxelRenderer {
             chunks: HashMap::new(),
             dynamic_keys: Vec::new(),
             arena: Arena::default(),
+            translucent_arena: Arena::default(),
             queue: queue.clone(),
             opaque_draw: vec![],
             opaque_draw_set: HashSet::new(),
+            opaque_plan: BatchPlan::default(),
+            translucent_plan: BatchPlan::default(),
+            mdi,
             last_stats: VoxelStats::default(),
             srgb: format.is_srgb(),
             fog: [90., 150.],
             sky_override: None,
             pack_origin: used.origin,
         })
-    }
-
-    /// Writes per-frame uniforms and picks the chunks inside the view.
-    pub fn prepare(
-        &mut self,
-        queue: &Queue,
-        view_proj: Mat4,
-        eye: Vec3,
-        seconds: f32,
-        sky: &SkyState,
-    ) {
-        let sky = self.sky_override.as_ref().unwrap_or(sky);
-        let f = |c: [f32; 3], w: f32| [c[0], c[1], c[2], w];
-        self.shadow_on = self.shadow.is_some() && sun_casts_shadows(sky.sun_dir);
-        let light_vp = if self.shadow_on {
-            shadow_matrix(eye, Vec3::from(sky.sun_dir), shadow::RADIUS, shadow::SIZE)
-        } else {
-            Mat4::IDENTITY
-        };
-        let globals = Globals {
-            view_proj: view_proj.to_cols_array(),
-            inv_view_proj: view_proj.inverse().to_cols_array(),
-            eye_time: eye.extend(seconds).to_array(),
-            sun: f(sky.sun_dir, sky.daylight),
-            fog: f(sky.fog, 0.),
-            range: [self.fog[0], self.fog[1], f32::from(self.srgb), 0.],
-            zenith: f(sky.zenith, 0.),
-            horizon: f(sky.horizon, 0.),
-            light_vp: light_vp.to_cols_array(),
-            shadow: [
-                f32::from(self.shadow_on),
-                1. / shadow::SIZE as f32,
-                shadow::RADIUS,
-                0.,
-            ],
-        };
-        queue.write_buffer(&self.globals, 0, bytemuck::bytes_of(&globals));
-        let frustum = Frustum::from_view_proj(view_proj);
-        let centre =
-            |k: &[i32; 3]| Vec3::new(k[0] as f32, k[1] as f32, k[2] as f32) * 16. + Vec3::splat(8.);
-        let mut seen: Vec<([i32; 3], f32)> = self
-            .chunks
-            .iter()
-            .filter(|(k, _)| {
-                let o = k.map(|v| (v * 16) as f32);
-                frustum.intersects_aabb(o, o.map(|v| v + 16.))
-            })
-            .map(|(k, _)| (*k, centre(k).distance_squared(eye)))
-            .collect();
-        let visible_chunks = seen.len();
-        seen.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
-        seen.truncate(MAX_DRAWN);
-        // A chunk's position in this list is its slot in the origins buffer and
-        // the first instance of its draw; translucent parts walk it backwards.
-        self.opaque_draw = seen.iter().map(|s| s.0).collect();
-        self.opaque_draw_set.clear();
-        self.opaque_draw_set
-            .extend(self.opaque_draw.iter().copied());
-        let draw_calls = stats::count_chunk_draw_calls(self.opaque_draw.iter().map(|k| {
-            let c = &self.chunks[k];
-            (
-                c.opaque.is_some(),
-                c.extra.is_some(),
-                c.translucent.is_some(),
-            )
-        }));
-        let (arena_v, arena_i) = self.arena.used();
-        self.last_stats = VoxelStats::from_counts(
-            visible_chunks,
-            self.opaque_draw.len(),
-            draw_calls,
-            self.arena.pages(),
-            arena_v,
-            arena_i,
-        );
-        let data: Vec<[f32; 4]> = seen
-            .iter()
-            .map(|(key, _)| {
-                let o = key.map(|v| (v * 16) as f32);
-                [o[0], o[1], o[2], 0.]
-            })
-            .collect();
-        if !data.is_empty() {
-            queue.write_buffer(&self.origins, 0, bytemuck::cast_slice(&data));
-        }
-        self.select_shadow_casters(queue, eye);
-    }
-
-    pub fn draw_sky(&self, pass: &mut RenderPass<'_>) {
-        pass.set_pipeline(&self.sky);
-        pass.set_bind_group(0, &self.groups[0], &[]);
-        pass.draw(0..3, 0..1);
-    }
-
-    /// Records opaque chunks front to back, then translucent ones back to front.
-    pub fn draw(&self, pass: &mut RenderPass<'_>) {
-        for translucent in [false, true] {
-            pass.set_pipeline(if translucent {
-                &self.translucent
-            } else {
-                &self.opaque
-            });
-            pass.set_bind_group(0, &self.groups[0], &[]);
-            pass.set_bind_group(1, &self.groups[1], &[]);
-            pass.set_bind_group(2, &self.groups[2], &[]);
-            if let Some(shadow) = &self.shadow {
-                pass.set_bind_group(3, &shadow.group, &[]);
-            }
-            let mut bound = None;
-            let mut record = |slot: usize, key: &[i32; 3]| {
-                let chunk = &self.chunks[key];
-                let parts = if translucent {
-                    [chunk.translucent.as_ref(), None]
-                } else {
-                    [chunk.opaque.as_ref(), chunk.extra.as_ref()]
-                };
-                for part in parts.into_iter().flatten() {
-                    if bound != Some(part.page) {
-                        self.arena.bind(pass, part.page);
-                        bound = Some(part.page);
-                    }
-                    let first = part.first_index;
-                    pass.draw_indexed(
-                        first..first + part.index_count,
-                        part.base_vertex as i32,
-                        slot as u32..slot as u32 + 1,
-                    );
-                }
-            };
-            if translucent {
-                for (slot, key) in self.opaque_draw.iter().enumerate().rev() {
-                    record(slot, key);
-                }
-            } else {
-                for (slot, key) in self.opaque_draw.iter().enumerate() {
-                    record(slot, key);
-                }
-            }
-        }
     }
 }
