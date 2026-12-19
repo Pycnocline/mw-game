@@ -5,6 +5,7 @@ mod codec;
 mod dirfs;
 mod journal;
 mod memory;
+pub mod open;
 mod plan;
 mod registry;
 mod transaction;
@@ -12,6 +13,7 @@ pub mod upgrade;
 pub use dirfs::DirFs;
 pub use journal::recover;
 pub use memory::MemFs;
+pub use open::{open_or_upgrade, OpenError, OpenedSave, SaveLock, LOCK_FILE};
 pub use plan::probe;
 pub use registry::*;
 pub use transaction::migrate;
@@ -52,10 +54,9 @@ pub fn current_targets() -> Targets {
     Targets {
         meta: mw_save::FORMAT_VERSION,
         region: 1,
-        states: ["machines", "power-blocks", "fluid-fields"]
-            .into_iter()
-            .map(|domain| (domain.into(), 1))
-            .collect(),
+        // `machines` / `power-blocks` 首四字节是条目数量，`fluid-fields` 井口存档首八字节是 `now_ms`，
+        // 均不含单字节版本号；校验和仍由探测阶段统一检查，需要按域迁移时由宿主显式填入 `states`。
+        states: BTreeMap::new(),
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -66,6 +67,7 @@ pub enum FileKind {
     Backup,
     Quarantined,
     Journal,
+    Lock,
     Unknown,
 }
 #[derive(Debug, Clone, PartialEq, Eq)]

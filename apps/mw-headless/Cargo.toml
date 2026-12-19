@@ -10,6 +10,7 @@ serde_json.workspace = true
 mw-runtime.workspace = true
 mw-mod-power.workspace = true
 mw-save.workspace = true
+mw-migrate.workspace = true
 mw-world.workspace = true
 # 可选玩法与基准
 mw-mod-automation = { path = "../../crates/mw-mod-automation" }

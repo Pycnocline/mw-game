@@ -24,6 +24,7 @@ mw-power = { path = "../../crates/mw-power" }
 mw-items = { path = "../../crates/mw-items" }
 mw-worldgen = { path = "../../crates/mw-worldgen" }
 mw-save = { path = "../../crates/mw-save" }
+mw-migrate = { path = "../../crates/mw-migrate" }
 mw-fluidfield = { path = "../../crates/mw-fluidfield" }
 mw-player = { path = "../player" }
 mw-stream = { path = "../stream" }

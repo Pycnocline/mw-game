@@ -298,6 +298,7 @@ dependencies = [
  "mw-content",
  "mw-fluidfield",
  "mw-machine",
+ "mw-migrate",
  "mw-mod-automation",
  "mw-mod-chronicle",
  "mw-mod-claims",

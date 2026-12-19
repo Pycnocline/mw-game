@@ -4,10 +4,17 @@
 //! 由种子重新生成。没有存档目录时整个模块不起作用，世界只存在于内存。
 
 use glam::Vec3;
+use mw_migrate::{
+    builtin, current_targets, open_or_upgrade, Options as MigrateOptions, Outcome, SaveLock,
+};
 use mw_runtime::profile::{WorldProfile, RECORD_KEY};
 use mw_save::{ChunkStore, DirStore, SavedSource, WorldMeta};
 use mw_world::{Chunk, ChunkPos, ChunkSource, Registry};
 use mw_worldgen::guarantee::GuaranteePreset;
+use mw_worldgen::specialty::Override;
+use mw_worldgen::versioning::{
+    read_pin, write_pin, GeneratorCatalog, GeneratorPin, DEFAULT_PRESET,
+};
 use mw_worldgen::{
     decode_overrides, encode_overrides, new_world, restore_world, Palette, SpawnPreset, WorldGen,
 };
@@ -22,6 +29,7 @@ type Source = SavedSource<WorldGen, DirStore>;
 pub struct Saving {
     source: Arc<Source>,
     since: f32,
+    _lock: SaveLock,
 }
 
 /// 起局所需：区块来源、玩家脚底位置，以及存档（有存档目录时）。
@@ -42,6 +50,33 @@ fn parse_vec(text: &str) -> Option<Vec3> {
     <[f32; 3]>::try_from(v).ok().map(Vec3::from)
 }
 
+fn generator_catalog(palette: Palette, overrides: Vec<Override>) -> GeneratorCatalog<WorldGen> {
+    let mut catalog = GeneratorCatalog::new();
+    catalog
+        .register(1, move |seed, preset| {
+            if preset != DEFAULT_PRESET {
+                return Err(format!("不支持的世界生成器预设：{preset}"));
+            }
+            Ok(restore_world(seed, palette.clone(), overrides.clone()))
+        })
+        .expect("register v1 generator");
+    catalog
+}
+
+fn validate_world_pin(
+    meta: &WorldMeta,
+    catalog: &GeneratorCatalog<WorldGen>,
+) -> Result<(), String> {
+    let pin = read_pin(&meta.records)?;
+    if !catalog.supports(pin.version) {
+        return Err(format!("不支持的世界生成器版本：{}", pin.version));
+    }
+    if pin.preset != DEFAULT_PRESET {
+        return Err(format!("不支持的世界生成器预设：{}", pin.preset));
+    }
+    Ok(())
+}
+
 /// 新开一局，或在 `dir` 里已有存档时接着玩。
 pub fn open(
     dir: Option<PathBuf>,
@@ -51,8 +86,25 @@ pub fn open(
     profile: WorldProfile,
 ) -> Result<Opened, String> {
     if let Some(d) = dir.as_ref().filter(|d| d.join("world.txt").exists()) {
-        let store = DirStore::open(d, registry).map_err(|e| e.to_string())?;
+        let probe_catalog = generator_catalog(palette.clone(), Vec::new());
+        let opened = open_or_upgrade(
+            d,
+            &builtin(),
+            &current_targets(),
+            &MigrateOptions::default(),
+            |path| DirStore::open(path, registry),
+            |meta| validate_world_pin(meta, &probe_catalog),
+        )
+        .map_err(|e| e.to_string())?;
+        if let Some(report) = &opened.upgrade {
+            if report.outcome == Outcome::Migrated {
+                let backup = report.backup.as_deref().unwrap_or("无");
+                eprintln!("已将存档升级，备份位置：{backup}");
+            }
+        }
+        let store = opened.store;
         let meta = store.meta().clone();
+        let pin = read_pin(&meta.records)?;
         let overrides = meta
             .records
             .get("overrides")
@@ -79,13 +131,13 @@ pub fn open(
             None => WorldProfile::stable(),
         };
         let world_seed = meta.seed;
-        let source = Arc::new(SavedSource::new(
-            restore_world(meta.seed, palette, overrides),
-            store,
-        ));
+        let catalog = generator_catalog(palette, overrides);
+        let gen = catalog.create(&pin, meta.seed)?;
+        let source = Arc::new(SavedSource::new(gen, store));
         let saving = Some(Saving {
             source: source.clone(),
             since: 0.,
+            _lock: opened.lock,
         });
         return Ok(Opened {
             seed: world_seed,
@@ -107,6 +159,8 @@ pub fn open(
     let feet = Vec3::new(s.x as f32 + 0.5, s.y as f32 + 1.0, s.z as f32 + 0.5);
     let saving = match dir {
         Some(d) => {
+            std::fs::create_dir_all(&d).map_err(|e| e.to_string())?;
+            let lock = SaveLock::acquire(&d).map_err(|e| e.to_string())?;
             let mut meta = WorldMeta {
                 seed,
                 spawn: Some([s.x, s.y, s.z]),
@@ -115,6 +169,7 @@ pub fn open(
             meta.records
                 .insert("overrides".into(), encode_overrides(&world.overrides));
             meta.records.insert(RECORD_KEY.into(), profile.encode());
+            write_pin(&mut meta.records, &GeneratorPin::default());
             let store = DirStore::create(d, registry, meta).map_err(|e| e.to_string())?;
             let source = Arc::new(SavedSource::new(world.gen, store));
             return Ok(Opened {
@@ -122,7 +177,11 @@ pub fn open(
                 source: source.clone(),
                 feet,
                 spawn: feet,
-                saving: Some(Saving { source, since: 0. }),
+                saving: Some(Saving {
+                    source,
+                    since: 0.,
+                    _lock: lock,
+                }),
                 profile,
             });
         }

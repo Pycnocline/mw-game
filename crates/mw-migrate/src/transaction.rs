@@ -44,7 +44,10 @@ fn execute(
         if name.starts_with(&format!("{dir}/")) {
             return Err(MigrateError::InvalidBackup);
         }
-        if !matches!(plan::kind(&name), FileKind::Backup | FileKind::Journal) {
+        if !matches!(
+            plan::kind(&name),
+            FileKind::Backup | FileKind::Journal | FileKind::Lock
+        ) {
             let data = fs.read(&name)?;
             snapshot.insert(name, data);
         }

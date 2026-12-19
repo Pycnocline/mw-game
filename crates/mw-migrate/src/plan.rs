@@ -3,6 +3,8 @@ use crate::{
 };
 pub const JOURNAL: &str = "migrate.journal";
 pub const META: &str = "world.txt";
+/// 独占打开存档目录时创建的锁文件名。
+pub const LOCK_FILE: &str = ".mw-lock";
 
 pub fn backup(name: &str) -> bool {
     let Some((v, id)) = name
@@ -29,6 +31,9 @@ pub fn kind(name: &str) -> FileKind {
     }
     if name == JOURNAL {
         return FileKind::Journal;
+    }
+    if name == LOCK_FILE {
+        return FileKind::Lock;
     }
     if name.ends_with(".corrupt") {
         return FileKind::Quarantined;

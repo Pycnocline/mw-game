@@ -49,9 +49,8 @@ fn run() -> Result<(), String> {
     let mut store = opts
         .load
         .as_ref()
-        .map(|p| DirStore::open(p, &registry))
-        .transpose()
-        .map_err(|e| format!("打开存档失败，{e}"))?;
+        .map(|p| open_checked(p, &registry))
+        .transpose()?;
     let seed = store
         .as_ref()
         .map_or_else(|| opts.seed.unwrap_or(1), |s| s.meta().seed as u64);
@@ -153,6 +152,44 @@ fn run() -> Result<(), String> {
         bridge::serve(&world, port)?;
     }
     Ok(())
+}
+
+fn open_checked(path: &std::path::Path, registry: &Registry) -> Result<DirStore, String> {
+    let targets = mw_migrate::current_targets();
+    let fs = mw_migrate::DirFs::new(path);
+    match mw_migrate::needs_upgrade(&fs, &targets) {
+        Ok(false) => {}
+        Ok(true) => {
+            if let Ok(view) = mw_migrate::probe(&fs, &targets) {
+                let has_journal = view
+                    .files
+                    .iter()
+                    .any(|f| f.kind == mw_migrate::FileKind::Journal);
+                let has_old_version = view.files.iter().any(|f| {
+                    let Some(scope) = f.kind.scope() else {
+                        return false;
+                    };
+                    let target = match scope {
+                        mw_migrate::Scope::Meta => Some(targets.meta),
+                        mw_migrate::Scope::Region => Some(targets.region),
+                        mw_migrate::Scope::State(id) => targets.states.get(&id).copied(),
+                    };
+                    matches!((f.version, target), (Some(v), Some(t)) if v < t)
+                });
+                if has_journal || has_old_version {
+                    return Err("存档格式需要升级或恢复，请先执行迁移再加载".into());
+                }
+            }
+        }
+        Err(refusal) => return Err(format!("存档无法打开：{refusal:?}")),
+    }
+    let store = DirStore::open(path, registry).map_err(|e| format!("打开存档失败，{e}"))?;
+    let pin = mw_worldgen::versioning::read_pin(&store.meta().records)
+        .map_err(|e| format!("存档生成器版本无效，{e}"))?;
+    if !matches!(pin.version, 1 | 2) {
+        return Err(format!("不支持的世界生成器版本：{}", pin.version));
+    }
+    Ok(store)
 }
 
 fn deliver(world: &mut World, opts: &Options, error: &mut Option<String>) {

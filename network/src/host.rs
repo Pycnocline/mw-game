@@ -153,9 +153,34 @@ fn entities(snapshot: DropsSnapshot) -> Result<BTreeMap<ChunkPos, BTreeMap<u64, 
     Ok(entities)
 }
 
+fn validate_save_metadata(dir: &Path, meta: &WorldMeta) -> Result<()> {
+    ensure!(
+        !dir.join("migrate.journal").try_exists()?,
+        "save has pending migration journal"
+    );
+    if let Some(raw) = meta.records.get("generator.version") {
+        let version: u32 = raw
+            .parse()
+            .with_context(|| format!("invalid generator.version record: {raw}"))?;
+        ensure!(version > 0, "generator.version must be greater than 0");
+        ensure!(
+            matches!(version, 1 | 2),
+            "unsupported generator.version: {version}"
+        );
+    }
+    if let Some(preset) = meta.records.get("generator.preset") {
+        ensure!(
+            !preset.trim().is_empty(),
+            "generator.preset must not be blank"
+        );
+    }
+    Ok(())
+}
+
 pub(super) fn service(dir: &Path, file: &Path) -> Result<SyncService> {
     let (revision, grants) = access(file)?;
     let meta = WorldMeta::from_text(&fs::read_to_string(dir.join("world.txt"))?)?;
+    validate_save_metadata(dir, &meta)?;
     let blocks = registry(meta.names.names().iter().map(String::as_str))?;
     let store = DirStore::open(dir, &blocks)?;
     ensure!(store.meta() == &meta, "world changed during publication");
@@ -188,4 +213,40 @@ pub(super) fn service(dir: &Path, file: &Path) -> Result<SyncService> {
         },
         move |_, pos| publications.get(&pos).cloned(),
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::validate_save_metadata;
+    use mw_save::WorldMeta;
+    use std::fs;
+
+    #[test]
+    fn validates_generator_pin_and_rejects_pending_journal() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(validate_save_metadata(dir.path(), &WorldMeta::default()).is_ok());
+
+        for valid in ["1", "2"] {
+            let meta = WorldMeta {
+                records: [("generator.version".into(), valid.into())].into(),
+                ..WorldMeta::default()
+            };
+            assert!(validate_save_metadata(dir.path(), &meta).is_ok());
+        }
+        for invalid in ["0", "3", "abc", ""] {
+            let meta = WorldMeta {
+                records: [("generator.version".into(), invalid.into())].into(),
+                ..WorldMeta::default()
+            };
+            assert!(validate_save_metadata(dir.path(), &meta).is_err());
+        }
+        let blank_preset = WorldMeta {
+            records: [("generator.preset".into(), "   ".into())].into(),
+            ..WorldMeta::default()
+        };
+        assert!(validate_save_metadata(dir.path(), &blank_preset).is_err());
+
+        fs::write(dir.path().join("migrate.journal"), b"pending").unwrap();
+        assert!(validate_save_metadata(dir.path(), &WorldMeta::default()).is_err());
+    }
 }

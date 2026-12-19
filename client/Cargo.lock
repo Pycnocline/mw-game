@@ -1304,6 +1304,7 @@ dependencies = [
  "mw-items",
  "mw-logistics",
  "mw-machine",
+ "mw-migrate",
  "mw-mod-diet",
  "mw-mod-drops",
  "mw-mod-fluidfield",
