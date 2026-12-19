@@ -4,7 +4,7 @@
 
 ## 必须
 
-内容对外使用 `命名空间:路径`。现阶段严格对齐[登记册校验](../../crates/mw-content/src/catalog/check.rs)，整串匹配 `base:[a-z][a-z0-9]*(_[a-z0-9]+)*` 或 `material:[a-z]+`。同一标识只有一个登记方。冻结时先跨类别查重，再在每个种类内按名称字节升序分配从 0 起的 `u32` 句柄。重复时报告两种类别与来源。当前[注册表](../../crates/mw-runtime/src/registry.rs)的 `DuplicateId` 只含标识和两处种类，调用方须保留来源才能定位到具体声明。
+内容对外使用 `命名空间:路径`。现阶段严格对齐[登记册校验](../../crates/mw-content/src/catalog/check.rs)，整串匹配 `base:[a-z][a-z0-9]*(_[a-z0-9]+)*` 或 `material:[a-z]+`。同一标识只有一个登记方。冻结时先跨类别查重，再在每个种类内按名称字节升序分配从 0 起的 `u32` 句柄。重复时报告两种类别与来源。当前[注册表](../../crates/mw-runtime/src/registry/mod.rs)的 `DuplicateId` 只含标识和两处种类，调用方须保留来源才能定位到具体声明。
 
 ## 禁止
 

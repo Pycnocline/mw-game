@@ -6,6 +6,8 @@
 #![warn(missing_docs)]
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
+mod manifest;
+pub use manifest::MANIFEST;
 mod codec;
 use mw_combat::{
     can_spawn_hostile, elite_roll, judge, pick_affixes, Elite, Fighter, MobTable, Target, Turret,

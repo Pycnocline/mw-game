@@ -125,7 +125,7 @@ fn mid_save_failure_and_meta_failure_preserve_committed_generation_and_retry_use
     let gen1_a = store.data["base-a"].clone();
     let gen1_b = store.data["base-b"].clone();
     let gen1_meta = store.data["runtime-meta"].clone();
-    assert_eq!(meta_version(&gen1_meta), 2);
+    assert_eq!(meta_version(&gen1_meta), 3);
 
     // 在第二代写第二个域时失败：已提交的第一代完全不受影响。
     add(&mut w, "base:a", 3, 1, 100);
@@ -248,7 +248,7 @@ fn legacy_v1_meta_loads_and_upgrades_to_v2_on_save() {
 
     store.writes.clear();
     trimmed.save(&mut store).unwrap();
-    assert_eq!(meta_version(&store.data["runtime-meta"]), 2);
+    assert_eq!(meta_version(&store.data["runtime-meta"]), 3);
     assert_eq!(store.writes, vec!["base-a_alt", "runtime-meta"]);
 
     let mut full = pair_world();

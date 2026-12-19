@@ -3,13 +3,14 @@
 mod events;
 mod exec;
 mod names;
+mod packs;
 mod steady;
 
 pub use steady::{SteadyContext, SteadySpan};
 
 use crate::command::{CommandError, CommandLog, Lookup, RawCmd, Receipt};
 use crate::context::{Event, Views};
-use crate::module::{BuildError, Builder, WorldConfig};
+use crate::module::{BuildError, Builder, PackPlan, SavedPacks, WorldConfig};
 use crate::persist::{load_world, save_world, LoadReport, SaveError};
 use crate::registry::{Handle, NameTable, Registry};
 use crate::schedule::{self, Batch};
@@ -63,6 +64,8 @@ pub struct World {
     /// 最近一次读档的持久名称表，含本次未装配的条目。保存时只追加不重排。
     pub(crate) persisted_tables: BTreeMap<String, NameTable>,
     pub(crate) kept_domains: BTreeMap<String, (u64, Option<u64>)>,
+    pub(crate) pack_plan: Option<PackPlan>,
+    pub(crate) saved_packs: SavedPacks,
     pub(crate) pool: Option<Arc<rayon::ThreadPool>>,
     #[cfg(feature = "telemetry")]
     pub(crate) telemetry: Option<mw_telemetry::Telemetry>,
@@ -106,6 +109,8 @@ impl World {
             commands: CommandLog::default(),
             persisted_tables: BTreeMap::new(),
             kept_domains: BTreeMap::new(),
+            pack_plan: None,
+            saved_packs: SavedPacks::default(),
             pool,
             #[cfg(feature = "telemetry")]
             telemetry: None,

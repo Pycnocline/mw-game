@@ -1,5 +1,9 @@
 //! 在冻结时按名称分配句柄。存档保留自己的名称表和编号，跨表必须按名称转换。
 
+mod name_table;
+pub use name_table::NameTable;
+
+use crate::PackPlan;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 在当前世界和当前种类内有效的稠密编号。
@@ -13,6 +17,8 @@ pub enum RegistryError {
     InvalidId(String),
     /// 种类必须是小写字母开头的标识词。
     InvalidKind(String),
+    /// 声明的自定义命名空间不符合 `[a-z][a-z0-9_]*`。
+    InvalidNamespace(String),
     /// 一个名称只能有一处定义，即使分属不同种类。
     DuplicateId {
         /// 冲突的完整名称。
@@ -26,7 +32,7 @@ pub enum RegistryError {
     TooManyIds,
 }
 
-fn valid_word(key: &str) -> bool {
+pub(super) fn valid_word(key: &str) -> bool {
     key.starts_with(|c: char| c.is_ascii_lowercase())
         && key.split('_').all(|part| {
             !part.is_empty()
@@ -36,91 +42,34 @@ fn valid_word(key: &str) -> bool {
         })
 }
 
-/// 沿用内容登记册的规则。材料路径只用小写字母，基础路径还允许数字和分隔词的下划线。
+pub(super) fn valid_ns(ns: &str) -> bool {
+    let b = ns.as_bytes();
+    b.first().is_some_and(u8::is_ascii_lowercase)
+        && b[1..]
+            .iter()
+            .all(|&c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'_')
+}
+
+/// 沿用内容登记册的规则，仅放行内建的 `base:` 与 `material:` 命名空间。
 pub fn valid_id(id: &str) -> bool {
+    valid_id_with_namespaces(id, &[])
+}
+
+/// 校验内容标识，除内建 `base:` 与 `material:` 外额外放行 `extra_ns` 中的合法命名空间。
+pub fn valid_id_with_namespaces(id: &str, extra_ns: &[&str]) -> bool {
     match id.split_once(':') {
         Some(("material", key)) => !key.is_empty() && key.bytes().all(|b| b.is_ascii_lowercase()),
         Some(("base", key)) => valid_word(key),
-        _ => false,
+        Some((ns, key)) => valid_ns(ns) && extra_ns.contains(&ns) && valid_word(key),
+        None => false,
     }
 }
 
-/// 按原始编号排列的名称及反查索引。旧表可以保留本次未启用的名称。
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct NameTable {
-    names: Vec<String>,
-    by_name: BTreeMap<String, Handle>,
-}
-
-impl NameTable {
-    /// 按存档或方块注册表的原始编号顺序导入完整名称，保留编号零。
-    pub fn from_names(names: Vec<String>) -> Result<Self, RegistryError> {
-        let mut table = Self::default();
-        for name in names {
-            if !valid_id(&name) {
-                return Err(RegistryError::InvalidId(name));
-            }
-            if table.by_name.contains_key(&name) {
-                return Err(RegistryError::DuplicateId {
-                    id: name,
-                    kinds: ("name_table".into(), "name_table".into()),
-                });
-            }
-            table.push(name)?;
-        }
-        Ok(table)
-    }
-
-    /// 按物品编号顺序导入物品键。已有完整名称原样使用，短键补基础命名空间。
-    /// 组合多个注册表时，同一内容只选择一个种类登记，其余表通过名称转换编号。
-    pub fn from_item_keys<'a>(
-        keys: impl IntoIterator<Item = &'a str>,
-    ) -> Result<Self, RegistryError> {
-        let names = keys.into_iter().map(|key| {
-            if key.contains(':') {
-                key.to_owned()
-            } else {
-                format!("base:{key}")
-            }
-        });
-        Self::from_names(names.collect())
-    }
-
-    fn push(&mut self, name: String) -> Result<(), RegistryError> {
-        let id = u32::try_from(self.names.len()).map_err(|_| RegistryError::TooManyIds)?;
-        self.by_name.insert(name.clone(), Handle(id));
-        self.names.push(name);
-        Ok(())
-    }
-
-    /// 按原编号排列的名称列表，可直接交给存档编码器。
-    pub fn names(&self) -> &[String] {
-        &self.names
-    }
-
-    /// 编号对应的稳定名称。越界编号没有名称。
-    pub fn name(&self, handle: Handle) -> Option<&str> {
-        self.names.get(handle.0 as usize).map(String::as_str)
-    }
-
-    /// 名称对应的本表编号。
-    pub fn handle(&self, id: &str) -> Option<Handle> {
-        self.by_name.get(id).copied()
-    }
-
-    /// 按本表编号生成到目标表的映射，目标缺少的名称映为 `None`，避免误用零号条目。
-    pub fn remap_to(&self, target: &Self) -> Vec<Option<Handle>> {
-        self.names.iter().map(|id| target.handle(id)).collect()
-    }
-
-    /// 把新名称追加到存档表尾部。旧编号和暂时停用的条目保持原样。
-    pub fn extend_from(&mut self, current: &Self) -> Result<(), RegistryError> {
-        for id in &current.names {
-            if !self.by_name.contains_key(id) {
-                self.push(id.clone())?;
-            }
-        }
-        Ok(())
+pub(super) fn valid_persisted_id(id: &str) -> bool {
+    match id.split_once(':') {
+        Some(("material", key)) => !key.is_empty() && key.bytes().all(|b| b.is_ascii_lowercase()),
+        Some((ns, key)) => valid_ns(ns) && valid_word(key),
+        None => false,
     }
 }
 
@@ -128,17 +77,49 @@ impl NameTable {
 #[derive(Default)]
 pub struct RegistryBuilder {
     kinds: BTreeSet<String>,
+    allowed_ns: BTreeSet<String>,
     entries: Vec<(String, String)>,
     shard_entries: Vec<(String, String)>,
 }
 
 impl RegistryBuilder {
+    /// 声明允许登记的玩法包自定义命名空间，重复声明无副作用。
+    pub fn allow_namespace(&mut self, ns: &str) -> Result<(), RegistryError> {
+        if !valid_ns(ns) {
+            return Err(RegistryError::InvalidNamespace(ns.to_owned()));
+        }
+        self.allowed_ns.insert(ns.to_owned());
+        Ok(())
+    }
+
+    /// 一次性登记玩法包装配计划中全部包声明的命名空间。
+    pub fn allow_plan(&mut self, plan: &PackPlan) -> Result<(), RegistryError> {
+        for pack in &plan.ordered {
+            for &ns in pack.namespaces {
+                self.allow_namespace(ns)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// 判断标识是否满足内建或当前已声明的命名空间规则。
+    pub(crate) fn allows_id(&self, id: &str) -> bool {
+        match id.split_once(':') {
+            Some(("material", key)) => {
+                !key.is_empty() && key.bytes().all(|b| b.is_ascii_lowercase())
+            }
+            Some(("base", key)) => valid_word(key),
+            Some((ns, key)) => self.allowed_ns.contains(ns) && valid_word(key),
+            None => false,
+        }
+    }
+
     /// 声明模块可处理的种类，重复声明无副作用，非法种类在冻结时报告。
     pub fn kind(&mut self, kind: &str) {
         self.kinds.insert(kind.to_owned());
     }
 
-    /// 提交一批名称。非法名称会拒绝整批，重复定义和未认领条目在冻结时统一检查。
+    /// 提交一批名称。非法名称或未声明的自定义命名空间会拒绝整批。
     pub fn ids(
         &mut self,
         kind: &str,
@@ -149,7 +130,7 @@ impl RegistryBuilder {
         }
         let before = self.entries.len();
         for id in ids {
-            if !valid_id(&id) {
+            if !self.allows_id(&id) {
                 self.entries.truncate(before);
                 return Err(RegistryError::InvalidId(id));
             }
@@ -164,21 +145,26 @@ impl RegistryBuilder {
         if !valid_word(kind) {
             return Err(RegistryError::InvalidKind(kind.to_owned()));
         }
-        if !valid_id(id) {
+        if !self.allows_id(id) {
             return Err(RegistryError::InvalidId(id.to_owned()));
         }
         self.shard_entries.push((id.to_owned(), kind.to_owned()));
         Ok(())
     }
 
-    /// 按名称、种类排序，检查全局唯一性，在每个种类内从零编号。
+    /// 按名称、种类排序，检查命名空间与全局唯一性，在每个种类内从零编号。
     pub fn freeze(mut self) -> Result<Registry, RegistryError> {
         let mut tables = BTreeMap::new();
-        for kind in self.kinds {
-            if !valid_word(&kind) {
-                return Err(RegistryError::InvalidKind(kind));
+        for kind in &self.kinds {
+            if !valid_word(kind) {
+                return Err(RegistryError::InvalidKind(kind.clone()));
             }
-            tables.insert(kind, NameTable::default());
+            tables.insert(kind.clone(), NameTable::default());
+        }
+        for (id, _) in self.entries.iter().chain(&self.shard_entries) {
+            if !self.allows_id(id) {
+                return Err(RegistryError::InvalidId(id.clone()));
+            }
         }
         self.shard_entries.sort_unstable();
         for pair in self.shard_entries.windows(2) {

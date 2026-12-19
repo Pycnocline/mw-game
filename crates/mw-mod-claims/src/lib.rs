@@ -8,6 +8,8 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod manifest;
+pub use manifest::MANIFEST;
 mod home;
 pub use home::{parse_legacy_home, sync_local_home, LOCAL_PLAYER};
 use mw_claims::{Col, HomeEvent, Homes, PlayerId, Registry, Tier, HOME_WARMUP_MS};

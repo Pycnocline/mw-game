@@ -62,3 +62,14 @@ impl Module for GearModule {
         b.system(mw_runtime::sites::Sites::<rack::Rack>::new(b.seed()))
     }
 }
+
+/// 玩法包静态清单，供依赖解析与离线冲突检查使用。
+pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
+    id: "gear",
+    version: mw_runtime::SemVer::new(0, 2, 0),
+    engine_min: mw_runtime::SemVer::new(0, 2, 0),
+    deps: &[],
+    conflicts: &[],
+    namespaces: &["gear"],
+    domains: &[GEAR_ID, RACK_ID],
+};

@@ -2,6 +2,7 @@
 
 use super::SaveError;
 use crate::command::CommandLog;
+use crate::module::SavedPacks;
 use crate::registry::NameTable;
 use crate::system::Node;
 use crate::world::World;
@@ -11,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(super) const META_DOMAIN: &str = "runtime-meta";
 /// 读不出的运行时元数据被隔离到这里，留给人工或迁移工具检查。
 pub(super) const QUARANTINE_DOMAIN: &str = "runtime-meta_corrupt";
-const META_VERSION: u32 = 2;
+const META_VERSION: u32 = 3;
 
 pub(super) struct CommitNode {
     pub revision: u64,
@@ -35,6 +36,7 @@ pub(super) struct MetaSnapshot {
     pub commands: CommandLog,
     pub known_domains: BTreeSet<String>,
     pub nodes: BTreeMap<String, NodeMeta>,
+    pub saved_packs: SavedPacks,
 }
 
 pub(super) fn encode_domain(node: &Node, slots: &crate::NameRemap) -> Vec<u8> {
@@ -76,6 +78,7 @@ pub(super) fn encode_meta(
         };
         w.u8(meta.slot).u64(meta.checksum);
     }
+    world.saved_packs_for_save().encode(&mut w);
     w.finish()
 }
 
@@ -103,8 +106,12 @@ pub(super) fn decode_meta(bytes: &[u8]) -> Result<MetaSnapshot, SaveError> {
         for _ in 0..name_count {
             names.push(r.str().map_err(SaveError::Format)?.to_owned());
         }
-        let table = NameTable::from_names(names)
-            .map_err(|e| SaveError::Format(format!("名称表 {kind} 无效，{e:?}")))?;
+        let table = if version >= 3 {
+            NameTable::from_persisted(names)
+        } else {
+            NameTable::from_names(names)
+        }
+        .map_err(|e| SaveError::Format(format!("名称表 {kind} 无效，{e:?}")))?;
         if tables.insert(kind.clone(), table).is_some() {
             return Err(SaveError::Format(format!("名称表种类重复：{kind}")));
         }
@@ -155,6 +162,11 @@ pub(super) fn decode_meta(bytes: &[u8]) -> Result<MetaSnapshot, SaveError> {
             return Err(SaveError::Format(format!("系统调度记录重复：{name}")));
         }
     }
+    let saved_packs = if version >= 3 {
+        SavedPacks::decode(&mut r).map_err(SaveError::Format)?
+    } else {
+        SavedPacks::default()
+    };
     if !r.is_empty() {
         return Err(SaveError::Format("运行时元数据末尾有多余字节".into()));
     }
@@ -166,5 +178,6 @@ pub(super) fn decode_meta(bytes: &[u8]) -> Result<MetaSnapshot, SaveError> {
         commands,
         known_domains,
         nodes,
+        saved_packs,
     })
 }

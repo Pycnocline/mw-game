@@ -30,6 +30,7 @@ jobs:
           case "$GITHUB_EVENT_NAME" in
             pull_request|push)
               python3 -B -m unittest discover -s tools
+              python3 -B tools/check_packs.py
               python3 -B tools/check_structure.py
               python3 -B tools/check_doc_links.py
               ;;

@@ -3,7 +3,7 @@ mod manifest;
 pub use manifest::*;
 
 use crate::system::Node;
-use crate::{valid_id, RegistryBuilder, RegistryError, System, Wake, World};
+use crate::{RegistryBuilder, RegistryError, System, Wake, World};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -86,6 +86,7 @@ pub struct ModuleSet {
     modules: Vec<Box<dyn Module>>,
     disabled: BTreeSet<String>,
     pool: Option<Arc<rayon::ThreadPool>>,
+    pack_plan: Option<PackPlan>,
 }
 impl ModuleSet {
     /// 在新命令落账前核对多个系统的已提交快照，重复交付仍直接返回原回执。
@@ -112,6 +113,11 @@ impl ModuleSet {
         self.pool = Some(pool);
         self
     }
+    /// 绑定已校验的玩法包装配计划：自动放行其命名空间，并在存档/读档时跟踪包版本。
+    pub fn with_pack_plan(&mut self, plan: PackPlan) -> &mut Self {
+        self.pack_plan = Some(plan);
+        self
+    }
     /// 使用固定排序装配独立世界。反复调用不会共享世界状态。
     pub fn build(&self, cfg: WorldConfig) -> Result<World, BuildError> {
         if cfg.threads == 0
@@ -124,10 +130,14 @@ impl ModuleSet {
         {
             return Err(BuildError::InvalidConfig);
         }
+        let mut registry = RegistryBuilder::default();
+        if let Some(plan) = &self.pack_plan {
+            registry.allow_plan(plan)?;
+        }
         let mut pending = BTreeMap::new();
         for m in &self.modules {
             let id = m.id();
-            if !valid_id(id) || m.version() == 0 {
+            if !registry.allows_id(id) || m.version() == 0 {
                 return Err(BuildError::Invalid(id.into()));
             }
             if self.disabled.contains(id) {
@@ -147,7 +157,7 @@ impl ModuleSet {
         let mut b = Builder {
             cfg,
             nodes: BTreeMap::new(),
-            registry: RegistryBuilder::default(),
+            registry,
             migrations: mw_migrate::Registry::new(),
             modules: BTreeMap::new(),
         };
@@ -169,6 +179,7 @@ impl ModuleSet {
         let mut world = World::new(b, self.pool.clone())?;
         world.joints.clone_from(&self.joints);
         world.guards.clone_from(&self.guards);
+        world.pack_plan.clone_from(&self.pack_plan);
         Ok(world)
     }
 }
@@ -194,7 +205,7 @@ impl Builder {
     /// 登记一个有状态、可独立存读的系统。
     pub fn system<S: System>(&mut self, s: S) -> Result<(), BuildError> {
         let name = s.name();
-        if !valid_id(name) || s.version() == 0 {
+        if !self.registry.allows_id(name) || s.version() == 0 {
             return Err(BuildError::Invalid(name.into()));
         }
         if self.nodes.contains_key(name) {

@@ -1,13 +1,14 @@
-//! 世界与系统状态持久化。各系统独立编解码并通过版本迁移升级，未启用模块域原样保留。
+//! 世界与系统状态持久化。各系统独立编解码并通过版本迁移升级，未启用模块域与休眠玩法包原样保留。
 
 mod codec;
+mod restore;
 mod slots;
 
-use crate::system::Node;
+use crate::module::{MissingPackPolicy, PackError, PackPlan};
 use crate::world::World;
 use codec::{decode_meta, encode_domain, encode_meta, CommitNode};
-use mw_migrate::{Context as MigrateCtx, Payload, Registry as Migrations, Scope};
-use mw_save::{Reader, StateStore};
+use mw_save::StateStore;
+use restore::restore_domain;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 存取世界状态失败的原因。
@@ -45,6 +46,8 @@ pub enum SaveError {
         /// 失败原因。
         reason: String,
     },
+    /// 存档中的玩法包记录与当前装配计划不兼容或缺少必需包。
+    Pack(PackError),
 }
 
 impl From<mw_save::SaveError> for SaveError {
@@ -58,71 +61,8 @@ impl From<mw_save::SaveError> for SaveError {
 pub struct LoadReport {
     /// 存档中存在但本次未启用的模块域，磁盘字节保持原样。
     pub kept_domains: Vec<String>,
-}
-
-fn restore_domain(
-    node: &Node,
-    raw: &[u8],
-    migrations: &Migrations,
-    remap: &crate::NameRemap,
-) -> Result<Box<dyn crate::system::Erased>, SaveError> {
-    let mut r = Reader::new(raw);
-    let found = r.u32().map_err(|e| SaveError::Restore {
-        domain: node.name.into(),
-        reason: e,
-    })?;
-    let payload = r
-        .bytes()
-        .map_err(|e| SaveError::Restore {
-            domain: node.name.into(),
-            reason: e,
-        })?
-        .to_vec();
-    if !r.is_empty() {
-        return Err(SaveError::Restore {
-            domain: node.name.into(),
-            reason: "域数据末尾有多余字节".into(),
-        });
-    }
-    if found > node.version {
-        return Err(SaveError::FutureVersion {
-            domain: node.name.into(),
-            found,
-            current: node.version,
-        });
-    }
-    let mut data = payload;
-    if found < node.version {
-        let steps = migrations
-            .plan(&Scope::State(node.name.to_owned()), found, node.version)
-            .map_err(|e| SaveError::Migration {
-                domain: node.name.into(),
-                reason: format!("{e:?}"),
-            })?;
-        let cx = MigrateCtx { meta_text: "" };
-        let mut cur = Payload::State(data);
-        for step in steps {
-            cur = step.apply(cur, &cx).map_err(|e| SaveError::Migration {
-                domain: node.name.into(),
-                reason: format!("{e:?}"),
-            })?;
-        }
-        data = match cur {
-            Payload::State(bytes) => bytes,
-            _ => {
-                return Err(SaveError::Migration {
-                    domain: node.name.into(),
-                    reason: "迁移结果不是状态负载".into(),
-                })
-            }
-        };
-    }
-    node.system
-        .restore_mapped(node.version, &data, remap)
-        .map_err(|reason| SaveError::Restore {
-            domain: node.name.into(),
-            reason,
-        })
+    /// 存档中记录但本次未装配的休眠玩法包标识（升序）。
+    pub dormant_packs: Vec<String>,
 }
 
 pub(crate) fn save_world(world: &World, store: &mut dyn StateStore) -> Result<(), SaveError> {
@@ -189,10 +129,36 @@ pub(crate) fn load_world(
     world: &mut World,
     store: &mut dyn StateStore,
 ) -> Result<LoadReport, SaveError> {
+    let plan = world.pack_plan.clone();
+    load_world_inner(world, store, plan.as_ref(), MissingPackPolicy::KeepDormant)
+}
+
+pub(crate) fn load_world_with_policy(
+    world: &mut World,
+    store: &mut dyn StateStore,
+    plan: &PackPlan,
+    policy: MissingPackPolicy,
+) -> Result<LoadReport, SaveError> {
+    load_world_inner(world, store, Some(plan), policy)
+}
+
+fn load_world_inner(
+    world: &mut World,
+    store: &mut dyn StateStore,
+    plan: Option<&PackPlan>,
+    policy: MissingPackPolicy,
+) -> Result<LoadReport, SaveError> {
     let Some(meta_bytes) = store.read_state(codec::META_DOMAIN)? else {
         return Ok(LoadReport::default());
     };
     let meta = decode_meta(&meta_bytes)?;
+    let dormant_packs = match plan {
+        Some(active_plan) => meta
+            .saved_packs
+            .verify_against(active_plan, policy)
+            .map_err(SaveError::Pack)?,
+        None => Vec::new(),
+    };
     let remap = crate::NameRemap::build(&meta.tables, &world.registry);
 
     let mut active = BTreeSet::new();
@@ -247,6 +213,13 @@ pub(crate) fn load_world(
     world.commands = meta.commands;
     world.kept_domains = kept_map;
     world.persisted_tables = meta.tables;
+    world.saved_packs = match plan {
+        Some(active_plan) => {
+            world.pack_plan = Some(active_plan.clone());
+            meta.saved_packs.merge_with_plan(active_plan)
+        }
+        None => meta.saved_packs,
+    };
     world.incoming.clear();
     for (b_idx, n_idx, restored, node_meta) in staged {
         let node = &mut world.batches[b_idx].nodes[n_idx];
@@ -268,5 +241,8 @@ pub(crate) fn load_world(
             node.due = world.now_ms.checked_add(1);
         }
     }
-    Ok(LoadReport { kept_domains })
+    Ok(LoadReport {
+        kept_domains,
+        dormant_packs,
+    })
 }

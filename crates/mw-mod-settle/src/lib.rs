@@ -46,3 +46,14 @@ impl Module for SettleModule {
         b.system(SettleSystem::with_policy(self.policy))
     }
 }
+
+/// 玩法包静态清单，供依赖解析与离线冲突检查使用。
+pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
+    id: "settle",
+    version: mw_runtime::SemVer::new(0, 2, 0),
+    engine_min: mw_runtime::SemVer::new(0, 2, 0),
+    deps: &[],
+    conflicts: &[],
+    namespaces: &["settle"],
+    domains: &[SETTLE_ID],
+};

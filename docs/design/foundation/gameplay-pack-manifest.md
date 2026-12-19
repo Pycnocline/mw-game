@@ -1,6 +1,6 @@
 # 玩法包清单、依赖顺序与兼容规则
 
-**状态**　基础实现已落地（#983，基于 `3653bfa`）；元数据 v3 持久化接入与命名空间扩展待后续 PR。
+**状态**　已完成（#983）：清单解析、元数据 v3 持久化、`World::load_with_policy` 策略、自定义命名空间校验与全部 `mw-mod-*` 清单离线检查均已落地。
 
 ## 背景与目标
 
@@ -22,7 +22,7 @@
 | 双缓冲原子存档与保留域（#966） | `crates/mw-runtime/src/persist/mod.rs` | 缺失包的数据域进入 `LoadReport::kept_domains`，字节原样保留 |
 | 目录与依赖边界门禁 | `tools/check_structure.py` | 静态阻断底座依赖玩法包或接线模块之间的横向依赖 |
 
-> **现有约束备注**：当前 `crates/mw-runtime/src/registry.rs` 中的 `valid_id` 仅放行 `base:` 与 `material:` 前缀。在后续 PR 将第三方命名空间接入 `RegistryBuilder` 前，测试与空玩法包示例仍使用 `base:` 系统/内容标识，但清单自身的 `namespaces` 字段已按通用规则独立校验。
+> **自定义命名空间**：`crates/mw-runtime/src/registry/mod.rs` 中的 `valid_id` 保持仅放行 `base:` 与 `material:`；玩法包可通过 `RegistryBuilder::allow_namespace` / `allow_plan` 或 `ModuleSet::with_pack_plan` 显式放行声明的命名空间，未声明的自定义前缀在 `ids`、`shard_id`、`freeze` 与装配阶段一律拒绝。
 
 ## 清单结构与语义化版本
 
@@ -88,9 +88,9 @@
 3. 卸载该玩法包（仅用空 `ModuleSet` 构建世界），校验 `verify_against(..., Refuse)` 报错、`verify_against(..., KeepDormant)` 返回该包为休眠；读档后确认其域进入 `LoadReport::kept_domains`；再存档并通过 `merge_with_plan` 保留休眠包记录。
 4. 重新安装该玩法包并读档，确认 `kept_domains` 为空且原有状态与版本记录完整恢复。
 
-## 后续拆分建议
+## 落地记录
 
-1. **本 PR（#983）**：清单类型、确定性解析、`SavedPacks` 编解码与校验、设计文档及空玩法包验收测试。
-2. **后续 A**：将 `SavedPacks` 写入 `persist/codec.rs` 运行时元数据 v3，并在 `World::load` 入口集成 `MissingPackPolicy`。
-3. **后续 B**：扩展 `registry::valid_id` 支持玩法包声明的自定义命名空间前缀，并与 `PackPlan` 联动校验。
-4. **后续 C**：为 `mw-mod-*` 提供统一清单声明宏与离线结构检查，在 CI 校验各玩法包清单无冲突。
+1. **基础 PR（#983）**：清单类型、确定性解析、`SavedPacks` 编解码与校验、设计文档及空玩法包验收测试。
+2. **后续 A**：已将 `SavedPacks` 写入 `persist/codec.rs` 运行时元数据 v3（兼容读取 v1/v2），并在 `World::load_with_policy` 集成 `MissingPackPolicy` 与 `LoadReport::dormant_packs`。
+3. **后续 B**：已扩展 `valid_id_with_namespaces` 与 `RegistryBuilder::allow_namespace` / `allow_plan`，并与 `ModuleSet::with_pack_plan` 联动校验。
+4. **后续 C**：已为全部 27 个 `mw-mod-*` 导出 `pub const MANIFEST: mw_runtime::PackManifest`，新增 `tools/check_packs.py`（及单元测试）并接入命名与结构 CI 检查。
