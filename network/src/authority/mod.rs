@@ -1,6 +1,7 @@
 //! 实时权威服务端内核、幂等命令协议与无图形客户端连接库。
 #![deny(missing_docs)]
 
+mod boundary;
 mod client;
 mod command;
 mod exec;

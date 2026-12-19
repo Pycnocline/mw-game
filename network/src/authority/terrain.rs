@@ -2,7 +2,7 @@
 
 use mw_runtime::{BuildError, Builder, Context, Module, Reader, Stage, System, Wake, Writer};
 use mw_world::{BlockId, Chunk, ChunkPos, LocalPos, NameTable, CHUNK_SIZE};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// 实时权威地形模块与系统的稳定标识。
 pub const TERRAIN_ID: &str = "base:terrain";
@@ -39,7 +39,7 @@ impl Module for TerrainModule {
             names: self.names.clone(),
             chunks: self.chunks.clone(),
             placements: 0,
-            dirty: false,
+            snapshot_dirty: BTreeSet::new(),
         })
     }
 }
@@ -49,7 +49,7 @@ pub struct TerrainSystem {
     names: NameTable,
     chunks: BTreeMap<ChunkPos, Chunk>,
     placements: u64,
-    dirty: bool,
+    snapshot_dirty: BTreeSet<ChunkPos>,
 }
 
 impl TerrainSystem {
@@ -70,6 +70,10 @@ impl TerrainSystem {
             y.div_euclid(CHUNK_SIZE),
             z.div_euclid(CHUNK_SIZE),
         );
+        let next_placements = self
+            .placements
+            .checked_add(1)
+            .ok_or_else(|| "放置计数溢出".to_owned())?;
         let chunk = self
             .chunks
             .get_mut(&pos)
@@ -80,11 +84,8 @@ impl TerrainSystem {
             z.rem_euclid(CHUNK_SIZE) as u8,
         );
         chunk.set(local, block);
-        self.placements = self
-            .placements
-            .checked_add(1)
-            .ok_or_else(|| "放置计数溢出".to_owned())?;
-        self.dirty = true;
+        self.placements = next_placements;
+        self.snapshot_dirty.insert(pos);
         let mut out = Vec::with_capacity(20);
         for coord in [pos.x, pos.y, pos.z] {
             out.extend_from_slice(&coord.to_le_bytes());
@@ -154,7 +155,7 @@ impl TerrainSystem {
             names: table,
             chunks,
             placements,
-            dirty: false,
+            snapshot_dirty: BTreeSet::new(),
         })
     }
 }
@@ -174,11 +175,11 @@ impl System for TerrainSystem {
         Wake::Idle
     }
 
-    fn tick(&mut self, ctx: &mut Context<'_>) -> Wake {
-        if self.dirty {
-            self.dirty = false;
-            ctx.changed();
-        }
+    fn wake_after_command(&self, _now_ms: u64) -> Option<Wake> {
+        Some(Wake::Idle)
+    }
+
+    fn tick(&mut self, _ctx: &mut Context<'_>) -> Wake {
         Wake::Idle
     }
 
@@ -215,6 +216,17 @@ impl System for TerrainSystem {
         }
     }
 
+    fn refresh_snapshot(&mut self, previous: &mut TerrainSnapshot) {
+        previous.placements = self.placements;
+        for pos in std::mem::take(&mut self.snapshot_dirty) {
+            if let Some(chunk) = self.chunks.get(&pos) {
+                previous.chunks.insert(pos, chunk.clone());
+            } else {
+                previous.chunks.remove(&pos);
+            }
+        }
+    }
+
     fn save(&self) -> Vec<u8> {
         self.encode_state()
     }
@@ -223,3 +235,6 @@ impl System for TerrainSystem {
         Self::decode_state(self.version(), version, bytes)
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -1,5 +1,6 @@
 //! 实时权威服务独占模拟线程的状态构建、请求分发、发布刷新与边界落盘。
 
+use super::boundary::save_boundary;
 use super::command::{AuthorityCommand, CommandReceipt};
 use super::exec::execute_command;
 use super::grants::AuthorityGrants;
@@ -8,16 +9,16 @@ use super::publish::{build_items, build_publications, group_drops};
 use super::roster::{RosterSnapshot, MAX_ROSTER_PLAYERS};
 use super::service::AuthorityConfig;
 use super::terrain::{TerrainModule, TerrainSnapshot, TERRAIN_ID};
-use crate::save_read::{block_registry, load_consistent_save};
+use crate::save_read::load_consistent_save;
 use crate::sync::{Publication, Scene};
 use anyhow::{anyhow, Context, Result};
 use mw_mod_drops::{DropsModule, DropsSnapshot, DROPS_ID};
 use mw_runtime::{ModuleSet, ThreadBudget, World, WorldConfig};
-use mw_save::{ChunkStore, DirStore, StateStore};
+use mw_save::{DirStore, StateStore};
 use mw_session::{Config as SessionConfig, OpId, PlayerId, Server as SessionServer};
 use mw_world::{BlockId, BlockRegistry, ChunkPos, NameTable};
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::{mpsc, Arc, RwLock};
 use std::time::Instant;
 use tokio::sync::oneshot;
@@ -181,7 +182,14 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
             let _ = reply.send(res);
         }
         SimRequest::Save(dir, reply) => {
-            let _ = reply.send(save_boundary(st, &dir));
+            let res = save_boundary(
+                &st.world,
+                &st.sessions,
+                &st.block_names,
+                &mut st.dirty_chunks,
+                &dir,
+            );
+            let _ = reply.send(res);
         }
         SimRequest::Placements(reply) => {
             let count = st
@@ -222,28 +230,6 @@ fn roster_snapshot(st: &mut AuthorityState) -> RosterSnapshot {
         revision: st.next_scene_rev.saturating_sub(1),
         players,
     }
-}
-
-fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
-    let names = st.block_names.iter().skip(1).map(String::as_str);
-    let reg = block_registry(std::iter::once("base:air").chain(names))?;
-    let mut store = DirStore::open(dir, &reg)?;
-    let snap = st
-        .world
-        .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
-        .context("missing terrain snapshot")?
-        .1
-        .clone();
-    for pos in std::mem::take(&mut st.dirty_chunks) {
-        if let Some(chunk) = snap.chunks.get(&pos) {
-            store.put(pos, chunk);
-        }
-    }
-    store.flush()?;
-    store.write_state("authority-sessions", &st.sessions.operations().to_bytes())?;
-    st.world
-        .save_at_boundary(&mut store)
-        .map_err(|e| anyhow!("save_at_boundary {e:?}"))
 }
 
 fn refresh_publications(st: &mut AuthorityState) -> Result<()> {
