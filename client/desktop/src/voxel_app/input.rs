@@ -150,6 +150,7 @@ impl Play {
     ) {
         if !down {
             self.keys.remove(&k);
+            self.overlay.key_up(k);
             return;
         }
         if self.respawn_key(k, repeat) {

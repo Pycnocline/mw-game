@@ -1,4 +1,5 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+mod debug_marks;
 mod diag;
 mod gameui;
 mod overlay;

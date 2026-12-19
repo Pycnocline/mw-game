@@ -158,6 +158,7 @@ pub(super) fn frame_with2(
         gui_scale: 1.,
         show_fps: false,
         fps: 0.,
+        extra: Vec::new(),
     };
     let raw = egui::RawInput {
         screen_rect: Some(egui::Rect::from_min_size(
@@ -232,6 +233,7 @@ fn update_explores_the_map_and_right_click_adds_a_waypoint() {
         gui_scale: 1.,
         show_fps: false,
         fps: 0.,
+        extra: Vec::new(),
     };
     o.map.hover = Some((640., 400.));
     let note = o.waypoint_at_hover((1280., 800.), &info).expect("added");
@@ -274,6 +276,7 @@ fn keys_open_chat_and_swallow_escape() {
     o.key(K::Escape, None, false, true);
     assert!(!o.map.open && o.take_swallow());
     o.key(K::F3, None, false, true);
+    o.key_up(K::F3);
     assert!(o.debug);
     o.key(K::F6, None, false, true);
     assert!(o.probe_panel);

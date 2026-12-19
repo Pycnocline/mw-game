@@ -180,8 +180,8 @@ impl Play {
         self.update_look(&out, input.movement.sneak);
         let perf = (self.present.as_str(), self.frame_ms, self.gpu.gpu_ms());
         let mut hud = status::hud_info(&self.game, &self.vui.ui, notice.as_deref(), perf);
-        self.show_fps(&mut hud);
-        let marks = view::marks(&out);
+        self.finish_hud(&mut hud, &out);
+        let (marks, (eye, forward)) = (self.frame_marks(&out), self.camera_view(&out));
         view::set_drops(&mut self.gpu, &self.game);
         let ctx = self.gui.egui_ctx().clone();
         let mut raw = self.gui.take_egui_input(&self.window);
@@ -199,8 +199,8 @@ impl Play {
                 .run(&mut self.game, &ctx, raw, &|c| overlay.draw(c, &hud))
         });
         let frame = Frame {
-            eye: out.camera.eye,
-            forward: self.game.player().look.direction(),
+            eye,
+            forward,
             seconds,
             landscape: &[],
             structures: &[],

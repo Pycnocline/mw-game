@@ -35,6 +35,8 @@ pub struct HudInfo<'a> {
     pub gui_scale: f32,
     pub show_fps: bool,
     pub fps: f32,
+    /// F3 面板里追加的世界信息行（准星方块、光照、视角），精简模式下不画。
+    pub extra: Vec<String>,
 }
 
 /// 八方位名称。
@@ -166,7 +168,20 @@ impl Overlay {
             (info.pos.x / 16.).floor() as i32,
             (info.pos.z / 16.).floor() as i32,
         );
-        let lines = [
+        let brief = [
+            format!("mw-game {}", info.build),
+            format!("{:.0} FPS", self.fps),
+            format!(
+                "XYZ  {:.2}  {:.2}  {:.2}",
+                info.pos.x, info.pos.y, info.pos.z
+            ),
+        ];
+        let mut lines: Vec<String> = if self.debug_brief {
+            brief.into()
+        } else {
+            Vec::new()
+        };
+        let full = [
             format!("mw-game {}", info.build),
             format!("{:.0} FPS", self.fps),
             format!(
@@ -199,6 +214,10 @@ impl Overlay {
             format!("区块 {}  网格 {}", info.loaded, info.meshes),
             format!("地图已探索 {} 列", self.cache.len()),
         ];
+        if !self.debug_brief {
+            lines.extend(full);
+            lines.extend(info.extra.iter().cloned());
+        }
         let mut y = 12.;
         for l in lines {
             let r = label(

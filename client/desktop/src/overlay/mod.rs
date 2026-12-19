@@ -43,6 +43,16 @@ pub struct Overlay {
     pub debug: bool,
     /// F6 开发者探针面板。
     pub probe_panel: bool,
+    /// F5 视角。
+    pub view: mw_player::ViewMode,
+    /// F3+G 区块边界、F3+B 碰撞盒。
+    pub show_chunks: bool,
+    pub show_hitbox: bool,
+    /// F3+F6：F3 面板精简（只留帧率与坐标）。
+    pub debug_brief: bool,
+    /// F3 是否按着，以及按着期间有没有用过组合键（用过就不再在松开时开关面板）。
+    f3_down: bool,
+    f3_combo: bool,
     pub minimap: bool,
     /// 作弊开关：打开后生存模式也能用 /give、/clear 和飞行。
     pub cheats: bool,
@@ -71,6 +81,12 @@ impl Overlay {
             shown: true,
             debug: false,
             probe_panel: false,
+            view: mw_player::ViewMode::First,
+            show_chunks: false,
+            show_hitbox: false,
+            debug_brief: false,
+            f3_down: false,
+            f3_combo: false,
             minimap: true,
             cheats: persist::load_cheats(world.as_deref()),
             map: map_draw::MapState::default(),
@@ -173,3 +189,5 @@ impl Overlay {
 mod tests;
 #[cfg(test)]
 mod tests_life;
+#[cfg(test)]
+mod tests_view;

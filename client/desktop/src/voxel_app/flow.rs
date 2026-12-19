@@ -195,4 +195,72 @@ impl Play {
             eprintln!("自动备份失败：{e}");
         }
     }
+
+    /// 渲染用的相机位置和朝向：F5 的第三人称视角在这里换算，射线与交互不受影响。
+    pub(super) fn camera_view(&self, out: &mw_play::FrameOutput) -> (glam::Vec3, glam::Vec3) {
+        let forward = self.game.player().look.direction();
+        self.game
+            .render_view(self.overlay.view, out.camera.eye, forward)
+    }
+
+    /// 本帧叠在画面上的标记：准星线框和裂纹，加上 F3 调试层与第三人称身体。
+    pub(super) fn frame_marks(&self, out: &mw_play::FrameOutput) -> Vec<mw_scene::scene::Cube> {
+        use crate::debug_marks as dm;
+        let mut marks = super::view::marks(out);
+        let player = self.game.player();
+        let (feet, cfg) = (player.body.pos, &player.cfg);
+        if self.overlay.view != mw_player::ViewMode::First {
+            marks.extend(dm::body(feet, cfg.radius, cfg.height));
+        }
+        if self.overlay.debug && self.overlay.show_chunks {
+            marks.extend(dm::chunk_borders(feet));
+        }
+        if self.overlay.debug && self.overlay.show_hitbox {
+            let eye = player.body.eye_height;
+            marks.extend(dm::hitbox(feet, cfg.radius, cfg.height, eye));
+        }
+        marks
+    }
+
+    /// 把帧率和 F3 面板的世界信息行交给 HUD。
+    pub(super) fn finish_hud(
+        &self,
+        hud: &mut crate::overlay::HudInfo<'_>,
+        out: &mw_play::FrameOutput,
+    ) {
+        self.show_fps(hud);
+        if !self.overlay.debug {
+            return;
+        }
+        let view = match self.overlay.view {
+            mw_player::ViewMode::First => "第一人称",
+            mw_player::ViewMode::Back => "第三人称（背后）",
+            mw_player::ViewMode::Front => "第三人称（正面）",
+        };
+        hud.extra.push(format!("视角 {view}（F5）"));
+        let head = self.game.player().camera().eye.floor().as_ivec3();
+        if let Some(l) = self.game.light_at(head) {
+            hud.extra
+                .push(format!("光照 天光 {}  方块光 {}", l.sky, l.block));
+        }
+        if let Some(hit) = out.target {
+            let name = self.game.block_name_at(hit.cell).unwrap_or_default();
+            let c = hit.cell;
+            hud.extra
+                .push(format!("准星方块 {name}  {} {} {}", c.x, c.y, c.z));
+        }
+        hud.extra.push(format!(
+            "F3+G 区块边界 {}  F3+B 碰撞盒 {}  F3+F6 精简",
+            on(self.overlay.show_chunks),
+            on(self.overlay.show_hitbox)
+        ));
+    }
+}
+
+fn on(v: bool) -> &'static str {
+    if v {
+        "开"
+    } else {
+        "关"
+    }
 }

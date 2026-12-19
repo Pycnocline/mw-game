@@ -12,6 +12,7 @@ mod arrow_use;
 mod base_state;
 mod blocks;
 mod bucket_use;
+mod camera_view;
 mod chests;
 mod chests_api;
 mod chests_save;
@@ -23,6 +24,7 @@ mod containers;
 #[cfg(feature = "factory")]
 mod containers_api;
 mod creative;
+mod debug_probe;
 mod drop_look;
 mod dropped;
 mod environment;
@@ -95,6 +97,7 @@ pub use conduits::{Conduits, LabelerAction};
 #[cfg(feature = "factory")]
 pub use containers::Containers;
 pub use creative::is_weapon;
+pub use debug_probe::{unpack_light, LightLevels};
 pub use dropped::Dropped;
 #[cfg(feature = "factory")]
 pub use fluid_pipes::FluidPipes;

@@ -67,17 +67,38 @@ impl Overlay {
         if !in_play || repeat {
             return Press::Pass;
         }
+        if self.f3_down {
+            match k {
+                Key::KeyG => self.show_chunks = !self.show_chunks,
+                Key::KeyB => self.show_hitbox = !self.show_hitbox,
+                Key::F6 => self.debug_brief = !self.debug_brief,
+                _ => return Press::Pass,
+            }
+            self.f3_combo = true;
+            return Press::Used(None);
+        }
         match k {
             Key::KeyT | Key::Enter | Key::NumpadEnter => self.chat.open(""),
             Key::Slash | Key::NumpadDivide => self.chat.open("/"),
             Key::KeyM => self.map.open_at_player(),
             Key::F1 => self.shown = !self.shown,
-            Key::F3 => self.debug = !self.debug,
+            Key::F3 => {
+                self.f3_down = true;
+                self.f3_combo = false;
+            }
+            Key::F5 => self.view = self.view.next(),
             Key::F6 => self.probe_panel = !self.probe_panel,
             _ if text == Some("/") => self.chat.open("/"),
             _ => return Press::Pass,
         }
         Press::Used(None)
+    }
+
+    /// 松开一个键。F3 单独按一下在松开时开关调试面板，按着 F3 用过组合键则不开关。
+    pub fn key_up(&mut self, k: Key) {
+        if k == Key::F3 && std::mem::take(&mut self.f3_down) && !self.f3_combo {
+            self.debug = !self.debug;
+        }
     }
 
     /// 输入法提交的文字。

@@ -19,6 +19,7 @@ pub mod player;
 pub mod ray;
 pub mod taps;
 pub mod testing;
+pub mod view;
 pub mod voxel;
 pub mod world_view;
 
@@ -34,5 +35,6 @@ pub use mining::{crack_stage, Mining, MiningEvent};
 pub use player::{Camera, FrameOutput, Player};
 pub use ray::{raycast, Hit};
 pub use taps::{DoubleTap, Sprint};
+pub use view::{render_view, ViewMode, THIRD_PERSON_DISTANCE};
 pub use voxel::{Medium, VoxelView};
 pub use world_view::WorldView;
