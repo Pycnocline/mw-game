@@ -1,6 +1,7 @@
 //! 个人路标的存取，家由领地域维护：世界目录下的 `waypoints.txt`。没有世界目录时不存。
 
 use mw_map::Waypoints;
+use mw_ui::i18n::tr_args;
 use std::path::{Path, PathBuf};
 
 fn file(world: Option<&Path>) -> Option<PathBuf> {
@@ -16,7 +17,13 @@ pub fn save(world: Option<&Path>, points: &Waypoints) {
             points.home = None;
         }
         if let Err(e) = std::fs::write(&f, points.to_text()) {
-            eprintln!("路标写不进 {}：{e}", f.display());
+            eprintln!(
+                "{}",
+                tr_args(
+                    "desk.persist.waypoints_write",
+                    &[("path", &f.display().to_string()), ("err", &e.to_string())]
+                )
+            );
         }
     }
 }
@@ -32,7 +39,13 @@ pub fn load_map(world: Option<&Path>) -> mw_map::MapCache {
 pub fn save_map(world: Option<&Path>, cache: &mw_map::MapCache) {
     if let Some(w) = world {
         if let Err(e) = std::fs::write(w.join("map.bin"), cache.to_bytes()) {
-            eprintln!("地图写不进 {}：{e}", w.display());
+            eprintln!(
+                "{}",
+                tr_args(
+                    "desk.persist.map_write",
+                    &[("path", &w.display().to_string()), ("err", &e.to_string())]
+                )
+            );
         }
     }
 }
@@ -60,7 +73,13 @@ pub fn save_vitals(world: Option<&Path>, game: &mw_play::VoxelGame) {
     };
     let text = format!("{line}\n{}", game.vitals_text());
     if let Err(e) = std::fs::write(w.join("vitals.txt"), text) {
-        eprintln!("生命状态写不进 {}：{e}", w.display());
+        eprintln!(
+            "{}",
+            tr_args(
+                "desk.persist.vitals_write",
+                &[("path", &w.display().to_string()), ("err", &e.to_string())]
+            )
+        );
     }
 }
 

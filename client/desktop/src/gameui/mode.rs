@@ -10,7 +10,7 @@ impl GameUi {
     /// 切换模式，背包随之互换。界面打开时不切换，避免指针上的物品丢失。
     pub fn toggle_mode(&mut self) -> Result<Mode, String> {
         if self.ui.wants_pointer() {
-            return Err("请先关闭界面再切换模式".into());
+            return Err(mw_ui::i18n::tr("desk.mode.close_ui_first"));
         }
         self.mode = self.mode.other();
         std::mem::swap(&mut self.player, &mut self.other);
@@ -72,8 +72,13 @@ impl GameUi {
     /// 读取失败时保持原状。
     pub fn restore(&mut self, text: &str) -> Result<(), String> {
         let v: Value = serde_json::from_str(text).map_err(|e| e.to_string())?;
-        let field = |name: &str| v[name].as_str().ok_or_else(|| format!("缺少 {name}"));
-        let mode = Mode::from_key(field("mode")?).ok_or("未知的游戏模式")?;
+        let field = |name: &str| {
+            v[name]
+                .as_str()
+                .ok_or_else(|| mw_ui::i18n::tr_args("desk.mode.missing_field", &[("name", name)]))
+        };
+        let mode = Mode::from_key(field("mode")?)
+            .ok_or_else(|| mw_ui::i18n::tr("desk.mode.unknown_mode"))?;
         let load = |name: &str| {
             save::player_from_json(&self.items, field(name)?).map_err(|e| e.to_string())
         };

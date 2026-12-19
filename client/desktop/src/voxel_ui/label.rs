@@ -2,6 +2,7 @@
 
 use super::VoxelUi;
 use mw_play::{LabelerAction, TagLook, VoxelGame, NAME_MAX};
+use mw_ui::i18n::{tr, tr_args};
 use mw_ui::{TagChoice, UiAction};
 use mw_world::BlockPos;
 
@@ -41,10 +42,13 @@ impl VoxelUi {
             color: c.color,
         };
         match game.label(c.tag, look, &LabelerAction::Network(pos)) {
-            Some(Ok(0)) => format!("标签 {} 没有改动", c.tag),
-            Some(Ok(n)) => format!("已给 {n} 段管线打上标签 {}", c.tag),
-            Some(Err(e)) => format!("标签未保存：{e:?}"),
-            None => "工厂玩法包未启用".to_string(),
+            Some(Ok(0)) => tr_args("desk.vui.tag_unchanged", &[("tag", &c.tag.to_string())]),
+            Some(Ok(n)) => tr_args(
+                "desk.vui.tag_applied",
+                &[("n", &n.to_string()), ("tag", &c.tag.to_string())],
+            ),
+            Some(Err(e)) => tr_args("desk.vui.tag_unsaved", &[("err", &format!("{e:?}"))]),
+            None => tr("desk.vui.factory_off"),
         }
     }
 }

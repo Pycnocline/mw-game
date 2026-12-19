@@ -4,6 +4,7 @@
 use super::{hud::label, Overlay};
 use egui::{Align2, Color32, Painter, Pos2, Rect, Stroke, StrokeKind};
 use mw_play::{HungerView, VitalsView};
+use mw_ui::i18n::tr;
 
 /// 条与快捷栏上沿的间隔，界面点数。
 const LIFT: f32 = 4.;
@@ -161,7 +162,7 @@ impl Overlay {
             p,
             Pos2::new(c.x, c.y - 40.),
             Align2::CENTER_CENTER,
-            "你死了",
+            &tr("desk.vitals.dead"),
             40.,
             Color32::WHITE,
         );
@@ -178,7 +179,7 @@ impl Overlay {
             p,
             Pos2::new(c.x, c.y + 50.),
             Align2::CENTER_CENTER,
-            "按 Enter 或空格重生",
+            &tr("desk.vitals.respawn"),
             16.,
             Color32::from_rgb(255, 232, 160),
         );

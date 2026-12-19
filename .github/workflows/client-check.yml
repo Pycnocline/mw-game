@@ -33,7 +33,7 @@ jobs:
       - name: 安装声卡开发包
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libasound2-dev pkg-config
+          sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev pkg-config
       - name: 准备工具链
         run: |
           rustup toolchain install 1.85.1 --profile minimal --component clippy

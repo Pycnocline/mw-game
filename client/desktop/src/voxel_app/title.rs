@@ -99,7 +99,9 @@ impl TitleScene {
                                     seed,
                                 })
                             }
-                            None => self.notice = Some("种子数字超出 64 位整数范围".into()),
+                            None => {
+                                self.notice = Some(mw_ui::i18n::tr("desk.title.seed_out_of_range"))
+                            }
                         },
                         TitleAction::Continue => {
                             launch = storage::saved_worlds().into_iter().next().map(|w| Launch {
@@ -158,39 +160,90 @@ impl TitleScene {
 
     fn manage_world(&mut self, action: TitleAction) {
         const KEEP_BACKUPS: usize = 5;
-        let res: Result<(String, Option<String>), String> =
-            match action {
-                TitleAction::RenameWorld { slug, new_name } => storage::world_location(&slug)
-                    .and_then(|(parent, _)| {
-                        mw_save::manage::rename_world(&parent, &slug, &slug, Some(&new_name))
-                            .map(|()| (format!("已重命名为 {new_name}"), Some(slug)))
-                            .map_err(|e| format!("重命名失败：{e}"))
-                    }),
-                TitleAction::CopyWorld { slug } => storage::copy_world_slug(&slug)
-                    .map(|dst| (format!("已复制为 {dst}"), Some(dst))),
-                TitleAction::BackupWorld { slug } => {
-                    storage::world_location(&slug).and_then(|(_, dir)| {
-                        let stamp = storage::unique_backup_stamp(&dir, "b");
-                        mw_save::backup::create_backup(&dir, stamp, KEEP_BACKUPS)
-                            .map(|name| (format!("已创建备份 {name}"), Some(slug)))
-                            .map_err(|e| format!("备份失败：{e}"))
-                    })
-                }
-                TitleAction::RestoreBackup { slug, backup } => storage::world_location(&slug)
-                    .and_then(|(_, dir)| {
-                        let stamp = storage::unique_backup_stamp(&dir, "pre-restore");
-                        mw_save::backup::restore_backup(&dir, &backup, stamp)
-                            .map(|pre| (format!("已恢复 {backup}（快照 {pre}）"), Some(slug)))
-                            .map_err(|e| format!("恢复失败：{e}"))
-                    }),
-                TitleAction::DeleteWorld { slug, confirm_slug } => storage::world_location(&slug)
-                    .and_then(|(parent, _)| {
-                        mw_save::manage::delete_world(&parent, &slug, &confirm_slug)
-                            .map(|()| (format!("已删除 {slug}"), None))
-                            .map_err(|e| format!("删除失败：{e}"))
-                    }),
-                _ => return,
-            };
+        let res: Result<(String, Option<String>), String> = match action {
+            TitleAction::RenameWorld { slug, new_name } => {
+                storage::world_location(&slug).and_then(|(parent, _)| {
+                    mw_save::manage::rename_world(&parent, &slug, &slug, Some(&new_name))
+                        .map(|()| {
+                            (
+                                mw_ui::i18n::tr_args("desk.title.renamed", &[("name", &new_name)]),
+                                Some(slug),
+                            )
+                        })
+                        .map_err(|e| {
+                            mw_ui::i18n::tr_args(
+                                "desk.title.rename_failed",
+                                &[("error", &e.to_string())],
+                            )
+                        })
+                })
+            }
+            TitleAction::CopyWorld { slug } => storage::copy_world_slug(&slug).map(|dst| {
+                (
+                    mw_ui::i18n::tr_args("desk.title.copied", &[("name", &dst)]),
+                    Some(dst),
+                )
+            }),
+            TitleAction::BackupWorld { slug } => {
+                storage::world_location(&slug).and_then(|(_, dir)| {
+                    let stamp = storage::unique_backup_stamp(&dir, "b");
+                    mw_save::backup::create_backup(&dir, stamp, KEEP_BACKUPS)
+                        .map(|name| {
+                            (
+                                mw_ui::i18n::tr_args(
+                                    "desk.title.backup_created",
+                                    &[("name", &name)],
+                                ),
+                                Some(slug),
+                            )
+                        })
+                        .map_err(|e| {
+                            mw_ui::i18n::tr_args(
+                                "desk.title.backup_failed",
+                                &[("error", &e.to_string())],
+                            )
+                        })
+                })
+            }
+            TitleAction::RestoreBackup { slug, backup } => {
+                storage::world_location(&slug).and_then(|(_, dir)| {
+                    let stamp = storage::unique_backup_stamp(&dir, "pre-restore");
+                    mw_save::backup::restore_backup(&dir, &backup, stamp)
+                        .map(|pre| {
+                            (
+                                mw_ui::i18n::tr_args(
+                                    "desk.title.restored",
+                                    &[("backup", &backup), ("snapshot", &pre)],
+                                ),
+                                Some(slug),
+                            )
+                        })
+                        .map_err(|e| {
+                            mw_ui::i18n::tr_args(
+                                "desk.title.restore_failed",
+                                &[("error", &e.to_string())],
+                            )
+                        })
+                })
+            }
+            TitleAction::DeleteWorld { slug, confirm_slug } => storage::world_location(&slug)
+                .and_then(|(parent, _)| {
+                    mw_save::manage::delete_world(&parent, &slug, &confirm_slug)
+                        .map(|()| {
+                            (
+                                mw_ui::i18n::tr_args("desk.title.deleted", &[("name", &slug)]),
+                                None,
+                            )
+                        })
+                        .map_err(|e| {
+                            mw_ui::i18n::tr_args(
+                                "desk.title.delete_failed",
+                                &[("error", &e.to_string())],
+                            )
+                        })
+                }),
+            _ => return,
+        };
         self.title.set_worlds(storage::world_entries());
         match res {
             Ok((msg, select)) => {

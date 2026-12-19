@@ -77,9 +77,12 @@ fn demo_drops(game: &mut VoxelGame, gpu: &mut Renderer) {
     for _ in 0..90 {
         game.frame(&FrameInput::default(), 1. / 60.);
     }
+    // 掉落物后面站一只被动生物，验证生物也被画出来。
+    let spot = feet + fwd * 5.0;
+    game.spawn_wanderer_at([spot.x, feet.y, spot.z]);
     // 低头看地面，掉落物才在画面里。
     game.player_mut().look.pitch = -0.55;
-    view::set_drops(gpu, game);
+    view::set_drops(gpu, game, &game.actor_instances(1.0));
 }
 
 /// `MW_DEMO=1`：在玩家面前的地上摆一排机器和线缆，看三维模型。

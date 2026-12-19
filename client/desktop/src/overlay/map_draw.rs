@@ -4,6 +4,7 @@ use super::hud::HudInfo;
 use super::{Overlay, MINI_PX};
 use egui::{epaint::PathShape, Align2, Color32, FontId, Painter, Pos2, Rect, Stroke, StrokeKind};
 use mw_map::{render, Image, Viewport};
+use mw_ui::i18n::tr;
 
 const MARGIN: f32 = 36.;
 const HINT_H: f32 = 30.;
@@ -190,7 +191,7 @@ impl Overlay {
         p.text(
             Pos2::new(rect.center().x, rect.top() + 3.),
             Align2::CENTER_TOP,
-            "北",
+            tr("desk.map.north"),
             FontId::proportional(13.),
             Color32::from_rgb(255, 200, 120),
         );

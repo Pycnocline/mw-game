@@ -40,14 +40,20 @@ impl GameUi {
             .collect();
         match near.as_slice() {
             [one] => Ok(*one),
-            [] => Err(format!("没有叫“{word}”的物品")),
+            [] => Err(mw_ui::i18n::tr_args("desk.cmd.no_item", &[("word", word)])),
             many => {
                 let names: Vec<&str> = many
                     .iter()
                     .take(5)
                     .map(|&i| self.items.get(i).key.as_str())
                     .collect();
-                Err(format!("“{word}”不止一个：{}", names.join("、")))
+                Err(mw_ui::i18n::tr_args(
+                    "desk.cmd.ambiguous_item",
+                    &[
+                        ("word", word),
+                        ("names", &names.join(&mw_ui::i18n::tr("desk.cmd.list_sep"))),
+                    ],
+                ))
             }
         }
     }
@@ -69,7 +75,7 @@ impl GameUi {
             left -= n;
         }
         match count - left {
-            0 => Err("背包已满".into()),
+            0 => Err(mw_ui::i18n::tr("desk.cmd.inventory_full")),
             got => Ok((got, name)),
         }
     }

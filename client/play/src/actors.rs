@@ -202,6 +202,12 @@ impl VoxelGame {
         self.actors.spawn_passive(pos_mm, residency)
     }
 
+    /// 在世界坐标（米）生成一个常驻被动生物，给演示和截图用。
+    pub fn spawn_wanderer_at(&mut self, pos: [f32; 3]) -> u64 {
+        let mm = pos.map(|v| (v * 1000.0) as i32);
+        self.spawn_passive_actor(mm, Residency::Persistent)
+    }
+
     /// 按确定性整数毫秒推进全部活跃被动生物，返回产生的增量。
     pub fn step_actors_ms(&mut self, dt_ms: u64) -> Vec<ActorDelta> {
         self.actors.step_ms(dt_ms)

@@ -182,7 +182,7 @@ impl Play {
         let mut hud = status::hud_info(&self.game, &self.vui.ui, notice.as_deref(), perf);
         self.finish_hud(&mut hud, &out);
         let (marks, (eye, forward)) = (self.frame_marks(&out), self.camera_view(&out));
-        view::set_drops(&mut self.gpu, &self.game);
+        view::set_drops(&mut self.gpu, &self.game, &out.actors);
         let ctx = self.gui.egui_ctx().clone();
         let mut raw = self.gui.take_egui_input(&self.window);
         if self.overlay.take_swallow() {

@@ -66,6 +66,10 @@ pub enum Sound {
     Death,
     Eat,
     Click,
+    /// 雨点：一小段噪声，下雨时持续补播。
+    Rain,
+    /// 雷声：远处的低频轰鸣。
+    Thunder,
 }
 
 impl Sound {
@@ -82,6 +86,8 @@ impl Sound {
             Self::Death => "death".into(),
             Self::Eat => "eat".into(),
             Self::Click => "click".into(),
+            Self::Rain => "rain".into(),
+            Self::Thunder => "thunder".into(),
         }
     }
 
@@ -97,6 +103,7 @@ impl Sound {
             Self::Dig(_) | Self::Break(_) | Self::Place(_) => crate::Category::Blocks,
             Self::Hurt | Self::Death | Self::Eat => crate::Category::Player,
             Self::Click => crate::Category::Ui,
+            Self::Rain | Self::Thunder => crate::Category::Ambient,
         }
     }
 

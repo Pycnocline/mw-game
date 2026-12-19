@@ -9,6 +9,7 @@ mod label;
 mod machine;
 use mw_play::{FrameOutput, VoxelGame};
 use mw_player::FrameInput;
+use mw_ui::i18n::tr;
 use mw_ui::UiAction;
 use mw_world::{BlockPos, BlockRegistry};
 use std::path::PathBuf;
@@ -33,7 +34,7 @@ pub struct VoxelUi {
 pub(super) fn title(game: &VoxelGame, pos: BlockPos) -> String {
     game.block(pos)
         .and_then(|b| game.registry().def(b))
-        .map_or_else(|| "容器".to_string(), |d| d.name.clone())
+        .map_or_else(|| tr("desk.vui.container"), |d| d.name.clone())
 }
 
 impl VoxelUi {

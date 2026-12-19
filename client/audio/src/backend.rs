@@ -9,6 +9,8 @@ pub enum Category {
     Blocks,
     Player,
     Ui,
+    /// 环境声：雨、雷。
+    Ambient,
 }
 
 impl Category {
@@ -19,6 +21,7 @@ impl Category {
             Self::Blocks => Channel::Blocks,
             Self::Player => Channel::Creatures,
             Self::Ui => Channel::Ui,
+            Self::Ambient => Channel::Ambient,
         }
     }
 }

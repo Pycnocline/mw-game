@@ -5,6 +5,7 @@
 
 use mw_chat::Chat;
 use mw_map::{MapCache, Waypoints};
+use mw_ui::i18n::tr_args;
 use std::cell::RefCell;
 use std::path::PathBuf;
 
@@ -107,7 +108,10 @@ impl Overlay {
                 out.waypoints = points;
                 out.waypoints_ready = true;
             }
-            Err(e) => out.say_fail(format!("家与路标未载入，保留原档。{e}")),
+            Err(e) => out.say_fail(tr_args(
+                "desk.overlay.waypoints_failed",
+                &[("err", &e.to_string())],
+            )),
         }
         out
     }

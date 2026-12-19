@@ -5,6 +5,7 @@ use super::map_draw::{arrow, full_rect, marker, pos, upload, PIXEL};
 use super::Overlay;
 use egui::{Align2, Color32, FontId, Painter, Pos2, Rect, Stroke, StrokeKind};
 use mw_map::{render, Viewport};
+use mw_ui::i18n::{tr, tr_args};
 
 impl Overlay {
     /// 全屏地图，盖住画面。
@@ -96,7 +97,7 @@ impl Overlay {
                 clip.text(
                     c + egui::vec2(8., -2.),
                     Align2::LEFT_CENTER,
-                    "家",
+                    tr("desk.map.home"),
                     font.clone(),
                     Color32::WHITE,
                 );
@@ -106,17 +107,26 @@ impl Overlay {
         if rect.contains(me) {
             arrow(&clip, me, info.yaw, 9.);
         }
-        let mut line = format!(
-            "你在 {:.0}, {:.0}, {:.0}",
-            info.pos.x, info.pos.y, info.pos.z
+        let mut line = tr_args(
+            "desk.map.you",
+            &[
+                ("x", &format!("{:.0}", info.pos.x)),
+                ("y", &format!("{:.0}", info.pos.y)),
+                ("z", &format!("{:.0}", info.pos.z)),
+            ],
         );
         if let Some(world) = self.hover_world(screen.width(), screen.height(), info) {
-            line += &format!("    指针 {:.0}, {:.0}", world.0, world.1);
+            let pointer = tr_args(
+                "desk.map.pointer",
+                &[
+                    ("x", &format!("{:.0}", world.0)),
+                    ("z", &format!("{:.0}", world.1)),
+                ],
+            );
+            line += &format!("    {pointer}");
         }
-        let hint = format!(
-            "{line}    比例 1:{}    拖动平移 · 滚轮缩放 · 右键加路标 · 空格回到自己 · M 关闭",
-            self.map.scale
-        );
+        let scale = tr_args("desk.map.scale", &[("n", &self.map.scale.to_string())]);
+        let hint = format!("{line}    {scale}    {}", tr("desk.map.controls"));
         p.text(
             Pos2::new(screen.center().x, rect.bottom() + 10.),
             Align2::CENTER_TOP,
@@ -155,6 +165,14 @@ impl Overlay {
             .find(|n| self.waypoints.find(n).is_none())?;
         self.waypoints.add(&name, [x, y, z]);
         self.save_waypoints();
-        Some(format!("已添加 {name}（{x} {y} {z}）"))
+        Some(tr_args(
+            "desk.map.added",
+            &[
+                ("name", &name),
+                ("x", &x.to_string()),
+                ("y", &y.to_string()),
+                ("z", &z.to_string()),
+            ],
+        ))
     }
 }

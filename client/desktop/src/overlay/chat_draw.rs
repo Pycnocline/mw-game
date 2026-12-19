@@ -4,6 +4,7 @@ use super::hud::label;
 use super::Overlay;
 use egui::{Align2, Color32, FontId, Painter, Pos2, Rect, Stroke};
 use mw_chat::{suggest, Kind};
+use mw_ui::i18n::tr_args;
 
 /// 聊天框关着时消息保留的秒数和最多条数。
 const FADE_SECONDS: f64 = 9.;
@@ -94,7 +95,7 @@ impl Overlay {
         let hints = suggest(&text);
         let shown: Vec<&str> = hints.iter().take(8).map(String::as_str).collect();
         if !shown.is_empty() {
-            let line = format!("Tab 补全：{}", shown.join("   "));
+            let line = tr_args("desk.chat.tab_hint", &[("list", &shown.join("   "))]);
             let at = Pos2::new(rect.left(), rect.top() - 4.);
             label(
                 p,

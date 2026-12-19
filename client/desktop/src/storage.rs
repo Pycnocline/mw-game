@@ -20,7 +20,7 @@ pub(crate) fn directory() -> Result<PathBuf, String> {
         cfg!(target_os = "macos"),
         &|p| p.exists(),
     )
-    .ok_or_else(|| "找不到存档目录".into())
+    .ok_or_else(|| mw_ui::i18n::tr("desk.storage.no_save_dir"))
 }
 
 /// 一个已有的世界存档。
@@ -79,7 +79,8 @@ fn write(dir: &Path, name: &str, contents: &str) -> io::Result<()> {
 /// 玩家物品和游戏模式，放在该世界的存档目录里。没有存档目录时不存。
 pub fn save_voxel_player(world: Option<&Path>, text: &str) -> Result<(), String> {
     match world {
-        Some(dir) => write(dir, "player", text).map_err(|_| "保存背包失败".into()),
+        Some(dir) => write(dir, "player", text)
+            .map_err(|_| mw_ui::i18n::tr("desk.storage.save_inventory_failed")),
         None => Ok(()),
     }
 }
@@ -99,7 +100,10 @@ pub fn load_settings() -> (mw_ui::Settings, Option<String>) {
             Ok(settings) => (settings, None),
             Err(e) => (
                 Default::default(),
-                Some(format!("设置文件无法读取，已用默认设置：{e}")),
+                Some(mw_ui::i18n::tr_args(
+                    "desk.storage.settings_unreadable",
+                    &[("error", &e.to_string())],
+                )),
             ),
         },
     }
@@ -113,8 +117,7 @@ pub fn screenshot_path() -> Result<PathBuf, String> {
 /// 在 `root/screenshots/` 里取一个还没用过的文件名：带时间，重名时加序号。
 fn screenshot_in(root: &Path, secs: u64) -> Result<PathBuf, String> {
     let dir = root.join("screenshots");
-    fs::create_dir_all(&dir)
-        .map_err(|_| "截图目录创建失败，请检查磁盘空间和目录权限".to_string())?;
+    fs::create_dir_all(&dir).map_err(|_| mw_ui::i18n::tr("desk.storage.screenshot_dir_failed"))?;
     let mut path = dir.join(format!("screenshot-{secs}.png"));
     let mut n = 1;
     while path.exists() {
@@ -148,7 +151,7 @@ pub fn save_settings(settings: &mw_ui::Settings) -> Result<(), String> {
         fs::write(&temp, settings.to_json())?;
         fs::rename(temp, dir.join("settings.json"))
     };
-    write().map_err(|_| "设置保存失败，请检查磁盘空间和目录权限".into())
+    write().map_err(|_| mw_ui::i18n::tr("desk.storage.settings_save_failed"))
 }
 
 /// Loads the built-in localizer, overlays any `lang/<locale>.txt` files found

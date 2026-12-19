@@ -38,11 +38,14 @@ impl Play {
         let s = &mut self.vui.ui.ui.settings;
         s.look_panel = !s.look_panel;
         let text = if s.look_panel {
-            "准星信息面板：开"
+            "desk.look.panel_on"
         } else {
-            "准星信息面板：关"
+            "desk.look.panel_off"
         };
-        self.notice = (text.to_string(), Instant::now() + Duration::from_secs(2));
+        self.notice = (
+            mw_ui::i18n::tr(text),
+            Instant::now() + Duration::from_secs(2),
+        );
         self.save_settings_now();
     }
 }

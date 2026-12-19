@@ -165,12 +165,12 @@ impl Play {
     pub(super) fn toggle_mode_key(&mut self) {
         let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
         let text = if self.overlay.may_cheat(creative) {
-            self.vui
-                .ui
-                .toggle_mode()
-                .map_or_else(|e| e, |mode| format!("{}模式", mode.label()))
+            self.vui.ui.toggle_mode().map_or_else(
+                |e| e,
+                |mode| mw_ui::i18n::tr_args("desk.flow.mode_named", &[("mode", mode.label())]),
+            )
         } else {
-            "生存模式需要先 /cheats on 才能切换模式".to_string()
+            mw_ui::i18n::tr("desk.flow.survival_needs_cheats")
         };
         self.notice = (text, Instant::now() + std::time::Duration::from_secs(3));
     }
@@ -233,34 +233,45 @@ impl Play {
             return;
         }
         let view = match self.overlay.view {
-            mw_player::ViewMode::First => "第一人称",
-            mw_player::ViewMode::Back => "第三人称（背后）",
-            mw_player::ViewMode::Front => "第三人称（正面）",
+            mw_player::ViewMode::First => "desk.flow.view_first",
+            mw_player::ViewMode::Back => "desk.flow.view_back",
+            mw_player::ViewMode::Front => "desk.flow.view_front",
         };
-        hud.extra.push(format!("视角 {view}（F5）"));
+        let view = mw_ui::i18n::tr(view);
+        hud.extra.push(mw_ui::i18n::tr_args(
+            "desk.flow.view_line",
+            &[("view", &view)],
+        ));
         let head = self.game.player().camera().eye.floor().as_ivec3();
         if let Some(l) = self.game.light_at(head) {
-            hud.extra
-                .push(format!("光照 天光 {}  方块光 {}", l.sky, l.block));
+            hud.extra.push(mw_ui::i18n::tr_args(
+                "desk.flow.light_line",
+                &[("sky", &l.sky.to_string()), ("block", &l.block.to_string())],
+            ));
         }
         if let Some(hit) = out.target {
             let name = self.game.block_name_at(hit.cell).unwrap_or_default();
             let c = hit.cell;
-            hud.extra
-                .push(format!("准星方块 {name}  {} {} {}", c.x, c.y, c.z));
+            hud.extra.push(mw_ui::i18n::tr_args(
+                "desk.flow.target_line",
+                &[
+                    ("name", &name),
+                    ("x", &c.x.to_string()),
+                    ("y", &c.y.to_string()),
+                    ("z", &c.z.to_string()),
+                ],
+            ));
         }
-        hud.extra.push(format!(
-            "F3+G 区块边界 {}  F3+B 碰撞盒 {}  F3+F6 精简",
-            on(self.overlay.show_chunks),
-            on(self.overlay.show_hitbox)
+        hud.extra.push(mw_ui::i18n::tr_args(
+            "desk.flow.debug_keys",
+            &[
+                ("chunks", &on(self.overlay.show_chunks)),
+                ("hitbox", &on(self.overlay.show_hitbox)),
+            ],
         ));
     }
 }
 
-fn on(v: bool) -> &'static str {
-    if v {
-        "开"
-    } else {
-        "关"
-    }
+fn on(v: bool) -> String {
+    mw_ui::i18n::tr(if v { "desk.flow.on" } else { "desk.flow.off" })
 }

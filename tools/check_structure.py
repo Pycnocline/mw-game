@@ -100,7 +100,7 @@ PACKAGES = {
         "mw-machine-ui", "mw-map", "mw-mod-claims", "mw-play",
         "mw-player", "mw-runtime", "mw-save", "mw-scene",
         "mw-stream", "mw-telemetry", "mw-ui", "mw-uipaint",
-        "mw-world", "serde_json", "winit",
+        "mw-world", "serde_json", "winit", "gilrs",
     }),
 }
 TEST_ONLY = {"mw-pathfind": {"mw-logistics"}, "mw-migrate": {"mw-world"}, "mw-machine": {"mw-industry"}, "mw-machine-ui": {"mw-power", "mw-sandbox"},

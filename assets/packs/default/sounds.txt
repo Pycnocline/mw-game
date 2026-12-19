@@ -37,3 +37,5 @@ hurt = hurt_1.wav
 death = death_1.wav
 eat = eat_1.wav
 click = click_1.wav
+rain = rain_1.wav
+thunder = thunder_1.wav

@@ -10,7 +10,8 @@ name = "mw-game"
 path = "src/main.rs"
 
 [features]
-default = ["factory", "vault", "claims"]
+default = ["factory", "vault", "claims", "gamepad"]
+gamepad = ["dep:gilrs"]
 factory = ["mw-play/factory", "dep:mw-machine-ui"]
 vault = ["mw-play/vault", "factory"]
 claims = ["dep:mw-mod-claims", "dep:mw-runtime", "dep:mw-save"]
@@ -38,4 +39,5 @@ glam.workspace = true
 serde_json.workspace = true
 mw-mod-claims = { path = "../../crates/mw-mod-claims", optional = true }
 mw-save = { path = "../../crates/mw-save", optional = true }
+gilrs = { version = "0.11", optional = true }
 mw-runtime = { path = "../../crates/mw-runtime", optional = true }

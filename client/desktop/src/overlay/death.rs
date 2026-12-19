@@ -3,6 +3,7 @@
 use super::Overlay;
 use mw_chat::Kind;
 use mw_play::Death;
+use mw_ui::i18n::tr_args;
 
 /// 地图上最多保留的死亡点个数。
 const KEEP: usize = 3;
@@ -13,7 +14,7 @@ impl Overlay {
     pub fn on_death(&mut self, d: &Death) {
         let cause = d.source.cause();
         self.death_cause = Some(match d.relic {
-            Some(_) => format!("{cause}，物品留在了遗物箱里"),
+            Some(_) => tr_args("desk.death.relic", &[("cause", cause)]),
             None => cause.to_string(),
         });
         let at = [
@@ -23,7 +24,15 @@ impl Overlay {
         ];
         self.chat.say(
             Kind::System,
-            format!("你{cause}（{} {} {}）", at[0], at[1], at[2]),
+            tr_args(
+                "desk.death.msg",
+                &[
+                    ("cause", cause),
+                    ("x", &at[0].to_string()),
+                    ("y", &at[1].to_string()),
+                    ("z", &at[2].to_string()),
+                ],
+            ),
             self.now,
         );
         let mut marks: Vec<(u32, String)> = self

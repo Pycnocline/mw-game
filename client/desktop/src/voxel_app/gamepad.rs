@@ -1,7 +1,11 @@
 //! 桌面端手柄轮询后端接口、空后端默认实现与可达性锁存协调器。
 //!
-//! 物理手柄轮询不引入外部依赖或 `unsafe` 代码，默认使用 [`NullPadBackend`]。
+//! 物理手柄轮询由 `gamepad` 特性下的 `real` 提供；没有该特性、
+//! 或系统没有手柄子系统时使用 [`NullPadBackend`]。
 #![forbid(unsafe_code)]
+
+#[cfg(feature = "gamepad")]
+mod real;
 
 use mw_ui::keybinds::accessibility::{Accessibility, LatchSlot, LatchState};
 use mw_ui::keybinds::pad_adapter::{InputPromptMode, PadAdapter, PadFrame, PadState};
@@ -41,8 +45,12 @@ fn slot_index(slot: LatchSlot) -> usize {
 }
 
 impl GamepadInput {
-    /// 使用默认 [`NullPadBackend`] 创建手柄输入协调器。
+    /// 创建手柄输入协调器：有 `gamepad` 特性且手柄子系统可用时接真实后端，否则用 [`NullPadBackend`]。
     pub fn new() -> Self {
+        #[cfg(feature = "gamepad")]
+        if let Some(real) = real::GilrsBackend::open() {
+            return Self::with_backend(Box::new(real));
+        }
         Self::with_backend(Box::new(NullPadBackend))
     }
 

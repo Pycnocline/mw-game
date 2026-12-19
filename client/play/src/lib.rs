@@ -4,6 +4,7 @@
 //! 可建世界、采集、合成、建造、使用箱子和存读档的纯方块沙盒。
 
 mod access;
+mod actor_look;
 mod actors;
 mod actors_save;
 mod admin;

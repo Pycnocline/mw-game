@@ -340,3 +340,170 @@ ui.title.create_title = New World
 ui.title.seed_label = World seed (number or text, blank for random)
 ui.title.seed_hint = Leave blank for a random seed
 ui.title.create = Create World
+
+# === 桌面端（client/desktop）===
+# --- exec.rs / exec/waypoints.rs / exec_diet.rs / exec_env.rs ---
+desk.exec.player = Player
+desk.exec.need_cheats = Survival mode requires /cheats on before using /{cmd}
+desk.exec.need_cheats_any = Survival mode requires /cheats on before using this command
+desk.exec.help_list = Available commands: {names}\n/help <command> shows usage
+desk.exec.help_unknown = No command "{name}"
+desk.exec.mode_set = Switched to {mode} mode
+desk.exec.mode_same = Already in {mode} mode
+desk.exec.sethome_broken = Home and waypoints failed to load; please repair the save first
+desk.exec.sethome_fail = Failed to set home: {err}
+desk.exec.sethome_ok = Home set at {x} {y} {z}
+desk.exec.give_ok = Gave you {got} {name}
+desk.exec.give_partial = Inventory is full; only gave {got} {name}
+desk.exec.setblock_ok = Placed {name} at {x} {y} {z}
+desk.exec.clear_ok = Inventory cleared
+desk.exec.fly_on = Flying enabled
+desk.exec.fly_off = Flying disabled
+desk.exec.fly_denied = Survival mode requires /cheats on before flying
+desk.exec.speed = Movement speed x{k}
+desk.exec.pos = Position {x} {y} {z} (block {bx} {by} {bz}), facing {facing}
+desk.exec.cheats_on = Cheats enabled
+desk.exec.cheats_off = Cheats disabled
+desk.exec.seed = World seed: {seed} (generator version {version}, preset: {preset}, copied)
+desk.exec.minimap_on = Minimap shown
+desk.exec.minimap_off = Minimap hidden
+desk.exec.heal = Restored {n} health
+desk.exec.spawnpoint = Respawn point set to {x} {y} {z}
+desk.exec.tp_nohome = No home set yet; use /sethome first
+desk.exec.wp_unknown = No waypoint named "{name}"
+desk.exec.tp_far = Coordinates are too far away
+desk.exec.tp_ok = Teleported to {x} {y} {z}
+desk.exec.wp_added = Added waypoint {name} ({x} {y} {z})
+desk.exec.wp_empty_name = Waypoint name cannot be empty
+desk.exec.wp_removed = Removed waypoint {name}
+desk.exec.wp_none = No waypoints yet; use /waypoint add <name> to add one
+desk.exec.wp_row = {name}: {x} {y} {z}
+desk.exec.diet_relaxed = Relaxed (no eating needed)
+desk.exec.diet_standard = Standard
+desk.exec.diet_strict = Strict
+desk.exec.diet_show = Diet intensity: {level}
+desk.exec.diet_set = Diet intensity set to {level}
+desk.exec.diet_same = Diet intensity is already {level}
+desk.exec.diet_lower_only = Diet intensity can only be lowered; it can be raised in creative mode or with cheats on
+desk.exec.time_set = Time set to {time}
+desk.exec.time_now = It is now {time}
+desk.exec.night = night
+desk.exec.day = day
+desk.exec.time_frozen_tail = , time stopped
+desk.exec.time_query = It is now {time} ({day}{state})
+desk.exec.time_stopped = Time stopped
+desk.exec.time_resumed = Time resumed
+desk.exec.weather_set = Weather set to {weather}
+# --- home.rs ---
+desk.home.init_fail = Claims domain initialization failed: {err}
+desk.home.load_fail = Claims domain failed to load: {err}
+desk.home.save_fail = Claims domain failed to save: {err}
+# --- death.rs ---
+desk.death.relic = {cause}; your items were left in a relic chest
+desk.death.msg = You {cause} ({x} {y} {z})
+# --- chat_draw.rs ---
+desk.chat.tab_hint = Tab completion: {list}
+# --- map_draw.rs / map_full.rs ---
+desk.map.north = N
+desk.map.home = Home
+desk.map.you = You are at {x}, {y}, {z}
+desk.map.pointer = Pointer {x}, {z}
+desk.map.scale = Scale 1:{n}
+desk.map.controls = Drag to pan · Scroll to zoom · Right-click to add waypoint · Space to recenter · M to close
+desk.map.added = Added {name} ({x} {y} {z})
+# --- persist.rs ---
+desk.persist.waypoints_write = Cannot write waypoints to {path}: {err}
+desk.persist.map_write = Cannot write map to {path}: {err}
+desk.persist.vitals_write = Cannot write vitals to {path}: {err}
+# --- overlay/hud.rs ---
+desk.hud.dir.n = N
+desk.hud.dir.ne = NE
+desk.hud.dir.e = E
+desk.hud.dir.se = SE
+desk.hud.dir.s = S
+desk.hud.dir.sw = SW
+desk.hud.dir.w = W
+desk.hud.dir.nw = NW
+desk.hud.day = Day
+desk.hud.night = Night
+desk.hud.clock_frozen = {clock} (stopped)
+desk.hud.mode_creative = Creative mode
+desk.hud.mode_survival = Survival mode
+desk.hud.flying = Flying
+desk.hud.sprinting = Sprinting
+desk.hud.speed_scale = Speed ×{scale}
+desk.hud.dbg_frame = Frame {ms} ms  GPU {gpu}  Present {present}
+desk.hud.dbg_block = Block {x} {y} {z}   Chunk {cx} {cz}
+desk.hud.dbg_facing = Facing {dir} ({yaw}°)  Pitch {pitch}°
+desk.hud.dbg_speed = Speed {speed} blocks/s
+desk.hud.dbg_chunks = Chunks {loaded}  Meshes {meshes}
+desk.hud.dbg_explored = Map explored {n} columns
+# --- overlay/probe_panel.rs ---
+desk.probe.off = Probe is off: start with --probe, or enable "Developer probe" in Settings
+desk.probe.head = {fps} FPS · 1% low {low} · p50 {p50} p99 {p99} max {max} ms
+desk.probe.gpu = GPU {ms} ms (CPU spans below)
+desk.probe.span = {name} {avg} ms {share}%  max {max}
+desk.probe.thread = Thread {name} {cpu}%
+# --- overlay/vitals_draw.rs ---
+desk.vitals.dead = You died
+desk.vitals.respawn = Press Enter or Space to respawn
+# --- overlay/mod.rs ---
+desk.overlay.waypoints_failed = Home and waypoints failed to load; the old save was kept. {err}
+# --- voxel_ui.rs / voxel_ui/label.rs ---
+desk.vui.container = Container
+desk.vui.tag_unchanged = Tag {tag} unchanged
+desk.vui.tag_applied = Tagged {n} pipe segments with tag {tag}
+desk.vui.tag_unsaved = Tag not saved: {err}
+desk.vui.factory_off = Factory pack is not enabled
+# --- gameui/cmds.rs ---
+desk.cmd.no_item = No item named “{word}”
+desk.cmd.ambiguous_item = “{word}” matches more than one item: {names}
+desk.cmd.list_sep = ,
+desk.cmd.inventory_full = Inventory is full
+# --- gameui/mode.rs ---
+desk.mode.close_ui_first = Close the interface before switching modes
+desk.mode.missing_field = Missing {name}
+desk.mode.unknown_mode = Unknown game mode
+# --- main.rs ---
+desk.main.pack_problem = Problem with the texture pack: {problem}
+desk.main.world_timeout = The voxel world was not generated in time: {meshes} meshes
+desk.main.snapshot_path_missing = Please specify a screenshot path
+# --- storage.rs ---
+desk.storage.no_save_dir = Save directory not found
+desk.storage.save_inventory_failed = Failed to save inventory
+desk.storage.settings_unreadable = The settings file could not be read; defaults are used: {error}
+desk.storage.screenshot_dir_failed = Failed to create the screenshot directory; check disk space and directory permissions
+desk.storage.settings_save_failed = Failed to save settings; check disk space and directory permissions
+# --- storage/worlds.rs ---
+desk.worlds.bad_slug = Invalid world identifier
+desk.worlds.copy_dir_failed = Unable to allocate a directory for the copy
+desk.worlds.copy_failed = Copy failed: {error}
+# --- voxel_app/flow.rs ---
+desk.flow.mode_named = {mode} mode
+desk.flow.survival_needs_cheats = Survival mode needs /cheats on before switching modes
+desk.flow.view_first = First person
+desk.flow.view_back = Third person (behind)
+desk.flow.view_front = Third person (front)
+desk.flow.view_line = View {view} (F5)
+desk.flow.light_line = Light sky {sky}  block {block}
+desk.flow.target_line = Target block {name}  {x} {y} {z}
+desk.flow.debug_keys = F3+G chunk borders {chunks}  F3+B hitboxes {hitbox}  F3+F6 compact
+desk.flow.on = on
+desk.flow.off = off
+# --- voxel_app/lookat.rs ---
+desk.look.panel_on = Crosshair info panel: on
+desk.look.panel_off = Crosshair info panel: off
+# --- voxel_app/shot.rs ---
+desk.shot.saved = Screenshot saved: {path}
+desk.shot.failed = Screenshot failed: {error}
+# --- voxel_app/title.rs ---
+desk.title.seed_out_of_range = Seed number is outside the 64-bit integer range
+desk.title.renamed = Renamed to {name}
+desk.title.rename_failed = Rename failed: {error}
+desk.title.copied = Copied as {name}
+desk.title.backup_created = Backup created: {name}
+desk.title.backup_failed = Backup failed: {error}
+desk.title.restored = Restored {backup} (snapshot {snapshot})
+desk.title.restore_failed = Restore failed: {error}
+desk.title.deleted = Deleted {name}
+desk.title.delete_failed = Delete failed: {error}

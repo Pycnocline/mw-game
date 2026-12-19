@@ -27,7 +27,7 @@ pub fn world_location(slug: &str) -> Result<(PathBuf, PathBuf), String> {
         || slug.starts_with('.')
         || slug.contains(['/', '\\'])
     {
-        return Err("世界标识不合法".into());
+        return Err(mw_ui::i18n::tr("desk.worlds.bad_slug"));
     }
     let root = super::directory()?;
     let worlds_root = root.join("worlds");
@@ -95,8 +95,10 @@ pub fn copy_world_slug(slug: &str) -> Result<String, String> {
         (2..)
             .map(|n| format!("{base}-{n}"))
             .find(|name| !parent.join(name).exists())
-            .ok_or_else(|| "无法分配副本目录".to_owned())?
+            .ok_or_else(|| mw_ui::i18n::tr("desk.worlds.copy_dir_failed"))?
     };
-    mw_save::manage::copy_world(&parent, slug, &dst, None).map_err(|e| format!("复制失败：{e}"))?;
+    mw_save::manage::copy_world(&parent, slug, &dst, None).map_err(|e| {
+        mw_ui::i18n::tr_args("desk.worlds.copy_failed", &[("error", &e.to_string())])
+    })?;
     Ok(dst)
 }

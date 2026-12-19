@@ -91,8 +91,18 @@ pub fn set_environment(gpu: &mut Renderer, env: &mw_world::environment::Environm
 
 /// 世界里的掉落物交给渲染器：方块用真实贴图的小方块，其他物品是图标做的薄片。
 /// 每帧调用，没有掉落物时清空上一帧的。
-pub fn set_drops(gpu: &mut Renderer, game: &mw_play::VoxelGame) {
-    let meshes = mw_scene::voxel::drops::drop_meshes(&game.drop_instances(), next_revision());
+/// 生物也走同一条动态网格通道，画成简单的盒子模型。
+pub fn set_drops(
+    gpu: &mut Renderer,
+    game: &mw_play::VoxelGame,
+    actors: &[mw_scene::voxel::actors::ActorRenderInstance],
+) {
+    use mw_scene::voxel::{actor_mesh, drops};
+    let revision = next_revision();
+    let meshes = actor_mesh::merge_dynamic(
+        drops::drop_meshes(&game.drop_instances(), revision),
+        actor_mesh::actor_meshes(&game.actor_draws(actors), revision),
+    );
     if let Some((voxels, device)) = gpu.voxels() {
         voxels.set_dynamic(device, &meshes);
     }

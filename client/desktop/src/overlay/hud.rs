@@ -3,6 +3,7 @@
 use super::Overlay;
 use egui::{Align2, Color32, FontId, LayerId, Order, Painter, Pos2, Rect};
 use glam::Vec3;
+use mw_ui::i18n::{tr, tr_args};
 
 /// 画 HUD 需要的游戏状态，每帧由窗口循环填好。
 pub struct HudInfo<'a> {
@@ -40,10 +41,19 @@ pub struct HudInfo<'a> {
 }
 
 /// 八方位名称。
-pub fn facing(yaw: f32) -> &'static str {
-    const NAMES: [&str; 8] = ["北", "东北", "东", "东南", "南", "西南", "西", "西北"];
+pub fn facing(yaw: f32) -> String {
+    const KEYS: [&str; 8] = [
+        "desk.hud.dir.n",
+        "desk.hud.dir.ne",
+        "desk.hud.dir.e",
+        "desk.hud.dir.se",
+        "desk.hud.dir.s",
+        "desk.hud.dir.sw",
+        "desk.hud.dir.w",
+        "desk.hud.dir.nw",
+    ];
     let deg = yaw.to_degrees().rem_euclid(360.);
-    NAMES[((deg + 22.5) / 45.) as usize % 8]
+    tr(KEYS[((deg + 22.5) / 45.) as usize % 8])
 }
 
 pub(super) fn label(
@@ -86,13 +96,13 @@ impl Overlay {
                 "{} {}",
                 self.clock.text(),
                 if self.clock.is_day() {
-                    "白天"
+                    tr("desk.hud.day")
                 } else {
-                    "夜晚"
+                    tr("desk.hud.night")
                 }
             );
             let clock = if self.clock.frozen() {
-                format!("{clock}（已停止）")
+                tr_args("desk.hud.clock_frozen", &[("clock", &clock)])
             } else {
                 clock
             };
@@ -140,19 +150,21 @@ impl Overlay {
     /// 左下角的状态：模式、飞行、疾跑、速度倍率。
     fn draw_status(&self, p: &Painter, screen: Rect, info: &HudInfo) {
         let mut parts = vec![if info.creative {
-            "创造模式"
+            tr("desk.hud.mode_creative")
         } else {
-            "生存模式"
-        }
-        .to_string()];
+            tr("desk.hud.mode_survival")
+        }];
         if info.flying {
-            parts.push("飞行中".into());
+            parts.push(tr("desk.hud.flying"));
         }
         if info.sprinting {
-            parts.push("疾跑".into());
+            parts.push(tr("desk.hud.sprinting"));
         }
         if (info.speed_scale - 1.).abs() > 1e-3 {
-            parts.push(format!("速度 ×{}", info.speed_scale));
+            parts.push(tr_args(
+                "desk.hud.speed_scale",
+                &[("scale", &info.speed_scale.to_string())],
+            ));
         }
         let at = Pos2::new(screen.left() + 12., screen.bottom() - 12.);
         let color = if info.flying {
@@ -184,35 +196,64 @@ impl Overlay {
         let full = [
             format!("mw-game {}", info.build),
             format!("{:.0} FPS", self.fps),
-            format!(
-                "帧 {:.2} ms  显卡 {}  呈现 {}",
-                info.frame_ms,
-                info.gpu_ms.map_or("—".into(), |m| format!("{m:.2} ms")),
-                if info.present.is_empty() {
-                    "—"
-                } else {
-                    info.present
-                }
+            tr_args(
+                "desk.hud.dbg_frame",
+                &[
+                    ("ms", &format!("{:.2}", info.frame_ms)),
+                    (
+                        "gpu",
+                        &info.gpu_ms.map_or("—".into(), |m| format!("{m:.2} ms")),
+                    ),
+                    (
+                        "present",
+                        if info.present.is_empty() {
+                            "—"
+                        } else {
+                            info.present
+                        },
+                    ),
+                ],
             ),
             format!(
                 "XYZ  {:.2}  {:.2}  {:.2}",
                 info.pos.x, info.pos.y, info.pos.z
             ),
-            format!(
-                "方块 {} {} {}   区块 {cx} {cz}",
-                info.pos.x.floor(),
-                info.pos.y.floor(),
-                info.pos.z.floor()
+            tr_args(
+                "desk.hud.dbg_block",
+                &[
+                    ("x", &info.pos.x.floor().to_string()),
+                    ("y", &info.pos.y.floor().to_string()),
+                    ("z", &info.pos.z.floor().to_string()),
+                    ("cx", &cx.to_string()),
+                    ("cz", &cz.to_string()),
+                ],
             ),
-            format!(
-                "朝向 {}（{:.0}°）  俯仰 {:.0}°",
-                facing(info.yaw),
-                info.yaw.to_degrees().rem_euclid(360.),
-                -info.pitch.to_degrees()
+            tr_args(
+                "desk.hud.dbg_facing",
+                &[
+                    ("dir", &facing(info.yaw)),
+                    (
+                        "yaw",
+                        &format!("{:.0}", info.yaw.to_degrees().rem_euclid(360.)),
+                    ),
+                    ("pitch", &format!("{:.0}", -info.pitch.to_degrees())),
+                ],
             ),
-            format!("速度 {:.1} 格/秒", info.speed),
-            format!("区块 {}  网格 {}", info.loaded, info.meshes),
-            format!("地图已探索 {} 列", self.cache.len()),
+            tr_args(
+                "desk.hud.dbg_speed",
+                &[("speed", &format!("{:.1}", info.speed))],
+            ),
+            tr_args(
+                "desk.hud.dbg_chunks",
+                &[
+                    ("loaded", &info.loaded.to_string()),
+                    ("meshes", &info.meshes.to_string()),
+                ],
+            ),
+            tr_args(
+                "desk.hud.dbg_explored",
+                &[("n", &self.cache.len().to_string())],
+            ),
         ];
         if !self.debug_brief {
             lines.extend(full);

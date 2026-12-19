@@ -4,13 +4,14 @@ use super::Overlay;
 use crate::{gameui::GameUi, survival::Mode};
 use mw_chat::DietLevel;
 use mw_play::{Intensity, VoxelGame};
+use mw_ui::i18n::{tr, tr_args};
 
-fn diet_name(i: Intensity) -> &'static str {
-    match i {
-        Intensity::Relaxed => "轻松（不用吃饭）",
-        Intensity::Standard => "标准",
-        Intensity::Strict => "严格",
-    }
+fn diet_name(i: Intensity) -> String {
+    tr(match i {
+        Intensity::Relaxed => "desk.exec.diet_relaxed",
+        Intensity::Standard => "desk.exec.diet_standard",
+        Intensity::Strict => "desk.exec.diet_strict",
+    })
 }
 
 impl Overlay {
@@ -21,7 +22,10 @@ impl Overlay {
         ui: &GameUi,
     ) {
         let Some(level) = level else {
-            return self.say_ok(format!("饮食强度：{}", diet_name(game.diet())));
+            return self.say_ok(tr_args(
+                "desk.exec.diet_show",
+                &[("level", &diet_name(game.diet()))],
+            ));
         };
         let to = match level {
             DietLevel::Relaxed => Intensity::Relaxed,
@@ -30,11 +34,11 @@ impl Overlay {
         };
         let force = self.may_cheat(ui.mode() == Mode::Creative);
         if game.set_diet(to, force) {
-            self.say_ok(format!("饮食强度改为{}", diet_name(to)));
+            self.say_ok(tr_args("desk.exec.diet_set", &[("level", &diet_name(to))]));
         } else if game.diet() == to {
-            self.say_ok(format!("已经是{}强度", diet_name(to)));
+            self.say_ok(tr_args("desk.exec.diet_same", &[("level", &diet_name(to))]));
         } else {
-            self.say_fail("饮食强度只能调低；创造模式或作弊开关打开时可调高");
+            self.say_fail(tr("desk.exec.diet_lower_only"));
         }
     }
 }

@@ -25,10 +25,17 @@ impl Play {
         for (path, result) in self.gpu.take_shots() {
             match result {
                 Ok(()) => {
-                    let text = format!("截图已保存：{}", path.display());
+                    let text = mw_ui::i18n::tr_args(
+                        "desk.shot.saved",
+                        &[("path", &path.display().to_string())],
+                    );
                     self.overlay.say(Kind::System, text);
                 }
-                Err(e) => self.overlay.say(Kind::Error, format!("截图失败：{e}")),
+                Err(e) => {
+                    let text =
+                        mw_ui::i18n::tr_args("desk.shot.failed", &[("error", &e.to_string())]);
+                    self.overlay.say(Kind::Error, text);
+                }
             }
         }
     }

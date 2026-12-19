@@ -41,6 +41,8 @@ pub fn placeholder_variant(key: &str, variant: u32) -> Clip {
         "sand" | "grass" => 0.18,
         "dirt" => 0.12,
         "water" => 0.1,
+        _ if head == "rain" => 0.7,
+        _ if head == "thunder" => 0.03,
         _ => 0.25,
     };
     let (secs, tone) = match head {
@@ -53,6 +55,8 @@ pub fn placeholder_variant(key: &str, variant: u32) -> Clip {
         "hurt" => (0.25, 180.0),
         "death" => (0.7, 110.0),
         "eat" => (0.12, 0.0),
+        "rain" => (0.5, 0.0),
+        "thunder" => (1.8, 0.0),
         _ => (0.06, 880.0),
     };
     let n = (secs * RATE as f32) as usize;
@@ -61,7 +65,16 @@ pub fn placeholder_variant(key: &str, variant: u32) -> Clip {
     let samples = (0..n)
         .map(|i| {
             let t = i as f32 / n as f32;
-            let env = (1.0 - t).powi(2) * (t * 40.0).min(1.0);
+            let env = match head {
+                // 雨点：两头淡入淡出，中间平稳，接着播不断档。
+                "rain" => (t * 12.0).min(1.0) * ((1.0 - t) * 12.0).min(1.0) * 0.5,
+                // 雷声：快起慢落，带一点滚动的起伏。
+                "thunder" => {
+                    let roll = 0.75 + 0.25 * (t * 23.0).sin();
+                    (t * 30.0).min(1.0) * (1.0 - t).powi(2) * roll * 2.2
+                }
+                _ => (1.0 - t).powi(2) * (t * 40.0).min(1.0),
+            };
             low += bright * (noise.next() - low);
             let hum = if tone > 0.0 {
                 let f = tone * (1.0 - 0.4 * t);

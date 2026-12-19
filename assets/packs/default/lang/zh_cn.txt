@@ -340,3 +340,170 @@ ui.title.create_title = 新建世界
 ui.title.seed_label = 世界种子（数字或文字，留空则随机）
 ui.title.seed_hint = 留空随机生成
 ui.title.create = 创建世界
+
+# === 桌面端（client/desktop）===
+# --- exec.rs / exec/waypoints.rs / exec_diet.rs / exec_env.rs ---
+desk.exec.player = 玩家
+desk.exec.need_cheats = 生存模式需要先 /cheats on 才能使用 /{cmd}
+desk.exec.need_cheats_any = 生存模式需要先 /cheats on 才能使用这条命令
+desk.exec.help_list = 可用命令：{names}\n/help <命令> 查看用法
+desk.exec.help_unknown = 没有命令“{name}”
+desk.exec.mode_set = 已切换为{mode}模式
+desk.exec.mode_same = 已经是{mode}模式
+desk.exec.sethome_broken = 家与路标载入失败，请先修复存档
+desk.exec.sethome_fail = 设置家失败，{err}
+desk.exec.sethome_ok = 已把家设在 {x} {y} {z}
+desk.exec.give_ok = 已给你 {got} 个{name}
+desk.exec.give_partial = 背包放不下，只给了 {got} 个{name}
+desk.exec.setblock_ok = 已在 {x} {y} {z} 放置 {name}
+desk.exec.clear_ok = 已清空背包
+desk.exec.fly_on = 飞行已开启
+desk.exec.fly_off = 飞行已关闭
+desk.exec.fly_denied = 生存模式需要先 /cheats on 才能飞行
+desk.exec.speed = 移动速度 ×{k}
+desk.exec.pos = 位置 {x} {y} {z}（方块 {bx} {by} {bz}），朝{facing}
+desk.exec.cheats_on = 作弊已开启
+desk.exec.cheats_off = 作弊已关闭
+desk.exec.seed = 世界种子：{seed}（生成器版本 {version}，预设：{preset}，已复制）
+desk.exec.minimap_on = 小地图已显示
+desk.exec.minimap_off = 小地图已隐藏
+desk.exec.heal = 回复了 {n} 点生命
+desk.exec.spawnpoint = 重生点已设为 {x} {y} {z}
+desk.exec.tp_nohome = 还没有设置家，先用 /sethome
+desk.exec.wp_unknown = 没有叫“{name}”的路标
+desk.exec.tp_far = 坐标太远了
+desk.exec.tp_ok = 已传送到 {x} {y} {z}
+desk.exec.wp_added = 已添加路标 {name}（{x} {y} {z}）
+desk.exec.wp_empty_name = 路标名不能为空
+desk.exec.wp_removed = 已删除路标 {name}
+desk.exec.wp_none = 还没有路标，用 /waypoint add 名字 添加
+desk.exec.wp_row = {name}：{x} {y} {z}
+desk.exec.diet_relaxed = 轻松（不用吃饭）
+desk.exec.diet_standard = 标准
+desk.exec.diet_strict = 严格
+desk.exec.diet_show = 饮食强度：{level}
+desk.exec.diet_set = 饮食强度改为{level}
+desk.exec.diet_same = 已经是{level}强度
+desk.exec.diet_lower_only = 饮食强度只能调低；创造模式或作弊开关打开时可调高
+desk.exec.time_set = 时间已设为 {time}
+desk.exec.time_now = 现在是 {time}
+desk.exec.night = 夜晚
+desk.exec.day = 白天
+desk.exec.time_frozen_tail = ，时间已停止
+desk.exec.time_query = 现在是 {time}（{day}{state}）
+desk.exec.time_stopped = 时间已停止
+desk.exec.time_resumed = 时间继续流逝
+desk.exec.weather_set = 天气已设为 {weather}
+# --- home.rs ---
+desk.home.init_fail = 领地域初始化失败，{err}
+desk.home.load_fail = 领地域读档失败，{err}
+desk.home.save_fail = 领地域写档失败，{err}
+# --- death.rs ---
+desk.death.relic = {cause}，物品留在了遗物箱里
+desk.death.msg = 你{cause}（{x} {y} {z}）
+# --- chat_draw.rs ---
+desk.chat.tab_hint = Tab 补全：{list}
+# --- map_draw.rs / map_full.rs ---
+desk.map.north = 北
+desk.map.home = 家
+desk.map.you = 你在 {x}, {y}, {z}
+desk.map.pointer = 指针 {x}, {z}
+desk.map.scale = 比例 1:{n}
+desk.map.controls = 拖动平移 · 滚轮缩放 · 右键加路标 · 空格回到自己 · M 关闭
+desk.map.added = 已添加 {name}（{x} {y} {z}）
+# --- persist.rs ---
+desk.persist.waypoints_write = 路标写不进 {path}：{err}
+desk.persist.map_write = 地图写不进 {path}：{err}
+desk.persist.vitals_write = 生命状态写不进 {path}：{err}
+# --- overlay/hud.rs ---
+desk.hud.dir.n = 北
+desk.hud.dir.ne = 东北
+desk.hud.dir.e = 东
+desk.hud.dir.se = 东南
+desk.hud.dir.s = 南
+desk.hud.dir.sw = 西南
+desk.hud.dir.w = 西
+desk.hud.dir.nw = 西北
+desk.hud.day = 白天
+desk.hud.night = 夜晚
+desk.hud.clock_frozen = {clock}（已停止）
+desk.hud.mode_creative = 创造模式
+desk.hud.mode_survival = 生存模式
+desk.hud.flying = 飞行中
+desk.hud.sprinting = 疾跑
+desk.hud.speed_scale = 速度 ×{scale}
+desk.hud.dbg_frame = 帧 {ms} ms  显卡 {gpu}  呈现 {present}
+desk.hud.dbg_block = 方块 {x} {y} {z}   区块 {cx} {cz}
+desk.hud.dbg_facing = 朝向 {dir}（{yaw}°）  俯仰 {pitch}°
+desk.hud.dbg_speed = 速度 {speed} 格/秒
+desk.hud.dbg_chunks = 区块 {loaded}  网格 {meshes}
+desk.hud.dbg_explored = 地图已探索 {n} 列
+# --- overlay/probe_panel.rs ---
+desk.probe.off = 探针未开启：用 --probe 启动，或在设置里打开“开发者探针”
+desk.probe.head = {fps} FPS · 1%低 {low} · p50 {p50} p99 {p99} 最大 {max} 毫秒
+desk.probe.gpu = GPU {ms} 毫秒（CPU 分段见下）
+desk.probe.span = {name} {avg} 毫秒 {share}%  最大 {max}
+desk.probe.thread = 线程 {name} {cpu}%
+# --- overlay/vitals_draw.rs ---
+desk.vitals.dead = 你死了
+desk.vitals.respawn = 按 Enter 或空格重生
+# --- overlay/mod.rs ---
+desk.overlay.waypoints_failed = 家与路标未载入，保留原档。{err}
+# --- voxel_ui.rs / voxel_ui/label.rs ---
+desk.vui.container = 容器
+desk.vui.tag_unchanged = 标签 {tag} 没有改动
+desk.vui.tag_applied = 已给 {n} 段管线打上标签 {tag}
+desk.vui.tag_unsaved = 标签未保存：{err}
+desk.vui.factory_off = 工厂玩法包未启用
+# --- gameui/cmds.rs ---
+desk.cmd.no_item = 没有叫“{word}”的物品
+desk.cmd.ambiguous_item = “{word}”不止一个：{names}
+desk.cmd.list_sep = 、
+desk.cmd.inventory_full = 背包已满
+# --- gameui/mode.rs ---
+desk.mode.close_ui_first = 请先关闭界面再切换模式
+desk.mode.missing_field = 缺少 {name}
+desk.mode.unknown_mode = 未知的游戏模式
+# --- main.rs ---
+desk.main.pack_problem = 材质包有问题：{problem}
+desk.main.world_timeout = 体素世界没有按时生成：网格 {meshes} 个
+desk.main.snapshot_path_missing = 请指定截图路径
+# --- storage.rs ---
+desk.storage.no_save_dir = 找不到存档目录
+desk.storage.save_inventory_failed = 保存背包失败
+desk.storage.settings_unreadable = 设置文件无法读取，已用默认设置：{error}
+desk.storage.screenshot_dir_failed = 截图目录创建失败，请检查磁盘空间和目录权限
+desk.storage.settings_save_failed = 设置保存失败，请检查磁盘空间和目录权限
+# --- storage/worlds.rs ---
+desk.worlds.bad_slug = 世界标识不合法
+desk.worlds.copy_dir_failed = 无法分配副本目录
+desk.worlds.copy_failed = 复制失败：{error}
+# --- voxel_app/flow.rs ---
+desk.flow.mode_named = {mode}模式
+desk.flow.survival_needs_cheats = 生存模式需要先 /cheats on 才能切换模式
+desk.flow.view_first = 第一人称
+desk.flow.view_back = 第三人称（背后）
+desk.flow.view_front = 第三人称（正面）
+desk.flow.view_line = 视角 {view}（F5）
+desk.flow.light_line = 光照 天光 {sky}  方块光 {block}
+desk.flow.target_line = 准星方块 {name}  {x} {y} {z}
+desk.flow.debug_keys = F3+G 区块边界 {chunks}  F3+B 碰撞盒 {hitbox}  F3+F6 精简
+desk.flow.on = 开
+desk.flow.off = 关
+# --- voxel_app/lookat.rs ---
+desk.look.panel_on = 准星信息面板：开
+desk.look.panel_off = 准星信息面板：关
+# --- voxel_app/shot.rs ---
+desk.shot.saved = 截图已保存：{path}
+desk.shot.failed = 截图失败：{error}
+# --- voxel_app/title.rs ---
+desk.title.seed_out_of_range = 种子数字超出 64 位整数范围
+desk.title.renamed = 已重命名为 {name}
+desk.title.rename_failed = 重命名失败：{error}
+desk.title.copied = 已复制为 {name}
+desk.title.backup_created = 已创建备份 {name}
+desk.title.backup_failed = 备份失败：{error}
+desk.title.restored = 已恢复 {backup}（快照 {snapshot}）
+desk.title.restore_failed = 恢复失败：{error}
+desk.title.deleted = 已删除 {name}
+desk.title.delete_failed = 删除失败：{error}

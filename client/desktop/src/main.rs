@@ -35,7 +35,10 @@ fn build_tag() -> String {
 fn smoke() -> Result<(), String> {
     let (models, problems) = voxel_pack::models();
     if let Some(p) = problems.first() {
-        return Err(format!("材质包有问题：{p}"));
+        return Err(mw_ui::i18n::tr_args(
+            "desk.main.pack_problem",
+            &[("problem", p)],
+        ));
     }
     let cfg = StreamConfig {
         radius_h: 2,
@@ -52,7 +55,10 @@ fn smoke() -> Result<(), String> {
         }
         std::thread::sleep(Duration::from_millis(5));
     }
-    Err(format!("体素世界没有按时生成：网格 {meshes} 个"))
+    Err(mw_ui::i18n::tr_args(
+        "desk.main.world_timeout",
+        &[("meshes", &meshes.to_string())],
+    ))
 }
 
 fn run() -> Result<(), String> {
@@ -63,7 +69,9 @@ fn run() -> Result<(), String> {
         return smoke();
     }
     if let Some(i) = args.iter().position(|v| v == "--snapshot") {
-        let path = args.get(i + 1).ok_or("请指定截图路径")?;
+        let path = args
+            .get(i + 1)
+            .ok_or_else(|| mw_ui::i18n::tr("desk.main.snapshot_path_missing"))?;
         return voxel_shot::run(
             Path::new(path),
             has("--compat"),

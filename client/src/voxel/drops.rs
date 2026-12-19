@@ -103,7 +103,7 @@ fn nearest_normal(n: [f32; 3]) -> u8 {
 }
 
 /// Adds a box centred on `centre` (relative to the chunk origin), turned by `yaw`.
-fn push_box(
+pub(crate) fn push_box(
     part: &mut MeshPart,
     centre: [f32; 3],
     half: [f32; 3],

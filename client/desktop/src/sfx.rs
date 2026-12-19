@@ -9,6 +9,8 @@ use mw_play::{FrameOutput, VoxelGame};
 use mw_player::MiningEvent;
 use mw_world::{BlockPos, BlockRegistry};
 
+mod weather;
+
 /// 不出声的后端。
 pub struct Silent;
 
@@ -32,6 +34,7 @@ pub struct Sfx {
     eating: f32,
     dig_timer: f32,
     dig_surface: Surface,
+    weather: weather::WeatherSound,
 }
 
 impl Default for Sfx {
@@ -108,6 +111,7 @@ impl Sfx {
             eating: 0.0,
             dig_timer: 0.0,
             dig_surface: Surface::Stone,
+            weather: weather::WeatherSound::default(),
         }
     }
 
@@ -127,6 +131,10 @@ impl Sfx {
         let at = body.pos;
         let eye = [at.x, at.y + 1.0, at.z];
         self.mixer.set_listener(Some(eye));
+        // 雨雷是环境声，不分方位，不随位置衰减。
+        for cue in self.weather.update(&out.environment, dt) {
+            self.emit(cue);
+        }
         let moved = self
             .last_pos
             .map_or(0.0, |p| (at.x - p.x).hypot(at.z - p.z));

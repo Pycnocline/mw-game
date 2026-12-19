@@ -5,6 +5,7 @@
 use super::{hud::label, Overlay};
 use crate::probe::PanelData;
 use egui::{Align2, Color32, Painter, Pos2, Rect, Stroke};
+use mw_ui::i18n::{tr, tr_args};
 
 const WIDTH: f32 = 360.;
 const GRAPH_H: f32 = 70.;
@@ -26,12 +27,12 @@ impl Overlay {
         let x = screen.right() - 12. - WIDTH;
         let Some(d) = crate::probe::panel() else {
             let at = Pos2::new(screen.right() - 12., 250.);
-            let text = "探针未开启：用 --probe 启动，或在设置里打开“开发者探针”";
+            let text = tr("desk.probe.off");
             label(
                 p,
                 at,
                 Align2::RIGHT_TOP,
-                text,
+                &text,
                 14.,
                 Color32::from_rgb(255, 210, 140),
             );
@@ -39,9 +40,15 @@ impl Overlay {
         };
         let mut y = 250.;
         let s = &d.stats;
-        let head = format!(
-            "{:.0} FPS · 1%低 {:.0} · p50 {:.1} p99 {:.1} 最大 {:.1} 毫秒",
-            s.fps, s.low1_fps, s.p50_ms, s.p99_ms, s.max_ms
+        let head = tr_args(
+            "desk.probe.head",
+            &[
+                ("fps", &format!("{:.0}", s.fps)),
+                ("low", &format!("{:.0}", s.low1_fps)),
+                ("p50", &format!("{:.1}", s.p50_ms)),
+                ("p99", &format!("{:.1}", s.p99_ms)),
+                ("max", &format!("{:.1}", s.max_ms)),
+            ],
         );
         y = label(
             p,
@@ -55,7 +62,7 @@ impl Overlay {
             + 6.;
         y = graph(p, Pos2::new(x, y), &d) + 8.;
         if let Some(g) = d.gpu_ms {
-            let t = format!("GPU {g:.2} 毫秒（CPU 分段见下）");
+            let t = tr_args("desk.probe.gpu", &[("ms", &format!("{g:.2}"))]);
             y = label(
                 p,
                 Pos2::new(x, y),
@@ -68,12 +75,14 @@ impl Overlay {
                 + 4.;
         }
         for r in d.spans.iter().take(6) {
-            let t = format!(
-                "{:<8} {:5.2} 毫秒 {:3.0}%  最大 {:.1}",
-                r.name,
-                r.avg_ms,
-                r.share * 100.,
-                r.max_ms
+            let t = tr_args(
+                "desk.probe.span",
+                &[
+                    ("name", &format!("{:<8}", r.name)),
+                    ("avg", &format!("{:5.2}", r.avg_ms)),
+                    ("share", &format!("{:3.0}", r.share * 100.)),
+                    ("max", &format!("{:.1}", r.max_ms)),
+                ],
             );
             y = label(
                 p,
@@ -88,7 +97,13 @@ impl Overlay {
         }
         y += 4.;
         for t in d.threads.iter().take(6) {
-            let line = format!("线程 {:<16} {:5.1}%", t.name, t.cpu_percent);
+            let line = tr_args(
+                "desk.probe.thread",
+                &[
+                    ("name", &format!("{:<16}", t.name)),
+                    ("cpu", &format!("{:5.1}", t.cpu_percent)),
+                ],
+            );
             y = label(
                 p,
                 Pos2::new(x, y),

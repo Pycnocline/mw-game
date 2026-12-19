@@ -1,5 +1,6 @@
 //! 桌面打开或设置家：启用 `claims` 特性时走领地域，关闭时直接读写 `waypoints.txt`。
 use mw_map::Waypoints;
+use mw_ui::i18n::tr_args;
 use std::path::Path;
 
 #[cfg(feature = "claims")]
@@ -19,16 +20,16 @@ fn update(
             seed: store.meta().seed as u64,
             ..Default::default()
         })
-        .map_err(|e| format!("领地域初始化失败，{e:?}"))?;
+        .map_err(|e| tr_args("desk.home.init_fail", &[("err", &format!("{e:?}"))]))?;
     claims
         .load(&mut store)
-        .map_err(|e| format!("领地域读档失败，{e:?}"))?;
+        .map_err(|e| tr_args("desk.home.load_fail", &[("err", &format!("{e:?}"))]))?;
     let before = claims.revision(CLAIMS_ID);
     let home = sync_local_home(&mut claims, legacy, requested)?;
     if claims.revision(CLAIMS_ID) != before {
         claims
             .save(&mut store)
-            .map_err(|e| format!("领地域写档失败，{e:?}"))?;
+            .map_err(|e| tr_args("desk.home.save_fail", &[("err", &format!("{e:?}"))]))?;
     }
     Ok(home.map(|p| [p.x, p.y, p.z]))
 }
