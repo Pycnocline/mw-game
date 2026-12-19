@@ -11,9 +11,11 @@
 //! 增删方块或调整登记顺序都不会让旧存档错位。
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
+pub mod backup;
 mod bytes;
 mod codec;
 mod error;
+pub mod manage;
 mod meta;
 mod region;
 mod source;
