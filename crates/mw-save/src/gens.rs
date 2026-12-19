@@ -1,7 +1,7 @@
 //! `DirStore` 的代文件布局：新建、打开、提交。旧布局的存档不经过这里。
 //!
 //! 本片只提供能力：生产代码仍新建旧布局世界，调用方迁移完成后才切换默认（见
-//! `docs/design/foundation/save-pipeline.md` 第 9 节）。代文件世界目前不支持 `fork_terrain`。
+//! `docs/design/foundation/save-pipeline.md` 第 9 节）。
 
 use crate::error::SaveError;
 use crate::generation::SaveIo;
@@ -69,8 +69,14 @@ impl DirStore {
     pub(crate) fn open_generational(
         dir: &Path,
         registry: &dyn BlockRegistry,
+        readonly: bool,
     ) -> Result<Self, SaveError> {
-        let store = GenStore::open(DirIo::new(dir)?)?;
+        let io = if readonly {
+            DirIo::open_readonly(dir)?
+        } else {
+            DirIo::new(dir)?
+        };
+        let store = GenStore::open(io)?;
         let bytes = store
             .read_meta()?
             .ok_or_else(|| SaveError::Corrupt("代文件存档没有元数据".into()))?;
@@ -80,6 +86,7 @@ impl DirStore {
         let mut out = Self::new(dir.to_path_buf(), registry, meta);
         out.problems.extend(store.problems().iter().cloned());
         out.gens = Some(Gens { store, batch: None });
+        out.readonly = readonly;
         Ok(out)
     }
 
@@ -101,6 +108,22 @@ impl DirStore {
         if let Some(g) = self.gens.as_mut() {
             g.batch.get_or_insert_with(Batch::default);
         }
+    }
+
+    /// 放弃当前尚未提交的批次缓冲。旧布局下不起作用。
+    pub fn abort_batch(&mut self) {
+        if let Some(g) = self.gens.as_mut() {
+            g.batch = None;
+        }
+    }
+
+    /// 返回主维度某状态域在当前代清单中引用的文件名；旧布局或不存在时返回 `None`。
+    pub fn domain_file_name(&self, domain: &str) -> Option<String> {
+        self.gens
+            .as_ref()
+            .and_then(|g| g.store.manifest())
+            .and_then(|m| m.domains.get(domain))
+            .map(|f| f.name.clone())
     }
 
     /// 读代文件布局下一个区域的字节（已校验）。
@@ -166,32 +189,38 @@ impl DirStore {
         }
         let meta_text = self.meta().to_text();
         let g = self.gens.as_mut().expect("代文件布局");
-        let batch = g.batch.take().unwrap_or_default();
+        let batch = g.batch.take();
         let mut tx = g.store.begin_commit();
         // 名称表可能在打开时追加了新方块名，元数据每次一起提交，保证引用它们的区域不会先于它落盘。
         tx.set_meta(meta_text.into_bytes());
         for (r, bytes) in regions {
             tx.put_region(pos3(r), bytes);
         }
-        for d in &batch.removed {
-            tx.remove_domain(d);
+        if let Some(b) = &batch {
+            for d in &b.removed {
+                tx.remove_domain(d);
+            }
+            for (d, bytes) in &b.domains {
+                tx.put_domain(d, bytes.clone());
+            }
         }
-        for (d, bytes) in batch.domains {
-            tx.put_domain(&d, bytes);
+        if let Err(e) = tx.commit(0) {
+            g.batch = batch;
+            return Err(e);
         }
-        tx.commit(0)?;
         self.dirty.clear();
         Ok(())
     }
 }
 
 /// 读存档目录的世界元数据：旧布局读 `world.txt`，代文件布局读最新完整一代的元数据。
-pub(crate) fn read_world_meta(dir: &Path) -> Result<WorldMeta, SaveError> {
+/// 全程只读，不创建目录或修改文件。
+pub fn read_world_meta(dir: &Path) -> Result<WorldMeta, SaveError> {
     let text = std::fs::read_to_string(dir.join("world.txt"))?;
     if !is_stub(&text) {
         return WorldMeta::from_text(&text);
     }
-    let store = GenStore::open(DirIo::new(dir)?)?;
+    let store = GenStore::open(DirIo::open_readonly(dir)?)?;
     let bytes = store
         .read_meta()?
         .ok_or_else(|| SaveError::Corrupt("代文件存档没有元数据".into()))?;
@@ -218,7 +247,7 @@ pub(crate) fn current_files(dir: &Path) -> Option<BTreeSet<String>> {
     if !is_stub(&text) {
         return None;
     }
-    let store = GenStore::open(DirIo::new(dir).ok()?).ok()?;
+    let store = GenStore::open(DirIo::open_readonly(dir).ok()?).ok()?;
     let m = store.manifest()?;
     let mut names: BTreeSet<String> = BTreeSet::from(["world.txt".to_string()]);
     names.insert(format!("save.{}.manifest", m.gen));

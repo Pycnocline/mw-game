@@ -6,9 +6,9 @@ mod drops;
 
 use anyhow::{anyhow, ensure, Context, Result};
 use aws_lc_rs::digest::{Context as Sha256, SHA256};
-use drops::{read_drops_and_items, STATE_FILES};
+use drops::{read_drops_and_items, read_drops_and_items_gen, STATE_FILES};
 use mw_mod_drops::DropsSnapshot;
-use mw_save::{DirStore, WorldMeta};
+use mw_save::{DirStore, WorldMeta, GENERATIONAL_STUB};
 use mw_world::{BlockDef, Chunk, ChunkPos, Registry};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -127,10 +127,48 @@ fn feed_file(hasher: &mut Sha256, dir: &Path, name: &str) -> Result<()> {
     Ok(())
 }
 
+pub(crate) fn is_generational(dir: &Path) -> Result<bool> {
+    let path = dir.join("world.txt");
+    if !path.try_exists()? {
+        return Ok(false);
+    }
+    Ok(fs::read_to_string(path)? == GENERATIONAL_STUB)
+}
+
+fn manifest_names(dir: &Path) -> Result<Vec<String>> {
+    let mut items = Vec::new();
+    for entry in fs::read_dir(dir)? {
+        let entry = entry?;
+        if !entry.file_type()?.is_file() {
+            continue;
+        }
+        let Some(name) = entry.file_name().to_str().map(str::to_owned) else {
+            continue;
+        };
+        if let Some(n) = name
+            .strip_prefix("save.")
+            .and_then(|s| s.strip_suffix(".manifest"))
+            .and_then(|s| s.parse::<u64>().ok())
+        {
+            items.push((n, name));
+        }
+    }
+    items.sort_by_key(|(n, _)| *n);
+    Ok(items.into_iter().map(|(_, name)| name).collect())
+}
+
 fn generation_digest(dir: &Path, regions: &BTreeSet<String>) -> Result<[u8; 32]> {
     let mut hasher = Sha256::new(&SHA256);
     feed_file(&mut hasher, dir, "world.txt")?;
     hasher.update(&[u8::from(dir.join("migrate.journal").try_exists()?)]);
+    if is_generational(dir)? {
+        let manifests = manifest_names(dir)?;
+        hasher.update(&(manifests.len() as u64).to_le_bytes());
+        for name in manifests {
+            feed_file(&mut hasher, dir, &name)?;
+        }
+        return Ok(hasher.finish().as_ref().try_into()?);
+    }
     for name in STATE_FILES {
         feed_file(&mut hasher, dir, &format!("state.{name}.mws"))?;
     }
@@ -162,6 +200,30 @@ fn attempt_read(
     regions: &BTreeSet<String>,
     opts: &PublishOptions,
 ) -> Result<ConsistentSave> {
+    if is_generational(dir)? {
+        ensure!(
+            !dir.join("migrate.journal").try_exists()?,
+            "save has pending migration journal"
+        );
+        let meta = mw_save::read_world_meta(dir)?;
+        validate_save_metadata(dir, &meta)?;
+        let blocks = block_registry(meta.names.names().iter().map(String::as_str))?;
+        let mut store = DirStore::open_readonly(dir, &blocks)?;
+        let mut chunks = BTreeMap::new();
+        for &pos in positions {
+            if let Some(chunk) = store.read_checked(pos)? {
+                chunks.insert(pos, chunk);
+            }
+        }
+        let (drops, item_names) = read_drops_and_items_gen(&mut store, &meta, opts)?;
+        return Ok(ConsistentSave {
+            meta,
+            blocks,
+            chunks,
+            drops,
+            item_names,
+        });
+    }
     let temp = tempfile::tempdir()?;
     ensure!(
         copy_if_exists(dir, temp.path(), "world.txt")?,

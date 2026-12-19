@@ -113,8 +113,8 @@ pub(super) fn build_state(
         })
         .map_err(|e| anyhow!("authority world build {e:?}"))?;
     let mut sessions = SessionServer::with_ledger(SessionConfig::default(), Arc::clone(&ledger), 1);
-    if cfg.save_dir.join("state.runtime-meta.mws").try_exists()? {
-        let mut store = DirStore::open(&cfg.save_dir, &save.blocks)?;
+    let mut store = DirStore::open_readonly(&cfg.save_dir, &save.blocks)?;
+    if store.read_state("runtime-meta")?.is_some() {
         world
             .load(&mut store)
             .map_err(|e| anyhow!("authority world load {e:?}"))?;

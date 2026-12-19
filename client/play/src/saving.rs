@@ -228,35 +228,41 @@ impl Saving {
     ) -> Result<(), String> {
         self.since = 0.;
         self.source.with_store(|s| {
+            s.begin_batch();
             modified.iter().for_each(|(p, c)| s.put(*p, c));
             let problems = extra(s);
             if !problems.is_empty() {
+                s.abort_batch();
                 return Err(format!("存档状态没写成：{}", problems.join("、")));
             }
-            s.update_meta(|m| {
-                m.records
-                    .insert("player".into(), format!("{} {} {}", feet.x, feet.y, feet.z));
-                let set = |m: &mut WorldMeta, k: &str, v: Option<String>| match v {
-                    Some(val) => {
-                        m.records.insert(k.into(), val);
-                    }
-                    None => {
-                        m.records.remove(k);
-                    }
-                };
-                set(
-                    m,
-                    "respawn",
-                    respawn.map(|p| format!("{} {} {}", p.x, p.y, p.z)),
-                );
-                set(
-                    m,
-                    "respawn_bed",
-                    respawn_bed.map(|b| format!("{} {} {}", b.x, b.y, b.z)),
-                );
-            })
-            .and_then(|()| s.flush())
-            .map_err(|e| e.to_string())
+            let res = s
+                .update_meta(|m| {
+                    m.records
+                        .insert("player".into(), format!("{} {} {}", feet.x, feet.y, feet.z));
+                    let set = |m: &mut WorldMeta, k: &str, v: Option<String>| match v {
+                        Some(val) => {
+                            m.records.insert(k.into(), val);
+                        }
+                        None => {
+                            m.records.remove(k);
+                        }
+                    };
+                    set(
+                        m,
+                        "respawn",
+                        respawn.map(|p| format!("{} {} {}", p.x, p.y, p.z)),
+                    );
+                    set(
+                        m,
+                        "respawn_bed",
+                        respawn_bed.map(|b| format!("{} {} {}", b.x, b.y, b.z)),
+                    );
+                })
+                .and_then(|()| s.flush());
+            if res.is_err() {
+                s.abort_batch();
+            }
+            res.map_err(|e| e.to_string())
         })
     }
 }

@@ -41,6 +41,7 @@ impl Play {
             )?;
             game.set_manual_autosave(true);
             let mut overlay = Overlay::new(world.clone());
+            overlay.load_home(&mut game);
             overlay.start_audio_with_device(
                 crate::voxel_pack::pack_dir(),
                 settings.output_device.as_deref(),

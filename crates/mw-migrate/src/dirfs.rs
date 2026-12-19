@@ -70,6 +70,13 @@ impl SaveFs for DirFs {
     fn read(&self, name: &str) -> Result<Vec<u8>, SaveError> {
         Ok(fs::read(self.path(name)?)?)
     }
+    fn len(&self, name: &str) -> Result<Option<u64>, SaveError> {
+        match fs::metadata(self.path(name)?) {
+            Ok(m) => Ok(Some(m.len())),
+            Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(e.into()),
+        }
+    }
     fn write_atomic(&mut self, name: &str, bytes: &[u8]) -> Result<(), SaveError> {
         let dest = self.path(name)?;
         fs::create_dir_all(dest.parent().ok_or_else(bad)?)?;

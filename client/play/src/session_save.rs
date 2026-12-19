@@ -10,6 +10,11 @@ impl VoxelGame {
         self.manual_autosave = on;
     }
 
+    /// 借用当前会话唯一持锁的存档存储；没有存档目录时返回 `None`。
+    pub fn with_save_store<R>(&mut self, f: impl FnOnce(&mut mw_save::DirStore) -> R) -> Option<R> {
+        self.saving.as_ref().map(|s| s.with_store(f))
+    }
+
     /// 立刻存档：改过的区块、玩家位置、元数据。没有存档目录时什么也不做。
     pub fn save(&mut self) -> Result<(), String> {
         let modified = self.streamer.take_modified();

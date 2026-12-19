@@ -115,8 +115,9 @@ impl Overlay {
             net_action: RefCell::new(None),
             sfx: crate::sfx::Sfx::default(),
         };
-        match home::load(out.world.as_deref()) {
-            Ok(points) => {
+        #[cfg(not(feature = "claims"))]
+        match home::read_waypoints(out.world.as_deref()) {
+            Ok((points, _)) => {
                 out.waypoints = points;
                 out.waypoints_ready = true;
             }
@@ -125,7 +126,28 @@ impl Overlay {
                 &[("err", &e.to_string())],
             )),
         }
+        #[cfg(feature = "claims")]
+        if out.world.is_none() {
+            out.waypoints_ready = true;
+        }
         out
+    }
+
+    /// 复用当前游戏会话唯一持锁的存档存储加载路标与个人家，避免并发另开 `DirStore`。
+    pub fn load_home(&mut self, game: &mut mw_play::VoxelGame) {
+        if self.world.is_none() {
+            return;
+        }
+        match home::load_with_game(self.world.as_deref(), game) {
+            Ok(points) => {
+                self.waypoints = points;
+                self.waypoints_ready = true;
+            }
+            Err(e) => self.say_fail(tr_args(
+                "desk.overlay.waypoints_failed",
+                &[("err", &e.to_string())],
+            )),
+        }
     }
 
     /// 聊天框、全屏地图或联机断线弹窗打开着：鼠标要释放，按键归它们。

@@ -111,9 +111,9 @@ fn world_slug(dir: &Path) -> String {
 }
 
 fn check_continue_world(dir: &Path) -> Result<(), String> {
-    let text = std::fs::read_to_string(dir.join("world.txt"))
+    let _ = std::fs::read_to_string(dir.join("world.txt"))
         .map_err(|e| mw_ui::i18n::tr_args("desk.worlds.read_err", &[("error", &e.to_string())]))?;
-    let meta = mw_save::WorldMeta::from_text(&text).map_err(|e| {
+    let meta = mw_save::read_world_meta(dir).map_err(|e| {
         mw_ui::i18n::tr_args("desk.worlds.meta_corrupt", &[("error", &e.to_string())])
     })?;
     if meta.spawn.is_none() {
@@ -260,5 +260,21 @@ mod tests {
         );
 
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn check_continue_world_accepts_generational_save() {
+        let dir = std::env::temp_dir().join(format!("mw-desk-gen-continue-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut meta = mw_save::WorldMeta {
+            seed: 9,
+            spawn: Some([0, 64, 0]),
+            ..Default::default()
+        };
+        meta.records.insert("overrides".into(), String::new());
+        let _ =
+            mw_save::DirStore::create_generational(&dir, &mw_world::Registry::new(), meta).unwrap();
+        assert_eq!(check_continue_world(&dir), Ok(()));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

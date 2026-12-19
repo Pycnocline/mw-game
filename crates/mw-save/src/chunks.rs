@@ -36,6 +36,7 @@ impl ChunkStore for DirStore {
     }
 
     fn flush(&mut self) -> Result<(), SaveError> {
+        self.ensure_writable()?;
         if self.gens.is_some() {
             self.gen_flush()?;
             if self.regions.len() > MAX_CACHED_REGIONS {

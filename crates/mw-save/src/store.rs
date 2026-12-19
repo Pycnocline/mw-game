@@ -1,6 +1,5 @@
 //! 区块存储接口与目录存档实现。
 
-use crate::backup::write_atomic;
 use crate::codec::decode_chunk;
 use crate::error::SaveError;
 use crate::meta::WorldMeta;
@@ -39,6 +38,8 @@ pub struct DirStore {
     pub(crate) problems: Vec<String>,
     /// 代文件布局的状态；旧布局为 `None`。
     pub(crate) gens: Option<crate::gens::Gens>,
+    /// 只读打开时拒绝写入、隔离损坏文件与清理孤儿。
+    pub(crate) readonly: bool,
 }
 
 impl DirStore {
@@ -63,13 +64,30 @@ impl DirStore {
 
     /// 打开已有存档，按名称把存档编号换成 `registry` 的当前编号。
     pub fn open(dir: impl Into<PathBuf>, registry: &dyn BlockRegistry) -> Result<Self, SaveError> {
-        let dir = dir.into();
+        Self::open_inner(dir.into(), registry, false)
+    }
+
+    /// 只读打开已有存档：绝不创建目录、绝不改名隔离损坏文件、绝不清理孤儿或写入。
+    pub fn open_readonly(
+        dir: impl Into<PathBuf>,
+        registry: &dyn BlockRegistry,
+    ) -> Result<Self, SaveError> {
+        Self::open_inner(dir.into(), registry, true)
+    }
+
+    fn open_inner(
+        dir: PathBuf,
+        registry: &dyn BlockRegistry,
+        readonly: bool,
+    ) -> Result<Self, SaveError> {
         let text = fs::read_to_string(dir.join("world.txt"))?;
         if crate::gens::is_stub(&text) {
-            return Self::open_generational(&dir, registry);
+            return Self::open_generational(&dir, registry, readonly);
         }
         let meta = WorldMeta::from_text(&text)?;
-        Ok(Self::new(dir, registry, meta))
+        let mut store = Self::new(dir, registry, meta);
+        store.readonly = readonly;
+        Ok(store)
     }
 
     pub(crate) fn new(dir: PathBuf, registry: &dyn BlockRegistry, mut meta: WorldMeta) -> Self {
@@ -99,6 +117,7 @@ impl DirStore {
             meta_disk: None,
             problems: Vec::new(),
             gens: None,
+            readonly: false,
         }
     }
 
@@ -135,68 +154,6 @@ impl DirStore {
             .transpose()
     }
 
-    /// 另存已落盘地形，沿用名称表、未访问区块及已停用的状态域。启用域由宿主随后写回。
-    pub fn fork_terrain(
-        &self,
-        dir: impl Into<PathBuf>,
-        registry: &dyn BlockRegistry,
-    ) -> Result<Self, SaveError> {
-        if !self.dirty.is_empty() {
-            return Err(SaveError::Corrupt("另存前需要先写回修改过的区块".into()));
-        }
-        let mut out = Self::new(dir.into(), registry, self.meta.clone());
-        let created = !out.dir.try_exists()?;
-        if !created && out.dir.join("world.txt").try_exists()? {
-            return Err(SaveError::Corrupt("目录里已有存档".into()));
-        }
-        if created {
-            fs::create_dir_all(&out.dir)?;
-        }
-        let copied = if self.gens.is_some() {
-            self.fork_generational(&mut out)
-        } else {
-            self.copy_terrain(&out)
-        };
-        if let Err(e) = copied {
-            if created {
-                let _ = fs::remove_dir_all(&out.dir);
-            }
-            return Err(e);
-        }
-        Ok(out)
-    }
-
-    fn copy_terrain(&self, out: &Self) -> Result<(), SaveError> {
-        for file in fs::read_dir(&self.dir)? {
-            let file = file?;
-            let name = file.file_name();
-            let Some(n) = name.to_str().filter(|s| {
-                (s.starts_with("r.") && s.ends_with(".mwr"))
-                    || (s.starts_with("state.") && s.ends_with(".mws"))
-            }) else {
-                continue;
-            };
-            let dst = out.dir.join(n);
-            if !file.file_type()?.is_file() || dst.try_exists()? {
-                return Err(SaveError::Corrupt(format!("区域文件无法另存 {n}")));
-            }
-            let bytes = fs::read(file.path())?;
-            if n.starts_with("state.") {
-                crate::state::decode(&bytes)?;
-            } else {
-                let entries = region::decode(&bytes)?;
-                for pos in entries.keys() {
-                    if region::file_name(region::region_of(*pos)) != n {
-                        return Err(SaveError::Corrupt(format!("区块与区域文件不符 {n}")));
-                    }
-                }
-            }
-            write_atomic(&dst, &bytes)?;
-        }
-        write_atomic(&out.dir.join("world.txt"), out.meta.to_text().as_bytes())?;
-        Ok(())
-    }
-
     /// 存档目录。
     pub(crate) fn dir(&self) -> &Path {
         &self.dir
@@ -230,13 +187,60 @@ impl DirStore {
         self.persist_meta()
     }
 
+    pub(crate) fn ensure_writable(&self) -> Result<(), SaveError> {
+        if self.readonly {
+            return Err(SaveError::Io(std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                "只读存档不可写入",
+            )));
+        }
+        Ok(())
+    }
+
+    /// 仅把当前批次缓冲的状态域与元数据提交为新一代，不刷写或清空脏区块集合。
+    /// 没有开启批次、批次为空或处于旧布局时什么也不做。
+    pub fn commit_batch(&mut self) -> Result<(), SaveError> {
+        self.ensure_writable()?;
+        let meta_text = self
+            .gens
+            .as_ref()
+            .and_then(|g| g.batch.as_ref())
+            .is_some_and(|b| b.meta)
+            .then(|| self.meta.to_text());
+        let Some(g) = self.gens.as_mut() else {
+            return Ok(());
+        };
+        let Some(batch) = g.batch.take() else {
+            return Ok(());
+        };
+        if meta_text.is_none() && batch.domains.is_empty() && batch.removed.is_empty() {
+            return Ok(());
+        }
+        let mut tx = g.store.begin_commit();
+        if let Some(text) = meta_text {
+            tx.set_meta(text.into_bytes());
+        }
+        for d in &batch.removed {
+            tx.remove_domain(d);
+        }
+        for (d, bytes) in &batch.domains {
+            tx.put_domain(d, bytes.clone());
+        }
+        if let Err(e) = tx.commit(0) {
+            g.batch = Some(batch);
+            return Err(e);
+        }
+        Ok(())
+    }
+
     pub(crate) fn persist_meta(&mut self) -> Result<(), SaveError> {
+        self.ensure_writable()?;
         let text = self.meta.to_text();
         if self.gens.is_some() {
             self.meta_disk = Some(text);
             return self.gen_meta_changed();
         }
-        write_atomic(&self.dir.join("world.txt"), text.as_bytes())?;
+        crate::backup::write_atomic(&self.dir.join("world.txt"), text.as_bytes())?;
         self.meta_disk = Some(text);
         Ok(())
     }
@@ -269,7 +273,9 @@ impl DirStore {
                 let mut entries = match fs::read(&path) {
                     Ok(bytes) => region::decode(&bytes).unwrap_or_else(|e| {
                         self.problems.push(format!("{}：{e}", region::file_name(r)));
-                        let _ = fs::rename(&path, path.with_extension("corrupt"));
+                        if !self.readonly {
+                            let _ = fs::rename(&path, path.with_extension("corrupt"));
+                        }
                         Entries::new()
                     }),
                     Err(e) if e.kind() == std::io::ErrorKind::NotFound => Entries::new(),

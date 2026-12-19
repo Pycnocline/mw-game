@@ -85,7 +85,11 @@ pub(crate) fn copy_dir_files(
         let Some(name) = os_name.to_str() else {
             continue;
         };
-        if name == BACKUPS_DIR || is_temp_name(name) || only.is_some_and(|o| !o.contains(name)) {
+        if name == BACKUPS_DIR
+            || name == ".mw-lock"
+            || is_temp_name(name)
+            || only.is_some_and(|o| crate::generation::is_managed(name) && !o.contains(name))
+        {
             continue;
         }
         copy_file_synced(&entry.path(), &dst.join(name))?;
@@ -205,17 +209,17 @@ pub fn list_backups(world_dir: &Path) -> Result<Vec<String>, SaveError> {
     Ok(items.into_iter().map(|(_, _, name)| name).collect())
 }
 
+fn is_real_file(path: &Path) -> bool {
+    fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_file())
+}
+
 /// 创建一次常规备份 `backups/b.<stamp>`，返回备份目录名。
 ///
 /// 复制除 `backups/` 和临时文件外的所有普通存档文件到 `backups/b.<stamp>.tmp`，完成后原子改名。
 /// 当 `keep_last > 0` 时，按时间戳数值裁剪最旧的 `b.<stamp>` 目录（不影响 `pre-restore.*`）。
 /// 若缺少 `world.txt` 或目标时间戳已存在，则直接返回错误。
 pub fn create_backup(world_dir: &Path, stamp: u64, keep_last: usize) -> Result<String, SaveError> {
-    let meta_path = world_dir.join("world.txt");
-    let has_meta = fs::symlink_metadata(&meta_path)
-        .map(|m| m.file_type().is_file())
-        .unwrap_or(false);
-    if !has_meta {
+    if !is_real_file(&world_dir.join("world.txt")) {
         return Err(SaveError::Corrupt("缺少 world.txt，无法创建备份".into()));
     }
     let backups_dir = world_dir.join(BACKUPS_DIR);
@@ -245,16 +249,10 @@ pub fn restore_backup(
     }
     let backups_dir = world_dir.join(BACKUPS_DIR);
     let src_dir = backups_dir.join(backup_name);
-    let is_real_dir = fs::symlink_metadata(&src_dir)
-        .map(|m| m.file_type().is_dir())
-        .unwrap_or(false);
-    if !is_real_dir {
+    if !fs::symlink_metadata(&src_dir).is_ok_and(|m| m.file_type().is_dir()) {
         return Err(SaveError::Corrupt(format!("备份不存在：{backup_name}")));
     }
-    let has_meta = fs::symlink_metadata(src_dir.join("world.txt"))
-        .map(|m| m.file_type().is_file())
-        .unwrap_or(false);
-    if !has_meta {
+    if !is_real_file(&src_dir.join("world.txt")) {
         return Err(SaveError::Corrupt(format!(
             "备份不完整，缺少 world.txt：{backup_name}"
         )));
@@ -269,7 +267,7 @@ pub fn restore_backup(
             continue;
         }
         let os_name = entry.file_name();
-        if os_name == BACKUPS_DIR {
+        if os_name == BACKUPS_DIR || os_name == ".mw-lock" {
             continue;
         }
         fs::remove_file(entry.path())?;

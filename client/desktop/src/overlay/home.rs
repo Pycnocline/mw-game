@@ -8,16 +8,13 @@ use mw_ui::i18n::tr_args;
 use std::path::Path;
 
 #[cfg(feature = "claims")]
-fn update(
-    path: &Path,
+pub(super) fn update_with_store(
+    store: &mut mw_save::DirStore,
     legacy: &str,
     requested: Option<mw_world::BlockPos>,
 ) -> Result<Option<[i32; 3]>, String> {
     use mw_mod_claims::{sync_local_home, ClaimsModule, CLAIMS_ID};
     use mw_runtime::{ModuleSet, WorldConfig};
-    use mw_save::DirStore;
-    use mw_world::Registry;
-    let mut store = DirStore::open(path, &Registry::new()).map_err(|e| e.to_string())?;
     let mut claims = ModuleSet::new()
         .add(ClaimsModule)
         .build(WorldConfig {
@@ -26,44 +23,85 @@ fn update(
         })
         .map_err(|e| tr_args("desk.home.init_fail", &[("err", &format!("{e:?}"))]))?;
     claims
-        .load(&mut store)
+        .load(store)
         .map_err(|e| tr_args("desk.home.load_fail", &[("err", &format!("{e:?}"))]))?;
     let before = claims.revision(CLAIMS_ID);
     let home = sync_local_home(&mut claims, legacy, requested)?;
     if claims.revision(CLAIMS_ID) != before {
-        claims
-            .save(&mut store)
-            .map_err(|e| tr_args("desk.home.save_fail", &[("err", &format!("{e:?}"))]))?;
+        // 只提交 claims 相关的状态域成一代，避免 store.flush() 在非存档时刻把会话里的脏区块一并提交。
+        store.begin_batch();
+        let saved = claims
+            .save(store)
+            .map_err(|e| format!("{e:?}"))
+            .and_then(|()| store.commit_batch().map_err(|e| e.to_string()));
+        if let Err(err) = saved {
+            store.abort_batch();
+            return Err(tr_args("desk.home.save_fail", &[("err", &err)]));
+        }
     }
     Ok(home.map(|p| [p.x, p.y, p.z]))
 }
 
-pub(super) fn load(path: Option<&Path>) -> Result<Waypoints, String> {
+pub(super) fn read_waypoints(path: Option<&Path>) -> Result<(Waypoints, String), String> {
     let Some(path) = path else {
-        return Ok(Waypoints::default());
+        return Ok((Waypoints::default(), String::new()));
     };
     let text = match std::fs::read_to_string(path.join("waypoints.txt")) {
         Ok(s) => s,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
         Err(e) => return Err(e.to_string()),
     };
-    #[cfg_attr(not(feature = "claims"), allow(unused_mut))]
-    let mut points = Waypoints::from_text(&text);
-    #[cfg(feature = "claims")]
-    {
-        points.home = update(path, &text, None)?;
+    Ok((Waypoints::from_text(&text), text))
+}
+
+#[cfg(all(test, feature = "claims"))]
+pub(super) fn load_with_store(
+    path: Option<&Path>,
+    store: &mut mw_save::DirStore,
+) -> Result<Waypoints, String> {
+    let (mut points, text) = read_waypoints(path)?;
+    points.home = update_with_store(store, &text, None)?;
+    Ok(points)
+}
+
+#[cfg(not(feature = "claims"))]
+pub(super) fn load_with_game(
+    path: Option<&Path>,
+    _game: &mut mw_play::VoxelGame,
+) -> Result<Waypoints, String> {
+    Ok(read_waypoints(path)?.0)
+}
+
+#[cfg(feature = "claims")]
+pub(super) fn load_with_game(
+    path: Option<&Path>,
+    game: &mut mw_play::VoxelGame,
+) -> Result<Waypoints, String> {
+    let (mut points, text) = read_waypoints(path)?;
+    if let Some(res) = game.with_save_store(|store| update_with_store(store, &text, None)) {
+        points.home = res?;
     }
     Ok(points)
 }
 
-pub(super) fn set(path: Option<&Path>, [x, y, z]: [i32; 3]) -> Result<(), String> {
+pub(super) fn set_with_game(
+    path: Option<&Path>,
+    game: &mut mw_play::VoxelGame,
+    [x, y, z]: [i32; 3],
+) -> Result<(), String> {
     #[cfg(feature = "claims")]
-    if let Some(path) = path {
-        update(path, "", Some(mw_world::BlockPos::new(x, y, z)))?;
+    {
+        let _ = path;
+        if let Some(res) = game.with_save_store(|store| {
+            update_with_store(store, "", Some(mw_world::BlockPos::new(x, y, z)))
+        }) {
+            res?;
+        }
     }
     #[cfg(not(feature = "claims"))]
     if let Some(path) = path {
-        let mut points = load(Some(path))?;
+        let _ = game;
+        let mut points = read_waypoints(Some(path))?.0;
         points.home = Some([x, y, z]);
         std::fs::write(path.join("waypoints.txt"), points.to_text()).map_err(|e| e.to_string())?;
     }
@@ -81,7 +119,8 @@ mod tests {
     #[test]
     fn desktop_shares_claims_with_headless_without_replaying_time_or_erasing_receipts() {
         let path = std::env::temp_dir().join(format!("mw-game-home-{}", std::process::id()));
-        let mut store = DirStore::create(
+        let _ = std::fs::remove_dir_all(&path);
+        let mut store = DirStore::create_generational(
             &path,
             &Registry::new(),
             WorldMeta {
@@ -93,7 +132,10 @@ mod tests {
         .unwrap();
         let file = path.join("waypoints.txt");
         std::fs::write(&file, "home 10 50 -1\nwp 工场\t32 12 62\n").unwrap();
-        let overlay = super::super::Overlay::new(Some(path.clone()));
+        let mut overlay = super::super::Overlay::new(Some(path.clone()));
+        let points = load_with_store(Some(&path), &mut store).unwrap();
+        overlay.waypoints = points;
+        overlay.waypoints_ready = true;
         assert_eq!(overlay.waypoints.home, Some([10, 50, -1]));
         overlay.save_waypoints();
         assert_eq!(
@@ -122,8 +164,13 @@ mod tests {
         host.advance(173).unwrap();
         host.save(&mut store).unwrap();
         std::fs::write(&file, "home 5 5 5\nwp 工场\t32 12 62\n").unwrap();
-        assert_eq!(load(Some(&path)).unwrap().home, Some([10, 50, -1]));
-        set(Some(&path), [20, 40, 60]).unwrap();
+        assert_eq!(
+            load_with_store(Some(&path), &mut store).unwrap().home,
+            Some([10, 50, -1])
+        );
+        let gen_before = store.generation().unwrap();
+        update_with_store(&mut store, "", Some(BlockPos::new(20, 40, 60))).unwrap();
+        assert_eq!(store.generation().unwrap(), gen_before + 1);
         let mut reopened = build();
         reopened.load(&mut store).unwrap();
         assert_eq!(reopened.now_ms(), 173);

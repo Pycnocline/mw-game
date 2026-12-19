@@ -31,14 +31,43 @@ pub trait SaveIo {
 /// 真实目录上的实现。
 pub struct DirIo {
     dir: PathBuf,
+    readonly: bool,
 }
 
 impl DirIo {
-    /// 打开（必要时创建）目录。
+    /// 打开（必要时创建）可写目录。
     pub fn new(dir: impl Into<PathBuf>) -> Result<Self, SaveError> {
         let dir = dir.into();
         fs::create_dir_all(&dir)?;
-        Ok(Self { dir })
+        Ok(Self {
+            dir,
+            readonly: false,
+        })
+    }
+
+    /// 只读打开已存在的目录：不创建目录，也拒绝一切写、改名、删除与同步操作。
+    pub fn open_readonly(dir: impl Into<PathBuf>) -> Result<Self, SaveError> {
+        let dir = dir.into();
+        if !fs::metadata(&dir)?.is_dir() {
+            return Err(SaveError::Io(std::io::Error::new(
+                std::io::ErrorKind::NotADirectory,
+                format!("不是目录：{}", dir.display()),
+            )));
+        }
+        Ok(Self {
+            dir,
+            readonly: true,
+        })
+    }
+
+    fn ensure_writable(&self) -> Result<(), SaveError> {
+        if self.readonly {
+            return Err(SaveError::Io(std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                "只读存档不能写入",
+            )));
+        }
+        Ok(())
     }
 }
 
@@ -70,22 +99,26 @@ impl SaveIo for DirIo {
     }
 
     fn write_file(&mut self, name: &str, bytes: &[u8]) -> Result<(), SaveError> {
+        self.ensure_writable()?;
         let mut f = fs::File::create(self.dir.join(name))?;
         f.write_all(bytes)?;
         Ok(())
     }
 
     fn fsync_file(&mut self, name: &str) -> Result<(), SaveError> {
+        self.ensure_writable()?;
         fs::File::open(self.dir.join(name))?.sync_all()?;
         Ok(())
     }
 
     fn rename(&mut self, from: &str, to: &str) -> Result<(), SaveError> {
+        self.ensure_writable()?;
         fs::rename(self.dir.join(from), self.dir.join(to))?;
         Ok(())
     }
 
     fn remove(&mut self, name: &str) -> Result<(), SaveError> {
+        self.ensure_writable()?;
         match fs::remove_file(self.dir.join(name)) {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
             _ => Ok(()),
@@ -93,6 +126,7 @@ impl SaveIo for DirIo {
     }
 
     fn fsync_dir(&mut self) -> Result<(), SaveError> {
+        self.ensure_writable()?;
         // 非 POSIX 平台对目录句柄调用 sync_all 会被拒绝，这里只在 unix 上做。
         #[cfg(unix)]
         fs::File::open(&self.dir)?.sync_all()?;

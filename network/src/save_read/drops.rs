@@ -65,6 +65,90 @@ fn load_runtime_drops(store: &mut DirStore) -> Result<DropsSnapshot> {
         .clone())
 }
 
+fn state_gen(name: &str) -> Option<u64> {
+    let rest = name.strip_prefix("state.")?.strip_suffix(".mws")?;
+    rest.rsplit_once('.')?.1.parse().ok()
+}
+
+fn read_drops_from_store(
+    store: &mut DirStore,
+    meta: &WorldMeta,
+    opts: &PublishOptions,
+    has_runtime: bool,
+    has_active_slot: bool,
+    legacy_newer: bool,
+) -> Result<(DropsSnapshot, Vec<String>)> {
+    let mut item_names = match meta.records.get("items.names") {
+        Some(raw) => parse_item_names(raw)?,
+        None => Vec::new(),
+    };
+    if is_drops_disabled(meta, opts) {
+        return Ok((DropsSnapshot::default(), item_names));
+    }
+    if has_runtime {
+        let mut bare = ModuleSet::new()
+            .build(WorldConfig::default())
+            .map_err(|e| anyhow!("bare runtime {e:?}"))?;
+        let report = bare
+            .load(store)
+            .map_err(|e| anyhow!("invalid runtime metadata {e:?}"))?;
+        if item_names.is_empty() {
+            if let Some(names) = bare.persisted_names("item") {
+                item_names = names.to_vec();
+            }
+        }
+        let runtime_declares_drops = report.kept_domains.iter().any(|d| d == DROPS_ID);
+        if runtime_declares_drops {
+            if legacy_newer {
+                let bytes = store.read_state("drops")?.context("missing legacy drops")?;
+                return Ok((load_legacy_drops(&bytes)?, item_names));
+            }
+            return Ok((load_runtime_drops(store)?, item_names));
+        }
+        if let Some(bytes) = store.read_state("drops")? {
+            return Ok((load_legacy_drops(&bytes)?, item_names));
+        }
+        return Ok((DropsSnapshot::default(), item_names));
+    }
+    if let Some(bytes) = store.read_state("drops")? {
+        return Ok((load_legacy_drops(&bytes)?, item_names));
+    }
+    ensure!(!has_active_slot, "missing runtime metadata");
+    Ok((DropsSnapshot::default(), item_names))
+}
+
+pub(super) fn read_drops_and_items_gen(
+    store: &mut DirStore,
+    meta: &WorldMeta,
+    opts: &PublishOptions,
+) -> Result<(DropsSnapshot, Vec<String>)> {
+    let rt_name = store.domain_file_name("runtime-meta");
+    let drops_name = store.domain_file_name("drops");
+    let has_runtime = rt_name.is_some();
+    let has_active_slot = store.domain_file_name("base-drops").is_some()
+        || store.domain_file_name("base-drops_alt").is_some();
+    // 代文件布局下只按清单引用的代号判定，绝不比较 mtime：
+    // 同代并存（`dg == rg`）只会在从旧布局导入首代或同一批次同时提交 `drops` 与
+    // `runtime-meta` 时出现（例如旧档同时含两域文件被打包进同一代清单）。此时以清单里
+    // 的运行时域 `runtime-meta` / `base-drops` 为准；仅当 `drops` 代号严格大于
+    // `runtime-meta`（`dg > rg`）时才视为更晚的独立旧域写入。
+    let legacy_newer = match (drops_name.as_deref(), rt_name.as_deref()) {
+        (Some(d), Some(r)) => match (state_gen(d), state_gen(r)) {
+            (Some(dg), Some(rg)) => dg > rg,
+            _ => false,
+        },
+        _ => false,
+    };
+    read_drops_from_store(
+        store,
+        meta,
+        opts,
+        has_runtime,
+        has_active_slot,
+        legacy_newer,
+    )
+}
+
 pub(super) fn read_drops_and_items(
     temp_dir: &Path,
     meta: &WorldMeta,
@@ -79,43 +163,14 @@ pub(super) fn read_drops_and_items(
     let has_active_slot = meta_dir.join("state.base-drops.mws").try_exists()?
         || meta_dir.join("state.base-drops_alt.mws").try_exists()?;
     let legacy_mtime = modified_time(&meta_dir.join("state.drops.mws"))?;
-    let mut item_names = match meta.records.get("items.names") {
-        Some(raw) => parse_item_names(raw)?,
-        None => Vec::new(),
-    };
-    if is_drops_disabled(meta, opts) {
-        return Ok((DropsSnapshot::default(), item_names));
-    }
-    if has_runtime {
-        let mut bare = ModuleSet::new()
-            .build(WorldConfig::default())
-            .map_err(|e| anyhow!("bare runtime {e:?}"))?;
-        let report = bare
-            .load(&mut store)
-            .map_err(|e| anyhow!("invalid runtime metadata {e:?}"))?;
-        if item_names.is_empty() {
-            if let Some(names) = bare.persisted_names("item") {
-                item_names = names.to_vec();
-            }
-        }
-        let runtime_declares_drops = report.kept_domains.iter().any(|d| d == DROPS_ID);
-        if runtime_declares_drops {
-            let rt_mtime = modified_time(&meta_dir.join("state.runtime-meta.mws"))?;
-            let legacy_newer = matches!((legacy_mtime, rt_mtime), (Some(l), Some(r)) if l > r);
-            if legacy_newer {
-                let bytes = store.read_state("drops")?.context("missing legacy drops")?;
-                return Ok((load_legacy_drops(&bytes)?, item_names));
-            }
-            return Ok((load_runtime_drops(&mut store)?, item_names));
-        }
-        if let Some(bytes) = store.read_state("drops")? {
-            return Ok((load_legacy_drops(&bytes)?, item_names));
-        }
-        return Ok((DropsSnapshot::default(), item_names));
-    }
-    if let Some(bytes) = store.read_state("drops")? {
-        return Ok((load_legacy_drops(&bytes)?, item_names));
-    }
-    ensure!(!has_active_slot, "missing runtime metadata");
-    Ok((DropsSnapshot::default(), item_names))
+    let rt_mtime = modified_time(&meta_dir.join("state.runtime-meta.mws"))?;
+    let legacy_newer = matches!((legacy_mtime, rt_mtime), (Some(l), Some(r)) if l > r);
+    read_drops_from_store(
+        &mut store,
+        meta,
+        opts,
+        has_runtime,
+        has_active_slot,
+        legacy_newer,
+    )
 }

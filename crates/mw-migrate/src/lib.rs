@@ -26,6 +26,14 @@ use std::collections::BTreeMap;
 pub trait SaveFs {
     fn list(&self) -> Result<Vec<String>, SaveError>;
     fn read(&self, name: &str) -> Result<Vec<u8>, SaveError>;
+    /// 返回文件字节数；不存在返回 `None`。默认读取文件后取长度，目录实现可覆写为只查元数据。
+    fn len(&self, name: &str) -> Result<Option<u64>, SaveError> {
+        match self.read(name) {
+            Ok(bytes) => Ok(Some(bytes.len() as u64)),
+            Err(SaveError::Io(e)) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(e),
+        }
+    }
     fn write_atomic(&mut self, name: &str, bytes: &[u8]) -> Result<(), SaveError>;
     fn rename(&mut self, from: &str, to: &str) -> Result<(), SaveError>;
     fn remove(&mut self, name: &str) -> Result<(), SaveError>;

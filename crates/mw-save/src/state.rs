@@ -105,6 +105,7 @@ impl StateStore for DirStore {
     }
 
     fn remove_state(&mut self, domain: &str) -> Result<(), SaveError> {
+        self.ensure_writable()?;
         if self.is_generational() {
             return self.gen_remove_state(domain);
         }
@@ -126,11 +127,14 @@ impl StateStore for DirStore {
         };
         decode(&file).map(Some).inspect_err(|e| {
             self.note_problem(format!("{domain}：{e}"));
-            let _ = fs::rename(&path, path.with_extension("corrupt"));
+            if !self.readonly {
+                let _ = fs::rename(&path, path.with_extension("corrupt"));
+            }
         })
     }
 
     fn write_state(&mut self, domain: &str, bytes: &[u8]) -> Result<(), SaveError> {
+        self.ensure_writable()?;
         if !valid(domain) {
             return Err(SaveError::Corrupt(format!("域名不合法：{domain}")));
         }

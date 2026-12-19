@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) const MAGIC: &str = "mw-save-manifest";
 /// 本程序能读的最高清单版本。更高的版本必须拒绝打开，而不是当作损坏退回上一代。
-pub(super) const MAX_VERSION: u32 = 3;
+pub const MAX_VERSION: u32 = 3;
 
 /// 清单里对一个文件的引用。
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -15,7 +15,7 @@ mod world_cli;
 use args::Options;
 use mw_mod_power::{PowerModule, PowerSnapshot};
 use mw_runtime::{ModuleSet, World, WorldConfig};
-use mw_save::{DirStore, WorldMeta};
+use mw_save::{ChunkStore, DirStore, WorldMeta};
 use mw_world::Registry;
 use std::io::{self, Write};
 use std::process::ExitCode;
@@ -125,12 +125,21 @@ fn run() -> Result<(), String> {
                 DirStore::create(dir, blocks, meta).map_err(|e| format!("创建存档失败，{e}"))?
             }
         };
-        world
-            .save(&mut output)
-            .map_err(|e| format!("写档失败，{e:?}"))?;
-        if let Some(t) = &terrain {
-            t.save(&world, &mut output, dir)?;
+        output.begin_batch();
+        let res = (|| -> Result<(), String> {
+            world
+                .save(&mut output)
+                .map_err(|e| format!("写档失败，{e:?}"))?;
+            if let Some(t) = &terrain {
+                t.save(&world, &mut output, dir)?;
+            }
+            output.flush().map_err(|e| format!("写档失败，{e}"))?;
+            Ok(())
+        })();
+        if res.is_err() {
+            output.abort_batch();
         }
+        res?;
     }
     if let Some(t) = &terrain {
         t.report(&world);

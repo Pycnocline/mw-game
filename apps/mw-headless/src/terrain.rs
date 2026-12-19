@@ -71,7 +71,7 @@ impl Terrain {
         )?;
         // 先前为取得种子打开的句柄只有空气编号。区块查询使用完整名称表重新映射。
         let store = path
-            .map(|p| DirStore::open(p, gen.blocks()).map(Arc::new))
+            .map(|p| DirStore::open_readonly(p, gen.blocks()).map(Arc::new))
             .transpose()
             .map_err(|e| e.to_string())?;
         Ok(Self {
