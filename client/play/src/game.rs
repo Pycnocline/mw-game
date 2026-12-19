@@ -122,6 +122,11 @@ impl VoxelGame {
         &self.registry
     }
 
+    /// 停用指定接线模块；保留状态并使后续访问按降级路径处理。
+    pub fn disable_module(&mut self, id: &str) -> Result<(), String> {
+        self.simulation.disable(id)
+    }
+
     /// 可见方块和各面的驻留槽位，交给材质包生成纹理数组。
     pub fn tile_blocks(&self) -> Vec<(String, [u16; 6])> {
         self.slots.blocks(&block_slots(&*self.registry))
@@ -198,11 +203,9 @@ impl VoxelGame {
             let block = self.streamer.world().block(at);
             self.streamer.world_mut().set_block(at, AIR);
             if let (Some(s), Some(b)) = (survival.as_deref(), block) {
-                self.simulation
-                    .edit(mw_mod_drops::DROPS_ID)
-                    .expect("模块已安装")
-                    .loose
-                    .drop_broken(s.items, s.mode, &self.bindings, b, at);
+                if let Some(p) = self.simulation.edit(mw_mod_drops::DROPS_ID) {
+                    p.loose.drop_broken(s.items, s.mode, &self.bindings, b, at);
+                }
             }
         }
         let mut placed = None;

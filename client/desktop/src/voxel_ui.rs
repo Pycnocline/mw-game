@@ -84,10 +84,12 @@ impl VoxelUi {
         let name = title(game, pos);
         let ui = &mut self.ui;
         let capacity = ui.player.inv.len();
-        let shown = game.industry().with_machine(pos, |m| {
-            let adapter = MachineAdapter::new(m, ui.items(), &name);
-            ui.ui.open_machine(&adapter, capacity);
-            adapter.finish()
+        let shown = game.industry().and_then(|ind| {
+            ind.with_machine(pos, |m| {
+                let adapter = MachineAdapter::new(m, ui.items(), &name);
+                ui.ui.open_machine(&adapter, capacity);
+                adapter.finish()
+            })
         });
         if shown.is_some() {
             self.machine = Some(pos);
@@ -110,14 +112,16 @@ impl VoxelUi {
         if let (true, Some(pos)) = (self.ui.machine_open(), self.machine) {
             let name = title(game, pos);
             let ui = &mut self.ui;
-            let ran = game.industry().with_machine(pos, |m| {
-                let mut adapter = MachineAdapter::new(m, ui.items(), &name);
-                let input = raw.take().unwrap_or_default();
-                let full = ctx.run(input, |c| {
-                    ui.run_with(c, Some(&mut adapter));
-                    extra(c);
-                });
-                (full, adapter.finish())
+            let ran = game.industry().and_then(|ind| {
+                ind.with_machine(pos, |m| {
+                    let mut adapter = MachineAdapter::new(m, ui.items(), &name);
+                    let input = raw.take().unwrap_or_default();
+                    let full = ctx.run(input, |c| {
+                        ui.run_with(c, Some(&mut adapter));
+                        extra(c);
+                    });
+                    (full, adapter.finish())
+                })
             });
             match ran {
                 Some((full, refund)) => {
@@ -205,7 +209,10 @@ mod tests {
         let press = g.registry().lookup("base:press").unwrap();
         g.set_block(at, press);
         g.frame(&FrameInput::default(), 0.016);
-        assert!(g.industry().is_machine(at), "放下的压机成了机器");
+        assert!(
+            g.industry().is_some_and(|i| i.is_machine(at)),
+            "放下的压机成了机器"
+        );
         let mut vui = VoxelUi::new(&g).unwrap();
         let ctx = egui::Context::default();
         // 先跑一帧让界面知道窗口尺寸，之后尺寸不变，窗口不会被重排关掉。

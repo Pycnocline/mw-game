@@ -195,6 +195,7 @@ impl VoxelGame {
 
     /// 在死亡处放遗物箱并把背包收进去。放不下的留在背包里，一件不丢。
     fn make_relic(&mut self, s: &mut Survival<'_>, at: Vec3) -> Option<BlockPos> {
+        self.simulation.revision(mw_mod_logistics::LOGISTICS_ID)?;
         let id = self.registry.lookup(RELIC_CHEST)?;
         let base = if at.y < 1.0 { self.admin.spawn } else { at };
         let home = BlockPos::new(
@@ -216,9 +217,7 @@ impl VoxelGame {
             let Some(chest) = self
                 .simulation
                 .edit(mw_mod_logistics::LOGISTICS_ID)
-                .expect("模块已安装")
-                .containers
-                .chest_at(self.streamer.world(), spot)
+                .and_then(|p| p.containers.chest_at(self.streamer.world(), spot))
             else {
                 break;
             };

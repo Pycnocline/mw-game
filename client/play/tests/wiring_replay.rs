@@ -34,11 +34,11 @@ fn repeat_sandbox_operations() {
         g.set_block(at(i as i32), id).unwrap();
     }
     run(&mut g, 5);
-    let ore = g.industry().items().id("copper_ore").unwrap();
-    let dust = g.industry().items().id("copper_dust").unwrap();
+    let ore = g.industry().unwrap().items().id("copper_ore").unwrap();
+    let dust = g.industry().unwrap().items().id("copper_dust").unwrap();
     let mut disk = disk_for("vault_disk_2").unwrap();
     disk.insert(ore.0, 321);
-    g.vault().racks().insert(at(0), 3, disk).unwrap();
+    g.vault().unwrap().racks().insert(at(0), 3, disk).unwrap();
     g.chest_at(at(3)).unwrap().write().unwrap().give(Stack {
         item: ore.0,
         count: 40,
@@ -49,8 +49,9 @@ fn repeat_sandbox_operations() {
         .unwrap()
         .fill(1, 700)
         .unwrap();
-    assert_eq!(g.industry().add_fuel(at(5), "coal", 5), 5);
+    assert_eq!(g.industry().unwrap().add_fuel(at(5), "coal", 5), 5);
     g.industry()
+        .unwrap()
         .with_machine(at(7), |m| m.input.insert(ore.0, 4))
         .unwrap();
     for _ in 0..1600 {
@@ -59,16 +60,24 @@ fn repeat_sandbox_operations() {
     g.drop_item([0.5, 80.0, 0.5], ItemStack::new(ore, 7), 64, 5.0);
     let onsite = g
         .industry()
+        .unwrap()
         .with_machine(at(7), |m| m.output.count(dust.0))
         .unwrap();
-    let pipes = g.industry().pipes().in_transit();
+    let pipes = g.industry().unwrap().pipes().in_transit();
     let delivered = g
         .industry()
+        .unwrap()
         .with_machine(at(10), |m| m.input.count(dust.0))
         .unwrap();
     let water = water_in_tank(&mut g, p);
-    let online = g.vault().verdict(at(2)).unwrap().online();
-    let stock = g.vault().racks().disk(at(0), 3).unwrap().count(ore.0);
+    let online = g.vault().unwrap().verdict(at(2)).unwrap().online();
+    let stock = g
+        .vault()
+        .unwrap()
+        .racks()
+        .disk(at(0), 3)
+        .unwrap()
+        .count(ore.0);
     let chest = g.chest_at(at(3)).unwrap().read().unwrap().total();
     let tank = g
         .tank_at(at(4))

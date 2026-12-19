@@ -146,8 +146,9 @@ fn a_machine_lists_its_slots_and_a_tank_names_its_fluid() {
     let at = spot(&mut g);
     g.set_block(at, g.registry().lookup("base:press").unwrap());
     run(&mut g, 5);
-    let ingot = g.industry().items().id("iron_ingot").unwrap();
+    let ingot = g.industry().unwrap().items().id("iron_ingot").unwrap();
     g.industry()
+        .unwrap()
         .with_machine(at, |mach| mach.input.insert(ingot.0, 3));
     let more = g.look_info(hit_at(at), true).unwrap();
     assert!(
@@ -161,7 +162,12 @@ fn a_machine_lists_its_slots_and_a_tank_names_its_fluid() {
     let tank_at = BlockPos::new(at.x, at.y, at.z + 3);
     g.set_block(tank_at, g.registry().lookup("base:tank").unwrap());
     run(&mut g, 5);
-    let water = g.industry().fluid_key(1).map(str::to_string).unwrap();
+    let water = g
+        .industry()
+        .unwrap()
+        .fluid_key(1)
+        .map(str::to_string)
+        .unwrap();
     assert_eq!(water, "water");
     g.tank_at(tank_at)
         .unwrap()

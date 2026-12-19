@@ -330,6 +330,7 @@ dependencies = [
  "mw-runtime",
  "mw-save",
  "mw-survey",
+ "mw-telemetry",
  "mw-world",
  "mw-worldgen",
  "rayon",

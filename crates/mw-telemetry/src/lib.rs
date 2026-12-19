@@ -9,6 +9,7 @@
 pub mod analyze;
 pub mod crash;
 pub mod file_log;
+pub mod hook;
 pub mod hub;
 pub mod logs;
 pub mod probe;
@@ -17,6 +18,7 @@ pub mod sysinfo;
 pub mod threads;
 mod threads_os;
 
+pub use hook::{DiagConfig, DiagSession};
 pub use hub::{Frame, SpanGuard, Telemetry};
 pub use logs::{Level, LogEntry};
 pub use stats::FrameStats;

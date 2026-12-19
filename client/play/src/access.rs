@@ -17,22 +17,18 @@ impl VoxelGame {
         &self.bindings
     }
 
-    /// 世界里的机器。界面、存档借它读写机器库存。
-    pub fn industry(&mut self) -> &mut Industry {
-        &mut self
-            .simulation
+    /// 世界里的机器。界面、存档借它读写机器库存；模块停用时返回 `None`。
+    pub fn industry(&mut self) -> Option<&mut Industry> {
+        self.simulation
             .edit(mw_mod_machine::MACHINE_ID)
-            .expect("模块已安装")
-            .industry
+            .map(|p| &mut p.industry)
     }
 
-    /// 世界里的库网。终端界面和盘架操作借它读写。
-    pub fn vault(&mut self) -> &mut VaultNet {
-        &mut self
-            .simulation
+    /// 世界里的库网。终端界面和盘架操作借它读写；模块停用时返回 `None`。
+    pub fn vault(&mut self) -> Option<&mut VaultNet> {
+        self.simulation
             .edit(mw_mod_vault::VAULT_ID)
-            .expect("模块已安装")
-            .vault
+            .map(|p| &mut p.vault)
     }
 
     pub fn player(&self) -> &Player {

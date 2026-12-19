@@ -46,6 +46,7 @@ mw-survey.workspace = true
 mw-fluidfield.workspace = true
 mw-machine.workspace = true
 mw-power.workspace = true
+mw-telemetry = { path = "../../crates/mw-telemetry" }
 rayon = "1"
 
 [[example]]

@@ -69,7 +69,7 @@ fn without_a_save_directory_nothing_is_written() {
 #[test]
 fn machine_stock_and_generator_fuel_survive_closing_and_reopening() {
     let d = dir("machines");
-    let item = |g: &mut VoxelGame, key: &str| g.industry().items().id(key).expect(key).0;
+    let item = |g: &mut VoxelGame, key: &str| g.industry().unwrap().items().id(key).expect(key).0;
     let (press, gen, stone) = {
         let mut g = VoxelGame::open(Some(d.clone()), 2026, cfg()).unwrap();
         run(&mut g, 300);
@@ -88,11 +88,12 @@ fn machine_stock_and_generator_fuel_survive_closing_and_reopening() {
         let stone = item(&mut g, "stone");
         assert!(
             g.industry()
+                .unwrap()
                 .with_machine(press, |m| m.input.insert(stone, 7))
                 .unwrap()
                 > 0
         );
-        assert!(g.industry().add_fuel(gen, "coal", 3) > 0);
+        assert!(g.industry().unwrap().add_fuel(gen, "coal", 3) > 0);
         g.save().unwrap();
         (press, gen, stone)
     };
@@ -100,11 +101,14 @@ fn machine_stock_and_generator_fuel_survive_closing_and_reopening() {
     assert!(d.join("state.power-blocks.mws").exists());
     let mut g = VoxelGame::open(Some(d.clone()), 999, cfg()).unwrap();
     run(&mut g, 300);
-    let kept = g.industry().with_machine(press, |m| m.input.count(stone));
+    let kept = g
+        .industry()
+        .unwrap()
+        .with_machine(press, |m| m.input.count(stone));
     assert_eq!(kept, Some(7), "压机里的库存还在");
-    assert!(g.industry().is_machine(press));
+    assert!(g.industry().unwrap().is_machine(press));
     // 发电机的燃料：再塞满一罐，罐里已有的部分会让这次收下的更少。
-    let first = g.industry().add_fuel(gen, "coal", 1_000_000);
+    let first = g.industry().unwrap().add_fuel(gen, "coal", 1_000_000);
     let fresh = {
         let d2 = dir("machines-fresh");
         let mut f = VoxelGame::open(Some(d2.clone()), 2026, cfg()).unwrap();
@@ -112,7 +116,7 @@ fn machine_stock_and_generator_fuel_survive_closing_and_reopening() {
         let gb = f.registry().lookup("base:generator").unwrap();
         f.set_block(gen, gb);
         run(&mut f, 5);
-        let n = f.industry().add_fuel(gen, "coal", 1_000_000);
+        let n = f.industry().unwrap().add_fuel(gen, "coal", 1_000_000);
         let _ = std::fs::remove_dir_all(d2);
         n
     };

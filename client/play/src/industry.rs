@@ -55,14 +55,27 @@ impl Industry {
         if !dt.is_finite() || dt < 0.0 {
             return;
         }
-        self.carry += f64::from(dt) * 1000.0;
-        let whole = self.carry.floor();
-        self.carry -= whole;
+        let next_carry = self.carry + f64::from(dt) * 1000.0;
+        if !next_carry.is_finite() || next_carry < 0.0 {
+            return;
+        }
+        let whole = next_carry.floor();
+        if whole >= u64::MAX as f64 {
+            eprintln!("工业时钟推进失败：时间增量溢出");
+            return;
+        }
         let ms = whole as u64;
+        if self.now_ms().checked_add(ms).is_none() {
+            eprintln!("工业时钟推进失败：游戏时钟溢出");
+            return;
+        }
+        self.carry = next_carry - whole;
         if let Some(w) = &self.wells {
             w.settle_to(self.now_ms().saturating_add(ms));
         }
-        self.shop.advance(world, ms).expect("游戏时钟只能向前");
+        if let Err(err) = self.shop.advance(world, ms) {
+            eprintln!("工业时钟推进失败：{err}");
+        }
     }
 
     /// 只读访问指定位置的机器，没有则返回 `None`。

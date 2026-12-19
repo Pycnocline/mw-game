@@ -1,4 +1,5 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+mod diag;
 mod gameui;
 mod overlay;
 mod probe;
@@ -52,6 +53,7 @@ fn smoke() -> Result<(), String> {
 }
 
 fn run() -> Result<(), String> {
+    diag::init();
     let args: Vec<_> = env::args_os().skip(1).collect();
     let has = |key: &str| args.iter().any(|v| v == key);
     if has("--smoke") {

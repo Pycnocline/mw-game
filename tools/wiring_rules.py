@@ -96,7 +96,8 @@ WIRING = {
         "mw-mod-magic", "mw-mod-power", "mw-mod-reactor", "mw-mod-research",
         "mw-mod-settle", "mw-mod-structure", "mw-mod-survey", "mw-mod-thermal",
         "mw-mod-vault", "mw-mod-worldext", "mw-power", "mw-runtime",
-        "mw-migrate", "mw-save", "mw-survey", "mw-world", "mw-worldgen",
+        "mw-migrate", "mw-save", "mw-survey", "mw-telemetry", "mw-world",
+        "mw-worldgen",
         "rayon", "serde_json",
     }),
     "mw-play": ("client/play", {

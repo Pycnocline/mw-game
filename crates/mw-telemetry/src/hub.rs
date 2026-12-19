@@ -1,6 +1,6 @@
 //! 汇总所有遥测状态的中枢。可廉价克隆，线程间共享。
 
-use crate::logs::{Level, LogRing};
+use crate::logs::{Level, LogEntry, LogRing};
 use crate::stats::FrameStats;
 use crate::sysinfo::{GpuInfo, SystemInfo};
 use crate::threads::ThreadSampler;
@@ -228,5 +228,10 @@ impl Telemetry {
 
     pub fn stats(&self, last: usize) -> FrameStats {
         FrameStats::from_micros(&self.recent_dt(last))
+    }
+
+    /// 最近 `limit` 条日志，按序号从旧到新排列。
+    pub fn recent_logs(&self, limit: usize) -> Vec<LogEntry> {
+        self.lock().logs.query(0, Level::Trace, None, limit)
     }
 }

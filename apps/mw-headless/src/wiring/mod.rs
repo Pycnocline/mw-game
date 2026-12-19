@@ -168,3 +168,19 @@ impl Scenario {
 pub(super) fn known(id: &str, all: bool) -> bool {
     id == mw_mod_power::POWER_ID || all && catalog::catalog().iter().any(|c| c.id == id)
 }
+
+pub(super) fn mounted_ids(gameplay: bool, line: bool, disabled: &[String]) -> Vec<String> {
+    let mut ids = vec![mw_mod_power::POWER_ID.to_string()];
+    if gameplay {
+        for c in catalog::catalog() {
+            if c.id != mw_mod_power::POWER_ID {
+                ids.push(c.id.to_string());
+            }
+        }
+    } else if line {
+        ids.push("base:machine".into());
+        ids.push("base:settle".into());
+    }
+    ids.retain(|id| !disabled.contains(id));
+    ids
+}

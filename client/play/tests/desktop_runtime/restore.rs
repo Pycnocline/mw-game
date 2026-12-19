@@ -105,7 +105,7 @@ fn full_inventory_keeps_detached_disk_until_pickup_across_restart() {
     let ore = items.id("copper_ore").unwrap().0;
     let mut disk = disk_for("vault_disk_2").unwrap();
     disk.insert(ore, 321);
-    g.vault().racks().insert(pos, 3, disk).unwrap();
+    g.vault().unwrap().racks().insert(pos, 3, disk).unwrap();
     let mut inv = PlayerInv::new();
     inv.sync(&items);
     for i in 0..inv.inv.len() {
@@ -119,7 +119,7 @@ fn full_inventory_keeps_detached_disk_until_pickup_across_restart() {
     };
     g.set_block(pos, AIR);
     g.frame_with(&Default::default(), 0.016, &mut s);
-    assert_eq!(g.vault().racks().disks_in(pos), 0);
+    assert_eq!(g.vault().unwrap().racks().disks_in(pos), 0);
     g.save().unwrap();
     drop(g);
     let mut g = dir.reopen(pos);

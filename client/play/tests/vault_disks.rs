@@ -56,13 +56,13 @@ fn a_disk_goes_into_a_rack_comes_out_and_returns_when_the_rack_is_broken() {
     *s.inv.inv.slot_mut(0) = Some(stack);
     assert_eq!(use_once(&mut g, &mut s), ["盘已插入"]);
     assert!(s.inv.held().is_none(), "手上的盘用掉了");
-    let in_rack = g.vault().racks().disk(at, 0).expect("盘在盘架里");
+    let in_rack = g.vault().unwrap().racks().disk(at, 0).expect("盘在盘架里");
     assert_eq!((in_rack.medium, in_rack.count(coal)), (Medium::Item, 321));
 
     assert_eq!(use_once(&mut g, &mut s), ["取出一张盘"]);
     let back = s.inv.held().expect("空手右键取回盘");
     assert_eq!(stack_disk(&items, back).unwrap().count(coal), 321);
-    assert!(g.vault().racks().disk(at, 0).is_none());
+    assert!(g.vault().unwrap().racks().disk(at, 0).is_none());
 
     *s.inv.inv.slot_mut(0) = Some(back);
     assert_eq!(use_once(&mut g, &mut s), ["盘已插入"]);
@@ -70,7 +70,7 @@ fn a_disk_goes_into_a_rack_comes_out_and_returns_when_the_rack_is_broken() {
     g.frame_with(&FrameInput::default(), 0.016, &mut s);
     let held = s.inv.held().expect("拆盘架后盘回到背包");
     assert_eq!(stack_disk(&items, held).unwrap().count(coal), 321);
-    assert_eq!(g.vault().racks().disks_in(at), 0);
+    assert_eq!(g.vault().unwrap().racks().disks_in(at), 0);
 }
 
 fn itertools(

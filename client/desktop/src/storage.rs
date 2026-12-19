@@ -4,7 +4,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-fn directory() -> Result<PathBuf, String> {
+pub(crate) fn directory() -> Result<PathBuf, String> {
     if let Some(path) = env::var_os("MW_SAVE_DIR") {
         return Ok(path.into());
     }

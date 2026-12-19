@@ -70,12 +70,13 @@ pub fn place_pump(g: &mut VoxelGame) -> BlockPos {
     g.set_block(at(1), cable);
     g.set_block(pump_at, pump);
     run(g, 5);
-    assert!(g.industry().add_fuel(at(-1), "coal", 20) > 0);
+    assert!(g.industry().unwrap().add_fuel(at(-1), "coal", 20) > 0);
     pump_at
 }
 
 pub fn water_in_tank(g: &mut VoxelGame, pump: BlockPos) -> u32 {
     g.industry()
+        .unwrap()
         .with_machine(pump, |m| m.tanks_out[0].read().unwrap().amount())
         .unwrap()
 }

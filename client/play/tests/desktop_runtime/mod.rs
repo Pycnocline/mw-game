@@ -156,6 +156,7 @@ fn broken_line_releases_only_its_stock_once_and_survival_collects_it_after_reloa
     let (items, _) = default_items().unwrap();
     let dust = items.id("copper_dust").unwrap();
     g.industry()
+        .unwrap()
         .with_machine(at(0), |m| m.output.insert(dust.0, 8))
         .unwrap();
     g.frame(&Default::default(), 0.05);
@@ -210,10 +211,10 @@ fn storage_disk_and_chest_survive_legacy_domain_import() {
         place(&mut g, at(dx), key);
     }
     g.frame(&Default::default(), 0.);
-    let ore = g.industry().items().id("copper_ore").unwrap().0;
+    let ore = g.industry().unwrap().items().id("copper_ore").unwrap().0;
     let mut disk = disk_for("vault_disk_2").unwrap();
     disk.insert(ore, 321);
-    g.vault().racks().insert(at(0), 3, disk).unwrap();
+    g.vault().unwrap().racks().insert(at(0), 3, disk).unwrap();
     use mw_logistics::{store::ItemStore, Stack};
     g.chest_at(at(3)).unwrap().write().unwrap().give(Stack {
         item: ore,
@@ -223,12 +224,28 @@ fn storage_disk_and_chest_survive_legacy_domain_import() {
     drop(g);
     std::fs::remove_file(save.0.join("state.runtime_local.mws")).unwrap();
     let mut g = save.reopen(at(0));
-    assert_eq!(g.vault().racks().disk(at(0), 3).unwrap().count(ore), 321);
+    assert_eq!(
+        g.vault()
+            .unwrap()
+            .racks()
+            .disk(at(0), 3)
+            .unwrap()
+            .count(ore),
+        321
+    );
     assert_eq!(g.chest_at(at(3)).unwrap().read().unwrap().total(), 40);
-    assert!(g.vault().verdict(at(2)).unwrap().online());
+    assert!(g.vault().unwrap().verdict(at(2)).unwrap().online());
     g.set_block(at(1), AIR);
     g.frame(&Default::default(), 0.);
-    assert_eq!(g.vault().racks().disk(at(0), 3).unwrap().count(ore), 321);
+    assert_eq!(
+        g.vault()
+            .unwrap()
+            .racks()
+            .disk(at(0), 3)
+            .unwrap()
+            .count(ore),
+        321
+    );
 }
 
 mod restore;

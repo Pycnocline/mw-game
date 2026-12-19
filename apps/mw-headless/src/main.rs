@@ -4,6 +4,7 @@
 
 mod args;
 mod bridge;
+mod diag;
 mod log;
 mod offline;
 mod scale;
@@ -32,6 +33,7 @@ fn main() -> ExitCode {
 }
 
 fn run() -> Result<(), String> {
+    let (diag, telemetry) = diag::init();
     let Some(opts) = args::parse()? else {
         println!("{}", args::HELP);
         return Ok(());
@@ -80,6 +82,13 @@ fn run() -> Result<(), String> {
             threads: opts.threads,
         })
         .map_err(|e| format!("建局失败，{e:?}"))?;
+    diag.set_has_seed(opts.seed.is_some());
+    diag.set_modules(wiring::mounted_ids(
+        opts.gameplay,
+        opts.line,
+        &opts.disabled,
+    ));
+    world.set_telemetry(telemetry);
     if let Some(input) = &mut store {
         let report = world.load(input).map_err(|e| format!("读档失败，{e:?}"))?;
         for name in report.kept_domains {

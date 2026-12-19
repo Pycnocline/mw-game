@@ -27,16 +27,17 @@ impl VoxelGame {
     }
 
     /// 手持打标器：按选择器给出的外观与标签，对世界里的管线打标。
+    /// 物流模块停用时返回 `Ok(0)`。
     pub fn label(
         &mut self,
         tag: u16,
         look: TagLook,
         action: &LabelerAction,
     ) -> Result<usize, LookError> {
-        self.simulation
-            .edit(mw_mod_logistics::LOGISTICS_ID)
-            .expect("模块已安装")
-            .conduits
+        let Some(p) = self.simulation.edit(mw_mod_logistics::LOGISTICS_ID) else {
+            return Ok(0);
+        };
+        p.conduits
             .apply_choice(self.streamer.world(), tag, look, action)
     }
 
@@ -49,20 +50,19 @@ impl VoxelGame {
     }
 
     /// 让这一格管线朝相邻的 `toward` 流；之后整条线按箭头方向搬运。
+    /// 物流模块停用时返回 `false`。
     pub fn set_arrow(&mut self, cell: BlockPos, toward: BlockPos) -> bool {
-        self.simulation
-            .edit(mw_mod_logistics::LOGISTICS_ID)
-            .expect("模块已安装")
-            .conduits
-            .set_arrow(self.streamer.world(), cell, toward)
+        let Some(p) = self.simulation.edit(mw_mod_logistics::LOGISTICS_ID) else {
+            return false;
+        };
+        p.conduits.set_arrow(self.streamer.world(), cell, toward)
     }
 
-    /// 取下这一格的箭头。
+    /// 取下这一格的箭头。物流模块停用时返回 `false`。
     pub fn clear_arrow(&mut self, cell: BlockPos) -> bool {
-        self.simulation
-            .edit(mw_mod_logistics::LOGISTICS_ID)
-            .expect("模块已安装")
-            .conduits
-            .clear_arrow(cell)
+        let Some(p) = self.simulation.edit(mw_mod_logistics::LOGISTICS_ID) else {
+            return false;
+        };
+        p.conduits.clear_arrow(cell)
     }
 }

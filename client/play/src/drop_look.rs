@@ -62,12 +62,10 @@ impl VoxelGame {
             return false;
         };
         let max = items.max_stack(id);
-        self.simulation
-            .edit(mw_mod_drops::DROPS_ID)
-            .expect("模块已安装")
-            .loose
-            .drops_mut()
-            .scatter(pos, id.0, count, max, 0.);
+        let Some(p) = self.simulation.edit(mw_mod_drops::DROPS_ID) else {
+            return false;
+        };
+        p.loose.drops_mut().scatter(pos, id.0, count, max, 0.);
         true
     }
 }

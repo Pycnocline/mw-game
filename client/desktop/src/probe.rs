@@ -129,6 +129,7 @@ pub fn finish() -> Option<PathBuf> {
 impl Dev {
     fn start() -> Self {
         let hub = Telemetry::new(4096, 2000);
+        crate::diag::attach_hub(hub.clone());
         hub.set_extra("version", &crate::build_tag());
         hub.set_extra(
             "profile",

@@ -16,6 +16,7 @@ impl VoxelGame {
     }
 
     /// 存入终端所在的网络，返回存入量，装不下的留在手上。
+    /// 库网模块停用或终端不在线时为 `None`。
     pub fn vault_put(
         &mut self,
         term: BlockPos,
@@ -24,13 +25,13 @@ impl VoxelGame {
         n: u64,
     ) -> Option<Result<u64, Denied>> {
         self.simulation
-            .edit(mw_mod_vault::VAULT_ID)
-            .expect("模块已安装")
+            .edit(mw_mod_vault::VAULT_ID)?
             .vault
             .put(term, medium, key, n)
     }
 
     /// 从网络取出至多 `n`，不超过 `limit`。
+    /// 库网模块停用或终端不在线时为 `None`。
     pub fn vault_take(
         &mut self,
         term: BlockPos,
@@ -40,8 +41,7 @@ impl VoxelGame {
         limit: u64,
     ) -> Option<Result<u64, Denied>> {
         self.simulation
-            .edit(mw_mod_vault::VAULT_ID)
-            .expect("模块已安装")
+            .edit(mw_mod_vault::VAULT_ID)?
             .vault
             .take(term, medium, key, n, limit)
     }
