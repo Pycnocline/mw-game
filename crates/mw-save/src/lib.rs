@@ -14,6 +14,7 @@
 pub mod backup;
 mod bytes;
 mod codec;
+mod environment;
 mod error;
 pub mod manage;
 mod meta;
@@ -24,6 +25,7 @@ mod store;
 
 pub use bytes::{decode_entries, encode_entries, Reader, Writer};
 pub use codec::{decode_chunk, encode_chunk};
+pub use environment::{EnvironmentSave, ENVIRONMENT_DOMAIN};
 pub use error::SaveError;
 pub use meta::{WorldMeta, FORMAT_VERSION};
 pub use source::SavedSource;

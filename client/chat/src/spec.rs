@@ -60,6 +60,13 @@ pub const SPECS: &[Spec] = &[
         privileged: true,
     },
     Spec {
+        name: "weather",
+        aliases: &[],
+        usage: "/weather <clear|rain|thunder|命名空间:路径>",
+        help: "切换天气，支持晴、雨、雷或已登记的天气标识",
+        privileged: true,
+    },
+    Spec {
         name: "give",
         aliases: &[],
         usage: "/give [@s] <物品> [数量]",
@@ -189,6 +196,7 @@ pub fn allowed_specs(allow_cheats: bool) -> impl Iterator<Item = &'static Spec> 
 const MODES: &[&str] = &["survival", "creative"];
 const TIMES: &[&str] = &["set", "add", "query", "stop", "start"];
 const TIME_VALUES: &[&str] = &["day", "noon", "night", "midnight", "sunrise", "sunset"];
+const WEATHERS: &[&str] = &["clear", "rain", "thunder"];
 const SWITCH: &[&str] = &["on", "off"];
 const WAYPOINT: &[&str] = &["add", "remove", "list"];
 const SELECTORS: &[&str] = &["@s"];
@@ -217,6 +225,7 @@ pub fn suggest_for(line: &str, allow_cheats: bool) -> Vec<String> {
             (Some("gamemode"), 1) => MODES.to_vec(),
             (Some("time"), 1) => TIMES.to_vec(),
             (Some("time"), 2) if words.get(1) == Some(&"set") => TIME_VALUES.to_vec(),
+            (Some("weather"), 1) => WEATHERS.to_vec(),
             (Some("fly" | "minimap" | "cheats"), 1) => SWITCH.to_vec(),
             (Some("waypoint"), 1) => WAYPOINT.to_vec(),
             (Some("tp" | "give"), 1) => SELECTORS.to_vec(),

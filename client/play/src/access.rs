@@ -6,8 +6,28 @@ use crate::survival::Bindings;
 use crate::vault::VaultNet;
 use mw_player::Player;
 use mw_stream::StreamStats;
+use mw_world::{BlockAccess, BlockId, BlockPos, Registry};
 
 impl VoxelGame {
+    /// 世界里一格的方块，区块未加载时为 `None`。
+    pub fn block(&self, p: BlockPos) -> Option<BlockId> {
+        self.streamer.world().block(p)
+    }
+
+    /// 改一格方块。玩家挖放之外的写入（机器、命令等）走这里，和玩家编辑一样会存档。
+    pub fn set_block(&mut self, p: BlockPos, id: BlockId) -> Option<BlockId> {
+        self.streamer.world_mut().set_block(p, id)
+    }
+
+    pub fn registry(&self) -> &Registry {
+        &self.registry
+    }
+
+    /// 停用指定接线模块；保留状态并使后续访问按降级路径处理。
+    pub fn disable_module(&mut self, id: &str) -> Result<(), String> {
+        self.simulation.disable(id)
+    }
+
     pub fn stats(&self) -> StreamStats {
         self.streamer.stats()
     }

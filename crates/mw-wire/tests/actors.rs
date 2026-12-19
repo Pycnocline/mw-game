@@ -42,13 +42,13 @@ fn actor_frame_tags_roundtrip() {
     assert_eq!(decode_actor_deltas(payload, 2).unwrap(), batch);
     assert_eq!(decode_actor_deltas(payload, 1), Err(WireError::BadPalette));
 
-    // Tag 8 is reserved for environment sync (#979) and must stay rejected here.
+    // Tag 9 is unassigned and must stay rejected.
     let mut bad_tag = table_frame.clone();
-    bad_tag[4] = 8;
+    bad_tag[4] = 9;
     let body_len = bad_tag.len() - 4;
     let sum = crc32(&bad_tag[..body_len]).to_le_bytes();
     bad_tag[body_len..].copy_from_slice(&sum);
-    assert_eq!(open(&bad_tag), Err(WireError::BadKind(8)));
+    assert_eq!(open(&bad_tag), Err(WireError::BadKind(9)));
 }
 
 #[test]

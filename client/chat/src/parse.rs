@@ -92,6 +92,22 @@ fn time(args: &[&str]) -> Option<TimeOp> {
     }
 }
 
+fn weather(word: &str) -> Option<String> {
+    let lower = word.to_lowercase();
+    match lower.as_str() {
+        "clear" | "晴" => Some("clear".into()),
+        "rain" | "雨" => Some("rain".into()),
+        "thunder" | "雷" => Some("thunder".into()),
+        _ if lower
+            .split_once(':')
+            .is_some_and(|(ns, p)| !ns.is_empty() && !p.is_empty()) =>
+        {
+            Some(lower)
+        }
+        _ => None,
+    }
+}
+
 fn strip_self_selector<'a>(args: &'a [&'a str]) -> Result<&'a [&'a str], String> {
     match args.first().copied() {
         Some("@s") => Ok(&args[1..]),
@@ -153,6 +169,10 @@ pub fn parse(line: &str) -> Result<Command, String> {
         "home" => no_args(Command::Tp(TpTarget::Home)),
         "sethome" => no_args(Command::SetHome),
         "time" => time(&args).map(Command::Time).ok_or_else(bad),
+        "weather" => match args.as_slice() {
+            [w] => weather(w).map(Command::Weather).ok_or_else(bad),
+            _ => Err(bad()),
+        },
         "give" => match strip_self_selector(&args)? {
             [item] => Ok(Command::Give {
                 item: (*item).into(),

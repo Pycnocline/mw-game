@@ -5,6 +5,7 @@ use crate::life::{Death, VitalsView};
 use mw_machine::Dropped;
 use mw_player::{Camera, Hit, MiningEvent};
 use mw_scene::voxel::ChunkMesh;
+use mw_world::environment::EnvironmentView;
 use mw_world::BlockPos;
 
 /// 一帧的结果，交给渲染器和界面。
@@ -36,6 +37,8 @@ pub struct FrameOutput {
     pub bench: bool,
     /// 本帧放下方块的位置，给放置音效用。
     pub placed: Option<BlockPos>,
+    /// 本帧推进后的只读环境快照（时间相位与天气参数）。
+    pub environment: EnvironmentView,
     /// 本帧的插值生物渲染实例。
     pub actors: Vec<mw_scene::voxel::actors::ActorRenderInstance>,
 }

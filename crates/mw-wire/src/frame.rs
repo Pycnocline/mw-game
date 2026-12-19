@@ -28,19 +28,22 @@ pub enum Kind {
     ChunkDelta = 3,
     Entity = 4,
     Request = 5,
+    /// 世界环境快照同步消息；预留标签 6、7 供实体表与增量同步（#975）使用。
+    Environment = 8,
     /// Append-only `"actor"` kind name table update.
     ActorTable = 6,
     /// Incremental actor lifecycle and pose delta batch.
     ActorDelta = 7,
 }
 impl Kind {
-    fn tag(self) -> u8 {
+    pub(crate) fn tag(self) -> u8 {
         match self {
             Self::ChunkFull => 1,
             Self::Table => 2,
             Self::ChunkDelta => 3,
             Self::Entity => 4,
             Self::Request => 5,
+            Self::Environment => 8,
             Self::ActorTable => 6,
             Self::ActorDelta => 7,
         }
@@ -52,6 +55,7 @@ impl Kind {
             3 => Self::ChunkDelta,
             4 => Self::Entity,
             5 => Self::Request,
+            8 => Self::Environment,
             6 => Self::ActorTable,
             7 => Self::ActorDelta,
             _ => return Err(BadKind(n)),

@@ -13,6 +13,7 @@ mod clock;
 mod death;
 mod exec;
 mod exec_diet;
+mod exec_env;
 mod home;
 mod hud;
 mod keys;
@@ -140,15 +141,15 @@ impl Overlay {
         creative || self.cheats
     }
 
-    /// 每帧一次：推进时钟，记 FPS，刷新地图缓存。
+    /// 每帧一次：同步环境时钟，记 FPS，刷新地图缓存。
     pub fn update(&mut self, game: &mw_play::VoxelGame, dt: f32, now: f64, paused: bool) {
         self.now = now;
         if dt > 0. {
             self.fps += (1. / dt - self.fps) * 0.05;
         }
-        if !paused {
-            self.clock.tick(dt);
-        }
+        let _ = paused;
+        self.clock.sync_from_environment(&game.environment_view());
+        self.clock.freeze(game.time_frozen());
         if self.minimap || self.map.open {
             let p = game.player().body.pos;
             let src = map_source::WorldColumns(game);

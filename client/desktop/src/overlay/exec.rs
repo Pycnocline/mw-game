@@ -6,7 +6,7 @@
 use super::Overlay;
 use crate::{gameui::GameUi, survival::Mode};
 use glam::Vec3;
-use mw_chat::{Command, GameMode, Kind, Submitted, TimeOp, TpTarget, WaypointOp, SPECS};
+use mw_chat::{Command, GameMode, Kind, Submitted, TpTarget, WaypointOp, SPECS};
 use mw_play::VoxelGame;
 
 const PLAYER_NAME: &str = "玩家";
@@ -79,7 +79,8 @@ impl Overlay {
                 self.waypoints.home = Some(at);
                 self.ok(format!("已把家设在 {} {} {}", at[0], at[1], at[2]));
             }
-            Command::Time(op) => self.time(op),
+            Command::Time(op) => self.time(op, game),
+            Command::Weather(id) => self.weather(&id, game),
             Command::Give { item, count } => {
                 if !self.may_cheat(ui.mode() == Mode::Creative) {
                     return self.fail("生存模式需要先 /cheats on 才能使用 /give");
@@ -203,40 +204,6 @@ impl Overlay {
         }
         game.teleport(d);
         self.ok(format!("已传送到 {:.1} {:.1} {:.1}", d.x, d.y, d.z));
-    }
-
-    fn time(&mut self, op: TimeOp) {
-        match op {
-            TimeOp::Set(t) => {
-                self.clock.set(t.0);
-                self.ok(format!("时间已设为 {}", self.clock.text()));
-            }
-            TimeOp::Add(h) => {
-                self.clock.add(h);
-                self.ok(format!("现在是 {}", self.clock.text()));
-            }
-            TimeOp::Query => {
-                let day = if self.clock.is_day() {
-                    "白天"
-                } else {
-                    "夜晚"
-                };
-                let state = if self.clock.frozen() {
-                    "，时间已停止"
-                } else {
-                    ""
-                };
-                self.ok(format!("现在是 {}（{day}{state}）", self.clock.text()));
-            }
-            TimeOp::Freeze(on) => {
-                self.clock.freeze(on);
-                self.ok(if on {
-                    "时间已停止"
-                } else {
-                    "时间继续流逝"
-                });
-            }
-        }
     }
 
     fn waypoint(&mut self, op: WaypointOp, here: Vec3) {

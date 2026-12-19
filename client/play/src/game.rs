@@ -9,7 +9,7 @@ use mw_player::{FrameInput, MiningEvent, Player, PlayerConfig, UseAction, WorldV
 use mw_runtime::local::LocalWorld;
 use mw_scene::voxel::{models::Models, slots::TextureSlots, world_mesh::block_slots};
 use mw_stream::{ChunkStreamer, StreamConfig};
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, GreedyMesher, Registry, AIR};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, GreedyMesher, Registry, AIR};
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -31,6 +31,7 @@ pub struct VoxelGame {
     pub profile: mw_runtime::profile::WorldProfile,
     pub(crate) admin: Admin,
     pub(crate) life: Life,
+    pub(crate) env: crate::environment::EnvState,
     pub(crate) times: crate::step_times::StepTimes,
     pub(crate) actors: crate::actors::ActorsState,
     /// Tile slots by block name, built the first time a drop is drawn.
@@ -76,6 +77,7 @@ impl VoxelGame {
         let registry = Arc::new(registry);
         let hotbar = Hotbar::resolve(&*registry)?;
         let simulation = Production::open(&registry, opened.seed, opened.saving.as_ref())?;
+        let env = crate::environment::EnvState::open(opened.saving.as_ref());
         let actors = crate::actors::ActorsState::open(opened.seed, opened.saving.as_ref())?;
         let bindings = Bindings::new(&*registry, simulation.state().industry.items());
         let player = Player::new(opened.feet, PlayerConfig::default());
@@ -101,29 +103,11 @@ impl VoxelGame {
             profile: opened.profile,
             admin: Admin::new(opened.seed, opened.spawn),
             life: Life::new(),
+            env,
             times: Default::default(),
             actors,
             block_tiles: Default::default(),
         })
-    }
-
-    /// 世界里一格的方块，区块未加载时为 `None`。
-    pub fn block(&self, p: BlockPos) -> Option<BlockId> {
-        self.streamer.world().block(p)
-    }
-
-    /// 改一格方块。玩家挖放之外的写入（机器、命令等）走这里，和玩家编辑一样会存档。
-    pub fn set_block(&mut self, p: BlockPos, id: BlockId) -> Option<BlockId> {
-        self.streamer.world_mut().set_block(p, id)
-    }
-
-    pub fn registry(&self) -> &Registry {
-        &self.registry
-    }
-
-    /// 停用指定接线模块；保留状态并使后续访问按降级路径处理。
-    pub fn disable_module(&mut self, id: &str) -> Result<(), String> {
-        self.simulation.disable(id)
     }
 
     /// 可见方块和各面的驻留槽位，交给材质包生成纹理数组。
@@ -268,6 +252,7 @@ impl VoxelGame {
             &mut scene,
         );
         let drops = scene.drops;
+        self.advance_environment();
         if let Some(s) = self.saving.as_ref() {
             s.evicted(update.evicted);
         }
@@ -295,6 +280,7 @@ impl VoxelGame {
             died,
             placed,
             bench,
+            environment: self.environment_view(),
             actors: self.actors.instances(1.0),
         }
     }

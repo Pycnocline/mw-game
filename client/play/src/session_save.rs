@@ -1,15 +1,20 @@
 //! 会话的立刻存档：区块、玩家位置，以及各持有者的状态域。
 
 use crate::game::VoxelGame;
+use mw_save::{save_all, EnvironmentSave};
 
 impl VoxelGame {
     /// 立刻存档：改过的区块、玩家位置、元数据。没有存档目录时什么也不做。
     pub fn save(&mut self) -> Result<(), String> {
         let modified = self.streamer.take_modified();
         let feet = self.player.body.pos;
+        let env_save = EnvironmentSave(self.env.env.clone());
         match self.saving.as_mut() {
             Some(s) => s.save(modified, feet, |store| {
                 let mut problems = self.simulation.save(store);
+                for (domain, err) in save_all(store, &[&env_save]) {
+                    problems.push(format!("{domain}：{err}"));
+                }
                 if let Err(e) = self.actors.save(store) {
                     problems.push(format!("{}：{e}", crate::actors_save::ACTORS_DOMAIN));
                 }

@@ -77,6 +77,8 @@ pub struct VoxelRenderer {
     srgb: bool,
     /// Distance where fog starts and ends, in blocks.
     pub fog: [f32; 2],
+    /// Optional sky override derived from the authoritative environment snapshot.
+    pub sky_override: Option<SkyState>,
     pub pack_origin: String,
 }
 
@@ -129,6 +131,7 @@ impl VoxelRenderer {
             opaque_draw: vec![],
             srgb: format.is_srgb(),
             fog: [90., 150.],
+            sky_override: None,
             pack_origin: used.origin,
         })
     }
@@ -142,6 +145,7 @@ impl VoxelRenderer {
         seconds: f32,
         sky: &SkyState,
     ) {
+        let sky = self.sky_override.as_ref().unwrap_or(sky);
         let f = |c: [f32; 3], w: f32| [c[0], c[1], c[2], w];
         self.shadow_on = self.shadow.is_some() && sun_casts_shadows(sky.sun_dir);
         let light_vp = if self.shadow_on {

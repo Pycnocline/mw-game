@@ -77,6 +77,8 @@ pub enum Command {
     Tp(TpTarget),
     SetHome,
     Time(TimeOp),
+    /// 切换天气（短名或 `namespace:path`）。
+    Weather(String),
     Give {
         item: String,
         count: u32,

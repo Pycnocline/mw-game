@@ -25,6 +25,12 @@ impl DayClock {
         }
     }
 
+    /// 按权威环境快照同步显示时刻，保持原有冻结标志不变。
+    pub fn sync_from_environment(&mut self, view: &mw_world::environment::EnvironmentView) {
+        let denom = view.day_length_ms.max(1) as f64;
+        self.set((view.phase_ms as f64 / denom * 24.0) as f32);
+    }
+
     pub fn set(&mut self, hours: f32) {
         self.hours = hours.rem_euclid(24.);
     }

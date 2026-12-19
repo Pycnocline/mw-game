@@ -161,6 +161,7 @@ impl Play {
         self.overlay
             .update(&self.game, dt, seconds as f64, self.vui.ui.paused());
         self.gpu.time_of_day = self.overlay.clock.fraction();
+        view::set_environment(&mut self.gpu, &out.environment);
         let stats = self.game.stats();
         self.sync_overlay();
         let notice = (now < self.notice.1).then(|| self.notice.0.clone());

@@ -82,6 +82,13 @@ pub fn marks(out: &FrameOutput) -> Vec<Cube> {
     cubes
 }
 
+/// 把环境快照转换为天空与日光参数交给体素渲染器。
+pub fn set_environment(gpu: &mut Renderer, env: &mw_world::environment::EnvironmentView) {
+    if let Some((voxels, _)) = gpu.voxels() {
+        voxels.sky_override = Some(mw_scene::voxel::sky::SkyState::from_environment(env));
+    }
+}
+
 /// 世界里的掉落物交给渲染器：方块用真实贴图的小方块，其他物品是图标做的薄片。
 /// 每帧调用，没有掉落物时清空上一帧的。
 pub fn set_drops(gpu: &mut Renderer, game: &mw_play::VoxelGame) {

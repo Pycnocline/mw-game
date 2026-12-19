@@ -2,6 +2,7 @@
 //! Colours are display-space (sRGB-encoded) RGB in 0..=1; the backend converts
 //! them for the render target.
 
+use mw_world::environment::EnvironmentView;
 use std::f32::consts::TAU;
 
 /// Position in the day, `0.0` = midnight, `0.25` = sunrise, `0.5` = noon.
@@ -37,6 +38,12 @@ impl DayCycle {
         Self(time.rem_euclid(1.))
     }
 
+    /// Build a day cycle position from a read-only [`EnvironmentView`].
+    pub fn from_environment(view: &EnvironmentView) -> Self {
+        let denom = view.day_length_ms.max(1) as f64;
+        Self::new((view.phase_ms as f64 / denom) as f32)
+    }
+
     pub fn state(self) -> SkyState {
         let angle = (self.0 - 0.25) * TAU;
         let sun = [angle.cos() * 0.9, angle.sin(), angle.cos() * 0.44];
@@ -67,6 +74,32 @@ impl DayCycle {
 /// Linear fog amount for a distance; 0 up to `start`, 1 at `end` and beyond.
 pub fn fog_amount(distance: f32, start: f32, end: f32) -> f32 {
     smooth(start, end, distance)
+}
+
+impl SkyState {
+    /// Compute sky colours and daylight multiplier from an [`EnvironmentView`],
+    /// applying `sky_light_penalty` and overcast/rain/thunder darkening.
+    pub fn from_environment(view: &EnvironmentView) -> Self {
+        let mut sky = DayCycle::from_environment(view).state();
+        let penalty = (view.sky_light_penalty.min(15) as f32) / 15.0;
+        let rain = (view.precipitation.min(100) as f32) / 100.0;
+        let overcast = penalty.max(rain * 0.7);
+        if overcast > 0.0 || view.thunder {
+            let thunder_dim = if view.thunder { 0.80 } else { 1.0 };
+            let light_scale = (1.0 - penalty * 0.85) * thunder_dim;
+            sky.daylight = (sky.daylight * light_scale).max(MIN_SKYLIGHT);
+            sky.dusk *= 1.0 - overcast * 0.8;
+            let grey = [0.22, 0.25, 0.30];
+            let storm_grey = [0.10, 0.12, 0.16];
+            let target = if view.thunder { storm_grey } else { grey };
+            let tint = (overcast * 0.85 + if view.thunder { 0.15 } else { 0.0 }).clamp(0.0, 0.92);
+            let dim = (1.0 - penalty * 0.45) * thunder_dim;
+            sky.zenith = mix(sky.zenith, target, tint).map(|v| v * dim);
+            sky.horizon = mix(sky.horizon, target, tint * 0.85).map(|v| v * dim);
+            sky.fog = mix(sky.horizon, sky.zenith, 0.2);
+        }
+        sky
+    }
 }
 
 #[cfg(test)]
@@ -105,5 +138,29 @@ mod tests {
         assert_eq!(fog_amount(10., 20., 80.), 0.);
         assert_eq!(fog_amount(100., 20., 80.), 1.);
         assert!((fog_amount(50., 20., 80.) - 0.5).abs() < 1e-6);
+    }
+
+    #[test]
+    fn environment_sky_matches_clear_and_darkens_for_rain_and_thunder() {
+        use mw_world::environment::{
+            Environment, TimeOfDay, WeatherRegistry, DEFAULT_DAY_MS, WEATHER_RAIN, WEATHER_THUNDER,
+        };
+        let reg = WeatherRegistry::new();
+        let mut env = Environment::new(DEFAULT_DAY_MS).unwrap();
+        env.set_time_of_day(TimeOfDay::Noon.phase_ms(DEFAULT_DAY_MS));
+        let clear_view = env.view(&reg);
+        let clear = SkyState::from_environment(&clear_view);
+        assert_eq!(clear, DayCycle::new(0.5).state());
+
+        env.set_weather(WEATHER_RAIN, &reg).unwrap();
+        let rain = SkyState::from_environment(&env.view(&reg));
+        assert!(rain.daylight < clear.daylight);
+        assert!(rain.zenith[2] < clear.zenith[2]);
+
+        env.set_weather(WEATHER_THUNDER, &reg).unwrap();
+        let thunder = SkyState::from_environment(&env.view(&reg));
+        assert!(thunder.daylight < rain.daylight);
+        assert!(thunder.daylight >= MIN_SKYLIGHT);
+        assert!(thunder.zenith[2] < rain.zenith[2]);
     }
 }
