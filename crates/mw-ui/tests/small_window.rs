@@ -131,11 +131,16 @@ fn menus_settings_keys_and_inventory_stay_inside_every_window() {
             r.key(Key::Escape);
             r.draw();
             r.click_text("设置");
-            for tab in ["画面", "操作", "声音", "界面", "开发者"] {
+            for tab in ["画面", "操作", "可达性", "声音", "界面", "开发者"] {
                 r.click_text(tab);
                 r.draw();
             }
             r.click_text("操作");
+            r.click_text("手柄按键…");
+            r.draw();
+            r.click_text("切换到：界面与功能");
+            r.draw();
+            r.click_text("返回");
             r.click_text("按键设置…");
             for _ in 0..4 {
                 let list = r.draw();

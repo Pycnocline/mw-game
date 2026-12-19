@@ -147,3 +147,23 @@ pub fn grid_rects(x: f32, y: f32, cols: usize, rows: usize) -> Vec<Rect> {
 pub fn grid_width(cols: usize) -> f32 {
     cols as f32 * (SLOT_SIZE + SLOT_GAP) - SLOT_GAP
 }
+
+/// 在目标矩形内绘制手柄/键盘网格焦点高亮框（不越出矩形边界）。
+pub fn draw_focus_ring(out: &mut DrawList, rect: Rect) {
+    out.frame(rect, ACCENT, 2.0);
+    out.frame(rect.inset(2.0), TEXT, 1.0);
+}
+
+/// 同步网格尺寸并按方向步进焦点，返回新下标。供背包、创造栏、库网终端与设置页共用。
+pub fn nav_grid(
+    focus: &mut crate::keybinds::gamepad::GridFocus,
+    cols: usize,
+    len: usize,
+    wrap: bool,
+    dir: crate::keybinds::gamepad::NavDir,
+) -> usize {
+    focus.cols = cols;
+    focus.len = len;
+    focus.wrap = wrap;
+    focus.move_dir(dir)
+}

@@ -2,7 +2,8 @@
 
 use super::*;
 use crate::draw::{Align, DrawList, Rect};
-use crate::widgets::{bar, button, panel};
+use crate::theme::*;
+use crate::widgets::{bar, button, draw_focus_ring, panel};
 
 impl SettingsPage {
     pub fn draw(&self, size: (f32, f32), pointer: (f32, f32), s: &Settings, out: &mut DrawList) {
@@ -32,6 +33,7 @@ impl SettingsPage {
             let hover = r.contains(pointer.0, pointer.1);
             match cell {
                 Cell::Keys => button(out, r, &crate::i18n::tr("settings.keys_btn"), hover, true),
+                Cell::PadBinds => button(out, r, &crate::i18n::tr("settings.pad_btn"), hover, true),
                 Cell::Field(f) => {
                     if hover {
                         out.fill(r, SLOT_HOVER);
@@ -56,6 +58,9 @@ impl SettingsPage {
                         bar(out, Self::slider(r), s.fraction(*f), ACCENT_DIM);
                     }
                 }
+            }
+            if self.focus.is_some_and(|f| f.index == i) {
+                draw_focus_ring(out, r);
             }
         }
         if let Some(t) = self.track(&g) {

@@ -1,0 +1,97 @@
+//! 玩家设置的字段枚举、档位常量和界面标签键。
+
+/// 可在设置页中展示与编辑的设置字段。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Field {
+    /// 视距（区块）。
+    RenderDistance,
+    /// 细节距离（区块）。
+    DetailDistance,
+    /// 垂直视野（度）。
+    Fov,
+    /// 鼠标灵敏度。
+    Sensitivity,
+    /// 界面缩放（0 为自动）。
+    GuiScale,
+    /// 总音量。
+    Volume,
+    /// 音乐音量。
+    AudioMusic,
+    /// 环境音音量。
+    AudioAmbient,
+    /// 方块音效音量。
+    AudioBlocks,
+    /// 移动音效音量。
+    AudioMovement,
+    /// 生物音效音量。
+    AudioCreatures,
+    /// 界面音效音量。
+    AudioUi,
+    /// 失焦静音。
+    MuteUnfocused,
+    /// 垂直同步。
+    Vsync,
+    /// 帧率上限（0 为不限）。
+    FpsCap,
+    /// 显示帧率。
+    ShowFps,
+    /// 准星信息面板。
+    LookPanel,
+    /// 物品高级提示。
+    AdvancedTips,
+    /// 开发者探针（重启生效）。
+    DevProbe,
+    /// 界面语言。
+    Language,
+    /// 潜行 / 飞行下降的按住或切换模式。
+    SneakMode,
+    /// 疾跑的按住或切换模式。
+    SprintMode,
+    /// 反转鼠标垂直视角。
+    InvertMouseY,
+    /// 反转手柄垂直视角。
+    InvertPadY,
+    /// 切换式攻击 / 挖掘。
+    ToggleAttack,
+    /// 切换式使用 / 放置。
+    ToggleUse,
+    /// 手柄摇杆径向死区。
+    StickDeadzone,
+    /// 手柄扳机数字触发阈值。
+    TriggerThreshold,
+}
+
+/// 帧率上限的档位，最后一档 0 表示不限。
+pub const FPS_CAPS: [u32; 9] = [30, 60, 90, 120, 144, 165, 240, 360, 0];
+
+/// 设置字段与界面标签键（语言包里的 `settings.field.*`）。
+pub const FIELDS: [(Field, &str); 28] = [
+    (Field::RenderDistance, "settings.field.render_distance"),
+    (Field::DetailDistance, "settings.field.detail_distance"),
+    (Field::Fov, "settings.field.fov"),
+    (Field::Sensitivity, "settings.field.sensitivity"),
+    (Field::GuiScale, "settings.field.gui_scale"),
+    (Field::Volume, "settings.field.volume"),
+    (Field::AudioMusic, "settings.field.audio_music"),
+    (Field::AudioAmbient, "settings.field.audio_ambient"),
+    (Field::AudioBlocks, "settings.field.audio_blocks"),
+    (Field::AudioMovement, "settings.field.audio_movement"),
+    (Field::AudioCreatures, "settings.field.audio_creatures"),
+    (Field::AudioUi, "settings.field.audio_ui"),
+    (Field::MuteUnfocused, "settings.field.mute_unfocused"),
+    (Field::Vsync, "settings.field.vsync"),
+    (Field::FpsCap, "settings.field.fps_cap"),
+    (Field::ShowFps, "settings.field.show_fps"),
+    (Field::LookPanel, "settings.field.look_panel"),
+    (Field::AdvancedTips, "settings.field.advanced_tips"),
+    (Field::DevProbe, "settings.field.dev_probe"),
+    (Field::Language, "settings.field.language"),
+    (Field::SneakMode, "settings.field.sneak_mode"),
+    (Field::SprintMode, "settings.field.sprint_mode"),
+    (Field::InvertMouseY, "settings.field.invert_mouse_y"),
+    (Field::InvertPadY, "settings.field.invert_pad_y"),
+    (Field::ToggleAttack, "settings.field.toggle_attack"),
+    (Field::ToggleUse, "settings.field.toggle_use"),
+    (Field::StickDeadzone, "settings.field.stick_deadzone"),
+    (Field::TriggerThreshold, "settings.field.trigger_threshold"),
+];

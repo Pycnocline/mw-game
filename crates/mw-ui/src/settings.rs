@@ -1,5 +1,10 @@
+//! 玩家设置结构与 JSON 序列化。缺失的字段取默认值，越界的值会被收回范围。
+
 pub mod audio;
 mod control;
+mod fields;
+
+pub use fields::{Field, FIELDS, FPS_CAPS};
 
 use serde::{Deserialize, Serialize};
 
@@ -20,13 +25,17 @@ pub struct Settings {
     pub detail_distance: u32,
     /// 垂直视野，度。
     pub fov: f32,
+    /// 鼠标灵敏度倍率。
     pub sensitivity: f32,
     /// 界面缩放；0 为自动，按窗口大小选放得下的最大整数倍。
     pub gui_scale: f32,
+    /// 总音量，`0.0..=1.0`。
     pub master_volume: f32,
+    /// 是否开启垂直同步。
     pub vsync: bool,
     /// 帧率上限；0 为不限。
     pub fps_cap: u32,
+    /// 是否在左上角显示帧率。
     pub show_fps: bool,
     /// 准星信息面板：看着方块、机器或掉落物时在屏幕上方显示名称、id 等。
     pub look_panel: bool,
@@ -36,6 +45,12 @@ pub struct Settings {
     pub dev_probe: bool,
     /// 按键绑定。
     pub keys: crate::keybinds::KeyBinds,
+    /// 手柄按键绑定。
+    #[serde(default)]
+    pub pad_binds: crate::keybinds::gamepad::PadBinds,
+    /// 可达性与手柄辅助输入设置。
+    #[serde(default)]
+    pub accessibility: crate::keybinds::accessibility::Accessibility,
     /// 音频分类音量与失焦静音设置。
     pub audio: audio::AudioSettings,
 }
@@ -57,62 +72,15 @@ impl Default for Settings {
             advanced_tips: false,
             dev_probe: false,
             keys: Default::default(),
+            pad_binds: Default::default(),
+            accessibility: Default::default(),
             audio: audio::AudioSettings::default(),
         }
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Field {
-    RenderDistance,
-    DetailDistance,
-    Fov,
-    Sensitivity,
-    GuiScale,
-    Volume,
-    AudioMusic,
-    AudioAmbient,
-    AudioBlocks,
-    AudioMovement,
-    AudioCreatures,
-    AudioUi,
-    MuteUnfocused,
-    Vsync,
-    FpsCap,
-    ShowFps,
-    LookPanel,
-    AdvancedTips,
-    DevProbe,
-    Language,
-}
-
-/// 帧率上限的档位，最后一档 0 表示不限。
-pub const FPS_CAPS: [u32; 9] = [30, 60, 90, 120, 144, 165, 240, 360, 0];
-
-pub const FIELDS: [(Field, &str); 20] = [
-    (Field::RenderDistance, "settings.field.render_distance"),
-    (Field::DetailDistance, "settings.field.detail_distance"),
-    (Field::Fov, "settings.field.fov"),
-    (Field::Sensitivity, "settings.field.sensitivity"),
-    (Field::GuiScale, "settings.field.gui_scale"),
-    (Field::Volume, "settings.field.volume"),
-    (Field::AudioMusic, "settings.field.audio_music"),
-    (Field::AudioAmbient, "settings.field.audio_ambient"),
-    (Field::AudioBlocks, "settings.field.audio_blocks"),
-    (Field::AudioMovement, "settings.field.audio_movement"),
-    (Field::AudioCreatures, "settings.field.audio_creatures"),
-    (Field::AudioUi, "settings.field.audio_ui"),
-    (Field::MuteUnfocused, "settings.field.mute_unfocused"),
-    (Field::Vsync, "settings.field.vsync"),
-    (Field::FpsCap, "settings.field.fps_cap"),
-    (Field::ShowFps, "settings.field.show_fps"),
-    (Field::LookPanel, "settings.field.look_panel"),
-    (Field::AdvancedTips, "settings.field.advanced_tips"),
-    (Field::DevProbe, "settings.field.dev_probe"),
-    (Field::Language, "settings.field.language"),
-];
-
 impl Settings {
+    /// 将所有数值与子结构字段收敛到合法范围。
     pub fn clamped(mut self) -> Self {
         self.locale = crate::i18n::Locale::parse(&self.locale)
             .map_or_else(|_| default_locale(), |l| l.as_str().to_owned());
@@ -126,6 +94,7 @@ impl Settings {
             self.gui_scale = 0.0;
         }
         self.master_volume = self.master_volume.clamp(0.0, 1.0);
+        self.accessibility = self.accessibility.clamped();
         self.audio = self.audio.clamped();
         if !FPS_CAPS.contains(&self.fps_cap) {
             self.fps_cap = 0;
@@ -133,6 +102,7 @@ impl Settings {
         self
     }
 
+    /// 序列化为格式化的 JSON 字符串。
     pub fn to_json(&self) -> String {
         serde_json::to_string_pretty(self).expect("settings must be serializable")
     }

@@ -78,6 +78,21 @@ impl Ui {
         actions
     }
 
+    /// 手柄改键页是否正在等待手柄按键。
+    pub fn listening_pad(&self) -> bool {
+        matches!(&self.screen, Screen::Menu(m) if m.listening_pad())
+    }
+
+    /// 把手柄按键绑给手柄改键页里正在等待的动作，并同步设置。
+    pub fn bind_pad(&mut self, button: crate::keybinds::gamepad::PadButton) -> Vec<UiAction> {
+        let Screen::Menu(m) = &mut self.screen else {
+            return vec![];
+        };
+        let actions = m.bind_pad(button);
+        self.settings = m.settings.clone();
+        actions
+    }
+
     pub fn resize(&mut self, size: (f32, f32)) {
         self.size = size;
         match &mut self.screen {

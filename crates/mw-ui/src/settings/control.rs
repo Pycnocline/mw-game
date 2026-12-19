@@ -2,6 +2,21 @@
 
 use super::audio::SoundChannel;
 use super::{Field, Settings, FPS_CAPS};
+use crate::keybinds::accessibility::HoldMode;
+
+fn flip_hold(mode: &mut HoldMode) {
+    *mode = match *mode {
+        HoldMode::Hold => HoldMode::Toggle,
+        HoldMode::Toggle => HoldMode::Hold,
+    };
+}
+
+fn mode_text(mode: HoldMode) -> String {
+    crate::i18n::tr(match mode {
+        HoldMode::Hold => "settings.val.hold",
+        HoldMode::Toggle => "settings.val.toggle",
+    })
+}
 
 fn audio_channel(f: Field) -> Option<SoundChannel> {
     match f {
@@ -27,6 +42,12 @@ impl Settings {
                 | Field::DevProbe
                 | Field::MuteUnfocused
                 | Field::Language
+                | Field::SneakMode
+                | Field::SprintMode
+                | Field::InvertMouseY
+                | Field::InvertPadY
+                | Field::ToggleAttack
+                | Field::ToggleUse
         )
     }
 
@@ -46,6 +67,16 @@ impl Settings {
                     super::default_locale()
                 };
             }
+            Field::SneakMode => flip_hold(&mut self.accessibility.sneak_mode),
+            Field::SprintMode => flip_hold(&mut self.accessibility.sprint_mode),
+            Field::InvertMouseY => {
+                self.accessibility.invert_mouse_y = !self.accessibility.invert_mouse_y
+            }
+            Field::InvertPadY => self.accessibility.invert_pad_y = !self.accessibility.invert_pad_y,
+            Field::ToggleAttack => {
+                self.accessibility.toggle_attack = !self.accessibility.toggle_attack
+            }
+            Field::ToggleUse => self.accessibility.toggle_use = !self.accessibility.toggle_use,
             _ => {}
         }
     }
@@ -76,6 +107,16 @@ impl Settings {
             Field::AdvancedTips => self.advanced_tips as u8 as f32,
             Field::DevProbe => self.dev_probe as u8 as f32,
             Field::Language => (self.locale == "en_us") as u8 as f32,
+            Field::SneakMode => (self.accessibility.sneak_mode == HoldMode::Toggle) as u8 as f32,
+            Field::SprintMode => (self.accessibility.sprint_mode == HoldMode::Toggle) as u8 as f32,
+            Field::InvertMouseY => self.accessibility.invert_mouse_y as u8 as f32,
+            Field::InvertPadY => self.accessibility.invert_pad_y as u8 as f32,
+            Field::ToggleAttack => self.accessibility.toggle_attack as u8 as f32,
+            Field::ToggleUse => self.accessibility.toggle_use as u8 as f32,
+            Field::StickDeadzone => (self.accessibility.stick_deadzone / 0.5).clamp(0.0, 1.0),
+            Field::TriggerThreshold => {
+                ((self.accessibility.trigger_threshold - 0.1) / 0.85).clamp(0.0, 1.0)
+            }
             Field::AudioMusic
             | Field::AudioAmbient
             | Field::AudioBlocks
@@ -104,13 +145,25 @@ impl Settings {
                 let i = (t * (FPS_CAPS.len() - 1) as f32).round() as usize;
                 self.fps_cap = FPS_CAPS[i];
             }
+            Field::StickDeadzone => {
+                self.accessibility.stick_deadzone = ((t * 0.5) * 100.0).round() / 100.0;
+            }
+            Field::TriggerThreshold => {
+                self.accessibility.trigger_threshold = ((0.1 + t * 0.85) * 100.0).round() / 100.0;
+            }
             Field::Vsync
             | Field::ShowFps
             | Field::LookPanel
             | Field::AdvancedTips
             | Field::DevProbe
             | Field::MuteUnfocused
-            | Field::Language => {}
+            | Field::Language
+            | Field::SneakMode
+            | Field::SprintMode
+            | Field::InvertMouseY
+            | Field::InvertPadY
+            | Field::ToggleAttack
+            | Field::ToggleUse => {}
             Field::AudioMusic
             | Field::AudioAmbient
             | Field::AudioBlocks
@@ -161,6 +214,14 @@ impl Settings {
                 "en_us" => crate::i18n::tr("settings.lang.en_us"),
                 other => other.to_owned(),
             },
+            Field::SneakMode => mode_text(self.accessibility.sneak_mode),
+            Field::SprintMode => mode_text(self.accessibility.sprint_mode),
+            Field::InvertMouseY => on_off(self.accessibility.invert_mouse_y),
+            Field::InvertPadY => on_off(self.accessibility.invert_pad_y),
+            Field::ToggleAttack => on_off(self.accessibility.toggle_attack),
+            Field::ToggleUse => on_off(self.accessibility.toggle_use),
+            Field::StickDeadzone => format!("{:.2}", self.accessibility.stick_deadzone),
+            Field::TriggerThreshold => format!("{:.2}", self.accessibility.trigger_threshold),
             Field::AudioMusic
             | Field::AudioAmbient
             | Field::AudioBlocks

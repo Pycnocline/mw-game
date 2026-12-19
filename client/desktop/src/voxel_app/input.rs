@@ -14,6 +14,7 @@ impl Play {
         let PhysicalKey::Code(raw) = event.physical_key else {
             return;
         };
+        self.pad.notify_keyboard_mouse();
         // 按键设置页等新键时，这个键只用来改键（Esc 留给界面取消）。
         if event.state == ElementState::Pressed
             && !event.repeat
@@ -39,6 +40,7 @@ impl Play {
 
     /// 鼠标按下或松开：界面开着交给界面，否则按绑定当攻击、使用或别的动作。
     pub(super) fn mouse_button(&mut self, button: MouseButton, down: bool) {
+        self.pad.notify_keyboard_mouse();
         if button == MouseButton::Left {
             self.left_down = down;
         }

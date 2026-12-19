@@ -1,0 +1,96 @@
+//! 桌面端手柄轮询后端接口、空后端默认实现与可达性锁存协调器。
+//!
+//! 物理手柄轮询不引入外部依赖或 `unsafe` 代码，默认使用 [`NullPadBackend`]。
+#![forbid(unsafe_code)]
+
+use mw_ui::keybinds::accessibility::{Accessibility, LatchSlot, LatchState};
+use mw_ui::keybinds::pad_adapter::{InputPromptMode, PadAdapter, PadFrame, PadState};
+
+/// 非阻塞手柄状态轮询后端接口。
+pub trait PadBackend {
+    /// 读取本帧原始手柄状态快照；未接入硬件时返回 `PadState::default()`。
+    fn poll(&mut self) -> PadState;
+}
+
+/// 默认空后端：无物理手柄接入，始终报告断开状态。
+#[derive(Clone, Copy, Debug, Default)]
+pub struct NullPadBackend;
+
+impl PadBackend for NullPadBackend {
+    fn poll(&mut self) -> PadState {
+        PadState::default()
+    }
+}
+
+/// 封装手柄适配器、轮询后端与切换式输入锁存状态。
+pub struct GamepadInput {
+    adapter: PadAdapter,
+    backend: Box<dyn PadBackend>,
+    /// 切换式输入锁存状态（潜行 / 疾跑 / 攻击 / 使用）。
+    pub latch: LatchState,
+    prev_raw: [bool; 4],
+}
+
+fn slot_index(slot: LatchSlot) -> usize {
+    match slot {
+        LatchSlot::Sneak => 0,
+        LatchSlot::Sprint => 1,
+        LatchSlot::Attack => 2,
+        LatchSlot::Use => 3,
+    }
+}
+
+impl GamepadInput {
+    /// 使用默认 [`NullPadBackend`] 创建手柄输入协调器。
+    pub fn new() -> Self {
+        Self::with_backend(Box::new(NullPadBackend))
+    }
+
+    /// 使用自定义轮询后端创建手柄输入协调器。
+    #[allow(dead_code)] // 预留给后续平台手柄轮询后端与测试接入
+    pub fn with_backend(backend: Box<dyn PadBackend>) -> Self {
+        Self {
+            adapter: PadAdapter::new(),
+            backend,
+            latch: LatchState::default(),
+            prev_raw: [false; 4],
+        }
+    }
+
+    /// 轮询手柄并推进适配器状态机；若发生断连则同步清空锁存状态。
+    pub fn poll(&mut self, cfg: &Accessibility, dt: f32) -> PadFrame {
+        let raw = self.backend.poll();
+        let frame = self.adapter.update(&raw, cfg, dt);
+        if frame.disconnected {
+            self.latch.reset();
+            self.prev_raw = [false; 4];
+        }
+        frame
+    }
+
+    /// 推进指定槽位的按住 / 切换锁存状态并返回本帧动作是否生效。
+    pub fn latch_update(&mut self, cfg: &Accessibility, held: bool, slot: LatchSlot) -> bool {
+        let idx = slot_index(slot);
+        let pressed = held && !self.prev_raw[idx];
+        self.prev_raw[idx] = held;
+        self.latch.update(cfg, pressed, held, slot)
+    }
+
+    /// 收到键鼠输入时调用，将按键提示模式切回键鼠。
+    pub fn notify_keyboard_mouse(&mut self) {
+        self.adapter.notify_keyboard_mouse();
+    }
+
+    /// 当前按键提示模式。
+    #[allow(dead_code)] // 预留给后续 HUD 动态按键提示切换
+    pub fn prompt_mode(&self) -> InputPromptMode {
+        self.adapter.prompt_mode
+    }
+
+    /// 清空按住、扳机滞回与锁存状态，用于暂停、打开界面或窗口失焦。
+    pub fn reset(&mut self) {
+        self.adapter.reset();
+        self.latch.reset();
+        self.prev_raw = [false; 4];
+    }
+}
