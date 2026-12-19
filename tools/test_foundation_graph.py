@@ -1,0 +1,56 @@
+"""底座依赖检查的锁文件回归样例。"""
+
+import unittest
+
+import check_structure as checks
+
+
+def package(name, *deps, version="1", **fields):
+    return dict(name=name, version=version, dependencies=list(deps), **fields)
+
+
+class FoundationGraphTests(unittest.TestCase):
+    def errors(self, *packages):
+        return list(checks.locked_errors(packages))
+
+    def test_local_root_is_independent_of_registry_package_order(self):
+        local = package("mw-runtime", "helper")
+        other = package("mw-runtime", version="2", source="registry+one")
+        for roots in ((local, other), (other, local)):
+            self.assertTrue(self.errors(*roots, package("helper", "winit")))
+            self.assertFalse(self.errors(*roots, package("helper")))
+        self.assertFalse(self.errors(package("mw-runtime"), dict(other, dependencies=["winit"])))
+
+    def test_local_and_external_helpers_with_equal_version(self):
+        local = package("helper", "mw-mod-power")
+        other = package("helper", source="registry+one")
+        for helpers in ((local, other), (other, local)):
+            self.assertTrue(self.errors(package("mw-power", "helper 1"), *helpers))
+            self.assertFalse(self.errors(package("mw-power", "helper 1 (registry+one)"), *helpers))
+
+    def test_registry_sources_and_ambiguous_short_references(self):
+        helpers = (package("helper", "tokio", source="registry+one"),
+                   package("helper", source="registry+two"))
+        for ref in ("helper", "helper 1"):
+            self.assertIn("不唯一", self.errors(package("mw-runtime", ref), *helpers)[0])
+        self.assertTrue(self.errors(package("mw-runtime", "helper 1 (registry+one)"), *helpers))
+        self.assertFalse(self.errors(package("mw-runtime", "helper 1 (registry+two)"), *helpers))
+
+    def test_adapter_never_reaches_hosts_or_their_services(self):
+        root = package("mw-mod-power", "helper")
+        for target in ("mw-headless", "mw-network", "mw-chat", "mw-session", "mw-bench"):
+            with self.subTest(target=target):
+                self.assertTrue(self.errors(root, package("helper", target)))
+        self.assertFalse(self.errors(package("mw-mod-power", "mw-runtime", "mw-machine"),
+                                     package("mw-runtime", "mw-save", "mw-telemetry"),
+                                     package("mw-machine", "mw-save"), package("mw-save", "mw-world")))
+
+    def test_graphics_roots_and_family_boundaries(self):
+        root = package("mw-runtime", "helper")
+        for name in ("bevy", "glow", "glutin", "softbuffer", "glutin_wgl_sys", "egui-winit",
+                     "egui_glow", "winit-core", "wgpu-core"):
+            self.assertTrue(self.errors(root, package("helper", name)), name)
+        for name in ("glowworm", "bevyish", "ashtray", "smol_str", "winitiate"):
+            self.assertFalse(self.errors(root, package("helper", name)), name)
+        self.assertFalse(self.errors(package("mw-network", "tokio")))
+        self.assertFalse(self.errors(package("mw-graphics", "glow", "wgpu")))

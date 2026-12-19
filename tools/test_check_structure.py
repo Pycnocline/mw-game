@@ -242,6 +242,12 @@ class FoundationTests(unittest.TestCase):
         for name in ("mw-telemetry", "mw-bench", "mw-runtime"):
             self.assertFalse(self.source("Instant::now();", f"crates/{name}/src/lib.rs"))
 
+    def test_timing_exemption_does_not_allow_worker_creation(self):
+        for name in ("mw-telemetry", "mw-bench"):
+            path = f"crates/{name}/src/lib.rs"
+            self.assertFalse(self.source("std::time::SystemTime::now();", path))
+            self.assertTrue(self.source("std::thread::spawn(|| {});", path))
+
     def graph(self, **edges):
         packages = [{"name": name.replace("_", "-"), "version": "1", "dependencies": deps}
                     for name, deps in edges.items()]

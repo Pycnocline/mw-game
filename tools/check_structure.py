@@ -104,7 +104,7 @@ PACKAGES = {
 }
 TEST_ONLY = {"mw-pathfind": {"mw-logistics"}, "mw-migrate": {"mw-world"}, "mw-machine": {"mw-industry"}, "mw-machine-ui": {"mw-power"}, "mw-stream": {"mw-worldgen"}, "mw-save": {"mw-worldgen"}}
 CLIENT_RUNTIME = {"mw-graphics", "mw-desktop", "mw-stream", "mw-play", "mw-uipaint"}
-CLIENT_ONLY = CLIENT_RUNTIME | {"mw-scene", "wgpu", "egui", "winit", "ash", "metal", "naga"}
+CLIENT_ONLY = CLIENT_RUNTIME | {"mw-scene"}
 
 # 文档欠账清单。名单内的包暂时允许 #![allow(missing_docs)]，补完文档后改为 warn 并从这里删除。
 # 名单外的包不得用 allow 绕过 missing_docs。见 Issue 556。
@@ -198,19 +198,30 @@ def package_errors(package, workspace, root):
             yield f"{manifest} {error}"
 
 
-def locked_errors(packages):
-    # 锁文件只在有同名包时给依赖附加版本或来源。保留精确引用，避免串到别的版本。
-    edges = {}
+def locked_edges(packages):
+    """短引用只匹配唯一包。同名同版本时，无来源的完整引用指向本地包。"""
+    short, exact = {}, {}
     for package in packages:
         name = package["name"]
         versioned = f"{name} {package['version']}"
-        edges[name] = edges[versioned] = package.get("dependencies", [])
-        if "source" in package:
-            edges[f"{versioned} ({package['source']})"] = edges[name]
-    roots = {p["name"] for p in packages if p["name"] in PACKAGES or
-             p["name"] == foundation.RUNTIME or foundation.adapter(p["name"])}
-    for owner in sorted(roots - CLIENT_RUNTIME):
-        stack = [(owner, dep) for dep in edges[owner]]
+        deps = package.get("dependencies", [])
+        for key in (name, versioned):
+            short[key] = None if key in short else deps
+        source = package.get("source")
+        exact[f"{versioned} ({source})" if source else versioned] = deps
+    return short | exact
+
+
+def locked_errors(packages):
+    edges = locked_edges(packages)
+    # 按本地包自身的边起步，外部同名包不能替换根节点。
+    for package in packages:
+        owner = package["name"]
+        if "source" in package or owner in CLIENT_RUNTIME:
+            continue
+        if owner not in PACKAGES and owner != foundation.RUNTIME and not foundation.adapter(owner):
+            continue
+        stack = [(owner, dep) for dep in package.get("dependencies", [])]
         seen = set()
         while stack:
             parent, dep = stack.pop()
@@ -227,10 +238,13 @@ def locked_errors(packages):
             if dep in seen:
                 continue
             seen.add(dep)
-            if name in CLIENT_ONLY or name.startswith(("bevy_", "wgpu-", "egui-")):
+            children = edges.get(dep, [])
+            if children is None:
+                yield f"{owner} 经 {parent} 的锁文件引用 {dep} 不唯一，请补全版本或来源"
+            elif name in CLIENT_ONLY or foundation.graphics(name):
                 yield f"{owner} 的依赖树包含客户端运行或图形库 {name}"
             else:
-                stack.extend((name, child) for child in edges.get(dep, []))
+                stack.extend((name, child) for child in children)
 
 
 def workspace_errors(root, manifests):
