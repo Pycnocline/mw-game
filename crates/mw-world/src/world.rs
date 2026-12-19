@@ -3,7 +3,7 @@
 use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
-use crate::block::{BlockId, AIR};
+use crate::block::{BlockId, BlockRegistry, AIR};
 use crate::chunk::Chunk;
 use crate::coords::{BlockPos, ChunkPos, Face, CHUNK_SIZE, CHUNK_VOLUME};
 
@@ -45,12 +45,12 @@ pub struct World {
     /// 区块用 `Arc` 存放：后台任务的快照共享同一份数据，主线程写入时才按需复制（写时复制）。
     pub(crate) chunks: HashMap<ChunkPos, Arc<Chunk>>,
     events: Vec<WorldEvent>,
-    dirty: BTreeSet<ChunkPos>,
+    pub(crate) dirty: BTreeSet<ChunkPos>,
     pub(crate) light: HashMap<ChunkPos, Arc<[u8; CHUNK_VOLUME]>>,
-    light_dirty: BTreeSet<ChunkPos>,
+    pub(crate) light_dirty: BTreeSet<ChunkPos>,
     pub(crate) light_rev: HashMap<ChunkPos, u64>,
     modified: BTreeSet<ChunkPos>,
-    rev_counter: u64,
+    pub(crate) rev_counter: u64,
 }
 
 impl BlockAccess for World {
@@ -98,20 +98,52 @@ impl World {
         self.block(pos).unwrap_or(AIR)
     }
 
-    /// 写入方块，返回旧值。区块未加载时返回 `None` 且不改动。
-    /// 内容变化时发出事件，并标记本区块及贴边的相邻区块需要重建网格。
-    pub fn set_block(&mut self, pos: BlockPos, id: BlockId) -> Option<BlockId> {
+    fn write_block(
+        &mut self,
+        pos: BlockPos,
+        id: BlockId,
+        light_if: impl FnOnce(BlockId, BlockId) -> bool,
+    ) -> Option<BlockId> {
         let chunk = self.chunks.get_mut(&pos.chunk())?;
         let old = Arc::make_mut(chunk).set(pos.local(), id);
         if old != id {
             self.events
                 .push(WorldEvent::BlockChanged { pos, old, new: id });
             self.mark_dirty_around(pos);
-            self.light_dirty.insert(pos.chunk());
-            self.bump_light_revision(pos.chunk());
+            if light_if(old, id) {
+                self.light_dirty.insert(pos.chunk());
+                self.bump_light_revision(pos.chunk());
+            }
             self.modified.insert(pos.chunk());
         }
         Some(old)
+    }
+
+    /// 写入方块，返回旧值。区块未加载时返回 `None` 且不改动。
+    /// 内容变化时发出事件，并标记本区块及贴边的相邻区块需要重建网格。
+    pub fn set_block(&mut self, pos: BlockPos, id: BlockId) -> Option<BlockId> {
+        self.write_block(pos, id, |_, _| true)
+    }
+
+    /// 按注册表光学属性精确标脏并写入方块，返回旧值。区块未加载时返回 `None` 且不改动。
+    /// 内容变化时始终发出事件、标网格脏并记录修改；仅当 `(is_opaque, emission, light_filter)`
+    /// 三者任一变化时，才标记光照脏并递增光照修订号。
+    pub fn set_block_with(
+        &mut self,
+        pos: BlockPos,
+        id: BlockId,
+        registry: &dyn BlockRegistry,
+    ) -> Option<BlockId> {
+        self.write_block(pos, id, |old, new| {
+            let opt = |b| {
+                (
+                    registry.is_opaque(b),
+                    registry.emission(b),
+                    registry.light_filter(b),
+                )
+            };
+            opt(old) != opt(new)
+        })
     }
 
     /// 放入整块区块（新生成或从存档读出）。同一位置已有区块时替换。
@@ -203,61 +235,5 @@ impl World {
     /// 取走需要重建网格的区块，按坐标排序，结果与处理顺序无关。
     pub fn take_dirty(&mut self) -> Vec<ChunkPos> {
         std::mem::take(&mut self.dirty).into_iter().collect()
-    }
-}
-
-impl World {
-    /// 取走需要重算光照的区块。
-    pub fn take_light_dirty(&mut self) -> Vec<ChunkPos> {
-        std::mem::take(&mut self.light_dirty).into_iter().collect()
-    }
-
-    pub fn light_dirty(&self, pos: ChunkPos) -> bool {
-        self.light_dirty.contains(&pos)
-    }
-
-    pub fn mark_light_dirty(&mut self, pos: ChunkPos) {
-        if self.chunks.contains_key(&pos) {
-            self.light_dirty.insert(pos);
-        }
-    }
-
-    pub fn light_chunk(&self, pos: ChunkPos) -> Option<&[u8; CHUNK_VOLUME]> {
-        self.light.get(&pos).map(|d| &**d)
-    }
-
-    /// 写入一个区块的光照。区块未加载时忽略。
-    pub fn set_light_chunk(&mut self, pos: ChunkPos, data: LightData) {
-        if self.chunks.contains_key(&pos) {
-            if self.light.get(&pos).is_none_or(|old| **old != *data) {
-                self.bump_light_revision(pos);
-            }
-            self.light.insert(pos, Arc::new(*data));
-        }
-    }
-
-    /// 区块光照的输入修订号：方块改动、区块放入或光照被写入都会换一个新值，
-    /// 区块不在世界里时为 0。后台算出的光照带着算时的修订号，写回前核对，不一致就丢弃重算。
-    pub fn light_revision(&self, pos: ChunkPos) -> u64 {
-        self.light_rev.get(&pos).copied().unwrap_or(0)
-    }
-
-    /// 设定修订号。只用于把快照的修订号对齐到源世界。
-    pub fn set_light_revision(&mut self, pos: ChunkPos, rev: u64) {
-        if self.chunks.contains_key(&pos) {
-            self.light_rev.insert(pos, rev);
-        }
-    }
-
-    fn bump_light_revision(&mut self, pos: ChunkPos) {
-        self.rev_counter += 1;
-        self.light_rev.insert(pos, self.rev_counter);
-    }
-
-    /// 标记区块网格需要重建（光照变化时用）。
-    pub fn mark_mesh_dirty(&mut self, pos: ChunkPos) {
-        if self.chunks.contains_key(&pos) {
-            self.dirty.insert(pos);
-        }
     }
 }

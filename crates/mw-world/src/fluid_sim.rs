@@ -9,7 +9,7 @@
 //! - 源不会自己消失。`infinite` 的流体在两个相邻源之间、下方稳固的空位生成新源。
 //! - 两类流体相遇按登记的接触规则替换。
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 
 use crate::block::{BlockId, BlockRegistry};
 use crate::coords::{BlockPos, ChunkPos};
@@ -43,16 +43,18 @@ impl FluidSim {
     }
 
     /// 方块变化后调用：本格和六个邻格需要重新计算。
+    /// 仅当某格及其 6 邻都不含流体时跳过入队，与现有流动语义等价。
     pub fn notify(&mut self, world: &World, registry: &dyn BlockRegistry, pos: BlockPos, now: u64) {
         for p in std::iter::once(pos).chain(ALL6.iter().map(|&d| pos.offset(d))) {
             if world.block(p).is_some() {
-                let delay = self.interval_at(world, registry, p);
-                self.due.insert((now + delay, p));
+                if let Some(delay) = self.interval_at(world, registry, p) {
+                    self.due.insert((now + delay, p));
+                }
             }
         }
     }
 
-    /// 把世界事件里的方块变化转成待更新格子。
+    /// 把世界事件里的方块变化转成待更新格子，并批量清理已卸载区块的待更新项（不通知邻区块）。
     pub fn process_events(
         &mut self,
         world: &World,
@@ -60,10 +62,21 @@ impl FluidSim {
         events: &[WorldEvent],
         now: u64,
     ) {
+        let mut unloaded: HashSet<ChunkPos> = HashSet::new();
         for e in events {
-            if let WorldEvent::BlockChanged { pos, .. } = e {
-                self.notify(world, registry, *pos, now);
+            match *e {
+                WorldEvent::BlockChanged { pos, .. } => self.notify(world, registry, pos, now),
+                WorldEvent::ChunkUnloaded(cp) => {
+                    unloaded.insert(cp);
+                }
+                WorldEvent::ChunkLoaded(_) => {}
             }
+        }
+        if !unloaded.is_empty() {
+            self.due.retain(|(_, p)| {
+                let cp = p.chunk();
+                !unloaded.contains(&cp) || world.is_loaded(cp)
+            });
         }
     }
 
@@ -102,16 +115,22 @@ impl FluidSim {
         }
     }
 
-    fn interval_at(&self, world: &World, registry: &dyn BlockRegistry, pos: BlockPos) -> u64 {
-        let kinds = std::iter::once(pos)
+    fn interval_at(
+        &self,
+        world: &World,
+        registry: &dyn BlockRegistry,
+        pos: BlockPos,
+    ) -> Option<u64> {
+        std::iter::once(pos)
             .chain(ALL6.iter().map(|&d| pos.offset(d)))
             .filter_map(|p| {
                 world
                     .block(p)
                     .and_then(|id| registry.fluid(id))
                     .and_then(|f| registry.fluid_kind(f.kind))
-            });
-        kinds.map(|k| k.tick_interval as u64).min().unwrap_or(1)
+            })
+            .map(|k| k.tick_interval as u64)
+            .min()
     }
 
     /// 推进到游戏刻 `now`，最多更新 `budget` 个格子（超出的留到下次）。返回实际改变的格子数。
@@ -127,7 +146,9 @@ impl FluidSim {
             match self.due.first() {
                 Some(&(t, p)) if t <= now => {
                     self.due.pop_first();
-                    batch.insert(p);
+                    if world.is_loaded(p.chunk()) {
+                        batch.insert(p);
+                    }
                 }
                 _ => break,
             }
@@ -138,7 +159,7 @@ impl FluidSim {
             .collect();
         let mut changed = 0;
         for &(p, b) in &updates {
-            if world.set_block(p, b).is_some() {
+            if world.set_block_with(p, b, registry).is_some() {
                 changed += 1;
             }
         }

@@ -122,8 +122,8 @@ pub fn place_door(
     if body_overlap(at) || body_overlap(upper) {
         return false;
     }
-    world.set_block(at, ids.lower_closed);
-    world.set_block(upper, ids.upper_closed);
+    world.set_block_with(at, ids.lower_closed, reg);
+    world.set_block_with(upper, ids.upper_closed, reg);
     true
 }
 
@@ -136,8 +136,8 @@ pub fn toggle_door(world: &mut World, reg: &dyn BlockRegistry, at: BlockPos) -> 
         return None;
     }
     let (new_lower, new_upper) = ids.toggled_pair(id)?;
-    world.set_block(lower_pos, new_lower);
-    world.set_block(upper_pos, new_upper);
+    world.set_block_with(lower_pos, new_lower, reg);
+    world.set_block_with(upper_pos, new_upper, reg);
     Some(ids.is_open(new_lower))
 }
 
@@ -160,7 +160,7 @@ pub fn break_door_partner(
         (lower_pos, lower_id)
     };
     if world.block(partner_pos) == Some(partner_id) {
-        world.set_block(partner_pos, AIR);
+        world.set_block_with(partner_pos, AIR, reg);
         true
     } else {
         false
@@ -177,7 +177,7 @@ pub fn cleanup_orphaned_doors(world: &mut World, reg: &dyn BlockRegistry, events
             if ids.is_lower(old) && !ids.is_door(new) {
                 let upper = pos.offset([0, 1, 0]);
                 if world.block(upper).is_some_and(|b| ids.is_upper(b)) {
-                    world.set_block(upper, AIR);
+                    world.set_block_with(upper, AIR, reg);
                 }
             }
         }

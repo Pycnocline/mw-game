@@ -78,7 +78,9 @@ impl Frame<'_> {
         if s.mode == Mode::Survival && !s.inv.can_take(s.items, stack) {
             return Some("背包已满".into());
         }
-        self.streamer.world_mut().set_block(at, AIR);
+        self.streamer
+            .world_mut()
+            .set_block_with(at, AIR, self.registry);
         if s.mode == Mode::Survival {
             s.inv.give(s.items, stack);
         }
@@ -89,7 +91,9 @@ impl Frame<'_> {
         let name = self.name_at(at)?;
         let i = CRYSTALS.iter().position(|&n| n == name)?;
         let next = self.registry.lookup(CRYSTALS[(i + 1) % CRYSTALS.len()])?;
-        self.streamer.world_mut().set_block(at, next);
+        self.streamer
+            .world_mut()
+            .set_block_with(at, next, self.registry);
         Some("已切割".into())
     }
 

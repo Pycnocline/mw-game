@@ -36,6 +36,7 @@ pub mod tilt;
 pub mod tint;
 pub mod tool;
 pub mod world;
+mod world_light;
 mod world_share;
 
 pub use block::{BlockDef, BlockId, BlockRegistry, Registry, AIR, UNBREAKABLE, WHITE};

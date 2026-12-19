@@ -188,7 +188,9 @@ impl VoxelGame {
 
     /// 改一格方块。玩家挖放之外的写入（机器、命令等）走这里，和玩家编辑一样会存档。
     pub fn set_block(&mut self, p: BlockPos, id: BlockId) -> Option<BlockId> {
-        self.streamer.world_mut().set_block(p, id)
+        self.streamer
+            .world_mut()
+            .set_block_with(p, id, &*self.registry)
     }
 
     /// 只读访问方块注册表。
