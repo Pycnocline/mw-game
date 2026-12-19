@@ -154,6 +154,10 @@ impl ActorBook {
     pub fn get(&self, id: u64) -> Option<&ActorRecord> {
         self.active.get(&id)
     }
+    /// 按编号升序遍历全部活跃实体。
+    pub fn active(&self) -> impl Iterator<Item = &ActorRecord> {
+        self.active.values()
+    }
     /// 按编号升序返回指定区块内的全部活跃实体。
     pub fn in_chunk(&self, chunk: ChunkPos) -> Vec<&ActorRecord> {
         let Some(ids) = self.by_chunk.get(&chunk) else {

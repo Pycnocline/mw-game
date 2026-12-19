@@ -5,6 +5,8 @@
 //! 桌面客户端只负责把输入采样进来、把输出交给渲染器。
 
 mod access;
+mod actors;
+mod actors_save;
 mod admin;
 mod arrow_use;
 mod blocks;
@@ -53,6 +55,10 @@ mod vault_tools;
 mod view_distance;
 mod wells;
 
+pub use actors::{WANDERER_KIND, WANDERER_SPEC};
+pub use actors_save::{
+    decode_actor_names, encode_actor_names, ACTORS_DOMAIN, ACTOR_CLOCK_DOMAIN, ACTOR_NAMES_DOMAIN,
+};
 pub use arrow_use::ARROW_ITEM;
 pub use blocks::{Hotbar, HOTBAR_NAMES};
 pub use conduits::{Conduits, LabelerAction};

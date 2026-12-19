@@ -1,0 +1,145 @@
+//! 双协议加密回环验证生物 `"actor"` 名称表对齐、增量同步与未知种类拒绝。
+
+use anyhow::Result;
+use mw_network::{
+    identity::Identity,
+    sync::{sync_actors, ActorClient, ActorPublication, ActorSyncService},
+    trust::Trust,
+    Mode, Server,
+};
+use mw_runtime::{ActorBook, ActorDelta, ActorPose, ActorSpec, NameTable, Residency};
+use std::{collections::BTreeMap, sync::Arc};
+
+fn spec() -> ActorSpec {
+    ActorSpec {
+        half_width_mm: 350,
+        height_mm: 1_200,
+        speed_mm_s: 1_000,
+        residency: Residency::Persistent,
+    }
+}
+
+#[test]
+fn publication_rejects_unknown_kind_and_remaps_client_handles() -> Result<()> {
+    let server_names =
+        NameTable::from_names(vec!["base:alpha".into(), "base:wanderer".into()]).unwrap();
+    let client_names =
+        NameTable::from_names(vec!["base:wanderer".into(), "base:zebra".into()]).unwrap();
+    let mut pub_ = ActorPublication::new(&server_names)?;
+    let mut client = ActorClient::new(&client_names);
+    let table_frame = pub_.table_frame_from(0)?.expect("initial table frame");
+    client.apply_table_frame(&table_frame)?;
+
+    let mut book = ActorBook::new();
+    let pose = ActorPose {
+        pos_mm: [1_000, 64_000, -2_000],
+        vel_mm_s: [0; 3],
+        yaw_mdeg: 90_000,
+    };
+    let id = book.spawn(
+        server_names.handle("base:wanderer").unwrap(),
+        spec(),
+        pose,
+        0,
+    );
+    let delta_frame = pub_
+        .publish_deltas(&[ActorDelta::Spawned(*book.get(id).unwrap())])?
+        .expect("spawn frame");
+    client.apply_delta_frame(&delta_frame)?;
+    assert_eq!(
+        client.local_handle(id),
+        client_names.handle("base:wanderer")
+    );
+    assert_ne!(
+        client.local_handle(id),
+        server_names.handle("base:wanderer")
+    );
+
+    // Server appends an unknown kind and spawns it: client rejects without falling back to slot 0.
+    let ext = pub_.extend_table(&["base:unknown".into()])?;
+    client.apply_table_frame(&ext)?;
+    let unknown_rec = mw_runtime::ActorRecord {
+        id: 99,
+        kind: mw_runtime::Handle(2),
+        pose,
+        residency: Residency::Ephemeral,
+        next_turn_ms: 0,
+    };
+    let bad_frame = pub_
+        .publish_deltas(&[ActorDelta::Spawned(unknown_rec)])?
+        .expect("unknown spawn frame");
+    assert!(client.apply_delta_frame(&bad_frame).is_err());
+    assert_eq!(client.len(), 1);
+    assert_eq!(client.revision(), 1);
+    Ok(())
+}
+
+#[tokio::test]
+async fn actor_sync_loopback_over_quic_and_tcp_sends_deltas_only() -> Result<()> {
+    let home = tempfile::tempdir()?;
+    let id = Identity::load_or_create(home.path())?;
+    let trust = Trust::Pinned(id.fingerprint());
+    let server = Server::bind("127.0.0.1:0".parse()?, Mode::Auto, &id).await?;
+    let addr = server.local_addr();
+
+    let server_names =
+        NameTable::from_names(vec!["base:alpha".into(), "base:wanderer".into()]).unwrap();
+    let client_names =
+        NameTable::from_names(vec!["base:wanderer".into(), "base:zebra".into()]).unwrap();
+    let wanderer_srv = server_names.handle("base:wanderer").unwrap();
+    let wanderer_cli = client_names.handle("base:wanderer").unwrap();
+
+    let mut book = ActorBook::new();
+    let actor_id = book.spawn(
+        wanderer_srv,
+        spec(),
+        ActorPose {
+            pos_mm: [2_000, 64_000, 3_000],
+            vel_mm_s: [0; 3],
+            yaw_mdeg: 0,
+        },
+        0,
+    );
+    let mut pub_ = ActorPublication::new(&server_names)?;
+    pub_.publish_deltas(&[ActorDelta::Spawned(*book.get(actor_id).unwrap())])?;
+    let service = Arc::new(ActorSyncService::new(pub_));
+    tokio::spawn(server.with_actors(service.clone()).run());
+
+    let mut client = ActorClient::new(&client_names);
+    let (_, count) = sync_actors(addr, Mode::Quic, trust.clone(), &mut client).await?;
+    assert_eq!(count, 2, "initial sync sends table + spawn batch");
+    assert_eq!(client.local_handle(actor_id), Some(wanderer_cli));
+    assert_eq!(client.get(actor_id).unwrap().pos_mm, [2_000, 64_000, 3_000]);
+
+    // Step deterministically and publish only incremental Moved deltas.
+    let specs = BTreeMap::from([(wanderer_srv, spec())]);
+    let moved = book.step_passive(0, 1_500, 42, &specs);
+    assert!(!moved.is_empty());
+    service.update(|p| {
+        p.publish_deltas(&moved)?;
+        Ok(())
+    })?;
+    let (_, count) = sync_actors(addr, Mode::Tcp, trust.clone(), &mut client).await?;
+    assert_eq!(count, 1, "incremental sync sends only delta batch");
+    assert_eq!(
+        client.get(actor_id).unwrap().pos_mm,
+        book.get(actor_id).unwrap().pose.pos_mm
+    );
+    assert_eq!(client.revision(), 2);
+
+    // Repeating with no changes transmits zero frames.
+    let (_, count) = sync_actors(addr, Mode::Quic, trust.clone(), &mut client).await?;
+    assert_eq!(count, 0);
+
+    // Despawn transmits a single Removed delta.
+    let removed = book.remove(actor_id).unwrap();
+    service.update(|p| {
+        p.publish_deltas(&[ActorDelta::Removed { id: removed.id }])?;
+        Ok(())
+    })?;
+    let (_, count) = sync_actors(addr, Mode::Tcp, trust, &mut client).await?;
+    assert_eq!(count, 1);
+    assert!(client.is_empty());
+    assert_eq!(client.revision(), 3);
+    Ok(())
+}

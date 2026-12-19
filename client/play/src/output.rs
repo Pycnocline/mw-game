@@ -36,6 +36,8 @@ pub struct FrameOutput {
     pub bench: bool,
     /// 本帧放下方块的位置，给放置音效用。
     pub placed: Option<BlockPos>,
+    /// 本帧的插值生物渲染实例。
+    pub actors: Vec<mw_scene::voxel::actors::ActorRenderInstance>,
 }
 
 impl crate::game::VoxelGame {

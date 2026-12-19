@@ -8,7 +8,13 @@ impl VoxelGame {
         let modified = self.streamer.take_modified();
         let feet = self.player.body.pos;
         match self.saving.as_mut() {
-            Some(s) => s.save(modified, feet, |store| self.simulation.save(store)),
+            Some(s) => s.save(modified, feet, |store| {
+                let mut problems = self.simulation.save(store);
+                if let Err(e) = self.actors.save(store) {
+                    problems.push(format!("{}：{e}", crate::actors_save::ACTORS_DOMAIN));
+                }
+                problems
+            }),
             None => Ok(()),
         }
     }
