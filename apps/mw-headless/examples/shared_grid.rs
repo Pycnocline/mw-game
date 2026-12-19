@@ -4,14 +4,19 @@
 #![forbid(unsafe_code)]
 
 mod grid_trace;
-use mw_headless::Pages;
+use grid_trace::{baseline, sample, Scan, Timing};
 use mw_machine::{Inventory, Machine, MachineView, Mode, Plant, Recipe};
 use mw_power::{FlowAllocator, Grid, GridSpec, Link, LinkKind, Port, Source, SourceKind};
 use rayon::{ThreadPool, ThreadPoolBuilder};
-use std::time::Instant;
 
 const THREADS: [usize; 4] = [1, 2, 4, 8];
 const WARMUPS: usize = 2;
+const CASES: [(&str, &str, u64); 4] = [
+    ("full-cold", "full", 0),
+    ("full-warm", "full", 1),
+    ("limited-cold", "limited", 0),
+    ("limited-warm", "limited", 1),
+];
 const FUEL: u64 = 150_000_000_000;
 const POWER: u64 = 20;
 const BRANCHES: usize = 100;
@@ -80,7 +85,7 @@ impl Workload {
     }
 
     /// 限供时前一组按编号连续工作 60 秒，订单完成当刻就轮到下一组扣料。
-    fn verify(&self, plant: &Plant, reference: Option<&Plant>) {
+    fn verify(&self, plant: &Plant, reference: Option<&Plant>, checksum: Option<u64>) {
         assert_eq!(plant.now_ms(), self.target_ms);
         assert_eq!(plant.next_machine_id(), self.machines);
         if let Some(other) = reference {
@@ -88,6 +93,7 @@ impl Workload {
             assert_eq!(plant.grid().fuel(0), other.grid().fuel(0));
             assert_eq!(plant.now_ms(), other.now_ms());
         }
+        let mut expected = 0;
         let mut used = 0;
         let mut links = vec![0; BRANCHES];
         for id in 0..self.machines {
@@ -116,8 +122,20 @@ impl Workload {
                 "machine {id}"
             );
             assert_eq!(m.energy_used(), POWER * elapsed, "machine {id}");
+            if checksum.is_some() {
+                expected = grid_trace::mix(
+                    expected,
+                    POWER * elapsed,
+                    120 - 2 * started,
+                    done,
+                    60 - u64::from(started),
+                );
+            }
             used += POWER * elapsed;
             links[id / PER_BRANCH] += POWER * u64::from(running);
+        }
+        if let Some(actual) = checksum {
+            assert_eq!(actual, expected, "ordered machine scan");
         }
         assert_eq!(plant.grid().fuel(0), FUEL - used);
         assert_eq!(plant.flows().source_out, [links.iter().sum::<u64>()]);
@@ -131,6 +149,8 @@ struct Options {
     page_size: usize,
     rounds: usize,
     baseline: bool,
+    scan: Scan,
+    only: Option<String>,
 }
 
 fn options() -> Options {
@@ -140,6 +160,8 @@ fn options() -> Options {
         page_size: 512,
         rounds: 7,
         baseline: true,
+        scan: Scan::Serial,
+        only: None,
     };
     let mut args = std::env::args().skip(1);
     while let Some(flag) = args.next() {
@@ -153,8 +175,21 @@ fn options() -> Options {
             "--page-size" => opts.page_size = value().parse().expect("invalid page size"),
             "--rounds" => opts.rounds = value().parse().expect("invalid round count"),
             "--skip-baseline" => opts.baseline = false,
+            "--skip-scan" => opts.scan.select(Scan::Skip),
+            "--parallel-scan" => opts.scan.select(Scan::Parallel),
+            "--only" => {
+                let case = value();
+                assert!(
+                    CASES.iter().any(|(name, _, _)| *name == case),
+                    "unknown case {case}"
+                );
+                opts.only = Some(case);
+            }
             "-h" | "--help" => {
-                println!("shared_grid [--machines 100000] [--to-ms 25500] [--page-size 512] [--rounds 7] [--skip-baseline]");
+                println!("shared_grid [--machines 100000] [--to-ms 25500] [--page-size 512] [--rounds 7] [--skip-baseline] [--skip-scan|--parallel-scan]");
+                println!("--parallel-scan reads 512-machine slices on the current pool. The event baseline always reads serially.");
+                println!("--only full-cold|full-warm|limited-cold|limited-warm selects one case.");
+                println!("--skip-scan skips the timed read pass, keeping all per-machine checks.");
                 println!(
                     "4..=100000 machines, target 2..=60000 ms. Use at least 5 rounds for reports."
                 );
@@ -169,48 +204,6 @@ fn options() -> Options {
     opts
 }
 
-fn baseline(case: &Workload, start_ms: u64) -> Plant {
-    let mut plant = case.build();
-    if start_ms > 0 {
-        plant.advance_to(start_ms).unwrap();
-    }
-    let start = Instant::now();
-    plant.advance_to(case.target_ms).unwrap();
-    let ns = start.elapsed().as_nanos();
-    case.verify(&plant, None);
-    println!("baseline algorithm=event threads=1 ns={ns}");
-    plant
-}
-
-fn sample(
-    case: &Workload,
-    start_ms: u64,
-    page_size: usize,
-    pool: &ThreadPool,
-    round: usize,
-    phase: &str,
-) -> (Plant, u128) {
-    let mut plant = case.build();
-    let threads = pool.current_num_threads();
-    pool.install(|| {
-        if start_ms > 0 {
-            plant.advance_parallel(start_ms, &Pages, page_size).unwrap();
-        }
-        let timer = grid_trace::Trace::new();
-        let start = Instant::now();
-        let stats = plant.advance_parallel(case.target_ms, &timer, page_size).unwrap();
-        let ns = start.elapsed().as_nanos();
-        assert_eq!(stats.fallback_solves, 0);
-        assert_eq!(stats.radial_solves, 0);
-        assert_eq!(stats.star_solves, u64::from(start_ms == 0) + u64::from(case.target_ms == 60_000));
-        println!(
-            "{phase} round={round} threads={threads} ns={ns} star_solves={} fallback_solves={} skipped_ms={} pages_ns={}",
-            stats.star_solves, stats.fallback_solves, stats.skipped_ms, timer.finish()
-        );
-        (plant, ns)
-    })
-}
-
 fn run(opts: &Options, pools: &[ThreadPool; 4], supply: &str, powered: usize, start_ms: u64) {
     let case = Workload {
         machines: opts.machines,
@@ -218,11 +211,11 @@ fn run(opts: &Options, pools: &[ThreadPool; 4], supply: &str, powered: usize, st
         target_ms: opts.target_ms,
     };
     println!(
-        "case supply={supply} machines={} powered={powered} start_ms={start_ms} target_ms={} page_size={} rounds={} baseline={} warmup_rounds={WARMUPS}",
-        case.machines, case.target_ms, opts.page_size, opts.rounds, opts.baseline
+        "case supply={supply} machines={} powered={powered} start_ms={start_ms} target_ms={} page_size={} rounds={} baseline={} warmup_rounds={WARMUPS} scan={}",
+        case.machines, case.target_ms, opts.page_size, opts.rounds, opts.baseline, opts.scan.label()
     );
-    let mut reference = opts.baseline.then(|| baseline(&case, start_ms));
-    let mut samples: [Vec<u128>; 4] = Default::default();
+    let mut reference = opts.baseline.then(|| baseline(&case, start_ms, opts.scan));
+    let mut samples: [Vec<Timing>; 4] = Default::default();
     for (phase, count) in [("warmup", WARMUPS), ("sample", opts.rounds)] {
         for round in 1..=count {
             for i in 0..THREADS.len() {
@@ -231,14 +224,21 @@ fn run(opts: &Options, pools: &[ThreadPool; 4], supply: &str, powered: usize, st
                 } else {
                     i
                 };
-                let (plant, ns) =
-                    sample(&case, start_ms, opts.page_size, &pools[index], round, phase);
-                case.verify(&plant, reference.as_ref());
+                let (plant, timing) = sample(
+                    &case,
+                    start_ms,
+                    opts.page_size,
+                    &pools[index],
+                    round,
+                    phase,
+                    opts.scan,
+                );
+                case.verify(&plant, reference.as_ref(), timing.checksum);
                 if reference.is_none() {
                     reference = Some(plant);
                 }
                 if phase == "sample" {
-                    samples[index].push(ns);
+                    samples[index].push(timing);
                 }
             }
         }
@@ -257,10 +257,16 @@ fn main() {
         let _ = pool.broadcast(|_| ());
         pool
     });
-    for (supply, powered) in [("full", opts.machines), ("limited", opts.machines * 3 / 4)] {
-        for start_ms in [0, 1] {
-            run(&opts, &pools, supply, powered, start_ms);
+    for (name, supply, start_ms) in CASES {
+        if opts.only.as_deref().is_some_and(|only| only != name) {
+            continue;
         }
+        let powered = if supply == "full" {
+            opts.machines
+        } else {
+            opts.machines * 3 / 4
+        };
+        run(&opts, &pools, supply, powered, start_ms);
     }
 }
 
@@ -272,12 +278,14 @@ fn compare_actual_pools_on_partial_pages() {
             powered,
             target_ms: 3501,
         };
-        let reference = baseline(&case, 0);
+        let reference = baseline(&case, 0, Scan::Serial);
         for n in THREADS {
             let pool = ThreadPoolBuilder::new().num_threads(n).build().unwrap();
             for start in [0, 1] {
-                let (plant, _) = sample(&case, start, 128, &pool, 1, "check");
-                case.verify(&plant, Some(&reference));
+                for scan in [Scan::Serial, Scan::Parallel] {
+                    let (plant, timing) = sample(&case, start, 128, &pool, 1, "check", scan);
+                    case.verify(&plant, Some(&reference), timing.checksum);
+                }
             }
         }
     }

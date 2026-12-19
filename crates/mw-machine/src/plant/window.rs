@@ -97,6 +97,11 @@ impl Machine {
             }
             .step(dt, boundary)
         });
+        self.apply_step(step);
+    }
+
+    pub(super) fn apply_step(&mut self, step: Delta) {
+        let batch = &mut self.batches[0];
         self.energy_used += step.energy;
         batch.progress_ms = step.progress;
         if step.renewals > 0 {
@@ -123,11 +128,11 @@ pub(super) struct Cycle {
 
 #[derive(Clone, Copy)]
 pub(super) struct Delta {
-    energy: u64,
-    progress: u64,
-    renewals: u64,
-    input: (u32, u32),
-    output: (u32, u32),
+    pub(super) energy: u64,
+    pub(super) progress: u64,
+    pub(super) renewals: u64,
+    pub(super) input: (u32, u32),
+    pub(super) output: (u32, u32),
     reserved: u32,
     finish: bool,
 }

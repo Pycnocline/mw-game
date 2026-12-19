@@ -1,4 +1,6 @@
 //! One electrical decision for the whole grid, independent machine pages thereafter.
+use super::admission::Admission;
+use super::dense::Dense;
 use super::{write_lock, Machine, Plant};
 use mw_power::{PageExecutor, Wait};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -15,6 +17,8 @@ pub struct ParallelStats {
     pub fallback_solves: u64,
     /// Time beyond the first potential batch completion in certified intervals.
     pub skipped_ms: u64,
+    /// Number of interval advances committed to compact machine rows.
+    pub dense_steps: u64,
 }
 
 pub(super) type Cell = Arc<RwLock<Machine>>;
@@ -24,6 +28,8 @@ pub(super) struct Parallel {
     // Ascending stable IDs. Cleared on removal, reconstructed once, never serialized.
     pub(super) cells: Vec<Cell>,
     window: Option<Window>,
+    dense: Option<Dense>,
+    pub(super) admission: Option<Admission>,
     exposed: AtomicBool,
 }
 
@@ -37,16 +43,20 @@ pub(super) struct Window {
 }
 
 impl Parallel {
-    pub(super) fn add(&mut self, cell: &Cell, old_len: usize) {
+    pub(super) fn add(&mut self, machine: Machine, old_len: usize, id: usize) -> Cell {
+        let previous = self.admission.take();
         self.invalidate();
+        self.admission = Admission::append(previous, &machine, id);
+        let cell = Arc::new(RwLock::new(machine));
         if self.cells.len() == old_len {
-            self.cells.push(Arc::clone(cell));
+            self.cells.push(Arc::clone(&cell));
         }
+        cell
     }
 
     pub(super) fn removed(&mut self) {
-        self.cells.clear();
         self.invalidate();
+        self.cells.clear();
     }
 
     // A face can outlive the call and mutate its inventory at any time.
@@ -54,7 +64,17 @@ impl Parallel {
         self.exposed.store(true, Ordering::Relaxed);
     }
 
+    pub(super) fn publish(&self, id: usize) {
+        if let Some(rows) = &self.dense {
+            rows.publish(id, &self.cells);
+        }
+    }
+
     pub(super) fn invalidate(&mut self) {
+        self.admission = None;
+        if let Some(rows) = self.dense.take() {
+            rows.flush(&self.cells);
+        }
         self.window = None;
     }
 }
@@ -102,7 +122,7 @@ impl Plant {
             self.parallel.cells = self.machines.values().cloned().collect();
         }
         loop {
-            let (mut window, plan) = match self.parallel.window.take() {
+            let (mut window, plan) = match self.parallel.window {
                 Some(w) => (w, None),
                 None => {
                     let Some(plan) = self.plan(pool, page_size) else {
@@ -118,6 +138,9 @@ impl Plant {
                     (plan.window, Some(plan))
                 }
             };
+            if plan.is_none() && target_ms == self.now {
+                return Ok(stats);
+            }
             if window.left == 0 {
                 return Err("machine sequence exhausted");
             }
@@ -127,15 +150,26 @@ impl Plant {
             }
             let boundary = dt == window.left;
             let shared = window.common.as_mut().map(|c| c.step(dt, boundary));
-            let len = if plan.is_some() {
-                self.parallel.cells.len()
-            } else {
-                window.limit
-            };
-            pool.for_each(
-                &mut self.parallel.cells[..len],
-                page_size,
-                |start, cells| {
+            let state = &mut self.parallel;
+            if let Some(d) = shared.filter(|_| !boundary) {
+                if let Some(rows) = &mut state.dense {
+                    rows.step(d, pool, page_size);
+                    stats.dense_steps += 1;
+                } else if plan.as_ref().is_some_and(|p| p.idle.is_none())
+                    && state.cells.len() == self.next_id
+                {
+                    state.dense =
+                        Some(Dense::start(&state.cells, window.limit, d, pool, page_size));
+                }
+            }
+            if state.dense.is_none() || boundary {
+                let dense = state.dense.take();
+                let len = if plan.is_some() {
+                    state.cells.len()
+                } else {
+                    window.limit
+                };
+                pool.for_each(&mut state.cells[..len], page_size, |start, cells| {
                     for (i, cell) in cells.iter().enumerate() {
                         let index = start + i;
                         let mut machine = write_lock(cell);
@@ -153,10 +187,14 @@ impl Plant {
                                 machine.start(1);
                             }
                         }
+                        if let Some(rows) = &dense {
+                            rows.finish(index, &mut machine);
+                        }
                         machine.advance_window(dt, boundary, shared);
                     }
-                },
-            );
+                });
+            }
+            state.window = None;
             if let Some(p) = plan {
                 self.flows = p.flows;
             }

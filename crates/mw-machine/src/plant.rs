@@ -1,5 +1,7 @@
 //! 逐事件对照与可选的分页推进共用同一份设备和电网状态。
+mod admission;
 mod collect;
+mod dense;
 mod parallel;
 mod window;
 use parallel::Parallel;
@@ -60,8 +62,7 @@ impl Plant {
     pub fn add_machine(&mut self, machine: Machine) -> usize {
         let id = self.next_id;
         self.next_id += 1;
-        let cell = Arc::new(RwLock::new(machine));
-        self.parallel.add(&cell, self.machines.len());
+        let cell = self.parallel.add(machine, self.machines.len(), id);
         self.machines.insert(id, cell);
         id
     }
@@ -86,6 +87,11 @@ impl Plant {
     }
 
     pub fn machine(&self, index: usize) -> RwLockReadGuard<'_, Machine> {
+        if self.parallel.cells.len() == self.next_id {
+            let cell = &self.parallel.cells[index];
+            self.parallel.publish(index);
+            return read_lock(cell);
+        }
         read_lock(&self.machines[&index])
     }
 
@@ -99,6 +105,7 @@ impl Plant {
     /// caller holds a lock on the machine.
     pub fn machine_handle(&self, index: usize) -> Option<Weak<RwLock<Machine>>> {
         let cell = self.machines.get(&index)?;
+        self.parallel.publish(index);
         self.parallel.expose();
         Some(Arc::downgrade(cell))
     }

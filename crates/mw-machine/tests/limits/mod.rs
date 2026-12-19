@@ -186,3 +186,34 @@ fn custom_policy_is_used_even_when_every_load_would_fit() {
         assert_eq!(custom.machine(1).input.count(ORE), 100_000);
     }
 }
+
+#[test]
+fn rejected_jump_preserves_unread_rows_and_allows_a_smaller_retry() {
+    let mut pair = std::array::from_fn(|_| build(&[100; 3], 60, Case::Star));
+    for plant in &mut pair {
+        counters(plant, 2, u64::MAX - 20 * 250, 0);
+    }
+    let fast = &mut pair[1];
+    fast.advance_parallel(1, &Reverse, 2).unwrap();
+    let hot = fast.advance_parallel(211, &Reverse, 2).unwrap();
+    assert_eq!(hot.dense_steps, 1);
+    assert_eq!(
+        fast.advance_parallel(251, &Reverse, 2),
+        Err("machine energy counter exhausted")
+    );
+    assert_eq!(fast.now_ms(), 211);
+    assert_eq!(compare(&mut pair, 250, 2).dense_steps, 1);
+    assert_eq!(pair[1].machine(2).energy_used(), u64::MAX);
+}
+
+#[test]
+fn editing_through_a_temporary_face_invalidates_registration_requests() {
+    let mut pair = std::array::from_fn(|_| build(&[100; 3], 40, Case::Star));
+    for plant in &mut pair {
+        let face = plant.machine_handle(0).unwrap().upgrade().unwrap();
+        face.write().unwrap().cancel_order();
+    }
+    compare(&mut pair, 252, 2);
+    assert_eq!(pair[1].machine(0).energy_used(), 0);
+    assert_eq!(pair[1].machine(2).energy_used(), 252 * 20);
+}

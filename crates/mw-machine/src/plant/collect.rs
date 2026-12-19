@@ -77,16 +77,20 @@ pub(super) struct Plan {
 }
 
 impl Plant {
-    pub(super) fn plan(&self, pool: &impl PageExecutor, size: usize) -> Option<Plan> {
+    pub(super) fn plan(&mut self, pool: &impl PageExecutor, size: usize) -> Option<Plan> {
         let cells = &self.parallel.cells;
-        let mut loads = vec![EMPTY; cells.len()];
-        let pages: Vec<_> = (0..cells.len().div_ceil(size))
-            .map(|_| OnceLock::new())
-            .collect();
-        pool.for_each(&mut loads, size, |start, slice| {
-            let page = Summary::gather(cells, start, slice);
-            let _ = pages[start / size].set(page);
-        });
+        let mut pages = Vec::new();
+        let (mut loads, prepared) = if let Some(batch) = self.parallel.admission.take() {
+            (batch.loads, Some(batch.window))
+        } else {
+            let mut loads = vec![EMPTY; cells.len()];
+            pages.resize_with(cells.len().div_ceil(size), OnceLock::new);
+            pool.for_each(&mut loads, size, |start, slice| {
+                let page = Summary::gather(cells, start, slice);
+                let _ = pages[start / size].set(page);
+            });
+            (loads, None)
+        };
         let mut running_end = 0;
         let mut has_idle = false;
         for p in &pages {
@@ -133,6 +137,14 @@ impl Plant {
         let mut first = u64::MAX;
         let mut safe = u64::MAX;
         let mut common = Common::default();
+        // 注册时证明每台边界一致，任意非空获电前缀均可复用。
+        // 零获电时只有电网事件可缩短窗口，不能套用未获电机器的约束。
+        if let Some(w) = prepared.filter(|_| limit != 0) {
+            end = w.left;
+            first = w.first;
+            safe = w.safe;
+            common.cycle = w.common;
+        }
         for (index, p) in pages.into_iter().take(limit.div_ceil(size)).enumerate() {
             let start = index * size;
             let page = if start.saturating_add(size).min(cells.len()) <= limit {
