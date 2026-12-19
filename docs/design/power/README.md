@@ -44,10 +44,10 @@
 | 层 | 输入 | 输出 | 首版做法 | 以后可换成 |
 | --- | --- | --- | --- | --- |
 | 拓扑 | 方块、线缆、变压器 | 电网段、段间连接 | 并查集按能级分段 | 增量维护 |
-| 分配 | 电网段、各电源可出力、各负载需求和优先序 | 每个负载拿到的功率、每段线缆的占用 | 按 0004 优先序逐个负载、按稳定顺序找最短路径的贪心 | 最大流或分段线性规划 |
+| 分配 | 电网段、各电源可出力、各负载需求和优先序 | 每个负载拿到的功率、每段线缆的占用 | 按 0004 优先序逐个负载做整批最大流增广（`FlowAllocator`，生产默认） | 全局最优流或分段线性规划 |
 | 结算 | 分配结果、时间段 | 燃料、储能、进度和毫单位余量 | 按事件推进，整数累计 | 不变 |
 
-分配层的接口只收发数据，不读世界。各篇的验收样例都选在贪心与最优解一致的拓扑上，换算法后样例仍然成立。贪心与最优解不同的拓扑另列为“已知差异”，不作为验收标准。统一调度入口、拓扑分类、缓存失效与线程预算见 [../simulation/power-dispatch-architecture.md](../simulation/power-dispatch-architecture.md)（#1066 草案）；外部最优流分配器见 [allocator-opt.md](allocator-opt.md)。
+分配层的接口只收发数据，不读世界。生产与桌面统一使用优先序最大流（`FlowAllocator`，见 [../simulation/power-dispatch-architecture.md](../simulation/power-dispatch-architecture.md) 的 PR-0）；`GreedyAllocator` 仅作为公开类型和历史测试对照保留，不再接入生产入口。各篇的验收样例选在两种分配一致的拓扑上；并联、对向、环网三类拓扑上两者不同，对照见 `crates/mw-power/tests/flow_switch.rs`，已知差异另列，不作为验收标准。统一调度入口、拓扑分类、缓存失效与线程预算见 [../simulation/power-dispatch-architecture.md](../simulation/power-dispatch-architecture.md)（#1066 草案）；外部最优流分配器见 [allocator-opt.md](allocator-opt.md)。
 
 ## 篇目
 

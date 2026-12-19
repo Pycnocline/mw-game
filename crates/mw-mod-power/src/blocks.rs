@@ -4,7 +4,7 @@ use mw_content::default_items;
 use mw_content::Content;
 use mw_items::ItemRegistry;
 use mw_machine::{register_machine_blocks, Factory, Plant};
-use mw_power::{GreedyAllocator, Grid, GridSpec};
+use mw_power::{FlowAllocator, Grid, GridSpec};
 use mw_runtime::{BuildError, Builder, Context, Module, Reader, System, Wake, Writer};
 use mw_world::{BlockPos, BlockRegistry, Chunk, Registry, World, AIR};
 use std::collections::BTreeMap;
@@ -76,7 +76,7 @@ impl Blocks {
         let (items, recipes) = default_items().map_err(|e| format!("{e:?}"))?;
         let mut factory = Factory::new(Plant::new(
             Grid::new(GridSpec::default()),
-            Box::new(GreedyAllocator),
+            Box::new(FlowAllocator),
         ));
         Content::load(&items, &recipes, &reg)
             .map_err(|e| e.0)?

@@ -3,7 +3,7 @@ use mw_content::default_items;
 use mw_content::Content;
 use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_machine::{Factory, Machine, Plant};
-use mw_power::{GreedyAllocator, Grid, GridSpec};
+use mw_power::{FlowAllocator, Grid, GridSpec};
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, World};
 
 /// 一个机器一次最多自动排的批数。
@@ -35,7 +35,7 @@ impl Workshop {
         let content = Content::load(&items, recipes, blocks).map_err(|e| e.0)?;
         let mut factory = Factory::new(Plant::new(
             Grid::new(GridSpec::default()),
-            Box::new(GreedyAllocator),
+            Box::new(FlowAllocator),
         ));
         let chem = Content::load_chem(&items, recipes, blocks).map_err(|e| e.0)?;
         content.install(&mut factory);

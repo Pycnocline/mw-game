@@ -5,7 +5,7 @@ use mw_content::default_items;
 use mw_content::Content;
 use mw_machine::{register_machine_blocks, Factory, Plant};
 use mw_mod_power::{site, BlockPowerModule, PowerReading, BLOCK_POWER_ID};
-use mw_power::{GreedyAllocator, Grid, GridSpec};
+use mw_power::{FlowAllocator, Grid, GridSpec};
 use mw_runtime::{MemoryStore, ModuleSet, RawCmd, StateStore, World, WorldConfig};
 use mw_world::{BlockPos, BlockRegistry, Chunk, Registry, AIR};
 use std::collections::BTreeMap;
@@ -24,7 +24,7 @@ impl Legacy {
         let (items, recipes) = default_items().unwrap();
         let mut factory = Factory::new(Plant::new(
             Grid::new(GridSpec::default()),
-            Box::new(GreedyAllocator),
+            Box::new(FlowAllocator),
         ));
         Content::load(&items, &recipes, &reg)
             .unwrap()
