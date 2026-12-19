@@ -151,6 +151,7 @@ impl Player {
             target.as_ref(),
             attack,
             input.creative_break,
+            input.held_tool,
             frame_dt,
         );
         let sneak = movement.sneak && !self.body.flying;

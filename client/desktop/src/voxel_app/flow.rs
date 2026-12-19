@@ -124,6 +124,7 @@ impl Play {
             scroll: std::mem::take(&mut self.scroll) + pad.hotbar_step,
             slot_key: self.slot.take(),
             holds_block: true,
+            held_tool: None,
         }
     }
 

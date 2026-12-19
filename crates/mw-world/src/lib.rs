@@ -34,6 +34,7 @@ pub mod support;
 mod textures;
 pub mod tilt;
 pub mod tint;
+pub mod tool;
 pub mod world;
 mod world_share;
 
@@ -61,5 +62,6 @@ pub use support::{can_stand, Broke, Support};
 pub use textures::{TextureLayout, TextureSlots};
 pub use tilt::Tilt;
 pub use tint::TintField;
+pub use tool::*;
 pub use world::{BlockAccess, Light, LightData, World, WorldEvent};
 pub use world_share::SharedChunk;

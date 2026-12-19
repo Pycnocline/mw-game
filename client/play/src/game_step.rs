@@ -54,11 +54,13 @@ impl VoxelGame {
             let block = self.streamer.world().block(at);
             self.streamer.world_mut().set_block(at, AIR);
             if let (Some(s), Some(b)) = (survival.as_deref(), block) {
-                if let Some(state) = self.simulation.edit(mw_mod_drops::DROPS_ID) {
-                    state
-                        .base
-                        .loose
-                        .drop_broken(s.items, s.mode, &self.bindings, b, at);
+                if mw_world::can_harvest(self.registry.harvest(b), input.held_tool) {
+                    if let Some(state) = self.simulation.edit(mw_mod_drops::DROPS_ID) {
+                        state
+                            .base
+                            .loose
+                            .drop_broken(s.items, s.mode, &self.bindings, b, at);
+                    }
                 }
             }
         }

@@ -63,6 +63,9 @@ pub struct ItemDef {
     /// 可食用：右键长按吃掉一件。
     #[serde(default)]
     pub food: Option<crate::food::Food>,
+    /// 挖掘工具属性：类别、等级、速度倍率与最大耐久度。
+    #[serde(default)]
+    pub tool: Option<crate::tool::ToolSpec>,
 }
 
 impl ItemDef {
@@ -138,6 +141,17 @@ impl ItemRegistry {
                     "物品 {} 的堆叠上限须在 1 至 999 之间",
                     def.key
                 )));
+            }
+            if let Some(spec) = def.tool {
+                if def.max_stack != 1 {
+                    return Err(DataError(format!("工具 {} 的堆叠上限必须为 1", def.key)));
+                }
+                if spec.speed_pct < 100 {
+                    return Err(DataError(format!(
+                        "工具 {} 的挖掘速度倍率不能低于 100",
+                        def.key
+                    )));
+                }
             }
             let id = ItemId(reg.defs.len() as u32);
             if reg.by_key.insert(def.key.clone(), id).is_some() {

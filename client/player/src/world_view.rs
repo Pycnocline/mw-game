@@ -3,7 +3,7 @@
 use crate::voxel::{Medium, VoxelView};
 use glam::IVec3;
 use mw_world::block::UNBREAKABLE;
-use mw_world::{BlockAccess, BlockPos, BlockRegistry};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, HarvestReq};
 
 pub struct WorldView<'a, W: BlockAccess, R: BlockRegistry> {
     pub world: &'a W,
@@ -44,6 +44,11 @@ impl<W: BlockAccess, R: BlockRegistry> VoxelView for WorldView<'_, W, R> {
         let id = self.world.block(pos(c))?;
         let ms = self.registry.def(id)?.break_ms;
         (ms != UNBREAKABLE).then(|| ms as f32 / 1000.0)
+    }
+
+    fn harvest_req(&self, c: IVec3) -> Option<HarvestReq> {
+        let id = self.world.block(pos(c))?;
+        self.registry.harvest(id)
     }
 
     fn usable(&self, c: IVec3) -> bool {

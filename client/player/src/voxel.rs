@@ -2,6 +2,7 @@
 //! 避免玩家掉出尚未加载的地面。
 
 use glam::IVec3;
+use mw_world::HarvestReq;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Medium {
@@ -26,6 +27,11 @@ pub trait VoxelView {
     /// 用当前工具挖开所需秒数。`None` 表示不可破坏，`Some(0.0)` 为瞬间破坏。
     fn break_seconds(&self, _cell: IVec3) -> Option<f32> {
         Some(1.0)
+    }
+
+    /// 采集该格所需的工具类别与最低等级，默认无需工具。
+    fn harvest_req(&self, _cell: IVec3) -> Option<HarvestReq> {
+        None
     }
 
     /// 非潜行右键是否会使用该方块（开面板、转动等）而不是贴面放置。

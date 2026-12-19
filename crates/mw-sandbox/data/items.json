@@ -117,21 +117,39 @@
    "name": "木镐",
    "category": "tool",
    "max_stack": 1,
-   "color": 11831894
+   "color": 11831894,
+   "tool": {
+    "kind": "pickaxe",
+    "tier": 1,
+    "speed_pct": 200,
+    "max_durability": 60
+   }
   },
   {
    "key": "copper_pick",
    "name": "铜镐",
    "category": "tool",
    "max_stack": 1,
-   "color": 14850658
+   "color": 14850658,
+   "tool": {
+    "kind": "pickaxe",
+    "tier": 2,
+    "speed_pct": 350,
+    "max_durability": 140
+   }
   },
   {
    "key": "iron_pick",
    "name": "铁镐",
    "category": "tool",
    "max_stack": 1,
-   "color": 13817564
+   "color": 13817564,
+   "tool": {
+    "kind": "pickaxe",
+    "tier": 3,
+    "speed_pct": 550,
+    "max_durability": 280
+   }
   },
   {
    "key": "torch",

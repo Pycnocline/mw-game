@@ -1,0 +1,66 @@
+//! 地形生成方块的采集门槛映射。
+
+use mw_world::{HarvestReq, ToolKind};
+
+const fn pick(min_tier: u8) -> Option<HarvestReq> {
+    Some(HarvestReq {
+        kind: ToolKind::Pickaxe,
+        min_tier,
+    })
+}
+
+/// 按不含命名空间的方块名返回其采集门槛。
+pub(crate) fn harvest_req(name: &str) -> Option<HarvestReq> {
+    match name {
+        "stone" | "deep_stone" | "limestone" | "sandstone" | "moss_stone" | "cooled_basalt"
+        | "volcanic_glass" | "ore_coal" | "ore_copper" | "ore_tin" | "ore_sulfur" => pick(1),
+        "ore_iron" | "ore_zinc" | "ore_quartz" => pick(2),
+        "ore_nickel" => pick(3),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::palette::Palette;
+    use mw_world::{BlockRegistry, Registry};
+
+    #[test]
+    fn terrain_harvest_requirements_match_spec() {
+        let mut reg = Registry::new();
+        let p = Palette::register(&mut reg).unwrap();
+        let req = |id| reg.harvest(id);
+        let t1 = pick(1);
+        let t2 = pick(2);
+        let t3 = pick(3);
+
+        for id in [
+            p.stone,
+            p.decor.deep_stone,
+            p.decor.limestone,
+            p.decor.sandstone,
+            p.decor.moss_stone,
+            p.lava.basalt,
+            p.lava.glass,
+        ] {
+            assert_eq!(req(id), t1, "{}", reg.def(id).unwrap().name);
+        }
+        for (name, expect) in [
+            ("coal", t1),
+            ("copper", t1),
+            ("tin", t1),
+            ("sulfur", t1),
+            ("iron", t2),
+            ("zinc", t2),
+            ("quartz", t2),
+            ("nickel", t3),
+        ] {
+            let id = reg.lookup(&format!("base:ore_{name}")).unwrap();
+            assert_eq!(req(id), expect, "ore_{name}");
+        }
+        for id in [p.dirt, p.grass, p.sand, p.gravel, p.snow, p.log, p.leaves] {
+            assert_eq!(req(id), None, "{}", reg.def(id).unwrap().name);
+        }
+    }
+}

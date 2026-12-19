@@ -2,6 +2,7 @@ use crate::config::PlayerConfig;
 use crate::ray::Hit;
 use crate::voxel::VoxelView;
 use glam::IVec3;
+use mw_world::MiningTool;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum MiningEvent {
@@ -32,6 +33,7 @@ impl Mining {
             .then(|| (cell, (self.progress / self.total).min(1.0)))
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub fn update<V: VoxelView + ?Sized>(
         &mut self,
         v: &V,
@@ -39,13 +41,19 @@ impl Mining {
         target: Option<&Hit>,
         held: bool,
         instant: bool,
+        tool: Option<MiningTool>,
         dt: f32,
     ) -> MiningEvent {
         self.cooldown = (self.cooldown - dt).max(0.0);
-        let secs = target
-            .filter(|_| held)
-            .and_then(|h| v.break_seconds(h.cell).map(|s| (h.cell, s)))
-            .map(|(cell, s)| (cell, if instant { 0.0 } else { s }));
+        let secs = target.filter(|_| held).and_then(|h| {
+            let base = v.break_seconds(h.cell)?;
+            if instant {
+                return Some((h.cell, 0.0));
+            }
+            let base_ms = (base.max(0.0) * 1000.0).round() as u32;
+            let eff_ms = mw_world::effective_break_ms(base_ms, v.harvest_req(h.cell), tool)?;
+            Some((h.cell, eff_ms as f32 / 1000.0))
+        });
         let Some((cell, secs)) = secs else {
             self.cell = None;
             self.progress = 0.0;

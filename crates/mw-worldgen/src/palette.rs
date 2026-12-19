@@ -98,6 +98,7 @@ impl Adder {
         let mut d = BlockDef::solid(&format!("base:{name}"), self.tex);
         d.break_ms = kind.break_ms;
         d.falling = FALLING.contains(&name);
+        d.harvest = crate::harvest::harvest_req(name);
         if kind.top_bottom {
             // 顶、侧、底各用一个纹理编号，面顺序同 `Face::ALL`（±X、±Y、±Z）。
             let (side, top, bottom) = (self.tex, self.tex + 1, self.tex + 2);

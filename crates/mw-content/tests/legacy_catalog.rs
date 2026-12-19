@@ -16,7 +16,20 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     for id in original.ids() {
         let old = original.get(id);
         assert_eq!(items.id(&old.key), Some(id), "{}", old.key);
-        assert_eq!(items.get(id), old, "物品 {id:?}");
+        let cur = items.get(id);
+        let is_pick = matches!(
+            old.key.as_str(),
+            "wooden_pick" | "copper_pick" | "iron_pick"
+        );
+        if is_pick {
+            assert!(old.tool.is_none());
+            assert!(cur.tool.is_some(), "{}", old.key);
+            let mut stripped = cur.clone();
+            stripped.tool = None;
+            assert_eq!(&stripped, old, "物品 {id:?}");
+        } else {
+            assert_eq!(cur, old, "物品 {id:?}");
+        }
         assert_eq!(
             recipes.makers(id),
             old_recipes.makers(id),
@@ -25,6 +38,16 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         );
         assert_eq!(recipes.uses(id), old_recipes.uses(id), "使用 {}", old.key);
     }
+    let wood = items.get(items.id("wooden_pick").unwrap()).tool.unwrap();
+    let copper = items.get(items.id("copper_pick").unwrap()).tool.unwrap();
+    let iron = items.get(items.id("iron_pick").unwrap()).tool.unwrap();
+    assert!(wood.tier < copper.tier && copper.tier < iron.tier);
+    assert!(wood.speed_pct < copper.speed_pct && copper.speed_pct < iron.speed_pct);
+    assert_eq!((wood.tier, copper.tier, iron.tier), (1, 2, 3));
+    assert_eq!(
+        (wood.speed_pct, copper.speed_pct, iron.speed_pct),
+        (200, 350, 550)
+    );
     assert_eq!(recipes.all().len(), old_recipes.all().len());
     for (index, old) in old_recipes.all().iter().enumerate() {
         assert_eq!(&recipes.all()[index], old, "配方 {index}");

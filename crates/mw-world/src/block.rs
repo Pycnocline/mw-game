@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use crate::coords::Face;
 use crate::fluid_def::{FluidInfo, FluidKindDef};
 use crate::state::{placement_index, Aabb, Placement, Shape, StateInfo};
+use crate::tool::HarvestReq;
 
 /// 方块编号，0 恒为空气。32 位，足够容纳几十万种方块加上它们的状态变体。
 /// 编号只在一个世界的存档内稳定，存档写名称表，见 [`crate::NameTable`]。
@@ -57,6 +58,8 @@ pub struct BlockDef {
     pub falling: bool,
     /// 需要支撑：正下方不是整格实心方块时自己掉落成物品（花草、作物），见 [`crate::support`]。
     pub needs_support: bool,
+    /// 采集门槛：需要对应工具与最低等级才能按正常速度挖掘并掉落。
+    pub harvest: Option<HarvestReq>,
 }
 
 /// 不可破坏的挖掘时间。
@@ -85,6 +88,7 @@ impl BlockDef {
             fluid: None,
             falling: false,
             needs_support: false,
+            harvest: None,
         }
     }
 }
@@ -114,6 +118,10 @@ pub trait BlockRegistry {
     /// 挖掘毫秒数。未登记的编号与空气一样不可破坏。
     fn break_ms(&self, id: BlockId) -> u32 {
         self.def(id).map_or(UNBREAKABLE, |d| d.break_ms)
+    }
+    /// 采集门槛，默认无需工具。
+    fn harvest(&self, id: BlockId) -> Option<HarvestReq> {
+        self.def(id).and_then(|d| d.harvest)
     }
     fn is_translucent(&self, id: BlockId) -> bool {
         self.def(id).is_some_and(|d| d.translucent)

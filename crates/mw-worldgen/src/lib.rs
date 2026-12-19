@@ -15,6 +15,7 @@ pub mod fluid_markers;
 pub mod fluids;
 pub mod generator;
 pub mod guarantee;
+mod harvest;
 pub mod hash;
 pub mod land;
 pub mod lattice;

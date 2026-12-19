@@ -9,16 +9,29 @@ pub fn is_weapon(key: &str) -> bool {
     key.contains("sword")
 }
 
-/// 按当前模式和手持物品补全本帧输入里与破坏有关的两项。
+/// 将物品定义里的工具规格转换为世界层挖掘工具参数。
+pub(crate) fn mining_tool(spec: mw_items::ToolSpec) -> mw_world::MiningTool {
+    let kind = match spec.kind {
+        mw_items::ToolKind::Pickaxe => mw_world::ToolKind::Pickaxe,
+        mw_items::ToolKind::Axe => mw_world::ToolKind::Axe,
+        mw_items::ToolKind::Shovel => mw_world::ToolKind::Shovel,
+    };
+    mw_world::MiningTool {
+        kind,
+        tier: spec.tier,
+        speed_pct: spec.speed_pct,
+    }
+}
+
+/// 按当前模式和手持物品补全本帧输入里与破坏有关的字段。
 pub(crate) fn prepare(input: &mut FrameInput, survival: Option<&Survival<'_>>) {
     let Some(s) = survival else {
         return;
     };
+    let held = s.inv.held().map(|h| s.items.get(h.item));
     input.creative_break = s.mode == Mode::Creative;
-    input.holds_weapon = s
-        .inv
-        .held()
-        .is_some_and(|h| is_weapon(&s.items.get(h.item).key));
+    input.holds_weapon = held.is_some_and(|d| is_weapon(&d.key));
+    input.held_tool = held.and_then(|d| d.tool).map(mining_tool);
 }
 
 /// 创造模式拆掉机器不还物品，只留下要洒在地上的流体。

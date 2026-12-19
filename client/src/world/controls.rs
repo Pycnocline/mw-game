@@ -90,7 +90,7 @@ impl World {
         let view = self.shape(false);
         let hit = raycast(&view, self.eye, self.direction(), self.cfg.reach)
             .filter(|h| grid::inside(h.cell.to_array()));
-        mining.update(&view, &self.cfg, hit.as_ref(), held, false, dt)
+        mining.update(&view, &self.cfg, hit.as_ref(), held, false, None, dt)
     }
 
     /// Seconds between placements while the button stays down.

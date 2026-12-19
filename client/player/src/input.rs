@@ -1,4 +1,5 @@
 use glam::Vec2;
+use mw_world::MiningTool;
 
 /// 每个物理步使用的移动输入。`forward`、`right` 取值 -1..=1。
 #[derive(Clone, Copy, Debug, Default)]
@@ -30,4 +31,6 @@ pub struct FrameInput {
     pub slot_key: Option<usize>,
     /// 手持物是否可放置的方块。
     pub holds_block: bool,
+    /// 当前手持挖掘工具的属性；空手或非工具时为 `None`。
+    pub held_tool: Option<MiningTool>,
 }

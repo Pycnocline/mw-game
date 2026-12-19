@@ -15,6 +15,7 @@ pub mod recipe;
 pub mod recipe_data;
 pub mod save;
 pub mod sort;
+pub mod tool;
 pub mod transfer;
 pub mod tree;
 
@@ -27,4 +28,5 @@ pub use inventory::Inventory;
 pub use item::{Category, DataError, ItemDef, ItemId, ItemRegistry, ItemStack};
 pub use player::PlayerInv;
 pub use recipe::{Kind, Recipe, RecipeRegistry};
+pub use tool::{ToolKind, ToolSpec};
 pub use transfer::Cursor;
