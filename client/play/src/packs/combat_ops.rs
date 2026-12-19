@@ -12,7 +12,7 @@ use mw_combat::{
 use mw_runtime::{ActorPose, Residency};
 use mw_vitals::DamageSource;
 use mw_world::environment::EnvironmentView;
-use mw_world::{BlockAccess, BlockPos, World};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, Registry, World};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(crate) fn effective_light(world: &World, env: &EnvironmentView, pos: BlockPos) -> u8 {
@@ -49,6 +49,33 @@ pub(crate) fn default_mob_state(elite: Option<Elite>) -> MobState {
     }
 }
 
+fn passable(world: &World, reg: &Registry, p: BlockPos) -> bool {
+    world
+        .block(p)
+        .is_some_and(|b| !reg.is_solid(b) && !reg.is_liquid(b))
+}
+
+/// 在 `x`、`z` 这一列里，从 `top_y` 往下找最多 `depth` 格，返回第一处可站立的脚位：
+/// 脚下是固体且非液体，脚和头所在的两格都已加载且可通行。找不到（含未加载）返回 `None`。
+pub(crate) fn standable_feet(
+    world: &World,
+    reg: &Registry,
+    x: i32,
+    z: i32,
+    top_y: i32,
+    depth: i32,
+) -> Option<BlockPos> {
+    (0..=depth).map(|d| top_y - d).find_map(|y| {
+        let feet = BlockPos::new(x, y, z);
+        let floor = world.block(BlockPos::new(x, y - 1, z))?;
+        let ok = reg.is_solid(floor)
+            && !reg.is_liquid(floor)
+            && passable(world, reg, feet)
+            && passable(world, reg, BlockPos::new(x, y + 1, z));
+        ok.then_some(feet)
+    })
+}
+
 pub(crate) fn try_spawn_mob(
     mobs: &mut BTreeMap<u64, MobState>,
     spawn_counter: &mut u64,
@@ -72,14 +99,18 @@ pub(crate) fn try_spawn_mob(
     let rad = f32::from(angle as u16).to_radians();
     let dx = (rad.cos() * 10.0).round() as i32;
     let dz = (rad.sin() * 10.0).round() as i32;
-    let feet = BlockPos::new(
+    let py = ctx.player_pos.y.floor() as i32;
+    // 沿地表落点：玩家附近的地面高低不一，不能直接用玩家脚高，否则会刷进沙里或悬空。
+    let Some(feet) = standable_feet(
+        ctx.world,
+        ctx.registry,
         ctx.player_pos.x.floor() as i32 + dx,
-        ctx.player_pos.y.floor() as i32,
         ctx.player_pos.z.floor() as i32 + dz,
-    );
-    if ctx.world.block(feet).is_none() {
+        py + 6,
+        12,
+    ) else {
         return;
-    }
+    };
     if !can_spawn_hostile(effective_light(ctx.world, ctx.env, feet)) {
         return;
     }
@@ -132,24 +163,41 @@ pub(crate) fn step_mob_ai(
         }
         ctx.actors.set_next_turn_ms(id, u64::MAX);
         let dist = (dist_sq as f64).sqrt().max(1.0);
-        if dt_ms > 0 && dist > 1_200.0 {
-            let speed_pct = mob.elite.as_ref().map_or(100, Elite::speed_percent) as i64;
-            let step = (MOB_CHASE_SPEED_MM_S * speed_pct / 100) * (dt_ms as i64) / 1_000;
-            let move_x = (dx as f64 / dist * step as f64).round() as i32;
-            let move_z = (dz as f64 / dist * step as f64).round() as i32;
-            let yaw = ((dx as f64).atan2(dz as f64).to_degrees() * 1_000.0)
-                .round()
-                .rem_euclid(360_000.0) as i32;
-            let next_pose = ActorPose {
-                pos_mm: [
-                    pose.pos_mm[0].saturating_add(move_x),
-                    pose.pos_mm[1],
-                    pose.pos_mm[2].saturating_add(move_z),
-                ],
-                vel_mm_s: [0; 3],
-                yaw_mdeg: yaw,
-            };
-            ctx.actors.set_pose(id, next_pose);
+        'chase: {
+            if dt_ms > 0 && dist > 1_200.0 {
+                let speed_pct = mob.elite.as_ref().map_or(100, Elite::speed_percent) as i64;
+                let step = (MOB_CHASE_SPEED_MM_S * speed_pct / 100) * (dt_ms as i64) / 1_000;
+                let move_x = (dx as f64 / dist * step as f64).round() as i32;
+                let move_z = (dz as f64 / dist * step as f64).round() as i32;
+                let yaw = ((dx as f64).atan2(dz as f64).to_degrees() * 1_000.0)
+                    .round()
+                    .rem_euclid(360_000.0) as i32;
+                let nx = pose.pos_mm[0].saturating_add(move_x);
+                let nz = pose.pos_mm[2].saturating_add(move_z);
+                // 跟随地形：最多上一格、下两格；前方是墙或悬崖则原地转向不前进。
+                let cur_y = pose.pos_mm[1].div_euclid(1_000);
+                let Some(ground) = standable_feet(
+                    ctx.world,
+                    ctx.registry,
+                    nx.div_euclid(1_000),
+                    nz.div_euclid(1_000),
+                    cur_y + 1,
+                    3,
+                ) else {
+                    let turn = ActorPose {
+                        yaw_mdeg: yaw,
+                        ..pose
+                    };
+                    ctx.actors.set_pose(id, turn);
+                    break 'chase;
+                };
+                let next_pose = ActorPose {
+                    pos_mm: [nx, ground.y * 1_000, nz],
+                    vel_mm_s: [0; 3],
+                    yaw_mdeg: yaw,
+                };
+                ctx.actors.set_pose(id, next_pose);
+            }
         }
         if dist_sq <= MOB_ATTACK_RADIUS_MM * MOB_ATTACK_RADIUS_MM
             && ctx.now_ms >= mob.last_attack_ms.saturating_add(MOB_ATTACK_COOLDOWN_MS)
@@ -160,5 +208,43 @@ pub(crate) fn step_mob_ai(
             ctx.damage_player(DamageSource::Mob(id as u32), resolved.taken);
             mob.last_attack_ms = ctx.now_ms;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mw_world::{BlockDef, Chunk, ChunkPos, AIR};
+
+    fn world_with_ground(top: i32) -> (World, Registry) {
+        let mut reg = Registry::new();
+        let sand = reg.register(BlockDef::solid("test:sand", 1)).unwrap();
+        let mut w = World::new();
+        w.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(AIR));
+        for x in 0..8 {
+            for z in 0..8 {
+                for y in 0..=top {
+                    w.set_block(BlockPos::new(x, y, z), sand);
+                }
+            }
+        }
+        (w, reg)
+    }
+
+    #[test]
+    fn spawn_lands_on_top_of_the_ground_not_inside_it() {
+        let (w, reg) = world_with_ground(5);
+        // 从高于地面的位置往下找：落在最高固体之上。
+        let feet = standable_feet(&w, &reg, 3, 3, 10, 12).unwrap();
+        assert_eq!(feet, BlockPos::new(3, 6, 3));
+        // 起点已经埋进沙里时，只会向下找，找不到可站立处（头顶被占）也不会刷在沙中。
+        let buried = standable_feet(&w, &reg, 3, 3, 3, 2);
+        assert!(buried.is_none());
+    }
+
+    #[test]
+    fn unloaded_column_has_no_spawn_spot() {
+        let (w, reg) = world_with_ground(5);
+        assert!(standable_feet(&w, &reg, 100, 100, 10, 12).is_none());
     }
 }

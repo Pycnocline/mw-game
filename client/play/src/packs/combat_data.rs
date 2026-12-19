@@ -64,7 +64,8 @@ pub(crate) fn actor_regs() -> Vec<ActorTypeReg> {
             speed_mm_s: 0,
             residency: Residency::Ephemeral,
         },
-        tile_block: "base:stone",
+        // 熔岩橙红：一眼看出是敌怪，不会和石头、矿石混淆。
+        tile_block: "base:lava",
     }]
 }
 

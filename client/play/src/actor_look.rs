@@ -10,6 +10,8 @@ use mw_world::{BlockAccess, BlockPos};
 
 /// Block whose first face paints actors when the pack has it.
 const ACTOR_BLOCK: &str = "base:clay";
+/// 眼睛用的方块贴图：亮色晶体，在任何身体颜色上都醒目。
+const ACTOR_EYE_BLOCK: &str = "base:vault_crystal_block";
 
 impl VoxelGame {
     /// Interpolated actors (`FrameOutput::actors`) as drawable instances with
@@ -28,6 +30,7 @@ impl VoxelGame {
                     .tile_block(&a.kind_name)
                     .and_then(|name| blocks.get(name))
                     .map_or(default_tile, |t| t[0]);
+                let eye_tile = blocks.get(ACTOR_EYE_BLOCK).map_or(tile, |t| t[0]);
                 let at = BlockPos::new(
                     a.pos[0].floor() as i32,
                     (a.pos[1] + a.height * 0.5).floor() as i32,
@@ -37,6 +40,7 @@ impl VoxelGame {
                 ActorDraw {
                     actor: a.clone(),
                     tile,
+                    eye_tile,
                     block_light: light.block * 17,
                     sky_light: light.sky * 17,
                 }

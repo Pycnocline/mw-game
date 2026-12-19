@@ -19,6 +19,8 @@ pub struct ActorDraw {
     pub actor: ActorRenderInstance,
     /// Resident texture-array slot used for every face.
     pub tile: u16,
+    /// Texture slot for the two eyes on the head's front.
+    pub eye_tile: u16,
     /// Block light at the actor, 0..=255.
     pub block_light: u8,
     /// Sky light at the actor, 0..=255.
@@ -26,7 +28,7 @@ pub struct ActorDraw {
 }
 
 /// Meshes for every actor, one [`ChunkMesh`] per chunk that holds any: a body
-/// box filling the collision box's lower part and a smaller head box in front.
+/// box filling the collision box's lower part, a smaller head box in front and two eyes.
 /// Give each call a larger `revision` than the last so the backend replaces them.
 pub fn actor_meshes(actors: &[ActorDraw], revision: u64) -> Vec<ChunkMesh> {
     let mut by_chunk: BTreeMap<[i32; 3], ChunkMesh> = BTreeMap::new();
@@ -66,6 +68,26 @@ pub fn actor_meshes(actors: &[ActorDraw], revision: u64) -> Vec<ChunkMesh> {
             [d.tile; 6],
             light,
         );
+        // Two small eyes on the head's front face so facing is readable.
+        let eye = head * 0.28;
+        let front = head + eye * 0.4;
+        let (rs, rc) = (c, -s);
+        for side in [-1.0_f32, 1.0] {
+            let off = side * head * 0.5;
+            let eye_centre = [
+                head_centre[0] + s * front + rs * off,
+                head_centre[1] + head * 0.25,
+                head_centre[2] + c * front + rc * off,
+            ];
+            push_box(
+                &mut mesh.opaque,
+                eye_centre,
+                [eye; 3],
+                0.,
+                [d.eye_tile; 6],
+                [255, d.sky_light],
+            );
+        }
     }
     by_chunk.into_values().collect()
 }
@@ -102,20 +124,21 @@ mod tests {
                 height: 1.2,
             },
             tile: 3,
+            eye_tile: 4,
             block_light: 0,
             sky_light: 255,
         }
     }
 
     #[test]
-    fn two_boxes_per_actor_grouped_by_chunk() {
+    fn body_head_and_two_eyes_per_actor_grouped_by_chunk() {
         let far = (CHUNK * 2) as f32 + 1.0;
         let meshes = actor_meshes(&[draw([1.0, 1.0, 1.0]), draw([far, 1.0, 1.0])], 7);
         assert_eq!(meshes.len(), 2);
         for m in &meshes {
             assert_eq!(m.revision, 7);
-            assert_eq!(m.opaque.vertices.len(), 2 * 24);
-            assert!(m.opaque.vertices.iter().all(|v| v.tile == 3));
+            assert_eq!(m.opaque.vertices.len(), 4 * 24);
+            assert!(m.opaque.vertices.iter().any(|v| v.tile == 4));
         }
     }
 
