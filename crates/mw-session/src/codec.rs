@@ -1,9 +1,8 @@
+//! Format 1 reads and writes stable player and operation numbers only.
 use crate::ledger::{Payload, ReceiptLedger};
-use crate::ops::History;
 use crate::{Digest, OpId, OpTable, PlayerId, SessionError, SessionError::BadBytes};
 use std::collections::HashMap;
-use std::sync::Arc;
-use std::sync::Weak;
+use std::sync::{Arc, Weak};
 
 struct Input<'a>(&'a [u8]);
 impl<'a> Input<'a> {
@@ -29,40 +28,41 @@ impl OpTable {
     pub fn to_bytes(&self) -> Vec<u8> {
         // Every missing payload proves retirement. Never rely on a failed Weak
         // upgrade to synchronize with a separate load of the retirement counter.
-        let live = |h: &History| {
-            let mut entries = Vec::with_capacity(h.done.len());
+        // Reuse scratch storage for one player and release the pins after
+        // writing each row. Keep player and operation order independent of the heap.
+        let mut out = vec![1];
+        let mut count = 0u64;
+        out.extend(count.to_le_bytes());
+        let mut entries = Vec::new();
+        for (&p, h) in &self.players {
             let mut missing = 0;
-            for (&op, (d, slot)) in &h.done {
+            entries.reserve(h.done.len());
+            for (op, (d, slot)) in h.done.iter() {
                 if let Some(data) = slot.upgrade() {
-                    entries.push((op, *d, data));
+                    entries.push((*op, *d, data));
                 } else {
                     missing = missing.max(op.0);
                 }
             }
             let floor = h.prefix().max(missing);
-            entries.retain(|(op, _, _)| op.0 > floor);
-            (floor, entries)
-        };
-        let rows: Vec<_> = self
-            .players
-            .iter()
-            .map(|(p, h)| (*p, live(h)))
-            .filter(|(_, (floor, entries))| *floor != 0 || !entries.is_empty())
-            .collect();
-        let mut out = vec![1];
-        out.extend((rows.len() as u64).to_le_bytes());
-        for (p, (floor, entries)) in rows {
-            for v in [p.0, floor, entries.len() as u64] {
-                out.extend(v.to_le_bytes());
-            }
-            for (op, d, b) in entries {
-                for v in [op.0, d.0, (b.head().len() + b.body().len()) as u64] {
+            let skip = entries.partition_point(|(op, _, _)| op.0 <= floor);
+            let live = &entries[skip..];
+            if floor != 0 || !live.is_empty() {
+                count += 1;
+                for v in [p.0, floor, live.len() as u64] {
                     out.extend(v.to_le_bytes());
                 }
-                out.extend_from_slice(b.head());
-                out.extend_from_slice(b.body());
+                for (op, d, b) in live {
+                    for v in [op.0, d.0, (b.head().len() + b.body().len()) as u64] {
+                        out.extend(v.to_le_bytes());
+                    }
+                    out.extend_from_slice(b.head());
+                    out.extend_from_slice(b.body());
+                }
             }
+            entries.clear();
         }
+        out[1..9].copy_from_slice(&count.to_le_bytes());
         out
     }
 

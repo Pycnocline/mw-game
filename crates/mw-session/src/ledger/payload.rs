@@ -14,7 +14,7 @@ impl Payload {
     }
     /// 只有头部、没有共享回复体。
     pub fn plain(bytes: Vec<u8>) -> Self {
-        Self::shared(bytes, Arc::from(Vec::new()))
+        Self::shared(bytes, Arc::default())
     }
     /// 每玩家独有的部分。
     pub fn head(&self) -> &[u8] {

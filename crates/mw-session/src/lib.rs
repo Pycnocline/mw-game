@@ -8,6 +8,7 @@ mod ledger;
 mod ops;
 mod server;
 mod versions;
+mod window;
 
 pub use client::*;
 pub use ledger::{LedgerConfig, Payload, Receipt, ReceiptLedger, ReceiptStats};

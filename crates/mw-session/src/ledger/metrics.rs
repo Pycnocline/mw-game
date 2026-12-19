@@ -60,13 +60,13 @@ impl ReceiptLedger {
     pub fn stats(&self) -> ReceiptStats {
         let g = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         ReceiptStats {
-            bytes: g.total,
-            max_player_bytes: g.players.values().map(|a| a.bytes).max().unwrap_or(0),
+            bytes: g.budget.total as usize,
+            max_player_bytes: g.players.max_bytes(),
             hits: self.metrics.hits.load(Relaxed),
             stale: self.metrics.stale.load(Relaxed),
-            evictions: g.evictions,
-            inserts: g.inserts,
-            shares: g.shared_hits,
+            evictions: g.budget.evictions,
+            inserts: g.budget.inserts,
+            shares: g.budget.shared_hits,
             locks: g.locks,
             contended: g.contended,
             wait_ns: g.wait_ns,

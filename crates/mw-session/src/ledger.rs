@@ -1,10 +1,20 @@
 //! 按玩家与全服限制回执字节。每张表独立编号，淘汰先发布退役下界再释放载荷。
 //! 表持有弱引用，重放时把载荷固定到调用结束，账本不会反向锁表。
+mod account;
 mod metrics;
+mod payload;
+mod players;
 use crate::{OpId, PlayerId};
+use account::{Account, Entry};
 pub use metrics::ReceiptStats;
+pub use payload::{Payload, Receipt};
+use players::Players;
+use std::sync::atomic::{
+    AtomicU64,
+    Ordering::{Acquire, Release},
+};
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::HashMap,
     sync::{Arc, Mutex},
 };
 
@@ -15,7 +25,7 @@ pub struct LedgerConfig {
     pub per_player: usize,
     /// 全服回执字节上限。
     pub total: usize,
-    /// 每条回执的固定开销（操作号、摘要、映射节点），估算值。
+    /// 每条回执的固定开销（操作号、摘要、窗口与账本条目），估算值。
     pub entry_overhead: usize,
 }
 
@@ -40,15 +50,9 @@ impl LedgerConfig {
     }
 }
 
-mod payload;
-pub use payload::{Payload, Receipt};
-use std::sync::atomic::{AtomicU64, Ordering::Release};
-
 /// Priority selects the eviction order. The second field isolates tables of equal priority.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Table(u8, u64);
-
-type Key = (u8, OpId, u64);
 
 // A live ledger entry pins the allocation, so its address cannot be reused.
 // Format 1 stores an opaque result. Restored equal results share the whole payload.
@@ -63,28 +67,54 @@ fn shared_part(payload: &Arc<Payload>) -> (usize, usize) {
     }
 }
 
-struct Entry {
-    payload: Arc<Payload>,
-    retired: Arc<AtomicU64>,
-    charge: usize,
+#[derive(Default)]
+struct Budget {
+    total: u128,
+    shared: HashMap<usize, usize>,
+    evictions: u64,
+    shared_hits: u64,
+    inserts: u64,
 }
 
-#[derive(Default)]
-struct Account {
-    bytes: usize,
-    // 服务名次小的先淘汰（场景回执先于命令回执），同名次内最小操作号先淘汰。
-    entries: BTreeMap<Key, Entry>,
+impl Budget {
+    fn add(&mut self, entry: &Entry) {
+        self.inserts += 1;
+        self.total += entry.charge as u128;
+        let (body, len) = shared_part(&entry.payload);
+        if len > 0 {
+            let refs = self.shared.entry(body).or_default();
+            *refs += 1;
+            if *refs > 1 {
+                self.shared_hits += 1;
+                self.total -= len as u128;
+            }
+        }
+    }
+
+    fn release(&mut self, entry: &Entry) {
+        let (body, len) = shared_part(&entry.payload);
+        let mut refund = entry.charge;
+        if len > 0 {
+            let std::collections::hash_map::Entry::Occupied(mut slot) = self.shared.entry(body)
+            else {
+                unreachable!("missing shared body");
+            };
+            if *slot.get() == 1 {
+                slot.remove();
+            } else {
+                *slot.get_mut() -= 1;
+                refund -= len;
+            }
+        }
+        self.total -= refund as u128;
+    }
 }
 
 #[derive(Default)]
 struct Inner {
-    total: usize,
     next_table: u64,
-    shared: HashMap<usize, usize>,
-    players: HashMap<PlayerId, Account>,
-    evictions: u64,
-    shared_hits: u64,
-    inserts: u64,
+    players: Players,
+    budget: Budget,
     locks: u64,
     contended: u64,
     wait_ns: u64,
@@ -124,144 +154,77 @@ impl ReceiptLedger {
         retired: &Arc<AtomicU64>,
         replace: Option<OpId>,
     ) {
-        let (body, body_len) = shared_part(&payload);
         let charge = payload
             .head()
             .len()
             .checked_add(payload.body().len())
-            .and_then(|len| len.checked_add(self.cfg.entry_overhead));
+            .and_then(|n| n.checked_add(self.cfg.entry_overhead));
         let mut g = self.lock();
-        if op.0 <= retired.load(std::sync::atomic::Ordering::Acquire) {
+        if op.0 <= retired.load(Acquire) {
             return;
         }
+        let Inner {
+            players, budget, ..
+        } = &mut *g;
         let Some(charge) = charge.filter(|&n| n <= self.cfg.per_player.min(self.cfg.total)) else {
-            // An impossible-to-cache result retires only its own prefix.
             retired.fetch_max(op.0, Release);
-            let older: Vec<_> = g
-                .players
-                .get(&player)
-                .into_iter()
-                .flat_map(|a| a.entries.keys().copied())
-                .filter(|&(rank, n, id)| (rank, id) == (table.0, table.1) && n <= op)
-                .collect();
-            g.evictions += 1 + older.len() as u64;
-            for key in older {
-                g.release(player, key);
-            }
+            budget.evictions += 1;
+            let removed = players.existing(player, |a| {
+                let (count, entries) = a.remove(budget, table, op);
+                budget.evictions += count;
+                entries
+            });
+            drop(g);
+            drop(removed);
             return;
         };
-        if let Some(old) = replace {
-            retired.fetch_max(old.0, Release);
-            g.release(player, (table.0, old, table.1));
-        }
-        g.inserts += 1;
-        let mut extra = charge;
-        if body_len > 0 {
-            let refs = g.shared.entry(body).or_default();
-            *refs += 1;
-            if *refs > 1 {
-                g.shared_hits += 1;
-                extra -= body_len;
+        // Keep one detached entry until unlock, without an unbounded cleanup list.
+        let mut old = players.edit(player, |account| {
+            let mut old = account.insert(
+                budget,
+                table,
+                op,
+                Entry { payload, charge },
+                retired,
+                replace,
+            );
+            while account.bytes > self.cfg.per_player as u128 {
+                old.get_or_insert(account.evict(budget));
             }
+            old
+        });
+        while budget.total > self.cfg.total as u128 {
+            old.get_or_insert(players.evict(|account| account.evict(budget)));
         }
-        g.total += extra;
-        let account = g.players.entry(player).or_default();
-        account.bytes += charge;
-        let old = account.entries.insert(
-            (table.0, op, table.1),
-            Entry {
-                payload,
-                charge,
-                retired: retired.clone(),
-            },
-        );
-        debug_assert!(old.is_none());
-        while g
-            .players
-            .get(&player)
-            .is_some_and(|a| a.bytes > self.cfg.per_player)
-            && g.evict_oldest(player)
-        {}
-        while g.total > self.cfg.total {
-            let Some(victim) = g
-                .players
-                .iter()
-                .filter(|(_, a)| !a.entries.is_empty())
-                .max_by_key(|(p, a)| (a.bytes, std::cmp::Reverse(p.0)))
-                .map(|(p, _)| *p)
-            else {
-                break;
-            };
-            g.evict_oldest(victim);
-        }
+        // The outgoing ring entry can own the last reference to a large frame.
+        drop(g);
+        drop(old);
     }
 
-    /// Acknowledgement, oversized results and table destruction release only owned entries.
-    pub(crate) fn remove(&self, table: Table, player: PlayerId, ops: impl Iterator<Item = OpId>) {
+    pub(crate) fn remove(&self, table: Table, player: PlayerId, through: OpId) {
         let mut g = self.lock();
-        for op in ops {
-            g.release(player, (table.0, op, table.1));
-        }
+        let Inner {
+            players, budget, ..
+        } = &mut *g;
+        let removed = players.existing(player, |a| a.remove(budget, table, through));
+        drop(g);
+        drop(removed);
     }
 
     /// 当前全服回执字节数（共享回复体只计一次）。
     pub fn total_bytes(&self) -> usize {
-        self.lock().total
+        self.lock().budget.total as usize
     }
     /// 某玩家名下的回执字节数。
     pub fn player_bytes(&self, player: PlayerId) -> usize {
-        self.lock().players.get(&player).map_or(0, |a| a.bytes)
+        self.lock().players.bytes(player)
     }
     /// 累计淘汰的回执条数。
     pub fn evictions(&self) -> u64 {
-        self.lock().evictions
+        self.lock().budget.evictions
     }
     /// 累计复用已存在共享回复体的次数。
     pub fn shared_hits(&self) -> u64 {
-        self.lock().shared_hits
-    }
-}
-
-impl Inner {
-    fn evict_oldest(&mut self, player: PlayerId) -> bool {
-        let Some(key) = self
-            .players
-            .get(&player)
-            .and_then(|a| a.entries.keys().next().copied())
-        else {
-            return false;
-        };
-        let (_, op, _) = key;
-        self.players[&player].entries[&key]
-            .retired
-            .fetch_max(op.0, Release);
-        self.release(player, key);
-        self.evictions += 1;
-        true
-    }
-
-    fn release(&mut self, player: PlayerId, key: Key) -> Option<Entry> {
-        let account = self.players.get_mut(&player)?;
-        let entry = account.entries.remove(&key)?;
-        account.bytes -= entry.charge;
-        let (body, body_len) = shared_part(&entry.payload);
-        let last_ref = body_len > 0 && {
-            let refs = self.shared.get_mut(&body).expect("shared body");
-            *refs -= 1;
-            *refs == 0
-        };
-        if last_ref {
-            self.shared.remove(&body);
-        }
-        self.total -= entry.charge
-            - if body_len > 0 && !last_ref {
-                body_len
-            } else {
-                0
-            };
-        if account.entries.is_empty() {
-            self.players.remove(&player);
-        }
-        Some(entry)
+        self.lock().budget.shared_hits
     }
 }

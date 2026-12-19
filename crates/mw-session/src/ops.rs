@@ -1,4 +1,6 @@
+//! Idempotent admission and bounded, ordered replay windows.
 use crate::ledger::{LedgerConfig, Payload, ReceiptLedger, Table};
+use crate::window::Window;
 use crate::{Digest, OpId, PlayerId, Receipt, SessionError};
 use std::collections::BTreeMap;
 use std::sync::atomic::{
@@ -21,7 +23,7 @@ pub enum Admit {
 pub(crate) struct History {
     // Inclusive. Shared only with this player's entries of this operation table.
     pub retired: Arc<AtomicU64>,
-    pub done: BTreeMap<OpId, (Digest, Weak<Payload>)>,
+    pub done: Window<(Digest, Weak<Payload>)>,
     running: BTreeMap<OpId, Digest>,
 }
 
@@ -34,14 +36,8 @@ impl History {
     }
     // Entries removed by the ledger always form a prefix. No per-slot locks or window scan.
     fn settle(&mut self) {
-        let prefix = self.prefix();
-        while self
-            .done
-            .first_key_value()
-            .is_some_and(|(op, _)| op.0 <= prefix)
-        {
-            self.done.pop_first();
-        }
+        let prefix = OpId(self.prefix());
+        while self.done.pop_through(prefix).is_some() {}
     }
 }
 
@@ -64,8 +60,8 @@ impl std::fmt::Debug for ReceiptLedger {
 impl Drop for OpTable {
     fn drop(&mut self) {
         for (&p, h) in &self.players {
-            if !h.done.is_empty() {
-                self.ledger.remove(self.table, p, h.done.keys().copied());
+            if h.done.first().is_some() {
+                self.ledger.remove(self.table, p, OpId(u64::MAX));
             }
         }
     }
@@ -111,7 +107,7 @@ impl OpTable {
         if op.0 <= h.prefix() {
             return Admit::Stale { floor: h.floor() };
         }
-        if let Some((old, slot)) = h.done.get(&op) {
+        if let Some((old, slot)) = h.done.get(op) {
             // Pin first, then check the prefix, even when another sender still pins this body.
             return match slot.upgrade() {
                 Some(_) if op.0 <= h.prefix() => Admit::Stale { floor: h.floor() },
@@ -168,7 +164,7 @@ impl OpTable {
             return;
         }
         let replace = if h.done.len() >= self.window {
-            let oldest = h.done.first_key_value().map_or(op, |(&n, _)| n);
+            let oldest = h.done.first().unwrap_or(op);
             if op <= oldest {
                 h.retired.fetch_max(op.0, Release);
                 return;
@@ -180,17 +176,18 @@ impl OpTable {
         let slot = Arc::downgrade(&payload);
         self.ledger
             .insert(self.table, p, op, payload, &h.retired, replace);
+        // Pop before push so a full steady-state ring never grows by one.
+        h.settle();
         if op.0 > h.prefix() {
             h.done.insert(op, (d, slot));
         }
-        h.settle();
     }
 
     /// Use only after rolling back all side effects.
     pub fn abort(&mut self, p: PlayerId, op: OpId) {
         if let Some(h) = self.players.get_mut(&p) {
             h.running.remove(&op);
-            if h.running.is_empty() && h.done.is_empty() && h.prefix() == 0 {
+            if h.running.is_empty() && h.done.first().is_none() && h.prefix() == 0 {
                 self.players.remove(&p);
             }
         }
@@ -203,9 +200,12 @@ impl OpTable {
         }
         let h = self.players.entry(p).or_default();
         if h.retired.fetch_max(up_to.0, Release) < up_to.0 {
-            self.ledger
-                .remove(self.table, p, h.done.range(..=up_to).map(|(&id, _)| id));
+            self.ledger.remove(self.table, p, up_to);
         }
         h.settle();
+        // Keep the retired prefix, but don't pin a large empty ring per inactive player.
+        if h.done.first().is_none() {
+            h.done = Window::default();
+        }
     }
 }
