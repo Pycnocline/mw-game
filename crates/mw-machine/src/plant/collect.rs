@@ -69,9 +69,15 @@ impl Summary {
     }
 }
 
+pub(super) enum Network {
+    Star,
+    Radial,
+    Mesh(Option<mw_power::Ring>),
+}
+
 pub(super) struct Plan {
     pub(super) rows: Option<(Vec<ProductionRow>, bool)>,
-    pub(super) radial: bool,
+    pub(super) network: Network,
     pub(super) flows: Allocation,
     pub(super) window: Window,
     pub(super) idle: Option<Vec<bool>>,
@@ -111,13 +117,23 @@ impl Plant {
             }
             mask
         });
-        let (flows, granted, radial) = match self.grid.allocate_star(&loads, pool, size) {
-            Some(flows) => {
-                let q = loads.first().map_or(1, |req| req.demand);
-                let count = usize::try_from(flows.source_out[0] / q).ok()?;
-                (flows, count, false)
-            }
-            None => (self.grid.allocate_radial(&loads)?, loads.len(), true),
+        let spec = self.grid.spec();
+        let (flows, network) = if let Some(star) = self.grid.allocate_star(&loads, pool, size) {
+            (star, Network::Star)
+        } else if spec.sources.len() == 1
+            && spec.links.len() >= spec.nodes.saturating_sub(1)
+            && self.allocator.supports_mesh_windows()
+        {
+            let (flows, ring) = self.grid.allocate_mesh(&loads)?;
+            (flows, Network::Mesh(ring))
+        } else {
+            (self.grid.allocate_radial(&loads)?, Network::Radial)
+        };
+        let granted = if matches!(network, Network::Radial) {
+            loads.len()
+        } else {
+            let q = loads.first().map_or(1, |req| req.demand);
+            usize::try_from(flows.source_out[0] / q).ok()?
         };
         let mut limit = cells.len();
         if granted < loads.len() {
@@ -171,7 +187,7 @@ impl Plant {
         }
         Some(Plan {
             rows,
-            radial,
+            network,
             flows,
             window: Window {
                 common: if common.mixed { None } else { common.cycle },

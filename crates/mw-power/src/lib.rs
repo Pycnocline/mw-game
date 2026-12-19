@@ -9,6 +9,7 @@ mod alloc;
 mod client;
 mod forest;
 mod grid;
+mod mesh;
 mod route;
 mod star;
 mod topology;
@@ -19,6 +20,7 @@ pub use alloc::{
 };
 pub use client::PowerClient;
 pub use grid::Grid;
+pub use mesh::Ring;
 pub use star::PageExecutor;
 pub use topology::{build_topology, Topology};
 pub use types::*;

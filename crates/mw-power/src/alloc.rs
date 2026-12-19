@@ -64,6 +64,13 @@ pub trait Allocator: Send + Sync {
     fn supports_flow_windows(&self) -> bool {
         false
     }
+
+    /// Allow exact single-source shortest-path aggregation and reuse of the
+    /// same grants when cutting or restoring a proven redundant cable.
+    /// Star and radial equivalence alone does not imply mesh equivalence.
+    fn supports_mesh_windows(&self) -> bool {
+        false
+    }
 }
 
 /// Loads in order, each by shortest path, whole batch or nothing.
@@ -100,6 +107,10 @@ impl Allocator for FlowAllocator {
     }
 
     fn supports_flow_windows(&self) -> bool {
+        true
+    }
+
+    fn supports_mesh_windows(&self) -> bool {
         true
     }
 }

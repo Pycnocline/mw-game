@@ -1,6 +1,7 @@
 //! Settlement layer: owns fuel and stored energy and applies an allocation over time.
 
 use crate::alloc::{AllocInput, Allocation, Allocator};
+use crate::mesh::Cycle;
 use crate::topology::{build_topology, Topology};
 use crate::types::*;
 
@@ -8,6 +9,7 @@ use crate::types::*;
 pub struct Grid {
     spec: GridSpec,
     topo: Topology,
+    pub(crate) cycle: Option<Cycle>,
     fuel: Vec<Energy>,
     free: Vec<Power>,
     stored: Vec<Energy>,
@@ -22,6 +24,7 @@ impl Grid {
             stored: vec![0; spec.stores.len()],
             spec,
             topo,
+            cycle: None,
         }
     }
 
@@ -40,6 +43,42 @@ impl Grid {
     pub fn set_network(&mut self, nodes: usize, links: Vec<Link>) {
         self.spec.nodes = nodes;
         self.spec.links = links;
+        self.cycle = None;
+        self.topo = build_topology(&self.spec);
+    }
+
+    /// Remove a cable in link order, shifting later indices down by one.
+    /// Keep terminal numbering. A certified loop cut preserves all segments.
+    pub fn remove_cable(&mut self, index: usize) -> Result<Link, &'static str> {
+        let link = self.spec.links.get(index).ok_or("unknown link")?;
+        if !matches!(link.kind, LinkKind::Cable { .. }) {
+            return Err("expected a cable");
+        }
+        let link = self.spec.links.remove(index);
+        if !self.cycle.as_mut().is_some_and(|c| c.open(index, link)) {
+            self.rebuild_after_edit();
+        }
+        Ok(link)
+    }
+
+    /// Insert a cable before this link index, or append at the current length.
+    /// As with [Grid::set_network], the link order breaks shortest-path ties.
+    pub fn insert_cable(&mut self, index: usize, link: Link) -> Result<(), &'static str> {
+        if index > self.spec.links.len() || link.a >= self.spec.nodes || link.b >= self.spec.nodes {
+            return Err("unknown link index or node");
+        }
+        if !matches!(link.kind, LinkKind::Cable { .. }) {
+            return Err("expected a cable");
+        }
+        self.spec.links.insert(index, link);
+        if !self.cycle.as_mut().is_some_and(|c| c.close(index, link)) {
+            self.rebuild_after_edit();
+        }
+        Ok(())
+    }
+
+    fn rebuild_after_edit(&mut self) {
+        self.cycle = None;
         self.topo = build_topology(&self.spec);
     }
 
@@ -134,6 +173,14 @@ impl Grid {
 
     pub fn allocate(&self, allocator: &dyn Allocator, loads: &[LoadReq]) -> Allocation {
         let spec = &self.spec;
+        if spec.links.len() >= spec.nodes.saturating_sub(1)
+            && allocator.supports_mesh_windows()
+            && allocator.supports_flow_windows()
+        {
+            if let Some(allocation) = self.mesh_dispatch(loads) {
+                return allocation;
+            }
+        }
         allocator.allocate(&AllocInput {
             spec,
             topo: &self.topo,

@@ -5,6 +5,7 @@ mod dense;
 mod exchange;
 mod networks;
 mod parallel;
+mod rewire;
 mod snapshot;
 pub use snapshot::{ProductionOverview, ProductionRow};
 mod window;

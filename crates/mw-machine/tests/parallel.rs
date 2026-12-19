@@ -256,7 +256,7 @@ impl PowerClient for Pump {
 
 #[test]
 fn unsupported_plants_preserve_client_events_and_network_boundaries() {
-    for case in [Case::Pump, Case::MultiSlot, Case::Triangle] {
+    for case in [Case::Pump, Case::MultiSlot] {
         let mut pair = std::array::from_fn(|_| build(&[1000; 3], 40, case));
         let stats = compare(&mut pair, 7351, 2);
         assert!(stats.fallback_solves > 0);
@@ -289,4 +289,12 @@ fn independent_grids_keep_distinct_periods_and_power() {
     }
     compare(&mut pair, 7000, 1);
     assert_eq!(pair[1].machine(1).energy_used(), 4501 * 20);
+}
+
+#[test]
+fn supply_limited_triangle_grants_only_the_first_two_loads() {
+    let mut pair = std::array::from_fn(|_| build(&[1000; 3], 40, Case::Triangle));
+    let stats = compare(&mut pair, 7351, 2);
+    assert_eq!((stats.mesh_solves, stats.fallback_solves), (1, 0));
+    assert_eq!(pair[1].flows().link_used, [20, 20, 0, 0]);
 }

@@ -266,3 +266,35 @@ fn unchanged_terminal_list_is_rechecked_after_every_external_edit() {
     load.advance_parallel(6, &Pages, 2).unwrap();
     assert_eq!(load.flows().link_used, [0, 40]);
 }
+
+#[test]
+fn a_pending_ring_cut_survives_only_an_unchanged_grid_round_trip() {
+    let (mut machines, mut host) = (loads(2), supply(200, None));
+    for p in &mut machines {
+        *p.grid_mut() = host[0].grid().clone();
+        let mut link = p.grid().spec().links[0];
+        link.a = 2;
+        p.insert_cable(2, link).unwrap();
+    }
+    let advance = |pair: &mut Pair, time| {
+        pair[0].advance_to(time).unwrap();
+        let stats = pair[1].advance_parallel(time, &Pages, 1).unwrap();
+        check(pair);
+        stats.mesh_solves
+    };
+    assert_eq!(advance(&mut machines, 1), 1);
+    for p in &mut machines {
+        p.remove_cable(0).unwrap();
+    }
+    exchange(&mut machines, &mut host);
+    exchange(&mut machines, &mut host);
+    assert_eq!(advance(&mut machines, 2), 0);
+    assert_eq!(machines[1].flows().link_used, [40, 40]);
+    exchange(&mut machines, &mut host);
+    for p in &mut host {
+        p.remove_cable(1).unwrap();
+    }
+    exchange(&mut machines, &mut host);
+    advance(&mut machines, 3);
+    assert_eq!(machines[1].flows().source_out, [0]);
+}
