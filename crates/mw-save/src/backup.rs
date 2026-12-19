@@ -70,7 +70,12 @@ fn copy_file_synced(src: &Path, dst: &Path) -> Result<(), SaveError> {
 }
 
 /// 复制目录顶层的普通存档文件，跳过 `backups/`、临时文件与符号链接。
-pub(crate) fn copy_dir_files(src: &Path, dst: &Path) -> Result<(), SaveError> {
+/// 代文件布局的备份只含当前代文件；`only` 为 `None` 时复制全部。
+pub(crate) fn copy_dir_files(
+    src: &Path,
+    dst: &Path,
+    only: Option<&std::collections::BTreeSet<String>>,
+) -> Result<(), SaveError> {
     for entry in fs::read_dir(src)? {
         let entry = entry?;
         if !entry.file_type()?.is_file() {
@@ -80,7 +85,7 @@ pub(crate) fn copy_dir_files(src: &Path, dst: &Path) -> Result<(), SaveError> {
         let Some(name) = os_name.to_str() else {
             continue;
         };
-        if name == BACKUPS_DIR || is_temp_name(name) {
+        if name == BACKUPS_DIR || is_temp_name(name) || only.is_some_and(|o| !o.contains(name)) {
             continue;
         }
         copy_file_synced(&entry.path(), &dst.join(name))?;
@@ -116,7 +121,11 @@ fn snapshot_into(world_dir: &Path, backups_dir: &Path, name: &str) -> Result<(),
     }
     fs::create_dir(&tmp_dir)?;
     let res = (|| {
-        copy_dir_files(world_dir, &tmp_dir)?;
+        copy_dir_files(
+            world_dir,
+            &tmp_dir,
+            crate::gens::current_files(world_dir).as_ref(),
+        )?;
         fs::rename(&tmp_dir, &final_dir).map_err(SaveError::from)
     })();
     if res.is_err() {
@@ -266,6 +275,7 @@ pub fn restore_backup(
         fs::remove_file(entry.path())?;
     }
 
+    let mut names = Vec::new();
     for entry in fs::read_dir(&src_dir)? {
         let entry = entry?;
         if !entry.file_type()?.is_file() {
@@ -278,8 +288,12 @@ pub fn restore_backup(
         if name == BACKUPS_DIR || is_temp_name(name) {
             continue;
         }
-        let bytes = fs::read(entry.path())?;
-        write_atomic(&world_dir.join(name), &bytes)?;
+        names.push(name.to_owned());
+    }
+    names.sort_by_key(|n| n == "world.txt");
+    for name in names {
+        let bytes = fs::read(src_dir.join(&name))?;
+        write_atomic(&world_dir.join(&name), &bytes)?;
     }
 
     Ok(pre_name)

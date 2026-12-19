@@ -4,6 +4,7 @@
 //! `docs/design/foundation/save-pipeline.md` 第 9 节）。代文件世界目前不支持 `fork_terrain`。
 
 use crate::error::SaveError;
+use crate::generation::SaveIo;
 use crate::generation::{DirIo, GenStore, Pos3};
 use crate::meta::WorldMeta;
 use crate::region::{self, RegionPos};
@@ -180,6 +181,74 @@ impl DirStore {
         }
         tx.commit(0)?;
         self.dirty.clear();
+        Ok(())
+    }
+}
+
+/// 读存档目录的世界元数据：旧布局读 `world.txt`，代文件布局读最新完整一代的元数据。
+pub(crate) fn read_world_meta(dir: &Path) -> Result<WorldMeta, SaveError> {
+    let text = std::fs::read_to_string(dir.join("world.txt"))?;
+    if !is_stub(&text) {
+        return WorldMeta::from_text(&text);
+    }
+    let store = GenStore::open(DirIo::new(dir)?)?;
+    let bytes = store
+        .read_meta()?
+        .ok_or_else(|| SaveError::Corrupt("代文件存档没有元数据".into()))?;
+    let text = String::from_utf8(bytes).map_err(|_| SaveError::Corrupt("元数据不是文本".into()))?;
+    WorldMeta::from_text(&text)
+}
+
+/// 改写世界元数据：旧布局原子改 `world.txt`，代文件布局提交新的一代。
+pub(crate) fn write_world_meta(dir: &Path, meta: &WorldMeta) -> Result<(), SaveError> {
+    let text = std::fs::read_to_string(dir.join("world.txt"))?;
+    if !is_stub(&text) {
+        return crate::backup::write_atomic(&dir.join("world.txt"), meta.to_text().as_bytes());
+    }
+    let mut store = GenStore::open(DirIo::new(dir)?)?;
+    let mut tx = store.begin_commit();
+    tx.set_meta(meta.to_text().into_bytes());
+    tx.commit(0).map(|_| ())
+}
+
+/// 代文件布局下，备份只需要的文件名：当前代清单、它引用的全部文件和桩。
+/// 旧布局，或存档已经读不出（备份要尽力保住现场，此时整目录复制）返回 `None`。
+pub(crate) fn current_files(dir: &Path) -> Option<BTreeSet<String>> {
+    let text = std::fs::read_to_string(dir.join("world.txt")).ok()?;
+    if !is_stub(&text) {
+        return None;
+    }
+    let store = GenStore::open(DirIo::new(dir).ok()?).ok()?;
+    let m = store.manifest()?;
+    let mut names: BTreeSet<String> = BTreeSet::from(["world.txt".to_string()]);
+    names.insert(format!("save.{}.manifest", m.gen));
+    names.extend(m.files().map(String::from));
+    Some(names)
+}
+
+impl DirStore {
+    /// 另存代文件布局世界的已落盘地形：把当前代的区域和状态域提交成新目录的第 1 代。
+    pub(crate) fn fork_generational(&self, out: &mut Self) -> Result<(), SaveError> {
+        let src = self.gens.as_ref().expect("代文件布局");
+        let mut store = GenStore::open(DirIo::new(&out.dir)?)?;
+        let mut tx = store.begin_commit();
+        tx.set_meta(out.meta.to_text().into_bytes());
+        if let Some(m) = src.store.manifest() {
+            for r in m.regions.keys() {
+                if let Some(b) = src.store.read_region(*r)? {
+                    tx.put_region(*r, b);
+                }
+            }
+            for d in m.domains.keys() {
+                if let Some(b) = src.store.read_domain(d)? {
+                    tx.put_domain(d, b);
+                }
+            }
+        }
+        tx.commit(0)?;
+        crate::backup::write_atomic(&out.dir.join("world.txt"), STUB.as_bytes())?;
+        DirIo::new(&out.dir)?.fsync_dir()?;
+        out.gens = Some(Gens { store, batch: None });
         Ok(())
     }
 }

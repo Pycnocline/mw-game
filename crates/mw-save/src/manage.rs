@@ -2,9 +2,8 @@
 //!
 //! 所有操作均先校验安全的单段世界标识（slug），拒绝路径穿越、控制字符与符号链接。
 
-use crate::backup::{copy_dir_files, list_backups, path_occupied, scan_corrupt, write_atomic};
+use crate::backup::{copy_dir_files, list_backups, path_occupied, scan_corrupt};
 use crate::error::SaveError;
-use crate::meta::WorldMeta;
 use std::fs;
 use std::io;
 use std::path::Path;
@@ -80,12 +79,10 @@ fn ensure_world_dir(dir: &Path, slug: &str) -> Result<(), SaveError> {
 
 fn update_display_name(world_dir: &Path, display_name: &str) -> Result<(), SaveError> {
     validate_display_name(display_name)?;
-    let meta_path = world_dir.join("world.txt");
-    let text = fs::read_to_string(&meta_path)?;
-    let mut meta = WorldMeta::from_text(&text)?;
+    let mut meta = crate::gens::read_world_meta(world_dir)?;
     meta.records
         .insert(RECORD_DISPLAY_NAME.to_owned(), display_name.to_owned());
-    write_atomic(&meta_path, meta.to_text().as_bytes())
+    crate::gens::write_world_meta(world_dir, &meta)
 }
 
 fn summarize_world(dir: &Path, slug: &str) -> Result<Option<WorldSummary>, SaveError> {
@@ -106,9 +103,7 @@ fn summarize_world(dir: &Path, slug: &str) -> Result<Option<WorldSummary>, SaveE
             backup_count,
         }));
     }
-    let parsed = fs::read_to_string(&meta_path)
-        .map_err(SaveError::from)
-        .and_then(|text| WorldMeta::from_text(&text));
+    let parsed = crate::gens::read_world_meta(dir);
     match parsed {
         Ok(meta) => {
             let display_name = meta
@@ -239,7 +234,7 @@ pub fn copy_world(
     }
     fs::create_dir(&tmp)?;
     let res = (|| {
-        copy_dir_files(&src, &tmp)?;
+        copy_dir_files(&src, &tmp, None)?;
         if let Some(name) = display_name {
             update_display_name(&tmp, name)?;
         }

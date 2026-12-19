@@ -144,10 +144,7 @@ impl DirStore {
         if !self.dirty.is_empty() {
             return Err(SaveError::Corrupt("另存前需要先写回修改过的区块".into()));
         }
-        if self.gens.is_some() {
-            return Err(SaveError::Corrupt("代文件存档暂不支持另存".into()));
-        }
-        let out = Self::new(dir.into(), registry, self.meta.clone());
+        let mut out = Self::new(dir.into(), registry, self.meta.clone());
         let created = !out.dir.try_exists()?;
         if !created && out.dir.join("world.txt").try_exists()? {
             return Err(SaveError::Corrupt("目录里已有存档".into()));
@@ -155,7 +152,12 @@ impl DirStore {
         if created {
             fs::create_dir_all(&out.dir)?;
         }
-        if let Err(e) = self.copy_terrain(&out) {
+        let copied = if self.gens.is_some() {
+            self.fork_generational(&mut out)
+        } else {
+            self.copy_terrain(&out)
+        };
+        if let Err(e) = copied {
             if created {
                 let _ = fs::remove_dir_all(&out.dir);
             }

@@ -122,12 +122,6 @@ fn legacy_layout_is_unchanged_and_not_generational() {
 }
 
 #[test]
-fn generational_world_cannot_be_forked_yet() {
-    let (s, _) = create("fork");
-    assert!(s.fork_terrain(temp("fork-out"), &registry()).is_err());
-}
-
-#[test]
 fn creating_over_an_existing_world_is_refused() {
     let (_s, dir) = create("twice");
     assert!(DirStore::create_generational(&dir, &registry(), WorldMeta::default()).is_err());
