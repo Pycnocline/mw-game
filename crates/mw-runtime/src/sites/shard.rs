@@ -11,6 +11,7 @@ type Work<S> = (BlockPos, Entry<S>, Vec<Done<<S as Site>::View>>);
 impl<S: Site> Sites<S> {
     pub(super) fn tick_sharded(&mut self, ctx: &mut Context<'_>, grid: RegionGrid, now: u64) {
         let seed = self.seed;
+        let resumed = self.resumed;
         let mut groups: BTreeMap<RegionId, Vec<Work<S>>> = BTreeMap::new();
         while let Some(&(t, p)) = self.queue.first() {
             if t > now {
@@ -26,6 +27,13 @@ impl<S: Site> Sites<S> {
         let mut groups: Vec<Vec<Work<S>>> = groups.into_values().collect();
         ctx.par().each(&mut groups, |group| {
             for (p, row, done) in group.iter_mut() {
+                // 恢复后逾期的预约只按当前时刻结算一次。
+                if resumed && row.due.is_some_and(|t| t < now) {
+                    if row.state.advance(row.at, now, seed) {
+                        done.push((now, *p, Arc::new(row.state.view())));
+                    }
+                    row.schedule(now);
+                }
                 while let Some(t) = row.due.filter(|&t| t <= now) {
                     if row.state.advance(row.at, t, seed) {
                         done.push((t, *p, Arc::new(row.state.view())));

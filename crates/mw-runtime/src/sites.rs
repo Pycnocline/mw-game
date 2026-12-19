@@ -34,8 +34,23 @@ pub trait Site: Clone + Send + Sync + 'static {
     type View: Send + Sync + 'static;
     /// 在空格创建站点。参数不含操作名和坐标。
     fn place(args: &[&str]) -> Result<Self, String>;
-    /// 执行除 place 之外的操作。失败时宿主丢弃本次尝试。
+    /// 执行除 place 与 dismantle 之外的操作。失败时宿主丢弃本次尝试。
     fn edit(&mut self, op: &str, args: &[&str]) -> Result<Vec<u8>, String>;
+    /// 带认证调用者的 place。`None` 表示命令没有经过宿主认证。默认忽略身份。
+    fn place_by(player: Option<u64>, args: &[&str]) -> Result<Self, String> {
+        let _ = player;
+        Self::place(args)
+    }
+    /// 带认证调用者的 edit。涉及所有权的站点应覆盖它，而不是信任载荷里的自报身份。
+    fn edit_by(&mut self, player: Option<u64>, op: &str, args: &[&str]) -> Result<Vec<u8>, String> {
+        let _ = player;
+        self.edit(op, args)
+    }
+    /// 拆除前的校验与回执（例如退还物品）。返回错误则站点保持原样。默认允许拆除。
+    fn dismantle(&mut self, player: Option<u64>) -> Result<Vec<u8>, String> {
+        let _ = player;
+        Ok(Vec::new())
+    }
     /// 下次结算还需多少毫秒。返回 None 休眠到新命令。
     fn delay_ms(&self, now: u64) -> Option<std::num::NonZeroU64>;
     /// 以整数游戏时间推进。返回视图是否需要刷新。
@@ -69,6 +84,7 @@ impl<S: Site> Entry<S> {
     }
 }
 
+mod command;
 mod shard;
 
 /// 一条玩法线的方块组件表、绝对时间队列与快照缓存。
@@ -80,6 +96,8 @@ pub struct Sites<S: Site> {
     cells: BTreeMap<BlockPos, Entry<S>>,
     queue: BTreeSet<(u64, BlockPos)>,
     views: SiteViews<S::View>,
+    /// 刚从存档恢复，尚未结算过。此时早于当前时刻的预约只可能来自停用或离线期间。
+    resumed: bool,
 }
 
 impl<S: Site> Sites<S> {
@@ -93,6 +111,7 @@ impl<S: Site> Sites<S> {
             cells: BTreeMap::new(),
             queue: BTreeSet::new(),
             views: BTreeMap::new(),
+            resumed: false,
         }
     }
     /// 到期时先读取声明过的上游快照，再按相同毫秒结算本站。读者在存档恢复后保持装配。
@@ -126,6 +145,15 @@ impl<S: Site> Sites<S> {
         self.views.insert(pos, Arc::new(row.state.view()));
         self.cells.insert(pos, row);
     }
+    /// 拆除站点，同时清理账目、视图与预约队列。
+    fn uninstall(&mut self, pos: BlockPos) {
+        if let Some(row) = self.cells.remove(&pos) {
+            if let Some(at) = row.due {
+                self.queue.remove(&(at, pos));
+            }
+        }
+        self.views.remove(&pos);
+    }
 }
 
 impl<S: Site> System for Sites<S> {
@@ -154,13 +182,17 @@ impl<S: Site> System for Sites<S> {
                 .count();
             if due >= min_due {
                 self.tick_sharded(ctx, grid, now);
+                self.resumed = false;
                 return self.wake();
             }
         }
-        while let Some(&(t, p)) = self.queue.first() {
-            if t > now {
+        let resumed = std::mem::take(&mut self.resumed);
+        while let Some(&(due, p)) = self.queue.first() {
+            if due > now {
                 break;
             }
+            // 恢复后逾期的预约只按当前时刻结算一次，不逐个补跑历史周期。
+            let t = if resumed && due < now { now } else { due };
             self.queue.pop_first();
             let row = self.cells.get_mut(&p).expect("队列只包含已安装的站点");
             let changed = self
@@ -183,39 +215,10 @@ impl<S: Site> System for Sites<S> {
         self.wake()
     }
     fn command(&mut self, now: u64, bytes: &[u8]) -> Result<Vec<u8>, String> {
-        let args: Vec<_> = std::str::from_utf8(bytes)
-            .map_err(|_| "站点操作须为有效文本")?
-            .split_ascii_whitespace()
-            .collect();
-        let [op, x, y, z, params @ ..] = args.as_slice() else {
-            return Err("需要操作和三个坐标".into());
-        };
-        let pos = BlockPos::new(parse(x)?, parse(y)?, parse(z)?);
-        let (state, receipt) = if *op == "place" {
-            if self.cells.contains_key(&pos) {
-                return Err("此位置已有设备".into());
-            }
-            (S::place(params)?, Vec::new())
-        } else {
-            let mut row = self.cells.get(&pos).ok_or("此位置没有设备")?.clone();
-            if now < row.at {
-                return Err("操作时间早于上次结算".into());
-            }
-            if now > row.at && row.due.is_some() {
-                row.state.advance(row.at, now, self.seed);
-            }
-            let output = row.state.edit(op, params)?;
-            (row.state, output)
-        };
-        self.install(
-            pos,
-            Entry {
-                state,
-                at: now,
-                due: None,
-            },
-        );
-        Ok(receipt)
+        self.run_command(None, now, bytes)
+    }
+    fn command_as(&mut self, player: u64, now: u64, bytes: &[u8]) -> Result<Vec<u8>, String> {
+        self.run_command(Some(player), now, bytes)
     }
     fn snapshot(&self) -> Self::Snapshot {
         self.views.clone()
@@ -241,6 +244,7 @@ impl<S: Site> System for Sites<S> {
         out.shards = self.shards;
         out.reads = self.reads;
         out.sample = self.sample;
+        out.resumed = true;
         for _ in 0..r.u32()? {
             let p = BlockPos::new(r.i32()?, r.i32()?, r.i32()?);
             if out.cells.contains_key(&p) {
