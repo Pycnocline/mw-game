@@ -1,92 +1,135 @@
 //! 体素世界里的一局游戏：世界生成、区块流式加载、玩家和方块编辑串成每帧一次的调用。
 //!
-//! 本包不含窗口、输入设备和 GPU。输入是 [`mw_player::FrameInput`]，输出是
-//! [`FrameOutput`]：相机、要上传和释放的区块网格、准星目标与挖掘进度。
-//! 桌面客户端只负责把输入采样进来、把输出交给渲染器。
+//! 本包不含窗口、输入设备和 GPU。默认启用 `factory` 和 `vault` 玩法包；关闭后仍是
+//! 可建世界、采集、合成、建造、使用箱子和存读档的纯方块沙盒。
 
 mod access;
 mod actors;
 mod actors_save;
 mod admin;
+#[cfg(feature = "factory")]
 mod arrow_use;
+mod base_state;
 mod blocks;
 mod bucket_use;
+mod chests;
+mod chests_api;
+mod chests_save;
+#[cfg(feature = "factory")]
 mod conduits;
 mod conduits_api;
+#[cfg(feature = "factory")]
 mod containers;
+#[cfg(feature = "factory")]
 mod containers_api;
-mod containers_save;
 mod creative;
 mod drop_look;
+mod dropped;
 mod environment;
+#[cfg(feature = "factory")]
+mod factory_state;
 mod falling;
+#[cfg(feature = "factory")]
 mod fluid_pipes;
 mod fluids;
 mod game;
+mod game_step;
 mod hunger;
+#[cfg(feature = "factory")]
 mod industry;
+#[cfg(feature = "factory")]
 mod industry_pipes;
+#[cfg(feature = "factory")]
 mod industry_save;
+#[cfg(feature = "factory")]
 mod labeler_use;
 mod life;
 mod look_extra;
+#[cfg(feature = "factory")]
+mod look_factory;
 mod look_info;
 mod loose;
 mod loose_api;
 mod models;
 mod output;
+mod pack;
 mod pick;
+#[cfg(feature = "factory")]
 mod pipes;
 mod placement;
 mod production;
 mod production_api;
-pub use production_api::ProductionSnapshot;
+mod production_hooks;
 mod registry_setup;
 mod saving;
 mod session_save;
-mod state;
 mod step_times;
 mod survival;
+#[cfg(feature = "factory")]
 mod tanks;
+#[cfg(feature = "vault")]
 mod vault;
+#[cfg(feature = "vault")]
 mod vault_api;
+#[cfg(feature = "vault")]
 mod vault_disks;
+#[cfg(feature = "vault")]
 mod vault_region;
+#[cfg(feature = "vault")]
 mod vault_tools;
 mod view_distance;
+#[cfg(all(test, feature = "factory"))]
 mod wells;
 
 pub use actors::{WANDERER_KIND, WANDERER_SPEC};
 pub use actors_save::{
     decode_actor_names, encode_actor_names, ACTORS_DOMAIN, ACTOR_CLOCK_DOMAIN, ACTOR_NAMES_DOMAIN,
 };
+#[cfg(feature = "factory")]
 pub use arrow_use::ARROW_ITEM;
+pub use base_state::{BaseSnapshot, CHESTS_ID};
 pub use blocks::{Hotbar, HOTBAR_NAMES};
+pub use chests::{Chest, ChestStack, Chests, SharedChest, CHEST_SLOTS};
+#[cfg(feature = "factory")]
 pub use conduits::{Conduits, LabelerAction};
-pub use containers::{Containers, CHEST_SLOTS};
+#[cfg(feature = "factory")]
+pub use containers::Containers;
 pub use creative::is_weapon;
+pub use dropped::Dropped;
+#[cfg(feature = "factory")]
 pub use fluid_pipes::FluidPipes;
 pub use game::{FrameOutput, VoxelGame};
 pub use hunger::{level_key, level_of, HungerView, EAT_MS};
+#[cfg(feature = "factory")]
 pub use industry::Industry;
+#[cfg(feature = "factory")]
 pub use labeler_use::{LabelRequest, LABELER_ITEM};
 pub use life::{Death, VitalsView};
 pub use look_extra::{LookLine, LookProvider, LookTarget};
 pub use look_info::LookInfo;
 pub use models::conduit_group;
 pub use mw_diet::Intensity;
-/// 与当前工场和存档使用相同编号的桌面物品及配方表。
-pub use mw_mod_machine::default_items;
 pub use mw_vitals::DamageSource;
 pub use mw_world::environment::{EnvironmentView, TimeOfDay, WeatherRegistry};
+pub use pack::{GameplayPack, PackConfig, PACKS_ID};
 pub use pick::Pick;
+#[cfg(feature = "factory")]
 pub use pipes::Pipes;
+#[cfg(feature = "factory")]
+pub use production_api::ProductionSnapshot;
+pub use registry_setup::default_items;
 pub use survival::{Bindings, Hand, Mode, Survival};
+#[cfg(feature = "factory")]
 pub use tanks::{Cell, Tanks, COLUMN_MAX};
+#[cfg(feature = "vault")]
 pub use vault::{disk_for, VaultNet};
+#[cfg(feature = "vault")]
 pub use vault_api::{VaultFilter, VaultLine};
+#[cfg(feature = "vault")]
 pub use vault_disks::{disk_stack, stack_disk, RackUse, DISK_ENTRY};
+#[cfg(feature = "vault")]
 pub use vault_region::REGION_ENTRY;
 
 /// 管线标签名称的最大长度，界面据此限制输入。
+#[cfg(feature = "factory")]
 pub use mw_logistics::tag_look::{TagLook, NAME_MAX};

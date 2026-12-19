@@ -39,8 +39,8 @@ impl VoxelGame {
     /// 掉落物模块停用时为空操作。
     pub fn throw_stack(&mut self, stack: ItemStack) {
         let (eye, forward) = self.throw_origin();
-        if let Some(p) = self.simulation.edit(mw_mod_drops::DROPS_ID) {
-            p.loose.throw(eye, forward, stack);
+        if let Some(state) = self.simulation.edit(mw_mod_drops::DROPS_ID) {
+            state.base.loose.throw(eye, forward, stack);
         }
     }
 
@@ -48,8 +48,10 @@ impl VoxelGame {
     /// 一堆装不下时按 `max_stack` 拆开，`delay` 秒内不能被捡起。
     /// 掉落物模块停用时为空操作。
     pub fn drop_item(&mut self, pos: [f32; 3], stack: ItemStack, max_stack: u32, delay: f32) {
-        if let Some(p) = self.simulation.edit(mw_mod_drops::DROPS_ID) {
-            p.loose
+        if let Some(state) = self.simulation.edit(mw_mod_drops::DROPS_ID) {
+            state
+                .base
+                .loose
                 .drops_mut()
                 .scatter(pos, stack.item.0, stack.count, max_stack, delay);
         }
@@ -57,6 +59,6 @@ impl VoxelGame {
 
     /// 世界里全部的掉落物，渲染每帧读一次。
     pub fn loose_items(&self) -> impl Iterator<Item = &ItemDrop> {
-        self.simulation.state().loose.all().iter()
+        self.simulation.state().base.loose.all().iter()
     }
 }

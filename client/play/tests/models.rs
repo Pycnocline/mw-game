@@ -1,3 +1,4 @@
+#![cfg(feature = "factory")]
 use mw_play::VoxelGame;
 use mw_scene::voxel::{models::Models, parts_spec::Templates};
 use mw_stream::StreamConfig;

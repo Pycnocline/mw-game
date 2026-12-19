@@ -5,11 +5,48 @@
 
 use super::tanks::Tanks;
 use mw_logistics::client::Shared;
-use mw_logistics::store::Chest;
+use mw_logistics::store::{Chest, ItemStore};
 use mw_machine::Dropped;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World, WorldEvent};
 use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
+
+/// 管网访问箱子端点的最小接口，让底座箱子不必依赖物流库的 `Containers`。
+pub trait ChestAccess {
+    /// 这一格是不是可接管的箱子方块。
+    fn is_chest_block(&self, world: &World, pos: BlockPos) -> bool;
+    /// 取得这一格箱子的身份编号和共享存储句柄。
+    fn chest_endpoint(
+        &mut self,
+        world: &World,
+        pos: BlockPos,
+    ) -> Option<(usize, Shared<dyn ItemStore>)>;
+    /// 查询已实例化箱子的当前身份编号，用于判断拆毁后是否已换新箱。
+    fn chest_identity(&self, pos: BlockPos) -> Option<usize>;
+}
+
+impl ChestAccess for Containers {
+    fn is_chest_block(&self, world: &World, pos: BlockPos) -> bool {
+        self.is_chest(world, pos)
+    }
+
+    fn chest_endpoint(
+        &mut self,
+        world: &World,
+        pos: BlockPos,
+    ) -> Option<(usize, Shared<dyn ItemStore>)> {
+        let chest = self.chest_at(world, pos)?;
+        let identity = Arc::as_ptr(&chest) as *const () as usize;
+        let store: Shared<dyn ItemStore> = chest;
+        Some((identity, store))
+    }
+
+    fn chest_identity(&self, pos: BlockPos) -> Option<usize> {
+        self.chests
+            .get(&pos)
+            .map(|c| Arc::as_ptr(c) as *const () as usize)
+    }
+}
 
 /// 普通箱子的格数。
 pub const CHEST_SLOTS: usize = 27;

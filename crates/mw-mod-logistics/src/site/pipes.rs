@@ -5,7 +5,7 @@
 //! 重建时在途货物先退回源机器，放不下的交还调用方，不会消失。
 
 use super::conduits::Conduits;
-use super::containers::Containers;
+use super::containers::{ChestAccess, Containers};
 use super::transit::{self, Parked, Payload, Route};
 use mw_logistics::arrow::WithArrows;
 use mw_logistics::belt::Line;
@@ -41,19 +41,19 @@ impl PartialEq for Run {
 }
 
 /// 机器和箱子都是端点，箱子是容器：从箱子流向机器。
-struct WorldEnds<'a> {
+struct WorldEnds<'a, C> {
     factory: &'a Factory,
-    containers: &'a Containers,
+    chests: &'a C,
     world: &'a World,
 }
 
-impl Ends for WorldEnds<'_> {
+impl<C: ChestAccess> Ends for WorldEnds<'_, C> {
     fn is_endpoint(&self, p: BlockPos) -> bool {
         self.factory.machines.machine_at(p).is_some() || self.is_container(p)
     }
 
     fn is_container(&self, p: BlockPos) -> bool {
-        self.containers.is_chest(self.world, p)
+        self.chests.is_chest_block(self.world, p)
     }
 }
 
@@ -125,6 +125,17 @@ impl Pipes {
         factory: &Factory,
         containers: &mut Containers,
     ) -> Vec<Dropped> {
+        self.rebuild_with_chests(world, conduits, factory, containers)
+    }
+
+    /// 同 [`Self::rebuild`]，允许宿主注入底座箱子存储。
+    pub fn rebuild_with_chests<C: ChestAccess>(
+        &mut self,
+        world: &World,
+        conduits: &Conduits,
+        factory: &Factory,
+        chests: &mut C,
+    ) -> Vec<Dropped> {
         if !std::mem::take(&mut self.dirty) {
             return Vec::new();
         }
@@ -136,7 +147,7 @@ impl Pipes {
             }
             let ends = WorldEnds {
                 factory,
-                containers,
+                chests,
                 world,
             };
             let Ok(chain) = scan(
@@ -154,8 +165,8 @@ impl Pipes {
         }
         let mut found: Vec<Run> = Vec::new();
         for chain in chains {
-            let source = self.open_end(factory, containers, world, chain.source, true);
-            let target = self.open_end(factory, containers, world, chain.target, false);
+            let source = self.open_end(factory, chests, world, chain.source, true);
+            let target = self.open_end(factory, chests, world, chain.target, false);
             if let (Some((a, fa)), Some((b, fb))) = (source, target) {
                 found.push(Run {
                     chain,
@@ -204,10 +215,7 @@ impl Pipes {
         for (run, mut link) in old.into_iter().flatten() {
             // 源箱子已经拆掉：它的存储没人认领了，货物不能退进去，要交给调用方。
             let alive = match run.ends.0 {
-                End::Chest(pos, id) => containers
-                    .chests()
-                    .get(&pos)
-                    .is_some_and(|c| Arc::as_ptr(c) as *const () as usize == id),
+                End::Chest(pos, id) => chests.chest_identity(pos) == Some(id),
                 End::Machine(_) => true,
             };
             for stack in link.line.drain() {
@@ -237,10 +245,10 @@ impl Pipes {
     }
 
     /// 一端的身份和存储句柄。`source` 为真时机器取货按物品表，否则只收货。
-    fn open_end(
+    fn open_end<C: ChestAccess>(
         &self,
         factory: &Factory,
-        containers: &mut Containers,
+        chests: &mut C,
         world: &World,
         pos: BlockPos,
         source: bool,
@@ -253,9 +261,7 @@ impl Pipes {
             };
             return Some((End::Machine(id), factory.machine_face(id, outputs)?));
         }
-        let chest = containers.chest_at(world, pos)?;
-        let identity = Arc::as_ptr(&chest) as *const () as usize;
-        let store: Shared<dyn ItemStore> = chest;
+        let (identity, store) = chests.chest_endpoint(world, pos)?;
         Some((End::Chest(pos, identity), store))
     }
 

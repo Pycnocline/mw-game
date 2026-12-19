@@ -70,7 +70,11 @@ fn death_moves_the_inventory_into_a_relic_chest_then_respawn_restores() {
     assert!(out.vitals.dead);
     assert_eq!(death.source, DamageSource::Command);
     let relic = death.relic.expect("放了遗物箱");
-    let chest = g.registry().lookup("base:chest_iron").unwrap();
+    let chest = g
+        .registry()
+        .lookup("base:chest_iron")
+        .or_else(|| g.registry().lookup("base:chest"))
+        .unwrap();
     assert_eq!(g.block(relic), Some(chest));
     assert!(s.inv.inv.slots().iter().all(Option::is_none), "背包已清空");
     let held = g.chest_at(relic).unwrap().read().unwrap().slots()[0];

@@ -101,11 +101,11 @@ WIRING = {
         "rayon", "serde_json",
     }),
     "mw-play": ("client/play", {
-        "glam", "mw-diet", "mw-fluidfield", "mw-items",
+        "glam", "mw-content", "mw-diet", "mw-fluidfield", "mw-items",
         "mw-logistics", "mw-machine", "mw-mod-diet", "mw-mod-drops",
         "mw-mod-fluidfield", "mw-mod-logistics", "mw-mod-machine", "mw-mod-power",
         "mw-mod-structure", "mw-mod-vault", "mw-player", "mw-power",
-        "mw-migrate", "mw-runtime", "mw-save", "mw-scene", "mw-stream",
+        "mw-migrate", "mw-runtime", "mw-sandbox", "mw-save", "mw-scene", "mw-stream",
         "mw-vault", "mw-vault-site", "mw-vitals", "mw-world",
         "mw-worldgen",
     }),

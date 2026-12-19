@@ -1,3 +1,4 @@
+#![cfg(feature = "factory")]
 use mw_logistics::conduit::{block_name, Family};
 use mw_logistics::tag_look::{LookError, TagLook};
 use mw_play::{LabelerAction, VoxelGame};
@@ -50,14 +51,21 @@ fn labeling_a_conduit_stores_tag_and_look_then_removal_clears_it() {
     let id = conduit(&g);
     g.set_block(p, id);
     assert_eq!(g.pick_tag(p), Some(0));
-    let n = g.label(12, look("铁线"), &LabelerAction::Cell(p)).unwrap();
+    let n = g
+        .label(12, look("铁线"), &LabelerAction::Cell(p))
+        .unwrap()
+        .unwrap();
     assert_eq!(n, 1);
     assert_eq!(g.pick_tag(p), Some(12));
-    assert_eq!(g.conduits().looks().name(12), "铁线");
-    assert_eq!(g.conduits().looks().look(12, (0, 0)), Some((3, 5)));
+    assert_eq!(g.conduits().unwrap().looks().name(12), "铁线");
+    assert_eq!(g.conduits().unwrap().looks().look(12, (0, 0)), Some((3, 5)));
     g.set_block(p, mw_world::BlockId(0));
     g.frame(&FrameInput::default(), 1. / 60.);
-    assert_eq!(g.conduits().tags().tag_at(p), 0, "拆掉管线后标签清除");
+    assert_eq!(
+        g.conduits().unwrap().tags().tag_at(p),
+        0,
+        "拆掉管线后标签清除"
+    );
 }
 
 #[test]
@@ -68,7 +76,7 @@ fn too_long_name_changes_nothing() {
     let long = "字".repeat(25);
     assert_eq!(
         g.label(12, look(&long), &LabelerAction::Cell(p)),
-        Err(LookError::NameTooLong)
+        Some(Err(LookError::NameTooLong))
     );
     assert_eq!(g.pick_tag(p), Some(0));
 }
@@ -76,7 +84,12 @@ fn too_long_name_changes_nothing() {
 #[test]
 fn non_conduit_cells_are_not_tagged() {
     let (mut g, p) = game();
-    assert_eq!(g.label(3, look("x"), &LabelerAction::Cell(p)).unwrap(), 0);
+    assert_eq!(
+        g.label(3, look("x"), &LabelerAction::Cell(p))
+            .unwrap()
+            .unwrap(),
+        0
+    );
 }
 
 #[test]
@@ -94,13 +107,15 @@ fn tags_and_looks_survive_closing_and_reopening() {
         let p = settle(&mut g);
         let id = conduit(&g);
         g.set_block(p, id);
-        g.label(12, look("铁线"), &LabelerAction::Cell(p)).unwrap();
+        g.label(12, look("铁线"), &LabelerAction::Cell(p))
+            .unwrap()
+            .unwrap();
         g.save().unwrap();
         p
     };
     let mut g = VoxelGame::open(Some(dir.clone()), 999, cfg).unwrap();
-    assert_eq!(g.conduits().looks().name(12), "铁线");
-    assert_eq!(g.conduits().looks().look(12, (0, 0)), Some((3, 5)));
+    assert_eq!(g.conduits().unwrap().looks().name(12), "铁线");
+    assert_eq!(g.conduits().unwrap().looks().look(12, (0, 0)), Some((3, 5)));
     for _ in 0..300 {
         g.frame(&FrameInput::default(), 0.016);
         std::thread::sleep(Duration::from_millis(2));

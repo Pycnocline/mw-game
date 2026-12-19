@@ -23,6 +23,8 @@ pub struct KeysPage {
     pub listening: Option<usize>,
     /// 最近一次改键的提示。
     pub note: String,
+    /// 是否展示全局配方查询按键（仅在配方查询面板启用时显示）。
+    pub show_recipes: bool,
 }
 
 impl KeysPage {
@@ -49,7 +51,10 @@ impl KeysPage {
     /// 本组的动作在 `ACTIONS` 里的下标。
     fn members(&self) -> Vec<usize> {
         (0..ACTIONS.len())
-            .filter(|&i| ACTIONS[i].0.group() == self.group)
+            .filter(|&i| {
+                ACTIONS[i].0.group() == self.group
+                    && (self.show_recipes || ACTIONS[i].0 != crate::keybinds::Action::Recipes)
+            })
             .collect()
     }
 

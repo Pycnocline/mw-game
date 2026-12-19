@@ -75,3 +75,20 @@ impl Persist for Domain<'_> {
         Ok(())
     }
 }
+
+impl Tanks {
+    /// 把储罐状态写进存储，返回失败的域和原因。
+    pub fn save_state(&mut self, store: &mut dyn mw_runtime::StateStore) -> Vec<String> {
+        let d = Domain(self);
+        mw_runtime::save_all(store, &[&d])
+            .into_iter()
+            .map(|(d, e)| format!("{d}：{e}"))
+            .collect()
+    }
+
+    /// 从存储还原储罐状态，返回失败的域和原因。
+    pub fn load_state(&mut self, store: &mut dyn mw_runtime::StateStore) -> Vec<String> {
+        let mut d = Domain(self);
+        mw_runtime::load_all(store, &mut [&mut d])
+    }
+}

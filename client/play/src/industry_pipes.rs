@@ -34,6 +34,34 @@ impl Industry {
         back
     }
 
+    /// 使用底座箱子与独立储罐重建管线，返回需要落地的在途货物。
+    pub(crate) fn run_pipes_with_chests(
+        &mut self,
+        world: &World,
+        conduits: &mut Conduits,
+        chests: &mut crate::chests::Chests,
+        tanks: &mut crate::tanks::Tanks,
+        events: &[WorldEvent],
+    ) -> Vec<Dropped> {
+        self.pipes.note(world, conduits, events);
+        self.fluid_pipes.note(world, conduits, events);
+        if conduits.take_changed() {
+            self.pipes.mark_dirty();
+            self.fluid_pipes.mark_dirty();
+        }
+        let mut adapter = crate::factory_state::ChestsAdapter(chests);
+        let mut back =
+            self.pipes
+                .rebuild_with_chests(world, conduits, &self.shop.factory, &mut adapter);
+        back.extend(self.fluid_pipes.rebuild_with_tanks(
+            world,
+            conduits,
+            &self.shop.factory,
+            tanks,
+        ));
+        back
+    }
+
     /// 一帧的世界事件：先让机器入账，再重建管线，两边的还物合在一起返回。
     pub fn apply_with_pipes(
         &mut self,

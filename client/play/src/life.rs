@@ -3,11 +3,11 @@
 //! 每帧按玩家周围的方块判断环境（熔岩、水、窒息、虚空），把落地的下落距离交给
 //! 生命状态，死亡时把背包收进遗物箱。纯规则在 `mw-vitals`，这里只管“世界里发生了什么”。
 
+use crate::chests::{Chest, ChestStack};
 use crate::game::VoxelGame;
 use crate::survival::{Mode, Survival};
 use glam::Vec3;
 use mw_items::{Inventory, ItemStack};
-use mw_logistics::Stack;
 use mw_player::{FrameInput, StepReport};
 use mw_vitals::{DamageSource, Hit, Surroundings, Vitals, VitalsConfig};
 use mw_world::{BlockAccess, BlockPos, BlockRegistry};
@@ -195,8 +195,10 @@ impl VoxelGame {
 
     /// 在死亡处放遗物箱并把背包收进去。放不下的留在背包里，一件不丢。
     fn make_relic(&mut self, s: &mut Survival<'_>, at: Vec3) -> Option<BlockPos> {
-        self.simulation.revision(mw_mod_logistics::LOGISTICS_ID)?;
-        let id = self.registry.lookup(RELIC_CHEST)?;
+        let id = self
+            .registry
+            .lookup(RELIC_CHEST)
+            .or_else(|| self.registry.lookup("base:chest"))?;
         let base = if at.y < 1.0 { self.admin.spawn } else { at };
         let home = BlockPos::new(
             base.x.floor() as i32,
@@ -214,11 +216,7 @@ impl VoxelGame {
                 break;
             };
             self.set_block(spot, id);
-            let Some(chest) = self
-                .simulation
-                .edit(mw_mod_logistics::LOGISTICS_ID)
-                .and_then(|p| p.containers.chest_at(self.streamer.world(), spot))
-            else {
+            let Some(chest) = self.chest_at(spot) else {
                 break;
             };
             let mut chest = chest.write().unwrap_or_else(|e| e.into_inner());
@@ -244,7 +242,7 @@ fn has_loot(s: &Survival<'_>) -> bool {
 }
 
 /// 把 `inv` 里没有附加数据的堆依次搬进箱子，从 `slot` 起；返回下一个空位。
-fn fill(chest: &mut mw_logistics::store::Chest, mut slot: usize, inv: &mut Inventory) -> usize {
+fn fill(chest: &mut Chest, mut slot: usize, inv: &mut Inventory) -> usize {
     for i in 0..inv.len() {
         let Some(st) = inv.get(i).filter(|st: &ItemStack| st.data.is_none()) else {
             continue;
@@ -257,7 +255,7 @@ fn fill(chest: &mut mw_logistics::store::Chest, mut slot: usize, inv: &mut Inven
         }
         let rest = chest.set_slot(
             slot,
-            Some(Stack {
+            Some(ChestStack {
                 item: st.item.0,
                 count: st.count,
             }),

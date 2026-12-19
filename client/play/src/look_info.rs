@@ -1,15 +1,12 @@
-//! 准星信息：看着一个方块时给界面的几行字。
+//! 准星信息：看着一个方块或掉落物时给界面的几行字。
 //!
-//! 只读，不推进任何结算。第一行名称，第二行完整 id 和来源模块，再是机器状态、
-//! 箱子和储罐的内容摘要；按住 Shift 展开挖掘时间、方块状态、机器进度和能耗等详细行。
-//! 别的模块可通过 [`crate::VoxelGame::add_look_provider`] 多加几行。
+//! 只读，不推进任何结算。工厂包的机器与储罐摘要由 `look_factory` 注入，
+//! 别的模块可通过 [`crate::VoxelGame::add_look_provider`] 追加行。
 
+use crate::dropped::item_def;
 use crate::game::VoxelGame;
 use crate::look_extra::{module_of, LookLine, LookTarget};
-use mw_items::ItemId;
-use mw_machine::{Block, Machine, MachineView, Status};
 use mw_player::Hit;
-use mw_power::{TermStatus, Wait};
 use mw_world::{BlockPos, BlockRegistry};
 
 /// 要显示的几行字，第一行是标题。
@@ -39,50 +36,19 @@ impl VoxelGame {
             (def.name.clone(), def.break_ms, flags)
         };
         let item = self.bindings().item_of(block);
-        let machine = if self
-            .simulation
-            .revision(mw_mod_machine::MACHINE_ID)
-            .is_some()
-        {
-            self.simulation
-                .state()
-                .industry
-                .read_machine(pos, MachineRows::of)
-        } else {
-            None
-        };
-        let items = self.simulation.state().industry.items();
-        let title = item.map_or_else(|| readable_name(&id), |i| items.get(i).name.clone());
+        let items = &self.simulation.state().base.items;
+        let title = item
+            .and_then(|i| item_def(items, i.0))
+            .map_or_else(|| readable_name(&id), |d| d.name.clone());
         let mut rows = vec![
             LookLine::detail(mining_line(break_ms)),
             LookLine::detail(flags),
         ];
-        if let Some(m) = machine {
-            let item_name = |i: u32| items.get(ItemId(i)).name.clone();
-            rows.push(LookLine::brief(status_line(m.status, &item_name)));
-            rows.extend(m.progress.map(LookLine::detail));
-            rows.push(LookLine::detail(format!(
-                "累计耗能 {} 单位",
-                m.energy / 1000
-            )));
-            let stacks = |tag: &str, v: &[(u32, u32)]| -> Vec<LookLine> {
-                v.iter()
-                    .map(|&(i, n)| {
-                        LookLine::detail(format!("{tag}：{} × {n}", items.get(ItemId(i)).name))
-                    })
-                    .collect()
-            };
-            rows.extend(stacks("输入槽", &m.inputs));
-            rows.extend(stacks("输出槽", &m.outputs));
-            for (tag, n, fluid, amount, cap) in &m.tanks {
-                let name = fluid.map_or_else(|| "空".to_string(), |f| self.fluid_text(f));
-                rows.push(LookLine::detail(format!(
-                    "{tag}罐 {n}：{name} {amount} / {cap}"
-                )));
-            }
-        }
+        #[cfg(feature = "factory")]
+        rows.extend(self.factory_machine_lines(pos, items));
         rows.extend(self.chest_lines(pos));
-        rows.extend(self.tank_lines(pos));
+        #[cfg(feature = "factory")]
+        rows.extend(self.factory_tank_lines(pos));
         rows.extend(self.look.lines(&LookTarget { pos, id: &id }));
         Some(compose(title, item.map(|i| i.0), &id, rows, expand))
     }
@@ -112,8 +78,7 @@ impl VoxelGame {
             })
             .min_by(|a, b| a.0.total_cmp(&b.0))?
             .1;
-        let items = self.simulation.state().industry.items();
-        let def = items.get(ItemId(d.item));
+        let def = item_def(&self.simulation.state().base.items, d.item)?;
         let id = format!("base:{}", def.key);
         let rows = vec![
             LookLine::brief(format!("数量 {}", d.count)),
@@ -163,44 +128,6 @@ fn block_flags(solid: bool, opaque: bool, usable: bool, liquid: bool) -> String 
     format!("状态：{}", parts.join("，"))
 }
 
-/// 机器上要显示的原始数据：状态、进度、能耗、输入输出槽、流体罐。
-struct MachineRows {
-    status: Status,
-    progress: Option<String>,
-    energy: u64,
-    inputs: Vec<(u32, u32)>,
-    outputs: Vec<(u32, u32)>,
-    /// （输入/输出，序号，液体编号，量，容量）
-    tanks: Vec<(&'static str, usize, Option<u32>, u32, u32)>,
-}
-
-impl MachineRows {
-    fn of(m: &Machine) -> Self {
-        let tank =
-            |tag: &'static str,
-             list: &[mw_logistics::client::Shared<mw_logistics::store::Tank>]| {
-                list.iter()
-                    .enumerate()
-                    .map(|(i, t)| {
-                        let t = t.read().unwrap_or_else(|e| e.into_inner());
-                        let fluid = t.contents().map(|(f, _)| f);
-                        (tag, i + 1, fluid, t.amount(), t.capacity())
-                    })
-                    .collect::<Vec<_>>()
-            };
-        let mut tanks = tank("输入", &m.tanks_in);
-        tanks.extend(tank("输出", &m.tanks_out));
-        Self {
-            status: m.status(),
-            progress: progress_line(m),
-            energy: m.energy_used(),
-            inputs: m.input.items(),
-            outputs: m.output.items(),
-            tanks,
-        }
-    }
-}
-
 /// 挖掘需要的时间，毫秒数换成“x.x 秒”。0 为一下就破。
 pub(crate) fn mining_line(break_ms: u32) -> String {
     match break_ms {
@@ -210,47 +137,7 @@ pub(crate) fn mining_line(break_ms: u32) -> String {
     }
 }
 
-/// 机器状态的一行字。`item` 把物品编号换成名字。
-pub(crate) fn status_line(status: Status, item: &dyn Fn(u32) -> String) -> String {
-    match status {
-        Status::Running => "运行中".into(),
-        Status::Paused(w) => format!("暂停：{}", wait_text(w)),
-        Status::Idle(b) => format!("空闲：{}", block_text(b, item)),
-    }
-}
-
-/// 潜行时多给的一行：最靠前的批次进度。
-pub(crate) fn progress_line(view: &dyn MachineView) -> Option<String> {
-    let b = view.batches().into_iter().next()?;
-    Some(format!("进度 {} / {} 毫秒", b.progress_ms, b.duration_ms))
-}
-
-fn wait_text(w: Wait) -> &'static str {
-    match w {
-        Wait::None => "等待",
-        Wait::Status(TermStatus::Overvoltage) => "过压隔离",
-        Wait::Status(TermStatus::TierTooLow | TermStatus::TierConflict) => "电压等级不符",
-        Wait::Status(TermStatus::NoSupply) | Wait::NoPath => "没有供电",
-        Wait::Status(TermStatus::Ok) | Wait::SourceShort => "电力不足",
-        Wait::PortLimit => "接口功率不足",
-        Wait::Link(_) => "线路过载",
-    }
-}
-
-fn block_text(b: Block, item: &dyn Fn(u32) -> String) -> String {
-    match b {
-        Block::NoOrder => "没有订单".into(),
-        Block::TierTooLow => "机器等级太低".into(),
-        Block::MissingInput(i) => format!("缺少 {}", item(i)),
-        Block::OutputFull(i) => format!("{} 输出满了", item(i)),
-        Block::SlotsBusy => "工位都在忙".into(),
-        Block::MissingFluid(_) => "缺少流体".into(),
-        Block::FluidFull(_) => "流体槽满了".into(),
-    }
-}
-
-/// 没有物品绑定的方块没有译名：由 id 生成可读名（`base:ruin_door_t1` → `ruin door t1`），
-/// 并把缺译名的 id 记到标准错误，每个 id 只记一次。
+/// 没有物品绑定的方块没有译名：由 id 生成可读名，并把缺译名的 id 记到标准错误。
 pub(crate) fn readable_name(id: &str) -> String {
     use std::collections::HashSet;
     use std::sync::{Mutex, OnceLock};
@@ -276,6 +163,7 @@ mod tests {
         assert_eq!(mining_line(mw_world::UNBREAKABLE), "无法破坏");
     }
 
+    #[cfg(feature = "factory")]
     #[test]
     fn look_info_does_not_panic_when_machine_module_is_disabled() {
         let mut g = VoxelGame::new(7, mw_stream::StreamConfig::default()).unwrap();

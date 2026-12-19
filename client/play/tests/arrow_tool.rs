@@ -1,3 +1,4 @@
+#![cfg(feature = "factory")]
 use glam::Vec2;
 use mw_items::{ItemStack, PlayerInv};
 use mw_logistics::conduit::{block_name, Family};
@@ -57,7 +58,7 @@ fn the_flow_tool_sets_an_arrow_along_the_look_and_sneak_clears_it() {
         click(&mut g, &mut s, false).is_empty(),
         "不是管线时什么也不做"
     );
-    assert!(g.conduits().arrows().is_empty());
+    assert!(g.conduits().unwrap().arrows().is_empty());
 
     let id = g
         .registry()
@@ -70,11 +71,11 @@ fn the_flow_tool_sets_an_arrow_along_the_look_and_sneak_clears_it() {
     assert_eq!(notes, vec!["流向已设置".to_string()]);
     let below = BlockPos::new(at.x, at.y - 1, at.z);
     assert_eq!(
-        g.conduits().arrows().get(at),
+        g.conduits().unwrap().arrows().get(at),
         Some(below),
         "朝视线（向下）流"
     );
 
     assert_eq!(click(&mut g, &mut s, true), vec!["流向已清除".to_string()]);
-    assert!(g.conduits().arrows().is_empty());
+    assert!(g.conduits().unwrap().arrows().is_empty());
 }

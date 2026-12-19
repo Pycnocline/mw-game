@@ -1,0 +1,176 @@
+//! 工厂玩法包运行态：把工业、管线、储罐、多方块结构与热力站点收归可选包状态。
+
+use crate::chests::{ChestStack, Chests, SharedChest};
+use crate::conduits::Conduits;
+use crate::dropped::Dropped;
+use crate::industry::Industry;
+use crate::saving::Saving;
+use crate::tanks::Tanks;
+use mw_items::{ItemRegistry, RecipeRegistry};
+use mw_logistics::client::Shared;
+use mw_logistics::store::ItemStore;
+use mw_logistics::Stack;
+use mw_mod_logistics::site::ChestAccess;
+use mw_mod_machine::{ThermalSite, Workshop};
+use mw_mod_structure::{StructureSite, MINI_KILN};
+use mw_save::StateStore;
+use mw_world::{BlockPos, Registry, World};
+
+/// 工厂热力站点在存档里的域名。
+pub(crate) const THERMAL: &str = "workshop_thermal";
+
+/// 把工厂包产出的掉落载荷转换为底座通用掉落类型。
+pub(crate) fn into_base_drop(d: mw_machine::Dropped) -> Dropped {
+    Dropped {
+        pos: d.pos,
+        items: d.items,
+        fluids: d.fluids,
+    }
+}
+
+/// 批量转换掉落载荷。
+pub(crate) fn into_base_drops(drops: Vec<mw_machine::Dropped>) -> Vec<Dropped> {
+    drops.into_iter().map(into_base_drop).collect()
+}
+
+/// 底座箱子句柄到物流 `ItemStore` 的零拷贝适配桥。
+struct ChestBridge(SharedChest);
+
+impl ItemStore for ChestBridge {
+    fn give(&mut self, stack: Stack) -> u32 {
+        self.0
+            .write()
+            .unwrap_or_else(|e| e.into_inner())
+            .give(ChestStack {
+                item: stack.item,
+                count: stack.count,
+            })
+    }
+
+    fn take(&mut self, max: u32, filter: &dyn Fn(u32) -> bool) -> Option<Stack> {
+        self.0
+            .write()
+            .unwrap_or_else(|e| e.into_inner())
+            .take(max, filter)
+            .map(|s| Stack {
+                item: s.item,
+                count: s.count,
+            })
+    }
+
+    fn peek(&self, filter: &dyn Fn(u32) -> bool) -> Option<Stack> {
+        self.0
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .peek(filter)
+            .map(|s| Stack {
+                item: s.item,
+                count: s.count,
+            })
+    }
+}
+
+/// 让工厂物品管网络直接借用底座 [`Chests`] 的包装器。
+pub(crate) struct ChestsAdapter<'a>(pub &'a mut Chests);
+
+impl ChestAccess for ChestsAdapter<'_> {
+    fn is_chest_block(&self, world: &World, pos: BlockPos) -> bool {
+        self.0.is_chest(world, pos)
+    }
+
+    fn chest_endpoint(
+        &mut self,
+        world: &World,
+        pos: BlockPos,
+    ) -> Option<(usize, Shared<dyn ItemStore>)> {
+        let chest: SharedChest = self.0.chest_at(world, pos)?;
+        let identity = std::sync::Arc::as_ptr(&chest) as *const () as usize;
+        let bridged: Shared<dyn ItemStore> =
+            std::sync::Arc::new(std::sync::RwLock::new(ChestBridge(chest)));
+        Some((identity, bridged))
+    }
+
+    fn chest_identity(&self, pos: BlockPos) -> Option<usize> {
+        self.0.identity_at(pos)
+    }
+}
+
+/// 仅供 `mw-play` 工厂特性内部使用的完整工厂状态。
+pub(crate) struct FactoryState {
+    pub industry: Industry,
+    pub conduits: Conduits,
+    pub tanks: Tanks,
+    pub structures: StructureSite,
+    pub thermal: ThermalSite,
+}
+
+impl FactoryState {
+    /// 用宿组装配好的物品与配方表建立工厂、管线、储罐、结构与热力站点。
+    pub(crate) fn open(
+        registry: &Registry,
+        items: ItemRegistry,
+        recipes: &RecipeRegistry,
+        seed: i64,
+        saving: Option<&Saving>,
+    ) -> Result<(Self, u64), String> {
+        let shop = Workshop::with_catalog(registry, items, recipes)?;
+        let mut industry = Industry::from_workshop(shop).with_wells(seed);
+        let mut conduits = Conduits::new(registry);
+        let mut tanks = Tanks::new(registry);
+        if let Some(s) = saving {
+            for problem in s.with_store(|store| industry.load_state(store)) {
+                eprintln!("存档里的工业状态读不出：{problem}");
+            }
+            for problem in s.with_store(|store| conduits.load_state(store)) {
+                eprintln!("存档里的管线标签读不出：{problem}");
+            }
+            for problem in s.with_store(|store| tanks.load_state(store)) {
+                eprintln!("存档里的储罐读不出：{problem}");
+            }
+        }
+        let now = industry.wells.as_ref().map_or(0, |w| w.now_ms());
+        industry.shop.factory.plant.advance_to(now)?;
+        let thermal = ThermalSite::install(&mut industry.shop.factory, registry);
+        let structures = StructureSite::new(registry, &[MINI_KILN])?;
+        Ok((
+            Self {
+                industry,
+                conduits,
+                tanks,
+                structures,
+                thermal,
+            },
+            now,
+        ))
+    }
+
+    pub(crate) fn align(&mut self, now_ms: u64, store: &mut dyn StateStore) -> Result<(), String> {
+        self.industry
+            .shop
+            .factory
+            .plant
+            .advance_to(now_ms)
+            .map_err(String::from)?;
+        if let Some(wells) = &self.industry.wells {
+            wells.settle_to(now_ms);
+        }
+        self.industry.load_transit(store)?;
+        if let Some(bytes) = store.read_state(THERMAL).map_err(|e| e.to_string())? {
+            self.thermal.load(&bytes, now_ms)?;
+        }
+        Ok(())
+    }
+
+    pub(crate) fn save_domains(&mut self, store: &mut dyn StateStore) -> Vec<String> {
+        let mut failed = self.industry.save_state(store);
+        if let Err(e) = self.industry.save_transit(store) {
+            failed.push(e);
+        }
+        if let Err(e) = store.write_state(THERMAL, &self.thermal.save(self.industry.now_ms())) {
+            failed.push(format!("{THERMAL}：{e}"));
+        }
+        failed.extend(self.conduits.save_state(store));
+        failed.extend(self.tanks.save_state(store));
+        failed
+    }
+}

@@ -1,3 +1,4 @@
+#![cfg(feature = "factory")]
 //! 世界里的物品管把两台机器连起来，货物随工厂时钟搬运（设计：networks-from-blocks）。
 
 use mw_logistics::Stack;

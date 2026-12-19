@@ -41,13 +41,21 @@ pub struct Menu {
 
 impl Menu {
     pub fn new(size: (f32, f32), settings: Settings) -> Self {
+        Self::with_recipes(size, settings, false)
+    }
+
+    /// 创建暂停菜单并控制按键设置页是否展示全局配方查询键。
+    pub fn with_recipes(size: (f32, f32), settings: Settings, show_recipes: bool) -> Self {
         Self {
             page: Page::Main,
             settings,
             size,
             pointer: (0.0, 0.0),
             settings_page: SettingsPage::default(),
-            keys: KeysPage::default(),
+            keys: KeysPage {
+                show_recipes,
+                ..KeysPage::default()
+            },
             pad_binds: PadBindsPage::default(),
         }
     }

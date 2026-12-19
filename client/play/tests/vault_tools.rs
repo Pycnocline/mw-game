@@ -1,3 +1,4 @@
+#![cfg(feature = "vault")]
 use mw_items::{ItemStack, PlayerInv};
 use mw_play::default_items;
 use mw_play::{Mode, Survival, VoxelGame};

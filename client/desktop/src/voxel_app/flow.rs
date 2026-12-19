@@ -111,6 +111,8 @@ impl Play {
 
     /// 界面打开时释放鼠标，关闭后重新捕获；设置落盘；退出前存档。
     pub(super) fn ui_action(&mut self, events: &ActiveEventLoop, action: UiAction) {
+        #[cfg(feature = "vault")]
+        self.vui.vault_action(&mut self.game, &action);
         match action {
             UiAction::Opened => self.grab(false),
             UiAction::Closed => {
@@ -129,10 +131,13 @@ impl Play {
                 self.save_on_exit();
                 events.exit();
             }
+            #[cfg(feature = "factory")]
             UiAction::ApplyTag(c) => {
                 let note = self.vui.apply_tag(&mut self.game, c);
                 self.notice = (note, Instant::now() + std::time::Duration::from_secs(3));
             }
+            #[cfg(not(feature = "factory"))]
+            UiAction::ApplyTag(_) => {}
             // 库网终端的动作在 `VoxelUi::vault_action` 里处理。
             UiAction::VaultQuery(_) | UiAction::VaultTake { .. } | UiAction::VaultPutHeld => {}
             UiAction::SettingsChanged(_) => self.apply_settings(),

@@ -1,6 +1,4 @@
-use mw_logistics::store::ItemStore;
-use mw_logistics::Stack;
-use mw_play::VoxelGame;
+use mw_play::{ChestStack, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry, AIR};
@@ -42,7 +40,10 @@ fn a_chest_holds_items_and_spills_them_when_broken() {
     g.set_block(at, chest);
     let store = g.chest_at(at).expect("箱子方块有存储");
     assert_eq!(
-        store.write().unwrap().give(Stack { item: 3, count: 40 }),
+        store
+            .write()
+            .unwrap()
+            .give(ChestStack { item: 3, count: 40 }),
         40
     );
     let same = g.chest_at(at).unwrap();
@@ -65,8 +66,14 @@ fn chest_contents_survive_closing_and_reopening() {
         let at = spot(&g);
         g.set_block(at, g.registry().lookup("base:chest").unwrap());
         let store = g.chest_at(at).unwrap();
-        store.write().unwrap().give(Stack { item: 5, count: 12 });
-        store.write().unwrap().give(Stack { item: 9, count: 3 });
+        store
+            .write()
+            .unwrap()
+            .give(ChestStack { item: 5, count: 12 });
+        store
+            .write()
+            .unwrap()
+            .give(ChestStack { item: 9, count: 3 });
         g.save().unwrap();
         at
     };
@@ -85,7 +92,9 @@ fn bigger_chests_have_more_slots_and_keep_them_across_a_save() {
     let _ = std::fs::remove_dir_all(&d);
     let sizes = [
         ("base:chest", 27),
+        #[cfg(feature = "factory")]
         ("base:chest_copper", 36),
+        #[cfg(feature = "factory")]
         ("base:chest_iron", 54),
     ];
     let spots = |g: &VoxelGame| {
@@ -105,7 +114,10 @@ fn bigger_chests_have_more_slots_and_keep_them_across_a_save() {
             );
             let store = g.chest_at(p).unwrap();
             assert_eq!(store.read().unwrap().slots().len(), *n, "{name}");
-            store.write().unwrap().give(Stack { item: 4, count: 7 });
+            store
+                .write()
+                .unwrap()
+                .give(ChestStack { item: 4, count: 7 });
         }
         g.save().unwrap();
         at

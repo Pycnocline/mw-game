@@ -1,30 +1,19 @@
-//! 桌面工场装配表。运行时持有唯一现场，地形、玩家和背包只在一帧内借入。
-use crate::conduits::Conduits;
-use crate::containers::Containers;
-use crate::industry::Industry;
-use crate::loose::Loose;
+//! 单机世界装配表：底座持有物品、箱子与掉落物，工厂、库网与自定义玩法包按需挂载。
+use crate::base_state::BaseState;
+use crate::dropped::Dropped;
+use crate::pack::{GameplayPack, PackConfig};
 use crate::saving::Saving;
-use crate::survival::{Bindings, Mode, Survival};
-use crate::vault::VaultNet;
-use mw_machine::Dropped;
-use mw_mod_drops::DROPS_ID;
-use mw_mod_fluidfield::FLUIDFIELD_ID;
-use mw_mod_logistics::LOGISTICS_ID;
-use mw_mod_machine::{ThermalSite, MACHINE_ID};
-use mw_mod_power::BLOCK_POWER_ID;
-use mw_mod_structure::{StructureSite, MINI_KILN, STRUCTURE_ID};
-use mw_mod_vault::VAULT_ID;
+use crate::survival::{Bindings, Survival};
 use mw_player::{Hit, Player, UseAction};
 use mw_runtime::local::{Hook, LocalState, LocalWorld};
-use mw_runtime::{RawCmd, Stage, StateStore};
+use mw_runtime::{RawCmd, StateStore};
 use mw_stream::ChunkStreamer;
 use mw_world::{Registry, WorldEvent};
-
-const THERMAL: &str = "workshop_thermal";
 
 pub(crate) struct Frame<'a> {
     pub streamer: &'a mut ChunkStreamer,
     pub registry: &'a Registry,
+    #[cfg_attr(not(feature = "vault"), allow(dead_code))]
     pub player: &'a Player,
     pub bindings: &'a Bindings,
     pub falling: &'a mut crate::falling::Falling,
@@ -34,208 +23,183 @@ pub(crate) struct Frame<'a> {
     pub terrain_events: &'a [WorldEvent],
     pub dt: f32,
     pub eye: glam::Vec3,
+    #[cfg_attr(not(feature = "vault"), allow(dead_code))]
     pub action: Option<UseAction>,
+    #[cfg_attr(not(feature = "vault"), allow(dead_code))]
     pub target: Option<Hit>,
+    #[cfg_attr(not(feature = "vault"), allow(dead_code))]
     pub pressed: bool,
     pub drops: Vec<Dropped>,
     pub times: &'a mut crate::step_times::StepTimes,
+    #[cfg_attr(not(feature = "vault"), allow(dead_code))]
     pub notices: &'a mut Vec<String>,
 }
 
-pub(crate) struct Production {
-    pub industry: Industry,
-    pub vault: VaultNet,
-    pub conduits: Conduits,
-    pub containers: Containers,
-    pub loose: Loose,
-    pub structures: StructureSite,
-    pub thermal: ThermalSite,
+pub(crate) struct PlayState {
+    pub base: BaseState,
+    #[cfg(feature = "factory")]
+    pub factory: Option<crate::factory_state::FactoryState>,
+    #[cfg(feature = "vault")]
+    pub vault: Option<crate::vault::VaultNet>,
+    pub packs: Vec<Box<dyn GameplayPack>>,
 }
 
-impl Production {
+impl PlayState {
     pub fn open(
         registry: &Registry,
         seed: i64,
         saving: Option<&Saving>,
+        mut config: PackConfig,
     ) -> Result<LocalWorld<Self>, String> {
-        let mut industry = Industry::new(registry)?.with_wells(seed);
+        let (items, recipes) = crate::registry_setup::build_catalog(
+            config.enable_factory,
+            config.enable_vault,
+            &config.packs,
+        )
+        .map_err(|e| format!("物品表：{e:?}"))?;
+        let base = BaseState::open(registry, items, recipes, saving);
+        #[cfg_attr(not(feature = "factory"), allow(unused_mut))]
+        let mut now = 0u64;
+        #[cfg(feature = "factory")]
+        let factory = if config.enable_factory {
+            let (f_items, f_recipes) = crate::registry_setup::build_catalog(
+                config.enable_factory,
+                config.enable_vault,
+                &config.packs,
+            )
+            .map_err(|e| format!("工场物品表：{e:?}"))?;
+            let (state, clock) = crate::factory_state::FactoryState::open(
+                registry, f_items, &f_recipes, seed, saving,
+            )?;
+            now = clock;
+            Some(state)
+        } else {
+            None
+        };
+        #[cfg(not(feature = "factory"))]
+        let _ = seed;
+        #[cfg(feature = "vault")]
+        let vault = if config.enable_vault {
+            Some(crate::vault::VaultNet::open(registry, saving, &base.items))
+        } else {
+            None
+        };
         if let Some(s) = saving {
-            for problem in s.with_store(|store| industry.load_state(store)) {
-                eprintln!("存档里的工业状态读不出：{problem}");
+            for pack in &mut config.packs {
+                if let Err(e) = s.with_store(|store| pack.load(now, store)) {
+                    eprintln!("玩法包 {} 读档失败：{e}", pack.id());
+                }
             }
         }
-        let (vault, conduits, containers) = crate::state::load(registry, &industry, saving);
-        // 旧版只有井口域记录世界时钟，机器和电力库存仍等区块流入，不能重算历史。
-        let now = industry.wells.as_ref().map_or(0, |w| w.now_ms());
-        industry.shop.factory.plant.advance_to(now)?;
         let mut simulation = LocalWorld::new(
             Self {
-                thermal: ThermalSite::install(&mut industry.shop.factory, registry),
-                industry,
+                base,
+                #[cfg(feature = "factory")]
+                factory,
+                #[cfg(feature = "vault")]
                 vault,
-                conduits,
-                containers,
-                loose: Loose::open(saving),
-                structures: StructureSite::new(registry, &[MINI_KILN])?,
+                packs: config.packs,
             },
             now,
         )?;
+        #[cfg(feature = "factory")]
+        if !config.enable_factory {
+            for id in [
+                mw_mod_machine::MACHINE_ID,
+                mw_mod_power::BLOCK_POWER_ID,
+                mw_mod_logistics::LOGISTICS_ID,
+                mw_mod_structure::STRUCTURE_ID,
+                mw_mod_fluidfield::FLUIDFIELD_ID,
+            ] {
+                let _ = simulation.disable(id);
+            }
+        }
+        #[cfg(feature = "vault")]
+        if !config.enable_vault {
+            let _ = simulation.disable(mw_mod_vault::VAULT_ID);
+        }
         if let Some(s) = saving {
             s.with_store(|store| simulation.restore_clock(store))?;
         }
         Ok(simulation)
     }
+
+    pub fn unload_pack(&mut self, id: &str) -> bool {
+        let before = self.packs.len();
+        self.packs.retain(|p| p.id() != id);
+        self.packs.len() != before
+    }
 }
 
-impl LocalState for Production {
+impl LocalState for PlayState {
     type Frame<'a> = Frame<'a>;
+    #[cfg(feature = "factory")]
     type View = crate::production_api::ProductionSnapshot;
+    #[cfg(not(feature = "factory"))]
+    type View = crate::base_state::BaseSnapshot;
 
     fn hooks() -> Vec<Hook<Self>> {
-        use Stage::*;
-        vec![
-            Hook(VAULT_ID, Commands, |p, f, _| {
-                p.vault.apply(f.streamer.world(), f.events);
-                f.times.lap("events.vault");
-                !f.events.is_empty()
-            }),
-            Hook(LOGISTICS_ID, Commands, |p, f, _| {
-                let world = f.streamer.world();
-                p.conduits.on_events(world, f.events);
-                f.times.lap("conduits");
-                f.drops.extend(p.containers.on_events(world, f.events));
-                f.times.lap("events.containers");
-                !f.events.is_empty()
-            }),
-            Hook(BLOCK_POWER_ID, Commands, |p, f, _| {
-                // 先接入同一工厂的电源、储能、线缆和机器，再解析运输端点。
-                f.drops
-                    .extend(p.industry.apply(f.streamer.world(), f.events));
-                f.times.lap("events.machines");
-                !f.events.is_empty()
-            }),
-            Hook(STRUCTURE_ID, PreSim, |p, f, _| {
-                p.structures.apply(f.streamer.world(), f.events)
-            }),
-            Hook(MACHINE_ID, PreSim, |p, f, _| {
-                p.thermal.apply(
-                    &mut p.industry.shop.factory,
-                    f.streamer.world(),
-                    f.events,
-                    |pos| p.structures.formed(pos),
-                );
-                !f.events.is_empty()
-            }),
-            Hook(LOGISTICS_ID, PreSim, |p, f, _| {
-                let back = p.industry.run_pipes(
-                    f.streamer.world(),
-                    &mut p.conduits,
-                    &mut p.containers,
-                    f.events,
-                );
-                let changed = !back.is_empty();
-                f.drops.extend(back);
-                f.times.lap("events");
-                changed
-            }),
-            Hook("base:terrain", PreSim, |_, f, _| {
-                let broken = f.fall(f.terrain_events, f.dt);
-                f.drops.extend(broken);
-                f.times.lap("fall");
-                !f.events.is_empty()
-            }),
-            Hook(FLUIDFIELD_ID, PreSim, |p, _, t| {
-                p.industry.wells.as_ref().is_some_and(|w| w.settle_to(t.to))
-            }),
-            Hook(MACHINE_ID, Sim, |p, f, t| {
-                p.industry
-                    .shop
-                    .advance(f.streamer.world(), t.to - t.from)
-                    .expect("时钟单调");
-                p.thermal.step_racks(t.to);
-                f.times.lap("industry");
-                t.to != t.from || !f.events.is_empty()
-            }),
-            Hook(VAULT_ID, PostSim, |p, f, _| {
-                let Some(mut s) = f.survival.take() else {
-                    f.times.lap("disks");
-                    return false;
-                };
-                let notice = f.disk_round(&mut p.vault, &mut s, f.action, f.target, f.pressed);
-                let changed = notice.is_some();
-                f.notices.extend(notice);
-                f.survival = Some(s);
-                f.times.lap("disks");
-                changed
-            }),
-            Hook(DROPS_ID, PostSim, |p, f, _| {
-                if let Some(s) = f.survival.as_ref() {
-                    let drops = std::mem::take(&mut f.drops);
-                    f.drops = if s.mode == Mode::Creative {
-                        crate::creative::discard_items(drops)
-                    } else {
-                        p.loose.drop_from_machines(s.items, drops)
-                    };
-                }
-                let active = p.loose.all().iter().next().is_some();
-                p.loose.step(
-                    f.streamer.world(),
-                    f.registry,
-                    f.dt,
-                    f.eye,
-                    f.survival.as_mut(),
-                );
-                f.times.lap("loose");
-                active
-            }),
-        ]
+        crate::production_hooks::build_hooks()
     }
 
     fn writes(id: &str) -> &'static [&'static str] {
-        if id == MACHINE_ID {
-            &[BLOCK_POWER_ID, LOGISTICS_ID]
-        } else {
-            &[]
+        #[cfg(feature = "factory")]
+        if id == mw_mod_machine::MACHINE_ID {
+            return &[mw_mod_power::BLOCK_POWER_ID, mw_mod_logistics::LOGISTICS_ID];
         }
+        let _ = id;
+        &[]
     }
 
     fn align(&mut self, now_ms: u64, store: &mut dyn StateStore) -> Result<(), String> {
-        self.industry
-            .shop
-            .factory
-            .plant
-            .advance_to(now_ms)
-            .map_err(String::from)?;
-        if let Some(wells) = &self.industry.wells {
-            wells.settle_to(now_ms);
+        #[cfg(feature = "factory")]
+        if let Some(factory) = self.factory.as_mut() {
+            factory.align(now_ms, store)?;
         }
-        self.industry.load_transit(store)?;
-        if let Some(bytes) = store.read_state(THERMAL).map_err(|e| e.to_string())? {
-            self.thermal.load(&bytes, now_ms)?;
+        for pack in &mut self.packs {
+            pack.load(now_ms, store)?;
         }
         Ok(())
     }
 
     fn command(&mut self, cmd: &RawCmd, now: u64) -> Result<Vec<u8>, String> {
-        self.apply_command(cmd, now)
+        #[cfg(feature = "factory")]
+        {
+            self.apply_command(cmd, now)
+        }
+        #[cfg(not(feature = "factory"))]
+        {
+            let _ = (cmd, now);
+            Err("当前未启用工厂玩法包".into())
+        }
     }
 
     fn view(&self, now: u64) -> Self::View {
-        self.snapshot(now)
+        #[cfg(feature = "factory")]
+        {
+            self.snapshot(now)
+        }
+        #[cfg(not(feature = "factory"))]
+        {
+            self.base.snapshot(now)
+        }
     }
 
     fn save_domains(&mut self, store: &mut dyn StateStore) -> Vec<String> {
-        let mut failed = self.industry.save_state(store);
-        if let Err(e) = self.industry.save_transit(store) {
-            failed.push(e);
+        let mut failed = Vec::new();
+        #[cfg(feature = "factory")]
+        if let Some(factory) = self.factory.as_mut() {
+            failed.extend(factory.save_domains(store));
         }
-        if let Err(e) = store.write_state(THERMAL, &self.thermal.save(self.industry.now_ms())) {
-            failed.push(format!("{THERMAL}：{e}"));
+        failed.extend(self.base.chests.save_state(store));
+        failed.extend(self.base.loose.save_state(store));
+        #[cfg(feature = "vault")]
+        if let Some(vault) = self.vault.as_mut() {
+            failed.extend(vault.save_state(store, &self.base.items));
         }
-        failed.extend(self.conduits.save_state(store));
-        failed.extend(self.containers.save_state(store));
-        failed.extend(self.loose.save_state(store));
-        failed.extend(self.vault.save_state(store, self.industry.items()));
+        for pack in &mut self.packs {
+            failed.extend(pack.save(store));
+        }
         failed
     }
 }

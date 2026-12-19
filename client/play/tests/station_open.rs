@@ -4,6 +4,7 @@ use mw_player::FrameInput;
 use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry};
 
+#[cfg(feature = "factory")]
 #[test]
 fn a_placed_furnace_is_registered_as_a_machine() {
     let cfg = StreamConfig {

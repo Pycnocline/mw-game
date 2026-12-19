@@ -1,17 +1,24 @@
 //! Backend-independent scenery in world units. A machine is authored on a
 //! 32-unit grid, front towards +Z. Only view-dependent parts change per frame.
 mod cargo;
+#[cfg(feature = "workshop")]
 mod coast;
 pub mod crack;
+#[cfg(feature = "workshop")]
 mod equipment;
+#[cfg(feature = "workshop")]
 mod ground;
+#[cfg(feature = "workshop")]
 mod motion;
+#[cfg(feature = "workshop")]
 mod port;
-#[cfg(test)]
+#[cfg(all(test, feature = "workshop"))]
 mod tests;
 
+#[cfg(feature = "workshop")]
 use crate::world::{Block, Cell, World};
 use glam::Vec3;
+#[cfg(feature = "workshop")]
 use serde_json::Value;
 
 /// Immutable scene data, independent of the scheduler and GPU.
@@ -30,6 +37,7 @@ pub struct Frame<'a> {
 }
 
 pub use cargo::{cargo_cubes, fluid_cubes, CargoMark, FluidMark};
+#[cfg(feature = "workshop")]
 use std::collections::BTreeSet;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -40,16 +48,26 @@ pub struct Cube {
     pub glow: f32,
 }
 
+#[cfg(feature = "workshop")]
 const INK: u32 = 0x182e40;
+#[cfg(feature = "workshop")]
 const FRAME: u32 = 0x324d60;
+#[cfg(feature = "workshop")]
 const STEEL: u32 = 0x6c8b9d;
+#[cfg(feature = "workshop")]
 const SILVER: u32 = 0xbad4d9;
+#[cfg(feature = "workshop")]
 const WHITE: u32 = 0xfff4dc;
+#[cfg(feature = "workshop")]
 const RED: u32 = 0xee5728;
+#[cfg(feature = "workshop")]
 const GOLD: u32 = 0xffb52b;
+#[cfg(feature = "workshop")]
 const TEAL: u32 = 0x119995;
+#[cfg(feature = "workshop")]
 const MINT: u32 = 0x57ffe0;
 
+#[cfg(feature = "workshop")]
 const DIRS: [Cell; 6] = [
     [1, 0, 0],
     [-1, 0, 0],
@@ -59,12 +77,14 @@ const DIRS: [Cell; 6] = [
     [0, 0, -1],
 ];
 
+#[cfg(feature = "workshop")]
 struct Model<'a> {
     out: &'a mut Vec<Cube>,
     origin: [f32; 3],
     scale: f32,
 }
 
+#[cfg(feature = "workshop")]
 impl<'a> Model<'a> {
     fn absolute(out: &'a mut Vec<Cube>) -> Self {
         Self {
@@ -96,6 +116,7 @@ impl<'a> Model<'a> {
     }
 }
 
+#[cfg(feature = "workshop")]
 pub fn landscape() -> Vec<Cube> {
     let mut cubes = Vec::with_capacity(5000);
     let mut m = Model::absolute(&mut cubes);
@@ -104,6 +125,7 @@ pub fn landscape() -> Vec<Cube> {
     cubes
 }
 
+#[cfg(feature = "workshop")]
 pub fn structures(world: &World) -> Vec<Cube> {
     let mut cubes = Vec::with_capacity(2200);
     let active: BTreeSet<_> = world
@@ -137,6 +159,7 @@ pub fn structures(world: &World) -> Vec<Cube> {
     cubes
 }
 
+#[cfg(feature = "workshop")]
 pub fn moving(world: &World, view: &Value, seconds: f32) -> Vec<Cube> {
     let mut parts = Vec::with_capacity(48);
     for (&cell, &block) in &world.blocks {
@@ -154,6 +177,7 @@ pub fn moving(world: &World, view: &Value, seconds: f32) -> Vec<Cube> {
     parts
 }
 
+#[cfg(feature = "workshop")]
 fn conduit(m: &mut Model, world: &World, cell: Cell, kind: Block, lit: bool) {
     use Block::*;
     let pipe = kind == Pipe;

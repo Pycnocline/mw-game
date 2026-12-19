@@ -1,8 +1,9 @@
 //! 一帧的结果。
 
+use crate::dropped::Dropped;
+#[cfg(feature = "factory")]
 use crate::labeler_use::LabelRequest;
 use crate::life::{Death, VitalsView};
-use mw_machine::Dropped;
 use mw_player::{Camera, Hit, MiningEvent};
 use mw_scene::voxel::ChunkMesh;
 use mw_world::environment::EnvironmentView;
@@ -28,6 +29,7 @@ pub struct FrameOutput {
     /// 本帧右键打开的箱子位置，交给箱子窗口。
     pub chest: Option<BlockPos>,
     /// 手持打标器右键了管线：要给哪一格、用哪个标签打开选择器。
+    #[cfg(feature = "factory")]
     pub label: Option<LabelRequest>,
     /// 生命值、氧气，画血条用。
     pub vitals: VitalsView,

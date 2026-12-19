@@ -5,8 +5,8 @@
 //! 落在火把、半砖这类非整格方块上会碎成物品；碎出的物品和机器拆除的一样，
 //! 生存模式下落成世界里的掉落物（见 `crate::loose`），其余交给 [`crate::game::FrameOutput::drops`]。
 
+use crate::dropped::Dropped;
 use crate::production::Frame;
-use mw_machine::Dropped;
 use mw_world::{Fall, Gravity, Support, WorldEvent};
 
 /// 两次处理之间的游戏秒数。

@@ -107,11 +107,12 @@ fn creative_buckets_are_not_used_up_and_other_fluids_are_left_alone() {
     s.inv.inv.set(0, Some(ItemStack::new(lava, 1)));
     right_click(&mut game, &mut s);
     assert_eq!(s.inv.inv.get(0).unwrap().item, lava);
-    // 氢气桶不会往世界里放东西。
-    let hydrogen = items.id("bucket_hydrogen").unwrap();
-    s.inv.inv.set(0, Some(ItemStack::new(hydrogen, 1)));
-    right_click(&mut game, &mut s);
-    assert_eq!(s.inv.inv.get(0).unwrap().item, hydrogen);
+    // 氢气桶（仅在工厂包内）不会往世界里放东西。
+    if let Some(hydrogen) = items.id("bucket_hydrogen") {
+        s.inv.inv.set(0, Some(ItemStack::new(hydrogen, 1)));
+        right_click(&mut game, &mut s);
+        assert_eq!(s.inv.inv.get(0).unwrap().item, hydrogen);
+    }
 }
 
 #[test]

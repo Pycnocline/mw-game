@@ -1,3 +1,4 @@
+#![cfg(feature = "factory")]
 //! 世界里的流体管把两个储罐连起来，液体随工厂时钟流动，重建时不丢。
 
 use mw_machine::register_machine_blocks;

@@ -36,7 +36,11 @@ fn tabs_filter_by_category_and_search_narrows() {
         items: &w.items,
         recipes: &w.recipes,
     };
-    let (mut ui, mut p) = open(&w);
+    let mut ui = Ui::new(SIZE, Settings::default());
+    ui.set_creative(true);
+    ui.register_creative_tab(2, "ui.creative.tab.device", Category::Device);
+    let mut p = PlayerInv::new();
+    ui.event(&UiEvent::Key(mw_ui::Key::Inventory), &d, &mut p, None);
     let tab = screen(&mut ui).tab_rect(2);
     goto(&mut ui, &d, &mut p, tab);
     press(&mut ui, &d, &mut p, Button::Left, false);
@@ -102,7 +106,12 @@ fn the_bag_tab_shows_the_normal_inventory_and_escape_closes() {
         recipes: &w.recipes,
     };
     let (mut ui, mut p) = open(&w);
-    let tab = screen(&mut ui).tab_rect(6);
+    assert!(
+        !screen(&mut ui).tab_names().contains(&"机器"),
+        "基础沙盒默认不显示机器标签页"
+    );
+    let last = screen(&mut ui).tab_names().len() - 1;
+    let tab = screen(&mut ui).tab_rect(last);
     goto(&mut ui, &d, &mut p, tab);
     press(&mut ui, &d, &mut p, Button::Left, false);
     let mut list = mw_ui::DrawList::default();

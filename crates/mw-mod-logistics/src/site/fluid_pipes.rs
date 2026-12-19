@@ -43,7 +43,7 @@ impl PartialEq for Run {
 /// 机器和储罐都是端点，储罐是容器：从储罐流向机器。
 struct WorldEnds<'a> {
     factory: &'a Factory,
-    containers: &'a Containers,
+    tanks: &'a super::tanks::Tanks,
     world: &'a World,
 }
 
@@ -53,7 +53,7 @@ impl Ends for WorldEnds<'_> {
     }
 
     fn is_container(&self, p: BlockPos) -> bool {
-        self.containers.tanks_ref().is_tank(self.world, p)
+        self.tanks.is_tank(self.world, p)
     }
 }
 
@@ -122,6 +122,17 @@ impl FluidPipes {
         factory: &Factory,
         containers: &mut Containers,
     ) -> Vec<Dropped> {
+        self.rebuild_with_tanks(world, conduits, factory, containers.tanks())
+    }
+
+    /// 同 [`Self::rebuild`]，直接借用储罐表而不依赖箱子存储。
+    pub fn rebuild_with_tanks(
+        &mut self,
+        world: &World,
+        conduits: &Conduits,
+        factory: &Factory,
+        tanks_store: &mut super::tanks::Tanks,
+    ) -> Vec<Dropped> {
         if !std::mem::take(&mut self.dirty) {
             return Vec::new();
         }
@@ -133,7 +144,7 @@ impl FluidPipes {
             }
             let ends = WorldEnds {
                 factory,
-                containers,
+                tanks: tanks_store,
                 world,
             };
             let arrows = WithArrows(conduits.arrows());
@@ -152,8 +163,8 @@ impl FluidPipes {
         }
         let mut found: Vec<Run> = Vec::new();
         for chain in chains {
-            let source = open_end(factory, containers, world, chain.source, true);
-            let target = open_end(factory, containers, world, chain.target, false);
+            let source = open_end(factory, tanks_store, world, chain.source, true);
+            let target = open_end(factory, tanks_store, world, chain.target, false);
             if let (Some((a, ta)), Some((b, tb))) = (source, target) {
                 found.push(Run {
                     chain,
@@ -201,8 +212,7 @@ impl FluidPipes {
             };
             // 源储罐已经拆掉：它的存储没人认领了，液体不能退进去，要交给调用方。
             let alive = match run.ends.0 {
-                End::Tank(pos, id) => containers
-                    .tanks_ref()
+                End::Tank(pos, id) => tanks_store
                     .all()
                     .get(&pos)
                     .is_some_and(|t| Arc::as_ptr(t) as *const () as usize == id),
@@ -239,7 +249,7 @@ mod fluid_transit;
 /// 一端的身份和储罐句柄。机器取第一个输出罐当源、第一个输入罐当目标。
 fn open_end(
     factory: &Factory,
-    containers: &mut Containers,
+    tanks: &mut super::tanks::Tanks,
     world: &World,
     pos: BlockPos,
     source: bool,
@@ -247,7 +257,7 @@ fn open_end(
     if let Some(id) = factory.machines.machine_at(pos) {
         return Some((End::Machine(id), factory.machine_tank(id, source, 0)?));
     }
-    let tank = containers.tanks().tank_at(world, pos)?;
+    let tank = tanks.tank_at(world, pos)?;
     let identity = Arc::as_ptr(&tank) as *const () as usize;
     Some((End::Tank(pos, identity), tank))
 }

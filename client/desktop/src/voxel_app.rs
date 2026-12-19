@@ -211,7 +211,6 @@ impl Play {
         crate::probe::gauges(stats.loaded, stats.live_meshes, self.gpu.gpu_ms());
         crate::probe::draw_times(self.gpu.draw_times());
         for action in self.vui.take_actions() {
-            self.vui.vault_action(&mut self.game, &action);
             self.ui_action(events, action);
         }
         let work = now.elapsed().as_secs_f32() * 1000.;

@@ -213,7 +213,9 @@ fn main_hand_right_click_items_block_offhand_placement() {
         "bucket",
         "bucket_water",
         "bucket_lava",
+        #[cfg(feature = "factory")]
         "flow_tool",
+        #[cfg(feature = "factory")]
         "labeler",
         "berry",
     ] {

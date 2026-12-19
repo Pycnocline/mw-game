@@ -89,6 +89,7 @@ fn recipe_screen_search_select_and_show_missing() {
         recipes: &w.recipes,
     };
     let (mut ui, mut p) = (Ui::new(SIZE, Settings::default()), PlayerInv::new());
+    ui.enable_recipes();
     ui.event(&UiEvent::Key(Key::Recipes), &d, &mut p, None);
     for c in "齿轮".chars() {
         ui.event(&UiEvent::Char(c), &d, &mut p, None);
@@ -186,6 +187,7 @@ fn recipe_tree_tab_shows_what_is_still_missing() {
         recipes: &w.recipes,
     };
     let (mut ui, mut p) = (Ui::new(SIZE, Settings::default()), PlayerInv::new());
+    ui.enable_recipes();
     ui.event(&UiEvent::Key(Key::Recipes), &d, &mut p, None);
     let Screen::Recipes(s) = &mut ui.screen else {
         panic!("未打开配方查询")
@@ -202,4 +204,57 @@ fn recipe_tree_tab_shows_what_is_still_missing() {
     let mut list = DrawList::default();
     ui.draw(&d, &p, None, &mut list);
     assert!(list.texts().any(|t| t == "材料够了，没有缺口"));
+}
+
+#[test]
+fn base_ui_hides_recipe_panel_and_scopes_stations() {
+    use mw_items::{Kind, Recipe};
+    let mut w = world();
+    let gear = w.items.id("gear").unwrap();
+    let iron = w.items.id("iron_ingot").unwrap();
+    w.recipes
+        .add(Recipe {
+            id: "press_only_test".into(),
+            station: "press".into(),
+            output: mw_items::ItemStack::new(gear, 1),
+            kind: Kind::Process {
+                inputs: vec![mw_items::ItemStack::new(iron, 1)],
+                time_ms: 1000,
+                energy: 10,
+            },
+        })
+        .unwrap();
+    let d = Data {
+        items: &w.items,
+        recipes: &w.recipes,
+    };
+    let (mut ui, mut p) = (Ui::new(SIZE, Settings::default()), PlayerInv::new());
+    assert!(ui
+        .event(&UiEvent::Key(Key::Recipes), &d, &mut p, None)
+        .is_empty());
+    assert!(
+        matches!(ui.screen, Screen::Hud),
+        "未启用配方查询时忽略 U 键"
+    );
+
+    ui.enable_recipes();
+    ui.event(&UiEvent::Key(Key::Recipes), &d, &mut p, None);
+    let Screen::Recipes(s) = &mut ui.screen else {
+        panic!("启用后应打开配方查询")
+    };
+    s.show(gear, mw_ui::recipe_view::Mode::HowToMake);
+    let mut list = DrawList::default();
+    ui.draw(&d, &p, None, &mut list);
+    assert!(
+        !list.texts().any(|t| t.contains("1/2")),
+        "未登记 press 配方站时应过滤掉机器配方"
+    );
+
+    ui.register_stations(["press"]);
+    let mut list = DrawList::default();
+    ui.draw(&d, &p, None, &mut list);
+    assert!(
+        list.texts().any(|t| t.contains("1/2")),
+        "登记 press 后应展示该配方站"
+    );
 }

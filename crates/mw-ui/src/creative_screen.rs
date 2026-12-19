@@ -12,6 +12,7 @@ use crate::creative_ops::{click_hotbar, full};
 use crate::draw::{DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
 use crate::inventory_screen::InventoryScreen;
+use crate::pack_ui::UiScope;
 use crate::theme::*;
 use crate::widgets::{button, grid_rects, grid_width};
 use crate::Data;
@@ -20,18 +21,6 @@ const COLS: usize = 9;
 const ROWS: usize = 4;
 const TAB_W: f32 = 50.0;
 const STEP: f32 = SLOT_SIZE + SLOT_GAP;
-
-/// 标签：名称和对应的物品类别（`None` 为全部）。最后一个是“背包”。
-const TABS: [(&str, Option<Category>); 7] = [
-    ("ui.creative.tab.all", None),
-    ("ui.creative.tab.block", Some(Category::Block)),
-    ("ui.creative.tab.device", Some(Category::Device)),
-    ("ui.creative.tab.tool", Some(Category::Tool)),
-    ("ui.creative.tab.material", Some(Category::Material)),
-    ("ui.creative.tab.other", Some(Category::Other)),
-    ("ui.creative.tab.bag", None),
-];
-const BAG: usize = TABS.len() - 1;
 
 pub struct CreativeScreen {
     pub tab: usize,
@@ -42,6 +31,7 @@ pub struct CreativeScreen {
     /// 正在拖动滚动条。
     pub(crate) dragging: bool,
     pub(crate) results: Vec<ItemId>,
+    tabs: Vec<(String, Option<Category>)>,
     inner: InventoryScreen,
     pub(crate) size: (f32, f32),
     pub(crate) pointer: (f32, f32),
@@ -49,6 +39,20 @@ pub struct CreativeScreen {
 
 impl CreativeScreen {
     pub fn new(size: (f32, f32), reg: &ItemRegistry) -> Self {
+        Self::with_tabs(size, reg, &UiScope::base_tabs())
+    }
+
+    /// 用宿主登记的分类标签创建创造物品栏；末项固定视为“背包”标签。
+    pub fn with_tabs(
+        size: (f32, f32),
+        reg: &ItemRegistry,
+        tabs: &[(String, Option<Category>)],
+    ) -> Self {
+        let tabs = if tabs.is_empty() {
+            UiScope::base_tabs()
+        } else {
+            tabs.to_vec()
+        };
         let mut s = Self {
             tab: 0,
             query: String::new(),
@@ -56,6 +60,7 @@ impl CreativeScreen {
             scroll: 0,
             dragging: false,
             results: Vec::new(),
+            tabs,
             inner: InventoryScreen::new(size, 2),
             size,
             pointer: (0.0, 0.0),
@@ -64,8 +69,17 @@ impl CreativeScreen {
         s
     }
 
+    /// 当前可见标签名称，末项为“背包”。
+    pub fn tab_names(&self) -> Vec<&str> {
+        self.tabs.iter().map(|(n, _)| n.as_str()).collect()
+    }
+
+    fn bag(&self) -> usize {
+        self.tabs.len().saturating_sub(1)
+    }
+
     fn requery(&mut self, reg: &ItemRegistry) {
-        let cat = TABS[self.tab.min(BAG)].1;
+        let cat = self.tabs[self.tab.min(self.bag())].1;
         self.results = search(reg, &self.query)
             .into_iter()
             .filter(|&i| cat.is_none_or(|c| reg.get(i).category == c))
@@ -77,8 +91,8 @@ impl CreativeScreen {
     /// 创造页面板的位置。
     pub(crate) fn rect(&self) -> Rect {
         // 右边一列放滚动条和垃圾格，不压在快捷栏上。
-        let w =
-            (grid_width(COLS) + 2.0 * PAD + 8.0 + SLOT_SIZE).max(60.0 + TABS.len() as f32 * TAB_W);
+        let w = (grid_width(COLS) + 2.0 * PAD + 8.0 + SLOT_SIZE)
+            .max(60.0 + self.tabs.len() as f32 * TAB_W);
         let h = 58.0 + ROWS as f32 * STEP + 10.0 + SLOT_SIZE + PAD + 4.0;
         Rect::new(
             ((self.size.0 - w) / 2.0).floor().max(0.0),
@@ -90,14 +104,14 @@ impl CreativeScreen {
 
     /// 标签条的位置：贴着当前面板右上角的标题行。
     pub(crate) fn tab_rects(&self, panel: Rect) -> Vec<Rect> {
-        let x = panel.right() - PAD - TABS.len() as f32 * TAB_W;
-        (0..TABS.len())
+        let x = panel.right() - PAD - self.tabs.len() as f32 * TAB_W;
+        (0..self.tabs.len())
             .map(|i| Rect::new(x + i as f32 * TAB_W, panel.y + 5.0, TAB_W - 4.0, 20.0))
             .collect()
     }
 
     fn panel_of(&self, data: &Data, player: &PlayerInv) -> Rect {
-        if self.tab == BAG {
+        if self.tab == self.bag() {
             self.inner.current_layout(data.items, player).rect
         } else {
             self.rect()
@@ -144,7 +158,7 @@ impl CreativeScreen {
                 return self.switch(i, data, player);
             }
         }
-        if self.tab == BAG {
+        if self.tab == self.bag() {
             return self.inner.event(ev, data, player);
         }
         let panel = self.rect();
@@ -186,7 +200,7 @@ impl CreativeScreen {
 
     /// 搜索框开着：字母键作为文字输入，不触发其他快捷键。
     pub fn typing(&self) -> bool {
-        self.tab != BAG && self.focused
+        self.tab != self.bag() && self.focused
     }
 
     fn item_at(&self, panel: Rect) -> Option<ItemId> {
@@ -199,7 +213,8 @@ impl CreativeScreen {
 
     fn switch(&mut self, tab: usize, data: &Data, player: &mut PlayerInv) -> Vec<UiAction> {
         let mut actions = Vec::new();
-        if self.tab == BAG && tab != BAG {
+        let bag = self.bag();
+        if self.tab == bag && tab != bag {
             actions = self.inner.close(data.items, player);
         }
         if self.tab != tab {
@@ -244,20 +259,20 @@ impl CreativeScreen {
     pub fn draw(&self, data: &Data, player: &PlayerInv, out: &mut DrawList) {
         let reg = data.items;
         let r = self.panel_of(data, player);
-        if self.tab == BAG {
+        if self.tab == self.bag() {
             self.inner.draw(data, player, out);
         } else {
             self.draw_creative(reg, player, r, out);
         }
         for (i, t) in self.tab_rects(r).into_iter().enumerate() {
             let on = i == self.tab || t.contains(self.pointer.0, self.pointer.1);
-            button(out, t, &crate::i18n::tr(TABS[i].0), on, true);
+            button(out, t, &crate::i18n::tr(&self.tabs[i].0), on, true);
         }
     }
 
     /// 关闭时丢掉光标上的物品；“背包”标签里的合成格内容还给背包。
     pub fn close(&mut self, data: &Data, player: &mut PlayerInv) -> Vec<UiAction> {
-        if self.tab == BAG {
+        if self.tab == self.bag() {
             return self.inner.close(data.items, player);
         }
         player.cursor.0 = None;

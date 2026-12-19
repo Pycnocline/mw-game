@@ -57,22 +57,6 @@ impl LookRegistry {
     }
 }
 
-/// 已登记液体的中文名。
-fn fluid_name(key: &str) -> Option<&'static str> {
-    Some(match key {
-        "water" => "水",
-        "hydrogen" => "氢气",
-        "oxygen" => "氧气",
-        "crude_oil" => "原油",
-        "light_gas" => "轻质气体",
-        "naphtha" => "石脑油",
-        "light_oil" => "轻油",
-        "heavy_oil" => "重油",
-        "bitumen" => "沥青",
-        _ => return None,
-    })
-}
-
 /// 方块 id 的来源模块，即冒号前面的部分；没有冒号时记作 `base`。
 pub(crate) fn module_of(id: &str) -> &str {
     id.split_once(':').map_or("base", |(m, _)| m)
@@ -101,36 +85,12 @@ impl VoxelGame {
             }
         }
         totals.sort_by_key(|t| std::cmp::Reverse(t.1));
-        let items = self.simulation.state().industry.items();
+        let items = &self.simulation.state().base.items;
         for (item, n) in totals.into_iter().take(5) {
-            lines.push(LookLine::detail(format!("{} × {n}", items.get(item).name)));
+            let name = crate::dropped::item_def(items, item.0)
+                .map_or_else(|| format!("#{}", item.0), |d| d.name.clone());
+            lines.push(LookLine::detail(format!("{name} × {n}")));
         }
         lines
-    }
-
-    /// 储罐的液体摘要：种类和量。
-    pub(crate) fn tank_lines(&mut self, pos: BlockPos) -> Vec<LookLine> {
-        let Some(tank) = self.tank_at(pos) else {
-            return Vec::new();
-        };
-        let tank = tank.read().unwrap_or_else(|e| e.into_inner());
-        let text = match tank.contents() {
-            Some((fluid, n)) => {
-                format!("{} {n} / {} 毫升", self.fluid_text(fluid), tank.capacity())
-            }
-            None => format!("空罐 0 / {} 毫升", tank.capacity()),
-        };
-        vec![LookLine::brief(text)]
-    }
-
-    /// 液体的显示：中文名加完整 id，例如“水（base:water）”。没有中文名时只显示 id。
-    pub(crate) fn fluid_text(&self, fluid: u32) -> String {
-        let Some(key) = self.simulation.state().industry.fluid_key(fluid) else {
-            return format!("液体 #{fluid}");
-        };
-        match fluid_name(key) {
-            Some(name) => format!("{name}（base:{key}）"),
-            None => format!("base:{key}"),
-        }
     }
 }

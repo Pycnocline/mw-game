@@ -1,10 +1,10 @@
+#![cfg(all(feature = "factory", feature = "vault"))]
 //! 迁移前后同一操作序列。以可观察的工业、装卸、库网和散货数量为摘要。
 mod common;
 
 use common::{game_where, place_pump, pump_pos, run, water_in_tank};
 use mw_items::ItemStack;
-use mw_logistics::{store::ItemStore, Stack};
-use mw_play::disk_for;
+use mw_play::{disk_for, ChestStack};
 use mw_world::BlockRegistry;
 
 #[test]
@@ -34,15 +34,19 @@ fn repeat_sandbox_operations() {
         g.set_block(at(i as i32), id).unwrap();
     }
     run(&mut g, 5);
-    let ore = g.industry().unwrap().items().id("copper_ore").unwrap();
-    let dust = g.industry().unwrap().items().id("copper_dust").unwrap();
+    let ore = g.items().id("copper_ore").unwrap();
+    let dust = g.items().id("copper_dust").unwrap();
     let mut disk = disk_for("vault_disk_2").unwrap();
     disk.insert(ore.0, 321);
     g.vault().unwrap().racks().insert(at(0), 3, disk).unwrap();
-    g.chest_at(at(3)).unwrap().write().unwrap().give(Stack {
-        item: ore.0,
-        count: 40,
-    });
+    g.chest_at(at(3))
+        .unwrap()
+        .write()
+        .unwrap()
+        .give(ChestStack {
+            item: ore.0,
+            count: 40,
+        });
     g.tank_at(at(4))
         .unwrap()
         .write()

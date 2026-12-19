@@ -1,24 +1,88 @@
-//! 方块表的装配：地形、机器、库网、窑炉与资源包模型，按固定顺序登记。
+//! 方块表与物品/配方表的按包装配：默认特性下保持原有顺序，关闭特性时只装底座沙盒。
 
-use mw_machine::register_machine_blocks;
+use crate::pack::GameplayPack;
+use mw_items::{Catalog, DataError, ItemRegistry, RecipeRegistry};
 use mw_scene::voxel::models::Models;
-use mw_vault::{register_vault_blocks, vault_ores};
 use mw_world::{BlockRegistry, Registry};
 use mw_worldgen::Palette;
 
-/// 返回方块表、带稀有矿的调色板，以及地形方块的结束编号。
-pub(crate) fn build(models: &Models) -> Result<(Registry, Palette, u32), String> {
+/// 按当前编译特性装配物品与配方表。桌面端、工场与界面应共用此入口。
+pub fn default_items() -> Result<(ItemRegistry, RecipeRegistry), DataError> {
+    build_catalog(cfg!(feature = "factory"), cfg!(feature = "vault"), &[])
+}
+
+/// 按运行期开关和额外玩法包装配物品与配方表。
+pub(crate) fn build_catalog(
+    enable_factory: bool,
+    enable_vault: bool,
+    packs: &[Box<dyn GameplayPack>],
+) -> Result<(ItemRegistry, RecipeRegistry), DataError> {
+    let mut catalog = Catalog::default();
+    mw_sandbox::append_items(&mut catalog)?;
+    #[cfg(feature = "factory")]
+    if enable_factory {
+        mw_content::append_region_items(&mut catalog)?;
+        mw_machine::append_items(&mut catalog)?;
+    }
+    #[cfg(not(feature = "factory"))]
+    let _ = enable_factory;
+    #[cfg(feature = "vault")]
+    if enable_vault {
+        mw_vault::append_items(&mut catalog)?;
+    }
+    #[cfg(not(feature = "vault"))]
+    let _ = enable_vault;
+    for pack in packs {
+        pack.register_items(&mut catalog)?;
+    }
+    catalog.build()
+}
+
+/// 返回方块表、按需带稀有矿的调色板，以及地形方块的结束编号。
+pub(crate) fn build_with(
+    models: &Models,
+    enable_factory: bool,
+    enable_vault: bool,
+    packs: &[Box<dyn GameplayPack>],
+) -> Result<(Registry, Palette, u32), String> {
     let mut registry = Registry::new();
     let palette = Palette::register(&mut registry)?;
     let terrain_end = registry.len() as u32;
-    register_machine_blocks(&mut registry)?;
-    register_vault_blocks(&mut registry)?;
-    for name in mw_mod_structure::KILN_BLOCKS {
-        registry.register(mw_world::BlockDef::solid(name, 0))?;
+    #[cfg_attr(not(feature = "factory"), allow(unused_mut))]
+    let mut registered_factory = false;
+    #[cfg(feature = "factory")]
+    if enable_factory {
+        mw_machine::register_machine_blocks(&mut registry)?;
+        registered_factory = true;
+    }
+    #[cfg(not(feature = "factory"))]
+    let _ = enable_factory;
+    if !registered_factory {
+        mw_sandbox::blocks::register_basic_blocks(&mut registry)?;
+    }
+    #[cfg(feature = "vault")]
+    if enable_vault {
+        mw_vault::register_vault_blocks(&mut registry)?;
+    }
+    #[cfg(not(feature = "vault"))]
+    let _ = enable_vault;
+    #[cfg(feature = "factory")]
+    if enable_factory {
+        for name in mw_mod_structure::KILN_BLOCKS {
+            registry.register(mw_world::BlockDef::solid(name, 0))?;
+        }
+    }
+    for pack in packs {
+        pack.register_blocks(&mut registry)?;
     }
     for name in crate::models::apply(&mut registry, models)? {
         eprintln!("资源包有模型但方块表没有：{name}");
     }
-    let palette = palette.with_rare_ores(vault_ores(&registry)?);
+    #[cfg(feature = "vault")]
+    let palette = if enable_vault {
+        palette.with_rare_ores(mw_vault::vault_ores(&registry)?)
+    } else {
+        palette
+    };
     Ok((registry, palette, terrain_end))
 }

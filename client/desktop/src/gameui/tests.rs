@@ -47,12 +47,24 @@ fn e_and_u_open_inventory_and_recipes_without_pausing() {
     frame(&mut ui, vec![key(Key::E)]);
     assert!(!ui.open());
     frame(&mut ui, vec![key(Key::U)]);
-    assert!(ui.open(), "配方查询打开");
-    let actions = ui.take_actions();
-    assert_eq!(
-        actions.iter().filter(|a| **a == UiAction::Opened).count(),
-        2
-    );
+    #[cfg(feature = "factory")]
+    {
+        assert!(ui.open(), "配方查询打开");
+        let actions = ui.take_actions();
+        assert_eq!(
+            actions.iter().filter(|a| **a == UiAction::Opened).count(),
+            2
+        );
+    }
+    #[cfg(not(feature = "factory"))]
+    {
+        assert!(!ui.open(), "未启用工厂包时不打开配方查询");
+        let actions = ui.take_actions();
+        assert_eq!(
+            actions.iter().filter(|a| **a == UiAction::Opened).count(),
+            1
+        );
+    }
 }
 
 #[test]

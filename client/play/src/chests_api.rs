@@ -1,0 +1,22 @@
+//! 底座箱子接口：无论是否启用工厂或库网玩法包，普通箱子均可读写并持久保存。
+
+use crate::base_state::CHESTS_ID;
+use crate::chests::{Chests, SharedChest};
+use crate::game::VoxelGame;
+use mw_world::BlockPos;
+
+impl VoxelGame {
+    /// 只读访问底座箱子表。
+    pub fn chests(&self) -> &Chests {
+        &self.simulation.state().base.chests
+    }
+
+    /// 取得指定位置箱子的共享句柄；方块不是箱子或箱子模块停用时返回 `None`。
+    pub fn chest_at(&mut self, pos: BlockPos) -> Option<SharedChest> {
+        self.simulation
+            .edit(CHESTS_ID)?
+            .base
+            .chests
+            .chest_at(self.streamer.world(), pos)
+    }
+}

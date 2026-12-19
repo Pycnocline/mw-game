@@ -19,6 +19,7 @@ pub mod look_card;
 pub mod machine;
 mod machine_ctx;
 pub mod menu;
+pub mod pack_ui;
 pub mod pad_binds_page;
 pub mod recipe_card;
 mod recipe_tree_view;
@@ -32,6 +33,7 @@ pub mod theme;
 pub mod tips;
 pub mod title;
 pub mod ui;
+mod ui_scope;
 pub mod vault_screen;
 pub mod widgets;
 
@@ -45,6 +47,7 @@ pub use keybinds::pad_adapter::{InputPromptMode, PadAdapter, PadFrame, PadState}
 pub use keybinds::{function_hint, key_label, Action, KeyBinds};
 pub use label_screen::{TagChoice, TagPalette};
 pub use look_card::LookCard;
+pub use pack_ui::UiScope;
 pub use scale::{content_min, effective_scale};
 pub use settings::Settings;
 pub use title::{Title, TitleAction, WorldEntry, WorldHealthBadge};

@@ -2,8 +2,10 @@
 //! The pattern depends only on the cell and the stage, so it never flickers.
 
 use super::Cube;
-use crate::world::Cell;
 use mw_player::crack_stage;
+
+/// 三维方块格坐标。
+pub type Cell = [i32; 3];
 
 const DARK: u32 = 0x0b0f13;
 

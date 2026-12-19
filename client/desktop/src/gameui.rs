@@ -58,13 +58,20 @@ pub(crate) fn start_scale(setting: f32) -> f32 {
 impl GameUi {
     pub fn new(settings: Settings) -> Result<Self, String> {
         let (items, recipes) = mw_play::default_items().map_err(|e| e.to_string())?;
+        let mut ui = Ui::new((0., 0.), settings.clone());
+        #[cfg(feature = "factory")]
+        {
+            ui.enable_recipes();
+            ui.register_creative_tab(2, "ui.creative.tab.device", mw_items::Category::Device);
+            ui.allow_all_stations();
+        }
         Ok(Self {
             other: survival::creative_kit(&items),
             items,
             recipes,
             translator: Translator::new(start_scale(settings.gui_scale)),
             scale: start_scale(settings.gui_scale),
-            ui: Ui::new((0., 0.), settings),
+            ui,
             player: PlayerInv::new(),
             mode: Mode::Survival,
             active: true,
@@ -148,9 +155,14 @@ impl GameUi {
         self.ui.set_creative(self.mode == Mode::Creative);
         let typing = self.typing();
         let binds = &self.ui.settings.keys;
+        let recipe_key = if self.ui.recipes_enabled() {
+            binds.key(mw_ui::Action::Recipes)
+        } else {
+            ""
+        };
         self.translator.keys = mw_uipaint::KeyMap::from_names(
             binds.key(mw_ui::Action::Inventory),
-            binds.key(mw_ui::Action::Recipes),
+            recipe_key,
             binds.key(mw_ui::Action::SwapHands),
         );
         let hud_only = !self.ui.wants_pointer();

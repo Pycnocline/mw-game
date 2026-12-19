@@ -1,3 +1,4 @@
+#![cfg(feature = "vault")]
 use mw_items::PlayerInv;
 use mw_play::default_items;
 use mw_play::{disk_stack, stack_disk, Mode, Survival, VoxelGame};

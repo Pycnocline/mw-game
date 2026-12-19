@@ -1,6 +1,6 @@
 //! 游戏会话对外的库网终端入口：界面按终端位置查看、存入、取出。
 //!
-//! 物品名取自游戏自己的物品表，调用方不用同时借用两个部分。
+//! 物品名取自底座自己的物品表，调用方不用同时借用两个部分。
 
 use crate::game::VoxelGame;
 use mw_vault::media::Medium;
@@ -9,14 +9,13 @@ use mw_vault::Key;
 use mw_world::BlockPos;
 
 impl VoxelGame {
-    /// 终端上看到的条目。终端不在线时为 `None`。
+    /// 终端上看到的条目。终端不在线或库网未启用时为 `None`。
     pub fn vault_entries(&mut self, term: BlockPos, view: &Terminal) -> Option<Vec<Entry>> {
         let p = self.simulation.edit(mw_mod_vault::VAULT_ID)?;
-        p.vault.entries(term, view, p.industry.items())
+        p.vault.as_mut()?.entries(term, view, &p.base.items)
     }
 
-    /// 存入终端所在的网络，返回存入量，装不下的留在手上。
-    /// 库网模块停用或终端不在线时为 `None`。
+    /// 存入终端所在的网络，返回存入量，装不下的留在手上。库网未启用时返回 `None`。
     pub fn vault_put(
         &mut self,
         term: BlockPos,
@@ -27,11 +26,11 @@ impl VoxelGame {
         self.simulation
             .edit(mw_mod_vault::VAULT_ID)?
             .vault
+            .as_mut()?
             .put(term, medium, key, n)
     }
 
-    /// 从网络取出至多 `n`，不超过 `limit`。
-    /// 库网模块停用或终端不在线时为 `None`。
+    /// 从网络取出至多 `n`，不超过 `limit`。库网未启用时返回 `None`。
     pub fn vault_take(
         &mut self,
         term: BlockPos,
@@ -43,6 +42,7 @@ impl VoxelGame {
         self.simulation
             .edit(mw_mod_vault::VAULT_ID)?
             .vault
+            .as_mut()?
             .take(term, medium, key, n, limit)
     }
 }

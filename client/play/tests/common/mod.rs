@@ -1,9 +1,13 @@
 //! 抽水机测试共用：找一个出生点脚下是指定流体田的种子，摆好发电机、线缆和抽水机。
+#[cfg(feature = "factory")]
 use mw_fluidfield::FieldMap;
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::BlockPos;
+#[cfg(feature = "factory")]
+use mw_world::BlockRegistry;
+#[cfg(feature = "factory")]
 use mw_worldgen::LatticeFields;
 
 pub fn cfg() -> StreamConfig {
@@ -33,6 +37,7 @@ pub fn pump_pos(g: &VoxelGame) -> BlockPos {
 }
 
 /// 找一局：抽水机位置下面的田的流体满足 `want`，并且三格内不跨田。
+#[cfg(feature = "factory")]
 pub fn game_where(want: impl Fn(Option<&str>) -> bool) -> (VoxelGame, i64) {
     for seed in 1..400 {
         let Ok(mut g) = VoxelGame::new(seed, cfg()) else {
@@ -56,6 +61,7 @@ pub fn game_where(want: impl Fn(Option<&str>) -> bool) -> (VoxelGame, i64) {
 }
 
 /// 摆好发电机（脚边）、线缆和抽水机，点燃发电机，返回抽水机位置。
+#[cfg(feature = "factory")]
 pub fn place_pump(g: &mut VoxelGame) -> BlockPos {
     let pump_at = pump_pos(g);
     let at = |dx: i32| BlockPos::new(pump_at.x + dx, pump_at.y - 1, pump_at.z);
@@ -74,6 +80,7 @@ pub fn place_pump(g: &mut VoxelGame) -> BlockPos {
     pump_at
 }
 
+#[cfg(feature = "factory")]
 pub fn water_in_tank(g: &mut VoxelGame, pump: BlockPos) -> u32 {
     g.industry()
         .unwrap()

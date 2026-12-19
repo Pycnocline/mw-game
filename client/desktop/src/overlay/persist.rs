@@ -9,8 +9,12 @@ fn file(world: Option<&Path>) -> Option<PathBuf> {
 
 pub fn save(world: Option<&Path>, points: &Waypoints) {
     if let Some(f) = file(world) {
+        #[cfg_attr(not(feature = "claims"), allow(unused_mut))]
         let mut points = points.clone();
-        points.home = None;
+        #[cfg(feature = "claims")]
+        {
+            points.home = None;
+        }
         if let Err(e) = std::fs::write(&f, points.to_text()) {
             eprintln!("路标写不进 {}：{e}", f.display());
         }

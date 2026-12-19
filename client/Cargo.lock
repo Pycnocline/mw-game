@@ -1302,6 +1302,7 @@ name = "mw-play"
 version = "0.2.0"
 dependencies = [
  "glam",
+ "mw-content",
  "mw-diet",
  "mw-fluidfield",
  "mw-items",
@@ -1319,6 +1320,7 @@ dependencies = [
  "mw-player",
  "mw-power",
  "mw-runtime",
+ "mw-sandbox",
  "mw-save",
  "mw-scene",
  "mw-stream",

@@ -1,3 +1,4 @@
+#![cfg(feature = "factory")]
 //! 储罐和仓库：共享存储、连柱视图、拆掉时不丢，以及随存档保存。
 
 use mw_machine::register_machine_blocks;

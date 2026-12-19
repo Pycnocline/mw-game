@@ -167,13 +167,7 @@ mod tests {
             .racks()
             .insert(base, 0, disk_for("vault_disk_1").unwrap())
             .unwrap();
-        let key = g
-            .industry()
-            .unwrap()
-            .items()
-            .id("vault_resonite_dust")
-            .unwrap()
-            .0;
+        let key = g.items().id("vault_resonite_dust").unwrap().0;
         assert_eq!(g.vault_put_item(term, key, 200), 200);
 
         vui.open_terminal(&mut g, term);

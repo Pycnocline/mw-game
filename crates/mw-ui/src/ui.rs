@@ -11,6 +11,7 @@ use crate::inventory_screen::InventoryScreen;
 use crate::label_screen::{LabelScreen, TagChoice, TagPalette};
 use crate::machine::{MachineModel, MachineScreen};
 use crate::menu::Menu;
+use crate::pack_ui::UiScope;
 use crate::recipe_view::RecipeScreen;
 use crate::settings::Settings;
 use crate::vault_screen::{VaultRow, VaultScreen};
@@ -43,6 +44,7 @@ pub struct Ui {
     creative: bool,
     /// 准星信息卡；只在没有打开界面时画。
     look: Option<crate::look_card::LookCard>,
+    pub(crate) scope: UiScope,
 }
 
 impl Ui {
@@ -58,6 +60,7 @@ impl Ui {
             size,
             creative: false,
             look: None,
+            scope: UiScope::default(),
         }
     }
 
@@ -122,7 +125,11 @@ impl Ui {
     }
 
     pub fn open_creative(&mut self, reg: &ItemRegistry) {
-        self.screen = Screen::Creative(Box::new(CreativeScreen::new(self.size, reg)));
+        self.screen = Screen::Creative(Box::new(CreativeScreen::with_tabs(
+            self.size,
+            reg,
+            &self.scope.creative_tabs,
+        )));
     }
 
     pub fn open_inventory(&mut self, workbench: bool) {
@@ -176,7 +183,14 @@ impl Ui {
                 Some(m) => s.event(ev, data, player, m),
                 None => vec![UiAction::Closed],
             },
-            Screen::Recipes(s) => s.event(ev, data),
+            Screen::Recipes(s) => {
+                let scoped = self.scope.scoped_recipes(data.recipes);
+                let scoped_data = Data {
+                    items: data.items,
+                    recipes: &scoped,
+                };
+                s.event(ev, &scoped_data)
+            }
             Screen::Label(s) => s.event(ev),
             Screen::Vault(s) => s.event(ev),
             Screen::Menu(s) => s.event(ev),
@@ -202,10 +216,14 @@ impl Ui {
             UiEvent::Scroll(d) => player.scroll(d),
             UiEvent::Key(Key::Inventory) if self.creative => self.open_creative(data.items),
             UiEvent::Key(Key::Inventory) => self.open_inventory(false),
-            UiEvent::Key(Key::Recipes) => self.open_recipes(data),
+            UiEvent::Key(Key::Recipes) if self.scope.recipe_panel => self.open_recipes(data),
             UiEvent::Key(Key::SwapHands) => player.swap_hands(),
             UiEvent::Key(Key::Escape) => {
-                self.screen = Screen::Menu(Box::new(Menu::new(self.size, self.settings.clone())));
+                self.screen = Screen::Menu(Box::new(Menu::with_recipes(
+                    self.size,
+                    self.settings.clone(),
+                    self.scope.recipe_panel,
+                )));
             }
             _ => return vec![],
         }
@@ -250,7 +268,14 @@ impl Ui {
                     s.draw(data, player, m, out)
                 }
             }
-            Screen::Recipes(s) => s.draw(data, &player.inv, out),
+            Screen::Recipes(s) => {
+                let scoped = self.scope.scoped_recipes(data.recipes);
+                let scoped_data = Data {
+                    items: data.items,
+                    recipes: &scoped,
+                };
+                s.draw(&scoped_data, &player.inv, out)
+            }
             Screen::Label(s) => s.draw(out),
             Screen::Vault(s) => s.draw(out),
             Screen::Menu(s) => s.draw(out),

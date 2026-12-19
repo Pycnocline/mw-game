@@ -1,7 +1,7 @@
 //! 创造模式的破坏规则：左键瞬间破坏，不掉落、不消耗；手持武器不破坏。
 
+use crate::dropped::Dropped;
 use crate::survival::{Mode, Survival};
-use mw_machine::Dropped;
 use mw_player::FrameInput;
 
 /// 物品标识里带 `sword` 的算剑类武器：拿着它左键不是破坏方块。

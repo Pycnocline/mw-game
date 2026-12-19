@@ -1,3 +1,4 @@
+#![cfg(feature = "vault")]
 use mw_play::{disk_for, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
@@ -49,7 +50,7 @@ fn disks_and_layout_survive_closing_and_reopening() {
         }
         run(&mut g, 5);
         assert!(g.vault().unwrap().verdict(term).is_some_and(|v| v.online()));
-        let item = g.industry().unwrap().items().id("vault_disk_1").unwrap().0;
+        let item = g.items().id("vault_disk_1").unwrap().0;
         let mut disk = disk_for("vault_disk_2").unwrap();
         disk.insert(item, 321);
         g.vault().unwrap().racks().insert(rack, 3, disk).unwrap();
@@ -94,7 +95,7 @@ fn a_terminal_stores_and_takes_through_the_racks() {
     }
     run(&mut g, 5);
     let (rack, term) = (at(0), at(2));
-    let item = g.industry().unwrap().items().id("vault_disk_1").unwrap().0;
+    let item = g.items().id("vault_disk_1").unwrap().0;
     let view = Terminal::default();
     assert!(
         matches!(g.vault_put(term, Medium::Item, item, 5), Some(Err(_))),

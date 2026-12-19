@@ -6,11 +6,13 @@ mod probe;
 mod sfx;
 mod storage;
 mod survival;
+#[cfg(feature = "factory")]
 mod tag_palette;
 mod voxel_app;
 mod voxel_pack;
 mod voxel_shot;
 mod voxel_ui;
+#[cfg(feature = "vault")]
 mod voxel_vault;
 mod voxel_view;
 

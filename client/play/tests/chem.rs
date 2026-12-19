@@ -1,3 +1,4 @@
+#![cfg(feature = "factory")]
 //! 抽水机放进世界，接上发电机后自己出水：只有脚下是水田才出，出多少由田的规则定。
 mod common;
 use common::{game_where, place_pump, run, water_in_tank};

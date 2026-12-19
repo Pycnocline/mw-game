@@ -23,12 +23,21 @@ impl Workshop {
     pub fn new(blocks: &dyn BlockRegistry) -> Result<Self, String> {
         let (items, recipes): (ItemRegistry, RecipeRegistry) =
             default_items().map_err(|e| format!("物品表：{e:?}"))?;
-        let content = Content::load(&items, &recipes, blocks).map_err(|e| e.0)?;
+        Self::with_catalog(blocks, items, &recipes)
+    }
+
+    /// 用调用方装配好的物品与配方表建立工场，避免强行拉入未启用的扩展表。
+    pub fn with_catalog(
+        blocks: &dyn BlockRegistry,
+        items: ItemRegistry,
+        recipes: &RecipeRegistry,
+    ) -> Result<Self, String> {
+        let content = Content::load(&items, recipes, blocks).map_err(|e| e.0)?;
         let mut factory = Factory::new(Plant::new(
             Grid::new(GridSpec::default()),
             Box::new(GreedyAllocator),
         ));
-        let chem = Content::load_chem(&items, &recipes, blocks).map_err(|e| e.0)?;
+        let chem = Content::load_chem(&items, recipes, blocks).map_err(|e| e.0)?;
         content.install(&mut factory);
         chem.install(&mut factory);
         Ok(Self {

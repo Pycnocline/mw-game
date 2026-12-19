@@ -1,10 +1,87 @@
-//! 箱子窗口：右键箱子打开，帧里借出箱子存储，帧末把变化写回。
+//! 箱子窗口：直接把底座的 `mw_play::Chest` 适配为 `mw_ui::machine::MachineModel`，
+//! 不依赖 `mw-machine-ui` 或工厂玩法包。
 
 use super::{title, VoxelUi};
-use mw_machine_ui::chest::ChestAdapter;
-use mw_play::{FrameOutput, VoxelGame};
+use mw_items::{Inventory, ItemId, ItemStack};
+use mw_play::{Chest, ChestStack, FrameOutput, VoxelGame};
+use mw_ui::machine::{MachineModel, MachineSpec, SlotRole, SlotSpec};
 use mw_ui::UiAction;
 use mw_world::BlockPos;
+
+const CHEST_COLS: usize = 9;
+
+fn layout(title: &str, slots: usize) -> MachineSpec {
+    let rows = slots.div_ceil(CHEST_COLS);
+    MachineSpec {
+        title: title.to_string(),
+        height: rows as f32 * 39.0,
+        slots: (0..slots)
+            .map(|i| SlotSpec {
+                x: (i % CHEST_COLS) as f32 * 39.0,
+                y: (i / CHEST_COLS) as f32 * 39.0,
+                role: SlotRole::Input,
+            })
+            .collect(),
+        gauges: Vec::new(),
+    }
+}
+
+struct ChestAdapter<'a> {
+    chest: &'a mut Chest,
+    spec: MachineSpec,
+    slots: Inventory,
+}
+
+impl<'a> ChestAdapter<'a> {
+    fn new(chest: &'a mut Chest, title: &str) -> Self {
+        let n = chest.slots().len();
+        let mut slots = Inventory::new(n);
+        for (i, s) in chest.slots().iter().enumerate() {
+            slots.set(i, s.map(|s| ItemStack::new(ItemId(s.item), s.count)));
+        }
+        Self {
+            chest,
+            spec: layout(title, n),
+            slots,
+        }
+    }
+
+    fn finish(self) -> Vec<ItemStack> {
+        let mut refund = Vec::new();
+        for i in 0..self.slots.len() {
+            let stack = self.slots.get(i).map(|s| ChestStack {
+                item: s.item.0,
+                count: s.count,
+            });
+            if let Some(left) = self.chest.set_slot(i, stack) {
+                refund.push(ItemStack::new(ItemId(left.item), left.count));
+            }
+        }
+        refund
+    }
+}
+
+impl MachineModel for ChestAdapter<'_> {
+    fn spec(&self) -> &MachineSpec {
+        &self.spec
+    }
+
+    fn inv(&self) -> &Inventory {
+        &self.slots
+    }
+
+    fn inv_mut(&mut self) -> &mut Inventory {
+        &mut self.slots
+    }
+
+    fn gauge(&self, _index: usize) -> (u64, u64) {
+        (0, 1)
+    }
+
+    fn sortable(&self) -> bool {
+        true
+    }
+}
 
 impl VoxelUi {
     /// 本帧右键了箱子就开箱子窗口，右键了工作台就开三乘三合成窗口。

@@ -18,17 +18,21 @@ pub struct Industry {
 
 impl Industry {
     pub fn new(blocks: &dyn BlockRegistry) -> Result<Self, String> {
-        let mut shop = Workshop::new(blocks)?;
+        Ok(Self::from_workshop(Workshop::new(blocks)?))
+    }
+
+    /// 从调用方构造好的 [`Workshop`] 建立工业运行态。
+    pub(crate) fn from_workshop(mut shop: Workshop) -> Self {
         let count = shop.items().len();
         let pipes = Pipes::new(&mut shop.factory, count);
         let fluid_pipes = FluidPipes::new(&mut shop.factory);
-        Ok(Self {
+        Self {
             shop,
             carry: 0.,
             wells: None,
             pipes,
             fluid_pipes,
-        })
+        }
     }
 
     pub fn with_wells(mut self, seed: i64) -> Self {

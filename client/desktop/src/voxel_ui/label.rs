@@ -16,8 +16,7 @@ impl VoxelUi {
         };
         let look = game
             .conduits()
-            .looks()
-            .get(tag)
+            .and_then(|c| c.looks().get(tag))
             .cloned()
             .unwrap_or_default();
         let choice = TagChoice {
@@ -42,9 +41,10 @@ impl VoxelUi {
             color: c.color,
         };
         match game.label(c.tag, look, &LabelerAction::Network(pos)) {
-            Ok(0) => format!("标签 {} 没有改动", c.tag),
-            Ok(n) => format!("已给 {n} 段管线打上标签 {}", c.tag),
-            Err(e) => format!("标签未保存：{e:?}"),
+            Some(Ok(0)) => format!("标签 {} 没有改动", c.tag),
+            Some(Ok(n)) => format!("已给 {n} 段管线打上标签 {}", c.tag),
+            Some(Err(e)) => format!("标签未保存：{e:?}"),
+            None => "工厂玩法包未启用".to_string(),
         }
     }
 }

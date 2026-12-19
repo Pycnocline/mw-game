@@ -1,16 +1,17 @@
-//! 桌面打开或设置家时只装入领地域，保留其他模块的调度与命令回执。这里不推进游戏时间。
+//! 桌面打开或设置家：启用 `claims` 特性时走领地域，关闭时直接读写 `waypoints.txt`。
 use mw_map::Waypoints;
-use mw_mod_claims::{sync_local_home, ClaimsModule, CLAIMS_ID};
-use mw_runtime::{ModuleSet, WorldConfig};
-use mw_save::DirStore;
-use mw_world::{BlockPos, Registry};
 use std::path::Path;
 
+#[cfg(feature = "claims")]
 fn update(
     path: &Path,
     legacy: &str,
-    requested: Option<BlockPos>,
+    requested: Option<mw_world::BlockPos>,
 ) -> Result<Option<[i32; 3]>, String> {
+    use mw_mod_claims::{sync_local_home, ClaimsModule, CLAIMS_ID};
+    use mw_runtime::{ModuleSet, WorldConfig};
+    use mw_save::DirStore;
+    use mw_world::Registry;
     let mut store = DirStore::open(path, &Registry::new()).map_err(|e| e.to_string())?;
     let mut claims = ModuleSet::new()
         .add(ClaimsModule)
@@ -41,24 +42,36 @@ pub(super) fn load(path: Option<&Path>) -> Result<Waypoints, String> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
         Err(e) => return Err(e.to_string()),
     };
+    #[cfg_attr(not(feature = "claims"), allow(unused_mut))]
     let mut points = Waypoints::from_text(&text);
-    points.home = update(path, &text, None)?;
+    #[cfg(feature = "claims")]
+    {
+        points.home = update(path, &text, None)?;
+    }
     Ok(points)
 }
 
 pub(super) fn set(path: Option<&Path>, [x, y, z]: [i32; 3]) -> Result<(), String> {
+    #[cfg(feature = "claims")]
     if let Some(path) = path {
-        update(path, "", Some(BlockPos::new(x, y, z)))?;
+        update(path, "", Some(mw_world::BlockPos::new(x, y, z)))?;
+    }
+    #[cfg(not(feature = "claims"))]
+    if let Some(path) = path {
+        let mut points = load(Some(path))?;
+        points.home = Some([x, y, z]);
+        std::fs::write(path.join("waypoints.txt"), points.to_text()).map_err(|e| e.to_string())?;
     }
     Ok(())
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "claims"))]
 mod tests {
     use super::*;
-    use mw_mod_claims::ClaimsSnapshot;
-    use mw_runtime::RawCmd;
-    use mw_save::WorldMeta;
+    use mw_mod_claims::{ClaimsModule, ClaimsSnapshot, CLAIMS_ID};
+    use mw_runtime::{ModuleSet, RawCmd, WorldConfig};
+    use mw_save::{DirStore, WorldMeta};
+    use mw_world::{BlockPos, Registry};
 
     #[test]
     fn desktop_shares_claims_with_headless_without_replaying_time_or_erasing_receipts() {

@@ -211,15 +211,18 @@ fn storage_disk_and_chest_survive_legacy_domain_import() {
         place(&mut g, at(dx), key);
     }
     g.frame(&Default::default(), 0.);
-    let ore = g.industry().unwrap().items().id("copper_ore").unwrap().0;
+    let ore = g.items().id("copper_ore").unwrap().0;
     let mut disk = disk_for("vault_disk_2").unwrap();
     disk.insert(ore, 321);
     g.vault().unwrap().racks().insert(at(0), 3, disk).unwrap();
-    use mw_logistics::{store::ItemStore, Stack};
-    g.chest_at(at(3)).unwrap().write().unwrap().give(Stack {
-        item: ore,
-        count: 40,
-    });
+    g.chest_at(at(3))
+        .unwrap()
+        .write()
+        .unwrap()
+        .give(mw_play::ChestStack {
+            item: ore,
+            count: 40,
+        });
     g.save().unwrap();
     drop(g);
     std::fs::remove_file(save.0.join("state.runtime_local.mws")).unwrap();

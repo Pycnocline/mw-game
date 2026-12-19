@@ -1,7 +1,9 @@
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockId, BlockPos, BlockRegistry};
+#[cfg(feature = "factory")]
+use mw_world::BlockRegistry;
+use mw_world::{BlockId, BlockPos};
 use std::path::PathBuf;
 
 fn cfg() -> StreamConfig {
@@ -66,10 +68,11 @@ fn without_a_save_directory_nothing_is_written() {
     assert!(g.save().is_ok());
 }
 
+#[cfg(feature = "factory")]
 #[test]
 fn machine_stock_and_generator_fuel_survive_closing_and_reopening() {
     let d = dir("machines");
-    let item = |g: &mut VoxelGame, key: &str| g.industry().unwrap().items().id(key).expect(key).0;
+    let item = |g: &mut VoxelGame, key: &str| g.items().id(key).expect(key).0;
     let (press, gen, stone) = {
         let mut g = VoxelGame::open(Some(d.clone()), 2026, cfg()).unwrap();
         run(&mut g, 300);

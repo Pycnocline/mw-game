@@ -1,15 +1,28 @@
-//! 世界命令和只读诊断，同步借用入口继续服务本机界面。
+//! 世界命令和只读诊断。底座快照始终可用，工厂快照与命令随 `factory` 特性提供。
+
+use crate::base_state::BaseSnapshot;
 use crate::game::VoxelGame;
-use crate::production::Production;
+use mw_runtime::{CommandError, Receipt};
+
+#[cfg(feature = "factory")]
+use crate::production::PlayState;
+#[cfg(feature = "factory")]
 use mw_mod_fluidfield::FluidFieldSnapshot;
+#[cfg(feature = "factory")]
 use mw_mod_machine::MACHINE_ID;
+#[cfg(feature = "factory")]
 use mw_mod_power::BLOCK_POWER_ID;
+#[cfg(feature = "factory")]
 use mw_mod_structure::StructureSnapshot;
+#[cfg(feature = "factory")]
 use mw_runtime::sites::parse;
-use mw_runtime::{CommandError, RawCmd, Receipt};
+#[cfg(feature = "factory")]
+use mw_runtime::RawCmd;
+#[cfg(feature = "factory")]
 use mw_world::BlockPos;
 
 /// 桌面工场的同刻快照，来自正在推进的设备和库存。
+#[cfg(feature = "factory")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProductionSnapshot {
     pub now_ms: u64,
@@ -27,14 +40,42 @@ pub struct ProductionSnapshot {
     pub loose_items: u64,
 }
 
-impl Production {
+#[cfg(feature = "factory")]
+impl PlayState {
     pub fn snapshot(&self, now_ms: u64) -> ProductionSnapshot {
-        let factory = &self.industry.shop.factory;
+        let loose_items = self
+            .base
+            .loose
+            .all()
+            .iter()
+            .map(|d| u64::from(d.count))
+            .sum();
+        #[cfg(feature = "vault")]
+        let network_devices = self.vault.as_ref().map_or(0, |v| v.site().verdicts().len());
+        #[cfg(not(feature = "vault"))]
+        let network_devices = 0;
+        let Some(f) = self.factory.as_ref() else {
+            return ProductionSnapshot {
+                now_ms,
+                machines: 0,
+                furnaces: Vec::new(),
+                racks: Vec::new(),
+                power_terminals: 0,
+                fuel: 0,
+                stored: 0,
+                structures: StructureSnapshot::default(),
+                items_in_transit: 0,
+                fluid_in_transit: 0,
+                network_devices,
+                fields: FluidFieldSnapshot::default(),
+                loose_items,
+            };
+        };
+        let factory = &f.industry.shop.factory;
         let power = &factory.power;
         let plant = &factory.plant;
         let terminals = power.positions();
-        let mut fuel = 0u64;
-        let mut stored = 0u64;
+        let (mut fuel, mut stored) = (0u64, 0u64);
         for &at in &terminals {
             if let Some(g) = power.generator_view(plant.grid(), plant.flows(), at) {
                 fuel = fuel.saturating_add(g.fuel);
@@ -43,7 +84,7 @@ impl Production {
                 stored = stored.saturating_add(b.stored);
             }
         }
-        let (furnaces, racks) = self.thermal.snapshot();
+        let (furnaces, racks) = f.thermal.snapshot();
         ProductionSnapshot {
             furnaces,
             racks,
@@ -52,25 +93,26 @@ impl Production {
             stored,
             power_terminals: terminals.len(),
             machines: factory.machines.positions().len(),
-            structures: self.structures.snapshot(),
-            fields: self
+            structures: f.structures.snapshot(),
+            fields: f
                 .industry
                 .wells
                 .as_ref()
                 .map(|w| w.snapshot())
                 .unwrap_or_default(),
-            items_in_transit: self.industry.pipes().in_transit(),
-            fluid_in_transit: self.industry.fluid_pipes().in_transit(),
-            network_devices: self.vault.site().verdicts().len(),
-            loose_items: self.loose.all().iter().map(|d| u64::from(d.count)).sum(),
+            items_in_transit: f.industry.pipes().in_transit(),
+            fluid_in_transit: f.industry.fluid_pipes().in_transit(),
+            network_devices,
+            loose_items,
         }
     }
 
     pub fn apply_command(&mut self, cmd: &RawCmd, now: u64) -> Result<Vec<u8>, String> {
+        let f = self.factory.as_mut().ok_or("当前未启用工厂玩法包")?;
         let text = std::str::from_utf8(&cmd.payload).map_err(|_| "需要文本操作")?;
         let words: Vec<_> = text.split_ascii_whitespace().collect();
         if cmd.target == MACHINE_ID && words.first() != Some(&"insert") {
-            return self.thermal.command(now, &cmd.payload);
+            return f.thermal.command(now, &cmd.payload);
         }
         let [op, x, y, z, key, n] = words.as_slice() else {
             return Err("需要操作、坐标、物品名和数量".into());
@@ -82,10 +124,10 @@ impl Production {
             return Err("数量须为正".into());
         }
         let accepted = match (cmd.target.as_str(), *op) {
-            (BLOCK_POWER_ID, "fuel") => self.industry.add_fuel(pos, key, n),
+            (BLOCK_POWER_ID, "fuel") => f.industry.add_fuel(pos, key, n),
             (MACHINE_ID, "insert") => {
-                let id = self.industry.items().id(key).ok_or("未知物品")?;
-                self.industry
+                let id = f.industry.items().id(key).ok_or("未知物品")?;
+                f.industry
                     .with_machine(pos, |m| m.input.insert(id.0, n))
                     .ok_or("未知机器")?
             }
@@ -96,7 +138,16 @@ impl Production {
 }
 
 impl VoxelGame {
+    /// 底座只读摘要（无工厂依赖）。
+    pub fn base_snapshot(&self) -> BaseSnapshot {
+        self.simulation
+            .state()
+            .base
+            .snapshot(self.simulation.now_ms())
+    }
+
     /// 运行中各模块的只读状态。
+    #[cfg(feature = "factory")]
     pub fn production_snapshot(&self) -> ProductionSnapshot {
         self.simulation.snapshot()
     }
@@ -107,7 +158,7 @@ impl VoxelGame {
     }
 
     /// 本机受信宿主的回放入口。fuel 和 insert 的回执是实际接受量，小端 u32。
-    pub fn production_command(&mut self, cmd: RawCmd) -> Result<Receipt, CommandError> {
+    pub fn production_command(&mut self, cmd: mw_runtime::RawCmd) -> Result<Receipt, CommandError> {
         self.simulation.submit(cmd)
     }
 }

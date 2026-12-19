@@ -8,6 +8,24 @@ use mw_world::{BlockId, BlockRegistry};
 /// 地貌装饰由世界线程负责物品绑定，这里先不查。
 const OWNED_ELSEWHERE: [&str; 3] = ["base:panel", "gas_vent", "base:spring"];
 
+/// 区域与遗迹物品表随 `mw-content`（`factory` 特性）装入；纯沙盒不拉取该扩展包。
+#[cfg(not(feature = "factory"))]
+const REGION_OWNED: &[&str] = &[
+    "base:ruin_",
+    "base:regolith_",
+    "base:slag_rock",
+    "base:glassy_rock",
+    "base:vacuum_dust",
+    "base:clump_",
+    "base:reef_",
+    "base:realm_ground_",
+    "base:specialty_near_",
+    "base:specialty_far_",
+    "base:specialty_deep_",
+    "base:specialty_reef_",
+    "base:specialty_realm_",
+];
+
 #[test]
 fn every_breakable_block_drops_an_item() {
     let (_items, _) = default_items().unwrap();
@@ -31,6 +49,10 @@ fn every_breakable_block_drops_an_item() {
             continue;
         }
         if OWNED_ELSEWHERE.iter().any(|x| def.name.contains(x)) {
+            continue;
+        }
+        #[cfg(not(feature = "factory"))]
+        if REGION_OWNED.iter().any(|p| def.name.starts_with(p)) {
             continue;
         }
         if game.bindings().item_of(id).is_none() {

@@ -1,3 +1,4 @@
+#![cfg(feature = "factory")]
 use mw_machine::register_machine_blocks;
 use mw_play::Industry;
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, WorldEvent, AIR};

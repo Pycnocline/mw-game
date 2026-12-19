@@ -1,3 +1,4 @@
+#![cfg(feature = "factory")]
 use glam::Vec2;
 use mw_items::{ItemStack, PlayerInv};
 use mw_logistics::conduit::{block_name, Family};
@@ -66,7 +67,7 @@ fn labeler_right_click_on_a_conduit_asks_for_the_picker() {
         icon: None,
         color: None,
     };
-    g.label(1, look, &LabelerAction::Cell(at)).unwrap();
+    g.label(1, look, &LabelerAction::Cell(at)).unwrap().unwrap();
     let req = use_once(&mut g, &mut s).unwrap();
     assert_eq!((req.tag, req.existing), (1, true));
 }

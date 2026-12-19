@@ -93,10 +93,9 @@ fn disabling_logistics_module_degrades_gracefully() {
     assert!(g.tank_column(at).is_empty());
     assert!(!g.set_arrow(at, neighbor));
     assert!(!g.clear_arrow(at));
-    assert_eq!(
-        g.label(1, TagLook::default(), &LabelerAction::Cell(at)),
-        Ok(0)
-    );
+    assert!(g
+        .label(1, TagLook::default(), &LabelerAction::Cell(at))
+        .is_none());
 
     let mut inv = PlayerInv::new();
     let (items, _) = mw_play::default_items().unwrap();

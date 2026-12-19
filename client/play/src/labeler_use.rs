@@ -50,7 +50,9 @@ pub(crate) fn label_request(
 
 /// 最小的、既没标过格子也没登记外观的标签号。
 fn free_tag(game: &VoxelGame) -> u16 {
-    let conduits = game.conduits();
+    let Some(conduits) = game.conduits() else {
+        return 1;
+    };
     let used = |t: u16| {
         conduits.looks().get(t).is_some() || conduits.tags().entries().any(|(_, x)| x == t)
     };

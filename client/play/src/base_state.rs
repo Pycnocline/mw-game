@@ -1,0 +1,57 @@
+//! 底座运行态：只包含物品表、配方表、箱子与掉落物，不引用任何工厂或库网类型。
+
+use crate::chests::Chests;
+use crate::loose::Loose;
+use crate::saving::Saving;
+use mw_items::{ItemRegistry, RecipeRegistry};
+use mw_world::BlockRegistry;
+
+/// 底座箱子模块在本地调度中的标识。
+pub const CHESTS_ID: &str = "base:chests";
+
+/// 底座在无工厂、无库网场景下的只读摘要。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BaseSnapshot {
+    /// 当前模拟时钟（毫秒）。
+    pub now_ms: u64,
+    /// 已实例化的箱子数量。
+    pub chests: usize,
+    /// 世界地面上掉落物总件数。
+    pub loose_items: u64,
+}
+
+/// 可玩端底座拥有的唯一状态。
+pub(crate) struct BaseState {
+    pub items: ItemRegistry,
+    pub recipes: RecipeRegistry,
+    pub chests: Chests,
+    pub loose: Loose,
+}
+
+impl BaseState {
+    /// 用已装配好的物品与配方表初始化底座状态，有存档时恢复箱子和掉落物。
+    pub(crate) fn open(
+        registry: &dyn BlockRegistry,
+        items: ItemRegistry,
+        recipes: RecipeRegistry,
+        saving: Option<&Saving>,
+    ) -> Self {
+        let chests = crate::chests_save::open(registry, &items, saving);
+        let loose = Loose::open(saving);
+        Self {
+            items,
+            recipes,
+            chests,
+            loose,
+        }
+    }
+
+    /// 生成只读底座快照。
+    pub(crate) fn snapshot(&self, now_ms: u64) -> BaseSnapshot {
+        BaseSnapshot {
+            now_ms,
+            chests: self.chests.len(),
+            loose_items: self.loose.all().iter().map(|d| u64::from(d.count)).sum(),
+        }
+    }
+}

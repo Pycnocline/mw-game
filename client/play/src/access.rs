@@ -1,35 +1,25 @@
-//! 游戏局的只读入口和借出入口：界面、存档借用内部部件。
+//! 游戏局的只读入口和可选玩法包借出入口：模块未启用或已停用时返回 `None`。
 
 use crate::game::VoxelGame;
-use crate::industry::Industry;
 use crate::survival::Bindings;
-use crate::vault::VaultNet;
+use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_player::Player;
 use mw_stream::StreamStats;
-use mw_world::{BlockAccess, BlockId, BlockPos, Registry};
 
 impl VoxelGame {
-    /// 世界里一格的方块，区块未加载时为 `None`。
-    pub fn block(&self, p: BlockPos) -> Option<BlockId> {
-        self.streamer.world().block(p)
-    }
-
-    /// 改一格方块。玩家挖放之外的写入（机器、命令等）走这里，和玩家编辑一样会存档。
-    pub fn set_block(&mut self, p: BlockPos, id: BlockId) -> Option<BlockId> {
-        self.streamer.world_mut().set_block(p, id)
-    }
-
-    pub fn registry(&self) -> &Registry {
-        &self.registry
-    }
-
-    /// 停用指定接线模块；保留状态并使后续访问按降级路径处理。
-    pub fn disable_module(&mut self, id: &str) -> Result<(), String> {
-        self.simulation.disable(id)
-    }
-
+    /// 区块流统计信息。
     pub fn stats(&self) -> StreamStats {
         self.streamer.stats()
+    }
+
+    /// 底座持有的物品表。
+    pub fn items(&self) -> &ItemRegistry {
+        &self.simulation.state().base.items
+    }
+
+    /// 底座持有的配方表。
+    pub fn recipes(&self) -> &RecipeRegistry {
+        &self.simulation.state().base.recipes
     }
 
     /// 方块与物品的对应，界面生成创造背包时用。
@@ -37,20 +27,26 @@ impl VoxelGame {
         &self.bindings
     }
 
-    /// 世界里的机器。界面、存档借它读写机器库存；模块停用时返回 `None`。
-    pub fn industry(&mut self) -> Option<&mut Industry> {
-        self.simulation
-            .edit(mw_mod_machine::MACHINE_ID)
-            .map(|p| &mut p.industry)
+    /// 世界里的机器。工厂包未启用或已停用时返回 `None`。
+    #[cfg(feature = "factory")]
+    pub fn industry(&mut self) -> Option<&mut crate::industry::Industry> {
+        Some(
+            &mut self
+                .simulation
+                .edit(mw_mod_machine::MACHINE_ID)?
+                .factory
+                .as_mut()?
+                .industry,
+        )
     }
 
-    /// 世界里的库网。终端界面和盘架操作借它读写；模块停用时返回 `None`。
-    pub fn vault(&mut self) -> Option<&mut VaultNet> {
-        self.simulation
-            .edit(mw_mod_vault::VAULT_ID)
-            .map(|p| &mut p.vault)
+    /// 世界里的库网。库网包未启用或已停用时返回 `None`。
+    #[cfg(feature = "vault")]
+    pub fn vault(&mut self) -> Option<&mut crate::vault::VaultNet> {
+        self.simulation.edit(mw_mod_vault::VAULT_ID)?.vault.as_mut()
     }
 
+    /// 只读访问玩家状态。
     pub fn player(&self) -> &Player {
         &self.player
     }

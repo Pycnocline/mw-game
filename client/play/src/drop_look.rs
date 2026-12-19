@@ -13,14 +13,14 @@ impl VoxelGame {
     /// shifts the spin and bob of each drop by its own id so a pile does not
     /// move in lockstep.
     pub fn drop_instances(&self) -> Vec<DropInstance> {
-        let items = self.simulation.state().industry.items();
+        let items = &self.simulation.state().base.items;
         let blocks = self
             .block_tiles
             .get_or_init(|| self.tile_blocks().into_iter().collect());
         let world = self.streamer.world();
         self.loose_items()
-            .map(|d| {
-                let key = &items.get(mw_items::ItemId(d.item)).key;
+            .filter_map(|d| {
+                let key = &crate::dropped::item_def(items, d.item)?.key;
                 let block = format!("base:{key}");
                 let shape = match blocks.get(&block) {
                     Some(tiles) => DropShape::Cube { tiles: *tiles },
@@ -35,7 +35,7 @@ impl VoxelGame {
                     d.pos[2].floor() as i32,
                 );
                 let light = world.light(at);
-                DropInstance {
+                Some(DropInstance {
                     pos: d.pos,
                     yaw: spin(age),
                     lift: bob(age),
@@ -43,7 +43,7 @@ impl VoxelGame {
                     copies: copies_for(d.count),
                     block_light: light.block * 17,
                     sky_light: light.sky * 17,
-                }
+                })
             })
             .collect()
     }
@@ -57,15 +57,21 @@ impl VoxelGame {
     /// Drops `count` of the item with the given key (such as `stone`) at `pos`.
     /// False when the item table has no such key. For tools and demos.
     pub fn drop_by_key(&mut self, pos: [f32; 3], key: &str, count: u32) -> bool {
-        let items = self.simulation.state().industry.items();
-        let Some(id) = items.id(key) else {
+        let (id, max) = {
+            let items = &self.simulation.state().base.items;
+            let Some(id) = items.id(key) else {
+                return false;
+            };
+            (id, items.max_stack(id))
+        };
+        let Some(state) = self.simulation.edit(mw_mod_drops::DROPS_ID) else {
             return false;
         };
-        let max = items.max_stack(id);
-        let Some(p) = self.simulation.edit(mw_mod_drops::DROPS_ID) else {
-            return false;
-        };
-        p.loose.drops_mut().scatter(pos, id.0, count, max, 0.);
+        state
+            .base
+            .loose
+            .drops_mut()
+            .scatter(pos, id.0, count, max, 0.);
         true
     }
 }

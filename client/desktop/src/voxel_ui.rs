@@ -1,10 +1,12 @@
-//! 体素局里的物品界面：背包、快捷栏、机器窗口、暂停菜单，以及玩家物品的存取，窗口循环只通过这里的方法和界面打交道。
+//! 体素局里的物品界面：背包、快捷栏、箱子、暂停菜单，以及按特性装配的机器/标签/库网窗口。
 
 use crate::{gameui::GameUi, storage};
 
 mod chest;
+#[cfg(feature = "factory")]
 mod label;
-use mw_machine_ui::MachineAdapter;
+#[cfg(feature = "factory")]
+mod machine;
 use mw_play::{FrameOutput, VoxelGame};
 use mw_player::FrameInput;
 use mw_ui::UiAction;
@@ -16,19 +18,22 @@ pub struct VoxelUi {
     world: Option<PathBuf>,
     pub ui: GameUi,
     /// 正在显示的机器窗口对应的位置。
+    #[cfg(feature = "factory")]
     machine: Option<BlockPos>,
     /// 正在显示的箱子窗口对应的位置。
     chest: Option<BlockPos>,
     /// 正在显示的库网终端页对应的位置，和当前的查询条件。
+    #[cfg(feature = "vault")]
     pub(crate) terminal: Option<(BlockPos, mw_play::VaultFilter)>,
     /// 标签选择器对应的管线位置；应用时对这一整张网络打标。
+    #[cfg(feature = "factory")]
     label_at: Option<BlockPos>,
 }
 
-fn title(game: &VoxelGame, pos: BlockPos) -> String {
+pub(super) fn title(game: &VoxelGame, pos: BlockPos) -> String {
     game.block(pos)
         .and_then(|b| game.registry().def(b))
-        .map_or_else(|| "机器".to_string(), |d| d.name.clone())
+        .map_or_else(|| "容器".to_string(), |d| d.name.clone())
 }
 
 impl VoxelUi {
@@ -52,9 +57,12 @@ impl VoxelUi {
         Ok(Self {
             world,
             ui,
+            #[cfg(feature = "factory")]
             machine: None,
             chest: None,
+            #[cfg(feature = "vault")]
             terminal: None,
+            #[cfg(feature = "factory")]
             label_at: None,
         })
     }
@@ -65,39 +73,25 @@ impl VoxelUi {
         }
     }
 
-    /// 推进一帧。暂停菜单打开时游戏时间不走。右键打开的机器在这里转成机器窗口。
+    /// 推进一帧。暂停菜单打开时游戏时间不走。
     pub fn frame(&mut self, game: &mut VoxelGame, input: &FrameInput, dt: f32) -> FrameOutput {
         let dt = if self.ui.paused() { 0. } else { dt };
         let mut out = self.ui.with_survival(|s| game.frame_with(input, dt, s));
+        #[cfg(feature = "factory")]
         if let Some(pos) = out.opened.take() {
             self.open_machine(game, pos);
         }
+        #[cfg(feature = "vault")]
         self.open_requested_terminal(game, out.opened_vault.take());
         self.open_chest_or_bench(game, &mut out);
+        #[cfg(feature = "factory")]
         if let Some(req) = out.label.take() {
             self.open_label(game, req.pos, req.tag);
         }
         out
     }
 
-    fn open_machine(&mut self, game: &mut VoxelGame, pos: BlockPos) {
-        let name = title(game, pos);
-        let ui = &mut self.ui;
-        let capacity = ui.player.inv.len();
-        let shown = game.industry().and_then(|ind| {
-            ind.with_machine(pos, |m| {
-                let adapter = MachineAdapter::new(m, ui.items(), &name);
-                ui.ui.open_machine(&adapter, capacity);
-                adapter.finish()
-            })
-        });
-        if shown.is_some() {
-            self.machine = Some(pos);
-            self.ui.notify(UiAction::Opened);
-        }
-    }
-
-    /// 画一帧界面。机器窗口打开时借出那台机器，帧末把变化写回。
+    /// 画一帧界面。箱子或机器窗口打开时借出对应容器，帧末把变化写回。
     pub fn run(
         &mut self,
         game: &mut VoxelGame,
@@ -109,32 +103,9 @@ impl VoxelUi {
         if let Some(full) = self.run_chest(game, ctx, &mut raw, extra) {
             return full;
         }
-        if let (true, Some(pos)) = (self.ui.machine_open(), self.machine) {
-            let name = title(game, pos);
-            let ui = &mut self.ui;
-            let ran = game.industry().and_then(|ind| {
-                ind.with_machine(pos, |m| {
-                    let mut adapter = MachineAdapter::new(m, ui.items(), &name);
-                    let input = raw.take().unwrap_or_default();
-                    let full = ctx.run(input, |c| {
-                        ui.run_with(c, Some(&mut adapter));
-                        extra(c);
-                    });
-                    (full, adapter.finish())
-                })
-            });
-            match ran {
-                Some((full, refund)) => {
-                    self.ui.with_survival(|s| s.give_all(refund));
-                    return full;
-                }
-                None => {
-                    // 机器在窗口开着时被拆了。
-                    self.machine = None;
-                    self.ui.ui.close();
-                    self.ui.notify(UiAction::Closed);
-                }
-            }
+        #[cfg(feature = "factory")]
+        if let Some(full) = self.run_machine(game, ctx, &mut raw, extra) {
+            return full;
         }
         let ui = &mut self.ui;
         ctx.run(raw.take().unwrap_or_default(), |c| {
@@ -143,12 +114,19 @@ impl VoxelUi {
         })
     }
 
-    /// 取走界面产生的动作。窗口关闭后忘掉机器位置，丢出的物品由调用方扔进世界。
+    /// 取走界面产生的动作。窗口关闭后忘掉目标位置，丢出的物品由调用方扔进世界。
     pub fn take_actions(&mut self) -> Vec<UiAction> {
         let actions = self.ui.take_actions();
         if actions.contains(&UiAction::Closed) {
-            (self.machine, self.chest) = (None, None);
-            self.terminal = None;
+            #[cfg(feature = "factory")]
+            {
+                self.machine = None;
+            }
+            self.chest = None;
+            #[cfg(feature = "vault")]
+            {
+                self.terminal = None;
+            }
         }
         actions
     }
@@ -156,9 +134,11 @@ impl VoxelUi {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(feature = "factory")]
     mod open;
     use super::*;
     use mw_stream::StreamConfig;
+    #[cfg(feature = "factory")]
     use mw_ui::TagChoice;
 
     fn game() -> VoxelGame {
@@ -188,6 +168,7 @@ mod tests {
         raw
     }
 
+    #[cfg(feature = "factory")]
     fn escape() -> egui::RawInput {
         egui::RawInput {
             events: vec![egui::Event::Key {
@@ -201,6 +182,7 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "factory")]
     #[test]
     fn a_machine_opens_in_a_window_and_esc_closes_it() {
         let mut g = game();
@@ -215,7 +197,6 @@ mod tests {
         );
         let mut vui = VoxelUi::new(&g).unwrap();
         let ctx = egui::Context::default();
-        // 先跑一帧让界面知道窗口尺寸，之后尺寸不变，窗口不会被重排关掉。
         vui.run(&mut g, &ctx, sized(escape_free()), &|_| {});
         vui.open_machine(&mut g, at);
         assert!(vui.ui.machine_open());
@@ -227,6 +208,7 @@ mod tests {
         assert!(vui.take_actions().contains(&UiAction::Closed));
     }
 
+    #[cfg(feature = "factory")]
     #[test]
     fn breaking_the_machine_under_an_open_window_closes_it() {
         let mut g = game();
@@ -247,6 +229,7 @@ mod tests {
         assert!(!vui.ui.machine_open());
     }
 
+    #[cfg(feature = "factory")]
     #[test]
     fn the_label_picker_tags_the_whole_conduit_network() {
         let mut g = game();
@@ -267,7 +250,7 @@ mod tests {
         let note = vui.apply_tag(&mut g, pick);
         assert!(note.contains("已给 2 段"), "{note}");
         assert_eq!(g.pick_tag(at), Some(5));
-        assert_eq!(g.conduits().looks().name(5), "铁线");
+        assert_eq!(g.conduits().unwrap().looks().name(5), "铁线");
         assert_eq!(
             vui.apply_tag(&mut g, TagChoice::default()),
             "",

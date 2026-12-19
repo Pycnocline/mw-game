@@ -5,30 +5,51 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
+[features]
+default = ["factory", "vault"]
+factory = [
+    "dep:mw-content",
+    "dep:mw-fluidfield",
+    "dep:mw-logistics",
+    "dep:mw-machine",
+    "dep:mw-mod-fluidfield",
+    "dep:mw-mod-logistics",
+    "dep:mw-mod-machine",
+    "dep:mw-mod-power",
+    "dep:mw-mod-structure",
+    "dep:mw-power",
+]
+# 库网配方依赖工厂材料与设备（见 docs/guides/content-registration.md）。
+vault = ["factory", "dep:mw-mod-vault", "dep:mw-vault", "dep:mw-vault-site"]
+
 [dependencies]
 mw-runtime = { path = "../../crates/mw-runtime" }
-mw-mod-structure = { path = "../../crates/mw-mod-structure" }
-mw-mod-vault = { path = "../../crates/mw-mod-vault" }
-mw-mod-fluidfield = { path = "../../crates/mw-mod-fluidfield" }
-mw-mod-logistics = { path = "../../crates/mw-mod-logistics" }
 mw-mod-diet = { path = "../../crates/mw-mod-diet" }
 mw-mod-drops = { path = "../../crates/mw-mod-drops" }
-mw-mod-machine = { path = "../../crates/mw-mod-machine" }
-mw-mod-power = { path = "../../crates/mw-mod-power" }
 mw-world = { path = "../../crates/mw-world" }
-mw-vault = { path = "../../crates/mw-vault" }
-mw-vault-site = { path = "../../crates/mw-vault-site" }
-mw-machine = { path = "../../crates/mw-machine" }
-mw-logistics = { path = "../../crates/mw-logistics" }
-mw-power = { path = "../../crates/mw-power" }
 mw-items = { path = "../../crates/mw-items" }
+mw-sandbox = { path = "../../crates/mw-sandbox" }
 mw-worldgen = { path = "../../crates/mw-worldgen" }
 mw-save = { path = "../../crates/mw-save" }
 mw-migrate = { path = "../../crates/mw-migrate" }
-mw-fluidfield = { path = "../../crates/mw-fluidfield" }
 mw-player = { path = "../player" }
 mw-stream = { path = "../stream" }
 mw-vitals = { path = "../vitals" }
 mw-diet = { path = "../../crates/mw-diet" }
 mw-scene.workspace = true
 glam.workspace = true
+
+mw-content = { path = "../../crates/mw-content", optional = true }
+mw-mod-structure = { path = "../../crates/mw-mod-structure", optional = true }
+mw-mod-fluidfield = { path = "../../crates/mw-mod-fluidfield", optional = true }
+mw-mod-logistics = { path = "../../crates/mw-mod-logistics", optional = true }
+mw-mod-machine = { path = "../../crates/mw-mod-machine", optional = true }
+mw-mod-power = { path = "../../crates/mw-mod-power", optional = true }
+mw-machine = { path = "../../crates/mw-machine", optional = true }
+mw-logistics = { path = "../../crates/mw-logistics", optional = true }
+mw-power = { path = "../../crates/mw-power", optional = true }
+mw-fluidfield = { path = "../../crates/mw-fluidfield", optional = true }
+
+mw-mod-vault = { path = "../../crates/mw-mod-vault", optional = true }
+mw-vault = { path = "../../crates/mw-vault", optional = true }
+mw-vault-site = { path = "../../crates/mw-vault-site", optional = true }

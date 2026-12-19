@@ -3,11 +3,11 @@
 //! 生存里挖方块、拆机器都不再直接进背包，而是落成掉落物，玩家走近自动捡起；
 //! 背包放不下的留在地上。创造里拆方块没有掉落。
 
+use crate::dropped::{max_stack_or, Dropped};
 use crate::saving::Saving;
 use crate::survival::{Bindings, Mode, Survival};
 use glam::Vec3;
 use mw_items::{ItemId, ItemRegistry, ItemStack};
-use mw_machine::Dropped;
 use mw_mod_drops::{DropsSystem, Field};
 use mw_save::{load_all, save_all, Persist, StateStore};
 use mw_world::fluid::flow_vector;
@@ -104,7 +104,7 @@ impl Loose {
                     [d.pos.x, d.pos.y, d.pos.z],
                     item,
                     n,
-                    items.max_stack(ItemId(item)),
+                    max_stack_or(items, item),
                 );
             }
             if !d.fluids.is_empty() {
@@ -138,7 +138,7 @@ impl Loose {
         survival: Option<&mut Survival<'_>>,
     ) -> Vec<String> {
         let items = survival.as_deref().map(|s| s.items);
-        let limit = |item: u32| items.map_or(64, |r| r.max_stack(ItemId(item)));
+        let limit = |item: u32| items.map_or(64, |r| max_stack_or(r, item));
         self.drops.step(dt, &Ground { world, reg }, &limit);
         let Some(s) = survival else {
             return Vec::new();

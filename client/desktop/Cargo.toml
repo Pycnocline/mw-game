@@ -9,9 +9,15 @@ publish.workspace = true
 name = "mw-game"
 path = "src/main.rs"
 
+[features]
+default = ["factory", "vault", "claims"]
+factory = ["mw-play/factory", "dep:mw-machine-ui"]
+vault = ["mw-play/vault", "factory"]
+claims = ["dep:mw-mod-claims", "dep:mw-runtime", "dep:mw-save"]
+
 [dependencies]
 mw-scene.workspace = true
-mw-play = { path = "../play" }
+mw-play = { path = "../play", default-features = false }
 mw-audio = { path = "../audio" }
 mw-audio-out = { path = "../audio-out" }
 mw-chat = { path = "../chat" }
@@ -24,12 +30,12 @@ mw-uipaint = { path = "../uipaint" }
 mw-ui = { path = "../../crates/mw-ui" }
 mw-telemetry = { path = "../../crates/mw-telemetry" }
 mw-items = { path = "../../crates/mw-items" }
-mw-machine-ui = { path = "../../crates/mw-machine-ui" }
+mw-machine-ui = { path = "../../crates/mw-machine-ui", optional = true }
 egui.workspace = true
 egui-winit = { version = "0.31.1", default-features = false, features = ["x11"] }
 winit = { version = "0.30.9", default-features = false, features = ["rwh_06", "x11"] }
 glam.workspace = true
 serde_json.workspace = true
-mw-mod-claims = { path = "../../crates/mw-mod-claims" }
-mw-save = { path = "../../crates/mw-save" }
-mw-runtime = { path = "../../crates/mw-runtime" }
+mw-mod-claims = { path = "../../crates/mw-mod-claims", optional = true }
+mw-save = { path = "../../crates/mw-save", optional = true }
+mw-runtime = { path = "../../crates/mw-runtime", optional = true }

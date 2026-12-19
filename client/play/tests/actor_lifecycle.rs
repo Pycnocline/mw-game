@@ -100,6 +100,14 @@ fn passive_actor_g4_lifecycle_and_name_remap_persistence() {
 
         // Walk back so the chunk reloads: Persistent actor resumes with exact pose.
         warp(&mut g, feet.x, feet.y, feet.z);
+        // Chunk loading runs on worker threads; give a loaded machine time to finish.
+        for _ in 0..600 {
+            if g.active_actor_count() == 1 {
+                break;
+            }
+            g.frame(&FrameInput::default(), 0.0);
+            std::thread::sleep(std::time::Duration::from_millis(2));
+        }
         assert_eq!(g.active_actor_count(), 1);
         assert_eq!(g.parked_actor_count(), 0);
         let resumed = g.actor_record(pid).expect("persistent actor resumed");
