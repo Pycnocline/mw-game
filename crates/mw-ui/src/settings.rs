@@ -70,6 +70,9 @@ pub struct Settings {
     pub accessibility: crate::keybinds::accessibility::Accessibility,
     /// 音频分类音量与失焦静音设置。
     pub audio: audio::AudioSettings,
+    /// 选中的音频输出设备名；`None` 表示系统默认设备。
+    #[serde(default)]
+    pub output_device: Option<String>,
 }
 
 impl Default for Settings {
@@ -95,6 +98,7 @@ impl Default for Settings {
             pad_binds: Default::default(),
             accessibility: Default::default(),
             audio: audio::AudioSettings::default(),
+            output_device: None,
         }
     }
 }
@@ -118,6 +122,10 @@ impl Settings {
         self.chunk_threads = self.chunk_threads.clamp(1, 64);
         self.accessibility = self.accessibility.clamped();
         self.audio = self.audio.clamped();
+        self.output_device = self
+            .output_device
+            .map(|d| d.trim().to_owned())
+            .filter(|d| !d.is_empty());
         if !FPS_CAPS.contains(&self.fps_cap) {
             self.fps_cap = 0;
         }

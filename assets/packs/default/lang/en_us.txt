@@ -795,3 +795,6 @@ desk.worlds.read_err = Failed to read world.txt: {error}
 desk.worlds.meta_corrupt = Corrupted metadata: {error}
 desk.worlds.missing_spawn = Missing spawn point
 desk.worlds.missing_overrides = Missing override records
+settings.audio.device_label = Output device
+settings.audio.device_default = Default output device
+settings.audio.device_selected = Active

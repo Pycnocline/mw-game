@@ -84,6 +84,7 @@ pub(super) const GAP: f32 = 12.0;
 const HEAD_H: f32 = 30.0;
 const TABS_H: f32 = 26.0;
 const FOOT_H: f32 = 34.0;
+const NOTICE_H: f32 = 20.0;
 pub(super) const BAR_W: f32 = 6.0;
 /// 单列和双列的分界：每列至少这么宽才排两列。
 pub(super) const MIN_COL: f32 = 200.0;
@@ -96,15 +97,22 @@ pub(super) struct Geometry {
     pub(super) cols: usize,
     pub(super) cell_w: f32,
     pub(super) visible_rows: usize,
+    pub(super) notice_rect: Option<Rect>,
     pub(super) done: Rect,
 }
 
-pub(super) fn geometry(size: (f32, f32), rows_needed: usize) -> Geometry {
+pub(super) fn is_audio_tab(tab: usize) -> bool {
+    TABS.get(tab)
+        .is_some_and(|(key, _)| *key == "settings.tab.audio")
+}
+
+pub(super) fn geometry(size: (f32, f32), rows_needed: usize, has_notice: bool) -> Geometry {
     let width = SETTINGS_WIDTH.min((size.0 - 8.0).max(120.0));
     let inner = width - 2.0 * PAD - BAR_W - 4.0;
     let cols = if inner >= 2.0 * MIN_COL + GAP { 2 } else { 1 };
     let cell_w = (inner - GAP * (cols as f32 - 1.0)) / cols as f32;
-    let fixed = HEAD_H + TABS_H + 6.0 + FOOT_H + PAD;
+    let notice_h = if has_notice { NOTICE_H } else { 0.0 };
+    let fixed = HEAD_H + TABS_H + 6.0 + notice_h + FOOT_H + PAD;
     let fit = (((size.1 - 8.0 - fixed) / CELL_H).floor() as usize).max(1);
     let visible_rows = fit.min(rows_needed.max(1));
     let h = fixed + visible_rows as f32 * CELL_H;
@@ -131,6 +139,14 @@ pub(super) fn geometry(size: (f32, f32), rows_needed: usize) -> Geometry {
         inner,
         visible_rows as f32 * CELL_H,
     );
+    let notice_rect = has_notice.then(|| {
+        Rect::new(
+            panel.x + PAD,
+            viewport.bottom() + 1.0,
+            width - 2.0 * PAD,
+            NOTICE_H - 2.0,
+        )
+    });
     let done = Rect::new(
         panel.x + PAD,
         panel.bottom() - FOOT_H - PAD / 2.0,
@@ -144,6 +160,7 @@ pub(super) fn geometry(size: (f32, f32), rows_needed: usize) -> Geometry {
         cols,
         cell_w,
         visible_rows,
+        notice_rect,
         done,
     }
 }

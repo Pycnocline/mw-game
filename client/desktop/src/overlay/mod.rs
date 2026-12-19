@@ -174,7 +174,12 @@ impl Overlay {
 
     /// 接上声卡和资源包里的音效。开一局时调用一次；测试不调用，保持无声。
     pub fn start_audio(&mut self, pack: Option<PathBuf>) {
-        self.sfx = crate::sfx::Sfx::open(pack);
+        self.start_audio_with_device(pack, None);
+    }
+
+    /// 接上指定输出设备的声卡和资源包里的音效（`None` 表示默认设备）。
+    pub fn start_audio_with_device(&mut self, pack: Option<PathBuf>, device: Option<&str>) {
+        self.sfx = crate::sfx::Sfx::open_with_device(pack, device);
     }
 
     pub(crate) fn set_cheats(&mut self, on: bool) {

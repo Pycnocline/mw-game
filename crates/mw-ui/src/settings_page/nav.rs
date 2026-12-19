@@ -1,15 +1,15 @@
 //! 设置页的网格焦点导航与手柄/键盘确认逻辑。
 
-use super::{Cell, Outcome, SettingsPage};
+use super::{Cell, Entry, Outcome, SettingsPage};
 use crate::keybinds::gamepad::{GridFocus, NavDir};
 use crate::settings::Settings;
 use crate::widgets::nav_grid;
 
 impl SettingsPage {
     /// 按方向移动当前页网格焦点，并自动滚动以确保焦点行在视口内。
-    pub fn nav(&mut self, size: (f32, f32), dir: NavDir) -> usize {
-        let g = self.geo(size);
-        let len = self.cells().len();
+    pub fn nav(&mut self, size: (f32, f32), dir: NavDir, s: &Settings) -> usize {
+        let g = self.geo(size, s);
+        let len = self.entries(s).len();
         let focus = self
             .focus
             .get_or_insert_with(|| GridFocus::new(g.cols, len, true));
@@ -23,19 +23,25 @@ impl SettingsPage {
         idx
     }
 
-    /// 激活当前焦点控件：开关翻转、子页按钮打开子页。
+    /// 激活当前焦点控件：开关翻转、设备项切换、子页按钮打开子页。
     pub fn confirm_focus(&mut self, s: &mut Settings) -> Outcome {
         let Some(f) = self.focus else {
             return Outcome::None;
         };
-        match self.cells().get(f.index).copied() {
-            Some(Cell::Keys) => Outcome::OpenKeys,
-            Some(Cell::PadBinds) => Outcome::OpenPadBinds,
-            Some(Cell::Field(field)) if Settings::is_toggle(field) => {
-                super::apply_toggle(field, s);
+        let entries = self.entries(s);
+        match entries.get(f.index) {
+            Some(Entry::Cell(Cell::Keys)) => Outcome::OpenKeys,
+            Some(Entry::Cell(Cell::PadBinds)) => Outcome::OpenPadBinds,
+            Some(Entry::Cell(Cell::Field(field))) if Settings::is_toggle(*field) => {
+                super::apply_toggle(*field, s);
                 Outcome::Changed
             }
-            Some(Cell::Field(_)) | None => Outcome::None,
+            Some(Entry::Device(dev)) => {
+                s.output_device = dev.clone();
+                self.audio_notice = None;
+                Outcome::Changed
+            }
+            Some(Entry::Cell(Cell::Field(_))) | None => Outcome::None,
         }
     }
 }

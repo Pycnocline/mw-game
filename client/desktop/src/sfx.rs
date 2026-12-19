@@ -1,29 +1,27 @@
 //! 音效：把每帧的游戏状态变化翻译成 `mw-audio` 的提示。
 //!
-//! 只读游戏，不改游戏。真正出声的后端是 [`Backend`]：目前接的是丢弃一切的 [`Silent`]，
-//! 声卡后端实现 `Backend` 后换进来即可，上面的规则不用动。
+//! 只读游戏，不改游戏。真正出声的后端是 [`Backend`]：默认接入支持热回退与限频重连的
+//! [`mw_audio_out::FallbackSpeaker`]，测试或 `MW_MUTE` 环境下使用丢弃一切的 [`Silent`]。
 
 use glam::Vec3;
-use mw_audio::{surface_of, Backend, Cue, Mixer, Play, Sound, SoundTable, Stepper, Surface};
+use mw_audio::{surface_of, Backend, Cue, Mixer, Sound, SoundTable, Stepper, Surface};
 use mw_play::{FrameOutput, VoxelGame};
 use mw_player::MiningEvent;
 use mw_world::{BlockPos, BlockRegistry};
 
+mod backend;
 mod weather;
 
-/// 不出声的后端。
-pub struct Silent;
-
-impl Backend for Silent {
-    fn play(&mut self, _: &Play) {}
-}
+use backend::AudioBackend;
+pub use backend::Silent;
 
 /// 挖掘中每隔多久响一下，秒。
 const DIG_EVERY: f32 = 0.28;
 
 pub struct Sfx {
     pub mixer: Mixer,
-    backend: Box<dyn Backend>,
+    backend: AudioBackend,
+    pending_notice: Option<String>,
     stepper: Stepper,
     last_pos: Option<Vec3>,
     was_ground: bool,
@@ -50,23 +48,67 @@ fn surface_at(game: &VoxelGame, p: BlockPos) -> Surface {
 }
 
 impl Sfx {
-    /// 打开音效：读资源包的 `sounds.txt`，接声卡。没有声卡或设了 `MW_MUTE` 就接不出声的后端。
+    /// 打开默认输出设备的音效：读资源包的 `sounds.txt`，接声卡。没有声卡或设了 `MW_MUTE` 就接不出声的后端。
+    #[cfg(test)]
     pub fn open(pack: Option<std::path::PathBuf>) -> Self {
+        Self::open_with_device(pack, None)
+    }
+
+    /// 打开指定输出设备的音效（`None` 为默认设备）。打开失败时回退到无声并保留提示供 HUD 显示。
+    pub fn open_with_device(pack: Option<std::path::PathBuf>, device: Option<&str>) -> Self {
         let table = pack
             .as_ref()
             .and_then(|d| std::fs::read_to_string(d.join("sounds.txt")).ok())
             .map(|t| SoundTable::parse(&t))
             .unwrap_or_default();
-        let backend: Box<dyn Backend> = if std::env::var_os("MW_MUTE").is_some() {
-            Box::new(Silent)
+        let (backend, pending_notice) = if std::env::var_os("MW_MUTE").is_some() {
+            (AudioBackend::Custom(Box::new(Silent)), None)
         } else {
-            let mut speaker = mw_audio_out::FallbackSpeaker::open(None, pack);
-            if let Some(msg) = speaker.take_notice() {
+            let mut speaker = mw_audio_out::FallbackSpeaker::open(device, pack);
+            let notice = speaker.take_notice();
+            if let Some(msg) = &notice {
                 eprintln!("{msg}");
             }
-            Box::new(speaker)
+            (AudioBackend::Device(Box::new(speaker)), notice)
         };
-        Self::new(table, backend)
+        Self {
+            mixer: Mixer::new(table),
+            backend,
+            pending_notice,
+            stepper: Stepper::default(),
+            last_pos: None,
+            was_ground: true,
+            was_liquid: false,
+            fall_speed: 0.0,
+            health: None,
+            eating: 0.0,
+            dig_timer: 0.0,
+            dig_surface: Surface::Stone,
+            weather: weather::WeatherSound::default(),
+        }
+    }
+
+    /// 枚举当前主机可用的音频输出设备；设了 `MW_MUTE` 时返回空列表避免探测声卡。
+    pub fn list_output_devices() -> Vec<String> {
+        if std::env::var_os("MW_MUTE").is_some() {
+            return Vec::new();
+        }
+        mw_audio_out::list_output_devices()
+    }
+
+    /// 返回当前目标输出设备名；`None` 表示默认设备或无声测试后端。
+    pub fn current_device(&self) -> Option<&str> {
+        self.backend.current_device()
+    }
+
+    /// 切换音频输出设备；无声测试后端直接返回 `Ok(())`。
+    pub fn switch_device(&mut self, device: Option<&str>) -> Result<(), String> {
+        self.backend.switch_device(device)
+    }
+
+    /// 断线后按冷却间隔限频尝试自动重连；返回本次是否发起了重连尝试。
+    pub fn poll_reconnect(&mut self) -> bool {
+        self.backend.poll_reconnect()
     }
 
     /// 将设置中的总音量、六通道音量与失焦静音同步到混音器。
@@ -93,15 +135,18 @@ impl Sfx {
         self.mixer.set_focused(focused);
     }
 
-    /// 取出一次性的后端状态提示（如音频设备断开回退到无声模式）。
+    /// 取出一次性的后端状态提示（如音频设备断开、重连恢复或切换结果）。
     pub fn take_notice(&mut self) -> Option<String> {
-        self.backend.take_notice()
+        self.pending_notice
+            .take()
+            .or_else(|| self.backend.take_notice())
     }
 
     pub fn new(table: SoundTable, backend: Box<dyn Backend>) -> Self {
         Self {
             mixer: Mixer::new(table),
-            backend,
+            backend: AudioBackend::Custom(backend),
+            pending_notice: None,
             stepper: Stepper::default(),
             last_pos: None,
             was_ground: true,
@@ -121,11 +166,12 @@ impl Sfx {
     }
 
     fn emit(&mut self, cue: Cue) {
-        self.mixer.emit(cue, &mut *self.backend);
+        self.mixer.emit(cue, &mut self.backend);
     }
 
-    /// 每帧一次：比较这一帧和上一帧，该响的响。
+    /// 每帧一次：推进限频重连，比较这一帧和上一帧，该响的响。
     pub fn update(&mut self, game: &VoxelGame, out: &FrameOutput, dt: f32) {
+        self.poll_reconnect();
         self.mixer.tick((dt * 1000.0) as u32);
         let body = &game.player().body;
         let at = body.pos;

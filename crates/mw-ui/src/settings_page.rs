@@ -12,8 +12,16 @@ mod draw;
 mod layout;
 mod nav;
 
-use layout::{geometry, label, max_rows, Geometry, BAR_W, CELL_H, GAP, MIN_COL};
+use layout::{geometry, is_audio_tab, label, max_rows, Geometry, BAR_W, CELL_H, GAP, MIN_COL};
 pub use layout::{Cell, TABS};
+
+/// 设置页中的一个实际条目：静态控件或声音页动态列出的输出设备选项。
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Entry {
+    Cell(Cell),
+    /// 输出设备选项；`None` 表示系统默认设备。
+    Device(Option<String>),
+}
 
 /// 一次输入的结果，由菜单转成动作。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -30,7 +38,7 @@ pub enum Outcome {
     OpenPadBinds,
 }
 
-/// 设置页的状态：当前页签、滚动行数、正在拖的控件、可选的网格焦点。
+/// 设置页的状态：当前页签、滚动行数、正在拖的控件、可选的网格焦点与音频设备状态。
 #[derive(Debug, Default)]
 pub struct SettingsPage {
     tab: usize,
@@ -38,10 +46,22 @@ pub struct SettingsPage {
     dragging: Option<Field>,
     bar_drag: bool,
     focus: Option<GridFocus>,
+    audio_devices: Vec<String>,
+    audio_notice: Option<String>,
 }
 
 impl SettingsPage {
-    fn geo(&self, size: (f32, f32)) -> Geometry {
+    /// 更新声音页列出的可用输出设备名称列表。
+    pub fn set_audio_devices(&mut self, devices: Vec<String>) {
+        self.audio_devices = devices;
+    }
+
+    /// 设置声音页底部的设备切换或错误提示；`None` 表示清除。
+    pub fn set_audio_notice(&mut self, notice: Option<String>) {
+        self.audio_notice = notice;
+    }
+
+    fn geo(&self, size: (f32, f32), s: &Settings) -> Geometry {
         let cols = if (SETTINGS_WIDTH.min((size.0 - 8.0).max(120.0)) - 2.0 * PAD - BAR_W - 4.0)
             >= 2.0 * MIN_COL + GAP
         {
@@ -49,19 +69,37 @@ impl SettingsPage {
         } else {
             1
         };
-        geometry(size, max_rows(cols))
+        let has_notice = is_audio_tab(self.tab) && self.audio_notice.is_some();
+        let rows_needed = max_rows(cols).max(self.entries(s).len().div_ceil(cols));
+        geometry(size, rows_needed, has_notice)
     }
 
     fn cells(&self) -> &'static [Cell] {
         TABS[self.tab].1
     }
 
-    fn total_rows(&self, g: &Geometry) -> usize {
-        self.cells().len().div_ceil(g.cols)
+    fn entries(&self, s: &Settings) -> Vec<Entry> {
+        let mut out: Vec<Entry> = self.cells().iter().copied().map(Entry::Cell).collect();
+        if is_audio_tab(self.tab) {
+            out.push(Entry::Device(None));
+            for name in &self.audio_devices {
+                out.push(Entry::Device(Some(name.clone())));
+            }
+            if let Some(cur) = s.output_device.as_deref() {
+                if !self.audio_devices.iter().any(|d| d == cur) {
+                    out.push(Entry::Device(Some(cur.to_owned())));
+                }
+            }
+        }
+        out
     }
 
-    fn max_scroll(&self, g: &Geometry) -> usize {
-        self.total_rows(g).saturating_sub(g.visible_rows)
+    fn total_rows(&self, g: &Geometry, count: usize) -> usize {
+        count.div_ceil(g.cols)
+    }
+
+    fn max_scroll(&self, g: &Geometry, count: usize) -> usize {
+        self.total_rows(g, count).saturating_sub(g.visible_rows)
     }
 
     /// 控件在视口里的矩形；滚出视口返回 `None`。
@@ -83,13 +121,13 @@ impl SettingsPage {
     }
 
     /// 滚动条轨道；不需要滚动时没有。
-    fn track(&self, g: &Geometry) -> Option<Rect> {
-        (self.max_scroll(g) > 0)
+    fn track(&self, g: &Geometry, count: usize) -> Option<Rect> {
+        (self.max_scroll(g, count) > 0)
             .then(|| Rect::new(g.viewport.right() + 4.0, g.viewport.y, BAR_W, g.viewport.h))
     }
 
-    fn drag_to(&mut self, g: &Geometry, y: f32, track: Rect) {
-        let max = self.max_scroll(g);
+    fn drag_to(&mut self, g: &Geometry, count: usize, y: f32, track: Rect) {
+        let max = self.max_scroll(g, count);
         let t = ((y - track.y) / track.h).clamp(0.0, 1.0);
         self.scroll = (t * max as f32).round() as usize;
     }
@@ -110,12 +148,13 @@ impl SettingsPage {
         ev: &UiEvent,
         s: &mut Settings,
     ) -> Outcome {
-        let g = self.geo(size);
+        let g = self.geo(size, s);
+        let count = self.entries(s).len();
         match *ev {
             UiEvent::Move { x, y } => {
                 if self.bar_drag {
-                    if let Some(t) = self.track(&g) {
-                        self.drag_to(&g, y, t);
+                    if let Some(t) = self.track(&g, count) {
+                        self.drag_to(&g, count, y, t);
                     }
                 } else if let Some(f) = self.dragging {
                     self.apply_slider(&g, f, x, s);
@@ -129,7 +168,7 @@ impl SettingsPage {
                 Outcome::None
             }
             UiEvent::Scroll(d) => {
-                let max = self.max_scroll(&g) as i32;
+                let max = self.max_scroll(&g, count) as i32;
                 self.scroll = (self.scroll as i32 + d.signum()).clamp(0, max) as usize;
                 Outcome::None
             }
@@ -138,19 +177,19 @@ impl SettingsPage {
                 ..
             } => self.press(&g, pointer, s),
             UiEvent::Key(Key::Up) => {
-                self.nav(size, NavDir::Up);
+                self.nav(size, NavDir::Up, s);
                 Outcome::None
             }
             UiEvent::Key(Key::Down) => {
-                self.nav(size, NavDir::Down);
+                self.nav(size, NavDir::Down, s);
                 Outcome::None
             }
             UiEvent::Key(Key::Left) => {
-                self.nav(size, NavDir::Left);
+                self.nav(size, NavDir::Left, s);
                 Outcome::None
             }
             UiEvent::Key(Key::Right) => {
-                self.nav(size, NavDir::Right);
+                self.nav(size, NavDir::Right, s);
                 Outcome::None
             }
             UiEvent::Key(Key::Enter) => self.confirm_focus(s),
@@ -168,26 +207,33 @@ impl SettingsPage {
             self.scroll = 0;
             return Outcome::None;
         }
+        let entries = self.entries(s);
+        let count = entries.len();
         if let Some(t) = self
-            .track(g)
+            .track(g, count)
             .filter(|t| Rect::new(t.x - 4.0, t.y, t.w + 8.0, t.h).contains(at.0, at.1))
         {
             self.bar_drag = true;
-            self.drag_to(g, at.1, t);
+            self.drag_to(g, count, at.1, t);
             return Outcome::None;
         }
-        let hit = (0..self.cells().len())
-            .find(|&i| self.cell_rect(g, i).is_some_and(|r| r.contains(at.0, at.1)));
-        match hit.map(|i| self.cells()[i]) {
-            Some(Cell::Keys) => Outcome::OpenKeys,
-            Some(Cell::PadBinds) => Outcome::OpenPadBinds,
-            Some(Cell::Field(f)) if Settings::is_toggle(f) => {
-                apply_toggle(f, s);
+        let hit =
+            (0..count).find(|&i| self.cell_rect(g, i).is_some_and(|r| r.contains(at.0, at.1)));
+        match hit.map(|i| &entries[i]) {
+            Some(Entry::Cell(Cell::Keys)) => Outcome::OpenKeys,
+            Some(Entry::Cell(Cell::PadBinds)) => Outcome::OpenPadBinds,
+            Some(Entry::Cell(Cell::Field(f))) if Settings::is_toggle(*f) => {
+                apply_toggle(*f, s);
                 Outcome::Changed
             }
-            Some(Cell::Field(f)) => {
-                self.dragging = Some(f);
-                self.apply_slider(g, f, at.0, s);
+            Some(Entry::Cell(Cell::Field(f))) => {
+                self.dragging = Some(*f);
+                self.apply_slider(g, *f, at.0, s);
+                Outcome::Changed
+            }
+            Some(Entry::Device(dev)) => {
+                s.output_device = dev.clone();
+                self.audio_notice = None;
                 Outcome::Changed
             }
             None => Outcome::None,

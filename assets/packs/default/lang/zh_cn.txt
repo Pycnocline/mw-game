@@ -795,3 +795,6 @@ desk.worlds.read_err = 无法读取 world.txt：{error}
 desk.worlds.meta_corrupt = 元数据损坏：{error}
 desk.worlds.missing_spawn = 缺少出生点
 desk.worlds.missing_overrides = 缺少保底记录
+settings.audio.device_label = 输出设备
+settings.audio.device_default = 默认输出设备
+settings.audio.device_selected = 当前

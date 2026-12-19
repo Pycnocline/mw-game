@@ -167,7 +167,7 @@ impl Play {
             last_loaded_sync: now - LOADED_SYNC_INTERVAL,
             thread_auto: true,
         };
-        play.apply_settings();
+        play.init_settings();
         Ok(play)
     }
 

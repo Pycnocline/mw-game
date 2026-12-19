@@ -65,6 +65,16 @@ impl Menu {
         self.size = size;
     }
 
+    /// 更新设置页声音分页列出的输出设备名称列表。
+    pub fn set_audio_devices(&mut self, devices: Vec<String>) {
+        self.settings_page.set_audio_devices(devices);
+    }
+
+    /// 设置声音分页底部的输出设备切换或错误提示。
+    pub fn set_audio_notice(&mut self, notice: Option<String>) {
+        self.settings_page.set_audio_notice(notice);
+    }
+
     fn column(&self, rows: usize) -> Rect {
         let h = rows as f32 * (ROW + GAP) + 44.0;
         Rect::new(

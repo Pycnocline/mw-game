@@ -41,7 +41,10 @@ impl Play {
             )?;
             game.set_manual_autosave(true);
             let mut overlay = Overlay::new(world.clone());
-            overlay.start_audio(crate::voxel_pack::pack_dir());
+            overlay.start_audio_with_device(
+                crate::voxel_pack::pack_dir(),
+                settings.output_device.as_deref(),
+            );
             overlay.load_vitals(&mut game);
             let vui = VoxelUi::in_world(&game, world.clone())?;
             for line in view::enable(
@@ -105,7 +108,7 @@ impl Play {
             last_loaded_sync: Instant::now(),
             thread_auto: settings.thread_auto,
         };
-        play.apply_settings();
+        play.init_settings();
         Ok(play)
     }
 }

@@ -31,7 +31,16 @@ impl Play {
         }
     }
 
-    /// 把设置里的垂直同步应用到显示表面，并记下实际的呈现模式。
+    /// 开局时枚举可用音频输出设备并应用已保存设置。
+    pub(super) fn init_settings(&mut self) {
+        self.vui
+            .ui
+            .ui
+            .set_audio_devices(crate::sfx::Sfx::list_output_devices());
+        self.apply_settings();
+    }
+
+    /// 把设置里的垂直同步、视距和音频选项应用到显示与音效后端。
     pub(super) fn apply_settings(&mut self) {
         let s = &self.vui.ui.ui.settings;
         let (vsync, radius, detail) = (
@@ -39,11 +48,21 @@ impl Play {
             s.render_distance.max(2) as i32,
             s.detail_distance as i32,
         );
+        let wanted_device = s.output_device.clone();
         self.present = self.gpu.set_vsync(vsync);
         self.game.set_view_distance(radius, detail);
         view::fit_fog(&mut self.gpu, radius);
         self.overlay.sfx.apply_settings(s);
         crate::storage::sync_locale(&s.locale);
+        if self.overlay.sfx.current_device() != wanted_device.as_deref() {
+            match self.overlay.sfx.switch_device(wanted_device.as_deref()) {
+                Ok(()) => self.vui.ui.ui.set_audio_notice(None),
+                Err(err) => self.vui.ui.ui.set_audio_notice(Some(err)),
+            }
+            if let Some(msg) = self.overlay.sfx.take_notice() {
+                self.set_notice(msg);
+            }
+        }
     }
 
     /// 本帧的垂直视野（度）：设置里的视野乘上疾跑的放大系数。

@@ -85,6 +85,16 @@ impl Title {
         self.manage.status = status;
     }
 
+    /// 更新标题设置页声音分页列出的输出设备名称列表。
+    pub fn set_audio_devices(&mut self, devices: Vec<String>) {
+        self.menu.set_audio_devices(devices);
+    }
+
+    /// 设置标题设置页声音分页的设备切换或错误提示。
+    pub fn set_audio_notice(&mut self, notice: Option<String>) {
+        self.menu.set_audio_notice(notice);
+    }
+
     /// 按世界标识选中世界管理列表中的条目。
     pub fn set_selected_world(&mut self, slug: &str) {
         self.manage.select_slug(slug);

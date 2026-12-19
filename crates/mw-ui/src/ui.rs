@@ -44,6 +44,8 @@ pub struct Ui {
     creative: bool,
     /// 准星信息卡；只在没有打开界面时画。
     look: Option<crate::look_card::LookCard>,
+    pub(crate) audio_devices: Vec<String>,
+    pub(crate) audio_notice: Option<String>,
     pub(crate) scope: UiScope,
 }
 
@@ -60,6 +62,8 @@ impl Ui {
             size,
             creative: false,
             look: None,
+            audio_devices: Vec::new(),
+            audio_notice: None,
             scope: UiScope::default(),
         }
     }
@@ -219,11 +223,11 @@ impl Ui {
             UiEvent::Key(Key::Recipes) if self.scope.recipe_panel => self.open_recipes(data),
             UiEvent::Key(Key::SwapHands) => player.swap_hands(),
             UiEvent::Key(Key::Escape) => {
-                self.screen = Screen::Menu(Box::new(Menu::with_recipes(
-                    self.size,
-                    self.settings.clone(),
-                    self.scope.recipe_panel,
-                )));
+                let mut menu =
+                    Menu::with_recipes(self.size, self.settings.clone(), self.scope.recipe_panel);
+                menu.set_audio_devices(self.audio_devices.clone());
+                menu.set_audio_notice(self.audio_notice.clone());
+                self.screen = Screen::Menu(Box::new(menu));
             }
             _ => return vec![],
         }
