@@ -1,5 +1,6 @@
 //! 区块存储接口与目录存档实现。
 
+use crate::backup::write_atomic;
 use crate::codec::{decode_chunk, encode_chunk};
 use crate::error::SaveError;
 use crate::meta::WorldMeta;
@@ -8,7 +9,6 @@ use mw_world::{BlockId, BlockRegistry, Chunk, ChunkPos, IdRemap, NameTable};
 use std::collections::hash_map::Entry;
 use std::collections::{BTreeSet, HashMap};
 use std::fs;
-use std::io::Write;
 use std::path::{Path, PathBuf};
 
 /// 改过的区块的存放处。实现可以换成数据库、网络等，调用方只依赖这个接口。
@@ -32,22 +32,9 @@ pub struct DirStore {
     /// 读取原区域文件失败时暂存的新写入，待恢复可读后合并，避免空表覆写已有区块。
     staged: HashMap<RegionPos, Entries>,
     dirty: BTreeSet<RegionPos>,
+    /// 最近一次写入 world.txt 的内容；打开存档时为空，首次 flush 会写一次。
+    meta_disk: Option<String>,
     problems: Vec<String>,
-}
-
-fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    let tmp = path.with_extension(format!("tmp{}", std::process::id()));
-    let res = (|| {
-        let mut f = fs::File::create(&tmp)?;
-        f.write_all(bytes)?;
-        f.sync_all()?;
-        drop(f);
-        fs::rename(&tmp, path)
-    })();
-    if res.is_err() {
-        let _ = fs::remove_file(&tmp);
-    }
-    res
 }
 
 impl DirStore {
@@ -66,10 +53,7 @@ impl DirStore {
         let mut store = Self::new(dir, registry, meta);
         // 新建存档没有旧区域文件，之后写入的区块都按新表编码；避免同会话驱逐后重载全变空气。
         store.remap = store.meta.names.remap_to(registry);
-        write_atomic(
-            &store.dir.join("world.txt"),
-            store.meta.to_text().as_bytes(),
-        )?;
+        store.persist_meta()?;
         Ok(store)
     }
 
@@ -105,6 +89,7 @@ impl DirStore {
             regions: HashMap::new(),
             staged: HashMap::new(),
             dirty: BTreeSet::new(),
+            meta_disk: None,
             problems: Vec::new(),
         }
     }
@@ -218,7 +203,13 @@ impl DirStore {
     /// 改写元数据（出生点、记录）并立即落盘。
     pub fn update_meta(&mut self, f: impl FnOnce(&mut WorldMeta)) -> Result<(), SaveError> {
         f(&mut self.meta);
-        write_atomic(&self.dir.join("world.txt"), self.meta.to_text().as_bytes())?;
+        self.persist_meta()
+    }
+
+    fn persist_meta(&mut self) -> Result<(), SaveError> {
+        let text = self.meta.to_text();
+        write_atomic(&self.dir.join("world.txt"), text.as_bytes())?;
+        self.meta_disk = Some(text);
         Ok(())
     }
 
@@ -275,7 +266,10 @@ impl ChunkStore for DirStore {
 
     fn flush(&mut self) -> Result<(), SaveError> {
         // 先写元数据，保证新注册方块名落盘后再写入引用它们的区域文件。
-        self.update_meta(|_| {})?;
+        // 元数据没变（例如刚由 update_meta 落盘）就不再重复 fsync。
+        if self.meta_disk.as_deref() != Some(self.meta.to_text().as_str()) {
+            self.persist_meta()?;
+        }
         let dirty: Vec<RegionPos> = self.dirty.iter().copied().collect();
         for r in dirty {
             let bytes = {

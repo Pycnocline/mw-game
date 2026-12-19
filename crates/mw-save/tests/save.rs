@@ -186,3 +186,26 @@ fn override_text_rejects_malformed_lines() {
     assert!(decode_overrides("a b c\n").is_none());
     assert_eq!(decode_overrides("").unwrap(), vec![]);
 }
+
+#[test]
+fn flush_does_not_rewrite_unchanged_world_txt() {
+    let dir = temp("meta-once");
+    let r = registry(&["stone", "dirt"]);
+    let mut store = DirStore::create(&dir, &r, WorldMeta::default()).unwrap();
+    store.put(ChunkPos::new(0, 0, 0), &mixed());
+    store.update_meta(|m| m.seed = 11).unwrap();
+    // 把磁盘上的 world.txt 换成哨兵：元数据没变时 flush 不该再写它。
+    let meta_file = dir.join("world.txt");
+    std::fs::write(&meta_file, b"sentinel").unwrap();
+    store.flush().unwrap();
+    assert_eq!(std::fs::read(&meta_file).unwrap(), b"sentinel");
+    // 元数据变了，flush 仍要先写元数据。
+    store.put(ChunkPos::new(1, 0, 0), &mixed());
+    store.update_meta(|m| m.seed = 12).unwrap();
+    std::fs::write(&meta_file, b"sentinel").unwrap();
+    store.update_meta(|m| m.seed = 13).unwrap();
+    store.flush().unwrap();
+    assert_ne!(std::fs::read(&meta_file).unwrap(), b"sentinel");
+    assert_eq!(DirStore::open(&dir, &r).unwrap().meta().seed, 13);
+    let _ = std::fs::remove_dir_all(dir);
+}
