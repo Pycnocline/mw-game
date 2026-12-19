@@ -4,6 +4,7 @@
 mod codec;
 mod dirfs;
 mod journal;
+pub mod layout;
 mod memory;
 pub mod open;
 mod plan;
@@ -12,6 +13,7 @@ mod transaction;
 pub mod upgrade;
 pub use dirfs::DirFs;
 pub use journal::recover;
+pub use layout::{needs_layout_upgrade, upgrade_layout, LayoutReport};
 pub use memory::MemFs;
 pub use open::{open_or_upgrade, OpenError, OpenedSave, SaveLock, LOCK_FILE};
 pub use plan::probe;

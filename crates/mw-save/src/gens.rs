@@ -9,7 +9,7 @@ use crate::meta::WorldMeta;
 use crate::region::{self, RegionPos};
 use crate::store::DirStore;
 use mw_world::{BlockRegistry, NameTable};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 /// `world.txt` 桩的全文：版本 2，旧程序按“版本过新”拒绝，不会把新档当旧档读写。
@@ -19,6 +19,7 @@ pub const STUB: &str = "mw-world-save 2\nlayout manifest\n";
 #[derive(Default)]
 pub(crate) struct Batch {
     pub(crate) domains: BTreeMap<String, Vec<u8>>,
+    pub(crate) removed: BTreeSet<String>,
     pub(crate) meta: bool,
 }
 
@@ -120,11 +121,24 @@ impl DirStore {
     pub(crate) fn gen_write_state(&mut self, domain: &str, bytes: &[u8]) -> Result<(), SaveError> {
         let g = self.gens.as_mut().expect("代文件布局");
         if let Some(b) = g.batch.as_mut() {
+            b.removed.remove(domain);
             b.domains.insert(domain.to_string(), bytes.to_vec());
             return Ok(());
         }
         let mut tx = g.store.begin_commit();
         tx.put_domain(domain, bytes.to_vec());
+        tx.commit(0).map(|_| ())
+    }
+
+    pub(crate) fn gen_remove_state(&mut self, domain: &str) -> Result<(), SaveError> {
+        let g = self.gens.as_mut().expect("代文件布局");
+        if let Some(b) = g.batch.as_mut() {
+            b.domains.remove(domain);
+            b.removed.insert(domain.to_string());
+            return Ok(());
+        }
+        let mut tx = g.store.begin_commit();
+        tx.remove_domain(domain);
         tx.commit(0).map(|_| ())
     }
 
@@ -157,6 +171,9 @@ impl DirStore {
         tx.set_meta(meta_text.into_bytes());
         for (r, bytes) in regions {
             tx.put_region(pos3(r), bytes);
+        }
+        for d in &batch.removed {
+            tx.remove_domain(d);
         }
         for (d, bytes) in batch.domains {
             tx.put_domain(&d, bytes);

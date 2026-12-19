@@ -22,6 +22,15 @@ pub trait StateStore {
     fn read_state(&mut self, domain: &str) -> Result<Option<Vec<u8>>, SaveError>;
     /// 写一个域，写完即落盘。
     fn write_state(&mut self, domain: &str, bytes: &[u8]) -> Result<(), SaveError>;
+    /// 存储是否把每次提交当作不可变的一代（崩溃只会读到完整的上一代或新一代）。
+    /// 是的话，调用方不必再靠双槽位换名来保证多个域之间的一致。
+    fn immutable_generations(&self) -> bool {
+        false
+    }
+    /// 删掉一个域，不存在不算错。只有代文件布局需要（旧域名不再使用时回收），默认什么都不做。
+    fn remove_state(&mut self, _domain: &str) -> Result<(), SaveError> {
+        Ok(())
+    }
 }
 
 /// 持有可存档状态的对象实现它。
@@ -91,6 +100,17 @@ pub(crate) fn decode(file: &[u8]) -> Result<Vec<u8>, SaveError> {
 }
 
 impl StateStore for DirStore {
+    fn immutable_generations(&self) -> bool {
+        self.is_generational()
+    }
+
+    fn remove_state(&mut self, domain: &str) -> Result<(), SaveError> {
+        if self.is_generational() {
+            return self.gen_remove_state(domain);
+        }
+        Ok(())
+    }
+
     fn read_state(&mut self, domain: &str) -> Result<Option<Vec<u8>>, SaveError> {
         if !valid(domain) {
             return Err(SaveError::Corrupt(format!("域名不合法：{domain}")));
