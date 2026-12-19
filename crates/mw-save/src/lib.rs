@@ -13,10 +13,12 @@
 
 pub mod backup;
 mod bytes;
+mod chunks;
 mod codec;
 mod environment;
 mod error;
 pub mod generation;
+mod gens;
 pub mod manage;
 mod meta;
 mod region;
@@ -28,6 +30,7 @@ pub use bytes::{decode_entries, encode_entries, Reader, Writer};
 pub use codec::{decode_chunk, encode_chunk};
 pub use environment::{EnvironmentSave, ENVIRONMENT_DOMAIN};
 pub use error::SaveError;
+pub use gens::STUB as GENERATIONAL_STUB;
 pub use meta::{WorldMeta, FORMAT_VERSION};
 pub use source::SavedSource;
 pub use state::{load_all, save_all, Persist, StateStore};

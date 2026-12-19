@@ -95,6 +95,9 @@ impl StateStore for DirStore {
         if !valid(domain) {
             return Err(SaveError::Corrupt(format!("域名不合法：{domain}")));
         }
+        if self.is_generational() {
+            return self.gen_read_state(domain);
+        }
         let path = self.dir().join(format!("state.{domain}.mws"));
         let file = match fs::read(&path) {
             Ok(bytes) => bytes,
@@ -110,6 +113,9 @@ impl StateStore for DirStore {
     fn write_state(&mut self, domain: &str, bytes: &[u8]) -> Result<(), SaveError> {
         if !valid(domain) {
             return Err(SaveError::Corrupt(format!("域名不合法：{domain}")));
+        }
+        if self.is_generational() {
+            return self.gen_write_state(domain, bytes);
         }
         let path = self.dir().join(format!("state.{domain}.mws"));
         let tmp = path.with_extension(format!("tmp{}", std::process::id()));

@@ -1,7 +1,7 @@
 //! 区块存储接口与目录存档实现。
 
 use crate::backup::write_atomic;
-use crate::codec::{decode_chunk, encode_chunk};
+use crate::codec::decode_chunk;
 use crate::error::SaveError;
 use crate::meta::WorldMeta;
 use crate::region::{self, Entries, RegionPos};
@@ -21,22 +21,24 @@ pub trait ChunkStore {
     fn flush(&mut self) -> Result<(), SaveError>;
 }
 
-const MAX_CACHED_REGIONS: usize = 64; // flush 后最多留在内存的已解码区域数
+pub(crate) const MAX_CACHED_REGIONS: usize = 64; // flush 后最多留在内存的已解码区域数
 
 /// 目录存档：`world.txt` 加若干区域文件。区域文件整体改写，先写临时文件再换名。
 pub struct DirStore {
-    dir: PathBuf,
-    meta: WorldMeta,
-    remap: IdRemap,
+    pub(crate) dir: PathBuf,
+    pub(crate) meta: WorldMeta,
+    pub(crate) remap: IdRemap,
     /// 当前编号到存档编号。存档名称表只增不改，新方块追加在末尾。
-    to_saved: Vec<BlockId>,
-    regions: HashMap<RegionPos, Entries>,
+    pub(crate) to_saved: Vec<BlockId>,
+    pub(crate) regions: HashMap<RegionPos, Entries>,
     /// 读取原区域文件失败时暂存的新写入，待恢复可读后合并，避免空表覆写已有区块。
-    staged: HashMap<RegionPos, Entries>,
-    dirty: BTreeSet<RegionPos>,
+    pub(crate) staged: HashMap<RegionPos, Entries>,
+    pub(crate) dirty: BTreeSet<RegionPos>,
     /// 最近一次写入 world.txt 的内容；打开存档时为空，首次 flush 会写一次。
-    meta_disk: Option<String>,
-    problems: Vec<String>,
+    pub(crate) meta_disk: Option<String>,
+    pub(crate) problems: Vec<String>,
+    /// 代文件布局的状态；旧布局为 `None`。
+    pub(crate) gens: Option<crate::gens::Gens>,
 }
 
 impl DirStore {
@@ -63,11 +65,14 @@ impl DirStore {
     pub fn open(dir: impl Into<PathBuf>, registry: &dyn BlockRegistry) -> Result<Self, SaveError> {
         let dir = dir.into();
         let text = fs::read_to_string(dir.join("world.txt"))?;
+        if crate::gens::is_stub(&text) {
+            return Self::open_generational(&dir, registry);
+        }
         let meta = WorldMeta::from_text(&text)?;
         Ok(Self::new(dir, registry, meta))
     }
 
-    fn new(dir: PathBuf, registry: &dyn BlockRegistry, mut meta: WorldMeta) -> Self {
+    pub(crate) fn new(dir: PathBuf, registry: &dyn BlockRegistry, mut meta: WorldMeta) -> Self {
         let remap = meta.names.remap_to(registry);
         let mut table: Vec<String> = meta.names.names().to_vec();
         let to_saved = (0..registry.len() as u32)
@@ -93,6 +98,7 @@ impl DirStore {
             dirty: BTreeSet::new(),
             meta_disk: None,
             problems: Vec::new(),
+            gens: None,
         }
     }
 
@@ -103,16 +109,23 @@ impl DirStore {
         let entries = if let Some(entries) = self.regions.get(&r) {
             entries
         } else {
-            let path = self.dir.join(region::file_name(r));
-            match fs::read(path) {
+            let read = match self.gens {
+                Some(_) => self.gen_region_bytes(r).and_then(|b| {
+                    b.ok_or_else(|| SaveError::Io(std::io::ErrorKind::NotFound.into()))
+                }),
+                None => fs::read(self.dir.join(region::file_name(r))).map_err(Into::into),
+            };
+            match read {
                 Ok(bytes) => {
                     disk = region::decode(&bytes)?;
                     if disk.keys().any(|p| region::region_of(*p) != r) {
                         return Err(SaveError::Corrupt("区块与区域文件不符".into()));
                     }
                 }
-                Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-                Err(e) => return Err(e.into()),
+                Err(SaveError::Io(e)) if e.kind() == std::io::ErrorKind::NotFound => {
+                    return Ok(None)
+                }
+                Err(e) => return Err(e),
             }
             &disk
         };
@@ -130,6 +143,9 @@ impl DirStore {
     ) -> Result<Self, SaveError> {
         if !self.dirty.is_empty() {
             return Err(SaveError::Corrupt("另存前需要先写回修改过的区块".into()));
+        }
+        if self.gens.is_some() {
+            return Err(SaveError::Corrupt("代文件存档暂不支持另存".into()));
         }
         let out = Self::new(dir.into(), registry, self.meta.clone());
         let created = !out.dir.try_exists()?;
@@ -212,16 +228,40 @@ impl DirStore {
         self.persist_meta()
     }
 
-    fn persist_meta(&mut self) -> Result<(), SaveError> {
+    pub(crate) fn persist_meta(&mut self) -> Result<(), SaveError> {
         let text = self.meta.to_text();
+        if self.gens.is_some() {
+            self.meta_disk = Some(text);
+            return self.gen_meta_changed();
+        }
         write_atomic(&self.dir.join("world.txt"), text.as_bytes())?;
         self.meta_disk = Some(text);
         Ok(())
     }
 
-    fn ensure_region(&mut self, r: RegionPos) -> Result<&mut Entries, SaveError> {
+    pub(crate) fn ensure_region(&mut self, r: RegionPos) -> Result<&mut Entries, SaveError> {
         match self.regions.entry(r) {
             Entry::Occupied(e) => Ok(e.into_mut()),
+            Entry::Vacant(slot) if self.gens.is_some() => {
+                let bytes = self
+                    .gens
+                    .as_ref()
+                    .map(|g| g.store.read_region(r))
+                    .transpose()?
+                    .flatten();
+                let mut entries = match bytes.map(|b| region::decode(&b)) {
+                    Some(Ok(e)) => e,
+                    Some(Err(e)) => {
+                        self.problems.push(format!("{}：{e}", region::file_name(r)));
+                        Entries::new()
+                    }
+                    None => Entries::new(),
+                };
+                if let Some(staged) = self.staged.remove(&r) {
+                    entries.extend(staged);
+                }
+                Ok(slot.insert(entries))
+            }
             Entry::Vacant(slot) => {
                 let path = self.dir.join(region::file_name(r));
                 let mut entries = match fs::read(&path) {
@@ -239,56 +279,5 @@ impl DirStore {
                 Ok(slot.insert(entries))
             }
         }
-    }
-}
-
-impl ChunkStore for DirStore {
-    fn get(&mut self, pos: ChunkPos) -> Result<Option<Chunk>, SaveError> {
-        let remap = self.remap.clone();
-        let entries = self.ensure_region(region::region_of(pos))?;
-        match entries.get(&pos) {
-            Some(bytes) => decode_chunk(bytes, &remap).map(Some).inspect_err(|e| {
-                self.problems.push(format!("区块 {pos:?}：{e}"));
-            }),
-            None => Ok(None),
-        }
-    }
-
-    fn put(&mut self, pos: ChunkPos, chunk: &Chunk) {
-        let r = region::region_of(pos);
-        let table = self.to_saved.clone();
-        let to_saved = move |id: BlockId| table.get(id.0 as usize).copied().unwrap_or(id);
-        let encoded = encode_chunk(chunk, &to_saved);
-        match self.ensure_region(r) {
-            Ok(entries) => {
-                entries.insert(pos, encoded);
-            }
-            Err(_) => {
-                self.staged.entry(r).or_default().insert(pos, encoded);
-            }
-        }
-        self.dirty.insert(r);
-    }
-
-    fn flush(&mut self) -> Result<(), SaveError> {
-        // 先写元数据，保证新注册方块名落盘后再写入引用它们的区域文件。
-        // 元数据没变（例如刚由 update_meta 落盘）就不再重复 fsync。
-        if self.meta_disk.as_deref() != Some(self.meta.to_text().as_str()) {
-            self.persist_meta()?;
-        }
-        let dirty: Vec<RegionPos> = self.dirty.iter().copied().collect();
-        for r in dirty {
-            let bytes = {
-                let entries = self.ensure_region(r)?;
-                region::encode(entries)
-            };
-            write_atomic(&self.dir.join(region::file_name(r)), &bytes)?;
-            self.dirty.remove(&r);
-        }
-        // 写完的区域都是干净的，超出上限就丢，之后需要时再读文件。
-        if self.regions.len() > MAX_CACHED_REGIONS {
-            self.regions.retain(|r, _| self.dirty.contains(r));
-        }
-        Ok(())
     }
 }
