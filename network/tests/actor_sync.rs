@@ -143,3 +143,34 @@ async fn actor_sync_loopback_over_quic_and_tcp_sends_deltas_only() -> Result<()>
     assert_eq!(client.revision(), 3);
     Ok(())
 }
+
+#[test]
+fn publication_keeps_only_recent_batches_but_catch_up_is_unchanged() -> Result<()> {
+    let names = NameTable::from_names(vec!["base:wanderer".into()]).unwrap();
+    let mut pub_ = ActorPublication::new(&names)?;
+    let mut book = ActorBook::new();
+    let pose = ActorPose {
+        pos_mm: [0; 3],
+        vel_mm_s: [0; 3],
+        yaw_mdeg: 0,
+    };
+    let id = book.spawn(names.handle("base:wanderer").unwrap(), spec(), pose, 0);
+    for i in 0..1_000 {
+        let moved = ActorPose {
+            pos_mm: [i, 0, 0],
+            ..pose
+        };
+        pub_.publish_deltas(&[ActorDelta::Moved { id, pose: moved }])?;
+    }
+    assert_eq!(pub_.revision(), 1_000);
+    assert!(pub_.retained_batches() <= 256, "帧缓存必须有上界");
+    let table = usize::from(pub_.table_frame_from(0)?.is_some());
+    // 落后不超过上限的客户端照常追赶；超过上限仍被拒绝，与淘汰前一致。
+    assert_eq!(pub_.updates_since(1, 1_000)?.len(), 0);
+    assert_eq!(pub_.updates_since(1, 1_000 - 5)?.len(), 5);
+    assert_eq!(pub_.updates_since(1, 1_000 - 256)?.len(), 256);
+    assert!(pub_.updates_since(1, 1_000 - 257).is_err());
+    assert!(pub_.updates_since(1, 0).is_err());
+    assert_eq!(pub_.updates_since(0, 1_000)?.len(), table);
+    Ok(())
+}

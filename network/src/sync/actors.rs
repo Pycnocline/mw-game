@@ -8,6 +8,7 @@ use mw_wire::{
     try_seal, ActorDeltaBatch, ActorKindTable, ActorReplicator, Kind, ReplicatedActor,
     WireActorDelta, WIRE_VERSION,
 };
+use std::collections::VecDeque;
 
 pub(super) const MAX_BATCHES_PER_REPLY: usize = 256;
 
@@ -36,7 +37,10 @@ pub fn delta_to_wire(delta: &ActorDelta) -> WireActorDelta {
 pub struct ActorPublication {
     names: Vec<String>,
     rev: u64,
-    frames: Vec<Vec<u8>>,
+    /// 只保留最近 `MAX_BATCHES_PER_REPLY` 帧；更落后的客户端本来就会被拒绝。
+    frames: VecDeque<Vec<u8>>,
+    /// 已淘汰的帧数，即 `frames[0]` 对应的基准修订号。
+    dropped: u64,
 }
 
 impl ActorPublication {
@@ -55,7 +59,8 @@ impl ActorPublication {
         Ok(Self {
             names,
             rev: 0,
-            frames: Vec::new(),
+            frames: VecDeque::new(),
+            dropped: 0,
         })
     }
 
@@ -141,7 +146,11 @@ impl ActorPublication {
             &encode_actor_deltas(&batch),
         ))?;
         self.rev = new_rev;
-        self.frames.push(frame.clone());
+        self.frames.push_back(frame.clone());
+        if self.frames.len() > MAX_BATCHES_PER_REPLY {
+            self.frames.pop_front();
+            self.dropped += 1;
+        }
         Ok(Some(frame))
     }
 
@@ -152,13 +161,18 @@ impl ActorPublication {
         if let Some(frame) = self.table_frame_from(have_table_len)? {
             out.push(frame);
         }
-        let start = have_rev as usize;
         ensure!(
-            self.frames.len().saturating_sub(start) <= MAX_BATCHES_PER_REPLY,
+            self.rev - have_rev <= MAX_BATCHES_PER_REPLY as u64,
             "too many pending actor delta batches"
         );
-        out.extend(self.frames[start..].iter().cloned());
+        let start = (have_rev - self.dropped) as usize;
+        out.extend(self.frames.iter().skip(start).cloned());
         Ok(out)
+    }
+
+    /// 当前仍保留的增量帧数，上限为单次回复允许的批数。
+    pub fn retained_batches(&self) -> usize {
+        self.frames.len()
     }
 }
 
