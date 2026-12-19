@@ -141,23 +141,25 @@ fn chunks_are_rebuilt_rarely_during_initial_load() {
 #[test]
 fn threaded_light_equals_synchronous_relight_of_the_same_chunks() {
     let reg = registry();
-    let mut s = streamer(9, 3, 2, 2);
-    let mut shown = Shown::default();
-    settle(&mut s, START, &mut shown);
-    // 参考：把同样的区块放进新世界，用同步光照引擎算到稳定。
-    let mut reference = mw_world::World::new();
-    let mut order: Vec<_> = s.world().loaded().collect();
-    order.sort();
-    for p in &order {
-        reference.insert_chunk(*p, s.world().chunk(*p).unwrap().clone());
-    }
-    mw_world::FloodLight.update(&mut reference, &reg);
-    for p in order {
-        assert_eq!(
-            s.world().light_chunk(p).map(|l| l.to_vec()),
-            reference.light_chunk(p).map(|l| l.to_vec()),
-            "light differs at {p:?}"
-        );
+    for threads in [1, 2, 4] {
+        let mut s = streamer(9, threads, 2, 2);
+        let mut shown = Shown::default();
+        settle(&mut s, START, &mut shown);
+        // 参考：把同样的区块放进新世界，用同步光照引擎算到稳定。
+        let mut reference = mw_world::World::new();
+        let mut order: Vec<_> = s.world().loaded().collect();
+        order.sort();
+        for p in &order {
+            reference.insert_chunk(*p, s.world().chunk(*p).unwrap().clone());
+        }
+        mw_world::FloodLight.update(&mut reference, &reg);
+        for p in order {
+            assert_eq!(
+                s.world().light_chunk(p).map(|l| l.to_vec()),
+                reference.light_chunk(p).map(|l| l.to_vec()),
+                "light differs at {p:?} (threads={threads})"
+            );
+        }
     }
 }
 

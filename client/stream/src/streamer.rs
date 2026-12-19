@@ -259,5 +259,7 @@ impl ChunkStreamer {
 
 mod budget;
 mod jobs;
+mod light_jobs;
+mod mesh_jobs;
 mod metrics;
 mod report;
