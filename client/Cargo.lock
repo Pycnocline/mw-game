@@ -1351,6 +1351,15 @@ name = "mw-core"
 version = "0.2.0"
 
 [[package]]
+name = "mw-crops"
+version = "0.2.0"
+dependencies = [
+ "mw-genome",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-desktop"
 version = "0.2.0"
 dependencies = [
@@ -1398,6 +1407,14 @@ name = "mw-fluidfield"
 version = "0.2.0"
 dependencies = [
  "mw-save",
+]
+
+[[package]]
+name = "mw-genome"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -1610,8 +1627,10 @@ version = "0.2.0"
 dependencies = [
  "glam",
  "mw-content",
+ "mw-crops",
  "mw-diet",
  "mw-fluidfield",
+ "mw-genome",
  "mw-items",
  "mw-logistics",
  "mw-machine",

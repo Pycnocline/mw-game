@@ -63,7 +63,9 @@ impl DirStore {
             return Err(SaveError::Corrupt("目录里已有存档".into()));
         }
         meta.names = NameTable::default();
-        let store = Self::new(dir, registry, meta);
+        let mut store = Self::new(dir, registry, meta);
+        // 新建存档没有旧区域文件，之后写入的区块都按新表编码；避免同会话驱逐后重载全变空气。
+        store.remap = store.meta.names.remap_to(registry);
         write_atomic(
             &store.dir.join("world.txt"),
             store.meta.to_text().as_bytes(),

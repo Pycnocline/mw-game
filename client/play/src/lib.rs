@@ -68,6 +68,7 @@ mod output;
 mod pack;
 mod pack_ctx;
 mod pack_dispatch;
+pub mod packs;
 mod pick;
 #[cfg(feature = "factory")]
 mod pipes;
@@ -138,6 +139,11 @@ pub use mw_world::environment::{EnvironmentView, TimeOfDay, WeatherRegistry};
 pub use mw_worldgen::seed_from_text;
 pub use pack::{ActorTypeReg, GameplayPack, PackConfig, PACKS_ID};
 pub use pack_ctx::{InteractionOutcome, PackContext};
+#[cfg(feature = "farm")]
+pub use packs::{
+    farm_pack, FarmPack, CROP_STAGE_BLOCKS, FARMLAND_BLOCK, FARM_PACK_ID, FARM_PLOTS_DOMAIN,
+    PRODUCE_WHEAT, SEED_WHEAT, WOODEN_HOE,
+};
 pub use pick::Pick;
 #[cfg(feature = "factory")]
 pub use pipes::Pipes;
