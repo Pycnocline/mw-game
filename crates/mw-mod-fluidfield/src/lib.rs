@@ -9,13 +9,16 @@
 
 mod codec;
 mod registered;
+mod shard;
 mod site;
 mod system;
+pub use shard::{field_region, merge_ledgers, partition_ledger, FieldShard};
 pub use site::WellSite;
 
 use mw_fluidfield::{Field, FieldMap, Ledger};
 use mw_machine::{FluidId, SourceGate};
-use mw_runtime::{BuildError, Builder, Module};
+use mw_runtime::profile::WorldProfile;
+use mw_runtime::{BuildError, Builder, Module, RegionGrid};
 use mw_world::BlockPos;
 use mw_worldgen::LatticeFields;
 use std::collections::BTreeMap;
@@ -34,28 +37,68 @@ pub const FLUIDFIELD_ID: &str = "base:fluidfield";
 #[derive(Clone, Copy, Debug, Default)]
 pub struct FluidFieldModule;
 
+impl FluidFieldModule {
+    /// 按世界配置装配流体田模块；仅在测试档（`profile.sim.sharded()`）开启 `Shard` 并行。
+    pub fn for_profile(profile: &WorldProfile) -> ConfiguredFluidField {
+        ConfiguredFluidField {
+            shard_shift: profile.sim.sharded().then_some(RegionGrid::DEFAULT_SHIFT),
+        }
+    }
+}
+
+/// 按世界配置构建的流体田模块。
+#[derive(Clone, Copy, Debug)]
+pub struct ConfiguredFluidField {
+    shard_shift: Option<u32>,
+}
+
+impl ConfiguredFluidField {
+    /// 当前模块是否启用了区域分片并行。
+    pub fn is_sharded(&self) -> bool {
+        self.shard_shift.is_some()
+    }
+}
+
+fn attach_module(b: &mut Builder, sys: Wells) -> Result<(), BuildError> {
+    let reg = b.registry();
+    for (kind, ids) in [
+        (
+            "fluid",
+            &["base:water", "base:crude_oil", "base:light_gas"][..],
+        ),
+        (
+            "block",
+            &["base:pump_rig_t1", "base:pump_rig_t2", "base:pump_rig_t3"],
+        ),
+        ("item", &["base:field_gauge"]),
+    ] {
+        reg.kind(kind);
+        reg.ids(kind, ids.iter().map(|id| (*id).to_owned()))?;
+    }
+    b.system(sys)
+}
+
 impl Module for FluidFieldModule {
     fn id(&self) -> &'static str {
         FLUIDFIELD_ID
     }
 
     fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
-        let reg = b.registry();
-        for (kind, ids) in [
-            (
-                "fluid",
-                &["base:water", "base:crude_oil", "base:light_gas"][..],
-            ),
-            (
-                "block",
-                &["base:pump_rig_t1", "base:pump_rig_t2", "base:pump_rig_t3"],
-            ),
-            ("item", &["base:field_gauge"]),
-        ] {
-            reg.kind(kind);
-            reg.ids(kind, ids.iter().map(|id| (*id).to_owned()))?;
+        attach_module(b, Wells::new(b.seed() as i64, BTreeMap::new()))
+    }
+}
+
+impl Module for ConfiguredFluidField {
+    fn id(&self) -> &'static str {
+        FLUIDFIELD_ID
+    }
+
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        let mut sys = Wells::new(b.seed() as i64, BTreeMap::new());
+        if let Some(shift) = self.shard_shift {
+            sys = sys.with_sharding(shift);
         }
-        b.system(Wells::new(b.seed() as i64, BTreeMap::new()))
+        attach_module(b, sys)
     }
 }
 
@@ -85,6 +128,7 @@ pub struct Wells {
     fields: BTreeMap<FieldId, Field>,
     total_drawn_ml: u64,
     queued: Vec<FluidDrawn>,
+    shard_shift: Option<u32>,
 }
 
 impl Default for Wells {
@@ -110,7 +154,19 @@ impl Wells {
             fields: BTreeMap::new(),
             total_drawn_ml: 0,
             queued: Vec::new(),
+            shard_shift: None,
         }
+    }
+
+    /// 启用按 `shift` 划分的区域分片并行恢复。
+    pub fn with_sharding(mut self, shift: u32) -> Self {
+        self.shard_shift = Some(shift.min(8));
+        self
+    }
+
+    /// 当前系统是否启用了区域分片并行恢复。
+    pub fn is_sharded(&self) -> bool {
+        self.shard_shift.is_some()
     }
 
     /// 按游戏毫秒推进储量恢复。

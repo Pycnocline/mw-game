@@ -11,11 +11,14 @@
 mod codec;
 mod commands;
 mod model;
+mod shard;
 mod system;
 
+use mw_runtime::profile::WorldProfile;
 use mw_runtime::{BuildError, Builder, Module};
 
 pub use mw_thermal::{TurbineLimit, Wind};
+pub use shard::{cluster_region, ShardedThermalSystem, ThermalShard};
 pub use system::{BoilerView, ThermalGenerated, ThermalSnapshot, ThermalSystem, TurbineView};
 
 /// 热能与可再生发电模块共用的稳定标识。
@@ -25,31 +28,73 @@ pub const THERMAL_ID: &str = "base:thermal";
 #[derive(Clone, Copy, Debug, Default)]
 pub struct ThermalModule;
 
+impl ThermalModule {
+    /// 按世界配置装配热能模块；仅在测试档（`profile.sim.sharded()`）开启 `Shard` 并行。
+    pub fn for_profile(profile: &WorldProfile) -> ConfiguredThermal {
+        ConfiguredThermal {
+            sharded: profile.sim.sharded(),
+        }
+    }
+}
+
+/// 按世界配置构建的热能模块。
+#[derive(Clone, Copy, Debug)]
+pub struct ConfiguredThermal {
+    sharded: bool,
+}
+
+impl ConfiguredThermal {
+    /// 当前模块是否启用了区域分片并行。
+    pub fn is_sharded(&self) -> bool {
+        self.sharded
+    }
+}
+
+fn register_thermal(b: &mut Builder) -> Result<(), BuildError> {
+    let reg = b.registry();
+    reg.kind("block");
+    reg.ids(
+        "block",
+        [
+            "base:boiler_small_t0",
+            "base:boiler_brick_controller_t2",
+            "base:turbine_controller_t3",
+            "base:generator_t2",
+            "base:gas_generator_t1",
+            "base:solar_panel_t2",
+            "base:wind_hub",
+            "base:waterwheel_t0",
+        ]
+        .map(str::to_owned),
+    )?;
+    reg.kind("fluid");
+    reg.ids("fluid", ["base:steam".to_owned()])?;
+    Ok(())
+}
+
 impl Module for ThermalModule {
     fn id(&self) -> &'static str {
         THERMAL_ID
     }
 
     fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
-        let reg = b.registry();
-        reg.kind("block");
-        reg.ids(
-            "block",
-            [
-                "base:boiler_small_t0",
-                "base:boiler_brick_controller_t2",
-                "base:turbine_controller_t3",
-                "base:generator_t2",
-                "base:gas_generator_t1",
-                "base:solar_panel_t2",
-                "base:wind_hub",
-                "base:waterwheel_t0",
-            ]
-            .map(str::to_owned),
-        )?;
-        reg.kind("fluid");
-        reg.ids("fluid", ["base:steam".to_owned()])?;
+        register_thermal(b)?;
         b.system(ThermalSystem::empty())
+    }
+}
+
+impl Module for ConfiguredThermal {
+    fn id(&self) -> &'static str {
+        THERMAL_ID
+    }
+
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        register_thermal(b)?;
+        if self.sharded {
+            b.system(ShardedThermalSystem::empty())
+        } else {
+            b.system(ThermalSystem::empty())
+        }
     }
 }
 

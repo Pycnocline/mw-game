@@ -63,7 +63,23 @@ impl System for Wells {
         }
         if !self.fields.is_empty() {
             if ctx.now_ms() > self.now {
-                self.advance(ctx.now_ms() - self.now);
+                let now = ctx.now_ms();
+                let dt = now - self.now;
+                if let Some(shift) = self.shard_shift {
+                    let capped_dt = dt.min(u64::MAX - self.now);
+                    self.now += capped_dt;
+                    let (ledger, _) = crate::shard::step_ledger(
+                        &self.ledger,
+                        shift,
+                        now,
+                        capped_dt.min(100 * RECOVER_MS),
+                        &[],
+                        ctx.par(),
+                    );
+                    self.ledger = ledger;
+                } else {
+                    self.advance(dt);
+                }
                 ctx.changed();
             }
             let recovering = self
@@ -110,19 +126,45 @@ impl System for Wells {
             }
         }
         if !due.is_empty() {
-            self.advance(now - self.now);
-            for (f, old) in due {
-                let reserve = self.ledger.reserve(f);
-                if reserve != old {
-                    ctx.emit(FieldRecovered {
-                        id: f.id,
-                        added: reserve - old,
-                    });
+            let dt = now - self.now;
+            if let Some(shift) = self.shard_shift {
+                let capped_dt = dt.min(u64::MAX - self.now);
+                self.now += capped_dt;
+                let (ledger, recovered) = crate::shard::step_ledger(
+                    &self.ledger,
+                    shift,
+                    now,
+                    capped_dt.min(100 * RECOVER_MS),
+                    &due,
+                    ctx.par(),
+                );
+                self.ledger = ledger;
+                for ev in recovered {
+                    ctx.emit(ev);
                     ctx.changed();
                 }
-                if reserve < f.reserve {
-                    if let Some(when) = now.checked_add(RECOVER_MS) {
-                        next = Some(next.unwrap_or(when).min(when));
+                for (f, _) in due {
+                    if self.ledger.reserve(f) < f.reserve {
+                        if let Some(when) = now.checked_add(RECOVER_MS) {
+                            next = Some(next.unwrap_or(when).min(when));
+                        }
+                    }
+                }
+            } else {
+                self.advance(dt);
+                for (f, old) in due {
+                    let reserve = self.ledger.reserve(f);
+                    if reserve != old {
+                        ctx.emit(FieldRecovered {
+                            id: f.id,
+                            added: reserve - old,
+                        });
+                        ctx.changed();
+                    }
+                    if reserve < f.reserve {
+                        if let Some(when) = now.checked_add(RECOVER_MS) {
+                            next = Some(next.unwrap_or(when).min(when));
+                        }
                     }
                 }
             }
@@ -224,6 +266,8 @@ impl System for Wells {
         if version != self.version() {
             return Err("井口域版本未知".into());
         }
-        self.decode(bytes)
+        let mut next = self.decode(bytes)?;
+        next.shard_shift = self.shard_shift;
+        Ok(next)
     }
 }
