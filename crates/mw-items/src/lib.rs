@@ -28,5 +28,5 @@ pub use inventory::Inventory;
 pub use item::{Category, DataError, ItemDef, ItemId, ItemRegistry, ItemStack};
 pub use player::PlayerInv;
 pub use recipe::{Kind, Recipe, RecipeRegistry};
-pub use tool::{ToolKind, ToolSpec};
+pub use tool::{ToolKind, ToolSpec, TOOL_WEAR_KEY};
 pub use transfer::Cursor;

@@ -7,7 +7,7 @@ use crate::creative_screen::CreativeScreen;
 use crate::draw::{Align, Color, DrawList, Rect};
 use crate::input::Button;
 use crate::theme::*;
-use crate::widgets::{count_label, panel, slot, tooltip};
+use crate::widgets::{count_label, durability_bar, panel, slot, tooltip};
 
 pub(crate) fn full(reg: &ItemRegistry, item: ItemId) -> ItemStack {
     ItemStack::new(item, reg.max_stack(item))
@@ -145,6 +145,7 @@ impl CreativeScreen {
         if let Some(c) = player.cursor.0 {
             let cr = Rect::new(px - 14.0, py - 14.0, 28.0, 28.0);
             out.item(cr, c.item, Color::rgb(reg.get(c.item).color));
+            durability_bar(out, reg, cr.inset(-4.0), c);
             count_label(out, cr.inset(-6.0), c.count);
         } else if let Some(h) = hint {
             tooltip(out, &h, px, py, self.size);

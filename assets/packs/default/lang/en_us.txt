@@ -80,6 +80,7 @@ ui.tips.cat.material = Material
 ui.tips.cat.other = Other
 ui.tips.category = Category: {category}
 ui.tips.max_stack = Max Stack: {count}
+ui.tips.durability = Durability: {cur}/{max}
 
 # --- Keybinds & Gamepad ---
 key.group.move = Movement

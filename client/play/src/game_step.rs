@@ -53,13 +53,29 @@ impl VoxelGame {
             let at = pos(cell);
             let block = self.streamer.world().block(at);
             self.streamer.world_mut().set_block(at, AIR);
-            if let (Some(s), Some(b)) = (survival.as_deref(), block) {
+            if let (Some(s), Some(b)) = (survival.as_deref_mut(), block) {
                 if mw_world::can_harvest(self.registry.harvest(b), input.held_tool) {
                     if let Some(state) = self.simulation.edit(mw_mod_drops::DROPS_ID) {
                         state
                             .base
                             .loose
                             .drop_broken(s.items, s.mode, &self.bindings, b, at);
+                    }
+                }
+                if s.mode == crate::survival::Mode::Survival {
+                    if let Some(held_stack) = s.inv.held() {
+                        if s.items.get(held_stack.item).tool.is_some() {
+                            match s.items.damage_tool(held_stack, 1) {
+                                Some(updated) => s.inv.inv.set(s.inv.selected, Some(updated)),
+                                None => {
+                                    s.inv.inv.set(s.inv.selected, None);
+                                    notices.push(format!(
+                                        "{} 已损坏",
+                                        s.items.get(held_stack.item).name
+                                    ));
+                                }
+                            }
+                        }
                     }
                 }
             }

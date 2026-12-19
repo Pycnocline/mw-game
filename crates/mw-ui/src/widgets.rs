@@ -35,6 +35,32 @@ pub fn count_label(out: &mut DrawList, rect: Rect, count: u32) {
     }
 }
 
+/// 工具耐久条：仅在已损耗且未完全损坏时于格子底部绘制。
+pub fn durability_bar(out: &mut DrawList, reg: &ItemRegistry, rect: Rect, stack: ItemStack) {
+    let Some((rem, max)) = reg.tool_durability(stack) else {
+        return;
+    };
+    if max == 0 || rem >= max {
+        return;
+    }
+    let bar = Rect::new(
+        rect.x + 4.0,
+        rect.bottom() - 4.0,
+        (rect.w - 8.0).max(0.0),
+        3.0,
+    );
+    let color = if u64::from(rem) * 2 > u64::from(max) {
+        GOOD
+    } else if u64::from(rem) * 5 >= u64::from(max) {
+        ENERGY
+    } else {
+        WARN
+    };
+    let frac = (rem as f32 / max as f32).clamp(0.0, 1.0);
+    out.fill(bar, PANEL_EDGE);
+    out.fill(Rect::new(bar.x, bar.y, bar.w * frac, bar.h), color);
+}
+
 pub fn slot(
     out: &mut DrawList,
     reg: &ItemRegistry,
@@ -51,6 +77,7 @@ pub fn slot(
     );
     if let Some(s) = stack {
         out.item(rect.inset(5.0), s.item, Color::rgb(reg.get(s.item).color));
+        durability_bar(out, reg, rect, s);
         count_label(out, rect, s.count);
     }
 }

@@ -80,6 +80,7 @@ ui.tips.cat.material = 材料
 ui.tips.cat.other = 其他
 ui.tips.category = 类别：{category}
 ui.tips.max_stack = 堆叠上限：{count}
+ui.tips.durability = 耐久：{cur}/{max}
 
 # --- 按键与手柄 ---
 key.group.move = 移动

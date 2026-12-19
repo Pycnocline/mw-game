@@ -46,9 +46,10 @@ pub fn draw_pointer(
     if let Some(c) = cursor.0 {
         let r = Rect::new(x - 14.0, y - 14.0, 28.0, 28.0);
         out.item(r, c.item, Color::rgb(reg.get(c.item).color));
+        widgets::durability_bar(out, reg, r.inset(-4.0), c);
         widgets::count_label(out, r.inset(-6.0), c.count);
     } else if let Some(s) = panel.hit().and_then(stack_at) {
-        let lines = crate::tips::item_lines(reg, s.item);
+        let lines = crate::tips::stack_lines(reg, s);
         let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
         widgets::tooltip_lines(out, &lines, x, y, screen);
     }

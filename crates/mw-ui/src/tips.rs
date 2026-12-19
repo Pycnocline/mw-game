@@ -3,7 +3,7 @@
 //! 开关是整个界面共用的一个全局设置，由外壳每帧按设置写入 [`set_advanced`]，
 //! 各个界面不必逐层传参。
 
-use mw_items::{Category, ItemId, ItemRegistry};
+use mw_items::{Category, ItemId, ItemRegistry, ItemStack};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 static ADVANCED: AtomicBool = AtomicBool::new(false);
@@ -43,6 +43,18 @@ pub fn item_lines(reg: &ItemRegistry, item: ItemId) -> Vec<String> {
         lines.push(crate::i18n::tr_args(
             "ui.tips.max_stack",
             &[("count", &def.max_stack.to_string())],
+        ));
+    }
+    lines
+}
+
+/// 一堆物品的提示行：在 [`item_lines`] 基础上，为工具追加当前与最大耐久。
+pub fn stack_lines(reg: &ItemRegistry, stack: ItemStack) -> Vec<String> {
+    let mut lines = item_lines(reg, stack.item);
+    if let Some((cur, max)) = reg.tool_durability(stack) {
+        lines.push(crate::i18n::tr_args(
+            "ui.tips.durability",
+            &[("cur", &cur.to_string()), ("max", &max.to_string())],
         ));
     }
     lines
