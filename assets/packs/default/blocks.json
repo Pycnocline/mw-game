@@ -3235,6 +3235,110 @@
         "template": "machine"
       }
     },
+    "base:wooden_door_lower_closed": {
+      "faces": {
+        "all": "planks"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              16,
+              3
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:wooden_door_lower_open": {
+      "faces": {
+        "all": "planks"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              3,
+              16,
+              16
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:wooden_door_upper_closed": {
+      "faces": {
+        "all": "planks"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              16,
+              3
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
+    "base:wooden_door_upper_open": {
+      "faces": {
+        "all": "planks"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              3,
+              16,
+              16
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
     "base:workbench": {
       "faces": {
         "down": "planks",

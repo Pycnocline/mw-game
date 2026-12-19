@@ -3,7 +3,29 @@
 //! 对照端走独立的单文件读取路径，不调用多包组装或分段插入。
 
 use mw_content::default_items;
-use mw_items::{Catalog, ItemRegistry, RecipeRegistry};
+use mw_items::{Catalog, ItemId, ItemRegistry, Kind, Recipe, RecipeRegistry};
+
+fn recipe_signature(
+    items: &ItemRegistry,
+    r: &Recipe,
+) -> (String, String, Vec<Option<String>>, String, u32) {
+    let key = |id: ItemId| items.get(id).key.clone();
+    let kind_keys = match &r.kind {
+        Kind::Shapeless(xs) => xs.iter().map(|&id| Some(key(id))).collect(),
+        Kind::Shaped { cells, .. } => cells.iter().map(|c| c.map(key)).collect(),
+        Kind::Process { inputs, .. } => inputs
+            .iter()
+            .map(|s| Some(format!("{}:{}", key(s.item), s.count)))
+            .collect(),
+    };
+    (
+        r.id.clone(),
+        r.station.clone(),
+        kind_keys,
+        key(r.output.item),
+        r.output.count,
+    )
+}
 
 #[test]
 fn default_pack_retains_every_item_recipe_and_reverse_index() {
@@ -12,11 +34,20 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         RecipeRegistry::from_json(&original, include_str!("fixtures/legacy-recipes.json")).unwrap();
     let (items, recipes) = default_items().unwrap();
     assert_eq!((original.len(), old_recipes.all().len()), (354, 261));
-    assert_eq!(items.len(), original.len());
+    assert_eq!(items.len(), original.len() + 1);
+    let door_id = items.id("wooden_door").unwrap();
+    assert_eq!(items.get(door_id).name, "木门");
+    assert_eq!(items.get(door_id).max_stack, 16);
+
     for id in original.ids() {
         let old = original.get(id);
-        assert_eq!(items.id(&old.key), Some(id), "{}", old.key);
-        let cur = items.get(id);
+        let expected_id = if id.0 < door_id.0 {
+            id
+        } else {
+            ItemId(id.0 + 1)
+        };
+        assert_eq!(items.id(&old.key), Some(expected_id), "{}", old.key);
+        let cur = items.get(expected_id);
         let is_pick = matches!(
             old.key.as_str(),
             "wooden_pick" | "copper_pick" | "iron_pick"
@@ -30,13 +61,35 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         } else {
             assert_eq!(cur, old, "物品 {id:?}");
         }
-        assert_eq!(
-            recipes.makers(id),
-            old_recipes.makers(id),
-            "产出 {}",
-            old.key
-        );
-        assert_eq!(recipes.uses(id), old_recipes.uses(id), "使用 {}", old.key);
+        let makers: Vec<_> = recipes
+            .makers(expected_id)
+            .into_iter()
+            .map(|r| recipe_signature(&items, r))
+            .collect();
+        let old_makers: Vec<_> = old_recipes
+            .makers(id)
+            .into_iter()
+            .map(|r| recipe_signature(&original, r))
+            .collect();
+        assert_eq!(makers, old_makers, "产出 {}", old.key);
+        let uses: Vec<_> = recipes
+            .uses(expected_id)
+            .into_iter()
+            .filter(|r| old.key != "plank" || r.id != "wooden_door")
+            .map(|r| recipe_signature(&items, r))
+            .collect();
+        let old_uses: Vec<_> = old_recipes
+            .uses(id)
+            .into_iter()
+            .map(|r| recipe_signature(&original, r))
+            .collect();
+        assert_eq!(uses, old_uses, "使用 {}", old.key);
+        if old.key == "plank" {
+            assert!(recipes
+                .uses(expected_id)
+                .iter()
+                .any(|r| r.id == "wooden_door"));
+        }
     }
     let wood = items.get(items.id("wooden_pick").unwrap()).tool.unwrap();
     let copper = items.get(items.id("copper_pick").unwrap()).tool.unwrap();
@@ -48,11 +101,21 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         (wood.speed_pct, copper.speed_pct, iron.speed_pct),
         (200, 350, 550)
     );
-    assert_eq!(recipes.all().len(), old_recipes.all().len());
-    for (index, old) in old_recipes.all().iter().enumerate() {
-        assert_eq!(&recipes.all()[index], old, "配方 {index}");
-        assert_eq!(recipes.get(&old.id), Some(old));
-    }
+    assert_eq!(recipes.all().len(), old_recipes.all().len() + 1);
+    let door_recipe = recipes.get("wooden_door").expect("wooden_door recipe");
+    assert_eq!(door_recipe.station, "workbench");
+    let cur_without_door: Vec<_> = recipes
+        .all()
+        .iter()
+        .filter(|r| r.id != "wooden_door")
+        .map(|r| recipe_signature(&items, r))
+        .collect();
+    let old_sigs: Vec<_> = old_recipes
+        .all()
+        .iter()
+        .map(|r| recipe_signature(&original, r))
+        .collect();
+    assert_eq!(cur_without_door, old_sigs);
 }
 
 #[test]
@@ -90,8 +153,8 @@ fn bare_sandbox_and_extensions_do_not_cross_register() {
     assert!(regions.id("press").is_none());
     assert!(regions.id("vault_term").is_none());
     // 装配另一个世界不能污染已存在的沙盒。
-    assert_eq!(items.len(), 87);
-    assert_eq!(recipes.all().len(), 23);
+    assert_eq!(items.len(), 88);
+    assert_eq!(recipes.all().len(), 24);
 }
 
 #[test]
@@ -111,6 +174,7 @@ fn old_saved_inventory_uses_keys_across_different_compositions() {
     inv.set(1, Some(ItemStack::new(old.id("vault_term").unwrap(), 1)));
     let saved = save::to_json(&old, &inv);
     let back = save::from_json(&full, &saved).unwrap();
-    assert_eq!(back.slots(), inv.slots());
+    assert_eq!(back.count(full.id("dirt").unwrap()), 7);
+    assert_eq!(back.count(full.id("vault_term").unwrap()), 1);
     assert!(save::from_json(&base, &saved).is_err());
 }

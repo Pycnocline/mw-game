@@ -17,7 +17,7 @@ impl VoxelGame {
         input: &FrameInput,
         dt: f32,
         mut survival: Option<&mut Survival<'_>>,
-    ) -> FrameOutput {
+    ) -> (FrameOutput, bool) {
         self.times.begin();
         self.settle_teleport();
         let mut input = self.gate_input(*input);
@@ -53,6 +53,9 @@ impl VoxelGame {
             let at = pos(cell);
             let block = self.streamer.world().block(at);
             self.streamer.world_mut().set_block(at, AIR);
+            if let Some(b) = block {
+                crate::doors::break_door_partner(self.streamer.world_mut(), &*self.registry, at, b);
+            }
             if let (Some(s), Some(b)) = (survival.as_deref_mut(), block) {
                 if mw_world::can_harvest(self.registry.harvest(b), input.held_tool) {
                     if let Some(state) = self.simulation.edit(mw_mod_drops::DROPS_ID) {
@@ -85,10 +88,23 @@ impl VoxelGame {
             out.action,
             self.block_to_place(out.action, out.target, &out.camera, held),
         ) {
-            placed = Some(pos(cell));
-            self.streamer.world_mut().set_block(pos(cell), block);
-            if let Some(s) = survival.as_deref_mut() {
-                s.consume_from(hand);
+            let at = pos(cell);
+            let is_door = crate::doors::DoorIds::lookup(self.registry.as_ref())
+                .is_some_and(|d| block == d.lower_closed);
+            let ok = if is_door {
+                let body = self.player.body.aabb(&self.player.cfg);
+                crate::doors::place_door(self.streamer.world_mut(), &*self.registry, at, |p| {
+                    body.overlaps_cell(IVec3::new(p.x, p.y, p.z))
+                })
+            } else {
+                self.streamer.world_mut().set_block(at, block);
+                true
+            };
+            if ok {
+                placed = Some(at);
+                if let Some(s) = survival.as_deref_mut() {
+                    s.consume_from(hand);
+                }
             }
         }
         #[cfg_attr(not(feature = "factory"), allow(unused_mut))]
@@ -97,36 +113,41 @@ impl VoxelGame {
         #[cfg_attr(not(feature = "vault"), allow(unused_mut))]
         let mut opened_vault = None;
         let mut bench = false;
+        let mut used_door = false;
         if let Some(UseAction::Use(cell)) = out.action {
             let p = pos(cell);
-            #[cfg(feature = "factory")]
-            {
-                opened = self
-                    .simulation
-                    .state()
-                    .factory
-                    .as_ref()
-                    .filter(|f| f.industry.is_machine(p))
-                    .map(|_| p);
+            used_door =
+                crate::doors::toggle_door(self.streamer.world_mut(), &*self.registry, p).is_some();
+            if !used_door {
+                #[cfg(feature = "factory")]
+                {
+                    opened = self
+                        .simulation
+                        .state()
+                        .factory
+                        .as_ref()
+                        .filter(|f| f.industry.is_machine(p))
+                        .map(|_| p);
+                }
+                chest = Some(p).filter(|&p| {
+                    self.simulation
+                        .state()
+                        .base
+                        .chests
+                        .is_chest(self.streamer.world(), p)
+                });
+                #[cfg(feature = "vault")]
+                {
+                    opened_vault = self
+                        .simulation
+                        .state()
+                        .vault
+                        .as_ref()
+                        .filter(|v| v.is_terminal(p))
+                        .map(|_| p);
+                }
+                bench = self.streamer.world().block(p) == self.registry().lookup("base:workbench");
             }
-            chest = Some(p).filter(|&p| {
-                self.simulation
-                    .state()
-                    .base
-                    .chests
-                    .is_chest(self.streamer.world(), p)
-            });
-            #[cfg(feature = "vault")]
-            {
-                opened_vault = self
-                    .simulation
-                    .state()
-                    .vault
-                    .as_ref()
-                    .filter(|v| v.is_terminal(p))
-                    .map(|_| p);
-            }
-            bench = self.streamer.world().block(p) == self.registry().lookup("base:workbench");
         }
         self.times.lap("edit");
         let update = self.streamer.update(BlockPos::new(
@@ -178,27 +199,30 @@ impl VoxelGame {
         }
         self.times.lap("save");
         let name = self.holding_name(survival.as_deref(), held);
-        FrameOutput {
-            camera: out.camera,
-            meshes: update.meshes,
-            removed: update.removed,
-            target: out.target,
-            mining: out.mining,
-            holding: name,
-            drops,
-            opened,
-            opened_vault,
-            notices,
-            chest,
-            #[cfg(feature = "factory")]
-            label: None,
-            vitals: self.vitals_view(),
-            died,
-            autosave_due,
-            placed,
-            bench,
-            environment: self.environment_view(),
-            actors: self.actors.instances(1.0),
-        }
+        (
+            FrameOutput {
+                camera: out.camera,
+                meshes: update.meshes,
+                removed: update.removed,
+                target: out.target,
+                mining: out.mining,
+                holding: name,
+                drops,
+                opened,
+                opened_vault,
+                notices,
+                chest,
+                #[cfg(feature = "factory")]
+                label: None,
+                vitals: self.vitals_view(),
+                died,
+                autosave_due,
+                placed,
+                bench,
+                environment: self.environment_view(),
+                actors: self.actors.instances(1.0),
+            },
+            used_door,
+        )
     }
 }

@@ -3,6 +3,7 @@
 #![warn(missing_docs)]
 
 pub mod blocks;
+pub mod doors;
 
 use mw_items::{Catalog, DataError, ItemRegistry, RecipeRegistry};
 

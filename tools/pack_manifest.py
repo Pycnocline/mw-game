@@ -73,6 +73,12 @@ def blocks():
             parts["rotate_y"] = turns
         b["torch_" + label] = {"model": "faces", "render": "cutout", "faces": {"all": "torch"},
                                "light": {"level": 14, "color": "#ffb25a"}, "parts": parts}
+    for half in ("lower", "upper"):
+        for state, hi in (("closed", [16, 16, 3]), ("open", [3, 16, 16])):
+            b[f"wooden_door_{half}_{state}"] = {
+                "model": "faces", "render": "cutout", "faces": {"all": "planks"},
+                "parts": {"boxes": [{"from": [0, 0, 0], "to": hi, "faces": {"all": "planks"}}]},
+            }
     b["furnace"] = {"model": "faces", "faces": {
         "front": "furnace_front", "side": "furnace_side", "up": "furnace_side", "down": "furnace_side"}}
     b["workbench"] = {"model": "faces", "faces": {

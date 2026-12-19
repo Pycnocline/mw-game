@@ -26,6 +26,7 @@ mod containers;
 mod containers_api;
 mod creative;
 mod debug_probe;
+mod doors;
 mod drop_look;
 mod dropped;
 mod environment;
@@ -100,6 +101,7 @@ pub use conduits::{Conduits, LabelerAction};
 pub use containers::Containers;
 pub use creative::is_weapon;
 pub use debug_probe::{unpack_light, LightLevels};
+pub use doors::{break_door_partner, cleanup_orphaned_doors, place_door, toggle_door, DoorIds};
 pub use dropped::Dropped;
 #[cfg(feature = "factory")]
 pub use fluid_pipes::FluidPipes;

@@ -44,7 +44,7 @@ impl Mode {
 }
 
 /// `(方块名, 物品名, 能否反向放置)`：名字不同或只掉落不放置的对应。
-const RENAMED: [(&str, &str, bool); 19] = [
+const RENAMED: [(&str, &str, bool); 23] = [
     ("base:planks", "plank", true),
     // 物品管和流体管一档在方块表里叫 t0，物品沿用旧名。
     ("base:pipe_t0", "pipe", true),
@@ -66,6 +66,10 @@ const RENAMED: [(&str, &str, bool); 19] = [
     ("base:snow_tuft", "fiber", false),
     ("base:reed", "fiber", false),
     ("base:cattail", "fiber", false),
+    ("base:wooden_door_lower_closed", "wooden_door", true),
+    ("base:wooden_door_upper_closed", "wooden_door", false),
+    ("base:wooden_door_lower_open", "wooden_door", false),
+    ("base:wooden_door_upper_open", "wooden_door", false),
 ];
 
 /// 方块与物品的双向对应，建局时按两张表生成。

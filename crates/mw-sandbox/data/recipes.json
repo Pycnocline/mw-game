@@ -347,6 +347,22 @@
    },
    "time_ms": 4000,
    "energy": 0
+  },
+  {
+   "id": "wooden_door",
+   "station": "workbench",
+   "shape": [
+    "PP",
+    "PP",
+    "PP"
+   ],
+   "key": {
+    "P": "plank"
+   },
+   "output": {
+    "item": "wooden_door",
+    "count": 1
+   }
   }
  ]
 }

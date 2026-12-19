@@ -181,7 +181,7 @@ impl VoxelGame {
 
     /// 推进一帧，不带背包：快捷栏是固定的方块表，放置不消耗，拆除没有掉落。
     pub fn frame(&mut self, input: &FrameInput, dt: f32) -> FrameOutput {
-        self.step(input, dt, None)
+        self.step(input, dt, None).0
     }
 
     /// 推进一帧，按生存规则使用 `survival` 借来的背包。
@@ -191,13 +191,17 @@ impl VoxelGame {
         dt: f32,
         survival: &mut Survival<'_>,
     ) -> FrameOutput {
-        let mut out = self.step(input, dt, Some(&mut *survival));
+        let (mut out, used_door) = self.step(input, dt, Some(&mut *survival));
         #[cfg(feature = "factory")]
         {
             out.label = crate::labeler_use::label_request(self, input, survival, out.target);
-            crate::arrow_use::arrow_use(self, input, survival, &mut out);
+            if !used_door {
+                crate::arrow_use::arrow_use(self, input, survival, &mut out);
+            }
         }
-        bucket_use(self, input, survival, &mut out);
+        if !used_door {
+            bucket_use(self, input, survival, &mut out);
+        }
         out
     }
 }

@@ -50,6 +50,7 @@ impl Frame<'_> {
             }
             let world = self.streamer.world_mut();
             for b in self.falling.support.step(world, self.registry, BUDGET) {
+                crate::doors::break_door_partner(world, self.registry, b.at, b.block);
                 if let Some(item) = self.bindings.item_of(b.block) {
                     drops.push(Dropped {
                         pos: b.at,

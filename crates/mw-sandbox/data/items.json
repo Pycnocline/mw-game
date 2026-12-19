@@ -654,6 +654,13 @@
    "category": "block",
    "max_stack": 64,
    "color": 3816000
+  },
+  {
+   "key": "wooden_door",
+   "name": "木门",
+   "category": "block",
+   "max_stack": 16,
+   "color": 11765319
   }
  ]
 }

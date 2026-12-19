@@ -1435,6 +1435,10 @@
       "texture": "item/wire_drawer_t1"
     },
     {
+      "key": "base:wooden_door",
+      "texture": "item/wooden_door"
+    },
+    {
       "key": "base:wooden_pick",
       "texture": "item/wooden_pick"
     },

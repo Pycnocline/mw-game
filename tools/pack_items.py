@@ -120,6 +120,39 @@ def pick(head):
     return img
 
 
+def wooden_door():
+    """Hand-drawn 16x16 wooden door with recessed panels, hinges and dark handle."""
+    w, b, k = RAMPS["wood"], RAMPS["bark"], RAMPS["coal"]
+    img = new_tile()
+    for y in range(1, 15):
+        for x in range(3, 13):
+            if y == 14 or x == 12:
+                color = b[0]
+            elif y == 1 or x == 3:
+                color = b[1]
+            elif y in (2, 7):
+                color = w[3]
+            elif y in (8, 13):
+                color = w[2]
+            elif x == 4:
+                color = w[3]
+            elif x == 11:
+                color = w[2]
+            elif y in (3, 9) or x == 5:
+                color = w[0]
+            elif y in (6, 12) or x == 10:
+                color = w[3]
+            else:
+                color = w[1] if (x + y) % 2 == 0 else w[2]
+            img.putpixel((x, y), color)
+    for y in (4, 11):
+        img.putpixel((3, y), k[1])
+    img.putpixel((10, 7), k[2])
+    img.putpixel((10, 8), k[0])
+    img.putpixel((9, 8), k[1])
+    return img
+
+
 def item_icons(tiles):
     t = tiles
     icons = {
@@ -151,6 +184,7 @@ def item_icons(tiles):
         "battery": iso_cube(t["tank_top"], t["tank_side"], t["tank_side"]),
         "gear": gear(), "wire": wire(), "circuit": circuit(),
         "wooden_pick": pick("wood"), "copper_pick": pick("copper"), "iron_pick": pick("iron"),
+        "wooden_door": wooden_door(),
     }
     icons.update(survival_icons(t))
     icons.update(tier1_icons(t))

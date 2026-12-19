@@ -269,8 +269,8 @@ fn empty_gameplay_pack_loads_steps_saves_and_unloads_cleanly() {
 fn default_features_preserve_deterministic_seed_behavior() {
     let mut a = VoxelGame::new(7, cfg()).unwrap();
     let mut b = VoxelGame::new(7, cfg()).unwrap();
-    assert_eq!(a.items().len(), 354);
-    assert_eq!(a.recipes().all().len(), 261);
+    assert_eq!(a.items().len(), 355);
+    assert_eq!(a.recipes().all().len(), 262);
     assert_eq!(a.registry().len(), b.registry().len());
     assert_eq!(a.player().body.pos, b.player().body.pos);
     let pa = settle(&mut a);
