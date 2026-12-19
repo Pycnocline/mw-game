@@ -65,6 +65,10 @@ impl Industry {
         self.shop.advance(world, ms).expect("游戏时钟只能向前");
     }
 
+    /// 只读访问指定位置的机器，没有则返回 `None`。
+    pub fn read_machine<R>(&self, pos: BlockPos, f: impl FnOnce(&Machine) -> R) -> Option<R> {
+        self.shop.read_machine(pos, f)
+    }
     pub fn with_machine<R>(
         &mut self,
         pos: BlockPos,

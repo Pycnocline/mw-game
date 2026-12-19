@@ -85,7 +85,7 @@ impl Loose {
         if mode != Mode::Survival {
             return;
         }
-        if let Some(item) = bindings.item_of(block) {
+        if let Some(item) = bindings.drop_of(block) {
             self.drops
                 .broken([at.x, at.y, at.z], item.0, 1, items.max_stack(item));
         }

@@ -39,12 +39,18 @@ impl VoxelGame {
             (def.name.clone(), def.break_ms, flags)
         };
         let item = self.bindings().item_of(block);
-        let machine = self
+        let machine = if self
             .simulation
-            .edit(mw_mod_machine::MACHINE_ID)
-            .expect("模块已安装")
-            .industry
-            .with_machine(pos, MachineRows::of);
+            .revision(mw_mod_machine::MACHINE_ID)
+            .is_some()
+        {
+            self.simulation
+                .state()
+                .industry
+                .read_machine(pos, MachineRows::of)
+        } else {
+            None
+        };
         let items = self.simulation.state().industry.items();
         let title = item.map_or_else(|| readable_name(&id), |i| items.get(i).name.clone());
         let mut rows = vec![
@@ -169,7 +175,7 @@ struct MachineRows {
 }
 
 impl MachineRows {
-    fn of(m: &mut Machine) -> Self {
+    fn of(m: &Machine) -> Self {
         let tank =
             |tag: &'static str,
              list: &[mw_logistics::client::Shared<mw_logistics::store::Tank>]| {
@@ -186,7 +192,7 @@ impl MachineRows {
         tanks.extend(tank("输出", &m.tanks_out));
         Self {
             status: m.status(),
-            progress: progress_line(&*m),
+            progress: progress_line(m),
             energy: m.energy_used(),
             inputs: m.input.items(),
             outputs: m.output.items(),
@@ -268,5 +274,26 @@ mod tests {
         assert_eq!(mining_line(0), "瞬间破坏");
         assert_eq!(mining_line(1500), "挖掘 1.5 秒");
         assert_eq!(mining_line(mw_world::UNBREAKABLE), "无法破坏");
+    }
+
+    #[test]
+    fn look_info_does_not_panic_when_machine_module_is_disabled() {
+        let mut g = VoxelGame::new(7, mw_stream::StreamConfig::default()).unwrap();
+        g.simulation.disable(mw_mod_machine::MACHINE_ID).unwrap();
+        let f = g.player().body.pos.floor().as_ivec3();
+        let (at, mut n) = (BlockPos::new(f.x, f.y, f.z), 0);
+        while g.block(at).is_none() && n < 300 {
+            n += 1;
+            g.frame(&Default::default(), 0.016);
+            std::thread::sleep(std::time::Duration::from_millis(2));
+        }
+        g.set_block(at, g.registry().lookup("base:stone").unwrap());
+        let hit = Hit {
+            cell: f,
+            normal: glam::IVec3::Y,
+            distance: 1.0,
+        };
+        let info = g.look_info(Some(hit), true).unwrap();
+        assert_eq!(info.lines[1], "base:stone · 来源 base");
     }
 }

@@ -112,3 +112,51 @@ fn creative_buckets_are_not_used_up_and_other_fluids_are_left_alone() {
     right_click(&mut game, &mut s);
     assert_eq!(s.inv.inv.get(0).unwrap().item, hydrogen);
 }
+
+#[test]
+fn right_clicking_a_chest_with_a_water_bucket_only_opens_the_chest() {
+    let (items, _) = builtin().unwrap();
+    let mut game = VoxelGame::open(None, 2026, cfg()).unwrap();
+    let water = items.id("bucket_water").unwrap();
+    let mut inv = PlayerInv::new();
+    inv.sync(&items);
+    inv.inv.set(0, Some(ItemStack::new(water, 1)));
+    let mut s = Survival {
+        inv: &mut inv,
+        items: &items,
+        mode: Mode::Survival,
+    };
+    settle(&mut game, &mut s);
+    let look = FrameInput {
+        mouse_delta: Vec2::new(0., 4000.),
+        ..FrameInput::default()
+    };
+    let hit = game
+        .frame_with(&look, 0.0, &mut s)
+        .target
+        .expect("看着脚下方块");
+    let chest_pos = BlockPos::new(hit.cell.x, hit.cell.y, hit.cell.z);
+    let above = BlockPos::new(hit.cell.x, hit.cell.y + 1, hit.cell.z);
+    let chest = game.registry().lookup("base:chest").unwrap();
+    game.set_block(chest_pos, chest);
+    game.set_block(above, mw_world::AIR);
+    let out = game.frame_with(
+        &FrameInput {
+            use_pressed: true,
+            ..FrameInput::default()
+        },
+        0.0,
+        &mut s,
+    );
+    assert_eq!(out.chest, Some(chest_pos), "右键箱子应当打开箱子");
+    assert_eq!(
+        game.block(above),
+        Some(mw_world::AIR),
+        "打开箱子时不应同时倒水"
+    );
+    assert_eq!(
+        s.inv.inv.get(0).map(|x| x.item),
+        Some(water),
+        "打开箱子时不应消耗水桶"
+    );
+}

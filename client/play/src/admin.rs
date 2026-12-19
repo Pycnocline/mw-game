@@ -99,7 +99,18 @@ impl VoxelGame {
             return;
         }
         let top = y + LIFT_MAX;
-        while y < top && self.blocked(x, y, z) {
+        while y < top {
+            if self.block(BlockPos::new(x, y, z)).is_none()
+                || self.block(BlockPos::new(x, y + 1, z)).is_none()
+            {
+                let next = Vec3::new(at.x, y as f32, at.z);
+                self.admin.pending = Some(next);
+                self.player.teleport(next);
+                return;
+            }
+            if !self.blocked(x, y, z) {
+                break;
+            }
             y += 1;
         }
         self.admin.pending = None;

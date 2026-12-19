@@ -104,6 +104,14 @@ pub(crate) fn bucket_use(
     survival: &mut Survival<'_>,
     out: &mut FrameOutput,
 ) {
+    if out.opened.is_some()
+        || out.chest.is_some()
+        || out.opened_vault.is_some()
+        || out.bench
+        || out.placed.is_some()
+    {
+        return;
+    }
     let Some(held) = survival.inv.held() else {
         return;
     };

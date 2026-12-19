@@ -170,3 +170,63 @@ fn creative_breaks_instantly_without_drops_and_a_sword_does_not_break() {
     assert_eq!(total(s.inv), 0, "创造模式破坏不掉落");
     assert!(mw_play::is_weapon("iron_sword") && !mw_play::is_weapon("iron_ingot"));
 }
+
+#[test]
+fn stone_drops_cobble_while_keeping_stone_item_identity() {
+    let (items, _) = builtin().unwrap();
+    let game = VoxelGame::open(None, 2026, cfg()).unwrap();
+    let stone_block = mw_world::BlockRegistry::lookup(game.registry(), "base:stone").unwrap();
+    let stone_item = items.id("stone").unwrap();
+    let cobble_item = items.id("cobble").unwrap();
+    assert_eq!(game.bindings().item_of(stone_block), Some(stone_item));
+    assert_eq!(game.bindings().drop_of(stone_block), Some(cobble_item));
+
+    let mut inv = PlayerInv::new();
+    inv.sync(&items);
+    let mut s = Survival {
+        inv: &mut inv,
+        items: &items,
+        mode: Mode::Survival,
+    };
+    assert!(s.can_break(game.bindings(), stone_block).is_ok());
+    s.collect_break(game.bindings(), stone_block);
+    assert_eq!(s.inv.inv.count(cobble_item), 1, "挖石头得到圆石");
+    assert_eq!(s.inv.inv.count(stone_item), 0, "挖石头不直接得原石");
+
+    // 背包里塞满原石且空位占满：因为掉落是圆石，can_break 必须判定为放不下。
+    for slot in 0..s.inv.inv.len() {
+        s.inv.inv.set(slot, Some(ItemStack::new(stone_item, 1)));
+    }
+    assert!(s.can_break(game.bindings(), stone_block).is_err());
+}
+
+#[test]
+fn main_hand_right_click_items_block_offhand_placement() {
+    let (items, _) = builtin().unwrap();
+    let game = VoxelGame::open(None, 2026, cfg()).unwrap();
+    let dirt = items.id("dirt").unwrap();
+    let mut inv = PlayerInv::new();
+    inv.sync(&items);
+    inv.off.set(0, Some(ItemStack::new(dirt, 2)));
+    for key in [
+        "bucket",
+        "bucket_water",
+        "bucket_lava",
+        "flow_tool",
+        "labeler",
+        "berry",
+    ] {
+        let id = items.id(key).unwrap();
+        inv.inv.set(0, Some(ItemStack::new(id, 1)));
+        let s = Survival {
+            inv: &mut inv,
+            items: &items,
+            mode: Mode::Survival,
+        };
+        assert_eq!(
+            s.placing(game.bindings()),
+            None,
+            "主手拿 {key} 时不应退回副手放置"
+        );
+    }
+}

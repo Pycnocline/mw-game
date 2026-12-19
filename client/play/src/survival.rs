@@ -73,6 +73,7 @@ const RENAMED: [(&str, &str, bool); 19] = [
 pub struct Bindings {
     to_item: HashMap<BlockId, ItemId>,
     to_block: HashMap<ItemId, BlockId>,
+    drops: HashMap<BlockId, ItemId>,
 }
 
 impl Bindings {
@@ -102,12 +103,23 @@ impl Bindings {
                 }
             }
         }
+        if let (Some(stone), Some(cobble)) = (blocks.lookup("base:stone"), items.id("cobble")) {
+            b.drops.insert(stone, cobble);
+        }
         b
     }
 
-    /// 拆掉这个方块得到的物品。没有对应物品的方块拆了没有掉落。
+    /// 拆掉这个方块对应的物品（显示名、中键取块用）。没有对应物品的方块返回 `None`。
     pub fn item_of(&self, block: BlockId) -> Option<ItemId> {
         self.to_item.get(&block).copied()
+    }
+
+    /// 生存模式破坏这个方块时掉落的物品，未单独配置时退回 [`Self::item_of`]。
+    pub fn drop_of(&self, block: BlockId) -> Option<ItemId> {
+        self.drops
+            .get(&block)
+            .copied()
+            .or_else(|| self.item_of(block))
     }
 
     /// 手持这个物品能放下的方块。
@@ -147,10 +159,21 @@ impl Survival<'_> {
         }
     }
 
-    /// 右键放置用的方块和手：主手能放就用主手，否则试副手。
+    /// 右键放置用的方块和手：主手能放就用主手，否则在主手未持有专用右键物品时试副手。
     pub fn placing(&self, bindings: &Bindings) -> Option<(BlockId, Hand)> {
         if let Some(b) = self.held_block(bindings) {
             return Some((b, Hand::Main));
+        }
+        if let Some(held) = self.inv.held().filter(|h| h.count > 0) {
+            let def = self.items.get(held.item);
+            if def.food.is_some()
+                || matches!(
+                    def.key.as_str(),
+                    "bucket" | "bucket_water" | "bucket_lava" | "flow_tool" | "labeler"
+                )
+            {
+                return None;
+            }
         }
         let b = bindings.block_of(self.inv.off_held()?.item)?;
         Some((b, Hand::Off))
@@ -181,7 +204,7 @@ impl Survival<'_> {
 
     /// 拆除前检查背包放得下掉落。放不下返回提示，方块应保持原样。
     pub fn can_break(&self, bindings: &Bindings, block: BlockId) -> Result<(), &'static str> {
-        match (self.mode, bindings.item_of(block)) {
+        match (self.mode, bindings.drop_of(block)) {
             (Mode::Survival, Some(item))
                 if !self.inv.can_take(self.items, ItemStack::new(item, 1)) =>
             {
@@ -194,7 +217,7 @@ impl Survival<'_> {
     /// 方块已拆掉，把掉落收进背包。
     pub fn collect_break(&mut self, bindings: &Bindings, block: BlockId) {
         if self.mode == Mode::Survival {
-            if let Some(item) = bindings.item_of(block) {
+            if let Some(item) = bindings.drop_of(block) {
                 self.inv.give(self.items, ItemStack::new(item, 1));
             }
         }

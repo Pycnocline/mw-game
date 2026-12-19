@@ -121,6 +121,13 @@ impl Workshop {
         }
     }
 
+    /// 该位置有机器就以只读方式借给 `f`，没有则返回 `None`。
+    pub fn read_machine<R>(&self, pos: BlockPos, f: impl FnOnce(&Machine) -> R) -> Option<R> {
+        let id = self.factory.machines.machine_at(pos)?;
+        let machine = self.factory.plant.machine(id);
+        Some(f(&machine))
+    }
+
     /// 该位置有机器就借给 `f`，没有则返回 `None`。
     pub fn with_machine<R>(
         &mut self,

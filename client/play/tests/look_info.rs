@@ -178,3 +178,21 @@ fn a_machine_lists_its_slots_and_a_tank_names_its_fluid() {
         info.lines
     );
 }
+
+#[test]
+fn look_info_is_read_only_and_keeps_machine_revision() {
+    let mut g = VoxelGame::new(7, cfg()).unwrap();
+    let at = spot(&mut g);
+    g.set_block(at, g.registry().lookup("base:press").unwrap());
+    run(&mut g, 5);
+    let before = g
+        .production_revision(mw_mod_machine::MACHINE_ID)
+        .expect("机器模块修订号");
+    let info = g.look_info(hit_at(at), true).expect("机器信息");
+    assert_eq!(info.lines[0], "冲压机");
+    assert_eq!(
+        g.production_revision(mw_mod_machine::MACHINE_ID),
+        Some(before),
+        "只读准星查询不应增加机器模块修订号"
+    );
+}
