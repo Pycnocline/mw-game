@@ -1,3 +1,7 @@
+mod worlds;
+
+pub use worlds::{copy_world_slug, unique_backup_stamp, unix_now, world_entries, world_location};
+
 use std::{
     env, fs,
     io::{self, Write},
@@ -54,9 +58,7 @@ pub fn new_world_dir() -> Option<PathBuf> {
         return None;
     }
     let worlds = directory().ok()?.join("worlds");
-    let stamp = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs());
+    let stamp = unix_now();
     (0..)
         .map(|n| worlds.join(format!("world-{stamp}-{n}")))
         .find(|d| !d.exists())
@@ -103,10 +105,7 @@ pub fn load_settings() -> (mw_ui::Settings, Option<String>) {
 
 /// 截图的新文件路径：存档目录下的 `screenshots/`。
 pub fn screenshot_path() -> Result<PathBuf, String> {
-    let secs = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs());
-    screenshot_in(&directory()?, secs)
+    screenshot_in(&directory()?, unix_now())
 }
 
 /// 在 `root/screenshots/` 里取一个还没用过的文件名：带时间，重名时加序号。

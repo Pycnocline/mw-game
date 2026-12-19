@@ -42,6 +42,6 @@ pub use label_screen::{TagChoice, TagPalette};
 pub use look_card::LookCard;
 pub use scale::{content_min, effective_scale};
 pub use settings::Settings;
-pub use title::{Title, TitleAction};
+pub use title::{Title, TitleAction, WorldEntry, WorldHealthBadge};
 pub use ui::{Data, Screen, Ui};
 pub use vault_screen::{VaultQuery, VaultRow, VaultScreen, VaultSort, VaultTab};

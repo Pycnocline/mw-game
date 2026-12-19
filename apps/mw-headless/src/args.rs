@@ -10,6 +10,12 @@ pub(crate) const HELP: &str = "mw-headless [--seed N | --load DIR] [--save DIR] 
 --modules all 加载玩法模块，--shards DIR 另加载分片。动作前可指定 base:系统名。
 --bridge-dir DIR 将已授权的年表投递到目录。--console PORT 开启本机只读控制台。
 --bench module/ 按名称筛选。--bench scale 测混合场景，--bench industry 测独立产线。
+--world-list ROOT 列出世界与健康状态。
+--world-backup DIR [--keep N] 创建滚动备份（默认保留 5 份，0 为全部保留）。
+--world-restore DIR BACKUP 从备份恢复并保留 pre-restore 快照。
+--world-copy ROOT SRC DST 复制世界。
+--world-rename ROOT SRC DST [NAME] 重命名世界目录或显示名。
+--world-delete ROOT SLUG --confirm SLUG 二次确认删除世界。
 默认种子 1，推进 1 步，每步 50 游戏毫秒，单线程，使用 flow。
 --save 新建目录存档，若与 --load 路径相同则更新读入的存档。
 日志每行依次是从零开始的绝对步号、玩家、操作号、预期修订、动作、设备编号、功率。

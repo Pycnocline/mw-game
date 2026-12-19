@@ -10,6 +10,7 @@ mod offline;
 mod scale;
 mod terrain;
 mod wiring;
+mod world_cli;
 
 use args::Options;
 use mw_mod_power::{PowerModule, PowerSnapshot};
@@ -33,6 +34,9 @@ fn main() -> ExitCode {
 }
 
 fn run() -> Result<(), String> {
+    if let Some(res) = world_cli::try_run() {
+        return res;
+    }
     let (diag, telemetry) = diag::init();
     let Some(opts) = args::parse()? else {
         println!("{}", args::HELP);

@@ -30,11 +30,12 @@ impl TitleScene {
             eprintln!("{p}");
         }
         let scale = crate::gameui::start_scale(settings.gui_scale);
-        let has_save = !storage::saved_worlds().is_empty();
+        let worlds = storage::world_entries();
+        let has_save = !worlds.is_empty();
         shell.window.set_cursor_visible(true);
         shell.window.request_redraw();
         Ok(Self {
-            title: Title::new((0., 0.), settings, has_save),
+            title: Title::new((0., 0.), settings, has_save).with_worlds(worlds),
             translator: Translator::new(scale),
             points: (0., 0.),
             scale,
@@ -86,7 +87,8 @@ impl TitleScene {
                 self.title.set_size((points.0 / scale, points.1 / scale));
             }
             let (input, time) = c.input(|i| (i.events.clone(), i.time));
-            for ev in self.translator.translate(&input, time, false) {
+            let typing = self.title.is_text_editing();
+            for ev in self.translator.translate(&input, time, typing) {
                 for action in self.title.event(&ev) {
                     match action {
                         TitleAction::NewWorld => {
@@ -108,6 +110,7 @@ impl TitleScene {
                         }
                         TitleAction::SettingsChanged(_) => {}
                         TitleAction::Exit => events.exit(),
+                        other => self.manage_world(other),
                     }
                 }
             }
@@ -147,5 +150,56 @@ impl TitleScene {
         self.shell.gpu.draw(&frame, &ctx, full, None)?;
         self.shell.window.request_redraw();
         Ok(None)
+    }
+
+    fn manage_world(&mut self, action: TitleAction) {
+        const KEEP_BACKUPS: usize = 5;
+        let res: Result<(String, Option<String>), String> =
+            match action {
+                TitleAction::RenameWorld { slug, new_name } => storage::world_location(&slug)
+                    .and_then(|(parent, _)| {
+                        mw_save::manage::rename_world(&parent, &slug, &slug, Some(&new_name))
+                            .map(|()| (format!("已重命名为 {new_name}"), Some(slug)))
+                            .map_err(|e| format!("重命名失败：{e}"))
+                    }),
+                TitleAction::CopyWorld { slug } => storage::copy_world_slug(&slug)
+                    .map(|dst| (format!("已复制为 {dst}"), Some(dst))),
+                TitleAction::BackupWorld { slug } => {
+                    storage::world_location(&slug).and_then(|(_, dir)| {
+                        let stamp = storage::unique_backup_stamp(&dir, "b");
+                        mw_save::backup::create_backup(&dir, stamp, KEEP_BACKUPS)
+                            .map(|name| (format!("已创建备份 {name}"), Some(slug)))
+                            .map_err(|e| format!("备份失败：{e}"))
+                    })
+                }
+                TitleAction::RestoreBackup { slug, backup } => storage::world_location(&slug)
+                    .and_then(|(_, dir)| {
+                        let stamp = storage::unique_backup_stamp(&dir, "pre-restore");
+                        mw_save::backup::restore_backup(&dir, &backup, stamp)
+                            .map(|pre| (format!("已恢复 {backup}（快照 {pre}）"), Some(slug)))
+                            .map_err(|e| format!("恢复失败：{e}"))
+                    }),
+                TitleAction::DeleteWorld { slug, confirm_slug } => storage::world_location(&slug)
+                    .and_then(|(parent, _)| {
+                        mw_save::manage::delete_world(&parent, &slug, &confirm_slug)
+                            .map(|()| (format!("已删除 {slug}"), None))
+                            .map_err(|e| format!("删除失败：{e}"))
+                    }),
+                _ => return,
+            };
+        self.title.set_worlds(storage::world_entries());
+        match res {
+            Ok((msg, select)) => {
+                if let Some(s) = select {
+                    self.title.set_selected_world(&s);
+                }
+                self.title.set_status(Some(msg));
+                self.notice = None;
+            }
+            Err(err) => {
+                self.title.set_status(Some(err.clone()));
+                self.notice = Some(err);
+            }
+        }
     }
 }
