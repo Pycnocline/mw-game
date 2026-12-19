@@ -6,6 +6,7 @@ mod actors;
 mod actors_net;
 mod contention;
 mod decode;
+mod partition;
 mod publication;
 mod receive;
 mod reply;
@@ -19,6 +20,12 @@ pub use contention::SceneLocks;
 use mw_session::{Admit, Config, LedgerConfig, OpId, Phase, PlayerId, ReceiptLedger, Server};
 use mw_wire::{Kind, MAX_FRAME};
 use mw_world::ChunkPos;
+pub use partition::{
+    Event as PartEvent, Frame as PartFrame, History as PartHistory,
+    HistoryConfig as PartHistoryConfig, HistoryStats as PartHistoryStats, Mirror as PartMirror,
+    Op as PartOp, Pose as PartPose, Read as PartRead, Tracked as PartTracked,
+    DEFAULT_GONE_CAP as PART_GONE_CAP,
+};
 pub use publication::{Entity, Publication, Scene};
 pub use receive::{Client, View};
 pub(crate) use reply::SceneReply;
