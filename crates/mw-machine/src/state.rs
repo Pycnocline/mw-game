@@ -62,15 +62,26 @@ fn slots(inv: &crate::inventory::Inventory) -> Vec<SlotState> {
 impl Machine {
     /// Copy out the state worth saving.
     pub fn capture(&self) -> MachineState {
+        self.save_parts(self.order.clone(), self.batches.clone())
+    }
+
+    // 快照私有副本中的配方和批次可直接交给存档，不再复制堆数据。
+    pub(crate) fn into_state(mut self) -> MachineState {
+        let order = self.order.take();
+        let batches = std::mem::take(&mut self.batches);
+        self.save_parts(order, batches)
+    }
+
+    fn save_parts(&self, order: Option<Order>, batches: Vec<Batch>) -> MachineState {
         MachineState {
             input: slots(&self.input),
             output: slots(&self.output),
-            order: self.order.as_ref().map(|o| OrderState {
-                recipe: o.recipe.clone(),
+            order: order.map(|o| OrderState {
+                recipe: o.recipe,
                 remaining: o.remaining,
                 mode: o.mode,
             }),
-            batches: self.batches.clone(),
+            batches,
             next_seq: self.next_seq,
             energy_used: self.energy_used,
             tanks_in: self

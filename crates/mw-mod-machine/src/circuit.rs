@@ -27,7 +27,7 @@ impl MachineSystem {
         run: impl FnOnce(&mut Plant),
     ) {
         for (p, m) in &self.machines {
-            self.plant.machine_mut(m.id).set_node(nodes[p]);
+            self.plant.set_machine_node(m.id, nodes[p]);
         }
         for (p, f) in &mut self.furnaces {
             if f.spec.port.node != nodes[p] || f.spec.port.tier != 1 {

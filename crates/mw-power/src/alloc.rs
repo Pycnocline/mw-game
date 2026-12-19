@@ -52,6 +52,12 @@ pub struct Allocation {
 pub trait Allocator: Send + Sync {
     fn allocate(&self, input: &AllocInput) -> Allocation;
 
+    /// Opt in only if all decisions are local to the supplied network and
+    /// concurrent calls on independent networks cannot affect each other.
+    fn supports_independent_networks(&self) -> bool {
+        false
+    }
+
     /// Allow priority-preserving star and radial allocations and reuse across
     /// unchanged intervals. Only opt in if both are equivalent to this strategy
     /// and calls to `allocate` have no side effects.
@@ -85,6 +91,10 @@ impl Allocator for GreedyAllocator {
 }
 
 impl Allocator for FlowAllocator {
+    fn supports_independent_networks(&self) -> bool {
+        true
+    }
+
     fn allocate(&self, input: &AllocInput) -> Allocation {
         allocate(input, Method::Flow)
     }

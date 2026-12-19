@@ -131,6 +131,7 @@ pub(super) struct Delta {
     pub(super) energy: u64,
     pub(super) progress: u64,
     pub(super) renewals: u64,
+    pub(super) take: u32,
     pub(super) input: (u32, u32),
     pub(super) output: (u32, u32),
     reserved: u32,
@@ -138,6 +139,10 @@ pub(super) struct Delta {
 }
 
 impl Cycle {
+    pub(super) fn items(self) -> (u32, u32) {
+        (self.input.0, self.output.0)
+    }
+
     // At a boundary the last completion must release its slot before reallocation.
     pub(super) fn step(&mut self, dt: u64, boundary: bool) -> Delta {
         let duration = self.mode.duration_ms;
@@ -152,6 +157,7 @@ impl Cycle {
         let renewals = completed - u64::from(finish);
         // Stock and free capacity bounded both products when the window was proved.
         Delta {
+            take: self.input.1,
             energy: dt * self.mode.power,
             progress,
             renewals,

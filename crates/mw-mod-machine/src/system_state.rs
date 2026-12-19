@@ -16,10 +16,39 @@ impl MachineSystem {
             .external_power
             .unwrap_or((self.power_supply, self.power_supply));
         let mut total_energy = 0u64;
+        // 单机保留原有交期证明。多机且库存完整时直接读连续快照。
+        let overview = self
+            .plant
+            .production_overview()
+            .filter(|_| self.machines.len() > 1);
         let machines = self
             .machines
             .iter()
             .map(|(&pos, entry)| {
+                if let Some(view) = overview {
+                    let row = view.rows[entry.id];
+                    let running = entry.id < view.running;
+                    let status = if running {
+                        mw_machine::Status::Running
+                    } else {
+                        mw_machine::Status::Paused(mw_power::Wait::SourceShort)
+                    };
+                    let (blocked, wait) = status_diag(status);
+                    total_energy += row.energy_used;
+                    return MachineDiag {
+                        pos,
+                        tier: entry.tier,
+                        running_batches: usize::from(running),
+                        progress_ms: running.then_some(view.progress_ms),
+                        eta_ms: None,
+                        remaining_batches: row.remaining_batches,
+                        energy_used: row.energy_used,
+                        blocked,
+                        wait,
+                        input_total: u64::from(row.input),
+                        output_total: u64::from(row.output),
+                    };
+                }
                 let m = self.plant.machine(entry.id);
                 let (blocked, wait) = status_diag(m.status());
                 let energy = m.energy_used();
@@ -97,7 +126,7 @@ impl MachineSystem {
                 tier: entry.tier,
                 slots: entry.slots,
                 cap: entry.cap,
-                state: self.plant.machine(entry.id).capture(),
+                state: self.plant.machine_state(entry.id),
             })
             .collect();
         let mut furnaces: Vec<_> = self.furnaces.iter().collect();

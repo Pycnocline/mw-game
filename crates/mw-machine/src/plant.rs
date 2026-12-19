@@ -2,7 +2,10 @@
 mod admission;
 mod collect;
 mod dense;
+mod networks;
 mod parallel;
+mod snapshot;
+pub use snapshot::{ProductionOverview, ProductionRow};
 mod window;
 use parallel::Parallel;
 pub use parallel::ParallelStats;
@@ -114,8 +117,28 @@ impl Plant {
         &self.grid
     }
 
+    /// Bind a new terminal without discarding an already settled production
+    /// snapshot. A changed binding requires fresh grants on the next advance.
+    pub fn set_machine_node(&mut self, index: usize, node: usize) {
+        let cell = if self.parallel.cells.len() == self.next_id {
+            &self.parallel.cells[index]
+        } else {
+            &self.machines[&index]
+        };
+        let mut m = write_lock(cell);
+        if m.port.node == node {
+            return;
+        }
+        m.set_node(node);
+        drop(m);
+        if let Some(batch) = &mut self.parallel.admission {
+            batch.loads[index].port.node = node;
+        }
+        self.parallel.grid_changed();
+    }
+
     pub fn grid_mut(&mut self) -> &mut Grid {
-        self.parallel.invalidate();
+        self.parallel.grid_changed();
         &mut self.grid
     }
 

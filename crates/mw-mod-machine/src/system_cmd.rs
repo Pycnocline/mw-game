@@ -55,7 +55,7 @@ impl MachineSystem {
                 let id = self.machines.get(&pos).ok_or("该位置没有机器")?.id;
                 // 一种物品可能同时在输入、在制和输出。直接累计每一处的实存，
                 // 不经过每种物品只容纳 u32 的掉落表，不计预留的输出空间。
-                let state = self.plant.machine(id).capture();
+                let state = self.plant.machine_state(id);
                 let held = state.input.iter().chain(&state.output).map(|s| s.count);
                 let running = state
                     .batches

@@ -1,63 +1,129 @@
-//! 只对已证明同相、连续获电的单槽机器紧凑存储数值。
-//! 进度与物品编号归整个区间，配方、预留、端口仍归原机器。
+//! 同相区间内以连续数值为准。旧机器保存静态配方、端口和非活动槽。
+//! 持有外部句柄期间停用借用视图，重新配电前完成未同步块的回写。
 use super::parallel::Cell;
 use super::window::Delta;
-use super::{write_lock, Machine};
+use super::{read_lock, write_lock, Machine, ProductionOverview, ProductionRow};
+use crate::{ItemId, MachineState};
 use mw_power::{PageExecutor, Wait};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
 
-const N: usize = 32;
+const BLOCK: usize = 32;
 
-// 每台 32 字节。一个区间内的变动字段总是一同读取和写回。
-#[derive(Default)]
-struct Row {
-    energy: u64,
-    next_seq: u64,
-    remaining: u64,
-    input: u32,
-    output: u32,
-}
-
-#[repr(align(64))]
-#[derive(Default)]
-struct Block {
-    rows: [Row; N],
-    len: usize,
-    published: OnceLock<()>,
-}
-
-impl Block {
-    fn capture(&mut self, m: &Machine, d: Delta) {
-        self.rows[self.len] = Row {
-            energy: m.energy_used,
-            next_seq: m.next_seq,
-            remaining: m.remaining_batches(),
-            input: m.input.count(d.input.0),
-            output: m.output.count(d.output.0),
-        };
-        self.len += 1;
+impl ProductionRow {
+    fn step(&mut self, d: Delta) {
+        self.energy_used += d.energy;
+        self.next_seq += d.renewals;
+        self.remaining_batches -= d.renewals;
+        self.input -= d.input.1;
+        self.output += d.output.1;
     }
 
-    fn step(&mut self, d: Delta) {
-        self.published.take();
-        for row in &mut self.rows[..self.len] {
-            row.energy += d.energy;
-            row.next_seq += d.renewals;
-            row.remaining -= d.renewals;
-            row.input -= d.input.1;
-            row.output += d.output.1;
+    fn start(&mut self, d: Delta) {
+        self.next_seq += 1;
+        self.remaining_batches -= 1;
+        self.input -= d.take;
+    }
+}
+
+pub(super) struct Dense {
+    rows: Vec<ProductionRow>,
+    extra_stock: bool,
+    limit: usize,
+    // 本区间内物品、进度和预留量相同，无需逐台重复存储。
+    last: Delta,
+    // 兼容视图的标记与生产数据分开。只读数值时无须访问任何标记。
+    published: OnceLock<Vec<OnceLock<()>>>,
+}
+
+impl Dense {
+    pub(super) fn start(
+        cells: &[Cell],
+        prepared: Option<(Vec<ProductionRow>, bool)>,
+        limit: usize,
+        d: Delta,
+        pool: &impl PageExecutor,
+        size: usize,
+    ) -> Self {
+        let (rows, extra_stock) = if let Some((mut rows, extra_stock)) = prepared {
+            // 注册证明没有在制批次。先按电网给出的前缀开工，尾部库存保持原值。
+            pool.for_each(&mut rows[..limit], size, |_, page| {
+                for row in page {
+                    row.start(d);
+                    row.step(d);
+                }
+            });
+            (rows, extra_stock)
+        } else {
+            // 重接后可能已有在制，也可能仅未获电的机器使用不同配方。
+            let extra = AtomicBool::new(false);
+            let rows = pool.generate(cells.len(), size, |id| {
+                let m = read_lock(&cells[id]);
+                let items = (d.input.0, d.output.0);
+                if ProductionRow::has_other_stock(&m, items) {
+                    extra.store(true, Ordering::Relaxed);
+                }
+                let mut row = ProductionRow::read(id, &m, items);
+                if id < limit {
+                    if m.batches.is_empty() {
+                        row.start(d);
+                    }
+                    row.step(d);
+                }
+                row
+            });
+            (rows, extra.into_inner())
+        };
+        Self {
+            rows,
+            extra_stock,
+            limit,
+            last: d,
+            published: OnceLock::new(),
         }
     }
 
-    // 按绝对数回写，不重放。仅进度变化时不触碰空槽。
-    fn write(&self, i: usize, m: &mut Machine, d: Delta) {
-        let row = &self.rows[i];
-        m.energy_used = row.energy;
+    pub(super) fn overview(&self) -> Option<ProductionOverview<'_>> {
+        (!self.extra_stock).then_some(ProductionOverview {
+            rows: &self.rows,
+            running: self.limit,
+            progress_ms: self.last.progress,
+        })
+    }
+
+    pub(super) fn snapshot(&self, items: (ItemId, ItemId)) -> Option<&[ProductionRow]> {
+        (items == (self.last.input.0, self.last.output.0)).then_some(&self.rows)
+    }
+
+    pub(super) fn step(&mut self, d: Delta, pool: &impl PageExecutor, size: usize) {
+        self.published.take();
+        pool.for_each(&mut self.rows[..self.limit], size, |_, page| {
+            for row in page {
+                row.step(d);
+            }
+        });
+        self.last = d;
+    }
+
+    // 只在需要旧机器对象时创建在制记录。若曾经发布过，则按绝对值同步；
+    // 当前批次的预留不变，不能再次扣料，也不能给不存在的物品添加零槽。
+    fn write(&self, id: usize, m: &mut Machine) {
+        if id >= self.limit {
+            m.last_wait = Wait::SourceShort;
+            return;
+        }
+        m.last_wait = Wait::None;
+        if m.batches.is_empty() {
+            m.start(1);
+        }
+        let d = self.last;
+        let row = &self.rows[id];
+        m.energy_used = row.energy_used;
         m.batches[0].progress_ms = d.progress;
         if m.next_seq != row.next_seq {
             m.next_seq = row.next_seq;
             m.batches[0].seq = m.next_seq - 1;
-            m.order.as_mut().expect("verified order").remaining = row.remaining;
+            m.order.as_mut().expect("verified order").remaining = row.remaining_batches;
             let input = d.input.0;
             let output = d.output.0;
             m.input.extract(input, m.input.count(input) - row.input);
@@ -65,88 +131,49 @@ impl Block {
         }
     }
 
-    fn publish(&self, cells: &[Cell], d: Delta) {
-        // 一块只回写一次，不在持有读卫时抢写锁。已发出的句柄可能
-        // 修改该块，之后的全量同步同样必须跳过它。
-        self.published.get_or_init(|| {
-            for (i, cell) in cells[..self.len].iter().enumerate() {
-                self.write(i, &mut write_lock(cell), d);
-            }
-        });
+    fn synced(&self, id: usize) -> bool {
+        self.published
+            .get()
+            .is_some_and(|flags| flags[id / BLOCK].get().is_some())
     }
-}
 
-pub(super) struct Dense {
-    blocks: Vec<Block>,
-    limit: usize,
-    // 首次开工直接提交原机器。只有续批才会让原机器上的数值过期。
-    pending: Option<Delta>,
-}
-
-impl Dense {
-    pub(super) fn start(
-        cells: &[Cell],
-        limit: usize,
-        d: Delta,
-        pool: &impl PageExecutor,
-        size: usize,
-    ) -> Self {
-        let mut blocks = pool.generate(cells.len().div_ceil(N), size.div_ceil(N), |b| {
-            let start = b * N;
-            let mut block = Block::default();
-            for (offset, cell) in cells[start..].iter().take(N).enumerate() {
-                let mut m = write_lock(cell);
-                if start + offset >= limit {
-                    m.last_wait = Wait::SourceShort;
-                    continue;
-                }
-                m.last_wait = Wait::None;
-                if m.batches.is_empty() {
-                    m.start(1);
-                }
-                m.apply_step(d);
-                block.capture(&m, d);
-            }
-            block
-        });
-        blocks.truncate(limit.div_ceil(N));
-        Self {
-            blocks,
-            limit,
-            pending: None,
+    pub(super) fn capture(&self, id: usize, machine: &Machine) -> MachineState {
+        if self.synced(id) || id >= self.limit {
+            return machine.capture();
         }
+        let mut copy = machine.clone();
+        self.write(id, &mut copy);
+        copy.into_state()
     }
 
-    pub(super) fn step(&mut self, d: Delta, pool: &impl PageExecutor, size: usize) {
-        pool.for_each(&mut self.blocks, size.div_ceil(N), |_, page| {
-            for block in page {
-                block.step(d);
+    pub(super) fn publish(&self, id: usize, cells: &[Cell]) {
+        let flags = self.published.get_or_init(|| {
+            (0..self.rows.len().div_ceil(BLOCK))
+                .map(|_| OnceLock::new())
+                .collect()
+        });
+        let block = id / BLOCK;
+        flags[block].get_or_init(|| {
+            let start = block * BLOCK;
+            for (i, cell) in cells[start..].iter().take(BLOCK).enumerate() {
+                self.write(start + i, &mut write_lock(cell));
             }
         });
-        self.pending = Some(d);
     }
 
-    pub(super) fn publish(&self, index: usize, cells: &[Cell]) {
-        if let Some(d) = self.pending.filter(|_| index < self.limit) {
-            let b = index / N;
-            self.blocks[b].publish(&cells[b * N..], d);
-        }
-    }
-
-    pub(super) fn flush(&self, cells: &[Cell]) {
-        if let Some(d) = self.pending {
-            for (block, chunk) in self.blocks.iter().zip(cells.chunks(N)) {
-                block.publish(chunk, d);
+    pub(super) fn flush(&self, start: usize, cells: &[Cell]) {
+        for (offset, cell) in cells.iter().enumerate() {
+            let i = start + offset;
+            // 已发布块可能持有可写物流句柄，不再锁定或覆盖。
+            if !self.synced(i) {
+                self.write(i, &mut write_lock(cell));
             }
         }
     }
 
     pub(super) fn finish(&self, index: usize, m: &mut Machine) {
-        if let Some(d) = self.pending {
-            let block = &self.blocks[index / N];
-            if block.published.get().is_none() {
-                block.write(index % N, m, d);
-            }
+        if !self.synced(index) {
+            self.write(index, m);
         }
     }
 }

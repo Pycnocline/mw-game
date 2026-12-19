@@ -199,7 +199,7 @@ impl Persist for MachinesSave<'_> {
             .into_iter()
             .filter_map(|pos| {
                 let id = f.machines.machine_at(pos)?;
-                let state = f.plant.machine(id).capture();
+                let state = f.plant.machine_state(id);
                 Some((pos, encode_machine(&state, self.names)))
             })
             .collect();

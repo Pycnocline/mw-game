@@ -4,6 +4,7 @@
 #![forbid(unsafe_code)]
 
 mod grid_trace;
+mod production_read;
 use grid_trace::{baseline, sample, Scan, Timing};
 use mw_machine::{Inventory, Machine, MachineView, Mode, Plant, Recipe};
 use mw_power::{FlowAllocator, Grid, GridSpec, Link, LinkKind, Port, Source, SourceKind};
@@ -123,7 +124,7 @@ impl Workload {
             );
             assert_eq!(m.energy_used(), POWER * elapsed, "machine {id}");
             if checksum.is_some() {
-                expected = grid_trace::mix(
+                expected = production_read::mix(
                     expected,
                     POWER * elapsed,
                     120 - 2 * started,
@@ -177,6 +178,8 @@ fn options() -> Options {
             "--skip-baseline" => opts.baseline = false,
             "--skip-scan" => opts.scan.select(Scan::Skip),
             "--parallel-scan" => opts.scan.select(Scan::Parallel),
+            "--state-scan" => opts.scan.select(Scan::State),
+            "--native-scan" => opts.scan.select(Scan::Native),
             "--only" => {
                 let case = value();
                 assert!(
@@ -186,8 +189,11 @@ fn options() -> Options {
                 opts.only = Some(case);
             }
             "-h" | "--help" => {
-                println!("shared_grid [--machines 100000] [--to-ms 25500] [--page-size 512] [--rounds 7] [--skip-baseline] [--skip-scan|--parallel-scan]");
+                println!("shared_grid [--machines 100000] [--to-ms 25500] [--page-size 512] [--rounds 7] [--skip-baseline] [--skip-scan|--parallel-scan|--native-scan|--state-scan]");
                 println!("--parallel-scan reads 512-machine slices on the current pool. The event baseline always reads serially.");
+                println!("--state-scan exports each full machine save record, including allocation and release.");
+                println!("--native-scan includes snapshot creation and scans the same 512-machine slices.");
+                println!("advance_scan_speedup compares advance plus scan. speedup compares advance alone.");
                 println!("--only full-cold|full-warm|limited-cold|limited-warm selects one case.");
                 println!("--skip-scan skips the timed read pass, keeping all per-machine checks.");
                 println!(
@@ -282,7 +288,7 @@ fn compare_actual_pools_on_partial_pages() {
         for n in THREADS {
             let pool = ThreadPoolBuilder::new().num_threads(n).build().unwrap();
             for start in [0, 1] {
-                for scan in [Scan::Serial, Scan::Parallel] {
+                for scan in [Scan::Serial, Scan::Parallel, Scan::Native, Scan::State] {
                     let (plant, timing) = sample(&case, start, 128, &pool, 1, "check", scan);
                     case.verify(&plant, Some(&reference), timing.checksum);
                 }

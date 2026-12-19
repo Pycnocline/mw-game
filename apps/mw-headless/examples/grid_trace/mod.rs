@@ -1,9 +1,12 @@
 //! 只在基准计时，记录每轮分页任务从发出到全部返回的墙钟时间。
+use super::production_read::{mix, parallel_read, rows_sum};
 use super::Workload;
 use mw_headless::Pages;
 use mw_machine::{MachineView, Plant};
 use mw_power::PageExecutor;
 use rayon::ThreadPool;
+use std::borrow::Cow;
+use std::ops::Range;
 use std::sync::Mutex;
 use std::time::Instant;
 
@@ -52,17 +55,7 @@ impl PageExecutor for Trace {
     }
 }
 
-const BASE: u64 = 16_777_619;
-const READ_PAGE: usize = 512;
-
-/// 按机器编号依次混合四项读数，手算核验用同一顺序。
-pub(super) fn mix(sum: u64, energy: u64, input: u32, output: u32, remaining: u64) -> u64 {
-    [energy, u64::from(input), u64::from(output), remaining]
-        .into_iter()
-        .fold(sum, |acc, value| acc.wrapping_mul(BASE).wrapping_add(value))
-}
-
-fn read(plant: &Plant, ids: std::ops::Range<usize>) -> u64 {
+fn read(plant: &Plant, ids: Range<usize>) -> u64 {
     ids.fold(0, |sum, id| {
         let machine = plant.machine(id);
         mix(
@@ -75,33 +68,20 @@ fn read(plant: &Plant, ids: std::ops::Range<usize>) -> u64 {
     })
 }
 
-// 每台机器依次追加四个值。拼接右片时先将左片乘以 BASE 的右片项数次方。
-// 保留末片的实际长度，按片号归并后的值与整段顺序扫描相同。
-fn parallel_read(plant: &Plant) -> u64 {
-    let len = plant.next_machine_id();
-    let pages = Pages.generate(len.div_ceil(READ_PAGE), 1, |page| {
-        let start = page * READ_PAGE;
-        let end = (start + READ_PAGE).min(len);
-        (end - start, read(plant, start..end))
-    });
-    pages.into_iter().fold(0u64, |sum, (rows, partial)| {
-        sum.wrapping_mul(BASE.wrapping_pow(4 * rows as u32))
-            .wrapping_add(partial)
-    })
-}
-
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Scan {
     Skip,
     Serial,
     Parallel,
+    Native,
+    State,
 }
 
 impl Scan {
     pub(super) fn select(&mut self, mode: Self) {
         assert!(
             *self == Self::Serial || *self == mode,
-            "--skip-scan and --parallel-scan are mutually exclusive"
+            "--skip-scan, --parallel-scan, --native-scan and --state-scan are mutually exclusive"
         );
         *self = mode;
     }
@@ -111,6 +91,8 @@ impl Scan {
             Self::Serial => "true",
             Self::Skip => "false",
             Self::Parallel => "parallel",
+            Self::Native => "native",
+            Self::State => "state",
         }
     }
 }
@@ -119,6 +101,7 @@ pub(super) struct Timing {
     setup_ns: u128,
     ns: u128,
     scan_ns: u128,
+    snapshot: &'static str,
     pub(super) checksum: Option<u64>,
 }
 
@@ -129,14 +112,50 @@ impl Timing {
             setup_ns,
             ns,
             scan_ns: 0,
+            snapshot: "none",
             checksum: None,
         };
         if scan != Scan::Skip {
             let start = Instant::now();
-            let sum = if scan == Scan::Parallel {
-                parallel_read(plant)
-            } else {
-                read(plant, 0..plant.next_machine_id())
+            let len = plant.next_machine_id();
+            let sum = match scan {
+                Scan::State => {
+                    timing.snapshot = "save";
+                    parallel_read(len, |ids| {
+                        ids.fold(0, |sum, id| {
+                            // 导出完整机器记录，逐条消费并释放，保留与其余模式相同的核对口径。
+                            let state = std::hint::black_box(plant.machine_state(id));
+                            let stock = |slots: &[mw_machine::SlotState], item| {
+                                slots.iter().find(|s| s.item == item).map_or(0, |s| s.count)
+                            };
+                            mix(
+                                sum,
+                                state.energy_used,
+                                stock(&state.input, 1),
+                                stock(&state.output, 2),
+                                state.order.as_ref().map_or(0, |o| o.remaining),
+                            )
+                        })
+                    })
+                }
+                Scan::Native => {
+                    // 快照的获取、回退分配、分片读取与释放都计入扫描。
+                    let rows = plant.production_snapshot_parallel(
+                        1,
+                        2,
+                        &Pages,
+                        super::production_read::READ_PAGE,
+                    );
+                    assert_eq!(rows.len(), len);
+                    timing.snapshot = match &rows {
+                        Cow::Borrowed(_) => "borrowed",
+                        Cow::Owned(_) => "owned",
+                    };
+                    rows_sum(&rows)
+                }
+                Scan::Parallel => parallel_read(len, |ids| read(plant, ids)),
+                Scan::Serial => read(plant, 0..len),
+                Scan::Skip => unreachable!(),
             };
             timing.scan_ns = start.elapsed().as_nanos();
             timing.checksum = Some(sum);
@@ -153,11 +172,13 @@ impl std::fmt::Display for Timing {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(
             f,
-            "ns={} setup_ns={} scan_ns={} advance_scan_ns={} checksum={}",
+            "ns={} setup_ns={} scan_ns={} advance_scan_ns={} advance_scan_s={:.9} snapshot={} checksum={}",
             self.ns,
             self.setup_ns,
             self.scan_ns,
             self.advance_scan_ns(),
+            self.advance_scan_ns() as f64 / 1e9,
+            self.snapshot,
             self.checksum
                 .map_or_else(|| "off".to_owned(), |sum| sum.to_string())
         )
@@ -165,7 +186,7 @@ impl std::fmt::Display for Timing {
 }
 
 pub(super) fn baseline(case: &Workload, start_ms: u64, scan: Scan) -> Plant {
-    let scan = if scan == Scan::Parallel {
+    let scan = if matches!(scan, Scan::Parallel | Scan::Native | Scan::State) {
         Scan::Serial
     } else {
         scan
@@ -220,6 +241,7 @@ pub(super) fn sample(
 
 pub(super) fn summarize(samples: [Vec<Timing>; 4]) {
     let mut single = 0.0;
+    let mut single_total = 0.0;
     for (times, threads) in samples.iter().zip(super::THREADS) {
         let stats = |field: fn(&Timing) -> u128| {
             let mut values: Vec<_> = times.iter().map(field).collect();
@@ -229,13 +251,40 @@ pub(super) fn summarize(samples: [Vec<Timing>; 4]) {
             (values[0], median, values[n - 1])
         };
         let (min, median, max) = stats(|t| t.ns);
+        // 先在每轮内合计推进和读取，再取中位数。
+        let total = stats(Timing::advance_scan_ns).1;
         if threads == 1 {
             single = median;
+            single_total = total;
         }
         let speedup = single / median;
+        let total_speedup = single_total / total;
         println!(
-            "summary threads={threads} min_ns={min} median_ns={median} max_ns={max} speedup={speedup:.3} efficiency={:.3} median_setup_ns={} median_scan_ns={} median_advance_scan_ns={}",
-            speedup / threads as f64, stats(|t| t.setup_ns).1, stats(|t| t.scan_ns).1, stats(Timing::advance_scan_ns).1
+            "summary threads={threads} median_advance_scan_ns={total} advance_scan_speedup={total_speedup:.3} advance_scan_efficiency={:.3} min_ns={min} median_ns={median} max_ns={max} speedup={speedup:.3} efficiency={:.3} median_setup_ns={} median_scan_ns={}",
+            total_speedup / threads as f64, speedup / threads as f64, stats(|t| t.setup_ns).1, stats(|t| t.scan_ns).1
         );
     }
+}
+
+#[test]
+fn native_tail_matches_guards_when_waiting_machines_start() {
+    let case = Workload {
+        machines: 513,
+        powered: 384,
+        target_ms: 60_000,
+    };
+    let reference = baseline(&case, 1, Scan::Serial);
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(4)
+        .build()
+        .unwrap();
+    let (plant, timing) = sample(&case, 1, 128, &pool, 1, "check", Scan::Native);
+    assert_eq!(timing.snapshot, "owned");
+    assert_eq!(timing.checksum, Some(read(&reference, 0..case.machines)));
+    let rows = plant.production_snapshot(1, 2);
+    for (index, row) in rows.iter().enumerate() {
+        assert_eq!(row.id, index);
+        assert_eq!(row.next_seq, if index < case.powered { 60 } else { 1 });
+    }
+    case.verify(&plant, Some(&reference), timing.checksum);
 }

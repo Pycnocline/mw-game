@@ -1,7 +1,7 @@
 //! Read-only collection. Only powered machines constrain the interval.
 use super::parallel::{Cell, Window};
 use super::window::Cycle;
-use super::{read_lock, Plant};
+use super::{read_lock, Plant, ProductionRow};
 use mw_power::{Allocation, LoadReq, PageExecutor, Port, Wait};
 use std::sync::OnceLock;
 
@@ -70,6 +70,7 @@ impl Summary {
 }
 
 pub(super) struct Plan {
+    pub(super) rows: Option<(Vec<ProductionRow>, bool)>,
     pub(super) radial: bool,
     pub(super) flows: Allocation,
     pub(super) window: Window,
@@ -80,8 +81,12 @@ impl Plant {
     pub(super) fn plan(&mut self, pool: &impl PageExecutor, size: usize) -> Option<Plan> {
         let cells = &self.parallel.cells;
         let mut pages = Vec::new();
-        let (mut loads, prepared) = if let Some(batch) = self.parallel.admission.take() {
-            (batch.loads, Some(batch.window))
+        let (mut loads, prepared, rows) = if let Some(batch) = self.parallel.admission.take() {
+            (
+                batch.loads,
+                Some(batch.window),
+                Some((batch.rows, batch.extra_stock)),
+            )
         } else {
             let mut loads = vec![EMPTY; cells.len()];
             pages.resize_with(cells.len().div_ceil(size), OnceLock::new);
@@ -89,7 +94,7 @@ impl Plant {
                 let page = Summary::gather(cells, start, slice);
                 let _ = pages[start / size].set(page);
             });
-            (loads, None)
+            (loads, None, None)
         };
         let mut running_end = 0;
         let mut has_idle = false;
@@ -165,6 +170,7 @@ impl Plant {
             end = end.min(dt);
         }
         Some(Plan {
+            rows,
             radial,
             flows,
             window: Window {

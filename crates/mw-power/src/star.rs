@@ -44,30 +44,40 @@ struct Page {
 
 impl Page {
     fn collect(&mut self, grid: &Grid, links: &[usize], start: usize, loads: &[LoadReq], q: Power) {
-        for (offset, req) in loads.iter().enumerate() {
-            if req.id != start + offset
-                || req.demand != q
-                || req.port.capacity() < q
-                || grid.topology().load_status(req) != TermStatus::Ok
-            {
+        // Adjacent ports of the same electrical kind have the same capacity
+        // and topology status. Check those once, retaining the per-load checks
+        // and the sequence across disjoint runs on the same branch.
+        let mut expected = start;
+        for run in loads.chunk_by(|a, b| {
+            a.port.node == b.port.node
+                && a.port.tier == b.port.tier
+                && a.port.width == b.port.width
+                && a.min_tier == b.min_tier
+        }) {
+            let req = &run[0];
+            if req.port.capacity() < q || grid.topology().load_status(req) != TermStatus::Ok {
                 return;
             }
             let link = links[req.port.node];
             if link == usize::MAX {
-                return; // Load at the source.
-            }
-            let seq = req.port.seq;
-            let branch = self.branches.entry(link).or_insert(Requests {
-                first_seq: seq,
-                last_seq: seq,
-                count: 0,
-            });
-            // Strict per-leaf order proves (node, seq) uniqueness without a set per load.
-            if branch.count != 0 && seq <= branch.last_seq {
                 return;
             }
-            branch.last_seq = seq;
-            branch.count += 1;
+            let branch = self.branches.entry(link).or_insert(Requests {
+                first_seq: req.port.seq,
+                last_seq: req.port.seq,
+                count: 0,
+            });
+            for load in run {
+                if load.id != expected
+                    || load.demand != q
+                    || (branch.count != 0 && load.port.seq <= branch.last_seq)
+                {
+                    return;
+                }
+                branch.last_seq = load.port.seq;
+                branch.count += 1;
+                expected += 1;
+            }
         }
         self.valid = true;
     }

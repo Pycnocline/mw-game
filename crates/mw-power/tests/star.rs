@@ -217,3 +217,25 @@ fn unsupported_strategies_and_networks_are_rejected() {
     grid.set_network(3, grid.spec().links[..1].to_vec());
     assert!(grid.allocate_star(&loads, &ReversePages, 1).is_none());
 }
+
+#[test]
+fn shared_port_checks_do_not_hide_an_invalid_middle_load() {
+    let grid = fueled(star(180, &[200]));
+    let good: Vec<_> = (0..9).map(|i| request(i, 0)).collect();
+    compare(&grid, &good, &[1, 4, 9]);
+    for position in [1, 4, 7] {
+        let reject = |change: fn(&mut LoadReq)| {
+            let mut loads = good.clone();
+            change(&mut loads[position]);
+            for size in [3, 4, 9] {
+                assert!(grid.allocate_star(&loads, &ReversePages, size).is_none());
+            }
+        };
+        reject(|l| l.port.seq -= 1);
+        reject(|l| l.demand += 1);
+        reject(|l| l.port.width = 0);
+        reject(|l| l.port.tier = 6);
+        reject(|l| l.min_tier = 8);
+        reject(|l| l.id += 1);
+    }
+}

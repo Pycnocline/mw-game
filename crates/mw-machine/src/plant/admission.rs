@@ -1,10 +1,12 @@
 //! 新装的一整批同相机器可在注册时顺序收集请求。
 //! 仅缓存请求和共同边界，实际配电仍在推进时按当时的拓扑完成。
 use super::parallel::Window;
-use super::Machine;
+use super::{Machine, ProductionRow};
 use mw_power::LoadReq;
 
 pub(super) struct Admission {
+    pub(super) extra_stock: bool,
+    pub(super) rows: Vec<ProductionRow>,
     pub(super) loads: Vec<LoadReq>,
     pub(super) window: Window,
 }
@@ -20,6 +22,8 @@ impl Admission {
         }
         let safe = (u64::MAX - m.energy_used) / req.load.demand;
         let mut batch = previous.unwrap_or_else(|| Self {
+            extra_stock: false,
+            rows: Vec::new(),
             loads: Vec::new(),
             window: Window {
                 common: Some(req.cycle),
@@ -34,6 +38,10 @@ impl Admission {
         if w.common != Some(req.cycle) || w.left != req.boundary_ms || w.safe != safe {
             return None;
         }
+        batch
+            .rows
+            .push(ProductionRow::read(id, m, req.cycle.items()));
+        batch.extra_stock |= ProductionRow::has_other_stock(m, req.cycle.items());
         batch.loads.push(req.load);
         Some(batch)
     }

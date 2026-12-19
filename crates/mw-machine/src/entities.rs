@@ -86,7 +86,7 @@ impl BlockEntities {
     pub fn rewire(&self, plant: &mut Plant, net: &crate::Network) {
         for (pos, &id) in &self.at {
             if let Some(&node) = net.attach.get(pos) {
-                plant.machine_mut(id).set_node(node);
+                plant.set_machine_node(id, node);
             }
         }
         plant.grid_mut().set_network(net.nodes, net.links.clone());

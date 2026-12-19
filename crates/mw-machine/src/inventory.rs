@@ -82,6 +82,12 @@ impl Inventory {
         self.slot(item).cap = cap;
     }
 
+    pub(crate) fn has_other_stock(&self, item: ItemId) -> bool {
+        self.slots
+            .iter()
+            .any(|(&id, slot)| id != item && slot.count != 0)
+    }
+
     pub fn count(&self, item: ItemId) -> u32 {
         self.slots.get(item).map_or(0, |s| s.count)
     }
