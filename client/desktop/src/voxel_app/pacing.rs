@@ -43,6 +43,7 @@ impl Play {
         self.game.set_view_distance(radius, detail);
         view::fit_fog(&mut self.gpu, radius);
         self.overlay.sfx.apply_settings(s);
+        crate::storage::sync_locale(&s.locale);
     }
 
     /// 本帧的垂直视野（度）：设置里的视野乘上疾跑的放大系数。

@@ -3,7 +3,8 @@
 
 use mw_items::PlayerInv;
 use mw_ui::i18n::{
-    default_localizer, with_override, LangTable, Locale, BUILTIN_EN_US, BUILTIN_ZH_CN,
+    build_localizer, default_localizer, with_override, LangTable, Locale, BUILTIN_EN_US,
+    BUILTIN_ZH_CN,
 };
 use mw_ui::keybinds::{function_hint, key_label, KeyBinds};
 use mw_ui::settings::{Field, Settings};
@@ -170,5 +171,84 @@ fn pause_menu_switches_locale_cleanly() {
         assert!(texts.contains(&"Paused"));
         assert!(texts.contains(&"Resume"));
         assert!(texts.contains(&"Quit"));
+    });
+}
+
+#[test]
+fn startup_build_localizer_restores_saved_locale_overlays_and_falls_back() {
+    let saved = Settings::from_json(r#"{"locale":"en_us"}"#).unwrap();
+    let restored = build_localizer(&saved.locale, &[]);
+    assert_eq!(restored.locale().as_str(), "en_us");
+    assert_eq!(restored.tr_peek("ui.title.new_world"), "New World");
+
+    let en = Locale::parse("en_us").unwrap();
+    let zh = Locale::parse("zh_cn").unwrap();
+    let en_overlay = LangTable::from_text("ui.title.new_world = Begin Now\n").unwrap();
+    let zh_overlay = LangTable::from_text("custom.only_zh = 默认中文回退\n").unwrap();
+    let overlaid = build_localizer(&saved.locale, &[(&en, &en_overlay), (&zh, &zh_overlay)]);
+    assert_eq!(overlaid.tr_peek("ui.title.new_world"), "Begin Now");
+    assert_eq!(overlaid.tr_peek("ui.title.settings"), "Settings");
+    assert_eq!(overlaid.tr_peek("custom.only_zh"), "默认中文回退");
+
+    let mut fallback = build_localizer("fr_fr", &[(&zh, &zh_overlay)]);
+    assert_eq!(fallback.locale().as_str(), "fr_fr");
+    assert_eq!(fallback.tr("ui.title.new_world"), "新建世界");
+
+    let invalid = build_localizer("invalid-locale!", &[]);
+    assert_eq!(invalid.locale().as_str(), "zh_cn");
+}
+
+#[test]
+fn settings_page_keyboard_confirm_language_syncs_locale() {
+    let w = world();
+    let d = Data {
+        items: &w.items,
+        recipes: &w.recipes,
+    };
+    with_override(localizer_for("zh_cn"), || {
+        let (mut ui, mut p) = (Ui::new(SIZE, Settings::default()), PlayerInv::new());
+        let click = |ui: &mut Ui, p: &mut PlayerInv, at: (f32, f32)| {
+            ui.event(&UiEvent::Move { x: at.0, y: at.1 }, &d, p, None);
+            ui.event(
+                &UiEvent::Press {
+                    button: Button::Left,
+                    shift: false,
+                },
+                &d,
+                p,
+                None,
+            );
+            ui.event(
+                &UiEvent::Release {
+                    button: Button::Left,
+                },
+                &d,
+                p,
+                None,
+            );
+        };
+        let find_center = |list: &DrawList, label: &str| {
+            list.cmds
+                .iter()
+                .find_map(|c| match c {
+                    DrawCmd::Text { x, y, text, .. } if text == label => Some((*x, *y + 6.0)),
+                    _ => None,
+                })
+                .unwrap_or_else(|| panic!("missing text '{label}'"))
+        };
+        ui.event(&UiEvent::Key(Key::Escape), &d, &mut p, None);
+        let mut list = DrawList::default();
+        ui.draw(&d, &p, None, &mut list);
+        click(&mut ui, &mut p, find_center(&list, "设置"));
+        list = DrawList::default();
+        ui.draw(&d, &p, None, &mut list);
+        click(&mut ui, &mut p, find_center(&list, "界面"));
+
+        // Move grid focus onto Language (bottom-right of 2x2 grid) and press Enter.
+        ui.event(&UiEvent::Key(Key::Down), &d, &mut p, None);
+        ui.event(&UiEvent::Key(Key::Right), &d, &mut p, None);
+        ui.event(&UiEvent::Key(Key::Enter), &d, &mut p, None);
+        assert_eq!(ui.settings.locale, "en_us");
+        assert_eq!(mw_ui::i18n::locale().as_str(), "en_us");
     });
 }

@@ -43,10 +43,31 @@ pub fn default_localizer() -> Localizer {
     loc
 }
 
+/// Builds a `Localizer` from the built-in catalogs, overlays `(locale, table)`
+/// layers in order, and activates `locale_name` (falling back to
+/// [`DEFAULT_LOCALE`] if invalid). Missing keys still fall back to
+/// [`DEFAULT_LOCALE`].
+pub fn build_localizer(locale_name: &str, overlays: &[(&Locale, &LangTable)]) -> Localizer {
+    let mut loc = default_localizer();
+    let fallback = Locale::parse(DEFAULT_LOCALE).expect("default locale is valid");
+    let active = Locale::parse(locale_name).unwrap_or(fallback);
+    for (target, table) in overlays {
+        loc.load_layer(target, table);
+    }
+    loc.set_locale(active);
+    loc
+}
+
 /// Replaces the global `Localizer` (for example after loading pack overlays).
 pub fn install(localizer: Localizer) {
     let mut guard = global().write().unwrap_or_else(|e| e.into_inner());
     *guard = localizer;
+}
+
+/// Rebuilds and installs the global `Localizer` from built-in catalogs,
+/// `overlays`, and `locale_name` (falling back to [`DEFAULT_LOCALE`]).
+pub fn reload(locale_name: &str, overlays: &[(&Locale, &LangTable)]) {
+    install(build_localizer(locale_name, overlays));
 }
 
 /// Merges a pack language layer into the global `Localizer`.

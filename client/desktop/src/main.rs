@@ -65,6 +65,7 @@ fn smoke() -> Result<(), String> {
 
 fn run() -> Result<(), String> {
     diag::init();
+    storage::apply_locale(&storage::load_settings().0.locale);
     diag::log(
         Level::Info,
         "mw_desktop",

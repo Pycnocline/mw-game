@@ -21,6 +21,7 @@ impl Play {
     ) -> Result<Self, (Shell, String)> {
         let existed = world.as_ref().is_some_and(|d| d.exists());
         let settings = crate::storage::load_settings().0;
+        crate::storage::apply_locale(&settings.locale);
         let mut radius_h = 0;
         let setup = (|| -> Result<(VoxelGame, Overlay, VoxelUi), String> {
             let (models, problems) = crate::voxel_pack::models();

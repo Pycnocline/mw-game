@@ -32,7 +32,7 @@ impl SettingsPage {
             Some(Cell::Keys) => Outcome::OpenKeys,
             Some(Cell::PadBinds) => Outcome::OpenPadBinds,
             Some(Cell::Field(field)) if Settings::is_toggle(field) => {
-                s.toggle(field);
+                super::apply_toggle(field, s);
                 Outcome::Changed
             }
             Some(Cell::Field(_)) | None => Outcome::None,
