@@ -1,6 +1,6 @@
 //! 无界面实时权威服务端（`live`）与无图形测试客户端（`place`）命令行入口。
 
-use crate::USAGE;
+use crate::{diag, USAGE};
 use anyhow::{bail, ensure, Context, Result};
 use mw_network::{
     authority::{AuthorityCommand, AuthorityConfig, AuthorityGrants, AuthorityService, LiveClient},
@@ -13,15 +13,78 @@ use mw_runtime::ThreadMode;
 use mw_session::OpId;
 use std::io::Write;
 use std::net::SocketAddr;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+/// 从参数列表中提取可选的 `--stop-file PATH`，其余参数保持原有顺序。
+pub(super) fn extract_stop_file(options: &[String]) -> Result<(Option<PathBuf>, Vec<String>)> {
+    let mut stop_file = None;
+    let mut rest = Vec::with_capacity(options.len());
+    let mut i = 0;
+    while i < options.len() {
+        if options[i] == "--stop-file" {
+            let path = options.get(i + 1).context(USAGE)?;
+            ensure!(!path.is_empty(), "empty --stop-file path");
+            ensure!(stop_file.is_none(), "duplicate --stop-file");
+            stop_file = Some(PathBuf::from(path));
+            i += 2;
+        } else {
+            rest.push(options[i].clone());
+            i += 1;
+        }
+    }
+    Ok((stop_file, rest))
+}
+
+/// 等待跨平台优雅停机信号：Ctrl+C、Unix `SIGTERM` 或 `--stop-file` 出现。
+pub(super) async fn wait_shutdown(stop_file: Option<&Path>) -> Result<&'static str> {
+    let poll_stop = async move {
+        match stop_file {
+            Some(path) => {
+                let mut interval = tokio::time::interval(Duration::from_millis(50));
+                loop {
+                    interval.tick().await;
+                    if matches!(path.try_exists(), Ok(true)) {
+                        break;
+                    }
+                }
+            }
+            None => std::future::pending::<()>().await,
+        }
+    };
+    #[cfg(unix)]
+    {
+        let mut sigterm = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+            .context("register SIGTERM handler")?;
+        tokio::select! {
+            res = tokio::signal::ctrl_c() => {
+                res?;
+                Ok("ctrl_c")
+            }
+            _ = sigterm.recv() => Ok("sigterm"),
+            _ = poll_stop => Ok("stop_file"),
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        tokio::select! {
+            res = tokio::signal::ctrl_c() => {
+                res?;
+                Ok("ctrl_c")
+            }
+            _ = poll_stop => Ok("stop_file"),
+        }
+    }
+}
+
 pub(super) async fn serve_live(addr: SocketAddr, mode: Mode, options: &[String]) -> Result<()> {
+    let diag = diag::init();
+    let (stop_file, stripped) = extract_stop_file(options)?;
     let mut publish = PublishOptions::default();
     let mut thread_auto = false;
     let mut sim_threads: Option<usize> = None;
     let mut chunk_threads: Option<usize> = None;
-    let mut rest = options;
+    let mut rest = stripped.as_slice();
     while let [head @ .., flag, value] = rest {
         match flag.as_str() {
             "--disable" => {
@@ -84,22 +147,29 @@ pub(super) async fn serve_live(addr: SocketAddr, mode: Mode, options: &[String])
     let server = Server::bind(addr, mode, &identity)
         .await?
         .with_authority(authority.clone());
+    let local = server.local_addr();
+    let pin = identity.fingerprint();
     let b = authority.thread_budget();
+    diag::log_info(&diag, &format!("live startup mode={mode:?}"));
+    diag::log_info(&diag, &format!("live ready addr={local} spki={pin}"));
     println!(
-        "READY {} {mode:?} SPKI-SHA256 {} THREADS {}/{}/{}",
-        server.local_addr(),
-        identity.fingerprint(),
-        b.sim,
-        b.chunks,
-        b.reserved
+        "READY {local} {mode:?} SPKI-SHA256 {pin} THREADS {}/{}/{}",
+        b.sim, b.chunks, b.reserved
     );
     std::io::stdout().flush()?;
     let run_res = tokio::select! {
-        result = server.run() => result,
-        signal = tokio::signal::ctrl_c() => Ok(signal?),
+        result = server.run() => {
+            diag::log_info(&diag, "live server exited");
+            result
+        }
+        reason = wait_shutdown(stop_file.as_deref()) => {
+            diag::log_info(&diag, &format!("live shutdown reason={}", reason?));
+            Ok(())
+        }
     };
     ticker.abort();
     authority.save_at_boundary(world_dir)?;
+    diag::log_info(&diag, "live boundary save completed");
     run_res
 }
 

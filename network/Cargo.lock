@@ -406,6 +406,7 @@ dependencies = [
  "mw-runtime",
  "mw-save",
  "mw-session",
+ "mw-telemetry",
  "mw-wire",
  "mw-world",
  "quinn",

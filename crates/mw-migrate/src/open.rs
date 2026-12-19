@@ -23,7 +23,7 @@ pub use crate::plan::LOCK_FILE;
 pub struct SaveLock {
     path: PathBuf,
     #[cfg(windows)]
-    _file: fs::File,
+    file: Option<fs::File>,
 }
 
 #[cfg(unix)]
@@ -163,7 +163,10 @@ impl SaveLock {
         let file = acquire_file(dir, &path)?;
         #[cfg(windows)]
         {
-            Ok(Self { path, _file: file })
+            Ok(Self {
+                path,
+                file: Some(file),
+            })
         }
         #[cfg(not(windows))]
         {
@@ -180,6 +183,9 @@ impl SaveLock {
 
 impl Drop for SaveLock {
     fn drop(&mut self) {
+        // Windows 的独占句柄未关闭时无法删除文件，需先释放句柄。
+        #[cfg(windows)]
+        drop(self.file.take());
         let _ = fs::remove_file(&self.path);
     }
 }

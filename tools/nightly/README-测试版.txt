@@ -13,6 +13,12 @@ MW 滚动测试版（每日自动构建，可能不稳定）
 游戏里按 F6 看帧时间曲线、分段耗时、线程 CPU、GPU 耗时和硬件信息。让 AI 动态分析：
 把同目录的 mw-mcp（Windows 为 mw-mcp.exe）登记为 MCP 服务，配置示例和工具清单见“开发者工具说明.md”。
 
+独立服务端：同目录附带 mw-network（Windows 为 mw-network.exe）。
+  快速自检：mw-network init-demo <目录> 生成最小演示存档与自签证书；
+    使用 live 子命令并指定 --stop-file <停机标记路径> 可优雅停机并在安全边界落盘。
+  运行日志写入 MW_LOG_DIR/logs/server.log（客户端为存档目录 logs/game.log），
+  崩溃报告原子写入对应 crashes/ 目录并对用户主目录脱敏为 <HOME>。
+
 材质包在 assets/packs/default，可直接修改；MW_PACK 环境变量可指向别的材质包。
 存档目录默认在用户数据目录下的 mw-game，MW_SAVE_DIR 可改。测试版之间存档不保证兼容。
 具体版本见 BUILD.txt 和游戏窗口标题。反馈问题时请附上版本号。

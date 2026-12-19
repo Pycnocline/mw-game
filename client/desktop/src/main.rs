@@ -21,6 +21,7 @@ mod voxel_view;
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_stream::{LodRing, StreamConfig};
+use mw_telemetry::Level;
 use std::{env, path::Path, time::Duration};
 
 /// 版本号与构建标记（滚动测试版由 `MW_BUILD` 注入），显示在窗口标题。
@@ -64,10 +65,20 @@ fn smoke() -> Result<(), String> {
 
 fn run() -> Result<(), String> {
     diag::init();
+    diag::log(
+        Level::Info,
+        "mw_desktop",
+        &format!("starting {}", build_tag()),
+    );
     let args: Vec<_> = env::args_os().skip(1).collect();
     let has = |key: &str| args.iter().any(|v| v == key);
     if has("--smoke") {
-        return smoke();
+        let res = smoke();
+        match &res {
+            Ok(()) => diag::log(Level::Info, "mw_desktop", "smoke ok"),
+            Err(e) => diag::log(Level::Error, "mw_desktop", &format!("smoke failed: {e}")),
+        }
+        return res;
     }
     if has("--bench") {
         return bench::run(&args, has("--compat"), has("--high"));

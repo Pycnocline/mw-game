@@ -70,15 +70,26 @@ where
     F: FnMut(&SessionEvent) -> bool,
 {
     let deadline = Instant::now() + timeout;
+    let mut seen: Vec<String> = Vec::new();
     while Instant::now() < deadline {
         for ev in session.poll_events() {
-            if pred(&ev) {
+            let matched = pred(&ev);
+            seen.push(match &ev {
+                SessionEvent::StateChanged(s) => format!("{s:?}"),
+                SessionEvent::ChunkUpdated { pos, .. } => format!("ChunkUpdated({pos:?})"),
+                SessionEvent::Roster { players, .. } => format!("Roster({})", players.len()),
+                SessionEvent::CommandAck { op, .. } => format!("CommandAck({op:?})"),
+                SessionEvent::CommandErr { op, error } => {
+                    format!("CommandErr({op:?}, {error})")
+                }
+            });
+            if matched {
                 return;
             }
         }
         std::thread::sleep(Duration::from_millis(15));
     }
-    panic!("timed out waiting for expected session event");
+    panic!("timed out waiting for expected session event; seen={seen:?}");
 }
 
 #[test]
@@ -117,7 +128,8 @@ fn remote_session_sync_place_reconnect_idempotent_and_roster() {
     let mut saw_connected = false;
     let mut saw_initial = false;
     let mut saw_roster = false;
-    wait_for(&session, Duration::from_secs(5), |ev| {
+    // Windows 回环端口关闭时每次 TCP SYN 重试约 2 秒，预留充足超时避免误报。
+    wait_for(&session, Duration::from_secs(20), |ev| {
         match ev {
             SessionEvent::StateChanged(SessionState::Connected { .. }) => saw_connected = true,
             SessionEvent::ChunkUpdated { pos, chunk, .. } if *pos == ORIGIN_CHUNK => {
@@ -140,7 +152,7 @@ fn remote_session_sync_place_reconnect_idempotent_and_roster() {
         block: "base:sand".to_owned(),
     });
     let mut saw_sand = false;
-    wait_for(&session, Duration::from_secs(5), |ev| {
+    wait_for(&session, Duration::from_secs(20), |ev| {
         if let SessionEvent::ChunkUpdated { pos, chunk, .. } = ev {
             if *pos == ORIGIN_CHUNK {
                 game.apply_remote_chunk(*pos, chunk.clone());
@@ -156,7 +168,7 @@ fn remote_session_sync_place_reconnect_idempotent_and_roster() {
     handle.abort();
     std::thread::sleep(Duration::from_millis(80));
     session.send(SessionCmd::BreakBlock { pos: [1, 1, 1] });
-    wait_for(&session, Duration::from_secs(5), |ev| {
+    wait_for(&session, Duration::from_secs(20), |ev| {
         matches!(
             ev,
             SessionEvent::StateChanged(SessionState::Reconnecting { .. })
@@ -166,7 +178,7 @@ fn remote_session_sync_place_reconnect_idempotent_and_roster() {
     let (_addr2, auth2, handle2) = start_server(&rt, &save_dir, &id, addr);
     let mut saw_ack = false;
     let mut saw_air = false;
-    wait_for(&session, Duration::from_secs(8), |ev| {
+    wait_for(&session, Duration::from_secs(20), |ev| {
         match ev {
             SessionEvent::CommandAck { .. } => saw_ack = true,
             SessionEvent::ChunkUpdated { pos, chunk, .. } if *pos == ORIGIN_CHUNK => {

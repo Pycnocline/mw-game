@@ -1,5 +1,5 @@
 name: 滚动测试版
-# 每天一次（UTC 02:00），仅在上次测试版之后 client、crates、assets 有新提交时才构建。
+# 每天一次（UTC 02:00），仅在上次测试版之后 client、crates、apps、assets、network 有新提交时才构建。
 # 也可在 Actions 页面手动运行，勾选“强制”则无视是否有新提交。
 on:
   schedule:
@@ -37,7 +37,7 @@ jobs:
           last=$(gh release view nightly --json targetCommitish --jq .targetCommitish 2>/dev/null || true)
           build=true
           if [ "${{ inputs.force }}" != "true" ] && [ -n "$last" ] && git cat-file -e "$last^{commit}" 2>/dev/null; then
-            if git diff --quiet "$last" HEAD -- client crates apps assets Cargo.toml Cargo.lock; then
+            if git diff --quiet "$last" HEAD -- client crates apps assets network Cargo.toml Cargo.lock; then
               build=false
             fi
           fi
@@ -56,7 +56,7 @@ jobs:
             echo "下载对应系统的压缩包，解压后直接运行 mw-game。文件正在上传，若下方暂无压缩包请几分钟后刷新。"
             echo
             echo "最近提交："
-            git log -n 15 --pretty='- %h %s' -- client crates apps assets
+            git log -n 15 --pretty='- %h %s' -- client crates apps assets network
           } > notes.md
           gh release create nightly --prerelease --target "${{ github.sha }}" \
             --title "测试版 $(date -u +%Y-%m-%d) ($short)" --notes-file notes.md
@@ -115,8 +115,34 @@ jobs:
             exe=client/target/release/mw-game
             [ "$RUNNER_OS" = Windows ] && exe=$exe.exe
           fi
-          "$exe" --smoke
+          smoke_dir="$(mktemp -d)"
+          MW_SAVE_DIR="$smoke_dir" "$exe" --smoke
+          test -s "$smoke_dir/logs/game.log"
+          if [ -d "$smoke_dir/crashes" ] && [ -n "$(ls -A "$smoke_dir/crashes")" ]; then
+            echo "冒烟测试产生非预期崩溃报告" >&2
+            ls -la "$smoke_dir/crashes" >&2
+            exit 1
+          fi
+          rm -rf "$smoke_dir"
           echo "EXE=$exe" >> "$GITHUB_ENV"
+      - name: 编译并验证服务端
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then
+            (cd network \
+              && cargo build --release --locked --target aarch64-apple-darwin \
+              && cargo build --release --locked --target x86_64-apple-darwin)
+            srv=network/target/mw-network-universal
+            lipo -create -output "$srv" \
+              network/target/aarch64-apple-darwin/release/mw-network \
+              network/target/x86_64-apple-darwin/release/mw-network
+            codesign --force --sign - "$srv"
+          else
+            cargo build --release --locked --manifest-path network/Cargo.toml
+            srv=network/target/release/mw-network
+            [ "$RUNNER_OS" = Windows ] && srv=$srv.exe
+          fi
+          bash tools/verify_server.sh "$srv"
+          echo "SRV=$srv" >> "$GITHUB_ENV"
       - name: 编译 MCP 服务
         run: |
           cargo build --release --locked -p mw-mcp
@@ -135,16 +161,19 @@ jobs:
           echo "build $MW_BUILD commit ${GITHUB_SHA}" > "$d/BUILD.txt"
           if [ "$RUNNER_OS" = Windows ]; then
             cp "$EXE" "$d/mw-game.exe"
+            cp "$SRV" "$d/mw-network.exe"
             7z a -tzip "$d.zip" "./$d" > /dev/null
             echo "asset=$d.zip" >> "$GITHUB_ENV"
           elif [ "$RUNNER_OS" = macOS ]; then
             cp "$EXE" "$d/mw-game"
-            chmod +x "$d/mw-game"
+            cp "$SRV" "$d/mw-network"
+            chmod +x "$d/mw-game" "$d/mw-network"
             ditto -c -k --keepParent "$d" "$d.zip"
             echo "asset=$d.zip" >> "$GITHUB_ENV"
           else
             cp "$EXE" "$d/mw-game"
-            chmod +x "$d/mw-game"
+            cp "$SRV" "$d/mw-network"
+            chmod +x "$d/mw-game" "$d/mw-network"
             tar czf "$d.tar.gz" "$d"
             echo "asset=$d.tar.gz" >> "$GITHUB_ENV"
           fi

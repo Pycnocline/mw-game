@@ -1,5 +1,7 @@
 //! 加密探测与按玩家授权的只读场景服务。
 #![forbid(unsafe_code)]
+mod demo;
+mod diag;
 mod fetch;
 mod host;
 mod live_cli;
@@ -13,9 +15,10 @@ use mw_network::{
 };
 use std::{env, io::Write, net::SocketAddr, path::Path};
 
-const USAGE: &str = "mw-network serve ADDR MODE DIR [--world SAVE --access FILE [--disable MODULE]...]
-mw-network serve ADDR MODE --cert CHAIN.pem KEY.pem [--world SAVE --access FILE [--disable MODULE]...]
-mw-network live ADDR MODE (DIR | --cert CHAIN.pem KEY.pem) --world SAVE --access FILE [--disable MODULE]... [--threads auto | --sim-threads N --chunk-threads M]
+const USAGE: &str = "mw-network serve ADDR MODE DIR [--world SAVE --access FILE [--disable MODULE]...] [--stop-file PATH]
+mw-network serve ADDR MODE --cert CHAIN.pem KEY.pem [--world SAVE --access FILE [--disable MODULE]...] [--stop-file PATH]
+mw-network live ADDR MODE (DIR | --cert CHAIN.pem KEY.pem) --world SAVE --access FILE [--disable MODULE]... [--threads auto | --sim-threads N --chunk-threads M] [--stop-file PATH]
+mw-network init-demo DIR
 mw-network probe ADDR MODE DIR [--pin SHA256]
 mw-network probe ADDR MODE --public HOST
 mw-network scene ADDR MODE (DIR [--pin SHA256] | --public HOST) --table FILE --ticket FILE OP X Y Z
@@ -29,6 +32,12 @@ async fn main() -> Result<()> {
         println!("{USAGE}");
         return Ok(());
     }
+    if args[0] == "init-demo" {
+        let [_, dir] = &args[..] else {
+            bail!("{USAGE}");
+        };
+        return demo::init_demo(Path::new(dir));
+    }
     let [action, addr, mode, options @ ..] = &args[..] else {
         bail!("{USAGE}");
     };
@@ -41,8 +50,10 @@ async fn main() -> Result<()> {
     let addr: SocketAddr = addr.parse().context("invalid IP address or port")?;
     match action.as_str() {
         "serve" => {
+            let diag = diag::init();
+            let (stop_file, stripped) = live_cli::extract_stop_file(options)?;
             let mut opts = PublishOptions::default();
-            let mut rest = options;
+            let mut rest = stripped.as_slice();
             while let [head @ .., flag, module] = rest {
                 if flag == "--disable" {
                     opts.disable_module(module.clone());
@@ -74,15 +85,21 @@ async fn main() -> Result<()> {
                 Some(service) => server.with_sync(service),
                 None => server,
             };
-            println!(
-                "READY {} {mode:?} SPKI-SHA256 {}",
-                server.local_addr(),
-                identity.fingerprint()
-            );
+            let local = server.local_addr();
+            let pin = identity.fingerprint();
+            diag::log_info(&diag, &format!("serve startup mode={mode:?}"));
+            diag::log_info(&diag, &format!("serve ready addr={local} spki={pin}"));
+            println!("READY {local} {mode:?} SPKI-SHA256 {pin}");
             std::io::stdout().flush()?;
             tokio::select! {
-                result = server.run() => result,
-                signal = tokio::signal::ctrl_c() => Ok(signal?),
+                result = server.run() => {
+                    diag::log_info(&diag, "serve stopped");
+                    result
+                }
+                reason = live_cli::wait_shutdown(stop_file.as_deref()) => {
+                    diag::log_info(&diag, &format!("serve shutdown reason={}", reason?));
+                    Ok(())
+                }
             }
         }
         "live" => live_cli::serve_live(addr, mode, options).await,

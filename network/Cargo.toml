@@ -24,3 +24,4 @@ mw-world = { path = "../crates/mw-world" }
 mw-save = { path = "../crates/mw-save" }
 mw-runtime = { path = "../crates/mw-runtime" }
 mw-mod-drops = { path = "../crates/mw-mod-drops" }
+mw-telemetry = { path = "../crates/mw-telemetry" }

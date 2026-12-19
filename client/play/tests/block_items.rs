@@ -8,6 +8,16 @@ use mw_world::{BlockId, BlockRegistry};
 /// 地貌装饰由世界线程负责物品绑定，这里先不查。
 const OWNED_ELSEWHERE: [&str; 3] = ["base:panel", "gas_vent", "base:spring"];
 
+/// 农耕玩法包的耕地与作物阶段通过 `FarmPack::on_break_block` 动态结算掉落。
+#[cfg(feature = "farm")]
+const FARM_DYNAMIC_DROPS: [&str; 5] = [
+    "base:farmland",
+    "base:crop_wheat_s1",
+    "base:crop_wheat_s2",
+    "base:crop_wheat_s3",
+    "base:crop_wheat_s4",
+];
+
 /// 区域与遗迹物品表随 `mw-content`（`factory` 特性）装入；纯沙盒不拉取该扩展包。
 #[cfg(not(feature = "factory"))]
 const REGION_OWNED: &[&str] = &[
@@ -49,6 +59,10 @@ fn every_breakable_block_drops_an_item() {
             continue;
         }
         if OWNED_ELSEWHERE.iter().any(|x| def.name.contains(x)) {
+            continue;
+        }
+        #[cfg(feature = "farm")]
+        if FARM_DYNAMIC_DROPS.contains(&def.name.as_str()) {
             continue;
         }
         #[cfg(not(feature = "factory"))]
