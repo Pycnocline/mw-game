@@ -1,6 +1,6 @@
 use crate::admin::Admin;
 use crate::arrow_use::arrow_use;
-use crate::blocks::{vault_ores, Hotbar};
+use crate::blocks::Hotbar;
 use crate::bucket_use::bucket_use;
 use crate::labeler_use::label_request;
 use crate::life::Life;
@@ -13,11 +13,7 @@ use mw_player::{FrameInput, MiningEvent, Player, PlayerConfig, UseAction, WorldV
 use mw_runtime::local::LocalWorld;
 use mw_scene::voxel::{models::Models, slots::TextureSlots, world_mesh::block_slots};
 use mw_stream::{ChunkStreamer, StreamConfig};
-use mw_world::{
-    register_machine_blocks, register_vault_blocks, BlockAccess, BlockId, BlockPos, BlockRegistry,
-    GreedyMesher, Registry, AIR,
-};
-use mw_worldgen::Palette;
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, GreedyMesher, Registry, AIR};
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -35,6 +31,8 @@ pub struct VoxelGame {
     pub(crate) fluids: crate::fluids::Fluids,
     pub(crate) terrain_end: u32,
     pub(crate) saving: Option<Saving>,
+    /// 世界类型：读档取存档里的，新开取传入的。
+    pub profile: mw_runtime::profile::WorldProfile,
     pub(crate) admin: Admin,
     pub(crate) life: Life,
     pub(crate) times: crate::step_times::StepTimes,
@@ -65,19 +63,19 @@ impl VoxelGame {
         seed: i64,
         cfg: StreamConfig,
     ) -> Result<Self, String> {
-        let mut registry = Registry::new();
-        let palette = Palette::register(&mut registry)?;
-        let terrain_end = registry.len() as u32;
-        register_machine_blocks(&mut registry)?;
-        register_vault_blocks(&mut registry)?;
-        for name in mw_mod_structure::KILN_BLOCKS {
-            registry.register(mw_world::BlockDef::solid(name, 0))?;
-        }
-        for name in crate::models::apply(&mut registry, models)? {
-            eprintln!("资源包有模型但方块表没有：{name}");
-        }
-        let palette = palette.with_rare_ores(vault_ores(&registry)?);
-        let opened = saving::open(save_dir, seed, &registry, palette)?;
+        Self::open_profile(models, save_dir, seed, cfg, Default::default())
+    }
+
+    /// 同 [`Self::open_with`]，新世界按 `profile` 建立；已有存档以存档里的配置为准。
+    pub fn open_profile(
+        models: &Models,
+        save_dir: Option<PathBuf>,
+        seed: i64,
+        cfg: StreamConfig,
+        profile: mw_runtime::profile::WorldProfile,
+    ) -> Result<Self, String> {
+        let (registry, palette, terrain_end) = crate::registry_setup::build(models)?;
+        let opened = saving::open(save_dir, seed, &registry, palette, profile)?;
         let registry = Arc::new(registry);
         let hotbar = Hotbar::resolve(&*registry)?;
         let simulation = Production::open(&registry, opened.seed, opened.saving.as_ref())?;
@@ -102,6 +100,7 @@ impl VoxelGame {
             fluids: Default::default(),
             terrain_end,
             saving: opened.saving,
+            profile: opened.profile,
             admin: Admin::new(opened.seed, opened.spawn),
             life: Life::new(),
             times: Default::default(),

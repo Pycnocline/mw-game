@@ -1,6 +1,6 @@
 //! 按方块独立存档的站点系统。命令统一为“操作 x y z 参数…”，place 在空格安装。
 //! 每个位置单独记录上次结算时间与预约，不会因为其他位置的命令分割业务周期。
-use crate::{BlockPos, Context, Reader, System, Wake, Writer};
+use crate::{BlockPos, Context, Reader, RegionGrid, System, Wake, Writer};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -69,11 +69,14 @@ impl<S: Site> Entry<S> {
     }
 }
 
+mod shard;
+
 /// 一条玩法线的方块组件表、绝对时间队列与快照缓存。
 pub struct Sites<S: Site> {
     reads: &'static [&'static str],
     sample: Option<fn(&mut S, &Context<'_>) -> bool>,
     seed: u64,
+    shards: Option<(RegionGrid, usize)>,
     cells: BTreeMap<BlockPos, Entry<S>>,
     queue: BTreeSet<(u64, BlockPos)>,
     views: SiteViews<S::View>,
@@ -84,6 +87,7 @@ impl<S: Site> Sites<S> {
     pub fn new(seed: u64) -> Self {
         Self {
             seed,
+            shards: None,
             reads: &[],
             sample: None,
             cells: BTreeMap::new(),
@@ -99,6 +103,13 @@ impl<S: Site> Sites<S> {
     ) -> Self {
         self.reads = reads;
         self.sample = Some(sample);
+        self
+    }
+    /// 到期站点按区域分组并行结算。站点相互独立，所以结果与串行逐字节一致：
+    /// 通知按（时刻，位置）排序，视图以最后一次变化为准。到期站点少于 `min_due` 时仍走串行。
+    /// 与 [Sites::observing] 互斥，后者需要同一上下文，设置后忽略分区。
+    pub fn sharded(mut self, grid: RegionGrid, min_due: usize) -> Self {
+        self.shards = Some((grid, min_due));
         self
     }
     fn wake(&self) -> Wake {
@@ -136,6 +147,16 @@ impl<S: Site> System for Sites<S> {
     }
     fn tick(&mut self, ctx: &mut Context<'_>) -> Wake {
         let now = ctx.now_ms();
+        if let (Some((grid, min_due)), None) = (self.shards, self.sample) {
+            let due = self
+                .queue
+                .range(..(now + 1, BlockPos::new(i32::MIN, i32::MIN, i32::MIN)))
+                .count();
+            if due >= min_due {
+                self.tick_sharded(ctx, grid, now);
+                return self.wake();
+            }
+        }
         while let Some(&(t, p)) = self.queue.first() {
             if t > now {
                 break;
@@ -217,6 +238,7 @@ impl<S: Site> System for Sites<S> {
         }
         let mut r = Reader::new(bytes);
         let mut out = Self::new(self.seed);
+        out.shards = self.shards;
         out.reads = self.reads;
         out.sample = self.sample;
         for _ in 0..r.u32()? {

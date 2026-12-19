@@ -4,6 +4,7 @@
 //! 由种子重新生成。没有存档目录时整个模块不起作用，世界只存在于内存。
 
 use glam::Vec3;
+use mw_runtime::profile::{WorldProfile, RECORD_KEY};
 use mw_save::{ChunkStore, DirStore, SavedSource, WorldMeta};
 use mw_world::{Chunk, ChunkPos, ChunkSource, Registry};
 use mw_worldgen::guarantee::GuaranteePreset;
@@ -32,6 +33,8 @@ pub struct Opened {
     /// 出生点的脚底位置，/spawn 回到这里。
     pub spawn: Vec3,
     pub saving: Option<Saving>,
+    /// 这个世界的类型：读档时是存档里的（没有记录视为稳定），新开时是传入的。
+    pub profile: WorldProfile,
 }
 
 fn parse_vec(text: &str) -> Option<Vec3> {
@@ -45,6 +48,7 @@ pub fn open(
     seed: i64,
     registry: &Registry,
     palette: Palette,
+    profile: WorldProfile,
 ) -> Result<Opened, String> {
     if let Some(d) = dir.as_ref().filter(|d| d.join("world.txt").exists()) {
         let store = DirStore::open(d, registry).map_err(|e| e.to_string())?;
@@ -68,6 +72,12 @@ pub fn open(
         for line in store.missing_blocks() {
             eprintln!("存档里的方块 {line} 当前不存在，读成空气");
         }
+        let profile = match meta.records.get(RECORD_KEY) {
+            Some(t) => {
+                WorldProfile::decode(t).map_err(|e| format!("存档里的世界配置无法读取：{e}"))?
+            }
+            None => WorldProfile::stable(),
+        };
         let world_seed = meta.seed;
         let source = Arc::new(SavedSource::new(
             restore_world(meta.seed, palette, overrides),
@@ -83,6 +93,7 @@ pub fn open(
             feet,
             spawn: at_spawn,
             saving,
+            profile,
         });
     }
     let world = new_world(
@@ -103,6 +114,7 @@ pub fn open(
             };
             meta.records
                 .insert("overrides".into(), encode_overrides(&world.overrides));
+            meta.records.insert(RECORD_KEY.into(), profile.encode());
             let store = DirStore::create(d, registry, meta).map_err(|e| e.to_string())?;
             let source = Arc::new(SavedSource::new(world.gen, store));
             return Ok(Opened {
@@ -111,6 +123,7 @@ pub fn open(
                 feet,
                 spawn: feet,
                 saving: Some(Saving { source, since: 0. }),
+                profile,
             });
         }
         None => None,
@@ -121,6 +134,7 @@ pub fn open(
         feet,
         spawn: feet,
         saving,
+        profile,
     })
 }
 

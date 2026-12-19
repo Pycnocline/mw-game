@@ -112,14 +112,14 @@ fn run_batch(
             pool.install(|| {
                 batch.nodes.par_iter_mut().for_each(|node| {
                     if node.due == Some(now_ms) {
-                        exec_node(node, now_ms, seed, registry, views_ro, incoming);
+                        exec_node(node, now_ms, seed, registry, views_ro, incoming, Some(pool));
                     }
                 });
             });
         } else {
             for node in &mut batch.nodes {
                 if node.due == Some(now_ms) {
-                    exec_node(node, now_ms, seed, registry, views_ro, incoming);
+                    exec_node(node, now_ms, seed, registry, views_ro, incoming, pool);
                 }
             }
         }
@@ -127,7 +127,7 @@ fn run_batch(
         let views_ro: &crate::context::Views = views;
         for node in &mut batch.nodes {
             if node.due == Some(now_ms) {
-                exec_node(node, now_ms, seed, registry, views_ro, incoming);
+                exec_node(node, now_ms, seed, registry, views_ro, incoming, pool);
             }
         }
     }
@@ -172,6 +172,7 @@ fn exec_node(
     registry: &crate::Registry,
     views: &crate::context::Views,
     incoming: &[crate::context::Event],
+    pool: Option<&rayon::ThreadPool>,
 ) {
     let mut ctx = Context {
         now: now_ms,
@@ -183,6 +184,7 @@ fn exec_node(
         name: node.name,
         out: &mut node.out,
         dirty: false,
+        pool,
     };
     let wake = node.system.tick(&mut ctx);
     node.dirty |= ctx.dirty;

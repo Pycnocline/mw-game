@@ -25,9 +25,10 @@ pub struct Context<'a> {
     pub(crate) name: &'static str,
     pub(crate) out: &'a mut Vec<Event>,
     pub(crate) dirty: bool,
+    pub(crate) pool: Option<&'a rayon::ThreadPool>,
 }
 
-impl Context<'_> {
+impl<'a> Context<'a> {
     /// 当前整数游戏毫秒。
     pub fn now_ms(&self) -> u64 {
         self.now
@@ -39,6 +40,10 @@ impl Context<'_> {
     /// 冻结后的内容注册表。
     pub fn registry(&self) -> &Registry {
         self.registry
+    }
+    /// 宿主的受控并行原语。单线程世界返回串行实现，结果必须一致。
+    pub fn par(&self) -> crate::Par<'a> {
+        crate::Par { pool: self.pool }
     }
     /// 标记当前系统快照需在本批结束后刷新。
     pub fn changed(&mut self) {

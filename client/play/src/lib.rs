@@ -38,6 +38,7 @@ mod placement;
 mod production;
 mod production_api;
 pub use production_api::ProductionSnapshot;
+mod registry_setup;
 mod saving;
 mod session_save;
 mod state;
