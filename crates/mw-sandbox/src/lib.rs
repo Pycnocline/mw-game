@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+pub mod bed;
 pub mod blocks;
 pub mod doors;
 

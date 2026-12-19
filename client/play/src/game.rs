@@ -118,6 +118,9 @@ impl VoxelGame {
         let streamer =
             ChunkStreamer::new(opened.source, registry.clone(), Arc::new(GreedyMesher), cfg)
                 .with_slots(Arc::new(move |id| mapper.slot(id)));
+        let mut life = Life::new();
+        life.respawn = opened.respawn;
+        life.respawn_bed = opened.respawn_bed;
         Ok(Self {
             streamer,
             registry,
@@ -136,7 +139,7 @@ impl VoxelGame {
             profile: opened.profile,
             generator: opened.pin,
             admin: Admin::new(opened.seed, opened.spawn),
-            life: Life::new(),
+            life,
             env,
             times: Default::default(),
             actors,

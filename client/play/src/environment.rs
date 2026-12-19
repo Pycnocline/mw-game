@@ -5,7 +5,6 @@
 
 use crate::game::VoxelGame;
 use crate::saving::Saving;
-use glam::Vec3;
 use mw_save::EnvironmentSave;
 use mw_world::environment::{
     Environment, EnvironmentView, TimeOfDay, WeatherRegistry, DEFAULT_DAY_MS, WEATHER_CLEAR,
@@ -119,11 +118,7 @@ impl VoxelGame {
     /// 并将玩家重生点更新到床位上方。
     pub fn try_sleep_to_dawn(&mut self, bed_pos: BlockPos) -> Result<u64, &'static str> {
         let skipped = self.env.env.try_sleep_to_dawn(&self.env.weather)?;
-        self.set_respawn(Some(Vec3::new(
-            bed_pos.x as f32 + 0.5,
-            bed_pos.y as f32 + 1.0,
-            bed_pos.z as f32 + 0.5,
-        )));
+        self.bind_bed_respawn(bed_pos);
         Ok(skipped)
     }
 }

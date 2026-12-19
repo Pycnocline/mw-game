@@ -34,17 +34,20 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         RecipeRegistry::from_json(&original, include_str!("fixtures/legacy-recipes.json")).unwrap();
     let (items, recipes) = default_items().unwrap();
     assert_eq!((original.len(), old_recipes.all().len()), (354, 261));
-    assert_eq!(items.len(), original.len() + 1);
+    assert_eq!(items.len(), original.len() + 2);
     let door_id = items.id("wooden_door").unwrap();
     assert_eq!(items.get(door_id).name, "木门");
     assert_eq!(items.get(door_id).max_stack, 16);
+    let bed_id = items.id("bed").unwrap();
+    assert_eq!(items.get(bed_id).name, "床");
+    assert_eq!(items.get(bed_id).max_stack, 1);
 
     for id in original.ids() {
         let old = original.get(id);
         let expected_id = if id.0 < door_id.0 {
             id
         } else {
-            ItemId(id.0 + 1)
+            ItemId(id.0 + 2)
         };
         assert_eq!(items.id(&old.key), Some(expected_id), "{}", old.key);
         let cur = items.get(expected_id);
@@ -77,7 +80,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             .uses(expected_id)
             .into_iter()
             .filter(|r| {
-                !((old.key == "plank" && r.id == "wooden_door")
+                !((old.key == "plank" && matches!(r.id.as_str(), "wooden_door" | "bed"))
+                    || (old.key == "fiber" && r.id == "bed")
                     || (matches!(old.key.as_str(), "charcoal" | "stick")
                         && r.id == "torch_from_charcoal"))
             })
@@ -94,6 +98,9 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
                 .uses(expected_id)
                 .iter()
                 .any(|r| r.id == "wooden_door"));
+        }
+        if matches!(old.key.as_str(), "plank" | "fiber") {
+            assert!(recipes.uses(expected_id).iter().any(|r| r.id == "bed"));
         }
         if matches!(old.key.as_str(), "charcoal" | "stick") {
             assert!(recipes
@@ -112,9 +119,11 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         (wood.speed_pct, copper.speed_pct, iron.speed_pct),
         (200, 350, 550)
     );
-    assert_eq!(recipes.all().len(), old_recipes.all().len() + 2);
+    assert_eq!(recipes.all().len(), old_recipes.all().len() + 3);
     let door_recipe = recipes.get("wooden_door").expect("wooden_door recipe");
     assert_eq!(door_recipe.station, "workbench");
+    let bed_recipe = recipes.get("bed").expect("bed recipe");
+    assert_eq!(bed_recipe.station, "workbench");
     let ct_recipe = recipes
         .get("torch_from_charcoal")
         .expect("torch_from_charcoal recipe");
@@ -122,7 +131,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     let cur_without_added: Vec<_> = recipes
         .all()
         .iter()
-        .filter(|r| !matches!(r.id.as_str(), "wooden_door" | "torch_from_charcoal"))
+        .filter(|r| !matches!(r.id.as_str(), "wooden_door" | "torch_from_charcoal" | "bed"))
         .map(|r| recipe_signature(&items, r))
         .collect();
     let old_sigs: Vec<_> = old_recipes
@@ -168,8 +177,8 @@ fn bare_sandbox_and_extensions_do_not_cross_register() {
     assert!(regions.id("press").is_none());
     assert!(regions.id("vault_term").is_none());
     // 装配另一个世界不能污染已存在的沙盒。
-    assert_eq!(items.len(), 88);
-    assert_eq!(recipes.all().len(), 25);
+    assert_eq!(items.len(), 89);
+    assert_eq!(recipes.all().len(), 26);
 }
 
 #[test]

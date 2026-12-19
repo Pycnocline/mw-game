@@ -67,6 +67,7 @@ pub(crate) fn build_with(
     #[cfg(not(feature = "vault"))]
     let _ = enable_vault;
     mw_sandbox::doors::register_door_blocks(&mut registry)?;
+    mw_sandbox::bed::register_bed_block(&mut registry)?;
     #[cfg(feature = "factory")]
     if enable_factory {
         for name in mw_mod_structure::KILN_BLOCKS {

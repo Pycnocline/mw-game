@@ -11,6 +11,10 @@
       "texture": "item/battery"
     },
     {
+      "key": "base:bed",
+      "texture": "item/bed"
+    },
+    {
       "key": "base:berry",
       "texture": "item/berry"
     },

@@ -9,7 +9,7 @@ use mw_migrate::{
 };
 use mw_runtime::profile::{WorldProfile, RECORD_KEY};
 use mw_save::{ChunkStore, DirStore, SavedSource, WorldMeta};
-use mw_world::{Chunk, ChunkPos, ChunkSource, Registry};
+use mw_world::{BlockPos, Chunk, ChunkPos, ChunkSource, Registry};
 use mw_worldgen::guarantee::GuaranteePreset;
 use mw_worldgen::specialty::Override;
 use mw_worldgen::versioning::{
@@ -40,6 +40,10 @@ pub struct Opened {
     pub feet: Vec3,
     /// 出生点的脚底位置，/spawn 回到这里。
     pub spawn: Vec3,
+    /// 存档里的玩家自定义重生点（没有时为 `None`）。
+    pub respawn: Option<Vec3>,
+    /// 存档里绑定的床铺坐标（没有时为 `None`）。
+    pub respawn_bed: Option<BlockPos>,
     pub saving: Option<Saving>,
     /// 这个世界的类型：读档时是存档里的（没有记录视为稳定），新开时是传入的。
     pub profile: WorldProfile,
@@ -50,6 +54,13 @@ pub struct Opened {
 fn parse_vec(text: &str) -> Option<Vec3> {
     let v: Vec<f32> = text.split(' ').filter_map(|t| t.parse().ok()).collect();
     <[f32; 3]>::try_from(v).ok().map(Vec3::from)
+}
+
+fn parse_pos(text: &str) -> Option<BlockPos> {
+    let v: Vec<i32> = text.split(' ').filter_map(|t| t.parse().ok()).collect();
+    <[i32; 3]>::try_from(v)
+        .ok()
+        .map(|[x, y, z]| BlockPos::new(x, y, z))
 }
 
 fn generator_catalog(palette: Palette, overrides: Vec<Override>) -> GeneratorCatalog<WorldGen> {
@@ -123,6 +134,8 @@ pub fn open(
             .get("player")
             .and_then(|t| parse_vec(t))
             .unwrap_or(at_spawn);
+        let respawn = meta.records.get("respawn").and_then(|t| parse_vec(t));
+        let respawn_bed = meta.records.get("respawn_bed").and_then(|t| parse_pos(t));
         for line in store.missing_blocks() {
             eprintln!("存档里的方块 {line} 当前不存在，读成空气");
         }
@@ -146,6 +159,8 @@ pub fn open(
             source,
             feet,
             spawn: at_spawn,
+            respawn,
+            respawn_bed,
             saving,
             profile,
             pin,
@@ -180,6 +195,8 @@ pub fn open(
                 source: source.clone(),
                 feet,
                 spawn: feet,
+                respawn: None,
+                respawn_bed: None,
                 saving: Some(Saving {
                     source,
                     since: 0.,
@@ -196,6 +213,8 @@ pub fn open(
         source: Arc::new(world.gen),
         feet,
         spawn: feet,
+        respawn: None,
+        respawn_bed: None,
         saving,
         profile,
         pin: GeneratorPin::default(),
@@ -234,6 +253,8 @@ impl Saving {
         &mut self,
         modified: Vec<(ChunkPos, Chunk)>,
         feet: Vec3,
+        respawn: Option<Vec3>,
+        respawn_bed: Option<BlockPos>,
         extra: impl FnOnce(&mut DirStore) -> Vec<String>,
     ) -> Result<(), String> {
         self.since = 0.;
@@ -246,6 +267,24 @@ impl Saving {
             s.update_meta(|m| {
                 m.records
                     .insert("player".into(), format!("{} {} {}", feet.x, feet.y, feet.z));
+                match respawn {
+                    Some(p) => {
+                        m.records
+                            .insert("respawn".into(), format!("{} {} {}", p.x, p.y, p.z));
+                    }
+                    None => {
+                        m.records.remove("respawn");
+                    }
+                }
+                match respawn_bed {
+                    Some(b) => {
+                        m.records
+                            .insert("respawn_bed".into(), format!("{} {} {}", b.x, b.y, b.z));
+                    }
+                    None => {
+                        m.records.remove("respawn_bed");
+                    }
+                }
             })
             .and_then(|()| s.flush())
             .map_err(|e| e.to_string())

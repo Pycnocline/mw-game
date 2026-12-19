@@ -48,6 +48,32 @@
         "template": "machine"
       }
     },
+    "base:bed": {
+      "faces": {
+        "all": "planks"
+      },
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "planks"
+            },
+            "from": [
+              0,
+              0,
+              0
+            ],
+            "to": [
+              16,
+              9,
+              16
+            ]
+          }
+        ]
+      },
+      "render": "cutout"
+    },
     "base:bedrock": {
       "faces": {
         "all": "bedrock"

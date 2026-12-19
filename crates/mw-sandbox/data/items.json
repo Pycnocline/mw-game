@@ -661,6 +661,13 @@
    "category": "block",
    "max_stack": 16,
    "color": 11765319
+  },
+  {
+   "key": "bed",
+   "name": "床",
+   "category": "block",
+   "max_stack": 1,
+   "color": 12465722
   }
  ]
 }

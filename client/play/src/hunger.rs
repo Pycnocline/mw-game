@@ -52,6 +52,12 @@ impl HungerHost {
         self.diet.effect() == ZeroEffect::None
     }
 
+    /// 重生时把饱腹条补满并取消进食进度。
+    pub fn refill(&mut self) {
+        self.diet.refill();
+        self.reset_eating();
+    }
+
     fn reset_eating(&mut self) {
         self.eating_ms = 0;
         self.eating_item = None;

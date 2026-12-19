@@ -14,9 +14,11 @@ impl VoxelGame {
     pub fn save(&mut self) -> Result<(), String> {
         let modified = self.streamer.take_modified();
         let feet = self.player.body.pos;
+        let respawn = self.life.respawn;
+        let respawn_bed = self.life.respawn_bed;
         let env_save = EnvironmentSave(self.env.env.clone());
         match self.saving.as_mut() {
-            Some(s) => s.save(modified, feet, |store| {
+            Some(s) => s.save(modified, feet, respawn, respawn_bed, |store| {
                 let mut problems = self.simulation.save(store);
                 for (domain, err) in save_all(store, &[&env_save]) {
                     problems.push(format!("{domain}：{err}"));

@@ -153,6 +153,36 @@ def wooden_door():
     return img
 
 
+def bed_icon():
+    """Hand-drawn 16x16 wooden bed with red blanket and cream pillow."""
+    w, b, r, c = RAMPS["wood"], RAMPS["bark"], RAMPS["copper"], RAMPS["snow"]
+    img = new_tile()
+    # Wooden frame and legs
+    for x in range(1, 15):
+        img.putpixel((x, 11), w[1])
+        img.putpixel((x, 12), b[0])
+    for lx in (2, 13):
+        img.putpixel((lx, 13), b[0])
+    # Headboard
+    for y in range(5, 11):
+        img.putpixel((1, y), b[1])
+        img.putpixel((2, y), w[2])
+    # Pillow
+    for y in range(7, 11):
+        for x in range(3, 6):
+            img.putpixel((x, y), c[3] if y == 7 else c[2])
+    # Blanket
+    for y in range(7, 11):
+        for x in range(6, 15):
+            if y == 7:
+                img.putpixel((x, y), r[3])
+            elif y == 10 or x == 14:
+                img.putpixel((x, y), r[0])
+            else:
+                img.putpixel((x, y), r[2] if (x + y) % 2 == 0 else r[1])
+    return img
+
+
 def item_icons(tiles):
     t = tiles
     icons = {
@@ -185,6 +215,7 @@ def item_icons(tiles):
         "gear": gear(), "wire": wire(), "circuit": circuit(),
         "wooden_pick": pick("wood"), "copper_pick": pick("copper"), "iron_pick": pick("iron"),
         "wooden_door": wooden_door(),
+        "bed": bed_icon(),
     }
     icons.update(survival_icons(t))
     icons.update(tier1_icons(t))

@@ -79,6 +79,10 @@ def blocks():
                 "model": "faces", "render": "cutout", "faces": {"all": "planks"},
                 "parts": {"boxes": [{"from": [0, 0, 0], "to": hi, "faces": {"all": "planks"}}]},
             }
+    b["bed"] = {
+        "model": "faces", "render": "cutout", "faces": {"all": "planks"},
+        "parts": {"boxes": [{"from": [0, 0, 0], "to": [16, 9, 16], "faces": {"all": "planks"}}]},
+    }
     b["furnace"] = {"model": "faces", "faces": {
         "front": "furnace_front", "side": "furnace_side", "up": "furnace_side", "down": "furnace_side"}}
     b["workbench"] = {"model": "faces", "faces": {

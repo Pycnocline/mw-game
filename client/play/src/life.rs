@@ -41,6 +41,10 @@ pub(crate) struct Life {
     pub vitals: Vitals,
     /// 玩家自己设的重生点；没有就回出生点。
     pub respawn: Option<Vec3>,
+    /// 绑定的床铺方块坐标；重生时校验是否仍为 `base:bed`。
+    pub respawn_bed: Option<BlockPos>,
+    /// 重生等帧外操作产生的提示，下一帧并入 `FrameOutput.notices`。
+    pub pending_notices: Vec<String>,
     carry_ms: f32,
     pub hunger: crate::hunger::HungerHost,
     /// 帧外（命令、战斗）致死，等下一帧处理遗物。
@@ -52,6 +56,8 @@ impl Life {
         Self {
             vitals: Vitals::new(VitalsConfig::default()),
             respawn: None,
+            respawn_bed: None,
+            pending_notices: Vec::new(),
             carry_ms: 0.0,
             hunger: crate::hunger::HungerHost::new(),
             pending: None,
@@ -87,12 +93,29 @@ impl VoxelGame {
         self.life.vitals.heal(n)
     }
 
-    /// 设重生点（脚底位置）。`None` 恢复为出生点。
+    /// 设重生点（脚底位置）。`None` 恢复为出生点；位置变化时清除床铺绑定。
     pub fn set_respawn(&mut self, at: Option<Vec3>) {
+        if self.life.respawn != at {
+            self.life.respawn_bed = None;
+        }
         self.life.respawn = at;
     }
 
-    /// 玩家自己设的重生点，没设为 `None`（存档用）。
+    /// 将重生点绑定到床铺上方，并记录床位坐标供重生时校验。
+    pub fn bind_bed_respawn(&mut self, bed_pos: BlockPos) {
+        let p = Vec3::new(
+            bed_pos.x as f32 + 0.5,
+            bed_pos.y as f32 + 1.0,
+            bed_pos.z as f32 + 0.5,
+        );
+        self.life.respawn = Some(p);
+        self.life.respawn_bed = Some(bed_pos);
+    }
+
+    pub fn respawn_bed(&self) -> Option<BlockPos> {
+        self.life.respawn_bed
+    }
+
     pub fn respawn_override(&self) -> Option<Vec3> {
         self.life.respawn
     }
@@ -101,15 +124,25 @@ impl VoxelGame {
         self.life.respawn.unwrap_or(self.admin.spawn)
     }
 
-    /// 玩家点“重生”：满血回到重生点。没死时什么也不做，返回 `false`。
+    /// 满血、补满饱腹回到重生点；若绑定的床已损坏则回退到世界出生点并提示。
     pub fn respawn(&mut self) -> bool {
         if !self.life.vitals.is_dead() {
             return false;
         }
         self.life.vitals.respawn();
+        self.life.hunger.refill();
         self.life.pending = None;
-        let at = self.respawn_point();
-        self.teleport(at);
+        if let Some(bed_pos) = self.life.respawn_bed {
+            let bed_id = self.registry.lookup(mw_sandbox::bed::BED_BLOCK);
+            if self.block(bed_pos).is_some_and(|b| Some(b) != bed_id) {
+                self.life.respawn = None;
+                self.life.respawn_bed = None;
+                self.life
+                    .pending_notices
+                    .push("绑定的床铺已损坏或移除，已回到世界出生点".into());
+            }
+        }
+        self.teleport(self.respawn_point());
         true
     }
 
