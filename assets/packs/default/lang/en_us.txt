@@ -456,6 +456,8 @@ desk.vui.tag_unchanged = Tag {tag} unchanged
 desk.vui.tag_applied = Tagged {n} pipe segments with tag {tag}
 desk.vui.tag_unsaved = Tag not saved: {err}
 desk.vui.factory_off = Factory pack is not enabled
+desk.vui.furnace_progress = Progress
+desk.vui.furnace_fuel = Fuel
 # --- gameui/cmds.rs ---
 desk.cmd.no_item = No item named “{word}”
 desk.cmd.ambiguous_item = “{word}” matches more than one item: {names}

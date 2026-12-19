@@ -110,6 +110,7 @@ impl VoxelGame {
         #[cfg_attr(not(feature = "factory"), allow(unused_mut))]
         let mut opened = None;
         let mut chest = None;
+        let mut furnace = None;
         #[cfg_attr(not(feature = "vault"), allow(unused_mut))]
         let mut opened_vault = None;
         let mut bench = false;
@@ -135,6 +136,13 @@ impl VoxelGame {
                         .base
                         .chests
                         .is_chest(self.streamer.world(), p)
+                });
+                furnace = Some(p).filter(|&p| {
+                    self.simulation
+                        .state()
+                        .base
+                        .furnaces
+                        .is_furnace(self.streamer.world(), p)
                 });
                 #[cfg(feature = "vault")]
                 {
@@ -212,6 +220,7 @@ impl VoxelGame {
                 opened_vault,
                 notices,
                 chest,
+                furnace,
                 #[cfg(feature = "factory")]
                 label: None,
                 vitals: self.vitals_view(),

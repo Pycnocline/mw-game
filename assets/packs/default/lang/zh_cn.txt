@@ -456,6 +456,8 @@ desk.vui.tag_unchanged = 标签 {tag} 没有改动
 desk.vui.tag_applied = 已给 {n} 段管线打上标签 {tag}
 desk.vui.tag_unsaved = 标签未保存：{err}
 desk.vui.factory_off = 工厂玩法包未启用
+desk.vui.furnace_progress = 进度
+desk.vui.furnace_fuel = 燃料
 # --- gameui/cmds.rs ---
 desk.cmd.no_item = 没有叫“{word}”的物品
 desk.cmd.ambiguous_item = “{word}”不止一个：{names}

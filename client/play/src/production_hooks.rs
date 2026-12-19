@@ -1,6 +1,6 @@
 //! 单机世界阶段钩子表：按阶段装配底座钩子、可选工厂钩子、库网钩子与自定义包钩子。
 
-use crate::base_state::CHESTS_ID;
+use crate::base_state::{CHESTS_ID, FURNACES_ID};
 use crate::pack::PACKS_ID;
 use crate::production::PlayState;
 use crate::survival::Mode;
@@ -27,6 +27,12 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
         f.times.lap("events.containers");
         !f.events.is_empty()
     }));
+    hooks.push(Hook(FURNACES_ID, Commands, |p, f, _| {
+        f.drops
+            .extend(p.base.furnaces.on_events(f.streamer.world(), f.events));
+        f.times.lap("events.furnaces");
+        !f.events.is_empty()
+    }));
     #[cfg(feature = "factory")]
     push_factory_hooks(&mut hooks);
     hooks.push(Hook("base:terrain", PreSim, |_, f, _| {
@@ -34,6 +40,14 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
         f.drops.extend(broken);
         f.times.lap("fall");
         !f.events.is_empty()
+    }));
+    hooks.push(Hook(FURNACES_ID, Sim, |p, f, t| {
+        let changed = p
+            .base
+            .furnaces
+            .step(&p.base.items, &p.base.recipes, t.to - t.from);
+        f.times.lap("furnaces");
+        changed
     }));
     hooks.push(Hook(PACKS_ID, Sim, |p, f, t| {
         let mut dirty = false;

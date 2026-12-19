@@ -3,6 +3,7 @@
 use crate::{gameui::GameUi, storage};
 
 mod chest;
+mod furnace;
 #[cfg(feature = "factory")]
 mod label;
 #[cfg(feature = "factory")]
@@ -23,6 +24,8 @@ pub struct VoxelUi {
     machine: Option<BlockPos>,
     /// 正在显示的箱子窗口对应的位置。
     chest: Option<BlockPos>,
+    /// 正在显示的底座熔炉窗口对应的位置。
+    furnace: Option<BlockPos>,
     /// 正在显示的库网终端页对应的位置，和当前的查询条件。
     #[cfg(feature = "vault")]
     pub(crate) terminal: Option<(BlockPos, mw_play::VaultFilter)>,
@@ -61,6 +64,7 @@ impl VoxelUi {
             #[cfg(feature = "factory")]
             machine: None,
             chest: None,
+            furnace: None,
             #[cfg(feature = "vault")]
             terminal: None,
             #[cfg(feature = "factory")]
@@ -85,6 +89,9 @@ impl VoxelUi {
         #[cfg(feature = "vault")]
         self.open_requested_terminal(game, out.opened_vault.take());
         self.open_chest_or_bench(game, &mut out);
+        if let Some(pos) = out.furnace.take() {
+            self.open_furnace(game, pos);
+        }
         #[cfg(feature = "factory")]
         if let Some(req) = out.label.take() {
             self.open_label(game, req.pos, req.tag);
@@ -101,6 +108,9 @@ impl VoxelUi {
         extra: &dyn Fn(&egui::Context),
     ) -> egui::FullOutput {
         let mut raw = Some(raw);
+        if let Some(full) = self.run_furnace(game, ctx, &mut raw, extra) {
+            return full;
+        }
         if let Some(full) = self.run_chest(game, ctx, &mut raw, extra) {
             return full;
         }
@@ -124,6 +134,7 @@ impl VoxelUi {
                 self.machine = None;
             }
             self.chest = None;
+            self.furnace = None;
             #[cfg(feature = "vault")]
             {
                 self.terminal = None;

@@ -1,12 +1,12 @@
-//! 熔炉是工业侧的机器，工作台右键打开三乘三合成窗口。
+//! 底座熔炉归沙盒所有（不登记为工业机器），工业机器如压机登记到工业侧；
+//! 工作台右键打开三乘三合成窗口。
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
 use mw_world::{BlockPos, BlockRegistry};
 
-#[cfg(feature = "factory")]
 #[test]
-fn a_placed_furnace_is_registered_as_a_machine() {
+fn a_placed_furnace_is_owned_by_base_not_industry() {
     let cfg = StreamConfig {
         radius_h: 2,
         radius_v: 1,
@@ -27,7 +27,38 @@ fn a_placed_furnace_is_registered_as_a_machine() {
     let furnace = g.registry().lookup("base:furnace").unwrap();
     g.set_block(at, furnace);
     g.frame(&FrameInput::default(), 0.016);
-    assert!(g.industry().unwrap().is_machine(at), "熔炉没有登记到工业侧");
+    assert!(g.furnace_at(at).is_some(), "底座应接管 base:furnace");
+    #[cfg(feature = "factory")]
+    assert!(
+        !g.industry().unwrap().is_machine(at),
+        "base:furnace 不应再登记为工业机器"
+    );
+}
+
+#[cfg(feature = "factory")]
+#[test]
+fn a_placed_press_is_registered_as_a_machine() {
+    let cfg = StreamConfig {
+        radius_h: 2,
+        radius_v: 1,
+        threads: 2,
+        ..StreamConfig::default()
+    };
+    let mut g = VoxelGame::new(7, cfg).unwrap();
+    for _ in 0..300 {
+        g.frame(&FrameInput::default(), 0.016);
+        std::thread::sleep(std::time::Duration::from_millis(2));
+    }
+    let f = g.player().body.pos;
+    let at = BlockPos::new(
+        f.x.floor() as i32 + 2,
+        f.y.floor() as i32 + 3,
+        f.z.floor() as i32,
+    );
+    let press = g.registry().lookup("base:press").unwrap();
+    g.set_block(at, press);
+    g.frame(&FrameInput::default(), 0.016);
+    assert!(g.industry().unwrap().is_machine(at), "压机没有登记到工业侧");
 }
 
 #[test]

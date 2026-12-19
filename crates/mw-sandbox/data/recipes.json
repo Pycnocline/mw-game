@@ -363,6 +363,22 @@
     "item": "wooden_door",
     "count": 1
    }
+  },
+  {
+   "id": "torch_from_charcoal",
+   "station": "hand",
+   "shape": [
+    "C",
+    "S"
+   ],
+   "key": {
+    "C": "charcoal",
+    "S": "stick"
+   },
+   "output": {
+    "item": "torch",
+    "count": 4
+   }
   }
  ]
 }

@@ -56,13 +56,14 @@ fn craft_once(
 }
 
 /// 纯沙盒存档应有的全部状态域：底座自己的，不含任何工厂或库网域。
-const BASE_DOMAINS: [&str; 7] = [
+const BASE_DOMAINS: [&str; 8] = [
     "state.actor_clock.mws",
     "state.actor_names.mws",
     "state.actors.mws",
     "state.chests.mws",
     "state.drops.mws",
     "state.environment.mws",
+    "state.furnaces.mws",
     "state.runtime_local.mws",
 ];
 
@@ -270,7 +271,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
     let mut a = VoxelGame::new(7, cfg()).unwrap();
     let mut b = VoxelGame::new(7, cfg()).unwrap();
     assert_eq!(a.items().len(), 355);
-    assert_eq!(a.recipes().all().len(), 262);
+    assert_eq!(a.recipes().all().len(), 263);
     assert_eq!(a.registry().len(), b.registry().len());
     assert_eq!(a.player().body.pos, b.player().body.pos);
     let pa = settle(&mut a);

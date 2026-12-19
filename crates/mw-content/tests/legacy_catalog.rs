@@ -64,6 +64,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         let makers: Vec<_> = recipes
             .makers(expected_id)
             .into_iter()
+            .filter(|r| old.key != "torch" || r.id != "torch_from_charcoal")
             .map(|r| recipe_signature(&items, r))
             .collect();
         let old_makers: Vec<_> = old_recipes
@@ -75,7 +76,11 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         let uses: Vec<_> = recipes
             .uses(expected_id)
             .into_iter()
-            .filter(|r| old.key != "plank" || r.id != "wooden_door")
+            .filter(|r| {
+                !((old.key == "plank" && r.id == "wooden_door")
+                    || (matches!(old.key.as_str(), "charcoal" | "stick")
+                        && r.id == "torch_from_charcoal"))
+            })
             .map(|r| recipe_signature(&items, r))
             .collect();
         let old_uses: Vec<_> = old_recipes
@@ -90,6 +95,12 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
                 .iter()
                 .any(|r| r.id == "wooden_door"));
         }
+        if matches!(old.key.as_str(), "charcoal" | "stick") {
+            assert!(recipes
+                .uses(expected_id)
+                .iter()
+                .any(|r| r.id == "torch_from_charcoal"));
+        }
     }
     let wood = items.get(items.id("wooden_pick").unwrap()).tool.unwrap();
     let copper = items.get(items.id("copper_pick").unwrap()).tool.unwrap();
@@ -101,13 +112,17 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         (wood.speed_pct, copper.speed_pct, iron.speed_pct),
         (200, 350, 550)
     );
-    assert_eq!(recipes.all().len(), old_recipes.all().len() + 1);
+    assert_eq!(recipes.all().len(), old_recipes.all().len() + 2);
     let door_recipe = recipes.get("wooden_door").expect("wooden_door recipe");
     assert_eq!(door_recipe.station, "workbench");
-    let cur_without_door: Vec<_> = recipes
+    let ct_recipe = recipes
+        .get("torch_from_charcoal")
+        .expect("torch_from_charcoal recipe");
+    assert_eq!(ct_recipe.station, "hand");
+    let cur_without_added: Vec<_> = recipes
         .all()
         .iter()
-        .filter(|r| r.id != "wooden_door")
+        .filter(|r| !matches!(r.id.as_str(), "wooden_door" | "torch_from_charcoal"))
         .map(|r| recipe_signature(&items, r))
         .collect();
     let old_sigs: Vec<_> = old_recipes
@@ -115,7 +130,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         .iter()
         .map(|r| recipe_signature(&original, r))
         .collect();
-    assert_eq!(cur_without_door, old_sigs);
+    assert_eq!(cur_without_added, old_sigs);
 }
 
 #[test]
@@ -154,7 +169,7 @@ fn bare_sandbox_and_extensions_do_not_cross_register() {
     assert!(regions.id("vault_term").is_none());
     // 装配另一个世界不能污染已存在的沙盒。
     assert_eq!(items.len(), 88);
-    assert_eq!(recipes.all().len(), 24);
+    assert_eq!(recipes.all().len(), 25);
 }
 
 #[test]

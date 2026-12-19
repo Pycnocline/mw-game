@@ -192,6 +192,7 @@ impl LocalState for PlayState {
             failed.extend(factory.save_domains(store));
         }
         failed.extend(self.base.chests.save_state(store));
+        failed.extend(self.base.furnaces.save_state(store, &self.base.items));
         failed.extend(self.base.loose.save_state(store));
         #[cfg(feature = "vault")]
         if let Some(vault) = self.vault.as_mut() {

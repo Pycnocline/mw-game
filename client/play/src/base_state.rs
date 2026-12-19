@@ -1,6 +1,7 @@
 //! 底座运行态：只包含物品表、配方表、箱子与掉落物，不引用任何工厂或库网类型。
 
 use crate::chests::Chests;
+use crate::furnaces::Furnaces;
 use crate::loose::Loose;
 use crate::saving::Saving;
 use mw_items::{ItemRegistry, RecipeRegistry};
@@ -8,6 +9,8 @@ use mw_world::BlockRegistry;
 
 /// 底座箱子模块在本地调度中的标识。
 pub const CHESTS_ID: &str = "base:chests";
+/// 底座熔炉模块在本地调度中的标识。
+pub const FURNACES_ID: &str = "base:furnaces";
 
 /// 底座在无工厂、无库网场景下的只读摘要。
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -16,6 +19,8 @@ pub struct BaseSnapshot {
     pub now_ms: u64,
     /// 已实例化的箱子数量。
     pub chests: usize,
+    /// 已实例化的熔炉数量。
+    pub furnaces: usize,
     /// 世界地面上掉落物总件数。
     pub loose_items: u64,
 }
@@ -25,11 +30,12 @@ pub(crate) struct BaseState {
     pub items: ItemRegistry,
     pub recipes: RecipeRegistry,
     pub chests: Chests,
+    pub furnaces: Furnaces,
     pub loose: Loose,
 }
 
 impl BaseState {
-    /// 用已装配好的物品与配方表初始化底座状态，有存档时恢复箱子和掉落物。
+    /// 用已装配好的物品与配方表初始化底座状态，有存档时恢复箱子、熔炉和掉落物。
     pub(crate) fn open(
         registry: &dyn BlockRegistry,
         items: ItemRegistry,
@@ -37,11 +43,13 @@ impl BaseState {
         saving: Option<&Saving>,
     ) -> Self {
         let chests = crate::chests_save::open(registry, &items, saving);
+        let furnaces = crate::furnaces_save::open(registry, &items, saving);
         let loose = Loose::open(saving);
         Self {
             items,
             recipes,
             chests,
+            furnaces,
             loose,
         }
     }
@@ -51,6 +59,7 @@ impl BaseState {
         BaseSnapshot {
             now_ms,
             chests: self.chests.len(),
+            furnaces: self.furnaces.len(),
             loose_items: self.loose.all().iter().map(|d| u64::from(d.count)).sum(),
         }
     }

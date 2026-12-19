@@ -93,4 +93,63 @@ impl VoxelGame {
         }
         lines
     }
+
+    /// 底座燃料熔炉的准星摘要行：燃烧状态、剩余燃料、进度与展开时的槽位内容。
+    pub(crate) fn furnace_lines(&self, pos: BlockPos) -> Vec<LookLine> {
+        let base = &self.simulation.state().base;
+        let furnaces = &base.furnaces;
+        let items = &base.items;
+        if !furnaces.is_furnace(self.streamer.world(), pos) {
+            return Vec::new();
+        }
+        let Some(shared) = furnaces.peek(pos) else {
+            return vec![LookLine::brief("空闲")];
+        };
+        let f = shared.read().unwrap_or_else(|e| e.into_inner());
+        let status = if f.fuel_left_ms > 0 {
+            "燃烧中"
+        } else if f.active_recipe.is_some() {
+            "暂停：缺少燃料"
+        } else {
+            "空闲"
+        };
+        let mut lines = vec![LookLine::brief(status)];
+        if f.fuel_left_ms > 0 {
+            lines.push(LookLine::detail(format!(
+                "燃料剩余 {:.1} 秒",
+                f.fuel_left_ms as f32 / 1000.0
+            )));
+        }
+        if f.duration_ms > 0 && f.active_recipe.is_some() {
+            lines.push(LookLine::detail(format!(
+                "进度 {} / {} 毫秒",
+                f.progress_ms, f.duration_ms
+            )));
+        }
+        let item_name = |i: u32| {
+            crate::dropped::item_def(items, i).map_or_else(|| format!("#{i}"), |d| d.name.clone())
+        };
+        for s in f.inputs.iter().flatten() {
+            lines.push(LookLine::detail(format!(
+                "输入：{} × {}",
+                item_name(s.item),
+                s.count
+            )));
+        }
+        if let Some(s) = f.fuel {
+            lines.push(LookLine::detail(format!(
+                "燃料：{} × {}",
+                item_name(s.item),
+                s.count
+            )));
+        }
+        if let Some(s) = f.output {
+            lines.push(LookLine::detail(format!(
+                "输出：{} × {}",
+                item_name(s.item),
+                s.count
+            )));
+        }
+        lines
+    }
 }
