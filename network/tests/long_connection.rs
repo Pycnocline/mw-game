@@ -144,3 +144,35 @@ async fn peer_without_common_protocol_gets_a_version_error() -> Result<()> {
     }
     Ok(())
 }
+
+#[tokio::test]
+async fn server_restart_reconnects_transparently() -> Result<()> {
+    let home = tempfile::tempdir()?;
+    let id = Identity::load_or_create(home.path())?;
+    let server = Server::bind("127.0.0.1:0".parse()?, Mode::Quic, &id).await?;
+    let (addr, stop) = (server.local_addr(), server.shutdown_handle());
+    let run = tokio::spawn(server.run());
+    let session = Session::new(addr, Trust::Pinned(id.fingerprint()));
+    session.probe(Mode::Quic).await?;
+    stop.trigger();
+    tokio::time::timeout(Duration::from_secs(5), run).await???;
+    // quinn 连接进入 draining 态期间会短暂持有 UDP 端口，轮询等待释放后同端口重启。
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+    let restarted = loop {
+        match Server::bind(addr, Mode::Quic, &id).await {
+            Ok(s) => break s,
+            Err(e) if tokio::time::Instant::now() < deadline => {
+                let _ = e;
+                tokio::time::sleep(Duration::from_millis(50)).await;
+            }
+            Err(e) => return Err(e),
+        }
+    };
+    let (limiter, stop2) = (restarted.limiter(), restarted.shutdown_handle());
+    let run2 = tokio::spawn(restarted.run());
+    session.probe(Mode::Quic).await?;
+    assert_eq!(limiter.accepted_connections(), 1);
+    stop2.trigger();
+    tokio::time::timeout(Duration::from_secs(5), run2).await???;
+    Ok(())
+}

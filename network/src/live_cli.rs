@@ -148,6 +148,8 @@ pub(super) async fn serve_live(addr: SocketAddr, mode: Mode, options: &[String])
     let server = Server::bind(addr, mode, &identity)
         .await?
         .with_authority(authority.clone());
+    let shutdown = server.shutdown_handle();
+    let drain_limit = server.limiter().limits().shutdown_grace + Duration::from_secs(2);
     let local = server.local_addr();
     let pin = identity.fingerprint();
     let b = authority.thread_budget();
@@ -158,14 +160,37 @@ pub(super) async fn serve_live(addr: SocketAddr, mode: Mode, options: &[String])
         b.sim, b.chunks, b.reserved
     );
     std::io::stdout().flush()?;
-    let run_res = tokio::select! {
-        result = server.run() => {
-            diag::log_info(&diag, "live server exited");
-            result
-        }
-        reason = wait_shutdown(stop_file.as_deref()) => {
-            diag::log_info(&diag, &format!("live shutdown reason={}", reason?));
-            Ok(())
+    let run_res = {
+        let mut run = std::pin::pin!(server.run());
+        tokio::select! {
+            result = &mut run => {
+                diag::log_info(&diag, "live server exited");
+                result
+            }
+            reason = wait_shutdown(stop_file.as_deref()) => {
+                let signal_err = match reason {
+                    Ok(reason) => {
+                        diag::log_info(&diag, &format!("live shutdown reason={reason}"));
+                        None
+                    }
+                    Err(err) => {
+                        diag::log_info(&diag, &format!("live shutdown signal error={err:#}"));
+                        Some(err)
+                    }
+                };
+                shutdown.trigger();
+                let drained = match tokio::time::timeout(drain_limit, &mut run).await {
+                    Ok(result) => {
+                        diag::log_info(&diag, "live server drained");
+                        result
+                    }
+                    Err(_) => {
+                        diag::log_info(&diag, "live server shutdown timed out");
+                        Ok(())
+                    }
+                };
+                signal_err.map_or(drained, Err)
+            }
         }
     };
     ticker.abort();
