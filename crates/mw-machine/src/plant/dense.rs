@@ -152,8 +152,15 @@ impl Dense {
     pub(super) fn step(&mut self, d: Delta, pool: &impl PageExecutor, size: usize) {
         self.published.take();
         pool.for_each(&mut self.rows[..self.limit], size, |_, page| {
-            for row in page {
-                row.step(d);
+            if d.renewals == 0 {
+                // Progress is shared. Without a renewal, only energy changes.
+                for row in page {
+                    row.energy_used += d.energy;
+                }
+            } else {
+                for row in page {
+                    row.step(d);
+                }
             }
         });
         self.last = d;

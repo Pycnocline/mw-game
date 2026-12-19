@@ -1,59 +1,52 @@
-//! Single-source cable networks. The cold solve proves every preferred path
+//! Certified cable networks. The cold solve proves every preferred path
 //! fits. On a single loop, cutting one cable then fixes the entire circulation.
 
+mod cycle;
+pub(crate) use cycle::Cycle;
+mod multi;
 mod solve;
 
 use crate::{Allocation, Grid, Link, LoadReq, PageExecutor, Power};
 use std::sync::Arc;
 
 impl Grid {
+    pub(crate) fn greedy_line(&self, loads: &[LoadReq]) -> Option<Allocation> {
+        multi::greedy(self, loads)
+    }
+
     pub(crate) fn mesh_dispatch(&self, loads: &[LoadReq]) -> Option<Allocation> {
+        if self.use_line_solver() {
+            return multi::solve(self, loads).map(|(allocation, _)| allocation);
+        }
         solve::solve(self, loads).map(|(allocation, _)| allocation)
     }
 
-    /// Try an exact equal-demand allocation on a connected single-source cable
-    /// network. A prefix may exhaust the source. If a path needs rerouting,
+    fn use_line_solver(&self) -> bool {
+        let spec = self.spec();
+        spec.sources.len() > 1 || spec.links.len() < spec.nodes.saturating_sub(1)
+    }
+
+    /// Try an exact equal-demand allocation on a single-source cable
+    /// mesh or a multi-source ring/path. If a path needs rerouting,
     /// return `None` and use normal dispatch. Only a single independent cycle
     /// yields a reusable [Ring], which may also have tree branches.
     pub fn allocate_mesh(&mut self, loads: &[LoadReq]) -> Option<(Allocation, Option<Ring>)> {
-        let (allocation, parents) = solve::solve(self, loads)?;
-        let links = &self.spec().links;
-        let ring = if links.len() == parents.len() {
-            Ring::new(links, &parents, &allocation.link_used)
+        let (allocation, ring) = if self.use_line_solver() {
+            multi::solve(self, loads)?
         } else {
-            None
+            let (allocation, parents) = solve::solve(self, loads)?;
+            let links = &self.spec().links;
+            let ring = if links.len() == parents.len() {
+                Ring::new(links, &parents, &allocation.link_used)
+            } else {
+                None
+            };
+            (allocation, ring)
         };
         if let Some(ring) = &ring {
-            self.cycle = Some(Cycle {
-                edges: ring.cycle.clone(),
-                missing: None,
-            });
+            self.cycle = Some(Cycle::new(self.spec(), loads, ring.cycle.clone()));
         }
         Some((allocation, ring))
-    }
-}
-
-// Grid caches only connectivity evidence. A cable-only, connected unicyclic
-// graph stays connected after exactly one cycle edge disappears. Topology
-// contains segment and terminal information only, never routes or edge IDs.
-// The evidence survives a terminal move but never a network replacement.
-#[derive(Clone, Debug)]
-pub(crate) struct Cycle {
-    edges: Option<Arc<[bool]>>,
-    missing: Option<(usize, Link)>,
-}
-
-impl Cycle {
-    pub(crate) fn open(&mut self, index: usize, link: Link) -> bool {
-        if self.missing.is_some() || self.edges.as_ref().is_some_and(|mask| !mask[index]) {
-            return false;
-        }
-        self.missing = Some((index, link));
-        true
-    }
-
-    pub(crate) fn close(&mut self, index: usize, link: Link) -> bool {
-        self.missing.take() == Some((index, link))
     }
 }
 
@@ -62,9 +55,10 @@ impl Cycle {
 /// except for removing a single certified edge and restoring that exact edge.
 pub struct Ring {
     // Clockwise signed flow. Branches have a fixed nonnegative magnitude.
-    // Total draw is bounded by the sole source's rated port, well below i64::MAX.
+    // Each solver checks the total demand or bounds it by a single rated port.
     base: Vec<i64>,
     cycle: Option<Arc<[bool]>>,
+    safe_cut: Option<Vec<bool>>,
     min_shift: i64,
     max_shift: i64,
 }
@@ -106,9 +100,35 @@ impl Ring {
         Some(Self {
             base,
             cycle,
+            safe_cut: None,
             min_shift: low,
             max_shift: high,
         })
+    }
+
+    fn multi(base: Vec<i64>, gross: Vec<Power>, links: &[Link]) -> Self {
+        // At ANY priority prefix the signed flow on edge i lies in
+        // [-reverse[i], forward[i]]. Opening k subtracts the current flow
+        // of k everywhere. Bound both directions before reusing the grants.
+        let bounds = || {
+            base.iter().zip(&gross).map(|(&net, &amount)| {
+                let forward = ((i128::from(amount) + i128::from(net)) / 2) as u64;
+                (forward, amount - forward)
+            })
+        };
+        let mut room = (Power::MAX, Power::MAX);
+        for ((forward, reverse), edge) in bounds().zip(links) {
+            room.0 = room.0.min(edge.capacity - forward);
+            room.1 = room.1.min(edge.capacity - reverse);
+        }
+        let safe = bounds().map(|(f, r)| r <= room.0 && f <= room.1).collect();
+        Self {
+            base,
+            cycle: None,
+            safe_cut: Some(safe),
+            min_shift: i64::MIN,
+            max_shift: i64::MAX,
+        }
     }
 
     /// True if removing this closed-network edge keeps every grant valid.
@@ -116,6 +136,7 @@ impl Ring {
         self.base.get(index).is_some_and(|&shift| {
             (self.min_shift..=self.max_shift).contains(&shift)
                 && self.cycle.as_ref().is_none_or(|mask| mask[index])
+                && self.safe_cut.as_ref().is_none_or(|mask| mask[index])
         })
     }
 
@@ -132,18 +153,55 @@ impl Ring {
         if size == 0 || cut.is_some_and(|i| !self.can_open(i)) {
             return Err("invalid ring cut or page size");
         }
-        let hole = cut.unwrap_or(self.base.len());
-        let shift = cut.map_or(0, |i| self.base[i]);
-        usage.resize(self.base.len() - usize::from(cut.is_some()), 0);
-        pool.for_each(usage, size, |start, page| {
-            let before = hole.saturating_sub(start).min(page.len());
-            let (a, b) = page.split_at_mut(before);
-            self.write_page(start, a, shift);
-            if !b.is_empty() {
-                self.write_page(start + before + 1, b, shift);
-            }
-        });
+        let holes = cut.map_or([self.base.len(); 2], |i| [i, self.base.len()]);
+        self.publish(holes, usage, pool, size);
         Ok(())
+    }
+
+    /// Both edges of an unoccupied through-cable carry the same signed flow.
+    pub fn can_unplug(&self, [a, b]: [usize; 2]) -> bool {
+        a < b && self.can_open(a) && self.can_open(b) && self.base[a] == self.base[b]
+    }
+
+    /// Publish the surviving links after removing a complete through-cable.
+    pub fn write_unplugged(
+        &self,
+        edges: [usize; 2],
+        usage: &mut Vec<Power>,
+        pool: &impl PageExecutor,
+        size: usize,
+    ) -> Result<(), &'static str> {
+        if !self.can_unplug(edges) || size == 0 {
+            return Err("invalid through-cable or page size");
+        }
+        self.publish(edges, usage, pool, size);
+        Ok(())
+    }
+
+    fn publish(
+        &self,
+        holes: [usize; 2],
+        usage: &mut Vec<Power>,
+        pool: &impl PageExecutor,
+        size: usize,
+    ) {
+        let shift = self.base.get(holes[0]).copied().unwrap_or(0);
+        let count = holes.iter().filter(|&&i| i < self.base.len()).count();
+        usage.resize(self.base.len() - count, 0);
+        pool.for_each(usage, size, |start, page| {
+            let (mut src, mut rest) = (start, page);
+            for &hole in &holes[..count] {
+                let before = hole.saturating_sub(src).min(rest.len());
+                let (first, tail) = rest.split_at_mut(before);
+                self.write_page(src, first, shift);
+                if tail.is_empty() {
+                    return;
+                }
+                src += before + 1;
+                rest = tail;
+            }
+            self.write_page(src, rest, shift);
+        });
     }
 
     fn write_page(&self, start: usize, out: &mut [Power], shift: i64) {

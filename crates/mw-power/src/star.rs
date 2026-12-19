@@ -15,6 +15,16 @@ pub trait PageExecutor: Sync {
         f: F,
     );
 
+    /// Complete two independent jobs using the caller's existing budget.
+    /// Serial hosts and existing executors need no extra scheduling support.
+    fn join<A: Send, B: Send>(
+        &self,
+        left: impl FnOnce() -> A + Send,
+        right: impl FnOnce() -> B + Send,
+    ) -> (A, B) {
+        (left(), right())
+    }
+
     /// Build a dense result in index order, without a serial initialization pass.
     fn generate<T: Send, F: Fn(usize) -> T + Sync + Send>(
         &self,

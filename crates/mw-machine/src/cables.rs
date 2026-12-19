@@ -5,6 +5,8 @@ use mw_power::{Link, LinkKind, Power};
 use mw_world::{BlockAccess, BlockId, BlockPos, Face, World, WorldEvent, CHUNK_SIZE};
 use std::collections::BTreeMap;
 
+mod local;
+
 /// What a cable block carries. A link between two cables takes the weaker values.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CableKind {
@@ -24,6 +26,7 @@ pub struct Network {
 pub struct CableMap {
     kinds: BTreeMap<BlockId, CableKind>,
     cables: BTreeMap<BlockPos, CableKind>,
+    layout: Option<local::Layout>,
 }
 
 /// Capacity of a single cable per tier, in units/s. Tiers 1, 2, 3 and 5 follow the
@@ -54,6 +57,7 @@ impl CableMap {
     }
 
     pub fn register(&mut self, block: BlockId, kind: CableKind) {
+        self.layout = None;
         self.kinds.insert(block, kind);
     }
 
@@ -72,7 +76,7 @@ impl CableMap {
     /// Follow world events in order. A loaded chunk is scanned once, a changed
     /// block updates one entry, an unloaded chunk drops its cables.
     pub fn apply(&mut self, world: &World, events: &[WorldEvent]) -> bool {
-        let before = self.cables.len();
+        self.layout = None;
         let mut changed = false;
         for event in events {
             match *event {
@@ -108,12 +112,16 @@ impl CableMap {
                 }
             }
         }
-        changed || self.cables.len() != before
+        changed
     }
 
     /// Nodes follow cable position order, so every run builds the same network.
     /// Terminals with no cable on any face get a node of their own.
     pub fn network(&self, terminals: &[BlockPos]) -> Network {
+        self.indexed_network(terminals).0
+    }
+
+    fn indexed_network(&self, terminals: &[BlockPos]) -> (Network, BTreeMap<BlockPos, usize>) {
         let index: BTreeMap<BlockPos, usize> = self
             .cables
             .keys()
@@ -150,10 +158,13 @@ impl CableMap {
                 }),
             );
         }
-        Network {
-            nodes,
-            links,
-            attach,
-        }
+        (
+            Network {
+                nodes,
+                links,
+                attach,
+            },
+            index,
+        )
     }
 }

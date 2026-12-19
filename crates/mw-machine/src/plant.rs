@@ -102,9 +102,7 @@ impl Plant {
 
     pub fn machine_mut(&mut self, index: usize) -> RwLockWriteGuard<'_, Machine> {
         self.parallel.invalidate();
-        if let Some(node) = self.parallel.nodes.get_mut(index) {
-            *node = None;
-        }
+        self.parallel.edit_site(index);
         write_lock(&self.machines[&index])
     }
 
@@ -140,6 +138,7 @@ impl Plant {
             return;
         }
         self.parallel.bound = None;
+        self.parallel.sites = None;
         m.set_node(node);
         drop(m);
         if let Some(batch) = &mut self.parallel.admission {

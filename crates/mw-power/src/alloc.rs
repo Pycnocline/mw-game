@@ -65,6 +65,18 @@ pub trait Allocator: Send + Sync {
         false
     }
 
+    /// Also allow grouping multiple sources by stable priority on a path
+    /// or cycle. Only valid for the same signed residual flow semantics.
+    fn supports_multi_source_windows(&self) -> bool {
+        false
+    }
+
+    /// Opt in to summing unsigned shortest-path reservations when no
+    /// request on a simple cable ring or path needs a detour.
+    fn supports_greedy_line(&self) -> bool {
+        false
+    }
+
     /// Allow exact single-source shortest-path aggregation and reuse of the
     /// same grants when cutting or restoring a proven redundant cable.
     /// Star and radial equivalence alone does not imply mesh equivalence.
@@ -92,6 +104,10 @@ enum Supply {
 }
 
 impl Allocator for GreedyAllocator {
+    fn supports_greedy_line(&self) -> bool {
+        true
+    }
+
     fn allocate(&self, input: &AllocInput) -> Allocation {
         allocate(input, Method::Greedy)
     }
@@ -107,6 +123,10 @@ impl Allocator for FlowAllocator {
     }
 
     fn supports_flow_windows(&self) -> bool {
+        true
+    }
+
+    fn supports_multi_source_windows(&self) -> bool {
         true
     }
 

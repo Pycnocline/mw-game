@@ -7,6 +7,7 @@ use crate::solar::{sky_open, sun_permille, FreeModel};
 use mw_power::{ChargeMode, Energy, Grid, Port, Power, Source, SourceKind, Store};
 use mw_world::{BlockAccess, BlockId, BlockPos, WorldEvent};
 use std::collections::BTreeMap;
+use std::sync::{Arc, Weak};
 
 /// A fuel tank: items turn into energy at a fixed value each.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -50,6 +51,8 @@ pub(crate) enum Terminal {
 
 #[derive(Default)]
 pub struct PowerBlocks {
+    layout: Arc<()>,
+    suns: usize,
     generators: BTreeMap<BlockId, GeneratorKind>,
     storages: BTreeMap<BlockId, StorageKind>,
     at: BTreeMap<BlockPos, Terminal>,
@@ -61,11 +64,23 @@ pub struct PowerBlocks {
 }
 
 impl PowerBlocks {
+    pub(crate) fn layout_token(&self) -> Weak<()> {
+        Arc::downgrade(&self.layout)
+    }
+
+    pub(crate) fn has_parked(&self, pos: BlockPos) -> bool {
+        self.parked.contains_key(&pos)
+    }
+
     pub fn register_generator(&mut self, block: BlockId, kind: GeneratorKind) {
-        self.generators.insert(block, kind);
+        self.layout = Arc::default();
+        if self.generators.insert(block, kind).is_some() {
+            self.suns = self.at.values().filter(|t| self.is_sun(**t)).count();
+        }
     }
 
     pub fn register_storage(&mut self, block: BlockId, kind: StorageKind) {
+        self.layout = Arc::default();
         self.storages.insert(block, kind);
     }
 
@@ -133,6 +148,7 @@ impl PowerBlocks {
         node_of: impl Fn(BlockPos) -> usize,
         events: &[WorldEvent],
     ) -> bool {
+        self.layout = Arc::default();
         let mut changed = false;
         for event in events {
             let WorldEvent::BlockChanged { pos, new, .. } = *event else {
@@ -141,6 +157,7 @@ impl PowerBlocks {
             self.sky.remove(&pos);
             let saved = self.parked.remove(&pos);
             if let Some(t) = self.at.remove(&pos) {
+                self.suns -= usize::from(self.is_sun(t));
                 match t {
                     Terminal::Source(i, _) => grid.retire_source(i),
                     Terminal::Store(i) => grid.retire_store(i),
@@ -170,6 +187,7 @@ impl PowerBlocks {
                 if let (Some(e), Some(fuel)) = (saved, g.fuel.as_ref()) {
                     grid.add_fuel(i, e.min(fuel.tank));
                 }
+                self.suns += usize::from(g.free == Some(FreeModel::Sun));
                 self.at.insert(pos, Terminal::Source(i, new));
             } else if let Some(s) = self.storages.get(&new) {
                 let store = Store {
@@ -196,6 +214,9 @@ impl PowerBlocks {
     /// Re-read the sky above every sun-driven source whose column saw a change, and
     /// check newly placed ones. Call after [`PowerBlocks::sync`].
     pub fn refresh_sky(&mut self, world: &dyn BlockAccess, events: &[WorldEvent]) {
+        if !self.has_sun() {
+            return;
+        }
         let suns: Vec<BlockPos> = self
             .at
             .iter()
@@ -240,7 +261,7 @@ impl PowerBlocks {
 
     /// Whether any sun-driven source exists, so the factory knows to step by seconds.
     pub fn has_sun(&self) -> bool {
-        self.at.values().any(|t| self.is_sun(*t))
+        self.suns != 0
     }
 
     /// Move terminals to their nodes in a rebuilt network, with one grid rebuild.

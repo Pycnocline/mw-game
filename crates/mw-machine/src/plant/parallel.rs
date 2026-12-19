@@ -33,6 +33,7 @@ pub(super) struct Parallel {
     pub(super) cells: Vec<Cell>,
     pub(super) window: Option<Window>,
     pub(super) wiring: Option<Wiring>,
+    pub(super) sites: Option<super::rewire::Sites>,
     pub(super) exchange: super::exchange::Exchange,
     // Populated only by hosts that explicitly bind physical terminals.
     pub(super) nodes: Vec<Option<usize>>,
@@ -68,6 +69,7 @@ impl Parallel {
     }
 
     pub(super) fn add(&mut self, mut machine: Machine, old_len: usize, id: usize) -> Cell {
+        self.sites = None;
         let previous = self.admission.take();
         self.invalidate();
         self.admission = Admission::append(previous, &mut machine, id);
@@ -82,6 +84,7 @@ impl Parallel {
         self.invalidate();
         self.cells.clear();
         self.nodes.clear();
+        self.sites = None;
     }
 
     // A face can outlive the call and mutate its inventory at any time.
@@ -177,9 +180,6 @@ impl Plant {
             return Ok(stats);
         }
         self.parallel.prepare_dispatch(pool, page_size);
-        if let Some(wiring) = &mut self.parallel.wiring {
-            wiring.publish(&mut self.flows.link_used, pool, page_size)?;
-        }
         if self.parallel.cells.len() != self.machines.len() {
             self.parallel.cells = self.machines.values().cloned().collect();
         }
@@ -201,6 +201,8 @@ impl Plant {
                 }
             };
             if plan.is_none() && target_ms == self.now {
+                self.parallel
+                    .publish_lines(&mut self.flows.link_used, pool, page_size)?;
                 return Ok(stats);
             }
             if window.left == 0 {
@@ -213,9 +215,12 @@ impl Plant {
             let boundary = dt == window.left;
             let shared = window.common.as_mut().map(|c| c.step(dt, boundary));
             let state = &mut self.parallel;
+            if boundary || shared.is_none() || state.dense.is_none() {
+                state.publish_lines(&mut self.flows.link_used, pool, page_size)?;
+            }
             if let Some(d) = shared.filter(|_| !boundary) {
-                if let Some(rows) = &mut state.dense {
-                    rows.step(d, pool, page_size);
+                if state.dense.is_some() {
+                    state.step_dense(d, &mut self.flows.link_used, pool, page_size)?;
                     stats.dense_steps += 1;
                 } else if plan.as_ref().is_some_and(|p| p.idle.is_none())
                     && state.cells.len() == self.next_id

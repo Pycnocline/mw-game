@@ -1,3 +1,4 @@
+//! World events and industrial settlement on the same game clock.
 use crate::cables::CableMap;
 use crate::entities::{BlockEntities, Dropped};
 use crate::faces::MachineFace;
@@ -37,8 +38,8 @@ impl Factory {
     }
 
     /// Follow block changes: update cables, create and remove machines and power
-    /// terminals, then rebuild the network once and re-attach everything. Items
-    /// from removed machines come back as drops.
+    /// terminals, then apply a local cable edit or rebuild the network once.
+    /// Items from removed machines come back as drops.
     pub fn on_events(&mut self, world: &World, events: &[WorldEvent]) -> Vec<Dropped> {
         // Stone, dirt and the like never touch the network: skip the rebuild.
         let relevant = |id| {
@@ -50,7 +51,7 @@ impl Factory {
         });
         // A block over a panel changes its output without touching the network.
         self.power.refresh_sky(world, events);
-        if !touches {
+        if !touches || self.try_cable_edit(events) {
             return Vec::new();
         }
         self.cables.apply(world, events);
@@ -59,9 +60,7 @@ impl Factory {
         self.power.sync(self.plant.grid_mut(), |_| 0, events);
         let mut terminals = self.machines.positions();
         terminals.extend(self.power.positions());
-        let net = self.cables.network(&terminals);
-        self.machines.rewire(&mut self.plant, &net);
-        self.power.rewire(self.plant.grid_mut(), &net);
+        self.connect_cables(&terminals);
         self.power.refresh_sky(world, events);
         drops
     }

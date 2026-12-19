@@ -1,14 +1,18 @@
 //! Settlement layer: owns fuel and stored energy and applies an allocation over time.
 
+mod slot;
 use crate::alloc::{AllocInput, Allocation, Allocator};
 use crate::mesh::Cycle;
 use crate::topology::{build_topology, Topology};
 use crate::types::*;
+use std::sync::Arc;
 
 #[derive(Clone, Debug)]
 pub struct Grid {
     spec: GridSpec,
     topo: Topology,
+    layout: Arc<()>,
+    detached: Option<slot::Detached>,
     pub(crate) cycle: Option<Cycle>,
     fuel: Vec<Energy>,
     free: Vec<Power>,
@@ -25,6 +29,8 @@ impl Grid {
             spec,
             topo,
             cycle: None,
+            layout: Arc::new(()),
+            detached: None,
         }
     }
 
@@ -43,8 +49,7 @@ impl Grid {
     pub fn set_network(&mut self, nodes: usize, links: Vec<Link>) {
         self.spec.nodes = nodes;
         self.spec.links = links;
-        self.cycle = None;
-        self.topo = build_topology(&self.spec);
+        self.rebuild_after_edit();
     }
 
     /// Remove a cable in link order, shifting later indices down by one.
@@ -55,7 +60,8 @@ impl Grid {
             return Err("expected a cable");
         }
         let link = self.spec.links.remove(index);
-        if !self.cycle.as_mut().is_some_and(|c| c.open(index, link)) {
+        self.layout = Arc::new(());
+        if self.detached.is_some() || !self.cycle.as_mut().is_some_and(|c| c.open(index, link)) {
             self.rebuild_after_edit();
         }
         Ok(link)
@@ -71,7 +77,8 @@ impl Grid {
             return Err("expected a cable");
         }
         self.spec.links.insert(index, link);
-        if !self.cycle.as_mut().is_some_and(|c| c.close(index, link)) {
+        self.layout = Arc::new(());
+        if self.detached.is_some() || !self.cycle.as_mut().is_some_and(|c| c.close(index, link)) {
             self.rebuild_after_edit();
         }
         Ok(())
@@ -79,6 +86,8 @@ impl Grid {
 
     fn rebuild_after_edit(&mut self) {
         self.cycle = None;
+        self.detached = None;
+        self.layout = Arc::new(());
         self.topo = build_topology(&self.spec);
     }
 
@@ -91,17 +100,17 @@ impl Grid {
         for &(i, node) in stores {
             self.spec.stores[i].port.node = node;
         }
-        self.topo = build_topology(&self.spec);
+        self.rebuild_after_edit();
     }
 
     pub fn set_source_node(&mut self, source: usize, node: usize) {
         self.spec.sources[source].port.node = node;
-        self.topo = build_topology(&self.spec);
+        self.rebuild_after_edit();
     }
 
     pub fn set_store_node(&mut self, store: usize, node: usize) {
         self.spec.stores[store].port.node = node;
-        self.topo = build_topology(&self.spec);
+        self.rebuild_after_edit();
     }
 
     /// Add a terminal and return its index, which stays valid for the grid's life.
@@ -109,14 +118,14 @@ impl Grid {
         self.spec.sources.push(source);
         self.fuel.push(0);
         self.free.push(0);
-        self.topo = build_topology(&self.spec);
+        self.rebuild_after_edit();
         self.spec.sources.len() - 1
     }
 
     pub fn add_store(&mut self, store: Store) -> usize {
         self.spec.stores.push(store);
         self.stored.push(0);
-        self.topo = build_topology(&self.spec);
+        self.rebuild_after_edit();
         self.spec.stores.len() - 1
     }
 
@@ -125,14 +134,14 @@ impl Grid {
     pub fn retire_source(&mut self, source: usize) -> Energy {
         self.spec.sources[source].port.node = usize::MAX;
         self.free[source] = 0;
-        self.topo = build_topology(&self.spec);
+        self.rebuild_after_edit();
         std::mem::take(&mut self.fuel[source])
     }
 
     /// Take a store off the grid and return the energy it held.
     pub fn retire_store(&mut self, store: usize) -> Energy {
         self.spec.stores[store].port.node = usize::MAX;
-        self.topo = build_topology(&self.spec);
+        self.rebuild_after_edit();
         std::mem::take(&mut self.stored[store])
     }
 
@@ -173,11 +182,20 @@ impl Grid {
 
     pub fn allocate(&self, allocator: &dyn Allocator, loads: &[LoadReq]) -> Allocation {
         let spec = &self.spec;
-        if spec.links.len() >= spec.nodes.saturating_sub(1)
+        if spec.links.len() >= spec.nodes.saturating_sub(2)
+            && (spec.sources.len() == 1 || allocator.supports_multi_source_windows())
             && allocator.supports_mesh_windows()
             && allocator.supports_flow_windows()
         {
             if let Some(allocation) = self.mesh_dispatch(loads) {
+                return allocation;
+            }
+        }
+        if allocator.supports_greedy_line()
+            && spec.links.len() >= spec.nodes.saturating_sub(2)
+            && spec.links.len() <= spec.nodes
+        {
+            if let Some(allocation) = self.greedy_line(loads) {
                 return allocation;
             }
         }

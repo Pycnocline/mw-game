@@ -9,6 +9,7 @@ use crate::state::MachineState;
 use mw_power::Port;
 use mw_world::{BlockId, BlockPos, WorldEvent};
 use std::collections::BTreeMap;
+use std::sync::{Arc, Weak};
 
 /// What a machine block becomes when placed.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -36,6 +37,7 @@ pub struct Dropped {
 /// block goes away, so the GUI and logistics can hold them.
 #[derive(Default)]
 pub struct BlockEntities {
+    layout: Arc<()>,
     kinds: BTreeMap<BlockId, MachineKind>,
     at: BTreeMap<BlockPos, usize>,
     next_port_seq: u32,
@@ -45,7 +47,16 @@ pub struct BlockEntities {
 }
 
 impl BlockEntities {
+    pub(crate) fn layout_token(&self) -> Weak<()> {
+        Arc::downgrade(&self.layout)
+    }
+
+    pub(crate) fn has_parked(&self, pos: BlockPos) -> bool {
+        self.parked.contains_key(&pos)
+    }
+
     pub fn register(&mut self, block: BlockId, kind: MachineKind) {
+        self.layout = Arc::default();
         self.kinds.insert(block, kind);
     }
 
@@ -100,6 +111,7 @@ impl BlockEntities {
         node_of: impl Fn(BlockPos) -> usize,
         events: &[WorldEvent],
     ) -> Vec<Dropped> {
+        self.layout = Arc::default();
         let mut dropped = Vec::new();
         for event in events {
             let WorldEvent::BlockChanged { pos, old, new } = *event else {

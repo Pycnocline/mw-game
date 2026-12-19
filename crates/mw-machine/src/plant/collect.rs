@@ -9,6 +9,7 @@ struct Summary {
     first: u64,
     end: u64,
     running_end: usize,
+    first_new: usize,
     idle: bool,
     safe: u64,
     common: Common,
@@ -44,6 +45,7 @@ impl Summary {
             first: u64::MAX,
             end: u64::MAX,
             running_end: 0,
+            first_new: usize::MAX,
             idle: false,
             safe: u64::MAX,
             common: Common::default(),
@@ -60,6 +62,8 @@ impl Summary {
             result.common.add(r.cycle);
             if r.running {
                 result.running_end = index + 1;
+            } else {
+                result.first_new = result.first_new.min(index);
             }
             result.first = result.first.min(r.first_ms);
             result.end = result.end.min(r.boundary_ms);
@@ -103,12 +107,18 @@ impl Plant {
             (loads, None, None)
         };
         let mut running_end = 0;
+        let mut first_new = usize::MAX;
         let mut has_idle = false;
         for p in &pages {
             let page = p.get()?.as_ref()?;
             running_end = running_end.max(page.running_end);
+            first_new = first_new.min(page.first_new);
             has_idle |= page.idle;
         }
+        if cells.len() == self.next_id {
+            self.parallel.confirm_sites(&loads);
+        }
+        let cells = &self.parallel.cells;
         let idle = has_idle.then(|| {
             let mask = loads.iter().map(|l| l.demand == 0).collect::<Vec<_>>();
             loads.retain(|l| l.demand != 0);
@@ -120,20 +130,29 @@ impl Plant {
         let spec = self.grid.spec();
         let (flows, network) = if let Some(star) = self.grid.allocate_star(&loads, pool, size) {
             (star, Network::Star)
-        } else if spec.sources.len() == 1
-            && spec.links.len() >= spec.nodes.saturating_sub(1)
-            && self.allocator.supports_mesh_windows()
-        {
-            let (flows, ring) = self.grid.allocate_mesh(&loads)?;
-            (flows, Network::Mesh(ring))
         } else {
-            (self.grid.allocate_radial(&loads)?, Network::Radial)
+            let eligible = self.allocator.supports_mesh_windows()
+                && spec.links.len() >= spec.nodes.saturating_sub(2)
+                && (spec.sources.len() == 1
+                    || (self.allocator.supports_multi_source_windows()
+                        && running_end <= first_new));
+            if let Some((flows, ring)) = eligible.then(|| self.grid.allocate_mesh(&loads)).flatten()
+            {
+                (flows, Network::Mesh(ring))
+            } else {
+                (self.grid.allocate_radial(&loads)?, Network::Radial)
+            }
         };
         let granted = if matches!(network, Network::Radial) {
             loads.len()
         } else {
             let q = loads.first().map_or(1, |req| req.demand);
-            usize::try_from(flows.source_out[0] / q).ok()?
+            let total = flows
+                .source_out
+                .iter()
+                .copied()
+                .try_fold(0_u64, u64::checked_add)?;
+            usize::try_from(total / q).ok()?
         };
         let mut limit = cells.len();
         if granted < loads.len() {
@@ -181,6 +200,11 @@ impl Plant {
             if let Some(cycle) = page.common.cycle {
                 common.add(cycle);
             }
+        }
+        // Multi-source routes depend on the exact ordering of the powered
+        // prefix. Staggered renewals can place later running loads first.
+        if matches!(network, Network::Mesh(_)) && flows.source_out.len() > 1 && common.mixed {
+            return None;
         }
         if let Some(dt) = self.grid.next_event_ms(&flows) {
             end = end.min(dt);

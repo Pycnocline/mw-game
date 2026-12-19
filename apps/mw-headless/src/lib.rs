@@ -14,6 +14,14 @@ fn grain(len: usize) -> usize {
 }
 
 impl mw_power::PageExecutor for Pages {
+    fn join<A: Send, B: Send>(
+        &self,
+        left: impl FnOnce() -> A + Send,
+        right: impl FnOnce() -> B + Send,
+    ) -> (A, B) {
+        rayon::join(left, right)
+    }
+
     fn generate<T: Send, F: Fn(usize) -> T + Sync + Send>(
         &self,
         len: usize,
