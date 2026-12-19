@@ -1,3 +1,5 @@
+pub mod audio;
+
 use serde::{Deserialize, Serialize};
 
 /// 玩家设置。缺失的字段取默认值，越界的值会被收回范围，旧文件仍可读取。
@@ -26,6 +28,8 @@ pub struct Settings {
     pub dev_probe: bool,
     /// 按键绑定。
     pub keys: crate::keybinds::KeyBinds,
+    /// 音频分类音量与失焦静音设置。
+    pub audio: audio::AudioSettings,
 }
 
 impl Default for Settings {
@@ -44,6 +48,7 @@ impl Default for Settings {
             advanced_tips: false,
             dev_probe: false,
             keys: Default::default(),
+            audio: audio::AudioSettings::default(),
         }
     }
 }
@@ -94,6 +99,7 @@ impl Settings {
             self.gui_scale = 0.0;
         }
         self.master_volume = self.master_volume.clamp(0.0, 1.0);
+        self.audio = self.audio.clamped();
         if !FPS_CAPS.contains(&self.fps_cap) {
             self.fps_cap = 0;
         }
