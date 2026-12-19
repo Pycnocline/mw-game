@@ -118,3 +118,17 @@ fn independent_entity_domains() {
     assert_eq!(r.on_delta(d(8)), EntityApplied::Buffered);
     assert_eq!(r.on_delta(d(10)), EntityApplied::NeedFull);
 }
+
+#[test]
+fn forgetting_a_chunk_drops_its_chain_and_pending_deltas() {
+    let mut r = Receiver::default();
+    assert_eq!(r.on_full(full(10)), Applied::Applied);
+    assert_eq!(r.on_delta(delta(10, 11)), Applied::Applied);
+    assert_eq!(r.tracked_chunks(), 1);
+    r.forget(P);
+    assert_eq!(r.tracked_chunks(), 0);
+    assert_eq!(r.revision(P), None);
+    assert!(r.take_ready().is_empty());
+    // 卸载后再收到旧增量，不能接在已被丢弃的链上。
+    assert_ne!(r.on_delta(delta(11, 12)), Applied::Applied);
+}

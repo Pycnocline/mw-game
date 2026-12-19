@@ -124,6 +124,15 @@ impl Receiver {
             EntityApplied::NeedFull => Applied::NeedFull(pos),
         }
     }
+    /// 区块被卸载后调用：丢掉它的修订链和尚未取走的增量。之后再收到该区块要先收整帧。
+    pub fn forget(&mut self, pos: ChunkPos) {
+        self.chunks.remove(&pos);
+        self.ready.retain(|d| d.pos != pos);
+    }
+    /// 正在跟踪修订链的区块数，供宿主核对淘汰是否生效。
+    pub fn tracked_chunks(&self) -> usize {
+        self.chunks.len()
+    }
     pub fn take_ready(&mut self) -> Vec<ChunkDelta> {
         std::mem::take(&mut self.ready)
     }
