@@ -5,6 +5,8 @@
 //! Chunk origins arrive in a read-only storage buffer at `@group(2) @binding(0)`
 //! (`array<vec4<f32>>`), indexed by the vertex stage's `instance_index`; every
 //! chunk is drawn with its own first instance. 动态模型的原点恒为 0，世界坐标已预烘焙进顶点。
+//! `shadow_vs` 不保证每帧执行（阴影图按滞回与脏标志缓存复用），高阶着色器包不应在
+//! `shadow_vs` 中依赖随时间逐帧变化的顶点位移。
 use std::path::Path;
 
 pub const BUILTIN: &str = include_str!("voxel.wgsl");

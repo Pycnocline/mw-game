@@ -21,16 +21,12 @@ impl VoxelRenderer {
         let sky = self.sky_override.as_ref().unwrap_or(sky);
         let f = |c: [f32; 3], w: f32| [c[0], c[1], c[2], w];
         self.shadow_on = self.shadow.is_some() && sun_casts_shadows(sky.sun_dir);
-        let light_vp = if self.shadow_on {
-            shadow_matrix(
-                eye,
-                Vec3::from(sky.sun_dir),
-                super::shadow::RADIUS,
-                super::shadow::SIZE,
-            )
-        } else {
-            Mat4::IDENTITY
-        };
+        let (shadow_dirty, light_vp) =
+            self.shadow_cache
+                .update(self.shadow_on, eye, Vec3::from(sky.sun_dir), |e, s| {
+                    shadow_matrix(e, s, super::shadow::RADIUS, super::shadow::SIZE)
+                });
+        self.shadow_dirty = shadow_dirty;
         let globals = Globals {
             view_proj: view_proj.to_cols_array(),
             inv_view_proj: view_proj.inverse().to_cols_array(),
@@ -134,7 +130,8 @@ impl VoxelRenderer {
             pages,
             arena_v,
             arena_i,
-        );
+        )
+        .with_shadow_redraws(self.shadow_cache.redraws());
         self.select_shadow_casters(device, queue, eye);
     }
 

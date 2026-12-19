@@ -1,11 +1,26 @@
 //! Chunk storage inside the renderer: upload by revision, removal, counts.
 use super::arena::{Arena, Slice};
+use super::shadow_cache::ShadowCache;
 use super::stats::VoxelStats;
 use super::{GpuChunk, VoxelRenderer};
 use mw_scene::voxel::vertex::pack as pack_vertices;
 use mw_scene::voxel::{ChunkMesh, Frustum, MeshPart};
 use std::collections::HashSet;
 use wgpu::*;
+
+/// 区块存储变更事件，统一路由到阴影缓存置脏逻辑。
+pub(super) enum ChunkChange {
+    Uploaded([i32; 3]),
+    Removed([i32; 3]),
+    Cleared,
+}
+
+pub(super) fn apply_shadow_invalidation(cache: &mut ShadowCache, change: ChunkChange) {
+    match change {
+        ChunkChange::Uploaded(key) | ChunkChange::Removed(key) => cache.mark_chunk_changed(key),
+        ChunkChange::Cleared => cache.mark_all_dirty(),
+    }
+}
 
 fn upload_part(
     arena: &mut Arena,
@@ -40,6 +55,7 @@ impl VoxelRenderer {
                 ),
             };
             self.chunks.insert(m.key, chunk);
+            apply_shadow_invalidation(&mut self.shadow_cache, ChunkChange::Uploaded(m.key));
         }
     }
 
@@ -51,6 +67,7 @@ impl VoxelRenderer {
             if let Some(s) = &c.translucent {
                 self.translucent_arena.free(s);
             }
+            apply_shadow_invalidation(&mut self.shadow_cache, ChunkChange::Removed(key));
         }
     }
 
@@ -66,6 +83,7 @@ impl VoxelRenderer {
             self.remove(k);
         }
         self.dynamic.clear();
+        apply_shadow_invalidation(&mut self.shadow_cache, ChunkChange::Cleared);
     }
 
     pub fn has_chunks(&self) -> bool {
@@ -182,5 +200,36 @@ mod tests {
             linear_reference(&drawn_vec, &[], &frustum)
         );
         assert!(all_drawn_or_culled_in(&drawn_set, &[], &frustum));
+    }
+
+    #[test]
+    fn upload_remove_clear_wiring_invalidates_shadow_cache() {
+        let mut cache = ShadowCache::default();
+        let eye = Vec3::new(8.0, 64.0, 8.0);
+        let sun = Vec3::new(0.2, 0.95, 0.1).normalize();
+        let vp = |e: Vec3, _s: Vec3| Mat4::from_translation(e);
+
+        assert!(cache.update(true, eye, sun, vp).0);
+        assert_eq!(cache.redraws(), 1);
+
+        // 范围外上传不置脏。
+        apply_shadow_invalidation(&mut cache, ChunkChange::Uploaded([20, 4, 20]));
+        assert!(!cache.update(true, eye, sun, vp).0);
+        assert_eq!(cache.redraws(), 1);
+
+        // 范围内上传触发置脏重绘。
+        apply_shadow_invalidation(&mut cache, ChunkChange::Uploaded([1, 4, 0]));
+        assert!(cache.update(true, eye, sun, vp).0);
+        assert_eq!(cache.redraws(), 2);
+
+        // 范围内移除触发置脏重绘。
+        apply_shadow_invalidation(&mut cache, ChunkChange::Removed([1, 4, 0]));
+        assert!(cache.update(true, eye, sun, vp).0);
+        assert_eq!(cache.redraws(), 3);
+
+        // clear() 全量置脏重绘。
+        apply_shadow_invalidation(&mut cache, ChunkChange::Cleared);
+        assert!(cache.update(true, eye, sun, vp).0);
+        assert_eq!(cache.redraws(), 4);
     }
 }

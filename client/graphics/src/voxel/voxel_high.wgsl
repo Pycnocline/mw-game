@@ -57,7 +57,9 @@ fn displaced(i: In, origin: vec3<f32>) -> vec3<f32> {
 }
 
 @vertex fn shadow_vs(i: In, @builtin(instance_index) inst: u32) -> @builtin(position) vec4<f32> {
-    return g.light_vp * vec4(displaced(i, origins[inst].xyz), 1.);
+    // shadow_vs is not guaranteed to run every frame; render static geometry
+    // so cached shadow maps do not drift against animated foliage/water.
+    return g.light_vp * vec4(i.pos + origins[inst].xyz, 1.);
 }
 
 @vertex fn vs(i: In, @builtin(instance_index) inst: u32) -> Out {

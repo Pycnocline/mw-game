@@ -122,16 +122,19 @@ pub(super) fn create(
 }
 
 impl super::VoxelRenderer {
-    /// Picks chunks near the viewer that may cast shadows into view and
-    /// uploads their origins into the dedicated growable `shadow_origins` buffer.
+    /// Picks chunks near the viewer that may cast shadows into view, sorts them
+    /// by arena page for batched rendering, and uploads origins & indirect args.
     pub(super) fn select_shadow_casters(
         &mut self,
         device: &Device,
         queue: &Queue,
         eye: glam::Vec3,
     ) {
-        self.shadow_draw.clear();
         if !self.shadow_on {
+            self.shadow_plan.clear();
+            return;
+        }
+        if !self.shadow_dirty {
             return;
         }
         let reach = (RADIUS + 14.) * (RADIUS + 14.);
@@ -148,14 +151,26 @@ impl super::VoxelRenderer {
             .collect();
         near.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
         near.truncate(super::MAX_SHADOW);
+        let mut entries = Vec::with_capacity(near.len());
         let data: Vec<[f32; 4]> = near
             .iter()
-            .map(|(key, _)| {
+            .enumerate()
+            .map(|(slot, (key, dist_sq))| {
+                if let Some(part) = &self.chunks[key].opaque {
+                    entries.push(super::batch::DrawEntry {
+                        key: *key,
+                        page: part.page,
+                        dist_sq: *dist_sq,
+                        first_index: part.first_index,
+                        index_count: part.index_count,
+                        base_vertex: part.base_vertex,
+                        slot: slot as u32,
+                    });
+                }
                 let o = key.map(|v| (v * 16) as f32);
                 [o[0], o[1], o[2], 0.]
             })
             .collect();
-        self.shadow_draw = near.into_iter().map(|n| n.0).collect();
         if self
             .shadow_origins
             .write_bytes(device, queue, bytemuck::cast_slice(&data))
@@ -166,12 +181,23 @@ impl super::VoxelRenderer {
                 self.shadow_origins.buffer(),
             );
         }
+        super::batch::sort_opaque(&mut entries);
+        super::batch::build_batch_plan(&entries, &mut self.shadow_plan);
+        self.shadow_indirect.write_bytes(
+            device,
+            queue,
+            bytemuck::cast_slice(&self.shadow_plan.cmds),
+        );
     }
 
-    /// Renders the sun shadow map. Call before the main pass; does nothing in
-    /// the baseline tier or when the sun is too low.
+    /// Renders the sun shadow map when dirty, batched by arena page.
+    /// Call before the main pass; skips cleanly when clean, baseline tier, or sun too low.
     pub fn draw_shadow(&self, encoder: &mut CommandEncoder) {
-        let Some(shadow) = self.shadow.as_ref().filter(|_| self.shadow_on) else {
+        let Some(shadow) = self
+            .shadow
+            .as_ref()
+            .filter(|_| self.shadow_on && self.shadow_dirty)
+        else {
             return;
         };
         let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
@@ -191,22 +217,12 @@ impl super::VoxelRenderer {
         pass.set_bind_group(0, &self.groups[0], &[]);
         pass.set_bind_group(1, &self.groups[1], &[]);
         pass.set_bind_group(2, &self.shadow_origin_group, &[]);
-        let mut bound = None;
-        for (i, key) in self.shadow_draw.iter().enumerate() {
-            let Some(part) = &self.chunks[key].opaque else {
-                continue;
-            };
-            let slot = i as u32;
-            if bound != Some(part.page) {
-                self.arena.bind(&mut pass, part.page);
-                bound = Some(part.page);
-            }
-            let first = part.first_index;
-            pass.draw_indexed(
-                first..first + part.index_count,
-                part.base_vertex as i32,
-                slot..slot + 1,
-            );
-        }
+        super::batch::record_plan(
+            &mut pass,
+            &self.arena,
+            &self.shadow_plan,
+            self.shadow_indirect.buffer(),
+            self.mdi,
+        );
     }
 }

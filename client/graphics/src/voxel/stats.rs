@@ -17,6 +17,8 @@ pub struct VoxelStats {
     pub arena_vertices: u32,
     /// `Arena` 当前已占用的索引数。
     pub arena_indices: u32,
+    /// 累计触发阴影图重绘的次数（供真机评估阴影缓存重绘率）。
+    pub shadow_redraws: u64,
 }
 
 impl VoxelStats {
@@ -37,7 +39,14 @@ impl VoxelStats {
             arena_pages,
             arena_vertices,
             arena_indices,
+            shadow_redraws: 0,
         }
+    }
+
+    /// 记录累计阴影图重绘次数。
+    pub fn with_shadow_redraws(mut self, shadow_redraws: u64) -> Self {
+        self.shadow_redraws = shadow_redraws;
+        self
     }
 
     /// 刷新 `Arena` 相关实时字段（页数、顶点数、索引数）。
