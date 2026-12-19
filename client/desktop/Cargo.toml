@@ -17,7 +17,7 @@ vault = ["mw-play/vault", "factory"]
 farm = ["mw-play/farm"]
 husbandry = ["mw-play/husbandry"]
 combat = ["mw-play/combat"]
-claims = ["dep:mw-mod-claims", "dep:mw-runtime", "dep:mw-save"]
+claims = ["dep:mw-mod-claims", "dep:mw-runtime"]
 
 [dependencies]
 mw-scene.workspace = true
@@ -43,6 +43,6 @@ winit = { version = "0.30.9", default-features = false, features = ["rwh_06", "x
 glam.workspace = true
 serde_json.workspace = true
 mw-mod-claims = { path = "../../crates/mw-mod-claims", optional = true }
-mw-save = { path = "../../crates/mw-save", optional = true }
+mw-save = { path = "../../crates/mw-save" }
 gilrs = { version = "0.11", optional = true }
 mw-runtime = { path = "../../crates/mw-runtime", optional = true }

@@ -1,3 +1,5 @@
+#![cfg(all(feature = "factory", feature = "vault"))]
+
 use mw_items::{ItemStack, PlayerInv};
 use mw_play::{LabelerAction, Mode, Survival, TagLook, VaultFilter, VoxelGame};
 use mw_player::{FrameInput, Hit};

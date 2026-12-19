@@ -237,6 +237,7 @@ impl Play {
         hud: &mut crate::overlay::HudInfo<'_>,
         out: &mw_play::FrameOutput,
     ) {
+        use mw_ui::i18n::{tr, tr_args};
         self.show_fps(hud);
         if !self.overlay.debug {
             return;
@@ -246,37 +247,42 @@ impl Play {
             mw_player::ViewMode::Back => "desk.flow.view_back",
             mw_player::ViewMode::Front => "desk.flow.view_front",
         };
-        let view = mw_ui::i18n::tr(view);
-        hud.extra.push(mw_ui::i18n::tr_args(
-            "desk.flow.view_line",
-            &[("view", &view)],
-        ));
+        let view = tr(view);
+        hud.extra
+            .push(tr_args("desk.flow.view_line", &[("view", &view)]));
         let head = self.game.player().camera().eye.floor().as_ivec3();
         if let Some(l) = self.game.light_at(head) {
-            hud.extra.push(mw_ui::i18n::tr_args(
+            let (sky, block) = (l.sky.to_string(), l.block.to_string());
+            hud.extra.push(tr_args(
                 "desk.flow.light_line",
-                &[("sky", &l.sky.to_string()), ("block", &l.block.to_string())],
+                &[("sky", &sky), ("block", &block)],
             ));
         }
+        if let Some(biome) = self.game.biome_name_at(head) {
+            hud.extra
+                .push(tr_args("desk.flow.biome_line", &[("biome", biome)]));
+        }
+        let phase_key = if self.overlay.clock.is_day() {
+            "desk.hud.day"
+        } else {
+            "desk.hud.night"
+        };
+        let (weather, phase) = (self.game.weather_id(), tr(phase_key));
+        hud.extra.push(tr_args(
+            "desk.flow.env_line",
+            &[("weather", &weather), ("phase", &phase)],
+        ));
         if let Some(hit) = out.target {
             let name = self.game.block_name_at(hit.cell).unwrap_or_default();
             let c = hit.cell;
-            hud.extra.push(mw_ui::i18n::tr_args(
-                "desk.flow.target_line",
-                &[
-                    ("name", &name),
-                    ("x", &c.x.to_string()),
-                    ("y", &c.y.to_string()),
-                    ("z", &c.z.to_string()),
-                ],
-            ));
+            let (x, y, z) = (c.x.to_string(), c.y.to_string(), c.z.to_string());
+            let args = [("name", name.as_str()), ("x", &x), ("y", &y), ("z", &z)];
+            hud.extra.push(tr_args("desk.flow.target_line", &args));
         }
-        hud.extra.push(mw_ui::i18n::tr_args(
+        let (chunks, hitbox) = (on(self.overlay.show_chunks), on(self.overlay.show_hitbox));
+        hud.extra.push(tr_args(
             "desk.flow.debug_keys",
-            &[
-                ("chunks", &on(self.overlay.show_chunks)),
-                ("hitbox", &on(self.overlay.show_hitbox)),
-            ],
+            &[("chunks", &chunks), ("hitbox", &hitbox)],
         ));
     }
 }
