@@ -1,4 +1,7 @@
 //! 模块装配、注册冻结和依赖排序。缺失的依赖须在世界启动前暴露。
+mod manifest;
+pub use manifest::*;
+
 use crate::system::Node;
 use crate::{valid_id, RegistryBuilder, RegistryError, System, Wake, World};
 use std::collections::{BTreeMap, BTreeSet};

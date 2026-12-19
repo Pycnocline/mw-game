@@ -19,7 +19,10 @@ mod world;
 
 pub use command::{CommandError, RawCmd, Receipt};
 pub use context::Context;
-pub use module::{BuildError, Builder, Module, ModuleSet, WorldConfig};
+pub use module::{
+    resolve_packs, BuildError, Builder, MissingPackPolicy, Module, ModuleSet, PackDep, PackError,
+    PackManifest, PackPlan, SavedPacks, SemVer, WorldConfig,
+};
 pub use mw_save::{
     load_all, save_all, Persist, Reader, SaveError as StoreError, StateStore, Writer,
 };
