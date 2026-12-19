@@ -124,6 +124,11 @@ impl Publication {
         out.extend(body);
         out
     }
+
+    #[cfg(test)]
+    pub(crate) fn reply_for_test(&self, tag: [u8; 32]) -> Vec<u8> {
+        self.reply(tag)
+    }
 }
 
 fn validate_scene(current: &Scene, names: &NameTable, items: &NameTable) -> Result<()> {

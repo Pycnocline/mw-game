@@ -53,7 +53,7 @@ impl AuthorityConfig {
 pub struct AuthorityService {
     queue: Arc<Queue>,
     grants: AuthorityGrants,
-    publications: Arc<RwLock<BTreeMap<ChunkPos, Publication>>>,
+    publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
     budget: ThreadBudget,
 }
 
@@ -164,7 +164,7 @@ impl AuthorityService {
         let pubs = Arc::clone(&self.publications);
         SyncService::new(
             move |ticket, pos| grants.authorize(ticket, pos),
-            move |_, pos| pubs.read().ok()?.get(&pos).cloned(),
+            move |_, pos| pubs.read().ok()?.get(&pos).map(|p| (**p).clone()),
         )
     }
 

@@ -84,7 +84,7 @@ fn submit_to_world(
         .map_err(|_| anyhow!("session commit failed"))?;
     st.sessions.disconnected(player, now);
     if world_receipt.revision > expected_revision {
-        st.dirty_chunks.insert(receipt.chunk);
+        st.mark_chunk_dirty(receipt.chunk);
     }
     Ok(receipt)
 }
