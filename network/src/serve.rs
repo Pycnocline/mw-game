@@ -19,6 +19,7 @@ pub(crate) struct Handlers {
 pub(crate) fn ticket_of(request: &[u8]) -> Option<[u8; 32]> {
     let tag = request.get(..4)?;
     let carries = tag == crate::sync::REQUEST
+        || tag == crate::sync::ACTOR_REQUEST
         || tag == crate::authority::CMD_REQUEST
         || tag == crate::authority::ROSTER_REQUEST;
     carries
@@ -111,6 +112,9 @@ mod tests {
         assert_eq!(ticket_of(&scene), Some([5; 32]));
         assert_eq!(ticket_of(REQUEST), None);
         assert_eq!(ticket_of(&crate::sync::ACTOR_REQUEST[..]), None);
+        let mut actors = crate::sync::ACTOR_REQUEST.to_vec();
+        actors.extend([6; 32]);
+        assert_eq!(ticket_of(&actors), Some([6; 32]), "生物同步请求带票据");
         assert_eq!(ticket_of(&scene[..20]), None);
     }
 }

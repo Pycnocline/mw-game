@@ -5,6 +5,7 @@ use super::actors::{ActorPublication, MAX_BATCHES_PER_REPLY, MAX_REPLY_BYTES};
 use super::take;
 use crate::{limits::REQUEST_DEADLINE, session::Session, trust::Trust, Mode, Transport};
 use anyhow::{ensure, Context, Result};
+use mw_session::PlayerId;
 use mw_wire::{ActorUndoLog, MAX_FRAME};
 use std::sync::Mutex;
 use tokio::{
@@ -15,16 +16,29 @@ use tokio::{
 pub(crate) const ACTOR_REQUEST: &[u8; 4] = b"MWA1";
 const MAX_REPLY_FRAMES: usize = MAX_BATCHES_PER_REPLY + 1;
 
+/// 票据校验函数：返回票据所属的（玩家，会话代次）。只校验票据，不限定区块。
+type Authorize = Box<dyn Fn(&[u8; 32]) -> Option<(PlayerId, u64)> + Send + Sync>;
+
 /// 可挂载到 [`crate::Server`] 的只读生物增量同步服务。
+///
+/// 当前是设计的第 1 步：每个请求都要带有效票据，但**回复仍是全世界的生物数据，
+/// 不按玩家视野过滤**。所以它只用于内部测试环境，在分区增量流（第 2 步）完成前
+/// 不得用于正式开放的多人世界。构造函数名里的 `world_wide` 就是这个提醒。
 pub struct ActorSyncService {
     pub(crate) publication: Mutex<ActorPublication>,
+    authorize: Authorize,
 }
 
 impl ActorSyncService {
-    /// 以初始发布器创建同步服务。
-    pub fn new(publication: ActorPublication) -> Self {
+    /// 以初始发布器和票据校验函数创建服务。**回复包含全世界所有生物，不做视野过滤。**
+    /// 校验函数每次都须校验完整票据（例如 [`crate::authority::AuthorityGrants::authorize_any`]）。
+    pub fn world_wide(
+        publication: ActorPublication,
+        authorize: impl Fn(&[u8; 32]) -> Option<(PlayerId, u64)> + Send + Sync + 'static,
+    ) -> Self {
         Self {
             publication: Mutex::new(publication),
+            authorize: Box::new(authorize),
         }
     }
 
@@ -38,6 +52,9 @@ impl ActorSyncService {
     }
 
     pub(crate) async fn respond(&self, reader: &mut (impl AsyncRead + Unpin)) -> Result<Vec<u8>> {
+        let mut ticket = [0u8; 32];
+        reader.read_exact(&mut ticket).await?;
+        (self.authorize)(&ticket).context("actor access denied")?;
         let have_table = reader.read_u32_le().await?;
         let have_rev = reader.read_u64_le().await?;
         let frames =
@@ -56,18 +73,21 @@ pub async fn sync_actors(
     addr: std::net::SocketAddr,
     mode: Mode,
     trust: Trust,
+    ticket: [u8; 32],
     client: &mut ActorClient,
 ) -> Result<(Transport, usize)> {
-    sync_actors_with(&Session::new(addr, trust), mode, client).await
+    sync_actors_with(&Session::new(addr, trust), mode, ticket, client).await
 }
 
 /// 在调用方持有的会话上拉取，轮询时复用同一条连接。
 pub async fn sync_actors_with(
     session: &Session,
     mode: Mode,
+    ticket: [u8; 32],
     client: &mut ActorClient,
 ) -> Result<(Transport, usize)> {
     let mut query = ACTOR_REQUEST.to_vec();
+    query.extend(ticket);
     query.extend(client.remote_table_len().to_le_bytes());
     query.extend(client.revision().to_le_bytes());
     let (transport, mut reply) = session.request(mode, &query).await?;

@@ -19,6 +19,15 @@ fn spec() -> ActorSpec {
     }
 }
 
+const TICKET: [u8; 32] = [7; 32];
+
+/// 内部测试用的全世界生物同步服务：只认 `TICKET`。
+fn service(publication: ActorPublication) -> ActorSyncService {
+    ActorSyncService::world_wide(publication, |ticket| {
+        (*ticket == TICKET).then_some((mw_session::PlayerId(7), 1))
+    })
+}
+
 #[test]
 fn publication_rejects_unknown_kind_and_remaps_client_handles() -> Result<()> {
     let server_names =
@@ -102,11 +111,11 @@ async fn actor_sync_loopback_over_quic_and_tcp_sends_deltas_only() -> Result<()>
     );
     let mut pub_ = ActorPublication::new(&server_names)?;
     pub_.publish_deltas(&[ActorDelta::Spawned(*book.get(actor_id).unwrap())])?;
-    let service = Arc::new(ActorSyncService::new(pub_));
+    let service = Arc::new(service(pub_));
     tokio::spawn(server.with_actors(service.clone()).run());
 
     let mut client = ActorClient::new(&client_names);
-    let (_, count) = sync_actors(addr, Mode::Quic, trust.clone(), &mut client).await?;
+    let (_, count) = sync_actors(addr, Mode::Quic, trust.clone(), TICKET, &mut client).await?;
     assert_eq!(count, 2, "initial sync sends table + spawn batch");
     assert_eq!(client.local_handle(actor_id), Some(wanderer_cli));
     assert_eq!(client.get(actor_id).unwrap().pos_mm, [2_000, 64_000, 3_000]);
@@ -119,7 +128,7 @@ async fn actor_sync_loopback_over_quic_and_tcp_sends_deltas_only() -> Result<()>
         p.publish_deltas(&moved)?;
         Ok(())
     })?;
-    let (_, count) = sync_actors(addr, Mode::Tcp, trust.clone(), &mut client).await?;
+    let (_, count) = sync_actors(addr, Mode::Tcp, trust.clone(), TICKET, &mut client).await?;
     assert_eq!(count, 1, "incremental sync sends only delta batch");
     assert_eq!(
         client.get(actor_id).unwrap().pos_mm,
@@ -128,7 +137,7 @@ async fn actor_sync_loopback_over_quic_and_tcp_sends_deltas_only() -> Result<()>
     assert_eq!(client.revision(), 2);
 
     // Repeating with no changes transmits zero frames.
-    let (_, count) = sync_actors(addr, Mode::Quic, trust.clone(), &mut client).await?;
+    let (_, count) = sync_actors(addr, Mode::Quic, trust.clone(), TICKET, &mut client).await?;
     assert_eq!(count, 0);
 
     // Despawn transmits a single Removed delta.
@@ -137,7 +146,7 @@ async fn actor_sync_loopback_over_quic_and_tcp_sends_deltas_only() -> Result<()>
         p.publish_deltas(&[ActorDelta::Removed { id: removed.id }])?;
         Ok(())
     })?;
-    let (_, count) = sync_actors(addr, Mode::Tcp, trust, &mut client).await?;
+    let (_, count) = sync_actors(addr, Mode::Tcp, trust, TICKET, &mut client).await?;
     assert_eq!(count, 1);
     assert!(client.is_empty());
     assert_eq!(client.revision(), 3);
@@ -254,18 +263,14 @@ async fn oversized_catch_up_is_segmented_over_quic_and_tcp() -> Result<()> {
     let trust = Trust::Pinned(id.fingerprint());
     let server = Server::bind("127.0.0.1:0".parse()?, Mode::Auto, &id).await?;
     let addr = server.local_addr();
-    tokio::spawn(
-        server
-            .with_actors(Arc::new(ActorSyncService::new(pub_)))
-            .run(),
-    );
+    tokio::spawn(server.with_actors(Arc::new(service(pub_))).run());
     for mode in [Mode::Quic, Mode::Tcp] {
         let session = mw_network::Session::new(addr, trust.clone());
         let mut client = ActorClient::new(&names);
         let (mut rounds, mut frames) = (0u64, 0usize);
         while client.revision() < BATCHES {
             let (_, count) =
-                mw_network::sync::sync_actors_with(&session, mode, &mut client).await?;
+                mw_network::sync::sync_actors_with(&session, mode, TICKET, &mut client).await?;
             assert!(
                 count > 0 && count <= BATCHES as usize,
                 "{mode:?}: 单次回复必须被截断"
