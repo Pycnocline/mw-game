@@ -69,7 +69,15 @@ fn probe_wrench_cutter_and_compass_work_on_the_block_in_front() {
 
     let ore = block(&g, "base:vault_ore_resonite");
     let far = at.offset([6, 0, 0]);
-    g.set_block(far, ore);
+    // 远处的区块可能还没加载完，等它加载好再放，否则写入会被丢掉。
+    for _ in 0..400 {
+        if g.block(far).is_some() {
+            break;
+        }
+        g.frame_with(&FrameInput::default(), 0.016, &mut s);
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    assert!(g.set_block(far, ore).is_some(), "矿放进了已加载的区块");
     hold(&mut s, "vault_tool_compass");
     let note = use_once(&mut g, &mut s);
     assert!(note[0].starts_with("最近的共鸣矿"), "{note:?}");
