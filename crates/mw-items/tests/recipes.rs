@@ -243,3 +243,46 @@ fn mutually_dependent_recipes_report_a_cycle() {
     let err = plan(&recipes, &Inventory::new(9), a, 1).unwrap_err();
     assert_eq!(err, PlanError::Cycle(a));
 }
+
+#[test]
+fn all_logs_craft_four_planks_in_hand_and_workbench() {
+    let (r, rec) = builtin().unwrap();
+    let plank = r.id("plank").unwrap();
+    for (log, expected_id) in [
+        ("log", "plank_from_log"),
+        ("log_birch", "plank_from_birch"),
+        ("log_pine", "plank_from_pine"),
+        ("log_steam", "plank_from_steam"),
+    ] {
+        for dim in [2, 3] {
+            let mut g = Grid::new(dim, dim);
+            put(&mut g, &r, &[(0, log)]);
+            let found = g.find(&rec).unwrap();
+            assert_eq!(found.id, expected_id, "{log} in {dim}x{dim}");
+            assert_eq!(found.output, ItemStack::new(plank, 4));
+        }
+    }
+}
+
+#[test]
+fn workbench_recipes_are_rejected_in_2x2_grid() {
+    let (r, rec) = builtin().unwrap();
+    let cases = [
+        ("kiln_brick", ["cobble", "sand", "sand", "cobble"]),
+        ("labeler", ["iron_ingot", "circuit", "", "iron_plate"]),
+        ("flow_tool", ["iron_ingot", "gear", "", "iron_plate"]),
+        ("circuit", ["iron_ingot", "wire", "wire", "glass"]),
+    ];
+    for (id, cells) in cases {
+        let mut small = Grid::new(2, 2);
+        let mut large = Grid::new(3, 3);
+        for (i, item) in cells.into_iter().enumerate() {
+            if !item.is_empty() {
+                put(&mut small, &r, &[(i, item)]);
+                put(&mut large, &r, &[((i / 2) * 3 + i % 2, item)]);
+            }
+        }
+        assert!(small.find(&rec).is_none(), "{id} rejected in 2x2");
+        assert_eq!(large.find(&rec).unwrap().id, id, "{id} matches in 3x3");
+    }
+}

@@ -72,26 +72,32 @@ impl Grid {
     }
 
     /// 当前摆放能做出什么。同时匹配时取注册顺序靠前的配方。
+    /// 随身格（任一边不足 3）只匹配 `hand` 配方；3×3 及以上工作台匹配 `hand` 与 `workbench` 配方。
     pub fn find<'a>(&self, recipes: &'a RecipeRegistry) -> Option<&'a Recipe> {
         let (w, h, cells) = self.trimmed()?;
-        recipes.all().iter().find(|r| match &r.kind {
-            Kind::Shaped {
-                w: rw,
-                h: rh,
-                cells: rc,
-            } => *rw == w && *rh == h && (*rc == cells || *rc == mirror(w, &cells)),
-            Kind::Shapeless(list) => {
-                let mut want = list.clone();
-                let have: Vec<_> = cells.iter().flatten().copied().collect();
-                have.len() == want.len()
-                    && have.iter().all(|i| {
-                        want.iter()
-                            .position(|x| x == i)
-                            .map(|p| want.swap_remove(p))
-                            .is_some()
-                    })
-            }
-            Kind::Process { .. } => false,
+        let is_workbench = self.w >= 3 && self.h >= 3;
+        recipes.all().iter().find(|r| {
+            let station_ok = r.station == "hand" || (is_workbench && r.station == "workbench");
+            station_ok
+                && match &r.kind {
+                    Kind::Shaped {
+                        w: rw,
+                        h: rh,
+                        cells: rc,
+                    } => *rw == w && *rh == h && (*rc == cells || *rc == mirror(w, &cells)),
+                    Kind::Shapeless(list) => {
+                        let mut want = list.clone();
+                        let have: Vec<_> = cells.iter().flatten().copied().collect();
+                        have.len() == want.len()
+                            && have.iter().all(|i| {
+                                want.iter()
+                                    .position(|x| x == i)
+                                    .map(|p| want.swap_remove(p))
+                                    .is_some()
+                            })
+                    }
+                    Kind::Process { .. } => false,
+                }
         })
     }
 

@@ -12,6 +12,39 @@
    }
   },
   {
+   "id": "plank_from_birch",
+   "station": "hand",
+   "shapeless": [
+    "log_birch"
+   ],
+   "output": {
+    "item": "plank",
+    "count": 4
+   }
+  },
+  {
+   "id": "plank_from_pine",
+   "station": "hand",
+   "shapeless": [
+    "log_pine"
+   ],
+   "output": {
+    "item": "plank",
+    "count": 4
+   }
+  },
+  {
+   "id": "plank_from_steam",
+   "station": "hand",
+   "shapeless": [
+    "log_steam"
+   ],
+   "output": {
+    "item": "plank",
+    "count": 4
+   }
+  },
+  {
    "id": "stick_from_plank",
    "station": "hand",
    "shape": [
