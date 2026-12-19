@@ -5,5 +5,6 @@
 | 文档 | 内容 |
 | --- | --- |
 | [industrial-simulation-rfc.md](industrial-simulation-rfc.md) | RFC 0001：M0 订单回放、验收约定与后续设计（草案 v0.2） |
+| [production-networks.md](production-networks.md) | 独立生产网络的离线跳算、十万台机器共网并行和验收设计（#933 草案） |
 | [factory-orders.md](factory-orders.md) | M1 单线工厂规则与验收，对应 `mw-machine::orders` |
 | [automation-components.md](automation-components.md) | 从单机到联网制作的验收提案，配套[决策 0005](../../decisions/0005-sandbox.md) |
