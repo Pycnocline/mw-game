@@ -4,6 +4,7 @@ use super::hud::label;
 use super::Overlay;
 use egui::{Align2, Color32, FontId, Painter, Pos2, Rect, Stroke};
 use mw_chat::{suggest, Kind};
+use mw_hudlayout::{Layer, Shift, Stage};
 use mw_ui::i18n::tr_args;
 
 /// 聊天框关着时消息保留的秒数和最多条数。
@@ -23,7 +24,8 @@ fn color(kind: Kind) -> Color32 {
 }
 
 impl Overlay {
-    pub(super) fn draw_chat(&self, p: &Painter, screen: Rect) {
+    pub(super) fn draw_chat(&self, p: &Painter, stage: &mut Stage) {
+        let screen = super::stage::from_layout(stage.screen());
         let open = self.chat.is_open();
         let lines = if open {
             self.chat.log.recent(OPEN_LINES, self.chat.scroll())
@@ -34,7 +36,10 @@ impl Overlay {
         let mut bottom = screen.bottom() - BOTTOM;
         if open {
             let width = screen.width().min(720.) - 24.;
-            self.draw_input(p, Pos2::new(x, bottom - 26.), width);
+            let want = Rect::from_min_size(Pos2::new(x, bottom - 26.), egui::vec2(width, 26.));
+            let at = super::stage::place_up(stage, "chat-input", Layer::Chat, want);
+            self.draw_input(p, at.min, width);
+            bottom = bottom.min(at.top() + 26.);
             bottom -= 64.;
         }
         for line in lines.iter().rev() {
@@ -46,14 +51,10 @@ impl Overlay {
             };
             let c = color(line.kind);
             let c = Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), (alpha * 255.) as u8);
-            let r = label(
-                p,
-                Pos2::new(x, bottom),
-                Align2::LEFT_BOTTOM,
-                &line.text,
-                15.,
-                c,
-            );
+            let want = (Pos2::new(x, bottom), Align2::LEFT_BOTTOM);
+            let who = ("chat", Layer::Chat, Shift::Up);
+            let (at, anchor) = super::stage::placed_dir(p, stage, who, want, &line.text, 15.);
+            let r = label(p, at, anchor, &line.text, 15., c);
             bottom = r.top() - 7.;
         }
     }

@@ -25,6 +25,8 @@ mod net_draw;
 mod persist;
 mod probe_panel;
 mod say;
+mod stage;
+mod status_draw;
 mod vitals_draw;
 
 pub use clock::DayClock;
@@ -129,6 +131,17 @@ impl Overlay {
     /// 聊天框、全屏地图或联机断线弹窗打开着：鼠标要释放，按键归它们。
     pub fn captures(&self) -> bool {
         self.chat.is_open() || self.map.open || self.net.as_ref().is_some_and(|n| n.show_modal)
+    }
+
+    /// 输入归属：聊天、全屏地图、联机弹窗和物品界面（`panel_open`）里最上面的一层。
+    pub fn focus(&self, panel_open: bool) -> mw_hudlayout::Focus {
+        use mw_hudlayout::Layer;
+        let modal = self.net.as_ref().is_some_and(|n| n.show_modal);
+        mw_hudlayout::Focus::new()
+            .with(self.chat.is_open(), Layer::Chat, "chat")
+            .with(self.map.open, Layer::Panel, "map")
+            .with(panel_open, Layer::Panel, "ui")
+            .with(modal, Layer::Modal, "net")
     }
 
     /// 本帧是否该把按键挡在物品界面之外；读一次就清掉。

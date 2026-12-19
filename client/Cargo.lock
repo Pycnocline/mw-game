@@ -1379,6 +1379,7 @@ dependencies = [
  "mw-audio-out",
  "mw-chat",
  "mw-graphics",
+ "mw-hudlayout",
  "mw-items",
  "mw-machine-ui",
  "mw-map",
@@ -1438,6 +1439,10 @@ dependencies = [
  "pollster",
  "wgpu",
 ]
+
+[[package]]
+name = "mw-hudlayout"
+version = "0.2.0"
 
 [[package]]
 name = "mw-husbandry"

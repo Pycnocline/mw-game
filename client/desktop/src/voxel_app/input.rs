@@ -104,9 +104,10 @@ impl Play {
             self.vui.ui.ui.bind_key(&name);
             return;
         }
-        if self.vui.ui.open() {
+        let focus = self.overlay.focus(self.vui.ui.open());
+        if focus.owned_by("ui") {
             // 界面接管鼠标，点击交给界面。
-        } else if self.overlay.captures() {
+        } else if focus.captured() {
             self.overlay_click(button, down);
         } else if down && !self.locked {
             self.grab(true);
@@ -128,7 +129,7 @@ impl Play {
 
     /// 攻击或使用：只在游玩中（鼠标已捕获、没开界面和叠加层）生效。
     pub(super) fn pointer_button(&mut self, a: mw_ui::Action, down: bool) {
-        let active = self.locked && !self.vui.ui.open() && !self.overlay.captures();
+        let active = self.locked && !self.overlay.focus(self.vui.ui.open()).captured();
         match a {
             mw_ui::Action::Attack => self.attack = down && active,
             mw_ui::Action::Use => {

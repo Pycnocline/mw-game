@@ -86,6 +86,7 @@ PACKAGES = {
     "mw-player": ("client/player", {"glam", "mw-world"}),
     "mw-chat": ("client/chat", {"mw-core"}),
     "mw-map": ("client/map", set()),
+    "mw-hudlayout": ("client/hudlayout", set()),
     "mw-vitals": ("client/vitals", set()),
     "mw-audio": ("client/audio", set()),
     "mw-audio-out": ("client/audio-out", {"mw-audio", "rodio"}),
@@ -97,7 +98,7 @@ PACKAGES = {
     "mw-net": ("client/net", {"mw-network", "mw-session", "mw-world", "tokio"}),
     "mw-desktop": ("client/desktop", {
         "egui", "egui-winit", "glam", "mw-audio",
-        "mw-audio-out", "mw-chat", "mw-graphics", "mw-items",
+        "mw-audio-out", "mw-chat", "mw-graphics", "mw-hudlayout", "mw-items",
         "mw-machine-ui", "mw-map", "mw-mod-claims", "mw-net", "mw-play",
         "mw-player", "mw-runtime", "mw-save", "mw-scene",
         "mw-stream", "mw-telemetry", "mw-ui", "mw-uipaint",

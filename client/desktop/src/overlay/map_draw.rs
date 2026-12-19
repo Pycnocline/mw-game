@@ -134,12 +134,23 @@ pub(super) fn marker(p: &Painter, c: Pos2, color: Color32) {
 
 impl Overlay {
     /// 小地图：右上角，北在上，玩家在中间。返回它下方的 y，后面的信息接着往下排。
-    pub(super) fn draw_minimap(&self, ctx: &egui::Context, p: &Painter, info: &HudInfo) -> f32 {
+    pub(super) fn draw_minimap(
+        &self,
+        ctx: &egui::Context,
+        p: &Painter,
+        info: &HudInfo,
+        stage: &mut mw_hudlayout::Stage,
+    ) -> f32 {
         let side = MINI_PX as f32 * PIXEL;
         let screen = ctx.screen_rect();
         let rect = Rect::from_min_size(
             Pos2::new(screen.right() - side - 12., 12.),
             egui::vec2(side, side),
+        );
+        stage.reserve(
+            "minimap",
+            mw_hudlayout::Layer::Hud,
+            super::stage::to_layout(rect.expand(3.)),
         );
         let key = (info.pos.x.floor() as i32, info.pos.z.floor() as i32);
         {

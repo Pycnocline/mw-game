@@ -25,6 +25,7 @@ mw-play = { path = "../play", default-features = false }
 mw-audio = { path = "../audio" }
 mw-audio-out = { path = "../audio-out" }
 mw-chat = { path = "../chat" }
+mw-hudlayout = { path = "../hudlayout" }
 mw-map = { path = "../map" }
 mw-net = { path = "../net" }
 mw-player = { path = "../player" }

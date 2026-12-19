@@ -62,3 +62,13 @@ fn held_f3_repeat_does_not_restart_the_combo() {
     o.key_up(Key::F3);
     assert!(!o.debug);
 }
+
+#[test]
+fn input_focus_follows_the_topmost_open_layer() {
+    let (mut o, _g, _u) = rig();
+    assert!(!o.focus(false).captured());
+    assert!(o.focus(true).owned_by("ui"));
+    o.map.open = true;
+    assert!(o.focus(false).owned_by("map"));
+    assert!(o.focus(true).owned_by("ui"), "同层后登记的物品界面在上");
+}
