@@ -1,13 +1,12 @@
-//! 服务启动时从已完成的存档构建授权场景。网络线程只读取预编码的区块和可见实体。
-use anyhow::{anyhow, bail, ensure, Context, Result};
+//! 服务启动时从一致快照存档构建授权场景。网络线程只读取预编码的区块和可见实体。
+use anyhow::{bail, ensure, Context, Result};
 use aws_lc_rs::digest::{digest, SHA256};
-use mw_mod_drops::{DropsModule, DropsSnapshot, DropsSystem};
+use mw_mod_drops::DropsSnapshot;
+use mw_network::save_read::{block_registry, load_consistent_save, PublishOptions};
 use mw_network::sync::{Entity, Publication, Scene, SyncService};
-use mw_runtime::{ModuleSet, StateStore, WorldConfig};
-use mw_save::{DirStore, WorldMeta};
 use mw_session::PlayerId;
 use mw_wire::{encode_drop_payload, DropPayload, DROP_ENTITY_KIND};
-use mw_world::{BlockDef, ChunkPos, NameTable, Registry, CHUNK_SIZE};
+use mw_world::{ChunkPos, NameTable, Registry, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet};
 use std::{fs, path::Path, sync::Arc};
 
@@ -77,70 +76,12 @@ fn access(path: &Path) -> Result<(u64, Grants)> {
 }
 
 pub(super) fn registry<'a>(names: impl IntoIterator<Item = &'a str>) -> Result<Registry> {
-    let mut names = names.into_iter();
-    ensure!(
-        names.next() == Some("base:air"),
-        "missing air in block table"
-    );
-    let mut blocks = Registry::new();
-    for name in names {
-        ensure!(!name.is_empty(), "empty block name");
-        blocks
-            .register(BlockDef::solid(name, 1))
-            .map_err(|e| anyhow!(e))?;
-    }
-    Ok(blocks)
+    block_registry(names)
 }
 
-// 状态存储遇到损坏文件时会隔离文件。先复制必要的域，确保发布端从不改动原存档。
-fn drops(dir: &Path) -> Result<DropsSnapshot> {
-    let temp = tempfile::tempdir()?;
-    let mut store = DirStore::create(temp.path(), &Registry::new(), WorldMeta::default())?;
-    for name in ["runtime-meta", "base-drops", "base-drops_alt", "drops"] {
-        let file = format!("state.{name}.mws");
-        let src = dir.join(&file);
-        if src.try_exists()? {
-            fs::copy(src, temp.path().join(file))?;
-        }
-    }
-    let runtime = store.read_state("runtime-meta")?.is_some();
-    let active = temp.path().join("state.base-drops.mws").try_exists()?
-        || temp.path().join("state.base-drops_alt.mws").try_exists()?;
-    let legacy = store.read_state("drops")?;
-    ensure!(!active || runtime, "missing runtime metadata");
-    ensure!(!active || legacy.is_none(), "ambiguous drops domains");
-    if let Some(bytes) = legacy {
-        let mut drops = DropsSystem::empty();
-        drops.load_legacy(&bytes).map_err(|e| anyhow!(e))?;
-        return Ok(mw_runtime::System::snapshot(&drops));
-    }
-    let mut set = ModuleSet::new();
-    set.add(DropsModule);
-    let mut world = set
-        .build(WorldConfig::default())
-        .map_err(|e| anyhow!("drops module {e:?}"))?;
-    world
-        .load(&mut store)
-        .map_err(|e| anyhow!("invalid saved drops {e:?}"))?;
-    Ok(world
-        .snapshot::<DropsSnapshot>()
-        .context("missing drops")?
-        .1
-        .clone())
-}
-
-fn build_item_table(meta: &WorldMeta, snapshot: &DropsSnapshot) -> Result<NameTable> {
-    if let Some(raw) = meta.records.get("items.names") {
-        let names: Vec<String> = raw
-            .split(|c: char| c.is_ascii_whitespace() || c == ',')
-            .filter(|s| !s.is_empty())
-            .map(ToOwned::to_owned)
-            .collect();
-        let mut seen = BTreeSet::new();
-        for name in &names {
-            ensure!(seen.insert(name.as_str()), "duplicate item name {name}");
-        }
-        return Ok(NameTable::from_names(names));
+fn build_item_table(explicit: &[String], snapshot: &DropsSnapshot) -> NameTable {
+    if !explicit.is_empty() {
+        return NameTable::from_names(explicit.to_vec());
     }
     let mut ids: BTreeSet<u32> = BTreeSet::new();
     for d in &snapshot.drops {
@@ -150,7 +91,7 @@ fn build_item_table(meta: &WorldMeta, snapshot: &DropsSnapshot) -> Result<NameTa
         .into_iter()
         .map(|id| format!("base:legacy_item_{id}"))
         .collect();
-    Ok(NameTable::from_names(names))
+    NameTable::from_names(names)
 }
 
 fn entities(
@@ -171,7 +112,7 @@ fn entities(
         let item_slot = if has_explicit_table {
             ensure!(
                 (d.item as usize) < items.names().len(),
-                "drop item {} missing from items.names",
+                "drop item {} missing from item table",
                 d.item
             );
             d.item
@@ -205,49 +146,19 @@ fn entities(
     Ok(entities)
 }
 
-fn validate_save_metadata(dir: &Path, meta: &WorldMeta) -> Result<()> {
-    ensure!(
-        !dir.join("migrate.journal").try_exists()?,
-        "save has pending migration journal"
-    );
-    if let Some(raw) = meta.records.get("generator.version") {
-        let version: u32 = raw
-            .parse()
-            .with_context(|| format!("invalid generator.version record: {raw}"))?;
-        ensure!(version > 0, "generator.version must be greater than 0");
-        ensure!(
-            matches!(version, 1 | 2),
-            "unsupported generator.version: {version}"
-        );
-    }
-    if let Some(preset) = meta.records.get("generator.preset") {
-        ensure!(
-            !preset.trim().is_empty(),
-            "generator.preset must not be blank"
-        );
-    }
-    Ok(())
-}
-
-pub(super) fn service(dir: &Path, file: &Path) -> Result<SyncService> {
+pub(super) fn service(dir: &Path, file: &Path, opts: &PublishOptions) -> Result<SyncService> {
     let (revision, grants) = access(file)?;
-    let meta = WorldMeta::from_text(&fs::read_to_string(dir.join("world.txt"))?)?;
-    validate_save_metadata(dir, &meta)?;
-    let blocks = registry(meta.names.names().iter().map(String::as_str))?;
-    let store = DirStore::open(dir, &blocks)?;
-    ensure!(store.meta() == &meta, "world changed during publication");
-    let names = Arc::new(NameTable::from_registry(&blocks));
-    let snapshot = drops(dir)?;
-    let has_explicit_table = meta.records.contains_key("items.names");
-    let items = Arc::new(build_item_table(&meta, &snapshot)?);
-    let mut visible = entities(snapshot, &items, has_explicit_table)?;
+    let positions: BTreeSet<ChunkPos> = grants.visible.iter().map(|&(_, pos)| pos).collect();
+    let mut save = load_consistent_save(dir, &positions, opts)?;
+    let names = Arc::new(NameTable::from_registry(&save.blocks));
+    let has_explicit_table = !save.item_names.is_empty();
+    let items = Arc::new(build_item_table(&save.item_names, &save.drops));
+    let mut visible = entities(save.drops, &items, has_explicit_table)?;
     let mut publications = BTreeMap::new();
-    for &(_, pos) in &grants.visible {
-        if publications.contains_key(&pos) {
-            continue;
-        }
-        let chunk = store
-            .read_checked(pos)?
+    for pos in positions {
+        let chunk = save
+            .chunks
+            .remove(&pos)
             .with_context(|| format!("chunk {pos:?} is not saved"))?;
         let entities = visible.remove(&pos).unwrap_or_default();
         let scene = Scene {

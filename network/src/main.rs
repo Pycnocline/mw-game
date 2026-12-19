@@ -6,13 +6,14 @@ use anyhow::{bail, Context, Result};
 use mw_network::{
     identity::Identity,
     probe,
+    save_read::PublishOptions,
     trust::{private_trust, remember, Trust},
     Mode, Server,
 };
 use std::{env, io::Write, net::SocketAddr, path::Path};
 
-const USAGE: &str = "mw-network serve ADDR MODE DIR [--world SAVE --access FILE]
-mw-network serve ADDR MODE --cert CHAIN.pem KEY.pem [--world SAVE --access FILE]
+const USAGE: &str = "mw-network serve ADDR MODE DIR [--world SAVE --access FILE [--disable MODULE]...]
+mw-network serve ADDR MODE --cert CHAIN.pem KEY.pem [--world SAVE --access FILE [--disable MODULE]...]
 mw-network probe ADDR MODE DIR [--pin SHA256]
 mw-network probe ADDR MODE --public HOST
 mw-network scene ADDR MODE (DIR [--pin SHA256] | --public HOST) --table FILE --ticket FILE OP X Y Z
@@ -37,13 +38,26 @@ async fn main() -> Result<()> {
     let addr: SocketAddr = addr.parse().context("invalid IP address or port")?;
     match action.as_str() {
         "serve" => {
-            let (options, service) = match options {
-                [opts @ .., world, dir, access, file]
+            let mut opts = PublishOptions::default();
+            let mut rest = options;
+            while let [head @ .., flag, module] = rest {
+                if flag == "--disable" {
+                    opts.disable_module(module.clone());
+                    rest = head;
+                } else {
+                    break;
+                }
+            }
+            let (options, service) = match rest {
+                [opts_head @ .., world, dir, access, file]
                     if world == "--world" && access == "--access" =>
                 {
-                    (opts, Some(host::service(Path::new(dir), Path::new(file))?))
+                    (
+                        opts_head,
+                        Some(host::service(Path::new(dir), Path::new(file), &opts)?),
+                    )
                 }
-                _ => (options, None),
+                _ => (rest, None),
             };
             let identity = match options {
                 [dir] if !dir.starts_with('-') => Identity::load_or_create(Path::new(dir))?,

@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 mod client;
 pub mod identity;
+pub mod save_read;
 mod server;
 pub mod snapshot;
 pub mod sync;

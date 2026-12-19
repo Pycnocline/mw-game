@@ -1,4 +1,4 @@
-use super::validate_save_metadata;
+use mw_network::save_read::validate_save_metadata;
 use mw_save::WorldMeta;
 use std::fs;
 
