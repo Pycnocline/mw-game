@@ -191,9 +191,11 @@ pub fn scan<W: BlockAccess>(
     let walk = |first: BlockPos| {
         let mut cells = vec![first];
         let mut prev = None;
+        // The run is a simple path (every cell has at most two links and it has an
+        // end), so skipping the previous cell is enough; no membership scan needed.
         while let Some(next) = links(*cells.last().expect("not empty"))
             .into_iter()
-            .find(|&n| Some(n) != prev && !cells.contains(&n))
+            .find(|&n| Some(n) != prev)
         {
             prev = cells.last().copied();
             cells.push(next);

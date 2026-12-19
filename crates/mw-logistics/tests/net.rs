@@ -191,3 +191,22 @@ fn direction_is_replaceable() {
     let c = scan(&g, &f.blocks, &TagMap::default(), &ends, &Backwards, p(1)).unwrap();
     assert_eq!((c.source, c.cells[0]), (p(3), p(2)));
 }
+
+#[test]
+fn a_very_long_run_scans_in_linear_time() {
+    let f = fx();
+    let mut names = vec!["chest"];
+    names.extend(std::iter::repeat("pipe_t0").take(40_000));
+    names.push("press");
+    let g = f.row(&names);
+    let t = std::time::Instant::now();
+    let c = f.run(&g, &TagMap::default(), p(20_000)).unwrap();
+    assert_eq!(c.cells.len(), 40_000);
+    assert_eq!(c.source, p(0));
+    assert_eq!(c.target, p(40_001));
+    assert!(
+        t.elapsed() < std::time::Duration::from_secs(1),
+        "扫描 4 万格耗时 {:?}",
+        t.elapsed()
+    );
+}
