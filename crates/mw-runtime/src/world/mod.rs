@@ -227,10 +227,7 @@ impl World {
             now,
             tick_ms,
         );
-        if let Some(entry) = self.views.get_mut(target_node.name) {
-            entry.0 = target_node.revision;
-            entry.1 = target_node.system.snapshot();
-        }
+        target_node.publish(&mut self.views);
         let receipt = Receipt {
             revision: target_node.revision,
             output,

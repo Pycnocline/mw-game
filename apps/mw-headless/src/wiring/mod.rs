@@ -84,38 +84,8 @@ pub(super) fn extend(
 }
 
 fn pair(s: &mut ModuleSet) {
-    const PAGE_SIZE: usize = 512;
     s.guard(live::check_site);
-    s.coordinate_with_pool::<mw_mod_machine::MachineSystem, mw_mod_power::Blocks>(
-        mw_mod_machine::MACHINE_ID,
-        mw_mod_power::BLOCK_POWER_ID,
-        |machines, blocks, now, pool| {
-            if machines.circuit_time() == now {
-                return (false, false);
-            }
-            let terminals = machines.shared_terminals();
-            let paged = terminals.len() >= PAGE_SIZE;
-            let changed = blocks.settle_shared(now, terminals, |nodes, factory| {
-                machines.settle_shared_circuit(now, nodes, |plant| {
-                    // 电网和负载借到同一工厂，沿用日照、燃料、储能与负载分配规则。
-                    plant.exchange_grid(&mut factory.plant);
-                    std::mem::swap(plant, &mut factory.plant);
-                    if !paged {
-                        factory.tick_to(now)
-                    } else if let Some(pool) = pool {
-                        pool.install(|| factory.tick_parallel(now, &mw_headless::Pages, PAGE_SIZE))
-                    } else {
-                        factory.tick_parallel(now, &mw_headless::SerialPages, PAGE_SIZE)
-                    }
-                    .expect("机器时钟单调");
-                    plant.advance_to(now).expect("电网时钟单调");
-                    std::mem::swap(plant, &mut factory.plant);
-                    plant.exchange_grid(&mut factory.plant);
-                });
-            });
-            (true, changed)
-        },
-    );
+    mw_headless::wire_circuit(s);
 }
 
 impl Scenario {

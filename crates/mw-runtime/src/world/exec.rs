@@ -142,10 +142,7 @@ fn run_batch(
         if node.dirty {
             node.dirty = false;
             node.revision += 1;
-            if let Some(entry) = views.get_mut(node.name) {
-                entry.0 = node.revision;
-                entry.1 = node.system.snapshot();
-            }
+            node.publish(views);
         }
         node.due = match node.next_wake {
             Wake::Idle => None,

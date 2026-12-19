@@ -1,9 +1,10 @@
 //! 所有管线先在端点封闭的状态下走到同一时刻，再交接货物并传播可用库存和空位。
 use crate::system::{ItemLinkEntry, LogisticsSystem};
+use mw_logistics::belt::{Line, LineState};
 use mw_logistics::store::{ItemStore, Nothing};
 use mw_logistics::{ItemId, Stack};
 use mw_world::BlockPos;
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 // 交付后可能立即装入同样数量的货物，不能用在途总量的净变化判断是否需要重试。
 struct Endpoint<'a> {
@@ -26,8 +27,21 @@ impl ItemStore for Endpoint<'_> {
 }
 
 impl ItemLinkEntry {
-    fn align(&mut self, now: u64) {
-        let line = &mut self.link.line;
+    // 未到期的线路可延迟对时。保存时仍写出逐线对时后的时钟和段内进度，
+    // 保持旧存档及摘要逐字节相同。单独的流体推进不会改变这份时钟。
+    pub(super) fn capture_at(&self, settled_ms: Option<u64>) -> LineState {
+        let line = &self.link.line;
+        match settled_ms {
+            Some(now) if now > line.now_ms() => {
+                let mut aligned = line.clone();
+                Self::align(&mut aligned, now);
+                aligned.capture()
+            }
+            _ => line.capture(),
+        }
+    }
+
+    fn align(line: &mut Line, now: u64) {
         let dt = now.saturating_sub(line.now_ms());
         if dt == 0 {
             return;
@@ -62,41 +76,136 @@ impl ItemLinkEntry {
     }
 }
 
-impl LogisticsSystem {
-    pub(super) fn settle_items(&mut self, now: u64) {
-        if self.item_links.is_empty() {
-            return;
-        }
-        let mut incoming = BTreeMap::<BlockPos, Vec<usize>>::new();
-        let mut outgoing = BTreeMap::<BlockPos, Vec<usize>>::new();
-        for (i, line) in self.item_links.iter_mut().enumerate() {
-            line.align(now);
-            incoming.entry(line.dst_pos).or_default().push(i);
-            outgoing.entry(line.src_pos).or_default().push(i);
-        }
+// 只索引已登记的线，读档、拆线导致编号变化时重建，不进入存档。
+#[derive(Default)]
+pub(super) struct Schedule {
+    incoming: BTreeMap<BlockPos, Vec<usize>>,
+    outgoing: BTreeMap<BlockPos, Vec<usize>>,
+    deadlines: BTreeSet<(u64, usize)>,
+    pending: BTreeSet<usize>,
+    retry: VecDeque<usize>,
+    waiting: Vec<bool>,
+    pub(super) settled_ms: Option<u64>,
+    pub(super) in_transit: u64,
+}
 
-        // 同时竞争一个箱子时保持登记顺序。新包必须经历正时长才能再次出线，
-        // 所以即使有环，本时刻能入线的包和能交付的旧货物都是有限的。
-        let mut queue: VecDeque<_> = (0..self.item_links.len()).collect();
-        let mut waiting = vec![true; self.item_links.len()];
-        while let Some(i) = queue.pop_front() {
-            waiting[i] = false;
+impl Schedule {
+    pub(super) fn put(&mut self, src: BlockPos) {
+        if let Some(ids) = self.outgoing.get(&src) {
+            self.pending.extend(ids);
+        }
+    }
+
+    fn register(&mut self, line: &ItemLinkEntry) {
+        let id = self.waiting.len();
+        self.waiting.push(false);
+        self.incoming.entry(line.dst_pos).or_default().push(id);
+        self.outgoing.entry(line.src_pos).or_default().push(id);
+        self.pending.insert(id);
+        self.in_transit += u64::from(line.link.line.in_transit());
+    }
+
+    fn next(&mut self) -> Option<(usize, bool)> {
+        if let Some(i) = self.pending.pop_first() {
+            return Some((i, true));
+        }
+        let i = self.retry.pop_front()?;
+        self.waiting[i] = false;
+        Some((i, false))
+    }
+}
+
+impl LogisticsSystem {
+    pub(super) fn next_item_ms(&self) -> Option<u64> {
+        if self.schedule.settled_ms.is_none() {
+            // 刚读档，保留上次结算后尚未推进的线路原状。
+            self.item_links
+                .iter()
+                .filter_map(|e| e.link.line.next_event_ms())
+                .min()
+        } else {
+            self.schedule.deadlines.first().map(|&(t, _)| t)
+        }
+    }
+
+    pub(super) fn settle_items(&mut self, now: u64) {
+        let s = &mut self.schedule;
+        for line in &self.item_links[s.waiting.len()..] {
+            s.register(line);
+        }
+        // 全部线路同刻到期时，首轮就是连续的登记序。无需把每一个
+        // 编号从一棵有序树搬到另一棵，也不需要邻线重复登记。
+        let all_due = s.deadlines.len() == self.item_links.len()
+            && s.deadlines.last().is_some_and(|&(t, _)| t <= now);
+        let mut sweep = 0..0;
+        if all_due {
+            sweep = 0..self.item_links.len();
+            s.deadlines.clear();
+            s.pending.clear();
+        }
+        while let Some(&(t, i)) = s.deadlines.first() {
+            if t > now {
+                break;
+            }
+            s.deadlines.pop_first();
+            s.pending.insert(i);
+        }
+        s.settled_ms = Some(now);
+
+        // 首轮按登记顺序，未轮到的邻线仍须在原位执行。已经过号的邻线
+        // 和后续重试则按腾位、入货的先后排队，与全量首轮扫描完全同序。
+        while let Some((i, first)) = sweep.next().map(|i| (i, true)).or_else(|| s.next()) {
             let line = &mut self.item_links[i];
+            let was_free = line.link.line.entry_free();
+            if !all_due {
+                if let Some(t) = line.link.line.next_event_ms() {
+                    s.deadlines.remove(&(t, i));
+                }
+            }
+            s.in_transit -= u64::from(line.link.line.in_transit());
+            ItemLinkEntry::align(&mut line.link.line, now);
             let (freed, delivered) = line.hand_off();
+            s.in_transit += u64::from(line.link.line.in_transit());
+            if !all_due {
+                if let Some(t) = line.link.line.next_event_ms() {
+                    s.deadlines.insert((t, i));
+                }
+            }
+            // 线路建立后，快照里只有首段可用量随结算而变化。
+            if was_free != line.link.line.entry_free() {
+                self.changes.lines.insert(i);
+            }
             let mut retry = |ids: Option<&Vec<usize>>| {
                 for &id in ids.into_iter().flatten() {
-                    if !waiting[id] {
-                        queue.push_back(id);
-                        waiting[id] = true;
+                    if first && id > i {
+                        if !all_due {
+                            s.pending.insert(id);
+                        }
+                    } else if !s.waiting[id] {
+                        s.retry.push_back(id);
+                        s.waiting[id] = true;
                     }
                 }
             };
             if freed {
-                retry(incoming.get(&line.src_pos));
+                self.changes.chests.insert(line.src_pos);
+                retry(s.incoming.get(&line.src_pos));
             }
             if delivered {
-                retry(outgoing.get(&line.dst_pos));
+                self.changes.chests.insert(line.dst_pos);
+                retry(s.outgoing.get(&line.dst_pos));
             }
+        }
+        if all_due {
+            s.deadlines = self
+                .item_links
+                .iter()
+                .enumerate()
+                .filter_map(|(i, line)| line.link.line.next_event_ms().map(|t| (t, i)))
+                .collect();
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

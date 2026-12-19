@@ -8,13 +8,18 @@ use mw_logistics::store::ItemStore;
 use mw_runtime::{Reader, Writer};
 use mw_world::BlockPos;
 use std::collections::BTreeMap;
-pub(crate) fn encode_links(w: &mut Writer, items: &[ItemLinkEntry], fluids: &[FluidLinkEntry]) {
+pub(crate) fn encode_links(
+    w: &mut Writer,
+    items: &[ItemLinkEntry],
+    fluids: &[FluidLinkEntry],
+    settled_ms: Option<u64>,
+) {
     w.u32(items.len() as u32);
     for e in items {
         write_pos(w, e.src_pos);
         write_pos(w, e.dst_pos);
         w.u8(u8::from(e.fast)).u32(e.segs as u32);
-        let st = e.link.line.capture();
+        let st = e.capture_at(settled_ms);
         w.u64(st.now_ms).u32(st.whitelist.len() as u32);
         for item in st.whitelist {
             w.u32(item);

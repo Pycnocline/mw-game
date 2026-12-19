@@ -1,7 +1,8 @@
 //! Power paths in stable link order. Search starts at the load and ends at
 //! a supply. Each link has one capacity shared by both directions.
 
-use crate::{GridSpec, Power, Topology};
+use crate::components::Components;
+use crate::{GridSpec, Power, Topology, Wait};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Method {
@@ -17,6 +18,12 @@ pub(crate) struct Routes<'a> {
     spec: &'a GridSpec,
     adj: Vec<Vec<(usize, usize)>>,
     method: Method,
+    components: Components,
+    // Last saturated tree edge, valid for the current load until flow changes.
+    cut: Option<(usize, usize)>,
+    // Filled lazily, independently on each tree with one remaining supply.
+    shortfall: Vec<Wait>,
+    shortfall_valid: Vec<bool>,
     // Signed in search direction (a -> b is positive). A reverse residual
     // can reach twice a u64 link capacity, so use i128 for both operations.
     flow: Vec<i128>,
@@ -40,6 +47,10 @@ impl<'a> Routes<'a> {
         }
         Self {
             spec,
+            components: Components::new(&adj),
+            cut: None,
+            shortfall: Vec::new(),
+            shortfall_valid: Vec::new(),
             adj,
             method,
             flow: vec![0; spec.links.len()],
@@ -52,6 +63,7 @@ impl<'a> Routes<'a> {
     }
 
     pub(crate) fn finish_batch(&mut self, accepted: bool) {
+        self.cut = None;
         for (edge, old) in self.undo.drain(..) {
             self.changed[edge] = false;
             if !accepted {
@@ -133,12 +145,72 @@ impl<'a> Routes<'a> {
         limit
     }
 
+    pub(crate) fn root(&self, node: usize) -> usize {
+        self.components.root(node)
+    }
+
+    pub(crate) fn consumed(&mut self, root: usize) {
+        if !self.shortfall_valid.is_empty() {
+            self.shortfall_valid[root] = false;
+        }
+    }
+
+    // A sole remaining supply smaller than the batch cannot grant it.
+    // On a tree, compute the exact failure for every load in one traversal
+    // instead of reserving and rolling back the same partial path each time.
+    // At equal minima the edge nearest the load wins. An exact delivery of
+    // all remaining power leaves SourceShort, even if it fills the last edge.
+    pub(crate) fn shortfall(&mut self, load: usize, supply: usize, have: Power) -> Option<Wait> {
+        if !self.components.tree(supply) {
+            return None;
+        }
+        let root = self.root(supply);
+        if self.shortfall_valid.is_empty() {
+            self.shortfall_valid.resize(self.adj.len(), false);
+            self.shortfall.resize(self.adj.len(), Wait::SourceShort);
+        }
+        if self.shortfall_valid[root] {
+            return Some(self.shortfall[load]);
+        }
+        self.shortfall_valid[root] = true;
+        self.shortfall[supply] = Wait::SourceShort;
+        let mut stack = vec![(supply, usize::MAX, i128::from(have))];
+        while let Some((node, prev, limit)) = stack.pop() {
+            for &(edge, next) in &self.adj[node] {
+                if next == prev {
+                    continue;
+                }
+                let room = self.room(edge, next);
+                self.shortfall[next] = if room <= limit && room < i128::from(have) {
+                    Wait::Link(edge)
+                } else {
+                    self.shortfall[node]
+                };
+                stack.push((next, node, room.min(limit)));
+            }
+        }
+        Some(self.shortfall[load])
+    }
+
     /// Take up to cap. Every augmentation preserves net draw and delivery at
     /// intermediate nodes, including terminals of earlier accepted batches.
     pub(crate) fn push(&mut self, from: usize, to: usize, cap: Power) -> (Power, Option<usize>) {
+        if self.root(from) != self.root(to) {
+            return (0, None);
+        }
+        let tree = self.components.tree(from);
+        if tree {
+            if let Some((previous, edge)) = self.cut {
+                let link = self.spec.links[edge];
+                if previous == from && self.components.crosses(from, to, edge, link.a, link.b) {
+                    return (0, Some(edge));
+                }
+            }
+            self.components.path(from, to, &mut self.parent);
+        }
         let mut moved = 0;
         while moved < cap {
-            if !self.search(from, to, true) {
+            if !tree && !self.search(from, to, true) {
                 return (moved, self.blocked(from, to));
             }
             let mut amount = i128::from(cap - moved);
@@ -152,6 +224,14 @@ impl<'a> Routes<'a> {
                     limit = Some(edge);
                 }
                 at = prev;
+            }
+            // On a unique path the first saturated edge from the load
+            // explains every further supply beyond that cut.
+            if tree {
+                self.cut = limit.map(|edge| (from, edge));
+                if amount == 0 {
+                    return (moved, limit);
+                }
             }
             at = to;
             while at != from {
@@ -169,7 +249,7 @@ impl<'a> Routes<'a> {
                 at = prev;
             }
             moved += amount as Power;
-            if self.method == Method::Greedy && moved < cap {
+            if (tree || self.method == Method::Greedy) && moved < cap {
                 return (moved, limit);
             }
         }

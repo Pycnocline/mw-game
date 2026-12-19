@@ -112,12 +112,11 @@ impl World {
         self.now_ms += ms;
         for (i, j, next) in pending {
             let node = &mut self.batches[i].nodes[j];
-            node.system = next;
+            node.replace(next);
             node.revision += ms / tick;
             node.next_wake = Wake::EveryTick;
             node.due = self.now_ms.checked_add(tick);
-            self.views
-                .insert(node.name, (node.revision, node.system.snapshot()));
+            node.publish(&mut self.views);
         }
         true
     }

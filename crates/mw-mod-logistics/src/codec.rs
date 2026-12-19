@@ -56,7 +56,7 @@ pub(crate) fn encode_system(s: &LogisticsSystem) -> Vec<u8> {
             }
         }
     }
-    super::link_codec::encode_links(&mut w, &s.item_links, &s.fluid_links);
+    super::link_codec::encode_links(&mut w, &s.item_links, &s.fluid_links, s.schedule.settled_ms);
     w.bytes(&encode_tags(&s.tags))
         .bytes(&encode_looks(&s.looks));
     w.finish()
@@ -122,7 +122,7 @@ pub(crate) fn decode_system(bytes: &[u8]) -> Result<LogisticsSystem, String> {
     if !r.is_empty() {
         return Err("物流存档存在多余字节".into());
     }
-    Ok(LogisticsSystem {
+    let mut system = LogisticsSystem {
         now_ms,
         chests,
         tanks,
@@ -130,5 +130,8 @@ pub(crate) fn decode_system(bytes: &[u8]) -> Result<LogisticsSystem, String> {
         fluid_links,
         tags,
         looks,
-    })
+        ..LogisticsSystem::empty()
+    };
+    system.rebuild_fluid_index();
+    Ok(system)
 }

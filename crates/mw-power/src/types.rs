@@ -88,7 +88,7 @@ pub struct LoadReq {
     pub demand: Power,
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct GridSpec {
     pub nodes: usize,
     pub links: Vec<Link>,

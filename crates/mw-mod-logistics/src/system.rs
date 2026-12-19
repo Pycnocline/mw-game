@@ -1,7 +1,9 @@
 //! 物流运行时系统：推进物品管线、流体管线并维护箱罐及管道标签。
 
 use crate::codec::{decode_system, encode_system};
-use crate::types::{ChestDiag, LogisticsSnapshot, TankDiag};
+use crate::snapshot::Changes;
+use crate::transfer::Schedule;
+use crate::types::LogisticsSnapshot;
 use crate::{FreightChanged, LOGISTICS_ID};
 use mw_logistics::client::{FluidLink, ItemLink, Shared};
 use mw_logistics::fluid::TICK_MS;
@@ -10,7 +12,7 @@ use mw_logistics::tag::TagMap;
 use mw_logistics::tag_look::TagLooks;
 use mw_runtime::{Context, Stage, System, Wake};
 use mw_world::BlockPos;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub(crate) struct ChestEntry {
     pub stack_limit: u32,
@@ -47,6 +49,10 @@ pub struct LogisticsSystem {
     pub(crate) fluid_links: Vec<FluidLinkEntry>,
     pub(crate) tags: TagMap,
     pub(crate) looks: TagLooks,
+    pub(super) schedule: Schedule,
+    pub(super) fluid_sources: BTreeSet<BlockPos>,
+    pub(super) fluid_running: bool,
+    pub(super) changes: Changes,
 }
 
 impl LogisticsSystem {
@@ -55,22 +61,27 @@ impl LogisticsSystem {
         Self::default()
     }
 
+    // 命令只能追加线路和注液，拆除、读档时重建。避免每次发命令都遍历空管。
+    pub(super) fn rebuild_fluid_index(&mut self) {
+        self.fluid_sources = self.fluid_links.iter().map(|e| e.src_pos).collect();
+        self.fluid_running = self.has_fluid_work();
+    }
+
+    fn has_fluid_work(&self) -> bool {
+        self.fluid_links.iter().any(|e| {
+            e.link.line.in_transit() > 0
+                || e.link
+                    .src
+                    .read()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .amount()
+                    > 0
+        })
+    }
+
     fn wake(&self, now: u64, fluid_active: bool) -> Wake {
-        let item = self
-            .item_links
-            .iter()
-            .filter_map(|e| e.link.line.next_event_ms())
-            .min();
-        let fluid = if fluid_active
-            && self.fluid_links.iter().any(|e| {
-                e.link.line.in_transit() > 0
-                    || e.link
-                        .src
-                        .read()
-                        .unwrap_or_else(|e| e.into_inner())
-                        .amount()
-                        > 0
-            }) {
+        let item = self.next_item_ms();
+        let fluid = if fluid_active && self.fluid_running {
             now.checked_add(TICK_MS - now % TICK_MS)
         } else {
             None
@@ -95,7 +106,17 @@ impl LogisticsSystem {
             // 内部只向下游移动，即使端点没变也能从位置加权和识别移动。
             let before = (src.amount(), dst.amount(), position(e.link.line.volumes()));
             e.link.line.advance(TICK_MS, &mut src, &mut dst);
+            if before.0 != src.amount() {
+                self.changes.tanks.insert(e.src_pos);
+            }
+            if before.1 != dst.amount() {
+                self.changes.tanks.insert(e.dst_pos);
+            }
             moved |= before != (src.amount(), dst.amount(), position(e.link.line.volumes()));
+        }
+        if moved {
+            self.fluid_running = self.has_fluid_work();
+            self.changes.fluid_moved = true;
         }
         moved
     }
@@ -126,10 +147,7 @@ impl System for LogisticsSystem {
 
     fn tick(&mut self, ctx: &mut Context<'_>) -> Wake {
         let now = ctx.now_ms();
-        let item_due = self
-            .item_links
-            .iter()
-            .any(|e| e.link.line.next_event_ms().is_some_and(|t| t <= now));
+        let item_due = self.next_item_ms().is_some_and(|t| t <= now);
         if item_due {
             self.settle_items(now);
         }
@@ -151,94 +169,11 @@ impl System for LogisticsSystem {
     }
 
     fn snapshot(&self) -> LogisticsSnapshot {
-        let mut items_stored = 0u64;
-        let chests: Vec<ChestDiag> = self
-            .chests
-            .iter()
-            .map(|(&pos, entry)| {
-                let c = entry.store.read().unwrap_or_else(|e| e.into_inner());
-                let total = c.total();
-                items_stored += u64::from(total);
-                ChestDiag {
-                    pos,
-                    slots: c.slots().len(),
-                    contents: c
-                        .slots()
-                        .iter()
-                        .map(|s| {
-                            s.map(|v| crate::ItemCount {
-                                item: v.item,
-                                count: v.count,
-                            })
-                        })
-                        .collect(),
-                    limit: entry.stack_limit,
-                    total,
-                }
-            })
-            .collect();
-        let mut fluid_stored_ml = 0u64;
-        let tanks: Vec<TankDiag> = self
-            .tanks
-            .iter()
-            .map(|(&pos, entry)| {
-                let t = entry.store.read().unwrap_or_else(|e| e.into_inner());
-                let contents = t.contents();
-                fluid_stored_ml += u64::from(t.amount());
-                TankDiag {
-                    pos,
-                    capacity: t.capacity(),
-                    contents,
-                }
-            })
-            .collect();
-        let items_in_transit: u64 = self
-            .item_links
-            .iter()
-            .map(|e| u64::from(e.link.line.in_transit()))
-            .sum();
-        let fluid_in_transit_ml: u64 = self
-            .fluid_links
-            .iter()
-            .map(|e| u64::from(e.link.line.in_transit()))
-            .sum();
-        LogisticsSnapshot {
-            now_ms: self.now_ms,
-            chest_count: chests.len(),
-            tank_count: tanks.len(),
-            item_link_count: self.item_links.len(),
-            lines: self
-                .item_links
-                .iter()
-                .map(|line| {
-                    use mw_logistics::belt::Segment;
-                    let spec = if line.fast {
-                        Segment::FAST
-                    } else {
-                        Segment::NORMAL
-                    };
-                    crate::LineView {
-                        from: line.src_pos,
-                        to: line.dst_pos,
-                        ms: spec.service_ms * line.segs as u32,
-                        room: if line.link.line.entry_free() {
-                            spec.packet
-                        } else {
-                            0
-                        },
-                        whitelist: line.link.line.whitelist.clone(),
-                    }
-                })
-                .collect(),
-            fluid_link_count: self.fluid_links.len(),
-            items_stored,
-            items_in_transit,
-            fluid_stored_ml,
-            fluid_in_transit_ml,
-            tag_count: self.tags.entries().count(),
-            chests,
-            tanks,
-        }
+        self.full_snapshot()
+    }
+
+    fn refresh_snapshot(&mut self, previous: &mut LogisticsSnapshot) {
+        self.publish(previous);
     }
 
     fn save(&self) -> Vec<u8> {

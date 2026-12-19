@@ -2,6 +2,7 @@
 
 mod common;
 mod flow;
+mod trunk;
 
 use common::*;
 use mw_power::*;
@@ -272,4 +273,28 @@ fn rebuilt_network_keeps_state_and_tolerates_dangling_terminals() {
     grid.set_source_node(0, 0);
     let a = agreed(&grid, &[load(0, 0, 1, 1, 10)]);
     assert_eq!((granted(&a), grid.fuel(0)), (vec![10], 5_000));
+}
+
+#[test]
+fn insufficient_last_source_reports_nearest_minimum_and_rechecks_after_grant() {
+    let mut grid = Grid::new(GridSpec {
+        nodes: 4,
+        links: vec![cable(0, 1, 1, 10), cable(1, 2, 1, 6), cable(2, 3, 1, 6)],
+        sources: vec![free(0, 1, 1, 1, 0, 10)],
+        stores: vec![],
+    });
+    grid.set_free_output(0, 10);
+    // A real grant breaks the six-unit tie, leaving only two on edge 1.
+    let loads = [
+        load(0, 1, 1, 1, 11),
+        load(1, 3, 1, 1, 11),
+        load(2, 2, 1, 1, 4),
+        load(3, 3, 1, 1, 11),
+    ];
+    let a = agreed(&grid, &loads);
+    assert_eq!(a.loads[0].wait, Wait::SourceShort);
+    assert_eq!(a.loads[1].wait, Wait::Link(2));
+    assert_eq!(a.loads[2].granted, 4);
+    assert_eq!(a.loads[3].wait, Wait::Link(1));
+    assert_eq!(a.link_used, [4, 4, 0]);
 }

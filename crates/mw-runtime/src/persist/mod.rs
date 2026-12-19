@@ -223,15 +223,12 @@ fn load_world_inner(
     world.incoming.clear();
     for (b_idx, n_idx, restored, node_meta) in staged {
         let node = &mut world.batches[b_idx].nodes[n_idx];
-        node.system = restored;
+        node.replace(restored);
         node.dirty = false;
         node.out.clear();
         node.revision = node_meta.revision;
         node.due = node_meta.due;
-        if let Some(entry) = world.views.get_mut(node.name) {
-            entry.0 = node.revision;
-            entry.1 = node.system.snapshot();
-        }
+        node.publish(&mut world.views);
     }
 
     // 新启用的模块和停用过的模块可能持有早于本次存档的预约。

@@ -18,6 +18,8 @@ impl LogisticsSystem {
                 .position(|l| (l.src_pos, l.dst_pos) == (src, dst))
                 .ok_or("物品线不存在")?;
             let mut old = self.item_links.remove(i);
+            self.schedule = Default::default();
+            self.changes.rebuild = true;
             let mut source = old.link.src.write().unwrap_or_else(|e| e.into_inner());
             for stack in old.link.line.drain() {
                 let left = stack.count - source.give(stack);
@@ -39,6 +41,9 @@ impl LogisticsSystem {
                     w.u32(kind).u32(left);
                 }
             }
+            self.rebuild_fluid_index();
+            self.changes.tanks.insert(src);
+            self.changes.fluid_moved = true;
         }
         Ok(w.finish())
     }

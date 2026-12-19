@@ -21,3 +21,9 @@
 ## 当前发布时点
 
 在 [`World::submit`](../../crates/mw-runtime/src/world/mod.rs) 中，首次成功的命令立即递增目标修订号并更新快照，即使结果与原值相同。重试命中回执或命令被拒绝时，修订号保持不变。[普通系统推进](../../crates/mw-runtime/src/world/exec.rs)调用 `Context::changed` 标脏，批次结束时更新快照，后续批次即可读取。读档恢复按存档修订号重建视图。
+
+## 复用上一版的存储
+
+[系统接口](../../crates/mw-runtime/src/system.rs)默认用 `snapshot()` 构造完整值。若系统能跟踪每次修改，可在 `refresh_snapshot` 中更新运行时独占的上一版。发布结果必须与当前完整快照逐字段一致。只允许更新视图与派生缓存，不能更改生产状态、唤醒时间或存档。外部留存的旧副本仍须可读。普通读、命令重试与命令拒绝都不会调用刷新。
+
+初建、读档、跳算替换及联合命令替换实例后，首次发布使用完整快照。联合命令未改变对端修订号时保留原视图，延至对端下次发布再完整构造。可以用[实例替换测试](../../crates/mw-runtime/tests/snapshot_refresh.rs)核对这条边界，用[物流差分测试](../../crates/mw-mod-logistics/src/transfer/tests.rs)核对增量值和全量值。

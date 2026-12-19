@@ -95,9 +95,7 @@ pub(crate) fn run(world: &mut World, now: u64) {
                 b.dirty = true;
             } else {
                 b.revision += 1;
-                world
-                    .views
-                    .insert(b.name, (b.revision, b.system.snapshot()));
+                b.publish(&mut world.views);
             }
         }
     }
@@ -202,15 +200,13 @@ pub(crate) fn between_ticks(
         ordered.into_iter().zip(candidates.into_iter().zip(changed))
     {
         let node = &mut world.batches[bi].nodes[ni];
-        node.system = system;
+        node.replace(system);
         if name != cmd.target && did_change {
             node.revision += 1;
             if node.due.is_none() {
                 node.due = next_due(node.system.wake_after_command(now), node.due, now, tick_ms);
             }
-            world
-                .views
-                .insert(node.name, (node.revision, node.system.snapshot()));
+            node.publish(&mut world.views);
         }
     }
     Ok(Some(result))

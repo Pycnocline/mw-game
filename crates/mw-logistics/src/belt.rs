@@ -82,7 +82,7 @@ impl Line {
     }
 
     /// Game time of the next change inside the line, or `None` when every
-    /// packet is already waiting (empty, or blocked by a full receiver).
+    /// packet is already waiting or the next event exceeds the game clock.
     pub fn next_event_ms(&self) -> Option<u64> {
         let left = self
             .slots
@@ -93,7 +93,7 @@ impl Line {
                     .map(|s| g.service_ms - s.elapsed)
             })
             .min()?;
-        Some(self.now_ms + u64::from(left))
+        self.now_ms.checked_add(u64::from(left))
     }
 
     /// Takes every packet out of the line, entry side first. Nothing is lost:

@@ -5,6 +5,7 @@ mod dense;
 mod exchange;
 mod networks;
 mod parallel;
+mod reuse;
 mod rewire;
 mod snapshot;
 pub use snapshot::{ProductionOverview, ProductionRow};
@@ -17,7 +18,19 @@ use mw_power::{Allocation, Allocator, Grid, LoadReq, PowerClient, Wait};
 use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock, RwLockReadGuard, RwLockWriteGuard, Weak};
 
-type Powered = BTreeMap<usize, Vec<bool>>;
+// One temporary row per live machine in stable map order. IDs can be
+// sparse after removal. No ID-indexed storage or per-batch tree lookup.
+struct Powered {
+    running: Vec<bool>,
+    starts: Option<u64>,
+    wait: Wait,
+}
+
+enum Request {
+    Running(usize, usize),
+    Start(usize),
+    Client,
+}
 
 /// Machines plus the grid that powers them, advanced on one integer clock.
 ///
@@ -35,6 +48,7 @@ pub struct Plant {
     /// What the grid is doing right now, for windows that show flows.
     flows: Allocation,
     parallel: Parallel,
+    previous: Option<Box<reuse::Decision>>,
 }
 
 fn read_lock<T>(lock: &RwLock<T>) -> RwLockReadGuard<'_, T> {
@@ -56,6 +70,7 @@ impl Plant {
             now: 0,
             flows: Allocation::default(),
             parallel: Parallel::default(),
+            previous: None,
         }
     }
 
@@ -163,14 +178,20 @@ impl Plant {
     }
 
     /// Allocate power, then start the new batches that received it.
-    fn solve(&mut self) -> Result<(Allocation, Powered), &'static str> {
-        let mut loads: Vec<LoadReq> = Vec::new();
-        let mut keys: Vec<(usize, bool)> = Vec::new();
-        for (&id, cell) in &self.machines {
+    fn solve(&mut self) -> Result<(Allocation, Vec<Powered>), &'static str> {
+        let mut loads: Vec<LoadReq> = Vec::with_capacity(self.machines.len());
+        let mut keys = Vec::with_capacity(self.machines.len());
+        let mut powered = Vec::with_capacity(self.machines.len());
+        for (row, cell) in self.machines.values().enumerate() {
             let machine = read_lock(cell);
-            for batch in machine.batches.iter() {
+            powered.push(Powered {
+                running: vec![false; machine.batches.len()],
+                starts: None,
+                wait: Wait::None,
+            });
+            for (index, batch) in machine.batches.iter().enumerate() {
                 loads.push(machine.load(loads.len(), batch.mode, batch.min_tier));
-                keys.push((id, false));
+                keys.push(Request::Running(row, index));
             }
         }
         let mut client_spans = Vec::new();
@@ -179,54 +200,44 @@ impl Plant {
             for mut req in client.requests(self.now) {
                 req.id = loads.len();
                 loads.push(req);
-                keys.push((usize::MAX, false));
+                keys.push(Request::Client);
             }
             client_spans.push(start..loads.len());
         }
-        let mut starts = Vec::new();
         let mut sequence_limits = Vec::new();
-        for (&id, cell) in &self.machines {
+        for (row, cell) in self.machines.values().enumerate() {
             let machine = read_lock(cell);
             if let (Ok(n), Some((mode, min_tier))) = (machine.startable(), machine.candidate()) {
-                starts.push(id);
+                powered[row].starts = Some(0);
                 let left = u64::MAX - machine.next_seq;
                 if n > left {
-                    sequence_limits.push((id, left));
+                    sequence_limits.push((row, left));
                 }
                 for _ in 0..n {
                     loads.push(machine.load(loads.len(), mode, min_tier));
-                    keys.push((id, true));
+                    keys.push(Request::Start(row));
                 }
             }
         }
-        let alloc = self.grid.allocate(self.allocator.as_ref(), &loads);
-        let mut powered: BTreeMap<usize, Vec<bool>> = self
-            .machines
-            .iter()
-            .map(|(&id, m)| (id, vec![false; read_lock(m).batches.len()]))
-            .collect();
-        let mut cursor: BTreeMap<usize, usize> = BTreeMap::new();
-        let mut waits: BTreeMap<usize, Wait> = BTreeMap::new();
-        let mut granted_new: BTreeMap<usize, u64> = BTreeMap::new();
-        for (result, &(id, is_new)) in alloc.loads.iter().zip(&keys) {
-            if id == usize::MAX {
-                continue;
-            }
+        let alloc = self.dispatch(&loads);
+        for (result, key) in alloc.loads.iter().zip(keys) {
+            let row = match key {
+                Request::Client => continue,
+                Request::Running(row, _) | Request::Start(row) => row,
+            };
+            let state = &mut powered[row];
             let ok = result.granted == loads[result.id].demand;
-            if is_new {
-                *granted_new.entry(id).or_default() += u64::from(ok);
+            if let Request::Running(_, index) = key {
+                state.running[index] = ok;
             } else {
-                let at = cursor.entry(id).or_default();
-                powered.get_mut(&id).expect("id")[*at] = ok;
-                *at += 1;
+                *state.starts.as_mut().expect("start request") += u64::from(ok);
             }
-            let wait = waits.entry(id).or_insert(Wait::None);
-            if !ok && *wait == Wait::None {
-                *wait = result.wait;
+            if !ok && state.wait == Wait::None {
+                state.wait = result.wait;
             }
         }
-        for (id, left) in sequence_limits {
-            if granted_new.get(&id).is_some_and(|n| *n > left) {
+        for (row, left) in sequence_limits {
+            if powered[row].starts.is_some_and(|n| n > left) {
                 return Err("machine sequence exhausted");
             }
         }
@@ -234,16 +245,13 @@ impl Plant {
             let granted: Vec<_> = alloc.loads[span].iter().map(|r| r.granted).collect();
             client.step(self.now, &granted);
         }
-        for id in starts {
-            let n = granted_new.get(&id).copied().unwrap_or(0);
-            write_lock(&self.machines[&id]).start(n);
-            powered
-                .get_mut(&id)
-                .expect("id")
-                .extend(std::iter::repeat_n(true, n as usize));
-        }
-        for (id, machine) in &self.machines {
-            write_lock(machine).last_wait = waits.get(id).copied().unwrap_or(Wait::None);
+        for (cell, state) in self.machines.values().zip(&mut powered) {
+            let mut machine = write_lock(cell);
+            if let Some(n) = state.starts {
+                machine.start(n);
+                state.running.extend(std::iter::repeat_n(true, n as usize));
+            }
+            machine.last_wait = state.wait;
         }
         Ok((alloc, powered))
     }
@@ -256,17 +264,17 @@ impl Plant {
         self.parallel.invalidate();
         loop {
             let (alloc, powered) = self.solve()?;
-            self.flows = alloc.clone();
+            self.flows = alloc;
             if self.now == target_ms {
                 return Ok(());
             }
             let mut dt = target_ms - self.now;
-            if let Some(e) = self.grid.next_event_ms(&alloc) {
+            if let Some(e) = self.grid.next_event_ms(&self.flows) {
                 dt = dt.min(e);
             }
             let mut safe_ms = u64::MAX;
-            for (id, machine) in &self.machines {
-                let (next, safe) = read_lock(machine).event_limits(&powered[id]);
+            for (machine, state) in self.machines.values().zip(&powered) {
+                let (next, safe) = read_lock(machine).event_limits(&state.running);
                 dt = dt.min(next);
                 safe_ms = safe_ms.min(safe);
             }
@@ -278,9 +286,9 @@ impl Plant {
             if dt > safe_ms {
                 return Err("machine energy counter exhausted");
             }
-            self.grid.advance(&alloc, dt);
-            for (id, machine) in &self.machines {
-                write_lock(machine).advance(dt, &powered[id]);
+            self.grid.advance(&self.flows, dt);
+            for (machine, state) in self.machines.values().zip(&powered) {
+                write_lock(machine).advance(dt, &state.running);
             }
             self.now += dt;
         }

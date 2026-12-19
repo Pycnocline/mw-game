@@ -99,6 +99,12 @@ pub trait System: Send + Sync + 'static {
     }
     /// 生成完整快照。读取现有快照不会再次调用此方法。
     fn snapshot(&self) -> Self::Snapshot;
+    /// 刷新运行时独占的上一版快照。调用方必须传入同一系统上一次发布的原值。
+    /// 仅允许更新快照和派生缓存，不得改变模拟、唤醒或持久状态。
+    /// 默认完整重建。系统初建、读档和替换实例时仍使用 [System::snapshot]。
+    fn refresh_snapshot(&mut self, previous: &mut Self::Snapshot) {
+        *previous = self.snapshot();
+    }
     /// 编码所有影响后续推进的状态。持久数据中的内容标识须使用稳定名称。
     fn save(&self) -> Vec<u8>;
     /// 从经迁移的存档构造新实例，全体校验成功才替换运行中的状态。
@@ -135,6 +141,7 @@ pub(crate) trait Erased: Send + Sync {
     fn steady_span(&self, ctx: &crate::SteadyContext<'_>) -> Option<crate::SteadySpan>;
     fn steady_after(&self, ctx: &crate::SteadyContext<'_>, ms: u64) -> Option<Box<dyn Erased>>;
     fn snapshot(&self) -> Box<Value>;
+    fn refresh_snapshot(&mut self, previous: &mut Value);
     fn save(&self) -> Vec<u8>;
     fn restore(&self, version: u32, bytes: &[u8]) -> Result<Box<dyn Erased>, String>;
     fn save_mapped(&self, slots: &crate::NameRemap) -> Vec<u8>;
@@ -171,6 +178,12 @@ impl<T: System> Erased for T {
     }
     fn snapshot(&self) -> Box<Value> {
         Box::new(System::snapshot(self))
+    }
+    fn refresh_snapshot(&mut self, previous: &mut Value) {
+        let previous = previous
+            .downcast_mut::<T::Snapshot>()
+            .expect("系统快照类型不变");
+        System::refresh_snapshot(self, previous);
     }
     fn save(&self) -> Vec<u8> {
         System::save(self)
@@ -210,6 +223,7 @@ pub(crate) struct Node {
     pub due: Option<u64>,
     pub revision: u64,
     pub dirty: bool,
+    replaced: bool,
     pub next_wake: Wake,
     pub out: Vec<Event>,
     /// 已向本系统提供过的最大事件投递序号。
@@ -217,6 +231,23 @@ pub(crate) struct Node {
 }
 
 impl Node {
+    // 联合命令可能替换状态未变的对端。保留原修订和视图，直到下一次发布。
+    pub fn replace(&mut self, system: Box<dyn Erased>) {
+        self.system = system;
+        self.replaced = true;
+    }
+
+    pub fn publish(&mut self, views: &mut crate::context::Views) {
+        let (revision, previous) = views.get_mut(self.name).expect("建局时已发布快照");
+        *revision = self.revision;
+        if self.replaced {
+            *previous = self.system.snapshot();
+            self.replaced = false;
+        } else {
+            self.system.refresh_snapshot(&mut **previous);
+        }
+    }
+
     pub fn new<T: System>(system: T, due: Option<u64>) -> Self {
         let mut writes = system.writes().to_vec();
         writes.push(system.name());
@@ -231,6 +262,7 @@ impl Node {
             due,
             revision: 0,
             dirty: false,
+            replaced: false,
             next_wake: Wake::Idle,
             out: Vec::new(),
             seen: 0,

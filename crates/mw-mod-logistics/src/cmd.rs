@@ -52,6 +52,7 @@ impl LogisticsSystem {
                 {
                     return Err("箱子参数非法或该格已存在箱子".into());
                 }
+                self.changes.chests.insert(pos);
                 self.chests.insert(
                     pos,
                     ChestEntry {
@@ -72,6 +73,10 @@ impl LogisticsSystem {
                     .write()
                     .unwrap_or_else(|e| e.into_inner())
                     .give(Stack { item, count });
+                if accepted > 0 {
+                    self.changes.chests.insert(pos);
+                    self.schedule.put(pos);
+                }
                 Ok(accepted.to_le_bytes().to_vec())
             }
             "tank_add" => {
@@ -81,6 +86,7 @@ impl LogisticsSystem {
                 if cap == 0 || self.tanks.contains_key(&pos) || self.chests.contains_key(&pos) {
                     return Err("储罐容量非法或该格已存在储罐".into());
                 }
+                self.changes.tanks.insert(pos);
                 self.tanks.insert(
                     pos,
                     TankEntry {
@@ -101,6 +107,8 @@ impl LogisticsSystem {
                     .unwrap_or_else(|e| e.into_inner())
                     .fill(fluid, ml)
                     .map_err(|e| format!("注入液体失败：{e:?}"))?;
+                self.changes.tanks.insert(pos);
+                self.fluid_running |= filled > 0 && self.fluid_sources.contains(&pos);
                 Ok(filled.to_le_bytes().to_vec())
             }
             "link_item" | "link_belt" => self.exec_link_item(now_ms, &mut parts),
@@ -160,6 +168,7 @@ impl LogisticsSystem {
             state.now_ms = now_ms;
             line.restore(state)?;
         }
+        self.changes.lines.insert(self.item_links.len());
         self.item_links.push(ItemLinkEntry {
             src_pos,
             dst_pos,
@@ -202,6 +211,8 @@ impl LogisticsSystem {
             state.now_ms = now_ms;
             line.restore(state)?;
         }
+        self.fluid_sources.insert(src_pos);
+        self.fluid_running |= src.read().unwrap_or_else(|e| e.into_inner()).amount() > 0;
         self.fluid_links.push(FluidLinkEntry {
             src_pos,
             dst_pos,

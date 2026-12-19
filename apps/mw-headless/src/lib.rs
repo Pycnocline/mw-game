@@ -1,4 +1,4 @@
-//! 供无窗口运行器和共网基准共用的宿主分页执行器。
+//! 无窗口运行器与基准共用的电路接线与宿主分页执行器。
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
@@ -63,6 +63,41 @@ impl mw_power::PageExecutor for SerialPages {
             f(i * page_size, page);
         }
     }
+}
+
+/// 在宿主线程池内联合结算机器和方块电网。宿主另行登记方块放置规则。
+pub fn wire_circuit(s: &mut mw_runtime::ModuleSet) {
+    const PAGE_SIZE: usize = 512;
+    s.coordinate_with_pool::<mw_mod_machine::MachineSystem, mw_mod_power::Blocks>(
+        mw_mod_machine::MACHINE_ID,
+        mw_mod_power::BLOCK_POWER_ID,
+        |machines, blocks, now, pool| {
+            if machines.circuit_time() == now {
+                return (false, false);
+            }
+            let terminals = machines.shared_terminals();
+            let paged = terminals.len() >= PAGE_SIZE;
+            let changed = blocks.settle_shared(now, terminals, |nodes, factory| {
+                machines.settle_shared_circuit(now, nodes, |plant| {
+                    // 电网和负载借到同一工厂，沿用日照、燃料、储能与负载分配规则。
+                    plant.exchange_grid(&mut factory.plant);
+                    std::mem::swap(plant, &mut factory.plant);
+                    if !paged {
+                        factory.tick_to(now)
+                    } else if let Some(pool) = pool {
+                        pool.install(|| factory.tick_parallel(now, &Pages, PAGE_SIZE))
+                    } else {
+                        factory.tick_parallel(now, &SerialPages, PAGE_SIZE)
+                    }
+                    .expect("机器时钟单调");
+                    plant.advance_to(now).expect("电网时钟单调");
+                    std::mem::swap(plant, &mut factory.plant);
+                    plant.exchange_grid(&mut factory.plant);
+                });
+            });
+            (true, changed)
+        },
+    );
 }
 
 #[cfg(test)]

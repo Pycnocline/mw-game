@@ -12,6 +12,7 @@ mod codec;
 mod link_codec;
 mod remove;
 pub mod site;
+mod snapshot;
 mod system;
 mod transfer;
 mod types;
