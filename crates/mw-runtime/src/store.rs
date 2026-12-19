@@ -1,8 +1,11 @@
 //! 组件存储只维护索引和值。所有者负责把实体代次和相应的组件写入同一份存档域。
 
+mod actors;
+mod actors_codec;
 mod blocks;
 mod entities;
 
+pub use actors::*;
 pub use blocks::{BlockPos, BlockStore, ChunkPos};
 pub use entities::{Entities, Entity, EntityStore};
 
