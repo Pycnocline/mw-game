@@ -10,7 +10,10 @@ mod pack_load_tests;
 mod pipelines;
 mod range_alloc;
 pub mod shadow;
+mod stats;
 pub mod textures;
+
+pub use stats::VoxelStats;
 
 use arena::{Arena, Slice};
 use glam::{Mat4, Vec3};
@@ -18,7 +21,7 @@ use mw_scene::voxel::shadow::{shadow_matrix, sun_casts_shadows};
 use mw_scene::voxel::sky::SkyState;
 use mw_scene::voxel::Frustum;
 use pack::ShaderPack;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use textures::TileSet;
 use wgpu::*;
 
@@ -71,6 +74,8 @@ pub struct VoxelRenderer {
     /// Kept for copying chunk meshes into the arena.
     queue: Queue,
     opaque_draw: Vec<[i32; 3]>,
+    opaque_draw_set: HashSet<[i32; 3]>,
+    last_stats: VoxelStats,
     shadow: Option<shadow::Shadow>,
     shadow_draw: Vec<[i32; 3]>,
     shadow_on: bool,
@@ -129,6 +134,8 @@ impl VoxelRenderer {
             arena: Arena::default(),
             queue: queue.clone(),
             opaque_draw: vec![],
+            opaque_draw_set: HashSet::new(),
+            last_stats: VoxelStats::default(),
             srgb: format.is_srgb(),
             fog: [90., 150.],
             sky_override: None,
@@ -183,11 +190,32 @@ impl VoxelRenderer {
             })
             .map(|(k, _)| (*k, centre(k).distance_squared(eye)))
             .collect();
+        let visible_chunks = seen.len();
         seen.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
         seen.truncate(MAX_DRAWN);
         // A chunk's position in this list is its slot in the origins buffer and
         // the first instance of its draw; translucent parts walk it backwards.
         self.opaque_draw = seen.iter().map(|s| s.0).collect();
+        self.opaque_draw_set.clear();
+        self.opaque_draw_set
+            .extend(self.opaque_draw.iter().copied());
+        let draw_calls = stats::count_chunk_draw_calls(self.opaque_draw.iter().map(|k| {
+            let c = &self.chunks[k];
+            (
+                c.opaque.is_some(),
+                c.extra.is_some(),
+                c.translucent.is_some(),
+            )
+        }));
+        let (arena_v, arena_i) = self.arena.used();
+        self.last_stats = VoxelStats::from_counts(
+            visible_chunks,
+            self.opaque_draw.len(),
+            draw_calls,
+            self.arena.pages(),
+            arena_v,
+            arena_i,
+        );
         let data: Vec<[f32; 4]> = seen
             .iter()
             .map(|(key, _)| {

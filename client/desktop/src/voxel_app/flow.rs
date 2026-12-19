@@ -244,6 +244,9 @@ impl Play {
         }
         hud.extra
             .push(super::status::threads_line(&self.game, self.thread_auto));
+        if let Some(vs) = self.gpu.voxel_stats() {
+            hud.extra.push(super::status::render_stats_line(vs));
+        }
         let view = match self.overlay.view {
             mw_player::ViewMode::First => "desk.flow.view_first",
             mw_player::ViewMode::Back => "desk.flow.view_back",

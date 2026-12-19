@@ -38,6 +38,20 @@ pub fn hud_info<'a>(
     }
 }
 
+/// 组装 F3 面板的体素渲染统计行。
+pub fn render_stats_line(stats: mw_graphics::VoxelStats) -> String {
+    mw_ui::i18n::tr_args(
+        "desk.flow.render_line",
+        &[
+            ("visible", &stats.visible_chunks.to_string()),
+            ("drawn", &stats.drawn_chunks.to_string()),
+            ("truncated", &stats.truncated_chunks.to_string()),
+            ("draws", &stats.draw_calls.to_string()),
+            ("pages", &stats.arena_pages.to_string()),
+        ],
+    )
+}
+
 /// 组装 F3 面板的线程预算与世界配置行。
 pub fn threads_line(game: &VoxelGame, auto: bool) -> String {
     let b = game.thread_budget();

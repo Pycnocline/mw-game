@@ -502,6 +502,7 @@ desk.flow.env_line = 环境 {weather}  {phase}
 desk.flow.target_line = 准星方块 {name}  {x} {y} {z}
 desk.flow.debug_keys = F3+G 区块边界 {chunks}  F3+B 碰撞盒 {hitbox}  F3+F6 精简
 desk.flow.threads_line = 线程 模拟 {sim} / 区块 {chunks} / 预留 {reserved}  ({mode}, {profile})
+desk.flow.render_line = 可见 {visible}  绘制 {drawn}  截断 {truncated}  DrawCall {draws}  页 {pages}
 desk.flow.on = 开
 desk.flow.off = 关
 # --- voxel_app/lookat.rs ---

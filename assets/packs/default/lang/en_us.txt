@@ -502,6 +502,7 @@ desk.flow.env_line = Environment {weather}  {phase}
 desk.flow.target_line = Target block {name}  {x} {y} {z}
 desk.flow.debug_keys = F3+G chunk borders {chunks}  F3+B hitboxes {hitbox}  F3+F6 compact
 desk.flow.threads_line = Threads sim {sim} / chunks {chunks} / reserved {reserved}  ({mode}, {profile})
+desk.flow.render_line = Visible {visible}  Drawn {drawn}  Truncated {truncated}  DrawCalls {draws}  Pages {pages}
 desk.flow.on = on
 desk.flow.off = off
 # --- voxel_app/lookat.rs ---
