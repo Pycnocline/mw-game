@@ -207,6 +207,8 @@ mod tests;
 #[cfg(test)]
 mod tests_cmds;
 #[cfg(test)]
+mod tests_g3;
+#[cfg(test)]
 mod tests_life;
 #[cfg(test)]
 mod tests_view;
