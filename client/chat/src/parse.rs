@@ -92,6 +92,14 @@ fn time(args: &[&str]) -> Option<TimeOp> {
     }
 }
 
+fn strip_self_selector<'a>(args: &'a [&'a str]) -> Result<&'a [&'a str], String> {
+    match args.first().copied() {
+        Some("@s") => Ok(&args[1..]),
+        Some(first) if first.starts_with('@') => Err("目前仅支持 @s（本人）选择器".into()),
+        _ => Ok(args),
+    }
+}
+
 fn tp(args: &[&str]) -> Option<TpTarget> {
     match args {
         ["spawn"] => Some(TpTarget::Spawn),
@@ -137,12 +145,15 @@ pub fn parse(line: &str) -> Result<Command, String> {
             [m] => mode(m).map(Command::Gamemode).ok_or_else(bad),
             _ => Err(bad()),
         },
-        "tp" => tp(&args).map(Command::Tp).ok_or_else(bad),
+        "tp" => {
+            let args = strip_self_selector(&args)?;
+            tp(args).map(Command::Tp).ok_or_else(bad)
+        }
         "spawn" => no_args(Command::Tp(TpTarget::Spawn)),
         "home" => no_args(Command::Tp(TpTarget::Home)),
         "sethome" => no_args(Command::SetHome),
         "time" => time(&args).map(Command::Time).ok_or_else(bad),
-        "give" => match args.as_slice() {
+        "give" => match strip_self_selector(&args)? {
             [item] => Ok(Command::Give {
                 item: (*item).into(),
                 count: 1,

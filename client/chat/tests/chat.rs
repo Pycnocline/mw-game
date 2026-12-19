@@ -145,8 +145,95 @@ fn typing_enter_and_history() {
     assert_eq!(c.line.text(), "");
     c.text("/bad");
     assert!(matches!(c.key(ChatKey::Enter), Some(Submitted::Invalid(_))));
+    assert!(c.is_open());
+    assert_eq!(c.line.text(), "/bad");
+    c.key(ChatKey::Escape);
     c.open("");
     assert_eq!(c.key(ChatKey::Enter), None);
+    assert!(!c.is_open());
+}
+
+#[test]
+fn parses_self_selectors_and_rejects_other_selectors() {
+    let rel = TpTarget::Coords([Coord::Rel(10.0), Coord::Rel(0.0), Coord::Rel(-5.0)]);
+    assert_eq!(cmd("/tp @s ~10 ~ ~-5"), Command::Tp(rel));
+    let abs = TpTarget::Coords([Coord::Abs(24.0), Coord::Abs(80.0), Coord::Abs(-12.0)]);
+    assert_eq!(cmd("/teleport @s 24 80 -12"), Command::Tp(abs));
+    assert_eq!(cmd("/tp @s spawn"), Command::Tp(TpTarget::Spawn));
+    assert_eq!(cmd("/tp @s home"), Command::Tp(TpTarget::Home));
+    assert_eq!(
+        cmd("/tp @s My Base"),
+        Command::Tp(TpTarget::Waypoint("My Base".into()))
+    );
+    assert_eq!(
+        cmd("/give @s stone 8"),
+        Command::Give {
+            item: "stone".into(),
+            count: 8
+        }
+    );
+    assert_eq!(
+        cmd("/give @s stone"),
+        Command::Give {
+            item: "stone".into(),
+            count: 1
+        }
+    );
+    let err = "目前仅支持 @s（本人）选择器";
+    assert_eq!(parse("/tp @a 0 0 0").unwrap_err(), err);
+    assert_eq!(parse("/teleport @p spawn").unwrap_err(), err);
+    assert_eq!(parse("/give @a stone 8").unwrap_err(), err);
+    assert!(parse("/tp @s").unwrap_err().contains("用法"));
+    assert!(parse("/give @s").unwrap_err().contains("用法"));
+    assert!(spec::find("tp").unwrap().usage.contains("[@s]"));
+    assert!(spec::find("give").unwrap().usage.contains("[@s]"));
+}
+
+#[test]
+fn invalid_command_preserves_trimmed_line_and_keeps_chat_open_for_retry() {
+    let mut c = Chat::default();
+    c.open("  /tp @a 1 2 3  ");
+    assert_eq!(
+        c.key(ChatKey::Enter),
+        Some(Submitted::Invalid("目前仅支持 @s（本人）选择器".into()))
+    );
+    assert!(c.is_open());
+    assert_eq!(c.line.text(), "/tp @a 1 2 3");
+    assert_eq!(c.line.cursor(), c.line.text().chars().count());
+    c.line.set("/tp @s 1 2 3");
+    let expected = TpTarget::Coords([Coord::Abs(1.0), Coord::Abs(2.0), Coord::Abs(3.0)]);
+    assert_eq!(
+        c.key(ChatKey::Enter),
+        Some(Submitted::Command(Command::Tp(expected)))
+    );
+    assert!(!c.is_open());
+    assert!(c.line.text().is_empty());
+}
+
+#[test]
+fn allowed_specs_and_suggest_for_filter_privileged_commands() {
+    let non_priv: Vec<&str> = spec::allowed_specs(false).map(|s| s.name).collect();
+    assert_eq!(spec::allowed_specs(true).count(), SPECS.len());
+    assert_eq!(non_priv.len(), 13);
+    let priv_cmds = "gamemode tp time give clear fly speed kill heal spawnpoint";
+    for name in priv_cmds.split_ascii_whitespace() {
+        assert!(!non_priv.contains(&name), "{name} should be privileged");
+    }
+    let open_cmds =
+        "help pos seed cheats map minimap waypoint me clearchat diet spawn home sethome";
+    for name in open_cmds.split_ascii_whitespace() {
+        assert!(non_priv.contains(&name), "{name} should be non-privileged");
+    }
+    assert!(spec::suggest_for("/g", false).is_empty());
+    assert_eq!(spec::suggest_for("/g", true), vec!["/gamemode", "/give"]);
+    assert!(spec::suggest_for("/help g", false).is_empty());
+    assert_eq!(
+        spec::suggest_for("/help g", true),
+        vec!["/help gamemode", "/help give"]
+    );
+    assert_eq!(spec::suggest_for("/tp ", false), vec!["/tp @s"]);
+    assert_eq!(spec::suggest_for("/teleport @", true), vec!["/teleport @s"]);
+    assert_eq!(spec::suggest_for("/give @", false), vec!["/give @s"]);
 }
 
 #[test]

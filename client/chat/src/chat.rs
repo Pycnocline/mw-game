@@ -125,18 +125,26 @@ impl Chat {
 
     fn submit(&mut self) -> Option<Submitted> {
         let text = self.line.take();
-        self.close();
         let text = text.trim().to_string();
         if text.is_empty() {
+            self.close();
             return None;
         }
-        Some(if text.starts_with('/') {
-            match parse(&text) {
-                Ok(c) => Submitted::Command(c),
-                Err(e) => Submitted::Invalid(e),
-            }
-        } else {
-            Submitted::Say(text)
-        })
+        if text.starts_with('/') {
+            return Some(match parse(&text) {
+                Ok(c) => {
+                    self.close();
+                    Submitted::Command(c)
+                }
+                Err(e) => {
+                    self.open = true;
+                    self.line.set(&text);
+                    self.cycle = None;
+                    Submitted::Invalid(e)
+                }
+            });
+        }
+        self.close();
+        Some(Submitted::Say(text))
     }
 }
