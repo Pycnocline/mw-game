@@ -115,7 +115,7 @@ def blocks():
         b[m]["light"] = {"level": level, "color": color}
     for kind in ("cable", "pipe", "fluid_pipe"):
         for tier in range(TIERS):
-            b[f"{kind}_t{tier}"] = {"model": "connector", "core": f"{kind}_t{tier}_core",
+            b[f"{kind}_t{tier}"] = {"feature": "factory", "model": "connector", "core": f"{kind}_t{tier}_core",
                                     "arm": f"{kind}_t{tier}_arm", "radius_px": RADIUS[kind],
                                     "parts": conduit_parts(kind, tier), "tag_overlay": tag_overlay(kind)}
         b[kind] = dict(b[f"{kind}_t0"])  # untiered names are aliases of tier 0
@@ -127,11 +127,13 @@ def blocks():
     b.update(fluid_blocks())
     b.update(frontier_blocks())
     for key in VAULT_LINES:  # storage lines share the conduit geometry; 2D faces remain the fallback
+        b[key]["feature"] = "vault"
         b[key]["parts"] = vault_line_parts(key)
-    b["solar_panel_t1"] = {"model": "faces", "faces": {
+    b["solar_panel_t1"] = {"feature": "factory", "model": "faces", "faces": {
         "up": "solar_panel_t1_top", "down": "solar_panel_t1_side", "side": "solar_panel_t1_side"},
         "parts": slab_parts("solar_panel_t1_top", "solar_panel_t1_side")}
     for m in MACHINES:  # the 2D faces stay as the fallback; `parts` adds real geometry
+        b[m]["feature"] = "factory"
         b[m]["parts"] = machine_parts(m)
     for part, source in KILN_PARTS.items():
         b[part] = dict(b[source])

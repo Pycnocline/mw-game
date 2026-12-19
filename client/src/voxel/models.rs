@@ -16,6 +16,7 @@ pub const TEXTURE_BASE: u32 = 0x0100_0000;
 pub struct Models {
     /// Shape of each block that has `parts`, by block name.
     pub shapes: Vec<(String, Arc<PartsShape>)>,
+    features: HashMap<String, String>,
     names: Vec<String>,
     index: HashMap<String, u32>,
     icons: HashMap<String, u32>,
@@ -88,6 +89,9 @@ impl Models {
             let Some(parts) = table[name].get("parts") else {
                 continue;
             };
+            if let Some(feature) = table[name].get("feature").and_then(Value::as_str) {
+                out.features.insert(name.clone(), feature.to_owned());
+            }
             let at = |e: String| format!("{name}：{e}");
             let spec = templates.expand(parts).map_err(at)?;
             let key = (spec.clone(), group(name));
@@ -105,6 +109,11 @@ impl Models {
             out.shapes.push((name.clone(), shape));
         }
         Ok(out)
+    }
+
+    /// 方块模型所属的可选玩法特性。共用同一几何的方块仍可有不同归属。
+    pub fn feature(&self, name: &str) -> Option<&str> {
+        self.features.get(name).map(String::as_str)
     }
 
     /// Registers the item icons of `models/icons.json`: each icon texture gets

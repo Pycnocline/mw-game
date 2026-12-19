@@ -7,6 +7,7 @@
         "side": "assembler_side",
         "up": "assembler_top"
       },
+      "feature": "factory",
       "light": {
         "color": "#5ad8e8",
         "level": 4
@@ -34,6 +35,7 @@
         "side": "battery_side",
         "up": "battery_top"
       },
+      "feature": "factory",
       "light": {
         "color": "#ffb25a",
         "level": 2
@@ -164,6 +166,7 @@
     "base:cable": {
       "arm": "cable_t0_arm",
       "core": "cable_t0_core",
+      "feature": "factory",
       "model": "connector",
       "parts": {
         "params": {
@@ -194,6 +197,7 @@
     "base:cable_t0": {
       "arm": "cable_t0_arm",
       "core": "cable_t0_core",
+      "feature": "factory",
       "model": "connector",
       "parts": {
         "params": {
@@ -224,6 +228,7 @@
     "base:cable_t1": {
       "arm": "cable_t1_arm",
       "core": "cable_t1_core",
+      "feature": "factory",
       "model": "connector",
       "parts": {
         "params": {
@@ -254,6 +259,7 @@
     "base:cable_t2": {
       "arm": "cable_t2_arm",
       "core": "cable_t2_core",
+      "feature": "factory",
       "model": "connector",
       "parts": {
         "params": {
@@ -284,6 +290,7 @@
     "base:cable_t3": {
       "arm": "cable_t3_arm",
       "core": "cable_t3_core",
+      "feature": "factory",
       "model": "connector",
       "parts": {
         "params": {
@@ -314,6 +321,7 @@
     "base:cable_t4": {
       "arm": "cable_t4_arm",
       "core": "cable_t4_core",
+      "feature": "factory",
       "model": "connector",
       "parts": {
         "params": {
@@ -344,6 +352,7 @@
     "base:cable_t5": {
       "arm": "cable_t5_arm",
       "core": "cable_t5_core",
+      "feature": "factory",
       "model": "connector",
       "parts": {
         "params": {
@@ -374,6 +383,7 @@
     "base:cable_t6": {
       "arm": "cable_t6_arm",
       "core": "cable_t6_core",
+      "feature": "factory",
       "model": "connector",
       "parts": {
         "params": {
@@ -404,6 +414,7 @@
     "base:cable_t7": {
       "arm": "cable_t7_arm",
       "core": "cable_t7_core",
+      "feature": "factory",
       "model": "connector",
       "parts": {
         "params": {
@@ -508,6 +519,7 @@
         "side": "cooler_t2_side",
         "up": "cooler_t2_top"
       },
+      "feature": "factory",
       "light": {
         "color": "#82d2d4",
         "level": 3
@@ -529,6 +541,7 @@
         "side": "cooling_rack_side",
         "up": "cooling_rack_top"
       },
+      "feature": "factory",
       "light": {
         "color": "#5ad8e8",
         "level": 2
@@ -550,6 +563,7 @@
         "side": "crusher_side",
         "up": "crusher_top"
       },
+      "feature": "factory",
       "light": {
         "color": "#5ad8e8",
         "level": 4
@@ -604,6 +618,7 @@
         "side": "electrolyzer_t1_side",
         "up": "electrolyzer_t1_top"
       },
+      "feature": "factory",
       "light": {
         "color": "#5ad8e8",
         "level": 4
@@ -627,6 +642,7 @@
     "base:fluid_pipe": {
       "arm": "fluid_pipe_t0_arm",
       "core": "fluid_pipe_t0_core",
+      "feature": "factory",
       "model": "connector",
       "parts": {
         "params": {
@@ -657,6 +673,7 @@
     "base:fluid_pipe_t0": {
       "arm": "fluid_pipe_t0_arm",
       "core": "fluid_pipe_t0_core",
+      "feature": "factory",
       "model": "connector",
       "parts": {
         "params": {
@@ -687,6 +704,7 @@
     "base:fluid_pipe_t1": {
       "arm": "fluid_pipe_t1_arm",
       "core": "fluid_pipe_t1_core",
+      "feature": "factory",
       "model": "connector",
       "parts": {
         "params": {
@@ -717,6 +735,7 @@
     "base:fluid_pipe_t2": {
       "arm": "fluid_pipe_t2_arm",
       "core": "fluid_pipe_t2_core",
+      "feature": "factory",
       "model": "connector",
       "parts": {
         "params": {
@@ -747,6 +766,7 @@
     "base:fluid_pipe_t3": {
       "arm": "fluid_pipe_t3_arm",
       "core": "fluid_pipe_t3_core",
+      "feature": "factory",
       "model": "connector",
       "parts": {
         "params": {
@@ -777,6 +797,7 @@
     "base:fluid_pipe_t4": {
       "arm": "fluid_pipe_t4_arm",
       "core": "fluid_pipe_t4_core",
+      "feature": "factory",
       "model": "connector",
       "parts": {
         "params": {
@@ -807,6 +828,7 @@
     "base:fluid_pipe_t5": {
       "arm": "fluid_pipe_t5_arm",
       "core": "fluid_pipe_t5_core",
+      "feature": "factory",
       "model": "connector",
       "parts": {
         "params": {
@@ -837,6 +859,7 @@
     "base:fluid_pipe_t6": {
       "arm": "fluid_pipe_t6_arm",
       "core": "fluid_pipe_t6_core",
+      "feature": "factory",
       "model": "connector",
       "parts": {
         "params": {
@@ -867,6 +890,7 @@
     "base:fluid_pipe_t7": {
       "arm": "fluid_pipe_t7_arm",
       "core": "fluid_pipe_t7_core",
+      "feature": "factory",
       "model": "connector",
       "parts": {
         "params": {
@@ -901,6 +925,7 @@
         "side": "former_t1_side",
         "up": "former_t1_top"
       },
+      "feature": "factory",
       "light": {
         "color": "#5ad8e8",
         "level": 4
@@ -922,6 +947,7 @@
         "side": "fractionator_t2_side",
         "up": "fractionator_t2_top"
       },
+      "feature": "factory",
       "light": {
         "color": "#ffb25a",
         "level": 4
@@ -943,6 +969,7 @@
         "side": "fractionator_t3_side",
         "up": "fractionator_t3_top"
       },
+      "feature": "factory",
       "light": {
         "color": "#ffb25a",
         "level": 4
@@ -982,6 +1009,7 @@
         "side": "generator_side",
         "up": "generator_top"
       },
+      "feature": "factory",
       "light": {
         "color": "#ffb25a",
         "level": 5
@@ -1071,6 +1099,7 @@
         "side": "smelting_furnace_t1_side",
         "up": "smelting_furnace_t1_top"
       },
+      "feature": "factory",
       "light": {
         "color": "#ff9a4a",
         "level": 7
@@ -1101,6 +1130,7 @@
         "side": "lathe_t1_side",
         "up": "lathe_t1_top"
       },
+      "feature": "factory",
       "light": {
         "color": "#5ad8e8",
         "level": 4
@@ -1430,6 +1460,7 @@
     "base:pipe": {
       "arm": "pipe_t0_arm",
       "core": "pipe_t0_core",
+      "feature": "factory",
       "model": "connector",
       "parts": {
         "params": {
@@ -1460,6 +1491,7 @@
     "base:pipe_t0": {
       "arm": "pipe_t0_arm",
       "core": "pipe_t0_core",
+      "feature": "factory",
       "model": "connector",
       "parts": {
         "params": {
@@ -1490,6 +1522,7 @@
     "base:pipe_t1": {
       "arm": "pipe_t1_arm",
       "core": "pipe_t1_core",
+      "feature": "factory",
       "model": "connector",
       "parts": {
         "params": {
@@ -1520,6 +1553,7 @@
     "base:pipe_t2": {
       "arm": "pipe_t2_arm",
       "core": "pipe_t2_core",
+      "feature": "factory",
       "model": "connector",
       "parts": {
         "params": {
@@ -1550,6 +1584,7 @@
     "base:pipe_t3": {
       "arm": "pipe_t3_arm",
       "core": "pipe_t3_core",
+      "feature": "factory",
       "model": "connector",
       "parts": {
         "params": {
@@ -1580,6 +1615,7 @@
     "base:pipe_t4": {
       "arm": "pipe_t4_arm",
       "core": "pipe_t4_core",
+      "feature": "factory",
       "model": "connector",
       "parts": {
         "params": {
@@ -1610,6 +1646,7 @@
     "base:pipe_t5": {
       "arm": "pipe_t5_arm",
       "core": "pipe_t5_core",
+      "feature": "factory",
       "model": "connector",
       "parts": {
         "params": {
@@ -1640,6 +1677,7 @@
     "base:pipe_t6": {
       "arm": "pipe_t6_arm",
       "core": "pipe_t6_core",
+      "feature": "factory",
       "model": "connector",
       "parts": {
         "params": {
@@ -1670,6 +1708,7 @@
     "base:pipe_t7": {
       "arm": "pipe_t7_arm",
       "core": "pipe_t7_core",
+      "feature": "factory",
       "model": "connector",
       "parts": {
         "params": {
@@ -1724,6 +1763,7 @@
         "side": "press_side",
         "up": "press_top"
       },
+      "feature": "factory",
       "light": {
         "color": "#5ad8e8",
         "level": 4
@@ -1992,6 +2032,7 @@
         "side": "smelting_furnace_t1_side",
         "up": "smelting_furnace_t1_top"
       },
+      "feature": "factory",
       "light": {
         "color": "#ff9a4a",
         "level": 7
@@ -2024,6 +2065,7 @@
         "side": "solar_panel_t1_side",
         "up": "solar_panel_t1_top"
       },
+      "feature": "factory",
       "model": "faces",
       "parts": {
         "params": {
@@ -2155,6 +2197,7 @@
         "side": "still_t1_side",
         "up": "still_t1_top"
       },
+      "feature": "factory",
       "light": {
         "color": "#ffb25a",
         "level": 4
@@ -2576,6 +2619,7 @@
     "base:vault_line_light": {
       "arm": "vault_line_light_arm",
       "core": "vault_line_light_core",
+      "feature": "vault",
       "model": "connector",
       "parts": {
         "params": {
@@ -2598,6 +2642,7 @@
     "base:vault_line_trunk": {
       "arm": "vault_line_trunk_arm",
       "core": "vault_line_trunk_core",
+      "feature": "vault",
       "model": "connector",
       "parts": {
         "params": {
@@ -3111,6 +3156,7 @@
         "side": "warehouse_side",
         "up": "warehouse_top"
       },
+      "feature": "factory",
       "light": {
         "color": "#a68cf4",
         "level": 3
@@ -3196,6 +3242,7 @@
         "side": "water_pump_t1_side",
         "up": "water_pump_t1_top"
       },
+      "feature": "factory",
       "light": {
         "color": "#5ad8c8",
         "level": 3
@@ -3213,6 +3260,7 @@
     "base:wire": {
       "arm": "cable_t0_arm",
       "core": "cable_t0_core",
+      "feature": "factory",
       "model": "connector",
       "parts": {
         "params": {
@@ -3247,6 +3295,7 @@
         "side": "wire_drawer_t1_side",
         "up": "wire_drawer_t1_top"
       },
+      "feature": "factory",
       "light": {
         "color": "#5ad8e8",
         "level": 4

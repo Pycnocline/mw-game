@@ -91,6 +91,12 @@ class PackTests(unittest.TestCase):
     def test_default_pack_is_valid(self):
         self.assertEqual(check_pack.check_pack(COMMITTED), [])
 
+    def test_unknown_feature_is_reported(self):
+        errors = []
+        block = {"model": "faces", "faces": {"all": "stone"}, "feature": "factroy"}
+        check_pack.check_block(COMMITTED, "base:example", block, 16, errors)
+        self.assertTrue(any("base:example" in e and "feature" in e for e in errors))
+
     def test_gui_and_font_are_present_and_checked(self):
         self.assertTrue((COMMITTED / "gui.json").is_file())
         self.assertTrue((COMMITTED / "font" / "default.png").is_file())

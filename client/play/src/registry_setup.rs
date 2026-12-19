@@ -87,8 +87,7 @@ pub(crate) fn build_with(
     for pack in packs {
         pack.register_blocks(&mut registry)?;
     }
-    let missing = crate::models::apply(&mut registry, models)?;
-    for name in crate::models::unknown_models(missing, registered_factory, registered_vault) {
+    for name in crate::models::apply(&mut registry, models, registered_factory, registered_vault)? {
         eprintln!("资源包有模型但方块表没有：{name}");
     }
     #[cfg(feature = "vault")]
