@@ -47,6 +47,7 @@ pub(crate) struct ActorsState {
     tile_blocks: BTreeMap<String, String>,
     prev_poses: BTreeMap<u64, ActorPose>,
     pending_deltas: Vec<ActorDelta>,
+    capture_deltas: bool,
     last_deltas: Vec<ActorDelta>,
     sim_ms: u64,
     rem_us: u64,
@@ -89,6 +90,7 @@ impl ActorsState {
             tile_blocks,
             prev_poses,
             pending_deltas: Vec::new(),
+            capture_deltas: false,
             last_deltas: Vec::new(),
             sim_ms,
             rem_us: 0,
@@ -139,7 +141,7 @@ impl ActorsState {
         let id = self.book.spawn(kind, spec, pose, self.sim_ms);
         self.prev_poses.insert(id, pose);
         if let Some(rec) = self.book.get(id) {
-            self.pending_deltas.push(ActorDelta::Spawned(*rec));
+            self.push_pending(&[ActorDelta::Spawned(*rec)]);
         }
         id
     }
@@ -147,13 +149,13 @@ impl ActorsState {
     pub(crate) fn remove_actor(&mut self, id: u64) -> Option<ActorRecord> {
         let rec = self.book.remove(id)?;
         self.prev_poses.remove(&id);
-        self.pending_deltas.push(ActorDelta::Removed { id });
+        self.push_pending(&[ActorDelta::Removed { id }]);
         Some(rec)
     }
 
     pub(crate) fn set_actor_pose(&mut self, id: u64, pose: ActorPose) -> Option<ActorDelta> {
         let delta = self.book.set_pose(id, pose)?;
-        self.pending_deltas.push(delta);
+        self.push_pending(&[delta]);
         Some(delta)
     }
 
@@ -171,7 +173,7 @@ impl ActorsState {
             };
             self.track_lifecycle(&deltas);
             self.last_deltas.extend_from_slice(&deltas);
-            self.pending_deltas.extend(deltas);
+            self.push_pending(&deltas);
         }
     }
 
@@ -200,7 +202,7 @@ impl ActorsState {
             .book
             .step_passive(self.sim_ms, dt_ms, self.seed, &self.specs);
         self.sim_ms = self.sim_ms.saturating_add(dt_ms);
-        self.pending_deltas.extend_from_slice(&deltas);
+        self.push_pending(&deltas);
         deltas
     }
 
@@ -235,6 +237,18 @@ impl ActorsState {
     }
     pub(crate) fn sim_ms(&self) -> u64 {
         self.sim_ms
+    }
+    /// 开关待取增量的累积；默认关闭，由联机同步等消费方显式开启。关闭时丢弃已积的增量。
+    pub(crate) fn set_capture_deltas(&mut self, on: bool) {
+        self.capture_deltas = on;
+        if !on {
+            self.pending_deltas.clear();
+        }
+    }
+    fn push_pending(&mut self, deltas: &[ActorDelta]) {
+        if self.capture_deltas {
+            self.pending_deltas.extend_from_slice(deltas);
+        }
     }
     pub(crate) fn drain_pending(&mut self) -> Vec<ActorDelta> {
         std::mem::take(&mut self.pending_deltas)

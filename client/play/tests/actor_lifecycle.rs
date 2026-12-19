@@ -159,3 +159,28 @@ fn passive_actor_g4_lifecycle_and_name_remap_persistence() {
     );
     let _ = std::fs::remove_dir_all(d);
 }
+
+#[test]
+fn actor_deltas_are_not_retained_unless_capture_is_enabled() {
+    let mut g = VoxelGame::open(None, 2026, cfg()).unwrap();
+    run(&mut g, 60);
+    let feet = g.player().body.pos;
+    let mm = [
+        (feet.x * 1_000.0) as i32,
+        (feet.y * 1_000.0) as i32,
+        (feet.z * 1_000.0) as i32,
+    ];
+    g.spawn_passive_actor(mm, Residency::Persistent);
+    // 默认不累积：无人 drain 跑很多帧也不留增量。
+    run(&mut g, 400);
+    assert!(g.drain_actor_deltas().is_empty());
+    // 显式开启后，drain 契约照旧：先清空再累积，取走后为空。
+    g.set_actor_delta_capture(true);
+    run(&mut g, 30);
+    assert!(!g.drain_actor_deltas().is_empty());
+    assert!(g.drain_actor_deltas().is_empty());
+    // 关闭会丢弃已积增量。
+    run(&mut g, 30);
+    g.set_actor_delta_capture(false);
+    assert!(g.drain_actor_deltas().is_empty());
+}
