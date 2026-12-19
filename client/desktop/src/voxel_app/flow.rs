@@ -21,6 +21,13 @@ impl Play {
         self.using = false;
     }
 
+    pub(super) fn on_focus(&mut self, focused: bool) {
+        self.overlay.sfx.set_focused(focused);
+        if !focused {
+            self.grab(false);
+        }
+    }
+
     /// 采样本帧输入。鼠标增量、滚轮和单击事件取走后清零。
     pub(super) fn sample(&mut self) -> FrameInput {
         let held = |k| self.keys.contains(&k);

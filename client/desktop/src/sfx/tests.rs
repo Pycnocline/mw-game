@@ -43,7 +43,7 @@ fn settle(g: &mut VoxelGame) {
 }
 
 fn has(log: &Rc<RefCell<Vec<Play>>>, f: impl Fn(Sound) -> bool) -> bool {
-    log.borrow().iter().any(|p| f(p.sound))
+    log.borrow().iter().filter_map(|p| p.sound).any(f)
 }
 
 #[test]

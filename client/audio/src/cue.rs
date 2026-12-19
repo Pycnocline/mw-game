@@ -85,6 +85,11 @@ impl Sound {
         }
     }
 
+    /// 规范化的命名空间音效 ID，如 `base:step.stone`。
+    pub fn id(self) -> String {
+        format!("base:{}", self.key())
+    }
+
     /// 混音分类，分别有自己的音量。
     pub fn category(self) -> crate::Category {
         match self {
@@ -93,6 +98,11 @@ impl Sound {
             Self::Hurt | Self::Death | Self::Eat => crate::Category::Player,
             Self::Click => crate::Category::Ui,
         }
+    }
+
+    /// 对应的六通道混音分类。
+    pub fn channel(self) -> crate::Channel {
+        self.category().channel()
     }
 }
 

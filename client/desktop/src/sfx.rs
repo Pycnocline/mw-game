@@ -57,15 +57,42 @@ impl Sfx {
         let backend: Box<dyn Backend> = if std::env::var_os("MW_MUTE").is_some() {
             Box::new(Silent)
         } else {
-            match mw_audio_out::Speaker::open(pack) {
-                Ok(speaker) => Box::new(speaker),
-                Err(e) => {
-                    eprintln!("{e}，本局没有声音");
-                    Box::new(Silent)
-                }
+            let mut speaker = mw_audio_out::FallbackSpeaker::open(None, pack);
+            if let Some(msg) = speaker.take_notice() {
+                eprintln!("{msg}");
             }
+            Box::new(speaker)
         };
         Self::new(table, backend)
+    }
+
+    /// 将设置中的总音量、六通道音量与失焦静音同步到混音器。
+    pub fn apply_settings(&mut self, settings: &mw_ui::Settings) {
+        use mw_audio::Channel;
+        use mw_ui::settings::audio::SoundChannel;
+        self.mixer.set_master(settings.master_volume);
+        self.mixer.set_mute_unfocused(settings.audio.mute_unfocused);
+        for (ui_ch, audio_ch) in [
+            (SoundChannel::Music, Channel::Music),
+            (SoundChannel::Ambient, Channel::Ambient),
+            (SoundChannel::Blocks, Channel::Blocks),
+            (SoundChannel::Movement, Channel::Movement),
+            (SoundChannel::Creatures, Channel::Creatures),
+            (SoundChannel::Ui, Channel::Ui),
+        ] {
+            self.mixer
+                .set_channel(audio_ch, settings.audio.channel_volume(ui_ch));
+        }
+    }
+
+    /// 更新窗口聚焦状态，配合失焦静音开关生效。
+    pub fn set_focused(&mut self, focused: bool) {
+        self.mixer.set_focused(focused);
+    }
+
+    /// 取出一次性的后端状态提示（如音频设备断开回退到无声模式）。
+    pub fn take_notice(&mut self) -> Option<String> {
+        self.backend.take_notice()
     }
 
     pub fn new(table: SoundTable, backend: Box<dyn Backend>) -> Self {
@@ -99,6 +126,7 @@ impl Sfx {
         let body = &game.player().body;
         let at = body.pos;
         let eye = [at.x, at.y + 1.0, at.z];
+        self.mixer.set_listener(Some(eye));
         let moved = self
             .last_pos
             .map_or(0.0, |p| (at.x - p.x).hypot(at.z - p.z));

@@ -8,6 +8,12 @@ impl Play {
     /// 每帧：刚死就交给叠加界面记录，并推进音效。
     pub(super) fn on_life(&mut self, out: &FrameOutput, dt: f32) {
         self.overlay.sfx.update(&self.game, out, dt);
+        if let Some(msg) = self.overlay.sfx.take_notice() {
+            self.notice = (
+                msg,
+                std::time::Instant::now() + std::time::Duration::from_secs(4),
+            );
+        }
         if let Some(death) = out.died.as_ref() {
             self.overlay.on_death(death);
         }

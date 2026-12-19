@@ -1,85 +1,133 @@
-//! 混音规则：音量分类、同名冷却、同时发声数上限。只做决定，不出声。
+//! 混音规则：六通道音量、失焦静音、距离衰减、冷却与发声数上限。只做决定，不出声。
 
-use crate::{Cue, Sound};
+use crate::registry::{attenuation, clamp_unit};
+use crate::{Backend, Category, Channel, Cue, Play, Sound, SoundRegistry, SoundTable};
 use std::collections::HashMap;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Category {
-    Movement,
-    Blocks,
-    Player,
-    Ui,
-}
-
-/// 要后端真正播放的一条指令。`file` 为空表示资源包里没有，后端用 [`crate::synth`] 的占位音。
-#[derive(Clone, Debug, PartialEq)]
-pub struct Play {
-    pub sound: Sound,
-    pub key: String,
-    pub file: Option<String>,
-    pub at: Option<[f32; 3]>,
-    /// 已乘过总音量和分类音量，0..=1。
-    pub volume: f32,
-    pub pitch: f32,
-}
-
-/// 出声的一层。真正的声卡后端实现它；测试用 [`Recorder`]。
-pub trait Backend {
-    fn play(&mut self, play: &Play);
-}
-
-/// 把收到的指令记下来，不出声。没有声卡时也用它。
-#[derive(Debug, Default)]
-pub struct Recorder {
-    pub played: Vec<Play>,
-}
-
-impl Backend for Recorder {
-    fn play(&mut self, play: &Play) {
-        self.played.push(play.clone());
-    }
-}
-
-/// 同名音效的最短间隔毫秒：挖掘的重复声不会糊成一片。
-const COOLDOWN_MS: u32 = 80;
+/// 同名音效的默认最短间隔毫秒：挖掘的重复声不会糊成一片。
+pub(crate) const DEFAULT_COOLDOWN_MS: u32 = 80;
 /// 同一时刻最多多少个声音在响（每个声音按 `VOICE_MS` 计时）。
 const MAX_VOICES: usize = 16;
 const VOICE_MS: u32 = 400;
 
+/// 纯规则混音器：维护总音量、六通道音量、聚焦状态、听者位置、冷却与声音登记表。
 pub struct Mixer {
+    /// 总音量（`0.0..=1.0`）。
     pub master: f32,
-    categories: HashMap<Category, f32>,
+    channels: [f32; 6],
+    mute_unfocused: bool,
+    focused: bool,
+    listener: Option<[f32; 3]>,
     now_ms: u64,
     last: HashMap<String, u64>,
     voices: Vec<u64>,
-    table: crate::SoundTable,
+    table: SoundTable,
+    registry: SoundRegistry,
     counter: usize,
 }
 
 impl Mixer {
-    pub fn new(table: crate::SoundTable) -> Self {
+    /// 使用给定的资源包音效表创建混音器。
+    pub fn new(table: SoundTable) -> Self {
         Self {
             master: 1.0,
-            categories: HashMap::new(),
+            channels: [1.0; 6],
+            mute_unfocused: false,
+            focused: true,
+            listener: None,
             now_ms: 0,
             last: HashMap::new(),
             voices: Vec::new(),
             table,
+            registry: SoundRegistry::new(),
             counter: 0,
         }
     }
 
-    pub fn set_category(&mut self, c: Category, v: f32) {
-        self.categories.insert(c, v.clamp(0.0, 1.0));
+    /// 设置总音量并收敛到 `0.0..=1.0`（`NaN` 视为 `0.0`）。
+    pub fn set_master(&mut self, v: f32) {
+        self.master = clamp_unit(v);
     }
 
-    pub fn set_table(&mut self, table: crate::SoundTable) {
+    /// 设置指定通道音量并收敛到 `0.0..=1.0`（`NaN` 视为 `0.0`）。
+    pub fn set_channel(&mut self, channel: Channel, v: f32) {
+        self.channels[channel.index()] = clamp_unit(v);
+    }
+
+    /// 读取指定通道音量。
+    pub fn channel_volume(&self, channel: Channel) -> f32 {
+        self.channels[channel.index()]
+    }
+
+    /// 设置旧分类音量，内部映射到六通道 [`Channel`]。
+    pub fn set_category(&mut self, c: Category, v: f32) {
+        self.set_channel(c.channel(), v);
+    }
+
+    /// 设置窗口失焦时是否静音。
+    pub fn set_mute_unfocused(&mut self, mute: bool) {
+        self.mute_unfocused = mute;
+    }
+
+    /// 读取窗口失焦静音开关。
+    pub fn mute_unfocused(&self) -> bool {
+        self.mute_unfocused
+    }
+
+    /// 设置窗口当前是否聚焦。
+    pub fn set_focused(&mut self, focused: bool) {
+        self.focused = focused;
+    }
+
+    /// 读取窗口聚焦状态。
+    pub fn focused(&self) -> bool {
+        self.focused
+    }
+
+    /// 设置听者世界坐标（`None` 表示不做距离衰减）。
+    pub fn set_listener(&mut self, pos: Option<[f32; 3]>) {
+        self.listener = pos;
+    }
+
+    /// 读取当前听者世界坐标。
+    pub fn listener(&self) -> Option<[f32; 3]> {
+        self.listener
+    }
+
+    /// 计算总音量、通道音量与失焦状态叠加后的最终增益（`0.0..=1.0`，`NaN` 安全）。
+    pub fn effective_gain(&self, channel: Channel) -> f32 {
+        if !self.focused && self.mute_unfocused {
+            return 0.0;
+        }
+        clamp_unit(self.master) * clamp_unit(self.channel_volume(channel))
+    }
+
+    /// 替换资源包音效对应表。
+    pub fn set_table(&mut self, table: SoundTable) {
         self.table = table;
     }
 
-    /// 资源包对应表里有没有这个音效名。
+    /// 替换声音登记表。
+    pub fn set_registry(&mut self, registry: SoundRegistry) {
+        self.registry = registry;
+    }
+
+    /// 读取声音登记表。
+    pub fn registry(&self) -> &SoundRegistry {
+        &self.registry
+    }
+
+    /// 可变访问声音登记表。
+    pub fn registry_mut(&mut self) -> &mut SoundRegistry {
+        &mut self.registry
+    }
+
+    /// 资源包对应表（或登记表回退链）里有没有这个音效名/ID。
     pub fn has_sound(&self, key: &str) -> bool {
-        self.table.files(key).is_some()
+        if self.table.files(key).is_some() {
+            return true;
+        }
+        self.registry.resolve_file(key, &self.table, 0).is_some()
     }
 
     /// 时间向前走。
@@ -89,44 +137,117 @@ impl Mixer {
         self.voices.retain(|&end| end > now);
     }
 
-    /// 一个提示要不要播：音量为 0、冷却内、发声数满了都不播。
+    /// 提交内置枚举提示。音量为 0、冷却内、发声数满了或超出听距都不播。
     pub fn submit(&mut self, cue: Cue) -> Option<Play> {
-        let volume = cue.volume
-            * self.master
-            * self
-                .categories
-                .get(&cue.sound.category())
-                .copied()
-                .unwrap_or(1.0);
+        let id = cue.sound.id();
+        let key = cue.sound.key();
+        let channel = cue.sound.channel();
+        self.submit_inner(
+            Some(cue.sound),
+            id,
+            key,
+            channel,
+            cue.at,
+            cue.volume,
+            cue.pitch,
+        )
+    }
+
+    /// 提交任意命名空间音效（如玩法包登记的音效），与内置 [`Cue`] 共用同一混音路径。
+    pub fn submit_id(
+        &mut self,
+        id: &str,
+        channel: Channel,
+        at: Option<[f32; 3]>,
+        volume: f32,
+        pitch: f32,
+    ) -> Option<Play> {
+        let key = id.strip_prefix("base:").unwrap_or(id).to_string();
+        self.submit_inner(None, id.to_string(), key, channel, at, volume, pitch)
+    }
+
+    /// 按登记表元数据提交音效；未登记则返回 `None`。
+    pub fn submit_def(
+        &mut self,
+        id: &str,
+        at: Option<[f32; 3]>,
+        volume: f32,
+        pitch: f32,
+    ) -> Option<Play> {
+        let channel = self.registry.get(id)?.channel;
+        self.submit_id(id, channel, at, volume, pitch)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn submit_inner(
+        &mut self,
+        sound: Option<Sound>,
+        id: String,
+        key: String,
+        fallback_channel: Channel,
+        at: Option<[f32; 3]>,
+        cue_volume: f32,
+        pitch: f32,
+    ) -> Option<Play> {
+        let def = self.registry.get(&id);
+        let channel = def.map_or(fallback_channel, |d| d.channel);
+        let cooldown_ms = def.map_or(DEFAULT_COOLDOWN_MS, |d| d.cooldown_ms);
+        let dist_gain = attenuation(at, self.listener, def.and_then(|d| d.max_distance));
+        let volume = clamp_unit(cue_volume) * self.effective_gain(channel) * dist_gain;
         if volume <= 0.001 {
             return None;
         }
-        let key = cue.sound.key();
         if self
             .last
-            .get(&key)
-            .is_some_and(|&t| self.now_ms < t + u64::from(COOLDOWN_MS))
+            .get(&id)
+            .is_some_and(|&t| self.now_ms < t + u64::from(cooldown_ms))
             || self.voices.len() >= MAX_VOICES
         {
             return None;
         }
-        self.last.insert(key.clone(), self.now_ms);
+        self.last.insert(id.clone(), self.now_ms);
         self.voices.push(self.now_ms + u64::from(VOICE_MS));
         self.counter += 1;
-        let file = self.table.pick(&key, self.counter).map(str::to_string);
+        let file = self.registry.resolve_file(&id, &self.table, self.counter);
+        let pitch = if pitch.is_nan() {
+            1.0
+        } else {
+            pitch.clamp(0.25, 4.0)
+        };
         Some(Play {
-            sound: cue.sound,
+            sound,
+            id,
             key,
+            channel,
             file,
-            at: cue.at,
+            at,
             volume: volume.min(1.0),
-            pitch: cue.pitch.clamp(0.25, 4.0),
+            pitch,
         })
     }
 
-    /// 提交并交给后端。
+    /// 提交内置提示并交给后端。
     pub fn emit(&mut self, cue: Cue, backend: &mut dyn Backend) -> bool {
         match self.submit(cue) {
+            Some(p) => {
+                backend.play(&p);
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// 提交命名空间音效并交给后端。
+    pub fn emit_id(
+        &mut self,
+        id: &str,
+        channel: Channel,
+        at: Option<[f32; 3]>,
+        volume: f32,
+        pitch: f32,
+        backend: &mut dyn Backend,
+    ) -> bool {
+        match self.submit_id(id, channel, at, volume, pitch) {
             Some(p) => {
                 backend.play(&p);
                 true

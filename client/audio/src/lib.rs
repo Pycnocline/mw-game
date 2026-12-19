@@ -7,16 +7,21 @@
 //! - [`Backend`]：真正出声的一层。这里只有记录用的 [`Recorder`]，声卡后端另行实现。
 //!
 //! 资源包里没有对应文件时用 [`synth`] 合成的占位音，所以没有任何资源也有声音。
+#![forbid(unsafe_code)]
 
+mod backend;
 mod cue;
 mod mixer;
 pub mod pack;
+mod registry;
 mod stepper;
 pub mod synth;
 mod table;
 mod wav;
 
+pub use backend::{Backend, Category, Play, Recorder};
 pub use cue::{surface_of, Cue, Sound, Surface};
-pub use mixer::{Backend, Category, Mixer, Play, Recorder};
+pub use mixer::Mixer;
+pub use registry::{attenuation, is_valid_sound_id, Channel, SoundDef, SoundRegistry};
 pub use stepper::Stepper;
 pub use table::SoundTable;

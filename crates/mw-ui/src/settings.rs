@@ -1,4 +1,5 @@
 pub mod audio;
+mod control;
 
 use serde::{Deserialize, Serialize};
 
@@ -69,6 +70,13 @@ pub enum Field {
     Sensitivity,
     GuiScale,
     Volume,
+    AudioMusic,
+    AudioAmbient,
+    AudioBlocks,
+    AudioMovement,
+    AudioCreatures,
+    AudioUi,
+    MuteUnfocused,
     Vsync,
     FpsCap,
     ShowFps,
@@ -81,13 +89,20 @@ pub enum Field {
 /// 帧率上限的档位，最后一档 0 表示不限。
 pub const FPS_CAPS: [u32; 9] = [30, 60, 90, 120, 144, 165, 240, 360, 0];
 
-pub const FIELDS: [(Field, &str); 13] = [
+pub const FIELDS: [(Field, &str); 20] = [
     (Field::RenderDistance, "settings.field.render_distance"),
     (Field::DetailDistance, "settings.field.detail_distance"),
     (Field::Fov, "settings.field.fov"),
     (Field::Sensitivity, "settings.field.sensitivity"),
     (Field::GuiScale, "settings.field.gui_scale"),
     (Field::Volume, "settings.field.volume"),
+    (Field::AudioMusic, "settings.field.audio_music"),
+    (Field::AudioAmbient, "settings.field.audio_ambient"),
+    (Field::AudioBlocks, "settings.field.audio_blocks"),
+    (Field::AudioMovement, "settings.field.audio_movement"),
+    (Field::AudioCreatures, "settings.field.audio_creatures"),
+    (Field::AudioUi, "settings.field.audio_ui"),
+    (Field::MuteUnfocused, "settings.field.mute_unfocused"),
     (Field::Vsync, "settings.field.vsync"),
     (Field::FpsCap, "settings.field.fps_cap"),
     (Field::ShowFps, "settings.field.show_fps"),
@@ -125,123 +140,6 @@ impl Settings {
     /// 文件损坏时返回错误，由调用方决定是否改用默认值。
     pub fn from_json(text: &str) -> Result<Self, serde_json::Error> {
         serde_json::from_str::<Settings>(text).map(Settings::clamped)
-    }
-
-    pub fn is_toggle(f: Field) -> bool {
-        matches!(
-            f,
-            Field::Vsync
-                | Field::ShowFps
-                | Field::LookPanel
-                | Field::AdvancedTips
-                | Field::DevProbe
-                | Field::Language
-        )
-    }
-
-    pub fn toggle(&mut self, f: Field) {
-        match f {
-            Field::Vsync => self.vsync = !self.vsync,
-            Field::ShowFps => self.show_fps = !self.show_fps,
-            Field::LookPanel => self.look_panel = !self.look_panel,
-            Field::AdvancedTips => self.advanced_tips = !self.advanced_tips,
-            Field::DevProbe => self.dev_probe = !self.dev_probe,
-            Field::Language => {
-                self.locale = if self.locale == crate::i18n::DEFAULT_LOCALE {
-                    "en_us".to_owned()
-                } else {
-                    default_locale()
-                };
-            }
-            _ => {}
-        }
-    }
-
-    /// 滑块位置，0 至 1。开关返回 0 或 1。
-    pub fn fraction(&self, f: Field) -> f32 {
-        match f {
-            Field::RenderDistance => (self.render_distance as f32 - 2.0) / 30.0,
-            Field::DetailDistance => (self.detail_distance as f32 - 2.0) / 30.0,
-            Field::Fov => (self.fov - 50.0) / 60.0,
-            Field::Sensitivity => (self.sensitivity - 0.1) / 2.9,
-            Field::GuiScale => self.gui_scale.round().clamp(0.0, 3.0) / 3.0,
-            Field::Volume => self.master_volume,
-            Field::Vsync => self.vsync as u8 as f32,
-            Field::FpsCap => {
-                let i = FPS_CAPS
-                    .iter()
-                    .position(|c| *c == self.fps_cap)
-                    .unwrap_or(FPS_CAPS.len() - 1);
-                i as f32 / (FPS_CAPS.len() - 1) as f32
-            }
-            Field::ShowFps => self.show_fps as u8 as f32,
-            Field::LookPanel => self.look_panel as u8 as f32,
-            Field::AdvancedTips => self.advanced_tips as u8 as f32,
-            Field::DevProbe => self.dev_probe as u8 as f32,
-            Field::Language => (self.locale == "en_us") as u8 as f32,
-        }
-    }
-
-    pub fn set_fraction(&mut self, f: Field, t: f32) {
-        let t = t.clamp(0.0, 1.0);
-        match f {
-            Field::RenderDistance => self.render_distance = (2.0 + t * 30.0).round() as u32,
-            Field::DetailDistance => self.detail_distance = (2.0 + t * 30.0).round() as u32,
-            Field::Fov => self.fov = (50.0 + t * 60.0).round(),
-            Field::Sensitivity => self.sensitivity = ((0.1 + t * 2.9) * 20.0).round() / 20.0,
-            // 四档：自动、1×、2×、3×。
-            Field::GuiScale => self.gui_scale = (t * 3.0).round(),
-            Field::Volume => self.master_volume = (t * 20.0).round() / 20.0,
-            Field::FpsCap => {
-                let i = (t * (FPS_CAPS.len() - 1) as f32).round() as usize;
-                self.fps_cap = FPS_CAPS[i];
-            }
-            Field::Vsync
-            | Field::ShowFps
-            | Field::LookPanel
-            | Field::AdvancedTips
-            | Field::DevProbe
-            | Field::Language => {}
-        }
-    }
-
-    pub fn value_text(&self, f: Field) -> String {
-        let on_off = |on: bool| {
-            crate::i18n::tr(if on {
-                "settings.val.on"
-            } else {
-                "settings.val.off"
-            })
-        };
-        match f {
-            Field::RenderDistance => crate::i18n::tr_args(
-                "settings.val.chunks",
-                &[("count", &self.render_distance.to_string())],
-            ),
-            Field::DetailDistance => crate::i18n::tr_args(
-                "settings.val.chunks",
-                &[("count", &self.detail_distance.to_string())],
-            ),
-            Field::Fov => format!("{}°", self.fov),
-            Field::Sensitivity => format!("{:.2}", self.sensitivity),
-            Field::GuiScale if self.gui_scale <= 0.0 => crate::i18n::tr("settings.val.auto"),
-            Field::GuiScale => format!("{}×", self.gui_scale),
-            Field::Volume => format!("{}%", (self.master_volume * 100.0).round()),
-            Field::FpsCap => match self.fps_cap {
-                0 => crate::i18n::tr("settings.val.unlimited"),
-                n => format!("{n}"),
-            },
-            Field::Vsync => on_off(self.vsync),
-            Field::ShowFps => on_off(self.show_fps),
-            Field::LookPanel => on_off(self.look_panel),
-            Field::AdvancedTips => on_off(self.advanced_tips),
-            Field::DevProbe => on_off(self.dev_probe),
-            Field::Language => match self.locale.as_str() {
-                "zh_cn" => crate::i18n::tr("settings.lang.zh_cn"),
-                "en_us" => crate::i18n::tr("settings.lang.en_us"),
-                other => other.to_owned(),
-            },
-        }
     }
 }
 

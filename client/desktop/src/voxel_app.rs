@@ -225,7 +225,7 @@ impl Play {
                 self.save_on_exit();
                 events.exit()
             }
-            WindowEvent::Focused(false) => self.grab(false),
+            WindowEvent::Focused(focused) => self.on_focus(focused),
             WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => {
                 self.gpu.resize(size.into());
             }
