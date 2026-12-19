@@ -21,6 +21,8 @@ pub trait ChunkStore {
     fn flush(&mut self) -> Result<(), SaveError>;
 }
 
+const MAX_CACHED_REGIONS: usize = 64; // flush 后最多留在内存的已解码区域数
+
 /// 目录存档：`world.txt` 加若干区域文件。区域文件整体改写，先写临时文件再换名。
 pub struct DirStore {
     dir: PathBuf,
@@ -195,6 +197,10 @@ impl DirStore {
         self.remap.missing()
     }
 
+    pub fn cached_regions(&self) -> usize {
+        self.regions.len()
+    }
+
     /// 读档时遇到的损坏文件等问题，供界面提示。损坏的区域文件改名为 `.corrupt` 留存。
     pub fn problems(&self) -> &[String] {
         &self.problems
@@ -278,6 +284,10 @@ impl ChunkStore for DirStore {
             };
             write_atomic(&self.dir.join(region::file_name(r)), &bytes)?;
             self.dirty.remove(&r);
+        }
+        // 写完的区域都是干净的，超出上限就丢，之后需要时再读文件。
+        if self.regions.len() > MAX_CACHED_REGIONS {
+            self.regions.retain(|r, _| self.dirty.contains(r));
         }
         Ok(())
     }
