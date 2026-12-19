@@ -7,6 +7,8 @@ mod matrix;
 mod measure;
 mod more;
 #[cfg(test)]
+mod pool;
+#[cfg(test)]
 mod tests;
 
 pub(super) use measure::bench;
@@ -82,20 +84,30 @@ pub(super) fn extend(
 }
 
 fn pair(s: &mut ModuleSet) {
+    const PAGE_SIZE: usize = 512;
     s.guard(live::check_site);
-    s.coordinate::<mw_mod_machine::MachineSystem, mw_mod_power::Blocks>(
+    s.coordinate_with_pool::<mw_mod_machine::MachineSystem, mw_mod_power::Blocks>(
         mw_mod_machine::MACHINE_ID,
         mw_mod_power::BLOCK_POWER_ID,
-        |machines, blocks, now| {
+        |machines, blocks, now, pool| {
             if machines.circuit_time() == now {
                 return (false, false);
             }
-            let changed = blocks.settle(now, machines.terminals(), |nodes, factory| {
+            let terminals = machines.terminals();
+            let paged = terminals.len() >= PAGE_SIZE;
+            let changed = blocks.settle(now, terminals, |nodes, factory| {
                 machines.settle_circuit(now, nodes, |plant| {
                     // 电网和负载借到同一工厂，沿用日照、燃料、储能与负载分配规则。
                     std::mem::swap(plant.grid_mut(), factory.plant.grid_mut());
                     std::mem::swap(plant, &mut factory.plant);
-                    factory.tick_to(now).expect("机器时钟单调");
+                    if !paged {
+                        factory.tick_to(now)
+                    } else if let Some(pool) = pool {
+                        pool.install(|| factory.tick_parallel(now, &mw_headless::Pages, PAGE_SIZE))
+                    } else {
+                        factory.tick_parallel(now, &mw_headless::SerialPages, PAGE_SIZE)
+                    }
+                    .expect("机器时钟单调");
                     plant.advance_to(now).expect("电网时钟单调");
                     std::mem::swap(plant, &mut factory.plant);
                     std::mem::swap(plant.grid_mut(), factory.plant.grid_mut());

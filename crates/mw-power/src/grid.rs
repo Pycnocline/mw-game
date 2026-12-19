@@ -124,16 +124,22 @@ impl Grid {
         self.allocate(&crate::FlowAllocator, loads)
     }
 
-    pub fn allocate(&self, allocator: &dyn Allocator, loads: &[LoadReq]) -> Allocation {
-        let spec = &self.spec;
-        let source_avail = spec.sources.iter().enumerate().map(|(i, s)| match s.kind {
+    pub(crate) fn source_available(&self, i: usize) -> Power {
+        let s = &self.spec.sources[i];
+        match s.kind {
             SourceKind::Fuel => s.max_output.min(self.fuel[i]),
             SourceKind::Free => self.free[i],
-        });
+        }
+    }
+
+    pub fn allocate(&self, allocator: &dyn Allocator, loads: &[LoadReq]) -> Allocation {
+        let spec = &self.spec;
         allocator.allocate(&AllocInput {
             spec,
             topo: &self.topo,
-            source_avail: source_avail.collect(),
+            source_avail: (0..spec.sources.len())
+                .map(|i| self.source_available(i))
+                .collect(),
             store_avail: self.stored.to_vec(),
             store_room: spec
                 .stores

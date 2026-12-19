@@ -1,0 +1,168 @@
+//! Read-only collection. Only powered machines constrain the interval.
+use super::parallel::{Cell, Window};
+use super::window::Cycle;
+use super::{read_lock, Plant};
+use mw_power::{Allocation, LoadReq, PageExecutor, Port, Wait};
+use std::sync::OnceLock;
+
+struct Summary {
+    first: u64,
+    end: u64,
+    running_end: usize,
+    idle: bool,
+    safe: u64,
+    common: Common,
+}
+
+#[derive(Default)]
+struct Common {
+    cycle: Option<Cycle>,
+    mixed: bool,
+}
+
+impl Common {
+    fn add(&mut self, cycle: Cycle) {
+        self.mixed |= *self.cycle.get_or_insert(cycle) != cycle;
+    }
+}
+
+const EMPTY: LoadReq = LoadReq {
+    id: 0,
+    port: Port {
+        node: 0,
+        tier: 0,
+        width: 0,
+        seq: 0,
+    },
+    min_tier: 0,
+    demand: 0,
+};
+
+impl Summary {
+    fn gather(cells: &[Cell], offset: usize, loads: &mut [LoadReq]) -> Option<Self> {
+        let mut result = Self {
+            first: u64::MAX,
+            end: u64::MAX,
+            running_end: 0,
+            idle: false,
+            safe: u64::MAX,
+            common: Common::default(),
+        };
+        for (i, req) in loads.iter_mut().enumerate() {
+            let index = offset + i;
+            let cell = &cells[index];
+            let m = read_lock(cell);
+            let Some(r) = m.request_window(index)? else {
+                result.idle = true;
+                continue;
+            };
+            *req = r.load;
+            result.common.add(r.cycle);
+            if r.running {
+                result.running_end = index + 1;
+            }
+            result.first = result.first.min(r.first_ms);
+            result.end = result.end.min(r.boundary_ms);
+            result.safe = result.safe.min((u64::MAX - m.energy_used) / req.demand);
+        }
+        Some(result)
+    }
+}
+
+pub(super) struct Plan {
+    pub(super) radial: bool,
+    pub(super) flows: Allocation,
+    pub(super) window: Window,
+    pub(super) idle: Option<Vec<bool>>,
+}
+
+impl Plant {
+    pub(super) fn plan(&self, pool: &impl PageExecutor, size: usize) -> Option<Plan> {
+        let cells = &self.parallel.cells;
+        let mut loads = vec![EMPTY; cells.len()];
+        let pages: Vec<_> = (0..cells.len().div_ceil(size))
+            .map(|_| OnceLock::new())
+            .collect();
+        pool.for_each(&mut loads, size, |start, slice| {
+            let page = Summary::gather(cells, start, slice);
+            let _ = pages[start / size].set(page);
+        });
+        let mut running_end = 0;
+        let mut has_idle = false;
+        for p in &pages {
+            let page = p.get()?.as_ref()?;
+            running_end = running_end.max(page.running_end);
+            has_idle |= page.idle;
+        }
+        let idle = has_idle.then(|| {
+            let mask = loads.iter().map(|l| l.demand == 0).collect::<Vec<_>>();
+            loads.retain(|l| l.demand != 0);
+            for (i, req) in loads.iter_mut().enumerate() {
+                req.id = i;
+            }
+            mask
+        });
+        let (flows, granted, radial) = match self.grid.allocate_star(&loads, pool, size) {
+            Some(flows) => {
+                let q = loads.first().map_or(1, |req| req.demand);
+                let count = usize::try_from(flows.source_out[0] / q).ok()?;
+                (flows, count, false)
+            }
+            None => (self.grid.allocate_radial(&loads)?, loads.len(), true),
+        };
+        let mut limit = cells.len();
+        if granted < loads.len() {
+            // Only a fully granted prefix followed by source shortage is invariant
+            // under prioritising running batches. Branch contention needs a new solve.
+            if flows.loads[granted].wait != Wait::SourceShort {
+                return None;
+            }
+            limit = idle.as_ref().map_or(granted, |mask| {
+                mask.iter()
+                    .enumerate()
+                    .filter(|(_, x)| !**x)
+                    .nth(granted)
+                    .unwrap()
+                    .0
+            });
+            if running_end > limit {
+                return None;
+            }
+        }
+        let mut end = u64::MAX;
+        let mut first = u64::MAX;
+        let mut safe = u64::MAX;
+        let mut common = Common::default();
+        for (index, p) in pages.into_iter().take(limit.div_ceil(size)).enumerate() {
+            let start = index * size;
+            let page = if start.saturating_add(size).min(cells.len()) <= limit {
+                p.into_inner()??
+            } else {
+                // Only the page containing the power cut needs a partial reduction.
+                Summary::gather(cells, start, &mut vec![EMPTY; limit - start])?
+            };
+            end = end.min(page.end);
+            first = first.min(page.first);
+            safe = safe.min(page.safe);
+            common.mixed |= page.common.mixed;
+            if let Some(cycle) = page.common.cycle {
+                common.add(cycle);
+            }
+        }
+        if let Some(dt) = self.grid.next_event_ms(&flows) {
+            end = end.min(dt);
+        }
+        Some(Plan {
+            radial,
+            flows,
+            window: Window {
+                common: if common.mixed { None } else { common.cycle },
+                limit,
+                left: end,
+                safe,
+                first,
+            },
+            idle,
+        })
+    }
+}

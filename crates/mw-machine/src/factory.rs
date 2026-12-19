@@ -99,7 +99,6 @@ impl Factory {
         self.machines.set_gate(&mut self.plant, gate);
     }
 
-    /// Advance machines, grid and clients together to `target_ms`.
     /// Window model of the generator block at `pos`.
     pub fn generator_view(&self, pos: BlockPos) -> Option<GeneratorView> {
         self.power
@@ -112,9 +111,34 @@ impl Factory {
             .storage_view(self.plant.grid(), self.plant.flows(), pos)
     }
 
+    /// Advance machines, grid and clients together to `target_ms`.
     pub fn tick_to(&mut self, target_ms: u64) -> Result<(), &'static str> {
+        self.tick_segments(target_ms, Plant::advance_to)
+    }
+
+    /// Advance on the caller's pages, keeping the same sunlight boundaries as
+    /// [`Factory::tick_to`]. Unsupported loads use the ordinary event driver.
+    pub fn tick_parallel(
+        &mut self,
+        target_ms: u64,
+        pool: &impl mw_power::PageExecutor,
+        page_size: usize,
+    ) -> Result<(), &'static str> {
+        if page_size == 0 || target_ms < self.plant.now_ms() {
+            return Err("invalid target or page size");
+        }
+        self.tick_segments(target_ms, |plant, next| {
+            plant.advance_parallel(next, pool, page_size).map(|_| ())
+        })
+    }
+
+    fn tick_segments(
+        &mut self,
+        target_ms: u64,
+        advance: impl Fn(&mut Plant, u64) -> Result<(), &'static str>,
+    ) -> Result<(), &'static str> {
         if !self.power.has_sun() {
-            return self.plant.advance_to(target_ms);
+            return advance(&mut self.plant, target_ms);
         }
         // Sun-driven sources change output on whole seconds of game time, so the
         // result does not depend on how the caller slices the span.
@@ -122,8 +146,8 @@ impl Factory {
         while t < target_ms {
             let second = t / 1000 * 1000;
             self.power.apply_free(self.plant.grid_mut(), second);
-            let next = (second + 1000).min(target_ms);
-            self.plant.advance_to(next)?;
+            let next = second.saturating_add(1000).min(target_ms);
+            advance(&mut self.plant, next)?;
             t = next;
         }
         Ok(())

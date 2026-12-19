@@ -1,7 +1,16 @@
+//! 逐事件对照与可选的分页推进共用同一份设备和电网状态。
+mod collect;
+mod parallel;
+mod window;
+use parallel::Parallel;
+pub use parallel::ParallelStats;
+
 use crate::machine::Machine;
 use mw_power::{Allocation, Allocator, Grid, LoadReq, PowerClient, Wait};
 use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock, RwLockReadGuard, RwLockWriteGuard, Weak};
+
+type Powered = BTreeMap<usize, Vec<bool>>;
 
 /// Machines plus the grid that powers them, advanced on one integer clock.
 ///
@@ -18,6 +27,7 @@ pub struct Plant {
     now: u64,
     /// What the grid is doing right now, for windows that show flows.
     flows: Allocation,
+    parallel: Parallel,
 }
 
 fn read_lock<T>(lock: &RwLock<T>) -> RwLockReadGuard<'_, T> {
@@ -38,6 +48,7 @@ impl Plant {
             allocator,
             now: 0,
             flows: Allocation::default(),
+            parallel: Parallel::default(),
         }
     }
 
@@ -49,13 +60,16 @@ impl Plant {
     pub fn add_machine(&mut self, machine: Machine) -> usize {
         let id = self.next_id;
         self.next_id += 1;
-        self.machines.insert(id, Arc::new(RwLock::new(machine)));
+        let cell = Arc::new(RwLock::new(machine));
+        self.parallel.add(&cell, self.machines.len());
+        self.machines.insert(id, cell);
         id
     }
 
     /// Add an outside consumer, such as a pump. Clients are served after running
     /// batches and before new ones, in the order they were added.
     pub fn add_client(&mut self, client: Box<dyn PowerClient>) -> usize {
+        self.parallel.invalidate();
         self.clients.push(client);
         self.clients.len() - 1
     }
@@ -64,6 +78,7 @@ impl Plant {
     /// Faces made for it stop working at once: they give and take nothing.
     pub fn remove_machine(&mut self, id: usize) -> Option<Machine> {
         let arc = self.machines.remove(&id)?;
+        self.parallel.removed();
         Some(match Arc::try_unwrap(arc) {
             Ok(cell) => cell.into_inner().unwrap_or_else(|e| e.into_inner()),
             Err(arc) => read_lock(&arc).clone(),
@@ -75,6 +90,7 @@ impl Plant {
     }
 
     pub fn machine_mut(&mut self, index: usize) -> RwLockWriteGuard<'_, Machine> {
+        self.parallel.invalidate();
         write_lock(&self.machines[&index])
     }
 
@@ -82,7 +98,9 @@ impl Plant {
     /// is removed, then reports nothing. The plant must not be stepped while the
     /// caller holds a lock on the machine.
     pub fn machine_handle(&self, index: usize) -> Option<Weak<RwLock<Machine>>> {
-        self.machines.get(&index).map(Arc::downgrade)
+        let cell = self.machines.get(&index)?;
+        self.parallel.expose();
+        Some(Arc::downgrade(cell))
     }
 
     pub fn grid(&self) -> &Grid {
@@ -90,6 +108,7 @@ impl Plant {
     }
 
     pub fn grid_mut(&mut self) -> &mut Grid {
+        self.parallel.invalidate();
         &mut self.grid
     }
 
@@ -104,7 +123,7 @@ impl Plant {
     }
 
     /// Allocate power, then start the new batches that received it.
-    fn solve(&mut self) -> (Allocation, BTreeMap<usize, Vec<bool>>) {
+    fn solve(&mut self) -> Result<(Allocation, Powered), &'static str> {
         let mut loads: Vec<LoadReq> = Vec::new();
         let mut keys: Vec<(usize, bool)> = Vec::new();
         for (&id, cell) in &self.machines {
@@ -125,10 +144,15 @@ impl Plant {
             client_spans.push(start..loads.len());
         }
         let mut starts = Vec::new();
+        let mut sequence_limits = Vec::new();
         for (&id, cell) in &self.machines {
             let machine = read_lock(cell);
             if let (Ok(n), Some((mode, min_tier))) = (machine.startable(), machine.candidate()) {
                 starts.push(id);
+                let left = u64::MAX - machine.next_seq;
+                if n > left {
+                    sequence_limits.push((id, left));
+                }
                 for _ in 0..n {
                     loads.push(machine.load(loads.len(), mode, min_tier));
                     keys.push((id, true));
@@ -144,10 +168,6 @@ impl Plant {
         let mut cursor: BTreeMap<usize, usize> = BTreeMap::new();
         let mut waits: BTreeMap<usize, Wait> = BTreeMap::new();
         let mut granted_new: BTreeMap<usize, u64> = BTreeMap::new();
-        for (client, span) in self.clients.iter_mut().zip(client_spans) {
-            let granted: Vec<_> = alloc.loads[span].iter().map(|r| r.granted).collect();
-            client.step(self.now, &granted);
-        }
         for (result, &(id, is_new)) in alloc.loads.iter().zip(&keys) {
             if id == usize::MAX {
                 continue;
@@ -165,6 +185,15 @@ impl Plant {
                 *wait = result.wait;
             }
         }
+        for (id, left) in sequence_limits {
+            if granted_new.get(&id).is_some_and(|n| *n > left) {
+                return Err("machine sequence exhausted");
+            }
+        }
+        for (client, span) in self.clients.iter_mut().zip(client_spans) {
+            let granted: Vec<_> = alloc.loads[span].iter().map(|r| r.granted).collect();
+            client.step(self.now, &granted);
+        }
         for id in starts {
             let n = granted_new.get(&id).copied().unwrap_or(0);
             write_lock(&self.machines[&id]).start(n);
@@ -176,7 +205,7 @@ impl Plant {
         for (id, machine) in &self.machines {
             write_lock(machine).last_wait = waits.get(id).copied().unwrap_or(Wait::None);
         }
-        (alloc, powered)
+        Ok((alloc, powered))
     }
 
     /// Run to `target_ms`. Same inputs give the same state however the span is cut.
@@ -184,8 +213,9 @@ impl Plant {
         if target_ms < self.now {
             return Err("cannot move game time backwards");
         }
+        self.parallel.invalidate();
         loop {
-            let (alloc, powered) = self.solve();
+            let (alloc, powered) = self.solve()?;
             self.flows = alloc.clone();
             if self.now == target_ms {
                 return Ok(());
@@ -194,15 +224,19 @@ impl Plant {
             if let Some(e) = self.grid.next_event_ms(&alloc) {
                 dt = dt.min(e);
             }
+            let mut safe_ms = u64::MAX;
             for (id, machine) in &self.machines {
-                if let Some(e) = read_lock(machine).next_event_ms(&powered[id]) {
-                    dt = dt.min(e);
-                }
+                let (next, safe) = read_lock(machine).event_limits(&powered[id]);
+                dt = dt.min(next);
+                safe_ms = safe_ms.min(safe);
             }
             for client in &self.clients {
                 if let Some(e) = client.next_event_ms(self.now) {
                     dt = dt.min(e.saturating_sub(self.now).max(1));
                 }
+            }
+            if dt > safe_ms {
+                return Err("machine energy counter exhausted");
             }
             self.grid.advance(&alloc, dt);
             for (id, machine) in &self.machines {

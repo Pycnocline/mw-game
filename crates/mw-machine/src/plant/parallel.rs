@@ -1,0 +1,175 @@
+//! One electrical decision for the whole grid, independent machine pages thereafter.
+use super::{write_lock, Machine, Plant};
+use mw_power::{PageExecutor, Wait};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, RwLock};
+
+/// Per-call counters. No timings or scheduler state enter the simulation.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ParallelStats {
+    /// Accepted equal-power star allocations.
+    pub star_solves: u64,
+    /// Full-supply decisions for one or more radial networks.
+    pub radial_solves: u64,
+    /// Delegations to the original event driver.
+    pub fallback_solves: u64,
+    /// Time beyond the first potential batch completion in certified intervals.
+    pub skipped_ms: u64,
+}
+
+pub(super) type Cell = Arc<RwLock<Machine>>;
+
+#[derive(Default)]
+pub(super) struct Parallel {
+    // Ascending stable IDs. Cleared on removal, reconstructed once, never serialized.
+    pub(super) cells: Vec<Cell>,
+    window: Option<Window>,
+    exposed: AtomicBool,
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct Window {
+    pub(super) common: Option<super::window::Cycle>,
+    pub(super) limit: usize,
+    pub(super) left: u64,
+    pub(super) first: u64,
+    pub(super) safe: u64,
+}
+
+impl Parallel {
+    pub(super) fn add(&mut self, cell: &Cell, old_len: usize) {
+        self.invalidate();
+        if self.cells.len() == old_len {
+            self.cells.push(Arc::clone(cell));
+        }
+    }
+
+    pub(super) fn removed(&mut self) {
+        self.cells.clear();
+        self.invalidate();
+    }
+
+    // A face can outlive the call and mutate its inventory at any time.
+    pub(super) fn expose(&self) {
+        self.exposed.store(true, Ordering::Relaxed);
+    }
+
+    pub(super) fn invalidate(&mut self) {
+        self.window = None;
+    }
+}
+
+impl Plant {
+    fn private_machines(&mut self) -> bool {
+        if !*self.parallel.exposed.get_mut() {
+            return true;
+        }
+        // Drop our extra references. get_mut proves there are no outstanding
+        // strong OR weak handles, even if a face is concurrently being dropped.
+        self.parallel.removed();
+        if self
+            .machines
+            .values_mut()
+            .any(|arc| Arc::get_mut(arc).is_none())
+        {
+            return false;
+        }
+        *self.parallel.exposed.get_mut() = false;
+        true
+    }
+
+    /// Advance a shared grid with the caller's worker budget. Unsupported consumers,
+    /// topology or priority changes run through the unmodified event driver.
+    pub fn advance_parallel(
+        &mut self,
+        target_ms: u64,
+        pool: &impl PageExecutor,
+        page_size: usize,
+    ) -> Result<ParallelStats, &'static str> {
+        if target_ms < self.now || page_size == 0 {
+            return Err("invalid target or page size");
+        }
+        let mut stats = ParallelStats::default();
+        if !self.clients.is_empty()
+            || !self.allocator.supports_flow_windows()
+            || !self.private_machines()
+        {
+            self.advance_to(target_ms)?;
+            stats.fallback_solves += 1;
+            return Ok(stats);
+        }
+        if self.parallel.cells.len() != self.machines.len() {
+            self.parallel.cells = self.machines.values().cloned().collect();
+        }
+        loop {
+            let (mut window, plan) = match self.parallel.window.take() {
+                Some(w) => (w, None),
+                None => {
+                    let Some(plan) = self.plan(pool, page_size) else {
+                        self.advance_to(target_ms)?;
+                        stats.fallback_solves += 1;
+                        return Ok(stats);
+                    };
+                    if plan.radial {
+                        stats.radial_solves += 1;
+                    } else {
+                        stats.star_solves += 1;
+                    }
+                    (plan.window, Some(plan))
+                }
+            };
+            if window.left == 0 {
+                return Err("machine sequence exhausted");
+            }
+            let dt = (target_ms - self.now).min(window.left);
+            if dt > window.safe {
+                return Err("machine energy counter exhausted");
+            }
+            let boundary = dt == window.left;
+            let shared = window.common.as_mut().map(|c| c.step(dt, boundary));
+            let len = if plan.is_some() {
+                self.parallel.cells.len()
+            } else {
+                window.limit
+            };
+            pool.for_each(
+                &mut self.parallel.cells[..len],
+                page_size,
+                |start, cells| {
+                    for (i, cell) in cells.iter().enumerate() {
+                        let index = start + i;
+                        let mut machine = write_lock(cell);
+                        if let Some(p) = &plan {
+                            if p.idle.as_ref().is_some_and(|mask| mask[index]) {
+                                machine.last_wait = Wait::None;
+                                continue;
+                            }
+                            if index >= window.limit {
+                                machine.last_wait = Wait::SourceShort;
+                                continue;
+                            }
+                            machine.last_wait = Wait::None;
+                            if machine.batches.is_empty() {
+                                machine.start(1);
+                            }
+                        }
+                        machine.advance_window(dt, boundary, shared);
+                    }
+                },
+            );
+            if let Some(p) = plan {
+                self.flows = p.flows;
+            }
+            self.grid.advance(&self.flows, dt);
+            self.now += dt;
+            stats.skipped_ms += dt.saturating_sub(window.first);
+            if !boundary {
+                window.left -= dt;
+                window.safe -= dt;
+                window.first = window.first.saturating_sub(dt);
+                self.parallel.window = Some(window);
+                return Ok(stats);
+            }
+        }
+    }
+}

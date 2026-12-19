@@ -51,6 +51,13 @@ pub struct Allocation {
 
 pub trait Allocator: Send + Sync {
     fn allocate(&self, input: &AllocInput) -> Allocation;
+
+    /// Allow priority-preserving star and radial allocations and reuse across
+    /// unchanged intervals. Only opt in if both are equivalent to this strategy
+    /// and calls to `allocate` have no side effects.
+    fn supports_flow_windows(&self) -> bool {
+        false
+    }
 }
 
 /// Loads in order, each by shortest path, whole batch or nothing.
@@ -80,6 +87,10 @@ impl Allocator for GreedyAllocator {
 impl Allocator for FlowAllocator {
     fn allocate(&self, input: &AllocInput) -> Allocation {
         allocate(input, Method::Flow)
+    }
+
+    fn supports_flow_windows(&self) -> bool {
+        true
     }
 }
 

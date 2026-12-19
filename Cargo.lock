@@ -295,6 +295,7 @@ dependencies = [
  "mw-bench",
  "mw-content",
  "mw-fluidfield",
+ "mw-machine",
  "mw-mod-automation",
  "mw-mod-chronicle",
  "mw-mod-claims",

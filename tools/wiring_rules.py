@@ -88,7 +88,7 @@ WIRING = {
         "mw-worldgen",
     }),
     "mw-headless": ("apps/mw-headless", {
-        "mw-bench", "mw-content", "mw-fluidfield", "mw-mod-automation",
+        "mw-bench", "mw-content", "mw-fluidfield", "mw-machine", "mw-mod-automation",
         "mw-mod-chronicle", "mw-mod-claims", "mw-mod-combat", "mw-mod-culture",
         "mw-mod-diet", "mw-mod-drops", "mw-mod-economy", "mw-mod-endgame",
         "mw-mod-farm", "mw-mod-fluidfield", "mw-mod-gates", "mw-mod-gear",

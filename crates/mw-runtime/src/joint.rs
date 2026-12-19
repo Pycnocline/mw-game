@@ -6,7 +6,9 @@ use std::sync::Arc;
 
 pub(crate) type Guard = fn(&World, &crate::RawCmd) -> Result<(), String>;
 
-type Commit = dyn Fn(&mut dyn Any, &mut dyn Any, u64) -> (bool, bool) + Send + Sync;
+type Commit = dyn Fn(&mut dyn Any, &mut dyn Any, u64, Option<&rayon::ThreadPool>) -> (bool, bool)
+    + Send
+    + Sync;
 
 #[derive(Clone)]
 pub(crate) struct Joint {
@@ -23,13 +25,28 @@ impl ModuleSet {
         other: &'static str,
         commit: fn(&mut A, &mut B, u64) -> (bool, bool),
     ) {
+        self.coordinate_with_pool(primary, other, move |a, b, now, _| commit(a, b, now));
+    }
+
+    /// 与 [`ModuleSet::coordinate`] 使用相同的提交规则。正常推进和步间命令都可
+    /// 在回调期间借用世界线程池。单线程世界传入 `None`，由回调直接串行执行。
+    pub fn coordinate_with_pool<A: System, B: System>(
+        &mut self,
+        primary: &'static str,
+        other: &'static str,
+        commit: impl Fn(&mut A, &mut B, u64, Option<&rayon::ThreadPool>) -> (bool, bool)
+            + Send
+            + Sync
+            + 'static,
+    ) {
         self.joints.push(Joint {
             sides: [(primary, TypeId::of::<A>()), (other, TypeId::of::<B>())],
-            commit: Arc::new(move |a, b, now| {
+            commit: Arc::new(move |a, b, now, pool| {
                 commit(
                     a.downcast_mut().expect("已校验主系统类型"),
                     b.downcast_mut().expect("已校验对端类型"),
                     now,
+                    pool,
                 )
             }),
         });
@@ -66,7 +83,12 @@ pub(crate) fn run(world: &mut World, now: u64) {
             }
         }
         let (Some(a), Some(b)) = (a, b) else { continue };
-        let (first, second) = (joint.commit)(a.system.system_mut(), b.system.system_mut(), now);
+        let (first, second) = (joint.commit)(
+            a.system.system_mut(),
+            b.system.system_mut(),
+            now,
+            world.pool.as_deref(),
+        );
         a.dirty |= first;
         if second {
             if b.due == Some(now) {
@@ -117,7 +139,12 @@ pub(crate) fn between_ticks(
     };
     let mut left = candidate(a)?;
     let mut right = candidate(b)?;
-    let (change_a, change_b) = (joint.commit)(left.system_mut(), right.system_mut(), now);
+    let (change_a, change_b) = (joint.commit)(
+        left.system_mut(),
+        right.system_mut(),
+        now,
+        world.pool.as_deref(),
+    );
     let (target, other, changed) = if cmd.target == a.name {
         (&mut left, b.name, change_b)
     } else {

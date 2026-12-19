@@ -43,5 +43,10 @@ mw-bench.workspace = true
 mw-worldgen.workspace = true
 mw-survey.workspace = true
 mw-fluidfield.workspace = true
+mw-machine.workspace = true
 mw-power.workspace = true
 rayon = "1"
+
+[[example]]
+name = "shared_grid"
+test = true

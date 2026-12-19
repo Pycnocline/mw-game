@@ -55,6 +55,7 @@ cargo test --locked --manifest-path client/Cargo.toml -p mw-play --test wiring_r
 cargo run --release --locked -p mw-headless -- --bench module/
 cargo run --release --locked -p mw-headless -- --bench industry
 cargo run --release --locked -p mw-headless -- --bench scale
+cargo run --release --locked -p mw-headless --example shared_grid
 bash network/check.sh
 ```
 
@@ -64,3 +65,5 @@ bash network/check.sh
 - `--bench scale` 固定种子、负载与拆接时间，在单网和多网下同时推进发电、重布线与区块生成。每 250 游戏毫秒核对逐台电量和区块，按每档单线程耗时计算倍数。标准输出是摘要，标准错误是计时、积压与进程内存峰值。地形和布线可以重叠，耗时不能相加。此场景衡量并发探索负载，不能推算纯工业吞吐或桌面帧率。
 
 - `--bench industry` 测量 32 条相互独立的真实产线。每个工作线程在本地建局，统一起跑。只统计结算，按最慢工作线程的累计时间计算倍率。每线 50 批，核对 100 件投入、50 件产出、100 万毫单位耗能和 20 万毫单位余量。不能用于推断单网、多玩家或渲染帧率。
+
+- `--example shared_grid` 在一张星形电网上放十万台单槽机器，分别以满供、限供测首次开工与已开工的结算。1、2、4、8 线程运行同一算法，每次都核对逐事件对照和手算值。机器页和配电共用宿主预算。详见[实测数据与适用条件](../reports/shared-grid-935.md)。

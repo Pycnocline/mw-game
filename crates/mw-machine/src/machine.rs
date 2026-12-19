@@ -168,6 +168,9 @@ impl Machine {
         let Some(mut order) = self.order.take() else {
             return;
         };
+        if self.slots == 1 && n == 1 && self.batches.capacity() == 0 {
+            self.batches.reserve_exact(1);
+        }
         for _ in 0..n {
             for &(item, k) in &order.recipe.inputs {
                 self.input.extract(item, k);
@@ -214,12 +217,23 @@ impl Machine {
         }
     }
 
-    /// Time until the next running batch completes, given which ones have power.
-    pub(crate) fn next_event_ms(&self, powered: &[bool]) -> Option<u64> {
-        let running = self.batches.iter().zip(powered).filter(|(_, p)| **p);
-        running
-            .map(|(b, _)| b.mode.duration_ms - b.progress_ms)
-            .min()
+    /// Next completion and energy-counter headroom of all powered slots together.
+    pub(crate) fn event_limits(&self, powered: &[bool]) -> (u64, u64) {
+        let mut next = u64::MAX;
+        let mut power = 0_u64;
+        for (batch, &on) in self.batches.iter().zip(powered) {
+            if on {
+                next = next.min(batch.mode.duration_ms - batch.progress_ms);
+                let Some(total) = power.checked_add(batch.mode.power) else {
+                    return (next, 0);
+                };
+                power = total;
+            }
+        }
+        let safe = (u64::MAX - self.energy_used)
+            .checked_div(power)
+            .unwrap_or(u64::MAX);
+        (next, safe)
     }
 
     /// Batches without power keep their progress, materials and reservations.
