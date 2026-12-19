@@ -23,7 +23,7 @@ pub fn draw(
             "workbench" => crate::i18n::tr("ui.recipe.station.workbench"),
             other => other.to_string(),
         },
-        |id| reg.get(id).name.clone(),
+        |id| crate::i18n::item_def_name(reg.get(id)),
     );
     out.text(x, y, station, TEXT_SIZE, ACCENT, Align::Left);
     let (label, color) = if avail.craftable {

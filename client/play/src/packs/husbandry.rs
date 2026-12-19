@@ -165,7 +165,7 @@ impl GameplayPack for HusbandryPack {
             return InteractionOutcome::Consumed;
         }
         if try_breed(&self.defs, entry, ctx.now_ms) {
-            ctx.notice("畜栏开始繁殖");
+            ctx.notice(crate::i18n::tr("play.husbandry.breed_started"));
             return InteractionOutcome::Consumed;
         }
         if !entry.produced.is_empty() {

@@ -101,22 +101,30 @@ pub(crate) fn harvest_cell(
 
 pub(crate) fn format_look(cell: &PlotCell, block_id: &str) -> Vec<LookLine> {
     let is_crop = crop_stage_of(block_id).is_some();
-    let mut lines = vec![LookLine::brief(format!(
-        "土壤养分 {}/100",
-        cell.soil.nutrient
+    let nutrient_s = cell.soil.nutrient.to_string();
+    let mut lines = vec![LookLine::brief(crate::i18n::tr_args(
+        "play.farm.nutrient",
+        &[("value", &nutrient_s)],
     ))];
     if let Some(plot) = &cell.plot {
         let status = match plot.state() {
-            PlotState::Mature => "小麦：已成熟（右键收割）".to_owned(),
-            PlotState::Growing { stage, .. } => format!("小麦：生长阶段 {stage}/4"),
-            PlotState::Blocked(CropBlock::Dry) => "小麦：缺水，请在 4 格内引水".to_owned(),
-            PlotState::Blocked(CropBlock::Climate(_)) => "小麦：气候不适".to_owned(),
-            PlotState::Blocked(CropBlock::Nutrient { .. }) => "小麦：土壤养分不足".to_owned(),
-            PlotState::Blocked(CropBlock::Substrate(s)) => format!("小麦：缺少基质 {s}"),
+            PlotState::Mature => crate::i18n::tr("play.farm.wheat_mature"),
+            PlotState::Growing { stage, .. } => {
+                let stage_s = stage.to_string();
+                crate::i18n::tr_args("play.farm.wheat_stage", &[("stage", &stage_s)])
+            }
+            PlotState::Blocked(CropBlock::Dry) => crate::i18n::tr("play.farm.wheat_dry"),
+            PlotState::Blocked(CropBlock::Climate(_)) => crate::i18n::tr("play.farm.wheat_climate"),
+            PlotState::Blocked(CropBlock::Nutrient { .. }) => {
+                crate::i18n::tr("play.farm.wheat_nutrient")
+            }
+            PlotState::Blocked(CropBlock::Substrate(s)) => {
+                crate::i18n::tr_args("play.farm.wheat_substrate", &[("name", &s)])
+            }
         };
         lines.insert(0, LookLine::brief(status));
     } else if !is_crop && block_id == FARMLAND_BLOCK {
-        lines.push(LookLine::detail("可种植小麦种子".to_owned()));
+        lines.push(LookLine::detail(crate::i18n::tr("play.farm.plant_hint")));
     }
     lines
 }

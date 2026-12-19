@@ -142,17 +142,21 @@ impl GameplayPack for CombatPack {
         }
         match self.mobs.get(&actor_id) {
             Some(mob) => {
-                let title = if mob.elite.is_some() {
-                    "精英漫游敌怪"
+                let title = crate::i18n::tr(if mob.elite.is_some() {
+                    "play.combat.elite_wanderer"
                 } else {
-                    "漫游敌怪"
-                };
+                    "play.combat.wanderer"
+                });
+                let (hp_s, max_s) = (mob.fighter.hp.to_string(), mob.fighter.max_hp.to_string());
                 vec![
                     LookLine::brief(title),
-                    LookLine::brief(format!("生命 {}/{}", mob.fighter.hp, mob.fighter.max_hp)),
+                    LookLine::brief(crate::i18n::tr_args(
+                        "play.combat.hp",
+                        &[("hp", &hp_s), ("max", &max_s)],
+                    )),
                 ]
             }
-            None => vec![LookLine::brief("漫游敌怪")],
+            None => vec![LookLine::brief(crate::i18n::tr("play.combat.wanderer"))],
         }
     }
 }

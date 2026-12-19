@@ -101,7 +101,7 @@ WIRING = {
         "rayon", "serde_json",
     }),
     "mw-play": ("client/play", {
-        "glam", "mw-combat", "mw-content", "mw-crops", "mw-diet", "mw-fluidfield",
+        "glam", "mw-combat", "mw-content", "mw-core", "mw-crops", "mw-diet", "mw-fluidfield",
         "mw-genome", "mw-husbandry", "mw-items", "mw-logistics", "mw-machine",
         "mw-mod-diet", "mw-mod-drops", "mw-mod-fluidfield", "mw-mod-logistics",
         "mw-mod-machine", "mw-mod-power", "mw-mod-structure", "mw-mod-vault",

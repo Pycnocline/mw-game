@@ -63,12 +63,13 @@ pub(crate) fn arrow_use(
     let Some(hit) = out.target else { return };
     let cell = BlockPos::new(hit.cell.x, hit.cell.y, hit.cell.z);
     let notice = if input.movement.sneak {
-        game.clear_arrow(cell).then_some("流向已清除")
+        game.clear_arrow(cell)
+            .then(|| crate::i18n::tr("play.arrow.cleared"))
     } else {
         let look = game.player().look.direction();
         facing_neighbour(game, cell, look)
             .is_some_and(|n| game.set_arrow(cell, n))
-            .then_some("流向已设置")
+            .then(|| crate::i18n::tr("play.arrow.set"))
     };
-    out.notices.extend(notice.map(String::from));
+    out.notices.extend(notice);
 }

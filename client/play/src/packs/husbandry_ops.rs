@@ -122,24 +122,36 @@ pub(crate) fn format_look_block(
     block_id: &str,
 ) -> Vec<LookLine> {
     if block_id == PEN_FENCE_BLOCK {
-        return vec![LookLine::detail("畜栏围栏")];
+        return vec![LookLine::detail(crate::i18n::tr("play.husbandry.fence"))];
     }
     if block_id != TROUGH_BLOCK {
         return Vec::new();
     }
     let Some(entry) = pens.get(&pos) else {
-        return vec![LookLine::brief("空饲槽（手持饲料右键投喂）")];
+        return vec![LookLine::brief(crate::i18n::tr(
+            "play.husbandry.empty_trough",
+        ))];
     };
     let fodder = entry.trough.0.get(FODDER_ITEM).copied().unwrap_or(0);
     let prod: u32 = entry.produced.values().sum();
+    let (used_s, cap_s) = (
+        entry.pen.occupied().to_string(),
+        entry.pen.capacity().to_string(),
+    );
+    let (fodder_s, prod_s) = (fodder.to_string(), prod.to_string());
     vec![
-        LookLine::brief(format!(
-            "畜栏 {}/{}",
-            entry.pen.occupied(),
-            entry.pen.capacity()
+        LookLine::brief(crate::i18n::tr_args(
+            "play.husbandry.pen",
+            &[("used", &used_s), ("cap", &cap_s)],
         )),
-        LookLine::brief(format!("饲料储量 {fodder}")),
-        LookLine::detail(format!("累计产出 {prod} 件")),
+        LookLine::brief(crate::i18n::tr_args(
+            "play.husbandry.fodder",
+            &[("count", &fodder_s)],
+        )),
+        LookLine::detail(crate::i18n::tr_args(
+            "play.husbandry.produced",
+            &[("count", &prod_s)],
+        )),
     ]
 }
 
@@ -153,11 +165,21 @@ pub(crate) fn format_look_actor(
     };
     match pens.values().find(|p| p.actors.contains(&actor_id)) {
         Some(entry) => {
-            let fodder = entry.trough.0.get(FODDER_ITEM).copied().unwrap_or(0);
-            vec![LookLine::brief(format!(
-                "{label} · 已入栏（饲料 {fodder}）"
+            let fodder = entry
+                .trough
+                .0
+                .get(FODDER_ITEM)
+                .copied()
+                .unwrap_or(0)
+                .to_string();
+            vec![LookLine::brief(crate::i18n::tr_args(
+                "play.husbandry.in_pen",
+                &[("label", &label), ("fodder", &fodder)],
             ))]
         }
-        None => vec![LookLine::brief(format!("{label} · 自由放养"))],
+        None => vec![LookLine::brief(crate::i18n::tr_args(
+            "play.husbandry.free",
+            &[("label", &label)],
+        ))],
     }
 }

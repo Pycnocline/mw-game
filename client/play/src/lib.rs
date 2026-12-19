@@ -49,6 +49,7 @@ mod game_budget;
 mod game_interact;
 mod game_step;
 mod hunger;
+pub mod i18n;
 #[cfg(feature = "factory")]
 mod industry;
 #[cfg(feature = "factory")]

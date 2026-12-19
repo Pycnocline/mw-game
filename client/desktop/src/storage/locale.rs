@@ -42,20 +42,23 @@ pub fn load_localizer(locale_name: &str, pack_dirs: &[&Path]) -> Localizer {
 }
 
 /// Loads built-in and active pack `lang/*.txt` catalogs and installs them into
-/// both `mw_ui::i18n` and `mw_chat::i18n`.
+/// `mw_ui::i18n`, `mw_chat::i18n`, and `mw_play::i18n`.
 pub fn apply_locale(locale_name: &str) {
     let dirs: Vec<PathBuf> = crate::voxel_pack::pack_dir().into_iter().collect();
     let refs: Vec<&Path> = dirs.iter().map(PathBuf::as_path).collect();
     let loc = load_localizer(locale_name, &refs);
     mw_ui::i18n::install(loc.clone());
-    mw_chat::i18n::install(loc);
+    mw_chat::i18n::install(loc.clone());
+    mw_play::i18n::install(loc);
 }
 
-/// Switches the active locale on both `mw_ui::i18n` and `mw_chat::i18n`
-/// without re-reading disk, keeping already-loaded pack overlays intact.
+/// Switches the active locale on `mw_ui::i18n`, `mw_chat::i18n`, and
+/// `mw_play::i18n` without re-reading disk, keeping already-loaded pack
+/// overlays intact.
 pub fn sync_locale(locale_name: &str) {
     mw_ui::i18n::sync_locale(locale_name);
     let _ = mw_chat::i18n::set_locale(locale_name);
+    let _ = mw_play::i18n::set_locale(locale_name);
 }
 
 #[cfg(test)]

@@ -32,7 +32,7 @@ fn category_text(c: Category) -> String {
 /// 一个物品的提示行：第一行名字；高级提示开着时再有 id、类别、堆叠上限。
 pub fn item_lines(reg: &ItemRegistry, item: ItemId) -> Vec<String> {
     let def = reg.get(item);
-    let mut lines = vec![def.name.clone()];
+    let mut lines = vec![crate::i18n::item_def_name(def)];
     if advanced() {
         lines.push(format!("base:{}", def.key));
         let cat = category_text(def.category);

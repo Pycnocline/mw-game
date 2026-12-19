@@ -252,3 +252,22 @@ fn settings_page_keyboard_confirm_language_syncs_locale() {
         assert_eq!(mw_ui::i18n::locale().as_str(), "en_us");
     });
 }
+
+#[test]
+fn item_display_names_follow_locale_and_fallback_to_default() {
+    let w = world();
+    let log_id = w.items.id("log").unwrap();
+    let log_def = w.items.get(log_id);
+    with_override(localizer_for("zh_cn"), || {
+        assert_eq!(mw_ui::i18n::item_def_name(log_def), "原木");
+        assert_eq!(mw_ui::i18n::item_name("mod:custom", "默认名"), "默认名");
+    });
+    with_override(localizer_for("en_us"), || {
+        assert_eq!(mw_ui::i18n::item_def_name(log_def), "Log");
+        assert_eq!(mw_ui::tips::item_lines(&w.items, log_id)[0], "Log");
+        assert_eq!(
+            mw_ui::i18n::item_name("mod:custom", "Custom Fallback"),
+            "Custom Fallback"
+        );
+    });
+}

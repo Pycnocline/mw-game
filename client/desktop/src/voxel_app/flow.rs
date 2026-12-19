@@ -169,7 +169,10 @@ impl Play {
         let text = if self.overlay.may_cheat(creative) {
             self.vui.ui.toggle_mode().map_or_else(
                 |e| e,
-                |mode| mw_ui::i18n::tr_args("desk.flow.mode_named", &[("mode", mode.label())]),
+                |m| {
+                    let name = mw_ui::i18n::tr(m.label_key());
+                    mw_ui::i18n::tr_args("desk.flow.mode_named", &[("mode", &name)])
+                },
             )
         } else {
             mw_ui::i18n::tr("desk.flow.survival_needs_cheats")

@@ -232,17 +232,17 @@ fn rack_use(
     let held = s.inv.held();
     match vault.use_rack(pos, held, s.items) {
         RackUse::Nothing => None,
-        RackUse::Full => Some("盘架已满".to_string()),
+        RackUse::Full => Some(crate::i18n::tr("play.vault.rack_full")),
         RackUse::Inserted => {
             if s.mode == crate::survival::Mode::Survival {
                 s.inv.inv.take_from(s.inv.selected, 1);
             }
-            Some("盘已插入".to_string())
+            Some(crate::i18n::tr("play.vault.disk_inserted"))
         }
         RackUse::Ejected(stack) => {
             let left = s.give_all([stack]);
             vault.park_disks(s.items, left);
-            Some("取出一张盘".to_string())
+            Some(crate::i18n::tr("play.vault.disk_ejected"))
         }
     }
 }

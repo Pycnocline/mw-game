@@ -60,6 +60,26 @@ mod tests {
             self.assertTrue(any("ui.b" in e for e in errs))
             self.assertTrue(any("ui.c" in e for e in errs))
 
+    def test_items_coverage_and_player_visible_files(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            lang = root / check_i18n.PACK_DIR
+            lang.mkdir(parents=True)
+            (lang / "zh_cn.txt").write_text("item.log = 原木\n", encoding="utf-8")
+            (lang / "en_us.txt").write_text("item.log = Log\n", encoding="utf-8")
+            items = root / check_i18n.ITEMS_JSON
+            items.parent.mkdir(parents=True)
+            items.write_text('{"items":[{"key":"log"},{"key":"stone"}]}', encoding="utf-8")
+            errs = check_i18n.check_items_coverage(root)
+            self.assertEqual(len(errs), 2)
+            self.assertTrue(all("item.stone" in e for e in errs))
+
+            sample = root / "sample.rs"
+            sample.write_text('fn notice() -> &\'static str { "中文提示" }\n', encoding="utf-8")
+            file_errs = check_i18n.check_sources(root, (), ("sample.rs",))
+            self.assertEqual(len(file_errs), 1)
+            self.assertIn("中文提示", file_errs[0])
+
 
 if __name__ == "__main__":
     unittest.main()

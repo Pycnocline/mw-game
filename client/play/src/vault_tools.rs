@@ -20,16 +20,26 @@ const CRYSTALS: [&str; 3] = [
 
 fn verdict_text(v: &Verdict) -> String {
     match v {
-        Verdict::Online { path } => format!("在线，经过 {} 段线缆或控制核", path.len()),
-        Verdict::LineFull { cell } => format!(
-            "离线：线缆 ({}, {}, {}) 的通道已占满",
-            cell[0], cell[1], cell[2]
-        ),
-        Verdict::NoChannel => "离线：控制核的通道总额用完".into(),
-        Verdict::NeedsController => "离线：小网设备超过 6 台，需要控制核".into(),
-        Verdict::Unreachable => "离线：没有挨着任何线缆或控制核".into(),
-        Verdict::Conflict => "离线：网络里有两个互不相连的控制核结构".into(),
-        Verdict::TooManyCores => "离线：控制核超过 4 块".into(),
+        Verdict::Online { path } => {
+            let count = path.len().to_string();
+            crate::i18n::tr_args("play.vault.probe.online", &[("count", &count)])
+        }
+        Verdict::LineFull { cell } => {
+            let (x, y, z) = (
+                cell[0].to_string(),
+                cell[1].to_string(),
+                cell[2].to_string(),
+            );
+            crate::i18n::tr_args(
+                "play.vault.probe.line_full",
+                &[("x", &x), ("y", &y), ("z", &z)],
+            )
+        }
+        Verdict::NoChannel => crate::i18n::tr("play.vault.probe.no_channel"),
+        Verdict::NeedsController => crate::i18n::tr("play.vault.probe.needs_ctrl"),
+        Verdict::Unreachable => crate::i18n::tr("play.vault.probe.unreachable"),
+        Verdict::Conflict => crate::i18n::tr("play.vault.probe.conflict"),
+        Verdict::TooManyCores => crate::i18n::tr("play.vault.probe.too_many_cores"),
     }
 }
 
@@ -58,11 +68,14 @@ impl Frame<'_> {
 
     fn probe(vault: &crate::VaultNet, at: BlockPos) -> String {
         let Some(role) = vault.site().role_at(at) else {
-            return "这里不是库网的线缆、控制核或设备".into();
+            return crate::i18n::tr("play.vault.probe.not_vault");
         };
         match vault.verdict(at) {
             Some(v) => verdict_text(&v),
-            None => format!("{role:?}：线缆或控制核，本身不占通道"),
+            None => {
+                let role_s = format!("{role:?}");
+                crate::i18n::tr_args("play.vault.probe.no_channel_role", &[("role", &role_s)])
+            }
         }
     }
 
@@ -76,7 +89,7 @@ impl Frame<'_> {
         let item = self.bindings.item_of(id)?;
         let stack = mw_items::ItemStack::new(item, 1);
         if s.mode == Mode::Survival && !s.inv.can_take(s.items, stack) {
-            return Some("背包已满".into());
+            return Some(crate::i18n::tr("play.inv.full"));
         }
         self.streamer
             .world_mut()
@@ -85,7 +98,7 @@ impl Frame<'_> {
         if s.mode == Mode::Survival {
             s.inv.give(s.items, stack);
         }
-        Some("已拆下".into())
+        Some(crate::i18n::tr("play.vault.wrench.removed"))
     }
 
     fn cut(&mut self, at: BlockPos) -> Option<String> {
@@ -96,7 +109,7 @@ impl Frame<'_> {
             .world_mut()
             .set_block_with(at, next, self.registry);
         self.streamer.mark_interactive(at);
-        Some("已切割".into())
+        Some(crate::i18n::tr("play.vault.cutter.done"))
     }
 
     /// 在玩家周围找最近的共鸣矿，只看已加载的区块。
@@ -127,14 +140,22 @@ impl Frame<'_> {
             }
         }
         match best {
-            Some((d, o)) => format!(
-                "最近的共鸣矿：x{:+} y{:+} z{:+}，约 {} 格",
-                o[0],
-                o[1],
-                o[2],
-                f64::from(d).sqrt().round()
-            ),
-            None => format!("半径 {COMPASS_RADIUS} 格内没有共鸣矿（只查已加载的区域）"),
+            Some((d, o)) => {
+                let (dx, dy, dz) = (
+                    format!("{:+}", o[0]),
+                    format!("{:+}", o[1]),
+                    format!("{:+}", o[2]),
+                );
+                let dist = f64::from(d).sqrt().round().to_string();
+                crate::i18n::tr_args(
+                    "play.vault.compass.found",
+                    &[("dx", &dx), ("dy", &dy), ("dz", &dz), ("dist", &dist)],
+                )
+            }
+            None => {
+                let radius = COMPASS_RADIUS.to_string();
+                crate::i18n::tr_args("play.vault.compass.none", &[("radius", &radius)])
+            }
         }
     }
 }

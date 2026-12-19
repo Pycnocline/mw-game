@@ -1651,6 +1651,7 @@ dependencies = [
  "glam",
  "mw-combat",
  "mw-content",
+ "mw-core",
  "mw-crops",
  "mw-diet",
  "mw-fluidfield",

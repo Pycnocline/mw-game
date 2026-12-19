@@ -200,7 +200,7 @@ impl RecipeScreen {
             out.text(
                 x,
                 self.rect.y + 62.0,
-                &reg.get(item).name,
+                crate::i18n::item_def_name(reg.get(item)),
                 TITLE_SIZE,
                 TEXT,
                 Align::Left,
@@ -216,7 +216,7 @@ impl RecipeScreen {
         out.text(
             x,
             self.rect.y + 62.0,
-            &reg.get(item).name,
+            crate::i18n::item_def_name(reg.get(item)),
             TITLE_SIZE,
             TEXT,
             Align::Left,

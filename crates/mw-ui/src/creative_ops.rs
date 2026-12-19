@@ -120,7 +120,7 @@ impl CreativeScreen {
             let hover = cell.contains(px, py);
             slot(out, reg, cell, Some(ItemStack::new(item, 1)), hover, false);
             if hover {
-                hint = Some(reg.get(item).name.clone());
+                hint = Some(crate::i18n::item_def_name(reg.get(item)));
             }
         }
         for (i, cell) in self.hotbar(r).into_iter().enumerate() {
@@ -128,7 +128,7 @@ impl CreativeScreen {
             let hover = cell.contains(px, py);
             slot(out, reg, cell, s, hover, i == player.selected);
             if hover {
-                hint = s.map(|s| reg.get(s.item).name.clone());
+                hint = s.map(|s| crate::i18n::item_def_name(reg.get(s.item)));
             }
         }
         self.draw_bar(out, r);

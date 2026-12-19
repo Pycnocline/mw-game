@@ -130,10 +130,11 @@ pub(crate) fn kind_of_species(species: u16) -> Option<&'static str> {
     }
 }
 
-pub(crate) fn display_name(kind: &str) -> Option<&'static str> {
-    match kind {
-        ANIMAL_DAIRY_KIND => Some("乳牛"),
-        ANIMAL_FOWL_KIND => Some("家禽"),
-        _ => None,
-    }
+pub(crate) fn display_name(kind: &str) -> Option<String> {
+    let key = match kind {
+        ANIMAL_DAIRY_KIND => "play.husbandry.dairy",
+        ANIMAL_FOWL_KIND => "play.husbandry.fowl",
+        _ => return None,
+    };
+    Some(crate::i18n::tr(key))
 }

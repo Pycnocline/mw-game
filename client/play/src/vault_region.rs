@@ -29,18 +29,27 @@ fn stateful(name: &str) -> bool {
 fn explain(e: &SpatialError, placing: bool) -> String {
     let at = |p: BlockPos| format!("({}, {}, {})", p.x, p.y, p.z);
     match e {
-        SpatialError::NoSuchTier => "这张盘的级别不能封存区域".into(),
-        SpatialError::NotLoaded(p) => format!("{} 处还没加载，站近一点再试", at(*p)),
-        SpatialError::Empty => "区域里没有方块，没有可封存的内容".into(),
+        SpatialError::NoSuchTier => crate::i18n::tr("play.vault.region.bad_tier"),
+        SpatialError::NotLoaded(p) => {
+            let pos = at(*p);
+            crate::i18n::tr_args("play.vault.region.unloaded", &[("pos", &pos)])
+        }
+        SpatialError::Empty => crate::i18n::tr("play.vault.region.empty"),
         SpatialError::Forbidden(p) => {
-            format!(
-                "{} 处的方块不能封存（机器、设备、箱子、流体和基岩都不行）",
-                at(*p)
-            )
+            let pos = at(*p);
+            crate::i18n::tr_args("play.vault.region.forbidden", &[("pos", &pos)])
         }
         SpatialError::Occupied(p) => {
-            let what = if placing { "放回" } else { "封存" };
-            format!("{what}失败：{} 处已被占用", at(*p))
+            let what = crate::i18n::tr(if placing {
+                "play.vault.region.op_place"
+            } else {
+                "play.vault.region.op_seal"
+            });
+            let pos = at(*p);
+            crate::i18n::tr_args(
+                "play.vault.region.occupied",
+                &[("what", &what), ("pos", &pos)],
+            )
         }
     }
 }
@@ -73,21 +82,34 @@ pub(crate) fn region_use(
                     s,
                     s.items.with_entry(held, REGION_ENTRY, Some(c.to_bytes())),
                 );
-                format!("已封存 {n} 个方块")
+                let count = n.to_string();
+                crate::i18n::tr_args("play.vault.region.sealed", &[("count", &count)])
             }
             Err(e) => explain(&e, false),
         });
     };
     let capsule = match Capsule::from_bytes(&bytes) {
         Ok(c) => c,
-        Err(e) => return Some(format!("盘里的封存内容读不出：{e}")),
+        Err(e) => {
+            let err = e.to_string();
+            return Some(crate::i18n::tr_args(
+                "play.vault.region.corrupt",
+                &[("error", &err)],
+            ));
+        }
     };
     Some(match capsule.unseal(world, reg, origin) {
         Ok(skipped) => {
             replace(s, s.items.with_entry(held, REGION_ENTRY, None));
             match skipped {
-                0 => format!("已放回 {} 个方块", capsule.blocks()),
-                n => format!("已放回，其中 {n} 个方块当前不存在，已丢弃"),
+                0 => {
+                    let count = capsule.blocks().to_string();
+                    crate::i18n::tr_args("play.vault.region.unsealed", &[("count", &count)])
+                }
+                n => {
+                    let count = n.to_string();
+                    crate::i18n::tr_args("play.vault.region.unsealed_skipped", &[("count", &count)])
+                }
             }
         }
         Err(e) => explain(&e, true),

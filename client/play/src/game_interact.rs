@@ -128,8 +128,11 @@ impl VoxelGame {
                             Some(updated) => s.inv.inv.set(s.inv.selected, Some(updated)),
                             None => {
                                 s.inv.inv.set(s.inv.selected, None);
-                                fx.notices
-                                    .push(format!("{} 已损坏", s.items.get(held_stack.item).name));
+                                let name = crate::i18n::item_def_name(s.items.get(held_stack.item));
+                                fx.notices.push(crate::i18n::tr_args(
+                                    "play.tool.broken",
+                                    &[("name", &name)],
+                                ));
                             }
                         }
                     }

@@ -14,7 +14,7 @@ impl VoxelGame {
     /// 成功时返回方块的注册名。写入会计入该区块的修改记录，随存档保存。
     pub fn set_block_checked(&mut self, at: IVec3, name: &str) -> Result<String, String> {
         if at.y.abs() > MAX_ABS_Y || at.x.abs() > MAX_ABS_XZ || at.z.abs() > MAX_ABS_XZ {
-            return Err("坐标超出范围".into());
+            return Err(crate::i18n::tr("play.setblock.out_of_range"));
         }
         let pos = BlockPos::new(at.x, at.y, at.z);
         let id = if name == "air" {
@@ -24,13 +24,13 @@ impl VoxelGame {
                 .lookup(name)
                 .or_else(|| self.registry.lookup(&format!("base:{name}")))
         }
-        .ok_or_else(|| format!("没有叫“{name}”的方块"))?;
+        .ok_or_else(|| crate::i18n::tr_args("play.setblock.unknown", &[("name", name)]))?;
         let old = self
             .block(pos)
-            .ok_or("那个位置的区块还没有加载，先走近一点")?;
+            .ok_or_else(|| crate::i18n::tr("play.setblock.unloaded"))?;
         let usable = |b| self.registry.is_usable(b);
         if usable(id) || usable(old) {
-            return Err("带有箱子、机器等内部状态的方块不能用命令放置或替换".into());
+            return Err(crate::i18n::tr("play.setblock.stateful"));
         }
         let shown = self
             .registry

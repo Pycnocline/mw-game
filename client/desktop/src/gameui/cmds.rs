@@ -26,10 +26,10 @@ impl GameUi {
         if let Some(id) = self.items.id(&w) {
             return Ok(id);
         }
-        let exact = self
-            .items
-            .ids()
-            .find(|&i| self.items.get(i).name.to_lowercase() == w);
+        let exact = self.items.ids().find(|&i| {
+            let def = self.items.get(i);
+            def.name.to_lowercase() == w || mw_ui::i18n::item_def_name(def).to_lowercase() == w
+        });
         if let Some(id) = exact {
             return Ok(id);
         }
@@ -61,7 +61,7 @@ impl GameUi {
     /// 把 `count` 个物品放进背包，返回实际放进去的数量和物品名。
     pub fn give(&mut self, item: &str, count: u32) -> Result<(u32, String), String> {
         let id = self.find_item(item)?;
-        let name = self.items.get(id).name.clone();
+        let name = mw_ui::i18n::item_def_name(self.items.get(id));
         let (mut left, stack) = (count, self.items.max_stack(id).max(1));
         while left > 0 {
             let n = left.min(stack);

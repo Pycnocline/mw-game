@@ -76,7 +76,11 @@ impl VoxelGame {
         let chest = chest.read().unwrap_or_else(|e| e.into_inner());
         let slots = chest.slots();
         let used = slots.iter().flatten().count();
-        let mut lines = vec![LookLine::brief(format!("容量 {used} / {} 格", slots.len()))];
+        let (used_s, total_s) = (used.to_string(), slots.len().to_string());
+        let mut lines = vec![LookLine::brief(crate::i18n::tr_args(
+            "play.look.chest.capacity",
+            &[("used", &used_s), ("total", &total_s)],
+        ))];
         let mut totals: Vec<(ItemId, u32)> = Vec::new();
         for s in slots.iter().flatten() {
             match totals.iter_mut().find(|t| t.0 == ItemId(s.item)) {
@@ -88,7 +92,7 @@ impl VoxelGame {
         let items = &self.simulation.state().base.items;
         for (item, n) in totals.into_iter().take(5) {
             let name = crate::dropped::item_def(items, item.0)
-                .map_or_else(|| format!("#{}", item.0), |d| d.name.clone());
+                .map_or_else(|| format!("#{}", item.0), crate::i18n::item_def_name);
             lines.push(LookLine::detail(format!("{name} × {n}")));
         }
         lines
@@ -103,51 +107,54 @@ impl VoxelGame {
             return Vec::new();
         }
         let Some(shared) = furnaces.peek(pos) else {
-            return vec![LookLine::brief("空闲")];
+            return vec![LookLine::brief(crate::i18n::tr("play.look.furnace.idle"))];
         };
         let f = shared.read().unwrap_or_else(|e| e.into_inner());
-        let status = if f.fuel_left_ms > 0 {
-            "燃烧中"
+        let status = crate::i18n::tr(if f.fuel_left_ms > 0 {
+            "play.look.furnace.burning"
         } else if f.active_recipe.is_some() {
-            "暂停：缺少燃料"
+            "play.look.furnace.no_fuel"
         } else {
-            "空闲"
-        };
+            "play.look.furnace.idle"
+        });
         let mut lines = vec![LookLine::brief(status)];
         if f.fuel_left_ms > 0 {
-            lines.push(LookLine::detail(format!(
-                "燃料剩余 {:.1} 秒",
-                f.fuel_left_ms as f32 / 1000.0
+            let secs = format!("{:.1}", f.fuel_left_ms as f32 / 1000.0);
+            lines.push(LookLine::detail(crate::i18n::tr_args(
+                "play.look.furnace.fuel_left",
+                &[("secs", &secs)],
             )));
         }
         if f.duration_ms > 0 && f.active_recipe.is_some() {
-            lines.push(LookLine::detail(format!(
-                "进度 {} / {} 毫秒",
-                f.progress_ms, f.duration_ms
+            let (cur_s, total_s) = (f.progress_ms.to_string(), f.duration_ms.to_string());
+            lines.push(LookLine::detail(crate::i18n::tr_args(
+                "play.look.furnace.progress",
+                &[("cur", &cur_s), ("total", &total_s)],
             )));
         }
         let item_name = |i: u32| {
-            crate::dropped::item_def(items, i).map_or_else(|| format!("#{i}"), |d| d.name.clone())
+            crate::dropped::item_def(items, i)
+                .map_or_else(|| format!("#{i}"), crate::i18n::item_def_name)
         };
         for s in f.inputs.iter().flatten() {
-            lines.push(LookLine::detail(format!(
-                "输入：{} × {}",
-                item_name(s.item),
-                s.count
+            let (name, count) = (item_name(s.item), s.count.to_string());
+            lines.push(LookLine::detail(crate::i18n::tr_args(
+                "play.look.furnace.input",
+                &[("name", &name), ("count", &count)],
             )));
         }
         if let Some(s) = f.fuel {
-            lines.push(LookLine::detail(format!(
-                "燃料：{} × {}",
-                item_name(s.item),
-                s.count
+            let (name, count) = (item_name(s.item), s.count.to_string());
+            lines.push(LookLine::detail(crate::i18n::tr_args(
+                "play.look.furnace.fuel",
+                &[("name", &name), ("count", &count)],
             )));
         }
         if let Some(s) = f.output {
-            lines.push(LookLine::detail(format!(
-                "输出：{} × {}",
-                item_name(s.item),
-                s.count
+            let (name, count) = (item_name(s.item), s.count.to_string());
+            lines.push(LookLine::detail(crate::i18n::tr_args(
+                "play.look.furnace.output",
+                &[("name", &name), ("count", &count)],
             )));
         }
         lines

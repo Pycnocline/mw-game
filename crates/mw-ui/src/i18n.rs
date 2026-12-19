@@ -172,3 +172,20 @@ pub fn format_msg(msg: &TextMsg) -> String {
             .format_msg(msg)
     })
 }
+
+/// Resolves an item display name by stable `key`, falling back to `default_name`
+/// when no localization entry exists for `item.<key>`.
+pub fn item_name(key: &str, default_name: &str) -> String {
+    let lang_key = format!("item.{key}");
+    let text = tr(&lang_key);
+    if text == lang_key {
+        default_name.to_owned()
+    } else {
+        text
+    }
+}
+
+/// Resolves the localized display name of an [`mw_items::ItemDef`].
+pub fn item_def_name(def: &mw_items::ItemDef) -> String {
+    item_name(&def.key, &def.name)
+}

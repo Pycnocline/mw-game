@@ -143,11 +143,10 @@ impl App {
                 let mut cur_shell = shell;
                 let mut failures: Vec<String> = Vec::new();
                 for dir in candidates {
-                    let name = dir
-                        .file_name()
-                        .and_then(|n| n.to_str())
-                        .unwrap_or("存档")
-                        .to_owned();
+                    let name = dir.file_name().and_then(|n| n.to_str()).map_or_else(
+                        || mw_ui::i18n::tr("desk.shell.save_fallback"),
+                        str::to_owned,
+                    );
                     match Play::open(
                         cur_shell,
                         Some(dir),
@@ -162,7 +161,12 @@ impl App {
                                 notes.push(skip);
                             }
                             if !failures.is_empty() {
-                                let msg = format!("已跳过无法打开的存档：{}", failures.join("；"));
+                                let sep = mw_ui::i18n::tr("desk.shell.list_sep");
+                                let list = failures.join(&sep);
+                                let msg = mw_ui::i18n::tr_args(
+                                    "desk.shell.skipped_unopenable",
+                                    &[("list", &list)],
+                                );
                                 crate::diag::log(mw_telemetry::Level::Warn, "voxel_app", &msg);
                                 eprintln!("{msg}");
                                 notes.push(msg);
@@ -186,12 +190,17 @@ impl App {
                 if let Some(skip) = skipped_notice {
                     summary.push(skip);
                 }
+                let sep = mw_ui::i18n::tr("desk.shell.list_sep");
                 if !failures.is_empty() {
-                    summary.push(format!("没有可继续的存档：{}", failures.join("；")));
+                    let list = failures.join(&sep);
+                    summary.push(mw_ui::i18n::tr_args(
+                        "desk.shell.no_continue_detail",
+                        &[("list", &list)],
+                    ));
                 } else if summary.is_empty() {
-                    summary.push("没有可继续的存档".into());
+                    summary.push(mw_ui::i18n::tr("desk.title.no_continue"));
                 }
-                self.back_to_title(events, cur_shell, summary.join("；"));
+                self.back_to_title(events, cur_shell, summary.join(&sep));
             }
         }
     }

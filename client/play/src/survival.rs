@@ -15,11 +15,15 @@ pub enum Mode {
 }
 
 impl Mode {
-    pub fn label(self) -> &'static str {
+    pub fn label_key(self) -> &'static str {
         match self {
-            Self::Survival => "生存",
-            Self::Creative => "创造",
+            Self::Survival => "play.mode.survival",
+            Self::Creative => "play.mode.creative",
         }
+    }
+
+    pub fn label(self) -> String {
+        crate::i18n::tr(self.label_key())
     }
 
     pub fn key(self) -> &'static str {
@@ -207,12 +211,12 @@ impl Survival<'_> {
     }
 
     /// 拆除前检查背包放得下掉落。放不下返回提示，方块应保持原样。
-    pub fn can_break(&self, bindings: &Bindings, block: BlockId) -> Result<(), &'static str> {
+    pub fn can_break(&self, bindings: &Bindings, block: BlockId) -> Result<(), String> {
         match (self.mode, bindings.drop_of(block)) {
             (Mode::Survival, Some(item))
                 if !self.inv.can_take(self.items, ItemStack::new(item, 1)) =>
             {
-                Err("背包已满")
+                Err(crate::i18n::tr("play.inv.full"))
             }
             _ => Ok(()),
         }

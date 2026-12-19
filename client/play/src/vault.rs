@@ -94,7 +94,7 @@ impl VaultNet {
     ) -> Option<Vec<Entry>> {
         self.network.entries(term, view, &|m, k| match m {
             Medium::Item if (k as usize) < items.len() => {
-                items.get(mw_items::ItemId(k)).name.clone()
+                crate::i18n::item_def_name(items.get(mw_items::ItemId(k)))
             }
             _ => format!("#{k}"),
         })

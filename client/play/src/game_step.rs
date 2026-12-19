@@ -142,8 +142,10 @@ impl VoxelGame {
                     used_bed = true;
                     self.bind_bed_respawn(p);
                     match self.try_sleep_to_dawn(p) {
-                        Ok(_) => bed_notes.push("已入睡至黎明，并绑定床铺重生点".into()),
-                        Err(msg) => bed_notes.push(format!("已绑定床铺重生点（{msg}）")),
+                        Ok(_) => bed_notes.push(crate::i18n::tr("play.bed.slept")),
+                        Err(msg) => {
+                            bed_notes.push(crate::i18n::tr_args("play.bed.bound", &[("msg", msg)]))
+                        }
                     }
                 }
                 if !used_door && !used_bed {

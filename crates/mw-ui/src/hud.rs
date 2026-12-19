@@ -39,7 +39,7 @@ pub fn draw(data: &Data, player: &PlayerInv, size: (f32, f32), out: &mut DrawLis
         out.text(
             cx,
             r.y - 20.0,
-            &data.items.get(s.item).name,
+            crate::i18n::item_def_name(data.items.get(s.item)),
             TEXT_SIZE + 2.0,
             TEXT,
             Align::Center,

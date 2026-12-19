@@ -139,7 +139,7 @@ impl VoxelGame {
                 self.life.respawn_bed = None;
                 self.life
                     .pending_notices
-                    .push("绑定的床铺已损坏或移除，已回到世界出生点".into());
+                    .push(crate::i18n::tr("play.bed.missing"));
             }
         }
         self.teleport(self.respawn_point());

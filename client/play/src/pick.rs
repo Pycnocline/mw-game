@@ -91,7 +91,13 @@ impl VoxelGame {
     ) -> Option<String> {
         let item = self.pick_target(hit, eye, dir)?;
         match s.pick(item) {
-            Pick::Missing => Some(format!("背包里没有 {}", s.items.get(item).name)),
+            Pick::Missing => {
+                let name = crate::i18n::item_def_name(s.items.get(item));
+                Some(crate::i18n::tr_args(
+                    "play.pick.missing",
+                    &[("name", &name)],
+                ))
+            }
             _ => None,
         }
     }

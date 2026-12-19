@@ -40,10 +40,10 @@ impl TitleScene {
         let worlds = storage::world_entries();
         shell.window.set_cursor_visible(true);
         shell.window.request_redraw();
-        let notice = match (extra, problem) {
-            (Some(a), Some(b)) => Some(format!("{a}\n{b}")),
-            (a, b) => a.or(b),
-        };
+        let notice = extra
+            .into_iter()
+            .chain(problem)
+            .reduce(|a, b| format!("{a}\n{b}"));
         Ok(Self {
             title: Title::new((0., 0.), settings, !worlds.is_empty()).with_worlds(worlds),
             translator: Translator::new(scale),
@@ -129,9 +129,8 @@ impl TitleScene {
                             let (candidates, skipped) = storage::continue_candidates();
                             let skipped_notice = storage::format_skipped_notice(&skipped);
                             if candidates.is_empty() {
-                                self.notice = Some(
-                                    skipped_notice.unwrap_or_else(|| "没有可继续的存档".into()),
-                                );
+                                self.notice = skipped_notice
+                                    .or_else(|| Some(mw_ui::i18n::tr("desk.title.no_continue")));
                             } else {
                                 launch = Some(Launch::Continue {
                                     candidates,

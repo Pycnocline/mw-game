@@ -16,7 +16,10 @@ pub(crate) fn draw(out: &mut DrawList, data: &Data, inv: &Inventory, item: ItemI
         Err(PlanError::Cycle(i)) => line(
             out,
             0.0,
-            crate::i18n::tr_args("ui.recipe.tree.cycle", &[("name", &data.items.get(i).name)]),
+            crate::i18n::tr_args(
+                "ui.recipe.tree.cycle",
+                &[("name", &crate::i18n::item_def_name(data.items.get(i)))],
+            ),
             TEXT_DIM,
         ),
         Ok(p) => {
@@ -42,7 +45,7 @@ pub(crate) fn draw(out: &mut DrawList, data: &Data, inv: &Inventory, item: ItemI
                     TEXT_DIM,
                 );
                 for (i, s) in p.shortfall.iter().take(8).enumerate() {
-                    let name = &data.items.get(s.item).name;
+                    let name = crate::i18n::item_def_name(data.items.get(s.item));
                     line(out, 2.0 + i as f32, format!("{name} × {}", s.count), TEXT);
                 }
             }

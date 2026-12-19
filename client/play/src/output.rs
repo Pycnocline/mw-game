@@ -58,13 +58,21 @@ impl crate::game::VoxelGame {
         held: Option<mw_world::BlockId>,
     ) -> String {
         match s {
-            Some(s) => s
-                .inv
-                .held()
-                .map_or_else(String::new, |h| s.items.get(h.item).name.clone()),
+            Some(s) => s.inv.held().map_or_else(String::new, |h| {
+                crate::i18n::item_def_name(s.items.get(h.item))
+            }),
             None => held
-                .and_then(|b| mw_world::BlockRegistry::def(self.registry(), b))
-                .map_or_else(String::new, |d| d.name.clone()),
+                .and_then(|b| {
+                    let item = self.bindings().item_of(b)?;
+                    Some(crate::i18n::item_def_name(
+                        self.simulation.state().base.items.get(item),
+                    ))
+                })
+                .or_else(|| {
+                    held.and_then(|b| mw_world::BlockRegistry::def(self.registry(), b))
+                        .map(|d| d.name.clone())
+                })
+                .unwrap_or_default(),
         }
     }
 }

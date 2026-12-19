@@ -71,10 +71,11 @@ impl Overlay {
                 } else {
                     Mode::Survival
                 };
+                let mode_name = tr(mode.label_key());
                 if ui.set_mode(mode) {
-                    self.ok(tr_args("desk.exec.mode_set", &[("mode", mode.label())]));
+                    self.ok(tr_args("desk.exec.mode_set", &[("mode", &mode_name)]));
                 } else {
-                    self.ok(tr_args("desk.exec.mode_same", &[("mode", mode.label())]));
+                    self.ok(tr_args("desk.exec.mode_same", &[("mode", &mode_name)]));
                 }
                 game.allow_flight(self.may_cheat(ui.mode() == Mode::Creative));
             }

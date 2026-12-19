@@ -1,14 +1,19 @@
 """Static i18n check: block non-test CJK string literals and verify lang packs."""
 
 from pathlib import Path
+import json
 import re
 import sys
+
+from i18n_rules import PLAYER_VISIBLE_FILES
 
 ROOT = Path(__file__).resolve().parent.parent
 MIGRATED_DIRS = (
     "crates/mw-ui/src",
     "client/chat/src",
 )
+LOG_LINE_RE = re.compile(r"^\s*(?:eprintln!|println!|diag::log\(|eprint!|print!)")
+ITEMS_JSON = "crates/mw-sandbox/data/items.json"
 PACK_DIR = "assets/packs/default/lang"
 KEY_RE = re.compile(r"^[a-z0-9_.:-]+$")
 CJK_RE = re.compile(r"[\u4e00-\u9fff]")
@@ -84,7 +89,8 @@ def _is_test_path(path: Path) -> bool:
 
 
 def scan_rust_cjk_literals(source: str, rel_path: str) -> list[str]:
-    """Scan Rust source for non-test string literals containing CJK chars."""
+    """Scan Rust source for non-test, non-log string literals containing CJK chars."""
+    lines = source.splitlines()
     errors: list[str] = []
     i = 0
     n = len(source)
@@ -193,7 +199,7 @@ def scan_rust_cjk_literals(source: str, rel_path: str) -> list[str]:
                 advance_newline(sc)
                 i += 1
             content = "".join(buf)
-            if not in_test() and CJK_RE.search(content):
+            if not in_test() and CJK_RE.search(content) and not LOG_LINE_RE.match(lines[lit_line - 1]):
                 snippet = content.replace("\n", "\\n")[:40]
                 errors.append(f"{rel_path}:{lit_line}: CJK literal \"{snippet}\"")
             continue
@@ -236,8 +242,31 @@ def scan_rust_cjk_literals(source: str, rel_path: str) -> list[str]:
     return errors
 
 
-def check_sources(root: Path = ROOT, dirs: tuple[str, ...] = MIGRATED_DIRS) -> list[str]:
-    """Scan all migrated Rust source directories for non-test CJK literals."""
+def check_items_coverage(root: Path = ROOT) -> list[str]:
+    """Verify every item key in items.json has an `item.<key>` entry in both packs."""
+    items_path = root / ITEMS_JSON
+    if not items_path.is_file():
+        return []
+    data = json.loads(items_path.read_text(encoding="utf-8"))
+    pack_root = root / PACK_DIR
+    zh, _ = parse_lang_text((pack_root / "zh_cn.txt").read_text(encoding="utf-8"), "zh_cn.txt")
+    en, _ = parse_lang_text((pack_root / "en_us.txt").read_text(encoding="utf-8"), "en_us.txt")
+    errors: list[str] = []
+    for it in data.get("items", []):
+        key = f"item.{it['key']}"
+        if key not in zh:
+            errors.append(f"{PACK_DIR}/zh_cn.txt: missing item key '{key}'")
+        if key not in en:
+            errors.append(f"{PACK_DIR}/en_us.txt: missing item key '{key}'")
+    return errors
+
+
+def check_sources(
+    root: Path = ROOT,
+    dirs: tuple[str, ...] = MIGRATED_DIRS,
+    files: tuple[str, ...] = PLAYER_VISIBLE_FILES,
+) -> list[str]:
+    """Scan migrated directories and player-visible files for non-test CJK literals."""
     errors: list[str] = []
     for rel_dir in dirs:
         base = root / rel_dir
@@ -246,18 +275,21 @@ def check_sources(root: Path = ROOT, dirs: tuple[str, ...] = MIGRATED_DIRS) -> l
             continue
         for path in sorted(base.rglob("*.rs")):
             rel = path.relative_to(root)
-            if _is_test_path(rel):
-                continue
-            errors.extend(scan_rust_cjk_literals(path.read_text(encoding="utf-8"), str(rel)))
+            if not _is_test_path(rel):
+                errors.extend(scan_rust_cjk_literals(path.read_text(encoding="utf-8"), str(rel)))
+    for rel_file in files:
+        path = root / rel_file
+        if path.is_file():
+            errors.extend(scan_rust_cjk_literals(path.read_text(encoding="utf-8"), rel_file))
     return errors
 
 
 def main() -> int:
-    errors = check_packs(ROOT) + check_sources(ROOT)
+    errors = check_packs(ROOT) + check_items_coverage(ROOT) + check_sources(ROOT)
     if errors:
         print("\n".join(errors), file=sys.stderr)
         return 1
-    print(f"i18n check passed: {PACK_DIR} and {', '.join(MIGRATED_DIRS)}.")
+    print(f"i18n check passed: {PACK_DIR}, {ITEMS_JSON}, {len(PLAYER_VISIBLE_FILES)} player-visible files, and {', '.join(MIGRATED_DIRS)}.")
     return 0
 
 

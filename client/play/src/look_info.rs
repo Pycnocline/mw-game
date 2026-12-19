@@ -39,7 +39,7 @@ impl VoxelGame {
         let items = &self.simulation.state().base.items;
         let title = item
             .and_then(|i| item_def(items, i.0))
-            .map_or_else(|| readable_name(&id), |d| d.name.clone());
+            .map_or_else(|| readable_name(&id), crate::i18n::item_def_name);
         let mut rows = vec![
             LookLine::detail(mining_line(break_ms)),
             LookLine::detail(flags),
@@ -82,16 +82,32 @@ impl VoxelGame {
             .1;
         let def = item_def(&self.simulation.state().base.items, d.item)?;
         let id = format!("base:{}", def.key);
+        let count_s = d.count.to_string();
+        let despawn_s = (300.0 - d.age).max(0.0).round().to_string();
+        let pickup = if d.delay > 0.0 {
+            let secs = format!("{:.1}", d.delay);
+            crate::i18n::tr_args("play.look.drop_pickup_wait", &[("secs", &secs)])
+        } else {
+            crate::i18n::tr("play.look.drop_pickup_ready")
+        };
         let rows = vec![
-            LookLine::brief(format!("数量 {}", d.count)),
-            LookLine::detail(format!("{} 秒后消失", (300.0 - d.age).max(0.0).round())),
-            LookLine::detail(if d.delay > 0.0 {
-                format!("{:.1} 秒后可拾取", d.delay)
-            } else {
-                "可拾取".into()
-            }),
+            LookLine::brief(crate::i18n::tr_args(
+                "play.look.drop_count",
+                &[("count", &count_s)],
+            )),
+            LookLine::detail(crate::i18n::tr_args(
+                "play.look.drop_despawn",
+                &[("secs", &despawn_s)],
+            )),
+            LookLine::detail(pickup),
         ];
-        Some(compose(def.name.clone(), Some(d.item), &id, rows, expand))
+        Some(compose(
+            crate::i18n::item_def_name(def),
+            Some(d.item),
+            &id,
+            rows,
+            expand,
+        ))
     }
 
     /// 准星指着的生物信息；射线 `eye` + `dir` 在 `reach` 格内命中生物时返回。
@@ -117,7 +133,10 @@ fn compose(
     rows: Vec<LookLine>,
     expand: bool,
 ) -> LookInfo {
-    let mut lines = vec![title, format!("{id} · 来源 {}", module_of(id))];
+    let mut lines = vec![
+        title,
+        crate::i18n::tr_args("play.look.source", &[("id", id), ("module", module_of(id))]),
+    ];
     lines.extend(
         rows.into_iter()
             .filter(|r| expand || !r.detail)
@@ -128,28 +147,32 @@ fn compose(
 
 /// 方块的物理状态，一行字。
 fn block_flags(solid: bool, opaque: bool, usable: bool, liquid: bool) -> String {
-    let mut parts = vec![if liquid {
-        "液体"
+    let mut parts = vec![crate::i18n::tr(if liquid {
+        "play.look.flag.liquid"
     } else if solid {
-        "实心"
+        "play.look.flag.solid"
     } else {
-        "可穿过"
-    }];
+        "play.look.flag.passable"
+    })];
     if opaque {
-        parts.push("不透明");
+        parts.push(crate::i18n::tr("play.look.flag.opaque"));
     }
     if usable {
-        parts.push("可交互");
+        parts.push(crate::i18n::tr("play.look.flag.usable"));
     }
-    format!("状态：{}", parts.join("，"))
+    let flags = parts.join(&crate::i18n::tr("play.look.flag.sep"));
+    crate::i18n::tr_args("play.look.flags", &[("flags", &flags)])
 }
 
 /// 挖掘需要的时间，毫秒数换成“x.x 秒”。0 为一下就破。
 pub(crate) fn mining_line(break_ms: u32) -> String {
     match break_ms {
-        mw_world::UNBREAKABLE => "无法破坏".into(),
-        0 => "瞬间破坏".into(),
-        ms => format!("挖掘 {:.1} 秒", ms as f32 / 1000.0),
+        mw_world::UNBREAKABLE => crate::i18n::tr("play.look.break.unbreakable"),
+        0 => crate::i18n::tr("play.look.break.instant"),
+        ms => {
+            let secs = format!("{:.1}", ms as f32 / 1000.0);
+            crate::i18n::tr_args("play.look.break.time", &[("secs", &secs)])
+        }
     }
 }
 
