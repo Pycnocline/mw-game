@@ -95,6 +95,14 @@ impl<S: LocalState> LocalWorld<S> {
         &self.state
     }
 
+    fn bump_writes(&mut self, id: &str) {
+        for &other in S::writes(id) {
+            if let Some(rev) = self.revisions.get_mut(other) {
+                *rev = rev.saturating_add(1);
+            }
+        }
+    }
+
     /// 本机同步交互取得可变借用时使目标模块的旧视图失效。
     pub fn edit(&mut self, id: &str) -> Option<&mut S> {
         if self.disabled.contains(id) {
@@ -102,6 +110,7 @@ impl<S: LocalState> LocalWorld<S> {
         }
         let revision = self.revisions.get_mut(id)?;
         *revision = revision.saturating_add(1);
+        self.bump_writes(id);
         Some(&mut self.state)
     }
 
@@ -151,6 +160,7 @@ impl<S: LocalState> LocalWorld<S> {
         match self.commands.lookup(&cmd) {
             Lookup::Hit(receipt) => return Ok(receipt),
             Lookup::Conflict => return Err(CommandError::Conflict),
+            Lookup::Retired => return Err(CommandError::Rejected("操作编号已退役".into())),
             Lookup::Miss => {}
         }
         let actual = self
@@ -171,6 +181,7 @@ impl<S: LocalState> LocalWorld<S> {
             .map_err(CommandError::Rejected)?;
         let receipt = Receipt { revision, output };
         self.revisions.insert(cmd.target.clone(), revision);
+        self.bump_writes(&cmd.target);
         self.commands.record(&cmd, receipt.clone());
         Ok(receipt)
     }

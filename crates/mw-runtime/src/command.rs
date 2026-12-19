@@ -48,30 +48,48 @@ pub enum CommandError {
     Rejected(String),
 }
 
+const CODEC_SENTINEL: u32 = u32::MAX;
+const CODEC_VERSION: u32 = 2;
+/// 单个玩家保留的最近幂等回执数量上限。
+pub(crate) const MAX_RECEIPTS_PER_PLAYER: usize = 1024;
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Entry {
     target: String,
     payload: Vec<u8>,
+    expected_revision: Option<u64>,
     receipt: Receipt,
 }
 
 #[derive(Clone, Debug, Default)]
 pub(crate) struct CommandLog {
     entries: BTreeMap<(u64, u64), Entry>,
+    retired: BTreeMap<u64, u64>,
 }
 
 pub(crate) enum Lookup {
     Hit(Receipt),
     Conflict,
+    Retired,
     Miss,
 }
 
 impl CommandLog {
     pub fn lookup(&self, cmd: &RawCmd) -> Lookup {
+        if self
+            .retired
+            .get(&cmd.player)
+            .is_some_and(|&floor| cmd.op <= floor)
+        {
+            return Lookup::Retired;
+        }
         let Some(entry) = self.entries.get(&(cmd.player, cmd.op)) else {
             return Lookup::Miss;
         };
-        if entry.target == cmd.target && entry.payload == cmd.payload {
+        let rev_matches = entry
+            .expected_revision
+            .is_none_or(|exp| exp == cmd.expected_revision);
+        if entry.target == cmd.target && entry.payload == cmd.payload && rev_matches {
             Lookup::Hit(entry.receipt.clone())
         } else {
             Lookup::Conflict
@@ -84,12 +102,33 @@ impl CommandLog {
             Entry {
                 target: cmd.target.clone(),
                 payload: cmd.payload.clone(),
+                expected_revision: Some(cmd.expected_revision),
                 receipt,
             },
         );
+        let player = cmd.player;
+        while self.entries.range((player, 0)..=(player, u64::MAX)).count() > MAX_RECEIPTS_PER_PLAYER
+        {
+            let oldest = *self
+                .entries
+                .range((player, 0)..=(player, u64::MAX))
+                .next()
+                .expect("已超过每玩家回执上限")
+                .0;
+            self.entries.remove(&oldest);
+            self.retired
+                .entry(player)
+                .and_modify(|floor| *floor = (*floor).max(oldest.1))
+                .or_insert(oldest.1);
+        }
     }
 
     pub fn encode(&self, w: &mut Writer) {
+        w.u32(CODEC_SENTINEL).u32(CODEC_VERSION);
+        w.u32(self.retired.len() as u32);
+        for (&player, &floor) in &self.retired {
+            w.u64(player).u64(floor);
+        }
         w.u32(self.entries.len() as u32);
         for (&(player, op), entry) in &self.entries {
             w.u64(player)
@@ -98,11 +137,34 @@ impl CommandLog {
                 .bytes(&entry.payload)
                 .u64(entry.receipt.revision)
                 .bytes(&entry.receipt.output);
+            match entry.expected_revision {
+                Some(exp) => w.u8(1).u64(exp),
+                None => w.u8(0).u64(0),
+            };
         }
     }
 
     pub fn decode(r: &mut Reader<'_>) -> Result<Self, String> {
-        let count = r.u32()? as usize;
+        let first = r.u32()?;
+        let (is_v2, retired, count) = if first == CODEC_SENTINEL {
+            let version = r.u32()?;
+            if version != CODEC_VERSION {
+                return Err(format!("不支持的命令回执账本版本 {version}"));
+            }
+            let retired_count = r.u32()? as usize;
+            let mut retired = BTreeMap::new();
+            for _ in 0..retired_count {
+                let player = r.u64()?;
+                let floor = r.u64()?;
+                if retired.insert(player, floor).is_some() {
+                    return Err("命令回执退役表存在重复键".into());
+                }
+            }
+            let count = r.u32()? as usize;
+            (true, retired, count)
+        } else {
+            (false, BTreeMap::new(), first as usize)
+        };
         let mut entries = BTreeMap::new();
         for _ in 0..count {
             let player = r.u64()?;
@@ -111,12 +173,24 @@ impl CommandLog {
             let payload = r.bytes()?.to_vec();
             let revision = r.u64()?;
             let output = r.bytes()?.to_vec();
+            let expected_revision = if is_v2 {
+                let has_exp = r.u8()?;
+                let exp = r.u64()?;
+                match has_exp {
+                    0 => None,
+                    1 => Some(exp),
+                    _ => return Err("命令回执修订标记非法".into()),
+                }
+            } else {
+                None
+            };
             if entries
                 .insert(
                     (player, op),
                     Entry {
                         target,
                         payload,
+                        expected_revision,
                         receipt: Receipt { revision, output },
                     },
                 )
@@ -125,6 +199,6 @@ impl CommandLog {
                 return Err("命令回执账本存在重复键".into());
             }
         }
-        Ok(Self { entries })
+        Ok(Self { entries, retired })
     }
 }

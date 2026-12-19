@@ -31,6 +31,9 @@ fn batch_names(nodes: &BTreeMap<Name, Node>) -> Result<Vec<Vec<Name>>, BuildErro
             if other == name {
                 continue;
             }
+            if p.stage > n.stage && overlap(&n.reads, &p.writes) {
+                return Err(BuildError::Cycle(vec![name.into(), other.into()]));
+            }
             if p.stage < n.stage || (p.stage == n.stage && overlap(&n.reads, &p.writes)) {
                 deps.insert(other);
             }

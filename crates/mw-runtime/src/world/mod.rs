@@ -177,6 +177,7 @@ impl World {
         match self.commands.lookup(&cmd) {
             Lookup::Hit(receipt) => return Ok(receipt),
             Lookup::Conflict => return Err(CommandError::Conflict),
+            Lookup::Retired => return Err(CommandError::Rejected("操作编号已退役".into())),
             Lookup::Miss => {}
         }
         let actual = self
@@ -208,15 +209,12 @@ impl World {
         };
         target_node.revision += 1;
         let now = self.now_ms;
-        let next_tick = || now.checked_add(tick_ms - now % tick_ms);
-        target_node.due = match target_node.system.wake_after_command(now) {
-            None => target_node.due.or_else(next_tick),
-            Some(crate::Wake::Idle) => None,
-            Some(crate::Wake::EveryTick) => next_tick(),
-            Some(crate::Wake::At(t)) if t > now => Some(t),
-            // 命令已经提交。无效时刻最早在下一毫秒处理，避免同刻自旋。
-            Some(crate::Wake::At(_)) => now.checked_add(1),
-        };
+        target_node.due = crate::joint::next_due(
+            target_node.system.wake_after_command(now),
+            target_node.due,
+            now,
+            tick_ms,
+        );
         if let Some(entry) = self.views.get_mut(target_node.name) {
             entry.0 = target_node.revision;
             entry.1 = target_node.system.snapshot();
