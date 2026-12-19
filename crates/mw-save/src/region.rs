@@ -61,6 +61,9 @@ pub fn decode(bytes: &[u8]) -> Result<Entries, SaveError> {
             .ok_or_else(|| bad("提前结束"))
     };
     let version = u32::from_le_bytes(word(4)?);
+    if version == 0 {
+        return Err(bad("版本无效"));
+    }
     if version > VERSION {
         return Err(SaveError::Version(version));
     }
@@ -71,9 +74,15 @@ pub fn decode(bytes: &[u8]) -> Result<Entries, SaveError> {
         let pos = ChunkPos::new(c(0)?, c(1)?, c(2)?);
         let len = u32::from_le_bytes(word(at + 12)?) as usize;
         at += 16;
-        let data = body.get(at..at + len).ok_or_else(|| bad("数据越界"))?;
-        entries.insert(pos, data.to_vec());
-        at += len;
+        let end = at.checked_add(len).ok_or_else(|| bad("数据越界"))?;
+        let data = body.get(at..end).ok_or_else(|| bad("数据越界"))?;
+        if entries.insert(pos, data.to_vec()).is_some() {
+            return Err(bad("区块重复"));
+        }
+        at = end;
+    }
+    if at != body.len() {
+        return Err(bad("末尾有多余数据"));
     }
     Ok(entries)
 }

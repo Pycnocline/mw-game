@@ -65,8 +65,12 @@ impl WorldMeta {
         let head = lines.next().ok_or_else(|| bad("空文件"))?;
         let version: u32 = head
             .strip_prefix(MAGIC)
-            .and_then(|v| v.trim().parse().ok())
+            .and_then(|s| s.strip_prefix(' '))
+            .and_then(|v| v.parse().ok())
             .ok_or_else(|| bad("文件头不对"))?;
+        if version == 0 {
+            return Err(bad("版本无效"));
+        }
         if version > FORMAT_VERSION {
             return Err(SaveError::Version(version));
         }
@@ -77,7 +81,10 @@ impl WorldMeta {
             match key {
                 "seed" => seed = Some(rest.trim().parse().map_err(|_| bad("种子"))?),
                 "spawn" => {
-                    let v: Vec<i64> = rest.split(' ').filter_map(|t| t.parse().ok()).collect();
+                    let v: Vec<i64> = rest
+                        .split(' ')
+                        .map(|t| t.parse::<i64>().map_err(|_| bad("出生点")))
+                        .collect::<Result<_, _>>()?;
                     meta.spawn = Some(<[i64; 3]>::try_from(v).map_err(|_| bad("出生点"))?);
                 }
                 "record" => {

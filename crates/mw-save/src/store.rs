@@ -5,6 +5,7 @@ use crate::error::SaveError;
 use crate::meta::WorldMeta;
 use crate::region::{self, Entries, RegionPos};
 use mw_world::{BlockId, BlockRegistry, Chunk, ChunkPos, IdRemap, NameTable};
+use std::collections::hash_map::Entry;
 use std::collections::{BTreeSet, HashMap};
 use std::fs;
 use std::io::Write;
@@ -28,17 +29,25 @@ pub struct DirStore {
     /// 当前编号到存档编号。存档名称表只增不改，新方块追加在末尾。
     to_saved: Vec<BlockId>,
     regions: HashMap<RegionPos, Entries>,
+    /// 读取原区域文件失败时暂存的新写入，待恢复可读后合并，避免空表覆写已有区块。
+    staged: HashMap<RegionPos, Entries>,
     dirty: BTreeSet<RegionPos>,
     problems: Vec<String>,
 }
 
 fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let tmp = path.with_extension(format!("tmp{}", std::process::id()));
-    let mut f = fs::File::create(&tmp)?;
-    f.write_all(bytes)?;
-    f.sync_all()?;
-    drop(f);
-    fs::rename(tmp, path)
+    let res = (|| {
+        let mut f = fs::File::create(&tmp)?;
+        f.write_all(bytes)?;
+        f.sync_all()?;
+        drop(f);
+        fs::rename(&tmp, path)
+    })();
+    if res.is_err() {
+        let _ = fs::remove_file(&tmp);
+    }
+    res
 }
 
 impl DirStore {
@@ -92,6 +101,7 @@ impl DirStore {
             remap,
             to_saved,
             regions: HashMap::new(),
+            staged: HashMap::new(),
             dirty: BTreeSet::new(),
             problems: Vec::new(),
         }
@@ -133,10 +143,23 @@ impl DirStore {
             return Err(SaveError::Corrupt("另存前需要先写回修改过的区块".into()));
         }
         let out = Self::new(dir.into(), registry, self.meta.clone());
-        fs::create_dir_all(&out.dir)?;
-        if out.dir.join("world.txt").try_exists()? {
+        let created = !out.dir.try_exists()?;
+        if !created && out.dir.join("world.txt").try_exists()? {
             return Err(SaveError::Corrupt("目录里已有存档".into()));
         }
+        if created {
+            fs::create_dir_all(&out.dir)?;
+        }
+        if let Err(e) = self.copy_terrain(&out) {
+            if created {
+                let _ = fs::remove_dir_all(&out.dir);
+            }
+            return Err(e);
+        }
+        Ok(out)
+    }
+
+    fn copy_terrain(&self, out: &Self) -> Result<(), SaveError> {
         for file in fs::read_dir(&self.dir)? {
             let file = file?;
             let name = file.file_name();
@@ -164,7 +187,7 @@ impl DirStore {
             write_atomic(&dst, &bytes)?;
         }
         write_atomic(&out.dir.join("world.txt"), out.meta.to_text().as_bytes())?;
-        Ok(out)
+        Ok(())
     }
 
     /// 存档目录。
@@ -197,26 +220,34 @@ impl DirStore {
         Ok(())
     }
 
-    fn region(&mut self, r: RegionPos) -> &mut Entries {
-        let (dir, problems) = (&self.dir, &mut self.problems);
-        self.regions.entry(r).or_insert_with(|| {
-            let path = dir.join(region::file_name(r));
-            match fs::read(&path) {
-                Ok(bytes) => region::decode(&bytes).unwrap_or_else(|e| {
-                    problems.push(format!("{}：{e}", region::file_name(r)));
-                    let _ = fs::rename(&path, path.with_extension("corrupt"));
-                    Entries::new()
-                }),
-                Err(_) => Entries::new(),
+    fn ensure_region(&mut self, r: RegionPos) -> Result<&mut Entries, SaveError> {
+        match self.regions.entry(r) {
+            Entry::Occupied(e) => Ok(e.into_mut()),
+            Entry::Vacant(slot) => {
+                let path = self.dir.join(region::file_name(r));
+                let mut entries = match fs::read(&path) {
+                    Ok(bytes) => region::decode(&bytes).unwrap_or_else(|e| {
+                        self.problems.push(format!("{}：{e}", region::file_name(r)));
+                        let _ = fs::rename(&path, path.with_extension("corrupt"));
+                        Entries::new()
+                    }),
+                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => Entries::new(),
+                    Err(e) => return Err(e.into()),
+                };
+                if let Some(staged) = self.staged.remove(&r) {
+                    entries.extend(staged);
+                }
+                Ok(slot.insert(entries))
             }
-        })
+        }
     }
 }
 
 impl ChunkStore for DirStore {
     fn get(&mut self, pos: ChunkPos) -> Result<Option<Chunk>, SaveError> {
         let remap = self.remap.clone();
-        match self.region(region::region_of(pos)).get(&pos) {
+        let entries = self.ensure_region(region::region_of(pos))?;
+        match entries.get(&pos) {
             Some(bytes) => decode_chunk(bytes, &remap).map(Some).inspect_err(|e| {
                 self.problems.push(format!("区块 {pos:?}：{e}"));
             }),
@@ -228,16 +259,30 @@ impl ChunkStore for DirStore {
         let r = region::region_of(pos);
         let table = self.to_saved.clone();
         let to_saved = move |id: BlockId| table.get(id.0 as usize).copied().unwrap_or(id);
-        self.region(r).insert(pos, encode_chunk(chunk, &to_saved));
+        let encoded = encode_chunk(chunk, &to_saved);
+        match self.ensure_region(r) {
+            Ok(entries) => {
+                entries.insert(pos, encoded);
+            }
+            Err(_) => {
+                self.staged.entry(r).or_default().insert(pos, encoded);
+            }
+        }
         self.dirty.insert(r);
     }
 
     fn flush(&mut self) -> Result<(), SaveError> {
-        let dirty = std::mem::take(&mut self.dirty);
+        // 先写元数据，保证新注册方块名落盘后再写入引用它们的区域文件。
+        self.update_meta(|_| {})?;
+        let dirty: Vec<RegionPos> = self.dirty.iter().copied().collect();
         for r in dirty {
-            let bytes = region::encode(&self.regions[&r]);
+            let bytes = {
+                let entries = self.ensure_region(r)?;
+                region::encode(entries)
+            };
             write_atomic(&self.dir.join(region::file_name(r)), &bytes)?;
+            self.dirty.remove(&r);
         }
-        self.update_meta(|_| {})
+        Ok(())
     }
 }
