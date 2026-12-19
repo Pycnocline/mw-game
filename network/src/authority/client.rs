@@ -1,6 +1,7 @@
 //! 无图形实时联机客户端库：封装安全握手、场景同步与幂等命令提交。
 
 use super::command::{AuthorityCommand, CommandReceipt, CMD_REQUEST};
+use super::roster::{RosterSnapshot, MAX_ROSTER_PLAYERS, ROSTER_REQUEST};
 use crate::{
     client::{connect, Channel},
     snapshot::Transfer,
@@ -95,6 +96,32 @@ impl LiveClient {
         Ok((transport, receipt))
     }
 
+    /// 查询当前在线授权玩家列表与服务端发布修订号。
+    pub async fn fetch_roster(&self, mode: Mode) -> Result<(Transport, RosterSnapshot)> {
+        let mut req = Vec::with_capacity(ROSTER_REQUEST.len() + 32);
+        req.extend_from_slice(ROSTER_REQUEST);
+        req.extend_from_slice(&self.ticket);
+        let channel = connect(self.addr, mode, self.trust.clone()).await?;
+        let (transport, data) = timeout(DEADLINE, async {
+            match channel {
+                Channel::Quic(conn) => {
+                    let (mut send, mut recv) = conn.open_bi().await?;
+                    send.write_all(&req).await?;
+                    send.finish()?;
+                    Ok::<_, anyhow::Error>((Transport::Quic, read_roster(&mut recv).await?))
+                }
+                Channel::Tcp(mut stream) => {
+                    stream.write_all(&req).await?;
+                    stream.flush().await?;
+                    Ok((Transport::Tcp, read_roster(&mut stream).await?))
+                }
+            }
+        })
+        .await
+        .context("roster request timed out")??;
+        Ok((transport, RosterSnapshot::decode(&data)?))
+    }
+
     /// 通过内置 `Outbox` 分配新 `OpId` 并提交放置方块命令，成功后自动确认回执。
     pub async fn place_block(
         &mut self,
@@ -115,4 +142,15 @@ impl LiveClient {
         self.outbox.on_result(op);
         Ok((transport, op, receipt))
     }
+}
+
+async fn read_roster(reader: &mut (impl tokio::io::AsyncRead + Unpin)) -> Result<Vec<u8>> {
+    let mut header = [0u8; 12];
+    reader.read_exact(&mut header).await?;
+    let count = u32::from_le_bytes(header[8..12].try_into()?) as usize;
+    ensure!(count <= MAX_ROSTER_PLAYERS, "roster count too large");
+    let mut body = vec![0u8; 12 + count * 8];
+    body[..12].copy_from_slice(&header);
+    reader.read_exact(&mut body[12..]).await?;
+    Ok(body)
 }

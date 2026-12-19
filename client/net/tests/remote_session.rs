@@ -1,0 +1,184 @@
+//! `mw-net` 与 `mw-play` 联合集成测试：验证真实服务端握手、区块同步、
+//! 放置/破坏方块、断线重连后 `Outbox::resume()` 幂等重试及在线玩家列表查询。
+
+use glam::Vec3;
+use mw_net::{
+    Mode, NetSession, PlayerId, RemoteChunkSource, RemoteConfig, SessionCmd, SessionEvent,
+    SessionState, Trust,
+};
+use mw_network::authority::{hash_ticket, AuthorityConfig, AuthorityGrants, AuthorityService};
+use mw_network::identity::Identity;
+use mw_network::Server;
+use mw_play::{PackConfig, VoxelGame};
+use mw_save::{ChunkStore, DirStore, WorldMeta};
+use mw_scene::voxel::models::Models;
+use mw_world::{BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, LocalPos, Registry};
+use std::path::Path;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+const TICKET: [u8; 32] = [42; 32];
+const ORIGIN_CHUNK: ChunkPos = ChunkPos::new(0, 0, 0);
+
+fn create_save(dir: &Path, registry: &Registry) {
+    let mut store = DirStore::create(dir, registry, WorldMeta::default()).expect("create save");
+    let mut chunk = Chunk::default();
+    let stone = registry
+        .lookup("base:stone")
+        .expect("base:stone registered");
+    chunk.set(LocalPos::new(1, 1, 1), stone);
+    store.put(ORIGIN_CHUNK, &chunk);
+    store.flush().expect("flush save");
+}
+
+fn make_grants() -> AuthorityGrants {
+    let mut grants = AuthorityGrants::new();
+    grants
+        .grant(hash_ticket(&TICKET), PlayerId(9), 1, ORIGIN_CHUNK)
+        .expect("grant");
+    grants
+}
+
+fn start_server(
+    rt: &tokio::runtime::Runtime,
+    save_dir: &Path,
+    id: &Identity,
+    bind_addr: std::net::SocketAddr,
+) -> (
+    std::net::SocketAddr,
+    Arc<AuthorityService>,
+    tokio::task::JoinHandle<()>,
+) {
+    let auth = AuthorityService::open(AuthorityConfig::new(save_dir, make_grants()))
+        .expect("open authority");
+    let (addr, handle) = rt.block_on(async {
+        let server = Server::bind(bind_addr, Mode::Tcp, id)
+            .await
+            .expect("bind server")
+            .with_authority(auth.clone());
+        let addr = server.local_addr();
+        let handle = tokio::spawn(async move {
+            let _ = server.run().await;
+        });
+        (addr, handle)
+    });
+    (addr, auth, handle)
+}
+
+fn wait_for<F>(session: &NetSession, timeout: Duration, mut pred: F)
+where
+    F: FnMut(&SessionEvent) -> bool,
+{
+    let deadline = Instant::now() + timeout;
+    while Instant::now() < deadline {
+        for ev in session.poll_events() {
+            if pred(&ev) {
+                return;
+            }
+        }
+        std::thread::sleep(Duration::from_millis(15));
+    }
+    panic!("timed out waiting for expected session event");
+}
+
+#[test]
+fn remote_session_sync_place_reconnect_idempotent_and_roster() {
+    let home = tempfile::tempdir().expect("tempdir");
+    let save_dir = home.path().join("save");
+    let (source, req_rx) = RemoteChunkSource::pair();
+    let mut game = VoxelGame::open_remote(
+        &Models::default(),
+        source.clone(),
+        Vec3::new(0.5, 4.0, 0.5),
+        mw_stream::StreamConfig::default(),
+        PackConfig::default(),
+    )
+    .expect("open_remote");
+    let stone_id = game.registry().lookup("base:stone").expect("stone");
+    let sand_id = game.registry().lookup("base:sand").expect("sand");
+    create_save(&save_dir, game.registry());
+
+    let id = Identity::load_or_create(&home.path().join("id")).expect("identity");
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .expect("tokio rt");
+    let (addr, auth, handle) = start_server(&rt, &save_dir, &id, "127.0.0.1:0".parse().unwrap());
+
+    let cfg = RemoteConfig {
+        addr,
+        trust: Trust::Pinned(id.fingerprint()),
+        ticket: TICKET,
+        mode: Mode::Tcp,
+    };
+    let session = NetSession::connect_with_source(cfg, game.registry_arc(), source, req_rx);
+    session.set_loaded_chunks(vec![ORIGIN_CHUNK]);
+
+    let mut saw_connected = false;
+    let mut saw_initial = false;
+    let mut saw_roster = false;
+    wait_for(&session, Duration::from_secs(5), |ev| {
+        match ev {
+            SessionEvent::StateChanged(SessionState::Connected { .. }) => saw_connected = true,
+            SessionEvent::ChunkUpdated { pos, chunk, .. } if *pos == ORIGIN_CHUNK => {
+                game.apply_remote_chunk(*pos, chunk.clone());
+                saw_initial = true;
+            }
+            SessionEvent::Roster { players, .. } => {
+                saw_roster = players.iter().any(|p| p.id == PlayerId(9));
+            }
+            _ => {}
+        }
+        saw_connected && saw_initial && saw_roster
+    });
+    assert_eq!(game.block(BlockPos::new(1, 1, 1)), Some(stone_id));
+    assert!(game.loaded_chunks().contains(&ORIGIN_CHUNK));
+
+    // 放置方块并验证权威回执与本地增量更新。
+    session.send(SessionCmd::PlaceBlock {
+        pos: [2, 2, 2],
+        block: "base:sand".to_owned(),
+    });
+    let mut saw_sand = false;
+    wait_for(&session, Duration::from_secs(5), |ev| {
+        if let SessionEvent::ChunkUpdated { pos, chunk, .. } = ev {
+            if *pos == ORIGIN_CHUNK {
+                game.apply_remote_chunk(*pos, chunk.clone());
+                saw_sand = game.block(BlockPos::new(2, 2, 2)) == Some(sand_id);
+            }
+        }
+        saw_sand
+    });
+    assert_eq!(auth.placements().expect("placements"), 1);
+
+    // 落盘后模拟断线与重启，期间提交的命令应排队并在重连后幂等执行一次。
+    auth.save_at_boundary(&save_dir).expect("save boundary");
+    handle.abort();
+    std::thread::sleep(Duration::from_millis(80));
+    session.send(SessionCmd::BreakBlock { pos: [1, 1, 1] });
+    wait_for(&session, Duration::from_secs(5), |ev| {
+        matches!(
+            ev,
+            SessionEvent::StateChanged(SessionState::Reconnecting { .. })
+        )
+    });
+
+    let (_addr2, auth2, handle2) = start_server(&rt, &save_dir, &id, addr);
+    let mut saw_ack = false;
+    let mut saw_air = false;
+    wait_for(&session, Duration::from_secs(8), |ev| {
+        match ev {
+            SessionEvent::CommandAck { .. } => saw_ack = true,
+            SessionEvent::ChunkUpdated { pos, chunk, .. } if *pos == ORIGIN_CHUNK => {
+                game.apply_remote_chunk(*pos, chunk.clone());
+                saw_air = game.block(BlockPos::new(1, 1, 1)) == Some(BlockId(0));
+            }
+            _ => {}
+        }
+        saw_ack && saw_air
+    });
+    assert_eq!(auth2.placements().expect("placements after reconnect"), 2);
+
+    session.disconnect();
+    handle2.abort();
+}

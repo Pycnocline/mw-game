@@ -2,6 +2,7 @@
 
 use super::command::{AuthorityCommand, MAX_CMD_LEN};
 use super::grants::AuthorityGrants;
+use super::roster::RosterSnapshot;
 use super::state::{build_state, handle_request, SimRequest};
 use crate::save_read::PublishOptions;
 use crate::sync::{Publication, SyncService};
@@ -127,6 +128,15 @@ impl AuthorityService {
         rx.recv().context("authority stopped")?
     }
 
+    /// 读取当前活跃玩家列表与最新已发布的场景修订号。
+    pub fn roster(&self) -> Result<RosterSnapshot> {
+        let (reply, rx) = mpsc::channel();
+        self.tx
+            .send(SimRequest::Roster(reply))
+            .map_err(|_| anyhow!("authority stopped"))?;
+        rx.recv().context("authority stopped")?
+    }
+
     /// 构造共享同一授权表与实时发布缓存的只读场景同步服务。
     pub fn sync_service(self: &Arc<Self>) -> SyncService {
         let grants = self.grants.clone();
@@ -161,5 +171,19 @@ impl AuthorityService {
             .map_err(|_| anyhow!("authority stopped"))?;
         let receipt = rx.await.context("authority stopped")??;
         Ok(receipt.encode().to_vec())
+    }
+
+    pub(crate) async fn respond_roster(
+        &self,
+        reader: &mut (impl AsyncRead + Unpin),
+    ) -> Result<Vec<u8>> {
+        let mut ticket = [0u8; 32];
+        reader.read_exact(&mut ticket).await?;
+        let (reply, rx) = oneshot::channel();
+        self.tx
+            .send(SimRequest::RosterQuery { ticket, reply })
+            .map_err(|_| anyhow!("authority stopped"))?;
+        let snapshot = rx.await.context("authority stopped")??;
+        snapshot.encode()
     }
 }

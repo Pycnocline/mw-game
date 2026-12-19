@@ -4,6 +4,7 @@ use super::command::{AuthorityCommand, CommandReceipt};
 use super::exec::execute_command;
 use super::grants::AuthorityGrants;
 use super::publish::{build_items, build_publications, group_drops};
+use super::roster::{RosterSnapshot, MAX_ROSTER_PLAYERS};
 use super::service::AuthorityConfig;
 use super::terrain::{TerrainModule, TerrainSnapshot, TERRAIN_ID};
 use crate::save_read::{block_registry, load_consistent_save};
@@ -12,13 +13,15 @@ use anyhow::{anyhow, Context, Result};
 use mw_mod_drops::{DropsModule, DropsSnapshot, DROPS_ID};
 use mw_runtime::{ModuleSet, World, WorldConfig};
 use mw_save::{ChunkStore, DirStore, StateStore};
-use mw_session::{Config as SessionConfig, OpId, Server as SessionServer};
+use mw_session::{Config as SessionConfig, OpId, PlayerId, Server as SessionServer};
 use mw_world::{BlockId, BlockRegistry, ChunkPos, NameTable};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{mpsc, Arc, RwLock};
 use std::time::Instant;
 use tokio::sync::oneshot;
+
+const ROSTER_TTL_MS: u64 = 15_000;
 
 pub(super) struct AuthorityState {
     pub(super) world: World,
@@ -28,6 +31,7 @@ pub(super) struct AuthorityState {
     block_names: Vec<String>,
     pub(super) grants: AuthorityGrants,
     pub(super) dirty_chunks: BTreeSet<ChunkPos>,
+    pub(super) active_players: BTreeMap<PlayerId, u64>,
     last_terrain_rev: u64,
     last_drops_rev: u64,
     next_scene_rev: u64,
@@ -49,6 +53,11 @@ pub(super) enum SimRequest {
     },
     Save(PathBuf, mpsc::Sender<Result<()>>),
     Placements(mpsc::Sender<Result<u64>>),
+    Roster(mpsc::Sender<Result<RosterSnapshot>>),
+    RosterQuery {
+        ticket: [u8; 32],
+        reply: oneshot::Sender<Result<RosterSnapshot>>,
+    },
 }
 
 pub(super) fn build_state(
@@ -132,6 +141,7 @@ pub(super) fn build_state(
         block_names,
         grants: cfg.grants,
         dirty_chunks: BTreeSet::new(),
+        active_players: BTreeMap::new(),
         last_terrain_rev,
         last_drops_rev,
         next_scene_rev: cfg.initial_revision.saturating_add(1),
@@ -174,6 +184,37 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
                 .map_or(0, |(_, s)| s.placements);
             let _ = reply.send(Ok(count));
         }
+        SimRequest::Roster(reply) => {
+            let _ = reply.send(Ok(roster_snapshot(st)));
+        }
+        SimRequest::RosterQuery { ticket, reply } => {
+            let res = st
+                .grants
+                .authorize_any(&ticket)
+                .context("roster access denied")
+                .map(|(player, _)| {
+                    let now = st.started.elapsed().as_millis() as u64;
+                    st.active_players.insert(player, now);
+                    roster_snapshot(st)
+                });
+            let _ = reply.send(res);
+        }
+    }
+}
+
+fn roster_snapshot(st: &mut AuthorityState) -> RosterSnapshot {
+    let now = st.started.elapsed().as_millis() as u64;
+    st.active_players
+        .retain(|_, last| now.saturating_sub(*last) <= ROSTER_TTL_MS);
+    let players = st
+        .active_players
+        .keys()
+        .copied()
+        .take(MAX_ROSTER_PLAYERS)
+        .collect();
+    RosterSnapshot {
+        revision: st.next_scene_rev.saturating_sub(1),
+        players,
     }
 }
 

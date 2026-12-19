@@ -169,10 +169,17 @@ async fn live_authority_roundtrip_idempotent_op_and_boundary_restart() -> Result
         .await?;
     assert_eq!(op_new, OpId(1));
     assert_eq!(r2.placements, 2);
+    let (_, _, r3) = client2
+        .place_block(Mode::Tcp, [2, 3, 4], "base:air")
+        .await?;
+    assert_eq!(r3.placements, 3);
+    let (_, roster) = client2.fetch_roster(Mode::Tcp).await?;
+    assert_eq!(roster.players, vec![PlayerId(7)]);
+    assert_eq!(roster, auth2.roster()?);
     let (_, _, v3) = client2
         .fetch_scene(Mode::Tcp, OpId(1), POS, None, &blocks, Some(&cli_items))
         .await?;
-    assert_eq!(v3.scene().chunk.get(LocalPos::new(2, 3, 4)), BlockId(1));
+    assert_eq!(v3.scene().chunk.get(LocalPos::new(2, 3, 4)), BlockId(0));
     assert_eq!(v3.scene().chunk.get(LocalPos::new(5, 0, 1)), BlockId(2));
     handle2.abort();
     Ok(())

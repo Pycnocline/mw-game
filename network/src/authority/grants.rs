@@ -108,6 +108,11 @@ impl AuthorityGrants {
             .then_some((player, generation))
     }
 
+    /// 校验明文票据是否属于任意已登记的授权玩家，不限定具体区块。
+    pub fn authorize_any(&self, ticket: &TicketDigest) -> Option<(PlayerId, u64)> {
+        self.tickets.get(&hash_ticket(ticket)).copied()
+    }
+
     /// 返回授权表覆盖的全部去重区块坐标。
     pub fn positions(&self) -> BTreeSet<ChunkPos> {
         self.visible.iter().map(|&(_, pos)| pos).collect()

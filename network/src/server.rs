@@ -202,6 +202,12 @@ async fn reply(
             .respond(reader)
             .await;
     }
+    if &message == crate::authority::ROSTER_REQUEST {
+        return authority
+            .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
+            .respond_roster(reader)
+            .await;
+    }
     ensure!(&message == snapshot::REQUEST, "unknown request");
     let source = source.ok_or_else(|| anyhow::anyhow!("snapshots disabled"))?;
     let mut fields = [0; 12 + 32];

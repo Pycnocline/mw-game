@@ -24,6 +24,7 @@ pub(super) fn execute_command(
     digest_input.extend_from_slice(raw);
     let digest = mw_session::digest(&digest_input);
     let now = st.started.elapsed().as_millis() as u64;
+    st.active_players.insert(player, now);
     st.sessions.expire(player, now);
     if matches!(st.sessions.phase(player), Phase::Suspended { .. }) {
         st.sessions

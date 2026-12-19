@@ -1,0 +1,20 @@
+[package]
+name = "mw-net"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+mw-network = { path = "../../network" }
+mw-session = { path = "../../crates/mw-session" }
+mw-world = { path = "../../crates/mw-world" }
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time"] }
+
+[dev-dependencies]
+glam.workspace = true
+mw-play = { path = "../play" }
+mw-save = { path = "../../crates/mw-save" }
+mw-scene.workspace = true
+mw-stream = { path = "../stream" }
+tempfile = "3"

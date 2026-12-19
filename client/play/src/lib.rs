@@ -65,6 +65,7 @@ mod production;
 mod production_api;
 mod production_hooks;
 mod registry_setup;
+mod remote;
 mod saving;
 mod session_save;
 mod set_block;

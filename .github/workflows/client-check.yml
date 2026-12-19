@@ -7,6 +7,7 @@ on:
     paths:
       - 'client/**'
       - 'crates/**'
+      - 'network/**'
       - 'Cargo.*'
       - '.cargo/**'
       - 'rust-toolchain*'
@@ -15,6 +16,7 @@ on:
     paths:
       - 'client/**'
       - 'crates/**'
+      - 'network/**'
       - 'Cargo.*'
       - '.cargo/**'
       - 'rust-toolchain*'
