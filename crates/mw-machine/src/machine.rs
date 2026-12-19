@@ -38,7 +38,7 @@ pub struct Batch {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Order {
-    pub(crate) recipe: Recipe,
+    pub(crate) recipe: std::sync::Arc<Recipe>,
     pub(crate) remaining: u64,
     pub(crate) mode: usize,
 }
@@ -56,7 +56,7 @@ pub struct Machine {
     pub(crate) reserved_out: Vec<u32>,
     pub(crate) gate: Option<GateRef>,
     pub(crate) order: Option<Order>,
-    pub(crate) batches: Vec<Batch>,
+    pub(crate) batches: crate::batches::Batches,
     pub(crate) next_seq: u64,
     pub(crate) energy_used: Energy,
     pub(crate) last_wait: Wait,
@@ -83,7 +83,7 @@ impl Machine {
             reserved_out: Vec::new(),
             gate: None,
             order: None,
-            batches: Vec::new(),
+            batches: Default::default(),
             next_seq: 0,
             energy_used: 0,
             last_wait: Wait::None,
@@ -106,7 +106,7 @@ impl Machine {
             return Err("recipe needs a mode with positive duration and a valid mode choice");
         }
         self.order = Some(Order {
-            recipe,
+            recipe: recipe.into(),
             remaining: batches,
             mode,
         });
@@ -168,8 +168,8 @@ impl Machine {
         let Some(mut order) = self.order.take() else {
             return;
         };
-        if self.slots == 1 && n == 1 && self.batches.capacity() == 0 {
-            self.batches.reserve_exact(1);
+        if self.slots == 1 && n == 1 {
+            self.batches.general().reserve_exact(1);
         }
         for _ in 0..n {
             for &(item, k) in &order.recipe.inputs {
@@ -179,7 +179,7 @@ impl Machine {
                 self.output.reserve(item, k);
             }
             let fluid_out = self.take_fluids(&order.recipe);
-            self.batches.push(Batch {
+            self.batches.general().push(Batch {
                 seq: self.next_seq,
                 recipe_id: order.recipe.id,
                 min_tier: order.recipe.min_tier,
@@ -238,7 +238,8 @@ impl Machine {
 
     /// Batches without power keep their progress, materials and reservations.
     pub(crate) fn advance(&mut self, dt_ms: u64, powered: &[bool]) {
-        for (batch, &on) in self.batches.iter_mut().zip(powered) {
+        let batches = self.batches.general();
+        for (batch, &on) in batches.iter_mut().zip(powered) {
             if on {
                 batch.progress_ms += dt_ms;
                 self.energy_used += batch.mode.power * dt_ms;
@@ -246,7 +247,7 @@ impl Machine {
         }
         let output = &mut self.output;
         let (tanks, reserved) = (&self.tanks_out, &mut self.reserved_out);
-        self.batches.retain(|b| {
+        batches.retain(|b| {
             let done = b.progress_ms >= b.mode.duration_ms;
             if done {
                 for &(item, k) in &b.outputs {

@@ -145,6 +145,22 @@ impl Inventory {
         };
     }
 
+    // Apply a proven production counter. Preserve pre-existing reservations
+    // and only reserve room for a batch not previously seen by this object.
+    pub(crate) fn sync_stock(&mut self, item: ItemId, count: u32, reserve: u32) {
+        let slot = self.slot(item);
+        slot.reserved += reserve;
+        // A reduced input cap can be below the stock already present. It
+        // still allows withdrawals, but never a new deposit or reservation.
+        debug_assert!(
+            (reserve == 0 && count <= slot.count)
+                || count
+                    .checked_add(slot.reserved)
+                    .is_some_and(|n| n <= slot.cap)
+        );
+        slot.count = count;
+    }
+
     pub(crate) fn reserve(&mut self, item: ItemId, n: u32) {
         self.slot(item).reserved += n;
     }

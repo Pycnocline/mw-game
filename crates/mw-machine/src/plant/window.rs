@@ -44,7 +44,7 @@ impl Machine {
             .min(u64::from(self.input.count(input) / take))
             .min(u64::from(self.output.space(output) / give));
         let starts = available.min(u64::MAX - self.next_seq);
-        let (first_ms, renewals) = if let Some(batch) = self.batches.first() {
+        let (first_ms, renewals) = if let Some(batch) = self.batches.iter().next() {
             if batch.mode != mode
                 || batch.min_tier != recipe.min_tier
                 || batch.recipe_id != recipe.id
@@ -85,7 +85,7 @@ impl Machine {
 
     // For identical recipes and phases the arithmetic is done once per interval.
     pub(super) fn advance_window(&mut self, dt: u64, boundary: bool, shared: Option<Delta>) {
-        let Some(batch) = self.batches.first_mut() else {
+        let Some(batch) = self.batches.iter().next() else {
             return;
         };
         let step = shared.unwrap_or_else(|| {
@@ -101,15 +101,15 @@ impl Machine {
     }
 
     pub(super) fn apply_step(&mut self, step: Delta) {
-        let batch = &mut self.batches[0];
+        let (seq, progress) = self.batches.clock();
         self.energy_used += step.energy;
-        batch.progress_ms = step.progress;
+        *progress = step.progress;
         if step.renewals > 0 {
             self.input.extract(step.input.0, step.input.1);
             self.output.insert(step.output.0, step.output.1);
             self.order.as_mut().expect("verified order").remaining -= step.renewals;
             self.next_seq += step.renewals;
-            batch.seq += step.renewals;
+            *seq += step.renewals;
         }
         if step.finish {
             self.output.commit(step.output.0, step.reserved);
@@ -128,13 +128,14 @@ pub(super) struct Cycle {
 
 #[derive(Clone, Copy)]
 pub(super) struct Delta {
+    pub(super) mode: Mode,
     pub(super) energy: u64,
     pub(super) progress: u64,
     pub(super) renewals: u64,
     pub(super) take: u32,
     pub(super) input: (u32, u32),
     pub(super) output: (u32, u32),
-    reserved: u32,
+    pub(super) reserved: u32,
     finish: bool,
 }
 
@@ -157,6 +158,7 @@ impl Cycle {
         let renewals = completed - u64::from(finish);
         // Stock and free capacity bounded both products when the window was proved.
         Delta {
+            mode: self.mode,
             take: self.input.1,
             energy: dt * self.mode.power,
             progress,

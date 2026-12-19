@@ -40,6 +40,7 @@ impl MachineSystem {
                 let mach =
                     Machine::new(tier, slots, port, Inventory::new(cap), Inventory::new(cap));
                 let id = self.plant.add_machine(mach);
+                self.circuit = Default::default();
                 self.machines.insert(
                     pos,
                     MachineEntry {
@@ -67,6 +68,7 @@ impl MachineSystem {
                     .ok_or("拆机返还超出计数范围")?;
                 self.machines.remove(&pos);
                 self.plant.remove_machine(id);
+                self.circuit = Default::default();
                 Ok(match u32::try_from(items) {
                     Ok(n) => n.to_le_bytes().to_vec(),
                     Err(_) => items.to_le_bytes().to_vec(),
@@ -119,6 +121,7 @@ impl MachineSystem {
                 };
                 let handle = FurnaceHandle(Arc::new(RwLock::new(Furnace::new(spec, recipe))));
                 let id = self.plant.add_client(Box::new(handle.clone()));
+                self.circuit = Default::default();
                 self.furnaces.insert(
                     pos,
                     FurnaceEntry {

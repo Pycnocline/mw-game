@@ -93,12 +93,12 @@ fn pair(s: &mut ModuleSet) {
             if machines.circuit_time() == now {
                 return (false, false);
             }
-            let terminals = machines.terminals();
+            let terminals = machines.shared_terminals();
             let paged = terminals.len() >= PAGE_SIZE;
-            let changed = blocks.settle(now, terminals, |nodes, factory| {
-                machines.settle_circuit(now, nodes, |plant| {
+            let changed = blocks.settle_shared(now, terminals, |nodes, factory| {
+                machines.settle_shared_circuit(now, nodes, |plant| {
                     // 电网和负载借到同一工厂，沿用日照、燃料、储能与负载分配规则。
-                    std::mem::swap(plant.grid_mut(), factory.plant.grid_mut());
+                    plant.exchange_grid(&mut factory.plant);
                     std::mem::swap(plant, &mut factory.plant);
                     if !paged {
                         factory.tick_to(now)
@@ -110,7 +110,7 @@ fn pair(s: &mut ModuleSet) {
                     .expect("机器时钟单调");
                     plant.advance_to(now).expect("电网时钟单调");
                     std::mem::swap(plant, &mut factory.plant);
-                    std::mem::swap(plant.grid_mut(), factory.plant.grid_mut());
+                    plant.exchange_grid(&mut factory.plant);
                 });
             });
             (true, changed)

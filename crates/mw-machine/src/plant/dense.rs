@@ -3,7 +3,7 @@
 use super::parallel::Cell;
 use super::window::Delta;
 use super::{read_lock, write_lock, Machine, ProductionOverview, ProductionRow};
-use crate::{ItemId, MachineState};
+use crate::{batches::Batches, machine::Order, Inventory, ItemId, MachineState};
 use mw_power::{PageExecutor, Wait};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
@@ -11,6 +11,42 @@ use std::sync::OnceLock;
 const BLOCK: usize = 32;
 
 impl ProductionRow {
+    // Both compatibility reads and save records apply exactly the same
+    // absolute counters. A batch already published has its room reserved.
+    fn project(
+        &self,
+        d: Delta,
+        previous: u64,
+        order: &Order,
+        batches: &mut Batches,
+        input: &mut Inventory,
+        output: &mut Inventory,
+    ) {
+        let starting = batches.is_empty();
+        if starting {
+            *batches = Batches::single(
+                order,
+                self.next_seq - 1,
+                d.progress,
+                d.mode,
+                (d.input.0, d.take),
+                (d.output.0, d.reserved),
+            );
+        } else {
+            let (seq, progress) = batches.clock();
+            *seq = self.next_seq - 1;
+            *progress = d.progress;
+        }
+        if previous != self.next_seq {
+            input.sync_stock(d.input.0, self.input, 0);
+            output.sync_stock(
+                d.output.0,
+                self.output,
+                if starting { d.reserved } else { 0 },
+            );
+        }
+    }
+
     fn step(&mut self, d: Delta) {
         self.energy_used += d.energy;
         self.next_seq += d.renewals;
@@ -91,6 +127,24 @@ impl Dense {
         })
     }
 
+    // A different item request only needs the unchanged slots from the
+    // machine. Reading it must not publish or allocate unrelated batches.
+    pub(super) fn read_other(
+        &self,
+        id: usize,
+        machine: &Machine,
+        items: (ItemId, ItemId),
+    ) -> ProductionRow {
+        let mut row = self.rows[id];
+        if items.0 != self.last.input.0 {
+            row.input = machine.input.count(items.0);
+        }
+        if items.1 != self.last.output.0 {
+            row.output = machine.output.count(items.1);
+        }
+        row
+    }
+
     pub(super) fn snapshot(&self, items: (ItemId, ItemId)) -> Option<&[ProductionRow]> {
         (items == (self.last.input.0, self.last.output.0)).then_some(&self.rows)
     }
@@ -113,22 +167,19 @@ impl Dense {
             return;
         }
         m.last_wait = Wait::None;
-        if m.batches.is_empty() {
-            m.start(1);
-        }
-        let d = self.last;
         let row = &self.rows[id];
+        let order = m.order.as_mut().expect("verified order");
+        row.project(
+            self.last,
+            m.next_seq,
+            order,
+            &mut m.batches,
+            &mut m.input,
+            &mut m.output,
+        );
+        m.next_seq = row.next_seq;
         m.energy_used = row.energy_used;
-        m.batches[0].progress_ms = d.progress;
-        if m.next_seq != row.next_seq {
-            m.next_seq = row.next_seq;
-            m.batches[0].seq = m.next_seq - 1;
-            m.order.as_mut().expect("verified order").remaining = row.remaining_batches;
-            let input = d.input.0;
-            let output = d.output.0;
-            m.input.extract(input, m.input.count(input) - row.input);
-            m.output.insert(output, row.output - m.output.count(output));
-        }
+        order.remaining = row.remaining_batches;
     }
 
     fn synced(&self, id: usize) -> bool {
@@ -141,9 +192,23 @@ impl Dense {
         if self.synced(id) || id >= self.limit {
             return machine.capture();
         }
-        let mut copy = machine.clone();
-        self.write(id, &mut copy);
-        copy.into_state()
+        let row = &self.rows[id];
+        let mut input = machine.input.clone();
+        let mut output = machine.output.clone();
+        let mut batches = machine.batches.clone();
+        row.project(
+            self.last,
+            machine.next_seq,
+            machine.order.as_ref().expect("verified order"),
+            &mut batches,
+            &mut input,
+            &mut output,
+        );
+        let mut state = machine.save_parts(&input, &output, batches.into_vec());
+        state.next_seq = row.next_seq;
+        state.energy_used = row.energy_used;
+        state.order.as_mut().expect("verified order").remaining = row.remaining_batches;
+        state
     }
 
     pub(super) fn publish(&self, id: usize, cells: &[Cell]) {

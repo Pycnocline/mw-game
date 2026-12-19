@@ -1,5 +1,5 @@
 //! 稳定编号的生产计数视图，以及独立于可写机器接口的完整存档导出。
-use super::{read_lock, Machine, Plant};
+use super::{parallel::Cell, read_lock, Machine, Plant};
 use crate::{ItemId, MachineState};
 use std::borrow::Cow;
 
@@ -60,6 +60,16 @@ impl Plant {
         self.parallel.dense.as_ref()?.overview()
     }
 
+    fn snapshot_row(&self, id: usize, cell: &Cell, items: (ItemId, ItemId)) -> ProductionRow {
+        if let Some(dense) = &self.parallel.dense {
+            if self.parallel.isolated() {
+                return dense.read_other(id, &read_lock(cell), items);
+            }
+            self.parallel.publish(id);
+        }
+        ProductionRow::read(id, &read_lock(cell), items)
+    }
+
     /// Snapshot every installed machine in ascending stable-ID order.
     ///
     /// A matching private production window lends its actual contiguous rows,
@@ -73,8 +83,8 @@ impl Plant {
         }
         Cow::Owned(
             self.machines
-                .keys()
-                .map(|&id| ProductionRow::read(id, &self.machine(id), items))
+                .iter()
+                .map(|(&id, cell)| self.snapshot_row(id, cell, items))
                 .collect(),
         )
     }
@@ -100,11 +110,17 @@ impl Plant {
         }
 
         let len = self.machines.len();
-        let sparse =
-            (len != self.next_id).then(|| self.machines.keys().copied().collect::<Vec<_>>());
+        if self.parallel.cells.len() == self.next_id {
+            return Cow::Owned(pool.generate(len, page_size, |id| {
+                self.snapshot_row(id, &self.parallel.cells[id], items)
+            }));
+        }
+        // Removed blocks leave stable ID holes. Resolve each address once
+        // during enumeration instead of doing another tree lookup per worker.
+        let index: Vec<_> = self.machines.iter().collect();
         Cow::Owned(pool.generate(len, page_size, |i| {
-            let id = sparse.as_ref().map_or(i, |ids| ids[i]);
-            ProductionRow::read(id, &self.machine(id), items)
+            let (&id, cell) = index[i];
+            self.snapshot_row(id, cell, items)
         }))
     }
 

@@ -2,6 +2,7 @@
 mod admission;
 mod collect;
 mod dense;
+mod exchange;
 mod networks;
 mod parallel;
 mod snapshot;
@@ -100,6 +101,9 @@ impl Plant {
 
     pub fn machine_mut(&mut self, index: usize) -> RwLockWriteGuard<'_, Machine> {
         self.parallel.invalidate();
+        if let Some(node) = self.parallel.nodes.get_mut(index) {
+            *node = None;
+        }
         write_lock(&self.machines[&index])
     }
 
@@ -120,7 +124,12 @@ impl Plant {
     /// Bind a new terminal without discarding an already settled production
     /// snapshot. A changed binding requires fresh grants on the next advance.
     pub fn set_machine_node(&mut self, index: usize, node: usize) {
+        if self.parallel.cached_node(index) == Some(node) {
+            return;
+        }
         let cell = if self.parallel.cells.len() == self.next_id {
+            self.parallel.nodes.resize(self.next_id, None);
+            self.parallel.nodes[index] = Some(node);
             &self.parallel.cells[index]
         } else {
             &self.machines[&index]
@@ -129,6 +138,7 @@ impl Plant {
         if m.port.node == node {
             return;
         }
+        self.parallel.bound = None;
         m.set_node(node);
         drop(m);
         if let Some(batch) = &mut self.parallel.admission {
@@ -158,7 +168,7 @@ impl Plant {
         let mut keys: Vec<(usize, bool)> = Vec::new();
         for (&id, cell) in &self.machines {
             let machine = read_lock(cell);
-            for batch in &machine.batches {
+            for batch in machine.batches.iter() {
                 loads.push(machine.load(loads.len(), batch.mode, batch.min_tier));
                 keys.push((id, false));
             }

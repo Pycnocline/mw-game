@@ -27,7 +27,11 @@ pub(super) type Cell = Arc<RwLock<Machine>>;
 pub(super) struct Parallel {
     // Ascending stable IDs. Cleared on removal, reconstructed once, never serialized.
     pub(super) cells: Vec<Cell>,
-    window: Option<Window>,
+    pub(super) window: Option<Window>,
+    pub(super) exchange: super::exchange::Exchange,
+    // Populated only by hosts that explicitly bind physical terminals.
+    pub(super) nodes: Vec<Option<usize>>,
+    pub(super) bound: Option<std::sync::Weak<[(usize, usize)]>>,
     pub(super) dense: Option<Dense>,
     pub(super) admission: Option<Admission>,
     exposed: AtomicBool,
@@ -44,12 +48,12 @@ pub(super) struct Window {
 
 impl Parallel {
     pub(super) fn isolated(&self) -> bool {
-        !self.exposed.load(Ordering::Acquire)
+        !self.exposed()
             && (self.admission.is_some() || self.window.is_some() || self.dense.is_some())
     }
 
     pub(super) fn snapshot(&self, items: (u32, u32)) -> Option<&[ProductionRow]> {
-        if self.exposed.load(Ordering::Acquire) {
+        if self.exposed() {
             return None;
         }
         if let Some(batch) = &self.admission {
@@ -58,10 +62,10 @@ impl Parallel {
         self.dense.as_ref()?.snapshot(items)
     }
 
-    pub(super) fn add(&mut self, machine: Machine, old_len: usize, id: usize) -> Cell {
+    pub(super) fn add(&mut self, mut machine: Machine, old_len: usize, id: usize) -> Cell {
         let previous = self.admission.take();
         self.invalidate();
-        self.admission = Admission::append(previous, &machine, id);
+        self.admission = Admission::append(previous, &mut machine, id);
         let cell = Arc::new(RwLock::new(machine));
         if self.cells.len() == old_len {
             self.cells.push(Arc::clone(&cell));
@@ -72,11 +76,23 @@ impl Parallel {
     pub(super) fn removed(&mut self) {
         self.invalidate();
         self.cells.clear();
+        self.nodes.clear();
     }
 
     // A face can outlive the call and mutate its inventory at any time.
     pub(super) fn expose(&self) {
         self.exposed.store(true, Ordering::Release);
+    }
+
+    pub(super) fn exposed(&self) -> bool {
+        self.exposed.load(Ordering::Acquire)
+    }
+
+    pub(super) fn cached_node(&self, id: usize) -> Option<usize> {
+        if self.exposed() {
+            return None;
+        }
+        self.nodes.get(id).copied().flatten()
     }
 
     pub(super) fn publish(&self, id: usize) {
@@ -88,10 +104,12 @@ impl Parallel {
     // Returning a borrowed grid invalidates future power grants, but not
     // production that has already been committed at this clock instant.
     pub(super) fn grid_changed(&mut self) {
+        self.exchange = Default::default();
         self.window = None;
     }
 
     fn prepare_dispatch(&mut self, pool: &impl PageExecutor, size: usize) {
+        self.exchange = Default::default();
         if self.window.is_none() {
             if let Some(dense) = self.dense.take() {
                 // Private machines only. A re-solve must see the latest orders.
@@ -103,11 +121,12 @@ impl Parallel {
     }
 
     pub(super) fn invalidate(&mut self) {
+        self.bound = None;
         self.admission = None;
         if let Some(rows) = self.dense.take() {
             rows.flush(0, &self.cells);
         }
-        self.window = None;
+        self.grid_changed();
     }
 }
 

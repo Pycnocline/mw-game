@@ -8,6 +8,8 @@ use mw_runtime::{BuildError, Builder, Context, Module, Reader, System, Wake, Wri
 use mw_world::{register_machine_blocks, BlockPos, BlockRegistry, Chunk, Registry, World, AIR};
 use std::collections::BTreeMap;
 
+mod wiring;
+
 /// 方块电网与固定负载基准电网使用独立的存档域。
 pub const BLOCK_POWER_ID: &str = "base:block_power";
 const BLOCKS: [&str; 5] = [
@@ -53,7 +55,7 @@ pub struct Blocks {
     // 同优先级的电池按接入先后分配，坐标表不能代替接入顺序。
     installed: Vec<BlockPos>,
     factory: Factory,
-    wiring: Option<(Vec<BlockPos>, BTreeMap<BlockPos, usize>)>,
+    wiring: Option<wiring::Wiring>,
 }
 
 fn check(pos: BlockPos) -> Result<(), String> {
@@ -122,41 +124,6 @@ impl Blocks {
             self.world.drain_events();
         }
         Ok(())
-    }
-
-    /// 由宿主在同一提交边界内临时接入外部负载。拓扑变化时才重建网络。
-    pub fn settle(
-        &mut self,
-        now: u64,
-        terminals: Vec<BlockPos>,
-        apply: impl FnOnce(&BTreeMap<BlockPos, usize>, &mut Factory),
-    ) -> bool {
-        if self
-            .wiring
-            .as_ref()
-            .is_none_or(|(old, _)| old != &terminals)
-        {
-            let mut all = self.factory.power.positions();
-            all.extend_from_slice(&terminals);
-            let mut net = self.factory.cables.network(&all);
-            let grid = self.factory.plant.grid_mut();
-            // 旧版独立域可在同一坐标放设备。保留旧物品，重叠负载停机到玩家移走一方。
-            let occupied = terminals
-                .iter()
-                .filter(|p| self.blocks.contains_key(p))
-                .copied()
-                .collect::<Vec<_>>();
-            grid.set_network(net.nodes + occupied.len(), net.links.clone());
-            self.factory.power.rewire(grid, &net);
-            for (i, p) in occupied.into_iter().enumerate() {
-                net.attach.insert(p, net.nodes + i);
-            }
-            self.wiring = Some((terminals, net.attach));
-        }
-        let before = self.levels();
-        apply(&self.wiring.as_ref().unwrap().1, &mut self.factory);
-        debug_assert_eq!(self.factory.plant.now_ms(), now);
-        before != self.levels()
     }
 
     fn levels(&self) -> BTreeMap<BlockPos, u64> {

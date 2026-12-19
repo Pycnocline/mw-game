@@ -5,6 +5,7 @@ use super::{Machine, ProductionRow};
 use mw_power::LoadReq;
 
 pub(super) struct Admission {
+    recipe: std::sync::Arc<crate::Recipe>,
     pub(super) extra_stock: bool,
     pub(super) rows: Vec<ProductionRow>,
     pub(super) loads: Vec<LoadReq>,
@@ -12,7 +13,7 @@ pub(super) struct Admission {
 }
 
 impl Admission {
-    pub(super) fn append(previous: Option<Self>, m: &Machine, id: usize) -> Option<Self> {
+    pub(super) fn append(previous: Option<Self>, m: &mut Machine, id: usize) -> Option<Self> {
         if id != 0 && previous.is_none() {
             return None;
         }
@@ -21,7 +22,9 @@ impl Admission {
             return None;
         }
         let safe = (u64::MAX - m.energy_used) / req.load.demand;
+        let order = m.order.as_mut()?;
         let mut batch = previous.unwrap_or_else(|| Self {
+            recipe: order.recipe.clone(),
             extra_stock: false,
             rows: Vec::new(),
             loads: Vec::new(),
@@ -37,6 +40,11 @@ impl Admission {
         let w = &batch.window;
         if w.common != Some(req.cycle) || w.left != req.boundary_ms || w.safe != safe {
             return None;
+        }
+        // Share immutable definitions only after comparing the full recipe.
+        // Order counts and selected modes remain local to each machine.
+        if order.recipe == batch.recipe {
+            order.recipe = batch.recipe.clone();
         }
         batch
             .rows

@@ -239,6 +239,7 @@ impl MachineSystem {
             strategy: self.strategy,
             recipes: self.recipes.clone(),
             plant,
+            circuit: Default::default(),
             machines,
             furnaces,
             racks,

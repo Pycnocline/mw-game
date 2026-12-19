@@ -38,6 +38,7 @@ pub struct MachineSystem {
     pub(crate) strategy: AllocStrategy,
     pub(crate) recipes: BTreeMap<u32, RecipeSpec>,
     pub(crate) plant: Plant,
+    pub(crate) circuit: crate::circuit::CircuitCache,
     pub(crate) machines: BTreeMap<BlockPos, MachineEntry>,
     pub(crate) furnaces: BTreeMap<BlockPos, FurnaceEntry>,
     pub(crate) racks: BTreeMap<BlockPos, RackEntry>,
@@ -98,6 +99,7 @@ impl MachineSystem {
             strategy,
             recipes,
             plant: build_plant(strategy, 0, 0),
+            circuit: Default::default(),
             machines: BTreeMap::new(),
             furnaces: BTreeMap::new(),
             racks: BTreeMap::new(),
@@ -131,7 +133,8 @@ impl System for MachineSystem {
     }
 
     fn tick(&mut self, ctx: &mut Context<'_>) -> Wake {
-        let before = self.snapshot();
+        // 实体接线每次都会标记变化，省去一次不会参与比较的全厂快照。
+        let before = self.physical.is_none().then(|| self.snapshot());
         for (_, ev) in ctx.events::<StructureChanged>() {
             self.structures_formed = ev.formed;
             self.structures_tracked = ev.tracked;
@@ -156,7 +159,7 @@ impl System for MachineSystem {
             }
         }
         self.now_ms = ctx.now_ms();
-        if self.physical.is_some() || self.snapshot() != before {
+        if before.is_none_or(|before| self.snapshot() != before) {
             ctx.changed();
         }
         Wake::EveryTick

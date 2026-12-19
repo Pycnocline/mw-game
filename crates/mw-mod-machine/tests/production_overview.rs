@@ -1,6 +1,7 @@
 //! Compare the wired machine dashboard and save domains with event settlement.
 //! The fixture supplies physical power. All machine commands go through the world.
 
+use mw_machine::Plant;
 use mw_mod_machine::{
     AllocStrategy, MachineModule, MachineSnapshot, MachineSystem, RecipeSpec, MACHINE_ID,
 };
@@ -10,6 +11,8 @@ use mw_runtime::{
     WorldConfig,
 };
 use mw_world::BlockPos;
+use std::collections::BTreeMap;
+use std::sync::Arc;
 
 const COUNT: usize = 35;
 const SUPPLY: &str = "base:test_supply";
@@ -104,12 +107,13 @@ fn world(powered: usize, paged: bool, extra: bool) -> World {
     let mut set = ModuleSet::new();
     set.add(Supply)
         .add(MachineModule::new(AllocStrategy::Flow, vec![recipe]).wired());
+    let nodes: Arc<BTreeMap<_, _>> =
+        Arc::new((0..COUNT).map(|id| (position(id), id + 1)).collect());
     set.coordinate_with_pool::<MachineSystem, Supply>(
         MACHINE_ID,
         SUPPLY,
         move |machines, _, now, _| {
-            let nodes = (0..COUNT).map(|id| (position(id), id + 1)).collect();
-            machines.settle_circuit(now, &nodes, |plant| {
+            let run = |plant: &mut Plant| {
                 let previous = std::mem::replace(plant.grid_mut(), grid(powered));
                 if !paged {
                     plant.advance_to(now).unwrap();
@@ -133,7 +137,13 @@ fn world(powered: usize, paged: bool, extra: bool) -> World {
                     assert_eq!(view.running, powered);
                     assert_eq!(view.progress_ms, now % 100);
                 }
-            });
+            };
+            if paged {
+                assert_eq!(machines.shared_terminals().len(), COUNT);
+                machines.settle_shared_circuit(now, &nodes, run);
+            } else {
+                machines.settle_circuit(now, &nodes, run);
+            }
             (true, false)
         },
     );
