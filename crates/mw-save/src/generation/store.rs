@@ -2,7 +2,7 @@
 
 use super::io::SaveIo;
 use super::manifest::{FileRef, Manifest};
-use super::names::{self, Pos3};
+use super::names::{self, is_main, Pos3, MAIN_DIM};
 use crate::error::SaveError;
 use crate::region::checksum;
 use std::collections::BTreeSet;
@@ -34,10 +34,10 @@ fn verify(io: &dyn SaveIo, f: &FileRef, full: bool) -> Result<Vec<u8>, SaveError
 /// 清单自身有效，且元数据、状态域校验通过，区域文件存在且字节数相符。
 fn complete(io: &dyn SaveIo, m: &Manifest) -> Result<(), SaveError> {
     verify(io, &m.meta, true)?;
-    for f in m.domains.values() {
+    for f in m.domains.values().chain(m.dim_domains.values()) {
         verify(io, f, true)?;
     }
-    for f in m.regions.values() {
+    for f in m.regions.values().chain(m.dim_regions.values()) {
         verify(io, f, false)?;
     }
     Ok(())
@@ -60,8 +60,21 @@ impl<Io: SaveIo> GenStore<Io> {
             let res = io
                 .read(&name)
                 .and_then(|b| Manifest::from_text(&String::from_utf8_lossy(&b)))
+                // 文件名里的代号必须等于清单正文的代号，复制或改名的清单不能冒充另一代。
+                .and_then(|m| {
+                    if m.gen == *g {
+                        Ok(m)
+                    } else {
+                        Err(SaveError::Corrupt(format!(
+                            "清单文件名是第 {g} 代，正文却是第 {} 代",
+                            m.gen
+                        )))
+                    }
+                })
                 .and_then(|m| complete(&io, &m).map(|()| m));
             match res {
+                // 更新的格式版本不是损坏：必须拒绝打开，不能退回上一代再被后续存档覆盖。
+                Err(e @ SaveError::Version(_)) => return Err(e),
                 Ok(m) => found.push(m),
                 Err(e) => problems.push(format!("第 {g} 代不完整：{e}")),
             }
@@ -113,15 +126,35 @@ impl<Io: SaveIo> GenStore<Io> {
             .transpose()
     }
 
-    /// 读一个状态域。没有这个域返回 `None`。
+    /// 读主维度的一个状态域。没有这个域返回 `None`。
     pub fn read_domain(&self, domain: &str) -> Result<Option<Vec<u8>>, SaveError> {
-        let f = self.cur.as_ref().and_then(|m| m.domains.get(domain));
+        self.read_domain_in(MAIN_DIM, domain)
+    }
+
+    /// 读指定维度的一个状态域。
+    pub fn read_domain_in(&self, dim: &str, domain: &str) -> Result<Option<Vec<u8>>, SaveError> {
+        let m = self.cur.as_ref();
+        let f = if is_main(dim) {
+            m.and_then(|m| m.domains.get(domain))
+        } else {
+            m.and_then(|m| m.dim_domains.get(&(dim.to_string(), domain.to_string())))
+        };
         f.map(|f| verify(&self.io, f, true)).transpose()
     }
 
-    /// 读一个区域文件并核对校验和。没有这个区域返回 `None`。
+    /// 读主维度的一个区域文件并核对校验和。没有这个区域返回 `None`。
     pub fn read_region(&self, pos: Pos3) -> Result<Option<Vec<u8>>, SaveError> {
-        let f = self.cur.as_ref().and_then(|m| m.regions.get(&pos));
+        self.read_region_in(MAIN_DIM, pos)
+    }
+
+    /// 读指定维度的一个区域文件并核对校验和。
+    pub fn read_region_in(&self, dim: &str, pos: Pos3) -> Result<Option<Vec<u8>>, SaveError> {
+        let m = self.cur.as_ref();
+        let f = if is_main(dim) {
+            m.and_then(|m| m.regions.get(&pos))
+        } else {
+            m.and_then(|m| m.dim_regions.get(&(dim.to_string(), pos)))
+        };
         f.map(|f| verify(&self.io, f, true)).transpose()
     }
 

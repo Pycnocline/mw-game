@@ -244,6 +244,20 @@ impl DirStore {
                     tx.put_domain(d, b);
                 }
             }
+            // 额外维度：声明（含空维度）、区域和状态域都要带走。
+            for dim in &m.dims {
+                tx.declare_dim(dim);
+            }
+            for (dim, r) in m.dim_regions.keys() {
+                if let Some(b) = src.store.read_region_in(dim, *r)? {
+                    tx.put_region_in(dim, *r, b);
+                }
+            }
+            for (dim, d) in m.dim_domains.keys() {
+                if let Some(b) = src.store.read_domain_in(dim, d)? {
+                    tx.put_domain_in(dim, d, b);
+                }
+            }
         }
         tx.commit(0)?;
         crate::backup::write_atomic(&out.dir.join("world.txt"), STUB.as_bytes())?;
