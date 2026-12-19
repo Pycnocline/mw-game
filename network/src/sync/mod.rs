@@ -1,13 +1,15 @@
 //! 只读玩家视野。一次请求在选定的加密连接上提交，票据只交宿主验证。
 //! 一个操作号对应一个区块及其可见实体的同一版本。跨传输重试需保留原操作号和原缓存。
 #![deny(missing_docs)]
+mod actor_client;
 mod actors;
 mod actors_net;
 mod decode;
 mod publication;
 mod receive;
 
-pub use actors::{delta_to_wire, ActorClient, ActorPublication, MAX_REPLY_BYTES};
+pub use actor_client::ActorClient;
+pub use actors::{delta_to_wire, ActorPublication, MAX_REPLY_BYTES};
 pub(crate) use actors_net::ACTOR_REQUEST;
 pub use actors_net::{sync_actors, sync_actors_with, ActorSyncService};
 use anyhow::{anyhow, bail, ensure, Context, Result};

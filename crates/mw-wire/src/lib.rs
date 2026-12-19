@@ -3,6 +3,7 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 mod actors;
 mod actors_codec;
+mod actors_undo;
 mod chunks;
 mod codec;
 mod entities;
@@ -13,6 +14,7 @@ mod receiver;
 mod table;
 pub use actors::*;
 pub use actors_codec::*;
+pub use actors_undo::ActorUndoLog;
 pub use chunks::*;
 pub use entities::*;
 pub use environment::*;

@@ -1,10 +1,11 @@
 //! 生物种类名称表与增量位姿的加密传输服务与客户端拉取入口。
 
-use super::actors::{ActorClient, ActorPublication, MAX_BATCHES_PER_REPLY, MAX_REPLY_BYTES};
+use super::actor_client::ActorClient;
+use super::actors::{ActorPublication, MAX_BATCHES_PER_REPLY, MAX_REPLY_BYTES};
 use super::take;
 use crate::{limits::REQUEST_DEADLINE, session::Session, trust::Trust, Mode, Transport};
 use anyhow::{ensure, Context, Result};
-use mw_wire::MAX_FRAME;
+use mw_wire::{ActorUndoLog, MAX_FRAME};
 use std::sync::Mutex;
 use tokio::{
     io::{AsyncRead, AsyncReadExt},
@@ -73,22 +74,37 @@ pub async fn sync_actors_with(
     let raw = timeout(REQUEST_DEADLINE, read_frames(&mut reply))
         .await
         .context("actor sync timed out")??;
-    let mut rest = raw.as_slice();
+    let count = apply_reply_frames(client, &raw)?;
+    Ok((transport, count))
+}
+
+fn apply_reply_frames(client: &mut ActorClient, raw: &[u8]) -> Result<usize> {
+    let mut rest = raw;
     let count = u32::from_le_bytes(take(&mut rest)?) as usize;
     ensure!(count <= MAX_REPLY_FRAMES, "too many actor frames");
-    let mut staged = client.clone();
-    for _ in 0..count {
-        let len = u32::from_le_bytes(take(&mut rest)?) as usize;
-        ensure!(len <= MAX_FRAME, "oversized actor frame");
-        let (frame, tail) = rest
-            .split_at_checked(len)
-            .context("truncated actor frame")?;
-        rest = tail;
-        staged.apply_frame(frame)?;
+    if count == 0 {
+        ensure!(rest.is_empty(), "trailing actor sync bytes");
+        return Ok(0);
     }
-    ensure!(rest.is_empty(), "trailing actor sync bytes");
-    *client = staged;
-    Ok((transport, count))
+    let mut undo = ActorUndoLog::default();
+    let res = (|| -> Result<()> {
+        for _ in 0..count {
+            let len = u32::from_le_bytes(take(&mut rest)?) as usize;
+            ensure!(len <= MAX_FRAME, "oversized actor frame");
+            let (frame, tail) = rest
+                .split_at_checked(len)
+                .context("truncated actor frame")?;
+            rest = tail;
+            client.apply_frame_logged(frame, &mut undo)?;
+        }
+        ensure!(rest.is_empty(), "trailing actor sync bytes");
+        Ok(())
+    })();
+    if let Err(err) = res {
+        client.rollback(&mut undo);
+        return Err(err);
+    }
+    Ok(count)
 }
 
 async fn read_frames(reader: &mut (impl AsyncRead + Unpin)) -> Result<Vec<u8>> {
@@ -133,5 +149,81 @@ mod tests {
         let over = reply(4, MAX_FRAME);
         let error = read_frames(&mut over.as_slice()).await.unwrap_err();
         assert!(error.to_string().contains("budget"), "{error}");
+    }
+
+    fn pack_frames(frames: &[Vec<u8>]) -> Vec<u8> {
+        let mut out = (frames.len() as u32).to_le_bytes().to_vec();
+        for f in frames {
+            out.extend((f.len() as u32).to_le_bytes());
+            out.extend(f);
+        }
+        out
+    }
+
+    #[test]
+    fn apply_reply_frames_handles_empty_and_rolls_back_cross_frame_failures() {
+        use mw_runtime::NameTable;
+        use mw_wire::{
+            encode_actor_deltas, encode_actor_table, try_seal, ActorDeltaBatch, ActorKindTable,
+            Kind, WireActorDelta, WIRE_VERSION,
+        };
+
+        let local = NameTable::from_names(vec!["base:alpha".into(), "base:beta".into()]).unwrap();
+        let mut client = ActorClient::new(&local);
+        assert_eq!(
+            apply_reply_frames(&mut client, &pack_frames(&[])).unwrap(),
+            0
+        );
+        assert_eq!(client.revision(), 0);
+        assert_eq!(client.remote_table_len(), 0);
+
+        let table_frame = try_seal(
+            WIRE_VERSION,
+            Kind::ActorTable,
+            &encode_actor_table(&ActorKindTable {
+                base_len: 0,
+                names: vec!["base:alpha".into()],
+            }),
+        )
+        .unwrap();
+        let good_delta = try_seal(
+            WIRE_VERSION,
+            Kind::ActorDelta,
+            &encode_actor_deltas(&ActorDeltaBatch {
+                base_rev: 0,
+                new_rev: 1,
+                deltas: vec![WireActorDelta::Spawned {
+                    id: 1,
+                    kind_slot: 0,
+                    pos_mm: [1, 2, 3],
+                    vel_mm_s: [0, 0, 0],
+                    yaw_mdeg: 0,
+                }],
+            }),
+        )
+        .unwrap();
+        let bad_delta = try_seal(
+            WIRE_VERSION,
+            Kind::ActorDelta,
+            &encode_actor_deltas(&ActorDeltaBatch {
+                base_rev: 1,
+                new_rev: 2,
+                deltas: vec![WireActorDelta::Removed { id: 999 }],
+            }),
+        )
+        .unwrap();
+        let failed = pack_frames(&[table_frame.clone(), good_delta.clone(), bad_delta]);
+        assert!(apply_reply_frames(&mut client, &failed).is_err());
+        assert_eq!(client.remote_table_len(), 0);
+        assert_eq!(client.revision(), 0);
+        assert!(client.is_empty());
+
+        // 末尾多余字节同样整次同步回滚。
+        let mut trailing = pack_frames(&[table_frame, good_delta]);
+        trailing.push(0xAA);
+        assert!(apply_reply_frames(&mut client, &trailing).is_err());
+        assert_eq!(client.remote_table_len(), 0);
+        assert_eq!(client.revision(), 0);
+        assert!(client.is_empty());
     }
 }
