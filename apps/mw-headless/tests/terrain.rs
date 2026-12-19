@@ -42,7 +42,7 @@ impl Temp {
     fn legacy(&self) -> DirStore {
         let gen =
             Generators::for_host(17, Some("0 4 -37\n"), &mw_mod_structure::KILN_BLOCKS).unwrap();
-        DirStore::create(
+        DirStore::create_legacy(
             self.0.join("old"),
             gen.blocks(),
             WorldMeta {

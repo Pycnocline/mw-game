@@ -50,7 +50,7 @@ fn seed_world(root: &Path, slug: &str, seed: i64, name: Option<&str>) -> PathBuf
         meta.records
             .insert(RECORD_DISPLAY_NAME.to_owned(), n.to_owned());
     }
-    let _store = DirStore::create(&dir, &Registry::new(), meta).unwrap();
+    let _store = DirStore::create_legacy(&dir, &Registry::new(), meta).unwrap();
     dir
 }
 

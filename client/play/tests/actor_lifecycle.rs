@@ -117,8 +117,10 @@ fn passive_actor_g4_lifecycle_and_name_remap_persistence() {
         (pid, saved_pose, g.actor_sim_ms())
     };
 
-    assert!(d.join("state.actors.mws").exists());
-    assert!(d.join("state.actor_names.mws").exists());
+    let ro = DirStore::open_readonly(&d, &mw_world::Registry::new()).unwrap();
+    assert!(ro.domain_file_name(ACTORS_DOMAIN).is_some());
+    assert!(ro.domain_file_name("actor_names").is_some());
+    drop(ro);
 
     // Rewrite saved actor name table with a prepended dummy entry and shift the saved
     // record's slot from 0 to 1, verifying NameRemap restores slot 1 -> base:wanderer (0).

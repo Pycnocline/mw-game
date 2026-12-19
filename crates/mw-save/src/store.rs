@@ -43,8 +43,17 @@ pub struct DirStore {
 }
 
 impl DirStore {
-    /// 新建存档目录并写入元数据。目录里已有存档时报错，不覆盖。
+    /// 新建存档目录并写入元数据（默认代文件布局）。目录里已有存档时报错，不覆盖。
     pub fn create(
+        dir: impl Into<PathBuf>,
+        registry: &dyn BlockRegistry,
+        meta: WorldMeta,
+    ) -> Result<Self, SaveError> {
+        Self::create_generational(dir.into(), registry, meta)
+    }
+
+    /// 新建旧布局（v1）存档目录并写入元数据。仅供旧布局回归与升级测试使用。
+    pub fn create_legacy(
         dir: impl Into<PathBuf>,
         registry: &dyn BlockRegistry,
         mut meta: WorldMeta,

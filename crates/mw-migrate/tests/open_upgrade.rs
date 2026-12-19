@@ -34,7 +34,7 @@ impl Drop for TempDir {
 }
 
 fn seed_save(dir: &Path, reg: &Registry, stone: mw_world::BlockId) {
-    let mut store = DirStore::create(
+    let mut store = DirStore::create_legacy(
         dir,
         reg,
         WorldMeta {
@@ -130,7 +130,7 @@ fn future_version_and_invalid_meta_are_refused_without_mutation() {
     assert!(!future.0.join(LOCK_FILE).exists());
 
     let bad_pin = TempDir::new("bad-pin");
-    let mut store = DirStore::create(
+    let mut store = DirStore::create_legacy(
         &bad_pin.0,
         &reg,
         WorldMeta {
@@ -188,7 +188,7 @@ fn legacy_fixture_auto_upgrades_creates_clean_backup_and_skips_lockfile() {
         &migrations,
         &targets,
         &Options::default(),
-        |_| DirStore::create(&dummy.0, &reg, WorldMeta::default()),
+        |_| DirStore::create_legacy(&dummy.0, &reg, WorldMeta::default()),
         |_| Ok(()),
     );
     // 使用临时空目录验证升级后的磁盘文件；释放锁后锁文件被清理，备份目录不含锁文件。
@@ -209,7 +209,7 @@ fn legacy_fixture_auto_upgrades_creates_clean_backup_and_skips_lockfile() {
 fn pending_journal_is_recovered_and_reports_upgrade_failed() {
     let dir = TempDir::new("journal");
     let reg = Registry::new();
-    let store = DirStore::create(
+    let store = DirStore::create_legacy(
         &dir.0,
         &reg,
         WorldMeta {

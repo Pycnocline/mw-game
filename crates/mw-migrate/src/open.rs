@@ -4,7 +4,8 @@
 //! 生成器版本钉选等语义校验由调用方通过 `validate_meta` 回调注入。
 
 use crate::{
-    needs_upgrade, upgrade_dir, DirFs, Options, Outcome, Refusal, Registry, Report, Targets,
+    layout::maybe_upgrade_layout, needs_upgrade, upgrade_dir, DirFs, LayoutReport, MigrateError,
+    Options, Outcome, Refusal, Registry, Report, Targets,
 };
 use mw_save::{DirStore, SaveError, WorldMeta};
 use std::fmt;
@@ -203,6 +204,8 @@ pub enum OpenError {
     Refused(Refusal),
     /// 迁移事务执行失败并已尝试回滚或恢复中断事务。
     UpgradeFailed(Box<Report>),
+    /// 旧布局到代文件布局的升级失败。
+    LayoutUpgrade(MigrateError),
     /// 调用方提供的元数据校验（例如生成器版本钉选校验）未通过。
     InvalidMeta(String),
 }
@@ -215,6 +218,7 @@ impl fmt::Display for OpenError {
             Self::Save(e) => write!(f, "打开存档失败：{e}"),
             Self::Refused(r) => write!(f, "拒绝打开存档：{r:?}"),
             Self::UpgradeFailed(r) => write!(f, "存档升级未完成：{:?}", r.outcome),
+            Self::LayoutUpgrade(e) => write!(f, "存档布局升级失败：{e:?}"),
             Self::InvalidMeta(msg) => write!(f, "存档元数据校验失败：{msg}"),
         }
     }
@@ -246,15 +250,13 @@ pub struct OpenedSave {
     pub store: DirStore,
     /// 若本次打开执行了迁移，则为对应的迁移报告；否则为 `None`。
     pub upgrade: Option<Report>,
+    /// 若本次打开执行了旧布局升级，则为对应的布局升级报告；否则为 `None`。
+    pub layout: Option<LayoutReport>,
     /// 必须在存储使用期间持续持有的目录锁守卫。
     pub lock: SaveLock,
 }
 
-/// 独占锁定存档目录，必要时执行迁移升级，打开 [`DirStore`] 并校验元数据。
-///
-/// 流程：获取 [`SaveLock`] → 只读调用 [`needs_upgrade`] → 如需升级则调用 [`upgrade_dir`] →
-/// 调用 `open_store(dir)` 打开 [`DirStore`] → 调用 `validate_meta(store.meta())`。
-/// 任一步骤失败都会自动释放目录锁，且不会在拒绝打开时修改原有存档文件。
+/// 独占锁定存档目录，必要时执行迁移与布局升级，打开 [`DirStore`] 并校验元数据。
 pub fn open_or_upgrade<O, V>(
     dir: &Path,
     migrations: &Registry,
@@ -279,11 +281,19 @@ where
     } else {
         None
     };
+    let mut validate = Some(validate_meta);
+    let (validated, layout) = maybe_upgrade_layout(dir, targets, options, |m| {
+        validate.take().expect("validate called once")(m)
+    })?;
     let store = open_store(dir)?;
-    validate_meta(store.meta()).map_err(OpenError::InvalidMeta)?;
+    if !validated {
+        validate.take().expect("validate called once")(store.meta())
+            .map_err(OpenError::InvalidMeta)?;
+    }
     Ok(OpenedSave {
         store,
         upgrade,
+        layout,
         lock,
     })
 }

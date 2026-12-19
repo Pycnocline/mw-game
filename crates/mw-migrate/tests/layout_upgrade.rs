@@ -14,7 +14,7 @@ fn registry() -> Registry {
 fn legacy(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("mw-layout-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    let mut s = DirStore::create(
+    let mut s = DirStore::create_legacy(
         &dir,
         &registry(),
         WorldMeta {

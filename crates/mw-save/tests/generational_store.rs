@@ -112,7 +112,7 @@ fn unbatched_state_writes_commit_immediately() {
 #[test]
 fn legacy_layout_is_unchanged_and_not_generational() {
     let dir = temp("legacy");
-    let mut s = DirStore::create(&dir, &registry(), WorldMeta::default()).unwrap();
+    let mut s = DirStore::create_legacy(&dir, &registry(), WorldMeta::default()).unwrap();
     s.write_state("a", b"1").unwrap();
     assert!(!s.is_generational() && s.generation().is_none());
     assert!(dir.join("state.a.mws").exists());

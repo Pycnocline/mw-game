@@ -49,14 +49,15 @@ fn world_profile_is_saved_and_wins_over_the_requested_one_on_reopen() {
 fn old_saves_without_a_profile_record_read_as_stable() {
     let d = dir("legacy");
     drop(VoxelGame::open(Some(d.clone()), 7, cfg()).unwrap());
-    let meta = d.join("world.txt");
-    let text = std::fs::read_to_string(&meta).unwrap();
-    let stripped: String = text
-        .split_inclusive('\n')
-        .filter(|l| !l.starts_with("record profile "))
-        .collect();
-    assert_ne!(text, stripped, "新档应写入 profile 记录");
-    std::fs::write(&meta, stripped).unwrap();
+    let mut store = mw_save::DirStore::open(&d, &mw_world::Registry::new()).unwrap();
+    let had_profile = store.meta().records.contains_key("profile");
+    assert!(had_profile, "新档应写入 profile 记录");
+    store
+        .update_meta(|m| {
+            m.records.remove("profile");
+        })
+        .unwrap();
+    drop(store);
     let g = VoxelGame::open(Some(d.clone()), 7, cfg()).unwrap();
     assert_eq!(g.profile, WorldProfile::stable());
     let _ = std::fs::remove_dir_all(&d);

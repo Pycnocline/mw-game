@@ -57,7 +57,7 @@ fn load_refuses_future_format_pending_journal_and_unknown_generator_pin() {
     assert!(err.contains("TooNew"), "{err}");
 
     let journal = dir.0.join("journal");
-    let store = DirStore::create(&journal, &Registry::new(), WorldMeta::default()).unwrap();
+    let store = DirStore::create_legacy(&journal, &Registry::new(), WorldMeta::default()).unwrap();
     drop(store);
     fs::write(
         journal.join("migrate.journal"),
@@ -69,7 +69,7 @@ fn load_refuses_future_format_pending_journal_and_unknown_generator_pin() {
     assert!(err.contains("迁移"), "{err}");
 
     let bad_pin = dir.0.join("bad-pin");
-    let store = DirStore::create(
+    let store = DirStore::create_legacy(
         &bad_pin,
         &Registry::new(),
         WorldMeta {
@@ -85,7 +85,7 @@ fn load_refuses_future_format_pending_journal_and_unknown_generator_pin() {
     assert!(err.contains("99"), "{err}");
 
     let zero_pin = dir.0.join("zero-pin");
-    let store = DirStore::create(
+    let store = DirStore::create_legacy(
         &zero_pin,
         &Registry::new(),
         WorldMeta {

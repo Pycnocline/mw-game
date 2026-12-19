@@ -225,7 +225,13 @@ fn storage_disk_and_chest_survive_legacy_domain_import() {
         });
     g.save().unwrap();
     drop(g);
-    std::fs::remove_file(save.0.join("state.runtime_local.mws")).unwrap();
+    {
+        use mw_save::{ChunkStore, DirStore, StateStore};
+        let mut store = DirStore::open(&save.0, &mw_world::Registry::new()).unwrap();
+        store.begin_batch();
+        store.remove_state("runtime_local").unwrap();
+        store.flush().unwrap();
+    }
     let mut g = save.reopen(at(0));
     assert_eq!(
         g.vault()

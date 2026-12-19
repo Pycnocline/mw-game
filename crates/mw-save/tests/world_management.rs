@@ -25,7 +25,7 @@ fn seed_world(root: &Path, slug: &str, seed: i64, display_name: Option<&str>) ->
         meta.records
             .insert(RECORD_DISPLAY_NAME.to_owned(), name.to_owned());
     }
-    let _store = DirStore::create(&dir, &Registry::new(), meta).unwrap();
+    let _store = DirStore::create_legacy(&dir, &Registry::new(), meta).unwrap();
     dir
 }
 

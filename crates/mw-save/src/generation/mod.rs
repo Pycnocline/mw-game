@@ -11,12 +11,14 @@ mod legacy;
 mod manifest;
 mod manifest_parse;
 mod names;
+mod patrol;
 mod store;
 
 pub use commit::CommitTx;
 pub use fault::{FaultIo, Tear};
 pub use io::{DirIo, SaveIo};
-pub use legacy::{import_legacy, LegacyImport};
+pub use legacy::{import_legacy, import_legacy_io, LegacyImport};
 pub use manifest::{FileRef, Manifest, MAX_VERSION as MAX_MANIFEST_VERSION};
 pub use names::{is_managed, valid_slug, Pos3, MAIN_DIM};
+pub use patrol::{PatrolHandle, PatrolState};
 pub use store::GenStore;

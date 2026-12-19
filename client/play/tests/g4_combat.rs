@@ -192,9 +192,12 @@ fn combat_chase_damage_melee_kill_loot_and_residency() {
         (elite_id, saved_pose, active_before_save)
     };
 
-    assert!(dir
-        .join(format!("state.{COMBAT_STATE_DOMAIN}.mws"))
-        .exists());
+    assert!(
+        mw_save::DirStore::open_readonly(&dir, &mw_world::Registry::new())
+            .unwrap()
+            .domain_file_name(COMBAT_STATE_DOMAIN)
+            .is_some()
+    );
 
     let reopened = VoxelGame::open_with_packs(
         &Default::default(),

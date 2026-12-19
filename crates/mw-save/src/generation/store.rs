@@ -12,6 +12,7 @@ pub struct GenStore<Io: SaveIo> {
     pub(super) io: Io,
     pub(super) cur: Option<Manifest>,
     pub(super) prev: Option<Manifest>,
+    pub(super) pinned: Option<Manifest>,
     pub(super) next_gen: u64,
     pub(super) problems: Vec<String>,
 }
@@ -93,6 +94,7 @@ impl<Io: SaveIo> GenStore<Io> {
             io,
             cur: it.next(),
             prev: it.next(),
+            pinned: None,
             next_gen,
             problems,
         })
@@ -158,6 +160,36 @@ impl<Io: SaveIo> GenStore<Io> {
         f.map(|f| verify(&self.io, f, true)).transpose()
     }
 
+    /// 钉住当前 `prev` 代清单（开档后台区域校验完成前阻止 GC 回收开档时的 `N-1`）。
+    pub fn pin_prev(&mut self) -> Option<u64> {
+        self.pinned = self.prev.clone();
+        self.pinned_generation()
+    }
+
+    /// 解除钉住的旧代清单，恢复正常两代回收。
+    pub fn unpin(&mut self) {
+        self.pinned = None;
+    }
+
+    /// 当前被钉住的旧代代号；未钉住返回 `None`。
+    pub fn pinned_generation(&self) -> Option<u64> {
+        self.pinned.as_ref().map(|m| m.gen)
+    }
+
+    /// 返回当前代全部区域文件引用（含主维度与额外维度）。
+    pub fn region_refs(&self) -> Vec<FileRef> {
+        self.cur
+            .as_ref()
+            .map(|m| {
+                m.regions
+                    .values()
+                    .chain(m.dim_regions.values())
+                    .cloned()
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
     /// 清理崩溃遗留的临时文件和不被保留两代引用的受管文件，返回删除个数。
     /// 只碰白名单文件名；调用方必须持有存档锁（只读打开的场合不要调用）。
     pub fn cleanup_orphans(&mut self) -> Result<usize, SaveError> {
@@ -174,7 +206,12 @@ impl<Io: SaveIo> GenStore<Io> {
 
     pub(super) fn kept_names(&self) -> BTreeSet<String> {
         let mut keep = BTreeSet::new();
-        for m in self.cur.iter().chain(self.prev.iter()) {
+        for m in self
+            .cur
+            .iter()
+            .chain(self.prev.iter())
+            .chain(self.pinned.iter())
+        {
             keep.insert(names::manifest_name(m.gen));
             keep.extend(m.files().map(String::from));
         }

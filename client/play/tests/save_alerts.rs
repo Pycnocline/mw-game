@@ -2,9 +2,11 @@
 
 use mw_play::{SaveNotice, VoxelGame};
 use mw_player::FrameInput;
+use mw_save::{ChunkStore, DirStore, WorldMeta};
 use mw_stream::StreamConfig;
+use mw_world::Registry;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
@@ -25,12 +27,21 @@ fn temp_dir(name: &str) -> PathBuf {
     d
 }
 
+fn seed_legacy(dir: &Path, seed: i64) {
+    let mut meta = WorldMeta {
+        seed,
+        spawn: Some([0, 64, 0]),
+        ..Default::default()
+    };
+    meta.records.insert("overrides".into(), String::new());
+    let mut store = DirStore::create_legacy(dir, &Registry::new(), meta).unwrap();
+    store.flush().unwrap();
+}
+
 #[test]
 fn corrupt_state_domain_emits_visible_notice_and_keeps_corrupt_copy() {
     let d = temp_dir("bad-domain");
-    let mut game = VoxelGame::open(Some(d.clone()), 2026, cfg()).unwrap();
-    game.save().unwrap();
-    drop(game);
+    seed_legacy(&d, 2026);
 
     let broken = b"MWST\x01corrupt-chests";
     fs::write(d.join("state.chests.mws"), broken).unwrap();
@@ -55,18 +66,9 @@ fn corrupt_state_domain_emits_visible_notice_and_keeps_corrupt_copy() {
 #[test]
 fn corrupt_region_file_emits_visible_notice_and_keeps_corrupt_copy() {
     let d = temp_dir("bad-region");
-    let mut game = VoxelGame::open(Some(d.clone()), 2026, cfg()).unwrap();
-    let feet = game.player().body.pos;
-    let cx = (feet.x.floor() as i32).div_euclid(16);
-    let cy = (feet.y.floor() as i32).div_euclid(16);
-    let cz = (feet.z.floor() as i32).div_euclid(16);
-    let rx = cx.div_euclid(8);
-    let ry = cy.div_euclid(8);
-    let rz = cz.div_euclid(8);
-    let region_name = format!("r.{rx}.{ry}.{rz}.mwr");
-    let corrupt_name = format!("r.{rx}.{ry}.{rz}.corrupt");
-    game.save().unwrap();
-    drop(game);
+    seed_legacy(&d, 2026);
+    let region_name = "r.0.0.0.mwr".to_string();
+    let corrupt_name = "r.0.0.0.corrupt".to_string();
 
     let broken = b"not-a-valid-region-file";
     fs::write(d.join(&region_name), broken).unwrap();
@@ -103,10 +105,20 @@ fn autosave_write_failure_surfaces_as_frame_notice() {
     let mut game = VoxelGame::open(Some(d.clone()), 2026, cfg()).unwrap();
     game.save().unwrap();
 
-    // 删除 world.txt 后在原路径放同名目录，在任何权限（含 root）下都会让原子重命名失败。
-    let world_txt = d.join("world.txt");
-    fs::remove_file(&world_txt).unwrap();
-    fs::create_dir(&world_txt).unwrap();
+    // 在下一代清单路径预置同名目录，在任何权限（含 root）下都会让提交改名失败。
+    let max_gen = fs::read_dir(&d)
+        .unwrap()
+        .filter_map(|e| e.ok())
+        .filter_map(|e| {
+            let name = e.file_name().to_string_lossy().into_owned();
+            name.strip_prefix("save.")?
+                .strip_suffix(".manifest")?
+                .parse::<u64>()
+                .ok()
+        })
+        .max()
+        .expect("generational save should have a manifest");
+    fs::create_dir(d.join(format!("save.{}.manifest", max_gen + 1))).unwrap();
 
     let out = game.frame(&FrameInput::default(), 31.0);
     assert!(

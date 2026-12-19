@@ -128,7 +128,7 @@ fn snapshot_into(world_dir: &Path, backups_dir: &Path, name: &str) -> Result<(),
         copy_dir_files(
             world_dir,
             &tmp_dir,
-            crate::gens::current_files(world_dir).as_ref(),
+            crate::gens_ops::current_files(world_dir).as_ref(),
         )?;
         fs::rename(&tmp_dir, &final_dir).map_err(SaveError::from)
     })();

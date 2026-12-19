@@ -243,7 +243,12 @@ fn farm_till_plant_unload_catchup_harvest_and_save() {
         (farm_pos, nutrient_line)
     };
 
-    assert!(dir.join(format!("state.{FARM_PLOTS_DOMAIN}.mws")).exists());
+    assert!(
+        mw_save::DirStore::open_readonly(&dir, &mw_world::Registry::new())
+            .unwrap()
+            .domain_file_name(FARM_PLOTS_DOMAIN)
+            .is_some()
+    );
 
     // 7. 重开存档验证耕地与土壤养分保留。
     let mut reopened = VoxelGame::open_with_packs(

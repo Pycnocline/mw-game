@@ -22,10 +22,44 @@ pub trait SaveIo {
     fn fsync_file(&mut self, name: &str) -> Result<(), SaveError>;
     /// 改名。目标已存在时由实现决定（提交协议从不覆盖已有文件）。
     fn rename(&mut self, from: &str, to: &str) -> Result<(), SaveError>;
+    /// 原子替换目标文件（允许覆盖已有目标，用于旧布局导入时替换 `world.txt` 桩）。
+    fn replace(&mut self, from: &str, to: &str) -> Result<(), SaveError> {
+        self.rename(from, to)
+    }
     /// 删除文件，不存在不算错。
     fn remove(&mut self, name: &str) -> Result<(), SaveError>;
     /// 把目录项变化刷到持久介质。不支持目录同步的平台上是空操作。
     fn fsync_dir(&mut self) -> Result<(), SaveError>;
+}
+
+impl<T: SaveIo> SaveIo for &mut T {
+    fn list(&self) -> Result<Vec<String>, SaveError> {
+        (**self).list()
+    }
+    fn read(&self, name: &str) -> Result<Vec<u8>, SaveError> {
+        (**self).read(name)
+    }
+    fn len(&self, name: &str) -> Result<Option<u64>, SaveError> {
+        (**self).len(name)
+    }
+    fn write_file(&mut self, name: &str, bytes: &[u8]) -> Result<(), SaveError> {
+        (**self).write_file(name, bytes)
+    }
+    fn fsync_file(&mut self, name: &str) -> Result<(), SaveError> {
+        (**self).fsync_file(name)
+    }
+    fn rename(&mut self, from: &str, to: &str) -> Result<(), SaveError> {
+        (**self).rename(from, to)
+    }
+    fn replace(&mut self, from: &str, to: &str) -> Result<(), SaveError> {
+        (**self).replace(from, to)
+    }
+    fn remove(&mut self, name: &str) -> Result<(), SaveError> {
+        (**self).remove(name)
+    }
+    fn fsync_dir(&mut self) -> Result<(), SaveError> {
+        (**self).fsync_dir()
+    }
 }
 
 /// 真实目录上的实现。

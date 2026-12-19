@@ -68,7 +68,7 @@ fn backup_and_restore_keep_sidecars_and_corrupt_but_skip_lock() {
 #[test]
 fn open_readonly_refuses_writes_and_never_quarantines_corrupt_files() {
     let d = dir("readonly");
-    let mut s = DirStore::create(
+    let mut s = DirStore::create_legacy(
         &d,
         &registry(),
         WorldMeta {

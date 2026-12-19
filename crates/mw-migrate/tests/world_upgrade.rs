@@ -33,7 +33,7 @@ impl Drop for TempDir {
 fn seed_world_dir(path: &Path) {
     let mut reg = Registry::new();
     let stone = reg.register(BlockDef::solid("base:stone", 1)).unwrap();
-    let mut store = DirStore::create(
+    let mut store = DirStore::create_legacy(
         path,
         &reg,
         WorldMeta {

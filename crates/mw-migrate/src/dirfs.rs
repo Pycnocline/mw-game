@@ -150,7 +150,7 @@ mod tests {
         let stone = reg.register(BlockDef::solid("base:stone", 1)).unwrap();
         reg.register(BlockDef::solid("base:sand", 2)).unwrap();
         let pos = ChunkPos::new(-1, 0, 7);
-        let mut store = DirStore::create(
+        let mut store = DirStore::create_legacy(
             &root,
             &reg,
             WorldMeta {

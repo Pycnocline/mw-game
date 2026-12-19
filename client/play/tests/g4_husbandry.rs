@@ -209,9 +209,12 @@ fn husbandry_feed_unload_restore_produce_breed_and_save() {
         (trough_pos, a1, a2, saved_after_1, saved_after_2, count)
     };
 
-    assert!(dir
-        .join(format!("state.{HUSBANDRY_PENS_DOMAIN}.mws"))
-        .exists());
+    assert!(
+        mw_save::DirStore::open_readonly(&dir, &mw_world::Registry::new())
+            .unwrap()
+            .domain_file_name(HUSBANDRY_PENS_DOMAIN)
+            .is_some()
+    );
 
     // Reopen and verify all animals + pen metadata persist before stepping.
     let mut reopened = VoxelGame::open_with_packs(

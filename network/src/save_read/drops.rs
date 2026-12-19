@@ -155,7 +155,7 @@ pub(super) fn read_drops_and_items(
     opts: &PublishOptions,
 ) -> Result<(DropsSnapshot, Vec<String>)> {
     let meta_dir = temp_dir.join("_meta");
-    let mut store = DirStore::create(&meta_dir, &Registry::new(), WorldMeta::default())?;
+    let mut store = DirStore::create_legacy(&meta_dir, &Registry::new(), WorldMeta::default())?;
     for name in STATE_FILES {
         let _ = copy_if_exists(temp_dir, &meta_dir, &format!("state.{name}.mws"))?;
     }

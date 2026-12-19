@@ -79,10 +79,10 @@ fn ensure_world_dir(dir: &Path, slug: &str) -> Result<(), SaveError> {
 
 fn update_display_name(world_dir: &Path, display_name: &str) -> Result<(), SaveError> {
     validate_display_name(display_name)?;
-    let mut meta = crate::gens::read_world_meta(world_dir)?;
+    let mut meta = crate::gens_ops::read_world_meta(world_dir)?;
     meta.records
         .insert(RECORD_DISPLAY_NAME.to_owned(), display_name.to_owned());
-    crate::gens::write_world_meta(world_dir, &meta)
+    crate::gens_ops::write_world_meta(world_dir, &meta)
 }
 
 fn summarize_world(dir: &Path, slug: &str) -> Result<Option<WorldSummary>, SaveError> {
@@ -103,7 +103,7 @@ fn summarize_world(dir: &Path, slug: &str) -> Result<Option<WorldSummary>, SaveE
             backup_count,
         }));
     }
-    let parsed = crate::gens::read_world_meta(dir);
+    let parsed = crate::gens_ops::read_world_meta(dir);
     match parsed {
         Ok(meta) => {
             let display_name = meta

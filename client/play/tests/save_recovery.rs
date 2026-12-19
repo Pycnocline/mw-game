@@ -1,7 +1,9 @@
 //! 坏档恢复、陈旧锁回收与半成品新建世界目录清理测试。
 
 use mw_play::VoxelGame;
+use mw_save::{ChunkStore, DirStore, StateStore, WorldMeta};
 use mw_stream::StreamConfig;
+use mw_world::Registry;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -27,26 +29,18 @@ fn temp_dir(name: &str) -> PathBuf {
     d
 }
 
-fn fnv1a(bytes: &[u8]) -> u32 {
-    bytes.iter().fold(0x811c_9dc5u32, |h, b| {
-        (h ^ u32::from(*b)).wrapping_mul(0x0100_0193)
-    })
-}
-
-fn valid_mwst_garbage(version: u32, payload: &[u8]) -> Vec<u8> {
-    let mut body = b"MWST".to_vec();
-    body.extend_from_slice(&version.to_le_bytes());
-    body.extend_from_slice(payload);
-    body.extend_from_slice(&fnv1a(&body).to_le_bytes());
-    body
-}
-
 #[test]
 fn corrupt_runtime_and_pack_state_checksum_are_quarantined_and_world_opens() {
     let d = temp_dir("bad-checksum");
-    let mut game = VoxelGame::open(Some(d.clone()), 2026, cfg()).unwrap();
-    game.save().unwrap();
-    drop(game);
+    let mut meta = WorldMeta {
+        seed: 2026,
+        spawn: Some([0, 64, 0]),
+        ..Default::default()
+    };
+    meta.records.insert("overrides".into(), String::new());
+    let mut store = DirStore::create_legacy(&d, &Registry::new(), meta).unwrap();
+    store.flush().unwrap();
+    drop(store);
 
     let files = [
         "state.runtime_local.mws",
@@ -71,22 +65,31 @@ fn corrupt_runtime_and_pack_state_checksum_are_quarantined_and_world_opens() {
         );
     }
     drop(reopened);
+    let _ = fs::remove_dir_all(d);
+}
 
-    // 再次写入损坏的同类文件，应使用唯一备份与隔离名继续恢复。
-    fs::write(d.join("state.runtime_local.mws"), b"MWST\x02corrupt-again").unwrap();
-    let reopened2 = VoxelGame::open(Some(d.clone()), 999, cfg())
-        .expect("repeated corruption should still reopen cleanly");
-    let corrupt_copies = fs::read_dir(&d)
+#[test]
+fn corrupt_newest_generation_falls_back_to_previous_and_world_opens() {
+    let d = temp_dir("bad-gen");
+    let mut game = VoxelGame::open(Some(d.clone()), 2026, cfg()).unwrap();
+    game.save().unwrap();
+    game.save().unwrap();
+    drop(game);
+
+    let latest = DirStore::open_readonly(&d, &Registry::new())
         .unwrap()
-        .flatten()
-        .filter_map(|e| e.file_name().into_string().ok())
-        .filter(|n| n.starts_with("state.runtime_local.mws.") && n.ends_with(".corrupt"))
-        .count();
-    assert_eq!(
-        corrupt_copies, 2,
-        "repeated quarantine should keep both corrupt copies"
-    );
-    drop(reopened2);
+        .generation()
+        .unwrap();
+    assert!(latest >= 2);
+    fs::write(
+        d.join(format!("save.{latest}.manifest")),
+        b"mw-save-manifest 2\nbroken\n",
+    )
+    .unwrap();
+
+    let reopened = VoxelGame::open(Some(d.clone()), 999, cfg())
+        .expect("corrupt newest manifest should fall back to previous generation");
+    drop(reopened);
     let _ = fs::remove_dir_all(d);
 }
 
@@ -97,30 +100,25 @@ fn valid_mwst_with_garbage_payload_degrades_cleanly_without_aborting_open() {
     game.save().unwrap();
     drop(game);
 
-    // 合法 MWST 帧 + 合法 FNV-1a 校验和，但载荷为垃圾字节。
-    fs::write(
-        d.join("state.runtime_local.mws"),
-        valid_mwst_garbage(99, b"garbage-runtime-payload"),
-    )
-    .unwrap();
-    fs::write(
-        d.join("state.machines.mws"),
-        valid_mwst_garbage(1, b"garbage-machines-payload"),
-    )
-    .unwrap();
-    fs::write(
-        d.join("state.pipes_items.mws"),
-        valid_mwst_garbage(1, b"garbage-pipes-payload"),
-    )
-    .unwrap();
-    fs::write(
-        d.join("state.workshop_thermal.mws"),
-        valid_mwst_garbage(1, b"garbage-thermal-payload"),
-    )
-    .unwrap();
+    let mut store = DirStore::open(&d, &Registry::new()).unwrap();
+    store.begin_batch();
+    store
+        .write_state("runtime_local", b"garbage-runtime-payload")
+        .unwrap();
+    store
+        .write_state("machines", b"garbage-machines-payload")
+        .unwrap();
+    store
+        .write_state("pipes_items", b"garbage-pipes-payload")
+        .unwrap();
+    store
+        .write_state("workshop_thermal", b"garbage-thermal-payload")
+        .unwrap();
+    store.flush().unwrap();
+    drop(store);
 
     let reopened = VoxelGame::open(Some(d.clone()), 999, cfg())
-        .expect("garbage payloads inside valid MWST framing should degrade gracefully");
+        .expect("garbage payloads inside valid generational state should degrade gracefully");
     drop(reopened);
     let _ = fs::remove_dir_all(d);
 }

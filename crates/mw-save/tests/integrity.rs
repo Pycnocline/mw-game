@@ -54,7 +54,7 @@ fn build_region(version: u32, entries: &[(ChunkPos, Vec<u8>)], trailing: &[u8]) 
 fn unreadable_region_returns_err_and_refuses_overwrite() {
     let dir = temp("unreadable-region");
     let reg = registry(&["stone"]);
-    let mut store = DirStore::create(&dir, &reg, WorldMeta::default()).unwrap();
+    let mut store = DirStore::create_legacy(&dir, &reg, WorldMeta::default()).unwrap();
     store.put(ChunkPos::new(0, 0, 0), &Chunk::filled(BlockId(1)));
     store.flush().unwrap();
 
@@ -83,7 +83,7 @@ fn put_during_unreadable_region_merges_after_recovery() {
 
     let dir = temp("transient-unreadable");
     let reg = registry(&["stone", "dirt"]);
-    let mut store = DirStore::create(&dir, &reg, WorldMeta::default()).unwrap();
+    let mut store = DirStore::create_legacy(&dir, &reg, WorldMeta::default()).unwrap();
     let (a, b) = (ChunkPos::new(0, 0, 0), ChunkPos::new(1, 0, 0));
     store.put(a, &Chunk::filled(BlockId(1)));
     store.flush().unwrap();
@@ -116,7 +116,7 @@ fn put_during_unreadable_region_merges_after_recovery() {
 fn flush_writes_meta_first_and_retains_dirty_on_failure() {
     let dir = temp("flush-order");
     let old = registry(&["stone"]);
-    let mut store = DirStore::create(&dir, &old, WorldMeta::default()).unwrap();
+    let mut store = DirStore::create_legacy(&dir, &old, WorldMeta::default()).unwrap();
     let (a, b) = (ChunkPos::new(0, 0, 0), ChunkPos::new(8, 0, 0));
     store.put(a, &Chunk::filled(BlockId(1)));
     store.flush().unwrap();
@@ -153,7 +153,7 @@ fn flush_writes_meta_first_and_retains_dirty_on_failure() {
 fn region_decode_rejects_zero_version_duplicates_and_trailing_bytes() {
     let dir = temp("region-decode");
     let reg = registry(&["stone"]);
-    let mut store = DirStore::create(&dir, &reg, WorldMeta::default()).unwrap();
+    let mut store = DirStore::create_legacy(&dir, &reg, WorldMeta::default()).unwrap();
     store.flush().unwrap();
     let store = DirStore::open(&dir, &reg).unwrap();
     let pos = ChunkPos::new(0, 0, 0);
@@ -222,7 +222,7 @@ fn meta_rejects_bad_header_zero_version_and_malformed_spawn() {
 fn read_state_handles_missing_and_unreadable() {
     let dir = temp("state-io");
     let reg = registry(&["stone"]);
-    let mut store = DirStore::create(&dir, &reg, WorldMeta::default()).unwrap();
+    let mut store = DirStore::create_legacy(&dir, &reg, WorldMeta::default()).unwrap();
     assert!(store.read_state("missing").unwrap().is_none());
 
     fs::create_dir(dir.join("state.bad.mws")).unwrap();
@@ -235,7 +235,7 @@ fn read_state_handles_missing_and_unreadable() {
 fn read_checked_preserves_corrupt_file() {
     let dir = temp("read-checked-corrupt");
     let reg = registry(&["stone"]);
-    let mut store = DirStore::create(&dir, &reg, WorldMeta::default()).unwrap();
+    let mut store = DirStore::create_legacy(&dir, &reg, WorldMeta::default()).unwrap();
     store.flush().unwrap();
     let store = DirStore::open(&dir, &reg).unwrap();
     let path = dir.join("r.0.0.0.mwr");
@@ -259,8 +259,8 @@ fn fork_terrain_rejects_existing_and_dirty_and_cleans_up_on_failure() {
     let partial = temp("fork-partial");
     let reg = registry(&["stone"]);
 
-    let mut store = DirStore::create(&dir, &reg, WorldMeta::default()).unwrap();
-    let _existing_store = DirStore::create(&existing, &reg, WorldMeta::default()).unwrap();
+    let mut store = DirStore::create_legacy(&dir, &reg, WorldMeta::default()).unwrap();
+    let _existing_store = DirStore::create_legacy(&existing, &reg, WorldMeta::default()).unwrap();
 
     // 脏区块拒绝另存。
     store.put(ChunkPos::new(0, 0, 0), &Chunk::filled(BlockId(1)));

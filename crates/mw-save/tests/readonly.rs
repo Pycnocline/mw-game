@@ -50,6 +50,7 @@ fn dir_io_open_readonly_rejects_missing_dir_and_all_mutating_ops() {
     assert!(io.write_file("new.txt", b"x").is_err());
     assert!(io.fsync_file("keep.txt").is_err());
     assert!(io.rename("keep.txt", "moved.txt").is_err());
+    assert!(io.replace("keep.txt", "moved.txt").is_err());
     assert!(io.remove("keep.txt").is_err());
     assert!(io.fsync_dir().is_err());
     drop(io);
@@ -118,7 +119,7 @@ fn open_readonly_never_modifies_generational_dir_with_tmp_and_orphans() {
 fn open_readonly_never_modifies_legacy_dir_with_tmp_orphans_and_corrupt() {
     let dir = temp_dir("legacy");
     let reg = registry();
-    let mut store = DirStore::create(
+    let mut store = DirStore::create_legacy(
         &dir,
         &reg,
         WorldMeta {

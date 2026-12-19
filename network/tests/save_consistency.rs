@@ -24,7 +24,7 @@ fn test_blocks() -> Registry {
 fn write_gen(dir: &Path, block: BlockId, drop_item: u32, drop_count: u32) -> Result<()> {
     let blocks = test_blocks();
     if !dir.join("world.txt").try_exists()? {
-        let _ = DirStore::create(dir, &blocks, WorldMeta::default())?;
+        let _ = DirStore::create_legacy(dir, &blocks, WorldMeta::default())?;
     }
     let mut store = DirStore::open(dir, &blocks)?;
     let mut chunk = Chunk::default();

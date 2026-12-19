@@ -69,7 +69,7 @@ pub fn open(
             &builtin(),
             &current_targets(),
             &opts,
-            |path| DirStore::open(path, registry),
+            |path| DirStore::open_writable(path, registry),
             |meta| validate_world_pin(meta, &probe_catalog),
         )
         .map_err(|e| e.to_string())?;
@@ -78,6 +78,11 @@ pub fn open(
             .as_ref()
             .map(migrate_report_notices)
             .unwrap_or_default();
+        if let Some(layout) = &opened.layout {
+            if let Some(backup) = layout.backup.as_deref() {
+                eprintln!("已将存档布局升级为代文件，备份位置：{backup}");
+            }
+        }
         let store = opened.store;
         let meta = store.meta().clone();
         let pin = read_pin(&meta.records)?;

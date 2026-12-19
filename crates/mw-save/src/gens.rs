@@ -1,7 +1,4 @@
 //! `DirStore` 的代文件布局：新建、打开、提交。旧布局的存档不经过这里。
-//!
-//! 本片只提供能力：生产代码仍新建旧布局世界，调用方迁移完成后才切换默认（见
-//! `docs/design/foundation/save-pipeline.md` 第 9 节）。
 
 use crate::error::SaveError;
 use crate::generation::SaveIo;
@@ -28,6 +25,7 @@ pub(crate) struct Batch {
 pub(crate) struct Gens {
     pub(crate) store: GenStore<DirIo>,
     pub(crate) batch: Option<Batch>,
+    pub(crate) patrol: Option<crate::generation::PatrolHandle>,
 }
 
 /// 文本是否是代文件布局的 `world.txt` 桩。
@@ -61,7 +59,11 @@ impl DirStore {
         tx.set_meta(text.into_bytes());
         tx.commit(0)?;
         crate::backup::write_atomic(&dir.join("world.txt"), STUB.as_bytes())?;
-        out.gens = Some(Gens { store, batch: None });
+        out.gens = Some(Gens {
+            store,
+            batch: None,
+            patrol: None,
+        });
         Ok(out)
     }
 
@@ -85,7 +87,11 @@ impl DirStore {
         let meta = WorldMeta::from_text(&text)?;
         let mut out = Self::new(dir.to_path_buf(), registry, meta);
         out.problems.extend(store.problems().iter().cloned());
-        out.gens = Some(Gens { store, batch: None });
+        out.gens = Some(Gens {
+            store,
+            batch: None,
+            patrol: None,
+        });
         out.readonly = readonly;
         Ok(out)
     }
@@ -143,6 +149,7 @@ impl DirStore {
     }
 
     pub(crate) fn gen_write_state(&mut self, domain: &str, bytes: &[u8]) -> Result<(), SaveError> {
+        self.poll_patrol();
         let g = self.gens.as_mut().expect("代文件布局");
         if let Some(b) = g.batch.as_mut() {
             b.removed.remove(domain);
@@ -155,6 +162,7 @@ impl DirStore {
     }
 
     pub(crate) fn gen_remove_state(&mut self, domain: &str) -> Result<(), SaveError> {
+        self.poll_patrol();
         let g = self.gens.as_mut().expect("代文件布局");
         if let Some(b) = g.batch.as_mut() {
             b.domains.remove(domain);
@@ -168,6 +176,7 @@ impl DirStore {
 
     /// 改了元数据：批次里只做标记，批次外立即提交一代。
     pub(crate) fn gen_meta_changed(&mut self) -> Result<(), SaveError> {
+        self.poll_patrol();
         let text = self.meta().to_text();
         let g = self.gens.as_mut().expect("代文件布局");
         if let Some(b) = g.batch.as_mut() {
@@ -181,6 +190,7 @@ impl DirStore {
 
     /// 把脏区域、缓冲的域和元数据合成一代提交。
     pub(crate) fn gen_flush(&mut self) -> Result<(), SaveError> {
+        self.poll_patrol();
         let dirty: Vec<RegionPos> = self.dirty.iter().copied().collect();
         let mut regions = Vec::new();
         for r in dirty {
@@ -211,48 +221,6 @@ impl DirStore {
         self.dirty.clear();
         Ok(())
     }
-}
-
-/// 读存档目录的世界元数据：旧布局读 `world.txt`，代文件布局读最新完整一代的元数据。
-/// 全程只读，不创建目录或修改文件。
-pub fn read_world_meta(dir: &Path) -> Result<WorldMeta, SaveError> {
-    let text = std::fs::read_to_string(dir.join("world.txt"))?;
-    if !is_stub(&text) {
-        return WorldMeta::from_text(&text);
-    }
-    let store = GenStore::open(DirIo::open_readonly(dir)?)?;
-    let bytes = store
-        .read_meta()?
-        .ok_or_else(|| SaveError::Corrupt("代文件存档没有元数据".into()))?;
-    let text = String::from_utf8(bytes).map_err(|_| SaveError::Corrupt("元数据不是文本".into()))?;
-    WorldMeta::from_text(&text)
-}
-
-/// 改写世界元数据：旧布局原子改 `world.txt`，代文件布局提交新的一代。
-pub(crate) fn write_world_meta(dir: &Path, meta: &WorldMeta) -> Result<(), SaveError> {
-    let text = std::fs::read_to_string(dir.join("world.txt"))?;
-    if !is_stub(&text) {
-        return crate::backup::write_atomic(&dir.join("world.txt"), meta.to_text().as_bytes());
-    }
-    let mut store = GenStore::open(DirIo::new(dir)?)?;
-    let mut tx = store.begin_commit();
-    tx.set_meta(meta.to_text().into_bytes());
-    tx.commit(0).map(|_| ())
-}
-
-/// 代文件布局下，备份只需要的文件名：当前代清单、它引用的全部文件和桩。
-/// 旧布局，或存档已经读不出（备份要尽力保住现场，此时整目录复制）返回 `None`。
-pub(crate) fn current_files(dir: &Path) -> Option<BTreeSet<String>> {
-    let text = std::fs::read_to_string(dir.join("world.txt")).ok()?;
-    if !is_stub(&text) {
-        return None;
-    }
-    let store = GenStore::open(DirIo::open_readonly(dir).ok()?).ok()?;
-    let m = store.manifest()?;
-    let mut names: BTreeSet<String> = BTreeSet::from(["world.txt".to_string()]);
-    names.insert(format!("save.{}.manifest", m.gen));
-    names.extend(m.files().map(String::from));
-    Some(names)
 }
 
 impl DirStore {
@@ -291,7 +259,11 @@ impl DirStore {
         tx.commit(0)?;
         crate::backup::write_atomic(&out.dir.join("world.txt"), STUB.as_bytes())?;
         DirIo::new(&out.dir)?.fsync_dir()?;
-        out.gens = Some(Gens { store, batch: None });
+        out.gens = Some(Gens {
+            store,
+            batch: None,
+            patrol: None,
+        });
         Ok(())
     }
 }

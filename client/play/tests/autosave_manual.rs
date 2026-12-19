@@ -22,7 +22,7 @@ fn open(tag: &str) -> (VoxelGame, PathBuf) {
 }
 
 fn has_player_record(dir: &std::path::Path) -> bool {
-    std::fs::read_to_string(dir.join("world.txt")).is_ok_and(|t| t.contains("player"))
+    mw_save::read_world_meta(dir).is_ok_and(|m| m.records.contains_key("player"))
 }
 
 #[test]

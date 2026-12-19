@@ -25,7 +25,7 @@ fn legacy_world(name: &str) -> PathBuf {
         seed: 11,
         ..WorldMeta::default()
     };
-    let mut s = DirStore::create(&dir, &registry(), meta).unwrap();
+    let mut s = DirStore::create_legacy(&dir, &registry(), meta).unwrap();
     s.put(ChunkPos::new(0, 0, 0), &chunk(5));
     s.put(ChunkPos::new(-1, 3, 70), &chunk(9));
     s.write_state("chests", b"chest-bytes").unwrap();

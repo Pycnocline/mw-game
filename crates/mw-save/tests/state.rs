@@ -13,7 +13,7 @@ fn temp(name: &str) -> PathBuf {
 
 fn store(name: &str) -> (DirStore, PathBuf) {
     let dir = temp(name);
-    let s = DirStore::create(
+    let s = DirStore::create_legacy(
         &dir,
         &Registry::new(),
         WorldMeta {

@@ -30,7 +30,7 @@ impl Drop for Running {
 fn save(home: &Path, legacy: bool) -> Result<Registry> {
     let mut blocks = Registry::new();
     blocks.register(BlockDef::solid("base:stone", 1)).unwrap();
-    let mut store = DirStore::create(home.join("save"), &blocks, WorldMeta::default())?;
+    let mut store = DirStore::create_legacy(home.join("save"), &blocks, WorldMeta::default())?;
     let mut chunk = Chunk::default();
     chunk.set(LocalPos::from_index(19), BlockId(1));
     store.put(POS, &chunk);

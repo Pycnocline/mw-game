@@ -66,7 +66,7 @@ fn meta_roundtrips_with_odd_record_text() {
 fn edited_chunks_survive_reopen_even_when_registry_order_changes() {
     let dir = temp("reorder");
     let old = registry(&["stone", "dirt"]);
-    let mut store = DirStore::create(&dir, &old, WorldMeta::default()).unwrap();
+    let mut store = DirStore::create_legacy(&dir, &old, WorldMeta::default()).unwrap();
     let (a, b) = (ChunkPos::new(0, 0, 0), ChunkPos::new(-9, 3, 17));
     store.put(a, &mixed());
     store.put(b, &Chunk::filled(BlockId(2)));
@@ -115,7 +115,7 @@ fn edited_chunks_survive_reopen_even_when_registry_order_changes() {
 fn corrupt_region_is_kept_aside_and_does_not_block_loading() {
     let dir = temp("corrupt");
     let r = registry(&["stone"]);
-    let mut store = DirStore::create(&dir, &r, WorldMeta::default()).unwrap();
+    let mut store = DirStore::create_legacy(&dir, &r, WorldMeta::default()).unwrap();
     store.put(ChunkPos::new(0, 0, 0), &Chunk::filled(BlockId(1)));
     store.flush().unwrap();
     let file = dir.join("r.0.0.0.mwr");
@@ -152,7 +152,7 @@ fn world_edits_are_saved_and_untouched_chunks_regenerate_identically() {
         spawn: Some([1, 2, 3]),
         ..WorldMeta::default()
     };
-    let mut store = DirStore::create(&dir, &reg, meta).unwrap();
+    let mut store = DirStore::create_legacy(&dir, &reg, meta).unwrap();
     store.put(p, world.chunk(p).unwrap());
     store
         .update_meta(|m| {
@@ -191,7 +191,7 @@ fn override_text_rejects_malformed_lines() {
 fn flush_bounds_the_decoded_region_cache_without_losing_data() {
     let dir = temp("region-cache");
     let r = registry(&["stone", "dirt"]);
-    let mut store = DirStore::create(&dir, &r, WorldMeta::default()).unwrap();
+    let mut store = DirStore::create_legacy(&dir, &r, WorldMeta::default()).unwrap();
     // 区域边长 8 个区块：每隔 8 个区块落在不同区域。
     let spots: Vec<ChunkPos> = (0..200).map(|i| ChunkPos::new(i * 8, 0, 0)).collect();
     for &p in &spots {
@@ -213,7 +213,7 @@ fn flush_bounds_the_decoded_region_cache_without_losing_data() {
 fn flush_does_not_rewrite_unchanged_world_txt() {
     let dir = temp("meta-once");
     let r = registry(&["stone", "dirt"]);
-    let mut store = DirStore::create(&dir, &r, WorldMeta::default()).unwrap();
+    let mut store = DirStore::create_legacy(&dir, &r, WorldMeta::default()).unwrap();
     store.put(ChunkPos::new(0, 0, 0), &mixed());
     store.update_meta(|m| m.seed = 11).unwrap();
     // 把磁盘上的 world.txt 换成哨兵：元数据没变时 flush 不该再写它。
