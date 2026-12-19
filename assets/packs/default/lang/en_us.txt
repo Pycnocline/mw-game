@@ -292,6 +292,7 @@ ui.manage.health.ok = OK
 ui.manage.health.corrupt = Corrupt ({n})
 ui.manage.health.meta = Metadata corrupt
 ui.manage.empty = No saved worlds
+ui.manage.action.open = Open
 ui.manage.action.rename = Rename
 ui.manage.action.copy = Copy
 ui.manage.action.backup = Backup
@@ -513,6 +514,7 @@ desk.shot.saved = Screenshot saved: {path}
 desk.shot.failed = Screenshot failed: {error}
 # --- voxel_app/title.rs ---
 desk.title.seed_out_of_range = Seed number is outside the 64-bit integer range
+desk.title.open_failed = Failed to open world {slug}: {error}
 desk.title.renamed = Renamed to {name}
 desk.title.rename_failed = Rename failed: {error}
 desk.title.copied = Copied as {name}

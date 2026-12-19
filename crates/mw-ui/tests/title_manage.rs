@@ -185,3 +185,48 @@ fn delete_requires_matching_slug_confirmation() {
     );
     assert!(!t.is_text_editing());
 }
+
+#[test]
+fn open_world_follows_selection_via_button_and_enter() {
+    let mut t = Title::new(SIZE, Settings::default(), true).with_worlds(sample_worlds());
+    click(&mut t, "世界管理");
+
+    assert_eq!(
+        click(&mut t, "打开"),
+        vec![TitleAction::OpenWorld {
+            slug: "alpha".into()
+        }]
+    );
+
+    // 切换选中到第二个世界，点击“打开”应产出对应标识。
+    click(&mut t, "裂隙矿场");
+    assert_eq!(
+        click(&mut t, "打开"),
+        vec![TitleAction::OpenWorld {
+            slug: "beta".into()
+        }]
+    );
+
+    // 元数据损坏的世界仍发出该世界的 OpenWorld，由宿主校验并提示错误。
+    t.event(&UiEvent::Key(Key::Down));
+    assert_eq!(
+        t.event(&UiEvent::Key(Key::Enter)),
+        vec![TitleAction::OpenWorld {
+            slug: "gamma".into()
+        }]
+    );
+
+    t.event(&UiEvent::Key(Key::Up));
+    t.event(&UiEvent::Key(Key::Up));
+    assert_eq!(
+        t.event(&UiEvent::Key(Key::Enter)),
+        vec![TitleAction::OpenWorld {
+            slug: "alpha".into()
+        }]
+    );
+
+    // 空列表时“打开”按钮与回车都不应产出动作。
+    t.set_worlds(vec![]);
+    assert!(click(&mut t, "打开").is_empty());
+    assert!(t.event(&UiEvent::Key(Key::Enter)).is_empty());
+}

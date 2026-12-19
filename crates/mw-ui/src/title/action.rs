@@ -74,6 +74,11 @@ pub enum TitleAction {
     },
     /// 载入最近一次游玩的世界。
     Continue,
+    /// 打开世界管理列表中选中的世界。
+    OpenWorld {
+        /// 目标世界标识。
+        slug: String,
+    },
     /// 请求连接至远程实时权威服务端。`ticket` 为原始 64 位十六进制或文件路径，仅内存传递。
     ConnectServer {
         /// 服务端地址（`ip:port`）。

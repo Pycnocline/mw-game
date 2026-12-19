@@ -185,6 +185,12 @@ impl WorldManager {
                 return (vec![], true);
             }
             UiEvent::Key(Key::Enter) if self.is_editing() => return (self.submit_prompt(), false),
+            UiEvent::Key(Key::Enter) => {
+                let open = self.current().map(|w| TitleAction::OpenWorld {
+                    slug: w.slug.clone(),
+                });
+                return (open.into_iter().collect(), false);
+            }
             UiEvent::Key(Key::Backspace) => {
                 if let Prompt::Rename { buf } | Prompt::DeleteConfirm { buf } = &mut self.prompt {
                     buf.pop();
@@ -259,14 +265,16 @@ impl WorldManager {
         };
         let actions = self.action_rects();
         if actions[0].contains(x, y) {
+            return (vec![TitleAction::OpenWorld { slug: world.slug }], false);
+        } else if actions[1].contains(x, y) {
             self.prompt = Prompt::Rename {
                 buf: world.display_name,
             };
-        } else if actions[1].contains(x, y) {
-            return (vec![TitleAction::CopyWorld { slug: world.slug }], false);
         } else if actions[2].contains(x, y) {
-            return (vec![TitleAction::BackupWorld { slug: world.slug }], false);
+            return (vec![TitleAction::CopyWorld { slug: world.slug }], false);
         } else if actions[3].contains(x, y) {
+            return (vec![TitleAction::BackupWorld { slug: world.slug }], false);
+        } else if actions[4].contains(x, y) {
             if let Some(backup) = self.current_backup().map(str::to_owned) {
                 return (
                     vec![TitleAction::RestoreBackup {
@@ -276,7 +284,7 @@ impl WorldManager {
                     false,
                 );
             }
-        } else if actions[4].contains(x, y) {
+        } else if actions[5].contains(x, y) {
             self.prompt = Prompt::DeleteConfirm { buf: String::new() };
         }
         (vec![], false)

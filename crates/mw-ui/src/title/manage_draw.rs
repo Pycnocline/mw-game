@@ -42,11 +42,11 @@ impl WorldManager {
         )
     }
 
-    pub(super) fn action_rects(&self) -> [Rect; 5] {
+    pub(super) fn action_rects(&self) -> [Rect; 6] {
         let p = self.panel_rect();
         let y = self.info_y() + 28.0;
         let gap = 6.0;
-        let w = (p.w - 2.0 * PAD - gap * 4.0) / 5.0;
+        let w = (p.w - 2.0 * PAD - gap * 5.0) / 6.0;
         std::array::from_fn(|i| Rect::new(p.x + PAD + i as f32 * (w + gap), y, w, 28.0))
     }
 
@@ -78,9 +78,11 @@ impl WorldManager {
         }
         let has_world = self.current().is_some();
         let has_backup = self.current_backup().is_some();
-        let labels = ["rename", "copy", "backup", "restore", "delete"]
+        let labels = ["open", "rename", "copy", "backup", "restore", "delete"]
             .map(|k| crate::i18n::tr(&format!("ui.manage.action.{k}")));
-        let enabled = [has_world, has_world, has_world, has_backup, has_world];
+        let enabled = [
+            has_world, has_world, has_world, has_world, has_backup, has_world,
+        ];
         for ((r, label), en) in self.action_rects().into_iter().zip(labels).zip(enabled) {
             button(
                 out,

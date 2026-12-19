@@ -292,6 +292,7 @@ ui.manage.health.ok = 正常
 ui.manage.health.corrupt = 损坏({n})
 ui.manage.health.meta = 元数据损坏
 ui.manage.empty = 暂无世界存档
+ui.manage.action.open = 打开
 ui.manage.action.rename = 重命名
 ui.manage.action.copy = 复制
 ui.manage.action.backup = 备份
@@ -513,6 +514,7 @@ desk.shot.saved = 截图已保存：{path}
 desk.shot.failed = 截图失败：{error}
 # --- voxel_app/title.rs ---
 desk.title.seed_out_of_range = 种子数字超出 64 位整数范围
+desk.title.open_failed = 无法打开存档 {slug}：{error}
 desk.title.renamed = 已重命名为 {name}
 desk.title.rename_failed = 重命名失败：{error}
 desk.title.copied = 已复制为 {name}
