@@ -1,7 +1,7 @@
 //! 按方块独立存档的站点系统。命令统一为“操作 x y z 参数…”，place 在空格安装。
 //! 每个位置单独记录上次结算时间与预约，不会因为其他位置的命令分割业务周期。
-use crate::{BlockPos, Context, Reader, RegionGrid, System, Wake, Writer};
-use std::collections::{BTreeMap, BTreeSet};
+use crate::{BlockPos, Context, Reader, RegionGrid, System, Wake};
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 /// 站点对宿主开放的只读视图。快照没有站点的可写句柄。
@@ -84,17 +84,18 @@ impl<S: Site> Entry<S> {
     }
 }
 
+mod bucket;
 mod command;
 mod shard;
+
+use bucket::Storage;
 
 /// 一条玩法线的方块组件表、绝对时间队列与快照缓存。
 pub struct Sites<S: Site> {
     reads: &'static [&'static str],
     sample: Option<fn(&mut S, &Context<'_>) -> bool>,
     seed: u64,
-    shards: Option<(RegionGrid, usize)>,
-    cells: BTreeMap<BlockPos, Entry<S>>,
-    queue: BTreeSet<(u64, BlockPos)>,
+    storage: Storage<S>,
     views: SiteViews<S::View>,
     /// 刚从存档恢复，尚未结算过。此时早于当前时刻的预约只可能来自停用或离线期间。
     resumed: bool,
@@ -105,11 +106,9 @@ impl<S: Site> Sites<S> {
     pub fn new(seed: u64) -> Self {
         Self {
             seed,
-            shards: None,
             reads: &[],
             sample: None,
-            cells: BTreeMap::new(),
-            queue: BTreeSet::new(),
+            storage: Storage::flat(),
             views: BTreeMap::new(),
             resumed: false,
         }
@@ -122,36 +121,29 @@ impl<S: Site> Sites<S> {
     ) -> Self {
         self.reads = reads;
         self.sample = Some(sample);
+        self.storage = std::mem::replace(&mut self.storage, Storage::flat()).into_flat();
         self
     }
     /// 到期站点按区域分组并行结算。站点相互独立，所以结果与串行逐字节一致：
     /// 通知按（时刻，位置）排序，视图以最后一次变化为准。到期站点少于 `min_due` 时仍走串行。
     /// 与 [Sites::observing] 互斥，后者需要同一上下文，设置后忽略分区。
     pub fn sharded(mut self, grid: RegionGrid, min_due: usize) -> Self {
-        self.shards = Some((grid, min_due));
+        if self.sample.is_none() {
+            self.storage =
+                std::mem::replace(&mut self.storage, Storage::flat()).into_bucketed(grid, min_due);
+        }
         self
     }
     fn wake(&self) -> Wake {
-        self.queue.first().map_or(Wake::Idle, |(t, _)| Wake::At(*t))
+        self.storage.wake()
     }
-    fn install(&mut self, pos: BlockPos, mut row: Entry<S>) {
-        if let Some(at) = self.cells.get(&pos).and_then(|e| e.due) {
-            self.queue.remove(&(at, pos));
-        }
-        row.schedule(row.at);
-        if let Some(at) = row.due {
-            self.queue.insert((at, pos));
-        }
-        self.views.insert(pos, Arc::new(row.state.view()));
-        self.cells.insert(pos, row);
+    fn install(&mut self, pos: BlockPos, row: Entry<S>) {
+        let view = self.storage.install(pos, row);
+        self.views.insert(pos, view);
     }
     /// 拆除站点，同时清理账目、视图与预约队列。
     fn uninstall(&mut self, pos: BlockPos) {
-        if let Some(row) = self.cells.remove(&pos) {
-            if let Some(at) = row.due {
-                self.queue.remove(&(at, pos));
-            }
-        }
+        self.storage.uninstall(pos);
         self.views.remove(&pos);
     }
 }
@@ -175,41 +167,43 @@ impl<S: Site> System for Sites<S> {
     }
     fn tick(&mut self, ctx: &mut Context<'_>) -> Wake {
         let now = ctx.now_ms();
-        if let (Some((grid, min_due)), None) = (self.shards, self.sample) {
-            let due = self
-                .queue
-                .range(..(now + 1, BlockPos::new(i32::MIN, i32::MIN, i32::MIN)))
-                .count();
-            if due >= min_due {
-                self.tick_sharded(ctx, grid, now);
-                self.resumed = false;
-                return self.wake();
-            }
-        }
         let resumed = std::mem::take(&mut self.resumed);
-        while let Some(&(due, p)) = self.queue.first() {
-            if due > now {
-                break;
+        match &mut self.storage {
+            Storage::Bucketed(b) => {
+                shard::tick_bucketed(ctx, b, &mut self.views, self.seed, resumed, now);
+                return b.wake();
             }
-            // 恢复后逾期的预约只按当前时刻结算一次，不逐个补跑历史周期。
-            let t = if resumed && due < now { now } else { due };
-            self.queue.pop_first();
-            let row = self.cells.get_mut(&p).expect("队列只包含已安装的站点");
-            let changed = self
-                .sample
-                .is_some_and(|sample| sample(&mut row.state, ctx));
-            if row.state.advance(row.at, t, self.seed) || changed {
-                self.views.insert(p, Arc::new(row.state.view()));
-                ctx.changed();
-                ctx.emit(SiteChanged {
-                    system: S::ID,
-                    pos: p,
-                    at_ms: t,
-                });
-            }
-            row.schedule(t);
-            if let Some(next) = row.due {
-                self.queue.insert((next, p));
+            Storage::Flat { cells, queue } => {
+                while let Some(&(due, p)) = queue.first() {
+                    if due > now {
+                        break;
+                    }
+                    // 恢复后逾期的预约只按当前时刻结算一次，不逐个补跑历史周期。
+                    let t = if resumed && due < now { now } else { due };
+                    queue.pop_first();
+                    let row = cells.get_mut(&p).expect("队列只包含已安装的站点");
+                    let changed = self
+                        .sample
+                        .is_some_and(|sample| sample(&mut row.state, ctx));
+                    if row.state.advance(row.at, t, self.seed) || changed {
+                        let view = Arc::new(row.state.view());
+                        if let Some(slot) = self.views.get_mut(&p) {
+                            *slot = view;
+                        } else {
+                            self.views.insert(p, view);
+                        }
+                        ctx.changed();
+                        ctx.emit(SiteChanged {
+                            system: S::ID,
+                            pos: p,
+                            at_ms: t,
+                        });
+                    }
+                    row.schedule(t);
+                    if let Some(next) = row.due {
+                        queue.insert((next, p));
+                    }
+                }
             }
         }
         self.wake()
@@ -224,30 +218,24 @@ impl<S: Site> System for Sites<S> {
         self.views.clone()
     }
     fn save(&self) -> Vec<u8> {
-        let mut w = Writer::new();
-        w.u32(self.cells.len() as u32);
-        for (p, row) in &self.cells {
-            w.i32(p.x)
-                .i32(p.y)
-                .i32(p.z)
-                .u64(row.at)
-                .bytes(&row.state.encode());
-        }
-        w.finish()
+        self.storage.save()
     }
     fn restore(&self, version: u32, bytes: &[u8]) -> Result<Self, String> {
         if version != S::VERSION {
             return Err("站点版本不匹配".into());
         }
         let mut r = Reader::new(bytes);
-        let mut out = Self::new(self.seed);
-        out.shards = self.shards;
-        out.reads = self.reads;
-        out.sample = self.sample;
-        out.resumed = true;
+        let mut out = Self {
+            reads: self.reads,
+            sample: self.sample,
+            seed: self.seed,
+            storage: self.storage.empty_like(),
+            views: BTreeMap::new(),
+            resumed: true,
+        };
         for _ in 0..r.u32()? {
             let p = BlockPos::new(r.i32()?, r.i32()?, r.i32()?);
-            if out.cells.contains_key(&p) {
+            if out.storage.contains_key(&p) {
                 return Err("存档重复占用同一位置".into());
             }
             let at = r.u64()?;

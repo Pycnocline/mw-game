@@ -19,12 +19,12 @@ impl<S: Site> Sites<S> {
         };
         let pos = BlockPos::new(parse(x)?, parse(y)?, parse(z)?);
         let (state, receipt) = if *op == "place" {
-            if self.cells.contains_key(&pos) {
+            if self.storage.contains_key(&pos) {
                 return Err("此位置已有设备".into());
             }
             (S::place_by(player, params)?, Vec::new())
         } else {
-            let mut row = self.cells.get(&pos).ok_or("此位置没有设备")?.clone();
+            let mut row = self.storage.get(&pos).ok_or("此位置没有设备")?.clone();
             if now < row.at {
                 return Err("操作时间早于上次结算".into());
             }
