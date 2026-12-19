@@ -5,12 +5,11 @@
 use mw_logistics::belt::{Line, Segment};
 use mw_logistics::store::{Chest, ItemStore};
 use mw_logistics::Stack;
+use mw_machine::register_machine_blocks;
 use mw_mod_logistics::site::{Conduits, Containers};
 use mw_mod_logistics::{LogisticsModule, LogisticsSnapshot, LOGISTICS_ID};
 use mw_runtime::{MemoryStore, ModuleSet, RawCmd, StateStore, World as RtWorld, WorldConfig};
-use mw_world::{
-    register_machine_blocks, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR,
-};
+use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
 
 fn u32s(vals: &[u32]) -> Vec<u8> {
     vals.iter().flat_map(|v| v.to_le_bytes()).collect()

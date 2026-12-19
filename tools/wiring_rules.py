@@ -84,7 +84,7 @@ WIRING = {
         "mw-runtime", "mw-vault", "mw-vault-site", "mw-world",
     }),
     "mw-mod-worldext": ("crates/mw-mod-worldext", {
-        "mw-oredist", "mw-ruins", "mw-runtime", "mw-world",
+        "mw-machine", "mw-oredist", "mw-ruins", "mw-runtime", "mw-vault", "mw-world",
         "mw-worldgen",
     }),
     "mw-headless": ("apps/mw-headless", {

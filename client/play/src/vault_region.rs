@@ -5,8 +5,9 @@
 
 use crate::survival::Survival;
 use mw_items::ItemStack;
+use mw_machine::machine_block_names;
 use mw_vault_site::{edge_of, Capsule, SpatialError};
-use mw_world::{machine_blocks::machine_block_names, BlockAccess, BlockPos, BlockRegistry, World};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, World};
 
 /// 封存内容在物品附加数据里的键名。
 pub const REGION_ENTRY: &str = "vault.region";

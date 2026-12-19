@@ -113,13 +113,14 @@ class PackTests(unittest.TestCase):
         names += ["ore_" + n for n in ("iron", "copper", "coal", "tin", "zinc", "nickel", "sulfur", "quartz")]
         names += [f"ore_root_{i}" for i in range(5)]
         self.assertEqual([n for n in names if "base:" + n not in blocks], [])
-        items = ROOT / "crates" / "mw-items" / "data" / "items.json"
         for key in ("fiber", "strap", "bulk_core", "pouch", "leather_pack", "frame_pack", "assembler",
                     "warehouse", "cable", "pipe", "plate", "grass"):
             self.assertTrue((COMMITTED / "textures" / "item" / (key + ".png")).is_file(), key)
-        if items.is_file():
-            for item in json.loads(items.read_text())["items"]:
-                icon = COMMITTED / "textures" / "item" / (item["key"] + ".png")
+        for owner, filename in (("sandbox", "items"), ("content", "region_items"),
+                                ("machine", "items"), ("vault", "vault_items")):
+            path = ROOT / "crates" / f"mw-{owner}" / "data" / f"{filename}.json"
+            for item in json.loads(path.read_text(encoding="utf-8"))["items"]:
+                icon = COMMITTED / "textures" / "item" / (item.get("icon", item["key"]) + ".png")
                 self.assertTrue(icon.is_file(), item["key"])
 
     def test_kiln_and_processing_items_resolve_to_block_models_and_indexed_icons(self):

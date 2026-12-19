@@ -34,7 +34,8 @@ fn what_the_chest_cannot_hold_goes_back_to_the_player() {
 
 #[test]
 fn the_sort_button_merges_and_orders_the_chest() {
-    use mw_items::{builtin, PlayerInv};
+    use mw_items::PlayerInv;
+    use mw_sandbox::builtin;
     use mw_ui::{Button, Data, DrawCmd, DrawList, Settings, Ui, UiEvent};
     let (items, recipes) = builtin().unwrap();
     let d = Data {

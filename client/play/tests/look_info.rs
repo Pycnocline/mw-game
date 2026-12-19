@@ -123,7 +123,7 @@ fn other_modules_can_register_extra_lines() {
 fn a_dropped_item_on_the_ray_is_described() {
     let mut g = VoxelGame::new(7, cfg()).unwrap();
     spot(&mut g);
-    let (items, _) = mw_items::builtin().unwrap();
+    let (items, _) = mw_play::default_items().unwrap();
     let dirt = items.id("dirt").unwrap();
     g.drop_item([0.5, 0.5, 5.5], mw_items::ItemStack::new(dirt, 3), 64, 5.0);
     let eye = [0.5, 0.65, 0.5];

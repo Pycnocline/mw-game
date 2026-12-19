@@ -70,10 +70,10 @@ def rust_table():
 def main():
     for fn in (rd.materials, rd.cells, rd.tools, rd.decor, vault_recipes_blocks.devices):
         fn()
-    data = ROOT / "crates" / "mw-items" / "data"
+    data = ROOT / "crates" / "mw-vault" / "data"
     write(data / "vault_items.json", {"items": items()})
     write(data / "vault_recipes.json", {"recipes": rd.OUT})
-    (ROOT / "crates" / "mw-world" / "src" / "vault_table.rs").write_text(rust_table(), encoding="utf-8")
+    (ROOT / "crates" / "mw-vault" / "src" / "vault_table.rs").write_text(rust_table(), encoding="utf-8")
 
 
 if __name__ == "__main__":

@@ -31,7 +31,7 @@ pub struct Lava {
 }
 
 impl Default for Lava {
-    /// 占位：登记前三项都是空气，[`Lava::register`] 之后才有意义。
+    /// 登记前三项都以空气占位，登记调色板后才有实际编号。
     fn default() -> Self {
         Lava {
             source: AIR,

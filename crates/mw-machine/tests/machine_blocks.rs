@@ -1,4 +1,7 @@
-use mw_world::{machine_block_names, register_machine_blocks, BlockDef, BlockRegistry, Registry};
+//! 默认资源包的方块名、纹理槽与发光属性。
+
+use mw_machine::{machine_block_names, register_machine_blocks};
+use mw_world::{BlockDef, BlockRegistry, Registry};
 
 #[test]
 fn every_name_is_a_pack_block() {
@@ -67,7 +70,7 @@ fn glowing_blocks_match_the_pack_light_entries() {
     let pack = std::fs::read_to_string(path).unwrap();
     let mut reg = Registry::new();
     register_machine_blocks(&mut reg).unwrap();
-    for (name, level, [r, g, b]) in mw_world::machine_block_glow() {
+    for (name, level, [r, g, b]) in mw_machine::machine_block_glow() {
         let at = pack.find(&format!("\"{name}\"")).expect("block in pack");
         let rest = &pack[at..];
         let entry = &rest[..rest[1..].find("\"base:").map_or(rest.len(), |n| n + 1)];

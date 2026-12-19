@@ -1,4 +1,4 @@
-//! 流体查询：液位、表面高度和流向，供玩家浮游、渲染和机器取水使用。
+//! 流体查询：液位、表面高度和流向，供玩家浮游、渲染和取水使用。
 
 use crate::block::{BlockId, BlockRegistry};
 use crate::coords::BlockPos;

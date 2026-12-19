@@ -4,7 +4,7 @@ use mw_world::*;
 struct Blocks {
     reg: Registry,
     stone: BlockId,
-    machine: BlockId,
+    facing: BlockId,
     log: BlockId,
     slab: BlockId,
     stairs: BlockId,
@@ -14,11 +14,11 @@ fn blocks() -> Blocks {
     let mut reg = Registry::new();
     let stone = reg.register(BlockDef::solid("base:stone", 1)).unwrap();
     // 顺序 +x -x +y -y +z -z；-z 面是前面。
-    let machine = reg
+    let facing = reg
         .register_stateful(
             BlockDef {
                 textures: [1, 2, 3, 4, 5, 6],
-                ..BlockDef::solid("base:machine", 1)
+                ..BlockDef::solid("base:facing", 1)
             },
             StateKind::Facing6,
         )
@@ -41,7 +41,7 @@ fn blocks() -> Blocks {
     Blocks {
         reg,
         stone,
-        machine,
+        facing,
         log,
         slab,
         stairs,

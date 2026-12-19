@@ -1,0 +1,512 @@
+{
+ "insert_before": [
+  {
+   "through": "circuit",
+   "before": "glass"
+  },
+  {
+   "through": "press",
+   "before": "wooden_pick"
+  },
+  {
+   "through": "flow_tool",
+   "before": "copper_pick"
+  },
+  {
+   "through": "bulk_core",
+   "before": "pouch"
+  },
+  {
+   "through": "plate",
+   "before": "grass"
+  },
+  {
+   "through": "battery",
+   "before": "dirt"
+  },
+  {
+   "through": "solar_panel_t1",
+   "before": "bucket"
+  },
+  {
+   "through": "bucket_crude_oil",
+   "before": "berry"
+  }
+ ],
+ "items": [
+  {
+   "key": "wire",
+   "name": "铜线",
+   "category": "material",
+   "max_stack": 64,
+   "color": 15241807
+  },
+  {
+   "key": "circuit",
+   "name": "控制板",
+   "category": "material",
+   "max_stack": 64,
+   "color": 4168554
+  },
+  {
+   "key": "chest_copper",
+   "name": "铜箍箱",
+   "category": "device",
+   "max_stack": 64,
+   "color": 13138490
+  },
+  {
+   "key": "chest_iron",
+   "name": "铁皮箱",
+   "category": "device",
+   "max_stack": 64,
+   "color": 10134700
+  },
+  {
+   "key": "generator",
+   "name": "发电机",
+   "category": "device",
+   "max_stack": 64,
+   "color": 13934636
+  },
+  {
+   "key": "press",
+   "name": "冲压机",
+   "category": "device",
+   "max_stack": 64,
+   "color": 7109260
+  },
+  {
+   "key": "labeler",
+   "name": "打标器",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 5430250
+  },
+  {
+   "key": "flow_tool",
+   "name": "流向扳手",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 3848191
+  },
+  {
+   "key": "bulk_core",
+   "name": "增容核",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 5219271,
+   "expand": {
+    "kind": "core",
+    "factor": 2
+   }
+  },
+  {
+   "key": "assembler",
+   "name": "装配机",
+   "category": "device",
+   "max_stack": 64,
+   "color": 8032166
+  },
+  {
+   "key": "warehouse",
+   "name": "仓库",
+   "category": "device",
+   "max_stack": 64,
+   "color": 10910802
+  },
+  {
+   "key": "cable",
+   "name": "电缆",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13201195
+  },
+  {
+   "key": "pipe",
+   "name": "运输管",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7317664
+  },
+  {
+   "key": "pipe_t1",
+   "name": "运输管 二档",
+   "category": "block",
+   "max_stack": 64,
+   "color": 11764036
+  },
+  {
+   "key": "pipe_t2",
+   "name": "运输管 三档",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13138490
+  },
+  {
+   "key": "pipe_t3",
+   "name": "运输管 四档",
+   "category": "block",
+   "max_stack": 64,
+   "color": 10134700
+  },
+  {
+   "key": "pipe_t4",
+   "name": "运输管 五档",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13817564
+  },
+  {
+   "key": "pipe_t5",
+   "name": "运输管 六档",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14850658
+  },
+  {
+   "key": "pipe_t6",
+   "name": "运输管 七档",
+   "category": "block",
+   "max_stack": 64,
+   "color": 5430250
+  },
+  {
+   "key": "pipe_t7",
+   "name": "运输管 八档",
+   "category": "block",
+   "max_stack": 64,
+   "color": 3848191
+  },
+  {
+   "key": "fluid_pipe",
+   "name": "流体管 一档",
+   "category": "block",
+   "max_stack": 64,
+   "color": 6791887
+  },
+  {
+   "key": "fluid_pipe_t1",
+   "name": "流体管 二档",
+   "category": "block",
+   "max_stack": 64,
+   "color": 11763036
+  },
+  {
+   "key": "fluid_pipe_t2",
+   "name": "流体管 三档",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13137490
+  },
+  {
+   "key": "fluid_pipe_t3",
+   "name": "流体管 四档",
+   "category": "block",
+   "max_stack": 64,
+   "color": 10133700
+  },
+  {
+   "key": "fluid_pipe_t4",
+   "name": "流体管 五档",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13816564
+  },
+  {
+   "key": "fluid_pipe_t5",
+   "name": "流体管 六档",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14849658
+  },
+  {
+   "key": "fluid_pipe_t6",
+   "name": "流体管 七档",
+   "category": "block",
+   "max_stack": 64,
+   "color": 5429250
+  },
+  {
+   "key": "fluid_pipe_t7",
+   "name": "流体管 八档",
+   "category": "block",
+   "max_stack": 64,
+   "color": 3847191
+  },
+  {
+   "key": "tank",
+   "name": "储罐",
+   "category": "device",
+   "max_stack": 64,
+   "color": 9092818
+  },
+  {
+   "key": "plate",
+   "name": "基板",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9082016
+  },
+  {
+   "key": "copper_dust",
+   "name": "铜粉",
+   "category": "material",
+   "max_stack": 64,
+   "color": 12746563
+  },
+  {
+   "key": "iron_dust",
+   "name": "铁粉",
+   "category": "material",
+   "max_stack": 64,
+   "color": 9144944
+  },
+  {
+   "key": "copper_plate",
+   "name": "铜板",
+   "category": "material",
+   "max_stack": 64,
+   "color": 13395516
+  },
+  {
+   "key": "iron_plate",
+   "name": "铁板",
+   "category": "material",
+   "max_stack": 64,
+   "color": 12632256
+  },
+  {
+   "key": "crusher",
+   "name": "粉碎机",
+   "category": "device",
+   "max_stack": 64,
+   "color": 6579300
+  },
+  {
+   "key": "battery",
+   "name": "储能柜",
+   "category": "device",
+   "max_stack": 64,
+   "color": 5263480
+  },
+  {
+   "key": "iron_rod",
+   "name": "铁杆",
+   "category": "material",
+   "max_stack": 64,
+   "color": 13817564
+  },
+  {
+   "key": "copper_rod",
+   "name": "铜杆",
+   "category": "material",
+   "max_stack": 64,
+   "color": 15241807
+  },
+  {
+   "key": "iron_tube",
+   "name": "铁管",
+   "category": "material",
+   "max_stack": 64,
+   "color": 12567756
+  },
+  {
+   "key": "lathe_t1",
+   "name": "车床",
+   "category": "device",
+   "max_stack": 64,
+   "color": 6579300
+  },
+  {
+   "key": "wire_drawer_t1",
+   "name": "拉丝机",
+   "category": "device",
+   "max_stack": 64,
+   "color": 6579300
+  },
+  {
+   "key": "former_t1",
+   "name": "成形机",
+   "category": "device",
+   "max_stack": 64,
+   "color": 6579300
+  },
+  {
+   "key": "solar_crystal_slice",
+   "name": "光伏晶体切片",
+   "category": "material",
+   "max_stack": 64,
+   "color": 5921439
+  },
+  {
+   "key": "solar_panel_t1",
+   "name": "一级光伏板",
+   "category": "device",
+   "max_stack": 64,
+   "color": 3365529
+  },
+  {
+   "key": "bucket_hydrogen",
+   "name": "氢气桶",
+   "category": "tool",
+   "max_stack": 16,
+   "color": 5818584
+  },
+  {
+   "key": "bucket_oxygen",
+   "name": "氧气桶",
+   "category": "tool",
+   "max_stack": 16,
+   "color": 9087200
+  },
+  {
+   "key": "bucket_crude_oil",
+   "name": "原油桶",
+   "category": "tool",
+   "max_stack": 16,
+   "color": 2761240
+  },
+  {
+   "key": "cable_t0",
+   "name": "零级电缆",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13201195,
+   "icon": "cable"
+  },
+  {
+   "key": "cable_t1",
+   "name": "一级电缆",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13677711,
+   "icon": "cable"
+  },
+  {
+   "key": "cable_t2",
+   "name": "二级电缆",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13214575,
+   "icon": "cable"
+  },
+  {
+   "key": "cable_t3",
+   "name": "三级电缆",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12160853,
+   "icon": "cable"
+  },
+  {
+   "key": "cable_t4",
+   "name": "四级电缆",
+   "category": "block",
+   "max_stack": 64,
+   "color": 10844738,
+   "icon": "cable"
+  },
+  {
+   "key": "cable_t5",
+   "name": "五级电缆",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9464376,
+   "icon": "cable"
+  },
+  {
+   "key": "cable_t6",
+   "name": "六级电缆",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8149552,
+   "icon": "cable"
+  },
+  {
+   "key": "cable_t7",
+   "name": "七级电缆",
+   "category": "block",
+   "max_stack": 64,
+   "color": 6966056,
+   "icon": "cable"
+  },
+  {
+   "key": "water_pump_t1",
+   "name": "抽水机",
+   "category": "device",
+   "max_stack": 64,
+   "color": 5953736
+  },
+  {
+   "key": "electrolyzer_t1",
+   "name": "电解槽",
+   "category": "device",
+   "max_stack": 64,
+   "color": 5953768
+  },
+  {
+   "key": "still_t1",
+   "name": "小型蒸馏釜",
+   "category": "device",
+   "max_stack": 64,
+   "color": 16757338
+  },
+  {
+   "key": "fractionator_t2",
+   "name": "三层分馏塔",
+   "category": "device",
+   "max_stack": 64,
+   "color": 16757338
+  },
+  {
+   "key": "fractionator_t3",
+   "name": "五层分馏塔",
+   "category": "device",
+   "max_stack": 64,
+   "color": 16757338
+  },
+  {
+   "key": "cooling_rack",
+   "name": "冷却架",
+   "category": "device",
+   "max_stack": 64,
+   "color": 5953768
+  },
+  {
+   "key": "cooler_t2",
+   "name": "冷却器",
+   "category": "device",
+   "max_stack": 64,
+   "color": 8573652
+  },
+  {
+   "key": "smelting_furnace_t1",
+   "name": "冶炼炉",
+   "category": "device",
+   "max_stack": 64,
+   "color": 16751178
+  },
+  {
+   "key": "kiln_ctrl",
+   "name": "窑炉控制器",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9913649
+  },
+  {
+   "key": "kiln_brick",
+   "name": "耐火窑砖",
+   "category": "block",
+   "max_stack": 64,
+   "color": 11686972
+  },
+  {
+   "key": "kiln_port",
+   "name": "窑炉供电口",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12877630
+  }
+ ]
+}

@@ -1,7 +1,8 @@
 //! 世界里的掉落物：挖方块、丢出、存档。
 
 use glam::Vec2;
-use mw_items::{builtin, ItemStack, PlayerInv};
+use mw_items::{ItemStack, PlayerInv};
+use mw_play::default_items;
 use mw_play::{Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
@@ -44,7 +45,7 @@ fn dig_down(game: &mut VoxelGame, s: &mut Survival, secs: f32) {
 
 #[test]
 fn a_full_backpack_still_digs_and_the_drop_stays_on_the_ground() {
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let mut game = VoxelGame::open(None, 2026, cfg()).unwrap();
     let mut inv = PlayerInv::new();
     inv.sync(&items);
@@ -66,7 +67,7 @@ fn a_full_backpack_still_digs_and_the_drop_stays_on_the_ground() {
 
 #[test]
 fn creative_digging_leaves_no_drop() {
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let mut game = VoxelGame::open(None, 2026, cfg()).unwrap();
     let mut inv = game.bindings().creative_kit(&items, game.registry());
     let mut s = Survival {
@@ -81,7 +82,7 @@ fn creative_digging_leaves_no_drop() {
 
 #[test]
 fn q_throws_one_and_ctrl_q_throws_the_whole_stack() {
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let mut game = VoxelGame::open(None, 2026, cfg()).unwrap();
     let dirt = items.id("dirt").unwrap();
     let mut inv = PlayerInv::new();
@@ -109,7 +110,7 @@ fn q_throws_one_and_ctrl_q_throws_the_whole_stack() {
 
 #[test]
 fn a_thrown_item_can_be_picked_up_again_after_the_cooldown() {
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let mut game = VoxelGame::open(None, 2026, cfg()).unwrap();
     let dirt = items.id("dirt").unwrap();
     let mut inv = PlayerInv::new();
@@ -131,7 +132,7 @@ fn a_thrown_item_can_be_picked_up_again_after_the_cooldown() {
 
 #[test]
 fn drops_on_the_ground_survive_a_save() {
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let d: PathBuf = std::env::temp_dir().join(format!("mw-play-drops-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     let dirt = items.id("dirt").unwrap();
@@ -148,7 +149,7 @@ fn drops_on_the_ground_survive_a_save() {
 
 #[test]
 fn bare_hand_digging_in_survival_yields_an_item_that_is_picked_up() {
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let mut game = VoxelGame::open(None, 2026, cfg()).unwrap();
     let mut inv = PlayerInv::new();
     inv.sync(&items);

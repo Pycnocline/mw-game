@@ -1,6 +1,6 @@
 # mw-game 模块总览（内部开发用）
 
-**依据**　main 分支 `1368028` 的真实代码，不是设计愿景。凡写“已接入游戏”，指能从桌面客户端的 `mw-play` 一路依赖到该包；写“未接线”，指规则和测试已有，但游戏进程还没有调用它。数字（行数、测试数）由脚本统计，会随代码变化，仅作量级参考。
+**依据**　总览以 main 分支 `1368028` 为基准，内容登记与装配按 #974 更新。凡写“已接入游戏”，指能从桌面客户端的 `mw-play` 一路依赖到该包。写“未接线”，指规则和测试已有，但游戏进程还没有调用它。数字（行数、测试数）由脚本统计，会随代码变化，仅作量级参考。
 
 ## 游戏是什么
 
@@ -42,7 +42,8 @@ flowchart TB
   end
   subgraph L5[内容与界面模型]
     content[mw-content 内容数据]
-    items[mw-items 物品与配方]
+    sandbox[mw-sandbox 基础沙盒内容]
+    items[mw-items 物品与配方接口]
     ui[mw-ui 界面模型]
     mui[mw-machine-ui]
   end
@@ -62,11 +63,14 @@ flowchart TB
     world[mw-world 体素世界]
   end
   desktop --> play & gfx & uip & chat & mui
-  play --> stream & player & content & machine & logi & vault & save & worldgen
+  play --> stream & player & machine & logi & vault & save & worldgen
+  play --> modmachine[mw-mod-machine] --> content
   gfx --> scene
   stream --> world
-  content --> machine & items
-  machine --> power & logi & save & world
+  content --> sandbox & machine & vault & items
+  sandbox --> items & world
+  machine --> power & logi & save & world & items & sandbox
+  vault --> items & world & worldgen
   logi --> power & world
   save --> world
   worldgen --> world & fluid
@@ -75,7 +79,7 @@ flowchart TB
   scene --> factory
 ```
 
-读图要点：箭头指向被依赖方。最底下的 `mw-world` 不依赖任何项目内的包；`mw-power`、`mw-genome`、`mw-vault` 等十几个规则库同样零依赖，可以单独拿走。图形、窗口、音频只出现在 `mw-graphics`、`mw-uipaint`、`mw-desktop` 三个包里。
+箭头指向被依赖方。`mw-world`、`mw-power`、`mw-genome` 都不依赖其他项目包。`mw-items` 默认不含物品或配方，沙盒和扩展包各自提供数据。图形、窗口、音频只出现在 `mw-graphics`、`mw-uipaint`、`mw-desktop` 三个包里。
 
 ## 三条核心设计原则
 
@@ -85,9 +89,11 @@ flowchart TB
 
 ## 规模速览
 
+以下规模数字保留 `1368028` 的统计口径。#974 的物品与配方数量见[各包数据表](content-and-packs.md)。
+
 - 项目内的包 50 余个：`crates/` 下 48 个，`client/` 下 8 个包加 `mw-scene`，`apps/` 3 个，`network/` 1 个，另有浏览器原型 `demo/`、网页控制台前端 `web/`。
 - 29 个 `crates/` 下的包目前没有任何别的包依赖它们，即“规则库已完成、等待接线”，名单见 [status.md](status.md)。
-- 内容登记册约 2695 条设计条目；真正进了游戏的是 276 个方块、69 个物品加 160 个库网物品、55 加 161 条配方，差距见 [content-and-packs.md](content-and-packs.md)。
+- 当时内容登记册约 2695 条设计条目，游戏内有 276 个方块、69 个物品加 160 个库网物品、55 加 161 条配方。
 
 ## 怎么用这套文档讨论
 

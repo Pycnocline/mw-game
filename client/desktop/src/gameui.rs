@@ -57,7 +57,7 @@ pub(crate) fn start_scale(setting: f32) -> f32 {
 
 impl GameUi {
     pub fn new(settings: Settings) -> Result<Self, String> {
-        let (items, recipes) = mw_items::builtin().map_err(|e| e.to_string())?;
+        let (items, recipes) = mw_play::default_items().map_err(|e| e.to_string())?;
         Ok(Self {
             other: survival::creative_kit(&items),
             items,

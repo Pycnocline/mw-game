@@ -1,4 +1,4 @@
-//! 稀有矿团：由别的包登记的矿块（如晶体网络的共振晶矿）按深度和稀有度撒进岩层。
+//! 稀有矿团：由别的包登记的矿块按深度和稀有度撒进岩层。
 //!
 //! 生成器不认识这些方块。调用方登记好方块后，用 [`crate::Palette::with_rare_ores`]
 //! 把编号和规格交给调色板；没有登记时本阶段什么也不做。
@@ -11,7 +11,6 @@ use crate::caves::CaveStage;
 use crate::generator::{GenCtx, Stage};
 use crate::hash::{below, hash3};
 use crate::palette::BlockId;
-use mw_world::BlockRegistry;
 
 /// 矿团半径上限（格）。大于此值的矿团会被相邻区块漏掉。
 pub const MAX_RADIUS: i64 = 3;
@@ -19,40 +18,16 @@ pub const MAX_RADIUS: i64 = 3;
 /// 一种稀有矿的规格。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RareOre {
+    /// 由调用方登记的矿石方块编号。
     pub block: BlockId,
-    /// 矿团中心允许的高度范围（含）。
+    /// 矿团中心最低高度（含）。
     pub y_min: i64,
+    /// 矿团中心最高高度（含）。
     pub y_max: i64,
     /// 每个单元出现矿团的千分点。
     pub permille: u64,
     /// 矿团半径（格），1 到 [`MAX_RADIUS`]。
     pub radius: i64,
-}
-
-/// 晶体网络的两种矿：共振晶矿在中深层，充能共振晶矿更深更稀有。
-/// 方块由 `register_vault_blocks` 登记，这里按名称查编号。
-pub fn vault_ores(registry: &dyn BlockRegistry) -> Result<Vec<RareOre>, String> {
-    let find = |name: &str| {
-        registry
-            .lookup(name)
-            .ok_or_else(|| format!("方块表里没有 {name}"))
-    };
-    Ok(vec![
-        RareOre {
-            block: find("base:vault_ore_resonite")?,
-            y_min: 8,
-            y_max: 44,
-            permille: 90,
-            radius: 2,
-        },
-        RareOre {
-            block: find("base:vault_ore_resonite_charged")?,
-            y_min: 4,
-            y_max: 22,
-            permille: 25,
-            radius: 2,
-        },
-    ])
 }
 
 /// 矿团中心。`None` 表示这个单元没有此矿的矿团。
@@ -69,6 +44,7 @@ fn anchor(seed: i64, index: usize, ore: &RareOre, cell: [i64; 3]) -> Option<[i64
     (ore.y_min..=ore.y_max).contains(&c[1]).then_some(c)
 }
 
+/// 按调色板中的规格顺序生成矿团。顺序参与选址，已有世界需要保留。
 #[derive(Default)]
 pub struct RareOreStage {
     cave: CaveStage,

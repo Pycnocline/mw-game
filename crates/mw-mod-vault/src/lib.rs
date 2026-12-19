@@ -13,8 +13,8 @@ mod codec;
 mod commands;
 mod network;
 mod system;
+use mw_vault::vault_block_names;
 use mw_vault_site::role_of;
-use mw_world::vault_block_names;
 pub use network::{disk_for, Network};
 
 use mw_runtime::{BuildError, Builder, Module};

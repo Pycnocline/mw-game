@@ -1,6 +1,6 @@
 # 首批可玩内容：能级 0 到 1 的机器、燃料与配方
 
-**状态**　提案，待维护者确认。关联任务 #137。数据在 `crates/mw-content/data/tier1.json`（方块、数值）和 `crates/mw-items/data` 下的物品与配方表（所有配方只在配方表里写一次，机器配方取其中站点相同的加工配方）。
+**状态**　提案，待维护者确认。关联任务 #137。方块与数值见 `crates/mw-content/data/tier1.json`。基础与工厂的物品和配方分别放在 `crates/mw-sandbox/data/`、`crates/mw-machine/data/`。每条配方只写一次，机器按站点读取加工配方。
 
 ## 成长路线
 

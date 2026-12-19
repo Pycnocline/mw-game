@@ -15,11 +15,11 @@ pub fn creative_kit(reg: &ItemRegistry) -> PlayerInv {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mw_items::builtin;
+    use mw_play::default_items;
 
     #[test]
     fn the_creative_bag_starts_empty() {
-        let (reg, _) = builtin().unwrap();
+        let (reg, _) = default_items().unwrap();
         let p = creative_kit(&reg);
         assert!(p.inv.slots().iter().all(Option::is_none));
     }

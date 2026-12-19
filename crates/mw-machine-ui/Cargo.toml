@@ -13,3 +13,4 @@ mw-ui.workspace = true
 
 [dev-dependencies]
 mw-power.workspace = true
+mw-sandbox.workspace = true

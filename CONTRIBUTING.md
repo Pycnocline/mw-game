@@ -54,14 +54,14 @@ python3 -B -m unittest discover -s tools
 | `mw-reactor` | 无 |
 | `mw-structure` | `mw-world` |
 | `mw-oredist` | `mw-worldgen`、`mw-fluidfield` |
-| `mw-machine` | `mw-power`、`mw-world`、`mw-logistics`、`mw-save`、`mw-payload`、`mw-core`，仅测试可引用 `mw-industry` |
+| `mw-machine` | `mw-power`、`mw-world`、`mw-logistics`、`mw-save`、`mw-payload`、`mw-core`、`mw-items`、`mw-sandbox`，仅测试可引用 `mw-industry` |
 | `mw-thermal` | 无 |
 | `mw-industry` | `mw-core` |
 | `mw-crops` | `mw-genome` |
 | `mw-steward` | 无 |
 | `mw-logistics` | `mw-world`、`mw-power`、`mw-payload` |
 | `mw-pathfind` | 无，仅测试可引用 `mw-logistics` |
-| `mw-vault` | 无 |
+| `mw-vault` | `mw-world`、`mw-worldgen`、`mw-items` |
 | `mw-culture` | `mw-genome` |
 | `mw-console` | 无 |
 | `mw-endgame` | 无 |
@@ -71,12 +71,13 @@ python3 -B -m unittest discover -s tools
 | `mw-survey` | `mw-world`、`mw-save` |
 | `mw-husbandry` | `mw-genome` |
 | `mw-console-series` | 无 |
-| `mw-items` | 无 |
+| `mw-items` | `mw-payload` |
+| `mw-sandbox` | `mw-items`、`mw-world` |
 | `mw-board` | 无 |
 | `mw-diet` | 无 |
 | `mw-gear` | 无 |
 | `mw-research` | 无 |
-| `mw-ui` | `mw-items` |
+| `mw-ui` | `mw-items`，仅测试可引用 `mw-sandbox` |
 | `mw-rites` | 无 |
 | `mw-world` | 无 |
 | `mw-chronicle` | 无 |
@@ -88,9 +89,9 @@ python3 -B -m unittest discover -s tools
 | `mw-save` | `mw-world`；测试另用 `mw-worldgen` |
 | `mw-console-auth` | 无 |
 | `mw-migrate` | `mw-save`，仅测试可引用 `mw-world` |
-| `mw-content` | `mw-machine`、`mw-items`、`mw-world`、`mw-power` |
+| `mw-content` | `mw-machine`、`mw-sandbox`、`mw-vault`、`mw-items`、`mw-world`、`mw-power` |
 | `mw-claims` | `mw-world` |
-| `mw-machine-ui` | `mw-machine`、`mw-items`、`mw-ui` |
+| `mw-machine-ui` | `mw-machine`、`mw-logistics`、`mw-items`、`mw-ui`，仅测试可引用 `mw-power` 和 `mw-sandbox` |
 | `mw-combat` | 无 |
 | `mw-telemetry` | 无 |
 | `mw-console-alerts` | 无 |
@@ -128,7 +129,7 @@ python3 -B -m unittest discover -s tools
 | `mw-mod-magic` | `mw-magic`、`mw-rites`、`mw-runtime` |
 | `mw-mod-reactor` | `mw-reactor`、`mw-runtime` |
 | `mw-mod-survey` | `mw-runtime`、`mw-survey` |
-| `mw-mod-worldext` | `mw-oredist`、`mw-ruins`、`mw-runtime`、`mw-world`、`mw-worldgen` |
+| `mw-mod-worldext` | `mw-oredist`、`mw-ruins`、`mw-runtime`、`mw-world`、`mw-worldgen`、`mw-machine`、`mw-vault` |
 | `mw-headless` | `mw-bench`、`mw-content`、`mw-fluidfield`、`mw-machine`、`mw-mod-automation`、`mw-mod-chronicle`、`mw-mod-claims`、`mw-mod-combat`、`mw-mod-culture`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-economy`、`mw-mod-endgame`、`mw-mod-farm`、`mw-mod-fluidfield`、`mw-mod-gates`、`mw-mod-gear`、`mw-mod-gridstore`、`mw-mod-husbandry`、`mw-mod-logistics`、`mw-mod-machine`、`mw-mod-magic`、`mw-mod-power`、`mw-mod-reactor`、`mw-mod-research`、`mw-mod-settle`、`mw-mod-structure`、`mw-mod-survey`、`mw-mod-thermal`、`mw-mod-vault`、`mw-mod-worldext`、`mw-power`、`mw-runtime`、`mw-save`、`mw-survey`、`mw-world`、`mw-worldgen`、`rayon`、`serde_json` |
 | `mw-network` | `anyhow`、`aws-lc-rs`、`mw-mod-drops`、`mw-runtime`、`mw-save`、`mw-session`、`mw-wire`、`mw-world`、`quinn`、`rcgen`、`rustls`、`tempfile`、`tokio`、`tokio-rustls`、`webpki-roots` |
 | `mw-scene` | `mw-machine`、`mw-player`、`mw-world`，位于客户端工作区 |
@@ -141,7 +142,7 @@ python3 -B -m unittest discover -s tools
 | `mw-stream` | `mw-world`、`mw-scene`；测试另用 `mw-worldgen`，位于客户端工作区 |
 | `mw-play` | `glam`、`mw-diet`、`mw-fluidfield`、`mw-items`、`mw-logistics`、`mw-machine`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-fluidfield`、`mw-mod-logistics`、`mw-mod-machine`、`mw-mod-power`、`mw-mod-structure`、`mw-mod-vault`、`mw-player`、`mw-power`、`mw-runtime`、`mw-save`、`mw-scene`、`mw-stream`、`mw-vault`、`mw-vault-site`、`mw-vitals`、`mw-world`、`mw-worldgen` |
 | `mw-graphics` | `mw-scene` |
-| `mw-uipaint` | `mw-ui`、`mw-items`，位于客户端工作区 |
+| `mw-uipaint` | `mw-ui`、`mw-items`，仅测试可引用 `mw-sandbox`，位于客户端工作区 |
 | `mw-desktop` | `egui`、`egui-winit`、`glam`、`mw-audio`、`mw-audio-out`、`mw-chat`、`mw-graphics`、`mw-items`、`mw-machine-ui`、`mw-map`、`mw-mod-claims`、`mw-play`、`mw-player`、`mw-runtime`、`mw-save`、`mw-scene`、`mw-stream`、`mw-telemetry`、`mw-ui`、`mw-uipaint`、`mw-world`、`serde_json`、`winit` |
 
 客户端的场景数据与存档不得依赖窗口、任务框架或图形库。检查器按锁文件检查间接依赖。按常规声明组织源文件，避免用路径属性、内嵌源码或符号链接绕过依赖关系。试玩的工厂调用由会话层管理，三维上下文由渲染器创建。脚本对常见的越界写法做静态检查，仍需人工复核间接依赖和实际数据流。

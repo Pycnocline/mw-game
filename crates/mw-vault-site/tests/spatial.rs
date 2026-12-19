@@ -1,7 +1,7 @@
+use mw_vault::register_vault_blocks;
 use mw_vault_site::{edge_of, Capsule, SpatialError};
 use mw_world::{
-    register_vault_blocks, BlockAccess, BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos,
-    Registry, World, AIR,
+    BlockAccess, BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR,
 };
 
 struct Rig {

@@ -1,10 +1,9 @@
 //! 世界里的物品管把两台机器连起来，货物随工厂时钟搬运（设计：networks-from-blocks）。
 
 use mw_logistics::Stack;
+use mw_machine::register_machine_blocks;
 use mw_play::{Conduits, Containers, Industry, LabelerAction};
-use mw_world::{
-    register_machine_blocks, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR,
-};
+use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
 
 struct Fx {
     reg: Registry,

@@ -3,9 +3,9 @@
 本篇收录两类包。
 
 - **玩法规则库**：`mw-genome`、`mw-crops`、`mw-husbandry`、`mw-culture`、`mw-diet`、`mw-research`、`mw-gear`、`mw-wear`、`mw-combat`、`mw-economy`、`mw-claims`、`mw-gates`。它们的共同形态：无图形、无时钟、整数、不读世界，由调用方给游戏时间、库存和环境。**这一类目前全部没有被别的包依赖，即“规则完成、等待接线”。**
-- **内容与界面**：`mw-content`、`mw-items`、`mw-ui`、`mw-machine-ui`。这一类已经接入游戏。
+- **内容与界面**　`mw-content`、`mw-sandbox`、`mw-items`、`mw-ui`、`mw-machine-ui`。这一类已经接入游戏。
 
-写法同 [modules-world.md](modules-world.md)。
+写法同 [modules-world.md](modules-world.md)。下图箭头从提供接口的包指向使用方。
 
 ```mermaid
 flowchart LR
@@ -14,9 +14,12 @@ flowchart LR
   genome --> culture[mw-culture]
   items[mw-items] --> ui[mw-ui]
   items --> content[mw-content]
+  items --> sandbox[mw-sandbox] --> content
+  items --> vault[mw-vault] --> content
   items --> mui[mw-machine-ui]
   ui --> mui
-  machine[mw-machine] --> content
+  sandbox --> machine[mw-machine] --> content
+  items --> machine
   machine --> mui
 ```
 
@@ -74,14 +77,18 @@ flowchart LR
 ## 内容数据与物品、界面
 
 ### mw-content　内容数据（约 3100 行，79 个测试）
-- **做什么**：两件事。一是一级内容：哪些方块是线缆、机器、发电机、储物，及其数值，读自 `data/tier1.json` 与 `data/chem1.json`；机器配方来自共用配方表（`Process` 配方），一条配方只写一次。二是“内容登记册”（`catalog`）：把设计清单登记成 `data/catalog/*.json`，校验每个展开后的 id 只有一个登记方，`check` 与 `expand` 负责跨类引用与变体展开。
-- **依赖 / 被依赖**：依赖 `mw-machine`、`mw-items`、`mw-world`、`mw-power`；被 `mw-play` 使用。
+- **做什么**　`default_items` 将沙盒、区域、工厂和库网声明装成一套物品与配方表。`data/tier1.json` 与 `data/chem1.json` 提供设备种类和数值，加工配方从共用配方表按站点读取。设计清单另存为 `data/catalog/*.json`，由 `catalog` 的 `check` 和 `expand` 校验跨类引用、展开变体并检查标识归属。
+- **依赖 / 被依赖**　依赖 `mw-machine`、`mw-vault`、`mw-sandbox`、`mw-items`、`mw-world` 和 `mw-power`。`mw-mod-machine` 与 `mw-mod-power` 共用完整物品表。
 - **负责方**：本方（一级内容）；登记册批量数据由外部接手方做（#442–#449）。
 - **完成度与缺口**：一级内容已接入游戏。登记册里的 2695 条设计条目**只是登记**，没有行为，见 [content-and-packs.md](content-and-packs.md)。注意 `lib.rs` 目前 `allow(missing_docs)`，待补文档后改为 `warn`（Issue #556）。
 
+### mw-sandbox　基础沙盒内容
+- **做什么**　`builtin()` 只装入沙盒的物品和配方。`blocks::register_basic_blocks` 登记建材、照明、工作台、熔炉与普通箱子。兼容旧世界时，`mw-machine` 分两次登记建材和家具，在两组之间保留原有的连接件编号。
+- **依赖**　`mw-items` 和 `mw-world`。
+
 ### mw-items　物品、背包、合成（约 2200 行，35 个测试）
-- **做什么**：物品、背包、合成格和配方的数据模型；配方从 `data/` 下加载（`items.json` 69 个物品，`recipes.json` 55 条，另有库网用的 `vault_items.json`、`vault_recipes.json`）；存档只写字符串标识。
-- **依赖 / 被依赖**：无依赖；被 `mw-content`、`mw-ui`、`mw-uipaint`、`mw-machine-ui`、`mw-play`、`mw-desktop` 使用。
+- **做什么**　提供物品、背包、合成格和配方的数据模型。`Catalog::default()` 初始为空，`append` 追加外部声明，`build` 生成注册表。存档用字符串标识物品。
+- **依赖 / 被依赖**　依赖 `mw-payload`。`mw-sandbox`、`mw-machine`、`mw-vault`、`mw-content`、界面与客户端各包都使用它。
 - **负责方**：本方（背包与界面线程）。**完成度**：已接入。工具类的“物品附加数据”目前只有 `mw-gear` 约定的键。
 
 ### mw-ui　与渲染器无关的界面（约 4900 行，39 个测试）

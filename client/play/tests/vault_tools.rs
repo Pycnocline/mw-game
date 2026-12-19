@@ -1,4 +1,5 @@
-use mw_items::{builtin, ItemStack, PlayerInv};
+use mw_items::{ItemStack, PlayerInv};
+use mw_play::default_items;
 use mw_play::{Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
@@ -33,7 +34,7 @@ fn use_once(g: &mut VoxelGame, s: &mut Survival) -> Vec<String> {
 
 #[test]
 fn probe_wrench_cutter_and_compass_work_on_the_block_in_front() {
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let mut g = VoxelGame::new(7, StreamConfig::default()).unwrap();
     let mut inv = PlayerInv::new();
     inv.sync(&items);

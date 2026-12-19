@@ -1,5 +1,9 @@
+//! 合成测试数据上的附加负载存取。
+
+mod common;
+
 use mw_items::save::{from_json, to_json};
-use mw_items::{builtin, Inventory, ItemRegistry, ItemStack};
+use mw_items::{Inventory, ItemRegistry, ItemStack};
 use mw_payload::{
     export_payload, import_payload, BlockEntityPayload, ItemKeys, Payload, PayloadError, Reader,
     Writer, MAX_BYTES,
@@ -55,12 +59,12 @@ impl BlockEntityPayload for TestChest {
 }
 
 fn chest_item(reg: &ItemRegistry) -> ItemStack {
-    ItemStack::new(reg.id("chest").or(reg.id("stone")).unwrap(), 1)
+    ItemStack::new(reg.id("chest").unwrap(), 1)
 }
 
 #[test]
 fn a_chest_round_trips_through_an_item_stack_and_a_save() {
-    let (reg, _) = builtin().unwrap();
+    let reg = common::reg();
     let (dirt, iron) = (reg.id("dirt").unwrap().0, reg.id("iron_ingot").unwrap().0);
     let chest = TestChest(vec![(dirt, 64), (iron, 3)]);
     let payload = export_payload(&chest, &reg).unwrap().unwrap();
@@ -80,7 +84,7 @@ fn a_chest_round_trips_through_an_item_stack_and_a_save() {
 
 #[test]
 fn stacks_with_different_contents_do_not_merge_but_empty_ones_do() {
-    let (reg, _) = builtin().unwrap();
+    let reg = common::reg();
     let base = chest_item(&reg);
     let a = reg
         .with_payload(
@@ -121,7 +125,7 @@ fn stacks_with_different_contents_do_not_merge_but_empty_ones_do() {
 
 #[test]
 fn domains_are_independent_and_bad_payloads_are_refused() {
-    let (reg, _) = builtin().unwrap();
+    let reg = common::reg();
     let base = chest_item(&reg);
     let p = |d: &str, v| Payload {
         domain: d.into(),
@@ -131,16 +135,16 @@ fn domains_are_independent_and_bad_payloads_are_refused() {
     let both = reg
         .with_payload(
             reg.with_payload(base, &p("chest", 1)).unwrap(),
-            &p("tank", 9),
+            &p("bag", 9),
         )
         .unwrap();
     assert_eq!(reg.payload(both, "chest").unwrap().bytes, vec![1]);
-    assert_eq!(reg.payload(both, "tank").unwrap().bytes, vec![9]);
-    assert_eq!(reg.payload(both, "machine"), None);
+    assert_eq!(reg.payload(both, "bag").unwrap().bytes, vec![9]);
+    assert_eq!(reg.payload(both, "other"), None);
     // 域名对不上、版本太新、数据被截断、过大，都明确报错。
     let mut chest = TestChest::default();
     assert!(matches!(
-        import_payload(&mut chest, &p("tank", 1), &reg),
+        import_payload(&mut chest, &p("bag", 1), &reg),
         Err(PayloadError::Invalid(_))
     ));
     let newer = Payload {
@@ -174,7 +178,7 @@ fn domains_are_independent_and_bad_payloads_are_refused() {
 
 #[test]
 fn unknown_items_are_skipped_instead_of_failing_the_import() {
-    let (reg, _) = builtin().unwrap();
+    let reg = common::reg();
     let mut w = Writer::new();
     w.u32(2).str("no_such_item").u32(5).str("dirt").u32(7);
     let mut chest = TestChest::default();

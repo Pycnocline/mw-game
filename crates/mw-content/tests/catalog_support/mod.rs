@@ -40,7 +40,7 @@ pub fn existing_ids() -> BTreeSet<String> {
     let blocks =
         fs::read_to_string(Path::new(ROOT).join("../../assets/packs/default/blocks.json")).unwrap();
     let data: serde_json::Value = serde_json::from_str(&blocks).unwrap();
-    let (items, _) = mw_items::builtin().unwrap();
+    let (items, _) = mw_content::default_items().unwrap();
     data["blocks"]
         .as_object()
         .unwrap()

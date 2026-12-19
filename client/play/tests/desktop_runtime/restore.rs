@@ -1,7 +1,8 @@
 //! 接近玩家可见的读档边界，逐次核对存量与在制。
 use super::{place, pump_pos, Save};
 use crate::common::{place_pump, water_in_tank};
-use mw_items::{builtin, ItemStack, PlayerInv};
+use mw_items::{ItemStack, PlayerInv};
+use mw_play::default_items;
 use mw_play::{disk_for, stack_disk, Mode, Survival, VoxelGame};
 use mw_world::AIR;
 
@@ -86,7 +87,7 @@ fn full_inventory_keeps_detached_disk_until_pickup_across_restart() {
     let pos = pump_pos(&g);
     place(&mut g, pos, "vault_rack");
     g.frame(&Default::default(), 0.);
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let ore = items.id("copper_ore").unwrap().0;
     let mut disk = disk_for("vault_disk_2").unwrap();
     disk.insert(ore, 321);
@@ -108,7 +109,7 @@ fn full_inventory_keeps_detached_disk_until_pickup_across_restart() {
     g.save().unwrap();
     drop(g);
     let mut g = dir.reopen(pos);
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let mut inv = PlayerInv::new();
     inv.sync(&items);
     let mut s = Survival {
@@ -129,7 +130,7 @@ fn survival_can_recover_and_replace_every_kiln_part() {
     use mw_player::{FrameInput, MiningEvent};
     use mw_world::{BlockPos, BlockRegistry};
     let (_dir, mut g) = Save::create("kiln-drops");
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let mut inv = PlayerInv::new();
     inv.sync(&items);
     let mut s = Survival {

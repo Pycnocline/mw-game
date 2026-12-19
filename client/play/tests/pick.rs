@@ -1,5 +1,6 @@
 use glam::Vec2;
-use mw_items::{builtin, ItemStack, PlayerInv};
+use mw_items::{ItemStack, PlayerInv};
+use mw_play::default_items;
 use mw_play::{Mode, Pick, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
@@ -15,7 +16,7 @@ fn cfg() -> StreamConfig {
 
 #[test]
 fn creative_pick_selects_an_existing_slot_or_fills_the_current_or_next_empty_one() {
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let (dirt, stone) = (items.id("dirt").unwrap(), items.id("stone").unwrap());
     let mut inv = PlayerInv::new();
     inv.sync(&items);
@@ -41,7 +42,7 @@ fn creative_pick_selects_an_existing_slot_or_fills_the_current_or_next_empty_one
 
 #[test]
 fn creative_pick_replaces_the_current_slot_when_the_hotbar_is_full() {
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let (dirt, stone) = (items.id("dirt").unwrap(), items.id("stone").unwrap());
     let mut inv = PlayerInv::new();
     inv.sync(&items);
@@ -61,7 +62,7 @@ fn creative_pick_replaces_the_current_slot_when_the_hotbar_is_full() {
 
 #[test]
 fn survival_pick_only_moves_what_the_backpack_has() {
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let (dirt, stone) = (items.id("dirt").unwrap(), items.id("stone").unwrap());
     let mut inv = PlayerInv::new();
     inv.sync(&items);
@@ -86,7 +87,7 @@ fn survival_pick_only_moves_what_the_backpack_has() {
 
 #[test]
 fn the_middle_click_target_is_the_block_in_front_and_a_nearer_drop_wins() {
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let mut game = VoxelGame::open(None, 2026, cfg()).unwrap();
     let mut inv = PlayerInv::new();
     inv.sync(&items);
@@ -128,7 +129,7 @@ fn the_middle_click_target_is_the_block_in_front_and_a_nearer_drop_wins() {
 #[test]
 fn middle_click_on_water_or_lava_picks_the_matching_bucket() {
     use mw_world::{BlockPos, BlockRegistry};
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let mut game = VoxelGame::open(None, 2026, cfg()).unwrap();
     let mut inv = PlayerInv::new();
     inv.sync(&items);

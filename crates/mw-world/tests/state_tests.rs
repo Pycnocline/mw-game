@@ -3,7 +3,7 @@ use mw_world::*;
 struct Blocks {
     reg: Registry,
     stone: BlockId,
-    machine: BlockId,
+    facing: BlockId,
     log: BlockId,
     slab: BlockId,
     stairs: BlockId,
@@ -13,11 +13,11 @@ fn blocks() -> Blocks {
     let mut reg = Registry::new();
     let stone = reg.register(BlockDef::solid("base:stone", 1)).unwrap();
     // 顺序 +x -x +y -y +z -z；-z 面是前面。
-    let machine = reg
+    let facing = reg
         .register_stateful(
             BlockDef {
                 textures: [1, 2, 3, 4, 5, 6],
-                ..BlockDef::solid("base:machine", 1)
+                ..BlockDef::solid("base:facing", 1)
             },
             StateKind::Facing6,
         )
@@ -40,7 +40,7 @@ fn blocks() -> Blocks {
     Blocks {
         reg,
         stone,
-        machine,
+        facing,
         log,
         slab,
         stairs,
@@ -59,10 +59,10 @@ fn place(horizontal: Face, hit_face: Face, hit_y: f32) -> Placement {
 #[test]
 fn families_are_registered_as_consecutive_named_variants() {
     let b = blocks();
-    assert_eq!(b.reg.lookup("base:machine"), Some(b.machine));
+    assert_eq!(b.reg.lookup("base:facing"), Some(b.facing));
     assert_eq!(
-        b.reg.lookup("base:machine:down"),
-        Some(BlockId(b.machine.0 + 5))
+        b.reg.lookup("base:facing:down"),
+        Some(BlockId(b.facing.0 + 5))
     );
     assert_eq!(
         b.reg.lookup("base:stairs:top_west"),
@@ -78,7 +78,7 @@ fn families_are_registered_as_consecutive_named_variants() {
 #[test]
 fn facing_rotates_the_front_texture() {
     let b = blocks();
-    let tex = |i: u8| b.reg.def(BlockId(b.machine.0 + i as u32)).unwrap().textures;
+    let tex = |i: u8| b.reg.def(BlockId(b.facing.0 + i as u32)).unwrap().textures;
     assert_eq!(tex(0)[5], 6, "默认前面朝北（-z）");
     assert_eq!(tex(1)[0], 6, "朝东时前面在 +x");
     assert_eq!(tex(2)[4], 6);
@@ -101,22 +101,22 @@ fn log_axis_moves_the_end_caps() {
 fn placement_picks_variant_from_view_and_click() {
     let b = blocks();
     let r = &b.reg;
-    // 面朝南（+z）的玩家放机器，机器前面朝向玩家，即北（-z）。
+    // 面朝南（+z）的玩家放置有朝向的方块，正面朝向玩家，即北（-z）。
     assert_eq!(
-        r.placement(b.machine, &place(Face::PosZ, Face::PosY, 0.0)),
-        b.machine
+        r.placement(b.facing, &place(Face::PosZ, Face::PosY, 0.0)),
+        b.facing
     );
     assert_eq!(
-        r.placement(b.machine, &place(Face::NegZ, Face::PosY, 0.0)),
-        BlockId(b.machine.0 + 2)
+        r.placement(b.facing, &place(Face::NegZ, Face::PosY, 0.0)),
+        BlockId(b.facing.0 + 2)
     );
     let down = Placement {
         vertical: Some(Face::NegY),
         ..place(Face::NegZ, Face::PosY, 0.0)
     };
     assert_eq!(
-        r.placement(b.machine, &down),
-        BlockId(b.machine.0 + 4),
+        r.placement(b.facing, &down),
+        BlockId(b.facing.0 + 4),
         "俯视时前面朝上"
     );
     assert_eq!(

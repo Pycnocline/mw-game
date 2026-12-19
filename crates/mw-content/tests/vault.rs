@@ -1,8 +1,11 @@
-use mw_items::{builtin, Kind};
+//! 库网物品与配方的全表集成检查。
+
+use mw_content::default_items;
+use mw_items::Kind;
 
 #[test]
 fn vault_content_is_complete_and_wired() {
-    let (items, recipes) = builtin().unwrap();
+    let (items, recipes) = default_items().unwrap();
     let vault: Vec<_> = items
         .ids()
         .filter(|&i| items.get(i).key.starts_with("vault_"))
@@ -31,7 +34,7 @@ fn vault_content_is_complete_and_wired() {
 
 #[test]
 fn storage_tiers_climb_by_one_part_each() {
-    let (items, recipes) = builtin().unwrap();
+    let (items, recipes) = default_items().unwrap();
     let id = |k: &str| items.id(k).unwrap();
     for (stem, tiers) in [("cell", 4), ("tank", 4), ("region", 3)] {
         for n in 2..=tiers {
@@ -65,7 +68,7 @@ fn storage_tiers_climb_by_one_part_each() {
 
 #[test]
 fn processors_are_printed_in_the_stamper_from_boards() {
-    let (items, recipes) = builtin().unwrap();
+    let (items, recipes) = default_items().unwrap();
     for kind in ["path", "count", "orch"] {
         let proc = items.id(&format!("vault_proc_{kind}")).unwrap();
         let r = &recipes.makers(proc)[0];

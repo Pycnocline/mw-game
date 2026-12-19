@@ -3,16 +3,9 @@
 //! renderer finds each block's look by name. Texture slots are logical numbers,
 //! one per distinct face look.
 
-use crate::block::{BlockDef, BlockId, BlockRegistry, Registry};
-use crate::state::StateKind;
-
-/// Slots a block needs: `Cube` one, `Capped` side and top, `Faced` side, front and top.
-#[derive(Clone, Copy)]
-enum Look {
-    Cube,
-    Capped,
-    Faced,
-}
+use mw_sandbox::blocks::{BUILDING, FURNITURE};
+use mw_world::TextureLayout as Look;
+use mw_world::{BlockId, Registry};
 
 struct Spec {
     name: &'static str,
@@ -32,11 +25,7 @@ const fn spec(name: &'static str, look: Look, solid: bool, opaque: bool, usable:
     }
 }
 
-const BLOCKS: &[Spec] = &[
-    spec("planks", Look::Cube, true, true, false),
-    spec("panel", Look::Cube, true, true, false),
-    spec("glass", Look::Cube, true, false, false),
-    spec("torch", Look::Cube, false, false, false),
+const CONNECTORS: &[Spec] = &[
     // Thin connectors: selectable and solid to the player, never hiding neighbours.
     spec("wire", Look::Cube, true, false, false),
     spec("cable", Look::Cube, true, false, false),
@@ -67,9 +56,9 @@ const BLOCKS: &[Spec] = &[
     spec("fluid_pipe_t5", Look::Cube, true, false, false),
     spec("fluid_pipe_t6", Look::Cube, true, false, false),
     spec("fluid_pipe_t7", Look::Cube, true, false, false),
-    spec("workbench", Look::Capped, true, true, true),
-    spec("furnace", Look::Faced, true, true, true),
-    spec("chest", Look::Faced, true, true, true),
+];
+
+const DEVICES: &[Spec] = &[
     spec("chest_copper", Look::Faced, true, true, true),
     spec("chest_iron", Look::Faced, true, true, true),
     spec("generator", Look::Faced, true, true, true),
@@ -95,11 +84,12 @@ const BLOCKS: &[Spec] = &[
 
 /// Blocks that glow: name, light level and colour. Matches the `light` entries of
 /// the default pack, which the tests check. Everything else gives off no light.
-pub(crate) const GLOW: &[(&str, u8, [u8; 3])] = &[
-    ("torch", 14, [0xff, 0xb2, 0x5a]),
+const POWER_GLOW: &[(&str, u8, [u8; 3])] = &[
     ("generator", 5, [0xff, 0xb2, 0x5a]),
     ("battery", 2, [0xff, 0xb2, 0x5a]),
-    ("furnace", 8, [0xff, 0x9a, 0x4a]),
+];
+
+const DEVICE_GLOW: &[(&str, u8, [u8; 3])] = &[
     ("press", 4, [0x5a, 0xd8, 0xe8]),
     ("crusher", 4, [0x5a, 0xd8, 0xe8]),
     ("assembler", 4, [0x5a, 0xd8, 0xe8]),
@@ -119,59 +109,50 @@ pub(crate) const GLOW: &[(&str, u8, [u8; 3])] = &[
 
 /// Names registered by [`register_machine_blocks`], in order.
 pub fn machine_block_names() -> impl Iterator<Item = String> {
-    BLOCKS.iter().flat_map(|s| names_of(s.name))
+    BUILDING
+        .names()
+        .chain(CONNECTORS.iter().map(|s| format!("base:{}", s.name)))
+        .chain(FURNITURE.names())
+        .chain(DEVICES.iter().map(|s| format!("base:{}", s.name)))
 }
 
 /// `(name, level, colour)` of every glowing block, names with the `base:` prefix.
 pub fn machine_block_glow() -> impl Iterator<Item = (String, u8, [u8; 3])> {
-    GLOW.iter()
-        .flat_map(|&(n, l, c)| names_of(n).into_iter().map(move |n| (n, l, c)))
-}
-
-/// The registry names a spec stands for: one, or the five variants of the torch (`base:torch_north` and so on).
-fn names_of(name: &str) -> Vec<String> {
-    if name != "torch" {
-        return vec![format!("base:{name}")];
-    }
-    ["north", "east", "south", "west", "floor"]
-        .map(|l| format!("base:torch_{l}"))
-        .to_vec()
-}
-
-fn next_slot(reg: &Registry) -> u32 {
-    let all = (0..reg.len()).filter_map(|i| reg.def(BlockId(i as u32)));
-    all.flat_map(|d| d.textures).max().map_or(1, |t| t + 1)
+    let named =
+        |&(name, level, color): &(&str, u8, [u8; 3])| (format!("base:{name}"), level, color);
+    BUILDING
+        .glow()
+        .chain(POWER_GLOW.iter().map(named))
+        .chain(FURNITURE.glow())
+        .chain(DEVICE_GLOW.iter().map(named))
 }
 
 /// Register the machine, connector and furniture blocks. Call after the terrain
 /// palette so slots continue where it stopped. Fails on a duplicate name.
 pub fn register_machine_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, String> {
-    let mut slot = next_slot(reg);
-    let mut ids = Vec::new();
-    for s in BLOCKS {
-        // Order is +x, -x, +y, -y, +z, -z, and the front looks along +z.
-        let (textures, used) = match s.look {
-            Look::Cube => ([slot; 6], 1),
-            Look::Capped => ([slot, slot, slot + 1, slot + 1, slot, slot], 2),
-            Look::Faced => ([slot, slot, slot + 2, slot + 2, slot + 1, slot], 3),
-        };
-        let mut def = BlockDef::solid(&format!("base:{}", s.name), slot);
-        def.textures = textures;
+    // 旧世界里两组基础方块之间穿插了连接件。保留原始编号和纹理顺序。
+    let mut ids = BUILDING.register(reg)?;
+    register_group(reg, CONNECTORS, &mut ids)?;
+    ids.extend(FURNITURE.register(reg)?);
+    register_group(reg, DEVICES, &mut ids)?;
+    Ok(ids)
+}
+
+fn register_group(
+    reg: &mut Registry,
+    group: &[Spec],
+    ids: &mut Vec<BlockId>,
+) -> Result<(), String> {
+    let mut slots = reg.texture_slots();
+    for s in group {
+        let mut def = slots.solid(&format!("base:{}", s.name), s.look)?;
         (def.solid, def.opaque, def.usable) = (s.solid, s.opaque, s.usable);
-        // 火把靠着一面站住，那一侧的支撑被挖走就掉成物品。
-        def.needs_support = s.name == "torch";
-        if let Some(&(_, level, color)) = GLOW.iter().find(|g| g.0 == s.name) {
+        if let Some(&(_, level, color)) =
+            POWER_GLOW.iter().chain(DEVICE_GLOW).find(|g| g.0 == s.name)
+        {
             (def.emission, def.emission_color) = (level, color);
         }
-        if s.name == "torch" {
-            // 五个变体：贴北、东、南、西面的墙和立在地面，名称见 `crate::mount`。
-            def.name = "base:torch_north".into();
-            let first = reg.register_stateful(def, StateKind::Mounted)?;
-            ids.extend((0..StateKind::Mounted.variants()).map(|i| BlockId(first.0 + i as u32)));
-        } else {
-            ids.push(reg.register(def)?);
-        }
-        slot += used;
+        ids.push(reg.register(def)?);
     }
-    Ok(ids)
+    Ok(())
 }

@@ -1,4 +1,4 @@
-use mw_items::builtin;
+use mw_sandbox::builtin;
 use mw_ui::settings::{Field, Settings};
 use mw_ui::tips;
 
@@ -45,18 +45,18 @@ fn the_look_card_draws_icon_and_lines_only_while_no_screen_is_open() {
     player.sync(&items);
     let mut ui = Ui::new((800., 600.), Settings::default());
     ui.set_look(Some(LookCard {
-        icon: items.id("press"),
-        lines: vec!["冲压机".into(), "base:press · 来源 base".into()],
+        icon: items.id("furnace"),
+        lines: vec!["熔炉".into(), "base:furnace · 来源 base".into()],
     }));
     let mut out = DrawList::default();
     ui.draw(&data, &player, None, &mut out);
     let texts: Vec<&str> = out.texts().collect();
-    assert!(texts.contains(&"冲压机") && texts.contains(&"base:press · 来源 base"));
+    assert!(texts.contains(&"熔炉") && texts.contains(&"base:furnace · 来源 base"));
     ui.open_inventory(false);
     let mut out = DrawList::default();
     ui.draw(&data, &player, None, &mut out);
     assert!(
-        !out.texts().any(|t| t == "base:press · 来源 base"),
+        !out.texts().any(|t| t == "base:furnace · 来源 base"),
         "开着界面时不画信息卡"
     );
 }

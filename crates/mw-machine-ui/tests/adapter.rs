@@ -1,7 +1,8 @@
-use mw_items::{builtin, ItemId, ItemRegistry, ItemStack};
+use mw_items::{ItemId, ItemRegistry, ItemStack};
 use mw_machine::{Inventory as Stock, Machine, Mode, Plant, Recipe};
 use mw_machine_ui::{MachineAdapter, IN_SLOTS};
 use mw_power::{GreedyAllocator, Grid, GridSpec, Port, Source, SourceKind};
+use mw_sandbox::builtin;
 use mw_ui::machine::MachineModel;
 
 fn id(reg: &ItemRegistry, key: &str) -> u32 {

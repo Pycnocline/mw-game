@@ -1,6 +1,7 @@
 //! 方块工场。配方、加工状态和工厂时钟归工场所有，设备和管线在同一工厂内推进。
+use mw_content::default_items;
 use mw_content::Content;
-use mw_items::{builtin, ItemRegistry, RecipeRegistry};
+use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_machine::{Factory, Machine, Plant};
 use mw_power::{GreedyAllocator, Grid, GridSpec};
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, World};
@@ -21,7 +22,7 @@ impl Workshop {
     /// 安装基础和化工配方，内容校验失败时不创建现场。
     pub fn new(blocks: &dyn BlockRegistry) -> Result<Self, String> {
         let (items, recipes): (ItemRegistry, RecipeRegistry) =
-            builtin().map_err(|e| format!("物品表：{e:?}"))?;
+            default_items().map_err(|e| format!("物品表：{e:?}"))?;
         let content = Content::load(&items, &recipes, blocks).map_err(|e| e.0)?;
         let mut factory = Factory::new(Plant::new(
             Grid::new(GridSpec::default()),

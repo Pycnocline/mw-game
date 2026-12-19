@@ -1,7 +1,8 @@
 //! 右键机器要打开窗口：创造和生存一样，手里拿着机器也一样。
 
 use super::*;
-use mw_items::{builtin, ItemStack};
+use mw_items::ItemStack;
+use mw_play::default_items;
 use mw_play::Mode;
 
 fn point_down(g: &mut VoxelGame, vui: &mut VoxelUi) -> BlockPos {
@@ -29,7 +30,7 @@ fn right_clicking_a_press_opens_its_window_in_creative_and_it_stays_open() {
     let mut vui = VoxelUi::new(&g).unwrap();
     let ctx = egui::Context::default();
     vui.run(&mut g, &ctx, sized(escape_free()), &|_| {});
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     vui.ui.player.sync(&items);
     vui.ui
         .player

@@ -1,11 +1,14 @@
-use mw_items::{builtin, ItemRegistry, ItemStack, PlayerInv};
+//! 完整装配下的背包扩容与收纳部件。
+
+use mw_content::default_items;
+use mw_items::{ItemRegistry, ItemStack, PlayerInv};
 
 fn stack(r: &ItemRegistry, key: &str, n: u32) -> ItemStack {
     ItemStack::new(r.id(key).unwrap(), n)
 }
 
 fn fresh() -> (ItemRegistry, PlayerInv) {
-    let (reg, _) = builtin().unwrap();
+    let (reg, _) = default_items().unwrap();
     let mut p = PlayerInv::new();
     assert!(p.sync(&reg).is_empty());
     (reg, p)
@@ -104,7 +107,7 @@ fn player_save_round_trips_with_expanded_stacks() {
     p.select(3);
     p.toggle_lock(40);
     let text = mw_items::save::player_to_json(&reg, &p);
-    let (reg2, _) = builtin().unwrap();
+    let (reg2, _) = default_items().unwrap();
     let q = mw_items::save::player_from_json(&reg2, &text).unwrap();
     assert_eq!((q.inv.len(), q.pack.len(), q.selected), (45, 9, 3));
     assert_eq!(q.inv.get(40), Some(stack(&reg2, "stone", 120)));

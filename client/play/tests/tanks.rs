@@ -1,9 +1,8 @@
 //! 储罐和仓库：共享存储、连柱视图、拆掉时不丢，以及随存档保存。
 
+use mw_machine::register_machine_blocks;
 use mw_play::{Containers, COLUMN_MAX};
-use mw_world::{
-    register_machine_blocks, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR,
-};
+use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
 
 use mw_save::{SaveError, StateStore};
 use std::collections::HashMap;

@@ -1,5 +1,8 @@
-use mw_items::lookup::{availability, how_to_make, search, used_for};
-use mw_items::{builtin, Grid, Inventory, ItemStack, RecipeRegistry};
+//! 沙盒配方、来源、合成与配方树。
+
+use mw_items::lookup::search;
+use mw_items::{Grid, Inventory, ItemStack, RecipeRegistry};
+use mw_sandbox::builtin;
 
 fn put(g: &mut Grid, r: &mw_items::ItemRegistry, cells: &[(usize, &str)]) {
     for &(i, k) in cells {
@@ -16,15 +19,7 @@ const WILD: &str = "\
     moss_stone biome_surface_highland biome_surface_riverbank biome_surface_wetland \
     biome_surface_gravel_flat biome_surface_snow_ridge biome_surface_dry_steppe \
     biome_surface_boreal topsoil_loam log_birch leaves_birch log_pine leaves_pine \
-    log_steam leaves_steam ruin_brick ruin_brick_cracked ruin_floor ruin_pillar \
-    ruin_marker ruin_stair ruin_door_t1 ruin_door_t2 ruin_door_t3 regolith_t1 regolith_t2 \
-    regolith_t3 slag_rock glassy_rock vacuum_dust clump_rock clump_crust reef_crystal_rock \
-    reef_slag_rock reef_tundra_soil reef_bridge_plank realm_ground_1 realm_ground_2 \
-    realm_ground_3 realm_ground_4 realm_ground_5 realm_ground_6 specialty_near_spore_bloom \
-    specialty_near_rime_flower specialty_far_ash_cap specialty_far_slag_bloom \
-    specialty_deep_glow_lichen specialty_reef_crystal specialty_reef_slag \
-    specialty_reef_tundra specialty_realm_1 specialty_realm_2 specialty_realm_3 \
-    specialty_realm_4 specialty_realm_5 specialty_realm_6 volcanic_glass cooled_basalt \
+    log_steam leaves_steam volcanic_glass cooled_basalt \
 ";
 
 #[test]
@@ -50,19 +45,14 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "nickel_ore",
         "sulfur",
         "quartz",
-        // 库网：矿脉方块只能开采，创造盘只来自创造模式。
-        "vault_ore_resonite",
-        "vault_ore_resonite_charged",
-        "vault_disk_creative",
+        // 空桶由扩展配方提供。
+        "bucket",
         // 食物：来自农田与饲养，那些玩法接入前由创造背包提供。
         "berry",
         "roast_meat",
-        // 满桶：从机器流体槽灌装，或用空桶在世界里舀起，不走配方。
+        // 满桶由空桶在世界中舀取得到。
         "bucket_water",
         "bucket_lava",
-        "bucket_hydrogen",
-        "bucket_oxygen",
-        "bucket_crude_oil",
     ];
     for id in items.ids() {
         let d = items.get(id);
@@ -127,21 +117,6 @@ fn mirrored_shape_matches_and_wrong_shape_does_not() {
 }
 
 #[test]
-fn shapeless_ignores_order_but_needs_exact_multiset() {
-    let (r, rec) = builtin().unwrap();
-    let mut g = Grid::new(3, 3);
-    put(
-        &mut g,
-        &r,
-        &[(8, "glass"), (0, "wire"), (4, "iron_ingot"), (2, "wire")],
-    );
-    assert_eq!(g.find(&rec).unwrap().id, "circuit");
-    g.cells
-        .set(5, Some(ItemStack::new(r.id("sand").unwrap(), 1)));
-    assert!(g.find(&rec).is_none());
-}
-
-#[test]
 fn craft_consumes_one_of_each_and_craft_all_stops_when_full() {
     let (r, rec) = builtin().unwrap();
     let mut g = Grid::new(2, 2);
@@ -155,25 +130,6 @@ fn craft_consumes_one_of_each_and_craft_all_stops_when_full() {
     assert_eq!(g.craft_all_into(&r, &rec, &mut inv), 1);
     assert_eq!(inv.get(0).unwrap().count, 64);
     assert_eq!(g.cells.get(0).unwrap().count, 1);
-}
-
-#[test]
-fn lookup_ranks_craftable_first_and_reports_missing() {
-    let (r, rec) = builtin().unwrap();
-    let mut inv = Inventory::new(9);
-    inv.set(0, Some(ItemStack::new(r.id("iron_ingot").unwrap(), 2)));
-    let gear = r.id("gear").unwrap();
-    let list = how_to_make(&rec, gear, &inv);
-    assert_eq!(list[0].0.id, "press_gear");
-    assert!(list[0].1.craftable);
-    assert!(!list[1].1.craftable);
-    assert_eq!(
-        list[1].1.missing,
-        vec![ItemStack::new(r.id("iron_ingot").unwrap(), 2)]
-    );
-    let pick_uses = used_for(&rec, r.id("stick").unwrap(), &inv);
-    assert!(pick_uses.iter().any(|(x, _)| x.id == "iron_pick"));
-    assert!(availability(rec.get("furnace").unwrap(), &inv).missing[0].count == 8);
 }
 
 #[test]
@@ -228,7 +184,7 @@ fn mutually_dependent_recipes_report_a_cycle() {
     use mw_items::tree::{plan, PlanError};
     use mw_items::{Kind, Recipe};
     let (items, _) = builtin().unwrap();
-    let (a, b) = (items.id("gear").unwrap(), items.id("wire").unwrap());
+    let (a, b) = (items.id("gear").unwrap(), items.id("sand").unwrap());
     let mut recipes = RecipeRegistry::default();
     for (id, from, to) in [("a", b, a), ("b", a, b)] {
         recipes
@@ -261,28 +217,5 @@ fn all_logs_craft_four_planks_in_hand_and_workbench() {
             assert_eq!(found.id, expected_id, "{log} in {dim}x{dim}");
             assert_eq!(found.output, ItemStack::new(plank, 4));
         }
-    }
-}
-
-#[test]
-fn workbench_recipes_are_rejected_in_2x2_grid() {
-    let (r, rec) = builtin().unwrap();
-    let cases = [
-        ("kiln_brick", ["cobble", "sand", "sand", "cobble"]),
-        ("labeler", ["iron_ingot", "circuit", "", "iron_plate"]),
-        ("flow_tool", ["iron_ingot", "gear", "", "iron_plate"]),
-        ("circuit", ["iron_ingot", "wire", "wire", "glass"]),
-    ];
-    for (id, cells) in cases {
-        let mut small = Grid::new(2, 2);
-        let mut large = Grid::new(3, 3);
-        for (i, item) in cells.into_iter().enumerate() {
-            if !item.is_empty() {
-                put(&mut small, &r, &[(i, item)]);
-                put(&mut large, &r, &[((i / 2) * 3 + i % 2, item)]);
-            }
-        }
-        assert!(small.find(&rec).is_none(), "{id} rejected in 2x2");
-        assert_eq!(large.find(&rec).unwrap().id, id, "{id} matches in 3x3");
     }
 }

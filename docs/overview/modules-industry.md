@@ -15,12 +15,16 @@ flowchart LR
   machine --> logi
   machine --> world
   machine --> save[mw-save]
+  machine --> sandbox[mw-sandbox]
+  machine --> items[mw-items]
+  sandbox --> items & world
   vsite[mw-vault-site] --> vault[mw-vault]
   vsite --> world
-  content[mw-content] --> machine
+  vault --> world & items & worldgen[mw-worldgen]
+  content[mw-content] --> machine & vault & sandbox
 ```
 
-电网是“能量”的中心：机器、物流设备、终局设备、魔法设备都作为 `PowerClient` 挂进去。物品与流体的搬运走 `mw-logistics`。机器把二者拼起来。库网（`mw-vault`）是另一条独立的“数字存储”线，和管线物流并行，不经过电网以外的东西。
+机器、物流设备、终局设备和魔法设备都通过 `PowerClient` 接入电网。物品与流体的搬运走 `mw-logistics`。机器把二者拼起来。库网（`mw-vault`）负责数字存储。库网方块、物品、配方和矿种也由它提供，装配时由宿主选用。
 
 ## mw-power　电网（约 1500 行，21 个测试）
 
@@ -60,7 +64,7 @@ flowchart LR
 
 ## mw-machine　加工机器（约 4600 行，46 个测试）
 
-- **做什么**：把加工机器当作“方块实体”：配方、批次、进度、输出预留，以及按整数毫秒让机器与电网同钟运行的 `Plant`。机器不认识世界方块。
+- **做什么**　加工机器按方块实体记录配方、批次、进度和输出预留。`Plant` 按整数毫秒同步推进机器与电网。`Machine` 通过端口和物品接口工作。包内的 `register_machine_blocks` 负责兼容旧世界的方块登记顺序，`append_items` 追加工厂物品与配方。
 - **公开接口要点**：
   - `Machine` / `Batch` / `Recipe`（含流体输入输出、模式）；
   - `MachineView`（界面读机器）、`ItemIo`（外界存取物品）；
@@ -69,9 +73,9 @@ flowchart LR
   - `Furnace`、`CoolingRack`、`PowerBlocks`（发电机、电池）、`CableMap`；
   - `SourceGate`：抽取设备向外界（如流体田）要量的接缝；
   - `MachinesSave` / `PowerSave`：实现 `Persist`，机器库存、订单、进行中的批次（物品按名称）以及发电机燃料、电池电量按方块位置存；读档时先“停放”，机器方块出现的那一刻取走，不必等区块加载完。
-- **依赖 / 被依赖**：依赖 `mw-power`、`mw-world`、`mw-logistics`、`mw-save`；被 `mw-content`、`mw-machine-ui`、`mw-play` 使用。
+- **依赖 / 被依赖**　依赖 `mw-power`、`mw-world`、`mw-logistics`、`mw-save`、`mw-core`、`mw-payload`、`mw-items` 和 `mw-sandbox`。`mw-content`、`mw-machine-ui`、`mw-mod-worldext`、`mw-play` 等包使用它。
 - **负责方**：本方（物流与工业线）。
-- **完成度与缺口**：已接入游戏：放下机器方块就有机器，拆掉就还物品，右键打开界面，随帧运转。Issue #15（右键配置各面、确认生产请求）、#84（电缆方块映射为电网节点）、#108（工厂统一 tick）仍开着，说明接线细节还在补。目前只有一级内容（5 台一级机器、2 种发电机、1 种储能，加 5 台化工机器）。
+- **完成度与缺口**：已接入游戏：放下机器方块就有机器，拆掉就还物品，右键打开界面，随帧运转。Issue #15（右键配置各面、确认生产请求）、#84（电缆方块映射为电网节点）、#108（工厂统一 tick）仍开着，说明接线细节还在补。当时的一级内容有 5 台一级机器、2 种发电机、1 种储能，另有 5 台化工机器。现有数值表见[游戏内实际生效的内容](content-and-packs.md)。
 
 ## mw-logistics　箱罐、管线与标签（约 4900 行，91 个测试）
 
@@ -91,9 +95,9 @@ flowchart LR
 ## mw-vault　库网（约 5300 行，79 个测试）
 
 - **做什么**：联网存储的无图形核心：通道分配、存储盘、优先级存取、外部容器、隔离口和供电。全整数，不用随机或计时。规则见 `docs/design/logistics/storage-network.md`、`fluid-network.md`。
-- **依赖 / 被依赖**：无依赖；被 `mw-vault-site`、`mw-play` 使用。
+- **依赖 / 被依赖**　`mw-world` 提供方块登记，`mw-worldgen` 提供通用矿种规格，`mw-items` 提供物品与配方接口。`mw-vault-site`、`mw-content`、`mw-mod-vault`、`mw-mod-worldext`、`mw-play` 等包使用它。
 - **负责方**：本方（库网线程）。
-- **完成度与缺口**：核心和接线已完成，`mw-content` 外还有独立的库网物品与配方数据（160 个物品、161 条配方，由 `tools/gen_vault_data.py` 生成）。Issue #157“库网全套内容”仍开着；流体网络、远程终端、自动制作与模式盘属后续。
+- **完成度与缺口**　核心和接线已完成。`tools/gen_vault_data.py` 生成库网方块表、160 个物品和 161 条配方，`vault_ores` 提供两种共振晶矿的生成规格。原计划将流体网络、远程终端、自动制作与模式盘列入后续工作，见 #157。
 
 ## mw-vault-site　库网落到世界（约 1100 行）
 

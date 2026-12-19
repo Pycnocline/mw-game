@@ -1,13 +1,13 @@
 //! 迁移前后对照：桌面现场原来直接驱动工厂，现在经运行时的方块电网模块。
 //! 同一份操作序列，在相同时刻读出的电量与燃料必须逐项相同，
 //! 并且旧存档夹具读回后继续运行，与不间断运行的结果一致。
+use mw_content::default_items;
 use mw_content::Content;
-use mw_items::builtin;
-use mw_machine::{Factory, Plant};
+use mw_machine::{register_machine_blocks, Factory, Plant};
 use mw_mod_power::{site, BlockPowerModule, PowerReading, BLOCK_POWER_ID};
 use mw_power::{GreedyAllocator, Grid, GridSpec};
 use mw_runtime::{MemoryStore, ModuleSet, RawCmd, StateStore, World, WorldConfig};
-use mw_world::{register_machine_blocks, BlockPos, BlockRegistry, Chunk, Registry, AIR};
+use mw_world::{BlockPos, BlockRegistry, Chunk, Registry, AIR};
 use std::collections::BTreeMap;
 
 /// 迁移前的做法：宿主自己持有世界与工厂，按事件接线。
@@ -21,7 +21,7 @@ impl Legacy {
     fn new() -> Self {
         let mut reg = Registry::new();
         register_machine_blocks(&mut reg).unwrap();
-        let (items, recipes) = builtin().unwrap();
+        let (items, recipes) = default_items().unwrap();
         let mut factory = Factory::new(Plant::new(
             Grid::new(GridSpec::default()),
             Box::new(GreedyAllocator),
@@ -94,7 +94,7 @@ fn both() -> (Legacy, World) {
         submit(&mut new, i as u64 + 1, &format!("place {x} 0 0 {name}"));
     }
     let gen = BlockPos::new(3, 0, 0);
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let coal = items.id("coal").unwrap().0;
     assert_eq!(site::insert_fuel(&mut old.factory, gen, coal, 2), 2);
     submit(&mut new, 5, "fuel 3 0 0 base:coal 2");

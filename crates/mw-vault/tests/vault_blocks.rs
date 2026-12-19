@@ -1,4 +1,7 @@
-use mw_world::{register_vault_blocks, vault_block_names, BlockDef, BlockRegistry, Registry};
+//! 库网方块、同名物品与资源包的对应关系。
+
+use mw_vault::{register_vault_blocks, vault_block_names};
+use mw_world::{BlockDef, BlockRegistry, Registry};
 
 fn terrain() -> Registry {
     let mut reg = Registry::new();
@@ -12,8 +15,7 @@ fn terrain() -> Registry {
 fn every_name_is_a_pack_block_and_an_item() {
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
     let pack = std::fs::read_to_string(format!("{root}/assets/packs/default/blocks.json")).unwrap();
-    let items =
-        std::fs::read_to_string(format!("{root}/crates/mw-items/data/vault_items.json")).unwrap();
+    let items = include_str!("../data/vault_items.json");
     for name in vault_block_names() {
         assert!(
             pack.contains(&format!("\"{name}\"")),

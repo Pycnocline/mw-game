@@ -1,3 +1,5 @@
+//! 物品标识、堆叠与注册表。
+
 use std::collections::HashMap;
 use std::fmt;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -41,7 +43,8 @@ fn default_stack() -> u32 {
     64
 }
 
-#[derive(Clone, Debug, Deserialize)]
+/// 由内容包提供的单个物品声明，标识在同一张表内唯一。
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct ItemDef {
     pub key: String,
     pub name: String,
@@ -69,8 +72,10 @@ impl ItemDef {
 }
 
 #[derive(Deserialize)]
-struct ItemFile {
-    items: Vec<ItemDef>,
+pub(crate) struct ItemFile {
+    pub(crate) items: Vec<ItemDef>,
+    #[serde(default)]
+    pub(crate) insert_before: Vec<crate::catalog::Insertion>,
 }
 
 /// 一组同种物品。数量为 0 的堆不应存在。
@@ -116,10 +121,18 @@ impl ItemRegistry {
         &self.data
     }
 
+    /// 从独立物品表构建。涉及多表顺序时使用 [`crate::Catalog`]。
     pub fn from_json(text: &str) -> Result<Self, DataError> {
         let file: ItemFile = serde_json::from_str(text)?;
+        if !file.insert_before.is_empty() {
+            return Err(DataError("分段物品表须通过 Catalog 组装".into()));
+        }
+        Self::from_defs(file.items)
+    }
+
+    pub(crate) fn from_defs(defs: Vec<ItemDef>) -> Result<Self, DataError> {
         let mut reg = Self::default();
-        for def in file.items {
+        for def in defs {
             if def.max_stack == 0 || def.max_stack > 999 {
                 return Err(DataError(format!(
                     "物品 {} 的堆叠上限须在 1 至 999 之间",

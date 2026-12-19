@@ -2,7 +2,7 @@
 
 ## 一句话原则
 
-**内容用数据，规则用代码，外观用资源包。** 新增一种方块、物品、配方，应尽量只改数据文件；规则包里不写具体内容。每个内容一个全局唯一的 `base:xxx` 标识（小写加下划线），档位用 `_t0`…`_t9` 后缀。
+**内容用数据，规则用代码，外观用资源包。** 玩法包负责登记自己的方块、物品和配方，底座提供通用接口。每个内容一个全局唯一的 `base:xxx` 标识（小写加下划线），档位用 `_t0`…`_t9` 后缀。
 
 ## 三层数据
 
@@ -10,7 +10,7 @@
 | --- | --- | --- | --- |
 | 设计清单（文字） | `docs/design/<类别>/content*.md` | 八个类别的“我们需要的全部内容”，含玩法循环、有意不做、待拍板 | 人 |
 | 内容登记册（数据） | `crates/mw-content/data/catalog/*.json` | 清单的结构化版本，每文件至多 100 条；`mw-content::catalog` 校验“展开后每个 id 只有一个登记方” | 测试与 CI，**游戏不读** |
-| 游戏内数据 | `crates/mw-content/data/{tier1,chem1}.json`、`crates/mw-items/data/*.json`、`assets/packs/default/` | 真正生效的方块、机器、配方、贴图、模型 | 游戏 |
+| 游戏内数据 | 各内容包的 `data/` 目录和 `assets/packs/default/` | 真正生效的方块、机器、配方、贴图、模型 | 游戏 |
 
 ### 登记册现状（条目数）
 
@@ -30,13 +30,23 @@
 
 ### 游戏内实际生效的内容
 
+`mw_items::Catalog::default()` 不带任何内容。直接调用 `build()` 得到空物品表与空配方表。只装基础沙盒可用 `mw_sandbox::builtin()`。当前试玩的完整组合由 `mw_content::default_items()` 统一装配。
+
 | 数据 | 数量 | 说明 |
 | --- | ---: | --- |
-| `blocks.json` 方块 | 276 | 资源包里声明的方块，含地形、装饰、机器、线缆、库网等 |
-| `tier1.json` | 线缆 2、发电机 2、储物 1、机器 5 | 一级内容，数值和配方引用在此 |
+| `blocks.json` 方块 | 290 | 资源包里声明的方块，含地形、装饰、机器、线缆、库网等 |
+| `tier1.json` | 线缆 2、发电机 2、储物 1、机器 7 | 一级内容，数值和配方引用在此 |
 | `chem1.json` | 流体 13、机器 5、流体配方 5 | 早期化工 |
-| `mw-items` 物品 / 配方 | 69 / 55 | 手工合成与普通机器 |
-| 库网物品 / 配方 | 160 / 161 | 由 `tools/gen_vault_data.py` 生成 |
+
+| 装配顺序 | 物品数 | 配方数 | 数据位置（相对 `crates/`） |
+| --- | ---: | ---: | --- |
+| `mw_sandbox::append_items` | 87 | 23 | `mw-sandbox/data/{items,recipes}.json` |
+| `mw_content::append_region_items` | 41 | 0 | `mw-content/data/region_items.json` |
+| `mw_machine::append_items` | 66 | 77 | `mw-machine/data/{items,recipes}.json` |
+| `mw_vault::append_items` | 160 | 161 | `mw-vault/data/{vault_items,vault_recipes}.json` |
+| 完整试玩 | 354 | 261 | `mw_content::default_items()` |
+
+各包向同一个 `Catalog` 追加声明。旧表中穿插的条目由 `insert_before` 指定插入位置，全部追加后再调用一次 `build()` 分配编号、解析跨表引用。库网配方需要工厂提供的材料和设备。运行 `python3 -B tools/gen_vault_data.py` 可重新生成库网两张数据表和方块表。
 
 **差距**：设计登记 2695 条，游戏内真正有行为的内容约为其中很小一部分。扩大这个比例，主要工作是“写数据 + 接线”，而不是写规则；规则库多数已有（见 [status.md](status.md)）。
 
@@ -62,7 +72,7 @@
 ## 加一种新机器，大致要改哪里
 
 1. 在 `crates/mw-content/data/tier1.json`（或新建的内容文件）里写机器的数值与配方引用；
-2. 在 `assets/packs/default/blocks.json` 里声明对应方块，补贴图或模型；
-3. 如需新的配方，写进 `crates/mw-items/data/recipes.json` 或机器配方表；
+2. 在 `crates/mw-machine/src/machine_blocks.rs` 登记方块，给 `assets/packs/default/blocks.json` 补同名条目和贴图或模型。
+3. 在 `crates/mw-machine/data/items.json` 和 `recipes.json` 中补物品与配方。
 4. 如是新规则类（例如新的发电方式），写在对应规则包，通过 `PowerClient` 或 `MachineView` 对外，不要直接伸手读别的包内部；
 5. 在 `mw-play` 里接线，并更新 `CONTRIBUTING.md` 的依赖表与 `ARCHITECTURE.md`，运行 `python3 -B tools/check_structure.py`。

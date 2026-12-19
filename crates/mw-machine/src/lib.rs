@@ -15,7 +15,8 @@
 //!
 //! # Boundaries
 //!
-//! Depends on `mw-power` (grid), `mw-world` (blocks), `mw-save` (only its
+//! The content registrars also use `mw-sandbox` and `mw-items`.
+//! Simulation depends on `mw-power` (grid), `mw-world` (blocks), `mw-save` (only its
 //! `Persist` trait and byte helpers) and `mw-logistics` (only its
 //! [`mw_logistics::store::ItemStore`] trait and link types); none of them depends
 //! back. [`MachineFace`] is the single adapter between machines and item lines:
@@ -42,6 +43,7 @@ mod furnace_state;
 mod gate;
 mod inventory;
 mod machine;
+pub mod machine_blocks;
 mod machine_fluids;
 pub mod orders;
 mod payload;
@@ -65,6 +67,7 @@ pub use furnace_state::{FurnaceRunState, FurnaceState};
 pub use gate::{Gate, SourceGate};
 pub use inventory::Inventory;
 pub use machine::{Batch, Block, Machine};
+pub use machine_blocks::{machine_block_glow, machine_block_names, register_machine_blocks};
 pub use persist::{MachinesSave, PowerSave, MACHINES_DOMAIN, POWER_DOMAIN};
 pub use plant::{ParallelStats, Plant, ProductionOverview, ProductionRow};
 pub use power_blocks::{FuelSpec, GeneratorKind, PowerBlocks, StorageKind};
@@ -73,3 +76,11 @@ pub use recipe::{FluidId, FluidIo, ItemId, Mode, Recipe};
 pub use solar::{sun_permille, FreeModel, DAY_MS};
 pub use state::{ItemNames, MachineState, OrderState, SlotState};
 pub use view::{BatchView, ItemIo, MachineView, Status};
+
+/// 在基础沙盒之后追加工厂的设备、材料、输送部件和配方。全部内容装入后由宿主统一解析引用。
+pub fn append_items(catalog: &mut mw_items::Catalog) -> Result<(), mw_items::DataError> {
+    catalog.append(
+        include_str!("../data/items.json"),
+        include_str!("../data/recipes.json"),
+    )
+}

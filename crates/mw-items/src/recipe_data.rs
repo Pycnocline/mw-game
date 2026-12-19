@@ -8,8 +8,10 @@ use crate::item::{DataError, ItemId, ItemRegistry, ItemStack};
 use crate::recipe::{Kind, Recipe};
 
 #[derive(Deserialize)]
-struct File {
-    recipes: Vec<Entry>,
+pub(crate) struct File {
+    pub(crate) recipes: Vec<Entry>,
+    #[serde(default)]
+    pub(crate) insert_before: Vec<crate::catalog::Insertion>,
 }
 
 #[derive(Deserialize)]
@@ -24,8 +26,8 @@ fn one() -> u32 {
 }
 
 #[derive(Deserialize)]
-struct Entry {
-    id: String,
+pub(crate) struct Entry {
+    pub(crate) id: String,
     #[serde(default = "hand")]
     station: String,
     output: Amount,
@@ -43,8 +45,12 @@ fn hand() -> String {
     "hand".into()
 }
 
+/// 解析独立配方表。涉及多表顺序时使用 [`crate::Catalog`]。
 pub fn parse(items: &ItemRegistry, text: &str) -> Result<Vec<Recipe>, DataError> {
     let file: File = serde_json::from_str(text)?;
+    if !file.insert_before.is_empty() {
+        return Err(DataError("分段配方表须通过 Catalog 组装".into()));
+    }
     file.recipes.into_iter().map(|e| build(items, e)).collect()
 }
 
@@ -61,7 +67,7 @@ fn stack(items: &ItemRegistry, id: &str, a: &Amount) -> Result<ItemStack, DataEr
     Ok(ItemStack::new(lookup(items, id, &a.item)?, a.count))
 }
 
-fn build(items: &ItemRegistry, e: Entry) -> Result<Recipe, DataError> {
+pub(crate) fn build(items: &ItemRegistry, e: Entry) -> Result<Recipe, DataError> {
     let output = stack(items, &e.id, &e.output)?;
     let kind = match (e.shape, e.shapeless, e.inputs) {
         (Some(rows), None, None) => shaped(items, &e.id, &rows, e.key.unwrap_or_default())?,

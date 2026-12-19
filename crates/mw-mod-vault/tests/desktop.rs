@@ -2,7 +2,8 @@
 use mw_mod_vault::{disk_for, Network, VaultModule, VaultSnapshot, VAULT_ID};
 use mw_runtime::{MemoryStore, ModuleSet, RawCmd, World, WorldConfig};
 use mw_vault::media::Medium;
-use mw_world::{register_vault_blocks, BlockPos, BlockRegistry, Registry, WorldEvent, AIR};
+use mw_vault::register_vault_blocks;
+use mw_world::{BlockPos, BlockRegistry, Registry, WorldEvent, AIR};
 
 const BUILD: [&str; 4] = [
     "place 0 0 0 vault_line_light",

@@ -1,9 +1,11 @@
 //! Scanning straight runs out of the world (design: networks-from-blocks).
 
+mod fixtures;
+
 use mw_logistics::conduit::{ConduitBlocks, Family};
 use mw_logistics::net::{scan, BlockKinds, Chain, ContainerFirst, Direction, Skipped};
 use mw_logistics::tag::TagMap;
-use mw_world::{register_machine_blocks, BlockAccess, BlockId, BlockPos, BlockRegistry, Registry};
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Registry};
 use std::collections::HashMap;
 
 struct Grid(HashMap<BlockPos, BlockId>);
@@ -19,8 +21,7 @@ struct Fx {
 }
 
 fn fx() -> Fx {
-    let mut reg = Registry::new();
-    register_machine_blocks(&mut reg).unwrap();
+    let reg = fixtures::registry();
     let blocks = ConduitBlocks::from_registry(&reg);
     Fx { reg, blocks }
 }

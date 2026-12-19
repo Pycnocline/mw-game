@@ -1,11 +1,12 @@
 //! 方块电网的无窗口宿主。设备位置和燃料按稳定名称持久化，复用桌面现场的布线入口。
 use crate::site;
+use mw_content::default_items;
 use mw_content::Content;
-use mw_items::{builtin, ItemRegistry};
-use mw_machine::{Factory, Plant};
+use mw_items::ItemRegistry;
+use mw_machine::{register_machine_blocks, Factory, Plant};
 use mw_power::{GreedyAllocator, Grid, GridSpec};
 use mw_runtime::{BuildError, Builder, Context, Module, Reader, System, Wake, Writer};
-use mw_world::{register_machine_blocks, BlockPos, BlockRegistry, Chunk, Registry, World, AIR};
+use mw_world::{BlockPos, BlockRegistry, Chunk, Registry, World, AIR};
 use std::collections::BTreeMap;
 
 mod wiring;
@@ -72,7 +73,7 @@ impl Blocks {
     fn new() -> Result<Self, String> {
         let mut reg = Registry::new();
         register_machine_blocks(&mut reg)?;
-        let (items, recipes) = builtin().map_err(|e| format!("{e:?}"))?;
+        let (items, recipes) = default_items().map_err(|e| format!("{e:?}"))?;
         let mut factory = Factory::new(Plant::new(
             Grid::new(GridSpec::default()),
             Box::new(GreedyAllocator),

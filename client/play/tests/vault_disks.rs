@@ -1,4 +1,5 @@
-use mw_items::{builtin, PlayerInv};
+use mw_items::PlayerInv;
+use mw_play::default_items;
 use mw_play::{disk_stack, stack_disk, Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
@@ -34,7 +35,7 @@ fn use_once(g: &mut VoxelGame, s: &mut Survival) -> Vec<String> {
 
 #[test]
 fn a_disk_goes_into_a_rack_comes_out_and_returns_when_the_rack_is_broken() {
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let mut g = VoxelGame::new(7, StreamConfig::default()).unwrap();
     let mut inv = PlayerInv::new();
     inv.sync(&items);
@@ -90,7 +91,7 @@ fn itertools(
 
 #[test]
 fn a_region_disk_seals_the_cube_above_the_port_and_puts_it_back_elsewhere() {
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let mut g = VoxelGame::new(7, StreamConfig::default()).unwrap();
     let mut inv = PlayerInv::new();
     inv.sync(&items);

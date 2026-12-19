@@ -3,8 +3,6 @@
 Every ramp runs dark to light. Shadows lean cool blue, highlights lean warm
 amber: this hue shift is the look of the default pack.
 """
-from PIL import Image
-
 TILE = 16
 
 
@@ -84,6 +82,7 @@ def pick(colors, v, shift=0):
 
 
 def new_tile(height=TILE):
+    from PIL import Image
     return Image.new("RGBA", (TILE, height), (0, 0, 0, 0))
 
 
@@ -109,4 +108,5 @@ RAMPS["accent"] = ramp("#5a3418", "#8f5524", "#c26f2c", "#e0883a", "#f4b878")
 
 def upscale(img, k):
     """Integer nearest-neighbor enlargement, the fallback for 16-native art."""
+    from PIL import Image
     return img if k == 1 else img.resize((img.width * k, img.height * k), Image.NEAREST)

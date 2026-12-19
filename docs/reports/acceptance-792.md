@@ -84,4 +84,4 @@ cargo test --manifest-path client/Cargo.toml --locked -p mw-desktop overlay
 bash network/check.sh
 ```
 
-[操作日志与命令](../guides/wiring.md)可复现接电和离线推进。[配方表](../../crates/mw-items/data/recipes.json)中的三种窑体部件的工作台配方与[桌面热设备参数](../../crates/mw-mod-machine/src/thermal_site.rs)是本次给出的初始值。窑炉暂用单工位、500 度、每批 1,000 毫秒，冷却架 4 格、每件 500 毫秒。
+[操作日志与命令](../guides/wiring.md)可复现接电和离线推进。[配方表](../../crates/mw-machine/data/recipes.json)中的三种窑体部件的工作台配方与[桌面热设备参数](../../crates/mw-mod-machine/src/thermal_site.rs)是本次给出的初始值。窑炉暂用单工位、500 度、每批 1,000 毫秒，冷却架 4 格、每件 500 毫秒。

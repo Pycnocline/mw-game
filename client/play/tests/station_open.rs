@@ -31,7 +31,8 @@ fn a_placed_furnace_is_registered_as_a_machine() {
 
 #[test]
 fn right_clicking_a_workbench_asks_for_the_crafting_window() {
-    use mw_items::{builtin, ItemStack, PlayerInv};
+    use mw_items::{ItemStack, PlayerInv};
+    use mw_play::default_items;
     use mw_play::{Mode, Survival};
     let cfg = StreamConfig {
         radius_h: 2,
@@ -40,7 +41,7 @@ fn right_clicking_a_workbench_asks_for_the_crafting_window() {
         ..StreamConfig::default()
     };
     let mut g = VoxelGame::new(7, cfg).unwrap();
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let mut inv = PlayerInv::new();
     inv.sync(&items);
     inv.inv

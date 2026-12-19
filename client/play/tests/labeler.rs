@@ -1,7 +1,8 @@
 use glam::Vec2;
-use mw_items::{builtin, ItemStack, PlayerInv};
+use mw_items::{ItemStack, PlayerInv};
 use mw_logistics::conduit::{block_name, Family};
 use mw_logistics::tag_look::TagLook;
+use mw_play::default_items;
 use mw_play::{LabelerAction, Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
@@ -38,7 +39,7 @@ fn use_once(g: &mut VoxelGame, s: &mut Survival) -> Option<mw_play::LabelRequest
 
 #[test]
 fn labeler_right_click_on_a_conduit_asks_for_the_picker() {
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let mut g = VoxelGame::new(7, StreamConfig::default()).unwrap();
     let mut inv = PlayerInv::new();
     inv.sync(&items);

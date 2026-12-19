@@ -2,7 +2,8 @@
 #[allow(dead_code)]
 mod common;
 use common::cfg;
-use mw_items::{builtin, ItemStack, PlayerInv};
+use mw_items::{ItemStack, PlayerInv};
+use mw_play::default_items;
 use mw_play::{DamageSource, Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_world::{BlockPos, BlockRegistry};
@@ -36,7 +37,7 @@ fn damage_goes_through_one_entry_and_creative_ignores_it() {
     assert_eq!(hit.amount, 5);
     assert_eq!(g.vitals_view().health, max - 5);
 
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let mut inv = PlayerInv::new();
     inv.sync(&items);
     let mut s = Survival {
@@ -53,7 +54,7 @@ fn damage_goes_through_one_entry_and_creative_ignores_it() {
 fn death_moves_the_inventory_into_a_relic_chest_then_respawn_restores() {
     let mut g = VoxelGame::new(7, cfg()).unwrap();
     settle(&mut g);
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let mut inv = PlayerInv::new();
     inv.sync(&items);
     let stone = items.id("stone").expect("物品表里有石头");

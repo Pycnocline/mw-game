@@ -1,5 +1,6 @@
 use glam::Vec2;
-use mw_items::{builtin, ItemStack, PlayerInv};
+use mw_items::{ItemStack, PlayerInv};
+use mw_play::default_items;
 use mw_play::{Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
@@ -43,7 +44,7 @@ fn cell_ahead(game: &mut VoxelGame, s: &mut Survival, t: f32) -> BlockPos {
 
 #[test]
 fn an_empty_bucket_scoops_a_source_and_a_full_one_places_it_back() {
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let mut game = VoxelGame::open(None, 2026, cfg()).unwrap();
     let (bucket, water) = (
         items.id("bucket").unwrap(),
@@ -81,7 +82,7 @@ fn an_empty_bucket_scoops_a_source_and_a_full_one_places_it_back() {
 
 #[test]
 fn creative_buckets_are_not_used_up_and_other_fluids_are_left_alone() {
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let mut game = VoxelGame::open(None, 2026, cfg()).unwrap();
     let (bucket, lava) = (
         items.id("bucket").unwrap(),
@@ -115,7 +116,7 @@ fn creative_buckets_are_not_used_up_and_other_fluids_are_left_alone() {
 
 #[test]
 fn right_clicking_a_chest_with_a_water_bucket_only_opens_the_chest() {
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let mut game = VoxelGame::open(None, 2026, cfg()).unwrap();
     let water = items.id("bucket_water").unwrap();
     let mut inv = PlayerInv::new();

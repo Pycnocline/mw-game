@@ -10,3 +10,6 @@ mw-ui = { path = "../../crates/mw-ui" }
 mw-items = { path = "../../crates/mw-items" }
 egui.workspace = true
 png = "0.17"
+
+[dev-dependencies]
+mw-sandbox = { path = "../../crates/mw-sandbox" }

@@ -1,0 +1,22 @@
+//! 基础沙盒的内容。宿主显式选择本包后才装入随身制作、建造和日常用具。
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
+pub mod blocks;
+
+use mw_items::{Catalog, DataError, ItemRegistry, RecipeRegistry};
+
+/// 追加基础沙盒的物品和配方。组合多个包时，全部追加完再分配编号。
+pub fn append_items(catalog: &mut Catalog) -> Result<(), DataError> {
+    catalog.append(
+        include_str!("../data/items.json"),
+        include_str!("../data/recipes.json"),
+    )
+}
+
+/// 只装入基础沙盒，不读取其他玩法包的声明。
+pub fn builtin() -> Result<(ItemRegistry, RecipeRegistry), DataError> {
+    let mut catalog = Catalog::default();
+    append_items(&mut catalog)?;
+    catalog.build()
+}

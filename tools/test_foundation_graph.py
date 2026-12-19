@@ -54,3 +54,14 @@ class FoundationGraphTests(unittest.TestCase):
             self.assertFalse(self.errors(root, package("helper", name)), name)
         self.assertFalse(self.errors(package("mw-network", "tokio")))
         self.assertFalse(self.errors(package("mw-graphics", "glow", "wgpu")))
+
+    def test_empty_data_layer_and_sandbox_cannot_acquire_expansions_through_helpers(self):
+        for target in ("mw-machine", "mw-logistics", "mw-content", "mw-vault", "mw-sandbox"):
+            for owner in ("mw-items", "mw-world", "mw-worldgen", "mw-sandbox"):
+                if target != owner:
+                    with self.subTest(owner=owner, target=target):
+                        self.assertTrue(self.errors(package(owner, "helper"), package("helper", target)))
+        self.assertFalse(self.errors(package("mw-content", "mw-vault", "mw-machine"),
+                                     package("mw-machine", "mw-sandbox", "mw-items"),
+                                     package("mw-vault", "mw-world", "mw-worldgen", "mw-items"),
+                                     package("mw-sandbox", "mw-items", "mw-world")))

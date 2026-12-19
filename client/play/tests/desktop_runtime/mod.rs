@@ -1,6 +1,7 @@
 //! 真实单机帧、地形事件和目录存档。切断电缆、拆管、卸盘均经过同一个宿主。
 use super::common::{cfg, pump_pos, run};
-use mw_items::{builtin, PlayerInv};
+use mw_items::PlayerInv;
+use mw_play::default_items;
 use mw_play::{disk_for, Mode, Survival, VoxelGame};
 use mw_runtime::{CommandError, RawCmd};
 use mw_world::{BlockPos, BlockRegistry, AIR};
@@ -152,7 +153,7 @@ fn broken_line_releases_only_its_stock_once_and_survival_collects_it_after_reloa
         place(&mut g, at(i as i32), key);
     }
     g.frame(&Default::default(), 0.);
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let dust = items.id("copper_dust").unwrap();
     g.industry()
         .with_machine(at(0), |m| m.output.insert(dust.0, 8))

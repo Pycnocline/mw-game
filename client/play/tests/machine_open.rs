@@ -48,7 +48,8 @@ fn every_placed_machine_block_is_registered_with_the_industry() {
 
 mod aim {
     use super::*;
-    use mw_items::{builtin, ItemStack, PlayerInv};
+    use mw_items::{ItemStack, PlayerInv};
+    use mw_play::default_items;
     use mw_play::{Mode, Survival};
 
     fn aim_down(g: &mut VoxelGame, s: &mut Survival) -> BlockPos {
@@ -73,7 +74,7 @@ mod aim {
     /// 手里拿着机器，对着已放下的机器右键：打开窗口，不是再放一个。
     #[test]
     fn right_clicking_a_machine_while_holding_one_opens_it_in_either_mode() {
-        let (items, _) = builtin().unwrap();
+        let (items, _) = default_items().unwrap();
         for mode in [Mode::Survival, Mode::Creative] {
             let mut g = VoxelGame::new(7, cfg()).unwrap();
             let mut inv = PlayerInv::new();

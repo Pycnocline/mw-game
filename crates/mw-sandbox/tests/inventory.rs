@@ -1,5 +1,8 @@
+//! 以沙盒物品验证背包、整理与存读档。
+
 use mw_items::transfer::{click_left, click_right, collect_to_cursor, drag, quick_move_within};
-use mw_items::{builtin, save, sort, Cursor, Inventory, ItemRegistry, ItemStack, PlayerInv};
+use mw_items::{save, sort, Cursor, Inventory, ItemRegistry, ItemStack, PlayerInv};
+use mw_sandbox::builtin;
 
 fn reg() -> ItemRegistry {
     builtin().unwrap().0

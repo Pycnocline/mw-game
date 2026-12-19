@@ -48,7 +48,7 @@ fn tabs_filter_by_category_and_search_narrows() {
     let search = screen(&mut ui).search_box();
     goto(&mut ui, &d, &mut p, search);
     press(&mut ui, &d, &mut p, Button::Left, false);
-    for c in "发电".chars() {
+    for c in "熔炉".chars() {
         ui.event(&UiEvent::Char(c), &d, &mut p, None);
     }
     let names: Vec<_> = screen(&mut ui)
@@ -56,7 +56,7 @@ fn tabs_filter_by_category_and_search_narrows() {
         .iter()
         .map(|&i| w.items.get(i).name.clone())
         .collect();
-    assert_eq!(names, vec!["发电机".to_string()]);
+    assert_eq!(names, vec!["熔炉".to_string()]);
 }
 
 #[test]

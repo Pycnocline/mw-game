@@ -1,5 +1,6 @@
+use mw_content::default_items;
 use mw_content::Content;
-use mw_items::{builtin, ItemRegistry, RecipeRegistry};
+use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_machine::*;
 use mw_power::*;
 use mw_world::{BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
@@ -20,7 +21,7 @@ fn blocks() -> Registry {
 }
 
 fn setup() -> (ItemRegistry, RecipeRegistry, Registry, Content) {
-    let (items, recipes) = builtin().unwrap();
+    let (items, recipes) = default_items().unwrap();
     let blocks = blocks();
     let content = Content::load(&items, &recipes, &blocks).unwrap();
     (items, recipes, blocks, content)

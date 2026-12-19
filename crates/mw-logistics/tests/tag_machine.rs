@@ -1,9 +1,11 @@
+mod fixtures;
+
 use mw_logistics::conduit::ConduitBlocks;
 use mw_logistics::pump::Power;
 use mw_logistics::tag::TagMap;
 use mw_logistics::tag_machine::TagMachine;
 use mw_logistics::Blocked;
-use mw_world::{register_machine_blocks, BlockAccess, BlockId, BlockPos, BlockRegistry, Registry};
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry};
 use std::collections::HashMap;
 
 struct Grid(HashMap<BlockPos, BlockId>);
@@ -30,8 +32,7 @@ fn p(x: i32) -> BlockPos {
 
 /// Machine at x = 0, item pipes from x = 1 to 3 and from x = -1 to -2.
 fn world() -> (Grid, ConduitBlocks) {
-    let mut reg = Registry::new();
-    register_machine_blocks(&mut reg).unwrap();
+    let reg = fixtures::registry();
     let blocks = ConduitBlocks::from_registry(&reg);
     let pipe = reg.lookup("base:pipe_t0").unwrap();
     let mut g: HashMap<_, _> = [1, 2, 3, -1, -2].iter().map(|&x| (p(x), pipe)).collect();

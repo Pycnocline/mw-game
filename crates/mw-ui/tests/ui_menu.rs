@@ -107,7 +107,8 @@ fn recipe_screen_search_select_and_show_missing() {
         texts.contains(&"齿轮") && texts.contains(&"缺少材料"),
         "{texts:?}"
     );
-    p.inv.set(0, Some(stack(&w, "iron_ingot", 2)));
+    // 基础工作台配方用四枚铁锭。
+    p.inv.set(0, Some(stack(&w, "iron_ingot", 4)));
     let mut list = DrawList::default();
     ui.draw(&d, &p, None, &mut list);
     assert!(list.texts().any(|t| t == "材料齐全"));

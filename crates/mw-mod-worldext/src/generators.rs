@@ -44,8 +44,8 @@ fn add_names(t: &RegionTable, names: &mut BTreeSet<String>) {
 }
 
 fn register_devices(blocks: &mut Registry, structures: &[&str]) -> Result<(), String> {
-    mw_world::register_machine_blocks(blocks)?;
-    mw_world::register_vault_blocks(blocks)?;
+    mw_machine::register_machine_blocks(blocks)?;
+    mw_vault::register_vault_blocks(blocks)?;
     for &name in structures {
         blocks.register(BlockDef::solid(name, 0))?;
     }
@@ -82,7 +82,7 @@ impl Generators {
         let mut palette = Palette::register(&mut blocks)?;
         if let Some(structures) = desktop {
             register_devices(&mut blocks, structures)?;
-            palette = palette.with_rare_ores(mw_worldgen::rare_ore::vault_ores(&blocks)?);
+            palette = palette.with_rare_ores(mw_vault::vault_ores(&blocks)?);
         }
         let mut names: BTreeSet<String> = SPECIAL.iter().map(|s| s.to_string()).collect();
         for t in &tables {

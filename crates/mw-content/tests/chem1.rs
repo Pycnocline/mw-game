@@ -1,6 +1,6 @@
 //! First chemistry step: pump, electrolyzer and still, from `data/chem1.json`.
+use mw_content::default_items;
 use mw_content::Content;
-use mw_items::builtin;
 use mw_world::{BlockDef, BlockRegistry, Registry};
 
 const NAMES: [&str; 5] = [
@@ -12,7 +12,7 @@ const NAMES: [&str; 5] = [
 ];
 
 fn setup() -> (Content, Registry) {
-    let (items, recipes) = builtin().unwrap();
+    let (items, recipes) = default_items().unwrap();
     let mut reg = Registry::new();
     for (i, n) in NAMES.iter().enumerate() {
         reg.register(BlockDef::solid(n, i as u32 + 1)).unwrap();

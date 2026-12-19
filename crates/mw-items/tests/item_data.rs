@@ -1,13 +1,15 @@
+//! 物品附加数据的去重、拆堆与存取。
+
+mod common;
+
 use mw_items::{Inventory, ItemStack};
 
-fn reg() -> mw_items::ItemRegistry {
-    mw_items::builtin().unwrap().0
-}
+use common::reg;
 
 #[test]
 fn equal_data_shares_one_handle_and_different_data_never_merges() {
     let r = reg();
-    let dirt = r.id("dirt").unwrap_or(r.ids().next().unwrap());
+    let dirt = r.id("dirt").unwrap();
     let plain = ItemStack::new(dirt, 3);
     let red = r.with_entry(plain, "bag.color", Some(vec![2]));
     let red2 = r.with_entry(plain, "bag.color", Some(vec![2]));

@@ -1,6 +1,7 @@
 use glam::Vec2;
-use mw_items::{builtin, ItemStack, PlayerInv};
+use mw_items::{ItemStack, PlayerInv};
 use mw_logistics::conduit::{block_name, Family};
+use mw_play::default_items;
 use mw_play::{Mode, Survival, VoxelGame, ARROW_ITEM};
 use mw_player::{FrameInput, MoveInput};
 use mw_stream::StreamConfig;
@@ -40,7 +41,7 @@ fn click(g: &mut VoxelGame, s: &mut Survival, sneak: bool) -> Vec<String> {
 
 #[test]
 fn the_flow_tool_sets_an_arrow_along_the_look_and_sneak_clears_it() {
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let mut g = VoxelGame::new(7, StreamConfig::default()).unwrap();
     let mut inv = PlayerInv::new();
     inv.sync(&items);

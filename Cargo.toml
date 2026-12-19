@@ -67,6 +67,7 @@ mw-steward = { path = "crates/mw-steward" }
 mw-wire = { path = "crates/mw-wire" }
 mw-console-series = { path = "crates/mw-console-series" }
 mw-items = { path = "crates/mw-items" }
+mw-sandbox = { path = "crates/mw-sandbox" }
 mw-payload = { path = "crates/mw-payload" }
 mw-drops = { path = "crates/mw-drops" }
 mw-session = { path = "crates/mw-session" }

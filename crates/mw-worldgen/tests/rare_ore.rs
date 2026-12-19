@@ -48,15 +48,15 @@ fn count(g: &WorldGen, id: BlockId) -> (usize, i32, i32) {
 }
 
 #[test]
-fn rare_ores_appear_at_their_depths_and_the_charged_one_is_rarer() {
+fn rare_ores_respect_supplied_depths_and_frequencies() {
     let (g, a, b) = gen(5);
     let (na, lo_a, hi_a) = count(&g, a);
     let (nb, lo_b, hi_b) = count(&g, b);
-    assert!(na > 50, "resonite {na}");
-    assert!(nb > 5, "charged {nb}");
-    assert!(nb * 2 < na, "charged should be rarer: {nb} vs {na}");
-    assert!(lo_a >= 6 && hi_a <= 46, "resonite y {lo_a}..{hi_a}");
-    assert!(lo_b >= 2 && hi_b <= 24, "charged y {lo_b}..{hi_b}");
+    assert!(na > 50, "rare_a {na}");
+    assert!(nb > 5, "rare_b {nb}");
+    assert!(nb * 2 < na, "rare_b should be rarer: {nb} vs {na}");
+    assert!(lo_a >= 6 && hi_a <= 46, "rare_a y {lo_a}..{hi_a}");
+    assert!(lo_b >= 2 && hi_b <= 24, "rare_b y {lo_b}..{hi_b}");
 }
 
 #[test]
@@ -64,13 +64,20 @@ fn without_rare_ores_the_stage_changes_nothing_and_results_repeat() {
     let (g, _, _) = gen(5);
     let (h, _, _) = gen(5);
     let mut reg = Registry::new();
-    let plain = WorldGen::standard(5, Palette::register(&mut reg).unwrap());
+    let palette = Palette::register(&mut reg).unwrap();
+    let plain = WorldGen::standard(5, palette.clone());
+    let mut without_stage = WorldGen::standard(5, palette);
+    without_stage
+        .stages
+        .retain(|stage| stage.name() != "rare-ores");
+    assert_eq!(plain.stages.len(), without_stage.stages.len() + 1);
     for cx in -2..2 {
         let p = ChunkPos::new(cx, 1, 0);
-        assert_eq!(g.generate(p), h.generate(p));
-        // 没有稀有矿时，和不认识它们的生成器逐格相同（除矿团占的格子外不变）。
         let (x, y) = (g.generate(p), plain.generate(p));
+        assert_eq!(x, h.generate(p));
         let differing = x.iter().zip(y.iter()).filter(|(a, b)| a.1 != b.1).count();
         assert!(differing < 400, "chunk differs in {differing} cells");
+        // 未传入矿种时，保留空阶段与移除整个阶段应逐格相同。
+        assert_eq!(y, without_stage.generate(p));
     }
 }

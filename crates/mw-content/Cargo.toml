@@ -6,6 +6,8 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+mw-sandbox.workspace = true
+mw-vault.workspace = true
 mw-machine.workspace = true
 mw-items.workspace = true
 mw-world.workspace = true

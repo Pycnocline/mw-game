@@ -30,14 +30,15 @@ PACKAGES = {
     "mw-reactor": ("crates/mw-reactor", set()),
     "mw-structure": ("crates/mw-structure", {"mw-world", "serde", "serde_json"}),
     "mw-oredist": ("crates/mw-oredist", {"mw-worldgen", "mw-fluidfield", "serde", "serde_json"}),
-    "mw-machine": ("crates/mw-machine", {"mw-power", "mw-world", "mw-logistics", "mw-save", "mw-payload", "mw-core", "serde", "serde_json"}),
+    "mw-machine": ("crates/mw-machine", {"mw-items", "mw-sandbox", "mw-power", "mw-world", "mw-logistics", "mw-save", "mw-payload", "mw-core", "serde", "serde_json"}),
     "mw-thermal": ("crates/mw-thermal", set()),
     "mw-industry": ("crates/mw-industry", {"mw-core"}),
     "mw-crops": ("crates/mw-crops", {"mw-genome", "serde", "serde_json"}),
     "mw-steward": ("crates/mw-steward", {"serde", "serde_json"}),
     "mw-logistics": ("crates/mw-logistics", {"mw-world", "mw-power", "mw-payload"}),
     "mw-pathfind": ("crates/mw-pathfind", set()),
-    "mw-vault": ("crates/mw-vault", set()),
+    "mw-vault": ("crates/mw-vault", {"mw-items", "mw-world", "mw-worldgen"}),
+    "mw-sandbox": ("crates/mw-sandbox", {"mw-items", "mw-world"}),
     "mw-culture": ("crates/mw-culture", {"mw-genome", "serde", "serde_json"}),
     "mw-console": ("crates/mw-console", {"serde", "serde_json"}),
     "mw-endgame": ("crates/mw-endgame", set()),
@@ -66,7 +67,7 @@ PACKAGES = {
     "mw-migrate": ("crates/mw-migrate", {"mw-save"}),
     "mw-fluidfield": ("crates/mw-fluidfield", {"mw-save"}),
     "mw-gridstore": ("crates/mw-gridstore", set()),
-    "mw-content": ("crates/mw-content", {"mw-machine", "mw-items", "mw-world", "mw-power", "serde", "serde_json"}),
+    "mw-content": ("crates/mw-content", {"mw-sandbox", "mw-vault", "mw-machine", "mw-items", "mw-world", "mw-power", "serde", "serde_json"}),
     "mw-claims": ("crates/mw-claims", {"mw-world", "serde", "serde_json"}),
     "mw-machine-ui": ("crates/mw-machine-ui", {"mw-machine", "mw-logistics", "mw-items", "mw-ui"}),
     "mw-combat": ("crates/mw-combat", {"serde", "serde_json"}),
@@ -102,7 +103,8 @@ PACKAGES = {
         "mw-world", "serde_json", "winit",
     }),
 }
-TEST_ONLY = {"mw-pathfind": {"mw-logistics"}, "mw-migrate": {"mw-world"}, "mw-machine": {"mw-industry"}, "mw-machine-ui": {"mw-power"}, "mw-stream": {"mw-worldgen"}, "mw-save": {"mw-worldgen"}}
+TEST_ONLY = {"mw-pathfind": {"mw-logistics"}, "mw-migrate": {"mw-world"}, "mw-machine": {"mw-industry"}, "mw-machine-ui": {"mw-power", "mw-sandbox"},
+             "mw-ui": {"mw-sandbox"}, "mw-uipaint": {"mw-sandbox"}, "mw-stream": {"mw-worldgen"}, "mw-save": {"mw-worldgen"}}
 CLIENT_RUNTIME = {"mw-graphics", "mw-desktop", "mw-stream", "mw-play", "mw-uipaint"}
 CLIENT_ONLY = CLIENT_RUNTIME | {"mw-scene"}
 

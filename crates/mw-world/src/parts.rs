@@ -1,5 +1,5 @@
-//! 多盒子模型方块（线缆、管道、机器）：每个盒子有自己的六面纹理，
-//! 可选地按六个方向的连接掩码挂上“臂”（线缆朝相邻的线缆或机器伸出的一截）。
+//! 多盒子模型方块。每个盒子有自己的六面纹理，
+//! 可按六个方向的连接掩码，朝接受连接的相邻方块伸出“臂”。
 //!
 //! 数据全部是普通整数，由资源包加载器填入；本模块只负责校验、旋转辅助、
 //! 连接判断，以及给碰撞、选中和网格取盒子。盒子坐标单位为 1/32 格。
@@ -32,7 +32,7 @@ pub struct Arms {
     pub boxes: [Vec<PartBox>; 6],
 }
 
-/// 多盒子形状。没有 `arms` 时是静态模型（机器）；有 `arms` 时按连接掩码加臂（线缆）。
+/// 多盒子形状。没有 `arms` 时是静态模型；有 `arms` 时按连接掩码加臂。
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct PartsShape {
     boxes: Vec<PartBox>,
@@ -87,7 +87,7 @@ impl PartsShape {
     }
 
     /// 绕竖直轴顺时针（从上往下看）转 `quarter_turns` 个 90°，北转向东。
-    /// 机器按朝北作一份模型，由此得到四个朝向的变体。
+    /// 按朝北作一份模型，由此得到四个朝向的变体。
     pub fn rotated_y(&self, quarter_turns: u8) -> PartsShape {
         let rot = |l: &[PartBox]| {
             l.iter()

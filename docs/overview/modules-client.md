@@ -49,7 +49,7 @@ flowchart TB
 
 - **做什么**：把出生点、流式加载、玩家、方块编辑、机器与管线、库网、存档串成**每帧一次**的调用，是所有“游戏逻辑”的汇合处。不含窗口、输入设备和 GPU。
 - **公开接口要点**：`VoxelGame::open(存档目录, …)`（有存档就接着玩，没有就新建）、`frame` / `frame_with`（输入 `FrameInput`，输出 `FrameOutput`：相机、网格增删、准星目标、掉落、`opened` 机器、库网终端、提示）、`save`；`Survival` 借用背包实现生存规则；`admin.rs` 放传送、出生点、种子、飞行许可。
-- **依赖**：`mw-world`、`mw-worldgen`、`mw-save`、`mw-fluidfield`、`mw-stream`、`mw-player`、`mw-scene`、`mw-machine`、`mw-logistics`、`mw-power`、`mw-vault`、`mw-vault-site`、`mw-content`、`mw-items`。**被依赖**：`mw-desktop`。
+- **依赖**　`mw-world`、`mw-worldgen`、`mw-save`、`mw-fluidfield`、`mw-stream`、`mw-player`、`mw-scene`、`mw-machine`、`mw-logistics`、`mw-power`、`mw-vault`、`mw-vault-site`、`mw-items` 等。`mw-play` 通过 `mw-mod-machine` 重新导出 `mw_content::default_items`，供 `mw-desktop` 使用。
 - **负责方**：本方。**完成度与缺口**：游戏玩法的主体。已有：方块放拆与掉落、机器与电力方块、管线、容器、流体与下落方块、库网、存档。在途：掉落物模块 `mw-drops`（Issue #561）、装配机与熔炉、工作台（#543–#546）。
 
 ## mw-uipaint、mw-chat、mw-map

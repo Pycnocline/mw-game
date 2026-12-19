@@ -15,8 +15,8 @@ fn pb(min: [u8; 3], max: [u8; 3], t: [u32; 6]) -> PartBox {
     }
 }
 
-/// 线缆：中心 4×4×4 的核，臂朝 +X 伸出 6 格，端面（+X）用纹理 90。
-fn cable_shape() -> PartsShape {
+/// 连接段：中心 4×4×4 的核，臂朝 +X 伸出 6 格，端面（+X）用纹理 90。
+fn link_shape() -> PartsShape {
     let core = pb([6, 6, 6], [10, 10, 10], [10; 6]);
     let arm = pb([10, 6, 6], [16, 10, 10], [90, 91, 92, 92, 92, 92]);
     let boxes: [Vec<PartBox>; 6] = Face::ALL.map(|f| rotate_arm(std::slice::from_ref(&arm), f));
@@ -26,25 +26,25 @@ fn cable_shape() -> PartsShape {
 fn registry() -> (Registry, BlockId, BlockId, BlockId) {
     let mut r = Registry::new();
     let stone = r.register(BlockDef::solid("base:stone", 1)).unwrap();
-    let cable = r
+    let link = r
         .register(BlockDef {
             solid: false,
             opaque: false,
-            shape: Shape::Parts(Arc::new(cable_shape())),
-            ..BlockDef::solid("base:cable", 2)
+            shape: Shape::Parts(Arc::new(link_shape())),
+            ..BlockDef::solid("base:link", 2)
         })
         .unwrap();
-    let machine = r
+    let post = r
         .register(BlockDef {
             opaque: false,
             link_groups: 1 << 3,
             shape: Shape::Parts(Arc::new(
                 PartsShape::new(vec![pb([1, 0, 1], [15, 14, 15], [20; 6])], None).unwrap(),
             )),
-            ..BlockDef::solid("base:machine", 3)
+            ..BlockDef::solid("base:post", 3)
         })
         .unwrap();
-    (r, stone, cable, machine)
+    (r, stone, link, post)
 }
 
 fn world(blocks: &[(BlockPos, BlockId)]) -> World {
@@ -111,12 +111,12 @@ fn arm_rotation_moves_box_and_end_cap_texture() {
 
 #[test]
 fn connections_follow_neighbours() {
-    let (r, stone, cable, machine) = registry();
+    let (r, stone, link, post) = registry();
     let c = BlockPos::new(5, 5, 5);
     let w = world(&[
-        (c, cable),
-        (c.offset([1, 0, 0]), cable),
-        (c.offset([0, 1, 0]), machine),
+        (c, link),
+        (c.offset([1, 0, 0]), link),
+        (c.offset([0, 1, 0]), post),
         (c.offset([0, 0, 1]), stone),
     ]);
     // Face::ALL 顺序：+X、-X、+Y、-Y、+Z、-Z。
@@ -124,7 +124,7 @@ fn connections_follow_neighbours() {
     assert_eq!(
         connection_mask(&w, &r, c.offset([0, 1, 0])),
         0,
-        "机器没有臂"
+        "立柱没有臂"
     );
     let boxes = parts_boxes(&w, &r, c);
     assert_eq!(boxes.len(), 3, "核加两条臂");
@@ -133,22 +133,22 @@ fn connections_follow_neighbours() {
 
 #[test]
 fn collision_and_occlusion_use_core_boxes() {
-    let (r, _, cable, machine) = registry();
-    assert!(r.is_partial(cable) && r.is_partial(machine));
-    assert_eq!(r.collision_boxes(machine).len(), 1);
-    assert!(!r.face_occludes(cable, Face::PosX));
-    assert!(!r.face_occludes(machine, Face::PosX), "机器没顶到格边");
+    let (r, _, link, post) = registry();
+    assert!(r.is_partial(link) && r.is_partial(post));
+    assert_eq!(r.collision_boxes(post).len(), 1);
+    assert!(!r.face_occludes(link, Face::PosX));
+    assert!(!r.face_occludes(post, Face::PosX), "立柱没顶到格边");
 }
 
 #[test]
 fn meshing_adds_arm_faces_and_uses_per_face_textures() {
-    let (r, _, cable, _) = registry();
+    let (r, _, link, _) = registry();
     let c = BlockPos::new(5, 5, 5);
-    let lone = FaceCullMesher.mesh(&world(&[(c, cable)]), &r, ChunkPos::new(0, 0, 0));
+    let lone = FaceCullMesher.mesh(&world(&[(c, link)]), &r, ChunkPos::new(0, 0, 0));
     assert_eq!(lone.opaque.vertices.len(), 6 * 4, "只有核的六个面");
     assert!(lone.opaque.vertices.iter().all(|v| v.texture == 10));
     let linked = FaceCullMesher.mesh(
-        &world(&[(c, cable), (c.offset([1, 0, 0]), cable)]),
+        &world(&[(c, link), (c.offset([1, 0, 0]), link)]),
         &r,
         ChunkPos::new(0, 0, 0),
     );
@@ -166,7 +166,7 @@ fn meshing_adds_arm_faces_and_uses_per_face_textures() {
         .count();
     assert_eq!(core_px, 0);
     let g = GreedyMesher.mesh(
-        &world(&[(c, cable), (c.offset([1, 0, 0]), cable)]),
+        &world(&[(c, link), (c.offset([1, 0, 0]), link)]),
         &r,
         ChunkPos::new(0, 0, 0),
     );
@@ -237,9 +237,9 @@ fn half_unit_panels_are_representable_and_mesh_at_exact_positions() {
     assert_eq!(panel.aabb.to_f32().1, [1.0 / 32.0, 1.0, 1.0]);
 }
 
-/// 机器的微光不让整台机器自发光：夜里它和周围一样暗；明亮的光源才算自发光。
+/// 微光不让整个模型自发光：夜里它和周围一样暗；明亮的光源才算自发光。
 #[test]
-fn a_machine_glow_does_not_make_the_model_self_lit() {
+fn a_dim_glow_does_not_make_the_model_self_lit() {
     let mut r = Registry::new();
     let mut parts = |name: &str, emission: u8| {
         r.register(BlockDef {
@@ -262,6 +262,6 @@ fn a_machine_glow_does_not_make_the_model_self_lit() {
             .iter()
             .all(|v| v.flags & FLAG_EMISSIVE != 0)
     };
-    assert!(!lit(dim), "发光值 4 的机器按世界光照着色");
+    assert!(!lit(dim), "发光值 4 的模型按世界光照着色");
     assert!(lit(lamp), "发光值 14 的光源自发光");
 }

@@ -12,6 +12,8 @@ pub mod federation;
 pub mod feed;
 pub mod job;
 pub mod media;
+mod ores;
+pub use ores::vault_ores;
 pub mod pattern;
 pub mod plan;
 pub mod pocket;
@@ -23,7 +25,11 @@ mod routing;
 pub mod terminal;
 pub mod tunnel;
 pub mod vault;
+pub mod vault_blocks;
+mod vault_table;
 pub mod wireless;
+
+pub use vault_blocks::{register_vault_blocks, vault_block_names};
 
 /// 资源种类编号。物品和流体各有一套编号，用 [`media::Medium`] 区分。
 pub type Key = u32;
@@ -31,3 +37,11 @@ pub type Key = u32;
 pub type DeviceId = u32;
 /// 方块格坐标。
 pub type Cell = [i32; 3];
+
+/// 在基础沙盒之后追加库网物品和配方，其加工原料来自工厂。全部内容装入后由宿主统一解析引用。
+pub fn append_items(catalog: &mut mw_items::Catalog) -> Result<(), mw_items::DataError> {
+    catalog.append(
+        include_str!("../data/vault_items.json"),
+        include_str!("../data/vault_recipes.json"),
+    )
+}

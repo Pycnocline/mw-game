@@ -4,6 +4,8 @@
 #![forbid(unsafe_code)]
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
+use mw_items::{Catalog, DataError, ItemRegistry, RecipeRegistry};
+
 pub mod catalog;
 mod content;
 mod data;
@@ -11,3 +13,22 @@ pub mod shard;
 
 pub use content::{Content, ContentError, TIER1_JSON};
 pub use shard::*;
+
+/// 给基础沙盒追加遗迹与外域的可采集物。此包不声明加工配方。
+pub fn append_region_items(catalog: &mut Catalog) -> Result<(), DataError> {
+    catalog.append(
+        include_str!("../data/region_items.json"),
+        r#"{"recipes":[]}"#,
+    )
+}
+
+/// 组装现有试玩世界的完整物品与配方表。桌面、工场与电网必须共用这份顺序。
+/// 基础沙盒可单独调用 `mw_sandbox::builtin`。
+pub fn default_items() -> Result<(ItemRegistry, RecipeRegistry), DataError> {
+    let mut catalog = Catalog::default();
+    mw_sandbox::append_items(&mut catalog)?;
+    append_region_items(&mut catalog)?;
+    mw_machine::append_items(&mut catalog)?;
+    mw_vault::append_items(&mut catalog)?;
+    catalog.build()
+}

@@ -1068,6 +1068,8 @@ dependencies = [
  "mw-items",
  "mw-machine",
  "mw-power",
+ "mw-sandbox",
+ "mw-vault",
  "mw-world",
  "serde",
  "serde_json",
@@ -1162,9 +1164,11 @@ name = "mw-machine"
 version = "0.2.0"
 dependencies = [
  "mw-core",
+ "mw-items",
  "mw-logistics",
  "mw-payload",
  "mw-power",
+ "mw-sandbox",
  "mw-save",
  "mw-world",
  "serde",
@@ -1351,6 +1355,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-sandbox"
+version = "0.2.0"
+dependencies = [
+ "mw-items",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-save"
 version = "0.2.0"
 dependencies = [
@@ -1409,6 +1421,7 @@ version = "0.2.0"
 dependencies = [
  "egui",
  "mw-items",
+ "mw-sandbox",
  "mw-ui",
  "png",
 ]
@@ -1416,6 +1429,11 @@ dependencies = [
 [[package]]
 name = "mw-vault"
 version = "0.2.0"
+dependencies = [
+ "mw-items",
+ "mw-world",
+ "mw-worldgen",
+]
 
 [[package]]
 name = "mw-vault-site"

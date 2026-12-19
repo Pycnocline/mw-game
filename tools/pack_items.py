@@ -1,4 +1,4 @@
-"""16x16 item icons keyed by the item keys of mw-items. Block items are small
+"""16x16 icons indexed by item keys from content packs. Block items are small
 isometric cubes composed from the block's own tiles; materials and tools are
 drawn from the ramps."""
 from pack_buckets import bucket_icons

@@ -2,7 +2,8 @@
 #[allow(dead_code)]
 mod common;
 use common::cfg;
-use mw_items::{builtin, ItemStack, PlayerInv};
+use mw_items::{ItemStack, PlayerInv};
+use mw_play::default_items;
 use mw_play::{DamageSource, Intensity, Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_world::BlockPos;
@@ -40,7 +41,7 @@ fn bar_falls_with_time_and_berries_refill_it() {
     settle(&mut g);
     assert!(!g.set_diet(Intensity::Standard, false), "调高要 force");
     assert!(g.set_diet(Intensity::Standard, true));
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let mut inv = PlayerInv::new();
     inv.sync(&items);
     let berry = items.id("berry").expect("有浆果");
@@ -72,7 +73,7 @@ fn bar_falls_with_time_and_berries_refill_it() {
 fn empty_bar_stops_regen_and_creative_never_hungers() {
     let mut g = VoxelGame::new(7, cfg()).unwrap();
     settle(&mut g);
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let mut inv = PlayerInv::new();
     inv.sync(&items);
     g.restore_hunger("strict 0");

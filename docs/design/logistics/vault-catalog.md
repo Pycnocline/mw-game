@@ -38,7 +38,7 @@
 
 ## 配方与工作站
 
-数据在 `crates/mw-items/data/vault_items.json` 和 `vault_recipes.json`，由 `python3 -B tools/gen_vault_data.py` 生成，生成器同时写出 `mw-world` 的方块表。压模放在压印机的模具槽里，不作为配方输入消耗，机器行为随制作层落地。线缆沿用 `storage-network.md`：2 根导电线加 1 张植物纤维得轻线，4 段轻线加 1 块基板得干线。
+运行 `python3 -B tools/gen_vault_data.py` 会在 `crates/mw-vault/data/` 生成 `vault_items.json` 和 `vault_recipes.json`，同时写出方块表 `crates/mw-vault/src/vault_table.rs`。压模放在压印机的模具槽里，不作为配方输入消耗，机器行为随制作层落地。线缆沿用 `storage-network.md` 的配方。2 根导电线加 1 张植物纤维得轻线，4 段轻线加 1 块基板得干线。
 
 ## 命名约定
 

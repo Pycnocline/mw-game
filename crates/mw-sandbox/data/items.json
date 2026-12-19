@@ -1,0 +1,641 @@
+{
+ "items": [
+  {
+   "key": "log",
+   "name": "原木",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8017200
+  },
+  {
+   "key": "plank",
+   "name": "木板",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13081178
+  },
+  {
+   "key": "stick",
+   "name": "木棒",
+   "category": "material",
+   "max_stack": 64,
+   "color": 11108432
+  },
+  {
+   "key": "stone",
+   "name": "岩石",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9080726
+  },
+  {
+   "key": "cobble",
+   "name": "碎石",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7304315
+  },
+  {
+   "key": "sand",
+   "name": "细沙",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14272911
+  },
+  {
+   "key": "coal",
+   "name": "煤块",
+   "category": "material",
+   "max_stack": 64,
+   "color": 2829104
+  },
+  {
+   "key": "copper_ore",
+   "name": "铜矿",
+   "category": "material",
+   "max_stack": 64,
+   "color": 13203786
+  },
+  {
+   "key": "iron_ore",
+   "name": "铁矿",
+   "category": "material",
+   "max_stack": 64,
+   "color": 11772048
+  },
+  {
+   "key": "copper_ingot",
+   "name": "铜锭",
+   "category": "material",
+   "max_stack": 64,
+   "color": 14850658
+  },
+  {
+   "key": "iron_ingot",
+   "name": "铁锭",
+   "category": "material",
+   "max_stack": 64,
+   "color": 13817564
+  },
+  {
+   "key": "gear",
+   "name": "齿轮",
+   "category": "material",
+   "max_stack": 64,
+   "color": 12567756
+  },
+  {
+   "key": "glass",
+   "name": "玻璃",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12577008
+  },
+  {
+   "key": "furnace",
+   "name": "熔炉",
+   "category": "device",
+   "max_stack": 64,
+   "color": 5593698
+  },
+  {
+   "key": "workbench",
+   "name": "工作台",
+   "category": "device",
+   "max_stack": 64,
+   "color": 10185530
+  },
+  {
+   "key": "chest",
+   "name": "储物箱",
+   "category": "device",
+   "max_stack": 64,
+   "color": 11764036
+  },
+  {
+   "key": "wooden_pick",
+   "name": "木镐",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 11831894
+  },
+  {
+   "key": "copper_pick",
+   "name": "铜镐",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 14850658
+  },
+  {
+   "key": "iron_pick",
+   "name": "铁镐",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 13817564
+  },
+  {
+   "key": "torch",
+   "name": "火把",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15905857
+  },
+  {
+   "key": "fiber",
+   "name": "植物纤维",
+   "category": "material",
+   "max_stack": 64,
+   "color": 8102463
+  },
+  {
+   "key": "strap",
+   "name": "扩容背带",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 9202238,
+   "expand": {
+    "kind": "strap",
+    "slots": 9
+   }
+  },
+  {
+   "key": "pouch",
+   "name": "布袋",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 13218428,
+   "expand": {
+    "kind": "pack",
+    "slots": 9
+   }
+  },
+  {
+   "key": "leather_pack",
+   "name": "皮背包",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 10119999,
+   "expand": {
+    "kind": "pack",
+    "slots": 18
+   }
+  },
+  {
+   "key": "frame_pack",
+   "name": "加固背包",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 6187896,
+   "expand": {
+    "kind": "pack",
+    "slots": 36
+   }
+  },
+  {
+   "key": "grass",
+   "name": "草块",
+   "category": "block",
+   "max_stack": 64,
+   "color": 6268997
+  },
+  {
+   "key": "charcoal",
+   "name": "木炭",
+   "category": "material",
+   "max_stack": 64,
+   "color": 3355443
+  },
+  {
+   "key": "dirt",
+   "name": "泥土",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9136970
+  },
+  {
+   "key": "leaves",
+   "name": "树叶",
+   "category": "block",
+   "max_stack": 64,
+   "color": 5151292
+  },
+  {
+   "key": "gravel",
+   "name": "砾石",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9341832
+  },
+  {
+   "key": "snow",
+   "name": "雪块",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15266036
+  },
+  {
+   "key": "red_sand",
+   "name": "红砂",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12871228
+  },
+  {
+   "key": "tin_ore",
+   "name": "锡矿",
+   "category": "material",
+   "max_stack": 64,
+   "color": 12174025
+  },
+  {
+   "key": "zinc_ore",
+   "name": "锌矿",
+   "category": "material",
+   "max_stack": 64,
+   "color": 10466496
+  },
+  {
+   "key": "nickel_ore",
+   "name": "镍矿",
+   "category": "material",
+   "max_stack": 64,
+   "color": 12104346
+  },
+  {
+   "key": "sulfur",
+   "name": "硫磺",
+   "category": "material",
+   "max_stack": 64,
+   "color": 14930506
+  },
+  {
+   "key": "quartz",
+   "name": "石英",
+   "category": "material",
+   "max_stack": 64,
+   "color": 15722716
+  },
+  {
+   "key": "bucket",
+   "name": "桶",
+   "category": "tool",
+   "max_stack": 16,
+   "color": 10134702
+  },
+  {
+   "key": "bucket_water",
+   "name": "水桶",
+   "category": "tool",
+   "max_stack": 16,
+   "color": 3112920
+  },
+  {
+   "key": "bucket_lava",
+   "name": "熔岩桶",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 15690264
+  },
+  {
+   "key": "berry",
+   "name": "浆果",
+   "category": "other",
+   "max_stack": 64,
+   "color": 11936846,
+   "food": {
+    "satiety": 3,
+    "groups": [
+     "produce"
+    ]
+   }
+  },
+  {
+   "key": "roast_meat",
+   "name": "烤肉",
+   "category": "other",
+   "max_stack": 64,
+   "color": 10508835,
+   "food": {
+    "satiety": 6,
+    "groups": [
+     "meat_egg"
+    ]
+   }
+  },
+  {
+   "key": "ore_sulfur",
+   "name": "硫矿石",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13154352
+  },
+  {
+   "key": "specialty_red_crystal",
+   "name": "红晶",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12597304
+  },
+  {
+   "key": "specialty_resin_vine",
+   "name": "树脂藤",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9071152
+  },
+  {
+   "key": "specialty_frost_moss",
+   "name": "霜苔",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8370376
+  },
+  {
+   "key": "bloom_gold",
+   "name": "金花",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14727216
+  },
+  {
+   "key": "bloom_blue",
+   "name": "蓝花",
+   "category": "block",
+   "max_stack": 64,
+   "color": 4749528
+  },
+  {
+   "key": "bloom_white",
+   "name": "白花",
+   "category": "block",
+   "max_stack": 64,
+   "color": 15263968
+  },
+  {
+   "key": "bloom_violet",
+   "name": "紫花",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9459912
+  },
+  {
+   "key": "shroom_brown",
+   "name": "褐蘑菇",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9068608
+  },
+  {
+   "key": "shroom_red",
+   "name": "红蘑菇",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13121584
+  },
+  {
+   "key": "shroom_pale",
+   "name": "白蘑菇",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14209216
+  },
+  {
+   "key": "needle_shrub",
+   "name": "针叶灌木",
+   "category": "block",
+   "max_stack": 64,
+   "color": 3959368
+  },
+  {
+   "key": "pine_sprout",
+   "name": "松苗",
+   "category": "block",
+   "max_stack": 64,
+   "color": 3103290
+  },
+  {
+   "key": "ice_bloom",
+   "name": "冰花",
+   "category": "block",
+   "max_stack": 64,
+   "color": 11065584
+  },
+  {
+   "key": "bog_flower",
+   "name": "沼泽花",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8030784
+  },
+  {
+   "key": "glow_fern",
+   "name": "荧光蕨",
+   "category": "block",
+   "max_stack": 64,
+   "color": 5822608
+  },
+  {
+   "key": "spore_bulb",
+   "name": "孢子球",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12089544
+  },
+  {
+   "key": "dry_bush",
+   "name": "枯灌木",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9075272
+  },
+  {
+   "key": "thorn_shrub",
+   "name": "荆棘丛",
+   "category": "block",
+   "max_stack": 64,
+   "color": 6969904
+  },
+  {
+   "key": "cactus_flower",
+   "name": "仙人掌花",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14708890
+  },
+  {
+   "key": "cactus",
+   "name": "仙人掌",
+   "category": "block",
+   "max_stack": 64,
+   "color": 4885050
+  },
+  {
+   "key": "clay",
+   "name": "黏土",
+   "category": "block",
+   "max_stack": 64,
+   "color": 10133680
+  },
+  {
+   "key": "deep_stone",
+   "name": "深层岩",
+   "category": "block",
+   "max_stack": 64,
+   "color": 4868690
+  },
+  {
+   "key": "ice",
+   "name": "冰",
+   "category": "block",
+   "max_stack": 64,
+   "color": 11063536
+  },
+  {
+   "key": "limestone",
+   "name": "石灰岩",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13156520
+  },
+  {
+   "key": "sandstone",
+   "name": "砂岩",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13678712
+  },
+  {
+   "key": "permafrost",
+   "name": "冻土",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8024168
+  },
+  {
+   "key": "silt",
+   "name": "淤泥",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8022608
+  },
+  {
+   "key": "moss_stone",
+   "name": "苔石",
+   "category": "block",
+   "max_stack": 64,
+   "color": 6979672
+  },
+  {
+   "key": "biome_surface_highland",
+   "name": "高地地表",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8034896
+  },
+  {
+   "key": "biome_surface_riverbank",
+   "name": "河岸地表",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9083488
+  },
+  {
+   "key": "biome_surface_wetland",
+   "name": "湿地地表",
+   "category": "block",
+   "max_stack": 64,
+   "color": 5929544
+  },
+  {
+   "key": "biome_surface_gravel_flat",
+   "name": "砾滩地表",
+   "category": "block",
+   "max_stack": 64,
+   "color": 10131088
+  },
+  {
+   "key": "biome_surface_snow_ridge",
+   "name": "雪岭地表",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14739696
+  },
+  {
+   "key": "biome_surface_dry_steppe",
+   "name": "干草原地表",
+   "category": "block",
+   "max_stack": 64,
+   "color": 11575392
+  },
+  {
+   "key": "biome_surface_boreal",
+   "name": "北方地表",
+   "category": "block",
+   "max_stack": 64,
+   "color": 4880984
+  },
+  {
+   "key": "topsoil_loam",
+   "name": "沃壤",
+   "category": "block",
+   "max_stack": 64,
+   "color": 6965808
+  },
+  {
+   "key": "log_birch",
+   "name": "桦木原木",
+   "category": "block",
+   "max_stack": 64,
+   "color": 14209216
+  },
+  {
+   "key": "leaves_birch",
+   "name": "桦树叶",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8038472
+  },
+  {
+   "key": "log_pine",
+   "name": "松木原木",
+   "category": "block",
+   "max_stack": 64,
+   "color": 6965808
+  },
+  {
+   "key": "leaves_pine",
+   "name": "松针叶",
+   "category": "block",
+   "max_stack": 64,
+   "color": 3103290
+  },
+  {
+   "key": "log_steam",
+   "name": "蒸汽木原木",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8020040
+  },
+  {
+   "key": "leaves_steam",
+   "name": "蒸汽木叶",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9083480
+  },
+  {
+   "key": "volcanic_glass",
+   "name": "火山玻璃",
+   "category": "block",
+   "max_stack": 64,
+   "color": 3156024
+  },
+  {
+   "key": "cooled_basalt",
+   "name": "冷却玄武岩",
+   "category": "block",
+   "max_stack": 64,
+   "color": 3816000
+  }
+ ]
+}

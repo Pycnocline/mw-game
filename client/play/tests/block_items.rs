@@ -1,6 +1,6 @@
 //! 每个能挖掉的实心方块拆了都要有对应物品，否则生存模式挖了没有掉落。
 
-use mw_items::builtin;
+use mw_play::default_items;
 use mw_play::VoxelGame;
 use mw_stream::StreamConfig;
 use mw_world::{BlockId, BlockRegistry};
@@ -10,7 +10,7 @@ const OWNED_ELSEWHERE: [&str; 3] = ["base:panel", "gas_vent", "base:spring"];
 
 #[test]
 fn every_breakable_block_drops_an_item() {
-    let (_items, _) = builtin().unwrap();
+    let (_items, _) = default_items().unwrap();
     let game = VoxelGame::open(
         None,
         2026,

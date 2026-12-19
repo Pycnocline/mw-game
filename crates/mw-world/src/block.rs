@@ -33,7 +33,7 @@ pub struct BlockDef {
     pub liquid: bool,
     /// 徒手挖掘所需的游戏毫秒数，0 为瞬间破坏，[`UNBREAKABLE`] 为不可破坏。
     pub break_ms: u32,
-    /// 可被玩家使用（右键交互），如机器、容器。
+    /// 可被玩家使用（右键交互），如容器。
     pub usable: bool,
     /// 半透明（水、玻璃）：单独成组绘制，同种相邻面不生成。
     pub translucent: bool,
@@ -43,7 +43,7 @@ pub struct BlockDef {
     pub emission: u8,
     /// 自身光的颜色，各通道 0..=255，默认白色。只影响显示的色调，不影响亮度与传播。
     pub emission_color: [u8; 3],
-    /// 本方块接受哪些连接组的线缆连入（按位，第 g 位对应组 g）。
+    /// 本方块接受哪些连接组的臂（按位，第 g 位对应组 g）。
     pub link_groups: u32,
     /// 几何形状。整格方块为 [`Shape::Full`]。
     pub shape: Shape,

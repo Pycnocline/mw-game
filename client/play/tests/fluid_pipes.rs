@@ -1,9 +1,8 @@
 //! 世界里的流体管把两个储罐连起来，液体随工厂时钟流动，重建时不丢。
 
+use mw_machine::register_machine_blocks;
 use mw_play::{Conduits, Containers, Industry};
-use mw_world::{
-    register_machine_blocks, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR,
-};
+use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
 
 const WATER: u32 = 1;
 

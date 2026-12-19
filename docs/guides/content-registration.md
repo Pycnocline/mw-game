@@ -1,0 +1,53 @@
+# 数据装配指南
+
+[决策 0007](../decisions/0007-platform-and-dlc.md)把内容选择交给宿主。宿主可以只用空目录，也可以装配基础沙盒或当前的完整试玩。选定一套内容后，背包、配方查询、工场和电网应使用同一张表或同一装配顺序。
+
+## 三个入口
+
+| 用途 | 创建物品与配方表 | 物品 | 配方 |
+| --- | --- | ---: | ---: |
+| 空内核 | `mw_items::Catalog::default().build()?` | 0 | 0 |
+| 基础沙盒 | `mw_sandbox::builtin()?` | 87 | 23 |
+| 现有试玩 | `mw_content::default_items()?`，桌面可用 `mw_play::default_items()?` | 354 | 261 |
+
+`mw-items` 只提供类型、校验、背包和合成能力，没有内容表。`mw-world` 的新注册表保留编号 0 的空气。`mw-worldgen` 的常规地形调色板不安装外部稀有矿种。当前桌面仍选择完整试玩，客户端的玩法开关和界面拆分由 #954 另行跟进。
+
+## 自选物品与配方
+
+例如，在基础沙盒上只接入工厂。
+
+```rust
+let mut catalog = mw_items::Catalog::default();
+mw_sandbox::append_items(&mut catalog)?;
+mw_machine::append_items(&mut catalog)?;
+let (items, recipes) = catalog.build()?;
+```
+
+完整试玩按以下顺序装配。每个入口都接受 `&mut mw_items::Catalog`，返回 `Result<(), mw_items::DataError>`。
+
+| 顺序 | 调用 | 数据位置 | 增加物品 / 配方 |
+| --- | --- | --- | ---: |
+| 1 | `mw_sandbox::append_items` | [基础沙盒](../../crates/mw-sandbox/data/) | 87 / 23 |
+| 2 | `mw_content::append_region_items` | [遗迹与外域](../../crates/mw-content/data/region_items.json) | 41 / 0 |
+| 3 | `mw_machine::append_items` | [工厂](../../crates/mw-machine/data/) | 66 / 77 |
+| 4 | `mw_vault::append_items` | [库网](../../crates/mw-vault/data/) | 160 / 161 |
+
+区域物品与工厂可以分别装入。库网配方用到工厂的材料和设备。空桶是沙盒用具，旧配方需要铁板，因此保留在工厂包中。只装沙盒时可以使用空桶，工作台没有该配方。
+
+[`Catalog::append`](../../crates/mw-items/src/catalog.rs) 接受两份 JSON 文本，顶层分别为 `{"items":[...]}` 和 `{"recipes":[...]}`，允许空列表。重复键、格式错误或无效分段会拒绝整次追加。`build` 最后统一分配编号，校验堆叠上限与配方引用，构造正向及反向索引。若缺少某个包所需的物品，装配失败。不要将不完整的表交给存档读取器，也不要按另一套组合的数字编号读取背包。
+
+新包默认追加到表尾。迁移历史数据时，旧表可能交错排列。可在文件顶层给出 `"insert_before":[{"through":"circuit","before":"glass"}]`。这会将新表开头至 `circuit` 的连续行插在已有 `glass` 前，下一段从上段之后开始，最后未指定的行仍追加到末尾。物品和配方各自分段。独立单表读取器拒绝这种声明，以免忽略顺序约束。
+
+## 方块与世界生成
+
+1. 先调用 `mw_worldgen::Palette::register(&mut registry)`，保留原地形编号。
+2. 基础沙盒调用 `mw_sandbox::blocks::register_basic_blocks(&mut registry)`，含建材、五个火把朝向、工作台、熔炉和普通箱子，共 11 个编号。完整试玩在此步改用 `mw_machine::register_machine_blocks(&mut registry)`，这个入口已把基础建材和家具穿插在历史位置。两个入口只能选一个。
+3. 启用库网时调用 `mw_vault::register_vault_blocks(&mut registry)`。桌面在此之后登记窑炉部件并应用资源包模型。`Registry::texture_slots` 提供批量分配器，按六面布局分配逻辑纹理，溢出时返回错误。
+4. 保留桌面世界的矿种顺序，使用 `palette.with_rare_ores(mw_vault::vault_ores(&registry)?)`。矿种索引参与选址。无窗口扩展预设沿用自己的区块生成版本与登记顺序，见[生成器装配](../../crates/mw-mod-worldext/src/generators.rs)。
+
+## 回归依据
+
+- [旧物品与配方](../../crates/mw-content/tests/legacy_catalog.rs)按提交 `3653bfa` 的四张表直接拼接，逐项核对编号、字段、材料反查与存档重读。
+- [方块表](../../crates/mw-mod-worldext/tests/legacy_blocks.rs)逐行核对同一提交中的 142 个非地形方块，包括六面纹理、碰撞、遮挡、支撑、交互、发光与破坏时间。
+- [跨区块矿团](../../crates/mw-mod-worldext/tests/legacy_ores.rs)以种子 `-173` 逐格核对四个完整区块，包含负坐标、普通和充能两种矿团。
+- 这些基线用于核对变更前的表序。修改内容时应单独说明兼容策略与新预期，避免以当前实现覆盖旧基线。

@@ -2,7 +2,7 @@ use std::ops::Range;
 
 use crate::item::{ItemId, ItemRegistry, ItemStack};
 
-/// 固定格数的物品容器。背包、箱子、机器槽位都用它。
+/// 固定格数的物品容器。背包、箱子等都用它。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Inventory {
     slots: Vec<Option<ItemStack>>,

@@ -1,5 +1,6 @@
 use glam::Vec2;
-use mw_items::{builtin, ItemStack, PlayerInv};
+use mw_items::{ItemStack, PlayerInv};
+use mw_play::default_items;
 use mw_play::{Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
@@ -44,7 +45,7 @@ fn settle(game: &mut VoxelGame, s: &mut Survival) {
 
 #[test]
 fn digging_fills_the_backpack_and_placing_uses_it_up() {
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let mut game = VoxelGame::open(None, 2026, cfg()).unwrap();
     let mut inv = PlayerInv::new();
     inv.sync(&items);
@@ -61,7 +62,7 @@ fn digging_fills_the_backpack_and_placing_uses_it_up() {
 
 #[test]
 fn placing_consumes_the_held_item_only_in_survival() {
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let game = VoxelGame::open(None, 2026, cfg()).unwrap();
     let dirt = items.id("dirt").unwrap();
     let block = game.bindings().block_of(dirt).expect("泥土能放置");
@@ -87,7 +88,7 @@ fn placing_consumes_the_held_item_only_in_survival() {
 
 #[test]
 fn creative_digs_for_nothing_and_places_for_free() {
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let mut game = VoxelGame::open(None, 2026, cfg()).unwrap();
     let mut inv = game.bindings().creative_kit(&items, game.registry());
     assert_eq!(total(&inv), 0, "创造背包一开始是空的");
@@ -112,7 +113,7 @@ fn creative_digs_for_nothing_and_places_for_free() {
 
 #[test]
 fn the_offhand_places_when_the_main_hand_has_nothing_to_place() {
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let game = VoxelGame::open(None, 2026, cfg()).unwrap();
     let dirt = items.id("dirt").unwrap();
     let mut inv = PlayerInv::new();
@@ -136,7 +137,7 @@ fn the_offhand_places_when_the_main_hand_has_nothing_to_place() {
 
 #[test]
 fn creative_breaks_instantly_without_drops_and_a_sword_does_not_break() {
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let mut game = VoxelGame::open(None, 2026, cfg()).unwrap();
     let mut inv = PlayerInv::new();
     inv.sync(&items);
@@ -173,7 +174,7 @@ fn creative_breaks_instantly_without_drops_and_a_sword_does_not_break() {
 
 #[test]
 fn stone_drops_cobble_while_keeping_stone_item_identity() {
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let game = VoxelGame::open(None, 2026, cfg()).unwrap();
     let stone_block = mw_world::BlockRegistry::lookup(game.registry(), "base:stone").unwrap();
     let stone_item = items.id("stone").unwrap();
@@ -202,7 +203,7 @@ fn stone_drops_cobble_while_keeping_stone_item_identity() {
 
 #[test]
 fn main_hand_right_click_items_block_offhand_placement() {
-    let (items, _) = builtin().unwrap();
+    let (items, _) = default_items().unwrap();
     let game = VoxelGame::open(None, 2026, cfg()).unwrap();
     let dirt = items.id("dirt").unwrap();
     let mut inv = PlayerInv::new();

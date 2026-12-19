@@ -1,4 +1,7 @@
-use mw_world::{register_machine_blocks, BlockRegistry, Registry};
+//! 每个等级的连接件独占一个方块编号。
+
+use mw_machine::register_machine_blocks;
+use mw_world::{BlockRegistry, Registry};
 
 #[test]
 fn every_tier_of_every_conduit_is_its_own_block() {

@@ -68,6 +68,8 @@ pub use look_extra::{LookLine, LookProvider, LookTarget};
 pub use look_info::LookInfo;
 pub use models::conduit_group;
 pub use mw_diet::Intensity;
+/// 与当前工场和存档使用相同编号的桌面物品及配方表。
+pub use mw_mod_machine::default_items;
 pub use mw_vitals::DamageSource;
 pub use pick::Pick;
 pub use pipes::Pipes;

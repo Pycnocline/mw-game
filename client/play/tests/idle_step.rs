@@ -16,7 +16,7 @@ fn a_settled_standing_world_costs_almost_nothing_per_step() {
         ..StreamConfig::default()
     };
     let mut g = VoxelGame::new(7, cfg).unwrap();
-    let (items, _) = mw_items::builtin().unwrap();
+    let (items, _) = mw_play::default_items().unwrap();
     let mut inv = PlayerInv::new();
     inv.sync(&items);
     let mut step = |g: &mut VoxelGame| {

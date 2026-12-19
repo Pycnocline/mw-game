@@ -1,3 +1,5 @@
+mod fixtures;
+
 use mw_logistics::belt::{Line, Segment};
 use mw_logistics::conduit::ConduitBlocks;
 use mw_logistics::labeler::Labeler;
@@ -5,7 +7,7 @@ use mw_logistics::route::{Arbiter, Router, ShortestPath};
 use mw_logistics::store::{Chest, ItemStore};
 use mw_logistics::tag::{PriorityArbiter, TagMap, TagRules, TagTable, TaggedTopology};
 use mw_logistics::Stack;
-use mw_world::{register_machine_blocks, BlockAccess, BlockId, BlockPos, BlockRegistry, Registry};
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Registry};
 use std::collections::HashMap;
 
 struct Grid(HashMap<BlockPos, BlockId>);
@@ -21,8 +23,7 @@ struct Fixture {
 }
 
 fn fixture() -> Fixture {
-    let mut reg = Registry::new();
-    register_machine_blocks(&mut reg).unwrap();
+    let reg = fixtures::registry();
     let blocks = ConduitBlocks::from_registry(&reg);
     Fixture { reg, blocks }
 }

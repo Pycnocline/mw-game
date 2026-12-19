@@ -52,9 +52,8 @@ fn old_saves_without_a_profile_record_read_as_stable() {
     let meta = d.join("world.txt");
     let text = std::fs::read_to_string(&meta).unwrap();
     let stripped: String = text
-        .lines()
+        .split_inclusive('\n')
         .filter(|l| !l.starts_with("record profile "))
-        .map(|l| format!("{l}\n"))
         .collect();
     assert_ne!(text, stripped, "新档应写入 profile 记录");
     std::fs::write(&meta, stripped).unwrap();

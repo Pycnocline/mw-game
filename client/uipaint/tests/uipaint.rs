@@ -1,5 +1,6 @@
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, RawInput};
-use mw_items::{builtin, PlayerInv};
+use mw_items::PlayerInv;
+use mw_sandbox::builtin;
 use mw_ui::{Button, Data, DrawList, Settings, Ui, UiEvent};
 use mw_uipaint::{paint, FlatIcons, Translator};
 
@@ -162,7 +163,7 @@ mod pack {
     use std::path::PathBuf;
 
     use egui::{Context, LayerId, Pos2, Rect, Shape, Vec2};
-    use mw_items::builtin;
+    use mw_sandbox::builtin;
     use mw_uipaint::{IconSource, PackIcons};
 
     fn default_pack() -> PathBuf {

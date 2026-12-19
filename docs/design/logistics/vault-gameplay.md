@@ -55,7 +55,7 @@
 
 | 玩法 | 模块 |
 | --- | --- |
-| 内容、配方、贴图 | `crates/mw-items/data/vault_*.json`、`mw-world::vault_blocks`、`tools/pack_vault*.py` |
+| 内容、配方、贴图 | `crates/mw-vault/data/vault_*.json`、`mw_vault::register_vault_blocks`、`mw_vault::vault_ores`、`tools/pack_vault*.py` |
 | 存储盘、优先级、外部容器 | `media`、`vault` |
 | 隔离口 | `federation` |
 | 通道与控制器 | `channels`、`routing` |

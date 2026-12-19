@@ -16,7 +16,7 @@ fn flying_over_new_ground_keeps_every_step_short() {
         ..StreamConfig::default()
     };
     let mut g = VoxelGame::new(7, cfg).unwrap();
-    let (items, _) = mw_items::builtin().unwrap();
+    let (items, _) = mw_play::default_items().unwrap();
     let mut inv = PlayerInv::new();
     inv.sync(&items);
     let mut worst = (Duration::ZERO, "", Duration::ZERO);

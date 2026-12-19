@@ -15,7 +15,7 @@ sequenceDiagram
   D->>D: voxel_app::run 打开窗口，加载材质包，显示标题菜单
   U->>D: 新建世界 / 继续游戏
   D->>P: VoxelGame::open(存档目录, 种子, 配置)
-  P->>P: 建方块注册表（地形方块、机器方块、库网方块、资源包模型）
+  P->>P: 登记地形、基础与工厂方块、库网和窑体，再应用资源包模型
   P->>S: saving::open 有 world.txt 就读元数据，否则新建
   S-->>P: 种子、出生点、玩家位置、保底记录
   P->>G: 无存档时 new_world 搜索出生点
@@ -26,7 +26,8 @@ sequenceDiagram
 
 要点：
 - 一个世界一个存档目录（用户数据目录的 `worlds/`）；`MW_SAVE_DIR`、`MW_NO_SAVE`、`MW_SEED`、`MW_PACK` 环境变量可覆盖。
-- 方块注册表在这一步建好：地形方块来自 `mw-worldgen::Palette`，机器与库网方块由 `mw-world` 内置登记，资源包里的三维模型把同名方块换成多盒子形状。
+- `registry_setup::build` 先调用 `mw_worldgen::Palette::register` 登记地形。`mw_machine::register_machine_blocks` 按旧顺序穿插登记沙盒建材、连接件、家具和设备。`mw_vault::register_vault_blocks` 和窑体登记完成后，资源包模型更新同名方块的形状。`mw_vault::vault_ores` 按名称查找两种矿石编号，交给 `Palette::with_rare_ores`。
+- 桌面界面通过 `mw_play::default_items` 使用与工场、电网相同的[物品与配方装配顺序](content-and-packs.md)。
 - 存档里缺失的方块名按空气读并打印警告，不会崩溃。
 
 ## 2. 区块流式加载

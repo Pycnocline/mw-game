@@ -1,7 +1,6 @@
 //! 快捷栏里可放置的方块。名称对应资源包，缺失的名称在建局时报错。
 
 use mw_world::{BlockId, BlockRegistry};
-pub use mw_worldgen::rare_ore::vault_ores;
 
 /// 快捷栏九格，按名称登记。
 pub const HOTBAR_NAMES: [&str; 9] = [

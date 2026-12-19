@@ -1,3 +1,5 @@
+//! 配方与按物品反查的索引。
+
 use std::collections::HashMap;
 
 use crate::item::{DataError, ItemId, ItemRegistry, ItemStack};
@@ -69,11 +71,13 @@ impl RecipeRegistry {
         Ok(reg)
     }
 
+    /// 登记一条配方。重复标识不会改写已有配方和索引。
     pub fn add(&mut self, recipe: Recipe) -> Result<(), DataError> {
         let index = self.recipes.len();
-        if self.by_id.insert(recipe.id.clone(), index).is_some() {
+        if self.by_id.contains_key(&recipe.id) {
             return Err(DataError(format!("配方标识重复：{}", recipe.id)));
         }
+        self.by_id.insert(recipe.id.clone(), index);
         self.made.entry(recipe.output.item).or_default().push(index);
         for s in recipe.ingredients() {
             self.used.entry(s.item).or_default().push(index);

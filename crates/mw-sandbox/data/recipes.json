@@ -1,0 +1,352 @@
+{
+ "recipes": [
+  {
+   "id": "plank_from_log",
+   "station": "hand",
+   "shapeless": [
+    "log"
+   ],
+   "output": {
+    "item": "plank",
+    "count": 4
+   }
+  },
+  {
+   "id": "plank_from_birch",
+   "station": "hand",
+   "shapeless": [
+    "log_birch"
+   ],
+   "output": {
+    "item": "plank",
+    "count": 4
+   }
+  },
+  {
+   "id": "plank_from_pine",
+   "station": "hand",
+   "shapeless": [
+    "log_pine"
+   ],
+   "output": {
+    "item": "plank",
+    "count": 4
+   }
+  },
+  {
+   "id": "plank_from_steam",
+   "station": "hand",
+   "shapeless": [
+    "log_steam"
+   ],
+   "output": {
+    "item": "plank",
+    "count": 4
+   }
+  },
+  {
+   "id": "stick_from_plank",
+   "station": "hand",
+   "shape": [
+    "P",
+    "P"
+   ],
+   "key": {
+    "P": "plank"
+   },
+   "output": {
+    "item": "stick",
+    "count": 4
+   }
+  },
+  {
+   "id": "workbench",
+   "station": "hand",
+   "shape": [
+    "PP",
+    "PP"
+   ],
+   "key": {
+    "P": "plank"
+   },
+   "output": {
+    "item": "workbench",
+    "count": 1
+   }
+  },
+  {
+   "id": "torch",
+   "station": "hand",
+   "shape": [
+    "C",
+    "S"
+   ],
+   "key": {
+    "C": "coal",
+    "S": "stick"
+   },
+   "output": {
+    "item": "torch",
+    "count": 4
+   }
+  },
+  {
+   "id": "wooden_pick",
+   "station": "workbench",
+   "shape": [
+    "PPP",
+    " S ",
+    " S "
+   ],
+   "key": {
+    "P": "plank",
+    "S": "stick"
+   },
+   "output": {
+    "item": "wooden_pick",
+    "count": 1
+   }
+  },
+  {
+   "id": "copper_pick",
+   "station": "workbench",
+   "shape": [
+    "III",
+    " S ",
+    " S "
+   ],
+   "key": {
+    "I": "copper_ingot",
+    "S": "stick"
+   },
+   "output": {
+    "item": "copper_pick",
+    "count": 1
+   }
+  },
+  {
+   "id": "iron_pick",
+   "station": "workbench",
+   "shape": [
+    "III",
+    " S ",
+    " S "
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "S": "stick"
+   },
+   "output": {
+    "item": "iron_pick",
+    "count": 1
+   }
+  },
+  {
+   "id": "furnace",
+   "station": "workbench",
+   "shape": [
+    "CCC",
+    "C C",
+    "CCC"
+   ],
+   "key": {
+    "C": "cobble"
+   },
+   "output": {
+    "item": "furnace",
+    "count": 1
+   }
+  },
+  {
+   "id": "chest",
+   "station": "workbench",
+   "shape": [
+    "PPP",
+    "P P",
+    "PPP"
+   ],
+   "key": {
+    "P": "plank"
+   },
+   "output": {
+    "item": "chest",
+    "count": 1
+   }
+  },
+  {
+   "id": "gear",
+   "station": "workbench",
+   "shape": [
+    " I ",
+    "I I",
+    " I "
+   ],
+   "key": {
+    "I": "iron_ingot"
+   },
+   "output": {
+    "item": "gear",
+    "count": 1
+   }
+  },
+  {
+   "id": "smelt_copper",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "copper_ore",
+     "count": 1
+    }
+   ],
+   "time_ms": 3000,
+   "energy": 0,
+   "output": {
+    "item": "copper_ingot",
+    "count": 1
+   }
+  },
+  {
+   "id": "smelt_iron",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "iron_ore",
+     "count": 1
+    }
+   ],
+   "time_ms": 4000,
+   "energy": 0,
+   "output": {
+    "item": "iron_ingot",
+    "count": 1
+   }
+  },
+  {
+   "id": "smelt_glass",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "sand",
+     "count": 1
+    }
+   ],
+   "time_ms": 3000,
+   "energy": 0,
+   "output": {
+    "item": "glass",
+    "count": 1
+   }
+  },
+  {
+   "id": "smelt_stone",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "cobble",
+     "count": 1
+    }
+   ],
+   "time_ms": 3000,
+   "energy": 0,
+   "output": {
+    "item": "stone",
+    "count": 1
+   }
+  },
+  {
+   "id": "pouch",
+   "station": "workbench",
+   "shape": [
+    "FFF",
+    "F F",
+    "FFF"
+   ],
+   "key": {
+    "F": "fiber"
+   },
+   "output": {
+    "item": "pouch",
+    "count": 1
+   }
+  },
+  {
+   "id": "strap",
+   "station": "workbench",
+   "shape": [
+    "FFF",
+    "I I",
+    "FFF"
+   ],
+   "key": {
+    "F": "fiber",
+    "I": "iron_ingot"
+   },
+   "output": {
+    "item": "strap",
+    "count": 1
+   }
+  },
+  {
+   "id": "leather_pack",
+   "station": "workbench",
+   "shapeless": [
+    "pouch",
+    "copper_ingot",
+    "copper_ingot",
+    "copper_ingot",
+    "copper_ingot",
+    "fiber",
+    "fiber",
+    "fiber",
+    "fiber"
+   ],
+   "output": {
+    "item": "leather_pack",
+    "count": 1
+   }
+  },
+  {
+   "id": "frame_pack",
+   "station": "workbench",
+   "shapeless": [
+    "leather_pack",
+    "iron_ingot",
+    "iron_ingot",
+    "iron_ingot",
+    "iron_ingot",
+    "gear"
+   ],
+   "output": {
+    "item": "frame_pack",
+    "count": 1
+   }
+  },
+  {
+   "id": "fiber_from_grass",
+   "station": "hand",
+   "shapeless": [
+    "grass"
+   ],
+   "output": {
+    "item": "fiber",
+    "count": 2
+   }
+  },
+  {
+   "id": "smelt_charcoal",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "log",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "charcoal",
+    "count": 1
+   },
+   "time_ms": 4000,
+   "energy": 0
+  }
+ ]
+}

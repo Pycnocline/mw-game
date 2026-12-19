@@ -1,5 +1,6 @@
 #![allow(dead_code)]
-use mw_items::{builtin, ItemRegistry, ItemStack, PlayerInv, RecipeRegistry};
+use mw_items::{ItemRegistry, ItemStack, PlayerInv, RecipeRegistry};
+use mw_sandbox::builtin;
 use mw_ui::slots::{Region, Target};
 use mw_ui::{Button, Data, Rect, Screen, Ui, UiAction, UiEvent};
 

@@ -1,7 +1,10 @@
+//! 检查默认方块登记与物流规则的对接，物流规则无须反向依赖机器。
+
 use mw_logistics::conduit::{block_name, ConduitBlocks, Family};
 use mw_logistics::route::{Router, ShortestPath};
 use mw_logistics::voxel::WorldTopology;
-use mw_world::{register_machine_blocks, BlockAccess, BlockId, BlockPos, BlockRegistry, Registry};
+use mw_machine::register_machine_blocks;
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Registry};
 use std::collections::HashMap;
 
 struct Grid(HashMap<BlockPos, BlockId>);

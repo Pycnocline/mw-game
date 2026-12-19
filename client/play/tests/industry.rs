@@ -1,8 +1,6 @@
+use mw_machine::register_machine_blocks;
 use mw_play::Industry;
-use mw_world::{
-    register_machine_blocks, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, WorldEvent,
-    AIR,
-};
+use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, WorldEvent, AIR};
 
 fn world_with(reg: &Registry, put: &[(i32, &str)]) -> (World, Vec<WorldEvent>) {
     let mut world = World::new();

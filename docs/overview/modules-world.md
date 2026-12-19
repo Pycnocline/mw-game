@@ -39,13 +39,13 @@ flowchart LR
   - `FluidSim`、`LodMesher`（接缝用 `CoarseView`）、`TintField`、`Shape::Parts`。
 - **依赖 / 被依赖**：不依赖任何项目内的包。被 16 个包依赖（生成、存档、机器、物流、玩家、流式加载、场景、桌面等），是依赖图的根。
 - **负责方**：本方（世界与渲染线程）。
-- **完成度与缺口**：核心稳定，是目前被测试得最多的包。方块编号 32 位，调色板与状态编码独立，目前的编码在几十万种方块的量级会遇到上限，需要时再改。`mw-world` 里内置了 `machine_blocks`、`vault_blocks` 两个方块登记表，也就是世界层现在认识机器和库网的方块；内容改成纯数据驱动后，这两处可以迁到内容层。
+- **完成度与缺口**　核心稳定，测试覆盖较广。方块编号 32 位，调色板与状态编码独立，目前的编码在几十万种方块的量级会遇到上限，需要时再改。`mw-world` 提供通用的 `BlockDef`、`Registry` 和 `BlockRegistry`。基础沙盒、工厂和库网方块分别由 `mw-sandbox`、`mw-machine` 和 `mw-vault` 登记。
 
 ## mw-worldgen　地形与世界生成（约 4600 行，67 个测试）
 
 - **做什么**：从种子按区块生成地形、群系、洞穴（隧道、深处空腔、裂谷）、洞穴植物、矿床、稀有矿团、树木、地表花草、岩层，并搜索出生点。只用整数运算，结果由种子、生成器版本、坐标决定，与线程数和加载顺序无关。
-- **公开接口要点**：实现 `mw_world::ChunkSource`；高度、气候、矿床来源、各生成阶段都在 trait 之后可替换；`Palette::with_rare_ores` 让别的包登记稀有矿；`LatticeFields` 实现 `FieldMap`（48×48 田格）；`FluidMarkerStage` 在轻质气体田和水田地表放标记。
-- **依赖 / 被依赖**：依赖 `mw-world`、`mw-fluidfield`；被 `mw-play`、`mw-oredist`、`mw-ruins` 使用。
+- **公开接口要点**　生成器实现 `mw_world::ChunkSource`，高度、气候、矿床来源和各生成阶段可通过 trait 替换。`Palette::with_rare_ores` 接受调用方按固定顺序传入的 `Vec<RareOre>`，默认列表为空。`LatticeFields` 实现 `FieldMap`（48×48 田格）。`FluidMarkerStage` 在轻质气体田和水田地表放标记。
+- **依赖 / 被依赖**　依赖 `mw-world`、`mw-fluidfield`。`mw-play`、`mw-vault`、`mw-mod-worldext`、`mw-oredist`、`mw-ruins` 等使用它。
 - **负责方**：本方。
 - **完成度与缺口**：已接入游戏。区域矿表（`mw-oredist`）和遗迹（`mw-ruins`）还没接到这里；新世界预设一类的“区域环境”设计（`docs/design/world`）尚未落成代码。
 

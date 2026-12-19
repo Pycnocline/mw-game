@@ -189,6 +189,8 @@ dependencies = [
  "mw-items",
  "mw-machine",
  "mw-power",
+ "mw-sandbox",
+ "mw-vault",
  "mw-world",
  "serde",
  "serde_json",
@@ -373,9 +375,11 @@ version = "0.2.0"
 dependencies = [
  "mw-core",
  "mw-industry",
+ "mw-items",
  "mw-logistics",
  "mw-payload",
  "mw-power",
+ "mw-sandbox",
  "mw-save",
  "mw-world",
  "serde",
@@ -390,6 +394,7 @@ dependencies = [
  "mw-logistics",
  "mw-machine",
  "mw-power",
+ "mw-sandbox",
  "mw-ui",
 ]
 
@@ -659,9 +664,11 @@ dependencies = [
 name = "mw-mod-worldext"
 version = "0.2.0"
 dependencies = [
+ "mw-machine",
  "mw-oredist",
  "mw-ruins",
  "mw-runtime",
+ "mw-vault",
  "mw-world",
  "mw-worldgen",
 ]
@@ -730,6 +737,14 @@ dependencies = [
  "mw-save",
  "mw-telemetry",
  "rayon",
+]
+
+[[package]]
+name = "mw-sandbox"
+version = "0.2.0"
+dependencies = [
+ "mw-items",
+ "mw-world",
 ]
 
 [[package]]
@@ -803,6 +818,7 @@ name = "mw-ui"
 version = "0.2.0"
 dependencies = [
  "mw-items",
+ "mw-sandbox",
  "serde",
  "serde_json",
 ]
@@ -810,6 +826,11 @@ dependencies = [
 [[package]]
 name = "mw-vault"
 version = "0.2.0"
+dependencies = [
+ "mw-items",
+ "mw-world",
+ "mw-worldgen",
+]
 
 [[package]]
 name = "mw-vault-site"

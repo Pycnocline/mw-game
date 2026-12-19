@@ -1,9 +1,8 @@
 use mw_vault::channels::Verdict;
 use mw_vault::media::{Medium, Store};
+use mw_vault::register_vault_blocks;
 use mw_vault_site::{Racks, Role, Site};
-use mw_world::{
-    register_vault_blocks, BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World,
-};
+use mw_world::{BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World};
 
 struct Rig {
     world: World,

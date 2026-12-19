@@ -3,6 +3,9 @@
 from rust_rules import forbidden_paths
 
 
+# 同时检查锁文件中的间接依赖，防止通过共享库把默认玩法带回数据层。
+DATA_ROOTS = {"mw-world", "mw-worldgen", "mw-items"}
+EXTENSIONS = {"mw-machine", "mw-logistics", "mw-power", "mw-vault", "mw-vault-site", "mw-content"}
 RUNTIME = "mw-runtime"
 RUNTIME_SUPPORT = {"mw-save", "mw-migrate", "mw-telemetry"}
 HOST_SERVICES = {"mw-bench", "mw-session"}
@@ -27,6 +30,9 @@ def graphics(name):
 
 def layer_error(owner, parent, name, packages):
     """检查从 owner 出发、经 parent 到达 name 的边。直接依赖的 parent 即 owner。"""
+    if ((owner in DATA_ROOTS and name == "mw-sandbox")
+            or ((owner in DATA_ROOTS or owner == "mw-sandbox") and name in EXTENSIONS)):
+        return f"{owner} 不得经 {parent} 引入内容包 {name}"
     if library(owner, packages) and (name == RUNTIME or adapter(name)):
         return f"{owner} 的依赖树不能包含底座或接线模块 {name}"
     if adapter(owner):
