@@ -4,6 +4,9 @@
 
 use serde::{Deserialize, Serialize};
 
+pub mod accessibility;
+pub mod gamepad;
+
 /// 可以改键的动作。数字键 1 至 9 选快捷栏，聊天、地图、调试键不在此列。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
