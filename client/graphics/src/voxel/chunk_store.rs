@@ -1,7 +1,7 @@
 //! Chunk storage inside the renderer: upload by revision, removal, counts.
 use super::arena::{Arena, Slice};
 use super::stats::VoxelStats;
-use super::{GpuChunk, VoxelRenderer, PLACEHOLDER};
+use super::{GpuChunk, VoxelRenderer};
 use mw_scene::voxel::vertex::pack as pack_vertices;
 use mw_scene::voxel::{ChunkMesh, Frustum, MeshPart};
 use std::collections::HashSet;
@@ -28,8 +28,6 @@ impl VoxelRenderer {
             {
                 continue;
             }
-            // Dynamic models on this chunk survive a terrain rebuild.
-            let extra = self.chunks.get_mut(&m.key).and_then(|c| c.extra.take());
             self.remove(m.key);
             let chunk = GpuChunk {
                 revision: m.revision,
@@ -40,7 +38,6 @@ impl VoxelRenderer {
                     &self.queue,
                     &m.translucent,
                 ),
-                extra,
             };
             self.chunks.insert(m.key, chunk);
         }
@@ -48,7 +45,7 @@ impl VoxelRenderer {
 
     pub fn remove(&mut self, key: [i32; 3]) {
         if let Some(c) = self.chunks.remove(&key) {
-            for s in [c.opaque, c.extra].iter().flatten() {
+            if let Some(s) = &c.opaque {
                 self.arena.free(s);
             }
             if let Some(s) = &c.translucent {
@@ -57,33 +54,10 @@ impl VoxelRenderer {
         }
     }
 
-    /// Replaces all dynamic models (dropped items): the previous set is freed
-    /// and `meshes` (their opaque parts) take its place. Call once per frame
-    /// with the current set; an empty slice removes them all.
+    /// Replaces all dynamic models (dropped items and actors) using the 3-slot
+    /// dynamic ring buffer; drawn in a single merged call without touching terrain chunks.
     pub fn set_dynamic(&mut self, device: &Device, meshes: &[ChunkMesh]) {
-        for key in std::mem::take(&mut self.dynamic_keys) {
-            let Some(chunk) = self.chunks.get_mut(&key) else {
-                continue;
-            };
-            if let Some(s) = chunk.extra.take() {
-                self.arena.free(&s);
-            }
-            let bare = chunk.opaque.is_none() && chunk.translucent.is_none();
-            if bare && chunk.revision == PLACEHOLDER {
-                self.chunks.remove(&key);
-            }
-        }
-        for m in meshes {
-            let Some(slice) = upload_part(&mut self.arena, device, &self.queue, &m.opaque) else {
-                continue;
-            };
-            let chunk = self.chunks.entry(m.key).or_insert_with(|| GpuChunk {
-                revision: PLACEHOLDER,
-                ..GpuChunk::default()
-            });
-            chunk.extra = Some(slice);
-            self.dynamic_keys.push(m.key);
-        }
+        self.dynamic.upload(device, &self.queue, meshes);
     }
 
     pub fn clear(&mut self) {
@@ -91,10 +65,11 @@ impl VoxelRenderer {
         for k in keys {
             self.remove(k);
         }
+        self.dynamic.clear();
     }
 
     pub fn has_chunks(&self) -> bool {
-        !self.chunks.is_empty()
+        !self.chunks.is_empty() || self.dynamic.has_draw()
     }
 
     /// Arena pages, and vertices and indices in use, for diagnostics.
@@ -112,19 +87,14 @@ impl VoxelRenderer {
         self.chunks.len()
     }
 
-    /// 已上传到 GPU 的地形区块数（不含仅挂载动态模型的占位条目）。
+    /// 已上传到 GPU 的地形区块数。
     pub fn uploaded_chunk_count(&self) -> usize {
-        self.chunks
-            .values()
-            .filter(|c| c.revision != PLACEHOLDER)
-            .count()
+        self.chunks.len()
     }
 
-    /// 指定区块坐标是否已上传地形网格（不含仅挂载动态模型的占位条目）。
+    /// 指定区块坐标是否已上传地形网格。
     pub fn has_uploaded_chunk(&self, key: [i32; 3]) -> bool {
-        self.chunks
-            .get(&key)
-            .is_some_and(|c| c.revision != PLACEHOLDER)
+        self.chunks.contains_key(&key)
     }
 
     /// 最近一次 `prepare` 选入绘制队列的区块键列表。

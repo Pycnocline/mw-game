@@ -76,10 +76,7 @@ impl VoxelRenderer {
             .enumerate()
             .map(|(slot, (key, dist_sq))| {
                 let chunk = &self.chunks[key];
-                for part in [chunk.opaque.as_ref(), chunk.extra.as_ref()]
-                    .into_iter()
-                    .flatten()
-                {
+                if let Some(part) = &chunk.opaque {
                     opaque_entries.push(DrawEntry {
                         key: *key,
                         page: part.page,
@@ -126,8 +123,9 @@ impl VoxelRenderer {
             queue,
             bytemuck::cast_slice(&self.translucent_plan.cmds),
         );
-        let draw_calls =
-            self.opaque_plan.draw_calls(self.mdi) + self.translucent_plan.draw_calls(self.mdi);
+        let draw_calls = self.opaque_plan.draw_calls(self.mdi)
+            + usize::from(self.dynamic.has_draw())
+            + self.translucent_plan.draw_calls(self.mdi);
         let (pages, arena_v, arena_i) = self.arena_stats();
         self.last_stats = VoxelStats::from_counts(
             visible_chunks,
@@ -177,6 +175,10 @@ impl VoxelRenderer {
                     self.opaque_indirect.buffer(),
                     self.mdi,
                 );
+                if self.dynamic.has_draw() {
+                    pass.set_bind_group(2, &self.dynamic_origin_group, &[]);
+                    self.dynamic.draw(pass);
+                }
             }
         }
     }

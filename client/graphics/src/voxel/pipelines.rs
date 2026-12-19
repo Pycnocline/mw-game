@@ -16,6 +16,7 @@ pub(super) struct Built {
     pub origin_layout: BindGroupLayout,
     pub shadow_origins: Buffer,
     pub shadow_origin_group: BindGroup,
+    pub dynamic_origin_group: BindGroup,
     pub groups: [BindGroup; 3],
     pub shadow: Option<Shadow>,
 }
@@ -99,6 +100,15 @@ pub(super) fn build(
     });
     let shadow_origin_group =
         super::gpu_buf::origin_bind_group(device, &origin_layout, &shadow_origins);
+    let dynamic_origin = device.create_buffer(&BufferDescriptor {
+        label: Some("dynamic zero origin"),
+        size: ORIGIN_BYTES,
+        usage: BufferUsages::STORAGE | BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    });
+    queue.write_buffer(&dynamic_origin, 0, bytemuck::cast_slice(&[0.0f32; 4]));
+    let dynamic_origin_group =
+        super::gpu_buf::origin_bind_group(device, &origin_layout, &dynamic_origin);
     let array = TileArray::new(device, queue, tiles);
     let groups = [
         device.create_bind_group(&BindGroupDescriptor {
@@ -251,6 +261,7 @@ pub(super) fn build(
         origin_layout,
         shadow_origins,
         shadow_origin_group,
+        dynamic_origin_group,
         groups,
         shadow,
     })
