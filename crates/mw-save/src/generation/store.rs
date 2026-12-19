@@ -1,0 +1,150 @@
+//! 代文件存档的只读侧：找出最新的完整一代，按清单读取文件，清理孤儿。
+
+use super::io::SaveIo;
+use super::manifest::{FileRef, Manifest};
+use super::names::{self, Pos3};
+use crate::error::SaveError;
+use crate::region::checksum;
+use std::collections::BTreeSet;
+
+/// 代文件存档。读档只认完整写完的一代；写入走 [`super::CommitTx`]。
+pub struct GenStore<Io: SaveIo> {
+    pub(super) io: Io,
+    pub(super) cur: Option<Manifest>,
+    pub(super) prev: Option<Manifest>,
+    pub(super) next_gen: u64,
+    pub(super) problems: Vec<String>,
+}
+
+fn verify(io: &dyn SaveIo, f: &FileRef, full: bool) -> Result<Vec<u8>, SaveError> {
+    let bad = |what: &str| SaveError::Corrupt(format!("{}：{what}", f.name));
+    if io.len(&f.name)? != Some(f.len) {
+        return Err(bad("缺失或字节数不符"));
+    }
+    if !full {
+        return Ok(Vec::new());
+    }
+    let bytes = io.read(&f.name)?;
+    if checksum(&bytes) != f.sum {
+        return Err(bad("校验不符"));
+    }
+    Ok(bytes)
+}
+
+/// 清单自身有效，且元数据、状态域校验通过，区域文件存在且字节数相符。
+fn complete(io: &dyn SaveIo, m: &Manifest) -> Result<(), SaveError> {
+    verify(io, &m.meta, true)?;
+    for f in m.domains.values() {
+        verify(io, f, true)?;
+    }
+    for f in m.regions.values() {
+        verify(io, f, false)?;
+    }
+    Ok(())
+}
+
+impl<Io: SaveIo> GenStore<Io> {
+    /// 只读打开：不改任何文件。没有任何清单时得到空存储（第 0 代）。
+    pub fn open(io: Io) -> Result<Self, SaveError> {
+        let mut gens: Vec<u64> = io
+            .list()?
+            .iter()
+            .filter_map(|n| names::parse_manifest(n))
+            .collect();
+        gens.sort_unstable_by(|a, b| b.cmp(a));
+        let next_gen = gens.first().map_or(1, |g| g + 1);
+        let mut problems = Vec::new();
+        let mut found: Vec<Manifest> = Vec::new();
+        for g in &gens {
+            let name = names::manifest_name(*g);
+            let res = io
+                .read(&name)
+                .and_then(|b| Manifest::from_text(&String::from_utf8_lossy(&b)))
+                .and_then(|m| complete(&io, &m).map(|()| m));
+            match res {
+                Ok(m) => found.push(m),
+                Err(e) => problems.push(format!("第 {g} 代不完整：{e}")),
+            }
+            if found.len() == 2 {
+                break;
+            }
+        }
+        if found.is_empty() && !gens.is_empty() {
+            return Err(SaveError::Corrupt(format!(
+                "没有完整的一代：{}",
+                problems.join("；")
+            )));
+        }
+        let mut it = found.into_iter();
+        Ok(Self {
+            io,
+            cur: it.next(),
+            prev: it.next(),
+            next_gen,
+            problems,
+        })
+    }
+
+    /// 当前代号，空存储为 0。
+    pub fn generation(&self) -> u64 {
+        self.cur.as_ref().map_or(0, |m| m.gen)
+    }
+
+    /// 当前代清单。
+    pub fn manifest(&self) -> Option<&Manifest> {
+        self.cur.as_ref()
+    }
+
+    /// 读档时遇到的问题（跳过的不完整代等）。
+    pub fn problems(&self) -> &[String] {
+        &self.problems
+    }
+
+    /// 取回底层 I/O（测试用）。
+    pub fn into_io(self) -> Io {
+        self.io
+    }
+
+    /// 读当前代的元数据文件。
+    pub fn read_meta(&self) -> Result<Option<Vec<u8>>, SaveError> {
+        self.cur
+            .as_ref()
+            .map(|m| verify(&self.io, &m.meta, true))
+            .transpose()
+    }
+
+    /// 读一个状态域。没有这个域返回 `None`。
+    pub fn read_domain(&self, domain: &str) -> Result<Option<Vec<u8>>, SaveError> {
+        let f = self.cur.as_ref().and_then(|m| m.domains.get(domain));
+        f.map(|f| verify(&self.io, f, true)).transpose()
+    }
+
+    /// 读一个区域文件并核对校验和。没有这个区域返回 `None`。
+    pub fn read_region(&self, pos: Pos3) -> Result<Option<Vec<u8>>, SaveError> {
+        let f = self.cur.as_ref().and_then(|m| m.regions.get(&pos));
+        f.map(|f| verify(&self.io, f, true)).transpose()
+    }
+
+    /// 清理崩溃遗留的临时文件和不被保留两代引用的受管文件，返回删除个数。
+    /// 只碰白名单文件名；调用方必须持有存档锁（只读打开的场合不要调用）。
+    pub fn cleanup_orphans(&mut self) -> Result<usize, SaveError> {
+        let keep = self.kept_names();
+        let mut removed = 0;
+        for name in self.io.list()? {
+            if names::is_managed(&name) && !keep.contains(&name) {
+                self.io.remove(&name)?;
+                removed += 1;
+            }
+        }
+        Ok(removed)
+    }
+
+    pub(super) fn kept_names(&self) -> BTreeSet<String> {
+        let mut keep = BTreeSet::new();
+        for m in self.cur.iter().chain(self.prev.iter()) {
+            keep.insert(names::manifest_name(m.gen));
+            keep.extend(m.files().map(String::from));
+        }
+        keep
+    }
+}

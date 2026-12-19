@@ -16,6 +16,7 @@ mod bytes;
 mod codec;
 mod environment;
 mod error;
+pub mod generation;
 pub mod manage;
 mod meta;
 mod region;
