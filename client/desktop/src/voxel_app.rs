@@ -25,6 +25,7 @@ mod gamepad;
 mod input;
 mod life;
 mod lookat;
+mod open;
 mod pacing;
 mod pick;
 mod remote;
@@ -82,88 +83,6 @@ struct Play {
 }
 
 impl Play {
-    /// 在已有的窗口上开一局：`world` 为存档目录（没有则不存档），`seed` 与 `profile` 只在新世界时起作用。
-    fn open(
-        shell: Shell,
-        world: Option<PathBuf>,
-        seed: i64,
-        profile: mw_play::WorldProfile,
-        high: bool,
-    ) -> Result<Self, String> {
-        let Shell {
-            window,
-            gui,
-            mut gpu,
-        } = shell;
-        let (models, problems) = crate::voxel_pack::models();
-        problems.iter().for_each(|p| eprintln!("{p}"));
-        let settings = crate::storage::load_settings().0;
-        let (budget, thread_mode) = pacing::resolve_budget(&settings, &profile);
-        let view_cfg = pacing::view_config_for(&settings, budget.chunks);
-        let radius_h = view_cfg.radius_h;
-        let available = std::thread::available_parallelism().map_or(1, usize::from);
-        let req_budget = thread_mode.resolve(available);
-        let mut game = VoxelGame::open_profile_with_budget(
-            &models,
-            world.clone(),
-            seed,
-            view_cfg,
-            profile,
-            req_budget,
-        )?;
-        game.set_manual_autosave(true);
-        let mut overlay = Overlay::new(world.clone());
-        overlay.start_audio(crate::voxel_pack::pack_dir());
-        overlay.load_vitals(&mut game);
-        let vui = VoxelUi::in_world(&game, world.clone())?;
-        for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), high)? {
-            eprintln!("{line}");
-        }
-        view::fit_fog(&mut gpu, radius_h);
-        window.request_redraw();
-        let mut play = Self {
-            window,
-            gui,
-            gpu,
-            world,
-            game,
-            vui,
-            notice: (String::new(), Instant::now()),
-            keys: HashSet::new(),
-            last: Instant::now(),
-            next_frame: Instant::now(),
-            frame_ms: 0.,
-            fps: 0.,
-            present: String::new(),
-            start: Instant::now(),
-            locked: false,
-            mouse: Vec2::ZERO,
-            scroll: 0,
-            slot: None,
-            attack: false,
-            shot: false,
-            pick: false,
-            using: false,
-            use_pressed: false,
-            holding: String::new(),
-            overlay,
-            free: false,
-            ime: false,
-            sprint_tap: false,
-            ctrl: [false; 2],
-            preedit: false,
-            cursor: (0., 0.),
-            left_down: false,
-            leave: false,
-            pad: gamepad::GamepadInput::new(),
-            net: None,
-            last_loaded_sync: Instant::now(),
-            thread_auto: settings.thread_auto,
-        };
-        play.apply_settings();
-        Ok(play)
-    }
-
     fn into_shell(self) -> Shell {
         Shell {
             window: self.window,

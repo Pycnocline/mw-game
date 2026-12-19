@@ -31,6 +31,36 @@ fn convert(
     Ok(output)
 }
 
+fn unique_backup_dir(names: &[String], version: u32, stamp: u64) -> String {
+    let base = format!("backup.v{version}.{stamp:04}");
+    let taken = |dir: &str| {
+        let prefix = format!("{dir}/");
+        names.iter().any(|n| n.starts_with(&prefix))
+    };
+    if !taken(&base) {
+        return base;
+    }
+    (1u64..)
+        .map(|n| format!("{base}-{n}"))
+        .find(|dir| !taken(dir))
+        .expect("finite backup names")
+}
+
+fn unique_corrupt_name(names: &[String], bad: &str, stamp: u64) -> String {
+    let plain = format!("{bad}.corrupt");
+    if !names.iter().any(|n| n == &plain) {
+        return plain;
+    }
+    let stamped = format!("{bad}.{stamp}.corrupt");
+    if !names.iter().any(|n| n == &stamped) {
+        return stamped;
+    }
+    (1u64..)
+        .map(|n| format!("{bad}.{stamp}-{n}.corrupt"))
+        .find(|cand| !names.iter().any(|n| n == cand))
+        .expect("finite corrupt names")
+}
+
 fn execute(
     fs: &mut dyn SaveFs,
     reg: &Registry,
@@ -38,27 +68,24 @@ fn execute(
     stamp: u64,
     report: &mut Report,
 ) -> Result<(), MigrateError> {
-    let dir = format!("backup.v{}.{stamp:04}", plan.version);
+    let listing = fs.list()?;
+    let dir = unique_backup_dir(&listing, plan.version, stamp);
     let mut snapshot = Snapshot::new();
-    for name in fs.list()? {
-        if name.starts_with(&format!("{dir}/")) {
-            return Err(MigrateError::InvalidBackup);
-        }
+    for name in &listing {
         if !matches!(
-            plan::kind(&name),
+            plan::kind(name),
             FileKind::Backup | FileKind::Journal | FileKind::Lock
         ) {
-            let data = fs.read(&name)?;
-            snapshot.insert(name, data);
+            let data = fs.read(name)?;
+            snapshot.insert(name.clone(), data);
         }
     }
     let mut targets = Vec::new();
+    let mut bad_dests = Vec::with_capacity(plan.bad.len());
     for bad in &plan.bad {
-        let dest = format!("{bad}.corrupt");
-        if snapshot.contains_key(&dest) {
-            return Err(MigrateError::InvalidBackup);
-        }
-        targets.extend([bad.clone(), dest]);
+        let dest = unique_corrupt_name(&listing, bad, stamp);
+        targets.extend([bad.clone(), dest.clone()]);
+        bad_dests.push((bad.clone(), dest));
     }
     targets.extend(plan.jobs.iter().map(|j| j.name.clone()));
     journal::write(fs, &dir, &targets, "prepare")?;
@@ -80,10 +107,9 @@ fn execute(
         return Err(e.into());
     }
     let output = convert(&snapshot, reg, plan, report)?;
-    for name in &plan.bad {
-        let to = format!("{name}.corrupt");
-        fs.rename(name, &to)?;
-        if fs.read(&to)? != snapshot[name] {
+    for (name, to) in bad_dests {
+        fs.rename(&name, &to)?;
+        if fs.read(&to)? != snapshot[&name] {
             return Err(MigrateError::BadOutput);
         }
         report.quarantined.push(to);

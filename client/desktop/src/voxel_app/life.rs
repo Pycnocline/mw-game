@@ -5,6 +5,13 @@ use mw_play::FrameOutput;
 use winit::keyboard::KeyCode as Key;
 
 impl Play {
+    pub(super) fn set_notice(&mut self, msg: String) {
+        self.notice = (
+            msg,
+            std::time::Instant::now() + std::time::Duration::from_secs(6),
+        );
+    }
+
     /// 每帧：刚死就交给叠加界面记录，并推进音效。
     pub(super) fn on_life(&mut self, out: &FrameOutput, dt: f32) {
         // 自动存档由本端统一触发，世界和玩家状态同一时刻写盘；联机模式跳过本地存档。

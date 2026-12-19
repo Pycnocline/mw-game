@@ -86,33 +86,46 @@ pub(super) fn parse_connect(
 }
 
 impl Play {
-    pub(super) fn open_remote(shell: Shell, cfg: RemoteConfig, high: bool) -> Result<Self, String> {
-        let Shell {
-            window,
-            gui,
-            mut gpu,
-        } = shell;
-        let (models, problems) = crate::voxel_pack::models();
-        problems.iter().for_each(|p| eprintln!("{p}"));
-        let (source, req_rx) = RemoteChunkSource::pair();
+    #[allow(clippy::result_large_err)] // 失败时原样归还窗口外壳以返回标题界面
+    pub(super) fn open_remote(
+        mut shell: Shell,
+        cfg: RemoteConfig,
+        high: bool,
+    ) -> Result<Self, (Shell, String)> {
         let view_cfg = pacing::view_config();
         let radius_h = view_cfg.radius_h;
-        let game = VoxelGame::open_remote(
-            &models,
-            source.clone(),
-            Vec3::new(0.5, 6.0, 0.5),
-            view_cfg,
-            PackConfig::default(),
-        )?;
-        let session = NetSession::connect_with_source(cfg, game.registry_arc(), source, req_rx);
-        let mut overlay = Overlay::new(None);
-        overlay.start_audio(crate::voxel_pack::pack_dir());
-        overlay.net = Some(NetHudState::connecting());
-        let vui = VoxelUi::in_world(&game, None)?;
-        for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), high)? {
-            eprintln!("{line}");
-        }
-        view::fit_fog(&mut gpu, radius_h);
+        let setup = (|| -> Result<_, String> {
+            let (models, problems) = crate::voxel_pack::models();
+            problems.iter().for_each(|p| eprintln!("{p}"));
+            let (source, req_rx) = RemoteChunkSource::pair();
+            let game = VoxelGame::open_remote(
+                &models,
+                source.clone(),
+                Vec3::new(0.5, 6.0, 0.5),
+                view_cfg,
+                PackConfig::default(),
+            )?;
+            let mut overlay = Overlay::new(None);
+            overlay.start_audio(crate::voxel_pack::pack_dir());
+            overlay.net = Some(NetHudState::connecting());
+            let vui = VoxelUi::in_world(&game, None)?;
+            for line in view::enable(
+                &mut shell.gpu,
+                &game.tile_blocks(),
+                &game.tile_names(),
+                high,
+            )? {
+                eprintln!("{line}");
+            }
+            let session = NetSession::connect_with_source(cfg, game.registry_arc(), source, req_rx);
+            Ok((game, overlay, vui, session))
+        })();
+        let (game, overlay, vui, session) = match setup {
+            Ok(ready) => ready,
+            Err(e) => return Err((shell, e)),
+        };
+        view::fit_fog(&mut shell.gpu, radius_h);
+        let Shell { window, gui, gpu } = shell;
         window.request_redraw();
         let now = Instant::now();
         let mut play = Self {

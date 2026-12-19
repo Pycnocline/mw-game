@@ -1,7 +1,10 @@
 mod roots;
 mod worlds;
 
-pub use worlds::{copy_world_slug, unique_backup_stamp, unix_now, world_entries, world_location};
+pub use worlds::{
+    continue_candidates, copy_world_slug, format_skipped_notice, unique_backup_stamp, unix_now,
+    world_entries, world_location,
+};
 
 use roots::{data_root, is_world};
 use std::{

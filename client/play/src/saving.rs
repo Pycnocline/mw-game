@@ -3,6 +3,9 @@
 //! 只存玩家改过的区块和元数据（种子、出生点、保底点、玩家位置），其余区块读档后
 //! 由种子重新生成。没有存档目录时整个模块不起作用，世界只存在于内存。
 
+use crate::saving_meta::{
+    generator_catalog, migrate_stamp, parse_pos, parse_vec, validate_world_pin,
+};
 use glam::Vec3;
 use mw_migrate::{
     builtin, current_targets, open_or_upgrade, Options as MigrateOptions, Outcome, SaveLock,
@@ -11,13 +14,8 @@ use mw_runtime::profile::{WorldProfile, RECORD_KEY};
 use mw_save::{ChunkStore, DirStore, SavedSource, WorldMeta};
 use mw_world::{BlockPos, Chunk, ChunkPos, ChunkSource, Registry};
 use mw_worldgen::guarantee::GuaranteePreset;
-use mw_worldgen::specialty::Override;
-use mw_worldgen::versioning::{
-    read_pin, write_pin, GeneratorCatalog, GeneratorPin, DEFAULT_PRESET,
-};
-use mw_worldgen::{
-    decode_overrides, encode_overrides, new_world, restore_world, Palette, SpawnPreset, WorldGen,
-};
+use mw_worldgen::versioning::{read_pin, write_pin, GeneratorPin};
+use mw_worldgen::{decode_overrides, encode_overrides, new_world, Palette, SpawnPreset, WorldGen};
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -51,45 +49,6 @@ pub struct Opened {
     pub pin: GeneratorPin,
 }
 
-fn parse_vec(text: &str) -> Option<Vec3> {
-    let v: Vec<f32> = text.split(' ').filter_map(|t| t.parse().ok()).collect();
-    <[f32; 3]>::try_from(v).ok().map(Vec3::from)
-}
-
-fn parse_pos(text: &str) -> Option<BlockPos> {
-    let v: Vec<i32> = text.split(' ').filter_map(|t| t.parse().ok()).collect();
-    <[i32; 3]>::try_from(v)
-        .ok()
-        .map(|[x, y, z]| BlockPos::new(x, y, z))
-}
-
-fn generator_catalog(palette: Palette, overrides: Vec<Override>) -> GeneratorCatalog<WorldGen> {
-    let mut catalog = GeneratorCatalog::new();
-    catalog
-        .register(1, move |seed, preset| {
-            if preset != DEFAULT_PRESET {
-                return Err(format!("不支持的世界生成器预设：{preset}"));
-            }
-            Ok(restore_world(seed, palette.clone(), overrides.clone()))
-        })
-        .expect("register v1 generator");
-    catalog
-}
-
-fn validate_world_pin(
-    meta: &WorldMeta,
-    catalog: &GeneratorCatalog<WorldGen>,
-) -> Result<(), String> {
-    let pin = read_pin(&meta.records)?;
-    if !catalog.supports(pin.version) {
-        return Err(format!("不支持的世界生成器版本：{}", pin.version));
-    }
-    if pin.preset != DEFAULT_PRESET {
-        return Err(format!("不支持的世界生成器预设：{}", pin.preset));
-    }
-    Ok(())
-}
-
 /// 新开一局，或在 `dir` 里已有存档时接着玩。
 pub fn open(
     dir: Option<PathBuf>,
@@ -100,11 +59,15 @@ pub fn open(
 ) -> Result<Opened, String> {
     if let Some(d) = dir.as_ref().filter(|d| d.join("world.txt").exists()) {
         let probe_catalog = generator_catalog(palette.clone(), Vec::new());
+        let opts = MigrateOptions {
+            stamp: migrate_stamp(),
+            ..MigrateOptions::default()
+        };
         let opened = open_or_upgrade(
             d,
             &builtin(),
             &current_targets(),
-            &MigrateOptions::default(),
+            &opts,
             |path| DirStore::open(path, registry),
             |meta| validate_world_pin(meta, &probe_catalog),
         )
@@ -175,42 +138,48 @@ pub fn open(
     .map_err(|e| format!("找不到合适的出生点（试了 {} 个候选）", e.candidates))?;
     let s = world.spawn;
     let feet = Vec3::new(s.x as f32 + 0.5, s.y as f32 + 1.0, s.z as f32 + 0.5);
-    let saving = match dir {
+    let (source, saving): (Arc<dyn ChunkSource + Send + Sync>, Option<Saving>) = match dir {
         Some(d) => {
-            std::fs::create_dir_all(&d).map_err(|e| e.to_string())?;
-            let lock = SaveLock::acquire(&d).map_err(|e| e.to_string())?;
-            let mut meta = WorldMeta {
-                seed,
-                spawn: Some([s.x, s.y, s.z]),
-                ..WorldMeta::default()
-            };
-            meta.records
-                .insert("overrides".into(), encode_overrides(&world.overrides));
-            meta.records.insert(RECORD_KEY.into(), profile.encode());
-            write_pin(&mut meta.records, &GeneratorPin::default());
-            let store = DirStore::create(d, registry, meta).map_err(|e| e.to_string())?;
-            let source = Arc::new(SavedSource::new(world.gen, store));
-            return Ok(Opened {
-                seed,
-                source: source.clone(),
-                feet,
-                spawn: feet,
-                respawn: None,
-                respawn_bed: None,
-                saving: Some(Saving {
-                    source,
-                    since: 0.,
-                    _lock: lock,
-                }),
-                profile,
-                pin: GeneratorPin::default(),
-            });
+            let existed = d.exists();
+            let init = (|| -> Result<_, String> {
+                std::fs::create_dir_all(&d).map_err(|e| e.to_string())?;
+                let lock = SaveLock::acquire(&d).map_err(|e| e.to_string())?;
+                let mut meta = WorldMeta {
+                    seed,
+                    spawn: Some([s.x, s.y, s.z]),
+                    ..WorldMeta::default()
+                };
+                meta.records
+                    .insert("overrides".into(), encode_overrides(&world.overrides));
+                meta.records.insert(RECORD_KEY.into(), profile.encode());
+                write_pin(&mut meta.records, &GeneratorPin::default());
+                let store =
+                    DirStore::create(d.clone(), registry, meta).map_err(|e| e.to_string())?;
+                let source = Arc::new(SavedSource::new(world.gen, store));
+                Ok((
+                    source.clone() as Arc<dyn ChunkSource + Send + Sync>,
+                    Saving {
+                        source,
+                        since: 0.,
+                        _lock: lock,
+                    },
+                ))
+            })();
+            match init {
+                Ok((src, sav)) => (src, Some(sav)),
+                Err(e) => {
+                    if !existed {
+                        let _ = std::fs::remove_dir_all(&d);
+                    }
+                    return Err(e);
+                }
+            }
         }
-        None => None,
+        None => (Arc::new(world.gen), None),
     };
     Ok(Opened {
         seed,
-        source: Arc::new(world.gen),
+        source,
         feet,
         spawn: feet,
         respawn: None,
@@ -267,24 +236,24 @@ impl Saving {
             s.update_meta(|m| {
                 m.records
                     .insert("player".into(), format!("{} {} {}", feet.x, feet.y, feet.z));
-                match respawn {
-                    Some(p) => {
-                        m.records
-                            .insert("respawn".into(), format!("{} {} {}", p.x, p.y, p.z));
+                let set = |m: &mut WorldMeta, k: &str, v: Option<String>| match v {
+                    Some(val) => {
+                        m.records.insert(k.into(), val);
                     }
                     None => {
-                        m.records.remove("respawn");
+                        m.records.remove(k);
                     }
-                }
-                match respawn_bed {
-                    Some(b) => {
-                        m.records
-                            .insert("respawn_bed".into(), format!("{} {} {}", b.x, b.y, b.z));
-                    }
-                    None => {
-                        m.records.remove("respawn_bed");
-                    }
-                }
+                };
+                set(
+                    m,
+                    "respawn",
+                    respawn.map(|p| format!("{} {} {}", p.x, p.y, p.z)),
+                );
+                set(
+                    m,
+                    "respawn_bed",
+                    respawn_bed.map(|b| format!("{} {} {}", b.x, b.y, b.z)),
+                );
             })
             .and_then(|()| s.flush())
             .map_err(|e| e.to_string())

@@ -1,0 +1,110 @@
+//! 开局：在已有窗口上装配世界、叠层与界面；失败时把窗口外壳原样归还。
+
+use super::{Play, Shell};
+use crate::{overlay::Overlay, voxel_ui::VoxelUi, voxel_view as view};
+use glam::Vec2;
+use mw_play::VoxelGame;
+use std::{collections::HashSet, path::PathBuf, time::Instant};
+
+use super::{gamepad, pacing};
+
+impl Play {
+    /// 在已有的窗口上开一局：`world` 为存档目录（没有则不存档），`seed` 与 `profile` 只在新世界时起作用。
+    #[allow(clippy::result_large_err)] // 失败时原样归还窗口外壳以返回标题或回退下一存档
+    pub(super) fn open(
+        mut shell: Shell,
+        world: Option<PathBuf>,
+        seed: i64,
+        profile: mw_play::WorldProfile,
+        high: bool,
+        is_new: bool,
+    ) -> Result<Self, (Shell, String)> {
+        let existed = world.as_ref().is_some_and(|d| d.exists());
+        let settings = crate::storage::load_settings().0;
+        let mut radius_h = 0;
+        let setup = (|| -> Result<(VoxelGame, Overlay, VoxelUi), String> {
+            let (models, problems) = crate::voxel_pack::models();
+            problems.iter().for_each(|p| eprintln!("{p}"));
+            let (budget, thread_mode) = pacing::resolve_budget(&settings, &profile);
+            let view_cfg = pacing::view_config_for(&settings, budget.chunks);
+            radius_h = view_cfg.radius_h;
+            let available = std::thread::available_parallelism().map_or(1, usize::from);
+            let req_budget = thread_mode.resolve(available);
+            let mut game = VoxelGame::open_profile_with_budget(
+                &models,
+                world.clone(),
+                seed,
+                view_cfg,
+                profile,
+                req_budget,
+            )?;
+            game.set_manual_autosave(true);
+            let mut overlay = Overlay::new(world.clone());
+            overlay.start_audio(crate::voxel_pack::pack_dir());
+            overlay.load_vitals(&mut game);
+            let vui = VoxelUi::in_world(&game, world.clone())?;
+            for line in view::enable(
+                &mut shell.gpu,
+                &game.tile_blocks(),
+                &game.tile_names(),
+                high,
+            )? {
+                eprintln!("{line}");
+            }
+            Ok((game, overlay, vui))
+        })();
+        let (game, overlay, vui) = match setup {
+            Ok(ready) => ready,
+            Err(e) => {
+                if let Some(dir) = world.as_deref().filter(|_| is_new && !existed) {
+                    let _ = std::fs::remove_dir_all(dir);
+                }
+                return Err((shell, e));
+            }
+        };
+        view::fit_fog(&mut shell.gpu, radius_h);
+        let Shell { window, gui, gpu } = shell;
+        window.request_redraw();
+        let mut play = Self {
+            window,
+            gui,
+            gpu,
+            world,
+            game,
+            vui,
+            notice: (String::new(), Instant::now()),
+            keys: HashSet::new(),
+            last: Instant::now(),
+            next_frame: Instant::now(),
+            frame_ms: 0.,
+            fps: 0.,
+            present: String::new(),
+            start: Instant::now(),
+            locked: false,
+            mouse: Vec2::ZERO,
+            scroll: 0,
+            slot: None,
+            attack: false,
+            shot: false,
+            pick: false,
+            using: false,
+            use_pressed: false,
+            holding: String::new(),
+            overlay,
+            free: false,
+            ime: false,
+            sprint_tap: false,
+            ctrl: [false; 2],
+            preedit: false,
+            cursor: (0., 0.),
+            left_down: false,
+            leave: false,
+            pad: gamepad::GamepadInput::new(),
+            net: None,
+            last_loaded_sync: Instant::now(),
+            thread_auto: settings.thread_auto,
+        };
+        play.apply_settings();
+        Ok(play)
+    }
+}

@@ -20,6 +20,22 @@ pub fn write(
     Ok(())
 }
 
+fn strip_corrupt_suffix(name: &str) -> &str {
+    let Some(stem) = name.strip_suffix(".corrupt") else {
+        return name;
+    };
+    if let Some((orig, tail)) = stem.rsplit_once('.') {
+        let (stamp, seq_ok) = match tail.split_once('-') {
+            Some((s, n)) => (s, !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())),
+            None => (tail, true),
+        };
+        if !stamp.is_empty() && stamp.bytes().all(|b| b.is_ascii_digit()) && seq_ok {
+            return orig;
+        }
+    }
+    stem
+}
+
 pub fn recover(fs: &mut dyn SaveFs) -> Result<bool, MigrateError> {
     let files = fs.list()?;
     if !files.iter().any(|f| f == JOURNAL) {
@@ -34,7 +50,7 @@ pub fn recover(fs: &mut dyn SaveFs) -> Result<bool, MigrateError> {
     let names: BTreeSet<_> = lines.collect();
     if names.is_empty()
         || names.iter().any(|n| {
-            let original = n.strip_suffix(".corrupt").unwrap_or(n);
+            let original = strip_corrupt_suffix(n);
             kind(original).scope().is_none() || !names.contains(original)
         })
     {
@@ -83,11 +99,15 @@ pub fn recover(fs: &mut dyn SaveFs) -> Result<bool, MigrateError> {
     Ok(true)
 }
 
-fn backup_key(name: &str) -> Option<(u32, u64)> {
-    let (v, stamp) = name
+fn backup_key(name: &str) -> Option<(u32, u64, u64)> {
+    let (v, rest) = name
         .strip_prefix("backup.v")
         .and_then(|s| s.split_once('.'))?;
-    Some((v.parse().ok()?, stamp.parse().ok()?))
+    let (stamp, seq) = match rest.split_once('-') {
+        Some((s, n)) => (s.parse().ok()?, n.parse().ok()?),
+        None => (rest.parse().ok()?, 0),
+    };
+    Some((v.parse().ok()?, stamp, seq))
 }
 
 pub fn prune(fs: &mut dyn SaveFs, keep: usize, current: &str) -> Result<(), MigrateError> {

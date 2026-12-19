@@ -35,7 +35,7 @@ impl Overlay {
         let x = screen.left() + 12.;
         let mut bottom = screen.bottom() - BOTTOM;
         if open {
-            let width = screen.width().min(720.) - 24.;
+            let width = (screen.width().min(720.) - 24.).max(0.);
             let want = Rect::from_min_size(Pos2::new(x, bottom - 26.), egui::vec2(width, 26.));
             let at = super::stage::place_up(stage, "chat-input", Layer::Chat, want);
             self.draw_input(p, at.min, width);

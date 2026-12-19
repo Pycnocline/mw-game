@@ -119,7 +119,9 @@ impl PlayState {
             let _ = simulation.disable(mw_mod_vault::VAULT_ID);
         }
         if let Some(s) = saving {
-            s.with_store(|store| simulation.restore_clock(store))?;
+            if let Err(e) = s.with_store(|store| simulation.restore_clock(store)) {
+                eprintln!("存档里的运行时状态无法读取，已跳过并沿用默认状态：{e}");
+            }
         }
         Ok(simulation)
     }
@@ -154,10 +156,14 @@ impl LocalState for PlayState {
     fn align(&mut self, now_ms: u64, store: &mut dyn StateStore) -> Result<(), String> {
         #[cfg(feature = "factory")]
         if let Some(factory) = self.factory.as_mut() {
-            factory.align(now_ms, store)?;
+            if let Err(e) = factory.align(now_ms, store) {
+                eprintln!("存档里的工厂状态对齐失败，已跳过：{e}");
+            }
         }
         for pack in &mut self.packs {
-            pack.load(now_ms, store)?;
+            if let Err(e) = pack.load(now_ms, store) {
+                eprintln!("玩法包 {} 读档失败，已跳过：{e}", pack.id());
+            }
         }
         Ok(())
     }

@@ -17,10 +17,136 @@ pub use crate::plan::LOCK_FILE;
 
 /// 存档目录的独占锁守卫。
 ///
-/// 通过原子 `create_new` 创建锁文件，拒绝并发打开；离开作用域时自动删除锁文件。
+/// 通过原子 `create_new`（Windows 为 `share_mode(0)` 独占句柄）创建锁文件，拒绝并发打开；
+/// 在 Unix 上会识别已退出进程的陈旧锁并在重试前清理。离开作用域时自动删除锁文件。
 #[derive(Debug)]
 pub struct SaveLock {
     path: PathBuf,
+    #[cfg(windows)]
+    _file: fs::File,
+}
+
+#[cfg(unix)]
+fn parse_lock_pid(text: &str) -> Option<u32> {
+    text.lines()
+        .find_map(|line| line.trim().strip_prefix("pid=")?.trim().parse::<u32>().ok())
+}
+
+#[cfg(unix)]
+fn is_pid_dead(pid: u32) -> bool {
+    if pid == 0 {
+        return false;
+    }
+    if Path::new("/proc").is_dir() {
+        return !Path::new(&format!("/proc/{pid}")).exists();
+    }
+    std::process::Command::new("ps")
+        .args(["-p", &pid.to_string()])
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .is_ok_and(|s| !s.success())
+}
+
+#[cfg(unix)]
+fn is_stale_lock(path: &Path) -> bool {
+    const STALE_UNPARSEABLE_AGE: std::time::Duration = std::time::Duration::from_secs(5);
+    let text = match fs::read_to_string(path) {
+        Ok(t) => t,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return true,
+        Err(_) => return false,
+    };
+    if let Some(pid) = parse_lock_pid(&text) {
+        if pid == std::process::id() {
+            return false;
+        }
+        return if pid > 0 {
+            is_pid_dead(pid)
+        } else {
+            fs::metadata(path)
+                .and_then(|m| m.modified())
+                .and_then(|t| t.elapsed().map_err(|_| io::Error::other("clock")))
+                .is_ok_and(|age| age > STALE_UNPARSEABLE_AGE)
+        };
+    }
+    fs::metadata(path)
+        .and_then(|m| m.modified())
+        .and_then(|t| t.elapsed().map_err(|_| io::Error::other("clock")))
+        .is_ok_and(|age| age > STALE_UNPARSEABLE_AGE)
+}
+
+#[cfg(windows)]
+fn acquire_file(dir: &Path, path: &Path) -> Result<fs::File, OpenError> {
+    use std::os::windows::fs::OpenOptionsExt;
+    const ERROR_SHARING_VIOLATION: i32 = 32;
+    let mut file = match OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .share_mode(0)
+        .open(path)
+    {
+        Ok(f) => f,
+        Err(e) if e.raw_os_error() == Some(ERROR_SHARING_VIOLATION) => {
+            return Err(OpenError::Locked(dir.to_path_buf()));
+        }
+        Err(e) => return Err(OpenError::Io(e)),
+    };
+    let content = format!("pid={}\n", std::process::id());
+    if let Err(e) = file
+        .set_len(0)
+        .and_then(|()| file.write_all(content.as_bytes()))
+        .and_then(|()| file.sync_all())
+    {
+        drop(file);
+        let _ = fs::remove_file(path);
+        return Err(OpenError::Io(e));
+    }
+    Ok(file)
+}
+
+#[cfg(not(windows))]
+fn create_lock_file(path: &Path) -> io::Result<fs::File> {
+    OpenOptions::new().write(true).create_new(true).open(path)
+}
+
+#[cfg(not(windows))]
+fn acquire_file(dir: &Path, path: &Path) -> Result<fs::File, OpenError> {
+    let mut file = match create_lock_file(path) {
+        Ok(f) => f,
+        Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
+            #[cfg(unix)]
+            {
+                if is_stale_lock(path) {
+                    let _ = fs::remove_file(path);
+                    match create_lock_file(path) {
+                        Ok(f) => f,
+                        Err(e2) if e2.kind() == io::ErrorKind::AlreadyExists => {
+                            return Err(OpenError::Locked(dir.to_path_buf()));
+                        }
+                        Err(e2) => return Err(OpenError::Io(e2)),
+                    }
+                } else {
+                    return Err(OpenError::Locked(dir.to_path_buf()));
+                }
+            }
+            #[cfg(not(unix))]
+            {
+                return Err(OpenError::Locked(dir.to_path_buf()));
+            }
+        }
+        Err(e) => return Err(OpenError::Io(e)),
+    };
+    let content = format!("pid={}\n", std::process::id());
+    if let Err(e) = file
+        .write_all(content.as_bytes())
+        .and_then(|()| file.sync_all())
+    {
+        drop(file);
+        let _ = fs::remove_file(path);
+        return Err(OpenError::Io(e));
+    }
+    Ok(file)
 }
 
 impl SaveLock {
@@ -34,23 +160,16 @@ impl SaveLock {
             )));
         }
         let path = dir.join(LOCK_FILE);
-        let mut file = match OpenOptions::new().write(true).create_new(true).open(&path) {
-            Ok(f) => f,
-            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
-                return Err(OpenError::Locked(dir.to_path_buf()));
-            }
-            Err(e) => return Err(OpenError::Io(e)),
-        };
-        let content = format!("pid={}\n", std::process::id());
-        if let Err(e) = file
-            .write_all(content.as_bytes())
-            .and_then(|()| file.sync_all())
+        let file = acquire_file(dir, &path)?;
+        #[cfg(windows)]
+        {
+            Ok(Self { path, _file: file })
+        }
+        #[cfg(not(windows))]
         {
             drop(file);
-            let _ = fs::remove_file(&path);
-            return Err(OpenError::Io(e));
+            Ok(Self { path })
         }
-        Ok(Self { path })
     }
 
     /// 返回当前持有的锁文件路径。

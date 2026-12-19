@@ -43,7 +43,6 @@ pub fn attach_hub(hub: Telemetry) {
 }
 
 /// 写入一条桌面端诊断日志（受 `MW_LOG` 过滤器控制）。
-#[allow(dead_code)]
 pub fn log(level: Level, target: &str, message: &str) {
     if let Some(session) = DIAG.get() {
         session.log(level, target, message);

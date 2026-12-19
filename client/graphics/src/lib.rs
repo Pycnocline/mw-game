@@ -4,6 +4,7 @@ mod device;
 mod draw_times;
 mod geometry;
 mod gpu_timer;
+mod hud_sync;
 mod pipeline;
 pub mod voxel;
 
@@ -214,10 +215,8 @@ impl Renderer {
         out: egui::FullOutput,
         file: Option<&Path>,
     ) -> Result<(), String> {
+        self.set_egui_textures(&out.textures_delta.set);
         let s = &self.screen;
-        for (id, delta) in &out.textures_delta.set {
-            self.hud.update_texture(&s.device, &s.queue, *id, delta);
-        }
         let t0 = Instant::now();
         let present = s.acquire()?;
         let acquired = t0.elapsed();
@@ -292,9 +291,7 @@ impl Renderer {
                 self.shots.submitted(&s.device, readback, path, offscreen)?;
             }
         }
-        for id in out.textures_delta.free {
-            self.hud.free_texture(&id);
-        }
+        self.free_egui_textures(out.textures_delta.free);
         Ok(())
     }
 }

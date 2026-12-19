@@ -17,10 +17,15 @@ pub struct StreamConfig {
     pub lod: Vec<crate::LodRing>,
 }
 
+pub(crate) fn clamp_default_threads(cores: usize) -> usize {
+    cores.saturating_sub(1).clamp(1, 16)
+}
+
 impl Default for StreamConfig {
     fn default() -> Self {
-        let threads =
-            std::thread::available_parallelism().map_or(2, |n| n.get().saturating_sub(1).max(1));
+        let threads = std::thread::available_parallelism()
+            .map_or(2, |n| clamp_default_threads(n.get()))
+            .clamp(1, 16);
         StreamConfig {
             radius_h: 8,
             radius_v: 6,
@@ -30,5 +35,24 @@ impl Default for StreamConfig {
             max_snapshots: 24,
             lod: Vec::new(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn default_threads_are_clamped_to_safe_bounds() {
+        assert_eq!(clamp_default_threads(0), 1);
+        assert_eq!(clamp_default_threads(1), 1);
+        assert_eq!(clamp_default_threads(2), 1);
+        assert_eq!(clamp_default_threads(5), 4);
+        assert_eq!(clamp_default_threads(17), 16);
+        assert_eq!(clamp_default_threads(64), 16);
+        assert_eq!(clamp_default_threads(usize::MAX), 16);
+        let cfg = StreamConfig::default();
+        assert!((1..=16).contains(&cfg.threads));
+        assert_eq!(cfg.max_generating, cfg.threads * 4);
     }
 }

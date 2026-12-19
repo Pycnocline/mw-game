@@ -27,13 +27,29 @@ impl Industry {
     }
 
     pub(crate) fn load_transit(&mut self, store: &mut dyn StateStore) -> Result<(), String> {
-        if let Some(bytes) = store.read_state(ITEMS).map_err(|e| e.to_string())? {
-            self.pipes
-                .load_transit(&bytes, |key| self.shop.items().id(key).map(|i| i.0))?;
+        match store.read_state(ITEMS) {
+            Ok(Some(bytes)) => {
+                if let Err(e) = self
+                    .pipes
+                    .load_transit(&bytes, |key| self.shop.items().id(key).map(|i| i.0))
+                {
+                    eprintln!("存档里的物品管线在途状态读不出，已跳过：{e}");
+                }
+            }
+            Ok(None) => {}
+            Err(e) => eprintln!("存档里的物品管线在途状态读取失败，已跳过：{e}"),
         }
-        if let Some(bytes) = store.read_state(FLUIDS).map_err(|e| e.to_string())? {
-            self.fluid_pipes
-                .load_transit(&bytes, |key| self.shop.fluid_id(key))?;
+        match store.read_state(FLUIDS) {
+            Ok(Some(bytes)) => {
+                if let Err(e) = self
+                    .fluid_pipes
+                    .load_transit(&bytes, |key| self.shop.fluid_id(key))
+                {
+                    eprintln!("存档里的流体管线在途状态读不出，已跳过：{e}");
+                }
+            }
+            Ok(None) => {}
+            Err(e) => eprintln!("存档里的流体管线在途状态读取失败，已跳过：{e}"),
         }
         Ok(())
     }

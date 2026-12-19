@@ -50,12 +50,17 @@ impl Shell {
     }
 }
 
-/// 要开的世界：本地存档目录与种子，或远程权威服务端配置。
+/// 要开的世界：本地存档目录与种子、继续游戏候选列表，或远程权威服务端配置。
 pub enum Launch {
     Local {
         dir: Option<PathBuf>,
         seed: i64,
         profile: mw_play::WorldProfile,
+        is_new: bool,
+    },
+    Continue {
+        candidates: Vec<PathBuf>,
+        skipped_notice: Option<String>,
     },
     Remote(mw_net::RemoteConfig),
 }
@@ -107,16 +112,87 @@ impl App {
         events.exit();
     }
 
-    fn start(&mut self, events: &ActiveEventLoop, shell: Shell, launch: Launch) {
-        let opened = match launch {
-            Launch::Local { dir, seed, profile } => {
-                Play::open(shell, dir, seed, profile, self.high)
-            }
-            Launch::Remote(cfg) => Play::open_remote(shell, cfg, self.high),
-        };
-        match opened {
-            Ok(play) => self.scene = Some(Scene::Play(Box::new(play))),
+    fn back_to_title(&mut self, events: &ActiveEventLoop, shell: Shell, notice: String) {
+        crate::diag::log(mw_telemetry::Level::Error, "voxel_app", &notice);
+        eprintln!("{notice}");
+        match TitleScene::new_with_notice(shell, Some(notice)) {
+            Ok(t) => self.scene = Some(Scene::Title(Box::new(t))),
             Err(e) => self.fail(events, e),
+        }
+    }
+
+    fn start(&mut self, events: &ActiveEventLoop, shell: Shell, launch: Launch) {
+        match launch {
+            Launch::Local {
+                dir,
+                seed,
+                profile,
+                is_new,
+            } => match Play::open(shell, dir, seed, profile, self.high, is_new) {
+                Ok(play) => self.scene = Some(Scene::Play(Box::new(play))),
+                Err((shell, err)) => self.back_to_title(events, shell, err),
+            },
+            Launch::Remote(cfg) => match Play::open_remote(shell, cfg, self.high) {
+                Ok(play) => self.scene = Some(Scene::Play(Box::new(play))),
+                Err((shell, err)) => self.back_to_title(events, shell, err),
+            },
+            Launch::Continue {
+                candidates,
+                mut skipped_notice,
+            } => {
+                let mut cur_shell = shell;
+                let mut failures: Vec<String> = Vec::new();
+                for dir in candidates {
+                    let name = dir
+                        .file_name()
+                        .and_then(|n| n.to_str())
+                        .unwrap_or("存档")
+                        .to_owned();
+                    match Play::open(
+                        cur_shell,
+                        Some(dir),
+                        fresh_seed(),
+                        mw_play::WorldProfile::stable(),
+                        self.high,
+                        false,
+                    ) {
+                        Ok(mut play) => {
+                            let mut notes = Vec::new();
+                            if let Some(skip) = skipped_notice.take() {
+                                notes.push(skip);
+                            }
+                            if !failures.is_empty() {
+                                let msg = format!("已跳过无法打开的存档：{}", failures.join("；"));
+                                crate::diag::log(mw_telemetry::Level::Warn, "voxel_app", &msg);
+                                eprintln!("{msg}");
+                                notes.push(msg);
+                            }
+                            if !notes.is_empty() {
+                                play.set_notice(notes.join(" | "));
+                            }
+                            self.scene = Some(Scene::Play(Box::new(play)));
+                            return;
+                        }
+                        Err((returned_shell, err)) => {
+                            let msg = format!("{name}: {err}");
+                            crate::diag::log(mw_telemetry::Level::Error, "voxel_app", &msg);
+                            eprintln!("{msg}");
+                            failures.push(msg);
+                            cur_shell = returned_shell;
+                        }
+                    }
+                }
+                let mut summary = Vec::new();
+                if let Some(skip) = skipped_notice {
+                    summary.push(skip);
+                }
+                if !failures.is_empty() {
+                    summary.push(format!("没有可继续的存档：{}", failures.join("；")));
+                } else if summary.is_empty() {
+                    summary.push("没有可继续的存档".into());
+                }
+                self.back_to_title(events, cur_shell, summary.join("；"));
+            }
         }
     }
 }

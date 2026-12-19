@@ -224,4 +224,6 @@ mod tests_g3;
 #[cfg(test)]
 mod tests_life;
 #[cfg(test)]
+mod tests_rect;
+#[cfg(test)]
 mod tests_view;

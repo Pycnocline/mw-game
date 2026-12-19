@@ -13,10 +13,15 @@ pub fn backup(name: &str) -> bool {
     else {
         return false;
     };
+    let (stamp, suffix_ok) = match id.split_once('-') {
+        Some((s, n)) => (s, !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())),
+        None => (id, true),
+    };
     !v.is_empty()
         && v.bytes().all(|b| b.is_ascii_digit())
-        && id.len() >= 4
-        && id.bytes().all(|b| b.is_ascii_digit())
+        && stamp.len() >= 4
+        && stamp.bytes().all(|b| b.is_ascii_digit())
+        && suffix_ok
 }
 pub fn kind(name: &str) -> FileKind {
     if let Some((dir, _)) = name.split_once('/') {

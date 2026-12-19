@@ -145,18 +145,23 @@ impl FactoryState {
     }
 
     pub(crate) fn align(&mut self, now_ms: u64, store: &mut dyn StateStore) -> Result<(), String> {
-        self.industry
-            .shop
-            .factory
-            .plant
-            .advance_to(now_ms)
-            .map_err(String::from)?;
+        if let Err(e) = self.industry.shop.factory.plant.advance_to(now_ms) {
+            eprintln!("存档里的工厂时钟推进失败，已跳过：{e}");
+        }
         if let Some(wells) = &self.industry.wells {
             wells.settle_to(now_ms);
         }
-        self.industry.load_transit(store)?;
-        if let Some(bytes) = store.read_state(THERMAL).map_err(|e| e.to_string())? {
-            self.thermal.load(&bytes, now_ms)?;
+        if let Err(e) = self.industry.load_transit(store) {
+            eprintln!("存档里的管线在途状态读不出，已跳过：{e}");
+        }
+        match store.read_state(THERMAL) {
+            Ok(Some(bytes)) => {
+                if let Err(e) = self.thermal.load(&bytes, now_ms) {
+                    eprintln!("存档里的热力状态读不出，已跳过：{e}");
+                }
+            }
+            Ok(None) => {}
+            Err(e) => eprintln!("存档里的热力状态读取失败，已跳过：{e}"),
         }
         Ok(())
     }

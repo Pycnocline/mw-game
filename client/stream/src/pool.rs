@@ -21,21 +21,30 @@ pub struct Pool {
 impl Pool {
     pub fn new(threads: usize) -> Self {
         let shared: Arc<(Mutex<Queues>, Condvar)> = Arc::default();
-        let workers = (0..threads.max(1))
-            .map(|i| {
-                let shared = Arc::clone(&shared);
-                std::thread::Builder::new()
-                    .name(format!("stream-{i}"))
-                    .spawn(move || work(&shared))
-                    .expect("无法创建工作线程")
-            })
-            .collect();
+        let target = threads.max(1);
+        let mut workers = Vec::with_capacity(target);
+        for i in 0..target {
+            let shared = Arc::clone(&shared);
+            match std::thread::Builder::new()
+                .name(format!("stream-{i}"))
+                .spawn(move || work(&shared))
+            {
+                Ok(handle) => workers.push(handle),
+                Err(err) => {
+                    eprintln!("无法创建工作线程 stream-{i}：{err}");
+                    if workers.is_empty() {
+                        panic!("无法创建任何流式工作线程：{err}");
+                    }
+                    break;
+                }
+            }
+        }
         Pool { shared, workers }
     }
 
     pub fn submit(&self, urgent: bool, job: impl FnOnce() + Send + 'static) {
         let (lock, wake) = &*self.shared;
-        let mut q = lock.lock().expect("队列锁不应中毒");
+        let mut q = lock.lock().unwrap_or_else(|e| e.into_inner());
         let list = if urgent { &mut q.urgent } else { &mut q.normal };
         list.push_back(Box::new(job));
         wake.notify_one();
@@ -46,7 +55,7 @@ fn work(shared: &(Mutex<Queues>, Condvar)) {
     let (lock, wake) = shared;
     loop {
         let job = {
-            let mut q = lock.lock().expect("队列锁不应中毒");
+            let mut q = lock.lock().unwrap_or_else(|e| e.into_inner());
             loop {
                 if let Some(j) = q.urgent.pop_front().or_else(|| q.normal.pop_front()) {
                     break Some(j);
@@ -54,7 +63,7 @@ fn work(shared: &(Mutex<Queues>, Condvar)) {
                 if q.closed {
                     break None;
                 }
-                q = wake.wait(q).expect("队列锁不应中毒");
+                q = wake.wait(q).unwrap_or_else(|e| e.into_inner());
             }
         };
         match job {
@@ -67,7 +76,7 @@ fn work(shared: &(Mutex<Queues>, Condvar)) {
 impl Drop for Pool {
     fn drop(&mut self) {
         {
-            let mut q = self.shared.0.lock().expect("队列锁不应中毒");
+            let mut q = self.shared.0.lock().unwrap_or_else(|e| e.into_inner());
             q.closed = true;
             q.urgent.clear();
             q.normal.clear();
@@ -116,6 +125,22 @@ mod tests {
         let mut seen: Vec<i32> = (0..20).map(|_| rx.recv().unwrap()).collect();
         seen.sort();
         assert_eq!(seen, (0..20).collect::<Vec<_>>());
+        drop(pool);
+    }
+
+    #[test]
+    fn pool_recovers_from_poisoned_mutex_on_submit_and_drop() {
+        let pool = Pool::new(2);
+        let shared = Arc::clone(&pool.shared);
+        let poisoner = std::thread::spawn(move || {
+            let _guard = shared.0.lock().unwrap();
+            panic!("intentional poison");
+        });
+        assert!(poisoner.join().is_err());
+        assert!(pool.shared.0.is_poisoned());
+        let (tx, rx) = mpsc::channel();
+        pool.submit(true, move || tx.send(42).unwrap());
+        assert_eq!(rx.recv().unwrap(), 42);
         drop(pool);
     }
 }
