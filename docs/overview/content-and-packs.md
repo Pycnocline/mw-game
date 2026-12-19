@@ -34,17 +34,17 @@
 
 | 数据 | 数量 | 说明 |
 | --- | ---: | --- |
-| `blocks.json` 方块 | 290 | 资源包里声明的方块，含地形、装饰、机器、线缆、库网等 |
-| `tier1.json` | 线缆 2、发电机 2、储物 1、机器 7 | 一级内容，数值和配方引用在此 |
+| `blocks.json` 方块 | 295 | 资源包里声明的方块，含地形、装饰、木门、床铺、熔炉、机器、线缆、库网等 |
+| `tier1.json` | 线缆 2、发电机 2、储物 1、机器 6 | 一级内容，数值和配方引用在此（底座燃料熔炉已解耦至 `mw-sandbox`） |
 | `chem1.json` | 流体 13、机器 5、流体配方 5 | 早期化工 |
 
 | 装配顺序 | 物品数 | 配方数 | 数据位置（相对 `crates/`） |
 | --- | ---: | ---: | --- |
-| `mw_sandbox::append_items` | 87 | 23 | `mw-sandbox/data/{items,recipes}.json` |
+| `mw_sandbox::append_items` | 89 | 26 | `mw-sandbox/data/{items,recipes}.json` |
 | `mw_content::append_region_items` | 41 | 0 | `mw-content/data/region_items.json` |
 | `mw_machine::append_items` | 66 | 77 | `mw-machine/data/{items,recipes}.json` |
 | `mw_vault::append_items` | 160 | 161 | `mw-vault/data/{vault_items,vault_recipes}.json` |
-| 完整试玩 | 354 | 261 | `mw_content::default_items()` |
+| 完整试玩 | 356 | 264 | `mw_content::default_items()` |
 
 各包向同一个 `Catalog` 追加声明。旧表中穿插的条目由 `insert_before` 指定插入位置，全部追加后再调用一次 `build()` 分配编号、解析跨表引用。库网配方需要工厂提供的材料和设备。运行 `python3 -B tools/gen_vault_data.py` 可重新生成库网两张数据表和方块表。
 

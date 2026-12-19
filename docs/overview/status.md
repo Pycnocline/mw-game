@@ -1,24 +1,25 @@
 # 当前完成度总表
 
-> 下表保留接线前的桌面盘点。运行时进度见[玩法装配与回放](../guides/wiring.md)。只有能在桌面实际操作的内容才计入试玩完成度。
+> 下表按 `main` 分支 `e6b6d36` 盘点；其后合入 #1049 电网性能、#1050 勘探/地图边界、#938 分区并行（Sites 分桶、流体田与热模块分片、稳定/测试档与线程预算）、#1045 闪退加固、#1023 服务端诊断与四平台验收，下表尚未逐项重新盘点，由总览跟踪 Issue 续更。运行时装配与回放入口见[玩法装配与回放](../guides/wiring.md)。只有能在桌面客户端实际操作的内容才计入桌面完成度。
 
 **判定口径**（三档，不含“设计里写了”）
 
-- **已做**：代码在 main，已接入桌面游戏，能在游戏里看到或用到。
-- **规则完成·未接线**：无图形规则库和测试已合入 main，但没有任何包依赖它，游戏里看不到。接线工作（方块、物品、界面、存档）是下一步。
-- **未做**：只有设计文档或 Issue。
+- **已接入桌面**：代码在 `main`，已接入桌面客户端（`mw-desktop` / `mw-play`），默认或对应特性下可用。
+- **已接入运行时**：规则库及 `mw-mod-*` 适配已接入 `mw-runtime` / `mw-headless`（命令、存档与回放就绪），但桌面客户端尚未提供方块或界面。
+- **未接线 / 未做**：目前没有任何包正式依赖该规则库，或只有设计文档与 Issue。
 
 ## 一、对照里程碑（ROADMAP.md）
 
 | 阶段 | 状态 | 说明 |
 | --- | --- | --- |
-| M0 订单回放 | 已做 | 9 个场景、57 个检查点，三种调度一致；慢冲压样例另含 2 个场景、11 个检查点 |
-| M1 资源与物流 | 已做 | 有限仓储、两单抢料、取消与读档；浏览器与原生试玩共用 `mw-machine::orders` |
-| M1 并行 首次试玩 | 已做 | 浏览器 `demo/` 与桌面客户端均可玩 |
-| M2 远行生产 | 未做 | 离线快速结算的设计与网页端规则包在途（#499 离线结算），未合入 |
-| M3 大型基地 | 未做 | 性能基准框架 `mw-bench` 已有，基准未跑 |
-| 底座试玩路线（决策 0005，定位见 0007） | 提案待确认 | 这是底座的第一个里程碑，工厂玩法包排在它之后。桌面端已在往这条路线做：种子建世界、拆建、采集、制作、重进 |
-| 成长路线（决策 0004） | 提案待确认 | 规则库按它的设计预先写好，不改变已确认的阶段目标 |
+| M0 订单回放 | 已接入 | 9 个场景、57 个检查点，三种调度一致；慢冲压样例另含 2 个场景、11 个检查点 |
+| M1 资源与物流 | 已接入 | 有限仓储、两单抢料、取消与读档；浏览器与原生试玩共用 `mw-machine::orders` |
+| M1 并行 首次试玩 | 已接入 | 浏览器 `demo/` 与桌面客户端均可玩 |
+| M2 远行生产 | 已接入运行时 | `mw-settle` 已接入 `mw-headless --offline-to` 支持追帧与分段存档续跑；桌面端离线结算与完整验收待补 |
+| M3 大型基地 | 基线就绪 | `mw-bench` 与 `mw-headless --bench` / `--example shared_grid` 已有实测基线；大网性能与分片优化在途（#938、#1049） |
+| 底座试玩路线（决策 0005，定位见 0007） | 已确认 | 决策 0007 确立“先底座后工厂”与底座+联机完成标准，0005 目标已按新定位确认；G0–G4（含 F5/F3、种子、工具耐久、木门、熔炉、床铺、农耕、畜牧、战斗）已完成验收并作为基线参考 |
+| 成长路线（决策 0004） | 已确认 | 已确认作为工业工厂玩法包的后续成长目标，排在底座完成之后 |
+| 加载速度基线（#1020 / #1038） | 基线已合入 | 已合入无图形加载基线运行器（`client/play/src/bench/`），桌面端实测与优化仍待 #1020 续推 |
 
 ## 二、按设计类别（docs/design）
 
@@ -26,30 +27,29 @@
 
 | 类别 | 设计篇数 | 登记条目 | 规则库 | 游戏内状态 |
 | --- | ---: | ---: | --- | --- |
-| 世界与采掘 world | 26 | 361 | `mw-world`、`mw-worldgen`、`mw-fluidfield` 已做；`mw-gates`、`mw-survey`、`mw-claims` 已接入运行时（命令与存档就绪，界面未接）；`mw-oredist`、`mw-ruins` 规则完成·未接线 | 地形、群系、洞穴、矿床、树、流体田、水流已做。区域与外域、遗迹、门网络、采掘平台、轨道采矿未做 |
-| 工业核心 industry-core | 18 | 208 | `mw-machine`、`mw-content` 已做；`mw-structure`、`mw-research` 已接入运行时（命令与存档就绪，界面未接） | 一级 5 台机器与早期化工已做。材料矩阵、控制板、化工全套、研究、流水装配线、多模式结构未做 |
-| 电力 power | 21 | 288 | `mw-power` 已做；`mw-thermal`、`mw-gridstore`、`mw-reactor` 已接入运行时（命令与存档就绪，界面未接）；`mw-power-opt` 规则完成·未接线 | 电缆分级、发电机、电池已做。可再生、储能、反应堆、聚变、输电监控未做 |
-| 物流 logistics | 33 | 160 | `mw-logistics`、`mw-vault`、`mw-vault-site` 已做；`mw-pathfind` 规则完成·未接线；`mw-steward` 规则完成·未接线 | 箱、罐、物品管、传送带、流体管、库网已做。标签系统在途（#236）；自动制作（#192）、远程终端、隧道管理等未做 |
-| 农业与生物 bio | 26 | 612 | `mw-crops`、`mw-husbandry`、`mw-culture`、`mw-diet` 已接入运行时（命令与存档就绪，界面未接）；`mw-genome` 随它们间接使用 | 未做：游戏里没有种植、饲养、基因实验室和烹饪 |
-| 魔法 magic | 30 | 386 | `mw-magic`（谐质内核）已接入运行时（命令与存档就绪，界面未接）；`mw-rites` 规则完成·未接线 | 未做：内容、方块、界面都未接 |
-| 终局 endgame | 12 | 245 | `mw-endgame`（五项规则核心）已接入运行时（命令与存档就绪，界面未接）；`mw-endgame-grid` 规则完成·未接线 | 未做：方块、物品、结构成形未接 |
-| 工具与辅助 tools | 61 | 435 | `mw-gear`、`mw-combat`、`mw-economy` 已接入运行时（命令与存档就绪，界面未接）；`mw-wear` 规则完成·未接线；`mw-ui`、`mw-items`、`mw-player`、`mw-chat`、`mw-map` 已做 | 背包、快捷栏、合成、配方查询、聊天命令、小地图与路标、飞行与疾跑已做。组装工具、饰品栏、副手（在途 #527）、遗物箱、任务书、生物与战斗未做 |
-| 网页控制台 web | 7 | — | 前端壳在 `web/`；后端规则包在途（#499–#506） | 未联通 |
-| 美术与资源包 art | 3 | — | 资源包运行时加载、默认包、检查脚本已做 | 动画帧、环境文件、热重载未做 |
+| 世界与采掘 world | 26 | 361 | `mw-world`、`mw-worldgen`、`mw-fluidfield` 已接入桌面；`mw-oredist`、`mw-ruins`（经 `mw-mod-worldext`）、`mw-survey`、`mw-gates` 已接入运行时；`mw-claims` 已接入 `mw-desktop`（`claims` 特性）与运行时 | 地形、群系、洞穴、矿床、树、流体田、水流、种子建世界已做。区域矿表、遗迹、外域门网络与领地界面待接 |
+| 工业核心 industry-core | 18 | 208 | `mw-machine`、`mw-content`、`mw-structure`（`factory` 特性）已接入桌面；`mw-research`（经 `mw-mod-research`）已接入运行时 | 一级 6 台加工机器与早期化工 5 台已做；底座燃料熔炉已解耦至 `mw-sandbox`。研究图界面、材料矩阵、多模式结构待做 |
+| 电力 power | 21 | 288 | `mw-power`、`mw-power-opt`（经 `mw-mod-power`）已接入桌面特性与运行时；`mw-thermal`、`mw-gridstore`、`mw-reactor` 已接入运行时 | 电缆分级、发电机、电池已做；配电性能与分配器优化在途（#1049）。热力、抽水蓄能与反应堆界面待做 |
+| 物流 logistics | 33 | 160 | `mw-logistics`、`mw-vault`、`mw-vault-site` 已接入桌面；`mw-pathfind`、`mw-steward`（经 `mw-mod-automation`）已接入运行时 | 箱、罐、物品管、传送带、流体管、库网已做；物流性能在途（#1049），标签系统（#236）、自动制作（#192）待补 |
+| 农业与生物 bio | 26 | 612 | `mw-genome`、`mw-crops`（`farm`）、`mw-husbandry`（`husbandry`）、`mw-diet` 已接入桌面；`mw-culture` 已接入运行时 | 可选农耕与畜牧玩法包已默认装配并打通种植/繁殖/产出闭环；培养罐与基因实验室界面待接 |
+| 魔法 magic | 30 | 386 | `mw-magic`、`mw-rites`（经 `mw-mod-magic`）已接入运行时 | 规则与运行时命令就绪；方块、内容数据与桌面界面未接 |
+| 终局 endgame | 12 | 245 | `mw-endgame`、`mw-endgame-grid`（经 `mw-mod-endgame`）已接入运行时 | 规则与电网适配已接入运行时；方块、物品与成形结构未接 |
+| 工具与辅助 tools | 62 | 435 | `mw-combat`（`combat` 特性）、`mw-items`、`mw-sandbox`、`mw-ui`、`mw-hudlayout`、`mw-audio*`、`mw-vitals`、`mw-player`、`mw-chat`、`mw-map` 已接入桌面；`mw-gear`、`mw-wear`、`mw-economy` 已接入运行时 | 背包、快捷栏、合成、工具挖掘等级与耐久、木门、床铺、熔炉、敌怪与战斗、音效与六通道混音、可达性与手柄、世界管理与备份已做。组装工具、饰品栏、任务书等界面待接 |
+| 网页控制台 web | 7 | — | `mw-chronicle`、`mw-bridge`（经 `mw-mod-chronicle`）与 `mw-headless --console` 已打通本机只读年表与目录投递；`mw-console*`、`mw-board` 未接线 | 本机只读年表与库存查询可用；团队需求板、告警与完整控制台后端待接入 |
+| 美术与资源包 art | 4 | — | 资源包运行时加载、默认包、模板与材质合成、图标与命名检查脚本已做；色数上限已放宽（#1041、#1043） | 动画帧、`environment.json`、热重载待做 |
 
-## 三、接线前的规则库清单（共 29 个）
+## 三、旧 29 包清单接线进展
 
-以下是 #792 建立时的范围。当前模块、宿主和验证命令见[装配表](../guides/wiring.md)。
+#792 盘点时的 29 个零反向依赖规则库（`mw-bench`、`mw-chronicle`、`mw-claims`、`mw-combat`、`mw-crops`、`mw-culture`、`mw-diet`、`mw-economy`、`mw-endgame-grid`、`mw-gates`、`mw-gear`、`mw-gridstore`、`mw-husbandry`、`mw-magic`、`mw-migrate`、`mw-oredist`、`mw-pathfind`、`mw-power-opt`、`mw-reactor`、`mw-research`、`mw-rites`、`mw-ruins`、`mw-session`、`mw-steward`、`mw-structure`、`mw-survey`、`mw-thermal`、`mw-wear`、`mw-wire`）**已全部完成接线**（分别经 `mw-mod-*` / `mw-runtime` / `mw-headless`、`mw-play`、`mw-network` 引入）。
 
-`mw-bench`、`mw-chronicle`、`mw-claims`、`mw-combat`、`mw-crops`、`mw-culture`、`mw-diet`、`mw-economy`、`mw-endgame-grid`、`mw-gates`、`mw-gear`、`mw-gridstore`、`mw-husbandry`、`mw-magic`、`mw-migrate`、`mw-oredist`、`mw-pathfind`、`mw-power-opt`、`mw-reactor`、`mw-research`、`mw-rites`、`mw-ruins`、`mw-session`、`mw-steward`、`mw-structure`、`mw-survey`、`mw-thermal`、`mw-wear`、`mw-wire`。
+当前 `crates/` 下仍无宿主（零反向依赖）的包仅剩 **5 个**：`mw-board`、`mw-console`、`mw-console-alerts`、`mw-console-auth`、`mw-console-series`。
 
-其中 `mw-endgame` 与 `mw-genome` 只被同样未接线的包依赖，也算未进游戏。“依赖”一词只统计 `Cargo.toml` 里的正式依赖，不含仅测试用的依赖。
+## 四、当前在途（截至 main `e6b6d36`）
 
-## 四、当前在途（截至 main `1368028`）
+活跃 PR 与专项：PR #1046（文档与决策状态）、#1048（文档与总览刷新）、#1045（存档崩溃加固）、#1023（联机服务端验证）、#1020（加载速度实测与优化）、#1049（电网分配与物流性能）、#938（大世界分片与线程预算）、#937（模拟并发与基准）、#1022（相关底座续项）、#803（长期追踪）、#1047（相关专题跟进）。
 
-开着的 PR：#562 掉落物模块、#557 区块加载时间预算、#553 储罐与仓库共享存取接口、#550 发电机与电池界面模型、#546 装配机条目与配方、#544 熔炉与工作台窗口、#542 创造模式瞬间破坏、#541 飞行时右键交互、#539 设置项生效、#528 副手格，以及网页控制台一批规则包 #518–#526。
-
-开着的长期 Issue：#15、#22、#52、#84、#87、#108（接线与统一 tick 的老账）、#157 库网全套内容、#192 自动制作、#205 内容清单覆盖核对、#236 物流标签、#403 魔法线、#404 终局。
+开着的长期 Issue：#15（机器各面配置与生产请求）、#22（物流逐段限速与拆管掉落）、#205（内容清单覆盖核对）、#556（文档注释收紧）、#924、#945。
+早期 #528–#562 一批在途项及 #792 接线专项已并入或由上述专题替代，不再单列。
 
 ## 五、盘点时提出的问题（历史记录）
 
