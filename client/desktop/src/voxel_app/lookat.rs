@@ -43,5 +43,6 @@ impl Play {
             "准星信息面板：关"
         };
         self.notice = (text.to_string(), Instant::now() + Duration::from_secs(2));
+        self.save_settings_now();
     }
 }

@@ -6,7 +6,8 @@
 use super::Overlay;
 use crate::{gameui::GameUi, survival::Mode};
 use glam::Vec3;
-use mw_chat::{Command, GameMode, Kind, Submitted, TpTarget, WaypointOp, SPECS};
+use mw_chat::spec::allowed_specs;
+use mw_chat::{Command, GameMode, Kind, Submitted, TpTarget, WaypointOp};
 use mw_play::VoxelGame;
 
 const PLAYER_NAME: &str = "玩家";
@@ -42,18 +43,29 @@ impl Overlay {
 
     fn run(&mut self, cmd: Command, game: &mut VoxelGame, ui: &mut GameUi) {
         let here = game.player().body.pos;
+        let allowed = self.may_cheat(ui.mode() == Mode::Creative);
+        if cmd.is_privileged() && !allowed {
+            return self.fail(format!(
+                "生存模式需要先 /cheats on 才能使用 /{}",
+                cmd.name()
+            ));
+        }
         match cmd {
             Command::Help(None) => {
-                let names: Vec<String> = SPECS.iter().map(|s| format!("/{}", s.name)).collect();
+                let names: Vec<String> = allowed_specs(allowed)
+                    .map(|s| format!("/{}", s.name))
+                    .collect();
                 self.ok(format!(
                     "可用命令：{}\n/help <命令> 查看用法",
                     names.join(" ")
                 ));
             }
-            Command::Help(Some(name)) => match mw_chat::spec::find(&name) {
-                Some(s) => self.ok(format!("{}\n{}", s.usage_text(), s.help_text())),
-                None => self.fail(format!("没有命令“{name}”")),
-            },
+            Command::Help(Some(name)) => {
+                match mw_chat::spec::find(&name).filter(|s| allowed || !s.privileged) {
+                    Some(s) => self.ok(format!("{}\n{}", s.usage_text(), s.help_text())),
+                    None => self.fail(format!("没有命令“{name}”")),
+                }
+            }
             Command::Gamemode(m) => {
                 let mode = if m == GameMode::Creative {
                     Mode::Creative

@@ -109,3 +109,41 @@ pub enum Command {
     /// 查看或设置饮食强度。`None` 为查看。
     Diet(Option<DietLevel>),
 }
+
+impl Command {
+    /// 命令在 [`crate::SPECS`] 里的名字。
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Help(_) => "help",
+            Self::Gamemode(_) => "gamemode",
+            // 回出生点和回家是人人可用的 /spawn、/home，只有任意坐标与路标传送需要权限。
+            Self::Tp(TpTarget::Spawn) => "spawn",
+            Self::Tp(TpTarget::Home) => "home",
+            Self::Tp(_) => "tp",
+            Self::SetHome => "sethome",
+            Self::Time(_) => "time",
+            Self::Weather(_) => "weather",
+            Self::Give { .. } => "give",
+            Self::Clear => "clear",
+            Self::Fly(_) => "fly",
+            Self::Speed(_) => "speed",
+            Self::Pos => "pos",
+            Self::Seed => "seed",
+            Self::Cheats(_) => "cheats",
+            Self::Map => "map",
+            Self::Minimap(_) => "minimap",
+            Self::Waypoint(_) => "waypoint",
+            Self::Me(_) => "me",
+            Self::ClearChat => "clearchat",
+            Self::Kill => "kill",
+            Self::Heal(_) => "heal",
+            Self::Spawnpoint => "spawnpoint",
+            Self::Diet(_) => "diet",
+        }
+    }
+
+    /// 是否需要作弊权限（创造模式或 `/cheats on`）。以 [`crate::SPECS`] 的标记为准。
+    pub fn is_privileged(&self) -> bool {
+        crate::spec::find(self.name()).is_some_and(|s| s.privileged)
+    }
+}

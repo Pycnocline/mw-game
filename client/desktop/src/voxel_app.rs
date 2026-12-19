@@ -13,7 +13,7 @@ use std::{
     time::{Duration, Instant},
 };
 use winit::{
-    event::{ElementState, Ime, MouseScrollDelta, WindowEvent},
+    event::{ElementState, MouseScrollDelta, WindowEvent},
     event_loop::ActiveEventLoop,
     keyboard::KeyCode as Key,
     window::Window,
@@ -66,6 +66,10 @@ struct Play {
     free: bool,
     ime: bool,
     sprint_tap: bool,
+    /// 物理左右 Ctrl 是否按下，和疾跑绑定无关（Ctrl+Q 整组丢弃用）。
+    ctrl: [bool; 2],
+    /// 输入法正在组字：这时的回车、方向键属于输入法，不能提交命令。
+    preedit: bool,
     cursor: (f32, f32),
     left_down: bool,
     /// 玩家选了“返回标题”，窗口循环收到后换回标题界面。
@@ -123,6 +127,8 @@ impl Play {
             free: false,
             ime: false,
             sprint_tap: false,
+            ctrl: [false; 2],
+            preedit: false,
             cursor: (0., 0.),
             left_down: false,
             leave: false,
@@ -152,7 +158,7 @@ impl Play {
         self.note_frame(dt);
         let input = self.sample(dt);
         let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
-        self.game.allow_flight(self.overlay.may_cheat(creative));
+        self.overlay.sync_permissions(&mut self.game, creative);
         let began = Instant::now();
         let mut out = timed("update", || self.vui.frame(&mut self.game, &input, dt));
         crate::probe::step_times(self.game.step_times(), began.elapsed());
@@ -234,7 +240,7 @@ impl Play {
             }
             WindowEvent::RedrawRequested => self.draw(events)?,
             WindowEvent::KeyboardInput { event, .. } => self.keyboard(event),
-            WindowEvent::Ime(Ime::Commit(text)) => self.overlay.commit(&text),
+            WindowEvent::Ime(ime) => self.ime_event(ime),
             WindowEvent::CursorMoved { position, .. } => self.cursor_moved(position),
             WindowEvent::MouseInput { button, state, .. } => {
                 self.mouse_button(button, state == ElementState::Pressed)
@@ -280,18 +286,12 @@ impl Play {
             Key::KeyQ => self.throw_key(),
             Key::F2 => self.shot = true,
             Key::F7 => self.toggle_look_panel(),
-            Key::KeyC => match self.vui.ui.toggle_mode() {
-                Ok(mode) => {
-                    self.notice = (
-                        format!("{}模式", mode.label()),
-                        Instant::now() + Duration::from_secs(3),
-                    )
-                }
-                Err(e) => self.notice = (e, Instant::now() + Duration::from_secs(3)),
-            },
+            Key::KeyC => self.toggle_mode_key(),
             k => {
                 self.keys.insert(k);
-                self.slot = DIGITS.iter().position(|d| *d == k).or(self.slot);
+                if !self.vui.ui.open() {
+                    self.slot = DIGITS.iter().position(|d| *d == k).or(self.slot);
+                }
             }
         }
     }

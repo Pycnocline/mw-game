@@ -46,6 +46,9 @@ fn gamemode_give_clear_and_fly_follow_the_mode() {
     assert!(say(&mut o, &mut g, &mut u, "/fly on").contains("开启"));
     say(&mut o, &mut g, &mut u, "/cheats off");
     assert!(!g.flying(), "关掉作弊时生存模式的飞行结束");
+    assert!(say(&mut o, &mut g, &mut u, "/gamemode creative").contains("/cheats on"));
+    assert_eq!(u.mode(), Mode::Survival, "生存无作弊时不能自己切到创造");
+    say(&mut o, &mut g, &mut u, "/cheats on");
     assert!(say(&mut o, &mut g, &mut u, "/gamemode creative").contains("创造"));
     assert_eq!(u.mode(), Mode::Creative);
     assert!(g.player().body.can_fly);
@@ -56,6 +59,7 @@ fn gamemode_give_clear_and_fly_follow_the_mode() {
     assert!(say(&mut o, &mut g, &mut u, "/give stone 5").contains("5"));
     assert!(u.player.inv.slots().iter().flatten().any(|s| s.count == 5));
     assert!(say(&mut o, &mut g, &mut u, "/give nosuchthing").contains("没有"));
+    say(&mut o, &mut g, &mut u, "/cheats off");
     assert!(say(&mut o, &mut g, &mut u, "/gm s").contains("生存"));
     assert!(!g.player().body.can_fly && !g.flying());
     say(&mut o, &mut g, &mut u, "/cheats on");
@@ -68,6 +72,27 @@ fn tp_home_waypoints_speed_time_and_info() {
     assert!(say(&mut o, &mut g, &mut u, "/home").contains("/sethome"));
     say(&mut o, &mut g, &mut u, "/sethome");
     assert!(o.waypoints.home.is_some());
+    for line in [
+        "/tp 10 70 20",
+        "/time set midnight",
+        "/speed 3",
+        "/weather rain",
+    ] {
+        assert!(
+            say(&mut o, &mut g, &mut u, line).contains("/cheats on"),
+            "{line}"
+        );
+    }
+    assert!(!g.teleporting() && g.speed_scale() == 1.0);
+    let help = say(&mut o, &mut g, &mut u, "/help");
+    assert!(help.contains("/pos") && !help.contains("/gamemode") && !help.contains("/tp"));
+    assert!(say(&mut o, &mut g, &mut u, "/help tp").contains("没有命令"));
+    o.chat.restrict_privileged = true;
+    o.chat.open("/ti");
+    assert!(o.chat.key(mw_chat::ChatKey::Tab).is_none());
+    assert_eq!(o.chat.line.text(), "/ti", "受限时补全不列出 /time");
+    o.chat.restrict_privileged = false;
+    say(&mut o, &mut g, &mut u, "/cheats on");
     say(&mut o, &mut g, &mut u, "/tp 10 70 20");
     assert!(g.teleporting());
     say(&mut o, &mut g, &mut u, "/waypoint add Iron Cave");
@@ -223,6 +248,7 @@ fn keys_open_chat_and_swallow_escape() {
     use super::Press;
     use winit::keyboard::KeyCode as K;
     let (mut o, mut g, mut u) = rig();
+    o.cheats = true;
     assert!(matches!(o.key(K::KeyT, None, false, false), Press::Pass));
     assert!(matches!(
         o.key(K::Slash, Some("/"), false, true),

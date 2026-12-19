@@ -5,8 +5,26 @@ use crate::overlay::Press;
 use winit::{
     dpi::PhysicalPosition,
     event::{ElementState, KeyEvent, MouseButton},
-    keyboard::PhysicalKey,
+    keyboard::{KeyCode as Key, PhysicalKey},
 };
+
+/// 输入法组字时归输入法处理的编辑键。
+fn is_edit_key(k: Key) -> bool {
+    matches!(
+        k,
+        Key::Enter
+            | Key::NumpadEnter
+            | Key::Escape
+            | Key::Backspace
+            | Key::Delete
+            | Key::ArrowLeft
+            | Key::ArrowRight
+            | Key::ArrowUp
+            | Key::ArrowDown
+            | Key::Tab
+            | Key::Space
+    )
+}
 
 impl Play {
     /// 键盘事件：先给叠加界面（聊天、地图、T 和 / 等快捷键），用不上的再交给游戏。
@@ -15,6 +33,25 @@ impl Play {
             return;
         };
         self.pad.notify_keyboard_mouse();
+        let down = event.state == ElementState::Pressed;
+        match raw {
+            Key::ControlLeft => self.ctrl[0] = down,
+            Key::ControlRight => self.ctrl[1] = down,
+            Key::F11 => {
+                if down && !event.repeat {
+                    self.toggle_fullscreen();
+                }
+                return;
+            }
+            _ => {}
+        }
+        // 聊天框开着时键盘只属于输入：不经过改键翻译，输入法组字期间的编辑键留给输入法。
+        if self.overlay.chat.is_open() {
+            if !(self.preedit && is_edit_key(raw)) {
+                self.press_key(raw, event.text.as_deref(), event.repeat, down);
+            }
+            return;
+        }
         // 按键设置页等新键时，这个键只用来改键（Esc 留给界面取消）。
         if event.state == ElementState::Pressed
             && !event.repeat
@@ -25,7 +62,6 @@ impl Play {
             return;
         }
         let name = format!("{raw:?}");
-        let down = event.state == ElementState::Pressed;
         if let Some(a) = super::binds::pointer_action(&self.vui.ui.ui.settings.keys, &name) {
             if !event.repeat {
                 self.pointer_button(a, down);
@@ -36,6 +72,20 @@ impl Play {
             return;
         };
         self.press_key(k, event.text.as_deref(), event.repeat, down);
+    }
+
+    /// 输入法事件：提交的文字进聊天框，并记录是否正在组字。
+    pub(super) fn ime_event(&mut self, ime: winit::event::Ime) {
+        use winit::event::Ime;
+        match ime {
+            Ime::Commit(text) => {
+                self.preedit = false;
+                self.overlay.commit(&text);
+            }
+            Ime::Preedit(text, _) => self.preedit = !text.is_empty(),
+            Ime::Disabled => self.preedit = false,
+            Ime::Enabled => {}
+        }
     }
 
     /// 鼠标按下或松开：界面开着交给界面，否则按绑定当攻击、使用或别的动作。
@@ -119,7 +169,7 @@ impl Play {
         if !self.locked || self.vui.ui.open() {
             return;
         }
-        let whole = self.keys.contains(&winit::keyboard::KeyCode::ControlLeft);
+        let whole = self.ctrl[0] || self.ctrl[1];
         let game = &mut self.game;
         self.vui.ui.with_survival(|s| game.throw_held(s, whole));
     }
@@ -166,6 +216,8 @@ impl Play {
                 self.grab(true);
             }
         }
+        // F1 同时隐藏物品栏、准星和手持名等界面元素。
+        self.vui.ui.hud = self.overlay.shown;
         let ime = self.overlay.chat.is_open() || self.vui.ui.typing();
         if ime != self.ime {
             self.ime = ime;

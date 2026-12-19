@@ -4,7 +4,7 @@ use crate::command::Command;
 use crate::input::InputLine;
 use crate::log::{ChatLog, Kind};
 use crate::parse::parse;
-use crate::spec::suggest;
+use crate::spec::suggest_for;
 
 /// 调用方把平台按键翻译成这些抽象按键。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -42,6 +42,8 @@ pub struct Chat {
     scroll: usize,
     /// 当前 Tab 补全的候选与位置。
     cycle: Option<(Vec<String>, usize)>,
+    /// 为真时补全不列出需要作弊权限的命令。默认不限制。
+    pub restrict_privileged: bool,
 }
 
 impl Chat {
@@ -109,7 +111,7 @@ impl Chat {
     fn complete(&mut self) {
         let (list, at) = match self.cycle.take() {
             Some((list, at)) => (list, at + 1),
-            None => (suggest(&self.line.text()), 0),
+            None => (suggest_for(&self.line.text(), !self.restrict_privileged), 0),
         };
         if list.is_empty() {
             return;

@@ -21,7 +21,25 @@ impl Play {
         self.using = false;
         if !self.locked {
             self.pad.reset();
+            // 失去捕获时松开的键收不到，清掉才不会松键后继续走。
+            self.keys.clear();
+            self.sprint_tap = false;
+            self.ctrl = [false; 2];
         }
+    }
+
+    /// 设置立刻落盘，失败只记日志。
+    pub(super) fn save_settings_now(&mut self) {
+        if let Err(e) = crate::storage::save_settings(&self.vui.ui.ui.settings) {
+            eprintln!("{e}");
+        }
+    }
+
+    /// F11：窗口与无边框全屏互换。
+    pub(super) fn toggle_fullscreen(&mut self) {
+        let full = self.window.fullscreen().is_some();
+        self.window
+            .set_fullscreen((!full).then_some(winit::window::Fullscreen::Borderless(None)));
     }
 
     pub(super) fn on_focus(&mut self, focused: bool) {
@@ -118,9 +136,7 @@ impl Play {
             UiAction::Closed => {
                 self.last = Instant::now();
                 self.grab(true);
-                if let Err(e) = crate::storage::save_settings(&self.vui.ui.ui.settings) {
-                    eprintln!("{e}");
-                }
+                self.save_settings_now();
             }
             UiAction::SaveGame => self.save(),
             UiAction::QuitToTitle => {
@@ -143,6 +159,20 @@ impl Play {
             UiAction::SettingsChanged(_) => self.apply_settings(),
             UiAction::Drop(stack) => self.game.throw_stack(stack),
         }
+    }
+
+    /// C 键切换模式。生存模式没有作弊权限时和 `/gamemode` 一样被拒绝。
+    pub(super) fn toggle_mode_key(&mut self) {
+        let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
+        let text = if self.overlay.may_cheat(creative) {
+            self.vui
+                .ui
+                .toggle_mode()
+                .map_or_else(|e| e, |mode| format!("{}模式", mode.label()))
+        } else {
+            "生存模式需要先 /cheats on 才能切换模式".to_string()
+        };
+        self.notice = (text, Instant::now() + std::time::Duration::from_secs(3));
     }
 
     pub(super) fn save(&mut self) {

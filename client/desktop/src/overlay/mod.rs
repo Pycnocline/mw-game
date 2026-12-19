@@ -141,6 +141,13 @@ impl Overlay {
         creative || self.cheats
     }
 
+    /// 每帧一次：按当前权限同步飞行许可和聊天补全范围。
+    pub fn sync_permissions(&mut self, game: &mut mw_play::VoxelGame, creative: bool) {
+        let ok = self.may_cheat(creative);
+        game.allow_flight(ok);
+        self.chat.restrict_privileged = !ok;
+    }
+
     /// 每帧一次：同步环境时钟，记 FPS，刷新地图缓存。
     pub fn update(&mut self, game: &mw_play::VoxelGame, dt: f32, now: f64, paused: bool) {
         self.now = now;
