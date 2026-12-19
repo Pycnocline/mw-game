@@ -68,6 +68,9 @@ pub struct World {
     pub(crate) light: HashMap<ChunkPos, Arc<[u8; CHUNK_VOLUME]>>,
     pub(crate) light_dirty: BTreeSet<ChunkPos>,
     pub(crate) light_rev: HashMap<ChunkPos, u64>,
+    /// 区块最近一次参与光照计算时的方块内容。与现状逐格比较可得出自那以后的编辑，
+    /// 供增量光照使用；没有记录的区块（新放入、边界光照待重算）只能整体重算。
+    pub(crate) lit: HashMap<ChunkPos, Arc<Chunk>>,
     modified: BTreeSet<ChunkPos>,
     pub(crate) rev_counter: u64,
 }
@@ -110,6 +113,10 @@ impl World {
 
     pub fn chunk(&self, pos: ChunkPos) -> Option<&Chunk> {
         self.chunks.get(&pos).map(|c| &**c)
+    }
+
+    pub(crate) fn chunk_arc(&self, pos: ChunkPos) -> Option<&Arc<Chunk>> {
+        self.chunks.get(&pos)
     }
 
     pub fn loaded_count(&self) -> usize {
@@ -176,6 +183,7 @@ impl World {
     /// 放入整块区块（新生成或从存档读出）。同一位置已有区块时替换。
     pub fn insert_chunk(&mut self, pos: ChunkPos, chunk: Chunk) {
         self.chunks.insert(pos, Arc::new(chunk));
+        self.lit.remove(&pos);
         self.bump_light_revision(pos);
         self.events.push(WorldEvent::ChunkLoaded(pos));
         self.dirty.insert(pos);
@@ -195,14 +203,13 @@ impl World {
         self.dirty.remove(&pos);
         self.light.remove(&pos);
         self.light_rev.remove(&pos);
+        self.lit.remove(&pos);
         self.modified.remove(&pos);
         self.light_dirty.remove(&pos);
         // 邻居失去这个区块的光，需要重算。
         for f in Face::ALL {
             let n = pos.neighbor(f);
-            if self.chunks.contains_key(&n) {
-                self.light_dirty.insert(n);
-            }
+            self.mark_light_dirty(n);
         }
         // 没有快照还抓着它就直接拿走，否则复制一份。
         Some(Arc::try_unwrap(chunk).unwrap_or_else(|shared| (*shared).clone()))
@@ -239,6 +246,7 @@ impl World {
         for c in self.chunks.values_mut() {
             Arc::make_mut(c).remap_blocks(|b| remap.apply(b));
         }
+        self.lit.clear();
         self.dirty.extend(self.chunks.keys().copied());
         self.light_dirty.extend(self.chunks.keys().copied());
     }

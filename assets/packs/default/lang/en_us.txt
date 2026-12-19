@@ -556,4 +556,4 @@ desk.net.btn_title = Return to Title
 desk.net.players_title = Online Players ({count}) · r{rev}
 desk.net.players_empty = No players online
 desk.net.player_row = Player #{id}
-desk.net.cmd_err = Server rejected action: {error}
+desk.net.cmd_err = Action status · {error}

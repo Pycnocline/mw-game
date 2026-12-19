@@ -1,7 +1,7 @@
 use crate::{
     versions::VersionLog, Admit, Digest, OpId, OpTable, PlayerId, ResumePlan, SessionError,
 };
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, sync::Arc};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Phase {
@@ -52,6 +52,27 @@ impl Server {
             table: OpTable::new(cfg.window),
             log: VersionLog::new(cfg.log_cap),
         }
+    }
+
+    /// 接入共享回执账本。`rank` 小的服务先被淘汰。
+    pub fn with_ledger(cfg: Config, ledger: Arc<crate::ReceiptLedger>, rank: u8) -> Self {
+        Self {
+            table: OpTable::with_ledger(cfg.window, ledger, rank),
+            ..Self::new(cfg)
+        }
+    }
+
+    /// 恢复到共享账本里，加载时同样按字节上限淘汰。
+    pub fn restore_in(
+        cfg: Config,
+        bytes: &[u8],
+        ledger: Arc<crate::ReceiptLedger>,
+        rank: u8,
+    ) -> Result<Self, SessionError> {
+        Ok(Self {
+            table: OpTable::from_bytes_in(bytes, cfg.window, ledger, rank)?,
+            ..Self::new(cfg)
+        })
     }
 
     /// Restores receipts only. Every connection must authenticate again.
@@ -147,7 +168,7 @@ impl Server {
         Ok(self.log.plan(client_version, snapshot_bytes))
     }
 
-    pub fn submit(&mut self, p: PlayerId, op: OpId, d: Digest) -> Result<Admit<'_>, Gate> {
+    pub fn submit(&mut self, p: PlayerId, op: OpId, d: Digest) -> Result<Admit, Gate> {
         let phase = self.phase(p);
         if phase != Phase::Active {
             return Err(Gate::NotReady(phase));
@@ -157,6 +178,16 @@ impl Server {
     // An admitted operation can finish after disconnect.
     pub fn commit(&mut self, p: PlayerId, op: OpId, result: Vec<u8>) -> Result<(), SessionError> {
         self.table.commit(p, op, result)
+    }
+    /// 提交带共享回复体的回执。
+    pub fn commit_shared(
+        &mut self,
+        p: PlayerId,
+        op: OpId,
+        head: Vec<u8>,
+        body: Arc<[u8]>,
+    ) -> Result<(), SessionError> {
+        self.table.commit_shared(p, op, head, body)
     }
     pub fn abort(&mut self, p: PlayerId, op: OpId) {
         self.table.abort(p, op)

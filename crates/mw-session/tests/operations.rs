@@ -26,7 +26,7 @@ fn retry_conflict_and_isolation() {
                 executions += 1;
                 server.commit(P, id, b"ok:3".to_vec()).unwrap();
             }
-            Admit::Replay(v) => assert_eq!(v, b"ok:3"),
+            Admit::Replay(v) => assert_eq!(v.to_bytes(), b"ok:3"),
             other => panic!("{other:?}"),
         }
     }
@@ -50,7 +50,10 @@ fn pending_abort_and_zero() {
     t.abort(P, op);
     assert_eq!(t.commit(P, op, vec![]), Err(SessionError::NotInFlight));
     finish(&mut t, 6);
-    assert_eq!(t.admit(P, op, H), Admit::Replay(&6u64.to_le_bytes()));
+    assert_eq!(
+        t.admit(P, op, H),
+        Admit::Replay(Receipt::from(&6u64.to_le_bytes()[..]))
+    );
 }
 
 #[test]
@@ -71,7 +74,7 @@ fn window_and_ack() {
         if floor <= 4 {
             assert_eq!(
                 t.admit(P, OpId(floor), H),
-                Admit::Replay(&floor.to_le_bytes())
+                Admit::Replay(Receipt::from(&floor.to_le_bytes()[..]))
             )
         }
     }
@@ -102,7 +105,10 @@ fn restart_and_canonical_order() {
     assert_eq!(a.admit(P, OpId(3), H), Admit::New);
     assert_eq!(a.to_bytes(), b.to_bytes());
     let mut c = OpTable::from_bytes(&a.to_bytes(), 3).unwrap();
-    assert_eq!(c.admit(P, OpId(1), H), Admit::Replay(&1u64.to_le_bytes()));
+    assert_eq!(
+        c.admit(P, OpId(1), H),
+        Admit::Replay(Receipt::from(&1u64.to_le_bytes()[..]))
+    );
     finish(&mut c, 3);
     let narrowed = OpTable::from_bytes(&c.to_bytes(), 1).unwrap();
     assert_eq!(narrowed.floor(P), OpId(3));
@@ -112,6 +118,6 @@ fn restart_and_canonical_order() {
     host.authenticated(P, 17).unwrap();
     assert_eq!(
         host.submit(P, OpId(3), H),
-        Ok(Admit::Replay(&3u64.to_le_bytes()))
+        Ok(Admit::Replay(Receipt::from(&3u64.to_le_bytes()[..])))
     );
 }

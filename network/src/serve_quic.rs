@@ -3,7 +3,7 @@ use crate::{
     error::RequestError,
     limiter::{ConnPermit, Handshake, Limiter},
     limits::MAX_REQUEST,
-    serve::{shutdown, ticket_of, Handlers},
+    serve::{shutdown, ticket_of, Handlers, Reply},
 };
 use quinn::{RecvStream, SendStream, VarInt};
 use std::{net::IpAddr, sync::Arc, time::Duration};
@@ -98,12 +98,12 @@ async fn status_only(mut send: SendStream, error: RequestError, limit: Duration)
 /// 先写状态字节，再写回复体。出错时只写状态，流正常结束，对端一定能读到。
 async fn write_reply(
     send: &mut SendStream,
-    outcome: &Result<Vec<u8>, RequestError>,
+    outcome: &Result<Reply, RequestError>,
 ) -> anyhow::Result<()> {
     match outcome {
         Ok(body) => {
             send.write_all(&[RequestError::STATUS_OK]).await?;
-            send.write_all(body).await?;
+            send.write_all(body.as_slice()).await?;
         }
         Err(error) => send.write_all(&[error.status()]).await?,
     }

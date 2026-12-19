@@ -5,10 +5,16 @@
 //! 范围外的光照当作固定边界。光最多传 15 格，小于区块边长，所以范围外不受影响，
 //! 唯一的例外是天光竖直贯穿：范围边界上的值若变了，就把外侧区块再标为脏，逐块向下接力。
 //! 结果与处理顺序无关。
+//!
+//! 编辑过的区块有“上次计算时的方块”作基线，走 `incremental` 的先移除再补光，结果与整区泛洪逐格一致；
+//! 初次加载和边界光照待重算的区块没有基线，整区泛洪。
 
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
 
+#[cfg(test)]
+mod incr_tests;
+mod incremental;
 mod scratch;
 mod seed;
 use scratch::with_scratch;
@@ -149,29 +155,34 @@ pub fn compute_region(
                 filter[i] = last.3;
             }
         }
-        // 范围内全是不透明、不发光的方块时，没有光可传。
-        let dark = (0..N3).all(|i| opaque[i] && emit[i] == 0);
-        // 没有任何遮挡或过滤（水等会衰减天光）才可能整块 15。
-        let open = !opaque.iter().any(|o| *o) && filter.iter().all(|f| *f == 0);
-        let queue = &mut sc.queue;
-        for (ch, lv) in [(&mut sc.sky, true), (&mut sc.block, false)] {
-            if dark {
-                break;
-            }
-            queue.clear();
-            if !lv {
-                for i in (0..N3).filter(|&i| emit[i] > 0) {
-                    ch[i] = emit[i];
-                    queue.push_back(i);
+        // 编辑过的区块只对变化格增量补光，其余（初次加载、边界光照待重算）整区泛洪。
+        if let Some(changed) = incremental::changed_cells(world, registry, base_chunk, &loaded) {
+            incremental::relight(sc, world, base, &loaded, &changed);
+        } else {
+            // 范围内全是不透明、不发光的方块时，没有光可传。
+            let dark = (0..N3).all(|i| opaque[i] && emit[i] == 0);
+            // 没有任何遮挡或过滤（水等会衰减天光）才可能整块 15。
+            let open = !opaque.iter().any(|o| *o) && filter.iter().all(|f| *f == 0);
+            let queue = &mut sc.queue;
+            for (ch, lv) in [(&mut sc.sky, true), (&mut sc.block, false)] {
+                if dark {
+                    break;
                 }
+                queue.clear();
+                if !lv {
+                    for i in (0..N3).filter(|&i| emit[i] > 0) {
+                        ch[i] = emit[i];
+                        queue.push_back(i);
+                    }
+                }
+                seed_from_outside(world, opaque, filter, ch, lv, base, &loaded, queue);
+                // 全是空气、顶面天光已满：天光竖直向下不衰减，整个范围都是 15，无需泛洪。
+                if lv && open && (0..N * N).all(|k| ch[idx(k % N, N - 1, k / N)] == 15) {
+                    ch.fill(15);
+                    continue;
+                }
+                flood(ch, opaque, filter, lv, queue);
             }
-            seed_from_outside(world, opaque, filter, ch, lv, base, &loaded, queue);
-            // 全是空气、顶面天光已满：天光竖直向下不衰减，整个范围都是 15，无需泛洪。
-            if lv && open && (0..N * N).all(|k| ch[idx(k % N, N - 1, k / N)] == 15) {
-                ch.fill(15);
-                continue;
-            }
-            flood(ch, opaque, filter, lv, queue);
         }
         let mut out = RegionLight {
             levels: std::array::from_fn(|_| None),
@@ -211,9 +222,13 @@ pub fn apply_region(world: &mut World, center: ChunkPos, levels: RegionLight) ->
     for (n, &rev) in levels.revisions.iter().enumerate() {
         let cp = chunk_at(base_chunk, n);
         if world.is_loaded(cp) && world.light_revision(cp) != rev {
-            world.mark_light_dirty(center);
+            world.retry_light_dirty(center);
             return Vec::new();
         }
+    }
+    // 全部校验通过：此刻的方块就是这份光照对应的方块，记作下次增量的基线。
+    for n in 0..27 {
+        world.refresh_lit(chunk_at(base_chunk, n), n == 13);
     }
     let base = base_chunk.origin();
     let mut changed = Vec::new();

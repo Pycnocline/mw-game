@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use crate::chunk::Chunk;
 use crate::coords::{ChunkPos, CHUNK_VOLUME};
 use crate::world::{LightData, World};
 
@@ -16,10 +17,34 @@ impl World {
         self.light_dirty.contains(&pos)
     }
 
-    /// 标记区块待重算光照（未加载时忽略）。
+    /// 标记区块待重算光照（未加载时忽略）。原因不是方块编辑（例如邻居的边界光照变了），
+    /// 所以丢弃编辑基线，下次整体重算。
     pub fn mark_light_dirty(&mut self, pos: ChunkPos) {
         if self.chunks.contains_key(&pos) {
+            self.lit.remove(&pos);
             self.light_dirty.insert(pos);
+        }
+    }
+
+    /// 重排一次被丢弃的光照任务：保留编辑基线，仍可增量。
+    pub(crate) fn retry_light_dirty(&mut self, pos: ChunkPos) {
+        if self.chunks.contains_key(&pos) {
+            self.light_dirty.insert(pos);
+        }
+    }
+
+    /// 区块参与上次光照计算时的方块内容。
+    pub(crate) fn lit_chunk(&self, pos: ChunkPos) -> Option<&Arc<Chunk>> {
+        self.lit.get(&pos)
+    }
+
+    /// 光照写回后更新编辑基线：`force` 为真时无条件记录（写回的中心区块），
+    /// 否则只刷新本来就有基线的区块。
+    pub(crate) fn refresh_lit(&mut self, pos: ChunkPos, force: bool) {
+        if let Some(c) = self.chunks.get(&pos) {
+            if force || self.lit.contains_key(&pos) {
+                self.lit.insert(pos, Arc::clone(c));
+            }
         }
     }
 

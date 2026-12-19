@@ -141,6 +141,7 @@ pub(super) async fn serve_live(addr: SocketAddr, mode: Mode, options: &[String])
         tick_ms: 50,
         publish,
         thread_mode,
+        receipts: Default::default(),
     };
     let authority = AuthorityService::open(cfg)?;
     let ticker = authority.spawn_ticker(Duration::from_millis(50));

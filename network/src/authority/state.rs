@@ -79,6 +79,7 @@ pub(super) fn build_state(
     cfg: AuthorityConfig,
     positions: BTreeSet<ChunkPos>,
     publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
+    ledger: Arc<mw_session::ReceiptLedger>,
 ) -> Result<(AuthorityState, ThreadBudget)> {
     let mut save = load_consistent_save(&cfg.save_dir, &positions, &cfg.publish)?;
     let block_names = (0..save.blocks.len())
@@ -111,14 +112,14 @@ pub(super) fn build_state(
             ..Default::default()
         })
         .map_err(|e| anyhow!("authority world build {e:?}"))?;
-    let mut sessions = SessionServer::new(SessionConfig::default());
+    let mut sessions = SessionServer::with_ledger(SessionConfig::default(), Arc::clone(&ledger), 1);
     if cfg.save_dir.join("state.runtime-meta.mws").try_exists()? {
         let mut store = DirStore::open(&cfg.save_dir, &save.blocks)?;
         world
             .load(&mut store)
             .map_err(|e| anyhow!("authority world load {e:?}"))?;
         if let Some(bytes) = store.read_state("authority-sessions")? {
-            sessions = SessionServer::restore(SessionConfig::default(), &bytes)
+            sessions = SessionServer::restore_in(SessionConfig::default(), &bytes, ledger, 1)
                 .map_err(|e| anyhow!("authority session restore {e:?}"))?;
         }
     }

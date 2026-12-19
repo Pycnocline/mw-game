@@ -8,7 +8,7 @@ use crate::{
     snapshot::Transfer,
     sync::{Client as SceneClient, View},
     trust::Trust,
-    Mode, Transport,
+    Mode, RequestError, Transport,
 };
 use anyhow::{anyhow, ensure, Context, Result};
 use mw_session::{OpId, Outbox};
@@ -110,7 +110,14 @@ impl LiveClient {
             .outbox
             .submit(encoded)
             .map_err(|e| anyhow!("outbox rejected {e:?}"))?;
-        let (transport, receipt) = self.submit_command(mode, op, &cmd).await?;
+        let result = self.submit_command(mode, op, &cmd).await;
+        if let Err(err) = &result {
+            // 退役的命令只能核对权威状态，不再留在可重试队列中。
+            if RequestError::of(err) == Some(RequestError::ResyncRequired) {
+                self.outbox.on_result(op);
+            }
+        }
+        let (transport, receipt) = result?;
         self.outbox.on_result(op);
         Ok((transport, op, receipt))
     }

@@ -38,10 +38,15 @@ pub(super) fn execute_command(
     }
     let replay = match st.sessions.submit(player, op, digest) {
         Ok(Admit::New) => None,
-        Ok(Admit::Replay(bytes)) => Some(CommandReceipt::decode(bytes)?),
+        Ok(Admit::Replay(receipt)) => Some(CommandReceipt::decode(&receipt.to_bytes())?),
         Ok(Admit::InFlight) => {
             st.sessions.disconnected(player, now);
             return Err(crate::RequestError::Busy.into());
+        }
+        // 回执已被淘汰：不重新执行，要求客户端先重新取权威状态。
+        Ok(Admit::Stale { .. }) => {
+            st.sessions.disconnected(player, now);
+            return Err(crate::RequestError::ResyncRequired.into());
         }
         _ => {
             st.sessions.disconnected(player, now);

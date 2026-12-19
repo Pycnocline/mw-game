@@ -1,30 +1,23 @@
 //! 实时权威服务端最小闭环：加密握手、区块与掉落物同步、幂等放置命令、增量刷新与边界重启恢复。
 
 use anyhow::{ensure, Result};
-use mw_mod_drops::{DropsModule, DROPS_ID};
 use mw_network::{
-    authority::{
-        hash_ticket, AuthorityCommand, AuthorityConfig, AuthorityGrants, AuthorityService,
-        LiveClient,
-    },
+    authority::{hash_ticket, AuthorityCommand, AuthorityConfig, AuthorityService, LiveClient},
     identity::Identity,
     snapshot::Transfer,
     trust::Trust,
     Mode, Server, Transport,
 };
-use mw_runtime::{ModuleSet, RawCmd, WorldConfig};
-use mw_save::{ChunkStore, DirStore, WorldMeta};
 use mw_session::{OpId, PlayerId};
-use mw_world::{BlockDef, BlockId, Chunk, ChunkPos, LocalPos, Registry};
+use mw_world::{BlockId, LocalPos};
 use std::fmt::Write;
 use std::fs;
 use std::io::{BufRead, BufReader};
-use std::path::Path;
 use std::process::{Child, Command, Stdio};
 
 const BIN: &str = env!("CARGO_BIN_EXE_mw-network");
-const TICKET: [u8; 32] = [73; 32];
-const POS: ChunkPos = ChunkPos::new(0, 0, 0);
+mod support;
+use support::{create_save, make_grants, POS, TICKET};
 
 struct Running(Child);
 impl Drop for Running {
@@ -32,46 +25,6 @@ impl Drop for Running {
         let _ = self.0.kill();
         let _ = self.0.wait();
     }
-}
-
-fn create_save(dir: &Path) -> Result<Registry> {
-    let mut blocks = Registry::new();
-    blocks.register(BlockDef::solid("base:stone", 1)).unwrap();
-    blocks.register(BlockDef::solid("base:sand", 1)).unwrap();
-    let meta = WorldMeta {
-        records: [(
-            "items.names".into(),
-            "base:copper,base:iron,base:wood".into(),
-        )]
-        .into(),
-        ..WorldMeta::default()
-    };
-    let mut store = DirStore::create(dir, &blocks, meta)?;
-    let mut chunk = Chunk::default();
-    chunk.set(LocalPos::new(0, 0, 0), BlockId(2));
-    store.put(POS, &chunk);
-    store.flush()?;
-
-    let mut modules = ModuleSet::new();
-    modules.add(DropsModule);
-    let mut world = modules.build(WorldConfig::default()).unwrap();
-    world
-        .submit(RawCmd {
-            target: DROPS_ID.into(),
-            player: 1,
-            op: 1,
-            expected_revision: 0,
-            payload: b"spawn 1000 2000 3000 0 0 0 1 5 0".to_vec(),
-        })
-        .unwrap();
-    world.save(&mut store).unwrap();
-    Ok(blocks)
-}
-
-fn make_grants() -> Result<AuthorityGrants> {
-    let mut grants = AuthorityGrants::new();
-    grants.grant(hash_ticket(&TICKET), PlayerId(7), 3, POS)?;
-    Ok(grants)
 }
 
 #[tokio::test]

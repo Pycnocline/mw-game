@@ -4,7 +4,7 @@
 //! 请求载荷读取超时或出错、PING 带载荷、回复写出超时或出错、未知帧。
 use crate::{
     error::RequestError,
-    frame::{self, CLOSE, CLOSE_NORMAL, CLOSE_OVERLOAD, CLOSE_SHUTDOWN, PING, PONG, REQ, RESP},
+    frame::{self, CLOSE, CLOSE_NORMAL, CLOSE_OVERLOAD, CLOSE_SHUTDOWN, PING, PONG, REQ},
     limiter::{ConnPermit, Limiter},
     limits::MAX_REQUEST,
     serve::{shutdown, ticket_of, Handlers},
@@ -108,11 +108,9 @@ pub(crate) async fn answer(
         Ok(body) => (RequestError::STATUS_OK, body.as_slice()),
         Err(error) => (error.status(), &[][..]),
     };
-    let mut payload = Vec::with_capacity(1 + body.len());
-    payload.push(status);
-    payload.extend_from_slice(body);
     let deadline = deadline.max(Instant::now() + STATUS_GRACE);
-    let sent = timeout_at(deadline, frame::write(stream, RESP, &payload)).await;
+    let sent = timeout_at(deadline, frame::write_reply(stream, status, body)).await;
+    drop(outcome);
     drop(permit);
     matches!(sent, Ok(Ok(())))
 }

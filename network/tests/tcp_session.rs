@@ -30,7 +30,10 @@ async fn start(mode: Mode, limits: Limits) -> Result<Fixture> {
     let home = tempfile::tempdir()?;
     let id = Identity::load_or_create(home.path())?;
     let names = NameTable::from_names(vec!["base:wanderer".into()]).unwrap();
-    let actors = Arc::new(ActorSyncService::new(ActorPublication::new(&names)?));
+    let actors = Arc::new(ActorSyncService::world_wide(
+        ActorPublication::new(&names)?,
+        |ticket| (*ticket == [7; 32]).then_some((mw_session::PlayerId(7), 1)),
+    ));
     let server = Server::bind("127.0.0.1:0".parse()?, mode, &id)
         .await?
         .with_limits(limits)?
@@ -70,7 +73,7 @@ async fn small_requests_and_bulk_replies_use_separate_connections() -> Result<()
     let mut actors = ActorClient::new(&names);
     for _ in 0..20 {
         session.probe(Mode::Tcp).await?;
-        sync_actors_with(&session, Mode::Tcp, &mut actors).await?;
+        sync_actors_with(&session, Mode::Tcp, [7; 32], &mut actors).await?;
     }
     assert_eq!(
         f.limiter.accepted_connections(),

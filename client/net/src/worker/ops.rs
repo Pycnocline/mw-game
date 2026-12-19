@@ -5,8 +5,9 @@ use crate::SessionEvent;
 use crate::SessionState;
 use mw_network::authority::AuthorityCommand;
 use mw_network::snapshot::Transfer;
+use mw_network::RequestError;
 use mw_session::OpId;
-use mw_world::ChunkPos;
+use mw_world::{BlockPos, ChunkPos};
 use std::time::{Duration, Instant};
 
 impl Worker {
@@ -109,10 +110,15 @@ impl Worker {
                 self.fetch_chunk(chunk).await;
                 true
             }
+            Err(err) if RequestError::of(&err) == Some(RequestError::ResyncRequired) => {
+                // 回执过期无法证明命令是否执行。先停止重放，再核对目标区块。
+                self.outbox.on_result(op);
+                self.check_expired_command(op, cmd).await;
+                true
+            }
             Err(err) => {
                 // 服务端忙或请求超时不是业务拒绝：命令留在发件箱，退避后按原操作号重发。
-                let transient = mw_network::RequestError::of(&err)
-                    .is_some_and(mw_network::RequestError::is_retryable);
+                let transient = RequestError::of(&err).is_some_and(RequestError::is_retryable);
                 if transient {
                     self.enter_reconnect(err.to_string());
                     false
@@ -131,6 +137,30 @@ impl Worker {
         }
     }
 
+    async fn check_expired_command(&mut self, op: OpId, cmd: AuthorityCommand) {
+        let AuthorityCommand::PlaceBlock {
+            pos: [x, y, z],
+            block,
+        } = cmd;
+        let pos = BlockPos::new(x, y, z);
+        let chunk = pos.chunk();
+        self.cooldowns.remove(&chunk);
+        self.views.remove(&chunk);
+        self.fetch_chunk(chunk).await;
+        // 即使方块状态吻合，也可能由其他玩家改动，不能据此生成 CommandAck。
+        let state = match (self.views.get(&chunk), self.blocks.lookup(&block)) {
+            (Some(view), Some(id)) if view.scene().chunk.get(pos.local()) == id => {
+                "target currently matches"
+            }
+            (Some(_), Some(_)) => "target currently differs",
+            _ => "target state unavailable",
+        };
+        self.emit(SessionEvent::CommandErr {
+            op,
+            error: format!("receipt expired, command outcome unknown, {state}"),
+        });
+    }
+
     pub(super) async fn fetch_chunk(&mut self, pos: ChunkPos) {
         if let Some(&until) = self.cooldowns.get(&pos) {
             if Instant::now() < until {
@@ -139,13 +169,26 @@ impl Worker {
             self.cooldowns.remove(&pos);
         }
         let op = self.next_scene_op();
-        let had_base = self.views.contains_key(&pos);
         let base = self.views.get(&pos);
-        match self
+        let mut result = self
             .client
             .fetch_scene(self.cfg.mode, op, pos, base, self.blocks.as_ref(), None)
-            .await
+            .await;
+        if result
+            .as_ref()
+            .is_err_and(|err| RequestError::of(err) == Some(RequestError::ResyncRequired))
         {
+            // 只读请求允许换号取全量。最多立即重试一次，避免连续过期时阻塞命令。
+            self.views.remove(&pos);
+            if op.0 != u64::MAX {
+                let fresh = self.next_scene_op();
+                result = self
+                    .client
+                    .fetch_scene(self.cfg.mode, fresh, pos, None, self.blocks.as_ref(), None)
+                    .await;
+            }
+        }
+        match result {
             Ok((_transport, how, view)) => {
                 if how != Transfer::Unchanged {
                     let scene = view.scene();
@@ -159,9 +202,7 @@ impl Worker {
                 self.views.insert(pos, view);
             }
             Err(_) => {
-                if had_base {
-                    self.views.remove(&pos);
-                } else {
+                if self.views.remove(&pos).is_none() {
                     self.cooldowns.insert(pos, Instant::now() + CHUNK_COOLDOWN);
                 }
             }
