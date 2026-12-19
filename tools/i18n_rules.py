@@ -22,4 +22,5 @@ PLAYER_VISIBLE_FILES = (
     "client/desktop/src/voxel_app/save.rs",
     "client/desktop/src/voxel_app/shell.rs",
     "client/desktop/src/voxel_app/title.rs",
+    "client/desktop/src/voxel_app/title/manage.rs",
 )

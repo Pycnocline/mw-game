@@ -4,6 +4,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
+#[cfg(feature = "client-i18n")]
+mod client;
+#[cfg(feature = "client-i18n")]
+pub use client::*;
+
 /// Default fallback locale identifier.
 pub const DEFAULT_LOCALE: &str = "zh_cn";
 

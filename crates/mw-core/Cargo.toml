@@ -4,3 +4,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
+
+[features]
+# 仅客户端启用内置词条和共享语言表，独立服务端与回放器无需语言资源。
+client-i18n = []

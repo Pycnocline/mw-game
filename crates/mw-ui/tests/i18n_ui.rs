@@ -244,7 +244,7 @@ fn settings_page_keyboard_confirm_language_syncs_locale() {
         ui.draw(&d, &p, None, &mut list);
         click(&mut ui, &mut p, find_center(&list, "界面"));
 
-        // Move grid focus onto Language (bottom-right of 2x2 grid) and press Enter.
+        // 将焦点移到网格右下角的语言项并按回车确认。
         ui.event(&UiEvent::Key(Key::Down), &d, &mut p, None);
         ui.event(&UiEvent::Key(Key::Right), &d, &mut p, None);
         ui.event(&UiEvent::Key(Key::Enter), &d, &mut p, None);
