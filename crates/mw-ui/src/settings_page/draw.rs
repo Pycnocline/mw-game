@@ -7,21 +7,22 @@ use crate::widgets::{bar, button, panel};
 impl SettingsPage {
     pub fn draw(&self, size: (f32, f32), pointer: (f32, f32), s: &Settings, out: &mut DrawList) {
         let g = self.geo(size);
-        panel(out, g.panel, "设置");
+        panel(out, g.panel, &crate::i18n::tr("settings.title"));
         for (i, r) in g.tabs.iter().enumerate() {
+            let tab_label = crate::i18n::tr(TABS[i].0);
             if i == self.tab {
                 out.fill(*r, PANEL_LIGHT);
                 out.fill(Rect::new(r.x, r.bottom() - 3.0, r.w, 3.0), ACCENT);
                 out.text(
                     r.x + r.w / 2.0,
                     r.y + 6.0,
-                    TABS[i].0,
+                    &tab_label,
                     TEXT_SIZE + 1.0,
                     TEXT,
                     Align::Center,
                 );
             } else {
-                button(out, *r, TABS[i].0, r.contains(pointer.0, pointer.1), true);
+                button(out, *r, &tab_label, r.contains(pointer.0, pointer.1), true);
             }
         }
         for (i, cell) in self.cells().iter().enumerate() {
@@ -30,7 +31,7 @@ impl SettingsPage {
             };
             let hover = r.contains(pointer.0, pointer.1);
             match cell {
-                Cell::Keys => button(out, r, "按键设置…", hover, true),
+                Cell::Keys => button(out, r, &crate::i18n::tr("settings.keys_btn"), hover, true),
                 Cell::Field(f) => {
                     if hover {
                         out.fill(r, SLOT_HOVER);
@@ -68,7 +69,7 @@ impl SettingsPage {
         button(
             out,
             g.done,
-            "完成",
+            &crate::i18n::tr("settings.done"),
             g.done.contains(pointer.0, pointer.1),
             true,
         );

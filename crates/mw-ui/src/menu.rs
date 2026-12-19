@@ -16,7 +16,13 @@ pub enum Page {
     Keys,
 }
 
-const MAIN_ITEMS: [&str; 5] = ["继续游戏", "设置", "保存游戏", "返回标题", "退出游戏"];
+const MAIN_ITEMS: [&str; 5] = [
+    "ui.menu.resume",
+    "ui.menu.settings",
+    "ui.menu.save",
+    "ui.menu.quit_to_title",
+    "ui.menu.exit",
+];
 const WIDTH: f32 = 320.0;
 const ROW: f32 = 30.0;
 const GAP: f32 = 8.0;
@@ -162,10 +168,14 @@ impl Menu {
         let (px, py) = self.pointer;
         match self.page {
             Page::Main => {
-                panel(out, self.column(MAIN_ITEMS.len()), "暂停");
-                for (i, label) in MAIN_ITEMS.iter().enumerate() {
+                panel(
+                    out,
+                    self.column(MAIN_ITEMS.len()),
+                    &crate::i18n::tr("ui.menu.title"),
+                );
+                for (i, key) in MAIN_ITEMS.iter().enumerate() {
                     let r = self.row(MAIN_ITEMS.len(), i);
-                    button(out, r, label, r.contains(px, py), true);
+                    button(out, r, &crate::i18n::tr(key), r.contains(px, py), true);
                 }
                 let c = self.column(MAIN_ITEMS.len());
                 out.text(

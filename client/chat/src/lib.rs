@@ -8,6 +8,7 @@
 
 pub mod chat;
 pub mod command;
+pub mod i18n;
 pub mod input;
 pub mod log;
 pub mod parse;

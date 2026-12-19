@@ -1,0 +1,307 @@
+# 默认资源包简体中文语言表（zh_cn）
+# 格式：key = value（UTF-8，支持 \n \r \t \\ 转义）
+
+# --- 通用界面 ---
+ui.title.subtitle = 体素工业沙盒
+ui.title.new_world = 新建世界
+ui.title.continue = 继续游戏
+ui.title.settings = 设置
+ui.title.exit = 退出游戏
+
+ui.menu.title = 暂停
+ui.menu.resume = 继续游戏
+ui.menu.settings = 设置
+ui.menu.save = 保存游戏
+ui.menu.quit_to_title = 返回标题
+ui.menu.exit = 退出游戏
+
+ui.creative.title = 创造
+ui.creative.search_hint = 点击这里输入名称搜索
+ui.creative.trash = 删
+ui.creative.tab.all = 全部
+ui.creative.tab.block = 方块
+ui.creative.tab.device = 机器
+ui.creative.tab.tool = 工具
+ui.creative.tab.material = 材料
+ui.creative.tab.other = 其他
+ui.creative.tab.bag = 背包
+
+ui.inv.personal = 随身
+ui.inv.workbench = 工作台
+ui.inv.spread = 平分
+ui.inv.clear = 清空
+ui.inv.upgrades = 背带与增容核
+ui.inv.back = 背部收纳
+ui.inv.offhand = 副手
+
+ui.machine.sort = 整理
+
+ui.label.title = 管线标签 {tag}
+ui.label.name_hint = 输入名称
+ui.label.icon = 图标
+ui.label.color = 颜色
+ui.label.apply = 应用
+ui.label.cancel = 取消
+
+ui.recipe.title = 配方查询
+ui.recipe.search_hint = 输入名称搜索
+ui.recipe.tab.how = 怎么做
+ui.recipe.tab.used = 能用来做什么
+ui.recipe.tab.tree = 配方树
+ui.recipe.pick_hint = 选择左侧的物品
+ui.recipe.none = 没有相关配方
+ui.recipe.page = {page}/{total}（←→翻页）
+ui.recipe.station.hand = 随身合成
+ui.recipe.station.workbench = 工作台
+ui.recipe.avail.ok = 材料齐全
+ui.recipe.avail.missing = 缺少材料
+ui.recipe.process = 耗时 {sec} 秒　能量 {energy}
+ui.recipe.tree.cycle = {name} 的配方互相依赖，需要先试制首件
+ui.recipe.tree.summary = 共 {total} 次制作，{steps} 个步骤
+ui.recipe.tree.enough = 材料够了，没有缺口
+ui.recipe.tree.missing = 还差：
+
+ui.vault.title = 库网终端
+ui.vault.search_hint = 搜索
+ui.vault.tab.all = 全部
+ui.vault.tab.items = 物品
+ui.vault.tab.fluids = 流体
+ui.vault.sort.name_asc = 名称↑
+ui.vault.sort.name_desc = 名称↓
+ui.vault.sort.count_asc = 数量↑
+ui.vault.sort.count_desc = 数量↓
+ui.vault.craftable = {name} （可制作）
+ui.vault.deposit = 存入手持物品
+
+ui.tips.cat.tool = 工具
+ui.tips.cat.device = 设备
+ui.tips.cat.block = 方块
+ui.tips.cat.material = 材料
+ui.tips.cat.other = 其他
+ui.tips.category = 类别：{category}
+ui.tips.max_stack = 堆叠上限：{count}
+
+# --- 按键与手柄 ---
+key.group.move = 移动
+key.group.ui = 界面
+key.group.fn = 功能键
+key.group.hotbar = 快捷栏
+key.group.mouse = 鼠标
+
+key.action.forward = 前进
+key.action.back = 后退
+key.action.left = 向左
+key.action.right = 向右
+key.action.jump = 跳跃 / 飞行上升
+key.action.sneak = 潜行 / 飞行下降
+key.action.sprint = 疾跑
+key.action.inventory = 背包
+key.action.recipes = 配方查询
+key.action.swap_hands = 交换主副手
+key.action.drop = 丢出物品（加 Ctrl 整组）
+key.action.toggle_mode = 切换生存 / 创造
+key.action.hide_hud = 隐藏 / 显示 HUD
+key.action.debug_info = 调试信息
+key.action.probe_panel = 探针面板
+key.action.look_panel = 准星信息面板
+key.action.slot_1 = 快捷栏 1
+key.action.slot_2 = 快捷栏 2
+key.action.slot_3 = 快捷栏 3
+key.action.slot_4 = 快捷栏 4
+key.action.slot_5 = 快捷栏 5
+key.action.slot_6 = 快捷栏 6
+key.action.slot_7 = 快捷栏 7
+key.action.slot_8 = 快捷栏 8
+key.action.slot_9 = 快捷栏 9
+key.action.chat = 聊天
+key.action.command = 命令
+key.action.map = 全屏地图
+key.action.attack = 攻击 / 挖掘
+key.action.use = 使用 / 放置
+key.action.screenshot = 截图
+key.action.pick_block = 选取方块 / 物品
+
+key.hint.hud = HUD
+key.hint.debug = 调试
+key.hint.probe = 探针
+key.hint.info = 信息
+
+key.mouse.left = 鼠标左键
+key.mouse.right = 鼠标右键
+key.mouse.middle = 鼠标中键
+key.mouse.back = 鼠标侧键后
+key.mouse.forward = 鼠标侧键前
+key.mouse.other = 鼠标键{id}
+
+key.name.space = 空格
+key.name.shift_left = 左Shift
+key.name.shift_right = 右Shift
+key.name.ctrl_left = 左Ctrl
+key.name.ctrl_right = 右Ctrl
+key.name.alt_left = 左Alt
+key.name.alt_right = 右Alt
+
+key.pad.south = 南面键
+key.pad.east = 东面键
+key.pad.west = 西面键
+key.pad.north = 北面键
+key.pad.left_bumper = 左肩键
+key.pad.right_bumper = 右肩键
+key.pad.left_trigger = 左扳机
+key.pad.right_trigger = 右扳机
+key.pad.left_stick = 左摇杆按下
+key.pad.right_stick = 右摇杆按下
+key.pad.dpad_up = 十字键上
+key.pad.dpad_down = 十字键下
+key.pad.dpad_left = 十字键左
+key.pad.dpad_right = 十字键右
+key.pad.select = 选择键
+key.pad.start = 开始键
+
+key.page.title = 按键 · {group}
+key.page.listen = 按下新键…
+key.page.next_group = 切换到：{group}
+key.page.reset = 恢复默认
+key.page.back = 返回
+key.page.reset_done = 已恢复默认按键
+key.page.swap = {key} 与「{other}」互换
+key.page.bound = {name} 改为 {key}
+
+# --- 设置 ---
+settings.title = 设置
+settings.done = 完成
+settings.keys_btn = 按键设置…
+
+settings.tab.graphics = 画面
+settings.tab.controls = 操作
+settings.tab.audio = 声音
+settings.tab.interface = 界面
+settings.tab.dev = 开发者
+
+settings.field.render_distance = 视距
+settings.field.detail_distance = 细节距离
+settings.field.fov = 视野
+settings.field.sensitivity = 鼠标灵敏度
+settings.field.gui_scale = 界面缩放
+settings.field.volume = 总音量
+settings.field.vsync = 垂直同步
+settings.field.fps_cap = 帧率上限
+settings.field.show_fps = 显示帧率
+settings.field.look_panel = 准星信息面板
+settings.field.advanced_tips = 物品高级提示
+settings.field.dev_probe = 开发者探针（重启生效）
+settings.field.language = 语言
+
+settings.val.chunks = {count} 区块
+settings.val.auto = 自动
+settings.val.unlimited = 不限
+settings.val.on = 开
+settings.val.off = 关
+
+settings.lang.zh_cn = 简体中文
+settings.lang.en_us = English
+
+settings.audio.music = 音乐
+settings.audio.ambient = 环境音
+settings.audio.blocks = 方块
+settings.audio.movement = 移动
+settings.audio.creatures = 生物
+settings.audio.ui = 界面
+settings.audio.err.invalid_id = 非法音效 ID：{id}
+settings.audio.err.duplicate_id = 音效 ID 已存在：{id}
+settings.audio.err.invalid_distance = 音效 {id} 的最大距离无效：{dist}
+settings.audio.err.invalid_fallback = 音效 {id} 的回退 ID 非法：{fb}
+settings.audio.err.self_fallback = 音效 {id} 不能回退到自身
+
+# --- 聊天与命令 ---
+chat.err.usage = 用法：{usage}
+chat.err.only_self = 目前仅支持 @s（本人）选择器
+chat.err.empty = 请输入命令，/help 查看列表
+chat.err.unknown = 未知命令“{cmd}”，/help 查看列表
+chat.err.count_range = 数量要在 1 到 9999 之间
+chat.err.speed_range = 倍率要在 0.1 到 10 之间
+chat.err.heal_range = 回复量要在 1 到 1000 之间
+
+chat.alias.on = on,true,开,1
+chat.alias.off = off,false,关,0
+chat.alias.relaxed = relaxed,easy,轻松
+chat.alias.standard = standard,normal,标准
+chat.alias.strict = strict,hard,严格
+chat.alias.survival = survival,s,0,生存
+chat.alias.creative = creative,c,1,创造
+
+chat.cmd.help.usage = /help [命令]
+chat.cmd.help.help = 列出命令，或查看某条命令的用法
+chat.cmd.gamemode.usage = /gamemode <survival|creative>
+chat.cmd.gamemode.help = 切换生存或创造模式（s、c、0、1 也行）
+chat.cmd.tp.usage = /tp [@s] <x> <y> <z> | spawn | home | <路标名>
+chat.cmd.tp.help = 传送；坐标可用 ~ 表示相对当前位置，例如 /tp ~ ~10 ~
+chat.cmd.spawn.usage = /spawn
+chat.cmd.spawn.help = 回到出生点
+chat.cmd.home.usage = /home
+chat.cmd.home.help = 回到 /sethome 记下的地点
+chat.cmd.sethome.usage = /sethome
+chat.cmd.sethome.help = 把当前位置记为家
+chat.cmd.time.usage = /time <set 时刻|add 小时|query|stop|start>
+chat.cmd.time.help = 时刻可写 day、noon、night、midnight、sunrise、sunset 或 14:30
+chat.cmd.give.usage = /give [@s] <物品> [数量]
+chat.cmd.give.help = 把物品放进背包（创造模式）
+chat.cmd.clear.usage = /clear
+chat.cmd.clear.help = 清空背包（创造模式）
+chat.cmd.fly.usage = /fly [on|off]
+chat.cmd.fly.help = 开关飞行（创造模式；也可双击空格）
+chat.cmd.speed.usage = /speed <0.1 到 10>
+chat.cmd.speed.help = 移动速度倍率，1 为默认
+chat.cmd.pos.usage = /pos
+chat.cmd.pos.help = 显示当前坐标和朝向
+chat.cmd.seed.usage = /seed
+chat.cmd.seed.help = 显示世界种子
+chat.cmd.cheats.usage = /cheats [on|off]
+chat.cmd.cheats.help = 开关作弊：打开后生存模式也能用 /give、/clear 和飞行
+chat.cmd.map.usage = /map
+chat.cmd.map.help = 打开或关闭全屏地图（也可按 M）
+chat.cmd.minimap.usage = /minimap [on|off]
+chat.cmd.minimap.help = 显示或隐藏小地图
+chat.cmd.waypoint.usage = /waypoint <add 名字|remove 名字|list>
+chat.cmd.waypoint.help = 管理地图上的路标
+chat.cmd.me.usage = /me <动作>
+chat.cmd.me.help = 发一条动作消息
+chat.cmd.clearchat.usage = /clearchat
+chat.cmd.clearchat.help = 清空聊天记录
+chat.cmd.kill.usage = /kill
+chat.cmd.kill.help = 自杀（创造模式或作弊开关打开时）
+chat.cmd.heal.usage = /heal [点数]
+chat.cmd.heal.help = 回血，不带数就回满（创造模式或作弊开关打开时）
+chat.cmd.diet.usage = /diet [relaxed|standard|strict]
+chat.cmd.diet.help = 查看或设置饮食强度：轻松不用吃饭，标准和严格有饱腹条（只能调低，作弊或创造模式下可调高）
+chat.cmd.spawnpoint.usage = /spawnpoint
+chat.cmd.spawnpoint.help = 把当前位置设为重生点
+
+# --- 通用消息 ---
+msg.locale.changed = 语言已切换为 {locale}
+msg.settings.saved = 设置已保存
+ui.title.manage = 世界管理
+ui.manage.health.ok = 正常
+ui.manage.health.corrupt = 损坏({n})
+ui.manage.health.meta = 元数据损坏
+ui.manage.empty = 暂无世界存档
+ui.manage.action.rename = 重命名
+ui.manage.action.copy = 复制
+ui.manage.action.backup = 备份
+ui.manage.action.restore = 恢复
+ui.manage.action.delete = 删除
+ui.manage.backups = 备份:{n}
+ui.manage.none = 无
+ui.manage.info = 标识:{slug}  种子:{seed}  备份:{backup}
+ui.manage.prev = 上一份
+ui.manage.next = 下一份
+ui.manage.back = 返回
+ui.manage.confirm_rename = 确认重命名
+ui.manage.cancel = 取消
+ui.manage.confirm_delete_prompt = 输入标识以确认删除：{slug}
+ui.manage.confirm_delete = 确认删除
+chat.alias.clear = clear,晴
+chat.alias.rain = rain,雨
+chat.alias.thunder = thunder,雷
+chat.cmd.weather.usage = /weather <clear|rain|thunder|命名空间:路径>
+chat.cmd.weather.help = 切换天气，支持晴、雨、雷或已登记的天气标识

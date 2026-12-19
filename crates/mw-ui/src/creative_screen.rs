@@ -23,13 +23,13 @@ const STEP: f32 = SLOT_SIZE + SLOT_GAP;
 
 /// 标签：名称和对应的物品类别（`None` 为全部）。最后一个是“背包”。
 const TABS: [(&str, Option<Category>); 7] = [
-    ("全部", None),
-    ("方块", Some(Category::Block)),
-    ("机器", Some(Category::Device)),
-    ("工具", Some(Category::Tool)),
-    ("材料", Some(Category::Material)),
-    ("其他", Some(Category::Other)),
-    ("背包", None),
+    ("ui.creative.tab.all", None),
+    ("ui.creative.tab.block", Some(Category::Block)),
+    ("ui.creative.tab.device", Some(Category::Device)),
+    ("ui.creative.tab.tool", Some(Category::Tool)),
+    ("ui.creative.tab.material", Some(Category::Material)),
+    ("ui.creative.tab.other", Some(Category::Other)),
+    ("ui.creative.tab.bag", None),
 ];
 const BAG: usize = TABS.len() - 1;
 
@@ -251,7 +251,7 @@ impl CreativeScreen {
         }
         for (i, t) in self.tab_rects(r).into_iter().enumerate() {
             let on = i == self.tab || t.contains(self.pointer.0, self.pointer.1);
-            button(out, t, TABS[i].0, on, true);
+            button(out, t, &crate::i18n::tr(TABS[i].0), on, true);
         }
     }
 

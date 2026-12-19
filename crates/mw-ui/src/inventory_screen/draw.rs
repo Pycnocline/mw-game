@@ -1,0 +1,62 @@
+//! 背包界面的绘制。
+
+use super::*;
+use crate::draw::{Align, DrawList, Rect};
+use crate::grid_buttons;
+use crate::inventory_layout::layout;
+use crate::slot_view::{draw_locks, draw_pointer, draw_slots};
+use crate::slots::{Region, Target};
+use crate::theme::*;
+use crate::widgets::panel;
+
+impl InventoryScreen {
+    /// 绘制背包界面。
+    pub fn draw(&self, data: &Data, player: &PlayerInv, out: &mut DrawList) {
+        let reg = data.items;
+        let l = layout(
+            self.size,
+            self.dim,
+            player.capacity(reg),
+            player.pack_slots(reg),
+        );
+        let mut view = self.panel.clone();
+        view.slots = l.slots.clone();
+        out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
+        panel(out, l.rect, &crate::i18n::tr(self.title));
+        out.text(
+            l.arrow.0,
+            l.arrow.1,
+            "→",
+            TITLE_SIZE,
+            TEXT_DIM,
+            Align::Center,
+        );
+        grid_buttons::draw(out, &l, self.panel.pointer);
+        for (x, y, key) in &l.labels {
+            out.text(
+                *x,
+                *y,
+                crate::i18n::tr(key),
+                TITLE_SIZE - 2.0,
+                TEXT_DIM,
+                Align::Left,
+            );
+        }
+        let preview = self.grid.preview(data.recipes);
+        let stack_at = |t: Target| match t.region {
+            Region::Player => player.inv.get(t.index),
+            Region::Grid => self.grid.cells.get(t.index),
+            Region::Result => preview,
+            Region::Upgrade => player.upgrades.get(t.index),
+            Region::Back => player.back.get(t.index),
+            Region::Off => player.off.get(t.index),
+            Region::Pack => player.pack.get(t.index),
+            Region::Machine => None,
+        };
+        draw_slots(out, reg, &view, &stack_at, &|t| {
+            t.region == Region::Player && t.index == player.selected
+        });
+        draw_locks(out, &view, &player.locked);
+        draw_pointer(out, reg, &view, player.cursor, &stack_at, self.size);
+    }
+}

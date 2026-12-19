@@ -27,9 +27,11 @@ impl WorldHealthBadge {
     /// 徽标显示的简短中文标签。
     pub fn label(&self) -> String {
         match self {
-            Self::Healthy => "正常".to_owned(),
-            Self::HasCorrupt(n) => format!("损坏({n})"),
-            Self::MetaCorrupt => "元数据损坏".to_owned(),
+            Self::Healthy => crate::i18n::tr("ui.manage.health.ok"),
+            Self::HasCorrupt(n) => {
+                crate::i18n::tr_args("ui.manage.health.corrupt", &[("n", &n.to_string())])
+            }
+            Self::MetaCorrupt => crate::i18n::tr("ui.manage.health.meta"),
         }
     }
 

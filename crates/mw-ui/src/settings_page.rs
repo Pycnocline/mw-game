@@ -10,7 +10,7 @@ use crate::theme::*;
 /// 页签：名称和这一页的控件。
 pub const TABS: [(&str, &[Cell]); 5] = [
     (
-        "画面",
+        "settings.tab.graphics",
         &[
             Cell::Field(Field::RenderDistance),
             Cell::Field(Field::DetailDistance),
@@ -20,17 +20,21 @@ pub const TABS: [(&str, &[Cell]); 5] = [
             Cell::Field(Field::ShowFps),
         ],
     ),
-    ("操作", &[Cell::Field(Field::Sensitivity), Cell::Keys]),
-    ("声音", &[Cell::Field(Field::Volume)]),
     (
-        "界面",
+        "settings.tab.controls",
+        &[Cell::Field(Field::Sensitivity), Cell::Keys],
+    ),
+    ("settings.tab.audio", &[Cell::Field(Field::Volume)]),
+    (
+        "settings.tab.interface",
         &[
             Cell::Field(Field::GuiScale),
             Cell::Field(Field::LookPanel),
             Cell::Field(Field::AdvancedTips),
+            Cell::Field(Field::Language),
         ],
     ),
-    ("开发者", &[Cell::Field(Field::DevProbe)]),
+    ("settings.tab.dev", &[Cell::Field(Field::DevProbe)]),
 ];
 
 /// 一页里的一个控件。
@@ -141,8 +145,11 @@ fn max_rows(cols: usize) -> usize {
         .unwrap_or(1)
 }
 
-fn label(f: Field) -> &'static str {
-    FIELDS.iter().find(|x| x.0 == f).map_or("", |x| x.1)
+fn label(f: Field) -> String {
+    FIELDS
+        .iter()
+        .find(|x| x.0 == f)
+        .map_or_else(String::new, |x| crate::i18n::tr(x.1))
 }
 
 impl SettingsPage {
@@ -269,6 +276,9 @@ impl SettingsPage {
             Some(Cell::Keys) => Outcome::OpenKeys,
             Some(Cell::Field(f)) if Settings::is_toggle(f) => {
                 s.toggle(f);
+                if f == Field::Language {
+                    crate::i18n::sync_locale(&s.locale);
+                }
                 Outcome::Changed
             }
             Some(Cell::Field(f)) => {

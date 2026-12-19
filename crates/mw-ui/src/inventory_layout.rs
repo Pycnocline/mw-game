@@ -68,14 +68,14 @@ pub(crate) fn layout(size: (f32, f32), dim: usize, capacity: usize, pack: usize)
     ));
     let sx = x + left_w + 16.0;
     let mut y = rect.y + 28.0;
-    let mut labels = vec![(sx, y - 2.0, "背带与增容核")];
+    let mut labels = vec![(sx, y - 2.0, "ui.inv.upgrades")];
     y += 16.0;
     for (i, r) in grid_rects(sx, y, UPGRADE_SLOTS, 1).into_iter().enumerate() {
         slots.push((r, target(Region::Upgrade, i)));
     }
     y += step + 8.0;
-    labels.push((sx, y - 2.0, "背部收纳"));
-    labels.push((sx + 3.0 * step, y - 2.0, "副手"));
+    labels.push((sx, y - 2.0, "ui.inv.back"));
+    labels.push((sx + 3.0 * step, y - 2.0, "ui.inv.offhand"));
     y += 16.0;
     slots.push((
         Rect::new(sx, y, SLOT_SIZE, SLOT_SIZE),

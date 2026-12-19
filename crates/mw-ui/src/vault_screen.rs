@@ -198,13 +198,13 @@ impl VaultScreen {
 
     pub fn draw(&self, out: &mut DrawList) {
         out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
-        panel(out, self.rect, "库网终端");
+        panel(out, self.rect, &crate::i18n::tr("ui.vault.title"));
         let hover = |r: Rect| r.contains(self.pointer.0, self.pointer.1);
         let sb = self.search_box();
         out.fill(sb, SLOT);
         out.frame(sb, ACCENT_DIM, 1.0);
         let (text, color) = if self.query.search.is_empty() {
-            ("搜索".to_string(), TEXT_DIM)
+            (crate::i18n::tr("ui.vault.search_hint"), TEXT_DIM)
         } else {
             (format!("{}_", self.query.search), TEXT)
         };
@@ -217,21 +217,27 @@ impl VaultScreen {
             Align::Left,
         );
         let tabs = [
-            ("全部", VaultTab::Both),
-            ("物品", VaultTab::Items),
-            ("流体", VaultTab::Fluids),
+            ("ui.vault.tab.all", VaultTab::Both),
+            ("ui.vault.tab.items", VaultTab::Items),
+            ("ui.vault.tab.fluids", VaultTab::Fluids),
         ];
-        for (r, (label, tab)) in self.tab_buttons().iter().zip(tabs) {
-            button(out, *r, label, hover(*r) || self.query.tab == tab, true);
+        for (r, (key, tab)) in self.tab_buttons().iter().zip(tabs) {
+            button(
+                out,
+                *r,
+                &crate::i18n::tr(key),
+                hover(*r) || self.query.tab == tab,
+                true,
+            );
         }
         let sort = self.sort_button();
-        let label = match (self.query.sort, self.query.descending) {
-            (VaultSort::Name, false) => "名称↑",
-            (VaultSort::Name, true) => "名称↓",
-            (VaultSort::Count, false) => "数量↑",
-            (VaultSort::Count, true) => "数量↓",
-        };
-        button(out, sort, label, hover(sort), true);
+        let label = crate::i18n::tr(match (self.query.sort, self.query.descending) {
+            (VaultSort::Name, false) => "ui.vault.sort.name_asc",
+            (VaultSort::Name, true) => "ui.vault.sort.name_desc",
+            (VaultSort::Count, false) => "ui.vault.sort.count_asc",
+            (VaultSort::Count, true) => "ui.vault.sort.count_desc",
+        });
+        button(out, sort, &label, hover(sort), true);
         for i in 0..VISIBLE {
             let r = self.row_rect(i);
             out.fill(r, if hover(r) { SLOT_HOVER } else { SLOT });
@@ -239,7 +245,7 @@ impl VaultScreen {
                 continue;
             };
             let name = if row.craftable {
-                format!("{} （可制作）", row.name)
+                crate::i18n::tr_args("ui.vault.craftable", &[("name", &row.name)])
             } else {
                 row.name.clone()
             };
@@ -259,6 +265,12 @@ impl VaultScreen {
             );
         }
         let put = self.put_button();
-        button(out, put, "存入手持物品", hover(put), true);
+        button(
+            out,
+            put,
+            &crate::i18n::tr("ui.vault.deposit"),
+            hover(put),
+            true,
+        );
     }
 }

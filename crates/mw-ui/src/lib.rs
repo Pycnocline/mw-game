@@ -8,6 +8,7 @@ pub mod creative_screen;
 pub mod draw;
 mod grid_buttons;
 pub mod hud;
+pub mod i18n;
 pub mod input;
 mod inventory_layout;
 pub mod inventory_screen;

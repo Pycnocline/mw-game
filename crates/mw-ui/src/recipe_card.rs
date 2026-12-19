@@ -19,17 +19,17 @@ pub fn draw(
 ) {
     let station = reg.id(&r.station).map_or(
         match r.station.as_str() {
-            "hand" => "随身合成".to_string(),
-            "workbench" => "工作台".to_string(),
+            "hand" => crate::i18n::tr("ui.recipe.station.hand"),
+            "workbench" => crate::i18n::tr("ui.recipe.station.workbench"),
             other => other.to_string(),
         },
         |id| reg.get(id).name.clone(),
     );
     out.text(x, y, station, TEXT_SIZE, ACCENT, Align::Left);
     let (label, color) = if avail.craftable {
-        ("材料齐全", GOOD)
+        (crate::i18n::tr("ui.recipe.avail.ok"), GOOD)
     } else {
-        ("缺少材料", WARN)
+        (crate::i18n::tr("ui.recipe.avail.missing"), WARN)
     };
     out.text(right, y, label, TEXT_SIZE, color, Align::Right);
     let step = SLOT_SIZE + SLOT_GAP;
@@ -59,7 +59,10 @@ pub fn draw(
         time_ms, energy, ..
     } = &r.kind
     {
-        let line = format!("耗时 {:.1} 秒　能量 {}", *time_ms as f32 / 1000.0, energy);
+        let sec = format!("{:.1}", *time_ms as f32 / 1000.0);
+        let energy_s = energy.to_string();
+        let line =
+            crate::i18n::tr_args("ui.recipe.process", &[("sec", &sec), ("energy", &energy_s)]);
         out.text(
             x,
             y + 20.0 + 2.0 * step + 4.0,

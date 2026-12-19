@@ -132,7 +132,7 @@ impl RecipeScreen {
     pub fn draw(&self, data: &Data, inv: &Inventory, out: &mut DrawList) {
         let reg = data.items;
         out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
-        panel(out, self.rect, "配方查询");
+        panel(out, self.rect, &crate::i18n::tr("ui.recipe.title"));
         let search_box = Rect::new(
             self.rect.x + PAD,
             self.rect.y + 28.0,
@@ -141,8 +141,9 @@ impl RecipeScreen {
         );
         out.fill(search_box, SLOT);
         out.frame(search_box, ACCENT_DIM, 1.0);
+        let hint = crate::i18n::tr("ui.recipe.search_hint");
         let (text, color) = if self.query.is_empty() {
-            ("输入名称搜索", TEXT_DIM)
+            (hint.as_str(), TEXT_DIM)
         } else {
             (self.query.as_str(), TEXT)
         };
@@ -165,13 +166,20 @@ impl RecipeScreen {
                 self.selected == Some(id),
             );
         }
-        for (i, label) in ["怎么做", "能用来做什么", "配方树"].iter().enumerate() {
+        for (i, key) in [
+            "ui.recipe.tab.how",
+            "ui.recipe.tab.used",
+            "ui.recipe.tab.tree",
+        ]
+        .iter()
+        .enumerate()
+        {
             let on = i == self.mode as usize;
             let t = self.tab(i);
             button(
                 out,
                 t,
-                label,
+                &crate::i18n::tr(key),
                 on || t.contains(self.pointer.0, self.pointer.1),
                 true,
             );
@@ -180,7 +188,7 @@ impl RecipeScreen {
             out.text(
                 self.rect.x + grid_width(COLS) + 2.0 * PAD,
                 self.rect.y + 70.0,
-                "选择左侧的物品",
+                crate::i18n::tr("ui.recipe.pick_hint"),
                 TEXT_SIZE,
                 TEXT_DIM,
                 Align::Left,
@@ -217,7 +225,7 @@ impl RecipeScreen {
             out.text(
                 x,
                 self.rect.y + 90.0,
-                "没有相关配方",
+                crate::i18n::tr("ui.recipe.none"),
                 TEXT_SIZE,
                 TEXT_DIM,
                 Align::Left,
@@ -228,7 +236,13 @@ impl RecipeScreen {
         out.text(
             self.rect.right() - PAD,
             self.rect.y + 62.0,
-            format!("{}/{}（←→翻页）", page + 1, list.len()),
+            crate::i18n::tr_args(
+                "ui.recipe.page",
+                &[
+                    ("page", &(page + 1).to_string()),
+                    ("total", &list.len().to_string()),
+                ],
+            ),
             TEXT_SIZE,
             TEXT_DIM,
             Align::Right,

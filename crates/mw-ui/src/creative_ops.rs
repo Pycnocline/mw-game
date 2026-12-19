@@ -96,14 +96,14 @@ impl CreativeScreen {
     ) {
         let (px, py) = self.pointer;
         out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
-        panel(out, r, "创造");
+        panel(out, r, &crate::i18n::tr("ui.creative.title"));
         let search = self.search_rect(r);
         out.fill(search, SLOT);
         out.frame(search, if self.focused { ACCENT } else { ACCENT_DIM }, 1.0);
         // 搜索框始终有焦点：没有文字时给提示，有文字时末尾画光标。
         let (text, color) = match self.query.is_empty() {
             true if self.focused => ("|".to_string(), TEXT),
-            true => ("点击这里输入名称搜索".to_string(), TEXT_DIM),
+            true => (crate::i18n::tr("ui.creative.search_hint"), TEXT_DIM),
             false if self.focused => (format!("{}|", self.query), TEXT),
             false => (self.query.clone(), TEXT),
         };
@@ -137,7 +137,7 @@ impl CreativeScreen {
         out.text(
             t.x + t.w / 2.0,
             t.y + 10.0,
-            "删",
+            crate::i18n::tr("ui.creative.trash"),
             TITLE_SIZE,
             WARN,
             Align::Center,

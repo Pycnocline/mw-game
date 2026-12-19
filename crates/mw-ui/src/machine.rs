@@ -250,7 +250,13 @@ impl MachineScreen {
         }
         if machine.sortable() {
             let r = self.sort_button();
-            button(out, r, "整理", r.contains(px, py), true);
+            button(
+                out,
+                r,
+                &crate::i18n::tr("ui.machine.sort"),
+                r.contains(px, py),
+                true,
+            );
         }
         draw_pointer(out, reg, &self.panel, player.cursor, &stack_at, self.size);
         if let Some(h) = hint {

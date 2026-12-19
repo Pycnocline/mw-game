@@ -2,10 +2,17 @@ pub mod audio;
 
 use serde::{Deserialize, Serialize};
 
+fn default_locale() -> String {
+    crate::i18n::DEFAULT_LOCALE.to_owned()
+}
+
 /// 玩家设置。缺失的字段取默认值，越界的值会被收回范围，旧文件仍可读取。
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
+    /// 当前界面语言标识（例如 `zh_cn`、`en_us`）。
+    #[serde(default = "default_locale")]
+    pub locale: String,
     /// 视距，区块数。
     pub render_distance: u32,
     /// 细节距离，区块数：这个范围内用完整网格，更远的按距离合并成粗网格。
@@ -35,6 +42,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            locale: default_locale(),
             render_distance: 12,
             detail_distance: 10,
             fov: 75.0,
@@ -67,28 +75,32 @@ pub enum Field {
     LookPanel,
     AdvancedTips,
     DevProbe,
+    Language,
 }
 
 /// 帧率上限的档位，最后一档 0 表示不限。
 pub const FPS_CAPS: [u32; 9] = [30, 60, 90, 120, 144, 165, 240, 360, 0];
 
-pub const FIELDS: [(Field, &str); 12] = [
-    (Field::RenderDistance, "视距"),
-    (Field::DetailDistance, "细节距离"),
-    (Field::Fov, "视野"),
-    (Field::Sensitivity, "鼠标灵敏度"),
-    (Field::GuiScale, "界面缩放"),
-    (Field::Volume, "总音量"),
-    (Field::Vsync, "垂直同步"),
-    (Field::FpsCap, "帧率上限"),
-    (Field::ShowFps, "显示帧率"),
-    (Field::LookPanel, "准星信息面板"),
-    (Field::AdvancedTips, "物品高级提示"),
-    (Field::DevProbe, "开发者探针（重启生效）"),
+pub const FIELDS: [(Field, &str); 13] = [
+    (Field::RenderDistance, "settings.field.render_distance"),
+    (Field::DetailDistance, "settings.field.detail_distance"),
+    (Field::Fov, "settings.field.fov"),
+    (Field::Sensitivity, "settings.field.sensitivity"),
+    (Field::GuiScale, "settings.field.gui_scale"),
+    (Field::Volume, "settings.field.volume"),
+    (Field::Vsync, "settings.field.vsync"),
+    (Field::FpsCap, "settings.field.fps_cap"),
+    (Field::ShowFps, "settings.field.show_fps"),
+    (Field::LookPanel, "settings.field.look_panel"),
+    (Field::AdvancedTips, "settings.field.advanced_tips"),
+    (Field::DevProbe, "settings.field.dev_probe"),
+    (Field::Language, "settings.field.language"),
 ];
 
 impl Settings {
     pub fn clamped(mut self) -> Self {
+        self.locale = crate::i18n::Locale::parse(&self.locale)
+            .map_or_else(|_| default_locale(), |l| l.as_str().to_owned());
         self.render_distance = self.render_distance.clamp(2, 32);
         self.detail_distance = self.detail_distance.clamp(2, 32);
         self.fov = self.fov.clamp(50.0, 110.0);
@@ -107,7 +119,7 @@ impl Settings {
     }
 
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).expect("设置可序列化")
+        serde_json::to_string_pretty(self).expect("settings must be serializable")
     }
 
     /// 文件损坏时返回错误，由调用方决定是否改用默认值。
@@ -123,6 +135,7 @@ impl Settings {
                 | Field::LookPanel
                 | Field::AdvancedTips
                 | Field::DevProbe
+                | Field::Language
         )
     }
 
@@ -133,6 +146,13 @@ impl Settings {
             Field::LookPanel => self.look_panel = !self.look_panel,
             Field::AdvancedTips => self.advanced_tips = !self.advanced_tips,
             Field::DevProbe => self.dev_probe = !self.dev_probe,
+            Field::Language => {
+                self.locale = if self.locale == crate::i18n::DEFAULT_LOCALE {
+                    "en_us".to_owned()
+                } else {
+                    default_locale()
+                };
+            }
             _ => {}
         }
     }
@@ -158,6 +178,7 @@ impl Settings {
             Field::LookPanel => self.look_panel as u8 as f32,
             Field::AdvancedTips => self.advanced_tips as u8 as f32,
             Field::DevProbe => self.dev_probe as u8 as f32,
+            Field::Language => (self.locale == "en_us") as u8 as f32,
         }
     }
 
@@ -179,28 +200,47 @@ impl Settings {
             | Field::ShowFps
             | Field::LookPanel
             | Field::AdvancedTips
-            | Field::DevProbe => {}
+            | Field::DevProbe
+            | Field::Language => {}
         }
     }
 
     pub fn value_text(&self, f: Field) -> String {
+        let on_off = |on: bool| {
+            crate::i18n::tr(if on {
+                "settings.val.on"
+            } else {
+                "settings.val.off"
+            })
+        };
         match f {
-            Field::RenderDistance => format!("{} 区块", self.render_distance),
-            Field::DetailDistance => format!("{} 区块", self.detail_distance),
+            Field::RenderDistance => crate::i18n::tr_args(
+                "settings.val.chunks",
+                &[("count", &self.render_distance.to_string())],
+            ),
+            Field::DetailDistance => crate::i18n::tr_args(
+                "settings.val.chunks",
+                &[("count", &self.detail_distance.to_string())],
+            ),
             Field::Fov => format!("{}°", self.fov),
             Field::Sensitivity => format!("{:.2}", self.sensitivity),
-            Field::GuiScale if self.gui_scale <= 0.0 => "自动".into(),
+            Field::GuiScale if self.gui_scale <= 0.0 => crate::i18n::tr("settings.val.auto"),
             Field::GuiScale => format!("{}×", self.gui_scale),
             Field::Volume => format!("{}%", (self.master_volume * 100.0).round()),
             Field::FpsCap => match self.fps_cap {
-                0 => "不限".into(),
+                0 => crate::i18n::tr("settings.val.unlimited"),
                 n => format!("{n}"),
             },
-            Field::Vsync => if self.vsync { "开" } else { "关" }.into(),
-            Field::ShowFps => if self.show_fps { "开" } else { "关" }.into(),
-            Field::LookPanel => if self.look_panel { "开" } else { "关" }.into(),
-            Field::AdvancedTips => if self.advanced_tips { "开" } else { "关" }.into(),
-            Field::DevProbe => if self.dev_probe { "开" } else { "关" }.into(),
+            Field::Vsync => on_off(self.vsync),
+            Field::ShowFps => on_off(self.show_fps),
+            Field::LookPanel => on_off(self.look_panel),
+            Field::AdvancedTips => on_off(self.advanced_tips),
+            Field::DevProbe => on_off(self.dev_probe),
+            Field::Language => match self.locale.as_str() {
+                "zh_cn" => crate::i18n::tr("settings.lang.zh_cn"),
+                "en_us" => crate::i18n::tr("settings.lang.en_us"),
+                other => other.to_owned(),
+            },
         }
     }
 }

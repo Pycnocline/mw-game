@@ -1,0 +1,307 @@
+# Default resource pack English catalog (en_us)
+# Format: key = value (UTF-8, supports \n \r \t \\ escapes)
+
+# --- General UI ---
+ui.title.subtitle = Voxel Industry Sandbox
+ui.title.new_world = New World
+ui.title.continue = Continue
+ui.title.settings = Settings
+ui.title.exit = Quit
+
+ui.menu.title = Paused
+ui.menu.resume = Resume
+ui.menu.settings = Settings
+ui.menu.save = Save Game
+ui.menu.quit_to_title = Return to Title
+ui.menu.exit = Quit
+
+ui.creative.title = Creative
+ui.creative.search_hint = Click here to search by name
+ui.creative.trash = Del
+ui.creative.tab.all = All
+ui.creative.tab.block = Blocks
+ui.creative.tab.device = Machines
+ui.creative.tab.tool = Tools
+ui.creative.tab.material = Materials
+ui.creative.tab.other = Other
+ui.creative.tab.bag = Bag
+
+ui.inv.personal = Inventory
+ui.inv.workbench = Workbench
+ui.inv.spread = Spread
+ui.inv.clear = Clear
+ui.inv.upgrades = Harness & Cores
+ui.inv.back = Back Pack
+ui.inv.offhand = Offhand
+
+ui.machine.sort = Sort
+
+ui.label.title = Conduit Label {tag}
+ui.label.name_hint = Enter name
+ui.label.icon = Icon
+ui.label.color = Color
+ui.label.apply = Apply
+ui.label.cancel = Cancel
+
+ui.recipe.title = Recipes
+ui.recipe.search_hint = Search by name
+ui.recipe.tab.how = How to Make
+ui.recipe.tab.used = Used In
+ui.recipe.tab.tree = Recipe Tree
+ui.recipe.pick_hint = Select an item on the left
+ui.recipe.none = No matching recipes
+ui.recipe.page = {page}/{total} (Left/Right)
+ui.recipe.station.hand = Hand Crafting
+ui.recipe.station.workbench = Workbench
+ui.recipe.avail.ok = Materials Ready
+ui.recipe.avail.missing = Missing Materials
+ui.recipe.process = Time {sec}s  Energy {energy}
+ui.recipe.tree.cycle = {name} has cyclic recipes; craft one first
+ui.recipe.tree.summary = {total} crafts across {steps} steps
+ui.recipe.tree.enough = Enough materials, nothing missing
+ui.recipe.tree.missing = Missing:
+
+ui.vault.title = Vault Terminal
+ui.vault.search_hint = Search
+ui.vault.tab.all = All
+ui.vault.tab.items = Items
+ui.vault.tab.fluids = Fluids
+ui.vault.sort.name_asc = Name↑
+ui.vault.sort.name_desc = Name↓
+ui.vault.sort.count_asc = Count↑
+ui.vault.sort.count_desc = Count↓
+ui.vault.craftable = {name} (Craftable)
+ui.vault.deposit = Deposit Held Item
+
+ui.tips.cat.tool = Tool
+ui.tips.cat.device = Device
+ui.tips.cat.block = Block
+ui.tips.cat.material = Material
+ui.tips.cat.other = Other
+ui.tips.category = Category: {category}
+ui.tips.max_stack = Max Stack: {count}
+
+# --- Keybinds & Gamepad ---
+key.group.move = Movement
+key.group.ui = Interface
+key.group.fn = Function
+key.group.hotbar = Hotbar
+key.group.mouse = Mouse
+
+key.action.forward = Forward
+key.action.back = Back
+key.action.left = Left
+key.action.right = Right
+key.action.jump = Jump / Fly Up
+key.action.sneak = Sneak / Fly Down
+key.action.sprint = Sprint
+key.action.inventory = Inventory
+key.action.recipes = Recipes
+key.action.swap_hands = Swap Hands
+key.action.drop = Drop Item (Ctrl: Stack)
+key.action.toggle_mode = Toggle Survival / Creative
+key.action.hide_hud = Toggle HUD
+key.action.debug_info = Debug Info
+key.action.probe_panel = Probe Panel
+key.action.look_panel = Target Info Panel
+key.action.slot_1 = Hotbar 1
+key.action.slot_2 = Hotbar 2
+key.action.slot_3 = Hotbar 3
+key.action.slot_4 = Hotbar 4
+key.action.slot_5 = Hotbar 5
+key.action.slot_6 = Hotbar 6
+key.action.slot_7 = Hotbar 7
+key.action.slot_8 = Hotbar 8
+key.action.slot_9 = Hotbar 9
+key.action.chat = Chat
+key.action.command = Command
+key.action.map = World Map
+key.action.attack = Attack / Mine
+key.action.use = Use / Place
+key.action.screenshot = Screenshot
+key.action.pick_block = Pick Block / Item
+
+key.hint.hud = HUD
+key.hint.debug = Debug
+key.hint.probe = Probe
+key.hint.info = Info
+
+key.mouse.left = Mouse Left
+key.mouse.right = Mouse Right
+key.mouse.middle = Mouse Middle
+key.mouse.back = Mouse Back
+key.mouse.forward = Mouse Forward
+key.mouse.other = Mouse {id}
+
+key.name.space = Space
+key.name.shift_left = L-Shift
+key.name.shift_right = R-Shift
+key.name.ctrl_left = L-Ctrl
+key.name.ctrl_right = R-Ctrl
+key.name.alt_left = L-Alt
+key.name.alt_right = R-Alt
+
+key.pad.south = South
+key.pad.east = East
+key.pad.west = West
+key.pad.north = North
+key.pad.left_bumper = Left Bumper
+key.pad.right_bumper = Right Bumper
+key.pad.left_trigger = Left Trigger
+key.pad.right_trigger = Right Trigger
+key.pad.left_stick = Left Stick Press
+key.pad.right_stick = Right Stick Press
+key.pad.dpad_up = D-Pad Up
+key.pad.dpad_down = D-Pad Down
+key.pad.dpad_left = D-Pad Left
+key.pad.dpad_right = D-Pad Right
+key.pad.select = Select
+key.pad.start = Start
+
+key.page.title = Keybinds · {group}
+key.page.listen = Press a new key...
+key.page.next_group = Switch to: {group}
+key.page.reset = Reset Defaults
+key.page.back = Back
+key.page.reset_done = Default keybinds restored
+key.page.swap = {key} swapped with [{other}]
+key.page.bound = {name} bound to {key}
+
+# --- Settings ---
+settings.title = Settings
+settings.done = Done
+settings.keys_btn = Keybinds...
+
+settings.tab.graphics = Video
+settings.tab.controls = Controls
+settings.tab.audio = Audio
+settings.tab.interface = UI
+settings.tab.dev = Dev
+
+settings.field.render_distance = Render Distance
+settings.field.detail_distance = Detail Distance
+settings.field.fov = Field of View
+settings.field.sensitivity = Sensitivity
+settings.field.gui_scale = UI Scale
+settings.field.volume = Master Volume
+settings.field.vsync = V-Sync
+settings.field.fps_cap = FPS Cap
+settings.field.show_fps = Show FPS
+settings.field.look_panel = Target Info Panel
+settings.field.advanced_tips = Advanced Tooltips
+settings.field.dev_probe = Dev Probe (Restart)
+settings.field.language = Language
+
+settings.val.chunks = {count} chunks
+settings.val.auto = Auto
+settings.val.unlimited = Unlimited
+settings.val.on = On
+settings.val.off = Off
+
+settings.lang.zh_cn = 简体中文
+settings.lang.en_us = English
+
+settings.audio.music = Music
+settings.audio.ambient = Ambient
+settings.audio.blocks = Blocks
+settings.audio.movement = Movement
+settings.audio.creatures = Creatures
+settings.audio.ui = UI
+settings.audio.err.invalid_id = Invalid sound ID: {id}
+settings.audio.err.duplicate_id = Sound ID already exists: {id}
+settings.audio.err.invalid_distance = Invalid max distance for sound {id}: {dist}
+settings.audio.err.invalid_fallback = Invalid fallback ID for sound {id}: {fb}
+settings.audio.err.self_fallback = Sound {id} cannot fall back to itself
+
+# --- Chat & Commands ---
+chat.err.usage = Usage: {usage}
+chat.err.only_self = Only @s (self) selector is currently supported
+chat.err.empty = Enter a command, or /help for the list
+chat.err.unknown = Unknown command "{cmd}", /help for the list
+chat.err.count_range = Count must be between 1 and 9999
+chat.err.speed_range = Speed multiplier must be between 0.1 and 10
+chat.err.heal_range = Heal amount must be between 1 and 1000
+
+chat.alias.on = on,true,1
+chat.alias.off = off,false,0
+chat.alias.relaxed = relaxed,easy
+chat.alias.standard = standard,normal
+chat.alias.strict = strict,hard
+chat.alias.survival = survival,s,0
+chat.alias.creative = creative,c,1
+
+chat.cmd.help.usage = /help [command]
+chat.cmd.help.help = List commands, or show usage for one command
+chat.cmd.gamemode.usage = /gamemode <survival|creative>
+chat.cmd.gamemode.help = Switch survival or creative mode (s, c, 0, 1 also work)
+chat.cmd.tp.usage = /tp [@s] <x> <y> <z> | spawn | home | <waypoint>
+chat.cmd.tp.help = Teleport; use ~ for relative coordinates, e.g. /tp ~ ~10 ~
+chat.cmd.spawn.usage = /spawn
+chat.cmd.spawn.help = Return to spawn point
+chat.cmd.home.usage = /home
+chat.cmd.home.help = Return to the location saved with /sethome
+chat.cmd.sethome.usage = /sethome
+chat.cmd.sethome.help = Save current position as home
+chat.cmd.time.usage = /time <set time|add hours|query|stop|start>
+chat.cmd.time.help = Time can be day, noon, night, midnight, sunrise, sunset, or 14:30
+chat.cmd.give.usage = /give [@s] <item> [count]
+chat.cmd.give.help = Place items into inventory (creative mode)
+chat.cmd.clear.usage = /clear
+chat.cmd.clear.help = Clear inventory (creative mode)
+chat.cmd.fly.usage = /fly [on|off]
+chat.cmd.fly.help = Toggle flight (creative mode; or double-tap space)
+chat.cmd.speed.usage = /speed <0.1 to 10>
+chat.cmd.speed.help = Movement speed multiplier (default 1)
+chat.cmd.pos.usage = /pos
+chat.cmd.pos.help = Show current coordinates and facing
+chat.cmd.seed.usage = /seed
+chat.cmd.seed.help = Show world seed
+chat.cmd.cheats.usage = /cheats [on|off]
+chat.cmd.cheats.help = Toggle cheats: allows /give, /clear, and flight in survival
+chat.cmd.map.usage = /map
+chat.cmd.map.help = Toggle fullscreen world map (or press M)
+chat.cmd.minimap.usage = /minimap [on|off]
+chat.cmd.minimap.help = Show or hide the minimap
+chat.cmd.waypoint.usage = /waypoint <add name|remove name|list>
+chat.cmd.waypoint.help = Manage map waypoints
+chat.cmd.me.usage = /me <action>
+chat.cmd.me.help = Send an action message
+chat.cmd.clearchat.usage = /clearchat
+chat.cmd.clearchat.help = Clear chat history
+chat.cmd.kill.usage = /kill
+chat.cmd.kill.help = Defeat yourself (creative or cheats enabled)
+chat.cmd.heal.usage = /heal [amount]
+chat.cmd.heal.help = Restore health; full if omitted (creative or cheats enabled)
+chat.cmd.diet.usage = /diet [relaxed|standard|strict]
+chat.cmd.diet.help = View or set diet strictness (can only lower unless creative or cheats)
+chat.cmd.spawnpoint.usage = /spawnpoint
+chat.cmd.spawnpoint.help = Set current position as respawn point
+
+# --- Common Messages ---
+msg.locale.changed = Language switched to {locale}
+msg.settings.saved = Settings saved
+ui.title.manage = Manage Worlds
+ui.manage.health.ok = OK
+ui.manage.health.corrupt = Corrupt ({n})
+ui.manage.health.meta = Metadata corrupt
+ui.manage.empty = No saved worlds
+ui.manage.action.rename = Rename
+ui.manage.action.copy = Copy
+ui.manage.action.backup = Backup
+ui.manage.action.restore = Restore
+ui.manage.action.delete = Delete
+ui.manage.backups = Backups: {n}
+ui.manage.none = none
+ui.manage.info = ID: {slug}  Seed: {seed}  Backup: {backup}
+ui.manage.prev = Previous
+ui.manage.next = Next
+ui.manage.back = Back
+ui.manage.confirm_rename = Confirm rename
+ui.manage.cancel = Cancel
+ui.manage.confirm_delete_prompt = Type the ID to confirm deletion: {slug}
+ui.manage.confirm_delete = Confirm delete
+chat.alias.clear = clear
+chat.alias.rain = rain
+chat.alias.thunder = thunder
+chat.cmd.weather.usage = /weather <clear|rain|thunder|namespace:path>
+chat.cmd.weather.help = Set the weather: clear, rain, thunder or a registered weather id

@@ -3,7 +3,7 @@
 use crate::action::UiAction;
 use crate::draw::{Align, DrawList, Rect};
 use crate::input::{Button, UiEvent};
-use crate::keybinds::{key_label, ACTIONS, GROUPS};
+use crate::keybinds::{group_label, key_label, ACTIONS, GROUPS};
 use crate::settings::Settings;
 use crate::theme::*;
 use crate::widgets::{button, panel};
@@ -67,7 +67,7 @@ impl KeysPage {
             i if i == n + 1 => {
                 s.keys.reset();
                 self.listening = None;
-                self.note = "已恢复默认按键".into();
+                self.note = crate::i18n::tr("key.page.reset_done");
             }
             i if i == n + 2 => {
                 self.listening = None;
@@ -96,33 +96,42 @@ impl KeysPage {
         if key == "Escape" {
             return vec![];
         }
-        let (action, name, _) = ACTIONS[i];
+        let (action, name_key, _) = ACTIONS[i];
+        let key_txt = key_label(key);
         self.note = match s.keys.rebind(action, key) {
             Some(o) => {
-                let other = ACTIONS.iter().find(|a| a.0 == o).map_or("", |a| a.1);
-                format!("{} 与「{other}」互换", key_label(key))
+                let other = ACTIONS
+                    .iter()
+                    .find(|a| a.0 == o)
+                    .map_or(String::new(), |a| crate::i18n::tr(a.1));
+                crate::i18n::tr_args("key.page.swap", &[("key", &key_txt), ("other", &other)])
             }
-            None => format!("{name} 改为 {}", key_label(key)),
+            None => {
+                let name = crate::i18n::tr(name_key);
+                crate::i18n::tr_args("key.page.bound", &[("name", &name), ("key", &key_txt)])
+            }
         };
         vec![UiAction::SettingsChanged(s.clone())]
     }
 
     pub fn draw(&self, size: (f32, f32), pointer: (f32, f32), s: &Settings, out: &mut DrawList) {
+        let group = group_label(self.group);
         panel(
             out,
             Self::column(size),
-            &format!("按键 · {}", GROUPS[self.group]),
+            &crate::i18n::tr_args("key.page.title", &[("group", &group)]),
         );
         let members = self.members();
         for (row, &i) in members.iter().enumerate() {
-            let (action, label, _) = ACTIONS[i];
+            let (action, label_key, _) = ACTIONS[i];
             let r = Self::row(size, row);
             if r.contains(pointer.0, pointer.1) || self.listening == Some(i) {
                 out.fill(r, SLOT_HOVER);
             }
-            out.text(r.x + 6.0, r.y + 4.0, label, TEXT_SIZE, TEXT, Align::Left);
+            let label = crate::i18n::tr(label_key);
+            out.text(r.x + 6.0, r.y + 4.0, &label, TEXT_SIZE, TEXT, Align::Left);
             let shown = if self.listening == Some(i) {
-                "按下新键…".to_string()
+                crate::i18n::tr("key.page.listen")
             } else {
                 key_label(s.keys.key(action))
             };
@@ -136,17 +145,29 @@ impl KeysPage {
             );
         }
         let n = members.len();
-        let next = GROUPS[(self.group + 1) % GROUPS.len()];
+        let next = group_label((self.group + 1) % GROUPS.len());
         let hover = |i| Self::row(size, i).contains(pointer.0, pointer.1);
         button(
             out,
             Self::row(size, n),
-            &format!("切换到：{next}"),
+            &crate::i18n::tr_args("key.page.next_group", &[("group", &next)]),
             hover(n),
             true,
         );
-        button(out, Self::row(size, n + 1), "恢复默认", hover(n + 1), true);
-        button(out, Self::row(size, n + 2), "返回", hover(n + 2), true);
+        button(
+            out,
+            Self::row(size, n + 1),
+            &crate::i18n::tr("key.page.reset"),
+            hover(n + 1),
+            true,
+        );
+        button(
+            out,
+            Self::row(size, n + 2),
+            &crate::i18n::tr("key.page.back"),
+            hover(n + 2),
+            true,
+        );
         if !self.note.is_empty() {
             let c = Self::column(size);
             out.text(

@@ -149,6 +149,31 @@ pub fn save_settings(settings: &mw_ui::Settings) -> Result<(), String> {
     write().map_err(|_| "设置保存失败，请检查磁盘空间和目录权限".into())
 }
 
+/// Loads the built-in localizer, overlays any `lang/<locale>.txt` files found
+/// under `pack_dirs`, and activates `locale_name` (falling back to `zh_cn`).
+pub fn load_localizer(locale_name: &str, pack_dirs: &[&Path]) -> mw_ui::i18n::Localizer {
+    let mut loc = mw_ui::i18n::default_localizer();
+    let fallback =
+        mw_ui::i18n::Locale::parse(mw_ui::i18n::DEFAULT_LOCALE).expect("default locale is valid");
+    let active = mw_ui::i18n::Locale::parse(locale_name).unwrap_or_else(|_| fallback.clone());
+    let mut targets = vec![fallback.clone()];
+    if active != fallback {
+        targets.push(active.clone());
+    }
+    for target in &targets {
+        for dir in pack_dirs {
+            let path = dir.join("lang").join(format!("{}.txt", target.as_str()));
+            if let Ok(text) = fs::read_to_string(&path) {
+                if let Ok(table) = mw_ui::i18n::LangTable::from_text(&text) {
+                    loc.load_layer(target, &table);
+                }
+            }
+        }
+    }
+    loc.set_locale(active);
+    loc
+}
+
 pub fn fonts(ctx: &egui::Context) {
     let mut paths: Vec<PathBuf> = env::var_os("MW_FONT")
         .map(PathBuf::from)
@@ -189,6 +214,17 @@ pub fn fonts(ctx: &egui::Context) {
             "STHeiti Medium.ttc",
         ]
         .map(|f| dir.join(f)),
+    );
+    paths.extend(
+        [
+            "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+            "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
+            "/usr/share/fonts/opentype/noto/NotoSansSC-Regular.otf",
+            "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
+            "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
+            "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf",
+        ]
+        .map(PathBuf::from),
     );
     let Some(bytes) = paths.into_iter().find_map(|p| fs::read(p).ok()) else {
         eprintln!("找不到中文字体：assets/fonts/cjk.ttf 缺失，可用 MW_FONT 指定字体文件。");

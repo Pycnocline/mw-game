@@ -35,6 +35,18 @@ pub(crate) fn press(
 }
 
 pub(crate) fn draw(out: &mut DrawList, l: &Layout, (x, y): (f32, f32)) {
-    button(out, l.spread, "平分", l.spread.contains(x, y), true);
-    button(out, l.clear, "清空", l.clear.contains(x, y), true);
+    button(
+        out,
+        l.spread,
+        &crate::i18n::tr("ui.inv.spread"),
+        l.spread.contains(x, y),
+        true,
+    );
+    button(
+        out,
+        l.clear,
+        &crate::i18n::tr("ui.inv.clear"),
+        l.clear.contains(x, y),
+        true,
+    );
 }

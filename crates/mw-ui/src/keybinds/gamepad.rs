@@ -44,26 +44,27 @@ pub enum PadButton {
 }
 
 impl PadButton {
-    /// 按键的通用中文显示名。
-    pub fn label(self) -> &'static str {
-        match self {
-            PadButton::South => "南面键",
-            PadButton::East => "东面键",
-            PadButton::West => "西面键",
-            PadButton::North => "北面键",
-            PadButton::LeftBumper => "左肩键",
-            PadButton::RightBumper => "右肩键",
-            PadButton::LeftTrigger => "左扳机",
-            PadButton::RightTrigger => "右扳机",
-            PadButton::LeftStick => "左摇杆按下",
-            PadButton::RightStick => "右摇杆按下",
-            PadButton::DpadUp => "十字键上",
-            PadButton::DpadDown => "十字键下",
-            PadButton::DpadLeft => "十字键左",
-            PadButton::DpadRight => "十字键右",
-            PadButton::Select => "选择键",
-            PadButton::Start => "开始键",
-        }
+    /// 按键的通用本地化显示名。
+    pub fn label(self) -> String {
+        let key = match self {
+            PadButton::South => "key.pad.south",
+            PadButton::East => "key.pad.east",
+            PadButton::West => "key.pad.west",
+            PadButton::North => "key.pad.north",
+            PadButton::LeftBumper => "key.pad.left_bumper",
+            PadButton::RightBumper => "key.pad.right_bumper",
+            PadButton::LeftTrigger => "key.pad.left_trigger",
+            PadButton::RightTrigger => "key.pad.right_trigger",
+            PadButton::LeftStick => "key.pad.left_stick",
+            PadButton::RightStick => "key.pad.right_stick",
+            PadButton::DpadUp => "key.pad.dpad_up",
+            PadButton::DpadDown => "key.pad.dpad_down",
+            PadButton::DpadLeft => "key.pad.dpad_left",
+            PadButton::DpadRight => "key.pad.dpad_right",
+            PadButton::Select => "key.pad.select",
+            PadButton::Start => "key.pad.start",
+        };
+        crate::i18n::tr(key)
     }
 }
 

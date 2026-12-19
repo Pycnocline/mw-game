@@ -48,43 +48,56 @@ pub enum Action {
     PickBlock,
 }
 
-/// 设置页里的分组，每组一页。
-pub const GROUPS: [&str; 5] = ["移动", "界面", "功能键", "快捷栏", "鼠标"];
+/// 设置页里的分组 i18n 键名，每组一页。
+pub const GROUPS: [&str; 5] = [
+    "key.group.move",
+    "key.group.ui",
+    "key.group.fn",
+    "key.group.hotbar",
+    "key.group.mouse",
+];
 
-/// 动作、界面上显示的名称和默认键。
+/// 返回分组下标对应的本地化名称。
+pub fn group_label(i: usize) -> String {
+    GROUPS
+        .get(i)
+        .map_or_else(String::new, |k| crate::i18n::tr(k))
+}
+
+/// 动作、界面名称的 i18n 键和默认键。
 pub const ACTIONS: [(Action, &str, &str); 32] = [
-    (Action::Forward, "前进", "KeyW"),
-    (Action::Back, "后退", "KeyS"),
-    (Action::Left, "向左", "KeyA"),
-    (Action::Right, "向右", "KeyD"),
-    (Action::Jump, "跳跃 / 飞行上升", "Space"),
-    (Action::Sneak, "潜行 / 飞行下降", "ShiftLeft"),
-    (Action::Sprint, "疾跑", "ControlLeft"),
-    (Action::Inventory, "背包", "KeyE"),
-    (Action::Recipes, "配方查询", "KeyU"),
-    (Action::SwapHands, "交换主副手", "KeyF"),
-    (Action::Drop, "丢出物品（加 Ctrl 整组）", "KeyQ"),
-    (Action::ToggleMode, "切换生存 / 创造", "KeyC"),
-    (Action::HideHud, "隐藏 / 显示 HUD", "F1"),
-    (Action::DebugInfo, "调试信息", "F3"),
-    (Action::ProbePanel, "探针面板", "F6"),
-    (Action::LookPanel, "准星信息面板", "F7"),
-    (Action::Slot(0), "快捷栏 1", "Digit1"),
-    (Action::Slot(1), "快捷栏 2", "Digit2"),
-    (Action::Slot(2), "快捷栏 3", "Digit3"),
-    (Action::Slot(3), "快捷栏 4", "Digit4"),
-    (Action::Slot(4), "快捷栏 5", "Digit5"),
-    (Action::Slot(5), "快捷栏 6", "Digit6"),
-    (Action::Slot(6), "快捷栏 7", "Digit7"),
-    (Action::Slot(7), "快捷栏 8", "Digit8"),
-    (Action::Slot(8), "快捷栏 9", "Digit9"),
-    (Action::Chat, "聊天", "KeyT"),
-    (Action::Command, "命令", "Slash"),
-    (Action::Map, "全屏地图", "KeyM"),
-    (Action::Attack, "攻击 / 挖掘", "MouseLeft"),
-    (Action::Use, "使用 / 放置", "MouseRight"),
-    (Action::Screenshot, "截图", "F2"),
-    (Action::PickBlock, "选取方块 / 物品", "MouseMiddle"),
+    (Action::Forward, "key.action.forward", "KeyW"),
+    (Action::Back, "key.action.back", "KeyS"),
+    (Action::Left, "key.action.left", "KeyA"),
+    (Action::Right, "key.action.right", "KeyD"),
+    (Action::Jump, "key.action.jump", "Space"),
+    (Action::Sneak, "key.action.sneak", "ShiftLeft"),
+    (Action::Sprint, "key.action.sprint", "ControlLeft"),
+    (Action::Inventory, "key.action.inventory", "KeyE"),
+    (Action::Recipes, "key.action.recipes", "KeyU"),
+    (Action::SwapHands, "key.action.swap_hands", "KeyF"),
+    (Action::Drop, "key.action.drop", "KeyQ"),
+    (Action::ToggleMode, "key.action.toggle_mode", "KeyC"),
+    (Action::HideHud, "key.action.hide_hud", "F1"),
+    (Action::DebugInfo, "key.action.debug_info", "F3"),
+    (Action::ProbePanel, "key.action.probe_panel", "F6"),
+    (Action::LookPanel, "key.action.look_panel", "F7"),
+    (Action::Slot(0), "key.action.slot_1", "Digit1"),
+    (Action::Slot(1), "key.action.slot_2", "Digit2"),
+    (Action::Slot(2), "key.action.slot_3", "Digit3"),
+    (Action::Slot(3), "key.action.slot_4", "Digit4"),
+    (Action::Slot(4), "key.action.slot_5", "Digit5"),
+    (Action::Slot(5), "key.action.slot_6", "Digit6"),
+    (Action::Slot(6), "key.action.slot_7", "Digit7"),
+    (Action::Slot(7), "key.action.slot_8", "Digit8"),
+    (Action::Slot(8), "key.action.slot_9", "Digit9"),
+    (Action::Chat, "key.action.chat", "KeyT"),
+    (Action::Command, "key.action.command", "Slash"),
+    (Action::Map, "key.action.map", "KeyM"),
+    (Action::Attack, "key.action.attack", "MouseLeft"),
+    (Action::Use, "key.action.use", "MouseRight"),
+    (Action::Screenshot, "key.action.screenshot", "F2"),
+    (Action::PickBlock, "key.action.pick_block", "MouseMiddle"),
 ];
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -183,11 +196,13 @@ impl Action {
 
 /// 功能键一行提示，给暂停菜单用：`F1 HUD · F3 调试 · F6 探针 · F7 信息`。
 pub fn function_hint(keys: &KeyBinds) -> String {
-    let short = |a: Action| match a {
-        Action::HideHud => "HUD",
-        Action::DebugInfo => "调试",
-        Action::ProbePanel => "探针",
-        _ => "信息",
+    let short = |a: Action| {
+        crate::i18n::tr(match a {
+            Action::HideHud => "key.hint.hud",
+            Action::DebugInfo => "key.hint.debug",
+            Action::ProbePanel => "key.hint.probe",
+            _ => "key.hint.info",
+        })
     };
     [
         Action::HideHud,
@@ -211,23 +226,23 @@ pub fn key_label(name: &str) -> String {
     }
     if let Some(m) = name.strip_prefix("Mouse") {
         return match m {
-            "Left" => "鼠标左键".into(),
-            "Right" => "鼠标右键".into(),
-            "Middle" => "鼠标中键".into(),
-            "Back" => "鼠标侧键后".into(),
-            "Forward" => "鼠标侧键前".into(),
-            n => format!("鼠标键{n}"),
+            "Left" => crate::i18n::tr("key.mouse.left"),
+            "Right" => crate::i18n::tr("key.mouse.right"),
+            "Middle" => crate::i18n::tr("key.mouse.middle"),
+            "Back" => crate::i18n::tr("key.mouse.back"),
+            "Forward" => crate::i18n::tr("key.mouse.forward"),
+            n => crate::i18n::tr_args("key.mouse.other", &[("id", n)]),
         };
     }
     match name {
         "Slash" => "/".into(),
-        "Space" => "空格".into(),
-        "ShiftLeft" => "左Shift".into(),
-        "ShiftRight" => "右Shift".into(),
-        "ControlLeft" => "左Ctrl".into(),
-        "ControlRight" => "右Ctrl".into(),
-        "AltLeft" => "左Alt".into(),
-        "AltRight" => "右Alt".into(),
+        "Space" => crate::i18n::tr("key.name.space"),
+        "ShiftLeft" => crate::i18n::tr("key.name.shift_left"),
+        "ShiftRight" => crate::i18n::tr("key.name.shift_right"),
+        "ControlLeft" => crate::i18n::tr("key.name.ctrl_left"),
+        "ControlRight" => crate::i18n::tr("key.name.ctrl_right"),
+        "AltLeft" => crate::i18n::tr("key.name.alt_left"),
+        "AltRight" => crate::i18n::tr("key.name.alt_right"),
         "Tab" => "Tab".into(),
         "ArrowUp" => "↑".into(),
         "ArrowDown" => "↓".into(),

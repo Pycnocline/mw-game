@@ -51,7 +51,7 @@ impl Overlay {
                 ));
             }
             Command::Help(Some(name)) => match mw_chat::spec::find(&name) {
-                Some(s) => self.ok(format!("{}\n{}", s.usage, s.help)),
+                Some(s) => self.ok(format!("{}\n{}", s.usage_text(), s.help_text())),
                 None => self.fail(format!("没有命令“{name}”")),
             },
             Command::Gamemode(m) => {

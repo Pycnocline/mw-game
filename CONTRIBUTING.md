@@ -77,7 +77,7 @@ python3 -B -m unittest discover -s tools
 | `mw-diet` | 无 |
 | `mw-gear` | 无 |
 | `mw-research` | 无 |
-| `mw-ui` | `mw-items`，仅测试可引用 `mw-sandbox` |
+| `mw-ui` | `mw-core`、`mw-items`，仅测试可引用 `mw-sandbox` |
 | `mw-rites` | 无 |
 | `mw-world` | 无 |
 | `mw-chronicle` | 无 |
@@ -134,7 +134,7 @@ python3 -B -m unittest discover -s tools
 | `mw-network` | `anyhow`、`aws-lc-rs`、`mw-mod-drops`、`mw-runtime`、`mw-save`、`mw-session`、`mw-wire`、`mw-world`、`quinn`、`rcgen`、`rustls`、`tempfile`、`tokio`、`tokio-rustls`、`webpki-roots` |
 | `mw-scene` | `mw-machine`、`mw-player`、`mw-world`，位于客户端工作区 |
 | `mw-player` | `mw-world`，位于客户端工作区 |
-| `mw-chat` | 无，位于客户端工作区 |
+| `mw-chat` | `mw-core`，位于客户端工作区 |
 | `mw-map` | 无，位于客户端工作区 |
 | `mw-vitals` | 无，位于客户端工作区 |
 | `mw-audio` | 无，位于客户端工作区 |

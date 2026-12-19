@@ -16,21 +16,31 @@ pub(crate) fn draw(out: &mut DrawList, data: &Data, inv: &Inventory, item: ItemI
         Err(PlanError::Cycle(i)) => line(
             out,
             0.0,
-            format!("{} 的配方互相依赖，需要先试制首件", data.items.get(i).name),
+            crate::i18n::tr_args("ui.recipe.tree.cycle", &[("name", &data.items.get(i).name)]),
             TEXT_DIM,
         ),
         Ok(p) => {
             let total: u32 = p.steps.iter().map(|s| s.1).sum();
+            let total_s = total.to_string();
+            let steps_s = p.steps.len().to_string();
             line(
                 out,
                 0.0,
-                format!("共 {total} 次制作，{} 个步骤", p.steps.len()),
+                crate::i18n::tr_args(
+                    "ui.recipe.tree.summary",
+                    &[("total", &total_s), ("steps", &steps_s)],
+                ),
                 TEXT,
             );
             if p.shortfall.is_empty() {
-                line(out, 1.0, "材料够了，没有缺口".into(), TEXT_DIM);
+                line(out, 1.0, crate::i18n::tr("ui.recipe.tree.enough"), TEXT_DIM);
             } else {
-                line(out, 1.0, "还差：".into(), TEXT_DIM);
+                line(
+                    out,
+                    1.0,
+                    crate::i18n::tr("ui.recipe.tree.missing"),
+                    TEXT_DIM,
+                );
                 for (i, s) in p.shortfall.iter().take(8).enumerate() {
                     let name = &data.items.get(s.item).name;
                     line(out, 2.0 + i as f32, format!("{name} × {}", s.count), TEXT);

@@ -159,12 +159,16 @@ impl LabelScreen {
 
     pub fn draw(&self, out: &mut DrawList) {
         out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
-        panel(out, self.rect, &format!("管线标签 {}", self.choice.tag));
+        panel(
+            out,
+            self.rect,
+            &crate::i18n::tr_args("ui.label.title", &[("tag", &self.choice.tag.to_string())]),
+        );
         let name = self.name_box();
         out.fill(name, SLOT);
         out.frame(name, ACCENT_DIM, 1.0);
         let (text, color) = if self.choice.name.is_empty() {
-            ("输入名称".to_string(), TEXT_DIM)
+            (crate::i18n::tr("ui.label.name_hint"), TEXT_DIM)
         } else {
             (format!("{}_", self.choice.name), TEXT)
         };
@@ -193,7 +197,7 @@ impl LabelScreen {
         out.text(
             self.rect.x + PAD,
             name.bottom() + 2.0,
-            "图标",
+            crate::i18n::tr("ui.label.icon"),
             TEXT_SIZE,
             TEXT_DIM,
             Align::Left,
@@ -217,7 +221,7 @@ impl LabelScreen {
         out.text(
             self.rect.x + PAD,
             label_y,
-            "颜色",
+            crate::i18n::tr("ui.label.color"),
             TEXT_SIZE,
             TEXT_DIM,
             Align::Left,
@@ -229,7 +233,19 @@ impl LabelScreen {
         }
         let (apply, cancel) = self.buttons();
         let hover = |r: Rect| r.contains(self.pointer.0, self.pointer.1);
-        button(out, apply, "应用", hover(apply), true);
-        button(out, cancel, "取消", hover(cancel), true);
+        button(
+            out,
+            apply,
+            &crate::i18n::tr("ui.label.apply"),
+            hover(apply),
+            true,
+        );
+        button(
+            out,
+            cancel,
+            &crate::i18n::tr("ui.label.cancel"),
+            hover(cancel),
+            true,
+        );
     }
 }

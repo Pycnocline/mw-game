@@ -1051,6 +1051,9 @@ dependencies = [
 [[package]]
 name = "mw-chat"
 version = "0.2.0"
+dependencies = [
+ "mw-core",
+]
 
 [[package]]
 name = "mw-claims"
@@ -1411,6 +1414,7 @@ dependencies = [
 name = "mw-ui"
 version = "0.2.0"
 dependencies = [
+ "mw-core",
  "mw-items",
  "serde",
  "serde_json",

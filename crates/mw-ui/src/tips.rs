@@ -18,14 +18,15 @@ pub fn advanced() -> bool {
     ADVANCED.load(Ordering::Relaxed)
 }
 
-fn category_text(c: Category) -> &'static str {
-    match c {
-        Category::Tool => "工具",
-        Category::Device => "设备",
-        Category::Block => "方块",
-        Category::Material => "材料",
-        Category::Other => "其他",
-    }
+fn category_text(c: Category) -> String {
+    let key = match c {
+        Category::Tool => "ui.tips.cat.tool",
+        Category::Device => "ui.tips.cat.device",
+        Category::Block => "ui.tips.cat.block",
+        Category::Material => "ui.tips.cat.material",
+        Category::Other => "ui.tips.cat.other",
+    };
+    crate::i18n::tr(key)
 }
 
 /// 一个物品的提示行：第一行名字；高级提示开着时再有 id、类别、堆叠上限。
@@ -34,8 +35,15 @@ pub fn item_lines(reg: &ItemRegistry, item: ItemId) -> Vec<String> {
     let mut lines = vec![def.name.clone()];
     if advanced() {
         lines.push(format!("base:{}", def.key));
-        lines.push(format!("类别：{}", category_text(def.category)));
-        lines.push(format!("堆叠上限：{}", def.max_stack));
+        let cat = category_text(def.category);
+        lines.push(crate::i18n::tr_args(
+            "ui.tips.category",
+            &[("category", &cat)],
+        ));
+        lines.push(crate::i18n::tr_args(
+            "ui.tips.max_stack",
+            &[("count", &def.max_stack.to_string())],
+        ));
     }
     lines
 }

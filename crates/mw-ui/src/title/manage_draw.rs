@@ -62,12 +62,12 @@ impl WorldManager {
     pub(super) fn draw(&self, out: &mut DrawList) {
         out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
         let p = self.panel_rect();
-        panel(out, p, "世界管理");
+        panel(out, p, &crate::i18n::tr("ui.title.manage"));
         if self.worlds.is_empty() {
             out.text(
                 p.x + p.w / 2.0,
                 p.y + 96.0,
-                "暂无世界存档",
+                crate::i18n::tr("ui.manage.empty"),
                 TITLE_SIZE,
                 TEXT_DIM,
                 Align::Center,
@@ -78,13 +78,14 @@ impl WorldManager {
         }
         let has_world = self.current().is_some();
         let has_backup = self.current_backup().is_some();
-        let labels = ["重命名", "复制", "备份", "恢复", "删除"];
+        let labels = ["rename", "copy", "backup", "restore", "delete"]
+            .map(|k| crate::i18n::tr(&format!("ui.manage.action.{k}")));
         let enabled = [has_world, has_world, has_world, has_backup, has_world];
         for ((r, label), en) in self.action_rects().into_iter().zip(labels).zip(enabled) {
             button(
                 out,
                 r,
-                label,
+                &label,
                 r.contains(self.pointer.0, self.pointer.1),
                 en,
             );
@@ -124,7 +125,7 @@ impl WorldManager {
             out.text(
                 r.right() - 8.0,
                 r.y + 7.0,
-                format!("备份:{}", w.backup_count),
+                crate::i18n::tr_args("ui.manage.backups", &[("n", &w.backup_count.to_string())]),
                 TEXT_SIZE,
                 TEXT_DIM,
                 Align::Right,
@@ -135,8 +136,16 @@ impl WorldManager {
     fn draw_info(&self, out: &mut DrawList, p: Rect) {
         let Some(w) = self.current() else { return };
         let seed_str = w.seed.map_or_else(|| "-".to_owned(), |s| s.to_string());
-        let backup_str = self.current_backup().unwrap_or("无");
-        let info = format!("标识:{}  种子:{}  备份:{}", w.slug, seed_str, backup_str);
+        let none = crate::i18n::tr("ui.manage.none");
+        let backup_str = self.current_backup().unwrap_or(&none);
+        let info = crate::i18n::tr_args(
+            "ui.manage.info",
+            &[
+                ("slug", &w.slug),
+                ("seed", &seed_str),
+                ("backup", backup_str),
+            ],
+        );
         out.text(
             p.x + PAD,
             self.info_y() + 2.0,
@@ -151,14 +160,14 @@ impl WorldManager {
         button(
             out,
             prev_b,
-            "上一份",
+            &crate::i18n::tr("ui.manage.prev"),
             prev_b.contains(self.pointer.0, self.pointer.1),
             has_prev,
         );
         button(
             out,
             next_b,
-            "下一份",
+            &crate::i18n::tr("ui.manage.next"),
             next_b.contains(self.pointer.0, self.pointer.1),
             has_next,
         );
@@ -172,7 +181,13 @@ impl WorldManager {
                 if let Some(msg) = &self.status {
                     out.text(p.x + PAD, back.y + 8.0, msg, TEXT_SIZE, ACCENT, Align::Left);
                 }
-                button(out, back, "返回", hover(back), true);
+                button(
+                    out,
+                    back,
+                    &crate::i18n::tr("ui.manage.back"),
+                    hover(back),
+                    true,
+                );
             }
             Prompt::Rename { buf } => {
                 let box_r = Rect::new(p.x + PAD, confirm.y, confirm.x - p.x - PAD - 8.0, 28.0);
@@ -189,18 +204,24 @@ impl WorldManager {
                 button(
                     out,
                     confirm,
-                    "确认重命名",
+                    &crate::i18n::tr("ui.manage.confirm_rename"),
                     hover(confirm),
                     !buf.trim().is_empty(),
                 );
-                button(out, cancel, "取消", hover(cancel), true);
+                button(
+                    out,
+                    cancel,
+                    &crate::i18n::tr("ui.manage.cancel"),
+                    hover(cancel),
+                    true,
+                );
             }
             Prompt::DeleteConfirm { buf } => {
                 let slug = self.current().map_or("", |w| w.slug.as_str());
                 out.text(
                     p.x + PAD,
                     confirm.y - 18.0,
-                    format!("输入标识以确认删除：{slug}"),
+                    crate::i18n::tr_args("ui.manage.confirm_delete_prompt", &[("slug", slug)]),
                     TEXT_SIZE,
                     WARN,
                     Align::Left,
@@ -216,8 +237,20 @@ impl WorldManager {
                     TEXT,
                     Align::Left,
                 );
-                button(out, confirm, "确认删除", hover(confirm), buf == slug);
-                button(out, cancel, "取消", hover(cancel), true);
+                button(
+                    out,
+                    confirm,
+                    &crate::i18n::tr("ui.manage.confirm_delete"),
+                    hover(confirm),
+                    buf == slug,
+                );
+                button(
+                    out,
+                    cancel,
+                    &crate::i18n::tr("ui.manage.cancel"),
+                    hover(cancel),
+                    true,
+                );
             }
         }
     }

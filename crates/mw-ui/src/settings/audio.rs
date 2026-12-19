@@ -43,16 +43,17 @@ impl SoundChannel {
         Self::Ui,
     ];
 
-    /// 面向玩家的中文通道名称。
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Music => "音乐",
-            Self::Ambient => "环境音",
-            Self::Blocks => "方块",
-            Self::Movement => "移动",
-            Self::Creatures => "生物",
-            Self::Ui => "界面",
-        }
+    /// 面向玩家的本地化通道名称。
+    pub fn label(self) -> String {
+        let key = match self {
+            Self::Music => "settings.audio.music",
+            Self::Ambient => "settings.audio.ambient",
+            Self::Blocks => "settings.audio.blocks",
+            Self::Movement => "settings.audio.movement",
+            Self::Creatures => "settings.audio.creatures",
+            Self::Ui => "settings.audio.ui",
+        };
+        crate::i18n::tr(key)
     }
 
     /// 序列化与配置使用的稳定键名。
@@ -206,22 +207,38 @@ impl SoundRegistry {
     /// 校验失败时会返回中文错误原因：非法 ID、重复 ID、非法距离或回退到自身。
     pub fn register(&mut self, def: SoundDef) -> Result<(), String> {
         if !is_valid_sound_id(&def.id) {
-            return Err(format!("非法音效 ID：{}", def.id));
+            return Err(crate::i18n::tr_args(
+                "settings.audio.err.invalid_id",
+                &[("id", &def.id)],
+            ));
         }
         if self.defs.contains_key(&def.id) {
-            return Err(format!("音效 ID 已存在：{}", def.id));
+            return Err(crate::i18n::tr_args(
+                "settings.audio.err.duplicate_id",
+                &[("id", &def.id)],
+            ));
         }
         if let Some(dist) = def.max_distance {
             if !dist.is_finite() || dist < 0.0 {
-                return Err(format!("音效 {} 的最大距离无效：{dist}", def.id));
+                let dist_s = dist.to_string();
+                return Err(crate::i18n::tr_args(
+                    "settings.audio.err.invalid_distance",
+                    &[("id", &def.id), ("dist", &dist_s)],
+                ));
             }
         }
         if let Some(ref fb) = def.fallback_id {
             if !is_valid_sound_id(fb) {
-                return Err(format!("音效 {} 的回退 ID 非法：{fb}", def.id));
+                return Err(crate::i18n::tr_args(
+                    "settings.audio.err.invalid_fallback",
+                    &[("id", &def.id), ("fb", fb)],
+                ));
             }
             if fb == &def.id {
-                return Err(format!("音效 {} 不能回退到自身", def.id));
+                return Err(crate::i18n::tr_args(
+                    "settings.audio.err.self_fallback",
+                    &[("id", &def.id)],
+                ));
             }
         }
         self.defs.insert(def.id.clone(), def);

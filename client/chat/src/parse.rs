@@ -4,7 +4,8 @@ use crate::command::*;
 use crate::spec::{find, Spec};
 
 fn usage(spec: &Spec) -> String {
-    format!("用法：{}", spec.usage)
+    let u = spec.usage_text();
+    crate::i18n::tr_args("chat.err.usage", &[("usage", &u)])
 }
 
 fn coord(word: &str) -> Option<Coord> {
@@ -25,27 +26,37 @@ fn coord(word: &str) -> Option<Coord> {
 }
 
 fn switch(word: &str) -> Option<bool> {
-    match word.to_lowercase().as_str() {
-        "on" | "true" | "开" | "1" => Some(true),
-        "off" | "false" | "关" | "0" => Some(false),
-        _ => None,
+    let w = word.to_lowercase();
+    if crate::i18n::matches_alias("chat.alias.on", &w) {
+        Some(true)
+    } else if crate::i18n::matches_alias("chat.alias.off", &w) {
+        Some(false)
+    } else {
+        None
     }
 }
 
 fn diet_level(word: &str) -> Option<DietLevel> {
-    match word.to_lowercase().as_str() {
-        "relaxed" | "easy" | "轻松" => Some(DietLevel::Relaxed),
-        "standard" | "normal" | "标准" => Some(DietLevel::Standard),
-        "strict" | "hard" | "严格" => Some(DietLevel::Strict),
-        _ => None,
+    let w = word.to_lowercase();
+    if crate::i18n::matches_alias("chat.alias.relaxed", &w) {
+        Some(DietLevel::Relaxed)
+    } else if crate::i18n::matches_alias("chat.alias.standard", &w) {
+        Some(DietLevel::Standard)
+    } else if crate::i18n::matches_alias("chat.alias.strict", &w) {
+        Some(DietLevel::Strict)
+    } else {
+        None
     }
 }
 
 fn mode(word: &str) -> Option<GameMode> {
-    match word.to_lowercase().as_str() {
-        "survival" | "s" | "0" | "生存" => Some(GameMode::Survival),
-        "creative" | "c" | "1" | "创造" => Some(GameMode::Creative),
-        _ => None,
+    let w = word.to_lowercase();
+    if crate::i18n::matches_alias("chat.alias.survival", &w) {
+        Some(GameMode::Survival)
+    } else if crate::i18n::matches_alias("chat.alias.creative", &w) {
+        Some(GameMode::Creative)
+    } else {
+        None
     }
 }
 
@@ -95,9 +106,12 @@ fn time(args: &[&str]) -> Option<TimeOp> {
 fn weather(word: &str) -> Option<String> {
     let lower = word.to_lowercase();
     match lower.as_str() {
-        "clear" | "晴" => Some("clear".into()),
-        "rain" | "雨" => Some("rain".into()),
-        "thunder" | "雷" => Some("thunder".into()),
+        "clear" => Some("clear".into()),
+        w if crate::i18n::matches_alias("chat.alias.clear", w) => Some("clear".into()),
+        "rain" => Some("rain".into()),
+        w if crate::i18n::matches_alias("chat.alias.rain", w) => Some("rain".into()),
+        "thunder" => Some("thunder".into()),
+        w if crate::i18n::matches_alias("chat.alias.thunder", w) => Some("thunder".into()),
         _ if lower
             .split_once(':')
             .is_some_and(|(ns, p)| !ns.is_empty() && !p.is_empty()) =>
@@ -111,7 +125,7 @@ fn weather(word: &str) -> Option<String> {
 fn strip_self_selector<'a>(args: &'a [&'a str]) -> Result<&'a [&'a str], String> {
     match args.first().copied() {
         Some("@s") => Ok(&args[1..]),
-        Some(first) if first.starts_with('@') => Err("目前仅支持 @s（本人）选择器".into()),
+        Some(first) if first.starts_with('@') => Err(crate::i18n::tr("chat.err.only_self")),
         _ => Ok(args),
     }
 }
@@ -143,11 +157,11 @@ pub fn parse(line: &str) -> Result<Command, String> {
     let line = line.trim().trim_start_matches('/');
     let mut words = line.split_whitespace();
     let Some(head) = words.next() else {
-        return Err("请输入命令，/help 查看列表".into());
+        return Err(crate::i18n::tr("chat.err.empty"));
     };
     let args: Vec<&str> = words.collect();
     let Some(spec) = find(head) else {
-        return Err(format!("未知命令“{head}”，/help 查看列表"));
+        return Err(crate::i18n::tr_args("chat.err.unknown", &[("cmd", head)]));
     };
     let bad = || usage(spec);
     let no_args = |c: Command| if args.is_empty() { Ok(c) } else { Err(bad()) };
@@ -183,7 +197,7 @@ pub fn parse(line: &str) -> Result<Command, String> {
                     item: (*item).into(),
                     count,
                 }),
-                _ => Err("数量要在 1 到 9999 之间".into()),
+                _ => Err(crate::i18n::tr("chat.err.count_range")),
             },
             _ => Err(bad()),
         },
@@ -196,7 +210,7 @@ pub fn parse(line: &str) -> Result<Command, String> {
         "speed" => match args.as_slice() {
             [v] => match v.parse::<f32>() {
                 Ok(x) if (0.1..=10.0).contains(&x) => Ok(Command::Speed(x)),
-                _ => Err("倍率要在 0.1 到 10 之间".into()),
+                _ => Err(crate::i18n::tr("chat.err.speed_range")),
             },
             _ => Err(bad()),
         },
@@ -230,7 +244,7 @@ pub fn parse(line: &str) -> Result<Command, String> {
             [] => Ok(Command::Heal(None)),
             [n] => match n.parse::<u32>() {
                 Ok(n) if (1..=1000).contains(&n) => Ok(Command::Heal(Some(n))),
-                _ => Err("回复量要在 1 到 1000 之间".into()),
+                _ => Err(crate::i18n::tr("chat.err.heal_range")),
             },
             _ => Err(bad()),
         },
