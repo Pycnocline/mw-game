@@ -1,8 +1,10 @@
 mod locale;
+mod player;
 mod roots;
 mod worlds;
 
 pub use locale::{apply_locale, sync_locale};
+pub use player::{restore_voxel_player, save_voxel_player};
 pub use worlds::{
     continue_candidates, copy_world_slug, format_skipped_notice, selected_world_dir,
     unique_backup_stamp, unix_now, world_entries, world_location,
@@ -10,8 +12,7 @@ pub use worlds::{
 
 use roots::{data_root, is_world};
 use std::{
-    env, fs,
-    io::{self, Write},
+    env, fs, io,
     path::{Path, PathBuf},
 };
 
@@ -69,29 +70,6 @@ pub fn new_world_dir() -> Option<PathBuf> {
     (0..)
         .map(|n| worlds.join(format!("world-{stamp}-{n}")))
         .find(|d| !d.exists())
-}
-
-fn write(dir: &Path, name: &str, contents: &str) -> io::Result<()> {
-    fs::create_dir_all(dir)?;
-    let temp = dir.join(format!("{name}-{}.tmp", std::process::id()));
-    let mut file = fs::File::create(&temp)?;
-    file.write_all(contents.as_bytes())?;
-    file.sync_all()?;
-    drop(file);
-    fs::rename(temp, dir.join(format!("{name}.json")))
-}
-
-/// 玩家物品和游戏模式，放在该世界的存档目录里。没有存档目录时不存。
-pub fn save_voxel_player(world: Option<&Path>, text: &str) -> Result<(), String> {
-    match world {
-        Some(dir) => write(dir, "player", text)
-            .map_err(|_| mw_ui::i18n::tr("desk.storage.save_inventory_failed")),
-        None => Ok(()),
-    }
-}
-
-pub fn load_voxel_player(world: Option<&Path>) -> Option<String> {
-    fs::read_to_string(world?.join("player.json")).ok()
 }
 
 /// 设置文件缺失或损坏时返回默认值，并在后者时把原因交给调用方记录。

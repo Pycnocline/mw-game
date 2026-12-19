@@ -135,7 +135,7 @@ impl Play {
             world: None,
             game,
             vui,
-            notice: (String::new(), now),
+            notices: mw_ui::NoticeQueue::new(),
             keys: HashSet::new(),
             last: now,
             next_frame: now,
@@ -168,6 +168,8 @@ impl Play {
             last_loaded_sync: now - LOADED_SYNC_INTERVAL,
             thread_auto: true,
         };
+        crate::diag::set_world_meta(false, play.game.enabled_modules());
+        play.notices.extend(play.vui.take_notices(), now);
         play.init_settings();
         Ok(play)
     }
@@ -189,10 +191,7 @@ impl Play {
                 }
                 SessionEvent::CommandAck { .. } => {}
                 SessionEvent::CommandErr { error, .. } => {
-                    self.notice = (
-                        tr_args("desk.net.cmd_err", &[("error", &error)]),
-                        Instant::now() + Duration::from_secs(3),
-                    );
+                    self.push_notice(tr_args("desk.net.cmd_err", &[("error", &error)]));
                 }
             }
         }

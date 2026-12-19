@@ -28,13 +28,6 @@ impl Play {
         }
     }
 
-    /// 设置立刻落盘，失败只记日志。
-    pub(super) fn save_settings_now(&mut self) {
-        if let Err(e) = crate::storage::save_settings(&self.vui.ui.ui.settings) {
-            eprintln!("{e}");
-        }
-    }
-
     /// F11：窗口与无边框全屏互换。
     pub(super) fn toggle_fullscreen(&mut self) {
         let full = self.window.fullscreen().is_some();
@@ -73,7 +66,7 @@ impl Play {
             #[cfg(feature = "factory")]
             UiAction::ApplyTag(c) => {
                 let note = self.vui.apply_tag(&mut self.game, c);
-                self.notice = (note, Instant::now() + std::time::Duration::from_secs(3));
+                self.push_notice(note);
             }
             #[cfg(not(feature = "factory"))]
             UiAction::ApplyTag(_) => {}
@@ -98,35 +91,7 @@ impl Play {
         } else {
             mw_ui::i18n::tr("desk.flow.survival_needs_cheats")
         };
-        self.notice = (text, Instant::now() + std::time::Duration::from_secs(3));
-    }
-
-    pub(super) fn save(&mut self) {
-        if self.net.is_some() {
-            return;
-        }
-        if let Err(e) = self.game.save() {
-            eprintln!("存档失败：{e}");
-        }
-        self.vui.save();
-        self.overlay.save();
-        self.overlay.save_vitals(&self.game);
-    }
-
-    /// 正常退出世界时存档并尽力创建一次滚动备份，失败只记日志不阻塞退出。
-    pub(super) fn save_on_exit(&mut self) {
-        if let Some(session) = &self.net {
-            session.disconnect();
-            return;
-        }
-        self.save();
-        let Some(dir) = self.world.as_deref() else {
-            return;
-        };
-        let stamp = crate::storage::unique_backup_stamp(dir, "b");
-        if let Err(e) = mw_save::backup::create_backup(dir, stamp, 5) {
-            eprintln!("自动备份失败：{e}");
-        }
+        self.push_notice(text);
     }
 
     /// 渲染用的相机位置和朝向：F5 的第三人称视角在这里换算，射线与交互不受影响。

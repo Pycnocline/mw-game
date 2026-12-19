@@ -8,24 +8,23 @@ fn file(world: Option<&Path>) -> Option<PathBuf> {
     world.map(|w| w.join("waypoints.txt"))
 }
 
-pub fn save(world: Option<&Path>, points: &Waypoints) {
-    if let Some(f) = file(world) {
-        #[cfg_attr(not(feature = "claims"), allow(unused_mut))]
-        let mut points = points.clone();
-        #[cfg(feature = "claims")]
-        {
-            points.home = None;
-        }
-        if let Err(e) = std::fs::write(&f, points.to_text()) {
-            eprintln!(
-                "{}",
-                tr_args(
-                    "desk.persist.waypoints_write",
-                    &[("path", &f.display().to_string()), ("err", &e.to_string())]
-                )
-            );
-        }
+pub fn save(world: Option<&Path>, points: &Waypoints) -> Option<String> {
+    let f = file(world)?;
+    #[cfg_attr(not(feature = "claims"), allow(unused_mut))]
+    let mut points = points.clone();
+    #[cfg(feature = "claims")]
+    {
+        points.home = None;
     }
+    if let Err(e) = std::fs::write(&f, points.to_text()) {
+        let msg = tr_args(
+            "desk.persist.waypoints_write",
+            &[("path", &f.display().to_string()), ("err", &e.to_string())],
+        );
+        eprintln!("{msg}");
+        return Some(msg);
+    }
+    None
 }
 
 /// 已探索的地图列，存在世界目录的 `map.bin`。
@@ -36,18 +35,17 @@ pub fn load_map(world: Option<&Path>) -> mw_map::MapCache {
         .unwrap_or_default()
 }
 
-pub fn save_map(world: Option<&Path>, cache: &mw_map::MapCache) {
-    if let Some(w) = world {
-        if let Err(e) = std::fs::write(w.join("map.bin"), cache.to_bytes()) {
-            eprintln!(
-                "{}",
-                tr_args(
-                    "desk.persist.map_write",
-                    &[("path", &w.display().to_string()), ("err", &e.to_string())]
-                )
-            );
-        }
+pub fn save_map(world: Option<&Path>, cache: &mw_map::MapCache) -> Option<String> {
+    let w = world?;
+    if let Err(e) = std::fs::write(w.join("map.bin"), cache.to_bytes()) {
+        let msg = tr_args(
+            "desk.persist.map_write",
+            &[("path", &w.display().to_string()), ("err", &e.to_string())],
+        );
+        eprintln!("{msg}");
+        return Some(msg);
     }
+    None
 }
 
 /// 作弊开关，存在世界目录的 `cheats.txt`。
@@ -65,22 +63,22 @@ pub fn save_cheats(world: Option<&Path>, on: bool) {
 
 /// 生命状态与重生点，存在世界目录的 `vitals.txt`：第一行 `respawn x y z`（或 `respawn none`），
 /// 其余是 `mw-vitals` 的文本。
-pub fn save_vitals(world: Option<&Path>, game: &mw_play::VoxelGame) {
-    let Some(w) = world else { return };
+pub fn save_vitals(world: Option<&Path>, game: &mw_play::VoxelGame) -> Option<String> {
+    let w = world?;
     let line = match game.respawn_override() {
         Some(p) => format!("respawn {} {} {}", p.x, p.y, p.z),
         None => "respawn none".to_string(),
     };
     let text = format!("{line}\n{}", game.vitals_text());
     if let Err(e) = std::fs::write(w.join("vitals.txt"), text) {
-        eprintln!(
-            "{}",
-            tr_args(
-                "desk.persist.vitals_write",
-                &[("path", &w.display().to_string()), ("err", &e.to_string())]
-            )
+        let msg = tr_args(
+            "desk.persist.vitals_write",
+            &[("path", &w.display().to_string()), ("err", &e.to_string())],
         );
+        eprintln!("{msg}");
+        return Some(msg);
     }
+    None
 }
 
 pub fn load_vitals(world: Option<&Path>, game: &mut mw_play::VoxelGame) {
@@ -100,10 +98,17 @@ pub fn load_vitals(world: Option<&Path>, game: &mut mw_play::VoxelGame) {
 }
 
 /// 饮食强度与饱腹，存在世界目录的 `diet.txt`。
-pub fn save_diet(world: Option<&Path>, game: &mw_play::VoxelGame) {
-    if let Some(w) = world {
-        let _ = std::fs::write(w.join("diet.txt"), game.hunger_text());
+pub fn save_diet(world: Option<&Path>, game: &mw_play::VoxelGame) -> Option<String> {
+    let w = world?;
+    if let Err(e) = std::fs::write(w.join("diet.txt"), game.hunger_text()) {
+        let msg = tr_args(
+            "desk.persist.diet_write",
+            &[("path", &w.display().to_string()), ("err", &e.to_string())],
+        );
+        eprintln!("{msg}");
+        return Some(msg);
     }
+    None
 }
 
 pub fn load_diet(world: Option<&Path>, game: &mut mw_play::VoxelGame) {

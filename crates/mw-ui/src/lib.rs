@@ -19,6 +19,7 @@ pub mod look_card;
 pub mod machine;
 mod machine_ctx;
 pub mod menu;
+pub mod notice;
 pub mod pack_ui;
 pub mod pad_binds_page;
 pub mod pad_nav;
@@ -49,11 +50,14 @@ pub use keybinds::pad_adapter::{InputPromptMode, PadAdapter, PadFrame, PadState}
 pub use keybinds::{function_hint, hud_hint, key_label, Action, KeyBinds};
 pub use label_screen::{TagChoice, TagPalette};
 pub use look_card::LookCard;
+pub use notice::{NoticeQueue, DEFAULT_NOTICE_TTL};
 pub use pack_ui::UiScope;
 pub use pad_nav::{pad_ui_events, route_pad_frame, PadRoute, StickNav};
 pub use scale::{content_min, effective_scale};
 pub use settings::Settings;
-pub use title::{ConnectMode, Title, TitleAction, WorldEntry, WorldHealthBadge, WorldProfileKind};
+pub use title::{
+    ConnectMode, CrashBanner, Title, TitleAction, WorldEntry, WorldHealthBadge, WorldProfileKind,
+};
 pub use ui::{Data, Screen, Ui};
 pub use vault_screen::{VaultQuery, VaultRow, VaultScreen, VaultSort, VaultTab};
 pub use widgets::{draw_focus_ring, nav_grid};

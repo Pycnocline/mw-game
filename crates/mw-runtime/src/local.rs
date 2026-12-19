@@ -90,6 +90,15 @@ impl<S: LocalState> LocalWorld<S> {
         Ok(())
     }
 
+    /// 当前启用的模块标识列表（按标识排序，不含已停用模块）。
+    pub fn enabled_modules(&self) -> Vec<String> {
+        self.revisions
+            .keys()
+            .filter(|id| !self.disabled.contains(id.as_str()))
+            .cloned()
+            .collect()
+    }
+
     /// 读取现场，适用于旧界面的只读借用。
     pub fn state(&self) -> &S {
         &self.state

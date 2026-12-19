@@ -171,22 +171,36 @@ impl Overlay {
         std::mem::take(&mut self.swallow) || self.captures()
     }
 
-    pub fn save(&self) {
-        self.save_waypoints();
-        persist::save_map(self.world.as_deref(), &self.cache);
+    pub fn save(&self) -> Vec<String> {
+        let mut errs = Vec::new();
+        if let Some(e) = self.save_waypoints() {
+            errs.push(e);
+        }
+        if let Some(e) = persist::save_map(self.world.as_deref(), &self.cache) {
+            errs.push(e);
+        }
+        errs
     }
 
     /// 路标改动只存路标，不重写整张地图。
-    pub(crate) fn save_waypoints(&self) {
+    pub(crate) fn save_waypoints(&self) -> Option<String> {
         if self.waypoints_ready {
-            persist::save(self.world.as_deref(), &self.waypoints);
+            persist::save(self.world.as_deref(), &self.waypoints)
+        } else {
+            None
         }
     }
 
     /// 生命状态和重生点跟着世界存、读。
-    pub fn save_vitals(&self, game: &mw_play::VoxelGame) {
-        persist::save_vitals(self.world.as_deref(), game);
-        persist::save_diet(self.world.as_deref(), game);
+    pub fn save_vitals(&self, game: &mw_play::VoxelGame) -> Vec<String> {
+        let mut errs = Vec::new();
+        if let Some(e) = persist::save_vitals(self.world.as_deref(), game) {
+            errs.push(e);
+        }
+        if let Some(e) = persist::save_diet(self.world.as_deref(), game) {
+            errs.push(e);
+        }
+        errs
     }
 
     pub fn load_vitals(&self, game: &mut mw_play::VoxelGame) {

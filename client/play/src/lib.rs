@@ -165,6 +165,7 @@ pub use pipes::Pipes;
 #[cfg(feature = "factory")]
 pub use production_api::ProductionSnapshot;
 pub use registry_setup::default_items;
+pub use saving_meta::SaveNotice;
 pub use survival::{Bindings, Hand, Mode, Survival};
 #[cfg(feature = "factory")]
 pub use tanks::{Cell, Tanks, COLUMN_MAX};

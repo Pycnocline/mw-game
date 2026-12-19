@@ -1,7 +1,9 @@
-//! 会话的立刻存档：区块、玩家位置，以及各持有者的状态域。
+//! 会话的立刻存档、自动存档推进与诊断提示汇总：区块、玩家位置及各持有者状态域。
 
 use crate::game::VoxelGame;
+use crate::SaveNotice;
 use mw_save::{save_all, EnvironmentSave};
+use mw_world::{Chunk, ChunkPos};
 
 impl VoxelGame {
     /// 由宿主接管自动存档：到期时 `FrameOutput::autosave_due` 为真，不再由本包单独写盘，
@@ -35,5 +37,113 @@ impl VoxelGame {
             }),
             None => Ok(()),
         }
+    }
+
+    /// 进世界时可提前取走开档告警，否则它们随下一帧的存档通知发出。
+    pub fn take_save_notices(&mut self) -> Vec<SaveNotice> {
+        self.saving
+            .as_mut()
+            .map(|s| s.take_notices())
+            .unwrap_or_default()
+    }
+
+    /// 当前启用的运行时模块与已挂载玩法包标识列表（已排序，不含已停用模块）。
+    pub fn enabled_modules(&self) -> Vec<String> {
+        let mut modules = self.simulation.enabled_modules();
+        for pack in &self.simulation.state().packs {
+            let id = pack.id().to_owned();
+            if !modules.contains(&id) {
+                modules.push(id);
+            }
+        }
+        modules.sort();
+        modules
+    }
+
+    /// 单帧末的卸载区块落盘、坏域/坏区域告警采集与自动存档检查。
+    pub(crate) fn tick_saving(
+        &mut self,
+        evicted: Vec<(ChunkPos, Chunk)>,
+        dt: f32,
+    ) -> (bool, Vec<SaveNotice>) {
+        let Some(s) = self.saving.as_mut() else {
+            return (false, Vec::new());
+        };
+        let eviction = s.evicted(evicted);
+        let mut notices = s.take_notices();
+        if let Err(e) = eviction {
+            notices.push(SaveNotice::EvictionFailed(e));
+        }
+        let due = s.due(dt);
+        if due && !self.manual_autosave {
+            if let Err(e) = self.save() {
+                notices.push(SaveNotice::AutosaveFailed(e));
+            }
+        }
+        (due && self.manual_autosave, notices)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mw_save::{DirStore, SaveError, StateStore};
+    use mw_stream::StreamConfig;
+    use mw_world::BlockId;
+    use std::fs;
+
+    #[test]
+    fn batch_commit_failures_reach_both_save_notice_paths() {
+        let root = std::env::temp_dir().join(format!("mw-save-batch-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let cfg = StreamConfig {
+            radius_h: 1,
+            radius_v: 1,
+            threads: 1,
+            ..StreamConfig::default()
+        };
+        let mut game = VoxelGame::open(Some(root.clone()), 2026, cfg).unwrap();
+        let dir = root.join("generations");
+        // 只替换测试中的存储，独立于新建世界当前的默认布局。
+        game.saving.as_ref().unwrap().with_store(|s| {
+            *s = DirStore::create_generational(&dir, game.registry(), s.meta().clone()).unwrap();
+        });
+        let blocker = dir.join("save.2.manifest.tmp");
+        fs::create_dir(&blocker).unwrap();
+        let begin = |s: &mut DirStore| {
+            s.begin_batch();
+            s.write_state("sample", b"pending").unwrap();
+        };
+        game.saving.as_ref().unwrap().with_store(begin);
+        let chunk = (ChunkPos::new(0, 0, 0), Chunk::filled(BlockId(1)));
+        let (_, notices) = game.tick_saving(vec![chunk], 0.);
+        assert!(
+            matches!(
+                notices.as_slice(),
+                [SaveNotice::EvictionFailed(SaveError::Io(_))]
+            ),
+            "{notices:?}"
+        );
+
+        game.saving.as_ref().unwrap().with_store(begin);
+        let frame = game.frame(&mw_player::FrameInput::default(), 31.);
+        assert!(frame
+            .save_notices
+            .iter()
+            .any(|n| matches!(n, SaveNotice::AutosaveFailed(_))));
+        assert!(!dir.join("save.2.manifest").exists());
+
+        // 修复磁盘条件后仍能重试写入同一块，不因错误上报而清空脏区块。
+        fs::remove_dir(blocker).unwrap();
+        game.save().unwrap();
+        let registry = game.registry_arc();
+        drop(game);
+        let reopened = DirStore::open(&dir, &*registry).unwrap();
+        let chunk = reopened
+            .read_checked(ChunkPos::new(0, 0, 0))
+            .unwrap()
+            .unwrap();
+        assert!(chunk.iter().all(|(_, id)| id == BlockId(1)));
+        let _ = fs::remove_dir_all(root);
     }
 }

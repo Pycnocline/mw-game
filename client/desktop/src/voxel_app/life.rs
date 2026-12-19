@@ -2,14 +2,20 @@
 
 use super::Play;
 use mw_play::FrameOutput;
+use std::time::{Duration, Instant};
 use winit::keyboard::KeyCode as Key;
 
 impl Play {
+    pub(super) fn push_notice(&mut self, msg: String) {
+        self.notices.push(msg, Instant::now());
+    }
+
+    pub(super) fn push_notice_for(&mut self, msg: String, duration: Duration) {
+        self.notices.push_for(msg, duration, Instant::now());
+    }
+
     pub(super) fn set_notice(&mut self, msg: String) {
-        self.notice = (
-            msg,
-            std::time::Instant::now() + std::time::Duration::from_secs(6),
-        );
+        self.push_notice_for(msg, Duration::from_secs(6));
     }
 
     /// 每帧：刚死就交给叠加界面记录，并推进音效。
@@ -20,10 +26,7 @@ impl Play {
         }
         self.overlay.sfx.update(&self.game, out, dt);
         if let Some(msg) = self.overlay.sfx.take_notice() {
-            self.notice = (
-                msg,
-                std::time::Instant::now() + std::time::Duration::from_secs(4),
-            );
+            self.push_notice_for(msg, Duration::from_secs(4));
         }
         if let Some(death) = out.died.as_ref() {
             self.overlay.on_death(death);

@@ -2,7 +2,7 @@
 
 use super::Play;
 use mw_play::FrameOutput;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 impl Play {
     /// 本帧按过中键就选取；生存模式背包里没有时在屏幕上提示。
@@ -18,7 +18,7 @@ impl Play {
             .ui
             .with_survival(|s| game.pick_look(s, out.target, eye, dir));
         if let Some(text) = note {
-            self.notice = (text, Instant::now() + Duration::from_secs(2));
+            self.push_notice_for(text, Duration::from_secs(2));
         }
     }
 }

@@ -171,8 +171,8 @@ impl App {
                                 eprintln!("{msg}");
                                 notes.push(msg);
                             }
-                            if !notes.is_empty() {
-                                play.set_notice(notes.join(" | "));
+                            for note in notes {
+                                play.set_notice(note);
                             }
                             self.scene = Some(Scene::Play(Box::new(play)));
                             return;
@@ -220,10 +220,13 @@ impl ApplicationHandler for App {
         match self.scene.take() {
             Some(Scene::Play(mut play)) => match play.event(events, event) {
                 Err(e) => self.fail(events, e),
-                Ok(()) if play.leave => match TitleScene::new(play.into_shell()) {
-                    Ok(t) => self.scene = Some(Scene::Title(Box::new(t))),
-                    Err(e) => self.fail(events, e),
-                },
+                Ok(()) if play.leave => {
+                    crate::diag::set_world_meta(false, Vec::new());
+                    match TitleScene::new(play.into_shell()) {
+                        Ok(t) => self.scene = Some(Scene::Title(Box::new(t))),
+                        Err(e) => self.fail(events, e),
+                    }
+                }
                 Ok(()) => self.scene = Some(Scene::Play(play)),
             },
             Some(Scene::Title(mut title)) => match title.event(events, event) {

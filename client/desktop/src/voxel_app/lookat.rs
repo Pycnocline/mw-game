@@ -4,7 +4,7 @@ use super::Play;
 use mw_items::ItemId;
 use mw_play::FrameOutput;
 use mw_ui::LookCard;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 impl Play {
     /// 算出本帧的准星信息卡交给界面。面板关着时没有卡；掉落物比目标方块近时显示掉落物。
@@ -42,10 +42,7 @@ impl Play {
         } else {
             "desk.look.panel_off"
         };
-        self.notice = (
-            mw_ui::i18n::tr(text),
-            Instant::now() + Duration::from_secs(2),
-        );
+        self.push_notice_for(mw_ui::i18n::tr(text), Duration::from_secs(2));
         self.save_settings_now();
     }
 }

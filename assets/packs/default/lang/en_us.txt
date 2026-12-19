@@ -291,6 +291,11 @@ chat.cmd.spawnpoint.help = Set current position as respawn point
 # --- Common Messages ---
 msg.locale.changed = Language switched to {locale}
 msg.settings.saved = Settings saved
+ui.title.crash_banner = Previous crash detected ({file})
+ui.title.crash_view = View
+ui.title.crash_dismiss = Dismiss
+ui.title.crash_close = Close
+ui.title.crash_viewer_title = Crash Report: {file}
 ui.title.manage = Manage Worlds
 ui.manage.health.ok = OK
 ui.manage.health.corrupt = Corrupt ({n})
@@ -428,6 +433,7 @@ desk.map.added = Added {name} ({x} {y} {z})
 # --- persist.rs ---
 desk.persist.waypoints_write = Cannot write waypoints to {path}: {err}
 desk.persist.map_write = Cannot write map to {path}: {err}
+desk.persist.diet_write = Cannot write diet state to {path}: {err}
 desk.persist.vitals_write = Cannot write vitals to {path}: {err}
 # --- overlay/hud.rs ---
 desk.hud.dir.n = N
@@ -485,8 +491,22 @@ desk.main.pack_problem = Problem with the texture pack: {problem}
 desk.main.world_timeout = The voxel world was not generated in time: {meshes} meshes
 desk.main.snapshot_path_missing = Please specify a screenshot path
 # --- storage.rs ---
+desk.save.failed = Save failed: {error}
+desk.save.backup_failed = Auto-backup failed: {error}
+desk.save.migrated = Save upgraded. Backup saved to {backup}.
+desk.save.migrated_no_backup = Save upgraded.
+desk.save.rolled_back = Save upgrade failed and was rolled back. {error}
+desk.save.quarantined = Moved damaged save file {file} to quarantine.
+desk.save.cleanup_failed = Could not remove old save backups. {error}
+desk.save.missing_block = Block {block} is unavailable and was loaded as air.
+desk.save.read_problem = A problem occurred while loading the save. {error}
+desk.save.eviction_failed = Could not save unloaded chunks. {error}
+desk.save.autosave_failed = Autosave failed. {error}
 desk.storage.no_save_dir = Save directory not found
 desk.storage.save_inventory_failed = Failed to save inventory
+desk.storage.player_corrupt_kept = Player inventory file is corrupted; original preserved as {backup}, starting empty: {error}
+desk.storage.player_corrupt_keep_failed = Player inventory file is corrupted and backup failed ({backup_err}), starting empty: {error}
+desk.storage.player_read_failed = Player inventory file could not be read; starting empty: {error}
 desk.storage.settings_unreadable = The settings file could not be read; defaults are used: {error}
 desk.storage.screenshot_dir_failed = Failed to create the screenshot directory; check disk space and directory permissions
 desk.storage.settings_save_failed = Failed to save settings; check disk space and directory permissions
@@ -517,6 +537,7 @@ desk.look.panel_off = Crosshair info panel: off
 desk.shot.saved = Screenshot saved: {path}
 desk.shot.failed = Screenshot failed: {error}
 # --- voxel_app/title.rs ---
+desk.title.crash_ack_failed = Failed to mark crash report as seen: {error}
 desk.title.seed_out_of_range = Seed number is outside the 64-bit integer range
 desk.title.open_failed = Failed to open world {slug}: {error}
 desk.title.renamed = Renamed to {name}

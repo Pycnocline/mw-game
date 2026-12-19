@@ -6,12 +6,16 @@ mod action;
 mod connect;
 #[cfg(test)]
 mod connect_tests;
+mod crash_banner;
+#[cfg(test)]
+mod crash_banner_tests;
 mod create;
 mod manage;
 mod manage_draw;
 mod pad;
 
 pub use action::{ConnectMode, TitleAction, WorldProfileKind};
+pub use crash_banner::CrashBanner;
 pub use manage::{WorldEntry, WorldHealthBadge};
 
 use crate::draw::{Align, DrawList, Rect};
@@ -21,6 +25,7 @@ use crate::settings::Settings;
 use crate::theme::*;
 use crate::widgets::{button, draw_focus_ring};
 use connect::ConnectPage;
+use crash_banner::CrashBannerView;
 use create::CreatePage;
 use manage::WorldManager;
 
@@ -41,6 +46,7 @@ pub struct Title {
     manage: WorldManager,
     create: CreatePage,
     connect: ConnectPage,
+    crash: CrashBannerView,
     in_create: bool,
     in_connect: bool,
     in_settings: bool,
@@ -60,6 +66,7 @@ impl Title {
             manage: WorldManager::new(size),
             create: CreatePage::new(size),
             connect: ConnectPage::new(size),
+            crash: CrashBannerView::new(size),
             in_create: false,
             in_connect: false,
             in_settings: false,
@@ -88,6 +95,16 @@ impl Title {
         self.manage.status = status;
     }
 
+    /// 设置或清除标题页顶部的新崩溃报告提示横幅。
+    pub fn set_crash_banner(&mut self, banner: Option<CrashBanner>) {
+        self.crash.set_banner(banner);
+    }
+
+    /// 当前是否正在展示崩溃提示横幅。
+    pub fn has_crash_banner(&self) -> bool {
+        self.crash.banner().is_some()
+    }
+
     /// 更新标题设置页声音分页列出的输出设备名称列表。
     pub fn set_audio_devices(&mut self, devices: Vec<String>) {
         self.menu.set_audio_devices(devices);
@@ -114,6 +131,7 @@ impl Title {
         self.manage.set_size(size);
         self.create.set_size(size);
         self.connect.set_size(size);
+        self.crash.set_size(size);
     }
 
     pub fn settings(&self) -> &Settings {
@@ -174,6 +192,10 @@ impl Title {
                 self.in_manage = false;
             }
             return actions;
+        }
+        let (crash_actions, consumed) = self.crash.event(ev);
+        if consumed {
+            return crash_actions;
         }
         match *ev {
             UiEvent::Move { x, y } => {
@@ -246,7 +268,12 @@ impl Title {
             self.manage.draw(out);
             return;
         }
+        if self.crash.is_open() {
+            self.crash.draw_modal(out);
+            return;
+        }
         out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
+        self.crash.draw_banner(out);
         let mid = self.size.0 / 2.0;
         let top = (self.size.1 * 0.32).floor();
         out.text(mid, top - 92.0, "mw-game", 44.0, ACCENT, Align::Center);

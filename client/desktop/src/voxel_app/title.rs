@@ -47,8 +47,15 @@ impl TitleScene {
             .into_iter()
             .chain(problem)
             .reduce(|a, b| format!("{a}\n{b}"));
+        let mut title = Title::new((0., 0.), settings, !worlds.is_empty()).with_worlds(worlds);
+        if let Some(crash) = crate::diag::latest_new_crash() {
+            title.set_crash_banner(Some(mw_ui::CrashBanner {
+                file_name: crash.file_name,
+                report: crash.report,
+            }));
+        }
         Ok(Self {
-            title: Title::new((0., 0.), settings, !worlds.is_empty()).with_worlds(worlds),
+            title,
             translator: Translator::new(scale),
             points: (0., 0.),
             scale,
@@ -178,6 +185,17 @@ impl TitleScene {
                             }
                         }
                         TitleAction::SettingsChanged(s) => storage::sync_locale(&s.locale),
+                        TitleAction::DismissCrashBanner { file_name } => {
+                            if let Err(e) = crate::diag::acknowledge_crash(&file_name) {
+                                let msg = mw_ui::i18n::tr_args(
+                                    "desk.title.crash_ack_failed",
+                                    &[("error", &e.to_string())],
+                                );
+                                crate::diag::log(mw_telemetry::Level::Warn, "title", &msg);
+                                eprintln!("{msg}");
+                                self.notice = Some(msg);
+                            }
+                        }
                         TitleAction::Exit => events.exit(),
                         other => self.manage_world(other),
                     }

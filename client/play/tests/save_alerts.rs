@@ -1,0 +1,133 @@
+//! 存读档错误、坏域、坏区域与诊断模块列表的可见性测试。
+
+use mw_play::{SaveNotice, VoxelGame};
+use mw_player::FrameInput;
+use mw_stream::StreamConfig;
+use std::fs;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static NEXT_ID: AtomicU64 = AtomicU64::new(1);
+
+fn cfg() -> StreamConfig {
+    StreamConfig {
+        radius_h: 1,
+        radius_v: 1,
+        threads: 1,
+        ..StreamConfig::default()
+    }
+}
+
+fn temp_dir(name: &str) -> PathBuf {
+    let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
+    let d = std::env::temp_dir().join(format!("mw-play-alerts-{name}-{}-{id}", std::process::id()));
+    let _ = fs::remove_dir_all(&d);
+    d
+}
+
+#[test]
+fn corrupt_state_domain_emits_visible_notice_and_keeps_corrupt_copy() {
+    let d = temp_dir("bad-domain");
+    let mut game = VoxelGame::open(Some(d.clone()), 2026, cfg()).unwrap();
+    game.save().unwrap();
+    drop(game);
+
+    let broken = b"MWST\x01corrupt-chests";
+    fs::write(d.join("state.chests.mws"), broken).unwrap();
+
+    let mut reopened = VoxelGame::open(Some(d.clone()), 999, cfg()).unwrap();
+    let notices = reopened.take_save_notices();
+    assert!(
+        notices.iter().any(|n| match n {
+            SaveNotice::Quarantined(file) => file == "state.chests.mws.corrupt",
+            SaveNotice::ReadProblem(reason) => reason.contains("chests"),
+            _ => false,
+        }),
+        "expected chests corruption notice, got {notices:?}"
+    );
+    assert_eq!(
+        fs::read(d.join("state.chests.mws.corrupt")).unwrap(),
+        broken
+    );
+    let _ = fs::remove_dir_all(d);
+}
+
+#[test]
+fn corrupt_region_file_emits_visible_notice_and_keeps_corrupt_copy() {
+    let d = temp_dir("bad-region");
+    let mut game = VoxelGame::open(Some(d.clone()), 2026, cfg()).unwrap();
+    let feet = game.player().body.pos;
+    let cx = (feet.x.floor() as i32).div_euclid(16);
+    let cy = (feet.y.floor() as i32).div_euclid(16);
+    let cz = (feet.z.floor() as i32).div_euclid(16);
+    let rx = cx.div_euclid(8);
+    let ry = cy.div_euclid(8);
+    let rz = cz.div_euclid(8);
+    let region_name = format!("r.{rx}.{ry}.{rz}.mwr");
+    let corrupt_name = format!("r.{rx}.{ry}.{rz}.corrupt");
+    game.save().unwrap();
+    drop(game);
+
+    let broken = b"not-a-valid-region-file";
+    fs::write(d.join(&region_name), broken).unwrap();
+    // 迁移可能先隔离坏文件，正常读取路径则由区块加载器报告损坏。
+    let migrated = format!("{region_name}.corrupt");
+    let reported = |n: &SaveNotice| match n {
+        SaveNotice::Quarantined(file) => file == &migrated,
+        SaveNotice::ReadProblem(reason) => reason.contains(&region_name),
+        _ => false,
+    };
+
+    let mut reopened = VoxelGame::open(Some(d.clone()), 999, cfg()).unwrap();
+    let mut seen = reopened.take_save_notices();
+    for _ in 0..80 {
+        let out = reopened.frame(&FrameInput::default(), 0.016);
+        seen.extend(out.save_notices);
+        if seen.iter().any(reported) {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    assert!(
+        seen.iter().any(reported),
+        "expected corrupt region notice for {region_name}, got {seen:?}"
+    );
+    let preserved = fs::read(d.join(migrated)).or_else(|_| fs::read(d.join(corrupt_name)));
+    assert_eq!(preserved.unwrap(), broken);
+    let _ = fs::remove_dir_all(d);
+}
+
+#[test]
+fn autosave_write_failure_surfaces_as_frame_notice() {
+    let d = temp_dir("write-fail");
+    let mut game = VoxelGame::open(Some(d.clone()), 2026, cfg()).unwrap();
+    game.save().unwrap();
+
+    // 删除 world.txt 后在原路径放同名目录，在任何权限（含 root）下都会让原子重命名失败。
+    let world_txt = d.join("world.txt");
+    fs::remove_file(&world_txt).unwrap();
+    fs::create_dir(&world_txt).unwrap();
+
+    let out = game.frame(&FrameInput::default(), 31.0);
+    assert!(
+        out.save_notices
+            .iter()
+            .any(|n| matches!(n, SaveNotice::AutosaveFailed(_))),
+        "expected autosave failure notice, got {:?}",
+        out.save_notices
+    );
+    let _ = fs::remove_dir_all(d);
+}
+
+#[test]
+fn enabled_modules_is_non_empty_and_sorted() {
+    let game = VoxelGame::open(None, 2026, cfg()).unwrap();
+    let modules = game.enabled_modules();
+    assert!(
+        !modules.is_empty(),
+        "base world should report enabled modules"
+    );
+    let mut sorted = modules.clone();
+    sorted.sort();
+    assert_eq!(modules, sorted);
+}

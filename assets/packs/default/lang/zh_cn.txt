@@ -291,6 +291,11 @@ chat.cmd.spawnpoint.help = 把当前位置设为重生点
 # --- 通用消息 ---
 msg.locale.changed = 语言已切换为 {locale}
 msg.settings.saved = 设置已保存
+ui.title.crash_banner = 检测到上次异常退出（{file}）
+ui.title.crash_view = 查看
+ui.title.crash_dismiss = 关闭
+ui.title.crash_close = 返回
+ui.title.crash_viewer_title = 崩溃报告：{file}
 ui.title.manage = 世界管理
 ui.manage.health.ok = 正常
 ui.manage.health.corrupt = 损坏({n})
@@ -428,6 +433,7 @@ desk.map.added = 已添加 {name}（{x} {y} {z}）
 # --- persist.rs ---
 desk.persist.waypoints_write = 路标写不进 {path}：{err}
 desk.persist.map_write = 地图写不进 {path}：{err}
+desk.persist.diet_write = 饮食状态写不进 {path}：{err}
 desk.persist.vitals_write = 生命状态写不进 {path}：{err}
 # --- overlay/hud.rs ---
 desk.hud.dir.n = 北
@@ -485,8 +491,22 @@ desk.main.pack_problem = 材质包有问题：{problem}
 desk.main.world_timeout = 体素世界没有按时生成：网格 {meshes} 个
 desk.main.snapshot_path_missing = 请指定截图路径
 # --- storage.rs ---
+desk.save.failed = 存档失败：{error}
+desk.save.backup_failed = 自动备份失败：{error}
+desk.save.migrated = 存档已升级，备份保存在 {backup}
+desk.save.migrated_no_backup = 存档已升级
+desk.save.rolled_back = 存档升级失败，已回滚。原因是 {error}
+desk.save.quarantined = 已隔离损坏的存档文件 {file}
+desk.save.cleanup_failed = 清理旧存档备份失败。原因是 {error}
+desk.save.missing_block = 存档中的方块 {block} 当前不可用，已按空气读取
+desk.save.read_problem = 读取存档时发现问题。{error}
+desk.save.eviction_failed = 卸载区块时写盘失败。{error}
+desk.save.autosave_failed = 自动存档失败。{error}
 desk.storage.no_save_dir = 找不到存档目录
 desk.storage.save_inventory_failed = 保存背包失败
+desk.storage.player_corrupt_kept = 玩家物品文件损坏，已保留为 {backup}，本次从空背包开始：{error}
+desk.storage.player_corrupt_keep_failed = 玩家物品文件损坏且备份失败（{backup_err}），本次从空背包开始：{error}
+desk.storage.player_read_failed = 玩家物品文件无法读取，本次从空背包开始：{error}
 desk.storage.settings_unreadable = 设置文件无法读取，已用默认设置：{error}
 desk.storage.screenshot_dir_failed = 截图目录创建失败，请检查磁盘空间和目录权限
 desk.storage.settings_save_failed = 设置保存失败，请检查磁盘空间和目录权限
@@ -517,6 +537,7 @@ desk.look.panel_off = 准星信息面板：关
 desk.shot.saved = 截图已保存：{path}
 desk.shot.failed = 截图失败：{error}
 # --- voxel_app/title.rs ---
+desk.title.crash_ack_failed = 无法标记崩溃报告为已读：{error}
 desk.title.seed_out_of_range = 种子数字超出 64 位整数范围
 desk.title.open_failed = 无法打开存档 {slug}：{error}
 desk.title.renamed = 已重命名为 {name}

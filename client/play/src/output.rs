@@ -40,6 +40,8 @@ pub struct FrameOutput {
     /// 自动存档到期，且宿主接管了存档（见 `VoxelGame::set_manual_autosave`）：
     /// 宿主应在本帧内同时保存世界与它自己持有的玩家状态。
     pub autosave_due: bool,
+    /// 存档告警由宿主按当前语言逐条显示。
+    pub save_notices: Vec<crate::SaveNotice>,
     /// 本帧右键了工作台：打开三乘三合成窗口。
     pub bench: bool,
     /// 本帧放下方块的位置，给放置音效用。
