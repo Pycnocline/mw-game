@@ -32,6 +32,7 @@ mod strata;
 pub mod support;
 pub mod terrain;
 pub mod trees;
+pub mod versioning;
 
 pub use access::{digest, ChunkAccess, Slab};
 pub use fluids::LatticeFields;

@@ -10,12 +10,22 @@ fn mix64(mut z: u64) -> u64 {
     z ^ (z >> 31)
 }
 
-/// 由种子、用途标识和三个整数坐标得到 64 位散列。
-pub fn hash3(seed: i64, purpose: u32, x: i64, y: i64, z: i64) -> u64 {
-    let mut h = mix64(seed as u64 ^ ((u64::from(purpose) << 32) | u64::from(GENERATOR_VERSION)));
+/// 由指定生成器版本、种子、用途标识和三个整数坐标得到 64 位散列。
+pub fn hash3_versioned(version: u32, seed: i64, purpose: u32, x: i64, y: i64, z: i64) -> u64 {
+    let mut h = mix64(seed as u64 ^ ((u64::from(purpose) << 32) | u64::from(version)));
     h = mix64(h ^ x as u64);
     h = mix64(h ^ y as u64);
     mix64(h ^ z as u64)
+}
+
+/// 由指定生成器版本、种子、用途标识和两个水平坐标得到 64 位散列。
+pub fn hash2_versioned(version: u32, seed: i64, purpose: u32, x: i64, z: i64) -> u64 {
+    hash3_versioned(version, seed, purpose, x, 0, z)
+}
+
+/// 由种子、用途标识和三个整数坐标得到 64 位散列。
+pub fn hash3(seed: i64, purpose: u32, x: i64, y: i64, z: i64) -> u64 {
+    hash3_versioned(GENERATOR_VERSION, seed, purpose, x, y, z)
 }
 
 pub fn hash2(seed: i64, purpose: u32, x: i64, z: i64) -> u64 {
@@ -66,5 +76,25 @@ mod tests {
         assert_eq!(seed_from_text("9223372036854775808"), None);
         assert_eq!(seed_from_text("hello"), seed_from_text(" hello "));
         assert_ne!(seed_from_text("hello"), seed_from_text("world"));
+    }
+
+    #[test]
+    fn versioned_hash_matches_v1_and_separates_versions() {
+        assert_eq!(
+            hash3_versioned(GENERATOR_VERSION, 42, 7, -3, 12, 9),
+            hash3(42, 7, -3, 12, 9)
+        );
+        assert_eq!(
+            hash2_versioned(GENERATOR_VERSION, 42, 7, -3, 9),
+            hash2(42, 7, -3, 9)
+        );
+        assert_ne!(
+            hash3_versioned(1, 42, 7, -3, 12, 9),
+            hash3_versioned(2, 42, 7, -3, 12, 9)
+        );
+        assert_ne!(
+            hash2_versioned(1, 42, 7, -3, 9),
+            hash2_versioned(2, 42, 7, -3, 9)
+        );
     }
 }

@@ -8,12 +8,14 @@ mod memory;
 mod plan;
 mod registry;
 mod transaction;
+pub mod upgrade;
 pub use dirfs::DirFs;
 pub use journal::recover;
 pub use memory::MemFs;
 pub use plan::probe;
 pub use registry::*;
 pub use transaction::migrate;
+pub use upgrade::{needs_upgrade, upgrade_dir};
 
 use mw_save::SaveError;
 use std::collections::BTreeMap;
