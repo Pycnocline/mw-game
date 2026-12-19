@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 mod fetch;
 mod host;
+mod live_cli;
 use anyhow::{bail, Context, Result};
 use mw_network::{
     identity::Identity,
@@ -14,9 +15,11 @@ use std::{env, io::Write, net::SocketAddr, path::Path};
 
 const USAGE: &str = "mw-network serve ADDR MODE DIR [--world SAVE --access FILE [--disable MODULE]...]
 mw-network serve ADDR MODE --cert CHAIN.pem KEY.pem [--world SAVE --access FILE [--disable MODULE]...]
+mw-network live ADDR MODE (DIR | --cert CHAIN.pem KEY.pem) --world SAVE --access FILE [--disable MODULE]...
 mw-network probe ADDR MODE DIR [--pin SHA256]
 mw-network probe ADDR MODE --public HOST
 mw-network scene ADDR MODE (DIR [--pin SHA256] | --public HOST) --table FILE --ticket FILE OP X Y Z
+mw-network place ADDR MODE (DIR [--pin SHA256] | --public HOST) --ticket FILE OP X Y Z BLOCK
 ADDR = IP:port, MODE = auto | quic | tcp";
 
 #[tokio::main]
@@ -82,12 +85,16 @@ async fn main() -> Result<()> {
                 signal = tokio::signal::ctrl_c() => Ok(signal?),
             }
         }
-        "probe" | "scene" => {
-            let (options, scene) = if action == "scene" {
+        "live" => live_cli::serve_live(addr, mode, options).await,
+        "probe" | "scene" | "place" => {
+            let (options, scene, place) = if action == "scene" {
                 let (opts, args) = options.split_last_chunk::<8>().context(USAGE)?;
-                (opts, Some(args))
+                (opts, Some(args), None)
+            } else if action == "place" {
+                let (opts, args) = options.split_last_chunk::<7>().context(USAGE)?;
+                (opts, None, Some(args))
             } else {
-                (options, None)
+                (options, None, None)
             };
             let (trust, store) = match options {
                 [flag, host] if flag == "--public" => (Trust::Public(host.clone()), None),
@@ -103,6 +110,8 @@ async fn main() -> Result<()> {
             };
             if let Some(args) = scene {
                 fetch::scene(addr, mode, trust.clone(), args).await?;
+            } else if let Some(args) = place {
+                live_cli::place_block(addr, mode, trust.clone(), args).await?;
             } else {
                 let transport = probe(addr, mode, trust.clone()).await?;
                 println!("PONG {transport:?}");

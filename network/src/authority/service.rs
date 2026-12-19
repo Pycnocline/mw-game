@@ -1,0 +1,165 @@
+//! 实时权威服务：在独立模拟线程中托管 `World`，通过通道与异步网络线程交互。
+
+use super::command::{AuthorityCommand, MAX_CMD_LEN};
+use super::grants::AuthorityGrants;
+use super::state::{build_state, handle_request, SimRequest};
+use crate::save_read::PublishOptions;
+use crate::sync::{Publication, SyncService};
+use anyhow::{anyhow, ensure, Context, Result};
+use mw_session::OpId;
+use mw_world::ChunkPos;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::sync::{mpsc, Arc, RwLock};
+use std::time::Duration;
+use tokio::io::{AsyncRead, AsyncReadExt};
+use tokio::sync::{mpsc as tokio_mpsc, oneshot};
+
+/// 实时权威服务的启动配置。
+#[derive(Clone, Debug)]
+pub struct AuthorityConfig {
+    /// 世界存档目录路径。
+    pub save_dir: PathBuf,
+    /// 玩家票据与区块权限表。
+    pub grants: AuthorityGrants,
+    /// 初始发布场景修订号，须大于 `0`。
+    pub initial_revision: u64,
+    /// `World` 固定步长，单位毫秒。
+    pub tick_ms: u32,
+    /// 一致快照读盘选项（含停用模块列表）。
+    pub publish: PublishOptions,
+}
+
+impl AuthorityConfig {
+    /// 以存档目录与授权表构造默认配置（`tick_ms = 50`，修订号 `1`）。
+    pub fn new(save_dir: impl Into<PathBuf>, grants: AuthorityGrants) -> Self {
+        Self {
+            save_dir: save_dir.into(),
+            grants,
+            initial_revision: 1,
+            tick_ms: 50,
+            publish: PublishOptions::default(),
+        }
+    }
+}
+
+/// 运行实时 `mw_runtime::World` 并接收幂等命令的权威服务端句柄（可安全跨线程共享）。
+pub struct AuthorityService {
+    tx: tokio_mpsc::UnboundedSender<SimRequest>,
+    grants: AuthorityGrants,
+    publications: Arc<RwLock<BTreeMap<ChunkPos, Publication>>>,
+}
+
+impl AuthorityService {
+    /// 从一致快照存档启动独占模拟线程并构建初始场景发布缓存。
+    pub fn open(cfg: AuthorityConfig) -> Result<Arc<Self>> {
+        ensure!(cfg.initial_revision > 0, "invalid initial revision");
+        let positions = cfg.grants.positions();
+        ensure!(!positions.is_empty(), "access list is empty");
+        let grants = cfg.grants.clone();
+        let publications = Arc::new(RwLock::new(BTreeMap::new()));
+        let pubs_for_thread = Arc::clone(&publications);
+        let (tx, mut rx) = tokio_mpsc::unbounded_channel::<SimRequest>();
+        let (ready_tx, ready_rx) = mpsc::channel::<Result<()>>();
+        std::thread::Builder::new()
+            .name("mw-authority".into())
+            .spawn(move || {
+                let mut st = match build_state(cfg, positions, pubs_for_thread) {
+                    Ok(st) => {
+                        let _ = ready_tx.send(Ok(()));
+                        st
+                    }
+                    Err(err) => {
+                        let _ = ready_tx.send(Err(err));
+                        return;
+                    }
+                };
+                while let Some(req) = rx.blocking_recv() {
+                    handle_request(&mut st, req);
+                }
+            })?;
+        ready_rx.recv().context("authority thread stopped")??;
+        Ok(Arc::new(Self {
+            tx,
+            grants,
+            publications,
+        }))
+    }
+
+    /// 推进一次权威 `World` 固定步，并在快照修订变化时刷新增量发布缓存。
+    pub fn tick(&self) -> Result<()> {
+        let (reply, rx) = mpsc::channel();
+        self.tx
+            .send(SimRequest::Tick(reply))
+            .map_err(|_| anyhow!("authority stopped"))?;
+        rx.recv().context("authority stopped")?
+    }
+
+    /// 启动按固定间隔驱动 [`Self::tick`] 的后台推进任务。
+    pub fn spawn_ticker(self: &Arc<Self>, interval: Duration) -> tokio::task::JoinHandle<()> {
+        let service = Arc::clone(self);
+        tokio::spawn(async move {
+            let mut ticker = tokio::time::interval(interval);
+            loop {
+                ticker.tick().await;
+                if service.tick().is_err() {
+                    break;
+                }
+            }
+        })
+    }
+
+    /// 在安全边界将脏区块写入区域文件并调用 `World::save_at_boundary` 持久化系统域与回执账本。
+    pub fn save_at_boundary(&self, dir: &Path) -> Result<()> {
+        let (reply, rx) = mpsc::channel();
+        self.tx
+            .send(SimRequest::Save(dir.to_path_buf(), reply))
+            .map_err(|_| anyhow!("authority stopped"))?;
+        rx.recv().context("authority stopped")?
+    }
+
+    /// 读取权威地形当前累计的放置次数。
+    pub fn placements(&self) -> Result<u64> {
+        let (reply, rx) = mpsc::channel();
+        self.tx
+            .send(SimRequest::Placements(reply))
+            .map_err(|_| anyhow!("authority stopped"))?;
+        rx.recv().context("authority stopped")?
+    }
+
+    /// 构造共享同一授权表与实时发布缓存的只读场景同步服务。
+    pub fn sync_service(self: &Arc<Self>) -> SyncService {
+        let grants = self.grants.clone();
+        let pubs = Arc::clone(&self.publications);
+        SyncService::new(
+            move |ticket, pos| grants.authorize(ticket, pos),
+            move |_, pos| pubs.read().ok()?.get(&pos).cloned(),
+        )
+    }
+
+    pub(crate) async fn respond(&self, reader: &mut (impl AsyncRead + Unpin)) -> Result<Vec<u8>> {
+        let mut ticket = [0u8; 32];
+        reader.read_exact(&mut ticket).await?;
+        let op = OpId(reader.read_u64_le().await?);
+        ensure!(op.0 > 0, "invalid operation id");
+        let len = reader.read_u32_le().await? as usize;
+        ensure!((1..=MAX_CMD_LEN).contains(&len), "invalid command length");
+        let mut raw = vec![0u8; len];
+        reader.read_exact(&mut raw).await?;
+        let cmd = AuthorityCommand::decode(&raw)?;
+        let target = cmd.chunk_pos();
+        let (reply, rx) = oneshot::channel();
+        self.tx
+            .send(SimRequest::Command {
+                ticket,
+                op,
+                raw,
+                cmd,
+                target,
+                reply,
+            })
+            .map_err(|_| anyhow!("authority stopped"))?;
+        let receipt = rx.await.context("authority stopped")??;
+        Ok(receipt.encode().to_vec())
+    }
+}

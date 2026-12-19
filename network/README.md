@@ -90,6 +90,20 @@ cargo run --locked -- probe 127.0.0.1:28080 auto --public server.example
 - 首次启动在指定目录保存 `identity.pem`，内含私钥。该文件未加密，请保护并备份。支持文件模式的平台创建目录用 0700，私钥文件用 0600。使用访问控制列表的平台须由服主预先限制目录权限。已有文件损坏时启动失败，文件缺失会生成新身份。
 - 客户端以 IP 与端口为单位保存 `.pin` 文件，新的邀请无法覆盖旧指纹。换钥时先核实变更并备份原记录，再手动移走对应文件，重新确认。身份文件、证书私钥和玩家信任记录均不得提交到仓库。
 
+## 实时权威服务端最小闭环
+
+无界面实时服务入口 `live` 运行实时推进的 `mw_runtime::World`（装配地形与可选掉落物系统），并在加密连接上受理携带 `OpId` 的 `MWC1` 命令：
+
+```sh
+cargo run --locked -- live 127.0.0.1:28080 auto state/server --world SAVE --access state/private/access.txt
+cargo run --locked -- place 127.0.0.1:28080 quic state/player --pin FINGERPRINT --ticket state/private/ticket.bin 1 2 3 4 base:stone
+```
+
+- 命令内容一律使用稳定方块名（如 `base:stone`），服务端按自身冻结注册表解析。
+- 同一 `(player, generation, op_id)` 且载荷一致时仅回放原回执，副作用只生效一次；相同 `OpId` 携带不同载荷会被拒绝。
+- 退出时在安全边界将脏区块写回区域文件并调用 `World::save_at_boundary` 持久化系统域与回执账本；重启后重发同一 `OpId` 仍回放原结果。
+- 线上协议、帧标签与只追加名称表约定见 [wire.md](../docs/standards/wire.md)。
+
 ## 验收与后续
 
 运行 `bash check.sh` 执行格式、静态分析和测试。也可直接执行 `cargo test --locked`。测试只用临时目录与回环地址。覆盖同端口双协议、UDP 无响应、连接均不响应、明文拒绝、身份持久化、证书与私钥不匹配、公开证书名称校验及错误指纹。公开证书正例使用本地生成的测试根，不依赖外部服务。

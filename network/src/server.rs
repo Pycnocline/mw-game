@@ -18,6 +18,7 @@ pub struct Server {
     snapshots: Option<Source>,
     sync: Option<Arc<crate::sync::SyncService>>,
     actors: Option<Arc<crate::sync::ActorSyncService>>,
+    authority: Option<Arc<crate::authority::AuthorityService>>,
     tcp: Option<TcpListener>,
     quic: Option<Endpoint>,
     acceptor: TlsAcceptor,
@@ -45,6 +46,7 @@ impl Server {
             snapshots: None,
             sync: None,
             actors: None,
+            authority: None,
             tcp,
             quic,
             addr,
@@ -72,6 +74,13 @@ impl Server {
     /// 显式开启生物种类名称表与增量位姿同步。
     pub fn with_actors(mut self, service: Arc<crate::sync::ActorSyncService>) -> Self {
         self.actors = Some(service);
+        self
+    }
+
+    /// 显式开启实时权威命令受理，并同时挂载其对应的实时只读场景同步服务。
+    pub fn with_authority(mut self, service: Arc<crate::authority::AuthorityService>) -> Self {
+        self.sync = Some(Arc::new(service.sync_service()));
+        self.authority = Some(service);
         self
     }
 
@@ -109,14 +118,16 @@ impl Server {
                     let source = self.snapshots.clone();
                     let sync = self.sync.clone();
                     let actors = self.actors.clone();
-                    workers.spawn(async move { let _ = timeout(DEADLINE, serve_tcp(acceptor, socket, source, sync, actors)).await; });
+                    let authority = self.authority.clone();
+                    workers.spawn(async move { let _ = timeout(DEADLINE, serve_tcp(acceptor, socket, source, sync, actors, authority)).await; });
                 }
                 incoming = self.accept_quic(), if workers.len() < LIMIT => {
                     let incoming = incoming?;
                     let source = self.snapshots.clone();
                     let sync = self.sync.clone();
                     let actors = self.actors.clone();
-                    workers.spawn(async move { let _ = timeout(DEADLINE, serve_quic(incoming, source, sync, actors)).await; });
+                    let authority = self.authority.clone();
+                    workers.spawn(async move { let _ = timeout(DEADLINE, serve_quic(incoming, source, sync, actors, authority)).await; });
                 }
                 Some(result) = workers.join_next(), if !workers.is_empty() => result?,
             }
@@ -130,13 +141,14 @@ async fn serve_tcp(
     source: Option<Source>,
     sync: Option<Arc<crate::sync::SyncService>>,
     actors: Option<Arc<crate::sync::ActorSyncService>>,
+    authority: Option<Arc<crate::authority::AuthorityService>>,
 ) -> Result<()> {
     let mut stream = acceptor.accept(socket).await?;
     ensure!(
         stream.get_ref().1.alpn_protocol() == Some(ALPN),
         "protocol mismatch"
     );
-    let reply = reply(&mut stream, source, sync, actors).await?;
+    let reply = reply(&mut stream, source, sync, actors, authority).await?;
     stream.write_all(&reply).await?;
     stream.shutdown().await?;
     Ok(())
@@ -147,11 +159,12 @@ async fn serve_quic(
     source: Option<Source>,
     sync: Option<Arc<crate::sync::SyncService>>,
     actors: Option<Arc<crate::sync::ActorSyncService>>,
+    authority: Option<Arc<crate::authority::AuthorityService>>,
 ) -> Result<()> {
     let conn = incoming.await?;
     crate::check_quic_protocol(&conn)?;
     let (mut send, mut recv) = conn.accept_bi().await?;
-    let reply = reply(&mut recv, source, sync, actors).await?;
+    let reply = reply(&mut recv, source, sync, actors, authority).await?;
     send.write_all(&reply).await?;
     send.finish()?;
     // Dropping the last connection handle early can discard buffered output.
@@ -164,6 +177,7 @@ async fn reply(
     source: Option<Source>,
     sync: Option<Arc<crate::sync::SyncService>>,
     actors: Option<Arc<crate::sync::ActorSyncService>>,
+    authority: Option<Arc<crate::authority::AuthorityService>>,
 ) -> Result<Vec<u8>> {
     let mut message = [0u8; REQUEST.len()];
     reader.read_exact(&mut message).await?;
@@ -179,6 +193,12 @@ async fn reply(
     if &message == crate::sync::ACTOR_REQUEST {
         return actors
             .ok_or_else(|| anyhow::anyhow!("actor sync disabled"))?
+            .respond(reader)
+            .await;
+    }
+    if &message == crate::authority::CMD_REQUEST {
+        return authority
+            .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
             .respond(reader)
             .await;
     }
