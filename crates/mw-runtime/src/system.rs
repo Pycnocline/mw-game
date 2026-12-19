@@ -170,6 +170,8 @@ pub(crate) struct Node {
     pub dirty: bool,
     pub next_wake: Wake,
     pub out: Vec<Event>,
+    /// 已向本系统提供过的最大事件投递序号。
+    pub seen: u64,
 }
 
 impl Node {
@@ -189,6 +191,7 @@ impl Node {
             dirty: false,
             next_wake: Wake::Idle,
             out: Vec::new(),
+            seen: 0,
         }
     }
 }

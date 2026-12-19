@@ -33,6 +33,11 @@ pub enum SaveError {
         /// 失败原因。
         reason: String,
     },
+    /// 仍有未读事件，而事件无法序列化；只在安全边界存档时返回。
+    PendingEvents {
+        /// 仍在保留期内的事件数。
+        count: usize,
+    },
     /// 系统还原业务状态失败。
     Restore {
         /// 出错的存档域名。

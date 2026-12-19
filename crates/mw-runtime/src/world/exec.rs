@@ -181,12 +181,16 @@ fn exec_node(
         reads: &node.reads,
         views,
         incoming,
+        seen: node.seen,
         name: node.name,
         out: &mut node.out,
         dirty: false,
         pool,
     };
     let wake = node.system.tick(&mut ctx);
+    if let Some(last) = incoming.last() {
+        node.seen = node.seen.max(last.seq);
+    }
     node.dirty |= ctx.dirty;
     node.next_wake = wake;
 }
@@ -195,8 +199,10 @@ fn swap_stage_events(world: &mut World, range: std::ops::Range<usize>) {
     // 其他阶段是否发出新通知，不应影响本毫秒后续读者能看见的通知。
     for b in &mut world.batches[range] {
         for node in &mut b.nodes {
-            if !node.out.is_empty() {
-                world.incoming.append(&mut node.out);
+            for mut ev in node.out.drain(..) {
+                world.next_seq += 1;
+                ev.seq = world.next_seq;
+                world.incoming.push(ev);
             }
         }
     }
@@ -205,11 +211,11 @@ fn swap_stage_events(world: &mut World, range: std::ops::Range<usize>) {
 fn expire_events(world: &mut World, through_ms: u64, tick_ms: u64) {
     // 原地稳定过滤。交换删除会打乱其余未读通知的发出顺序。
     world.incoming.retain(|ev| {
-        if ev.read.load(Ordering::Relaxed) {
-            return false;
-        }
+        // 保留满一个固定步长；无人读取过才计入丢弃。
         if through_ms.saturating_sub(ev.emitted_at) >= tick_ms {
-            world.dropped_events += 1;
+            if !ev.read.load(Ordering::Relaxed) {
+                world.dropped_events += 1;
+            }
             return false;
         }
         true

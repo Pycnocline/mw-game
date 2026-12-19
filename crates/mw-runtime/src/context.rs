@@ -8,6 +8,8 @@ pub(crate) type Value = dyn Any + Send + Sync;
 pub(crate) type Views = BTreeMap<&'static str, (u64, Box<Value>)>;
 
 pub(crate) struct Event {
+    /// 世界内单调递增的投递序号，在阶段交换时分配。系统据此只读一次。
+    pub seq: u64,
     pub emitted_at: u64,
     pub source: &'static str,
     pub value: Box<Value>,
@@ -22,6 +24,8 @@ pub struct Context<'a> {
     pub(crate) reads: &'a [&'static str],
     pub(crate) views: &'a Views,
     pub(crate) incoming: &'a [Event],
+    /// 本系统上次运行时已提供过的最大投递序号。
+    pub(crate) seen: u64,
     pub(crate) name: &'static str,
     pub(crate) out: &'a mut Vec<Event>,
     pub(crate) dirty: bool,
@@ -60,19 +64,24 @@ impl<'a> Context<'a> {
     /// 发往下一阶段，同一系统内保留调用顺序。
     pub fn emit<T: Send + Sync + 'static>(&mut self, value: T) {
         self.out.push(Event {
+            seq: 0,
             emitted_at: self.now,
             source: self.name,
             value: Box::new(value),
             read: AtomicBool::new(false),
         });
     }
-    /// 按冻结的调度顺序读取先前阶段发出的通知。同刻各读者共享完整序列，
-    /// 已读通知在该毫秒所有阶段结束时清除，未读通知最多保留一个固定步长。
+    /// 按冻结的调度顺序读取先前阶段发出的通知。每个系统对每条通知最多读到一次，
+    /// 读取不会影响其他系统：通知保留满一个固定步长，早阶段的订阅者在下一毫秒仍能读到。
     pub fn events<T: 'static>(&self) -> impl Iterator<Item = (&'static str, &T)> {
-        self.incoming.iter().filter_map(|e| {
-            let value = e.value.downcast_ref()?;
-            e.read.store(true, Ordering::Relaxed);
-            Some((e.source, value))
-        })
+        let seen = self.seen;
+        self.incoming
+            .iter()
+            .filter(move |e| e.seq > seen)
+            .filter_map(|e| {
+                let value = e.value.downcast_ref()?;
+                e.read.store(true, Ordering::Relaxed);
+                Some((e.source, value))
+            })
     }
 }

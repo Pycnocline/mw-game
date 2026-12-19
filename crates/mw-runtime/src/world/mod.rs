@@ -1,5 +1,6 @@
 //! 世界运行实例：装配系统、调度步进、命令提交、快照只读视图、确定性摘要与持久化。
 
+mod events;
 mod exec;
 mod steady;
 
@@ -55,6 +56,7 @@ pub struct World {
     pub(crate) batches: Vec<Batch>,
     pub(crate) views: Views,
     pub(crate) incoming: Vec<Event>,
+    pub(crate) next_seq: u64,
     pub(crate) dropped_events: u64,
     pub(crate) commands: CommandLog,
     pub(crate) kept_domains: BTreeMap<String, (u64, Option<u64>)>,
@@ -96,6 +98,7 @@ impl World {
             batches,
             views,
             incoming: Vec::new(),
+            next_seq: 0,
             dropped_events: 0,
             commands: CommandLog::default(),
             kept_domains: BTreeMap::new(),
