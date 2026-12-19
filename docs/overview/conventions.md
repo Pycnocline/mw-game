@@ -40,8 +40,8 @@ python3 -B -m unittest discover -s tools # 工具自己的测试
 | 每个 PR 和 main 推送 | 命名与结构检查、工具测试（“命名与结构”） |
 | 改了 `Cargo.*`、`crates/`、`apps/`、`fixtures/` 等 | “工业回放快检”：`tools/check_simulator.sh`，跑 `mw-simulator` 的 gear-v1 回放 |
 | 改了 `network/` | “加密连接快检”：`network/check.sh` |
-| 改了 `client/` | “桌面试玩”里的客户端检查（`client.yml`） |
-| 推 `v*` 标签或手动 | 全量：四平台回归、桌面试玩打包（`windows-x86_64`、`macos-aarch64`）、本地试玩 |
+| 改了 `client/`、`crates/`、`Cargo.*` | “客户端快检”：Linux 上客户端工作区 clippy（`client-check.yml`） |
+| 推 `v*` 标签或手动 | 全量：四平台回归、“正式发版”（客户端全量测试，打 Windows、Linux、macOS 包，标签触发时发布为正式 Release，`release.yml`） |
 | 每天定时（凌晨 2 点） | “滚动测试版”：有新提交就重建 Releases 里的 `nightly` 预发布，供下载试玩 |
 
 纯文档改动跳过编译。

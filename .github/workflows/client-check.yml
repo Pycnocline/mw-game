@@ -1,0 +1,51 @@
+name: 客户端快检
+# 轻量：只在 Linux 上对客户端工作区做 clippy（含全部目标），不跑测试和多平台构建。
+# 完整测试与三平台打包在“正式发版”里。
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'client/**'
+      - 'crates/**'
+      - 'Cargo.*'
+      - '.cargo/**'
+      - 'rust-toolchain*'
+      - '**/workflows/client-check.yml'
+  pull_request:
+    paths:
+      - 'client/**'
+      - 'crates/**'
+      - 'Cargo.*'
+      - '.cargo/**'
+      - 'rust-toolchain*'
+      - '**/workflows/client-check.yml'
+permissions:
+  contents: read
+
+jobs:
+  clippy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: 安装声卡开发包
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libasound2-dev pkg-config
+      - name: 准备工具链
+        run: |
+          rustup toolchain install 1.85.1 --profile minimal --component clippy
+          rustup default 1.85.1
+      - uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            client/target
+          key: cargo-${{ runner.os }}-client-check-${{ hashFiles('client/Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-client-check-
+      - name: clippy
+        working-directory: client
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings

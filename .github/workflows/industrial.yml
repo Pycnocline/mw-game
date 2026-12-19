@@ -1,5 +1,17 @@
 name: 工业回放快检
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'Cargo.*'
+      - 'crates/**'
+      - 'apps/**'
+      - 'fixtures/**'
+      - 'tools/check_simulator.sh'
+      - '!**/*.md'
+      - '.cargo/**'
+      - 'rust-toolchain*'
+      - '**/workflows/industrial.yml'
   pull_request:
     paths:
       - 'Cargo.*'
@@ -15,7 +27,8 @@ permissions:
   contents: read
 
 jobs:
-  industrial:
+  lint:
+    name: 格式与静态检查
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -26,4 +39,34 @@ jobs:
         run: |
           rustup toolchain install 1.85.1 --profile minimal --component rustfmt --component clippy
           rustup default 1.85.1
-      - run: bash tools/check_simulator.sh x86_64-unknown-linux-gnu
+      - uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ runner.os }}-lint-${{ hashFiles('Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-lint-
+      - run: bash tools/check_simulator.sh x86_64-unknown-linux-gnu lint
+
+  test:
+    name: 测试与回放
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: 准备工具链
+        run: |
+          rustup toolchain install 1.85.1 --profile minimal
+          rustup default 1.85.1
+      - uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ runner.os }}-test-${{ hashFiles('Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-test-
+      - run: bash tools/check_simulator.sh x86_64-unknown-linux-gnu test

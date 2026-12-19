@@ -10,11 +10,11 @@ mw-game 是独立开发的第一人称体素沙盒底座：世界、方块、物
 
 ## 第一人称桌面试玩
 
-每日滚动测试版在 Releases 的 `nightly` 预发布里，下载对应系统的压缩包，解压后直接运行 `mw-game`。也可在 `client` 目录运行 `cargo run --release --locked -p mw-desktop`。详细步骤见[桌面指南](client/README.md)。
+正式版在 Releases 的最新发布里，每日滚动测试版在 `nightly` 预发布里，下载对应系统的压缩包，解压后直接运行 `mw-game`。也可在 `client` 目录运行 `cargo run --release --locked -p mw-desktop`。详细步骤见[桌面指南](client/README.md)。
 
 ## 早期浏览器原型
 
-在发版或手动启动的“本地试玩”任务中下载 `mw-demo`，解压后打开 `mw-demo.html`。也可以在安装 `wasm32-unknown-unknown` 目标后执行 `python3 -B demo/build.py`。浏览器在本机运行三维场景和 [M1 工业引擎](crates/mw-machine/src/orders/mod.rs)。
+本地构建：在安装 `wasm32-unknown-unknown` 目标后执行 `python3 -B demo/build.py`。浏览器在本机运行三维场景和 [M1 工业引擎](crates/mw-machine/src/orders/mod.rs)。
 
 打开示范产线后，用 G 切断总电源，O 查看订单，右键拆管，Z 装回。存档菜单可新建空白工场、导出存档与生产记录。单人试验场只支持一条生产线。完整操作与无画面复核方法见[试玩指南](demo/README.md)。
 

@@ -153,6 +153,7 @@ pub fn save_settings(settings: &mw_ui::Settings) -> Result<(), String> {
 
 /// Loads the built-in localizer, overlays any `lang/<locale>.txt` files found
 /// under `pack_dirs`, and activates `locale_name` (falling back to `zh_cn`).
+#[allow(dead_code)] // 国际化接入标题与设置页前暂未使用
 pub fn load_localizer(locale_name: &str, pack_dirs: &[&Path]) -> mw_ui::i18n::Localizer {
     let mut loc = mw_ui::i18n::default_localizer();
     let fallback =

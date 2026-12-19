@@ -1,0 +1,175 @@
+name: 正式发版
+# 推送 v 开头的版本标签时：全量测试，构建 Windows、Linux、macOS 三个包，发布为正式 Release。
+# 手动运行，或修改本文件的 PR，只做测试与打包，不发布。每日滚动测试版见 nightly.yml。
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths: ['**/workflows/release.yml', 'tools/release/**']
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.draft.outputs.tag }}
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: 标签运行时创建发版草稿
+        id: draft
+        run: |
+          case "$GITHUB_REF" in refs/tags/v*) ;; *)
+            echo "tag=false" >> "$GITHUB_OUTPUT"
+            exit 0 ;;
+          esac
+          echo "tag=true" >> "$GITHUB_OUTPUT"
+          tag="${GITHUB_REF#refs/tags/}"
+          # 重跑时先清掉同名草稿，已正式发布的版本不覆盖。
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null | grep -qx true; then
+            gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes
+          fi
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "$tag" --generate-notes \
+            --notes "下载对应系统的压缩包，解压后直接运行 mw-game，说明见压缩包内的 README。"
+
+  build:
+    needs: prepare
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-2025, name: windows-x64 }
+          - { os: ubuntu-24.04, name: linux-x64 }
+          - { os: macos-15, name: macos-universal }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: 安装声卡开发包（仅 Linux）
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libasound2-dev pkg-config
+      - name: 准备工具链
+        run: |
+          rustup toolchain install 1.85.1 --profile minimal --component rustfmt --component clippy
+          rustup default 1.85.1
+      - uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+            client/target
+          key: cargo-${{ runner.os }}-release-${{ hashFiles('Cargo.lock', 'client/Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-release-
+      - name: 全量测试
+        working-directory: client
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+          # 用发布配置跑测试：地形流式加载的测试在调试配置、双核运行器上会超时，且与下面的发布编译共用依赖。
+          cargo test --workspace --locked --release
+      - name: 编译并冒烟验证
+        run: |
+          case "$GITHUB_REF" in
+            refs/tags/v*) version="${GITHUB_REF#refs/tags/}" ;;
+            *) version="dev-${GITHUB_SHA::8}" ;;
+          esac
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          export MW_BUILD="$version"
+          if [ "$RUNNER_OS" = macOS ]; then
+            # Apple 芯片与 Intel 各编译一次，合成通用可执行文件并做本地（ad-hoc）签名。
+            rustup target add x86_64-apple-darwin
+            (cd client \
+              && cargo build --release --locked -p mw-desktop --target aarch64-apple-darwin \
+              && cargo build --release --locked -p mw-desktop --target x86_64-apple-darwin)
+            exe=client/target/mw-game-universal
+            lipo -create -output "$exe" \
+              client/target/aarch64-apple-darwin/release/mw-game \
+              client/target/x86_64-apple-darwin/release/mw-game
+            codesign --force --sign - "$exe"
+          else
+            (cd client && cargo build --release --locked -p mw-desktop)
+            exe=client/target/release/mw-game
+            [ "$RUNNER_OS" = Windows ] && exe=$exe.exe
+          fi
+          "$exe" --smoke
+          echo "EXE=$exe" >> "$GITHUB_ENV"
+      - name: 编译 MCP 服务
+        run: |
+          cargo build --release --locked -p mw-mcp
+          mcp=target/release/mw-mcp
+          [ "$RUNNER_OS" = Windows ] && mcp=$mcp.exe
+          echo "MCP=$mcp" >> "$GITHUB_ENV"
+      - name: 打包
+        run: |
+          d="mw-${VERSION}-${{ matrix.name }}"
+          mkdir -p "$d/assets/packs"
+          cp -r assets/packs/default "$d/assets/packs/"
+          cp -r assets/fonts "$d/assets/"
+          cp tools/release/README-正式版.txt "$d/"
+          cp "$MCP" "$d/"
+          cp docs/guides/devtools.md "$d/开发者工具说明.md"
+          echo "build $VERSION commit ${GITHUB_SHA}" > "$d/BUILD.txt"
+          if [ "$RUNNER_OS" = Windows ]; then
+            cp "$EXE" "$d/mw-game.exe"
+            7z a -tzip "$d.zip" "./$d" > /dev/null
+            echo "asset=$d.zip" >> "$GITHUB_ENV"
+          elif [ "$RUNNER_OS" = macOS ]; then
+            cp "$EXE" "$d/mw-game"
+            chmod +x "$d/mw-game"
+            ditto -c -k --keepParent "$d" "$d.zip"
+            echo "asset=$d.zip" >> "$GITHUB_ENV"
+          else
+            cp "$EXE" "$d/mw-game"
+            chmod +x "$d/mw-game"
+            tar czf "$d.tar.gz" "$d"
+            echo "asset=$d.tar.gz" >> "$GITHUB_ENV"
+          fi
+      - name: 上传到发版草稿
+        if: needs.prepare.outputs.tag == 'true'
+        run: gh release upload "${GITHUB_REF#refs/tags/}" "$asset" --repo "$GITHUB_REPOSITORY" --clobber
+      - name: 保存打包结果（非发版运行）
+        if: needs.prepare.outputs.tag != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ env.asset }}
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    needs: [prepare, build]
+    if: needs.prepare.outputs.tag == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: 三个平台都已上传，正式发布
+        run: |
+          tag="${GITHUB_REF#refs/tags/}"
+          [ "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets | length')" -eq 3 ]
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease=false --latest
