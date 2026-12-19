@@ -5,6 +5,7 @@ use mw_power::{Link, LinkKind, Power};
 use mw_world::{BlockAccess, BlockId, BlockPos, Face, World, WorldEvent, CHUNK_SIZE};
 use std::collections::BTreeMap;
 
+mod extra;
 mod local;
 
 /// What a cable block carries. A link between two cables takes the weaker values.
@@ -27,6 +28,8 @@ pub struct CableMap {
     kinds: BTreeMap<BlockId, CableKind>,
     cables: BTreeMap<BlockPos, CableKind>,
     layout: Option<local::Layout>,
+    /// 宿主登记的额外接线端子（如温控炉）及其当前节点。
+    extra: BTreeMap<BlockPos, usize>,
 }
 
 /// Capacity of a single cable per tier, in units/s. Tiers 1, 2, 3 and 5 follow the

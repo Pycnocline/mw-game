@@ -174,11 +174,7 @@ impl ThermalSite {
             }
         }
         let mut rows = self.loads.0.write().unwrap_or_else(|e| e.into_inner());
-        if rows.is_empty() {
-            return;
-        }
-        let mut terminals = factory.machines.positions();
-        terminals.extend(factory.power.positions());
+        let mut terminals = Vec::new();
         for (&p, h) in rows.iter_mut() {
             if let Some(b) = world.block(p) {
                 h.terminal = if Some(b) == self.controller {
@@ -189,12 +185,12 @@ impl ThermalSite {
             }
             terminals.extend(h.terminal);
         }
-        let net = factory.cables.network(&terminals);
+        // 端子交给工厂统一接线：集合没变就不重建，保住电缆局部改线的布局；
+        // 集合变了由工厂整网重建一次，节点编号随之更新。
+        factory.set_extra_terminals(&terminals);
         for h in rows.values_mut() {
-            h.node = h.terminal.map(|pos| net.attach[&pos]);
+            h.node = h.terminal.and_then(|pos| factory.extra_terminal_node(pos));
         }
-        factory.machines.rewire(&mut factory.plant, &net);
-        factory.power.rewire(factory.plant.grid_mut(), &net);
     }
 
     /// 无源架和有源炉使用同一工厂时钟，炉的推进在电网分配阶段完成。

@@ -33,7 +33,14 @@ pub(super) struct Layout {
 
 impl Factory {
     pub(crate) fn connect_cables(&mut self, terminals: &[BlockPos]) {
-        let (net, nodes) = self.cables.indexed_network(terminals);
+        let mut all = terminals.to_vec();
+        all.extend(self.cables.extra.keys());
+        all.sort();
+        all.dedup();
+        let (net, nodes) = self.cables.indexed_network(&all);
+        for (pos, node) in &mut self.cables.extra {
+            *node = net.attach[pos];
+        }
         self.machines.rewire(&mut self.plant, &net);
         self.power.rewire(self.plant.grid_mut(), &net);
         let mut joints = vec![Junction::default(); nodes.len()];
@@ -92,8 +99,11 @@ impl Factory {
             return false;
         };
         let joint = &layout.joints[node];
-        let occupied =
-            |p| self.machines.machine_at(p).is_some() || self.power.terminal(p).is_some();
+        let occupied = |p| {
+            self.machines.machine_at(p).is_some()
+                || self.power.terminal(p).is_some()
+                || self.cables.extra.contains_key(&p)
+        };
         // A terminal may select a different face even on restoration. Check
         // all six adjacent positions, including those across chunk borders.
         if joint.degree != 2
