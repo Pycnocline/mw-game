@@ -9,14 +9,26 @@ use mw_save::{Reader, Writer};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) const META_DOMAIN: &str = "runtime-meta";
-const META_VERSION: u32 = 1;
+/// 读不出的运行时元数据被隔离到这里，留给人工或迁移工具检查。
+pub(super) const QUARANTINE_DOMAIN: &str = "runtime-meta_corrupt";
+const META_VERSION: u32 = 2;
+
+pub(super) struct CommitNode {
+    pub revision: u64,
+    pub due: Option<u64>,
+    pub slot: u8,
+    pub checksum: u64,
+}
 
 pub(super) struct NodeMeta {
     pub revision: u64,
     pub due: Option<u64>,
+    pub slot: u8,
+    pub checksum: Option<u64>,
 }
 
 pub(super) struct MetaSnapshot {
+    pub version: u32,
     pub now_ms: u64,
     pub dropped_events: u64,
     pub tables: BTreeMap<String, NameTable>,
@@ -25,17 +37,13 @@ pub(super) struct MetaSnapshot {
     pub nodes: BTreeMap<String, NodeMeta>,
 }
 
-pub(super) fn domain_key(id: &str) -> String {
-    id.replace(':', "-")
-}
-
 pub(super) fn encode_domain(node: &Node) -> Vec<u8> {
     let mut w = Writer::new();
     w.u32(node.version).bytes(&node.system.save());
     w.finish()
 }
 
-pub(super) fn encode_meta(world: &World) -> Vec<u8> {
+pub(super) fn encode_meta(world: &World, nodes: &BTreeMap<String, CommitNode>) -> Vec<u8> {
     let mut w = Writer::new();
     w.u32(META_VERSION)
         .u64(world.now_ms)
@@ -52,25 +60,18 @@ pub(super) fn encode_meta(world: &World) -> Vec<u8> {
 
     world.commands.encode(&mut w);
 
-    let mut domains: BTreeSet<String> = world.kept_domains.keys().cloned().collect();
-    let mut nodes: BTreeMap<String, (u64, Option<u64>)> = world.kept_domains.clone();
-    for batch in &world.batches {
-        for node in &batch.nodes {
-            domains.insert(node.name.to_owned());
-            nodes.insert(node.name.to_owned(), (node.revision, node.due));
-        }
-    }
-    w.u32(domains.len() as u32);
-    for domain in domains {
-        w.str(&domain);
+    w.u32(nodes.len() as u32);
+    for domain in nodes.keys() {
+        w.str(domain);
     }
     w.u32(nodes.len() as u32);
-    for (name, (revision, due)) in nodes {
-        w.str(&name).u64(revision);
-        match due {
+    for (name, meta) in nodes {
+        w.str(name).u64(meta.revision);
+        match meta.due {
             Some(at) => w.u8(1).u64(at),
             None => w.u8(0).u64(0),
         };
+        w.u8(meta.slot).u64(meta.checksum);
     }
     w.finish()
 }
@@ -95,19 +96,24 @@ pub(super) fn decode_meta(bytes: &[u8]) -> Result<MetaSnapshot, SaveError> {
     for _ in 0..kind_count {
         let kind = r.str().map_err(SaveError::Format)?.to_owned();
         let name_count = r.u32().map_err(SaveError::Format)? as usize;
-        let mut names = Vec::with_capacity(name_count);
+        let mut names = Vec::with_capacity(name_count.min(1024));
         for _ in 0..name_count {
             names.push(r.str().map_err(SaveError::Format)?.to_owned());
         }
         let table = NameTable::from_names(names)
             .map_err(|e| SaveError::Format(format!("名称表 {kind} 无效，{e:?}")))?;
-        tables.insert(kind, table);
+        if tables.insert(kind.clone(), table).is_some() {
+            return Err(SaveError::Format(format!("名称表种类重复：{kind}")));
+        }
     }
     let commands = CommandLog::decode(&mut r).map_err(SaveError::Format)?;
     let dom_count = r.u32().map_err(SaveError::Format)? as usize;
     let mut known_domains = BTreeSet::new();
     for _ in 0..dom_count {
-        known_domains.insert(r.str().map_err(SaveError::Format)?.to_owned());
+        let domain = r.str().map_err(SaveError::Format)?.to_owned();
+        if !known_domains.insert(domain.clone()) {
+            return Err(SaveError::Format(format!("存档域重复：{domain}")));
+        }
     }
     let node_count = r.u32().map_err(SaveError::Format)? as usize;
     let mut nodes = BTreeMap::new();
@@ -121,12 +127,36 @@ pub(super) fn decode_meta(bytes: &[u8]) -> Result<MetaSnapshot, SaveError> {
             1 => Some(due_ms),
             _ => return Err(SaveError::Format("唤醒标记非法".into())),
         };
-        nodes.insert(name, NodeMeta { revision, due });
+        let (slot, checksum) = if version >= 2 {
+            let slot = r.u8().map_err(SaveError::Format)?;
+            if slot > 1 {
+                return Err(SaveError::Format("存档槽位非法".into()));
+            }
+            let sum = r.u64().map_err(SaveError::Format)?;
+            (slot, Some(sum))
+        } else {
+            (0, None)
+        };
+        if nodes
+            .insert(
+                name.clone(),
+                NodeMeta {
+                    revision,
+                    due,
+                    slot,
+                    checksum,
+                },
+            )
+            .is_some()
+        {
+            return Err(SaveError::Format(format!("系统调度记录重复：{name}")));
+        }
     }
     if !r.is_empty() {
         return Err(SaveError::Format("运行时元数据末尾有多余字节".into()));
     }
     Ok(MetaSnapshot {
+        version,
         now_ms,
         dropped_events,
         tables,

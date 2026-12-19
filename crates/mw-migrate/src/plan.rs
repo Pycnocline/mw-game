@@ -42,6 +42,11 @@ pub fn kind(name: &str) -> FileKind {
         .strip_prefix("state.")
         .and_then(|s| s.strip_suffix(".mws"))
     {
+        // 运行时双缓冲的备用槽文件 `<域>_alt` 与主槽同域；隔离文件不参与迁移。
+        if id.ends_with("_corrupt") {
+            return FileKind::Quarantined;
+        }
+        let id = id.strip_suffix("_alt").unwrap_or(id);
         if !id.is_empty()
             && id
                 .bytes()

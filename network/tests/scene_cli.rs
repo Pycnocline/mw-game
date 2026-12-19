@@ -164,3 +164,47 @@ fn corrupt_drop_domain_does_not_modify_the_source_save() -> Result<()> {
     assert_eq!(fs::read(drops)?, b"broken");
     Ok(())
 }
+
+#[tokio::test]
+async fn serve_double_buffered_alt_slot_and_reject_corrupt_active_slot() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let blocks = save(dir.path(), false)?;
+    let mut store = DirStore::open(dir.path().join("save"), &blocks)?;
+    let mut modules = ModuleSet::new();
+    modules.add(DropsModule);
+    let mut world = modules.build(WorldConfig::default()).unwrap();
+    world.load(&mut store).unwrap();
+    world
+        .submit(RawCmd {
+            target: DROPS_ID.into(),
+            player: 1,
+            op: 3,
+            expected_revision: 2,
+            payload: b"spawn -250 2000 3000 0 0 0 9 3 0".to_vec(),
+        })
+        .unwrap();
+    // 第二次保存将活跃槽位切换至 slot 1（state.base-drops_alt.mws）。
+    world.save(&mut store).unwrap();
+    let alt_path = dir.path().join("save/state.base-drops_alt.mws");
+    let slot0_path = dir.path().join("save/state.base-drops.mws");
+    ensure!(alt_path.try_exists()?, "expected alt slot file");
+    // 损坏非活跃的 slot 0 不得影响发布活跃的 slot 1。
+    fs::write(&slot0_path, b"stale-corrupt")?;
+
+    let mut running = Running(server(dir.path()).stdout(Stdio::piped()).spawn()?);
+    let mut ready = String::new();
+    BufReader::new(running.0.stdout.take().unwrap()).read_line(&mut ready)?;
+    let parts: Vec<_> = ready.split_ascii_whitespace().collect();
+    ensure!(parts.len() == 5 && parts[0] == "READY", "{ready}");
+    let client = Client::new(parts[1].parse()?, Trust::Pinned(parts[4].into()), TICKET);
+    let (_, _, scene) = client.fetch(Mode::Tcp, OpId(1), POS, None, &blocks).await?;
+    assert_eq!(scene.scene().entities.len(), 2);
+    drop(running);
+
+    // 损坏活跃的 slot 1 必须拒绝发布，且不得改动源存档。
+    fs::write(&alt_path, b"corrupt-active")?;
+    let out = server(dir.path()).output()?;
+    assert!(!out.status.success());
+    assert_eq!(fs::read(&alt_path)?, b"corrupt-active");
+    Ok(())
+}

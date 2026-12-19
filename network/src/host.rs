@@ -95,7 +95,7 @@ pub(super) fn registry<'a>(names: impl IntoIterator<Item = &'a str>) -> Result<R
 fn drops(dir: &Path) -> Result<DropsSnapshot> {
     let temp = tempfile::tempdir()?;
     let mut store = DirStore::create(temp.path(), &Registry::new(), WorldMeta::default())?;
-    for name in ["runtime-meta", "base-drops", "drops"] {
+    for name in ["runtime-meta", "base-drops", "base-drops_alt", "drops"] {
         let file = format!("state.{name}.mws");
         let src = dir.join(&file);
         if src.try_exists()? {
@@ -103,7 +103,8 @@ fn drops(dir: &Path) -> Result<DropsSnapshot> {
         }
     }
     let runtime = store.read_state("runtime-meta")?.is_some();
-    let active = store.read_state("base-drops")?.is_some();
+    let active = temp.path().join("state.base-drops.mws").try_exists()?
+        || temp.path().join("state.base-drops_alt.mws").try_exists()?;
     let legacy = store.read_state("drops")?;
     ensure!(!active || runtime, "missing runtime metadata");
     ensure!(!active || legacy.is_none(), "ambiguous drops domains");
