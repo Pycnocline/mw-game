@@ -68,7 +68,7 @@ python3 -B -m unittest discover -s tools
 | `mw-gates` | 无 |
 | `mw-endgame-grid` | `mw-endgame`、`mw-power` |
 | `mw-vault-site` | `mw-vault`、`mw-world` |
-| `mw-survey` | `mw-world`、`mw-save` |
+| `mw-survey` | `mw-save` |
 | `mw-husbandry` | `mw-genome` |
 | `mw-console-series` | 无 |
 | `mw-items` | `mw-payload` |

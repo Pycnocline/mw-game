@@ -1,4 +1,7 @@
-//! 桌面打开或设置家：启用 `claims` 特性时走领地域，关闭时直接读写 `waypoints.txt`。
+//! 个人回家点单一来源入口（#1050）：
+//! - 启用 `claims` 特性时，个人回家点唯一由 `mw-mod-claims` 领地域维护；旧 `waypoints.txt`
+//!   里的 `home` 行仅在尚无个人家时一次性导入，之后不再覆盖，且绝不改动 `WorldMeta::spawn`。
+//! - 关闭 `claims` 特性时，退回读写 `waypoints.txt` 的 `mw-map::Waypoints::home`。
 use mw_map::Waypoints;
 use mw_ui::i18n::tr_args;
 use std::path::Path;

@@ -121,3 +121,38 @@ fn cache_round_trips_through_bytes() {
     assert_eq!(torn.len(), c.len() - 1);
     assert!(MapCache::from_bytes(&[1, 2, 3]).is_empty());
 }
+
+#[test]
+fn chat_coordinates_byte_ranges() {
+    let text = "集合点 120 64 -35 见";
+    let spans = parse_coords(text);
+    assert_eq!(spans.len(), 1);
+    let span = spans[0];
+    assert_eq!(span.pos, [120, 64, -35]);
+    assert_eq!(&text[span.start..span.end], "120 64 -35");
+    let text = "集合(1, 2, 3) 到达 [ -3 4 5 ]";
+    let spans = parse_coords(text);
+    assert_eq!(spans.len(), 2);
+    assert_eq!(spans[0].pos, [1, 2, 3]);
+    assert_eq!(spans[1].pos, [-3, 4, 5]);
+    assert_eq!(&text[spans[1].start..spans[1].end], "[ -3 4 5 ]");
+    for s in [
+        "12 34",
+        "1.5 2 3",
+        "1 2 3.4",
+        "[1 2 3)",
+        "9223372036854775808 2 3",
+        "1,2,,3",
+    ] {
+        assert!(parse_coords(s).is_empty(), "{s}");
+    }
+}
+
+#[test]
+fn overlay_marker_stores_projection_fields() {
+    let m = OverlayMarker::new(MarkerKind::Deposit, [16, 42, -8], [220, 140, 60], "铜矿");
+    assert_eq!(m.kind, MarkerKind::Deposit);
+    assert_eq!(m.pos, [16, 42, -8]);
+    assert_eq!(m.color, [220, 140, 60]);
+    assert_eq!(m.label, "铜矿");
+}

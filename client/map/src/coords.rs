@@ -1,8 +1,13 @@
-//! 返回可直接给聊天文本切片的 UTF-8 字节区间。成对括号也包含在区间内。
+//! 聊天坐标解析：返回可直接给聊天文本切片的 UTF-8 字节区间。成对括号也包含在区间内。
+
+/// 在聊天文本中识别出的三维整数坐标及其字节区间。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CoordSpan {
+    /// 起始字节偏移（含）。
     pub start: usize,
+    /// 结束字节偏移（不含）。
     pub end: usize,
+    /// 解析出的三维整数坐标 `[x, y, z]`。
     pub pos: [i64; 3],
 }
 
@@ -72,6 +77,7 @@ fn at(s: &str, start: usize) -> Option<CoordSpan> {
     })
 }
 
+/// 从聊天文本中提取互不重叠的三维整数坐标区间。
 pub fn parse_coords(text: &str) -> Vec<CoordSpan> {
     let mut found = vec![];
     let mut next = 0;

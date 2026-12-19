@@ -1,4 +1,8 @@
-//! 家和路标。用一个朴素的文本格式存取，每行一条：`home x y z` 或 `wp 名字<TAB>x y z`。
+//! 个人路标与纯底座模式下的回家点回退存储。
+//!
+//! 启用 `claims` 玩法包时，个人回家点唯一由 `mw-mod-claims` 维护，`waypoints.txt` 只保存
+//! 个人路标；未启用 `claims` 时，本结构的 `home` 字段作为纯底座回退。
+//! 文本格式每行一条：`home x y z` 或 `wp 名字<TAB>x y z`。
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Waypoint {

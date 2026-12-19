@@ -227,7 +227,7 @@ impl System for SurveySystem {
                 return Err("重复的勘探事件".into());
             }
         }
-        if !r.is_empty() || !data.books.is_empty() {
+        if !r.is_empty() {
             return Err("勘探域不能携带个人路标或额外数据".into());
         }
         Ok(Self {

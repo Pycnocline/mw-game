@@ -54,8 +54,36 @@ fn reload(w: &World, threads: usize) -> World {
     next
 }
 use mw_claims::{Action, Verdict};
-use mw_mod_claims::legacy_home;
+use mw_mod_claims::{legacy_home, sync_local_home, LOCAL_PLAYER};
 use mw_world::BlockPos;
+#[test]
+fn sync_local_home_imports_once_and_never_touches_spawn() {
+    let mut store = MemoryStore::default();
+    let mut w = build(1, true);
+    let legacy = "home 10 20 -30\nwp 基地\t5 6 7\n";
+    let imported = sync_local_home(&mut w, legacy, None).unwrap();
+    assert_eq!(imported, Some(BlockPos::new(10, 20, -30)));
+    assert_eq!(snap(&w).homes[&LOCAL_PLAYER].0, BlockPos::new(10, 20, -30));
+
+    let rev_before = w.revision(CLAIMS_ID);
+    let changed_legacy = "home 99 99 99\n";
+    let kept = sync_local_home(&mut w, changed_legacy, None).unwrap();
+    assert_eq!(kept, Some(BlockPos::new(10, 20, -30)));
+    assert_eq!(w.revision(CLAIMS_ID), rev_before);
+
+    let updated = sync_local_home(&mut w, changed_legacy, Some(BlockPos::new(1, 2, 3))).unwrap();
+    assert_eq!(updated, Some(BlockPos::new(1, 2, 3)));
+    w.save(&mut store).unwrap();
+
+    let mut reopened = build(1, true);
+    reopened.load(&mut store).unwrap();
+    assert_eq!(
+        sync_local_home(&mut reopened, "home -5 -6 -7\n", None).unwrap(),
+        Some(BlockPos::new(1, 2, 3))
+    );
+    assert!(run(&mut reopened, LOCAL_PLAYER, "spawn 0 0 0").is_err());
+}
+
 #[test]
 fn identity_controls_access_and_home_import_never_overwrites() {
     let play = |n, steps: &[u64]| {

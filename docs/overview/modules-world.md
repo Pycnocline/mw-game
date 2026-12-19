@@ -12,8 +12,7 @@ flowchart LR
   fluid --> save[mw-save]
   save --> world
   migrate[mw-migrate] --> save
-  survey[mw-survey] --> world
-  survey --> save
+  survey[mw-survey] --> save
   structure[mw-structure] --> world
   oredist[mw-oredist] --> worldgen
   oredist --> fluid
@@ -86,12 +85,12 @@ flowchart LR
 - **负责方**：外部接手方（#429）。
 - **完成度与缺口**：框架（`Migration` 接口、注册表、事务与恢复）和测试完成；游戏打开存档的路径（`VoxelGame::open`）没有调用它。
 
-## mw-survey　勘探记录与路标（约 1600 行）
+## mw-survey　勘探记录与知识层
 
-- **做什么**：玩家勘测图层、路标、只读空间查询；经世界只读接口取样，按存档接口持久化，不依赖地图绘制。
-- **依赖 / 被依赖**：依赖 `mw-world`、`mw-save`；未接线。桌面上现有的地图是另一个包 `mw-map`（见客户端篇），两者目前并行。
-- **负责方**：外部接手方（#436）。
-- **完成度与缺口**：规则完成，未接线；与 `mw-map` 的关系待定（合并，或让 `mw-map` 从这里取数据）。
+- **做什么**：玩家勘测图层、知识等级、探测器扫描、勘测卷、已见区块集合与只读查询，按存档接口持久化；不依赖 `mw-world` 或地图绘制。
+- **依赖 / 被依赖**：依赖 `mw-save`；由 `mw-mod-survey` 接入运行时。
+- **负责方**：本方。
+- **边界（#1050）**：个人路标、死亡点、聊天坐标解析与地表瓦片缓存归 `mw-map`，宿主经 `mw_map::OverlayMarker` 单向投影勘探结果，详见[职责边界](../design/foundation/map-survey-claims-boundary.md)。
 
 ## mw-structure　多方块结构识别（约 800 行）
 

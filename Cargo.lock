@@ -801,7 +801,6 @@ name = "mw-survey"
 version = "0.2.0"
 dependencies = [
  "mw-save",
- "mw-world",
 ]
 
 [[package]]

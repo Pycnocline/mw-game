@@ -62,7 +62,7 @@
 - `mw-vault` 是库网（联网存储）的无图形核心：通道分配、存储盘与优先级存取、外部容器、隔离口和供电，规则计算只读传入的状态。内容登记使用 `mw-world`、`mw-worldgen` 与 `mw-items` 的通用接口。规则见 `docs/design/logistics/storage-network.md`。
 - `mw-culture` 计算培养罐产量、实验室队列与繁育预览，复用遗传与突变定义，设备接线和界面由上层提供。
 - `mw-console` 校验网页指令、角色、幂等性和操作频率。权限由调用方注入，不读取实际世界或网络。
-- `mw-claims` 使用方块与区块坐标判断领地、队伍权限和回家点，授权结果由调用方执行。
+- `mw-claims` 使用方块与区块坐标判断领地、队伍权限和个人回家点，授权结果由调用方执行；世界出生点与传送执行仍归 `mw-play::admin`，个人重生点归 `mw-play::life`。
 - `mw-endgame` 是终局巨构的无图形规则核心（天体解析炉等），整数毫秒推进、不读世界与电网，库存、供电和结构成形由机器层经公开类型传入，规则见 `docs/design/endgame/`。
 - `mw-gates` 处理区域通行资格、门网络与封闭领域规则，只返回通行结果和状态变化，世界转移由调用者完成。
 - `mw-gear` 是组装工具的无图形核心：材料表、部件、耐久/效率/硬度公式、破坏时间、损坏修复与浇铸熔池记账，不依赖任何其他项目模块，规则见 `docs/design/tools/modular-tools.md`。
@@ -70,7 +70,7 @@
 - `mw-endgame` 是终局巨构的无图形规则核心（天体解析炉等），整数毫秒推进、不读世界与电网，库存、供电和结构成形由机器层经公开类型传入，规则见 `docs/design/endgame/`。
 - `mw-endgame-grid` 把 `mw-endgame` 的规则接到电网：解析炉、催化熔炉、微粒收集器是 `PowerClient`（满额拿到电才走进度，字节快照由上层按方块位置存档），储能塔是电网里的一个 `Store`（加层、拆层保护、充满/耗尽时刻）。只依赖 `mw-endgame` 与 `mw-power`，不读世界。
 - `mw-vault-site` 把库网接进世界：从方块事件记下线缆、控制核和设备的摆放，交给 `mw-vault` 算通道并按位置给出结果，保管盘架里的盘并编成按名称记物品的字节。不含窗口、输入和存档文件格式。
-- `mw-survey` 维护勘探记录、路标和空间查询，通过世界只读接口取样并按存档接口持久化，不依赖地图绘制。
+- `mw-survey` 维护勘探记录、知识等级、探测器扫描、勘测卷、已见区块集合与只读查询，按存档接口持久化，不依赖 `mw-world` 或地图绘制；个人路标、死亡点、聊天坐标解析与地表瓦片缓存归 `mw-map`。
 - `mw-items` 提供物品、背包、合成格和配方的数据模型。初始目录为空，注册表只解析宿主给出的内容，存档只写字符串标识。
 - `mw-sandbox` 单独提供基础物品、手工和熔炼配方、建材与家具，仅依赖 `mw-items` 和 `mw-world`。基础沙盒可以独立装配。
 - `mw-content::default_items` 是当前试玩的完整装配入口，依次追加基础沙盒、区域、工厂及库网声明。宿主和界面用同一顺序生成编号。
@@ -145,7 +145,7 @@
 - `mw-desktop` 组合窗口、界面、存档文件与会话。初始地形和工场模型可并行生成或串行重建。运行中按修订号重建工场，动画只读生产快照。小场景尚未拆分为异步区块任务。
 - `mw-player` 提供第一人称手感：固定步长移动与碰撞、方块射线、挖掘进度、贴面放置和快捷栏，参数集中在 `PlayerConfig`。它只读取 `VoxelView`（`WorldView` 适配 `mw-world`），只输出挖开和放置命令，由唯一写入者执行。
 - `mw-player` 另管创造飞行（`Body::flying`，只有 `can_fly` 为真才能进入；双击空格开关，向下飞到地面自动结束）和疾跑锁定（按一下 Ctrl 或双击前进键，直到停止前进、潜行或撞停）。移速倍率 `PlayerConfig::speed_scale` 由 `/speed` 调。
-- `mw-chat` 是聊天框与斜杠命令的纯逻辑：消息记录、输入行编辑、命令解析与补全，不依赖任何包，不碰窗口、世界和玩家；命令表在 `spec`，解析在 `parse`，结果是 `Command` 枚举。`mw-map` 是俯视地图的纯逻辑：`MapSource` 一列一列读世界、`MapCache` 记住已探索的列、`render` 画成 RGBA 像素、`Waypoints` 管家和路标，同样不依赖任何包。桌面客户端的 `overlay` 把两者接到游戏上：`exec` 执行命令（位置与时间走 `VoxelGame`，背包与模式走 `GameUi`），`map_source` 把体素世界适配成 `MapSource`，`hud`、`chat_draw`、`map_draw`、`map_full` 用 egui 画 HUD、聊天和地图，`keys` 分流键盘。`VoxelGame` 的传送、出生点、种子、飞行许可在 `play/src/admin.rs`。
+- `mw-chat` 是聊天框与斜杠命令的纯逻辑：消息记录、输入行编辑、命令解析与补全，不碰窗口、世界和玩家；命令表在 `spec`，解析在 `parse`，结果是 `Command` 枚举。`mw-map` 是俯视地图的纯逻辑：`MapSource` 一列一列读世界、`MapCache` 记住已探索的列、`render` 画成 RGBA 像素、`Waypoints` 管理个人路标（及未启用 `claims` 时的回家点回退）、`parse_coords` 解析聊天坐标、`OverlayMarker` 接收只读叠加投影，零依赖。桌面客户端的 `overlay` 把两者接到游戏上：`exec` 执行命令（位置与时间走 `VoxelGame`，背包与模式走 `GameUi`），`map_source` 把体素世界适配成 `MapSource`，`hud`、`chat_draw`、`map_draw`、`map_full` 用 egui 画 HUD、聊天和地图，`keys` 分流键盘。`VoxelGame` 的传送执行、世界出生点、种子、飞行许可在 `play/src/admin.rs`。
 - `mw-audio` 是音效框架的纯逻辑，不依赖任何包、不碰声卡：`Sound`（事件）与 `Surface`（材质，按方块名猜）、`SoundTable`（资源包 `sounds.txt`：音效名到文件，找不到就退到上一级名字）、`Mixer`（总音量与分类音量、同名 80 毫秒冷却、同时 16 个声音）、`Stepper`（按走过的距离出脚步）、`synth::placeholder`（资源包没有文件时合成的确定性占位音）、`Backend` trait（真正出声的一层，只有记录用的 `Recorder`）。桌面 `sfx.rs` 把每帧游戏状态变化（脚步、落地、入水、挖掘、破坏、放置、受伤、死亡、进食）翻译成提示；声卡后端在 `client/audio-out`（`mw-audio-out`，rodio 的 `Speaker`，只此一处依赖 rodio；换自研混音只需另写一个 `Backend`）。开局时 `Overlay::start_audio` 读资源包 `sounds.txt` 并接声卡，打不开声卡或设了 `MW_MUTE` 就退回不出声的 `Silent`。默认包 `assets/packs/default/sounds/` 的 46 个 WAV 全由 `synth` 程序合成（`cargo run -p mw-audio --example gen_pack -- assets/packs/default` 重新生成，测试核对一致），不含外部素材。当前不做方位，只有音量和音高。
 - `mw-vitals` 是玩家生命的纯规则，不依赖任何包：`DamageSource` 伤害来源枚举、`Vitals::apply_damage` 统一的伤害入口（熔岩、战斗、命令都从这里进）、摔落、着火、溺水与氧气、窒息、虚空、自然回复，以及创造模式免伤、死亡与重生；全部用整数毫秒和整点生命，所有数值在 `VitalsConfig`。`mw-play` 的 `life.rs` 负责接到世界上：按脚下和头部的方块判断环境、落地时报摔落、生存死亡时把背包收进遗物箱（`base:chest_iron`，附近空格，放不下的留在背包里）、`VoxelGame::apply_damage`、`respawn`、`set_respawn` 是对外入口，`FrameOutput.vitals/died` 交给界面。桌面 `overlay` 的 `vitals_draw`（生命条、氧气条、死亡画面）和 `death`（聊天提示与最近三个死亡点）只读这些快照；`/kill`、`/heal`、`/spawnpoint` 在 `exec`，生命状态与重生点存在世界目录 `vitals.txt`。饥饿接 `mw-diet`：`play/src/hunger.rs` 持有饱腹条，按饮食强度预设（轻松默认无条，标准、严格有条）随游戏时间下降；物品数据的 `food` 字段声明饱足和营养类别；手持食物右键长按 1.6 秒吃掉一件；饱腹为 0 时向 `Surroundings.regen` 传假停自然回复，严格强度还禁疾跑，任何强度都不扣血；创造模式不消耗。`/diet` 查看或设置强度（只能调低，作弊或创造可调高），状态存 `diet.txt`。营养与多样性增益（`Nutrients`、`Variety`）尚未接。
 - `mw-stream` 围绕玩家流式加载区块：工作线程生成、算光照、生成网格，主线程只做放入世界与收取结果；输出 `StreamUpdate`（新网格与待移除的区块键），由会话层交给渲染器。区块光照在工作线程用 5×5×5 快照计算，结果与线程数无关。
