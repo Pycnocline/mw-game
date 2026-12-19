@@ -89,9 +89,9 @@ pub fn mesh_boxes(s: &Sampler, pos: BlockPos, local: [i32; 3], id: BlockId, out:
             if covered {
                 continue;
             }
-            let light = s
-                .world
-                .light(if boundary { pos.neighbor(face) } else { pos });
+            let sample_pos = if boundary { pos.neighbor(face) } else { pos };
+            let light = s.light(sample_pos);
+            let tint = s.tint.at(sample_pos);
             let (sky, block) = (
                 (light.sky as u32 * 17) as u8,
                 (light.block as u32 * 17) as u8,
@@ -110,7 +110,7 @@ pub fn mesh_boxes(s: &Sampler, pos: BlockPos, local: [i32; 3], id: BlockId, out:
                     ao: 0,
                     sky_light: sky,
                     block_light: block,
-                    tint: s.tint.at(if boundary { pos.neighbor(face) } else { pos }),
+                    tint,
                     flags,
                 });
             }
@@ -130,7 +130,8 @@ fn mesh_tilted(
     mesh: &mut crate::mesh::MeshData,
 ) {
     let b = &pb.aabb;
-    let light = s.world.light(pos);
+    let light = s.light(pos);
+    let tint = s.tint.at(pos);
     let (sky, block) = (
         (light.sky as u32 * 17) as u8,
         (light.block as u32 * 17) as u8,
@@ -155,7 +156,7 @@ fn mesh_tilted(
                 ao: 0,
                 sky_light: sky,
                 block_light: block,
-                tint: s.tint.at(pos),
+                tint,
                 flags,
             });
         }

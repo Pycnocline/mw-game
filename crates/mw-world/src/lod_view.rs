@@ -5,7 +5,8 @@
 //! 边界侧面都画出来，盖住缝隙；多画的面被粗网格挡在后面，代价很小。
 
 use crate::block::{BlockId, AIR};
-use crate::coords::{BlockPos, ChunkPos};
+use crate::chunk::Chunk;
+use crate::coords::{BlockPos, ChunkPos, CHUNK_VOLUME};
 use crate::world::{BlockAccess, Light};
 
 /// 把指定区块当作空气的只读世界视图，光照照常转发。
@@ -32,5 +33,21 @@ impl BlockAccess for CoarseView<'_> {
 
     fn light(&self, pos: BlockPos) -> Light {
         self.world.light(pos)
+    }
+
+    fn chunk_ref(&self, pos: ChunkPos) -> Option<&Chunk> {
+        if (self.is_coarse)(pos) {
+            None
+        } else {
+            self.world.chunk_ref(pos)
+        }
+    }
+
+    fn light_ref(&self, pos: ChunkPos) -> Option<&[u8; CHUNK_VOLUME]> {
+        self.world.light_ref(pos)
+    }
+
+    fn is_uniform_air(&self, pos: ChunkPos) -> bool {
+        (self.is_coarse)(pos) || self.world.is_uniform_air(pos)
     }
 }

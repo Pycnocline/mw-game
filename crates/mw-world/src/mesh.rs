@@ -84,9 +84,16 @@ impl ChunkMesher for FaceCullMesher {
             for z in 0..CHUNK_SIZE {
                 for x in 0..CHUNK_SIZE {
                     let pos = origin.offset([x, y, z]);
-                    let translucent = registry.is_translucent(s.block(pos));
+                    let id = s.block(pos);
+                    if !registry.is_visible(id)
+                        || registry.is_partial(id)
+                        || registry.fluid(id).is_some()
+                    {
+                        continue;
+                    }
+                    let translucent = registry.is_translucent(id);
                     for face in Face::ALL {
-                        if let Some(info) = s.face_info(pos, face) {
+                        if let Some(info) = s.face_info_for(pos, id, face) {
                             let target = if translucent {
                                 &mut out.translucent
                             } else {

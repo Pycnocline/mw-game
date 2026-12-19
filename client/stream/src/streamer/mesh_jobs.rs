@@ -38,19 +38,28 @@ impl ChunkStreamer {
             .collect()
     }
 
-    pub(super) fn request_meshes(&mut self) {
+    pub(super) fn request_meshes(&mut self, out: &mut StreamUpdate) {
         self.wanting_mesh.extend(self.world.take_dirty());
         let mut list: Vec<ChunkPos> = self.wanting_mesh.iter().copied().collect();
         list.sort_by_key(|p| (p.dist_sq(self.center), *p));
         let mut budget = self.cfg.max_snapshots;
         let time = Budget::new(SNAPSHOT_BUDGET);
         for pos in list {
-            if !self.world.is_loaded(pos) {
+            let Some(chunk) = self.world.chunk(pos) else {
                 self.wanting_mesh.remove(&pos);
-            } else if budget > 0
-                && !(budget < self.cfg.max_snapshots && time.spent())
-                && self.ready(pos)
-            {
+                continue;
+            };
+            if chunk.is_empty() {
+                self.wanting_mesh.remove(&pos);
+                self.serial += 1;
+                self.latest.insert(pos, self.serial);
+                self.metrics.on_meshed(pos);
+                if self.live.remove(&pos) {
+                    out.removed.push([pos.x, pos.y, pos.z]);
+                }
+                continue;
+            }
+            if budget > 0 && !(budget < self.cfg.max_snapshots && time.spent()) && self.ready(pos) {
                 budget -= 1;
                 self.wanting_mesh.remove(&pos);
                 self.serial += 1;

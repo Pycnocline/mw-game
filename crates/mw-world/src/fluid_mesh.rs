@@ -50,13 +50,14 @@ pub(crate) fn mesh_cell(
     if kind.emission > 0 {
         flags |= FLAG_EMISSIVE;
     }
+    let tint = s.tint.at(pos);
     for (fi, &face) in Face::ALL.iter().enumerate() {
         let front = pos.neighbor(face);
         let n = s.block(front);
         if s.registry.is_opaque(n) || same(s, front, info.kind).is_some() {
             continue;
         }
-        let l = s.world.light(front);
+        let l = s.light(front);
         let (sky, block) = ((l.sky as u32 * 17) as u8, (l.block as u32 * 17) as u8);
         let (nrm, u, v) = face.axes();
         let base = mesh.vertices.len() as u32;
@@ -96,7 +97,7 @@ pub(crate) fn mesh_cell(
                 ao: 0,
                 sky_light: sky,
                 block_light: block,
-                tint: s.tint.at(pos),
+                tint,
                 flags: fl,
             });
         }

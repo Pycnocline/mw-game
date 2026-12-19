@@ -13,6 +13,7 @@ pub mod chunk;
 pub mod coords;
 pub mod environment;
 pub mod face;
+mod face_buf;
 pub mod fluid;
 pub mod fluid_def;
 pub mod fluid_mesh;

@@ -37,9 +37,10 @@ impl ChunkMesher for GreedyMesher {
                         let mut c = [0i32; 3];
                         (c[an], c[au], c[av]) = (layer as i32, i as i32, j as i32);
                         let pos = origin.offset(c);
+                        let id = s.block(pos);
                         *cell = s
-                            .face_info(pos, face)
-                            .map(|f| (f, registry.is_translucent(s.block(pos))));
+                            .face_info_for(pos, id, face)
+                            .map(|f| (f, registry.is_translucent(id)));
                     }
                 }
                 for j in 0..S {

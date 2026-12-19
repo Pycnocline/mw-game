@@ -198,3 +198,24 @@ fn edited_chunks_are_handed_back_when_unloaded_and_on_request() {
     assert_eq!(back[0].1.get(spot.local()), BlockId(2));
     assert!(shown.evicted.len() <= 2, "未改动的区块不应交还");
 }
+
+#[test]
+fn empty_chunk_short_circuit_removes_live_mesh() {
+    let mut s = streamer(7, 2, 2, 2);
+    let mut shown = Shown::default();
+    settle(&mut s, START, &mut shown);
+    let air_cp = s
+        .world()
+        .loaded()
+        .find(|&p| s.world().chunk(p).is_some_and(mw_world::Chunk::is_empty))
+        .expect("at least one empty loaded chunk");
+    let pos = air_cp.origin().offset([4, 4, 4]);
+    let key = [air_cp.x, air_cp.y, air_cp.z];
+    assert!(!shown.meshes.contains_key(&key));
+    s.world_mut().set_block(pos, BlockId(1));
+    settle(&mut s, START, &mut shown);
+    assert!(shown.meshes.contains_key(&key));
+    s.world_mut().set_block(pos, AIR);
+    settle(&mut s, START, &mut shown);
+    assert!(!shown.meshes.contains_key(&key));
+}

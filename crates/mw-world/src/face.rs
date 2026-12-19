@@ -1,10 +1,12 @@
 //! 单个面的顶点属性计算与四边形输出，逐面与合并面两种网格生成器共用。
 
-use crate::block::{BlockId, BlockRegistry, WHITE};
+use crate::block::BlockId;
+use crate::block::BlockRegistry;
 use crate::coords::{BlockPos, ChunkPos, Face};
+use crate::face_buf::NeighborBuf;
 use crate::mesh::{MeshData, Vertex, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE, FLAG_WAVING};
 use crate::tint::TintField;
-use crate::world::BlockAccess;
+use crate::world::{BlockAccess, Light};
 
 /// 一个面的全部可见属性。两个面此结构相等，且 [`FaceInfo::uniform`]，才能合并。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -29,11 +31,12 @@ impl FaceInfo {
     }
 }
 
-/// 读取世界与注册表的上下文。
+/// 读取世界与注册表的上下文（含 18³ 扁平邻域缓冲）。
 pub struct Sampler<'a> {
     pub world: &'a dyn BlockAccess,
     pub registry: &'a dyn BlockRegistry,
     pub tint: TintField,
+    buf: NeighborBuf,
 }
 
 impl<'a> Sampler<'a> {
@@ -44,27 +47,42 @@ impl<'a> Sampler<'a> {
         chunk: ChunkPos,
     ) -> Self {
         let tint = TintField::collect(world, registry, chunk);
+        let buf = NeighborBuf::collect(world, chunk);
         Sampler {
             world,
             registry,
             tint,
+            buf,
         }
     }
 }
 
 impl Sampler<'_> {
+    #[inline]
     pub fn block(&self, p: BlockPos) -> BlockId {
-        self.world.block(p).unwrap_or(BlockId(0))
+        self.buf
+            .block(p)
+            .unwrap_or_else(|| self.world.block(p).unwrap_or(BlockId(0)))
     }
 
+    #[inline]
+    pub fn light(&self, p: BlockPos) -> Light {
+        self.buf.light(p).unwrap_or_else(|| self.world.light(p))
+    }
+
+    #[inline]
     pub fn opaque(&self, p: BlockPos) -> bool {
         self.registry.is_opaque(self.block(p))
     }
 
     /// 方块 `pos` 的 `face` 面是否可见，可见则给出其属性。
     pub fn face_info(&self, pos: BlockPos, face: Face) -> Option<FaceInfo> {
+        self.face_info_for(pos, self.block(pos), face)
+    }
+
+    /// 已知 `pos` 处方块编号 `id` 时计算 `face` 面属性，避免调用方重复查表。
+    pub fn face_info_for(&self, pos: BlockPos, id: BlockId, face: Face) -> Option<FaceInfo> {
         let r = self.registry;
-        let id = self.block(pos);
         if !r.is_visible(id) || r.is_partial(id) || r.fluid(id).is_some() {
             return None;
         }
@@ -87,8 +105,10 @@ impl Sampler<'_> {
         });
         let (nrm, u, v) = face.axes();
         let front = pos.offset(nrm);
+        let front_opaque = self.opaque(front);
+        let front_tint = self.tint.at(front);
         let (mut ao, mut sky, mut block) = ([0u8; 4], [0u8; 4], [0u8; 4]);
-        let mut tint = [WHITE; 4];
+        let tint = [front_tint; 4];
         for (k, (du, dv)) in [(0, 0), (1, 0), (1, 1), (0, 1)].into_iter().enumerate() {
             let (su, sv) = (2 * du - 1, 2 * dv - 1);
             let cell = |a: i32, b: i32| {
@@ -98,17 +118,20 @@ impl Sampler<'_> {
                     u[2] * a + v[2] * b,
                 ])
             };
-            let (s1, s2, c) = (
-                self.opaque(cell(su, 0)) as u8,
-                self.opaque(cell(0, sv)) as u8,
-                self.opaque(cell(su, sv)) as u8,
-            );
+            let (p_s1, p_s2, p_c) = (cell(su, 0), cell(0, sv), cell(su, sv));
+            let (o_s1, o_s2, o_c) = (self.opaque(p_s1), self.opaque(p_s2), self.opaque(p_c));
+            let (s1, s2, c) = (o_s1 as u8, o_s2 as u8, o_c as u8);
             ao[k] = if s1 + s2 == 2 { 3 } else { s1 + s2 + c };
-            // 光照取面前四格的平均，不透明格不计。
+            // 光照取面前四格的平均，复用 AO 遮挡结果，不透明格不计。
             let (mut sk, mut bl, mut cnt) = (0u32, 0u32, 0u32);
-            for p in [front, cell(su, 0), cell(0, sv), cell(su, sv)] {
-                if !self.opaque(p) {
-                    let l = self.world.light(p);
+            for (p, op) in [
+                (front, front_opaque),
+                (p_s1, o_s1),
+                (p_s2, o_s2),
+                (p_c, o_c),
+            ] {
+                if !op {
+                    let l = self.light(p);
                     sk += l.sky as u32;
                     bl += l.block as u32;
                     cnt += 1;
@@ -117,7 +140,6 @@ impl Sampler<'_> {
             let cnt = cnt.max(1);
             sky[k] = (sk * 17 / cnt) as u8;
             block[k] = (bl * 17 / cnt) as u8;
-            tint[k] = self.tint.at(front);
         }
         Some(FaceInfo {
             texture,

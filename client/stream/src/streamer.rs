@@ -181,7 +181,7 @@ impl ChunkStreamer {
         self.timings.light += t.elapsed();
         let t = Instant::now();
         self.retier();
-        self.request_meshes();
+        self.request_meshes(&mut out);
         self.timings.meshes += t.elapsed();
         let s = self.stats();
         self.metrics.record_peaks(s);

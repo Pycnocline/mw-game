@@ -49,6 +49,14 @@ impl BlockAccess for Snapshot {
             _ => Light::default(),
         }
     }
+
+    fn chunk_ref(&self, pos: ChunkPos) -> Option<&Chunk> {
+        self.chunks.get(&pos).map(|(c, _)| &**c)
+    }
+
+    fn light_ref(&self, pos: ChunkPos) -> Option<&[u8; CHUNK_VOLUME]> {
+        self.chunks.get(&pos).and_then(|(_, l)| l.as_deref())
+    }
 }
 
 #[cfg(test)]
@@ -66,5 +74,13 @@ mod tests {
         // 快照与世界之后的修改互不影响。
         w.set_block(BlockPos::new(5, 5, 5), AIR);
         assert_eq!(s.block(BlockPos::new(5, 5, 5)), Some(BlockId(3)));
+        assert!(s.chunk_ref(ChunkPos::new(0, 0, 0)).is_some());
+        assert!(s.chunk_ref(ChunkPos::new(-1, 0, 0)).is_none());
+        assert!(!s.is_uniform_air(ChunkPos::new(0, 0, 0)));
+        assert!(s.light_ref(ChunkPos::new(0, 0, 0)).is_none());
+        let mut w_air = World::new();
+        w_air.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::default());
+        let s_air = Snapshot::take(&w_air, ChunkPos::new(0, 0, 0));
+        assert!(s_air.is_uniform_air(ChunkPos::new(0, 0, 0)));
     }
 }
