@@ -6,7 +6,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [features]
-default = ["factory", "vault"]
+default = ["factory", "vault", "farm", "husbandry", "combat"]
 factory = [
     "dep:mw-content",
     "dep:mw-fluidfield",
@@ -23,6 +23,7 @@ factory = [
 vault = ["factory", "dep:mw-mod-vault", "dep:mw-vault", "dep:mw-vault-site"]
 farm = ["dep:mw-crops", "dep:mw-genome"]
 husbandry = ["dep:mw-husbandry", "dep:mw-genome"]
+combat = ["dep:mw-combat"]
 
 [dependencies]
 mw-runtime = { path = "../../crates/mw-runtime" }
@@ -58,3 +59,4 @@ mw-vault-site = { path = "../../crates/mw-vault-site", optional = true }
 mw-crops = { path = "../../crates/mw-crops", optional = true }
 mw-genome = { path = "../../crates/mw-genome", optional = true }
 mw-husbandry = { path = "../../crates/mw-husbandry", optional = true }
+mw-combat = { path = "../../crates/mw-combat", optional = true }

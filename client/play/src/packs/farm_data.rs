@@ -54,7 +54,7 @@ pub(crate) const FARM_RECIPES_JSON: &str = r#"{
   "recipes": [
     {
       "id": "wooden_hoe",
-      "station": "bench",
+      "station": "workbench",
       "shape": ["PP", " S", " S"],
       "key": {"P": "plank", "S": "stick"},
       "output": {"item": "wooden_hoe", "count": 1}

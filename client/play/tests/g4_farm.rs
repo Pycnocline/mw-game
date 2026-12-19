@@ -63,13 +63,6 @@ fn aim_at(game: &mut VoxelGame, target: BlockPos) {
 fn build_farm_items() -> mw_items::ItemRegistry {
     let mut cat = Catalog::default();
     mw_sandbox::append_items(&mut cat).unwrap();
-    #[cfg(feature = "factory")]
-    {
-        mw_content::append_region_items(&mut cat).unwrap();
-        mw_machine::append_items(&mut cat).unwrap();
-    }
-    #[cfg(feature = "vault")]
-    mw_vault::append_items(&mut cat).unwrap();
     cat.append(
         r#"{"items":[
           {"key":"seed_wheat","name":"小麦种子","category":"material","max_stack":64,"color":11579472},

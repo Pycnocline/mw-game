@@ -139,6 +139,11 @@ pub use mw_world::environment::{EnvironmentView, TimeOfDay, WeatherRegistry};
 pub use mw_worldgen::seed_from_text;
 pub use pack::{ActorTypeReg, GameplayPack, PackConfig, PACKS_ID};
 pub use pack_ctx::{InteractionOutcome, PackContext};
+#[cfg(feature = "combat")]
+pub use packs::{
+    combat_pack, CombatPack, BONE_ITEM, COMBAT_PACK_ID, COMBAT_STATE_DOMAIN, IRON_SWORD,
+    MOB_WANDERER_KIND, WOODEN_SWORD,
+};
 #[cfg(feature = "farm")]
 pub use packs::{
     farm_pack, FarmPack, CROP_STAGE_BLOCKS, FARMLAND_BLOCK, FARM_PACK_ID, FARM_PLOTS_DOMAIN,

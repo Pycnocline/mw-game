@@ -137,37 +137,52 @@ pub struct PackConfig {
     pub enable_factory: bool,
     /// 是否启用库网玩法包（编译期须开启 `vault` 特性，且隐含工厂包材料）。
     pub enable_vault: bool,
+    /// 是否启用农耕玩法包（编译期须开启 `farm` 特性）。
+    pub enable_farm: bool,
+    /// 是否启用畜牧玩法包（编译期须开启 `husbandry` 特性）。
+    pub enable_husbandry: bool,
+    /// 是否启用战斗玩法包（编译期须开启 `combat` 特性）。
+    pub enable_combat: bool,
     /// 宿主额外挂载的玩法包，按传入顺序执行。
     pub packs: Vec<Box<dyn GameplayPack>>,
 }
 
-// 默认特性下两个开关为 true，不能直接 derive Default。
+// 默认特性下内置开关为 true，不能直接 derive Default。
 #[allow(clippy::derivable_impls)]
 impl Default for PackConfig {
     fn default() -> Self {
         Self {
             enable_factory: cfg!(feature = "factory"),
             enable_vault: cfg!(feature = "vault"),
+            enable_farm: cfg!(feature = "farm"),
+            enable_husbandry: cfg!(feature = "husbandry"),
+            enable_combat: cfg!(feature = "combat"),
             packs: Vec::new(),
         }
     }
 }
 
 impl PackConfig {
-    /// 仅启用基础沙盒：关闭工厂与库网，也不挂载额外包。
+    /// 仅启用基础沙盒：关闭全部内置玩法包，也不挂载额外包。
     pub fn sandbox_only() -> Self {
         Self {
             enable_factory: false,
             enable_vault: false,
+            enable_farm: false,
+            enable_husbandry: false,
+            enable_combat: false,
             packs: Vec::new(),
         }
     }
 
-    /// 仅挂载给定的额外玩法包（关闭工厂与库网），便于验证空包或第三方包生命周期。
+    /// 仅挂载给定的额外玩法包（关闭内置开关），便于验证空包或第三方包生命周期。
     pub fn with_packs(packs: Vec<Box<dyn GameplayPack>>) -> Self {
         Self {
             enable_factory: false,
             enable_vault: false,
+            enable_farm: false,
+            enable_husbandry: false,
+            enable_combat: false,
             packs,
         }
     }

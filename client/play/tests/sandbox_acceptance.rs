@@ -128,21 +128,8 @@ fn sandbox_lifecycle_mines_crafts_builds_chests_and_reloads_save() {
             ],
         );
         assert_eq!(items.get(pick.item).key, "wooden_pick");
-        let chest_item = craft_once(
-            items,
-            recipes,
-            3,
-            &[
-                (0, "plank"),
-                (1, "plank"),
-                (2, "plank"),
-                (3, "plank"),
-                (5, "plank"),
-                (6, "plank"),
-                (7, "plank"),
-                (8, "plank"),
-            ],
-        );
+        let benches = [0, 1, 2, 3, 5, 6, 7, 8].map(|s| (s, "plank"));
+        let chest_item = craft_once(items, recipes, 3, &benches);
         assert_eq!(items.get(chest_item.item).key, "chest");
         let (pick_item, stick_item) = (pick.item.0, sticks.item.0);
 
@@ -270,8 +257,19 @@ fn empty_gameplay_pack_loads_steps_saves_and_unloads_cleanly() {
 fn default_features_preserve_deterministic_seed_behavior() {
     let mut a = VoxelGame::new(7, cfg()).unwrap();
     let mut b = VoxelGame::new(7, cfg()).unwrap();
-    assert_eq!(a.items().len(), 356);
-    assert_eq!(a.recipes().all().len(), 264);
+    let (farm, husb, comb) = (
+        cfg!(feature = "farm"),
+        cfg!(feature = "husbandry"),
+        cfg!(feature = "combat"),
+    );
+    assert_eq!(
+        a.items().len(),
+        356 + 3 * usize::from(farm) + 5 * usize::from(husb) + 3 * usize::from(comb)
+    );
+    assert_eq!(
+        a.recipes().all().len(),
+        264 + 2 * usize::from(farm) + 3 * usize::from(husb) + 2 * usize::from(comb)
+    );
     assert_eq!(a.registry().len(), b.registry().len());
     assert_eq!(a.player().body.pos, b.player().body.pos);
     let pa = settle(&mut a);

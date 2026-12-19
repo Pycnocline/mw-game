@@ -10,10 +10,13 @@ name = "mw-game"
 path = "src/main.rs"
 
 [features]
-default = ["factory", "vault", "claims", "gamepad"]
+default = ["factory", "vault", "farm", "husbandry", "combat", "claims", "gamepad"]
 gamepad = ["dep:gilrs"]
 factory = ["mw-play/factory", "dep:mw-machine-ui"]
 vault = ["mw-play/vault", "factory"]
+farm = ["mw-play/farm"]
+husbandry = ["mw-play/husbandry"]
+combat = ["mw-play/combat"]
 claims = ["dep:mw-mod-claims", "dep:mw-runtime", "dep:mw-save"]
 
 [dependencies]

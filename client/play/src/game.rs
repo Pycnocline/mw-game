@@ -92,15 +92,32 @@ impl VoxelGame {
     ) -> Result<Self, String> {
         let enable_factory = cfg!(feature = "factory") && packs.enable_factory;
         let enable_vault = cfg!(feature = "vault") && packs.enable_vault;
-        let (registry, palette, terrain_end) =
-            crate::registry_setup::build_with(models, enable_factory, enable_vault, &packs.packs)?;
+        let enable_farm = cfg!(feature = "farm") && packs.enable_farm;
+        let enable_husbandry = cfg!(feature = "husbandry") && packs.enable_husbandry;
+        let enable_combat = cfg!(feature = "combat") && packs.enable_combat;
+        let mut mounted_packs = packs.packs;
+        crate::packs::append_builtin_packs(
+            &mut mounted_packs,
+            enable_farm,
+            enable_husbandry,
+            enable_combat,
+        );
+        let (registry, palette, terrain_end) = crate::registry_setup::build_with(
+            models,
+            enable_factory,
+            enable_vault,
+            &mounted_packs,
+        )?;
         let opened = saving::open(save_dir, seed, &registry, palette, profile)?;
         let registry = Arc::new(registry);
         let hotbar = Hotbar::resolve(&*registry)?;
         let effective = PackConfig {
             enable_factory,
             enable_vault,
-            packs: packs.packs,
+            enable_farm,
+            enable_husbandry,
+            enable_combat,
+            packs: mounted_packs,
         };
         let simulation =
             PlayState::open(&registry, opened.seed, opened.saving.as_ref(), effective)?;

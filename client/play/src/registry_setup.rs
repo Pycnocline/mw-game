@@ -8,7 +8,14 @@ use mw_worldgen::Palette;
 
 /// 按当前编译特性装配物品与配方表。桌面端、工场与界面应共用此入口。
 pub fn default_items() -> Result<(ItemRegistry, RecipeRegistry), DataError> {
-    build_catalog(cfg!(feature = "factory"), cfg!(feature = "vault"), &[])
+    let mut packs = Vec::new();
+    crate::packs::append_builtin_packs(
+        &mut packs,
+        cfg!(feature = "farm"),
+        cfg!(feature = "husbandry"),
+        cfg!(feature = "combat"),
+    );
+    build_catalog(cfg!(feature = "factory"), cfg!(feature = "vault"), &packs)
 }
 
 /// 按运行期开关和额外玩法包装配物品与配方表。

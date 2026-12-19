@@ -43,14 +43,14 @@ pub(crate) const HUSBANDRY_RECIPES_JSON: &str = r#"{
   "recipes": [
     {
       "id": "trough",
-      "station": "bench",
+      "station": "workbench",
       "shape": ["P P", "PPP"],
       "key": {"P": "plank"},
       "output": {"item": "trough", "count": 1}
     },
     {
       "id": "pen_fence",
-      "station": "bench",
+      "station": "workbench",
       "shape": ["PSP", "PSP"],
       "key": {"P": "plank", "S": "stick"},
       "output": {"item": "pen_fence", "count": 3}

@@ -18,6 +18,15 @@ mod husbandry_ops;
 #[cfg(feature = "husbandry")]
 mod husbandry_save;
 
+#[cfg(feature = "combat")]
+pub mod combat;
+#[cfg(feature = "combat")]
+mod combat_data;
+#[cfg(feature = "combat")]
+mod combat_ops;
+#[cfg(feature = "combat")]
+mod combat_save;
+
 #[cfg(feature = "farm")]
 pub use farm::{farm_pack, FarmPack};
 #[cfg(feature = "farm")]
@@ -33,3 +42,41 @@ pub use husbandry_data::{
     ANIMAL_DAIRY_KIND, ANIMAL_FOWL_KIND, EGG_ITEM, FODDER_ITEM, HUSBANDRY_PACK_ID,
     HUSBANDRY_PENS_DOMAIN, MILK_ITEM, PEN_FENCE_BLOCK, TROUGH_BLOCK,
 };
+
+#[cfg(feature = "combat")]
+pub use combat::{combat_pack, CombatPack};
+#[cfg(feature = "combat")]
+pub use combat_data::{
+    BONE_ITEM, COMBAT_PACK_ID, COMBAT_STATE_DOMAIN, IRON_SWORD, MOB_WANDERER_KIND, WOODEN_SWORD,
+};
+
+/// 按开关追加编译期已启用的内置玩法包（跳过已存在的同标识包）。
+#[cfg_attr(
+    not(any(feature = "farm", feature = "husbandry", feature = "combat")),
+    allow(unused_variables, clippy::ptr_arg)
+)]
+pub(crate) fn append_builtin_packs(
+    packs: &mut Vec<Box<dyn crate::pack::GameplayPack>>,
+    enable_farm: bool,
+    enable_husbandry: bool,
+    enable_combat: bool,
+) {
+    #[cfg(feature = "farm")]
+    if enable_farm && !packs.iter().any(|p| p.id() == FARM_PACK_ID) {
+        packs.push(farm_pack());
+    }
+    #[cfg(not(feature = "farm"))]
+    let _ = enable_farm;
+    #[cfg(feature = "husbandry")]
+    if enable_husbandry && !packs.iter().any(|p| p.id() == HUSBANDRY_PACK_ID) {
+        packs.push(husbandry_pack());
+    }
+    #[cfg(not(feature = "husbandry"))]
+    let _ = enable_husbandry;
+    #[cfg(feature = "combat")]
+    if enable_combat && !packs.iter().any(|p| p.id() == COMBAT_PACK_ID) {
+        packs.push(combat_pack());
+    }
+    #[cfg(not(feature = "combat"))]
+    let _ = enable_combat;
+}
