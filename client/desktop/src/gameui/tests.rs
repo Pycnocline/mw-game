@@ -47,24 +47,39 @@ fn e_and_u_open_inventory_and_recipes_without_pausing() {
     frame(&mut ui, vec![key(Key::E)]);
     assert!(!ui.open());
     frame(&mut ui, vec![key(Key::U)]);
-    #[cfg(feature = "factory")]
-    {
-        assert!(ui.open(), "配方查询打开");
-        let actions = ui.take_actions();
-        assert_eq!(
-            actions.iter().filter(|a| **a == UiAction::Opened).count(),
-            2
-        );
-    }
+    assert!(ui.open() && !ui.paused(), "配方查询打开");
+    let actions = ui.take_actions();
+    assert_eq!(
+        actions.iter().filter(|a| **a == UiAction::Opened).count(),
+        2
+    );
+}
+
+#[test]
+fn base_recipe_book_and_device_tab_are_enabled_without_factory() {
+    let mut ui = game_ui();
+    assert!(ui.ui.recipes_enabled());
+    ui.toggle_mode().unwrap();
+    frame(&mut ui, vec![key(Key::E)]);
+    let mw_ui::Screen::Creative(creative) = &ui.ui.screen else {
+        panic!("创造模式按 E 应打开创造物品栏");
+    };
+    assert!(
+        creative.tab_names().contains(&"ui.creative.tab.device"),
+        "tabs: {:?}",
+        creative.tab_names()
+    );
+    assert!(ui.recipes.all().iter().any(|r| r.station == "hand"));
+    assert!(ui.recipes.all().iter().any(|r| r.station == "workbench"));
+    assert!(ui.recipes.all().iter().any(|r| r.station == "furnace"));
     #[cfg(not(feature = "factory"))]
-    {
-        assert!(!ui.open(), "未启用工厂包时不打开配方查询");
-        let actions = ui.take_actions();
-        assert_eq!(
-            actions.iter().filter(|a| **a == UiAction::Opened).count(),
-            1
-        );
-    }
+    assert!(
+        ui.recipes
+            .all()
+            .iter()
+            .all(|r| matches!(r.station.as_str(), "hand" | "workbench" | "furnace")),
+        "纯底座不含工厂专属配方站"
+    );
 }
 
 #[test]

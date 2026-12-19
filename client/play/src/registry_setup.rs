@@ -67,9 +67,12 @@ pub(crate) fn build_with(
     if !registered_factory {
         mw_sandbox::blocks::register_basic_blocks(&mut registry)?;
     }
+    #[cfg_attr(not(feature = "vault"), allow(unused_mut))]
+    let mut registered_vault = false;
     #[cfg(feature = "vault")]
     if enable_vault {
         mw_vault::register_vault_blocks(&mut registry)?;
+        registered_vault = true;
     }
     #[cfg(not(feature = "vault"))]
     let _ = enable_vault;
@@ -84,7 +87,8 @@ pub(crate) fn build_with(
     for pack in packs {
         pack.register_blocks(&mut registry)?;
     }
-    for name in crate::models::apply(&mut registry, models)? {
+    let missing = crate::models::apply(&mut registry, models)?;
+    for name in crate::models::unknown_models(missing, registered_factory, registered_vault) {
         eprintln!("资源包有模型但方块表没有：{name}");
     }
     #[cfg(feature = "vault")]

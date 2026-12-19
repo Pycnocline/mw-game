@@ -57,3 +57,12 @@ jobs:
       - name: clippy
         working-directory: client
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: clippy（纯底座 mw-desktop）
+        working-directory: client
+        run: cargo clippy -p mw-desktop --no-default-features --all-targets --locked -- -D warnings
+      - name: 构建与冒烟（纯底座 mw-desktop）
+        working-directory: client
+        run: |
+          cargo build -p mw-desktop --no-default-features --locked
+          cargo test -p mw-desktop --no-default-features --locked -- gameui::tests
+          ./target/debug/mw-game --smoke

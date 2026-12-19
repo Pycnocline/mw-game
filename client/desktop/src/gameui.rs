@@ -59,12 +59,10 @@ impl GameUi {
     pub fn new(settings: Settings) -> Result<Self, String> {
         let (items, recipes) = mw_play::default_items().map_err(|e| e.to_string())?;
         let mut ui = Ui::new((0., 0.), settings.clone());
+        ui.enable_recipes();
+        ui.register_creative_tab(2, "ui.creative.tab.device", mw_items::Category::Device);
         #[cfg(feature = "factory")]
-        {
-            ui.enable_recipes();
-            ui.register_creative_tab(2, "ui.creative.tab.device", mw_items::Category::Device);
-            ui.allow_all_stations();
-        }
+        ui.allow_all_stations();
         Ok(Self {
             other: survival::creative_kit(&items),
             items,

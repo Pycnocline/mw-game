@@ -3,6 +3,7 @@
 //!   里的 `home` 行仅在尚无个人家时一次性导入，之后不再覆盖，且绝不改动 `WorldMeta::spawn`。
 //! - 关闭 `claims` 特性时，退回读写 `waypoints.txt` 的 `mw-map::Waypoints::home`。
 use mw_map::Waypoints;
+#[cfg(feature = "claims")]
 use mw_ui::i18n::tr_args;
 use std::path::Path;
 
