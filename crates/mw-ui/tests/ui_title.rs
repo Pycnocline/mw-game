@@ -1,4 +1,6 @@
-use mw_ui::{Button, DrawCmd, DrawList, Key, Settings, Title, TitleAction, UiEvent};
+use mw_ui::{
+    Button, DrawCmd, DrawList, Key, Settings, Title, TitleAction, UiEvent, WorldProfileKind,
+};
 
 const SIZE: (f32, f32) = (640.0, 400.0);
 
@@ -39,7 +41,8 @@ fn the_title_offers_every_entry_and_reports_choices() {
     assert_eq!(
         click(&mut t, "创建世界"),
         vec![TitleAction::CreateWorld {
-            seed_text: String::new()
+            seed_text: String::new(),
+            profile: WorldProfileKind::Stable,
         }]
     );
 }
@@ -80,7 +83,8 @@ fn the_create_page_hands_over_the_typed_seed() {
     assert_eq!(
         t.event(&UiEvent::Key(Key::Enter)),
         vec![TitleAction::CreateWorld {
-            seed_text: "春分 42".into()
+            seed_text: "春分 42".into(),
+            profile: WorldProfileKind::Stable,
         }]
     );
 }
@@ -96,7 +100,8 @@ fn escape_leaves_the_create_page_and_clears_the_input() {
     assert_eq!(
         t.event(&UiEvent::Key(Key::Enter)),
         vec![TitleAction::CreateWorld {
-            seed_text: String::new()
+            seed_text: String::new(),
+            profile: WorldProfileKind::Stable,
         }],
         "再次打开时上次输入已清空"
     );
@@ -108,9 +113,36 @@ fn the_seed_field_is_capped_and_ignores_control_characters() {
     t.event(&UiEvent::Key(Key::Enter));
     type_text(&mut t, &"9".repeat(200));
     t.event(&UiEvent::Char('\n'));
-    let TitleAction::CreateWorld { seed_text } = t.event(&UiEvent::Key(Key::Enter)).remove(0)
+    let TitleAction::CreateWorld { seed_text, .. } = t.event(&UiEvent::Key(Key::Enter)).remove(0)
     else {
         panic!("expected CreateWorld");
     };
     assert_eq!(seed_text.chars().count(), 64);
+}
+
+#[test]
+fn create_page_toggles_world_profile_and_resets_to_stable() {
+    let mut t = Title::new(SIZE, Settings::default(), false);
+    t.event(&UiEvent::Key(Key::Enter));
+    assert!(click(&mut t, "稳定（单线程）").is_empty());
+    let mut list = DrawList::default();
+    t.draw(&mut list);
+    assert!(list.texts().any(|x| x == "测试（区域并行）"));
+    assert!(list.texts().any(|x| x.contains("不兼容稳定世界")));
+    assert_eq!(
+        click(&mut t, "创建世界"),
+        vec![TitleAction::CreateWorld {
+            seed_text: String::new(),
+            profile: WorldProfileKind::Test,
+        }]
+    );
+    t.event(&UiEvent::Key(Key::Escape));
+    t.event(&UiEvent::Key(Key::Enter));
+    assert_eq!(
+        click(&mut t, "创建世界"),
+        vec![TitleAction::CreateWorld {
+            seed_text: String::new(),
+            profile: WorldProfileKind::Stable,
+        }]
+    );
 }

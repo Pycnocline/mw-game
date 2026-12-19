@@ -78,11 +78,18 @@ struct Play {
     pad: gamepad::GamepadInput,
     net: Option<mw_net::NetSession>,
     last_loaded_sync: Instant,
+    thread_auto: bool,
 }
 
 impl Play {
-    /// 在已有的窗口上开一局：`world` 为存档目录（没有则不存档），`seed` 只在新世界时起作用。
-    fn open(shell: Shell, world: Option<PathBuf>, seed: i64, high: bool) -> Result<Self, String> {
+    /// 在已有的窗口上开一局：`world` 为存档目录（没有则不存档），`seed` 与 `profile` 只在新世界时起作用。
+    fn open(
+        shell: Shell,
+        world: Option<PathBuf>,
+        seed: i64,
+        profile: mw_play::WorldProfile,
+        high: bool,
+    ) -> Result<Self, String> {
         let Shell {
             window,
             gui,
@@ -90,7 +97,20 @@ impl Play {
         } = shell;
         let (models, problems) = crate::voxel_pack::models();
         problems.iter().for_each(|p| eprintln!("{p}"));
-        let mut game = VoxelGame::open_with(&models, world.clone(), seed, pacing::view_config())?;
+        let settings = crate::storage::load_settings().0;
+        let (budget, thread_mode) = pacing::resolve_budget(&settings, &profile);
+        let view_cfg = pacing::view_config_for(&settings, budget.chunks);
+        let radius_h = view_cfg.radius_h;
+        let available = std::thread::available_parallelism().map_or(1, usize::from);
+        let req_budget = thread_mode.resolve(available);
+        let mut game = VoxelGame::open_profile_with_budget(
+            &models,
+            world.clone(),
+            seed,
+            view_cfg,
+            profile,
+            req_budget,
+        )?;
         game.set_manual_autosave(true);
         let mut overlay = Overlay::new(world.clone());
         overlay.start_audio(crate::voxel_pack::pack_dir());
@@ -99,7 +119,7 @@ impl Play {
         for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), high)? {
             eprintln!("{line}");
         }
-        view::fit_fog(&mut gpu, pacing::view_config().radius_h);
+        view::fit_fog(&mut gpu, radius_h);
         window.request_redraw();
         let mut play = Self {
             window,
@@ -138,6 +158,7 @@ impl Play {
             pad: gamepad::GamepadInput::new(),
             net: None,
             last_loaded_sync: Instant::now(),
+            thread_auto: settings.thread_auto,
         };
         play.apply_settings();
         Ok(play)

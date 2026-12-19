@@ -152,6 +152,7 @@ impl Play {
             pad: gamepad::GamepadInput::new(),
             net: Some(session),
             last_loaded_sync: now - LOADED_SYNC_INTERVAL,
+            thread_auto: true,
         };
         play.apply_settings();
         Ok(play)

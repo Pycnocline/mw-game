@@ -5,6 +5,7 @@
 use crate::{BlockPos, ChunkPos};
 use rayon::prelude::*;
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 /// 区域编号，水平两轴，按 x、z 排序。同一竖直柱内的所有高度属于同一区域。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -198,5 +199,48 @@ impl ThreadMode {
                 reserved: auto.reserved,
             },
         }
+    }
+}
+
+/// 模拟专用共享线程池句柄。对外隐藏 `rayon`，宿主无需直接依赖 `rayon`。
+#[derive(Clone)]
+pub struct SimPool(Arc<rayon::ThreadPool>);
+
+impl SimPool {
+    /// 创建包含 `threads` 个工作线程的模拟线程池（至少 1 个）。
+    pub fn new(threads: usize) -> Result<Self, String> {
+        rayon::ThreadPoolBuilder::new()
+            .num_threads(threads.max(1))
+            .thread_name(|i| format!("mw-sim-{i}"))
+            .build()
+            .map(|p| Self(Arc::new(p)))
+            .map_err(|e| e.to_string())
+    }
+
+    /// 按线程预算中的 `sim` 创建模拟线程池。
+    pub fn for_budget(budget: ThreadBudget) -> Result<Self, String> {
+        Self::new(budget.sim)
+    }
+
+    /// 线程池内的工作线程数。
+    pub fn threads(&self) -> usize {
+        self.0.current_num_threads()
+    }
+
+    /// 以受控并行原语借用此线程池。
+    pub fn par(&self) -> Par<'_> {
+        Par::with_pool(&self.0)
+    }
+
+    pub(crate) fn inner(&self) -> Arc<rayon::ThreadPool> {
+        Arc::clone(&self.0)
+    }
+}
+
+impl std::fmt::Debug for SimPool {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SimPool")
+            .field("threads", &self.threads())
+            .finish()
     }
 }

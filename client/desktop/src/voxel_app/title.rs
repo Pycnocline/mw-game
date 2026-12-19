@@ -77,78 +77,89 @@ impl TitleScene {
         let mut launch = None;
         let mut list = DrawList::default();
         let mut scale = self.scale;
-        let full = ctx.run(raw, |c| {
-            let rect = c.screen_rect();
-            let points = (rect.width(), rect.height());
-            scale = mw_ui::effective_scale(self.title.settings().gui_scale, points);
-            if points != self.points || scale != self.scale {
-                (self.points, self.scale) = (points, scale);
-                self.translator.set_scale(scale);
-                self.title.set_size((points.0 / scale, points.1 / scale));
-            }
-            let (input, time) = c.input(|i| (i.events.clone(), i.time));
-            let typing = self.title.is_text_editing();
-            for ev in self.translator.translate(&input, time, typing) {
-                for action in self.title.event(&ev) {
-                    match action {
-                        TitleAction::CreateWorld { seed_text } => match seed_from_input(&seed_text)
-                        {
-                            Some(seed) => {
-                                launch = Some(Launch::Local {
-                                    dir: storage::new_world_dir(),
-                                    seed,
-                                })
+        let full =
+            ctx.run(raw, |c| {
+                let rect = c.screen_rect();
+                let points = (rect.width(), rect.height());
+                scale = mw_ui::effective_scale(self.title.settings().gui_scale, points);
+                if points != self.points || scale != self.scale {
+                    (self.points, self.scale) = (points, scale);
+                    self.translator.set_scale(scale);
+                    self.title.set_size((points.0 / scale, points.1 / scale));
+                }
+                let (input, time) = c.input(|i| (i.events.clone(), i.time));
+                let typing = self.title.is_text_editing();
+                for ev in self.translator.translate(&input, time, typing) {
+                    for action in self.title.event(&ev) {
+                        match action {
+                            TitleAction::CreateWorld { seed_text, profile } => {
+                                match seed_from_input(&seed_text) {
+                                    Some(seed) => {
+                                        let profile = match profile {
+                                            mw_ui::WorldProfileKind::Stable => {
+                                                mw_play::WorldProfile::stable()
+                                            }
+                                            mw_ui::WorldProfileKind::Test => {
+                                                mw_play::WorldProfile::test()
+                                            }
+                                        };
+                                        launch = Some(Launch::Local {
+                                            dir: storage::new_world_dir(),
+                                            seed,
+                                            profile,
+                                        });
+                                    }
+                                    None => {
+                                        self.notice =
+                                            Some(mw_ui::i18n::tr("desk.title.seed_out_of_range"))
+                                    }
+                                }
                             }
-                            None => {
-                                self.notice = Some(mw_ui::i18n::tr("desk.title.seed_out_of_range"))
-                            }
-                        },
-                        TitleAction::Continue => {
-                            launch =
-                                storage::saved_worlds()
-                                    .into_iter()
-                                    .next()
-                                    .map(|w| Launch::Local {
+                            TitleAction::Continue => {
+                                launch = storage::saved_worlds().into_iter().next().map(|w| {
+                                    Launch::Local {
                                         dir: Some(w.dir),
                                         seed: fresh_seed(),
-                                    })
-                        }
-                        TitleAction::ConnectServer {
-                            addr,
-                            trust,
-                            ticket,
-                            mode,
-                        } => match super::remote::parse_connect(&addr, &trust, &ticket, mode) {
-                            Ok(cfg) => launch = Some(Launch::Remote(cfg)),
-                            Err(err) => self.notice = Some(err),
-                        },
-                        TitleAction::SettingsDone(s) => {
-                            if let Err(e) = storage::save_settings(&s) {
-                                self.notice = Some(e);
+                                        profile: mw_play::WorldProfile::stable(),
+                                    }
+                                })
                             }
+                            TitleAction::ConnectServer {
+                                addr,
+                                trust,
+                                ticket,
+                                mode,
+                            } => match super::remote::parse_connect(&addr, &trust, &ticket, mode) {
+                                Ok(cfg) => launch = Some(Launch::Remote(cfg)),
+                                Err(err) => self.notice = Some(err),
+                            },
+                            TitleAction::SettingsDone(s) => {
+                                if let Err(e) = storage::save_settings(&s) {
+                                    self.notice = Some(e);
+                                }
+                            }
+                            TitleAction::SettingsChanged(_) => {}
+                            TitleAction::Exit => events.exit(),
+                            other => self.manage_world(other),
                         }
-                        TitleAction::SettingsChanged(_) => {}
-                        TitleAction::Exit => events.exit(),
-                        other => self.manage_world(other),
                     }
                 }
-            }
-            self.title.draw(&mut list);
-            let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("mw-title"));
-            paint(
-                &c.layer_painter(layer),
-                &list,
-                scale,
-                egui::Vec2::ZERO,
-                &FlatIcons,
-            );
-            if let Some(n) = &self.notice {
-                egui::Area::new("title-notice".into())
-                    .anchor(egui::Align2::CENTER_BOTTOM, egui::vec2(0., -16.))
-                    .interactable(false)
-                    .show(c, |ui| ui.colored_label(egui::Color32::LIGHT_RED, n));
-            }
-        });
+                self.title.draw(&mut list);
+                let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("mw-title"));
+                paint(
+                    &c.layer_painter(layer),
+                    &list,
+                    scale,
+                    egui::Vec2::ZERO,
+                    &FlatIcons,
+                );
+                if let Some(n) = &self.notice {
+                    egui::Area::new("title-notice".into())
+                        .anchor(egui::Align2::CENTER_BOTTOM, egui::vec2(0., -16.))
+                        .interactable(false)
+                        .show(c, |ui| ui.colored_label(egui::Color32::LIGHT_RED, n));
+                }
+            });
         if launch.is_some() {
             return Ok(launch);
         }

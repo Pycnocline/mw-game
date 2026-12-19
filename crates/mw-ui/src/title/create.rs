@@ -5,7 +5,7 @@
 use crate::draw::{Align, DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
 use crate::theme::*;
-use crate::title::TitleAction;
+use crate::title::{TitleAction, WorldProfileKind};
 use crate::widgets::{button, panel};
 
 /// 种子输入框最多容纳的字符数。
@@ -13,6 +13,7 @@ const MAX_SEED_CHARS: usize = 64;
 
 pub(super) struct CreatePage {
     buf: String,
+    profile: WorldProfileKind,
     size: (f32, f32),
     pointer: (f32, f32),
 }
@@ -21,6 +22,7 @@ impl CreatePage {
     pub(super) fn new(size: (f32, f32)) -> Self {
         Self {
             buf: String::new(),
+            profile: WorldProfileKind::Stable,
             size,
             pointer: (0.0, 0.0),
         }
@@ -30,14 +32,15 @@ impl CreatePage {
         self.size = size;
     }
 
-    /// 打开页面时清空上次输入。
+    /// 打开页面时清空上次输入并重置为稳定世界。
     pub(super) fn reset(&mut self) {
         self.buf.clear();
+        self.profile = WorldProfileKind::Stable;
     }
 
     fn panel_rect(&self) -> Rect {
         let w = (self.size.0 - 40.0).clamp(360.0, 520.0);
-        let h = 190.0;
+        let h = 256.0;
         Rect::new(
             ((self.size.0 - w) / 2.0).floor().max(0.0),
             ((self.size.1 - h) / 2.0).floor().max(0.0),
@@ -51,6 +54,11 @@ impl CreatePage {
         Rect::new(p.x + PAD, p.y + 72.0, p.w - 2.0 * PAD, 28.0)
     }
 
+    fn profile_button(&self) -> Rect {
+        let p = self.panel_rect();
+        Rect::new(p.x + PAD, p.y + 134.0, 200.0, 28.0)
+    }
+
     fn buttons(&self) -> (Rect, Rect) {
         let p = self.panel_rect();
         let y = p.bottom() - PAD - 28.0;
@@ -62,6 +70,7 @@ impl CreatePage {
     fn create(&self) -> Vec<TitleAction> {
         vec![TitleAction::CreateWorld {
             seed_text: self.buf.trim().to_owned(),
+            profile: self.profile,
         }]
     }
 
@@ -82,7 +91,12 @@ impl CreatePage {
                 ..
             } => {
                 let (create, back) = self.buttons();
+                let profile_btn = self.profile_button();
                 let (x, y) = self.pointer;
+                if profile_btn.contains(x, y) {
+                    self.profile = self.profile.next();
+                    return (vec![], false);
+                }
                 if create.contains(x, y) {
                     return (self.create(), false);
                 }
@@ -123,8 +137,34 @@ impl CreatePage {
             shown.1,
             Align::Left,
         );
-        let (create, back) = self.buttons();
+        out.text(
+            p.x + PAD,
+            p.y + 114.0,
+            crate::i18n::tr("ui.title.profile_label"),
+            TEXT_SIZE,
+            TEXT_DIM,
+            Align::Left,
+        );
         let hover = |r: Rect| r.contains(self.pointer.0, self.pointer.1);
+        let profile_btn = self.profile_button();
+        button(
+            out,
+            profile_btn,
+            &crate::i18n::tr(self.profile.label_key()),
+            hover(profile_btn),
+            true,
+        );
+        if self.profile == WorldProfileKind::Test {
+            out.text(
+                p.x + PAD,
+                p.y + 172.0,
+                crate::i18n::tr("ui.title.profile_test_warn"),
+                TEXT_SIZE,
+                WARN,
+                Align::Left,
+            );
+        }
+        let (create, back) = self.buttons();
         button(
             out,
             create,

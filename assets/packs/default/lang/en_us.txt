@@ -191,10 +191,14 @@ settings.field.show_fps = Show FPS
 settings.field.look_panel = Target Info Panel
 settings.field.advanced_tips = Advanced Tooltips
 settings.field.dev_probe = Dev Probe (Restart)
+settings.field.thread_auto = Thread Budget (Restart)
+settings.field.sim_threads = Sim Threads
+settings.field.chunk_threads = Chunk Threads
 settings.field.language = Language
 
 settings.val.chunks = {count} chunks
 settings.val.auto = Auto
+settings.val.manual = Manual
 settings.val.unlimited = Unlimited
 settings.val.on = On
 settings.val.off = Off
@@ -341,6 +345,10 @@ ui.title.create_title = New World
 ui.title.seed_label = World seed (number or text, blank for random)
 ui.title.seed_hint = Leave blank for a random seed
 ui.title.create = Create World
+ui.title.profile_label = World Profile
+ui.title.profile_stable = Stable (Single-Thread)
+ui.title.profile_test = Test (Region Parallel)
+ui.title.profile_test_warn = Test worlds may not be compatible with stable worlds
 
 # === 桌面端（client/desktop）===
 # --- exec.rs / exec/waypoints.rs / exec_diet.rs / exec_env.rs ---
@@ -493,6 +501,7 @@ desk.flow.biome_line = Biome {biome}
 desk.flow.env_line = Environment {weather}  {phase}
 desk.flow.target_line = Target block {name}  {x} {y} {z}
 desk.flow.debug_keys = F3+G chunk borders {chunks}  F3+B hitboxes {hitbox}  F3+F6 compact
+desk.flow.threads_line = Threads sim {sim} / chunks {chunks} / reserved {reserved}  ({mode}, {profile})
 desk.flow.on = on
 desk.flow.off = off
 # --- voxel_app/lookat.rs ---

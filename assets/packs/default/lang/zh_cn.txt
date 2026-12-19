@@ -191,10 +191,14 @@ settings.field.show_fps = 显示帧率
 settings.field.look_panel = 准星信息面板
 settings.field.advanced_tips = 物品高级提示
 settings.field.dev_probe = 开发者探针（重启生效）
+settings.field.thread_auto = 线程预算（重启生效）
+settings.field.sim_threads = 模拟线程数
+settings.field.chunk_threads = 区块线程数
 settings.field.language = 语言
 
 settings.val.chunks = {count} 区块
 settings.val.auto = 自动
+settings.val.manual = 手动
 settings.val.unlimited = 不限
 settings.val.on = 开
 settings.val.off = 关
@@ -341,6 +345,10 @@ ui.title.create_title = 新建世界
 ui.title.seed_label = 世界种子（数字或文字，留空则随机）
 ui.title.seed_hint = 留空随机生成
 ui.title.create = 创建世界
+ui.title.profile_label = 世界类型
+ui.title.profile_stable = 稳定（单线程）
+ui.title.profile_test = 测试（区域并行）
+ui.title.profile_test_warn = 测试世界可能不兼容稳定世界，请勿用于长期存档
 
 # === 桌面端（client/desktop）===
 # --- exec.rs / exec/waypoints.rs / exec_diet.rs / exec_env.rs ---
@@ -493,6 +501,7 @@ desk.flow.biome_line = 群系 {biome}
 desk.flow.env_line = 环境 {weather}  {phase}
 desk.flow.target_line = 准星方块 {name}  {x} {y} {z}
 desk.flow.debug_keys = F3+G 区块边界 {chunks}  F3+B 碰撞盒 {hitbox}  F3+F6 精简
+desk.flow.threads_line = 线程 模拟 {sim} / 区块 {chunks} / 预留 {reserved}  ({mode}, {profile})
 desk.flow.on = 开
 desk.flow.off = 关
 # --- voxel_app/lookat.rs ---

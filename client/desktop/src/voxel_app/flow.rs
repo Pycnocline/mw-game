@@ -242,6 +242,8 @@ impl Play {
         if !self.overlay.debug {
             return;
         }
+        hud.extra
+            .push(super::status::threads_line(&self.game, self.thread_auto));
         let view = match self.overlay.view {
             mw_player::ViewMode::First => "desk.flow.view_first",
             mw_player::ViewMode::Back => "desk.flow.view_back",

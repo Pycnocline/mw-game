@@ -113,6 +113,11 @@ impl ModuleSet {
         self.pool = Some(pool);
         self
     }
+    /// 复用宿主的模拟线程池（不向外部暴露 `rayon` 类型）。
+    pub fn sim_pool(&mut self, pool: crate::SimPool) -> &mut Self {
+        self.pool = Some(pool.inner());
+        self
+    }
     /// 绑定已校验的玩法包装配计划：自动放行其命名空间，并在存档/读档时跟踪包版本。
     pub fn with_pack_plan(&mut self, plan: PackPlan) -> &mut Self {
         self.pack_plan = Some(plan);

@@ -40,6 +40,7 @@ impl Settings {
                 | Field::LookPanel
                 | Field::AdvancedTips
                 | Field::DevProbe
+                | Field::ThreadAuto
                 | Field::MuteUnfocused
                 | Field::Language
                 | Field::SneakMode
@@ -59,6 +60,7 @@ impl Settings {
             Field::LookPanel => self.look_panel = !self.look_panel,
             Field::AdvancedTips => self.advanced_tips = !self.advanced_tips,
             Field::DevProbe => self.dev_probe = !self.dev_probe,
+            Field::ThreadAuto => self.thread_auto = !self.thread_auto,
             Field::MuteUnfocused => self.audio.mute_unfocused = !self.audio.mute_unfocused,
             Field::Language => {
                 self.locale = if self.locale == crate::i18n::DEFAULT_LOCALE {
@@ -106,6 +108,9 @@ impl Settings {
             Field::LookPanel => self.look_panel as u8 as f32,
             Field::AdvancedTips => self.advanced_tips as u8 as f32,
             Field::DevProbe => self.dev_probe as u8 as f32,
+            Field::ThreadAuto => self.thread_auto as u8 as f32,
+            Field::SimThreads => (self.sim_threads.clamp(1, 64) as f32 - 1.0) / 63.0,
+            Field::ChunkThreads => (self.chunk_threads.clamp(1, 64) as f32 - 1.0) / 63.0,
             Field::Language => (self.locale == "en_us") as u8 as f32,
             Field::SneakMode => (self.accessibility.sneak_mode == HoldMode::Toggle) as u8 as f32,
             Field::SprintMode => (self.accessibility.sprint_mode == HoldMode::Toggle) as u8 as f32,
@@ -151,11 +156,14 @@ impl Settings {
             Field::TriggerThreshold => {
                 self.accessibility.trigger_threshold = ((0.1 + t * 0.85) * 100.0).round() / 100.0;
             }
+            Field::SimThreads => self.sim_threads = (1.0 + t * 63.0).round() as u32,
+            Field::ChunkThreads => self.chunk_threads = (1.0 + t * 63.0).round() as u32,
             Field::Vsync
             | Field::ShowFps
             | Field::LookPanel
             | Field::AdvancedTips
             | Field::DevProbe
+            | Field::ThreadAuto
             | Field::MuteUnfocused
             | Field::Language
             | Field::SneakMode
@@ -209,6 +217,13 @@ impl Settings {
             Field::LookPanel => on_off(self.look_panel),
             Field::AdvancedTips => on_off(self.advanced_tips),
             Field::DevProbe => on_off(self.dev_probe),
+            Field::ThreadAuto => crate::i18n::tr(if self.thread_auto {
+                "settings.val.auto"
+            } else {
+                "settings.val.manual"
+            }),
+            Field::SimThreads => format!("{}", self.sim_threads),
+            Field::ChunkThreads => format!("{}", self.chunk_threads),
             Field::Language => match self.locale.as_str() {
                 "zh_cn" => crate::i18n::tr("settings.lang.zh_cn"),
                 "en_us" => crate::i18n::tr("settings.lang.en_us"),

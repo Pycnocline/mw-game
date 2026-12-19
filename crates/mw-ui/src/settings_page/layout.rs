@@ -57,7 +57,15 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             Cell::Field(Field::Language),
         ],
     ),
-    ("settings.tab.dev", &[Cell::Field(Field::DevProbe)]),
+    (
+        "settings.tab.dev",
+        &[
+            Cell::Field(Field::DevProbe),
+            Cell::Field(Field::ThreadAuto),
+            Cell::Field(Field::SimThreads),
+            Cell::Field(Field::ChunkThreads),
+        ],
+    ),
 ];
 
 /// 一页里的一个控件。

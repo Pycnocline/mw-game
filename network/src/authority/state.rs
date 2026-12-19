@@ -3,6 +3,7 @@
 use super::command::{AuthorityCommand, CommandReceipt};
 use super::exec::execute_command;
 use super::grants::AuthorityGrants;
+use super::pool::prepare_world;
 use super::publish::{build_items, build_publications, group_drops};
 use super::roster::{RosterSnapshot, MAX_ROSTER_PLAYERS};
 use super::service::AuthorityConfig;
@@ -11,7 +12,7 @@ use crate::save_read::{block_registry, load_consistent_save};
 use crate::sync::{Publication, Scene};
 use anyhow::{anyhow, Context, Result};
 use mw_mod_drops::{DropsModule, DropsSnapshot, DROPS_ID};
-use mw_runtime::{ModuleSet, World, WorldConfig};
+use mw_runtime::{ModuleSet, ThreadBudget, World, WorldConfig};
 use mw_save::{ChunkStore, DirStore, StateStore};
 use mw_session::{Config as SessionConfig, OpId, PlayerId, Server as SessionServer};
 use mw_world::{BlockId, BlockRegistry, ChunkPos, NameTable};
@@ -64,7 +65,7 @@ pub(super) fn build_state(
     cfg: AuthorityConfig,
     positions: BTreeSet<ChunkPos>,
     publications: Arc<RwLock<BTreeMap<ChunkPos, Publication>>>,
-) -> Result<AuthorityState> {
+) -> Result<(AuthorityState, ThreadBudget)> {
     let mut save = load_consistent_save(&cfg.save_dir, &positions, &cfg.publish)?;
     let block_names = (0..save.blocks.len())
         .map(|i| {
@@ -88,9 +89,11 @@ pub(super) fn build_state(
     if drops_enabled {
         set.add(DropsModule);
     }
+    let (budget, world_threads) = prepare_world(&mut set, &save.meta, cfg.thread_mode)?;
     let mut world = set
         .build(WorldConfig {
             tick_ms: cfg.tick_ms,
+            threads: world_threads,
             ..Default::default()
         })
         .map_err(|e| anyhow!("authority world build {e:?}"))?;
@@ -133,23 +136,26 @@ pub(super) fn build_state(
         .map_err(|_| anyhow!("publications unavailable"))? = pubs;
     let last_terrain_rev = world.revision(TERRAIN_ID).unwrap_or(0);
     let last_drops_rev = world.revision(DROPS_ID).unwrap_or(0);
-    Ok(AuthorityState {
-        world,
-        sessions,
-        blocks,
-        items,
-        block_names,
-        grants: cfg.grants,
-        dirty_chunks: BTreeSet::new(),
-        active_players: BTreeMap::new(),
-        last_terrain_rev,
-        last_drops_rev,
-        next_scene_rev: cfg.initial_revision.saturating_add(1),
-        drops_enabled,
-        explicit_items,
-        started: Instant::now(),
-        publications,
-    })
+    Ok((
+        AuthorityState {
+            world,
+            sessions,
+            blocks,
+            items,
+            block_names,
+            grants: cfg.grants,
+            dirty_chunks: BTreeSet::new(),
+            active_players: BTreeMap::new(),
+            last_terrain_rev,
+            last_drops_rev,
+            next_scene_rev: cfg.initial_revision.saturating_add(1),
+            drops_enabled,
+            explicit_items,
+            started: Instant::now(),
+            publications,
+        },
+        budget,
+    ))
 }
 
 pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {

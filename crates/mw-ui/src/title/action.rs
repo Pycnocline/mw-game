@@ -33,6 +33,34 @@ impl ConnectMode {
     }
 }
 
+/// 新建世界时可选的世界配置类型。与运行时的 `WorldProfile` 解耦。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum WorldProfileKind {
+    /// 稳定世界：单线程、已验证规则。
+    #[default]
+    Stable,
+    /// 测试世界：可启用区域并行与实验规则，不保证兼容稳定世界。
+    Test,
+}
+
+impl WorldProfileKind {
+    /// 在稳定与测试之间切换。
+    pub fn next(self) -> Self {
+        match self {
+            Self::Stable => Self::Test,
+            Self::Test => Self::Stable,
+        }
+    }
+
+    /// 对应的本地化文案键。
+    pub fn label_key(self) -> &'static str {
+        match self {
+            Self::Stable => "ui.title.profile_stable",
+            Self::Test => "ui.title.profile_test",
+        }
+    }
+}
+
 /// 标题菜单交给游戏处理的结果。
 #[derive(Clone, Debug, PartialEq)]
 pub enum TitleAction {
@@ -41,6 +69,8 @@ pub enum TitleAction {
     CreateWorld {
         /// 玩家输入的种子文字，已去掉首尾空白。
         seed_text: String,
+        /// 新建世界选定的配置类型。
+        profile: WorldProfileKind,
     },
     /// 载入最近一次游玩的世界。
     Continue,

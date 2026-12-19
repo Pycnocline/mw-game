@@ -180,6 +180,27 @@ fn dev_probe_toggle_persists() {
 }
 
 #[test]
+fn thread_budget_settings_default_clamp_and_round_trip() {
+    use mw_ui::settings::{Field, Settings};
+    let legacy = Settings::from_json("{}").unwrap();
+    assert!(legacy.thread_auto);
+    assert_eq!((legacy.sim_threads, legacy.chunk_threads), (1, 1));
+    let mut s = legacy;
+    assert!(Settings::is_toggle(Field::ThreadAuto));
+    assert_eq!(s.value_text(Field::ThreadAuto), "自动");
+    s.toggle(Field::ThreadAuto);
+    assert_eq!(s.value_text(Field::ThreadAuto), "手动");
+    s.set_fraction(Field::SimThreads, 0.5);
+    s.set_fraction(Field::ChunkThreads, 1.0);
+    let back = Settings::from_json(&s.to_json()).unwrap();
+    assert!(!back.thread_auto);
+    assert_eq!(back.sim_threads, 33);
+    assert_eq!(back.chunk_threads, 64);
+    let clamped = Settings::from_json(r#"{"sim_threads": 0, "chunk_threads": 999}"#).unwrap();
+    assert_eq!((clamped.sim_threads, clamped.chunk_threads), (1, 64));
+}
+
+#[test]
 fn recipe_tree_tab_shows_what_is_still_missing() {
     let w = world();
     let d = Data {

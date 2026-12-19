@@ -232,3 +232,31 @@ fn world_profile_round_trips_and_rejects_unknown_fields() {
     assert!(WorldProfile::builtin("base:nope").is_none());
     assert!(SimMode::Test.sharded() && !SimMode::Stable.sharded());
 }
+
+#[test]
+fn sim_pool_wraps_budget_and_attaches_to_module_set() {
+    use mw_runtime::SimPool;
+    let budget = ThreadMode::Manual { sim: 2, chunks: 3 }.resolve(8);
+    let pool = SimPool::for_budget(budget).unwrap();
+    assert_eq!(pool.threads(), 2);
+    let mut vals = [1i32, 2, 3, 4];
+    pool.par().each(&mut vals, |v| *v *= 2);
+    assert_eq!(vals, [2, 4, 6, 8]);
+    let mut set = ModuleSet::new();
+    set.sim_pool(pool.clone());
+    let world = set
+        .build(WorldConfig {
+            threads: pool.threads(),
+            ..Default::default()
+        })
+        .unwrap();
+    drop(world);
+    let mut bad = ModuleSet::new();
+    bad.sim_pool(pool);
+    assert!(bad
+        .build(WorldConfig {
+            threads: 1,
+            ..Default::default()
+        })
+        .is_err());
+}

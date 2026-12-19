@@ -10,7 +10,7 @@ mod create;
 mod manage;
 mod manage_draw;
 
-pub use action::{ConnectMode, TitleAction};
+pub use action::{ConnectMode, TitleAction, WorldProfileKind};
 pub use manage::{WorldEntry, WorldHealthBadge};
 
 use crate::draw::{Align, DrawList, Rect};

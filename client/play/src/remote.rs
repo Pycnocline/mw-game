@@ -63,6 +63,8 @@ impl VoxelGame {
         let player = Player::new(spawn, PlayerConfig::default());
         let slots = Arc::new(crate::models::slots(&registry, models)?);
         let mapper = slots.clone();
+        let profile = mw_runtime::profile::WorldProfile::default();
+        let budget = crate::game_budget::effective_budget(&profile, None, cfg.threads);
         let streamer = ChunkStreamer::new(source, registry.clone(), Arc::new(GreedyMesher), cfg)
             .with_slots(Arc::new(move |id| mapper.slot(id)));
         Ok(Self {
@@ -80,7 +82,8 @@ impl VoxelGame {
             terrain_end,
             saving: None,
             manual_autosave: false,
-            profile: mw_runtime::profile::WorldProfile::default(),
+            profile,
+            budget,
             generator: mw_worldgen::versioning::GeneratorPin::default(),
             admin: Admin::new(0, spawn),
             life: Life::new(),

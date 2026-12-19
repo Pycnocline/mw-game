@@ -7,6 +7,7 @@ use super::state::{build_state, handle_request, SimRequest};
 use crate::save_read::PublishOptions;
 use crate::sync::{Publication, SyncService};
 use anyhow::{anyhow, ensure, Context, Result};
+use mw_runtime::{ThreadBudget, ThreadMode};
 use mw_session::OpId;
 use mw_world::ChunkPos;
 use std::collections::BTreeMap;
@@ -29,6 +30,8 @@ pub struct AuthorityConfig {
     pub tick_ms: u32,
     /// 一致快照读盘选项（含停用模块列表）。
     pub publish: PublishOptions,
+    /// 可选线程预算模式；为 `None` 时保持单线程（适合确定性测试）。
+    pub thread_mode: Option<ThreadMode>,
 }
 
 impl AuthorityConfig {
@@ -40,6 +43,7 @@ impl AuthorityConfig {
             initial_revision: 1,
             tick_ms: 50,
             publish: PublishOptions::default(),
+            thread_mode: None,
         }
     }
 }
@@ -49,6 +53,7 @@ pub struct AuthorityService {
     tx: tokio_mpsc::UnboundedSender<SimRequest>,
     grants: AuthorityGrants,
     publications: Arc<RwLock<BTreeMap<ChunkPos, Publication>>>,
+    budget: ThreadBudget,
 }
 
 impl AuthorityService {
@@ -61,13 +66,13 @@ impl AuthorityService {
         let publications = Arc::new(RwLock::new(BTreeMap::new()));
         let pubs_for_thread = Arc::clone(&publications);
         let (tx, mut rx) = tokio_mpsc::unbounded_channel::<SimRequest>();
-        let (ready_tx, ready_rx) = mpsc::channel::<Result<()>>();
+        let (ready_tx, ready_rx) = mpsc::channel::<Result<ThreadBudget>>();
         std::thread::Builder::new()
             .name("mw-authority".into())
             .spawn(move || {
                 let mut st = match build_state(cfg, positions, pubs_for_thread) {
-                    Ok(st) => {
-                        let _ = ready_tx.send(Ok(()));
+                    Ok((st, budget)) => {
+                        let _ = ready_tx.send(Ok(budget));
                         st
                     }
                     Err(err) => {
@@ -79,12 +84,18 @@ impl AuthorityService {
                     handle_request(&mut st, req);
                 }
             })?;
-        ready_rx.recv().context("authority thread stopped")??;
+        let budget = ready_rx.recv().context("authority thread stopped")??;
         Ok(Arc::new(Self {
             tx,
             grants,
             publications,
+            budget,
         }))
+    }
+
+    /// 本次权威服务实际生效的线程预算。
+    pub fn thread_budget(&self) -> ThreadBudget {
+        self.budget
     }
 
     /// 推进一次权威 `World` 固定步，并在快照修订变化时刷新增量发布缓存。

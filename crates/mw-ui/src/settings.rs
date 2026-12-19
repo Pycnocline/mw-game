@@ -12,6 +12,14 @@ fn default_locale() -> String {
     crate::i18n::DEFAULT_LOCALE.to_owned()
 }
 
+fn default_true() -> bool {
+    true
+}
+
+fn default_one() -> u32 {
+    1
+}
+
 /// 玩家设置。缺失的字段取默认值，越界的值会被收回范围，旧文件仍可读取。
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -43,6 +51,15 @@ pub struct Settings {
     pub advanced_tips: bool,
     /// 开发者探针：开放本机只读诊断接口，下次启动生效。
     pub dev_probe: bool,
+    /// 线程预算是否自动分配（下次进世界生效）。
+    #[serde(default = "default_true")]
+    pub thread_auto: bool,
+    /// 手动模拟线程数（仅测试世界生效，1..=64）。
+    #[serde(default = "default_one")]
+    pub sim_threads: u32,
+    /// 手动区块生成/光照/网格线程数（1..=64）。
+    #[serde(default = "default_one")]
+    pub chunk_threads: u32,
     /// 按键绑定。
     pub keys: crate::keybinds::KeyBinds,
     /// 手柄按键绑定。
@@ -71,6 +88,9 @@ impl Default for Settings {
             look_panel: true,
             advanced_tips: false,
             dev_probe: false,
+            thread_auto: true,
+            sim_threads: 1,
+            chunk_threads: 1,
             keys: Default::default(),
             pad_binds: Default::default(),
             accessibility: Default::default(),
@@ -94,6 +114,8 @@ impl Settings {
             self.gui_scale = 0.0;
         }
         self.master_volume = self.master_volume.clamp(0.0, 1.0);
+        self.sim_threads = self.sim_threads.clamp(1, 64);
+        self.chunk_threads = self.chunk_threads.clamp(1, 64);
         self.accessibility = self.accessibility.clamped();
         self.audio = self.audio.clamped();
         if !FPS_CAPS.contains(&self.fps_cap) {

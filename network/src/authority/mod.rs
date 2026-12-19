@@ -5,6 +5,7 @@ mod client;
 mod command;
 mod exec;
 mod grants;
+mod pool;
 mod publish;
 mod roster;
 mod service;

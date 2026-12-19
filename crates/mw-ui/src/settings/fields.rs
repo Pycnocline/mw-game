@@ -41,6 +41,12 @@ pub enum Field {
     AdvancedTips,
     /// 开发者探针（重启生效）。
     DevProbe,
+    /// 线程预算自动分配。
+    ThreadAuto,
+    /// 手动模拟线程数。
+    SimThreads,
+    /// 手动区块线程数。
+    ChunkThreads,
     /// 界面语言。
     Language,
     /// 潜行 / 飞行下降的按住或切换模式。
@@ -65,7 +71,7 @@ pub enum Field {
 pub const FPS_CAPS: [u32; 9] = [30, 60, 90, 120, 144, 165, 240, 360, 0];
 
 /// 设置字段与界面标签键（语言包里的 `settings.field.*`）。
-pub const FIELDS: [(Field, &str); 28] = [
+pub const FIELDS: [(Field, &str); 31] = [
     (Field::RenderDistance, "settings.field.render_distance"),
     (Field::DetailDistance, "settings.field.detail_distance"),
     (Field::Fov, "settings.field.fov"),
@@ -85,6 +91,9 @@ pub const FIELDS: [(Field, &str); 28] = [
     (Field::LookPanel, "settings.field.look_panel"),
     (Field::AdvancedTips, "settings.field.advanced_tips"),
     (Field::DevProbe, "settings.field.dev_probe"),
+    (Field::ThreadAuto, "settings.field.thread_auto"),
+    (Field::SimThreads, "settings.field.sim_threads"),
+    (Field::ChunkThreads, "settings.field.chunk_threads"),
     (Field::Language, "settings.field.language"),
     (Field::SneakMode, "settings.field.sneak_mode"),
     (Field::SprintMode, "settings.field.sprint_mode"),

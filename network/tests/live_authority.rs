@@ -223,7 +223,10 @@ fn cli_live_server_and_place_command_roundtrip() -> Result<()> {
     let mut ready = String::new();
     BufReader::new(running.0.stdout.take().unwrap()).read_line(&mut ready)?;
     let parts: Vec<_> = ready.split_ascii_whitespace().collect();
-    ensure!(parts.len() == 5 && parts[0] == "READY", "{ready}");
+    ensure!(
+        parts.len() == 7 && parts[0] == "READY" && parts[5] == "THREADS",
+        "{ready}"
+    );
     let (addr, pin) = (parts[1], parts[4]);
 
     let first = Command::new(BIN)

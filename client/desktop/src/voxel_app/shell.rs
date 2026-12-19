@@ -52,7 +52,11 @@ impl Shell {
 
 /// 要开的世界：本地存档目录与种子，或远程权威服务端配置。
 pub enum Launch {
-    Local { dir: Option<PathBuf>, seed: i64 },
+    Local {
+        dir: Option<PathBuf>,
+        seed: i64,
+        profile: mw_play::WorldProfile,
+    },
     Remote(mw_net::RemoteConfig),
 }
 
@@ -105,7 +109,9 @@ impl App {
 
     fn start(&mut self, events: &ActiveEventLoop, shell: Shell, launch: Launch) {
         let opened = match launch {
-            Launch::Local { dir, seed } => Play::open(shell, dir, seed, self.high),
+            Launch::Local { dir, seed, profile } => {
+                Play::open(shell, dir, seed, profile, self.high)
+            }
             Launch::Remote(cfg) => Play::open_remote(shell, cfg, self.high),
         };
         match opened {

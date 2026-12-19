@@ -61,3 +61,60 @@ fn old_saves_without_a_profile_record_read_as_stable() {
     assert_eq!(g.profile, WorldProfile::stable());
     let _ = std::fs::remove_dir_all(&d);
 }
+
+#[test]
+fn thread_budget_clamps_sim_to_one_on_stable_and_keeps_it_on_test() {
+    use mw_play::ThreadBudget;
+    let req = ThreadBudget {
+        sim: 4,
+        chunks: 3,
+        reserved: 2,
+    };
+    let stable_dir = dir("budget-stable");
+    let g_stable = VoxelGame::open_profile_with_budget(
+        &Models::default(),
+        Some(stable_dir.clone()),
+        11,
+        cfg(),
+        WorldProfile::stable(),
+        req,
+    )
+    .unwrap();
+    assert_eq!(
+        g_stable.thread_budget(),
+        ThreadBudget {
+            sim: 1,
+            chunks: 3,
+            reserved: 2,
+        }
+    );
+    drop(g_stable);
+    let _ = std::fs::remove_dir_all(&stable_dir);
+
+    let test_dir = dir("budget-test");
+    {
+        let g_test = VoxelGame::open_profile_with_budget(
+            &Models::default(),
+            Some(test_dir.clone()),
+            12,
+            cfg(),
+            WorldProfile::test(),
+            req,
+        )
+        .unwrap();
+        assert_eq!(g_test.thread_budget(), req);
+    }
+    // 重开时即使请求稳定，存档仍是测试世界，模拟线程数得以保留。
+    let g_reopen = VoxelGame::open_profile_with_budget(
+        &Models::default(),
+        Some(test_dir.clone()),
+        12,
+        cfg(),
+        WorldProfile::stable(),
+        req,
+    )
+    .unwrap();
+    assert_eq!(g_reopen.profile, WorldProfile::test());
+    assert_eq!(g_reopen.thread_budget(), req);
+    let _ = std::fs::remove_dir_all(&test_dir);
+}
