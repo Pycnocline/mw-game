@@ -36,7 +36,12 @@ impl VoxelGame {
         };
         let simulation = PlayState::open(&registry, 0, None, effective)?;
         let env = crate::environment::EnvState::open(None);
-        let actors = crate::actors::ActorsState::open(0, None)?;
+        let actors = crate::actors::ActorsState::open(
+            0,
+            None,
+            &simulation.state().packs,
+            simulation.now_ms(),
+        )?;
         let bindings = Bindings::new(&*registry, &simulation.state().base.items);
         let player = Player::new(spawn, PlayerConfig::default());
         let slots = Arc::new(crate::models::slots(&registry, models)?);
@@ -65,6 +70,7 @@ impl VoxelGame {
             env,
             times: Default::default(),
             actors,
+            attack_cooldown_ms: 0,
             block_tiles: Default::default(),
         })
     }

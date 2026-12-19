@@ -1,20 +1,21 @@
 //! 底座被动生物生命周期：独立于工厂与战斗玩法包的台账、插值与射线检测。
 
+use crate::actors_reg::build_registry;
 use crate::actors_save::{load_from_store, save_to_store};
-use crate::game::VoxelGame;
+use crate::pack::GameplayPack;
 use crate::saving::Saving;
 use mw_runtime::{
     ActorBook, ActorDelta, ActorPose, ActorRecord, ActorSpec, ChunkPos, Handle, NameTable,
-    Registry, RegistryBuilder, Residency, StateStore, ACTOR_KIND,
+    Registry, Residency, StateStore, ACTOR_KIND,
 };
-use mw_scene::voxel::actors::{
-    interpolate_actors, raycast_actors, ActorHit, ActorMotion, ActorRenderInstance,
-};
+use mw_scene::voxel::actors::{interpolate_actors, ActorMotion, ActorRenderInstance};
 use mw_world::WorldEvent;
 use std::collections::BTreeMap;
 
 /// 底座内置的最简被动游走生物种类名称。
 pub const WANDERER_KIND: &str = "base:wanderer";
+/// 底座内置最简被动生物的默认渲染方块。
+pub const WANDERER_TILE_BLOCK: &str = "base:clay";
 /// 底座内置最简被动生物的占位与移动规格。
 pub const WANDERER_SPEC: ActorSpec = ActorSpec {
     half_width_mm: 350,
@@ -31,21 +32,6 @@ fn runtime_chunk(c: mw_world::ChunkPos) -> ChunkPos {
     }
 }
 
-fn base_registry() -> Result<(Registry, Handle), String> {
-    let mut builder = RegistryBuilder::default();
-    builder.kind(ACTOR_KIND);
-    builder
-        .ids(ACTOR_KIND, [WANDERER_KIND.to_owned()])
-        .map_err(|e| format!("登记底座生物种类失败：{e:?}"))?;
-    let registry = builder
-        .freeze()
-        .map_err(|e| format!("冻结底座生物注册表失败：{e:?}"))?;
-    let wanderer = registry
-        .handle(ACTOR_KIND, WANDERER_KIND)
-        .ok_or_else(|| "缺少底座生物种类".to_owned())?;
-    Ok((registry, wanderer))
-}
-
 fn snapshot_active_poses(book: &ActorBook, out: &mut BTreeMap<u64, ActorPose>) {
     out.clear();
     for rec in book.active() {
@@ -58,17 +44,29 @@ pub(crate) struct ActorsState {
     wanderer: Handle,
     book: ActorBook,
     specs: BTreeMap<Handle, ActorSpec>,
+    tile_blocks: BTreeMap<String, String>,
     prev_poses: BTreeMap<u64, ActorPose>,
     pending_deltas: Vec<ActorDelta>,
+    last_deltas: Vec<ActorDelta>,
     sim_ms: u64,
     rem_us: u64,
     seed: u64,
 }
 
 impl ActorsState {
-    pub(crate) fn open(seed: i64, saving: Option<&Saving>) -> Result<Self, String> {
-        let (registry, wanderer) = base_registry()?;
-        let specs = BTreeMap::from([(wanderer, WANDERER_SPEC)]);
+    pub(crate) fn open(
+        seed: i64,
+        saving: Option<&Saving>,
+        packs: &[Box<dyn GameplayPack>],
+        sim_now_ms: u64,
+    ) -> Result<Self, String> {
+        let built = build_registry(packs)?;
+        let (registry, wanderer, specs, tile_blocks) = (
+            built.registry,
+            built.wanderer,
+            built.specs,
+            built.tile_blocks,
+        );
         let mut book = ActorBook::new();
         let mut sim_ms = 0;
         if let Some(s) = saving {
@@ -80,6 +78,7 @@ impl ActorsState {
                 Err(e) => eprintln!("存档里的生物状态读不出：{e}"),
             }
         }
+        sim_ms = sim_ms.max(sim_now_ms);
         let mut prev_poses = BTreeMap::new();
         snapshot_active_poses(&book, &mut prev_poses);
         Ok(Self {
@@ -87,8 +86,10 @@ impl ActorsState {
             wanderer,
             book,
             specs,
+            tile_blocks,
             prev_poses,
             pending_deltas: Vec::new(),
+            last_deltas: Vec::new(),
             sim_ms,
             rem_us: 0,
             seed: seed as u64,
@@ -99,15 +100,43 @@ impl ActorsState {
         save_to_store(store, &self.registry, &self.book, self.sim_ms)
     }
 
+    pub(crate) fn sync_clock(&mut self, sim_now_ms: u64) {
+        if sim_now_ms > self.sim_ms {
+            self.sim_ms = sim_now_ms;
+        }
+    }
+
+    pub(crate) fn tile_block(&self, kind_name: &str) -> Option<&str> {
+        self.tile_blocks.get(kind_name).map(String::as_str)
+    }
+
     pub(crate) fn spawn_passive(&mut self, pos_mm: [i32; 3], residency: Residency) -> u64 {
         let mut spec = WANDERER_SPEC;
         spec.residency = residency;
+        self.spawn_handle(self.wanderer, spec, pos_mm)
+    }
+
+    pub(crate) fn spawn_kind(
+        &mut self,
+        kind: &str,
+        pos_mm: [i32; 3],
+        residency: Option<Residency>,
+    ) -> Option<u64> {
+        let handle = self.registry.handle(ACTOR_KIND, kind)?;
+        let mut spec = *self.specs.get(&handle)?;
+        if let Some(r) = residency {
+            spec.residency = r;
+        }
+        Some(self.spawn_handle(handle, spec, pos_mm))
+    }
+
+    fn spawn_handle(&mut self, kind: Handle, spec: ActorSpec, pos_mm: [i32; 3]) -> u64 {
         let pose = ActorPose {
             pos_mm,
             vel_mm_s: [0; 3],
             yaw_mdeg: 0,
         };
-        let id = self.book.spawn(self.wanderer, spec, pose, self.sim_ms);
+        let id = self.book.spawn(kind, spec, pose, self.sim_ms);
         self.prev_poses.insert(id, pose);
         if let Some(rec) = self.book.get(id) {
             self.pending_deltas.push(ActorDelta::Spawned(*rec));
@@ -115,7 +144,25 @@ impl ActorsState {
         id
     }
 
+    pub(crate) fn remove_actor(&mut self, id: u64) -> Option<ActorRecord> {
+        let rec = self.book.remove(id)?;
+        self.prev_poses.remove(&id);
+        self.pending_deltas.push(ActorDelta::Removed { id });
+        Some(rec)
+    }
+
+    pub(crate) fn set_actor_pose(&mut self, id: u64, pose: ActorPose) -> Option<ActorDelta> {
+        let delta = self.book.set_pose(id, pose)?;
+        self.pending_deltas.push(delta);
+        Some(delta)
+    }
+
+    pub(crate) fn set_actor_next_turn_ms(&mut self, id: u64, next_turn_ms: u64) -> bool {
+        self.book.set_next_turn_ms(id, next_turn_ms)
+    }
+
     pub(crate) fn on_world_events(&mut self, events: &[WorldEvent]) {
+        self.last_deltas.clear();
         for event in events {
             let deltas = match *event {
                 WorldEvent::ChunkUnloaded(c) => self.book.unload_chunk(runtime_chunk(c)),
@@ -123,6 +170,7 @@ impl ActorsState {
                 _ => continue,
             };
             self.track_lifecycle(&deltas);
+            self.last_deltas.extend_from_slice(&deltas);
             self.pending_deltas.extend(deltas);
         }
     }
@@ -138,7 +186,9 @@ impl ActorsState {
         if dt_ms == 0 {
             return Vec::new();
         }
-        self.step_ms(dt_ms)
+        let deltas = self.step_ms(dt_ms);
+        self.last_deltas.extend_from_slice(&deltas);
+        deltas
     }
 
     pub(crate) fn step_ms(&mut self, dt_ms: u64) -> Vec<ActorDelta> {
@@ -152,6 +202,42 @@ impl ActorsState {
         self.sim_ms = self.sim_ms.saturating_add(dt_ms);
         self.pending_deltas.extend_from_slice(&deltas);
         deltas
+    }
+
+    pub(crate) fn record(&self, id: u64) -> Option<ActorRecord> {
+        self.book.get(id).copied()
+    }
+    pub(crate) fn active_len(&self) -> usize {
+        self.book.len()
+    }
+    pub(crate) fn parked_len(&self) -> usize {
+        self.book.parked_len()
+    }
+    pub(crate) fn active_iter(&self) -> impl Iterator<Item = &ActorRecord> {
+        self.book.active()
+    }
+    pub(crate) fn parked_iter(&self) -> impl Iterator<Item = &ActorRecord> {
+        self.book.parked()
+    }
+    pub(crate) fn in_chunk(&self, chunk: ChunkPos) -> Vec<&ActorRecord> {
+        self.book.in_chunk(chunk)
+    }
+    pub(crate) fn kind_name(&self, handle: Handle) -> Option<&str> {
+        self.registry.names(ACTOR_KIND)?.name(handle)
+    }
+    pub(crate) fn kind_table(&self) -> &NameTable {
+        self.registry
+            .names(ACTOR_KIND)
+            .expect("actor kind table registered")
+    }
+    pub(crate) fn last_deltas(&self) -> &[ActorDelta] {
+        &self.last_deltas
+    }
+    pub(crate) fn sim_ms(&self) -> u64 {
+        self.sim_ms
+    }
+    pub(crate) fn drain_pending(&mut self) -> Vec<ActorDelta> {
+        std::mem::take(&mut self.pending_deltas)
     }
 
     pub(crate) fn instances(&self, alpha: f32) -> Vec<ActorRenderInstance> {
@@ -193,67 +279,5 @@ impl ActorsState {
                 ActorDelta::Moved { .. } => {}
             }
         }
-    }
-}
-
-impl VoxelGame {
-    /// 在指定毫米坐标生成一个底座被动生物（[`WANDERER_KIND`]）。
-    pub fn spawn_passive_actor(&mut self, pos_mm: [i32; 3], residency: Residency) -> u64 {
-        self.actors.spawn_passive(pos_mm, residency)
-    }
-
-    /// 在世界坐标（米）生成一个常驻被动生物，给演示和截图用。
-    pub fn spawn_wanderer_at(&mut self, pos: [f32; 3]) -> u64 {
-        let mm = pos.map(|v| (v * 1000.0) as i32);
-        self.spawn_passive_actor(mm, Residency::Persistent)
-    }
-
-    /// 按确定性整数毫秒推进全部活跃被动生物，返回产生的增量。
-    pub fn step_actors_ms(&mut self, dt_ms: u64) -> Vec<ActorDelta> {
-        self.actors.step_ms(dt_ms)
-    }
-
-    /// 取回用于渲染与拾取的插值生物实例列表。
-    pub fn actor_instances(&self, alpha: f32) -> Vec<ActorRenderInstance> {
-        self.actors.instances(alpha)
-    }
-
-    /// 对当前活跃生物执行 AABB 射线命中检测。
-    pub fn hit_actor(&self, eye: [f32; 3], dir: [f32; 3], reach: f32) -> Option<ActorHit> {
-        let instances = self.actor_instances(1.0);
-        raycast_actors(eye, dir, reach, &instances)
-    }
-
-    /// 查询活跃生物记录。
-    pub fn actor_record(&self, id: u64) -> Option<ActorRecord> {
-        self.actors.book.get(id).copied()
-    }
-
-    /// 活跃生物总数。
-    pub fn active_actor_count(&self) -> usize {
-        self.actors.book.len()
-    }
-
-    /// 停放桶中的持久生物总数。
-    pub fn parked_actor_count(&self) -> usize {
-        self.actors.book.parked_len()
-    }
-
-    /// 当前被动生物模拟时钟（毫秒）。
-    pub fn actor_sim_ms(&self) -> u64 {
-        self.actors.sim_ms
-    }
-
-    /// 取出本周期累计的生物增量，供联机同步或观察者消费。
-    pub fn drain_actor_deltas(&mut self) -> Vec<ActorDelta> {
-        std::mem::take(&mut self.actors.pending_deltas)
-    }
-
-    /// 返回当前 `"actor"` 种类名称表。
-    pub fn actor_kind_table(&self) -> &NameTable {
-        self.actors
-            .registry
-            .names(ACTOR_KIND)
-            .expect("actor kind table registered")
     }
 }

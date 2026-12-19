@@ -44,6 +44,7 @@ pub struct VoxelGame {
     pub(crate) env: crate::environment::EnvState,
     pub(crate) times: crate::step_times::StepTimes,
     pub(crate) actors: crate::actors::ActorsState,
+    pub(crate) attack_cooldown_ms: u64,
     /// Tile slots by block name, built the first time a drop is drawn.
     pub(crate) block_tiles: std::sync::OnceLock<std::collections::HashMap<String, [u16; 6]>>,
 }
@@ -104,7 +105,12 @@ impl VoxelGame {
         let simulation =
             PlayState::open(&registry, opened.seed, opened.saving.as_ref(), effective)?;
         let env = crate::environment::EnvState::open(opened.saving.as_ref());
-        let actors = crate::actors::ActorsState::open(opened.seed, opened.saving.as_ref())?;
+        let actors = crate::actors::ActorsState::open(
+            opened.seed,
+            opened.saving.as_ref(),
+            &simulation.state().packs,
+            simulation.now_ms(),
+        )?;
         let bindings = Bindings::new(&*registry, &simulation.state().base.items);
         let player = Player::new(opened.feet, PlayerConfig::default());
         let slots = Arc::new(crate::models::slots(&registry, models)?);
@@ -134,6 +140,7 @@ impl VoxelGame {
             env,
             times: Default::default(),
             actors,
+            attack_cooldown_ms: 0,
             block_tiles: Default::default(),
         })
     }

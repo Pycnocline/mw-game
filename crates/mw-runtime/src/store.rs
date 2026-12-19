@@ -2,6 +2,7 @@
 
 mod actors;
 mod actors_codec;
+mod actors_motion;
 mod blocks;
 mod entities;
 

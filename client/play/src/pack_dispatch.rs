@@ -1,0 +1,169 @@
+//! 玩法包钩子派发辅助：把方块/生物交互、破坏、帧推进与准星查询转发给已挂载的包。
+
+use crate::actor_host::ActorHost;
+use crate::dropped::Dropped;
+use crate::game::VoxelGame;
+use crate::look_extra::LookLine;
+use crate::pack::PACKS_ID;
+use crate::pack_ctx::{InteractionOutcome, PackContext};
+use crate::survival::{Mode, Survival};
+use glam::{IVec3, Vec3};
+use mw_runtime::local::Interval;
+use mw_vitals::DamageSource;
+use mw_world::environment::EnvironmentView;
+use mw_world::{BlockId, BlockPos, WorldEvent};
+
+pub(crate) const MELEE_COOLDOWN_MS: u64 = 400;
+
+pub(crate) struct PackStepIO<'a, 'b> {
+    pub survival: Option<&'a mut Survival<'b>>,
+    pub drops: &'a mut Vec<Dropped>,
+    pub notices: &'a mut Vec<String>,
+    pub pending_damage: &'a mut Vec<(DamageSource, u32)>,
+    pub env: &'a EnvironmentView,
+    pub player_pos: Vec3,
+    pub player_eye: Vec3,
+}
+
+impl VoxelGame {
+    fn with_pack_ctx<R>(
+        &mut self,
+        io: &mut PackStepIO<'_, '_>,
+        mut f: impl FnMut(&mut dyn crate::pack::GameplayPack, &mut PackContext<'_>) -> R,
+        mut stop: impl FnMut(&R) -> bool,
+    ) -> Vec<R> {
+        let Some(state) = self.simulation.edit(PACKS_ID) else {
+            return Vec::new();
+        };
+        if state.packs.is_empty() {
+            return Vec::new();
+        }
+        let now_ms = self.actors.sim_ms();
+        let items = &state.base.items;
+        let packs = &mut state.packs;
+        let world = self.streamer.world_mut();
+        let registry = &*self.registry;
+        let bindings = &self.bindings;
+        let mode = io.survival.as_deref().map_or(Mode::Creative, |s| s.mode);
+        let mut results = Vec::with_capacity(packs.len());
+        for pack in packs.iter_mut() {
+            let inv = io.survival.as_deref_mut().map(|s| &mut *s.inv);
+            let mut ctx = PackContext {
+                world,
+                registry,
+                bindings,
+                items,
+                inv,
+                mode,
+                actors: ActorHost::new(&mut self.actors),
+                drops: io.drops,
+                notices: io.notices,
+                pending_damage: io.pending_damage,
+                env: io.env,
+                player_pos: io.player_pos,
+                player_eye: io.player_eye,
+                seed: self.admin.seed,
+                now_ms,
+            };
+            let res = f(pack.as_mut(), &mut ctx);
+            let should_stop = stop(&res);
+            results.push(res);
+            if should_stop {
+                break;
+            }
+        }
+        results
+    }
+
+    pub(crate) fn dispatch_attack_actor(
+        &mut self,
+        actor_id: u64,
+        io: &mut PackStepIO<'_, '_>,
+    ) -> bool {
+        let outcomes = self.with_pack_ctx(
+            io,
+            |pack, ctx| pack.on_attack_actor(actor_id, ctx),
+            |o| o.stops(),
+        );
+        outcomes.into_iter().any(InteractionOutcome::is_handled)
+    }
+
+    pub(crate) fn dispatch_use_actor(
+        &mut self,
+        actor_id: u64,
+        io: &mut PackStepIO<'_, '_>,
+    ) -> bool {
+        let outcomes = self.with_pack_ctx(
+            io,
+            |pack, ctx| pack.on_use_actor(actor_id, ctx),
+            |o| o.stops(),
+        );
+        outcomes.into_iter().any(InteractionOutcome::is_handled)
+    }
+
+    pub(crate) fn dispatch_break_block(
+        &mut self,
+        pos: BlockPos,
+        block: BlockId,
+        io: &mut PackStepIO<'_, '_>,
+    ) -> bool {
+        let outcomes = self.with_pack_ctx(
+            io,
+            |pack, ctx| pack.on_break_block(pos, block, ctx),
+            |o| o.stops(),
+        );
+        outcomes.into_iter().any(InteractionOutcome::is_handled)
+    }
+
+    pub(crate) fn dispatch_use_block(
+        &mut self,
+        pos: BlockPos,
+        normal: IVec3,
+        io: &mut PackStepIO<'_, '_>,
+    ) -> bool {
+        let outcomes = self.with_pack_ctx(
+            io,
+            |pack, ctx| pack.on_use_block(pos, normal, ctx),
+            |o| o.stops(),
+        );
+        outcomes.into_iter().any(InteractionOutcome::is_handled)
+    }
+
+    pub(crate) fn dispatch_step_ctx(
+        &mut self,
+        events: &[WorldEvent],
+        time: Interval,
+        io: &mut PackStepIO<'_, '_>,
+    ) {
+        let _ = self.with_pack_ctx(io, |pack, ctx| pack.step_ctx(ctx, events, time), |_| false);
+    }
+
+    pub(crate) fn look_pack_block(&self, pos: BlockPos, block_id: &str) -> Vec<LookLine> {
+        let state = self.simulation.state();
+        if state.packs.is_empty() {
+            return Vec::new();
+        }
+        let world = self.streamer.world();
+        let registry = &*self.registry;
+        let items = &state.base.items;
+        let mut lines = Vec::new();
+        for pack in &state.packs {
+            lines.extend(pack.look_block(pos, block_id, world, registry, items));
+        }
+        lines
+    }
+
+    pub(crate) fn look_pack_actor(&self, actor_id: u64, kind_name: &str) -> Vec<LookLine> {
+        let state = self.simulation.state();
+        if state.packs.is_empty() {
+            return Vec::new();
+        }
+        let world = self.streamer.world();
+        let items = &state.base.items;
+        let mut lines = Vec::new();
+        for pack in &state.packs {
+            lines.extend(pack.look_actor(actor_id, kind_name, world, items));
+        }
+        lines
+    }
+}

@@ -1,12 +1,26 @@
 //! 玩法包扩展入口：允许宿主在纯沙盒之上装配空包或自定义包，并在运行期卸载。
 
-use mw_items::{Catalog, DataError};
+use crate::look_extra::LookLine;
+use crate::pack_ctx::{InteractionOutcome, PackContext};
+use glam::IVec3;
+use mw_items::{Catalog, DataError, ItemRegistry};
 use mw_runtime::local::Interval;
-use mw_runtime::{Stage, StateStore};
-use mw_world::{Registry, World, WorldEvent};
+use mw_runtime::{ActorSpec, Stage, StateStore};
+use mw_world::{BlockId, BlockPos, Registry, World, WorldEvent};
 
 /// 自定义玩法包模块在本地调度中的标识。
 pub const PACKS_ID: &str = "base:packs";
+
+/// 玩法包向底座登记的生物种类描述（不含 GPU 类型）。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ActorTypeReg {
+    /// 全局唯一的生物种类名称，例如 `base:animal_dairy`。
+    pub kind: &'static str,
+    /// 碰撞占位、被动游走速度与卸载留存策略。
+    pub spec: ActorSpec,
+    /// 用于绘制占位盒子的方块名称（缺省回退底座默认方块）。
+    pub tile_block: &'static str,
+}
 
 /// 宿主可挂载到 [`crate::VoxelGame`] 的通用玩法包接口。所有钩子默认无副作用。
 pub trait GameplayPack: Send + 'static {
@@ -23,6 +37,11 @@ pub trait GameplayPack: Send + 'static {
         Ok(())
     }
 
+    /// 在生物种类注册表冻结前声明本包新增的生物种类。
+    fn register_actors(&self) -> Vec<ActorTypeReg> {
+        Vec::new()
+    }
+
     /// 读档或时钟对齐时恢复本包自有域。
     fn load(&mut self, _now_ms: u64, _store: &mut dyn StateStore) -> Result<(), String> {
         Ok(())
@@ -37,6 +56,73 @@ pub trait GameplayPack: Send + 'static {
         _time: Interval,
     ) -> bool {
         false
+    }
+
+    /// 使用宿主上下文推进一帧，可读写生物台账、掉落、提示与玩家伤害队列。
+    fn step_ctx(
+        &mut self,
+        _ctx: &mut PackContext<'_>,
+        _events: &[WorldEvent],
+        _time: Interval,
+    ) -> bool {
+        false
+    }
+
+    /// 玩家右键使用方块时的回退钩子。
+    fn on_use_block(
+        &mut self,
+        _pos: BlockPos,
+        _normal: IVec3,
+        _ctx: &mut PackContext<'_>,
+    ) -> InteractionOutcome {
+        InteractionOutcome::Ignored
+    }
+
+    /// 玩家破坏方块后的回退钩子；返回已处理时跳过默认方块掉落。
+    fn on_break_block(
+        &mut self,
+        _pos: BlockPos,
+        _block: BlockId,
+        _ctx: &mut PackContext<'_>,
+    ) -> InteractionOutcome {
+        InteractionOutcome::Ignored
+    }
+
+    /// 玩家左键命中生物（且生物比方块更近）时的钩子。
+    fn on_attack_actor(
+        &mut self,
+        _actor_id: u64,
+        _ctx: &mut PackContext<'_>,
+    ) -> InteractionOutcome {
+        InteractionOutcome::Ignored
+    }
+
+    /// 玩家右键命中生物（且生物比方块更近）时的钩子。
+    fn on_use_actor(&mut self, _actor_id: u64, _ctx: &mut PackContext<'_>) -> InteractionOutcome {
+        InteractionOutcome::Ignored
+    }
+
+    /// 准星看着方块时的只读附加信息行。
+    fn look_block(
+        &self,
+        _pos: BlockPos,
+        _block_id: &str,
+        _world: &World,
+        _registry: &Registry,
+        _items: &ItemRegistry,
+    ) -> Vec<LookLine> {
+        Vec::new()
+    }
+
+    /// 准星看着生物时的只读附加信息行。
+    fn look_actor(
+        &self,
+        _actor_id: u64,
+        _kind_name: &str,
+        _world: &World,
+        _items: &ItemRegistry,
+    ) -> Vec<LookLine> {
+        Vec::new()
     }
 
     /// 存档时写入本包自有域，返回失败的域和原因。

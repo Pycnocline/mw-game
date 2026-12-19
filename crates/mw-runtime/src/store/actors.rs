@@ -1,5 +1,6 @@
 //! 世界生物的通用生命周期存储：整数位姿、区块停放与确定性被动游走。
 
+use super::actors_motion::advance_actor;
 use super::blocks::ChunkPos;
 use crate::registry::Handle;
 use crate::remap::NameRemap;
@@ -10,18 +11,6 @@ use std::collections::{BTreeMap, BTreeSet};
 pub const ACTOR_KIND: &str = "actor";
 
 const CHUNK_MM: i32 = 16_000;
-const TURN_MIN_MS: u64 = 1_000;
-const TURN_SPAN_MS: u64 = 2_000;
-const DIRS: [(i32, i32, i32); 8] = [
-    (1_000, 0, 0),
-    (707, 707, 45_000),
-    (0, 1_000, 90_000),
-    (-707, 707, 135_000),
-    (-1_000, 0, 180_000),
-    (-707, -707, 225_000),
-    (0, -1_000, 270_000),
-    (707, -707, 315_000),
-];
 
 /// 实体在区块卸载时的留存策略。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -150,6 +139,33 @@ impl ActorBook {
         self.rem.remove(&id);
         Some(rec)
     }
+    /// 直接更新活跃实体的位姿并在跨区块时同步更新区块索引。
+    pub fn set_pose(&mut self, id: u64, pose: ActorPose) -> Option<ActorDelta> {
+        let old_chunk = {
+            let rec = self.active.get_mut(&id)?;
+            if rec.pose == pose {
+                return None;
+            }
+            let old_chunk = rec.pose.chunk();
+            rec.pose = pose;
+            old_chunk
+        };
+        self.rem.remove(&id);
+        let new_chunk = pose.chunk();
+        if new_chunk != old_chunk {
+            self.detach_chunk(old_chunk, id);
+            self.by_chunk.entry(new_chunk).or_default().insert(id);
+        }
+        Some(ActorDelta::Moved { id, pose })
+    }
+    /// 设置活跃实体下一次被动转向时刻（设为 `u64::MAX` 可暂停被动游走）。
+    pub fn set_next_turn_ms(&mut self, id: u64, next_turn_ms: u64) -> bool {
+        let Some(rec) = self.active.get_mut(&id) else {
+            return false;
+        };
+        rec.next_turn_ms = next_turn_ms;
+        true
+    }
     /// 查询活跃实体记录。
     pub fn get(&self, id: u64) -> Option<&ActorRecord> {
         self.active.get(&id)
@@ -158,12 +174,23 @@ impl ActorBook {
     pub fn active(&self) -> impl Iterator<Item = &ActorRecord> {
         self.active.values()
     }
+    /// 遍历停放桶中的全部持久实体记录。
+    pub fn parked(&self) -> impl Iterator<Item = &ActorRecord> {
+        self.parked.values().flat_map(BTreeMap::values)
+    }
     /// 按编号升序返回指定区块内的全部活跃实体。
     pub fn in_chunk(&self, chunk: ChunkPos) -> Vec<&ActorRecord> {
         let Some(ids) = self.by_chunk.get(&chunk) else {
             return Vec::new();
         };
         ids.iter().filter_map(|id| self.active.get(id)).collect()
+    }
+    /// 按编号升序返回指定区块停放桶内的全部持久实体。
+    pub fn parked_in_chunk(&self, chunk: ChunkPos) -> Vec<&ActorRecord> {
+        self.parked
+            .get(&chunk)
+            .map(|b| b.values().collect())
+            .unwrap_or_default()
     }
     /// 卸载区块：持久实体移入停放桶，临时实体销毁；两者均发出移除增量。
     pub fn unload_chunk(&mut self, chunk: ChunkPos) -> Vec<ActorDelta> {
@@ -254,47 +281,4 @@ impl ActorBook {
             }
         }
     }
-}
-
-fn advance_actor(
-    rec: &mut ActorRecord,
-    rem: &mut [i32; 3],
-    now_ms: u64,
-    end_ms: u64,
-    seed: u64,
-    speed_mm_s: i32,
-) {
-    let mut cursor = now_ms;
-    while cursor < end_ms {
-        if cursor >= rec.next_turn_ms && rec.next_turn_ms < u64::MAX {
-            let h = mix64(seed, rec.id, cursor);
-            let (dx, dz, yaw) = DIRS[(h as usize) % DIRS.len()];
-            let speed = i64::from(speed_mm_s.max(0));
-            let vx = (speed * i64::from(dx) / 1_000) as i32;
-            let vz = (speed * i64::from(dz) / 1_000) as i32;
-            rec.pose.vel_mm_s = [vx, 0, vz];
-            rec.pose.yaw_mdeg = yaw;
-            rec.next_turn_ms = cursor.saturating_add(TURN_MIN_MS + (h >> 16) % TURN_SPAN_MS);
-        }
-        let seg_end = end_ms.min(rec.next_turn_ms);
-        let seg_ms = i128::from(seg_end - cursor);
-        let [px, py, pz] = &mut rec.pose.pos_mm;
-        let [rx, ry, rz] = &mut *rem;
-        let [vx, vy, vz] = rec.pose.vel_mm_s;
-        for (pos, vel, carry) in [(px, vx, rx), (py, vy, ry), (pz, vz, rz)] {
-            let total = i128::from(vel) * seg_ms + i128::from(*carry);
-            *carry = total.rem_euclid(1_000) as i32;
-            *pos = (i128::from(*pos) + total.div_euclid(1_000))
-                .clamp(i128::from(i32::MIN), i128::from(i32::MAX)) as i32;
-        }
-        cursor = seg_end;
-    }
-}
-
-fn mix64(seed: u64, id: u64, time_ms: u64) -> u64 {
-    let mut x =
-        seed ^ id.wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ time_ms.wrapping_mul(0xbf58_476d_1ce4_e5b9);
-    x = (x ^ (x >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-    x = (x ^ (x >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
-    x ^ (x >> 31)
 }

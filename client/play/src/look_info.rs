@@ -50,6 +50,7 @@ impl VoxelGame {
         rows.extend(self.furnace_lines(pos));
         #[cfg(feature = "factory")]
         rows.extend(self.factory_tank_lines(pos));
+        rows.extend(self.look_pack_block(pos, &id));
         rows.extend(self.look.lines(&LookTarget { pos, id: &id }));
         Some(compose(title, item.map(|i| i.0), &id, rows, expand))
     }
@@ -91,6 +92,20 @@ impl VoxelGame {
             }),
         ];
         Some(compose(def.name.clone(), Some(d.item), &id, rows, expand))
+    }
+
+    /// 准星指着的生物信息；射线 `eye` + `dir` 在 `reach` 格内命中生物时返回。
+    pub fn look_actor(
+        &self,
+        eye: [f32; 3],
+        dir: [f32; 3],
+        reach: f32,
+        expand: bool,
+    ) -> Option<LookInfo> {
+        let hit = self.hit_actor(eye, dir, reach)?;
+        let rows = self.look_pack_actor(hit.id, &hit.kind_name);
+        let title = readable_name(&hit.kind_name);
+        Some(compose(title, None, &hit.kind_name, rows, expand))
     }
 }
 
