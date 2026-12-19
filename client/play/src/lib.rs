@@ -144,6 +144,11 @@ pub use packs::{
     farm_pack, FarmPack, CROP_STAGE_BLOCKS, FARMLAND_BLOCK, FARM_PACK_ID, FARM_PLOTS_DOMAIN,
     PRODUCE_WHEAT, SEED_WHEAT, WOODEN_HOE,
 };
+#[cfg(feature = "husbandry")]
+pub use packs::{
+    husbandry_pack, HusbandryPack, ANIMAL_DAIRY_KIND, ANIMAL_FOWL_KIND, EGG_ITEM, FODDER_ITEM,
+    HUSBANDRY_PACK_ID, HUSBANDRY_PENS_DOMAIN, MILK_ITEM, PEN_FENCE_BLOCK, TROUGH_BLOCK,
+};
 pub use pick::Pick;
 #[cfg(feature = "factory")]
 pub use pipes::Pipes;
