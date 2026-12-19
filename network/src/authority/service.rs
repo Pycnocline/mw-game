@@ -2,11 +2,12 @@
 
 use super::command::{AuthorityCommand, MAX_CMD_LEN};
 use super::grants::AuthorityGrants;
+use super::queue::{Queue, REQUEST_CAPACITY};
 use super::roster::RosterSnapshot;
 use super::state::{build_state, handle_request, SimRequest};
 use crate::save_read::PublishOptions;
 use crate::sync::{Publication, SyncService};
-use anyhow::{anyhow, ensure, Context, Result};
+use anyhow::{ensure, Context, Result};
 use mw_runtime::{ThreadBudget, ThreadMode};
 use mw_session::OpId;
 use mw_world::ChunkPos;
@@ -15,7 +16,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{mpsc, Arc, RwLock};
 use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncReadExt};
-use tokio::sync::{mpsc as tokio_mpsc, oneshot};
+use tokio::sync::oneshot;
 
 /// 实时权威服务的启动配置。
 #[derive(Clone, Debug)]
@@ -50,10 +51,16 @@ impl AuthorityConfig {
 
 /// 运行实时 `mw_runtime::World` 并接收幂等命令的权威服务端句柄（可安全跨线程共享）。
 pub struct AuthorityService {
-    tx: tokio_mpsc::UnboundedSender<SimRequest>,
+    queue: Arc<Queue>,
     grants: AuthorityGrants,
     publications: Arc<RwLock<BTreeMap<ChunkPos, Publication>>>,
     budget: ThreadBudget,
+}
+
+impl Drop for AuthorityService {
+    fn drop(&mut self) {
+        self.queue.close();
+    }
 }
 
 impl AuthorityService {
@@ -65,7 +72,8 @@ impl AuthorityService {
         let grants = cfg.grants.clone();
         let publications = Arc::new(RwLock::new(BTreeMap::new()));
         let pubs_for_thread = Arc::clone(&publications);
-        let (tx, mut rx) = tokio_mpsc::unbounded_channel::<SimRequest>();
+        let queue = Arc::new(Queue::new(REQUEST_CAPACITY));
+        let worker_queue = Arc::clone(&queue);
         let (ready_tx, ready_rx) = mpsc::channel::<Result<ThreadBudget>>();
         std::thread::Builder::new()
             .name("mw-authority".into())
@@ -80,17 +88,22 @@ impl AuthorityService {
                         return;
                     }
                 };
-                while let Some(req) = rx.blocking_recv() {
+                while let Some(req) = worker_queue.next() {
                     handle_request(&mut st, req);
                 }
             })?;
         let budget = ready_rx.recv().context("authority thread stopped")??;
         Ok(Arc::new(Self {
-            tx,
+            queue,
             grants,
             publications,
             budget,
         }))
+    }
+
+    fn control(&self, request: SimRequest) -> Result<()> {
+        ensure!(self.queue.control(request), "authority stopped");
+        Ok(())
     }
 
     /// 本次权威服务实际生效的线程预算。
@@ -101,21 +114,24 @@ impl AuthorityService {
     /// 推进一次权威 `World` 固定步，并在快照修订变化时刷新增量发布缓存。
     pub fn tick(&self) -> Result<()> {
         let (reply, rx) = mpsc::channel();
-        self.tx
-            .send(SimRequest::Tick(reply))
-            .map_err(|_| anyhow!("authority stopped"))?;
+        self.control(SimRequest::Tick(reply))?;
         rx.recv().context("authority stopped")?
     }
 
     /// 启动按固定间隔驱动 [`Self::tick`] 的后台推进任务。
+    ///
+    /// 推进在阻塞线程池里等待模拟线程，不占用异步工作线程；落后时延后下一次而不是补帧。
     pub fn spawn_ticker(self: &Arc<Self>, interval: Duration) -> tokio::task::JoinHandle<()> {
         let service = Arc::clone(self);
         tokio::spawn(async move {
             let mut ticker = tokio::time::interval(interval);
+            ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
             loop {
                 ticker.tick().await;
-                if service.tick().is_err() {
-                    break;
+                let worker = Arc::clone(&service);
+                match tokio::task::spawn_blocking(move || worker.tick()).await {
+                    Ok(Ok(())) => {}
+                    _ => break,
                 }
             }
         })
@@ -124,27 +140,21 @@ impl AuthorityService {
     /// 在安全边界将脏区块写入区域文件并调用 `World::save_at_boundary` 持久化系统域与回执账本。
     pub fn save_at_boundary(&self, dir: &Path) -> Result<()> {
         let (reply, rx) = mpsc::channel();
-        self.tx
-            .send(SimRequest::Save(dir.to_path_buf(), reply))
-            .map_err(|_| anyhow!("authority stopped"))?;
+        self.control(SimRequest::Save(dir.to_path_buf(), reply))?;
         rx.recv().context("authority stopped")?
     }
 
     /// 读取权威地形当前累计的放置次数。
     pub fn placements(&self) -> Result<u64> {
         let (reply, rx) = mpsc::channel();
-        self.tx
-            .send(SimRequest::Placements(reply))
-            .map_err(|_| anyhow!("authority stopped"))?;
+        self.control(SimRequest::Placements(reply))?;
         rx.recv().context("authority stopped")?
     }
 
     /// 读取当前活跃玩家列表与最新已发布的场景修订号。
     pub fn roster(&self) -> Result<RosterSnapshot> {
         let (reply, rx) = mpsc::channel();
-        self.tx
-            .send(SimRequest::Roster(reply))
-            .map_err(|_| anyhow!("authority stopped"))?;
+        self.control(SimRequest::Roster(reply))?;
         rx.recv().context("authority stopped")?
     }
 
@@ -169,17 +179,19 @@ impl AuthorityService {
         reader.read_exact(&mut raw).await?;
         let cmd = AuthorityCommand::decode(&raw)?;
         let target = cmd.chunk_pos();
+        // 鉴权在进入队列之前完成：无效票据不占用模拟线程的队列容量。
+        self.grants
+            .authorize(&ticket, target)
+            .context("command access denied")?;
         let (reply, rx) = oneshot::channel();
-        self.tx
-            .send(SimRequest::Command {
-                ticket,
-                op,
-                raw,
-                cmd,
-                target,
-                reply,
-            })
-            .map_err(|_| anyhow!("authority stopped"))?;
+        self.queue.request(SimRequest::Command {
+            ticket,
+            op,
+            raw,
+            cmd,
+            target,
+            reply,
+        })?;
         let receipt = rx.await.context("authority stopped")??;
         Ok(receipt.encode().to_vec())
     }
@@ -190,10 +202,12 @@ impl AuthorityService {
     ) -> Result<Vec<u8>> {
         let mut ticket = [0u8; 32];
         reader.read_exact(&mut ticket).await?;
+        self.grants
+            .authorize_any(&ticket)
+            .context("roster access denied")?;
         let (reply, rx) = oneshot::channel();
-        self.tx
-            .send(SimRequest::RosterQuery { ticket, reply })
-            .map_err(|_| anyhow!("authority stopped"))?;
+        self.queue
+            .request(SimRequest::RosterQuery { ticket, reply })?;
         let snapshot = rx.await.context("authority stopped")??;
         snapshot.encode()
     }

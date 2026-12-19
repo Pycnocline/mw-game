@@ -7,6 +7,7 @@ mod exec;
 mod grants;
 mod pool;
 mod publish;
+mod queue;
 mod roster;
 mod service;
 mod state;

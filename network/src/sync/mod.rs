@@ -7,9 +7,9 @@ mod decode;
 mod publication;
 mod receive;
 
-pub use actors::{delta_to_wire, ActorClient, ActorPublication};
+pub use actors::{delta_to_wire, ActorClient, ActorPublication, MAX_REPLY_BYTES};
 pub(crate) use actors_net::ACTOR_REQUEST;
-pub use actors_net::{sync_actors, ActorSyncService};
+pub use actors_net::{sync_actors, sync_actors_with, ActorSyncService};
 use anyhow::{anyhow, bail, ensure, Context, Result};
 use mw_session::{Admit, Config, OpId, Phase, PlayerId, Server};
 use mw_wire::{Kind, MAX_FRAME};
@@ -48,7 +48,7 @@ impl SyncService {
         Self {
             started: Instant::now(),
             server: Mutex::new(Server::new(Config {
-                window: 4,
+                window: 16,
                 ..Default::default()
             })),
             authorize: Box::new(authorize),
@@ -105,6 +105,8 @@ impl SyncService {
                     .strip_prefix(request.as_slice())
                     .map(|reply| Some(reply.to_vec()))
                     .context("operation conflict"),
+                // 同一操作号还在处理：按命令标准等待原结果，这里以可重试错误返回。
+                Ok(Admit::InFlight) => Err(crate::RequestError::Busy.into()),
                 _ => Err(anyhow!("operation rejected")),
             };
             sessions.disconnected(player, now);

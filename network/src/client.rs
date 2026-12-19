@@ -1,18 +1,24 @@
 use crate::{
+    error::RequestError,
+    limits::{KEEP_ALIVE, REQUEST_DEADLINE},
+    session::Session,
     snapshot::{self, Key, Snapshot, Transfer},
     trust::{Trust, Verifier},
-    Mode, Transport, ALPN, DEADLINE, REQUEST, RESPONSE,
+    Mode, Transport, ALPN, DEADLINE, QUIC_ALPN,
 };
 use anyhow::{ensure, Context, Result};
 use quinn::{crypto::rustls::QuicClientConfig, Endpoint};
 use rustls::{pki_types::ServerName, ClientConfig};
 use std::{net::SocketAddr, sync::Arc, time::Duration};
 use tokio::{
-    io::{AsyncReadExt, AsyncWriteExt},
+    io::AsyncReadExt,
     net::TcpStream,
     time::{sleep, timeout},
 };
 use tokio_rustls::{client::TlsStream, TlsConnector};
+
+/// TLS 警报 `no_application_protocol` 的编号。
+const NO_APPLICATION_PROTOCOL: u8 = 120;
 
 const HEAD_START: Duration = Duration::from_millis(250);
 
@@ -28,14 +34,39 @@ async fn quic(addr: SocketAddr, tls: &ClientConfig, name: &ServerName<'_>) -> Re
         "[::]:0"
     };
     let endpoint = Endpoint::client(bind.parse()?)?;
-    let config = QuicClientConfig::try_from(tls.clone())?;
+    let mut tls = tls.clone();
+    tls.alpn_protocols = vec![QUIC_ALPN.to_vec()];
+    let config = QuicClientConfig::try_from(tls)?;
+    let mut transport = quinn::TransportConfig::default();
+    transport
+        .keep_alive_interval(Some(KEEP_ALIVE))
+        .max_idle_timeout(Some(Duration::from_secs(30).try_into()?));
+    let mut client = quinn::ClientConfig::new(Arc::new(config));
+    client.transport_config(Arc::new(transport));
     let conn = endpoint
-        .connect_with(
-            quinn::ClientConfig::new(Arc::new(config)),
-            addr,
-            &name.to_str(),
-        )?
-        .await?;
+        .connect_with(client, addr, &name.to_str())?
+        .await
+        .map_err(|error| match error {
+            // TLS 警报不携带对端版本，只能确认“没有共同协议”。
+            quinn::ConnectionError::TransportError(t)
+                if t.code == quinn::TransportErrorCode::crypto(NO_APPLICATION_PROTOCOL) =>
+            {
+                anyhow::Error::new(RequestError::Incompatible)
+            }
+            quinn::ConnectionError::ConnectionClosed(close)
+                if close.error_code
+                    == quinn::TransportErrorCode::crypto(NO_APPLICATION_PROTOCOL) =>
+            {
+                anyhow::Error::new(RequestError::Incompatible)
+            }
+            // 服务端在握手前拒绝：连接数或握手数已满。
+            quinn::ConnectionError::ConnectionClosed(close)
+                if close.error_code == quinn::TransportErrorCode::CONNECTION_REFUSED =>
+            {
+                anyhow::Error::new(RequestError::Busy)
+            }
+            other => other.into(),
+        })?;
     crate::check_quic_protocol(&conn)?;
     Ok(Channel::Quic(conn))
 }
@@ -81,6 +112,10 @@ async fn select(
             Ok(conn) => Ok(conn),
             Err(error) => {
                 verifier.check()?;
+                // 没有共同协议时，换传输也不会改变结果，直接报版本不兼容。
+                if RequestError::of(&error) == Some(RequestError::Incompatible) {
+                    return Err(error);
+                }
                 // Keep polling the same backup if the race has already begun.
                 backup.await.with_context(||format!("QUIC unavailable ({error}), TCP failed"))
             }
@@ -103,29 +138,7 @@ pub(crate) async fn connect(addr: SocketAddr, mode: Mode, trust: Trust) -> Resul
 }
 
 pub async fn probe(addr: SocketAddr, mode: Mode, trust: Trust) -> Result<Transport> {
-    let mut channel = connect(addr, mode, trust).await?;
-    timeout(DEADLINE, async {
-        let mut reply = [0u8; RESPONSE.len()];
-        let transport = match &mut channel {
-            Channel::Quic(conn) => {
-                let (mut send, mut recv) = conn.open_bi().await?;
-                send.write_all(REQUEST).await?;
-                send.finish()?;
-                recv.read_exact(&mut reply).await?;
-                Transport::Quic
-            }
-            Channel::Tcp(stream) => {
-                stream.write_all(REQUEST).await?;
-                stream.flush().await?;
-                stream.read_exact(&mut reply).await?;
-                Transport::Tcp
-            }
-        };
-        ensure!(&reply == RESPONSE, "unexpected probe response");
-        Ok(transport)
-    })
-    .await
-    .context("probe timed out")?
+    Session::new(addr, trust).probe(mode).await
 }
 
 async fn read_frame(reader: &mut (impl tokio::io::AsyncRead + Unpin)) -> Result<Vec<u8>> {
@@ -150,24 +163,11 @@ pub async fn fetch_chunk(
     local: Option<&Snapshot>,
 ) -> Result<(Transport, Transfer, Snapshot)> {
     let request = snapshot::request(key, local)?;
-    let channel = connect(addr, mode, trust).await?;
-    let (transport, frame) = timeout(DEADLINE, async {
-        match channel {
-            Channel::Quic(conn) => {
-                let (mut send, mut recv) = conn.open_bi().await?;
-                send.write_all(&request).await?;
-                send.finish()?;
-                Ok::<_, anyhow::Error>((Transport::Quic, read_frame(&mut recv).await?))
-            }
-            Channel::Tcp(mut stream) => {
-                stream.write_all(&request).await?;
-                stream.flush().await?;
-                Ok((Transport::Tcp, read_frame(&mut stream).await?))
-            }
-        }
-    })
-    .await
-    .context("chunk request timed out")??;
+    let session = Session::new(addr, trust);
+    let (transport, mut reply) = session.request(mode, &request).await?;
+    let frame = timeout(REQUEST_DEADLINE, read_frame(&mut reply))
+        .await
+        .context("chunk request timed out")??;
     let (kind, value) = snapshot::decode(&frame, key, local)?;
     Ok((transport, kind, value))
 }

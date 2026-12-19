@@ -285,7 +285,8 @@ async fn retry_after_missing_scene_and_silent_udp() -> Result<()> {
         .is_err());
     let (path, how, _) = client.fetch(Mode::Auto, OpId(1), POS, None, &reg).await?;
     assert_eq!((path, how), (Transport::Tcp, Transfer::Full));
-    for i in 2..=5 {
+    // 去重窗口为 16：第 17 个操作号完成后，最早的 OpId(1) 被淘汰，重发被判过期。
+    for i in 2..=17 {
         client.fetch(Mode::Tcp, OpId(i), POS, None, &reg).await?;
     }
     assert!(client

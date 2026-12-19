@@ -110,7 +110,13 @@ impl Worker {
                 true
             }
             Err(err) => {
-                if self.probe_alive().await.is_ok() {
+                // 服务端忙或请求超时不是业务拒绝：命令留在发件箱，退避后按原操作号重发。
+                let transient = mw_network::RequestError::of(&err)
+                    .is_some_and(mw_network::RequestError::is_retryable);
+                if transient {
+                    self.enter_reconnect(err.to_string());
+                    false
+                } else if self.probe_alive().await.is_ok() {
                     self.outbox.on_result(op);
                     self.emit(SessionEvent::CommandErr {
                         op,

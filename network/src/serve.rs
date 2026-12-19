@@ -1,0 +1,92 @@
+//! 请求分发：把一个已读入的请求交给对应的服务。QUIC 与 TCP 共用。
+use crate::{
+    snapshot::{self, Source},
+    REQUEST, RESPONSE,
+};
+use anyhow::{ensure, Result};
+use std::sync::Arc;
+use tokio::io::{AsyncRead, AsyncReadExt};
+
+#[derive(Default)]
+pub(crate) struct Handlers {
+    pub(crate) snapshots: Option<Source>,
+    pub(crate) sync: Option<Arc<crate::sync::SyncService>>,
+    pub(crate) actors: Option<Arc<crate::sync::ActorSyncService>>,
+    pub(crate) authority: Option<Arc<crate::authority::AuthorityService>>,
+}
+
+/// 带票据的请求把 32 字节票据放在 4 字节标记之后。其余请求视为未鉴权。
+pub(crate) fn ticket_of(request: &[u8]) -> Option<[u8; 32]> {
+    let tag = request.get(..4)?;
+    let carries = tag == crate::sync::REQUEST
+        || tag == crate::authority::CMD_REQUEST
+        || tag == crate::authority::ROSTER_REQUEST;
+    carries
+        .then(|| request.get(4..36)?.try_into().ok())
+        .flatten()
+}
+
+impl Handlers {
+    pub(crate) async fn reply(&self, reader: &mut (impl AsyncRead + Unpin)) -> Result<Vec<u8>> {
+        let mut message = [0u8; REQUEST.len()];
+        reader.read_exact(&mut message).await?;
+        if &message == REQUEST {
+            return Ok(RESPONSE.to_vec());
+        }
+        if &message == crate::sync::REQUEST {
+            return self
+                .sync
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("player sync disabled"))?
+                .respond(reader)
+                .await;
+        }
+        if &message == crate::sync::ACTOR_REQUEST {
+            return self
+                .actors
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("actor sync disabled"))?
+                .respond(reader)
+                .await;
+        }
+        if &message == crate::authority::CMD_REQUEST {
+            return self
+                .authority
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
+                .respond(reader)
+                .await;
+        }
+        if &message == crate::authority::ROSTER_REQUEST {
+            return self
+                .authority
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
+                .respond_roster(reader)
+                .await;
+        }
+        ensure!(&message == snapshot::REQUEST, "unknown request");
+        let source = self
+            .snapshots
+            .as_ref()
+            .ok_or_else(|| anyhow::anyhow!("snapshots disabled"))?;
+        let mut fields = [0; 12 + 32];
+        reader.read_exact(&mut fields).await?;
+        snapshot::response(source, &fields)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_ticketed_requests_expose_a_ticket() {
+        let mut scene = crate::sync::REQUEST.to_vec();
+        scene.extend([5; 32]);
+        assert_eq!(ticket_of(&scene), Some([5; 32]));
+        assert_eq!(ticket_of(REQUEST), None);
+        assert_eq!(ticket_of(&crate::sync::ACTOR_REQUEST[..]), None);
+        assert_eq!(ticket_of(&scene[..20]), None);
+    }
+}

@@ -39,6 +39,10 @@ pub(super) fn execute_command(
     let replay = match st.sessions.submit(player, op, digest) {
         Ok(Admit::New) => None,
         Ok(Admit::Replay(bytes)) => Some(CommandReceipt::decode(bytes)?),
+        Ok(Admit::InFlight) => {
+            st.sessions.disconnected(player, now);
+            return Err(crate::RequestError::Busy.into());
+        }
         _ => {
             st.sessions.disconnected(player, now);
             bail!("command rejected or conflicted");

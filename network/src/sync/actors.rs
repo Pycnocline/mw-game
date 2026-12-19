@@ -11,6 +11,8 @@ use mw_wire::{
 use std::collections::VecDeque;
 
 pub(super) const MAX_BATCHES_PER_REPLY: usize = 256;
+/// 单次回复的总字节上限，含帧数计数与每帧 4 字节长度前缀。
+pub const MAX_REPLY_BYTES: usize = 4 << 20;
 
 /// 将运行期生物增量转换为线缆协议增量。
 pub fn delta_to_wire(delta: &ActorDelta) -> WireActorDelta {
@@ -167,6 +169,39 @@ impl ActorPublication {
         );
         let start = (have_rev - self.dropped) as usize;
         out.extend(self.frames.iter().skip(start).cloned());
+        Ok(out)
+    }
+
+    /// 同 [`Self::updates_since`]，但回复总大小不超过 `budget` 字节。
+    ///
+    /// 先按长度挑选，再只复制选中的帧，超出预算的部分不会被组装。超出时按完整增量批次截断，
+    /// 客户端应用后修订号前进，下一次请求从那里继续追赶。名称表帧在前，必须整帧放得下。
+    pub fn updates_within(
+        &self,
+        have_table_len: u32,
+        have_rev: u64,
+        budget: usize,
+    ) -> Result<Vec<Vec<u8>>> {
+        ensure!(have_rev <= self.rev, "client actor revision ahead of host");
+        ensure!(
+            self.rev - have_rev <= MAX_BATCHES_PER_REPLY as u64,
+            "too many pending actor delta batches"
+        );
+        let mut out = Vec::new();
+        let mut total = 4; // 帧数计数
+        if let Some(frame) = self.table_frame_from(have_table_len)? {
+            total += 4 + frame.len();
+            ensure!(total <= budget, "actor table exceeds reply budget");
+            out.push(frame);
+        }
+        let start = (have_rev - self.dropped) as usize;
+        for frame in self.frames.iter().skip(start) {
+            total += 4 + frame.len();
+            if total > budget {
+                break;
+            }
+            out.push(frame.clone());
+        }
         Ok(out)
     }
 

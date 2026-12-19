@@ -1,17 +1,13 @@
 //! 生物种类名称表与增量位姿的加密传输服务与客户端拉取入口。
 
-use super::actors::{ActorClient, ActorPublication, MAX_BATCHES_PER_REPLY};
+use super::actors::{ActorClient, ActorPublication, MAX_BATCHES_PER_REPLY, MAX_REPLY_BYTES};
 use super::take;
-use crate::{
-    client::{connect, Channel},
-    trust::Trust,
-    Mode, Transport, DEADLINE,
-};
+use crate::{limits::REQUEST_DEADLINE, session::Session, trust::Trust, Mode, Transport};
 use anyhow::{ensure, Context, Result};
 use mw_wire::MAX_FRAME;
 use std::sync::Mutex;
 use tokio::{
-    io::{AsyncRead, AsyncReadExt, AsyncWriteExt},
+    io::{AsyncRead, AsyncReadExt},
     time::timeout,
 };
 
@@ -43,7 +39,8 @@ impl ActorSyncService {
     pub(crate) async fn respond(&self, reader: &mut (impl AsyncRead + Unpin)) -> Result<Vec<u8>> {
         let have_table = reader.read_u32_le().await?;
         let have_rev = reader.read_u64_le().await?;
-        let frames = self.update(|pub_| pub_.updates_since(have_table, have_rev))?;
+        let frames =
+            self.update(|pub_| pub_.updates_within(have_table, have_rev, MAX_REPLY_BYTES))?;
         let mut out = (frames.len() as u32).to_le_bytes().to_vec();
         for frame in frames {
             out.extend((frame.len() as u32).to_le_bytes());
@@ -60,27 +57,22 @@ pub async fn sync_actors(
     trust: Trust,
     client: &mut ActorClient,
 ) -> Result<(Transport, usize)> {
+    sync_actors_with(&Session::new(addr, trust), mode, client).await
+}
+
+/// 在调用方持有的会话上拉取，轮询时复用同一条连接。
+pub async fn sync_actors_with(
+    session: &Session,
+    mode: Mode,
+    client: &mut ActorClient,
+) -> Result<(Transport, usize)> {
     let mut query = ACTOR_REQUEST.to_vec();
     query.extend(client.remote_table_len().to_le_bytes());
     query.extend(client.revision().to_le_bytes());
-    let channel = connect(addr, mode, trust).await?;
-    let (transport, raw) = timeout(DEADLINE, async {
-        match channel {
-            Channel::Quic(conn) => {
-                let (mut send, mut recv) = conn.open_bi().await?;
-                send.write_all(&query).await?;
-                send.finish()?;
-                Ok::<_, anyhow::Error>((Transport::Quic, read_frames(&mut recv).await?))
-            }
-            Channel::Tcp(mut stream) => {
-                stream.write_all(&query).await?;
-                stream.flush().await?;
-                Ok((Transport::Tcp, read_frames(&mut stream).await?))
-            }
-        }
-    })
-    .await
-    .context("actor sync timed out")??;
+    let (transport, mut reply) = session.request(mode, &query).await?;
+    let raw = timeout(REQUEST_DEADLINE, read_frames(&mut reply))
+        .await
+        .context("actor sync timed out")??;
     let mut rest = raw.as_slice();
     let count = u32::from_le_bytes(take(&mut rest)?) as usize;
     ensure!(count <= MAX_REPLY_FRAMES, "too many actor frames");
@@ -106,10 +98,40 @@ async fn read_frames(reader: &mut (impl AsyncRead + Unpin)) -> Result<Vec<u8>> {
     for _ in 0..count {
         let len = reader.read_u32_le().await? as usize;
         ensure!(len <= MAX_FRAME, "oversized actor frame");
+        // 累计大小先检查再分配，不信任对端声明的长度。
+        ensure!(
+            buf.len() + 4 + len <= MAX_REPLY_BYTES,
+            "actor reply exceeds budget"
+        );
         buf.extend((len as u32).to_le_bytes());
         let start = buf.len();
         buf.resize(start + len, 0);
         reader.read_exact(&mut buf[start..]).await?;
     }
     Ok(buf)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn reply(frames: usize, len: usize) -> Vec<u8> {
+        let mut out = (frames as u32).to_le_bytes().to_vec();
+        for _ in 0..frames {
+            out.extend((len as u32).to_le_bytes());
+            out.extend(vec![0u8; len]);
+        }
+        out
+    }
+
+    #[tokio::test]
+    async fn client_caps_cumulative_reply_size() {
+        // 3 帧 × 1 MiB + 前缀 = 3 MiB + 16 字节，在预算内。
+        let ok = reply(3, MAX_FRAME);
+        assert!(read_frames(&mut ok.as_slice()).await.is_ok());
+        // 4 帧 × 1 MiB 加上长度前缀已经超过 4 MiB，必须在读完前拒绝。
+        let over = reply(4, MAX_FRAME);
+        let error = read_frames(&mut over.as_slice()).await.unwrap_err();
+        assert!(error.to_string().contains("budget"), "{error}");
+    }
 }

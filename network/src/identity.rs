@@ -100,12 +100,12 @@ impl Identity {
         self.pin.clone()
     }
 
-    pub fn server_config(&self) -> Result<ServerConfig> {
+    pub fn server_config(&self, alpn: &[u8]) -> Result<ServerConfig> {
         let mut config = ServerConfig::builder_with_provider(provider())
             .with_protocol_versions(&[&rustls::version::TLS13])?
             .with_no_client_auth()
             .with_cert_resolver(self.resolver.clone());
-        config.alpn_protocols = vec![crate::ALPN.to_vec()];
+        config.alpn_protocols = vec![alpn.to_vec()];
         config.max_early_data_size = 0;
         Ok(config)
     }
@@ -127,7 +127,7 @@ mod tests {
             .bytes()
             .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()));
         assert_eq!(Identity::load_or_create(&dir)?.fingerprint(), pin);
-        let config = first.server_config()?;
+        let config = first.server_config(crate::ALPN)?;
         assert_eq!(config.alpn_protocols, vec![crate::ALPN.to_vec()]);
         assert_eq!(config.max_early_data_size, 0);
         assert_ne!(

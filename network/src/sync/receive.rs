@@ -1,17 +1,15 @@
 //! 在选定的连接上提交一次请求。所有帧都通过校验后才返回新的视图。
 use super::{decode::decode, wire, MAX_REPLY, REQUEST};
 use crate::{
-    client::{connect, Channel},
-    snapshot::Transfer,
-    trust::Trust,
-    Mode, Transport, DEADLINE,
+    limits::REQUEST_DEADLINE, session::Session, snapshot::Transfer, trust::Trust, Mode, Transport,
 };
 use anyhow::{ensure, Context, Result};
 use mw_session::OpId;
 use mw_wire::{try_seal, Kind, WIRE_VERSION};
 use mw_world::{BlockRegistry, ChunkPos};
+use std::sync::Arc;
 use tokio::{
-    io::{AsyncRead, AsyncReadExt, AsyncWriteExt},
+    io::{AsyncRead, AsyncReadExt},
     time::timeout,
 };
 
@@ -19,19 +17,19 @@ pub use super::decode::View;
 
 /// 场景读取客户端。票据由宿主提供，不打印或存入磁盘。
 pub struct Client {
-    addr: std::net::SocketAddr,
-    trust: Trust,
+    session: Arc<Session>,
     ticket: [u8; 32],
 }
 
 impl Client {
     /// 设置可信服务端及宿主发放的票据。
     pub fn new(addr: std::net::SocketAddr, trust: Trust, ticket: [u8; 32]) -> Self {
-        Self {
-            addr,
-            trust,
-            ticket,
-        }
+        Self::with_session(Arc::new(Session::new(addr, trust)), ticket)
+    }
+
+    /// 与其他客户端共用同一条连接会话。
+    pub fn with_session(session: Arc<Session>, ticket: [u8; 32]) -> Self {
+        Self { session, ticket }
     }
 
     /// 请求一个场景（仅按方块注册表重映射，掉落物保留远端物品槽位供 `View::drop_item_name` 查询）。
@@ -87,24 +85,10 @@ impl Client {
         query.extend(self.ticket);
         query.extend((req.len() as u32).to_le_bytes());
         query.extend(req);
-        let channel = connect(self.addr, mode, self.trust.clone()).await?;
-        let (transport, data) = timeout(DEADLINE, async {
-            match channel {
-                Channel::Quic(conn) => {
-                    let (mut send, mut recv) = conn.open_bi().await?;
-                    send.write_all(&query).await?;
-                    send.finish()?;
-                    Ok::<_, anyhow::Error>((Transport::Quic, read_reply(&mut recv).await?))
-                }
-                Channel::Tcp(mut stream) => {
-                    stream.write_all(&query).await?;
-                    stream.flush().await?;
-                    Ok((Transport::Tcp, read_reply(&mut stream).await?))
-                }
-            }
-        })
-        .await
-        .context("scene request timed out")??;
+        let (transport, mut reply) = self.session.request(mode, &query).await?;
+        let data = timeout(REQUEST_DEADLINE, read_reply(&mut reply))
+            .await
+            .context("scene request timed out")??;
         let (how, view) = decode(&data, pos, base, registry, local_items)?;
         Ok((transport, how, view))
     }

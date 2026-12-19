@@ -1,33 +1,53 @@
 use crate::{
     identity::Identity,
-    snapshot::{self, Key, Publication, Source},
-    Mode, ALPN, DEADLINE, REQUEST, RESPONSE,
+    limiter::Limiter,
+    limits::{clamp_to_fd_limit, Limits},
+    serve::Handlers,
+    serve_quic::serve_conn,
+    snapshot::{Key, Publication},
+    Mode, ALPN, QUIC_ALPN,
 };
 use anyhow::{ensure, Result};
-use quinn::{crypto::rustls::QuicServerConfig, Endpoint};
-use std::{future::pending, net::SocketAddr, sync::Arc};
+use quinn::{crypto::rustls::QuicServerConfig, Endpoint, TransportConfig, VarInt};
+use std::{future::pending, net::SocketAddr, sync::Arc, time::Duration};
 use tokio::{
-    io::{AsyncReadExt, AsyncWriteExt},
+    io::AsyncWriteExt,
     net::{TcpListener, TcpStream},
     task::JoinSet,
-    time::timeout,
+    time::{sleep, timeout},
 };
 use tokio_rustls::TlsAcceptor;
 
 pub struct Server {
-    snapshots: Option<Source>,
-    sync: Option<Arc<crate::sync::SyncService>>,
-    actors: Option<Arc<crate::sync::ActorSyncService>>,
-    authority: Option<Arc<crate::authority::AuthorityService>>,
+    handlers: Handlers,
+    limiter: Arc<Limiter>,
     tcp: Option<TcpListener>,
     quic: Option<Endpoint>,
+    quic_tls: Arc<rustls::ServerConfig>,
     acceptor: TlsAcceptor,
     addr: SocketAddr,
 }
 
+/// 连接层的传输参数：请求很小，接收窗口压低；单向流不开放。
+fn quic_config(tls: &Arc<rustls::ServerConfig>, limits: &Limits) -> Result<quinn::ServerConfig> {
+    let mut transport = TransportConfig::default();
+    transport
+        .max_concurrent_bidi_streams(VarInt::from_u32(limits.streams))
+        .max_concurrent_uni_streams(VarInt::from_u32(0))
+        .stream_receive_window(VarInt::from_u32(16 * 1024))
+        .receive_window(VarInt::from_u32(1 << 20))
+        .max_idle_timeout(Some(limits.transport_idle.try_into()?));
+    let crypto = QuicServerConfig::try_from(tls.clone())?;
+    let mut config = quinn::ServerConfig::with_crypto(Arc::new(crypto));
+    config.transport_config(Arc::new(transport));
+    Ok(config)
+}
+
 impl Server {
     pub async fn bind(mut addr: SocketAddr, mode: Mode, identity: &Identity) -> Result<Self> {
-        let tls = Arc::new(identity.server_config()?);
+        let tcp_tls = Arc::new(identity.server_config(ALPN)?);
+        let quic_tls = Arc::new(identity.server_config(QUIC_ALPN)?);
+        let limits = Limits::default();
         let mut tcp = None;
         let mut quic = None;
         if mode != Mode::Quic {
@@ -36,22 +56,28 @@ impl Server {
             tcp = Some(listener);
         }
         if mode != Mode::Tcp {
-            let config = QuicServerConfig::try_from(tls.clone())?;
-            let endpoint =
-                Endpoint::server(quinn::ServerConfig::with_crypto(Arc::new(config)), addr)?;
+            let endpoint = Endpoint::server(quic_config(&quic_tls, &limits)?, addr)?;
             addr = endpoint.local_addr()?;
             quic = Some(endpoint);
         }
         Ok(Self {
-            snapshots: None,
-            sync: None,
-            actors: None,
-            authority: None,
+            handlers: Handlers::default(),
+            limiter: Limiter::new(limits),
             tcp,
             quic,
+            quic_tls,
             addr,
-            acceptor: TlsAcceptor::from(tls),
+            acceptor: TlsAcceptor::from(tcp_tls),
         })
+    }
+
+    /// 覆盖默认的连接与请求上限、各类超时。
+    pub fn with_limits(mut self, limits: Limits) -> Result<Self> {
+        if let Some(endpoint) = &self.quic {
+            endpoint.set_server_config(Some(quic_config(&self.quic_tls, &limits)?));
+        }
+        self.limiter = Limiter::new(limits);
+        Ok(self)
     }
 
     /// Opt in to public, read-only data. The callback should return a cheap
@@ -61,36 +87,41 @@ impl Server {
         mut self,
         source: impl Fn(Key) -> Option<Publication> + Send + Sync + 'static,
     ) -> Self {
-        self.snapshots = Some(Arc::new(source));
+        self.handlers.snapshots = Some(Arc::new(source));
         self
     }
 
     /// 显式开启玩家场景同步。每个请求在加密握手后独立校验票据与访问范围。
     pub fn with_sync(mut self, service: crate::sync::SyncService) -> Self {
-        self.sync = Some(Arc::new(service));
+        self.handlers.sync = Some(Arc::new(service));
         self
     }
 
     /// 显式开启生物种类名称表与增量位姿同步。
     pub fn with_actors(mut self, service: Arc<crate::sync::ActorSyncService>) -> Self {
-        self.actors = Some(service);
+        self.handlers.actors = Some(service);
         self
     }
 
     /// 显式开启实时权威命令受理，并同时挂载其对应的实时只读场景同步服务。
     pub fn with_authority(mut self, service: Arc<crate::authority::AuthorityService>) -> Self {
-        self.sync = Some(Arc::new(service.sync_service()));
-        self.authority = Some(service);
+        self.handlers.sync = Some(Arc::new(service.sync_service()));
+        self.handlers.authority = Some(service);
         self
+    }
+
+    /// 共享的限流器，可读取连接计数。
+    pub fn limiter(&self) -> Arc<Limiter> {
+        self.limiter.clone()
     }
 
     pub fn local_addr(&self) -> SocketAddr {
         self.addr
     }
 
-    async fn accept_tcp(&self) -> Result<TcpStream> {
+    async fn accept_tcp(&self) -> std::io::Result<(TcpStream, SocketAddr)> {
         match &self.tcp {
-            Some(socket) => Ok(socket.accept().await?.0),
+            Some(socket) => socket.accept().await,
             None => pending().await,
         }
     }
@@ -106,28 +137,40 @@ impl Server {
     }
 
     /// Cancellation drops all worker tasks and sockets. Bad peers only lose
-    /// their own connection. Bound both active tasks and handshake lifetimes.
-    pub async fn run(self) -> Result<()> {
-        const LIMIT: usize = 64;
+    /// their own connection. Over-limit peers are refused before any
+    /// expensive handshake work, and transient `accept` errors never stop the loop.
+    pub async fn run(mut self) -> Result<()> {
+        let limiter = self.limiter.clone();
+        let limits = limiter.limits().clone();
+        let handlers = Arc::new(std::mem::take(&mut self.handlers));
+        let fd_cap = clamp_to_fd_limit(limits.connections);
         let mut workers = JoinSet::new();
         loop {
             tokio::select! {
-                stream = self.accept_tcp(), if workers.len() < LIMIT => {
-                    let socket = stream?;
-                    let acceptor = self.acceptor.clone();
-                    let source = self.snapshots.clone();
-                    let sync = self.sync.clone();
-                    let actors = self.actors.clone();
-                    let authority = self.authority.clone();
-                    workers.spawn(async move { let _ = timeout(DEADLINE, serve_tcp(acceptor, socket, source, sync, actors, authority)).await; });
-                }
-                incoming = self.accept_quic(), if workers.len() < LIMIT => {
+                accepted = self.accept_tcp() => match accepted {
+                    Ok((socket, peer)) => {
+                        let Some(permit) = limiter.connection(peer.ip(), fd_cap) else { continue };
+                        let (acceptor, handlers) = (self.acceptor.clone(), handlers.clone());
+                        let total = limits.handshake + limits.handle;
+                        workers.spawn(async move {
+                            let _permit = permit;
+                            let _ = timeout(total, serve_tcp(acceptor, socket, handlers)).await;
+                        });
+                    }
+                    Err(_) => sleep(Duration::from_millis(50)).await,
+                },
+                incoming = self.accept_quic() => {
                     let incoming = incoming?;
-                    let source = self.snapshots.clone();
-                    let sync = self.sync.clone();
-                    let actors = self.actors.clone();
-                    let authority = self.authority.clone();
-                    workers.spawn(async move { let _ = timeout(DEADLINE, serve_quic(incoming, source, sync, actors, authority)).await; });
+                    let ip = incoming.remote_address().ip();
+                    let Some(handshake) = limiter.handshake() else {
+                        incoming.refuse();
+                        continue;
+                    };
+                    let Some(permit) = limiter.connection(ip, usize::MAX) else {
+                        incoming.refuse();
+                        continue;
+                    };
+                    workers.spawn(serve_conn(incoming, handlers.clone(), limiter.clone(), handshake, permit));
                 }
                 Some(result) = workers.join_next(), if !workers.is_empty() => result?,
             }
@@ -135,82 +178,19 @@ impl Server {
     }
 }
 
+/// 兼容 `mw/1`：一条 TCP 连接一个请求。TCP 的长连接在后续分期实现。
 async fn serve_tcp(
     acceptor: TlsAcceptor,
     socket: TcpStream,
-    source: Option<Source>,
-    sync: Option<Arc<crate::sync::SyncService>>,
-    actors: Option<Arc<crate::sync::ActorSyncService>>,
-    authority: Option<Arc<crate::authority::AuthorityService>>,
+    handlers: Arc<Handlers>,
 ) -> Result<()> {
     let mut stream = acceptor.accept(socket).await?;
     ensure!(
         stream.get_ref().1.alpn_protocol() == Some(ALPN),
         "protocol mismatch"
     );
-    let reply = reply(&mut stream, source, sync, actors, authority).await?;
+    let reply = handlers.reply(&mut stream).await?;
     stream.write_all(&reply).await?;
     stream.shutdown().await?;
     Ok(())
-}
-
-async fn serve_quic(
-    incoming: quinn::Incoming,
-    source: Option<Source>,
-    sync: Option<Arc<crate::sync::SyncService>>,
-    actors: Option<Arc<crate::sync::ActorSyncService>>,
-    authority: Option<Arc<crate::authority::AuthorityService>>,
-) -> Result<()> {
-    let conn = incoming.await?;
-    crate::check_quic_protocol(&conn)?;
-    let (mut send, mut recv) = conn.accept_bi().await?;
-    let reply = reply(&mut recv, source, sync, actors, authority).await?;
-    send.write_all(&reply).await?;
-    send.finish()?;
-    // Dropping the last connection handle early can discard buffered output.
-    send.stopped().await?;
-    Ok(())
-}
-
-async fn reply(
-    reader: &mut (impl tokio::io::AsyncRead + Unpin),
-    source: Option<Source>,
-    sync: Option<Arc<crate::sync::SyncService>>,
-    actors: Option<Arc<crate::sync::ActorSyncService>>,
-    authority: Option<Arc<crate::authority::AuthorityService>>,
-) -> Result<Vec<u8>> {
-    let mut message = [0u8; REQUEST.len()];
-    reader.read_exact(&mut message).await?;
-    if &message == REQUEST {
-        return Ok(RESPONSE.to_vec());
-    }
-    if &message == crate::sync::REQUEST {
-        return sync
-            .ok_or_else(|| anyhow::anyhow!("player sync disabled"))?
-            .respond(reader)
-            .await;
-    }
-    if &message == crate::sync::ACTOR_REQUEST {
-        return actors
-            .ok_or_else(|| anyhow::anyhow!("actor sync disabled"))?
-            .respond(reader)
-            .await;
-    }
-    if &message == crate::authority::CMD_REQUEST {
-        return authority
-            .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
-            .respond(reader)
-            .await;
-    }
-    if &message == crate::authority::ROSTER_REQUEST {
-        return authority
-            .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
-            .respond_roster(reader)
-            .await;
-    }
-    ensure!(&message == snapshot::REQUEST, "unknown request");
-    let source = source.ok_or_else(|| anyhow::anyhow!("snapshots disabled"))?;
-    let mut fields = [0; 12 + 32];
-    reader.read_exact(&mut fields).await?;
-    snapshot::response(&source, &fields)
 }

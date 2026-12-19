@@ -3,23 +3,23 @@
 use super::command::{AuthorityCommand, CommandReceipt, CMD_REQUEST};
 use super::roster::{RosterSnapshot, MAX_ROSTER_PLAYERS, ROSTER_REQUEST};
 use crate::{
-    client::{connect, Channel},
+    limits::REQUEST_DEADLINE,
+    session::Session,
     snapshot::Transfer,
     sync::{Client as SceneClient, View},
     trust::Trust,
-    Mode, Transport, DEADLINE,
+    Mode, Transport,
 };
 use anyhow::{anyhow, ensure, Context, Result};
 use mw_session::{OpId, Outbox};
 use mw_world::{BlockRegistry, ChunkPos};
-use std::net::SocketAddr;
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use std::{net::SocketAddr, sync::Arc};
+use tokio::io::AsyncReadExt;
 use tokio::time::timeout;
 
 /// 无图形的实时权威服务端连接客户端。票据仅在内存中持有，不打印或落盘。
 pub struct LiveClient {
-    addr: SocketAddr,
-    trust: Trust,
+    session: Arc<Session>,
     ticket: [u8; 32],
     outbox: Outbox,
 }
@@ -28,8 +28,7 @@ impl LiveClient {
     /// 构造连接至指定服务端地址、信任策略与玩家票据的客户端。
     pub fn new(addr: SocketAddr, trust: Trust, ticket: [u8; 32]) -> Self {
         Self {
-            addr,
-            trust,
+            session: Arc::new(Session::new(addr, trust)),
             ticket,
             outbox: Outbox::new(),
         }
@@ -45,7 +44,7 @@ impl LiveClient {
         blocks: &dyn BlockRegistry,
         local_items: Option<&[String]>,
     ) -> Result<(Transport, Transfer, View)> {
-        let client = SceneClient::new(self.addr, self.trust.clone(), self.ticket);
+        let client = SceneClient::with_session(self.session.clone(), self.ticket);
         match local_items {
             Some(items) => {
                 client
@@ -71,24 +70,11 @@ impl LiveClient {
         req.extend_from_slice(&op.0.to_le_bytes());
         req.extend_from_slice(&(body.len() as u32).to_le_bytes());
         req.extend_from_slice(&body);
-        let channel = connect(self.addr, mode, self.trust.clone()).await?;
-        let (transport, reply) = timeout(DEADLINE, async {
+        let (transport, mut reply) = self.session.request(mode, &req).await?;
+        let reply = timeout(REQUEST_DEADLINE, async {
             let mut buf = [0u8; 28];
-            match channel {
-                Channel::Quic(conn) => {
-                    let (mut send, mut recv) = conn.open_bi().await?;
-                    send.write_all(&req).await?;
-                    send.finish()?;
-                    recv.read_exact(&mut buf).await?;
-                    Ok::<_, anyhow::Error>((Transport::Quic, buf))
-                }
-                Channel::Tcp(mut stream) => {
-                    stream.write_all(&req).await?;
-                    stream.flush().await?;
-                    stream.read_exact(&mut buf).await?;
-                    Ok((Transport::Tcp, buf))
-                }
-            }
+            reply.read_exact(&mut buf).await?;
+            Ok::<_, anyhow::Error>(buf)
         })
         .await
         .context("authority command timed out")??;
@@ -101,24 +87,10 @@ impl LiveClient {
         let mut req = Vec::with_capacity(ROSTER_REQUEST.len() + 32);
         req.extend_from_slice(ROSTER_REQUEST);
         req.extend_from_slice(&self.ticket);
-        let channel = connect(self.addr, mode, self.trust.clone()).await?;
-        let (transport, data) = timeout(DEADLINE, async {
-            match channel {
-                Channel::Quic(conn) => {
-                    let (mut send, mut recv) = conn.open_bi().await?;
-                    send.write_all(&req).await?;
-                    send.finish()?;
-                    Ok::<_, anyhow::Error>((Transport::Quic, read_roster(&mut recv).await?))
-                }
-                Channel::Tcp(mut stream) => {
-                    stream.write_all(&req).await?;
-                    stream.flush().await?;
-                    Ok((Transport::Tcp, read_roster(&mut stream).await?))
-                }
-            }
-        })
-        .await
-        .context("roster request timed out")??;
+        let (transport, mut reply) = self.session.request(mode, &req).await?;
+        let data = timeout(REQUEST_DEADLINE, read_roster(&mut reply))
+            .await
+            .context("roster request timed out")??;
         Ok((transport, RosterSnapshot::decode(&data)?))
     }
 
