@@ -1,6 +1,31 @@
 use crate::*;
 use mw_world::{BlockId, ChunkPos, Registry, AIR};
-use mw_worldgen::{digest, ChunkAccess, Palette, Slab, Stage, WorldGen};
+use mw_worldgen::{digest, ChunkAccess, Palette, Slab, Stage, WorkDispatch, WorldGen};
+
+struct ScopedDispatch(usize);
+
+impl WorkDispatch for ScopedDispatch {
+    fn for_each<T: Send>(&self, items: &mut [T], f: impl Fn(&mut T) + Sync + Send) {
+        let workers = self.0.clamp(1, items.len().max(1));
+        if workers <= 1 {
+            for item in items {
+                f(item);
+            }
+            return;
+        }
+        let step = items.len().div_ceil(workers);
+        let f = &f;
+        std::thread::scope(|sc| {
+            for part in items.chunks_mut(step) {
+                sc.spawn(move || {
+                    for item in part {
+                        f(item);
+                    }
+                });
+            }
+        });
+    }
+}
 
 fn palette() -> Palette {
     Palette::register(&mut Registry::new()).unwrap()
@@ -61,8 +86,14 @@ fn ordered(g: &WorldGen, center: [i32; 3]) {
             p
         })
         .collect();
-    for (chunk, (_, h)) in g.chunks(&shuffled, 4).iter().zip(expected) {
-        assert_eq!(digest(chunk), h);
+    for threads in [1, 2, 4, 8] {
+        for (chunk, (_, h)) in g
+            .chunks_with(&shuffled, &ScopedDispatch(threads))
+            .iter()
+            .zip(&expected)
+        {
+            assert_eq!(digest(chunk), *h, "threads {threads}");
+        }
     }
 }
 

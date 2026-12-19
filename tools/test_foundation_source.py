@@ -22,9 +22,26 @@ class RuleSourceTests(unittest.TestCase):
             "fn run() { <std::time::Instant>::now(); }",
             "fn run() { std::thread::r#spawn(|| ()); }",
             "fn run() { use std::time::Instant as T; T:: /* note */ now(); }",
+            "fn run() { std::thread::scope(|_| {}); }",
+            "use std::thread as workers; fn run() { workers::scope(|_| {}); }",
+            "use std::thread::{self, scope as run_scoped}; fn run() { run_scoped(|_| {}); }",
+            "use std::thread as t; use t::{scope}; fn run() { scope(|_| {}); }",
+            "fn run() { std::thread::r#scope(|_| {}); }",
         ):
             with self.subTest(code=code):
                 self.assertEqual(len(failures(code)), 1)
+
+    def test_thread_scope_rejected_in_rule_crates_and_allowed_in_tests(self):
+        self.assertFalse(failures("""
+            #[cfg(test)] mod tests { fn check() { std::thread::scope(|_| {}); } }
+            fn run() { use crate::region::scope; scope(); }
+        """))
+        errs = list(checks.source_errors(
+            Path("crates/mw-telemetry/src/lib.rs"),
+            b"fn run() { std::thread::scope(|_| {}); }",
+        ))
+        self.assertEqual(len(errs), 1)
+        self.assertIn("thread::scope", errs[0])
 
     def test_aliases_stay_in_their_scope(self):
         self.assertFalse(failures("""

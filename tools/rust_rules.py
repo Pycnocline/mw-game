@@ -108,15 +108,15 @@ def _scan(tokens, inherited):
         if name != "_":
             aliases[name] = path[-1]
     for path, _ in imports:
-        if len(path) >= 2 and path[-1] == "spawn":
+        if len(path) >= 2 and path[-1] in ("spawn", "scope"):
             owner = aliases.get(path[-2], path[-2]) if len(path) == 2 else path[-2]
             if owner == "thread":
-                yield "thread::spawn"
+                yield f"thread::{path[-1]}"
 
     for i, token in enumerate(body):
         if isinstance(token, tuple):
             yield from _scan(list(_production(token[1:])), aliases)
-        elif i >= 2 and token in ("now", "spawn") and body[i - 1] == "::":
+        elif i >= 2 and token in ("now", "spawn", "scope") and body[i - 1] == "::":
             # 兼容 <std::time::Instant>::now() 等类型限定路径。
             j = i - 3 if body[i - 2] == ">" else i - 2
             if j < 0 or not isinstance(body[j], str):
@@ -126,13 +126,13 @@ def _scan(tokens, inherited):
                 owner = aliases.get(owner, owner)
             if token == "now" and owner in ("Instant", "SystemTime"):
                 yield owner + "::now"
-            if token == "spawn" and owner == "thread":
-                yield "thread::spawn"
+            if token in ("spawn", "scope") and owner == "thread":
+                yield f"thread::{token}"
 
 
 def forbidden_paths(text, *, allow_clock):
-    if "spawn" not in text and (allow_clock or "now" not in text):
+    if "spawn" not in text and "scope" not in text and (allow_clock or "now" not in text):
         return
     for call in _scan(list(_production(_groups(text))), {}):
-        if not allow_clock or call == "thread::spawn":
+        if not allow_clock or call in ("thread::spawn", "thread::scope"):
             yield call

@@ -1,7 +1,7 @@
 mod common;
-use common::make;
+use common::{make, ScopedDispatch};
 use mw_world::{BlockPos, ChunkPos, ChunkSource};
-use mw_worldgen::spawn::{candidates, Reject};
+use mw_worldgen::spawn::{candidates, find_spawn_with_dispatch, Reject};
 use mw_worldgen::{find_spawn, SpawnPreset};
 
 fn count_in(
@@ -75,15 +75,12 @@ fn dug_out_blocks_are_part_of_chunk_not_regenerated() {
 #[test]
 fn spawn_is_stable_across_threads_and_passes_checks() {
     let g = make(1234);
-    let mut results = Vec::new();
-    for t in [1, 3, 8] {
-        let p = SpawnPreset {
-            threads: t,
-            ..SpawnPreset::default()
-        };
-        results.push(find_spawn(&g, &p));
-    }
+    let p = SpawnPreset::default();
+    let results: Vec<_> = [1, 2, 4, 8]
+        .map(|t| find_spawn_with_dispatch(&g, &p, t, &ScopedDispatch(t), Ok))
+        .into();
     assert!(results.windows(2).all(|w| w[0] == w[1]), "{results:?}");
+    assert_eq!(results[0], find_spawn(&g, &p));
     if let Ok(s) = &results[0] {
         assert!(s.index < 81);
         assert!(candidates(&SpawnPreset::default()).contains(&s.candidate));
@@ -146,9 +143,11 @@ fn spawn_has_clear_headroom_and_open_surroundings() {
 }
 
 mod guarantee {
-    use super::make;
+    use super::{make, ScopedDispatch};
     use mw_world::{BlockPos, ChunkPos, ChunkSource};
-    use mw_worldgen::guarantee::{find_spawn_guaranteed, plan, GuaranteePreset};
+    use mw_worldgen::guarantee::{
+        find_spawn_guaranteed, find_spawn_guaranteed_with, plan, GuaranteePreset,
+    };
     use mw_worldgen::specialty::{natural_sources, SPECIALTIES};
     use mw_worldgen::SpawnPreset;
 
@@ -184,7 +183,7 @@ mod guarantee {
         let (s, p) = find_spawn_guaranteed(&make(2), &sp, &tight()).unwrap();
         assert!(!p.is_empty(), "seed 2 should need an override");
         assert_eq!(
-            find_spawn_guaranteed(&make(2), &SpawnPreset { threads: 1, ..sp }, &tight()).unwrap(),
+            find_spawn_guaranteed_with(&make(2), &sp, &tight(), 4, &ScopedDispatch(4)).unwrap(),
             (s, p.clone())
         );
         assert_eq!(plan(&make(2), (s.x, s.z), &tight()).unwrap(), p);

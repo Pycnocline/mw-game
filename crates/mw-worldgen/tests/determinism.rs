@@ -1,5 +1,5 @@
 mod common;
-use common::{make, region};
+use common::{make, region, ScopedDispatch};
 use mw_world::{ChunkPos, ChunkSource};
 use mw_worldgen::{digest, seed_from_text};
 
@@ -8,7 +8,11 @@ fn digests(seed: i64, order: &[ChunkPos], threads: usize) -> Vec<(ChunkPos, u64)
     let mut r: Vec<_> = order
         .iter()
         .copied()
-        .zip(g.chunks(order, threads).iter().map(digest))
+        .zip(
+            g.chunks_with(order, &ScopedDispatch(threads))
+                .iter()
+                .map(digest),
+        )
         .collect();
     r.sort();
     r

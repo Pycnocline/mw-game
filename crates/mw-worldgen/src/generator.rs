@@ -5,6 +5,7 @@ use crate::cave_flora::CaveFloraStage;
 use crate::caves::CaveStage;
 use crate::climate::{ClimateSource, LatticeClimate};
 use crate::decor_stage::DecorStage;
+use crate::dispatch::{SerialDispatch, WorkDispatch};
 use crate::ores::{DepositSource, ScatteredDeposits};
 use crate::palette::Palette;
 use crate::rare_ore::RareOreStage;
@@ -100,30 +101,22 @@ impl WorldGen {
         slab.chunk
     }
 
-    /// 用若干线程生成一批区块，结果与输入顺序一一对应。
-    pub fn chunks(&self, list: &[ChunkPos], threads: usize) -> Vec<Chunk> {
-        let threads = threads.clamp(1, list.len().max(1));
-        let mut out: Vec<Option<Chunk>> = (0..list.len()).map(|_| None).collect();
-        std::thread::scope(|sc| {
-            let parts: Vec<_> = (0..threads)
-                .map(|t| {
-                    sc.spawn(move || {
-                        (t..list.len())
-                            .step_by(threads)
-                            .map(|i| (i, self.chunk(list[i])))
-                            .collect::<Vec<_>>()
-                    })
-                })
-                .collect();
-            for p in parts {
-                for (i, c) in p.join().expect("生成线程不应 panic") {
-                    out[i] = Some(c);
-                }
-            }
+    /// 通过宿主派发器生成一批区块，结果与输入顺序一一对应。
+    pub fn chunks_with(&self, list: &[ChunkPos], dispatch: &impl WorkDispatch) -> Vec<Chunk> {
+        let mut slots: Vec<(ChunkPos, Option<Chunk>)> =
+            list.iter().copied().map(|p| (p, None)).collect();
+        dispatch.for_each(&mut slots, |(pos, out)| {
+            *out = Some(self.chunk(*pos));
         });
-        out.into_iter()
-            .map(|c| c.expect("每个位置都已生成"))
+        slots
+            .into_iter()
+            .map(|(_, c)| c.expect("每个位置都已生成"))
             .collect()
+    }
+
+    /// 兼容入口：串行生成一批区块（`_threads` 已忽略，并行请用 [`Self::chunks_with`]）。
+    pub fn chunks(&self, list: &[ChunkPos], _threads: usize) -> Vec<Chunk> {
+        self.chunks_with(list, &SerialDispatch)
     }
 }
 

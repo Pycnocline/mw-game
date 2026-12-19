@@ -11,6 +11,7 @@ pub mod caves;
 pub mod climate;
 pub mod decor;
 pub mod decor_stage;
+pub mod dispatch;
 pub mod fluid_markers;
 pub mod fluids;
 pub mod generator;
@@ -36,9 +37,12 @@ pub mod trees;
 pub mod versioning;
 
 pub use access::{digest, ChunkAccess, Slab};
+pub use dispatch::{SerialDispatch, WorkDispatch};
 pub use fluids::LatticeFields;
 pub use generator::{GenCtx, Stage, WorldGen};
 pub use hash::{seed_from_text, GENERATOR_VERSION};
-pub use newworld::{decode_overrides, encode_overrides, new_world, restore_world, NewWorld};
+pub use newworld::{
+    decode_overrides, encode_overrides, new_world, new_world_with, restore_world, NewWorld,
+};
 pub use palette::Palette;
 pub use spawn::{find_spawn, Reject, Spawn, SpawnFailure, SpawnPreset};

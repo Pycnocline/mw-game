@@ -1,8 +1,9 @@
 //! 新建与恢复世界：出生点、保底记录和生成器一次备好。
 //! 保存时只需存下种子、出生点和保底记录，重载用 [`restore_world`] 复用，不重新搜索。
 
+use crate::dispatch::{SerialDispatch, WorkDispatch};
 use crate::generator::WorldGen;
-use crate::guarantee::{find_spawn_guaranteed, GuaranteePreset};
+use crate::guarantee::{find_spawn_guaranteed_with, GuaranteePreset};
 use crate::palette::Palette;
 use crate::spawn::{Spawn, SpawnFailure, SpawnPreset};
 use crate::specialty::Override;
@@ -20,8 +21,21 @@ pub fn new_world(
     spawn: &SpawnPreset,
     guarantee: &GuaranteePreset,
 ) -> Result<NewWorld, SpawnFailure> {
+    new_world_with(seed, palette, spawn, guarantee, 1, &SerialDispatch)
+}
+
+/// 从种子新建世界，并由宿主派发出生点搜索。全部候选失败时返回失败原因。
+pub fn new_world_with(
+    seed: i64,
+    palette: Palette,
+    spawn: &SpawnPreset,
+    guarantee: &GuaranteePreset,
+    batch_size: usize,
+    dispatch: &impl WorkDispatch,
+) -> Result<NewWorld, SpawnFailure> {
     let base = WorldGen::standard(seed, palette);
-    let (spawn, overrides) = find_spawn_guaranteed(&base, spawn, guarantee)?;
+    let (spawn, overrides) =
+        find_spawn_guaranteed_with(&base, spawn, guarantee, batch_size, dispatch)?;
     let mut gen = base;
     gen.apply_guarantee(overrides.clone());
     Ok(NewWorld {

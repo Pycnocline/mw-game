@@ -2,8 +2,9 @@
 //! 缺项从气候格点中选温湿度档与目标相邻的位置，按稳定编号分配，冲突时改派。
 
 use crate::climate::tiers_of;
+use crate::dispatch::{SerialDispatch, WorkDispatch};
 use crate::generator::WorldGen;
-use crate::spawn::{find_spawn_with, Reject, Spawn, SpawnFailure, SpawnPreset};
+use crate::spawn::{find_spawn_with_dispatch, Reject, Spawn, SpawnFailure, SpawnPreset};
 use crate::specialty::{natural_sources, GuaranteeStage, Override, SPECIALTIES};
 use crate::terrain::SEA_LEVEL;
 
@@ -155,7 +156,18 @@ pub fn find_spawn_guaranteed(
     preset: &SpawnPreset,
     g: &GuaranteePreset,
 ) -> Result<(Spawn, Vec<Override>), SpawnFailure> {
-    find_spawn_with(wg, preset, |s| {
+    find_spawn_guaranteed_with(wg, preset, g, 1, &SerialDispatch)
+}
+
+/// 通过宿主派发器搜索带保底的出生点，返回序号最小的通过者。
+pub fn find_spawn_guaranteed_with(
+    wg: &WorldGen,
+    preset: &SpawnPreset,
+    g: &GuaranteePreset,
+    batch_size: usize,
+    dispatch: &impl WorkDispatch,
+) -> Result<(Spawn, Vec<Override>), SpawnFailure> {
+    find_spawn_with_dispatch(wg, preset, batch_size, dispatch, |s| {
         plan(wg, (s.x, s.z), g)
             .map(|p| (s, p))
             .map_err(|_| Reject::NoSpecialty)

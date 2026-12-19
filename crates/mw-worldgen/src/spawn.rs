@@ -1,6 +1,7 @@
 //! 出生点搜索（terrain-generation.md 第 3 节）：固定顺序的候选点，三条检查，
 //! 并行检查时仍选序号最小的通过者。
 
+use crate::dispatch::{SerialDispatch, WorkDispatch};
 use crate::generator::WorldGen;
 use crate::terrain::SEA_LEVEL;
 use mw_world::{BlockPos, Chunk, ChunkPos};
@@ -144,7 +145,12 @@ fn flat_patches(wg: &WorldGen, c: (i64, i64), p: &SpawnPreset) -> Vec<(i64, i64)
     found
 }
 
-fn check(wg: &WorldGen, index: usize, c: (i64, i64), p: &SpawnPreset) -> Result<Spawn, Reject> {
+pub fn check_candidate(
+    wg: &WorldGen,
+    index: usize,
+    c: (i64, i64),
+    p: &SpawnPreset,
+) -> Result<Spawn, Reject> {
     let patches = flat_patches(wg, c, p);
     if patches.is_empty() {
         return Err(Reject::NoFlatPatch);
@@ -211,33 +217,48 @@ pub fn find_spawn(wg: &WorldGen, preset: &SpawnPreset) -> Result<Spawn, SpawnFai
 }
 
 /// 候选通过三项检查后，再交给 `extra` 追加检查（如保底）。
-/// 并行检查，仍选序号最小的通过者。
+/// 串行检查，兼容入口；并行请用 [`find_spawn_with_dispatch`]。
 pub fn find_spawn_with<T: Send>(
     wg: &WorldGen,
     preset: &SpawnPreset,
     extra: impl Fn(Spawn) -> Result<T, Reject> + Sync,
 ) -> Result<T, SpawnFailure> {
+    find_spawn_with_dispatch(wg, preset, 1, &SerialDispatch, extra)
+}
+
+/// 按批通过宿主派发器检查候选，返回序号最小的通过者。
+pub fn find_spawn_with_dispatch<T: Send>(
+    wg: &WorldGen,
+    preset: &SpawnPreset,
+    batch_size: usize,
+    dispatch: &impl WorkDispatch,
+    extra: impl Fn(Spawn) -> Result<T, Reject> + Sync,
+) -> Result<T, SpawnFailure> {
     let list = candidates(preset);
-    let threads = preset.threads.max(1);
+    let step = batch_size.max(1);
     let mut reasons = Vec::new();
-    let extra = &extra;
-    for (round, batch) in list.chunks(threads).enumerate() {
-        let results: Vec<Result<T, Reject>> = std::thread::scope(|sc| {
-            let hs: Vec<_> = batch
-                .iter()
-                .enumerate()
-                .map(|(i, c)| {
-                    sc.spawn(move || check(wg, round * threads + i, *c, preset).and_then(extra))
-                })
-                .collect();
-            hs.into_iter()
-                .map(|h| h.join().expect("检查线程不应 panic"))
-                .collect()
+    for (round, batch) in list.chunks(step).enumerate() {
+        struct Slot<U> {
+            idx: usize,
+            c: (i64, i64),
+            out: Option<Result<U, Reject>>,
+        }
+        let mut slots: Vec<Slot<T>> = batch
+            .iter()
+            .enumerate()
+            .map(|(i, &c)| Slot {
+                idx: round * step + i,
+                c,
+                out: None,
+            })
+            .collect();
+        dispatch.for_each(&mut slots, |slot| {
+            slot.out = Some(check_candidate(wg, slot.idx, slot.c, preset).and_then(&extra));
         });
-        for (i, r) in results.into_iter().enumerate() {
-            match r {
+        for slot in slots {
+            match slot.out.expect("每个候选都已检查") {
                 Ok(s) => return Ok(s),
-                Err(e) => reasons.push((round * threads + i, e)),
+                Err(e) => reasons.push((slot.idx, e)),
             }
         }
     }
