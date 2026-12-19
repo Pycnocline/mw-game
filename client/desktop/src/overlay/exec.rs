@@ -103,6 +103,19 @@ impl Overlay {
                     Err(e) => self.fail(e),
                 }
             }
+            Command::SetBlock { at, block } => {
+                let cell = glam::IVec3::new(
+                    at[0].resolve(here.x.floor() as f64).floor() as i32,
+                    at[1].resolve(here.y.floor() as f64).floor() as i32,
+                    at[2].resolve(here.z.floor() as f64).floor() as i32,
+                );
+                match game.set_block_checked(cell, &block) {
+                    Ok(name) => {
+                        self.ok(format!("已在 {} {} {} 放置 {name}", cell.x, cell.y, cell.z))
+                    }
+                    Err(e) => self.fail(e),
+                }
+            }
             Command::Clear => {
                 if !self.may_cheat(ui.mode() == Mode::Creative) {
                     return self.fail("生存模式需要先 /cheats on 才能使用 /clear");
@@ -151,7 +164,14 @@ impl Overlay {
                     "作弊已关闭"
                 });
             }
-            Command::Seed => self.ok(format!("世界种子：{}", game.seed())),
+            Command::Seed => {
+                let seed = game.seed().to_string();
+                let (version, preset) = game.generator();
+                self.ok(format!(
+                    "世界种子：{seed}（生成器版本 {version}，预设：{preset}，已复制）"
+                ));
+                self.clipboard = Some(seed);
+            }
             Command::Map => self.map.open = !self.map.open,
             Command::Minimap(want) => {
                 self.minimap = want.unwrap_or(!self.minimap);

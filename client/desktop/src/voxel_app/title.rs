@@ -1,7 +1,7 @@
 //! 标题主菜单的窗口部分：把 egui 输入喂给界面层的 `Title`，画出绘制命令，
 //! 并把“新建世界”“继续游戏”翻译成要开的世界。菜单本身在 `mw-ui`，不碰世界和存档。
 
-use super::shell::{fresh_seed, Launch, Shell};
+use super::shell::{fresh_seed, seed_from_input, Launch, Shell};
 use crate::storage;
 use glam::Vec3;
 use mw_scene::scene::Frame;
@@ -91,12 +91,16 @@ impl TitleScene {
             for ev in self.translator.translate(&input, time, typing) {
                 for action in self.title.event(&ev) {
                     match action {
-                        TitleAction::NewWorld => {
-                            launch = Some(Launch {
-                                dir: storage::new_world_dir(),
-                                seed: fresh_seed(),
-                            })
-                        }
+                        TitleAction::CreateWorld { seed_text } => match seed_from_input(&seed_text)
+                        {
+                            Some(seed) => {
+                                launch = Some(Launch {
+                                    dir: storage::new_world_dir(),
+                                    seed,
+                                })
+                            }
+                            None => self.notice = Some("种子数字超出 64 位整数范围".into()),
+                        },
                         TitleAction::Continue => {
                             launch = storage::saved_worlds().into_iter().next().map(|w| Launch {
                                 dir: Some(w.dir),

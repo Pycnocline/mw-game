@@ -65,6 +65,7 @@ mod production_hooks;
 mod registry_setup;
 mod saving;
 mod session_save;
+mod set_block;
 mod step_times;
 mod survival;
 #[cfg(feature = "factory")]
@@ -114,6 +115,7 @@ pub use models::conduit_group;
 pub use mw_diet::Intensity;
 pub use mw_vitals::DamageSource;
 pub use mw_world::environment::{EnvironmentView, TimeOfDay, WeatherRegistry};
+pub use mw_worldgen::seed_from_text;
 pub use pack::{GameplayPack, PackConfig, PACKS_ID};
 pub use pick::Pick;
 #[cfg(feature = "factory")]

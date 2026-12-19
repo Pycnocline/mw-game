@@ -86,6 +86,13 @@ pub const SPECS: &[Spec] = &[
         privileged: true,
     },
     Spec {
+        name: "setblock",
+        aliases: &[],
+        usage: "/setblock <x> <y> <z> <block>",
+        help: "chat.cmd.setblock.help",
+        privileged: true,
+    },
+    Spec {
         name: "clear",
         aliases: &[],
         usage: "/clear",

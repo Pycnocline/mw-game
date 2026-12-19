@@ -202,6 +202,16 @@ pub fn parse(line: &str) -> Result<Command, String> {
             _ => Err(bad()),
         },
         "clear" => no_args(Command::Clear),
+        "setblock" => match args.as_slice() {
+            [x, y, z, block] => match (coord(x), coord(y), coord(z)) {
+                (Some(x), Some(y), Some(z)) => Ok(Command::SetBlock {
+                    at: [x, y, z],
+                    block: block.to_lowercase(),
+                }),
+                _ => Err(bad()),
+            },
+            _ => Err(bad()),
+        },
         "fly" => match args.as_slice() {
             [] => Ok(Command::Fly(None)),
             [s] => switch(s).map(|v| Command::Fly(Some(v))).ok_or_else(bad),

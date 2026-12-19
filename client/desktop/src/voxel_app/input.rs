@@ -217,6 +217,9 @@ impl Play {
                 self.grab(true);
             }
         }
+        if let Some(text) = self.overlay.clipboard.take() {
+            self.gui.egui_ctx().copy_text(text);
+        }
         // F1 同时隐藏物品栏、准星和手持名等界面元素。
         self.vui.ui.hud = self.overlay.shown;
         let ime = self.overlay.chat.is_open() || self.vui.ui.typing();

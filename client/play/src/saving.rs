@@ -43,6 +43,8 @@ pub struct Opened {
     pub saving: Option<Saving>,
     /// 这个世界的类型：读档时是存档里的（没有记录视为稳定），新开时是传入的。
     pub profile: WorldProfile,
+    /// 存档钉选的生成器版本与预设；新世界用当前默认。
+    pub pin: GeneratorPin,
 }
 
 fn parse_vec(text: &str) -> Option<Vec3> {
@@ -146,6 +148,7 @@ pub fn open(
             spawn: at_spawn,
             saving,
             profile,
+            pin,
         });
     }
     let world = new_world(
@@ -183,6 +186,7 @@ pub fn open(
                     _lock: lock,
                 }),
                 profile,
+                pin: GeneratorPin::default(),
             });
         }
         None => None,
@@ -194,6 +198,7 @@ pub fn open(
         spawn: feet,
         saving,
         profile,
+        pin: GeneratorPin::default(),
     })
 }
 

@@ -1,0 +1,143 @@
+//! 新建世界页：输入种子（数字或文字，留空随机），确认后交给调用方创建。
+//!
+//! 只维护输入状态并产出 [`TitleAction::CreateWorld`]，种子文字怎么变成数字由调用方决定。
+
+use crate::draw::{Align, DrawList, Rect};
+use crate::input::{Button, Key, UiEvent};
+use crate::theme::*;
+use crate::title::TitleAction;
+use crate::widgets::{button, panel};
+
+/// 种子输入框最多容纳的字符数。
+const MAX_SEED_CHARS: usize = 64;
+
+pub(super) struct CreatePage {
+    buf: String,
+    size: (f32, f32),
+    pointer: (f32, f32),
+}
+
+impl CreatePage {
+    pub(super) fn new(size: (f32, f32)) -> Self {
+        Self {
+            buf: String::new(),
+            size,
+            pointer: (0.0, 0.0),
+        }
+    }
+
+    pub(super) fn set_size(&mut self, size: (f32, f32)) {
+        self.size = size;
+    }
+
+    /// 打开页面时清空上次输入。
+    pub(super) fn reset(&mut self) {
+        self.buf.clear();
+    }
+
+    fn panel_rect(&self) -> Rect {
+        let w = (self.size.0 - 40.0).clamp(360.0, 520.0);
+        let h = 190.0;
+        Rect::new(
+            ((self.size.0 - w) / 2.0).floor().max(0.0),
+            ((self.size.1 - h) / 2.0).floor().max(0.0),
+            w,
+            h,
+        )
+    }
+
+    fn field(&self) -> Rect {
+        let p = self.panel_rect();
+        Rect::new(p.x + PAD, p.y + 72.0, p.w - 2.0 * PAD, 28.0)
+    }
+
+    fn buttons(&self) -> (Rect, Rect) {
+        let p = self.panel_rect();
+        let y = p.bottom() - PAD - 28.0;
+        let back = Rect::new(p.right() - PAD - 88.0, y, 88.0, 28.0);
+        let create = Rect::new(back.x - 112.0, y, 104.0, 28.0);
+        (create, back)
+    }
+
+    fn create(&self) -> Vec<TitleAction> {
+        vec![TitleAction::CreateWorld {
+            seed_text: self.buf.trim().to_owned(),
+        }]
+    }
+
+    /// 返回 `(动作, 是否退出本页)`。
+    pub(super) fn event(&mut self, ev: &UiEvent) -> (Vec<TitleAction>, bool) {
+        match *ev {
+            UiEvent::Move { x, y } => self.pointer = (x, y),
+            UiEvent::Key(Key::Escape) => return (vec![], true),
+            UiEvent::Key(Key::Enter) => return (self.create(), false),
+            UiEvent::Key(Key::Backspace) => {
+                self.buf.pop();
+            }
+            UiEvent::Char(c) if !c.is_control() && self.buf.chars().count() < MAX_SEED_CHARS => {
+                self.buf.push(c);
+            }
+            UiEvent::Press {
+                button: Button::Left,
+                ..
+            } => {
+                let (create, back) = self.buttons();
+                let (x, y) = self.pointer;
+                if create.contains(x, y) {
+                    return (self.create(), false);
+                }
+                if back.contains(x, y) {
+                    return (vec![], true);
+                }
+            }
+            _ => {}
+        }
+        (vec![], false)
+    }
+
+    pub(super) fn draw(&self, out: &mut DrawList) {
+        out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
+        let p = self.panel_rect();
+        panel(out, p, &crate::i18n::tr("ui.title.create_title"));
+        out.text(
+            p.x + PAD,
+            p.y + 48.0,
+            crate::i18n::tr("ui.title.seed_label"),
+            TEXT_SIZE,
+            TEXT_DIM,
+            Align::Left,
+        );
+        let field = self.field();
+        out.fill(field, SLOT);
+        out.frame(field, ACCENT_DIM, 1.0);
+        let shown = if self.buf.is_empty() {
+            (crate::i18n::tr("ui.title.seed_hint"), TEXT_DIM)
+        } else {
+            (format!("{}_", self.buf), TEXT)
+        };
+        out.text(
+            field.x + 6.0,
+            field.y + 7.0,
+            shown.0,
+            TEXT_SIZE,
+            shown.1,
+            Align::Left,
+        );
+        let (create, back) = self.buttons();
+        let hover = |r: Rect| r.contains(self.pointer.0, self.pointer.1);
+        button(
+            out,
+            create,
+            &crate::i18n::tr("ui.title.create"),
+            hover(create),
+            true,
+        );
+        button(
+            out,
+            back,
+            &crate::i18n::tr("ui.manage.back"),
+            hover(back),
+            true,
+        );
+    }
+}

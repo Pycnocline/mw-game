@@ -37,6 +37,8 @@ pub struct VoxelGame {
     pub(crate) manual_autosave: bool,
     /// 世界类型：读档取存档里的，新开取传入的。
     pub profile: mw_runtime::profile::WorldProfile,
+    /// 存档钉选的生成器版本与预设。
+    pub(crate) generator: mw_worldgen::versioning::GeneratorPin,
     pub(crate) admin: Admin,
     pub(crate) life: Life,
     pub(crate) env: crate::environment::EnvState,
@@ -126,6 +128,7 @@ impl VoxelGame {
             saving: opened.saving,
             manual_autosave: false,
             profile: opened.profile,
+            generator: opened.pin,
             admin: Admin::new(opened.seed, opened.spawn),
             life: Life::new(),
             env,

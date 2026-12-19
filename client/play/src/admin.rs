@@ -30,6 +30,11 @@ impl VoxelGame {
         self.admin.seed
     }
 
+    /// 这个世界钉选的生成器版本与预设名（`/seed` 显示用）。
+    pub fn generator(&self) -> (u32, &str) {
+        (self.generator.version, &self.generator.preset)
+    }
+
     /// 出生点的脚底位置。
     pub fn spawn(&self) -> Vec3 {
         self.admin.spawn

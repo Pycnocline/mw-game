@@ -1,4 +1,4 @@
-use mw_ui::{Button, DrawCmd, DrawList, Settings, Title, TitleAction, UiEvent};
+use mw_ui::{Button, DrawCmd, DrawList, Key, Settings, Title, TitleAction, UiEvent};
 
 const SIZE: (f32, f32) = (640.0, 400.0);
 
@@ -32,9 +32,16 @@ fn the_title_offers_every_entry_and_reports_choices() {
     for want in ["mw-game", "新建世界", "继续游戏", "设置", "退出游戏"] {
         assert!(texts.iter().any(|x| x == want), "缺少 {want}");
     }
-    assert_eq!(click(&mut t, "新建世界"), vec![TitleAction::NewWorld]);
     assert_eq!(click(&mut t, "继续游戏"), vec![TitleAction::Continue]);
     assert_eq!(click(&mut t, "退出游戏"), vec![TitleAction::Exit]);
+    // 点“新建世界”先进新建页，页里点“创建世界”才产出动作。
+    assert!(click(&mut t, "新建世界").is_empty());
+    assert_eq!(
+        click(&mut t, "创建世界"),
+        vec![TitleAction::CreateWorld {
+            seed_text: String::new()
+        }]
+    );
 }
 
 #[test]
@@ -55,4 +62,55 @@ fn settings_open_in_place_and_return_to_the_title() {
     let mut list = DrawList::default();
     t.draw(&mut list);
     assert!(list.texts().any(|x| x == "新建世界"));
+}
+
+fn type_text(t: &mut Title, text: &str) {
+    for c in text.chars() {
+        t.event(&UiEvent::Char(c));
+    }
+}
+
+#[test]
+fn the_create_page_hands_over_the_typed_seed() {
+    let mut t = Title::new(SIZE, Settings::default(), false);
+    assert!(t.event(&UiEvent::Key(Key::Enter)).is_empty());
+    assert!(t.is_text_editing());
+    type_text(&mut t, "  春分 42 ");
+    t.event(&UiEvent::Key(Key::Backspace));
+    assert_eq!(
+        t.event(&UiEvent::Key(Key::Enter)),
+        vec![TitleAction::CreateWorld {
+            seed_text: "春分 42".into()
+        }]
+    );
+}
+
+#[test]
+fn escape_leaves_the_create_page_and_clears_the_input() {
+    let mut t = Title::new(SIZE, Settings::default(), false);
+    t.event(&UiEvent::Key(Key::Enter));
+    type_text(&mut t, "old");
+    t.event(&UiEvent::Key(Key::Escape));
+    assert!(!t.is_text_editing());
+    t.event(&UiEvent::Key(Key::Enter));
+    assert_eq!(
+        t.event(&UiEvent::Key(Key::Enter)),
+        vec![TitleAction::CreateWorld {
+            seed_text: String::new()
+        }],
+        "再次打开时上次输入已清空"
+    );
+}
+
+#[test]
+fn the_seed_field_is_capped_and_ignores_control_characters() {
+    let mut t = Title::new(SIZE, Settings::default(), false);
+    t.event(&UiEvent::Key(Key::Enter));
+    type_text(&mut t, &"9".repeat(200));
+    t.event(&UiEvent::Char('\n'));
+    let TitleAction::CreateWorld { seed_text } = t.event(&UiEvent::Key(Key::Enter)).remove(0)
+    else {
+        panic!("expected CreateWorld");
+    };
+    assert_eq!(seed_text.chars().count(), 64);
 }

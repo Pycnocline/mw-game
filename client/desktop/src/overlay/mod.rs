@@ -43,6 +43,8 @@ pub struct Overlay {
     pub debug: bool,
     /// F6 开发者探针面板。
     pub probe_panel: bool,
+    /// 命令想放进系统剪贴板的文字，由窗口循环取走。
+    pub clipboard: Option<String>,
     /// F5 视角。
     pub view: mw_player::ViewMode,
     /// F3+G 区块边界、F3+B 碰撞盒。
@@ -81,6 +83,7 @@ impl Overlay {
             shown: true,
             debug: false,
             probe_panel: false,
+            clipboard: None,
             view: mw_player::ViewMode::First,
             show_chunks: false,
             show_hitbox: false,
@@ -187,6 +190,8 @@ impl Overlay {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_cmds;
 #[cfg(test)]
 mod tests_life;
 #[cfg(test)]

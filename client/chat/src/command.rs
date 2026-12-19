@@ -84,6 +84,11 @@ pub enum Command {
         count: u32,
     },
     Clear,
+    /// 在指定格放一个方块；坐标可用 `~` 相对执行者所在格。
+    SetBlock {
+        at: [Coord; 3],
+        block: String,
+    },
     /// `None` 为切换。
     Fly(Option<bool>),
     /// 移动速度倍率。
@@ -125,6 +130,7 @@ impl Command {
             Self::Weather(_) => "weather",
             Self::Give { .. } => "give",
             Self::Clear => "clear",
+            Self::SetBlock { .. } => "setblock",
             Self::Fly(_) => "fly",
             Self::Speed(_) => "speed",
             Self::Pos => "pos",

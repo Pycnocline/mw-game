@@ -2,6 +2,7 @@
 //!
 //! 与暂停菜单一样只产出动作，不碰世界和存档；世界列表与是否有存档由调用方告知。
 
+mod create;
 mod manage;
 mod manage_draw;
 
@@ -13,13 +14,18 @@ use crate::menu::{Menu, Page};
 use crate::settings::Settings;
 use crate::theme::*;
 use crate::widgets::button;
+use create::CreatePage;
 use manage::WorldManager;
 
 /// 标题菜单交给游戏处理的结果。
 #[derive(Clone, Debug, PartialEq)]
 pub enum TitleAction {
-    /// 创建并进入新世界。
-    NewWorld,
+    /// 创建并进入新世界。`seed_text` 是玩家在新建页输入的种子文字，留空表示随机；
+    /// 数字与文字怎么换成种子由调用方决定。
+    CreateWorld {
+        /// 玩家输入的种子文字，已去掉首尾空白。
+        seed_text: String,
+    },
     /// 载入最近一次游玩的世界。
     Continue,
     /// 重命名世界显示名。
@@ -75,6 +81,8 @@ const GAP: f32 = 10.0;
 pub struct Title {
     menu: Menu,
     manage: WorldManager,
+    create: CreatePage,
+    in_create: bool,
     in_settings: bool,
     in_manage: bool,
     has_save: bool,
@@ -89,6 +97,8 @@ impl Title {
         Self {
             menu,
             manage: WorldManager::new(size),
+            create: CreatePage::new(size),
+            in_create: false,
             in_settings: false,
             in_manage: false,
             has_save,
@@ -121,13 +131,14 @@ impl Title {
 
     /// 当前是否处于文本框编辑状态（重命名或删除确认输入）。
     pub fn is_text_editing(&self) -> bool {
-        self.in_manage && self.manage.is_editing()
+        self.in_create || (self.in_manage && self.manage.is_editing())
     }
 
     pub fn set_size(&mut self, size: (f32, f32)) {
         self.size = size;
         self.menu.set_size(size);
         self.manage.set_size(size);
+        self.create.set_size(size);
     }
 
     pub fn settings(&self) -> &Settings {
@@ -168,6 +179,13 @@ impl Title {
             }
             return out;
         }
+        if self.in_create {
+            let (actions, close) = self.create.event(ev);
+            if close {
+                self.in_create = false;
+            }
+            return actions;
+        }
         if self.in_manage {
             let (actions, close) = self.manage.event(ev);
             if close {
@@ -184,7 +202,10 @@ impl Title {
                 button: Button::Left,
                 ..
             } => match self.hit().filter(|&i| self.enabled(i)) {
-                Some(0) => vec![TitleAction::NewWorld],
+                Some(0) => {
+                    self.open_create();
+                    vec![]
+                }
                 Some(1) => vec![TitleAction::Continue],
                 Some(2) => {
                     self.in_manage = true;
@@ -198,12 +219,24 @@ impl Title {
                 _ => vec![],
             },
             UiEvent::Key(Key::Enter) if self.has_save => vec![TitleAction::Continue],
-            UiEvent::Key(Key::Enter) => vec![TitleAction::NewWorld],
+            UiEvent::Key(Key::Enter) => {
+                self.open_create();
+                vec![]
+            }
             _ => vec![],
         }
     }
 
+    fn open_create(&mut self) {
+        self.create.reset();
+        self.in_create = true;
+    }
+
     pub fn draw(&self, out: &mut DrawList) {
+        if self.in_create {
+            self.create.draw(out);
+            return;
+        }
         if self.in_settings {
             self.menu.draw(out);
             return;
