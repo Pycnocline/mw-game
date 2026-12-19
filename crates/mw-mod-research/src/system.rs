@@ -76,10 +76,11 @@ impl System for ResearchSystem {
     }
 
     fn tick(&mut self, ctx: &mut Context<'_>) -> Wake {
-        let before = self.snapshot();
         let now = ctx.now_ms();
         let dt = now.saturating_sub(self.now_ms);
-        if dt > 0 {
+        // 快照含 now_ms：dt > 0 必然改变快照；dt == 0 不改任何状态，只剩命令留下的脏标记。
+        let advanced = dt > 0;
+        if advanced {
             let inputs: Vec<BenchInput> = self
                 .benches
                 .iter()
@@ -104,7 +105,7 @@ impl System for ResearchSystem {
             self.benches.retain(|&b, _| self.lab.job(b).is_some());
             self.now_ms = now;
         }
-        if self.dirty || self.snapshot() != before {
+        if self.dirty || advanced {
             self.dirty = false;
             ctx.changed();
         }

@@ -44,6 +44,50 @@ impl GridStoreSystem {
             Wake::Idle
         }
     }
+
+    /// 原地重写快照，复用两张视图表的缓冲。结果与新建的完整快照逐字段相同。
+    pub(crate) fn fill_snapshot(&self, out: &mut GridStoreSnapshot) {
+        let mut total_stored_mu = 0u64;
+        out.cabinets.clear();
+        out.cabinets.extend(self.cabinets.iter().map(|(&id, e)| {
+            let stored_mu = e.cabinet.stored_mu();
+            total_stored_mu = total_stored_mu.saturating_add(stored_mu);
+            CabinetView {
+                id,
+                tier: e.tier,
+                port_cap: e.cabinet.port_cap(),
+                stored_mu,
+            }
+        }));
+        out.stations.clear();
+        out.stations.extend(self.stations.iter().map(|(&id, e)| {
+            let stored_mu = e.station.stored_mu();
+            total_stored_mu = total_stored_mu.saturating_add(stored_mu);
+            StationView {
+                id,
+                head: e.head,
+                broken: e.broken,
+                stored_mu,
+                max_units: e.station.max_units(),
+                round_trip_permille: e.station.round_trip_permille(),
+            }
+        }));
+        out.now_ms = self.now_ms;
+        out.cabinet_count = out.cabinets.len();
+        out.pumped_count = out.stations.len();
+        out.line_count = self.lines.len();
+        out.total_stored_mu = total_stored_mu;
+        out.total_charged_mu = self.total_charged_mu;
+        out.total_discharged_mu = self.total_discharged_mu;
+        out.line_capacity_sum = self.line_capacity_sum();
+        out.meter_last_power = self.meter.last_power;
+    }
+
+    fn line_capacity_sum(&self) -> u64 {
+        self.lines
+            .values()
+            .fold(0u64, |acc, l| acc.saturating_add(l.capacity))
+    }
 }
 
 impl System for GridStoreSystem {
@@ -65,16 +109,17 @@ impl System for GridStoreSystem {
     }
 
     fn tick(&mut self, ctx: &mut Context<'_>) -> Wake {
-        let before = self.snapshot();
         let now = ctx.now_ms();
         let dt = now.saturating_sub(self.now_ms);
-        if dt > 0 {
+        // 快照含 now_ms：dt > 0 必然改变快照；dt == 0 不改任何状态，只剩命令留下的脏标记。
+        let advanced = dt > 0;
+        if advanced {
             let mut tick_charged = 0u64;
             let mut tick_discharged = 0u64;
             let mut room = if self.lines.is_empty() {
                 u64::MAX
             } else {
-                before.line_capacity_sum
+                self.line_capacity_sum()
             };
             for entry in self.cabinets.values_mut() {
                 if entry.discharge_units > 0 {
@@ -117,7 +162,7 @@ impl System for GridStoreSystem {
             }
             self.now_ms = now;
         }
-        if self.dirty || self.snapshot() != before {
+        if self.dirty || advanced {
             self.dirty = false;
             ctx.changed();
         }
@@ -134,54 +179,13 @@ impl System for GridStoreSystem {
     }
 
     fn snapshot(&self) -> GridStoreSnapshot {
-        let mut total_stored_mu = 0u64;
-        let cabinets: Vec<CabinetView> = self
-            .cabinets
-            .iter()
-            .map(|(&id, e)| {
-                let stored_mu = e.cabinet.stored_mu();
-                total_stored_mu = total_stored_mu.saturating_add(stored_mu);
-                CabinetView {
-                    id,
-                    tier: e.tier,
-                    port_cap: e.cabinet.port_cap(),
-                    stored_mu,
-                }
-            })
-            .collect();
-        let stations: Vec<StationView> = self
-            .stations
-            .iter()
-            .map(|(&id, e)| {
-                let stored_mu = e.station.stored_mu();
-                total_stored_mu = total_stored_mu.saturating_add(stored_mu);
-                StationView {
-                    id,
-                    head: e.head,
-                    broken: e.broken,
-                    stored_mu,
-                    max_units: e.station.max_units(),
-                    round_trip_permille: e.station.round_trip_permille(),
-                }
-            })
-            .collect();
-        let line_capacity_sum = self
-            .lines
-            .values()
-            .fold(0u64, |acc, l| acc.saturating_add(l.capacity));
-        GridStoreSnapshot {
-            now_ms: self.now_ms,
-            cabinet_count: cabinets.len(),
-            pumped_count: stations.len(),
-            line_count: self.lines.len(),
-            total_stored_mu,
-            total_charged_mu: self.total_charged_mu,
-            total_discharged_mu: self.total_discharged_mu,
-            line_capacity_sum,
-            meter_last_power: self.meter.last_power,
-            cabinets,
-            stations,
-        }
+        let mut out = GridStoreSnapshot::default();
+        self.fill_snapshot(&mut out);
+        out
+    }
+
+    fn refresh_snapshot(&mut self, previous: &mut GridStoreSnapshot) {
+        self.fill_snapshot(previous);
     }
 
     fn save(&self) -> Vec<u8> {

@@ -133,8 +133,10 @@ impl System for MachineSystem {
     }
 
     fn tick(&mut self, ctx: &mut Context<'_>) -> Wake {
-        // 实体接线每次都会标记变化，省去一次不会参与比较的全厂快照。
-        let before = self.physical.is_none().then(|| self.snapshot());
+        // 快照含 now_ms：时间推进必然产生变化，无需构造两份全厂快照比较。
+        // 只有同一毫秒重复运行时，才退回逐字段比较。实体接线每次都标记变化。
+        let before =
+            (self.physical.is_none() && self.now_ms == ctx.now_ms()).then(|| self.snapshot());
         for (_, ev) in ctx.events::<StructureChanged>() {
             self.structures_formed = ev.formed;
             self.structures_tracked = ev.tracked;
@@ -172,6 +174,10 @@ impl System for MachineSystem {
 
     fn snapshot(&self) -> MachineSnapshot {
         self.build_snapshot()
+    }
+
+    fn refresh_snapshot(&mut self, previous: &mut MachineSnapshot) {
+        self.fill_snapshot(previous);
     }
 
     fn save(&self) -> Vec<u8> {

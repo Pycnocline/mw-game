@@ -153,6 +153,46 @@ impl ThermalSystem {
             }
         }
     }
+
+    pub(crate) fn fill_snapshot(&self, out: &mut ThermalSnapshot) {
+        let mut total_fuel_mheat = 0u64;
+        let mut renewable_count = 0;
+        for unit in self.renewables.values() {
+            if let RenewableUnit::Fuel { machine, .. } = unit {
+                total_fuel_mheat = total_fuel_mheat.saturating_add(machine.heat_milli());
+            } else {
+                renewable_count += 1;
+            }
+        }
+        out.boilers.clear();
+        out.boilers.extend(self.boilers.iter().map(|(&id, u)| {
+            total_fuel_mheat = total_fuel_mheat.saturating_add(u.fuel_mheat);
+            BoilerView {
+                id,
+                boxes: u.boxes,
+                heat_permille: u.boiler.heat_permille(),
+                steam_ml: u.steam_ml,
+                fuel_mheat: u.fuel_mheat,
+            }
+        }));
+        out.turbines.clear();
+        out.turbines
+            .extend(self.turbines.iter().map(|(&id, u)| TurbineView {
+                id,
+                boiler_id: u.boiler_id,
+                steam_tank_ml: u.steam_tank_ml,
+                run_ms: u.turbine.run_ms(),
+                worn: u.turbine.worn(),
+                last_limit: u.last_limit,
+            }));
+        out.now_ms = self.now_ms;
+        out.boiler_count = out.boilers.len();
+        out.turbine_count = out.turbines.len();
+        out.renewable_count = renewable_count;
+        out.total_steam_ml = self.total_steam_ml;
+        out.total_fuel_mheat = total_fuel_mheat;
+        out.total_energy_mu = self.total_energy_mu;
+    }
 }
 
 impl System for ThermalSystem {
@@ -174,17 +214,18 @@ impl System for ThermalSystem {
     }
 
     fn tick(&mut self, ctx: &mut Context<'_>) -> Wake {
-        let before = self.snapshot();
         let now = ctx.now_ms();
         let prev = self.now_ms;
-        if now > prev {
+        // 快照含 now_ms：推进时间必然改变快照；不推进时不改任何状态，只剩命令留下的脏标记。
+        let advanced = now > prev;
+        if advanced {
             let dt = now - prev;
             self.step_boilers(dt);
             self.step_turbines(dt, ctx);
             self.step_renewables(prev, now, ctx);
             self.now_ms = now;
         }
-        if self.dirty || self.snapshot() != before {
+        if self.dirty || advanced {
             self.dirty = false;
             ctx.changed();
         }
@@ -201,52 +242,13 @@ impl System for ThermalSystem {
     }
 
     fn snapshot(&self) -> ThermalSnapshot {
-        let mut total_fuel_mheat = 0u64;
-        let mut renewable_count = 0;
-        for unit in self.renewables.values() {
-            if let RenewableUnit::Fuel { machine, .. } = unit {
-                total_fuel_mheat = total_fuel_mheat.saturating_add(machine.heat_milli());
-            } else {
-                renewable_count += 1;
-            }
-        }
-        let boilers: Vec<BoilerView> = self
-            .boilers
-            .iter()
-            .map(|(&id, u)| {
-                total_fuel_mheat = total_fuel_mheat.saturating_add(u.fuel_mheat);
-                BoilerView {
-                    id,
-                    boxes: u.boxes,
-                    heat_permille: u.boiler.heat_permille(),
-                    steam_ml: u.steam_ml,
-                    fuel_mheat: u.fuel_mheat,
-                }
-            })
-            .collect();
-        let turbines: Vec<TurbineView> = self
-            .turbines
-            .iter()
-            .map(|(&id, u)| TurbineView {
-                id,
-                boiler_id: u.boiler_id,
-                steam_tank_ml: u.steam_tank_ml,
-                run_ms: u.turbine.run_ms(),
-                worn: u.turbine.worn(),
-                last_limit: u.last_limit,
-            })
-            .collect();
-        ThermalSnapshot {
-            now_ms: self.now_ms,
-            boiler_count: boilers.len(),
-            turbine_count: turbines.len(),
-            renewable_count,
-            total_steam_ml: self.total_steam_ml,
-            total_fuel_mheat,
-            total_energy_mu: self.total_energy_mu,
-            boilers,
-            turbines,
-        }
+        let mut out = ThermalSnapshot::default();
+        self.fill_snapshot(&mut out);
+        out
+    }
+
+    fn refresh_snapshot(&mut self, previous: &mut ThermalSnapshot) {
+        self.fill_snapshot(previous);
     }
 
     fn save(&self) -> Vec<u8> {

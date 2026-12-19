@@ -188,16 +188,16 @@ impl System for ShardedThermalSystem {
     }
 
     fn tick(&mut self, ctx: &mut Context<'_>) -> Wake {
-        let before = self.0.snapshot();
         let now = ctx.now_ms();
         let prev = self.0.now_ms;
-        if now > prev {
+        let advanced = now > prev;
+        if advanced {
             let mut shards = partition_system(&mut self.0, prev, ctx.seed());
             let _ = step_shards(&mut shards, now, ctx.par());
             merge_and_emit(&mut self.0, shards, ctx);
             self.0.now_ms = now;
         }
-        if self.0.dirty || self.0.snapshot() != before {
+        if self.0.dirty || advanced {
             self.0.dirty = false;
             ctx.changed();
         }
@@ -210,6 +210,10 @@ impl System for ShardedThermalSystem {
 
     fn snapshot(&self) -> ThermalSnapshot {
         self.0.snapshot()
+    }
+
+    fn refresh_snapshot(&mut self, previous: &mut ThermalSnapshot) {
+        self.0.fill_snapshot(previous);
     }
 
     fn save(&self) -> Vec<u8> {

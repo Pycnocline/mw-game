@@ -12,6 +12,13 @@ use std::sync::{Arc, RwLock};
 
 impl MachineSystem {
     pub(crate) fn build_snapshot(&self) -> MachineSnapshot {
+        let mut out = MachineSnapshot::default();
+        self.fill_snapshot(&mut out);
+        out
+    }
+
+    /// 原地重写快照，复用三张诊断表的缓冲。结果与 [Self::build_snapshot] 逐字段相同。
+    pub(crate) fn fill_snapshot(&self, out: &mut MachineSnapshot) {
         let (power_available, power_granted) = self
             .external_power
             .unwrap_or((self.power_supply, self.power_supply));
@@ -21,10 +28,9 @@ impl MachineSystem {
             .plant
             .production_overview()
             .filter(|_| self.machines.len() > 1);
-        let machines = self
-            .machines
-            .iter()
-            .map(|(&pos, entry)| {
+        out.machines.clear();
+        out.machines
+            .extend(self.machines.iter().map(|(&pos, entry)| {
                 if let Some(view) = overview {
                     let row = view.rows[entry.id];
                     let running = entry.id < view.running;
@@ -72,12 +78,10 @@ impl MachineSystem {
                         .map(|(_, n)| u64::from(n))
                         .sum(),
                 }
-            })
-            .collect();
-        let furnaces = self
-            .furnaces
-            .iter()
-            .map(|(&pos, entry)| {
+            }));
+        out.furnaces.clear();
+        out.furnaces
+            .extend(self.furnaces.iter().map(|(&pos, entry)| {
                 let f = entry.handle.0.read().unwrap_or_else(|e| e.into_inner());
                 let energy = f.energy_used();
                 total_energy += energy;
@@ -90,28 +94,20 @@ impl MachineSystem {
                     blocked: f.blocked().map(format_furnace_block),
                     energy_used: energy,
                 }
-            })
-            .collect();
-        let racks = self
-            .racks
-            .iter()
-            .map(|(&pos, entry)| RackDiag {
+            }));
+        out.racks.clear();
+        out.racks
+            .extend(self.racks.iter().map(|(&pos, entry)| RackDiag {
                 pos,
                 cooling: entry.rack.cooling(),
                 cooled: entry.rack.cooled(),
-            })
-            .collect();
-        MachineSnapshot {
-            now_ms: self.now_ms,
-            power_available,
-            power_granted,
-            structures_formed: self.structures_formed,
-            structures_tracked: self.structures_tracked,
-            total_energy,
-            machines,
-            furnaces,
-            racks,
-        }
+            }));
+        out.now_ms = self.now_ms;
+        out.power_available = power_available;
+        out.power_granted = power_granted;
+        out.structures_formed = self.structures_formed;
+        out.structures_tracked = self.structures_tracked;
+        out.total_energy = total_energy;
     }
 
     pub(crate) fn encode_state(&self) -> Vec<u8> {

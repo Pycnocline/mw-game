@@ -3,6 +3,7 @@
 use mw_machine::{Block, FurnaceBlock, Mode, Recipe, Status};
 use mw_power::{Power, Wait};
 use mw_world::BlockPos;
+use std::borrow::Cow;
 
 /// 电网供电分配策略选择。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -70,7 +71,7 @@ pub struct MachineDiag {
     /// 因缺料、满仓或未下单导致的静态阻塞原因。
     pub blocked: Option<String>,
     /// 正在跑批但供电不足时的等待诊断。
-    pub wait: String,
+    pub wait: Cow<'static, str>,
     /// 输入槽总物品数。
     pub input_total: u64,
     /// 输出槽总物品数。
@@ -130,11 +131,11 @@ pub struct MachineSnapshot {
     pub racks: Vec<RackDiag>,
 }
 
-pub(crate) fn status_diag(status: Status) -> (Option<String>, String) {
+pub(crate) fn status_diag(status: Status) -> (Option<String>, Cow<'static, str>) {
     match status {
-        Status::Running => (None, "none".to_string()),
+        Status::Running => (None, Cow::Borrowed("none")),
         Status::Paused(wait) => (None, format_wait(wait)),
-        Status::Idle(block) => (Some(format_block(block)), "none".to_string()),
+        Status::Idle(block) => (Some(format_block(block)), Cow::Borrowed("none")),
     }
 }
 
@@ -150,14 +151,14 @@ pub(crate) fn format_block(block: Block) -> String {
     }
 }
 
-pub(crate) fn format_wait(wait: Wait) -> String {
+pub(crate) fn format_wait(wait: Wait) -> Cow<'static, str> {
     match wait {
-        Wait::None => "none".to_string(),
-        Wait::Status(s) => format!("status:{s:?}"),
-        Wait::PortLimit => "port_limit".to_string(),
-        Wait::SourceShort => "source_short".to_string(),
-        Wait::Link(i) => format!("link:{i}"),
-        Wait::NoPath => "no_path".to_string(),
+        Wait::None => Cow::Borrowed("none"),
+        Wait::Status(s) => Cow::Owned(format!("status:{s:?}")),
+        Wait::PortLimit => Cow::Borrowed("port_limit"),
+        Wait::SourceShort => Cow::Borrowed("source_short"),
+        Wait::Link(i) => Cow::Owned(format!("link:{i}")),
+        Wait::NoPath => Cow::Borrowed("no_path"),
     }
 }
 
