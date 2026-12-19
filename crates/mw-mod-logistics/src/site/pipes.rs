@@ -6,6 +6,7 @@
 
 use super::conduits::Conduits;
 use super::containers::{ChestAccess, Containers};
+use super::track;
 use super::transit::{self, Parked, Payload, Route};
 use mw_logistics::arrow::WithArrows;
 use mw_logistics::belt::Line;
@@ -95,13 +96,8 @@ impl Pipes {
         };
         for event in events {
             match *event {
-                WorldEvent::BlockChanged { pos, new, .. } => {
-                    if is_pipe(new) {
-                        self.cells.insert(pos);
-                    } else {
-                        self.cells.remove(&pos);
-                    }
-                    self.dirty = true;
+                WorldEvent::BlockChanged { pos, old, new } => {
+                    self.dirty |= track::track(&mut self.cells, pos, is_pipe(old), is_pipe(new));
                 }
                 WorldEvent::ChunkLoaded(c) => {
                     transit::scan_chunk(world, c, &mut self.cells, &is_pipe);
@@ -185,12 +181,24 @@ impl Pipes {
             .zip(old_links)
             .map(Some)
             .collect();
+        let by_head = track::head_index(
+            old.iter()
+                .map(|o| o.as_ref().and_then(|(r, _)| r.chain.cells.first().copied())),
+        );
         let (mut runs, mut items) = (Vec::new(), Vec::new());
         for run in found {
-            let same = old
-                .iter_mut()
-                .find(|o| o.as_ref().is_some_and(|(r, _)| *r == run))
-                .and_then(Option::take);
+            let same = run
+                .chain
+                .cells
+                .first()
+                .and_then(|head| by_head.get(head))
+                .and_then(|&i| {
+                    if old[i].as_ref().is_some_and(|(r, _)| *r == run) {
+                        old[i].take()
+                    } else {
+                        None
+                    }
+                });
             let link = match same {
                 Some((_, link)) => Some(link),
                 None => {
