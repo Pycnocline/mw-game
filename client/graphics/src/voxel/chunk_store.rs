@@ -96,4 +96,36 @@ impl VoxelRenderer {
     pub fn chunk_count(&self) -> usize {
         self.chunks.len()
     }
+
+    /// 已上传到 GPU 的地形区块数（不含仅挂载动态模型的占位条目）。
+    pub fn uploaded_chunk_count(&self) -> usize {
+        self.chunks
+            .values()
+            .filter(|c| c.revision != PLACEHOLDER)
+            .count()
+    }
+
+    /// 指定区块坐标是否已上传地形网格（不含仅挂载动态模型的占位条目）。
+    pub fn has_uploaded_chunk(&self, key: [i32; 3]) -> bool {
+        self.chunks
+            .get(&key)
+            .is_some_and(|c| c.revision != PLACEHOLDER)
+    }
+
+    /// 最近一次 `prepare` 选入绘制队列的区块键列表。
+    pub fn drawn_keys(&self) -> &[[i32; 3]] {
+        &self.opaque_draw
+    }
+
+    /// 检查给定目标区块集合是否均已进入本次绘制队列，或位于视锥之外（可剔除）。
+    pub fn all_drawn_or_culled(
+        &self,
+        targets: &[[i32; 3]],
+        frustum: &mw_scene::voxel::Frustum,
+    ) -> bool {
+        targets.iter().all(|key| {
+            let o = key.map(|v| (v * 16) as f32);
+            !frustum.intersects_aabb(o, o.map(|v| v + 16.)) || self.opaque_draw.contains(key)
+        })
+    }
 }

@@ -26,6 +26,40 @@ pub struct StreamStats {
     pub live_meshes: usize,
 }
 
+/// 各内部队列的历史深度峰值。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct QueuePeaks {
+    pub generating: usize,
+    pub waiting_to_insert: usize,
+    pub waiting_to_mesh: usize,
+    pub lighting: usize,
+    pub meshing: usize,
+}
+
+/// 单阶段等待耗时聚合（微秒）。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct WaitStats {
+    pub count: u64,
+    pub sum_us: u64,
+    pub max_us: u64,
+}
+
+impl WaitStats {
+    pub fn record(&mut self, us: u64) {
+        self.count = self.count.saturating_add(1);
+        self.sum_us = self.sum_us.saturating_add(us);
+        self.max_us = self.max_us.max(us);
+    }
+
+    pub fn mean_us(&self) -> f64 {
+        if self.count == 0 {
+            0.0
+        } else {
+            self.sum_us as f64 / self.count as f64
+        }
+    }
+}
+
 /// 主线程各步骤的累计耗时，用于定位卡顿。
 #[derive(Clone, Copy, Debug, Default)]
 pub struct StreamTimings {
@@ -37,4 +71,10 @@ pub struct StreamTimings {
     pub insert: Duration,
     pub light: Duration,
     pub meshes: Duration,
+    /// 各队列的历史深度峰值。
+    pub queue_peaks: QueuePeaks,
+    /// 区块从发起生成请求到插入世界的等待耗时聚合（微秒）。
+    pub wait_loaded: WaitStats,
+    /// 区块从发起生成请求到首次网格完成的等待耗时聚合（微秒）。
+    pub wait_meshed: WaitStats,
 }

@@ -1,4 +1,5 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+mod bench;
 mod debug_marks;
 mod diag;
 mod gameui;
@@ -67,6 +68,9 @@ fn run() -> Result<(), String> {
     let has = |key: &str| args.iter().any(|v| v == key);
     if has("--smoke") {
         return smoke();
+    }
+    if has("--bench") {
+        return bench::run(&args, has("--compat"), has("--high"));
     }
     if let Some(i) = args.iter().position(|v| v == "--snapshot") {
         let path = args

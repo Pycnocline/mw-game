@@ -20,9 +20,17 @@ pub struct Shell {
 
 impl Shell {
     fn open(events: &ActiveEventLoop, compat: bool) -> Result<Self, String> {
+        Self::open_sized(events, compat, [1280., 800.])
+    }
+
+    pub(crate) fn open_sized(
+        events: &ActiveEventLoop,
+        compat: bool,
+        size: [f64; 2],
+    ) -> Result<Self, String> {
         let attrs = Window::default_attributes()
             .with_title(format!("mw-game {}", crate::build_tag()))
-            .with_inner_size(LogicalSize::new(1280., 800.))
+            .with_inner_size(LogicalSize::new(size[0], size[1]))
             .with_min_inner_size(LogicalSize::new(960., 600.));
         let window = Arc::new(events.create_window(attrs).map_err(|e| e.to_string())?);
         let gpu = Renderer::window(window.clone(), window.inner_size().into(), compat)?;

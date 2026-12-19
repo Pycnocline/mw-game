@@ -15,5 +15,6 @@ mod streamer;
 
 pub use lod::{rings_for, LodRing};
 pub use streamer::{
-    ChunkStreamer, SlotMap, StreamConfig, StreamStats, StreamTimings, StreamUpdate,
+    ChunkStreamer, QueuePeaks, SlotMap, StreamConfig, StreamStats, StreamTimings, StreamUpdate,
+    WaitStats,
 };

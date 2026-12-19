@@ -9,12 +9,12 @@ use mw_world::{
     World,
 };
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::AtomicU64;
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-pub use report::{StreamStats, StreamTimings, StreamUpdate};
+pub use report::{QueuePeaks, StreamStats, StreamTimings, StreamUpdate, WaitStats};
 
 /// 一帧里收工作线程结果的时间预算。
 const COLLECT_BUDGET: Duration = Duration::from_micros(2500);
@@ -70,6 +70,7 @@ pub struct ChunkStreamer {
     lod_enabled: bool,
     plan_gate: budget::PlanGate,
     timings: StreamTimings,
+    metrics: metrics::StreamMetrics,
     worker_ns: Arc<[AtomicU64; 6]>,
 }
 
@@ -110,6 +111,7 @@ impl ChunkStreamer {
             lod_enabled,
             plan_gate: budget::PlanGate::default(),
             timings: StreamTimings::default(),
+            metrics: metrics::StreamMetrics::default(),
             worker_ns: Arc::default(),
         }
     }
@@ -151,42 +153,6 @@ impl ChunkStreamer {
         &mut self.world
     }
 
-    pub fn timings(&self) -> StreamTimings {
-        let mut t = self.timings;
-        for k in 0..3 {
-            t.worker_ms[k] = self.worker_ns[k].load(Ordering::Relaxed) / 1_000_000;
-            t.worker_jobs[k] = self.worker_ns[k + 3].load(Ordering::Relaxed);
-        }
-        t
-    }
-
-    pub fn stats(&self) -> StreamStats {
-        StreamStats {
-            loaded: self.world.loaded_count(),
-            generating: self.generating.len() - self.arrived.len(),
-            waiting_to_insert: self.arrived.len(),
-            waiting_to_mesh: self.wanting_mesh.len(),
-            meshing: self.meshing,
-            lighting: self.lighting.len(),
-            live_meshes: self.live.len(),
-        }
-    }
-
-    /// 玩家周围已全部加载、网格化并已交出。
-    pub fn is_idle(&self) -> bool {
-        self.generating.is_empty()
-            && self.arrived.is_empty()
-            && self.wanting_mesh.is_empty()
-            && self.meshing == 0
-            && self.lighting.is_empty()
-            && self.waiting_light.is_empty()
-            && self
-                .loader
-                .plan(&self.world, self.center_block())
-                .load
-                .is_empty()
-    }
-
     /// 推进一步。`eye` 是玩家的世界坐标。每帧调用一次，耗时由 [`StreamConfig`] 限定。
     pub fn update(&mut self, eye: BlockPos) -> StreamUpdate {
         self.center = eye.chunk();
@@ -194,6 +160,8 @@ impl ChunkStreamer {
         let t = Instant::now();
         self.collect(&mut out);
         self.timings.collect += t.elapsed();
+        let s = self.stats();
+        self.metrics.record_peaks(s);
         let t = Instant::now();
         let moved = self.center != self.planned_at;
         if self.plan_gate.due(moved) {
@@ -201,6 +169,8 @@ impl ChunkStreamer {
             let plan = self.loader.plan(&self.world, self.center_block());
             self.unload(&plan.unload, &mut out);
             self.request_generation(plan.load);
+            let s = self.stats();
+            self.metrics.record_peaks(s);
         }
         self.timings.plan += t.elapsed();
         let t = Instant::now();
@@ -213,6 +183,8 @@ impl ChunkStreamer {
         self.retier();
         self.request_meshes();
         self.timings.meshes += t.elapsed();
+        let s = self.stats();
+        self.metrics.record_peaks(s);
         out
     }
 
@@ -245,6 +217,7 @@ impl ChunkStreamer {
                     if self.latest.get(&pos) != Some(&serial) || !self.world.is_loaded(pos) {
                         continue;
                     }
+                    self.metrics.on_meshed(pos);
                     let key = [pos.x, pos.y, pos.z];
                     if opaque.is_empty() && translucent.is_empty() {
                         if self.live.remove(&pos) {
@@ -276,6 +249,7 @@ impl ChunkStreamer {
             self.mesh_step.remove(&pos);
             self.wanting_mesh.remove(&pos);
             self.waiting_light.remove(&pos);
+            self.metrics.on_unloaded(pos);
             if self.live.remove(&pos) {
                 out.removed.push([pos.x, pos.y, pos.z]);
             }
@@ -285,4 +259,5 @@ impl ChunkStreamer {
 
 mod budget;
 mod jobs;
+mod metrics;
 mod report;

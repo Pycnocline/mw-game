@@ -11,6 +11,7 @@ mod admin;
 #[cfg(feature = "factory")]
 mod arrow_use;
 mod base_state;
+pub mod bench;
 mod blocks;
 mod bucket_use;
 mod camera_view;

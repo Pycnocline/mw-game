@@ -165,6 +165,41 @@ impl VoxelGame {
         &self.registry
     }
 
+    /// 区块流是否已空闲（目标范围内无在途生成、插入、光照或网格任务）。
+    pub fn stream_is_idle(&self) -> bool {
+        self.streamer.is_idle()
+    }
+
+    /// 区块流累计耗时、队列峰值与等待耗时聚合。
+    pub fn stream_timings(&self) -> mw_stream::StreamTimings {
+        self.streamer.timings()
+    }
+
+    /// 区块是否已加载进内存世界。
+    pub fn is_chunk_loaded(&self, pos: mw_world::ChunkPos) -> bool {
+        self.streamer.is_chunk_loaded(pos)
+    }
+
+    /// 区块是否已完成至少一次当前代次的网格化（含全空区块）。
+    pub fn is_chunk_meshed(&self, pos: mw_world::ChunkPos) -> bool {
+        self.streamer.is_chunk_meshed(pos)
+    }
+
+    /// 以当前玩家眼位为中心的视距目标区块集合。
+    pub fn target_chunks(&self) -> Vec<mw_world::ChunkPos> {
+        let eye = self.player.camera().eye;
+        self.streamer.target_chunks(BlockPos::new(
+            eye.x.floor() as i32,
+            eye.y.floor() as i32,
+            eye.z.floor() as i32,
+        ))
+    }
+
+    /// 区块请求到加载、请求到首次网格完成的等待耗时样本（微秒）。
+    pub fn stream_wait_samples(&self) -> (&[u64], &[u64]) {
+        self.streamer.wait_samples()
+    }
+
     /// 可见方块和各面的驻留槽位，交给材质包生成纹理数组。
     pub fn tile_blocks(&self) -> Vec<(String, [u16; 6])> {
         self.slots.blocks(&block_slots(&*self.registry))

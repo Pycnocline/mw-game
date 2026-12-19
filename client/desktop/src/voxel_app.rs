@@ -27,7 +27,7 @@ mod life;
 mod lookat;
 mod pacing;
 mod pick;
-mod shell;
+pub(crate) mod shell;
 mod shot;
 mod status;
 mod title;

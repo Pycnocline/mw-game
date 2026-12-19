@@ -7,6 +7,7 @@ use crate::lod::step_for;
 use crate::snapshot::Snapshot;
 use mw_world::{apply_region, compute_region};
 use mw_world::{CoarseView, LodMesher};
+use std::sync::atomic::Ordering;
 
 /// 一帧里复制光照和网格快照的时间预算（光照和网格各一份）。
 const SNAPSHOT_BUDGET: Duration = Duration::from_micros(1500);
@@ -140,6 +141,7 @@ impl ChunkStreamer {
             if !self.generating.insert(pos) {
                 continue;
             }
+            self.metrics.on_requested(pos);
             let (source, tx, ns) = (
                 Arc::clone(&self.source),
                 self.tx.clone(),
@@ -163,6 +165,7 @@ impl ChunkStreamer {
             // 玩家已经走远的区块直接丢弃，下次靠近时再生成。
             if self.desired(pos) && !self.world.is_loaded(pos) {
                 self.world.insert_chunk(pos, chunk);
+                self.metrics.on_loaded(pos);
             }
         }
     }
@@ -260,6 +263,8 @@ impl ChunkStreamer {
                 });
             }
         }
+        let s = self.stats();
+        self.metrics.record_peaks(s);
     }
 }
 
