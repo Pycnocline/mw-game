@@ -12,6 +12,7 @@ mod registered;
 mod shard;
 mod site;
 mod system;
+mod system_view;
 pub use shard::{field_region, merge_ledgers, partition_ledger, FieldShard};
 pub use site::WellSite;
 

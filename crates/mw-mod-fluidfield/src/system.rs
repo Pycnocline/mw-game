@@ -1,6 +1,6 @@
 //! 调度器只在储量将发生变化时唤醒。设备冷却按命令时刻即时判断。
 
-use crate::{FieldDiag, FieldSnapshot, FluidDrawn, Wells, CYCLE_MS, FLUIDFIELD_ID};
+use crate::{FieldSnapshot, FluidDrawn, Wells, CYCLE_MS, FLUIDFIELD_ID};
 use mw_fluidfield::{Field, FieldId, RECOVER_MS};
 use mw_runtime::{Context, System, Wake};
 use mw_world::BlockPos;
@@ -218,39 +218,14 @@ impl System for Wells {
         Ok(amount.to_le_bytes().to_vec())
     }
 
+    fn refresh_snapshot(&mut self, previous: &mut FieldSnapshot) {
+        self.refresh_view(previous);
+    }
+
     fn snapshot(&self) -> FieldSnapshot {
-        let pumps = self
-            .taps
-            .iter()
-            .filter_map(|(&pos, tap)| {
-                let field = self.field_at(pos)?;
-                Some(PumpReading {
-                    pos,
-                    reserve: self.ledger.reserve(&field),
-                    field,
-                    owed: tap.owed,
-                    ready_at: tap.ready_at,
-                })
-            })
-            .collect();
-        let fields = self
-            .fields
-            .values()
-            .map(|f| {
-                let next = self.ledger.peek(f);
-                FieldDiag {
-                    id: f.id,
-                    fluid: f.fluid.clone(),
-                    reserve: self.ledger.reserve(f),
-                    initial_reserve: f.reserve,
-                    next_out: next.out,
-                    sustained: next.sustained,
-                }
-            })
-            .collect();
         FieldSnapshot {
-            pumps,
-            fields,
+            pumps: self.pump_readings(),
+            fields: self.field_diags(),
             field_count: self.fields.len(),
             tracked_count: self.ledger.tracked_count(),
             total_drawn_ml: self.total_drawn_ml,

@@ -5,9 +5,6 @@ use mw_fluidfield::{Field, FieldId, Ledger};
 use mw_runtime::{step_shards, Par, RegionId, Shard};
 use std::collections::BTreeMap;
 
-const HEADER_LEN: usize = 5;
-const ENTRY_LEN: usize = 36;
-
 /// 将流体田网格坐标映射到区域编号（负坐标向下取整）。
 pub fn field_region(id: FieldId, shift: u32) -> RegionId {
     let shift = shift.min(8);
@@ -67,78 +64,18 @@ impl Shard for FieldShard {
     fn apply(&mut self, _now_ms: u64, _inbox: Vec<Self::Msg>) {}
 }
 
-fn read_header(bytes: &[u8]) -> (u8, usize) {
-    assert!(bytes.len() >= HEADER_LEN, "ledger header truncated");
-    let version = bytes[0];
-    let count = u32::from_le_bytes([bytes[1], bytes[2], bytes[3], bytes[4]]) as usize;
-    assert_eq!(
-        bytes.len(),
-        HEADER_LEN + count * ENTRY_LEN,
-        "ledger length mismatch"
-    );
-    (version, count)
-}
-
-fn entry_id(raw: &[u8]) -> FieldId {
-    let x = u64::from_le_bytes([
-        raw[0], raw[1], raw[2], raw[3], raw[4], raw[5], raw[6], raw[7],
-    ]) as i64;
-    let z = u64::from_le_bytes([
-        raw[8], raw[9], raw[10], raw[11], raw[12], raw[13], raw[14], raw[15],
-    ]) as i64;
-    FieldId { x, z }
-}
-
-fn encode_entries(version: u8, entries: &[&[u8]]) -> Vec<u8> {
-    let mut buf = Vec::with_capacity(HEADER_LEN + entries.len() * ENTRY_LEN);
-    buf.push(version);
-    buf.extend_from_slice(&(entries.len() as u32).to_le_bytes());
-    for raw in entries {
-        buf.extend_from_slice(raw);
-    }
-    buf
-}
-
-/// 按区域拆分账本，供测试与基准直接调用 `step_shards`。
+/// 按区域拆分账本，供测试与基准直接调用 `step_shards`。分片之间在内存里直接借出，不经编解码。
 pub fn partition_ledger(ledger: &Ledger, shift: u32, dt_ms: u64) -> BTreeMap<RegionId, FieldShard> {
-    let bytes = ledger.to_bytes();
-    let (version, count) = read_header(&bytes);
-    let mut grouped: BTreeMap<RegionId, Vec<&[u8]>> = BTreeMap::new();
-    for i in 0..count {
-        let start = HEADER_LEN + i * ENTRY_LEN;
-        let raw = &bytes[start..start + ENTRY_LEN];
-        let rid = field_region(entry_id(raw), shift);
-        grouped.entry(rid).or_default().push(raw);
-    }
-    grouped
+    ledger
+        .split_by(|id| field_region(id, shift))
         .into_iter()
-        .map(|(rid, raws)| {
-            let sub = Ledger::from_bytes(&encode_entries(version, &raws))
-                .expect("partitioned ledger must decode");
-            (rid, FieldShard::new(sub, dt_ms, Vec::new()))
-        })
+        .map(|(rid, sub)| (rid, FieldShard::new(sub, dt_ms, Vec::new())))
         .collect()
 }
 
 /// 按严格 `FieldId` 升序合并各分片账本，确保结果与串行逐字节一致。
 pub fn merge_ledgers(shards: &BTreeMap<RegionId, FieldShard>) -> Ledger {
-    let mut version = 1u8;
-    let mut encoded: Vec<Vec<u8>> = Vec::with_capacity(shards.len());
-    for shard in shards.values() {
-        encoded.push(shard.ledger.to_bytes());
-    }
-    let mut by_id: BTreeMap<FieldId, &[u8]> = BTreeMap::new();
-    for bytes in &encoded {
-        let (v, count) = read_header(bytes);
-        version = v;
-        for i in 0..count {
-            let start = HEADER_LEN + i * ENTRY_LEN;
-            let raw = &bytes[start..start + ENTRY_LEN];
-            by_id.insert(entry_id(raw), raw);
-        }
-    }
-    let entries: Vec<&[u8]> = by_id.into_values().collect();
-    Ledger::from_bytes(&encode_entries(version, &entries)).expect("merged ledger must decode")
+    Ledger::merged(shards.values().map(|s| &s.ledger))
 }
 
 /// 执行一轮分片恢复：拆分、并行推进、按 `FieldId` 升序合并账本与恢复事件。

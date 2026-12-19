@@ -28,6 +28,27 @@ impl Ledger {
         self.fields.get(&f.id).map_or(f.reserve, |s| s.reserve)
     }
 
+    /// 按 `key` 把已记录的田分成若干子账本，只在内存里复制记录，不经编解码。
+    /// 各子账本互不相交，合起来正好是本账本；`key` 相同的田落在同一份里。
+    pub fn split_by<K: Ord>(&self, key: impl Fn(FieldId) -> K) -> BTreeMap<K, Ledger> {
+        let mut parts: BTreeMap<K, Ledger> = BTreeMap::new();
+        for (&id, &state) in &self.fields {
+            parts.entry(key(id)).or_default().fields.insert(id, state);
+        }
+        parts
+    }
+
+    /// 把若干互不相交的子账本并回一份。结果按田编号 `(x, z)` 升序，
+    /// 与子账本的个数、顺序和来源的分区方式无关。同一编号出现在多份里时，后者覆盖前者。
+    pub fn merged<'a>(parts: impl IntoIterator<Item = &'a Ledger>) -> Ledger {
+        let mut out = Ledger::new();
+        for part in parts {
+            out.fields
+                .extend(part.fields.iter().map(|(&id, &s)| (id, s)));
+        }
+        out
+    }
+
     /// 已被记录或抽采过的流体田数量。
     pub fn tracked_count(&self) -> usize {
         self.fields.len()

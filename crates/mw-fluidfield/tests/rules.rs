@@ -125,3 +125,32 @@ fn save_roundtrip_keeps_drawn_fields_only() {
         .load_state(&bytes[..bytes.len() - 3])
         .is_err());
 }
+
+#[test]
+fn split_and_merge_keep_ledger_bytes_for_any_partition() {
+    let mut l = Ledger::new();
+    for i in 0..40i64 {
+        let f = Field {
+            id: FieldId {
+                x: i * 7 - 90,
+                z: 55 - i * 3,
+            },
+            fluid: "water".into(),
+            reserve: 1000 + i as u32,
+            rate: 100,
+        };
+        for _ in 0..(i % 5) {
+            l.draw(&f);
+        }
+    }
+    l.advance(RECOVER_MS * 3);
+    for shift in [0, 2, 5, 8] {
+        let parts = l.split_by(|id| (id.x >> shift, id.z >> shift));
+        let total: usize = parts.values().map(Ledger::tracked_count).sum();
+        assert_eq!(total, l.tracked_count());
+        let merged = Ledger::merged(parts.values());
+        assert_eq!(merged.to_bytes(), l.to_bytes(), "shift {shift}");
+        let reversed = Ledger::merged(parts.values().rev());
+        assert_eq!(reversed.to_bytes(), l.to_bytes());
+    }
+}
