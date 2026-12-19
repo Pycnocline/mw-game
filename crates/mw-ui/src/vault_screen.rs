@@ -175,7 +175,7 @@ impl VaultScreen {
             UiEvent::Move { x, y } => self.pointer = (x, y),
             UiEvent::Scroll(d) => {
                 let max = self.rows.len().saturating_sub(VISIBLE);
-                self.first = (self.first as i64 - i64::from(d)).clamp(0, max as i64) as usize;
+                self.first = (self.first as i64 + i64::from(d)).clamp(0, max as i64) as usize;
             }
             UiEvent::Char(c) if !c.is_control() && self.query.search.chars().count() < 24 => {
                 self.query.search.push(c);

@@ -97,7 +97,7 @@ fn put_button_escape_and_scrolling() {
         })
         .collect();
     s.set_rows(many);
-    s.event(&UiEvent::Scroll(-3));
+    s.event(&UiEvent::Scroll(3));
     let a = click(&mut s, ROW0.0, ROW0.1, Button::Left, false);
     assert_eq!(
         a,
@@ -107,7 +107,17 @@ fn put_button_escape_and_scrolling() {
             amount: 5
         }]
     );
-    s.event(&UiEvent::Scroll(-100));
+    s.event(&UiEvent::Scroll(-1));
+    let a = click(&mut s, ROW0.0, ROW0.1, Button::Left, false);
+    assert_eq!(
+        a,
+        vec![UiAction::VaultTake {
+            fluid: false,
+            key: 2,
+            amount: 5
+        }]
+    );
+    s.event(&UiEvent::Scroll(100));
     s.set_rows(rows());
     let a = click(&mut s, ROW0.0, ROW0.1, Button::Left, false);
     assert!(

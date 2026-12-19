@@ -50,4 +50,9 @@ impl RepeatTimer {
         }
         false
     }
+
+    /// 清空连发等待时间。
+    pub fn reset(&mut self) {
+        self.wait = 0.0;
+    }
 }

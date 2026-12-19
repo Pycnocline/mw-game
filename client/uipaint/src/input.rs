@@ -1,37 +1,77 @@
 use egui::{Event, Key as K, Modifiers, MouseWheelUnit, PointerButton, Pos2};
 use mw_ui::{Button, Key, UiEvent};
 
-/// 可改的按键。打字模式下这些键不触发，字符直接送入搜索框。
-#[derive(Clone, Copy, Debug)]
+/// 可改的按键。打字模式下这些键不触发，字符直接送入搜索框；
+/// `None` 表示当前绑定无法映射为键盘键，不会回退触发默认键。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct KeyMap {
-    pub inventory: K,
-    pub recipes: K,
-    pub swap_hands: K,
+    pub inventory: Option<K>,
+    pub recipes: Option<K>,
+    pub swap_hands: Option<K>,
 }
 
 impl Default for KeyMap {
     fn default() -> Self {
         Self {
-            inventory: K::E,
-            recipes: K::U,
-            swap_hands: K::F,
+            inventory: Some(K::E),
+            recipes: Some(K::U),
+            swap_hands: Some(K::F),
+        }
+    }
+}
+
+fn parse_key(name: &str) -> Option<K> {
+    match name {
+        "BracketLeft" => Some(K::OpenBracket),
+        "BracketRight" => Some(K::CloseBracket),
+        "Backslash" => Some(K::Backslash),
+        "Semicolon" => Some(K::Semicolon),
+        "Quote" => Some(K::Quote),
+        "Backquote" => Some(K::Backtick),
+        "Comma" => Some(K::Comma),
+        "Period" => Some(K::Period),
+        "Slash" => Some(K::Slash),
+        "Minus" => Some(K::Minus),
+        "Equal" => Some(K::Equals),
+        "Space" => Some(K::Space),
+        "Tab" => Some(K::Tab),
+        "Insert" => Some(K::Insert),
+        "Delete" => Some(K::Delete),
+        "Home" => Some(K::Home),
+        "End" => Some(K::End),
+        "PageUp" => Some(K::PageUp),
+        "PageDown" => Some(K::PageDown),
+        "ArrowUp" => Some(K::ArrowUp),
+        "ArrowDown" => Some(K::ArrowDown),
+        "ArrowLeft" => Some(K::ArrowLeft),
+        "ArrowRight" => Some(K::ArrowRight),
+        other => {
+            if let Some(letter) = other.strip_prefix("Key") {
+                return (letter.len() == 1 && letter.as_bytes()[0].is_ascii_alphabetic())
+                    .then(|| K::from_name(letter))
+                    .flatten();
+            }
+            if other.starts_with("Digit") || other.starts_with("Numpad") {
+                return K::from_name(other);
+            }
+            if let Some(num) = other.strip_prefix('F') {
+                return (!num.is_empty() && num.bytes().all(|b| b.is_ascii_digit()))
+                    .then(|| K::from_name(other))
+                    .flatten();
+            }
+            K::from_name(other)
         }
     }
 }
 
 impl KeyMap {
-    /// 由物理键名（`KeyE`、`F2` 这类）建键位表；认不出的键保持默认。
+    /// 由物理键名（`KeyE`、`F2`、`BracketLeft` 等）建键位表；
+    /// 无法映射为键盘键的绑定保持为 `None`，不回退默认键。
     pub fn from_names(inventory: &str, recipes: &str, swap_hands: &str) -> Self {
-        let d = Self::default();
-        let key = |name: &str, fallback: K| {
-            let n = name.strip_prefix("Key").unwrap_or(name);
-            let n = n.strip_prefix("Digit").unwrap_or(n);
-            K::from_name(n).unwrap_or(fallback)
-        };
         Self {
-            inventory: key(inventory, d.inventory),
-            recipes: key(recipes, d.recipes),
-            swap_hands: key(swap_hands, d.swap_hands),
+            inventory: parse_key(inventory),
+            recipes: parse_key(recipes),
+            swap_hands: parse_key(swap_hands),
         }
     }
 }
@@ -165,9 +205,9 @@ impl Translator {
             K::ArrowUp => Key::Up,
             K::ArrowDown => Key::Down,
             _ if typing || repeat => return None,
-            k if k == self.keys.inventory => Key::Inventory,
-            k if k == self.keys.recipes => Key::Recipes,
-            k if k == self.keys.swap_hands => Key::SwapHands,
+            k if Some(k) == self.keys.inventory => Key::Inventory,
+            k if Some(k) == self.keys.recipes => Key::Recipes,
+            k if Some(k) == self.keys.swap_hands => Key::SwapHands,
             k => Key::Number(number(k)?),
         };
         Some(UiEvent::Key(mapped))

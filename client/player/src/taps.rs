@@ -36,6 +36,11 @@ impl DoubleTap {
             false
         }
     }
+
+    /// 清空连按计时与上一帧按下状态。
+    pub fn reset(&mut self) {
+        *self = Self::default();
+    }
 }
 
 /// 疾跑锁定：进入后不必一直按住疾跑键，松开前进、潜行或撞停时结束。
@@ -49,6 +54,11 @@ pub struct Sprint {
 impl Sprint {
     pub fn latched(&self) -> bool {
         self.latched
+    }
+
+    /// 清空疾跑锁定与前进连按状态。
+    pub fn reset(&mut self) {
+        *self = Self::default();
     }
 
     /// 返回本帧生效的疾跑标志。`pressed` 是疾跑键本帧刚按下，`speed` 是当前水平速度。

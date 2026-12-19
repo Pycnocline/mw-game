@@ -33,6 +33,13 @@ pub struct FrameOutput {
     pub action: Option<UseAction>,
 }
 
+/// 按住右键期间锁存的动作类别，松开前不切换。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum HoldMode {
+    Use,
+    Place,
+}
+
 pub struct Player {
     pub cfg: PlayerConfig,
     pub look: Look,
@@ -41,6 +48,7 @@ pub struct Player {
     clock: FixedClock,
     mining: Mining,
     place: RepeatTimer,
+    use_latch: Option<HoldMode>,
     jump_tap: DoubleTap,
     sprint: Sprint,
     prev_pos: Vec3,
@@ -56,6 +64,7 @@ impl Player {
             hotbar: Hotbar::default(),
             mining: Mining::default(),
             place: RepeatTimer::default(),
+            use_latch: None,
             jump_tap: DoubleTap::default(),
             sprint: Sprint::default(),
             prev_pos: pos,
@@ -63,6 +72,15 @@ impl Player {
             body,
             cfg,
         }
+    }
+
+    /// 清空连按、疾跑锁定、连放计时、挖掘进度与右键锁存状态（用于失焦或打开面板时）。
+    pub fn reset_input_state(&mut self) {
+        self.jump_tap.reset();
+        self.sprint.reset();
+        self.place.reset();
+        self.use_latch = None;
+        self.mining = Mining::default();
     }
 
     /// 把玩家直接放到 `feet`（脚底中心），清掉速度。相机不做插值，直接跳过去。
@@ -135,22 +153,48 @@ impl Player {
             input.creative_break,
             frame_dt,
         );
+        let sneak = movement.sneak && !self.body.flying;
         let fire = self.place.tick(
             input.use_pressed,
             input.use_held,
             self.cfg.place_repeat_delay,
             frame_dt,
         );
-        let action = match (fire, target) {
-            (true, Some(hit)) => right_click(
-                v,
-                &hit,
-                // 飞行时 Shift 是下降键，不算潜行：右键可交互方块总是先打开界面。
-                movement.sneak && !self.body.flying,
-                input.holds_block,
-                &self.body.aabb(&self.cfg),
-            ),
-            _ => None,
+        let action = if !input.use_pressed && !input.use_held {
+            self.use_latch = None;
+            None
+        } else if input.use_pressed {
+            let candidate = target.and_then(|hit| {
+                right_click(
+                    v,
+                    &hit,
+                    // 飞行时 Shift 是下降键，不算潜行：右键可交互方块总是先打开界面。
+                    sneak,
+                    input.holds_block,
+                    &self.body.aabb(&self.cfg),
+                )
+            });
+            self.use_latch = match candidate {
+                Some(UseAction::Use(_)) => Some(HoldMode::Use),
+                Some(UseAction::Place(_)) => Some(HoldMode::Place),
+                None if input.holds_block => Some(HoldMode::Place),
+                None => None,
+            };
+            candidate
+        } else if fire && self.use_latch == Some(HoldMode::Place) {
+            target
+                .and_then(|hit| {
+                    right_click(
+                        v,
+                        &hit,
+                        sneak,
+                        input.holds_block,
+                        &self.body.aabb(&self.cfg),
+                    )
+                })
+                .filter(|a| matches!(a, UseAction::Place(_)))
+        } else {
+            None
         };
         FrameOutput {
             steps,
