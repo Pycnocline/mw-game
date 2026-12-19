@@ -1,7 +1,9 @@
+mod roots;
 mod worlds;
 
 pub use worlds::{copy_world_slug, unique_backup_stamp, unix_now, world_entries, world_location};
 
+use roots::{data_root, is_world};
 use std::{
     env, fs,
     io::{self, Write},
@@ -12,13 +14,13 @@ pub(crate) fn directory() -> Result<PathBuf, String> {
     if let Some(path) = env::var_os("MW_SAVE_DIR") {
         return Ok(path.into());
     }
-    let root = if cfg!(windows) {
-        env::var_os("LOCALAPPDATA").map(PathBuf::from)
-    } else {
-        env::var_os("HOME").map(|home| PathBuf::from(home).join("Library/Application Support"))
-    };
-    root.map(|p| p.join("mw-game"))
-        .ok_or_else(|| "找不到存档目录".into())
+    data_root(
+        &|k| env::var_os(k),
+        cfg!(windows),
+        cfg!(target_os = "macos"),
+        &|p| p.exists(),
+    )
+    .ok_or_else(|| "找不到存档目录".into())
 }
 
 /// 一个已有的世界存档。
@@ -42,7 +44,7 @@ pub fn saved_worlds() -> Vec<SavedWorld> {
     }
     let mut worlds: Vec<_> = dirs
         .into_iter()
-        .filter(|d| d.is_dir())
+        .filter(|d| is_world(d))
         .filter_map(|dir| {
             let modified = fs::metadata(&dir).and_then(|m| m.modified()).ok()?;
             Some(SavedWorld { dir, modified })

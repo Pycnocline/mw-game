@@ -150,8 +150,11 @@ impl VoxelGame {
         if let Some(s) = self.saving.as_ref() {
             s.evicted(update.evicted);
         }
+        let mut autosave_due = false;
         if self.saving.as_mut().is_some_and(|s| s.due(dt)) {
-            if let Err(e) = self.save() {
+            if self.manual_autosave {
+                autosave_due = true;
+            } else if let Err(e) = self.save() {
                 eprintln!("自动存档失败：{e}");
             }
         }
@@ -173,6 +176,7 @@ impl VoxelGame {
             label: None,
             vitals: self.vitals_view(),
             died,
+            autosave_due,
             placed,
             bench,
             environment: self.environment_view(),

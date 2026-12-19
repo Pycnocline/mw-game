@@ -4,6 +4,12 @@ use crate::game::VoxelGame;
 use mw_save::{save_all, EnvironmentSave};
 
 impl VoxelGame {
+    /// 由宿主接管自动存档：到期时 `FrameOutput::autosave_due` 为真，不再由本包单独写盘，
+    /// 避免世界与玩家背包、生命、饮食、路标不同步。
+    pub fn set_manual_autosave(&mut self, on: bool) {
+        self.manual_autosave = on;
+    }
+
     /// 立刻存档：改过的区块、玩家位置、元数据。没有存档目录时什么也不做。
     pub fn save(&mut self) -> Result<(), String> {
         let modified = self.streamer.take_modified();

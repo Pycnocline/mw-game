@@ -33,6 +33,8 @@ pub struct VoxelGame {
     pub(crate) fluids: crate::fluids::Fluids,
     pub(crate) terrain_end: u32,
     pub(crate) saving: Option<Saving>,
+    /// 为真时自动存档只发出信号，由宿主在同一时刻保存世界与玩家状态。
+    pub(crate) manual_autosave: bool,
     /// 世界类型：读档取存档里的，新开取传入的。
     pub profile: mw_runtime::profile::WorldProfile,
     pub(crate) admin: Admin,
@@ -122,6 +124,7 @@ impl VoxelGame {
             fluids: Default::default(),
             terrain_end,
             saving: opened.saving,
+            manual_autosave: false,
             profile: opened.profile,
             admin: Admin::new(opened.seed, opened.spawn),
             life: Life::new(),

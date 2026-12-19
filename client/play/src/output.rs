@@ -35,6 +35,9 @@ pub struct FrameOutput {
     pub vitals: VitalsView,
     /// 本帧刚发生的死亡。
     pub died: Option<Death>,
+    /// 自动存档到期，且宿主接管了存档（见 `VoxelGame::set_manual_autosave`）：
+    /// 宿主应在本帧内同时保存世界与它自己持有的玩家状态。
+    pub autosave_due: bool,
     /// 本帧右键了工作台：打开三乘三合成窗口。
     pub bench: bool,
     /// 本帧放下方块的位置，给放置音效用。

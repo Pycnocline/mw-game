@@ -200,10 +200,16 @@ pub fn open(
 impl Saving {
     /// 被卸载的改动区块立刻交给存储，之后再读到的是改后的内容。
     pub fn evicted(&self, list: Vec<(ChunkPos, Chunk)>) {
-        if !list.is_empty() {
-            self.source
-                .with_store(|s| list.iter().for_each(|(p, c)| s.put(*p, c)));
+        if list.is_empty() {
+            return;
         }
+        // 改动区块出了内存就必须落盘，否则崩溃后这些改动会丢。
+        self.source.with_store(|s| {
+            list.iter().for_each(|(p, c)| s.put(*p, c));
+            if let Err(e) = s.flush() {
+                eprintln!("卸载区块写盘失败：{e}");
+            }
+        });
     }
 
     /// 累计时间，到了间隔返回 `true`。

@@ -84,6 +84,7 @@ impl Play {
         let (models, problems) = crate::voxel_pack::models();
         problems.iter().for_each(|p| eprintln!("{p}"));
         let mut game = VoxelGame::open_with(&models, world.clone(), seed, pacing::view_config())?;
+        game.set_manual_autosave(true);
         let mut overlay = Overlay::new(world.clone());
         overlay.start_audio(crate::voxel_pack::pack_dir());
         overlay.load_vitals(&mut game);
