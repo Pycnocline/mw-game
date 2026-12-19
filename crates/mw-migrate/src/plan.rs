@@ -67,7 +67,13 @@ impl Targets {
         match scope {
             Scope::Meta => Some(self.meta),
             Scope::Region => Some(self.region),
-            Scope::State(id) => self.states.get(id).copied(),
+            Scope::State(id) => self.states.get(id).copied().or_else(|| {
+                let key = crate::registry::normalize_domain(id);
+                self.states
+                    .iter()
+                    .find(|(k, _)| crate::registry::normalize_domain(k) == key)
+                    .map(|(_, &v)| v)
+            }),
         }
     }
 }
@@ -117,6 +123,9 @@ pub fn plan(p: &Probe, t: &Targets, r: &Registry) -> Result<Plan, Refusal> {
         let Some(scope) = f.kind.scope() else {
             continue;
         };
+        if scope != Scope::Meta && !f.checksum_ok {
+            continue;
+        }
         if let (Some(found), Some(supported)) = (f.version, t.target(&scope)) {
             if found > supported {
                 return Err(Refusal::TooNew {

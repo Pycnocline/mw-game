@@ -83,19 +83,29 @@ pub fn recover(fs: &mut dyn SaveFs) -> Result<bool, MigrateError> {
     Ok(true)
 }
 
+fn backup_key(name: &str) -> Option<(u32, u64)> {
+    let (v, stamp) = name
+        .strip_prefix("backup.v")
+        .and_then(|s| s.split_once('.'))?;
+    Some((v.parse().ok()?, stamp.parse().ok()?))
+}
+
 pub fn prune(fs: &mut dyn SaveFs, keep: usize, current: &str) -> Result<(), MigrateError> {
     let names = fs.list()?;
     let mut dirs = BTreeSet::new();
     for f in &names {
         if let Some((dir, _)) = f.split_once('/') {
             if backup(dir) && dir != current {
-                dirs.insert(dir);
+                if let Some(key) = backup_key(dir) {
+                    dirs.insert((key, dir));
+                }
             }
         }
     }
     let to_delete = dirs.len().saturating_sub(keep.saturating_sub(1));
     for dir in dirs
         .into_iter()
+        .map(|(_, dir)| dir)
         .take(to_delete)
         .chain((keep == 0).then_some(current))
     {

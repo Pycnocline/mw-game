@@ -14,13 +14,36 @@ pub fn meta_version(text: &str) -> Option<u32> {
         .parse()
         .ok()
 }
+fn is_runtime_meta(domain: &str) -> bool {
+    domain == "runtime-meta"
+}
+
+fn is_runtime_domain(domain: &str) -> bool {
+    domain.starts_with("base-") || domain.starts_with("base:")
+}
+
+fn split_body(b: &[u8]) -> Option<(&[u8], &[u8])> {
+    let end = b.len().checked_sub(4)?;
+    Some(b.split_at(end))
+}
+
 pub fn version(scope: &Scope, b: &[u8]) -> Option<u32> {
     match scope {
         Scope::Meta => meta_version(std::str::from_utf8(b.split(|&x| x == b'\n').next()?).ok()?),
-        Scope::State(_) => Some(u32::from(*b.strip_prefix(b"MWST")?.first()?)),
-        Scope::Region => Some(u32::from_le_bytes(
-            b.strip_prefix(b"MWRG")?.get(..4)?.try_into().ok()?,
-        )),
+        Scope::State(domain) => {
+            let (body, _) = split_body(b)?;
+            let rest = body.strip_prefix(b"MWST")?;
+            if is_runtime_meta(domain) || is_runtime_domain(domain) {
+                Some(u32::from_le_bytes(rest.get(..4)?.try_into().ok()?))
+            } else {
+                Some(u32::from(*rest.first()?))
+            }
+        }
+        Scope::Region => {
+            let (body, _) = split_body(b)?;
+            let rest = body.strip_prefix(b"MWRG")?;
+            Some(u32::from_le_bytes(rest.get(..4)?.try_into().ok()?))
+        }
     }
 }
 
@@ -56,8 +79,8 @@ fn parse_region(mut b: &[u8]) -> Result<Vec<RegionEntry>, MigrateError> {
     Ok(entries)
 }
 pub fn decode(scope: &Scope, b: &[u8]) -> Result<Payload, MigrateError> {
-    let v = version(scope, b).ok_or(BadOutput)?;
     if matches!(scope, Scope::Meta) {
+        let v = version(scope, b).ok_or(BadOutput)?;
         let text = std::str::from_utf8(b).map_err(|_| BadOutput)?;
         if v == mw_save::FORMAT_VERSION {
             mw_save::WorldMeta::from_text(text).map_err(|_| BadOutput)?;
@@ -69,16 +92,40 @@ pub fn decode(scope: &Scope, b: &[u8]) -> Result<Payload, MigrateError> {
         }
         return Ok(Payload::Meta(text.into()));
     }
-    let (body, tail) = b.split_at(b.len().checked_sub(4).ok_or(BadOutput)?);
+    let (body, tail) = split_body(b).ok_or(BadOutput)?;
     if checksum(body).to_le_bytes() != tail {
         return Err(BadOutput);
     }
     match scope {
-        Scope::State(_) if body.len() > 4 => Ok(Payload::State(body[4..].to_vec())),
-        Scope::Region => Ok(Payload::Region(parse_region(
-            body.get(8..).ok_or(BadOutput)?,
-        )?)),
-        _ => Err(BadOutput),
+        Scope::State(domain) => {
+            let rest = body.strip_prefix(b"MWST").ok_or(BadOutput)?;
+            if rest.is_empty() {
+                return Ok(Payload::State(Vec::new()));
+            }
+            if is_runtime_meta(domain) {
+                let mut cursor = rest;
+                let _v = word(&mut cursor)?;
+                Ok(Payload::State(cursor.to_vec()))
+            } else if is_runtime_domain(domain) {
+                let mut cursor = rest;
+                let _v = u32::from_le_bytes(word(&mut cursor)?);
+                let len = u32::from_le_bytes(word(&mut cursor)?) as usize;
+                let (data, trailing) = cursor.split_at_checked(len).ok_or(BadOutput)?;
+                if !trailing.is_empty() {
+                    return Err(BadOutput);
+                }
+                Ok(Payload::State(data.to_vec()))
+            } else {
+                Ok(Payload::State(rest.to_vec()))
+            }
+        }
+        Scope::Region => {
+            let rest = body.strip_prefix(b"MWRG").ok_or(BadOutput)?;
+            let mut cursor = rest;
+            let _v = word(&mut cursor)?;
+            Ok(Payload::Region(parse_region(cursor)?))
+        }
+        Scope::Meta => Err(BadOutput),
     }
 }
 pub fn encode(scope: &Scope, v: u32, payload: Payload) -> Result<Vec<u8>, MigrateError> {
@@ -86,6 +133,18 @@ pub fn encode(scope: &Scope, v: u32, payload: Payload) -> Result<Vec<u8>, Migrat
     match (scope, payload) {
         (Scope::Meta, Payload::Meta(text)) if meta_version(&text) == Some(v) => {
             return Ok(text.into_bytes())
+        }
+        (Scope::State(domain), Payload::State(b)) if is_runtime_meta(domain) => {
+            out.extend(b"MWST");
+            out.extend(v.to_le_bytes());
+            out.extend(b);
+        }
+        (Scope::State(domain), Payload::State(b)) if is_runtime_domain(domain) => {
+            let len = u32::try_from(b.len()).map_err(|_| BadOutput)?;
+            out.extend(b"MWST");
+            out.extend(v.to_le_bytes());
+            out.extend(len.to_le_bytes());
+            out.extend(b);
         }
         (Scope::State(_), Payload::State(b)) if b.first().map(|x| u32::from(*x)) == Some(v) => {
             out.extend(b"MWST");
