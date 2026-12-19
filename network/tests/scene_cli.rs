@@ -114,7 +114,19 @@ async fn serve_saved_chunk_and_real_drops_over_both_transports() -> Result<()> {
         assert_eq!(first.scene().entities.len(), 1);
         let d = first.scene().entities.values().next().unwrap();
         assert_eq!(d.pos, [-500, 2000, 3000]);
-        assert_eq!(d.data, [7, 0, 0, 0, 4, 0, 0, 0]);
+        assert_eq!(first.drop_item_name(d), Some("base:legacy_item_7"));
+        assert_eq!(d.data, [1, 0, 0, 0, 4, 0, 0, 0]);
+        let reordered_items = vec![
+            "base:legacy_item_7".to_owned(),
+            "base:other".to_owned(),
+            "base:legacy_item_5".to_owned(),
+        ];
+        let (_, _, mapped) = client
+            .fetch_with_items(Mode::Tcp, OpId(9), POS, None, &blocks, &reordered_items)
+            .await?;
+        let dm = mapped.scene().entities.values().next().unwrap();
+        assert_eq!(mapped.drop_item_name(dm), Some("base:legacy_item_7"));
+        assert_eq!(dm.data, [0, 0, 0, 0, 4, 0, 0, 0]);
         let (path, _, again) = client.fetch(Mode::Tcp, OpId(1), POS, None, &blocks).await?;
         assert_eq!(path, Transport::Tcp);
         assert_eq!(again, first);

@@ -3,8 +3,9 @@ use super::wire;
 use anyhow::{ensure, Result};
 use aws_lc_rs::digest::{digest, SHA256};
 use mw_wire::{
-    encode_delta, encode_entities, encode_full, encode_table, try_seal, ChunkDelta, EntityDelta,
-    EntityOp, Kind, TableUpdate, WIRE_VERSION,
+    decode_drop_payload, encode_delta, encode_entities, encode_full, encode_item_table,
+    encode_table, try_seal, ChunkDelta, EntityDelta, EntityOp, ItemTableUpdate, Kind, TableUpdate,
+    DROP_ENTITY_KIND, WIRE_VERSION,
 };
 use mw_world::{BlockId, Chunk, ChunkPos, NameTable};
 use std::{collections::BTreeMap, sync::Arc};
@@ -19,6 +20,7 @@ pub struct Entity {
     /// 实体的公开数据。
     pub data: Vec<u8>,
 }
+
 /// 单个区块及该处可见实体的同一版本。方块或实体变化时，宿主必须提高修订号。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Scene {
@@ -37,39 +39,66 @@ pub struct Scene {
 pub struct Publication {
     current: Arc<Scene>,
     names: Arc<NameTable>,
+    items: Arc<NameTable>,
     tag: [u8; 32],
     full: Arc<[u8]>,
     delta: Option<([u8; 32], Arc<[u8]>)>,
 }
+
 impl Publication {
-    /// 建立首版发布。名称表的下标必须与服务端方块编号一致。
+    /// 建立首版发布。名称表的下标必须与服务端方块编号一致；不含物品名称表。
     pub fn new(current: Scene, names: Arc<NameTable>) -> Result<Self> {
-        ensure!(current.revision > 0, "invalid scene revision");
-        ensure!(
-            current
-                .chunk
-                .iter()
-                .all(|(_, b)| (b.0 as usize) < names.names().len()),
-            "missing block name"
-        );
-        let full = encode(&current, None, &names)?;
+        Self::new_with_items(current, names, Arc::new(NameTable::default()))
+    }
+
+    /// 建立携带方块与物品名称表的首版发布，并校验全部掉落物实体载荷。
+    pub fn new_with_items(
+        current: Scene,
+        names: Arc<NameTable>,
+        items: Arc<NameTable>,
+    ) -> Result<Self> {
+        validate_scene(&current, &names, &items)?;
+        let full = encode(&current, None, &names, None, &items, None)?;
         let tag = digest(&SHA256, &full).as_ref().try_into()?;
         Ok(Self {
             current: Arc::new(current),
             names,
+            items,
             tag,
             full: full.into(),
             delta: None,
         })
     }
-    /// 发布下一版本。只有对同一整帧的差量更小才保留它。
+
+    /// 发布下一版本（沿用当前方块与物品名称表）。只有对同一整帧的差量更小才保留它。
     pub fn advance(&mut self, next: Scene) -> Result<()> {
+        let names = self.names.clone();
+        let items = self.items.clone();
+        self.advance_with_tables(next, names, items)
+    }
+
+    /// 发布下一版本并支持名称表只追加扩展；差量帧仅发送新增后缀，未增长时不重发。
+    pub fn advance_with_tables(
+        &mut self,
+        next: Scene,
+        names: Arc<NameTable>,
+        items: Arc<NameTable>,
+    ) -> Result<()> {
         ensure!(
             next.pos == self.pos() && next.revision > self.current.revision,
             "scene must advance"
         );
-        let mut newer = Self::new(next, self.names.clone())?;
-        if let Ok(diff) = encode(&newer.current, Some(&self.current), &self.names) {
+        ensure_append_only("block", &self.names, &names)?;
+        ensure_append_only("item", &self.items, &items)?;
+        let mut newer = Self::new_with_items(next, names, items)?;
+        if let Ok(diff) = encode(
+            &newer.current,
+            Some(&self.current),
+            &newer.names,
+            Some(&self.names),
+            &newer.items,
+            Some(&self.items),
+        ) {
             if diff.len() < newer.full.len() {
                 newer.delta = Some((self.tag, diff.into()));
             }
@@ -77,9 +106,11 @@ impl Publication {
         *self = newer;
         Ok(())
     }
+
     pub(super) fn pos(&self) -> ChunkPos {
         self.current.pos
     }
+
     pub(super) fn reply(&self, tag: [u8; 32]) -> Vec<u8> {
         let body = if tag == self.tag {
             &[][..]
@@ -94,19 +125,67 @@ impl Publication {
         out
     }
 }
+
+fn validate_scene(current: &Scene, names: &NameTable, items: &NameTable) -> Result<()> {
+    ensure!(current.revision > 0, "invalid scene revision");
+    ensure!(
+        current
+            .chunk
+            .iter()
+            .all(|(_, b)| (b.0 as usize) < names.names().len()),
+        "missing block name"
+    );
+    let item_len = u32::try_from(items.names().len())?;
+    for entity in current.entities.values() {
+        if entity.kind == DROP_ENTITY_KIND {
+            wire(decode_drop_payload(&entity.data, item_len))?;
+        }
+    }
+    Ok(())
+}
+
+fn ensure_append_only(label: &str, old: &NameTable, new: &NameTable) -> Result<()> {
+    let old_names = old.names();
+    let new_names = new.names();
+    ensure!(
+        new_names.len() >= old_names.len() && new_names[..old_names.len()] == old_names[..],
+        "{label} table must be append-only"
+    );
+    Ok(())
+}
+
 fn frame(out: &mut Vec<u8>, kind: Kind, payload: &[u8]) -> Result<()> {
     let bytes = wire(try_seal(WIRE_VERSION, kind, payload))?;
     out.extend((bytes.len() as u32).to_le_bytes());
     out.extend(bytes);
     Ok(())
 }
-fn encode(s: &Scene, old: Option<&Scene>, names: &NameTable) -> Result<Vec<u8>> {
+
+fn encode(
+    s: &Scene,
+    old: Option<&Scene>,
+    names: &NameTable,
+    old_names: Option<&NameTable>,
+    items: &NameTable,
+    old_items: Option<&NameTable>,
+) -> Result<Vec<u8>> {
     let mut out = Vec::new();
-    let table = TableUpdate {
-        base_len: 0,
-        names: names.names().to_vec(),
-    };
-    frame(&mut out, Kind::Table, &encode_table(&table))?;
+    let base_blocks = old_names.map_or(0, |t| t.names().len());
+    if old.is_none() || names.names().len() > base_blocks {
+        let table = TableUpdate {
+            base_len: base_blocks as u32,
+            names: names.names()[base_blocks..].to_vec(),
+        };
+        frame(&mut out, Kind::Table, &encode_table(&table))?;
+    }
+    let base_items = old_items.map_or(0, |t| t.names().len());
+    if items.names().len() > base_items {
+        let table = ItemTableUpdate {
+            base_len: base_items as u32,
+            names: items.names()[base_items..].to_vec(),
+        };
+        frame(&mut out, Kind::ItemTable, &encode_item_table(&table))?;
+    }
     let map = |b: BlockId| b.0;
     if let Some(base) = old {
         let diff = ChunkDelta {
@@ -123,6 +202,17 @@ fn encode(s: &Scene, old: Option<&Scene>, names: &NameTable) -> Result<Vec<u8>> 
             &encode_full(s.pos, s.revision, &s.chunk, &map),
         )?;
     }
+    let ops = entity_ops(s, old);
+    let changes = EntityDelta {
+        base_rev: old.map_or(0, |p| p.revision),
+        new_rev: s.revision,
+        ops,
+    };
+    frame(&mut out, Kind::Entity, &encode_entities(&changes))?;
+    Ok(out)
+}
+
+fn entity_ops(s: &Scene, old: Option<&Scene>) -> Vec<EntityOp> {
     let mut ops = Vec::new();
     if let Some(base) = old {
         for (&id, e) in &base.entities {
@@ -154,11 +244,8 @@ fn encode(s: &Scene, old: Option<&Scene>, names: &NameTable) -> Result<Vec<u8>> 
             });
         }
     }
-    let changes = EntityDelta {
-        base_rev: old.map_or(0, |p| p.revision),
-        new_rev: s.revision,
-        ops,
-    };
-    frame(&mut out, Kind::Entity, &encode_entities(&changes))?;
-    Ok(out)
+    ops
 }
+
+#[cfg(test)]
+mod tests;

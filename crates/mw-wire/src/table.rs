@@ -9,7 +9,7 @@ pub struct TableUpdate {
     pub names: Vec<String>,
 }
 
-#[derive(Default, Debug, Clone)]
+#[derive(Default, Debug, Clone, PartialEq, Eq)]
 pub struct SessionTable {
     names: Vec<String>,
 }
@@ -35,6 +35,23 @@ impl SessionTable {
     }
     pub fn is_empty(&self) -> bool {
         self.names.is_empty()
+    }
+    /// 当前会话方块名称表的只读切片，顺序与线上槽位一致。
+    pub fn names(&self) -> &[String] {
+        &self.names
+    }
+    /// 导出自 `base_len` 起的增量名称表后缀；若 `base_len` 超出当前长度则返回 `TableGap`。
+    pub fn slice_from(&self, base_len: u32) -> Result<TableUpdate, WireError> {
+        if base_len > self.len() {
+            return Err(WireError::TableGap {
+                have: self.len(),
+                base: base_len,
+            });
+        }
+        Ok(TableUpdate {
+            base_len,
+            names: self.names[base_len as usize..].to_vec(),
+        })
     }
     pub fn remap_to(&self, reg: &dyn BlockRegistry) -> IdRemap {
         NameTable::from_names(self.names.clone()).remap_to(reg)

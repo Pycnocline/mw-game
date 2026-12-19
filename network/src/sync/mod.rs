@@ -3,6 +3,7 @@
 #![deny(missing_docs)]
 mod actors;
 mod actors_net;
+mod decode;
 mod publication;
 mod receive;
 
@@ -19,7 +20,7 @@ use std::{sync::Mutex, time::Instant};
 use tokio::io::{AsyncRead, AsyncReadExt};
 
 pub(crate) const REQUEST: &[u8; 4] = b"MWP1";
-const MAX_REPLY: usize = 32 + 3 * (MAX_FRAME + 4);
+const MAX_REPLY: usize = 32 + 4 * (MAX_FRAME + 4);
 const MAX_QUERY: usize = 80;
 
 fn wire<T>(r: std::result::Result<T, mw_wire::WireError>) -> Result<T> {

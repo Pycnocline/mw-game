@@ -6,6 +6,7 @@ use mw_network::sync::{Entity, Publication, Scene, SyncService};
 use mw_runtime::{ModuleSet, StateStore, WorldConfig};
 use mw_save::{DirStore, WorldMeta};
 use mw_session::PlayerId;
+use mw_wire::{encode_drop_payload, DropPayload, DROP_ENTITY_KIND};
 use mw_world::{BlockDef, ChunkPos, NameTable, Registry, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet};
 use std::{fs, path::Path, sync::Arc};
@@ -128,7 +129,35 @@ fn drops(dir: &Path) -> Result<DropsSnapshot> {
         .clone())
 }
 
-fn entities(snapshot: DropsSnapshot) -> Result<BTreeMap<ChunkPos, BTreeMap<u64, Entity>>> {
+fn build_item_table(meta: &WorldMeta, snapshot: &DropsSnapshot) -> Result<NameTable> {
+    if let Some(raw) = meta.records.get("items.names") {
+        let names: Vec<String> = raw
+            .split(|c: char| c.is_ascii_whitespace() || c == ',')
+            .filter(|s| !s.is_empty())
+            .map(ToOwned::to_owned)
+            .collect();
+        let mut seen = BTreeSet::new();
+        for name in &names {
+            ensure!(seen.insert(name.as_str()), "duplicate item name {name}");
+        }
+        return Ok(NameTable::from_names(names));
+    }
+    let mut ids: BTreeSet<u32> = BTreeSet::new();
+    for d in &snapshot.drops {
+        ids.insert(d.item);
+    }
+    let names: Vec<String> = ids
+        .into_iter()
+        .map(|id| format!("base:legacy_item_{id}"))
+        .collect();
+    Ok(NameTable::from_names(names))
+}
+
+fn entities(
+    snapshot: DropsSnapshot,
+    items: &NameTable,
+    has_explicit_table: bool,
+) -> Result<BTreeMap<ChunkPos, BTreeMap<u64, Entity>>> {
     let mut entities = BTreeMap::<_, BTreeMap<_, _>>::new();
     for d in snapshot.drops {
         let mm = d.pos.map(|p| (f64::from(p) * 1000.).floor());
@@ -139,8 +168,31 @@ fn entities(snapshot: DropsSnapshot) -> Result<BTreeMap<ChunkPos, BTreeMap<u64, 
         );
         let pos = mm.map(|n| n as i32);
         let [x, y, z] = pos.map(|n| n.div_euclid(CHUNK_SIZE * 1000));
-        let data = [d.item.to_le_bytes(), d.count.to_le_bytes()].concat();
-        let e = Entity { kind: 1, pos, data };
+        let item_slot = if has_explicit_table {
+            ensure!(
+                (d.item as usize) < items.names().len(),
+                "drop item {} missing from items.names",
+                d.item
+            );
+            d.item
+        } else {
+            let key = format!("base:legacy_item_{}", d.item);
+            items
+                .names()
+                .iter()
+                .position(|n| n == &key)
+                .with_context(|| format!("missing legacy item {key}"))? as u32
+        };
+        let data = encode_drop_payload(DropPayload {
+            item_slot,
+            count: d.count,
+        })
+        .to_vec();
+        let e = Entity {
+            kind: DROP_ENTITY_KIND,
+            pos,
+            data,
+        };
         ensure!(
             entities
                 .entry(ChunkPos::new(x, y, z))
@@ -185,7 +237,10 @@ pub(super) fn service(dir: &Path, file: &Path) -> Result<SyncService> {
     let store = DirStore::open(dir, &blocks)?;
     ensure!(store.meta() == &meta, "world changed during publication");
     let names = Arc::new(NameTable::from_registry(&blocks));
-    let mut visible = entities(drops(dir)?)?;
+    let snapshot = drops(dir)?;
+    let has_explicit_table = meta.records.contains_key("items.names");
+    let items = Arc::new(build_item_table(&meta, &snapshot)?);
+    let mut visible = entities(snapshot, &items, has_explicit_table)?;
     let mut publications = BTreeMap::new();
     for &(_, pos) in &grants.visible {
         if publications.contains_key(&pos) {
@@ -201,7 +256,10 @@ pub(super) fn service(dir: &Path, file: &Path) -> Result<SyncService> {
             chunk,
             entities,
         };
-        publications.insert(pos, Publication::new(scene, names.clone())?);
+        publications.insert(
+            pos,
+            Publication::new_with_items(scene, names.clone(), items.clone())?,
+        );
     }
     Ok(SyncService::new(
         move |ticket, pos| {
@@ -216,37 +274,4 @@ pub(super) fn service(dir: &Path, file: &Path) -> Result<SyncService> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::validate_save_metadata;
-    use mw_save::WorldMeta;
-    use std::fs;
-
-    #[test]
-    fn validates_generator_pin_and_rejects_pending_journal() {
-        let dir = tempfile::tempdir().unwrap();
-        assert!(validate_save_metadata(dir.path(), &WorldMeta::default()).is_ok());
-
-        for valid in ["1", "2"] {
-            let meta = WorldMeta {
-                records: [("generator.version".into(), valid.into())].into(),
-                ..WorldMeta::default()
-            };
-            assert!(validate_save_metadata(dir.path(), &meta).is_ok());
-        }
-        for invalid in ["0", "3", "abc", ""] {
-            let meta = WorldMeta {
-                records: [("generator.version".into(), invalid.into())].into(),
-                ..WorldMeta::default()
-            };
-            assert!(validate_save_metadata(dir.path(), &meta).is_err());
-        }
-        let blank_preset = WorldMeta {
-            records: [("generator.preset".into(), "   ".into())].into(),
-            ..WorldMeta::default()
-        };
-        assert!(validate_save_metadata(dir.path(), &blank_preset).is_err());
-
-        fs::write(dir.path().join("migrate.journal"), b"pending").unwrap();
-        assert!(validate_save_metadata(dir.path(), &WorldMeta::default()).is_err());
-    }
-}
+mod tests;

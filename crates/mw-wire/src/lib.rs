@@ -8,6 +8,7 @@ mod codec;
 mod entities;
 mod environment;
 mod frame;
+mod items;
 mod receiver;
 mod table;
 pub use actors::*;
@@ -16,6 +17,7 @@ pub use chunks::*;
 pub use entities::*;
 pub use environment::*;
 pub use frame::*;
+pub use items::*;
 pub use receiver::*;
 pub use table::*;
 

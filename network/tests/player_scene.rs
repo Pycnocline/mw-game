@@ -154,6 +154,116 @@ async fn authenticated_replay_and_scene_delta_across_transports() -> Result<()> 
 }
 
 #[tokio::test]
+async fn item_table_remaps_across_order_and_appends_incrementally() -> Result<()> {
+    let home = tempfile::tempdir()?;
+    let id = Identity::load_or_create(home.path())?;
+    let server = Server::bind("127.0.0.1:0".parse()?, Mode::Auto, &id).await?;
+    let addr = server.local_addr();
+    let srv_blocks = Arc::new(NameTable::from_names(vec![
+        "base:air".into(),
+        "base:stone".into(),
+    ]));
+    let srv_items = Arc::new(NameTable::from_names(vec![
+        "base:copper".into(),
+        "base:iron".into(),
+    ]));
+    let cli_items = vec![
+        "base:wood".to_owned(),
+        "base:iron".to_owned(),
+        "base:copper".to_owned(),
+    ];
+    let drop_entity = |slot: u32, count: u32| Entity {
+        kind: mw_wire::DROP_ENTITY_KIND,
+        pos: [100, 200, 300],
+        data: mw_wire::encode_drop_payload(mw_wire::DropPayload {
+            item_slot: slot,
+            count,
+        })
+        .to_vec(),
+    };
+    let mut scene = Scene {
+        pos: POS,
+        revision: 1,
+        chunk: Chunk::default(),
+        entities: BTreeMap::from([(1, drop_entity(1, 5))]),
+    };
+    let current = Arc::new(Mutex::new(Publication::new_with_items(
+        scene.clone(),
+        srv_blocks.clone(),
+        srv_items,
+    )?));
+    let source = current.clone();
+    let service = SyncService::new(
+        |_, _| Some((PlayerId(9), 1)),
+        move |_, _| Some(source.lock().unwrap().clone()),
+    );
+    tokio::spawn(server.with_sync(service).run());
+
+    let client = Client::new(addr, Trust::Pinned(id.fingerprint()), [9; 32]);
+    let reg = blocks();
+    let (_, how, v1) = client
+        .fetch_with_items(Mode::Quic, OpId(1), POS, None, &reg, &cli_items)
+        .await?;
+    assert_eq!(how, Transfer::Full);
+    let d1 = v1.scene().entities.get(&1).unwrap();
+    assert_eq!(v1.drop_item_name(d1), Some("base:iron"));
+    assert_eq!(&d1.data[..4], &1u32.to_le_bytes());
+
+    // 仅追加物品表并新增掉落物，区块名表不重发；客户端按新顺序映射铜锭至槽位 2。
+    let srv_blocks2 = Arc::new(NameTable::from_names(vec![
+        "base:air".into(),
+        "base:stone".into(),
+        "base:sand".into(),
+    ]));
+    let srv_items2 = Arc::new(NameTable::from_names(vec![
+        "base:copper".into(),
+        "base:iron".into(),
+        "base:wood".into(),
+    ]));
+    scene.revision = 2;
+    scene.chunk.set(LocalPos::from_index(1), BlockId(2));
+    scene.entities.insert(2, drop_entity(2, 3));
+    current
+        .lock()
+        .unwrap()
+        .advance_with_tables(scene.clone(), srv_blocks2.clone(), srv_items2)?;
+    let (_, how, v2) = client
+        .fetch_with_items(Mode::Tcp, OpId(2), POS, Some(&v1), &reg, &cli_items)
+        .await?;
+    assert_eq!(how, Transfer::Delta);
+    assert_eq!(
+        v2.block_table().names(),
+        ["base:air", "base:stone", "base:sand"]
+    );
+    assert_eq!(
+        v2.item_table().names(),
+        ["base:copper", "base:iron", "base:wood"]
+    );
+    let d2 = v2.scene().entities.get(&2).unwrap();
+    assert_eq!(v2.drop_item_name(d2), Some("base:wood"));
+    assert_eq!(&d2.data[..4], &0u32.to_le_bytes());
+
+    // 未知物品必须拒绝，绝不回退为 0 号物品。
+    let srv_items3 = Arc::new(NameTable::from_names(vec![
+        "base:copper".into(),
+        "base:iron".into(),
+        "base:wood".into(),
+        "base:unregistered".into(),
+    ]));
+    scene.revision = 3;
+    scene.entities.insert(3, drop_entity(3, 1));
+    current
+        .lock()
+        .unwrap()
+        .advance_with_tables(scene, srv_blocks2, srv_items3)?;
+    assert!(client
+        .fetch_with_items(Mode::Tcp, OpId(3), POS, Some(&v2), &reg, &cli_items)
+        .await
+        .is_err());
+    Ok(())
+}
+
+#[tokio::test]
 async fn retry_after_missing_scene_and_silent_udp() -> Result<()> {
     let home = tempfile::tempdir()?;
     let id = Identity::load_or_create(home.path())?;

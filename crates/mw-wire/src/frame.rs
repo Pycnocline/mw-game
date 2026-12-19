@@ -34,6 +34,8 @@ pub enum Kind {
     ActorTable = 6,
     /// Incremental actor lifecycle and pose delta batch.
     ActorDelta = 7,
+    /// Append-only `"item"` name table update used by drop entity payloads.
+    ItemTable = 9,
 }
 impl Kind {
     pub(crate) fn tag(self) -> u8 {
@@ -46,6 +48,7 @@ impl Kind {
             Self::Environment => 8,
             Self::ActorTable => 6,
             Self::ActorDelta => 7,
+            Self::ItemTable => 9,
         }
     }
     fn read(n: u8) -> Result<Self, WireError> {
@@ -58,6 +61,7 @@ impl Kind {
             8 => Self::Environment,
             6 => Self::ActorTable,
             7 => Self::ActorDelta,
+            9 => Self::ItemTable,
             _ => return Err(BadKind(n)),
         })
     }
