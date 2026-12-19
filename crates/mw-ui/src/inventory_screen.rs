@@ -18,6 +18,8 @@ use crate::Data;
 pub struct InventoryScreen {
     pub grid: Grid,
     pub panel: SlotPanel,
+    /// 手柄/键盘当前聚焦的格子下标（对应 `panel.slots`）。
+    pub focus: Option<usize>,
     rect: Rect,
     size: (f32, f32),
     dim: usize,
@@ -159,6 +161,7 @@ impl InventoryScreen {
         Self {
             grid: Grid::new(dim, dim),
             panel: SlotPanel::new(l.slots),
+            focus: None,
             rect: l.rect,
             size,
             dim,
@@ -202,6 +205,12 @@ impl InventoryScreen {
             return actions;
         }
         self.relayout(data.items, player);
+        if matches!(ev, UiEvent::Move { .. }) {
+            self.focus = None;
+        }
+        if let Some(actions) = self.nav_event(ev, data, player) {
+            return actions;
+        }
         if let UiEvent::Press {
             button: Button::Left,
             ..
@@ -259,3 +268,4 @@ impl InventoryScreen {
 }
 
 mod draw;
+mod nav;

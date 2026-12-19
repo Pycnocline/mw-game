@@ -174,6 +174,15 @@ impl CreativeScreen {
                 player.cursor.0 = None;
                 return vec![UiAction::Closed];
             }
+            UiEvent::Key(Key::PrevPage) if !self.focused => {
+                let len = self.tabs.len();
+                let next = (self.tab + len - 1) % len;
+                return self.switch(next, data, player);
+            }
+            UiEvent::Key(Key::NextPage) if !self.focused => {
+                let next = (self.tab + 1) % self.tabs.len();
+                return self.switch(next, data, player);
+            }
             UiEvent::Char(c) if self.focused && !c.is_control() => {
                 self.query.push(c);
                 self.requery(reg);

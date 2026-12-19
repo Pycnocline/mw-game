@@ -126,6 +126,10 @@ key.hint.hud = HUD
 key.hint.debug = Debug
 key.hint.probe = Probe
 key.hint.info = Info
+key.hint.inv = Inventory
+key.hint.drop = Drop
+key.hint.jump = Jump
+key.hint.menu = Menu
 
 key.mouse.left = Mouse Left
 key.mouse.right = Mouse Right

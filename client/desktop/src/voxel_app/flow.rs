@@ -1,9 +1,8 @@
 //! 体素局窗口循环的输入采样、鼠标捕获和界面动作。
 
 use super::{Instant, Play};
-use mw_player::{FrameInput, MoveInput};
 use mw_ui::UiAction;
-use winit::{event_loop::ActiveEventLoop, keyboard::KeyCode as Key, window::CursorGrabMode};
+use winit::{event_loop::ActiveEventLoop, window::CursorGrabMode};
 
 impl Play {
     pub(super) fn grab(&mut self, on: bool) {
@@ -20,7 +19,7 @@ impl Play {
         self.attack = false;
         self.using = false;
         if !self.locked {
-            self.pad.reset();
+            self.pad.reset_latch();
             // 失去捕获时松开的键收不到，清掉才不会松键后继续走。
             self.keys.clear();
             self.sprint_tap = false;
@@ -47,85 +46,7 @@ impl Play {
         self.overlay.sfx.set_focused(focused);
         if !focused {
             self.grab(false);
-        }
-    }
-
-    /// 采样本帧输入。鼠标增量、滚轮和单击事件取走后清零。
-    pub(super) fn sample(&mut self, dt: f32) -> FrameInput {
-        let held = |k| self.keys.contains(&k);
-        let axis = |a, b| i8::from(held(a)) as f32 - i8::from(held(b)) as f32;
-        let active = self.locked && !self.vui.ui.open();
-        let settings = &self.vui.ui.ui.settings;
-        let access = &settings.accessibility;
-        let pad_binds = &settings.pad_binds;
-        let mut mouse_delta = std::mem::take(&mut self.mouse) * settings.sensitivity;
-        if access.invert_mouse_y {
-            mouse_delta.y = -mouse_delta.y;
-        }
-        let pad = self.pad.poll(access, dt);
-        if active {
-            mouse_delta.x += pad.look_delta.0;
-            mouse_delta.y += pad.look_delta.1;
-        } else {
             self.pad.reset();
-        }
-        let sneak_raw =
-            active && (held(Key::ShiftLeft) || pad.action_held(pad_binds, mw_ui::Action::Sneak));
-        let sprint_raw =
-            active && (held(Key::ControlLeft) || pad.action_held(pad_binds, mw_ui::Action::Sprint));
-        let attack_raw =
-            active && (self.attack || pad.action_held(pad_binds, mw_ui::Action::Attack));
-        let use_raw = active && (self.using || pad.action_held(pad_binds, mw_ui::Action::Use));
-        let sneak = self.pad.latch_update(
-            access,
-            sneak_raw,
-            mw_ui::keybinds::accessibility::LatchSlot::Sneak,
-        );
-        let sprint = self.pad.latch_update(
-            access,
-            sprint_raw,
-            mw_ui::keybinds::accessibility::LatchSlot::Sprint,
-        );
-        let attack_held = self.pad.latch_update(
-            access,
-            attack_raw,
-            mw_ui::keybinds::accessibility::LatchSlot::Attack,
-        );
-        let use_held = self.pad.latch_update(
-            access,
-            use_raw,
-            mw_ui::keybinds::accessibility::LatchSlot::Use,
-        );
-        let sprint_tap = std::mem::take(&mut self.sprint_tap)
-            || pad.action_pressed(pad_binds, mw_ui::Action::Sprint);
-        let use_tap = std::mem::take(&mut self.use_pressed)
-            || pad.action_pressed(pad_binds, mw_ui::Action::Use);
-        let forward = (axis(Key::KeyW, Key::KeyS) + pad.move_axis.1).clamp(-1.0, 1.0);
-        let right = (axis(Key::KeyD, Key::KeyA) + pad.move_axis.0).clamp(-1.0, 1.0);
-        let jump = active && (held(Key::Space) || pad.action_held(pad_binds, mw_ui::Action::Jump));
-        FrameInput {
-            mouse_delta,
-            movement: if active {
-                MoveInput {
-                    forward,
-                    right,
-                    jump,
-                    sprint,
-                    sneak,
-                }
-            } else {
-                MoveInput::default()
-            },
-            sprint_pressed: active && sprint_tap,
-            attack_held,
-            creative_break: false,
-            holds_weapon: false,
-            use_pressed: active && use_tap,
-            use_held,
-            scroll: std::mem::take(&mut self.scroll) + pad.hotbar_step,
-            slot_key: self.slot.take(),
-            holds_block: true,
-            held_tool: None,
         }
     }
 
@@ -242,6 +163,11 @@ impl Play {
     ) {
         use mw_ui::i18n::{tr, tr_args};
         self.show_fps(hud);
+        hud.prompt_hint = Some(mw_ui::hud_hint(
+            self.pad.prompt_mode(),
+            &self.vui.ui.ui.settings.keys,
+            &self.vui.ui.ui.settings.pad_binds,
+        ));
         if !self.overlay.debug {
             return;
         }

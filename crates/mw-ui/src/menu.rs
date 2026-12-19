@@ -1,5 +1,7 @@
 //! 暂停菜单和设置页。
 
+mod nav;
+
 use crate::action::UiAction;
 use crate::draw::{Align, DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
@@ -8,7 +10,7 @@ use crate::pad_binds_page::PadBindsPage;
 use crate::settings::Settings;
 use crate::settings_page::{Outcome, SettingsPage};
 use crate::theme::*;
-use crate::widgets::{button, panel};
+use crate::widgets::{button, draw_focus_ring, panel};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Page {
@@ -34,6 +36,7 @@ pub struct Menu {
     pub settings: Settings,
     size: (f32, f32),
     pointer: (f32, f32),
+    main_focus: Option<usize>,
     settings_page: SettingsPage,
     keys: KeysPage,
     pad_binds: PadBindsPage,
@@ -51,6 +54,7 @@ impl Menu {
             settings,
             size,
             pointer: (0.0, 0.0),
+            main_focus: None,
             settings_page: SettingsPage::default(),
             keys: KeysPage {
                 show_recipes,
@@ -143,9 +147,19 @@ impl Menu {
     }
 
     pub fn event(&mut self, ev: &UiEvent) -> Vec<UiAction> {
+        if self.page == Page::Keys {
+            if let Some(actions) = self.keys_nav_event(ev) {
+                return actions;
+            }
+        } else if self.page == Page::PadBinds {
+            if let Some(actions) = self.pad_binds_nav_event(ev) {
+                return actions;
+            }
+        }
         match (*ev, self.page) {
             (UiEvent::Move { x, y }, _) => {
                 self.pointer = (x, y);
+                self.main_focus = None;
                 if self.page == Page::Settings {
                     return self.settings_event(ev);
                 }
@@ -194,27 +208,51 @@ impl Menu {
             (
                 UiEvent::Release { .. }
                 | UiEvent::Scroll(_)
-                | UiEvent::Key(Key::Up | Key::Down | Key::Left | Key::Right | Key::Enter),
+                | UiEvent::Key(
+                    Key::Up
+                    | Key::Down
+                    | Key::Left
+                    | Key::Right
+                    | Key::Enter
+                    | Key::Tab
+                    | Key::PrevPage
+                    | Key::NextPage,
+                ),
                 Page::Settings,
             ) => self.settings_event(ev),
             (UiEvent::Press { .. }, Page::Settings) => self.settings_event(ev),
+            (UiEvent::Key(Key::Up | Key::Down), Page::Main) => {
+                let len = MAIN_ITEMS.len();
+                let next = match (self.main_focus, *ev) {
+                    (None, _) => 0,
+                    (Some(i), UiEvent::Key(Key::Up)) => (i + len - 1) % len,
+                    (Some(i), _) => (i + 1) % len,
+                };
+                self.main_focus = Some(next);
+                vec![]
+            }
+            (UiEvent::Key(Key::Enter), Page::Main) => self.main_action(self.main_focus),
             (
                 UiEvent::Press {
                     button: Button::Left,
                     ..
                 },
                 Page::Main,
-            ) => match self.hit_row(MAIN_ITEMS.len()) {
-                Some(0) => vec![UiAction::Closed],
-                Some(1) => {
-                    self.page = Page::Settings;
-                    vec![]
-                }
-                Some(2) => vec![UiAction::SaveGame],
-                Some(3) => vec![UiAction::QuitToTitle],
-                Some(4) => vec![UiAction::ExitGame],
-                _ => vec![],
-            },
+            ) => self.main_action(self.hit_row(MAIN_ITEMS.len())),
+            _ => vec![],
+        }
+    }
+
+    fn main_action(&mut self, row: Option<usize>) -> Vec<UiAction> {
+        match row {
+            Some(0) => vec![UiAction::Closed],
+            Some(1) => {
+                self.page = Page::Settings;
+                vec![]
+            }
+            Some(2) => vec![UiAction::SaveGame],
+            Some(3) => vec![UiAction::QuitToTitle],
+            Some(4) => vec![UiAction::ExitGame],
             _ => vec![],
         }
     }
@@ -231,7 +269,11 @@ impl Menu {
                 );
                 for (i, key) in MAIN_ITEMS.iter().enumerate() {
                     let r = self.row(MAIN_ITEMS.len(), i);
-                    button(out, r, &crate::i18n::tr(key), r.contains(px, py), true);
+                    let active = r.contains(px, py) || self.main_focus == Some(i);
+                    button(out, r, &crate::i18n::tr(key), active, true);
+                    if self.main_focus == Some(i) {
+                        draw_focus_ring(out, r);
+                    }
                 }
                 let c = self.column(MAIN_ITEMS.len());
                 out.text(

@@ -2,6 +2,7 @@
 //! 并把“新建世界”“继续游戏”“打开世界”翻译成要开的世界。菜单本身在 `mw-ui`，不碰世界和存档。
 
 mod manage;
+mod pad;
 
 use super::shell::{seed_from_input, Launch, Shell};
 use crate::storage;
@@ -22,6 +23,8 @@ pub struct TitleScene {
     points: (f32, f32),
     scale: f32,
     start: Instant,
+    pad: super::gamepad::GamepadInput,
+    pad_last: Instant,
     notice: Option<String>,
 }
 
@@ -50,6 +53,8 @@ impl TitleScene {
             points: (0., 0.),
             scale,
             start: Instant::now(),
+            pad: super::gamepad::GamepadInput::new(),
+            pad_last: Instant::now(),
             notice,
             shell,
         })
@@ -65,6 +70,9 @@ impl TitleScene {
         events: &ActiveEventLoop,
         event: WindowEvent,
     ) -> Result<Option<Launch>, String> {
+        if self.handle_rebind_event(&event) {
+            return Ok(None);
+        }
         let _ = self.shell.gui.on_window_event(&self.shell.window, &event);
         match event {
             WindowEvent::CloseRequested => events.exit(),
@@ -84,6 +92,7 @@ impl TitleScene {
         }
         let ctx = self.shell.gui.egui_ctx().clone();
         let raw = self.shell.gui.take_egui_input(&self.shell.window);
+        let mut pad_events = self.poll_pad_events();
         let mut launch = None;
         let mut list = DrawList::default();
         let mut scale = self.scale;
@@ -98,8 +107,23 @@ impl TitleScene {
             }
             let (input, time) = c.input(|i| (i.events.clone(), i.time));
             let typing = self.title.is_text_editing();
-            for ev in self.translator.translate(&input, time, typing) {
-                for action in self.title.event(&ev) {
+            for ev in self
+                .translator
+                .translate(&input, time, typing)
+                .into_iter()
+                .chain(std::mem::take(&mut pad_events))
+            {
+                let was_listening = self.title.listening_key();
+                let actions = self.title.event(&ev);
+                if was_listening
+                    && !self.title.listening_key()
+                    && actions
+                        .iter()
+                        .any(|a| matches!(a, TitleAction::SettingsChanged(_)))
+                {
+                    self.save_title_settings();
+                }
+                for action in actions {
                     match action {
                         TitleAction::CreateWorld { seed_text, profile } => {
                             match seed_from_input(&seed_text) {

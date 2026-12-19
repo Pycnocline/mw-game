@@ -34,6 +34,7 @@ pub fn hud_info<'a>(
         gui_scale: ui.scale(),
         show_fps: false,
         fps: 0.,
+        prompt_hint: None,
         extra: Vec::new(),
     }
 }

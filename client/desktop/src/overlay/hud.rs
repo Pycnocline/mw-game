@@ -37,6 +37,8 @@ pub struct HudInfo<'a> {
     pub gui_scale: f32,
     pub show_fps: bool,
     pub fps: f32,
+    /// 随输入设备（键鼠 / 手柄）切换的 HUD 底部按键提示。
+    pub prompt_hint: Option<String>,
     /// F3 面板里追加的世界信息行（准星方块、光照、视角），精简模式下不画。
     pub extra: Vec<String>,
 }
@@ -118,6 +120,20 @@ impl Overlay {
             stage.reserve("clock", Layer::Hud, super::stage::to_layout(r));
             self.draw_net_badge(&p, screen, r.bottom() + 6.);
             self.draw_status(&p, &mut stage, info);
+            if let Some(hint) = info.prompt_hint.as_deref() {
+                let at = Pos2::new(screen.right() - 12., screen.bottom() - 12.);
+                let (at, anchor) = super::stage::placed(
+                    &p,
+                    &mut stage,
+                    "prompt_hint",
+                    Layer::Info,
+                    at,
+                    Align2::RIGHT_BOTTOM,
+                    hint,
+                    13.,
+                );
+                label(&p, at, anchor, hint, 13., Color32::from_gray(225));
+            }
             if let Some(v) = info.vitals.as_ref().filter(|v| !v.dead) {
                 self.draw_vitals(&p, hotbar, info.gui_scale.max(0.5), v, info.hunger.as_ref());
             }

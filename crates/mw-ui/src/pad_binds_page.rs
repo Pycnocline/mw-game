@@ -3,11 +3,11 @@
 
 use crate::action::UiAction;
 use crate::draw::{Align, DrawList, Rect};
-use crate::keybinds::gamepad::PadButton;
+use crate::keybinds::gamepad::{NavDir, PadButton};
 use crate::keybinds::{Action, ACTIONS};
 use crate::settings::Settings;
 use crate::theme::*;
-use crate::widgets::{button, panel};
+use crate::widgets::{button, draw_focus_ring, panel};
 
 const WIDTH: f32 = 340.0;
 const ROW: f32 = 20.0;
@@ -55,6 +55,8 @@ pub struct PadBindsPage {
     pub listening: Option<usize>,
     /// 最近一次改键结果的中文提示。
     pub note: String,
+    /// 当前焦点行下标（`0..members.len() + 3`）。
+    pub focus: Option<usize>,
 }
 
 impl PadBindsPage {
@@ -92,15 +94,17 @@ impl PadBindsPage {
     /// 处理一次左键点击；返回 `Some(true)` 表示点了“返回”，点在行外返回 `None`。
     pub fn click(&mut self, size: (f32, f32), at: (f32, f32), s: &mut Settings) -> Option<bool> {
         let hit = (0..ROWS).find(|&i| Self::row(size, i).contains(at.0, at.1))?;
+        self.focus = None;
+        self.activate(hit, s)
+    }
+
+    fn activate(&mut self, hit: usize, s: &mut Settings) -> Option<bool> {
         self.note.clear();
         let members = self.members();
         let n = members.len();
         match hit {
             i if i < n => self.listening = Some(members[i]),
-            i if i == n => {
-                self.group = (self.group + 1) % PAD_GROUPS.len();
-                self.listening = None;
-            }
+            i if i == n => self.next_group(),
             i if i == n + 1 => {
                 s.pad_binds.reset();
                 self.listening = None;
@@ -110,9 +114,51 @@ impl PadBindsPage {
                 self.listening = None;
                 return Some(true);
             }
-            _ => {}
+            _ => return None,
         }
         Some(false)
+    }
+
+    /// 切换到上一分组。
+    pub fn prev_group(&mut self) {
+        self.group = (self.group + PAD_GROUPS.len() - 1) % PAD_GROUPS.len();
+        self.listening = None;
+        self.focus = Some(0);
+    }
+
+    /// 切换到下一分组。
+    pub fn next_group(&mut self) {
+        self.group = (self.group + 1) % PAD_GROUPS.len();
+        self.listening = None;
+        self.focus = Some(0);
+    }
+
+    /// 用方向键或手柄移动行焦点。
+    pub fn nav(&mut self, dir: NavDir) {
+        let total = self.members().len() + 3;
+        if total == 0 {
+            self.focus = None;
+            return;
+        }
+        let cur = self.focus.map_or(0, |i| i.min(total - 1));
+        self.focus = Some(match dir {
+            NavDir::Up if self.focus.is_some() => (cur + total - 1) % total,
+            NavDir::Down if self.focus.is_some() => (cur + 1) % total,
+            _ => cur,
+        });
+    }
+
+    /// 确认当前焦点行；返回 `(是否返回上一页, 产生的动作)`。
+    pub fn confirm(&mut self, s: &mut Settings) -> (bool, Vec<UiAction>) {
+        let Some(i) = self.focus else {
+            return (false, vec![]);
+        };
+        let n = self.members().len();
+        match self.activate(i, s) {
+            Some(true) => (true, vec![]),
+            Some(false) if i == n + 1 => (false, vec![UiAction::SettingsChanged(s.clone())]),
+            _ => (false, vec![]),
+        }
     }
 
     /// 等待新按键时绑定手柄按键；冲突动作自动互换。
@@ -200,6 +246,9 @@ impl PadBindsPage {
             hover(n + 2),
             true,
         );
+        if let Some(i) = self.focus.filter(|&i| i < n + 3) {
+            draw_focus_ring(out, Self::row(size, i));
+        }
         if !self.note.is_empty() {
             let c = Self::column(size);
             out.text(

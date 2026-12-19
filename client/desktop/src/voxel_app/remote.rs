@@ -163,6 +163,7 @@ impl Play {
             left_down: false,
             leave: false,
             pad: gamepad::GamepadInput::new(),
+            pad_ui: Vec::new(),
             net: Some(session),
             last_loaded_sync: now - LOADED_SYNC_INTERVAL,
             thread_auto: true,

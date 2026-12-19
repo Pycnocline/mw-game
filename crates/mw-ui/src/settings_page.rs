@@ -193,6 +193,14 @@ impl SettingsPage {
                 Outcome::None
             }
             UiEvent::Key(Key::Enter) => self.confirm_focus(s),
+            UiEvent::Key(Key::Tab | Key::NextPage) => {
+                self.switch_tab(size, 1, s);
+                Outcome::None
+            }
+            UiEvent::Key(Key::PrevPage) => {
+                self.switch_tab(size, -1, s);
+                Outcome::None
+            }
             _ => Outcome::None,
         }
     }

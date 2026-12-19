@@ -40,6 +40,7 @@ pub struct GameUi {
     /// 画快捷栏和准星。
     pub hud: bool,
     actions: Vec<UiAction>,
+    extra_events: Vec<UiEvent>,
     translator: Translator,
     icons: Option<Box<dyn IconSource>>,
     points: (f32, f32),
@@ -75,6 +76,7 @@ impl GameUi {
             active: true,
             hud: true,
             actions: Vec::new(),
+            extra_events: Vec::new(),
             icons: None,
             points: (0., 0.),
         })
@@ -123,6 +125,11 @@ impl GameUi {
         std::mem::take(&mut self.actions)
     }
 
+    /// 注入来自非键盘鼠标设备（如手柄）的界面导航事件，在下一帧 `run_with` 中一并分发。
+    pub fn push_events(&mut self, events: impl IntoIterator<Item = UiEvent>) {
+        self.extra_events.extend(events);
+    }
+
     /// 每帧调用一次：处理本帧输入，再画出当前界面。
     pub fn run(&mut self, ctx: &egui::Context) {
         self.run_with(ctx, None);
@@ -164,7 +171,13 @@ impl GameUi {
             binds.key(mw_ui::Action::SwapHands),
         );
         let hud_only = !self.ui.wants_pointer();
-        for ev in self.translator.translate(&events, time, typing) {
+        let extra = std::mem::take(&mut self.extra_events);
+        for ev in self
+            .translator
+            .translate(&events, time, typing)
+            .into_iter()
+            .chain(extra)
+        {
             // 没有界面打开时，只认 Esc、E、U、F，其余输入留给游戏。
             if hud_only
                 && !matches!(

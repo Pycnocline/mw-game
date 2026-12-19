@@ -21,6 +21,7 @@ use winit::{
 
 mod binds;
 mod flow;
+mod flow_pad;
 mod gamepad;
 mod input;
 mod life;
@@ -77,6 +78,7 @@ struct Play {
     /// 玩家选了“返回标题”，窗口循环收到后换回标题界面。
     leave: bool,
     pad: gamepad::GamepadInput,
+    pad_ui: Vec<mw_ui::UiEvent>,
     net: Option<mw_net::NetSession>,
     last_loaded_sync: Instant,
     thread_auto: bool,
@@ -139,6 +141,9 @@ impl Play {
                     egui::Event::Key { .. } | egui::Event::Text(_) | egui::Event::Ime(_)
                 )
             });
+        }
+        if !self.pad_ui.is_empty() {
+            self.vui.ui.push_events(self.pad_ui.drain(..));
         }
         let overlay = &self.overlay;
         let full = timed("ui", || {

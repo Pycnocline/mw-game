@@ -9,6 +9,7 @@ mod connect_tests;
 mod create;
 mod manage;
 mod manage_draw;
+mod pad;
 
 pub use action::{ConnectMode, TitleAction, WorldProfileKind};
 pub use manage::{WorldEntry, WorldHealthBadge};
@@ -18,7 +19,7 @@ use crate::input::{Button, Key, UiEvent};
 use crate::menu::{Menu, Page};
 use crate::settings::Settings;
 use crate::theme::*;
-use crate::widgets::button;
+use crate::widgets::{button, draw_focus_ring};
 use connect::ConnectPage;
 use create::CreatePage;
 use manage::WorldManager;
@@ -47,6 +48,7 @@ pub struct Title {
     has_save: bool,
     size: (f32, f32),
     pointer: (f32, f32),
+    focus: Option<usize>,
 }
 
 impl Title {
@@ -65,6 +67,7 @@ impl Title {
             has_save,
             size,
             pointer: (0.0, 0.0),
+            focus: None,
         }
     }
 
@@ -175,38 +178,48 @@ impl Title {
         match *ev {
             UiEvent::Move { x, y } => {
                 self.pointer = (x, y);
+                self.focus = None;
+                vec![]
+            }
+            UiEvent::Key(Key::Up | Key::Down) => {
+                self.step_focus(*ev == UiEvent::Key(Key::Up));
                 vec![]
             }
             UiEvent::Press {
                 button: Button::Left,
                 ..
-            } => match self.hit().filter(|&i| self.enabled(i)) {
-                Some(0) => {
-                    self.open_create();
-                    vec![]
-                }
-                Some(1) => vec![TitleAction::Continue],
-                Some(2) => {
-                    self.connect.reset();
-                    self.in_connect = true;
-                    vec![]
-                }
-                Some(3) => {
-                    self.in_manage = true;
-                    vec![]
-                }
-                Some(4) => {
-                    self.in_settings = true;
-                    vec![]
-                }
-                Some(5) => vec![TitleAction::Exit],
-                _ => vec![],
-            },
+            } => self.activate(self.hit()),
+            UiEvent::Key(Key::Enter) if self.focus.is_some() => self.activate(self.focus),
             UiEvent::Key(Key::Enter) if self.has_save => vec![TitleAction::Continue],
             UiEvent::Key(Key::Enter) => {
                 self.open_create();
                 vec![]
             }
+            _ => vec![],
+        }
+    }
+
+    fn activate(&mut self, item: Option<usize>) -> Vec<TitleAction> {
+        match item.filter(|&i| self.enabled(i)) {
+            Some(0) => {
+                self.open_create();
+                vec![]
+            }
+            Some(1) => vec![TitleAction::Continue],
+            Some(2) => {
+                self.connect.reset();
+                self.in_connect = true;
+                vec![]
+            }
+            Some(3) => {
+                self.in_manage = true;
+                vec![]
+            }
+            Some(4) => {
+                self.in_settings = true;
+                vec![]
+            }
+            Some(5) => vec![TitleAction::Exit],
             _ => vec![],
         }
     }
@@ -247,13 +260,11 @@ impl Title {
         );
         for (i, key) in ITEMS.iter().enumerate() {
             let r = self.row(i);
-            button(
-                out,
-                r,
-                &crate::i18n::tr(key),
-                r.contains(self.pointer.0, self.pointer.1),
-                self.enabled(i),
-            );
+            let active = r.contains(self.pointer.0, self.pointer.1) || self.focus == Some(i);
+            button(out, r, &crate::i18n::tr(key), active, self.enabled(i));
+            if self.focus == Some(i) {
+                draw_focus_ring(out, r);
+            }
         }
     }
 }

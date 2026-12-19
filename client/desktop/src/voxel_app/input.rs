@@ -59,6 +59,7 @@ impl Play {
             && self.vui.ui.ui.listening_key()
         {
             self.vui.ui.ui.bind_key(&format!("{raw:?}"));
+            self.save_settings_now();
             return;
         }
         let name = format!("{raw:?}");
@@ -102,6 +103,7 @@ impl Play {
         );
         if down && !plain && self.vui.ui.ui.listening_key() {
             self.vui.ui.ui.bind_key(&name);
+            self.save_settings_now();
             return;
         }
         let focus = self.overlay.focus(self.vui.ui.open());

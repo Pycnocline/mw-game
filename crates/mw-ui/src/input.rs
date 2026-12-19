@@ -25,6 +25,10 @@ pub enum Key {
     Enter,
     Tab,
     Backspace,
+    /// 上一页 / 上一标签页（手柄左肩键）。
+    PrevPage,
+    /// 下一页 / 下一标签页（手柄右肩键）。
+    NextPage,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

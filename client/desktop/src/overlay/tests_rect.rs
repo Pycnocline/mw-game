@@ -27,6 +27,7 @@ fn draw_at(o: &Overlay, size: (f32, f32)) {
         gui_scale: 1.,
         show_fps: true,
         fps: 60.,
+        prompt_hint: None,
         extra: Vec::new(),
     };
     let raw = egui::RawInput {

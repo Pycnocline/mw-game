@@ -9,6 +9,7 @@ mod real;
 
 use mw_ui::keybinds::accessibility::{Accessibility, LatchSlot, LatchState};
 use mw_ui::keybinds::pad_adapter::{InputPromptMode, PadAdapter, PadFrame, PadState};
+use mw_ui::pad_nav::{route_pad_frame, PadRoute, StickNav};
 
 /// 非阻塞手柄状态轮询后端接口。
 pub trait PadBackend {
@@ -32,6 +33,7 @@ pub struct GamepadInput {
     backend: Box<dyn PadBackend>,
     /// 切换式输入锁存状态（潜行 / 疾跑 / 攻击 / 使用）。
     pub latch: LatchState,
+    stick: StickNav,
     prev_raw: [bool; 4],
 }
 
@@ -61,6 +63,7 @@ impl GamepadInput {
             adapter: PadAdapter::new(),
             backend,
             latch: LatchState::default(),
+            stick: StickNav::default(),
             prev_raw: [false; 4],
         }
     }
@@ -89,16 +92,32 @@ impl GamepadInput {
         self.adapter.notify_keyboard_mouse();
     }
 
+    /// 按当前界面状态将本帧手柄快照分流为改键、界面导航或游戏输入。
+    pub fn route(
+        &mut self,
+        frame: &PadFrame,
+        dt: f32,
+        listening_pad: bool,
+        ui_open: bool,
+    ) -> PadRoute {
+        route_pad_frame(frame, &mut self.stick, dt, listening_pad, ui_open)
+    }
+
     /// 当前按键提示模式。
-    #[allow(dead_code)] // 预留给后续 HUD 动态按键提示切换
     pub fn prompt_mode(&self) -> InputPromptMode {
         self.adapter.prompt_mode
     }
 
-    /// 清空按住、扳机滞回与锁存状态，用于暂停、打开界面或窗口失焦。
-    pub fn reset(&mut self) {
-        self.adapter.reset();
+    /// 仅清空按住锁存状态与摇杆连发，保留按键边沿历史（防止打开界面时同帧连击关闭）。
+    pub fn reset_latch(&mut self) {
         self.latch.reset();
         self.prev_raw = [false; 4];
+        self.stick.reset();
+    }
+
+    /// 清空按住、扳机滞回与锁存状态，用于窗口失焦或断开连接。
+    pub fn reset(&mut self) {
+        self.adapter.reset();
+        self.reset_latch();
     }
 }

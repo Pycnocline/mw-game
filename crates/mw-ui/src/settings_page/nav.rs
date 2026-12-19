@@ -1,11 +1,20 @@
 //! 设置页的网格焦点导航与手柄/键盘确认逻辑。
 
-use super::{Cell, Entry, Outcome, SettingsPage};
+use super::{Cell, Entry, Outcome, SettingsPage, TABS};
 use crate::keybinds::gamepad::{GridFocus, NavDir};
 use crate::settings::Settings;
 use crate::widgets::nav_grid;
 
 impl SettingsPage {
+    /// 相对切换设置页签并把焦点放在新页签首个控件上。
+    pub fn switch_tab(&mut self, size: (f32, f32), delta: isize, s: &Settings) {
+        let len = TABS.len() as isize;
+        self.tab = ((self.tab as isize + delta).rem_euclid(len)) as usize;
+        self.scroll = 0;
+        let g = self.geo(size, s);
+        self.focus = Some(GridFocus::new(g.cols, self.entries(s).len(), true));
+    }
+
     /// 按方向移动当前页网格焦点，并自动滚动以确保焦点行在视口内。
     pub fn nav(&mut self, size: (f32, f32), dir: NavDir, s: &Settings) -> usize {
         let g = self.geo(size, s);

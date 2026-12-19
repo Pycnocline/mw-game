@@ -57,6 +57,9 @@ impl InventoryScreen {
             t.region == Region::Player && t.index == player.selected
         });
         draw_locks(out, &view, &player.locked);
+        if let Some((rect, _)) = self.focus.and_then(|i| view.slots.get(i)) {
+            crate::widgets::draw_focus_ring(out, *rect);
+        }
         draw_pointer(out, reg, &view, player.cursor, &stack_at, self.size);
     }
 }

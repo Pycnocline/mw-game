@@ -6,7 +6,7 @@ use crate::draw::{Align, DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
 use crate::theme::*;
 use crate::title::{TitleAction, WorldProfileKind};
-use crate::widgets::{button, panel};
+use crate::widgets::{button, draw_focus_ring, panel};
 
 /// 种子输入框最多容纳的字符数。
 const MAX_SEED_CHARS: usize = 64;
@@ -16,6 +16,7 @@ pub(super) struct CreatePage {
     profile: WorldProfileKind,
     size: (f32, f32),
     pointer: (f32, f32),
+    focus: Option<usize>,
 }
 
 impl CreatePage {
@@ -25,6 +26,7 @@ impl CreatePage {
             profile: WorldProfileKind::Stable,
             size,
             pointer: (0.0, 0.0),
+            focus: None,
         }
     }
 
@@ -36,6 +38,7 @@ impl CreatePage {
     pub(super) fn reset(&mut self) {
         self.buf.clear();
         self.profile = WorldProfileKind::Stable;
+        self.focus = None;
     }
 
     fn panel_rect(&self) -> Rect {
@@ -77,9 +80,23 @@ impl CreatePage {
     /// 返回 `(动作, 是否退出本页)`。
     pub(super) fn event(&mut self, ev: &UiEvent) -> (Vec<TitleAction>, bool) {
         match *ev {
-            UiEvent::Move { x, y } => self.pointer = (x, y),
+            UiEvent::Move { x, y } => {
+                self.pointer = (x, y);
+                self.focus = None;
+            }
             UiEvent::Key(Key::Escape) => return (vec![], true),
-            UiEvent::Key(Key::Enter) => return (self.create(), false),
+            UiEvent::Key(Key::Up | Key::Left) => {
+                self.focus = Some(self.focus.map_or(1, |i| (i + 2) % 3));
+            }
+            UiEvent::Key(Key::Down | Key::Right | Key::Tab) => {
+                self.focus = Some(self.focus.map_or(1, |i| (i + 1) % 3));
+            }
+            UiEvent::Key(Key::Enter) => match self.focus {
+                Some(0) => self.profile = self.profile.next(),
+                Some(2) => return (vec![], true),
+                Some(1) | None => return (self.create(), false),
+                _ => {}
+            },
             UiEvent::Key(Key::Backspace) => {
                 self.buf.pop();
             }
@@ -151,7 +168,7 @@ impl CreatePage {
             out,
             profile_btn,
             &crate::i18n::tr(self.profile.label_key()),
-            hover(profile_btn),
+            hover(profile_btn) || self.focus == Some(0),
             true,
         );
         if self.profile == WorldProfileKind::Test {
@@ -169,15 +186,23 @@ impl CreatePage {
             out,
             create,
             &crate::i18n::tr("ui.title.create"),
-            hover(create),
+            hover(create) || self.focus == Some(1),
             true,
         );
         button(
             out,
             back,
             &crate::i18n::tr("ui.manage.back"),
-            hover(back),
+            hover(back) || self.focus == Some(2),
             true,
         );
+        if let Some(r) = match self.focus {
+            Some(0) => Some(profile_btn),
+            Some(1) => Some(create),
+            Some(2) => Some(back),
+            _ => None,
+        } {
+            draw_focus_ring(out, r);
+        }
     }
 }

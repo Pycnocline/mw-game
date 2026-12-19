@@ -126,6 +126,10 @@ key.hint.hud = HUD
 key.hint.debug = 调试
 key.hint.probe = 探针
 key.hint.info = 信息
+key.hint.inv = 背包
+key.hint.drop = 丢弃
+key.hint.jump = 跳跃
+key.hint.menu = 菜单
 
 key.mouse.left = 鼠标左键
 key.mouse.right = 鼠标右键

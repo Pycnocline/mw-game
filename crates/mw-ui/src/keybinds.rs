@@ -217,6 +217,31 @@ pub fn function_hint(keys: &KeyBinds) -> String {
     .join(" · ")
 }
 
+/// 按当前输入提示模式生成 HUD 底部简短操作提示。
+pub fn hud_hint(
+    mode: pad_adapter::InputPromptMode,
+    keys: &KeyBinds,
+    pad: &gamepad::PadBinds,
+) -> String {
+    let inv = mode.action_label(Action::Inventory, keys, pad);
+    let drop = mode.action_label(Action::Drop, keys, pad);
+    let jump = mode.action_label(Action::Jump, keys, pad);
+    let menu = match mode {
+        pad_adapter::InputPromptMode::KeyboardMouse => "Esc".to_string(),
+        pad_adapter::InputPromptMode::Gamepad => gamepad::PadButton::Start.label(),
+    };
+    [
+        (inv, "key.hint.inv"),
+        (drop, "key.hint.drop"),
+        (jump, "key.hint.jump"),
+        (menu, "key.hint.menu"),
+    ]
+    .into_iter()
+    .map(|(btn, label)| format!("{btn} {}", crate::i18n::tr(label)))
+    .collect::<Vec<_>>()
+    .join(" · ")
+}
+
 /// 键名的中文显示：`KeyE` 显示为 E，`ShiftLeft` 显示为左 Shift。
 pub fn key_label(name: &str) -> String {
     if let Some(c) = name.strip_prefix("Key").filter(|c| c.len() == 1) {
