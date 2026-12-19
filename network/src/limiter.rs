@@ -54,6 +54,11 @@ impl Limiter {
         self.accepted.load(Ordering::Relaxed)
     }
 
+    /// 当前占用的在途请求名额数。名额持有到回复写完或连接断开。
+    pub fn requests_in_flight(&self) -> usize {
+        self.state().requests
+    }
+
     fn state(&self) -> std::sync::MutexGuard<'_, State> {
         self.state.lock().unwrap_or_else(|e| e.into_inner())
     }

@@ -32,6 +32,8 @@ pub struct Limits {
     pub app_idle: Duration,
     /// 传输层空闲超时。
     pub transport_idle: Duration,
+    /// 优雅关机时给在途请求收尾的时间。
+    pub shutdown_grace: Duration,
 }
 
 impl Default for Limits {
@@ -51,18 +53,23 @@ impl Default for Limits {
             handle: Duration::from_secs(8),
             app_idle: Duration::from_secs(90),
             transport_idle: Duration::from_secs(30),
+            shutdown_grace: Duration::from_secs(5),
         }
     }
 }
 
 /// 客户端：单个请求从发出到读完回复的期限。
 pub(crate) const REQUEST_DEADLINE: Duration = Duration::from_secs(15);
-/// 客户端：持有连接期间的传输层保活间隔。
+/// 客户端：持有连接期间的传输层保活间隔（QUIC）；TCP 连接闲置超过它时先发 PING 确认存活。
 pub(crate) const KEEP_ALIVE: Duration = Duration::from_secs(10);
 /// 客户端：无请求多久后主动回收连接。
 pub(crate) const CLIENT_IDLE: Duration = Duration::from_secs(60);
 /// 最大请求字节数（最大的命令请求约 4.2 KiB）。
 pub(crate) const MAX_REQUEST: usize = 8 * 1024;
+/// TCP 回复帧的最大载荷（场景回复约 4 MiB 加余量）。
+pub(crate) const MAX_RESPONSE: usize = 5 << 20;
+/// TCP 连接闲置后发 PING 等待 PONG 的期限。
+pub(crate) const PONG_WAIT: Duration = Duration::from_secs(3);
 
 /// 按文件描述符上限钳制连接数。读不到上限（非 Linux）时原样返回。
 pub(crate) fn clamp_to_fd_limit(want: usize) -> usize {

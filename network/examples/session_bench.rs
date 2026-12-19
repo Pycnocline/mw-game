@@ -66,18 +66,27 @@ async fn main() -> Result<()> {
         .map_or((200, vec![0, 50, 100, 150]), |(c, r)| (*c, r.to_vec()));
     let home = tempfile::tempdir()?;
     let id = Identity::load_or_create(home.path())?;
-    let server = Server::bind("127.0.0.1:0".parse()?, Mode::Quic, &id).await?;
+    let server = Server::bind("127.0.0.1:0".parse()?, Mode::Auto, &id).await?;
     let real = server.local_addr();
     tokio::spawn(server.run());
     let trust = Trust::Pinned(id.fingerprint());
-    let t = Instant::now();
-    for _ in 0..5 {
-        probe(real, Mode::Quic, trust.clone()).await?;
+    // 直连（无中继、无延迟）：两种传输下，逐请求建连与长连接各 200 次。
+    for (name, mode) in [("QUIC", Mode::Quic), ("TCP", Mode::Tcp)] {
+        let t = Instant::now();
+        for _ in 0..200 {
+            probe(real, mode, trust.clone()).await?;
+        }
+        let fresh = t.elapsed().as_secs_f64() * 5.0;
+        let session = Session::new(real, trust.clone());
+        let t = Instant::now();
+        for _ in 0..200 {
+            session.probe(mode).await?;
+        }
+        println!(
+            "直连 {name}：逐请求建连 {fresh:.2} ms/次，长连接 {:.2} ms/次",
+            t.elapsed().as_secs_f64() * 5.0
+        );
     }
-    println!(
-        "直连（无中继）逐请求建连：{:.1}ms/次",
-        t.elapsed().as_secs_f64() * 200.0
-    );
     println!("requests={count}  (probe 请求，QUIC)");
     println!(
         "{:>8} {:>22} {:>22}",

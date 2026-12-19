@@ -3,31 +3,37 @@
 pub mod authority;
 mod client;
 mod error;
+mod frame;
 pub mod identity;
 mod limiter;
 mod limits;
 pub mod save_read;
 mod serve;
 mod serve_quic;
+mod serve_tcp;
 mod server;
 mod session;
+mod session_tcp;
 pub mod snapshot;
 pub mod sync;
+#[cfg(test)]
+mod tcp_regress;
 pub mod trust;
 
 pub use client::{fetch_chunk, probe};
 pub use error::RequestError;
 pub use limiter::Limiter;
 pub use limits::Limits;
-pub use server::Server;
+pub use server::{Server, Shutdown};
 pub use session::Session;
 
 use std::time::Duration;
 
-/// TCP 的应用层协议名：一条连接一个请求。
-pub const ALPN: &[u8] = b"mw/1";
-/// QUIC 的应用层协议名：长连接，每请求一条流，回复带状态字节。
-pub const QUIC_ALPN: &[u8] = b"mw/2";
+/// 当前应用层协议名：长连接，回复带状态字节。QUIC 每个请求一条流，TCP 在一条 TLS
+/// 连接上按 [`frame`] 的格式顺序收发。
+pub const ALPN: &[u8] = b"mw/2";
+/// 旧协议名：一条连接一个请求，回复没有状态字节。不再提供，只用来识别旧端点。
+pub const LEGACY_ALPN: &[u8] = b"mw/1";
 const REQUEST: &[u8; 4] = b"PING";
 const RESPONSE: &[u8; 4] = b"PONG";
 const DEADLINE: Duration = Duration::from_secs(8);
@@ -50,7 +56,7 @@ fn check_quic_protocol(conn: &quinn::Connection) -> anyhow::Result<()> {
         .handshake_data()
         .and_then(|data| data.downcast::<quinn::crypto::rustls::HandshakeData>().ok());
     anyhow::ensure!(
-        details.as_ref().and_then(|data| data.protocol.as_deref()) == Some(QUIC_ALPN),
+        details.as_ref().and_then(|data| data.protocol.as_deref()) == Some(ALPN),
         "protocol mismatch"
     );
     Ok(())

@@ -4,7 +4,7 @@ use crate::{
     session::Session,
     snapshot::{self, Key, Snapshot, Transfer},
     trust::{Trust, Verifier},
-    Mode, Transport, ALPN, DEADLINE, QUIC_ALPN,
+    Mode, Transport, ALPN, DEADLINE,
 };
 use anyhow::{ensure, Context, Result};
 use quinn::{crypto::rustls::QuicClientConfig, Endpoint};
@@ -35,7 +35,7 @@ async fn quic(addr: SocketAddr, tls: &ClientConfig, name: &ServerName<'_>) -> Re
     };
     let endpoint = Endpoint::client(bind.parse()?)?;
     let mut tls = tls.clone();
-    tls.alpn_protocols = vec![QUIC_ALPN.to_vec()];
+    tls.alpn_protocols = vec![ALPN.to_vec()];
     let config = QuicClientConfig::try_from(tls)?;
     let mut transport = quinn::TransportConfig::default();
     transport
@@ -71,11 +71,31 @@ async fn quic(addr: SocketAddr, tls: &ClientConfig, name: &ServerName<'_>) -> Re
     Ok(Channel::Quic(conn))
 }
 
+/// TLS 警报 `no_application_protocol`：对端不说当前协议，报版本不兼容。
+fn tls_error(error: std::io::Error) -> anyhow::Error {
+    let no_protocol = error
+        .get_ref()
+        .and_then(|inner| inner.downcast_ref::<rustls::Error>())
+        .is_some_and(|e| {
+            matches!(
+                e,
+                rustls::Error::AlertReceived(rustls::AlertDescription::NoApplicationProtocol)
+            )
+        });
+    if no_protocol {
+        anyhow::Error::new(RequestError::Incompatible)
+    } else {
+        error.into()
+    }
+}
+
 async fn tcp(addr: SocketAddr, tls: &ClientConfig, name: ServerName<'static>) -> Result<Channel> {
     let socket = TcpStream::connect(addr).await?;
+    socket.set_nodelay(true)?;
     let stream = TlsConnector::from(Arc::new(tls.clone()))
         .connect(name, socket)
-        .await?;
+        .await
+        .map_err(tls_error)?;
     ensure!(
         stream.get_ref().1.alpn_protocol() == Some(ALPN),
         "protocol mismatch"
@@ -124,6 +144,9 @@ async fn select(
             Ok(conn) => Ok(conn),
             Err(error) => {
                 verifier.check()?;
+                if RequestError::of(&error) == Some(RequestError::Incompatible) {
+                    return Err(error);
+                }
                 primary.await.with_context(||format!("TCP unavailable ({error}), QUIC failed"))
             }
         }
@@ -141,7 +164,9 @@ pub async fn probe(addr: SocketAddr, mode: Mode, trust: Trust) -> Result<Transpo
     Session::new(addr, trust).probe(mode).await
 }
 
-async fn read_frame(reader: &mut (impl tokio::io::AsyncRead + Unpin)) -> Result<Vec<u8>> {
+pub(crate) async fn read_frame(
+    reader: &mut (impl tokio::io::AsyncRead + Unpin),
+) -> Result<Vec<u8>> {
     let len = reader.read_u32_le().await? as usize;
     ensure!(
         (snapshot::HEADER..=snapshot::HEADER + snapshot::MAX_BYTES).contains(&len),

@@ -121,7 +121,7 @@ async fn peer_without_common_protocol_gets_a_version_error() -> Result<()> {
     let home = tempfile::tempdir()?;
     let id = Identity::load_or_create(home.path())?;
     // 只说旧协议名的服务端。
-    let tls = Arc::new(id.server_config(mw_network::ALPN)?);
+    let tls = Arc::new(id.server_config(mw_network::LEGACY_ALPN)?);
     let endpoint = quinn::Endpoint::server(
         quinn::ServerConfig::with_crypto(Arc::new(QuicServerConfig::try_from(tls)?)),
         "127.0.0.1:0".parse()?,

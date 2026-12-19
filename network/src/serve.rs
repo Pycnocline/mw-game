@@ -76,6 +76,11 @@ impl Handlers {
     }
 }
 
+/// 等到关机信号。即使信号在订阅之前已发出也会立即返回（`changed()` 会漏掉这种情况）。
+pub(crate) async fn shutdown(stop: &mut tokio::sync::watch::Receiver<bool>) {
+    let _ = stop.wait_for(|stopped| *stopped).await;
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -3,6 +3,7 @@ use crate::{
     client::{connect, Channel},
     error::RequestError,
     limits::{CLIENT_IDLE, REQUEST_DEADLINE},
+    session_tcp::{lane_of, Lanes},
     trust::Trust,
     Mode, Transport, REQUEST, RESPONSE,
 };
@@ -14,21 +15,25 @@ use std::{
     time::Instant,
 };
 use tokio::{
-    io::{AsyncRead, AsyncReadExt, AsyncWriteExt, ReadBuf},
+    io::{AsyncRead, AsyncReadExt, ReadBuf},
     net::TcpStream,
     sync::Mutex,
-    time::{sleep, timeout},
+    time::{sleep, timeout, timeout_at},
 };
 use tokio_rustls::client::TlsStream;
 
+type TcpChannel = Box<TlsStream<TcpStream>>;
+
 /// 一个服务端的连接会话。由调用方显式持有，没有进程级全局表；丢弃即关闭连接。
 ///
-/// QUIC 下首次请求时建连，之后复用，空闲 60 秒后自动回收。`Trust::Inspect` 与
-/// TCP（`mw/1`，一条连接一个请求）每次都重新握手。不同 `Mode` 的请求不共用连接。
+/// 首次请求时建连，之后复用，空闲 60 秒后自动回收。QUIC 每个请求一条流；TCP 持有两条
+/// 持久连接（小请求与大回复各一条），每条同一时刻一个请求，闲置较久的连接先发 PING 确认存活。
+/// `Trust::Inspect` 每次都重新握手。不同 `Mode` 的 QUIC 请求不共用连接。
 pub struct Session {
     addr: SocketAddr,
     trust: Trust,
     live: Mutex<Option<Live>>,
+    lanes: Lanes,
 }
 
 struct Live {
@@ -42,7 +47,8 @@ pub(crate) enum Reply {
     /// 持有连接句柄，保证回复读完之前连接不会被提前关闭。
     #[allow(dead_code)]
     Quic(quinn::Connection, quinn::RecvStream),
-    Tcp(Box<TlsStream<TcpStream>>),
+    /// TCP 的回复体已整帧读入内存（最大约 5 MiB）。
+    Buf(std::io::Cursor<Vec<u8>>),
 }
 
 impl AsyncRead for Reply {
@@ -53,23 +59,26 @@ impl AsyncRead for Reply {
     ) -> Poll<std::io::Result<()>> {
         match self.get_mut() {
             Reply::Quic(_, recv) => Pin::new(recv).poll_read(cx, buf),
-            Reply::Tcp(stream) => Pin::new(stream.as_mut()).poll_read(cx, buf),
+            Reply::Buf(cursor) => Pin::new(cursor).poll_read(cx, buf),
         }
     }
 }
 
 /// 一次尝试失败的原因，决定是否重试。
-enum Failure {
+pub(crate) enum Failure {
     /// 连接已坏且没有收到回复字节，可换连接重发。
     Stale(anyhow::Error),
     /// 建连被服务端拒绝（过载），可退避后重建。
     Refused(anyhow::Error),
+    /// 已经收到部分回复后连接断了：服务端可能已经执行，不能重发。
+    Partial(anyhow::Error),
     Final(anyhow::Error),
 }
 
 enum Chan {
     Quic(quinn::Connection),
-    Tcp(Box<TlsStream<TcpStream>>),
+    /// `fresh` 是刚建好、还没放进通道的连接。
+    Tcp(usize, Option<TcpChannel>),
 }
 
 impl Session {
@@ -79,6 +88,7 @@ impl Session {
             addr,
             trust,
             live: Mutex::new(None),
+            lanes: Lanes::default(),
         }
     }
 
@@ -101,24 +111,33 @@ impl Session {
     /// - 建连时被服务端拒绝（连接数已满）：按 0.25、0.5、1、2 秒退避再建，仍被拒则返回 `Busy`。
     /// - 服务端回复“忙”或请求超时：不在这里重试，以带类型的错误交给调用方。
     pub(crate) async fn request(&self, mode: Mode, query: &[u8]) -> Result<(Transport, Reply)> {
+        // 重试与退避共用同一个总期限，不会各自再得一个 15 秒。
+        let deadline = tokio::time::Instant::now() + REQUEST_DEADLINE;
         let mut retried = false;
         let mut backoff = std::time::Duration::from_millis(250);
         loop {
-            match timeout(REQUEST_DEADLINE, self.attempt(mode, query)).await {
+            match timeout_at(deadline, self.attempt(mode, query)).await {
                 Ok(Ok(done)) => return Ok(done),
                 Ok(Err(Failure::Stale(_))) if !retried => {
                     retried = true;
                     self.live.lock().await.take();
+                    self.lanes.clear(lane_of(query)).await;
                 }
                 Ok(Err(Failure::Refused(_))) if backoff <= std::time::Duration::from_secs(2) => {
-                    sleep(backoff).await;
+                    if timeout_at(deadline, sleep(backoff)).await.is_err() {
+                        return Err(RequestError::Timeout.into());
+                    }
                     backoff *= 2;
                 }
                 Ok(Err(
-                    Failure::Stale(error) | Failure::Refused(error) | Failure::Final(error),
+                    Failure::Stale(error)
+                    | Failure::Refused(error)
+                    | Failure::Partial(error)
+                    | Failure::Final(error),
                 )) => return Err(error),
                 Err(_) => {
                     self.live.lock().await.take();
+                    self.lanes.clear(lane_of(query)).await;
                     return Err(RequestError::Timeout.into());
                 }
             }
@@ -130,13 +149,20 @@ impl Session {
         mode: Mode,
         query: &[u8],
     ) -> std::result::Result<(Transport, Reply), Failure> {
-        let chan = self.channel(mode).await.map_err(|error| {
-            if RequestError::of(&error) == Some(RequestError::Busy) {
-                Failure::Refused(error)
+        let lane = lane_of(query);
+        let reusable = !matches!(self.trust, Trust::Inspect);
+        let chan =
+            if mode == Mode::Tcp || (mode == Mode::Auto && self.lanes.has_conn(lane) && reusable) {
+                Chan::Tcp(lane, None)
             } else {
-                Failure::Final(error)
-            }
-        })?;
+                self.channel(mode, lane).await.map_err(|error| {
+                    if RequestError::of(&error) == Some(RequestError::Busy) {
+                        Failure::Refused(error)
+                    } else {
+                        Failure::Final(error)
+                    }
+                })?
+            };
         match chan {
             Chan::Quic(conn) => {
                 let exchange = async {
@@ -155,18 +181,25 @@ impl Session {
                     Err(error) => Err(Failure::Stale(error)),
                 }
             }
-            Chan::Tcp(mut stream) => {
-                let sent = async {
-                    stream.write_all(query).await?;
-                    stream.flush().await
-                };
-                sent.await.map_err(|e| Failure::Final(e.into()))?;
-                Ok((Transport::Tcp, Reply::Tcp(stream)))
+            Chan::Tcp(lane, fresh) => {
+                let dial = || self.dial_tcp();
+                let body = self
+                    .lanes
+                    .exchange(lane, fresh, reusable, query, dial)
+                    .await?;
+                Ok((Transport::Tcp, Reply::Buf(std::io::Cursor::new(body))))
             }
         }
     }
 
-    async fn channel(&self, mode: Mode) -> Result<Chan> {
+    async fn dial_tcp(&self) -> Result<TcpChannel> {
+        match connect(self.addr, Mode::Tcp, self.trust.clone()).await? {
+            Channel::Tcp(stream) => Ok(stream),
+            Channel::Quic(_) => anyhow::bail!("unexpected QUIC channel"),
+        }
+    }
+
+    async fn channel(&self, mode: Mode, lane: usize) -> Result<Chan> {
         let reusable = !matches!(self.trust, Trust::Inspect);
         let mut live = self.live.lock().await;
         if let Some(l) = live.as_mut() {
@@ -193,7 +226,7 @@ impl Session {
                 }
                 Ok(Chan::Quic(conn))
             }
-            Channel::Tcp(stream) => Ok(Chan::Tcp(stream)),
+            Channel::Tcp(stream) => Ok(Chan::Tcp(lane, Some(stream))),
         }
     }
 }

@@ -2,23 +2,37 @@ use crate::{
     identity::Identity,
     limiter::Limiter,
     limits::{clamp_to_fd_limit, Limits},
-    serve::Handlers,
+    serve::{shutdown, Handlers},
     serve_quic::serve_conn,
+    serve_tcp::serve_tcp,
     snapshot::{Key, Publication},
-    Mode, ALPN, QUIC_ALPN,
+    Mode, ALPN,
 };
-use anyhow::{ensure, Result};
+use anyhow::Result;
 use quinn::{crypto::rustls::QuicServerConfig, Endpoint, TransportConfig, VarInt};
 use std::{future::pending, net::SocketAddr, sync::Arc, time::Duration};
 use tokio::{
-    io::AsyncWriteExt,
     net::{TcpListener, TcpStream},
+    sync::watch,
     task::JoinSet,
     time::{sleep, timeout},
 };
 use tokio_rustls::TlsAcceptor;
 
+/// 触发服务端优雅关机的句柄，可克隆。
+#[derive(Clone)]
+pub struct Shutdown(Arc<watch::Sender<bool>>);
+
+impl Shutdown {
+    /// 停止接受新连接，让在途请求在 `Limits::shutdown_grace` 内收尾，再以关闭码 3 关闭连接。
+    /// 之后 [`Server::run`] 正常返回。
+    pub fn trigger(&self) {
+        self.0.send_replace(true);
+    }
+}
+
 pub struct Server {
+    stop: Arc<watch::Sender<bool>>,
     handlers: Handlers,
     limiter: Arc<Limiter>,
     tcp: Option<TcpListener>,
@@ -46,7 +60,7 @@ fn quic_config(tls: &Arc<rustls::ServerConfig>, limits: &Limits) -> Result<quinn
 impl Server {
     pub async fn bind(mut addr: SocketAddr, mode: Mode, identity: &Identity) -> Result<Self> {
         let tcp_tls = Arc::new(identity.server_config(ALPN)?);
-        let quic_tls = Arc::new(identity.server_config(QUIC_ALPN)?);
+        let quic_tls = Arc::new(identity.server_config(ALPN)?);
         let limits = Limits::default();
         let mut tcp = None;
         let mut quic = None;
@@ -61,6 +75,7 @@ impl Server {
             quic = Some(endpoint);
         }
         Ok(Self {
+            stop: Arc::new(watch::channel(false).0),
             handlers: Handlers::default(),
             limiter: Limiter::new(limits),
             tcp,
@@ -110,6 +125,11 @@ impl Server {
         self
     }
 
+    /// 优雅关机句柄。`run` 开始后调用 [`Shutdown::trigger`]。
+    pub fn shutdown_handle(&self) -> Shutdown {
+        Shutdown(self.stop.clone())
+    }
+
     /// 共享的限流器，可读取连接计数。
     pub fn limiter(&self) -> Arc<Limiter> {
         self.limiter.clone()
@@ -139,23 +159,25 @@ impl Server {
     /// Cancellation drops all worker tasks and sockets. Bad peers only lose
     /// their own connection. Over-limit peers are refused before any
     /// expensive handshake work, and transient `accept` errors never stop the loop.
+    /// 收到 [`Shutdown::trigger`] 后停止接受新连接，等在途请求收尾后正常返回。
     pub async fn run(mut self) -> Result<()> {
         let limiter = self.limiter.clone();
-        let limits = limiter.limits().clone();
         let handlers = Arc::new(std::mem::take(&mut self.handlers));
+        let limits = limiter.limits().clone();
         let fd_cap = clamp_to_fd_limit(limits.connections);
+        let mut stop = self.stop.subscribe();
         let mut workers = JoinSet::new();
         loop {
             tokio::select! {
+                _ = shutdown(&mut stop) => break,
                 accepted = self.accept_tcp() => match accepted {
                     Ok((socket, peer)) => {
+                        let _ = socket.set_nodelay(true);
                         let Some(permit) = limiter.connection(peer.ip(), fd_cap) else { continue };
-                        let (acceptor, handlers) = (self.acceptor.clone(), handlers.clone());
-                        let total = limits.handshake + limits.handle;
-                        workers.spawn(async move {
-                            let _permit = permit;
-                            let _ = timeout(total, serve_tcp(acceptor, socket, handlers)).await;
-                        });
+                        workers.spawn(serve_tcp(
+                            self.acceptor.clone(), socket, peer.ip(), handlers.clone(),
+                            limiter.clone(), self.stop.subscribe(), permit,
+                        ));
                     }
                     Err(_) => sleep(Duration::from_millis(50)).await,
                 },
@@ -170,27 +192,21 @@ impl Server {
                         incoming.refuse();
                         continue;
                     };
-                    workers.spawn(serve_conn(incoming, handlers.clone(), limiter.clone(), handshake, permit));
+                    workers.spawn(serve_conn(
+                        incoming, handlers.clone(), limiter.clone(), handshake, permit,
+                        self.stop.subscribe(),
+                    ));
                 }
                 Some(result) = workers.join_next(), if !workers.is_empty() => result?,
             }
         }
+        // 先不再接新连接，再等已有连接收尾；超过宽限期的连接随任务一起丢弃。
+        self.tcp.take();
+        if let Some(endpoint) = &self.quic {
+            endpoint.set_server_config(None);
+        }
+        let drain = async { while workers.join_next().await.is_some() {} };
+        let _ = timeout(limits.shutdown_grace + Duration::from_secs(1), drain).await;
+        Ok(())
     }
-}
-
-/// 兼容 `mw/1`：一条 TCP 连接一个请求。TCP 的长连接在后续分期实现。
-async fn serve_tcp(
-    acceptor: TlsAcceptor,
-    socket: TcpStream,
-    handlers: Arc<Handlers>,
-) -> Result<()> {
-    let mut stream = acceptor.accept(socket).await?;
-    ensure!(
-        stream.get_ref().1.alpn_protocol() == Some(ALPN),
-        "protocol mismatch"
-    );
-    let reply = handlers.reply(&mut stream).await?;
-    stream.write_all(&reply).await?;
-    stream.shutdown().await?;
-    Ok(())
 }

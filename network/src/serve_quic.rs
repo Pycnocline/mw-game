@@ -3,11 +3,18 @@ use crate::{
     error::RequestError,
     limiter::{ConnPermit, Handshake, Limiter},
     limits::MAX_REQUEST,
-    serve::{ticket_of, Handlers},
+    serve::{shutdown, ticket_of, Handlers},
 };
 use quinn::{RecvStream, SendStream, VarInt};
 use std::{net::IpAddr, sync::Arc, time::Duration};
-use tokio::{task::JoinSet, time::timeout};
+use tokio::{
+    sync::watch,
+    task::JoinSet,
+    time::{timeout, timeout_at, Instant},
+};
+
+/// 处理超时后写出状态字节的最短时间。
+const STATUS_GRACE: Duration = Duration::from_secs(1);
 
 pub(crate) async fn serve_conn(
     incoming: quinn::Incoming,
@@ -15,6 +22,7 @@ pub(crate) async fn serve_conn(
     limiter: Arc<Limiter>,
     handshake: Handshake,
     _permit: ConnPermit,
+    mut stop: watch::Receiver<bool>,
 ) {
     let limits = limiter.limits().clone();
     let Ok(Ok(conn)) = timeout(limits.handshake, async { incoming.await }).await else {
@@ -41,12 +49,19 @@ pub(crate) async fn serve_conn(
                 }
             },
             Some(_) = streams.join_next(), if !streams.is_empty() => {}
+            _ = shutdown(&mut stop) => {
+                // 优雅关机：在途请求在宽限期内收尾，再以关闭码 3 关闭。
+                let drain = async { while streams.join_next().await.is_some() {} };
+                let _ = timeout(limits.shutdown_grace, drain).await;
+                conn.close(VarInt::from_u32(3), b"shutdown");
+                break;
+            }
         }
     }
 }
 
 async fn serve_stream(
-    send: SendStream,
+    mut send: SendStream,
     mut recv: RecvStream,
     ip: IpAddr,
     handlers: Arc<Handlers>,
@@ -55,35 +70,44 @@ async fn serve_stream(
     let limits = limiter.limits();
     let request = match timeout(limits.read, recv.read_to_end(MAX_REQUEST)).await {
         Ok(Ok(bytes)) => bytes,
-        Ok(Err(_)) => return finish(send, Err(RequestError::Rejected), limits.handle).await,
-        Err(_) => return finish(send, Err(RequestError::Timeout), limits.handle).await,
+        Ok(Err(_)) => return status_only(send, RequestError::Rejected, limits.handle).await,
+        Err(_) => return status_only(send, RequestError::Timeout, limits.handle).await,
     };
-    // 许可保持到回复写完，在途计数包含慢读的对端。
     let Some(_permit) = limiter.request(ip, ticket_of(&request)) else {
-        return finish(send, Err(RequestError::Busy), limits.handle).await;
+        return status_only(send, RequestError::Busy, limits.handle).await;
     };
+    // 处理与写回复共用一个期限；名额（`_permit`）保持到本函数结束，
+    // 即回复写完、对端确认收完或期限到。
+    let deadline = Instant::now() + limits.handle;
     let mut cursor = request.as_slice();
-    let outcome = match timeout(limits.handle, handlers.reply(&mut cursor)).await {
+    let outcome = match timeout_at(deadline, handlers.reply(&mut cursor)).await {
         Ok(Ok(body)) => Ok(body),
         Ok(Err(error)) => Err(RequestError::of(&error).unwrap_or(RequestError::Rejected)),
         Err(_) => Err(RequestError::Timeout),
     };
-    finish(send, outcome, limits.handle).await;
+    // 处理超时后仍留出一小段时间写出只含状态的回复。
+    let deadline = deadline.max(Instant::now() + STATUS_GRACE);
+    let _ = timeout_at(deadline, write_reply(&mut send, &outcome)).await;
+}
+
+/// 在途名额之外的错误回复：只写状态字节，限时。
+async fn status_only(mut send: SendStream, error: RequestError, limit: Duration) {
+    let _ = timeout(limit, write_reply(&mut send, &Err(error))).await;
 }
 
 /// 先写状态字节，再写回复体。出错时只写状态，流正常结束，对端一定能读到。
-async fn finish(mut send: SendStream, outcome: Result<Vec<u8>, RequestError>, limit: Duration) {
-    let _ = timeout(limit, async {
-        match &outcome {
-            Ok(body) => {
-                send.write_all(&[RequestError::STATUS_OK]).await?;
-                send.write_all(body).await?;
-            }
-            Err(error) => send.write_all(&[error.status()]).await?,
+async fn write_reply(
+    send: &mut SendStream,
+    outcome: &Result<Vec<u8>, RequestError>,
+) -> anyhow::Result<()> {
+    match outcome {
+        Ok(body) => {
+            send.write_all(&[RequestError::STATUS_OK]).await?;
+            send.write_all(body).await?;
         }
-        send.finish()?;
-        send.stopped().await?;
-        Ok::<_, anyhow::Error>(())
-    })
-    .await;
+        Err(error) => send.write_all(&[error.status()]).await?,
+    }
+    send.finish()?;
+    send.stopped().await?;
+    Ok(())
 }
