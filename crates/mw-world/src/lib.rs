@@ -11,6 +11,7 @@
 pub mod block;
 pub mod chunk;
 pub mod coords;
+pub mod environment;
 pub mod face;
 pub mod fluid;
 pub mod fluid_def;
