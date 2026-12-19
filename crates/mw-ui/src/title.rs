@@ -1,11 +1,16 @@
-//! 标题主菜单：新建世界、继续游戏、世界管理、设置、退出。
+//! 标题主菜单：新建世界、继续游戏、多人联机、世界管理、设置、退出。
 //!
 //! 与暂停菜单一样只产出动作，不碰世界和存档；世界列表与是否有存档由调用方告知。
 
+mod action;
+mod connect;
+#[cfg(test)]
+mod connect_tests;
 mod create;
 mod manage;
 mod manage_draw;
 
+pub use action::{ConnectMode, TitleAction};
 pub use manage::{WorldEntry, WorldHealthBadge};
 
 use crate::draw::{Align, DrawList, Rect};
@@ -14,62 +19,14 @@ use crate::menu::{Menu, Page};
 use crate::settings::Settings;
 use crate::theme::*;
 use crate::widgets::button;
+use connect::ConnectPage;
 use create::CreatePage;
 use manage::WorldManager;
 
-/// 标题菜单交给游戏处理的结果。
-#[derive(Clone, Debug, PartialEq)]
-pub enum TitleAction {
-    /// 创建并进入新世界。`seed_text` 是玩家在新建页输入的种子文字，留空表示随机；
-    /// 数字与文字怎么换成种子由调用方决定。
-    CreateWorld {
-        /// 玩家输入的种子文字，已去掉首尾空白。
-        seed_text: String,
-    },
-    /// 载入最近一次游玩的世界。
-    Continue,
-    /// 重命名世界显示名。
-    RenameWorld {
-        /// 目标世界标识。
-        slug: String,
-        /// 新的显示名。
-        new_name: String,
-    },
-    /// 复制世界存档。
-    CopyWorld {
-        /// 源世界标识。
-        slug: String,
-    },
-    /// 手动创建世界备份。
-    BackupWorld {
-        /// 目标世界标识。
-        slug: String,
-    },
-    /// 从指定备份恢复世界。
-    RestoreBackup {
-        /// 目标世界标识。
-        slug: String,
-        /// 要恢复的备份目录名。
-        backup: String,
-    },
-    /// 二次确认后删除世界存档。
-    DeleteWorld {
-        /// 目标世界标识。
-        slug: String,
-        /// 玩家输入的确认标识，必须与 `slug` 一致。
-        confirm_slug: String,
-    },
-    /// 设置改动，随时生效。
-    SettingsChanged(Settings),
-    /// 离开设置页，调用方应把设置落盘。
-    SettingsDone(Settings),
-    /// 退出游戏。
-    Exit,
-}
-
-const ITEMS: [&str; 5] = [
+const ITEMS: [&str; 6] = [
     "ui.title.new_world",
     "ui.title.continue",
+    "ui.title.multiplayer",
     "ui.title.manage",
     "ui.title.settings",
     "ui.title.exit",
@@ -82,7 +39,9 @@ pub struct Title {
     menu: Menu,
     manage: WorldManager,
     create: CreatePage,
+    connect: ConnectPage,
     in_create: bool,
+    in_connect: bool,
     in_settings: bool,
     in_manage: bool,
     has_save: bool,
@@ -98,7 +57,9 @@ impl Title {
             menu,
             manage: WorldManager::new(size),
             create: CreatePage::new(size),
+            connect: ConnectPage::new(size),
             in_create: false,
+            in_connect: false,
             in_settings: false,
             in_manage: false,
             has_save,
@@ -129,9 +90,9 @@ impl Title {
         self.manage.select_slug(slug);
     }
 
-    /// 当前是否处于文本框编辑状态（重命名或删除确认输入）。
+    /// 当前是否处于文本框编辑状态（新建种子、联机连接、重命名或删除确认输入）。
     pub fn is_text_editing(&self) -> bool {
-        self.in_create || (self.in_manage && self.manage.is_editing())
+        self.in_create || self.in_connect || (self.in_manage && self.manage.is_editing())
     }
 
     pub fn set_size(&mut self, size: (f32, f32)) {
@@ -139,6 +100,7 @@ impl Title {
         self.menu.set_size(size);
         self.manage.set_size(size);
         self.create.set_size(size);
+        self.connect.set_size(size);
     }
 
     pub fn settings(&self) -> &Settings {
@@ -146,7 +108,7 @@ impl Title {
     }
 
     fn row(&self, i: usize) -> Rect {
-        let top = (self.size.1 * 0.36).floor();
+        let top = (self.size.1 * 0.32).floor();
         Rect::new(
             ((self.size.0 - WIDTH) / 2.0).floor(),
             top + i as f32 * (ROW + GAP),
@@ -186,6 +148,13 @@ impl Title {
             }
             return actions;
         }
+        if self.in_connect {
+            let (actions, close) = self.connect.event(ev);
+            if close {
+                self.in_connect = false;
+            }
+            return actions;
+        }
         if self.in_manage {
             let (actions, close) = self.manage.event(ev);
             if close {
@@ -208,14 +177,19 @@ impl Title {
                 }
                 Some(1) => vec![TitleAction::Continue],
                 Some(2) => {
-                    self.in_manage = true;
+                    self.connect.reset();
+                    self.in_connect = true;
                     vec![]
                 }
                 Some(3) => {
+                    self.in_manage = true;
+                    vec![]
+                }
+                Some(4) => {
                     self.in_settings = true;
                     vec![]
                 }
-                Some(4) => vec![TitleAction::Exit],
+                Some(5) => vec![TitleAction::Exit],
                 _ => vec![],
             },
             UiEvent::Key(Key::Enter) if self.has_save => vec![TitleAction::Continue],
@@ -237,6 +211,10 @@ impl Title {
             self.create.draw(out);
             return;
         }
+        if self.in_connect {
+            self.connect.draw(out);
+            return;
+        }
         if self.in_settings {
             self.menu.draw(out);
             return;
@@ -247,7 +225,7 @@ impl Title {
         }
         out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
         let mid = self.size.0 / 2.0;
-        let top = (self.size.1 * 0.36).floor();
+        let top = (self.size.1 * 0.32).floor();
         out.text(mid, top - 92.0, "mw-game", 44.0, ACCENT, Align::Center);
         out.text(
             mid,

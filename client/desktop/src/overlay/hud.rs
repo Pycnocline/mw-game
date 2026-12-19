@@ -92,21 +92,18 @@ impl Overlay {
                 let r = label(&p, right, Align2::RIGHT_TOP, &at, 15., Color32::WHITE);
                 y = r.bottom() + 6.;
             }
-            let clock = format!(
-                "{} {}",
-                self.clock.text(),
-                if self.clock.is_day() {
-                    tr("desk.hud.day")
-                } else {
-                    tr("desk.hud.night")
-                }
-            );
+            let phase = if self.clock.is_day() {
+                "desk.hud.day"
+            } else {
+                "desk.hud.night"
+            };
+            let clock = format!("{} {}", self.clock.text(), tr(phase));
             let clock = if self.clock.frozen() {
                 tr_args("desk.hud.clock_frozen", &[("clock", &clock)])
             } else {
                 clock
             };
-            label(
+            let r = label(
                 &p,
                 Pos2::new(screen.right() - 12., y),
                 Align2::RIGHT_TOP,
@@ -114,6 +111,7 @@ impl Overlay {
                 14.,
                 Color32::from_gray(225),
             );
+            self.draw_net_badge(&p, screen, r.bottom() + 6.);
             self.draw_status(&p, screen, info);
             if let Some(v) = info.vitals.as_ref().filter(|v| !v.dead) {
                 let hotbar = info.hotbar.unwrap_or_else(|| default_hotbar(screen));
@@ -145,6 +143,7 @@ impl Overlay {
             self.draw_death(&p, screen);
         }
         self.draw_chat(&p, screen);
+        self.draw_net_overlays(ctx, &p, screen);
     }
 
     /// 左下角的状态：模式、飞行、疾跑、速度倍率。

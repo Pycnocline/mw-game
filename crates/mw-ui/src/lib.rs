@@ -50,7 +50,7 @@ pub use look_card::LookCard;
 pub use pack_ui::UiScope;
 pub use scale::{content_min, effective_scale};
 pub use settings::Settings;
-pub use title::{Title, TitleAction, WorldEntry, WorldHealthBadge};
+pub use title::{ConnectMode, Title, TitleAction, WorldEntry, WorldHealthBadge};
 pub use ui::{Data, Screen, Ui};
 pub use vault_screen::{VaultQuery, VaultRow, VaultScreen, VaultSort, VaultTab};
 pub use widgets::{draw_focus_ring, nav_grid};

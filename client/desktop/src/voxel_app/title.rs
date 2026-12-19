@@ -94,7 +94,7 @@ impl TitleScene {
                         TitleAction::CreateWorld { seed_text } => match seed_from_input(&seed_text)
                         {
                             Some(seed) => {
-                                launch = Some(Launch {
+                                launch = Some(Launch::Local {
                                     dir: storage::new_world_dir(),
                                     seed,
                                 })
@@ -104,11 +104,24 @@ impl TitleScene {
                             }
                         },
                         TitleAction::Continue => {
-                            launch = storage::saved_worlds().into_iter().next().map(|w| Launch {
-                                dir: Some(w.dir),
-                                seed: fresh_seed(),
-                            })
+                            launch =
+                                storage::saved_worlds()
+                                    .into_iter()
+                                    .next()
+                                    .map(|w| Launch::Local {
+                                        dir: Some(w.dir),
+                                        seed: fresh_seed(),
+                                    })
                         }
+                        TitleAction::ConnectServer {
+                            addr,
+                            trust,
+                            ticket,
+                            mode,
+                        } => match super::remote::parse_connect(&addr, &trust, &ticket, mode) {
+                            Ok(cfg) => launch = Some(Launch::Remote(cfg)),
+                            Err(err) => self.notice = Some(err),
+                        },
                         TitleAction::SettingsDone(s) => {
                             if let Err(e) = storage::save_settings(&s) {
                                 self.notice = Some(e);

@@ -23,6 +23,7 @@ mw-audio = { path = "../audio" }
 mw-audio-out = { path = "../audio-out" }
 mw-chat = { path = "../chat" }
 mw-map = { path = "../map" }
+mw-net = { path = "../net" }
 mw-player = { path = "../player" }
 mw-stream = { path = "../stream" }
 mw-world = { path = "../../crates/mw-world" }

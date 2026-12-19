@@ -25,6 +25,7 @@ impl Play {
             self.keys.clear();
             self.sprint_tap = false;
             self.ctrl = [false; 2];
+            self.overlay.show_players = false;
         }
     }
 
@@ -177,6 +178,9 @@ impl Play {
     }
 
     pub(super) fn save(&mut self) {
+        if self.net.is_some() {
+            return;
+        }
         if let Err(e) = self.game.save() {
             eprintln!("存档失败：{e}");
         }
@@ -187,6 +191,10 @@ impl Play {
 
     /// 正常退出世界时存档并尽力创建一次滚动备份，失败只记日志不阻塞退出。
     pub(super) fn save_on_exit(&mut self) {
+        if let Some(session) = &self.net {
+            session.disconnect();
+            return;
+        }
         self.save();
         let Some(dir) = self.world.as_deref() else {
             return;

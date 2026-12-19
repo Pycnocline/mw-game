@@ -228,4 +228,36 @@ impl Play {
             self.window.set_ime_allowed(ime);
         }
     }
+
+    pub(super) fn key_down(&mut self, key: Key) {
+        const DIGITS: [Key; 9] = [
+            Key::Digit1,
+            Key::Digit2,
+            Key::Digit3,
+            Key::Digit4,
+            Key::Digit5,
+            Key::Digit6,
+            Key::Digit7,
+            Key::Digit8,
+            Key::Digit9,
+        ];
+        match key {
+            // Esc 交给界面：打开暂停菜单或关闭当前界面。
+            Key::Escape => {}
+            Key::ControlLeft => {
+                self.sprint_tap = true;
+                self.keys.insert(key);
+            }
+            Key::KeyQ => self.throw_key(),
+            Key::F2 => self.shot = true,
+            Key::F7 => self.toggle_look_panel(),
+            Key::KeyC => self.toggle_mode_key(),
+            k => {
+                self.keys.insert(k);
+                if !self.vui.ui.open() {
+                    self.slot = DIGITS.iter().position(|d| *d == k).or(self.slot);
+                }
+            }
+        }
+    }
 }

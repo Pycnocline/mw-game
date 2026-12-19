@@ -21,6 +21,7 @@ mod keys;
 mod map_draw;
 mod map_full;
 mod map_source;
+mod net_draw;
 mod persist;
 mod probe_panel;
 mod say;
@@ -29,6 +30,7 @@ mod vitals_draw;
 pub use clock::DayClock;
 pub use hud::HudInfo;
 pub use keys::Press;
+pub use net_draw::{NetAction, NetBadgeKind, NetHudState};
 
 /// 小地图的像素边长（显示时放大两倍）。
 pub(crate) const MINI_PX: u32 = 96;
@@ -70,6 +72,11 @@ pub struct Overlay {
     swallow: bool,
     /// 死着时画面上写的死因；活着为空。
     pub death_cause: Option<String>,
+    /// 按住 Tab 显示联机在线玩家列表。
+    pub show_players: bool,
+    /// 远程联机模式下的连接状态与玩家列表；单人模式为 `None`。
+    pub net: Option<NetHudState>,
+    net_action: RefCell<Option<NetAction>>,
     /// 音效：每帧由窗口循环喂游戏状态。
     pub sfx: crate::sfx::Sfx,
 }
@@ -101,6 +108,9 @@ impl Overlay {
             fps: 60.,
             swallow: false,
             death_cause: None,
+            show_players: false,
+            net: None,
+            net_action: RefCell::new(None),
             sfx: crate::sfx::Sfx::default(),
         };
         match home::load(out.world.as_deref()) {
@@ -116,9 +126,9 @@ impl Overlay {
         out
     }
 
-    /// 聊天框或全屏地图打开着：鼠标要释放，按键归它们。
+    /// 聊天框、全屏地图或联机断线弹窗打开着：鼠标要释放，按键归它们。
     pub fn captures(&self) -> bool {
-        self.chat.is_open() || self.map.open
+        self.chat.is_open() || self.map.open || self.net.as_ref().is_some_and(|n| n.show_modal)
     }
 
     /// 本帧是否该把按键挡在物品界面之外；读一次就清掉。

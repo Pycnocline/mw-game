@@ -27,6 +27,7 @@ mod life;
 mod lookat;
 mod pacing;
 mod pick;
+mod remote;
 pub(crate) mod shell;
 mod shot;
 mod status;
@@ -75,6 +76,8 @@ struct Play {
     /// 玩家选了“返回标题”，窗口循环收到后换回标题界面。
     leave: bool,
     pad: gamepad::GamepadInput,
+    net: Option<mw_net::NetSession>,
+    last_loaded_sync: Instant,
 }
 
 impl Play {
@@ -133,6 +136,8 @@ impl Play {
             left_down: false,
             leave: false,
             pad: gamepad::GamepadInput::new(),
+            net: None,
+            last_loaded_sync: Instant::now(),
         };
         play.apply_settings();
         Ok(play)
@@ -156,11 +161,13 @@ impl Play {
         let dt = (now - self.last).as_secs_f32().min(0.1);
         self.last = now;
         self.note_frame(dt);
+        self.poll_remote();
         let input = self.sample(dt);
         let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
         self.overlay.sync_permissions(&mut self.game, creative);
         let began = Instant::now();
         let mut out = timed("update", || self.vui.frame(&mut self.game, &input, dt));
+        self.forward_remote_edit(&out);
         crate::probe::step_times(self.game.step_times(), began.elapsed());
         self.do_pick(&out);
         view::upload(&mut self.gpu, &mut out);
@@ -220,6 +227,9 @@ impl Play {
         for action in self.vui.take_actions() {
             self.ui_action(events, action);
         }
+        if let Some(action) = self.overlay.take_net_action() {
+            self.handle_net_action(action);
+        }
         let work = now.elapsed().as_secs_f32() * 1000.;
         self.frame_ms += (work - self.frame_ms) * 0.05;
         timed("pace", || self.limit_rate());
@@ -262,38 +272,6 @@ impl Play {
             _ => {}
         }
         Ok(())
-    }
-
-    fn key_down(&mut self, key: Key) {
-        const DIGITS: [Key; 9] = [
-            Key::Digit1,
-            Key::Digit2,
-            Key::Digit3,
-            Key::Digit4,
-            Key::Digit5,
-            Key::Digit6,
-            Key::Digit7,
-            Key::Digit8,
-            Key::Digit9,
-        ];
-        match key {
-            // Esc 交给界面：打开暂停菜单或关闭当前界面。
-            Key::Escape => {}
-            Key::ControlLeft => {
-                self.sprint_tap = true;
-                self.keys.insert(key);
-            }
-            Key::KeyQ => self.throw_key(),
-            Key::F2 => self.shot = true,
-            Key::F7 => self.toggle_look_panel(),
-            Key::KeyC => self.toggle_mode_key(),
-            k => {
-                self.keys.insert(k);
-                if !self.vui.ui.open() {
-                    self.slot = DIGITS.iter().position(|d| *d == k).or(self.slot);
-                }
-            }
-        }
     }
 }
 

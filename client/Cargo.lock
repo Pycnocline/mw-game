@@ -1366,6 +1366,7 @@ dependencies = [
  "mw-machine-ui",
  "mw-map",
  "mw-mod-claims",
+ "mw-net",
  "mw-play",
  "mw-player",
  "mw-runtime",

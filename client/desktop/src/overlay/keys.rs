@@ -88,14 +88,18 @@ impl Overlay {
             }
             Key::F5 => self.view = self.view.next(),
             Key::F6 => self.probe_panel = !self.probe_panel,
+            Key::Tab if self.net.is_some() => self.show_players = true,
             _ if text == Some("/") => self.chat.open("/"),
             _ => return Press::Pass,
         }
         Press::Used(None)
     }
 
-    /// 松开一个键。F3 单独按一下在松开时开关调试面板，按着 F3 用过组合键则不开关。
+    /// 松开一个键。F3 单独按一下在松开时开关调试面板，按着 F3 用过组合键则不开关；Tab 松开收起玩家列表。
     pub fn key_up(&mut self, k: Key) {
+        if k == Key::Tab {
+            self.show_players = false;
+        }
         if k == Key::F3 && std::mem::take(&mut self.f3_down) && !self.f3_combo {
             self.debug = !self.debug;
         }
