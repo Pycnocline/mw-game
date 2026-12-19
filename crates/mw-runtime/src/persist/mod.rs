@@ -84,11 +84,17 @@ pub(crate) fn save_world(world: &World, store: &mut dyn StateStore) -> Result<()
         .merge_into(&world.persisted_tables)
         .map_err(|e| SaveError::Format(format!("名称表合并失败，{e:?}")))?;
     let slots = crate::NameRemap::build(&tables, &world.registry);
+    // 存储保证每次提交是不可变的一代时，原子性由它负责，运行时域固定写主槽，不再来回换名。
+    let fixed_slot = store.immutable_generations();
     let mut nodes = BTreeMap::new();
     let mut staged = Vec::new();
     for batch in &world.batches {
         for node in &batch.nodes {
-            let slot = slots::next_slot(prev.as_ref(), node.name);
+            let slot = if fixed_slot {
+                0
+            } else {
+                slots::next_slot(prev.as_ref(), node.name)
+            };
             let encoded = encode_domain(node, &slots);
             let checksum = slots::fnv1a64(&encoded);
             staged.push((slots::slot_key(node.name, slot), encoded));
@@ -122,6 +128,12 @@ pub(crate) fn save_world(world: &World, store: &mut dyn StateStore) -> Result<()
         store.write_state(&key, &bytes)?;
     }
     store.write_state(codec::META_DOMAIN, &encode_meta(world, &tables, &nodes))?;
+    if fixed_slot {
+        // 提交点已经落下，旧布局遗留的备用槽位不再被元数据引用，回收失败不影响存档。
+        for node in nodes.iter().filter(|(_, m)| m.slot == 0) {
+            let _ = store.remove_state(&slots::slot_key(node.0, 1));
+        }
+    }
     Ok(())
 }
 

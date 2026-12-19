@@ -7,6 +7,7 @@
 mod commit;
 mod fault;
 mod io;
+mod legacy;
 mod manifest;
 mod names;
 mod store;
@@ -14,6 +15,7 @@ mod store;
 pub use commit::CommitTx;
 pub use fault::{FaultIo, Tear};
 pub use io::{DirIo, SaveIo};
+pub use legacy::{import_legacy, LegacyImport};
 pub use manifest::{FileRef, Manifest};
 pub use names::{is_managed, Pos3};
 pub use store::GenStore;
