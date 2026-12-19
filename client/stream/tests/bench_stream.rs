@@ -47,6 +47,7 @@ fn run_case(threads: usize) {
         };
         let te = Instant::now();
         s.world_mut().set_block(p, next);
+        s.mark_interactive(p);
         settle(&mut s, START, &mut shown);
         let ms = te.elapsed().as_secs_f64() * 1000.0;
         edit_total_ms += ms;

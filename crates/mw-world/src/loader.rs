@@ -42,29 +42,56 @@ impl ChunkLoader {
         dx * dx + dz * dz <= (rh as i64 * rh as i64) && (c.y - center.y).abs() <= rv
     }
 
-    /// 规划相对当前世界需要加载和卸载哪些区块。
-    pub fn plan(&self, world: &World, center: BlockPos) -> LoadPlan {
-        let cc = center.chunk();
-        let (rh, rv) = (self.radius_h, self.radius_v);
-        let mut load = Vec::new();
+    /// 生成按距离由近到远、同距离按坐标排序的 `(dx, dy, dz)` 偏移表。
+    /// 排序结果与中心平移无关，可按 `(radius_h, radius_v)` 缓存复用。
+    pub fn sorted_offsets(radius_h: i32, radius_v: i32) -> Vec<[i32; 3]> {
+        let rh = radius_h.max(0);
+        let rv = radius_v.max(0);
+        let rh_sq = i64::from(rh) * i64::from(rh);
+        let mut out = Vec::new();
         for y in -rv..=rv {
             for z in -rh..=rh {
                 for x in -rh..=rh {
-                    let c = ChunkPos::new(cc.x + x, cc.y + y, cc.z + z);
-                    if Self::within(c, cc, rh, rv) && !world.is_loaded(c) {
-                        load.push(c);
+                    let dx = i64::from(x);
+                    let dz = i64::from(z);
+                    if dx * dx + dz * dz <= rh_sq {
+                        out.push([x, y, z]);
                     }
                 }
             }
         }
+        out.sort_by_key(|&[dx, dy, dz]| {
+            let dist = i64::from(dx) * i64::from(dx)
+                + i64::from(dy) * i64::from(dy)
+                + i64::from(dz) * i64::from(dz);
+            (dist, dx, dy, dz)
+        });
+        out
+    }
+
+    /// 规划相对当前世界需要加载和卸载哪些区块。
+    pub fn plan(&self, world: &World, center: BlockPos) -> LoadPlan {
+        let cc = center.chunk();
+        let (rh, rv) = (self.radius_h, self.radius_v);
+        let load: Vec<ChunkPos> = Self::sorted_offsets(rh, rv)
+            .into_iter()
+            .map(|[dx, dy, dz]| ChunkPos::new(cc.x + dx, cc.y + dy, cc.z + dz))
+            .filter(|&c| !world.is_loaded(c))
+            .collect();
+        let unload = self.plan_unload(world, center);
+        LoadPlan { load, unload }
+    }
+
+    /// 规划超出滞后半径、需要卸载的已加载区块（由远到近排序）。
+    pub fn plan_unload(&self, world: &World, center: BlockPos) -> Vec<ChunkPos> {
+        let cc = center.chunk();
+        let (rh, rv) = (self.radius_h, self.radius_v);
         let mut unload: Vec<ChunkPos> = world
             .loaded()
             .filter(|&c| !Self::within(c, cc, rh + self.hysteresis, rv + self.hysteresis))
             .collect();
-        let key = |c: &ChunkPos| (c.dist_sq(cc), *c);
-        load.sort_by_key(key);
         unload.sort_by_key(|c| (std::cmp::Reverse(c.dist_sq(cc)), *c));
-        LoadPlan { load, unload }
+        unload
     }
 
     /// 同步执行一步：卸载远处区块（交给 `on_unload` 保存），再最多加载 `max_loads` 个近处区块。

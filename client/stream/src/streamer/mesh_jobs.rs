@@ -38,19 +38,51 @@ impl ChunkStreamer {
             .collect()
     }
 
+    /// 标记玩家直接编辑涉及的区块（含贴边邻区块），下次网格调度走 `Priority::Interactive`
+    /// 并旁路 `max_meshing`。未显式标记的常规重建（如初始加载、LOD 切换）受 `max_meshing` 约束。
+    pub fn mark_interactive(&mut self, pos: BlockPos) {
+        let c = pos.chunk();
+        self.interactive_dirty.insert(c);
+        let l = pos.local();
+        let reach = |v: u8| match v {
+            0 => -1,
+            v if i32::from(v) == mw_world::CHUNK_SIZE - 1 => 1,
+            _ => 0,
+        };
+        let (rx, ry, rz) = (reach(l.x), reach(l.y), reach(l.z));
+        for dx in [0, rx] {
+            for dy in [0, ry] {
+                for dz in [0, rz] {
+                    let n = ChunkPos::new(c.x + dx, c.y + dy, c.z + dz);
+                    if n != c && self.world.is_loaded(n) {
+                        self.interactive_dirty.insert(n);
+                    }
+                }
+            }
+        }
+    }
+
+    /// 后台网格化并发上限（显式标记的玩家交互编辑可旁路）。
+    pub(super) fn max_meshing(&self) -> usize {
+        (self.cfg.threads * 4).clamp(4, 32)
+    }
+
     pub(super) fn request_meshes(&mut self, out: &mut StreamUpdate) {
+        self.wanting_mesh.ensure_center(self.center);
         self.wanting_mesh.extend(self.world.take_dirty());
-        let mut list: Vec<ChunkPos> = self.wanting_mesh.iter().copied().collect();
-        list.sort_by_key(|p| (p.dist_sq(self.center), *p));
+        self.interactive_dirty
+            .retain(|p| self.wanting_mesh.contains(p));
         let mut budget = self.cfg.max_snapshots;
         let time = Budget::new(SNAPSHOT_BUDGET);
-        for pos in list {
+        let max_meshing = self.max_meshing();
+        let mut deferred = Vec::new();
+        while let Some(pos) = self.wanting_mesh.pop() {
             let Some(chunk) = self.world.chunk(pos) else {
-                self.wanting_mesh.remove(&pos);
+                self.interactive_dirty.remove(&pos);
                 continue;
             };
             if chunk.is_empty() {
-                self.wanting_mesh.remove(&pos);
+                self.interactive_dirty.remove(&pos);
                 self.serial += 1;
                 self.latest.insert(pos, self.serial);
                 self.metrics.on_meshed(pos);
@@ -59,58 +91,78 @@ impl ChunkStreamer {
                 }
                 continue;
             }
-            if budget > 0 && !(budget < self.cfg.max_snapshots && time.spent()) && self.ready(pos) {
-                budget -= 1;
-                self.wanting_mesh.remove(&pos);
-                self.serial += 1;
-                let serial = self.serial;
-                self.latest.insert(pos, serial);
-                self.meshing += 1;
-                let shared = self.world.share_around(pos, 1);
-                let step = step_for(
-                    &self.cfg.lod,
-                    self.center,
-                    pos,
-                    self.mesh_step.get(&pos).copied().unwrap_or(1),
-                );
-                self.mesh_step.insert(pos, step);
-                let (mesher, registry, slots, tx, ns) = (
-                    if step > 1 {
-                        Arc::new(LodMesher::new(step)) as Arc<dyn ChunkMesher + Send + Sync>
-                    } else {
-                        Arc::clone(&self.mesher)
-                    },
-                    Arc::clone(&self.registry),
-                    Arc::clone(&self.slots),
-                    self.tx.clone(),
-                    Arc::clone(&self.worker_ns),
-                );
-                let skirt = (step > 1).then_some(step as f32);
-                // 细区块贴着粗区块时，把粗区块读作空气，朝它的边界面才会画出来。
-                let coarse = if step == 1 {
-                    self.coarse_around(pos)
-                } else {
-                    HashSet::new()
-                };
-                self.pool.submit(true, move || {
-                    let t = Instant::now();
-                    let snap = Snapshot::from_shared(shared);
-                    let is_coarse = |c: ChunkPos| coarse.contains(&c);
-                    let m = if coarse.is_empty() {
-                        mesher.mesh(&snap, &*registry, pos)
-                    } else {
-                        mesher.mesh(&CoarseView::new(&snap, &is_coarse), &*registry, pos)
-                    };
-                    track(&ns, 2, t);
-                    let _ = tx.send(Msg::Meshed {
-                        pos,
-                        serial,
-                        opaque: part(&m.opaque, &*slots, skirt),
-                        translucent: part(&m.translucent, &*slots, None),
-                    });
-                });
+            let interactive = self.interactive_dirty.contains(&pos);
+            if budget == 0 || (budget < self.cfg.max_snapshots && time.spent()) {
+                deferred.push(pos);
+                break;
             }
+            if !interactive && self.meshing >= max_meshing {
+                deferred.push(pos);
+                if self.interactive_dirty.is_empty() {
+                    break;
+                }
+                continue;
+            }
+            if !self.ready(pos) {
+                deferred.push(pos);
+                continue;
+            }
+            self.interactive_dirty.remove(&pos);
+            budget -= 1;
+            self.serial += 1;
+            let serial = self.serial;
+            self.latest.insert(pos, serial);
+            self.meshing += 1;
+            let shared = self.world.share_around(pos, 1);
+            let step = step_for(
+                &self.cfg.lod,
+                self.center,
+                pos,
+                self.mesh_step.get(&pos).copied().unwrap_or(1),
+            );
+            self.mesh_step.insert(pos, step);
+            let (mesher, registry, slots, tx, ns) = (
+                if step > 1 {
+                    Arc::new(LodMesher::new(step)) as Arc<dyn ChunkMesher + Send + Sync>
+                } else {
+                    Arc::clone(&self.mesher)
+                },
+                Arc::clone(&self.registry),
+                Arc::clone(&self.slots),
+                self.tx.clone(),
+                Arc::clone(&self.worker_ns),
+            );
+            let skirt = (step > 1).then_some(step as f32);
+            // 细区块贴着粗区块时，把粗区块读作空气，朝它的边界面才会画出来。
+            let coarse = if step == 1 {
+                self.coarse_around(pos)
+            } else {
+                HashSet::new()
+            };
+            let prio = if interactive {
+                crate::pool::Priority::Interactive
+            } else {
+                crate::pool::Priority::Urgent
+            };
+            self.pool.submit_with(prio, move || {
+                let t = Instant::now();
+                let snap = Snapshot::from_shared(shared);
+                let is_coarse = |c: ChunkPos| coarse.contains(&c);
+                let m = if coarse.is_empty() {
+                    mesher.mesh(&snap, &*registry, pos)
+                } else {
+                    mesher.mesh(&CoarseView::new(&snap, &is_coarse), &*registry, pos)
+                };
+                track(&ns, 2, t);
+                let _ = tx.send(Msg::Meshed {
+                    pos,
+                    serial,
+                    opaque: part(&m.opaque, &*slots, skirt),
+                    translucent: part(&m.translucent, &*slots, None),
+                });
+            });
         }
+        self.wanting_mesh.extend(deferred);
         let s = self.stats();
         self.metrics.record_peaks(s);
     }

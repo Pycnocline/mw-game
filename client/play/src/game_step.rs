@@ -101,6 +101,10 @@ impl VoxelGame {
                     true
                 };
                 if ok {
+                    self.streamer.mark_interactive(at);
+                    if is_door {
+                        self.streamer.mark_interactive(at.offset([0, 1, 0]));
+                    }
                     placed = Some(at);
                     if let Some(s) = survival.as_deref_mut() {
                         s.consume_from(hand);
@@ -125,6 +129,11 @@ impl VoxelGame {
                 used_door =
                     crate::doors::toggle_door(self.streamer.world_mut(), &*self.registry, p)
                         .is_some();
+                if used_door {
+                    self.streamer.mark_interactive(p);
+                    self.streamer.mark_interactive(p.offset([0, 1, 0]));
+                    self.streamer.mark_interactive(p.offset([0, -1, 0]));
+                }
                 if !used_door
                     && self.registry.lookup(mw_sandbox::bed::BED_BLOCK).is_some()
                     && self.streamer.world().block(p)

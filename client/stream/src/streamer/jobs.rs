@@ -47,12 +47,26 @@ impl ChunkStreamer {
         self.light_busy.get(&p).is_none_or(|n| *n == 0) && self.neighbours_present(p)
     }
 
-    pub(super) fn request_generation(&mut self, load: Vec<ChunkPos>) {
-        for pos in load {
-            if self.generating.len() >= self.cfg.max_generating {
-                break;
-            }
-            if !self.generating.insert(pos) {
+    /// 若加载半径发生变化，重建预排序偏移表；未变化时直接复用缓存。
+    pub(super) fn refresh_load_offsets(&mut self) {
+        let radii = (self.cfg.radius_h, self.cfg.radius_v);
+        if self.offsets_radii != radii {
+            self.offsets_radii = radii;
+            self.load_offsets = ChunkLoader::sorted_offsets(radii.0, radii.1);
+        }
+    }
+
+    /// 沿缓存的预排序偏移表推进游标并派发生成任务，保证玩家静止时加载不中断。
+    pub(super) fn request_generation_cursor(&mut self) {
+        self.refresh_load_offsets();
+        let center = self.center;
+        while self.generating.len() < self.cfg.max_generating
+            && self.load_cursor < self.load_offsets.len()
+        {
+            let [dx, dy, dz] = self.load_offsets[self.load_cursor];
+            self.load_cursor += 1;
+            let pos = ChunkPos::new(center.x + dx, center.y + dy, center.z + dz);
+            if self.world.is_loaded(pos) || !self.generating.insert(pos) {
                 continue;
             }
             self.metrics.on_requested(pos);
@@ -61,12 +75,13 @@ impl ChunkStreamer {
                 self.tx.clone(),
                 Arc::clone(&self.worker_ns),
             );
-            self.pool.submit(false, move || {
-                let t = Instant::now();
-                let chunk = source.generate(pos);
-                track(&ns, 0, t);
-                let _ = tx.send(Msg::Generated(pos, chunk));
-            });
+            self.pool
+                .submit_with(crate::pool::Priority::Normal, move || {
+                    let t = Instant::now();
+                    let chunk = source.generate(pos);
+                    track(&ns, 0, t);
+                    let _ = tx.send(Msg::Generated(pos, chunk));
+                });
         }
     }
 
@@ -99,4 +114,92 @@ pub(super) fn neighbours(p: ChunkPos) -> impl Iterator<Item = ChunkPos> {
 pub(super) fn track(ns: &[AtomicU64; 6], kind: usize, since: Instant) {
     ns[kind].fetch_add(since.elapsed().as_nanos() as u64, Ordering::Relaxed);
     ns[kind + 3].fetch_add(1, Ordering::Relaxed);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mw_world::{BlockDef, FaceCullMesher, Registry};
+
+    struct EmptySrc;
+    impl ChunkSource for EmptySrc {
+        fn generate(&self, _pos: ChunkPos) -> Chunk {
+            Chunk::default()
+        }
+    }
+
+    fn test_streamer(threads: usize, rh: i32, rv: i32) -> ChunkStreamer {
+        let mut reg = Registry::new();
+        reg.register(BlockDef::solid("base:stone", 1)).unwrap();
+        let cfg = StreamConfig {
+            threads,
+            radius_h: rh,
+            radius_v: rv,
+            max_generating: 2,
+            ..StreamConfig::default()
+        };
+        ChunkStreamer::new(
+            Arc::new(EmptySrc),
+            Arc::new(reg),
+            Arc::new(FaceCullMesher),
+            cfg,
+        )
+    }
+
+    #[test]
+    fn cursor_resets_when_crossing_chunk_boundary_and_set_view() {
+        let mut s = test_streamer(1, 3, 2);
+        let _ = s.update(BlockPos::new(8, 8, 8));
+        let advanced = s.load_cursor;
+        assert!(advanced > 0);
+        // 跨区块移动：游标必须归零（若生成槽位有空位则从头推进，已满则停在 0）。
+        s.generating.clear();
+        s.load_cursor = s.load_offsets.len();
+        let _ = s.update(BlockPos::new(40, 8, 8));
+        assert!(s.load_cursor > 0 && s.load_cursor <= s.cfg.max_generating);
+        s.load_cursor = s.load_offsets.len();
+        let _ = s.update(BlockPos::new(72, 8, 8));
+        assert_eq!(s.load_cursor, 0);
+        // set_view 改半径：刷新偏移表并重置游标。
+        let old_len = s.load_offsets.len();
+        s.load_cursor = s.load_offsets.len();
+        s.set_view(5, 2);
+        assert_eq!(s.view_radius(), 5);
+        assert_eq!(s.load_cursor, 0);
+        assert!(s.load_offsets.len() > old_len);
+    }
+
+    #[test]
+    fn max_meshing_caps_non_interactive_while_interactive_bypasses() {
+        let mut s = test_streamer(1, 3, 2);
+        s.center = ChunkPos::new(0, 0, 0);
+        let max_m = s.max_meshing();
+        assert_eq!(max_m, 4);
+        // 放入 5×5×5 实心区块，保证 (0,0,0) 与 (1,0,0) 的 26 邻都齐全。
+        for dy in -2..=2 {
+            for dz in -2..=2 {
+                for dx in -2..=2 {
+                    let cp = ChunkPos::new(dx, dy, dz);
+                    s.world
+                        .insert_chunk(cp, Chunk::filled(mw_world::BlockId(1)));
+                }
+            }
+        }
+        // 非交互重建应严格受 max_meshing = 4 约束。
+        let mut out = StreamUpdate::default();
+        s.request_meshes(&mut out);
+        assert!(s.meshing <= max_m, "meshing={} > max={max_m}", s.meshing);
+        // 模拟已达上限：常规脏区块被挡住，显式 mark_interactive 的区块仍可旁路派发。
+        s.meshing = max_m;
+        let p_normal = BlockPos::new(4, 4, 4);
+        let p_inter = BlockPos::new(16 + 4, 4, 4);
+        s.world.set_block(p_normal, mw_world::BlockId(1));
+        s.world.mark_mesh_dirty(p_normal.chunk());
+        s.request_meshes(&mut out);
+        assert_eq!(s.meshing, max_m);
+        s.world.mark_mesh_dirty(p_inter.chunk());
+        s.mark_interactive(p_inter);
+        s.request_meshes(&mut out);
+        assert_eq!(s.meshing, max_m + 1);
+    }
 }

@@ -81,6 +81,7 @@ impl Frame<'_> {
         self.streamer
             .world_mut()
             .set_block_with(at, AIR, self.registry);
+        self.streamer.mark_interactive(at);
         if s.mode == Mode::Survival {
             s.inv.give(s.items, stack);
         }
@@ -94,6 +95,7 @@ impl Frame<'_> {
         self.streamer
             .world_mut()
             .set_block_with(at, next, self.registry);
+        self.streamer.mark_interactive(at);
         Some("已切割".into())
     }
 

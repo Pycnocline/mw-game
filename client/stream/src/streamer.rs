@@ -51,7 +51,8 @@ pub struct ChunkStreamer {
     rx: Receiver<Msg>,
     generating: HashSet<ChunkPos>,
     arrived: VecDeque<(ChunkPos, Chunk)>,
-    wanting_mesh: BTreeSet<ChunkPos>,
+    wanting_mesh: mesh_queue::MeshQueue,
+    interactive_dirty: HashSet<ChunkPos>,
     waiting_light: BTreeSet<ChunkPos>,
     latest: HashMap<ChunkPos, u64>,
     /// 每个区块现有（或在途）网格的合并步长，1 为细网格。
@@ -68,6 +69,9 @@ pub struct ChunkStreamer {
     planned_at: ChunkPos,
     /// 创建时是否开了粗网格；细节距离再大把环清空时也要记得。
     lod_enabled: bool,
+    load_offsets: Vec<[i32; 3]>,
+    offsets_radii: (i32, i32),
+    load_cursor: usize,
     plan_gate: budget::PlanGate,
     timings: StreamTimings,
     metrics: metrics::StreamMetrics,
@@ -83,6 +87,8 @@ impl ChunkStreamer {
     ) -> Self {
         let (tx, rx) = channel();
         let lod_enabled = !cfg.lod.is_empty();
+        let offsets_radii = (cfg.radius_h, cfg.radius_v);
+        let load_offsets = ChunkLoader::sorted_offsets(offsets_radii.0, offsets_radii.1);
         ChunkStreamer {
             world: World::new(),
             registry,
@@ -96,7 +102,8 @@ impl ChunkStreamer {
             rx,
             generating: HashSet::new(),
             arrived: VecDeque::new(),
-            wanting_mesh: BTreeSet::new(),
+            wanting_mesh: mesh_queue::MeshQueue::new(ChunkPos::new(0, 0, 0)),
+            interactive_dirty: HashSet::new(),
             waiting_light: BTreeSet::new(),
             latest: HashMap::new(),
             mesh_step: HashMap::new(),
@@ -109,6 +116,9 @@ impl ChunkStreamer {
             tiered_at: ChunkPos::new(i32::MIN, 0, 0),
             planned_at: ChunkPos::new(i32::MIN, 0, 0),
             lod_enabled,
+            load_offsets,
+            offsets_radii,
+            load_cursor: 0,
             plan_gate: budget::PlanGate::default(),
             timings: StreamTimings::default(),
             metrics: metrics::StreamMetrics::default(),
@@ -134,6 +144,8 @@ impl ChunkStreamer {
             Vec::new()
         };
         self.loader.radius_h = radius_h;
+        self.refresh_load_offsets();
+        self.load_cursor = 0;
         self.tiered_at = ChunkPos::new(i32::MIN, 0, 0);
         // 视距变了要马上重新规划，不等节流的间隔。
         self.planned_at = ChunkPos::new(i32::MIN, 0, 0);
@@ -164,14 +176,20 @@ impl ChunkStreamer {
         self.metrics.record_peaks(s);
         let t = Instant::now();
         let moved = self.center != self.planned_at;
-        if self.plan_gate.due(moved) {
+        if moved {
             self.planned_at = self.center;
-            let plan = self.loader.plan(&self.world, self.center_block());
-            self.unload(&plan.unload, &mut out);
-            self.request_generation(plan.load);
-            let s = self.stats();
-            self.metrics.record_peaks(s);
+            self.load_cursor = 0;
         }
+        if self.plan_gate.due(moved) {
+            let unload = self.loader.plan_unload(&self.world, self.center_block());
+            self.unload(&unload, &mut out);
+            if self.load_cursor >= self.load_offsets.len() {
+                self.load_cursor = 0;
+            }
+        }
+        self.request_generation_cursor();
+        let s = self.stats();
+        self.metrics.record_peaks(s);
         self.timings.plan += t.elapsed();
         let t = Instant::now();
         self.insert_arrived();
@@ -248,6 +266,7 @@ impl ChunkStreamer {
             self.latest.remove(&pos);
             self.mesh_step.remove(&pos);
             self.wanting_mesh.remove(&pos);
+            self.interactive_dirty.remove(&pos);
             self.waiting_light.remove(&pos);
             self.metrics.on_unloaded(pos);
             if self.live.remove(&pos) {
@@ -261,5 +280,6 @@ mod budget;
 mod jobs;
 mod light_jobs;
 mod mesh_jobs;
+mod mesh_queue;
 mod metrics;
 mod report;
