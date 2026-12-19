@@ -9,6 +9,8 @@ use mw_runtime::{BuildError, Builder, Context, Module, Reader, System, Wake, Wri
 use mw_world::{BlockPos, BlockRegistry, Chunk, Registry, World, AIR};
 use std::collections::BTreeMap;
 
+#[cfg(test)]
+mod restore_tests;
 mod wiring;
 
 /// 方块电网与固定负载基准电网使用独立的存档域。
@@ -59,6 +61,12 @@ pub struct Blocks {
     wiring: Option<wiring::Wiring>,
 }
 
+enum BlockCmd<'a> {
+    Place(BlockPos, &'a str),
+    Remove(BlockPos),
+    Fuel(BlockPos, u32, u32),
+}
+
 fn check(pos: BlockPos) -> Result<(), String> {
     if [pos.x, pos.y, pos.z]
         .iter()
@@ -92,7 +100,38 @@ impl Blocks {
         })
     }
 
-    fn edit(&mut self, now: u64, p: BlockPos, name: Option<&str>) -> Result<(), String> {
+    fn parse_command<'a>(&self, payload: &'a [u8]) -> Result<BlockCmd<'a>, String> {
+        let text = std::str::from_utf8(payload).map_err(|_| "电力命令编码")?;
+        let mut words = text.split_ascii_whitespace();
+        let (Some(op), Some(x), Some(y), Some(z)) =
+            (words.next(), words.next(), words.next(), words.next())
+        else {
+            return Err("缺少操作和坐标".into());
+        };
+        let coord = |s: &str| s.parse::<i32>().map_err(|_| "坐标无效");
+        let p = BlockPos::new(coord(x)?, coord(y)?, coord(z)?);
+        match (op, words.next(), words.next(), words.next()) {
+            ("place", Some(key), None, None) => {
+                check(p)?;
+                if !BLOCKS.contains(&key) {
+                    return Err("未知电力方块或位置已占用".into());
+                }
+                Ok(BlockCmd::Place(p, key))
+            }
+            ("remove", None, None, None) => Ok(BlockCmd::Remove(p)),
+            ("fuel", Some(key), Some(qty), None) => {
+                let id = self
+                    .items
+                    .id(key.strip_prefix("base:").unwrap_or(key))
+                    .ok_or("未知燃料")?;
+                let n = qty.parse().map_err(|_| "燃料数量无效")?;
+                Ok(BlockCmd::Fuel(p, id.0, n))
+            }
+            _ => Err("不支持的方块电网命令".into()),
+        }
+    }
+
+    fn queue_edit(&mut self, now: u64, p: BlockPos, name: Option<&str>) -> Result<(), String> {
         check(p)?;
         let id = if let Some(key) = name {
             if !BLOCKS.contains(&key) || self.blocks.contains_key(&p) {
@@ -102,7 +141,6 @@ impl Blocks {
             self.factory.tick_to(now)?;
             if !self.world.is_loaded(p.chunk()) {
                 self.world.insert_chunk(p.chunk(), Chunk::default());
-                self.world.drain_events();
             }
             self.blocks.insert(p, key.into());
             self.installed.push(p);
@@ -118,8 +156,19 @@ impl Blocks {
         };
         self.wiring = None;
         self.world.set_block(p, id);
-        let events = self.world.drain_events();
+        Ok(())
+    }
+
+    fn apply_edits(&mut self) {
+        let mut events = self.world.drain_events();
+        // 本域只装入空区块。设备按写入顺序登记，不能再扫描整块、按坐标二次登记。
+        events.retain(|e| matches!(e, mw_world::WorldEvent::BlockChanged { .. }));
         site::apply(&mut self.factory, &self.world, &events);
+    }
+
+    fn edit(&mut self, now: u64, p: BlockPos, name: Option<&str>) -> Result<(), String> {
+        self.queue_edit(now, p, name)?;
+        self.apply_edits();
         if name.is_none() && !self.blocks.keys().any(|k| k.chunk() == p.chunk()) {
             self.world.remove_chunk(p.chunk());
             self.world.drain_events();
@@ -166,17 +215,13 @@ impl System for Blocks {
         }
         self.next(now)
     }
+    fn preflight_command(&self, _: u64, _: u64, payload: &[u8]) -> Result<(), String> {
+        self.parse_command(payload).map(drop)
+    }
     fn command(&mut self, now: u64, payload: &[u8]) -> Result<Vec<u8>, String> {
-        let s = std::str::from_utf8(payload).map_err(|_| "电力命令编码")?;
-        let words = s.split_ascii_whitespace().collect::<Vec<_>>();
-        let [op, x, y, z, args @ ..] = words.as_slice() else {
-            return Err("缺少操作和坐标".into());
-        };
-        let coord = |s: &str| s.parse::<i32>().map_err(|_| "坐标无效");
-        let p = BlockPos::new(coord(x)?, coord(y)?, coord(z)?);
-        match (*op, args) {
-            ("place", [key]) => self.edit(now, p, Some(key))?,
-            ("remove", []) => {
+        match self.parse_command(payload)? {
+            BlockCmd::Place(p, key) => self.edit(now, p, Some(key))?,
+            BlockCmd::Remove(p) => {
                 if !self.blocks.contains_key(&p) {
                     return Err("位置无电力方块".into());
                 }
@@ -185,19 +230,13 @@ impl System for Blocks {
                 self.edit(now, p, None)?;
                 return Ok(returned.to_le_bytes().to_vec());
             }
-            ("fuel", [key, qty]) => {
-                let id = self
-                    .items
-                    .id(key.strip_prefix("base:").unwrap_or(key))
-                    .ok_or("未知燃料")?;
-                let n = qty.parse().map_err(|_| "燃料数量无效")?;
-                let used = site::insert_fuel(&mut self.factory, p, id.0, n);
+            BlockCmd::Fuel(p, id, n) => {
+                let used = site::insert_fuel(&mut self.factory, p, id, n);
                 if used == 0 {
                     return Err("不能投料".into());
                 }
                 return Ok(used.to_le_bytes().to_vec());
             }
-            _ => return Err("不支持的方块电网命令".into()),
         }
         Ok(vec![])
     }
@@ -227,6 +266,7 @@ impl System for Blocks {
         let mut s = Self::new()?;
         let now = r.u64()?;
         s.factory.tick_to(now)?;
+        let mut expected = Vec::new();
         for _ in 0..r.u32()? {
             let p = r.pos()?;
             let name = r.str()?;
@@ -234,7 +274,15 @@ impl System for Blocks {
             if energy > 0 {
                 s.factory.power.park(p, energy);
             }
-            s.edit(now, p, Some(name))?;
+            s.queue_edit(now, p, Some(name))?;
+            expected.push(energy);
+        }
+        if !r.is_empty() {
+            return Err("方块电网存档尾部多余".into());
+        }
+        // 所有记录都在同一游戏毫秒。按原安装顺序一次性接线，避免逐格重建网络。
+        s.apply_edits();
+        for (&p, energy) in s.installed.iter().zip(expected) {
             let actual = s
                 .factory
                 .generator_view(p)
@@ -244,9 +292,6 @@ impl System for Blocks {
             if actual != energy {
                 return Err("存档电量与设备容量不符".into());
             }
-        }
-        if !r.is_empty() {
-            return Err("方块电网存档尾部多余".into());
         }
         Ok(s)
     }

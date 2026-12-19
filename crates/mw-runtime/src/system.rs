@@ -84,6 +84,12 @@ pub trait System: Send + Sync + 'static {
     {
         None
     }
+    /// 步间联合命令复制参与者之前的可选只读预检。默认放行。
+    /// 仅可拒绝在联合结算后仍会以相同原因失败的命令，不得改变任何状态。
+    /// 固定步边界和独立系统跳过预检，[Self::command_as] 必须自行完成全部校验。
+    fn preflight_command(&self, _player: u64, _now_ms: u64, _payload: &[u8]) -> Result<(), String> {
+        Ok(())
+    }
     /// 先校验再写入，失败时不能更改状态。成功时自动发布新修订。
     fn command(&mut self, _now_ms: u64, _payload: &[u8]) -> Result<Vec<u8>, String> {
         Err("不接受外部命令".into())
@@ -136,6 +142,7 @@ pub trait System: Send + Sync + 'static {
 pub(crate) trait Erased: Send + Sync {
     fn system_mut(&mut self) -> &mut dyn std::any::Any;
     fn tick(&mut self, ctx: &mut Context<'_>) -> Wake;
+    fn preflight_command(&self, player: u64, now: u64, payload: &[u8]) -> Result<(), String>;
     fn command_as(&mut self, player: u64, now: u64, payload: &[u8]) -> Result<Vec<u8>, String>;
     fn wake_after_command(&self, now: u64) -> Option<Wake>;
     fn steady_span(&self, ctx: &crate::SteadyContext<'_>) -> Option<crate::SteadySpan>;
@@ -159,6 +166,9 @@ impl<T: System> Erased for T {
     }
     fn tick(&mut self, ctx: &mut Context<'_>) -> Wake {
         System::tick(self, ctx)
+    }
+    fn preflight_command(&self, player: u64, now: u64, payload: &[u8]) -> Result<(), String> {
+        System::preflight_command(self, player, now, payload)
     }
     fn command_as(&mut self, player: u64, now: u64, payload: &[u8]) -> Result<Vec<u8>, String> {
         System::command_as(self, player, now, payload)

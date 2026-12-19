@@ -78,7 +78,7 @@ impl Star {
 
 /// 实体长干线：一条连续电缆，两侧分别紧贴等距发电机和一格一台的机器。
 pub struct Trunk {
-    world: World,
+    pub(super) world: World,
 }
 
 impl Trunk {

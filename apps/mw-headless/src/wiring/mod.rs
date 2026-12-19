@@ -1,6 +1,8 @@
 //! 桌面之外的玩法装配。固定电网仍可单独运行，启用全套玩法时逐个登记独立存档域。
 mod catalog;
 pub(super) mod industry;
+#[cfg(test)]
+mod joint_tests;
 mod live;
 #[cfg(test)]
 mod matrix;

@@ -4,6 +4,7 @@
 
 mod scale_curve {
     pub(super) mod alloc;
+    pub(super) mod joint;
     pub(super) mod machines;
     pub(super) mod measure;
     pub(super) mod report;
@@ -81,9 +82,11 @@ const CASES: &[Case] = &[
 
 fn main() {
     let (mut full, mut steps, mut only, mut out) = (false, 20_usize, None::<String>, None);
+    let mut joint = None;
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
+            "--joint-commands" => joint = Some(args.next().unwrap().parse::<usize>().unwrap()),
             "--full" => full = true,
             "--steps" => steps = args.next().unwrap().parse().unwrap(),
             "--only" => only = args.next(),
@@ -96,6 +99,7 @@ fn main() {
             }
             "--help" | "-h" => {
                 println!("scale_curve [--full] [--steps 20] [--only 名称,名称] [--out 文件.json] [--list]");
+                println!("scale_curve --joint-commands 2000 [--steps 20]   单独测量联合命令");
                 println!("默认每个子系统三档；--full 追加修复前仍可跑的更高档。输出 mw-game/scale-curve/v1。");
                 return;
             }
@@ -103,6 +107,10 @@ fn main() {
         }
     }
     assert!(steps > 0);
+    if let Some(n) = joint {
+        assert!(n > 0 && !full && only.is_none() && out.is_none());
+        return scale_curve::joint::measure(n, steps);
+    }
     let curves: Vec<Curve> = CASES
         .iter()
         .filter(|c| {

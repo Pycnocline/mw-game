@@ -167,6 +167,10 @@ impl System for MachineSystem {
         Wake::EveryTick
     }
 
+    fn preflight_command(&self, _: u64, _: u64, payload: &[u8]) -> Result<(), String> {
+        parse_cmd(payload).map(drop)
+    }
+
     fn command(&mut self, now_ms: u64, payload: &[u8]) -> Result<Vec<u8>, String> {
         let cmd = parse_cmd(payload)?;
         self.apply_cmd(now_ms, cmd)

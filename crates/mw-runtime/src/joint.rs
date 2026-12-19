@@ -165,6 +165,12 @@ pub(crate) fn between_ticks(
     if active.is_empty() {
         return Ok(None);
     }
+    // 命令目标可能是任意一侧，也可能同时参与多次结算。只预检一次。
+    let (bi, ni) = locations[cmd.target.as_str()];
+    world.batches[bi].nodes[ni]
+        .system
+        .preflight_command(cmd.player, now, &cmd.payload)
+        .map_err(Rejected)?;
     let mut ordered: Vec<(&'static str, usize, usize)> = vec![("", 0, 0); participants.len()];
     for (&name, &idx) in &participants {
         let (bi, ni) = locations[name];
