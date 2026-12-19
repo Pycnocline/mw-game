@@ -37,19 +37,22 @@ pub(super) struct MetaSnapshot {
     pub nodes: BTreeMap<String, NodeMeta>,
 }
 
-pub(super) fn encode_domain(node: &Node) -> Vec<u8> {
+pub(super) fn encode_domain(node: &Node, slots: &crate::NameRemap) -> Vec<u8> {
     let mut w = Writer::new();
-    w.u32(node.version).bytes(&node.system.save());
+    w.u32(node.version).bytes(&node.system.save_mapped(slots));
     w.finish()
 }
 
-pub(super) fn encode_meta(world: &World, nodes: &BTreeMap<String, CommitNode>) -> Vec<u8> {
+pub(super) fn encode_meta(
+    world: &World,
+    tables: &BTreeMap<String, NameTable>,
+    nodes: &BTreeMap<String, CommitNode>,
+) -> Vec<u8> {
     let mut w = Writer::new();
     w.u32(META_VERSION)
         .u64(world.now_ms)
         .u64(world.dropped_events);
 
-    let tables: Vec<_> = world.registry.tables().collect();
     w.u32(tables.len() as u32);
     for (kind, table) in tables {
         w.str(kind).u32(table.names().len() as u32);

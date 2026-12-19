@@ -105,6 +105,26 @@ pub trait System: Send + Sync + 'static {
     fn restore(&self, version: u32, bytes: &[u8]) -> Result<Self, String>
     where
         Self: Sized;
+    /// 状态里持久化了运行期句柄编号时覆盖它：用 `slots.slot` 把句柄换成存档槽位再写出。
+    /// 默认等同 [System::save]，适用于只存字符串名称的系统。
+    fn save_mapped(&self, slots: &crate::NameRemap) -> Vec<u8> {
+        let _ = slots;
+        self.save()
+    }
+    /// 与 [System::save_mapped] 配对：用 `remap.runtime` 把存档槽位换回当前句柄，
+    /// 旧名称未装配时得到 `None`，由系统决定报错或丢弃。默认等同 [System::restore]。
+    fn restore_mapped(
+        &self,
+        version: u32,
+        bytes: &[u8],
+        remap: &crate::NameRemap,
+    ) -> Result<Self, String>
+    where
+        Self: Sized,
+    {
+        let _ = remap;
+        self.restore(version, bytes)
+    }
 }
 
 pub(crate) trait Erased: Send + Sync {
@@ -117,6 +137,13 @@ pub(crate) trait Erased: Send + Sync {
     fn snapshot(&self) -> Box<Value>;
     fn save(&self) -> Vec<u8>;
     fn restore(&self, version: u32, bytes: &[u8]) -> Result<Box<dyn Erased>, String>;
+    fn save_mapped(&self, slots: &crate::NameRemap) -> Vec<u8>;
+    fn restore_mapped(
+        &self,
+        version: u32,
+        bytes: &[u8],
+        remap: &crate::NameRemap,
+    ) -> Result<Box<dyn Erased>, String>;
 }
 
 impl<T: System> Erased for T {
@@ -150,6 +177,21 @@ impl<T: System> Erased for T {
     }
     fn restore(&self, version: u32, bytes: &[u8]) -> Result<Box<dyn Erased>, String> {
         let next = System::restore(self, version, bytes)?;
+        if next.name() != self.name() || next.version() != self.version() {
+            return Err("还原后系统的标识或版本变化".into());
+        }
+        Ok(Box::new(next))
+    }
+    fn save_mapped(&self, slots: &crate::NameRemap) -> Vec<u8> {
+        System::save_mapped(self, slots)
+    }
+    fn restore_mapped(
+        &self,
+        version: u32,
+        bytes: &[u8],
+        remap: &crate::NameRemap,
+    ) -> Result<Box<dyn Erased>, String> {
+        let next = System::restore_mapped(self, version, bytes, remap)?;
         if next.name() != self.name() || next.version() != self.version() {
             return Err("还原后系统的标识或版本变化".into());
         }

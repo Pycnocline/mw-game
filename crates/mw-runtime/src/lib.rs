@@ -27,6 +27,8 @@ pub use persist::{LoadReport, SaveError};
 pub use region::{step_shards, Par, RegionGrid, RegionId, Shard, ThreadBudget, ThreadMode};
 mod world_events;
 pub use registry::*;
+mod remap;
+pub use remap::NameRemap;
 pub use store::*;
 pub use system::{Stage, System, Wake};
 pub use world::{RunError, SteadyContext, SteadySpan, StepReport, World};

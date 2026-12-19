@@ -2,6 +2,7 @@
 
 mod events;
 mod exec;
+mod names;
 mod steady;
 
 pub use steady::{SteadyContext, SteadySpan};
@@ -59,6 +60,8 @@ pub struct World {
     pub(crate) next_seq: u64,
     pub(crate) dropped_events: u64,
     pub(crate) commands: CommandLog,
+    /// 最近一次读档的持久名称表，含本次未装配的条目。保存时只追加不重排。
+    pub(crate) persisted_tables: BTreeMap<String, NameTable>,
     pub(crate) kept_domains: BTreeMap<String, (u64, Option<u64>)>,
     pub(crate) pool: Option<Arc<rayon::ThreadPool>>,
     #[cfg(feature = "telemetry")]
@@ -101,6 +104,7 @@ impl World {
             next_seq: 0,
             dropped_events: 0,
             commands: CommandLog::default(),
+            persisted_tables: BTreeMap::new(),
             kept_domains: BTreeMap::new(),
             pool,
             #[cfg(feature = "telemetry")]

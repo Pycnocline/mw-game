@@ -3,7 +3,6 @@
 mod codec;
 mod slots;
 
-use crate::registry::{NameTable, Registry};
 use crate::system::Node;
 use crate::world::World;
 use codec::{decode_meta, encode_domain, encode_meta, CommitNode};
@@ -65,6 +64,7 @@ fn restore_domain(
     node: &Node,
     raw: &[u8],
     migrations: &Migrations,
+    remap: &crate::NameRemap,
 ) -> Result<Box<dyn crate::system::Erased>, SaveError> {
     let mut r = Reader::new(raw);
     let found = r.u32().map_err(|e| SaveError::Restore {
@@ -118,7 +118,7 @@ fn restore_domain(
         };
     }
     node.system
-        .restore(node.version, &data)
+        .restore_mapped(node.version, &data, remap)
         .map_err(|reason| SaveError::Restore {
             domain: node.name.into(),
             reason,
@@ -138,12 +138,18 @@ pub(crate) fn save_world(world: &World, store: &mut dyn StateStore) -> Result<()
         None => None,
     };
 
+    // 旧编号只增不改：存档表（含停用模块）加上本次新名称，新名称追加在尾部。
+    let tables = world
+        .registry
+        .merge_into(&world.persisted_tables)
+        .map_err(|e| SaveError::Format(format!("名称表合并失败，{e:?}")))?;
+    let slots = crate::NameRemap::build(&tables, &world.registry);
     let mut nodes = BTreeMap::new();
     let mut staged = Vec::new();
     for batch in &world.batches {
         for node in &batch.nodes {
             let slot = slots::next_slot(prev.as_ref(), node.name);
-            let encoded = encode_domain(node);
+            let encoded = encode_domain(node, &slots);
             let checksum = slots::fnv1a64(&encoded);
             staged.push((slots::slot_key(node.name, slot), encoded));
             nodes.insert(
@@ -175,7 +181,7 @@ pub(crate) fn save_world(world: &World, store: &mut dyn StateStore) -> Result<()
     for (key, bytes) in staged {
         store.write_state(&key, &bytes)?;
     }
-    store.write_state(codec::META_DOMAIN, &encode_meta(world, &nodes))?;
+    store.write_state(codec::META_DOMAIN, &encode_meta(world, &tables, &nodes))?;
     Ok(())
 }
 
@@ -187,7 +193,7 @@ pub(crate) fn load_world(
         return Ok(LoadReport::default());
     };
     let meta = decode_meta(&meta_bytes)?;
-    verify_tables(&meta.tables, &world.registry)?;
+    let remap = crate::NameRemap::build(&meta.tables, &world.registry);
 
     let mut active = BTreeSet::new();
     let mut staged = Vec::new();
@@ -218,7 +224,7 @@ pub(crate) fn load_world(
                     });
                 }
             }
-            let restored = restore_domain(node, &bytes, &world.migrations)?;
+            let restored = restore_domain(node, &bytes, &world.migrations, &remap)?;
             staged.push((b_idx, n_idx, restored, node_meta));
         }
     }
@@ -240,6 +246,7 @@ pub(crate) fn load_world(
     world.dropped_events = meta.dropped_events;
     world.commands = meta.commands;
     world.kept_domains = kept_map;
+    world.persisted_tables = meta.tables;
     world.incoming.clear();
     for (b_idx, n_idx, restored, node_meta) in staged {
         let node = &mut world.batches[b_idx].nodes[n_idx];
@@ -262,13 +269,4 @@ pub(crate) fn load_world(
         }
     }
     Ok(LoadReport { kept_domains })
-}
-
-fn verify_tables(saved: &BTreeMap<String, NameTable>, current: &Registry) -> Result<(), SaveError> {
-    for (kind, table) in saved {
-        if let Some(cur) = current.names(kind) {
-            let _ = table.remap_to(cur);
-        }
-    }
-    Ok(())
 }
