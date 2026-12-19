@@ -95,3 +95,12 @@ serde = { version = "1", features = ["derive"] }
 mw-claims = { path = "crates/mw-claims" }
 serde_json = "1"
 sha2 = "0.10"
+
+# 世界生成的测试在未优化构建下很慢（几十秒），只给生成相关的包开 opt-level=1；
+# 浮点结果不受优化等级影响，确定性测试不变。
+[profile.dev.package.mw-worldgen]
+opt-level = 1
+[profile.dev.package.mw-world]
+opt-level = 1
+[profile.dev.package.mw-core]
+opt-level = 1

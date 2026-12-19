@@ -16,6 +16,10 @@ on:
     types: [published, edited]
 permissions:
   contents: read
+# 只对 PR 的重复运行去重；issue/评论/发布事件各自独立，不互相取消。
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && github.ref || github.run_id }}-${{ github.workflow }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   names:
     runs-on: ubuntu-24.04

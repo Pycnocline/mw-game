@@ -25,6 +25,14 @@ on:
       - '**/workflows/industrial.yml'
 permissions:
   contents: read
+# 同一分支/PR 有新提交时取消旧运行；main 上不取消，保证每次合入都能写缓存。
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
+  CARGO_TERM_COLOR: always
 
 jobs:
   lint:
@@ -39,15 +47,29 @@ jobs:
         run: |
           rustup toolchain install 1.85.1 --profile minimal --component rustfmt --component clippy
           rustup default 1.85.1
-      - uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57
+      - uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: cargo-${{ runner.os }}-lint-${{ hashFiles('Cargo.lock') }}
-          restore-keys: cargo-${{ runner.os }}-lint-
+          key: cargo-${{ runner.os }}-lint-v2-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            cargo-${{ runner.os }}-lint-v2-${{ hashFiles('Cargo.lock') }}-
+            cargo-${{ runner.os }}-lint-v2-
       - run: bash tools/check_simulator.sh x86_64-unknown-linux-gnu lint
+      # 只在 main 上写缓存：PR 分支各存一份 3GB 的缓存会把配额挤爆，反而更慢。
+      - name: 清理再存缓存
+        if: ${{ github.event_name == 'push' }}
+        run: rm -rf target/debug/incremental
+      - uses: actions/cache/save@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        if: ${{ github.event_name == 'push' }}
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ runner.os }}-lint-v2-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
 
   test:
     name: 测试与回放
@@ -61,12 +83,26 @@ jobs:
         run: |
           rustup toolchain install 1.85.1 --profile minimal
           rustup default 1.85.1
-      - uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57
+      - uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: cargo-${{ runner.os }}-test-${{ hashFiles('Cargo.lock') }}
-          restore-keys: cargo-${{ runner.os }}-test-
+          key: cargo-${{ runner.os }}-test-v2-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            cargo-${{ runner.os }}-test-v2-${{ hashFiles('Cargo.lock') }}-
+            cargo-${{ runner.os }}-test-v2-
       - run: bash tools/check_simulator.sh x86_64-unknown-linux-gnu test
+      # 只在 main 上写缓存：PR 分支各存一份 3GB 的缓存会把配额挤爆，反而更慢。
+      - name: 清理再存缓存
+        if: ${{ github.event_name == 'push' }}
+        run: rm -rf target/debug/incremental
+      - uses: actions/cache/save@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        if: ${{ github.event_name == 'push' }}
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ runner.os }}-test-v2-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}

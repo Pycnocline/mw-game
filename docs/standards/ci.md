@@ -1,0 +1,14 @@
+# CI 约定
+
+工作流放在仓库根的隐藏自动化目录的 workflows 子目录。新增或修改时遵守下面几条，目的是快、稳、缓存不互相挤占。
+
+1. **并发**：每个 PR 触发的工作流都写 `concurrency`，同一 PR 有新提交就取消旧运行；`main` 上不取消，保证每次合入都能写缓存。
+2. **环境变量**：Rust 工作流统一 `CARGO_INCREMENTAL: 0`（CI 里增量编译只增加缓存体积）；测试类再加 `CARGO_PROFILE_DEV_DEBUG: line-tables-only`，减少编译和链接时间、缩小缓存。
+3. **缓存**：只在 `main` 的 push 上写（`actions/cache/save`），PR 只读（`actions/cache/restore`）。键为 `cargo-系统-任务-版本-Cargo.lock 哈希-提交号`，用前缀回退。每个 PR 分支各存一份数 GB 缓存会挤爆 10GB 配额，反而更慢。改了编译参数或缓存内容时把键里的版本号加一。保存前删除 `target/debug/incremental`。
+4. **路径过滤**：只在相关目录变化时触发；工作流文件自己也在过滤列表里。
+5. **工具链**：统一 1.85.1（minimal 配置，按需加 rustfmt/clippy 组件）；改版本要同时改所有工作流。
+6. **拆分**：格式/静态检查和测试拆成并行的两个任务，各自有缓存。
+7. **动作固定提交号**：第三方动作都用完整提交号，不用标签。
+8. **命名检查**：工作流里只允许 `${{ … }}` 内引用令牌、提交号、分支引用、工作流名、事件名、运行号，以及 `$XXXX_YYYY` 变量；`if:` 条件也要写成 `${{ … }}` 形式。见 `tools/check_names.py`。
+9. **本地先跑**：`bash tools/check_simulator.sh <目标> lint|test`、`python3 -B -m unittest discover -s tools`、`python3 -B tools/check_names.py`。
+10. **慢测试**：单个测试二进制超过约 10 秒时，先给被测的包在根 `Cargo.toml` 的 `[profile.dev.package.*]` 开 `opt-level = 1`（世界生成相关三个包已开，相关测试约快 3 倍），再考虑拆分测试。
