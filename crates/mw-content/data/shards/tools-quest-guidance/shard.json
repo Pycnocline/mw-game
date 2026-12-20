@@ -1,0 +1,306 @@
+{
+ "group": "tools-quest-guidance",
+ "entries": [
+  {
+   "id": "base:quest_book",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "from_ms": 0,
+    "goal_style": "observe",
+    "confiscates_items": false,
+    "reward_replaces_required_first": false
+   }
+  },
+  {
+   "id": "base:chapter_g0",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "key": "g0",
+    "stage": "sandbox",
+    "order": 0,
+    "mainline": true,
+    "star_marks_key_tasks": true
+   }
+  },
+  {
+   "id": "base:chapter_g1",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "key": "g1",
+    "stage": "sandbox",
+    "order": 1,
+    "mainline": true,
+    "star_marks_key_tasks": true
+   }
+  },
+  {
+   "id": "base:chapter_g2",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "key": "g2",
+    "stage": "sandbox",
+    "order": 2,
+    "mainline": true,
+    "star_marks_key_tasks": true
+   }
+  },
+  {
+   "id": "base:chapter_g3",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "key": "g3",
+    "stage": "sandbox",
+    "order": 3,
+    "mainline": true,
+    "star_marks_key_tasks": true
+   }
+  },
+  {
+   "id": "base:chapter_g4",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "key": "g4",
+    "stage": "sandbox",
+    "order": 4,
+    "mainline": true,
+    "star_marks_key_tasks": true
+   }
+  },
+  {
+   "id": "base:chapter_i1",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "key": "i1",
+    "stage": "industry",
+    "order": 0,
+    "mainline": true,
+    "star_marks_key_tasks": true
+   }
+  },
+  {
+   "id": "base:chapter_i2",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "key": "i2",
+    "stage": "industry",
+    "order": 1,
+    "mainline": true,
+    "star_marks_key_tasks": true
+   }
+  },
+  {
+   "id": "base:chapter_i3",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "key": "i3",
+    "stage": "industry",
+    "order": 2,
+    "mainline": true,
+    "star_marks_key_tasks": true
+   }
+  },
+  {
+   "id": "base:chapter_i4",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "key": "i4",
+    "stage": "industry",
+    "order": 3,
+    "mainline": true,
+    "star_marks_key_tasks": true
+   }
+  },
+  {
+   "id": "base:chapter_i5",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "key": "i5",
+    "stage": "industry",
+    "order": 4,
+    "mainline": true,
+    "star_marks_key_tasks": true
+   }
+  },
+  {
+   "id": "base:chapter_expedition",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "key": "expedition",
+    "stage": "topic",
+    "optional": true,
+    "blocks_mainline": false
+   }
+  },
+  {
+   "id": "base:chapter_breeding",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "key": "breeding",
+    "stage": "topic",
+    "optional": true,
+    "blocks_mainline": false
+   }
+  },
+  {
+   "id": "base:chapter_decor",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "key": "decor",
+    "stage": "topic",
+    "optional": true,
+    "blocks_mainline": false
+   }
+  },
+  {
+   "id": "base:chapter_building",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "key": "building",
+    "stage": "topic",
+    "optional": true,
+    "blocks_mainline": false,
+    "theme": "blueprint_and_area_build",
+    "reward": [
+     "decor_bag",
+     "convenience_item"
+    ]
+   }
+  },
+  {
+   "id": "base:chapter_combat",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "key": "combat",
+    "stage": "topic",
+    "optional": true,
+    "blocks_mainline": false,
+    "theme": "armor_and_turret",
+    "reward": [
+     "decor_bag",
+     "convenience_item"
+    ]
+   }
+  },
+  {
+   "id": "base:chapter_navigation",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "key": "navigation",
+    "stage": "topic",
+    "optional": true,
+    "blocks_mainline": false,
+    "theme": "map_and_waypoint",
+    "reward": [
+     "decor_bag",
+     "convenience_item"
+    ]
+   }
+  },
+  {
+   "id": "base:quest_task_observe",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "key": "observe",
+    "judged_by": "game_event",
+    "event": "obtained",
+    "consumes_items": false
+   }
+  },
+  {
+   "id": "base:quest_task_craft",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "key": "craft",
+    "judged_by": "game_event",
+    "event": "formed",
+    "consumes_items": false
+   }
+  },
+  {
+   "id": "base:quest_task_place",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "key": "place",
+    "judged_by": "game_event",
+    "event": "placed",
+    "consumes_items": false
+   }
+  },
+  {
+   "id": "base:quest_task_reach",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "key": "reach",
+    "judged_by": "game_event",
+    "event": "reached",
+    "consumes_items": false
+   }
+  },
+  {
+   "id": "base:quest_task_deliver",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "key": "deliver",
+    "judged_by": "game_event",
+    "event": "delivered",
+    "consumes_items": false
+   }
+  },
+  {
+   "id": "base:ui_quest_tracker",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "economy",
+    "gate": "G0",
+    "max_tracked": 3,
+    "direction_hint": true,
+    "one_key_close": true
+   }
+  }
+ ]
+}
