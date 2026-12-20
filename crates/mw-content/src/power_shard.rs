@@ -21,7 +21,7 @@ impl Content {
     ) -> Result<Self, ContentError> {
         let mut doc: Value =
             serde_json::from_str(POWER_SHARD_JSON).map_err(|e| ContentError(e.to_string()))?;
-        for section in ["generators", "transformers"] {
+        for section in ["generators", "fluid_generators", "transformers"] {
             if let Some(Value::Array(list)) = doc.get_mut(section) {
                 list.retain(|e| {
                     e.get("block")

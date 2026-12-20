@@ -58,7 +58,13 @@ pub struct PowerBlocks {
     next_seq: u32,
     /// Saved fuel or charge (milliunits) waiting for its block to appear.
     parked: BTreeMap<BlockPos, Energy>,
+    /// Fluid generators: what each block burns from its machine tank.
+    fluid_fuel: BTreeMap<BlockId, crate::fuel_feed::FluidFuel>,
+    /// Feeds already running, by position: (machine id, grid source).
+    pub(crate) feeds: BTreeMap<BlockPos, (usize, usize)>,
 }
+
+mod fuel;
 
 impl PowerBlocks {
     pub(crate) fn layout_token(&self) -> Weak<()> {
@@ -279,22 +285,5 @@ impl PowerBlocks {
             }
         }
         grid.set_terminal_nodes(&sources, &stores);
-    }
-
-    /// Put fuel items into the tank at `pos`. Returns how many were taken.
-    pub fn insert_fuel(&self, grid: &mut Grid, pos: BlockPos, item: ItemId, n: u32) -> u32 {
-        let Some(Terminal::Source(i, block)) = self.at.get(&pos).copied() else {
-            return 0;
-        };
-        let Some(fuel) = self.generators.get(&block).and_then(|g| g.fuel.as_ref()) else {
-            return 0;
-        };
-        let Some(&(_, value)) = fuel.values.iter().find(|v| v.0 == item) else {
-            return 0;
-        };
-        let room = fuel.tank.saturating_sub(grid.fuel(i));
-        let taken = u64::from(n).min(room / value.max(1));
-        grid.add_fuel(i, taken * value);
-        taken as u32
     }
 }

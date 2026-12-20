@@ -143,6 +143,97 @@ fn without_the_transformer_the_tier1_machine_gets_nothing() {
     assert_eq!(ind.with_machine(at(4), |m| m.output.count(dust)), Some(0));
 }
 
+/// 轻质气体的流体编号：化工内容里排第五。
+const LIGHT_GAS: u32 = 5;
+
+fn gas_rig(g: &VoxelGame, gas_ml: u32) -> Industry {
+    let mut ind = Industry::new(g.registry()).unwrap();
+    assert_eq!(ind.fluid_key(LIGHT_GAS), Some("light_gas"));
+    let (world, events) = row(
+        g,
+        &[
+            (0, "base:gas_generator_t1"),
+            (1, "base:cable_t1"),
+            (2, "base:cable_t1"),
+            (3, "base:crusher"),
+        ],
+    );
+    ind.apply(&world, &events);
+    let filled = ind
+        .with_machine(at(0), |m| {
+            m.tanks_in[0].write().unwrap().fill(LIGHT_GAS, gas_ml)
+        })
+        .unwrap();
+    assert_eq!(filled.unwrap(), gas_ml);
+    ind
+}
+
+fn gas_left(ind: &Industry) -> u32 {
+    ind.read_machine(at(0), |m| m.tanks_in[0].read().unwrap().amount())
+        .unwrap()
+}
+
+fn run_gas(ind: &mut Industry, frames: u32, dt: f32) -> u32 {
+    let ore = ind.items().id("copper_ore").unwrap().0;
+    let dust = ind.items().id("copper_dust").unwrap().0;
+    ind.with_machine(at(3), |m| m.input.insert(ore, 4)).unwrap();
+    for _ in 0..frames {
+        ind.tick(dt);
+    }
+    ind.with_machine(at(3), |m| m.output.count(dust)).unwrap()
+}
+
+#[test]
+fn gas_generator_burns_tank_fluid_and_powers_a_machine() {
+    let g = game();
+    let mut ind = gas_rig(&g, 1000);
+    assert!(ind.is_generator(at(0)));
+    assert!(run_gas(&mut ind, 200, 0.1) > 0, "烧气供电后压碎机应有产出");
+    assert!(gas_left(&ind) < 1000, "罐里的气被烧掉了一部分");
+}
+
+#[test]
+fn gas_generator_without_gas_gives_no_power() {
+    let g = game();
+    let mut ind = gas_rig(&g, 1);
+    ind.with_machine(at(0), |m| m.tanks_in[0].write().unwrap().drain(1));
+    assert_eq!(run_gas(&mut ind, 200, 0.1), 0);
+}
+
+#[test]
+fn gas_burn_follows_game_time_not_frame_count() {
+    let g = game();
+    let (mut a, mut b) = (gas_rig(&g, 2000), gas_rig(&g, 2000));
+    let (da, db) = (run_gas(&mut a, 600, 0.01), run_gas(&mut b, 1, 6.0));
+    assert_eq!(da, db, "同样六秒，成品数一致");
+    assert_eq!(gas_left(&a), gas_left(&b), "同样六秒，耗气一致");
+}
+
+#[test]
+fn gas_tank_and_fuel_survive_a_save_round_trip() {
+    let g = game();
+    let mut ind = gas_rig(&g, 1000);
+    run_gas(&mut ind, 10, 0.1);
+    let left = gas_left(&ind);
+    let fuel = ind.generator_status(at(0)).unwrap().fuel;
+    let mut store = Mem::default();
+    assert!(ind.save_state(&mut store).is_empty());
+    let mut back = Industry::new(g.registry()).unwrap();
+    assert!(back.load_state(&mut store).is_empty());
+    let (world, events) = row(
+        &g,
+        &[
+            (0, "base:gas_generator_t1"),
+            (1, "base:cable_t1"),
+            (2, "base:cable_t1"),
+            (3, "base:crusher"),
+        ],
+    );
+    back.apply(&world, &events);
+    assert_eq!(gas_left(&back), left);
+    assert_eq!(back.generator_status(at(0)).unwrap().fuel, fuel);
+}
+
 #[derive(Default)]
 struct Mem(HashMap<String, Vec<u8>>);
 

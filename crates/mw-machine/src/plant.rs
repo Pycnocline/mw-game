@@ -180,6 +180,9 @@ impl Plant {
 
     /// Allocate power, then start the new batches that received it.
     fn solve(&mut self) -> Result<(Allocation, Vec<Powered>), &'static str> {
+        for client in &mut self.clients {
+            client.refuel(&mut self.grid, self.now);
+        }
         let mut loads: Vec<LoadReq> = Vec::with_capacity(self.machines.len());
         let mut keys = Vec::with_capacity(self.machines.len());
         let mut powered = Vec::with_capacity(self.machines.len());

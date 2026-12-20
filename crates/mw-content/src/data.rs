@@ -15,6 +15,8 @@ pub struct Tier1 {
     #[serde(default)]
     pub generators: Vec<GeneratorDef>,
     #[serde(default)]
+    pub fluid_generators: Vec<FluidGeneratorDef>,
+    #[serde(default)]
     pub transformers: Vec<TransformerDef>,
     #[serde(default)]
     pub storages: Vec<StorageDef>,
@@ -28,6 +30,20 @@ pub struct CableDef {
     pub tier: u8,
     /// Units per second.
     pub capacity: u64,
+}
+
+/// A generator that burns fluid from its own input tank, fed by pipes.
+#[derive(Deserialize)]
+pub struct FluidGeneratorDef {
+    pub block: String,
+    pub tier: u8,
+    pub width: u8,
+    pub max_output: u64,
+    pub priority: u8,
+    /// Tank size in millilitres.
+    pub tank_ml: u32,
+    /// Fluid key to milliunits of energy per millilitre.
+    pub fuels: BTreeMap<String, u64>,
 }
 
 /// A block that joins cables of `high_tier` and the tier below.

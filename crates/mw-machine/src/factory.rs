@@ -81,6 +81,7 @@ impl Factory {
         let mut terminals = self.machines.positions();
         terminals.extend(self.power.positions());
         self.connect_cables(&terminals);
+        self.refresh_fuel_feeds();
         drops
     }
 
@@ -259,7 +260,9 @@ impl Factory {
     pub fn resident_cells(&self) -> impl Iterator<Item = (BlockPos, ResidentKind)> + '_ {
         let machines =
             by_attachment(self.machines.attachments()).map(|p| (p, ResidentKind::Machine));
+        // A fluid generator is also a machine; the machine entry already names it.
         let power = by_attachment(self.power.attachments(self.plant.grid()))
+            .filter(|p| self.machines.machine_at(*p).is_none())
             .map(|p| (p, ResidentKind::Power));
         machines
             .chain(power)

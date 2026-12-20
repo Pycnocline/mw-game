@@ -8,6 +8,7 @@ use mw_items::{Catalog, DataError, ItemRegistry, RecipeRegistry};
 
 pub mod catalog;
 mod content;
+mod content_fluid_gen;
 mod content_shell;
 mod data;
 pub mod logistics_blocks;
@@ -17,7 +18,7 @@ pub mod shard_blocks;
 pub mod shard_items;
 pub mod shard_names;
 
-pub use content::{Content, ContentError, TIER1_JSON};
+pub use content::{Content, ContentError, CHEM1_JSON, TIER1_JSON};
 pub use content_shell::SHELL_JSON;
 pub use power_shard::POWER_SHARD_JSON;
 pub use shard::*;

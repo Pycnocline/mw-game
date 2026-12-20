@@ -1,3 +1,4 @@
+use crate::grid::Grid;
 use crate::types::{LoadReq, Power};
 
 /// Anything outside the machines that draws power on the shared clock, such as a
@@ -8,6 +9,11 @@ use crate::types::{LoadReq, Power};
 /// interval to the next event is settled by the grid. A client works the same
 /// whichever way the caller cuts time, as long as it only acts at `next_event_ms`.
 pub trait PowerClient: Send + Sync {
+    /// Move fuel into the grid before loads are solved at `now_ms`, for example from
+    /// a tank into a generator. Called at every solve, so topping up a deficit twice
+    /// at one instant must change nothing.
+    fn refuel(&mut self, _grid: &mut Grid, _now_ms: u64) {}
+
     /// Loads wanted from `now_ms` on. The driver chooses their ids.
     fn requests(&self, now_ms: u64) -> Vec<LoadReq>;
 
