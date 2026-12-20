@@ -28,7 +28,7 @@ const fn manifest(
 pub const FARM_MANIFEST: PackManifest = manifest("farm", &["farm"], &["farm_plots"]);
 /// 畜牧接线使用的稳定存档域。
 pub const HUSBANDRY_MANIFEST: PackManifest =
-    manifest("husbandry", &["husbandry"], &["husbandry_pens"]);
+    manifest("husbandry", &["husbandry"], &["husbandry_state"]);
 /// 战斗接线使用的稳定存档域。
 pub const COMBAT_MANIFEST: PackManifest = manifest("combat", &["combat"], &["combat_state"]);
 

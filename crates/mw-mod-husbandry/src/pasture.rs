@@ -97,6 +97,19 @@ impl crate::HusbandrySystem {
     pub fn pasture_mut(&mut self) -> &mut Pasture {
         &mut self.pasture
     }
+    /// 不经运行内核的宿主存档：外层 `u32` 版本后接系统载荷，是唯一的写编码。
+    pub fn to_domain(&self) -> Vec<u8> {
+        use mw_runtime::System;
+        let mut out = self.version().to_le_bytes().to_vec();
+        out.extend(self.save());
+        out
+    }
+    /// 读 [`Self::to_domain`] 的字节，按外层版本分派到各版本读取器。
+    pub fn from_domain(&self, bytes: &[u8]) -> Result<Self, String> {
+        use mw_runtime::System;
+        let (head, body) = bytes.split_first_chunk::<4>().ok_or("养殖域过短")?;
+        self.restore(u32::from_le_bytes(*head), body)
+    }
 }
 
 impl Pasture {

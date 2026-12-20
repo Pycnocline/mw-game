@@ -7,7 +7,7 @@
 use mw_items::{Catalog, ItemStack, PlayerInv};
 use mw_play::{
     husbandry_pack, Mode, PackConfig, Survival, VoxelGame, ANIMAL_DAIRY_KIND, FODDER_ITEM,
-    HUSBANDRY_PENS_DOMAIN, MILK_ITEM, TROUGH_BLOCK,
+    HUSBANDRY_DOMAIN, MILK_ITEM, TROUGH_BLOCK,
 };
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
@@ -212,7 +212,7 @@ fn husbandry_feed_unload_restore_produce_breed_and_save() {
     assert!(
         mw_save::DirStore::open_readonly(&dir, &mw_world::Registry::new())
             .unwrap()
-            .domain_file_name(HUSBANDRY_PENS_DOMAIN)
+            .domain_file_name(HUSBANDRY_DOMAIN)
             .is_some()
     );
 

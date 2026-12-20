@@ -33,7 +33,7 @@
 ## 4. 旧存档迁移
 
 1. 旧域 `husbandry_pens` v1 只留读取器。按坐标逐个解码，物种下标 0、1 映射为 `base:animal_dairy`、`base:animal_fowl`，饲槽、生物编号、产出原样带入。下标超出 1 或坐标重复即报错并停止迁移，不猜测。
-2. 迁移在加载时一次完成。保存时只写 `base:husbandry` v2，不再写 `husbandry_pens`。写编码器唯一。
+2. 迁移在加载时一次完成。保存时只写 v2，不再写 `husbandry_pens`。写编码器唯一，由模块的 `Pasture::encode` 与系统域共用。单机目录存档的域名不能含冒号，故单机写 `husbandry_state`：外层 `u32` 版本后接 `base:husbandry` 的系统载荷，由 `HusbandrySystem::to_domain` 与 `from_domain` 编解码。
 3. 迁移前后核对：畜栏数量、每个畜栏的占用、饲料、产出总量与生物编号集合必须一致，并有单测覆盖。
 
 ## 5. 实施步骤

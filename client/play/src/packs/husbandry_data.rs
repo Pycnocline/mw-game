@@ -1,13 +1,14 @@
 //! 畜牧玩法包的常量、物种规格与物品/配方声明。
 
 use crate::pack::ActorTypeReg;
-use mw_husbandry::AnimalDef;
 use mw_runtime::{ActorSpec, Residency};
 
 /// 畜牧玩法包的稳定唯一标识。
 pub const HUSBANDRY_PACK_ID: &str = "base:pack_husbandry";
-/// 存档中保存畜栏与饲槽状态的域名称。
-pub const HUSBANDRY_PENS_DOMAIN: &str = "husbandry_pens";
+/// 单机存档中保存牧场状态的域名称。载荷与 `base:husbandry` v2 相同，加外层版本。目录存档域名不能含冒号。
+pub const HUSBANDRY_DOMAIN: &str = "husbandry_state";
+/// 旧版单机存档域，只读导入后不再写入。
+pub(crate) const LEGACY_PENS_DOMAIN: &str = "husbandry_pens";
 /// 饲槽方块名称。
 pub const TROUGH_BLOCK: &str = "base:trough";
 /// 围栏方块名称。
@@ -22,12 +23,6 @@ pub const FODDER_ITEM: &str = "fodder";
 pub const MILK_ITEM: &str = "milk";
 /// 鸡蛋物品键名。
 pub const EGG_ITEM: &str = "egg";
-
-pub(crate) const SPECIES_DAIRY: u16 = 0;
-pub(crate) const SPECIES_FOWL: u16 = 1;
-pub(crate) const PEN_CELLS: u32 = 32;
-pub(crate) const PEN_BIND_RADIUS_MM: i64 = 16_000;
-pub(crate) const FODDER_UNIT_MICRO: u32 = 2_000;
 
 pub(crate) const HUSBANDRY_ITEMS_JSON: &str = r#"{
   "items": [
@@ -64,31 +59,6 @@ pub(crate) const HUSBANDRY_RECIPES_JSON: &str = r#"{
   ]
 }"#;
 
-pub(crate) fn animal_defs() -> Vec<AnimalDef> {
-    vec![
-        AnimalDef {
-            id: "dairy".into(),
-            cycle_ms: 10_000,
-            feed_item: FODDER_ITEM.into(),
-            feed_micro: 1_000,
-            products: vec![(MILK_ITEM.into(), 1_000)],
-            gestation_ms: 8_000,
-            juvenile_ms: 6_000,
-            cull: Vec::new(),
-        },
-        AnimalDef {
-            id: "fowl".into(),
-            cycle_ms: 8_000,
-            feed_item: FODDER_ITEM.into(),
-            feed_micro: 500,
-            products: vec![(EGG_ITEM.into(), 1_000)],
-            gestation_ms: 6_000,
-            juvenile_ms: 4_000,
-            cull: Vec::new(),
-        },
-    ]
-}
-
 pub(crate) fn actor_regs() -> Vec<ActorTypeReg> {
     vec![
         ActorTypeReg {
@@ -112,22 +82,6 @@ pub(crate) fn actor_regs() -> Vec<ActorTypeReg> {
             tile_block: "base:sand",
         },
     ]
-}
-
-pub(crate) fn species_of_kind(kind: &str) -> Option<u16> {
-    match kind {
-        ANIMAL_DAIRY_KIND => Some(SPECIES_DAIRY),
-        ANIMAL_FOWL_KIND => Some(SPECIES_FOWL),
-        _ => None,
-    }
-}
-
-pub(crate) fn kind_of_species(species: u16) -> Option<&'static str> {
-    match species {
-        SPECIES_DAIRY => Some(ANIMAL_DAIRY_KIND),
-        SPECIES_FOWL => Some(ANIMAL_FOWL_KIND),
-        _ => None,
-    }
 }
 
 pub(crate) fn display_name(kind: &str) -> Option<String> {

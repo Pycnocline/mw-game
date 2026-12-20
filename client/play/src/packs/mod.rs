@@ -14,9 +14,7 @@ pub mod husbandry;
 #[cfg(feature = "husbandry")]
 mod husbandry_data;
 #[cfg(feature = "husbandry")]
-mod husbandry_ops;
-#[cfg(feature = "husbandry")]
-mod husbandry_save;
+mod husbandry_host;
 
 #[cfg(feature = "combat")]
 pub mod combat;
@@ -39,8 +37,8 @@ pub use farm_data::{
 pub use husbandry::{husbandry_pack, HusbandryPack};
 #[cfg(feature = "husbandry")]
 pub use husbandry_data::{
-    ANIMAL_DAIRY_KIND, ANIMAL_FOWL_KIND, EGG_ITEM, FODDER_ITEM, HUSBANDRY_PACK_ID,
-    HUSBANDRY_PENS_DOMAIN, MILK_ITEM, PEN_FENCE_BLOCK, TROUGH_BLOCK,
+    ANIMAL_DAIRY_KIND, ANIMAL_FOWL_KIND, EGG_ITEM, FODDER_ITEM, HUSBANDRY_DOMAIN,
+    HUSBANDRY_PACK_ID, MILK_ITEM, PEN_FENCE_BLOCK, TROUGH_BLOCK,
 };
 
 #[cfg(feature = "combat")]

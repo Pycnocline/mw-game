@@ -76,6 +76,6 @@ fn saved_domain_keys_match_the_gameplay_codecs() {
     #[cfg(feature = "husbandry")]
     assert_eq!(
         plan.get("husbandry").unwrap().domains,
-        &[mw_play::HUSBANDRY_PENS_DOMAIN]
+        &[mw_play::HUSBANDRY_DOMAIN]
     );
 }

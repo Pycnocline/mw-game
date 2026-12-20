@@ -171,3 +171,17 @@ fn system_v2_roundtrip_and_v1_loads_empty() {
     v1.truncate(v1.len() - tail.finish().len());
     assert!(empty.restore(1, &v1).unwrap().pasture().pens().is_empty());
 }
+
+#[test]
+fn domain_framing_roundtrips_and_rejects_unknown_versions() {
+    let mut sys = HusbandryModule::system(1).unwrap();
+    sys.pasture_mut().ensure([4, 5, 6]);
+    let bytes = sys.to_domain();
+    assert_eq!(&bytes[..4], &2u32.to_le_bytes());
+    let back = sys.from_domain(&bytes).unwrap();
+    assert_eq!(back.pasture(), sys.pasture());
+    let mut bad = bytes.clone();
+    bad[0] = 9;
+    assert!(sys.from_domain(&bad).is_err());
+    assert!(sys.from_domain(&[1, 0]).is_err());
+}

@@ -5,7 +5,7 @@
 use mw_items::{ItemStack, PlayerInv};
 use mw_play::{
     default_items, Mode, Survival, VoxelGame, ANIMAL_DAIRY_KIND, BONE_ITEM, COMBAT_STATE_DOMAIN,
-    CROP_STAGE_BLOCKS, FARMLAND_BLOCK, FARM_PLOTS_DOMAIN, FODDER_ITEM, HUSBANDRY_PENS_DOMAIN,
+    CROP_STAGE_BLOCKS, FARMLAND_BLOCK, FARM_PLOTS_DOMAIN, FODDER_ITEM, HUSBANDRY_DOMAIN,
     IRON_SWORD, MILK_ITEM, MOB_WANDERER_KIND, PRODUCE_WHEAT, SEED_WHEAT, TROUGH_BLOCK, WOODEN_HOE,
 };
 use mw_player::FrameInput;
@@ -254,11 +254,7 @@ fn g4_farm_husbandry_combat_end_to_end() {
     };
 
     let ro = mw_save::DirStore::open_readonly(&dir, &mw_world::Registry::new()).unwrap();
-    for domain in [
-        FARM_PLOTS_DOMAIN,
-        HUSBANDRY_PENS_DOMAIN,
-        COMBAT_STATE_DOMAIN,
-    ] {
+    for domain in [FARM_PLOTS_DOMAIN, HUSBANDRY_DOMAIN, COMBAT_STATE_DOMAIN] {
         assert!(
             ro.domain_file_name(domain).is_some(),
             "missing domain {domain}"
