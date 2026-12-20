@@ -1,0 +1,710 @@
+{
+  "group": "industry-materials-5",
+  "entries": [
+    {
+      "id": "base:plate_copper",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "plate",
+        "material": "copper",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_copper",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:plate_copper",
+                1
+              ]
+            ],
+            "machine": "base:press"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:plate_tin",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "plate",
+        "material": "tin",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_tin",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:plate_tin",
+                1
+              ]
+            ],
+            "machine": "base:press"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:plate_lead",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "plate",
+        "material": "lead",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_lead",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:plate_lead",
+                1
+              ]
+            ],
+            "machine": "base:press"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:plate_solder",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "plate",
+        "material": "solder",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_solder",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:plate_solder",
+                1
+              ]
+            ],
+            "machine": "base:press"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:plate_zinc",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "plate",
+        "material": "zinc",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_zinc",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:plate_zinc",
+                1
+              ]
+            ],
+            "machine": "base:press"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:plate_bronze",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "plate",
+        "material": "bronze",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_bronze",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:plate_bronze",
+                1
+              ]
+            ],
+            "machine": "base:press"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:plate_iron",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "plate",
+        "material": "iron",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_iron",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:plate_iron",
+                1
+              ]
+            ],
+            "machine": "base:press"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:plate_gold",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "plate",
+        "material": "gold",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_gold",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:plate_gold",
+                1
+              ]
+            ],
+            "machine": "base:press"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:plate_silver",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "plate",
+        "material": "silver",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_silver",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:plate_silver",
+                1
+              ]
+            ],
+            "machine": "base:press"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:plate_brass",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "plate",
+        "material": "brass",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_brass",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:plate_brass",
+                1
+              ]
+            ],
+            "machine": "base:press"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:plate_nickel",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "plate",
+        "material": "nickel",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_nickel",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:plate_nickel",
+                1
+              ]
+            ],
+            "machine": "base:press"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:plate_steel",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "plate",
+        "material": "steel",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_steel",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:plate_steel",
+                1
+              ]
+            ],
+            "machine": "base:press"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:plate_aluminum",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "plate",
+        "material": "aluminum",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_aluminum",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:plate_aluminum",
+                1
+              ]
+            ],
+            "machine": "base:press"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:plate_stainless",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "plate",
+        "material": "stainless",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_stainless",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:plate_stainless",
+                1
+              ]
+            ],
+            "machine": "base:press"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:plate_electrum",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "plate",
+        "material": "electrum",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_electrum",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:plate_electrum",
+                1
+              ]
+            ],
+            "machine": "base:press"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:plate_nichrome",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "plate",
+        "material": "nichrome",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_nichrome",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:plate_nichrome",
+                1
+              ]
+            ],
+            "machine": "base:press"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:plate_platinum",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "plate",
+        "material": "platinum",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_platinum",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:plate_platinum",
+                1
+              ]
+            ],
+            "machine": "base:press"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:plate_chromium",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "plate",
+        "material": "chromium",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_chromium",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:plate_chromium",
+                1
+              ]
+            ],
+            "machine": "base:press"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:plate_uranium",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "plate",
+        "material": "uranium",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_uranium",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:plate_uranium",
+                1
+              ]
+            ],
+            "machine": "base:press"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:plate_titanium",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "plate",
+        "material": "titanium",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_titanium",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:plate_titanium",
+                1
+              ]
+            ],
+            "machine": "base:press"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:plate_tungsten",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "plate",
+        "material": "tungsten",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_tungsten",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:plate_tungsten",
+                1
+              ]
+            ],
+            "machine": "base:press"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:slice_quartz",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "slice",
+        "material": "quartz",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:boule_quartz",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:slice_quartz",
+                1
+              ]
+            ],
+            "machine": "base:press"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:slice_silicon",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "slice",
+        "material": "silicon",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:boule_silicon",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:slice_silicon",
+                1
+              ]
+            ],
+            "machine": "base:press"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:slice_glass",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "slice",
+        "material": "glass",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:boule_glass",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:slice_glass",
+                1
+              ]
+            ],
+            "machine": "base:press"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:plate_plastic",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "plate",
+        "material": "plastic",
+        "quarters": 4
+      }
+    },
+    {
+      "id": "base:plate_rubber",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "plate",
+        "material": "rubber",
+        "quarters": 4
+      }
+    },
+    {
+      "id": "base:plate_resin",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "plate",
+        "material": "resin",
+        "quarters": 4
+      }
+    }
+  ]
+}
