@@ -4,6 +4,7 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 pub mod bio_garden_and_dishes_1;
 pub mod bio_garden_and_dishes_2;
+pub mod bio_garden_and_dishes_3;
 mod buffs;
 mod codec;
 mod dish;

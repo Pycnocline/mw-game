@@ -1,0 +1,1230 @@
+{
+ "group": "bio-garden-and-dishes-3",
+ "entries": [
+  {
+   "id": "base:dish_bake_wheat_pumpkin",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饼",
+    "processes": [
+     "烤"
+    ],
+    "satiety": 6,
+    "groups": [
+     "grain",
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:flour_wheat",
+        2
+       ],
+       [
+        "base:produce_pumpkin",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_bake_wheat_pumpkin",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_earth_oven"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_bake_wheat_carrot",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饼",
+    "processes": [
+     "烤"
+    ],
+    "satiety": 5,
+    "groups": [
+     "grain",
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:flour_wheat",
+        2
+       ],
+       [
+        "base:produce_carrot",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_bake_wheat_carrot",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_earth_oven"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_bake_wheat_milk",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饼",
+    "processes": [
+     "烤"
+    ],
+    "satiety": 6,
+    "groups": [
+     "grain",
+     "dairy"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:flour_wheat",
+        2
+       ],
+       [
+        "base:milk",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_bake_wheat_milk",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_earth_oven"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_bake_wheat_egg",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饼",
+    "processes": [
+     "烤"
+    ],
+    "satiety": 6,
+    "groups": [
+     "grain",
+     "meat_egg"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:flour_wheat",
+        2
+       ],
+       [
+        "base:egg",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_bake_wheat_egg",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_earth_oven"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_bake_rye",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饼",
+    "processes": [
+     "烤"
+    ],
+    "satiety": 4,
+    "groups": [
+     "grain"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:flour_rye",
+        2
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_bake_rye",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_earth_oven"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_bake_rye_berry",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饼",
+    "processes": [
+     "烤"
+    ],
+    "satiety": 5,
+    "groups": [
+     "grain",
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:flour_rye",
+        2
+       ],
+       [
+        "base:produce_berry",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_bake_rye_berry",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_earth_oven"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_bake_rye_pumpkin",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饼",
+    "processes": [
+     "烤"
+    ],
+    "satiety": 6,
+    "groups": [
+     "grain",
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:flour_rye",
+        2
+       ],
+       [
+        "base:produce_pumpkin",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_bake_rye_pumpkin",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_earth_oven"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_bake_rye_carrot",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饼",
+    "processes": [
+     "烤"
+    ],
+    "satiety": 5,
+    "groups": [
+     "grain",
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:flour_rye",
+        2
+       ],
+       [
+        "base:produce_carrot",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_bake_rye_carrot",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_earth_oven"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_bake_rye_milk",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饼",
+    "processes": [
+     "烤"
+    ],
+    "satiety": 6,
+    "groups": [
+     "grain",
+     "dairy"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:flour_rye",
+        2
+       ],
+       [
+        "base:milk",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_bake_rye_milk",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_earth_oven"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_bake_rye_egg",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饼",
+    "processes": [
+     "烤"
+    ],
+    "satiety": 6,
+    "groups": [
+     "grain",
+     "meat_egg"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:flour_rye",
+        2
+       ],
+       [
+        "base:egg",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_bake_rye_egg",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_earth_oven"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_bake_rice",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饼",
+    "processes": [
+     "烤"
+    ],
+    "satiety": 4,
+    "groups": [
+     "grain"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:flour_rice",
+        2
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_bake_rice",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_earth_oven"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_bake_rice_berry",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饼",
+    "processes": [
+     "烤"
+    ],
+    "satiety": 5,
+    "groups": [
+     "grain",
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:flour_rice",
+        2
+       ],
+       [
+        "base:produce_berry",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_bake_rice_berry",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_earth_oven"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_bake_rice_pumpkin",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饼",
+    "processes": [
+     "烤"
+    ],
+    "satiety": 6,
+    "groups": [
+     "grain",
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:flour_rice",
+        2
+       ],
+       [
+        "base:produce_pumpkin",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_bake_rice_pumpkin",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_earth_oven"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_bake_rice_carrot",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饼",
+    "processes": [
+     "烤"
+    ],
+    "satiety": 5,
+    "groups": [
+     "grain",
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:flour_rice",
+        2
+       ],
+       [
+        "base:produce_carrot",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_bake_rice_carrot",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_earth_oven"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_bake_rice_milk",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饼",
+    "processes": [
+     "烤"
+    ],
+    "satiety": 6,
+    "groups": [
+     "grain",
+     "dairy"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:flour_rice",
+        2
+       ],
+       [
+        "base:milk",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_bake_rice_milk",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_earth_oven"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_bake_rice_egg",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饼",
+    "processes": [
+     "烤"
+    ],
+    "satiety": 6,
+    "groups": [
+     "grain",
+     "meat_egg"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:flour_rice",
+        2
+       ],
+       [
+        "base:egg",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_bake_rice_egg",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_earth_oven"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_bake_maize",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饼",
+    "processes": [
+     "烤"
+    ],
+    "satiety": 4,
+    "groups": [
+     "grain"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:flour_maize",
+        2
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_bake_maize",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_earth_oven"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_bake_maize_berry",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饼",
+    "processes": [
+     "烤"
+    ],
+    "satiety": 5,
+    "groups": [
+     "grain",
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:flour_maize",
+        2
+       ],
+       [
+        "base:produce_berry",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_bake_maize_berry",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_earth_oven"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_bake_maize_pumpkin",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饼",
+    "processes": [
+     "烤"
+    ],
+    "satiety": 6,
+    "groups": [
+     "grain",
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:flour_maize",
+        2
+       ],
+       [
+        "base:produce_pumpkin",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_bake_maize_pumpkin",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_earth_oven"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_bake_maize_carrot",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饼",
+    "processes": [
+     "烤"
+    ],
+    "satiety": 5,
+    "groups": [
+     "grain",
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:flour_maize",
+        2
+       ],
+       [
+        "base:produce_carrot",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_bake_maize_carrot",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_earth_oven"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_bake_maize_milk",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饼",
+    "processes": [
+     "烤"
+    ],
+    "satiety": 6,
+    "groups": [
+     "grain",
+     "dairy"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:flour_maize",
+        2
+       ],
+       [
+        "base:milk",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_bake_maize_milk",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_earth_oven"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_bake_maize_egg",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饼",
+    "processes": [
+     "烤"
+    ],
+    "satiety": 6,
+    "groups": [
+     "grain",
+     "meat_egg"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:flour_maize",
+        2
+       ],
+       [
+        "base:egg",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_bake_maize_egg",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_earth_oven"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_drink_berry",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饮",
+    "processes": [
+     "榨"
+    ],
+    "satiety": 2,
+    "groups": [
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_berry",
+        2
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_drink_berry",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_juicer"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_drink_berry_milk",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饮",
+    "processes": [
+     "榨"
+    ],
+    "satiety": 4,
+    "groups": [
+     "produce",
+     "dairy"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_berry",
+        2
+       ],
+       [
+        "base:milk",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_drink_berry_milk",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_juicer"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_drink_melon",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饮",
+    "processes": [
+     "榨"
+    ],
+    "satiety": 2,
+    "groups": [
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_melon",
+        2
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_drink_melon",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_juicer"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_drink_melon_milk",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饮",
+    "processes": [
+     "榨"
+    ],
+    "satiety": 4,
+    "groups": [
+     "produce",
+     "dairy"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_melon",
+        2
+       ],
+       [
+        "base:milk",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_drink_melon_milk",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_juicer"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_drink_tomato",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饮",
+    "processes": [
+     "榨"
+    ],
+    "satiety": 2,
+    "groups": [
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_tomato",
+        2
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_drink_tomato",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_juicer"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_drink_tomato_milk",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饮",
+    "processes": [
+     "榨"
+    ],
+    "satiety": 4,
+    "groups": [
+     "produce",
+     "dairy"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_tomato",
+        2
+       ],
+       [
+        "base:milk",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_drink_tomato_milk",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_juicer"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_drink_carrot",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饮",
+    "processes": [
+     "榨"
+    ],
+    "satiety": 2,
+    "groups": [
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_carrot",
+        2
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_drink_carrot",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_juicer"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_drink_carrot_milk",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饮",
+    "processes": [
+     "榨"
+    ],
+    "satiety": 4,
+    "groups": [
+     "produce",
+     "dairy"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_carrot",
+        2
+       ],
+       [
+        "base:milk",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_drink_carrot_milk",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_juicer"
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}
