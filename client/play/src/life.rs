@@ -17,6 +17,11 @@ const VOID_Y: f32 = -32.0;
 /// 遗物箱用的箱子方块。
 const RELIC_CHEST: &str = "base:chest_iron";
 
+/// 床铺绑定和读档校验共用同一个脚底位置。
+pub(crate) fn bed_feet(pos: BlockPos) -> Vec3 {
+    Vec3::new(pos.x as f32 + 0.5, pos.y as f32 + 1.0, pos.z as f32 + 0.5)
+}
+
 /// 一次死亡。
 #[derive(Clone, Debug, PartialEq)]
 pub struct Death {
@@ -101,12 +106,7 @@ impl VoxelGame {
 
     /// 将重生点绑定到床铺上方，并记录床位坐标供重生时校验。
     pub fn bind_bed_respawn(&mut self, bed_pos: BlockPos) {
-        let p = Vec3::new(
-            bed_pos.x as f32 + 0.5,
-            bed_pos.y as f32 + 1.0,
-            bed_pos.z as f32 + 0.5,
-        );
-        self.life.respawn = Some(p);
+        self.life.respawn = Some(bed_feet(bed_pos));
         self.life.respawn_bed = Some(bed_pos);
     }
 

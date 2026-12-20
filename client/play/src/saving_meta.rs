@@ -7,16 +7,24 @@ use mw_worldgen::specialty::Override;
 use mw_worldgen::versioning::{read_pin, GeneratorCatalog, DEFAULT_PRESET};
 use mw_worldgen::{restore_world, Palette, WorldGen};
 
+fn triple<T: std::str::FromStr>(text: &str) -> Option<[T; 3]> {
+    let mut parts = text.split_whitespace();
+    let xyz = [
+        parts.next()?.parse().ok()?,
+        parts.next()?.parse().ok()?,
+        parts.next()?.parse().ok()?,
+    ];
+    parts.next().is_none().then_some(xyz)
+}
+
 pub(super) fn parse_vec(text: &str) -> Option<Vec3> {
-    let v: Vec<f32> = text.split(' ').filter_map(|t| t.parse().ok()).collect();
-    <[f32; 3]>::try_from(v).ok().map(Vec3::from)
+    let v = Vec3::from_array(triple(text)?);
+    v.is_finite().then_some(v)
 }
 
 pub(super) fn parse_pos(text: &str) -> Option<BlockPos> {
-    let v: Vec<i32> = text.split(' ').filter_map(|t| t.parse().ok()).collect();
-    <[i32; 3]>::try_from(v)
-        .ok()
-        .map(|[x, y, z]| BlockPos::new(x, y, z))
+    let [x, y, z] = triple(text)?;
+    Some(BlockPos::new(x, y, z))
 }
 
 pub(super) fn generator_catalog(

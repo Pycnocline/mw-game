@@ -188,3 +188,60 @@ fn bed_respawn_persists_across_reload_refills_hunger_and_falls_back_when_broken(
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn legacy_respawn_is_imported_once_then_world_records_win_even_after_clearing() {
+    let dir = temp_dir("legacy");
+    let world_spawn = sandbox(Some(dir.clone()), 7).respawn_point();
+    {
+        let mut store = mw_save::DirStore::open(&dir, &mw_world::Registry::new()).unwrap();
+        store
+            .update_meta(|m| {
+                m.records.remove("respawn");
+                m.records.insert("respawn_bed".into(), "-5 72 9".into());
+            })
+            .unwrap();
+    }
+    let vitals = dir.join("vitals.txt");
+    std::fs::write(&vitals, "respawn -4.5 73 9.5\r\n8 1122").unwrap();
+    let old = glam::Vec3::new(-4.5, 73.0, 9.5);
+    {
+        let mut game = sandbox(Some(dir.clone()), 8);
+        assert_eq!(game.respawn_override(), Some(old));
+        assert_eq!(game.respawn_bed(), None);
+        game.save().unwrap();
+    }
+    let bed = BlockPos::new(8, 64, -7);
+    {
+        std::fs::write(&vitals, "respawn 3 4 5\n8 1122").unwrap();
+        let mut game = sandbox(Some(dir.clone()), 9);
+        assert_eq!(game.respawn_override(), Some(old));
+        assert!(game.take_save_notices().iter().any(|n| matches!(
+            n, mw_play::SaveNotice::ReadProblem(s) if s.contains("vitals.txt") && s.contains("records.respawn")
+        )));
+        game.bind_bed_respawn(bed);
+        game.save().unwrap();
+    }
+    {
+        let mut game = sandbox(Some(dir.clone()), 10);
+        assert_eq!(
+            game.respawn_override(),
+            Some(glam::Vec3::new(8.5, 65.0, -6.5))
+        );
+        assert_eq!(game.respawn_bed(), Some(bed));
+        game.set_respawn(None);
+        game.save().unwrap();
+    }
+    {
+        let mut game = sandbox(Some(dir.clone()), 11);
+        assert_eq!(game.respawn_bed(), None);
+        assert_eq!(game.respawn_override(), None);
+        assert_eq!(game.respawn_point(), world_spawn);
+        game.with_save_store(|s| {
+            assert_eq!(s.meta().records["respawn"], "none");
+            assert!(!s.meta().records.contains_key("respawn_bed"));
+        })
+        .unwrap();
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+}

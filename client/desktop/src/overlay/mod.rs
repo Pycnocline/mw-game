@@ -191,7 +191,7 @@ impl Overlay {
         }
     }
 
-    /// 生命状态和重生点跟着世界存、读。
+    /// 体征与饮食跟着世界存、读。
     pub fn save_vitals(&self, game: &mw_play::VoxelGame) -> Vec<String> {
         let mut errs = Vec::new();
         if let Some(e) = persist::save_vitals(self.world.as_deref(), game) {

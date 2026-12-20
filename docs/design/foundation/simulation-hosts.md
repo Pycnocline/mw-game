@@ -45,8 +45,8 @@
 | 状态 | 当前所有者和保存方式 | 目标所有者与交接 |
 | --- | --- | --- |
 | 生存和创造两套背包、模式、物品表 | 桌面 [GameUi](../../../client/desktop/src/gameui.rs) 持有 `player`、`other`、`mode`、`items`。[with_survival](../../../client/desktop/src/gameui/mode.rs) 每帧把 `Survival { inv, items, mode }` 借给 [mw-play](../../../client/play/src/survival.rs)。`snapshot` 将模式和两套背包写成 `player.json` v1，表用来解析物品 | 宿主装配物品表，`mw-mod-player` 独占每人的两套背包和当前模式。服务端校验切换权限和槽位修订，桌面只显示获准的副本 |
-| 位姿与重生 | `VoxelGame` 与 `Life` 持有。单机旧 `records` 有 `player`、`respawn`、`respawn_bed`，`vitals.txt` 首行另记个人重生点 | `mw-mod-player` 独占权威位置、朝向、个人重生点和床绑定，#1138 与 #1140 同读这份位置。重生前复验床。世界出生点仍归 `WorldMeta.spawn` |
-| 生命与死亡 | [life.rs](../../../client/play/src/life.rs) 调用 `mw-vitals`，桌面持久化层把体征写到 `vitals.txt` 重生点行之后，`make_relic` 搬遗物 | 联机由服务端 `mw-mod-vitals` 统一扣血、恢复和判死。由共享基础编排包 `mw-actions` 按死亡事件编排遗物箱，宿主提供同一修订的只读视图与提交，见第 3 节 |
+| 位姿与重生 | `VoxelGame` 与 `Life` 持有。单机 `records` 有 `player`、`respawn`、`respawn_bed`，旧 `vitals.txt` 首行[仅用于补缺](map-survey-claims-boundary.md) | `mw-mod-player` 独占权威位置、朝向、个人重生点和床绑定，#1138 与 #1140 同读这份位置。重生前复验床。世界出生点仍归 `WorldMeta.spawn` |
+| 生命与死亡 | [life.rs](../../../client/play/src/life.rs) 调用 `mw-vitals`，桌面持久化层把体征写到 `vitals.txt`，`make_relic` 搬遗物 | 联机由服务端 `mw-mod-vitals` 统一扣血、恢复和判死。由共享基础编排包 `mw-actions` 按死亡事件编排遗物箱，宿主提供同一修订的只读视图与提交，见第 3 节 |
 | 饥饿 | [HungerHost](../../../client/play/src/hunger.rs) 调用 `mw-mod-diet` 的 `PlayerDiet`，桌面持久化层写 `diet.txt`。`mw-play` 无条件依赖该包 | 联机由服务端 `mw-mod-diet` 按游戏时间和实际进食结算，创造模式免消耗。饥饿只提供限制，不能另扣生命 |
 | 权限开关 | [桌面持久化](../../../client/desktop/src/overlay/persist.rs) 写 `cheats.txt` | 宿主权限策略，影响命令准入，非逐步模拟。单机由本地会话管理，联机只认服务端授权 |
 | 个人路标与地图 | 桌面覆盖层通过 `mw-map` 保存 `waypoints.txt` 和 `map.bin` | 两者均为个人显示数据，不驱动模拟。路标由个人资料管理，启用领地时回家点仍归领地域。客户端地图缓存可重建，独立后台写，按世界和身份隔离 |

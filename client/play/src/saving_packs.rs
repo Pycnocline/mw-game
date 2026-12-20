@@ -29,34 +29,10 @@ pub(super) fn write_saved_packs(meta: &mut WorldMeta, saved: &SavedPacks) {
         .insert(SAVED_PACKS_RECORD_KEY.into(), saved.encode_text());
 }
 
-/// 更新玩家位置、重生点与可选玩法包记录，供同一次元数据提交写入。
-pub(super) fn update_player_meta(
-    m: &mut WorldMeta,
-    feet: glam::Vec3,
-    respawn: Option<glam::Vec3>,
-    respawn_bed: Option<mw_world::BlockPos>,
-    packs: Option<&SavedPacks>,
-) {
+/// 更新玩家位置与可选玩法包记录，供同一次元数据提交写入。重生点由 `saving::respawn` 写入。
+pub(super) fn update_player_meta(m: &mut WorldMeta, feet: glam::Vec3, packs: Option<&SavedPacks>) {
     m.records
         .insert("player".into(), format!("{} {} {}", feet.x, feet.y, feet.z));
-    let set = |m: &mut WorldMeta, k: &str, v: Option<String>| match v {
-        Some(val) => {
-            m.records.insert(k.into(), val);
-        }
-        None => {
-            m.records.remove(k);
-        }
-    };
-    set(
-        m,
-        "respawn",
-        respawn.map(|p| format!("{} {} {}", p.x, p.y, p.z)),
-    );
-    set(
-        m,
-        "respawn_bed",
-        respawn_bed.map(|b| format!("{} {} {}", b.x, b.y, b.z)),
-    );
     if let Some(saved) = packs {
         write_saved_packs(m, saved);
     }

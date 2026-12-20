@@ -31,10 +31,14 @@
 
 | 概念 | 唯一权威来源 | 持久化位置 | 边界约束 |
 | --- | --- | --- | --- |
-| 世界出生点 | `mw-play::admin`（`Admin::spawn`） | `WorldMeta::spawn`（`world.txt`） | 任何个人重生点、个人回家点操作都不得修改它 |
+| 世界出生点 | `mw-play::admin`（`Admin::spawn`） | `WorldMeta::spawn` | 任何个人重生点、个人回家点操作都不得修改它 |
 | 传送执行与落点抬升 | `mw-play::admin`（`teleport` / `settle_teleport`） | 仅运行期（待加载落点） | 只执行目标坐标传送，不保管领地或回家点规则 |
-| 个人重生点 | `mw-play::life`（`Life::respawn`） | `vitals.txt` | 由床铺或 `/spawnpoint` 更新，死亡复活使用 |
+| 个人重生点 | `mw-play::life`（`Life::respawn`） | `WorldMeta.records` 的 `respawn` 和 `respawn_bed` | 由床铺或 `/spawnpoint` 更新，死亡复活使用 |
 | 个人回家点与领地权限 | `mw-claims` / `mw-mod-claims` | `base:claims` 存档域 | 含队伍、三档权限、10 秒引导与 10 分钟冷却；启用 `claims` 时唯一权威 |
 | 纯底座回家点回退 | `mw-map::Waypoints::home` | `waypoints.txt` | 仅在关闭 `claims` 特性时作为回退使用；启用 `claims` 后旧 `home` 行只做一次性 `home_import`，之后不覆盖已建立的领地回家点，写出 `waypoints.txt` 时也会清空 `home` 行 |
+
+个人重生点随世界元数据同代提交（#1075）。开档先读有效的 `respawn`，仅当它缺失或无效时才从旧版 `vitals.txt` 首行补取坐标。二者冲突会发出读档提示。床绑定必须与元数据中的重生点对应。未设置或清除重生点时显式写入 `none`，移除床绑定，避免旧首行使已清除的位置重新生效。
+
+桌面端只把生命值和氧气写入 `vitals.txt`。世界提交失败时保留旧格式，成功后首次改写前将原文件备份为 `vitals.txt.bak`，重名时追加编号。备份不参与读档。
 
 桌面端入口 `client/desktop/src/overlay/home.rs` 按 `#[cfg(feature = "claims")]` 维持单一来源：启用时走 `mw_mod_claims::sync_local_home`，关闭时走 `Waypoints::home`。

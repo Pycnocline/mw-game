@@ -92,3 +92,45 @@ fn hunger_bar_draws_more_than_none() {
     let with = super::tests::frame_with2(&o, &ctx, Some(v), Some(h));
     assert!(with > without);
 }
+
+#[test]
+fn vitals_preserve_legacy_until_world_commit_then_only_store_health_and_air() {
+    let root = std::env::temp_dir().join(format!("mw-vitals-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+    let path = root.join("vitals.txt");
+    let backup = root.join("vitals.txt.bak");
+    let old = "respawn 17 42 63\r\n11 1234";
+    std::fs::write(&path, old).unwrap();
+    let overlay = super::Overlay::new(Some(root.clone()));
+    let (_, mut game, _) = rig();
+    let bed = mw_world::BlockPos::new(3, 25, 9);
+    game.bind_bed_respawn(bed);
+    overlay.load_vitals(&mut game);
+    assert_eq!(game.respawn_bed(), Some(bed));
+    assert_eq!(game.vitals_text(), "11 1234");
+    game.heal(2);
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), old);
+    assert!(!backup.exists());
+    assert!(overlay.save_vitals(&game).is_empty());
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "13 1234");
+    assert_eq!(std::fs::read_to_string(&backup).unwrap(), old);
+    game.set_respawn(None);
+    game.heal(3);
+    overlay.load_vitals(&mut game);
+    assert_eq!(game.vitals_text(), "13 1234");
+    assert_eq!(game.respawn_override(), None);
+    assert!(overlay.save_vitals(&game).is_empty());
+    assert_eq!(std::fs::read_to_string(&backup).unwrap(), old);
+    let replaced = "respawn none\n5 311";
+    std::fs::write(&path, replaced).unwrap();
+    overlay.load_vitals(&mut game);
+    assert_eq!(game.vitals_text(), "5 311");
+    assert!(overlay.save_vitals(&game).is_empty());
+    assert_eq!(std::fs::read_to_string(&backup).unwrap(), old);
+    assert_eq!(
+        std::fs::read_to_string(root.join("vitals.txt.bak.1")).unwrap(),
+        replaced
+    );
+    std::fs::remove_dir_all(root).unwrap();
+}
