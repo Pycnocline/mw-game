@@ -8,6 +8,7 @@
 pub mod cast;
 pub mod material;
 pub mod tool;
+pub mod tools_accessory_slots;
 pub mod tools_modular_tools_1;
 pub mod tools_modular_tools_2;
 

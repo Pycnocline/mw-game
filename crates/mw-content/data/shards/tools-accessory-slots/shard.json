@@ -1,0 +1,176 @@
+{
+ "group": "tools-accessory-slots",
+ "entries": [
+  {
+   "id": "base:trinket_magnet_ring_1",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "slot": "ring",
+    "effect_class": "pull",
+    "pull_radius": 5,
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:trinket_magnet_ring_2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "slot": "ring",
+    "effect_class": "pull",
+    "pull_radius": 8,
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:trinket_magnet_ring_3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "slot": "ring",
+    "effect_class": "pull",
+    "pull_radius": 12,
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:trinket_swift_belt_1",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "slot": "belt",
+    "effect_class": "speed",
+    "speed_pct": 10,
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:trinket_swift_belt_2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "slot": "belt",
+    "effect_class": "speed",
+    "speed_pct": 15,
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:trinket_swift_belt_3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "slot": "belt",
+    "effect_class": "speed",
+    "speed_pct": 20,
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:trinket_night_visor",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "slot": "head",
+    "effect_class": "night_vision",
+    "min_brightness": 8,
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:trinket_miner_ring_1",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "slot": "ring",
+    "effect_class": "dig",
+    "efficiency_pct": 10,
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:trinket_miner_ring_2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "slot": "ring",
+    "effect_class": "dig",
+    "efficiency_pct": 20,
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:trinket_miner_ring_3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "slot": "ring",
+    "effect_class": "dig",
+    "efficiency_pct": 30,
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:trinket_featherfall_charm",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "slot": "charm",
+    "effect_class": "fall",
+    "fall_damage_pct": 50,
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:slot_head",
+   "kind": "data",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "capacity": 1
+   }
+  },
+  {
+   "id": "base:slot_necklace",
+   "kind": "data",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "capacity": 1
+   }
+  },
+  {
+   "id": "base:slot_ring",
+   "kind": "data",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "capacity": 2
+   }
+  },
+  {
+   "id": "base:slot_belt",
+   "kind": "data",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "capacity": 1
+   }
+  },
+  {
+   "id": "base:slot_charm",
+   "kind": "data",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "capacity": 1
+   }
+  }
+ ]
+}
