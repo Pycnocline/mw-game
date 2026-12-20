@@ -1,0 +1,2298 @@
+{
+  "group": "industry-materials-2",
+  "entries": [
+    {
+      "id": "base:powder_copper",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "powder",
+        "material": "copper",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_copper",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_copper",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:plate_copper",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_copper",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:gear_copper",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_copper",
+                3
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:tube_copper",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_copper",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:fines_copper",
+                4
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_copper",
+                1
+              ]
+            ],
+            "machine": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:powder_tin",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "powder",
+        "material": "tin",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_tin",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_tin",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:plate_tin",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_tin",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:gear_tin",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_tin",
+                3
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:tube_tin",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_tin",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:fines_tin",
+                4
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_tin",
+                1
+              ]
+            ],
+            "machine": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:powder_lead",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "powder",
+        "material": "lead",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_lead",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_lead",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:plate_lead",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_lead",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:gear_lead",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_lead",
+                3
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:tube_lead",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_lead",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:fines_lead",
+                4
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_lead",
+                1
+              ]
+            ],
+            "machine": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:powder_solder",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "powder",
+        "material": "solder",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_solder",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_solder",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:plate_solder",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_solder",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:gear_solder",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_solder",
+                3
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:tube_solder",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_solder",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:fines_solder",
+                4
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_solder",
+                1
+              ]
+            ],
+            "machine": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:powder_zinc",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "powder",
+        "material": "zinc",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_zinc",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_zinc",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:plate_zinc",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_zinc",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:gear_zinc",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_zinc",
+                3
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:tube_zinc",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_zinc",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:fines_zinc",
+                4
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_zinc",
+                1
+              ]
+            ],
+            "machine": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:powder_bronze",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "powder",
+        "material": "bronze",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_bronze",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_bronze",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:plate_bronze",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_bronze",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:gear_bronze",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_bronze",
+                3
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:tube_bronze",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_bronze",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:fines_bronze",
+                4
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_bronze",
+                1
+              ]
+            ],
+            "machine": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:powder_iron",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "powder",
+        "material": "iron",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_iron",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_iron",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:plate_iron",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_iron",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:gear_iron",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_iron",
+                3
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:tube_iron",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_iron",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:fines_iron",
+                4
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_iron",
+                1
+              ]
+            ],
+            "machine": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:powder_gold",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "powder",
+        "material": "gold",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_gold",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_gold",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:plate_gold",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_gold",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:gear_gold",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_gold",
+                3
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:tube_gold",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_gold",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:fines_gold",
+                4
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_gold",
+                1
+              ]
+            ],
+            "machine": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:powder_silver",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "powder",
+        "material": "silver",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_silver",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_silver",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:plate_silver",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_silver",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:gear_silver",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_silver",
+                3
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:tube_silver",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_silver",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:fines_silver",
+                4
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_silver",
+                1
+              ]
+            ],
+            "machine": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:powder_brass",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "powder",
+        "material": "brass",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_brass",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_brass",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:plate_brass",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_brass",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:gear_brass",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_brass",
+                3
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:tube_brass",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_brass",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:fines_brass",
+                4
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_brass",
+                1
+              ]
+            ],
+            "machine": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:powder_nickel",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "powder",
+        "material": "nickel",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_nickel",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_nickel",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:plate_nickel",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_nickel",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:gear_nickel",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_nickel",
+                3
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:tube_nickel",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_nickel",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:fines_nickel",
+                4
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_nickel",
+                1
+              ]
+            ],
+            "machine": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:powder_steel",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "powder",
+        "material": "steel",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_steel",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_steel",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:plate_steel",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_steel",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:gear_steel",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_steel",
+                3
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:tube_steel",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_steel",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:fines_steel",
+                4
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_steel",
+                1
+              ]
+            ],
+            "machine": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:powder_aluminum",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "powder",
+        "material": "aluminum",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_aluminum",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_aluminum",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:plate_aluminum",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_aluminum",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:gear_aluminum",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_aluminum",
+                3
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:tube_aluminum",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_aluminum",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:fines_aluminum",
+                4
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_aluminum",
+                1
+              ]
+            ],
+            "machine": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:powder_stainless",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "powder",
+        "material": "stainless",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_stainless",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_stainless",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:plate_stainless",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_stainless",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:gear_stainless",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_stainless",
+                3
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:tube_stainless",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_stainless",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:fines_stainless",
+                4
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_stainless",
+                1
+              ]
+            ],
+            "machine": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:powder_electrum",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "powder",
+        "material": "electrum",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_electrum",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_electrum",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:plate_electrum",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_electrum",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:gear_electrum",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_electrum",
+                3
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:tube_electrum",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_electrum",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:fines_electrum",
+                4
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_electrum",
+                1
+              ]
+            ],
+            "machine": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:powder_nichrome",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "powder",
+        "material": "nichrome",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_nichrome",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_nichrome",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:plate_nichrome",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_nichrome",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:gear_nichrome",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_nichrome",
+                3
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:tube_nichrome",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_nichrome",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:fines_nichrome",
+                4
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_nichrome",
+                1
+              ]
+            ],
+            "machine": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:powder_platinum",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "powder",
+        "material": "platinum",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_platinum",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_platinum",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:plate_platinum",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_platinum",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:gear_platinum",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_platinum",
+                3
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:tube_platinum",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_platinum",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:fines_platinum",
+                4
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_platinum",
+                1
+              ]
+            ],
+            "machine": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:powder_chromium",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "powder",
+        "material": "chromium",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_chromium",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_chromium",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:plate_chromium",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_chromium",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:gear_chromium",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_chromium",
+                3
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:tube_chromium",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_chromium",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:fines_chromium",
+                4
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_chromium",
+                1
+              ]
+            ],
+            "machine": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:powder_uranium",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "powder",
+        "material": "uranium",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_uranium",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_uranium",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:plate_uranium",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_uranium",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:gear_uranium",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_uranium",
+                3
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:tube_uranium",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_uranium",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:fines_uranium",
+                4
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_uranium",
+                1
+              ]
+            ],
+            "machine": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:powder_titanium",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "powder",
+        "material": "titanium",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_titanium",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_titanium",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:plate_titanium",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_titanium",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:gear_titanium",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_titanium",
+                3
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:tube_titanium",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_titanium",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:fines_titanium",
+                4
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_titanium",
+                1
+              ]
+            ],
+            "machine": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:powder_tungsten",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "powder",
+        "material": "tungsten",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_tungsten",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_tungsten",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:plate_tungsten",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_tungsten",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:gear_tungsten",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_tungsten",
+                3
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:tube_tungsten",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_tungsten",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:fines_tungsten",
+                4
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_tungsten",
+                1
+              ]
+            ],
+            "machine": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:powder_quartz",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "powder",
+        "material": "quartz",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:boule_quartz",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_quartz",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:slice_quartz",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_quartz",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:fines_quartz",
+                4
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_quartz",
+                1
+              ]
+            ],
+            "machine": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:powder_silicon",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "powder",
+        "material": "silicon",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:boule_silicon",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_silicon",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:slice_silicon",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_silicon",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:powder_glass",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "powder",
+        "material": "glass",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:boule_glass",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_glass",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:slice_glass",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_glass",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:fines_glass",
+                4
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_glass",
+                1
+              ]
+            ],
+            "machine": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:powder_coal",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "powder",
+        "material": "coal",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:fines_coal",
+                4
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_coal",
+                1
+              ]
+            ],
+            "machine": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:powder_sulfur",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "powder",
+        "material": "sulfur",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:fines_sulfur",
+                4
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_sulfur",
+                1
+              ]
+            ],
+            "machine": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:powder_stone",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "powder",
+        "material": "stone",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:fines_stone",
+                4
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_stone",
+                1
+              ]
+            ],
+            "machine": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:powder_clay",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "powder",
+        "material": "clay",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:fines_clay",
+                4
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_clay",
+                1
+              ]
+            ],
+            "machine": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:powder_plastic",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "powder",
+        "material": "plastic",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:plate_plastic",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_plastic",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:tube_plastic",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_plastic",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:fines_plastic",
+                4
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_plastic",
+                1
+              ]
+            ],
+            "machine": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:powder_rubber",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "powder",
+        "material": "rubber",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:plate_rubber",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_rubber",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:tube_rubber",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_rubber",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:fines_rubber",
+                4
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_rubber",
+                1
+              ]
+            ],
+            "machine": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:powder_resin",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "powder",
+        "material": "resin",
+        "quarters": 4,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:plate_resin",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_resin",
+                1
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:tube_resin",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_resin",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:fines_resin",
+                4
+              ]
+            ],
+            "outputs": [
+              [
+                "base:powder_resin",
+                1
+              ]
+            ],
+            "machine": null
+          }
+        ]
+      }
+    }
+  ]
+}
