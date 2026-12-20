@@ -139,7 +139,11 @@ fn check_place(
         return Err(Reject::Invalid("放置的方块无效"));
     }
     loaded(view, pos)?;
-    if view.solid(pos) {
+    let door = doors(view).is_some_and(|d| {
+        view.block(pos)
+            .is_some_and(|b| [d.lc, d.uc, d.lo, d.uo].contains(&b))
+    });
+    if view.solid(pos) && (door || !view.replaceable(pos)) {
         return Err(Reject::Invalid("目标格已被占用"));
     }
     let mut sets = vec![(pos, block)];

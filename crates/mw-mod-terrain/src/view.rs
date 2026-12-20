@@ -21,6 +21,11 @@ pub trait TerrainRead {
     fn break_spec(&self, block: BlockId) -> Option<BreakSpec>;
     /// 该格是否实心（参与碰撞与视线）。未加载按非实心处理。
     fn solid(&self, pos: BlockPos) -> bool;
+    /// 该格的方块能否被放置的方块直接替换：非空气、非实心、非流体的植物之类。
+    /// 实心判定（`solid`）对它们仍可能为真（准星能选中），默认一律不可替换。
+    fn replaceable(&self, _pos: BlockPos) -> bool {
+        false
+    }
     /// 按稳定名称解析方块编号，未登记返回 `None`。
     fn block_id(&self, name: &str) -> Option<BlockId>;
     /// 手持方块 `block` 按命中面编号和放置环境编码（`mw_world::Placement::to_code`）选出的

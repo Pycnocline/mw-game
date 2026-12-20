@@ -6,7 +6,7 @@ use mw_mod_terrain::{
     break_spec_from, chunk_of, BreakSpec, TerrainRead, TerrainState, TerrainWrite,
 };
 use mw_world::{
-    placed_variant, BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, StateInfo, World,
+    placed_variant, BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, StateInfo, World, AIR,
 };
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -96,7 +96,8 @@ impl Aim {
 /// 够核对触达、视线与放置的相邻格。
 pub(crate) struct TerrainSnap {
     specs: Arc<SpecTable>,
-    cells: HashMap<[i32; 3], (BlockId, bool)>,
+    /// 每格：方块、是否参与视线、能否被放置直接替换。
+    cells: HashMap<[i32; 3], (BlockId, bool, bool)>,
     revs: HashMap<[i32; 3], u64>,
     aim: Aim,
 }
@@ -137,7 +138,9 @@ impl TerrainSnap {
                     let solid = reg
                         .def(id)
                         .is_some_and(|d| d.solid || (d.visible && !d.liquid));
-                    snap.cells.insert(pos, (id, solid));
+                    let replaceable =
+                        id != AIR && reg.def(id).is_some_and(|d| !d.solid && !d.liquid);
+                    snap.cells.insert(pos, (id, solid, replaceable));
                     let chunk = chunk_of(pos);
                     snap.revs.entry(chunk).or_insert_with(|| state.rev(chunk));
                 }
@@ -154,6 +157,10 @@ impl TerrainRead for TerrainSnap {
 
     fn chunk_rev(&self, chunk: [i32; 3]) -> Option<u64> {
         self.revs.get(&chunk).copied()
+    }
+
+    fn replaceable(&self, pos: [i32; 3]) -> bool {
+        self.cells.get(&pos).is_some_and(|c| c.2)
     }
 
     fn break_spec(&self, block: BlockId) -> Option<BreakSpec> {

@@ -1,7 +1,7 @@
 //! 玩家挖放：先尽量变成动作请求，由 `base:actions` 钩子经 `mw-actions` 提交；
 //! 基础接线表达不了的情形仍走原来的直接写路径（见 `actions` 模块说明）。
 
-use crate::actions::{Action, ActionResult, Reject, Req, Tag, ACTIONS_ID};
+use crate::actions::{Action, ActionResult, Req, Tag, ACTIONS_ID};
 use crate::game::VoxelGame;
 use crate::game_interact::StepFrameEnv;
 use crate::survival::{Hand, Mode, Survival};
@@ -106,7 +106,7 @@ impl VoxelGame {
 
     /// 原来的直接写路径之一：拆掉方块（容器里带数据的栈先转入背包）并标记。
     /// 创造模式、工具不足、玩法包认领的方块，以及动作请求被背包放不下拒绝时走这里。
-    fn direct_remove(
+    pub(crate) fn direct_remove(
         &mut self,
         at: BlockPos,
         block: Option<BlockId>,
@@ -127,7 +127,7 @@ impl VoxelGame {
     }
 
     /// 直接写路径的收尾：生存里按采集门槛落一份掉落到地上，工具磨损一点。
-    fn direct_finish(
+    pub(crate) fn direct_finish(
         &mut self,
         at: BlockPos,
         block: Option<BlockId>,
@@ -210,8 +210,15 @@ impl VoxelGame {
             };
         if let (true, Some(hit), Some(ctx)) = (via_action, target, ctx) {
             let face = face_of(hit.normal)?;
-            let click = pos(hit.cell);
-            if click.offset(hit.normal.to_array()) == at {
+            let n = hit.normal.to_array();
+            // 点在可替换的方块（草丛之类）上时放进被点的那一格：把“点击格”取为它背面的邻格，
+            // 这样 `pos + face` 恰好是目标格。
+            let click = match pos(hit.cell) {
+                c if c.offset(n) == at => Some(c),
+                c if c == at => Some(at.offset([-n[0], -n[1], -n[2]])),
+                _ => None,
+            };
+            if let Some(click) = click {
                 let world = self.dim.streamer.world();
                 if is_door && !crate::doors::can_place_door(world, &*self.registry, at, overlap) {
                     return None;
@@ -244,55 +251,5 @@ impl VoxelGame {
             s.consume_from(hand);
         }
         Some(at)
-    }
-
-    /// 动作钩子之后的收尾：标记被改写的格、提示、记下外部请求的结果，返回放下的格。
-    pub(crate) fn finish_actions(
-        &mut self,
-        results: Vec<ActionResult>,
-        mut survival: Option<&mut Survival<'_>>,
-        notices: &mut Vec<String>,
-    ) -> Option<BlockPos> {
-        let mut placed = None;
-        let held_now = survival.as_deref().and_then(|s| s.inv.held());
-        for res in results {
-            for &p in &res.changed {
-                self.dim.streamer.mark_interactive(p);
-                self.dim.streamer.mark_interactive(p.offset([0, 1, 0]));
-                self.dim.streamer.mark_interactive(p.offset([0, -1, 0]));
-            }
-            match (res.tag, &res.outcome) {
-                (Tag::Place { at, .. }, Ok(_)) => placed = Some(at),
-                (Tag::Break { tool: Some(t), .. }, Ok(_)) => {
-                    if let (Some(s), None) = (survival.as_deref(), held_now) {
-                        if s.items.get(t.item).tool.is_some() {
-                            let name = crate::i18n::item_def_name(s.items.get(t.item));
-                            notices
-                                .push(crate::i18n::tr_args("play.tool.broken", &[("name", &name)]));
-                        }
-                    }
-                }
-                // 触达与视线由玩家自己的射线判定过；这两类拒绝与修订过期都按未执行处理。
-                (
-                    Tag::Break { .. },
-                    Err(Reject::OutOfReach | Reject::NoLineOfSight | Reject::Stale { .. }),
-                ) => {}
-                // 背包放不下整份掉落（或箱内物品）、工具门槛等：沿用旧行为，
-                // 拆掉方块，掉落留在地上，容器里带数据的栈放不下则拒绝。
-                (Tag::Break { at, block, tool }, Err(_)) => {
-                    let mut survival = survival.as_deref_mut();
-                    if self.direct_remove(at, Some(block), survival.as_deref_mut(), notices) {
-                        self.direct_finish(at, Some(block), tool, survival, notices, true);
-                    }
-                }
-                _ => {}
-            }
-            if res.tag == Tag::External {
-                if let Some(state) = self.dim.simulation.edit(ACTIONS_ID) {
-                    state.actions.results.push(res);
-                }
-            }
-        }
-        placed
     }
 }

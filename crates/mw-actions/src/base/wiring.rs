@@ -25,7 +25,16 @@ impl<'a> Wiring for BaseWiring<'a> {
     fn guard(&self, views: &BaseViews<'a>, req: &Request) -> Result<(), Reject> {
         let (target, mode) = match req.action {
             Action::Break { pos, .. } | Action::Container { pos, .. } => (pos, Sight::Block),
-            Action::UseBlock { pos, face, .. } => (use_block::offset(pos, face)?, Sight::Place),
+            Action::UseBlock { pos, face, .. } => {
+                let target = use_block::offset(pos, face)?;
+                // 放进可替换的方块（草丛之类，射线会停在它身上）时，射线首个命中就是目标格。
+                let mode = if views.terrain.replaceable(target) {
+                    Sight::Block
+                } else {
+                    Sight::Place
+                };
+                (target, mode)
+            }
             _ => return Ok(()),
         };
         let eye = views.eye(req.player).ok_or(Reject::Missing)?;

@@ -47,3 +47,26 @@ fn placing_a_wall_torch_with_a_placement_code_matches_the_registry_rule() {
     assert_eq!(rig.game.block(side.offset([1, 0, 0])), Some(want));
     assert_eq!(rig.count(&item), 3, "只扣一件");
 }
+
+#[test]
+fn placing_onto_a_replaceable_block_uses_the_cell_behind_it_as_the_click() {
+    let mut rig = Rig::new(Mode::Survival);
+    let tuft = rig.block("base:grass_tuft");
+    let stone = rig.block("base:stone");
+    rig.inv.inv.set(0, Some(rig.stack("stone", 2)));
+    // 草丛长在地面上；点在草丛顶面，点击格是它下面的地面，朝上一格正是草丛所在格。
+    let at = rig.floor.offset([1, 1, 0]);
+    rig.game.set_block(at, tuft);
+    let res = rig.act(
+        Action::UseBlock {
+            pos: pos(rig.floor.offset([1, 0, 0])),
+            face: 2,
+            hand: 0,
+            look: 0xFF,
+        },
+        Mode::Survival,
+    );
+    assert!(res.outcome.is_ok(), "{:?}", res.outcome);
+    assert_eq!(rig.game.block(at), Some(stone));
+    assert_eq!(rig.count("stone"), 1);
+}
