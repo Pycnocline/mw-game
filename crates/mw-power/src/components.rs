@@ -2,6 +2,61 @@
 //! A tree has exactly one physical path. A cycle, including a parallel edge,
 //! requires the original stable residual search.
 
+use crate::{GridSpec, Link, Topology};
+use std::borrow::Cow;
+
+/// Only nodes with incident links need pathfinding storage. On sparse
+/// grids give them a dense prefix, followed by a distinct ID per island.
+/// Keep the original link order for path ties and allocation diagnostics.
+pub(super) struct Graph<'a> {
+    pub(super) links: Cow<'a, [Link]>,
+    pub(super) adj: Vec<Vec<(usize, usize)>>,
+    ids: Vec<usize>,
+}
+
+impl<'a> Graph<'a> {
+    pub(super) fn new(spec: &'a GridSpec, topo: &Topology) -> Self {
+        let mut ids = Vec::new();
+        let mut links = Cow::Borrowed(spec.links.as_slice());
+        let mut nodes = spec.nodes;
+        if spec.links.is_empty() {
+            nodes = 0;
+        } else if spec.links.len() < spec.nodes / 4 {
+            ids.resize(spec.nodes, usize::MAX);
+            nodes = 0;
+            for link in links.to_mut() {
+                for endpoint in [&mut link.a, &mut link.b] {
+                    let id = &mut ids[*endpoint];
+                    if *id == usize::MAX {
+                        *id = nodes;
+                        nodes += 1;
+                    }
+                    *endpoint = *id;
+                }
+            }
+            let mut next = nodes;
+            for id in &mut ids {
+                if *id == usize::MAX {
+                    *id = next;
+                    next += 1;
+                }
+            }
+        }
+        let mut adj = vec![Vec::new(); nodes];
+        for (i, link) in links.iter().enumerate() {
+            if topo.link_usable(&spec.links[i]) {
+                adj[link.a].push((i, link.b));
+                adj[link.b].push((i, link.a));
+            }
+        }
+        Self { links, adj, ids }
+    }
+
+    pub(super) fn index(&self, node: usize) -> usize {
+        self.ids.get(node).copied().unwrap_or(node)
+    }
+}
+
 #[derive(Clone, Copy)]
 struct Vertex {
     root: usize,
@@ -69,7 +124,8 @@ impl Components {
     }
 
     pub(super) fn root(&self, node: usize) -> usize {
-        self.nodes[node].root
+        // Nodes beyond the pathfinding prefix form singleton components.
+        self.nodes.get(node).map_or(node, |v| v.root)
     }
 
     pub(super) fn tree(&self, node: usize) -> bool {

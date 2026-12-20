@@ -44,7 +44,7 @@ impl Probe {
     #[track_caller]
     fn check(&mut self, loads: &[LoadReq], calls: usize) -> Allocation {
         let expected = self.plant.grid().dispatch(loads);
-        let result = self.plant.dispatch(loads);
+        let result = self.plant.dispatch(loads).as_ref().clone();
         assert_eq!(result, expected);
         assert_eq!(self.calls.load(Relaxed), calls);
         result

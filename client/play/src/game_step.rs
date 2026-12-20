@@ -214,6 +214,8 @@ impl VoxelGame {
             pressed: input.use_pressed,
             drops: pack_drops,
             notices: &mut notices,
+            #[cfg(feature = "factory")]
+            industry_pool: self.industry_pool.as_ref(),
             times: &mut self.times,
             requests,
             results: Vec::new(),

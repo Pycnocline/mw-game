@@ -8,6 +8,10 @@ pub trait ItemStore: Send + Sync {
     fn give(&mut self, stack: Stack) -> u32;
     /// Removes up to `max` items from the first slot passing `filter`.
     fn take(&mut self, max: u32, filter: &dyn Fn(ItemId) -> bool) -> Option<Stack>;
+    /// Equivalent to `take(max, &|_| true)`. Stores may skip empty ranges.
+    fn take_any(&mut self, max: u32) -> Option<Stack> {
+        self.take(max, &|_| true)
+    }
     /// Peek at what `take` would return, without changing anything.
     /// Look at what `take` would return. Stores that cannot tell say `None`.
     fn peek(&self, _filter: &dyn Fn(ItemId) -> bool) -> Option<Stack> {

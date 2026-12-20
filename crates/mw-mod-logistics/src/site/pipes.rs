@@ -66,7 +66,7 @@ pub struct Pipes {
     dirty: bool,
     parked: Parked<mw_logistics::belt::LineState>,
     /// 源机器里值得取的物品编号。
-    all_items: Vec<u32>,
+    item_count: u32,
 }
 
 impl Pipes {
@@ -82,7 +82,7 @@ impl Pipes {
             cells: BTreeSet::new(),
             dirty: false,
             parked: Parked::new(),
-            all_items: (0..item_count as u32).collect(),
+            item_count: item_count as u32,
         }
     }
 
@@ -262,12 +262,8 @@ impl Pipes {
         source: bool,
     ) -> Option<(End, Shared<dyn ItemStore>)> {
         if let Some(id) = factory.machines.machine_at(pos) {
-            let outputs = if source {
-                self.all_items.clone()
-            } else {
-                Vec::new()
-            };
-            return Some((End::Machine(id), factory.machine_face(id, outputs)?));
+            let end = if source { self.item_count } else { 0 };
+            return Some((End::Machine(id), factory.machine_face_range(id, end)?));
         }
         let (identity, store) = chests.chest_endpoint(world, pos)?;
         Some((End::Chest(pos, identity), store))

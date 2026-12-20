@@ -1,7 +1,7 @@
 //! Power paths in stable link order. Search starts at the load and ends at
 //! a supply. Each link has one capacity shared by both directions.
 
-use crate::components::Components;
+use crate::components::{Components, Graph};
 use crate::{GridSpec, Power, Topology, Wait};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -15,8 +15,7 @@ pub(crate) enum Method {
 }
 
 pub(crate) struct Routes<'a> {
-    spec: &'a GridSpec,
-    adj: Vec<Vec<(usize, usize)>>,
+    graph: Graph<'a>,
     method: Method,
     components: Components,
     // Last saturated tree edge, valid for the current load until flow changes.
@@ -38,26 +37,20 @@ pub(crate) struct Routes<'a> {
 
 impl<'a> Routes<'a> {
     pub(crate) fn new(spec: &'a GridSpec, topo: &Topology, method: Method) -> Self {
-        let mut adj = vec![Vec::new(); spec.nodes];
-        for (i, link) in spec.links.iter().enumerate() {
-            if topo.link_usable(link) {
-                adj[link.a].push((i, link.b));
-                adj[link.b].push((i, link.a));
-            }
-        }
+        let graph = Graph::new(spec, topo);
+        let nodes = graph.adj.len();
         Self {
-            spec,
-            components: Components::new(&adj),
+            components: Components::new(&graph.adj),
             cut: None,
             shortfall: Vec::new(),
             shortfall_valid: Vec::new(),
-            adj,
+            graph,
             method,
             flow: vec![0; spec.links.len()],
             changed: vec![false; spec.links.len()],
             undo: Vec::new(),
-            seen: vec![false; spec.nodes],
-            parent: vec![(0, 0); spec.nodes],
+            seen: vec![false; nodes],
+            parent: vec![(0, 0); nodes],
             queue: Vec::new(),
         }
     }
@@ -86,7 +79,7 @@ impl<'a> Routes<'a> {
     }
 
     fn direction(&self, edge: usize, from: usize) -> i128 {
-        if self.spec.links[edge].a == from {
+        if self.graph.links[edge].a == from {
             1
         } else {
             -1
@@ -99,7 +92,7 @@ impl<'a> Routes<'a> {
         } else {
             self.flow[edge].abs()
         };
-        i128::from(self.spec.links[edge].capacity) - taken
+        i128::from(self.graph.links[edge].capacity) - taken
     }
 
     fn search(&mut self, from: usize, to: usize, respect_capacity: bool) -> bool {
@@ -115,7 +108,7 @@ impl<'a> Routes<'a> {
             if n == to {
                 return true;
             }
-            for &(edge, other) in &self.adj[n] {
+            for &(edge, other) in &self.graph.adj[n] {
                 if self.seen[other] || (respect_capacity && self.room(edge, n) == 0) {
                     continue;
                 }
@@ -146,12 +139,12 @@ impl<'a> Routes<'a> {
     }
 
     pub(crate) fn root(&self, node: usize) -> usize {
-        self.components.root(node)
+        self.components.root(self.graph.index(node))
     }
 
     pub(crate) fn consumed(&mut self, root: usize) {
-        if !self.shortfall_valid.is_empty() {
-            self.shortfall_valid[root] = false;
+        if let Some(valid) = self.shortfall_valid.get_mut(root) {
+            *valid = false;
         }
     }
 
@@ -161,13 +154,18 @@ impl<'a> Routes<'a> {
     // At equal minima the edge nearest the load wins. An exact delivery of
     // all remaining power leaves SourceShort, even if it fills the last edge.
     pub(crate) fn shortfall(&mut self, load: usize, supply: usize, have: Power) -> Option<Wait> {
+        if load == supply {
+            return Some(Wait::SourceShort);
+        }
+        let (load, supply) = (self.graph.index(load), self.graph.index(supply));
         if !self.components.tree(supply) {
             return None;
         }
-        let root = self.root(supply);
+        let root = self.components.root(supply);
         if self.shortfall_valid.is_empty() {
-            self.shortfall_valid.resize(self.adj.len(), false);
-            self.shortfall.resize(self.adj.len(), Wait::SourceShort);
+            self.shortfall_valid.resize(self.graph.adj.len(), false);
+            self.shortfall
+                .resize(self.graph.adj.len(), Wait::SourceShort);
         }
         if self.shortfall_valid[root] {
             return Some(self.shortfall[load]);
@@ -176,7 +174,7 @@ impl<'a> Routes<'a> {
         self.shortfall[supply] = Wait::SourceShort;
         let mut stack = vec![(supply, usize::MAX, i128::from(have))];
         while let Some((node, prev, limit)) = stack.pop() {
-            for &(edge, next) in &self.adj[node] {
+            for &(edge, next) in &self.graph.adj[node] {
                 if next == prev {
                     continue;
                 }
@@ -195,13 +193,18 @@ impl<'a> Routes<'a> {
     /// Take up to cap. Every augmentation preserves net draw and delivery at
     /// intermediate nodes, including terminals of earlier accepted batches.
     pub(crate) fn push(&mut self, from: usize, to: usize, cap: Power) -> (Power, Option<usize>) {
-        if self.root(from) != self.root(to) {
+        if from == to {
+            self.cut = None;
+            return (cap, None);
+        }
+        let (from, to) = (self.graph.index(from), self.graph.index(to));
+        if self.components.root(from) != self.components.root(to) {
             return (0, None);
         }
         let tree = self.components.tree(from);
         if tree {
             if let Some((previous, edge)) = self.cut {
-                let link = self.spec.links[edge];
+                let link = self.graph.links[edge];
                 if previous == from && self.components.crosses(from, to, edge, link.a, link.b) {
                     return (0, Some(edge));
                 }

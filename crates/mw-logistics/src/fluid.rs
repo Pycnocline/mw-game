@@ -97,8 +97,39 @@ impl FluidLine {
         self.now_ms.saturating_add(self.pending_ms)
     }
 
+    // The host need not lock either tank until the next tick boundary.
+    pub(crate) fn defer_partial(&mut self, dt: u64) -> bool {
+        if dt >= TICK_MS.saturating_sub(self.pending_ms) {
+            return false;
+        }
+        self.pending_ms += dt;
+        true
+    }
+
     pub fn advance(&mut self, dt: u64, src: &mut Tank, dst: &mut Tank) {
         self.pending_ms += dt;
+        if self.pending_ms >= 2 * TICK_MS
+            && self.fluid.is_none()
+            && src.contents().is_none()
+            && self.volume.iter().all(|&v| v == 0)
+        {
+            let ticks = self.pending_ms / TICK_MS;
+            self.now_ms += ticks * TICK_MS;
+            self.pending_ms %= TICK_MS;
+            self.blocked = None;
+            // Without flow each tick adds the rate and clamps to UNIT - 1.
+            let idle = |budget: &mut u32, rate: u32| {
+                let added = ticks.saturating_mul(u64::from(rate));
+                *budget = added
+                    .saturating_add(u64::from(*budget))
+                    .min(u64::from(UNIT - 1)) as u32;
+            };
+            for (budget, seg) in self.budget.iter_mut().zip(&self.segs) {
+                idle(budget, seg.rate_ml_per_s);
+            }
+            idle(&mut self.entry_budget, self.segs[0].rate_ml_per_s);
+            return;
+        }
         while self.pending_ms >= TICK_MS {
             self.pending_ms -= TICK_MS;
             self.now_ms += TICK_MS;
@@ -122,17 +153,17 @@ impl FluidLine {
     fn tick(&mut self, src: &mut Tank, dst: &mut Tank) {
         let n = self.segs.len();
         self.blocked = None;
-        let mut allow: Vec<u32> = (0..n)
-            .map(|i| Self::allowance(&mut self.budget[i], self.segs[i].rate_ml_per_s))
-            .collect();
-        let mut moved = vec![0u32; n];
-        // Last segment into the sink, then each segment into the next one.
+        // Downstream first. Each segment spends only its own allowance,
+        // so we can settle its budget immediately without two scratch arrays.
+        let last = n - 1;
+        let allowance = Self::allowance(&mut self.budget[last], self.segs[last].rate_ml_per_s);
+        let mut moved = 0;
         if let Some(f) = self.fluid {
-            let want = self.volume[n - 1].min(allow[n - 1]);
+            let want = self.volume[last].min(allowance);
             match dst.fill(f, want) {
                 Ok(k) => {
-                    self.volume[n - 1] -= k;
-                    moved[n - 1] = k;
+                    self.volume[last] -= k;
+                    moved = k;
                     if k < want {
                         self.blocked = Some(Blocked::ReceiverFull);
                     }
@@ -140,13 +171,15 @@ impl FluidLine {
                 Err(e) => self.blocked = Some(e),
             }
         }
-        for i in (0..n - 1).rev() {
+        self.budget[last] = (self.budget[last] - moved * UNIT).min(UNIT - 1);
+        for i in (0..last).rev() {
+            let allowance = Self::allowance(&mut self.budget[i], self.segs[i].rate_ml_per_s);
             let k = self.volume[i]
-                .min(allow[i])
+                .min(allowance)
                 .min(self.segs[i + 1].capacity_ml - self.volume[i + 1]);
             self.volume[i] -= k;
             self.volume[i + 1] += k;
-            moved[i] = k;
+            self.budget[i] = (self.budget[i] - k * UNIT).min(UNIT - 1);
         }
         // Entry takes from the source into segment 0.
         let room = self.segs[0].capacity_ml - self.volume[0];
@@ -168,10 +201,6 @@ impl FluidLine {
         }
         if self.in_transit() == 0 {
             self.fluid = None;
-        }
-        for i in 0..n {
-            allow[i] = moved[i];
-            self.budget[i] = (self.budget[i] - moved[i] * UNIT).min(UNIT - 1);
         }
         self.entry_budget =
             (self.entry_budget - pulled.min(self.entry_budget / UNIT) * UNIT).min(UNIT - 1);

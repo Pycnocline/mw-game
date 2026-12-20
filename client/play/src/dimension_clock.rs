@@ -72,6 +72,8 @@ impl VoxelGame {
                     drops: Vec::new(),
                     requests: Vec::new(),
                     results: Vec::new(),
+                    #[cfg(feature = "factory")]
+                    industry_pool: self.industry_pool.as_ref(),
                     times: &mut times,
                     notices: &mut notices,
                 };

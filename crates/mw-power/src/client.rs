@@ -15,6 +15,8 @@ pub trait PowerClient: Send + Sync {
     fn refuel(&mut self, _grid: &mut Grid, _now_ms: u64) {}
 
     /// Loads wanted from `now_ms` on. The driver chooses their ids.
+    /// Queries here and in `next_event_ms` must leave machine, inventory and
+    /// power state unchanged. Mutations belong in refuel, deliver or step.
     fn requests(&self, now_ms: u64) -> Vec<LoadReq>;
 
     /// Next time the client must see the clock, after `now_ms`, or `None` if idle.

@@ -11,10 +11,24 @@ use common::{cfg, run};
 
 /// 总共 `secs` 秒游戏时间，每帧 `dt` 秒；返回终态摘要。
 fn scenario(dt: f32, secs: f32) -> [u32; 9] {
-    let mut g = VoxelGame::new(7, cfg()).unwrap();
+    run_line(VoxelGame::new(7, cfg()).unwrap(), dt, secs, false)
+}
+
+fn run_line(mut g: VoxelGame, dt: f32, secs: f32, split: bool) -> [u32; 9] {
     run(&mut g, 300);
     let o = origin(&g);
     smelter(&mut g, o, true);
+    if split {
+        // 先登记物料口，再隔开一整页设备，让冷却器落在下一页。
+        IDLE(&mut g, 0.);
+        for x in -8..8 {
+            for z in -8..8 {
+                place(&mut g, o.offset([x, 3, z]), "crusher");
+            }
+        }
+        IDLE(&mut g, 0.);
+        assert!(g.production_snapshot().machines > 256);
+    }
     line(&mut g, o);
     // 6 块铁矿加 3 块铜矿：三批。
     stock(&mut g, o, &[("iron_ore", 6), ("copper_ore", 3)]);
@@ -49,7 +63,7 @@ fn scenario(dt: f32, secs: f32) -> [u32; 9] {
         count(&mut g, cooler, true, "copper_ingot"),
         furnace.loaded as u32 + furnace.queued as u32,
         ml,
-        g.industry().unwrap().pipes().in_transit() as u32,
+        g.industry().unwrap().pipes().in_transit(),
     ]
 }
 
@@ -64,6 +78,31 @@ fn ore_goes_in_by_pipe_hot_ingots_go_out_by_pipe_and_the_cooler_makes_ingots() {
     assert_eq!((r[2], r[4], r[5]), (3, 4, 2));
     // 冷却液 6 块 x 30 毫升 = 180 毫升，罐里剩 1000 - 180 - 冷却器内余量（冷却液只在开始一块时扣，罐已被抽走后留在冷却器入罐）。
     assert!(r[7] < 1000);
+}
+
+#[test]
+fn smelter_and_cooler_on_different_pages_keep_the_same_accounts() {
+    let run_pages = |sim| {
+        let budget = mw_runtime::ThreadBudget {
+            sim,
+            chunks: 2,
+            reserved: 1,
+        };
+        let g = VoxelGame::open_profile_with_budget(
+            &Default::default(),
+            None,
+            7,
+            cfg(),
+            Default::default(),
+            budget,
+        )
+        .unwrap();
+        assert_eq!(g.industry_threads(), sim);
+        run_line(g, 0.25, 90., true)
+    };
+    let serial = run_pages(1);
+    assert_eq!((serial[2], serial[4], serial[5]), (3, 4, 2));
+    assert_eq!(run_pages(4), serial);
 }
 
 #[test]

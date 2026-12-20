@@ -88,7 +88,7 @@ pub fn draw_times(t: mw_graphics::DrawTimes) {
 /// 一帧 `update` 总耗时里不在这些部分里的，如打开界面、手持物品的使用。
 pub fn step_times(parts: &[(&'static str, std::time::Duration)], total: std::time::Duration) {
     let Some(d) = get() else { return };
-    const NAMES: [(&str, &str); 13] = [
+    const NAMES: [(&str, &str); 19] = [
         ("input", "update.input"),
         ("hunger", "update.hunger"),
         ("player", "update.player"),
@@ -96,20 +96,33 @@ pub fn step_times(parts: &[(&'static str, std::time::Duration)], total: std::tim
         ("edit", "update.edit"),
         ("streamer", "update.streamer"),
         ("conduits", "update.conduits"),
-        ("events", "update.events"),
+        ("events", "update.events.pipes"),
+        ("events.thermal", "update.events.thermal"),
         ("fall", "update.fall"),
         ("industry", "update.industry"),
+        ("industry.orders", "update.industry.orders"),
+        ("industry.solve", "update.industry.solve"),
+        ("industry.event_limits", "update.industry.event_limits"),
+        ("industry.advance", "update.industry.advance"),
+        ("events.machines", "update.events.machines"),
         ("disks", "update.disks"),
         ("loose", "update.loose"),
         ("save", "update.save"),
     ];
     let mut sum = std::time::Duration::ZERO;
+    let mut events = std::time::Duration::ZERO;
     for (name, time) in parts {
-        sum += *time;
+        if matches!(*name, "events" | "events.thermal") {
+            events += *time;
+        }
+        if !name.starts_with("industry.") {
+            sum += *time;
+        }
         if let Some((_, span)) = NAMES.iter().find(|(n, _)| n == name) {
             d.hub.add_span(span, time.as_micros() as u64);
         }
     }
+    d.hub.add_span("update.events", events.as_micros() as u64);
     d.hub.add_span(
         "update.extras",
         total.saturating_sub(sum).as_micros() as u64,

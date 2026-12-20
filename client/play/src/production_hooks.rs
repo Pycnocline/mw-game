@@ -154,6 +154,7 @@ fn push_factory_hooks(hooks: &mut Vec<Hook<PlayState>>) {
         let Some(factory) = p.factory.as_mut() else {
             return false;
         };
+        f.times.lap("events.thermal");
         let back = factory.industry.run_pipes_with_chests(
             f.streamer.world(),
             &mut factory.conduits,
@@ -177,7 +178,13 @@ fn push_factory_hooks(hooks: &mut Vec<Hook<PlayState>>) {
             return false;
         };
         factory.thermal.relink(&factory.industry.shop.factory);
-        if let Err(e) = factory.industry.shop.advance(t.to - t.from) {
+        let phase = f.times.substeps();
+        if let Err(e) =
+            factory
+                .industry
+                .shop
+                .advance_scheduled(t.to - t.from, f.industry_pool, phase)
+        {
             eprintln!("工场推进失败：{e}");
         }
         factory.thermal.step_racks(t.to);

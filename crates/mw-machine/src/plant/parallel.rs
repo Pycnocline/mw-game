@@ -202,7 +202,7 @@ impl Plant {
             };
             if plan.is_none() && target_ms == self.now {
                 self.parallel
-                    .publish_lines(&mut self.flows.link_used, pool, page_size)?;
+                    .publish_lines(lines(&mut self.flows), pool, page_size)?;
                 return Ok(stats);
             }
             if window.left == 0 {
@@ -216,11 +216,11 @@ impl Plant {
             let shared = window.common.as_mut().map(|c| c.step(dt, boundary));
             let state = &mut self.parallel;
             if boundary || shared.is_none() || state.dense.is_none() {
-                state.publish_lines(&mut self.flows.link_used, pool, page_size)?;
+                state.publish_lines(lines(&mut self.flows), pool, page_size)?;
             }
             if let Some(d) = shared.filter(|_| !boundary) {
                 if state.dense.is_some() {
-                    state.step_dense(d, &mut self.flows.link_used, pool, page_size)?;
+                    state.step_dense(d, lines(&mut self.flows), pool, page_size)?;
                     stats.dense_steps += 1;
                 } else if plan.as_ref().is_some_and(|p| p.idle.is_none())
                     && state.cells.len() == self.next_id
@@ -272,7 +272,7 @@ impl Plant {
             }
             state.window = None;
             if let Some(p) = plan {
-                self.flows = p.flows;
+                self.flows = Arc::new(p.flows);
                 if let Network::Mesh(Some(ring)) = p.network {
                     state.wiring = Some(Wiring::closed(ring));
                 }
@@ -292,4 +292,9 @@ impl Plant {
             }
         }
     }
+}
+
+// 只有独立网窗口会就地更新线路；不能改写旧事件的共享回执。
+fn lines(flows: &mut Arc<mw_power::Allocation>) -> &mut Vec<u64> {
+    &mut Arc::make_mut(flows).link_used
 }

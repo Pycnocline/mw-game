@@ -56,6 +56,9 @@ pub fn render_stats_line(stats: mw_graphics::VoxelStats) -> String {
 /// 组装 F3 面板的线程预算与世界配置行。
 pub fn threads_line(game: &VoxelGame, auto: bool) -> String {
     let b = game.thread_budget();
+    let sim = b.sim;
+    #[cfg(feature = "factory")]
+    let sim = sim.max(game.industry_threads());
     let mode = mw_ui::i18n::tr(if auto {
         "settings.val.auto"
     } else {
@@ -68,7 +71,7 @@ pub fn threads_line(game: &VoxelGame, auto: bool) -> String {
     mw_ui::i18n::tr_args(
         "desk.flow.threads_line",
         &[
-            ("sim", &b.sim.to_string()),
+            ("sim", &sim.to_string()),
             ("chunks", &b.chunks.to_string()),
             ("reserved", &b.reserved.to_string()),
             ("mode", &mode),

@@ -34,14 +34,18 @@ pub struct ItemLink {
 impl ItemLink {
     fn advance(&mut self, now_ms: u64) {
         let dt = now_ms.saturating_sub(self.line.now_ms());
-        if self.pump.is_some() {
+        let pumped = self.pump.is_some();
+        assert!(
+            pumped || !Arc::ptr_eq(&self.src, &self.dst),
+            "ItemLink src and dst cannot alias"
+        );
+        if self.line.advance_in_flight(dt, pumped) {
+            return;
+        }
+        if pumped {
             let mut dst = write_lock(&self.dst);
             self.line.advance(dt, &mut Nothing, &mut *dst);
         } else {
-            assert!(
-                !Arc::ptr_eq(&self.src, &self.dst),
-                "ItemLink src and dst cannot alias"
-            );
             let mut dst = write_lock(&self.dst);
             let mut src = write_lock(&self.src);
             self.line.advance(dt, &mut *src, &mut *dst);
@@ -125,7 +129,7 @@ impl PowerClient for FluidLink {
             "FluidLink src and dst cannot alias"
         );
         let dt = now_ms.saturating_sub(self.line.elapsed_ms());
-        if dt == 0 {
+        if dt == 0 || self.line.defer_partial(dt) {
             return;
         }
         let mut src = write_lock(&self.src);

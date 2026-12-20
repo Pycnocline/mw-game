@@ -12,6 +12,35 @@ enum Supply {
     Store(usize),
 }
 
+// The first port at a node is normally its only one. Put secondary ports
+// and very sparse requests in the ordered map, preserving (node, seq) keys.
+struct Ports {
+    first: Vec<Option<(u32, Power)>>,
+    other: BTreeMap<(usize, u32), Power>,
+}
+
+impl Ports {
+    fn new(nodes: usize, loads: usize) -> Self {
+        let dense = nodes <= loads.saturating_mul(4);
+        Self {
+            first: vec![None; if dense { nodes } else { 0 }],
+            other: BTreeMap::new(),
+        }
+    }
+
+    fn left(&mut self, port: Port) -> &mut Power {
+        if let Some(first) = self.first.get_mut(port.node) {
+            let (seq, remaining) = first.get_or_insert_with(|| (port.seq, port.capacity()));
+            if *seq == port.seq {
+                return remaining;
+            }
+        }
+        self.other
+            .entry((port.node, port.seq))
+            .or_insert_with(|| port.capacity())
+    }
+}
+
 pub(crate) fn allocate(input: &AllocInput, method: Method) -> Allocation {
     let (spec, topo) = (input.spec, input.topo);
     let mut routes = Routes::new(spec, topo, method);
@@ -51,32 +80,31 @@ pub(crate) fn allocate(input: &AllocInput, method: Method) -> Allocation {
     let mut source_out = vec![0; sources.len()];
     let mut store_out = vec![0; stores.len()];
     let mut trial = Vec::new();
-    let mut order: Vec<(u8, usize, Supply)> = Vec::new();
+    // Stable priority sort preserves source-then-store index order at ties.
+    let mut order = Vec::with_capacity(sources.len() + stores.len());
     order.extend(
-        spec.sources
-            .iter()
-            .enumerate()
-            .map(|(i, s)| (s.priority, i, Supply::Source(i))),
+        (0..sources.len())
+            .filter(|&i| sources[i] != 0)
+            .map(Supply::Source),
     );
     order.extend(
-        spec.stores
-            .iter()
-            .enumerate()
-            .map(|(i, s)| (s.priority, i + spec.sources.len(), Supply::Store(i))),
+        (0..stores.len())
+            .filter(|&i| stores[i] != 0)
+            .map(Supply::Store),
     );
-    order.sort_by_key(|o| (o.0, o.1));
-
-    // Loads sharing a port, keyed by (node, seq), share its capacity.
-    let mut port_left: BTreeMap<(usize, u32), Power> = BTreeMap::new();
-    let mut active = Supplies::new(order.iter().enumerate().filter_map(
-        |(rank, &(_, _, supply))| {
-            let (node, have) = match supply {
-                Supply::Source(i) => (spec.sources[i].port.node, sources[i]),
-                Supply::Store(i) => (spec.stores[i].port.node, stores[i]),
-            };
-            (have != 0).then(|| (routes.root(node), rank))
-        },
-    ));
+    order.sort_by_key(|s| match *s {
+        Supply::Source(i) => spec.sources[i].priority,
+        Supply::Store(i) => spec.stores[i].priority,
+    });
+    let mut active = Supplies::new(spec.nodes, order.len());
+    for (rank, supply) in order.iter().enumerate() {
+        let node = match *supply {
+            Supply::Source(i) => spec.sources[i].port.node,
+            Supply::Store(i) => spec.stores[i].port.node,
+        };
+        active.append(routes.root(node), rank);
+    }
+    let mut ports = Ports::new(spec.nodes, input.loads.len());
     let mut loads = Vec::with_capacity(input.loads.len());
     for load in input.loads {
         let status = topo.load_status(load);
@@ -87,28 +115,27 @@ pub(crate) fn allocate(input: &AllocInput, method: Method) -> Allocation {
         };
         if status != TermStatus::Ok {
             result.wait = Wait::Status(status);
-        } else if load.demand
-            > *port_left
-                .entry((load.port.node, load.port.seq))
-                .or_insert(load.port.capacity())
-        {
+            loads.push(result);
+            continue;
+        }
+        let remaining = ports.left(load.port);
+        if load.demand > *remaining {
             result.wait = Wait::PortLimit;
         } else if load.demand > 0 {
             trial.clear();
             let mut need = load.demand;
             let root = routes.root(load.port.node);
-            let group = active.local(root);
             let mut failure = None;
-            for &rank in group.into_iter().flatten() {
+            for rank in active.local(root) {
                 if need == 0 {
                     break;
                 }
-                let supply = order[rank].2;
+                let supply = order[rank];
                 let (node, have) = match supply {
                     Supply::Source(i) => (spec.sources[i].port.node, sources[i]),
                     Supply::Store(i) => (spec.stores[i].port.node, stores[i]),
                 };
-                if have < need && group.is_some_and(|g| g.len() == 1) {
+                if have < need && active.single(root) {
                     if let Some(reason) = routes.shortfall(load.port.node, node, have) {
                         if reason != Wait::SourceShort {
                             failure = Some((rank, reason));
@@ -132,7 +159,7 @@ pub(crate) fn allocate(input: &AllocInput, method: Method) -> Allocation {
                     if exhausted {
                         active.exhaust(root, rank);
                     }
-                    match order[rank].2 {
+                    match order[rank] {
                         Supply::Source(i) => {
                             sources[i] -= moved;
                             source_out[i] += moved;
@@ -144,9 +171,7 @@ pub(crate) fn allocate(input: &AllocInput, method: Method) -> Allocation {
                     }
                 }
                 result.granted = load.demand;
-                *port_left
-                    .entry((load.port.node, load.port.seq))
-                    .or_default() -= load.demand;
+                *remaining -= load.demand;
             } else {
                 result.wait = active.wait(root, failure);
             }
@@ -162,9 +187,8 @@ pub(crate) fn allocate(input: &AllocInput, method: Method) -> Allocation {
             continue;
         }
         let mut want = input.store_room[i].min(store.port.capacity());
-        let group = active.local(routes.root(store.port.node));
-        for &rank in group.into_iter().flatten() {
-            let Supply::Source(s) = order[rank].2 else {
+        for rank in active.local(routes.root(store.port.node)) {
+            let Supply::Source(s) = order[rank] else {
                 continue;
             };
             let allowed =

@@ -99,8 +99,29 @@ pub(super) fn requested_view(settings: &mw_ui::Settings) -> (mw_play::ThreadBudg
             chunks: settings.chunk_threads.max(1) as usize,
         }
     };
-    let budget = mode.resolve(std::thread::available_parallelism().map_or(1, usize::from));
+    let budget = desktop_budget(
+        mode,
+        std::thread::available_parallelism().map_or(1, usize::from),
+    );
     (budget, view_config_for(settings, budget.chunks))
+}
+
+// 至少四个逻辑核时优先给工场两条执行线程，仍给区块与主线程各留一条。
+fn desktop_budget(mode: mw_play::ThreadMode, available: usize) -> mw_play::ThreadBudget {
+    let mut budget = mode.resolve(available);
+    if cfg!(feature = "factory")
+        && mode == mw_play::ThreadMode::Auto
+        && available >= 4
+        && budget.sim == 1
+    {
+        budget.sim = 2;
+        if budget.chunks > 1 {
+            budget.chunks -= 1;
+        } else {
+            budget.reserved -= 1;
+        }
+    }
+    budget
 }
 
 /// 按给定设置与区块线程数构造流式加载配置。
@@ -119,6 +140,17 @@ fn view_config_for(settings: &mw_ui::Settings, chunk_threads: usize) -> StreamCo
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "factory")]
+    #[test]
+    fn factory_budget_preserves_room_for_stream_and_main() {
+        for n in 1..=128 {
+            let budget = desktop_budget(mw_play::ThreadMode::Auto, n);
+            assert_eq!(budget.sim > 1, n >= 4);
+            assert!(budget.chunks >= 1 && budget.reserved >= 1);
+            assert!(budget.sim + budget.chunks + budget.reserved <= n.max(3));
+        }
+    }
 
     #[test]
     fn manual_view_and_request_use_the_same_budget() {
