@@ -7,6 +7,8 @@ from rust_rules import forbidden_paths
 DATA_ROOTS = {"mw-world", "mw-worldgen", "mw-items"}
 EXTENSIONS = {"mw-machine", "mw-logistics", "mw-power", "mw-vault", "mw-vault-site", "mw-content"}
 RUNTIME = "mw-runtime"
+# 编排层：可依赖底座、接线模块与规则库，自身不得被接线模块或规则库引用。
+ORCHESTRATION = {"mw-actions"}
 RUNTIME_SUPPORT = {"mw-save", "mw-migrate", "mw-telemetry"}
 HOST_SERVICES = {"mw-bench", "mw-session"}
 TIMING_TOOLS = {"mw-telemetry", "mw-bench"}
@@ -19,9 +21,14 @@ def adapter(name):
     return name.startswith("mw-mod-")
 
 
+def orchestrator(name):
+    return name in ORCHESTRATION
+
+
 def library(name, packages):
     directory = packages.get(name, ("",))[0]
-    return directory.startswith("crates/") and name != RUNTIME and not adapter(name)
+    return (directory.startswith("crates/") and name != RUNTIME
+            and not adapter(name) and not orchestrator(name))
 
 
 def graphics(name):
@@ -33,7 +40,13 @@ def layer_error(owner, parent, name, packages):
     if ((owner in DATA_ROOTS and name == "mw-sandbox")
             or ((owner in DATA_ROOTS or owner == "mw-sandbox") and name in EXTENSIONS)):
         return f"{owner} 不得经 {parent} 引入内容包 {name}"
-    if library(owner, packages) and (name == RUNTIME or adapter(name)):
+    if orchestrator(owner):
+        # 编排层是接线模块之上的一层：底座、接线模块、规则库都可达，宿主与客户端不可达。
+        if name.startswith("mw-") and name != RUNTIME and not adapter(name):
+            if not library(name, packages) or name in HOST_SERVICES:
+                return f"{owner} 不得经 {parent} 引用宿主或未登记模块 {name}"
+        return None
+    if library(owner, packages) and (name == RUNTIME or adapter(name) or orchestrator(name)):
         return f"{owner} 的依赖树不能包含底座或接线模块 {name}"
     if adapter(owner):
         if adapter(name):

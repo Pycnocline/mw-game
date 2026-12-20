@@ -1,0 +1,68 @@
+//! 操作表：每种操作的检查顺序、应用顺序与守恒白名单。
+
+use crate::OpKind;
+use mw_runtime::action::Reason;
+
+/// 玩家域名。
+pub const PLAYER: &str = "base:player";
+/// 地形域名。
+pub const TERRAIN: &str = "base:terrain";
+/// 容器域名。
+pub const CONTAINERS: &str = "base:containers";
+/// 掉落域名。
+pub const DROPS: &str = "base:drops";
+
+/// 一种操作的固定流程。顺序由本表决定，不由宿主决定。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct OpSpec {
+    /// 操作种类。
+    pub kind: OpKind,
+    /// 检查顺序，每个域至多出现一次。
+    pub check: &'static [&'static str],
+    /// 应用顺序，后一个域看得到前一个域已暂存的结果。
+    pub apply: &'static [&'static str],
+    /// 允许出现的非守恒原因。
+    pub allowed: &'static [Reason],
+}
+
+static BREAK: OpSpec = OpSpec {
+    kind: OpKind::Break,
+    check: &[PLAYER, TERRAIN, CONTAINERS],
+    apply: &[CONTAINERS, TERRAIN, PLAYER],
+    allowed: &[Reason::BlockDrop, Reason::ToolWear],
+};
+static USE_BLOCK: OpSpec = OpSpec {
+    kind: OpKind::UseBlock,
+    check: &[PLAYER, TERRAIN],
+    apply: &[PLAYER, TERRAIN],
+    allowed: &[Reason::Consume],
+};
+static PICKUP: OpSpec = OpSpec {
+    kind: OpKind::Pickup,
+    check: &[PLAYER, DROPS],
+    apply: &[DROPS, PLAYER],
+    allowed: &[],
+};
+static INV: OpSpec = OpSpec {
+    kind: OpKind::Inv,
+    check: &[PLAYER],
+    apply: &[PLAYER],
+    allowed: &[],
+};
+static CONTAINER: OpSpec = OpSpec {
+    kind: OpKind::Container,
+    check: &[CONTAINERS, PLAYER],
+    apply: &[CONTAINERS, PLAYER],
+    allowed: &[],
+};
+
+/// 查某种操作的固定流程。
+pub fn spec(kind: OpKind) -> &'static OpSpec {
+    match kind {
+        OpKind::Break => &BREAK,
+        OpKind::UseBlock => &USE_BLOCK,
+        OpKind::Pickup => &PICKUP,
+        OpKind::Inv => &INV,
+        OpKind::Container => &CONTAINER,
+    }
+}

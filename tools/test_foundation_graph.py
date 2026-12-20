@@ -45,6 +45,17 @@ class FoundationGraphTests(unittest.TestCase):
                                      package("mw-runtime", "mw-save", "mw-telemetry"),
                                      package("mw-machine", "mw-save"), package("mw-save", "mw-world")))
 
+    def test_orchestration_layer_reaches_adapters_but_nobody_reaches_it(self):
+        ok = (package("mw-actions", "mw-runtime", "mw-mod-power", "mw-player"),
+              package("mw-runtime", "mw-save"), package("mw-save"), package("mw-player"),
+              package("mw-mod-power", "mw-runtime", "mw-machine"), package("mw-machine"))
+        self.assertFalse(self.errors(*ok))
+        for target in ("mw-network", "mw-chat", "mw-session", "mw-bench"):
+            with self.subTest(target=target):
+                self.assertTrue(self.errors(package("mw-actions", "helper"), package("helper", target)))
+        self.assertTrue(self.errors(package("mw-mod-power", "mw-actions"), package("mw-actions")))
+        self.assertTrue(self.errors(package("mw-power", "mw-actions"), package("mw-actions")))
+
     def test_graphics_roots_and_family_boundaries(self):
         root = package("mw-runtime", "helper")
         for name in ("bevy", "glow", "glutin", "softbuffer", "glutin_wgl_sys", "egui-winit",

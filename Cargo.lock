@@ -344,6 +344,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-actions"
+version = "0.2.0"
+dependencies = [
+ "glam",
+ "mw-player",
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-bench"
 version = "0.2.0"
 dependencies = [

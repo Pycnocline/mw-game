@@ -1,0 +1,11 @@
+[package]
+name = "mw-actions"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+glam.workspace = true
+mw-player.workspace = true
+mw-runtime.workspace = true
