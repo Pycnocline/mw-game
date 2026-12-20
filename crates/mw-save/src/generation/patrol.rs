@@ -1,8 +1,8 @@
 //! 开档后低优先级后台区域文件校验巡检。
 //!
 //! 只校验开档时第 `N` 代不可变区域文件的长度与校验和，不持有 `DirStore` 锁，
-//! 也不阻塞后续代号提交。巡检通过前由 [`GenStore`](super::GenStore) 钉住开档时的 `N-1`；
-//! 若检出损坏则永久保持 `N-1` 钉住并报告诊断。
+//! 也不阻塞后续代号提交。巡检通过前由 [`GenStore`](super::GenStore) 钉住开档时的 `N` 与 `N-1`；
+//! 若检出损坏则永久保持两代钉住并报告诊断。
 
 use super::io::{DirIo, SaveIo};
 use super::manifest::FileRef;
@@ -68,6 +68,13 @@ fn verify_refs(dir: &Path, refs: &[FileRef], cancel: &AtomicBool) -> PatrolState
 impl PatrolHandle {
     /// 为给定的区域文件引用列表启动 `"mw-save-patrol"` 后台巡检线程。
     pub fn spawn(dir: PathBuf, refs: Vec<FileRef>) -> Self {
+        Self::spawn_gated(dir, refs, Arc::new(AtomicBool::new(true)))
+    }
+
+    /// 同 [`PatrolHandle::spawn`]，但线程要等 `gate` 变为 `true` 才开始校验（测试用，
+    /// 用来固定“巡检未完成时连续存档”的时序）。
+    #[doc(hidden)]
+    pub fn spawn_gated(dir: PathBuf, refs: Vec<FileRef>, gate: Arc<AtomicBool>) -> Self {
         let cancel = Arc::new(AtomicBool::new(false));
         let state = Arc::new(Mutex::new(PatrolState::Running));
         let cancel_bg = Arc::clone(&cancel);
@@ -77,6 +84,9 @@ impl PatrolHandle {
         let thread = thread::Builder::new()
             .name("mw-save-patrol".into())
             .spawn(move || {
+                while !gate.load(Ordering::Acquire) && !cancel_bg.load(Ordering::Relaxed) {
+                    thread::sleep(std::time::Duration::from_millis(1));
+                }
                 let result = verify_refs(&dir_bg, &refs_bg, &cancel_bg);
                 if !cancel_bg.load(Ordering::Relaxed) {
                     if let Ok(mut guard) = state_bg.lock() {

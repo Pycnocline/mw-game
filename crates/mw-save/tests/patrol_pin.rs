@@ -5,6 +5,8 @@ use mw_save::{ChunkStore, DirStore, StateStore, WorldMeta};
 use mw_world::{BlockDef, BlockId, Chunk, ChunkPos, Registry};
 use std::fs;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 fn registry() -> Registry {
@@ -112,5 +114,51 @@ fn open_writable_patrol_unpins_on_pass_and_keeps_pin_on_corrupt() {
     assert_eq!(bad.pinned_generation(), Some(2));
     assert!(d.join("save.2.manifest").exists());
     drop(bad);
+    let _ = fs::remove_dir_all(&d);
+}
+
+#[test]
+fn gen_store_pin_open_keeps_current_gen_files_across_two_commits() {
+    let mut store = GenStore::open(FaultIo::new()).unwrap();
+    for (i, r) in [b"r1", b"r2"].into_iter().enumerate() {
+        let mut tx = store.begin_commit();
+        tx.set_meta(b"m".to_vec());
+        tx.put_region([0, 0, 0], r.to_vec());
+        assert_eq!(tx.commit(i as u64 + 1).unwrap(), i as u64 + 1);
+    }
+    let cur_refs = store.region_refs();
+    assert_eq!(store.pin_open(), Some(1));
+    for r in [b"r3", b"r4"] {
+        let mut tx = store.begin_commit();
+        tx.put_region([0, 0, 0], r.to_vec());
+        tx.commit(9).unwrap();
+        store.cleanup_orphans().unwrap();
+    }
+    let files = store.into_io().list().unwrap();
+    assert!(cur_refs.iter().all(|f| files.contains(&f.name)));
+}
+
+#[test]
+fn patrol_passes_when_two_saves_rewrite_regions_mid_patrol() {
+    let d = dir("midsave");
+    let mut s = DirStore::create(&d, &registry(), WorldMeta::default()).unwrap();
+    s.put(ChunkPos::new(0, 0, 0), &Chunk::filled(BlockId(1)));
+    s.flush().unwrap();
+    s.put(ChunkPos::new(0, 0, 0), &Chunk::filled(BlockId(2)));
+    s.flush().unwrap();
+    drop(s);
+
+    let gate = Arc::new(AtomicBool::new(false));
+    let mut s = DirStore::open_writable_gated(&d, &registry(), Arc::clone(&gate)).unwrap();
+    // 巡检尚未开始校验：连续存两次档并改写同一批区域。
+    for b in [3, 1] {
+        s.put(ChunkPos::new(0, 0, 0), &Chunk::filled(BlockId(b)));
+        s.flush().unwrap();
+    }
+    gate.store(true, Ordering::Release);
+    wait_patrol(&mut s);
+    assert!(s.problems().is_empty(), "不应误报损坏：{:?}", s.problems());
+    assert_eq!(s.pinned_generation(), None, "巡检通过后应解除钉住");
+    drop(s);
     let _ = fs::remove_dir_all(&d);
 }

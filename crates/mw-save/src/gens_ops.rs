@@ -8,15 +8,27 @@ use crate::store::DirStore;
 use mw_world::BlockRegistry;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
+use std::sync::Arc;
 
 impl DirStore {
     /// 可写打开已有存档（调用方须持有存档锁）。
     ///
     /// 代文件布局下会先清理崩溃遗留的孤儿受管文件；若当前代含区域文件，会先钉住开档时的
-    /// `N-1` 代并启动后台巡检线程校验第 `N` 代区域文件校验和。
+    /// `N` 与 `N-1` 两代并启动后台巡检线程校验第 `N` 代区域文件校验和。
     pub fn open_writable(
         dir: impl Into<PathBuf>,
         registry: &dyn BlockRegistry,
+    ) -> Result<Self, SaveError> {
+        Self::open_writable_gated(dir, registry, Arc::new(AtomicBool::new(true)))
+    }
+
+    /// 同 [`DirStore::open_writable`]，巡检线程等 `gate` 为 `true` 才开始（测试用）。
+    #[doc(hidden)]
+    pub fn open_writable_gated(
+        dir: impl Into<PathBuf>,
+        registry: &dyn BlockRegistry,
+        gate: Arc<AtomicBool>,
     ) -> Result<Self, SaveError> {
         let dir = dir.into();
         let mut store = Self::open(&dir, registry)?;
@@ -26,16 +38,16 @@ impl DirStore {
             }
             let refs = g.store.region_refs();
             if !refs.is_empty() {
-                g.store.pin_prev();
-                g.patrol = Some(PatrolHandle::spawn(dir, refs));
+                g.store.pin_open();
+                g.patrol = Some(PatrolHandle::spawn_gated(dir, refs, gate));
             }
         }
         Ok(store)
     }
 
     /// 轮询开档后台区域校验巡检：
-    /// - 校验通过时立即解除对开档 `N-1` 的钉住并清理过期受管文件；
-    /// - 检出损坏时保持 `N-1` 钉住不回收，并将诊断记入 [`DirStore::problems`]（仅一次）。
+    /// - 校验通过时立即解除对开档 `N`、`N-1` 的钉住并清理过期受管文件；
+    /// - 检出损坏时保持两代钉住不回收，并将诊断记入 [`DirStore::problems`]（仅一次）。
     pub fn poll_patrol(&mut self) {
         let result = self
             .gens

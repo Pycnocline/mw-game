@@ -12,7 +12,7 @@ pub struct GenStore<Io: SaveIo> {
     pub(super) io: Io,
     pub(super) cur: Option<Manifest>,
     pub(super) prev: Option<Manifest>,
-    pub(super) pinned: Option<Manifest>,
+    pub(super) pinned: Vec<Manifest>,
     pub(super) next_gen: u64,
     pub(super) problems: Vec<String>,
 }
@@ -94,7 +94,7 @@ impl<Io: SaveIo> GenStore<Io> {
             io,
             cur: it.next(),
             prev: it.next(),
-            pinned: None,
+            pinned: Vec::new(),
             next_gen,
             problems,
         })
@@ -162,18 +162,26 @@ impl<Io: SaveIo> GenStore<Io> {
 
     /// 钉住当前 `prev` 代清单（开档后台区域校验完成前阻止 GC 回收开档时的 `N-1`）。
     pub fn pin_prev(&mut self) -> Option<u64> {
-        self.pinned = self.prev.clone();
+        self.pinned = self.prev.iter().cloned().collect();
+        self.pinned_generation()
+    }
+
+    /// 钉住开档时的 `N-1` 与当前 `N` 两代清单。后台巡检校验的是第 `N` 代，
+    /// 巡检期间连续提交会让 `N` 滑出保留窗口，必须一起钉住才不会被回收。
+    /// 返回被钉住的最旧一代代号。
+    pub fn pin_open(&mut self) -> Option<u64> {
+        self.pinned = self.prev.iter().chain(self.cur.iter()).cloned().collect();
         self.pinned_generation()
     }
 
     /// 解除钉住的旧代清单，恢复正常两代回收。
     pub fn unpin(&mut self) {
-        self.pinned = None;
+        self.pinned.clear();
     }
 
-    /// 当前被钉住的旧代代号；未钉住返回 `None`。
+    /// 当前被钉住的最旧一代代号；未钉住返回 `None`。
     pub fn pinned_generation(&self) -> Option<u64> {
-        self.pinned.as_ref().map(|m| m.gen)
+        self.pinned.iter().map(|m| m.gen).min()
     }
 
     /// 返回当前代全部区域文件引用（含主维度与额外维度）。
