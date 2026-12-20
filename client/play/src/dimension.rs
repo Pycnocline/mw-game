@@ -184,6 +184,12 @@ impl DimensionTable {
         ids
     }
 
+    /// 联机时权威端决定玩家所在的维度，本端只有一个实例可换：只改活动标识，让随活动维度
+    /// 切换的叠加层数据（小地图缓存、路标）跟着换。
+    pub(crate) fn relabel_active(&mut self, id: DimensionId) {
+        self.active = id;
+    }
+
     /// 表里是否有该维度。
     pub fn contains(&self, id: &DimensionId) -> bool {
         *id == self.active || self.parked.contains_key(id)

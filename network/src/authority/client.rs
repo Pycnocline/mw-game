@@ -60,8 +60,9 @@ impl LiveClient {
         *self.scope.lock().unwrap_or_else(|e| e.into_inner()) = scope;
     }
 
-    /// 回复到达时核对：发出请求时的作用域必须仍是当前作用域，否则丢弃迟到的回复。
-    pub(super) fn ensure_current(&self, sent: &DimScope) -> Result<()> {
+    /// 回复到达时核对：发出请求时的作用域必须仍是当前作用域，否则丢弃迟到的回复并报
+    /// [`RequestError::StaleDimension`]。
+    pub fn ensure_current(&self, sent: &DimScope) -> Result<()> {
         ensure!(&self.scope() == sent, RequestError::StaleDimension);
         Ok(())
     }

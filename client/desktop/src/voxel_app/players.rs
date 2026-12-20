@@ -35,6 +35,11 @@ impl Peers {
         }
     }
 
+    /// 换维度：旧维度里的玩家不再可见，等新维度的可见集合到达。
+    pub(super) fn dimension_changed(&mut self) {
+        self.visible.clear();
+    }
+
     pub(super) fn send(&mut self, game: &VoxelGame, session: Option<&NetSession>) {
         let Some(session) = session else {
             return;

@@ -2,7 +2,7 @@
 use super::{super::LiveClient, wire::LIMIT, REQUEST};
 use crate::{
     limits::REQUEST_DEADLINE,
-    sync::{part_encode_request, PartClient, PartRequest, MAX_REPLY_BYTES},
+    sync::{part_encode_scoped_request, PartClient, PartRequest, MAX_REPLY_BYTES},
     Mode,
 };
 use anyhow::{anyhow, ensure, Context, Result};
@@ -135,7 +135,7 @@ impl WildlifeClient {
 }
 
 impl LiveClient {
-    /// 先拉取最多 64 个授权区块的 MWA2 生物增量，随后单独请求 MWE1 环境。
+    /// 先拉取最多 64 个授权区块的 MWA2 生物增量（带当前维度作用域），随后单独请求全局的 MWE1 环境。
     /// 返回被拒绝的区块。空视野也会同步环境。
     pub async fn fetch_wildlife(
         &self,
@@ -144,8 +144,11 @@ impl LiveClient {
         positions: &[ChunkPos],
     ) -> Result<Vec<ChunkPos>> {
         let req = client.query(positions)?;
-        let actors = part_encode_request(&self.ticket, req.have_table, &req.items);
+        let scope = self.scope();
+        let actors = part_encode_scoped_request(&self.ticket, &scope, req.have_table, &req.items);
         let bytes = self.wildlife_reply(mode, &actors, MAX_REPLY_BYTES).await?;
+        // 迟到的旧维度生物不得进入新维度的镜像：在应用之前核对作用域。
+        self.ensure_current(&scope)?;
         let denied = client.apply(&req, &bytes)?;
         let mut env = REQUEST.to_vec();
         env.extend(self.ticket);

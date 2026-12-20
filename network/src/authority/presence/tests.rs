@@ -1,6 +1,7 @@
 //! 验证授权与视距取交集，过期租约不能复活，且移动预算不会被频繁轮询重置。
 use super::*;
 use crate::authority::TerrainModule;
+use crate::dimension::{DimScope, DimensionId};
 use mw_runtime::{ModuleSet, WorldConfig};
 use mw_world::{BlockId, Chunk, ChunkPos, LocalPos, NameTable};
 use std::sync::Arc;
@@ -33,9 +34,10 @@ fn authorization_range_and_lease_are_all_required() -> Result<()> {
     for (ticket, id) in [(a, 1), (b, 2)] {
         st.grants
             .grant(hash_ticket(&ticket), PlayerId(id), 1, origin)?;
-        let join = st.update_presence(&ticket, PlayerMove::default())?;
+        let join = st.update_presence(&ticket, &DimScope::main(), PlayerMove::default())?;
         st.update_presence(
             &ticket,
+            &DimScope::main(),
             PlayerMove {
                 lease: join.lease,
                 sequence: 1,
@@ -43,6 +45,14 @@ fn authorization_range_and_lease_are_all_required() -> Result<()> {
             },
         )?;
     }
+    assert_eq!(st.visible(PlayerId(1), &a).len(), 1);
+    // 同坐标但在另一个维度的玩家互不可见；回到同一维度后恢复。
+    let deep = DimensionId::parse("expedition:deep").unwrap();
+    st.dims.declare(deep.clone());
+    st.dims.switch(PlayerId(2), deep).unwrap();
+    assert!(st.visible(PlayerId(1), &a).is_empty());
+    assert!(st.visible(PlayerId(2), &b).is_empty());
+    st.dims.switch(PlayerId(2), DimensionId::main()).unwrap();
     assert_eq!(st.visible(PlayerId(1), &a).len(), 1);
     assert!(
         !clear(&st, &a, [0.5, 1., 0.5], [3.5, 1., 0.5]),

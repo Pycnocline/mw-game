@@ -2,6 +2,7 @@
 use super::{Query, PRESENCE_REQUEST};
 use crate::{
     authority::{state::SimRequest, AuthorityService, LiveClient, PlayerMove, Presence},
+    dimension::DimScope,
     limits::REQUEST_DEADLINE,
     Mode, Transport,
 };
@@ -19,9 +20,15 @@ impl AuthorityService {
     ) -> Result<Vec<u8>> {
         let mut ticket = [0u8; 32];
         reader.read_exact(&mut ticket).await?;
-        self.grants
+        let (player, _) = self
+            .grants
             .authorize_any(&ticket)
             .context("presence access denied")?;
+        let scope = DimScope::read(reader).await?;
+        // 维度不符或代次过期的位姿既不读也不写：不进入模拟线程队列。
+        self.dims
+            .admit(player, &scope)
+            .map_err(|rejection| anyhow::Error::from(rejection.status()))?;
         let mut bytes = Vec::new();
         reader.take(65).read_to_end(&mut bytes).await?;
         let input =
@@ -29,6 +36,7 @@ impl AuthorityService {
         let (reply, rx) = oneshot::channel();
         self.queue.request(SimRequest::Presence(Query {
             ticket,
+            scope,
             input,
             reply,
         }))?;
@@ -46,8 +54,10 @@ impl LiveClient {
         mode: Mode,
         input: PlayerMove,
     ) -> Result<(Transport, Presence)> {
+        let scope = self.scope();
         let mut req = PRESENCE_REQUEST.to_vec();
         req.extend(self.ticket);
+        scope.encode_into(&mut req);
         req.extend(
             input
                 .seal()
@@ -62,6 +72,8 @@ impl LiveClient {
         .await
         .context("presence timed out")??;
         ensure!(bytes.len() <= 32 * 1024, "presence frame too large");
+        // 回复属于发出时的维度；玩家已切走时丢弃，不让旧维度的可见集合进入新维度。
+        self.ensure_current(&scope)?;
         let snapshot =
             Presence::open(&bytes).map_err(|e| anyhow!("invalid presence frame: {e:?}"))?;
         ensure!(

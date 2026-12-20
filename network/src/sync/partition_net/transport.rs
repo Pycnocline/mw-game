@@ -1,5 +1,6 @@
 //! 分区同步的传输入口与回复字节上限。
-use super::{codec::encode_request, msg::*, PartClient, PartReport};
+use super::{codec::encode_scoped_request, msg::*, PartClient, PartReport};
+use crate::dimension::DimScope;
 use crate::{limits::REQUEST_DEADLINE, session::Session, trust::Trust, Mode, Transport};
 use anyhow::{ensure, Result};
 use mw_world::ChunkPos;
@@ -18,11 +19,24 @@ pub async fn sync_partition(
     sync_partition_with(&Session::new(addr, trust), mode, ticket, client, chunks).await
 }
 
-/// 在调用方持有的会话上同步，轮询时复用同一条连接。
+/// 在调用方持有的会话上同步主维度，轮询时复用同一条连接。
 pub async fn sync_partition_with(
     session: &Session,
     mode: Mode,
     ticket: [u8; 32],
+    client: &mut PartClient,
+    chunks: &[ChunkPos],
+) -> Result<(Transport, PartReport)> {
+    sync_partition_scoped(session, mode, ticket, &DimScope::main(), client, chunks).await
+}
+
+/// 带显式维度作用域的同步。权威端按玩家当前的维度与代次判定：代次过期报
+/// [`crate::RequestError::StaleDimension`]，且不读取任何生物。
+pub async fn sync_partition_scoped(
+    session: &Session,
+    mode: Mode,
+    ticket: [u8; 32],
+    scope: &DimScope,
     client: &mut PartClient,
     chunks: &[ChunkPos],
 ) -> Result<(Transport, PartReport)> {
@@ -31,7 +45,7 @@ pub async fn sync_partition_with(
         "at most {MAX_REQUEST_CHUNKS} chunks per request"
     );
     let req = client.request(chunks);
-    let query = encode_request(&ticket, req.have_table, &req.items);
+    let query = encode_scoped_request(&ticket, scope, req.have_table, &req.items);
     let (transport, mut reply) = session.request(mode, &query).await?;
     let raw = read_reply(&mut reply, REQUEST_DEADLINE).await?;
     let report = client.apply(&req, &raw)?;

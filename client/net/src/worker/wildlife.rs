@@ -36,6 +36,12 @@ impl Worker {
                     }
                 }
                 Err(e) => {
+                    if self
+                        .recover_dimension(mw_network::RequestError::of(&e))
+                        .await
+                    {
+                        return;
+                    }
                     self.enter_reconnect(e.to_string());
                     return;
                 }

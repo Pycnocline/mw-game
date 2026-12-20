@@ -71,7 +71,7 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
         SimRequest::Read(query) => query.reply(st),
         SimRequest::Presence(query) => query.respond(st),
         SimRequest::Wildlife { query, reply } => {
-            let _ = reply.send(st.wildlife.reply(&st.grants, query));
+            let _ = reply.send(wildlife_reply(st, query));
         }
         SimRequest::Tick(reply) => {
             st.expire_players();
@@ -169,6 +169,20 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
             let _ = reply.send(res);
         }
     }
+}
+
+/// 生物读取在模拟线程上再核对一次作用域：入队之后才发生的换维也使旧请求作废。
+fn wildlife_reply(st: &mut AuthorityState, query: super::wildlife::Query) -> Result<Vec<u8>> {
+    if let Some(scope) = query.scope() {
+        let (player, _) = st
+            .grants
+            .authorize_any(query.ticket())
+            .context("invalid ticket")?;
+        st.dims
+            .admit(player, scope)
+            .map_err(|rejection| anyhow::Error::from(rejection.status()))?;
+    }
+    st.wildlife.reply(&st.grants, query)
 }
 
 pub(super) fn roster_snapshot(st: &mut AuthorityState) -> RosterSnapshot {

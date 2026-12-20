@@ -14,7 +14,7 @@ impl Worker {
         let before = self.client.scope();
         // 入场请求回传权威端记录的作用域，并写入客户端。
         match self.client.fetch_spawn(self.cfg.mode).await {
-            Ok(spawn) if spawn.scope != before => self.dimension_changed(spawn.scope),
+            Ok(spawn) if spawn.scope != before => self.dimension_changed(spawn.scope, spawn.feet),
             // 作用域没变（迟到的包已被丢弃），无需清理。
             Ok(_) => {}
             Err(e) => self.enter_reconnect(e.to_string()),
@@ -22,13 +22,11 @@ impl Worker {
         true
     }
 
-    /// 旧维度的区块、视图、生物镜像和待取队列一律作废，随后发出 [`SessionEvent::DimensionChanged`]。
-    pub(super) fn dimension_changed(&mut self, scope: DimScope) {
-        self.reset_scenes();
+    /// 旧维度的区块、视图、生物镜像和待取队列一律作废，发出 [`SessionEvent::DimensionChanged`]，
+    /// 随后按新维度里的落点重新等待碰撞区块（同入场：`Spawn` 事件，位姿上报暂停到主线程就绪）。
+    pub(super) fn dimension_changed(&mut self, scope: DimScope, feet: [f32; 3]) {
         self.reset_actors();
-        self.cooldowns.clear();
-        self.pending_chunks.clear();
-        self.collision.clear();
         self.emit(SessionEvent::DimensionChanged { scope });
+        self.install_spawn(feet);
     }
 }

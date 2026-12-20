@@ -8,8 +8,16 @@ use mw_network::{identity::Identity, Server};
 use mw_save::{ChunkStore, DirStore, WorldMeta};
 use mw_world::{BlockDef, Chunk, LocalPos, Registry};
 
-#[tokio::test]
-async fn stale_epoch_clears_caches_and_the_old_write_is_reported_not_executed() {
+struct Rig {
+    w: Worker,
+    rx: mpsc::Receiver<SessionEvent>,
+    auth: Arc<AuthorityService>,
+    pos: ChunkPos,
+    _requests: tokio_mpsc::UnboundedReceiver<ChunkPos>,
+    _home: tempfile::TempDir,
+}
+
+async fn rig() -> Rig {
     let home = tempfile::tempdir().unwrap();
     let dir = home.path().join("save");
     let pos = ChunkPos::new(0, 0, 0);
@@ -43,15 +51,34 @@ async fn stale_epoch_clears_caches_and_the_old_write_is_reported_not_executed() 
     };
     tokio::spawn(server.run());
     let (events, rx) = mpsc::channel();
-    let (source, _requests) = RemoteChunkSource::pair();
+    let (source, requests) = RemoteChunkSource::pair();
     let mut w = Worker::new(cfg, Arc::new(blocks), source, events);
     w.try_connect().await;
     assert!(w.connected);
     w.fetch_chunk(pos).await;
     assert!(w.views.contains_key(&pos));
-    let old = w.client.scope();
     rx.try_iter().for_each(drop);
 
+    Rig {
+        w,
+        rx,
+        auth,
+        pos,
+        _requests: requests,
+        _home: home,
+    }
+}
+
+#[tokio::test]
+async fn stale_epoch_clears_caches_and_the_old_write_is_reported_not_executed() {
+    let Rig {
+        mut w,
+        rx,
+        auth,
+        pos,
+        ..
+    } = rig().await;
+    let old = w.client.scope();
     // 权威端把玩家换到新代次（先去别处再回主维度），本端还不知道。
     let gate = auth.dimensions();
     gate.switch(PlayerId(1), DimensionId::main()).unwrap();
@@ -102,4 +129,74 @@ async fn stale_epoch_clears_caches_and_the_old_write_is_reported_not_executed() 
         _ => None,
     });
     assert_eq!(failed, Some((CommandFailure::NotExecuted, key)));
+}
+
+#[tokio::test]
+async fn stale_pose_and_actor_requests_refetch_the_scope_instead_of_reconnecting() {
+    use crate::PlayerPose;
+    let Rig {
+        mut w,
+        rx,
+        auth,
+        pos,
+        ..
+    } = rig().await;
+    let old = w.client.scope();
+    // 位姿由主线程经 watch 通道提供；序号与入场序号一致才会上报。
+    let pose = PlayerPose {
+        feet: [2.5, 1., 3.5],
+        yaw: 0.,
+        pitch: 0.,
+    };
+    let (_tx, pose_rx) = tokio::sync::watch::channel((w.presence.spawn_serial, Some(pose)));
+    w.presence.pose = Some(pose_rx);
+    w.poll_presence().await;
+    assert!(rx
+        .try_iter()
+        .any(|e| matches!(e, SessionEvent::Presence { .. })));
+    assert_ne!(w.presence.lease(), 0);
+    let serial = w.presence.spawn_serial;
+
+    // 权威端换维：位姿请求被判代次过期，权威位置没有改变；工作线程取回作用域并通知主线程，
+    // 不进入重连，租约保留。
+    auth.dimensions()
+        .switch(PlayerId(1), DimensionId::main())
+        .unwrap();
+    w.presence.reset_throttle();
+    w.poll_presence().await;
+    let events: Vec<_> = rx.try_iter().collect();
+    assert!(events.iter().any(
+        |e| matches!(e, SessionEvent::DimensionChanged { scope } if scope.epoch == old.epoch + 1)
+    ));
+    assert!(events
+        .iter()
+        .any(|e| matches!(e, SessionEvent::Spawn { .. })));
+    assert!(!events.iter().any(|e| matches!(
+        e,
+        SessionEvent::Presence { .. } | SessionEvent::StateChanged(_)
+    )));
+    assert!(w.connected);
+    assert_eq!(w.presence.spawn_serial, serial.wrapping_add(1));
+    assert_eq!(w.client.scope().epoch, old.epoch + 1);
+
+    // 生物请求同理：再换一次维度，旧代次的 MWA2 被拒后按同一条路径恢复，镜像被清空。
+    w.fetch_chunk(pos).await;
+    w.sync_wildlife().await;
+    assert!(rx
+        .try_iter()
+        .any(|e| matches!(e, SessionEvent::Wildlife(_))));
+    auth.dimensions()
+        .switch(PlayerId(1), DimensionId::main())
+        .unwrap();
+    w.sync_wildlife().await;
+    let events: Vec<_> = rx.try_iter().collect();
+    assert!(events.iter().any(|e| matches!(
+        e,
+        SessionEvent::DimensionChanged { scope } if scope.epoch == old.epoch + 2
+    )));
+    assert!(!events
+        .iter()
+        .any(|e| matches!(e, SessionEvent::Wildlife(_) | SessionEvent::StateChanged(_))));
+    assert!(w.connected && w.views.is_empty());
+    assert!(w.wildlife.view().is_none());
 }

@@ -13,6 +13,17 @@ pub(super) struct Updates {
     sequence: u64,
 }
 
+#[cfg(test)]
+impl Updates {
+    pub(super) fn lease(&self) -> u64 {
+        self.lease
+    }
+
+    pub(super) fn reset_throttle(&mut self) {
+        self.last = None;
+    }
+}
+
 impl Worker {
     pub(super) async fn leave_presence(&mut self) {
         let lease = std::mem::take(&mut self.presence.lease);
@@ -80,6 +91,13 @@ impl Worker {
                 });
             }
             Err(e) => {
+                // 玩家已换维度：位姿没有生效，回复也已丢弃。取回新作用域后按新落点重新上报。
+                if self
+                    .recover_dimension(mw_network::RequestError::of(&e))
+                    .await
+                {
+                    return;
+                }
                 if mw_network::RequestError::of(&e) == Some(mw_network::RequestError::Rejected) {
                     self.presence.lease = 0;
                 }

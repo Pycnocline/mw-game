@@ -37,6 +37,12 @@ impl Edits {
         }
     }
 
+    /// 换维度：旧维度的预测与基线不属于新维度，不能重放到新区块上。
+    pub(super) fn clear_scene(&mut self) {
+        self.pending.clear();
+        self.baseline.clear();
+    }
+
     fn replay(&mut self, pos: BlockPos) -> Option<BlockId> {
         self.pending
             .iter()

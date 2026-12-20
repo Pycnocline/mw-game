@@ -60,6 +60,7 @@ fn query(req: &PartRequest) -> Query {
     Query {
         ticket: KEY,
         body: raw[36..].to_vec(),
+        scope: None,
     }
 }
 
@@ -69,6 +70,7 @@ fn environment(host: &mut Wildlife, grants: &AuthorityGrants) -> Vec<u8> {
         Query {
             ticket: KEY,
             body: Vec::new(),
+            scope: None,
         },
     )
     .unwrap()

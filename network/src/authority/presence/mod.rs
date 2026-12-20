@@ -16,6 +16,7 @@ const LEASE_MS: u64 = 3500;
 
 pub(super) struct Query {
     ticket: [u8; 32],
+    scope: crate::dimension::DimScope,
     input: PlayerMove,
     reply: oneshot::Sender<Result<Presence>>,
 }
@@ -24,7 +25,7 @@ impl Query {
     pub(super) fn respond(self, st: &mut AuthorityState) {
         let _ = self
             .reply
-            .send(st.update_presence(&self.ticket, self.input));
+            .send(st.update_presence(&self.ticket, &self.scope, self.input));
     }
 }
 
@@ -82,11 +83,17 @@ impl AuthorityState {
         let Some(me) = self.player_position(id) else {
             return Vec::new();
         };
+        // 不同维度的玩家互不可见，同坐标也不会串。
+        let here = self.dims.current(id).dim;
         self.presence
             .0
             .iter()
             .filter_map(|(&other, p)| {
-                if other == id || !p.published || !self.live(other, p) {
+                if other == id
+                    || !p.published
+                    || !self.live(other, p)
+                    || self.dims.current(other).dim != here
+                {
                     return None;
                 }
                 let target = chunk(p.pose.feet);
@@ -104,12 +111,21 @@ impl AuthorityState {
             .collect()
     }
 
-    fn update_presence(&mut self, ticket: &[u8; 32], input: PlayerMove) -> Result<Presence> {
+    fn update_presence(
+        &mut self,
+        ticket: &[u8; 32],
+        scope: &crate::dimension::DimScope,
+        input: PlayerMove,
+    ) -> Result<Presence> {
         self.expire_players();
         let (id, generation) = self
             .grants
             .authorize_any(ticket)
             .context("presence access denied")?;
+        // 入队之后才发生的换维也使这条位姿作废：在写任何状态之前再判一次。
+        self.dims
+            .admit(id, scope)
+            .map_err(|rejection| anyhow::Error::from(rejection.status()))?;
         let digest = hash_ticket(ticket);
         let now = self.started.elapsed().as_millis() as u64;
         let ms = self.world.now_ms();

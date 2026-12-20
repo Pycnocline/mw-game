@@ -108,3 +108,35 @@ fn rejection_replays_later_prediction_and_unknown_waits_for_baseline() {
     game.reject_remote_edit(key);
     assert_eq!(game.block(at), Some(AIR));
 }
+
+#[test]
+fn dimension_change_drops_streamed_chunks_predictions_and_follows_the_new_dimension() {
+    let mut game = remote();
+    let at = BlockPos::new(4, 3, 3);
+    let stone = game.registry.lookup("base:stone").unwrap();
+    game.apply_remote_spawn([2.5, 2., 3.5]);
+    game.apply_remote_chunk(at.chunk(), Chunk::default());
+    assert!(game.loaded_chunks().contains(&at.chunk()));
+    assert!(game.predict_remote_edit(at, stone));
+    assert_eq!(game.active_dimension_slug(), crate::main_dimension_slug());
+
+    let deep = mw_worldgen::dimension::DimensionId::parse("expedition:deep").unwrap();
+    game.enter_remote_dimension(&deep);
+    assert_eq!(game.active_dimension(), &deep);
+    assert_eq!(game.active_dimension_slug(), "expedition-deep");
+    // 区块在下一帧的流式更新里连同网格撤销，旧维度的预测不再留在待发队列里。
+    let _ = game.frame(&FrameInput::default(), 0.05);
+    assert!(!game.loaded_chunks().contains(&at.chunk()));
+    let mut sent = 0;
+    game.send_remote_edits(|_, _| {
+        sent += 1;
+        NonZeroU64::new(sent)
+    });
+    assert_eq!(sent, 0, "旧维度的预测不得发往新维度");
+
+    // 新落点到达前不开放移动；之后新维度的区块照常安装。
+    game.apply_remote_spawn([2.5, 2., 3.5]);
+    assert!(!game.remote_ready());
+    game.apply_remote_chunk(at.chunk(), Chunk::default());
+    assert!(game.loaded_chunks().contains(&at.chunk()));
+}

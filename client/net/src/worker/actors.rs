@@ -5,7 +5,8 @@ use super::{Worker, SYNC_INTERVAL};
 use crate::actors::ActorFeed;
 use crate::{ActorNameTable, ActorSnapshot, ActorStatus, RemoteConfig};
 use mw_network::authority::LiveClient;
-use mw_network::sync::{sync_partition_with, PartClient, PartReport};
+use mw_network::dimension::DimScope;
+use mw_network::sync::{sync_partition_scoped, PartClient, PartReport};
 use mw_network::RequestError;
 use mw_world::ChunkPos;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -15,9 +16,12 @@ use tokio::task::JoinHandle;
 enum Failure {
     Retry(String),
     Reset(String),
+    /// 权威端判定请求的 `dim_epoch` 已过期（状态 7），请求没有生效。
+    Stale(String),
 }
 
-type Reply = (PartClient, Result<PartReport, Failure>);
+/// 回复连同发出时的维度作用域：回复到达时作用域已变，说明它属于旧维度，整个丢弃。
+type Reply = (PartClient, DimScope, Result<PartReport, Failure>);
 
 pub(super) struct Actors {
     max_chunks: usize,
@@ -181,47 +185,58 @@ impl Actors {
     }
 
     /// 在地形请求之前调用：收取已完成的生物回复并发起下一批，不等待网络。
-    pub(super) async fn tick(&mut self, live: &LiveClient, cfg: &RemoteConfig) {
+    /// 返回 `true` 表示权威端报告了代次过期，调用方须取回新作用域（`recover_dimension`）。
+    pub(super) async fn tick(&mut self, live: &LiveClient, cfg: &RemoteConfig) -> bool {
         if self
             .request
             .as_ref()
             .is_some_and(|task| !task.is_finished())
         {
-            return;
+            return false;
         }
+        let mut stale = false;
         if let Some(task) = self.request.take() {
             match task.await {
-                Ok((client, Ok(report))) => self.install(client, report),
-                Ok((client, Err(Failure::Retry(e)))) => {
+                // 迟到的旧维度回复：镜像已被它改动，整体重建，绝不安装。
+                Ok((_, sent, _)) if live.ensure_current(&sent).is_err() => self.reset(None),
+                Ok((client, _, Ok(report))) => self.install(client, report),
+                Ok((_, _, Err(Failure::Stale(e)))) => {
+                    stale = true;
+                    self.reset(Some(e));
+                }
+                Ok((client, _, Err(Failure::Retry(e)))) => {
                     // 过载或超时不会撤销权限，保留已安装版本和在途分页，退避后再试。
                     self.round.clear();
                     self.next = Instant::now() + Duration::from_secs(2);
                     self.publish(client, Some(e));
                 }
-                Ok((_, Err(Failure::Reset(e)))) => self.reset(Some(e)),
+                Ok((_, _, Err(Failure::Reset(e)))) => self.reset(Some(e)),
                 Err(e) => self.reset(Some(e.to_string())),
             }
         }
+        if stale {
+            return true;
+        }
         let batch = self.batch();
         if batch.is_empty() {
-            return;
+            return false;
         }
         let mut client = self.client.take().expect("idle actor client");
         let session = live.session();
         let (mode, ticket) = (cfg.mode, cfg.ticket);
+        let scope = live.scope();
         self.request = Some(tokio::spawn(async move {
-            let result = sync_partition_with(&session, mode, ticket, &mut client, &batch)
+            let result = sync_partition_scoped(&session, mode, ticket, &scope, &mut client, &batch)
                 .await
                 .map(|(_, report)| report)
-                .map_err(|e| {
-                    if RequestError::of(&e).is_some_and(RequestError::is_retryable) {
-                        Failure::Retry(e.to_string())
-                    } else {
-                        Failure::Reset(e.to_string())
-                    }
+                .map_err(|e| match RequestError::of(&e) {
+                    Some(RequestError::StaleDimension) => Failure::Stale(e.to_string()),
+                    Some(code) if code.is_retryable() => Failure::Retry(e.to_string()),
+                    _ => Failure::Reset(e.to_string()),
                 });
-            (client, result)
+            (client, scope, result)
         }));
+        false
     }
 }
 

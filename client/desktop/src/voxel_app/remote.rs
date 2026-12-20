@@ -148,6 +148,12 @@ impl Play {
                 } => self.install_scene(pos, revision, chunk, drops),
                 SessionEvent::Wildlife(view) => self.install_wildlife(view),
                 SessionEvent::ChunkRevoked { pos } => self.game.revoke_remote_scene(pos),
+                SessionEvent::DimensionChanged { scope } => {
+                    // 流式加载、网格、远端生物与预测随旧维度作废；其他玩家的可见集合属于旧维度。
+                    // 活动维度标识更新后，叠加层下一帧换到新维度的小地图与路标。
+                    self.game.enter_remote_dimension(&scope.dim);
+                    self.peers.dimension_changed();
+                }
                 SessionEvent::Presence {
                     correction,
                     players,

@@ -98,7 +98,8 @@ async fn busy_keeps_installed_state_but_rejection_clears_it() {
         (Failure::Reset("rejected".into()), false),
     ] {
         let client = actors.client.take().unwrap();
-        actors.request = Some(tokio::spawn(async move { (client, Err(failure)) }));
+        let scope = live.scope();
+        actors.request = Some(tokio::spawn(async move { (client, scope, Err(failure)) }));
         while actors.request.is_some() {
             tokio::task::yield_now().await;
             actors.tick(&live, &cfg).await;
@@ -108,4 +109,65 @@ async fn busy_keeps_installed_state_but_rejection_clears_it() {
         assert!(latest.error.is_some());
         assert!(actors.batch().is_empty());
     }
+}
+
+fn idle_live() -> (RemoteConfig, LiveClient) {
+    use crate::{Mode, Trust};
+    let cfg = RemoteConfig {
+        addr: "127.0.0.1:1".parse().unwrap(),
+        mode: Mode::Tcp,
+        ticket: [0; 32],
+        trust: Trust::Inspect,
+        expected_packs: crate::PackRequirements::empty(crate::ENGINE_VERSION),
+        appearance_pack: None,
+    };
+    let live = LiveClient::new(cfg.addr, cfg.trust.clone(), cfg.ticket);
+    (cfg, live)
+}
+
+#[tokio::test]
+async fn late_reply_from_an_older_dimension_is_never_installed() {
+    use mw_network::dimension::{DimScope, DimensionId};
+
+    let (cfg, live) = idle_live();
+    let pos = ChunkPos::new(1, 2, 3);
+    let mut actors = Actors::new(64, ActorNameTable::default(), vec![pos], Default::default());
+    let old = live.scope();
+    let client = actors.client.take().unwrap();
+    // 请求发出之后玩家换了维度：回复带的是旧作用域。
+    live.set_scope(DimScope::new(DimensionId::main(), old.epoch + 1));
+    let report = PartReport {
+        current: vec![pos],
+        ..Default::default()
+    };
+    actors.request = Some(tokio::spawn(async move { (client, old, Ok(report)) }));
+    while !actors.request.as_ref().unwrap().is_finished() {
+        tokio::task::yield_now().await;
+    }
+    assert!(!actors.tick(&live, &cfg).await, "迟到不是代次过期的回复");
+    let latest = actors.feed.latest().unwrap();
+    assert!(
+        latest.chunks.is_empty() && latest.actors.is_empty(),
+        "旧维度的状态没有安装"
+    );
+    assert!(latest.error.is_none());
+}
+
+#[tokio::test]
+async fn stale_epoch_rejection_asks_the_worker_to_refetch_the_scope() {
+    let (cfg, live) = idle_live();
+    let pos = ChunkPos::new(1, 2, 3);
+    let mut actors = Actors::new(64, ActorNameTable::default(), vec![pos], Default::default());
+    let client = actors.client.take().unwrap();
+    let scope = live.scope();
+    actors.request = Some(tokio::spawn(async move {
+        (client, scope, Err(Failure::Stale("stale".into())))
+    }));
+    let mut asked = false;
+    while actors.request.is_some() {
+        tokio::task::yield_now().await;
+        asked |= actors.tick(&live, &cfg).await;
+    }
+    assert!(asked);
+    assert!(actors.batch().is_empty(), "重取作用域之前不再发请求");
 }

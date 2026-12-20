@@ -33,12 +33,12 @@ mod transport;
 mod validate;
 
 pub use client::PartClient;
-pub use codec::encode_request;
+pub use codec::{encode_request, encode_scoped_request};
 pub use decode::decode_reply;
 pub(crate) use msg::REQUEST;
 pub use msg::{ChunkReply, Item, PartReport, PartRequest, Payload, Reply, Status, TableUpdate};
 pub use service::{PartitionConfig, PartitionService};
-pub use transport::{sync_partition, sync_partition_with};
+pub use transport::{sync_partition, sync_partition_scoped, sync_partition_with};
 
 use super::partition::Access;
 use anyhow::{ensure, Result};
@@ -50,6 +50,9 @@ impl PartitionService {
     pub(crate) async fn respond(&self, reader: &mut (impl AsyncRead + Unpin)) -> Result<Vec<u8>> {
         let mut ticket = [0u8; 32];
         reader.read_exact(&mut ticket).await?;
+        // 独立分区服务没有玩家的维度记录，只托管主维度的生物。
+        let scope = crate::dimension::DimScope::read(reader).await?;
+        ensure!(scope.dim.is_main(), crate::RequestError::Rejected);
         let body = Self::read_body(reader, self.cfg.max_chunks).await?;
         self.handle(&ticket, &body)
     }

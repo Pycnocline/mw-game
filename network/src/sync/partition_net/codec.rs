@@ -40,6 +40,21 @@ pub fn encode_request(ticket: &[u8; 32], have_table: u32, items: &[Item]) -> Vec
     out
 }
 
+/// 线缆上的请求：标记、票据、维度作用域，然后是 [`encode_request`] 的请求体。
+/// 作用域不并入请求体，所以直接对着请求体工作的服务入口与测试不受影响。
+pub fn encode_scoped_request(
+    ticket: &[u8; 32],
+    scope: &crate::dimension::DimScope,
+    have_table: u32,
+    items: &[Item],
+) -> Vec<u8> {
+    let mut out = encode_request(ticket, have_table, items);
+    let tail = out.split_off(REQUEST.len() + 32);
+    scope.encode_into(&mut out);
+    out.extend(tail);
+    out
+}
+
 fn chunk(out: &mut Vec<u8>, c: ChunkPos) {
     for v in [c.x, c.y, c.z] {
         out.extend(v.to_le_bytes());

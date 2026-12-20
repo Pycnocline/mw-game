@@ -230,7 +230,10 @@ impl Worker {
 
     pub(super) async fn sync_chunks(&mut self) {
         if let Some(actors) = &mut self.actors {
-            actors.tick(&self.client, &self.cfg).await;
+            if actors.tick(&self.client, &self.cfg).await {
+                self.recover_dimension(Some(RequestError::StaleDimension))
+                    .await;
+            }
         }
         for pos in std::mem::take(&mut self.collision) {
             if !self.views.contains_key(&pos) && self.connected {
