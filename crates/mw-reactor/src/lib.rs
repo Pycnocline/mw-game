@@ -6,6 +6,7 @@ mod codec;
 pub mod enriched;
 pub mod fission;
 pub mod fusion;
+pub mod power_fusion;
 
 pub use codec::DecodeError;
 pub type Units = u64;

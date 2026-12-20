@@ -1,0 +1,157 @@
+{
+ "group": "power-fusion",
+ "entries": [
+  {
+   "id": "base:fusion_ring_controller_t5",
+   "kind": "block",
+   "fields": {
+    "role": "controller",
+    "start_units": 2000000,
+    "buffer_units": 2200000,
+    "upkeep_per_s": 2000
+   },
+   "tier": 5
+  },
+  {
+   "id": "base:fusion_ring_controller_t6",
+   "kind": "block",
+   "fields": {
+    "role": "controller",
+    "start_units": 20000000,
+    "buffer_units": 22000000,
+    "upkeep_per_s": 6000
+   },
+   "tier": 6
+  },
+  {
+   "id": "base:fusion_ring_controller_t7",
+   "kind": "block",
+   "fields": {
+    "role": "controller",
+    "start_units": 200000000,
+    "buffer_units": 220000000,
+    "upkeep_per_s": 18000
+   },
+   "tier": 7
+  },
+  {
+   "id": "base:fusion_ring_segment_t5",
+   "kind": "block",
+   "fields": {
+    "role": "segment"
+   },
+   "tier": 5
+  },
+  {
+   "id": "base:fusion_ring_segment_t6",
+   "kind": "block",
+   "fields": {
+    "role": "segment"
+   },
+   "tier": 6
+  },
+  {
+   "id": "base:fusion_ring_segment_t7",
+   "kind": "block",
+   "fields": {
+    "role": "segment"
+   },
+   "tier": 7
+  },
+  {
+   "id": "base:fusion_fuel_port_t5",
+   "kind": "block",
+   "fields": {
+    "role": "port",
+    "port": "fluid_in",
+    "tier_min": 5,
+    "tier_max": 7,
+    "accepts": [
+     "base:fusion_feed_a",
+     "base:fusion_feed_b"
+    ]
+   },
+   "tier": 5
+  },
+  {
+   "id": "base:fusion_plasma_port_t5",
+   "kind": "block",
+   "fields": {
+    "role": "port",
+    "port": "fluid_out",
+    "tier_min": 5,
+    "tier_max": 7,
+    "emits": [
+     "base:hot_plasma"
+    ]
+   },
+   "tier": 5
+  },
+  {
+   "id": "base:plasma_turbine_controller_t5",
+   "kind": "block",
+   "fields": {
+    "role": "turbine",
+    "port_width": 2,
+    "output_cap": 4860,
+    "units_per_ml": 800,
+    "efficiency_pct": 90,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:hot_plasma",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:cooled_plasma",
+        1
+       ]
+      ],
+      "energy_units": 720,
+      "machine": "base:plasma_turbine_controller_t5",
+      "per": "ml_plasma"
+     }
+    ]
+   },
+   "tier": 5
+  },
+  {
+   "id": "base:fusion_feed_a",
+   "kind": "fluid",
+   "fields": {
+    "role": "feed",
+    "source": "chemistry"
+   },
+   "tier": 5
+  },
+  {
+   "id": "base:fusion_feed_b",
+   "kind": "fluid",
+   "fields": {
+    "role": "feed",
+    "source": "chemistry"
+   },
+   "tier": 5
+  },
+  {
+   "id": "base:hot_plasma",
+   "kind": "fluid",
+   "fields": {
+    "role": "plasma",
+    "turbine_units_per_ml": 800
+   },
+   "tier": 5
+  },
+  {
+   "id": "base:cooled_plasma",
+   "kind": "fluid",
+   "fields": {
+    "role": "exhaust",
+    "reheatable": true
+   }
+  }
+ ]
+}
