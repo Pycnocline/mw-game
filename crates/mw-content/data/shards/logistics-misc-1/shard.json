@@ -1,0 +1,526 @@
+{
+ "group": "logistics-misc-1",
+ "entries": [
+  {
+   "id": "base:link_tab_item",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "max_per_cell": 6,
+    "period_ms": 500,
+    "items_per_period": 4,
+    "part": "base:part_link_tab"
+   }
+  },
+  {
+   "id": "base:link_tab_fluid",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "period_ms": 500,
+    "ml_per_period": 500,
+    "part": "base:part_link_tab"
+   }
+  },
+  {
+   "id": "base:filter_card",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "modes": [
+     "whitelist",
+     "blacklist"
+    ],
+    "max_entries": 9,
+    "insert_into": [
+     "link_tab",
+     "cover",
+     "conduit_item_face",
+     "conduit_fluid_face"
+    ]
+   }
+  },
+  {
+   "id": "base:part_link_tab",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "used_by": [
+     "base:link_tab_item",
+     "base:link_tab_fluid"
+    ]
+   }
+  },
+  {
+   "id": "base:freq_chest",
+   "kind": "block",
+   "fields": {
+    "class": "storage",
+    "slots": 18,
+    "code_digits": 3,
+    "shared_inventory_by_code": true,
+    "part": "base:part_freq_crystal"
+   }
+  },
+  {
+   "id": "base:freq_tank",
+   "kind": "block",
+   "fields": {
+    "class": "storage",
+    "capacity_ml": 16000,
+    "code_digits": 3,
+    "shared_inventory_by_code": true,
+    "part": "base:part_freq_crystal"
+   }
+  },
+  {
+   "id": "base:zone_relay",
+   "kind": "block",
+   "fields": {
+    "class": "machine",
+    "zones_required": 2,
+    "per_zone": 1,
+    "serves": [
+     "base:freq_chest",
+     "base:freq_tank",
+     "base:remote_port"
+    ],
+    "part": "base:part_relay_antenna"
+   }
+  },
+  {
+   "id": "base:part_freq_crystal",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "used_by": [
+     "base:freq_chest",
+     "base:freq_tank"
+    ]
+   }
+  },
+  {
+   "id": "base:part_relay_antenna",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "used_by": [
+     "base:zone_relay"
+    ]
+   }
+  },
+  {
+   "id": "base:dispatch_console",
+   "kind": "block",
+   "fields": {
+    "class": "machine",
+    "items_per_s": 128,
+    "fluid_ml_per_s": 16000,
+    "taps_max": 16,
+    "part": "base:part_program_chip"
+   }
+  },
+  {
+   "id": "base:dispatch_line",
+   "kind": "block",
+   "fields": {
+    "class": "line",
+    "carries": "commands_only",
+    "max_cells": 64
+   }
+  },
+  {
+   "id": "base:dispatch_tap",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "attach": [
+     "container",
+     "machine"
+    ],
+    "named": true,
+    "grouped": true
+   }
+  },
+  {
+   "id": "base:part_program_chip",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "used_by": [
+     "base:dispatch_console"
+    ]
+   }
+  },
+  {
+   "id": "base:mass_vault_t0",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "class": "storage",
+    "single_item": true,
+    "capacity_items": 32000,
+    "part": "base:part_big_cell_core"
+   }
+  },
+  {
+   "id": "base:mass_vault_t1",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "class": "storage",
+    "single_item": true,
+    "capacity_items": 128000,
+    "part": "base:part_big_cell_core"
+   }
+  },
+  {
+   "id": "base:mass_vault_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "class": "storage",
+    "single_item": true,
+    "capacity_items": 512000,
+    "part": "base:part_big_cell_core"
+   }
+  },
+  {
+   "id": "base:mass_vault_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "class": "storage",
+    "single_item": true,
+    "capacity_items": 2048000,
+    "part": "base:part_big_cell_core"
+   }
+  },
+  {
+   "id": "base:mass_vault_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "class": "storage",
+    "single_item": true,
+    "capacity_items": 8192000,
+    "part": "base:part_big_cell_core"
+   }
+  },
+  {
+   "id": "base:mass_vault_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "class": "storage",
+    "single_item": true,
+    "capacity_items": 32768000,
+    "part": "base:part_big_cell_core"
+   }
+  },
+  {
+   "id": "base:mass_vault_t6",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "class": "storage",
+    "single_item": true,
+    "capacity_items": 131072000,
+    "part": "base:part_big_cell_core"
+   }
+  },
+  {
+   "id": "base:mass_vault_t7",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "class": "storage",
+    "single_item": true,
+    "capacity_items": 524288000,
+    "part": "base:part_big_cell_core"
+   }
+  },
+  {
+   "id": "base:mass_tank_t0",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "class": "storage",
+    "single_fluid": true,
+    "capacity_ml": 256000,
+    "part": "base:part_big_cell_core"
+   }
+  },
+  {
+   "id": "base:mass_tank_t1",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "class": "storage",
+    "single_fluid": true,
+    "capacity_ml": 1024000,
+    "part": "base:part_big_cell_core"
+   }
+  },
+  {
+   "id": "base:mass_tank_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "class": "storage",
+    "single_fluid": true,
+    "capacity_ml": 4096000,
+    "part": "base:part_big_cell_core"
+   }
+  },
+  {
+   "id": "base:mass_tank_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "class": "storage",
+    "single_fluid": true,
+    "capacity_ml": 16384000,
+    "part": "base:part_big_cell_core"
+   }
+  },
+  {
+   "id": "base:mass_tank_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "class": "storage",
+    "single_fluid": true,
+    "capacity_ml": 65536000,
+    "part": "base:part_big_cell_core"
+   }
+  },
+  {
+   "id": "base:mass_tank_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "class": "storage",
+    "single_fluid": true,
+    "capacity_ml": 262144000,
+    "part": "base:part_big_cell_core"
+   }
+  },
+  {
+   "id": "base:mass_tank_t6",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "class": "storage",
+    "single_fluid": true,
+    "capacity_ml": 1048576000,
+    "part": "base:part_big_cell_core"
+   }
+  },
+  {
+   "id": "base:mass_tank_t7",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "class": "storage",
+    "single_fluid": true,
+    "capacity_ml": 4194304000,
+    "part": "base:part_big_cell_core"
+   }
+  },
+  {
+   "id": "base:vault_upgrade_t0",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "class": "upgrade",
+    "from_tier": 0,
+    "to_tier": 1,
+    "in_place": true,
+    "keeps_contents": true,
+    "target": "base:mass_vault_t0"
+   }
+  },
+  {
+   "id": "base:vault_upgrade_t1",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "upgrade",
+    "from_tier": 1,
+    "to_tier": 2,
+    "in_place": true,
+    "keeps_contents": true,
+    "target": "base:mass_vault_t1"
+   }
+  },
+  {
+   "id": "base:vault_upgrade_t2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "upgrade",
+    "from_tier": 2,
+    "to_tier": 3,
+    "in_place": true,
+    "keeps_contents": true,
+    "target": "base:mass_vault_t2"
+   }
+  },
+  {
+   "id": "base:vault_upgrade_t3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "upgrade",
+    "from_tier": 3,
+    "to_tier": 4,
+    "in_place": true,
+    "keeps_contents": true,
+    "target": "base:mass_vault_t3"
+   }
+  },
+  {
+   "id": "base:vault_upgrade_t4",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "class": "upgrade",
+    "from_tier": 4,
+    "to_tier": 5,
+    "in_place": true,
+    "keeps_contents": true,
+    "target": "base:mass_vault_t4"
+   }
+  },
+  {
+   "id": "base:vault_upgrade_t5",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "class": "upgrade",
+    "from_tier": 5,
+    "to_tier": 6,
+    "in_place": true,
+    "keeps_contents": true,
+    "target": "base:mass_vault_t5"
+   }
+  },
+  {
+   "id": "base:vault_upgrade_t6",
+   "kind": "item",
+   "tier": 6,
+   "fields": {
+    "class": "upgrade",
+    "from_tier": 6,
+    "to_tier": 7,
+    "in_place": true,
+    "keeps_contents": true,
+    "target": "base:mass_vault_t6"
+   }
+  },
+  {
+   "id": "base:mass_tank_upgrade_t0",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "class": "upgrade",
+    "from_tier": 0,
+    "to_tier": 1,
+    "in_place": true,
+    "keeps_contents": true,
+    "target": "base:mass_tank_t0"
+   }
+  },
+  {
+   "id": "base:mass_tank_upgrade_t1",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "upgrade",
+    "from_tier": 1,
+    "to_tier": 2,
+    "in_place": true,
+    "keeps_contents": true,
+    "target": "base:mass_tank_t1"
+   }
+  },
+  {
+   "id": "base:mass_tank_upgrade_t2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "upgrade",
+    "from_tier": 2,
+    "to_tier": 3,
+    "in_place": true,
+    "keeps_contents": true,
+    "target": "base:mass_tank_t2"
+   }
+  },
+  {
+   "id": "base:mass_tank_upgrade_t3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "upgrade",
+    "from_tier": 3,
+    "to_tier": 4,
+    "in_place": true,
+    "keeps_contents": true,
+    "target": "base:mass_tank_t3"
+   }
+  },
+  {
+   "id": "base:mass_tank_upgrade_t4",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "class": "upgrade",
+    "from_tier": 4,
+    "to_tier": 5,
+    "in_place": true,
+    "keeps_contents": true,
+    "target": "base:mass_tank_t4"
+   }
+  },
+  {
+   "id": "base:mass_tank_upgrade_t5",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "class": "upgrade",
+    "from_tier": 5,
+    "to_tier": 6,
+    "in_place": true,
+    "keeps_contents": true,
+    "target": "base:mass_tank_t5"
+   }
+  },
+  {
+   "id": "base:mass_tank_upgrade_t6",
+   "kind": "item",
+   "tier": 6,
+   "fields": {
+    "class": "upgrade",
+    "from_tier": 6,
+    "to_tier": 7,
+    "in_place": true,
+    "keeps_contents": true,
+    "target": "base:mass_tank_t6"
+   }
+  },
+  {
+   "id": "base:part_big_cell_core",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "used_by": [
+     "base:mass_vault_t0",
+     "base:mass_tank_t0"
+    ],
+    "stacks_with_tier": true
+   }
+  }
+ ]
+}
