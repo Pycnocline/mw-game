@@ -1,5 +1,7 @@
 //! 工厂玩法包运行态：把工业、管线、储罐、多方块结构与热力站点收归可选包状态。
 
+mod residency;
+
 use crate::chests::{ChestStack, Chests, SharedChest};
 use crate::conduits::Conduits;
 use crate::dropped::Dropped;
@@ -99,6 +101,7 @@ pub(crate) struct FactoryState {
     pub tanks: Tanks,
     pub structures: StructureSite,
     pub thermal: ThermalSite,
+    pending: Option<residency::Pending>,
 }
 
 impl FactoryState {
@@ -114,8 +117,13 @@ impl FactoryState {
         let mut industry = Industry::from_workshop(shop).with_wells(seed);
         let mut conduits = Conduits::new(registry);
         let mut tanks = Tanks::new(registry);
+        let mut pending = None;
         if let Some(s) = saving {
-            for problem in s.with_store(|store| industry.load_state(store)) {
+            let problems = s.with_store(|store| industry.load_state(store));
+            pending = s.with_store(|store| {
+                residency::Pending::read(store, &industry.shop.factory, problems.is_empty())
+            })?;
+            for problem in problems {
                 eprintln!("存档里的工业状态读不出：{problem}");
             }
             for problem in s.with_store(|store| conduits.load_state(store)) {
@@ -136,6 +144,7 @@ impl FactoryState {
                 tanks,
                 structures,
                 thermal,
+                pending,
             },
             now,
         ))
@@ -144,6 +153,9 @@ impl FactoryState {
     pub(crate) fn align(&mut self, now_ms: u64, store: &mut dyn StateStore) -> Result<(), String> {
         if let Err(e) = self.industry.shop.factory.plant.advance_to(now_ms) {
             eprintln!("存档里的工厂时钟推进失败，已跳过：{e}");
+        }
+        if let Some(pending) = self.pending.take() {
+            pending.install(&mut self.industry.shop.factory);
         }
         if let Some(wells) = &self.industry.wells {
             wells.settle_to(now_ms);
@@ -165,6 +177,9 @@ impl FactoryState {
 
     pub(crate) fn save_domains(&mut self, store: &mut dyn StateStore) -> Vec<String> {
         let mut failed = self.industry.save_state(store);
+        if let Err(e) = residency::save(&self.industry.shop.factory, store) {
+            failed.push(e);
+        }
         if let Err(e) = self.industry.save_transit(store) {
             failed.push(e);
         }

@@ -60,7 +60,7 @@ pub use cables::{CableKind, CableMap, Network, TIER_CAPACITY};
 pub use cooling::{Cooler, CoolerSpec, CoolingRack, CoolingRackState};
 pub use entities::{BlockEntities, Dropped, MachineKind};
 pub use faces::MachineFace;
-pub use factory::Factory;
+pub use factory::{Factory, ResidentKind};
 pub use furnace::{Furnace, FurnaceBlock, FurnaceRecipe, FurnaceSpec};
 pub use furnace_handle::FurnaceHandle;
 pub use furnace_state::{FurnaceRunState, FurnaceState};

@@ -128,6 +128,10 @@ impl CableMap {
         self.kinds.contains_key(&block)
     }
 
+    pub(crate) fn positions(&self) -> impl Iterator<Item = BlockPos> + '_ {
+        self.wires.at.keys().copied()
+    }
+
     pub fn len(&self) -> usize {
         self.wires.at.len()
     }

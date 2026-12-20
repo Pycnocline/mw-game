@@ -1,6 +1,5 @@
 //! 区块存储接口与目录存档实现。
 
-use crate::codec::decode_chunk;
 use crate::error::SaveError;
 use crate::meta::WorldMeta;
 use crate::region::{self, Entries, RegionPos};
@@ -128,39 +127,6 @@ impl DirStore {
             gens: None,
             readonly: false,
         }
-    }
-
-    /// 只读查询。仅在文件不存在或区域中没有该区块时返回空，损坏文件原样保留。
-    pub fn read_checked(&self, pos: ChunkPos) -> Result<Option<Chunk>, SaveError> {
-        let r = region::region_of(pos);
-        let disk;
-        let entries = if let Some(entries) = self.regions.get(&r) {
-            entries
-        } else {
-            let read = match self.gens {
-                Some(_) => self.gen_region_bytes(r).and_then(|b| {
-                    b.ok_or_else(|| SaveError::Io(std::io::ErrorKind::NotFound.into()))
-                }),
-                None => fs::read(self.dir.join(region::file_name(r))).map_err(Into::into),
-            };
-            match read {
-                Ok(bytes) => {
-                    disk = region::decode(&bytes)?;
-                    if disk.keys().any(|p| region::region_of(*p) != r) {
-                        return Err(SaveError::Corrupt("区块与区域文件不符".into()));
-                    }
-                }
-                Err(SaveError::Io(e)) if e.kind() == std::io::ErrorKind::NotFound => {
-                    return Ok(None)
-                }
-                Err(e) => return Err(e),
-            }
-            &disk
-        };
-        entries
-            .get(&pos)
-            .map(|b| decode_chunk(b, &self.remap))
-            .transpose()
     }
 
     /// 存档目录。

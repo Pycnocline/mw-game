@@ -54,7 +54,7 @@ pub struct PowerBlocks {
     at: BTreeMap<BlockPos, Terminal>,
     pub(crate) observed: crate::factory::Terminals,
     /// Open sky above each sun-driven source.
-    sky: PanelSky,
+    pub(crate) sky: PanelSky,
     next_seq: u32,
     /// Saved fuel or charge (milliunits) waiting for its block to appear.
     parked: BTreeMap<BlockPos, Energy>,
@@ -126,6 +126,20 @@ impl PowerBlocks {
 
     pub(crate) fn generator(&self, block: BlockId) -> Option<&GeneratorKind> {
         self.generators.get(&block)
+    }
+
+    pub(crate) fn attachments<'a>(
+        &'a self,
+        grid: &'a Grid,
+    ) -> impl Iterator<Item = (u32, BlockPos)> + 'a {
+        let spec = grid.spec();
+        self.at.iter().map(move |(&pos, &t)| {
+            let seq = match t {
+                Terminal::Source(i, _) => spec.sources[i].port.seq,
+                Terminal::Store(i) => spec.stores[i].port.seq,
+            };
+            (seq, pos)
+        })
     }
 
     pub fn positions(&self) -> Vec<BlockPos> {

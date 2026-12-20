@@ -106,10 +106,23 @@ impl PanelSky {
     }
 
     pub fn open(&self, pos: BlockPos) -> bool {
-        self.chunks
-            .get(&pos.chunk())
-            .and_then(|panels| panels.get(&pos))
-            .is_some_and(|shade| shade.0 == 0 && !self.pending.contains(&pos))
+        self.mask(pos) == Some(0)
+    }
+
+    pub fn mask(&self, pos: BlockPos) -> Option<u64> {
+        let shade = self.chunks.get(&pos.chunk())?.get(&pos)?;
+        (!self.pending.contains(&pos)).then_some(shade.0)
+    }
+
+    pub fn restore(&mut self, pos: BlockPos, mask: u64) {
+        if let Some(shade) = self
+            .chunks
+            .get_mut(&pos.chunk())
+            .and_then(|p| p.get_mut(&pos))
+        {
+            shade.0 = mask;
+            self.pending.remove(&pos);
+        }
     }
 
     pub fn refresh(&mut self, world: &dyn BlockAccess, events: &[WorldEvent]) {

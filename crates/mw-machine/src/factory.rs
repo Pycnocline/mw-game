@@ -225,3 +225,51 @@ impl Factory {
             .chain(self.power.observed.in_chunk(c))
     }
 }
+
+// Sort only one group of live terminals at a time. Neither the cable map nor
+// the holes left by retired machine and grid slots need a second copy.
+fn by_attachment<S: Ord>(
+    cells: impl Iterator<Item = (S, BlockPos)>,
+) -> impl Iterator<Item = BlockPos> {
+    std::iter::once_with(move || {
+        let mut ordered: Vec<_> = cells.collect();
+        ordered.sort_unstable();
+        ordered.into_iter().map(|(_, pos)| pos)
+    })
+    .flatten()
+}
+
+/// 工场驻留格的职责。线缆、机器和电力端子各自拥有独立的接入顺序。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ResidentKind {
+    /// 生产机器。
+    Machine,
+    /// 发电机或储能设备。
+    Power,
+    /// 电缆。
+    Cable,
+}
+
+impl Factory {
+    /// 冷启动按机器接入顺序、发电机与电池共用的接入顺序、线缆坐标顺序重建。
+    /// 只给出常驻位置，不含宿主的额外端子。实际方块由宿主从已提交区块读取。
+    pub fn resident_cells(&self) -> impl Iterator<Item = (BlockPos, ResidentKind)> + '_ {
+        let machines =
+            by_attachment(self.machines.attachments()).map(|p| (p, ResidentKind::Machine));
+        let power = by_attachment(self.power.attachments(self.plant.grid()))
+            .map(|p| (p, ResidentKind::Power));
+        machines
+            .chain(power)
+            .chain(self.cables.positions().map(|p| (p, ResidentKind::Cable)))
+    }
+
+    /// 已观测的光伏遮挡。最低位代表上方第一格，最高位代表第 64 格。
+    pub fn panel_shade(&self, pos: BlockPos) -> Option<u64> {
+        self.power.sky.mask(pos)
+    }
+
+    /// 在方块登记后恢复遮挡。当前位置没有光伏板时忽略旧值。
+    pub fn restore_panel_shade(&mut self, pos: BlockPos, mask: u64) {
+        self.power.sky.restore(pos, mask);
+    }
+}

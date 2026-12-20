@@ -95,6 +95,12 @@ impl BlockEntities {
         self.parked.insert(pos, state);
     }
 
+    // Plant ids increase on attachment and are never recycled. Avoid taking
+    // a machine lock or reading its inventory to reconstruct that order.
+    pub(crate) fn attachments(&self) -> impl Iterator<Item = (usize, BlockPos)> + '_ {
+        self.at.iter().map(|(&pos, &id)| (id, pos))
+    }
+
     /// Positions of all machine blocks, ascending. Pass them to
     /// [`crate::CableMap::network`] as terminals.
     pub fn positions(&self) -> Vec<BlockPos> {
