@@ -1,7 +1,11 @@
 //! 本页上一次授权以来的有效供电时间只结算一次。
 //! 熄火的行冻结，整批恰好完工的行转入待开工序列。
-use super::super::{parallel::Cell, read_lock, Machine, ProductionRow};
+use super::super::{delta::Model, parallel::Cell, read_lock, Machine, ProductionRow};
 use mw_power::{LoadReq, Wait};
+use std::sync::Arc;
+mod column;
+mod grant;
+use column::Periods;
 
 struct Clock {
     served: u64,
@@ -20,11 +24,16 @@ struct Stock {
     take: u32,
     give: u32,
     power: u64,
+    received: u64,
+    shipped: u64,
 }
 
-pub(super) struct Page {
+pub(in crate::plant) struct Page {
     stock: Vec<Stock>,
-    same_items: Option<(u32, u32)>,
+    periods: Option<Periods>,
+    pub(in crate::plant) same_items: Option<(u32, u32)>,
+    pub(in crate::plant) stamp: Arc<()>,
+    pub(in crate::plant) revision: u64,
     rows: Vec<Clock>,
     requests: Vec<LoadReq>,
     pub running: Vec<LoadReq>,
@@ -33,9 +42,12 @@ pub(super) struct Page {
     pub bound: u64,
     pub next: u64,
     pub grant: [usize; 2],
-    changed: bool,
+    pub(super) counts: [usize; 2],
+    pub(super) transfers: Vec<(usize, i32)>,
+    pub(super) changed: bool,
     pending: u64,
     previous: [usize; 2],
+    waits: Vec<Wait>,
 }
 
 impl Page {
@@ -72,13 +84,18 @@ impl Page {
                 take: recipe.inputs[0].1,
                 give: recipe.outputs[0].1,
                 power: req.load.demand,
+                received: 0,
+                shipped: 0,
             });
             requests.push(req.load);
         }
         let items = stock.first()?.items;
         let same_items = stock.iter().all(|s| s.items == items).then_some(items);
         Some(Self {
+            periods: Periods::collect(&stock, &rows),
             same_items,
+            stamp: Arc::new(()),
+            revision: 0,
             rows,
             stock,
             requests,
@@ -89,13 +106,17 @@ impl Page {
             changed: true,
             pending: 0,
             previous: [0; 2],
+            waits: Vec::new(),
             next: u64::MAX,
             grant: [0, 0],
+            counts: [0; 2],
+            transfers: Vec::new(),
         })
     }
 
     // 其他页有完工时，只累加本页时间。待本页完工或授权变化，才落实到各行。
-    pub fn prepare(&mut self, elapsed: u64, full: bool) {
+    pub fn prepare(&mut self, elapsed: u64, full: bool, compact: bool) {
+        self.transfers.clear();
         self.pending += elapsed;
         self.previous = self.grant;
         self.dirty = self.changed || elapsed >= self.next;
@@ -104,6 +125,11 @@ impl Page {
             return;
         }
         self.settle(full);
+        if compact {
+            let n = self.rows.iter().filter(|row| row.running).count();
+            self.counts = [n, self.rows.len() - n];
+            return;
+        }
         self.running.clear();
         self.starts.clear();
         for (row, req) in self.rows.iter().zip(&self.requests) {
@@ -113,6 +139,7 @@ impl Page {
                 self.starts.push(*req);
             }
         }
+        self.counts = [self.running.len(), self.starts.len()];
     }
 
     fn settle(&mut self, full: bool) {
@@ -135,27 +162,29 @@ impl Page {
         }
     }
 
-    pub fn apply(&mut self) {
-        if !self.dirty {
-            if self.grant == self.previous {
-                return;
-            }
-            // 未到完工点，只须在改变供电位前结算旧授权。
-            self.settle(false);
-        }
-        self.changed = false;
-        self.next = u64::MAX;
-        let mut left = self.grant;
-        for row in &mut self.rows {
-            let n = &mut left[usize::from(!row.running)];
-            row.on = *n != 0;
-            if row.on {
-                *n -= 1;
-                self.changed |= !row.running;
-                row.running = true;
-                self.next = self.next.min(row.left);
-            }
-        }
+    // 同一供电状态内的自然续批可由时钟复原。断电、复电、进出货要另发基点。
+    fn mark_changed(&mut self) {
+        self.revision = self.revision.checked_add(1).unwrap_or_else(|| {
+            self.stamp = Arc::new(());
+            0
+        });
+    }
+
+    pub(in crate::plant) fn capture_models(&self, elapsed: u64, out: &mut Vec<Model>) {
+        let elapsed = elapsed + self.pending;
+        out.clear();
+        out.extend(self.stock.iter().zip(&self.rows).map(|(s, c)| Model {
+            base: Self::project(s, c, elapsed),
+            first: if elapsed < c.left {
+                c.left - elapsed
+            } else {
+                c.duration - (elapsed - c.left) % c.duration
+            },
+            duration: c.duration,
+            power: if c.on { s.power } else { 0 },
+            take: s.take,
+            give: s.give,
+        }));
     }
 
     #[inline]
@@ -171,6 +200,14 @@ impl Page {
     pub fn read_into(&self, elapsed: u64, items: (u32, u32), rows: &mut [ProductionRow]) -> bool {
         if self.same_items != Some(items) {
             return false;
+        }
+        if let Some(periods) = &self.periods {
+            periods.read(
+                &self.stock[0],
+                self.rows[0].served + elapsed + self.pending,
+                rows,
+            );
+            return true;
         }
         for ((s, c), out) in self.stock.iter().zip(&self.rows).zip(rows) {
             *out = Self::project(s, c, elapsed + self.pending);
@@ -192,8 +229,9 @@ impl Page {
         row.energy_used += served * stock.power;
         row.next_seq += started;
         row.remaining_batches -= started;
-        row.input -= stock.take * started as u32;
-        row.output += stock.give * done as u32;
+        row.input =
+            (u64::from(row.input) + stock.received - u64::from(stock.take) * started) as u32;
+        row.output = (u64::from(row.output) + u64::from(stock.give) * done - stock.shipped) as u32;
         row
     }
 
@@ -210,7 +248,9 @@ impl Page {
         if dt > 0 {
             machine.advance_window(dt, !clock.running, None);
         }
-        machine.last_wait = if clock.on {
+        machine.last_wait = if let Some(wait) = self.waits.get(i) {
+            *wait
+        } else if clock.on {
             Wait::None
         } else {
             Wait::SourceShort

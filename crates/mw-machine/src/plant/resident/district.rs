@@ -1,0 +1,202 @@
+//! 电气分区跟着导线和电源走，工作页跟着机器编号走。两者都不依赖线程数。
+use super::{visit, Page, PageExecutor, Plant, Resident};
+use mw_power::{RegionalGrid, RegionalLoop, SourceKind};
+
+/// 连续生产窗口最近一次推进的诊断。普通事件路径不报告区域复用。
+#[derive(Default, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DistrictStats {
+    /// 径向网的末级分区数，或环网实际出力的电源数。
+    pub regions: usize,
+    /// 本步各次分配触及的区域数之和，可能重复。
+    pub touched: usize,
+    /// 本步是否在改线后保留了负载授权。
+    pub rewired: bool,
+}
+
+enum Network {
+    Tree(Box<RegionalGrid>),
+    Loop(Box<RegionalLoop>),
+}
+
+pub(super) struct Dispatch {
+    network: Network,
+    stats: DistrictStats,
+}
+
+impl Dispatch {
+    pub(super) fn build(p: &Plant) -> Option<Self> {
+        let spec = p.grid.spec();
+        let sources = spec.sources.len();
+        let edges = spec.links.len();
+        if !spec.stores.is_empty()
+            || sources == 0
+            || edges == 0
+            || spec.sources.iter().any(|s| s.kind != SourceKind::Free)
+        {
+            return None;
+        }
+        let network = if sources == 1 && edges + 1 == spec.nodes {
+            Network::Tree(Box::default())
+        } else if p.allocator.supports_mesh_windows()
+            && (sources == 1 || p.allocator.supports_multi_source_windows())
+            && (edges == spec.nodes || edges + 1 == spec.nodes)
+        {
+            Network::Loop(Box::default())
+        } else {
+            return None;
+        };
+        Some(Self {
+            network,
+            stats: DistrictStats::default(),
+        })
+    }
+
+    // 小环改线只更新线路，免去外层线程池投递。实际推进仍会重验全部条件。
+    pub(super) fn local_edit(&self, p: &Plant) -> bool {
+        matches!(self.network, Network::Loop(_)) && p.grid.spec().links.len() <= 4096
+    }
+
+    pub(super) fn reset_stats(&mut self) {
+        self.stats.rewired = false;
+        self.stats.touched = 0;
+    }
+
+    pub(super) fn rewire(&mut self, p: &mut Plant, pool: &impl PageExecutor) -> bool {
+        let Network::Loop(ring) = &mut self.network else {
+            return false;
+        };
+        self.stats.rewired = ring.rewire(&p.grid, &mut p.flows, pool);
+        self.stats.rewired
+    }
+
+    pub(super) fn redistribute(
+        &mut self,
+        p: &mut Plant,
+        pages: &mut [Page],
+        pool: &impl PageExecutor,
+        elapsed: u64,
+        full: bool,
+    ) -> Option<usize> {
+        let Network::Tree(tree) = &mut self.network else {
+            return None;
+        };
+        let mut distributed = false;
+        let limit = tree.redistribute(&p.grid, &mut p.flows, |limit, adjust| {
+            distributed = true;
+            visit(pages, pool, |chunk| {
+                for page in chunk {
+                    page.prepare(elapsed, full, true);
+                }
+            });
+            prefix(pages, limit, pool, true);
+            for page in pages {
+                for &(node, delta) in &page.transfers {
+                    adjust(node, delta);
+                }
+            }
+        });
+        // 只有从未进入分派时才能改走完整请求路径。已改行后重复结算会发生双扣。
+        assert!(!distributed || limit.is_some(), "区域授权差量与总预算不符");
+        if distributed {
+            self.stats.touched += tree.touched();
+        }
+        limit
+    }
+
+    pub(super) fn update(
+        &mut self,
+        p: &mut Plant,
+        pages: &[Page],
+        pool: &impl PageExecutor,
+    ) -> Option<usize> {
+        let page = |i: usize| {
+            let x = &pages[i];
+            (x.running.as_slice(), x.starts.as_slice(), x.dirty)
+        };
+        let (grant, regions, touched) = match &mut self.network {
+            Network::Tree(tree) => {
+                let grant =
+                    tree.update_partition(&p.grid, pages.len(), page, &mut p.flows, pool)?;
+                if self.stats.regions == 0 && tree.constrained() {
+                    // 共用端口按首次出现的口径限流。若同键额度不同，重排可能改变结果。
+                    let mut widths = std::collections::BTreeMap::new();
+                    for req in pages
+                        .iter()
+                        .flat_map(|pg| pg.running.iter().chain(&pg.starts))
+                    {
+                        let port = req.port;
+                        if widths
+                            .insert((port.node, port.seq), port.capacity())
+                            .is_some_and(|v| v != port.capacity())
+                        {
+                            return None;
+                        }
+                    }
+                }
+                (grant, tree.regions(), tree.touched())
+            }
+            Network::Loop(ring) => {
+                // 多源环流还取决于请求先后。只有全供且各行同步续批才可跨完工点复用。
+                let phase = pages.first()?.phase()?;
+                if !pages.iter().all(|pg| pg.phase() == Some(phase)) {
+                    return None;
+                }
+                let grant = ring.update(&mut p.grid, pages.len(), page, &mut p.flows, pool)?;
+                if grant != p.next_id {
+                    return None;
+                }
+                (grant, ring.regions(), ring.touched())
+            }
+        };
+        self.stats.regions = regions;
+        self.stats.touched += touched;
+        Some(grant)
+    }
+}
+
+impl Resident {
+    pub(super) fn apply(&mut self, p: &Plant, limit: usize, pool: &impl PageExecutor) {
+        if limit == usize::MAX {
+            let active = self
+                .pages
+                .iter()
+                .map(|page| page.running.len())
+                .sum::<usize>();
+            let mut offset = [0, active];
+            for page in &mut self.pages {
+                page.grant = offset;
+                offset[0] += page.running.len();
+                offset[1] += page.starts.len();
+            }
+            visit(&mut self.pages, pool, |pages| {
+                for page in pages {
+                    page.individual(&p.flows.loads);
+                }
+            });
+            return;
+        }
+        prefix(&mut self.pages, limit, pool, false);
+    }
+}
+
+fn prefix(pages: &mut [Page], limit: usize, pool: &impl PageExecutor, report: bool) {
+    let active: usize = pages.iter().map(|p| p.counts[0]).sum();
+    let mut left = [active.min(limit), limit.saturating_sub(active)];
+    for page in &mut *pages {
+        page.grant = [left[0].min(page.counts[0]), left[1].min(page.counts[1])];
+        left[0] -= page.grant[0];
+        left[1] -= page.grant[1];
+    }
+    visit(pages, pool, |pages| {
+        for page in pages {
+            page.prefix(report);
+        }
+    });
+}
+
+impl Plant {
+    /// 最近一次推进所用的电气区域。普通事件路径返回空。
+    pub fn district_stats(&self) -> Option<DistrictStats> {
+        self.resident.as_ref().map(|r| r.dispatch.stats)
+    }
+}

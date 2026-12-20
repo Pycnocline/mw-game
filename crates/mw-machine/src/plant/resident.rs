@@ -1,26 +1,31 @@
 //! 单槽、无外接端口的连续生产窗口。每台机器保留自己的周期、库存界限与供电时长。
-//! 只有共享电源、支路和端口均能证明固定优先前缀时才接管。其余走通用逐事件路径。
+//! 电气分区独立于机器页。不能证明授权及流量等价时回到通用逐事件路径。
+mod district;
 mod page;
 use super::{parallel::Cell, write_lock, Plant};
-use mw_power::{PageExecutor, SourceKind, StarDispatch};
-use page::Page;
-use std::sync::{OnceLock, Weak};
+use district::Dispatch;
+pub use district::DistrictStats;
+use mw_power::PageExecutor;
+pub(super) use page::Page;
+use std::sync::{Arc, OnceLock, Weak};
 
 pub(super) const WIDTH: usize = 256;
 const BLOCK: usize = 32;
 const PARALLEL_PAGES: usize = 64;
 
 pub(super) struct Resident {
-    pages: Vec<Page>,
-    dispatch: StarDispatch,
+    pub(super) pages: Vec<Page>,
+    dispatch: Dispatch,
+    pub(super) controls: Arc<()>,
     supply: Weak<()>,
     layout: Weak<()>,
     // 从本窗口开头起计的保守库存、序号和能耗上限。不在边界时推测下一单。
     start: u64,
     bound: u64,
-    elapsed: u64,
+    pub(super) elapsed: u64,
     next: u64,
     full: bool,
+    reorder: bool,
     published: OnceLock<Vec<OnceLock<()>>>,
 }
 
@@ -45,15 +50,7 @@ impl Resident {
         {
             return None;
         }
-        let spec = p.grid.spec();
-        if spec.sources.len() != 1
-            || spec.sources[0].kind != SourceKind::Free
-            || !spec.stores.is_empty()
-            || spec.links.is_empty()
-            || spec.links.len() + 1 != spec.nodes
-        {
-            return None;
-        }
+        let dispatch = Dispatch::build(p)?;
         let pages: Vec<_> = pool
             .generate(cells.len().div_ceil(WIDTH), 1, |i| {
                 Page::collect(
@@ -70,9 +67,11 @@ impl Resident {
             next: 0,
             pages,
             full: false,
+            reorder: false,
             supply: Weak::new(),
             layout: p.grid.layout_token(),
-            dispatch: StarDispatch::default(),
+            dispatch,
+            controls: Arc::new(()),
             published: OnceLock::new(),
         })
     }
@@ -83,57 +82,42 @@ impl Resident {
 
     pub(super) fn short(&self, plant: &Plant, ms: u64) -> bool {
         self.valid(plant, ms)
-            && self.supply.ptr_eq(&plant.grid.supply_token())
+            && !self.reorder
+            && (plant.grid.same_layout(&self.layout)
+                || (self.full && self.dispatch.local_edit(plant)))
+            && plant.grid.same_supply(&self.supply)
             && ms < self.next - self.elapsed
     }
 
     fn valid(&self, plant: &Plant, ms: u64) -> bool {
-        !plant.parallel.exposed()
-            && self.layout.ptr_eq(&plant.grid.layout_token())
-            && ms < self.bound - (plant.now - self.start)
+        !plant.parallel.exposed() && ms < self.bound - (plant.now - self.start)
     }
 
     fn allocate(&mut self, p: &mut Plant, pool: &impl PageExecutor) -> bool {
         let elapsed = std::mem::take(&mut self.elapsed);
         let full = self.full;
-        visit(&mut self.pages, pool, |pages| {
-            for page in pages {
-                page.prepare(elapsed, full);
-            }
-        });
-        let pages = &self.pages;
-        let Some(limit) = self.dispatch.update_partition(
-            &p.grid,
-            pages.len(),
-            |i| {
-                let page = &pages[i];
-                (&page.running, &page.starts, page.dirty)
-            },
-            &mut p.flows,
-            pool,
-        ) else {
-            return false;
+        Arc::make_mut(&mut self.controls);
+        let limit = if let Some(limit) =
+            self.dispatch
+                .redistribute(p, &mut self.pages, pool, elapsed, full)
+        {
+            limit
+        } else {
+            visit(&mut self.pages, pool, |pages| {
+                for page in pages {
+                    page.prepare(elapsed, full, false);
+                }
+            });
+            let Some(limit) = self.dispatch.update(p, &self.pages, pool) else {
+                return false;
+            };
+            self.apply(p, limit, pool);
+            limit
         };
         self.full = limit == p.next_id;
-        let active = self
-            .pages
-            .iter()
-            .map(|page| page.running.len())
-            .sum::<usize>();
-        let mut left = [active.min(limit), limit.saturating_sub(active)];
-        for page in &mut self.pages {
-            page.grant = [
-                left[0].min(page.running.len()),
-                left[1].min(page.starts.len()),
-            ];
-            left[0] -= page.grant[0];
-            left[1] -= page.grant[1];
-        }
-        visit(&mut self.pages, pool, |pages| {
-            for page in pages {
-                page.apply();
-            }
-        });
+        // 局部过载时，刚开工的设备下一次申请会移到在制队列。
+        // 本时刻保留原始授权顺序，下一次求解再按新顺序发布逐项等待原因。
+        self.reorder = limit == usize::MAX && self.pages.iter().any(|page| page.changed);
         self.next = if self.full {
             u64::MAX
         } else {
@@ -153,9 +137,17 @@ impl Resident {
         if !self.valid(p, target - p.now) {
             return false;
         }
+        self.dispatch.reset_stats();
+        if !p.grid.same_layout(&self.layout) {
+            if !self.full || !p.grid.same_supply(&self.supply) || !self.dispatch.rewire(p, pool) {
+                return false;
+            }
+            self.layout = p.grid.layout_token();
+            phase("industry.solve");
+        }
         self.published.take();
         loop {
-            if self.elapsed == self.next || !self.supply.ptr_eq(&p.grid.supply_token()) {
+            if self.reorder || self.elapsed == self.next || !p.grid.same_supply(&self.supply) {
                 if !self.allocate(p, pool) {
                     return false;
                 }
@@ -165,7 +157,7 @@ impl Resident {
             self.elapsed += dt;
             p.now += dt;
             phase("industry.advance");
-            if self.elapsed < self.next {
+            if self.elapsed < self.next && (dt == 0 || !self.reorder) {
                 return true;
             }
         }

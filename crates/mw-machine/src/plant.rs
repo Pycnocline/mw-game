@@ -1,7 +1,12 @@
 //! 逐事件对照与可选的分页推进共用同一份设备和电网状态。
 mod admission;
 mod collect;
+mod delta;
 mod dense;
+pub use delta::{ProductionCursor, ProductionDelta, ProductionMirror};
+mod freight;
+pub use freight::RegionalFreight;
+pub use resident::DistrictStats;
 mod events;
 mod exchange;
 mod live;

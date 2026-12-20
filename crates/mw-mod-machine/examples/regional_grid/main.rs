@@ -1,0 +1,134 @@
+//! cargo run --locked --release -p mw-mod-machine --example regional_grid
+//! 默认五种拓扑 × 全量/增量 × 1/2/4/8 线程，预热 60 帧，计时 300 帧。
+//! --threads 8 --topology rewire --read delta --warmup 60 --frames 300 --audit-frames
+mod audit;
+mod world;
+use mw_machine::{ProductionCursor, ProductionMirror};
+use mw_mod_machine::Workshop;
+use mw_runtime::SimPool;
+use std::{hint::black_box, time::Instant};
+use world::{World, CASES, COUNT};
+
+fn option(name: &str) -> Option<String> {
+    let mut args = std::env::args();
+    args.find(|s| s == name)
+        .map(|_| args.next().expect("缺少参数"))
+}
+
+fn run(
+    case: &str,
+    read: &str,
+    threads: usize,
+    warmup: u64,
+    frames: u64,
+    audit_frames: bool,
+) -> u64 {
+    let pool = (threads > 1).then(|| SimPool::new(threads).unwrap());
+    let pool = pool.as_ref();
+    let pages = Workshop::production_pages(pool);
+    let build = Instant::now();
+    let mut w = World::build(case);
+    let build_ms = build.elapsed().as_secs_f64() * 1000.;
+    let mut cursor = ProductionCursor::default();
+    let mut mirror = ProductionMirror::default();
+    let mut rows = Vec::new();
+    let mut times = Vec::with_capacity(frames as usize);
+    let mut hash = 0xcbf29ce484222325;
+    let mut cold = 0;
+    let stages = std::env::args().any(|s| s == "--stages");
+    let mut sim = 0;
+    let (mut changed, mut touched, mut edits) = (0, 0, 0);
+    for frame in 0..warmup + frames {
+        let start = Instant::now();
+        w.step(frame, pool);
+        let advanced = if stages {
+            start.elapsed().as_nanos() as u64
+        } else {
+            0
+        };
+        let plant = &w.shop.factory.plant;
+        let updates = if read == "full" {
+            w.shop.read_production_into(1, w.output, pool, &mut rows);
+            black_box(&rows);
+            rows.len()
+        } else {
+            let delta = cursor.read(plant, 1, w.output, &pages);
+            let n = delta.changed_rows();
+            assert!(mirror.apply(delta));
+            black_box(mirror.row(frame as usize % COUNT).unwrap());
+            n
+        };
+        let nanos = start.elapsed().as_nanos() as u64;
+        let stats = plant.district_stats().expect("未走分区路径");
+        if frame == 0 {
+            cold = nanos;
+        }
+        if w.edit && frame > 0 {
+            assert!(stats.rewired);
+        }
+        if frame >= warmup {
+            sim += advanced;
+            times.push(nanos);
+            changed += updates;
+            touched += stats.touched;
+            edits += usize::from(stats.rewired);
+        }
+        let last = frame + 1 == frames + warmup;
+        if audit_frames || (frame + 1) % 60 == 0 || last {
+            audit::check(
+                &w,
+                pool,
+                &mut rows,
+                (read == "delta").then_some(&mirror),
+                &mut hash,
+                last,
+            );
+        }
+    }
+    times.sort_unstable();
+    let avg = times.iter().sum::<u64>() as f64 / frames as f64;
+    let p99 = times[(times.len() * 99).div_ceil(100) - 1];
+    let max = times.last().unwrap();
+    let regions = w.shop.factory.plant.district_stats().unwrap().regions;
+    let delivered = w.cargo.as_ref().map_or(0, |f| f.delivered());
+    let in_transit = w.cargo.as_ref().map_or(0, |f| f.in_transit());
+    let sim_ns = stages
+        .then(|| format!("{:.2}", sim as f64 / frames as f64))
+        .unwrap_or_default();
+    println!("{case},{read},{threads},{warmup},{frames},{avg:.2},{p99},{max},{build_ms:.3},{cold},{regions},{touched},{edits},{changed},{delivered},{in_transit},{hash:016x},{sim_ns}");
+    hash
+}
+
+fn main() {
+    let warmup = option("--warmup").map_or(60, |s| s.parse().unwrap());
+    let frames = option("--frames").map_or(300, |s| s.parse().unwrap());
+    assert!(frames > 0 && warmup < 2600 && frames <= 2600 - warmup);
+    let audit = std::env::args().any(|s| s == "--audit-frames");
+    let cases = option("--topology");
+    let reads = option("--read");
+    let threads = option("--threads").map_or_else(
+        || vec![1, 2, 4, 8],
+        |s| s.split(',').map(|n| n.parse::<usize>().unwrap()).collect(),
+    );
+    assert!(threads.iter().all(|t| *t > 0));
+    assert!(cases.as_ref().is_none_or(|s| CASES.contains(&s.as_str())));
+    assert!(reads
+        .as_ref()
+        .is_none_or(|s| ["full", "delta"].contains(&s.as_str())));
+    println!("case,read,threads,warmup,frames,avg_ns,p99_ns,max_ns,build_ms,cold_ns,regions,touched,rewires,updated_rows,delivered,in_transit,hash,sim_ns");
+    for case in CASES {
+        if cases.as_ref().is_some_and(|s| s != case) {
+            continue;
+        }
+        let mut reference = None;
+        for read in ["full", "delta"] {
+            if reads.as_ref().is_some_and(|s| s != read) {
+                continue;
+            }
+            for &n in &threads {
+                let hash = run(case, read, n, warmup, frames, audit);
+                assert_eq!(hash, *reference.get_or_insert(hash));
+            }
+        }
+    }
+}
