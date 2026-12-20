@@ -11,6 +11,7 @@ pub mod caves;
 pub mod climate;
 pub mod decor;
 pub mod decor_stage;
+pub mod dimension;
 pub mod dispatch;
 pub mod fluid_markers;
 pub mod fluids;

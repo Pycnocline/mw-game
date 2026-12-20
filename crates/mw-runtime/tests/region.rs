@@ -221,12 +221,24 @@ fn world_profile_round_trips_and_rejects_unknown_fields() {
     let mut custom = WorldProfile::named("base:resource", SimMode::Test);
     custom.packs.insert("base:machine".into());
     custom.packs.insert("base:power".into());
-    custom.preset = "frontier".into();
     assert_eq!(WorldProfile::decode(&custom.encode()), Ok(custom));
     assert_eq!(
         WorldProfile::decode("base:stable").unwrap().sim,
         SimMode::Stable
     );
+    let (old, preset) =
+        WorldProfile::decode_legacy("base:stable sim=test preset=frontier").unwrap();
+    assert_eq!(
+        (old.sim, preset.as_deref()),
+        (SimMode::Test, Some("frontier"))
+    );
+    assert_eq!(
+        WorldProfile::decode_legacy("base:stable preset=")
+            .unwrap()
+            .1,
+        None
+    );
+    assert!(!old.encode().contains("preset"));
     assert!(WorldProfile::decode("base:x sim=fast").is_err());
     assert!(WorldProfile::decode("base:x wat=1").is_err());
     assert!(WorldProfile::builtin("base:nope").is_none());

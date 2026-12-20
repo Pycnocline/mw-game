@@ -41,8 +41,6 @@ pub struct WorldProfile {
     pub sim: SimMode,
     /// 启用的玩法包标识。空表示只有底座。
     pub packs: BTreeSet<String>,
-    /// 世界生成预设标识，空表示默认预设。
-    pub preset: String,
 }
 
 impl WorldProfile {
@@ -60,7 +58,6 @@ impl WorldProfile {
             id: id.into(),
             sim,
             packs: BTreeSet::new(),
-            preset: String::new(),
         }
     }
     /// 内置配置的查找。未知标识返回 `None`，由调用方决定是否拒绝。
@@ -72,20 +69,26 @@ impl WorldProfile {
         }
     }
 
-    /// 编码为一行文本：`标识 sim=… packs=a,b preset=…`。
+    /// 编码为一行文本：`标识 sim=… packs=a,b`。生成预设已下沉为主维度定义，不再写入。
     pub fn encode(&self) -> String {
         let packs: Vec<&str> = self.packs.iter().map(String::as_str).collect();
         format!(
-            "{} sim={} packs={} preset={}",
+            "{} sim={} packs={}",
             self.id,
             self.sim.as_str(),
-            packs.join(","),
-            self.preset
+            packs.join(",")
         )
     }
 
     /// 解码。缺项取默认值；模拟模式、字段名无法识别时报错，不静默降级为稳定。
     pub fn decode(text: &str) -> Result<Self, String> {
+        Self::decode_legacy(text).map(|(p, _)| p)
+    }
+
+    /// 同 [`decode`](Self::decode)，并返回旧档里的 `preset=` 值（空值视为没有）。
+    /// 旧键继续接受，调用方把它当作主维度的生成预设，不再属于世界配置。
+    pub fn decode_legacy(text: &str) -> Result<(Self, Option<String>), String> {
+        let mut legacy = None;
         let mut parts = text.split_ascii_whitespace();
         let id = parts.next().ok_or("世界配置为空")?;
         let mut out = Self::named(id, SimMode::Stable);
@@ -106,11 +109,11 @@ impl WorldProfile {
                         .map(String::from)
                         .collect()
                 }
-                "preset" => out.preset = value.into(),
+                "preset" => legacy = Some(value.to_owned()).filter(|v| !v.is_empty()),
                 other => return Err(format!("未知的世界配置字段 {other}")),
             }
         }
-        Ok(out)
+        Ok((out, legacy))
     }
 }
 

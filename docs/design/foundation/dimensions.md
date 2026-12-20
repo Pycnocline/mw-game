@@ -87,7 +87,7 @@
 
 1. **设计与存档基础**（已完成），见第 4 节。
 2. **时间与生产前置**（第 7 节第 3 点）。工场排单已接入事件循环，查配方已脱离区块。其余生产依赖、农田天气窗口和统一毫秒余数分别推进。
-3. **`WorldProfile`/`WorldMeta` 兼容迁移**：维度表、`preset` 下沉、旧键兼容、全部 `GeneratorPin` 读取点。
+3. **`WorldProfile`/`WorldMeta` 兼容迁移**（已完成，见下文第 3 步改动）：维度表、`preset` 下沉、旧键兼容、全部 `GeneratorPin` 读取点。
 4. **`GameplayPack` 工厂化**。
 5. **`VoxelGame` 维度实例拆分**：宿主持有实例表；流式、渲染、小地图、重生点按当前维度；`/dim`；单机玩家并入清单。
 6. **领地与勘测等按坐标索引的子系统接入维度实例**。
@@ -135,3 +135,10 @@
 只在代文件布局写入。没有索引的旧档仍在区块首次加载时接入设备，下一次保存纳入已观察的位置。旧程序重存导致的过期索引在时钟不一致时不启用。启用工场时拒绝未知版本、重复坐标、非法类别、截断和多余数据。未启用工场时原样保留该域。
 
 [异地重开测试](../../../client/play/tests/grid_cold.rs)对照原地、离区和离区后两次重启，在第 2、6、16 秒检查加工进度、库存、预留、耗能、燃料和时钟。管网端点、额外热力端子、跨区块结构和维度实例仍需各自恢复。新档中的普通机器与电网通过此路径恢复，旧档里从未观察过的工场不会被全图搜索。
+
+### 第 3 步：维度表与 preset 下沉
+
+- `crates/mw-worldgen/src/dimension.rs`：`DimensionId`、`DimensionDef`（钉选加出生点）、`read_table`/`write_table`。主维度继续用 `generator.version`、`generator.preset` 与元数据 `spawn`，只有主维度的存档与旧版逐字节相同；额外维度由 `dimensions` 记录列出，字段为 `dim.<FileSlug>.generator.{version,preset}` 与 `dim.<FileSlug>.spawn`。目前没有代码写入额外维度，写入仍受第 4 节第 3 点的版本闸门约束。
+- `crates/mw-runtime/src/profile.rs`：`WorldProfile` 去掉 `preset`，`encode` 不再写 `preset=`；`decode` 继续接受旧键，`decode_legacy` 把它交还调用方。
+- 读取点：`client/play/src/saving_meta.rs`（`main_pin` 在没有 `generator.preset` 时采用旧档的 `preset=`，`validate_world_pin` 校验全部维度）、`client/play/src/saving.rs`、`apps/mw-headless/src/main.rs`（逐维度检查版本）。`network/src/save_read.rs` 不依赖 `mw-worldgen`，仍只校验主维度的记录键，额外维度的校验待第 7 步随联机协议接入。
+- 测试：`crates/mw-worldgen/tests/dimensions.rs`（旧档、往返、缩回单维度、非法记录）、`crates/mw-runtime/tests/region.rs`（旧键）、`client/play/src/saving_meta.rs` 内的旧档与额外维度校验。

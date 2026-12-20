@@ -1,10 +1,14 @@
 //! 存档元数据解析、生成器版本校验与迁移时间戳辅助函数。
 
 use glam::Vec3;
+use mw_runtime::profile::{WorldProfile, RECORD_KEY};
 use mw_save::WorldMeta;
 use mw_world::BlockPos;
+use mw_worldgen::dimension::read_table;
 use mw_worldgen::specialty::Override;
-use mw_worldgen::versioning::{read_pin, GeneratorCatalog, DEFAULT_PRESET};
+use mw_worldgen::versioning::{
+    GeneratorCatalog, GeneratorPin, DEFAULT_PRESET, RECORD_GENERATOR_PRESET,
+};
 use mw_worldgen::{restore_world, Palette, WorldGen};
 
 fn triple<T: std::str::FromStr>(text: &str) -> Option<[T; 3]> {
@@ -43,16 +47,35 @@ pub(super) fn generator_catalog(
     catalog
 }
 
+/// 主维度的生成器钉选。旧档若只在世界配置里写了 `preset=`，且没有 `generator.preset`，按它读。
+pub(super) fn main_pin(meta: &WorldMeta) -> Result<GeneratorPin, String> {
+    let mut records = meta.records.clone();
+    if !records.contains_key(RECORD_GENERATOR_PRESET) {
+        let legacy = meta
+            .records
+            .get(RECORD_KEY)
+            .and_then(|t| WorldProfile::decode_legacy(t).ok())
+            .and_then(|(_, preset)| preset);
+        if let Some(preset) = legacy {
+            records.insert(RECORD_GENERATOR_PRESET.into(), preset);
+        }
+    }
+    Ok(read_table(&records, meta.spawn)?.remove(0).pin)
+}
+
+/// 校验维度表里每个维度的钉选都能由当前目录创建。
 pub(super) fn validate_world_pin(
     meta: &WorldMeta,
     catalog: &GeneratorCatalog<WorldGen>,
 ) -> Result<(), String> {
-    let pin = read_pin(&meta.records)?;
-    if !catalog.supports(pin.version) {
-        return Err(format!("不支持的世界生成器版本：{}", pin.version));
-    }
-    if pin.preset != DEFAULT_PRESET {
-        return Err(format!("不支持的世界生成器预设：{}", pin.preset));
+    main_pin(meta)?;
+    for dim in read_table(&meta.records, meta.spawn)? {
+        if !catalog.supports(dim.pin.version) {
+            return Err(format!("不支持的世界生成器版本：{}", dim.pin.version));
+        }
+        if dim.pin.preset != DEFAULT_PRESET {
+            return Err(format!("不支持的世界生成器预设：{}", dim.pin.preset));
+        }
     }
     Ok(())
 }
@@ -108,4 +131,46 @@ pub(super) fn migrate_report_notices(report: &mw_migrate::Report) -> Vec<SaveNot
         notices.push(SaveNotice::CleanupFailed(warn.clone()));
     }
     notices
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn meta(records: &[(&str, &str)]) -> WorldMeta {
+        WorldMeta {
+            records: records
+                .iter()
+                .map(|(k, v)| (k.to_string(), v.to_string()))
+                .collect(),
+            ..WorldMeta::default()
+        }
+    }
+
+    #[test]
+    fn old_saves_read_as_main_dimension() {
+        assert_eq!(main_pin(&meta(&[])).unwrap(), GeneratorPin::default());
+        let legacy = meta(&[("profile", "base:stable sim=stable packs= preset=frontier")]);
+        assert_eq!(main_pin(&legacy).unwrap().preset, "frontier");
+        let both = meta(&[
+            ("profile", "base:stable preset=frontier"),
+            ("generator.preset", "standard"),
+        ]);
+        assert_eq!(main_pin(&both).unwrap().preset, "standard");
+        let blank = meta(&[("profile", "base:stable preset=")]);
+        assert_eq!(main_pin(&blank).unwrap().preset, DEFAULT_PRESET);
+    }
+
+    #[test]
+    fn extra_dimension_pins_are_validated() {
+        let palette = Palette::register(&mut mw_world::Registry::new()).unwrap();
+        let catalog = generator_catalog(palette, Vec::new());
+        assert!(validate_world_pin(&meta(&[]), &catalog).is_ok());
+        let bad = meta(&[
+            ("dimensions", "pack:deep"),
+            ("dim.pack-deep.generator.version", "9"),
+            ("dim.pack-deep.generator.preset", "standard"),
+        ]);
+        assert!(validate_world_pin(&bad, &catalog).is_err());
+    }
 }

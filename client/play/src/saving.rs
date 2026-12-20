@@ -5,7 +5,7 @@
 
 mod respawn;
 
-use crate::saving_meta::{generator_catalog, parse_vec, validate_world_pin, SaveNotice};
+use crate::saving_meta::{generator_catalog, main_pin, parse_vec, validate_world_pin, SaveNotice};
 use crate::saving_packs::{PackSnapshot, SavePath};
 use glam::Vec3;
 use mw_migrate::SaveLock;
@@ -13,7 +13,7 @@ use mw_runtime::profile::{WorldProfile, RECORD_KEY};
 use mw_runtime::{PackPlan, SavedPacks, WorldWorkers};
 use mw_save::{ChunkStore, DirStore, SaveError, SavedSource, WorldMeta};
 use mw_world::{BlockPos, Chunk, ChunkPos, ChunkSource, Registry};
-use mw_worldgen::versioning::{read_pin, write_pin, GeneratorPin};
+use mw_worldgen::versioning::{write_pin, GeneratorPin};
 use mw_worldgen::{decode_overrides, encode_overrides, Palette, WorldGen};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -73,7 +73,7 @@ pub(super) fn open(
         let store = DirStore::open_readonly(d, registry).map_err(|e| e.to_string())?;
         validate_world_pin(store.meta(), &probe_catalog)?;
         let meta = store.meta().clone();
-        let pin = read_pin(&meta.records)?;
+        let pin = main_pin(&meta)?;
         let overrides = meta
             .records
             .get("overrides")
