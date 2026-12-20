@@ -130,6 +130,7 @@ fn run_inner(
                 message: format!("weather set to {id}"),
             })
         }
+        admin => super::srv_cmd_admin::execute_admin(st, admin),
     }
 }
 

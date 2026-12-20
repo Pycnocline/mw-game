@@ -1,16 +1,35 @@
-//! 实时权威服务的异步请求解析与前置鉴权入口（运行在网络线程，通过有界队列转发给模拟线程）。
+//! 实时权威服务的异步请求解析、前置鉴权与按玩家限流入口（跨 QUIC/TCP 共享额度）。
 
 use super::chat::{validate_chat_text, ChatKind, MAX_CHAT_BYTES, MAX_CHAT_POLL};
 use super::command::{AuthorityCommand, MAX_CMD_LEN};
 use super::service::AuthorityService;
 use super::srv_cmd::{ServerCommand, MAX_SERVER_CMD_LEN};
 use super::state::SimRequest;
+use crate::RequestError;
 use anyhow::{ensure, Context, Result};
-use mw_session::OpId;
+use mw_session::{OpId, PlayerId, RateKind};
 use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::sync::oneshot;
 
 impl AuthorityService {
+    fn check_player_access(&self, ticket: &[u8; 32]) -> Result<PlayerId> {
+        let (player, _) = self
+            .grants
+            .resolve_ticket(ticket)
+            .context("access denied")?;
+        self.grants.check_allowed(player)?;
+        Ok(player)
+    }
+
+    fn check_rate(&self, player: PlayerId, kind: RateKind) -> Result<()> {
+        let now_ms = self.started.elapsed().as_millis() as u64;
+        let mut rl = self.rate_limiter.lock().unwrap_or_else(|e| e.into_inner());
+        if rl.check(player, kind, now_ms).is_err() {
+            return Err(RequestError::Busy.into());
+        }
+        Ok(())
+    }
+
     pub(crate) async fn respond(&self, reader: &mut (impl AsyncRead + Unpin)) -> Result<Vec<u8>> {
         let mut ticket = [0u8; 32];
         reader.read_exact(&mut ticket).await?;
@@ -22,10 +41,12 @@ impl AuthorityService {
         reader.read_exact(&mut raw).await?;
         let cmd = AuthorityCommand::decode(&raw)?;
         let target = cmd.chunk_pos();
-        // 鉴权在进入队列之前完成：无效票据不占用模拟线程的队列容量。
+        let player = self.check_player_access(&ticket)?;
+        // 鉴权与限流在进入队列之前完成：无效或超限请求不占用模拟线程队列容量。
         self.grants
             .authorize(&ticket, target)
             .context("command access denied")?;
+        self.check_rate(player, RateKind::Command)?;
         let (reply, rx) = oneshot::channel();
         self.queue.request(SimRequest::Command {
             ticket,
@@ -45,9 +66,7 @@ impl AuthorityService {
     ) -> Result<Vec<u8>> {
         let mut ticket = [0u8; 32];
         reader.read_exact(&mut ticket).await?;
-        self.grants
-            .authorize_any(&ticket)
-            .context("roster access denied")?;
+        self.check_player_access(&ticket)?;
         let (reply, rx) = oneshot::channel();
         self.queue
             .request(SimRequest::RosterQuery { ticket, reply })?;
@@ -70,9 +89,8 @@ impl AuthorityService {
         let mut raw = vec![0u8; len];
         reader.read_exact(&mut raw).await?;
         let text = validate_chat_text(&raw)?;
-        self.grants
-            .authorize_any(&ticket)
-            .context("chat access denied")?;
+        let player = self.check_player_access(&ticket)?;
+        self.check_rate(player, RateKind::Chat)?;
         let (reply, rx) = oneshot::channel();
         self.queue.request(SimRequest::ChatSend {
             ticket,
@@ -93,9 +111,7 @@ impl AuthorityService {
         reader.read_exact(&mut ticket).await?;
         let since_seq = reader.read_u64_le().await?;
         let max_count = (reader.read_u32_le().await? as usize).clamp(1, MAX_CHAT_POLL);
-        self.grants
-            .authorize_any(&ticket)
-            .context("chat access denied")?;
+        self.check_player_access(&ticket)?;
         let (reply, rx) = oneshot::channel();
         self.queue.request(SimRequest::ChatPoll {
             ticket,
@@ -125,10 +141,7 @@ impl AuthorityService {
         let raw_line = std::str::from_utf8(&raw)
             .context("server command must be valid utf8")?
             .to_owned();
-        let (player, _) = self
-            .grants
-            .authorize_any(&ticket)
-            .context("command access denied")?;
+        let player = self.check_player_access(&ticket)?;
         let cmd = ServerCommand::parse(&raw_line)?;
         let required = cmd.required_perm();
         ensure!(
@@ -141,6 +154,7 @@ impl AuthorityService {
                 .authorize(&ticket, target)
                 .context("chunk access denied")?;
         }
+        self.check_rate(player, RateKind::Command)?;
         let (reply, rx) = oneshot::channel();
         self.queue.request(SimRequest::ServerCommand {
             ticket,

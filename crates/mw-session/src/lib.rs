@@ -6,6 +6,7 @@ mod client;
 mod codec;
 mod ledger;
 mod ops;
+mod rate;
 mod server;
 mod versions;
 mod window;
@@ -13,6 +14,7 @@ mod window;
 pub use client::*;
 pub use ledger::{LedgerConfig, Payload, Receipt, ReceiptLedger, ReceiptStats};
 pub use ops::*;
+pub use rate::{PlayerRateLimiter, RateConfig, RateKind};
 pub use server::*;
 pub use versions::*;
 

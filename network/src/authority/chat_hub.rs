@@ -68,6 +68,11 @@ impl ChatHub {
         })
     }
 
+    /// 写入一条服务端系统通知（例如踢出/封禁公告）。
+    pub(super) fn system_notice(&mut self, text: String) -> Result<u64> {
+        self.push_message(PlayerId(0), 0, ChatKind::System, text)
+    }
+
     fn push_message(
         &mut self,
         sender: PlayerId,

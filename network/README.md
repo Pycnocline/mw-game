@@ -112,6 +112,7 @@ cargo run --locked -- place 127.0.0.1:28080 quic state/player --pin FINGERPRINT 
 - 同一 `(player, generation, op_id)` 且载荷一致时仅回放原回执，副作用只生效一次；相同 `OpId` 携带不同载荷会被拒绝。
 - 退出时在安全边界将脏区块写回区域文件并调用 `World::save_at_boundary` 持久化系统域与回执账本；重启后重发同一 `OpId` 仍回放保留的原结果，已退役的返回状态码 5。
 - 线上协议、帧标签与只追加名称表约定见 [wire.md](../docs/standards/wire.md)。
+- 管理员命令 `/ban`、`/unban`、`/whitelist` 的变更先追加到授权文件旁的 `<授权文件>.policy-log` 并落盘，重启时在授权文件之后按序重放，同一玩家以日志为准。`/kick` 只断开会话并在 30 秒内拒绝重连，不写日志。
 
 ## 验收与后续
 

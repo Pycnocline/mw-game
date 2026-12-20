@@ -37,6 +37,10 @@ fn grants() -> AuthorityGrants {
     g
 }
 
+fn empty_req() -> PackRequirements {
+    PackRequirements::empty(ENGINE_VERSION)
+}
+
 const fn manifest(id: &'static str, version: SemVer) -> PackManifest {
     PackManifest {
         id,
@@ -68,7 +72,8 @@ async fn handshake_accepts_match_empty_and_different_appearance_on_both_transpor
         // 1) 纯底座（空清单）匹配通过，且不发布在线玩家。
         let tmp = tempfile::tempdir()?;
         make_save(tmp.path())?;
-        let auth = AuthorityService::open(AuthorityConfig::new(tmp.path(), grants()))?;
+        let policy = grants();
+        let auth = AuthorityService::open(AuthorityConfig::new(tmp.path(), policy.clone()))?;
         let id = Identity::load_or_create(&tmp.path().join("id"))?;
         let server = Server::bind("127.0.0.1:0".parse()?, mode, &id)
             .await?
@@ -104,6 +109,13 @@ async fn handshake_accepts_match_empty_and_different_appearance_on_both_transpor
                 server: empty,
             }
         );
+
+        // 被封禁的玩家在握手阶段即被拒绝，与其他请求的准入一致。
+        policy.ban(PlayerId(1));
+        assert!(client
+            .handshake_packs(mode, &empty_req(), None)
+            .await
+            .is_err());
         task.abort();
 
         // 2) 非空必需包清单：外观包不同仍可进入；缺包、多包、版本/顺序不符均拒绝。

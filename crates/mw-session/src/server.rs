@@ -122,6 +122,14 @@ impl Server {
         }
     }
 
+    /// 强制关闭指定玩家会话（如踢出或封禁），清零恢复凭据。
+    pub fn force_close(&mut self, p: PlayerId) {
+        if let Some(s) = self.sessions.get_mut(&p) {
+            s.token = 0;
+            s.phase = Phase::Closed;
+        }
+    }
+
     /// Called by the host on a timeout or before allowing a fresh login.
     pub fn expire(&mut self, p: PlayerId, now_ms: u64) -> bool {
         if let Some(s) = self.sessions.get_mut(&p) {
