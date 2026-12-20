@@ -1,6 +1,5 @@
 //! 世界生物的通用生命周期存储：整数位姿、区块停放与确定性被动游走。
 
-use super::actors_motion::advance_actor;
 use super::blocks::ChunkPos;
 use crate::registry::Handle;
 use crate::remap::NameRemap;
@@ -226,45 +225,6 @@ impl ActorBook {
         }
         deltas
     }
-    /// 使用纯整数算术推进被动游走，分段与单步推进保持完全一致。
-    pub fn step_passive(
-        &mut self,
-        now_ms: u64,
-        dt_ms: u64,
-        seed: u64,
-        specs: &BTreeMap<Handle, ActorSpec>,
-    ) -> Vec<ActorDelta> {
-        let end_ms = now_ms.saturating_add(dt_ms);
-        if end_ms == now_ms {
-            return Vec::new();
-        }
-        let (mut moved, mut deltas) = (Vec::new(), Vec::new());
-        for (&id, rec) in &mut self.active {
-            let Some(spec) = specs.get(&rec.kind) else {
-                continue;
-            };
-            let (old_pose, old_chunk) = (rec.pose, rec.pose.chunk());
-            let mut rem = self.rem.get(&id).copied().unwrap_or([0; 3]);
-            advance_actor(rec, &mut rem, now_ms, end_ms, seed, spec.speed_mm_s);
-            if rem == [0; 3] {
-                self.rem.remove(&id);
-            } else {
-                self.rem.insert(id, rem);
-            }
-            if rec.pose != old_pose {
-                let new_chunk = rec.pose.chunk();
-                if new_chunk != old_chunk {
-                    moved.push((id, old_chunk, new_chunk));
-                }
-                deltas.push(ActorDelta::Moved { id, pose: rec.pose });
-            }
-        }
-        for (id, old_chunk, new_chunk) in moved {
-            self.detach_chunk(old_chunk, id);
-            self.by_chunk.entry(new_chunk).or_default().insert(id);
-        }
-        deltas
-    }
     /// 以带版本号的小端格式写入全部活跃与停放记录。
     pub fn encode(&self, w: &mut Writer) {
         super::actors_codec::encode_book(self, w);
@@ -273,7 +233,7 @@ impl ActorBook {
     pub fn decode_mapped(r: &mut Reader<'_>, remap: Option<&NameRemap>) -> Result<Self, String> {
         super::actors_codec::decode_book(r, remap)
     }
-    fn detach_chunk(&mut self, chunk: ChunkPos, id: u64) {
+    pub(super) fn detach_chunk(&mut self, chunk: ChunkPos, id: u64) {
         if let Some(ids) = self.by_chunk.get_mut(&chunk) {
             ids.remove(&id);
             if ids.is_empty() {

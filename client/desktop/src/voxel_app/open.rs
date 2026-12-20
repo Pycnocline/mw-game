@@ -26,18 +26,15 @@ impl Play {
         let setup = (|| -> Result<(VoxelGame, Overlay, VoxelUi), String> {
             let (models, problems) = crate::voxel_pack::models();
             problems.iter().for_each(|p| eprintln!("{p}"));
-            let (budget, thread_mode) = pacing::resolve_budget(&settings, &profile);
-            let view_cfg = pacing::view_config_for(&settings, budget.chunks);
+            let (budget, view_cfg) = pacing::requested_view(&settings);
             radius_h = view_cfg.radius_h;
-            let available = std::thread::available_parallelism().map_or(1, usize::from);
-            let req_budget = thread_mode.resolve(available);
             let mut game = VoxelGame::open_profile_with_budget(
                 &models,
                 world.clone(),
                 seed,
                 view_cfg,
                 profile,
-                req_budget,
+                budget,
             )?;
             game.set_manual_autosave(true);
             let mut overlay = Overlay::new(world.clone());

@@ -37,8 +37,8 @@ pub struct VoxelGame {
     pub(crate) manual_autosave: bool,
     /// 世界类型：读档取存档里的，新开取传入的。
     pub profile: mw_runtime::profile::WorldProfile,
-    /// 本次会话生效的线程预算（稳定世界 `sim` 恒为 `1`）。
-    pub(crate) budget: mw_runtime::ThreadBudget,
+    /// 出生点搜索和模拟任务共享的本局调度资源。
+    pub(crate) workers: mw_runtime::WorldWorkers,
     /// 存档钉选的生成器版本与预设。
     pub(crate) generator: mw_worldgen::versioning::GeneratorPin,
     pub(crate) admin: Admin,
@@ -83,14 +83,15 @@ impl VoxelGame {
         Self::open_with_packs(models, save_dir, seed, cfg, profile, PackConfig::default())
     }
 
-    /// 显式指定要启用的内置玩法包开关与额外玩法包。
-    pub fn open_with_packs(
+    /// 同时指定本局的玩法包与宿主线程预算。
+    pub fn open_with_packs_and_budget(
         models: &Models,
         save_dir: Option<PathBuf>,
         seed: i64,
-        cfg: StreamConfig,
+        mut cfg: StreamConfig,
         profile: mw_runtime::profile::WorldProfile,
         packs: PackConfig,
+        budget: mw_runtime::ThreadBudget,
     ) -> Result<Self, String> {
         let enable_factory = cfg!(feature = "factory") && packs.enable_factory;
         let enable_vault = cfg!(feature = "vault") && packs.enable_vault;
@@ -110,7 +111,7 @@ impl VoxelGame {
             enable_vault,
             &mounted_packs,
         )?;
-        let opened = saving::open(save_dir, seed, &registry, palette, profile)?;
+        let opened = saving::open(save_dir, seed, &registry, palette, profile, budget)?;
         let registry = Arc::new(registry);
         let hotbar = Hotbar::resolve(&*registry)?;
         let effective = PackConfig {
@@ -134,7 +135,7 @@ impl VoxelGame {
         let player = Player::new(opened.feet, PlayerConfig::default());
         let slots = Arc::new(crate::models::slots(&registry, models)?);
         let mapper = slots.clone();
-        let budget = crate::game_budget::effective_budget(&opened.profile, None, cfg.threads);
+        cfg.threads = opened.workers.budget().chunks;
         let streamer =
             ChunkStreamer::new(opened.source, registry.clone(), Arc::new(GreedyMesher), cfg)
                 .with_slots(Arc::new(move |id| mapper.slot(id)));
@@ -157,7 +158,7 @@ impl VoxelGame {
             saving: opened.saving,
             manual_autosave: false,
             profile: opened.profile,
-            budget,
+            workers: opened.workers,
             generator: opened.pin,
             admin: Admin::new(opened.seed, opened.spawn),
             life,

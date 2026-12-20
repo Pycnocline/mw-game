@@ -83,8 +83,10 @@ impl ChunkStreamer {
         source: Arc<dyn ChunkSource + Send + Sync>,
         registry: Registry,
         mesher: Arc<dyn ChunkMesher + Send + Sync>,
-        cfg: StreamConfig,
+        mut cfg: StreamConfig,
     ) -> Self {
+        let pool = Pool::new(cfg.threads);
+        cfg.threads = pool.threads();
         let (tx, rx) = channel();
         let lod_enabled = !cfg.lod.is_empty();
         let offsets_radii = (cfg.radius_h, cfg.radius_v);
@@ -96,7 +98,7 @@ impl ChunkStreamer {
             source,
             mesher,
             loader: ChunkLoader::new(cfg.radius_h, cfg.radius_v),
-            pool: Pool::new(cfg.threads),
+            pool,
             cfg,
             tx,
             rx,
@@ -124,6 +126,11 @@ impl ChunkStreamer {
             metrics: metrics::StreamMetrics::default(),
             worker_ns: Arc::default(),
         }
+    }
+
+    /// 实际启动的区块生成、光照和网格工作线程数。
+    pub fn worker_threads(&self) -> usize {
+        self.pool.threads()
     }
 
     /// 换用渲染器的槽位映射。默认把编号截成 16 位。

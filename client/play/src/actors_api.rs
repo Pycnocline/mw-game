@@ -28,7 +28,7 @@ impl VoxelGame {
 
     /// 按确定性整数毫秒推进全部活跃被动生物，返回产生的增量。
     pub fn step_actors_ms(&mut self, dt_ms: u64) -> Vec<ActorDelta> {
-        self.actors.step_ms(dt_ms)
+        self.actors.step_ms(dt_ms, self.workers.par())
     }
 
     /// 取回用于渲染与拾取的插值生物实例列表。

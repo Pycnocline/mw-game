@@ -213,7 +213,7 @@ impl VoxelGame {
         let events = self.streamer.world_mut().drain_events();
         self.actors.sync_clock(self.simulation.now_ms());
         self.actors.on_world_events(&events);
-        self.actors.step_dt(dt);
+        self.actors.step_dt(dt, self.workers.par());
         let sim_from = self.simulation.now_ms();
         let time = Interval {
             from: sim_from,

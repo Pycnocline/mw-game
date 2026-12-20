@@ -10,11 +10,11 @@ use crate::saving_meta::{
 use glam::Vec3;
 use mw_migrate::{builtin, current_targets, open_or_upgrade, Options as MigrateOptions, SaveLock};
 use mw_runtime::profile::{WorldProfile, RECORD_KEY};
+use mw_runtime::WorldWorkers;
 use mw_save::{ChunkStore, DirStore, SaveError, SavedSource, WorldMeta};
 use mw_world::{BlockPos, Chunk, ChunkPos, ChunkSource, Registry};
-use mw_worldgen::guarantee::GuaranteePreset;
 use mw_worldgen::versioning::{read_pin, write_pin, GeneratorPin};
-use mw_worldgen::{decode_overrides, encode_overrides, new_world, Palette, SpawnPreset, WorldGen};
+use mw_worldgen::{decode_overrides, encode_overrides, Palette, WorldGen};
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -46,6 +46,8 @@ pub struct Opened {
     pub saving: Option<Saving>,
     /// 这个世界的类型：读档时是存档里的（没有记录视为稳定），新开时是传入的。
     pub profile: WorldProfile,
+    /// 按实际世界配置建立，后续步骤继续复用。
+    pub workers: WorldWorkers,
     /// 存档钉选的生成器版本与预设；新世界用当前默认。
     pub pin: GeneratorPin,
 }
@@ -57,6 +59,7 @@ pub fn open(
     registry: &Registry,
     palette: Palette,
     profile: WorldProfile,
+    requested: mw_runtime::ThreadBudget,
 ) -> Result<Opened, String> {
     if let Some(d) = dir.as_ref().filter(|d| d.join("world.txt").exists()) {
         let probe_catalog = generator_catalog(palette.clone(), Vec::new());
@@ -136,17 +139,13 @@ pub fn open(
             respawn,
             respawn_bed,
             saving,
+            workers: WorldWorkers::new(&profile, requested)?,
             profile,
             pin,
         });
     }
-    let world = new_world(
-        seed,
-        palette,
-        &SpawnPreset::default(),
-        &GuaranteePreset::default(),
-    )
-    .map_err(|e| format!("找不到合适的出生点（试了 {} 个候选）", e.candidates))?;
+    let workers = WorldWorkers::new(&profile, requested)?;
+    let world = crate::game_budget::generate(seed, palette, &workers)?;
     let s = world.spawn;
     let feet = Vec3::new(s.x as f32 + 0.5, s.y as f32 + 1.0, s.z as f32 + 0.5);
     let (source, saving): (Arc<dyn ChunkSource + Send + Sync>, Option<Saving>) = match dir {
@@ -199,6 +198,7 @@ pub fn open(
         respawn_bed: None,
         saving,
         profile,
+        workers,
         pin: GeneratorPin::default(),
     })
 }

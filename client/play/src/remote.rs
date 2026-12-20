@@ -23,6 +23,19 @@ impl VoxelGame {
         cfg: StreamConfig,
         packs: PackConfig,
     ) -> Result<Self, String> {
+        let budget = crate::game_budget::serial_budget(cfg.threads);
+        Self::open_remote_with_budget(models, source, spawn, cfg, packs, budget)
+    }
+
+    /// 按本机区块预算接入远端，仅创建流式工作线程，模拟池由服务端独立分配。
+    pub fn open_remote_with_budget(
+        models: &Models,
+        source: Arc<dyn ChunkSource + Send + Sync>,
+        spawn: Vec3,
+        mut cfg: StreamConfig,
+        packs: PackConfig,
+        budget: mw_runtime::ThreadBudget,
+    ) -> Result<Self, String> {
         let enable_factory = cfg!(feature = "factory") && packs.enable_factory;
         let enable_vault = cfg!(feature = "vault") && packs.enable_vault;
         let enable_farm = cfg!(feature = "farm") && packs.enable_farm;
@@ -64,7 +77,8 @@ impl VoxelGame {
         let slots = Arc::new(crate::models::slots(&registry, models)?);
         let mapper = slots.clone();
         let profile = mw_runtime::profile::WorldProfile::default();
-        let budget = crate::game_budget::effective_budget(&profile, None, cfg.threads);
+        let workers = mw_runtime::WorldWorkers::new(&profile, budget)?;
+        cfg.threads = workers.budget().chunks;
         let streamer = ChunkStreamer::new(source, registry.clone(), Arc::new(GreedyMesher), cfg)
             .with_slots(Arc::new(move |id| mapper.slot(id)));
         Ok(Self {
@@ -83,7 +97,7 @@ impl VoxelGame {
             saving: None,
             manual_autosave: false,
             profile,
-            budget,
+            workers,
             generator: mw_worldgen::versioning::GeneratorPin::default(),
             admin: Admin::new(0, spawn),
             life: Life::new(),

@@ -2,7 +2,7 @@
 
 use anyhow::{anyhow, Result};
 use mw_runtime::profile::{WorldProfile, RECORD_KEY};
-use mw_runtime::{ModuleSet, SimPool, ThreadBudget, ThreadMode};
+use mw_runtime::{ModuleSet, SimPool, ThreadBudget, ThreadMode, WorldWorkers};
 use mw_save::WorldMeta;
 
 /// 从存档元数据读取世界配置；缺少记录时按稳定世界处理。
@@ -20,31 +20,16 @@ pub(super) fn resolve_pool(
     profile: &WorldProfile,
     mode: Option<ThreadMode>,
 ) -> Result<(ThreadBudget, Option<SimPool>)> {
-    let Some(mode) = mode else {
-        return Ok((
-            ThreadBudget {
-                sim: 1,
-                chunks: 1,
-                reserved: 1,
-            },
-            None,
-        ));
+    let requested = match mode {
+        Some(mode) => mode.resolve(std::thread::available_parallelism().map_or(1, usize::from)),
+        None => ThreadBudget {
+            sim: 1,
+            chunks: 1,
+            reserved: 1,
+        },
     };
-    let available = std::thread::available_parallelism().map_or(1, usize::from);
-    let mut budget = mode.resolve(available);
-    budget.chunks = budget.chunks.max(1);
-    budget.reserved = budget.reserved.max(1);
-    if !profile.sim.sharded() {
-        budget.sim = 1;
-        return Ok((budget, None));
-    }
-    budget.sim = budget.sim.max(1);
-    if budget.sim > 1 {
-        let pool = SimPool::for_budget(budget).map_err(|e| anyhow!("sim pool: {e}"))?;
-        Ok((budget, Some(pool)))
-    } else {
-        Ok((budget, None))
-    }
+    let workers = WorldWorkers::new(profile, requested).map_err(|e| anyhow!("sim pool: {e}"))?;
+    Ok((workers.budget(), workers.pool().cloned()))
 }
 
 /// 解析存档配置并按需挂载模拟线程池；返回 `(生效预算, WorldConfig.threads)`。
@@ -105,5 +90,31 @@ mod tests {
         let expected = WorldProfile::test();
         meta.records.insert(RECORD_KEY.into(), expected.encode());
         assert_eq!(read_world_profile(&meta).unwrap(), expected);
+    }
+
+    #[test]
+    fn saved_profile_selects_effective_budget_before_build() {
+        let mut meta = WorldMeta::default();
+        for sim in [1, 2, 4, 8] {
+            for profile in [WorldProfile::stable(), WorldProfile::test()] {
+                meta.records.insert(RECORD_KEY.into(), profile.encode());
+                let mut set = ModuleSet::new();
+                let mode = Some(ThreadMode::Manual { sim, chunks: 2 });
+                let (budget, threads) = prepare_world(&mut set, &meta, mode).unwrap();
+                let expected = if profile.sim.sharded() { sim } else { 1 };
+                assert_eq!(
+                    (budget.sim, budget.chunks, threads),
+                    (expected, 2, expected)
+                );
+                set.build(mw_runtime::WorldConfig {
+                    threads,
+                    ..Default::default()
+                })
+                .unwrap();
+            }
+        }
+        meta.records
+            .insert(RECORD_KEY.into(), "base:x sim=unknown".into());
+        assert!(prepare_world(&mut ModuleSet::new(), &meta, None).is_err());
     }
 }

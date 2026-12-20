@@ -5,7 +5,7 @@ use crate::actors_save::{load_from_store, save_to_store};
 use crate::pack::GameplayPack;
 use crate::saving::Saving;
 use mw_runtime::{
-    ActorBook, ActorDelta, ActorPose, ActorRecord, ActorSpec, ChunkPos, Handle, NameTable,
+    ActorBook, ActorDelta, ActorPose, ActorRecord, ActorSpec, ChunkPos, Handle, NameTable, Par,
     Registry, Residency, StateStore, ACTOR_KIND,
 };
 use mw_scene::voxel::actors::{interpolate_actors, ActorMotion, ActorRenderInstance};
@@ -177,7 +177,7 @@ impl ActorsState {
         }
     }
 
-    pub(crate) fn step_dt(&mut self, dt: f32) -> Vec<ActorDelta> {
+    pub(crate) fn step_dt(&mut self, dt: f32, par: Par<'_>) -> Vec<ActorDelta> {
         if !dt.is_finite() || dt <= 0.0 {
             return Vec::new();
         }
@@ -188,19 +188,19 @@ impl ActorsState {
         if dt_ms == 0 {
             return Vec::new();
         }
-        let deltas = self.step_ms(dt_ms);
+        let deltas = self.step_ms(dt_ms, par);
         self.last_deltas.extend_from_slice(&deltas);
         deltas
     }
 
-    pub(crate) fn step_ms(&mut self, dt_ms: u64) -> Vec<ActorDelta> {
+    pub(crate) fn step_ms(&mut self, dt_ms: u64, par: Par<'_>) -> Vec<ActorDelta> {
         if dt_ms == 0 {
             return Vec::new();
         }
         snapshot_active_poses(&self.book, &mut self.prev_poses);
         let deltas = self
             .book
-            .step_passive(self.sim_ms, dt_ms, self.seed, &self.specs);
+            .step_passive_with(self.sim_ms, dt_ms, self.seed, &self.specs, par);
         self.sim_ms = self.sim_ms.saturating_add(dt_ms);
         self.push_pending(&deltas);
         deltas

@@ -89,12 +89,8 @@ impl Play {
     }
 }
 
-/// 根据设置与世界配置换算本次会话的线程预算与模式。
-/// 稳定世界强制将有效模拟线程数钳制为 1。
-pub(super) fn resolve_budget(
-    settings: &mw_ui::Settings,
-    profile: &mw_play::WorldProfile,
-) -> (mw_play::ThreadBudget, mw_play::ThreadMode) {
+/// 解析设置中的请求值。实际模拟线程数在读到存档配置后由宿主确定。
+pub(super) fn requested_view(settings: &mw_ui::Settings) -> (mw_play::ThreadBudget, StreamConfig) {
     let mode = if settings.thread_auto {
         mw_play::ThreadMode::Auto
     } else {
@@ -103,26 +99,12 @@ pub(super) fn resolve_budget(
             chunks: settings.chunk_threads.max(1) as usize,
         }
     };
-    let available = std::thread::available_parallelism().map_or(1, usize::from);
-    let mut budget = mode.resolve(available);
-    budget.chunks = budget.chunks.max(1);
-    budget.reserved = budget.reserved.max(1);
-    budget.sim = if profile.sim.sharded() {
-        budget.sim.max(1)
-    } else {
-        1
-    };
-    (budget, mode)
-}
-
-/// 开局的流式加载范围：视距取自已保存的设置，远处按距离合并成粗网格。
-pub(super) fn view_config() -> StreamConfig {
-    let settings = crate::storage::load_settings().0;
-    view_config_for(&settings, 1)
+    let budget = mode.resolve(std::thread::available_parallelism().map_or(1, usize::from));
+    (budget, view_config_for(settings, budget.chunks))
 }
 
 /// 按给定设置与区块线程数构造流式加载配置。
-pub(super) fn view_config_for(settings: &mw_ui::Settings, chunk_threads: usize) -> StreamConfig {
+fn view_config_for(settings: &mw_ui::Settings, chunk_threads: usize) -> StreamConfig {
     let radius_h = settings.render_distance.max(2) as i32;
     let threads = chunk_threads.max(1);
     StreamConfig {
@@ -131,5 +113,23 @@ pub(super) fn view_config_for(settings: &mw_ui::Settings, chunk_threads: usize) 
         threads,
         max_generating: threads * 4,
         ..StreamConfig::default()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn manual_view_and_request_use_the_same_budget() {
+        let settings = mw_ui::Settings {
+            thread_auto: false,
+            sim_threads: 4,
+            chunk_threads: 3,
+            ..Default::default()
+        };
+        let (requested, cfg) = requested_view(&settings);
+        assert_eq!((requested.sim, requested.chunks), (4, 3));
+        assert_eq!((cfg.threads, cfg.max_generating), (3, 12));
     }
 }

@@ -197,3 +197,70 @@ fn bucketed_matches_flat_save_events_and_resumed_clamping() {
         assert_eq!(save_of(&mut bn), after_save);
     }
 }
+
+#[test]
+fn shared_world_workers_match_the_flat_world_every_millisecond() {
+    use mw_runtime::profile::WorldProfile;
+    use mw_runtime::{ThreadMode, WorldWorkers};
+
+    fn world(workers: &WorldWorkers) -> World {
+        let mut set = ModuleSet::new();
+        set.add(MillMod(Some((RegionGrid::default(), 1))));
+        if let Some(pool) = workers.pool() {
+            set.sim_pool(pool.clone());
+        }
+        set.build(WorldConfig {
+            tick_ms: 50,
+            threads: workers.budget().sim,
+            seed: 7,
+        })
+        .unwrap()
+    }
+
+    fn place(w: &mut World) {
+        fill_mills(w);
+        // 非整步唤醒、同毫秒多个区域到期，分区跨负坐标和高低层。
+        for (op, x) in (201..).zip([-129, -65, -1, 64, 129]) {
+            w.submit(RawCmd {
+                player: 1,
+                op,
+                expected_revision: w.revision("base:mill").unwrap(),
+                target: "base:mill".into(),
+                payload: format!("place {x} {} 77 7", 3 * x).into_bytes(),
+            })
+            .unwrap();
+        }
+    }
+
+    let mut baseline = ModuleSet::new();
+    baseline.add(MillMod(None));
+    let mut serial = baseline
+        .build(WorldConfig {
+            seed: 7,
+            ..Default::default()
+        })
+        .unwrap();
+    place(&mut serial);
+    let trace: Vec<_> = (1..=400)
+        .map(|_| {
+            serial.advance(1).unwrap();
+            (serial.digest(), serial.dropped_events())
+        })
+        .collect();
+    for sim in [1, 2, 4, 8] {
+        let request = ThreadMode::Manual { sim, chunks: 3 }.resolve(12);
+        let workers = WorldWorkers::new(&WorldProfile::test(), request).unwrap();
+        let mut w = world(&workers);
+        place(&mut w);
+        for (i, expected) in trace.iter().enumerate() {
+            w.advance(1).unwrap();
+            let observed = (w.digest(), w.dropped_events());
+            assert_eq!(&observed, expected, "threads={sim} ms={}", i + 1);
+        }
+        let mut jump = world(&workers);
+        place(&mut jump);
+        jump.advance(400).unwrap();
+        assert_eq!(jump.digest(), serial.digest());
+        assert_eq!(save_of(&mut jump), save_of(&mut serial));
+    }
+}

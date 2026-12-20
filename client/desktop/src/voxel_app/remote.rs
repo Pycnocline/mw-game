@@ -1,5 +1,4 @@
-//! 远程联机局接线：解析连接表单、启动 `NetSession` + `VoxelGame::open_remote`、
-//! 每帧排空联机事件并转发方块放置/破坏命令。票据绝不打印、记录或写入磁盘。
+//! 远程联机接入、事件收取与操作转发。票据只交给联机包，日志与错误消息不可包含票据。
 
 use super::{gamepad, pacing, shell::Shell, Play};
 use crate::{overlay::NetAction, overlay::NetBadgeKind, overlay::NetHudState, overlay::Overlay};
@@ -92,18 +91,20 @@ impl Play {
         cfg: RemoteConfig,
         high: bool,
     ) -> Result<Self, (Shell, String)> {
-        let view_cfg = pacing::view_config();
+        let settings = crate::storage::load_settings().0;
+        let (budget, view_cfg) = pacing::requested_view(&settings);
         let radius_h = view_cfg.radius_h;
         let setup = (|| -> Result<_, String> {
             let (models, problems) = crate::voxel_pack::models();
             problems.iter().for_each(|p| eprintln!("{p}"));
             let (source, req_rx) = RemoteChunkSource::pair();
-            let game = VoxelGame::open_remote(
+            let game = VoxelGame::open_remote_with_budget(
                 &models,
                 source.clone(),
                 Vec3::new(0.5, 6.0, 0.5),
                 view_cfg,
                 PackConfig::default(),
+                budget,
             )?;
             let mut overlay = Overlay::new(None);
             overlay.start_audio(crate::voxel_pack::pack_dir());
@@ -166,7 +167,7 @@ impl Play {
             pad_ui: Vec::new(),
             net: Some(session),
             last_loaded_sync: now - LOADED_SYNC_INTERVAL,
-            thread_auto: true,
+            thread_auto: settings.thread_auto,
         };
         crate::diag::set_world_meta(false, play.game.enabled_modules());
         play.notices.extend(play.vui.take_notices(), now);

@@ -119,3 +119,70 @@ fn thread_budget_clamps_sim_to_one_on_stable_and_keeps_it_on_test() {
     assert_eq!(g_reopen.thread_budget(), req);
     let _ = std::fs::remove_dir_all(&test_dir);
 }
+
+#[test]
+fn saved_stable_overrides_a_test_request_but_keeps_the_chunk_budget() {
+    use mw_play::ThreadBudget;
+    let d = dir("budget-reopen-stable");
+    drop(VoxelGame::open(Some(d.clone()), 12, cfg()).unwrap());
+    let requested = ThreadBudget {
+        sim: 8,
+        chunks: 2,
+        reserved: 2,
+    };
+    let game = VoxelGame::open_profile_with_budget(
+        &Models::default(),
+        Some(d.clone()),
+        999,
+        cfg(),
+        WorldProfile::test(),
+        requested,
+    )
+    .unwrap();
+    assert_eq!(game.profile, WorldProfile::stable());
+    assert_eq!(
+        game.thread_budget(),
+        ThreadBudget {
+            sim: 1,
+            ..requested
+        }
+    );
+    drop(game);
+    std::fs::remove_dir_all(d).unwrap();
+}
+
+#[test]
+fn remote_uses_chunk_budget_without_creating_a_local_simulation_pool() {
+    use mw_play::{PackConfig, ThreadBudget};
+    use mw_world::{Chunk, ChunkPos, ChunkSource};
+    use std::sync::Arc;
+
+    struct Empty;
+    impl ChunkSource for Empty {
+        fn generate(&self, _: ChunkPos) -> Chunk {
+            Chunk::default()
+        }
+    }
+
+    let requested = ThreadBudget {
+        sim: 8,
+        chunks: 3,
+        reserved: 2,
+    };
+    let game = VoxelGame::open_remote_with_budget(
+        &Models::default(),
+        Arc::new(Empty),
+        glam::Vec3::ZERO,
+        cfg(),
+        PackConfig::default(),
+        requested,
+    )
+    .unwrap();
+    assert_eq!(
+        game.thread_budget(),
+        ThreadBudget {
+            sim: 1,
+            ..requested
+        }
+    );
+}

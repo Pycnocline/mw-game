@@ -28,7 +28,7 @@ pub use mw_save::{
 };
 pub use persist::{LoadReport, SaveError};
 pub use region::{
-    step_shards, Par, RegionGrid, RegionId, Shard, SimPool, ThreadBudget, ThreadMode,
+    step_shards, Par, RegionGrid, RegionId, Shard, SimPool, ThreadBudget, ThreadMode, WorldWorkers,
 };
 mod world_events;
 pub use registry::*;

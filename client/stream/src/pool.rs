@@ -82,6 +82,11 @@ impl Pool {
         Pool { shared, workers }
     }
 
+    /// 由系统成功启动的工作线程数。
+    pub fn threads(&self) -> usize {
+        self.workers.len()
+    }
+
     pub fn submit(&self, urgent: bool, job: impl FnOnce() + Send + 'static) {
         let prio = if urgent {
             Priority::Urgent

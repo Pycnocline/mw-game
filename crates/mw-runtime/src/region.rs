@@ -244,3 +244,49 @@ impl std::fmt::Debug for SimPool {
             .finish()
     }
 }
+
+/// 宿主为一局游戏持有的线程预算与模拟池。克隆只共享工作线程，不复制世界状态。
+/// 区块流按 `budget().chunks` 另分配生成、光照和网格工作线程。
+#[derive(Clone, Debug)]
+pub struct WorldWorkers {
+    budget: ThreadBudget,
+    pool: Option<SimPool>,
+}
+
+impl WorldWorkers {
+    /// 只在选定存档中的真实配置后调用。稳定世界和单线程测试世界直接在调用线程运行。
+    pub fn new(
+        profile: &crate::profile::WorldProfile,
+        mut budget: ThreadBudget,
+    ) -> Result<Self, String> {
+        budget.chunks = budget.chunks.max(1);
+        budget.reserved = budget.reserved.max(1);
+        budget.sim = if profile.sim.sharded() {
+            budget.sim.max(1)
+        } else {
+            1
+        };
+        let pool = (budget.sim > 1)
+            .then(|| SimPool::for_budget(budget))
+            .transpose()?;
+        if let Some(pool) = &pool {
+            budget.sim = pool.threads();
+        }
+        Ok(Self { budget, pool })
+    }
+
+    /// 本局的有效预算，不写入存档。
+    pub fn budget(&self) -> ThreadBudget {
+        self.budget
+    }
+
+    /// 供独立世界的装配入口复用同一模拟池。
+    pub fn pool(&self) -> Option<&SimPool> {
+        self.pool.as_ref()
+    }
+
+    /// 供确定性切片任务复用同一模拟池。没有池时保持串行。
+    pub fn par(&self) -> Par<'_> {
+        self.pool().map_or_else(Par::serial, SimPool::par)
+    }
+}
