@@ -12,8 +12,11 @@ use std::collections::BTreeMap;
 pub enum Access {
     /// 允许，带当前订阅代次。
     Granted(u64),
-    /// 未授权、已撤销，或客户端的代次已过期。未授权与不存在的区块不作区分。
+    /// 未授权或已撤销。未授权与不存在的区块不作区分。
     NoAccess,
+    /// 仍在授予中，但客户端持有的是更早一次订阅的代次（撤权后又重新授权）。
+    /// 客户端应当清理并重新开始，服务端不能因此动这次订阅名下的暂存快照。
+    Stale,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -79,6 +82,7 @@ impl Subscriptions {
             Some(s) if s.granted && (client_epoch == 0 || client_epoch == s.epoch) => {
                 Access::Granted(s.epoch)
             }
+            Some(s) if s.granted => Access::Stale,
             _ => Access::NoAccess,
         }
     }

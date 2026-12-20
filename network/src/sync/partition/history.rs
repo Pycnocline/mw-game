@@ -105,16 +105,41 @@ impl History {
     /// 最终结果（见 `batch::coalesce`）。每个区块把本批属于它的事件合成一帧，区块修订号加一。
     /// 空批不消耗序号。
     pub fn publish(&mut self, ops: &[Op]) -> Option<u64> {
+        self.publish_events(ops).map(|(seq, _)| seq)
+    }
+
+    /// 同 [`History::publish`]，并返回归并后实际发布的事件（按区块、区块内保持发布顺序），
+    /// 供宿主据此维护当前实体表。
+    pub fn publish_events(&mut self, ops: &[Op]) -> Option<(u64, Vec<Event>)> {
         if ops.is_empty() {
             return None;
         }
         let seq = self.next_seq;
         self.next_seq += 1;
+        let mut all = Vec::new();
         for (chunk, events) in coalesce(seq, ops) {
+            all.extend_from_slice(&events);
             self.append(chunk, events);
         }
         self.enforce_budget();
-        Some(seq)
+        Some((seq, all))
+    }
+
+    /// 保证区块有一条流，返回（流代次，修订号）。没有历史的区块在这里建立空流，
+    /// 这样首个快照就能带着有效的流代次，之后的增量接得上。
+    pub fn ensure_stream(&mut self, chunk: ChunkPos) -> (u64, u64) {
+        let epoch = &mut self.next_epoch;
+        let s = self.streams.entry(chunk).or_insert_with(|| {
+            let e = *epoch;
+            *epoch += 1;
+            Stream {
+                epoch: e,
+                rev: 0,
+                frames: VecDeque::new(),
+                bytes: 0,
+            }
+        });
+        (s.epoch, s.rev)
     }
 
     fn append(&mut self, chunk: ChunkPos, events: Vec<Event>) {

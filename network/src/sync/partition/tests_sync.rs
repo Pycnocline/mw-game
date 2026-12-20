@@ -51,7 +51,11 @@ fn subscription_epochs_grow_on_grant_and_revoke_and_gate_requests() {
     assert_eq!(s.grant(P1, A), 1, "重复授予不加代次");
     assert_eq!(s.authorize(P1, A, 0), Access::Granted(1), "首次请求");
     assert_eq!(s.authorize(P1, A, 1), Access::Granted(1));
-    assert_eq!(s.authorize(P1, A, 5), Access::NoAccess, "客户端代次不对");
+    assert_eq!(
+        s.authorize(P1, A, 5),
+        Access::Stale,
+        "已授予但客户端代次过期"
+    );
     assert_eq!(s.authorize(P1, B, 0), Access::NoAccess, "别的区块");
     assert_eq!(s.authorize(P2, A, 0), Access::NoAccess, "别的玩家");
     assert!(s.revoke(P1, A));
@@ -59,7 +63,7 @@ fn subscription_epochs_grow_on_grant_and_revoke_and_gate_requests() {
     assert_eq!(s.authorize(P1, A, 1), Access::NoAccess, "撤销后旧代次失效");
     assert_eq!(s.authorize(P1, A, 0), Access::NoAccess);
     assert_eq!(s.grant(P1, A), 3, "重新授予拿到更大的新代次");
-    assert_eq!(s.authorize(P1, A, 1), Access::NoAccess, "旧代次仍然无效");
+    assert_eq!(s.authorize(P1, A, 1), Access::Stale, "旧代次已过期");
 }
 
 #[test]
@@ -97,6 +101,7 @@ fn staging_budgets_refuse_new_snapshots_without_evicting_others() {
         per_player_bytes: one * 2,
         total_bytes: one * 3,
         ttl_ms: 1000,
+        done_grace_ms: 1000,
     };
     let mut store = SnapshotStore::new(cfg);
     let a1 = store.begin(P1, A, 1, ver(1), ents(A, 10), 0).unwrap();

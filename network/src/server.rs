@@ -118,6 +118,13 @@ impl Server {
         self
     }
 
+    /// 开启按视野分区的生物增量同步（`MWA2`）。旧的全世界 `MWA1` 在未挂载 `with_actors` 时
+    /// 返回协议不兼容。
+    pub fn with_partition(mut self, service: Arc<crate::sync::PartitionService>) -> Self {
+        self.handlers.partition = Some(service);
+        self
+    }
+
     /// 显式开启实时权威命令受理，并同时挂载其对应的实时只读场景同步服务。
     pub fn with_authority(mut self, service: Arc<crate::authority::AuthorityService>) -> Self {
         self.handlers.sync = Some(Arc::new(service.sync_service()));

@@ -22,6 +22,7 @@ pub(super) fn deliver(
 ) -> usize {
     let mut offset = 0;
     let mut pages = 0;
+    let mut last;
     loop {
         match store.page(id, player, chunk, sub, offset, per_page, 0) {
             PageResult::Page {
@@ -29,10 +30,17 @@ pub(super) fn deliver(
                 next,
                 version,
             } => {
+                let key = SnapKey {
+                    sub_epoch: sub,
+                    stream_epoch: version.stream_epoch,
+                    rev: version.rev,
+                    snapshot: id.0,
+                };
                 if offset == 0 {
-                    assert!(m.begin_snapshot(chunk, sub, version.stream_epoch, version.rev));
+                    assert!(m.begin_snapshot(chunk, key));
                 }
-                assert_eq!(m.stage_page(chunk, sub, offset, &entities), Stage::Ok);
+                assert_eq!(m.stage_page(chunk, key, offset, &entities), Stage::Ok);
+                last = key;
                 pages += 1;
                 match next {
                     Some(n) => offset = n,
@@ -42,8 +50,18 @@ pub(super) fn deliver(
             other => panic!("{other:?}"),
         }
     }
-    assert!(m.install_snapshot(chunk, sub));
+    assert!(m.install_snapshot(chunk, last));
     pages
+}
+
+/// 测试里手工拼的快照身份。
+fn key(sub: u64, rev: u64) -> SnapKey {
+    SnapKey {
+        sub_epoch: sub,
+        stream_epoch: 7,
+        rev,
+        snapshot: 0,
+    }
 }
 
 #[test]
@@ -98,12 +116,12 @@ fn partial_snapshot_leaves_old_state_untouched_until_installed() {
     let PageResult::Page { entities, .. } = store.page(id, P1, A, 1, 0, 2, 0) else {
         panic!()
     };
-    assert!(m.begin_snapshot(A, 1, 7, 3));
-    assert_eq!(m.stage_page(A, 1, 0, &entities), Stage::Ok);
+    assert!(m.begin_snapshot(A, key(1, 3)));
+    assert_eq!(m.stage_page(A, key(1, 3), 0, &entities), Stage::Ok);
     assert!(m.get(77).is_some(), "没收齐前旧实体还在");
     assert_eq!(m.len(), 1);
     m.abandon_snapshot(A);
-    assert!(!m.install_snapshot(A, 1), "没有暂存区就不能安装");
+    assert!(!m.install_snapshot(A, key(1, 3)), "没有暂存区就不能安装");
     assert!(m.get(77).is_some());
     // 收齐后一次替换：旧实体不在快照里，被清掉。
     let id2 = store.begin(P1, A, 1, ver(3), ents(A, 4), 0).unwrap();
@@ -116,16 +134,24 @@ fn partial_snapshot_leaves_old_state_untouched_until_installed() {
 fn duplicate_page_is_idempotent_and_a_missing_page_is_a_gap() {
     let mut m = Mirror::new();
     let all = ents(A, 6);
-    assert!(m.begin_snapshot(A, 1, 7, 1));
-    assert_eq!(m.stage_page(A, 1, 0, &all[0..3]), Stage::Ok);
-    assert_eq!(m.stage_page(A, 1, 0, &all[0..3]), Stage::Ok, "重复页");
+    assert!(m.begin_snapshot(A, key(1, 1)));
+    assert_eq!(m.stage_page(A, key(1, 1), 0, &all[0..3]), Stage::Ok);
     assert_eq!(
-        m.stage_page(A, 1, 2, &all[2..5]),
+        m.stage_page(A, key(1, 1), 0, &all[0..3]),
+        Stage::Ok,
+        "重复页"
+    );
+    assert_eq!(
+        m.stage_page(A, key(1, 1), 2, &all[2..5]),
         Stage::Ok,
         "重叠页只补新的"
     );
-    assert_eq!(m.stage_page(A, 1, 9, &all[5..6]), Stage::Gap, "漏页");
-    assert!(!m.install_snapshot(A, 1), "漏页后暂存已丢弃");
+    assert_eq!(
+        m.stage_page(A, key(1, 1), 9, &all[5..6]),
+        Stage::Gap,
+        "漏页"
+    );
+    assert!(!m.install_snapshot(A, key(1, 1)), "漏页后暂存已丢弃");
 }
 
 #[test]
@@ -170,8 +196,8 @@ fn revocation_mid_snapshot_late_pages_never_bring_entities_back() {
     else {
         panic!()
     };
-    assert!(m.begin_snapshot(A, sub, 7, 5));
-    m.stage_page(A, sub, 0, &first);
+    assert!(m.begin_snapshot(A, key(sub, 5)));
+    m.stage_page(A, key(sub, 5), 0, &first);
     subs.revoke(P1, A);
     store.drop_player_chunk(P1, A);
     // 续页每次都先重新鉴权：旧代次得到 NoAccess。
@@ -179,9 +205,9 @@ fn revocation_mid_snapshot_late_pages_never_bring_entities_back() {
     m.no_access(A, sub);
     assert!(m.is_empty());
     // 迟到的旧快照页与旧增量都被丢弃。
-    assert_eq!(m.stage_page(A, sub, 3, &first), Stage::Dropped);
-    assert!(!m.begin_snapshot(A, sub, 7, 5));
-    assert!(!m.install_snapshot(A, sub));
+    assert_eq!(m.stage_page(A, key(sub, 5), 3, &first), Stage::Dropped);
+    assert!(!m.begin_snapshot(A, key(sub, 5)));
+    assert!(!m.install_snapshot(A, key(sub, 5)));
     assert!(!m.apply_frame(A, sub, 7, 6, &[ev(A, 9, 1, spawn(1, 0))]));
     assert!(m.is_empty() && m.synced(A).is_none());
     assert_eq!(store.page(id, P1, A, sub, 3, 3, 0), PageResult::Restart);

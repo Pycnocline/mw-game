@@ -7,6 +7,7 @@ mod actors_net;
 mod contention;
 mod decode;
 mod partition;
+mod partition_net;
 mod publication;
 mod receive;
 mod reply;
@@ -28,6 +29,13 @@ pub use partition::{
     Stage as PartStage, StoreConfig as PartStoreConfig, StoreStats as PartStoreStats,
     Subscriptions as PartSubscriptions, Synced as PartSynced, Tracked as PartTracked,
     Version as PartVersion, DEFAULT_GONE_CAP as PART_GONE_CAP,
+};
+pub(crate) use partition_net::REQUEST as PARTITION_REQUEST;
+pub use partition_net::{
+    decode_reply as part_decode_reply, encode_request as part_encode_request, sync_partition,
+    sync_partition_with, ChunkReply as PartChunkReply, Item as PartItem, PartClient, PartReport,
+    PartRequest, PartitionConfig, PartitionService, Payload as PartPayload, Reply as PartReply,
+    Status as PartStatus, TableUpdate as PartTableUpdate,
 };
 pub use publication::{Entity, Publication, Scene};
 pub use receive::{Client, View};

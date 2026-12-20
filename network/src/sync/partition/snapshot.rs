@@ -5,80 +5,10 @@
 //! 增量追赶。暂存有期限和字节预算（玩家与全服两级），超限时拒绝新的快照，不挤掉别人正在收的。
 
 use super::mirror::Tracked;
+use super::snapshot_types::*;
 use mw_session::PlayerId;
 use mw_world::ChunkPos;
 use std::{collections::BTreeMap, sync::Arc};
-
-/// 暂存配置，均可由服务端设置。
-#[derive(Clone, Copy, Debug)]
-pub struct StoreConfig {
-    /// 单个玩家暂存的字节上限。
-    pub per_player_bytes: usize,
-    /// 全服暂存的字节上限。
-    pub total_bytes: usize,
-    /// 快照保留期限（毫秒，由调用方的时钟给出）。
-    pub ttl_ms: u64,
-}
-impl Default for StoreConfig {
-    fn default() -> Self {
-        Self {
-            per_player_bytes: 16 << 20,
-            total_bytes: 64 << 20,
-            ttl_ms: 30_000,
-        }
-    }
-}
-
-/// 快照句柄，即续传游标里的快照版本部分。
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub struct SnapshotId(pub u64);
-
-/// 快照对应的流版本：此后的增量从 `rev` 之后接。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Version {
-    /// 区块流代次。
-    pub stream_epoch: u64,
-    /// 区块修订号。
-    pub rev: u64,
-}
-
-/// 拒绝暂存新快照的原因。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Refuse {
-    /// 玩家或全服暂存预算不足。
-    Budget,
-}
-
-/// 分页结果。
-#[derive(Debug, PartialEq)]
-pub enum PageResult {
-    /// 一页实体；`next` 为下一页偏移，`None` 表示已是最后一页。
-    Page {
-        /// 本页（生物编号，记录），按编号排序。
-        entities: Vec<(u64, Tracked)>,
-        /// 下一页偏移。
-        next: Option<usize>,
-        /// 快照版本。
-        version: Version,
-    },
-    /// 快照已过期、被回收、流代次失效或不存在：客户端丢弃暂存，重新开始。
-    Restart,
-    /// 订阅代次与快照不符，快照一并作废。
-    NoAccess,
-}
-
-/// 运行指标。
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct StoreStats {
-    /// 当前暂存字节。
-    pub bytes: usize,
-    /// 当前暂存的快照数。
-    pub staged: usize,
-    /// 因预算被拒绝的快照数。
-    pub refused: u64,
-    /// 返回 `Restart` 的次数。
-    pub restarts: u64,
-}
 
 struct Staged {
     player: PlayerId,
@@ -125,7 +55,7 @@ impl SnapshotStore {
         now: u64,
     ) -> Result<SnapshotId, Refuse> {
         entities.sort_by_key(|(id, _)| *id);
-        let bytes = 64 + entities.len() * std::mem::size_of::<(u64, Tracked)>();
+        let bytes = Self::cost(entities.len());
         if let Some(old) = self.by_key.get(&(player, chunk)).copied() {
             self.remove(old);
         }
@@ -190,11 +120,39 @@ impl SnapshotStore {
             .saturating_add(max_entities.max(1))
             .min(s.entities.len());
         let start = offset.min(end);
-        PageResult::Page {
-            entities: s.entities[start..end].to_vec(),
-            next: (end < s.entities.len()).then_some(end),
-            version: s.version,
+        let last = end >= s.entities.len();
+        let page = s.entities[start..end].to_vec();
+        let version = s.version;
+        if last {
+            // 末页发出后只再保留一小段，让丢了回复的客户端能重试同一页，之后释放配额。
+            let grace = now.saturating_add(self.cfg.done_grace_ms);
+            if let Some(s) = self.staged.get_mut(&id) {
+                s.deadline = s.deadline.min(grace);
+            }
         }
+        PageResult::Page {
+            entities: page,
+            next: (!last).then_some(end),
+            version,
+        }
+    }
+
+    /// 现在能不能再暂存一份 `count` 个实体的快照（同一玩家同一区块的旧快照会被替换，
+    /// 预检时按替换后的占用算）。在复制实体之前先问，避免持着全局锁复制完才被拒绝。
+    pub fn admits(&self, player: PlayerId, chunk: ChunkPos, count: usize) -> bool {
+        let bytes = Self::cost(count);
+        let old = self
+            .by_key
+            .get(&(player, chunk))
+            .and_then(|id| self.staged.get(id))
+            .map_or(0, |s| s.bytes);
+        let mine = self.player_bytes(player) - old;
+        mine + bytes <= self.cfg.per_player_bytes
+            && self.stats.bytes - old + bytes <= self.cfg.total_bytes
+    }
+
+    fn cost(count: usize) -> usize {
+        64 + count * std::mem::size_of::<(u64, Tracked)>()
     }
 
     /// 释放快照（客户端收齐后或连接断开时）。
@@ -264,11 +222,10 @@ impl SnapshotStore {
             self.by_key.remove(&(s.player, s.chunk));
             self.stats.bytes -= s.bytes;
             self.stats.staged -= 1;
-            if let Some(b) = self.per_player.get_mut(&s.player) {
-                *b -= s.bytes;
-                if *b == 0 {
-                    self.per_player.remove(&s.player);
-                }
+            let left = self.per_player.entry(s.player).or_default();
+            *left -= s.bytes;
+            if *left == 0 {
+                self.per_player.remove(&s.player);
             }
         }
     }

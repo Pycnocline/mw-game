@@ -14,6 +14,7 @@ mod history;
 mod mirror;
 mod mirror_sync;
 mod snapshot;
+mod snapshot_types;
 mod subs;
 #[cfg(test)]
 mod tests;
@@ -29,8 +30,7 @@ mod tests_sync;
 pub use event::{Event, Op};
 pub use history::{Frame, History, HistoryConfig, HistoryStats, Read};
 pub use mirror::{Mirror, Pose, Tracked, DEFAULT_GONE_CAP};
-pub use mirror_sync::{Stage, Synced};
-pub use snapshot::{
-    PageResult, Refuse, SnapshotId, SnapshotStore, StoreConfig, StoreStats, Version,
-};
+pub use mirror_sync::{SnapKey, Stage, Synced};
+pub use snapshot::SnapshotStore;
+pub use snapshot_types::{PageResult, Refuse, SnapshotId, StoreConfig, StoreStats, Version};
 pub use subs::{Access, Subscriptions};

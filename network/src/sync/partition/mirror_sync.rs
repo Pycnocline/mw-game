@@ -20,11 +20,23 @@ pub struct Synced {
     pub rev: u64,
 }
 
+/// 一份快照的身份：订阅代次、快照版本（流代次与修订号）和服务端给的句柄。
+/// 每一页都必须带着同一个身份，对不上的页（比如被另一份快照取代之后迟到的旧页）整页丢弃。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SnapKey {
+    /// 订阅代次。
+    pub sub_epoch: u64,
+    /// 快照版本的流代次。
+    pub stream_epoch: u64,
+    /// 快照版本的修订号。
+    pub rev: u64,
+    /// 服务端的快照句柄；单页快照不暂存，句柄为 0。
+    pub snapshot: u64,
+}
+
 #[derive(Debug)]
 struct Staging {
-    sub_epoch: u64,
-    stream_epoch: u64,
-    rev: u64,
+    key: SnapKey,
     entities: Vec<(u64, Tracked)>,
 }
 
@@ -55,27 +67,19 @@ impl Mirror {
 
     /// 开始接收区块快照。订阅代次不大于撤销代次时拒绝（迟到的旧快照）。
     /// 同一区块已有暂存时先丢弃，旧的已同步状态保留，直到新快照收齐。
-    pub fn begin_snapshot(
-        &mut self,
-        chunk: ChunkPos,
-        sub_epoch: u64,
-        stream_epoch: u64,
-        rev: u64,
-    ) -> bool {
+    pub fn begin_snapshot(&mut self, chunk: ChunkPos, key: SnapKey) -> bool {
         if self
             .sync
             .revoked
             .get(&chunk)
-            .is_some_and(|&r| sub_epoch <= r)
+            .is_some_and(|&r| key.sub_epoch <= r)
         {
             return false;
         }
         self.sync.staging.insert(
             chunk,
             Staging {
-                sub_epoch,
-                stream_epoch,
-                rev,
+                key,
                 entities: Vec::new(),
             },
         );
@@ -83,10 +87,11 @@ impl Mirror {
     }
 
     /// 暂存一页。`offset` 是本页第一个实体在快照里的位置，用来识别重复页与漏页。
+    /// 身份与正在接收的快照不一致（被取代的旧快照迟到的页）时丢弃，不改动已有暂存。
     pub fn stage_page(
         &mut self,
         chunk: ChunkPos,
-        sub_epoch: u64,
+        key: SnapKey,
         offset: usize,
         page: &[(u64, Tracked)],
     ) -> Stage {
@@ -94,17 +99,12 @@ impl Mirror {
             .sync
             .revoked
             .get(&chunk)
-            .is_some_and(|&r| sub_epoch <= r)
+            .is_some_and(|&r| key.sub_epoch <= r)
         {
             self.sync.staging.remove(&chunk);
             return Stage::Dropped;
         }
-        let Some(st) = self
-            .sync
-            .staging
-            .get_mut(&chunk)
-            .filter(|s| s.sub_epoch == sub_epoch)
-        else {
+        let Some(st) = self.sync.staging.get_mut(&chunk).filter(|s| s.key == key) else {
             return Stage::Dropped;
         };
         let have = st.entities.len();
@@ -123,23 +123,18 @@ impl Mirror {
     }
 
     /// 快照收齐后原子安装：一次性替换该区块的全部实体，中途失败不会改动旧状态。
-    /// 快照里的实体按出生规则合并，不会覆盖其他区块上更新的记录。返回是否安装。
-    pub fn install_snapshot(&mut self, chunk: ChunkPos, sub_epoch: u64) -> bool {
+    /// 快照里的实体按出生规则合并，不会覆盖其他区块上更新的记录。`key` 必须与暂存的身份一致。
+    pub fn install_snapshot(&mut self, chunk: ChunkPos, key: SnapKey) -> bool {
         if self
             .sync
             .revoked
             .get(&chunk)
-            .is_some_and(|&r| sub_epoch <= r)
+            .is_some_and(|&r| key.sub_epoch <= r)
         {
             self.sync.staging.remove(&chunk);
             return false;
         }
-        let Some(st) = self
-            .sync
-            .staging
-            .remove(&chunk)
-            .filter(|s| s.sub_epoch == sub_epoch)
-        else {
+        let Some(st) = self.sync.staging.remove(&chunk).filter(|s| s.key == key) else {
             return false;
         };
         self.entities.retain(|_, t| t.chunk != chunk);
@@ -152,9 +147,9 @@ impl Mirror {
         self.sync.synced.insert(
             chunk,
             Synced {
-                sub_epoch,
-                stream_epoch: st.stream_epoch,
-                rev: st.rev,
+                sub_epoch: key.sub_epoch,
+                stream_epoch: key.stream_epoch,
+                rev: key.rev,
             },
         );
         true
@@ -181,6 +176,13 @@ impl Mirror {
         }
         self.sync.synced.get_mut(&chunk).expect("checked").rev = rev;
         true
+    }
+
+    /// 增量对不上（不连续、代次变了）：忘掉该区块的同步位置，下次请求从完整快照重新开始。
+    /// 已有实体保留到新快照安装为止，这样画面不会闪空。
+    pub fn reset_sync(&mut self, chunk: ChunkPos) {
+        self.sync.synced.remove(&chunk);
+        self.sync.staging.remove(&chunk);
     }
 
     /// 收到 `NoAccess`：清掉该区块的全部实体和同步状态，记下撤销代次。
