@@ -50,6 +50,7 @@ pub mod industry_materials_5;
 pub mod industry_materials_6;
 pub mod industry_materials_7;
 pub mod industry_materials_8;
+pub mod industry_misc;
 pub mod industry_ore;
 mod inventory;
 mod machine;

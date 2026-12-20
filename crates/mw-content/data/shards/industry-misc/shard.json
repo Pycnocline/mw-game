@@ -1,0 +1,590 @@
+{
+ "group": "industry-misc",
+ "entries": [
+  {
+   "id": "base:order_terminal_t1",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "role": "terminal",
+    "shows": [
+     "first_batch_ms",
+     "total_ms",
+     "peak_power",
+     "energy",
+     "blocker"
+    ],
+    "action": "place order"
+   }
+  },
+  {
+   "id": "material:stone",
+   "kind": "material",
+   "tier": 0,
+   "fields": {
+    "hardness": 4,
+    "conductive": false,
+    "class": "mineral",
+    "forms": [
+     "powder",
+     "crushed_powder"
+    ],
+    "crush_byproduct": "stone_powder"
+   }
+  },
+  {
+   "id": "base:assembly_line_controller_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "role": "controller",
+    "segments": "base:line_segment",
+    "rule": "only the segment short of material stalls"
+   }
+  },
+  {
+   "id": "base:assembly_line_controller_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "role": "controller",
+    "segments": "base:line_segment",
+    "rule": "only the segment short of material stalls"
+   }
+  },
+  {
+   "id": "base:assembly_line_controller_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "role": "controller",
+    "segments": "base:line_segment",
+    "rule": "only the segment short of material stalls"
+   }
+  },
+  {
+   "id": "base:assembly_line_controller_t6",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "role": "controller",
+    "segments": "base:line_segment",
+    "rule": "only the segment short of material stalls"
+   }
+  },
+  {
+   "id": "base:assembly_line_controller_t7",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "role": "controller",
+    "segments": "base:line_segment",
+    "rule": "only the segment short of material stalls"
+   }
+  },
+  {
+   "id": "base:line_segment",
+   "kind": "block",
+   "fields": {
+    "role": "segment",
+    "own_input_port": true,
+    "capacity_batches": 1
+   }
+  },
+  {
+   "id": "base:culture_controller_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "role": "controller",
+    "manages": [
+     "seeding",
+     "doubling",
+     "halve_on_supply_cut",
+     "batch_yield"
+    ],
+    "seed_item": "base:culture_sample",
+    "feed": "base:nutrient"
+   }
+  },
+  {
+   "id": "base:culture_controller_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "role": "controller",
+    "manages": [
+     "seeding",
+     "doubling",
+     "halve_on_supply_cut",
+     "batch_yield"
+    ],
+    "seed_item": "base:culture_sample",
+    "feed": "base:nutrient"
+   }
+  },
+  {
+   "id": "base:culture_controller_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "role": "controller",
+    "manages": [
+     "seeding",
+     "doubling",
+     "halve_on_supply_cut",
+     "batch_yield"
+    ],
+    "seed_item": "base:culture_sample",
+    "feed": "base:nutrient"
+   }
+  },
+  {
+   "id": "base:source_chamber",
+   "kind": "block",
+   "fields": {
+    "role": "chamber",
+    "holds": "many rods",
+    "decay": "whole-step halving at each half-life",
+    "reports": "summed strength"
+   }
+  },
+  {
+   "id": "base:nutrient",
+   "kind": "fluid",
+   "fields": {
+    "role": "culture_feed",
+    "effect": "culture doubles"
+   }
+  },
+  {
+   "id": "base:culture_sample",
+   "kind": "item",
+   "fields": {
+    "role": "supply",
+    "used_for": "seeding",
+    "obtained_from": "special rare material",
+    "first_piece": true
+   }
+  },
+  {
+   "id": "base:source_rod_t1",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "role": "supply",
+    "placed_in": "base:source_chamber",
+    "initial_strength": null,
+    "half_life_ms": null
+   }
+  },
+  {
+   "id": "base:source_rod_t2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "role": "supply",
+    "placed_in": "base:source_chamber",
+    "initial_strength": null,
+    "half_life_ms": null
+   }
+  },
+  {
+   "id": "base:source_rod_t3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "role": "supply",
+    "placed_in": "base:source_chamber",
+    "initial_strength": null,
+    "half_life_ms": null
+   }
+  },
+  {
+   "id": "base:beam_controller_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "role": "controller",
+    "manages": [
+     "beam_window",
+     "accelerator"
+    ],
+    "rule": "process advances only while energy is inside the window"
+   }
+  },
+  {
+   "id": "base:beam_controller_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "role": "controller",
+    "manages": [
+     "beam_window",
+     "accelerator"
+    ],
+    "rule": "process advances only while energy is inside the window"
+   }
+  },
+  {
+   "id": "base:beam_controller_t6",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "role": "controller",
+    "manages": [
+     "beam_window",
+     "accelerator"
+    ],
+    "rule": "process advances only while energy is inside the window"
+   }
+  },
+  {
+   "id": "base:beam_controller_t7",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "role": "controller",
+    "manages": [
+     "beam_window",
+     "accelerator"
+    ],
+    "rule": "process advances only while energy is inside the window"
+   }
+  },
+  {
+   "id": "base:accelerator_t1",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "role": "upgrade",
+    "net_energy_per_s": 50,
+    "power_per_s": 30,
+    "higher_tiers": "faster"
+   }
+  },
+  {
+   "id": "base:accelerator_t2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "role": "upgrade",
+    "net_energy_per_s": null,
+    "power_per_s": null,
+    "at_least_net": 50,
+    "at_least_power": 30
+   }
+  },
+  {
+   "id": "base:accelerator_t3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "role": "upgrade",
+    "net_energy_per_s": null,
+    "power_per_s": null,
+    "at_least_net": 50,
+    "at_least_power": 30
+   }
+  },
+  {
+   "id": "base:regulator",
+   "kind": "item",
+   "fields": {
+    "role": "upgrade",
+    "on_at_or_below": "lower",
+    "off_at_or_above": "upper",
+    "thresholds_set_in": "window"
+   }
+  },
+  {
+   "id": "base:forming_controller_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "role": "controller",
+    "modes": [
+     "press_plate",
+     "turn",
+     "draw_wire",
+     "form"
+    ],
+    "rule": "one structure, swap mode"
+   }
+  },
+  {
+   "id": "base:forming_controller_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "role": "controller",
+    "modes": [
+     "press_plate",
+     "turn",
+     "draw_wire",
+     "form"
+    ],
+    "rule": "one structure, swap mode"
+   }
+  },
+  {
+   "id": "base:forming_controller_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "role": "controller",
+    "modes": [
+     "press_plate",
+     "turn",
+     "draw_wire",
+     "form"
+    ],
+    "rule": "one structure, swap mode"
+   }
+  },
+  {
+   "id": "base:forming_controller_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "role": "controller",
+    "modes": [
+     "press_plate",
+     "turn",
+     "draw_wire",
+     "form"
+    ],
+    "rule": "one structure, swap mode"
+   }
+  },
+  {
+   "id": "base:forming_controller_t6",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "role": "controller",
+    "modes": [
+     "press_plate",
+     "turn",
+     "draw_wire",
+     "form"
+    ],
+    "rule": "one structure, swap mode"
+   }
+  },
+  {
+   "id": "base:ore_complex_controller_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "role": "controller",
+    "modes": [
+     "crush",
+     "wash",
+     "separate_tailings"
+    ],
+    "rule": "swap mode"
+   }
+  },
+  {
+   "id": "base:ore_complex_controller_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "role": "controller",
+    "modes": [
+     "crush",
+     "wash",
+     "separate_tailings"
+    ],
+    "rule": "swap mode"
+   }
+  },
+  {
+   "id": "base:ore_complex_controller_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "role": "controller",
+    "modes": [
+     "crush",
+     "wash",
+     "separate_tailings"
+    ],
+    "rule": "swap mode"
+   }
+  },
+  {
+   "id": "base:ore_complex_controller_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "role": "controller",
+    "modes": [
+     "crush",
+     "wash",
+     "separate_tailings"
+    ],
+    "rule": "swap mode"
+   }
+  },
+  {
+   "id": "base:ore_complex_controller_t6",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "role": "controller",
+    "modes": [
+     "crush",
+     "wash",
+     "separate_tailings"
+    ],
+    "rule": "swap mode"
+   }
+  },
+  {
+   "id": "base:server_room_controller_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "role": "controller",
+    "output": "compute",
+    "rule": "short cooling only stops output, never damages",
+    "source": "base:compute_rack"
+   }
+  },
+  {
+   "id": "base:server_room_controller_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "role": "controller",
+    "output": "compute",
+    "rule": "short cooling only stops output, never damages",
+    "source": "base:compute_rack"
+   }
+  },
+  {
+   "id": "base:server_room_controller_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "role": "controller",
+    "output": "compute",
+    "rule": "short cooling only stops output, never damages",
+    "source": "base:compute_rack"
+   }
+  },
+  {
+   "id": "base:server_room_controller_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "role": "controller",
+    "output": "compute",
+    "rule": "short cooling only stops output, never damages",
+    "source": "base:compute_rack"
+   }
+  },
+  {
+   "id": "base:compute_rack",
+   "kind": "block",
+   "fields": {
+    "role": "compute_source",
+    "compute_per_s": 100,
+    "room_level": 1
+   }
+  },
+  {
+   "id": "base:research_bench_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "role": "control",
+    "action": "scan sample",
+    "spends": "compute",
+    "on_done": "permanent recipe unlock per save"
+   }
+  },
+  {
+   "id": "base:compartment_tank_controller_t1",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "role": "controller",
+    "rule": "one fluid per cell, reservation binds the cell",
+    "cell": "base:tank_cell_t1"
+   }
+  },
+  {
+   "id": "base:compartment_tank_controller_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "role": "controller",
+    "rule": "one fluid per cell, reservation binds the cell",
+    "cell": "base:tank_cell_t1"
+   }
+  },
+  {
+   "id": "base:compartment_tank_controller_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "role": "controller",
+    "rule": "one fluid per cell, reservation binds the cell",
+    "cell": "base:tank_cell_t1"
+   }
+  },
+  {
+   "id": "base:compartment_tank_controller_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "role": "controller",
+    "rule": "one fluid per cell, reservation binds the cell",
+    "cell": "base:tank_cell_t1"
+   }
+  },
+  {
+   "id": "base:tank_cell_t1",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "role": "cell",
+    "single_fluid": true,
+    "capacity_ml": 100000
+   }
+  },
+  {
+   "id": "base:tank_cell_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "role": "cell",
+    "single_fluid": true,
+    "capacity_ml": null
+   }
+  },
+  {
+   "id": "base:tank_cell_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "role": "cell",
+    "single_fluid": true,
+    "capacity_ml": null
+   }
+  },
+  {
+   "id": "base:tank_cell_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "role": "cell",
+    "single_fluid": true,
+    "capacity_ml": null
+   }
+  }
+ ]
+}
