@@ -26,6 +26,14 @@ impl VoxelGame {
         let (Some(UseAction::Place(c)), Some(hit), Some(block)) = (action, target, held) else {
             return held;
         };
+        let ctx = self.placement_ctx(hit, cam);
+        let block = self.registry.placement(block, &ctx);
+        let at = BlockPos::new(c.x, c.y, c.z);
+        can_stand(self.dim.streamer.world(), &*self.registry, at, block).then_some(block)
+    }
+    /// 这次放置的环境：玩家朝向、命中面和点击高度，已量化到动作请求能带的精度，
+    /// 这样界面选变体和 `mw-actions` 按编码选变体得到同一个方块。
+    pub(crate) fn placement_ctx(&self, hit: Hit, cam: &Camera) -> Placement {
         let look = Vec3::new(cam.yaw.sin(), 0.0, -cam.yaw.cos());
         let horizontal = if look.x.abs() > look.z.abs() {
             if look.x > 0.0 {
@@ -55,8 +63,6 @@ impl VoxelGame {
             hit_face,
             hit_y: (eye_y - hit.cell.y as f32).clamp(0.0, 1.0),
         };
-        let block = self.registry.placement(block, &ctx);
-        let at = BlockPos::new(c.x, c.y, c.z);
-        can_stand(self.dim.streamer.world(), &*self.registry, at, block).then_some(block)
+        ctx.quantized()
     }
 }

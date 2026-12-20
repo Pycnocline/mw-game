@@ -2,7 +2,7 @@
 #![allow(dead_code, missing_docs)]
 
 use mw_mod_terrain::{BlockPos, BreakSpec, ContainerKind, TerrainRead, TerrainState, TerrainWrite};
-use mw_world::{BlockId, ToolKind, AIR, UNBREAKABLE};
+use mw_world::{BlockId, StateInfo, StateKind, ToolKind, AIR, UNBREAKABLE};
 use std::collections::BTreeMap;
 
 pub const STONE: BlockId = BlockId(1);
@@ -10,7 +10,12 @@ pub const DIRT: BlockId = BlockId(2);
 pub const CHEST: BlockId = BlockId(3);
 pub const BEDROCK: BlockId = BlockId(4);
 
-const NAMES: [(&str, BlockId); 4] = [
+/// 半砖族：下半 5、上半 6。
+pub const SLAB: BlockId = BlockId(5);
+pub const SLAB_TOP: BlockId = BlockId(6);
+
+const NAMES: [(&str, BlockId); 5] = [
+    ("base:slab", SLAB),
     ("base:stone", STONE),
     ("base:dirt", DIRT),
     ("base:chest", CHEST),
@@ -50,6 +55,7 @@ impl TerrainRead for Terrain {
                 ..spec("base:chest", 500, None, "chest")
             },
             BEDROCK => spec("base:bedrock", UNBREAKABLE, None, "stone"),
+            SLAB | SLAB_TOP => spec("base:slab", 300, None, "slab"),
             _ => return None,
         })
     }
@@ -58,6 +64,14 @@ impl TerrainRead for Terrain {
     }
     fn block_id(&self, name: &str) -> Option<BlockId> {
         NAMES.iter().find(|(n, _)| *n == name).map(|(_, id)| *id)
+    }
+    fn placed_variant(&self, block: BlockId, face: u8, look: u8) -> Option<BlockId> {
+        let state = matches!(block, SLAB | SLAB_TOP).then_some(StateInfo {
+            first: SLAB,
+            kind: StateKind::Slab,
+            index: u8::from(block == SLAB_TOP),
+        });
+        mw_world::placed_variant(state, block, face, look)
     }
 }
 

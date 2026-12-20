@@ -54,6 +54,7 @@ fn mint_reason_outside_whitelist_is_rejected() {
         pos: [0; 3],
         face: 1,
         hand: 0,
+        look: mw_actions::LOOK_NONE,
     };
     assert!(matches!(
         run(&Fake, &v, &request(use_block)),

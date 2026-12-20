@@ -167,7 +167,7 @@ impl VoxelGame {
     }
 
     /// 右键放置。不改变状态族变体的放置（主手或副手，生存或创造）变成 `UseBlock` 请求，返回 `None`；
-    /// 其余（半砖楼梯火把等变体、没有命中面的放置）直接写世界并扣料，返回放下的格。
+    /// 其余（没有命中面的放置）直接写世界并扣料，返回放下的格。
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn place_block(
         &mut self,
@@ -189,7 +189,7 @@ impl VoxelGame {
             .is_some_and(|d| block == d.lower_closed);
         let body = self.player.body.aabb(&self.player.cfg);
         let overlap = |p: BlockPos| body.overlaps_cell(IVec3::new(p.x, p.y, p.z));
-        // 主手、副手与创造模式都走 `UseBlock`；状态族变体（放下的方块与手持物不同）仍直接写。
+        // 主手、副手与创造模式都走 `UseBlock`；没有命中面的放置仍直接写。
         let in_hand = match hand {
             Hand::Main => survival
                 .as_deref()
@@ -199,8 +199,16 @@ impl VoxelGame {
                 .and_then(|s| s.inv.off_held())
                 .and_then(|o| self.bindings.block_of(o.item)),
         };
-        let via_action = survival.is_some() && in_hand == Some(block);
-        if let (true, Some(hit)) = (via_action, target) {
+        // 状态族变体（台阶、半砖、火把……）也走 `UseBlock`：请求带上放置环境编码，
+        // 由动作按同一规则选出变体，所以放下的方块须正是手持方块在这个环境下的变体。
+        let ctx = target.map(|hit| self.placement_ctx(hit, camera));
+        let via_action = survival.is_some()
+            && match (in_hand, &ctx) {
+                (Some(h), Some(ctx)) => self.registry.placement(h, ctx) == block,
+                (h, None) => h == Some(block),
+                _ => false,
+            };
+        if let (true, Some(hit), Some(ctx)) = (via_action, target, ctx) {
             let face = face_of(hit.normal)?;
             let click = pos(hit.cell);
             if click.offset(hit.normal.to_array()) == at {
@@ -213,6 +221,7 @@ impl VoxelGame {
                         pos: [click.x, click.y, click.z],
                         face,
                         hand: u8::from(hand == Hand::Off),
+                        look: ctx.to_code(),
                     },
                     tag: Tag::Place { at, door: is_door },
                 });

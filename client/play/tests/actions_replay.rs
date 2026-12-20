@@ -56,6 +56,7 @@ fn script(rig: &mut Rig) -> BlockPos {
             pos: pos(click),
             face: 2,
             hand: 0,
+            look: mw_actions::LOOK_NONE,
         },
     ] {
         rig.game.queue_action(action);

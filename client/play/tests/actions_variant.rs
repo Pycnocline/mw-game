@@ -1,0 +1,49 @@
+//! 状态族变体的放置：请求带放置环境编码，单机按编码选出与注册表规则一致的变体。
+mod actions_kit;
+
+use actions_kit::Rig;
+use mw_play::{Action, Mode};
+use mw_world::BlockPos;
+
+fn pos(p: BlockPos) -> [i32; 3] {
+    [p.x, p.y, p.z]
+}
+
+#[test]
+fn placing_a_wall_torch_with_a_placement_code_matches_the_registry_rule() {
+    use mw_world::{BlockRegistry, Face, Placement, StateKind};
+    let mut rig = Rig::new(Mode::Survival);
+    // 默认包里的状态族是火把：手持物放下的是族内第 0 个，真正的变体由点击面决定。
+    let (item, base) = (
+        "torch".to_owned(),
+        rig.game.registry().lookup("base:torch_north").unwrap(),
+    );
+    assert_eq!(
+        rig.game.registry().state(base).map(|s| s.kind),
+        Some(StateKind::Mounted)
+    );
+    rig.inv.inv.set(0, Some(rig.stack(&item, 4)));
+    let side = rig.floor.offset([1, 1, 0]);
+    let stone = rig.block("base:stone");
+    rig.game.set_block(side, stone);
+    let mut ctx = Placement {
+        horizontal: Face::PosX,
+        vertical: None,
+        hit_face: Face::PosX,
+        hit_y: 0.5,
+    };
+    ctx = ctx.quantized();
+    let want = rig.game.registry().placement(base, &ctx);
+    let res = rig.act(
+        Action::UseBlock {
+            pos: pos(side),
+            face: 0,
+            hand: 0,
+            look: ctx.to_code(),
+        },
+        Mode::Survival,
+    );
+    assert!(res.outcome.is_ok(), "{:?}", res.outcome);
+    assert_eq!(rig.game.block(side.offset([1, 0, 0])), Some(want));
+    assert_eq!(rig.count(&item), 3, "只扣一件");
+}

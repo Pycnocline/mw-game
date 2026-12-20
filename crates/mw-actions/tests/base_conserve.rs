@@ -56,6 +56,7 @@ fn every_step_balances_against_world_totals() {
                 pos: [0, 65, 3],
                 face: 5,
                 hand: 0,
+                look: mw_actions::LOOK_NONE,
             },
         ),
         (

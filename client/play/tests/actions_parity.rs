@@ -68,6 +68,7 @@ fn placing_consumes_exactly_one_held_block() {
             pos: pos(click),
             face: 2,
             hand: 0,
+            look: mw_actions::LOOK_NONE,
         },
         Mode::Survival,
     );
@@ -80,6 +81,7 @@ fn placing_consumes_exactly_one_held_block() {
             pos: pos(click),
             face: 2,
             hand: 0,
+            look: mw_actions::LOOK_NONE,
         },
         Mode::Survival,
     );
@@ -229,6 +231,7 @@ fn creative_placing_keeps_the_stack() {
             pos: pos(click),
             face: 2,
             hand: 0,
+            look: mw_actions::LOOK_NONE,
         },
         Mode::Creative,
     );
@@ -251,6 +254,7 @@ fn off_hand_placing_consumes_only_the_off_hand() {
             pos: pos(click),
             face: 2,
             hand: 1,
+            look: mw_actions::LOOK_NONE,
         },
         Mode::Survival,
     );

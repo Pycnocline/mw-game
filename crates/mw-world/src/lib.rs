@@ -28,6 +28,7 @@ pub mod mesh;
 pub mod mount;
 pub mod names;
 pub mod parts;
+mod placement_code;
 pub mod shape_mesh;
 pub mod special;
 pub mod state;
@@ -59,6 +60,7 @@ pub use mesh::{
 pub use mount::support_face;
 pub use names::{IdRemap, NameTable};
 pub use parts::{connection_mask, parts_boxes, rotate_arm, Arms, PartBox, PartsShape};
+pub use placement_code::{placed_variant, LOOK_NONE};
 pub use state::{merge_slab, placement_index, Aabb, Placement, Shape, StateInfo, StateKind, UNITS};
 pub use support::{can_stand, Broke, Support};
 pub use textures::{TextureLayout, TextureSlots};

@@ -44,6 +44,8 @@ pub enum Action {
         face: u8,
         /// 使用的手。
         hand: u8,
+        /// 放置环境编码，见 `mw_world::Placement::to_code`；`LOOK_NONE` 表示按手持方块原样放。
+        look: u8,
     },
     /// 拾取地面掉落。
     Pickup {

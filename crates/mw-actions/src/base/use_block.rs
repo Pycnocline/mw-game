@@ -48,10 +48,14 @@ pub(crate) fn check_terrain(
     views: &BaseViews<'_>,
     player: u64,
     target: [i32; 3],
-    hand: u8,
+    (hand, face, look): (u8, u8, u8),
     plans: &mut BasePlans,
 ) -> Result<Part, Reject> {
     let (block, _) = held_block(views, player, hand)?;
+    let block = views
+        .terrain
+        .placed_variant(block, face, look)
+        .ok_or(Reject::Invalid("放置朝向无效"))?;
     let intent = TerrainIntent::Place {
         pos: target,
         block,

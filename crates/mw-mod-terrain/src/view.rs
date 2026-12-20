@@ -23,6 +23,11 @@ pub trait TerrainRead {
     fn solid(&self, pos: BlockPos) -> bool;
     /// 按稳定名称解析方块编号，未登记返回 `None`。
     fn block_id(&self, name: &str) -> Option<BlockId>;
+    /// 手持方块 `block` 按命中面编号和放置环境编码（`mw_world::Placement::to_code`）选出的
+    /// 状态族变体。编码或面编号不合法返回 `None`。默认不分变体，原样返回。
+    fn placed_variant(&self, block: BlockId, _face: u8, _look: u8) -> Option<BlockId> {
+        Some(block)
+    }
 }
 
 /// 宿主的区块存储。只在 [`crate::commit`] 里被调用。

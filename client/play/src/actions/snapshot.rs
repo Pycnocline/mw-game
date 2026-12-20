@@ -5,7 +5,9 @@ use mw_items::ItemRegistry;
 use mw_mod_terrain::{
     break_spec_from, chunk_of, BreakSpec, TerrainRead, TerrainState, TerrainWrite,
 };
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, World};
+use mw_world::{
+    placed_variant, BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, StateInfo, World,
+};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -13,6 +15,8 @@ use std::sync::Arc;
 pub(crate) struct SpecTable {
     specs: Vec<Option<BreakSpec>>,
     names: HashMap<String, BlockId>,
+    /// 各方块在状态族里的位置，放置时按环境选变体用。
+    states: Vec<Option<StateInfo>>,
 }
 
 impl SpecTable {
@@ -20,15 +24,21 @@ impl SpecTable {
     pub(crate) fn build(reg: &Registry, items: &ItemRegistry, bindings: &Bindings) -> Self {
         let mut specs = Vec::with_capacity(reg.len());
         let mut names = HashMap::new();
+        let mut states = Vec::with_capacity(reg.len());
         for raw in 0..reg.len() as u32 {
             let id = BlockId(raw);
             let drop = |_: &str| bindings.drop_of(id).map(|i| items.get(i).key.clone());
             specs.push(break_spec_from(reg, id, drop));
+            states.push(reg.state(id));
             if let Some(def) = reg.def(id) {
                 names.insert(def.name.clone(), id);
             }
         }
-        Self { specs, names }
+        Self {
+            specs,
+            names,
+            states,
+        }
     }
 }
 
@@ -164,6 +174,11 @@ impl TerrainRead for TerrainSnap {
 
     fn block_id(&self, name: &str) -> Option<BlockId> {
         self.specs.names.get(name).copied()
+    }
+
+    fn placed_variant(&self, block: BlockId, face: u8, look: u8) -> Option<BlockId> {
+        let state = self.specs.states.get(block.0 as usize).copied().flatten();
+        placed_variant(state, block, face, look)
     }
 }
 

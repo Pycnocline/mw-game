@@ -19,6 +19,7 @@ const ITEMS: &str = r#"{"items":[
  {"key":"dirt","name":"泥土","category":"block","max_stack":64},
  {"key":"stone","name":"石头","category":"block","max_stack":64},
  {"key":"chest","name":"箱子","category":"block","max_stack":64},
+ {"key":"slab","name":"半砖","category":"block","max_stack":64},
  {"key":"pick_stone","name":"石镐","category":"tool","max_stack":1,
   "tool":{"kind":"pickaxe","tier":1,"speed_pct":150,"max_durability":3}},
  {"key":"pick_wood","name":"木镐","category":"tool","max_stack":1,

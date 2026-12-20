@@ -110,7 +110,12 @@ fn plan(
             pin_chunk(&mut expect, pos, expect_chunk_rev);
             let target = neighbor(pos, face).ok_or_else(|| anyhow!("bad face"))?;
             (
-                Action::UseBlock { pos, face, hand },
+                Action::UseBlock {
+                    pos,
+                    face,
+                    hand,
+                    look: mw_actions::LOOK_NONE,
+                },
                 chunk_of_cell(pos),
                 vec![pos, target],
             )

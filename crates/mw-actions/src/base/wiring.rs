@@ -47,9 +47,17 @@ impl<'a> Wiring for BaseWiring<'a> {
             (PLAYER, Action::UseBlock { hand, .. }) => {
                 use_block::check_player(v, who, *hand, plans)
             }
-            (TERRAIN, Action::UseBlock { pos, face, hand }) => {
+            (
+                TERRAIN,
+                Action::UseBlock {
+                    pos,
+                    face,
+                    hand,
+                    look,
+                },
+            ) => {
                 let target = use_block::offset(*pos, *face)?;
-                use_block::check_terrain(v, who, target, *hand, plans)
+                use_block::check_terrain(v, who, target, (*hand, *face, *look), plans)
             }
             (PLAYER, Action::Pickup { drop_id }) => pickup::check_player(v, who, *drop_id, plans),
             (DROPS, Action::Pickup { drop_id }) => pickup::check_drops(v, *drop_id, plans),
