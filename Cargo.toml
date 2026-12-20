@@ -34,6 +34,7 @@ mw-mod-logistics = { path = "crates/mw-mod-logistics" }
 mw-mod-fluidfield = { path = "crates/mw-mod-fluidfield" }
 mw-mod-drops = { path = "crates/mw-mod-drops" }
 mw-mod-player = { path = "crates/mw-mod-player" }
+mw-mod-actors = { path = "crates/mw-mod-actors" }
 mw-mod-vault = { path = "crates/mw-mod-vault" }
 mw-mod-thermal = { path = "crates/mw-mod-thermal" }
 mw-mod-gridstore = { path = "crates/mw-mod-gridstore" }

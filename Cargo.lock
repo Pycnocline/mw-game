@@ -684,6 +684,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-actors"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-mod-automation"
 version = "0.2.0"
 dependencies = [

@@ -115,6 +115,7 @@ python3 -B -m unittest discover -s tools
 | `mw-mod-fluidfield` | `mw-fluidfield`、`mw-machine`、`mw-runtime`、`mw-world`、`mw-worldgen` |
 | `mw-mod-drops` | `mw-runtime`、`mw-drops`、`mw-items` |
 | `mw-mod-player` | `mw-runtime`、`mw-items` |
+| `mw-mod-actors` | `mw-runtime` |
 | `mw-mod-vault` | `mw-runtime`、`mw-vault`、`mw-vault-site`、`mw-world` |
 | `mw-mod-thermal` | `mw-runtime`、`mw-thermal` |
 | `mw-mod-gridstore` | `mw-runtime`、`mw-gridstore` |
