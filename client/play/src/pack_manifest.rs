@@ -25,28 +25,13 @@ pub fn pack_manifests_for(config: &PackConfig) -> Result<Vec<PackManifest>, Stri
     let registry = mw_packs::builtin();
     let mut manifests: Vec<PackManifest> = Vec::new();
     // 未编译进注册表的包与以前的特性开关一样被略过。
-    let mut take = |ids: &[&str]| {
-        manifests.extend(
-            ids.iter()
-                .filter_map(|id| registry.get(id))
-                .map(|e| e.manifest),
-        );
-    };
-    if config.enable_factory {
-        take(&["fluidfield", "logistics", "machine", "power", "structure"]);
-    }
-    if config.enable_vault {
-        take(&["vault"]);
-    }
-    if config.enable_farm {
-        take(&["farm"]);
-    }
-    if config.enable_husbandry {
-        take(&["husbandry"]);
-    }
-    if config.enable_combat {
-        take(&["combat"]);
-    }
+    manifests.extend(
+        config
+            .enabled_ids()
+            .iter()
+            .filter_map(|id| registry.get(id))
+            .map(|e| e.manifest),
+    );
     mount::check_mount_ids(config)?;
     for pack in &config.packs {
         if let Some(m) = pack.manifest() {

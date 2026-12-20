@@ -51,33 +51,37 @@ pub use combat_data::{
     BONE_ITEM, COMBAT_PACK_ID, COMBAT_STATE_DOMAIN, IRON_SWORD, MOB_WANDERER_KIND, WOODEN_SWORD,
 };
 
-/// 按开关追加编译期已启用的内置玩法包（跳过已存在的同标识包）。
-#[cfg_attr(
-    not(any(feature = "farm", feature = "husbandry", feature = "combat")),
-    allow(unused_variables, clippy::ptr_arg)
-)]
+/// 单机适配层构造函数：包标识、单机玩法包标识与构造。工厂线的包还没有单机玩法包实例（块 G）。
+type Adapter = (&'static str, fn() -> Box<dyn crate::pack::GameplayPack>);
+
+/// 注册表里某个包对应的单机适配，未编译或没有适配时为 `None`。
+fn adapter(id: &str) -> Option<Adapter> {
+    match id {
+        #[cfg(feature = "farm")]
+        "farm" => Some((FARM_PACK_ID, farm_pack)),
+        #[cfg(feature = "husbandry")]
+        "husbandry" => Some((HUSBANDRY_PACK_ID, husbandry_pack)),
+        #[cfg(feature = "combat")]
+        "combat" => Some((COMBAT_PACK_ID, combat_pack)),
+        _ => None,
+    }
+}
+
+/// 按启用的包标识追加单机玩法包实例（跳过已存在的同标识包）。
+/// 顺序取注册表顺序，决定物品与生物登记顺序，与存档沿用的追加顺序一致。
 pub(crate) fn append_builtin_packs(
     packs: &mut Vec<Box<dyn crate::pack::GameplayPack>>,
-    enable_farm: bool,
-    enable_husbandry: bool,
-    enable_combat: bool,
+    enabled: &[&str],
 ) {
-    #[cfg(feature = "farm")]
-    if enable_farm && !packs.iter().any(|p| p.id() == FARM_PACK_ID) {
-        packs.push(farm_pack());
+    for entry in mw_packs::builtin().entries() {
+        let id = entry.manifest.id;
+        if !enabled.contains(&id) {
+            continue;
+        }
+        if let Some((pack_id, build)) = adapter(id) {
+            if !packs.iter().any(|p| p.id() == pack_id) {
+                packs.push(build());
+            }
+        }
     }
-    #[cfg(not(feature = "farm"))]
-    let _ = enable_farm;
-    #[cfg(feature = "husbandry")]
-    if enable_husbandry && !packs.iter().any(|p| p.id() == HUSBANDRY_PACK_ID) {
-        packs.push(husbandry_pack());
-    }
-    #[cfg(not(feature = "husbandry"))]
-    let _ = enable_husbandry;
-    #[cfg(feature = "combat")]
-    if enable_combat && !packs.iter().any(|p| p.id() == COMBAT_PACK_ID) {
-        packs.push(combat_pack());
-    }
-    #[cfg(not(feature = "combat"))]
-    let _ = enable_combat;
 }

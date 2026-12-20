@@ -126,12 +126,15 @@ mod tests {
                 continue;
             }
             let mut packs = Vec::new();
-            crate::packs::append_builtin_packs(
-                &mut packs,
+            let ids = crate::pack::PackConfig::from_flags(
+                mask & 1 != 0,
+                mask & 2 != 0,
                 mask & 4 != 0,
                 mask & 8 != 0,
                 mask & 16 != 0,
-            );
+            )
+            .enabled_ids();
+            crate::packs::append_builtin_packs(&mut packs, &ids);
             let (items, _) =
                 crate::registry_setup::build_catalog(mask & 1 != 0, mask & 2 != 0, &packs).unwrap();
             let keys: Vec<_> = items.ids().map(|id| items.get(id).key.as_str()).collect();

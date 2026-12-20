@@ -38,12 +38,8 @@ pub(crate) fn prepare_pack_config(
     cfg.enable_husbandry &= cfg!(feature = "husbandry");
     cfg.enable_combat &= cfg!(feature = "combat");
     let plan = resolve_pack_plan(&cfg)?;
-    crate::packs::append_builtin_packs(
-        &mut cfg.packs,
-        cfg.enable_farm,
-        cfg.enable_husbandry,
-        cfg.enable_combat,
-    );
+    let enabled = cfg.enabled_ids();
+    crate::packs::append_builtin_packs(&mut cfg.packs, &enabled);
     cfg.packs.sort_by_cached_key(|pack| {
         pack.manifest()
             .and_then(|m| plan.ordered.iter().position(|p| p.id == m.id))

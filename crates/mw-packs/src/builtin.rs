@@ -4,6 +4,7 @@
 //! 标识与版本沿用历史取值，所以旧档读得回来；清单里的 `domains` 是模块登记标识，
 //! 不是写盘的域名。顺序只能在末尾追加（决定物品与生物编号）。
 
+#[allow(unused_imports)]
 use crate::registry::{NoContent, PackEntry, PackRegistry};
 
 /// 编译期已启用的内置玩法包，顺序固定、只在末尾追加。

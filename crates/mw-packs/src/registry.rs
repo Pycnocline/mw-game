@@ -37,6 +37,7 @@ pub trait PackContent: Sync {
 }
 
 /// 只有清单、没有内容声明的包（内容仍由宿主自己登记，或本来就没有）。
+#[allow(dead_code)]
 pub(crate) struct NoContent;
 
 impl PackContent for NoContent {}
