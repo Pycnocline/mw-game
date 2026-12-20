@@ -6,6 +6,7 @@ mod boundary;
 mod chat;
 mod chat_hub;
 mod client;
+mod client_chat;
 mod command;
 mod dispatch;
 mod exec;

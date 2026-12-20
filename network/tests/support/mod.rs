@@ -51,6 +51,45 @@ pub fn make_grants() -> Result<AuthorityGrants> {
     Ok(grants)
 }
 
+/// 带额外维度记录的分代存档，供维度协议与读盘校验测试使用。
+#[allow(dead_code)]
+pub fn create_dimension_save(dir: &Path, extra: &[(&str, &str)]) -> Result<Registry> {
+    let mut blocks = Registry::new();
+    blocks.register(BlockDef::solid("base:stone", 1)).unwrap();
+    blocks.register(BlockDef::solid("base:sand", 1)).unwrap();
+    let mut records = std::collections::BTreeMap::from([(
+        "items.names".to_string(),
+        "base:copper,base:iron,base:wood".to_string(),
+    )]);
+    for (k, v) in extra {
+        records.insert((*k).into(), (*v).into());
+    }
+    let meta = WorldMeta {
+        records,
+        ..WorldMeta::default()
+    };
+    let mut store = DirStore::create_generational(dir, &blocks, meta)?;
+    let mut chunk = Chunk::default();
+    chunk.set(LocalPos::new(0, 0, 0), BlockId(2));
+    store.begin_batch();
+    store.put(POS, &chunk);
+    let mut modules = ModuleSet::new();
+    modules.add(DropsModule);
+    let world = modules.build(WorldConfig::default()).unwrap();
+    world.save(&mut store).unwrap();
+    store.flush()?;
+    Ok(blocks)
+}
+
+/// 一个合法的额外维度：深层探险维度，版本与预设齐全。
+#[allow(dead_code)]
+pub const DEEP_RECORDS: [(&str, &str); 4] = [
+    ("dimensions", "expedition:deep"),
+    ("dim.expedition-deep.generator.version", "1"),
+    ("dim.expedition-deep.generator.preset", "standard"),
+    ("dim.expedition-deep.spawn", "0 70 0"),
+];
+
 /// 读出玩家分片里某物品的总件数。
 #[allow(dead_code)]
 pub fn stored_count(

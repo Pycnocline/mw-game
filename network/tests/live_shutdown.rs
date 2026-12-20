@@ -178,6 +178,7 @@ fn place_req(ticket: &[u8], op: u64, pos: [i32; 3]) -> Result<Vec<u8>> {
     req.extend_from_slice(b"MWC1");
     req.extend_from_slice(ticket);
     req.extend_from_slice(&op.to_le_bytes());
+    mw_network::dimension::DimScope::main().encode_into(&mut req);
     req.extend_from_slice(&(cmd.len() as u32).to_le_bytes());
     req.extend_from_slice(&cmd);
     Ok(req)

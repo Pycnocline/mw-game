@@ -255,12 +255,20 @@ impl AuthorityService {
     ) -> Result<Vec<u8>> {
         let mut ticket = [0; 32];
         reader.read_exact(&mut ticket).await?;
+        let scope = crate::dimension::DimScope::read(reader).await?;
         let p = ChunkPos::new(
             reader.read_i32_le().await?,
             reader.read_i32_le().await?,
             reader.read_i32_le().await?,
         );
         ensure!(reader.read(&mut [0]).await? == 0, "trailing request data");
+        let (player, _) = self
+            .grants
+            .authorize_any(&ticket)
+            .ok_or(RequestError::Rejected)?;
+        self.dims
+            .admit(player, &scope)
+            .map_err(|rejection| anyhow::Error::from(rejection.status()))?;
         self.prepare_chunk(ticket, p).await?;
         Ok(vec![1])
     }

@@ -1,13 +1,10 @@
 //! 无图形实时联机客户端库：封装安全握手、场景同步与幂等命令提交。
 
-use super::chat::{
-    ChatBatch, ChatKind, ChatSendAck, CHAT_POLL_REQUEST, CHAT_SEND_REQUEST, MAX_CHAT_BYTES,
-    MAX_CHAT_POLL,
-};
 use super::command::{AuthorityCommand, CommandReceipt, CMD_REQUEST};
 use super::handshake::{encode_request, HandshakeReply, MAX_HANDSHAKE_LEN};
 use super::roster::{RosterSnapshot, MAX_ROSTER_PLAYERS, ROSTER_REQUEST};
 use super::srv_cmd::{ServerCommandReceipt, MAX_SERVER_CMD_LEN, SERVER_CMD_REQUEST};
+use crate::dimension::DimScope;
 use crate::{
     limits::REQUEST_DEADLINE,
     session::Session,
@@ -20,7 +17,10 @@ use anyhow::{anyhow, ensure, Context, Result};
 use mw_runtime::{PackRequirements, ENGINE_VERSION};
 use mw_session::{OpId, Outbox};
 use mw_world::{BlockRegistry, ChunkPos};
-use std::{net::SocketAddr, sync::Arc};
+use std::{
+    net::SocketAddr,
+    sync::{Arc, Mutex},
+};
 use tokio::io::AsyncReadExt;
 use tokio::time::timeout;
 
@@ -29,6 +29,7 @@ pub struct LiveClient {
     pub(super) session: Arc<Session>,
     pub(super) ticket: [u8; 32],
     outbox: Outbox,
+    scope: Mutex<DimScope>,
 }
 
 impl LiveClient {
@@ -43,7 +44,26 @@ impl LiveClient {
             session: Arc::new(Session::new(addr, trust)),
             ticket,
             outbox: Outbox::new(),
+            scope: Mutex::new(DimScope::main()),
         }
+    }
+
+    /// 客户端当前认定的维度作用域。新连接在主维度、代次 0；
+    /// [`Self::fetch_spawn`] 与 [`Self::set_scope`] 会更新它。
+    pub fn scope(&self) -> DimScope {
+        self.scope.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    /// 采用权威端告知的新作用域（换维度、重连之后）。
+    /// 此后以旧作用域发出、尚未返回的请求，其回复会被丢弃并报 [`RequestError::StaleDimension`]。
+    pub fn set_scope(&self, scope: DimScope) {
+        *self.scope.lock().unwrap_or_else(|e| e.into_inner()) = scope;
+    }
+
+    /// 回复到达时核对：发出请求时的作用域必须仍是当前作用域，否则丢弃迟到的回复。
+    pub(super) fn ensure_current(&self, sent: &DimScope) -> Result<()> {
+        ensure!(&self.scope() == sent, RequestError::StaleDimension);
+        Ok(())
     }
 
     /// 同步一个授权区块及其可见实体；传入 `local_items` 时按本地物品顺序重映射掉落物。
@@ -56,21 +76,28 @@ impl LiveClient {
         blocks: &dyn BlockRegistry,
         local_items: Option<&[String]>,
     ) -> Result<(Transport, Transfer, View)> {
-        let client = SceneClient::with_session(self.session.clone(), self.ticket);
-        match local_items {
+        let scope = self.scope();
+        let client =
+            SceneClient::with_session(self.session.clone(), self.ticket).with_scope(scope.clone());
+        let fetched = match local_items {
             Some(items) => {
                 client
                     .fetch_with_items(mode, op, pos, base, blocks, items)
                     .await
             }
             None => client.fetch(mode, op, pos, base, blocks).await,
-        }
+        }?;
+        // 迟到的旧维度区块不得进入新维度的视图。
+        self.ensure_current(&scope)?;
+        Ok(fetched)
     }
 
     /// 对目标区块表达加载需求。等待主机安装后再用场景操作号读取内容。
     pub async fn prepare_chunk(&self, mode: Mode, pos: ChunkPos) -> Result<()> {
+        let scope = self.scope();
         let mut req = super::INTEREST_REQUEST.to_vec();
         req.extend(self.ticket);
+        scope.encode_into(&mut req);
         for c in [pos.x, pos.y, pos.z] {
             req.extend(c.to_le_bytes());
         }
@@ -79,7 +106,7 @@ impl LiveClient {
             timeout(REQUEST_DEADLINE, reply.read_u8()).await?? == 1,
             "invalid terrain reply"
         );
-        Ok(())
+        self.ensure_current(&scope)
     }
 
     /// 使用显式 `OpId` 提交一条权威命令；相同 `OpId` 与载荷可跨 QUIC/TCP 安全重试。
@@ -90,11 +117,25 @@ impl LiveClient {
         cmd: &AuthorityCommand,
     ) -> Result<(Transport, CommandReceipt)> {
         ensure!(op.0 > 0, "invalid operation id");
+        let scope = self.scope();
+        self.submit_command_in(mode, op, &scope, cmd).await
+    }
+
+    /// 以显式作用域提交命令。重试同一操作号时必须沿用最初的作用域：作用域是回执摘要的一部分。
+    pub async fn submit_command_in(
+        &self,
+        mode: Mode,
+        op: OpId,
+        scope: &DimScope,
+        cmd: &AuthorityCommand,
+    ) -> Result<(Transport, CommandReceipt)> {
+        ensure!(op.0 > 0, "invalid operation id");
         let body = cmd.encode()?;
-        let mut req = Vec::with_capacity(CMD_REQUEST.len() + 32 + 8 + 4 + body.len());
+        let mut req = Vec::with_capacity(CMD_REQUEST.len() + 32 + 8 + 4 + body.len() + 32);
         req.extend_from_slice(CMD_REQUEST);
         req.extend_from_slice(&self.ticket);
         req.extend_from_slice(&op.0.to_le_bytes());
+        scope.encode_into(&mut req);
         req.extend_from_slice(&(body.len() as u32).to_le_bytes());
         req.extend_from_slice(&body);
         let (transport, mut reply) = self.session.request(mode, &req).await?;
@@ -107,6 +148,8 @@ impl LiveClient {
         .map_err(|_| RequestError::Timeout)??;
         let receipt = CommandReceipt::decode(&reply)?;
         ensure!(receipt.chunk == cmd.chunk_pos(), "wrong command target");
+        // 回执属于发出时的维度；玩家已切走时丢弃，结果用 `query_command_in` 以原作用域核对。
+        self.ensure_current(scope)?;
         Ok((transport, receipt))
     }
 
@@ -146,63 +189,6 @@ impl LiveClient {
         let empty = PackRequirements::empty(ENGINE_VERSION);
         let (transport, reply) = self.handshake_packs(mode, &empty, appearance_pack).await?;
         Ok((transport, reply.server_requirements().clone()))
-    }
-
-    /// 发送一条聊天消息（同 `msg_id` 与正文可跨传输幂等重试）。
-    pub async fn send_chat(
-        &self,
-        mode: Mode,
-        msg_id: u64,
-        kind: ChatKind,
-        text: &str,
-    ) -> Result<(Transport, ChatSendAck)> {
-        ensure!(msg_id > 0, "invalid chat message id");
-        kind.ensure_client_allowed()?;
-        let body = text.as_bytes();
-        ensure!(
-            !body.is_empty() && body.len() <= MAX_CHAT_BYTES,
-            "chat length out of range"
-        );
-        let mut req = Vec::with_capacity(CHAT_SEND_REQUEST.len() + 32 + 8 + 1 + 4 + body.len());
-        req.extend_from_slice(CHAT_SEND_REQUEST);
-        req.extend_from_slice(&self.ticket);
-        req.extend_from_slice(&msg_id.to_le_bytes());
-        req.push(kind as u8);
-        req.extend_from_slice(&(body.len() as u32).to_le_bytes());
-        req.extend_from_slice(body);
-        let (transport, mut reply) = self.session.request(mode, &req).await?;
-        let ack = timeout(REQUEST_DEADLINE, async {
-            let mut buf = [0u8; 25];
-            reply.read_exact(&mut buf).await?;
-            Ok::<_, anyhow::Error>(buf)
-        })
-        .await
-        .context("chat send timed out")??;
-        Ok((transport, ChatSendAck::decode(&ack)?))
-    }
-
-    /// 拉取序号严格大于 `since_seq` 的服务端聊天广播。
-    pub async fn fetch_chat(
-        &self,
-        mode: Mode,
-        since_seq: u64,
-        max_count: u32,
-    ) -> Result<(Transport, ChatBatch)> {
-        let cap = max_count.clamp(1, MAX_CHAT_POLL as u32);
-        let mut req = Vec::with_capacity(CHAT_POLL_REQUEST.len() + 32 + 8 + 4);
-        req.extend_from_slice(CHAT_POLL_REQUEST);
-        req.extend_from_slice(&self.ticket);
-        req.extend_from_slice(&since_seq.to_le_bytes());
-        req.extend_from_slice(&cap.to_le_bytes());
-        let (transport, mut reply) = self.session.request(mode, &req).await?;
-        let data = timeout(REQUEST_DEADLINE, async {
-            let mut out = Vec::new();
-            reply.read_to_end(&mut out).await?;
-            Ok::<_, anyhow::Error>(out)
-        })
-        .await
-        .context("chat poll timed out")??;
-        Ok((transport, ChatBatch::decode(&data)?))
     }
 
     /// 使用显式 `OpId` 提交一条服务端斜杠命令（同 `OpId` 与命令行可跨传输幂等重试）。
@@ -254,7 +240,10 @@ impl LiveClient {
         let result = self.submit_command(mode, op, &cmd).await;
         if let Err(err) = &result {
             // 退役的命令只能核对权威状态，不再留在可重试队列中。
-            if RequestError::of(err) == Some(RequestError::ResyncRequired) {
+            if matches!(
+                RequestError::of(err),
+                Some(RequestError::ResyncRequired | RequestError::StaleDimension)
+            ) {
                 self.outbox.on_result(op);
             }
         }

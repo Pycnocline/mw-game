@@ -5,6 +5,7 @@ use super::command::{AuthorityCommand, MAX_CMD_LEN};
 use super::service::AuthorityService;
 use super::srv_cmd::{ServerCommand, MAX_SERVER_CMD_LEN};
 use super::state::SimRequest;
+use crate::dimension::DimScope;
 use crate::RequestError;
 use anyhow::{ensure, Context, Result};
 use mw_session::{OpId, PlayerId, RateKind};
@@ -35,6 +36,7 @@ impl AuthorityService {
         reader.read_exact(&mut ticket).await?;
         let op = OpId(reader.read_u64_le().await?);
         ensure!(op.0 > 0, "invalid operation id");
+        let scope = DimScope::read(reader).await?;
         let len = reader.read_u32_le().await? as usize;
         ensure!((1..=MAX_CMD_LEN).contains(&len), "invalid command length");
         let mut raw = vec![0u8; len];
@@ -42,6 +44,9 @@ impl AuthorityService {
         let cmd = AuthorityCommand::decode(&raw)?;
         let target = cmd.chunk_pos();
         let player = self.check_player_access(&ticket)?;
+        self.dims
+            .admit(player, &scope)
+            .map_err(|rejection| anyhow::Error::from(rejection.status()))?;
         // 鉴权与限流在进入队列之前完成：无效或超限请求不占用模拟线程队列容量。
         self.grants
             .authorize(&ticket, target)
@@ -51,6 +56,7 @@ impl AuthorityService {
         self.queue.request(SimRequest::Command {
             ticket,
             op,
+            scope,
             raw,
             cmd,
             target,

@@ -3,6 +3,7 @@
 use super::command::{AuthorityCommand, CommandReceipt};
 use super::state::AuthorityState;
 use super::terrain::TERRAIN_ID;
+use crate::dimension::DimScope;
 use anyhow::{anyhow, bail, Context, Result};
 use mw_runtime::RawCmd;
 use mw_session::{Admit, OpId, Phase, PlayerId};
@@ -12,6 +13,7 @@ pub(super) fn execute_command(
     st: &mut AuthorityState,
     ticket: &[u8; 32],
     op: OpId,
+    scope: &DimScope,
     raw: &[u8],
     cmd: &AuthorityCommand,
     target_chunk: ChunkPos,
@@ -20,7 +22,11 @@ pub(super) fn execute_command(
         .grants
         .authorize(ticket, target_chunk)
         .context("command access denied")?;
-    let digest = super::recovery::command_digest(generation, raw);
+    // 与写入同在模拟线程判定：入队之后才发生的维度切换，也会让这条在途写请求作废。
+    st.dims
+        .admit(player, scope)
+        .map_err(|rejection| anyhow::Error::from(rejection.status()))?;
+    let digest = super::recovery::command_digest(generation, scope, raw);
     let now = st.started.elapsed().as_millis() as u64;
     st.active_players.insert(player, now);
     st.sessions.expire(player, now);

@@ -2,15 +2,20 @@
 //!
 //! 发布端所有读盘均先将必要文件复制到独立临时目录再校验与还原，绝不修改源存档。
 
+mod dimensions;
 mod drops;
+mod meta;
 pub(crate) use drops::is_drops_disabled;
+pub use meta::{block_registry, validate_save_metadata};
 
-use anyhow::{anyhow, ensure, Context, Result};
+use anyhow::{anyhow, ensure, Result};
 use aws_lc_rs::digest::{Context as Sha256, SHA256};
+use dimensions::validate_dimensions;
 use drops::{read_drops_and_items, read_drops_and_items_gen, STATE_FILES};
 use mw_mod_drops::DropsSnapshot;
 use mw_save::{DirStore, WorldMeta};
-use mw_world::{BlockDef, Chunk, ChunkPos, Registry};
+use mw_world::{Chunk, ChunkPos, Registry};
+use mw_worldgen::dimension::DimensionDef;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
@@ -55,48 +60,9 @@ pub struct ConsistentSave {
     pub drops: DropsSnapshot,
     /// 已声明的稳定物品名称表（来自 `items.names` 或 `runtime-meta` 持久表）。
     pub item_names: Vec<String>,
-}
-
-/// 根据 `world.txt` 名称表顺序重建只读方块注册表，首项必须为 `base:air`。
-pub fn block_registry<'a>(names: impl IntoIterator<Item = &'a str>) -> Result<Registry> {
-    let mut names = names.into_iter();
-    ensure!(
-        names.next() == Some("base:air"),
-        "missing air in block table"
-    );
-    let mut blocks = Registry::new();
-    for name in names {
-        ensure!(!name.is_empty(), "empty block name");
-        blocks
-            .register(BlockDef::solid(name, 1))
-            .map_err(|e| anyhow!(e))?;
-    }
-    Ok(blocks)
-}
-
-/// 校验存档元数据中的迁移日志与生成器版本钉扎记录。
-pub fn validate_save_metadata(dir: &Path, meta: &WorldMeta) -> Result<()> {
-    ensure!(
-        !dir.join("migrate.journal").try_exists()?,
-        "save has pending migration journal"
-    );
-    if let Some(raw) = meta.records.get("generator.version") {
-        let version: u32 = raw
-            .parse()
-            .with_context(|| format!("invalid generator.version record: {raw}"))?;
-        ensure!(version > 0, "generator.version must be greater than 0");
-        ensure!(
-            matches!(version, 1 | 2),
-            "unsupported generator.version: {version}"
-        );
-    }
-    if let Some(preset) = meta.records.get("generator.preset") {
-        ensure!(
-            !preset.trim().is_empty(),
-            "generator.preset must not be blank"
-        );
-    }
-    Ok(())
+    /// 存档声明的维度表，主维度在第一位。额外维度已通过版本钉选与命名空间校验，
+    /// 但本读取器只装载主维度的区块与掉落物。
+    pub dimensions: Vec<DimensionDef>,
 }
 
 fn region_files(positions: &BTreeSet<ChunkPos>) -> BTreeSet<String> {
@@ -208,6 +174,7 @@ fn attempt_read(
         );
         let meta = mw_save::read_world_meta(dir)?;
         validate_save_metadata(dir, &meta)?;
+        let dimensions = validate_dimensions(&meta, true)?;
         let blocks = block_registry(meta.names.names().iter().map(String::as_str))?;
         let mut store = DirStore::open_readonly(dir, &blocks)?;
         let mut chunks = BTreeMap::new();
@@ -223,6 +190,7 @@ fn attempt_read(
             chunks,
             drops,
             item_names,
+            dimensions,
         });
     }
     let temp = tempfile::tempdir()?;
@@ -242,6 +210,7 @@ fn attempt_read(
     }
     let meta = WorldMeta::from_text(&fs::read_to_string(temp.path().join("world.txt"))?)?;
     validate_save_metadata(temp.path(), &meta)?;
+    let dimensions = validate_dimensions(&meta, false)?;
     let blocks = block_registry(meta.names.names().iter().map(String::as_str))?;
     let store = DirStore::open(temp.path(), &blocks)?;
     let mut chunks = BTreeMap::new();
@@ -257,6 +226,7 @@ fn attempt_read(
         chunks,
         drops,
         item_names,
+        dimensions,
     })
 }
 

@@ -5,7 +5,12 @@ use super::{
     state::{AuthorityState, SimRequest},
     AuthorityCommand, AuthorityService, CommandReceipt, LiveClient,
 };
-use crate::{limits::REQUEST_DEADLINE, sync::SyncService, Mode, RequestError};
+use crate::{
+    dimension::{DimScope, MAX_SCOPE_BYTES},
+    limits::REQUEST_DEADLINE,
+    sync::SyncService,
+    Mode, RequestError,
+};
 use anyhow::{ensure, Context, Result};
 use mw_session::{Digest, OpId};
 use tokio::{
@@ -20,7 +25,7 @@ pub(crate) const QUERY_REQUEST: &[u8; 4] = b"MWQ1";
 pub(super) const NOT_EXECUTED: &[u8] = b"refused-v1";
 
 /// 经鉴权的出生基线。两个编号空间各自从已见上界后分配。
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Spawn {
     /// 权威脚底中心位置。
     pub feet: [f32; 3],
@@ -32,6 +37,8 @@ pub struct Spawn {
     pub server_commands: OpId,
     /// 已使用的最高场景读取号。
     pub scenes: OpId,
+    /// 权威端记录的玩家当前维度与 `dim_epoch`，已同时写入客户端。
+    pub scope: DimScope,
 }
 
 /// 重验原票据、目标授权、操作号及业务体后取得的结论。
@@ -45,15 +52,17 @@ pub enum CommandOutcome {
     Unknown,
 }
 
-pub(super) fn command_digest(generation: u64, raw: &[u8]) -> Digest {
+/// 回执摘要同时绑定恢复代次、维度作用域和命令字节：同一操作号换了维度或代次就是另一个请求。
+pub(super) fn command_digest(generation: u64, scope: &DimScope, raw: &[u8]) -> Digest {
     let mut input = generation.to_le_bytes().to_vec();
+    scope.encode_into(&mut input);
     input.extend_from_slice(raw);
     mw_session::digest(&input)
 }
 
 pub(super) struct Query {
     ticket: [u8; 32],
-    command: Option<(OpId, Vec<u8>)>,
+    command: Option<(OpId, DimScope, Vec<u8>)>,
     reply: oneshot::Sender<Result<Vec<u8>>>,
 }
 
@@ -70,14 +79,14 @@ impl Query {
             .context("invalid ticket")?;
         let table = st.sessions.operations();
         let mut out = Vec::new();
-        if let Some((op, raw)) = &self.command {
+        if let Some((op, scope, raw)) = &self.command {
             let cmd = AuthorityCommand::decode(raw)?;
             st.grants
                 .authorize(&self.ticket, cmd.chunk_pos())
                 .context("query denied")?;
             out.extend(op.0.to_le_bytes());
             out.extend(mw_session::digest(raw).0.to_le_bytes());
-            match table.receipt(player, *op, command_digest(generation, raw)) {
+            match table.receipt(player, *op, command_digest(generation, scope, raw)) {
                 None => out.push(0),
                 Some(receipt) if receipt.head() == NOT_EXECUTED => out.push(1),
                 Some(receipt) => {
@@ -123,6 +132,10 @@ impl AuthorityService {
             .context("invalid ticket")?;
         let command = if tag == QUERY_REQUEST {
             let op = OpId(reader.read_u64_le().await?);
+            let scope = DimScope::read(reader).await?;
+            self.dims
+                .admit_history(player, &scope)
+                .map_err(|rejection| anyhow::Error::from(rejection.status()))?;
             let len = reader.read_u32_le().await? as usize;
             ensure!(
                 op.0 > 0 && (1..=MAX_CMD_LEN).contains(&len),
@@ -134,7 +147,7 @@ impl AuthorityService {
             self.grants
                 .authorize(&ticket, cmd.chunk_pos())
                 .context("query denied")?;
-            Some((op, raw))
+            Some((op, scope, raw))
         } else {
             None
         };
@@ -153,6 +166,7 @@ impl AuthorityService {
             let scenes = sync.context("sync unavailable")?.high_water(player)?;
             bytes.extend(scenes.0.to_le_bytes());
             bytes.extend(self.instance);
+            self.dims.current(player).encode_into(&mut bytes);
         }
         Ok(bytes)
     }
@@ -162,9 +176,14 @@ impl LiveClient {
     async fn read_authority(&self, mode: Mode, req: &[u8]) -> Result<Vec<u8>> {
         let (_, reply) = self.session.request(mode, req).await?;
         let mut buf = Vec::new();
-        timeout(REQUEST_DEADLINE, reply.take(53).read_to_end(&mut buf))
-            .await
-            .map_err(|_| RequestError::Timeout)??;
+        timeout(
+            REQUEST_DEADLINE,
+            reply
+                .take(53 + MAX_SCOPE_BYTES as u64)
+                .read_to_end(&mut buf),
+        )
+        .await
+        .map_err(|_| RequestError::Timeout)??;
         Ok(buf)
     }
 
@@ -172,13 +191,16 @@ impl LiveClient {
     pub async fn fetch_spawn(&self, mode: Mode) -> Result<Spawn> {
         let req = [SPAWN_REQUEST.as_slice(), &self.ticket].concat();
         let data = self.read_authority(mode, &req).await?;
-        ensure!(data.len() == 52, "invalid spawn length");
+        ensure!(data.len() > 52, "invalid spawn length");
+        let scope = DimScope::decode(&data[52..])?;
         let mut feet = [0.; 3];
         for (v, raw) in feet.iter_mut().zip(data.chunks_exact(4)) {
             *v = f32::from_le_bytes(raw.try_into()?);
             ensure!(v.is_finite() && v.abs() < 8_000_000., "invalid spawn");
         }
+        self.set_scope(scope.clone());
         Ok(Spawn {
+            scope,
             feet,
             commands: OpId(u64::from_le_bytes(data[12..20].try_into()?)),
             server_commands: OpId(u64::from_le_bytes(data[20..28].try_into()?)),
@@ -194,9 +216,21 @@ impl LiveClient {
         op: OpId,
         cmd: &AuthorityCommand,
     ) -> Result<CommandOutcome> {
+        self.query_command_in(mode, op, &self.scope(), cmd).await
+    }
+
+    /// 以命令最初提交时的作用域核对结果。玩家切维之后用它查迟到或丢失的回执。
+    pub async fn query_command_in(
+        &self,
+        mode: Mode,
+        op: OpId,
+        scope: &DimScope,
+        cmd: &AuthorityCommand,
+    ) -> Result<CommandOutcome> {
         let raw = cmd.encode()?;
         let mut req = [QUERY_REQUEST.as_slice(), &self.ticket].concat();
         req.extend(op.0.to_le_bytes());
+        scope.encode_into(&mut req);
         req.extend((raw.len() as u32).to_le_bytes());
         req.extend(&raw);
         let data = self.read_authority(mode, &req).await?;

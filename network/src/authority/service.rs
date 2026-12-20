@@ -7,6 +7,7 @@ use super::packs::PackInfo;
 use super::queue::{Queue, REQUEST_CAPACITY};
 use super::roster::RosterSnapshot;
 use super::state::{build_state, handle_request, SimRequest};
+use crate::dimension::DimGate;
 use crate::save_read::PublishOptions;
 use crate::sync::{Publication, SyncService};
 use anyhow::{ensure, Context, Result};
@@ -86,6 +87,7 @@ pub struct AuthorityService {
     pub(super) queue: Arc<Queue>,
     pub(super) instance: [u8; 16],
     pub(super) grants: AuthorityGrants,
+    pub(super) dims: Arc<DimGate>,
     loads: Option<terrain::Loads>,
     publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
     budget: ThreadBudget,
@@ -115,6 +117,8 @@ impl AuthorityService {
         let rate_limits = cfg.rate_limits;
         let ledger = mw_session::ReceiptLedger::new(cfg.receipts);
         let thread_ledger = Arc::clone(&ledger);
+        let dims = Arc::new(DimGate::default());
+        let thread_dims = Arc::clone(&dims);
         let publications = Arc::new(RwLock::new(BTreeMap::new()));
         let pubs_for_thread = Arc::clone(&publications);
         let queue = Arc::new(Queue::new(REQUEST_CAPACITY));
@@ -123,7 +127,13 @@ impl AuthorityService {
         std::thread::Builder::new()
             .name("mw-authority".into())
             .spawn(move || {
-                let mut st = match build_state(cfg, positions, pubs_for_thread, thread_ledger) {
+                let mut st = match build_state(
+                    cfg,
+                    positions,
+                    pubs_for_thread,
+                    thread_ledger,
+                    thread_dims,
+                ) {
                     Ok((st, budget, packs)) => {
                         let _ = ready_tx.send(Ok((budget, packs)));
                         st
@@ -148,6 +158,7 @@ impl AuthorityService {
             queue,
             instance,
             grants,
+            dims,
             publications,
             budget,
             ledger,
@@ -160,6 +171,14 @@ impl AuthorityService {
     fn control(&self, request: SimRequest) -> Result<()> {
         ensure!(self.queue.control(request), "authority stopped");
         Ok(())
+    }
+
+    /// 维度门禁：存档声明的维度、各玩家当前维度与 `dim_epoch`。
+    ///
+    /// 玩法接线在玩家换维度时调用 [`DimGate::switch`]，在额外维度拥有模拟实例后调用
+    /// [`DimGate::mount`]。未挂载的维度会拒绝全部读写，请求不会落到主维度上。
+    pub fn dimensions(&self) -> &Arc<DimGate> {
+        &self.dims
     }
 
     /// 本次权威服务实际生效的线程预算。
@@ -234,6 +253,7 @@ impl AuthorityService {
             move |_, pos| pubs.read().ok()?.get(&pos).map(|p| (**p).clone()),
             Arc::clone(&self.ledger),
         )
+        .with_gate(Arc::clone(&self.dims))
         .with_subscription(move |player, pos| subscriptions.subscription(player, pos))
     }
 

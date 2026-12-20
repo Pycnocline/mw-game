@@ -12,6 +12,7 @@ mod publication;
 mod receive;
 mod reply;
 
+use crate::dimension::{DimGate, DimScope, MAX_SCOPE_BYTES};
 pub use actor_client::ActorClient;
 pub use actors::{delta_to_wire, ActorPublication, MAX_REPLY_BYTES};
 pub(crate) use actors_net::ACTOR_REQUEST;
@@ -52,7 +53,7 @@ use tokio::io::{AsyncRead, AsyncReadExt};
 
 pub(crate) const REQUEST: &[u8; 4] = b"MWP1";
 const MAX_REPLY: usize = 32 + 4 * (MAX_FRAME + 4);
-const MAX_QUERY: usize = 80;
+const MAX_QUERY: usize = 80 + MAX_SCOPE_BYTES;
 // 仅拆分场景会话锁。两个传输按相同的权威玩家号路由，所有分片仍受同一个账本约束。
 const SESSION_SHARDS: usize = 16;
 
@@ -72,6 +73,7 @@ pub struct SyncService {
     authorize: Box<Authorize>,
     source: Box<Source>,
     subscription: Box<dyn Fn(PlayerId, ChunkPos) -> Option<u64> + Send + Sync>,
+    gate: Arc<DimGate>,
 }
 impl SyncService {
     /// 鉴权函数每次都须校验完整票据及读取权限，返回权威玩家号和恢复代次。
@@ -107,7 +109,13 @@ impl SyncService {
             authorize: Box::new(authorize),
             source: Box::new(source),
             subscription: Box::new(|_, _| Some(1)),
+            gate: Arc::default(),
         }
+    }
+    /// 换用宿主共享的维度门禁。默认门禁只认主维度、代次 0，适合不换维度的静态发布。
+    pub fn with_gate(mut self, gate: Arc<DimGate>) -> Self {
+        self.gate = gate;
+        self
     }
     pub(crate) fn with_subscription(
         mut self,
@@ -146,10 +154,7 @@ impl SyncService {
         let mut request = vec![0; len];
         reader.read_exact(&mut request).await?;
         let (_, kind, mut payload) = wire(mw_wire::open(&request))?;
-        ensure!(
-            kind == Kind::Request && payload.len() == 52,
-            "invalid query"
-        );
+        ensure!(kind == Kind::Request && payload.len() > 52, "invalid query");
         let op = OpId(u64::from_le_bytes(take(&mut payload)?));
         let [x, y, z] = [
             take(&mut payload)?,
@@ -159,7 +164,12 @@ impl SyncService {
         .map(i32::from_le_bytes);
         let pos = ChunkPos::new(x, y, z);
         let base = take::<32>(&mut payload)?;
+        let scope = DimScope::decode(payload)?;
         let (player, generation) = (self.authorize)(&ticket, pos).context("access denied")?;
+        // 作用域已并入请求字节与摘要；不符的请求在进入会话门禁前拒绝，不留回执。
+        self.gate
+            .admit(player, &scope)
+            .map_err(|rejection| anyhow::Error::from(rejection.status()))?;
         // 校验完成后才能进入会话门禁。相同操作号不可跨代次复用。
         request.extend(generation.to_le_bytes());
         let sub = (self.subscription)(player, pos).context("scene subscription revoked")?;

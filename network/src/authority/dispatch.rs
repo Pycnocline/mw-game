@@ -30,6 +30,7 @@ pub(super) enum SimRequest {
     Command {
         ticket: [u8; 32],
         op: OpId,
+        scope: crate::dimension::DimScope,
         raw: Vec<u8>,
         cmd: AuthorityCommand,
         target: ChunkPos,
@@ -85,12 +86,13 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
         SimRequest::Command {
             ticket,
             op,
+            scope,
             raw,
             cmd,
             target,
             reply,
         } => {
-            let res = execute_command(st, &ticket, op, &raw, &cmd, target)
+            let res = execute_command(st, &ticket, op, &scope, &raw, &cmd, target)
                 .and_then(|r| refresh_publications(st).map(|_| r));
             let _ = reply.send(res);
         }

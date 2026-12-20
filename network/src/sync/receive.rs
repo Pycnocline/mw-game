@@ -1,5 +1,6 @@
 //! 在选定的连接上提交一次请求。所有帧都通过校验后才返回新的视图。
 use super::{decode::decode, wire, MAX_REPLY, REQUEST};
+use crate::dimension::DimScope;
 use crate::{
     limits::REQUEST_DEADLINE, session::Session, snapshot::Transfer, trust::Trust, Mode, Transport,
 };
@@ -19,6 +20,7 @@ pub use super::decode::View;
 pub struct Client {
     session: Arc<Session>,
     ticket: [u8; 32],
+    scope: DimScope,
 }
 
 impl Client {
@@ -29,7 +31,17 @@ impl Client {
 
     /// 与其他客户端共用同一条连接会话。
     pub fn with_session(session: Arc<Session>, ticket: [u8; 32]) -> Self {
-        Self { session, ticket }
+        Self {
+            session,
+            ticket,
+            scope: DimScope::main(),
+        }
+    }
+
+    /// 指定请求所属的维度作用域；默认主维度、代次 0。
+    pub fn with_scope(mut self, scope: DimScope) -> Self {
+        self.scope = scope;
+        self
     }
 
     /// 请求一个场景（仅按方块注册表重映射，掉落物保留远端物品槽位供 `View::drop_item_name` 查询）。
@@ -80,6 +92,7 @@ impl Client {
             payload.extend(n.to_le_bytes());
         }
         payload.extend(base.map_or([0; 32], |v| v.tag));
+        self.scope.encode_into(&mut payload);
         let req = wire(try_seal(WIRE_VERSION, Kind::Request, &payload))?;
         let mut query = REQUEST.to_vec();
         query.extend(self.ticket);

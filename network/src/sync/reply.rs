@@ -98,8 +98,9 @@ mod tests {
             ..Handlers::default()
         };
         let limiter = Limiter::new(Limits::default());
-        let mut body = [0; 52];
+        let mut body = vec![0; 52];
         body[0] = 1;
+        body.extend(crate::dimension::DimScope::main().encode());
         let query = try_seal(WIRE_VERSION, Kind::Request, &body).unwrap();
         let mut request = REQUEST.to_vec();
         request.extend([7; 32]);
