@@ -207,3 +207,33 @@ fn same_input_gives_same_outcome() {
     assert_eq!(format!("{a:?}"), format!("{b:?}"));
     assert_eq!(a.output, b.output);
 }
+
+#[test]
+fn creative_break_needs_no_tool_and_drops_nothing() {
+    let mut w = World::new();
+    w.go_creative(ME, &[("pick_stone", 1)]);
+    w.put_block(AHEAD, STONE);
+    let req = w.request(ME, dig(AHEAD));
+    let out = w.exec(&req).unwrap();
+    assert!(!w.terrain.blocks.contains_key(&AHEAD));
+    assert!(out.ledger.0.is_empty(), "不磨损、不掉落：账为空");
+    assert_eq!(w.count_in_inv(ME, "stone"), 0);
+    assert_eq!(w.count_in_inv(ME, "pick_stone"), 1);
+}
+
+#[test]
+fn creative_break_still_refuses_bedrock_and_keeps_chest_contents() {
+    let mut w = World::new();
+    w.go_creative(ME, &[]);
+    w.put_block(AHEAD, BEDROCK);
+    let req = w.request(ME, dig(AHEAD));
+    assert!(w.exec(&req).is_err());
+    let mut w = World::new();
+    w.go_creative(ME, &[]);
+    w.put_block(AHEAD, CHEST);
+    w.put_chest(AHEAD, &[("dirt", 5)]);
+    let req = w.request(ME, dig(AHEAD));
+    let out = w.exec(&req).unwrap();
+    assert_eq!(out.handoff, Some(HandoffKind::BreakContainer));
+    assert_eq!(w.count_in_inv(ME, "dirt"), 5);
+}

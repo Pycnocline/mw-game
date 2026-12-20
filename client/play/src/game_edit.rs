@@ -76,7 +76,10 @@ impl VoxelGame {
         let harvest =
             block.is_some_and(|b| mw_world::can_harvest(self.registry.harvest(b), input.held_tool));
         let eligible = match (survival.as_deref(), block) {
-            (Some(s), Some(_)) => s.mode == Mode::Survival && harvest && !self.is_furnace_at(at),
+            (Some(s), Some(_)) => {
+                // 创造模式瞬间破坏，不看采集门槛；生存模式要够格才走动作请求。
+                (s.mode == Mode::Creative || harvest) && !self.is_furnace_at(at)
+            }
             _ => false,
         };
         let mut pack_handled = None;
@@ -171,8 +174,8 @@ impl VoxelGame {
         }
     }
 
-    /// 右键放置。生存、主手、不改变状态族变体的放置变成 `UseBlock` 请求，返回 `None`；
-    /// 其余（创造、副手、半砖楼梯火把等变体）直接写世界并扣料，返回放下的格。
+    /// 右键放置。不改变状态族变体的放置（主手或副手，生存或创造）变成 `UseBlock` 请求，返回 `None`；
+    /// 其余（半砖楼梯火把等变体、没有命中面的放置）直接写世界并扣料，返回放下的格。
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn place_block(
         &mut self,
@@ -194,12 +197,18 @@ impl VoxelGame {
             .is_some_and(|d| block == d.lower_closed);
         let body = self.player.body.aabb(&self.player.cfg);
         let overlap = |p: BlockPos| body.overlaps_cell(IVec3::new(p.x, p.y, p.z));
-        let survival_main = hand == Hand::Main
-            && held == Some(block)
-            && survival
+        // 主手、副手与创造模式都走 `UseBlock`；状态族变体（放下的方块与手持物不同）仍直接写。
+        let in_hand = match hand {
+            Hand::Main => survival
                 .as_deref()
-                .is_some_and(|s| s.mode == Mode::Survival);
-        if let (true, Some(hit)) = (survival_main, target) {
+                .and_then(|s| s.held_block(&self.bindings)),
+            Hand::Off => survival
+                .as_deref()
+                .and_then(|s| s.inv.off_held())
+                .and_then(|o| self.bindings.block_of(o.item)),
+        };
+        let via_action = survival.is_some() && in_hand == Some(block);
+        if let (true, Some(hit)) = (via_action, target) {
             let face = face_of(hit.normal)?;
             let click = pos(hit.cell);
             if click.offset(hit.normal.to_array()) == at {
@@ -211,7 +220,7 @@ impl VoxelGame {
                     action: Action::UseBlock {
                         pos: [click.x, click.y, click.z],
                         face,
-                        hand: 0,
+                        hand: u8::from(hand == Hand::Off),
                     },
                     tag: Tag::Place { at, door: is_door },
                 });

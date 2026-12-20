@@ -26,6 +26,9 @@ pub(crate) fn check_tool(
     let Some(need) = spec.tool else {
         return Ok(());
     };
+    if views.creative(player) {
+        return Ok(());
+    }
     let reg = views.player.registry();
     let have = views
         .held(player)
@@ -46,16 +49,16 @@ fn block_name(item: &str) -> String {
         .map_or_else(|| format!("base:{item}"), |(b, _, _)| (*b).to_owned())
 }
 
-/// 主手持有的可放置方块：方块编号与手持物品键。
+/// 指定手持有的可放置方块：方块编号与手持物品键。0 主手，1 副手。
 pub(crate) fn held_block(
     views: &BaseViews<'_>,
     player: u64,
     hand: u8,
 ) -> Result<(BlockId, ResKey), Reject> {
-    if hand != 0 {
-        return Err(Reject::Invalid("只支持主手"));
+    if hand > 1 {
+        return Err(Reject::Invalid("手编号无效"));
     }
-    let stack = views.held(player).ok_or(Reject::Missing)?;
+    let stack = views.held_in(player, hand).ok_or(Reject::Missing)?;
     let reg = views.player.registry();
     let name = block_name(&reg.get(stack.item).key);
     let block = views

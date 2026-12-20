@@ -1,4 +1,4 @@
-//! 挖掘：玩家（磨损、掉落与箱内物入包）→ 地形（可破坏、工具）→ 容器（清空）。
+//! 挖掘：玩家（磨损、掉落与箱内物入包；创造模式不磨损不掉落）→ 地形（可破坏、工具）→ 容器（清空）。
 
 use crate::base::player_ops::{player_part, Book};
 use crate::base::tools::check_tool;
@@ -47,14 +47,17 @@ pub(crate) fn check_player(
 ) -> Result<Part, Reject> {
     let spec = spec_at(views, pos)?;
     let reg = views.player.registry();
+    let creative = views.creative(player);
     let mut ops = Vec::new();
-    if views
-        .held(player)
-        .is_some_and(|h| reg.get(h.item).tool.is_some())
+    // 创造模式瞬间破坏：不磨损、不掉落；容器里的东西仍转入背包。
+    if !creative
+        && views
+            .held(player)
+            .is_some_and(|h| reg.get(h.item).tool.is_some())
     {
         ops.push((Op::WearHeld { amount: 1 }, Book::Keep));
     }
-    for (item, count) in spec.drops.iter().filter(|(_, n)| *n > 0) {
+    for (item, count) in spec.drops.iter().filter(|(_, n)| *n > 0 && !creative) {
         let key = ResKey::plain(item.clone());
         ops.push((Op::Give { key, count: *count }, Book::BlockDrop));
     }

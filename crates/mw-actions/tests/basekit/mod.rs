@@ -80,6 +80,33 @@ impl World {
         self.players.insert(id, core, 0);
     }
 
+    /// 副手放入物品。
+    pub fn set_off(&mut self, id: u64, item: &str, n: u32) {
+        let mut core = self.players.core(id).unwrap().clone();
+        core.survival.off.set(0, Some(self.stack(item, n)));
+        self.players.insert(id, core, 0);
+    }
+
+    /// 玩家改为创造模式，创造背包第 0 格放入物品（可空）。
+    pub fn go_creative(&mut self, id: u64, held: &[(&str, u32)]) {
+        let mut core = self.players.core(id).unwrap().clone();
+        core.mode = mw_mod_player::Mode::Creative;
+        for (i, (item, n)) in held.iter().enumerate() {
+            core.creative.inv.set(i, Some(self.stack(item, *n)));
+        }
+        self.players.insert(id, core, 0);
+    }
+
+    /// 玩家在指定模式背包里的副手物品件数。
+    pub fn off_count(&self, id: u64) -> u32 {
+        self.players
+            .core(id)
+            .unwrap()
+            .active()
+            .off_held()
+            .map_or(0, |s| s.count)
+    }
+
     /// 把主背包的第 `from` 格起全部塞满石头，只留 `free` 个空格。
     pub fn fill_inventory(&mut self, id: u64, from: usize, free: usize) {
         let stone = self.stack("stone", 64);

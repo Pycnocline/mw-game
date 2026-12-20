@@ -197,3 +197,68 @@ fn breaking_a_chest_moves_its_content_into_the_pack_in_one_step() {
     rig.run(0.2, 0.016, Mode::Survival);
     assert_eq!(rig.game.loose_items().count(), 0, "箱内物品没有再落到地上");
 }
+
+#[test]
+fn creative_break_takes_the_block_without_drops_or_wear() {
+    let mut rig = Rig::new(Mode::Creative);
+    let pick = rig.stack("wooden_pick", 1);
+    rig.inv.inv.set(0, Some(pick));
+    let at = rig.floor.offset([2, 1, 0]);
+    rig.game.set_block(at, rig.block("base:stone")).unwrap();
+    let res = rig.act(
+        Action::Break {
+            pos: pos(at),
+            face: FACE_POS_X,
+        },
+        Mode::Creative,
+    );
+    assert!(res.outcome.is_ok(), "{:?}", res.outcome);
+    assert_eq!(rig.game.block(at), Some(AIR));
+    assert_eq!(rig.count("cobble"), 0, "创造模式不掉落");
+    assert_eq!(rig.inv.inv.get(0), Some(pick), "镐不磨损");
+    assert_eq!(rig.game.loose_items().count(), 0);
+}
+
+#[test]
+fn creative_placing_keeps_the_stack() {
+    let mut rig = Rig::new(Mode::Creative);
+    rig.inv.inv.set(0, Some(rig.stack("dirt", 3)));
+    let click = rig.floor.offset([1, 0, 0]);
+    let res = rig.act(
+        Action::UseBlock {
+            pos: pos(click),
+            face: 2,
+            hand: 0,
+        },
+        Mode::Creative,
+    );
+    assert!(res.outcome.is_ok(), "{:?}", res.outcome);
+    assert_eq!(
+        rig.game.block(click.offset([0, 1, 0])),
+        Some(rig.block("base:dirt"))
+    );
+    assert_eq!(rig.count("dirt"), 3);
+}
+
+#[test]
+fn off_hand_placing_consumes_only_the_off_hand() {
+    let mut rig = Rig::new(Mode::Survival);
+    rig.inv.inv.set(0, Some(rig.stack("stone", 5)));
+    rig.inv.off.set(0, Some(rig.stack("dirt", 4)));
+    let click = rig.floor.offset([1, 0, 0]);
+    let res = rig.act(
+        Action::UseBlock {
+            pos: pos(click),
+            face: 2,
+            hand: 1,
+        },
+        Mode::Survival,
+    );
+    assert!(res.outcome.is_ok(), "{:?}", res.outcome);
+    assert_eq!(
+        rig.game.block(click.offset([0, 1, 0])),
+        Some(rig.block("base:dirt"))
+    );
+    assert_eq!(rig.inv.off.get(0).map(|s| s.count), Some(3));
+    assert_eq!(rig.inv.inv.get(0).map(|s| s.count), Some(5));
+}

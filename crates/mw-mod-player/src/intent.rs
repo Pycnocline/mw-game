@@ -48,6 +48,13 @@ pub enum Op {
         /// 件数，至少 1。
         count: u32,
     },
+    /// 从副手格取走物品，不足则拒绝。账：背包到 `Burn(Consume)`。
+    TakeOff {
+        /// 物品键与完整附加数据。
+        key: ResKey,
+        /// 件数，至少 1。
+        count: u32,
+    },
     /// 手持工具磨损 `amount` 点，耗尽则工具消失。账：`ToolWear` 的销毁与铸造。
     WearHeld {
         /// 磨损点数，至少 1。

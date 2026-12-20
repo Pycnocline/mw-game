@@ -1,4 +1,4 @@
-//! 使用方块：玩家（手持方块扣 1）→ 地形（放置）。
+//! 使用方块：玩家（主手或副手的方块扣 1，创造模式不扣）→ 地形（放置）。
 
 use crate::base::player_ops::{player_part, Book};
 use crate::base::tools::held_block;
@@ -33,8 +33,15 @@ pub(crate) fn check_player(
     plans: &mut BasePlans,
 ) -> Result<Part, Reject> {
     let (_, key) = held_block(views, player, hand)?;
-    let take = Op::Take { key, count: 1 };
-    player_part(views, player, vec![(take, Book::Keep)], plans)
+    // 创造模式放置不扣料，仍要核对手持物可放置。
+    let ops = if views.creative(player) {
+        Vec::new()
+    } else if hand == 0 {
+        vec![(Op::Take { key, count: 1 }, Book::Keep)]
+    } else {
+        vec![(Op::TakeOff { key, count: 1 }, Book::Keep)]
+    };
+    player_part(views, player, ops, plans)
 }
 
 pub(crate) fn check_terrain(

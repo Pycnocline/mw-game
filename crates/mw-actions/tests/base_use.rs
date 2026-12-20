@@ -60,9 +60,11 @@ fn second_placement_into_the_same_cell_is_rejected() {
 #[test]
 fn rejected_placements_change_nothing() {
     let mut w = world_with_wall();
-    // 副手、非方块手持、手中无物都不能放。
+    // 手编号无效、非方块手持、手中无物都不能放。
+    let bad = w.request(ME, place(2));
+    assert!(matches!(w.exec(&bad), Err(Reject::Invalid(_))));
     let off = w.request(ME, place(1));
-    assert!(matches!(w.exec(&off), Err(Reject::Invalid(_))));
+    assert_eq!(w.exec(&off).unwrap_err(), Reject::Missing);
     w.join(ME, &[("pick_stone", 1)]);
     let tool = w.request(ME, place(0));
     assert!(matches!(w.exec(&tool), Err(Reject::Invalid(_))));
@@ -109,4 +111,37 @@ fn out_of_reach_and_wrong_side_are_rejected() {
     assert_eq!(w.exec(&back).unwrap_err(), Reject::NoLineOfSight);
     assert_eq!(w.count_in_inv(ME, "dirt"), 3);
     assert_eq!(w.terrain.blocks.len(), 2);
+}
+
+#[test]
+fn off_hand_placement_consumes_from_the_off_hand_only() {
+    let mut w = world_with_wall();
+    w.set_off(ME, "dirt", 2);
+    let req = w.request(ME, place(1));
+    let out = w.exec(&req).unwrap();
+    assert_eq!(w.terrain.blocks.get(&[0, 65, 1]), Some(&DIRT));
+    assert_eq!(w.off_count(ME), 1);
+    assert_eq!(w.count_in_inv(ME, "dirt"), 3, "主手那份不动");
+    assert!(out
+        .ledger
+        .check_conservation(spec(OpKind::UseBlock).allowed)
+        .is_ok());
+}
+
+#[test]
+fn creative_placement_keeps_the_stack_and_still_checks_the_target() {
+    let mut w = World::new();
+    w.go_creative(ME, &[("dirt", 1)]);
+    w.put_block(AHEAD, STONE);
+    let req = w.request(ME, place(0));
+    let out = w.exec(&req).unwrap();
+    assert_eq!(w.terrain.blocks.get(&[0, 65, 1]), Some(&DIRT));
+    assert_eq!(w.count_in_inv(ME, "dirt"), 1, "创造模式不扣料");
+    assert!(out
+        .ledger
+        .0
+        .iter()
+        .all(|(_, p, _)| !matches!(p, Place::Burn(_) | Place::Mint(_))));
+    let again = w.request(ME, place(0));
+    assert!(w.exec(&again).is_err(), "目标格已被占用仍然拒绝");
 }

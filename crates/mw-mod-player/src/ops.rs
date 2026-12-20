@@ -66,6 +66,21 @@ fn take(reg: &ItemRegistry, core: &mut PlayerCore, key: &ResKey, count: u32) -> 
     Ok(())
 }
 
+fn take_off(
+    reg: &ItemRegistry,
+    core: &mut PlayerCore,
+    key: &ResKey,
+    count: u32,
+) -> Result<(), Reject> {
+    let kind = resolve(reg, key, count)?;
+    let off = &mut core.active_mut().off;
+    if count_kind(off, &kind) < u64::from(count) {
+        return Err(Reject::Missing);
+    }
+    take_kind(off, &kind, count);
+    Ok(())
+}
+
 fn wear(
     reg: &ItemRegistry,
     core: &mut PlayerCore,
@@ -113,6 +128,12 @@ pub(crate) fn run_op(
         }
         Op::Take { key, count } => {
             take(reg, core, key, *count)?;
+            let n = i64::from(*count);
+            l.push(key.clone(), Place::Inventory(player), -n);
+            l.push(key.clone(), Place::Burn(Reason::Consume), n);
+        }
+        Op::TakeOff { key, count } => {
+            take_off(reg, core, key, *count)?;
             let n = i64::from(*count);
             l.push(key.clone(), Place::Inventory(player), -n);
             l.push(key.clone(), Place::Burn(Reason::Consume), n);

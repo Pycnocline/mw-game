@@ -44,10 +44,26 @@ impl BaseViews<'_> {
         self.player.core(player)?.active().held()
     }
 
+    /// 玩家是否处于创造模式：放置不扣料，挖掘不掉落、不磨损、不查工具。
+    pub(crate) fn creative(&self, player: u64) -> bool {
+        self.player
+            .core(player)
+            .is_some_and(|c| c.mode == mw_mod_player::Mode::Creative)
+    }
+
+    /// 指定手的持有堆：0 主手，1 副手。
+    pub(crate) fn held_in(&self, player: u64, hand: u8) -> Option<ItemStack> {
+        let inv = self.player.core(player)?.active();
+        match hand {
+            0 => inv.held(),
+            _ => inv.off_held(),
+        }
+    }
+
     fn inventory_stock(&self, player: u64, key: &ResKey) -> Option<i64> {
         let reg = self.player.registry();
         let inv = self.player.core(player)?.active();
-        let sum: u64 = [&inv.inv, &inv.pack]
+        let sum: u64 = [&inv.inv, &inv.pack, &inv.off]
             .into_iter()
             .flat_map(|i| i.slots().iter().flatten())
             .filter(|s| &res_key(reg, **s) == key)
