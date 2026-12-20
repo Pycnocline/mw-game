@@ -1,7 +1,10 @@
 """接线模块及宿主的直接依赖白名单。分层方向仍由底座规则检查。"""
 
 WIRING = {
-    "mw-actions": ("crates/mw-actions", {"glam", "mw-player", "mw-runtime"}),
+    "mw-actions": ("crates/mw-actions", {
+        "glam", "mw-items", "mw-mod-containers", "mw-mod-drops", "mw-mod-player",
+        "mw-mod-terrain", "mw-player", "mw-runtime", "mw-sandbox", "mw-world",
+    }),
     "mw-mod-automation": ("crates/mw-mod-automation", {
         "mw-pathfind", "mw-runtime", "mw-steward",
     }),

@@ -348,8 +348,15 @@ name = "mw-actions"
 version = "0.2.0"
 dependencies = [
  "glam",
+ "mw-items",
+ "mw-mod-containers",
+ "mw-mod-drops",
+ "mw-mod-player",
+ "mw-mod-terrain",
  "mw-player",
  "mw-runtime",
+ "mw-sandbox",
+ "mw-world",
 ]
 
 [[package]]

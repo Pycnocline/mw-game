@@ -1,0 +1,112 @@
+//! 使用方块：放置扣料、视线贴面、手持与目标核对。
+mod basekit;
+
+use basekit::terrain::{DIRT, STONE};
+use basekit::*;
+use mw_actions::{spec, Action, OpKind};
+use mw_runtime::action::{Place, Reason, Reject};
+
+/// 点在正前方石块（`AHEAD`）靠近玩家的面（-z），放到它前面一格。
+fn place(hand: u8) -> Action {
+    Action::UseBlock {
+        pos: AHEAD,
+        face: 5,
+        hand,
+    }
+}
+
+fn world_with_wall() -> World {
+    let mut w = World::new();
+    w.join(ME, &[("dirt", 3)]);
+    w.put_block(AHEAD, STONE);
+    w
+}
+
+#[test]
+fn placing_consumes_one_and_sets_block() {
+    let mut w = world_with_wall();
+    let req = w.request(ME, place(0));
+    let out = w.exec(&req).unwrap();
+    assert_eq!(w.terrain.blocks.get(&[0, 65, 1]), Some(&DIRT));
+    assert_eq!(w.count_in_inv(ME, "dirt"), 2);
+    let burns: Vec<_> = out
+        .ledger
+        .0
+        .iter()
+        .filter(|(_, p, _)| matches!(p, Place::Burn(_)))
+        .collect();
+    assert_eq!(burns.len(), 1);
+    assert_eq!(burns[0].1, Place::Burn(Reason::Consume));
+    assert!(out
+        .ledger
+        .check_conservation(spec(OpKind::UseBlock).allowed)
+        .is_ok());
+    assert_eq!(out.touched.len(), 2);
+    assert_eq!(out.handoff, None);
+}
+
+#[test]
+fn second_placement_into_the_same_cell_is_rejected() {
+    let mut w = world_with_wall();
+    let first = w.request(ME, place(0));
+    w.exec(&first).unwrap();
+    let before = w.digest();
+    let again = w.request(ME, place(0));
+    assert!(w.exec(&again).is_err());
+    assert_eq!(w.digest(), before);
+    assert_eq!(w.count_in_inv(ME, "dirt"), 2);
+}
+
+#[test]
+fn rejected_placements_change_nothing() {
+    let mut w = world_with_wall();
+    // 副手、非方块手持、手中无物都不能放。
+    let off = w.request(ME, place(1));
+    assert!(matches!(w.exec(&off), Err(Reject::Invalid(_))));
+    w.join(ME, &[("pick_stone", 1)]);
+    let tool = w.request(ME, place(0));
+    assert!(matches!(w.exec(&tool), Err(Reject::Invalid(_))));
+    w.join(ME, &[]);
+    let empty = w.request(ME, place(0));
+    assert_eq!(w.exec(&empty).unwrap_err(), Reject::Missing);
+    w.join(ME, &[("dirt", 3)]);
+    // 坏面编号。
+    let face = w.request(
+        ME,
+        Action::UseBlock {
+            pos: AHEAD,
+            face: 9,
+            hand: 0,
+        },
+    );
+    assert!(matches!(w.exec(&face), Err(Reject::Invalid(_))));
+    assert_eq!(w.terrain.blocks.len(), 1);
+    assert_eq!(w.count_in_inv(ME, "dirt"), 3);
+}
+
+#[test]
+fn out_of_reach_and_wrong_side_are_rejected() {
+    let mut w = world_with_wall();
+    w.put_block([0, 65, 30], STONE);
+    let far = w.request(
+        ME,
+        Action::UseBlock {
+            pos: [0, 65, 30],
+            face: 5,
+            hand: 0,
+        },
+    );
+    assert_eq!(w.exec(&far).unwrap_err(), Reject::OutOfReach);
+    // 点石块背面（+z）：目标在石块后面，被石块挡住，射线首个命中不与目标相邻。
+    let back = w.request(
+        ME,
+        Action::UseBlock {
+            pos: AHEAD,
+            face: 4,
+            hand: 0,
+        },
+    );
+    assert_eq!(w.exec(&back).unwrap_err(), Reject::NoLineOfSight);
+    assert_eq!(w.count_in_inv(ME, "dirt"), 3);
+    assert_eq!(w.terrain.blocks.len(), 2);
+}

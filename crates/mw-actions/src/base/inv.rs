@@ -1,0 +1,102 @@
+//! 背包点选与箱包互转。
+
+use crate::base::player_ops::{player_part, Book};
+use crate::base::{BasePlans, BaseViews};
+use crate::{ContainerOp, InvOp, Part};
+use mw_mod_containers::{ContainersDomain, Dir, Intent as BoxIntent};
+use mw_mod_player::{InvKind, InvOp as PlayerInvOp, Op};
+use mw_runtime::action::{Domain, Reject, ResKey};
+
+/// 背包操作种类：0 点选、1 拖放、2 快速移动、3 选中格。
+fn kind_of(code: u8) -> Result<InvKind, Reject> {
+    match code {
+        0 => Ok(InvKind::Click),
+        1 => Ok(InvKind::Drag),
+        2 => Ok(InvKind::QuickMove),
+        3 => Ok(InvKind::Select),
+        _ => Err(Reject::Invalid("未知背包操作")),
+    }
+}
+
+pub(crate) fn check_inv(
+    views: &BaseViews<'_>,
+    player: u64,
+    op: &InvOp,
+    plans: &mut BasePlans,
+) -> Result<Part, Reject> {
+    let inner = Op::Inv(PlayerInvOp {
+        kind: kind_of(op.kind)?,
+        slot: op.slot,
+        slot2: op.slot2,
+        button: op.button,
+    });
+    player_part(views, player, vec![(inner, Book::Keep)], plans)
+}
+
+/// 转移方向与物品键。种类 0：取出，物品为容器该槽内的物品；
+/// 种类 1：放入，物品为玩家主手所持，放入容器的 `slot` 槽。
+fn resolve(
+    views: &BaseViews<'_>,
+    player: u64,
+    pos: [i32; 3],
+    op: &ContainerOp,
+) -> Result<(Dir, ResKey), Reject> {
+    match op.kind {
+        0 => {
+            let chest = views.containers.chest(pos).ok_or(Reject::Missing)?;
+            let slot = chest
+                .keyed()
+                .into_iter()
+                .nth(op.slot as usize)
+                .ok_or(Reject::Invalid("槽位越界"))?;
+            let (key, _) = slot.ok_or(Reject::Invalid("槽为空"))?;
+            Ok((Dir::ToPlayer, key))
+        }
+        1 => {
+            let held = views.held(player).ok_or(Reject::Missing)?;
+            if op.count > held.count {
+                return Err(Reject::Invalid("数量超过手持数量"));
+            }
+            let key = crate::base::keys::res_key(views.player.registry(), held);
+            Ok((Dir::FromPlayer, key))
+        }
+        _ => Err(Reject::Invalid("未知转移方式")),
+    }
+}
+
+pub(crate) fn check_boxes(
+    views: &BaseViews<'_>,
+    player: u64,
+    pos: [i32; 3],
+    op: &ContainerOp,
+    plans: &mut BasePlans,
+) -> Result<Part, Reject> {
+    let (dir, key) = resolve(views, player, pos, op)?;
+    let intent = BoxIntent::Transfer {
+        pos,
+        slot: u32::from(op.slot),
+        count: op.count,
+        dir,
+        key,
+        expect: None,
+    };
+    let checked = ContainersDomain::check(views.containers, &intent)?;
+    plans.containers = Some(checked.plan.clone());
+    Ok(Part::of::<ContainersDomain>(&checked))
+}
+
+pub(crate) fn check_transfer(
+    views: &BaseViews<'_>,
+    player: u64,
+    pos: [i32; 3],
+    op: &ContainerOp,
+    plans: &mut BasePlans,
+) -> Result<Part, Reject> {
+    let (dir, key) = resolve(views, player, pos, op)?;
+    let count = op.count;
+    let inner = match dir {
+        Dir::ToPlayer => Op::Give { key, count },
+        Dir::FromPlayer => Op::Take { key, count },
+    };
+    player_part(views, player, vec![(inner, Book::Transfer)], plans)
+}

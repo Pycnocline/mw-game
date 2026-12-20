@@ -106,7 +106,7 @@ python3 -B -m unittest discover -s tools
 | `mw-demo` | `mw-machine` |
 | `mw-economy` | 无 |
 | `mw-runtime` | `mw-save`、`mw-migrate`、可选 `mw-telemetry` |
-| `mw-actions` | `mw-player`、`mw-runtime`、`glam`；域包在接线 PR 中加入 |
+| `mw-actions` | `mw-player`、`mw-runtime`、`glam`、`mw-items`、`mw-world`、`mw-sandbox`、`mw-mod-player`、`mw-mod-terrain`、`mw-mod-containers`、`mw-mod-drops`；其余域包随后续波次加入 |
 | `mw-mod-power` | `mw-content`、`mw-items`、`mw-machine`、`mw-power`、`mw-power-opt`、`mw-runtime`、`mw-world` |
 | `mw-mod-structure` | `mw-runtime`、`mw-structure`、`mw-world`、`mw-content` |
 | `mw-mod-machine` | `mw-content`、`mw-items`、`mw-machine`、`mw-power`、`mw-power-opt`、`mw-runtime`、`mw-structure`、`mw-world` |

@@ -7,5 +7,12 @@ publish.workspace = true
 
 [dependencies]
 glam.workspace = true
+mw-items.workspace = true
+mw-mod-containers.workspace = true
+mw-mod-drops.workspace = true
+mw-mod-player.workspace = true
+mw-mod-terrain.workspace = true
 mw-player.workspace = true
 mw-runtime.workspace = true
+mw-sandbox.workspace = true
+mw-world.workspace = true

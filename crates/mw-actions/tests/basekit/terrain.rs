@@ -1,0 +1,72 @@
+//! 内存假地形：坐标到方块的表，所有区块视为已加载，非空气一律实心。
+#![allow(dead_code, missing_docs)]
+
+use mw_mod_terrain::{BlockPos, BreakSpec, ContainerKind, TerrainRead, TerrainState, TerrainWrite};
+use mw_world::{BlockId, ToolKind, AIR, UNBREAKABLE};
+use std::collections::BTreeMap;
+
+pub const STONE: BlockId = BlockId(1);
+pub const DIRT: BlockId = BlockId(2);
+pub const CHEST: BlockId = BlockId(3);
+pub const BEDROCK: BlockId = BlockId(4);
+
+const NAMES: [(&str, BlockId); 4] = [
+    ("base:stone", STONE),
+    ("base:dirt", DIRT),
+    ("base:chest", CHEST),
+    ("base:bedrock", BEDROCK),
+];
+
+#[derive(Default)]
+pub struct Terrain {
+    pub blocks: BTreeMap<BlockPos, BlockId>,
+    pub state: TerrainState,
+}
+
+fn spec(name: &str, ms: u32, tool: Option<ToolKind>, drop: &str) -> BreakSpec {
+    BreakSpec {
+        name: name.into(),
+        hardness_ms: ms,
+        tool,
+        min_tier: u8::from(tool.is_some()),
+        drops: vec![(drop.into(), 1)],
+        container: None,
+    }
+}
+
+impl TerrainRead for Terrain {
+    fn block(&self, pos: BlockPos) -> Option<BlockId> {
+        Some(self.blocks.get(&pos).copied().unwrap_or(AIR))
+    }
+    fn chunk_rev(&self, chunk: [i32; 3]) -> Option<u64> {
+        Some(self.state.rev(chunk))
+    }
+    fn break_spec(&self, block: BlockId) -> Option<BreakSpec> {
+        Some(match block {
+            STONE => spec("base:stone", 1000, Some(ToolKind::Pickaxe), "cobble"),
+            DIRT => spec("base:dirt", 300, None, "dirt"),
+            CHEST => BreakSpec {
+                container: Some(ContainerKind::Chest),
+                ..spec("base:chest", 500, None, "chest")
+            },
+            BEDROCK => spec("base:bedrock", UNBREAKABLE, None, "stone"),
+            _ => return None,
+        })
+    }
+    fn solid(&self, pos: BlockPos) -> bool {
+        self.blocks.get(&pos).is_some_and(|b| *b != AIR)
+    }
+    fn block_id(&self, name: &str) -> Option<BlockId> {
+        NAMES.iter().find(|(n, _)| *n == name).map(|(_, id)| *id)
+    }
+}
+
+impl TerrainWrite for Terrain {
+    fn set(&mut self, pos: BlockPos, block: BlockId) {
+        if block == AIR {
+            self.blocks.remove(&pos);
+        } else {
+            self.blocks.insert(pos, block);
+        }
+    }
+}

@@ -1,0 +1,83 @@
+//! `Wiring` 的实现：按操作与域分派到各操作模块。
+
+use crate::base::{apply, brk, inv, output, pickup, use_block};
+use crate::base::{BasePlans, BaseStages, BaseViews};
+use crate::reach::{check_aim, Sight};
+use crate::table::{CONTAINERS, DROPS, PLAYER, TERRAIN};
+use crate::{run, Action, HandoffKind, Outcome, Part, Request, Wiring};
+use mw_runtime::action::Reject;
+use std::marker::PhantomData;
+
+/// 四个基础域的接线。无状态，只携带视图的生命周期。
+#[derive(Clone, Copy, Debug, Default)]
+pub struct BaseWiring<'a>(PhantomData<&'a ()>);
+
+/// 用基础接线执行一次请求，等价于 `run(&BaseWiring::default(), views, req)`。
+pub fn run_base(views: &BaseViews<'_>, req: &Request) -> Result<Outcome<BaseStages>, Reject> {
+    run(&BaseWiring::default(), views, req)
+}
+
+impl<'a> Wiring for BaseWiring<'a> {
+    type Views = BaseViews<'a>;
+    type Stages = BaseStages;
+    type Plans = BasePlans;
+
+    fn guard(&self, views: &BaseViews<'a>, req: &Request) -> Result<(), Reject> {
+        let (target, mode) = match req.action {
+            Action::Break { pos, .. } | Action::Container { pos, .. } => (pos, Sight::Block),
+            Action::UseBlock { pos, face, .. } => (use_block::offset(pos, face)?, Sight::Place),
+            _ => return Ok(()),
+        };
+        let eye = views.eye(req.player).ok_or(Reject::Missing)?;
+        check_aim(eye, target, mode, &|p| views.terrain.solid(p))
+    }
+
+    fn check(
+        &self,
+        v: &BaseViews<'a>,
+        req: &Request,
+        domain: &'static str,
+        plans: &mut BasePlans,
+    ) -> Result<Part, Reject> {
+        let who = req.player;
+        match (domain, &req.action) {
+            (PLAYER, Action::Break { pos, .. }) => brk::check_player(v, who, *pos, plans),
+            (TERRAIN, Action::Break { pos, .. }) => brk::check_terrain(v, who, *pos, plans),
+            (CONTAINERS, Action::Break { pos, .. }) => brk::check_containers(v, *pos, plans),
+            (PLAYER, Action::UseBlock { hand, .. }) => {
+                use_block::check_player(v, who, *hand, plans)
+            }
+            (TERRAIN, Action::UseBlock { pos, face, hand }) => {
+                let target = use_block::offset(*pos, *face)?;
+                use_block::check_terrain(v, who, target, *hand, plans)
+            }
+            (PLAYER, Action::Pickup { drop_id }) => pickup::check_player(v, who, *drop_id, plans),
+            (DROPS, Action::Pickup { drop_id }) => pickup::check_drops(v, *drop_id, plans),
+            (PLAYER, Action::Inv(op)) => inv::check_inv(v, who, op, plans),
+            (CONTAINERS, Action::Container { pos, op }) => {
+                inv::check_boxes(v, who, *pos, op, plans)
+            }
+            (PLAYER, Action::Container { pos, op }) => inv::check_transfer(v, who, *pos, op, plans),
+            _ => Err(Reject::Invalid("操作表与接线不符")),
+        }
+    }
+
+    fn apply(
+        &self,
+        views: &BaseViews<'a>,
+        _req: &Request,
+        domain: &'static str,
+        plans: &BasePlans,
+        stages: &mut BaseStages,
+    ) -> Result<(), Reject> {
+        apply::apply_domain(views, domain, plans, stages)
+    }
+
+    fn output(&self, req: &Request, plans: &BasePlans) -> Vec<u8> {
+        output::output(req, plans)
+    }
+
+    fn handoff(&self, req: &Request, plans: &BasePlans) -> Option<HandoffKind> {
+        output::handoff(req, plans)
+    }
+}
