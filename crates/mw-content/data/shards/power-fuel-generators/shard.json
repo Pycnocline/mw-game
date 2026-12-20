@@ -1,0 +1,99 @@
+{
+ "group": "power-fuel-generators",
+ "entries": [
+  {
+   "id": "base:generator_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "max_out": 90,
+    "efficiency_pct": 60,
+    "accepts": [
+     "liquid"
+    ],
+    "ports": 1
+   }
+  },
+  {
+   "id": "base:gas_generator_t1",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "max_out": 30,
+    "efficiency_pct": 60,
+    "accepts": [
+     "gas"
+    ],
+    "ports": 1
+   }
+  },
+  {
+   "id": "base:combustion_chamber_controller_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "max_out_per_port": 270,
+    "efficiency_pct": 80,
+    "accepts": [
+     "liquid",
+     "gas"
+    ]
+   }
+  },
+  {
+   "id": "base:firewood",
+   "kind": "item",
+   "fields": {
+    "burn": "solid",
+    "heat": 300,
+    "per": "item"
+   }
+  },
+  {
+   "id": "base:coke",
+   "kind": "item",
+   "fields": {
+    "burn": "solid",
+    "heat": 1600,
+    "per": "item"
+   }
+  },
+  {
+   "id": "base:plant_oil",
+   "kind": "fluid",
+   "fields": {
+    "burn": "liquid",
+    "heat": 200,
+    "per": "100ml"
+   }
+  },
+  {
+   "id": "base:refined_fuel",
+   "kind": "fluid",
+   "fields": {
+    "burn": "liquid",
+    "heat": 1800,
+    "per": "100ml"
+   }
+  },
+  {
+   "id": "base:fuel_gas",
+   "kind": "fluid",
+   "fields": {
+    "burn": "gas",
+    "heat": 300,
+    "per": "100ml"
+   }
+  },
+  {
+   "id": "base:high_energy_fuel",
+   "kind": "fluid",
+   "fields": {
+    "burn": "liquid",
+    "heat": 4000,
+    "per": "100ml"
+   },
+   "tier": 4
+  }
+ ]
+}

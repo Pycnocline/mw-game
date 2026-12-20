@@ -1175,6 +1175,9 @@ dependencies = [
 [[package]]
 name = "mw-thermal"
 version = "0.2.0"
+dependencies = [
+ "mw-content",
+]
 
 [[package]]
 name = "mw-ui"
