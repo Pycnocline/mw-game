@@ -5,7 +5,6 @@
 
 use super::players::Players;
 use mw_items::ItemRegistry;
-use mw_mod_containers::{Chest, ContainersRead};
 use mw_mod_drops::{DropStack, DropView, DropsRead};
 use mw_mod_player::{PlayerCore, PlayerRead, PlayerStage, Pose};
 use mw_runtime::action::ResKey;
@@ -110,23 +109,6 @@ impl DropsRead for DropsSnap {
 
     /// 本视图不用于生成，容量为 0，误用会被域拒绝。
     fn room(&self) -> u32 {
-        0
-    }
-
-    fn max_stack(&self, _item: &str) -> Option<u32> {
-        None
-    }
-}
-
-/// 宿主尚无容器状态：任何坐标都没有容器。
-pub(super) struct NoContainers;
-
-impl ContainersRead for NoContainers {
-    fn chest(&self, _pos: [i32; 3]) -> Option<&Chest> {
-        None
-    }
-
-    fn rev(&self, _pos: [i32; 3]) -> u64 {
         0
     }
 

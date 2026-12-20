@@ -30,6 +30,8 @@ pub(super) struct AuthorityState {
     resident: std::collections::VecDeque<ChunkPos>,
     pub(super) presence: super::presence::Players,
     pub(super) players: super::players::Players,
+    /// 箱子与遗物箱，由宿主独占。
+    pub(super) chests: super::chests::ChestHost,
     pub(super) save_dir: std::path::PathBuf,
     pub(super) pack_history: SavedPacks,
     pub(super) sessions: SessionServer,
@@ -149,6 +151,8 @@ pub(super) fn build_state(
                 .0,
         ),
     };
+    // 容器域损坏则拒绝开服；旧存档没有该域则为空。
+    let chests = super::chests::ChestHost::load(&mut store, item_reg.clone())?;
     let block_table = Arc::new(super::block_table::BlockTable::build(
         &block_names,
         &item_reg,
@@ -208,6 +212,7 @@ pub(super) fn build_state(
             resident: Default::default(),
             presence: Default::default(),
             players: super::players::Players::new(item_reg),
+            chests,
             save_dir: cfg.save_dir.clone(),
             pack_history: packs.history,
             handoff: Some(handoff),

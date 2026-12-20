@@ -8,6 +8,9 @@ use mw_session::{OpId, PlayerId};
 use mw_world::{BlockDef, BlockId, Chunk, ChunkPos, LocalPos, Registry};
 use std::path::Path;
 
+#[allow(dead_code)]
+pub mod chests;
+
 pub const TICKET: [u8; 32] = [73; 32];
 pub const POS: ChunkPos = ChunkPos::new(0, 0, 0);
 

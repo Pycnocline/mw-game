@@ -5,13 +5,14 @@
 //! 被拒时与背包命令一致：把“未执行”封存在原操作号下，同号重放仍被拒，不会再次挖或拾。
 
 use super::act_terrain::LocalTerrain;
-use super::act_views::{stack_of, DropsSnap, NoContainers};
+use super::act_views::{stack_of, DropsSnap};
 use super::command::{AuthorityCommand, CommandReceipt};
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, Result};
 use mw_actions::base::{run_base, BaseStages, BaseViews};
-use mw_actions::{Action, Outcome, Request};
+use mw_actions::{Action, ContainerOp, Outcome, Request};
+use mw_mod_containers::CONTAINERS_ID;
 use mw_mod_drops::{DropsSnapshot, DROPS_ID};
 use mw_runtime::action::{Pin, Scope, ScopeKey};
 use mw_session::{Digest, OpId, PlayerId};
@@ -140,6 +141,25 @@ fn plan(
             drops = DropsSnap::new(Some(pile), drops_rev(st));
             (Action::Pickup { drop_id }, chunk_of_cell(at), vec![at])
         }
+        AuthorityCommand::Container {
+            pos,
+            kind,
+            slot,
+            count,
+            expect_rev,
+        } => {
+            if expect_rev != 0 {
+                expect.push(Pin {
+                    scope: Scope {
+                        domain: CONTAINERS_ID,
+                        key: ScopeKey::Block(pos),
+                    },
+                    rev: expect_rev,
+                });
+            }
+            let op = ContainerOp { kind, slot, count };
+            (Action::Container { pos, op }, chunk_of_cell(pos), vec![pos])
+        }
         _ => bail!("not an action command"),
     };
     // 区块可编辑权：被点方块、放置位置与掉落所在区块都要有。
@@ -189,7 +209,7 @@ fn plan(
             LocalTerrain::gather(snapshot, table, &st.chunk_revs, lo, hi)
         }
     };
-    let boxes = NoContainers;
+    let boxes = st.chests.snap(&cells);
     let views = BaseViews {
         player: &snap,
         terrain: &terrain,
@@ -204,7 +224,12 @@ fn plan(
         action,
         expect,
     };
-    let outcome = run_base(&views, &req).map_err(|r| anyhow!("rejected: {r:?}"))?;
+    let mut outcome = run_base(&views, &req).map_err(|r| anyhow!("rejected: {r:?}"))?;
+    if matches!(action, Action::UseBlock { .. }) {
+        let placed: Vec<_> = outcome.stages.terrain.iter().collect();
+        st.chests
+            .create_placed(&st.block_table, &placed, &mut outcome.stages.containers)?;
+    }
     Ok(Planned { outcome, chunk })
 }
 

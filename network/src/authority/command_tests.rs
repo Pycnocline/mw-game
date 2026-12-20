@@ -63,3 +63,27 @@ fn place_frame_is_unchanged() {
     assert_eq!(bytes.len(), 1 + 12 + 2 + 10);
     assert_eq!(AuthorityCommand::decode(&bytes).unwrap(), cmd);
 }
+
+#[test]
+fn container_frame_is_fixed_little_endian_and_targets_its_chunk() {
+    let cmd = AuthorityCommand::Container {
+        pos: [-1, 70, 33],
+        kind: 3,
+        slot: 0x0102,
+        count: 0x0a0b_0c0d,
+        expect_rev: 7,
+    };
+    let bytes = cmd.encode().unwrap();
+    assert_eq!(bytes.len(), 28);
+    assert_eq!(&bytes[..5], &[6, 0xff, 0xff, 0xff, 0xff]);
+    assert_eq!(bytes[13], 3);
+    assert_eq!(&bytes[14..16], &[0x02, 0x01]);
+    assert_eq!(&bytes[16..20], &[0x0d, 0x0c, 0x0b, 0x0a]);
+    assert_eq!(u64::from_le_bytes(bytes[20..28].try_into().unwrap()), 7);
+    assert_eq!(AuthorityCommand::decode(&bytes).unwrap(), cmd);
+    assert!(AuthorityCommand::decode(&[&bytes[..], &[0]].concat()).is_err());
+    assert!(AuthorityCommand::decode(&bytes[..27]).is_err());
+    assert_eq!(cmd.chunk_pos(), ChunkPos::new(-1, 4, 2));
+    assert_eq!(cmd.grant_chunk(), Some(cmd.chunk_pos()));
+    assert!(cmd.receipt_target_ok(cmd.chunk_pos()));
+}

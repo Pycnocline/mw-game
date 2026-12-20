@@ -1,4 +1,4 @@
-//! 挖掘、使用与拾取的提交：先落日志，再提交世界里的唯一写者，最后提交玩家表。
+//! 挖掘、使用、拾取与箱包互转的提交：先落日志，再提交世界里的唯一写者，最后提交玩家表与容器。
 
 use super::command::{AuthorityCommand, CommandReceipt};
 use super::exec_act::Planned;
@@ -7,6 +7,7 @@ use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, Result};
 use mw_actions::base::BaseStages;
+use mw_actions::HandoffKind;
 use mw_journal::Handoff;
 use mw_mod_drops::DROPS_ID;
 use mw_runtime::action::Stage;
@@ -28,17 +29,18 @@ pub(super) fn commit(
 ) -> Result<CommandReceipt> {
     let (player, op, now, _) = who;
     let Planned { outcome, chunk } = planned;
+    let handoff_kind = outcome.handoff;
     let BaseStages {
         player: player_stage,
         terrain,
         containers,
         drops,
     } = outcome.stages;
-    // 宿主尚无容器状态，容器差量与“两个写者”都不可能出现，出现即拒绝。
-    if !Stage::is_empty(&containers) || (!terrain.is_empty() && !Stage::is_empty(&drops)) {
+    if !terrain.is_empty() && !Stage::is_empty(&drops) {
         bail!("unsupported stage combination");
     }
-    let (target, payload) = if !terrain.is_empty() {
+    // 世界里的唯一写者：地形或掉落；只改玩家与容器的操作（箱包互转）没有。
+    let world_write = if !terrain.is_empty() {
         let lines = terrain
             .iter()
             .map(|(p, b)| {
@@ -49,59 +51,79 @@ pub(super) fn commit(
                 Ok(format!("place {} {} {} {name}", p[0], p[1], p[2]))
             })
             .collect::<Result<Vec<_>>>()?;
-        (TERRAIN_ID, lines.join("\n").into_bytes())
+        Some((TERRAIN_ID, lines.join("\n").into_bytes()))
     } else if !Stage::is_empty(&drops) {
-        (DROPS_ID, Stage::encode(&drops))
+        Some((DROPS_ID, Stage::encode(&drops)))
     } else {
-        bail!("empty outcome");
+        None
     };
-    let expected_revision = st.world.revision(target).unwrap_or(0);
-    // 回执在提交前就可确定：世界修订加一，放置计数加地形行数。写进日志，重放后与崩溃前一致。
+    if world_write.is_none() && Stage::is_empty(&containers) && Stage::is_empty(&player_stage) {
+        bail!("empty outcome");
+    }
     let placed = st
         .world
         .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
         .map_or(0, |(_, t)| t.placements);
-    let expected = CommandReceipt {
-        chunk,
-        revision: expected_revision + 1,
-        placements: placed + terrain.len() as u64,
+    // 回执在提交前就可确定：有世界写者时是世界修订加一，放置计数加地形行数；
+    // 只改容器时是目标容器的修订加一。写进日志，重放后与崩溃前一致。
+    let expected = match &world_write {
+        Some((target, _)) => CommandReceipt {
+            chunk,
+            revision: st.world.revision(target).unwrap_or(0) + 1,
+            placements: placed + terrain.len() as u64,
+        },
+        None => CommandReceipt {
+            chunk,
+            revision: match cmd {
+                AuthorityCommand::Container { pos, .. } => st.chests.pos_rev(*pos) + 1,
+                _ => 0,
+            },
+            placements: placed,
+        },
     };
-    let mut parts = vec![st.world_part(target, (player.0, op.0), &payload)];
+    let mut parts = Vec::new();
+    if let Some((target, payload)) = &world_write {
+        parts.push(st.world_part(target, (player.0, op.0), payload));
+    }
     parts.extend(st.player_part(player, &player_stage));
-    // 拾取是跨分片交接，写完要落盘；其余操作只追加。
-    let handoff = match cmd {
-        AuthorityCommand::Pickup { .. } => Handoff::Pickup,
-        _ => Handoff::None,
+    parts.extend(st.chests.part(&containers));
+    let handoff = match handoff_kind {
+        Some(HandoffKind::Pickup) => Handoff::Pickup,
+        Some(HandoffKind::BreakContainer) => Handoff::Unbox,
+        Some(HandoffKind::ContainerTransfer) => Handoff::Transfer,
+        Some(HandoffKind::Relic) => Handoff::Relic,
+        None => Handoff::None,
     };
     let logged = st.log_parts(Ledger::Command, who, handoff, parts, &expected.encode())?;
-    let world_receipt = match st.world.submit(RawCmd {
-        target: target.into(),
-        player: player.0,
-        op: op.0,
-        expected_revision,
-        payload,
-    }) {
-        Ok(r) => r,
-        Err(e) => {
-            st.void_logged(logged, player, op, now);
-            bail!("submit failed: {e:?}");
+    let mut receipt = expected;
+    if let Some((target, payload)) = world_write {
+        let expected_revision = st.world.revision(target).unwrap_or(0);
+        match st.world.submit(RawCmd {
+            target: target.into(),
+            player: player.0,
+            op: op.0,
+            expected_revision,
+            payload,
+        }) {
+            Ok(r) => receipt.revision = r.revision,
+            Err(e) => {
+                st.void_logged(logged, player, op, now);
+                bail!("submit failed: {e:?}");
+            }
         }
-    };
+    }
+    // 世界写者已成功；玩家表与容器的提交对已核对的修订不可失败。
     st.players.commit_stage(player_stage, st.world.now_ms());
+    st.chests.commit(containers, st.world.now_ms());
     let touched: std::collections::BTreeSet<ChunkPos> =
         terrain.iter().map(|(p, _)| chunk_of_cell(p)).collect();
     for pos in touched {
         st.mark_chunk_dirty(pos);
     }
-    let placements = st
+    receipt.placements = st
         .world
         .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
         .map_or(0, |(_, t)| t.placements);
-    let receipt = CommandReceipt {
-        chunk,
-        revision: world_receipt.revision,
-        placements,
-    };
     debug_assert_eq!(receipt, expected);
     Ok(receipt)
 }

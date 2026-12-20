@@ -1,6 +1,6 @@
 //! 实时权威命令与回执的规范编码与解码。所有内容标识均为稳定名称。
 
-use anyhow::{bail, ensure, Context, Result};
+use anyhow::{Context, Result};
 use mw_world::ChunkPos;
 
 pub(crate) const CMD_REQUEST: &[u8; 4] = b"MWC1";
@@ -61,25 +61,27 @@ pub enum AuthorityCommand {
         /// 客户端预期的掉落域修订，0 表示不核对。
         expect_drop_rev: u64,
     },
+    /// 箱包互转或光标点选箱格，作用于发令玩家与目标容器。
+    ///
+    /// `kind`：0 取出整份、1 放入手持、2 左键点选箱格、3 右键点选箱格、4 从光标放下 `count` 件。
+    /// `expect_rev` 是客户端所见的容器修订，与服务端不符则整条拒绝，0 表示不核对。
+    Container {
+        /// 容器方块的世界坐标。
+        pos: [i32; 3],
+        /// 转移方式。
+        kind: u8,
+        /// 箱格序号。
+        slot: u16,
+        /// 件数。
+        count: u32,
+        /// 客户端预期的容器修订。
+        expect_rev: u64,
+    },
 }
 
-fn chunk_of_block(pos: &[i32; 3]) -> ChunkPos {
+pub(super) fn chunk_of_block(pos: &[i32; 3]) -> ChunkPos {
     let [x, y, z] = pos.map(|c| c.div_euclid(mw_world::CHUNK_SIZE));
     ChunkPos::new(x, y, z)
-}
-
-fn put_pos(out: &mut Vec<u8>, pos: &[i32; 3]) {
-    for coord in pos {
-        out.extend_from_slice(&coord.to_le_bytes());
-    }
-}
-
-fn read_pos(input: &[u8]) -> Result<[i32; 3]> {
-    Ok([
-        i32::from_le_bytes(input[0..4].try_into()?),
-        i32::from_le_bytes(input[4..8].try_into()?),
-        i32::from_le_bytes(input[8..12].try_into()?),
-    ])
 }
 
 impl AuthorityCommand {
@@ -88,9 +90,10 @@ impl AuthorityCommand {
         match self {
             // 背包与拾取在命令里没有坐标：拾取的区块由服务端按掉落位置判定。
             Self::Inv { .. } | Self::Pickup { .. } => ChunkPos::new(0, 0, 0),
-            Self::PlaceBlock { pos, .. } | Self::Break { pos, .. } | Self::Use { pos, .. } => {
-                chunk_of_block(pos)
-            }
+            Self::PlaceBlock { pos, .. }
+            | Self::Break { pos, .. }
+            | Self::Use { pos, .. }
+            | Self::Container { pos, .. } => chunk_of_block(pos),
         }
     }
 
@@ -103,143 +106,10 @@ impl AuthorityCommand {
     pub fn grant_chunk(&self) -> Option<ChunkPos> {
         match self {
             Self::Inv { .. } | Self::Pickup { .. } => None,
-            Self::PlaceBlock { .. } | Self::Break { .. } | Self::Use { .. } => {
-                Some(self.chunk_pos())
-            }
-        }
-    }
-
-    /// 编码为规范小端载荷字节。
-    pub fn encode(&self) -> Result<Vec<u8>> {
-        match self {
-            Self::Inv {
-                kind,
-                slot,
-                slot2,
-                button,
-                expect_rev,
-            } => {
-                let mut out = vec![5, *kind];
-                out.extend_from_slice(&slot.to_le_bytes());
-                out.extend_from_slice(&slot2.to_le_bytes());
-                out.push(*button);
-                out.extend_from_slice(&expect_rev.to_le_bytes());
-                Ok(out)
-            }
-            Self::Break {
-                pos,
-                face,
-                expect_chunk_rev,
-            } => {
-                let mut out = vec![2];
-                put_pos(&mut out, pos);
-                out.push(*face);
-                out.extend_from_slice(&expect_chunk_rev.to_le_bytes());
-                Ok(out)
-            }
-            Self::Use {
-                pos,
-                face,
-                hand,
-                expect_chunk_rev,
-            } => {
-                let mut out = vec![3];
-                put_pos(&mut out, pos);
-                out.extend_from_slice(&[*face, *hand]);
-                out.extend_from_slice(&expect_chunk_rev.to_le_bytes());
-                Ok(out)
-            }
-            Self::Pickup {
-                drop_id,
-                expect_drop_rev,
-            } => {
-                let mut out = vec![4];
-                out.extend_from_slice(&drop_id.to_le_bytes());
-                out.extend_from_slice(&expect_drop_rev.to_le_bytes());
-                Ok(out)
-            }
-            Self::PlaceBlock { pos, block } => {
-                ensure!(!block.is_empty(), "empty block name");
-                let bytes = block.as_bytes();
-                let len = u16::try_from(bytes.len()).context("block name too long")?;
-                let mut out = Vec::with_capacity(1 + 12 + 2 + bytes.len());
-                out.push(1);
-                for coord in pos {
-                    out.extend_from_slice(&coord.to_le_bytes());
-                }
-                out.extend_from_slice(&len.to_le_bytes());
-                out.extend_from_slice(bytes);
-                ensure!(out.len() <= MAX_CMD_LEN, "command too large");
-                Ok(out)
-            }
-        }
-    }
-
-    /// 从规范小端载荷解码命令并拒绝尾部多余字节。
-    pub fn decode(mut input: &[u8]) -> Result<Self> {
-        ensure!(
-            !input.is_empty() && input.len() <= MAX_CMD_LEN,
-            "bad command"
-        );
-        let tag = input[0];
-        input = &input[1..];
-        match tag {
-            1 => {
-                ensure!(input.len() >= 14, "truncated place command");
-                let x = i32::from_le_bytes(input[0..4].try_into()?);
-                let y = i32::from_le_bytes(input[4..8].try_into()?);
-                let z = i32::from_le_bytes(input[8..12].try_into()?);
-                let len = u16::from_le_bytes(input[12..14].try_into()?) as usize;
-                input = &input[14..];
-                ensure!(input.len() == len, "bad block name length");
-                let block = std::str::from_utf8(input)
-                    .context("invalid block utf8")?
-                    .to_owned();
-                ensure!(!block.is_empty(), "empty block name");
-                ensure!(
-                    !block.chars().any(char::is_whitespace),
-                    "whitespace in block name"
-                );
-                Ok(Self::PlaceBlock {
-                    pos: [x, y, z],
-                    block,
-                })
-            }
-            2 => {
-                ensure!(input.len() == 21, "bad break command length");
-                Ok(Self::Break {
-                    pos: read_pos(input)?,
-                    face: input[12],
-                    expect_chunk_rev: u64::from_le_bytes(input[13..21].try_into()?),
-                })
-            }
-            3 => {
-                ensure!(input.len() == 22, "bad use command length");
-                Ok(Self::Use {
-                    pos: read_pos(input)?,
-                    face: input[12],
-                    hand: input[13],
-                    expect_chunk_rev: u64::from_le_bytes(input[14..22].try_into()?),
-                })
-            }
-            4 => {
-                ensure!(input.len() == 16, "bad pickup command length");
-                Ok(Self::Pickup {
-                    drop_id: u64::from_le_bytes(input[0..8].try_into()?),
-                    expect_drop_rev: u64::from_le_bytes(input[8..16].try_into()?),
-                })
-            }
-            5 => {
-                ensure!(input.len() == 14, "bad inventory command length");
-                Ok(Self::Inv {
-                    kind: input[0],
-                    slot: u16::from_le_bytes(input[1..3].try_into()?),
-                    slot2: u16::from_le_bytes(input[3..5].try_into()?),
-                    button: input[5],
-                    expect_rev: u64::from_le_bytes(input[6..14].try_into()?),
-                })
-            }
-            other => bail!("unknown authority command tag {other}"),
+            Self::PlaceBlock { .. }
+            | Self::Break { .. }
+            | Self::Use { .. }
+            | Self::Container { .. } => Some(self.chunk_pos()),
         }
     }
 

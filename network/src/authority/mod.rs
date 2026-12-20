@@ -8,9 +8,12 @@ mod block_table;
 mod boundary;
 mod chat;
 mod chat_hub;
+mod chests;
+mod chests_view;
 mod client;
 mod client_chat;
 mod command;
+mod command_codec;
 #[cfg(test)]
 mod command_tests;
 mod dim_switch;

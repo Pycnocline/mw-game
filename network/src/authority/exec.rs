@@ -73,7 +73,8 @@ pub(super) fn execute_command(
         }
         AuthorityCommand::Break { .. }
         | AuthorityCommand::Use { .. }
-        | AuthorityCommand::Pickup { .. } => {
+        | AuthorityCommand::Pickup { .. }
+        | AuthorityCommand::Container { .. } => {
             super::exec_act::run_act(st, ticket, (player, op, digest), cmd, now)
         }
     }

@@ -18,8 +18,14 @@ pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
     let mut store = DirStore::open(dir, &reg)?;
     store.begin_batch();
     let mut staged = Vec::new();
+    let mut chest_rev = None;
     let res = super::players_io::stage_players(st, &mut store)
         .map(|s| staged = s)
+        .and_then(|()| {
+            // 容器与玩家分片、世界同一批次；只在有改动时写。
+            chest_rev = st.chests.stage_save(&mut store)?;
+            Ok(())
+        })
         .and_then(|()| super::packs::save(&mut store, &st.world, &st.pack_history))
         .and_then(|()| st.wildlife.save(&mut store))
         .and_then(|()| {
@@ -39,6 +45,9 @@ pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
         store.abort_batch();
     } else {
         st.players.mark_saved(&staged);
+        if let Some(rev) = chest_rev {
+            st.chests.mark_saved(rev);
+        }
     }
     res
 }

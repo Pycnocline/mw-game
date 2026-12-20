@@ -9,6 +9,7 @@ use super::handoff::{split_output, HandoffLog, Ledger};
 use super::state::AuthorityState;
 use anyhow::{anyhow, bail, Result};
 use mw_journal::{Kind, Record};
+use mw_mod_containers::{ContainersStage, CONTAINERS_ID};
 use mw_mod_player::{PlayerDomain, PlayerStage};
 use mw_runtime::action::Stage;
 use mw_runtime::{Domain, RawCmd};
@@ -97,6 +98,8 @@ fn current_rev(st: &mut AuthorityState, rec: &Record, name: &str) -> Result<u64>
     if name == <PlayerDomain as Domain>::ID || name == DIM_DOMAIN {
         st.ensure_player_replay(PlayerId(rec.player), rec.now_ms)?;
         Ok(st.players.stable_rev(PlayerId(rec.player)))
+    } else if name == CONTAINERS_ID {
+        Ok(st.chests.rev())
     } else {
         // 世界里的域（地形、掉落，以及之后注册的容器等）：修订由世界给出。
         st.world
@@ -148,6 +151,13 @@ fn redo(st: &mut AuthorityState, rec: &Record) -> Result<Status> {
             let stage = PlayerStage::decode(&d.stage).map_err(|e| anyhow!("player stage: {e}"))?;
             st.players
                 .commit_player(PlayerId(rec.player), stage, rec.now_ms);
+        } else if d.name == CONTAINERS_ID {
+            let stage =
+                ContainersStage::decode(&d.stage).map_err(|e| anyhow!("containers stage: {e}"))?;
+            st.chests.commit(stage, rec.now_ms);
+            if st.chests.rev() != d.post_rev {
+                bail!("domain {} redone to revision {}", d.name, st.chests.rev());
+            }
         } else {
             let expected_revision = st.world.revision(&d.name).unwrap_or(0);
             let (head, payload) = d

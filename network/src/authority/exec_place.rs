@@ -4,7 +4,7 @@
 //! 被拒时把“未执行”封存在原操作号下。
 
 use super::act_terrain::LocalTerrain;
-use super::act_views::{DropsSnap, NoContainers};
+use super::act_views::DropsSnap;
 use super::command::{AuthorityCommand, CommandReceipt};
 use super::handoff::Ledger;
 use super::state::AuthorityState;
@@ -13,6 +13,7 @@ use anyhow::{anyhow, Context, Result};
 use mw_actions::base::BaseViews;
 use mw_actions::reach::{block_reach, check_reach};
 use mw_journal::Handoff;
+use mw_mod_containers::ContainersStage;
 use mw_mod_player::{Intent, Op, PlayerDomain, PlayerStage};
 use mw_runtime::action::ResKey;
 use mw_runtime::{Domain, RawCmd};
@@ -46,7 +47,7 @@ fn check(
     player: PlayerId,
     cmd: &AuthorityCommand,
     now: u64,
-) -> Result<PlayerStage> {
+) -> Result<(PlayerStage, ContainersStage)> {
     let AuthorityCommand::PlaceBlock { pos, block } = cmd else {
         return Err(anyhow!("not a place command"));
     };
@@ -73,7 +74,7 @@ fn check(
         [0; 3],
         [-1; 3],
     );
-    let (boxes, drops) = (NoContainers, DropsSnap::new(None, 0));
+    let (boxes, drops) = (st.chests.snap(&[*pos]), DropsSnap::new(None, 0));
     let views = BaseViews {
         player: &snap,
         terrain: &empty,
@@ -94,14 +95,20 @@ fn check(
     let mut stage = PlayerStage::default();
     PlayerDomain::apply(&snap, &mut stage, &checked.plan)
         .map_err(|r| anyhow!("rejected: {r:?}"))?;
-    Ok(stage)
+    // 放下的是箱子则同一次提交里创建空容器。
+    let mut boxes_stage = ContainersStage::default();
+    if let Some(id) = st.block_table.id(block) {
+        st.chests
+            .create_placed(&st.block_table, &[(*pos, id)], &mut boxes_stage)?;
+    }
+    Ok((stage, boxes_stage))
 }
 
 fn submit(
     st: &mut AuthorityState,
     who: (PlayerId, OpId, u64, Digest),
     cmd: &AuthorityCommand,
-    take: PlayerStage,
+    (take, boxes): (PlayerStage, ContainersStage),
 ) -> Result<CommandReceipt> {
     let (player, op, now, _) = who;
     let payload = cmd.to_runtime_payload();
@@ -119,6 +126,7 @@ fn submit(
     };
     let mut parts = vec![st.world_part(TERRAIN_ID, (player.0, op.0), &payload)];
     parts.extend(st.player_part(player, &take));
+    parts.extend(st.chests.part(&boxes));
     let logged = st
         .log_parts(
             Ledger::Command,
@@ -151,6 +159,7 @@ fn submit(
     debug_assert_eq!(receipt, expected);
     // 地形已写入，玩家扣料对已核对的修订不可失败。
     st.players.commit_stage(take, st.world.now_ms());
+    st.chests.commit(boxes, st.world.now_ms());
     st.sessions
         .commit(player, op, receipt.encode().to_vec())
         .map_err(|_| anyhow!("session commit failed"))?;
