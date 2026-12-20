@@ -14,7 +14,8 @@
   "residue_k3",
   "residue_k4",
   "coolant",
-  "warm_water"
+  "warm_water",
+  "steam"
  ],
  "generators": [
   {
@@ -115,6 +116,17 @@
    "tank_ml": 16000,
    "fuels": {
     "light_gas": 1800
+   }
+  },
+  {
+   "block": "base:steam_engine_t0",
+   "tier": 0,
+   "width": 1,
+   "max_output": 10,
+   "priority": 3,
+   "tank_ml": 2000,
+   "fuels": {
+    "steam": 250
    }
   }
  ]

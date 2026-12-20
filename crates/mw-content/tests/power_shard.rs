@@ -47,5 +47,12 @@ fn fluid_ids_match_the_chemistry_content() {
     assert_eq!(power["fluids"], chem["fluids"]);
     let gens = power["fluid_generators"].as_array().unwrap();
     let blocks: Vec<_> = gens.iter().map(|g| g["block"].as_str().unwrap()).collect();
-    assert_eq!(blocks, ["base:gas_generator_t1", "base:gas_generator_t2"]);
+    assert_eq!(
+        blocks,
+        [
+            "base:gas_generator_t1",
+            "base:gas_generator_t2",
+            "base:steam_engine_t0"
+        ]
+    );
 }

@@ -14,7 +14,8 @@
   "residue_k3",
   "residue_k4",
   "coolant",
-  "warm_water"
+  "warm_water",
+  "steam"
  ],
  "machines": [
   {
