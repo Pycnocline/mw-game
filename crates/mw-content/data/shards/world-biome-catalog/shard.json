@@ -1,0 +1,124 @@
+{
+  "group": "world-biome-catalog",
+  "entries": [
+    {
+      "id": "base:item_resin",
+      "kind": "item",
+      "tier": 0,
+      "provisional": false,
+      "fields": {
+        "name": "胶汁",
+        "class": "resource",
+        "desc": "割取胶汁藤所得，聚合物起点。",
+        "obtained_from": "胶汁藤",
+        "obtain_method": "割取",
+        "role": "聚合物起点"
+      }
+    },
+    {
+      "id": "base:item_red_crystal",
+      "kind": "item",
+      "tier": 0,
+      "provisional": false,
+      "fields": {
+        "name": "赤晶",
+        "class": "resource",
+        "desc": "开采赤晶簇所得，能级 2 配方需要。",
+        "obtained_from": "赤晶簇",
+        "obtain_method": "开采",
+        "required_energy_level": 2
+      }
+    },
+    {
+      "id": "base:item_frost_moss",
+      "kind": "item",
+      "tier": 0,
+      "provisional": false,
+      "fields": {
+        "name": "霜苔采集物",
+        "class": "resource",
+        "desc": "采集霜苔所得，低温反应原料。",
+        "obtained_from": "霜苔",
+        "obtain_method": "采集",
+        "role": "低温反应原料"
+      }
+    },
+    {
+      "id": "base:item_seed_resin",
+      "kind": "item",
+      "tier": 1,
+      "provisional": false,
+      "fields": {
+        "name": "胶汁藤种苗",
+        "class": "resource",
+        "desc": "胶汁藤的移栽材料。",
+        "transplant_for": "胶汁藤",
+        "supplement": true
+      }
+    },
+    {
+      "id": "base:item_seed_frost",
+      "kind": "item",
+      "tier": 1,
+      "provisional": false,
+      "fields": {
+        "name": "霜苔种苗",
+        "class": "resource",
+        "desc": "霜苔的移栽材料。",
+        "transplant_for": "霜苔",
+        "supplement": true
+      }
+    },
+    {
+      "id": "base:item_seed_crystal",
+      "kind": "item",
+      "tier": 1,
+      "provisional": false,
+      "fields": {
+        "name": "晶核种苗",
+        "class": "resource",
+        "desc": "晶核的移栽材料。",
+        "transplant_for": "晶核",
+        "supplement": true
+      }
+    },
+    {
+      "id": "base:mat_resin",
+      "kind": "item",
+      "tier": 0,
+      "provisional": false,
+      "fields": {
+        "name": "胶",
+        "class": "resource",
+        "desc": "由胶汁得到的聚合物基料。",
+        "derived_from": "base:item_resin",
+        "role": "聚合物基料"
+      }
+    },
+    {
+      "id": "base:mat_red_crystal",
+      "kind": "item",
+      "tier": 0,
+      "provisional": false,
+      "fields": {
+        "name": "赤晶",
+        "class": "resource",
+        "desc": "晶体类材料，能级 2 配方需要。",
+        "material_class": "晶体",
+        "required_energy_level": 2
+      }
+    },
+    {
+      "id": "base:mat_frost_core",
+      "kind": "item",
+      "tier": 0,
+      "provisional": false,
+      "fields": {
+        "name": "霜芯",
+        "class": "resource",
+        "desc": "低温反应用的活性材料。",
+        "role": "低温反应用活性材料"
+      }
+    }
+  ]
+}
