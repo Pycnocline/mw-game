@@ -23,6 +23,7 @@ mw-network probe ADDR MODE DIR [--pin SHA256]
 mw-network probe ADDR MODE --public HOST
 mw-network scene ADDR MODE (DIR [--pin SHA256] | --public HOST) --table FILE --ticket FILE OP X Y Z
 mw-network place ADDR MODE (DIR [--pin SHA256] | --public HOST) --ticket FILE OP X Y Z BLOCK
+mw-network command ADDR MODE (DIR [--pin SHA256] | --public HOST) --ticket FILE OP LINE
 ADDR = IP:port, MODE = auto | quic | tcp";
 
 #[tokio::main]
@@ -105,15 +106,18 @@ async fn main() -> Result<()> {
             }
         }
         "live" => live_cli::serve_live(addr, mode, options).await,
-        "probe" | "scene" | "place" => {
-            let (options, scene, place) = if action == "scene" {
+        "probe" | "scene" | "place" | "command" => {
+            let (options, scene, place, command) = if action == "scene" {
                 let (opts, args) = options.split_last_chunk::<8>().context(USAGE)?;
-                (opts, Some(args), None)
+                (opts, Some(args), None, None)
             } else if action == "place" {
                 let (opts, args) = options.split_last_chunk::<7>().context(USAGE)?;
-                (opts, None, Some(args))
+                (opts, None, Some(args), None)
+            } else if action == "command" {
+                let (opts, args) = options.split_last_chunk::<4>().context(USAGE)?;
+                (opts, None, None, Some(args))
             } else {
-                (options, None, None)
+                (options, None, None, None)
             };
             let (trust, store) = match options {
                 [flag, host] if flag == "--public" => (Trust::Public(host.clone()), None),
@@ -131,6 +135,8 @@ async fn main() -> Result<()> {
                 fetch::scene(addr, mode, trust.clone(), args).await?;
             } else if let Some(args) = place {
                 live_cli::place_block(addr, mode, trust.clone(), args).await?;
+            } else if let Some(args) = command {
+                live_cli::server_command(addr, mode, trust.clone(), args).await?;
             } else {
                 let transport = probe(addr, mode, trust.clone()).await?;
                 println!("PONG {transport:?}");

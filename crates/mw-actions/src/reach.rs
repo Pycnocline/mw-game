@@ -57,8 +57,32 @@ impl VoxelView for Solid<'_> {
     }
 }
 
+/// 目标格内的采样点：中心，再加六个面心和八个角（向内收 0.1）。
+///
+/// 只射向方块中心时，平地上较远的合法目标会被前面的地面方块挡住，
+/// 所以任一采样点的射线首个命中符合要求就算通过。
+fn samples(target: [i32; 3]) -> impl Iterator<Item = Vec3> {
+    let base = IVec3::from_array(target).as_vec3();
+    let mut pts = vec![Vec3::splat(0.5)];
+    for axis in 0..3 {
+        for side in [0.1_f32, 0.9] {
+            let mut p = Vec3::splat(0.5);
+            p[axis] = side;
+            pts.push(p);
+        }
+    }
+    for x in [0.1_f32, 0.9] {
+        for y in [0.1_f32, 0.9] {
+            for z in [0.1_f32, 0.9] {
+                pts.push(Vec3::new(x, y, z));
+            }
+        }
+    }
+    pts.into_iter().map(move |p| base + p)
+}
+
 /// 视线：从眼位沿射线走 `solid`，首个命中符合 `mode` 才通过，否则 `NoLineOfSight`。
-/// 射线长度为眼位到目标中心的距离（放置再加一格余量）；先过 [`check_reach`] 再调用。
+/// 射线射向目标格内的若干采样点，任一条通过即可（放置再加一格余量）；先过 [`check_reach`] 再调用。
 pub fn check_sight(
     eye: [f32; 3],
     target: [i32; 3],
@@ -66,18 +90,20 @@ pub fn check_sight(
     solid: &dyn Fn([i32; 3]) -> bool,
 ) -> Result<(), Reject> {
     let origin = Vec3::from_array(eye);
-    let to = center(target) - origin;
     // 放置时被点的实心方块在目标之后，射线要多走一格。
     let slack = match mode {
         Sight::Block => 1e-3,
         Sight::Place => 1.75,
     };
-    let hit = raycast(&Solid(solid), origin, to, to.length() + slack);
-    let ok = hit.is_some_and(|h| match mode {
-        Sight::Block => h.cell.to_array() == target,
-        Sight::Place => h.cell.to_array() != target && h.adjacent().to_array() == target,
+    let seen = samples(target).any(|point| {
+        let to = point - origin;
+        let hit = raycast(&Solid(solid), origin, to, to.length() + slack);
+        hit.is_some_and(|h| match mode {
+            Sight::Block => h.cell.to_array() == target,
+            Sight::Place => h.cell.to_array() != target && h.adjacent().to_array() == target,
+        })
     });
-    if ok {
+    if seen {
         Ok(())
     } else {
         Err(Reject::NoLineOfSight)

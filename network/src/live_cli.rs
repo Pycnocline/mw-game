@@ -242,3 +242,28 @@ pub(super) async fn place_block(
     );
     Ok(())
 }
+
+/// 以服务端斜杠命令通道提交一行命令，例如 `/give stone 4`。
+pub(super) async fn server_command(
+    addr: SocketAddr,
+    mode: Mode,
+    trust: Trust,
+    args: &[String; 4],
+) -> Result<()> {
+    let [ticket_flag, ticket_file, op, line] = args;
+    if ticket_flag != "--ticket" {
+        bail!("{USAGE}");
+    }
+    let bytes = std::fs::read(ticket_file)?;
+    let key = bytes.try_into().ok().context("ticket must be 32 bytes")?;
+    let op = OpId(op.parse()?);
+    ensure!(op.0 > 0, "invalid operation");
+    let (transport, receipt) = LiveClient::new(addr, trust, key)
+        .submit_server_command(mode, op, line)
+        .await?;
+    println!(
+        "COMMAND {transport:?} outcome={:?} rev={} message={}",
+        receipt.outcome, receipt.revision, receipt.message
+    );
+    Ok(())
+}

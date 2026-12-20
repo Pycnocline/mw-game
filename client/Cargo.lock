@@ -1872,10 +1872,13 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "aws-lc-rs",
+ "mw-actions",
  "mw-crashdump",
  "mw-items",
+ "mw-mod-containers",
  "mw-mod-drops",
  "mw-mod-player",
+ "mw-mod-terrain",
  "mw-pack-host",
  "mw-player-store",
  "mw-runtime",

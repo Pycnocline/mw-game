@@ -243,13 +243,16 @@ async fn server_commands_enforce_least_privilege_and_idempotency() -> Result<()>
         .await?;
     assert!(wt.message.contains("rain"), "{wt:?}");
 
-    // 普通 MWC1 PlaceBlock 与 MWX1 使用同一 OpId(10) 互不干扰。
+    // 普通 MWC1 PlaceBlock 与 MWX1 使用同一 OpId(10) 互不干扰。放置消耗背包物品，
+    // 触达以传送后的权威位置为准，所以先备一块沙并放在落点旁。
+    bob.submit_server_command(Mode::Tcp, OpId(17), "/give base:sand 1")
+        .await?;
     let (_, mwc) = bob
         .submit_command(
             Mode::Quic,
             OpId(10),
             &mw_network::authority::AuthorityCommand::PlaceBlock {
-                pos: [1, 1, 1],
+                pos: [11, 4, 5],
                 block: "base:sand".into(),
             },
         )

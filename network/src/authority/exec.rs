@@ -2,11 +2,9 @@
 
 use super::command::{AuthorityCommand, CommandReceipt};
 use super::state::AuthorityState;
-use super::terrain::TERRAIN_ID;
 use crate::dimension::DimScope;
 use anyhow::{anyhow, bail, Context, Result};
-use mw_runtime::RawCmd;
-use mw_session::{Admit, OpId, Phase, PlayerId};
+use mw_session::{Admit, OpId, Phase};
 use mw_world::ChunkPos;
 
 pub(super) fn execute_command(
@@ -16,7 +14,7 @@ pub(super) fn execute_command(
     scope: &DimScope,
     raw: &[u8],
     cmd: &AuthorityCommand,
-    target_chunk: ChunkPos,
+    _target_chunk: ChunkPos,
 ) -> Result<CommandReceipt> {
     let (player, generation) = st
         .grants
@@ -66,75 +64,15 @@ pub(super) fn execute_command(
         return Ok(receipt);
     }
     // 只有在写入前确定不执行，且把结论封存在原操作号下，才允许查询返回 NotExecuted。
-    let AuthorityCommand::PlaceBlock { block, .. } = cmd else {
-        return super::exec_inv::run_inv(st, player, op, cmd, now);
-    };
-    if !st.block_names.contains(block)
-        || st.grants.can_edit(ticket, target_chunk).is_none()
-        || !st
-            .world
-            .snapshot_of::<super::TerrainSnapshot>(TERRAIN_ID)
-            .is_some_and(|(_, t)| t.chunks.contains_key(&target_chunk))
-    {
-        let saved = st
-            .sessions
-            .commit(player, op, super::recovery::NOT_EXECUTED.to_vec());
-        st.sessions.disconnected(player, now);
-        saved.map_err(|_| anyhow!("session commit failed"))?;
-        return Err(crate::RequestError::Rejected.into());
-    }
-    submit_to_world(st, player, op, cmd, now)
-}
-
-fn submit_to_world(
-    st: &mut AuthorityState,
-    player: PlayerId,
-    op: OpId,
-    cmd: &AuthorityCommand,
-    now: u64,
-) -> Result<CommandReceipt> {
-    let expected_revision = st.world.revision(TERRAIN_ID).unwrap_or(0);
-    let res = st.world.submit(RawCmd {
-        target: TERRAIN_ID.into(),
-        player: player.0,
-        op: op.0,
-        expected_revision,
-        payload: cmd.to_runtime_payload(),
-    });
-    let world_receipt = match res {
-        Ok(r) => r,
-        Err(err) => {
-            st.sessions.abort(player, op);
-            st.sessions.disconnected(player, now);
-            return Err(anyhow!("command failed: {err:?}"));
+    match cmd {
+        AuthorityCommand::PlaceBlock { .. } => {
+            super::exec_place::run_place(st, ticket, player, op, cmd, now)
         }
-    };
-    let receipt = parse_receipt(&world_receipt)?;
-    st.sessions
-        .commit(player, op, receipt.encode().to_vec())
-        .map_err(|_| anyhow!("session commit failed"))?;
-    st.sessions.disconnected(player, now);
-    if world_receipt.revision > expected_revision {
-        st.mark_chunk_dirty(receipt.chunk);
+        AuthorityCommand::Inv { .. } => super::exec_inv::run_inv(st, ticket, player, op, cmd, now),
+        AuthorityCommand::Break { .. }
+        | AuthorityCommand::Use { .. }
+        | AuthorityCommand::Pickup { .. } => {
+            super::exec_act::run_act(st, ticket, player, op, cmd, now)
+        }
     }
-    Ok(receipt)
-}
-
-fn parse_receipt(world_receipt: &mw_runtime::Receipt) -> Result<CommandReceipt> {
-    let out: &[u8; 20] = world_receipt
-        .output
-        .as_slice()
-        .try_into()
-        .context("unexpected terrain receipt")?;
-    let chunk = ChunkPos::new(
-        i32::from_le_bytes(out[0..4].try_into()?),
-        i32::from_le_bytes(out[4..8].try_into()?),
-        i32::from_le_bytes(out[8..12].try_into()?),
-    );
-    let placements = u64::from_le_bytes(out[12..20].try_into()?);
-    Ok(CommandReceipt {
-        chunk,
-        revision: world_receipt.revision,
-        placements,
-    })
 }

@@ -32,26 +32,80 @@ pub enum AuthorityCommand {
         /// 客户端预期的玩家修订。
         expect_rev: u64,
     },
+    /// 挖掘方块。工具取服务端权威手持，不收客户端槽号。
+    ///
+    /// `expect_chunk_rev` 是客户端所见的目标区块修订，与服务端不符则整条拒绝，0 表示不核对。
+    Break {
+        /// 被挖方块的世界坐标。
+        pos: [i32; 3],
+        /// 命中面：0 为 +x，1 为 -x，2 为 +y，3 为 -y，4 为 +z，5 为 -z。
+        face: u8,
+        /// 客户端预期的目标区块修订。
+        expect_chunk_rev: u64,
+    },
+    /// 使用方块：放置手持方块、开门。`pos` 是被点击的方块，放置位置为其 `face` 面的相邻格。
+    Use {
+        /// 被点击方块的世界坐标。
+        pos: [i32; 3],
+        /// 命中面，编号同 [`Self::Break`]。
+        face: u8,
+        /// 使用的手，目前只有 0（主手）。
+        hand: u8,
+        /// 客户端预期的目标区块修订，0 表示不核对。
+        expect_chunk_rev: u64,
+    },
+    /// 拾取地面掉落堆。目标区块由服务端按掉落所在位置判定。
+    Pickup {
+        /// 掉落编号。
+        drop_id: u64,
+        /// 客户端预期的掉落域修订，0 表示不核对。
+        expect_drop_rev: u64,
+    },
+}
+
+fn chunk_of_block(pos: &[i32; 3]) -> ChunkPos {
+    let [x, y, z] = pos.map(|c| c.div_euclid(mw_world::CHUNK_SIZE));
+    ChunkPos::new(x, y, z)
+}
+
+fn put_pos(out: &mut Vec<u8>, pos: &[i32; 3]) {
+    for coord in pos {
+        out.extend_from_slice(&coord.to_le_bytes());
+    }
+}
+
+fn read_pos(input: &[u8]) -> Result<[i32; 3]> {
+    Ok([
+        i32::from_le_bytes(input[0..4].try_into()?),
+        i32::from_le_bytes(input[4..8].try_into()?),
+        i32::from_le_bytes(input[8..12].try_into()?),
+    ])
 }
 
 impl AuthorityCommand {
     /// 返回该命令作用的目标区块坐标，供服务端鉴权校验。
     pub fn chunk_pos(&self) -> ChunkPos {
         match self {
-            Self::Inv { .. } => ChunkPos::new(0, 0, 0),
-            Self::PlaceBlock { pos, .. } => ChunkPos::new(
-                pos[0].div_euclid(mw_world::CHUNK_SIZE),
-                pos[1].div_euclid(mw_world::CHUNK_SIZE),
-                pos[2].div_euclid(mw_world::CHUNK_SIZE),
-            ),
+            // 背包与拾取在命令里没有坐标：拾取的区块由服务端按掉落位置判定。
+            Self::Inv { .. } | Self::Pickup { .. } => ChunkPos::new(0, 0, 0),
+            Self::PlaceBlock { pos, .. } | Self::Break { pos, .. } | Self::Use { pos, .. } => {
+                chunk_of_block(pos)
+            }
         }
+    }
+
+    /// 回执里的目标区块是否与本命令相符。拾取的区块只有服务端知道，客户端不核对。
+    pub fn receipt_target_ok(&self, chunk: ChunkPos) -> bool {
+        matches!(self, Self::Pickup { .. }) || chunk == self.chunk_pos()
     }
 
     /// 需要区块写权限的目标区块；只改自己背包的命令没有。
     pub fn grant_chunk(&self) -> Option<ChunkPos> {
         match self {
-            Self::Inv { .. } => None,
-            Self::PlaceBlock { .. } => Some(self.chunk_pos()),
+            Self::Inv { .. } | Self::Pickup { .. } => None,
+            Self::PlaceBlock { .. } | Self::Break { .. } | Self::Use { .. } => {
+                Some(self.chunk_pos())
+            }
         }
     }
 
@@ -70,6 +124,38 @@ impl AuthorityCommand {
                 out.extend_from_slice(&slot2.to_le_bytes());
                 out.push(*button);
                 out.extend_from_slice(&expect_rev.to_le_bytes());
+                Ok(out)
+            }
+            Self::Break {
+                pos,
+                face,
+                expect_chunk_rev,
+            } => {
+                let mut out = vec![2];
+                put_pos(&mut out, pos);
+                out.push(*face);
+                out.extend_from_slice(&expect_chunk_rev.to_le_bytes());
+                Ok(out)
+            }
+            Self::Use {
+                pos,
+                face,
+                hand,
+                expect_chunk_rev,
+            } => {
+                let mut out = vec![3];
+                put_pos(&mut out, pos);
+                out.extend_from_slice(&[*face, *hand]);
+                out.extend_from_slice(&expect_chunk_rev.to_le_bytes());
+                Ok(out)
+            }
+            Self::Pickup {
+                drop_id,
+                expect_drop_rev,
+            } => {
+                let mut out = vec![4];
+                out.extend_from_slice(&drop_id.to_le_bytes());
+                out.extend_from_slice(&expect_drop_rev.to_le_bytes());
                 Ok(out)
             }
             Self::PlaceBlock { pos, block } => {
@@ -119,6 +205,30 @@ impl AuthorityCommand {
                     block,
                 })
             }
+            2 => {
+                ensure!(input.len() == 21, "bad break command length");
+                Ok(Self::Break {
+                    pos: read_pos(input)?,
+                    face: input[12],
+                    expect_chunk_rev: u64::from_le_bytes(input[13..21].try_into()?),
+                })
+            }
+            3 => {
+                ensure!(input.len() == 22, "bad use command length");
+                Ok(Self::Use {
+                    pos: read_pos(input)?,
+                    face: input[12],
+                    hand: input[13],
+                    expect_chunk_rev: u64::from_le_bytes(input[14..22].try_into()?),
+                })
+            }
+            4 => {
+                ensure!(input.len() == 16, "bad pickup command length");
+                Ok(Self::Pickup {
+                    drop_id: u64::from_le_bytes(input[0..8].try_into()?),
+                    expect_drop_rev: u64::from_le_bytes(input[8..16].try_into()?),
+                })
+            }
             5 => {
                 ensure!(input.len() == 14, "bad inventory command length");
                 Ok(Self::Inv {
@@ -135,10 +245,11 @@ impl AuthorityCommand {
 
     pub(super) fn to_runtime_payload(&self) -> Vec<u8> {
         match self {
-            Self::Inv { .. } => Vec::new(),
             Self::PlaceBlock { pos, block } => {
                 format!("place {} {} {} {block}", pos[0], pos[1], pos[2]).into_bytes()
             }
+            // 其余命令不经文本载荷，由宿主按各域暂存差量提交。
+            _ => Vec::new(),
         }
     }
 }

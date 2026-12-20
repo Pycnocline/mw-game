@@ -148,7 +148,7 @@ impl LiveClient {
         .await
         .map_err(|_| RequestError::Timeout)??;
         let receipt = CommandReceipt::decode(&reply)?;
-        ensure!(receipt.chunk == cmd.chunk_pos(), "wrong command target");
+        ensure!(cmd.receipt_target_ok(receipt.chunk), "wrong command target");
         // 回执属于发出时的维度；玩家已切走时丢弃，结果用 `query_command_in` 以原作用域核对。
         self.ensure_current(scope)?;
         Ok((transport, receipt))

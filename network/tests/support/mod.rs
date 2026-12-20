@@ -1,10 +1,10 @@
 //! 实时权威服务端测试共用的存档与授权表。
 use anyhow::Result;
 use mw_mod_drops::{DropsModule, DROPS_ID};
-use mw_network::authority::{hash_ticket, AuthorityGrants};
+use mw_network::authority::{hash_ticket, AuthorityGrants, CommandPerm, LiveClient};
 use mw_runtime::{ModuleSet, RawCmd, WorldConfig};
 use mw_save::{ChunkStore, DirStore, WorldMeta};
-use mw_session::PlayerId;
+use mw_session::{OpId, PlayerId};
 use mw_world::{BlockDef, BlockId, Chunk, ChunkPos, LocalPos, Registry};
 use std::path::Path;
 
@@ -48,6 +48,8 @@ pub fn create_save(dir: &Path) -> Result<Registry> {
 pub fn make_grants() -> Result<AuthorityGrants> {
     let mut grants = AuthorityGrants::new();
     grants.grant(hash_ticket(&TICKET), PlayerId(7), 3, POS)?;
+    // 放置现在要消耗背包物品，测试经 /give 备料。
+    grants.grant_commands(PlayerId(7), [CommandPerm::Give]);
     Ok(grants)
 }
 
@@ -133,4 +135,78 @@ pub fn stored_selected(dir: &Path, blocks: &Registry, player: u64) -> anyhow::Re
         .map_err(|e| anyhow::anyhow!("{e}"))?
         .ok_or_else(|| anyhow::anyhow!("no shard"))?;
     Ok(state.survival.selected)
+}
+
+/// 经服务端斜杠命令给发令玩家发物品。`op` 在管理命令回执表里唯一即可。
+#[allow(dead_code)]
+pub async fn give(client: &LiveClient, op: u64, item: &str, count: u32) -> Result<()> {
+    client
+        .submit_server_command(
+            mw_network::Mode::Tcp,
+            OpId(op),
+            &format!("/give {item} {count}"),
+        )
+        .await?;
+    Ok(())
+}
+
+/// 同步版 [`give`]，供以子进程起服务的测试使用。`pin` 是启动行里的服务端指纹。
+#[allow(dead_code)]
+pub fn give_blocking(
+    addr: &str,
+    pin: &str,
+    ticket: [u8; 32],
+    item: &str,
+    count: u32,
+) -> Result<()> {
+    // 单独的线程与运行时：调用方可能本身就在异步测试里。
+    std::thread::scope(|scope| {
+        scope
+            .spawn(|| {
+                let rt = tokio::runtime::Builder::new_current_thread()
+                    .enable_all()
+                    .build()?;
+                rt.block_on(async {
+                    let trust = mw_network::trust::Trust::Pinned(pin.to_owned());
+                    let client = LiveClient::new(addr.parse()?, trust, ticket);
+                    give(&client, 1, item, count).await
+                })
+            })
+            .join()
+            .map_err(|_| anyhow::anyhow!("give thread panicked"))?
+    })
+}
+
+/// 授权演示玩家（编号 7）使用 `/give`，追加到 `init-demo` 写出的访问文件。
+#[allow(dead_code)]
+pub fn allow_give(demo: &Path) -> Result<()> {
+    let mut access = std::fs::OpenOptions::new()
+        .append(true)
+        .open(demo.join("access"))?;
+    std::io::Write::write_all(&mut access, b"allow 7 give\n")?;
+    Ok(())
+}
+
+/// 给子进程里的演示玩家发 5 块石头。演示存档是旧布局，玩家状态不落盘，每次启动都要重新备料。
+#[allow(dead_code)]
+pub fn stock(addr: &str, pin: &str, ticket: &[u8]) -> Result<()> {
+    give_blocking(addr, pin, ticket.try_into()?, "stone", 5)
+}
+
+/// 原始 `MWC1` 放置请求帧（演示世界的主维度作用域），供按帧收发的测试使用。
+#[allow(dead_code)]
+pub fn place_req(ticket: &[u8], op: u64, pos: [i32; 3]) -> Result<Vec<u8>> {
+    let cmd = mw_network::authority::AuthorityCommand::PlaceBlock {
+        pos,
+        block: "base:stone".into(),
+    }
+    .encode()?;
+    let mut req = Vec::with_capacity(4 + 32 + 8 + 4 + cmd.len());
+    req.extend_from_slice(b"MWC1");
+    req.extend_from_slice(ticket);
+    req.extend_from_slice(&op.to_le_bytes());
+    mw_network::dimension::DimScope::main().encode_into(&mut req);
+    req.extend_from_slice(&(cmd.len() as u32).to_le_bytes());
+    req.extend_from_slice(&cmd);
+    Ok(req)
 }

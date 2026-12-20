@@ -1,0 +1,88 @@
+//! 宿主的方块规则表：存档只记名称与编号，破坏规格与实心与否按名称对齐到完整方块注册表。
+//!
+//! 完整注册表由地形调色板与基础方块、木门、床登记而成，只作名称到定义的查表来源；
+//! 存档方块表里没有对应定义的名称（例如其他玩法包的方块）不可破坏，按实心处理。
+
+use anyhow::{anyhow, Result};
+use mw_items::ItemRegistry;
+use mw_mod_terrain::{break_spec_from, BreakSpec};
+use mw_world::{BlockId, BlockRegistry, Registry, AIR};
+use std::collections::BTreeMap;
+use std::sync::LazyLock;
+
+static REFERENCE: LazyLock<Result<Registry, String>> = LazyLock::new(|| {
+    let mut reg = Registry::new();
+    mw_worldgen::Palette::register(&mut reg)?;
+    mw_sandbox::blocks::register_basic_blocks(&mut reg)?;
+    mw_sandbox::doors::register_door_blocks(&mut reg)?;
+    mw_sandbox::bed::register_bed_block(&mut reg)?;
+    Ok(reg)
+});
+
+/// 按存档方块编号索引的规则表。
+pub(super) struct BlockTable {
+    ids: BTreeMap<String, BlockId>,
+    specs: Vec<Option<BreakSpec>>,
+    solid: Vec<bool>,
+}
+
+impl BlockTable {
+    /// `names` 是存档方块表（下标即编号，0 为空气），`items` 决定破坏掉落的物品名。
+    pub(super) fn build(names: &[String], items: &ItemRegistry) -> Result<Self> {
+        let reference = REFERENCE
+            .as_ref()
+            .map_err(|e| anyhow!("block reference registry: {e}"))?;
+        let mut table = Self {
+            ids: BTreeMap::new(),
+            specs: Vec::with_capacity(names.len()),
+            solid: Vec::with_capacity(names.len()),
+        };
+        for (i, name) in names.iter().enumerate() {
+            table.ids.entry(name.clone()).or_insert(BlockId(i as u32));
+            let known = reference.lookup(name);
+            let spec = known.and_then(|id| {
+                break_spec_from(reference, id, |b| {
+                    mw_sandbox::mapping::drop_for_block(items, b)
+                })
+            });
+            table.specs.push(spec);
+            table
+                .solid
+                .push(i != AIR.0 as usize && known.is_none_or(|id| reference.is_solid(id)));
+        }
+        Ok(table)
+    }
+
+    pub(super) fn id(&self, name: &str) -> Option<BlockId> {
+        self.ids.get(name).copied()
+    }
+
+    pub(super) fn spec(&self, block: BlockId) -> Option<BreakSpec> {
+        self.specs.get(block.0 as usize)?.clone()
+    }
+
+    pub(super) fn is_solid(&self, block: BlockId) -> bool {
+        self.solid.get(block.0 as usize).copied().unwrap_or(false)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn aligns_by_name_and_treats_unknown_blocks_as_solid_and_unbreakable() {
+        let items = mw_sandbox::builtin().unwrap().0;
+        let names: Vec<String> = ["base:air", "base:stone", "base:sand", "mod:strange"]
+            .map(String::from)
+            .into();
+        let t = BlockTable::build(&names, &items).unwrap();
+        assert_eq!(t.id("base:sand"), Some(BlockId(2)));
+        assert!(!t.is_solid(BlockId(0)) && t.is_solid(BlockId(1)) && t.is_solid(BlockId(3)));
+        let stone = t.spec(BlockId(1)).unwrap();
+        assert_eq!(stone.drops, vec![("cobble".to_owned(), 1)]);
+        assert!(stone.tool.is_some(), "stone needs a pickaxe");
+        assert!(t.spec(BlockId(2)).unwrap().tool.is_none());
+        assert!(t.spec(BlockId(3)).is_none());
+    }
+}

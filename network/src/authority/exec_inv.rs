@@ -21,6 +21,7 @@ fn kind_of(code: u8) -> Option<InvKind> {
 /// 已通过票据与会话准入的背包命令。拒绝时状态未变，结论封存为未执行。
 pub(super) fn run_inv(
     st: &mut AuthorityState,
+    ticket: &[u8; 32],
     player: PlayerId,
     op: OpId,
     cmd: &AuthorityCommand,
@@ -36,7 +37,7 @@ pub(super) fn run_inv(
     else {
         return Err(anyhow!("not an inventory command"));
     };
-    let applied = st.ensure_player(player, now).and_then(|()| {
+    let applied = st.ensure_player(player, ticket, now).and_then(|()| {
         let kind = kind_of(kind).ok_or_else(|| anyhow!("unknown inventory kind"))?;
         let inv = InvOp {
             kind,

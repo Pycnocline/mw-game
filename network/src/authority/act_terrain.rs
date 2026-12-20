@@ -1,0 +1,80 @@
+//! 单次操作用的地形只读视图：只拷贝目标附近的几个区块。
+
+use super::block_table::BlockTable;
+use super::terrain::TerrainSnapshot;
+use mw_mod_terrain::{BlockPos, BreakSpec, TerrainRead};
+use mw_world::{BlockId, Chunk, ChunkPos, LocalPos, CHUNK_SIZE};
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+/// 目标附近区块的副本，区块修订取自宿主的每区块计数。
+pub(super) struct LocalTerrain {
+    table: Arc<BlockTable>,
+    chunks: BTreeMap<ChunkPos, Chunk>,
+    revs: BTreeMap<[i32; 3], u64>,
+}
+
+impl LocalTerrain {
+    /// 拷贝覆盖 `lo..=hi`（含）方块坐标范围的已加载区块。范围由调用方限定在触达距离附近。
+    pub(super) fn gather(
+        snapshot: &TerrainSnapshot,
+        table: &Arc<BlockTable>,
+        revs: &BTreeMap<[i32; 3], u64>,
+        lo: [i32; 3],
+        hi: [i32; 3],
+    ) -> Self {
+        let (lo, hi) = (
+            lo.map(|v| v.div_euclid(CHUNK_SIZE)),
+            hi.map(|v| v.div_euclid(CHUNK_SIZE)),
+        );
+        let mut out = Self {
+            table: table.clone(),
+            chunks: BTreeMap::new(),
+            revs: BTreeMap::new(),
+        };
+        for x in lo[0]..=hi[0] {
+            for y in lo[1]..=hi[1] {
+                for z in lo[2]..=hi[2] {
+                    let pos = ChunkPos::new(x, y, z);
+                    if let Some(chunk) = snapshot.chunks.get(&pos) {
+                        out.chunks.insert(pos, chunk.clone());
+                        out.revs
+                            .insert([x, y, z], revs.get(&[x, y, z]).copied().unwrap_or(0));
+                    }
+                }
+            }
+        }
+        out
+    }
+}
+
+impl TerrainRead for LocalTerrain {
+    fn block(&self, pos: BlockPos) -> Option<BlockId> {
+        let chunk = self.chunks.get(&ChunkPos::new(
+            pos[0].div_euclid(CHUNK_SIZE),
+            pos[1].div_euclid(CHUNK_SIZE),
+            pos[2].div_euclid(CHUNK_SIZE),
+        ))?;
+        Some(chunk.get(LocalPos::new(
+            pos[0].rem_euclid(CHUNK_SIZE) as u8,
+            pos[1].rem_euclid(CHUNK_SIZE) as u8,
+            pos[2].rem_euclid(CHUNK_SIZE) as u8,
+        )))
+    }
+
+    fn chunk_rev(&self, chunk: [i32; 3]) -> Option<u64> {
+        self.revs.get(&chunk).copied()
+    }
+
+    fn break_spec(&self, block: BlockId) -> Option<BreakSpec> {
+        self.table.spec(block)
+    }
+
+    fn solid(&self, pos: BlockPos) -> bool {
+        self.block(pos).is_some_and(|b| self.table.is_solid(b))
+    }
+
+    fn block_id(&self, name: &str) -> Option<BlockId> {
+        self.table.id(name)
+    }
+}

@@ -17,7 +17,7 @@ use std::process::{Child, Command, Stdio};
 
 const BIN: &str = env!("CARGO_BIN_EXE_mw-network");
 mod support;
-use support::{create_save, make_grants, POS, TICKET};
+use support::{create_save, give, give_blocking, make_grants, POS, TICKET};
 
 struct Running(Child);
 impl Drop for Running {
@@ -50,6 +50,9 @@ async fn live_authority_roundtrip_idempotent_op_and_boundary_restart() -> Result
         "base:copper".to_owned(),
     ];
     let client = LiveClient::new(addr, trust.clone(), TICKET);
+    // 放置会消耗背包里的物品，先备料。
+    give(&client, 1, "stone", 5).await?;
+    give(&client, 2, "sand", 5).await?;
     let (path, how, v1) = client
         .fetch_scene(Mode::Quic, OpId(1), POS, None, &blocks, Some(&cli_items))
         .await?;
@@ -118,13 +121,23 @@ async fn live_authority_roundtrip_idempotent_op_and_boundary_restart() -> Result
 
     // 通过内置 Outbox 分配新 OpId 再次放置方块。
     let (_, op_new, r2) = client2
-        .place_block(Mode::Tcp, [5, 0, 1], "base:sand")
+        .place_block(Mode::Tcp, [4, 0, 1], "base:sand")
         .await?;
     assert_eq!(op_new, OpId(1));
     assert_eq!(r2.placements, 2);
-    let (_, _, r3) = client2
+    // 放置空气不再是免费的挖掘：没有对应物品，整条拒绝且不计放置。
+    assert!(client2
         .place_block(Mode::Tcp, [2, 3, 4], "base:air")
-        .await?;
+        .await
+        .is_err());
+    assert_eq!(auth2.placements()?, 2);
+    // 挖掘走权威工具与触达校验：徒手挖沙成功，方块变空气。
+    let dig = AuthorityCommand::Break {
+        pos: [4, 0, 1],
+        face: 2,
+        expect_chunk_rev: 0,
+    };
+    let (_, r3) = client2.submit_command(Mode::Tcp, OpId(40), &dig).await?;
     assert_eq!(r3.placements, 3);
     let (_, roster) = client2.fetch_roster(Mode::Tcp).await?;
     assert_eq!(roster.players, vec![PlayerId(7)]);
@@ -132,8 +145,8 @@ async fn live_authority_roundtrip_idempotent_op_and_boundary_restart() -> Result
     let (_, _, v3) = client2
         .fetch_scene(Mode::Tcp, OpId(1), POS, None, &blocks, Some(&cli_items))
         .await?;
-    assert_eq!(v3.scene().chunk.get(LocalPos::new(2, 3, 4)), BlockId(0));
-    assert_eq!(v3.scene().chunk.get(LocalPos::new(5, 0, 1)), BlockId(2));
+    assert_eq!(v3.scene().chunk.get(LocalPos::new(2, 3, 4)), BlockId(1));
+    assert_eq!(v3.scene().chunk.get(LocalPos::new(4, 0, 1)), BlockId(0));
     handle2.abort();
     Ok(())
 }
@@ -154,7 +167,7 @@ fn cli_live_server_and_place_command_roundtrip() -> Result<()> {
     }
     fs::write(
         dir.path().join("access"),
-        format!("revision 1\n{token} 7 3 0 0 0\n"),
+        format!("revision 1\n{token} 7 3 0 0 0\nallow 7 give\n"),
     )?;
 
     let mut running = Running(
@@ -181,6 +194,7 @@ fn cli_live_server_and_place_command_roundtrip() -> Result<()> {
         "{ready}"
     );
     let (addr, pin) = (parts[1], parts[4]);
+    give_blocking(addr, pin, TICKET, "stone", 3)?;
 
     let first = Command::new(BIN)
         .current_dir(dir.path())

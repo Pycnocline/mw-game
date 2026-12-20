@@ -245,7 +245,10 @@ impl LiveClient {
             [1] => Ok(CommandOutcome::NotExecuted),
             [2, raw @ ..] => {
                 let receipt = CommandReceipt::decode(raw)?;
-                ensure!(receipt.chunk == cmd.chunk_pos(), "receipt target mismatch");
+                ensure!(
+                    cmd.receipt_target_ok(receipt.chunk),
+                    "receipt target mismatch"
+                );
                 Ok(CommandOutcome::Applied(receipt))
             }
             _ => anyhow::bail!("invalid command outcome"),

@@ -26,7 +26,8 @@ struct Carry {
 
 /// 全体在场玩家。
 pub(super) struct Players {
-    state: PlayersState,
+    pub(super) state: PlayersState,
+    pub(super) reg: Arc<ItemRegistry>,
     carry: BTreeMap<u64, Carry>,
     /// 已落盘的本进程修订，与当前修订不同即为脏。
     saved: BTreeMap<u64, u64>,
@@ -35,7 +36,8 @@ pub(super) struct Players {
 impl Players {
     pub(super) fn new(reg: Arc<ItemRegistry>) -> Self {
         Self {
-            state: PlayersState::new(reg),
+            state: PlayersState::new(reg.clone()),
+            reg,
             carry: BTreeMap::new(),
             saved: BTreeMap::new(),
         }

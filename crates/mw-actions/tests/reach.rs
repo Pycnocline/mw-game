@@ -74,3 +74,17 @@ fn placement_target_is_a_neighbour_of_the_first_hit() {
     let screen = wall(&[[2, 1, 0], [1, 1, 0], [0, 1, 0]]);
     assert!(check_sight(EYE, [1, 1, 0], Sight::Place, &screen).is_err());
 }
+
+#[test]
+fn far_block_on_flat_ground_is_visible_through_its_top_face() {
+    // 地面是 y <= 0 的整层实心。眼位在地面上 1.62 米，目标是较远的一格地面。
+    let ground = |p: [i32; 3]| p[1] <= 0;
+    let eye = [0.5, 1.62, 0.5];
+    assert_eq!(check_aim(eye, [4, 0, 0], Sight::Block, &ground), Ok(()));
+    // 地面方块的侧面不可见：目标在前面一格地面的后面且被挡住（上方还有一层墙）。
+    let roofed = |p: [i32; 3]| p[1] <= 0 || p[1] == 1;
+    assert_eq!(
+        check_aim(eye, [4, 0, 0], Sight::Block, &roofed),
+        Err(Reject::NoLineOfSight)
+    );
+}

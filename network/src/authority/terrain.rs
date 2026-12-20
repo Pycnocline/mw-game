@@ -17,6 +17,26 @@ pub struct TerrainSnapshot {
     pub chunks: BTreeMap<ChunkPos, Chunk>,
 }
 
+fn parse_place(line: &str) -> Result<(i32, i32, i32, &str), String> {
+    let mut parts = line.split_ascii_whitespace();
+    let op = parts.next().ok_or("地形命令不能为空")?;
+    if op != "place" {
+        return Err(format!("未知地形命令：{op}"));
+    }
+    let mut coord = |axis: &str| -> Result<i32, String> {
+        parts
+            .next()
+            .and_then(|s| s.parse().ok())
+            .ok_or_else(|| format!("缺少或非法坐标 {axis}"))
+    };
+    let (x, y, z) = (coord("x")?, coord("y")?, coord("z")?);
+    let block = parts.next().ok_or("缺少方块名称")?;
+    if parts.next().is_some() {
+        return Err("地形命令包含多余参数".into());
+    }
+    Ok((x, y, z, block))
+}
+
 /// 将 [`TerrainSystem`] 装配进 `mw_runtime::World` 的模块入口。
 pub struct TerrainModule {
     names: NameTable,
@@ -192,30 +212,32 @@ impl System for TerrainSystem {
         }
     }
 
+    /// 每行一条 `place x y z 名称`，多行（门的两半）整体生效：先逐行预检，任何一行不成立都不改状态。
     fn command(&mut self, _now_ms: u64, payload: &[u8]) -> Result<Vec<u8>, String> {
         let text = std::str::from_utf8(payload).map_err(|_| "地形命令须为 UTF-8")?;
-        let mut parts = text.split_ascii_whitespace();
-        let op = parts.next().ok_or("地形命令不能为空")?;
-        if op != "place" {
-            return Err(format!("未知地形命令：{op}"));
+        let lines = text
+            .split('\n')
+            .map(parse_place)
+            .collect::<Result<Vec<_>, _>>()?;
+        for &(x, y, z, name) in &lines {
+            self.resolve_block(name)?;
+            let pos = ChunkPos::new(
+                x.div_euclid(CHUNK_SIZE),
+                y.div_euclid(CHUNK_SIZE),
+                z.div_euclid(CHUNK_SIZE),
+            );
+            if !self.chunks.contains_key(&pos) {
+                return Err(format!("区块未加载：{pos:?}"));
+            }
         }
-        let x: i32 = parts
-            .next()
-            .and_then(|s| s.parse().ok())
-            .ok_or("缺少或非法坐标 x")?;
-        let y: i32 = parts
-            .next()
-            .and_then(|s| s.parse().ok())
-            .ok_or("缺少或非法坐标 y")?;
-        let z: i32 = parts
-            .next()
-            .and_then(|s| s.parse().ok())
-            .ok_or("缺少或非法坐标 z")?;
-        let block = parts.next().ok_or("缺少方块名称")?;
-        if parts.next().is_some() {
-            return Err("地形命令包含多余参数".into());
+        if self.placements.checked_add(lines.len() as u64).is_none() {
+            return Err("放置计数溢出".into());
         }
-        self.place(x, y, z, block)
+        let mut out = Vec::new();
+        for (x, y, z, name) in lines {
+            out = self.place(x, y, z, name)?;
+        }
+        Ok(out)
     }
 
     fn snapshot(&self) -> TerrainSnapshot {

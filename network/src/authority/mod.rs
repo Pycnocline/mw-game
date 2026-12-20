@@ -2,15 +2,22 @@
 #![deny(missing_docs)]
 
 pub(crate) const INTEREST_REQUEST: &[u8; 4] = b"MWI1";
+mod act_terrain;
+mod act_views;
+mod block_table;
 mod boundary;
 mod chat;
 mod chat_hub;
 mod client;
 mod client_chat;
 mod command;
+#[cfg(test)]
+mod command_tests;
 mod dispatch;
 mod exec;
+mod exec_act;
 mod exec_inv;
+mod exec_place;
 mod exec_srv;
 mod grants;
 mod grants_policy;

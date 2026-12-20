@@ -61,7 +61,7 @@ pub(super) fn init_demo(dir: &Path) -> Result<()> {
     }
     fs::write(
         dir.join("access"),
-        format!("revision 1\n{token} 7 3 0 0 0\n"),
+        format!("revision 1\n{token} 7 3 0 0 0\nallow 7 give\n"),
     )?;
     println!("DEMO SPKI-SHA256 {}", id.fingerprint());
     Ok(())

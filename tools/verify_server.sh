@@ -91,6 +91,10 @@ fi
 s1="$("$BIN" scene "$ADDR" tcp "$WORK/p1" --pin "$PIN" \
     --table "$DEMO/names" --ticket "$DEMO/ticket" 1 0 0 0 | tr -d '\r')"
 grep -q 'blocks=1' <<<"$s1"
+# 放置要消耗背包里的物品：先经服务端命令通道给自己发一块石头。
+g1="$("$BIN" command "$ADDR" quic "$WORK/p1" --pin "$PIN" \
+    --ticket "$DEMO/ticket" 20 "/give stone 4" | tr -d '\r')"
+grep -q 'outcome=Applied' <<<"$g1"
 p1="$("$BIN" place "$ADDR" quic "$WORK/p1" --pin "$PIN" \
     --ticket "$DEMO/ticket" 10 2 3 4 base:stone | tr -d '\r')"
 grep -q 'placements=1' <<<"$p1"
@@ -120,8 +124,11 @@ grep -q 'blocks=2' <<<"$s2"
 p_dup2="$("$BIN" place "$ADDR" tcp "$WORK/p2" --pin "$PIN" \
     --ticket "$DEMO/ticket" 10 2 3 4 base:stone | tr -d '\r')"
 grep -q 'placements=1' <<<"$p_dup2"
+g2="$("$BIN" command "$ADDR" quic "$WORK/p2" --pin "$PIN" \
+    --ticket "$DEMO/ticket" 21 "/give stone 4" | tr -d '\r')"
+grep -q 'outcome=Applied' <<<"$g2"
 p2="$("$BIN" place "$ADDR" quic "$WORK/p2" --pin "$PIN" \
-    --ticket "$DEMO/ticket" 11 3 3 4 base:stone | tr -d '\r')"
+    --ticket "$DEMO/ticket" 11 2 2 4 base:stone | tr -d '\r')"
 grep -q 'placements=2' <<<"$p2"
 stop_server
 

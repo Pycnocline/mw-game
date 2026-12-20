@@ -1,11 +1,7 @@
 //! `live` 开服命令优雅关机集成测试：排空在途请求、双传输关闭码 3 与边界存盘持久化。
 
 use anyhow::{ensure, Result};
-use mw_network::{
-    authority::{AuthorityCommand, CommandReceipt},
-    identity::fingerprint,
-    ALPN,
-};
+use mw_network::{authority::CommandReceipt, identity::fingerprint, ALPN};
 use quinn::{crypto::rustls::QuicClientConfig, ClientConfig as QuinnClient, Endpoint};
 use rustls::{
     client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier},
@@ -30,6 +26,8 @@ use tokio::{
 use tokio_rustls::{client::TlsStream, TlsConnector};
 
 const BIN: &str = env!("CARGO_BIN_EXE_mw-network");
+#[allow(dead_code)]
+mod support;
 const CLOSE_SHUTDOWN: u8 = 3;
 
 struct Guard(Option<Child>);
@@ -165,23 +163,7 @@ fn spawn_live(demo: &Path, logs: &Path, stop: &Path) -> Result<(Guard, SocketAdd
 fn init_demo(demo: &Path) -> Result<()> {
     let out = Command::new(BIN).arg("init-demo").arg(demo).output()?;
     ensure!(out.status.success(), "init-demo failed");
-    Ok(())
-}
-
-fn place_req(ticket: &[u8], op: u64, pos: [i32; 3]) -> Result<Vec<u8>> {
-    let cmd = AuthorityCommand::PlaceBlock {
-        pos,
-        block: "base:stone".into(),
-    }
-    .encode()?;
-    let mut req = Vec::with_capacity(4 + 32 + 8 + 4 + cmd.len());
-    req.extend_from_slice(b"MWC1");
-    req.extend_from_slice(ticket);
-    req.extend_from_slice(&op.to_le_bytes());
-    mw_network::dimension::DimScope::main().encode_into(&mut req);
-    req.extend_from_slice(&(cmd.len() as u32).to_le_bytes());
-    req.extend_from_slice(&cmd);
-    Ok(req)
+    support::allow_give(demo)
 }
 
 async fn assert_quic_close_code_three(conn: &quinn::Connection) {
@@ -219,11 +201,12 @@ async fn live_stop_file_drains_inflight_sends_close_code_three_and_saves() -> Re
     init_demo(&demo)?;
     let ticket = fs::read(demo.join("ticket"))?;
     let (mut g1, addr1, pin1) = spawn_live(&demo, &logs, &stop)?;
+    support::stock(&addr1.to_string(), &pin1, &ticket)?;
     let (mut tcp, _ep, quic) = open_pair(addr1, &pin1).await?;
 
     // 在发出停机信号的同时提交两条在途放置命令（TCP + QUIC）。
-    let tcp_req = place_req(&ticket, 41, [2, 3, 4])?;
-    let quic_req = place_req(&ticket, 42, [3, 3, 4])?;
+    let tcp_req = support::place_req(&ticket, 41, [2, 3, 4])?;
+    let quic_req = support::place_req(&ticket, 42, [1, 3, 4])?;
     write_frame(&mut tcp, 1, &tcp_req).await?;
     let (mut qs, mut qr) = quic.open_bi().await?;
     qs.write_all(&quic_req).await?;
@@ -252,13 +235,14 @@ async fn live_stop_file_drains_inflight_sends_close_code_three_and_saves() -> Re
     }
     fs::remove_file(&stop)?;
     let (mut g2, addr2, pin2) = spawn_live(&demo, &logs, &stop)?;
+    support::stock(&addr2.to_string(), &pin2, &ticket)?;
     let mut tcp2 = connect_tcp(addr2, &pin2).await?;
     for (op, pos, want) in [
         (41, [2, 3, 4], r_tcp.placements),
-        (42, [3, 3, 4], r_quic.placements),
-        (43, [4, 3, 4], 3),
+        (42, [1, 3, 4], r_quic.placements),
+        (43, [0, 3, 4], 3),
     ] {
-        write_frame(&mut tcp2, 1, &place_req(&ticket, op, pos)?).await?;
+        write_frame(&mut tcp2, 1, &support::place_req(&ticket, op, pos)?).await?;
         let (kind, body) = read_frame(&mut tcp2).await?;
         assert_eq!((kind, body[0]), (2, 0));
         assert_eq!(CommandReceipt::decode(&body[1..])?.placements, want);

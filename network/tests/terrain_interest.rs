@@ -40,7 +40,7 @@ fn make(path: &std::path::Path, gen: bool) -> Result<(Registry, AuthorityGrants)
         write!(key, "{b:02x}")?;
     }
     let file = path.join("access");
-    fs::write(&file,format!("revision 1\n{key} 1 1 0 0 0\nregion 1 edit -32 -2 -3 32 2 3\nregion 1 deny -3 -2 0 -3 2 0\nregion 1 read -5 0 4 5 0 4\n"))?;
+    fs::write(&file,format!("revision 1\n{key} 1 1 0 0 0\nregion 1 edit -32 -2 -3 32 2 3\nregion 1 deny -3 -2 0 -3 2 0\nregion 1 read -5 0 4 5 0 4\nallow 1 give\n"))?;
     let grants = AuthorityGrants::from_access_file(&file)?.1;
     Ok((reg, grants))
 }
@@ -90,12 +90,18 @@ async fn authenticated_travel_coalesces_then_preserves_edits() -> Result<()> {
         pos: [x, 5, z],
         block: "base:sand".into(),
     };
-    assert!(client
-        .submit_command(Mode::Tcp, OpId(20), &cmd(0, 64))
-        .await
-        .is_err());
+    // 放置消耗背包物品，且触达以服务端权威位姿为准：远处的两处编辑都被拒，出生点旁的编辑成功。
     client
-        .submit_command(Mode::Quic, OpId(21), &cmd(-64, 0))
+        .submit_server_command(Mode::Tcp, OpId(1), "/give base:sand 3")
+        .await?;
+    for (op, x, z) in [(20, 0, 64), (22, -64, 0)] {
+        assert!(client
+            .submit_command(Mode::Tcp, OpId(op), &cmd(x, z))
+            .await
+            .is_err());
+    }
+    client
+        .submit_command(Mode::Quic, OpId(21), &cmd(1, 2))
         .await?;
     authority.save_at_boundary(&dir)?;
     grants.track_position(PLAYER, [96., 2., 0.]);
@@ -114,9 +120,9 @@ async fn authenticated_travel_coalesces_then_preserves_edits() -> Result<()> {
     let store = DirStore::open_readonly(&dir, &reg)?;
     assert_eq!(
         store
-            .read_checked(pos)?
+            .read_checked(SPAWN)?
             .unwrap()
-            .get(LocalPos::new(0, 5, 0)),
+            .get(LocalPos::new(1, 5, 2)),
         reg.lookup("base:sand").unwrap()
     );
     Ok(())

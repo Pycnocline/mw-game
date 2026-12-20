@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 #[allow(dead_code)]
 mod support;
-use support::{create_dimension_save, make_grants, DEEP_RECORDS, POS, TICKET};
+use support::{create_dimension_save, give, make_grants, DEEP_RECORDS, POS, TICKET};
 
 const PLAYER: PlayerId = PlayerId(7);
 const MODES: [Mode; 2] = [Mode::Quic, Mode::Tcp];
@@ -35,6 +35,7 @@ async fn rig() -> Result<Rig> {
         .with_authority(auth.clone());
     let client = LiveClient::new(server.local_addr(), Trust::Pinned(id.fingerprint()), TICKET);
     tokio::spawn(server.run());
+    give(&client, 1, "stone", 10).await?;
     Ok(Rig {
         _home: home,
         auth,
@@ -45,7 +46,7 @@ async fn rig() -> Result<Rig> {
 
 fn place(x: i32) -> AuthorityCommand {
     AuthorityCommand::PlaceBlock {
-        pos: [x, 3, 4],
+        pos: [0, 1, x],
         block: "base:stone".into(),
     }
 }

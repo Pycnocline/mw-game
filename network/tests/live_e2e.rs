@@ -8,6 +8,8 @@ use std::path::Path;
 use std::process::{Child, Command, Stdio};
 
 const BIN: &str = env!("CARGO_BIN_EXE_mw-network");
+#[allow(dead_code)]
+mod support;
 const WRONG_PIN: &str = "0000000000000000000000000000000000000000000000000000000000000000";
 
 struct Guard(Option<Child>);
@@ -79,7 +81,12 @@ fn init_demo(demo_dir: &Path) -> Result<String> {
     for rel in ["save", "id", "ticket", "access", "names"] {
         ensure!(demo_dir.join(rel).try_exists()?, "missing {rel}");
     }
+    support::allow_give(demo_dir)?;
     Ok(parts[2].into())
+}
+
+fn stock(demo_dir: &Path, addr: &str, pin: &str) -> Result<()> {
+    support::stock(addr, pin, &fs::read(demo_dir.join("ticket"))?)
 }
 
 #[test]
@@ -93,6 +100,7 @@ fn live_e2e_probe_scene_place_stop_file_restart_and_logs() -> Result<()> {
     // 第一轮启动：探测、错指纹拒绝、场景、幂等放置、优雅停机。
     let (mut g1, addr1, pin1) = spawn_live(&demo, &logs, &stop)?;
     assert_eq!(pin1, demo_pin);
+    stock(&demo, &addr1, &pin1)?;
 
     let pong_q = run_ok(
         &["probe", &addr1, "quic", "p1", "--pin", &pin1],
@@ -188,6 +196,7 @@ fn live_e2e_probe_scene_place_stop_file_restart_and_logs() -> Result<()> {
     fs::remove_file(&stop)?;
     let (mut g2, addr2, pin2) = spawn_live(&demo, &logs, &stop)?;
     assert_eq!(pin2, demo_pin);
+    stock(&demo, &addr2, &pin2)?;
 
     let s2 = run_ok(
         &[
@@ -241,7 +250,7 @@ fn live_e2e_probe_scene_place_stop_file_restart_and_logs() -> Result<()> {
             "--ticket",
             "demo/ticket",
             "11",
-            "3",
+            "1",
             "3",
             "4",
             "base:stone",

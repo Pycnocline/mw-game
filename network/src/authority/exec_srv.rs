@@ -93,7 +93,7 @@ fn run_inner(
         ServerCommand::SetBlock { pos, block } => run_setblock(st, *pos, block),
         ServerCommand::Give { item, count } => {
             let now = st.started.elapsed().as_millis() as u64;
-            st.ensure_player(player, now)?;
+            st.ensure_player(player, ticket, now)?;
             let revision = st.players.give(player, item, *count, now)?;
             Ok(ServerCommandReceipt {
                 outcome: ServerCommandOutcome::Applied,

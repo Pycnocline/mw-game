@@ -88,3 +88,58 @@ fn placement_overflow_does_not_mutate_chunk() {
     assert_eq!(sys.chunks[&pos].get(LocalPos::new(1, 2, 3)), BlockId(0));
     assert!(sys.snapshot_dirty.is_empty());
 }
+
+fn submit(
+    world: &mut mw_runtime::World,
+    op: u64,
+    payload: &str,
+) -> Result<mw_runtime::Receipt, String> {
+    let expected_revision = world.revision(TERRAIN_ID).unwrap();
+    world
+        .submit(RawCmd {
+            target: TERRAIN_ID.into(),
+            player: 1,
+            op,
+            expected_revision,
+            payload: payload.as_bytes().to_vec(),
+        })
+        .map_err(|e| format!("{e:?}"))
+}
+
+#[test]
+fn multi_line_place_is_all_or_nothing_and_one_revision() {
+    let mut set = ModuleSet::new();
+    set.add(TerrainModule::new(sample_names(), sample_chunks()));
+    let mut world = set.build(WorldConfig::default()).unwrap();
+    let ok = submit(
+        &mut world,
+        1,
+        "place 1 1 1 base:stone\nplace 1 2 1 base:wood",
+    )
+    .unwrap();
+    assert_eq!(ok.revision, 1);
+    let (_, snap) = world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID).unwrap();
+    assert_eq!(snap.placements, 2);
+    let at = |y| snap.chunks[&ChunkPos::new(0, 0, 0)].get(LocalPos::new(1, y, 1));
+    assert_eq!((at(1), at(2)), (BlockId(1), BlockId(2)));
+    // 第二行指向未加载的区块：整条拒绝，第一行也不生效。
+    assert!(submit(
+        &mut world,
+        2,
+        "place 2 2 2 base:wood\nplace 999 0 0 base:wood"
+    )
+    .is_err());
+    assert!(submit(
+        &mut world,
+        3,
+        "place 2 2 2 base:wood\nplace 3 3 3 base:nope"
+    )
+    .is_err());
+    assert!(submit(&mut world, 4, "place 2 2 2 base:wood\n").is_err());
+    let (rev, snap) = world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID).unwrap();
+    assert_eq!((rev, snap.placements), (1, 2));
+    assert_eq!(
+        snap.chunks[&ChunkPos::new(0, 0, 0)].get(LocalPos::new(2, 2, 2)),
+        BlockId(0)
+    );
+}

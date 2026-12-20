@@ -33,6 +33,14 @@ impl AuthorityState {
             sessions: SessionServer::new(SessionConfig::default()),
             srv_sessions: SessionServer::new(SessionConfig::default()),
             srv_world: ServerWorldState::default(),
+            block_table: Arc::new(
+                super::super::block_table::BlockTable::build(
+                    blocks.names(),
+                    &mw_sandbox::builtin().unwrap().0,
+                )
+                .unwrap(),
+            ),
+            chunk_revs: BTreeMap::new(),
             block_names: blocks.names().to_vec(),
             blocks,
             items,

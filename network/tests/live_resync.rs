@@ -11,7 +11,7 @@ use std::sync::Arc;
 use tokio::task::JoinHandle;
 
 mod support;
-use support::{create_save, make_grants, TICKET};
+use support::{create_save, give, make_grants, TICKET};
 
 async fn serve(
     auth: &Arc<AuthorityService>,
@@ -26,7 +26,7 @@ async fn serve(
 
 fn place(x: i32) -> AuthorityCommand {
     AuthorityCommand::PlaceBlock {
-        pos: [x, 3, 4],
+        pos: [0, 1, x],
         block: "base:stone".into(),
     }
 }
@@ -59,6 +59,7 @@ async fn evicted_command_receipt_never_reexecutes_the_command() -> Result<()> {
     };
     let auth = AuthorityService::open(cfg)?;
     let (client, stop, task) = serve(&auth, &id).await?;
+    give(&client, 1, "stone", 10).await?;
     client
         .submit_command(Mode::Quic, OpId(1), &place(1))
         .await?;
@@ -103,6 +104,7 @@ async fn only_an_exact_terminal_receipt_proves_a_refusal() -> Result<()> {
         pos: [1, 3, 4],
         block: "base:absent".into(),
     };
+    give(&client, 1, "stone", 10).await?;
     let spawn = client.fetch_spawn(Mode::Quic).await?;
     assert_eq!(spawn.feet, [0.5, 1., 0.5]);
     let (_, applied) = client.submit_command(Mode::Tcp, OpId(1), &place(1)).await?;
