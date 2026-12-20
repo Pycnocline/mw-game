@@ -92,12 +92,14 @@ fn run_inner(
     match cmd {
         ServerCommand::SetBlock { pos, block } => run_setblock(st, *pos, block),
         ServerCommand::Give { item, count } => {
-            let seq = st.srv_world.record_give(player, item, *count);
+            let now = st.started.elapsed().as_millis() as u64;
+            st.ensure_player(player, now)?;
+            let revision = st.players.give(player, item, *count, now)?;
             Ok(ServerCommandReceipt {
-                outcome: ServerCommandOutcome::Deferred,
-                revision: seq,
+                outcome: ServerCommandOutcome::Applied,
+                revision,
                 chunk: None,
-                message: format!("give deferred: {item} x{count} (grant #{seq})"),
+                message: format!("gave {item} x{count}"),
             })
         }
         ServerCommand::Tp { pos } => {

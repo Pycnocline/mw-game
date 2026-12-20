@@ -13,6 +13,10 @@ impl AuthorityState {
         Self {
             chat: Default::default(),
             presence: Default::default(),
+            players: super::super::players::Players::new(Arc::new(
+                mw_sandbox::builtin().unwrap().0,
+            )),
+            save_dir: std::path::PathBuf::new(),
             resident: Default::default(),
             spawn: None,
             world,

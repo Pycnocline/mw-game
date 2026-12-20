@@ -26,5 +26,9 @@ mw-world = { path = "../crates/mw-world" }
 mw-save = { path = "../crates/mw-save" }
 mw-runtime = { path = "../crates/mw-runtime" }
 mw-mod-drops = { path = "../crates/mw-mod-drops" }
+mw-items = { path = "../crates/mw-items" }
+mw-mod-player = { path = "../crates/mw-mod-player" }
+mw-player-store = { path = "../crates/mw-player-store" }
+mw-sandbox = { path = "../crates/mw-sandbox" }
 mw-telemetry = { path = "../crates/mw-telemetry" }
 mw-crashdump = { path = "../crates/mw-crashdump" }

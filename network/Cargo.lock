@@ -534,6 +534,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-items"
+version = "0.2.0"
+dependencies = [
+ "mw-payload",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-migrate"
 version = "0.2.0"
 dependencies = [
@@ -549,15 +558,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-player"
+version = "0.2.0"
+dependencies = [
+ "mw-items",
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-network"
 version = "0.1.0"
 dependencies = [
  "anyhow",
  "aws-lc-rs",
  "mw-crashdump",
+ "mw-items",
  "mw-mod-drops",
+ "mw-mod-player",
  "mw-pack-host",
+ "mw-player-store",
  "mw-runtime",
+ "mw-sandbox",
  "mw-save",
  "mw-session",
  "mw-telemetry",
@@ -581,6 +602,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-payload"
+version = "0.2.0"
+
+[[package]]
+name = "mw-player-store"
+version = "0.2.0"
+dependencies = [
+ "mw-items",
+ "mw-save",
+ "mw-session",
+]
+
+[[package]]
 name = "mw-runtime"
 version = "0.2.0"
 dependencies = [
@@ -588,6 +622,14 @@ dependencies = [
  "mw-save",
  "mw-telemetry",
  "rayon",
+]
+
+[[package]]
+name = "mw-sandbox"
+version = "0.2.0"
+dependencies = [
+ "mw-items",
+ "mw-world",
 ]
 
 [[package]]

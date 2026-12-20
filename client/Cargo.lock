@@ -1757,6 +1757,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-player"
+version = "0.2.0"
+dependencies = [
+ "mw-items",
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-mod-power"
 version = "0.2.0"
 dependencies = [
@@ -1812,9 +1820,13 @@ dependencies = [
  "anyhow",
  "aws-lc-rs",
  "mw-crashdump",
+ "mw-items",
  "mw-mod-drops",
+ "mw-mod-player",
  "mw-pack-host",
+ "mw-player-store",
  "mw-runtime",
+ "mw-sandbox",
  "mw-save",
  "mw-session",
  "mw-telemetry",
@@ -1887,6 +1899,15 @@ version = "0.2.0"
 dependencies = [
  "glam",
  "mw-world",
+]
+
+[[package]]
+name = "mw-player-store"
+version = "0.2.0"
+dependencies = [
+ "mw-items",
+ "mw-save",
+ "mw-session",
 ]
 
 [[package]]

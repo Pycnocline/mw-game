@@ -17,7 +17,7 @@ use std::fs;
 
 #[allow(dead_code)]
 mod support;
-use support::{create_save, POS};
+use support::{create_save, stored_count, POS};
 
 const TICKET_A: [u8; 32] = [11; 32];
 const TICKET_B: [u8; 32] = [22; 32];
@@ -200,15 +200,22 @@ async fn server_commands_enforce_least_privilege_and_idempotency() -> Result<()>
         .is_err());
     assert_eq!(auth.placements()?, 1);
 
-    // 其他受控命令：/give 幂等返回 Deferred，/tp /time /weather 返回 Applied。
+    // 其他受控命令：/give 真正发放且幂等，/tp /time /weather 返回 Applied。
     let (_, g1) = bob
         .submit_server_command(Mode::Quic, OpId(12), "/give base:stone 4")
         .await?;
-    assert_eq!(g1.outcome, ServerCommandOutcome::Deferred);
+    assert_eq!(g1.outcome, ServerCommandOutcome::Applied);
     let (_, g1_dup) = bob
         .submit_server_command(Mode::Tcp, OpId(12), "/give base:stone 4")
         .await?;
     assert_eq!(g1_dup, g1);
+    // 重放不重复发放：存档里的分片只有 4 个。
+    auth.save_at_boundary(&save_dir)?;
+    assert_eq!(stored_count(&save_dir, &blocks, 8, "base:stone")?, 4);
+    assert!(bob
+        .submit_server_command(Mode::Quic, OpId(16), "/give base:no_such_item 1")
+        .await
+        .is_err());
 
     let (_, lease) = bob.update_presence(Mode::Tcp, Default::default()).await?;
     let pose = mw_network::authority::PlayerMove {

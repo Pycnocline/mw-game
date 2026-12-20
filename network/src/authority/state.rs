@@ -29,6 +29,8 @@ pub(super) struct AuthorityState {
     pub(super) spawn: Option<[i64; 3]>,
     resident: std::collections::VecDeque<ChunkPos>,
     pub(super) presence: super::presence::Players,
+    pub(super) players: super::players::Players,
+    pub(super) save_dir: std::path::PathBuf,
     pub(super) pack_history: SavedPacks,
     pub(super) sessions: SessionServer,
     pub(super) srv_sessions: SessionServer,
@@ -127,6 +129,14 @@ pub(super) fn build_state(
                 .map_err(|e| anyhow!("authority server command restore {e:?}"))?;
         }
     }
+    let item_reg = match cfg.items.clone() {
+        Some(reg) => reg,
+        None => Arc::new(
+            mw_sandbox::builtin()
+                .map_err(|e| anyhow!("builtin items {e:?}"))?
+                .0,
+        ),
+    };
     let wildlife = Wildlife::open(
         &mut store,
         save.meta.seed,
@@ -169,6 +179,8 @@ pub(super) fn build_state(
             spawn: save.meta.spawn,
             resident: Default::default(),
             presence: Default::default(),
+            players: super::players::Players::new(item_reg),
+            save_dir: cfg.save_dir.clone(),
             pack_history: packs.history,
             sessions,
             srv_sessions,

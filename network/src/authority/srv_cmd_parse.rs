@@ -2,36 +2,17 @@
 
 use super::srv_cmd::{ServerCommand, ServerTimeOp};
 use anyhow::{bail, ensure, Result};
-use mw_session::PlayerId;
-use std::collections::VecDeque;
 
 /// 单次 `/give` 允许的最大数量。
 const MAX_GIVE_COUNT: u32 = 4096;
 /// `/tp` 允许的绝对坐标上限。
 const MAX_COORD_ABS: f64 = 30_000_000.0;
-/// 服务端记录待交接 `/give` 的有界队列容量。
-const MAX_GRANT_LOG: usize = 256;
-
-/// 传送与管理命令修订、待交接物品。玩家位置和环境只保存在对应权威模块中。
+/// 传送与管理命令修订。玩家位置和环境只保存在对应权威模块中。
 #[derive(Default)]
 pub(super) struct ServerWorldState {
     pub(super) teleport_revision: u64,
     /// 踢出、封禁和白名单命令回执的修订号。
     pub(super) admin_revision: u64,
-    give_seq: u64,
-    granted_items: VecDeque<(u64, PlayerId, String, u32)>,
-}
-
-impl ServerWorldState {
-    pub(super) fn record_give(&mut self, player: PlayerId, item: &str, count: u32) -> u64 {
-        self.give_seq = self.give_seq.saturating_add(1);
-        if self.granted_items.len() >= MAX_GRANT_LOG {
-            self.granted_items.pop_front();
-        }
-        self.granted_items
-            .push_back((self.give_seq, player, item.to_owned(), count));
-        self.give_seq
-    }
 }
 
 pub(super) fn parse_setblock(args: &[&str]) -> Result<ServerCommand> {

@@ -46,6 +46,8 @@ pub struct AuthorityConfig {
     pub missing_pack_policy: MissingPackPolicy,
     /// 分区生物的历史与固定版本暂存预算。
     pub wildlife: super::WildlifeLimits,
+    /// 玩家背包使用的物品表。为 `None` 时用基础沙盒的内置物品。
+    pub items: Option<Arc<mw_items::ItemRegistry>>,
 }
 
 impl AuthorityConfig {
@@ -74,6 +76,7 @@ impl AuthorityConfig {
             restore_packs: false,
             missing_pack_policy: MissingPackPolicy::KeepDormant,
             wildlife: Default::default(),
+            items: None,
         }
     }
 }

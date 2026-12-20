@@ -118,7 +118,8 @@ WIRING = {
         "mw-vitals", "mw-world", "mw-worldgen",
     }),
     "mw-network": ("network", {
-        "anyhow", "aws-lc-rs", "mw-mod-drops", "mw-pack-host", "mw-runtime",
+        "anyhow", "aws-lc-rs", "mw-items", "mw-mod-drops", "mw-mod-player", "mw-pack-host",
+        "mw-player-store", "mw-runtime", "mw-sandbox",
         "mw-save", "mw-session", "mw-telemetry", "mw-crashdump", "mw-wire", "mw-world", "mw-worldgen",
         "quinn", "rcgen", "rustls", "tempfile",
         "tokio", "tokio-rustls", "webpki-roots",

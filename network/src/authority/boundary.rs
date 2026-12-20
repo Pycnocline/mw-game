@@ -17,7 +17,10 @@ pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
     let reg = block_registry(std::iter::once("base:air").chain(names))?;
     let mut store = DirStore::open(dir, &reg)?;
     store.begin_batch();
-    let res = super::packs::save(&mut store, &st.world, &st.pack_history)
+    let mut staged = Vec::new();
+    let res = super::players_io::stage_players(st, &mut store)
+        .map(|s| staged = s)
+        .and_then(|()| super::packs::save(&mut store, &st.world, &st.pack_history))
         .and_then(|()| st.wildlife.save(&mut store))
         .and_then(|()| {
             save_boundary_with_srv(
@@ -30,6 +33,8 @@ pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
         });
     if res.is_err() {
         store.abort_batch();
+    } else {
+        st.players.mark_saved(&staged);
     }
     res
 }
