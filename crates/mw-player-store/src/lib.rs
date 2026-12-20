@@ -13,6 +13,8 @@ mod shards;
 
 /// 主维度标识，旧分片和新玩家的默认所在维度。
 pub const MAIN_DIMENSION: &str = codec::MAIN_DIMENSION;
+/// 每名玩家最多记住几个维度的离开位置。
+pub const MAX_REMEMBERED: usize = codec::MAX_AT;
 
 pub use inv_wire::{decode_inv, encode_inv, MAX_INV_BYTES};
 
@@ -70,6 +72,9 @@ pub struct PlayerState {
     /// 玩家所在维度标识（如 `base:overworld`）；`position` 与朝向属于该维度。
     /// 背包、模式、生命等其余状态各维度共用，重生点仍属主维度。
     pub dimension: String,
+    /// 玩家上次离开各维度时的脚底位置，键为维度标识，按键升序；换回该维度时优先落在那里。
+    /// 版本 3 起写入，更早的分片读作空。
+    pub at: Vec<(String, [f64; 3])>,
 }
 
 /// 分片读写失败。不能把损坏、缺件或校验不通过当成首次登录。

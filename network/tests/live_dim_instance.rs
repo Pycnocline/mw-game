@@ -18,7 +18,7 @@ use std::sync::Arc;
 
 #[allow(dead_code)]
 mod support;
-use support::{create_dimension_save, give, DEEP_RECORDS, POS};
+use support::{add_dim_ground, create_dimension_save, give, DEEP_RECORDS, POS};
 
 const TICKET: [u8; 32] = [58; 32];
 const STONE: BlockId = BlockId(1);
@@ -94,6 +94,7 @@ async fn extra_dimension_has_its_own_world_that_survives_crash_and_boundary() ->
     let home = tempfile::tempdir()?;
     let dir = home.path().join("save");
     let blocks = create_dimension_save(&dir, &DEEP_RECORDS)?;
+    add_dim_ground(&dir, &blocks, "expedition-deep", (0, 0, 0))?;
     let id = Identity::load_or_create(&home.path().join("id"))?;
 
     let up = start(&dir, &id).await?;

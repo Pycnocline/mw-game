@@ -13,6 +13,54 @@ static GROUND: LazyLock<Result<Registry, String>> = LazyLock::new(|| {
     Ok(registry)
 });
 
+/// 玩家入场或换维后的落点：刚换维的玩家优先回到上次离开该维度的位置，其次是该维度的
+/// 出生点，再次是授权块里的安全地面。与单机的落点规则一致。
+pub(super) fn landing_feet(st: &AuthorityState, ticket: &[u8; 32]) -> Result<[f32; 3]> {
+    if let Some((player, _)) = st.grants.authorize_any(ticket) {
+        if st.landing.contains(&player) {
+            let remembered = st.players.remembered(player, st.cur_dim.as_str());
+            if let Some(feet) = remembered.map(|p| p.map(|v| v as f32)) {
+                if super::presence::clear(st, ticket, feet, feet) {
+                    return Ok(feet);
+                }
+            }
+        }
+    }
+    let at = find_spawn(st, ticket)?;
+    Ok([at.x as f32 + 0.5, at.y as f32, at.z as f32 + 0.5])
+}
+
+/// 落点查找只看已驻留的区块：区域模式下先把记住的位置和出生点所在的块补载进来。
+pub(super) fn prepare_landing(st: &mut AuthorityState, ticket: &[u8; 32]) {
+    let Some((player, _)) = st.grants.authorize_any(ticket) else {
+        return;
+    };
+    let mut cells = Vec::new();
+    if st.landing.contains(&player) {
+        if let Some(p) = st.players.remembered(player, st.cur_dim.as_str()) {
+            cells.push([
+                p[0].floor() as i32,
+                p[1].floor() as i32,
+                p[2].floor() as i32,
+            ]);
+        }
+    }
+    if let Some([x, y, z]) = st.spawn_point() {
+        cells.extend(
+            [x, y, z]
+                .iter()
+                .all(|v| v.unsigned_abs() < 8_000_000)
+                .then_some([x as i32, y as i32, z as i32]),
+        );
+    }
+    for [x, y, z] in cells {
+        let chunk = BlockPos::new(x, y, z).chunk();
+        if st.grants.authorize(ticket, chunk).is_some() {
+            let _ = st.ensure_resident(chunk);
+        }
+    }
+}
+
 pub(super) fn find_spawn(st: &AuthorityState, ticket: &[u8; 32]) -> Result<BlockPos> {
     let (_, terrain) = st
         .world
@@ -34,7 +82,7 @@ pub(super) fn find_spawn(st: &AuthorityState, ticket: &[u8; 32]) -> Result<Block
             && allowed(floor.offset([0, 2, 0])) == Some(AIR)
     };
     if let Some([x, y, z]) = st
-        .spawn
+        .spawn_point()
         .filter(|p| p.iter().all(|v| v.unsigned_abs() < 8_000_000))
     {
         let floor = BlockPos::new(x as i32, y as i32, z as i32);

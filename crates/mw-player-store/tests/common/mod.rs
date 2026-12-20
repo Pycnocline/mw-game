@@ -64,5 +64,6 @@ pub fn player(id: u64, revision: u64) -> PlayerState {
         air_ms: 3125,
         diet: vec![1, 0, 255],
         dimension: "base:overworld".into(),
+        at: Vec::new(),
     }
 }

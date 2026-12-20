@@ -73,6 +73,15 @@ impl AuthorityState {
         Ok(())
     }
 
+    /// 当前维度的出生点（脚下方块坐标）：主维度取世界元数据，额外维度取维度定义，可能没有。
+    pub(in crate::authority) fn spawn_point(&self) -> Option<[i64; 3]> {
+        if self.cur_dim.is_main() {
+            self.spawn
+        } else {
+            self.dim_spawns.get(&self.cur_dim).copied()
+        }
+    }
+
     /// 已建成实例的额外维度，升序。
     pub(in crate::authority) fn extra_dims(&self) -> Vec<DimensionId> {
         self.parked.keys().cloned().collect()

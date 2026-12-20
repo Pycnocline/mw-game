@@ -24,6 +24,8 @@ struct Carry {
     base_rev: u64,
     /// 所在维度标识；空串读作主维度。
     dimension: String,
+    /// 各维度的上次离开位置，随分片存盘。
+    at: BTreeMap<String, [f64; 3]>,
     /// 换维等不经过玩家域差量的变化次数，计入稳定修订与脏判定。
     extra_rev: u64,
 }
@@ -138,22 +140,6 @@ impl Players {
         base + self.state.rev(player.0).saturating_sub(1) + extra
     }
 
-    /// 玩家当前所在维度。
-    pub(super) fn dimension(&self, player: PlayerId) -> &str {
-        match self.carry.get(&player.0) {
-            Some(c) if !c.dimension.is_empty() => &c.dimension,
-            _ => mw_player_store::MAIN_DIMENSION,
-        }
-    }
-
-    /// 记下换维：稳定修订加一，下次存档写进分片。玩家不在场时无效果。
-    pub(super) fn set_dimension(&mut self, player: PlayerId, dim: &str) {
-        if let Some(c) = self.carry.get_mut(&player.0) {
-            c.dimension = dim.to_owned();
-            c.extra_rev += 1;
-        }
-    }
-
     /// 脏判定用的标记：玩家域修订加换维次数。
     fn mark(&self, id: u64) -> u64 {
         self.state.rev(id) + self.carry.get(&id).map_or(0, |c| c.extra_rev)
@@ -243,6 +229,7 @@ fn from_store(s: PlayerState) -> (PlayerCore, Carry) {
         diet: s.diet,
         base_rev: s.revision.max(1),
         dimension: s.dimension,
+        at: s.at.into_iter().collect(),
         extra_rev: 0,
     };
     (core, carry)
@@ -274,8 +261,10 @@ fn to_store(id: u64, core: &PlayerCore, carry: &Carry, rev: u64) -> PlayerState 
         } else {
             carry.dimension.clone()
         },
+        at: carry.at.iter().map(|(k, v)| (k.clone(), *v)).collect(),
     }
 }
 
+mod dims;
 #[cfg(test)]
 mod tests;

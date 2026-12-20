@@ -2,10 +2,10 @@
 mod motion;
 mod transport;
 
-use super::spawn::find_spawn;
 use super::{hash_ticket, state::AuthorityState, PlayerMove, PlayerPose, Presence, VisiblePlayer};
 use anyhow::{anyhow, ensure, Context, Result};
-use motion::{chunk, clear, in_view, Budget};
+pub(in crate::authority) use motion::clear;
+use motion::{chunk, in_view, Budget};
 use mw_session::PlayerId;
 use mw_wire::MAX_VISIBLE_PLAYERS;
 use std::collections::BTreeMap;
@@ -64,7 +64,7 @@ impl AuthorityState {
             )
     }
 
-    fn leave(&mut self, id: PlayerId) {
+    pub(super) fn leave(&mut self, id: PlayerId) {
         self.presence.0.remove(&id);
         self.active_players.remove(&id);
         self.grants.clear_position(id);
@@ -134,8 +134,8 @@ impl AuthorityState {
         let ms = self.world.now_ms();
         if input.lease == 0 {
             ensure!(!self.presence.0.contains_key(&id), "player already joined");
-            let at = find_spawn(self, ticket)?;
-            let feet = [at.x as f32 + 0.5, at.y as f32, at.z as f32 + 0.5];
+            super::spawn::prepare_landing(self, ticket);
+            let feet = super::spawn::landing_feet(self, ticket)?;
             ensure!(clear(self, ticket, feet, feet), "spawn unavailable");
             let pose = PlayerPose {
                 feet,
@@ -157,6 +157,7 @@ impl AuthorityState {
                     budget: Budget::new(ms),
                 },
             );
+            self.landing.remove(&id);
             return Ok(Presence {
                 lease,
                 sequence: 0,

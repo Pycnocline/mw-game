@@ -12,7 +12,9 @@ use std::sync::Arc;
 
 #[allow(dead_code)]
 mod support;
-use support::{create_dimension_save, give, make_grants, DEEP_RECORDS, POS, TICKET};
+use support::{
+    add_dim_ground, create_dimension_save, give, make_grants, DEEP_RECORDS, POS, TICKET,
+};
 
 const PLAYER: PlayerId = PlayerId(7);
 const MODES: [Mode; 2] = [Mode::Quic, Mode::Tcp];
@@ -28,6 +30,8 @@ async fn rig() -> Result<Rig> {
     let home = tempfile::tempdir()?;
     let save = home.path().join("save");
     let blocks = create_dimension_save(&save, &DEEP_RECORDS)?;
+    // 换维要按落点规则入场，深层维度得有可站的地面。
+    add_dim_ground(&save, &blocks, "expedition-deep", (0, 0, 0))?;
     let id = Identity::load_or_create(&home.path().join("id"))?;
     let auth = AuthorityService::open(AuthorityConfig::new(&save, make_grants()?))?;
     let server = Server::bind("127.0.0.1:0".parse()?, Mode::Auto, &id)

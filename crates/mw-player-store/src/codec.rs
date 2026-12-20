@@ -1,4 +1,4 @@
-//! 玩家分片的版本化小端编码。版本 2 追加所在维度，版本 1 的分片读作主维度。服内物品号、网络身份和权限都不写入。
+//! 玩家分片的版本化小端编码。版本 2 追加所在维度，版本 3 追加各维度的上次离开位置；更早版本的分片读作主维度与空记录。服内物品号、网络身份和权限都不写入。
 
 use crate::{inventory, Mode, PlayerState, Respawn};
 use mw_items::ItemRegistry;
@@ -10,6 +10,8 @@ const MAX_DIET: usize = 64 * 1024;
 /// 主维度标识，版本 1 的分片没有维度字段时读作它。
 pub(crate) const MAIN_DIMENSION: &str = "base:overworld";
 const MAX_DIM_NAME: usize = 128;
+/// 记住位置的维度数上限。
+pub(crate) const MAX_AT: usize = 64;
 
 fn validate(state: &PlayerState) -> Result<(), String> {
     let valid = |pos: [f64; 3]| {
@@ -33,6 +35,18 @@ fn validate(state: &PlayerState) -> Result<(), String> {
     {
         return Err("玩家所在维度标识无效".into());
     }
+    let sorted = state.at.windows(2).all(|w| w[0].0 < w[1].0);
+    if state.at.len() > MAX_AT
+        || !sorted
+        || state.at.iter().any(|(name, pos)| {
+            name.is_empty()
+                || name.len() > MAX_DIM_NAME
+                || name.chars().any(char::is_control)
+                || !valid(*pos)
+        })
+    {
+        return Err("玩家各维度的上次位置无效".into());
+    }
     Ok(())
 }
 
@@ -54,7 +68,7 @@ pub(crate) fn encode(
     validate(state)?;
     let mut out = Writer::new();
     out.str("MWPL")
-        .u32(2)
+        .u32(3)
         .u64(generation)
         .u64(state.player.0)
         .u64(state.revision);
@@ -79,6 +93,11 @@ pub(crate) fn encode(
     inventory::write(&mut out, reg, &state.survival, &mut remaining)?;
     inventory::write(&mut out, reg, &state.creative, &mut remaining)?;
     out.str(&state.dimension);
+    out.u32(state.at.len() as u32);
+    for (name, pos) in &state.at {
+        out.str(name);
+        write_pos(&mut out, *pos);
+    }
     let bytes = out.finish();
     if bytes.len() > MAX_BYTES {
         return Err("玩家分片过大".into());
@@ -96,7 +115,7 @@ pub(crate) fn decode(
         return Err("玩家分片长度、格式或世界代不符".into());
     }
     let version = r.u32()?;
-    if !matches!(version, 1 | 2) || r.u64()? != generation {
+    if !matches!(version, 1..=3) || r.u64()? != generation {
         return Err("玩家分片长度、格式或世界代不符".into());
     }
     let player = PlayerId(r.u64()?);
@@ -140,6 +159,7 @@ pub(crate) fn decode(
         survival: inventory::read(&mut r, reg)?,
         creative: inventory::read(&mut r, reg)?,
         dimension: String::new(),
+        at: Vec::new(),
     };
     let mut state = state;
     state.dimension = if version >= 2 {
@@ -147,6 +167,16 @@ pub(crate) fn decode(
     } else {
         MAIN_DIMENSION.to_owned()
     };
+    if version >= 3 {
+        let n = r.u32()? as usize;
+        if n > MAX_AT {
+            return Err("玩家各维度的上次位置超限".into());
+        }
+        for _ in 0..n {
+            let name = r.str()?.to_owned();
+            state.at.push((name, read_pos(&mut r)?));
+        }
+    }
     if !r.is_empty() {
         return Err("玩家分片含多余字节".into());
     }
