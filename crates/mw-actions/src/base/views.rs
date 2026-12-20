@@ -63,7 +63,7 @@ impl BaseViews<'_> {
     fn inventory_stock(&self, player: u64, key: &ResKey) -> Option<i64> {
         let reg = self.player.registry();
         let inv = self.player.core(player)?.active();
-        let sum: u64 = [&inv.inv, &inv.pack, &inv.off]
+        let sum: u64 = [&inv.inv, &inv.pack, &inv.off, &inv.grid]
             .into_iter()
             .flat_map(|i| i.slots().iter().flatten())
             .chain(inv.cursor.0.iter())

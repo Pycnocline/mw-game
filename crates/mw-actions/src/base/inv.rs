@@ -47,6 +47,21 @@ pub(crate) fn check_palette(
     player_part(views, player, vec![(palette, Book::Keep)], plans)
 }
 
+/// 合成格取成品：`dim` 为格边长，`mode` 见 `Op::Craft`。
+pub(crate) fn check_craft(
+    views: &BaseViews<'_>,
+    player: u64,
+    (dim, mode): (u8, u8),
+    plans: &mut BasePlans,
+) -> Result<Part, Reject> {
+    player_part(
+        views,
+        player,
+        vec![(Op::Craft { dim, mode }, Book::Keep)],
+        plans,
+    )
+}
+
 pub(crate) fn check_inv(
     views: &BaseViews<'_>,
     player: u64,

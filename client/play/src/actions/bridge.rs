@@ -57,6 +57,7 @@ pub(crate) fn convert_inv(
     out.back = convert_slots(&inv.back, from, to)?;
     out.pack = convert_slots(&inv.pack, from, to)?;
     out.off = convert_slots(&inv.off, from, to)?;
+    out.grid = convert_slots(&inv.grid, from, to)?;
     out.cursor = Cursor(convert_opt(inv.cursor.0, from, to)?);
     Some(out)
 }

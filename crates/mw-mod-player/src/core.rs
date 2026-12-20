@@ -1,6 +1,6 @@
 //! 单个玩家的权威状态与全体玩家的状态表。
 
-use mw_items::{ItemRegistry, PlayerInv};
+use mw_items::{ItemRegistry, PlayerInv, RecipeRegistry};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -135,6 +135,7 @@ pub(crate) struct Entry {
 pub struct PlayersState {
     pub(crate) reg: Arc<ItemRegistry>,
     pub(crate) entries: BTreeMap<u64, Entry>,
+    pub(crate) recipes: Arc<RecipeRegistry>,
 }
 
 impl PlayersState {
@@ -143,7 +144,13 @@ impl PlayersState {
         Self {
             reg,
             entries: BTreeMap::new(),
+            recipes: Arc::default(),
         }
+    }
+
+    /// 配方表，合成格取成品时用；不设置就是空表，什么都合不出来。
+    pub fn set_recipes(&mut self, recipes: Arc<RecipeRegistry>) {
+        self.recipes = recipes;
     }
 
     /// 物品表。

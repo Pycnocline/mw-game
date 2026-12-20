@@ -41,6 +41,7 @@ pub(crate) fn output(req: &Request, plans: &BasePlans) -> Vec<u8> {
             out.extend(op.count.to_le_bytes());
         }
         Action::Palette { .. } => out.push(7),
+        Action::Craft { dim, mode } => out.extend([8, dim, mode]),
         Action::Throw { count, .. } => {
             out.push(6);
             out.extend(count.to_le_bytes());

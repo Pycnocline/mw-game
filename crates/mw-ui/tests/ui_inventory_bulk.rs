@@ -1,6 +1,6 @@
 use mw_items::PlayerInv;
 use mw_ui::slots::Region;
-use mw_ui::{Button, Data, DrawList, Screen, Settings, Ui, UiEvent};
+use mw_ui::{Button, Data, DrawList, Settings, Ui, UiEvent};
 mod common;
 use common::*;
 
@@ -78,11 +78,9 @@ fn spread_and_clear_buttons_rearrange_the_crafting_grid() {
     };
     let (mut ui, mut p) = (Ui::new(SIZE, Settings::default()), PlayerInv::new());
     ui.open_inventory(false);
-    let Screen::Inventory(s) = &mut ui.screen else {
-        panic!()
-    };
-    s.grid.cells.set(0, Some(stack(&w, "log", 7)));
-    s.grid.cells.set(3, Some(stack(&w, "log", 2)));
+    // 合成格在玩家状态里，行宽 3：随身 2×2 的右下格是第 4 格。
+    p.grid.set(0, Some(stack(&w, "log", 7)));
+    p.grid.set(4, Some(stack(&w, "log", 2)));
     let at = |ui: &mut Ui, p: &mut PlayerInv, x: f32, y: f32| {
         ui.event(&UiEvent::Move { x, y }, &d, p, None);
         press(ui, &d, p, Button::Left, false);
@@ -92,16 +90,10 @@ fn spread_and_clear_buttons_rearrange_the_crafting_grid() {
     let r = slot_rect(&ui, Region::Grid, 0);
     let (sx, sy) = (r.x - 40.0, r.y + 8.0);
     at(&mut ui, &mut p, sx, sy);
-    let Screen::Inventory(s) = &ui.screen else {
-        panic!()
-    };
-    assert_eq!(s.grid.cells.get(0).map(|x| x.count), Some(5));
-    assert_eq!(s.grid.cells.get(3).map(|x| x.count), Some(4));
+    assert_eq!(p.grid.get(0).map(|x| x.count), Some(5));
+    assert_eq!(p.grid.get(4).map(|x| x.count), Some(4));
     at(&mut ui, &mut p, sx, sy + 24.0);
-    let Screen::Inventory(s) = &ui.screen else {
-        panic!()
-    };
-    assert!(s.grid.cells.slots().iter().all(|c| c.is_none()));
+    assert!(p.grid.slots().iter().all(|c| c.is_none()));
     assert_eq!(p.inv.count(w.items.id("log").unwrap()), 9);
 }
 

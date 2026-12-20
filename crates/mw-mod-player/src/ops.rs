@@ -157,7 +157,7 @@ fn wear(
 
 /// 在 `core` 上执行操作，返回守恒账。失败时 `core` 可能已部分改动，调用方应传入副本。
 pub(crate) fn run_op(
-    reg: &ItemRegistry,
+    (reg, recipes): (&ItemRegistry, &mw_items::RecipeRegistry),
     core: &mut PlayerCore,
     player: u64,
     op: &Op,
@@ -191,6 +191,9 @@ pub(crate) fn run_op(
         }
         Op::Palette { key, button } => {
             return crate::palette_ops::run(reg, core, player, key, *button);
+        }
+        Op::Craft { dim, mode } => {
+            return crate::craft_ops::run(reg, recipes, core, player, (*dim, *mode));
         }
         Op::SetCursor { from, to } => {
             set_cursor(reg, core, from, to)?;

@@ -11,6 +11,7 @@
 mod codec;
 mod commit;
 mod core;
+mod craft_ops;
 mod diff;
 mod domain;
 mod intent;

@@ -68,6 +68,13 @@ pub enum Action {
         /// 按键：0 左键、1 右键、2 放进背包、3 垃圾格、4 取满。
         button: u8,
     },
+    /// 合成格取成品。
+    Craft {
+        /// 合成格边长，2（随身）或 3（工作台）。
+        dim: u8,
+        /// 0 做一份放到光标，1 反复做直到背包放不下。
+        mode: u8,
+    },
     /// 丢出：从手持格或光标上的堆里丢出 `count` 件。
     Throw {
         /// 来源：0 手持格，1 光标（见 `base::throw`）。
@@ -96,6 +103,8 @@ pub enum OpKind {
     Throw,
     /// 创造物品栏取物。
     Palette,
+    /// 合成格取成品。
+    Craft,
 }
 
 impl Action {
@@ -109,6 +118,7 @@ impl Action {
             Self::Container { .. } => OpKind::Container,
             Self::Throw { .. } => OpKind::Throw,
             Self::Palette { .. } => OpKind::Palette,
+            Self::Craft { .. } => OpKind::Craft,
         }
     }
 }

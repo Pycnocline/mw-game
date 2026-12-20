@@ -29,6 +29,8 @@ pub const PALETTE_RIGHT: u8 = 1;
 pub const PALETTE_GIVE: u8 = 2;
 pub const PALETTE_TRASH: u8 = 3;
 pub const PALETTE_FILL: u8 = 4;
+/// 取合成成品：`slot2` 是合成格边长（由背包界面补上），`button` 1 为 Shift 反复做。
+pub const KIND_CRAFT: u8 = 10;
 /// 把光标上的堆丢到面板外，`count` 是丢出件数。
 pub const KIND_THROW: u8 = 8;
 
@@ -96,6 +98,7 @@ pub(crate) fn record_n(
 }
 
 /// 记一个不对应具体格子的变化。
+#[cfg(test)]
 pub(crate) fn record_other(ops: &mut Vec<SlotOp>, region: Region) {
     record_n(ops, Target { region, index: 0 }, KIND_OTHER, 0, 0, 0);
 }

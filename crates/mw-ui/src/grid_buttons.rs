@@ -1,6 +1,6 @@
 //! 背包界面合成格旁的“平分”和“清空”按钮。
 
-use mw_items::{Grid, ItemRegistry, PlayerInv};
+use mw_items::{ItemRegistry, PlayerInv};
 
 use crate::draw::DrawList;
 use crate::inventory_layout::Layout;
@@ -11,18 +11,20 @@ use crate::UiAction;
 pub(crate) fn press(
     l: &Layout,
     (x, y): (f32, f32),
-    grid: &mut Grid,
+    dim: usize,
     reg: &ItemRegistry,
     player: &mut PlayerInv,
 ) -> Option<Vec<UiAction>> {
     if l.spread.contains(x, y) {
+        let mut grid = player.grid_view(dim);
         grid.spread();
+        player.set_grid_view(&grid);
         return Some(Vec::new());
     }
     if l.clear.contains(x, y) {
         let mut left = Vec::new();
-        for i in 0..grid.cells.len() {
-            left.extend(grid.cells.take_from(i, u32::MAX));
+        for i in 0..player.grid.len() {
+            left.extend(player.grid.take_from(i, u32::MAX));
         }
         return Some(
             left.into_iter()

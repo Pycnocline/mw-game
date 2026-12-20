@@ -62,6 +62,7 @@ impl<'a> Wiring for BaseWiring<'a> {
             (PLAYER, Action::Palette { item, button }) => {
                 inv::check_palette(v, who, *item, *button, plans)
             }
+            (PLAYER, Action::Craft { dim, mode }) => inv::check_craft(v, who, (*dim, *mode), plans),
             (PLAYER, Action::Throw { from, count, .. }) => {
                 throw::check_player(v, who, *from, *count, plans)
             }

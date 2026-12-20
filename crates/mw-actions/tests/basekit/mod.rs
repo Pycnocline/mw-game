@@ -6,7 +6,7 @@ pub mod terrain;
 
 use mw_actions::base::{commit, run_base, BaseHosts, BaseStages, BaseViews};
 use mw_actions::{Action, Outcome, Request};
-use mw_items::{ItemRegistry, ItemStack};
+use mw_items::{ItemRegistry, ItemStack, RecipeRegistry};
 use mw_mod_containers::{Containers, ContainersDomain, ContainersStage, Intent as BoxIntent, Kind};
 use mw_mod_drops::{DropsDomain, DropsRead, DropsStage, DropsSystem, Intent as DropIntent};
 use mw_mod_player::{PlayerCore, PlayersState, Pose};
@@ -31,6 +31,12 @@ const ITEMS: &str = r#"{"items":[
  {"key":"satchel","name":"收纳包","category":"tool","max_stack":1,"expand":{"kind":"pack","slots":6}},
  {"key":"axe","name":"斧","category":"tool","max_stack":1,
   "tool":{"kind":"axe","tier":1,"speed_pct":150,"max_durability":3}}
+]}"#;
+
+/// 合成格测试用：两块圆石摆成一竖排出一块石头，泥土加圆石无序出两块半砖。
+const RECIPES: &str = r#"{"recipes":[
+ {"id":"stone_pair","output":{"item":"stone"},"shape":["c","c"],"key":{"c":"cobble"}},
+ {"id":"slabs","output":{"item":"slab","count":2},"shapeless":["dirt","cobble"]}
 ]}"#;
 
 pub const ME: u64 = 1;
@@ -60,8 +66,11 @@ pub fn pose() -> Pose {
 impl World {
     pub fn new() -> Self {
         let reg = Arc::new(ItemRegistry::from_json(ITEMS).unwrap());
+        let mut players = PlayersState::new(reg.clone());
+        let recipes = RecipeRegistry::from_json(&reg, RECIPES).unwrap();
+        players.set_recipes(Arc::new(recipes));
         let mut w = Self {
-            players: PlayersState::new(reg.clone()),
+            players,
             terrain: Terrain::default(),
             chests: Containers::new(reg.clone()),
             drops: DropsSystem::empty().with_items(reg.clone()),

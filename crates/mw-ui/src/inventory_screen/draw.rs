@@ -42,10 +42,10 @@ impl InventoryScreen {
                 Align::Left,
             );
         }
-        let preview = self.grid.preview(data.recipes);
+        let preview = player.grid_view(self.dim).preview(data.recipes);
         let stack_at = |t: Target| match t.region {
             Region::Player => player.inv.get(t.index),
-            Region::Grid => self.grid.cells.get(t.index),
+            Region::Grid => player.grid.get(t.index),
             Region::Result => preview,
             Region::Upgrade => player.upgrades.get(t.index),
             Region::Back => player.back.get(t.index),

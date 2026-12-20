@@ -89,13 +89,7 @@ fn drag_over_grid_splits_evenly_and_outside_click_drops() {
         goto(&mut ui, &d, &mut p, r);
     }
     release(&mut ui, &d, &mut p, Button::Left);
-    let Screen::Inventory(s) = &ui.screen else {
-        panic!()
-    };
-    assert_eq!(
-        [0, 1, 2].map(|i| s.grid.cells.get(i).unwrap().count),
-        [2, 2, 2]
-    );
+    assert_eq!([0, 1, 2].map(|i| p.grid.get(i).unwrap().count), [2, 2, 2]);
     assert_eq!(p.cursor.0, None);
     p.cursor.0 = Some(stack(&w, "sand", 3));
     ui.event(&UiEvent::Move { x: 2.0, y: 2.0 }, &d, &mut p, None);

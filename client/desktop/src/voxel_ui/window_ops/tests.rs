@@ -76,7 +76,7 @@ fn chest_slots_become_container_actions() {
 #[test]
 fn one_untranslatable_operation_makes_the_whole_batch_direct() {
     for bad in [
-        op(Region::Grid, KIND_CLICK, 0, 0, 0),
+        op(Region::Grid, KIND_SWAP, 0, 0, 0),
         op(Region::Upgrade, KIND_SWAP, 0, 0, 0),
         op(Region::Player, KIND_SWAP, 1, 0, 0),
         op(Region::Player, KIND_OTHER, 0, 0, 0),
@@ -186,4 +186,32 @@ fn palette_clicks_become_palette_actions() {
 #[test]
 fn an_empty_batch_translates_to_nothing() {
     assert_eq!(translate(&[], Window::Inventory), Some(Vec::new()));
+}
+
+#[test]
+fn grid_clicks_and_taking_the_result_become_actions() {
+    let click = translate(&[op(Region::Grid, KIND_CLICK, 4, 1, 0)], Window::Inventory).unwrap();
+    assert_eq!(
+        click,
+        [Action::Inv(InvOp {
+            kind: 4,
+            slot: 4,
+            slot2: 4,
+            button: 1
+        })]
+    );
+    let mut take = op(Region::Result, mw_ui::slot_ops::KIND_CRAFT, 0, 1, 0);
+    take.slot2 = 3;
+    assert_eq!(
+        translate(&[take], Window::Inventory).unwrap(),
+        [Action::Craft { dim: 3, mode: 1 }]
+    );
+}
+
+#[test]
+fn online_skips_the_crafting_grid_until_the_server_has_a_craft_command() {
+    let mut take = op(Region::Result, mw_ui::slot_ops::KIND_CRAFT, 0, 0, 0);
+    take.slot2 = 2;
+    let ops = [op(Region::Grid, KIND_CLICK, 0, 0, 0), take];
+    assert!(translate_each(&ops, Window::Inventory).is_empty());
 }

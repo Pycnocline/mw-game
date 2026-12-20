@@ -8,7 +8,7 @@ use crate::input::{Button, Key, UiEvent};
 use crate::slot_click::{click, finish_drag, held_count};
 pub use crate::slot_ops::SlotOp;
 use crate::slot_ops::{
-    record, record_n, record_other, KIND_CLICK, KIND_LOCK, KIND_QUICK, KIND_SORT, KIND_SWAP,
+    record, record_n, KIND_CLICK, KIND_CRAFT, KIND_LOCK, KIND_QUICK, KIND_SORT, KIND_SWAP,
     KIND_THROW,
 };
 
@@ -244,7 +244,7 @@ impl SlotPanel {
         }
         if t.region == Region::Result {
             ctx.take_result(reg, shift);
-            record_other(&mut self.ops, Region::Result);
+            record(&mut self.ops, t, KIND_CRAFT, 0, u8::from(shift));
         } else if shift && button == Button::Left {
             let count = held_count(ctx, t);
             ctx.quick_move(reg, t);

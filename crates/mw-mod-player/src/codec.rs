@@ -147,5 +147,9 @@ pub(crate) fn restore_state(reg: Arc<ItemRegistry>, bytes: &[u8]) -> Result<Play
     if !r.is_empty() {
         return Err("玩家存档存在多余字节".into());
     }
-    Ok(PlayersState { reg, entries })
+    Ok(PlayersState {
+        reg,
+        entries,
+        recipes: Default::default(),
+    })
 }

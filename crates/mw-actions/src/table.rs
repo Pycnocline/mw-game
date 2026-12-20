@@ -56,6 +56,13 @@ static PALETTE: OpSpec = OpSpec {
     // 创造物品栏取物凭空来去：生成与消耗。
     allowed: &[Reason::Spawn, Reason::Consume],
 };
+static CRAFT: OpSpec = OpSpec {
+    kind: OpKind::Craft,
+    check: &[PLAYER],
+    apply: &[PLAYER],
+    // 合成消耗原料、凭空产出成品。
+    allowed: &[Reason::Spawn, Reason::Consume],
+};
 static CONTAINER: OpSpec = OpSpec {
     kind: OpKind::Container,
     check: &[CONTAINERS, PLAYER],
@@ -81,5 +88,6 @@ pub fn spec(kind: OpKind) -> &'static OpSpec {
         OpKind::Container => &CONTAINER,
         OpKind::Throw => &THROW,
         OpKind::Palette => &PALETTE,
+        OpKind::Craft => &CRAFT,
     }
 }

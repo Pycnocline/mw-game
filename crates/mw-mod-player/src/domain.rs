@@ -42,7 +42,12 @@ impl Domain for PlayerDomain {
             });
         }
         let mut trial = core.clone();
-        let ledger = run_op(view.registry(), &mut trial, intent.player, &intent.op)?;
+        let ledger = run_op(
+            (view.registry(), view.recipes()),
+            &mut trial,
+            intent.player,
+            &intent.op,
+        )?;
         let pin = Pin {
             scope: scope(intent.player),
             rev,
@@ -63,7 +68,7 @@ impl Domain for PlayerDomain {
         let base = view.core(plan.player).ok_or(Reject::Missing)?;
         let before = stage.overlaid(reg, base, plan.player);
         let mut after = before.clone();
-        run_op(reg, &mut after, plan.player, &plan.op)?;
+        run_op((reg, view.recipes()), &mut after, plan.player, &plan.op)?;
         stage.record(reg, plan.player, &before, &after);
         Ok(())
     }

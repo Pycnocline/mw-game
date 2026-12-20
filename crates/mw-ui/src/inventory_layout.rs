@@ -55,7 +55,8 @@ pub(crate) fn layout(size: (f32, f32), dim: usize, capacity: usize, pack: usize)
         .into_iter()
         .enumerate()
     {
-        slots.push((r, target(Region::Grid, i)));
+        // 格号按玩家状态里行宽 3 的合成格排。
+        slots.push((r, target(Region::Grid, (i / dim) * 3 + i % dim)));
     }
     let bw = 2.0 * step - 6.0;
     let spread = Rect::new(x, craft_y, bw, 20.0);

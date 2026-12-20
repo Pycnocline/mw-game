@@ -9,6 +9,8 @@ pub const HOTBAR: usize = 9;
 pub const PLAYER_SLOTS: usize = 36;
 /// 合成格格数。固定 3×3，随身只用左上 2×2（行宽 3 的下标 0、1、3、4）。
 pub const GRID_SLOTS: usize = 9;
+/// 玩家状态里合成格的行宽。
+pub const GRID_ROW: usize = 3;
 
 /// 玩家随身的物品状态：背包、指针上的物品和当前手持格。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -48,6 +50,26 @@ impl PlayerInv {
             pack: Inventory::new(0),
             off: Inventory::new(1),
             grid: Inventory::new(GRID_SLOTS),
+        }
+    }
+
+    /// 合成格的 `dim`×`dim` 视图（2 或 3），从玩家状态里行宽 3 的格取。
+    pub fn grid_view(&self, dim: usize) -> crate::Grid {
+        let mut g = crate::Grid::new(dim, dim);
+        for y in 0..dim {
+            for x in 0..dim {
+                g.cells.set(y * dim + x, self.grid.get(y * GRID_ROW + x));
+            }
+        }
+        g
+    }
+
+    /// 把视图写回玩家状态里的合成格。
+    pub fn set_grid_view(&mut self, g: &crate::Grid) {
+        for y in 0..g.h {
+            for x in 0..g.w {
+                self.grid.set(y * GRID_ROW + x, g.cells.get(y * g.w + x));
+            }
         }
     }
 

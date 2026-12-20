@@ -2,9 +2,7 @@
 
 use mw_items::player::{HOTBAR, PLAYER_SLOTS};
 use mw_items::transfer::quick_move_within;
-use mw_items::{
-    Cursor, Grid, Inventory, ItemId, ItemRegistry, ItemStack, PlayerInv, RecipeRegistry,
-};
+use mw_items::{Cursor, Inventory, ItemId, ItemRegistry, ItemStack, PlayerInv, RecipeRegistry};
 
 use crate::action::UiAction;
 use crate::draw::Rect;
@@ -15,7 +13,6 @@ use crate::slots::{Containers, Region, SlotEvent, SlotPanel, Target};
 use crate::Data;
 
 pub struct InventoryScreen {
-    pub grid: Grid,
     pub panel: SlotPanel,
     /// 手柄/键盘当前聚焦的格子下标（对应 `panel.slots`）。
     pub focus: Option<usize>,
@@ -30,7 +27,8 @@ struct Ctx<'a> {
     reg: &'a ItemRegistry,
     spill: Vec<ItemStack>,
     player: &'a mut PlayerInv,
-    grid: &'a mut Grid,
+    /// 合成格边长，2 或 3。
+    dim: usize,
     recipes: &'a RecipeRegistry,
 }
 
@@ -38,7 +36,7 @@ impl Containers for Ctx<'_> {
     fn parts(&mut self, region: Region) -> Option<(&mut Inventory, &mut Cursor)> {
         match region {
             Region::Player => Some((&mut self.player.inv, &mut self.player.cursor)),
-            Region::Grid => Some((&mut self.grid.cells, &mut self.player.cursor)),
+            Region::Grid => Some((&mut self.player.grid, &mut self.player.cursor)),
             Region::Upgrade => Some((&mut self.player.upgrades, &mut self.player.cursor)),
             Region::Back => Some((&mut self.player.back, &mut self.player.cursor)),
             Region::Off => Some((&mut self.player.off, &mut self.player.cursor)),
@@ -91,9 +89,9 @@ impl Containers for Ctx<'_> {
                 }
             }
             Region::Grid => {
-                if let Some(s) = self.grid.cells.get(t.index) {
+                if let Some(s) = self.player.grid.get(t.index) {
                     let rest = self.player.inv.insert(reg, s);
-                    self.grid.cells.set(t.index, rest);
+                    self.player.grid.set(t.index, rest);
                 }
             }
             _ => {}
@@ -101,12 +99,13 @@ impl Containers for Ctx<'_> {
     }
 
     fn take_result(&mut self, reg: &ItemRegistry, all: bool) {
+        let mut grid = self.player.grid_view(self.dim);
         if all {
-            self.grid
-                .craft_all_into(reg, self.recipes, &mut self.player.inv);
+            grid.craft_all_into(reg, self.recipes, &mut self.player.inv);
+            self.player.set_grid_view(&grid);
             return;
         }
-        let Some(out) = self.grid.preview(self.recipes) else {
+        let Some(out) = grid.preview(self.recipes) else {
             return;
         };
         let cur = &mut self.player.cursor;
@@ -115,7 +114,9 @@ impl Containers for Ctx<'_> {
             Some(c) => c.item == out.item && c.count + out.count <= reg.max_stack(c.item),
         };
         if fits {
-            self.grid.craft_once(self.recipes);
+            grid.craft_once(self.recipes);
+            self.player.set_grid_view(&grid);
+            let cur = &mut self.player.cursor;
             cur.0 = Some(ItemStack::new(
                 out.item,
                 cur.0.map_or(0, |c| c.count) + out.count,
@@ -130,7 +131,6 @@ impl InventoryScreen {
         let dim = dim.clamp(2, 3);
         let l = layout(size, dim, PLAYER_SLOTS, 0);
         Self {
-            grid: Grid::new(dim, dim),
             panel: SlotPanel::new(l.slots),
             focus: None,
             rect: l.rect,
@@ -189,7 +189,7 @@ impl InventoryScreen {
         {
             let l = self.current_layout(data.items, player);
             if let Some(actions) =
-                grid_buttons::press(&l, self.panel.pointer, &mut self.grid, data.items, player)
+                grid_buttons::press(&l, self.panel.pointer, self.dim, data.items, player)
             {
                 return actions;
             }
@@ -198,11 +198,20 @@ impl InventoryScreen {
             reg: data.items,
             spill: Vec::new(),
             player,
-            grid: &mut self.grid,
+            dim: self.dim,
             recipes: data.recipes,
         };
         let mut actions = Vec::new();
-        for e in self.panel.event(ev, data.items, &mut ctx) {
+        let first = self.panel.ops.len();
+        let events = self.panel.event(ev, data.items, &mut ctx);
+        // 取成品的记录补上合成格边长，宿主据此翻成 `Craft`。
+        let dim = u16::try_from(self.dim).unwrap_or(2);
+        for op in self.panel.ops.iter_mut().skip(first) {
+            if op.kind == crate::slot_ops::KIND_CRAFT {
+                op.slot2 = dim;
+            }
+        }
+        for e in events {
             match e {
                 SlotEvent::Dropped(s) => actions.push(UiAction::Drop(s)),
                 SlotEvent::Sort
@@ -227,8 +236,8 @@ impl InventoryScreen {
     /// 关闭时把合成格和指针上的物品还给背包，放不下的丢出。
     pub fn close(&mut self, reg: &ItemRegistry, player: &mut PlayerInv) -> Vec<UiAction> {
         let mut left = Vec::new();
-        for i in 0..self.grid.cells.len() {
-            left.extend(self.grid.cells.take_from(i, u32::MAX));
+        for i in 0..player.grid.len() {
+            left.extend(player.grid.take_from(i, u32::MAX));
         }
         left.extend(player.cursor.0.take());
         left.into_iter()

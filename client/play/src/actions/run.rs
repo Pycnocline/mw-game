@@ -44,6 +44,7 @@ pub(crate) fn run_hook(p: &mut PlayState, f: &mut Frame<'_>, t: Interval) -> boo
         }
         return true;
     };
+    players.set_recipes(p.base.recipes.clone());
     let specs = p
         .actions
         .specs
