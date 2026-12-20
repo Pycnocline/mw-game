@@ -1,9 +1,9 @@
 //! 安排田地、杂交、再生和温室的下一次到期事件。
 use crate::{
     field::{Bed, CropView},
-    FARM_ID,
+    FarmSite, Pos, FARM_ID,
 };
-use mw_crops::{CropTable, GhEvent, GhStock, Greenhouse, PlotState, RegenSpot};
+use mw_crops::{CropTable, GhEvent, GhStock, Greenhouse, PlotState, RegenSpot, Soil};
 use mw_genome::{Capacity, Climate};
 use mw_runtime::{Context, System, Wake};
 use std::{collections::BTreeMap, sync::Arc};
@@ -19,10 +19,12 @@ pub struct Harvest {
 /// 种植状态、收获仓和野生点。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FarmSnapshot {
-    /// 露天农田。
-    pub plots: BTreeMap<u8, CropView>,
+    /// 露天农田，按位置排序。旧版槽号见 [`Pos::slot`]。
+    pub plots: BTreeMap<Pos, CropView>,
     /// 待杂交的双杆架与下次检查时刻。
-    pub sticks: BTreeMap<u8, u64>,
+    pub sticks: BTreeMap<Pos, u64>,
+    /// 已开垦但未种植的耕地及其土壤养分。
+    pub tilled: BTreeMap<Pos, u32>,
     /// 各槽的作物标识与下次成长时刻，缺料或气候阻塞时为 None。
     pub slots: BTreeMap<usize, (String, Option<u64>)>,
     /// 温室功率。
@@ -44,8 +46,10 @@ pub struct FarmSystem {
     pub(super) seed: u64,
     pub(super) now: u64,
     pub(super) crops: Arc<CropTable>,
-    pub(super) plots: BTreeMap<u8, Bed>,
-    pub(super) sticks: BTreeMap<u8, u64>,
+    pub(super) plots: BTreeMap<Pos, Bed>,
+    pub(super) sticks: BTreeMap<Pos, u64>,
+    pub(super) tilled: BTreeMap<Pos, Soil>,
+    pub(super) site: Option<Arc<dyn FarmSite>>,
     pub(super) climate: Climate,
     pub(super) watered: bool,
     pub(super) house: Greenhouse,
@@ -55,12 +59,31 @@ pub struct FarmSystem {
     pub(super) outputs: BTreeMap<String, u64>,
 }
 impl FarmSystem {
+    /// 接入宿主现场：此后各地块按位置取气候，并按灌溉与降雨的有效区间成长。
+    pub fn with_site(mut self, site: Arc<dyn FarmSite>) -> Self {
+        self.site = Some(site);
+        self
+    }
     fn next(&self) -> Wake {
         let plots = self.plots.values().filter_map(|p| match p.plot.state() {
             PlotState::Growing { due_ms, .. } => Some(due_ms),
             _ => None,
         });
+        let retries = self.site.iter().flat_map(|site| {
+            // 缺水或气候不符而停住的地块，在现场读数下一次变化时重新检查。
+            self.plots.iter().filter_map(move |(&pos, p)| {
+                let PlotState::Blocked(_) = p.plot.state() else {
+                    return None;
+                };
+                let until = site
+                    .irrigated(pos, self.now)
+                    .1
+                    .min(site.raining(self.now).1);
+                until.checked_add(1)
+            })
+        });
         plots
+            .chain(retries)
             .chain(self.sticks.values().copied())
             .chain(self.slots.values().filter_map(|v| v.1))
             .chain(self.spots.iter().map(|s| s.remaining_ms(0)))
@@ -102,6 +125,9 @@ impl System for FarmSystem {
     type Snapshot = FarmSnapshot;
     fn name(&self) -> &'static str {
         FARM_ID
+    }
+    fn version(&self) -> u32 {
+        2
     }
     fn first_wake(&self) -> Wake {
         Wake::Idle
@@ -152,6 +178,7 @@ impl System for FarmSystem {
                 })
                 .collect(),
             sticks: self.sticks.clone(),
+            tilled: self.tilled.iter().map(|(&p, s)| (p, s.nutrient)).collect(),
             slots: self
                 .slots
                 .iter()
@@ -167,9 +194,9 @@ impl System for FarmSystem {
         self.encode()
     }
     fn restore(&self, version: u32, bytes: &[u8]) -> Result<Self, String> {
-        if version != self.version() {
-            return Err("未知农田版本".into());
+        match version {
+            1 | 2 => self.decode(version, bytes),
+            _ => Err("未知农田版本".into()),
         }
-        self.decode(bytes)
     }
 }

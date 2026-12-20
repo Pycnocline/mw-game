@@ -1,6 +1,6 @@
 //! 手算露天阶段时间、温室产量与野生再生；同一杂交记录跨单机、并行、停用重载。
 use mw_crops::PlotState;
-use mw_mod_farm::{FarmModule, FarmSnapshot, FARM_ID};
+use mw_mod_farm::{FarmModule, FarmSnapshot, Pos, FARM_ID};
 use mw_runtime::{MemoryStore, ModuleSet, RawCmd, World, WorldConfig};
 fn world(threads: usize) -> World {
     ModuleSet::new()
@@ -42,7 +42,7 @@ fn timed_plots_and_house() {
     w.advance(218183).unwrap();
     assert!(!submit(&mut w, 5, "harvest 1"));
     w.advance(1).unwrap();
-    assert_eq!(view(&w).plots[&1].state, PlotState::Mature);
+    assert_eq!(view(&w).plots[&Pos::slot(1)].state, PlotState::Mature);
     assert_eq!(view(&w).outputs["base:produce_wheat"], 6);
     assert_eq!(view(&w).stock.water_micro, 0);
     assert!(submit(&mut w, 6, "harvest 1"));
@@ -94,7 +94,7 @@ fn cross_is_stable_and_persists() {
             b.advance(11_900_001).unwrap();
             w = b;
         }
-        assert!(view(&w).plots.contains_key(&1));
+        assert!(view(&w).plots.contains_key(&Pos::slot(1)));
         assert_eq!(*baseline.get_or_insert(w.digest()), w.digest());
     }
 }
@@ -151,15 +151,15 @@ fn harvest_a_cross_and_replenish_a_blocked_greenhouse() {
         assert!(submit(&mut w, op as u64 + 1, text));
     }
     w.advance(12_000_000).unwrap();
-    let child = view(&w).plots[&1].clone();
+    let child = view(&w).plots[&Pos::slot(1)].clone();
     assert_eq!(child.state, PlotState::Mature);
     assert_eq!(view(&w).slots[&3].1, None);
     assert_eq!(view(&w).outputs["base:produce_wheat"], 6);
     assert!(submit(&mut w, 6, "take base:produce_wheat 6"));
     assert!(submit(&mut w, 7, "harvest 1"));
-    assert_eq!(view(&w).plots[&1].traits, child.traits);
+    assert_eq!(view(&w).plots[&Pos::slot(1)].traits, child.traits);
     assert!(matches!(
-        view(&w).plots[&1].state,
+        view(&w).plots[&Pos::slot(1)].state,
         PlotState::Growing { .. }
     ));
     let product = child.id.replace("base:crop_", "base:produce_");

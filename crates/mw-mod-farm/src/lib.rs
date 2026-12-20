@@ -1,5 +1,7 @@
 //! 田地、相邻杂交、温室和野生植物。露天格子按 16 列行优先排列，编号从 0 开始。
 //!
+//! “格”是旧版槽号或 `x,y,z` 坐标；接入 [`FarmSite`] 后按位置取气候、灌溉与降雨。
+//! `till 格`、`untill 格`、`clear 格` 开垦、撤销耕地与清除作物（保留土壤）。
 //! `plant 格 作物名 [基质]`、`harvest 格`、`cross 格`、`feed 格`、`weather 温 湿 浇水开关`。
 //! `greenhouse 槽 作物名 株数 [基质]`、`supply 肥料 微桶水`、`shift 温差 湿差`。
 //! `wild berry|fiber` 采集对应再生点，`take 物品名 数量` 从收获仓取走物品。
@@ -9,12 +11,14 @@
 mod command;
 mod field;
 mod persist;
+mod site;
 mod system;
 
 pub use field::CropView;
 use mw_crops::{CropTable, GhStock, Greenhouse, RegenSpot};
 use mw_genome::Climate;
 use mw_runtime::{BuildError, Builder, Module};
+pub use site::{FarmSite, Pos};
 use std::{collections::BTreeMap, sync::Arc};
 pub use system::{FarmSnapshot, FarmSystem, Harvest};
 
@@ -32,6 +36,8 @@ impl FarmModule {
             crops: Arc::new(crops),
             plots: BTreeMap::new(),
             sticks: BTreeMap::new(),
+            tilled: BTreeMap::new(),
+            site: None,
             climate: Climate { temp: 2, humid: 1 },
             watered: true,
             house: Greenhouse::new(3),
@@ -49,47 +55,61 @@ impl Module for FarmModule {
     }
     fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
         let system = Self::system(b.seed())?;
-        let reg = b.registry();
-        reg.kind("block");
-        reg.kind("item");
-        reg.ids("item", ["base:fiber".into()])?;
-        reg.ids(
-            "block",
-            system
-                .crops
-                .defs
-                .iter()
-                .map(|c| format!("base:crop_{}", c.id)),
-        )?;
-        reg.ids(
-            "item",
-            system
-                .crops
-                .defs
-                .iter()
-                .map(|c| format!("base:seed_{}", c.id)),
-        )?;
-        reg.ids(
-            "item",
-            system
-                .crops
-                .defs
-                .iter()
-                .filter(|c| c.substrate.is_none())
-                .map(|c| c.produce.clone()),
-        )?;
-        reg.ids(
-            "block",
-            [
-                "base:greenhouse_t3",
-                "base:wild_berry_bush",
-                "base:wild_fiber_grass",
-                "base:crop_stick_double",
-            ]
-            .map(String::from),
-        )?;
-        b.system(system)
+        register(b, system)
     }
+}
+/// 接入宿主现场的农田模块：按位置取气候，灌溉与降雨经 [`FarmSite`] 输入。
+pub struct FarmHosted(pub Arc<dyn FarmSite>);
+impl Module for FarmHosted {
+    fn id(&self) -> &'static str {
+        FARM_ID
+    }
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        let system = FarmModule::system(b.seed())?.with_site(self.0.clone());
+        register(b, system)
+    }
+}
+fn register(b: &mut Builder, system: FarmSystem) -> Result<(), BuildError> {
+    let reg = b.registry();
+    reg.kind("block");
+    reg.kind("item");
+    reg.ids("item", ["base:fiber".into()])?;
+    reg.ids(
+        "block",
+        system
+            .crops
+            .defs
+            .iter()
+            .map(|c| format!("base:crop_{}", c.id)),
+    )?;
+    reg.ids(
+        "item",
+        system
+            .crops
+            .defs
+            .iter()
+            .map(|c| format!("base:seed_{}", c.id)),
+    )?;
+    reg.ids(
+        "item",
+        system
+            .crops
+            .defs
+            .iter()
+            .filter(|c| c.substrate.is_none())
+            .map(|c| c.produce.clone()),
+    )?;
+    reg.ids(
+        "block",
+        [
+            "base:greenhouse_t3",
+            "base:wild_berry_bush",
+            "base:wild_fiber_grass",
+            "base:crop_stick_double",
+        ]
+        .map(String::from),
+    )?;
+    b.system(system)
 }
 
 /// 玩法包静态清单，供依赖解析与离线冲突检查使用。

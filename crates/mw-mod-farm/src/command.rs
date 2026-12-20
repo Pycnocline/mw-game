@@ -1,9 +1,17 @@
 //! 同一时刻先完成到期收成，再变更地块、天气与仓库。
-use crate::{field::wild, FarmSystem};
-use mw_crops::{PlotEnv, PlotEvent, WILD_TRAITS};
+//! 地块以“格”指定：旧版槽号（如 `3`）或坐标（如 `4,64,-2`）。
+use crate::{field::wild, FarmSystem, Pos};
+use mw_crops::{PlotEnv, PlotEvent, Soil, WILD_TRAITS};
 use mw_genome::Climate;
 fn number<T: std::str::FromStr>(s: &str) -> Result<T, String> {
     s.parse().map_err(|_| "数值参数错误".into())
+}
+fn cell(s: &str) -> Result<Pos, String> {
+    if let Some((x, rest)) = s.split_once(',') {
+        let (y, z) = rest.split_once(',').ok_or("坐标格式错误")?;
+        return Ok(Pos::new(number(x)?, number(y)?, number(z)?));
+    }
+    Ok(Pos::slot(number(s)?))
 }
 impl FarmSystem {
     fn crop(&self, id: &str) -> Result<u16, String> {
@@ -14,19 +22,17 @@ impl FarmSystem {
     pub(super) fn apply(&mut self, args: &[&str]) -> Result<(), String> {
         match args {
             ["plant", i, id, rest @ ..] if rest.len() <= 1 => {
-                self.plant(
-                    number(i)?,
-                    self.crop(id)?,
-                    rest.first().map(|v| (*v).into()),
-                )?;
+                self.plant(cell(i)?, self.crop(id)?, rest.first().map(|v| (*v).into()))?;
             }
             ["harvest", i] => {
-                let pos: u8 = number(i)?;
+                let pos = cell(i)?;
+                let watered = self.wet_now(pos);
+                let climate = self.climate_at(pos);
                 let p = self.plots.get_mut(&pos).ok_or("未种植")?;
                 let crop = p.crop;
                 let env = PlotEnv {
-                    climate: self.climate,
-                    watered: self.watered,
+                    climate,
+                    watered,
                     below2: p.below.as_deref(),
                 };
                 let Some(PlotEvent::Harvest { items, .. }) =
@@ -39,15 +45,34 @@ impl FarmSystem {
             }
             ["feed", i] => self
                 .plots
-                .get_mut(&number(i)?)
+                .get_mut(&cell(i)?)
                 .ok_or("未种植")?
                 .soil
                 .feed_quarter(),
             ["cross", i] => {
-                let index = number(i)?;
-                self.empty(index)?;
+                let pos = cell(i)?;
+                self.empty(pos)?;
                 self.sticks
-                    .insert(index, self.now.checked_add(30_000).ok_or("超出时间上限")?);
+                    .insert(pos, self.now.checked_add(30_000).ok_or("超出时间上限")?);
+            }
+            ["till", i] => {
+                let pos = cell(i)?;
+                if self.plots.contains_key(&pos) || self.tilled.contains_key(&pos) {
+                    return Err("农田已占用".into());
+                }
+                self.tilled.insert(pos, Soil { nutrient: 100 });
+            }
+            ["untill", i] => {
+                let pos = cell(i)?;
+                let had = self.tilled.remove(&pos).is_some() | self.plots.remove(&pos).is_some();
+                if !had {
+                    return Err("无此耕地".into());
+                }
+            }
+            ["clear", i] => {
+                let pos = cell(i)?;
+                let bed = self.plots.remove(&pos).ok_or("未种植")?;
+                self.tilled.insert(pos, bed.soil);
             }
             ["weather", t, h, w] => {
                 let c = Climate {

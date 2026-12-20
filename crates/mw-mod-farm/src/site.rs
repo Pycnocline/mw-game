@@ -1,0 +1,54 @@
+//! 地块位置与宿主提供的现场读数。模块不碰世界，灌溉、降雨和气候都经 [`FarmSite`] 输入。
+use mw_genome::Climate;
+
+/// 一块地的世界坐标。旧版槽号 `i`（每行 16 格）对应 [`Pos::slot`] 的固定平面。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Pos {
+    /// 东西向。
+    pub x: i32,
+    /// 高度。
+    pub y: i32,
+    /// 南北向。
+    pub z: i32,
+}
+impl Pos {
+    /// 按坐标构造。
+    pub const fn new(x: i32, y: i32, z: i32) -> Self {
+        Self { x, y, z }
+    }
+    /// 旧版槽号所在位置：`y = 0` 平面，列为 `i % 16`，行为 `i / 16`。
+    pub const fn slot(i: u8) -> Self {
+        Self::new((i % 16) as i32, 0, (i / 16) as i32)
+    }
+    /// 旧版槽号平面内的槽号，不在平面内返回 `None`。
+    pub fn as_slot(self) -> Option<u8> {
+        let ok = self.y == 0 && (0..16).contains(&self.x) && (0..16).contains(&self.z);
+        ok.then(|| (self.z * 16 + self.x) as u8)
+    }
+    /// 杂交取样用的稳定编号。槽号平面沿用槽号，其余位置取坐标的固定混合值。
+    pub(crate) fn subject(self) -> u32 {
+        self.as_slot().map_or_else(
+            || {
+                let mix = |h: u32, v: i32| (h ^ v as u32).wrapping_mul(0x0100_0193);
+                let h = mix(mix(mix(0x811c_9dc5, self.x), self.y), self.z);
+                h.max(256)
+            },
+            u32::from,
+        )
+    }
+    /// 水平四邻，高度相同。
+    pub(crate) fn adjacent(self, other: Pos) -> bool {
+        self.y == other.y && self.x.abs_diff(other.x) + self.z.abs_diff(other.z) == 1
+    }
+}
+
+/// 宿主对田地现场的只读回答。所有答案只取决于游戏时间与世界状态，
+/// 必须在不同更新频率和线程数下一致。
+pub trait FarmSite: Send + Sync + 'static {
+    /// 该位置的基础气候。
+    fn climate(&self, pos: Pos) -> Climate;
+    /// 从 `at` 毫秒起该位置是否被灌溉，以及该答案持续到的最后一毫秒（含）。
+    fn irrigated(&self, pos: Pos, at: u64) -> (bool, u64);
+    /// 从 `at` 毫秒起是否有足量降雨，以及该答案持续到的最后一毫秒（含）。
+    fn raining(&self, at: u64) -> (bool, u64);
+}

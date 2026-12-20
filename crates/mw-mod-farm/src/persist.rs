@@ -1,6 +1,6 @@
 //! 作物表按存档顺序核对。规则库的 v1 生长记录未暴露温室截止时间，
 //! 在版本检查后读取相应字段，避免按外层步长轮询成熟状态。
-use crate::{field::Bed, FarmSystem};
+use crate::{field::Bed, FarmSystem, Pos};
 use mw_crops::{GhStock, Greenhouse, Plot, RegenSpot, Soil, Traits};
 use mw_genome::{Climate, Dec, Enc};
 use std::collections::BTreeMap;
@@ -21,6 +21,17 @@ fn growth(d: &mut Dec<'_>, farm: &FarmSystem) -> Result<(u16, Traits, Option<u64
     let phase = d.u8()?;
     d.u32()?;
     Ok((c, t, (phase == 1).then_some(at)))
+}
+
+fn put(e: &mut Enc, pos: Pos) {
+    e.u32(pos.x as u32).u32(pos.y as u32).u32(pos.z as u32);
+}
+/// v1 的格是槽号，v2 的格是三个有符号坐标。
+fn take(d: &mut Dec<'_>, version: u32) -> Result<Pos, String> {
+    if version == 1 {
+        return Ok(Pos::slot(d.u8()?));
+    }
+    Ok(Pos::new(d.u32()? as i32, d.u32()? as i32, d.u32()? as i32))
 }
 
 type Slots = BTreeMap<usize, (u16, Option<u64>)>;
@@ -85,18 +96,24 @@ impl FarmSystem {
         e.u8(self.climate.temp)
             .u8(self.climate.humid)
             .u8(self.watered.into());
-        e.u16(self.plots.len() as u16);
-        for (&i, p) in &self.plots {
+        e.u32(self.plots.len() as u32);
+        for (&pos, p) in &self.plots {
             let mut inner = Enc::new();
             p.plot.encode(&mut inner);
-            e.u8(i)
-                .str(p.below.as_deref().unwrap_or(""))
+            put(&mut e, pos);
+            e.str(p.below.as_deref().unwrap_or(""))
                 .bytes(&inner.finish());
             p.soil.encode(&mut e);
         }
-        e.u16(self.sticks.len() as u16);
-        for (&i, &t) in &self.sticks {
-            e.u8(i).u64(t);
+        e.u32(self.sticks.len() as u32);
+        for (&pos, &t) in &self.sticks {
+            put(&mut e, pos);
+            e.u64(t);
+        }
+        e.u32(self.tilled.len() as u32);
+        for (&pos, soil) in &self.tilled {
+            put(&mut e, pos);
+            soil.encode(&mut e);
         }
         self.house.encode(&mut e);
         self.stock.encode(&mut e);
@@ -109,7 +126,7 @@ impl FarmSystem {
         }
         e.finish()
     }
-    pub(super) fn decode(&self, bytes: &[u8]) -> Result<Self, String> {
+    pub(super) fn decode(&self, version: u32, bytes: &[u8]) -> Result<Self, String> {
         let mut d = Dec::new(bytes);
         let mut s = self.clone();
         s.now = d.u64()?;
@@ -134,8 +151,14 @@ impl FarmSystem {
             _ => return Err("供水状态错误".into()),
         };
         s.plots.clear();
-        for _ in 0..d.u16()? {
-            let i = d.u8()?;
+        s.tilled.clear();
+        let count = if version == 1 {
+            d.u16()?.into()
+        } else {
+            d.u32()?
+        };
+        for _ in 0..count {
+            let i = take(&mut d, version)?;
             let block = d.str()?;
             let below = (!block.is_empty()).then(|| block.to_owned());
             let payload = d.bytes()?;
@@ -165,14 +188,28 @@ impl FarmSystem {
             }
         }
         s.sticks.clear();
-        for _ in 0..d.u16()? {
-            let i = d.u8()?;
+        let count = if version == 1 {
+            d.u16()?.into()
+        } else {
+            d.u32()?
+        };
+        for _ in 0..count {
+            let i = take(&mut d, version)?;
             s.empty(i)?;
             let t = d.u64()?;
             if t <= s.now {
                 return Err("杂交时刻已过".into());
             }
             s.sticks.insert(i, t);
+        }
+        if version >= 2 {
+            for _ in 0..d.u32()? {
+                let pos = take(&mut d, version)?;
+                let soil = Soil::decode(&mut d)?;
+                if s.empty(pos).is_err() || s.tilled.insert(pos, soil).is_some() {
+                    return Err("重复耕地".into());
+                }
+            }
         }
         s.house = Greenhouse::decode(&mut d)?;
         s.slots = s.inspect()?;

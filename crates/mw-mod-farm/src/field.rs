@@ -1,5 +1,5 @@
-//! 按格号排序的露天田地。成熟亲本只参与相邻双杆架的杂交。
-use crate::FarmSystem;
+//! 按位置排序的露天田地。成熟亲本只参与水平相邻双杆架的杂交。
+use crate::{FarmSystem, Pos};
 use mw_crops::{try_cross, Mature, Plot, PlotEnv, PlotState, Soil, Traits, WildDef, WILD_TRAITS};
 use mw_genome::{Climate, KeyedRoller, SiteView, Window};
 
@@ -24,10 +24,10 @@ pub(super) struct Bed {
     pub below: Option<String>,
 }
 impl Bed {
-    pub fn new(now: u64, crop: u16, traits: Traits, below: Option<String>) -> Self {
+    pub fn new(now: u64, crop: u16, traits: Traits, below: Option<String>, soil: Soil) -> Self {
         Self {
             plot: Plot::plant(crop, traits, now),
-            soil: Soil { nutrient: 100 },
+            soil,
             crop,
             traits,
             below,
@@ -52,9 +52,11 @@ pub(super) fn wild(i: usize) -> WildDef {
     }
 }
 
-impl SiteView for FarmSystem {
+/// 某块地的杂交取样视图：气候取自该位置。
+struct Here(Climate);
+impl SiteView for Here {
     fn climate(&self) -> Climate {
-        self.climate
+        self.0
     }
     fn block_within(&self, _: &str, _: u8) -> bool {
         false
@@ -67,15 +69,41 @@ impl SiteView for FarmSystem {
     }
 }
 impl FarmSystem {
+    /// 该位置的基础气候：有宿主现场时按位置取，否则用全局气候。
+    pub(super) fn climate_at(&self, pos: Pos) -> Climate {
+        self.site.as_ref().map_or(self.climate, |s| s.climate(pos))
+    }
+    /// 手动收获时该位置此刻是否有水：灌溉或降雨任一即可。
+    pub(super) fn wet_now(&self, pos: Pos) -> bool {
+        match &self.site {
+            Some(s) => s.irrigated(pos, self.now).0 || s.raining(self.now).0,
+            None => self.watered,
+        }
+    }
     pub(super) fn grow(&mut self, now: u64) {
-        for bed in self.plots.values_mut() {
-            let env = PlotEnv {
-                climate: self.climate,
+        let site = self.site.clone();
+        for (&pos, bed) in &mut self.plots {
+            let mut env = PlotEnv {
+                climate: site.as_ref().map_or(self.climate, |s| s.climate(pos)),
                 watered: self.watered,
                 below2: bed.below.as_deref(),
             };
+            let Some(site) = &site else {
+                bed.plot
+                    .advance_to(now, &self.crops, &mut bed.soil, &env, 100, false);
+                continue;
+            };
+            // 灌溉与降雨按各自的有效区间合并成一串半开窗口，窗口内状态恒定。
+            env.watered = false;
             bed.plot
-                .advance_to(now, &self.crops, &mut bed.soil, &env, 100, false);
+                .advance_with_rain(now, &self.crops, &mut bed.soil, &env, 100, |at| {
+                    let (irrigated, until) = site.irrigated(pos, at);
+                    if irrigated {
+                        return (true, until);
+                    }
+                    let (rain, end) = site.raining(at);
+                    (rain, end.min(until))
+                });
         }
     }
     pub(super) fn cross(&mut self, now: u64) {
@@ -85,46 +113,46 @@ impl FarmSystem {
             .filter(|(_, t)| **t <= now)
             .map(|(&k, _)| k)
             .collect();
-        for i in due {
+        for pos in due {
             let nb = self
                 .plots
                 .iter()
-                .filter(|(&pos, p)| {
-                    (pos / 16).abs_diff(i / 16) + (pos % 16).abs_diff(i % 16) == 1
-                        && p.plot.state() == PlotState::Mature
-                })
-                .map(|(&pos, p)| Mature {
-                    pos_id: pos.into(),
+                .filter(|(&at, p)| at.adjacent(pos) && p.plot.state() == PlotState::Mature)
+                .map(|(&at, p)| Mature {
+                    pos_id: at.subject(),
                     crop: p.crop,
                     traits: p.traits,
                 })
                 .collect::<Vec<_>>();
             let mut rng = KeyedRoller {
                 seed: self.seed,
-                subject: u64::from(i),
+                subject: u64::from(pos.subject()),
                 event: now,
             };
-            if let Some(child) = try_cross(&self.crops, &nb, self, &mut rng) {
+            let here = Here(self.climate_at(pos));
+            if let Some(child) = try_cross(&self.crops, &nb, &here, &mut rng) {
+                let soil = self.tilled.remove(&pos).unwrap_or(Soil { nutrient: 100 });
                 self.plots
-                    .insert(i, Bed::new(now, child.crop, child.traits, None));
-                self.sticks.remove(&i);
+                    .insert(pos, Bed::new(now, child.crop, child.traits, None, soil));
+                self.sticks.remove(&pos);
             } else {
-                self.sticks.insert(i, now.saturating_add(30_000));
+                self.sticks.insert(pos, now.saturating_add(30_000));
             }
         }
     }
     pub(super) fn plant(
         &mut self,
-        pos: u8,
+        pos: Pos,
         crop: u16,
         below: Option<String>,
     ) -> Result<(), String> {
         self.empty(pos)?;
+        let soil = self.tilled.remove(&pos).unwrap_or(Soil { nutrient: 100 });
         self.plots
-            .insert(pos, Bed::new(self.now, crop, WILD_TRAITS, below));
+            .insert(pos, Bed::new(self.now, crop, WILD_TRAITS, below, soil));
         Ok(())
     }
-    pub(super) fn empty(&self, pos: u8) -> Result<(), String> {
+    pub(super) fn empty(&self, pos: Pos) -> Result<(), String> {
         if self.plots.contains_key(&pos) || self.sticks.contains_key(&pos) {
             Err("农田已占用".into())
         } else {
