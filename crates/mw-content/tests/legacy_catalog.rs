@@ -34,7 +34,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         RecipeRegistry::from_json(&original, include_str!("fixtures/legacy-recipes.json")).unwrap();
     let (items, recipes) = default_items().unwrap();
     assert_eq!((original.len(), old_recipes.all().len()), (354, 261));
-    assert_eq!(items.len(), original.len() + 2 + 507 + 225);
+    assert_eq!(items.len(), original.len() + 2 + 507 + 225 + 29);
+    // 29 为物流分片放置物品：三档箱、两档罐、封闭/宽口/宽封闭管各 8 档。
     let door_id = items.id("wooden_door").unwrap();
     assert_eq!(items.get(door_id).name, "木门");
     assert_eq!(items.get(door_id).max_stack, 16);

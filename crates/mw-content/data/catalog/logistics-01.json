@@ -38,7 +38,12 @@
       "tier": "t1 至 t3 二至四级",
       "role": "36、54、72 格；钢柜允许用搬运钩整箱封存",
       "origin": "tiered-chests",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:chest_t1",
+        "base:chest_t2",
+        "base:chest_t3"
+      ]
     },
     {
       "file": "content",
@@ -284,7 +289,11 @@
       "tier": "t1 至 t2 二至三级",
       "role": "36,000、96,000 毫升；耐温中温、高温",
       "origin": "tiered-tanks",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:tank_t1",
+        "base:tank_t2"
+      ]
     },
     {
       "file": "content",
@@ -455,7 +464,17 @@
       "tier": "t0 至 t7",
       "role": "同上吞吐，拆下时货随件封存并保存进度",
       "origin": "early-pipes、routed-pipes",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:pipe_sealed_t0",
+        "base:pipe_sealed_t1",
+        "base:pipe_sealed_t2",
+        "base:pipe_sealed_t3",
+        "base:pipe_sealed_t4",
+        "base:pipe_sealed_t5",
+        "base:pipe_sealed_t6",
+        "base:pipe_sealed_t7"
+      ]
     },
     {
       "file": "content",
@@ -477,7 +496,17 @@
       "tier": "t0 至 t7",
       "role": "用料 3 倍，每段一包最多 8 件；拆下时散落",
       "origin": "pipes-by-material",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:pipe_wide_t0",
+        "base:pipe_wide_t1",
+        "base:pipe_wide_t2",
+        "base:pipe_wide_t3",
+        "base:pipe_wide_t4",
+        "base:pipe_wide_t5",
+        "base:pipe_wide_t6",
+        "base:pipe_wide_t7"
+      ]
     },
     {
       "file": "content",
@@ -499,7 +528,17 @@
       "tier": "t0 至 t7",
       "role": "粗管的封存版",
       "origin": "pipes-by-material",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:pipe_wide_sealed_t0",
+        "base:pipe_wide_sealed_t1",
+        "base:pipe_wide_sealed_t2",
+        "base:pipe_wide_sealed_t3",
+        "base:pipe_wide_sealed_t4",
+        "base:pipe_wide_sealed_t5",
+        "base:pipe_wide_sealed_t6",
+        "base:pipe_wide_sealed_t7"
+      ]
     },
     {
       "file": "content",

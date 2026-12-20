@@ -41,8 +41,13 @@ impl Module for LogisticsModule {
             .iter()
             .map(|s| s.0.to_owned())
             .chain(site::tanks::TANK_KINDS.iter().map(|s| s.0.to_owned()));
-        let lines = (0..=mw_logistics::conduit::MAX_TIER)
-            .flat_map(|t| [format!("base:pipe_t{t}"), format!("base:fluid_pipe_t{t}")]);
+        let lines = (0..=mw_logistics::conduit::MAX_TIER).flat_map(|t| {
+            let variants = mw_logistics::conduit::Variant::EXTRA
+                .map(|v| mw_logistics::conduit::variant_name(v, t));
+            [format!("base:pipe_t{t}"), format!("base:fluid_pipe_t{t}")]
+                .into_iter()
+                .chain(variants)
+        });
         registry.ids(
             "block",
             containers

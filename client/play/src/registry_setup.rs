@@ -121,6 +121,7 @@ pub(crate) fn build_with(
     #[cfg(feature = "factory")]
     if enable_factory {
         mw_content::shard_blocks::register_shell_blocks(&mut registry)?;
+        mw_content::logistics_blocks::register_logistics_blocks(&mut registry)?;
     }
     for name in crate::models::apply(&mut registry, models, registered_factory, registered_vault)? {
         eprintln!("资源包有模型但方块表没有：{name}");

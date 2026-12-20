@@ -9,6 +9,7 @@ use mw_items::{Catalog, DataError, ItemRegistry, RecipeRegistry};
 pub mod catalog;
 mod content;
 mod data;
+pub mod logistics_blocks;
 pub mod shard;
 pub mod shard_blocks;
 pub mod shard_items;

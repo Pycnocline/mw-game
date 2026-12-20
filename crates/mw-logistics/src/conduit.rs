@@ -43,10 +43,54 @@ pub fn parse(name: &str) -> Option<(Family, u8)> {
     })
 }
 
+/// Build variant of an item pipe block. All variants link and route like the
+/// open pipe of the same tier; they differ in packet size and break behaviour.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Variant {
+    /// `base:pipe_tN`: standard width, cargo scatters when broken.
+    Open,
+    /// `base:pipe_sealed_tN`: standard width, cargo stays in the piece.
+    Sealed,
+    /// `base:pipe_wide_tN`: wide packet, cargo scatters when broken.
+    Wide,
+    /// `base:pipe_wide_sealed_tN`: wide packet, cargo stays in the piece.
+    WideSealed,
+}
+
+impl Variant {
+    /// The item pipe variants that have their own block names.
+    pub const EXTRA: [Variant; 3] = [Variant::Sealed, Variant::Wide, Variant::WideSealed];
+
+    /// Wide pipes carry the wide packet.
+    pub fn is_wide(self) -> bool {
+        matches!(self, Variant::Wide | Variant::WideSealed)
+    }
+
+    /// Sealed pipes keep their cargo when taken down.
+    pub fn is_sealed(self) -> bool {
+        matches!(self, Variant::Sealed | Variant::WideSealed)
+    }
+
+    fn stem(self) -> &'static str {
+        match self {
+            Variant::Open => "base:pipe",
+            Variant::Sealed => "base:pipe_sealed",
+            Variant::Wide => "base:pipe_wide",
+            Variant::WideSealed => "base:pipe_wide_sealed",
+        }
+    }
+}
+
+/// `base:pipe_wide_sealed_t3` for `(WideSealed, 3)`.
+pub fn variant_name(variant: Variant, tier: u8) -> String {
+    format!("{}_t{}", variant.stem(), tier)
+}
+
 /// Which registered blocks are conduits, and what each one is.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ConduitBlocks {
     by_id: BTreeMap<BlockId, (Family, u8)>,
+    variants: BTreeMap<BlockId, Variant>,
 }
 
 impl ConduitBlocks {
@@ -63,7 +107,21 @@ impl ConduitBlocks {
                 by_id.entry(id).or_insert((f, 0));
             }
         }
-        Self { by_id }
+        let mut variants = BTreeMap::new();
+        for v in Variant::EXTRA {
+            for tier in 0..=MAX_TIER {
+                if let Some(id) = reg.lookup(&variant_name(v, tier)) {
+                    by_id.insert(id, (Family::ItemPipe, tier));
+                    variants.insert(id, v);
+                }
+            }
+        }
+        Self { by_id, variants }
+    }
+
+    /// Build variant of an item pipe block; plain pipes are [`Variant::Open`].
+    pub fn variant(&self, id: BlockId) -> Variant {
+        self.variants.get(&id).copied().unwrap_or(Variant::Open)
     }
 
     pub fn get(&self, id: BlockId) -> Option<(Family, u8)> {

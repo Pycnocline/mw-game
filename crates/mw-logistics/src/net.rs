@@ -21,6 +21,8 @@ pub struct Chain {
     pub cells: Vec<BlockPos>,
     /// Tier of each cell, same order as `cells`.
     pub tiers: Vec<u8>,
+    /// Whether each cell is a wide pipe, same order as `cells`.
+    pub wide: Vec<bool>,
     /// Endpoint block the run draws from.
     pub source: BlockPos,
     /// Endpoint block the run delivers to.
@@ -234,11 +236,16 @@ pub fn scan<W: BlockAccess>(
         .iter()
         .map(|&c| kind(c).map_or(0, |(_, t)| t))
         .collect();
+    let wide = cells
+        .iter()
+        .map(|&c| world.block(c).is_some_and(|b| blocks.variant(b).is_wide()))
+        .collect();
     Ok(Chain {
         family,
         tag,
         cells,
         tiers,
+        wide,
         source,
         target,
     })

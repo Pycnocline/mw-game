@@ -139,6 +139,12 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
                 .into_iter()
                 .map(|s| s.id),
         )
+        // 物流方块同样登记为方块与放置物品。
+        .chain(
+            mw_content::logistics_blocks::logistics_blocks()
+                .into_iter()
+                .map(|b| b.id),
+        )
         .collect();
     assert!(wired.is_subset(&plan_ids));
     catalog_ids.extend(wired);

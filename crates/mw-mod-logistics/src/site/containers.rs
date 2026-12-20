@@ -51,10 +51,14 @@ impl ChestAccess for Containers {
 /// 普通箱子的格数。
 pub const CHEST_SLOTS: usize = 27;
 /// 箱子方块的名字和格数，由小到大。更大的型号用更好的材料做，格数止于设计里的上限。
-pub(crate) const CHEST_KINDS: [(&str, usize); 4] = [
+pub(crate) const CHEST_KINDS: [(&str, usize); 7] = [
     ("base:chest", CHEST_SLOTS),
     ("base:chest_copper", 36),
     ("base:chest_iron", 54),
+    // 物流分片的三档箱：36、54、72 格（分片 logistics-misc-2）。
+    ("base:chest_t1", 36),
+    ("base:chest_t2", 54),
+    ("base:chest_t3", 72),
     // 订单入库口：单档 72 格，存取和箱子一样（设计：logistics/content.md 第 12 节）。
     ("base:warehouse", 72),
 ];

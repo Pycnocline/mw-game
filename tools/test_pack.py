@@ -239,7 +239,7 @@ class PackTests(unittest.TestCase):
         blocks = json.loads((COMMITTED / "blocks.json").read_text(encoding="utf-8"))["blocks"]
         tpls = json.loads((COMMITTED / "models" / "templates.json").read_text(encoding="utf-8"))["templates"]
         for k, spec in blocks.items():
-            self.assertEqual("tag_overlay" in spec, k.split(":")[1].split("_t")[0] in ("cable", "pipe", "fluid_pipe", "wire"), k)
+            self.assertEqual("tag_overlay" in spec, k.split(":")[1].split("_t")[0] in ("cable", "pipe", "pipe_sealed", "pipe_wide", "pipe_wide_sealed", "fluid_pipe", "wire"), k)
         errors = []
         check_pack.check_parts(COMMITTED, "base:x", blocks["base:cable_t0"]["tag_overlay"], 16, errors, tpls)
         self.assertTrue(any("reserved" in e for e in errors))  # not valid as plain parts

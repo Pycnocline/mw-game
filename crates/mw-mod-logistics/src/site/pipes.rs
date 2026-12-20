@@ -278,12 +278,13 @@ impl Pipes {
             .chain
             .tiers
             .iter()
-            .map(|&t| {
+            .zip(&run.chain.wide)
+            .map(|(&t, &wide)| {
                 let m = Material {
                     class: Class::Metal,
                     tier: u32::from(t),
                 };
-                TierRules.item_segment(m, Size::Standard)
+                TierRules.item_segment(m, if wide { Size::Wide } else { Size::Standard })
             })
             .collect();
         Some(ItemLink {

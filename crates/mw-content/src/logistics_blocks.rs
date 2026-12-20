@@ -1,0 +1,78 @@
+//! 物流分片里已接线的方块：高档箱、高档储罐，以及封闭、宽口和宽封闭物品管。
+//!
+//! 只登记游戏里真的会运转的方块，名单与 `docs/design/logistics` 的分片条目一一对应，
+//! 由 `tests/logistics_blocks.rs` 对照分片目录核对。登记顺序固定，调用方应把它放在
+//! 现有全部方块之后，旧编号不变。方块与放置物品同名（去掉 `base:`）。
+
+use mw_world::{BlockDef, BlockId, BlockRegistry, Registry, TextureLayout};
+
+/// 物流方块的外观与交互类别。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LogisticsLook {
+    /// 箱子：四面贴图，右键开窗。
+    Chest,
+    /// 储罐：上下盖，右键开窗。
+    Tank,
+    /// 物品管：细连接件，不挡视线。
+    Pipe,
+}
+
+/// 一个待登记的物流方块。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LogisticsBlock {
+    /// 分片标识，如 `base:chest_t2`。
+    pub id: String,
+    /// 去掉前缀的键，同时是放置物品键。
+    pub key: String,
+    /// 外观类别。
+    pub look: LogisticsLook,
+}
+
+fn block(key: String, look: LogisticsLook) -> LogisticsBlock {
+    LogisticsBlock {
+        id: format!("base:{key}"),
+        key,
+        look,
+    }
+}
+
+/// 全部已接线的物流方块，按登记顺序排列。
+pub fn logistics_blocks() -> Vec<LogisticsBlock> {
+    let mut out = Vec::new();
+    for t in 1..=3 {
+        out.push(block(format!("chest_t{t}"), LogisticsLook::Chest));
+    }
+    for t in 1..=2 {
+        out.push(block(format!("tank_t{t}"), LogisticsLook::Tank));
+    }
+    for stem in ["pipe_sealed", "pipe_wide", "pipe_wide_sealed"] {
+        for t in 0..=7 {
+            out.push(block(format!("{stem}_t{t}"), LogisticsLook::Pipe));
+        }
+    }
+    out
+}
+
+/// 把物流方块追加到方块表末尾，返回新登记的编号。表里已有的同名方块跳过。
+pub fn register_logistics_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, String> {
+    let mut slots = reg.texture_slots();
+    let mut ids = Vec::new();
+    for b in logistics_blocks() {
+        if reg.lookup(&b.id).is_some() {
+            continue;
+        }
+        let mut def: BlockDef = match b.look {
+            LogisticsLook::Chest => slots.solid(&b.id, TextureLayout::Faced)?,
+            LogisticsLook::Tank => slots.solid(&b.id, TextureLayout::Capped)?,
+            LogisticsLook::Pipe => {
+                let mut d = slots.solid(&b.id, TextureLayout::Cube)?;
+                // 与同档标准物品管一致：细连接件，选得中，不遮挡邻格。
+                d.opaque = false;
+                d
+            }
+        };
+        def.usable = b.look != LogisticsLook::Pipe;
+        ids.push(reg.register(def)?);
+    }
+    Ok(ids)
+}

@@ -12,10 +12,14 @@ use std::sync::{Arc, RwLock};
 pub const CHEST_SLOTS: usize = 27;
 
 /// 箱子方块名与格数。`base:warehouse` 仅在工厂包登记了该方块时才会生效。
-pub(crate) const CHEST_KINDS: [(&str, usize); 4] = [
+pub(crate) const CHEST_KINDS: [(&str, usize); 7] = [
     ("base:chest", CHEST_SLOTS),
     ("base:chest_copper", 36),
     ("base:chest_iron", 54),
+    // 物流分片的三档箱：36、54、72 格（分片 logistics-misc-2）。
+    ("base:chest_t1", 36),
+    ("base:chest_t2", 54),
+    ("base:chest_t3", 72),
     ("base:warehouse", 72),
 ];
 

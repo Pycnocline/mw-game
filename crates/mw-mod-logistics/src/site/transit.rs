@@ -27,6 +27,9 @@ pub(super) fn scan_chunk(
     }
 }
 
+/// 路线里每格的档位字节：最高位表示宽管，低位是档位。旧存档没有这一位。
+pub(super) const WIDE_BIT: u8 = 0x80;
+
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct Route {
     src: BlockPos,
@@ -44,6 +47,11 @@ impl Route {
                 .iter()
                 .copied()
                 .zip(c.tiers.iter().copied())
+                .enumerate()
+                .map(|(i, (p, t))| {
+                    let wide = c.wide.get(i).copied().unwrap_or(false);
+                    (p, if wide { t | WIDE_BIT } else { t })
+                })
                 .collect(),
         }
     }
@@ -97,9 +105,13 @@ impl Payload for LineState {
                     let limits = TierRules.item_segment(
                         Material {
                             class: Class::Metal,
-                            tier: tier.into(),
+                            tier: (tier & !WIDE_BIT).into(),
                         },
-                        Size::Standard,
+                        if tier & WIDE_BIT != 0 {
+                            Size::Wide
+                        } else {
+                            Size::Standard
+                        },
                     );
                     if count == 0 || count > limits.packet || elapsed > limits.service_ms {
                         return Err("管中包裹超限".into());

@@ -121,6 +121,14 @@ def blocks():
                                     "parts": conduit_parts(kind, tier), "tag_overlay": tag_overlay(kind)}
         b[kind] = dict(b[f"{kind}_t0"])  # untiered names are aliases of tier 0
     b["wire"] = dict(b["cable_t0"])
+    # Logistics shard blocks reuse the look of the part they extend (mirrors `mw_content::logistics_blocks`).
+    for tier in range(TIERS):
+        for variant in ("pipe_sealed", "pipe_wide", "pipe_wide_sealed"):
+            b[f"{variant}_t{tier}"] = dict(b[f"pipe_t{tier}"])
+    for tier in (1, 2, 3):
+        b[f"chest_t{tier}"] = dict(b["chest_copper"])
+    for tier in (1, 2):
+        b[f"tank_t{tier}"] = dict(b["tank"])
     b.update(vault_blocks())
     b.update(fluid_field_blocks())
     b.update(world_blocks())

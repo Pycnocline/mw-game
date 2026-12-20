@@ -54,7 +54,8 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
     // 旧表 354 项加遗迹登记的 2 项（见 legacy_catalog），再加分片物品。
     let old = 354 + 2;
     // 机器壳的放置物品接在分片物品之后：233 个机器壳方块，其中 8 个已有同名物品。
-    assert_eq!(reg.len(), old + items.len() + (233 - 8));
+    assert_eq!(reg.len(), old + items.len() + (233 - 8) + 29);
+    // 再接物流方块的 29 个放置物品：三档箱、两档罐、三种物品管各八档。
     let mut keys = BTreeSet::new();
     for (i, id) in items.iter().enumerate() {
         let key = item_key(id);
@@ -88,6 +89,7 @@ fn report_counts_match_independent_tallies() {
     let r = append_shard_items(&mut c, &known, INDUSTRY_GROUPS).unwrap();
     assert_eq!(r.items_added, wired_entries("item").len());
     assert_eq!(r.shell_items_added, 225);
+    assert_eq!(r.logistics_items_added, 29);
     assert_eq!(r.materials_skipped, wired_entries("material").len());
     assert_eq!(r.blocks_skipped, wired_entries("block").len());
     // 徒手配方 30 条（#1427）。机器配方按分片目录统计：压碎机 140、成型机 42、车床 24、
