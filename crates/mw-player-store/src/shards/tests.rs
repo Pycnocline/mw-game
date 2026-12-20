@@ -19,6 +19,7 @@ fn player(id: u64, revision: u64) -> PlayerState {
         health: 10,
         air_ms: 30,
         diet: vec![],
+        dimension: crate::MAIN_DIMENSION.into(),
     }
 }
 
@@ -131,6 +132,19 @@ fn reject_swaps_wrong_generation_and_invalid_player_encodings() {
     bytes.push(1);
     assert!(codec::decode(&reg, 3, &bytes).is_err());
     bytes.pop();
-    bytes[8] = 2;
+    bytes[8] = 9;
     assert!(codec::decode(&reg, 3, &bytes).is_err());
+}
+
+#[test]
+fn dimension_round_trips_and_invalid_names_are_rejected() {
+    let items = ItemRegistry::default();
+    let mut state = player(3, 1);
+    state.dimension = "expedition:deep".into();
+    let bytes = crate::codec::encode(&items, 7, &state).unwrap();
+    assert_eq!(crate::codec::decode(&items, 7, &bytes).unwrap(), state);
+    for bad in ["", "a\nb", &"x".repeat(129)] {
+        state.dimension = bad.into();
+        assert!(crate::codec::encode(&items, 7, &state).is_err(), "{bad:?}");
+    }
 }

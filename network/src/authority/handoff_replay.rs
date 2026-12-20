@@ -4,6 +4,7 @@
 //! 则重做各域并把回执放回会话账本；全部等于“提交后修订”说明已含，跳过；其余情况停止
 //! 并报告，服务不启动，现场保留。被 `Fault` 作废的序号与 `Sealed` 的处理见各分支。
 
+use super::dim_switch::{ADMIT_DOMAIN, DIM_DOMAIN};
 use super::handoff::{split_output, HandoffLog, Ledger};
 use super::state::AuthorityState;
 use anyhow::{anyhow, bail, Result};
@@ -78,7 +79,22 @@ fn read_all(log: &HandoffLog, after: u64) -> Result<Vec<Record>> {
 }
 
 fn current_rev(st: &mut AuthorityState, rec: &Record, name: &str) -> Result<u64> {
-    if name == <PlayerDomain as Domain>::ID {
+    if name == ADMIT_DOMAIN {
+        // 已在场或分片里有记录就算已含；分片损坏则报错，不当作首次登录。
+        let player = PlayerId(rec.player);
+        if st.players.is_present(player) {
+            return Ok(1);
+        }
+        return match st.load_player_shard(player)? {
+            Some(shard) => {
+                let spawn = st.world_spawn();
+                st.players.admit(player, Some(shard), spawn, rec.now_ms);
+                Ok(1)
+            }
+            None => Ok(0),
+        };
+    }
+    if name == <PlayerDomain as Domain>::ID || name == DIM_DOMAIN {
         st.ensure_player_replay(PlayerId(rec.player), rec.now_ms)?;
         Ok(st.players.stable_rev(PlayerId(rec.player)))
     } else {
@@ -114,7 +130,21 @@ fn redo(st: &mut AuthorityState, rec: &Record) -> Result<Status> {
         return Ok(Status::Included);
     }
     for d in &rec.domains {
-        if d.name == <PlayerDomain as Domain>::ID {
+        if d.name == ADMIT_DOMAIN {
+            let bits: Vec<f64> = d
+                .stage
+                .chunks_exact(8)
+                .map(|b| Ok(f64::from_bits(u64::from_le_bytes(b.try_into()?))))
+                .collect::<Result<_>>()?;
+            let spawn: [f64; 3] = bits
+                .try_into()
+                .map_err(|_| anyhow!("admit record needs three coordinates"))?;
+            st.players
+                .admit(PlayerId(rec.player), None, spawn, rec.now_ms);
+        } else if d.name == DIM_DOMAIN {
+            let dim = std::str::from_utf8(&d.stage).map_err(|_| anyhow!("dimension name"))?;
+            st.players.set_dimension(PlayerId(rec.player), dim);
+        } else if d.name == <PlayerDomain as Domain>::ID {
             let stage = PlayerStage::decode(&d.stage).map_err(|e| anyhow!("player stage: {e}"))?;
             st.players
                 .commit_player(PlayerId(rec.player), stage, rec.now_ms);

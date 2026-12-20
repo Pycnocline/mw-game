@@ -22,6 +22,10 @@ struct Carry {
     diet: Vec<u8>,
     /// 读入分片的修订。本进程的修订在其上累加，保证存盘修订不倒退。
     base_rev: u64,
+    /// 所在维度标识；空串读作主维度。
+    dimension: String,
+    /// 换维等不经过玩家域差量的变化次数，计入稳定修订与脏判定。
+    extra_rev: u64,
 }
 
 /// 全体在场玩家。
@@ -82,6 +86,7 @@ impl Players {
                 Carry {
                     health: 20,
                     air_ms: 10_000,
+                    dimension: mw_player_store::MAIN_DIMENSION.to_owned(),
                     ..Carry::default()
                 },
             ),
@@ -126,8 +131,32 @@ impl Players {
 
     /// 跨重启稳定的修订：分片修订加本进程内的增量，交接日志用它判断“已含/未含”。
     pub(super) fn stable_rev(&self, player: PlayerId) -> u64 {
-        let base = self.carry.get(&player.0).map_or(1, |c| c.base_rev.max(1));
-        base + self.state.rev(player.0).saturating_sub(1)
+        let (base, extra) = self
+            .carry
+            .get(&player.0)
+            .map_or((1, 0), |c| (c.base_rev.max(1), c.extra_rev));
+        base + self.state.rev(player.0).saturating_sub(1) + extra
+    }
+
+    /// 玩家当前所在维度。
+    pub(super) fn dimension(&self, player: PlayerId) -> &str {
+        match self.carry.get(&player.0) {
+            Some(c) if !c.dimension.is_empty() => &c.dimension,
+            _ => mw_player_store::MAIN_DIMENSION,
+        }
+    }
+
+    /// 记下换维：稳定修订加一，下次存档写进分片。玩家不在场时无效果。
+    pub(super) fn set_dimension(&mut self, player: PlayerId, dim: &str) {
+        if let Some(c) = self.carry.get_mut(&player.0) {
+            c.dimension = dim.to_owned();
+            c.extra_rev += 1;
+        }
+    }
+
+    /// 脏判定用的标记：玩家域修订加换维次数。
+    fn mark(&self, id: u64) -> u64 {
+        self.state.rev(id) + self.carry.get(&id).map_or(0, |c| c.extra_rev)
     }
 
     /// 发放物品的差量，物品名接受省略 `base:` 的写法。不改状态。
@@ -172,12 +201,12 @@ impl Players {
     pub(super) fn dirty(&self) -> Vec<(PlayerState, u64)> {
         self.state
             .ids()
-            .filter(|id| self.saved.get(id) != Some(&self.state.rev(*id)))
+            .filter(|id| self.saved.get(id) != Some(&self.mark(*id)))
             .filter_map(|id| {
                 let core = self.state.core(id)?;
                 let carry = self.carry.get(&id)?;
                 let rev = self.state.rev(id);
-                Some((to_store(id, core, carry, rev), rev))
+                Some((to_store(id, core, carry, rev), self.mark(id)))
             })
             .collect()
     }
@@ -213,6 +242,8 @@ fn from_store(s: PlayerState) -> (PlayerCore, Carry) {
         air_ms: s.air_ms,
         diet: s.diet,
         base_rev: s.revision.max(1),
+        dimension: s.dimension,
+        extra_rev: 0,
     };
     (core, carry)
 }
@@ -221,7 +252,7 @@ fn to_store(id: u64, core: &PlayerCore, carry: &Carry, rev: u64) -> PlayerState 
     PlayerState {
         player: PlayerId(id),
         // 读入时 insert 把本进程修订记为 1，所以存盘修订 = 分片修订 + 本进程修订 - 1。
-        revision: carry.base_rev.max(1) + rev.saturating_sub(1),
+        revision: carry.base_rev.max(1) + rev.saturating_sub(1) + carry.extra_rev,
         position: core.pose.pos,
         yaw: core.pose.yaw,
         pitch: core.pose.pitch,
@@ -238,58 +269,13 @@ fn to_store(id: u64, core: &PlayerCore, carry: &Carry, rev: u64) -> PlayerState 
         health: carry.health,
         air_ms: carry.air_ms,
         diet: carry.diet.clone(),
+        dimension: if carry.dimension.is_empty() {
+            mw_player_store::MAIN_DIMENSION.to_owned()
+        } else {
+            carry.dimension.clone()
+        },
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn players() -> Players {
-        Players::new(Arc::new(mw_sandbox::builtin().unwrap().0))
-    }
-
-    #[test]
-    fn give_changes_revision_and_rejects_unknown_or_missing_player() {
-        let mut p = players();
-        let id = PlayerId(1);
-        assert!(p.give(id, "stone", 1, 0).is_err(), "not admitted");
-        p.admit(id, None, [0.0; 3], 0);
-        let r0 = p.rev(id);
-        let r1 = p.give(id, "base:stone", 5, 10).unwrap();
-        assert!(r1 > r0);
-        assert!(p.give(id, "base:nothing", 1, 11).is_err());
-        assert!(p.give(id, "stone", 0, 12).is_err());
-        assert_eq!(p.rev(id), r1, "rejections leave state untouched");
-        assert!(p.core(id).is_some());
-    }
-
-    #[test]
-    fn full_inventory_rejects_whole_give() {
-        let mut p = players();
-        let id = PlayerId(1);
-        p.admit(id, None, [0.0; 3], 0);
-        let rev = p.rev(id);
-        assert!(p.give(id, "stone", 1_000_000, 1).is_err());
-        assert_eq!(p.rev(id), rev);
-    }
-
-    #[test]
-    fn dirty_tracks_saves_and_revision_never_regresses_after_reload() {
-        let mut p = players();
-        let id = PlayerId(1);
-        p.admit(id, None, [0.0; 3], 0);
-        assert_eq!(p.dirty().len(), 1, "new player needs a first save");
-        p.give(id, "stone", 1, 1).unwrap();
-        let dirty = p.dirty();
-        let saved_rev = dirty[0].0.revision;
-        p.mark_saved(&dirty);
-        assert!(p.dirty().is_empty());
-
-        let mut q = players();
-        q.admit(id, Some(dirty[0].0.clone()), [0.0; 3], 0);
-        assert!(q.dirty().is_empty(), "loaded shard is not dirty");
-        q.give(id, "stone", 1, 2).unwrap();
-        assert!(q.dirty()[0].0.revision > saved_rev);
-    }
-}
+mod tests;

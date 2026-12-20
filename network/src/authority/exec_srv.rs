@@ -118,6 +118,7 @@ fn run_inner(
             debug_assert_eq!(revision, receipt.revision);
             Ok(receipt)
         }
+        ServerCommand::Dim { dim } => run_dim(st, player, ticket, who, dim),
         ServerCommand::Tp { pos } => {
             let rev = st
                 .srv_world
@@ -228,4 +229,30 @@ fn run_setblock(
         chunk: Some(chunk),
         message,
     })
+}
+
+/// `/dim`：先写交接日志，再切门禁并记下玩家的新维度。未挂载的维度直接拒绝，状态不变。
+fn run_dim(
+    st: &mut AuthorityState,
+    player: PlayerId,
+    ticket: &[u8; 32],
+    who: (PlayerId, OpId, u64, mw_session::Digest),
+    dim: &str,
+) -> Result<ServerCommandReceipt> {
+    let id = mw_worldgen::dimension::DimensionId::parse(dim).map_err(|e| anyhow!(e))?;
+    anyhow::ensure!(st.dims.is_mounted(&id), "dimension is not mounted");
+    st.ensure_player(player, ticket, who.2)?;
+    let receipt = ServerCommandReceipt {
+        outcome: ServerCommandOutcome::Applied,
+        revision: st.players.stable_rev(player) + 1,
+        chunk: None,
+        message: format!("switched to {dim}"),
+    };
+    let logged = st.log_dimension(who, dim, &receipt.encode()?)?;
+    if let Err(e) = st.dims.switch(player, id) {
+        st.void_logged(logged, player, who.1, who.2);
+        bail!("dimension switch failed: {e}");
+    }
+    st.players.set_dimension(player, dim);
+    Ok(receipt)
 }

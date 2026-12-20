@@ -13,6 +13,7 @@ mod client_chat;
 mod command;
 #[cfg(test)]
 mod command_tests;
+mod dim_switch;
 mod dispatch;
 mod exec;
 mod exec_act;

@@ -1,4 +1,4 @@
-//! 主维度玩家分片的版本化小端编码。服内物品号、网络身份和权限都不写入。
+//! 玩家分片的版本化小端编码。版本 2 追加所在维度，版本 1 的分片读作主维度。服内物品号、网络身份和权限都不写入。
 
 use crate::{inventory, Mode, PlayerState, Respawn};
 use mw_items::ItemRegistry;
@@ -7,6 +7,9 @@ use mw_session::PlayerId;
 
 pub(crate) const MAX_BYTES: usize = 4 * 1024 * 1024;
 const MAX_DIET: usize = 64 * 1024;
+/// 主维度标识，版本 1 的分片没有维度字段时读作它。
+pub(crate) const MAIN_DIMENSION: &str = "base:overworld";
+const MAX_DIM_NAME: usize = 128;
 
 fn validate(state: &PlayerState) -> Result<(), String> {
     let valid = |pos: [f64; 3]| {
@@ -23,6 +26,12 @@ fn validate(state: &PlayerState) -> Result<(), String> {
     }
     if state.diet.len() > MAX_DIET {
         return Err("玩家饮食记录超限".into());
+    }
+    if state.dimension.is_empty()
+        || state.dimension.len() > MAX_DIM_NAME
+        || state.dimension.chars().any(char::is_control)
+    {
+        return Err("玩家所在维度标识无效".into());
     }
     Ok(())
 }
@@ -45,7 +54,7 @@ pub(crate) fn encode(
     validate(state)?;
     let mut out = Writer::new();
     out.str("MWPL")
-        .u32(1)
+        .u32(2)
         .u64(generation)
         .u64(state.player.0)
         .u64(state.revision);
@@ -69,6 +78,7 @@ pub(crate) fn encode(
     let mut remaining = MAX_BYTES;
     inventory::write(&mut out, reg, &state.survival, &mut remaining)?;
     inventory::write(&mut out, reg, &state.creative, &mut remaining)?;
+    out.str(&state.dimension);
     let bytes = out.finish();
     if bytes.len() > MAX_BYTES {
         return Err("玩家分片过大".into());
@@ -82,7 +92,11 @@ pub(crate) fn decode(
     bytes: &[u8],
 ) -> Result<PlayerState, String> {
     let mut r = Reader::new(bytes);
-    if bytes.len() > MAX_BYTES || r.str()? != "MWPL" || r.u32()? != 1 || r.u64()? != generation {
+    if bytes.len() > MAX_BYTES || r.str()? != "MWPL" {
+        return Err("玩家分片长度、格式或世界代不符".into());
+    }
+    let version = r.u32()?;
+    if !matches!(version, 1 | 2) || r.u64()? != generation {
         return Err("玩家分片长度、格式或世界代不符".into());
     }
     let player = PlayerId(r.u64()?);
@@ -125,6 +139,13 @@ pub(crate) fn decode(
         },
         survival: inventory::read(&mut r, reg)?,
         creative: inventory::read(&mut r, reg)?,
+        dimension: String::new(),
+    };
+    let mut state = state;
+    state.dimension = if version >= 2 {
+        r.str()?.to_owned()
+    } else {
+        MAIN_DIMENSION.to_owned()
     };
     if !r.is_empty() {
         return Err("玩家分片含多余字节".into());

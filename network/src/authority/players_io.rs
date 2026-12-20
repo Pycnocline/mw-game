@@ -3,7 +3,7 @@
 use super::state::AuthorityState;
 use crate::save_read::block_registry;
 use anyhow::{anyhow, Context, Result};
-use mw_player_store::{LocalPlayers, PlayerError, PlayerStore};
+use mw_player_store::{LocalPlayers, PlayerError, PlayerState, PlayerStore};
 use mw_save::DirStore;
 use mw_session::PlayerId;
 
@@ -25,15 +25,36 @@ impl AuthorityState {
         })
     }
 
-    /// 崩溃重放时没有票据：新玩家用世界出生点。
+    /// 崩溃重放时没有票据：新玩家用世界出生点（正常情况下日志里的入场记录已先给出出生点）。
     pub(super) fn ensure_player_replay(&mut self, player: PlayerId, now_ms: u64) -> Result<()> {
-        self.ensure_player_with(player, now_ms, |st| st.world_spawn())
+        if self.players.is_present(player) {
+            return Ok(());
+        }
+        let stored = self.load_player_shard(player)?;
+        let spawn = self.world_spawn();
+        self.players.admit(player, stored, spawn, now_ms);
+        Ok(())
     }
 
-    fn world_spawn(&self) -> [f64; 3] {
+    pub(super) fn world_spawn(&self) -> [f64; 3] {
         self.spawn.map_or([0.5, 80.0, 0.5], |p| {
             [p[0] as f64 + 0.5, p[1] as f64, p[2] as f64 + 0.5]
         })
+    }
+
+    /// 读已存分片；没有记录返回 `None`，分片损坏则报错，不当作首次登录。
+    pub(super) fn load_player_shard(&mut self, player: PlayerId) -> Result<Option<PlayerState>> {
+        let names = self.block_names.iter().skip(1).map(String::as_str);
+        let reg = block_registry(std::iter::once("base:air").chain(names))?;
+        let mut store = DirStore::open_readonly(&self.save_dir, &reg)?;
+        match LocalPlayers::open(&mut store, self.players.registry()) {
+            Ok(local) => local
+                .load(player)
+                .map_err(|e| anyhow!("player shard unavailable: {e}")),
+            // 旧布局没有代文件，无法保存玩家分片，只能按新玩家处理。
+            Err(PlayerError::WrongBatch) => Ok(None),
+            Err(e) => Err(anyhow!("player index unavailable: {e}")),
+        }
     }
 
     fn ensure_player_with(
@@ -45,18 +66,12 @@ impl AuthorityState {
         if self.players.is_present(player) {
             return Ok(());
         }
-        let names = self.block_names.iter().skip(1).map(String::as_str);
-        let reg = block_registry(std::iter::once("base:air").chain(names))?;
-        let mut store = DirStore::open_readonly(&self.save_dir, &reg)?;
-        let stored = match LocalPlayers::open(&mut store, self.players.registry()) {
-            Ok(local) => local
-                .load(player)
-                .map_err(|e| anyhow!("player shard unavailable: {e}"))?,
-            // 旧布局没有代文件，无法保存玩家分片，只能按新玩家处理。
-            Err(PlayerError::WrongBatch) => None,
-            Err(e) => return Err(anyhow!("player index unavailable: {e}")),
-        };
+        let stored = self.load_player_shard(player)?;
         let spawn = spawn_of(self);
+        if stored.is_none() {
+            // 新玩家的出生点先进日志：崩溃时还没存档，重放才能还原同一个位置。
+            self.log_admit(player, now_ms, spawn)?;
+        }
         self.players.admit(player, stored, spawn, now_ms);
         Ok(())
     }

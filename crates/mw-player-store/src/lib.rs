@@ -11,6 +11,9 @@ mod inv_wire;
 mod inventory;
 mod shards;
 
+/// 主维度标识，旧分片和新玩家的默认所在维度。
+pub const MAIN_DIMENSION: &str = codec::MAIN_DIMENSION;
+
 pub use inv_wire::{decode_inv, encode_inv, MAX_INV_BYTES};
 
 use mw_items::{ItemRegistry, PlayerInv};
@@ -64,6 +67,9 @@ pub struct PlayerState {
     pub air_ms: u32,
     /// 饮食模块保存的私有记录，由该模块负责解释。
     pub diet: Vec<u8>,
+    /// 玩家所在维度标识（如 `base:overworld`）；`position` 与朝向属于该维度。
+    /// 背包、模式、生命等其余状态各维度共用，重生点仍属主维度。
+    pub dimension: String,
 }
 
 /// 分片读写失败。不能把损坏、缺件或校验不通过当成首次登录。

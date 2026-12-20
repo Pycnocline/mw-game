@@ -2,7 +2,9 @@
 
 use super::grants::CommandPerm;
 use super::srv_cmd_admin::{parse_ban, parse_kick, parse_unban, parse_whitelist, WhitelistOp};
-use super::srv_cmd_parse::{parse_give, parse_setblock, parse_time, parse_tp, parse_weather};
+use super::srv_cmd_parse::{
+    parse_dim, parse_give, parse_setblock, parse_time, parse_tp, parse_weather,
+};
 use anyhow::{bail, ensure, Context, Result};
 use mw_session::PlayerId;
 use mw_world::ChunkPos;
@@ -54,6 +56,11 @@ pub enum ServerCommand {
     Time(ServerTimeOp),
     /// 设置服务端天气标识。
     Weather(String),
+    /// 把发令玩家切到另一个已挂载的维度，背包与坐标随身。
+    Dim {
+        /// 目标维度标识，如 `base:overworld`。
+        dim: String,
+    },
     /// 管理员踢出在线玩家。
     Kick {
         /// 目标已验玩家编号。
@@ -94,6 +101,7 @@ impl ServerCommand {
             "tp" => parse_tp(&parts[1..]),
             "time" => parse_time(&parts[1..]),
             "weather" => parse_weather(&parts[1..]),
+            "dim" => parse_dim(&parts[1..]),
             "kick" => parse_kick(&parts[1..]),
             "ban" => parse_ban(&parts[1..]),
             "unban" => parse_unban(&parts[1..]),
@@ -110,6 +118,7 @@ impl ServerCommand {
             Self::Tp { .. } => CommandPerm::Tp,
             Self::Time(_) => CommandPerm::Time,
             Self::Weather(_) => CommandPerm::Weather,
+            Self::Dim { .. } => CommandPerm::Dim,
             Self::Kick { .. } | Self::Ban { .. } | Self::Unban { .. } | Self::Whitelist(_) => {
                 CommandPerm::Admin
             }

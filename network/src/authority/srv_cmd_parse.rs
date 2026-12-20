@@ -104,3 +104,11 @@ pub(super) fn is_valid_id(s: &str) -> bool {
         && s.bytes()
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b':' | b'_' | b'-' | b'.' | b'/'))
 }
+
+pub(super) fn parse_dim(args: &[&str]) -> Result<ServerCommand> {
+    let &[id] = args else {
+        bail!("usage: /dim <dimension>");
+    };
+    crate::dimension::DimensionId::parse(id).map_err(|e| anyhow::anyhow!(e))?;
+    Ok(ServerCommand::Dim { dim: id.to_owned() })
+}

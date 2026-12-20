@@ -210,3 +210,20 @@ pub fn place_req(ticket: &[u8], op: u64, pos: [i32; 3]) -> Result<Vec<u8>> {
     req.extend_from_slice(&cmd);
     Ok(req)
 }
+
+/// 读出玩家分片的完整快照。
+#[allow(dead_code)]
+pub fn stored_player(
+    dir: &Path,
+    blocks: &Registry,
+    player: u64,
+) -> anyhow::Result<mw_player_store::PlayerState> {
+    use mw_player_store::{LocalPlayers, PlayerStore};
+    let (reg, _) = mw_sandbox::builtin().map_err(|e| anyhow::anyhow!("{e:?}"))?;
+    let mut store = mw_save::DirStore::open_readonly(dir, blocks)?;
+    let local = LocalPlayers::open(&mut store, &reg).map_err(|e| anyhow::anyhow!("{e}"))?;
+    local
+        .load(PlayerId(player))
+        .map_err(|e| anyhow::anyhow!("{e}"))?
+        .ok_or_else(|| anyhow::anyhow!("no shard"))
+}

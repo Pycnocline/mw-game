@@ -88,8 +88,7 @@ impl DimGate {
     ///
     /// 目前只有主维度拥有权威模拟实例；额外维度的实例表由后续步骤接线，在此之前不对外开放，
     /// 以免一个“已挂载”的额外维度把请求落到主维度的世界上。
-    #[cfg_attr(not(test), allow(dead_code))]
-    pub(crate) fn mount(&self, dim: DimensionId) {
+    pub fn mount(&self, dim: DimensionId) {
         let mut inner = self.lock();
         inner.hosted.insert(dim.clone());
         inner.mounted.insert(dim);
@@ -117,6 +116,26 @@ impl DimGate {
         let scope = DimScope::new(dim, epoch);
         inner.players.insert(player, scope.clone());
         Ok(scope)
+    }
+
+    /// 维度是否已声明且已挂载（拥有模拟实例，接受读写）。
+    pub fn is_mounted(&self, dim: &DimensionId) -> bool {
+        let inner = self.lock();
+        inner.hosted.contains(dim) && inner.mounted.contains(dim)
+    }
+
+    /// 玩家登录时按存档里的所在维度恢复作用域：只在该玩家还没有记录、且维度已挂载时生效，
+    /// 代次从 1 起，客户端随后经 `MWJ1` 读到它。返回是否已恢复。
+    pub fn restore(&self, player: PlayerId, dim: DimensionId) -> bool {
+        let mut inner = self.lock();
+        if inner.players.contains_key(&player)
+            || !inner.hosted.contains(&dim)
+            || !inner.mounted.contains(&dim)
+        {
+            return false;
+        }
+        inner.players.insert(player, DimScope::new(dim, 1));
+        true
     }
 
     /// 玩家下线后丢弃其记录；重连者回到主维度、代次 0，因此客户端必须在重连后重新读取作用域。

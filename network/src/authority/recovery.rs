@@ -67,7 +67,16 @@ pub(super) struct Query {
 }
 
 impl Query {
-    pub(super) fn reply(self, st: &AuthorityState) {
+    pub(super) fn reply(self, st: &mut AuthorityState) {
+        // 登录握手：先恢复玩家上次所在的维度，再读出作用域与出生位置。
+        if self.command.is_none() {
+            if let Some((player, _)) = st.grants.authorize_any(&self.ticket) {
+                if let Err(e) = st.restore_dimension(player, &self.ticket) {
+                    let _ = self.reply.send(Err(e));
+                    return;
+                }
+            }
+        }
         let result = self.read(st);
         let _ = self.reply.send(result);
     }

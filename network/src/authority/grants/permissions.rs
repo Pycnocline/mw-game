@@ -14,6 +14,8 @@ pub enum CommandPerm {
     Time,
     /// `/weather` 调整世界天气。
     Weather,
+    /// `/dim` 切换自己所在的维度。
+    Dim,
     /// 管理员命令（`/kick`、`/ban`、`/unban`、`/whitelist`）。
     Admin,
 }
@@ -27,6 +29,7 @@ impl CommandPerm {
             "tp" => Some(Self::Tp),
             "time" => Some(Self::Time),
             "weather" => Some(Self::Weather),
+            "dim" => Some(Self::Dim),
             "admin" => Some(Self::Admin),
             _ => None,
         }
@@ -40,6 +43,7 @@ impl CommandPerm {
             Self::Tp => "tp",
             Self::Time => "time",
             Self::Weather => "weather",
+            Self::Dim => "dim",
             Self::Admin => "admin",
         }
     }
