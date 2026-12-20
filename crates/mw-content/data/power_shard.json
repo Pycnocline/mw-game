@@ -1,0 +1,35 @@
+{
+ "generators": [
+  {
+   "block": "base:generator_t2",
+   "tier": 2,
+   "width": 1,
+   "max_output": 90,
+   "priority": 3,
+   "fuel": {
+    "tank_units": 115200,
+    "items": {
+     "coal": 600,
+     "charcoal": 480,
+     "log": 180
+    }
+   }
+  },
+  {
+   "block": "base:incinerator_t1",
+   "tier": 1,
+   "width": 1,
+   "max_output": 30,
+   "priority": 3,
+   "fuel": {
+    "tank_units": 38400,
+    "items": {
+     "sawdust": 20,
+     "straw": 32,
+     "tar_residue": 120,
+     "plastic_scrap": 240
+    }
+   }
+  }
+ ]
+}

@@ -78,6 +78,8 @@ mod industry_fuel;
 #[cfg(feature = "factory")]
 mod industry_pipes;
 #[cfg(feature = "factory")]
+mod industry_power;
+#[cfg(feature = "factory")]
 mod industry_save;
 #[cfg(feature = "factory")]
 mod labeler_use;
@@ -88,6 +90,8 @@ mod look_extra;
 #[cfg(feature = "factory")]
 mod look_factory;
 mod look_info;
+#[cfg(feature = "factory")]
+mod look_power;
 mod loose;
 mod loose_api;
 mod models;

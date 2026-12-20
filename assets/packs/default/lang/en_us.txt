@@ -855,3 +855,7 @@ desk.worlds.missing_overrides = Missing override records
 settings.audio.device_label = Output device
 settings.audio.device_default = Default output device
 settings.audio.device_selected = Active
+play.power.output = Output {out}/{max} units/s
+play.power.fuel = Fuel {fuel}/{cap} units
+play.power.stored = Charge {stored}/{cap} units ({pct}%)
+play.power.flow = In {in}, out {out} units/s

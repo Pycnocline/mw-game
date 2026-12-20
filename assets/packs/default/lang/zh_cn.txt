@@ -855,3 +855,7 @@ desk.worlds.missing_overrides = 缺少保底记录
 settings.audio.device_label = 输出设备
 settings.audio.device_default = 默认输出设备
 settings.audio.device_selected = 当前
+play.power.output = 输出 {out}/{max} 单位每秒
+play.power.fuel = 燃料 {fuel}/{cap} 单位
+play.power.stored = 电量 {stored}/{cap} 单位（{pct}%）
+play.power.flow = 充入 {in}，放出 {out} 单位每秒
