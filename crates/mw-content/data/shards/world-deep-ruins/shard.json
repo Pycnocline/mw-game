@@ -1,0 +1,169 @@
+{
+ "group": "world-deep-ruins",
+ "entries": [
+  {
+   "id": "base:ruin_chest",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "content_from": "seed_and_position",
+    "boxes_per_layer": 2
+   }
+  },
+  {
+   "id": "base:ruin_dismantler",
+   "kind": "block",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "refund_num": 1,
+    "refund_den": 2,
+    "unit": "micro",
+    "micro_per_unit": 120,
+    "no_rounding_loss": true
+   }
+  },
+  {
+   "id": "base:cut_tool_t1",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "level": 1,
+    "opens_layers": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "base:cut_tool_t2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "level": 2,
+    "opens_layers": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "base:cut_tool_t3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "level": 3,
+    "opens_layers": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "base:ruin_archive",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "marks_deposits": 3,
+    "marks": [
+     "position",
+     "main_ore"
+    ],
+    "survey_level": 1
+   }
+  },
+  {
+   "id": "base:item_ruin_scrap_gear",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "damaged": true,
+    "dismantle_only": true
+   }
+  },
+  {
+   "id": "base:item_ruin_scrap_motor",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "damaged": true,
+    "dismantle_only": true
+   }
+  },
+  {
+   "id": "base:item_ruin_scrap_board",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "damaged": true,
+    "dismantle_only": true
+   }
+  },
+  {
+   "id": "base:item_ruin_scrap_coil",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "damaged": true,
+    "dismantle_only": true,
+    "supplement": true
+   }
+  },
+  {
+   "id": "base:item_ruin_scrap_valve",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "damaged": true,
+    "dismantle_only": true,
+    "supplement": true
+   }
+  },
+  {
+   "id": "base:item_ruin_scrap_casing",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "damaged": true,
+    "dismantle_only": true,
+    "supplement": true
+   }
+  },
+  {
+   "id": "base:deco_ruin_brick",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "decor": true,
+    "form": "brick"
+   }
+  },
+  {
+   "id": "base:deco_ruin_pillar",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "decor": true,
+    "form": "pillar"
+   }
+  },
+  {
+   "id": "base:deco_ruin_slab",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "decor": true,
+    "form": "slab"
+   }
+  },
+  {
+   "id": "base:deco_ruin_lamp",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "decor": true,
+    "form": "lamp"
+   }
+  }
+ ]
+}
