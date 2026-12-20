@@ -1,0 +1,619 @@
+{
+ "group": "tools-modular-tools-3",
+ "entries": [
+  {
+   "id": "base:handle_wood",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "material": "wood",
+    "durability_coef_pct": 100,
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:handle_bone",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "material": "bone",
+    "durability_coef_pct": 90,
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:handle_bronze",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "material": "bronze",
+    "durability_coef_pct": 120,
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:handle_iron",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "material": "iron",
+    "durability_coef_pct": 115,
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:handle_steel",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "material": "steel",
+    "durability_coef_pct": 150,
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:handle_nickel_steel",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "material": "nickel_steel",
+    "durability_coef_pct": 150,
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:handle_titanium",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "material": "titanium",
+    "durability_coef_pct": 170,
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:handle_tungsten",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "material": "tungsten",
+    "durability_coef_pct": 180,
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:binding_wood",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "material": "wood",
+    "durability_bonus": 0,
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:binding_flint",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "material": "flint",
+    "durability_bonus": 0,
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:binding_bone",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "material": "bone",
+    "durability_bonus": 0,
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:binding_bronze",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "material": "bronze",
+    "durability_bonus": 50,
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:binding_iron",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "material": "iron",
+    "durability_bonus": 40,
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:binding_steel",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "material": "steel",
+    "durability_bonus": 100,
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:binding_nickel_steel",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "material": "nickel_steel",
+    "durability_bonus": 110,
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:binding_titanium",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "material": "titanium",
+    "durability_bonus": 150,
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:binding_tungsten",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "material": "tungsten",
+    "durability_bonus": 200,
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:pattern_pickaxe",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "part": "pickaxe",
+    "method": "carve",
+    "materials": [
+     "wood",
+     "flint",
+     "bone"
+    ],
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:pattern_axe",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "part": "axe",
+    "method": "carve",
+    "materials": [
+     "wood",
+     "flint",
+     "bone"
+    ],
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:pattern_shovel",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "part": "shovel",
+    "method": "carve",
+    "materials": [
+     "wood",
+     "flint",
+     "bone"
+    ],
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:pattern_hammer",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "part": "hammer",
+    "method": "carve",
+    "materials": [
+     "wood",
+     "flint",
+     "bone"
+    ],
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:pattern_knife",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "part": "knife",
+    "method": "carve",
+    "materials": [
+     "wood",
+     "flint",
+     "bone"
+    ],
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:pattern_sword",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "part": "sword",
+    "method": "carve",
+    "materials": [
+     "wood",
+     "flint",
+     "bone"
+    ],
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:pattern_spear",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "part": "spear",
+    "method": "carve",
+    "materials": [
+     "wood",
+     "flint",
+     "bone"
+    ],
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:pattern_handle",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "part": "handle",
+    "method": "carve",
+    "materials": [
+     "wood",
+     "flint",
+     "bone"
+    ],
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:pattern_binding",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "part": "binding",
+    "method": "carve",
+    "materials": [
+     "wood",
+     "flint",
+     "bone"
+    ],
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:mold_pickaxe",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "part": "pickaxe",
+    "pressed_from": "wood_part",
+    "reusable": true,
+    "required_for": "metal_cast",
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:mold_axe",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "part": "axe",
+    "pressed_from": "wood_part",
+    "reusable": true,
+    "required_for": "metal_cast",
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:mold_shovel",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "part": "shovel",
+    "pressed_from": "wood_part",
+    "reusable": true,
+    "required_for": "metal_cast",
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:mold_hammer",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "part": "hammer",
+    "pressed_from": "wood_part",
+    "reusable": true,
+    "required_for": "metal_cast",
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:mold_knife",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "part": "knife",
+    "pressed_from": "wood_part",
+    "reusable": true,
+    "required_for": "metal_cast",
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:mold_sword",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "part": "sword",
+    "pressed_from": "wood_part",
+    "reusable": true,
+    "required_for": "metal_cast",
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:mold_spear",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "part": "spear",
+    "pressed_from": "wood_part",
+    "reusable": true,
+    "required_for": "metal_cast",
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:mold_handle",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "part": "handle",
+    "pressed_from": "wood_part",
+    "reusable": true,
+    "required_for": "metal_cast",
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:mold_binding",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "part": "binding",
+    "pressed_from": "wood_part",
+    "reusable": true,
+    "required_for": "metal_cast",
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:tool_pickaxe",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "shape": "pickaxe",
+    "tier_range": [
+     0,
+     5
+    ],
+    "role": "mine_stone_ore",
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:tool_axe",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "shape": "axe",
+    "tier_range": [
+     0,
+     5
+    ],
+    "role": "fell_trees_break_wood",
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:tool_shovel",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "shape": "shovel",
+    "tier_range": [
+     0,
+     5
+    ],
+    "role": "dig_soil_sand_gravel",
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:tool_hammer",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "shape": "hammer",
+    "tier_range": [
+     0,
+     5
+    ],
+    "role": "crush_rock_toggle_frame_facing",
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:tool_knife",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "shape": "knife",
+    "tier_range": [
+     0,
+     5
+    ],
+    "role": "cut_and_melee_low_damage_fast",
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:repair_kit",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "restore_pct": 25,
+    "daily_limit_per_tool": 3,
+    "consumable": true,
+    "replaces_repair_bench": false,
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:carving_bench",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "needs_pattern": true,
+    "needs_smelting": false,
+    "materials": [
+     "wood",
+     "flint",
+     "bone"
+    ],
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:melt_pool",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "adds_yield": false,
+    "metering": "per_liquid_micro",
+    "micro_per_part_unit": 120,
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:casting_table",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "needs_mold": true,
+    "deduct": "whole_part",
+    "partial_cast": false,
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:repair_bench",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "dismantle_refund_pct": 50,
+    "batch_repair": true,
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:mod_haste_1",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "efficiency_pct": 10,
+    "stack": "max_of_kind",
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:mod_haste_2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "efficiency_pct": 20,
+    "stack": "max_of_kind",
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:mod_haste_3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "efficiency_pct": 30,
+    "stack": "max_of_kind",
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:mod_reinforce_1",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "durability_pct": 20,
+    "stack": "max_of_kind",
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:mod_reinforce_2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "durability_pct": 35,
+    "stack": "max_of_kind",
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:mod_reinforce_3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "durability_pct": 50,
+    "stack": "max_of_kind",
+    "class": "gear"
+   }
+  },
+  {
+   "id": "base:mod_timber",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "only_shape": "axe",
+    "max_blocks": 64,
+    "wear_per_block": 1,
+    "chain_to_other_trees": false,
+    "class": "gear"
+   }
+  }
+ ]
+}
