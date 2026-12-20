@@ -15,6 +15,7 @@ pub mod power_materials;
 pub mod power_misc;
 pub mod power_readme;
 mod route;
+mod scheduled;
 mod solve;
 mod star;
 mod supplies;
@@ -25,8 +26,9 @@ pub use alloc::{
     AllocInput, Allocation, Allocator, FlowAllocator, GreedyAllocator, LoadResult, Wait,
 };
 pub use client::PowerClient;
-pub use grid::Grid;
+pub use grid::{Grid, SourceIndex};
 pub use mesh::Ring;
+pub use scheduled::ScheduledFlow;
 pub use star::PageExecutor;
 pub use topology::{build_topology, Topology};
 pub use types::*;

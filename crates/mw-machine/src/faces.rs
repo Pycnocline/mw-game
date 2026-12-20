@@ -17,14 +17,19 @@ use std::sync::{Arc, RwLock, Weak};
 /// accepts and returns nothing, so no cargo is ever lost to a removed block.
 pub struct MachineFace {
     machine: Weak<RwLock<Machine>>,
+    notice: crate::plant::Notice,
     outputs: Vec<ItemId>,
     catalog_end: ItemId,
 }
 
 impl MachineFace {
-    pub(crate) fn new(machine: Weak<RwLock<Machine>>, outputs: Vec<ItemId>) -> Self {
+    pub(crate) fn new(
+        (machine, notice): (Weak<RwLock<Machine>>, crate::plant::Notice),
+        outputs: Vec<ItemId>,
+    ) -> Self {
         Self {
             machine,
+            notice,
             outputs,
             catalog_end: 0,
         }
@@ -39,8 +44,10 @@ impl crate::Factory {
     /// Like [`Self::machine_face`] with outputs `(0..end).collect()`, sharing
     /// the same priority and save behavior without allocating a catalog per line.
     pub fn machine_face_range(&self, id: usize, end: ItemId) -> Option<Shared<dyn ItemStore>> {
+        let (machine, notice) = self.plant.face_handle(id)?;
         let face = MachineFace {
-            machine: self.plant.machine_handle(id)?,
+            machine,
+            notice,
             outputs: Vec::new(),
             catalog_end: end,
         };
@@ -51,9 +58,14 @@ impl crate::Factory {
 impl ItemStore for MachineFace {
     fn give(&mut self, stack: Stack) -> u32 {
         self.machine.upgrade().map_or(0, |m| {
-            m.write()
+            let n = m
+                .write()
                 .unwrap_or_else(|e| e.into_inner())
-                .insert(stack.item, stack.count)
+                .insert(stack.item, stack.count);
+            if n > 0 {
+                self.notice.changed();
+            }
+            n
         })
     }
 
@@ -63,6 +75,7 @@ impl ItemStore for MachineFace {
         for item in self.priority().filter(|&i| filter(i)) {
             let count = machine.extract(item, max);
             if count > 0 {
+                self.notice.changed();
                 return Some(Stack { item, count });
             }
         }
@@ -76,6 +89,7 @@ impl ItemStore for MachineFace {
         let machine = self.machine.upgrade()?;
         let mut machine = machine.write().unwrap_or_else(|e| e.into_inner());
         let (item, count) = machine.output.take_first(self.catalog_end, max)?;
+        self.notice.changed();
         Some(Stack { item, count })
     }
 

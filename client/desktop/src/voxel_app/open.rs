@@ -81,8 +81,7 @@ impl Play {
             keys: HashSet::new(),
             last: Instant::now(),
             next_frame: Instant::now(),
-            frame_ms: 0.,
-            fps: 0.,
+            display: Default::default(),
             present: String::new(),
             start: Instant::now(),
             locked: false,
@@ -111,6 +110,8 @@ impl Play {
             last_loaded_sync: Instant::now(),
             remote_inv: Default::default(),
             thread_auto: settings.thread_auto,
+            ready: None,
+            immediate: true,
         };
         crate::diag::set_world_meta("local", true, play.game.enabled_modules());
         let now = Instant::now();

@@ -29,7 +29,6 @@ pub(super) type Cell = Arc<RwLock<Machine>>;
 
 #[derive(Default)]
 pub(super) struct Parallel {
-    // Ascending stable IDs. Cleared on removal, reconstructed once, never serialized.
     pub(super) cells: Vec<Cell>,
     pub(super) window: Option<Window>,
     pub(super) wiring: Option<Wiring>,
@@ -170,6 +169,7 @@ impl Plant {
         if target_ms < self.now || page_size == 0 {
             return Err("invalid target or page size");
         }
+        self.live.invalidate();
         let mut stats = ParallelStats::default();
         if !self.clients.is_empty()
             || !self.allocator.supports_flow_windows()

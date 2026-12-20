@@ -38,8 +38,8 @@ impl LookLine {
     }
 }
 
-/// 别的模块登记的额外行提供者。
-pub type LookProvider = Box<dyn Fn(&LookTarget<'_>) -> Vec<LookLine>>;
+/// 别的模块登记的额外行提供者。随世界借给模拟线程，不能捕获仅主线程可用的资源。
+pub type LookProvider = Box<dyn Fn(&LookTarget<'_>) -> Vec<LookLine> + Send>;
 
 /// 登记的提供者，按登记顺序依次调用。
 #[derive(Default)]

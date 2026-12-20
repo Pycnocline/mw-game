@@ -137,7 +137,7 @@ impl Page {
 }
 
 impl Grid {
-    fn star_links(&self, q: Power) -> Option<Vec<usize>> {
+    pub(crate) fn star_links(&self, q: Power) -> Option<Vec<usize>> {
         let spec = self.spec();
         if spec.sources.len() != 1
             || !spec.stores.is_empty()
@@ -171,7 +171,8 @@ impl Grid {
     }
 
     /// Try a paged equivalent of [`Grid::dispatch`]. Callers must first check
-    /// [`crate::Allocator::supports_flow_windows`] and exclude external consumers.
+    /// [`crate::Allocator::supports_flow_windows`]. Include every consumer for
+    /// a single dispatch. Windows must exclude clients whose next event is unknown.
     /// Requests must be in priority order with dense IDs starting at zero.
     /// Fall back to the selected allocator on `None`, including when port
     /// sequences are not strictly increasing on each individual leaf.

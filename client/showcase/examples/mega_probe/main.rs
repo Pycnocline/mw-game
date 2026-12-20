@@ -1,8 +1,10 @@
-//! 万台展示世界的无窗口客户端帧基准。只计 VoxelGame::frame，不含绘制、采样、读写存档。
+//! 万台展示世界的无窗口客户端帧基准。默认计同步更新，可选快照交接，不含实际绘制、采样、读写存档。
 //! cargo run --release --locked -p mw-showcase --example mega_probe -- --world DIR/world \
 //!     --threads 1 --fps 60 --warmup 120 --frames 600 --radius-h 3 --radius-v 1 --x 867 --y 65 --z 376
 //! 视距默认跟随生成器。复现桌面默认视距时指定 --radius-h 12 --radius-v 6。
 
+mod overlap;
+use overlap::report;
 mod state;
 mod traffic;
 use glam::Vec3;
@@ -22,6 +24,7 @@ const CAMERA: [i32; 3] = [867, 65, 376];
 
 struct Options {
     world: PathBuf,
+    present: Option<usize>,
     threads: usize,
     fps: usize,
     warmup: usize,
@@ -35,6 +38,7 @@ fn parse() -> Result<Options, String> {
     let mut args = std::env::args().skip(1);
     let mut o = Options {
         world: PathBuf::new(),
+        present: None,
         threads: 1,
         fps: 60,
         warmup: 120,
@@ -51,6 +55,7 @@ fn parse() -> Result<Options, String> {
             "--threads" => o.threads = number()?,
             "--warmup" => o.warmup = number()?,
             "--frames" => o.frames = number()?,
+            "--present-us" => o.present = Some(number()?),
             "--fps" => o.fps = number()?,
             "--radius-h" => o.horizontal = number()?,
             "--radius-v" => o.vertical = number()?,
@@ -78,6 +83,9 @@ fn parse() -> Result<Options, String> {
         || o.warmup > 1_000_000
     {
         return Err("threads 1..256，fps 1..1000，frames 1..1000000，warmup 0..1000000".into());
+    }
+    if o.present.is_some_and(|us| us > 100_000) {
+        return Err("展示时长超过 100000 微秒".into());
     }
     if !(1..=32).contains(&o.horizontal) || !(1..=12).contains(&o.vertical) {
         return Err("radius-h 1..32，radius-v 1..12".into());
@@ -174,19 +182,6 @@ fn step(elapsed: &mut Duration, target_ms: u64) -> f32 {
     dt
 }
 
-fn report(name: &str, mut samples: Vec<u64>) {
-    samples.sort_unstable();
-    let n = samples.len();
-    let avg = samples.iter().sum::<u64>() as f64 / n as f64;
-    let p99 = samples[(n * 99).div_ceil(100) - 1];
-    println!(
-        "part={name} mean_ms={:.6} p99_ms={:.6} max_ms={:.6}",
-        avg / 1e6,
-        p99 as f64 / 1e6,
-        samples[n - 1] as f64 / 1e6
-    );
-}
-
 fn main() -> Result<(), String> {
     let o = parse()?;
     let copy = CopyDir::new(&o.world).map_err(|e| e.to_string())?;
@@ -231,8 +226,15 @@ fn main() -> Result<(), String> {
     let start = game.global_time_ms();
     let target = |n: usize| n as u64 * 1000 / o.fps as u64;
     let input = FrameInput::default();
+    let mut display = overlap::Display::default();
     for n in 1..=o.warmup {
-        game.frame(&input, step(&mut elapsed, target(n)));
+        display.frame(
+            &mut game,
+            &input,
+            step(&mut elapsed, target(n)),
+            o.present,
+            false,
+        );
     }
     let before = state::snapshot(&mut game, "start", &lines, o.camera)?;
     let factory_clock =
@@ -244,7 +246,7 @@ fn main() -> Result<(), String> {
     for i in 0..o.frames {
         let dt = step(&mut elapsed, target(o.warmup + i + 1));
         let timer = Instant::now();
-        let _out = game.frame(&input, dt);
+        display.frame(&mut game, &input, dt, o.present, true);
         total.push(timer.elapsed().as_nanos() as u64);
         for &(name, t) in game.step_times() {
             parts.entry(name).or_insert_with(|| vec![0u64; o.frames])[i] += t.as_nanos() as u64;
@@ -264,6 +266,7 @@ fn main() -> Result<(), String> {
     let after = state::snapshot(&mut game, "end", &lines, o.camera)?;
     before.report(&after)?;
     report("frame", total);
+    display.report();
     for (name, t) in parts {
         report(name, t);
     }

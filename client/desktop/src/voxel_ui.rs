@@ -3,6 +3,7 @@
 use crate::{gameui::GameUi, storage};
 
 mod chest;
+mod frame;
 mod furnace;
 #[cfg(feature = "factory")]
 mod label;
@@ -12,7 +13,8 @@ mod restore;
 mod title;
 mod window_commit;
 mod window_ops;
-use mw_play::{FrameOutput, VoxelGame};
+use mw_play::VoxelGame;
+#[cfg(test)]
 use mw_player::FrameInput;
 use mw_ui::UiAction;
 use mw_world::BlockPos;
@@ -79,28 +81,6 @@ impl VoxelUi {
     /// 取出初始化期间产生的告警（例如 `player.json` 损坏并已保留原件）。
     pub fn take_notices(&mut self) -> Vec<String> {
         std::mem::take(&mut self.startup_notices)
-    }
-
-    /// 推进一帧。暂停菜单打开时游戏时间不走。
-    pub fn frame(&mut self, game: &mut VoxelGame, input: &FrameInput, dt: f32) -> FrameOutput {
-        let dt = if self.ui.paused() { 0. } else { dt };
-        self.submit_staged(game);
-        let mut out = self.ui.with_survival(|s| game.frame_with(input, dt, s));
-        #[cfg(feature = "factory")]
-        if let Some(pos) = out.opened.take() {
-            self.open_machine(game, pos);
-        }
-        #[cfg(feature = "vault")]
-        self.open_requested_terminal(game, out.opened_vault.take());
-        self.open_chest_or_bench(game, &mut out);
-        if let Some(pos) = out.furnace.take() {
-            self.open_furnace(game, pos);
-        }
-        #[cfg(feature = "factory")]
-        if let Some(req) = out.label.take() {
-            self.open_label(game, req.pos, req.tag);
-        }
-        out
     }
 
     /// 画一帧界面。箱子或机器窗口打开时借出对应容器，帧末把变化写回。

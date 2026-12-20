@@ -12,14 +12,13 @@ use mw_logistics::arrow::WithArrows;
 use mw_logistics::belt::Line;
 use mw_logistics::client::{ItemLink, Shared};
 use mw_logistics::conduit::Family;
-use mw_logistics::links::{LinkSet, SharedLinks};
+use mw_logistics::links::PassiveItems;
 use mw_logistics::net::{scan, Chain, Ends};
 use mw_logistics::store::ItemStore;
 use mw_logistics::tier::{Class, Material, PipeRules, Size, TierRules};
 use mw_machine::{Dropped, Factory};
 use mw_world::{BlockId, BlockPos, World, WorldEvent};
 use std::collections::BTreeSet;
-use std::sync::{Arc, RwLock};
 
 /// 线的一端接的是什么。箱子带上存储的身份，拆了重放的新箱子不会被当成旧的。
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -60,7 +59,7 @@ impl<C: ChestAccess> Ends for WorldEnds<'_, C> {
 
 /// 在世界方块上维护端点和在途运输的线集。
 pub struct Pipes {
-    links: Shared<LinkSet>,
+    links: PassiveItems,
     runs: Vec<Run>,
     cells: BTreeSet<BlockPos>,
     dirty: bool,
@@ -72,10 +71,8 @@ pub struct Pipes {
 impl Pipes {
     /// 把一个线集挂到工厂上，之后只在里面换线。`item_count` 是物品表的大小。
     pub fn new(factory: &mut Factory, item_count: usize) -> Self {
-        let links: Shared<LinkSet> = Arc::new(RwLock::new(LinkSet::default()));
-        factory
-            .plant
-            .add_client(Box::new(SharedLinks(links.clone())));
+        let links = PassiveItems::default();
+        factory.plant.add_client(Box::new(links.clone()));
         Self {
             links,
             runs: Vec::new(),
@@ -171,11 +168,7 @@ impl Pipes {
                 });
             }
         }
-        let (old_links, _) = self
-            .links
-            .write()
-            .unwrap_or_else(|e| e.into_inner())
-            .replace(Vec::new(), Vec::new());
+        let old_links = self.links.replace(Vec::new());
         let mut old: Vec<Option<(Run, ItemLink)>> = std::mem::take(&mut self.runs)
             .into_iter()
             .zip(old_links)
@@ -245,10 +238,7 @@ impl Pipes {
             }
         }
         self.runs = runs;
-        self.links
-            .write()
-            .unwrap_or_else(|e| e.into_inner())
-            .replace(items, Vec::new());
+        self.links.replace(items);
         back
     }
 

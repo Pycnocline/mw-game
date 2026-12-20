@@ -75,7 +75,6 @@ pub struct Overlay {
     world: Option<PathBuf>,
     /// 当前时刻，秒，用来给聊天行打时间戳。
     now: f64,
-    fps: f32,
     /// 刚刚用按键关掉了聊天或地图：本帧的按键不要再交给物品界面（否则 Esc 会顺手打开菜单）。
     swallow: bool,
     /// 死着时画面上写的死因；活着为空。
@@ -116,7 +115,6 @@ impl Overlay {
             parked_points: Default::default(),
             world,
             now: 0.,
-            fps: 60.,
             swallow: false,
             death_cause: None,
             show_players: false,
@@ -232,13 +230,9 @@ impl Overlay {
         self.chat.restrict_privileged = !ok;
     }
 
-    /// 每帧一次：同步环境时钟，记 FPS，刷新地图缓存。
-    pub fn update(&mut self, game: &mw_play::VoxelGame, dt: f32, now: f64, paused: bool) {
+    /// 每帧一次：同步环境时钟，刷新地图缓存。帧率由窗口按实际展示间隔提供。
+    pub fn update(&mut self, game: &mw_play::VoxelGame, _dt: f32, now: f64, _paused: bool) {
         self.now = now;
-        if dt > 0. {
-            self.fps += (1. / dt - self.fps) * 0.05;
-        }
-        let _ = paused;
         self.follow_dimension(game);
         self.clock.sync_from_environment(&game.environment_view());
         self.clock.freeze(game.time_frozen());

@@ -18,6 +18,7 @@ impl Plant {
         if target_ms < self.now {
             return Err("cannot move game time backwards");
         }
+        self.live.invalidate();
         self.parallel.invalidate();
         loop {
             if let Some(policy) = orders {

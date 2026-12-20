@@ -2,6 +2,7 @@
 mod common;
 mod live {
     mod clients;
+    mod wakeup;
 }
 use common::*;
 use mw_machine::*;

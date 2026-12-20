@@ -32,6 +32,7 @@ mod remote_life;
 mod save;
 pub(crate) mod shell;
 mod shot;
+mod snapshot;
 mod status;
 mod title;
 
@@ -47,9 +48,7 @@ struct Play {
     last: Instant,
     /// 帧率上限用：下一帧最早开始的时刻。
     next_frame: Instant,
-    /// 主线程每帧工作耗时（毫秒，平滑）。
-    frame_ms: f32,
-    fps: f32,
+    display: snapshot::Display,
     present: String,
     start: Instant,
     locked: bool,
@@ -84,10 +83,13 @@ struct Play {
     remote_inv: remote_inv::RemoteInv,
     last_loaded_sync: Instant,
     thread_auto: bool,
+    ready: Option<snapshot::Snapshot>,
+    immediate: bool,
 }
 
 impl Play {
-    fn into_shell(self) -> Shell {
+    fn into_shell(mut self) -> Shell {
+        self.invalidate_snapshot();
         Shell {
             window: self.window,
             gui: self.gui,
@@ -100,19 +102,15 @@ impl Play {
         if size.width == 0 || size.height == 0 {
             return Ok(());
         }
-        crate::probe::frame();
         let now = Instant::now();
         let dt = (now - self.last).as_secs_f32().min(0.1);
         self.last = now;
-        self.note_frame(dt);
         self.poll_remote();
         let input = self.sample(dt);
         let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
         self.overlay.sync_permissions(&mut self.game, creative);
-        let began = Instant::now();
-        let mut out = timed("update", || self.vui.frame(&mut self.game, &input, dt));
+        let (mut out, displayed, defer) = self.update_frame(&input, dt)?;
         self.forward_remote_edit();
-        crate::probe::step_times(self.game.step_times(), began.elapsed());
         self.do_pick(&out);
         view::upload(&mut self.gpu, &mut out);
         self.on_life(&out, dt);
@@ -128,7 +126,11 @@ impl Play {
         self.sync_overlay();
         let notice = self.notices.current(now).map(str::to_owned);
         self.update_look(&out, input.movement.sneak);
-        let perf = (self.present.as_str(), self.frame_ms, self.gpu.gpu_ms());
+        let perf = (
+            self.present.as_str(),
+            self.display.frame_ms,
+            self.gpu.gpu_ms(),
+        );
         let mut hud = status::hud_info(&self.game, &self.vui.ui, notice.as_deref(), perf);
         self.finish_hud(&mut hud, &out);
         let (marks, (eye, forward)) = (self.frame_marks(&out), self.camera_view(&out));
@@ -153,7 +155,7 @@ impl Play {
             landscape: &[],
             structures: &[],
             revision: 1,
-            moving: &marks,
+            moving: &[],
             fov: self.fov(out.camera.fov_scale),
             far: self.far(),
         };
@@ -167,29 +169,60 @@ impl Play {
             })
         });
         self.forward_remote_inventory(dt);
-        let shot = self.shot_path();
-        let drawn = timed("render", || {
-            self.gpu.draw(&frame, &ctx, full, shot.as_deref())
-        });
+        let deferred =
+            defer && self.may_defer() && !out.vitals.dead && self.display.same_target(out.target);
+        if deferred {
+            self.ready = Some(snapshot::Snapshot { frame, marks, full });
+        } else {
+            let shot = self.shot_path();
+            let frame = Frame {
+                moving: &marks,
+                ..frame
+            };
+            timed("render", || {
+                self.gpu.draw(&frame, &ctx, full, shot.as_deref())
+            })?;
+        }
         self.report_shots();
-        drawn?;
         crate::probe::gauges(stats.loaded, stats.live_meshes, self.gpu.gpu_ms());
-        crate::probe::draw_times(self.gpu.draw_times());
+        let priming = deferred && !displayed;
+        if self
+            .display
+            .record(now, Instant::now(), out.target, priming)
+        {
+            crate::probe::draw_times(self.gpu.draw_times());
+            crate::probe::frame();
+        }
         for action in self.vui.take_actions() {
             self.ui_action(events, action);
         }
         if let Some(action) = self.overlay.take_net_action() {
             self.handle_net_action(action);
         }
-        let work = now.elapsed().as_secs_f32() * 1000.;
-        self.frame_ms += (work - self.frame_ms) * 0.05;
-        timed("pace", || self.limit_rate());
+        // 首次填充只申请下一次重绘；上一份画面还没展示，不能再等一个限帧周期。
+        if !priming {
+            timed("pace", || self.limit_rate());
+        }
         self.window.request_redraw();
         Ok(())
     }
 
     fn event(&mut self, events: &ActiveEventLoop, event: WindowEvent) -> Result<(), String> {
         let _ = self.gui.on_window_event(&self.window, &event);
+        // 持续移动且目标不变时可延迟展示。转头和交互边沿需要当帧呈现。
+        if matches!(&event, WindowEvent::KeyboardInput { event, .. } if !event.repeat)
+            || matches!(
+                event,
+                WindowEvent::MouseInput { .. }
+                    | WindowEvent::MouseWheel { .. }
+                    | WindowEvent::Ime(_)
+                    | WindowEvent::Focused(_)
+                    | WindowEvent::ScaleFactorChanged { .. }
+                    | WindowEvent::Resized(_)
+            )
+        {
+            self.immediate = true;
+        }
         match event {
             WindowEvent::CloseRequested => {
                 self.save_on_exit();

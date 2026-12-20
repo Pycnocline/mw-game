@@ -4,13 +4,12 @@ use super::*;
 impl Pipes {
     /// 保存正在运行和等待区块载入的整条管线。货物用稳定名称。
     pub fn save_transit(&self, name: impl Fn(u32) -> Option<String>) -> Result<Vec<u8>, String> {
-        let links = self.links.read().unwrap_or_else(|e| e.into_inner());
         transit::save(
             &self.parked,
             self.runs
                 .iter()
-                .zip(&links.items)
-                .map(|(run, link)| (Route::of(&run.chain), link.line.capture())),
+                .map(|run| Route::of(&run.chain))
+                .zip(self.links.capture()),
             name,
         )
     }
@@ -30,15 +29,7 @@ impl Pipes {
 
     /// 在途货物总数，测试和界面用。
     pub fn in_transit(&self) -> u32 {
-        self.parked.values().map(Payload::count).sum::<u32>()
-            + self
-                .links
-                .read()
-                .unwrap_or_else(|e| e.into_inner())
-                .items
-                .iter()
-                .map(|l| l.line.in_transit())
-                .sum::<u32>()
+        self.parked.values().map(Payload::count).sum::<u32>() + self.links.in_transit()
     }
 
     /// 在跑的线数。
