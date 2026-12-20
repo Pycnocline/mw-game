@@ -1,12 +1,13 @@
 //! 格子交互：点击、拖动分配、Shift 快速移动。背包、合成台、机器界面共用。
 
-use mw_items::transfer::{click_left, click_right, collect_to_cursor, drag};
+use mw_items::transfer::collect_to_cursor;
 use mw_items::{Cursor, Inventory, ItemId, ItemRegistry, ItemStack};
 
 use crate::draw::Rect;
 use crate::input::{Button, Key, UiEvent};
+use crate::slot_click::{click, finish_drag, held_count};
 pub use crate::slot_ops::SlotOp;
-use crate::slot_ops::{record, record_drag, record_quick};
+use crate::slot_ops::{record, record_n, record_other, KIND_CLICK, KIND_QUICK, KIND_SWAP};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Region {
@@ -59,9 +60,9 @@ pub enum SlotEvent {
 }
 
 #[derive(Clone, Debug)]
-struct Drag {
-    button: Button,
-    cells: Vec<Target>,
+pub(crate) struct Drag {
+    pub(crate) button: Button,
+    pub(crate) cells: Vec<Target>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -129,7 +130,7 @@ impl SlotPanel {
                 if let Some(t) = self.hit().filter(|t| t.region != Region::Result) {
                     if let Some((inv, cur)) = ctx.parts(t.region) {
                         collect_to_cursor(reg, inv, cur);
-                        record(&mut self.ops, t, 0, 0, 2);
+                        record(&mut self.ops, t, KIND_CLICK, 0, 2);
                         ctx.changed();
                         out.push(SlotEvent::Changed);
                     }
@@ -145,6 +146,16 @@ impl SlotPanel {
                         let (a, b) = (inv.get(index), inv.get(n as usize - 1));
                         inv.set(index, b);
                         inv.set(n as usize - 1, a);
+                        record(
+                            &mut self.ops,
+                            Target {
+                                region: Region::Player,
+                                index,
+                            },
+                            KIND_SWAP,
+                            n as u16 - 1,
+                            0,
+                        );
                         out.push(SlotEvent::Changed);
                     }
                 }
@@ -176,8 +187,9 @@ impl SlotPanel {
             })
             .collect();
         for s in same {
+            let count = held_count(ctx, s);
             ctx.quick_move(reg, s);
-            record_quick(ops, s);
+            record_n(ops, s, KIND_QUICK, 0, 0, count);
         }
         ctx.changed();
     }
@@ -192,10 +204,14 @@ impl SlotPanel {
     ) {
         let Some(t) = self.hit() else {
             match (button, ctx.cursor().0) {
-                (Button::Middle, _) => out.push(SlotEvent::Sort),
+                (Button::Middle, _) => {
+                    record_other(&mut self.ops, Region::Player);
+                    out.push(SlotEvent::Sort)
+                }
                 (b, Some(c)) if c.data.is_none() => {
                     let n = if b == Button::Right { 1 } else { c.count };
                     ctx.cursor().0 = (c.count > n).then(|| c.with_count(c.count - n));
+                    record_other(&mut self.ops, Region::Player);
                     out.push(SlotEvent::Dropped(c.with_count(n)));
                 }
                 _ => {}
@@ -204,15 +220,18 @@ impl SlotPanel {
         };
         if button == Button::Middle {
             if t.region == Region::Player {
+                record_other(&mut self.ops, Region::Player);
                 out.push(SlotEvent::ToggleLock(t.index));
             }
             return;
         }
         if t.region == Region::Result {
             ctx.take_result(reg, shift);
+            record_other(&mut self.ops, Region::Result);
         } else if shift && button == Button::Left {
+            let count = held_count(ctx, t);
             ctx.quick_move(reg, t);
-            record_quick(&mut self.ops, t);
+            record_n(&mut self.ops, t, KIND_QUICK, 0, 0, count);
         } else if ctx.cursor().0.is_some() {
             // 手里有物品时先不动，松开时再判断是点击还是拖动分配。
             self.drag = Some(Drag {
@@ -225,59 +244,5 @@ impl SlotPanel {
         }
         ctx.changed();
         out.push(SlotEvent::Changed);
-    }
-}
-
-fn finish_drag(reg: &ItemRegistry, ctx: &mut dyn Containers, d: &Drag, ops: &mut Vec<SlotOp>) {
-    let region = d.cells[0].region;
-    if d.cells.len() == 1 {
-        click(reg, ctx, d.cells[0], d.button, ops);
-    } else {
-        let item = ctx.cursor().0.map(|c| c.item);
-        let cells: Vec<usize> = d
-            .cells
-            .iter()
-            .filter(|t| t.region == region && item.is_some_and(|i| ctx.allows(**t, i)))
-            .map(|t| t.index)
-            .collect();
-        if let Some((inv, cur)) = ctx.parts(region) {
-            drag(reg, inv, &cells, cur, d.button == Button::Right);
-        }
-        record_drag(ops, region, &cells, d.button == Button::Right);
-    }
-    ctx.changed();
-}
-
-fn click(
-    reg: &ItemRegistry,
-    ctx: &mut dyn Containers,
-    t: Target,
-    button: Button,
-    ops: &mut Vec<SlotOp>,
-) {
-    record(ops, t, 0, 0, u8::from(button == Button::Right));
-    let allowed = ctx.cursor().0.is_none_or(|c| ctx.allows(t, c.item));
-    let Some((inv, cur)) = ctx.parts(t.region) else {
-        return;
-    };
-    if t.index >= inv.len() {
-        return;
-    }
-    if !allowed {
-        // 只能取的格子：空手可取，手里是同种物品时可补满。
-        match (cur.0, inv.get(t.index)) {
-            (Some(c), Some(s)) if c.same_kind(&s) => {
-                let n = reg.max_stack(c.item).saturating_sub(c.count).min(s.count);
-                inv.take_from(t.index, n);
-                cur.0 = Some(c.with_count(c.count + n));
-            }
-            _ => {}
-        }
-        return;
-    }
-    let slot = inv.slot_mut(t.index);
-    match button {
-        Button::Right => click_right(reg, slot, cur),
-        _ => click_left(reg, slot, cur),
     }
 }

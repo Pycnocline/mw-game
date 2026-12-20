@@ -29,6 +29,7 @@ pub mod recipe_view;
 mod scale;
 pub mod settings;
 mod settings_page;
+mod slot_click;
 pub mod slot_ops;
 pub mod slot_view;
 pub mod slots;

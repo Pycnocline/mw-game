@@ -1,24 +1,42 @@
-//! 主背包格子操作的记录，供联机客户端转成服务端背包命令。
+//! 格子操作的记录：界面照常在本地预测，同时把每个操作按发生顺序记下来，
+//! 由宿主翻成动作请求（单机提交给 `mw-actions`，联机发给服务端）。
+//! 记录忠实、不挑区域；哪些操作有对应的动作由宿主的翻译层决定。
 
 use crate::slots::{Region, Target};
 use crate::ui::{Screen, Ui};
 
-/// 玩家主背包上的一次格子操作，字段与联机背包命令的 `kind/slot/slot2/button` 一一对应。
-/// 联机客户端取走这些记录发给服务端；单机无人取走时由所属界面清空。
+/// 点选：`button` 0 左、1 右、2 双击凑堆。
+pub const KIND_CLICK: u8 = 0;
+/// 拖放分配到连续格段：`slot` 到 `slot2`，`button` 0 平均、1 每格一件。
+pub const KIND_DRAG: u8 = 1;
+/// 快速移动：`count` 是被点格里当时的件数。
+pub const KIND_QUICK: u8 = 2;
+/// 从光标向一格放下 `count` 件（分配到不连续格或箱格时按格记录）。
+pub const KIND_PLACE: u8 = 3;
+/// 数字键与快捷栏互换：`slot` 与 `slot2`。
+pub const KIND_SWAP: u8 = 4;
+/// 其他不经格子的变化：面板外丢出、整理、上锁、取合成成品。
+pub const KIND_OTHER: u8 = 5;
+
+/// 一次格子操作。字段 `kind/slot/slot2/button` 与联机背包命令一一对应。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SlotOp {
-    /// 0 点选、1 拖放、2 快速移动。
+    /// 被操作的区域。
+    pub region: Region,
+    /// 操作种类，见 `KIND_*`。
     pub kind: u8,
     /// 主格号。
     pub slot: u16,
-    /// 副格号，仅拖放用。
+    /// 副格号，拖放与互换用。
     pub slot2: u16,
-    /// 点选：0 左、1 右、2 双击凑堆。拖放：0 平均、1 每格一件。
+    /// 按键，含义随种类。
     pub button: u8,
+    /// 件数，快速移动与放下用。
+    pub count: u32,
 }
 
 impl Ui {
-    /// 取走打开着的背包或机器界面里自上次以来对主背包做的操作。创造物品栏不产生记录。
+    /// 取走打开着的背包或机器界面里自上次以来的格子操作，包含所有区域。创造物品栏不产生记录。
     pub fn take_slot_ops(&mut self) -> Vec<SlotOp> {
         match &mut self.screen {
             Screen::Inventory(s) => std::mem::take(&mut s.panel.ops),
@@ -28,29 +46,45 @@ impl Ui {
     }
 }
 
-/// 只记玩家主背包区域，其余区域（合成格、升级槽等）服务端没有对应命令。
 pub(crate) fn record(ops: &mut Vec<SlotOp>, t: Target, kind: u8, slot2: u16, button: u8) {
-    if t.region != Region::Player {
-        return;
-    }
-    if let Ok(slot) = u16::try_from(t.index) {
-        ops.push(SlotOp {
-            kind,
-            slot,
-            slot2,
-            button,
-        });
-    }
+    record_n(ops, t, kind, slot2, button, 0);
 }
 
-pub(crate) fn record_quick(ops: &mut Vec<SlotOp>, t: Target) {
-    record(ops, t, 2, 0, 0);
+pub(crate) fn record_n(
+    ops: &mut Vec<SlotOp>,
+    t: Target,
+    kind: u8,
+    slot2: u16,
+    button: u8,
+    count: u32,
+) {
+    ops.push(SlotOp {
+        region: t.region,
+        kind,
+        slot: u16::try_from(t.index).unwrap_or(u16::MAX),
+        slot2,
+        button,
+        count,
+    });
 }
 
-/// 线上的拖放只能表达连续格段；不连续的分配只留在本地，由服务端快照纠正。
-pub(crate) fn record_drag(ops: &mut Vec<SlotOp>, region: Region, cells: &[usize], right: bool) {
+/// 记一个不对应具体格子的变化。
+pub(crate) fn record_other(ops: &mut Vec<SlotOp>, region: Region) {
+    record_n(ops, Target { region, index: 0 }, KIND_OTHER, 0, 0, 0);
+}
+
+/// 拖放分配：连续格段记一条区间，其余按格记放下的件数。`placed` 是各格实际放入的件数。
+pub(crate) fn record_drag(
+    ops: &mut Vec<SlotOp>,
+    region: Region,
+    cells: &[usize],
+    right: bool,
+    placed: &[(usize, u32)],
+) {
     let contiguous = cells.windows(2).all(|w| w[1] == w[0] + 1);
-    if let (true, Some(&first), Some(&last)) = (contiguous, cells.first(), cells.last()) {
+    if let (true, Some(&first), Some(&last), Region::Player) =
+        (contiguous, cells.first(), cells.last(), region)
+    {
         let at = Target {
             region,
             index: first,
@@ -58,10 +92,14 @@ pub(crate) fn record_drag(ops: &mut Vec<SlotOp>, region: Region, cells: &[usize]
         record(
             ops,
             at,
-            1,
+            KIND_DRAG,
             u16::try_from(last).unwrap_or(u16::MAX),
             u8::from(right),
         );
+        return;
+    }
+    for &(index, n) in placed.iter().filter(|(_, n)| *n > 0) {
+        record_n(ops, Target { region, index }, KIND_PLACE, 0, 0, n);
     }
 }
 
@@ -69,53 +107,46 @@ pub(crate) fn record_drag(ops: &mut Vec<SlotOp>, region: Region, cells: &[usize]
 mod tests {
     use super::*;
 
-    fn player(index: usize) -> Target {
-        Target {
-            region: Region::Player,
-            index,
-        }
+    fn at(region: Region, index: usize) -> Target {
+        Target { region, index }
     }
 
     #[test]
-    fn only_player_region_and_contiguous_drags_are_recorded() {
+    fn contiguous_player_drags_are_ranges_and_other_drags_are_per_cell_places() {
         let mut ops = Vec::new();
-        record(&mut ops, player(3), 0, 0, 1);
-        record_quick(&mut ops, player(4));
-        record(
+        record_drag(
             &mut ops,
-            Target {
-                region: Region::Grid,
-                index: 0,
-            },
-            0,
-            0,
-            0,
+            Region::Player,
+            &[2, 3, 4],
+            true,
+            &[(2, 1), (3, 1), (4, 1)],
         );
-        record_drag(&mut ops, Region::Player, &[2, 3, 4], true);
-        record_drag(&mut ops, Region::Player, &[2, 4], false);
-        record_drag(&mut ops, Region::Grid, &[0, 1], false);
+        record_drag(&mut ops, Region::Machine, &[0, 1], false, &[(0, 4), (1, 3)]);
+        record_drag(&mut ops, Region::Player, &[2, 4], false, &[(2, 5), (4, 0)]);
+        assert_eq!(ops.len(), 4);
         assert_eq!(
-            ops,
-            [
-                SlotOp {
-                    kind: 0,
-                    slot: 3,
-                    slot2: 0,
-                    button: 1
-                },
-                SlotOp {
-                    kind: 2,
-                    slot: 4,
-                    slot2: 0,
-                    button: 0
-                },
-                SlotOp {
-                    kind: 1,
-                    slot: 2,
-                    slot2: 4,
-                    button: 1
-                },
-            ]
+            (ops[0].kind, ops[0].slot, ops[0].slot2, ops[0].button),
+            (KIND_DRAG, 2, 4, 1)
         );
+        assert_eq!(
+            (ops[1].region, ops[1].kind, ops[1].slot, ops[1].count),
+            (Region::Machine, KIND_PLACE, 0, 4)
+        );
+        assert_eq!((ops[2].slot, ops[2].count), (1, 3));
+        assert_eq!(
+            (ops[3].region, ops[3].kind, ops[3].slot, ops[3].count),
+            (Region::Player, KIND_PLACE, 2, 5)
+        );
+    }
+
+    #[test]
+    fn every_region_is_recorded_faithfully() {
+        let mut ops = Vec::new();
+        record(&mut ops, at(Region::Grid, 3), KIND_CLICK, 0, 1);
+        record_n(&mut ops, at(Region::Machine, 5), KIND_QUICK, 0, 0, 12);
+        record_other(&mut ops, Region::Player);
+        assert_eq!(ops[0].region, Region::Grid);
+        assert_eq!((ops[1].kind, ops[1].count), (KIND_QUICK, 12));
+        assert_eq!(ops[2].kind, KIND_OTHER);
     }
 }

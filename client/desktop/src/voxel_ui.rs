@@ -9,10 +9,12 @@ mod label;
 #[cfg(feature = "factory")]
 mod machine;
 mod restore;
+mod window_ops;
 use mw_play::{FrameOutput, VoxelGame};
 use mw_player::FrameInput;
 use mw_ui::{i18n::tr, UiAction};
 use mw_world::{BlockPos, BlockRegistry};
+pub use window_ops::translate_each;
 
 pub struct VoxelUi {
     pub ui: GameUi,

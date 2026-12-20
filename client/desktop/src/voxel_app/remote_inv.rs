@@ -5,7 +5,7 @@
 
 use super::Play;
 use mw_net::{PredictionId, SessionCmd};
-use mw_play::RemoteCmd;
+use mw_play::{Action, RemoteCmd};
 use std::collections::BTreeSet;
 
 #[derive(Default)]
@@ -49,16 +49,20 @@ impl Play {
     /// 每帧在界面处理完输入之后调用。
     pub(super) fn forward_remote_inventory(&mut self, dt: f32) {
         let Some(session) = &self.net else { return };
-        let mut cmds: Vec<RemoteCmd> = self
-            .vui
-            .ui
-            .take_slot_ops()
+        // 窗口里的格子操作经共用的翻译层变成动作；服务端目前只有背包命令，
+        // 箱格动作等服务端的箱包命令接上后再发。
+        let window = self.vui.window();
+        let ops = self.vui.ui.take_slot_ops();
+        let mut cmds: Vec<RemoteCmd> = crate::voxel_ui::translate_each(&ops, window)
             .into_iter()
-            .map(|op| RemoteCmd::Inv {
-                kind: op.kind,
-                slot: op.slot,
-                slot2: op.slot2,
-                button: op.button,
+            .filter_map(|action| match action {
+                Action::Inv(op) => Some(RemoteCmd::Inv {
+                    kind: op.kind,
+                    slot: op.slot,
+                    slot2: op.slot2,
+                    button: op.button,
+                }),
+                _ => None,
             })
             .collect();
         cmds.extend(self.game.remote_select_cmd());
