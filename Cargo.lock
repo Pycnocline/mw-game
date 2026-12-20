@@ -1028,7 +1028,9 @@ dependencies = [
 name = "mw-packs"
 version = "0.2.0"
 dependencies = [
+ "mw-content",
  "mw-items",
+ "mw-machine",
  "mw-mod-automation",
  "mw-mod-chronicle",
  "mw-mod-claims",
@@ -1057,6 +1059,7 @@ dependencies = [
  "mw-mod-vault",
  "mw-mod-worldext",
  "mw-runtime",
+ "mw-vault",
  "mw-world",
 ]
 

@@ -45,7 +45,11 @@ fn registered_ids_are_unique() {
 #[test]
 fn order_matches_the_persisted_append_order() {
     let ids: Vec<_> = builtin().manifests().iter().map(|m| m.id).collect();
-    assert_eq!(&ids[..3], ["farm", "husbandry", "combat"]);
+    // 工厂线与库网（旧版“机器、库网在前”）先于玩法包；玩法包内部按农耕、畜牧、战斗追加。
+    let at = |id: &str| ids.iter().position(|i| *i == id).unwrap();
+    assert!(at("farm") < at("husbandry") && at("husbandry") < at("combat"));
+    #[cfg(feature = "vault")]
+    assert!(at("machine") < at("vault") && at("vault") < at("farm"));
 }
 
 #[cfg(all(feature = "husbandry", feature = "combat"))]

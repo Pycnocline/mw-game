@@ -11,11 +11,11 @@ farm = ["dep:mw-mod-farm"]
 husbandry = ["dep:mw-mod-husbandry"]
 combat = ["dep:mw-mod-combat"]
 fluidfield = ["dep:mw-mod-fluidfield"]
-logistics = ["dep:mw-mod-logistics"]
-machine = ["dep:mw-mod-machine"]
+logistics = ["dep:mw-mod-logistics", "dep:mw-content"]
+machine = ["dep:mw-mod-machine", "dep:mw-machine", "dep:mw-content"]
 power = ["dep:mw-mod-power"]
 structure = ["dep:mw-mod-structure"]
-vault = ["dep:mw-mod-vault"]
+vault = ["dep:mw-mod-vault", "dep:mw-vault"]
 automation = ["dep:mw-mod-automation"]
 chronicle = ["dep:mw-mod-chronicle"]
 claims = ["dep:mw-mod-claims"]
@@ -40,17 +40,20 @@ all = ["farm", "husbandry", "combat", "factory", "vault", "extras"]
 
 [dependencies]
 mw-items.workspace = true
+mw-content = { workspace = true, optional = true }
+mw-machine = { workspace = true, optional = true }
+mw-vault = { workspace = true, optional = true }
 mw-runtime.workspace = true
 mw-world.workspace = true
 mw-mod-farm = { workspace = true, optional = true }
-mw-mod-husbandry = { workspace = true, optional = true }
-mw-mod-combat = { workspace = true, optional = true }
 mw-mod-fluidfield = { workspace = true, optional = true }
 mw-mod-logistics = { workspace = true, optional = true }
 mw-mod-machine = { workspace = true, optional = true }
 mw-mod-power = { workspace = true, optional = true }
 mw-mod-structure = { workspace = true, optional = true }
 mw-mod-vault = { workspace = true, optional = true }
+mw-mod-husbandry = { workspace = true, optional = true }
+mw-mod-combat = { workspace = true, optional = true }
 mw-mod-automation = { workspace = true, optional = true }
 mw-mod-chronicle = { workspace = true, optional = true }
 mw-mod-claims = { workspace = true, optional = true }

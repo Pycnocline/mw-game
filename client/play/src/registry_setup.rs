@@ -27,11 +27,8 @@ pub(crate) fn build_catalog(
         let mut probe = Catalog::default();
         fill_base(&mut probe, enable_factory, enable_vault, packs)?;
         let known = probe.build()?.0;
-        mw_content::shard_items::append_shard_items(
-            &mut catalog,
-            &known,
-            mw_content::shard_items::INDUSTRY_GROUPS,
-        )?;
+        let plan = factory_plan(enable_factory, enable_vault);
+        mw_packs::builtin().append_late_items(&plan, &mut catalog, &known)?;
     }
     catalog.build()
 }
@@ -45,18 +42,12 @@ fn fill_base(
 ) -> Result<(), DataError> {
     mw_sandbox::append_items(catalog)?;
     #[cfg(feature = "factory")]
-    if enable_factory {
-        mw_content::append_region_items(catalog)?;
-        mw_machine::append_items(catalog)?;
+    if enable_factory || enable_vault {
+        // 工厂线与库网的物品由共享注册表按“机器、库网”的历史顺序追加。
+        mw_packs::builtin().append_items(&factory_plan(enable_factory, enable_vault), catalog)?;
     }
     #[cfg(not(feature = "factory"))]
-    let _ = enable_factory;
-    #[cfg(feature = "vault")]
-    if enable_vault {
-        mw_vault::append_items(catalog)?;
-    }
-    #[cfg(not(feature = "vault"))]
-    let _ = enable_vault;
+    let _ = (enable_factory, enable_vault);
     // 旧版数字物品槽依赖宿主扩展在前、农耕、畜牧、战斗依次在后的登记顺序。
     // 只固定这三组内置物品，扩展间的相对顺序仍按依赖计划。
     const LEGACY_IDS: &[&str] = &[
@@ -89,9 +80,15 @@ pub(crate) fn build_with(
     let mut registered_factory = false;
     #[cfg(feature = "factory")]
     if enable_factory {
-        mw_machine::register_machine_blocks(&mut registry)?;
         registered_factory = true;
     }
+    #[cfg(feature = "factory")]
+    let plan = factory_plan(enable_factory, enable_vault);
+    #[cfg(feature = "factory")]
+    let packs_reg = mw_packs::builtin();
+    // 机器与库网主体方块（编号在底座门、床之前）。
+    #[cfg(feature = "factory")]
+    packs_reg.register_blocks_at(&plan, mw_packs::BlockStage::Foundation, &mut registry)?;
     #[cfg(not(feature = "factory"))]
     let _ = enable_factory;
     if !registered_factory {
@@ -101,7 +98,6 @@ pub(crate) fn build_with(
     let mut registered_vault = false;
     #[cfg(feature = "vault")]
     if enable_vault {
-        mw_vault::register_vault_blocks(&mut registry)?;
         registered_vault = true;
     }
     #[cfg(not(feature = "vault"))]
@@ -109,20 +105,13 @@ pub(crate) fn build_with(
     mw_sandbox::doors::register_door_blocks(&mut registry)?;
     mw_sandbox::bed::register_bed_block(&mut registry)?;
     #[cfg(feature = "factory")]
-    if enable_factory {
-        for name in mw_mod_structure::KILN_BLOCKS {
-            registry.register(mw_world::BlockDef::solid(name, 0))?;
-        }
-    }
+    packs_reg.register_blocks_at(&plan, mw_packs::BlockStage::Structures, &mut registry)?;
     for pack in packs {
         pack.register_blocks(&mut registry)?;
     }
     // 工业与电力机器壳接在现有全部方块之后，旧存档的方块编号不变。
     #[cfg(feature = "factory")]
-    if enable_factory {
-        mw_content::shard_blocks::register_shell_blocks(&mut registry)?;
-        mw_content::logistics_blocks::register_logistics_blocks(&mut registry)?;
-    }
+    packs_reg.register_blocks_at(&plan, mw_packs::BlockStage::Tail, &mut registry)?;
     for name in crate::models::apply(&mut registry, models, registered_factory, registered_vault)? {
         eprintln!("资源包有模型但方块表没有：{name}");
     }
@@ -133,4 +122,19 @@ pub(crate) fn build_with(
         palette
     };
     Ok((registry, palette, terrain_end))
+}
+
+/// 工厂线（及库网）在注册表里的装配计划；两者都是静态清单，不做依赖解析。
+#[cfg(feature = "factory")]
+fn factory_plan(enable_factory: bool, enable_vault: bool) -> mw_runtime::PackPlan {
+    const FACTORY: [&str; 5] = ["machine", "logistics", "structure", "power", "fluidfield"];
+    let ordered = mw_packs::builtin()
+        .manifests()
+        .into_iter()
+        .filter(|m| match m.id {
+            "vault" => enable_vault,
+            id => enable_factory && FACTORY.contains(&id),
+        })
+        .collect();
+    mw_runtime::PackPlan { ordered }
 }

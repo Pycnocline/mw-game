@@ -12,6 +12,37 @@ use crate::registry::{NoContent, PackEntry, PackRegistry};
 pub fn builtin() -> PackRegistry {
     #[allow(unused_mut)]
     let mut entries: Vec<PackEntry> = Vec::new();
+    // 工厂线与库网先于农耕、畜牧、战斗：旧版物品与方块编号依赖“机器、库网在前”的追加顺序。
+    #[cfg(feature = "machine")]
+    entries.push(PackEntry {
+        manifest: mw_mod_machine::MANIFEST,
+        content: &crate::machine::Machine,
+    });
+    #[cfg(feature = "logistics")]
+    entries.push(PackEntry {
+        manifest: mw_mod_logistics::MANIFEST,
+        content: &crate::logistics::Logistics,
+    });
+    #[cfg(feature = "structure")]
+    entries.push(PackEntry {
+        manifest: mw_mod_structure::MANIFEST,
+        content: &crate::structure::Structure,
+    });
+    #[cfg(feature = "power")]
+    entries.push(PackEntry {
+        manifest: mw_mod_power::MANIFEST,
+        content: &NoContent,
+    });
+    #[cfg(feature = "fluidfield")]
+    entries.push(PackEntry {
+        manifest: mw_mod_fluidfield::MANIFEST,
+        content: &NoContent,
+    });
+    #[cfg(feature = "vault")]
+    entries.push(PackEntry {
+        manifest: mw_mod_vault::MANIFEST,
+        content: &crate::vault::Vault,
+    });
     #[cfg(feature = "farm")]
     entries.push(PackEntry {
         manifest: mw_mod_farm::MANIFEST,
@@ -26,36 +57,6 @@ pub fn builtin() -> PackRegistry {
     entries.push(PackEntry {
         manifest: mw_mod_combat::MANIFEST,
         content: &crate::combat::Combat,
-    });
-    #[cfg(feature = "fluidfield")]
-    entries.push(PackEntry {
-        manifest: mw_mod_fluidfield::MANIFEST,
-        content: &NoContent,
-    });
-    #[cfg(feature = "logistics")]
-    entries.push(PackEntry {
-        manifest: mw_mod_logistics::MANIFEST,
-        content: &NoContent,
-    });
-    #[cfg(feature = "machine")]
-    entries.push(PackEntry {
-        manifest: mw_mod_machine::MANIFEST,
-        content: &NoContent,
-    });
-    #[cfg(feature = "power")]
-    entries.push(PackEntry {
-        manifest: mw_mod_power::MANIFEST,
-        content: &NoContent,
-    });
-    #[cfg(feature = "structure")]
-    entries.push(PackEntry {
-        manifest: mw_mod_structure::MANIFEST,
-        content: &NoContent,
-    });
-    #[cfg(feature = "vault")]
-    entries.push(PackEntry {
-        manifest: mw_mod_vault::MANIFEST,
-        content: &NoContent,
     });
     #[cfg(feature = "automation")]
     entries.push(PackEntry {

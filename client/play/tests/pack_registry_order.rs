@@ -1,0 +1,99 @@
+//! 工厂线与库网经 `mw-packs` 注册表登记后，物品与方块编号必须与历史直接调用的顺序完全一致。
+#![cfg(all(feature = "factory", feature = "vault"))]
+
+use mw_items::Catalog;
+use mw_runtime::{resolve_packs, ENGINE_VERSION};
+use mw_world::{BlockRegistry, Registry};
+
+fn plan() -> mw_runtime::PackPlan {
+    // 只取工厂线与库网；农耕等玩法包的顺序另有测试。
+    let all: Vec<_> = mw_packs::builtin()
+        .manifests()
+        .into_iter()
+        .filter(|m| !matches!(m.id, "farm" | "husbandry" | "combat"))
+        .collect();
+    resolve_packs(ENGINE_VERSION, &all).unwrap()
+}
+
+fn direct_base() -> Catalog {
+    let mut c = Catalog::default();
+    mw_sandbox::append_items(&mut c).unwrap();
+    mw_content::append_region_items(&mut c).unwrap();
+    mw_machine::append_items(&mut c).unwrap();
+    mw_vault::append_items(&mut c).unwrap();
+    c
+}
+
+fn via_base(plan: &mw_runtime::PackPlan) -> Catalog {
+    let mut c = Catalog::default();
+    mw_sandbox::append_items(&mut c).unwrap();
+    mw_packs::builtin().append_items(plan, &mut c).unwrap();
+    c
+}
+
+#[test]
+fn item_order_matches_direct_calls() {
+    let mut direct = direct_base();
+    let known = direct_base().build().unwrap().0;
+    mw_content::shard_items::append_shard_items(
+        &mut direct,
+        &known,
+        mw_content::shard_items::INDUSTRY_GROUPS,
+    )
+    .unwrap();
+
+    let plan = plan();
+    let mut via = via_base(&plan);
+    let known = via_base(&plan).build().unwrap().0;
+    mw_packs::builtin()
+        .append_late_items(&plan, &mut via, &known)
+        .unwrap();
+
+    let (a, ar) = direct.build().unwrap();
+    let (b, br) = via.build().unwrap();
+    assert_eq!(a.len(), b.len());
+    assert_eq!(ar.all().len(), br.all().len());
+    let keys = |r: &mw_items::ItemRegistry| {
+        (0..r.len())
+            .map(|i| format!("{:?}", r.get(mw_items::ItemId(i as u32))))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(keys(&a), keys(&b));
+}
+
+#[test]
+fn block_order_matches_direct_calls() {
+    let names = |r: &Registry| {
+        (0..r.len())
+            .map(|i| format!("{:?}", r.def(mw_world::BlockId(i as u32))))
+            .collect::<Vec<_>>()
+    };
+    let mut direct = Registry::new();
+    mw_machine::register_machine_blocks(&mut direct).unwrap();
+    mw_vault::register_vault_blocks(&mut direct).unwrap();
+    for n in mw_mod_structure::KILN_BLOCKS {
+        direct.register(mw_world::BlockDef::solid(n, 0)).unwrap();
+    }
+    mw_content::shard_blocks::register_shell_blocks(&mut direct).unwrap();
+    mw_content::logistics_blocks::register_logistics_blocks(&mut direct).unwrap();
+
+    use mw_packs::BlockStage::*;
+    let (reg, plan) = (mw_packs::builtin(), plan());
+    let mut via = Registry::new();
+    reg.register_blocks_at(&plan, Foundation, &mut via).unwrap();
+    reg.register_blocks_at(&plan, Structures, &mut via).unwrap();
+    reg.register_blocks_at(&plan, Packs, &mut via).unwrap();
+    reg.register_blocks_at(&plan, Tail, &mut via).unwrap();
+    assert_eq!(names(&direct), names(&via));
+}
+
+#[test]
+fn only_planned_packs_contribute() {
+    let reg = mw_packs::builtin();
+    let empty = resolve_packs(ENGINE_VERSION, &[]).unwrap();
+    let mut blocks = Registry::new();
+    let base = blocks.len();
+    reg.register_blocks_at(&empty, mw_packs::BlockStage::Foundation, &mut blocks)
+        .unwrap();
+    assert_eq!(blocks.len(), base);
+}
