@@ -16,7 +16,7 @@ pub(crate) struct Bg {
     pub(crate) saver: Saver<DirIo>,
     pub(crate) unpin: Arc<AtomicBool>,
     to_saved: Arc<[BlockId]>,
-    reader: RegionReader,
+    pub(crate) reader: RegionReader,
 }
 
 impl Drop for Bg {
@@ -97,7 +97,8 @@ impl DirStore {
         self.ensure_writable()?;
         let text = self.meta().to_text();
         let changed = self.meta_disk.as_deref() != Some(text.as_str());
-        let batch = self.gens.as_mut().and_then(|g| g.batch.take());
+        let mut batch = self.gens.as_mut().and_then(|g| g.batch.take());
+        self.dim_stage_bg(batch.as_mut());
         let bg = self.bg_ref();
         // 名称表可能新增方块名，元数据随每次交接一起提交，保证区域不会先于它落盘。
         if changed || batch.is_some() {

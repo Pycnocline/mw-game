@@ -18,6 +18,9 @@ pub(crate) struct Batch {
     pub(crate) domains: BTreeMap<String, Vec<u8>>,
     pub(crate) removed: BTreeSet<String>,
     pub(crate) meta: bool,
+    /// 非主维度的状态域，键是（维度 `FileSlug`，域名）。
+    pub(crate) dim_domains: BTreeMap<(String, String), Vec<u8>>,
+    pub(crate) dim_removed: BTreeSet<(String, String)>,
 }
 
 /// 代文件布局的状态。
@@ -142,6 +145,9 @@ impl DirStore {
 
     /// 返回主维度某状态域在当前代清单中引用的文件名；旧布局或不存在时返回 `None`。
     pub fn domain_file_name(&self, domain: &str) -> Option<String> {
+        if let Some(d) = self.dim_scope() {
+            return self.dim_domain_file(&d, domain);
+        }
         if self.bg.is_some() {
             return self.bg_domain_file(domain).map(|f| f.name);
         }
@@ -161,6 +167,9 @@ impl DirStore {
     }
 
     pub(crate) fn gen_read_state(&self, domain: &str) -> Result<Option<Vec<u8>>, SaveError> {
+        if let Some(d) = self.dim_scope() {
+            return self.dim_read_state(&d, domain);
+        }
         if self.bg.is_some() {
             return self.bg_read_state(domain);
         }
@@ -172,6 +181,9 @@ impl DirStore {
     }
 
     pub(crate) fn gen_write_state(&mut self, domain: &str, bytes: &[u8]) -> Result<(), SaveError> {
+        if let Some(d) = self.dim_scope() {
+            return self.dim_write_state(&d, domain, bytes);
+        }
         if self.bg_direct() {
             return self.bg_write_state(domain, bytes);
         }
@@ -188,6 +200,9 @@ impl DirStore {
     }
 
     pub(crate) fn gen_remove_state(&mut self, domain: &str) -> Result<(), SaveError> {
+        if let Some(d) = self.dim_scope() {
+            return self.dim_remove_state(&d, domain);
+        }
         if self.bg_direct() {
             return self.bg_remove_state(domain);
         }
@@ -230,6 +245,7 @@ impl DirStore {
             regions.push((r, region::encode(entries)));
         }
         let meta_text = self.meta().to_text();
+        let parts = self.dim_parts();
         let g = self.gens.as_mut().expect("代文件布局");
         let batch = g.batch.take();
         let mut tx = g.store.begin_commit();
@@ -246,11 +262,13 @@ impl DirStore {
                 tx.put_domain(d, bytes.clone());
             }
         }
+        Self::dim_apply(&mut tx, &parts, batch.as_ref());
         if let Err(e) = tx.commit(0) {
             g.batch = batch;
             return Err(e);
         }
         self.dirty.clear();
+        self.dim_flushed();
         Ok(())
     }
 }

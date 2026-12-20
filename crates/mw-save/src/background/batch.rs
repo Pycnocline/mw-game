@@ -1,5 +1,6 @@
 //! 交给写盘线程的不可变批次与回执。
 
+use super::dims::{DimAck, DimBatch};
 use mw_world::{BlockId, Chunk, ChunkPos};
 use std::sync::Arc;
 
@@ -20,6 +21,8 @@ pub struct SaveBatch {
     pub to_saved: Arc<[BlockId]>,
     /// 显式删除的状态域。
     pub removed: Vec<String>,
+    /// 非主维度的区域、状态域与声明，与主维度同一代提交。
+    pub dims: DimBatch,
 }
 
 /// 提交成功的回执：列出已落盘的序号，调用方只清序号相符的待提交项。
@@ -31,6 +34,7 @@ pub struct Committed {
     pub chunks: Vec<(ChunkPos, u64)>,
     pub domains: Vec<(String, u64)>,
     pub removed: Vec<String>,
+    pub dims: DimAck,
 }
 
 /// 写盘线程对一个批次的答复。

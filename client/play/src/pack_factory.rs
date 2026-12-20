@@ -60,6 +60,17 @@ impl PackFactory {
         )
     }
 
+    /// 取一份配置里的内置开关；额外包由宿主另行用 [`Self::with_pack`] 登记。
+    pub(crate) fn flags_of(config: &PackConfig) -> Self {
+        Self::from_flags(
+            config.enable_factory,
+            config.enable_vault,
+            config.enable_farm,
+            config.enable_husbandry,
+            config.enable_combat,
+        )
+    }
+
     /// 只含基础沙盒，不含任何内置或额外包。
     pub fn sandbox_only() -> Self {
         Self::from_flags(false, false, false, false, false)

@@ -19,6 +19,8 @@ mod bgstore;
 mod bytes;
 mod chunks;
 mod codec;
+mod dimflush;
+mod dimscope;
 mod environment;
 mod error;
 mod fork;

@@ -1,7 +1,7 @@
 //! 维度表：旧档兼容、往返、拒绝非法记录。
 
 use mw_worldgen::dimension::{
-    read_table, write_table, DimensionDef, DimensionId, RECORD_DIMENSIONS,
+    derive_seed, read_table, write_table, DimensionDef, DimensionId, RECORD_DIMENSIONS,
 };
 use mw_worldgen::versioning::{write_pin, GeneratorPin, RECORD_GENERATOR_PRESET};
 use std::collections::BTreeMap;
@@ -101,4 +101,19 @@ fn rejects_bad_tables() {
     let mut spawn = r.clone();
     spawn.insert("dim.pack-a.spawn".into(), "1 2".into());
     assert!(read_table(&spawn, None).is_err());
+}
+
+const PINNED: i64 = -5_495_879_989_594_362_307;
+
+#[test]
+fn derived_seeds_are_stable_distinct_and_leave_the_main_dimension_alone() {
+    let id = |t: &str| DimensionId::parse(t).unwrap();
+    assert_eq!(derive_seed(937, &DimensionId::main()), 937);
+    let a = derive_seed(937, &id("pack:a"));
+    assert_eq!(a, derive_seed(937, &id("pack:a")), "同输入同种子");
+    assert_ne!(a, derive_seed(937, &id("pack:b")));
+    assert_ne!(a, derive_seed(938, &id("pack:a")));
+    assert_ne!(a, 937);
+    // 固定一个值，防止派生规则被无意改动而让旧存档的额外维度换了地形。
+    assert_eq!(derive_seed(0, &id("pack:a")), PINNED);
 }

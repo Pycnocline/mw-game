@@ -60,6 +60,24 @@ pub struct DimensionDef {
     pub spawn: Option<[i64; 3]>,
 }
 
+/// 维度的地形种子。主维度用世界种子本身，因此单维度存档的地形不变；其余维度把
+/// 维度标识（FNV-1a 64 位）与世界种子混合后过一遍 splitmix64，同一世界里各维度互不相同，
+/// 且只取决于世界种子与标识，与创建顺序、帧率和线程数无关。
+pub fn derive_seed(world_seed: i64, id: &DimensionId) -> i64 {
+    if id.is_main() {
+        return world_seed;
+    }
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for b in id.as_str().bytes() {
+        h = (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3);
+    }
+    let mut z = (world_seed as u64) ^ h;
+    z = z.wrapping_add(0x9e37_79b9_7f4a_7c15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+    (z ^ (z >> 31)) as i64
+}
+
 fn key(id: &DimensionId, field: &str) -> String {
     format!("dim.{}.{field}", id.file_slug())
 }

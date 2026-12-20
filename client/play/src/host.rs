@@ -4,7 +4,7 @@ use crate::{
     pack::PackConfig,
     production::{Frame, PlayState},
 };
-use mw_runtime::{local::LocalWorld, CommandError, RawCmd, Receipt, StateStore};
+use mw_runtime::{local::LocalWorld, CommandError, RawCmd, Receipt, Stage, StateStore};
 use mw_world::Registry;
 use std::time::Duration;
 
@@ -75,6 +75,24 @@ impl Host {
         if let Some(local) = self.local_mut() {
             local.advance(elapsed, frame);
         }
+    }
+    /// 同 [`Self::advance`]，只运行 `keep` 选中的回调，供停放维度追赶全局时钟。
+    pub fn advance_where(
+        &mut self,
+        elapsed: Duration,
+        frame: &mut Frame<'_>,
+        keep: impl Fn(&str, Stage) -> bool,
+    ) {
+        if let Some(local) = self.local_mut() {
+            local.advance_where(elapsed, frame, keep);
+        }
+    }
+    /// 不足一毫秒的时钟余量；远程局没有本地时钟，恒为 0。
+    pub fn remainder_ns(&self) -> u32 {
+        self.local().map_or(0, LocalWorld::remainder_ns)
+    }
+    pub fn set_remainder_ns(&mut self, ns: u32) -> bool {
+        self.local_mut().is_some_and(|w| w.set_remainder_ns(ns))
     }
     pub fn submit(&mut self, cmd: RawCmd) -> Result<Receipt, CommandError> {
         self.local_mut()

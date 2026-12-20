@@ -121,6 +121,7 @@ checksum <trailing_checksum_hex>
   - 不允许把 `StateStore::write_state` 静默改成“只缓冲不落盘”（这会破坏只调用 `world.save(&mut store)` 的独立调用方与测试）。
   - 新增显式只读/可写打开入口：`DirStore::open_readonly`（不清理、不改写目录）与 `DirStore::open_writable`（需配合 `SaveLock`）。
   - 新增显式提交事务：`DirStore::begin_commit(&mut self) -> CommitTx`（实现 `ChunkStore`、`StateStore`、`update_meta`），由 `tx.commit()` 统一推进一代；单独调用 `DirStore::write_state` / `flush` 的简单工具/测试仍各自立即提交一代，保持向后兼容。
+- **维度作用域**：`DirStore::in_dimension(slug, f)` 把读写临时指向某个非主维度（区块、状态域、`domain_file_name`、`read_saved_cells`），`declare_dimension` 声明空维度；`flush`、批次、`commit_batch` 与后台写盘都把各维度并进同一次提交。旧布局没有维度命名空间，作用域内的访问直接报错，不会退回主维度的文件。
 - `SaveLock` 仍保证同一时间只有一个进程写同一存档；`mw-migrate` 的备份加日志事务仍用于格式升级。
 
 ## 4. 脏域与脏区块

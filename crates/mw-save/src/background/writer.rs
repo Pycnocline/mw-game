@@ -159,6 +159,18 @@ fn commit<Io: SaveIo>(store: &mut GenStore<Io>, b: &SaveBatch) -> Result<Committ
     for (d, _, bytes) in &b.domains {
         tx.put_domain(d, bytes.to_vec());
     }
+    for d in &b.dims.declared {
+        tx.declare_dim(d);
+    }
+    for (d, r, _, bytes) in &b.dims.regions {
+        tx.put_region_in(d, *r, bytes.to_vec());
+    }
+    for (d, n) in &b.dims.removed {
+        tx.remove_domain_in(d, n);
+    }
+    for (d, n, _, bytes) in &b.dims.domains {
+        tx.put_domain_in(d, n, bytes.to_vec());
+    }
     let generation = tx.commit(b.time_ms)?;
     Ok(Committed {
         batch: b.id,
@@ -167,5 +179,6 @@ fn commit<Io: SaveIo>(store: &mut GenStore<Io>, b: &SaveBatch) -> Result<Committ
         chunks: b.chunks.iter().map(|c| (c.0, c.1)).collect(),
         domains: b.domains.iter().map(|d| (d.0.clone(), d.1)).collect(),
         removed: b.removed.clone(),
+        dims: b.dims.ack(),
     })
 }

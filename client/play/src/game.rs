@@ -146,6 +146,7 @@ impl VoxelGame {
             effective.enable_vault,
             &effective.packs,
         )?;
+        let palette_copy = palette.clone();
         let mut opened = saving::open(
             path, seed, &registry, palette, profile, budget, &pack_plan, preset,
         )?;
@@ -156,6 +157,7 @@ impl VoxelGame {
         let slots = Arc::new(crate::models::slots(&registry, models)?);
         let mapper = slots.clone();
         cfg.threads = opened.workers.budget().chunks;
+        let dims = DimensionTable::for_game(palette_copy, &effective, opened.seed, &cfg, &slots);
         let dim = DimensionInstance::open(
             &registry,
             opened.seed,
@@ -170,10 +172,10 @@ impl VoxelGame {
         let mut life = Life::new();
         life.respawn = opened.respawn;
         life.respawn_bed = opened.respawn_bed;
-        Ok(Self {
+        Self {
             remote_edits: None,
             dim,
-            dims: DimensionTable::new(),
+            dims,
             registry,
             player,
             hotbar,
@@ -199,7 +201,8 @@ impl VoxelGame {
             pack_requirements,
             block_tiles: Default::default(),
         }
-        .with_container_guards())
+        .with_container_guards()
+        .with_dimensions()
     }
 
     /// 停用指定接线模块；保留状态并使后续访问按降级路径处理。

@@ -1,6 +1,6 @@
 # 多维度设计：实例隔离、清单命名空间、玩家并入清单
 
-> 状态：已进入第 9 节第 2 步，先处理时间与生产。玩家世界仍只启用主维度。对应 Issue #937，重写 [region-workers.md](../simulation/region-workers.md)「世界配置与维度」的早期口头方案。
+> 状态：已进入第 9 节第 5 步：单机宿主可建额外维度，各维度同代存读并按全局时钟推进；`/dim`、渲染、小地图与联机尚未接入，玩家世界默认仍只有主维度。对应 Issue #937，重写 [region-workers.md](../simulation/region-workers.md)「世界配置与维度」的早期口头方案。
 > 约束：遵循[决策 0006](../../decisions/0006-foundation.md)、[决策 0007](../../decisions/0007-platform-and-dlc.md)；与[存档管线](save-pipeline.md)（#1075）衔接，排在其清单格式落定之后。多维度属于底座必做项。
 
 ## 1. 为什么重写
@@ -43,8 +43,8 @@
 
 1. 只有主维度 `base:overworld` 时仍写 `mw-save-manifest 2`。额外维度使用版本 3，先声明 `dim <FileSlug>`，区域行、域行与文件名都带维度。
 2. 非主维度写 `r.<slug>.<x>.<y>.<z>.<N>.mwr`、`state.<slug>.<域>.<N>.mws`，主维度保留原名。清单解析会核对文件名归属。
-3. 开档遇到高于支持范围的版本直接拒绝，不能退回上一代。旧开发版可能误回退，解决旧客户端的版本闸门问题之前，不向玩家存档写入额外维度。
-4. 后续把各维度与单机玩家放在同一次清单切换中原子提交。地图仍是清单外的可重建缓存，多维后按维度拆为 `map.<FileSlug>.bin`，孤儿回收不删除这些文件。
+3. 开档遇到高于支持范围的版本直接拒绝，不能退回上一代。旧开发版可能误回退；版本 3 桩的闸门（#1201）已落地，所以单机宿主现在可以向玩家存档写入额外维度，写入前由提交事务先升桩。
+4. 各维度与单机玩家在同一次清单切换中原子提交（第 5 步已落地，见第 9 节）。地图仍是清单外的可重建缓存，多维后按维度拆为 `map.<FileSlug>.bin`，孤儿回收不删除这些文件。
 
 ## 5. 玩家存储：按场景分层
 
@@ -129,6 +129,16 @@
 - 领地与勘测的状态域按维度命名空间读写（`state.<FileSlug>.<域>.<N>.mws`）还没接：清单层已支持，但 `DirStore` 的 `StateStore` 只走主维度，且在版本闸门解决前不写额外维度。首个能创建额外维度的 PR 要补一个按维度取域的 `StateStore` 适配，并让每个实例各自构建领地与勘测模块。
 - 测试：`overlay::dimension::tests` 验证文件名、路标按维度隔离、切回取回与重开后从各自文件读回。
 
+### 第 5 步（续）：额外维度的建档、同代存读与停放维度推进
+
+- **存档层**：`crates/mw-save/src/dimscope.rs` 与 `dimflush.rs` 给 `DirStore` 加 `in_dimension(slug, f)`：作用域内 `ChunkStore`、`StateStore` 的读写都落在该维度的命名空间（`r.<slug>.*`、`state.<slug>.<域>.*`），`declare_dimension` 声明空维度。`flush`、批次和后台写盘（`background/dims.rs`）把各维度的区域与状态域并进同一次 `CommitTx`，所以与主维度、`host-player` 同代原子提交；首次出现额外维度时由提交事务先升 `world.txt` 桩。只有主维度的存档不经过任何新分支，文件名与清单逐字节不变。
+- **种子与生成器**：`mw_worldgen::dimension::derive_seed(世界种子, id)`，主维度用世界种子本身，其余把标识的 FNV-1a 与世界种子混合后过 splitmix64，只取决于两者。额外维度没有主维度的保底记录。
+- **宿主**：`VoxelGame::create_dimension(def)` 按 `def.pin` 与派生种子造实例（玩法包经 `PackFactory::config_for` 各造一份），有存档时在同一次提交里写声明与维度表后才登记；`dimensions()` 返回主维度在前的维度表，`switch_dimension` 保留。`client/play/src/dimension_make.rs` 造实例，`dimension_save.rs` 存读，`saving/scope.rs` 提供维度视图与区块来源。
+- **玩家所在维度**：写在世界元数据记录 `player.dimension`，紧邻玩家位置记录 `player`，由维度表与玩家位置同批提交；玩家在主维度时不写该键，所以单维度存档不变。没有放进 `host-player` 的三段文本，因为那是已发布的版本 1 格式，加字段会让旧读取方拒绝。重开后实例全部停放，再切到该记录的维度；记录指向的维度不存在时回主维度并给出读档提示。重生点与床绑定仍属主维度，带维度的重生点留给 `/dim` 一并做。
+- **停放维度推进**：`dimension_clock.rs`。活动实例的模拟时刻就是全局时钟；每帧之后停放实例用 `LocalWorld::advance_where` 只运行工业、熔炉、农畜和流体田结算（与空间无关的回调），区块流式、下落、散落物、战斗与生物不动。追赶不降频，单片最长 60 秒游戏时间，每帧每个停放维度最多 8 片，没追完的落后量留到下一帧，不丢时间；存档、建维与切维前一次追平。不足一毫秒的余量归活动实例，切维时随之交接（`remainder_ns`），因此任意切维时刻都不改变全局时间。
+- **验证**：`client/play/tests/dimension_clock.rs` 让两个维度各有一台带电破碎机，对照整段停放、整段活动、来回切、逐帧切、奇数个 62.5 毫秒帧切维等计划，同一游戏时刻状态完全相同；`dimensions.rs` 覆盖同坐标隔离、存读、玩家所在维度、提交失败后上一代两个维度同代可读；`crates/mw-save/tests/dimension_scope.rs` 覆盖作用域读写、清单版本、中止批次、清单撕裂与后台模式。
+- **仍未做**：`/dim` 与落点、渲染缓存与小地图按活动维度（换维后需丢弃旧网格）、环境与天气按维度各一份（目前宿主一份）、带维度的重生点、领地与勘测、联机协议。停放维度里仍靠区块事件登记的设备（电缆卸载断网、农田水源与畜栏绑定等第 2 步遗留项）与活动维度同一限制。预算常量尚未用基准确认，见第 10 节。
+
 ## 10. 风险与待确认
 
 - 实例隔离要求把宿主里按坐标为键的单例整理成“每维度一份”，改动大，实现前先盘点一次全部持有者。
@@ -156,7 +166,7 @@
 
 ### 第 3 步：维度表与 preset 下沉
 
-- `crates/mw-worldgen/src/dimension.rs`：`DimensionId`、`DimensionDef`（钉选加出生点）、`read_table`/`write_table`。主维度继续用 `generator.version`、`generator.preset` 与元数据 `spawn`，只有主维度的存档与旧版逐字节相同；额外维度由 `dimensions` 记录列出，字段为 `dim.<FileSlug>.generator.{version,preset}` 与 `dim.<FileSlug>.spawn`。目前没有代码写入额外维度，写入仍受第 4 节第 3 点的版本闸门约束。
+- `crates/mw-worldgen/src/dimension.rs`：`DimensionId`、`DimensionDef`（钉选加出生点）、`read_table`/`write_table`。主维度继续用 `generator.version`、`generator.preset` 与元数据 `spawn`，只有主维度的存档与旧版逐字节相同；额外维度由 `dimensions` 记录列出，字段为 `dim.<FileSlug>.generator.{version,preset}` 与 `dim.<FileSlug>.spawn`。写入已由第 5 步的宿主接入，见第 9 节。
 - `crates/mw-runtime/src/profile.rs`：`WorldProfile` 去掉 `preset`，`encode` 不再写 `preset=`；`decode` 继续接受旧键，`decode_legacy` 把它交还调用方。
 - 读取点：`client/play/src/saving_meta.rs`（`main_pin` 在没有 `generator.preset` 时采用旧档的 `preset=`，`validate_world_pin` 校验全部维度）、`client/play/src/saving.rs`、`apps/mw-headless/src/main.rs`（逐维度检查版本）。`network/src/save_read.rs` 不依赖 `mw-worldgen`，仍只校验主维度的记录键，额外维度的校验待第 7 步随联机协议接入。
 - 测试：`crates/mw-worldgen/tests/dimensions.rs`（旧档、往返、缩回单维度、非法记录）、`crates/mw-runtime/tests/region.rs`（旧键）、`client/play/src/saving_meta.rs` 内的旧档与额外维度校验。

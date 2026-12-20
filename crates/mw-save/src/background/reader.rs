@@ -88,6 +88,23 @@ impl RegionReader {
         f.map(|f| self.read_ref(&f)).transpose()
     }
 
+    /// 最新已提交一代里某非主维度区域文件的字节（已校验）。
+    pub fn dim_region_bytes(&self, dim: &str, r: [i32; 3]) -> Result<Option<Vec<u8>>, SaveError> {
+        let f = self
+            .manifest()
+            .and_then(|m| m.dim_regions.get(&(dim.to_string(), r)).cloned());
+        f.map(|f| self.read_ref(&f)).transpose()
+    }
+
+    /// 最新已提交一代里某非主维度状态域的字节（已校验）。
+    pub fn dim_domain_bytes(&self, dim: &str, name: &str) -> Result<Option<Vec<u8>>, SaveError> {
+        let key = (dim.to_string(), name.to_string());
+        let f = self
+            .manifest()
+            .and_then(|m| m.dim_domains.get(&key).cloned());
+        f.map(|f| self.read_ref(&f)).transpose()
+    }
+
     /// 读一个区块：待提交表优先，其次最新已提交一代；都没有返回 `None`。
     pub fn read_chunk(&self, pos: ChunkPos, remap: &IdRemap) -> Result<Option<Chunk>, SaveError> {
         if let Some(c) = self.pending.get(pos) {

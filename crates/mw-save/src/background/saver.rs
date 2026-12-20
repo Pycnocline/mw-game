@@ -1,6 +1,7 @@
 //! 主线程侧协调者：暂存改动、非阻塞交接、等落盘、失败重试与背压。
 
 use super::batch::{Committed, Receipt, SaveBatch};
+use super::dims::DimStage;
 use super::pending::Pending;
 use super::reader::RegionReader;
 use super::writer::SaveWriter;
@@ -51,6 +52,7 @@ pub struct Saver<Io: SaveIo + Send + 'static> {
     pending: Pending,
     domains: BTreeMap<String, (u64, Arc<[u8]>)>,
     removed: BTreeSet<String>,
+    pub(super) dims: DimStage,
     meta: Option<(u64, Arc<[u8]>)>,
     seq: u64,
     next_batch: u64,
@@ -81,6 +83,7 @@ impl<Io: SaveIo + Send + 'static> Saver<Io> {
             pending: Pending::new(),
             domains: BTreeMap::new(),
             removed: BTreeSet::new(),
+            dims: DimStage::default(),
             meta: None,
             seq: 0,
             next_batch: 1,
@@ -149,6 +152,7 @@ impl<Io: SaveIo + Send + 'static> Saver<Io> {
             || !self.domains.is_empty()
             || !self.removed.is_empty()
             || self.meta.is_some()
+            || !self.dims.is_empty()
     }
 
     fn build(&mut self, to_saved: &Arc<[BlockId]>, time_ms: u64) -> SaveBatch {
@@ -166,6 +170,7 @@ impl<Io: SaveIo + Send + 'static> Saver<Io> {
             chunks: self.pending.snapshot(),
             to_saved: Arc::clone(to_saved),
             removed: self.removed.iter().cloned().collect(),
+            dims: self.dims.build(),
         }
     }
 
@@ -208,6 +213,7 @@ impl<Io: SaveIo + Send + 'static> Saver<Io> {
         self.last_error = None;
         self.last_generation = Some(c.generation);
         self.pending.ack(&c.chunks);
+        self.dims.ack(&c.dims);
         for (n, s) in &c.domains {
             if self.domains.get(n).is_some_and(|(cur, _)| cur == s) {
                 self.domains.remove(n);

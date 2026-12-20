@@ -41,6 +41,8 @@ pub struct DirStore {
     pub(crate) bg: Option<Box<crate::bgstore::Bg>>,
     /// 只读打开时拒绝写入、隔离损坏文件与清理孤儿。
     pub(crate) readonly: bool,
+    /// 非主维度的缓存、声明与当前作用域。
+    pub(crate) dimx: crate::dimscope::DimState,
 }
 
 impl DirStore {
@@ -129,6 +131,7 @@ impl DirStore {
             gens: None,
             bg: None,
             readonly: false,
+            dimx: Default::default(),
         }
     }
 
@@ -194,7 +197,12 @@ impl DirStore {
         let Some(batch) = g.batch.take() else {
             return Ok(());
         };
-        if meta_text.is_none() && batch.domains.is_empty() && batch.removed.is_empty() {
+        if meta_text.is_none()
+            && batch.domains.is_empty()
+            && batch.removed.is_empty()
+            && batch.dim_domains.is_empty()
+            && batch.dim_removed.is_empty()
+        {
             return Ok(());
         }
         let mut tx = g.store.begin_commit();
@@ -206,6 +214,12 @@ impl DirStore {
         }
         for (d, bytes) in &batch.domains {
             tx.put_domain(d, bytes.clone());
+        }
+        for (d, n) in &batch.dim_removed {
+            tx.remove_domain_in(d, n);
+        }
+        for ((d, n), bytes) in &batch.dim_domains {
+            tx.put_domain_in(d, n, bytes.clone());
         }
         if let Err(e) = tx.commit(0) {
             g.batch = Some(batch);

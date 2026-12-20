@@ -102,6 +102,7 @@ pub(crate) fn decode(file: &[u8]) -> Result<Vec<u8>, SaveError> {
 impl DirStore {
     /// 校验域文件，保留坏文件原名，不记告警，供迁移预检。
     pub fn read_state_checked(&self, domain: &str) -> Result<Option<Vec<u8>>, SaveError> {
+        self.dim_requires_generational()?;
         if !valid(domain) {
             return Err(SaveError::Corrupt(format!("域名不合法：{domain}")));
         }
@@ -147,6 +148,7 @@ impl StateStore for DirStore {
 
     fn write_state(&mut self, domain: &str, bytes: &[u8]) -> Result<(), SaveError> {
         self.ensure_writable()?;
+        self.dim_requires_generational()?;
         if !valid(domain) {
             return Err(SaveError::Corrupt(format!("域名不合法：{domain}")));
         }

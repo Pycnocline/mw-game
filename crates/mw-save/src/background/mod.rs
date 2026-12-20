@@ -11,12 +11,14 @@
 //! 本模块只依赖 `mw-world` 与本包的代文件层，不改存档字节格式。
 
 mod batch;
+mod dims;
 mod pending;
 mod reader;
 mod saver;
 mod writer;
 
 pub use batch::{Committed, Receipt, SaveBatch};
+pub use dims::{DimAck, DimBatch};
 pub use pending::Pending;
 pub use reader::{BackgroundSource, RegionReader};
 pub use saver::{Kick, SaveLimits, Saver};

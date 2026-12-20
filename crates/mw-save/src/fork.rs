@@ -15,7 +15,7 @@ impl DirStore {
         dir: impl Into<PathBuf>,
         registry: &dyn BlockRegistry,
     ) -> Result<Self, SaveError> {
-        if !self.dirty.is_empty() {
+        if !self.dirty.is_empty() || self.dim_dirty() {
             return Err(SaveError::Corrupt("另存前需要先写回修改过的区块".into()));
         }
         let mut out = Self::new(dir.into(), registry, self.meta.clone());

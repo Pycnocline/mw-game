@@ -13,7 +13,8 @@ fn failure_then_eviction_waits_for_a_complete_retry() {
     let mut saving = Saving {
         dir: dir.clone(),
         since: 0.,
-        _lock: SaveLock::acquire(&dir).unwrap(),
+        _lock: Some(SaveLock::acquire(&dir).unwrap()),
+        scope: None,
         retry_snapshot: false,
         pending: Vec::new(),
         reported_problems: 0,

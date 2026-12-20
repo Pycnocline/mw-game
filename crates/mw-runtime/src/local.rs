@@ -146,10 +146,24 @@ impl<S: LocalState> LocalWorld<S> {
 
     /// 按毫秒结算，保留帧间的纳秒余量。零时长仍处理方块和交互事件。
     pub fn advance(&mut self, elapsed: Duration, frame: &mut S::Frame<'_>) {
+        self.advance_where(elapsed, frame, |_, _| true);
+    }
+
+    /// 同 [`Self::advance`]，只运行 `keep(模块, 阶段)` 为真的回调。时钟照常走到同一时刻，
+    /// 被跳过的回调不改修订。用于只让工业、农畜等与空间无关的回调追赶游戏时间。
+    pub fn advance_where(
+        &mut self,
+        elapsed: Duration,
+        frame: &mut S::Frame<'_>,
+        keep: impl Fn(&str, Stage) -> bool,
+    ) {
         let (time, remainder_ns) = self.next_interval(elapsed);
         self.remainder_ns = remainder_ns;
-        for Hook(id, _, call) in &self.hooks {
-            if !self.disabled.contains(*id) && call(&mut self.state, frame, time) {
+        for Hook(id, stage, call) in &self.hooks {
+            if !self.disabled.contains(*id)
+                && keep(id, *stage)
+                && call(&mut self.state, frame, time)
+            {
                 let rev = self.revisions.get_mut(*id).expect("阶段已注册");
                 *rev = rev.saturating_add(1);
                 for &other in S::writes(id) {
@@ -160,6 +174,21 @@ impl<S: LocalState> LocalWorld<S> {
             }
         }
         self.now_ms = time.to;
+    }
+
+    /// 不足一毫秒的纳秒余量（0..1_000_000）。
+    pub fn remainder_ns(&self) -> u32 {
+        self.remainder_ns
+    }
+
+    /// 换维时把活动实例的余量交给新的活动实例，使唯一的全局时钟不因切换丢失亚毫秒时间。
+    /// 超出一毫秒的值会被拒绝，返回 `false`。
+    pub fn set_remainder_ns(&mut self, ns: u32) -> bool {
+        let ok = ns < 1_000_000;
+        if ok {
+            self.remainder_ns = ns;
+        }
+        ok
     }
 
     /// 当前模块修订。停用的模块不接收新命令。

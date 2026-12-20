@@ -3,7 +3,11 @@
 //! 只存玩家改过的区块和元数据（种子、出生点、保底点、玩家位置），其余区块读档后
 //! 由种子重新生成。没有存档目录时整个模块不起作用，世界只存在于内存。
 
+mod opened;
 mod respawn;
+mod scope;
+
+pub use opened::Opened;
 
 use crate::player_record::{self, PlayerRecordLoad};
 use crate::saving_meta::{generator_catalog, main_pin, parse_vec, validate_world_pin, SaveNotice};
@@ -11,7 +15,7 @@ use crate::saving_packs::{PackSnapshot, SavePath};
 use glam::Vec3;
 use mw_migrate::SaveLock;
 use mw_runtime::profile::{WorldProfile, RECORD_KEY};
-use mw_runtime::{PackPlan, SavedPacks, WorldWorkers};
+use mw_runtime::{PackPlan, WorldWorkers};
 use mw_save::{ChunkStore, DirStore, SaveError, SavedSource, WorldMeta};
 use mw_world::{BlockPos, Chunk, ChunkPos, ChunkSource, Registry};
 use mw_worldgen::versioning::{write_pin, GeneratorPin};
@@ -31,31 +35,9 @@ pub struct Saving {
     pub(crate) pending: Vec<SaveNotice>,
     pub(crate) dir: PathBuf,
     retry_snapshot: bool,
-    _lock: SaveLock,
-}
-
-/// 起局所需：区块来源、玩家脚底位置，以及存档（有存档目录时）。
-pub struct Opened {
-    /// 这一局实际用的种子：读档时是存档里的，新开时是传入的。
-    pub seed: i64,
-    pub source: Arc<dyn ChunkSource + Send + Sync>,
-    pub feet: Vec3,
-    /// 出生点的脚底位置，/spawn 回到这里。
-    pub spawn: Vec3,
-    /// 存档里的玩家自定义重生点（没有时为 `None`）。
-    pub respawn: Option<Vec3>,
-    /// 存档里绑定的床铺坐标（没有时为 `None`）。
-    pub respawn_bed: Option<BlockPos>,
-    pub saving: Option<Saving>,
-    pub player_record: PlayerRecordLoad,
-    /// 这个世界的类型：读档时是存档里的（没有记录视为稳定），新开时是传入的。
-    pub profile: WorldProfile,
-    /// 按实际世界配置建立，后续步骤继续复用。
-    pub workers: WorldWorkers,
-    /// 存档钉选的生成器版本与预设；新世界用当前默认。
-    pub pin: GeneratorPin,
-    /// 经策略校验后与当前计划合并的已装玩法包记录（含休眠包）。
-    pub saved_packs: SavedPacks,
+    _lock: Option<SaveLock>,
+    /// 非主维度的视图：读写都落在该维度的命名空间，`None` 是主维度。
+    scope: Option<String>,
 }
 
 /// 新开一局，或在持锁的存档目录里接着玩。
@@ -118,9 +100,10 @@ pub(super) fn open(
             since: 0.,
             reported_problems: 0,
             pending,
-            _lock: lock,
+            _lock: Some(lock),
             dir: d.clone(),
             retry_snapshot: false,
+            scope: None,
         });
         return Ok(Opened {
             seed: meta.seed,
@@ -174,9 +157,10 @@ pub(super) fn open(
                         since: 0.,
                         reported_problems: 0,
                         pending: Vec::new(),
-                        _lock: lock,
+                        _lock: Some(lock),
                         dir: d.clone(),
                         retry_snapshot: false,
+                        scope: None,
                     },
                 ))
             })();

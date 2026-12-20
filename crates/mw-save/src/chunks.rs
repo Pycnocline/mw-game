@@ -10,6 +10,9 @@ use std::borrow::Cow;
 
 impl ChunkStore for DirStore {
     fn get(&mut self, pos: ChunkPos) -> Result<Option<Chunk>, SaveError> {
+        if let Some(d) = self.dim_scope() {
+            return self.dim_get(&d, pos);
+        }
         if self.bg.is_some() {
             return self.bg_get(pos);
         }
@@ -24,6 +27,9 @@ impl ChunkStore for DirStore {
     }
 
     fn put(&mut self, pos: ChunkPos, chunk: &Chunk) {
+        if let Some(d) = self.dim_scope() {
+            return self.dim_put(&d, pos, chunk);
+        }
         if self.bg.is_some() {
             return self.bg_put(pos, chunk);
         }
@@ -79,6 +85,12 @@ impl ChunkStore for DirStore {
 impl DirStore {
     /// 只读查询。仅在文件不存在或区域中没有该区块时返回空，损坏文件原样保留。
     pub fn read_checked(&self, pos: ChunkPos) -> Result<Option<Chunk>, SaveError> {
+        if let Some(d) = self.dim_scope() {
+            let entries = self.dim_checked_region(&d, region::region_of(pos))?;
+            return entries
+                .and_then(|e| e.get(&pos).map(|b| decode_chunk(b, &self.remap)))
+                .transpose();
+        }
         if self.bg.is_some() {
             return self.bg_get(pos);
         }
@@ -124,6 +136,9 @@ impl DirStore {
 
     // 已缓存的区域可能含有本批未落盘的改动。冷读的区域只保留到本组查询结束。
     fn checked_region(&self, r: RegionPos) -> Result<Option<Cow<'_, Entries>>, SaveError> {
+        if let Some(d) = self.dim_scope() {
+            return self.dim_checked_region(&d, r);
+        }
         if let Some(entries) = self.regions.get(&r) {
             return Ok(Some(Cow::Borrowed(entries)));
         }

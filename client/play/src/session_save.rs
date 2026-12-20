@@ -1,9 +1,11 @@
 //! 会话的立刻存档、自动存档推进与诊断提示汇总：区块、玩家位置及各持有者状态域。
 
+use crate::dimension_save::write_parked;
 use crate::game::VoxelGame;
 use crate::SaveNotice;
 use mw_save::{save_all, EnvironmentSave};
 use mw_world::{Chunk, ChunkPos};
+use mw_worldgen::dimension::DimensionId;
 
 impl VoxelGame {
     /// 由宿主接管自动存档：到期时 `FrameOutput::autosave_due` 为真，不再由本包单独写盘，
@@ -40,6 +42,18 @@ impl VoxelGame {
     }
 
     fn save_with(&mut self, durable: bool) -> Result<(), String> {
+        if self.saving.is_none() || !self.dims.has_parked() {
+            return self.save_main_view(durable, None);
+        }
+        self.save_multi(durable)
+    }
+
+    /// 存档。`self.dim` 必须是主维度实例；`active` 是玩家实际所在维度（多维世界才有）。
+    pub(crate) fn save_main_view(
+        &mut self,
+        durable: bool,
+        active: Option<&DimensionId>,
+    ) -> Result<(), String> {
         if self.saving.is_some() {
             self.settle_container_changes();
         }
@@ -47,11 +61,13 @@ impl VoxelGame {
             return Ok(());
         };
         s.defer_eviction_flush();
-        // 两域全部编码通过后再取走脏区块或执行任何域写入。
-        let base = &self.dim.simulation.state().base;
-        crate::container_migration::validate_positions(&base.chests, &base.furnaces)?;
-        let chests = crate::chests_save::encode(&base.chests)?;
-        let furnaces = crate::furnaces_save::encode(&base.furnaces, &base.items)?;
+        // 全部维度的容器域编码通过后再取走脏区块或执行任何域写入。
+        let enc = self.dim.encode_containers()?;
+        let parked_enc = self
+            .dims
+            .parked_mut()
+            .map(|(id, inst)| Ok((id.file_slug(), inst.encode_containers()?)))
+            .collect::<Result<Vec<_>, String>>()?;
         let modified = self.dim.streamer.take_modified();
         let feet = self.player.body.pos;
         let respawn = self.life.respawn;
@@ -69,21 +85,22 @@ impl VoxelGame {
             respawn_bed,
             Some(snapshot),
             |store| {
-                use mw_save::StateStore;
-                for (key, data) in [("chests", chests), ("furnaces", furnaces)] {
-                    if let Err(e) = store.write_state(key, &data) {
-                        return vec![format!("{key}：{e}")];
-                    }
-                }
-                let mut problems = self.dim.simulation.save(store);
+                let mut problems = self.dim.write_domains(store, &enc);
                 if let Err(e) = self.player_slot.write(store) {
                     problems.push(e);
                 }
                 for (domain, err) in save_all(store, &[&env_save]) {
                     problems.push(format!("{domain}：{err}"));
                 }
-                if let Err(e) = self.dim.actors.save(store) {
-                    problems.push(format!("{}：{e}", crate::actors_save::ACTORS_DOMAIN));
+                if let Some(active) = active {
+                    let pin = &self.generator;
+                    problems.extend(write_parked(
+                        store,
+                        &mut self.dims,
+                        pin,
+                        active,
+                        &parked_enc,
+                    ));
                 }
                 problems
             },
@@ -162,7 +179,8 @@ impl VoxelGame {
         let Some(s) = self.saving.as_mut() else {
             return (false, Vec::new());
         };
-        let eviction = s.evicted(evicted);
+        let slug = self.dims.scope_slug();
+        let eviction = s.evicted_in(slug.as_deref(), evicted);
         let mut notices = s.take_notices();
         if let Err(e) = eviction {
             notices.push(SaveNotice::EvictionFailed(e));

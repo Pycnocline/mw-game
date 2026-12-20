@@ -25,6 +25,9 @@ impl Saving {
 
     /// 在存档存储上做一件事，如读档时还原工业状态。
     pub fn with_store<R>(&self, f: impl FnOnce(&mut DirStore) -> R) -> R {
-        self.source.with_store(f)
+        match &self.scope {
+            None => self.source.with_store(f),
+            Some(slug) => self.source.with_store(|s| s.in_dimension(slug, f)),
+        }
     }
 }
