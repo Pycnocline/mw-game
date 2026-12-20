@@ -1,0 +1,267 @@
+{
+ "group": "bio-creature-yield",
+ "entries": [
+  {
+   "id": "base:wild_herd_dairy",
+   "kind": "entity",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "livestock",
+    "role": "wild_herd",
+    "becomes": "base:animal_dairy",
+    "stage": "adult",
+    "pen_required": true
+   }
+  },
+  {
+   "id": "base:animal_dairy",
+   "kind": "entity",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "livestock",
+    "role": "animal",
+    "cycle_ms": 300000,
+    "feed": {
+     "item": "base:fodder",
+     "micro": 120
+    },
+    "product": {
+     "item": "base:milk",
+     "milli": 1000
+    },
+    "wild_source": "base:wild_herd_dairy"
+   }
+  },
+  {
+   "id": "base:wild_herd_fleece",
+   "kind": "entity",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "livestock",
+    "role": "wild_herd",
+    "becomes": "base:animal_fleece",
+    "stage": "adult",
+    "pen_required": true
+   }
+  },
+  {
+   "id": "base:animal_fleece",
+   "kind": "entity",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "livestock",
+    "role": "animal",
+    "cycle_ms": 600000,
+    "feed": {
+     "item": "base:fodder",
+     "micro": 120
+    },
+    "product": {
+     "item": "base:fleece",
+     "milli": 2000
+    },
+    "wild_source": "base:wild_herd_fleece"
+   }
+  },
+  {
+   "id": "base:wild_herd_fowl",
+   "kind": "entity",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "livestock",
+    "role": "wild_herd",
+    "becomes": "base:animal_fowl",
+    "stage": "adult",
+    "pen_required": true
+   }
+  },
+  {
+   "id": "base:animal_fowl",
+   "kind": "entity",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "livestock",
+    "role": "animal",
+    "cycle_ms": 240000,
+    "feed": {
+     "item": "grain",
+     "micro": 30,
+     "item_is_class": true
+    },
+    "product": {
+     "item": "base:egg",
+     "milli": 1000
+    },
+    "wild_source": "base:wild_herd_fowl"
+   }
+  },
+  {
+   "id": "base:trough",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "role": "trough",
+    "makes_pen_inside": "base:pen_fence",
+    "feed_taken": "cycle_start",
+    "on_short": "pause_individual"
+   }
+  },
+  {
+   "id": "base:pen_fence",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "role": "pen_fence",
+    "cells_per_adult": 4
+   }
+  },
+  {
+   "id": "base:feeder_t1",
+   "kind": "block",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "role": "feeder",
+    "refills": "base:trough"
+   }
+  },
+  {
+   "id": "base:collector_t1",
+   "kind": "block",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "role": "collector",
+    "moves": "pen_products",
+    "to": "logistics"
+   }
+  },
+  {
+   "id": "base:sim_pod_t4",
+   "kind": "block",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "role": "sim_pod",
+    "power_per_s": 128,
+    "cycle_ms": 30000,
+    "spawns_entity": false,
+    "input": "base:creature_archive",
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:culture_medium",
+        1
+       ]
+      ],
+      "unit": "quarter",
+      "ms": 30000,
+      "machine": "base:sim_pod_t4"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:creature_archive",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "record",
+    "role": "archive",
+    "records": "species_only",
+    "species_in_data": true,
+    "made_by": "base:tool_sampling_needle"
+   }
+  },
+  {
+   "id": "base:fodder",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "ingredient",
+    "role": "feed",
+    "portion_feeds_cycles": 1,
+    "sources": [
+     "cut_grass",
+     "crop_stalk"
+    ],
+    "packs_into": "base:hay_bale"
+   }
+  },
+  {
+   "id": "base:fleece",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "ingredient",
+    "role": "textile_input",
+    "source": "base:animal_fleece"
+   }
+  },
+  {
+   "id": "base:bone_shard",
+   "kind": "item",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "ingredient",
+    "role": "creature_material",
+    "source": "base:sim_pod_t4",
+    "drop_table": "per_archive"
+   }
+  },
+  {
+   "id": "base:silk_thread",
+   "kind": "item",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "ingredient",
+    "role": "creature_material",
+    "source": "base:sim_pod_t4",
+    "drop_table": "per_archive"
+   }
+  },
+  {
+   "id": "base:tool_sampling_needle",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "tool",
+    "role": "sampling_needle",
+    "target": "living_creature",
+    "harmless": true,
+    "yields": "base:creature_archive"
+   }
+  },
+  {
+   "id": "base:hay_bale",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "role": "storage_block",
+    "stores": "base:fodder"
+   }
+  }
+ ]
+}
