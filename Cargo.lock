@@ -610,6 +610,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-journal"
+version = "0.2.0"
+
+[[package]]
 name = "mw-logistics"
 version = "0.2.0"
 dependencies = [

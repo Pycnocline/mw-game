@@ -79,6 +79,7 @@ PACKAGES = {
     "mw-wear": ("crates/mw-wear", {"serde", "serde_json"}),
     "mw-simulator": ("apps/mw-simulator", {"mw-core", "mw-industry", "serde", "serde_json"}),
     "mw-session": ("crates/mw-session", set()),
+    "mw-journal": ("crates/mw-journal", set()),
     "mw-player-store": ("crates/mw-player-store", {"mw-items", "mw-save", "mw-session"}),
     "mw-demo": ("apps/mw-demo", {"mw-machine", "serde", "serde_json"}),
     "mw-economy": ("crates/mw-economy", {"serde", "serde_json"}),

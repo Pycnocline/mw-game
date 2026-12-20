@@ -52,6 +52,7 @@ mw-diet = { path = "crates/mw-diet" }
 mw-endgame = { path = "crates/mw-endgame" }
 mw-endgame-grid = { path = "crates/mw-endgame-grid" }
 mw-save = { path = "crates/mw-save" }
+mw-journal = { path = "crates/mw-journal" }
 mw-culture = { path = "crates/mw-culture" }
 mw-console-auth = { path = "crates/mw-console-auth" }
 mw-fluidfield = { path = "crates/mw-fluidfield" }
