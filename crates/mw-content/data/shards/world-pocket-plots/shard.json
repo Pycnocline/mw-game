@@ -1,0 +1,154 @@
+{
+ "group": "world-pocket-plots",
+ "entries": [
+  {
+   "id": "base:plot_floor",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "layers_min": 1,
+    "layers_max_unset": true,
+    "empty_plot_allowed": true
+   }
+  },
+  {
+   "id": "base:plot_boundary",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "plot_size": [
+     64,
+     64,
+     64
+    ],
+    "breakable": false
+   }
+  },
+  {
+   "id": "base:void_fill",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "marks": "empty_plot_bottom",
+    "interactive": false
+   }
+  },
+  {
+   "id": "base:plot_door",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "min_level": 1,
+    "in": "base"
+   }
+  },
+  {
+   "id": "base:plot_locker",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "stores": "real_items",
+    "returns": "as_is"
+   }
+  },
+  {
+   "id": "base:plot_virtual_bin",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "draw": "produced_at_least_once_in_main_world",
+    "limit": "none"
+   }
+  },
+  {
+   "id": "base:plot_virtual_power",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "sets": [
+     "supply_level",
+     "available_power"
+    ]
+   }
+  },
+  {
+   "id": "base:plot_exit_filter",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "removes": "virtual_items",
+    "notifies_removed": true
+   }
+  },
+  {
+   "id": "base:plot_report_panel",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "shows": [
+     "first_batch",
+     "whole_order",
+     "peak_power",
+     "total_energy"
+    ]
+   }
+  },
+  {
+   "id": "base:blueprint",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "exports": "device_layout",
+    "builds_in": "main_world",
+    "uses": "real_materials"
+   }
+  },
+  {
+   "id": "base:blueprint_table",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "actions": [
+     "export_blueprint",
+     "read_blueprint"
+    ]
+   }
+  },
+  {
+   "id": "base:deco_plot_tile",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "decor": true,
+    "form": "tile"
+   }
+  },
+  {
+   "id": "base:deco_plot_wall",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "decor": true,
+    "form": "wall"
+   }
+  },
+  {
+   "id": "base:deco_plot_sign",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "decor": true,
+    "form": "sign"
+   }
+  },
+  {
+   "id": "base:deco_plot_lamp",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "decor": true,
+    "form": "lamp"
+   }
+  }
+ ]
+}
