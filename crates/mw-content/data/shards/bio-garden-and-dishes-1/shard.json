@@ -1,0 +1,409 @@
+{
+ "group": "bio-garden-and-dishes-1",
+ "entries": [
+  {
+   "id": "base:seed_bag_wild",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "traits": {
+     "growth": 2,
+     "yield": 2,
+     "resist": 2
+    },
+    "opens_by": "region_crop_table",
+    "source": "base:wild_garden"
+   }
+  },
+  {
+   "id": "base:produce_wheat",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "ingredient",
+    "role": "ingredient",
+    "group": "grain",
+    "satiety": 2,
+    "source": "harvest"
+   }
+  },
+  {
+   "id": "base:produce_rye",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "ingredient",
+    "role": "ingredient",
+    "group": "grain",
+    "satiety": 2,
+    "source": "harvest"
+   }
+  },
+  {
+   "id": "base:produce_rice",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "ingredient",
+    "role": "ingredient",
+    "group": "grain",
+    "satiety": 2,
+    "source": "harvest"
+   }
+  },
+  {
+   "id": "base:produce_maize",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "ingredient",
+    "role": "ingredient",
+    "group": "grain",
+    "satiety": 2,
+    "source": "harvest"
+   }
+  },
+  {
+   "id": "base:produce_carrot",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "ingredient",
+    "role": "ingredient",
+    "group": "produce",
+    "satiety": 1,
+    "source": "harvest"
+   }
+  },
+  {
+   "id": "base:produce_cabbage",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "ingredient",
+    "role": "ingredient",
+    "group": "produce",
+    "satiety": 1,
+    "source": "harvest"
+   }
+  },
+  {
+   "id": "base:produce_potato",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "ingredient",
+    "role": "ingredient",
+    "group": "produce",
+    "satiety": 2,
+    "source": "harvest"
+   }
+  },
+  {
+   "id": "base:produce_bean",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "ingredient",
+    "role": "ingredient",
+    "group": "produce",
+    "satiety": 2,
+    "source": "harvest"
+   }
+  },
+  {
+   "id": "base:produce_pumpkin",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "ingredient",
+    "role": "ingredient",
+    "group": "produce",
+    "satiety": 2,
+    "source": "harvest"
+   }
+  },
+  {
+   "id": "base:produce_tomato",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "ingredient",
+    "role": "ingredient",
+    "group": "produce",
+    "satiety": 1,
+    "source": "harvest"
+   }
+  },
+  {
+   "id": "base:produce_chili",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "ingredient",
+    "role": "ingredient",
+    "group": "produce",
+    "satiety": 1,
+    "source": "harvest"
+   }
+  },
+  {
+   "id": "base:produce_melon",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "ingredient",
+    "role": "ingredient",
+    "group": "produce",
+    "satiety": 1,
+    "source": "harvest"
+   }
+  },
+  {
+   "id": "base:produce_berry",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "ingredient",
+    "role": "ingredient",
+    "group": "produce",
+    "satiety": 1,
+    "source": "harvest"
+   }
+  },
+  {
+   "id": "base:wild_garden",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "wild_plant",
+    "picks": {
+     "bags": 3,
+     "item": "base:seed_bag_wild",
+     "table": "region_crop_table",
+     "weights": "equal"
+    }
+   }
+  },
+  {
+   "id": "base:cookware_board",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "cookware",
+    "role": "cookware",
+    "provides": [
+     "切"
+    ],
+    "consumed": false
+   }
+  },
+  {
+   "id": "base:cookware_clay_pot",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "cookware",
+    "role": "cookware",
+    "provides": [
+     "煮"
+    ]
+   }
+  },
+  {
+   "id": "base:cookware_pan",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "cookware",
+    "role": "cookware",
+    "provides": [
+     "煎"
+    ]
+   }
+  },
+  {
+   "id": "base:cookware_earth_oven",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "cookware",
+    "role": "cookware",
+    "provides": [
+     "烤"
+    ]
+   }
+  },
+  {
+   "id": "base:cookware_juicer",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "cookware",
+    "role": "cookware",
+    "provides": [
+     "榨"
+    ]
+   }
+  },
+  {
+   "id": "base:cookware_ferment_jar",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "cookware",
+    "role": "cookware",
+    "provides": [
+     "发酵"
+    ],
+    "note": "kitchen_small_version"
+   }
+  },
+  {
+   "id": "base:stove_electric_t1",
+   "kind": "block",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "role": "machine",
+    "provides": [
+     "煮",
+     "煎",
+     "烤"
+    ],
+    "logistics": true,
+    "scheduling": "by_order"
+   }
+  },
+  {
+   "id": "base:flour_wheat",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "ingredient",
+    "role": "ingredient",
+    "group": "grain",
+    "satiety": 2,
+    "from": "base:produce_wheat"
+   }
+  },
+  {
+   "id": "base:flour_rye",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "ingredient",
+    "role": "ingredient",
+    "group": "grain",
+    "satiety": 2
+   }
+  },
+  {
+   "id": "base:flour_rice",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "ingredient",
+    "role": "ingredient",
+    "group": "grain",
+    "satiety": 2,
+    "from": "base:produce_rice"
+   }
+  },
+  {
+   "id": "base:flour_maize",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "ingredient",
+    "role": "ingredient",
+    "group": "grain",
+    "satiety": 2
+   }
+  },
+  {
+   "id": "base:meat_raw",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "ingredient",
+    "role": "ingredient",
+    "group": "meat_egg",
+    "satiety": 3,
+    "source": [
+     "husbandry_cull",
+     "wild"
+    ]
+   }
+  },
+  {
+   "id": "base:egg",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "ingredient",
+    "role": "ingredient",
+    "group": "meat_egg",
+    "satiety": 2,
+    "source": "fowl"
+   }
+  },
+  {
+   "id": "base:milk",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "ingredient",
+    "role": "ingredient",
+    "group": "dairy",
+    "satiety": 2,
+    "source": "dairy_animal"
+   }
+  },
+  {
+   "id": "base:wild_fruit",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "ingredient",
+    "group": "produce",
+    "satiety": 1,
+    "source": "fruit_tree"
+   }
+  }
+ ]
+}
