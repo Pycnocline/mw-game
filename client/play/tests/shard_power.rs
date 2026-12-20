@@ -80,6 +80,69 @@ fn shard_generator_t2_registers_with_its_output_and_takes_fuel() {
     assert!(ind.add_fuel(at(0), "coal", 1) > 0);
 }
 
+#[test]
+fn transformer_lets_a_tier2_generator_feed_a_tier1_machine() {
+    let g = game();
+    let mut ind = Industry::new(g.registry()).unwrap();
+    let (world, events) = row(
+        &g,
+        &[
+            (0, "base:generator_t2"),
+            (1, "base:cable_t2"),
+            (2, "base:transformer_t2"),
+            (3, "base:cable_t1"),
+            (4, "base:crusher"),
+        ],
+    );
+    ind.apply(&world, &events);
+    let ore = ind.items().id("copper_ore").unwrap().0;
+    let dust = ind.items().id("copper_dust").unwrap().0;
+    assert!(ind.add_fuel(at(0), "coal", 5) > 0);
+    ind.with_machine(at(4), |m| m.input.insert(ore, 4)).unwrap();
+    for _ in 0..200 {
+        ind.tick(0.1);
+    }
+    let made = ind.with_machine(at(4), |m| m.output.count(dust)).unwrap();
+    assert!(made > 0, "变压后一级压碎机应有产出");
+    // 拆掉变压器后线路分段，压碎机再进料也不会有新产出。
+    let mut world = world;
+    world.set_block(at(2), AIR);
+    let events = world.drain_events();
+    ind.apply(&world, &events);
+    ind.with_machine(at(4), |m| m.input.insert(ore, 4)).unwrap();
+    for _ in 0..200 {
+        ind.tick(0.1);
+    }
+    assert_eq!(
+        ind.with_machine(at(4), |m| m.output.count(dust)),
+        Some(made)
+    );
+}
+
+#[test]
+fn without_the_transformer_the_tier1_machine_gets_nothing() {
+    let g = game();
+    let mut ind = Industry::new(g.registry()).unwrap();
+    let (world, events) = row(
+        &g,
+        &[
+            (0, "base:generator_t2"),
+            (1, "base:cable_t2"),
+            (3, "base:cable_t1"),
+            (4, "base:crusher"),
+        ],
+    );
+    ind.apply(&world, &events);
+    let ore = ind.items().id("copper_ore").unwrap().0;
+    let dust = ind.items().id("copper_dust").unwrap().0;
+    assert!(ind.add_fuel(at(0), "coal", 5) > 0);
+    ind.with_machine(at(4), |m| m.input.insert(ore, 4)).unwrap();
+    for _ in 0..200 {
+        ind.tick(0.1);
+    }
+    assert_eq!(ind.with_machine(at(4), |m| m.output.count(dust)), Some(0));
+}
+
 #[derive(Default)]
 struct Mem(HashMap<String, Vec<u8>>);
 

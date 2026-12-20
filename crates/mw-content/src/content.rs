@@ -35,6 +35,7 @@ fn err<T>(msg: String) -> Result<T, ContentError> {
 pub struct Content {
     cables: Vec<(BlockId, CableKind)>,
     generators: Vec<(BlockId, GeneratorKind)>,
+    transformers: Vec<(BlockId, u8)>,
     storages: Vec<(BlockId, StorageKind)>,
     machines: Vec<(BlockId, MachineKind)>,
     pub(crate) recipes: BTreeMap<BlockId, Vec<Recipe>>,
@@ -105,6 +106,7 @@ impl Content {
         let mut out = Content {
             cables: vec![],
             generators: vec![],
+            transformers: vec![],
             storages: vec![],
             machines: vec![],
             recipes: BTreeMap::new(),
@@ -152,6 +154,9 @@ impl Content {
                 },
             };
             out.generators.push((block(&g.block)?, kind));
+        }
+        for t in &d.transformers {
+            out.transformers.push((block(&t.block)?, t.high_tier));
         }
         for s in &d.storages {
             let charge = match s.charge.as_str() {
@@ -221,6 +226,9 @@ impl Content {
         self.machines
             .iter()
             .for_each(|(b, k)| factory.machines.register(*b, k.clone()));
+        for &(b, tier) in &self.transformers {
+            factory.cables.register_transformer(b, tier);
+        }
         for (b, k) in &self.generators {
             factory.power.register_generator(*b, k.clone());
         }

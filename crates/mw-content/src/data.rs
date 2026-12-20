@@ -15,6 +15,8 @@ pub struct Tier1 {
     #[serde(default)]
     pub generators: Vec<GeneratorDef>,
     #[serde(default)]
+    pub transformers: Vec<TransformerDef>,
+    #[serde(default)]
     pub storages: Vec<StorageDef>,
     #[serde(default)]
     pub machines: Vec<MachineDef>,
@@ -26,6 +28,13 @@ pub struct CableDef {
     pub tier: u8,
     /// Units per second.
     pub capacity: u64,
+}
+
+/// A block that joins cables of `high_tier` and the tier below.
+#[derive(Deserialize)]
+pub struct TransformerDef {
+    pub block: String,
+    pub high_tier: u8,
 }
 
 #[derive(Deserialize)]

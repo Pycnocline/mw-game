@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 
 mod extra;
 mod local;
+mod transformer;
 
 /// What a cable block carries. A link between two cables takes the weaker values.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -27,6 +28,7 @@ pub struct Network {
 pub struct CableMap {
     kinds: BTreeMap<BlockId, CableKind>,
     wires: Wires,
+    transformers: transformer::Transformers,
     layout: Option<local::Layout>,
     /// 宿主登记的额外接线端子（如温控炉）及其当前节点。
     extra: BTreeMap<BlockPos, usize>,
@@ -128,8 +130,22 @@ impl CableMap {
         self.kinds.contains_key(&block)
     }
 
+    /// Register a transformer block joining `high_tier` to the tier below it.
+    pub fn register_transformer(&mut self, block: BlockId, high_tier: u8) {
+        self.layout = None;
+        self.transformers.register(block, high_tier);
+    }
+
+    pub fn is_transformer(&self, block: BlockId) -> bool {
+        self.transformers.is_transformer(block)
+    }
+
     pub(crate) fn positions(&self) -> impl Iterator<Item = BlockPos> + '_ {
-        self.wires.at.keys().copied()
+        self.wires
+            .at
+            .keys()
+            .copied()
+            .chain(self.transformers.positions())
     }
 
     pub fn len(&self) -> usize {
@@ -148,10 +164,12 @@ impl CableMap {
             match *event {
                 WorldEvent::BlockChanged { pos, new, .. } => {
                     changed |= self.wires.set(pos, self.kinds.get(&new).copied());
+                    changed |= self.transformers.set(pos, new);
                 }
                 WorldEvent::ChunkLoaded(c) => {
                     if let Some(chunk) = world.chunk(c) {
                         changed |= self.wires.reconcile(c, chunk, &self.kinds);
+                        changed |= self.transformers.reconcile(c, chunk);
                     }
                 }
                 WorldEvent::ChunkUnloaded(_) => {}
@@ -194,6 +212,7 @@ impl CableMap {
                 });
             }
         }
+        links.extend(self.transformers.links(&index, &self.wires.at));
         let mut nodes = index.len();
         let mut attach = BTreeMap::new();
         let mut sorted = terminals.to_vec();

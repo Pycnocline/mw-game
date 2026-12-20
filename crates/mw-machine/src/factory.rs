@@ -52,7 +52,10 @@ impl Factory {
         // A terrain unload leaves every production node resident. Only actual
         // wiring edits or a difference found on reload need a new topology.
         let relevant = |id| {
-            self.cables.is_cable(id) || self.machines.is_machine(id) || self.power.is_terminal(id)
+            self.cables.is_cable(id)
+                || self.cables.is_transformer(id)
+                || self.machines.is_machine(id)
+                || self.power.is_terminal(id)
         };
         let edited = events.iter().any(|e| {
             matches!(*e, WorldEvent::BlockChanged { old, new, .. }
