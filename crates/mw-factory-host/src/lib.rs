@@ -1,0 +1,20 @@
+//! 工厂线宿主胶水：把工业（机器、电网）、管线、储罐、多方块结构与热力站点收归同一份运行态。
+//!
+//! 单机（`mw-play`）与独立服务端（`mw-network`）共用本包，规则只写一次；宿主只负责喂世界事件、
+//! 按游戏时间推进、存取存档域。本包是编排层（与 `mw-actions`、`mw-packs` 同层）：可依赖接线模块
+//! 与规则库，反向不可；不含窗口、网络或图形，也不依赖宿主的箱子实现，箱子经 `ChestAccess` 接入。
+#![warn(missing_docs)]
+#![forbid(unsafe_code)]
+
+mod drive;
+mod fuel;
+mod industry;
+mod pipes_run;
+mod power_view;
+mod residency;
+mod save;
+mod state;
+
+pub use fuel::GeneratorFuel;
+pub use industry::Industry;
+pub use state::{FactoryState, SMELTER_IO, THERMAL};

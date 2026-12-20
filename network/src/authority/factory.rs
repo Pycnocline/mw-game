@@ -1,0 +1,152 @@
+//! 服务端的工厂线宿主：持有 `mw-factory-host` 的工厂状态与一份世界镜像，按游戏时间推进。
+//!
+//! 工厂规则只读 `mw_world::World`，而服务端的地形是区块快照，所以这里维护一份镜像：
+//! 区块修订变了就逐格比对写入，由 `World` 自己产生方块事件，再交给 `FactoryState`。
+//! 规则与单机共用 `mw-factory-host`，这里只做喂事件、推进与存取存档域。
+//! 限制：只服务主维度；拆机与管线退回的货物暂时只记数（`lost_drops`），尚未落成掉落物；
+//! 底座箱子尚未接入物流端点。
+
+use super::terrain::TerrainSnapshot;
+use anyhow::{anyhow, Result};
+use mw_factory_host::FactoryState;
+use mw_items::{ItemRegistry, RecipeRegistry};
+use mw_mod_logistics::site::Containers;
+use mw_save::{DirStore, StateStore};
+use mw_world::{BlockPos, ChunkPos, LocalPos, Registry, World, CHUNK_SIZE};
+use std::collections::BTreeMap;
+
+pub(super) struct FactoryHost {
+    state: FactoryState,
+    mirror: World,
+    seen: BTreeMap<ChunkPos, u64>,
+    containers: Containers,
+    last_ms: u64,
+    /// 尚未落成掉落物的货物件数（物品与流体条目之和），仅供诊断。
+    pub(super) lost_drops: u64,
+}
+
+impl FactoryHost {
+    /// 按装配计划开服：计划里没有机器包时为 `None`。物品与配方表按计划另建一份，编号与玩家背包用的一致。
+    pub(super) fn for_plan(
+        plan: &mw_runtime::PackPlan,
+        registry: &Registry,
+        (seed, now_ms): (i64, u64),
+        store: &mut DirStore,
+    ) -> Result<Option<Self>> {
+        if !plan.contains("machine") {
+            return Ok(None);
+        }
+        let (items, recipes) = super::pack_wire::build(plan)?;
+        Ok(Self::open(
+            registry,
+            items,
+            &recipes,
+            seed,
+            Some(store),
+            now_ms,
+        ))
+    }
+
+    /// 开服时装配；方块表缺少机器方块（旧存档、纯底座）时返回 `None`，服务端照常运行。
+    pub(super) fn open(
+        registry: &Registry,
+        items: ItemRegistry,
+        recipes: &RecipeRegistry,
+        seed: i64,
+        store: Option<&mut DirStore>,
+        now_ms: u64,
+    ) -> Option<Self> {
+        let mut store = store;
+        let (state, _) =
+            match FactoryState::open(registry, items, recipes, seed, store.as_deref_mut()) {
+                Ok(v) => v,
+                Err(e) => {
+                    eprintln!("mw-network: 工厂线未装配：{e}");
+                    return None;
+                }
+            };
+        let mut host = Self {
+            state,
+            mirror: World::new(),
+            seen: BTreeMap::new(),
+            containers: Containers::new(registry, 64),
+            last_ms: now_ms,
+            lost_drops: 0,
+        };
+        if let Some(store) = store {
+            if let Err(e) = host.state.align(now_ms, store) {
+                eprintln!("mw-network: 工厂状态对齐失败，已跳过：{e}");
+            }
+        }
+        Some(host)
+    }
+
+    #[cfg(test)]
+    pub(super) fn state_mut(&mut self) -> &mut FactoryState {
+        &mut self.state
+    }
+
+    /// 把快照里的新区块与已变区块同步进镜像，再处理产生的方块事件。
+    fn sync(&mut self, snap: &TerrainSnapshot, revs: &BTreeMap<[i32; 3], u64>) {
+        for (&pos, chunk) in &snap.chunks {
+            let rev = revs.get(&[pos.x, pos.y, pos.z]).copied().unwrap_or(0);
+            if self.mirror.chunk(pos).is_none() {
+                self.mirror.insert_chunk(pos, chunk.clone());
+            } else if self.seen.get(&pos) != Some(&rev) {
+                for x in 0..CHUNK_SIZE as u8 {
+                    for y in 0..CHUNK_SIZE as u8 {
+                        for z in 0..CHUNK_SIZE as u8 {
+                            let local = LocalPos::new(x, y, z);
+                            let new = chunk.get(local);
+                            let at = BlockPos::new(
+                                pos.x * CHUNK_SIZE + i32::from(x),
+                                pos.y * CHUNK_SIZE + i32::from(y),
+                                pos.z * CHUNK_SIZE + i32::from(z),
+                            );
+                            if self.mirror.chunk(pos).is_some_and(|c| c.get(local) != new) {
+                                self.mirror.set_block(at, new);
+                            }
+                        }
+                    }
+                }
+            }
+            self.seen.insert(pos, rev);
+        }
+    }
+
+    /// 宿主每刻调用：同步地形、喂事件、推进到服务端当前游戏时间。
+    pub(super) fn step(
+        &mut self,
+        snap: &TerrainSnapshot,
+        revs: &BTreeMap<[i32; 3], u64>,
+        now_ms: u64,
+    ) -> Result<()> {
+        self.sync(snap, revs);
+        let events = self.mirror.drain_events();
+        let dropped = self
+            .state
+            .on_events(&self.mirror, &events, &mut self.containers);
+        self.lost_drops += dropped
+            .iter()
+            .map(|d| (d.items.len() + d.fluids.len()) as u64)
+            .sum::<u64>();
+        let dt = now_ms.saturating_sub(self.last_ms);
+        self.last_ms = now_ms;
+        self.state
+            .advance(dt)
+            .map_err(|e| anyhow!("factory advance {e}"))
+    }
+
+    /// 写出全部工厂域，返回失败的域与原因。
+    pub(super) fn save(&mut self, store: &mut dyn StateStore) -> Result<()> {
+        let failed = self.state.save_domains(store);
+        if failed.is_empty() {
+            Ok(())
+        } else {
+            Err(anyhow!("工厂状态没写成：{}", failed.join("、")))
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -51,6 +51,8 @@ mod exec_place;
 mod exec_respawn;
 mod exec_srv;
 mod exec_throw;
+mod factory;
+mod factory_step;
 mod farm;
 mod grants;
 mod grants_policy;

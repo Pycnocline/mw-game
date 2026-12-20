@@ -12,7 +12,7 @@ const FLUIDS: &str = "pipes_fluids";
 
 impl Industry {
     /// 各管网保存跨区块在途包裹和速率余量，物品与流体使用工场登记名。
-    pub(crate) fn save_transit(&self, store: &mut dyn StateStore) -> Result<(), String> {
+    pub fn save_transit(&self, store: &mut dyn StateStore) -> Result<(), String> {
         let items = self.items();
         let packets = self.pipes.save_transit(|i| {
             ((i as usize) < items.len()).then(|| items.get(mw_items::ItemId(i)).key.clone())
@@ -26,7 +26,8 @@ impl Industry {
         store.write_state(FLUIDS, &fluid).map_err(|e| e.to_string())
     }
 
-    pub(crate) fn load_transit(&mut self, store: &mut dyn StateStore) -> Result<(), String> {
+    /// 保存加工、供电与井口。
+    pub fn load_transit(&mut self, store: &mut dyn StateStore) -> Result<(), String> {
         match store.read_state(ITEMS) {
             Ok(Some(bytes)) => {
                 if let Err(e) = self

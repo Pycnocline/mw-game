@@ -1,0 +1,17 @@
+[package]
+name = "mw-factory-host"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+mw-items.workspace = true
+mw-machine.workspace = true
+mw-mod-fluidfield.workspace = true
+mw-mod-logistics.workspace = true
+mw-mod-machine.workspace = true
+mw-mod-power.workspace = true
+mw-mod-structure.workspace = true
+mw-save.workspace = true
+mw-world.workspace = true

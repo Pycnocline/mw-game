@@ -1618,6 +1618,21 @@ name = "mw-drops"
 version = "0.2.0"
 
 [[package]]
+name = "mw-factory-host"
+version = "0.2.0"
+dependencies = [
+ "mw-items",
+ "mw-machine",
+ "mw-mod-fluidfield",
+ "mw-mod-logistics",
+ "mw-mod-machine",
+ "mw-mod-power",
+ "mw-mod-structure",
+ "mw-save",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-fluidfield"
 version = "0.2.0"
 dependencies = [
@@ -1922,6 +1937,7 @@ dependencies = [
  "aws-lc-rs",
  "mw-actions",
  "mw-crashdump",
+ "mw-factory-host",
  "mw-items",
  "mw-journal",
  "mw-mod-actors",
@@ -1932,6 +1948,7 @@ dependencies = [
  "mw-mod-environment",
  "mw-mod-farm",
  "mw-mod-husbandry",
+ "mw-mod-logistics",
  "mw-mod-physics",
  "mw-mod-player",
  "mw-mod-terrain",
@@ -1999,6 +2016,7 @@ dependencies = [
  "mw-core",
  "mw-crops",
  "mw-diet",
+ "mw-factory-host",
  "mw-fluidfield",
  "mw-genome",
  "mw-items",

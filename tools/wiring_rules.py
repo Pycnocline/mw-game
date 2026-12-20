@@ -131,9 +131,13 @@ WIRING = {
         "mw-mod-automation", "mw-mod-chronicle", "mw-mod-claims", "mw-mod-combat", "mw-mod-culture", "mw-mod-diet", "mw-mod-drops", "mw-mod-economy", "mw-mod-endgame", "mw-mod-farm", "mw-mod-fluidfield", "mw-mod-gates", "mw-mod-gear", "mw-mod-gridstore", "mw-mod-husbandry", "mw-mod-logistics", "mw-mod-machine", "mw-mod-magic", "mw-mod-power", "mw-mod-reactor", "mw-mod-research", "mw-mod-settle", "mw-mod-structure", "mw-mod-survey", "mw-mod-thermal", "mw-mod-vault", "mw-mod-worldext",
         "mw-runtime", "mw-world",
     }),
+    "mw-factory-host": ("crates/mw-factory-host", {
+        "mw-items", "mw-machine", "mw-mod-fluidfield", "mw-mod-logistics", "mw-mod-machine",
+        "mw-mod-power", "mw-mod-structure", "mw-save", "mw-world",
+    }),
     "mw-pack-host": ("apps/mw-pack-host", {"mw-runtime"}),
     "mw-play": ("client/play", {
-        "glam", "mw-actions", "mw-combat", "mw-content", "mw-core", "mw-crops", "mw-diet", "mw-fluidfield",
+        "glam", "mw-actions", "mw-combat", "mw-content", "mw-core", "mw-crops", "mw-diet", "mw-factory-host", "mw-fluidfield",
         "mw-genome", "mw-items", "mw-logistics", "mw-machine",
         "mw-mod-actors", "mw-mod-combat", "mw-mod-containers", "mw-mod-diet", "mw-mod-drops",
         "mw-mod-environment", "mw-mod-farm", "mw-mod-fluidfield", "mw-mod-husbandry", "mw-mod-logistics",
@@ -145,7 +149,7 @@ WIRING = {
         "mw-vitals", "mw-world", "mw-worldgen",
     }),
     "mw-network": ("network", {
-        "anyhow", "aws-lc-rs", "mw-actions", "mw-items", "mw-journal", "mw-mod-actors", "mw-mod-containers", "mw-mod-diet",
+        "anyhow", "aws-lc-rs", "mw-actions", "mw-factory-host", "mw-items", "mw-journal", "mw-mod-logistics", "mw-mod-actors", "mw-mod-containers", "mw-mod-diet",
         "mw-mod-combat",
         "mw-mod-drops", "mw-mod-environment", "mw-mod-farm", "mw-mod-husbandry", "mw-mod-physics",
         "mw-mod-player", "mw-mod-terrain", "mw-mod-vitals",

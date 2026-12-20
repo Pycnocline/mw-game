@@ -189,3 +189,21 @@ pub(super) fn parse_state(bytes: &[u8]) -> Result<(u64, u64)> {
     let n = |i: usize| u64::from_le_bytes(bytes[i * 8..i * 8 + 8].try_into().unwrap());
     Ok((n(0), n(2)))
 }
+
+/// 存档里交接日志域记录的“已应用到”序号；没有该域为 0。实例与日志目录不符则拒绝开服。
+pub(super) fn applied_upto(
+    store: &mut dyn mw_save::StateStore,
+    handoff: &HandoffLog,
+) -> anyhow::Result<u64> {
+    Ok(match store.read_state(JOURNAL_DOMAIN)? {
+        Some(bytes) => {
+            let (instance, upto) = parse_state(&bytes)?;
+            anyhow::ensure!(
+                instance == handoff.journal().instance(),
+                "authority-journal instance does not match the journal directory"
+            );
+            upto
+        }
+        None => 0,
+    })
+}

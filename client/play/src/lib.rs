@@ -72,16 +72,6 @@ mod host;
 mod hunger;
 pub mod i18n;
 #[cfg(feature = "factory")]
-mod industry;
-#[cfg(feature = "factory")]
-mod industry_fuel;
-#[cfg(feature = "factory")]
-mod industry_pipes;
-#[cfg(feature = "factory")]
-mod industry_power;
-#[cfg(feature = "factory")]
-mod industry_save;
-#[cfg(feature = "factory")]
 mod labeler_use;
 mod life;
 mod life_respawn;
@@ -173,16 +163,14 @@ pub use furnaces::{
 pub use game::{FrameOutput, VoxelGame};
 pub use hunger::{level_key, level_of, HungerView, EAT_MS};
 #[cfg(feature = "factory")]
-pub use industry::Industry;
-#[cfg(feature = "factory")]
-pub use industry_fuel::GeneratorFuel;
-#[cfg(feature = "factory")]
 pub use labeler_use::{LabelRequest, LABELER_ITEM};
 pub use life::{Death, VitalsView};
 pub use look_extra::{LookLine, LookProvider, LookTarget};
 pub use look_info::LookInfo;
 pub use models::conduit_group;
 pub use mw_diet::Intensity;
+#[cfg(feature = "factory")]
+pub use mw_factory_host::{GeneratorFuel, Industry};
 pub use mw_runtime::profile::{SimMode, WorldProfile};
 pub use mw_runtime::{
     MissingPackPolicy, PackPlan, PackRequirements, RequiredPack, RequirementMismatch, SavedPacks,

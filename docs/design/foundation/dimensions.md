@@ -115,7 +115,7 @@
 ### 第 2 步机器配方与区块卸载
 
 - `crates/mw-machine/src/machine.rs`、`entities.rs` 与 `lib.rs` 在方块放置或首次载入时绑定本局方块编号。替换时移除旧机器，独立创建的机器保持手动排单。编号不进存档，旧档按当前注册表重新绑定。
-- `crates/mw-mod-machine/src/workshop.rs`、`client/play/src/production_hooks.rs` 与 `client/play/src/industry.rs` 在工场推进时只传时长，省去每次遍历机器位置、读取方块和建表。
+- `crates/mw-mod-machine/src/workshop.rs`、`client/play/src/production_hooks.rs` 与 `crates/mw-factory-host/src/industry.rs` 在工场推进时只传时长，省去每次遍历机器位置、读取方块和建表。
 - `crates/mw-mod-machine/tests/workshop_orders.rs` 将电缆和发电机留在相邻区块，对比机器在首单前、换单前和换单时卸载的产量、在制与耗能。另测替换、拆除、重复放置报告和方块编号变动后的存档重载。`client/play/tests/` 下的 `industry.rs`、`pipes.rs`、`fluid_pipes.rs`、`disabled_modules.rs` 同步调用入口。
 - 剩余依赖包括电缆卸载时断网、太阳能遮挡在缺块时失真、管线与箱罐端点重建、跨区块结构复检、农田水源与畜栏绑定。重新开档后从未加载过的机器和电力设备仍只停放存档状态，需另行恢复生产实例。
 
@@ -167,7 +167,7 @@
 ### 接入顺序与数据归属
 
 1. 启用工场的单机存档在同一代清单中提交 `factory_sites`、地形、`machines`、`power-blocks` 和 `runtime_local`。索引只覆盖已经观察过的机器、发电机、电池和线缆，机器库存、在制、燃料和电量仍各读原域。纯底座不创建该域。
-2. [工场索引](../../../client/play/src/factory_state/residency.rs)按机器接入先后、发电与储能端子的共同接入先后、线缆坐标顺序登记。旧槽位被移除后也保留存活端子的相对顺序。同优先级分电不能由区块回载顺序决定。
+2. [工场索引](../../../crates/mw-factory-host/src/residency.rs)按机器接入先后、发电与储能端子的共同接入先后、线缆坐标顺序登记。旧槽位被移除后也保留存活端子的相对顺序。同优先级分电不能由区块回载顺序决定。
 3. [批量查询](../../../crates/mw-save/src/chunks.rs)按区域和区块分组，从当前清单读取并重映射真实方块。每个目标区域和区块最多解码一次，结果按输入顺序返回。不会生成地形、扩大区域缓存或让远处区块进入玩家视野。缺块、空气或类别不符的记录不创建设备。
 4. 运行时校验时钟、命令账本并对齐空工场后，索引时间吻合才一次建网，从原域接收已停放的状态，随后恢复光伏遮挡。建网本身不走生产时间。实际区块流入时只处理差异，避免重新登记或补发。
 

@@ -525,6 +525,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-factory-host"
+version = "0.2.0"
+dependencies = [
+ "mw-items",
+ "mw-machine",
+ "mw-mod-fluidfield",
+ "mw-mod-logistics",
+ "mw-mod-machine",
+ "mw-mod-power",
+ "mw-mod-structure",
+ "mw-save",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-fluidfield"
 version = "0.2.0"
 dependencies = [

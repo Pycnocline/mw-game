@@ -8,7 +8,7 @@ DATA_ROOTS = {"mw-world", "mw-worldgen", "mw-items"}
 EXTENSIONS = {"mw-machine", "mw-logistics", "mw-power", "mw-vault", "mw-vault-site", "mw-content"}
 RUNTIME = "mw-runtime"
 # 编排层：可依赖底座、接线模块与规则库，自身不得被接线模块或规则库引用。
-ORCHESTRATION = {"mw-actions", "mw-packs"}
+ORCHESTRATION = {"mw-actions", "mw-packs", "mw-factory-host"}
 RUNTIME_SUPPORT = {"mw-save", "mw-migrate", "mw-telemetry"}
 HOST_SERVICES = {"mw-bench", "mw-session"}
 TIMING_TOOLS = {"mw-telemetry", "mw-bench"}

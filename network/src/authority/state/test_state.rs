@@ -48,6 +48,7 @@ impl AuthorityState {
             farm: None,
             husbandry: None,
             combat: None,
+            factory: None,
             handoff: None,
             sessions: SessionServer::new(SessionConfig::default()),
             srv_sessions: SessionServer::new(SessionConfig::default()),

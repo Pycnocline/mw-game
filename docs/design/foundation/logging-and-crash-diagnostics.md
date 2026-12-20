@@ -68,7 +68,7 @@
 | `client/play/src/life.rs:219` | `expect` | C | 假定 `LOGISTICS_ID` 已安装 |
 | `client/play/src/loose_api.rs:39,49` | `expect` | C | 假定 `DROPS_ID` 已安装 |
 | `client/play/src/vault_api.rs:28,44` | `expect` | C | 假定 `VAULT_ID` 已安装 |
-| `client/play/src/industry.rs:65` | `expect` | A（待复核） | 假定游戏时钟只向前推进；若外部可传入回退增量则降为 C |
+| `crates/mw-factory-host/src/industry.rs:65` | `expect` | A（待复核） | 假定游戏时钟只向前推进；若外部可传入回退增量则降为 C |
 | `client/play/src/production.rs:154` | `expect` | A | `t.to - t.from` 时钟单调区间推进 |
 | `crates/mw-runtime/src/command.rs:116` | `expect` | A | 已检查超出每玩家回执上限，必存在最旧条目 |
 | `crates/mw-runtime/src/joint.rs:46,47` | `expect` | A | 注册时已校验主系统与对端 `TypeId` |

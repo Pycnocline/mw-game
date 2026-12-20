@@ -158,7 +158,7 @@ fn push_factory_hooks(hooks: &mut Vec<Hook<PlayState>>) {
         let back = factory.industry.run_pipes_with_chests(
             f.streamer.world(),
             &mut factory.conduits,
-            &mut p.base.chests,
+            &mut crate::factory_state::ChestsAdapter(&mut p.base.chests),
             &mut factory.tanks,
             f.events,
         );

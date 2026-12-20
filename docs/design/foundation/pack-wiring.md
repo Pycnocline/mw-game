@@ -47,7 +47,7 @@
 | C 清单单源（已做） | 注册表生成 `pack_manifests_for`、握手清单、`mw-headless` 的 `manifest_for`；`mw-pack-host` 的 `BUILTINS` 与各 `*_MANIFEST` 删除，以 `mw-mod-*::MANIFEST` 为准 | A |
 | D 单机装配（已做） | 开关到包标识的映射只在 `PackConfig::enabled_ids` 写一次；`pack_manifests_for` 与 `append_builtin_packs` 都从它出发，按注册表顺序装配。`GameplayPack` 仍在 `mw-play`（它依赖客户端类型，不能进 `mw-packs`），由 `packs::adapter(包标识)` 的一张表构造。工厂线还没有单机玩法包实例，留给 G | B、C |
 | E 工厂线内容声明 | 机器、电力、物流、结构、流体、库网的方块、物品、配方入注册表（`mw-content` 已是共享数据）。已做：`BlockStage` 分阶段登记保持旧方块编号，`append_late_items` 接分片物品，单机 `registry_setup` 已改用，编号一致性测试在 `client/play/tests/pack_registry_order.rs` | A |
-| F 工厂线服务端 | 条目 `install(&mut ModuleSet)`；服务端 `state.rs` 按计划装配模块、存档域与命令；服务端跑展示世界做验收 | E |
+| F 工厂线服务端 | 实际形态：单机的工厂是宿主胶水而非 ModuleSet 模块，所以先抽出编排层 `mw-factory-host`（F1，单机与服务端共用 `Industry`、`FactoryState`、`on_events`、`advance`），服务端 `authority/factory.rs` 持有它并镜像地形（F2：喂方块事件、按游戏时间推进、存档域随批次写出）；窗口与命令协议、拆机货物落成掉落物、底座箱子接入物流为 F3 | E |
 | G 工厂线单机迁移 | `production.rs`、`factory_state` 改经条目 `install`，今天已接的工业接线（#1427 至 #1438）行为不变 | E、F |
 
 B、C、E 互不依赖，可同时做。D、F、G 各自等前置合入。每块都要保持玩法与存档不变，并带单机与服务端一致性测试。

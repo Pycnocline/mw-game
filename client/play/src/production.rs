@@ -76,9 +76,20 @@ impl PlayState {
                 &config.packs,
             )
             .map_err(|e| format!("工场物品表：{e:?}"))?;
-            let (state, clock) = crate::factory_state::FactoryState::open(
-                registry, f_items, &f_recipes, seed, saving,
-            )?;
+            let (state, clock) = match saving {
+                Some(s) => s.with_store(|store| {
+                    crate::factory_state::FactoryState::open(
+                        registry,
+                        f_items,
+                        &f_recipes,
+                        seed,
+                        Some(store),
+                    )
+                }),
+                None => crate::factory_state::FactoryState::open(
+                    registry, f_items, &f_recipes, seed, None,
+                ),
+            }?;
             now = clock;
             Some(state)
         } else {

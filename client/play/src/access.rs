@@ -35,7 +35,7 @@ impl VoxelGame {
 
     /// 世界里的机器。工厂包未启用或已停用时返回 `None`。
     #[cfg(feature = "factory")]
-    pub fn industry(&mut self) -> Option<&mut crate::industry::Industry> {
+    pub fn industry(&mut self) -> Option<&mut crate::Industry> {
         Some(
             &mut self
                 .dim

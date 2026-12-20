@@ -1,11 +1,12 @@
 //! 工业状态里的管线：世界事件触发重建，货物随工厂时钟搬运。
 
-use crate::conduits::Conduits;
-use crate::containers::Containers;
-use crate::fluid_pipes::FluidPipes;
 use crate::industry::Industry;
-use crate::pipes::Pipes;
 use mw_machine::Dropped;
+use mw_mod_logistics::site::Conduits;
+use mw_mod_logistics::site::Containers;
+use mw_mod_logistics::site::FluidPipes;
+use mw_mod_logistics::site::Pipes;
+use mw_mod_logistics::site::{ChestAccess, Tanks};
 use mw_world::{World, WorldEvent};
 
 impl Industry {
@@ -35,12 +36,12 @@ impl Industry {
     }
 
     /// 使用底座箱子与独立储罐重建管线，返回需要落地的在途货物。
-    pub(crate) fn run_pipes_with_chests(
+    pub fn run_pipes_with_chests(
         &mut self,
         world: &World,
         conduits: &mut Conduits,
-        chests: &mut crate::chests::Chests,
-        tanks: &mut crate::tanks::Tanks,
+        chests: &mut impl ChestAccess,
+        tanks: &mut Tanks,
         events: &[WorldEvent],
     ) -> Vec<Dropped> {
         self.pipes.note(world, conduits, events);
@@ -49,10 +50,9 @@ impl Industry {
             self.pipes.mark_dirty();
             self.fluid_pipes.mark_dirty();
         }
-        let mut adapter = crate::factory_state::ChestsAdapter(chests);
-        let mut back =
-            self.pipes
-                .rebuild_with_chests(world, conduits, &self.shop.factory, &mut adapter);
+        let mut back = self
+            .pipes
+            .rebuild_with_chests(world, conduits, &self.shop.factory, chests);
         back.extend(self.fluid_pipes.rebuild_with_tanks(
             world,
             conduits,

@@ -9,6 +9,7 @@ publish.workspace = true
 default = ["factory", "vault", "farm", "husbandry", "combat"]
 factory = [
     "dep:mw-content",
+    "dep:mw-factory-host",
     "dep:mw-fluidfield",
     "dep:mw-logistics",
     "dep:mw-machine",
@@ -56,6 +57,7 @@ mw-scene.workspace = true
 glam.workspace = true
 
 mw-content = { path = "../../crates/mw-content", optional = true }
+mw-factory-host = { path = "../../crates/mw-factory-host", optional = true }
 mw-mod-structure = { path = "../../crates/mw-mod-structure", optional = true }
 mw-mod-fluidfield = { path = "../../crates/mw-mod-fluidfield", optional = true }
 mw-mod-logistics = { path = "../../crates/mw-mod-logistics", optional = true }
