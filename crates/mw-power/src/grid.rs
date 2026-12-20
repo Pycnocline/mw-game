@@ -180,6 +180,18 @@ impl Grid {
         }
     }
 
+    /// Compare the variable inputs of [Grid::allocation_input] in place.
+    /// The caller must also compare [Grid::layout_token] and load requests.
+    /// With the same layout, stored energy determines the room for charging.
+    pub fn matches_supply(&self, sources: &[Power], stored: &[Energy]) -> bool {
+        stored == self.stored
+            && sources.len() == self.spec.sources.len()
+            && sources
+                .iter()
+                .enumerate()
+                .all(|(i, &power)| self.source_available(i) == power)
+    }
+
     pub fn allocate(&self, allocator: &dyn Allocator, loads: &[LoadReq]) -> Allocation {
         let spec = &self.spec;
         if spec.links.len() >= spec.nodes.saturating_sub(2)

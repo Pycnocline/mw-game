@@ -139,3 +139,47 @@ fn fluid_client_does_not_count_partial_ticks_twice() {
     assert_eq!(link.dst.read().unwrap().amount(), 950);
     assert_eq!(link.line.in_transit(), 50);
 }
+
+#[test]
+fn in_flight_shortcut_retries_a_full_receiver_at_the_same_instant() {
+    let (src, dst) = (chest(12, 1), chest(64, 1));
+    let mut l = link(&src, &dst, None);
+    for now in [0, 39, 40, 999, 1_000, 1_499, 1_500, 2_000, 2_499, 2_500] {
+        l.deliver(now);
+        assert_eq!(l.line.now_ms(), now);
+        assert_eq!(src.read().unwrap().total() + l.line.in_transit(), 12);
+    }
+    assert_eq!(l.line.in_transit(), 12);
+    dst.write().unwrap().take_any(3);
+    l.step(2_500, &[]);
+    assert_eq!(dst.read().unwrap().total(), 64);
+    assert_eq!(l.line.in_transit(), 9);
+}
+
+#[test]
+fn idle_fluid_jump_preserves_fractional_budgets_when_flow_resumes() {
+    let segments = [3, 0, 9, 27].map(|rate| FluidSegment {
+        capacity_ml: 100,
+        rate_ml_per_s: rate,
+    });
+    let mut a = FluidLine::new(segments.to_vec());
+    let mut b = a.clone();
+    let (mut s, mut d) = (Tank::new(500), Tank::new(500));
+    let (mut ss, mut dd) = (s.clone(), d.clone());
+    for dt in [17, 150, 1_001, 60_038] {
+        a.advance(dt, &mut s, &mut d);
+        for _ in 0..dt {
+            b.advance(1, &mut ss, &mut dd);
+        }
+        assert_eq!(a.capture(), b.capture());
+        assert_eq!(a.blocked, b.blocked);
+    }
+    s.fill(1, 50).unwrap();
+    ss.fill(1, 50).unwrap();
+    a.advance(2_025, &mut s, &mut d);
+    for _ in 0..2_025 {
+        b.advance(1, &mut ss, &mut dd);
+    }
+    assert_eq!(a.capture(), b.capture());
+    assert_eq!((s, d), (ss, dd));
+}

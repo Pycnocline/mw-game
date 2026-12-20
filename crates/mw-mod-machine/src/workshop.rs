@@ -1,4 +1,5 @@
 //! 方块工场。配方、加工状态和工厂时钟归工场所有，设备和管线在同一工厂内推进。
+mod choices;
 use mw_content::default_items;
 use mw_content::Content;
 use mw_items::{ItemRegistry, RecipeRegistry};
@@ -15,8 +16,7 @@ pub struct Workshop {
     pub factory: Factory,
     content: Content,
     chem: Content,
-    shell: Content,
-    shell_chem: Content,
+    choices: choices::Choices,
     items: ItemRegistry,
 }
 
@@ -34,29 +34,29 @@ impl Workshop {
         items: ItemRegistry,
         recipes: &RecipeRegistry,
     ) -> Result<Self, String> {
-        let content = Content::load(&items, recipes, blocks).map_err(|e| e.0)?;
+        let mut content = Content::load(&items, recipes, blocks).map_err(|e| e.0)?;
         let mut factory = Factory::new(Plant::new(
             Grid::new(GridSpec::default()),
             Box::new(FlowAllocator),
         ));
-        let chem = Content::load_chem(&items, recipes, blocks).map_err(|e| e.0)?;
+        let mut chem = Content::load_chem(&items, recipes, blocks).map_err(|e| e.0)?;
         // 机器壳的行为映射：方块表里没有的壳跳过，不影响只装旧方块的宿主。
-        let shell = Content::load_shell(&items, recipes, blocks).map_err(|e| e.0)?;
+        let mut shell = Content::load_shell(&items, recipes, blocks).map_err(|e| e.0)?;
         content.install(&mut factory);
         chem.install(&mut factory);
         shell.install(&mut factory);
-        let shell_chem = Content::load_shell_chem(&items, recipes, blocks).map_err(|e| e.0)?;
+        let mut shell_chem = Content::load_shell_chem(&items, recipes, blocks).map_err(|e| e.0)?;
         shell_chem.install(&mut factory);
         // 电力分片：已登记的燃料发电机接入同一电网。
         Content::load_power_shard(&items, recipes, blocks)
             .map_err(|e| e.0)?
             .install(&mut factory);
+        let choices = choices::Choices::new([&mut content, &mut chem, &mut shell, &mut shell_chem]);
         Ok(Self {
             factory,
             content,
             chem,
-            shell,
-            shell_chem,
+            choices,
             items,
         })
     }
@@ -96,54 +96,30 @@ impl Workshop {
     /// 按机器创建时绑定的方块类型和当前库存排产。推进期间无需访问地形。
     pub fn advance(&mut self, ms: u64) -> Result<(), &'static str> {
         let target = self.now_ms().checked_add(ms).ok_or("游戏时钟溢出")?;
-        self.factory.tick_with_orders(target, |_, machine| {
-            Self::auto_order(
-                machine,
-                &self.content,
-                &self.chem,
-                &self.shell,
-                &self.shell_chem,
-            )
-        })
+        self.factory
+            .tick_with_orders(target, |_, machine| self.choices.order(machine))
     }
 
-    fn auto_order(
-        machine: &Machine,
-        content: &Content,
-        chem: &Content,
-        shell: &Content,
-        shell_chem: &Content,
-    ) -> Option<(Recipe, u64)> {
-        let block = machine.recipe_block()?;
-        let all = content
-            .recipes_for(block)
-            .iter()
-            .chain(chem.recipes_for(block))
-            .chain(shell.recipes_for(block))
-            .chain(shell_chem.recipes_for(block));
-        for recipe in all {
-            let items = recipe
-                .inputs
-                .iter()
-                .map(|&(item, k)| u64::from(machine.input.count(item) / k.max(1)));
-            let fluids =
-                recipe.fluids.inputs.iter().enumerate().map(|(i, &(f, k))| {
-                    match machine
-                        .tanks_in
-                        .get(i)
-                        .and_then(|t| t.read().unwrap_or_else(|e| e.into_inner()).contents())
-                    {
-                        Some((tf, ml)) if tf == f => u64::from(ml / k.max(1)),
-                        _ => 0,
-                    }
-                });
-            // 没有任何输入的配方（抽水机）靠出口空间限制，开单即可。
-            let fit = items.chain(fluids).min().unwrap_or(AUTO_BATCHES);
-            if fit > 0 {
-                return Some((recipe.clone(), fit.min(AUTO_BATCHES)));
-            }
+    /// 在宿主预算内跑完整事件循环。共享端口的交接仍在阶段屏障处按顺序发生。
+    pub fn advance_scheduled(
+        &mut self,
+        ms: u64,
+        pool: Option<&mw_runtime::SimPool>,
+        phase: impl FnMut(&'static str) + Send,
+    ) -> Result<(), &'static str> {
+        let target = self.now_ms().checked_add(ms).ok_or("游戏时钟溢出")?;
+        let run = |par| {
+            self.factory.tick_scheduled(
+                target,
+                &Pages(par),
+                |_, machine| self.choices.order(machine),
+                phase,
+            )
+        };
+        match pool {
+            Some(pool) => pool.install(|| run(pool.par())),
+            None => run(mw_runtime::Par::serial()),
         }
-        None
     }
 
     /// 该位置有机器就以只读方式借给 `f`，没有则返回 `None`。
@@ -215,5 +191,18 @@ impl Workshop {
         };
         problems.extend(load_all(store, &mut [&mut power]));
         problems
+    }
+}
+
+struct Pages<'a>(mw_runtime::Par<'a>);
+
+impl mw_power::PageExecutor for Pages<'_> {
+    fn for_each<T: Send, F: Fn(usize, &mut [T]) + Sync + Send>(
+        &self,
+        data: &mut [T],
+        size: usize,
+        f: F,
+    ) {
+        self.0.pages(data, size, f);
     }
 }

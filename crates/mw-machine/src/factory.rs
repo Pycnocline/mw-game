@@ -166,10 +166,10 @@ impl Factory {
         })
     }
 
-    fn tick_segments(
+    pub(crate) fn tick_segments(
         &mut self,
         target_ms: u64,
-        advance: impl Fn(&mut Plant, u64) -> Result<(), &'static str>,
+        mut advance: impl FnMut(&mut Plant, u64) -> Result<(), &'static str>,
     ) -> Result<(), &'static str> {
         if !self.power.has_sun() {
             return advance(&mut self.plant, target_ms);

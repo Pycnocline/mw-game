@@ -97,6 +97,8 @@ impl VoxelGame {
             player_slot: Default::default(),
             manual_autosave: false,
             profile,
+            #[cfg(feature = "factory")]
+            industry_pool: None,
             workers,
             generator: mw_worldgen::versioning::GeneratorPin::default(),
             admin: Admin::new(0, spawn),

@@ -5,7 +5,7 @@ use mw_logistics::net::Chain;
 use mw_logistics::tier::{Class, Material, PipeRules, Size, TierRules};
 use mw_machine::Dropped;
 use mw_runtime::{Reader, Writer};
-use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos, World, CHUNK_SIZE};
+use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos, World};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) fn scan_chunk(
@@ -14,15 +14,14 @@ pub(super) fn scan_chunk(
     cells: &mut BTreeSet<BlockPos>,
     is_pipe: &dyn Fn(BlockId) -> bool,
 ) {
-    let o = c.origin();
-    for x in 0..CHUNK_SIZE {
-        for y in 0..CHUNK_SIZE {
-            for z in 0..CHUNK_SIZE {
-                let pos = o.offset([x, y, z]);
-                if world.block(pos).is_some_and(is_pipe) {
-                    cells.insert(pos);
-                }
-            }
+    let Some(chunk) = world.chunk(c) else { return };
+    if !chunk.palette().iter().copied().any(is_pipe) {
+        return;
+    }
+    let origin = c.origin();
+    for (p, id) in chunk.iter() {
+        if is_pipe(id) {
+            cells.insert(origin.offset([p.x.into(), p.y.into(), p.z.into()]));
         }
     }
 }

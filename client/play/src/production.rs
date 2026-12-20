@@ -29,6 +29,8 @@ pub(crate) struct Frame<'a> {
     #[cfg_attr(not(feature = "vault"), allow(dead_code))]
     pub pressed: bool,
     pub drops: Vec<Dropped>,
+    #[cfg(feature = "factory")]
+    pub industry_pool: Option<&'a mw_runtime::SimPool>,
     pub times: &'a mut crate::step_times::StepTimes,
     /// 本步要执行的动作请求，到达序即队列序，由 `base:actions` 钩子消费。
     pub requests: Vec<crate::actions::Req>,

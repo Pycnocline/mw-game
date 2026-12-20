@@ -218,3 +218,58 @@ fn auto_orders_fill_free_slots_without_replacing_manual_work() {
     f.tick_with_orders(4_000, policy).unwrap();
     assert_eq!(f.plant.machine(id).output.count(PLATE), 16);
 }
+
+#[test]
+fn catalog_face_matches_explicit_pulls_across_empty_prefix_and_reload() {
+    let mut factory = Factory::new(plant(1_000));
+    let mut original = machine(3, 1, 0, 100);
+    original.output.insert(713, 8);
+    original.output.insert(1_024, 2);
+    original.output.set_capacity(300, 6);
+    let slow = factory.plant.add_machine(original.clone());
+    let fast = factory.plant.add_machine(original);
+    let explicit = factory.machine_face(slow, (0..1_024).collect()).unwrap();
+    let range = factory.machine_face_range(fast, 1_024).unwrap();
+    for (step, limit) in [3, 0, 5, 2, 3, 5, 3].into_iter().enumerate() {
+        if step == 4 {
+            let mut reloaded = machine(3, 1, 0, 100);
+            reloaded.restore(factory.plant.machine(fast).capture());
+            *factory.plant.machine_mut(fast) = reloaded;
+            for id in [slow, fast] {
+                factory.plant.machine_mut(id).output.insert(300, 8);
+                factory.plant.machine_mut(id).output.insert(1, 2);
+            }
+        }
+        let expected = explicit.write().unwrap().take(limit, &|_| true);
+        assert_eq!(range.write().unwrap().take_any(limit), expected);
+        let a = factory.plant.machine(slow);
+        let b = factory.plant.machine(fast);
+        assert_eq!(a.capture(), b.capture());
+        assert_eq!(a.output, b.output);
+        assert_eq!(b.output.count(1_024), 2);
+    }
+}
+
+#[test]
+fn catalog_pulls_observe_filters_and_shared_priority_at_the_same_instant() {
+    let mut factory = Factory::new(plant(1_000));
+    let id = factory.plant.add_machine(machine(3, 1, 0, 100));
+    let range = factory.machine_face_range(id, 64).unwrap();
+    let custom = factory.machine_face(id, vec![41, 15]).unwrap();
+    let mut line = Line::new(vec![Segment::NORMAL]);
+    let mut source = range.write().unwrap();
+    let mut sink = Chest::new(1, 64);
+    line.advance(0, &mut *source, &mut sink);
+    assert_eq!(factory.plant.machine(id).capture().output.len(), 64);
+    for item in [15, 41, 63] {
+        factory.plant.machine_mut(id).output.insert(item, 1);
+    }
+    assert_eq!(custom.write().unwrap().take_any(1).unwrap().item, 41);
+    line.whitelist = vec![63];
+    line.advance(0, &mut *source, &mut sink);
+    assert_eq!(line.drain(), [Stack { item: 63, count: 1 }]);
+    line.whitelist.clear();
+    line.advance(0, &mut *source, &mut sink);
+    assert_eq!(line.drain(), [Stack { item: 15, count: 1 }]);
+    assert!(source.take_any(10).is_none());
+}

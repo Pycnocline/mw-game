@@ -48,3 +48,12 @@ fn catalog_base() -> Result<Catalog, DataError> {
     mw_vault::append_items(&mut catalog)?;
     Ok(catalog)
 }
+
+impl Content {
+    /// 将已装配的配方表交给排产器建立索引。移出后 recipes_for 返回空切片。
+    pub fn take_recipes(
+        &mut self,
+    ) -> std::collections::BTreeMap<mw_world::BlockId, Vec<mw_machine::Recipe>> {
+        std::mem::take(&mut self.recipes)
+    }
+}

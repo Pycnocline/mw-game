@@ -4,6 +4,7 @@ mod collect;
 mod dense;
 mod events;
 mod exchange;
+mod live;
 mod networks;
 mod parallel;
 mod reuse;
@@ -47,8 +48,9 @@ pub struct Plant {
     allocator: Box<dyn Allocator>,
     now: u64,
     /// What the grid is doing right now, for windows that show flows.
-    flows: Allocation,
+    flows: Arc<Allocation>,
     parallel: Parallel,
+    live: live::Schedule,
     previous: Option<Box<reuse::Decision>>,
 }
 
@@ -69,8 +71,9 @@ impl Plant {
             clients: Vec::new(),
             allocator,
             now: 0,
-            flows: Allocation::default(),
+            flows: Arc::default(),
             parallel: Parallel::default(),
+            live: Default::default(),
             previous: None,
         }
     }
@@ -179,7 +182,7 @@ impl Plant {
     }
 
     /// Allocate power, then start the new batches that received it.
-    fn solve(&mut self) -> Result<(Allocation, Vec<Powered>), &'static str> {
+    fn solve(&mut self) -> Result<(Arc<Allocation>, Vec<Powered>), &'static str> {
         for client in &mut self.clients {
             client.refuel(&mut self.grid, self.now);
         }

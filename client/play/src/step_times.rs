@@ -29,7 +29,24 @@ impl StepTimes {
         }
     }
 
-    /// The parts of the last step.
+    /// 记录子阶段，保留外层的端到端耗时。每帧每种阶段只报一次。
+    #[cfg(feature = "factory")]
+    pub(crate) fn substeps(&mut self) -> impl FnMut(&'static str) + '_ {
+        let mut last = Instant::now();
+        let first = self.parts.len();
+        move |name| {
+            let now = Instant::now();
+            let dt = now - last;
+            last = now;
+            if let Some((_, sum)) = self.parts[first..].iter_mut().find(|(n, _)| *n == name) {
+                *sum += dt;
+            } else {
+                self.parts.push((name, dt));
+            }
+        }
+    }
+
+    /// The parts of the last step. Entries prefixed with `industry.` are included in `industry`.
     pub fn parts(&self) -> &[(&'static str, Duration)] {
         &self.parts
     }

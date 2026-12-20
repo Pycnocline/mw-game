@@ -42,6 +42,8 @@ pub struct VoxelGame {
     /// 世界类型：读档取存档里的，新开取传入的。
     pub profile: mw_runtime::profile::WorldProfile,
     /// 出生点搜索和模拟任务共享的本局调度资源。
+    #[cfg(feature = "factory")]
+    pub(crate) industry_pool: Option<mw_runtime::SimPool>,
     pub(crate) workers: mw_runtime::WorldWorkers,
     /// 存档钉选的生成器版本与预设。
     pub(crate) generator: mw_worldgen::versioning::GeneratorPin,
@@ -158,6 +160,16 @@ impl VoxelGame {
         let slots = Arc::new(crate::models::slots(&registry, models)?);
         let mapper = slots.clone();
         cfg.threads = opened.workers.budget().chunks;
+        // 稳定世界不切分世界状态，但可对独立设备页并行。已有分区池时共享同一预算。
+        #[cfg(feature = "factory")]
+        let industry_pool = if effective.enable_factory && budget.sim > 1 {
+            match opened.workers.pool() {
+                Some(pool) => Some(pool.clone()),
+                None => Some(mw_runtime::SimPool::for_budget(budget)?),
+            }
+        } else {
+            None
+        };
         let dims = DimensionTable::for_game(palette_copy, &effective, opened.seed, &cfg, &slots);
         let dim = DimensionInstance::open(
             &registry,
@@ -191,6 +203,8 @@ impl VoxelGame {
             player_slot: crate::player_record::PlayerSlot::new(opened.player_record),
             manual_autosave: false,
             profile: opened.profile,
+            #[cfg(feature = "factory")]
+            industry_pool,
             workers: opened.workers,
             generator: opened.pin,
             admin: Admin::new(opened.seed, opened.spawn),

@@ -126,6 +126,9 @@ impl Line {
     pub fn advance(&mut self, mut dt: u64, src: &mut dyn ItemStore, dst: &mut dyn ItemStore) {
         loop {
             self.settle(src, dst);
+            if dt == 0 {
+                return;
+            }
             let next = self
                 .slots
                 .iter()
@@ -144,6 +147,27 @@ impl Line {
             }
             dt -= u64::from(next.unwrap());
         }
+    }
+
+    // Neither end is touched when the entry cannot pull and every packet
+    // stays in transit. A packet already waiting must retry even for dt = 0.
+    pub(crate) fn advance_in_flight(&mut self, dt: u64, pumped: bool) -> bool {
+        if (!pumped && self.entry_free()) || dt > u64::from(u32::MAX) {
+            return false;
+        }
+        let ms = dt as u32;
+        if self
+            .slots
+            .iter()
+            .zip(&self.segs)
+            .any(|(slot, seg)| slot.is_some_and(|s| seg.service_ms.saturating_sub(s.elapsed) <= ms))
+        {
+            return false;
+        }
+        if ms > 0 {
+            self.step(ms);
+        }
+        true
     }
 
     fn step(&mut self, ms: u32) {
@@ -182,8 +206,13 @@ impl Line {
         }
         if self.slots[0].is_none() {
             let wl = &self.whitelist;
-            let pass = |i: ItemId| wl.is_empty() || wl.contains(&i);
-            if let Some(st) = src.take(self.segs[0].packet, &pass) {
+            let max = self.segs[0].packet;
+            let packet = if wl.is_empty() {
+                src.take_any(max)
+            } else {
+                src.take(max, &|i| wl.contains(&i))
+            };
+            if let Some(st) = packet {
                 self.slots[0] = Some(Slot {
                     stack: st,
                     elapsed: 0,

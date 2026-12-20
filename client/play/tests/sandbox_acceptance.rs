@@ -270,7 +270,8 @@ fn default_features_preserve_deterministic_seed_behavior() {
         356 + 780 + 3 * usize::from(farm) + 5 * usize::from(husb) + 3 * usize::from(comb)
     );
     let packs = 2 * usize::from(farm) + 3 * usize::from(husb) + 2 * usize::from(comb);
-    assert_eq!(a.recipes().all().len(), 264 + 30 + 251 + (225 + 6) + 5 + 8 + packs);
+    let expected_recipes = 264 + 30 + 251 + (225 + 6) + 5 + 8 + packs;
+    assert_eq!(a.recipes().all().len(), expected_recipes);
     assert_eq!(a.registry().len(), b.registry().len());
     assert_eq!(a.player().body.pos, b.player().body.pos);
     let pa = settle(&mut a);
