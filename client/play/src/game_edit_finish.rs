@@ -1,4 +1,4 @@
-//! 动作钩子之后的收尾：把请求的结果落回界面与世界标记，被拒的挖掘沿用直接写路径。
+//! 动作钩子之后的收尾：把请求的结果落回界面与世界标记，被拒的挖掘按原因重试或提示，不再直接写世界。
 
 use crate::actions::{Action, ActionResult, Reject, Req, Tag, ACTIONS_ID};
 use crate::game::VoxelGame;
@@ -11,7 +11,7 @@ impl VoxelGame {
     pub(crate) fn finish_actions(
         &mut self,
         results: Vec<ActionResult>,
-        mut survival: Option<&mut Survival<'_>>,
+        survival: Option<&mut Survival<'_>>,
         notices: &mut Vec<String>,
     ) -> Option<BlockPos> {
         let mut placed = None;
@@ -64,22 +64,38 @@ impl VoxelGame {
                         });
                     }
                 }
-                // 其余拒绝（箱内带数据的栈放不下等）沿用旧行为：能拆就直接拆，不能拆就提示。
+                // 采集门槛以动作域的工具档位为准：宿主认为够格而域不认，就只拆除、不产出。
                 (
                     Tag::Break {
                         at,
                         block,
                         tool,
-                        face,
+                        face: 0,
                     },
-                    Err(_),
+                    Err(Reject::WrongTool),
                 ) => {
-                    let mut survival = survival.as_deref_mut();
-                    if self.direct_remove(at, Some(block), survival.as_deref_mut(), notices) {
-                        let drops = face != BREAK_NO_DROP;
-                        self.direct_finish(at, Some(block), tool, survival, notices, drops);
+                    if let Some(state) = self.dim.simulation.edit(ACTIONS_ID) {
+                        let face = BREAK_NO_DROP;
+                        state.actions.pending.push(Req {
+                            action: Action::Break {
+                                pos: [at.x, at.y, at.z],
+                                face,
+                            },
+                            tag: Tag::Break {
+                                at,
+                                block,
+                                tool,
+                                face,
+                            },
+                        });
                     }
                 }
+                // 掉落落地后仍放不下的只剩容器里带数据的栈：方块不动，提示先取出。
+                (Tag::Break { .. }, Err(Reject::NoSpace { .. })) => {
+                    notices.push(crate::i18n::tr("play.container.take_first"));
+                }
+                // 目标已不存在、无权或请求无效：状态未变，不再回退到直接写。
+                (Tag::Break { .. }, Err(_)) => {}
                 _ => {}
             }
             if res.tag == Tag::External {

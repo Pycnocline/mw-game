@@ -99,6 +99,10 @@ impl VoxelGame {
             });
             return;
         }
+        // 没有玩家时（无头宿主）才直接写；有玩家而目标格没有方块，没有可拆的东西。
+        if survival.is_some() && block.is_none() {
+            return;
+        }
         if !self.direct_remove(at, block, survival.as_deref_mut(), fx.notices) {
             return;
         }
@@ -113,7 +117,7 @@ impl VoxelGame {
     }
 
     /// 原来的直接写路径之一：拆掉方块（容器里带数据的栈先转入背包）并标记。
-    /// 创造模式、工具不足、玩法包认领的方块，以及动作请求被背包放不下拒绝时走这里。
+    /// 只剩没有玩家的宿主走这里。
     pub(crate) fn direct_remove(
         &mut self,
         at: BlockPos,
