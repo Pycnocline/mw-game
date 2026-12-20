@@ -36,6 +36,11 @@ pub trait PackContent: Sync {
     }
 }
 
+/// 只有清单、没有内容声明的包（内容仍由宿主自己登记，或本来就没有）。
+pub(crate) struct NoContent;
+
+impl PackContent for NoContent {}
+
 /// 注册表中的一项：清单（决定是否装配、依赖与存档域）加内容声明。
 #[derive(Clone, Copy)]
 pub struct PackEntry {
@@ -70,6 +75,15 @@ impl PackRegistry {
     /// 按清单标识查找。
     pub fn get(&self, id: &str) -> Option<&PackEntry> {
         self.entries.iter().find(|e| e.manifest.id == id)
+    }
+
+    /// 按“模块登记标识”（如 `base:block_power`）查找所属包的清单。
+    /// 无窗口宿主按模块标识挑清单，由此取得，不再手抄映射。
+    pub fn by_module(&self, module: &str) -> Option<PackManifest> {
+        self.entries
+            .iter()
+            .map(|e| e.manifest)
+            .find(|m| m.domains.contains(&module))
     }
 
     fn planned<'a>(&'a self, plan: &'a PackPlan) -> impl Iterator<Item = &'a PackEntry> {

@@ -12,7 +12,7 @@ pub use mw_mod_husbandry::host::{
 const TILE_BLOCKS: [&str; 2] = ["base:clay", "base:sand"];
 
 pub(crate) fn actor_regs() -> Vec<ActorTypeReg> {
-    crate::packs::registered::content(mw_pack_host::HUSBANDRY_MANIFEST.id)
+    crate::packs::registered::content(mw_mod_husbandry::MANIFEST.id)
         .actor_kinds()
         .into_iter()
         .zip(TILE_BLOCKS)

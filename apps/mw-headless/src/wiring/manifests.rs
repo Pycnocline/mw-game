@@ -2,38 +2,9 @@
 
 use mw_runtime::{resolve_packs, PackError, PackManifest, PackPlan, ENGINE_VERSION};
 
-/// 按模块标识查询对应的编译期静态 `PackManifest`。
+/// 按模块标识查询对应的编译期静态 `PackManifest`，来自 `mw-packs` 的注册表。
 pub(super) fn manifest_for(id: &str) -> Option<PackManifest> {
-    match id {
-        "base:power" | "base:block_power" => Some(mw_mod_power::MANIFEST),
-        "base:machine" => Some(mw_mod_machine::MANIFEST),
-        "base:structure" => Some(mw_mod_structure::MANIFEST),
-        "base:logistics" => Some(mw_mod_logistics::MANIFEST),
-        "base:vault" => Some(mw_mod_vault::MANIFEST),
-        "base:fluidfield" => Some(mw_mod_fluidfield::MANIFEST),
-        "base:drops" => Some(mw_mod_drops::MANIFEST),
-        "base:diet" => Some(mw_mod_diet::MANIFEST),
-        "base:farm" => Some(mw_mod_farm::MANIFEST),
-        "base:thermal" => Some(mw_mod_thermal::MANIFEST),
-        "base:gridstore" => Some(mw_mod_gridstore::MANIFEST),
-        "base:reactor" => Some(mw_mod_reactor::MANIFEST),
-        "base:research" => Some(mw_mod_research::MANIFEST),
-        "base:claims" => Some(mw_mod_claims::MANIFEST),
-        "base:survey" => Some(mw_mod_survey::MANIFEST),
-        "base:worldext" => Some(mw_mod_worldext::MANIFEST),
-        "base:settle" => Some(mw_mod_settle::MANIFEST),
-        "base:husbandry" => Some(mw_mod_husbandry::MANIFEST),
-        "base:culture" => Some(mw_mod_culture::MANIFEST),
-        "base:gates" => Some(mw_mod_gates::MANIFEST),
-        "base:combat" => Some(mw_mod_combat::MANIFEST),
-        "base:magic" => Some(mw_mod_magic::MANIFEST),
-        "base:endgame" => Some(mw_mod_endgame::MANIFEST),
-        "base:automation" => Some(mw_mod_automation::MANIFEST),
-        "base:gear" => Some(mw_mod_gear::MANIFEST),
-        "base:economy" => Some(mw_mod_economy::MANIFEST),
-        "base:chronicle" => Some(mw_mod_chronicle::MANIFEST),
-        _ => None,
-    }
+    mw_packs::builtin().by_module(id)
 }
 
 /// 按给定模块标识集合去重并经 `resolve_packs` 生成确定性装配计划。

@@ -1,0 +1,111 @@
+use super::builtin;
+
+/// 无窗口宿主过去手抄的“模块标识 → 包标识”表，独立列举作为核对依据。
+const HISTORIC_MODULES: &[(&str, &str)] = &[
+    ("base:power", "power"),
+    ("base:block_power", "power"),
+    ("base:machine", "machine"),
+    ("base:structure", "structure"),
+    ("base:logistics", "logistics"),
+    ("base:vault", "vault"),
+    ("base:fluidfield", "fluidfield"),
+    ("base:drops", "drops"),
+    ("base:diet", "diet"),
+    ("base:farm", "farm"),
+    ("base:thermal", "thermal"),
+    ("base:gridstore", "gridstore"),
+    ("base:reactor", "reactor"),
+    ("base:research", "research"),
+    ("base:claims", "claims"),
+    ("base:survey", "survey"),
+    ("base:worldext", "worldext"),
+    ("base:settle", "settle"),
+    ("base:husbandry", "husbandry"),
+    ("base:culture", "culture"),
+    ("base:gates", "gates"),
+    ("base:combat", "combat"),
+    ("base:magic", "magic"),
+    ("base:endgame", "endgame"),
+    ("base:automation", "automation"),
+    ("base:gear", "gear"),
+    ("base:economy", "economy"),
+    ("base:chronicle", "chronicle"),
+];
+
+#[test]
+fn registered_ids_are_unique() {
+    let ids: Vec<_> = builtin().manifests().iter().map(|m| m.id).collect();
+    let mut sorted = ids.clone();
+    sorted.sort_unstable();
+    sorted.dedup();
+    assert_eq!(ids.len(), sorted.len());
+}
+
+#[cfg(all(feature = "farm", feature = "husbandry", feature = "combat"))]
+#[test]
+fn order_matches_the_persisted_append_order() {
+    let ids: Vec<_> = builtin().manifests().iter().map(|m| m.id).collect();
+    assert_eq!(&ids[..3], ["farm", "husbandry", "combat"]);
+}
+
+#[cfg(all(feature = "husbandry", feature = "combat"))]
+#[test]
+fn actor_kinds_keep_the_persisted_registration_order() {
+    let reg = builtin();
+    let plan = mw_runtime::resolve_packs(mw_runtime::ENGINE_VERSION, &reg.manifests()).unwrap();
+    let kinds: Vec<_> = reg.actor_kinds(&plan).iter().map(|k| k.kind).collect();
+    assert_eq!(
+        kinds,
+        [
+            "base:animal_dairy",
+            "base:animal_fowl",
+            "base:mob_wanderer",
+            "base:mob_wanderer_ranged"
+        ]
+    );
+    let none = mw_runtime::resolve_packs(mw_runtime::ENGINE_VERSION, &[]).unwrap();
+    assert!(reg.actor_kinds(&none).is_empty());
+}
+
+#[cfg(feature = "farm")]
+#[test]
+fn farm_is_registered_under_the_persisted_id() {
+    assert!(builtin().get("farm").is_some());
+}
+
+#[cfg(feature = "all")]
+#[test]
+fn every_module_id_resolves_to_its_historic_pack() {
+    let registry = builtin();
+    for (module, pack) in HISTORIC_MODULES {
+        let got = registry.by_module(module).map(|m| m.id);
+        assert_eq!(got, Some(*pack), "{module}");
+    }
+    assert!(registry.by_module("base:nothing").is_none());
+}
+
+/// 存档只记 (包标识, 版本)。这些值是已写入旧档的历史取值，不能变。
+#[cfg(feature = "all")]
+#[test]
+fn persisted_pack_records_keep_their_ids_and_versions() {
+    use mw_runtime::{resolve_packs, SavedPacks, ENGINE_VERSION};
+    let plan = resolve_packs(ENGINE_VERSION, &builtin().manifests()).unwrap();
+    for id in [
+        "combat",
+        "farm",
+        "fluidfield",
+        "husbandry",
+        "logistics",
+        "machine",
+        "power",
+        "structure",
+        "vault",
+    ] {
+        let m = plan.get(id).unwrap_or_else(|| panic!("缺少 {id}"));
+        assert_eq!(m.version, ENGINE_VERSION, "{id}");
+        assert_eq!(m.engine_min, ENGINE_VERSION, "{id}");
+    }
+    let saved = SavedPacks::from_plan(&plan);
+    let again = saved.merge_with_plan(&plan);
+    assert_eq!(saved, again);
+}

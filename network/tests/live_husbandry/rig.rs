@@ -110,7 +110,7 @@ pub async fn rig_with(saved: Saved, blocks_in_save: bool, packs: bool) -> Result
     let mut cfg = AuthorityConfig::new(&dir, grants);
     cfg.tick_ms = TICK_MS;
     if packs {
-        cfg.packs = vec![mw_pack_host::HUSBANDRY_MANIFEST];
+        cfg.packs = vec![mw_mod_husbandry::MANIFEST];
     }
     let auth = AuthorityService::open(cfg)?;
     let server = Server::bind("127.0.0.1:0".parse()?, Mode::Auto, &id)

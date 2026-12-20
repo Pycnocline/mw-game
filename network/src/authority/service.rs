@@ -58,7 +58,7 @@ impl AuthorityConfig {
     /// 恢复世界当前启用的玩法包。缺少必需包时默认拒开，已明确休眠的包仍保留。
     pub fn from_saved(save_dir: impl Into<PathBuf>, grants: AuthorityGrants) -> Self {
         Self {
-            packs: mw_pack_host::BUILTINS.to_vec(),
+            packs: mw_packs::builtin().manifests(),
             restore_packs: true,
             missing_pack_policy: MissingPackPolicy::Refuse,
             ..Self::new(save_dir, grants)

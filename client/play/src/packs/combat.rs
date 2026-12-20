@@ -72,7 +72,7 @@ impl GameplayPack for CombatPack {
     }
 
     fn register_items(&self, catalog: &mut Catalog) -> Result<(), DataError> {
-        crate::packs::registered::content(mw_pack_host::COMBAT_MANIFEST.id).append_items(catalog)
+        crate::packs::registered::content(mw_mod_combat::MANIFEST.id).append_items(catalog)
     }
 
     fn register_actors(&self) -> Vec<ActorTypeReg> {

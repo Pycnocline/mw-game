@@ -4,8 +4,8 @@ use crate::authority::block_table::BlockTable;
 use mw_mod_farm::host::{CROP_STAGE_BLOCKS, FARMLAND_BLOCK, PRODUCE_WHEAT, SEED_WHEAT};
 use mw_mod_terrain::BreakSpec;
 
-/// 清单里的农耕包标识，对应 `mw_pack_host::FARM_MANIFEST`。
-pub(in crate::authority) const FARM_PACK: &str = mw_pack_host::FARM_MANIFEST.id;
+/// 清单里的农耕包标识，对应 `mw_mod_farm::MANIFEST`。
+pub(in crate::authority) const FARM_PACK: &str = mw_mod_farm::MANIFEST.id;
 
 fn spec(name: &str, hardness_ms: u32, drops: &[(&str, u32)]) -> BreakSpec {
     BreakSpec {

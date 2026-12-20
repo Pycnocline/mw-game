@@ -33,7 +33,7 @@ async fn start(dir: &Path, id: &Identity) -> Result<Up> {
     grants.grant_commands(PlayerId(5), [CommandPerm::Dim, CommandPerm::Weather]);
     // 带上全部内置玩法包：额外维度的世界按同一份装配计划建出，各有一份玩法域状态。
     let mut cfg = AuthorityConfig::new(dir, grants);
-    cfg.packs = mw_pack_host::BUILTINS.to_vec();
+    cfg.packs = mw_packs::builtin().manifests();
     let auth = AuthorityService::open(cfg)?;
     let server = Server::bind("127.0.0.1:0".parse()?, Mode::Auto, id)
         .await?

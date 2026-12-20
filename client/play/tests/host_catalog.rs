@@ -1,5 +1,5 @@
 //! 以独立列举的顺序核对真实接线、开服清单和恢复后的注册表。纯底座同样跑空选项。
-use mw_pack_host::BUILTINS;
+use mw_packs::builtin;
 use mw_play::{pack_config_from_requirements, resolve_pack_plan, PackConfig};
 use mw_runtime::{resolve_packs, PackRequirements, ENGINE_VERSION};
 
@@ -44,7 +44,8 @@ fn every_compiled_selection_matches_the_standalone_catalog() {
             plan.ordered.iter().map(|p| p.id).collect::<Vec<_>>(),
             expected
         );
-        let reversed = BUILTINS
+        let reversed = builtin()
+            .manifests()
             .iter()
             .rev()
             .filter(|m| expected.contains(&m.id))
@@ -59,23 +60,46 @@ fn every_compiled_selection_matches_the_standalone_catalog() {
     }
 }
 
+/// 清单的 `domains` 是各模块自己登记的标识（`base:*`）；写盘的域名由宿主适配层持有，
+/// 沿用历史取值，旧档照读。存档的包记录只含标识与版本。
 #[test]
-fn saved_domain_keys_match_the_gameplay_codecs() {
-    let plan = resolve_packs(ENGINE_VERSION, BUILTINS).unwrap();
+fn manifests_come_from_the_modules_and_disk_domains_keep_their_names() {
+    let plan = resolve_packs(ENGINE_VERSION, &builtin().manifests()).unwrap();
     assert_eq!(plan.len(), 9);
     #[cfg(feature = "combat")]
-    assert_eq!(
-        plan.get("combat").unwrap().domains,
-        &[mw_play::COMBAT_STATE_DOMAIN]
-    );
+    {
+        assert_eq!(
+            plan.get("combat").unwrap().domains,
+            mw_mod_combat::MANIFEST.domains
+        );
+        assert_eq!(mw_play::COMBAT_STATE_DOMAIN, "combat_state");
+    }
     #[cfg(feature = "farm")]
-    assert_eq!(
-        plan.get("farm").unwrap().domains,
-        &[mw_play::FARM_PLOTS_DOMAIN]
-    );
+    {
+        assert_eq!(
+            plan.get("farm").unwrap().domains,
+            mw_mod_farm::MANIFEST.domains
+        );
+        assert_eq!(mw_play::FARM_PLOTS_DOMAIN, "farm_plots");
+    }
     #[cfg(feature = "husbandry")]
+    {
+        assert_eq!(
+            plan.get("husbandry").unwrap().domains,
+            mw_mod_husbandry::MANIFEST.domains
+        );
+        assert_eq!(mw_play::HUSBANDRY_DOMAIN, "husbandry_state");
+    }
+}
+
+#[test]
+fn profile_groups_factory_but_requirements_keep_all_nine_manifests() {
+    let plan = resolve_packs(ENGINE_VERSION, &builtin().manifests()).unwrap();
+    assert_eq!(plan.ordered.len(), 9);
     assert_eq!(
-        plan.get("husbandry").unwrap().domains,
-        &[mw_play::HUSBANDRY_DOMAIN]
+        mw_pack_host::profile_packs(&plan)
+            .into_iter()
+            .collect::<Vec<_>>(),
+        ["combat", "factory", "farm", "husbandry", "vault"]
     );
 }

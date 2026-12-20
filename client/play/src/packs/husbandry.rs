@@ -16,7 +16,7 @@ use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, World, W
 
 /// 畜牧包在共享注册表里的内容声明，与服务端同一份。
 fn registered() -> &'static dyn mw_packs::PackContent {
-    crate::packs::registered::content(mw_pack_host::HUSBANDRY_MANIFEST.id)
+    crate::packs::registered::content(mw_mod_husbandry::MANIFEST.id)
 }
 
 /// 构建一个默认的畜牧玩法包实例。

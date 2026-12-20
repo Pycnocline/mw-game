@@ -20,7 +20,7 @@ pub(crate) use mw_mod_farm::host::empty_farm;
 
 /// 农耕包在共享注册表里的内容声明，与服务端同一份。
 fn registered() -> &'static dyn mw_packs::PackContent {
-    crate::packs::registered::content(mw_pack_host::FARM_MANIFEST.id)
+    crate::packs::registered::content(mw_mod_farm::MANIFEST.id)
 }
 
 /// 构建一个默认的农耕玩法包实例。

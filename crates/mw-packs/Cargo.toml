@@ -10,12 +10,62 @@ default = []
 farm = ["dep:mw-mod-farm"]
 husbandry = ["dep:mw-mod-husbandry"]
 combat = ["dep:mw-mod-combat"]
+fluidfield = ["dep:mw-mod-fluidfield"]
+logistics = ["dep:mw-mod-logistics"]
+machine = ["dep:mw-mod-machine"]
+power = ["dep:mw-mod-power"]
+structure = ["dep:mw-mod-structure"]
+vault = ["dep:mw-mod-vault"]
+automation = ["dep:mw-mod-automation"]
+chronicle = ["dep:mw-mod-chronicle"]
+claims = ["dep:mw-mod-claims"]
+culture = ["dep:mw-mod-culture"]
+diet = ["dep:mw-mod-diet"]
+drops = ["dep:mw-mod-drops"]
+economy = ["dep:mw-mod-economy"]
+endgame = ["dep:mw-mod-endgame"]
+gates = ["dep:mw-mod-gates"]
+gear = ["dep:mw-mod-gear"]
+gridstore = ["dep:mw-mod-gridstore"]
+magic = ["dep:mw-mod-magic"]
+reactor = ["dep:mw-mod-reactor"]
+research = ["dep:mw-mod-research"]
+settle = ["dep:mw-mod-settle"]
+survey = ["dep:mw-mod-survey"]
+thermal = ["dep:mw-mod-thermal"]
+worldext = ["dep:mw-mod-worldext"]
+factory = ["fluidfield", "logistics", "machine", "power", "structure"]
+extras = ["automation", "chronicle", "claims", "culture", "diet", "drops", "economy", "endgame", "gates", "gear", "gridstore", "magic", "reactor", "research", "settle", "survey", "thermal", "worldext"]
+all = ["farm", "husbandry", "combat", "factory", "vault", "extras"]
 
 [dependencies]
 mw-items.workspace = true
-mw-pack-host = { path = "../../apps/mw-pack-host" }
 mw-runtime.workspace = true
 mw-world.workspace = true
 mw-mod-farm = { workspace = true, optional = true }
 mw-mod-husbandry = { workspace = true, optional = true }
 mw-mod-combat = { workspace = true, optional = true }
+mw-mod-fluidfield = { workspace = true, optional = true }
+mw-mod-logistics = { workspace = true, optional = true }
+mw-mod-machine = { workspace = true, optional = true }
+mw-mod-power = { workspace = true, optional = true }
+mw-mod-structure = { workspace = true, optional = true }
+mw-mod-vault = { workspace = true, optional = true }
+mw-mod-automation = { workspace = true, optional = true }
+mw-mod-chronicle = { workspace = true, optional = true }
+mw-mod-claims = { workspace = true, optional = true }
+mw-mod-culture = { workspace = true, optional = true }
+mw-mod-diet = { workspace = true, optional = true }
+mw-mod-drops = { workspace = true, optional = true }
+mw-mod-economy = { workspace = true, optional = true }
+mw-mod-endgame = { workspace = true, optional = true }
+mw-mod-gates = { workspace = true, optional = true }
+mw-mod-gear = { workspace = true, optional = true }
+mw-mod-gridstore = { workspace = true, optional = true }
+mw-mod-magic = { workspace = true, optional = true }
+mw-mod-reactor = { workspace = true, optional = true }
+mw-mod-research = { workspace = true, optional = true }
+mw-mod-settle = { workspace = true, optional = true }
+mw-mod-survey = { workspace = true, optional = true }
+mw-mod-thermal = { workspace = true, optional = true }
+mw-mod-worldext = { workspace = true, optional = true }

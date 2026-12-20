@@ -11,43 +11,41 @@ use mw_runtime::{
 };
 
 #[cfg(feature = "combat")]
-pub use mw_pack_host::COMBAT_MANIFEST;
+pub use mw_mod_combat::MANIFEST as COMBAT_MANIFEST;
 #[cfg(feature = "farm")]
-pub use mw_pack_host::FARM_MANIFEST;
+pub use mw_mod_farm::MANIFEST as FARM_MANIFEST;
 #[cfg(feature = "husbandry")]
-pub use mw_pack_host::HUSBANDRY_MANIFEST;
+pub use mw_mod_husbandry::MANIFEST as HUSBANDRY_MANIFEST;
 
 /// 按当前玩法包配置收集对应的静态清单列表（纯底座配置返回空切片）。
 pub fn pack_manifests_for(config: &PackConfig) -> Result<Vec<PackManifest>, String> {
     if config.enable_vault && !config.enable_factory {
         return Err("库网玩法包依赖工厂玩法包，请同时启用工厂".into());
     }
+    let registry = mw_packs::builtin();
     let mut manifests: Vec<PackManifest> = Vec::new();
-    #[cfg(feature = "factory")]
+    // 未编译进注册表的包与以前的特性开关一样被略过。
+    let mut take = |ids: &[&str]| {
+        manifests.extend(
+            ids.iter()
+                .filter_map(|id| registry.get(id))
+                .map(|e| e.manifest),
+        );
+    };
     if config.enable_factory {
-        manifests.extend([
-            mw_mod_fluidfield::MANIFEST,
-            mw_mod_logistics::MANIFEST,
-            mw_mod_machine::MANIFEST,
-            mw_mod_power::MANIFEST,
-            mw_mod_structure::MANIFEST,
-        ]);
+        take(&["fluidfield", "logistics", "machine", "power", "structure"]);
     }
-    #[cfg(feature = "vault")]
     if config.enable_vault {
-        manifests.push(mw_mod_vault::MANIFEST);
+        take(&["vault"]);
     }
-    #[cfg(feature = "farm")]
     if config.enable_farm {
-        manifests.push(FARM_MANIFEST);
+        take(&["farm"]);
     }
-    #[cfg(feature = "husbandry")]
     if config.enable_husbandry {
-        manifests.push(HUSBANDRY_MANIFEST);
+        take(&["husbandry"]);
     }
-    #[cfg(feature = "combat")]
     if config.enable_combat {
-        manifests.push(COMBAT_MANIFEST);
+        take(&["combat"]);
     }
     mount::check_mount_ids(config)?;
     for pack in &config.packs {

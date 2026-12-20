@@ -29,8 +29,8 @@ use std::collections::{BTreeSet, VecDeque};
 
 pub(in crate::authority) use step::MobHit;
 
-/// 清单里的战斗包标识，对应 `mw_pack_host::COMBAT_MANIFEST`。
-const COMBAT_PACK: &str = mw_pack_host::COMBAT_MANIFEST.id;
+/// 清单里的战斗包标识，对应 `mw_mod_combat::MANIFEST`。
+const COMBAT_PACK: &str = mw_mod_combat::MANIFEST.id;
 /// 待消费的命中队列上限，超出时丢最旧的。
 const MAX_PENDING_HITS: usize = 256;
 

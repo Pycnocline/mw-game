@@ -6,8 +6,8 @@ use mw_mod_husbandry::host::{
 };
 use mw_mod_terrain::BreakSpec;
 
-/// 清单里的畜牧包标识，对应 `mw_pack_host::HUSBANDRY_MANIFEST`。
-pub(in crate::authority) const HUSBANDRY_PACK: &str = mw_pack_host::HUSBANDRY_MANIFEST.id;
+/// 清单里的畜牧包标识，对应 `mw_mod_husbandry::MANIFEST`。
+pub(in crate::authority) const HUSBANDRY_PACK: &str = mw_mod_husbandry::MANIFEST.id;
 
 fn spec(name: &str, item: &str) -> BreakSpec {
     BreakSpec {

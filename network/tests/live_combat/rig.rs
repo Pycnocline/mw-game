@@ -104,7 +104,7 @@ pub async fn rig(state: Option<Vec<u8>>, packs: bool) -> Result<Rig> {
     let mut cfg = AuthorityConfig::new(&dir, grants);
     cfg.tick_ms = TICK_MS;
     if packs {
-        cfg.packs = vec![mw_pack_host::COMBAT_MANIFEST];
+        cfg.packs = vec![mw_mod_combat::MANIFEST];
     }
     let auth = AuthorityService::open(cfg)?;
     let server = Server::bind("127.0.0.1:0".parse()?, Mode::Auto, &id)

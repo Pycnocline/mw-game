@@ -1,69 +1,153 @@
 //! 内置玩法包清单：唯一的登记处。新增包在此加一行，宿主不再各抄一份。
+//!
+//! 清单一律取各 `mw-mod-*::MANIFEST`（模块拥有自己的清单）。存档只记包标识与版本，
+//! 标识与版本沿用历史取值，所以旧档读得回来；清单里的 `domains` 是模块登记标识，
+//! 不是写盘的域名。顺序只能在末尾追加（决定物品与生物编号）。
 
-use crate::registry::PackRegistry;
+use crate::registry::{NoContent, PackEntry, PackRegistry};
 
 /// 编译期已启用的内置玩法包，顺序固定、只在末尾追加。
+#[allow(clippy::vec_init_then_push)]
 pub fn builtin() -> PackRegistry {
     #[allow(unused_mut)]
-    let mut entries = Vec::new();
+    let mut entries: Vec<PackEntry> = Vec::new();
     #[cfg(feature = "farm")]
-    entries.push(crate::registry::PackEntry {
-        manifest: mw_pack_host::FARM_MANIFEST,
+    entries.push(PackEntry {
+        manifest: mw_mod_farm::MANIFEST,
         content: &crate::farm::Farm,
     });
     #[cfg(feature = "husbandry")]
-    entries.push(crate::registry::PackEntry {
-        manifest: mw_pack_host::HUSBANDRY_MANIFEST,
+    entries.push(PackEntry {
+        manifest: mw_mod_husbandry::MANIFEST,
         content: &crate::husbandry::Husbandry,
     });
     #[cfg(feature = "combat")]
-    entries.push(crate::registry::PackEntry {
-        manifest: mw_pack_host::COMBAT_MANIFEST,
+    entries.push(PackEntry {
+        manifest: mw_mod_combat::MANIFEST,
         content: &crate::combat::Combat,
+    });
+    #[cfg(feature = "fluidfield")]
+    entries.push(PackEntry {
+        manifest: mw_mod_fluidfield::MANIFEST,
+        content: &NoContent,
+    });
+    #[cfg(feature = "logistics")]
+    entries.push(PackEntry {
+        manifest: mw_mod_logistics::MANIFEST,
+        content: &NoContent,
+    });
+    #[cfg(feature = "machine")]
+    entries.push(PackEntry {
+        manifest: mw_mod_machine::MANIFEST,
+        content: &NoContent,
+    });
+    #[cfg(feature = "power")]
+    entries.push(PackEntry {
+        manifest: mw_mod_power::MANIFEST,
+        content: &NoContent,
+    });
+    #[cfg(feature = "structure")]
+    entries.push(PackEntry {
+        manifest: mw_mod_structure::MANIFEST,
+        content: &NoContent,
+    });
+    #[cfg(feature = "vault")]
+    entries.push(PackEntry {
+        manifest: mw_mod_vault::MANIFEST,
+        content: &NoContent,
+    });
+    #[cfg(feature = "automation")]
+    entries.push(PackEntry {
+        manifest: mw_mod_automation::MANIFEST,
+        content: &NoContent,
+    });
+    #[cfg(feature = "chronicle")]
+    entries.push(PackEntry {
+        manifest: mw_mod_chronicle::MANIFEST,
+        content: &NoContent,
+    });
+    #[cfg(feature = "claims")]
+    entries.push(PackEntry {
+        manifest: mw_mod_claims::MANIFEST,
+        content: &NoContent,
+    });
+    #[cfg(feature = "culture")]
+    entries.push(PackEntry {
+        manifest: mw_mod_culture::MANIFEST,
+        content: &NoContent,
+    });
+    #[cfg(feature = "diet")]
+    entries.push(PackEntry {
+        manifest: mw_mod_diet::MANIFEST,
+        content: &NoContent,
+    });
+    #[cfg(feature = "drops")]
+    entries.push(PackEntry {
+        manifest: mw_mod_drops::MANIFEST,
+        content: &NoContent,
+    });
+    #[cfg(feature = "economy")]
+    entries.push(PackEntry {
+        manifest: mw_mod_economy::MANIFEST,
+        content: &NoContent,
+    });
+    #[cfg(feature = "endgame")]
+    entries.push(PackEntry {
+        manifest: mw_mod_endgame::MANIFEST,
+        content: &NoContent,
+    });
+    #[cfg(feature = "gates")]
+    entries.push(PackEntry {
+        manifest: mw_mod_gates::MANIFEST,
+        content: &NoContent,
+    });
+    #[cfg(feature = "gear")]
+    entries.push(PackEntry {
+        manifest: mw_mod_gear::MANIFEST,
+        content: &NoContent,
+    });
+    #[cfg(feature = "gridstore")]
+    entries.push(PackEntry {
+        manifest: mw_mod_gridstore::MANIFEST,
+        content: &NoContent,
+    });
+    #[cfg(feature = "magic")]
+    entries.push(PackEntry {
+        manifest: mw_mod_magic::MANIFEST,
+        content: &NoContent,
+    });
+    #[cfg(feature = "reactor")]
+    entries.push(PackEntry {
+        manifest: mw_mod_reactor::MANIFEST,
+        content: &NoContent,
+    });
+    #[cfg(feature = "research")]
+    entries.push(PackEntry {
+        manifest: mw_mod_research::MANIFEST,
+        content: &NoContent,
+    });
+    #[cfg(feature = "settle")]
+    entries.push(PackEntry {
+        manifest: mw_mod_settle::MANIFEST,
+        content: &NoContent,
+    });
+    #[cfg(feature = "survey")]
+    entries.push(PackEntry {
+        manifest: mw_mod_survey::MANIFEST,
+        content: &NoContent,
+    });
+    #[cfg(feature = "thermal")]
+    entries.push(PackEntry {
+        manifest: mw_mod_thermal::MANIFEST,
+        content: &NoContent,
+    });
+    #[cfg(feature = "worldext")]
+    entries.push(PackEntry {
+        manifest: mw_mod_worldext::MANIFEST,
+        content: &NoContent,
     });
     PackRegistry::new(entries)
 }
 
 #[cfg(test)]
-mod tests {
-    #[cfg(feature = "farm")]
-    #[test]
-    fn farm_is_registered_under_the_persisted_manifest_id() {
-        assert!(super::builtin().get("farm").is_some());
-    }
-
-    #[cfg(all(feature = "farm", feature = "husbandry", feature = "combat"))]
-    #[test]
-    fn order_matches_the_persisted_append_order() {
-        let ids: Vec<_> = super::builtin().manifests().iter().map(|m| m.id).collect();
-        assert_eq!(ids, ["farm", "husbandry", "combat"]);
-    }
-
-    #[cfg(all(feature = "husbandry", feature = "combat"))]
-    #[test]
-    fn actor_kinds_keep_the_persisted_registration_order() {
-        let reg = super::builtin();
-        let plan = mw_runtime::resolve_packs(mw_runtime::ENGINE_VERSION, &reg.manifests()).unwrap();
-        let kinds: Vec<_> = reg.actor_kinds(&plan).iter().map(|k| k.kind).collect();
-        assert_eq!(
-            kinds,
-            [
-                "base:animal_dairy",
-                "base:animal_fowl",
-                "base:mob_wanderer",
-                "base:mob_wanderer_ranged"
-            ]
-        );
-        let none = mw_runtime::resolve_packs(mw_runtime::ENGINE_VERSION, &[]).unwrap();
-        assert!(reg.actor_kinds(&none).is_empty());
-    }
-
-    #[test]
-    fn registered_ids_are_unique() {
-        let ids: Vec<_> = super::builtin().manifests().iter().map(|m| m.id).collect();
-        let mut sorted = ids.clone();
-        sorted.sort_unstable();
-        sorted.dedup();
-        assert_eq!(ids.len(), sorted.len());
-    }
-}
+mod tests;

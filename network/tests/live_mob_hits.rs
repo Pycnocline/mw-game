@@ -27,7 +27,7 @@ fn grants() -> Result<AuthorityGrants> {
 async fn up(dir: &Path, id: &Identity) -> Result<Up> {
     let tune = |c: &mut mw_network::authority::AuthorityConfig| {
         c.tick_ms = rig::TICK_MS;
-        c.packs = vec![mw_pack_host::COMBAT_MANIFEST];
+        c.packs = vec![mw_mod_combat::MANIFEST];
     };
     Ok(start_with(dir, id, grants()?, tune).await?.0)
 }

@@ -11,7 +11,7 @@ pub const COMBAT_PACK_ID: &str = "base:pack_combat";
 
 pub(crate) fn actor_regs() -> Vec<ActorTypeReg> {
     // 敌怪种类与规格来自共享注册表；这里只补单机渲染用的贴图方块。
-    crate::packs::registered::content(mw_pack_host::COMBAT_MANIFEST.id)
+    crate::packs::registered::content(mw_mod_combat::MANIFEST.id)
         .actor_kinds()
         .into_iter()
         .map(|k| ActorTypeReg {

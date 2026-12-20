@@ -17,10 +17,10 @@
 
 ## 3. 接口
 
-新包 `crates/mw-packs`，归入编排层（与 `mw-actions` 同层，接线模块不得反向依赖它）。依赖 `mw-runtime`、`mw-items`、`mw-world`、`mw-pack-host` 与各 `mw-mod-*`（按特性开关）。
+新包 `crates/mw-packs`，归入编排层（与 `mw-actions` 同层，接线模块不得反向依赖它）。依赖 `mw-runtime`、`mw-items`、`mw-world` 与各 `mw-mod-*`（按特性开关）。
 
 - `PackContent`：一个包的静态内容声明。方法 `register_blocks`、`ensure_blocks`（补登记，保留已有编号）、`append_items`（追加物品与配方，旧编号不变）、`actor_kinds`。全部有默认空实现。
-- `PackEntry`：`PackManifest` 加 `&'static dyn PackContent`。清单沿用 `mw-pack-host`，它是存档记录和联机握手的依据，不改标识。
+- `PackEntry`：`PackManifest` 加 `&'static dyn PackContent`。清单取各 `mw-mod-*::MANIFEST`（模块拥有自己的清单），它是存档记录和联机握手的依据，标识与版本沿用历史取值。
 - `PackRegistry`：按固定顺序保存条目；`manifests()`、`get(id)`，以及按 `PackPlan` 汇总的 `append_items`、`ensure_blocks`、`register_blocks`、`actor_kinds`。只有计划里的包出力；顺序只能在末尾追加，因为它决定物品与生物编号。
 - `builtin()`：唯一登记处。每个包一个文件实现 `PackContent`，在 `builtin.rs` 加一行，以包特性开关编译。纯底座编译得到空注册表。
 
@@ -44,7 +44,7 @@
 |---|---|---|
 | A 骨架与试点 | `mw-packs`、农耕内容声明，单机与服务端改用 | 本 PR |
 | B 畜牧、战斗内容声明（已做：`husbandry`、`combat` 特性，顺序农耕、畜牧、战斗） | 同农耕做法：物品、方块、生物种类迁入注册表，去掉服务端 `append_items/prepare_blocks/actor_kinds` 与单机 `register_*` 的重复 | A |
-| C 清单单源 | 注册表生成 `pack_manifests_for`、`BUILTINS`、`mw-headless` 的 `manifest_for`；收敛 `mw-pack-host` 与 `mw-mod-*::MANIFEST` 的两套清单（标识与存档域不同，需写迁移说明） | A |
+| C 清单单源（已做） | 注册表生成 `pack_manifests_for`、握手清单、`mw-headless` 的 `manifest_for`；`mw-pack-host` 的 `BUILTINS` 与各 `*_MANIFEST` 删除，以 `mw-mod-*::MANIFEST` 为准 | A |
 | D 单机装配 | `append_builtin_packs`、`PackConfig` 开关改由注册表驱动；`GameplayPack` 由条目构造 | B、C |
 | E 工厂线内容声明 | 机器、电力、物流、结构、流体、库网的方块、物品、配方入注册表（`mw-content` 已是共享数据） | A |
 | F 工厂线服务端 | 条目 `install(&mut ModuleSet)`；服务端 `state.rs` 按计划装配模块、存档域与命令；服务端跑展示世界做验收 | E |
@@ -60,5 +60,5 @@ B、C、E 互不依赖，可同时做。D、F、G 各自等前置合入。每块
 
 ## 8. 风险
 
-- 两套清单（`mw-pack-host` 与 `mw-mod-*::MANIFEST`）标识不一致，C 块必须先定哪一套为准，且不能改变已写入存档的包记录。
+- 两套清单已收敛为 `mw-mod-*::MANIFEST`。存档的包记录只含标识与版本，两套一致，所以旧档不受影响；唯一差别是 `domains`：旧清单写盘域名（`farm_plots` 等），模块清单写模块登记标识（`base:farm` 等）。`domains` 只用于装配时的冲突检查，不参与存档读写，写盘域名仍由宿主适配层持有，未改。无窗口宿主按模块标识选清单靠 `domains`，所以模块清单必须列全自己的登记标识（有测试核对）。
 - 物品与生物编号依赖追加顺序，注册表顺序必须与现有服务端顺序一致（农耕、畜牧、战斗）。

@@ -116,7 +116,7 @@ pub async fn rig_with(farm_blocks: bool, plots: Option<Vec<u8>>, packs: bool) ->
     let mut cfg = AuthorityConfig::new(&dir, grants);
     cfg.tick_ms = TICK_MS;
     if packs {
-        cfg.packs = vec![mw_pack_host::FARM_MANIFEST];
+        cfg.packs = vec![mw_mod_farm::MANIFEST];
     }
     let auth = AuthorityService::open(cfg)?;
     let server = Server::bind("127.0.0.1:0".parse()?, Mode::Auto, &id)
