@@ -1,0 +1,206 @@
+{
+ "group": "industry-structures-2",
+ "entries": [
+  {
+   "id": "base:blueprint_smelter",
+   "kind": "item",
+   "fields": {
+    "controller_prefix": "base:smelter_controller",
+    "controller_tier_min": 1,
+    "controller_tier_max": 4,
+    "projectable": true
+   }
+  },
+  {
+   "id": "base:blueprint_forming",
+   "kind": "item",
+   "fields": {
+    "controller_prefix": "base:forming_controller",
+    "controller_tier_min": 2,
+    "controller_tier_max": 6,
+    "projectable": true
+   }
+  },
+  {
+   "id": "base:blueprint_foundry",
+   "kind": "item",
+   "fields": {
+    "controller_prefix": "base:foundry_controller",
+    "controller_tier_min": 3,
+    "controller_tier_max": 6,
+    "projectable": true
+   }
+  },
+  {
+   "id": "base:blueprint_ore_complex",
+   "kind": "item",
+   "fields": {
+    "controller_prefix": "base:ore_complex_controller",
+    "controller_tier_min": 2,
+    "controller_tier_max": 6,
+    "projectable": true
+   }
+  },
+  {
+   "id": "base:blueprint_chem",
+   "kind": "item",
+   "fields": {
+    "controller_prefix": "base:chem_controller",
+    "controller_tier_min": 2,
+    "controller_tier_max": 6,
+    "projectable": true
+   }
+  },
+  {
+   "id": "base:blueprint_tower",
+   "kind": "item",
+   "fields": {
+    "controller_prefix": "base:tower_controller",
+    "controller_tier_min": 2,
+    "controller_tier_max": 5,
+    "projectable": true
+   }
+  },
+  {
+   "id": "base:blueprint_assembly_line",
+   "kind": "item",
+   "fields": {
+    "controller_prefix": "base:assembly_line_controller",
+    "controller_tier_min": 3,
+    "controller_tier_max": 7,
+    "projectable": true
+   }
+  },
+  {
+   "id": "base:blueprint_cleanroom",
+   "kind": "item",
+   "fields": {
+    "controller_prefix": "base:cleanroom_controller",
+    "controller_tier_min": 3,
+    "controller_tier_max": 6,
+    "projectable": true
+   }
+  },
+  {
+   "id": "base:blueprint_server_room",
+   "kind": "item",
+   "fields": {
+    "controller_prefix": "base:server_room_controller",
+    "controller_tier_min": 2,
+    "controller_tier_max": 5,
+    "projectable": true
+   }
+  },
+  {
+   "id": "base:blueprint_culture",
+   "kind": "item",
+   "fields": {
+    "controller_prefix": "base:culture_controller",
+    "controller_tier_min": 2,
+    "controller_tier_max": 4,
+    "projectable": true
+   }
+  },
+  {
+   "id": "base:blueprint_compartment_tank",
+   "kind": "item",
+   "fields": {
+    "controller_prefix": "base:compartment_tank_controller",
+    "controller_tier_min": 1,
+    "controller_tier_max": 4,
+    "projectable": true
+   }
+  },
+  {
+   "id": "base:blueprint_beam",
+   "kind": "item",
+   "fields": {
+    "controller_prefix": "base:beam_controller",
+    "controller_tier_min": 4,
+    "controller_tier_max": 7,
+    "projectable": true
+   }
+  },
+  {
+   "id": "base:liner_t1",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "max_mdeg": 2000000,
+    "batches_per_brick": 20,
+    "supply": "base:refractory_brick"
+   }
+  },
+  {
+   "id": "base:liner_t2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "max_mdeg": 3000000,
+    "batches_per_brick": 20,
+    "supply": "base:refractory_brick"
+   }
+  },
+  {
+   "id": "base:liner_t3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "max_mdeg": 4500000,
+    "batches_per_brick": 20,
+    "supply": "base:refractory_brick"
+   }
+  },
+  {
+   "id": "material:coal",
+   "kind": "material",
+   "fields": {
+    "category": "mineral",
+    "processing_tier": 0,
+    "hardness": 2,
+    "conductive": false,
+    "forms": [
+     "powder",
+     "fines"
+    ],
+    "reprocess_from": "base:soot"
+   }
+  },
+  {
+   "id": "base:soot",
+   "kind": "item",
+   "fields": {
+    "role": "byproduct",
+    "port": "exhaust",
+    "reprocess_to": "base:powder_carbon"
+   }
+  },
+  {
+   "id": "base:refractory_brick",
+   "kind": "item",
+   "fields": {
+    "role": "supply",
+    "port": "supply",
+    "batches_per_brick": 20,
+    "missing_reason": "缺耐火砖"
+   }
+  },
+  {
+   "id": "base:coolant",
+   "kind": "fluid",
+   "fields": {
+    "cooler_ml_per_ingot": 30,
+    "room_ml_per_s": 10,
+    "returns_as": "base:warm_water"
+   }
+  },
+  {
+   "id": "base:warm_water",
+   "kind": "fluid",
+   "fields": {
+    "returned_from": "base:coolant",
+    "recyclable": true
+   }
+  }
+ ]
+}
