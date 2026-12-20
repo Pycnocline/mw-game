@@ -11,6 +11,7 @@ mod components;
 mod forest;
 mod grid;
 mod mesh;
+pub mod power_materials;
 mod route;
 mod solve;
 mod star;

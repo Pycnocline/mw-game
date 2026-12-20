@@ -1,0 +1,284 @@
+{
+ "group": "power-materials",
+ "entries": [
+  {
+   "id": "base:machine_hull_t0",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "component": "hull",
+    "tier": 0
+   }
+  },
+  {
+   "id": "base:machine_hull_t1",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "component": "hull",
+    "tier": 1
+   }
+  },
+  {
+   "id": "base:machine_hull_t2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "component": "hull",
+    "tier": 2
+   }
+  },
+  {
+   "id": "base:machine_hull_t3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "component": "hull",
+    "tier": 3
+   }
+  },
+  {
+   "id": "base:machine_hull_t4",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "component": "hull",
+    "tier": 4
+   }
+  },
+  {
+   "id": "base:machine_hull_t5",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "component": "hull",
+    "tier": 5
+   }
+  },
+  {
+   "id": "base:machine_hull_t6",
+   "kind": "item",
+   "tier": 6,
+   "fields": {
+    "component": "hull",
+    "tier": 6
+   }
+  },
+  {
+   "id": "base:machine_hull_t7",
+   "kind": "item",
+   "tier": 7,
+   "fields": {
+    "component": "hull",
+    "tier": 7
+   }
+  },
+  {
+   "id": "base:drive_unit_t0",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "component": "drive",
+    "tier": 0
+   }
+  },
+  {
+   "id": "base:drive_unit_t1",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "component": "drive",
+    "tier": 1
+   }
+  },
+  {
+   "id": "base:drive_unit_t2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "component": "drive",
+    "tier": 2
+   }
+  },
+  {
+   "id": "base:drive_unit_t3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "component": "drive",
+    "tier": 3
+   }
+  },
+  {
+   "id": "base:drive_unit_t4",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "component": "drive",
+    "tier": 4
+   }
+  },
+  {
+   "id": "base:drive_unit_t5",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "component": "drive",
+    "tier": 5
+   }
+  },
+  {
+   "id": "base:drive_unit_t6",
+   "kind": "item",
+   "tier": 6,
+   "fields": {
+    "component": "drive",
+    "tier": 6
+   }
+  },
+  {
+   "id": "base:drive_unit_t7",
+   "kind": "item",
+   "tier": 7,
+   "fields": {
+    "component": "drive",
+    "tier": 7
+   }
+  },
+  {
+   "id": "base:fluid_unit_t0",
+   "kind": "fluid",
+   "tier": 0,
+   "fields": {
+    "component": "fluid",
+    "tier": 0
+   }
+  },
+  {
+   "id": "base:fluid_unit_t1",
+   "kind": "fluid",
+   "tier": 1,
+   "fields": {
+    "component": "fluid",
+    "tier": 1
+   }
+  },
+  {
+   "id": "base:fluid_unit_t2",
+   "kind": "fluid",
+   "tier": 2,
+   "fields": {
+    "component": "fluid",
+    "tier": 2
+   }
+  },
+  {
+   "id": "base:fluid_unit_t3",
+   "kind": "fluid",
+   "tier": 3,
+   "fields": {
+    "component": "fluid",
+    "tier": 3
+   }
+  },
+  {
+   "id": "base:fluid_unit_t4",
+   "kind": "fluid",
+   "tier": 4,
+   "fields": {
+    "component": "fluid",
+    "tier": 4
+   }
+  },
+  {
+   "id": "base:fluid_unit_t5",
+   "kind": "fluid",
+   "tier": 5,
+   "fields": {
+    "component": "fluid",
+    "tier": 5
+   }
+  },
+  {
+   "id": "base:fluid_unit_t6",
+   "kind": "fluid",
+   "tier": 6,
+   "fields": {
+    "component": "fluid",
+    "tier": 6
+   }
+  },
+  {
+   "id": "base:fluid_unit_t7",
+   "kind": "fluid",
+   "tier": 7,
+   "fields": {
+    "component": "fluid",
+    "tier": 7
+   }
+  },
+  {
+   "id": "base:control_board_t0",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "component": "board",
+    "tier": 0
+   }
+  },
+  {
+   "id": "base:control_board_t2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "component": "board",
+    "tier": 2
+   }
+  },
+  {
+   "id": "base:control_board_t3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "component": "board",
+    "tier": 3
+   }
+  },
+  {
+   "id": "base:control_board_t4",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "component": "board",
+    "tier": 4
+   }
+  },
+  {
+   "id": "base:control_board_t5",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "component": "board",
+    "tier": 5
+   }
+  },
+  {
+   "id": "base:control_board_t6",
+   "kind": "item",
+   "tier": 6,
+   "fields": {
+    "component": "board",
+    "tier": 6
+   }
+  },
+  {
+   "id": "base:control_board_t7",
+   "kind": "item",
+   "tier": 7,
+   "fields": {
+    "component": "board",
+    "tier": 7
+   }
+  }
+ ]
+}

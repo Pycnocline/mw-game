@@ -47,7 +47,7 @@ python3 -B -m unittest discover -s tools
 | `mw-core` | 无 |
 | `mw-settle` | 无 |
 | `mw-genome` | 无 |
-| `mw-power` | 无 |
+| `mw-power` | 无，仅测试可引用 `mw-content` |
 | `mw-bridge` | 无 |
 | `mw-power-opt` | `mw-power` |
 | `mw-magic` | `mw-power` |
