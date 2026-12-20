@@ -3,7 +3,7 @@
 use crate::dimension_save::write_parked;
 use crate::game::VoxelGame;
 use crate::SaveNotice;
-use mw_save::{save_all, EnvironmentSave};
+use mw_save::save_all;
 use mw_world::{Chunk, ChunkPos};
 use mw_worldgen::dimension::DimensionId;
 
@@ -72,7 +72,7 @@ impl VoxelGame {
         let feet = self.player.body.pos;
         let respawn = self.life.respawn;
         let respawn_bed = self.life.respawn_bed;
-        let env_save = EnvironmentSave(self.env.env.clone());
+        let env_save = self.env.save();
         let snapshot = crate::saving_packs::PackSnapshot {
             history: &self.saved_packs,
             plan: &self.pack_plan,

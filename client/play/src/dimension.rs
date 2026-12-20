@@ -1,4 +1,4 @@
-//! 维度实例表：宿主按维度各持有一份地形流、玩法状态、流体、下落与生物。
+//! 维度实例表：宿主按维度各持有一份地形流、玩法状态、物理（流体、下落与支撑）与生物。
 //!
 //! 对应 `docs/design/foundation/dimensions.md` 第 9 节第 5 步。坐标仍是三维，不带维度；
 //! 同一坐标在不同维度互不影响，靠“每个维度一个独立实例”隔离。玩家、背包、存档目录、
@@ -9,11 +9,10 @@
 
 use crate::actors::ActorsState;
 use crate::dimension_make::DimMaker;
-use crate::falling::Falling;
-use crate::fluids::Fluids;
 use crate::host::Host;
 use crate::pack::PackConfig;
 use crate::pack_factory::PackFactory;
+use crate::physics_host::Physics;
 use crate::production::PlayState;
 use crate::saving::Saving;
 use mw_scene::voxel::slots::TextureSlots;
@@ -29,8 +28,7 @@ pub struct DimensionInstance {
     pub(crate) streamer: ChunkStreamer,
     /// 单机为本地模拟；远程局只保留界面可读的目录，不建本地模拟循环。
     pub(crate) simulation: Host,
-    pub(crate) fluids: Fluids,
-    pub(crate) falling: Falling,
+    pub(crate) physics: Physics,
     pub(crate) actors: ActorsState,
 }
 
@@ -54,13 +52,13 @@ impl DimensionInstance {
             &simulation.state().packs,
             simulation.now_ms(),
         )?;
+        let physics = Physics::open(saving.as_deref(), simulation.now_ms());
         let streamer = ChunkStreamer::new(source, registry.clone(), Arc::new(GreedyMesher), cfg)
             .with_slots(slot_of);
         Ok(Self {
             streamer,
             simulation: Host::Local(Box::new(simulation)),
-            fluids: Default::default(),
-            falling: Default::default(),
+            physics,
             actors,
         })
     }
@@ -80,9 +78,8 @@ impl DimensionInstance {
             .with_slots(slot_of);
         Ok(Self {
             streamer,
+            physics: Physics::fresh(simulation.now_ms()),
             simulation,
-            fluids: Default::default(),
-            falling: Default::default(),
             actors,
         })
     }

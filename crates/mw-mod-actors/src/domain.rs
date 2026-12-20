@@ -30,7 +30,7 @@ impl Domain for ActorsDomain {
     /// 只做廉价核对，不复制台账；生物域不涉及守恒物品，账为空。
     fn check(view: &dyn ActorsRead, intent: &Intent) -> Result<Checked<Op>, Reject> {
         let pin = match &intent.op {
-            Op::Despawn { id } => {
+            Op::Despawn { id } | Op::SetPose { id, .. } | Op::SetNextTurn { id, .. } => {
                 view.book().get(*id).ok_or(Reject::Missing)?;
                 Pin {
                     scope: entity(*id),
@@ -39,7 +39,7 @@ impl Domain for ActorsDomain {
             }
             op => {
                 match op {
-                    Op::Spawn { kind, .. } => {
+                    Op::Spawn { kind, .. } | Op::SpawnWith { kind, .. } => {
                         let h = view.names().handle(kind).ok_or(Reject::Missing)?;
                         view.specs().get(&h).ok_or(Reject::Missing)?;
                     }

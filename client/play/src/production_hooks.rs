@@ -42,8 +42,8 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
     }));
     #[cfg(feature = "factory")]
     push_factory_hooks(&mut hooks);
-    hooks.push(Hook("base:terrain", PreSim, |_, f, _| {
-        let broken = f.fall(f.terrain_events, f.dt);
+    hooks.push(Hook("base:terrain", PreSim, |p, f, t| {
+        let broken = f.physics(&mut p.actions.terrain, f.terrain_events, t);
         f.drops.extend(broken);
         f.times.lap("fall");
         !f.events.is_empty()

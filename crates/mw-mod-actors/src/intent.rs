@@ -1,6 +1,6 @@
 //! 意图：操作加可选的预期修订。
 
-use mw_runtime::ChunkPos;
+use mw_runtime::{ActorPose, ChunkPos, Residency};
 
 /// 生物域的操作。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -11,6 +11,35 @@ pub enum Op {
         kind: String,
         /// 位置（毫米）。
         pos_mm: [i32; 3],
+    },
+    /// 同 `Spawn`，但覆盖该种类规格里的留存策略（宿主按场景生成临时或常驻个体）。
+    SpawnWith {
+        /// 种类的稳定名称，须在本域登记。
+        kind: String,
+        /// 位置（毫米）。
+        pos_mm: [i32; 3],
+        /// 本个体的留存策略。
+        residency: Residency,
+    },
+    /// 直接设定活跃实体的位姿（玩法包接管移动），位姿未变则不产生事件。
+    SetPose {
+        /// 实体编号。
+        id: u64,
+        /// 新位姿。
+        pose: ActorPose,
+    },
+    /// 设定活跃实体下一次被动转向的时刻，`u64::MAX` 暂停被动游走。
+    SetNextTurn {
+        /// 实体编号。
+        id: u64,
+        /// 时刻（游戏毫秒）。
+        next_turn_ms: u64,
+    },
+    /// 把时钟抬到 `clock_ms`，不推进也不产生事件。宿主在维度停放期间冻结生物，
+    /// 恢复活动时用它跳过停放的那段时间；已不早于该时刻则什么都不做。
+    Resume {
+        /// 目标时钟（游戏毫秒）。
+        clock_ms: u64,
     },
     /// 移除活跃实体。
     Despawn {

@@ -30,6 +30,43 @@ pub(crate) fn run_op(
                 pos_mm: *pos_mm,
             }])
         }
+        Op::SpawnWith {
+            kind,
+            pos_mm,
+            residency,
+        } => {
+            let h = v.names().handle(kind).ok_or(Reject::Missing)?;
+            let mut spec = *v.specs().get(&h).ok_or(Reject::Missing)?;
+            spec.residency = *residency;
+            let pose = ActorPose {
+                pos_mm: *pos_mm,
+                vel_mm_s: [0; 3],
+                yaw_mdeg: 0,
+            };
+            let id = book.spawn(h, spec, pose, *clock);
+            Ok(vec![ActorEvent::Spawned {
+                id,
+                kind: h.0,
+                pos_mm: *pos_mm,
+            }])
+        }
+        Op::SetPose { id, pose } => {
+            let d = book.set_pose(*id, *pose);
+            if d.is_none() && book.get(*id).is_none() {
+                return Err(Reject::Missing);
+            }
+            Ok(events(d.into_iter().collect()))
+        }
+        Op::SetNextTurn { id, next_turn_ms } => {
+            if !book.set_next_turn_ms(*id, *next_turn_ms) {
+                return Err(Reject::Missing);
+            }
+            Ok(Vec::new())
+        }
+        Op::Resume { clock_ms } => {
+            *clock = (*clock).max(*clock_ms);
+            Ok(Vec::new())
+        }
         Op::Despawn { id } => {
             book.remove(*id).ok_or(Reject::Missing)?;
             Ok(vec![ActorEvent::Removed { id: *id }])

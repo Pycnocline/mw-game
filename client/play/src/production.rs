@@ -16,8 +16,7 @@ pub(crate) struct Frame<'a> {
     #[cfg_attr(not(feature = "vault"), allow(dead_code))]
     pub player: &'a Player,
     pub bindings: &'a Bindings,
-    pub falling: &'a mut crate::falling::Falling,
-    pub fluids: &'a mut crate::fluids::Fluids,
+    pub physics: &'a mut crate::physics_host::Physics,
     pub survival: Option<Survival<'a>>,
     pub events: &'a [WorldEvent],
     pub terrain_events: &'a [WorldEvent],

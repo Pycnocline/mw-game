@@ -173,3 +173,38 @@ fn first_round_runs_in_due_order_and_stops_at_capped_class() {
     // 50 60 100 120 150 180 200，下一个是 240 的下落步，已满三步，本轮停。
     assert_eq!(order, [F, G, F, G, F, G, F]);
 }
+
+#[test]
+fn skip_to_drops_frozen_time_but_keeps_the_queues() {
+    let mut host = Host::new();
+    let mut state = PhysicsState::new();
+    host.put(STONE_TOP_SAND, host.sand);
+    state.notify_changed(&host, STONE_TOP_SAND);
+    state.advance(&host, 100);
+    let pending = state.pending_gravity();
+    assert!(pending > 0);
+    state.skip_to(60_000);
+    assert_eq!((state.owed_fluid_ms(), state.owed_fall_ms()), (0, 0));
+    assert_eq!(state.now_ms(), 60_000);
+    assert_eq!(state.pending_gravity(), pending, "队列原样保留");
+    state.skip_to(10);
+    assert_eq!(state.now_ms(), 60_000, "不倒退");
+}
+
+const STONE_TOP_SAND: [i32; 3] = [0, 5, 0];
+
+#[test]
+fn adopting_chunks_one_by_one_equals_rebuilding_them_together() {
+    let mut host = Host::new();
+    host.put([0, 3, 0], host.sand);
+    host.put([20, 3, 4], host.flower);
+    let chunks = [[0, 0, 0], [1, 0, 0], [0, 0, 1], [-1, -1, 0]];
+    let whole = PhysicsState::rebuild_from_loaded(500, &host, &chunks);
+    let mut each = PhysicsState::at(500);
+    for c in chunks.iter().rev() {
+        each.adopt_chunks(&host, &[*c]);
+    }
+    assert_eq!(whole, each);
+    assert_eq!(whole.pending_gravity(), 1);
+    assert_eq!(whole.pending_support(), 1);
+}

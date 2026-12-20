@@ -34,6 +34,17 @@ impl PhysicsState {
         }
     }
 
+    /// 宿主把冻结的那段时间整体跳过：时钟与步数抬到 `now_ms`，不产生欠时，队列原样保留。
+    /// 用于维度停放期间物理不推进、恢复活动时从当下接着走；已不早于该时刻则什么都不做。
+    pub fn skip_to(&mut self, now_ms: u64) {
+        if now_ms <= self.now_ms {
+            return;
+        }
+        self.now_ms = now_ms;
+        self.fluid_steps = self.fluid_steps.max(now_ms / FLUID_STEP_MS);
+        self.fall_steps = self.fall_steps.max(now_ms / FALL_STEP_MS);
+    }
+
     /// 已收到的最晚游戏毫秒。
     pub fn now_ms(&self) -> u64 {
         self.now_ms
@@ -113,13 +124,21 @@ impl PhysicsState {
     /// 时钟从 `now_ms` 起；流体按区块载入规则排队，重力方块与需支撑方块逐格排队。
     pub fn rebuild_from_loaded(now_ms: u64, view: &dyn PhysicsRead, chunks: &[Pos]) -> Self {
         let mut state = Self::at(now_ms);
+        state.adopt_chunks(view, chunks);
+        state
+    }
+
+    /// 把这些区块里的待查项按坐标并入队列：流体同区块载入，重力方块与需支撑方块逐格排队。
+    /// 旧档首次打开的会话里，区块是陆续载入的，宿主每载入一块就并入一块；
+    /// 一次传入多块与逐块传入的结果相同。
+    pub fn adopt_chunks(&mut self, view: &dyn PhysicsRead, chunks: &[Pos]) {
         let cells = Cells::new(view);
         let reg = view.registry();
         let mut sorted = chunks.to_vec();
         sorted.sort_unstable();
         sorted.dedup();
         for chunk in sorted {
-            state.fluid.notify_chunk(&cells, chunk, state.fluid_steps);
+            self.fluid.notify_chunk(&cells, chunk, self.fluid_steps);
             let o = chunk.map(|c| c * CHUNK_SIZE);
             for i in 0..CHUNK_SIZE * CHUNK_SIZE * CHUNK_SIZE {
                 let p = [
@@ -131,13 +150,12 @@ impl PhysicsState {
                     continue;
                 };
                 if def.falling {
-                    state.fall.gravity.insert(key_of(p));
+                    self.fall.gravity.insert(key_of(p));
                 }
                 if def.needs_support {
-                    state.fall.support.insert(key_of(p));
+                    self.fall.support.insert(key_of(p));
                 }
             }
         }
-        state
     }
 }

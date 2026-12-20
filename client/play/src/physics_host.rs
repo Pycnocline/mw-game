@@ -1,0 +1,182 @@
+//! 单机的物理宿主：流体、下落与支撑由 `mw-mod-physics` 独占，本文件只做接线。
+//!
+//! - 时间：钩子拿到的整数游戏毫秒区间直接交给 [`PhysicsState::advance`]（流体每 50 ms 一步，
+//!   下落与支撑每 60 ms 一步，一次调度含补算至多 4 和 3 步，见 `simulation-hosts.md` 第 5 节），
+//!   不再有 `f32` 累加器，帧率与卡顿不改变追到同一游戏时刻的结果。
+//! - 写格子：拟议的格子变化 [`Proposed::sets`] 经地形域 [`mw_mod_terrain::commit`] 写进区块世界，
+//!   碎掉的方块 [`Proposed::broke`] 走原有的掉落路径。
+//! - 事件：玩家与别处的方块变化经 `notify_changed` 入队；物理自己写的格子在推进里已入队，
+//!   下一帧回流的同一事件要跳过，否则按到达帧补一次会让队列随帧率不同。
+//! - 存档：状态域 [`PHYSICS_DOMAIN`] 每个维度各存一份，与区块同一代提交。没有该域但有
+//!   `runtime_local` 的是旧档，首个会话里每载入一个区块就按坐标并入一次（`adopt_chunks`）。
+//! - 维度停放期间不推进；恢复活动时 [`PhysicsState::skip_to`] 跳过停放的那段，与此前一致。
+
+use crate::actions::WorldWriter;
+use crate::dropped::Dropped;
+use crate::production::Frame;
+use crate::saving::Saving;
+use mw_mod_physics::{decode_v1, encode_v1, PhysicsRead, PhysicsState, Pos};
+use mw_mod_terrain::{TerrainStage, TerrainState};
+use mw_runtime::local::Interval;
+use mw_runtime::StateStore;
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, World, WorldEvent};
+use std::collections::BTreeMap;
+
+/// 单机存档里物理状态的域名。存储域名只许小写字母、数字、`_` 与 `-`，
+/// 所以联机系统标识 `base:physics` 的冒号在这里写成下划线；载荷是同一份 v1 编码。
+pub(crate) const PHYSICS_DOMAIN: &str = "base_physics";
+
+/// 一个维度实例的物理状态。
+pub(crate) struct Physics {
+    state: PhysicsState,
+    /// 旧档首个会话：载入的区块按坐标并入待查队列。
+    legacy: bool,
+    /// 上一次提交写下的格子，下一帧回流的同一事件已在推进里入队，不再重复通知。
+    own: BTreeMap<Pos, BlockId>,
+}
+
+struct Cells<'a> {
+    world: &'a World,
+    reg: &'a Registry,
+}
+
+impl PhysicsRead for Cells<'_> {
+    fn block(&self, pos: Pos) -> Option<BlockId> {
+        self.world.block(BlockPos::new(pos[0], pos[1], pos[2]))
+    }
+    fn registry(&self) -> &dyn BlockRegistry {
+        self.reg
+    }
+}
+
+fn chunk_of(c: mw_world::ChunkPos) -> Pos {
+    [c.x, c.y, c.z]
+}
+
+impl Physics {
+    /// 空状态，时钟从 `now_ms` 起：新世界和没有存档目录的会话。
+    pub(crate) fn fresh(now_ms: u64) -> Self {
+        Self {
+            state: PhysicsState::at(now_ms),
+            legacy: false,
+            own: BTreeMap::new(),
+        }
+    }
+
+    /// 读本维度的物理状态；没有存档、域缺失或读不出时的处理见模块说明。
+    pub(crate) fn open(saving: Option<&Saving>, now_ms: u64) -> Self {
+        let Some(s) = saving else {
+            return Self::fresh(now_ms);
+        };
+        let read = s.with_store(|st| -> Result<_, String> {
+            let own = st.read_state(PHYSICS_DOMAIN).map_err(|e| e.to_string())?;
+            let seen = st.read_state("runtime_local").map_err(|e| e.to_string())?;
+            Ok((own, seen.is_some()))
+        });
+        match read {
+            Ok((Some(bytes), _)) => match decode_v1(&bytes) {
+                Ok(mut state) => {
+                    state.skip_to(now_ms);
+                    Self {
+                        state,
+                        ..Self::fresh(now_ms)
+                    }
+                }
+                Err(e) => Self::rebuilt(now_ms, &format!("存档里的物理状态读不出：{e}")),
+            },
+            Ok((None, true)) => Self::legacy(now_ms),
+            Ok((None, false)) => Self::fresh(now_ms),
+            Err(e) => Self::rebuilt(now_ms, &format!("存档里的物理状态读不出：{e}")),
+        }
+    }
+
+    fn legacy(now_ms: u64) -> Self {
+        Self {
+            legacy: true,
+            ..Self::fresh(now_ms)
+        }
+    }
+
+    /// 队列只是可重建的派生数据：读不出时按旧档重建，不拒绝开档。
+    fn rebuilt(now_ms: u64, why: &str) -> Self {
+        eprintln!("{why}，按旧档方式从已载入区块重建");
+        Self::legacy(now_ms)
+    }
+
+    pub(crate) fn save(&self, store: &mut dyn StateStore) -> Result<(), String> {
+        store
+            .write_state(PHYSICS_DOMAIN, &encode_v1(&self.state))
+            .map_err(|e| e.to_string())
+    }
+
+    pub(crate) fn state(&self) -> &PhysicsState {
+        &self.state
+    }
+
+    /// 吸收这一帧的世界事件。
+    fn observe(&mut self, world: &World, reg: &Registry, events: &[WorldEvent]) {
+        let view = Cells { world, reg };
+        let own = std::mem::take(&mut self.own);
+        for e in events {
+            match *e {
+                WorldEvent::BlockChanged { pos, new, .. } => {
+                    let at = [pos.x, pos.y, pos.z];
+                    if own.get(&at) != Some(&new) {
+                        self.state.notify_changed(&view, at);
+                    }
+                }
+                WorldEvent::ChunkLoaded(c) if self.legacy => {
+                    self.state.adopt_chunks(&view, &[chunk_of(c)]);
+                }
+                WorldEvent::ChunkLoaded(c) => self.state.notify_chunk(&view, chunk_of(c)),
+                WorldEvent::ChunkUnloaded(c) => self.state.forget_chunks(&[chunk_of(c)]),
+            }
+        }
+    }
+}
+
+impl Frame<'_> {
+    /// 吸收这一帧的世界事件，把物理推进到 `time.to`，返回碎掉的方块变成的物品。
+    pub(crate) fn physics(
+        &mut self,
+        terrain: &mut TerrainState,
+        events: &[WorldEvent],
+        time: Interval,
+    ) -> Vec<Dropped> {
+        let ph = &mut *self.physics;
+        ph.observe(self.streamer.world(), self.registry, events);
+        ph.state.skip_to(time.from);
+        let view = Cells {
+            world: self.streamer.world(),
+            reg: self.registry,
+        };
+        let proposed = ph.state.advance(&view, time.to);
+        let mut stage = TerrainStage::default();
+        for &(p, b) in &proposed.sets {
+            stage.set(p, b);
+            ph.own.insert(p, b);
+        }
+        let world = self.streamer.world_mut();
+        let mut writer = WorldWriter {
+            world,
+            reg: self.registry,
+            refused: 0,
+        };
+        mw_mod_terrain::commit(&mut writer, terrain, &stage, time.to);
+        // 物理写的格子不进动作的“本条请求改写”清单。
+        terrain.take_changes();
+        let mut drops = Vec::new();
+        for (p, block) in proposed.broke {
+            let at = BlockPos::new(p[0], p[1], p[2]);
+            crate::doors::break_door_partner(world, self.registry, at, block);
+            if let Some(item) = self.bindings.item_of(block) {
+                drops.push(Dropped {
+                    pos: at,
+                    items: vec![(item.0, 1)],
+                    fluids: Vec::new(),
+                });
+            }
+        }
+        drops
+    }
+}

@@ -130,8 +130,9 @@ WIRING = {
     "mw-play": ("client/play", {
         "glam", "mw-actions", "mw-combat", "mw-content", "mw-core", "mw-crops", "mw-diet", "mw-fluidfield",
         "mw-genome", "mw-husbandry", "mw-items", "mw-logistics", "mw-machine",
-        "mw-mod-containers", "mw-mod-diet", "mw-mod-drops", "mw-mod-fluidfield",
-        "mw-mod-logistics", "mw-mod-machine", "mw-mod-player", "mw-mod-power",
+        "mw-mod-actors", "mw-mod-containers", "mw-mod-diet", "mw-mod-drops",
+        "mw-mod-environment", "mw-mod-fluidfield", "mw-mod-logistics", "mw-mod-machine",
+        "mw-mod-physics", "mw-mod-player", "mw-mod-power",
         "mw-mod-structure", "mw-mod-terrain", "mw-mod-vault",
         "mw-pack-host", "mw-player", "mw-power", "mw-migrate", "mw-runtime", "mw-sandbox",
         "mw-save", "mw-scene", "mw-stream", "mw-vault", "mw-vault-site",

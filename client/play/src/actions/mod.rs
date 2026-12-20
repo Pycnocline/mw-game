@@ -23,6 +23,7 @@ pub use mw_runtime::action::Reject;
 pub(crate) use pickup::body;
 pub(crate) use run::run_hook;
 pub(crate) use snapshot::SpecTable;
+pub(crate) use snapshot::WorldWriter;
 
 use mw_items::ItemStack;
 use mw_mod_terrain::TerrainState;

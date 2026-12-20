@@ -102,7 +102,7 @@
 - `mw-mod-fluidfield` 是地下流体田与恢复账本接线模块，在 `mw-runtime` 中维护流体田开采衰减、停抽恢复与 `FluidDrawn` 事件。
 - `mw-mod-drops` 是世界掉落物物理、合并与拾取接线模块，在 `mw-runtime` 中驱动掉落物重力沉降、堆叠合并、玩家靠近拾取与 `DropCollected` 事件；v2 另实现 `mw_runtime::action::Domain`（`Spawn`/`Scatter`/`Take{id}`，物品以稳定键加完整数据表示，地形由宿主给出，`base:drops` v2 存档读得旧版），依赖 `mw-items` 取堆叠上限与键。
 - `mw-mod-player` 是玩家域接线模块（背包段），在 `mw-runtime` 中管理两套背包、模式、选中格、权威位姿与个人重生点，实现领域契约 `Domain`，提供 `PlayerRead`、`PlayerStage` 与不可失败的 `commit`。
-- `mw-mod-actors` 是基础生物域的领域契约实现（系统 `base:actors` v1），复用 `mw-runtime` 导出的 `ActorBook`，管理编号、种类名称映射、位姿、停放桶、移动余数与推进时刻。意图为生成、移除、推进（附已加载区块，任意切分结果一致）、停放与唤醒；`check` 钉实体或整个域且账为空，`commit` 不可失败并把生命周期事件入队，下一刻发出；`encode_group`、`decode_group` 与单机 `actors`、`actor_names`、`actor_clock` 三个 v1 域逐字节一致。玩法包只经命令生成或移除，`ActorsSnapshot` 供联机发布方只读使用。旧客户端与服务端路径暂留，由接线 PR 切换。
+- `mw-mod-actors` 是基础生物域的领域契约实现（系统 `base:actors` v1），复用 `mw-runtime` 导出的 `ActorBook`，管理编号、种类名称映射、位姿、停放桶、移动余数与推进时刻。意图为生成、移除、推进（附已加载区块，任意切分结果一致）、停放与唤醒；`check` 钉实体或整个域且账为空，`commit` 不可失败并把生命周期事件入队，下一刻发出；`encode_group`、`decode_group` 与单机 `actors`、`actor_names`、`actor_clock` 三个 v1 域逐字节一致。玩法包只经命令生成或移除，`ActorsSnapshot` 供联机发布方只读使用。另有宿主操作 `SpawnWith`（覆盖个体留存策略）、`SetPose`、`SetNextTurn` 与 `Resume`（维度停放后把时钟抬到当下，不推进），单机 `mw-play` 已切换为经这些操作独占写台账（#1198），服务端路径暂留。
 - `mw-mod-vault` 是库网、盘架、存储介质与访问权限接线模块，在 `mw-runtime` 中管理通道拓扑、盘架插拔、优先存取、`VaultChanged` 事件与容灾守恒。
 - `mw-mod-thermal` 是锅炉、汽轮机、燃料与可再生发电接线模块，在 `mw-runtime` 中推进锅炉升温产汽、汽轮机发电与转子磨损、风光可再生发电及 `ThermalGenerated` 事件。
 - `mw-mod-gridstore` 是储能柜、抽水蓄能与输电接线模块，在 `mw-runtime` 中运行储能充放调度、水头调峰、输电容量校验、电力仪表计量与 `GridStoreDispatched` 事件。
@@ -112,8 +112,8 @@
 - `mw-mod-containers` 是箱子与遗物箱领域包，实现 `mw_runtime::action::Domain`：槽位转移、整箱清空、遗物放入，以 `base:chests` v3 编码持久化，容器是否存在由编排层传入，不读地形；熔炉留待后续。
 - `mw-mod-terrain` 是地形域的领域契约实现（状态域 `base:terrain` v1），唯一写格子：放置、移除、木门两半一并切换，`BreakSpec` 给出硬度、工具门槛、掉落表与容器种类。只通过宿主实现的 `TerrainRead`/`TerrainWrite` 访问区块，`check`/`apply` 为纯函数，`commit` 推进区块修订且不可失败；v1 编码与旧服务端 `TerrainSystem` 逐字节一致。方块与物品的名字对应、掉落表在 `mw-sandbox::mapping`。旧 `TerrainSystem` 暂留，由接线 PR 删除。
 - `mw-mod-vitals` 是玩家体征领域包，实现 `mw_runtime::action::Domain`：伤害、回复、按游戏毫秒固定步长的时间推进（溺水、熔岩、自然回复，任意切分结果一致）、重生与创造免伤，死亡产生按玩家单调递增的死亡序号供 `mw-actions` 编排遗物；规则全部来自 `mw-vitals`，以 `base:vitals` v1 编码持久化，并可导入旧 `vitals.txt`。
-- `mw-mod-physics` 是流体、下落与支撑的物理域（状态域 `base:physics` v1）：保存待查队列、到期时刻和欠时，整数游戏毫秒固定步长（流体 50 ms，下落与支撑 60 ms），一次调度至多 4 个流体步、3 个下落步，按到期先后执行、同刻先流体，预算用尽把队列与欠时顺延。只经宿主实现的 `PhysicsRead` 读格子，不写格子：`PhysicsState::advance` 产出拟议的“位置 := 方块”交地形域提交；`PhysicsDomain` 以 `Advance`/`Notify` 意图接入契约，`commit` 不可失败。规则移植自 `mw-world` 的流体、重力与支撑，旧单机帧循环暂留，由接线 PR 切换。
-- `mw-mod-environment` 是时间与天气域的领域契约实现（状态域 `base:environment` v1，载荷与单机 `environment` v1 逐字节相同），唯一写者：`Advance{until_ms}` 按 `mw-world::environment` 确定性推进天气（切段与一次推进一致）、`SetTime`、`FreezeDaylight`、`SetWeather` 与睡眠 `SkipNight`。跳夜只改太阳相位，不快进熔炉、生物或工业，全员入睡与床有效由编排层校验；全局时钟由宿主传入，每个维度实例各持一份状态。作用域为整域 `Whole`，守恒账为空，`commit` 不可失败。
+- `mw-mod-physics` 是流体、下落与支撑的物理域（状态域 `base:physics` v1）：保存待查队列、到期时刻和欠时，整数游戏毫秒固定步长（流体 50 ms，下落与支撑 60 ms），一次调度至多 4 个流体步、3 个下落步，按到期先后执行、同刻先流体，预算用尽把队列与欠时顺延。只经宿主实现的 `PhysicsRead` 读格子，不写格子：`PhysicsState::advance` 产出拟议的“位置 := 方块”交地形域提交；`PhysicsDomain` 以 `Advance`/`Notify` 意图接入契约，`commit` 不可失败。规则移植自 `mw-world` 的流体、重力与支撑；宿主可用 `skip_to` 跳过停放期间的冻结时间、用 `adopt_chunks` 把旧档区块按坐标并入队列。单机 `mw-play` 已切换为经 `advance` 推进、拟议格子经地形域提交（#1198），`f32` 累加器已删，服务端路径暂留。
+- `mw-mod-environment` 是时间与天气域的领域契约实现（状态域 `base:environment` v1，载荷与单机 `environment` v1 逐字节相同），唯一写者：`Advance{until_ms}` 按 `mw-world::environment` 确定性推进天气（切段与一次推进一致）、`SetTime`、`FreezeDaylight`、`SetWeather` 与睡眠 `SkipNight`。跳夜只改太阳相位，不快进熔炉、生物或工业，全员入睡与床有效由编排层校验；全局时钟由宿主传入，每个维度实例可各持一份状态；单机 `mw-play` 已切换为经这些操作独占写环境（#1198），各维度暂共用一份。作用域为整域 `Whole`，守恒账为空，`commit` 不可失败。
 - `mw-mod-economy` 是工分兑换、奖励袋与奖杯引导接线模块，在 `mw-runtime` 中托管工分账本与日限额兑换、保底奖励袋发放与防重开启、里程碑奖杯颁发及四类经济事件。
 - `mw-mod-farm` 是田地、杂交、温室与野生植物接线模块，在 `mw-runtime` 中推进作物生长、相邻杂交、温室供给与收获，并持久化各格状态。
 - `mw-mod-survey` 是勘探图层接线模块，按场地键投影已发现的矿床、流体田和遗迹，并处理探测器扫描与区块可见性；个人路标仍归地图模块。

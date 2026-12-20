@@ -37,7 +37,7 @@ impl VoxelGame {
         if self.remote_life.is_some() {
             return vec![];
         }
-        self.dim.actors.step_ms(dt_ms, self.workers.par())
+        self.dim.actors.step_ms(dt_ms)
     }
 
     /// 取回用于渲染与拾取的插值生物实例列表。

@@ -2,6 +2,7 @@
 
 mod codec;
 mod flow;
+mod host_ops;
 
 use crate::*;
 use mw_runtime::action::Stage;
