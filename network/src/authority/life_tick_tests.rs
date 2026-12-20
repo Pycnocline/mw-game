@@ -12,13 +12,13 @@ use mw_session::PlayerId;
 use mw_world::{Chunk, ChunkPos, LocalPos, NameTable};
 use std::sync::Arc;
 
-const P: PlayerId = PlayerId(1);
-const SPOT: [f64; 3] = [3.5, 1.0, 3.5];
+pub(super) const P: PlayerId = PlayerId(1);
+pub(super) const SPOT: [f64; 3] = [3.5, 1.0, 3.5];
 
 /// 石板地（y=0）、(3,1,3) 与 (3,2,3) 是熔岩、(5,1,3) 与 (5,2,3) 是水的小世界，玩家站在熔岩里。
-fn host(level: Intensity, health: u32) -> AuthorityState {
+pub(super) fn host(level: Intensity, health: u32) -> AuthorityState {
     let names = Arc::new(NameTable::from_names(
-        ["air", "stone", "lava", "water"]
+        ["air", "stone", "lava", "water", "chest"]
             .map(|n| format!("base:{n}"))
             .into(),
     ));
@@ -56,14 +56,14 @@ fn host(level: Intensity, health: u32) -> AuthorityState {
 }
 
 /// 推进游戏时间 `total` 毫秒，每次 `step` 毫秒，每次之后调一次宿主的每刻入口。
-fn run(st: &mut AuthorityState, step: u64, total: u64) {
+pub(super) fn run(st: &mut AuthorityState, step: u64, total: u64) {
     for _ in 0..total / step {
         st.world.advance(step).unwrap();
         st.tick_life().unwrap();
     }
 }
 
-fn health(st: &AuthorityState) -> u32 {
+pub(super) fn health(st: &AuthorityState) -> u32 {
     st.vitals.rec(P.0).unwrap().health()
 }
 

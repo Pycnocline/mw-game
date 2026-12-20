@@ -59,6 +59,9 @@ mod life_plan;
 mod life_tick;
 #[cfg(test)]
 mod life_tick_tests;
+mod mob_hits;
+#[cfg(test)]
+mod mob_hits_tests;
 mod pack_wire;
 mod packs;
 mod players;

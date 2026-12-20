@@ -164,11 +164,10 @@ impl AuthorityState {
         Ok(())
     }
 
-    /// 服务端内部伤害入口，供之后的生物、坠落与命令调用：核对、推演并提交，死亡时一并办完遗物。
+    /// 服务端内部伤害入口，供敌怪命中（`mob_hits`）与之后的坠落调用：核对、推演并提交，死亡时一并办完遗物。
     ///
     /// 没有票据与会话回执：日志归属受伤玩家、操作号 0、回执为空，崩溃重放只还原状态。
     /// 创造模式下除 [`DamageSource::Command`] 外免伤。玩家不在场、已死亡或点数为 0 时报错，状态不变。
-    #[allow(dead_code)] // 生物、坠落接入前，只有 `/kill` 与测试经同一套规划、提交走到这里的上游。
     pub(super) fn hurt(
         &mut self,
         player: PlayerId,
@@ -179,7 +178,7 @@ impl AuthorityState {
         if plan.is_empty() {
             return Ok(Hurt::Ignored);
         }
-        let now = self.started.elapsed().as_millis() as u64;
+        let now = self.world.now_ms();
         self.commit_hurt(plan, (player, OpId(0), now, Digest(0)), Ledger::Server, &[])
             .map_err(|e| anyhow!("hurt failed: {e}"))
     }

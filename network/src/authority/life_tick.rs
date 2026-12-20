@@ -9,6 +9,7 @@
 //! 未入线期间的时间（服务端关着时世界时间也不走）；玩家离线后基线作废。死亡后时间不再流逝。
 //! 一刻最多补 [`MAX_CATCH_UP`] 格，超出的不补（只有宿主长时间卡住才会发生）。
 //! 每一格都走 [`AuthorityState::plan_tick`] 与 `commit_hurt`：先落交接日志再提交，推进里死亡时遗物也同批办完。
+//! 敌怪对玩家的命中在同一处取走：每名玩家的命中按 `at_ms` 排序，夹在格与格之间依次受伤，见 `mob_hits`。
 
 use super::handoff::Ledger;
 use super::state::AuthorityState;
@@ -43,20 +44,26 @@ impl AuthorityState {
         let now = self.world.now_ms();
         let slot = now / QUANTUM_MS;
         let online = self.online_players();
+        let mut hits = self.collect_mob_hits(&online);
         self.diets.clock.retain(|p, _| online.contains(p));
         for player in online {
+            let mut queue = hits.remove(&player).unwrap_or_default();
             let Some(&seen) = self.diets.clock.get(&player) else {
                 self.diets.clock.insert(player, slot);
+                self.apply_mob_hits(player, &mut queue, None);
                 continue;
             };
             self.diets.clock.insert(player, slot);
-            for _ in 0..slot.saturating_sub(seen).min(MAX_CATCH_UP) {
+            for done in seen + 1..=seen + slot.saturating_sub(seen).min(MAX_CATCH_UP) {
+                // 第 `done` 格结束于 `done * QUANTUM_MS`：此前发生的命中先扣，再推进这一格。
+                self.apply_mob_hits(player, &mut queue, Some(done * QUANTUM_MS));
                 if let Err(e) = self.advance_life(PlayerId(player), now) {
                     // 单个玩家这一格推不动（例如死亡处的区块未加载）不拖垮整个模拟刻。
                     eprintln!("mw-network: life tick for player {player} skipped: {e:#}");
                     break;
                 }
             }
+            self.apply_mob_hits(player, &mut queue, None);
         }
         Ok(())
     }

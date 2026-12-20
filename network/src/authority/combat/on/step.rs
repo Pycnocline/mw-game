@@ -59,8 +59,6 @@ impl AuthorityState {
     /// 这是战斗对玩家体征的唯一出口：战斗宿主只记录命中，不改体征。玩家体征与死亡的接线每刻
     /// 调用它，对每条命中按 `player` 与 `damage` 走自己的受伤流程（伤害来源取 `mob`）。
     /// 没有人消费时队列最多保留 256 条，超出丢最旧的。
-    // 玩家体征接线合入后消费；在那之前只有测试用它。
-    #[allow(dead_code)]
     pub(in crate::authority) fn take_mob_hits(&mut self) -> Vec<MobHit> {
         self.combat
             .as_mut()

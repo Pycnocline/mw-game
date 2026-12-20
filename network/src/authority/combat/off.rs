@@ -36,7 +36,20 @@ pub(in crate::authority) mod attack {
     }
 }
 
+/// 与启用战斗时同形的命中记录；没有战斗就永远取不到。
+#[derive(Clone, Copy)]
+pub(in crate::authority) struct MobHit {
+    pub at_ms: u64,
+    pub mob: u64,
+    pub player: mw_session::PlayerId,
+    pub damage: u32,
+}
+
 impl AuthorityState {
+    pub(in crate::authority) fn take_mob_hits(&mut self) -> Vec<MobHit> {
+        Vec::new()
+    }
+
     pub(in crate::authority) fn step_combat(&mut self) -> Result<()> {
         Ok(())
     }

@@ -113,6 +113,18 @@ pub(in crate::authority) fn open(
 }
 
 impl CombatServer {
+    /// 不带生物台账的空战斗宿主，只给体征接线的测试注入命中用。
+    #[cfg(test)]
+    pub(in crate::authority) fn bare() -> Self {
+        Self {
+            host: CombatHost::new(1),
+            last_ms: 0,
+            hits: VecDeque::new(),
+            flags: Vec::new(),
+            weather: WeatherRegistry::new(),
+        }
+    }
+
     /// 写 `combat_state` 域，字节与单机相同。
     pub(in crate::authority) fn save(&self, store: &mut dyn StateStore) -> Result<()> {
         store.write_state(COMBAT_STATE_DOMAIN, &self.host.save())?;
@@ -120,13 +132,11 @@ impl CombatServer {
     }
 
     /// 取走自上次以来敌怪对玩家的命中，按发生顺序。玩家体征接线消费它并扣血。
-    // 玩家体征接线合入后消费；在那之前只有测试用它。
-    #[allow(dead_code)]
     pub(in crate::authority) fn take_hits(&mut self) -> Vec<MobHit> {
         self.hits.drain(..).collect()
     }
 
-    fn push_hit(&mut self, hit: MobHit) {
+    pub(in crate::authority) fn push_hit(&mut self, hit: MobHit) {
         if self.hits.len() == MAX_PENDING_HITS {
             self.hits.pop_front();
         }
