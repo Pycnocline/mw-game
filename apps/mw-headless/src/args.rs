@@ -3,6 +3,12 @@
 use mw_mod_power::Strategy;
 use std::path::PathBuf;
 
+/// 仅 `stress` 特性下追加到帮助文本的说明。
+#[cfg(feature = "stress")]
+pub(crate) const STRESS_HELP: &str =
+    "--time-scale N（仅开发与测试构建）每个 --steps 步连续推进 N 拍，总拍数为 steps×N，
+结束时在标准错误输出压测摘要：拍/秒、机器步/秒与分系统耗时。不写入存档。";
+
 pub(crate) const HELP: &str = "mw-headless [--seed N | --load DIR] [--save DIR] [--log FILE]
             [--steps N] [--threads N] [--allocator flow|opt] [--disable base:power]
 --modules line 只运行电网、单线生产及追帧。
@@ -44,6 +50,8 @@ pub(crate) struct Options {
     pub hotspots: Option<PathBuf>,
     pub hotspots_top: usize,
     pub hotspots_sample: u32,
+    /// 每个请求步连续推进的拍数。未开 `stress` 特性时恒为 1。
+    pub time_scale: u32,
 }
 
 pub(crate) fn parse() -> Result<Option<Options>, String> {
@@ -67,6 +75,7 @@ pub(crate) fn parse() -> Result<Option<Options>, String> {
         hotspots: None,
         hotspots_top: 20,
         hotspots_sample: 16,
+        time_scale: 1,
     };
     let mut args = std::env::args_os().skip(1);
     while let Some(flag) = args.next() {
@@ -143,6 +152,14 @@ pub(crate) fn parse() -> Result<Option<Options>, String> {
             }
             "--hotspots-sample" => {
                 opt.hotspots_sample = value
+                    .to_str()
+                    .and_then(|v| v.parse().ok())
+                    .filter(|n| *n > 0)
+                    .ok_or_else(bad)?
+            }
+            #[cfg(feature = "stress")]
+            "--time-scale" => {
+                opt.time_scale = value
                     .to_str()
                     .and_then(|v| v.parse().ok())
                     .filter(|n| *n > 0)

@@ -9,6 +9,7 @@ mod hotspots;
 mod log;
 mod offline;
 mod scale;
+mod stress;
 mod terrain;
 mod wiring;
 mod world_cli;
@@ -42,6 +43,8 @@ fn run() -> Result<(), String> {
     let (diag, telemetry) = diag::init();
     let Some(opts) = args::parse()? else {
         println!("{}", args::HELP);
+        #[cfg(feature = "stress")]
+        println!("{}", args::STRESS_HELP);
         return Ok(());
     };
     if let Some(filter) = &opts.bench {
@@ -97,6 +100,7 @@ fn run() -> Result<(), String> {
         &opts.disabled,
     ));
     hotspots::start(&telemetry, &opts);
+    stress::start(&telemetry, &opts);
     world.set_telemetry(telemetry.clone());
     if let Some(input) = &mut store {
         let report = world.load(input).map_err(|e| format!("读档失败，{e:?}"))?;
@@ -108,7 +112,16 @@ fn run() -> Result<(), String> {
         t.import_home(&mut world)?;
     }
     let mut delivery_error = None;
+    let replay_start = Instant::now();
+    let first_tick = world.now_ms() / u64::from(TICK_MS);
     replay(&mut world, &opts, terrain.as_ref(), &mut delivery_error)?;
+    stress::summary(
+        &world,
+        &telemetry,
+        &opts,
+        first_tick,
+        replay_start.elapsed(),
+    );
     if let Some(to) = opts.offline_to {
         offline::run(&mut world, to, opts.offline_budget)?;
     }
@@ -241,7 +254,7 @@ fn replay(
         .into_iter()
         .peekable();
     let mut timings = io::BufWriter::new(io::stderr().lock());
-    for offset in 0..opts.steps {
+    for offset in 0..opts.steps.saturating_mul(u64::from(opts.time_scale)) {
         let step = first_step + offset;
         let start = Instant::now();
         while let Some(entry) = entries.next_if(|e| e.step == step) {

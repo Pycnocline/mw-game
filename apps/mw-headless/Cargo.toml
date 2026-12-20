@@ -50,6 +50,10 @@ mw-telemetry = { path = "../../crates/mw-telemetry" }
 mw-crashdump = { path = "../../crates/mw-crashdump" }
 rayon = "1"
 
+[features]
+# 仅开发与测试：时间加速压测（--time-scale）。默认关，发布构建不启用。
+stress = []
+
 [[example]]
 name = "shared_grid"
 test = true
