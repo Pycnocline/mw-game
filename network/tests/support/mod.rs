@@ -13,6 +13,8 @@ pub mod chests;
 #[allow(dead_code)]
 pub mod combat;
 #[allow(dead_code)]
+pub mod craft;
+#[allow(dead_code)]
 pub mod death;
 #[allow(dead_code)]
 pub mod life;

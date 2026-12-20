@@ -3,7 +3,7 @@
 use super::*;
 
 fn players() -> Players {
-    Players::new(Arc::new(mw_sandbox::builtin().unwrap().0))
+    Players::new(Arc::new(mw_sandbox::builtin().unwrap().0), Arc::default())
 }
 
 #[test]

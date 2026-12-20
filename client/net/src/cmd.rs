@@ -68,6 +68,40 @@ pub enum SessionCmd {
         /// 目标生物编号。
         actor_id: u64,
     },
+    /// 取合成格成品。映射见 `cmd_craft`。
+    Craft {
+        /// 合成格边长，2（随身）或 3（工作台）。
+        dim: u8,
+        /// 0 做一份放到光标，1 反复做直到背包放不下。
+        mode: u8,
+    },
+    /// 关窗：合成格与光标上的物品退回背包。
+    GridClear,
+    /// 丢出手持格（`from` 0）或光标（`from` 1）上的 `count` 件。
+    Throw {
+        /// 来源：0 手持格，1 光标。
+        from: u8,
+        /// 件数。
+        count: u32,
+        /// 水平角与俯仰角，`mw_actions::encode_aim` 的编码。
+        aim: [u16; 2],
+    },
+    /// 创造物品栏取物，只有创造模式能用。
+    Palette {
+        /// 物品表序号。
+        item: u32,
+        /// 按键，见 [`AuthorityCommand::Palette`]。
+        button: u8,
+    },
+    /// 点击方块的一面放置手持方块，带放置环境编码；服务端据此选状态族变体。
+    UseBlock {
+        /// 被点击方块的世界坐标。
+        pos: [i32; 3],
+        /// 命中面。
+        face: u8,
+        /// 放置环境编码，`LOOK_NONE` 表示按手持方块原样放。
+        look: u8,
+    },
 }
 
 impl SessionCmd {
@@ -114,6 +148,11 @@ impl SessionCmd {
             life @ (Self::Eat { .. } | Self::Door { .. } | Self::Sleep { .. }) => {
                 life.life_authority()
             }
+            craft @ (Self::Craft { .. }
+            | Self::GridClear
+            | Self::Throw { .. }
+            | Self::Palette { .. }
+            | Self::UseBlock { .. }) => craft.craft_authority(),
         }
     }
 }

@@ -4,7 +4,7 @@
 //! 持久化走 `mw-player-store` 的分片。首次登录建新玩家，已登记分片损坏则拒绝该玩家。
 
 use anyhow::{anyhow, bail, Result};
-use mw_items::ItemRegistry;
+use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_mod_player::{
     commit, Intent, Mode, Op, PlayerCore, PlayerDomain, PlayerStage, PlayersState, Pose, Respawn,
 };
@@ -34,16 +34,21 @@ struct Carry {
 pub(super) struct Players {
     pub(super) state: PlayersState,
     pub(super) reg: Arc<ItemRegistry>,
+    /// 合成格用的配方表，与 `state` 里的是同一份；单次操作的玩家副本据此核对取成品。
+    pub(super) recipes: Arc<RecipeRegistry>,
     carry: BTreeMap<u64, Carry>,
     /// 已落盘的本进程修订，与当前修订不同即为脏。
     saved: BTreeMap<u64, u64>,
 }
 
 impl Players {
-    pub(super) fn new(reg: Arc<ItemRegistry>) -> Self {
+    pub(super) fn new(reg: Arc<ItemRegistry>, recipes: Arc<RecipeRegistry>) -> Self {
+        let mut state = PlayersState::new(reg.clone());
+        state.set_recipes(recipes.clone());
         Self {
-            state: PlayersState::new(reg.clone()),
+            state,
             reg,
+            recipes,
             carry: BTreeMap::new(),
             saved: BTreeMap::new(),
         }

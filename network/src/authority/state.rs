@@ -154,7 +154,7 @@ pub(super) fn build_state(
                 .map_err(|e| anyhow!("authority server command restore {e:?}"))?;
         }
     }
-    let item_reg = super::pack_wire::items(&packs.plan, cfg.items.clone())?;
+    let (item_reg, recipes) = super::pack_wire::catalog(&packs.plan, cfg.items.clone())?;
     // 容器域损坏则拒绝开服；旧存档没有该域则为空。
     let chests = super::chests::ChestHost::load(&mut store, item_reg.clone(), &save.meta)?;
     // 体征与饮食分片：损坏拒绝开服，缺失按新玩家默认（饮食用配置强度）。
@@ -234,7 +234,7 @@ pub(super) fn build_state(
             spawn: save.meta.spawn,
             resident: Default::default(),
             presence: Default::default(),
-            players: super::players::Players::new(item_reg),
+            players: super::players::Players::new(item_reg, recipes),
             chests,
             vitals,
             diets,

@@ -29,6 +29,7 @@ pub(super) fn reference() -> Result<&'static Registry> {
 /// 按存档方块编号索引的规则表。
 pub(super) struct BlockTable {
     ids: BTreeMap<String, BlockId>,
+    names: Vec<String>,
     specs: Vec<Option<BreakSpec>>,
     solid: Vec<bool>,
 }
@@ -41,6 +42,7 @@ impl BlockTable {
             .map_err(|e| anyhow!("block reference registry: {e}"))?;
         let mut table = Self {
             ids: BTreeMap::new(),
+            names: names.to_vec(),
             specs: Vec::with_capacity(names.len()),
             solid: Vec::with_capacity(names.len()),
         };
@@ -71,6 +73,24 @@ impl BlockTable {
 
     pub(super) fn id(&self, name: &str) -> Option<BlockId> {
         self.ids.get(name).copied()
+    }
+
+    /// 手持方块 `block` 按命中面与放置环境编码选出的状态族变体，规则同单机（`mw_world::placed_variant`）。
+    /// 变体按名称对回存档方块表；存档里没有这个变体、或编码不合法时返回 `None`，整条放置被拒。
+    /// 不属于状态族的方块、或编码为 [`mw_world::LOOK_NONE`] 时原样返回。
+    pub(super) fn placed(&self, block: BlockId, face: u8, look: u8) -> Option<BlockId> {
+        if look == mw_world::LOOK_NONE {
+            return Some(block);
+        }
+        let reference = reference().ok()?;
+        let name = self.names.get(block.0 as usize)?;
+        let known = reference.lookup(name);
+        let state = known.and_then(|id| reference.state(id));
+        let picked = mw_world::placed_variant(state, known.unwrap_or(block), face, look)?;
+        if state.is_none() {
+            return Some(block);
+        }
+        self.ids.get(&reference.def(picked)?.name).copied()
     }
 
     pub(super) fn spec(&self, block: BlockId) -> Option<BreakSpec> {

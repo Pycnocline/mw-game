@@ -4,7 +4,7 @@
 //! 所以这里都是只含本次操作所需数据的小副本，构造成本与世界大小无关。
 
 use super::players::Players;
-use mw_items::ItemRegistry;
+use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_mod_drops::{DropStack, DropView, DropsRead};
 use mw_mod_player::{PlayerCore, PlayerRead, PlayerStage, Pose};
 use mw_runtime::action::ResKey;
@@ -15,6 +15,7 @@ use std::sync::Arc;
 /// 发令玩家的状态副本。位姿可由服务端验证过的位置覆盖。
 pub(super) struct PlayerSnap {
     reg: Arc<ItemRegistry>,
+    recipes: Arc<RecipeRegistry>,
     id: u64,
     core: Option<PlayerCore>,
     rev: u64,
@@ -36,6 +37,10 @@ impl PlayerRead for PlayerSnap {
             0
         }
     }
+
+    fn recipes(&self) -> &RecipeRegistry {
+        &self.recipes
+    }
 }
 
 impl Players {
@@ -50,6 +55,7 @@ impl Players {
         }
         PlayerSnap {
             reg: self.reg.clone(),
+            recipes: self.recipes.clone(),
             id: player.0,
             rev: self.state.rev(player.0),
             core,
@@ -127,7 +133,7 @@ mod tests {
 
     #[test]
     fn snap_exposes_only_the_acting_player_and_takes_the_verified_position() {
-        let mut players = Players::new(registry());
+        let mut players = Players::new(registry(), Default::default());
         players.admit(PlayerId(1), None, [0.5, 80.0, 0.5], 0);
         players.admit(PlayerId(2), None, [9.5, 80.0, 9.5], 0);
         let snap = players.snap(PlayerId(1), Some([3.0, 4.0, 5.0]));

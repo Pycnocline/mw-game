@@ -4,36 +4,29 @@
 use super::block_table::BlockTable;
 use super::{combat, farm, husbandry};
 use anyhow::Result;
-use mw_items::{Catalog, ItemRegistry};
+use mw_items::{Catalog, ItemRegistry, RecipeRegistry};
 use mw_runtime::{ActorSpec, PackPlan, StateStore};
 use mw_world::Registry;
 use std::sync::Arc;
 
-/// 玩家背包用的物品表：显式给定的优先；否则在基础沙盒之后按计划追加各包物品，
-/// 没有任何包就是纯底座。
-pub(super) fn items(
+/// 玩家背包用的物品表与合成配方表：显式给定物品表时没有配方（合成一律拒绝，配方编号只对同一次构建的物品表有效）；
+/// 否则在基础沙盒之后按计划追加各包物品与配方，没有任何包就是纯底座。
+pub(super) fn catalog(
     plan: &PackPlan,
     given: Option<Arc<ItemRegistry>>,
-) -> Result<Arc<ItemRegistry>> {
+) -> Result<(Arc<ItemRegistry>, Arc<RecipeRegistry>)> {
     if let Some(items) = given {
-        return Ok(items);
+        return Ok((items, Arc::default()));
     }
     let mut catalog = Catalog::default();
     mw_sandbox::append_items(&mut catalog).map_err(|e| anyhow::anyhow!("sandbox items {e:?}"))?;
-    let appended = [
-        farm::append_items(plan, &mut catalog)?,
-        husbandry::append_items(plan, &mut catalog)?,
-        combat::append_items(plan, &mut catalog)?,
-    ];
-    if !appended.contains(&true) {
-        let (items, _) =
-            mw_sandbox::builtin().map_err(|e| anyhow::anyhow!("builtin items {e:?}"))?;
-        return Ok(Arc::new(items));
-    }
-    let (items, _) = catalog
+    farm::append_items(plan, &mut catalog)?;
+    husbandry::append_items(plan, &mut catalog)?;
+    combat::append_items(plan, &mut catalog)?;
+    let (items, recipes) = catalog
         .build()
         .map_err(|e| anyhow::anyhow!("pack catalog {e:?}"))?;
-    Ok(Arc::new(items))
+    Ok((Arc::new(items), Arc::new(recipes)))
 }
 
 /// 计划里各包需要的方块补进存档方块表末尾，已有的保留原编号。

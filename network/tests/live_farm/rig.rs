@@ -169,6 +169,7 @@ impl Rig {
             pos,
             face: 2,
             hand: 0,
+            look: mw_network::authority::LOOK_NONE,
             expect_chunk_rev: 0,
         })
         .await

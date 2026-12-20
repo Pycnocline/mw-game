@@ -77,4 +77,8 @@ impl TerrainRead for LocalTerrain {
     fn block_id(&self, name: &str) -> Option<BlockId> {
         self.table.id(name)
     }
+
+    fn placed_variant(&self, block: BlockId, face: u8, look: u8) -> Option<BlockId> {
+        self.table.placed(block, face, look)
+    }
 }

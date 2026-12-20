@@ -1,6 +1,6 @@
 //! 命令编码：新命令的往返、定长与尾随字节，以及既有帧的字节不变。
 
-use super::command::AuthorityCommand;
+use super::command::{AuthorityCommand, LOOK_NONE};
 use mw_world::ChunkPos;
 
 fn samples() -> Vec<AuthorityCommand> {
@@ -14,6 +14,7 @@ fn samples() -> Vec<AuthorityCommand> {
             pos: [5, -6, 7],
             face: 5,
             hand: 0,
+            look: LOOK_NONE,
             expect_chunk_rev: 0,
         },
         AuthorityCommand::Pickup {
@@ -29,7 +30,8 @@ fn new_commands_round_trip_with_fixed_little_endian_layout() {
     for cmd in samples() {
         let bytes = cmd.encode().unwrap();
         assert_eq!(AuthorityCommand::decode(&bytes).unwrap(), cmd);
-        assert!(AuthorityCommand::decode(&[&bytes[..], &[0]].concat()).is_err());
+        // 使用方块可带一个末尾字节（放置环境），所以多出的字节取两个。
+        assert!(AuthorityCommand::decode(&[&bytes[..], &[0, 0]].concat()).is_err());
         assert!(AuthorityCommand::decode(&bytes[..bytes.len() - 1]).is_err());
     }
     let brk = samples()[0].encode().unwrap();

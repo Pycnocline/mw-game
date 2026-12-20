@@ -19,9 +19,10 @@ impl AuthorityState {
             landing: Default::default(),
             loaders: Default::default(),
             presence: Default::default(),
-            players: super::super::players::Players::new(Arc::new(
-                mw_sandbox::builtin().unwrap().0,
-            )),
+            players: {
+                let (items, recipes) = mw_sandbox::builtin().unwrap();
+                super::super::players::Players::new(Arc::new(items), Arc::new(recipes))
+            },
             vitals: Default::default(),
             diets: super::super::diet::DietHost::new(
                 &mw_sandbox::builtin().unwrap().0,

@@ -5,6 +5,8 @@ use mw_world::ChunkPos;
 
 pub(crate) const CMD_REQUEST: &[u8; 4] = b"MWC1";
 pub(crate) const MAX_CMD_LEN: usize = 4096;
+/// `Use` 的放置环境编码取它表示“不带环境”：按手持方块原样放，线上用旧的定长编码。
+pub const LOOK_NONE: u8 = mw_world::LOOK_NONE;
 
 /// 客户端可提交至实时权威服务端的写操作命令。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -18,7 +20,9 @@ pub enum AuthorityCommand {
     },
     /// 背包槽位操作，只作用于发令玩家自己的服务端背包。
     ///
-    /// `kind`：0 点选、1 拖放、2 快速移动、3 选中快捷栏。`expect_rev` 为客户端所见的玩家修订，
+    /// `kind`：0 点选、1 拖放、2 快速移动、3 选中快捷栏；4 起与 `mw_actions` 的背包操作同号：
+    /// 4 副手、收纳包、升级槽、背部槽与合成格点选（合成格是 `slot2` 4），5 整理，6 切换锁定，
+    /// 7 清合成格，8 从光标放下若干件。`expect_rev` 为客户端所见的玩家修订，
     /// 与服务端不符则整条拒绝，0 表示不核对。
     Inv {
         /// 操作种类。
@@ -44,6 +48,9 @@ pub enum AuthorityCommand {
         expect_chunk_rev: u64,
     },
     /// 使用方块：放置手持方块、开门。`pos` 是被点击的方块，放置位置为其 `face` 面的相邻格。
+    ///
+    /// `look` 是放置环境的一字节编码（`mw_world::Placement::to_code`），服务端据此在状态族
+    /// （台阶、楼梯、朝向方块）里选变体；[`LOOK_NONE`] 表示按手持方块原样放，线上编码与旧版逐字节相同。
     Use {
         /// 被点击方块的世界坐标。
         pos: [i32; 3],
@@ -51,6 +58,8 @@ pub enum AuthorityCommand {
         face: u8,
         /// 使用的手，目前只有 0（主手）。
         hand: u8,
+        /// 放置环境编码，或 [`LOOK_NONE`]。
+        look: u8,
         /// 客户端预期的目标区块修订，0 表示不核对。
         expect_chunk_rev: u64,
     },
@@ -101,6 +110,31 @@ pub enum AuthorityCommand {
         /// 床的世界坐标。
         bed: [i32; 3],
     },
+    /// 取合成格成品，规则同 `mw_actions::Action::Craft`，只作用于发令玩家自己的服务端合成格与背包。
+    Craft {
+        /// 合成格边长，2（随身）或 3（工作台）。
+        dim: u8,
+        /// 0 做一份放到光标，1 反复做直到背包放不下。
+        mode: u8,
+    },
+    /// 关窗：合成格与光标上的物品退回背包，放不下的留在原处。没有可退的也算成功。
+    GridClear,
+    /// 丢出手持格（`from` 0）或光标（`from` 1）上的 `count` 件，方向由 `aim` 给出。
+    Throw {
+        /// 来源：0 手持格，1 光标。
+        from: u8,
+        /// 丢出件数，至少 1。
+        count: u32,
+        /// 水平角与俯仰角，`mw_actions::encode_aim` 的编码。
+        aim: [u16; 2],
+    },
+    /// 创造物品栏取物，只有创造模式能用。
+    Palette {
+        /// 物品表序号；垃圾格操作不用。
+        item: u32,
+        /// 0 左键、1 右键、2 放进背包、3 垃圾格、4 取满。
+        button: u8,
+    },
 }
 
 pub(super) fn chunk_of_block(pos: &[i32; 3]) -> ChunkPos {
@@ -113,9 +147,14 @@ impl AuthorityCommand {
     pub fn chunk_pos(&self) -> ChunkPos {
         match self {
             // 背包与拾取在命令里没有坐标：拾取的区块由服务端按掉落位置判定。
-            Self::Inv { .. } | Self::Pickup { .. } | Self::Eat { .. } | Self::Attack { .. } => {
-                ChunkPos::new(0, 0, 0)
-            }
+            Self::Inv { .. }
+            | Self::Pickup { .. }
+            | Self::Eat { .. }
+            | Self::Attack { .. }
+            | Self::Craft { .. }
+            | Self::GridClear
+            | Self::Throw { .. }
+            | Self::Palette { .. } => ChunkPos::new(0, 0, 0),
             Self::Door { lower: pos, .. } | Self::Sleep { bed: pos } => chunk_of_block(pos),
             Self::PlaceBlock { pos, .. }
             | Self::Break { pos, .. }
@@ -132,7 +171,14 @@ impl AuthorityCommand {
     /// 需要区块写权限的目标区块；只改自己背包的命令没有。
     pub fn grant_chunk(&self) -> Option<ChunkPos> {
         match self {
-            Self::Inv { .. } | Self::Pickup { .. } | Self::Eat { .. } | Self::Attack { .. } => None,
+            Self::Inv { .. }
+            | Self::Pickup { .. }
+            | Self::Eat { .. }
+            | Self::Attack { .. }
+            | Self::Craft { .. }
+            | Self::GridClear
+            | Self::Throw { .. }
+            | Self::Palette { .. } => None,
             Self::Door { .. } | Self::Sleep { .. } => Some(self.chunk_pos()),
             Self::PlaceBlock { .. }
             | Self::Break { .. }

@@ -50,7 +50,7 @@ fn only_door_and_sleep_need_a_chunk_grant_and_the_target_follows_the_block() {
 
 #[test]
 fn unknown_tags_after_the_life_commands_stay_rejected() {
-    assert!(AuthorityCommand::decode(&[13, 0, 0]).is_err());
+    assert!(AuthorityCommand::decode(&[17, 0, 0]).is_err());
     assert!(AuthorityCommand::decode(&[10]).is_err());
     assert!(AuthorityCommand::decode(&[11; 20]).is_err());
 }

@@ -126,6 +126,7 @@ async fn crash_after_journal_before_boundary_replays_chests_and_bag_without_doub
         pos: [1, 1, 2],
         face: 5,
         hand: 0,
+        look: mw_network::authority::LOOK_NONE,
         expect_chunk_rev: 0,
     };
     let (_, placed) = c.submit_command(Mode::Tcp, OpId(1), &wall).await?;

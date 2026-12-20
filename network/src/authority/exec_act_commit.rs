@@ -53,7 +53,7 @@ pub(super) fn commit(
             .collect::<Result<Vec<_>>>()?;
         Some((TERRAIN_ID, lines.join("\n").into_bytes()))
     } else if !Stage::is_empty(&drops) {
-        Some((DROPS_ID, Stage::encode(&drops)))
+        Some((DROPS_ID, super::exec_throw::payload(st, &drops)?))
     } else {
         None
     };

@@ -7,6 +7,9 @@
 #![warn(missing_docs)]
 
 mod codec;
+#[cfg(test)]
+mod codec_tests;
+mod grid_wire;
 mod inv_wire;
 mod inventory;
 mod shards;

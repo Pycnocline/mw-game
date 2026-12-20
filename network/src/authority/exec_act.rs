@@ -111,6 +111,7 @@ fn plan(
             pos,
             face,
             hand,
+            look,
             expect_chunk_rev,
         } => {
             pin_chunk(&mut expect, pos, expect_chunk_rev);
@@ -120,7 +121,7 @@ fn plan(
                     pos,
                     face,
                     hand,
-                    look: mw_actions::LOOK_NONE,
+                    look,
                 },
                 chunk_of_cell(pos),
                 vec![pos, target],

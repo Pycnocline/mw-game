@@ -1,7 +1,7 @@
 //! 玩家物品的稳定编码。核对每套背包自己的扩容配置，不改世界物品表的全局堆叠倍数。
 
 use mw_items::expand::{STRAP_SLOTS, UPGRADE_SLOTS};
-use mw_items::player::{HOTBAR, PLAYER_SLOTS};
+use mw_items::player::{GRID_SLOTS, HOTBAR, PLAYER_SLOTS};
 use mw_items::{Cursor, Expand, Inventory, ItemData, ItemRegistry, ItemStack, PlayerInv};
 use mw_save::{Reader, Writer};
 use std::collections::BTreeSet;
@@ -13,13 +13,14 @@ fn inventories(p: &PlayerInv) -> [&Inventory; 5] {
     [&p.inv, &p.upgrades, &p.back, &p.pack, &p.off]
 }
 
-fn validate(reg: &ItemRegistry, p: &PlayerInv) -> Result<(), String> {
+pub(crate) fn validate(reg: &ItemRegistry, p: &PlayerInv) -> Result<(), String> {
     if p.upgrades.len() != UPGRADE_SLOTS
         || p.back.len() != 1
         || p.off.len() != 1
         || p.selected >= HOTBAR
         || p.locked.len() > MAX_SLOTS
         || inventories(p).iter().any(|inv| inv.len() > MAX_SLOTS)
+        || p.grid.len() != GRID_SLOTS
     {
         return Err("背包格数或手持索引无效".into());
     }
@@ -34,6 +35,7 @@ fn validate(reg: &ItemRegistry, p: &PlayerInv) -> Result<(), String> {
         inventories(p)
             .into_iter()
             .flat_map(|inv| inv.slots().iter().flatten().copied())
+            .chain(p.grid.slots().iter().flatten().copied())
             .chain(p.cursor.held())
     };
     if stacks().any(|s| s.item.0 as usize >= reg.len()) {
@@ -78,7 +80,7 @@ fn validate(reg: &ItemRegistry, p: &PlayerInv) -> Result<(), String> {
     Ok(())
 }
 
-fn write_stack(
+pub(crate) fn write_stack(
     w: &mut Writer,
     reg: &ItemRegistry,
     stack: Option<ItemStack>,
@@ -135,7 +137,10 @@ pub(crate) fn write(
     write_stack(w, reg, p.cursor.held(), remaining)
 }
 
-fn read_stack(r: &mut Reader<'_>, reg: &ItemRegistry) -> Result<Option<ItemStack>, String> {
+pub(crate) fn read_stack(
+    r: &mut Reader<'_>,
+    reg: &ItemRegistry,
+) -> Result<Option<ItemStack>, String> {
     let key = r.str()?;
     if key.is_empty() {
         return Ok(None);

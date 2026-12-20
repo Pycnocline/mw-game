@@ -1,0 +1,97 @@
+//! 分片版本 4 的合成格编码：两份都空时仍写版本 3 且字节不变，非空时写版本 4 并在末尾追加格；
+//! 期望字节按 `grid_wire` 的格式手推，不从被测函数取值。
+
+use crate::codec::{decode, encode};
+use crate::{Mode, PlayerState};
+use mw_items::{ItemRegistry, ItemStack};
+use mw_session::PlayerId;
+
+fn items() -> ItemRegistry {
+    ItemRegistry::from_json(
+        r#"{"items":[{"key":"stone","name":"石","category":"material","max_stack":16}]}"#,
+    )
+    .unwrap()
+}
+
+fn state() -> PlayerState {
+    PlayerState {
+        player: PlayerId(7),
+        revision: 2,
+        position: [1.0, 2.0, 3.0],
+        yaw: 0.0,
+        pitch: 0.0,
+        respawn: None,
+        mode: Mode::Survival,
+        survival: mw_items::PlayerInv::new(),
+        creative: mw_items::PlayerInv::new(),
+        health: 20,
+        air_ms: 0,
+        diet: Vec::new(),
+        dimension: crate::MAIN_DIMENSION.to_owned(),
+        at: Vec::new(),
+    }
+}
+
+/// 一份合成格的字节：`u32` 格数 9，然后每格一个物品堆（空格是长度为 0 的键）。
+fn empty_grid() -> Vec<u8> {
+    let mut out = 9u32.to_le_bytes().to_vec();
+    out.extend([0u8; 9 * 4]);
+    out
+}
+
+#[test]
+fn empty_grids_keep_version_3_and_filled_grids_append_a_tail_in_version_4() {
+    let reg = items();
+    let mut s = state();
+    let v3 = encode(&reg, 1, &s).unwrap();
+    // 头：键 `MWPL`（4 字节长度加 4 字节），其后是 `u32` 版本。
+    assert_eq!(&v3[..8], &[4, 0, 0, 0, b'M', b'W', b'P', b'L']);
+    assert_eq!(&v3[8..12], &3u32.to_le_bytes());
+
+    s.survival
+        .grid
+        .set(0, Some(ItemStack::new(reg.id("stone").unwrap(), 3)));
+    let v4 = encode(&reg, 1, &s).unwrap();
+    assert_eq!(&v4[8..12], &4u32.to_le_bytes());
+    // 除版本号外，前面的字节与版本 3 逐字相同；后面是两份合成格。
+    assert_eq!(&v4[..8], &v3[..8]);
+    assert_eq!(&v4[12..v3.len()], &v3[12..]);
+    let mut tail = 9u32.to_le_bytes().to_vec();
+    // 第 0 格：键 "stone"（长度 5），件数 3，附加数据 0 项。
+    tail.extend([
+        5, 0, 0, 0, b's', b't', b'o', b'n', b'e', 3, 0, 0, 0, 0, 0, 0, 0,
+    ]);
+    tail.extend([0u8; 8 * 4]);
+    tail.extend(empty_grid());
+    assert_eq!(&v4[v3.len()..], tail.as_slice());
+
+    assert_eq!(decode(&reg, 1, &v4).unwrap(), s);
+    assert!(decode(&reg, 1, &v3)
+        .unwrap()
+        .survival
+        .grid
+        .slots()
+        .iter()
+        .all(Option::is_none));
+}
+
+#[test]
+fn creative_grid_round_trips_and_malformed_tails_are_rejected() {
+    let reg = items();
+    let mut s = state();
+    s.creative
+        .grid
+        .set(8, Some(ItemStack::new(reg.id("stone").unwrap(), 16)));
+    let bytes = encode(&reg, 1, &s).unwrap();
+    assert_eq!(decode(&reg, 1, &bytes).unwrap(), s);
+    // 少一个字节、多一个字节，都拒绝。
+    assert!(decode(&reg, 1, &bytes[..bytes.len() - 1]).is_err());
+    let mut extra = bytes.clone();
+    extra.push(0);
+    assert!(decode(&reg, 1, &extra).is_err());
+    // 超过堆叠上限的格内物品被拒绝（16 个以上）。
+    s.creative
+        .grid
+        .set(8, Some(ItemStack::new(reg.id("stone").unwrap(), 17)));
+    assert!(encode(&reg, 1, &s).is_err());
+}

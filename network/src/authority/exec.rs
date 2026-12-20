@@ -78,6 +78,12 @@ pub(super) fn execute_command(
         AuthorityCommand::Attack { .. } => {
             super::exec_attack::run_attack(st, ticket, (player, op, digest), cmd, now)
         }
+        AuthorityCommand::Craft { .. }
+        | AuthorityCommand::GridClear
+        | AuthorityCommand::Throw { .. }
+        | AuthorityCommand::Palette { .. } => {
+            super::exec_craft::run_craft_cmd(st, ticket, (player, op, digest), cmd, now)
+        }
         AuthorityCommand::Eat { .. }
         | AuthorityCommand::Door { .. }
         | AuthorityCommand::Sleep { .. } => {

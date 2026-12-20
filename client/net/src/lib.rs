@@ -10,6 +10,7 @@ pub use mw_network::authority::WildlifeView;
 pub use mw_network::authority::{
     AuthorityCommand, ChatKind, CommandReceipt, HandshakeReply, PackRequirements, RequiredPack,
     RequirementMismatch, SemVer, ServerCommandOutcome, ServerCommandReceipt, ENGINE_VERSION,
+    LOOK_NONE,
 };
 pub use mw_network::authority::{PlayerPose, VisiblePlayer};
 pub use mw_network::dimension::DimScope;
@@ -63,6 +64,9 @@ pub struct PlayerInfo {
 }
 
 mod cmd;
+mod cmd_craft;
+#[cfg(test)]
+mod cmd_craft_tests;
 mod cmd_life;
 #[cfg(test)]
 mod cmd_life_tests;
@@ -71,6 +75,7 @@ mod cmd_tests;
 pub use cmd::SessionCmd;
 
 mod event;
+mod session_craft;
 mod session_life;
 pub use event::{CommandFailure, PredictionId, SessionEvent};
 

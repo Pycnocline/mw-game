@@ -1,6 +1,6 @@
-//! 玩家分片的版本化小端编码。版本 2 追加所在维度，版本 3 追加各维度的上次离开位置；更早版本的分片读作主维度与空记录。服内物品号、网络身份和权限都不写入。
+//! 玩家分片的版本化小端编码。版本 2 追加所在维度，版本 3 追加各维度的上次离开位置，版本 4 追加两套背包的合成格（只在任一格非空时才写，见 `grid_wire`）；更早版本的分片读作主维度、空记录与空合成格。服内物品号、网络身份和权限都不写入。
 
-use crate::{inventory, Mode, PlayerState, Respawn};
+use crate::{grid_wire, inventory, Mode, PlayerState, Respawn};
 use mw_items::ItemRegistry;
 use mw_save::{Reader, Writer};
 use mw_session::PlayerId;
@@ -66,9 +66,14 @@ pub(crate) fn encode(
     state: &PlayerState,
 ) -> Result<Vec<u8>, String> {
     validate(state)?;
+    let version = if grid_wire::both_empty(&state.survival, &state.creative) {
+        3
+    } else {
+        4
+    };
     let mut out = Writer::new();
     out.str("MWPL")
-        .u32(3)
+        .u32(version)
         .u64(generation)
         .u64(state.player.0)
         .u64(state.revision);
@@ -98,6 +103,10 @@ pub(crate) fn encode(
         out.str(name);
         write_pos(&mut out, *pos);
     }
+    if version >= 4 {
+        grid_wire::write(&mut out, reg, &state.survival, &mut remaining)?;
+        grid_wire::write(&mut out, reg, &state.creative, &mut remaining)?;
+    }
     let bytes = out.finish();
     if bytes.len() > MAX_BYTES {
         return Err("玩家分片过大".into());
@@ -115,7 +124,7 @@ pub(crate) fn decode(
         return Err("玩家分片长度、格式或世界代不符".into());
     }
     let version = r.u32()?;
-    if !matches!(version, 1..=3) || r.u64()? != generation {
+    if !matches!(version, 1..=4) || r.u64()? != generation {
         return Err("玩家分片长度、格式或世界代不符".into());
     }
     let player = PlayerId(r.u64()?);
@@ -176,6 +185,10 @@ pub(crate) fn decode(
             let name = r.str()?.to_owned();
             state.at.push((name, read_pos(&mut r)?));
         }
+    }
+    if version >= 4 {
+        grid_wire::read(&mut r, reg, &mut state.survival)?;
+        grid_wire::read(&mut r, reg, &mut state.creative)?;
     }
     if !r.is_empty() {
         return Err("玩家分片含多余字节".into());

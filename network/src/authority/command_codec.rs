@@ -1,6 +1,6 @@
 //! 权威命令的规范小端编码与解码；枚举定义与回执见 `command.rs`。
 
-use super::command::{AuthorityCommand, MAX_CMD_LEN};
+use super::command::{AuthorityCommand, LOOK_NONE, MAX_CMD_LEN};
 use anyhow::{bail, ensure, Context, Result};
 
 pub(super) fn put_pos(out: &mut Vec<u8>, pos: &[i32; 3]) {
@@ -50,12 +50,17 @@ impl AuthorityCommand {
                 pos,
                 face,
                 hand,
+                look,
                 expect_chunk_rev,
             } => {
                 let mut out = vec![3];
                 put_pos(&mut out, pos);
                 out.extend_from_slice(&[*face, *hand]);
                 out.extend_from_slice(&expect_chunk_rev.to_le_bytes());
+                // 不带环境时仍是旧的 22 字节；带环境才在末尾追加一个字节。
+                if *look != LOOK_NONE {
+                    out.push(*look);
+                }
                 Ok(out)
             }
             Self::Pickup {
@@ -88,6 +93,9 @@ impl AuthorityCommand {
                 Ok(out)
             }
             Self::Eat { .. } | Self::Door { .. } | Self::Sleep { .. } => Ok(self.encode_life()),
+            Self::Craft { .. } | Self::GridClear | Self::Throw { .. } | Self::Palette { .. } => {
+                Ok(self.encode_craft())
+            }
             Self::PlaceBlock { pos, block } => {
                 ensure!(!block.is_empty(), "empty block name");
                 let bytes = block.as_bytes();
@@ -144,11 +152,18 @@ impl AuthorityCommand {
                 })
             }
             3 => {
-                ensure!(input.len() == 22, "bad use command length");
+                ensure!(matches!(input.len(), 22 | 23), "bad use command length");
+                // 第 23 个字节是放置环境；写成“不带环境”的值属于非规范编码，拒绝。
+                let look = input.get(22).copied().unwrap_or(LOOK_NONE);
+                ensure!(
+                    input.len() == 22 || look != LOOK_NONE,
+                    "non-canonical use command"
+                );
                 Ok(Self::Use {
                     pos: read_pos(input)?,
                     face: input[12],
                     hand: input[13],
+                    look,
                     expect_chunk_rev: u64::from_le_bytes(input[14..22].try_into()?),
                 })
             }
@@ -186,6 +201,7 @@ impl AuthorityCommand {
                 })
             }
             10..=12 => Self::decode_life(tag, input),
+            13..=16 => Self::decode_craft(tag, input),
             other => bail!("unknown authority command tag {other}"),
         }
     }
