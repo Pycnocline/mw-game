@@ -97,6 +97,7 @@ where
                 SessionEvent::ServerCommandResult { op, ok, .. } => {
                     format!("ServerCommandResult({op:?}, {ok})")
                 }
+                SessionEvent::DimensionChanged { scope } => format!("DimensionChanged({scope:?})"),
             });
             if matched {
                 return;

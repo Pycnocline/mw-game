@@ -94,6 +94,12 @@ pub enum SessionEvent {
         /// 收包时刻，用于拒绝已过期的队列内容。
         received: std::time::Instant,
     },
+    /// 权威端已把玩家换到另一维度或推进了 `dim_epoch`。工作线程已丢弃旧维度的区块视图与生物镜像，
+    /// 后续请求带新作用域；主线程据此重置流式加载与渲染缓存。
+    DimensionChanged {
+        /// 新的维度与代次。
+        scope: DimScope,
+    },
     /// 在线玩家列表刷新。
     Roster {
         /// 服务端当前发布的场景修订号。

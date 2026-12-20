@@ -124,6 +124,7 @@ async fn expired_write_reconciles_once_and_never_replays_on_reconnect() {
     assert_eq!(op, OpId(2));
     w.client.submit_command(Mode::Tcp, op, &next).await.unwrap();
     w.in_flight = Some(writes::Pending {
+        scope: w.client.scope(),
         prediction: PredictionId(2.try_into().unwrap()),
         op,
         cmd: next,

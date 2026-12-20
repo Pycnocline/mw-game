@@ -162,6 +162,9 @@ impl Worker {
         }
         if !self.views.contains_key(&pos) {
             if let Err(e) = self.client.prepare_chunk(self.cfg.mode, pos).await {
+                if self.recover_dimension(RequestError::of(&e)).await {
+                    return;
+                }
                 let delay = match RequestError::of(&e) {
                     Some(RequestError::Busy | RequestError::Timeout) => Duration::from_millis(250),
                     Some(RequestError::TerrainUnreadable) => Duration::from_secs(30),
@@ -214,33 +217,13 @@ impl Worker {
                 self.views.insert(pos, view);
             }
             Err(err) => {
-                if self.stop_on_protocol_error(RequestError::of(&err)) {
+                if self.recover_dimension(RequestError::of(&err)).await
+                    || self.stop_on_protocol_error(RequestError::of(&err))
+                {
                     return;
                 }
                 self.invalidate_scene(pos);
                 self.cooldowns.insert(pos, Instant::now() + CHUNK_COOLDOWN);
-            }
-        }
-    }
-
-    pub(super) async fn poll_roster(&mut self) {
-        self.last_roster_at = Instant::now();
-        match self.client.fetch_roster(self.cfg.mode).await {
-            Ok((_transport, snap)) => {
-                let players = snap
-                    .players
-                    .into_iter()
-                    .map(|id| crate::PlayerInfo { id })
-                    .collect();
-                self.emit(SessionEvent::Roster {
-                    revision: snap.revision,
-                    players,
-                });
-            }
-            Err(err) => {
-                if !self.stop_on_protocol_error(RequestError::of(&err)) {
-                    self.enter_reconnect(err.to_string());
-                }
             }
         }
     }

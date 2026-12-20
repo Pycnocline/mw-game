@@ -204,4 +204,26 @@ impl Worker {
         self.next_chat_id = self.next_chat_id.saturating_add(1).max(1);
         self.pending_chat.push_back((id, kind, text));
     }
+
+    pub(super) async fn poll_roster(&mut self) {
+        self.last_roster_at = Instant::now();
+        match self.client.fetch_roster(self.cfg.mode).await {
+            Ok((_transport, snap)) => {
+                let players = snap
+                    .players
+                    .into_iter()
+                    .map(|id| crate::PlayerInfo { id })
+                    .collect();
+                self.emit(SessionEvent::Roster {
+                    revision: snap.revision,
+                    players,
+                });
+            }
+            Err(err) => {
+                if !self.stop_on_protocol_error(RequestError::of(&err)) {
+                    self.enter_reconnect(err.to_string());
+                }
+            }
+        }
+    }
 }

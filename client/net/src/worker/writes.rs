@@ -3,6 +3,7 @@
 use super::Worker;
 use crate::{CommandFailure, PredictionId, SessionEvent, SessionState};
 use mw_network::authority::{AuthorityCommand, CommandOutcome};
+use mw_network::dimension::DimScope;
 use mw_network::RequestError;
 use mw_session::OpId;
 use std::time::Duration;
@@ -13,6 +14,8 @@ pub(super) struct Pending {
     pub(super) prediction: PredictionId,
     pub(super) op: OpId,
     pub(super) cmd: AuthorityCommand,
+    /// 发出时的维度与代次。重试与核账必须沿用，回执摘要含它。
+    pub(super) scope: DimScope,
     pub(super) retries: u32,
 }
 
@@ -56,6 +59,7 @@ impl Worker {
                 prediction,
                 op,
                 cmd,
+                scope: self.client.scope(),
                 retries: 0,
             })
             .await;
@@ -83,16 +87,21 @@ impl Worker {
         }
     }
 
-    async fn send_op(&mut self, mut pending: Pending) {
+    pub(super) async fn send_op(&mut self, mut pending: Pending) {
         match self
             .client
-            .submit_command(self.cfg.mode, pending.op, &pending.cmd)
+            .submit_command_in(self.cfg.mode, pending.op, &pending.scope, &pending.cmd)
             .await
         {
             Ok((_, receipt)) => self.finish(pending, CommandOutcome::Applied(receipt)).await,
             Err(err) => {
                 let code = RequestError::of(&err);
-                if self.stop_on_protocol_error(code) {
+                if code == Some(RequestError::StaleDimension) {
+                    // 服务端在占用操作号之前就拒绝了它，命令没有执行。取回新作用域后由主线程撤销预测，
+                    // 改块须以新操作号按新作用域重发。
+                    self.recover_dimension(code).await;
+                    self.finish(pending, CommandOutcome::NotExecuted).await;
+                } else if self.stop_on_protocol_error(code) {
                     pending.retries = 0;
                     self.in_flight = Some(pending);
                 } else if code.is_some_and(RequestError::is_retryable)
@@ -117,7 +126,7 @@ impl Worker {
     async fn query(&mut self, mut pending: Pending, retry: bool) -> Option<Pending> {
         match self
             .client
-            .query_command(self.cfg.mode, pending.op, &pending.cmd)
+            .query_command_in(self.cfg.mode, pending.op, &pending.scope, &pending.cmd)
             .await
         {
             Ok(CommandOutcome::Unknown) if retry => return Some(pending),

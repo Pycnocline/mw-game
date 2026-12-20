@@ -3,6 +3,9 @@
 mod chat;
 #[cfg(test)]
 mod chat_tests;
+#[cfg(test)]
+mod dim_tests;
+mod dims;
 mod ops;
 mod presence;
 #[cfg(test)]
