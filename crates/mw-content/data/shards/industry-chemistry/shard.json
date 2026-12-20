@@ -1,0 +1,506 @@
+{
+ "group": "industry-chemistry",
+ "entries": [
+  {
+   "id": "base:chem_controller_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "role": "controller",
+    "modes": [
+     "reaction",
+     "crack_light",
+     "crack_heavy"
+    ],
+    "bed": "base:catalyst_bed",
+    "recipes": [
+     {
+      "machine": "base:chem_controller_t2",
+      "mode": "crack_light",
+      "inputs": [
+       [
+        "base:heavy_oil",
+        null
+       ],
+       [
+        "base:hydrogen",
+        20
+       ]
+      ],
+      "outputs": [
+       [
+        "base:light_oil",
+        null
+       ]
+      ]
+     },
+     {
+      "machine": "base:chem_controller_t2",
+      "mode": "crack_heavy",
+      "inputs": [
+       [
+        "base:heavy_oil",
+        null
+       ],
+       [
+        "base:hydrogen",
+        40
+       ]
+      ],
+      "outputs": [
+       [
+        "base:light_oil",
+        null
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:chem_controller_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "role": "controller",
+    "modes": [
+     "reaction",
+     "crack_light",
+     "crack_heavy"
+    ],
+    "bed": "base:catalyst_bed",
+    "recipes": [
+     {
+      "machine": "base:chem_controller_t3",
+      "mode": "crack_light",
+      "inputs": [
+       [
+        "base:heavy_oil",
+        null
+       ],
+       [
+        "base:hydrogen",
+        20
+       ]
+      ],
+      "outputs": [
+       [
+        "base:light_oil",
+        null
+       ]
+      ]
+     },
+     {
+      "machine": "base:chem_controller_t3",
+      "mode": "crack_heavy",
+      "inputs": [
+       [
+        "base:heavy_oil",
+        null
+       ],
+       [
+        "base:hydrogen",
+        40
+       ]
+      ],
+      "outputs": [
+       [
+        "base:light_oil",
+        null
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:chem_controller_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "role": "controller",
+    "modes": [
+     "reaction",
+     "crack_light",
+     "crack_heavy"
+    ],
+    "bed": "base:catalyst_bed",
+    "recipes": [
+     {
+      "machine": "base:chem_controller_t4",
+      "mode": "crack_light",
+      "inputs": [
+       [
+        "base:heavy_oil",
+        null
+       ],
+       [
+        "base:hydrogen",
+        20
+       ]
+      ],
+      "outputs": [
+       [
+        "base:light_oil",
+        null
+       ]
+      ]
+     },
+     {
+      "machine": "base:chem_controller_t4",
+      "mode": "crack_heavy",
+      "inputs": [
+       [
+        "base:heavy_oil",
+        null
+       ],
+       [
+        "base:hydrogen",
+        40
+       ]
+      ],
+      "outputs": [
+       [
+        "base:light_oil",
+        null
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:chem_controller_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "role": "controller",
+    "modes": [
+     "reaction",
+     "crack_light",
+     "crack_heavy"
+    ],
+    "bed": "base:catalyst_bed",
+    "recipes": [
+     {
+      "machine": "base:chem_controller_t5",
+      "mode": "crack_light",
+      "inputs": [
+       [
+        "base:heavy_oil",
+        null
+       ],
+       [
+        "base:hydrogen",
+        20
+       ]
+      ],
+      "outputs": [
+       [
+        "base:light_oil",
+        null
+       ]
+      ]
+     },
+     {
+      "machine": "base:chem_controller_t5",
+      "mode": "crack_heavy",
+      "inputs": [
+       [
+        "base:heavy_oil",
+        null
+       ],
+       [
+        "base:hydrogen",
+        40
+       ]
+      ],
+      "outputs": [
+       [
+        "base:light_oil",
+        null
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:chem_controller_t6",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "role": "controller",
+    "modes": [
+     "reaction",
+     "crack_light",
+     "crack_heavy"
+    ],
+    "bed": "base:catalyst_bed",
+    "recipes": [
+     {
+      "machine": "base:chem_controller_t6",
+      "mode": "crack_light",
+      "inputs": [
+       [
+        "base:heavy_oil",
+        null
+       ],
+       [
+        "base:hydrogen",
+        20
+       ]
+      ],
+      "outputs": [
+       [
+        "base:light_oil",
+        null
+       ]
+      ]
+     },
+     {
+      "machine": "base:chem_controller_t6",
+      "mode": "crack_heavy",
+      "inputs": [
+       [
+        "base:heavy_oil",
+        null
+       ],
+       [
+        "base:hydrogen",
+        40
+       ]
+      ],
+      "outputs": [
+       [
+        "base:light_oil",
+        null
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:tower_controller_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "role": "controller",
+    "min_layers": 1,
+    "max_layers": 5,
+    "rule": "collect the first k fractions, the rest becomes base:residue_oil_k<k>"
+   }
+  },
+  {
+   "id": "base:tower_controller_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "role": "controller",
+    "min_layers": 1,
+    "max_layers": 5,
+    "rule": "collect the first k fractions, the rest becomes base:residue_oil_k<k>"
+   }
+  },
+  {
+   "id": "base:tower_controller_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "role": "controller",
+    "min_layers": 1,
+    "max_layers": 5,
+    "rule": "collect the first k fractions, the rest becomes base:residue_oil_k<k>"
+   }
+  },
+  {
+   "id": "base:tower_controller_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "role": "controller",
+    "min_layers": 1,
+    "max_layers": 5,
+    "rule": "collect the first k fractions, the rest becomes base:residue_oil_k<k>"
+   }
+  },
+  {
+   "id": "base:tower_layer",
+   "kind": "block",
+   "fields": {
+    "role": "layer",
+    "adds": "one fraction per layer",
+    "max_layers": 5,
+    "layers": [
+     {
+      "layer": 1,
+      "fluid": "base:light_gas",
+      "ml": 100
+     },
+     {
+      "layer": 2,
+      "fluid": "base:naphtha",
+      "ml": 300
+     },
+     {
+      "layer": 3,
+      "fluid": "base:light_oil",
+      "ml": 250
+     },
+     {
+      "layer": 4,
+      "fluid": "base:heavy_oil",
+      "ml": 250
+     },
+     {
+      "layer": 5,
+      "fluid": "base:bitumen",
+      "ml": 100
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:catalyst_bed",
+   "kind": "block",
+   "fields": {
+    "role": "bed",
+    "batches_per_catalyst": 50,
+    "takes_from": "supply_port",
+    "consumable": "base:catalyst",
+    "charge_at": "first batch of each window"
+   }
+  },
+  {
+   "id": "material:plastic",
+   "kind": "material",
+   "tier": 2,
+   "fields": {
+    "hardness": 2,
+    "conductive": false,
+    "class": "polymer",
+    "uses": [
+     "insulation",
+     "casing"
+    ]
+   }
+  },
+  {
+   "id": "base:catalyst",
+   "kind": "item",
+   "fields": {
+    "role": "supply",
+    "consumed_by": "base:catalyst_bed",
+    "batches_per_unit": 50
+   }
+  },
+  {
+   "id": "base:light_gas",
+   "kind": "fluid",
+   "fields": {
+    "layer": 1,
+    "ml_per_run": 100,
+    "burn_allowed_explicitly": true,
+    "burned_is_own_loss_line": true
+   }
+  },
+  {
+   "id": "base:naphtha",
+   "kind": "fluid",
+   "fields": {
+    "layer": 2,
+    "ml_per_run": 300
+   }
+  },
+  {
+   "id": "base:light_oil",
+   "kind": "fluid",
+   "fields": {
+    "layer": 3,
+    "ml_per_run": 250,
+    "cracking_target": true
+   }
+  },
+  {
+   "id": "base:heavy_oil",
+   "kind": "fluid",
+   "fields": {
+    "layer": 4,
+    "ml_per_run": 250,
+    "cracking_feed": true
+   }
+  },
+  {
+   "id": "base:bitumen",
+   "kind": "fluid",
+   "fields": {
+    "layer": 5,
+    "ml_per_run": 100
+   }
+  },
+  {
+   "id": "base:residue_oil_k1",
+   "kind": "fluid",
+   "tier": 1,
+   "fields": {
+    "k": 1,
+    "keeps": [
+     "base:naphtha",
+     "base:light_oil",
+     "base:heavy_oil",
+     "base:bitumen"
+    ],
+    "separable_by": "towers with more than k layers only"
+   }
+  },
+  {
+   "id": "base:residue_oil_k2",
+   "kind": "fluid",
+   "tier": 2,
+   "fields": {
+    "k": 2,
+    "keeps": [
+     "base:light_oil",
+     "base:heavy_oil",
+     "base:bitumen"
+    ],
+    "separable_by": "towers with more than k layers only"
+   }
+  },
+  {
+   "id": "base:residue_oil_k3",
+   "kind": "fluid",
+   "tier": 3,
+   "fields": {
+    "k": 3,
+    "keeps": [
+     "base:heavy_oil",
+     "base:bitumen"
+    ],
+    "separable_by": "towers with more than k layers only"
+   }
+  },
+  {
+   "id": "base:residue_oil_k4",
+   "kind": "fluid",
+   "tier": 4,
+   "fields": {
+    "k": 4,
+    "keeps": [
+     "base:bitumen"
+    ],
+    "separable_by": "towers with more than k layers only"
+   }
+  },
+  {
+   "id": "base:hydrogen",
+   "kind": "fluid",
+   "fields": {
+    "consumable_for": "cracking",
+    "ml_light": 20,
+    "ml_heavy": 40
+   }
+  }
+ ]
+}

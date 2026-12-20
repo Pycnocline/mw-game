@@ -41,6 +41,7 @@ mod furnace;
 mod furnace_handle;
 mod furnace_state;
 mod gate;
+pub mod industry_chemistry;
 pub mod industry_materials_1;
 pub mod industry_materials_2;
 pub mod industry_materials_3;
