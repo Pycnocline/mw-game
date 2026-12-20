@@ -1,0 +1,184 @@
+{
+ "group": "power-energy-storage",
+ "entries": [
+  {
+   "id": "base:storage_array_controller",
+   "kind": "block",
+   "fields": {
+    "class": "structure",
+    "min_shell_tier": 3,
+    "max_shell_tier": 7,
+    "shared_pool": true
+   }
+  },
+  {
+   "id": "base:array_cell_t3",
+   "kind": "block",
+   "fields": {
+    "class": "structure",
+    "capacity_units": 2000000,
+    "self_discharge_per_s": 1,
+    "min_shell_tier": 3
+   },
+   "tier": 3
+  },
+  {
+   "id": "base:array_cell_t5",
+   "kind": "block",
+   "fields": {
+    "class": "structure",
+    "capacity_units": 20000000,
+    "self_discharge_per_s": 5,
+    "min_shell_tier": 5
+   },
+   "tier": 5
+  },
+  {
+   "id": "base:array_cell_t7",
+   "kind": "block",
+   "fields": {
+    "class": "structure",
+    "capacity_units": 200000000,
+    "self_discharge_per_s": 20,
+    "min_shell_tier": 7
+   },
+   "tier": 7
+  },
+  {
+   "id": "base:structure_shell_t3",
+   "kind": "block",
+   "fields": {
+    "class": "structure",
+    "shell_tier": 3,
+    "gates": [
+     "array_cell",
+     "component"
+    ]
+   },
+   "tier": 3
+  },
+  {
+   "id": "base:structure_shell_t5",
+   "kind": "block",
+   "fields": {
+    "class": "structure",
+    "shell_tier": 5,
+    "gates": [
+     "array_cell",
+     "component"
+    ]
+   },
+   "tier": 5
+  },
+  {
+   "id": "base:structure_shell_t7",
+   "kind": "block",
+   "fields": {
+    "class": "structure",
+    "shell_tier": 7,
+    "gates": [
+     "array_cell",
+     "component"
+    ]
+   },
+   "tier": 7
+  },
+  {
+   "id": "base:battery_t2",
+   "kind": "block",
+   "fields": {
+    "class": "storage",
+    "capacity_units": 400000,
+    "port_width": 1,
+    "pack": {
+     "item": "base:battery_pack_t2",
+     "count": 8
+    }
+   },
+   "tier": 2
+  },
+  {
+   "id": "base:battery_t3",
+   "kind": "block",
+   "fields": {
+    "class": "storage",
+    "capacity_units": 3000000,
+    "port_width": 2,
+    "pack": {
+     "item": "base:capacitor_pack_t3",
+     "count": 8
+    }
+   },
+   "tier": 3
+  },
+  {
+   "id": "base:battery_charge_slot",
+   "kind": "item",
+   "fields": {
+    "class": "storage",
+    "occupies_port": false,
+    "source": "cabinet_stored"
+   }
+  },
+  {
+   "id": "base:cell_t1",
+   "kind": "item",
+   "fields": {
+    "class": "storage",
+    "handheld": true,
+    "capacity_units": 2000
+   },
+   "tier": 1
+  },
+  {
+   "id": "base:cell_t2",
+   "kind": "item",
+   "fields": {
+    "class": "storage",
+    "handheld": true,
+    "capacity_units": 16000
+   },
+   "tier": 2
+  },
+  {
+   "id": "base:cell_t3",
+   "kind": "item",
+   "fields": {
+    "class": "storage",
+    "handheld": true,
+    "capacity_units": 120000
+   },
+   "tier": 3
+  },
+  {
+   "id": "base:battery_pack_t1",
+   "kind": "item",
+   "fields": {
+    "class": "storage",
+    "used_by": "battery_t1",
+    "count_per_cabinet": 4
+   },
+   "tier": 1
+  },
+  {
+   "id": "base:battery_pack_t2",
+   "kind": "item",
+   "fields": {
+    "class": "storage",
+    "used_by": "battery_t2",
+    "count_per_cabinet": 8
+   },
+   "tier": 2
+  },
+  {
+   "id": "base:capacitor_pack_t3",
+   "kind": "item",
+   "fields": {
+    "class": "storage",
+    "used_by": "battery_t3",
+    "count_per_cabinet": 8
+   },
+   "tier": 3
+  }
+ ]
+}
