@@ -28,6 +28,7 @@
 
 | 目录 | 内容 |
 | --- | --- |
+| [design/foundation/](design/foundation/README.md) | 底座、宿主、联机、玩家检查点和世界存档 |
 | [design/simulation/](design/simulation/) | 工业模拟草案、M1 单线工厂规则、联网制作验收 |
 | [design/industry-core/](design/industry-core/) | 工业核心：材料、化学、电路、研究 |
 | [design/power/](design/power/) | 电力 |
