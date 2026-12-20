@@ -178,7 +178,7 @@ impl Chests {
     /// 取得这一格的箱子存储；方块是箱子但尚未创建存储时惰性建一个空箱。
     pub fn chest_at(&mut self, world: &World, pos: BlockPos) -> Option<SharedChest> {
         if let Some(c) = self.chests.get(&pos) {
-            return Some(c.clone());
+            return (!world.is_loaded(pos.chunk()) || self.is_chest(world, pos)).then(|| c.clone());
         }
         let slots = self.slots_of(world, pos)?;
         let chest = Arc::new(RwLock::new(Chest::new(slots, self.items.clone())));
@@ -211,7 +211,11 @@ impl Chests {
             let WorldEvent::BlockChanged { pos, .. } = *event else {
                 continue;
             };
-            if self.is_chest(world, pos) || !self.chests.contains_key(&pos) {
+            if !self.chests.contains_key(&pos) {
+                continue;
+            }
+            let block = crate::container_edits::after_events(world, events, pos);
+            if self.kinds.iter().any(|&(b, _)| Some(b) == block) {
                 continue;
             }
             let Some(chest) = self.chests.remove(&pos) else {

@@ -229,3 +229,68 @@ fn utf8_limit_preflights_both_domains_before_any_write() {
     assert!(game.save().unwrap_err().contains("chests"));
     assert_eq!(read(), prev);
 }
+
+#[test]
+fn pending_placement_followed_by_eviction_preserves_both_containers() {
+    use mw_play::{Chests, Furnaces};
+    use mw_world::{Chunk, World};
+    let game = VoxelGame::new(1, common::cfg()).unwrap();
+    let (items, _) = game.shared_catalog();
+    let tagged = tagged(&items, "wooden_pick", 12);
+    let mut chests = Chests::new(game.registry(), items);
+    let mut furnaces = Furnaces::new(game.registry());
+    let mut world = World::new();
+    let a = BlockPos::new(1, 2, 1);
+    let b = a.offset([1, 0, 0]);
+    world.insert_chunk(a.chunk(), Chunk::default());
+    world.set_block(a, game.registry().lookup("base:chest").unwrap());
+    world.set_block(b, game.registry().lookup("base:furnace").unwrap());
+    chests
+        .chest_at(&world, a)
+        .unwrap()
+        .write()
+        .unwrap()
+        .give(tagged);
+    furnaces
+        .furnace_at(&world, b)
+        .unwrap()
+        .write()
+        .unwrap()
+        .output = Some(tagged);
+    world.remove_chunk(a.chunk());
+    let events = world.drain_events();
+    assert!(chests.on_events(&world, &events).is_empty());
+    assert!(furnaces.on_events(&world, &events).is_empty());
+    assert_eq!(
+        chests.chest_at(&world, a).unwrap().read().unwrap().slots()[0],
+        Some(tagged)
+    );
+    assert_eq!(
+        furnaces.peek(b).unwrap().read().unwrap().output,
+        Some(tagged)
+    );
+}
+
+#[test]
+fn saving_immediately_after_replacement_cannot_commit_duplicate_positions() {
+    let dir = Save::new("swap");
+    let (mut game, at) = dir.open();
+    let chest = game.registry().lookup("base:chest").unwrap();
+    let furnace = game.registry().lookup("base:furnace").unwrap();
+    game.set_block(at, chest).unwrap();
+    let stone = ItemStack::new(game.items().id("stone").unwrap(), 3);
+    game.chest_at(at).unwrap().write().unwrap().give(stone);
+    game.set_block(at, furnace).unwrap();
+    assert!(game.chest_at(at).is_none());
+    let tool = tagged(game.items(), "wooden_pick", 12);
+    game.furnace_at(at).unwrap().write().unwrap().output = Some(tool);
+    for _ in 0..2 {
+        game.save().unwrap();
+        assert_eq!(game.loose_items().map(|s| s.count).sum::<u32>(), 3);
+    }
+    drop(game);
+    let (mut game, _) = dir.open();
+    assert!(game.chest_at(at).is_none());
+    let output = game.furnace_at(at).unwrap().read().unwrap().output.unwrap();
+    assert_wear(game.items(), output, 12);
+}

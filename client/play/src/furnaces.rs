@@ -145,7 +145,8 @@ impl Furnaces {
     /// 取得这一格的熔炉句柄；方块是熔炉但尚未创建时惰性建立空熔炉。
     pub fn furnace_at(&mut self, world: &World, pos: BlockPos) -> Option<SharedFurnace> {
         if let Some(f) = self.entries.get(&pos) {
-            return Some(f.clone());
+            return (!world.is_loaded(pos.chunk()) || self.is_furnace(world, pos))
+                .then(|| f.clone());
         }
         if !self.is_furnace(world, pos) {
             return None;
@@ -191,7 +192,11 @@ impl Furnaces {
             let WorldEvent::BlockChanged { pos, .. } = *event else {
                 continue;
             };
-            if self.is_furnace(world, pos) || !self.entries.contains_key(&pos) {
+            if !self.entries.contains_key(&pos) {
+                continue;
+            }
+            let block = crate::container_edits::after_events(world, events, pos);
+            if self.block == block {
                 continue;
             }
             let Some(f) = self.entries.remove(&pos) else {

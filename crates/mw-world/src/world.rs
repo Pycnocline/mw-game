@@ -261,6 +261,11 @@ impl World {
         self.light_dirty.extend(self.chunks.keys().copied());
     }
 
+    /// 在不影响下一帧事件分派的前提下，查看尚未交给宿主的变更。
+    pub fn pending_events(&self) -> &[WorldEvent] {
+        &self.events
+    }
+
     /// 取走累积的事件。
     pub fn drain_events(&mut self) -> Vec<WorldEvent> {
         std::mem::take(&mut self.events)

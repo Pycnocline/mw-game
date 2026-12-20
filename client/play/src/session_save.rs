@@ -19,12 +19,16 @@ impl VoxelGame {
 
     /// 立刻存档：改过的区块、玩家位置、元数据。没有存档目录时什么也不做。
     pub fn save(&mut self) -> Result<(), String> {
+        if self.saving.is_some() {
+            self.settle_container_changes();
+        }
         let Some(s) = self.saving.as_mut() else {
             return Ok(());
         };
         s.defer_eviction_flush();
         // 两域全部编码通过后再取走脏区块或执行任何域写入。
         let base = &self.simulation.state().base;
+        crate::container_migration::validate_positions(&base.chests, &base.furnaces)?;
         let chests = crate::chests_save::encode(&base.chests)?;
         let furnaces = crate::furnaces_save::encode(&base.furnaces, &base.items)?;
         let modified = self.streamer.take_modified();
@@ -56,6 +60,36 @@ impl VoxelGame {
                 problems
             },
         )
+    }
+
+    // 两帧之间也可保存，例如指令把箱子换成熔炉后立即退回标题。
+    // 只结算旧容器。下帧仍分派事件，已移除的存储不会再次掉落。
+    fn settle_container_changes(&mut self) {
+        let world = self.streamer.world();
+        let simulation = &mut self.simulation;
+        use crate::base_state::{CHESTS_ID, FURNACES_ID};
+        let events = world.pending_events();
+        if !events
+            .iter()
+            .any(|e| matches!(e, mw_world::WorldEvent::BlockChanged { .. }))
+        {
+            return;
+        }
+        let mut drops = Vec::new();
+        if let Some(state) = simulation.edit(CHESTS_ID) {
+            drops.extend(state.base.chests.on_events(world, events));
+        }
+        if let Some(state) = simulation.edit(FURNACES_ID) {
+            drops.extend(state.base.furnaces.on_events(world, events));
+        }
+        if !drops.is_empty() {
+            if let Some(state) = simulation.edit(mw_mod_drops::DROPS_ID) {
+                state
+                    .base
+                    .loose
+                    .drop_from_machines(&state.base.items, drops);
+            }
+        }
     }
 
     /// 进世界时可提前取走开档告警，否则它们随下一帧的存档通知发出。

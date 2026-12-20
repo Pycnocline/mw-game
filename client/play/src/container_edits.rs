@@ -4,9 +4,19 @@ use crate::furnaces::{Furnace, SharedFurnace, FURNACE_SLOTS};
 use crate::survival::Survival;
 use crate::VoxelGame;
 use mw_items::{ItemRegistry, ItemStack};
-use mw_world::{BlockPos, World, AIR};
+use mw_world::{BlockAccess, BlockId, BlockPos, World, WorldEvent, AIR};
 use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock, Weak};
+
+/// 流送可能在分派事件之前驱逐整个区块。此时只能用本批最后一次写入来判断是否拆除了容器。
+pub(crate) fn after_events(world: &World, events: &[WorldEvent], at: BlockPos) -> Option<BlockId> {
+    world.block(at).or_else(|| {
+        events.iter().rev().find_map(|e| match *e {
+            WorldEvent::BlockChanged { pos, new, .. } if pos == at => Some(new),
+            _ => None,
+        })
+    })
+}
 
 enum Entry {
     Chest(Weak<RwLock<Chest>>),

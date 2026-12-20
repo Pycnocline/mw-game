@@ -102,10 +102,15 @@ fn prepare(
             });
         }
     }
-    if c.entries().keys().any(|p| f.entries().contains_key(p)) {
-        return Err("箱子与熔炉位置重复".into());
-    }
+    validate_positions(c, f)?;
     Ok(steps)
+}
+
+pub(crate) fn validate_positions(c: &Chests, f: &Furnaces) -> Result<(), String> {
+    if let Some(pos) = c.entries().keys().find(|p| f.entries().contains_key(*p)) {
+        return Err(format!("箱子与熔炉位置重复：{pos:?}"));
+    }
+    Ok(())
 }
 
 fn plan(steps: Vec<Step>) -> Result<(mw_migrate::Registry, mw_migrate::Targets, Options), String> {
