@@ -77,8 +77,15 @@ impl Play {
         }
     }
 
-    /// C 键切换模式。生存模式没有作弊权限时和 `/gamemode` 一样被拒绝。
+    /// C 键切换模式。生存模式没有作弊权限时和 `/gamemode` 一样被拒绝；联机模式下禁改本地模式。
     pub(super) fn toggle_mode_key(&mut self) {
+        if self.net.is_some() {
+            self.push_notice(mw_ui::i18n::tr_args(
+                "desk.net.cmd_unsupported",
+                &[("cmd", "gamemode")],
+            ));
+            return;
+        }
         let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
         let text = if self.overlay.may_cheat(creative) {
             self.vui.ui.toggle_mode().map_or_else(

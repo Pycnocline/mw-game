@@ -1,0 +1,192 @@
+//! 实时权威服务端斜杠命令通道（`MWX1`）的解析、权限映射、回执编解码与受控状态。
+
+use super::grants::CommandPerm;
+use super::srv_cmd_parse::{parse_give, parse_setblock, parse_time, parse_tp, parse_weather};
+use anyhow::{bail, ensure, Context, Result};
+use mw_world::ChunkPos;
+
+pub(crate) const SERVER_CMD_REQUEST: &[u8; 4] = b"MWX1";
+const RECEIPT_MAGIC: &[u8; 4] = b"MSR1";
+
+/// 单条服务端命令行允许的最大 UTF-8 字节长度。
+pub const MAX_SERVER_CMD_LEN: usize = 4096;
+/// 单条回执消息允许的最大 UTF-8 字节长度。
+const MAX_RECEIPT_MSG_LEN: usize = 512;
+
+/// `/time` 命令的子操作。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ServerTimeOp {
+    /// 设置为 0..24 小时制时间。
+    Set(f32),
+    /// 向后拨动若干小时。
+    Add(f32),
+    /// 查询当前服务端时间与冻结状态。
+    Query,
+    /// 冻结或恢复时间流逝。
+    Freeze(bool),
+}
+
+/// 服务端已解析的斜杠命令。
+#[derive(Clone, Debug, PartialEq)]
+pub enum ServerCommand {
+    /// 在指定世界方块坐标放置或替换方块。
+    SetBlock {
+        /// 目标世界坐标 `[x, y, z]`。
+        pos: [i32; 3],
+        /// 稳定方块名（如 `"base:stone"`）。
+        block: String,
+    },
+    /// 请求发放物品（当前记录受控待交接结果，待玩家分片库存上线后落袋）。
+    Give {
+        /// 稳定物品名。
+        item: String,
+        /// 数量（`1..=4096`）。
+        count: u32,
+    },
+    /// 传送至绝对世界坐标（更新服务端权威位置状态）。
+    Tp {
+        /// 目标世界坐标 `[x, y, z]`。
+        pos: [f64; 3],
+    },
+    /// 查询或修改服务端时间状态。
+    Time(ServerTimeOp),
+    /// 设置服务端天气标识。
+    Weather(String),
+}
+
+impl ServerCommand {
+    /// 解析一条斜杠命令文本（允许省略前导 `/`），拒绝未知命令与越界参数。
+    pub fn parse(line: &str) -> Result<Self> {
+        ensure!(
+            !line.is_empty() && line.len() <= MAX_SERVER_CMD_LEN,
+            "command length out of range"
+        );
+        let body = line.trim();
+        let body = body.strip_prefix('/').unwrap_or(body);
+        ensure!(!body.is_empty(), "empty command");
+        let parts: Vec<&str> = body.split_ascii_whitespace().collect();
+        match parts[0].to_ascii_lowercase().as_str() {
+            "setblock" => parse_setblock(&parts[1..]),
+            "give" => parse_give(&parts[1..]),
+            "tp" => parse_tp(&parts[1..]),
+            "time" => parse_time(&parts[1..]),
+            "weather" => parse_weather(&parts[1..]),
+            other => bail!("unknown server command: {other}"),
+        }
+    }
+
+    /// 返回执行该命令所需的最小权限项。
+    pub fn required_perm(&self) -> CommandPerm {
+        match self {
+            Self::SetBlock { .. } => CommandPerm::SetBlock,
+            Self::Give { .. } => CommandPerm::Give,
+            Self::Tp { .. } => CommandPerm::Tp,
+            Self::Time(_) => CommandPerm::Time,
+            Self::Weather(_) => CommandPerm::Weather,
+        }
+    }
+
+    /// 若命令作用在具体区块（如 `/setblock`），返回对应区块坐标供写权限二次校验。
+    pub fn target_chunk(&self) -> Option<ChunkPos> {
+        match self {
+            Self::SetBlock { pos, .. } => Some(ChunkPos::new(
+                pos[0].div_euclid(mw_world::CHUNK_SIZE),
+                pos[1].div_euclid(mw_world::CHUNK_SIZE),
+                pos[2].div_euclid(mw_world::CHUNK_SIZE),
+            )),
+            _ => None,
+        }
+    }
+}
+
+/// 服务端命令执行结果类别。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum ServerCommandOutcome {
+    /// 已在服务端权威状态生效。
+    Applied = 0,
+    /// 已通过权限与参数校验，处于受控待交接状态（例如物品库存尚未上线）。
+    Deferred = 1,
+}
+
+impl ServerCommandOutcome {
+    fn from_byte(b: u8) -> Result<Self> {
+        match b {
+            0 => Ok(Self::Applied),
+            1 => Ok(Self::Deferred),
+            other => bail!("unknown server command outcome {other}"),
+        }
+    }
+}
+
+/// 服务端执行斜杠命令后返回的幂等回执。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ServerCommandReceipt {
+    /// 业务结果类别。
+    pub outcome: ServerCommandOutcome,
+    /// 命令完成时的相关修订号或序号。
+    pub revision: u64,
+    /// 若改动了区块，携带目标区块坐标便于客户端刷新。
+    pub chunk: Option<ChunkPos>,
+    /// 面向玩家或日志的简明结果说明。
+    pub message: String,
+}
+
+impl ServerCommandReceipt {
+    /// 编码为带 `MSR1` 魔数的规范小端字节序列。
+    pub fn encode(&self) -> Result<Vec<u8>> {
+        let msg = self.message.as_bytes();
+        ensure!(msg.len() <= MAX_RECEIPT_MSG_LEN, "receipt message too long");
+        let mut out = Vec::with_capacity(4 + 1 + 8 + 1 + 12 + 4 + msg.len());
+        out.extend_from_slice(RECEIPT_MAGIC);
+        out.push(self.outcome as u8);
+        out.extend_from_slice(&self.revision.to_le_bytes());
+        match self.chunk {
+            Some(c) => {
+                out.push(1);
+                out.extend_from_slice(&c.x.to_le_bytes());
+                out.extend_from_slice(&c.y.to_le_bytes());
+                out.extend_from_slice(&c.z.to_le_bytes());
+            }
+            None => out.push(0),
+        }
+        out.extend_from_slice(&(msg.len() as u32).to_le_bytes());
+        out.extend_from_slice(msg);
+        Ok(out)
+    }
+
+    /// 从规范小端字节序列解码回执并拒绝尾部多余字节。
+    pub fn decode(bytes: &[u8]) -> Result<Self> {
+        ensure!(bytes.len() >= 18, "truncated server command receipt");
+        ensure!(&bytes[0..4] == RECEIPT_MAGIC, "bad server receipt magic");
+        let outcome = ServerCommandOutcome::from_byte(bytes[4])?;
+        let revision = u64::from_le_bytes(bytes[5..13].try_into()?);
+        let (chunk, offset) = match bytes[13] {
+            0 => (None, 14usize),
+            1 => {
+                ensure!(bytes.len() >= 30, "truncated server receipt chunk");
+                let c = ChunkPos::new(
+                    i32::from_le_bytes(bytes[14..18].try_into()?),
+                    i32::from_le_bytes(bytes[18..22].try_into()?),
+                    i32::from_le_bytes(bytes[22..26].try_into()?),
+                );
+                (Some(c), 26usize)
+            }
+            other => bail!("invalid server receipt chunk flag {other}"),
+        };
+        let len = u32::from_le_bytes(bytes[offset..offset + 4].try_into()?) as usize;
+        ensure!(len <= MAX_RECEIPT_MSG_LEN, "receipt message too large");
+        let start = offset + 4;
+        let end = start.checked_add(len).context("receipt length overflow")?;
+        ensure!(bytes.len() == end, "invalid server receipt length");
+        let message = std::str::from_utf8(&bytes[start..end])
+            .context("invalid receipt utf8")?
+            .to_owned();
+        Ok(Self {
+            outcome,
+            revision,
+            chunk,
+            message,
+        })
+    }
+}

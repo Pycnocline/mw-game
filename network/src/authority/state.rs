@@ -1,14 +1,13 @@
-//! 实时权威服务独占模拟线程的状态构建、请求分发、发布刷新与边界落盘。
+//! 实时权威服务独占模拟线程的状态定义与启动装配。
 
-use self::refresh::refresh_publications;
-use super::boundary::save_boundary;
-use super::command::{AuthorityCommand, CommandReceipt};
-use super::exec::execute_command;
+pub(super) use self::refresh::refresh_publications;
+use super::chat_hub::ChatHub;
+pub(super) use super::dispatch::{handle_request, SimRequest};
 use super::grants::AuthorityGrants;
 use super::pool::prepare_world;
 use super::publish::{build_items, build_publications};
-use super::roster::{RosterSnapshot, MAX_ROSTER_PLAYERS};
 use super::service::AuthorityConfig;
+use super::srv_cmd_parse::ServerWorldState;
 use super::terrain::{TerrainModule, TerrainSnapshot, TERRAIN_ID};
 use crate::save_read::load_consistent_save;
 use crate::sync::{Entity, Publication};
@@ -16,30 +15,29 @@ use anyhow::{anyhow, Context, Result};
 use mw_mod_drops::{DropsModule, DropsSnapshot, DROPS_ID};
 use mw_runtime::{ModuleSet, ThreadBudget, World, WorldConfig};
 use mw_save::{DirStore, StateStore};
-use mw_session::{Config as SessionConfig, OpId, PlayerId, Server as SessionServer};
+use mw_session::{Config as SessionConfig, PlayerId, Server as SessionServer};
 use mw_world::{BlockId, BlockRegistry, ChunkPos, NameTable};
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
-use std::sync::{mpsc, Arc, RwLock};
+use std::sync::{Arc, RwLock};
 use std::time::Instant;
-use tokio::sync::oneshot;
-
-const ROSTER_TTL_MS: u64 = 15_000;
 
 pub(super) struct AuthorityState {
     pub(super) world: World,
     pub(super) sessions: SessionServer,
+    pub(super) srv_sessions: SessionServer,
+    pub(super) chat: ChatHub,
+    pub(super) srv_world: ServerWorldState,
     blocks: Arc<NameTable>,
     items: Arc<NameTable>,
-    block_names: Vec<String>,
+    pub(super) block_names: Vec<String>,
     pub(super) grants: AuthorityGrants,
-    dirty_chunks: BTreeSet<ChunkPos>,
+    pub(super) dirty_chunks: BTreeSet<ChunkPos>,
     publish_dirty: BTreeSet<ChunkPos>,
     published_drops: BTreeMap<ChunkPos, BTreeMap<u64, Entity>>,
     pub(super) active_players: BTreeMap<PlayerId, u64>,
     last_terrain_rev: u64,
     last_drops_rev: u64,
-    next_scene_rev: u64,
+    pub(super) next_scene_rev: u64,
     encoded_chunks: u64,
     drops_enabled: bool,
     explicit_items: bool,
@@ -55,25 +53,6 @@ impl AuthorityState {
 }
 
 mod refresh;
-
-pub(super) enum SimRequest {
-    Tick(mpsc::Sender<Result<()>>),
-    Command {
-        ticket: [u8; 32],
-        op: OpId,
-        raw: Vec<u8>,
-        cmd: AuthorityCommand,
-        target: ChunkPos,
-        reply: oneshot::Sender<Result<CommandReceipt>>,
-    },
-    Save(PathBuf, mpsc::Sender<Result<()>>),
-    Placements(mpsc::Sender<Result<u64>>),
-    Roster(mpsc::Sender<Result<RosterSnapshot>>),
-    RosterQuery {
-        ticket: [u8; 32],
-        reply: oneshot::Sender<Result<RosterSnapshot>>,
-    },
-}
 
 pub(super) fn build_state(
     cfg: AuthorityConfig,
@@ -113,14 +92,21 @@ pub(super) fn build_state(
         })
         .map_err(|e| anyhow!("authority world build {e:?}"))?;
     let mut sessions = SessionServer::with_ledger(SessionConfig::default(), Arc::clone(&ledger), 1);
+    let mut srv_sessions =
+        SessionServer::with_ledger(SessionConfig::default(), Arc::clone(&ledger), 1);
     let mut store = DirStore::open_readonly(&cfg.save_dir, &save.blocks)?;
     if store.read_state("runtime-meta")?.is_some() {
         world
             .load(&mut store)
             .map_err(|e| anyhow!("authority world load {e:?}"))?;
         if let Some(bytes) = store.read_state("authority-sessions")? {
-            sessions = SessionServer::restore_in(SessionConfig::default(), &bytes, ledger, 1)
-                .map_err(|e| anyhow!("authority session restore {e:?}"))?;
+            sessions =
+                SessionServer::restore_in(SessionConfig::default(), &bytes, Arc::clone(&ledger), 1)
+                    .map_err(|e| anyhow!("authority session restore {e:?}"))?;
+        }
+        if let Some(bytes) = store.read_state("authority-server-cmds")? {
+            srv_sessions = SessionServer::restore_in(SessionConfig::default(), &bytes, ledger, 1)
+                .map_err(|e| anyhow!("authority server command restore {e:?}"))?;
         }
     }
     let explicit_items = !save.item_names.is_empty();
@@ -129,11 +115,9 @@ pub(super) fn build_state(
         .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
         .context("missing terrain snapshot")?
         .1;
-    let drops_snap = if drops_enabled {
-        world.snapshot_of::<DropsSnapshot>(DROPS_ID).map(|(_, s)| s)
-    } else {
-        None
-    };
+    let drops_snap = drops_enabled
+        .then(|| world.snapshot_of::<DropsSnapshot>(DROPS_ID).map(|(_, s)| s))
+        .flatten();
     let (pubs, published_drops) = build_publications(
         &positions,
         cfg.initial_revision,
@@ -152,6 +136,9 @@ pub(super) fn build_state(
         AuthorityState {
             world,
             sessions,
+            srv_sessions,
+            chat: ChatHub::default(),
+            srv_world: ServerWorldState::default(),
             blocks,
             items,
             block_names,
@@ -173,63 +160,6 @@ pub(super) fn build_state(
     ))
 }
 
-pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
-    match req {
-        SimRequest::Tick(reply) => {
-            let res = st
-                .world
-                .step()
-                .map_err(|e| anyhow!("authority step {e:?}"))
-                .and_then(|_| refresh_publications(st).map(|_| ()));
-            let _ = reply.send(res);
-        }
-        SimRequest::Command {
-            ticket,
-            op,
-            raw,
-            cmd,
-            target,
-            reply,
-        } => {
-            let res = execute_command(st, &ticket, op, &raw, &cmd, target)
-                .and_then(|r| refresh_publications(st).map(|_| r));
-            let _ = reply.send(res);
-        }
-        SimRequest::Save(dir, reply) => {
-            let res = save_boundary(
-                &st.world,
-                &st.sessions,
-                &st.block_names,
-                &mut st.dirty_chunks,
-                &dir,
-            );
-            let _ = reply.send(res);
-        }
-        SimRequest::Placements(reply) => {
-            let count = st
-                .world
-                .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
-                .map_or(0, |(_, s)| s.placements);
-            let _ = reply.send(Ok(count));
-        }
-        SimRequest::Roster(reply) => {
-            let _ = reply.send(Ok(roster_snapshot(st)));
-        }
-        SimRequest::RosterQuery { ticket, reply } => {
-            let res = st
-                .grants
-                .authorize_any(&ticket)
-                .context("roster access denied")
-                .map(|(player, _)| {
-                    let now = st.started.elapsed().as_millis() as u64;
-                    st.active_players.insert(player, now);
-                    roster_snapshot(st)
-                });
-            let _ = reply.send(res);
-        }
-    }
-}
-
 #[cfg(test)]
 impl AuthorityState {
     pub(super) fn for_test(
@@ -244,6 +174,9 @@ impl AuthorityState {
         Self {
             world,
             sessions: SessionServer::new(SessionConfig::default()),
+            srv_sessions: SessionServer::new(SessionConfig::default()),
+            chat: ChatHub::default(),
+            srv_world: ServerWorldState::default(),
             blocks,
             items,
             block_names: Vec::new(),
@@ -261,21 +194,5 @@ impl AuthorityState {
             started: Instant::now(),
             publications,
         }
-    }
-}
-
-fn roster_snapshot(st: &mut AuthorityState) -> RosterSnapshot {
-    let now = st.started.elapsed().as_millis() as u64;
-    st.active_players
-        .retain(|_, last| now.saturating_sub(*last) <= ROSTER_TTL_MS);
-    let players = st
-        .active_players
-        .keys()
-        .copied()
-        .take(MAX_ROSTER_PLAYERS)
-        .collect();
-    RosterSnapshot {
-        revision: st.next_scene_rev.saturating_sub(1),
-        players,
     }
 }

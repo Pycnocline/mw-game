@@ -1,0 +1,178 @@
+//! 权威模拟线程请求枚举与分发逻辑。
+
+use super::boundary::save_boundary;
+use super::chat::{ChatBatch, ChatKind, ChatSendAck};
+use super::command::{AuthorityCommand, CommandReceipt};
+use super::exec::execute_command;
+use super::exec_srv::execute_server_command;
+use super::roster::{RosterSnapshot, MAX_ROSTER_PLAYERS};
+use super::srv_cmd::{ServerCommand, ServerCommandReceipt};
+use super::state::{refresh_publications, AuthorityState};
+use super::terrain::{TerrainSnapshot, TERRAIN_ID};
+use anyhow::{anyhow, Context, Result};
+use mw_session::OpId;
+use mw_world::ChunkPos;
+use std::path::PathBuf;
+use std::sync::mpsc;
+use tokio::sync::oneshot;
+
+const ROSTER_TTL_MS: u64 = 15_000;
+
+pub(super) enum SimRequest {
+    Tick(mpsc::Sender<Result<()>>),
+    Command {
+        ticket: [u8; 32],
+        op: OpId,
+        raw: Vec<u8>,
+        cmd: AuthorityCommand,
+        target: ChunkPos,
+        reply: oneshot::Sender<Result<CommandReceipt>>,
+    },
+    ServerCommand {
+        ticket: [u8; 32],
+        op: OpId,
+        raw_line: String,
+        cmd: ServerCommand,
+        reply: oneshot::Sender<Result<ServerCommandReceipt>>,
+    },
+    ChatSend {
+        ticket: [u8; 32],
+        msg_id: u64,
+        kind: ChatKind,
+        text: String,
+        reply: oneshot::Sender<Result<ChatSendAck>>,
+    },
+    ChatPoll {
+        ticket: [u8; 32],
+        since_seq: u64,
+        max_count: usize,
+        reply: oneshot::Sender<Result<ChatBatch>>,
+    },
+    Save(PathBuf, mpsc::Sender<Result<()>>),
+    Placements(mpsc::Sender<Result<u64>>),
+    Roster(mpsc::Sender<Result<RosterSnapshot>>),
+    RosterQuery {
+        ticket: [u8; 32],
+        reply: oneshot::Sender<Result<RosterSnapshot>>,
+    },
+}
+
+pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
+    match req {
+        SimRequest::Tick(reply) => {
+            let res = st
+                .world
+                .step()
+                .map_err(|e| anyhow!("authority step {e:?}"))
+                .and_then(|_| refresh_publications(st).map(|_| ()));
+            let _ = reply.send(res);
+        }
+        SimRequest::Command {
+            ticket,
+            op,
+            raw,
+            cmd,
+            target,
+            reply,
+        } => {
+            let res = execute_command(st, &ticket, op, &raw, &cmd, target)
+                .and_then(|r| refresh_publications(st).map(|_| r));
+            let _ = reply.send(res);
+        }
+        SimRequest::ServerCommand {
+            ticket,
+            op,
+            raw_line,
+            cmd,
+            reply,
+        } => {
+            let res = execute_server_command(st, &ticket, op, &raw_line, &cmd)
+                .and_then(|r| refresh_publications(st).map(|_| r));
+            let _ = reply.send(res);
+        }
+        SimRequest::ChatSend {
+            ticket,
+            msg_id,
+            kind,
+            text,
+            reply,
+        } => {
+            let res = st
+                .grants
+                .authorize_any(&ticket)
+                .context("chat access denied")
+                .and_then(|(player, _)| {
+                    let now = st.started.elapsed().as_millis() as u64;
+                    st.active_players.insert(player, now);
+                    st.chat.send(player, msg_id, kind, text)
+                });
+            let _ = reply.send(res);
+        }
+        SimRequest::ChatPoll {
+            ticket,
+            since_seq,
+            max_count,
+            reply,
+        } => {
+            let res = st
+                .grants
+                .authorize_any(&ticket)
+                .context("chat access denied")
+                .map(|(player, _)| {
+                    let now = st.started.elapsed().as_millis() as u64;
+                    st.active_players.insert(player, now);
+                    st.chat.poll_since(since_seq, max_count)
+                });
+            let _ = reply.send(res);
+        }
+        SimRequest::Save(dir, reply) => {
+            let res = save_boundary(
+                &st.world,
+                &st.sessions,
+                &st.srv_sessions,
+                &st.block_names,
+                &mut st.dirty_chunks,
+                &dir,
+            );
+            let _ = reply.send(res);
+        }
+        SimRequest::Placements(reply) => {
+            let count = st
+                .world
+                .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
+                .map_or(0, |(_, s)| s.placements);
+            let _ = reply.send(Ok(count));
+        }
+        SimRequest::Roster(reply) => {
+            let _ = reply.send(Ok(roster_snapshot(st)));
+        }
+        SimRequest::RosterQuery { ticket, reply } => {
+            let res = st
+                .grants
+                .authorize_any(&ticket)
+                .context("roster access denied")
+                .map(|(player, _)| {
+                    let now = st.started.elapsed().as_millis() as u64;
+                    st.active_players.insert(player, now);
+                    roster_snapshot(st)
+                });
+            let _ = reply.send(res);
+        }
+    }
+}
+
+pub(super) fn roster_snapshot(st: &mut AuthorityState) -> RosterSnapshot {
+    let now = st.started.elapsed().as_millis() as u64;
+    st.active_players
+        .retain(|_, last| now.saturating_sub(*last) <= ROSTER_TTL_MS);
+    let players = st
+        .active_players
+        .keys()
+        .copied()
+        .take(MAX_ROSTER_PLAYERS)
+        .collect();
+    RosterSnapshot {
+        revision: st.next_scene_rev.saturating_sub(1),
+        players,
+    }
+}

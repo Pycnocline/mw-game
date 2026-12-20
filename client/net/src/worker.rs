@@ -1,11 +1,12 @@
 //! 后台联机工作线程：持有独立 `tokio` 运行时，调度状态机、区块同步与命令队列。
 
+mod chat;
 mod ops;
 #[cfg(test)]
 mod resync_tests;
 
 use crate::{RemoteChunkSource, RemoteConfig, SessionEvent, SessionState, WorkerMsg};
-use mw_network::authority::{AuthorityCommand, LiveClient};
+use mw_network::authority::{AuthorityCommand, ChatKind, LiveClient};
 use mw_network::sync::View;
 use mw_session::{OpId, Outbox};
 use mw_world::{BlockRegistry, ChunkPos};
@@ -17,6 +18,7 @@ use tokio::sync::mpsc as tokio_mpsc;
 const INITIAL_BACKOFF_MS: u64 = 500;
 const MAX_BACKOFF_MS: u64 = 8_000;
 const SYNC_INTERVAL: Duration = Duration::from_millis(250);
+const CHAT_POLL_INTERVAL: Duration = Duration::from_millis(200);
 const ROSTER_INTERVAL: Duration = Duration::from_secs(1);
 const CHUNK_COOLDOWN: Duration = Duration::from_secs(5);
 const LOOP_TICK: Duration = Duration::from_millis(20);
@@ -28,7 +30,12 @@ struct Worker {
     source: Arc<RemoteChunkSource>,
     event_tx: mpsc::Sender<SessionEvent>,
     outbox: Outbox,
+    srv_outbox: Outbox,
     queued_cmds: VecDeque<AuthorityCommand>,
+    queued_srv_cmds: VecDeque<String>,
+    pending_chat: VecDeque<(u64, ChatKind, String)>,
+    next_chat_id: u64,
+    chat_cursor: u64,
     loaded: BTreeSet<ChunkPos>,
     pending_chunks: VecDeque<ChunkPos>,
     views: HashMap<ChunkPos, View>,
@@ -39,6 +46,7 @@ struct Worker {
     backoff_ms: u64,
     next_retry_at: Option<Instant>,
     last_sync_at: Instant,
+    last_chat_at: Instant,
     last_roster_at: Instant,
 }
 
@@ -58,7 +66,12 @@ impl Worker {
             source,
             event_tx,
             outbox: Outbox::new(),
+            srv_outbox: Outbox::new(),
             queued_cmds: VecDeque::new(),
+            queued_srv_cmds: VecDeque::new(),
+            pending_chat: VecDeque::new(),
+            next_chat_id: 1,
+            chat_cursor: 0,
             loaded: BTreeSet::new(),
             pending_chunks: VecDeque::new(),
             views: HashMap::new(),
@@ -69,6 +82,7 @@ impl Worker {
             backoff_ms: INITIAL_BACKOFF_MS,
             next_retry_at: Some(Instant::now()),
             last_sync_at: past,
+            last_chat_at: past,
             last_roster_at: past,
         }
     }
@@ -87,6 +101,7 @@ impl Worker {
             WorkerMsg::Disconnect => {
                 self.connected = false;
                 self.outbox.pause();
+                self.srv_outbox.pause();
                 self.source.clear_cache();
                 self.emit(SessionEvent::StateChanged(SessionState::Disconnected {
                     reason: "disconnected".to_owned(),
@@ -96,6 +111,7 @@ impl Worker {
             WorkerMsg::Reconnect => {
                 self.connected = false;
                 self.outbox.pause();
+                self.srv_outbox.pause();
                 self.attempt = 0;
                 self.backoff_ms = INITIAL_BACKOFF_MS;
                 self.next_retry_at = Some(Instant::now());
@@ -106,6 +122,8 @@ impl Worker {
                 self.loaded = chunks.into_iter().collect();
             }
             WorkerMsg::SendCmd(cmd) => self.queued_cmds.push_back(cmd.into_authority()),
+            WorkerMsg::SendChat { kind, text } => self.enqueue_chat(kind, text),
+            WorkerMsg::SendServerCmd(line) => self.queued_srv_cmds.push_back(line),
         }
         true
     }
@@ -151,7 +169,16 @@ pub(crate) fn run(
             } else {
                 w.flush_queued_cmds().await;
                 if w.connected {
+                    w.flush_srv_cmds().await;
+                }
+                if w.connected {
+                    w.flush_chat().await;
+                }
+                if w.connected {
                     w.sync_chunks().await;
+                }
+                if w.chat_poll_due() {
+                    w.poll_chat().await;
                 }
                 if w.connected && w.last_roster_at.elapsed() >= ROSTER_INTERVAL {
                     w.poll_roster().await;

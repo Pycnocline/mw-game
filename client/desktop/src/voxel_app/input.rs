@@ -161,7 +161,13 @@ impl Play {
         }
         let in_play = self.locked && !self.vui.ui.open();
         match self.overlay.key(k, text, repeat, in_play) {
-            Press::Used(Some(sent)) => self.overlay.submit(sent, &mut self.game, &mut self.vui.ui),
+            Press::Used(Some(sent)) => {
+                if self.net.is_some() {
+                    self.submit_remote(sent);
+                } else {
+                    self.overlay.submit(sent, &mut self.game, &mut self.vui.ui);
+                }
+            }
             Press::Used(None) => {}
             Press::Pass if !repeat => self.key_down(k),
             Press::Pass => {}

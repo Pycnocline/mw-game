@@ -176,11 +176,10 @@ impl Play {
     }
 
     pub(super) fn poll_remote(&mut self) {
-        let events = match self.net.as_ref() {
-            Some(session) => session.poll_events(),
-            None => return,
+        let Some(session) = self.net.as_ref() else {
+            return;
         };
-        for ev in events {
+        for ev in session.poll_events() {
             match ev {
                 SessionEvent::StateChanged(state) => self.apply_net_state(state),
                 SessionEvent::ChunkUpdated { pos, chunk, .. } => {
@@ -194,6 +193,7 @@ impl Play {
                 SessionEvent::CommandErr { error, .. } => {
                     self.push_notice(tr_args("desk.net.cmd_err", &[("error", &error)]));
                 }
+                other => self.handle_remote_chat_event(other),
             }
         }
         if self.last_loaded_sync.elapsed() >= LOADED_SYNC_INTERVAL {

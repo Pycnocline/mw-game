@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 /// 刷新所有受地形命令或掉落物变更影响的区块发布；返回本次实际重编码的区块数。
-pub(super) fn refresh_publications(st: &mut AuthorityState) -> Result<usize> {
+pub(in crate::authority) fn refresh_publications(st: &mut AuthorityState) -> Result<usize> {
     refresh_publications_with(st, encode_publication)
 }
 

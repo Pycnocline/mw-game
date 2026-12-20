@@ -3,7 +3,9 @@
 mod source;
 mod worker;
 
-pub use mw_network::authority::{AuthorityCommand, CommandReceipt};
+pub use mw_network::authority::{
+    AuthorityCommand, ChatKind, CommandReceipt, ServerCommandOutcome, ServerCommandReceipt,
+};
 pub use mw_network::{trust::Trust, Mode, Transport};
 pub use mw_session::{OpId, PlayerId};
 pub use source::RemoteChunkSource;
@@ -138,10 +140,39 @@ pub enum SessionEvent {
         /// 错误说明。
         error: String,
     },
+    /// 服务端广播的聊天消息。
+    ChatMessage {
+        /// 服务端单调递增的消息序号。
+        seq: u64,
+        /// 发送者已验玩家编号。
+        sender: PlayerId,
+        /// 消息类别（发言/动作/系统）。
+        kind: ChatKind,
+        /// UTF-8 消息正文。
+        text: String,
+    },
+    /// 服务端聊天发送被拒绝。
+    ChatErr {
+        /// 失败原因说明。
+        error: String,
+    },
+    /// 服务端斜杠命令执行回执。
+    ServerCommandResult {
+        /// 幂等操作编号。
+        op: OpId,
+        /// 是否成功被服务端受理（含受控待交接）。
+        ok: bool,
+        /// 相关修订号或序号。
+        revision: u64,
+        /// 服务端返回的结果说明。
+        message: String,
+    },
 }
 
 pub(crate) enum WorkerMsg {
     SendCmd(SessionCmd),
+    SendChat { kind: ChatKind, text: String },
+    SendServerCmd(String),
     SetLoadedChunks(Vec<ChunkPos>),
     Reconnect,
     Disconnect,
@@ -192,6 +223,24 @@ impl NetSession {
     /// 异步提交一条玩家操作命令（经 `Outbox` 分配或排队，断线重连后幂等重发）。
     pub fn send(&self, cmd: SessionCmd) {
         let _ = self.cmd_tx.send(WorkerMsg::SendCmd(cmd));
+    }
+
+    /// 异步发送一条普通聊天消息至服务端广播通道。
+    pub fn send_chat(&self, text: impl Into<String>) {
+        self.send_chat_with_kind(ChatKind::Say, text);
+    }
+
+    /// 异步发送指定类别（发言或 `/me` 动作）的聊天消息至服务端广播通道。
+    pub fn send_chat_with_kind(&self, kind: ChatKind, text: impl Into<String>) {
+        let _ = self.cmd_tx.send(WorkerMsg::SendChat {
+            kind,
+            text: text.into(),
+        });
+    }
+
+    /// 异步提交一条服务端斜杠命令（如 `"/setblock 1 2 3 base:stone"`），由服务端逐项鉴权执行。
+    pub fn send_server_command(&self, line: impl Into<String>) {
+        let _ = self.cmd_tx.send(WorkerMsg::SendServerCmd(line.into()));
     }
 
     /// 同步客户端当前已加载区块集合，供后台轮询增量更新。

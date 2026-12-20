@@ -14,6 +14,7 @@ impl Worker {
     pub(super) fn enter_reconnect(&mut self, err: String) {
         self.connected = false;
         self.outbox.pause();
+        self.srv_outbox.pause();
         self.attempt = self.attempt.saturating_add(1);
         let backoff = self.backoff_ms;
         self.next_retry_at = Some(Instant::now() + Duration::from_millis(backoff));
@@ -46,8 +47,12 @@ impl Worker {
                     rtt_ms,
                 }));
                 self.replay_pending().await;
+                if self.connected {
+                    self.replay_pending_srv_cmds().await;
+                }
                 let past = Instant::now() - Duration::from_secs(10);
                 self.last_sync_at = past;
+                self.last_chat_at = past;
                 self.last_roster_at = past;
             }
             Err(err) => self.enter_reconnect(err),

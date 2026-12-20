@@ -21,7 +21,10 @@ pub(crate) fn ticket_of(request: &[u8]) -> Option<[u8; 32]> {
     let carries = tag == crate::sync::REQUEST
         || tag == crate::sync::ACTOR_REQUEST
         || tag == crate::authority::CMD_REQUEST
-        || tag == crate::authority::ROSTER_REQUEST;
+        || tag == crate::authority::ROSTER_REQUEST
+        || tag == crate::authority::CHAT_SEND_REQUEST
+        || tag == crate::authority::CHAT_POLL_REQUEST
+        || tag == crate::authority::SERVER_CMD_REQUEST;
     carries
         .then(|| request.get(4..36)?.try_into().ok())
         .flatten()
@@ -82,6 +85,33 @@ impl Handlers {
                 .as_ref()
                 .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
                 .respond_roster(reader)
+                .await
+                .map(Reply::Owned);
+        }
+        if &message == crate::authority::CHAT_SEND_REQUEST {
+            return self
+                .authority
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
+                .respond_chat_send(reader)
+                .await
+                .map(Reply::Owned);
+        }
+        if &message == crate::authority::CHAT_POLL_REQUEST {
+            return self
+                .authority
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
+                .respond_chat_poll(reader)
+                .await
+                .map(Reply::Owned);
+        }
+        if &message == crate::authority::SERVER_CMD_REQUEST {
+            return self
+                .authority
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
+                .respond_server_cmd(reader)
                 .await
                 .map(Reply::Owned);
         }

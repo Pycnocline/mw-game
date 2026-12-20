@@ -82,6 +82,13 @@ where
                 SessionEvent::CommandErr { op, error } => {
                     format!("CommandErr({op:?}, {error})")
                 }
+                SessionEvent::ChatMessage { seq, sender, .. } => {
+                    format!("ChatMessage({seq}, {})", sender.0)
+                }
+                SessionEvent::ChatErr { error } => format!("ChatErr({error})"),
+                SessionEvent::ServerCommandResult { op, ok, .. } => {
+                    format!("ServerCommandResult({op:?}, {ok})")
+                }
             });
             if matched {
                 return;

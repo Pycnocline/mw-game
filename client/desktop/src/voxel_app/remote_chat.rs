@@ -1,0 +1,115 @@
+//! 远端联机模式下的聊天与斜杠命令转发：所有聊天和服务端命令经 [`NetSession`] 发往服务端，
+//! 绝不走本地 `Overlay::submit` 分支或产生本地副作用。
+
+use super::Play;
+use mw_chat::{Command, Kind, Submitted, TimeOp, TpTarget};
+use mw_net::{ChatKind, PlayerId, SessionEvent};
+use mw_ui::i18n::{tr, tr_args};
+
+impl Play {
+    /// 远端模式（`self.net.is_some()`）下处理聊天框提交内容。
+    pub(super) fn submit_remote(&mut self, what: Submitted) {
+        let Some(session) = self.net.as_ref() else {
+            return;
+        };
+        match what {
+            Submitted::Say(text) => session.send_chat(text),
+            Submitted::Invalid(err) => self.overlay.say(Kind::Error, err),
+            Submitted::Command(cmd) => match cmd {
+                Command::Me(text) => session.send_chat_with_kind(ChatKind::Action, text),
+                Command::ClearChat => self.overlay.chat.log.clear(),
+                Command::Map => self.overlay.map.open = !self.overlay.map.open,
+                Command::Minimap(want) => {
+                    self.overlay.minimap = want.unwrap_or(!self.overlay.minimap);
+                    let key = if self.overlay.minimap {
+                        "desk.exec.minimap_on"
+                    } else {
+                        "desk.exec.minimap_off"
+                    };
+                    self.overlay.say(Kind::System, tr(key));
+                }
+                Command::SetBlock { at, block } => {
+                    let here = self.game.player().body.pos;
+                    let x = at[0].resolve(here.x.floor() as f64).floor() as i32;
+                    let y = at[1].resolve(here.y.floor() as f64).floor() as i32;
+                    let z = at[2].resolve(here.z.floor() as f64).floor() as i32;
+                    session.send_server_command(format!("/setblock {x} {y} {z} {block}"));
+                }
+                Command::Give { item, count } => {
+                    session.send_server_command(format!("/give {item} {count}"));
+                }
+                Command::Tp(TpTarget::Coords(at)) => {
+                    let here = self.game.player().body.pos;
+                    let x = at[0].resolve(f64::from(here.x));
+                    let y = at[1].resolve(f64::from(here.y));
+                    let z = at[2].resolve(f64::from(here.z));
+                    session.send_server_command(format!("/tp {x:.3} {y:.3} {z:.3}"));
+                }
+                Command::Time(op) => {
+                    let line = match op {
+                        TimeOp::Set(t) => format!("/time set {}", t.0),
+                        TimeOp::Add(d) => format!("/time add {d}"),
+                        TimeOp::Query => "/time query".to_owned(),
+                        TimeOp::Freeze(on) => {
+                            format!("/time freeze {}", if on { "on" } else { "off" })
+                        }
+                    };
+                    session.send_server_command(line);
+                }
+                Command::Weather(id) => {
+                    session.send_server_command(format!("/weather {id}"));
+                }
+                Command::Help(_) => {
+                    self.overlay.say(Kind::System, tr("desk.net.cmd_help"));
+                }
+                other => {
+                    self.overlay.say(
+                        Kind::Error,
+                        tr_args("desk.net.cmd_unsupported", &[("cmd", other.name())]),
+                    );
+                }
+            },
+        }
+    }
+
+    /// 处理后台联机线程收到的聊天广播、聊天错误和服务端命令回执事件。
+    pub(super) fn handle_remote_chat_event(&mut self, ev: SessionEvent) {
+        match ev {
+            SessionEvent::ChatMessage {
+                sender, kind, text, ..
+            } => self.display_remote_chat(sender, kind, text),
+            SessionEvent::ChatErr { error } => {
+                self.overlay.say(
+                    Kind::Error,
+                    tr_args("desk.net.chat_err", &[("error", &error)]),
+                );
+            }
+            SessionEvent::ServerCommandResult { ok, message, .. } => {
+                let kind = if ok { Kind::System } else { Kind::Error };
+                self.overlay.say(kind, message.clone());
+                self.push_notice(tr_args("desk.net.cmd_err", &[("error", &message)]));
+            }
+            _ => {}
+        }
+    }
+
+    fn display_remote_chat(&mut self, sender: PlayerId, kind: ChatKind, text: String) {
+        match kind {
+            ChatKind::Say => {
+                let line = tr_args(
+                    "desk.net.chat_line",
+                    &[("id", &sender.0.to_string()), ("text", &text)],
+                );
+                self.overlay.say(Kind::Player, line);
+            }
+            ChatKind::Action => {
+                let line = tr_args(
+                    "desk.net.chat_action",
+                    &[("id", &sender.0.to_string()), ("text", &text)],
+                );
+                self.overlay.say(Kind::Action, line);
+            }
+            ChatKind::System => self.overlay.say(Kind::System, text),
+        }
+    }
+}

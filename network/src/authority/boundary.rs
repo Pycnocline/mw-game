@@ -14,6 +14,7 @@ use std::path::Path;
 pub(super) fn save_boundary(
     world: &World,
     sessions: &SessionServer,
+    srv_sessions: &SessionServer,
     block_names: &[String],
     dirty_chunks: &mut BTreeSet<ChunkPos>,
     dir: &Path,
@@ -22,7 +23,13 @@ pub(super) fn save_boundary(
     let reg = block_registry(std::iter::once("base:air").chain(names))?;
     let mut store = DirStore::open(dir, &reg)?;
     store.begin_batch();
-    let res = save_boundary_with(world, sessions, dirty_chunks, &mut store);
+    let res = save_boundary_with_srv(
+        world,
+        sessions,
+        Some(srv_sessions),
+        dirty_chunks,
+        &mut store,
+    );
     if res.is_err() {
         store.abort_batch();
     }
@@ -30,9 +37,20 @@ pub(super) fn save_boundary(
 }
 
 /// 在给定存储上提交脏区块、会话账本与运行时系统域；仅在全部落盘成功后清空脏集。
+#[cfg(test)]
 pub(super) fn save_boundary_with<S: ChunkStore + StateStore>(
     world: &World,
     sessions: &SessionServer,
+    dirty_chunks: &mut BTreeSet<ChunkPos>,
+    store: &mut S,
+) -> Result<()> {
+    save_boundary_with_srv(world, sessions, None, dirty_chunks, store)
+}
+
+fn save_boundary_with_srv<S: ChunkStore + StateStore>(
+    world: &World,
+    sessions: &SessionServer,
+    srv_sessions: Option<&SessionServer>,
     dirty_chunks: &mut BTreeSet<ChunkPos>,
     store: &mut S,
 ) -> Result<()> {
@@ -46,6 +64,9 @@ pub(super) fn save_boundary_with<S: ChunkStore + StateStore>(
         }
     }
     store.write_state("authority-sessions", &sessions.operations().to_bytes())?;
+    if let Some(srv) = srv_sessions {
+        store.write_state("authority-server-cmds", &srv.operations().to_bytes())?;
+    }
     world
         .save_at_boundary(store)
         .map_err(|e| anyhow!("save_at_boundary {e:?}"))?;

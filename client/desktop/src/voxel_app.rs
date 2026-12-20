@@ -25,6 +25,7 @@ mod open;
 mod pacing;
 mod pick;
 mod remote;
+mod remote_chat;
 mod save;
 pub(crate) mod shell;
 mod shot;
