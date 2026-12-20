@@ -1,0 +1,204 @@
+{
+ "group": "power-waste-to-power",
+ "entries": [
+  {
+   "id": "base:incinerator_t1",
+   "kind": "block",
+   "fields": {
+    "role": "incinerator",
+    "output_cap": 30,
+    "efficiency_pct": 40,
+    "accepts": "combustible_waste",
+    "solids_per_ash": 10,
+    "ash_item": "base:ash"
+   },
+   "tier": 1
+  },
+  {
+   "id": "base:incinerator_large_controller_t3",
+   "kind": "block",
+   "fields": {
+    "role": "controller",
+    "output_cap_per_port": 270,
+    "efficiency_pct": 55,
+    "accepts": "combustible_waste",
+    "solids_per_ash": 10,
+    "ash_item": "base:ash",
+    "liner": "base:incinerator_large_liner_t3"
+   },
+   "tier": 3
+  },
+  {
+   "id": "base:incinerator_large_liner_t3",
+   "kind": "block",
+   "fields": {
+    "role": "liner",
+    "material": "base:firebrick"
+   },
+   "tier": 3
+  },
+  {
+   "id": "base:straw",
+   "kind": "item",
+   "fields": {
+    "combustible": true,
+    "heat": 80,
+    "heat_per": 1,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:straw",
+        1
+       ]
+      ],
+      "outputs": [],
+      "energy_units": 32,
+      "machine": "base:incinerator_t1",
+      "per": "portion"
+     },
+     {
+      "inputs": [
+       [
+        "base:straw",
+        1
+       ]
+      ],
+      "outputs": [],
+      "energy_units": 44,
+      "machine": "base:incinerator_large_controller_t3",
+      "per": "portion"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:tar_residue",
+   "kind": "item",
+   "fields": {
+    "combustible": true,
+    "heat": 300,
+    "heat_per": 1,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:tar_residue",
+        1
+       ]
+      ],
+      "outputs": [],
+      "energy_units": 120,
+      "machine": "base:incinerator_t1",
+      "per": "portion"
+     },
+     {
+      "inputs": [
+       [
+        "base:tar_residue",
+        1
+       ]
+      ],
+      "outputs": [],
+      "energy_units": 165,
+      "machine": "base:incinerator_large_controller_t3",
+      "per": "portion"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:plastic_scrap",
+   "kind": "item",
+   "fields": {
+    "combustible": true,
+    "heat": 600,
+    "heat_per": 1,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:plastic_scrap",
+        1
+       ]
+      ],
+      "outputs": [],
+      "energy_units": 240,
+      "machine": "base:incinerator_t1",
+      "per": "portion"
+     },
+     {
+      "inputs": [
+       [
+        "base:plastic_scrap",
+        1
+       ]
+      ],
+      "outputs": [],
+      "energy_units": 330,
+      "machine": "base:incinerator_large_controller_t3",
+      "per": "portion"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:waste_solvent",
+   "kind": "fluid",
+   "fields": {
+    "combustible": true,
+    "heat": 200,
+    "heat_per": 100,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:waste_solvent",
+        100
+       ]
+      ],
+      "outputs": [],
+      "energy_units": 80,
+      "machine": "base:incinerator_t1",
+      "per": "100_ml"
+     },
+     {
+      "inputs": [
+       [
+        "base:waste_solvent",
+        100
+       ]
+      ],
+      "outputs": [],
+      "energy_units": 110,
+      "machine": "base:incinerator_large_controller_t3",
+      "per": "100_ml"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:ash",
+   "kind": "item",
+   "fields": {
+    "role": "byproduct",
+    "per_solids": 10,
+    "uses": [
+     "fertilizer",
+     "building"
+    ]
+   }
+  },
+  {
+   "id": "base:firebrick",
+   "kind": "item",
+   "fields": {
+    "role": "lining",
+    "used_by": [
+     "base:incinerator_t1",
+     "base:incinerator_large_liner_t3"
+    ]
+   }
+  }
+ ]
+}
