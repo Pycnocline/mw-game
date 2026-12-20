@@ -63,6 +63,10 @@ pub(super) fn execute_command(
         st.sessions.disconnected(player, now);
         return Ok(receipt);
     }
+    // 旧客户端把挖掘编码成放置空气：按 Break 处理，走同一套工具、触达与掉落规则。
+    // 客户端改发 Break 之后可删除这条兼容。
+    let converted = legacy_dig(cmd);
+    let cmd = converted.as_ref().unwrap_or(cmd);
     // 只有在写入前确定不执行，且把结论封存在原操作号下，才允许查询返回 NotExecuted。
     match cmd {
         AuthorityCommand::PlaceBlock { .. } => {
@@ -77,5 +81,45 @@ pub(super) fn execute_command(
         | AuthorityCommand::Container { .. } => {
             super::exec_act::run_act(st, ticket, (player, op, digest), cmd, now)
         }
+    }
+}
+
+/// 放置 `base:air` 即旧客户端的挖掘：转成不核对区块修订的 Break，命中面取 +y。
+fn legacy_dig(cmd: &AuthorityCommand) -> Option<AuthorityCommand> {
+    match cmd {
+        AuthorityCommand::PlaceBlock { pos, block } if block == "base:air" => {
+            Some(AuthorityCommand::Break {
+                pos: *pos,
+                face: 2,
+                expect_chunk_rev: 0,
+            })
+        }
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod legacy_dig_tests {
+    use super::*;
+
+    #[test]
+    fn placing_air_becomes_break_and_other_blocks_stay() {
+        let air = AuthorityCommand::PlaceBlock {
+            pos: [1, 2, 3],
+            block: "base:air".into(),
+        };
+        assert_eq!(
+            legacy_dig(&air),
+            Some(AuthorityCommand::Break {
+                pos: [1, 2, 3],
+                face: 2,
+                expect_chunk_rev: 0
+            })
+        );
+        let stone = AuthorityCommand::PlaceBlock {
+            pos: [1, 2, 3],
+            block: "base:stone".into(),
+        };
+        assert_eq!(legacy_dig(&stone), None);
     }
 }
