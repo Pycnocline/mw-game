@@ -1,0 +1,469 @@
+{
+ "group": "world-gated-realm",
+ "entries": [
+  {
+   "id": "base:ore_realm_1",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "zone": 1,
+    "specialty": "base:specialty_realm_1",
+    "drops": "base:item_ore_chunk_realm_1",
+    "root_drill_sustained": true,
+    "minable_after_unseal": true
+   }
+  },
+  {
+   "id": "base:ore_realm_2",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "zone": 2,
+    "specialty": "base:specialty_realm_2",
+    "drops": "base:item_ore_chunk_realm_2",
+    "root_drill_sustained": true,
+    "minable_after_unseal": true
+   }
+  },
+  {
+   "id": "base:ore_realm_3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "zone": 3,
+    "specialty": "base:specialty_realm_3",
+    "drops": "base:item_ore_chunk_realm_3",
+    "root_drill_sustained": true,
+    "minable_after_unseal": true
+   }
+  },
+  {
+   "id": "base:ore_realm_4",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "zone": 4,
+    "specialty": "base:specialty_realm_4",
+    "drops": "base:item_ore_chunk_realm_4",
+    "root_drill_sustained": true,
+    "minable_after_unseal": true
+   }
+  },
+  {
+   "id": "base:ore_realm_5",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "zone": 5,
+    "specialty": "base:specialty_realm_5",
+    "drops": "base:item_ore_chunk_realm_5",
+    "root_drill_sustained": true,
+    "minable_after_unseal": true
+   }
+  },
+  {
+   "id": "base:ore_realm_6",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "zone": 6,
+    "specialty": "base:specialty_realm_6",
+    "drops": "base:item_ore_chunk_realm_6",
+    "root_drill_sustained": true,
+    "minable_after_unseal": true
+   }
+  },
+  {
+   "id": "base:trial_altar_1",
+   "kind": "block",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "zone": 1,
+    "window_secs": 300,
+    "window": "(t-300,t]",
+    "unseal_on_reaching_need": true,
+    "items_consumed": true,
+    "becomes": "base:offering_altar_1",
+    "need": 60,
+    "trial_item": "steel_plate"
+   }
+  },
+  {
+   "id": "base:trial_altar_2",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "zone": 2,
+    "window_secs": 300,
+    "window": "(t-300,t]",
+    "unseal_on_reaching_need": true,
+    "items_consumed": true,
+    "becomes": "base:offering_altar_2"
+   }
+  },
+  {
+   "id": "base:trial_altar_3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "zone": 3,
+    "window_secs": 300,
+    "window": "(t-300,t]",
+    "unseal_on_reaching_need": true,
+    "items_consumed": true,
+    "becomes": "base:offering_altar_3"
+   }
+  },
+  {
+   "id": "base:trial_altar_4",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "zone": 4,
+    "window_secs": 300,
+    "window": "(t-300,t]",
+    "unseal_on_reaching_need": true,
+    "items_consumed": true,
+    "becomes": "base:offering_altar_4"
+   }
+  },
+  {
+   "id": "base:trial_altar_5",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "zone": 5,
+    "window_secs": 300,
+    "window": "(t-300,t]",
+    "unseal_on_reaching_need": true,
+    "items_consumed": true,
+    "becomes": "base:offering_altar_5"
+   }
+  },
+  {
+   "id": "base:trial_altar_6",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "zone": 6,
+    "window_secs": 300,
+    "window": "(t-300,t]",
+    "unseal_on_reaching_need": true,
+    "items_consumed": true,
+    "becomes": "base:offering_altar_6"
+   }
+  },
+  {
+   "id": "base:trial_input_port",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "inputs": [
+     "logistics",
+     "manual"
+    ],
+    "window": "(t-300,t]"
+   }
+  },
+  {
+   "id": "base:trial_progress_panel",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "shows": [
+     "window_total",
+     "remaining"
+    ]
+   }
+  },
+  {
+   "id": "base:offering_altar_1",
+   "kind": "block",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "zone": 1,
+    "needs": "unsealed",
+    "exchange_need_for_one": 1,
+    "gives": "base:item_specialty_refined_1"
+   }
+  },
+  {
+   "id": "base:offering_altar_2",
+   "kind": "block",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "zone": 2,
+    "needs": "unsealed",
+    "exchange_need_for_one": 1,
+    "gives": "base:item_specialty_refined_2"
+   }
+  },
+  {
+   "id": "base:offering_altar_3",
+   "kind": "block",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "zone": 3,
+    "needs": "unsealed",
+    "exchange_need_for_one": 1,
+    "gives": "base:item_specialty_refined_3"
+   }
+  },
+  {
+   "id": "base:offering_altar_4",
+   "kind": "block",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "zone": 4,
+    "needs": "unsealed",
+    "exchange_need_for_one": 1,
+    "gives": "base:item_specialty_refined_4"
+   }
+  },
+  {
+   "id": "base:offering_altar_5",
+   "kind": "block",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "zone": 5,
+    "needs": "unsealed",
+    "exchange_need_for_one": 1,
+    "gives": "base:item_specialty_refined_5"
+   }
+  },
+  {
+   "id": "base:offering_altar_6",
+   "kind": "block",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "zone": 6,
+    "needs": "unsealed",
+    "exchange_need_for_one": 1,
+    "gives": "base:item_specialty_refined_6"
+   }
+  },
+  {
+   "id": "base:realm_beacon",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "after": "entrance_activated",
+    "lists": "unsealed_zone_count"
+   }
+  },
+  {
+   "id": "base:realm_seal_aura",
+   "kind": "data",
+   "tier": 3,
+   "fields": {
+    "at": "sealed_zone_edge",
+    "damage": 0
+   }
+  },
+  {
+   "id": "base:item_ore_chunk_realm_1",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "zone": 1,
+    "from": "base:ore_realm_1"
+   }
+  },
+  {
+   "id": "base:item_ore_chunk_realm_2",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "zone": 2,
+    "from": "base:ore_realm_2"
+   }
+  },
+  {
+   "id": "base:item_ore_chunk_realm_3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "zone": 3,
+    "from": "base:ore_realm_3"
+   }
+  },
+  {
+   "id": "base:item_ore_chunk_realm_4",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "zone": 4,
+    "from": "base:ore_realm_4"
+   }
+  },
+  {
+   "id": "base:item_ore_chunk_realm_5",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "zone": 5,
+    "from": "base:ore_realm_5"
+   }
+  },
+  {
+   "id": "base:item_ore_chunk_realm_6",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "zone": 6,
+    "from": "base:ore_realm_6"
+   }
+  },
+  {
+   "id": "base:item_specialty_refined_1",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "zone": 1,
+    "from": "base:offering_altar_1"
+   }
+  },
+  {
+   "id": "base:item_specialty_refined_2",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "zone": 2,
+    "from": "base:offering_altar_2"
+   }
+  },
+  {
+   "id": "base:item_specialty_refined_3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "zone": 3,
+    "from": "base:offering_altar_3"
+   }
+  },
+  {
+   "id": "base:item_specialty_refined_4",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "zone": 4,
+    "from": "base:offering_altar_4"
+   }
+  },
+  {
+   "id": "base:item_specialty_refined_5",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "zone": 5,
+    "from": "base:offering_altar_5"
+   }
+  },
+  {
+   "id": "base:item_specialty_refined_6",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "zone": 6,
+    "from": "base:offering_altar_6"
+   }
+  },
+  {
+   "id": "base:mat_realm_1",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "zone": 1,
+    "available_outside": false
+   }
+  },
+  {
+   "id": "base:mat_realm_2",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "zone": 2,
+    "available_outside": false
+   }
+  },
+  {
+   "id": "base:mat_realm_3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "zone": 3,
+    "available_outside": false
+   }
+  },
+  {
+   "id": "base:mat_realm_4",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "zone": 4,
+    "available_outside": false
+   }
+  },
+  {
+   "id": "base:mat_realm_5",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "zone": 5,
+    "available_outside": false
+   }
+  },
+  {
+   "id": "base:mat_realm_6",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "zone": 6,
+    "available_outside": false
+   }
+  },
+  {
+   "id": "base:deco_realm_brick",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "decor": true,
+    "form": "brick"
+   }
+  },
+  {
+   "id": "base:deco_realm_pillar",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "decor": true,
+    "form": "pillar"
+   }
+  },
+  {
+   "id": "base:deco_realm_slab",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "decor": true,
+    "form": "slab"
+   }
+  },
+  {
+   "id": "base:deco_realm_lamp",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "decor": true,
+    "form": "lamp"
+   }
+  }
+ ]
+}
