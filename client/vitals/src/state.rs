@@ -138,9 +138,13 @@ impl Vitals {
         self.invulnerable = invulnerable;
     }
 
-    fn hit(&mut self, hits: &mut Vec<Hit>, source: DamageSource, amount: u32) {
-        if let Some(h) = self.apply_damage(source, amount) {
-            hits.push(h);
+    // 同一轮内没有时间流逝。进入无敌期、死亡或触及保护下限后，余下同源伤害也无效。
+    fn repeat_hit(&mut self, hits: &mut Vec<Hit>, source: DamageSource, amount: u32, n: u64) {
+        for _ in 0..n {
+            let Some(hit) = self.apply_damage(source, amount) else {
+                break;
+            };
+            hits.push(hit);
         }
     }
 
@@ -170,9 +174,7 @@ impl Vitals {
             cfg.lava_interval_ms,
             true,
         );
-        for _ in 0..n {
-            self.hit(&mut hits, DamageSource::Lava, cfg.lava_damage);
-        }
+        self.repeat_hit(&mut hits, DamageSource::Lava, cfg.lava_damage, n);
         // 着火：熔岩在烧时不重复算。
         let burning = self.burning() && !env.in_lava;
         let n = due(
@@ -182,14 +184,15 @@ impl Vitals {
             cfg.burn_interval_ms,
             false,
         );
-        for _ in 0..n {
-            self.hit(&mut hits, DamageSource::Fire, cfg.burn_damage);
-        }
+        self.repeat_hit(&mut hits, DamageSource::Fire, cfg.burn_damage, n);
         // 氧气：头在水里才消耗，耗尽后每个间隔受一次伤；出水后快速恢复。
         if env.head_in_water {
             self.air_ms = self.air_ms.saturating_sub(dt_ms);
         } else {
-            self.air_ms = (self.air_ms + dt_ms * cfg.air_refill).min(cfg.max_air_ms);
+            self.air_ms = self
+                .air_ms
+                .saturating_add(dt_ms.saturating_mul(cfg.air_refill))
+                .min(cfg.max_air_ms);
         }
         let drowning = env.head_in_water && self.air_ms == 0;
         let n = due(
@@ -199,9 +202,7 @@ impl Vitals {
             cfg.drown_interval_ms,
             false,
         );
-        for _ in 0..n {
-            self.hit(&mut hits, DamageSource::Drowning, cfg.drown_damage);
-        }
+        self.repeat_hit(&mut hits, DamageSource::Drowning, cfg.drown_damage, n);
         let n = due(
             &mut self.suffocate_ms,
             env.head_in_solid,
@@ -209,9 +210,12 @@ impl Vitals {
             cfg.suffocate_interval_ms,
             true,
         );
-        for _ in 0..n {
-            self.hit(&mut hits, DamageSource::Suffocation, cfg.suffocate_damage);
-        }
+        self.repeat_hit(
+            &mut hits,
+            DamageSource::Suffocation,
+            cfg.suffocate_damage,
+            n,
+        );
         let n = due(
             &mut self.void_ms,
             env.below_void,
@@ -219,17 +223,18 @@ impl Vitals {
             cfg.void_interval_ms,
             true,
         );
-        for _ in 0..n {
-            self.hit(&mut hits, DamageSource::Void, cfg.void_damage);
-        }
+        self.repeat_hit(&mut hits, DamageSource::Void, cfg.void_damage, n);
         // 自然回复：受伤后过一阵才开始，之后每个间隔 1 点。
         let eligible = env.regen && !self.dead && self.health < cfg.max_health;
         if eligible && self.since_hurt_ms >= cfg.regen_delay_ms {
-            self.regen_ms += dt_ms;
-            while self.regen_ms >= cfg.regen_interval_ms {
-                self.regen_ms -= cfg.regen_interval_ms;
-                self.heal(1);
-            }
+            let points = due(
+                &mut self.regen_ms,
+                true,
+                dt_ms,
+                cfg.regen_interval_ms,
+                false,
+            );
+            self.heal(points.min(u64::from(cfg.max_health)) as u32);
         } else {
             self.regen_ms = 0;
         }
@@ -258,14 +263,14 @@ impl Vitals {
 
 /// 计时器：`active` 时累加 `dt`，返回这次跨过了几个间隔。不活跃时复位：
 /// `immediate` 为真则复位到“已满一个间隔”，下次一接触就生效；否则复位到 0。
-fn due(timer: &mut u32, active: bool, dt: u32, interval: u32, immediate: bool) -> u32 {
+fn due(timer: &mut u32, active: bool, dt: u32, interval: u32, immediate: bool) -> u64 {
     if !active {
         *timer = if immediate { interval } else { 0 };
         return 0;
     }
-    let interval = interval.max(1);
-    *timer += dt;
-    let n = *timer / interval;
-    *timer %= interval;
-    n
+    // 首次触发还包含预置的一个间隔。即使 dt 能用 u32 表示，两者之和也可能超过上限。
+    let interval = u64::from(interval.max(1));
+    let elapsed = u64::from(*timer) + u64::from(dt);
+    *timer = (elapsed % interval) as u32;
+    elapsed / interval
 }
