@@ -6,11 +6,19 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod host;
 mod io;
+mod pasture;
+mod pasture_save;
 mod persist;
 mod system;
+pub use host::{PastureHost, PenPos, Stray};
 use mw_husbandry::{AnimalDef, Archive, BeeRules, Drop, Hive, Pen, Pod, PodDef, Trough};
 use mw_runtime::{BuildError, Builder, Module};
+pub use pasture::{
+    pasture_defs, species_index, Pasture, PenEntry, BIND_RADIUS_MM, FODDER, FODDER_UNIT_MICRO,
+    PASTURE_SPECIES, PEN_CELLS,
+};
 use std::{collections::BTreeMap, sync::Arc};
 pub use system::{HusbandrySnapshot, HusbandrySystem, Produced};
 
@@ -96,6 +104,7 @@ impl HusbandryModule {
             outputs: BTreeMap::new(),
             pod_stalled: false,
             hive_stalled: false,
+            pasture: Pasture::new(),
         })
     }
 }

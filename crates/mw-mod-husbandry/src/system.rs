@@ -55,6 +55,7 @@ pub struct HusbandrySystem {
     pub(super) outputs: BTreeMap<String, u32>,
     pub(super) pod_stalled: bool,
     pub(super) hive_stalled: bool,
+    pub(super) pasture: crate::Pasture,
 }
 fn num(n: &str) -> Result<u32, String> {
     n.parse().map_err(|_| "无效数量".into())
@@ -280,13 +281,16 @@ impl System for HusbandrySystem {
             pod_stalled: self.pod_stalled,
         }
     }
+    fn version(&self) -> u32 {
+        2
+    }
     fn save(&self) -> Vec<u8> {
         self.encode()
     }
     fn restore(&self, v: u32, b: &[u8]) -> Result<Self, String> {
-        if v != self.version() {
-            return Err("未知养殖版本".into());
+        match v {
+            1 | 2 => self.decode(b, v == 2),
+            _ => Err("未知养殖版本".into()),
         }
-        self.decode(b)
     }
 }

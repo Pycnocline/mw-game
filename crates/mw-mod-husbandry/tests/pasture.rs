@@ -1,0 +1,173 @@
+//! 牧场：旧域导入无损、v2 往返、行为与单机玩法一致。
+use mw_genome::{Dec, Enc};
+use mw_husbandry::{Pen, Trough};
+use mw_mod_husbandry::{HusbandryModule, Pasture, PastureHost, PenPos, Stray};
+use mw_runtime::System;
+
+#[derive(Default)]
+struct Host {
+    strays: Vec<Stray>,
+    spawned: Vec<(String, [i32; 3])>,
+    dropped: Vec<(PenPos, String, u32)>,
+    auto: bool,
+}
+impl PastureHost for Host {
+    fn loaded(&self, _: PenPos) -> bool {
+        true
+    }
+    fn strays(&self) -> Vec<Stray> {
+        self.strays.clone()
+    }
+    fn spawn(&mut self, species: &str, at: [i32; 3]) -> Option<u64> {
+        self.spawned.push((species.into(), at));
+        Some(100 + self.spawned.len() as u64)
+    }
+    fn drop_item(&mut self, at: PenPos, item: &str, n: u32) {
+        self.dropped.push((at, item.into(), n));
+    }
+    fn auto_collect(&self) -> bool {
+        self.auto
+    }
+}
+
+type Items<'a> = &'a [(&'a str, u32)];
+type Row<'a> = (PenPos, &'a Pen, Items<'a>, &'a [u64], Items<'a>);
+
+/// 与单机包 v1 完全相同的布局，独立于被测读取器手写。
+fn legacy(pens: &[Row]) -> Vec<u8> {
+    let mut e = Enc::default();
+    e.u32(1).u32(pens.len() as u32);
+    for (pos, pen, trough, actors, produced) in pens {
+        e.u32(pos[0] as u32).u32(pos[1] as u32).u32(pos[2] as u32);
+        pen.encode(&mut e);
+        e.u32(trough.len() as u32);
+        for (k, v) in *trough {
+            e.str(k).u32(*v);
+        }
+        e.u32(actors.len() as u32);
+        for a in *actors {
+            e.u64(*a);
+        }
+        e.u32(produced.len() as u32);
+        for (k, v) in *produced {
+            e.str(k).u32(*v);
+        }
+    }
+    e.finish()
+}
+
+#[test]
+fn legacy_import_keeps_every_field() {
+    let mut pen = Pen::new(32);
+    pen.add_adult(0, 5).unwrap();
+    pen.add_adult(1, 7).unwrap();
+    let bytes = legacy(&[
+        (
+            [3, 64, -9],
+            &pen,
+            &[("fodder", 4_000)],
+            &[11, 12],
+            &[("milk", 2)],
+        ),
+        ([-1, 60, 0], &Pen::new(32), &[], &[], &[]),
+    ]);
+    let p = Pasture::from_legacy(&bytes).unwrap();
+    assert_eq!(p.pens().len(), 2);
+    let e = p.pen([3, 64, -9]).unwrap();
+    assert_eq!(e.pen, pen);
+    assert_eq!(e.trough.0.get("fodder"), Some(&4_000));
+    assert_eq!(e.actors.iter().copied().collect::<Vec<_>>(), [11, 12]);
+    assert_eq!(e.produced.get("milk"), Some(&2));
+    assert!(p.pen([-1, 60, 0]).is_some());
+    let mut enc = Enc::default();
+    p.encode(&mut enc);
+    let back = Pasture::decode(&mut Dec::new(&enc.finish())).unwrap();
+    assert_eq!(back, p);
+}
+
+#[test]
+fn legacy_conflicts_stop_the_import() {
+    let pen = Pen::new(32);
+    let dup = legacy(&[
+        ([0, 0, 0], &pen, &[], &[], &[]),
+        ([0, 0, 0], &pen, &[], &[], &[]),
+    ]);
+    assert!(Pasture::from_legacy(&dup).is_err());
+    let mut odd = Pen::new(32);
+    odd.add_adult(2, 0).unwrap();
+    assert!(Pasture::from_legacy(&legacy(&[([0, 0, 0], &odd, &[], &[], &[])])).is_err());
+    let mut v = legacy(&[]);
+    v[0] = 9;
+    assert!(Pasture::from_legacy(&v).is_err());
+}
+
+#[test]
+fn feeding_breeds_births_and_collects() {
+    let mut p = Pasture::new();
+    let mut host = Host {
+        auto: true,
+        ..Default::default()
+    };
+    let pos = [10, 64, 10];
+    p.ensure(pos);
+    host.strays = vec![
+        Stray {
+            id: 1,
+            species: "base:animal_dairy".into(),
+            pos_mm: [10_500, 64_000, 10_500],
+        },
+        Stray {
+            id: 2,
+            species: "base:animal_dairy".into(),
+            pos_mm: [10_900, 64_000, 10_500],
+        },
+        Stray {
+            id: 3,
+            species: "base:animal_dairy".into(),
+            pos_mm: [90_000, 64_000, 0],
+        },
+        Stray {
+            id: 4,
+            species: "base:unknown".into(),
+            pos_mm: [10_500, 64_000, 10_500],
+        },
+    ];
+    p.bind(0, &host);
+    assert_eq!(p.pen(pos).unwrap().actors.len(), 2);
+    for _ in 0..4 {
+        p.add_fodder(pos, 0, &mut host);
+    }
+    p.advance_pen(pos, 8_000, &mut host);
+    assert_eq!(host.spawned.len(), 1);
+    assert_eq!(
+        host.spawned[0],
+        ("base:animal_dairy".to_string(), [11_500, 64_000, 10_500])
+    );
+    assert!(p.pen(pos).unwrap().actors.contains(&101));
+    assert!(host.dropped.iter().all(|d| d.0 == [10, 65, 10]));
+    p.advance_pen(pos, 12_000, &mut host);
+    let milk: u32 = host
+        .dropped
+        .iter()
+        .filter(|d| d.1 == "milk")
+        .map(|d| d.2)
+        .sum();
+    assert!(milk > 0, "到期应产出牛奶并掉落");
+}
+
+#[test]
+fn system_v2_roundtrip_and_v1_loads_empty() {
+    let mut sys = HusbandryModule::system(7).unwrap();
+    sys.pasture_mut().ensure([1, 2, 3]).trough = Trough(Default::default());
+    let bytes = sys.save();
+    let back = sys.restore(2, &bytes).unwrap();
+    assert_eq!(back.pasture(), sys.pasture());
+    assert!(sys.restore(3, &bytes).is_err());
+    // v1 载荷是 v2 去掉牧场段，旧档仍可读且牧场为空。
+    let empty = HusbandryModule::system(7).unwrap();
+    let mut v1 = empty.save();
+    let mut tail = Enc::default();
+    Pasture::new().encode(&mut tail);
+    v1.truncate(v1.len() - tail.finish().len());
+    assert!(empty.restore(1, &v1).unwrap().pasture().pens().is_empty());
+}

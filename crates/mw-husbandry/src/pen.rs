@@ -89,6 +89,10 @@ impl Pen {
     pub fn occupied(&self) -> u32 {
         self.animals.len() as u32
     }
+    /// 栏内居民使用的最大物种下标，空栏为 `None`，用于核对存档物种表。
+    pub fn max_species(&self) -> Option<u16> {
+        self.animals.iter().map(|a| a.species).max()
+    }
     pub fn adults(&self, species: u16) -> u32 {
         self.animals
             .iter()

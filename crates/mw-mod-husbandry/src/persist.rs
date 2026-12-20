@@ -37,9 +37,10 @@ impl HusbandrySystem {
         for (id, n) in &self.outputs {
             e.str(id).u32(*n);
         }
+        self.pasture.encode(&mut e);
         e.finish()
     }
-    pub(super) fn decode(&self, b: &[u8]) -> Result<Self, String> {
+    pub(super) fn decode(&self, b: &[u8], v2: bool) -> Result<Self, String> {
         let mut d = Dec::new(b);
         let mut s = self.clone();
         s.now = d.u64()?;
@@ -94,6 +95,11 @@ impl HusbandrySystem {
             }
             used += u64::from(n);
         }
+        s.pasture = if v2 {
+            crate::Pasture::decode(&mut d)?
+        } else {
+            crate::Pasture::new()
+        };
         d.finish()?;
         if used > u64::from(s.capacity) || s.progress >= s.rules.pod.cycle_ms {
             return Err("预留或周期进度错误".into());
