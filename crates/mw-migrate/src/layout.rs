@@ -6,7 +6,7 @@
 
 use crate::{MigrateError, Options, Targets};
 use mw_save::generation::{import_legacy, LegacyImport};
-use mw_save::{FORMAT_VERSION, GENERATIONAL_STUB};
+use mw_save::FORMAT_VERSION;
 use std::path::Path;
 
 /// 升级结果。
@@ -21,7 +21,7 @@ pub struct LayoutReport {
 /// 存档是否还是旧布局（`world.txt` 不是代文件桩）。读不到 `world.txt` 返回错误。
 pub fn needs_layout_upgrade(dir: &Path) -> Result<bool, MigrateError> {
     let text = std::fs::read_to_string(dir.join("world.txt")).map_err(mw_save::SaveError::from)?;
-    Ok(text != GENERATIONAL_STUB)
+    Ok(!mw_save::is_generational_stub(&text))
 }
 
 fn next_free_backup_stamp(dir: &Path, start: u64) -> u64 {

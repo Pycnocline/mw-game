@@ -8,7 +8,7 @@ use anyhow::{anyhow, ensure, Context, Result};
 use aws_lc_rs::digest::{Context as Sha256, SHA256};
 use drops::{read_drops_and_items, read_drops_and_items_gen, STATE_FILES};
 use mw_mod_drops::DropsSnapshot;
-use mw_save::{DirStore, WorldMeta, GENERATIONAL_STUB};
+use mw_save::{DirStore, WorldMeta};
 use mw_world::{BlockDef, Chunk, ChunkPos, Registry};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -132,7 +132,7 @@ pub(crate) fn is_generational(dir: &Path) -> Result<bool> {
     if !path.try_exists()? {
         return Ok(false);
     }
-    Ok(fs::read_to_string(path)? == GENERATIONAL_STUB)
+    Ok(mw_save::is_generational_stub(&fs::read_to_string(path)?))
 }
 
 fn manifest_names(dir: &Path) -> Result<Vec<String>> {

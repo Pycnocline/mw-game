@@ -5,7 +5,10 @@ use super::manifest::{FileRef, Manifest};
 use super::names::{self, is_main, valid_domain, valid_slug, Pos3, MAIN_DIM};
 use super::store::GenStore;
 use crate::error::SaveError;
+use crate::gens::{STUB, STUB_DIMS};
 use std::collections::{BTreeMap, BTreeSet};
+
+const STUB_FILE: &str = "world.txt";
 
 /// 待提交的一代。只有 [`CommitTx::commit`] 成功返回，这一代才算存在。
 ///
@@ -179,6 +182,9 @@ impl<Io: SaveIo> CommitTx<'_, Io> {
         if !changed {
             return Ok(store.generation());
         }
+        if !next.dims.is_empty() {
+            raise_stub(&mut store.io)?;
+        }
         write_generation(&mut store.io, &staged, &next)?;
         store.prev = cur;
         store.cur = Some(next);
@@ -246,5 +252,19 @@ fn write_generation(
     io.write_file(&tmp(&mname), m.to_text().as_bytes())?;
     io.fsync_file(&tmp(&mname))?;
     io.rename(&tmp(&mname), &mname)?;
+    io.fsync_dir()
+}
+
+/// 清单要出现额外维度（版本 3）之前，先把 `world.txt` 桩升到版本 3 并落盘。
+/// 开发期旧程序把读不懂的清单当损坏、退回上一代再覆盖；读到版本 3 的桩会直接拒绝打开。
+/// 桩先于清单落盘：中途崩溃只会留下“版本 3 桩 + 旧清单”，新程序照常读。没有桩（纯 `GenStore`）不处理。
+fn raise_stub(io: &mut impl SaveIo) -> Result<(), SaveError> {
+    if io.len(STUB_FILE)?.is_none() || io.read(STUB_FILE)? != STUB.as_bytes() {
+        return Ok(());
+    }
+    let tmp = format!("{STUB_FILE}.tmp");
+    io.write_file(&tmp, STUB_DIMS.as_bytes())?;
+    io.fsync_file(&tmp)?;
+    io.replace(&tmp, STUB_FILE)?;
     io.fsync_dir()
 }

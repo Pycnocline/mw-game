@@ -28,9 +28,13 @@ pub(crate) struct Gens {
     pub(crate) patrol: Option<crate::generation::PatrolHandle>,
 }
 
-/// 文本是否是代文件布局的 `world.txt` 桩。
+/// 清单出现额外维度（清单版本 3）之后桩文件的全文：版本 3，开发期旧程序读到按“版本过新”拒绝，
+/// 不会把版本 3 清单当损坏而退回上一代再覆盖。
+pub const STUB_DIMS: &str = "mw-world-save 3\nlayout manifest\n";
+
+/// 文本是否是代文件布局的 `world.txt` 桩（版本 2 或版本 3）。
 pub fn is_stub(text: &str) -> bool {
-    text == STUB
+    text == STUB || text == STUB_DIMS
 }
 
 fn pos3(r: RegionPos) -> Pos3 {

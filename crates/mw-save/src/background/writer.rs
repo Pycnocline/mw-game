@@ -1,0 +1,153 @@
+//! 写盘线程：独占代文件存储，收批次、编码区块、合并区域、提交一代。
+
+use super::batch::{Committed, Receipt, SaveBatch};
+use crate::codec::encode_chunk;
+use crate::error::SaveError;
+use crate::generation::{GenStore, Manifest, SaveIo};
+use crate::region::{self, Entries, RegionPos};
+use mw_world::BlockId;
+use std::collections::BTreeMap;
+use std::sync::mpsc::{self, Receiver, SyncSender, TrySendError};
+use std::sync::{Arc, RwLock};
+use std::thread::{self, JoinHandle};
+
+/// 最新已提交一代的清单快照，读侧据此找文件。提交成功后、回执发出之前更新。
+pub(super) type Snapshot = Arc<RwLock<Option<Arc<Manifest>>>>;
+
+/// 写盘线程句柄。有界通道容量 1：一个在途、一个排队，满了由调用方合并重发。
+pub struct SaveWriter<Io: SaveIo + Send + 'static> {
+    tx: Option<SyncSender<SaveBatch>>,
+    rx: Receiver<Receipt>,
+    thread: Option<JoinHandle<GenStore<Io>>>,
+    snapshot: Snapshot,
+}
+
+impl<Io: SaveIo + Send + 'static> SaveWriter<Io> {
+    pub fn spawn(store: GenStore<Io>) -> Self {
+        let snapshot: Snapshot = Arc::new(RwLock::new(store.manifest().cloned().map(Arc::new)));
+        let (tx, brx) = mpsc::sync_channel::<SaveBatch>(1);
+        let (rtx, rx) = mpsc::channel();
+        let snap = Arc::clone(&snapshot);
+        let thread = thread::Builder::new()
+            .name("mw-save-writer".into())
+            .spawn(move || {
+                let mut store = store;
+                for batch in brx {
+                    let id = batch.id;
+                    let result = commit(&mut store, &batch).map_err(|e| e.to_string());
+                    if result.is_ok() {
+                        let m = store.manifest().cloned().map(Arc::new);
+                        *snap.write().unwrap_or_else(|e| e.into_inner()) = m;
+                    }
+                    if rtx.send(Receipt { batch: id, result }).is_err() {
+                        break;
+                    }
+                }
+                store
+            })
+            .expect("启动写盘线程");
+        Self {
+            tx: Some(tx),
+            rx,
+            thread: Some(thread),
+            snapshot,
+        }
+    }
+
+    pub(super) fn snapshot(&self) -> Snapshot {
+        Arc::clone(&self.snapshot)
+    }
+
+    /// 非阻塞交接。通道满（或线程已退出）时把批次还给调用方。
+    pub fn try_submit(&self, b: SaveBatch) -> Result<(), Box<SaveBatch>> {
+        match self.tx.as_ref().map(|t| t.try_send(b)) {
+            Some(Ok(())) => Ok(()),
+            Some(Err(TrySendError::Full(b) | TrySendError::Disconnected(b))) => Err(Box::new(b)),
+            None => unreachable!("通道只在 finish 时拿走"),
+        }
+    }
+
+    /// 阻塞交接（`barrier` 用）。线程已退出时把批次还给调用方。
+    pub fn submit_blocking(&self, b: SaveBatch) -> Result<(), Box<SaveBatch>> {
+        self.tx
+            .as_ref()
+            .expect("通道只在 finish 时拿走")
+            .send(b)
+            .map_err(|e| Box::new(e.0))
+    }
+
+    /// 取一个已到的回执，没有返回 `None`。
+    pub fn try_receipt(&self) -> Option<Receipt> {
+        self.rx.try_recv().ok()
+    }
+
+    /// 阻塞等一个回执；线程已退出返回 `None`。
+    pub fn recv_receipt(&self) -> Option<Receipt> {
+        self.rx.recv().ok()
+    }
+
+    /// 关闭通道、等线程把排队批次写完并退出，取回存储（测试与关闭用）。
+    pub fn finish(mut self) -> GenStore<Io> {
+        self.tx = None;
+        self.thread
+            .take()
+            .expect("只 finish 一次")
+            .join()
+            .expect("写盘线程不应 panic")
+    }
+}
+
+impl<Io: SaveIo + Send + 'static> Drop for SaveWriter<Io> {
+    fn drop(&mut self) {
+        self.tx = None;
+        if let Some(t) = self.thread.take() {
+            let _ = t.join();
+        }
+    }
+}
+
+fn commit<Io: SaveIo>(store: &mut GenStore<Io>, b: &SaveBatch) -> Result<Committed, SaveError> {
+    let table = &b.to_saved;
+    let to_saved = |id: BlockId| table.get(id.0 as usize).copied().unwrap_or(id);
+    let mut by_region: BTreeMap<RegionPos, Vec<usize>> = BTreeMap::new();
+    for (i, (pos, _, _)) in b.chunks.iter().enumerate() {
+        by_region
+            .entry(region::region_of(*pos))
+            .or_default()
+            .push(i);
+    }
+    let mut regions = Vec::with_capacity(by_region.len());
+    for (r, idx) in by_region {
+        let mut entries: Entries = match store.read_region(r)? {
+            Some(bytes) => region::decode(&bytes)?,
+            None => Entries::new(),
+        };
+        for i in idx {
+            let (pos, _, chunk) = &b.chunks[i];
+            entries.insert(*pos, encode_chunk(chunk, &to_saved));
+        }
+        regions.push((r, region::encode(&entries)));
+    }
+    let mut tx = store.begin_commit();
+    if let Some((_, m)) = &b.meta {
+        tx.set_meta(m.to_vec());
+    }
+    for (r, bytes) in regions {
+        tx.put_region(r, bytes);
+    }
+    for d in &b.removed {
+        tx.remove_domain(d);
+    }
+    for (d, _, bytes) in &b.domains {
+        tx.put_domain(d, bytes.to_vec());
+    }
+    let generation = tx.commit(b.time_ms)?;
+    Ok(Committed {
+        batch: b.id,
+        generation,
+        meta: b.meta.as_ref().map(|m| m.0),
+        chunks: b.chunks.iter().map(|c| (c.0, c.1)).collect(),
+        domains: b.domains.iter().map(|d| (d.0.clone(), d.1)).collect(),
+        removed: b.removed.clone(),
+    })
+}

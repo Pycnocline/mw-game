@@ -5,7 +5,7 @@ use crate::{
     Options, Refusal, Registry, Report, SaveFs, Scope, Targets,
 };
 use mw_save::generation::{GenStore, SaveIo, MAX_MANIFEST_VERSION};
-use mw_save::{SaveError, WorldMeta, GENERATIONAL_STUB};
+use mw_save::{SaveError, WorldMeta};
 use std::path::Path;
 
 struct ReadOnlyFsIo<'a>(&'a dyn SaveFs);
@@ -112,7 +112,7 @@ pub fn needs_upgrade(fs: &dyn SaveFs, targets: &Targets) -> Result<bool, Refusal
         let bytes = fs
             .read(META)
             .map_err(|err| Refusal::MetaCorrupt(format!("read failed: {err}")))?;
-        if bytes == GENERATIONAL_STUB.as_bytes() {
+        if mw_save::is_generational_stub(&String::from_utf8_lossy(&bytes)) {
             return check_generational(fs, targets);
         }
     }
