@@ -5,6 +5,7 @@
 pub mod bio_garden_and_dishes_1;
 pub mod bio_garden_and_dishes_2;
 pub mod bio_garden_and_dishes_3;
+pub mod bio_garden_and_dishes_4;
 mod buffs;
 mod codec;
 mod dish;

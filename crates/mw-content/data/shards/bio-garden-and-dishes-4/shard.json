@@ -1,0 +1,418 @@
+{
+ "group": "bio-garden-and-dishes-4",
+ "entries": [
+  {
+   "id": "base:dish_drink_pumpkin",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饮",
+    "processes": [
+     "榨"
+    ],
+    "satiety": 4,
+    "groups": [
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_pumpkin",
+        2
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_drink_pumpkin",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_juicer"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_drink_pumpkin_milk",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饮",
+    "processes": [
+     "榨"
+    ],
+    "satiety": 6,
+    "groups": [
+     "produce",
+     "dairy"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_pumpkin",
+        2
+       ],
+       [
+        "base:milk",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_drink_pumpkin_milk",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_juicer"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_paste_berry",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "酱",
+    "processes": [
+     "切",
+     "发酵"
+    ],
+    "satiety": 2,
+    "groups": [
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_berry",
+        2
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_paste_berry",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_ferment_jar"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_paste_tomato",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "酱",
+    "processes": [
+     "切",
+     "发酵"
+    ],
+    "satiety": 2,
+    "groups": [
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_tomato",
+        2
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_paste_tomato",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_ferment_jar"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_paste_chili",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "酱",
+    "processes": [
+     "切",
+     "发酵"
+    ],
+    "satiety": 2,
+    "groups": [
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_chili",
+        2
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_paste_chili",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_ferment_jar"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_paste_carrot",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "酱",
+    "processes": [
+     "切",
+     "发酵"
+    ],
+    "satiety": 2,
+    "groups": [
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_carrot",
+        2
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_paste_carrot",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_ferment_jar"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_paste_cabbage",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "酱",
+    "processes": [
+     "切",
+     "发酵"
+    ],
+    "satiety": 2,
+    "groups": [
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_cabbage",
+        2
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_paste_cabbage",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_ferment_jar"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_paste_pumpkin",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "酱",
+    "processes": [
+     "切",
+     "发酵"
+    ],
+    "satiety": 5,
+    "groups": [
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_pumpkin",
+        2
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_paste_pumpkin",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_ferment_jar"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_paste_melon",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "酱",
+    "processes": [
+     "切",
+     "发酵"
+    ],
+    "satiety": 2,
+    "groups": [
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_melon",
+        2
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_paste_melon",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_ferment_jar"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_paste_bean",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "酱",
+    "processes": [
+     "切",
+     "发酵"
+    ],
+    "satiety": 5,
+    "groups": [
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_bean",
+        2
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_paste_bean",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_ferment_jar"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:grain_bin",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "role": "decor",
+    "stores": "grain_and_ingredients"
+   }
+  },
+  {
+   "id": "base:scarecrow",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "role": "decor",
+    "functional": false
+   }
+  }
+ ]
+}
