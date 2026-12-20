@@ -1,0 +1,65 @@
+{
+ "group": "power-steam-boilers",
+ "entries": [
+  {
+   "id": "base:steam_engine_t0",
+   "kind": "block",
+   "fields": {
+    "steam_ml_per_unit": 4,
+    "rated_units_s": 10
+   },
+   "tier": 0
+  },
+  {
+   "id": "base:boiler_small_t0",
+   "kind": "block",
+   "fields": {
+    "rated_steam_ml_s": 20,
+    "efficiency_pct": 50,
+    "warmup_s": 100,
+    "boxes": 1
+   },
+   "tier": 0
+  },
+  {
+   "id": "base:boiler_brick_controller_t2",
+   "kind": "block",
+   "fields": {
+    "structure": "large",
+    "efficiency_pct": 75,
+    "boxes_min": 2,
+    "boxes_max": 9
+   },
+   "tier": 2
+  },
+  {
+   "id": "base:boiler_firebox_t2",
+   "kind": "block",
+   "fields": {
+    "steam_ml_s_at_full_heat": 60,
+    "fuel_heat_power": 40
+   },
+   "tier": 2
+  },
+  {
+   "id": "base:boiler_water_tank_t2",
+   "kind": "block",
+   "fields": {
+    "count_equals": "base:boiler_firebox_t2"
+   },
+   "tier": 2
+  },
+  {
+   "id": "base:steam",
+   "kind": "fluid",
+   "fields": {
+    "unit": "ml",
+    "produced_by": "boiler",
+    "consumed_by": [
+     "steam_engine",
+     "turbine"
+    ]
+   }
+  }
+ ]
+}
