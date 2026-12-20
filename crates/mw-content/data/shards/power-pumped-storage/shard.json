@@ -1,0 +1,85 @@
+{
+ "group": "power-pumped-storage",
+ "entries": [
+  {
+   "id": "base:pumped_station_controller_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "class": "structure",
+    "records": [
+     "upper_reservoir_water",
+     "head",
+     "stored_energy"
+    ],
+    "round_trip_displayed": true
+   }
+  },
+  {
+   "id": "base:pump_unit_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "class": "structure",
+    "role": "pump",
+    "port_cap": 90,
+    "efficiency_pct": 80,
+    "example": {
+     "draw": 90,
+     "store": 72
+    }
+   }
+  },
+  {
+   "id": "base:turbine_unit_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "class": "structure",
+    "role": "turbine",
+    "port_cap": 90,
+    "efficiency_pct": 90,
+    "example": {
+     "take": 100,
+     "output": 90
+    }
+   }
+  },
+  {
+   "id": "base:pump_unit_large_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "class": "structure",
+    "role": "pump",
+    "port_cap": 810,
+    "efficiency_pct": 85
+   }
+  },
+  {
+   "id": "base:turbine_unit_large_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "class": "structure",
+    "role": "turbine",
+    "port_cap": 810,
+    "efficiency_pct": 92
+   }
+  },
+  {
+   "id": "base:reservoir_gauge",
+   "kind": "block",
+   "fields": {
+    "class": "structure",
+    "attach": "upper_reservoir_edge",
+    "readouts": [
+     "water",
+     "head",
+     "stored_energy",
+     "max_stored_energy"
+    ]
+   }
+  }
+ ]
+}
