@@ -1,0 +1,398 @@
+{
+  "group": "world-ore",
+  "entries": [
+    {
+      "id": "base:outcrop_iron",
+      "kind": "block",
+      "tier": 0,
+      "provisional": false,
+      "fields": {
+        "name": "露头",
+        "class": "terrain",
+        "desc": "矿床正上方的地表提示方块，外观提示主矿，供起步区检查与首件找矿。",
+        "main_ore": "base:ore_iron",
+        "placement": "矿床正上方的地表",
+        "hint": "外观提示主矿"
+      }
+    },
+    {
+      "id": "base:outcrop_copper",
+      "kind": "block",
+      "tier": 0,
+      "provisional": false,
+      "fields": {
+        "name": "露头",
+        "class": "terrain",
+        "desc": "矿床正上方的地表提示方块，外观提示主矿，供起步区检查与首件找矿。",
+        "main_ore": "base:ore_copper",
+        "placement": "矿床正上方的地表",
+        "hint": "外观提示主矿"
+      }
+    },
+    {
+      "id": "base:outcrop_coal",
+      "kind": "block",
+      "tier": 0,
+      "provisional": false,
+      "fields": {
+        "name": "露头",
+        "class": "terrain",
+        "desc": "矿床正上方的地表提示方块，外观提示主矿，供起步区检查与首件找矿。",
+        "main_ore": "base:ore_coal",
+        "placement": "矿床正上方的地表",
+        "hint": "外观提示主矿"
+      }
+    },
+    {
+      "id": "base:outcrop_tin",
+      "kind": "block",
+      "tier": 0,
+      "provisional": false,
+      "fields": {
+        "name": "露头",
+        "class": "terrain",
+        "desc": "矿床正上方的地表提示方块，外观提示主矿，供起步区检查与首件找矿。",
+        "main_ore": "base:ore_tin",
+        "placement": "矿床正上方的地表",
+        "hint": "外观提示主矿"
+      }
+    },
+    {
+      "id": "base:outcrop_zinc",
+      "kind": "block",
+      "tier": 0,
+      "provisional": false,
+      "fields": {
+        "name": "露头",
+        "class": "terrain",
+        "desc": "矿床正上方的地表提示方块，外观提示主矿，供起步区检查与首件找矿。",
+        "main_ore": "base:ore_zinc",
+        "placement": "矿床正上方的地表",
+        "hint": "外观提示主矿"
+      }
+    },
+    {
+      "id": "base:outcrop_nickel",
+      "kind": "block",
+      "tier": 0,
+      "provisional": false,
+      "fields": {
+        "name": "露头",
+        "class": "terrain",
+        "desc": "矿床正上方的地表提示方块，外观提示主矿，供起步区检查与首件找矿。",
+        "main_ore": "base:ore_nickel",
+        "placement": "矿床正上方的地表",
+        "hint": "外观提示主矿"
+      }
+    },
+    {
+      "id": "base:outcrop_sulfur",
+      "kind": "block",
+      "tier": 0,
+      "provisional": false,
+      "fields": {
+        "name": "露头",
+        "class": "terrain",
+        "desc": "矿床正上方的地表提示方块，外观提示主矿，供起步区检查与首件找矿。",
+        "main_ore": "base:ore_sulfur",
+        "placement": "矿床正上方的地表",
+        "hint": "外观提示主矿"
+      }
+    },
+    {
+      "id": "base:outcrop_quartz",
+      "kind": "block",
+      "tier": 0,
+      "provisional": false,
+      "fields": {
+        "name": "露头",
+        "class": "terrain",
+        "desc": "矿床正上方的地表提示方块，外观提示主矿，供起步区检查与首件找矿。",
+        "main_ore": "base:ore_quartz",
+        "placement": "矿床正上方的地表",
+        "hint": "外观提示主矿"
+      }
+    },
+    {
+      "id": "base:outcrop_gold",
+      "kind": "block",
+      "tier": 0,
+      "provisional": false,
+      "fields": {
+        "name": "露头",
+        "class": "terrain",
+        "desc": "矿床正上方的地表提示方块，外观提示主矿，供起步区检查与首件找矿。",
+        "main_ore": "base:ore_gold",
+        "placement": "矿床正上方的地表",
+        "hint": "外观提示主矿"
+      }
+    },
+    {
+      "id": "base:outcrop_lead",
+      "kind": "block",
+      "tier": 0,
+      "provisional": false,
+      "fields": {
+        "name": "露头",
+        "class": "terrain",
+        "desc": "矿床正上方的地表提示方块，外观提示主矿，供起步区检查与首件找矿。",
+        "main_ore": "base:ore_lead",
+        "placement": "矿床正上方的地表",
+        "hint": "外观提示主矿"
+      }
+    },
+    {
+      "id": "base:outcrop_silver",
+      "kind": "block",
+      "tier": 0,
+      "provisional": false,
+      "fields": {
+        "name": "露头",
+        "class": "terrain",
+        "desc": "矿床正上方的地表提示方块，外观提示主矿，供起步区检查与首件找矿。",
+        "main_ore": "base:ore_silver",
+        "placement": "矿床正上方的地表",
+        "hint": "外观提示主矿"
+      }
+    },
+    {
+      "id": "base:detector_t1",
+      "kind": "item",
+      "tier": 1,
+      "provisional": false,
+      "fields": {
+        "name": "矿床探测器",
+        "class": "equipment",
+        "desc": "一、二、三级，范围 48、96、160 格，分别显示位置与主矿、完整成分、剩余块数与矿根位置，自动写入勘测图层。",
+        "level": 1,
+        "range_blocks": 48,
+        "reveals": [
+          "位置",
+          "主矿"
+        ],
+        "writes_survey_layer": true
+      }
+    },
+    {
+      "id": "base:detector_t2",
+      "kind": "item",
+      "tier": 2,
+      "provisional": false,
+      "fields": {
+        "name": "矿床探测器",
+        "class": "equipment",
+        "desc": "一、二、三级，范围 48、96、160 格，分别显示位置与主矿、完整成分、剩余块数与矿根位置，自动写入勘测图层。",
+        "level": 2,
+        "range_blocks": 96,
+        "reveals": [
+          "位置",
+          "主矿",
+          "完整成分",
+          "深度带"
+        ],
+        "writes_survey_layer": true
+      }
+    },
+    {
+      "id": "base:detector_t3",
+      "kind": "item",
+      "tier": 3,
+      "provisional": false,
+      "fields": {
+        "name": "矿床探测器",
+        "class": "equipment",
+        "desc": "一、二、三级，范围 48、96、160 格，分别显示位置与主矿、完整成分、剩余块数与矿根位置，自动写入勘测图层。",
+        "level": 3,
+        "range_blocks": 160,
+        "reveals": [
+          "位置",
+          "主矿",
+          "完整成分",
+          "深度带",
+          "矿体剩余块数",
+          "矿根位置"
+        ],
+        "writes_survey_layer": true
+      }
+    },
+    {
+      "id": "base:detector_handheld",
+      "kind": "item",
+      "tier": 1,
+      "provisional": false,
+      "fields": {
+        "name": "手持探测仪",
+        "class": "equipment",
+        "desc": "随身版一级探测，挖隧道时用。",
+        "equivalent_detector": "base:detector_t1",
+        "range_blocks": 48,
+        "reveals": [
+          "位置",
+          "主矿"
+        ],
+        "writes_survey_layer": true
+      }
+    },
+    {
+      "id": "base:remote_survey_array",
+      "kind": "block",
+      "tier": 5,
+      "provisional": true,
+      "fields": {
+        "name": "远程勘探阵列",
+        "class": "structure",
+        "desc": "覆盖未加载区域的勘探设施，是 ore.md 的待确认项之一。",
+        "covers_unloaded_regions": true,
+        "status": "待确认"
+      }
+    },
+    {
+      "id": "base:drill_t1",
+      "kind": "block",
+      "tier": 1,
+      "provisional": false,
+      "fields": {
+        "name": "矿根钻机",
+        "class": "structure",
+        "desc": "装在矿根上永续产出，一、二、三级每 10、5、2.5 秒 1 块。",
+        "level": 1,
+        "period_ms": 10000,
+        "mounted_on": "root",
+        "mount": "base:drill_mount",
+        "output": "sequence",
+        "recipes": [
+          {
+            "inputs": [],
+            "outputs": [
+              [
+                "@deposit_sequence",
+                1
+              ]
+            ],
+            "ms": 10000,
+            "machine": "base:drill_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:drill_t2",
+      "kind": "block",
+      "tier": 2,
+      "provisional": false,
+      "fields": {
+        "name": "矿根钻机",
+        "class": "structure",
+        "desc": "装在矿根上永续产出，一、二、三级每 10、5、2.5 秒 1 块。",
+        "level": 2,
+        "period_ms": 5000,
+        "mounted_on": "root",
+        "mount": "base:drill_mount",
+        "output": "sequence",
+        "recipes": [
+          {
+            "inputs": [],
+            "outputs": [
+              [
+                "@deposit_sequence",
+                1
+              ]
+            ],
+            "ms": 5000,
+            "machine": "base:drill_t2"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:drill_t3",
+      "kind": "block",
+      "tier": 3,
+      "provisional": false,
+      "fields": {
+        "name": "矿根钻机",
+        "class": "structure",
+        "desc": "装在矿根上永续产出，一、二、三级每 10、5、2.5 秒 1 块。",
+        "level": 3,
+        "period_ms": 2500,
+        "mounted_on": "root",
+        "mount": "base:drill_mount",
+        "output": "sequence",
+        "recipes": [
+          {
+            "inputs": [],
+            "outputs": [
+              [
+                "@deposit_sequence",
+                1
+              ]
+            ],
+            "ms": 2500,
+            "machine": "base:drill_t3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:drill_t4",
+      "kind": "block",
+      "tier": 4,
+      "provisional": true,
+      "fields": {
+        "name": "高阶矿根钻机",
+        "class": "structure",
+        "desc": "补：规模供应阶段的高速钻机，序列规则不变。",
+        "level": 4,
+        "output": "sequence",
+        "sequence_rule": "unchanged",
+        "supplement": true
+      }
+    },
+    {
+      "id": "base:drill_t5",
+      "kind": "block",
+      "tier": 5,
+      "provisional": true,
+      "fields": {
+        "name": "高阶矿根钻机",
+        "class": "structure",
+        "desc": "补：规模供应阶段的高速钻机，序列规则不变。",
+        "level": 5,
+        "output": "sequence",
+        "sequence_rule": "unchanged",
+        "supplement": true
+      }
+    },
+    {
+      "id": "base:drill_t6",
+      "kind": "block",
+      "tier": 6,
+      "provisional": true,
+      "fields": {
+        "name": "高阶矿根钻机",
+        "class": "structure",
+        "desc": "补：规模供应阶段的高速钻机，序列规则不变。",
+        "level": 6,
+        "output": "sequence",
+        "sequence_rule": "unchanged",
+        "supplement": true
+      }
+    },
+    {
+      "id": "base:drill_mount",
+      "kind": "block",
+      "tier": 1,
+      "provisional": false,
+      "fields": {
+        "name": "钻机底座",
+        "class": "structure",
+        "desc": "钻机与矿根之间的固定件，输出口所在。",
+        "between": [
+          "drill",
+          "root"
+        ],
+        "has_output_port": true
+      }
+    }
+  ]
+}
