@@ -1,0 +1,89 @@
+{
+ "group": "power-readme",
+ "entries": [
+  {
+   "id": "base:energy_port_t1_w1",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "class": "structure",
+    "tier": 1,
+    "width": 1,
+    "max_segments": 1,
+    "limit_formula": "rated_power(tier) * width"
+   }
+  },
+  {
+   "id": "base:energy_port_t2_w1",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "class": "structure",
+    "tier": 2,
+    "width": 1,
+    "max_segments": 1,
+    "limit_formula": "rated_power(tier) * width"
+   }
+  },
+  {
+   "id": "base:energy_port_t3_w1",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "class": "structure",
+    "tier": 3,
+    "width": 1,
+    "max_segments": 1,
+    "limit_formula": "rated_power(tier) * width"
+   }
+  },
+  {
+   "id": "base:energy_port_t4_w1",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "class": "structure",
+    "tier": 4,
+    "width": 1,
+    "max_segments": 1,
+    "limit_formula": "rated_power(tier) * width"
+   }
+  },
+  {
+   "id": "base:energy_port_t5_w1",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "class": "structure",
+    "tier": 5,
+    "width": 1,
+    "max_segments": 1,
+    "limit_formula": "rated_power(tier) * width"
+   }
+  },
+  {
+   "id": "base:energy_port_t6_w1",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "class": "structure",
+    "tier": 6,
+    "width": 1,
+    "max_segments": 1,
+    "limit_formula": "rated_power(tier) * width"
+   }
+  },
+  {
+   "id": "base:energy_port_t7_w1",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "class": "structure",
+    "tier": 7,
+    "width": 1,
+    "max_segments": 1,
+    "limit_formula": "rated_power(tier) * width"
+   }
+  }
+ ]
+}
