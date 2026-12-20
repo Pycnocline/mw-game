@@ -12,6 +12,7 @@ use anyhow::{anyhow, bail, Result};
 use mw_journal::{Kind, Record};
 use mw_mod_containers::{ContainersStage, CONTAINERS_ID};
 use mw_mod_environment::EnvironmentStage;
+use mw_mod_factory::FACTORY_ID;
 use mw_mod_player::{PlayerDomain, PlayerStage};
 use mw_runtime::action::Stage;
 use mw_runtime::{Domain, RawCmd};
@@ -125,6 +126,8 @@ fn current_rev(st: &mut AuthorityState, rec: &Record, name: &str) -> Result<u64>
     } else if super::state::split_qualified(name)?.0 == CONTAINERS_ID {
         let (_, dim) = super::state::split_qualified(name)?;
         Ok(st.in_dim(&dim, |st| st.chests.rev())?)
+    } else if super::state::split_qualified(name)?.0 == FACTORY_ID {
+        super::factory::current_rev(st, name)
     } else {
         // 世界里的域（地形、掉落，以及之后注册的容器等）：修订由该维度的世界给出，
         // 额外维度的域名带 `@维度标识`。
@@ -206,6 +209,8 @@ fn redo(st: &mut AuthorityState, rec: &Record) -> Result<Status> {
             if rev != d.post_rev {
                 bail!("domain {} redone to revision {rev}", d.name);
             }
+        } else if super::state::split_qualified(&d.name)?.0 == FACTORY_ID {
+            super::factory::redo(st, &d.name, &d.stage, d.post_rev)?;
         } else {
             let (domain, dim) = super::state::split_qualified(&d.name)?;
             let (head, payload) = d

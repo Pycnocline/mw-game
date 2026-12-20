@@ -1,0 +1,86 @@
+//! 窗口操作：工厂域的只读视图与差量应用。
+//!
+//! [`FactoryView`] 回答 `mw-mod-factory` 的核对（机器还能收多少、输出口有多少、油箱还能加多少），
+//! [`FactoryState::apply_stage`] 把已核对的差量原样落到机器与发电机上，单机与服务端共用。
+
+use crate::FactoryState;
+use mw_mod_factory::{FactoryRead, FactoryStage, Kind};
+use mw_world::BlockPos;
+
+fn at(pos: [i32; 3]) -> BlockPos {
+    BlockPos::new(pos[0], pos[1], pos[2])
+}
+
+/// 物品名在工厂物品表里的编号；带 `base:` 前缀的名字按去前缀处理，与单机命令一致。
+fn item_id(state: &FactoryState, item: &str) -> Option<u32> {
+    let key = item.strip_prefix("base:").unwrap_or(item);
+    state.industry.items().id(key).map(|id| id.0)
+}
+
+/// 工厂的只读视图：宿主传入当前工厂域修订。
+pub struct FactoryView<'a> {
+    state: &'a FactoryState,
+    rev: u64,
+}
+
+impl<'a> FactoryView<'a> {
+    /// 以工厂状态和域修订构造视图。
+    pub fn new(state: &'a FactoryState, rev: u64) -> Self {
+        Self { state, rev }
+    }
+}
+
+impl FactoryRead for FactoryView<'_> {
+    fn rev(&self) -> u64 {
+        self.rev
+    }
+
+    fn room(&self, kind: Kind, pos: [i32; 3], item: &str) -> Option<u32> {
+        let id = item_id(self.state, item)?;
+        let ind = &self.state.industry;
+        match kind {
+            Kind::Insert => ind.read_machine(at(pos), |m| m.input.space(id)),
+            Kind::Take => ind.read_machine(at(pos), |m| m.output.count(id)),
+            Kind::Fuel => {
+                let gen = ind.generator_status(at(pos))?;
+                let each = gen.fuel_items.iter().find(|(i, _)| *i == id)?.1;
+                if gen.free || each == 0 {
+                    return None;
+                }
+                let room = gen.fuel_cap.saturating_sub(gen.fuel) / each;
+                Some(u32::try_from(room).unwrap_or(u32::MAX))
+            }
+        }
+    }
+}
+
+impl FactoryState {
+    /// 把已核对的差量落到机器与发电机上，返回每条操作的实际件数（与差量同序）。
+    /// 差量来自对同一状态的核对，件数应当全部到位；对不上时返回错误，已落的部分保留，
+    /// 由宿主按错误处理（重放时视为日志与存档不一致）。
+    pub fn apply_stage(&mut self, stage: &FactoryStage) -> Result<Vec<u32>, String> {
+        let mut done = Vec::with_capacity(stage.ops().len());
+        for a in stage.ops() {
+            let op = &a.op;
+            let id = item_id(self, &op.item).ok_or_else(|| format!("未知物品 {}", op.item))?;
+            let n = match op.kind {
+                Kind::Insert => self
+                    .industry
+                    .with_machine(at(op.pos), |m| m.input.insert(id, op.n)),
+                Kind::Take => self
+                    .industry
+                    .with_machine(at(op.pos), |m| m.output.extract(id, op.n)),
+                Kind::Fuel => {
+                    let key = op.item.strip_prefix("base:").unwrap_or(&op.item);
+                    Some(self.industry.add_fuel(at(op.pos), key, op.n))
+                }
+            }
+            .ok_or_else(|| format!("{:?} 处没有机器", op.pos))?;
+            if n != op.n {
+                return Err(format!("{:?} 实际 {n} 件，差量记 {}", op.pos, op.n));
+            }
+            done.push(n);
+        }
+        Ok(done)
+    }
+}

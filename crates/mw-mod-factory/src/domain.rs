@@ -41,6 +41,57 @@ fn plan_of(view: &dyn FactoryRead, stage: &FactoryStage, op: &FactoryOp) -> Resu
     })
 }
 
+/// 在借用的视图上核对意图。
+///
+/// [`Domain::check`] 的视图类型是 `dyn FactoryRead + 'static`，借着工厂状态的视图过不了；
+/// 宿主用本函数，语义完全相同。
+pub fn check_in(view: &dyn FactoryRead, intent: &Intent) -> Result<Checked<Plan>, Reject> {
+    let actual = view.rev();
+    if let Some(expected) = intent.expect_rev {
+        if expected != actual {
+            return Err(Reject::Stale {
+                scope: scope(),
+                expected,
+                actual,
+            });
+        }
+    }
+    let plan = plan_of(view, &FactoryStage::default(), &intent.op)?;
+    let n = i64::from(plan.op.n);
+    let delta = if plan.op.kind == Kind::Take { -n } else { n };
+    let mut ledger = Ledger::default();
+    ledger.push(
+        ResKey::plain(plan.op.item.clone()),
+        Place::Machine(plan.op.pos),
+        delta,
+    );
+    let pin = Pin {
+        scope: scope(),
+        rev: actual,
+    };
+    Ok(Checked {
+        plan,
+        reads: vec![pin],
+        writes: vec![pin],
+        ledger,
+    })
+}
+
+/// 在借用的视图和已暂存差量上叠加计划，语义同 [`Domain::apply`]，用途同 [`check_in`]。
+pub fn apply_in(
+    view: &dyn FactoryRead,
+    stage: &mut FactoryStage,
+    plan: &Plan,
+) -> Result<(), Reject> {
+    // 叠加时按已暂存的差量重新核对空位：同一组里前一步占了位，后一步看得到。
+    let again = plan_of(view, stage, &plan.op)?;
+    if again.op.n != plan.op.n {
+        return Err(Reject::Conflict);
+    }
+    stage.ops.push(Applied { op: again.op });
+    Ok(())
+}
+
 impl Domain for FactoryDomain {
     const ID: &'static str = FACTORY_ID;
     type Intent = Intent;
@@ -49,44 +100,10 @@ impl Domain for FactoryDomain {
     type Stage = FactoryStage;
 
     fn check(view: &dyn FactoryRead, intent: &Intent) -> Result<Checked<Plan>, Reject> {
-        let actual = view.rev();
-        if let Some(expected) = intent.expect_rev {
-            if expected != actual {
-                return Err(Reject::Stale {
-                    scope: scope(),
-                    expected,
-                    actual,
-                });
-            }
-        }
-        let plan = plan_of(view, &FactoryStage::default(), &intent.op)?;
-        let n = i64::from(plan.op.n);
-        let delta = if plan.op.kind == Kind::Take { -n } else { n };
-        let mut ledger = Ledger::default();
-        ledger.push(
-            ResKey::plain(plan.op.item.clone()),
-            Place::Machine(plan.op.pos),
-            delta,
-        );
-        let pin = Pin {
-            scope: scope(),
-            rev: actual,
-        };
-        Ok(Checked {
-            plan,
-            reads: vec![pin],
-            writes: vec![pin],
-            ledger,
-        })
+        check_in(view, intent)
     }
 
     fn apply(view: &dyn FactoryRead, stage: &mut FactoryStage, plan: &Plan) -> Result<(), Reject> {
-        // 叠加时按已暂存的差量重新核对空位：同一组里前一步占了位，后一步看得到。
-        let again = plan_of(view, stage, &plan.op)?;
-        if again.op.n != plan.op.n {
-            return Err(Reject::Conflict);
-        }
-        stage.ops.push(Applied { op: again.op });
-        Ok(())
+        apply_in(view, stage, plan)
     }
 }

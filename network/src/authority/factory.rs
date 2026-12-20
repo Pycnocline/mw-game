@@ -3,7 +3,7 @@
 //! 工厂规则只读 `mw_world::World`，而服务端的地形是区块快照，所以这里维护一份镜像：
 //! 区块修订变了就逐格比对写入，由 `World` 自己产生方块事件，再交给 `FactoryState`。
 //! 规则与单机共用 `mw-factory-host`，这里只做喂事件、推进与存取存档域。
-//! 限制：只服务主维度；退回的货物排队后每刻提交一堆给掉落域（见 `factory_step`），流体只记数；
+//! 限制：只服务主维度（窗口命令的日志域见 `factory/domain.rs`）；退回的货物排队后每刻提交一堆给掉落域（见 `factory_step`），流体只记数；
 //! 底座箱子尚未接入物流端点。
 
 use super::terrain::TerrainSnapshot;
@@ -21,6 +21,8 @@ pub(super) struct FactoryHost {
     seen: BTreeMap<ChunkPos, u64>,
     containers: Containers,
     last_ms: u64,
+    /// 工厂域修订：每次有写入的窗口操作加一，跨重启稳定（存档域 `authority-factory-rev`）。
+    rev: u64,
     /// 等着落成掉落物的货物（方块坐标、物品键、件数），每刻最多提交一堆。
     pending: VecDeque<([i32; 3], String, u32)>,
     /// 没法落成掉落物的流体条目数，仅供诊断。
@@ -39,14 +41,12 @@ impl FactoryHost {
             return Ok(None);
         }
         let (items, recipes) = super::pack_wire::build(plan)?;
-        Ok(Self::open(
-            registry,
-            items,
-            &recipes,
-            seed,
-            Some(store),
-            now_ms,
-        ))
+        let rev = domain::load_rev(store)?;
+        let mut host = Self::open(registry, items, &recipes, seed, Some(store), now_ms);
+        if let Some(h) = host.as_mut() {
+            h.rev = rev;
+        }
+        Ok(host)
     }
 
     /// 开服时装配；方块表缺少机器方块（旧存档、纯底座）时返回 `None`，服务端照常运行。
@@ -73,6 +73,7 @@ impl FactoryHost {
             seen: BTreeMap::new(),
             containers: Containers::new(registry, 64),
             last_ms: now_ms,
+            rev: 0,
             pending: VecDeque::new(),
             lost_fluids: 0,
         };
@@ -160,6 +161,7 @@ impl FactoryHost {
     /// 写出全部工厂域，返回失败的域与原因。
     pub(super) fn save(&mut self, store: &mut dyn StateStore) -> Result<()> {
         let failed = self.state.save_domains(store);
+        domain::save_rev(self.rev, store)?;
         if failed.is_empty() {
             Ok(())
         } else {
@@ -168,5 +170,9 @@ impl FactoryHost {
     }
 }
 
+mod domain;
+pub(super) use domain::{current_rev, redo};
+#[cfg(test)]
+mod domain_tests;
 #[cfg(test)]
 mod tests;

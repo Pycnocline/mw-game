@@ -531,6 +531,7 @@ dependencies = [
  "mw-content",
  "mw-items",
  "mw-machine",
+ "mw-mod-factory",
  "mw-mod-fluidfield",
  "mw-mod-logistics",
  "mw-mod-machine",

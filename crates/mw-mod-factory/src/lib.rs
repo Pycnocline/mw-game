@@ -16,7 +16,7 @@ mod op;
 mod stage;
 mod view;
 
-pub use domain::{FactoryDomain, Plan};
+pub use domain::{apply_in, check_in, FactoryDomain, Plan};
 pub use op::{FactoryOp, Intent, Kind};
 pub use stage::{Applied, FactoryStage};
 pub use view::FactoryRead;

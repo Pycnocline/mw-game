@@ -14,7 +14,9 @@ mod power_view;
 mod residency;
 mod save;
 mod state;
+mod window;
 
 pub use fuel::GeneratorFuel;
 pub use industry::Industry;
 pub use state::{FactoryState, SMELTER_IO, THERMAL};
+pub use window::FactoryView;
