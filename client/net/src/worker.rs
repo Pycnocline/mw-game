@@ -8,6 +8,9 @@ mod chests;
 mod chests_tests;
 #[cfg(test)]
 mod dim_tests;
+mod death;
+#[cfg(test)]
+mod death_tests;
 mod dims;
 mod inv;
 mod ops;
@@ -74,6 +77,8 @@ struct Worker {
     last_roster_at: Instant,
     last_inv_at: Instant,
     inv_rev: Option<(u64, bool)>,
+    last_death_at: Instant,
+    death_seen: u64,
 }
 
 impl Worker {
@@ -126,6 +131,8 @@ impl Worker {
             last_roster_at: past,
             last_inv_at: past,
             inv_rev: None,
+            last_death_at: past,
+            death_seen: 0,
         }
     }
 
@@ -271,6 +278,9 @@ pub(crate) fn run(
                 }
                 if w.connected && w.last_inv_at.elapsed() >= INV_INTERVAL {
                     w.poll_inventory().await;
+                }
+                if w.connected && w.last_death_at.elapsed() >= INV_INTERVAL {
+                    w.poll_death().await;
                 }
             }
             tokio::time::sleep(LOOP_TICK).await;

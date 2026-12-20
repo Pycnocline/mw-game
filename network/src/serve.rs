@@ -31,6 +31,7 @@ pub(crate) fn ticket_of(request: &[u8]) -> Option<[u8; 32]> {
         || tag == crate::authority::ROSTER_REQUEST
         || tag == crate::authority::INV_REQUEST
         || tag == crate::authority::CHEST_REQUEST
+        || tag == crate::authority::DEATH_REQUEST
         || tag == crate::authority::REQUIREMENTS_REQUEST
         || tag == crate::authority::CHAT_SEND_REQUEST
         || tag == crate::authority::CHAT_POLL_REQUEST
@@ -171,6 +172,15 @@ impl Handlers {
                 .await
                 .map(Reply::Owned);
         }
+        if &message == crate::authority::DEATH_REQUEST {
+            return self
+                .authority
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
+                .respond_death(reader)
+                .await
+                .map(Reply::Owned);
+        }
         if &message == crate::authority::REQUIREMENTS_REQUEST {
             return self
                 .authority
@@ -249,6 +259,7 @@ mod tests {
             crate::authority::ROSTER_REQUEST,
             crate::authority::INV_REQUEST,
             crate::authority::CHEST_REQUEST,
+            crate::authority::DEATH_REQUEST,
             crate::authority::REQUIREMENTS_REQUEST,
             crate::authority::CHAT_SEND_REQUEST,
             crate::authority::CHAT_POLL_REQUEST,

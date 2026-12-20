@@ -112,3 +112,8 @@ pub(super) fn parse_dim(args: &[&str]) -> Result<ServerCommand> {
     crate::dimension::DimensionId::parse(id).map_err(|e| anyhow::anyhow!(e))?;
     Ok(ServerCommand::Dim { dim: id.to_owned() })
 }
+
+pub(super) fn parse_kill(args: &[&str]) -> Result<ServerCommand> {
+    ensure!(args.is_empty(), "usage: /kill");
+    Ok(ServerCommand::Kill)
+}

@@ -22,6 +22,7 @@ impl AuthorityState {
             players: super::super::players::Players::new(Arc::new(
                 mw_sandbox::builtin().unwrap().0,
             )),
+            vitals: Default::default(),
             chests: super::super::chests::ChestHost::new(Arc::new(
                 mw_sandbox::builtin().unwrap().0,
             )),

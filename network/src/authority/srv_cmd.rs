@@ -3,7 +3,7 @@
 use super::grants::CommandPerm;
 use super::srv_cmd_admin::{parse_ban, parse_kick, parse_unban, parse_whitelist, WhitelistOp};
 use super::srv_cmd_parse::{
-    parse_dim, parse_give, parse_setblock, parse_time, parse_tp, parse_weather,
+    parse_dim, parse_give, parse_kill, parse_setblock, parse_time, parse_tp, parse_weather,
 };
 use anyhow::{bail, ensure, Context, Result};
 use mw_session::PlayerId;
@@ -82,6 +82,9 @@ pub enum ServerCommand {
     },
     /// 管理员管理白名单开关与成员。
     Whitelist(WhitelistOp),
+    /// 让发令玩家自己立即死亡：体征域判死，生存模式在同一次提交里放遗物箱并搬走背包。
+    /// 同一操作号重试得到原回执，不再执行。需要 `give` 级权限。
+    Kill,
 }
 
 impl ServerCommand {
@@ -106,6 +109,7 @@ impl ServerCommand {
             "ban" => parse_ban(&parts[1..]),
             "unban" => parse_unban(&parts[1..]),
             "whitelist" => parse_whitelist(&parts[1..]),
+            "kill" => parse_kill(&parts[1..]),
             other => bail!("unknown server command: {other}"),
         }
     }
@@ -114,7 +118,7 @@ impl ServerCommand {
     pub fn required_perm(&self) -> CommandPerm {
         match self {
             Self::SetBlock { .. } => CommandPerm::SetBlock,
-            Self::Give { .. } => CommandPerm::Give,
+            Self::Give { .. } | Self::Kill => CommandPerm::Give,
             Self::Tp { .. } => CommandPerm::Tp,
             Self::Time(_) => CommandPerm::Time,
             Self::Weather(_) => CommandPerm::Weather,

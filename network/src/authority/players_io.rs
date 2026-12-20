@@ -32,8 +32,20 @@ impl AuthorityState {
         }
         let stored = self.load_player_shard(player)?;
         let spawn = self.world_spawn();
-        self.players.admit(player, stored, spawn, now_ms);
+        self.admit_player(player, stored, spawn, now_ms);
         Ok(())
+    }
+
+    /// 玩家入场：玩家表与体征表一起，体征缺失按新玩家默认。已在场则不变。
+    pub(super) fn admit_player(
+        &mut self,
+        player: PlayerId,
+        stored: Option<PlayerState>,
+        spawn: [f64; 3],
+        now_ms: u64,
+    ) {
+        self.players.admit(player, stored, spawn, now_ms);
+        self.vitals.admit(player.0, now_ms);
     }
 
     pub(super) fn world_spawn(&self) -> [f64; 3] {
@@ -72,7 +84,7 @@ impl AuthorityState {
             // 新玩家的出生点先进日志：崩溃时还没存档，重放才能还原同一个位置。
             self.log_admit(player, now_ms, spawn)?;
         }
-        self.players.admit(player, stored, spawn, now_ms);
+        self.admit_player(player, stored, spawn, now_ms);
         Ok(())
     }
 }

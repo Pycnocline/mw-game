@@ -67,6 +67,11 @@ pub(super) enum SimRequest {
         ticket: [u8; 32],
         reply: oneshot::Sender<Result<super::inv_query::InvSnapshot>>,
     },
+    DeathQuery {
+        ticket: [u8; 32],
+        after: u64,
+        reply: oneshot::Sender<Result<super::death_query::DeathNotice>>,
+    },
     ChestQuery {
         ticket: [u8; 32],
         pos: [i32; 3],
@@ -178,6 +183,23 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
         }
         SimRequest::ChestQuery { ticket, pos, reply } => {
             let _ = reply.send(super::chest_query::answer(st, &ticket, pos));
+        }
+        SimRequest::DeathQuery {
+            ticket,
+            after,
+            reply,
+        } => {
+            let res = st
+                .grants
+                .authorize_any(&ticket)
+                .context("death notice access denied")
+                .and_then(|(player, _)| {
+                    let now = st.started.elapsed().as_millis() as u64;
+                    st.active_players.insert(player, now);
+                    st.ensure_player(player, &ticket, now)?;
+                    Ok(super::death_query::answer(st, player, after))
+                });
+            let _ = reply.send(res);
         }
         SimRequest::InvQuery { ticket, reply } => {
             let res = st

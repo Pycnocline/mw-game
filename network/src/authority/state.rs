@@ -34,6 +34,8 @@ pub(super) struct AuthorityState {
     pub(super) players: super::players::Players,
     /// 箱子与遗物箱，由宿主独占。
     pub(super) chests: super::chests::ChestHost,
+    /// 体征与死亡通知，由宿主独占。
+    pub(super) vitals: super::vitals::VitalsHost,
     pub(super) save_dir: std::path::PathBuf,
     pub(super) pack_history: SavedPacks,
     pub(super) sessions: SessionServer,
@@ -69,7 +71,7 @@ pub(super) struct AuthorityState {
     pub(super) next_scene_rev: u64,
     encoded_chunks: u64,
     drops_enabled: bool,
-    explicit_items: bool,
+    pub(super) explicit_items: bool,
     pub(super) started: Instant,
     publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
 }
@@ -172,6 +174,8 @@ pub(super) fn build_state(
     };
     // 容器域损坏则拒绝开服；旧存档没有该域则为空。
     let chests = super::chests::ChestHost::load(&mut store, item_reg.clone(), &save.meta)?;
+    // 体征分片损坏则拒绝开服；旧存档没有该域则按新玩家默认。
+    let vitals = super::vitals::VitalsHost::load(&mut store)?;
     let block_table = Arc::new(super::block_table::BlockTable::build(
         &block_names,
         &item_reg,
@@ -233,6 +237,7 @@ pub(super) fn build_state(
             presence: Default::default(),
             players: super::players::Players::new(item_reg),
             chests,
+            vitals,
             save_dir: cfg.save_dir.clone(),
             pack_history: packs.history,
             handoff: Some(handoff),

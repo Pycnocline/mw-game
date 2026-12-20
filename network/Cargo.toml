@@ -34,6 +34,8 @@ mw-mod-environment = { path = "../crates/mw-mod-environment" }
 mw-mod-actors = { path = "../crates/mw-mod-actors" }
 mw-mod-physics = { path = "../crates/mw-mod-physics" }
 mw-mod-containers = { path = "../crates/mw-mod-containers" }
+mw-mod-vitals = { path = "../crates/mw-mod-vitals" }
+mw-mod-diet = { path = "../crates/mw-mod-diet" }
 mw-actions = { path = "../crates/mw-actions" }
 mw-player-store = { path = "../crates/mw-player-store" }
 mw-sandbox = { path = "../crates/mw-sandbox" }

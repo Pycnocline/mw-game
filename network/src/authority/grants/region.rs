@@ -158,6 +158,13 @@ impl AuthorityGrants {
             .permits(pair.0, p, true, self.visible.contains(&(pair.0, p)))
             .then_some(pair)
     }
+    /// 按玩家号判编辑权，不要票据：服务端内部事件（伤害、死亡）没有票据可用。与 [`Self::can_edit`] 同一规则。
+    pub(in crate::authority) fn can_edit_player(&self, player: PlayerId, p: ChunkPos) -> bool {
+        self.allowed(player, p)
+            && self
+                .regions
+                .permits(player, p, true, self.visible.contains(&(player, p)))
+    }
     pub(in crate::authority) fn regional(&self) -> bool {
         !self.regions.rules.is_empty()
     }

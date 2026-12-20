@@ -140,8 +140,9 @@ WIRING = {
         "mw-vitals", "mw-world", "mw-worldgen",
     }),
     "mw-network": ("network", {
-        "anyhow", "aws-lc-rs", "mw-actions", "mw-items", "mw-journal", "mw-mod-actors", "mw-mod-containers", "mw-mod-drops",
-        "mw-mod-environment", "mw-mod-physics", "mw-mod-player", "mw-mod-terrain", "mw-pack-host",
+        "anyhow", "aws-lc-rs", "mw-actions", "mw-items", "mw-journal", "mw-mod-actors", "mw-mod-containers", "mw-mod-diet",
+        "mw-mod-drops", "mw-mod-environment", "mw-mod-physics", "mw-mod-player", "mw-mod-terrain", "mw-mod-vitals",
+        "mw-pack-host",
         "mw-player-store", "mw-runtime", "mw-sandbox",
         "mw-save", "mw-session", "mw-telemetry", "mw-crashdump", "mw-wire", "mw-world", "mw-worldgen",
         "quinn", "rcgen", "rustls", "tempfile",
