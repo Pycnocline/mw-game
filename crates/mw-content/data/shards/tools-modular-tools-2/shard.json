@@ -1,0 +1,1986 @@
+{
+ "group": "tools-modular-tools-2",
+ "entries": [
+  {
+   "id": "base:blade_pickaxe_wood",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "class": "gear",
+    "shape": "pickaxe",
+    "material": "wood",
+    "hardness": 0,
+    "traits": [],
+    "efficiency": 2,
+    "durability": 60,
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "wood",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_pickaxe_wood",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_pickaxe_flint",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "gear",
+    "shape": "pickaxe",
+    "material": "flint",
+    "hardness": 1,
+    "traits": [
+     "sharp"
+    ],
+    "efficiency": 4,
+    "durability": 120,
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "flint",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_pickaxe_flint",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_pickaxe_bone",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "gear",
+    "shape": "pickaxe",
+    "material": "bone",
+    "hardness": 1,
+    "traits": [
+     "light"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "bone",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_pickaxe_bone",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_pickaxe_bronze",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "gear",
+    "shape": "pickaxe",
+    "material": "bronze",
+    "hardness": 2,
+    "traits": [
+     "conductive"
+    ],
+    "efficiency": 6,
+    "durability": 400,
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "bronze",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_pickaxe_bronze",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_pickaxe_iron",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "gear",
+    "shape": "pickaxe",
+    "material": "iron",
+    "hardness": 2,
+    "traits": [],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "iron",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_pickaxe_iron",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_pickaxe_steel",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "gear",
+    "shape": "pickaxe",
+    "material": "steel",
+    "hardness": 3,
+    "traits": [
+     "tough"
+    ],
+    "efficiency": 7,
+    "durability": 800,
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "steel",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_pickaxe_steel",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_pickaxe_nickel_steel",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "gear",
+    "shape": "pickaxe",
+    "material": "nickel_steel",
+    "hardness": 3,
+    "traits": [
+     "sharp"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "nickel_steel",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_pickaxe_nickel_steel",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_pickaxe_titanium",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "class": "gear",
+    "shape": "pickaxe",
+    "material": "titanium",
+    "hardness": 4,
+    "traits": [
+     "self_heal"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "titanium",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_pickaxe_titanium",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_pickaxe_tungsten",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "class": "gear",
+    "shape": "pickaxe",
+    "material": "tungsten",
+    "hardness": 4,
+    "traits": [
+     "tough"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "tungsten",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_pickaxe_tungsten",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_axe_wood",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "class": "gear",
+    "shape": "axe",
+    "material": "wood",
+    "hardness": 0,
+    "traits": [],
+    "efficiency": 2,
+    "durability": 60,
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "wood",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_axe_wood",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_axe_flint",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "gear",
+    "shape": "axe",
+    "material": "flint",
+    "hardness": 1,
+    "traits": [
+     "sharp"
+    ],
+    "efficiency": 4,
+    "durability": 120,
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "flint",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_axe_flint",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_axe_bone",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "gear",
+    "shape": "axe",
+    "material": "bone",
+    "hardness": 1,
+    "traits": [
+     "light"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "bone",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_axe_bone",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_axe_bronze",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "gear",
+    "shape": "axe",
+    "material": "bronze",
+    "hardness": 2,
+    "traits": [
+     "conductive"
+    ],
+    "efficiency": 6,
+    "durability": 400,
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "bronze",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_axe_bronze",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_axe_iron",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "gear",
+    "shape": "axe",
+    "material": "iron",
+    "hardness": 2,
+    "traits": [],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "iron",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_axe_iron",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_axe_steel",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "gear",
+    "shape": "axe",
+    "material": "steel",
+    "hardness": 3,
+    "traits": [
+     "tough"
+    ],
+    "efficiency": 7,
+    "durability": 800,
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "steel",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_axe_steel",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_axe_nickel_steel",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "gear",
+    "shape": "axe",
+    "material": "nickel_steel",
+    "hardness": 3,
+    "traits": [
+     "sharp"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "nickel_steel",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_axe_nickel_steel",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_axe_titanium",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "class": "gear",
+    "shape": "axe",
+    "material": "titanium",
+    "hardness": 4,
+    "traits": [
+     "self_heal"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "titanium",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_axe_titanium",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_axe_tungsten",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "class": "gear",
+    "shape": "axe",
+    "material": "tungsten",
+    "hardness": 4,
+    "traits": [
+     "tough"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "tungsten",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_axe_tungsten",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_shovel_wood",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "class": "gear",
+    "shape": "shovel",
+    "material": "wood",
+    "hardness": 0,
+    "traits": [],
+    "efficiency": 2,
+    "durability": 60,
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "wood",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_shovel_wood",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_shovel_flint",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "gear",
+    "shape": "shovel",
+    "material": "flint",
+    "hardness": 1,
+    "traits": [
+     "sharp"
+    ],
+    "efficiency": 4,
+    "durability": 120,
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "flint",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_shovel_flint",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_shovel_bone",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "gear",
+    "shape": "shovel",
+    "material": "bone",
+    "hardness": 1,
+    "traits": [
+     "light"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "bone",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_shovel_bone",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_shovel_bronze",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "gear",
+    "shape": "shovel",
+    "material": "bronze",
+    "hardness": 2,
+    "traits": [
+     "conductive"
+    ],
+    "efficiency": 6,
+    "durability": 400,
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "bronze",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_shovel_bronze",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_shovel_iron",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "gear",
+    "shape": "shovel",
+    "material": "iron",
+    "hardness": 2,
+    "traits": [],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "iron",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_shovel_iron",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_shovel_steel",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "gear",
+    "shape": "shovel",
+    "material": "steel",
+    "hardness": 3,
+    "traits": [
+     "tough"
+    ],
+    "efficiency": 7,
+    "durability": 800,
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "steel",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_shovel_steel",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_shovel_nickel_steel",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "gear",
+    "shape": "shovel",
+    "material": "nickel_steel",
+    "hardness": 3,
+    "traits": [
+     "sharp"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "nickel_steel",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_shovel_nickel_steel",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_shovel_titanium",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "class": "gear",
+    "shape": "shovel",
+    "material": "titanium",
+    "hardness": 4,
+    "traits": [
+     "self_heal"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "titanium",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_shovel_titanium",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_shovel_tungsten",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "class": "gear",
+    "shape": "shovel",
+    "material": "tungsten",
+    "hardness": 4,
+    "traits": [
+     "tough"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "tungsten",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_shovel_tungsten",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_hammer_wood",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "class": "gear",
+    "shape": "hammer",
+    "material": "wood",
+    "hardness": 0,
+    "traits": [],
+    "efficiency": 2,
+    "durability": 60,
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "wood",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_hammer_wood",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_hammer_flint",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "gear",
+    "shape": "hammer",
+    "material": "flint",
+    "hardness": 1,
+    "traits": [
+     "sharp"
+    ],
+    "efficiency": 4,
+    "durability": 120,
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "flint",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_hammer_flint",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_hammer_bone",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "gear",
+    "shape": "hammer",
+    "material": "bone",
+    "hardness": 1,
+    "traits": [
+     "light"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "bone",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_hammer_bone",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_hammer_bronze",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "gear",
+    "shape": "hammer",
+    "material": "bronze",
+    "hardness": 2,
+    "traits": [
+     "conductive"
+    ],
+    "efficiency": 6,
+    "durability": 400,
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "bronze",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_hammer_bronze",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_hammer_iron",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "gear",
+    "shape": "hammer",
+    "material": "iron",
+    "hardness": 2,
+    "traits": [],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "iron",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_hammer_iron",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_hammer_steel",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "gear",
+    "shape": "hammer",
+    "material": "steel",
+    "hardness": 3,
+    "traits": [
+     "tough"
+    ],
+    "efficiency": 7,
+    "durability": 800,
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "steel",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_hammer_steel",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_hammer_nickel_steel",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "gear",
+    "shape": "hammer",
+    "material": "nickel_steel",
+    "hardness": 3,
+    "traits": [
+     "sharp"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "nickel_steel",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_hammer_nickel_steel",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_hammer_titanium",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "class": "gear",
+    "shape": "hammer",
+    "material": "titanium",
+    "hardness": 4,
+    "traits": [
+     "self_heal"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "titanium",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_hammer_titanium",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_hammer_tungsten",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "class": "gear",
+    "shape": "hammer",
+    "material": "tungsten",
+    "hardness": 4,
+    "traits": [
+     "tough"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "tungsten",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_hammer_tungsten",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_knife_wood",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "class": "gear",
+    "shape": "knife",
+    "material": "wood",
+    "hardness": 0,
+    "traits": [],
+    "efficiency": 2,
+    "durability": 60,
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "wood",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_knife_wood",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_knife_flint",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "gear",
+    "shape": "knife",
+    "material": "flint",
+    "hardness": 1,
+    "traits": [
+     "sharp"
+    ],
+    "efficiency": 4,
+    "durability": 120,
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "flint",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_knife_flint",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_knife_bone",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "gear",
+    "shape": "knife",
+    "material": "bone",
+    "hardness": 1,
+    "traits": [
+     "light"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "bone",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_knife_bone",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_knife_bronze",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "gear",
+    "shape": "knife",
+    "material": "bronze",
+    "hardness": 2,
+    "traits": [
+     "conductive"
+    ],
+    "efficiency": 6,
+    "durability": 400,
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "bronze",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_knife_bronze",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_knife_iron",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "gear",
+    "shape": "knife",
+    "material": "iron",
+    "hardness": 2,
+    "traits": [],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "iron",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_knife_iron",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_knife_steel",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "gear",
+    "shape": "knife",
+    "material": "steel",
+    "hardness": 3,
+    "traits": [
+     "tough"
+    ],
+    "efficiency": 7,
+    "durability": 800,
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "steel",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_knife_steel",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_knife_nickel_steel",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "gear",
+    "shape": "knife",
+    "material": "nickel_steel",
+    "hardness": 3,
+    "traits": [
+     "sharp"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "nickel_steel",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_knife_nickel_steel",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_knife_titanium",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "class": "gear",
+    "shape": "knife",
+    "material": "titanium",
+    "hardness": 4,
+    "traits": [
+     "self_heal"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "titanium",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_knife_titanium",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_knife_tungsten",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "class": "gear",
+    "shape": "knife",
+    "material": "tungsten",
+    "hardness": 4,
+    "traits": [
+     "tough"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "tungsten",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_knife_tungsten",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_sword_wood",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "class": "gear",
+    "shape": "sword",
+    "material": "wood",
+    "hardness": 0,
+    "traits": [],
+    "efficiency": 2,
+    "durability": 60,
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "wood",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_sword_wood",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_sword_flint",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "gear",
+    "shape": "sword",
+    "material": "flint",
+    "hardness": 1,
+    "traits": [
+     "sharp"
+    ],
+    "efficiency": 4,
+    "durability": 120,
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "flint",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_sword_flint",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_sword_bone",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "gear",
+    "shape": "sword",
+    "material": "bone",
+    "hardness": 1,
+    "traits": [
+     "light"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "bone",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_sword_bone",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_sword_bronze",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "gear",
+    "shape": "sword",
+    "material": "bronze",
+    "hardness": 2,
+    "traits": [
+     "conductive"
+    ],
+    "efficiency": 6,
+    "durability": 400,
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "bronze",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_sword_bronze",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_sword_iron",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "gear",
+    "shape": "sword",
+    "material": "iron",
+    "hardness": 2,
+    "traits": [],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "iron",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_sword_iron",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_sword_steel",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "gear",
+    "shape": "sword",
+    "material": "steel",
+    "hardness": 3,
+    "traits": [
+     "tough"
+    ],
+    "efficiency": 7,
+    "durability": 800,
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "steel",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_sword_steel",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_sword_nickel_steel",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "gear",
+    "shape": "sword",
+    "material": "nickel_steel",
+    "hardness": 3,
+    "traits": [
+     "sharp"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "nickel_steel",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_sword_nickel_steel",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_sword_titanium",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "class": "gear",
+    "shape": "sword",
+    "material": "titanium",
+    "hardness": 4,
+    "traits": [
+     "self_heal"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "titanium",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_sword_titanium",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_sword_tungsten",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "class": "gear",
+    "shape": "sword",
+    "material": "tungsten",
+    "hardness": 4,
+    "traits": [
+     "tough"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "tungsten",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_sword_tungsten",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_spear_wood",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "class": "gear",
+    "shape": "spear",
+    "material": "wood",
+    "hardness": 0,
+    "traits": [],
+    "efficiency": 2,
+    "durability": 60,
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "wood",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_spear_wood",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_spear_flint",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "gear",
+    "shape": "spear",
+    "material": "flint",
+    "hardness": 1,
+    "traits": [
+     "sharp"
+    ],
+    "efficiency": 4,
+    "durability": 120,
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "flint",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_spear_flint",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_spear_bone",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "gear",
+    "shape": "spear",
+    "material": "bone",
+    "hardness": 1,
+    "traits": [
+     "light"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "bone",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_spear_bone",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_spear_bronze",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "gear",
+    "shape": "spear",
+    "material": "bronze",
+    "hardness": 2,
+    "traits": [
+     "conductive"
+    ],
+    "efficiency": 6,
+    "durability": 400,
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "bronze",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_spear_bronze",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_spear_iron",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "gear",
+    "shape": "spear",
+    "material": "iron",
+    "hardness": 2,
+    "traits": [],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "iron",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_spear_iron",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_spear_steel",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "gear",
+    "shape": "spear",
+    "material": "steel",
+    "hardness": 3,
+    "traits": [
+     "tough"
+    ],
+    "efficiency": 7,
+    "durability": 800,
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "steel",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_spear_steel",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_spear_nickel_steel",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "gear",
+    "shape": "spear",
+    "material": "nickel_steel",
+    "hardness": 3,
+    "traits": [
+     "sharp"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "nickel_steel",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_spear_nickel_steel",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_spear_titanium",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "class": "gear",
+    "shape": "spear",
+    "material": "titanium",
+    "hardness": 4,
+    "traits": [
+     "self_heal"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "titanium",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_spear_titanium",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:blade_spear_tungsten",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "class": "gear",
+    "shape": "spear",
+    "material": "tungsten",
+    "hardness": 4,
+    "traits": [
+     "tough"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       {
+        "material": "tungsten",
+        "units": 2
+       }
+      ],
+      "outputs": [
+       [
+        "base:blade_spear_tungsten",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  }
+ ]
+}
