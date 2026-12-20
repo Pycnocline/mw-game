@@ -140,3 +140,5 @@
 
 1. 第 2.1、2.2、3、7 节新增宿主无关的薄基础编排包 `mw-actions`，统一拆箱、抢拾、睡觉、开门、死亡的涉及域、检查顺序与应用顺序，仅依赖各领域包公开的 `check` / `apply`；`mw-play` 与 `mw-authority` 只提供同一修订集合的只读视图与提交，不各自实现编排。
 2. 第 2.1 节 `mw-mod-player` 行点名共享运动规则包 `mw-player`（位于 `client/player`），并在第 6 节第 3、4 步显式列出将 `client/player`（与 `client/vitals`）移出 `client/` 的迁移顺序。
+
+步骤 2 落地（#1196）：单机的模式与两套背包由 `mw-play` 的 `PlayerHost` 持有，桌面 `GameUi` 只借用当前背包。背包、体征、饮食三段文本合成一条宿主记录，写入世界当代的 `host-player` 状态域，与区块和其余域同代提交。状态域不存在时从旧 `player.json`、`vitals.txt`、`diet.txt` 一次性只读导入，原文件不改不删，下次保存后以状态域为准、不再读旧文件；读不了的侧车拒开，下次重试。联机用的 `mw-player-store` 格式未动。

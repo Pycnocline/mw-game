@@ -47,7 +47,7 @@ impl Play {
                 settings.output_device.as_deref(),
             );
             overlay.load_vitals(&mut game);
-            let vui = VoxelUi::in_world(&game, world.clone())?;
+            let vui = VoxelUi::in_world(&game)?;
             for line in view::enable(
                 &mut shell.gpu,
                 &game.tile_blocks(),

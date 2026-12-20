@@ -2,7 +2,6 @@
 
 use mw_map::Waypoints;
 use mw_ui::i18n::tr_args;
-use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 fn file(world: Option<&Path>) -> Option<PathBuf> {
@@ -68,75 +67,13 @@ fn legacy_body(text: &str) -> Option<&str> {
     (head.split_whitespace().next() == Some("respawn")).then_some(rest)
 }
 
-/// 已有同名备份时换一个名字，不覆盖，也不因上次中途退出而永久写不了体征。
-fn backup_legacy(dir: &Path, old: &str) -> io::Result<()> {
-    let mut name = "vitals.txt.bak".to_owned();
-    let mut n = 0;
-    loop {
-        match std::fs::File::create_new(dir.join(&name)) {
-            Ok(mut file) => {
-                file.write_all(old.as_bytes())?;
-                return file.sync_all();
-            }
-            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
-                n += 1;
-                name = format!("vitals.txt.bak.{n}");
-            }
-            Err(e) => return Err(e),
-        }
+/// 从开档读到的玩家记录还原体征和饮食。记录由宿主随世界同代保存，不再读写旧侧车文件。
+pub fn load_vitals(game: &mut mw_play::VoxelGame) {
+    let record = game.player_record().record.clone();
+    if let Some(text) = &record.vitals {
+        game.restore_vitals(legacy_body(text).unwrap_or(text));
     }
-}
-
-fn write_vitals(dir: &Path, text: &str) -> io::Result<()> {
-    let path = dir.join("vitals.txt");
-    match std::fs::read_to_string(&path) {
-        Ok(old) if legacy_body(&old).is_some() => {
-            // 仅在世界提交成功后执行。先备份，再去掉已迁移的旧首行。
-            backup_legacy(dir, &old)?;
-        }
-        Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
-        _ => {}
-    }
-    std::fs::write(path, text)
-}
-
-/// 新档只写 mw-vitals 文本，不再重复写重生点。
-pub fn save_vitals(world: Option<&Path>, game: &mw_play::VoxelGame) -> Option<String> {
-    let w = world?;
-    if let Err(e) = write_vitals(w, &game.vitals_text()) {
-        let msg = tr_args(
-            "desk.persist.vitals_write",
-            &[("path", &w.display().to_string()), ("err", &e.to_string())],
-        );
-        eprintln!("{msg}");
-        return Some(msg);
-    }
-    None
-}
-
-pub fn load_vitals(world: Option<&Path>, game: &mut mw_play::VoxelGame) {
-    let Some(text) = world.and_then(|w| std::fs::read_to_string(w.join("vitals.txt")).ok()) else {
-        return;
-    };
-    game.restore_vitals(legacy_body(&text).unwrap_or(&text));
-}
-
-/// 饮食强度与饱腹，存在世界目录的 `diet.txt`。
-pub fn save_diet(world: Option<&Path>, game: &mw_play::VoxelGame) -> Option<String> {
-    let w = world?;
-    if let Err(e) = std::fs::write(w.join("diet.txt"), game.hunger_text()) {
-        let msg = tr_args(
-            "desk.persist.diet_write",
-            &[("path", &w.display().to_string()), ("err", &e.to_string())],
-        );
-        eprintln!("{msg}");
-        return Some(msg);
-    }
-    None
-}
-
-pub fn load_diet(world: Option<&Path>, game: &mut mw_play::VoxelGame) {
-    if let Some(t) = world.and_then(|w| std::fs::read_to_string(w.join("diet.txt")).ok()) {
-        game.restore_hunger(&t);
+    if let Some(text) = &record.diet {
+        game.restore_hunger(text);
     }
 }

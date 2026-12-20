@@ -31,9 +31,9 @@ fn right_clicking_a_press_opens_its_window_in_creative_and_it_stays_open() {
     let ctx = egui::Context::default();
     vui.run(&mut g, &ctx, sized(escape_free()), &|_| {});
     let (items, _) = default_items().unwrap();
-    vui.ui.player.sync(&items);
+    vui.ui.player_mut().sync(&items);
     vui.ui
-        .player
+        .player_mut()
         .inv
         .set(0, Some(ItemStack::new(items.id("press").unwrap(), 3)));
     if vui.ui.mode() != Mode::Creative {

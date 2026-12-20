@@ -6,17 +6,15 @@ use mw_items::{ItemId, ItemStack};
 
 impl GameUi {
     pub fn mode(&self) -> Mode {
-        self.mode
+        self.host.mode()
     }
 
     /// 切到指定模式，背包随之互换。已经是该模式返回 `false`。
     pub fn set_mode(&mut self, mode: Mode) -> bool {
-        if self.mode == mode {
+        if self.host.mode() == mode {
             return false;
         }
-        self.mode = mode;
-        std::mem::swap(&mut self.player, &mut self.other);
-        self.player.sync(&self.items);
+        self.host.toggle_mode();
         true
     }
 
@@ -66,7 +64,8 @@ impl GameUi {
         while left > 0 {
             let n = left.min(stack);
             if self
-                .player
+                .host
+                .inv_mut()
                 .give(&self.items, ItemStack::new(id, n))
                 .is_some()
             {
@@ -82,7 +81,7 @@ impl GameUi {
 
     /// 清空背包、升级槽、背部槽和收纳包。
     pub fn clear_inventory(&mut self) {
-        let p = &mut self.player;
+        let p = self.host.inv_mut();
         for inv in [&mut p.inv, &mut p.upgrades, &mut p.back, &mut p.pack] {
             for i in 0..inv.len() {
                 inv.set(i, None);

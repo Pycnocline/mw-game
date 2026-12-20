@@ -4,7 +4,8 @@
 //! 打开界面后才接管鼠标和其余按键。
 
 use crate::survival::{self, Mode};
-use mw_items::{ItemRegistry, PlayerInv, RecipeRegistry};
+use mw_items::{ItemRegistry, RecipeRegistry};
+use mw_play::PlayerHost;
 use mw_ui::machine::MachineModel;
 use mw_ui::{Data, DrawList, Key, Screen, Settings, Ui, UiAction, UiEvent};
 use mw_uipaint::{paint, FlatIcons, IconSource, PackIcons, Translator};
@@ -31,10 +32,8 @@ pub struct GameUi {
     items: Arc<ItemRegistry>,
     recipes: Arc<RecipeRegistry>,
     pub ui: Ui,
-    pub player: PlayerInv,
-    /// 另一个模式的背包，切换模式时互换。
-    other: PlayerInv,
-    mode: Mode,
+    /// 模式与两套背包归宿主（见 `mw_play::PlayerHost`），界面只借用当前背包。
+    host: PlayerHost,
     /// 只有在游玩面板里才响应输入。其他面板（订单台、帮助、原菜单）打开时为假。
     pub active: bool,
     /// 画快捷栏和准星。
@@ -76,14 +75,12 @@ impl GameUi {
         #[cfg(feature = "factory")]
         ui.allow_all_stations();
         Self {
-            other: survival::creative_kit(&items),
+            host: PlayerHost::new(items.clone(), survival::creative_kit(&items)),
             items,
             recipes,
             translator: Translator::new(start_scale(settings.gui_scale)),
             scale: start_scale(settings.gui_scale),
             ui,
-            player: PlayerInv::new(),
-            mode: Mode::Survival,
             active: true,
             hud: true,
             actions: Vec::new(),
@@ -168,7 +165,7 @@ impl GameUi {
             self.ui.resize((points.0 / scale, points.1 / scale));
         }
         let (events, time) = ctx.input(|i| (i.events.clone(), i.time));
-        self.ui.set_creative(self.mode == Mode::Creative);
+        self.ui.set_creative(self.host.mode() == Mode::Creative);
         let typing = self.typing();
         let binds = &self.ui.settings.keys;
         let recipe_key = if self.ui.recipes_enabled() {
@@ -199,8 +196,10 @@ impl GameUi {
                 continue;
             }
             let got = match machine.as_mut() {
-                Some(m) => self.ui.event(&ev, &data, &mut self.player, Some(&mut **m)),
-                None => self.ui.event(&ev, &data, &mut self.player, None),
+                Some(m) => self
+                    .ui
+                    .event(&ev, &data, self.host.inv_mut(), Some(&mut **m)),
+                None => self.ui.event(&ev, &data, self.host.inv_mut(), None),
             };
             self.actions.extend(got);
         }
@@ -212,10 +211,11 @@ impl GameUi {
         let icons = self.icons.as_deref().unwrap_or(&FlatIcons);
         let mut list = DrawList::default();
         let shown = machine.as_deref();
-        self.ui.draw_screen(&data, &self.player, shown, &mut list);
+        self.ui
+            .draw_screen(&data, self.host.inv(), shown, &mut list);
         if self.hud && matches!(self.ui.screen, Screen::Hud) {
             let size = (points.0 / scale, points.1 / scale);
-            mw_ui::hud::draw(&data, &self.player, size, &mut list);
+            mw_ui::hud::draw(&data, self.host.inv(), size, &mut list);
         }
         let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("mw-ui"));
         paint(

@@ -5,6 +5,7 @@
 
 mod respawn;
 
+use crate::player_record::{self, PlayerRecordLoad};
 use crate::saving_meta::{generator_catalog, main_pin, parse_vec, validate_world_pin, SaveNotice};
 use crate::saving_packs::{PackSnapshot, SavePath};
 use glam::Vec3;
@@ -46,6 +47,7 @@ pub struct Opened {
     /// 存档里绑定的床铺坐标（没有时为 `None`）。
     pub respawn_bed: Option<BlockPos>,
     pub saving: Option<Saving>,
+    pub player_record: PlayerRecordLoad,
     /// 这个世界的类型：读档时是存档里的（没有记录视为稳定），新开时是传入的。
     pub profile: WorldProfile,
     /// 按实际世界配置建立，后续步骤继续复用。
@@ -70,7 +72,7 @@ pub(super) fn open(
     let dir = path.dir;
     if let (Some(d), Some(lock)) = (&dir, path.lock) {
         let probe_catalog = generator_catalog(palette.clone(), Vec::new());
-        let store = DirStore::open_readonly(d, registry).map_err(|e| e.to_string())?;
+        let mut store = DirStore::open_readonly(d, registry).map_err(|e| e.to_string())?;
         validate_world_pin(store.meta(), &probe_catalog)?;
         let meta = store.meta().clone();
         let pin = main_pin(&meta)?;
@@ -90,7 +92,8 @@ pub(super) fn open(
             .get("player")
             .and_then(|t| parse_vec(t))
             .unwrap_or(at_spawn);
-        let (respawn, respawn_bed) = respawn::read(&meta, d, &mut pending);
+        let player_record = player_record::load(&mut store, d)?;
+        let (respawn, respawn_bed) = respawn::read(&meta, d, &player_record.source, &mut pending);
         pending.extend(
             store
                 .missing_blocks()
@@ -105,7 +108,6 @@ pub(super) fn open(
             None => WorldProfile::stable(),
         };
         profile.packs = mw_pack_host::profile_packs(pack_plan);
-        let world_seed = meta.seed;
         let catalog = generator_catalog(palette, overrides);
         let gen = catalog.create(&pin, meta.seed)?;
         let source = Arc::new(SavedSource::new(gen, store));
@@ -119,13 +121,14 @@ pub(super) fn open(
             retry_snapshot: false,
         });
         return Ok(Opened {
-            seed: world_seed,
+            seed: meta.seed,
             source,
             feet,
             spawn: at_spawn,
             respawn,
             respawn_bed,
             saving,
+            player_record,
             workers: WorldWorkers::new(&profile, requested)?,
             profile,
             pin,
@@ -194,6 +197,7 @@ pub(super) fn open(
         respawn: None,
         respawn_bed: None,
         saving,
+        player_record: PlayerRecordLoad::default(),
         profile,
         workers,
         pin: GeneratorPin::default(),

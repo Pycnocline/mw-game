@@ -77,13 +77,17 @@ fn gamemode_separates_inventories_and_protects_creative_mode() {
     say(&mut o, &mut g, &mut u, "/cheats on");
     say(&mut o, &mut g, &mut u, "/give stone 7");
     let stone_id = g.items().id("stone").unwrap();
-    assert_eq!(u.player.inv.count(stone_id), 7);
+    assert_eq!(u.player().inv.count(stone_id), 7);
     assert!(g.set_diet(Intensity::Standard, true));
     g.restore_hunger("standard 3");
 
     say(&mut o, &mut g, &mut u, "/gamemode creative");
     assert_eq!(u.mode(), Mode::Creative);
-    assert_eq!(u.player.inv.count(stone_id), 0, "切到创造应切换到独立背包");
+    assert_eq!(
+        u.player().inv.count(stone_id),
+        0,
+        "切到创造应切换到独立背包"
+    );
     say(&mut o, &mut g, &mut u, "/clear");
     u.with_survival(|s| {
         g.frame_with(&FrameInput::default(), 0.016, s);
@@ -95,7 +99,7 @@ fn gamemode_separates_inventories_and_protects_creative_mode() {
     say(&mut o, &mut g, &mut u, "/cheats off");
     say(&mut o, &mut g, &mut u, "/gamemode survival");
     assert_eq!(u.mode(), Mode::Survival);
-    assert_eq!(u.player.inv.count(stone_id), 7, "切回生存应恢复生存背包");
+    assert_eq!(u.player().inv.count(stone_id), 7, "切回生存应恢复生存背包");
     assert!(!g.player().body.can_fly);
     assert!(say(&mut o, &mut g, &mut u, "/gamemode creative").contains("/cheats on"));
 }

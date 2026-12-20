@@ -1,4 +1,5 @@
 //! 用真实建档和继续入口验证玩法包恢复、物品表共享和缺包时的玩家数据保护。
+//! 旧侧车导入见 `import_tests`。
 
 use super::open_game;
 use crate::voxel_ui::VoxelUi;
@@ -8,7 +9,7 @@ use mw_stream::StreamConfig;
 use mw_ui::PackSelection;
 use std::path::{Path, PathBuf};
 
-fn temp_dir(tag: &str) -> PathBuf {
+pub(super) fn temp_dir(tag: &str) -> PathBuf {
     let instant = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
@@ -19,7 +20,7 @@ fn temp_dir(tag: &str) -> PathBuf {
     ))
 }
 
-fn open(dir: &Path, packs: Option<PackSelection>) -> VoxelGame {
+pub(super) fn open(dir: &Path, packs: Option<PackSelection>) -> VoxelGame {
     let view = StreamConfig {
         radius_h: 2,
         radius_v: 1,
@@ -47,25 +48,25 @@ fn round_trip(selected: PackSelection, key: &str) {
     let dir = temp_dir(key);
     {
         let mut game = open(&dir, Some(selected));
-        let mut vui = VoxelUi::in_world(&game, Some(dir.clone())).unwrap();
+        let mut vui = VoxelUi::in_world(&game).unwrap();
         let items = game.items();
         assert!(std::ptr::eq(items, vui.ui.items()));
         assert!(items.id("press").is_none());
         let stack = ItemStack::new(items.id(key).unwrap(), 3);
         let named = items.with_entry(stack, "test.name", Some(vec![3, 2, 1]));
-        vui.ui.player.inv.set(0, Some(named));
+        vui.ui.player_mut().inv.set(0, Some(named));
+        vui.stage(&mut game);
         game.save().unwrap();
-        vui.save().unwrap();
     }
     {
         let game = open(&dir, None);
-        let mut vui = VoxelUi::in_world(&game, Some(dir.clone())).unwrap();
+        let mut vui = VoxelUi::in_world(&game).unwrap();
         assert!(vui.take_notices().is_empty());
         let items = game.items();
         assert!(std::ptr::eq(items, vui.ui.items()));
         assert!(items.id("press").is_none());
         assert_eq!(items.id("seed_wheat").is_some(), selected.farm);
-        let stack = vui.ui.player.inv.get(0).unwrap();
+        let stack = vui.ui.player().inv.get(0).unwrap();
         assert_eq!(items.get(stack.item).key, key);
         assert_eq!(stack.count, 3);
         assert_eq!(items.entry(stack, "test.name"), Some(vec![3, 2, 1]));
@@ -106,20 +107,23 @@ fn unavailable_items_stop_open_without_quarantining_a_valid_inventory() {
     );
     let saved = mw_items::save::player_to_json(&items, &inv);
     assert!(mw_items::save::player_from_json(&items, &saved).is_ok());
+    let ui = VoxelUi::new(&game).unwrap();
+    drop(game);
     for mode in ["survival", "creative"] {
-        let ui = VoxelUi::new(&game).unwrap();
         let mut data: serde_json::Value = serde_json::from_str(&ui.ui.snapshot()).unwrap();
         data[mode] = saved.clone().into();
         let text = data.to_string();
         let path = dir.join("player.json");
         std::fs::write(&path, &text).unwrap();
-        let Err(error) = VoxelUi::in_world(&game, Some(dir.clone())) else {
+        let game = open(&dir, None);
+        let Err(error) = VoxelUi::in_world(&game) else {
             panic!("missing pack item accepted")
         };
         assert!(error.contains("foreign_seed"), "{error}");
         assert_eq!(std::fs::read_to_string(path).unwrap(), text);
         assert!(!dir.join("player.json.corrupt").exists());
     }
-    drop(game);
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+mod import_tests;

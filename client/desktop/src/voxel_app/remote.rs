@@ -55,7 +55,7 @@ impl Play {
             let mut overlay = Overlay::new(None);
             overlay.start_audio(crate::voxel_pack::pack_dir());
             overlay.net = Some(NetHudState::connecting());
-            let vui = VoxelUi::in_world(&game, None)?;
+            let vui = VoxelUi::in_world(&game)?;
             for line in view::enable(
                 &mut shell.gpu,
                 &game.tile_blocks(),

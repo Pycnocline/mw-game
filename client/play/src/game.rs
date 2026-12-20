@@ -32,6 +32,8 @@ pub struct VoxelGame {
     pub(crate) bindings: Bindings,
     pub(crate) terrain_end: u32,
     pub(crate) saving: Option<Saving>,
+    /// 单机玩家记录的读取结果与待写内容。
+    pub(crate) player_slot: crate::player_record::PlayerSlot,
     /// 为真时自动存档只发出信号，由宿主在同一时刻保存世界与玩家状态。
     pub(crate) manual_autosave: bool,
     /// 世界类型：读档取存档里的，新开取传入的。
@@ -170,6 +172,7 @@ impl VoxelGame {
             bindings,
             terrain_end,
             saving: opened.saving,
+            player_slot: crate::player_record::PlayerSlot::new(opened.player_record),
             manual_autosave: false,
             profile: opened.profile,
             workers: opened.workers,

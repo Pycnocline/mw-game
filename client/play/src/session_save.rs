@@ -76,6 +76,9 @@ impl VoxelGame {
                     }
                 }
                 let mut problems = self.dim.simulation.save(store);
+                if let Err(e) = self.player_slot.write(store) {
+                    problems.push(e);
+                }
                 for (domain, err) in save_all(store, &[&env_save]) {
                     problems.push(format!("{domain}：{err}"));
                 }

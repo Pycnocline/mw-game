@@ -55,9 +55,10 @@ fn gamemode_give_clear_and_fly_follow_the_mode() {
     assert!(say(&mut o, &mut g, &mut u, "/fly on").contains("开启"));
     assert!(g.flying());
     assert!(say(&mut o, &mut g, &mut u, "/clear").contains("清空"));
-    assert!(u.player.inv.slots().iter().all(Option::is_none));
+    assert!(u.player().inv.slots().iter().all(Option::is_none));
     assert!(say(&mut o, &mut g, &mut u, "/give stone 5").contains("5"));
-    assert!(u.player.inv.slots().iter().flatten().any(|s| s.count == 5));
+    let slots = u.player().inv.slots();
+    assert!(slots.iter().flatten().any(|s| s.count == 5));
     assert!(say(&mut o, &mut g, &mut u, "/give nosuchthing").contains("没有"));
     say(&mut o, &mut g, &mut u, "/cheats off");
     assert!(say(&mut o, &mut g, &mut u, "/gm s").contains("生存"));

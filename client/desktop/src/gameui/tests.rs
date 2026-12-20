@@ -93,7 +93,7 @@ fn without_an_open_screen_game_keys_are_left_to_the_game() {
         modifiers: Modifiers::NONE,
     };
     frame(&mut ui, vec![wheel]);
-    assert_eq!(ui.player.selected, 0);
+    assert_eq!(ui.player_mut().selected, 0);
     assert!(ui.take_actions().is_empty() && !ui.open());
 }
 
@@ -137,22 +137,26 @@ fn modes_keep_separate_inventories_and_round_trip_through_the_save() {
     use mw_items::ItemStack;
     let mut ui = game_ui();
     let coal = ui.items.id("coal").unwrap();
-    ui.player.give(&ui.items, ItemStack::new(coal, 5));
+    let items = ui.items.clone();
+    ui.player_mut().give(&items, ItemStack::new(coal, 5));
     assert_eq!(ui.toggle_mode(), Ok(Mode::Creative));
-    assert_eq!(ui.player.inv.count(coal), 0, "创造背包里没有生存的煤");
-    assert!(ui.player.held().is_none(), "切换模式不往创造背包里塞东西");
+    assert_eq!(ui.player_mut().inv.count(coal), 0, "创造背包里没有生存的煤");
+    assert!(
+        ui.player_mut().held().is_none(),
+        "切换模式不往创造背包里塞东西"
+    );
     let text = ui.snapshot();
     assert_eq!(ui.toggle_mode(), Ok(Mode::Survival));
-    assert_eq!(ui.player.inv.count(coal), 5);
+    assert_eq!(ui.player_mut().inv.count(coal), 5);
     let mut other = game_ui();
     other.restore(&text).unwrap();
-    assert_eq!(other.mode, Mode::Creative);
+    assert_eq!(other.mode(), Mode::Creative);
     other.toggle_mode().unwrap();
-    assert_eq!(other.player.inv.count(coal), 5);
+    assert_eq!(other.player().inv.count(coal), 5);
     assert!(other.restore("{\"mode\":\"x\"}").is_err());
     other.reset();
-    assert_eq!(other.mode, Mode::Survival);
-    assert_eq!(other.player.inv.count(coal), 0);
+    assert_eq!(other.mode(), Mode::Survival);
+    assert_eq!(other.player().inv.count(coal), 0);
 }
 
 #[test]

@@ -191,21 +191,9 @@ impl Overlay {
         }
     }
 
-    /// 体征与饮食跟着世界存、读。
-    pub fn save_vitals(&self, game: &mw_play::VoxelGame) -> Vec<String> {
-        let mut errs = Vec::new();
-        if let Some(e) = persist::save_vitals(self.world.as_deref(), game) {
-            errs.push(e);
-        }
-        if let Some(e) = persist::save_diet(self.world.as_deref(), game) {
-            errs.push(e);
-        }
-        errs
-    }
-
+    /// 体征与饮食随开档的玩家记录还原；保存由宿主统一暂存，见 `VoxelUi::stage`。
     pub fn load_vitals(&self, game: &mut mw_play::VoxelGame) {
-        persist::load_vitals(self.world.as_deref(), game);
-        persist::load_diet(self.world.as_deref(), game);
+        persist::load_vitals(game);
     }
 
     /// 接上声卡和资源包里的音效。开一局时调用一次；测试不调用，保持无声。

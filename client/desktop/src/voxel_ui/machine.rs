@@ -10,7 +10,7 @@ impl VoxelUi {
     pub(super) fn open_machine(&mut self, game: &mut VoxelGame, pos: BlockPos) {
         let name = title(game, pos);
         let ui = &mut self.ui;
-        let capacity = ui.player.inv.len();
+        let capacity = ui.player().inv.len();
         let shown = game.industry().and_then(|ind| {
             ind.with_machine(pos, |m| {
                 let adapter = MachineAdapter::new(m, ui.items(), &name);

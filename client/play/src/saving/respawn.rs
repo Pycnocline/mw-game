@@ -1,6 +1,7 @@
 //! 个人重生点和床绑定跟随世界元数据提交。旧桌面体征文件只用于补缺。
 
 use crate::life::bed_feet;
+use crate::player_record::RecordSource;
 use crate::saving_meta::{parse_pos, parse_vec, SaveNotice};
 use glam::Vec3;
 use mw_save::WorldMeta;
@@ -29,9 +30,15 @@ pub(super) fn write(meta: &mut WorldMeta, point: Option<Vec3>, bed: Option<Block
 pub(super) fn read(
     meta: &WorldMeta,
     dir: &Path,
+    source: &RecordSource,
     notices: &mut Vec<SaveNotice>,
 ) -> (Option<Vec3>, Option<BlockPos>) {
-    let text = std::fs::read_to_string(dir.join("vitals.txt")).unwrap_or_default();
+    // 玩家记录进了状态域后，旧体征文件只是备份，不再参与重生点补缺。
+    let text = if *source != RecordSource::Domain {
+        std::fs::read_to_string(dir.join("vitals.txt")).unwrap_or_default()
+    } else {
+        String::new()
+    };
     let legacy = text.lines().next().and_then(|line| {
         let (key, value) = line.trim().split_once(char::is_whitespace)?;
         (key == POINT).then_some(value.trim())

@@ -124,7 +124,7 @@ impl VoxelUi {
             return;
         };
         let name = title(game, pos);
-        let capacity = self.ui.player.inv.len();
+        let capacity = self.ui.player().inv.len();
         let items = game.items();
         let mut furnace = shared.write().unwrap_or_else(|e| e.into_inner());
         self.ui

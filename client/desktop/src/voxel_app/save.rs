@@ -65,6 +65,8 @@ impl Play {
         if self.net.is_some() {
             return true;
         }
+        // 背包、体征、饮食与世界同代提交：先暂存，再由世界存档一起写入。
+        self.vui.stage(&mut self.game);
         let saved = if durable {
             self.game.save()
         } else {
@@ -78,19 +80,8 @@ impl Play {
             // 容器保存失败时不得单独覆盖背包或创建退出备份。
             return false;
         }
-        if let Err(e) = self.vui.save() {
-            crate::diag::log(Level::Error, "voxel_app", &e);
-            eprintln!("{e}");
-            self.push_notice(e);
-            return false;
-        }
         let mut saved = true;
         for e in self.overlay.save() {
-            crate::diag::log(Level::Error, "voxel_app", &e);
-            self.push_notice(e);
-            saved = false;
-        }
-        for e in self.overlay.save_vitals(&self.game) {
             crate::diag::log(Level::Error, "voxel_app", &e);
             self.push_notice(e);
             saved = false;

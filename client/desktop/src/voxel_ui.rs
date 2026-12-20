@@ -8,15 +8,13 @@ mod furnace;
 mod label;
 #[cfg(feature = "factory")]
 mod machine;
+mod restore;
 use mw_play::{FrameOutput, VoxelGame};
 use mw_player::FrameInput;
 use mw_ui::{i18n::tr, UiAction};
 use mw_world::{BlockPos, BlockRegistry};
-use std::path::PathBuf;
 
 pub struct VoxelUi {
-    /// 玩家物品存放的世界目录。
-    world: Option<PathBuf>,
     pub ui: GameUi,
     /// 正在显示的机器窗口对应的位置。
     #[cfg(feature = "factory")]
@@ -45,23 +43,22 @@ impl VoxelUi {
     /// 不绑定存档的界面（测试用）。
     #[cfg(test)]
     pub fn new(game: &VoxelGame) -> Result<Self, String> {
-        Self::in_world(game, None)
+        Self::in_world(game)
     }
 
     /// 读设置和该世界上次的玩家物品；创造背包按体素世界的方块表生成。
-    pub fn in_world(game: &VoxelGame, world: Option<PathBuf>) -> Result<Self, String> {
+    pub fn in_world(game: &VoxelGame) -> Result<Self, String> {
         let (settings, _) = storage::load_settings();
         let mut ui = GameUi::with_catalog(settings, game.shared_catalog());
         let kit = game.bindings().creative_kit(ui.items(), game.registry());
         ui.set_other_inventory(kit);
-        let msg = storage::restore_voxel_player(world.as_deref(), |text| ui.restore(text))?;
+        let msg = restore::restore_player(&mut ui, game)?;
         if let Some(m) = &msg {
             crate::diag::log(mw_telemetry::Level::Error, "voxel_ui", m);
             eprintln!("{m}");
         }
         let startup_notices = msg.into_iter().collect();
         Ok(Self {
-            world,
             ui,
             #[cfg(feature = "factory")]
             machine: None,
@@ -78,11 +75,6 @@ impl VoxelUi {
     /// 取出初始化期间产生的告警（例如 `player.json` 损坏并已保留原件）。
     pub fn take_notices(&mut self) -> Vec<String> {
         std::mem::take(&mut self.startup_notices)
-    }
-
-    /// 保存玩家背包和游戏模式；写盘失败时返回错误供 HUD 告警展示。
-    pub fn save(&self) -> Result<(), String> {
-        storage::save_voxel_player(self.world.as_deref(), &self.ui.snapshot())
     }
 
     /// 推进一帧。暂停菜单打开时游戏时间不走。

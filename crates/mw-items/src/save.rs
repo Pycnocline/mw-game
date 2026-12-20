@@ -3,6 +3,9 @@ use serde::{Deserialize, Serialize};
 use crate::inventory::Inventory;
 use crate::item::{DataError, ItemRegistry, ItemStack};
 
+mod file;
+pub use file::{player_file_from_json, player_file_to_json, PlayerFileError};
+
 const VERSION: u32 = 1;
 
 #[derive(Serialize, Deserialize)]
