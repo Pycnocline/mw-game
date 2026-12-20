@@ -1,0 +1,1041 @@
+{
+  "group": "industry-materials-3",
+  "entries": [
+    {
+      "id": "base:fines_copper",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "fines",
+        "material": "copper",
+        "quarters": 1,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_copper",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_copper",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:wire_copper",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_copper",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:fines_tin",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "fines",
+        "material": "tin",
+        "quarters": 1,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_tin",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_tin",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:wire_tin",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_tin",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:fines_lead",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "fines",
+        "material": "lead",
+        "quarters": 1,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_lead",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_lead",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:wire_lead",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_lead",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:fines_solder",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "fines",
+        "material": "solder",
+        "quarters": 1,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_solder",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_solder",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:wire_solder",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_solder",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:fines_zinc",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "fines",
+        "material": "zinc",
+        "quarters": 1,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_zinc",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_zinc",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:wire_zinc",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_zinc",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:fines_bronze",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "fines",
+        "material": "bronze",
+        "quarters": 1,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_bronze",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_bronze",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:wire_bronze",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_bronze",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:fines_iron",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "fines",
+        "material": "iron",
+        "quarters": 1,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_iron",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_iron",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:wire_iron",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_iron",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:fines_gold",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "fines",
+        "material": "gold",
+        "quarters": 1,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_gold",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_gold",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:wire_gold",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_gold",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:fines_silver",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "fines",
+        "material": "silver",
+        "quarters": 1,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_silver",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_silver",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:wire_silver",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_silver",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:fines_brass",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "fines",
+        "material": "brass",
+        "quarters": 1,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_brass",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_brass",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:wire_brass",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_brass",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:fines_nickel",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "fines",
+        "material": "nickel",
+        "quarters": 1,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_nickel",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_nickel",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:wire_nickel",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_nickel",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:fines_steel",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "fines",
+        "material": "steel",
+        "quarters": 1,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_steel",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_steel",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:wire_steel",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_steel",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:fines_aluminum",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "fines",
+        "material": "aluminum",
+        "quarters": 1,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_aluminum",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_aluminum",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:wire_aluminum",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_aluminum",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:fines_stainless",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "fines",
+        "material": "stainless",
+        "quarters": 1,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_stainless",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_stainless",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:wire_stainless",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_stainless",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:fines_electrum",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "fines",
+        "material": "electrum",
+        "quarters": 1,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_electrum",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_electrum",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:wire_electrum",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_electrum",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:fines_nichrome",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "fines",
+        "material": "nichrome",
+        "quarters": 1,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_nichrome",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_nichrome",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:wire_nichrome",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_nichrome",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:fines_platinum",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "fines",
+        "material": "platinum",
+        "quarters": 1,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_platinum",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_platinum",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:wire_platinum",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_platinum",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:fines_chromium",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "fines",
+        "material": "chromium",
+        "quarters": 1,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_chromium",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_chromium",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:wire_chromium",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_chromium",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:fines_uranium",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "fines",
+        "material": "uranium",
+        "quarters": 1,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_uranium",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_uranium",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:wire_uranium",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_uranium",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:fines_titanium",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "fines",
+        "material": "titanium",
+        "quarters": 1,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_titanium",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_titanium",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:wire_titanium",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_titanium",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:fines_tungsten",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "fines",
+        "material": "tungsten",
+        "quarters": 1,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_tungsten",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_tungsten",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          },
+          {
+            "inputs": [
+              [
+                "base:wire_tungsten",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_tungsten",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:fines_quartz",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "fines",
+        "material": "quartz",
+        "quarters": 1,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_quartz",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_quartz",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:fines_glass",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "fines",
+        "material": "glass",
+        "quarters": 1,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_glass",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:fines_glass",
+                2
+              ]
+            ],
+            "machine": "base:crusher"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:fines_coal",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "fines",
+        "material": "coal",
+        "quarters": 1
+      }
+    },
+    {
+      "id": "base:fines_sulfur",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "fines",
+        "material": "sulfur",
+        "quarters": 1
+      }
+    },
+    {
+      "id": "base:fines_stone",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "fines",
+        "material": "stone",
+        "quarters": 1
+      }
+    },
+    {
+      "id": "base:fines_clay",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "fines",
+        "material": "clay",
+        "quarters": 1
+      }
+    },
+    {
+      "id": "base:fines_plastic",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "fines",
+        "material": "plastic",
+        "quarters": 1
+      }
+    },
+    {
+      "id": "base:fines_rubber",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "fines",
+        "material": "rubber",
+        "quarters": 1
+      }
+    },
+    {
+      "id": "base:fines_resin",
+      "kind": "item",
+      "tier": null,
+      "provisional": true,
+      "fields": {
+        "form": "fines",
+        "material": "resin",
+        "quarters": 1
+      }
+    }
+  ]
+}
