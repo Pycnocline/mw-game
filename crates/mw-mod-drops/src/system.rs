@@ -1,8 +1,10 @@
 //! 世界掉落物运行时系统：物理沉降、堆叠合并、玩家拾取与拾取事件。
 
-use crate::{codec, commands, DROPS_ID};
+use crate::{codec, commands, DropCollected, DropView, DropsSnapshot, DROPS_ID};
 use mw_drops::{Drops, Field};
+use mw_items::ItemRegistry;
 use mw_runtime::{Context, Stage, System, Wake};
+use std::sync::Arc;
 
 struct FlatField {
     ground_y: i32,
@@ -22,49 +24,6 @@ impl Field for FlatField {
     }
 }
 
-/// 单次玩家靠近拾取掉落物后向同刻后续阶段发出的事件。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct DropCollected {
-    /// 拾取到的物品编号。
-    pub item: u32,
-    /// 实际拾取的数量。
-    pub count: u32,
-}
-
-/// 单个世界掉落物的只读视图。
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct DropView {
-    /// 掉落物稳定编号。
-    pub id: u64,
-    /// 当前位置，单位米。
-    pub pos: [f32; 3],
-    /// 当前速度，单位米每秒。
-    pub vel: [f32; 3],
-    /// 物品编号。
-    pub item: u32,
-    /// 堆叠数量。
-    pub count: u32,
-    /// 已存在时长，单位秒。
-    pub age: f32,
-    /// 剩余拾取冷却时间，单位秒。
-    pub delay: f32,
-}
-
-/// 世界掉落物系统可跨线程读取的只读快照。
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct DropsSnapshot {
-    /// 当前推进到的游戏毫秒。
-    pub now_ms: u64,
-    /// 当前世界中的掉落物堆数量。
-    pub drop_count: usize,
-    /// 自开局或读档以来累计生成的物品总件数。
-    pub total_spawned: u64,
-    /// 自开局或读档以来累计被拾取的物品总件数。
-    pub total_picked: u64,
-    /// 当前全部掉落物视图，按编号升序排列。
-    pub drops: Vec<DropView>,
-}
-
 /// 管理世界掉落物重力沉降、同种合并与玩家靠近拾取的运行时系统。
 pub struct DropsSystem {
     pub(crate) now_ms: u64,
@@ -75,6 +34,9 @@ pub struct DropsSystem {
     pub(crate) dirty: bool,
     pub(crate) drops: Drops,
     pub(crate) queued: Vec<DropCollected>,
+    pub(crate) items: Option<Arc<ItemRegistry>>,
+    pub(crate) field: Option<Arc<dyn Field + Send + Sync>>,
+    pub(crate) rev: u64,
 }
 
 impl Default for DropsSystem {
@@ -95,6 +57,9 @@ impl DropsSystem {
             dirty: false,
             drops: Drops::new(),
             queued: Vec::new(),
+            items: None,
+            field: None,
+            rev: 0,
         }
     }
 
@@ -147,11 +112,19 @@ impl System for DropsSystem {
         let now = ctx.now_ms();
         if !self.drops.is_empty() && now > self.now_ms {
             let dt = (now - self.now_ms) as f32 / 1000.0;
-            let field = FlatField {
+            let flat = FlatField {
                 ground_y: self.ground_y,
             };
-            let max_stack = self.max_stack;
-            self.drops.tick(dt, &field, &|_| max_stack);
+            let field: &dyn Field = match &self.field {
+                Some(f) => f.as_ref(),
+                None => &flat,
+            };
+            let (items, fallback) = (self.items.as_deref(), self.max_stack);
+            let limit = |item: u32| match items {
+                Some(r) if (item as usize) < r.len() => r.max_stack(mw_items::ItemId(item)),
+                _ => fallback,
+            };
+            self.drops.tick(dt, field, &limit);
         }
         self.now_ms = now;
         for ev in self.queued.drain(..) {
@@ -164,8 +137,30 @@ impl System for DropsSystem {
         self.wake()
     }
 
+    fn version(&self) -> u32 {
+        if self.items.is_some() {
+            codec::KEYED_VERSION
+        } else {
+            1
+        }
+    }
+
     fn command(&mut self, now_ms: u64, payload: &[u8]) -> Result<Vec<u8>, String> {
-        commands::exec_cmd(self, now_ms, payload)
+        let out = commands::exec_cmd(self, now_ms, payload)?;
+        self.rev += 1;
+        Ok(out)
+    }
+
+    /// 载荷以 `0x01` 开头时是 [`crate::DropsStage`] 的编码，由编排层核对后提交，
+    /// 回执输出是新的域修订（u64 小端）；否则按旧文本命令处理。
+    fn command_as(&mut self, _player: u64, now_ms: u64, payload: &[u8]) -> Result<Vec<u8>, String> {
+        if payload.first() != Some(&1) {
+            return self.command(now_ms, payload);
+        }
+        let stage = <crate::DropsStage as mw_runtime::action::Stage>::decode(payload)?;
+        commands::check_stage(self, &stage)?;
+        crate::commit(self, stage, now_ms);
+        Ok(self.rev.to_le_bytes().to_vec())
     }
 
     fn snapshot(&self) -> DropsSnapshot {
@@ -197,6 +192,6 @@ impl System for DropsSystem {
     }
 
     fn restore(&self, version: u32, bytes: &[u8]) -> Result<Self, String> {
-        codec::restore_state(self.version(), version, bytes)
+        codec::restore_state(self, version, bytes)
     }
 }

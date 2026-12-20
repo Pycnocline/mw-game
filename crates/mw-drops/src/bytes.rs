@@ -1,8 +1,13 @@
 //! 掉落物的存档编码：版本、个数、下一个编号，然后每个掉落物一条定长记录。
+//!
+//! 版本 1 只有上述内容。版本 2 在末尾追加数据表：个数 u32，然后每条（掉落物编号 u64，数据号 u32）。
+//! 没有任何掉落物带数据时仍写版本 1，字节与旧版相同。
 
 use crate::drops::ItemDrop;
+use std::collections::BTreeMap;
 
 const VERSION: u32 = 1;
+const VERSION_DATA: u32 = 2;
 const RECORD: usize = 4 * 3 + 4 * 3 + 4 + 4 + 4 + 4 + 8;
 
 /// 存档读不出来的原因。
@@ -15,9 +20,16 @@ impl std::fmt::Display for DecodeError {
     }
 }
 
-pub(crate) fn encode(list: &[ItemDrop], next: u64) -> Vec<u8> {
+pub(crate) fn encode(list: &[ItemDrop], next: u64, data: &BTreeMap<u64, u32>) -> Vec<u8> {
     let mut out = Vec::with_capacity(16 + list.len() * RECORD);
-    out.extend(VERSION.to_le_bytes());
+    out.extend(
+        if data.is_empty() {
+            VERSION
+        } else {
+            VERSION_DATA
+        }
+        .to_le_bytes(),
+    );
     out.extend((list.len() as u32).to_le_bytes());
     out.extend(next.to_le_bytes());
     for d in list {
@@ -31,17 +43,27 @@ pub(crate) fn encode(list: &[ItemDrop], next: u64) -> Vec<u8> {
         out.extend(d.delay.to_le_bytes());
         out.extend(d.id.to_le_bytes());
     }
+    if !data.is_empty() {
+        out.extend((data.len() as u32).to_le_bytes());
+        for (id, v) in data {
+            out.extend(id.to_le_bytes());
+            out.extend(v.to_le_bytes());
+        }
+    }
     out
 }
 
-pub(crate) fn decode(bytes: &[u8]) -> Result<(Vec<ItemDrop>, u64), DecodeError> {
+type Decoded = (Vec<ItemDrop>, u64, BTreeMap<u64, u32>);
+
+pub(crate) fn decode(bytes: &[u8]) -> Result<Decoded, DecodeError> {
     let word = |at: usize| -> Result<[u8; 4], DecodeError> {
         bytes
             .get(at..at + 4)
             .and_then(|s| s.try_into().ok())
             .ok_or(DecodeError("掉落物存档太短"))
     };
-    if u32::from_le_bytes(word(0)?) != VERSION {
+    let version = u32::from_le_bytes(word(0)?);
+    if version != VERSION && version != VERSION_DATA {
         return Err(DecodeError("掉落物存档版本不认识"));
     }
     let n = u32::from_le_bytes(word(4)?) as usize;
@@ -51,7 +73,11 @@ pub(crate) fn decode(bytes: &[u8]) -> Result<(Vec<ItemDrop>, u64), DecodeError> 
             .and_then(|s| s.try_into().ok())
             .ok_or(DecodeError("掉落物存档太短"))?,
     );
-    if bytes.len() != 16 + n * RECORD {
+    let body = n
+        .checked_mul(RECORD)
+        .and_then(|v| v.checked_add(16))
+        .ok_or(DecodeError("掉落物存档长度不对"))?;
+    if bytes.len() < body || (version == VERSION && bytes.len() != body) {
         return Err(DecodeError("掉落物存档长度不对"));
     }
     let f = |at: usize| f32::from_le_bytes(word(at).unwrap_or([0; 4]));
@@ -70,5 +96,20 @@ pub(crate) fn decode(bytes: &[u8]) -> Result<(Vec<ItemDrop>, u64), DecodeError> 
             delay: f(b + 36),
         });
     }
-    Ok((list, next))
+    let mut data = BTreeMap::new();
+    if version == VERSION_DATA {
+        let m = u32::from_le_bytes(word(body)?) as usize;
+        if m == 0 || bytes.len() != body + 4 + m * 12 {
+            return Err(DecodeError("掉落物数据表长度不对"));
+        }
+        for i in 0..m {
+            let at = body + 4 + i * 12;
+            let id = u64::from_le_bytes(bytes[at..at + 8].try_into().unwrap());
+            let v = u32::from_le_bytes(bytes[at + 8..at + 12].try_into().unwrap());
+            if v == 0 || !list.iter().any(|d| d.id == id) || data.insert(id, v).is_some() {
+                return Err(DecodeError("掉落物数据表条目非法"));
+            }
+        }
+    }
+    Ok((list, next, data))
 }

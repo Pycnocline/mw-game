@@ -1,6 +1,7 @@
 //! 世界掉落物运行时命令解析与执行。
 
-use crate::system::{DropCollected, DropsSystem};
+use crate::system::DropsSystem;
+use crate::{DropCollected, DropsStage};
 
 fn next_num<T: std::str::FromStr>(
     parts: &mut std::str::SplitAsciiWhitespace<'_>,
@@ -114,4 +115,27 @@ pub(crate) fn exec_cmd(
         }
         _ => Err(format!("未知掉落物命令：{op}")),
     }
+}
+
+/// 提交前逐项核对差量，任何一项不成立都不改状态：取走的堆须存在且余量不大于现有件数，
+/// 生成的物品须在物品表里，堆数不得超过剩余容量。
+pub(crate) fn check_stage(sys: &DropsSystem, stage: &DropsStage) -> Result<(), String> {
+    for (id, left) in stage.remaining() {
+        let d = sys
+            .drops
+            .get(id)
+            .ok_or_else(|| format!("掉落物 {id} 不存在"))?;
+        if left > d.count {
+            return Err(format!("掉落物 {id} 的余量 {left} 大于现有 {}", d.count));
+        }
+    }
+    let room = sys.drops.params.cap.saturating_sub(sys.drops.len());
+    if stage.piles() as usize > room {
+        return Err("地面掉落已满".into());
+    }
+    for s in stage.spawns() {
+        sys.stack_of(&s.key)
+            .ok_or_else(|| format!("物品 {} 未登记", s.key.item))?;
+    }
+    Ok(())
 }

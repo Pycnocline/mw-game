@@ -2,6 +2,7 @@
 
 use crate::bytes::{decode, encode, DecodeError};
 use crate::physics::{step, Field};
+use std::collections::BTreeMap;
 
 /// 一个掉落物：一堆同种物品。
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -60,8 +61,10 @@ impl Default for Params {
 /// 世界里所有的掉落物。
 #[derive(Clone, Debug, Default)]
 pub struct Drops {
-    list: Vec<ItemDrop>,
-    next: u64,
+    pub(crate) list: Vec<ItemDrop>,
+    pub(crate) next: u64,
+    /// 掉落物编号到不透明数据号。无数据的掉落物不在表里，数据号 0 等同没有。
+    pub(crate) data: BTreeMap<u64, u32>,
     pub params: Params,
 }
 
@@ -83,7 +86,7 @@ impl Drops {
     }
 
     /// 在 `pos` 生成一个掉落物，带初速 `vel`，`delay` 秒内不能被拾取。返回它的编号。
-    /// `count` 为零时什么也不生成，返回 `None`。
+    /// `count` 为零时什么也不生成，返回 `None`。不带附加数据。
     pub fn spawn(
         &mut self,
         pos: [f32; 3],
@@ -92,33 +95,25 @@ impl Drops {
         count: u32,
         delay: f32,
     ) -> Option<u64> {
-        if count == 0 {
-            return None;
-        }
-        let id = self.next;
-        self.next += 1;
-        self.list.push(ItemDrop {
-            id,
-            pos,
-            vel,
-            item,
-            count,
-            age: 0.0,
-            delay,
-        });
-        if self.list.len() > self.params.cap {
-            // 最老的先消失。
-            let oldest = (0..self.list.len())
-                .max_by(|&a, &b| self.list[a].age.total_cmp(&self.list[b].age))
-                .unwrap_or(0);
-            self.list.swap_remove(oldest);
-        }
-        Some(id)
+        self.spawn_with(pos, vel, item, 0, count, delay)
     }
 
     /// 在方块中心附近落下一堆物品：按 `max_stack` 拆成几个掉落物，各带一点随机方向的小初速。
     /// 方向由 `id` 决定，同样的调用得到同样的结果，方便回放与测试。
     pub fn scatter(&mut self, pos: [f32; 3], item: u32, count: u32, max_stack: u32, delay: f32) {
+        self.scatter_with(pos, item, 0, count, max_stack, delay);
+    }
+
+    /// 同 [`Drops::scatter`]，每堆带同一个数据号。
+    pub fn scatter_with(
+        &mut self,
+        pos: [f32; 3],
+        item: u32,
+        data: u32,
+        count: u32,
+        max_stack: u32,
+        delay: f32,
+    ) {
         let max = max_stack.max(1);
         let mut left = count;
         while left > 0 {
@@ -127,7 +122,7 @@ impl Drops {
             let id = self.next;
             let a = (id as f32) * 2.399_963;
             let v = [a.cos() * 1.2, 3.0, a.sin() * 1.2];
-            self.spawn(pos, v, item, n, delay);
+            self.spawn_with(pos, v, item, data, n, delay);
         }
     }
 
@@ -141,6 +136,7 @@ impl Drops {
         }
         self.list.retain(|d| d.age < p.lifetime);
         self.merge(max_stack);
+        self.prune();
     }
 
     /// 相邻的同种掉落物合并到较老的那个里，不超过堆叠上限。
@@ -153,7 +149,8 @@ impl Drops {
                 let (a, b) = (self.list[i], self.list[j]);
                 let close = (0..3).map(|k| (a.pos[k] - b.pos[k]).powi(2)).sum::<f32>() <= r2;
                 let room = max_stack(a.item).saturating_sub(a.count);
-                if a.item == b.item && close && room > 0 {
+                if a.item == b.item && self.data_of(a.id) == self.data_of(b.id) && close && room > 0
+                {
                     let moved = room.min(b.count);
                     self.list[i].count += moved;
                     // 合并后沿用更晚的拾取冷却和更小的年龄，避免刚丢出的东西被立刻吸回。
@@ -210,19 +207,21 @@ impl Drops {
             }
             true
         });
+        self.prune();
         got
     }
 
     /// 存成字节。
     pub fn to_bytes(&self) -> Vec<u8> {
-        encode(&self.list, self.next)
+        encode(&self.list, self.next, &self.data)
     }
 
     /// 从字节还原，替换现有的掉落物，参数保持不变。
     pub fn restore(&mut self, bytes: &[u8]) -> Result<(), DecodeError> {
-        let (list, next) = decode(bytes)?;
+        let (list, next, data) = decode(bytes)?;
         self.list = list;
         self.next = next;
+        self.data = data;
         Ok(())
     }
 }

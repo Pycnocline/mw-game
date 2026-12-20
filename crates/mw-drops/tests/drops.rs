@@ -140,3 +140,53 @@ fn the_cap_drops_the_oldest() {
     }
     assert_eq!(d.len(), 3);
 }
+
+#[test]
+fn data_ids_block_merging_survive_bytes_and_clear_with_their_drop() {
+    let f = Flat { water: false };
+    let mut d = Drops::new();
+    let a = d
+        .spawn_with([0.5, 1.0, 0.5], [0.; 3], 3, 1, 5, 0.0)
+        .unwrap();
+    let b = d
+        .spawn_with([0.5, 1.0, 0.5], [0.; 3], 3, 2, 5, 0.0)
+        .unwrap();
+    let c = d
+        .spawn_with([0.5, 1.0, 0.5], [0.; 3], 3, 1, 5, 0.0)
+        .unwrap();
+    run(&mut d, 1.0, &f);
+    assert_eq!(d.len(), 2, "同数据合并，不同数据不合并");
+    assert_eq!(d.data_of(b), 2);
+    assert_eq!(d.data_of(a) + d.data_of(c), 1);
+    let bytes = d.to_bytes();
+    let mut back = Drops::new();
+    back.restore(&bytes).unwrap();
+    assert_eq!(back.to_bytes(), bytes);
+    assert_eq!(back.data_of(b), 2);
+    assert_eq!(back.take(b, 99), 5);
+    assert_eq!(back.data_of(b), 0, "取空后数据号一并清掉");
+    assert_eq!(back.take(b, 1), 0);
+    let mut cut = bytes.clone();
+    cut.push(0);
+    assert!(Drops::new().restore(&cut).is_err());
+}
+
+#[test]
+fn without_data_the_bytes_stay_version_one() {
+    let mut d = Drops::new();
+    d.spawn([0.; 3], [0.; 3], 1, 2, 0.0);
+    assert_eq!(&d.to_bytes()[..4], &1u32.to_le_bytes());
+}
+
+#[test]
+fn load_rejects_duplicate_or_zero_entries_and_keeps_the_old_content() {
+    let mut d = Drops::new();
+    d.spawn([0.; 3], [0.; 3], 1, 2, 0.0);
+    let one = *d.iter().next().unwrap();
+    assert!(d.load(vec![(one, 0), (one, 0)], 9).is_err());
+    let mut zero = one;
+    zero.count = 0;
+    assert!(d.load(vec![(zero, 0)], 9).is_err());
+    assert!(d.load(vec![(one, 0)], 0).is_err());
+    assert_eq!(d.len(), 1);
+}

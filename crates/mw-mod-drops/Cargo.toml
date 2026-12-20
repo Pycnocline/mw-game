@@ -7,3 +7,4 @@ publish = false
 [dependencies]
 mw-drops = { workspace = true }
 mw-runtime = { workspace = true }
+mw-items = { workspace = true }

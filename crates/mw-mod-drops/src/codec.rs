@@ -1,10 +1,15 @@
 //! 世界掉落物系统二进制存档编码与解码。
 
-use crate::system::{DropCollected, DropsSystem};
+use crate::codec_keyed as keyed;
+use crate::system::DropsSystem;
+use crate::DropCollected;
 use mw_drops::Drops;
 use mw_runtime::{Reader, Writer};
 
 pub(crate) fn save_state(sys: &DropsSystem) -> Vec<u8> {
+    if sys.items.is_some() {
+        return keyed::save(sys);
+    }
     let mut w = Writer::new();
     w.u64(sys.now_ms)
         .u32(sys.ground_y as u32)
@@ -20,13 +25,18 @@ pub(crate) fn save_state(sys: &DropsSystem) -> Vec<u8> {
     w.finish()
 }
 
+/// 带物品表的系统存 v2（稳定键），读档也认 v1（旧数字编号）；未接物品表只认 v1。
+pub(crate) const KEYED_VERSION: u32 = 2;
+
 pub(crate) fn restore_state(
-    expected_version: u32,
+    template: &DropsSystem,
     version: u32,
     bytes: &[u8],
 ) -> Result<DropsSystem, String> {
-    if version != expected_version {
-        return Err(format!("不支持的掉落物系统版本 {version}"));
+    match version {
+        1 => {}
+        KEYED_VERSION if template.items.is_some() => return keyed::restore(template, bytes),
+        _ => return Err(format!("不支持的掉落物系统版本 {version}")),
     }
     let mut r = Reader::new(bytes);
     let now_ms = r.u64()?;
@@ -64,5 +74,8 @@ pub(crate) fn restore_state(
         dirty: dirty_flag == 1,
         drops,
         queued,
+        items: template.items.clone(),
+        field: template.field.clone(),
+        rev: 0,
     })
 }

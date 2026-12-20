@@ -1,21 +1,45 @@
 //! 世界掉落物物理、合并与拾取接线模块。
 //!
-//! 仅依赖 `mw-runtime` 与 `mw-drops`，不直接依赖 `mw-save` 或其他 `mw-mod-*` 模块；
-//! 管理掉落物生成与撒落、重力沉降与同种堆叠合并、玩家靠近拾取、`DropCollected` 事件发布、只读快照与二进制持久化。
+//! 仅依赖 `mw-runtime`、`mw-drops` 与 `mw-items`，不直接依赖 `mw-save` 或其他 `mw-mod-*` 模块；
+//! 管理掉落物生成与撒落、重力沉降与同种堆叠合并、拾取、`DropCollected` 事件发布、只读快照与二进制持久化。
+//!
+//! v2 接口（动作契约 B4）：
+//! - [`DropsDomain`] 实现 `mw_runtime::action::Domain`，意图见 [`Intent`]：`Spawn`、`Scatter`、`Take { id, max }`。
+//!   拾取按掉落编号，不再按坐标半径吞食；距离与背包容量由编排层核对。
+//! - [`DropsRead`] 是宿主实现的只读视图，物品以稳定键加完整附加数据表示；[`DropsStage`] 是绝对写入的差量，
+//!   [`commit`] 对已核对的修订不可失败。
+//! - 地形与水流由宿主经 [`DropsSystem::with_field`] 提供，堆叠上限取自 [`DropsSystem::with_items`] 接入的物品表。
+//! - 接入物品表的系统存 `base:drops` v2（稳定键），也能读 v1；未接入时行为与字节同旧版。
+//! - 旧文本命令 `spawn/scatter/collect` 保留，待单机切换完成后删除。
 #![warn(missing_docs)]
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
 mod codec;
+mod codec_keyed;
 mod commands;
+mod commit;
+mod domain;
+mod intent;
+mod items;
+mod snapshot;
+mod stage;
 mod state;
 mod system;
 mod terrain;
+mod view;
+mod wire;
 
 use mw_runtime::{BuildError, Builder, Module};
 
+pub use commit::commit;
+pub use domain::DropsDomain;
+pub use intent::{Intent, Plan};
 pub use mw_drops::{Field, ItemDrop};
-pub use system::{DropCollected, DropView, DropsSnapshot, DropsSystem};
+pub use snapshot::{DropCollected, DropView, DropsSnapshot};
+pub use stage::{DropsStage, Spawned};
+pub use system::DropsSystem;
+pub use view::{DropStack, DropsRead};
 
 /// 世界掉落物模块与系统共用的稳定标识。
 pub const DROPS_ID: &str = "base:drops";

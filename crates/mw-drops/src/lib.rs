@@ -10,6 +10,7 @@
 
 mod bytes;
 mod drops;
+mod keyed;
 mod physics;
 
 pub use bytes::DecodeError;

@@ -1717,6 +1717,7 @@ name = "mw-mod-drops"
 version = "0.2.0"
 dependencies = [
  "mw-drops",
+ "mw-items",
  "mw-runtime",
 ]
 
