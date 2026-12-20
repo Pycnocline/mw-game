@@ -1,0 +1,194 @@
+{
+ "group": "power-enriched-fuel-reactor",
+ "entries": [
+  {
+   "id": "base:enriched_reactor_controller_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "role": "controller",
+    "port_level": 4,
+    "port_count": 3,
+    "output_cap": 2430,
+    "burn": "on_demand"
+   }
+  },
+  {
+   "id": "base:enriched_reactor_casing_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "role": "casing"
+   }
+  },
+  {
+   "id": "base:reactor_coolant_port_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "role": "port",
+    "port": "coolant",
+    "coolant_ml_per_100_units": 1
+   }
+  },
+  {
+   "id": "base:reactor_booster_port_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "role": "port",
+    "port": "booster",
+    "optional": true,
+    "booster_ml_per_10_fuel_ml": 1,
+    "output_bonus_pct": 50
+   }
+  },
+  {
+   "id": "base:reactor_waste_port_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "role": "port",
+    "port": "waste",
+    "waste_ml_per_ml_fuel": 1,
+    "full_limits_burn": true
+   }
+  },
+  {
+   "id": "base:enriched_fuel_t1",
+   "kind": "fluid",
+   "tier": 4,
+   "fields": {
+    "units_per_ml": 600,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:enriched_fuel_t1",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:inert_waste_liquid",
+        1
+       ]
+      ],
+      "energy_units": 600,
+      "machine": "base:enriched_reactor_controller_t4",
+      "per": "ml_fuel",
+      "coolant_ml_per_100_units": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:enriched_fuel_t2",
+   "kind": "fluid",
+   "tier": 4,
+   "fields": {
+    "units_per_ml": 1800,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:enriched_fuel_t2",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:inert_waste_liquid",
+        1
+       ]
+      ],
+      "energy_units": 1800,
+      "machine": "base:enriched_reactor_controller_t4",
+      "per": "ml_fuel",
+      "coolant_ml_per_100_units": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:enriched_fuel_t3",
+   "kind": "fluid",
+   "tier": 4,
+   "fields": {
+    "units_per_ml": 5400,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:enriched_fuel_t3",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:inert_waste_liquid",
+        1
+       ]
+      ],
+      "energy_units": 5400,
+      "machine": "base:enriched_reactor_controller_t4",
+      "per": "ml_fuel",
+      "coolant_ml_per_100_units": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:enriched_fuel_t4",
+   "kind": "fluid",
+   "tier": 4,
+   "fields": {
+    "units_per_ml": 16200,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:enriched_fuel_t4",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:inert_waste_liquid",
+        1
+       ]
+      ],
+      "energy_units": 16200,
+      "machine": "base:enriched_reactor_controller_t4",
+      "per": "ml_fuel",
+      "coolant_ml_per_100_units": 1
+     }
+    ],
+    "needs_fusion_product": true
+   }
+  },
+  {
+   "id": "base:reactor_coolant",
+   "kind": "fluid",
+   "fields": {
+    "role": "coolant"
+   }
+  },
+  {
+   "id": "base:reactor_booster",
+   "kind": "fluid",
+   "fields": {
+    "role": "booster",
+    "optional": true
+   }
+  },
+  {
+   "id": "base:inert_waste_liquid",
+   "kind": "fluid",
+   "fields": {
+    "role": "waste",
+    "ml_per_ml_fuel": 1
+   }
+  }
+ ]
+}
