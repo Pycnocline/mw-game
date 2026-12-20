@@ -1,0 +1,119 @@
+{
+ "group": "magic-body-augment-slots",
+ "entries": [
+  {
+   "id": "base:augment_pod",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "class": "machine",
+    "multiblock": true,
+    "slots": 5
+   }
+  },
+  {
+   "id": "base:augment_night_vision",
+   "kind": "data",
+   "fields": {
+    "class": "rule",
+    "slots": 1,
+    "kind": "convenience",
+    "refund": "half_cost"
+   }
+  },
+  {
+   "id": "base:augment_high_jump",
+   "kind": "data",
+   "fields": {
+    "class": "rule",
+    "slots": 1,
+    "kind": "convenience",
+    "refund": "half_cost"
+   }
+  },
+  {
+   "id": "base:augment_heat_resist",
+   "kind": "data",
+   "fields": {
+    "class": "rule",
+    "slots": 1,
+    "kind": "convenience",
+    "refund": "half_cost"
+   }
+  },
+  {
+   "id": "base:augment_load_ext",
+   "kind": "data",
+   "fields": {
+    "class": "rule",
+    "slots": 2,
+    "kind": "convenience",
+    "refund": "half_cost"
+   }
+  },
+  {
+   "id": "base:charm_slot",
+   "kind": "data",
+   "provisional": true,
+   "fields": {
+    "class": "rule",
+    "count": 2,
+    "independent_of_gear": true,
+    "unique_kind": true
+   }
+  },
+  {
+   "id": "base:charm_pouch",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "capacity": 128,
+    "single_kind": true,
+    "drawn_first_by": [
+     "resonance_rod",
+     "resonance_workbench"
+    ]
+   }
+  },
+  {
+   "id": "base:charm_sensor",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "shows": [
+     "zone_field",
+     "recovery"
+    ],
+    "energy_cost": 0
+   }
+  },
+  {
+   "id": "base:charm_magnet",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "radius": 3,
+    "toggle": true
+   }
+  },
+  {
+   "id": "base:research_trinket",
+   "kind": "data",
+   "fields": {
+    "class": "rule",
+    "unlocks": [
+     "base:charm_slot",
+     "base:charm_pouch",
+     "base:charm_sensor",
+     "base:charm_magnet"
+    ]
+   }
+  }
+ ]
+}
