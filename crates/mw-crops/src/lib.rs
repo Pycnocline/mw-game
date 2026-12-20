@@ -2,6 +2,7 @@
 //! Advance to an input change with the old values before applying new ones.
 #![forbid(unsafe_code)]
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
+pub mod bio_crop_crossing;
 pub mod bio_themed_species;
 pub mod bio_wild_flora;
 mod codec;

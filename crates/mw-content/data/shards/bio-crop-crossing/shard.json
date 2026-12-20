@@ -1,0 +1,571 @@
+{
+ "group": "bio-crop-crossing",
+ "entries": [
+  {
+   "id": "base:crop_wheat",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "window": {
+     "temp": 2,
+     "temp_tol": 1,
+     "humid": 1,
+     "humid_tol": 1
+    },
+    "stages": 4,
+    "stage_ms": 60000,
+    "rate_milli": 1500,
+    "produce": "base:produce_wheat"
+   }
+  },
+  {
+   "id": "base:crop_rye",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "window": {
+     "temp": 1,
+     "temp_tol": 1,
+     "humid": 0,
+     "humid_tol": 1
+    },
+    "stages": 4,
+    "stage_ms": 60000,
+    "rate_milli": 1300,
+    "produce": "base:produce_rye"
+   }
+  },
+  {
+   "id": "base:crop_rice",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "window": {
+     "temp": 3,
+     "temp_tol": 1,
+     "humid": 2,
+     "humid_tol": 0
+    },
+    "stages": 4,
+    "stage_ms": 66000,
+    "rate_milli": 1800,
+    "produce": "base:produce_rice"
+   }
+  },
+  {
+   "id": "base:crop_maize",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "window": {
+     "temp": 3,
+     "temp_tol": 1,
+     "humid": 1,
+     "humid_tol": 1
+    },
+    "stages": 4,
+    "stage_ms": 60000,
+    "rate_milli": 1600,
+    "produce": "base:produce_maize"
+   }
+  },
+  {
+   "id": "base:crop_carrot",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "window": {
+     "temp": 1,
+     "temp_tol": 1,
+     "humid": 1,
+     "humid_tol": 1
+    },
+    "stages": 3,
+    "stage_ms": 60000,
+    "rate_milli": 1400,
+    "produce": "base:produce_carrot"
+   }
+  },
+  {
+   "id": "base:crop_cabbage",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "window": {
+     "temp": 0,
+     "temp_tol": 1,
+     "humid": 1,
+     "humid_tol": 1
+    },
+    "stages": 4,
+    "stage_ms": 54000,
+    "rate_milli": 1500,
+    "produce": "base:produce_cabbage"
+   }
+  },
+  {
+   "id": "base:crop_potato",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "window": {
+     "temp": 1,
+     "temp_tol": 1,
+     "humid": 1,
+     "humid_tol": 1
+    },
+    "stages": 4,
+    "stage_ms": 60000,
+    "rate_milli": 1700,
+    "produce": "base:produce_potato"
+   }
+  },
+  {
+   "id": "base:crop_bean",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "window": {
+     "temp": 2,
+     "temp_tol": 1,
+     "humid": 1,
+     "humid_tol": 0
+    },
+    "stages": 3,
+    "stage_ms": 60000,
+    "rate_milli": 1200,
+    "produce": "base:produce_bean"
+   }
+  },
+  {
+   "id": "base:crop_pumpkin",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "window": {
+     "temp": 2,
+     "temp_tol": 1,
+     "humid": 1,
+     "humid_tol": 1
+    },
+    "stages": 5,
+    "stage_ms": 60000,
+    "rate_milli": 1000,
+    "produce": "base:produce_pumpkin"
+   }
+  },
+  {
+   "id": "base:crop_tomato",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "window": {
+     "temp": 3,
+     "temp_tol": 1,
+     "humid": 1,
+     "humid_tol": 1
+    },
+    "stages": 4,
+    "stage_ms": 60000,
+    "rate_milli": 1500,
+    "produce": "base:produce_tomato"
+   }
+  },
+  {
+   "id": "base:crop_chili",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "window": {
+     "temp": 4,
+     "temp_tol": 1,
+     "humid": 0,
+     "humid_tol": 1
+    },
+    "stages": 4,
+    "stage_ms": 60000,
+    "rate_milli": 1100,
+    "produce": "base:produce_chili"
+   }
+  },
+  {
+   "id": "base:crop_melon",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "window": {
+     "temp": 4,
+     "temp_tol": 1,
+     "humid": 1,
+     "humid_tol": 1
+    },
+    "stages": 5,
+    "stage_ms": 60000,
+    "rate_milli": 1000,
+    "produce": "base:produce_melon"
+   }
+  },
+  {
+   "id": "base:crop_berry",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "window": {
+     "temp": 2,
+     "temp_tol": 1,
+     "humid": 2,
+     "humid_tol": 1
+    },
+    "stages": 3,
+    "stage_ms": 50000,
+    "rate_milli": 1500,
+    "produce": "base:produce_berry"
+   }
+  },
+  {
+   "id": "base:seed_wheat",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_wheat",
+    "trait_max": 15,
+    "traits": [
+     "growth",
+     "fruit",
+     "resist"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_rye",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_rye",
+    "trait_max": 15,
+    "traits": [
+     "growth",
+     "fruit",
+     "resist"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_rice",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_rice",
+    "trait_max": 15,
+    "traits": [
+     "growth",
+     "fruit",
+     "resist"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_maize",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_maize",
+    "trait_max": 15,
+    "traits": [
+     "growth",
+     "fruit",
+     "resist"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_carrot",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_carrot",
+    "trait_max": 15,
+    "traits": [
+     "growth",
+     "fruit",
+     "resist"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_cabbage",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_cabbage",
+    "trait_max": 15,
+    "traits": [
+     "growth",
+     "fruit",
+     "resist"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_potato",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_potato",
+    "trait_max": 15,
+    "traits": [
+     "growth",
+     "fruit",
+     "resist"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_bean",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_bean",
+    "trait_max": 15,
+    "traits": [
+     "growth",
+     "fruit",
+     "resist"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_pumpkin",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_pumpkin",
+    "trait_max": 15,
+    "traits": [
+     "growth",
+     "fruit",
+     "resist"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_tomato",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_tomato",
+    "trait_max": 15,
+    "traits": [
+     "growth",
+     "fruit",
+     "resist"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_chili",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_chili",
+    "trait_max": 15,
+    "traits": [
+     "growth",
+     "fruit",
+     "resist"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_melon",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_melon",
+    "trait_max": 15,
+    "traits": [
+     "growth",
+     "fruit",
+     "resist"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_berry",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_berry",
+    "trait_max": 15,
+    "traits": [
+     "growth",
+     "fruit",
+     "resist"
+    ]
+   }
+  },
+  {
+   "id": "base:crop_stick",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "role": "stick",
+    "holds_crop": true,
+    "crosses": false
+   }
+  },
+  {
+   "id": "base:crop_stick_double",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "role": "stick",
+    "holds_crop": false,
+    "crosses": true,
+    "cross_check_ms": 30000,
+    "min_mature_neighbors": 2
+   }
+  },
+  {
+   "id": "base:farmland",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "role": "farmland",
+    "nutrient_cap": 100,
+    "water_radius": 4
+   }
+  },
+  {
+   "id": "base:tender_t1",
+   "kind": "block",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "role": "tender",
+    "radius": 4,
+    "refill_below_nutrient": 25,
+    "refill_quarters": 1,
+    "power_per_s": 2
+   }
+  },
+  {
+   "id": "base:composter",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "role": "composter"
+   }
+  },
+  {
+   "id": "base:fertilizer",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "role": "supply",
+    "quarter_nutrient": 25
+   }
+  },
+  {
+   "id": "base:planter_box",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "role": "decor",
+    "crosses": false,
+    "automated": false
+   }
+  }
+ ]
+}
