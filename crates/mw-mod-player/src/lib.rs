@@ -16,6 +16,7 @@ mod domain;
 mod intent;
 mod inv_ops;
 mod ops;
+mod palette_ops;
 mod read;
 mod rec;
 mod section_ops;

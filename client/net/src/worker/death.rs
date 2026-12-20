@@ -10,7 +10,11 @@ use std::time::Instant;
 impl Worker {
     pub(super) async fn poll_death(&mut self) {
         self.last_death_at = Instant::now();
-        match self.client.fetch_death(self.cfg.mode, self.death_seen).await {
+        match self
+            .client
+            .fetch_death(self.cfg.mode, self.death_seen)
+            .await
+        {
             Ok((_, notice)) => self.note_death(notice),
             Err(err) => {
                 if !self.stop_on_protocol_error(RequestError::of(&err)) {

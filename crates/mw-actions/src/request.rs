@@ -61,6 +61,13 @@ pub enum Action {
         /// 转移细节。
         op: ContainerOp,
     },
+    /// 创造物品栏取物，只有创造模式能用。
+    Palette {
+        /// 物品表序号；垃圾格操作不用。
+        item: u32,
+        /// 按键：0 左键、1 右键、2 放进背包、3 垃圾格、4 取满。
+        button: u8,
+    },
     /// 丢出：从手持格或光标上的堆里丢出 `count` 件。
     Throw {
         /// 来源：0 手持格，1 光标（见 `base::throw`）。
@@ -87,6 +94,8 @@ pub enum OpKind {
     Container,
     /// 丢出。
     Throw,
+    /// 创造物品栏取物。
+    Palette,
 }
 
 impl Action {
@@ -99,6 +108,7 @@ impl Action {
             Self::Inv(_) => OpKind::Inv,
             Self::Container { .. } => OpKind::Container,
             Self::Throw { .. } => OpKind::Throw,
+            Self::Palette { .. } => OpKind::Palette,
         }
     }
 }

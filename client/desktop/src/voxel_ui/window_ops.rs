@@ -4,13 +4,14 @@
 //! 界面照常在本地预测，同时记下每个操作（见 `mw_ui::slot_ops`）。这里只翻有对应动作的
 //! 那部分：玩家主背包格的点选、双击凑堆、连续拖放、快速移动，以及箱子窗口里箱格的
 //! 点选、按格放下与快速取出，以及箱子窗口里把整格背包物品快速移进箱子。只要有一个操作没有
-//! 对应动作（合成格、升级槽、背部槽、面板外丢出、数字键互换、熔炉窗口
+//! 对应动作（合成格、升级槽、背部槽、数字键互换、熔炉窗口
 //! 里整格移进去……），整批返回
 //! `None`，宿主按原来的直接写路径处理，不会只执行一半。
 
 use mw_play::{Action, ContainerOp, InvOp, FROM_CURSOR};
 use mw_ui::slot_ops::{
-    SlotOp, KIND_CLICK, KIND_DRAG, KIND_LOCK, KIND_PLACE, KIND_QUICK, KIND_SORT, KIND_THROW,
+    SlotOp, KIND_CLICK, KIND_DRAG, KIND_LOCK, KIND_PALETTE, KIND_PLACE, KIND_QUICK, KIND_SORT,
+    KIND_THROW,
 };
 use mw_ui::slots::Region;
 
@@ -79,6 +80,10 @@ fn translate_one(op: &SlotOp, window: Window) -> Option<Action> {
         (Region::Player, _) => match op.kind {
             KIND_CLICK => Some(inv(INV_CLICK, op, 0, op.button)),
             KIND_SORT => Some(inv(INV_SORT, op, 0, 0)),
+            KIND_PALETTE => Some(Action::Palette {
+                item: u32::from(op.slot) | (u32::from(op.slot2) << 16),
+                button: op.button,
+            }),
             // 方向由提交时按当前视线补上。
             KIND_THROW if op.count > 0 => Some(Action::Throw {
                 from: FROM_CURSOR,

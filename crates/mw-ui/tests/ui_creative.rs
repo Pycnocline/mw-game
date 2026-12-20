@@ -99,6 +99,51 @@ fn clicking_takes_a_full_stack_and_the_hotbar_and_trash_work() {
 }
 
 #[test]
+fn palette_clicks_are_recorded_for_the_action_layer() {
+    use mw_ui::slot_ops::{
+        KIND_CLICK, KIND_PALETTE, PALETTE_FILL, PALETTE_GIVE, PALETTE_LEFT, PALETTE_RIGHT,
+        PALETTE_TRASH,
+    };
+    let w = world();
+    let d = Data {
+        items: &w.items,
+        recipes: &w.recipes,
+    };
+    let (mut ui, mut p) = open(&w);
+    let first = screen(&mut ui).shown()[0];
+    let cell = screen(&mut ui).result_cell(0).unwrap();
+    let trash = screen(&mut ui).trash_cell();
+    let hot = screen(&mut ui).hotbar_cell(4);
+    for (at, button, shift) in [
+        (cell, Button::Left, false),
+        (cell, Button::Right, false),
+        (cell, Button::Middle, false),
+        (cell, Button::Left, true),
+        (trash, Button::Left, false),
+        (hot, Button::Right, false),
+    ] {
+        goto(&mut ui, &d, &mut p, at);
+        press(&mut ui, &d, &mut p, button, shift);
+    }
+    let ops = ui.take_slot_ops();
+    let got: Vec<_> = ops.iter().map(|o| (o.kind, o.button)).collect();
+    assert_eq!(
+        got,
+        [
+            (KIND_PALETTE, PALETTE_LEFT),
+            (KIND_PALETTE, PALETTE_RIGHT),
+            (KIND_PALETTE, PALETTE_FILL),
+            (KIND_PALETTE, PALETTE_GIVE),
+            (KIND_PALETTE, PALETTE_TRASH),
+            (KIND_CLICK, 1),
+        ]
+    );
+    let id = u32::from(ops[0].slot) | (u32::from(ops[0].slot2) << 16);
+    assert_eq!(id, first.0, "物品表序号拆成低、高 16 位");
+    assert!(ui.take_slot_ops().is_empty(), "取走后清空");
+}
+
+#[test]
 fn the_bag_tab_shows_the_normal_inventory_and_escape_closes() {
     let w = world();
     let d = Data {

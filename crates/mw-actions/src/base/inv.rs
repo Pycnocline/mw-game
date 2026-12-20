@@ -25,6 +25,27 @@ fn kind_of(code: u8) -> Result<InvKind, Reject> {
     }
 }
 
+/// 创造物品栏取物：`item` 是物品表序号，`button` 见 `Op::Palette`。
+pub(crate) fn check_palette(
+    views: &BaseViews<'_>,
+    player: u64,
+    item: u32,
+    button: u8,
+    plans: &mut BasePlans,
+) -> Result<Part, Reject> {
+    let reg = views.player.registry();
+    // 垃圾格不指物品；其余按物品表序号取键，越界拒绝。
+    let key = if button == 3 {
+        ResKey::plain("")
+    } else if (item as usize) < reg.len() {
+        ResKey::plain(&reg.get(mw_items::ItemId(item)).key)
+    } else {
+        return Err(Reject::Invalid("物品序号无效"));
+    };
+    let palette = Op::Palette { key, button };
+    player_part(views, player, vec![(palette, Book::Keep)], plans)
+}
+
 pub(crate) fn check_inv(
     views: &BaseViews<'_>,
     player: u64,

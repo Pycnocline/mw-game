@@ -4,15 +4,15 @@ use super::*;
 use mw_items::ItemStack;
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_ui::slot_ops::{SlotOp, KIND_CLICK, KIND_LOCK, KIND_OTHER, KIND_QUICK, KIND_THROW};
+use mw_ui::slot_ops::{SlotOp, KIND_CLICK, KIND_OTHER, KIND_QUICK};
 use mw_ui::slots::Region;
 use mw_world::BlockRegistry;
 
-fn setup() -> (VoxelGame, VoxelUi, BlockPos) {
+pub(super) fn setup() -> (VoxelGame, VoxelUi, BlockPos) {
     setup_with("base:chest")
 }
 
-fn setup_with(block: &str) -> (VoxelGame, VoxelUi, BlockPos) {
+pub(super) fn setup_with(block: &str) -> (VoxelGame, VoxelUi, BlockPos) {
     let cfg = StreamConfig {
         radius_h: 2,
         radius_v: 1,
@@ -32,19 +32,20 @@ fn setup_with(block: &str) -> (VoxelGame, VoxelUi, BlockPos) {
     (g, vui, at)
 }
 
-fn dirt(vui: &VoxelUi, n: u32) -> ItemStack {
+pub(super) fn dirt(vui: &VoxelUi, n: u32) -> ItemStack {
     ItemStack::new(vui.ui.items().id("dirt").unwrap(), n)
 }
 
-fn push_op(vui: &mut VoxelUi, op: SlotOp) {
+pub(super) fn push_op(vui: &mut VoxelUi, op: SlotOp) {
     match &mut vui.ui.ui.screen {
         mw_ui::Screen::Machine(s) => s.panel.ops.push(op),
         mw_ui::Screen::Inventory(s) => s.panel.ops.push(op),
+        mw_ui::Screen::Creative(s) => s.ops.push(op),
         _ => {}
     }
 }
 
-fn click(region: Region, kind: u8) -> SlotOp {
+pub(super) fn click(region: Region, kind: u8) -> SlotOp {
     SlotOp {
         region,
         kind,
@@ -150,82 +151,6 @@ fn a_prediction_that_touched_other_fields_keeps_the_prediction() {
     vui.stage_window_ops(&mut g);
     assert!(vui.local.staged.is_empty());
     assert_eq!(vui.ui.player().selected, 5);
-}
-
-#[test]
-fn an_offhand_click_in_the_inventory_window_goes_through_the_action() {
-    let (mut g, mut vui, _) = setup();
-    let stack = dirt(&vui, 5);
-    vui.ui.with_survival(|s| s.inv.cursor.0 = Some(stack));
-    vui.ui.ui.open_inventory(false);
-    vui.snapshot_window(&mut g);
-    vui.ui.with_survival(|s| {
-        s.inv.cursor.0 = None;
-        s.inv.off.set(0, Some(stack));
-    });
-    let mut op = click(Region::Off, KIND_CLICK);
-    op.slot = 0;
-    push_op(&mut vui, op);
-    vui.stage_window_ops(&mut g);
-    assert_eq!(vui.local.staged.len(), 1);
-    assert_eq!(vui.ui.player().off.get(0), None, "预测被撤销");
-    for _ in 0..3 {
-        vui.frame(&mut g, &FrameInput::default(), 0.05);
-    }
-    assert_eq!(vui.ui.player().off.get(0), Some(stack));
-    assert_eq!(vui.ui.player().cursor.0, None);
-}
-
-#[test]
-fn locking_a_slot_goes_through_the_action_and_survives_the_frame() {
-    let (mut g, mut vui, _) = setup();
-    vui.ui.ui.open_inventory(false);
-    vui.snapshot_window(&mut g);
-    vui.ui.with_survival(|s| s.inv.toggle_lock(12));
-    let mut op = click(Region::Player, KIND_LOCK);
-    op.slot = 12;
-    push_op(&mut vui, op);
-    vui.stage_window_ops(&mut g);
-    assert_eq!(vui.local.staged.len(), 1);
-    assert!(vui.ui.player().locked.is_empty(), "预测被撤销");
-    for _ in 0..3 {
-        vui.frame(&mut g, &FrameInput::default(), 0.05);
-    }
-    assert_eq!(vui.ui.player().locked, vec![12]);
-}
-
-#[test]
-fn dropping_the_cursor_outside_the_panel_goes_through_a_throw_action() {
-    let (mut g, mut vui, _) = setup();
-    let stack = dirt(&vui, 5);
-    vui.ui.with_survival(|s| s.inv.cursor.0 = Some(stack));
-    vui.ui.ui.open_inventory(false);
-    vui.snapshot_window(&mut g);
-    // 界面的预测：光标上丢出 2 件，余 3 件。
-    vui.ui
-        .with_survival(|s| s.inv.cursor.0 = Some(stack.with_count(3)));
-    let mut op = click(Region::Player, KIND_THROW);
-    op.count = 2;
-    push_op(&mut vui, op);
-    vui.stage_window_ops(&mut g);
-    assert_eq!(vui.local.staged.len(), 1);
-    assert_eq!(vui.ui.player().cursor.0, Some(stack), "预测被撤销");
-    assert!(
-        vui.swallow_drop(stack.with_count(2)),
-        "随后的 Drop 事件不再直接丢"
-    );
-    assert!(!vui.swallow_drop(stack.with_count(2)), "只销一次");
-    for _ in 0..3 {
-        vui.frame(&mut g, &FrameInput::default(), 0.05);
-    }
-    assert_eq!(vui.ui.player().cursor.0, Some(stack.with_count(3)));
-    let id = stack.item.0;
-    let on_ground: u32 = g
-        .loose_items()
-        .filter(|d| d.item == id)
-        .map(|d| d.count)
-        .sum();
-    assert_eq!(on_ground, 2);
 }
 
 #[test]

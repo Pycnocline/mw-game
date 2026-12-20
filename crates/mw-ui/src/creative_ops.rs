@@ -6,6 +6,11 @@ use mw_items::{ItemId, ItemRegistry, ItemStack, PlayerInv};
 use crate::creative_screen::CreativeScreen;
 use crate::draw::{Align, Color, DrawList, Rect};
 use crate::input::Button;
+use crate::slot_ops::{
+    record, record_palette, KIND_CLICK, PALETTE_FILL, PALETTE_GIVE, PALETTE_LEFT, PALETTE_RIGHT,
+    PALETTE_TRASH,
+};
+use crate::slots::{Region, Target};
 use crate::theme::*;
 use crate::widgets::{count_label, durability_bar, panel, slot, tooltip};
 
@@ -192,5 +197,59 @@ impl CreativeScreen {
     /// 当前标签下的物品。
     pub fn shown(&self) -> &[ItemId] {
         &self.results
+    }
+}
+
+impl CreativeScreen {
+    /// 创造页里一次按下：照常在本地预测，同时记一条物品栏操作，见 `crate::slot_ops`。
+    pub(crate) fn press(
+        &mut self,
+        b: Button,
+        shift: bool,
+        panel: Rect,
+        reg: &ItemRegistry,
+        p: &mut PlayerInv,
+    ) {
+        let (x, y) = self.pointer;
+        if b == Button::Left {
+            self.focused = self.search_rect(panel).contains(x, y);
+        }
+        if let Some(item) = self.item_at(panel) {
+            let code = match (b, shift) {
+                (Button::Left, true) => PALETTE_GIVE,
+                (Button::Left, _) => PALETTE_LEFT,
+                (Button::Middle, _) => PALETTE_FILL,
+                (Button::Right, _) => PALETTE_RIGHT,
+            };
+            record_palette(&mut self.ops, item.0, code);
+            match (b, shift) {
+                (Button::Left, true) => {
+                    p.give(reg, full(reg, item));
+                }
+                (Button::Left, false) if p.cursor.0.is_some() => p.cursor.0 = None,
+                (Button::Left | Button::Middle, _) => p.cursor.0 = Some(full(reg, item)),
+                (Button::Right, _) => {
+                    let n = p.cursor.0.filter(|c| c.item == item).map_or(0, |c| c.count);
+                    let n = (n + 1).min(reg.max_stack(item));
+                    p.cursor.0 = Some(ItemStack::new(item, n));
+                }
+            }
+        } else if self.trash(panel).contains(x, y) {
+            record_palette(&mut self.ops, 0, PALETTE_TRASH);
+            p.cursor.0 = None;
+        } else if let Some(i) = self.hotbar(panel).iter().position(|r| r.contains(x, y)) {
+            let at = Target {
+                region: Region::Player,
+                index: i,
+            };
+            record(
+                &mut self.ops,
+                at,
+                KIND_CLICK,
+                0,
+                u8::from(b == Button::Right),
+            );
+            click_hotbar(reg, p, i, b);
+        }
     }
 }

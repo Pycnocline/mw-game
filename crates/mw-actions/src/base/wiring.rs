@@ -59,6 +59,9 @@ impl<'a> Wiring for BaseWiring<'a> {
                 let target = use_block::offset(*pos, *face)?;
                 use_block::check_terrain(v, who, target, (*hand, *face, *look), plans)
             }
+            (PLAYER, Action::Palette { item, button }) => {
+                inv::check_palette(v, who, *item, *button, plans)
+            }
             (PLAYER, Action::Throw { from, count, .. }) => {
                 throw::check_player(v, who, *from, *count, plans)
             }

@@ -5,10 +5,9 @@
 //! Shift+左键直接放进背包，点快捷栏格放下或拿起，点垃圾格删掉光标上的物品。
 
 use mw_items::lookup::search;
-use mw_items::{Category, ItemId, ItemRegistry, ItemStack, PlayerInv};
+use mw_items::{Category, ItemId, ItemRegistry, PlayerInv};
 
 use crate::action::UiAction;
-use crate::creative_ops::{click_hotbar, full};
 use crate::draw::{DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
 use crate::inventory_screen::InventoryScreen;
@@ -32,9 +31,11 @@ pub struct CreativeScreen {
     pub(crate) dragging: bool,
     pub(crate) results: Vec<ItemId>,
     tabs: Vec<(String, Option<Category>)>,
-    inner: InventoryScreen,
+    pub(crate) inner: InventoryScreen,
     pub(crate) size: (f32, f32),
     pub(crate) pointer: (f32, f32),
+    /// 自上次取走以来的物品栏操作，见 `crate::slot_ops`。
+    pub ops: Vec<crate::slot_ops::SlotOp>,
 }
 
 impl CreativeScreen {
@@ -64,6 +65,7 @@ impl CreativeScreen {
             inner: InventoryScreen::new(size, 2),
             size,
             pointer: (0.0, 0.0),
+            ops: Vec::new(),
         };
         s.requery(reg);
         s
@@ -212,7 +214,7 @@ impl CreativeScreen {
         self.tab != self.bag() && self.focused
     }
 
-    fn item_at(&self, panel: Rect) -> Option<ItemId> {
+    pub(crate) fn item_at(&self, panel: Rect) -> Option<ItemId> {
         let (x, y) = self.pointer;
         self.cells(panel)
             .into_iter()
@@ -231,38 +233,6 @@ impl CreativeScreen {
             self.requery(data.items);
         }
         actions
-    }
-
-    fn press(
-        &mut self,
-        b: Button,
-        shift: bool,
-        panel: Rect,
-        reg: &ItemRegistry,
-        p: &mut PlayerInv,
-    ) {
-        let (x, y) = self.pointer;
-        if b == Button::Left {
-            self.focused = self.search_rect(panel).contains(x, y);
-        }
-        if let Some(item) = self.item_at(panel) {
-            match (b, shift) {
-                (Button::Left, true) => {
-                    p.give(reg, full(reg, item));
-                }
-                (Button::Left, false) if p.cursor.0.is_some() => p.cursor.0 = None,
-                (Button::Left | Button::Middle, _) => p.cursor.0 = Some(full(reg, item)),
-                (Button::Right, _) => {
-                    let n = p.cursor.0.filter(|c| c.item == item).map_or(0, |c| c.count);
-                    let n = (n + 1).min(reg.max_stack(item));
-                    p.cursor.0 = Some(ItemStack::new(item, n));
-                }
-            }
-        } else if self.trash(panel).contains(x, y) {
-            p.cursor.0 = None;
-        } else if let Some(i) = self.hotbar(panel).iter().position(|r| r.contains(x, y)) {
-            click_hotbar(reg, p, i, b);
-        }
     }
 
     pub fn draw(&self, data: &Data, player: &PlayerInv, out: &mut DrawList) {

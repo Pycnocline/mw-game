@@ -6,11 +6,11 @@ mod chat_tests;
 mod chests;
 #[cfg(test)]
 mod chests_tests;
-#[cfg(test)]
-mod dim_tests;
 mod death;
 #[cfg(test)]
 mod death_tests;
+#[cfg(test)]
+mod dim_tests;
 mod dims;
 mod inv;
 mod ops;

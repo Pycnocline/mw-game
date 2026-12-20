@@ -2,7 +2,7 @@
 
 use super::*;
 use mw_play::FROM_CURSOR;
-use mw_ui::slot_ops::{KIND_OTHER, KIND_SWAP};
+use mw_ui::slot_ops::{KIND_OTHER, KIND_PALETTE, KIND_SWAP};
 
 fn op(region: Region, kind: u8, slot: u16, button: u8, count: u32) -> SlotOp {
     SlotOp {
@@ -167,6 +167,20 @@ fn dropping_the_cursor_outside_the_panel_becomes_a_throw() {
     );
     let none = [op(Region::Player, KIND_THROW, 0, 0, 0)];
     assert_eq!(translate(&none, Window::Inventory), None);
+}
+
+#[test]
+fn palette_clicks_become_palette_actions() {
+    let mut pick = op(Region::Player, KIND_PALETTE, 0x1234, 1, 0);
+    pick.slot2 = 2;
+    let got = translate(&[pick], Window::Inventory).unwrap();
+    assert_eq!(
+        got,
+        [Action::Palette {
+            item: 0x2_1234,
+            button: 1
+        }]
+    );
 }
 
 #[test]

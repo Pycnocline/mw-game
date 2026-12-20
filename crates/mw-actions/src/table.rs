@@ -49,6 +49,13 @@ static INV: OpSpec = OpSpec {
     apply: &[PLAYER],
     allowed: &[],
 };
+static PALETTE: OpSpec = OpSpec {
+    kind: OpKind::Palette,
+    check: &[PLAYER],
+    apply: &[PLAYER],
+    // 创造物品栏取物凭空来去：生成与消耗。
+    allowed: &[Reason::Spawn, Reason::Consume],
+};
 static CONTAINER: OpSpec = OpSpec {
     kind: OpKind::Container,
     check: &[CONTAINERS, PLAYER],
@@ -73,5 +80,6 @@ pub fn spec(kind: OpKind) -> &'static OpSpec {
         OpKind::Inv => &INV,
         OpKind::Container => &CONTAINER,
         OpKind::Throw => &THROW,
+        OpKind::Palette => &PALETTE,
     }
 }

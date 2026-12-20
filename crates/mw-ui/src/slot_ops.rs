@@ -21,6 +21,14 @@ pub const KIND_OTHER: u8 = 5;
 pub const KIND_SORT: u8 = 6;
 /// 切换主背包格的锁定（中键点格子），`slot` 是格号。
 pub const KIND_LOCK: u8 = 7;
+/// 创造物品栏取物：`slot` 与 `slot2` 是物品表序号的低、高 16 位，`button` 见 `PALETTE_*`。
+pub const KIND_PALETTE: u8 = 9;
+/// 取物的按键：左键、右键、放进背包、垃圾格、取满。
+pub const PALETTE_LEFT: u8 = 0;
+pub const PALETTE_RIGHT: u8 = 1;
+pub const PALETTE_GIVE: u8 = 2;
+pub const PALETTE_TRASH: u8 = 3;
+pub const PALETTE_FILL: u8 = 4;
 /// 把光标上的堆丢到面板外，`count` 是丢出件数。
 pub const KIND_THROW: u8 = 8;
 
@@ -42,14 +50,27 @@ pub struct SlotOp {
 }
 
 impl Ui {
-    /// 取走打开着的背包或机器界面里自上次以来的格子操作，包含所有区域。创造物品栏不产生记录。
+    /// 取走打开着的背包或机器界面里自上次以来的格子操作，包含所有区域。创造页的取物与快捷栏点击也在其中。
     pub fn take_slot_ops(&mut self) -> Vec<SlotOp> {
         match &mut self.screen {
             Screen::Inventory(s) => std::mem::take(&mut s.panel.ops),
             Screen::Machine(s) => std::mem::take(&mut s.panel.ops),
+            Screen::Creative(s) => {
+                let mut ops = std::mem::take(&mut s.inner.panel.ops);
+                ops.append(&mut s.ops);
+                ops
+            }
             _ => Vec::new(),
         }
     }
+}
+
+pub(crate) fn record_palette(ops: &mut Vec<SlotOp>, item: u32, button: u8) {
+    let at = Target {
+        region: Region::Player,
+        index: (item & 0xffff) as usize,
+    };
+    record_n(ops, at, KIND_PALETTE, (item >> 16) as u16, button, 0);
 }
 
 pub(crate) fn record(ops: &mut Vec<SlotOp>, t: Target, kind: u8, slot2: u16, button: u8) {

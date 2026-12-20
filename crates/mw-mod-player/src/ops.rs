@@ -189,6 +189,9 @@ pub(crate) fn run_op(
             l.push(key.clone(), Place::Inventory(player), -n);
             l.push(key.clone(), Place::Burn(Reason::Consume), n);
         }
+        Op::Palette { key, button } => {
+            return crate::palette_ops::run(reg, core, player, key, *button);
+        }
         Op::SetCursor { from, to } => {
             set_cursor(reg, core, from, to)?;
             for (stack, sign) in [(from, -1i64), (to, 1)] {
