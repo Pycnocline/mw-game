@@ -26,6 +26,7 @@ husbandry = ["dep:mw-husbandry", "dep:mw-genome"]
 combat = ["dep:mw-combat"]
 
 [dependencies]
+mw-pack-host = { path = "../../apps/mw-pack-host" }
 mw-core = { path = "../../crates/mw-core", features = ["client-i18n"] }
 mw-runtime = { path = "../../crates/mw-runtime" }
 mw-mod-diet = { path = "../../crates/mw-mod-diet" }

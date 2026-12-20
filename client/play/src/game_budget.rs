@@ -65,15 +65,7 @@ impl VoxelGame {
         profile: WorldProfile,
         budget: ThreadBudget,
     ) -> Result<Self, String> {
-        Self::open_with_packs_and_budget(
-            models,
-            save_dir,
-            seed,
-            cfg,
-            profile,
-            PackConfig::default(),
-            budget,
-        )
+        Self::open_configured(models, save_dir, seed, cfg, profile, None, budget)
     }
 
     /// 本次会话实际生效的线程预算。流式线程创建受限时，显示已启动的数量。

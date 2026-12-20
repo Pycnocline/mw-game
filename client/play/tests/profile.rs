@@ -12,6 +12,11 @@ fn cfg() -> StreamConfig {
     }
 }
 
+fn assert_profile(game: &VoxelGame, mut expected: WorldProfile) {
+    expected.packs = mw_pack_host::profile_packs(game.pack_plan());
+    assert_eq!(game.profile, expected);
+}
+
 fn dir(name: &str) -> std::path::PathBuf {
     let d = std::env::temp_dir().join(format!("mw-play-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
@@ -41,7 +46,7 @@ fn world_profile_is_saved_and_wins_over_the_requested_one_on_reopen() {
         WorldProfile::stable(),
     )
     .unwrap();
-    assert_eq!(g.profile, WorldProfile::test());
+    assert_profile(&g, WorldProfile::test());
     let _ = std::fs::remove_dir_all(&d);
 }
 
@@ -59,7 +64,7 @@ fn old_saves_without_a_profile_record_read_as_stable() {
         .unwrap();
     drop(store);
     let g = VoxelGame::open(Some(d.clone()), 7, cfg()).unwrap();
-    assert_eq!(g.profile, WorldProfile::stable());
+    assert_profile(&g, WorldProfile::stable());
     let _ = std::fs::remove_dir_all(&d);
 }
 
@@ -115,7 +120,7 @@ fn thread_budget_clamps_sim_to_one_on_stable_and_keeps_it_on_test() {
         req,
     )
     .unwrap();
-    assert_eq!(g_reopen.profile, WorldProfile::test());
+    assert_profile(&g_reopen, WorldProfile::test());
     assert_eq!(g_reopen.thread_budget(), req);
     let _ = std::fs::remove_dir_all(&test_dir);
 }
@@ -139,7 +144,7 @@ fn saved_stable_overrides_a_test_request_but_keeps_the_chunk_budget() {
         requested,
     )
     .unwrap();
-    assert_eq!(game.profile, WorldProfile::stable());
+    assert_profile(&game, WorldProfile::stable());
     assert_eq!(
         game.thread_budget(),
         ThreadBudget {
@@ -178,6 +183,7 @@ fn remote_uses_chunk_budget_without_creating_a_local_simulation_pool() {
         requested,
     )
     .unwrap();
+    assert_profile(&game, WorldProfile::stable());
     assert_eq!(
         game.thread_budget(),
         ThreadBudget {

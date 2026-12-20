@@ -924,6 +924,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-pack-host"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-pathfind"
 version = "0.2.0"
 dependencies = [

@@ -7,6 +7,16 @@ use std::collections::BTreeMap;
 pub const SAVED_PACKS_RECORD_KEY: &str = "packs";
 
 impl SavedPacks {
+    /// 合并两个宿主留下的版本记录。对同名包保留较新版本，防止旧快照绕过降级检查。
+    pub fn merge_history(&self, other: &Self) -> Self {
+        let mut merged = self.clone();
+        for (id, &version) in &other.packs {
+            let existing = merged.packs.entry(id.clone()).or_insert(version);
+            *existing = (*existing).max(version);
+        }
+        merged
+    }
+
     /// 按标识升序遍历已记录的玩法包及版本（含休眠包）。
     pub fn iter(&self) -> impl Iterator<Item = (&str, SemVer)> {
         self.packs.iter().map(|(k, &v)| (k.as_str(), v))
@@ -63,4 +73,13 @@ fn parse_semver(text: &str) -> Result<SemVer, String> {
         return Err(format!("版本号无效：{text}"));
     }
     Ok(SemVer::new(major, minor, patch))
+}
+
+#[test]
+fn history_keeps_both_hosts_and_never_downgrades() {
+    let local = SavedPacks::decode_text("combat@0.2.1,farm@0.2.0").unwrap();
+    let remote = SavedPacks::decode_text("combat@0.2.0,vault@0.2.0").unwrap();
+    let merged = local.merge_history(&remote);
+    assert_eq!(merged, remote.merge_history(&local));
+    assert_eq!(merged.encode_text(), "combat@0.2.1,farm@0.2.0,vault@0.2.0");
 }

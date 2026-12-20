@@ -148,7 +148,7 @@ pub struct PackConfig {
     pub enable_husbandry: bool,
     /// 是否启用战斗玩法包（编译期须开启 `combat` 特性）。
     pub enable_combat: bool,
-    /// 宿主额外挂载的玩法包，按传入顺序执行。
+    /// 宿主额外挂载的玩法包。有清单的按依赖计划执行，无清单的随后按传入顺序执行。
     pub packs: Vec<Box<dyn GameplayPack>>,
 }
 

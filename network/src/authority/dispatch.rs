@@ -126,14 +126,7 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
             let _ = reply.send(res);
         }
         SimRequest::Save(dir, reply) => {
-            let res = save_boundary(
-                &st.world,
-                &st.sessions,
-                &st.srv_sessions,
-                &st.block_names,
-                &mut st.dirty_chunks,
-                &dir,
-            );
+            let res = save_boundary(st, &dir);
             let _ = reply.send(res);
         }
         SimRequest::Placements(reply) => {

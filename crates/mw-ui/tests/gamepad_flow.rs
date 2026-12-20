@@ -182,3 +182,28 @@ fn title_keyboard_rebind_listens_binds_and_round_trips_json() {
     let reloaded = Settings::from_json(&title.settings().to_json()).unwrap();
     assert_eq!(reloaded.keys.key(Action::ProbePanel), "F9");
 }
+
+#[test]
+fn gamepad_reaches_only_the_available_pack_and_can_disable_it() {
+    let mut adapter = PadAdapter::new();
+    let mut stick = StickNav::default();
+    let mut title =
+        Title::new(SIZE, Settings::default(), false).with_available_packs(PackSelection {
+            husbandry: true,
+            ..PackSelection::sandbox_only()
+        });
+    let mut press = |button| press_btn(&mut adapter, &mut stick, button, &mut title);
+    for button in [
+        PadButton::South,
+        PadButton::DpadLeft,
+        PadButton::DpadLeft,
+        PadButton::South,
+        PadButton::DpadRight,
+    ] {
+        assert!(press(button).is_empty());
+    }
+    assert!(matches!(
+        &press(PadButton::South)[..],
+        [TitleAction::CreateWorld { packs, .. }] if *packs == PackSelection::sandbox_only()
+    ));
+}

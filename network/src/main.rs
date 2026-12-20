@@ -17,7 +17,7 @@ use std::{env, io::Write, net::SocketAddr, path::Path};
 
 const USAGE: &str = "mw-network serve ADDR MODE DIR [--world SAVE --access FILE [--disable MODULE]...] [--stop-file PATH]
 mw-network serve ADDR MODE --cert CHAIN.pem KEY.pem [--world SAVE --access FILE [--disable MODULE]...] [--stop-file PATH]
-mw-network live ADDR MODE (DIR | --cert CHAIN.pem KEY.pem) --world SAVE --access FILE [--disable MODULE]... [--threads auto | --sim-threads N --chunk-threads M] [--stop-file PATH]
+mw-network live ADDR MODE (DIR | --cert CHAIN.pem KEY.pem) --world SAVE --access FILE [--disable MODULE]... [--missing-packs refuse|keep-dormant] [--threads auto | --sim-threads N --chunk-threads M] [--stop-file PATH]
 mw-network init-demo DIR
 mw-network probe ADDR MODE DIR [--pin SHA256]
 mw-network probe ADDR MODE --public HOST

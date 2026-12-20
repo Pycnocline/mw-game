@@ -139,12 +139,17 @@ pub fn pack_config_from_saved(saved: &SavedPacks) -> PackConfig {
     }
 }
 
-/// 读取存档目录元数据中的玩法包开关；旧档无记录时回退为当前编译默认配置。
+/// 预览存档中可用的内置玩法包开关。旧档无记录或读取失败时回退到当前编译默认配置。
+/// 正式开档使用 [`crate::VoxelGame::open_profile`] 持锁校验全部启用项与历史版本。
 pub fn read_saved_pack_config(dir: &std::path::Path) -> PackConfig {
     let Ok(meta) = mw_save::read_world_meta(dir) else {
         return PackConfig::default();
     };
-    let Some(raw) = meta.records.get(mw_runtime::SAVED_PACKS_RECORD_KEY) else {
+    let Some(raw) = meta
+        .records
+        .get(mw_pack_host::ACTIVE_KEY)
+        .or_else(|| meta.records.get(mw_runtime::SAVED_PACKS_RECORD_KEY))
+    else {
         return PackConfig::default();
     };
     match SavedPacks::decode_text(raw) {

@@ -65,6 +65,16 @@ pub struct LoadReport {
     pub dormant_packs: Vec<String>,
 }
 
+/// 在装配注册表之前只读提取旧世界的包版本，沿用与完整读档相同的格式校验。
+pub fn read_saved_packs(
+    store: &mut dyn StateStore,
+) -> Result<Option<crate::SavedPacks>, SaveError> {
+    store
+        .read_state(codec::META_DOMAIN)?
+        .map(|bytes| decode_meta(&bytes).map(|meta| meta.saved_packs))
+        .transpose()
+}
+
 pub(crate) fn save_world(world: &World, store: &mut dyn StateStore) -> Result<(), SaveError> {
     // 元数据损坏或版本过新时不能让之后每次存档都失败：把坏文件隔离，从槽 0 重新开始。
     let prev = match store.read_state(codec::META_DOMAIN)? {

@@ -45,34 +45,52 @@ fn preserve_corrupt_player(world: &Path) -> io::Result<PathBuf> {
     Ok(dst)
 }
 
+/// 未安装物品的有效存档要留在原处，不能走损坏隔离或空背包存档流程。
+#[derive(Debug)]
+pub enum PlayerLoadError {
+    /// 无法读取的内容。
+    Corrupt(String),
+    /// 当前物品表缺少的稳定物品键。
+    MissingItem(String),
+}
+
+impl From<String> for PlayerLoadError {
+    fn from(error: String) -> Self {
+        Self::Corrupt(error)
+    }
+}
+
 /// 读取并尝试通过 `restore` 恢复 `player.json`。
 ///
 /// 若文件损坏（非法 UTF-8、非法 JSON 或结构校验失败），会先将原件隔离保留为
 /// `player.json.corrupt`（重名时递增编号），绝不让后续自动存档覆写原件，
 /// 并返回一条可直接推送进 HUD 通知队列的本地化告警。
+/// 缺少物品或不能读取文件时拒绝开局，以免下次保存覆盖原件。
 pub fn restore_voxel_player(
     world: Option<&Path>,
-    restore: impl FnOnce(&str) -> Result<(), String>,
-) -> Option<String> {
-    let dir = world?;
+    restore: impl FnOnce(&str) -> Result<(), PlayerLoadError>,
+) -> Result<Option<String>, String> {
+    let Some(dir) = world else { return Ok(None) };
     let path = dir.join("player.json");
     match fs::read_to_string(&path) {
-        Err(e) if e.kind() == io::ErrorKind::NotFound => None,
-        Err(e) if e.kind() == io::ErrorKind::InvalidData => {
-            Some(handle_corrupt(dir, &e.to_string()))
-        }
-        Err(e) => Some(mw_ui::i18n::tr_args(
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(e) if e.kind() == io::ErrorKind::InvalidData => handle_corrupt(dir, &e.to_string()),
+        Err(e) => Err(mw_ui::i18n::tr_args(
             "desk.storage.player_read_failed",
             &[("error", &e.to_string())],
         )),
         Ok(text) => match restore(&text) {
-            Ok(()) => None,
-            Err(e) => Some(handle_corrupt(dir, &e)),
+            Ok(()) => Ok(None),
+            Err(PlayerLoadError::Corrupt(e)) => handle_corrupt(dir, &e),
+            Err(PlayerLoadError::MissingItem(key)) => Err(mw_ui::i18n::tr_args(
+                "desk.storage.player_missing_item",
+                &[("item", &key)],
+            )),
         },
     }
 }
 
-fn handle_corrupt(dir: &Path, err: &str) -> String {
+fn handle_corrupt(dir: &Path, err: &str) -> Result<Option<String>, String> {
     match preserve_corrupt_player(dir) {
         Ok(backup) => {
             let name = backup
@@ -80,15 +98,15 @@ fn handle_corrupt(dir: &Path, err: &str) -> String {
                 .and_then(|n| n.to_str())
                 .unwrap_or("player.json.corrupt")
                 .to_owned();
-            mw_ui::i18n::tr_args(
+            Ok(Some(mw_ui::i18n::tr_args(
                 "desk.storage.player_corrupt_kept",
                 &[("backup", &name), ("error", err)],
-            )
+            )))
         }
-        Err(backup_err) => mw_ui::i18n::tr_args(
+        Err(backup_err) => Err(mw_ui::i18n::tr_args(
             "desk.storage.player_corrupt_keep_failed",
             &[("backup_err", &backup_err.to_string()), ("error", err)],
-        ),
+        )),
     }
 }
 
@@ -116,8 +134,11 @@ mod tests {
         let raw = b"{broken-player-json";
         fs::write(dir.join("player.json"), raw).unwrap();
 
-        let warn = restore_voxel_player(Some(&dir), |_| Err("bad json".into()))
-            .expect("should return visible warning");
+        let warn = restore_voxel_player(Some(&dir), |_| {
+            Err(PlayerLoadError::Corrupt("bad json".into()))
+        })
+        .unwrap()
+        .expect("should return visible warning");
         assert!(warn.contains("player.json.corrupt"), "{warn}");
         assert!(!dir.join("player.json").exists());
         assert_eq!(fs::read(dir.join("player.json.corrupt")).unwrap(), raw);
@@ -133,8 +154,11 @@ mod tests {
         // 再次损坏时应递增编号，同时保留两份坏原件。
         let raw2 = b"{second-corrupt";
         fs::write(dir.join("player.json"), raw2).unwrap();
-        let warn2 = restore_voxel_player(Some(&dir), |_| Err("bad json 2".into()))
-            .expect("should return second warning");
+        let warn2 = restore_voxel_player(Some(&dir), |_| {
+            Err(PlayerLoadError::Corrupt("bad json 2".into()))
+        })
+        .unwrap()
+        .expect("should return second warning");
         assert!(warn2.contains("player.json.1.corrupt"), "{warn2}");
         assert_eq!(fs::read(dir.join("player.json.corrupt")).unwrap(), raw);
         assert_eq!(fs::read(dir.join("player.json.1.corrupt")).unwrap(), raw2);
@@ -143,13 +167,26 @@ mod tests {
     }
 
     #[test]
+    fn failed_read_stops_open_and_leaves_the_path_alone() {
+        let dir = temp_dir("read-error");
+        let path = dir.join("player.json");
+        fs::create_dir(&path).unwrap();
+        assert!(restore_voxel_player(Some(&dir), |_| Ok(())).is_err());
+        assert!(path.is_dir());
+        assert!(!dir.join("player.json.corrupt").exists());
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn invalid_utf8_player_json_is_preserved_and_missing_file_is_silent() {
         let dir = temp_dir("utf8");
-        assert_eq!(restore_voxel_player(Some(&dir), |_| Ok(())), None);
+        assert_eq!(restore_voxel_player(Some(&dir), |_| Ok(())).unwrap(), None);
 
         let raw = [0xffu8, 0xfe, 0xfd];
         fs::write(dir.join("player.json"), raw).unwrap();
-        let warn = restore_voxel_player(Some(&dir), |_| Ok(())).expect("should warn on bad utf8");
+        let warn = restore_voxel_player(Some(&dir), |_| Ok(()))
+            .unwrap()
+            .expect("should warn on bad utf8");
         assert!(warn.contains("player.json.corrupt"), "{warn}");
         assert_eq!(fs::read(dir.join("player.json.corrupt")).unwrap(), raw);
 

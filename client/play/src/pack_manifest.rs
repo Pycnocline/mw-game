@@ -1,48 +1,21 @@
 //! 玩法包静态清单汇总、确定性解析及与联机权威必需清单的互转辅助。
 
+mod mount;
 mod select;
 pub use select::{pack_config_from_requirements, pack_config_from_saved, read_saved_pack_config};
 
 use crate::pack::PackConfig;
+pub(crate) use mount::prepare_pack_config;
 use mw_runtime::{
     resolve_packs, PackError, PackManifest, PackPlan, PackRequirements, SavedPacks, ENGINE_VERSION,
 };
 
-/// 农耕玩法包的静态清单，供确定性排序、存档记录与联机握手使用。
-#[cfg(feature = "farm")]
-pub const FARM_MANIFEST: PackManifest = PackManifest {
-    id: "farm",
-    version: ENGINE_VERSION,
-    engine_min: ENGINE_VERSION,
-    deps: &[],
-    conflicts: &[],
-    namespaces: &["farm"],
-    domains: &[crate::packs::FARM_PLOTS_DOMAIN],
-};
-
-/// 畜牧玩法包的静态清单，供确定性排序、存档记录与联机握手使用。
-#[cfg(feature = "husbandry")]
-pub const HUSBANDRY_MANIFEST: PackManifest = PackManifest {
-    id: "husbandry",
-    version: ENGINE_VERSION,
-    engine_min: ENGINE_VERSION,
-    deps: &[],
-    conflicts: &[],
-    namespaces: &["husbandry"],
-    domains: &[crate::packs::HUSBANDRY_PENS_DOMAIN],
-};
-
-/// 战斗玩法包的静态清单，供确定性排序、存档记录与联机握手使用。
 #[cfg(feature = "combat")]
-pub const COMBAT_MANIFEST: PackManifest = PackManifest {
-    id: "combat",
-    version: ENGINE_VERSION,
-    engine_min: ENGINE_VERSION,
-    deps: &[],
-    conflicts: &[],
-    namespaces: &["combat"],
-    domains: &[crate::packs::COMBAT_STATE_DOMAIN],
-};
+pub use mw_pack_host::COMBAT_MANIFEST;
+#[cfg(feature = "farm")]
+pub use mw_pack_host::FARM_MANIFEST;
+#[cfg(feature = "husbandry")]
+pub use mw_pack_host::HUSBANDRY_MANIFEST;
 
 /// 按当前玩法包配置收集对应的静态清单列表（纯底座配置返回空切片）。
 pub fn pack_manifests_for(config: &PackConfig) -> Result<Vec<PackManifest>, String> {
@@ -76,11 +49,13 @@ pub fn pack_manifests_for(config: &PackConfig) -> Result<Vec<PackManifest>, Stri
     if config.enable_combat {
         manifests.push(COMBAT_MANIFEST);
     }
+    mount::check_mount_ids(config)?;
     for pack in &config.packs {
         if let Some(m) = pack.manifest() {
-            if !manifests.iter().any(|existing| existing.id == m.id) {
-                manifests.push(m);
+            if manifests.iter().any(|existing| existing.id == m.id) {
+                return Err(format_pack_error(&PackError::DuplicatePack(m.id.into())));
             }
+            manifests.push(m);
         }
     }
     Ok(manifests)
@@ -115,35 +90,6 @@ pub fn format_pack_error(err: &PackError) -> String {
 pub fn resolve_pack_plan(config: &PackConfig) -> Result<PackPlan, String> {
     let manifests = pack_manifests_for(config)?;
     resolve_packs(ENGINE_VERSION, &manifests).map_err(|e| format_pack_error(&e))
-}
-
-/// 归并编译期特性与用户开关，挂载内置包并解析出确定性计划与权威必需清单。
-pub(crate) fn prepare_pack_config(
-    packs: PackConfig,
-) -> Result<(PackConfig, PackPlan, PackRequirements), String> {
-    let enable_factory = cfg!(feature = "factory") && packs.enable_factory;
-    let enable_vault = cfg!(feature = "vault") && packs.enable_vault;
-    let enable_farm = cfg!(feature = "farm") && packs.enable_farm;
-    let enable_husbandry = cfg!(feature = "husbandry") && packs.enable_husbandry;
-    let enable_combat = cfg!(feature = "combat") && packs.enable_combat;
-    let mut mounted_packs = packs.packs;
-    crate::packs::append_builtin_packs(
-        &mut mounted_packs,
-        enable_farm,
-        enable_husbandry,
-        enable_combat,
-    );
-    let effective = PackConfig {
-        enable_factory,
-        enable_vault,
-        enable_farm,
-        enable_husbandry,
-        enable_combat,
-        packs: mounted_packs,
-    };
-    let plan = resolve_pack_plan(&effective)?;
-    let requirements = PackRequirements::from_plan(ENGINE_VERSION, &plan);
-    Ok((effective, plan, requirements))
 }
 
 impl crate::game::VoxelGame {

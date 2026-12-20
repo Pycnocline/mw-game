@@ -8,14 +8,9 @@ use mw_worldgen::Palette;
 
 /// 按当前编译特性装配物品与配方表。桌面端、工场与界面应共用此入口。
 pub fn default_items() -> Result<(ItemRegistry, RecipeRegistry), DataError> {
-    let mut packs = Vec::new();
-    crate::packs::append_builtin_packs(
-        &mut packs,
-        cfg!(feature = "farm"),
-        cfg!(feature = "husbandry"),
-        cfg!(feature = "combat"),
-    );
-    build_catalog(cfg!(feature = "factory"), cfg!(feature = "vault"), &packs)
+    let (cfg, _, _) =
+        crate::pack_manifest::prepare_pack_config(Default::default()).map_err(DataError)?;
+    build_catalog(cfg.enable_factory, cfg.enable_vault, &cfg.packs)
 }
 
 /// 按运行期开关和额外玩法包装配物品与配方表。
@@ -39,7 +34,19 @@ pub(crate) fn build_catalog(
     }
     #[cfg(not(feature = "vault"))]
     let _ = enable_vault;
-    for pack in packs {
+    // 旧版数字物品槽依赖宿主扩展在前、农耕、畜牧、战斗依次在后的登记顺序。
+    // 只固定这三组内置物品，扩展间的相对顺序仍按依赖计划。
+    const LEGACY_IDS: &[&str] = &[
+        #[cfg(feature = "farm")]
+        crate::packs::FARM_PACK_ID,
+        #[cfg(feature = "husbandry")]
+        crate::packs::HUSBANDRY_PACK_ID,
+        #[cfg(feature = "combat")]
+        crate::packs::COMBAT_PACK_ID,
+    ];
+    let mut declarations: Vec<_> = packs.iter().collect();
+    declarations.sort_by_key(|p| LEGACY_IDS.iter().position(|&id| id == p.id()));
+    for pack in declarations {
         pack.register_items(&mut catalog)?;
     }
     catalog.build()

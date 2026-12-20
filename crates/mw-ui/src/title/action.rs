@@ -122,6 +122,11 @@ impl PackSelection {
         }
     }
 
+    /// 在建档页只显示宿主可用的选项，显示位置和开关编号可能不同。
+    pub(super) fn indices(self) -> impl Iterator<Item = usize> {
+        (0..5).filter(move |&index| self.get(index))
+    }
+
     /// 读取指定序号玩法包当前是否启用。
     pub const fn get(self, index: usize) -> bool {
         match index {

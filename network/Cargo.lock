@@ -549,6 +549,7 @@ dependencies = [
  "aws-lc-rs",
  "mw-crashdump",
  "mw-mod-drops",
+ "mw-pack-host",
  "mw-runtime",
  "mw-save",
  "mw-session",
@@ -562,6 +563,13 @@ dependencies = [
  "tokio",
  "tokio-rustls",
  "webpki-roots",
+]
+
+[[package]]
+name = "mw-pack-host"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
 ]
 
 [[package]]

@@ -192,3 +192,60 @@ fn create_page_toggles_packs_supports_empty_and_couples_vault_factory() {
         }]
     );
 }
+
+#[test]
+fn sandbox_host_has_no_pack_controls_or_hidden_focus_stops() {
+    let mut t = Title::new((520., 340.), Settings::default(), false)
+        .with_available_packs(PackSelection::sandbox_only());
+    t.event(&UiEvent::Key(Key::Enter));
+    let mut list = DrawList::default();
+    t.draw(&mut list);
+    assert!(!list
+        .texts()
+        .any(|x| x == "可选玩法包" || x.contains(": 启用")));
+    for key in [Key::Up, Key::Up, Key::Enter, Key::Down] {
+        assert!(t.event(&UiEvent::Key(key)).is_empty());
+    }
+    assert_eq!(
+        t.event(&UiEvent::Key(Key::Enter)),
+        vec![TitleAction::CreateWorld {
+            seed_text: String::new(),
+            profile: WorldProfileKind::Test,
+            packs: PackSelection::sandbox_only(),
+        }]
+    );
+}
+
+#[test]
+fn available_pack_buttons_keep_their_identity_after_filtering_and_reset() {
+    let mut t = Title::new(SIZE, Settings::default(), false).with_available_packs(PackSelection {
+        vault: true, // 宿主缺少工厂时不允许库网反向打开工厂。
+        farm: true,
+        combat: true,
+        ..PackSelection::sandbox_only()
+    });
+    t.event(&UiEvent::Key(Key::Enter));
+    let mut list = DrawList::default();
+    t.draw(&mut list);
+    assert!(!list
+        .texts()
+        .any(|x| matches!(x, "工厂: 启用" | "库网: 启用" | "畜牧: 启用")));
+    click(&mut t, "农耕: 启用");
+    let actions = click(&mut t, "创建世界");
+    let [TitleAction::CreateWorld { packs, .. }] = &actions[..] else {
+        panic!("expected CreateWorld");
+    };
+    assert_eq!(
+        *packs,
+        PackSelection {
+            combat: true,
+            ..PackSelection::sandbox_only()
+        }
+    );
+    t.event(&UiEvent::Key(Key::Escape));
+    t.event(&UiEvent::Key(Key::Enter));
+    let mut list = DrawList::default();
+    t.draw(&mut list);
+    assert!(list.texts().any(|x| x == "农耕: 启用"));
+    assert!(list.texts().any(|x| x == "战斗: 启用"));
+}

@@ -9,6 +9,7 @@ publish = false
 resolver = "3"
 
 [dependencies]
+mw-pack-host = { path = "../apps/mw-pack-host" }
 anyhow = "1"
 quinn = { version = "0.11.12", default-features = false, features = ["runtime-tokio", "rustls-aws-lc-rs"] }
 rcgen = { version = "0.14.7", default-features = false, features = ["aws_lc_rs", "pem"] }

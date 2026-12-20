@@ -54,7 +54,7 @@ impl VoxelUi {
         let mut ui = GameUi::with_catalog(settings, game.shared_catalog());
         let kit = game.bindings().creative_kit(ui.items(), game.registry());
         ui.set_other_inventory(kit);
-        let msg = storage::restore_voxel_player(world.as_deref(), |text| ui.restore(text));
+        let msg = storage::restore_voxel_player(world.as_deref(), |text| ui.restore(text))?;
         if let Some(m) = &msg {
             crate::diag::log(mw_telemetry::Level::Error, "voxel_ui", m);
             eprintln!("{m}");

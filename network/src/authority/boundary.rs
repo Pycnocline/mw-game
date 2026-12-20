@@ -1,5 +1,6 @@
 //! 权威服务安全边界落盘辅助函数。
 
+use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use crate::save_read::block_registry;
 use anyhow::{anyhow, Context, Result};
@@ -11,25 +12,20 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 /// 打开存档目录并在安全边界提交脏区块、会话账本与运行时系统域。
-pub(super) fn save_boundary(
-    world: &World,
-    sessions: &SessionServer,
-    srv_sessions: &SessionServer,
-    block_names: &[String],
-    dirty_chunks: &mut BTreeSet<ChunkPos>,
-    dir: &Path,
-) -> Result<()> {
-    let names = block_names.iter().skip(1).map(String::as_str);
+pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
+    let names = st.block_names.iter().skip(1).map(String::as_str);
     let reg = block_registry(std::iter::once("base:air").chain(names))?;
     let mut store = DirStore::open(dir, &reg)?;
     store.begin_batch();
-    let res = save_boundary_with_srv(
-        world,
-        sessions,
-        Some(srv_sessions),
-        dirty_chunks,
-        &mut store,
-    );
+    let res = super::packs::save(&mut store, &st.world, &st.pack_history).and_then(|()| {
+        save_boundary_with_srv(
+            &st.world,
+            &st.sessions,
+            Some(&st.srv_sessions),
+            &mut st.dirty_chunks,
+            &mut store,
+        )
+    });
     if res.is_err() {
         store.abort_batch();
     }

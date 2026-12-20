@@ -1,6 +1,7 @@
 //! 游戏模式与玩家物品的存取：生存和创造各有一份背包，切换时互换。
 
 use super::GameUi;
+use crate::storage::PlayerLoadError;
 use crate::survival::Mode;
 use mw_items::{save, PlayerInv};
 use mw_play::Survival;
@@ -70,7 +71,7 @@ impl GameUi {
     }
 
     /// 读取失败时保持原状。
-    pub fn restore(&mut self, text: &str) -> Result<(), String> {
+    pub fn restore(&mut self, text: &str) -> Result<(), PlayerLoadError> {
         let v: Value = serde_json::from_str(text).map_err(|e| e.to_string())?;
         let field = |name: &str| {
             v[name]
@@ -80,7 +81,14 @@ impl GameUi {
         let mode = Mode::from_key(field("mode")?)
             .ok_or_else(|| mw_ui::i18n::tr("desk.mode.unknown_mode"))?;
         let load = |name: &str| {
-            save::player_from_json(&self.items, field(name)?).map_err(|e| e.to_string())
+            let raw = field(name)?;
+            save::player_from_json(&self.items, raw).map_err(|e| {
+                if let Some(key) = missing_item(raw, &self.items) {
+                    PlayerLoadError::MissingItem(key)
+                } else {
+                    PlayerLoadError::Corrupt(e.to_string())
+                }
+            })
         };
         let (survival, creative) = (load("survival")?, load("creative")?);
         (self.player, self.other) = match mode {
@@ -91,4 +99,20 @@ impl GameUi {
         self.player.sync(&self.items);
         Ok(())
     }
+}
+
+// 只在反序列化失败时检查实际槽位，避免解析或匹配底层错误文案。
+fn missing_item(raw: &str, items: &mw_items::ItemRegistry) -> Option<String> {
+    let data: Value = serde_json::from_str(raw).ok()?;
+    for section in ["inv", "upgrades", "back", "pack", "off"] {
+        let Some(slots) = data[section]["slots"].as_array() else {
+            continue;
+        };
+        for key in slots.iter().filter_map(|slot| slot["item"].as_str()) {
+            if items.id(key).is_none() {
+                return Some(key.to_owned());
+            }
+        }
+    }
+    None
 }

@@ -10,15 +10,21 @@ use crate::widgets::{button, draw_focus_ring, panel};
 
 /// 种子输入框最多容纳的字符数。
 const MAX_SEED_CHARS: usize = 64;
-const PACK_COUNT: usize = 5;
-/// 焦点顺序：0=世界类型，1..=5=玩法包，6=创建，7=返回。
-const FOCUS_COUNT: usize = 1 + PACK_COUNT + 2;
-const FOCUS_CREATE: usize = 1 + PACK_COUNT;
-const FOCUS_BACK: usize = FOCUS_CREATE + 1;
+
+impl super::Title {
+    /// 新建页只展示宿主提供的包。每次打开时重新选中全部可用包。
+    pub fn with_available_packs(mut self, mut available: PackSelection) -> Self {
+        available.vault &= available.factory;
+        self.create.available = available;
+        self.create.reset();
+        self
+    }
+}
 
 pub(super) struct CreatePage {
     buf: String,
     profile: WorldProfileKind,
+    available: PackSelection,
     packs: PackSelection,
     size: (f32, f32),
     pointer: (f32, f32),
@@ -30,6 +36,7 @@ impl CreatePage {
         Self {
             buf: String::new(),
             profile: WorldProfileKind::Stable,
+            available: PackSelection::default(),
             packs: PackSelection::default(),
             size,
             pointer: (0.0, 0.0),
@@ -45,13 +52,17 @@ impl CreatePage {
     pub(super) fn reset(&mut self) {
         self.buf.clear();
         self.profile = WorldProfileKind::Stable;
-        self.packs = PackSelection::default();
+        self.packs = self.available;
         self.focus = None;
     }
 
     fn panel_rect(&self) -> Rect {
         let w = (self.size.0 - 40.0).clamp(360.0, 540.0);
-        let h = 332.0;
+        let h = match self.available.indices().count() {
+            0 => 256.0,
+            1..=3 => 298.0,
+            _ => 332.0,
+        };
         Rect::new(
             ((self.size.0 - w) / 2.0).floor().max(0.0),
             ((self.size.1 - h) / 2.0).floor().max(0.0),
@@ -112,6 +123,9 @@ impl CreatePage {
 
     /// 返回 `(动作, 是否退出本页)`。
     pub(super) fn event(&mut self, ev: &UiEvent) -> (Vec<TitleAction>, bool) {
+        // 焦点顺序为世界类型、可见玩法包、创建、返回。
+        let create_idx = 1 + self.available.indices().count();
+        let count = create_idx + 2;
         match *ev {
             UiEvent::Move { x, y } => {
                 self.pointer = (x, y);
@@ -119,20 +133,20 @@ impl CreatePage {
             }
             UiEvent::Key(Key::Escape) => return (vec![], true),
             UiEvent::Key(Key::Up | Key::Left) => {
-                self.focus = Some(
-                    self.focus
-                        .map_or(FOCUS_CREATE, |i| (i + FOCUS_COUNT - 1) % FOCUS_COUNT),
-                );
+                self.focus = Some(self.focus.map_or(create_idx, |i| (i + count - 1) % count));
             }
             UiEvent::Key(Key::Down | Key::Right | Key::Tab) => {
-                self.focus = Some(self.focus.map_or(FOCUS_CREATE, |i| (i + 1) % FOCUS_COUNT));
+                self.focus = Some(self.focus.map_or(create_idx, |i| (i + 1) % count));
             }
             UiEvent::Key(Key::Enter) => match self.focus {
                 Some(0) => self.profile = self.profile.next(),
-                Some(i) if (1..=PACK_COUNT).contains(&i) => self.packs.toggle(i - 1),
-                Some(FOCUS_BACK) => return (vec![], true),
-                Some(FOCUS_CREATE) | None => return (self.create(), false),
-                _ => {}
+                Some(i) if i == create_idx + 1 => return (vec![], true),
+                Some(i) if i < create_idx => {
+                    if let Some(index) = self.available.indices().nth(i - 1) {
+                        self.packs.toggle(index);
+                    }
+                }
+                _ => return (self.create(), false),
             },
             UiEvent::Key(Key::Backspace) => {
                 self.buf.pop();
@@ -151,9 +165,9 @@ impl CreatePage {
                     self.profile = self.profile.next();
                     return (vec![], false);
                 }
-                for idx in 0..PACK_COUNT {
-                    if self.pack_button(idx).contains(x, y) {
-                        self.packs.toggle(idx);
+                for (slot, index) in self.available.indices().enumerate() {
+                    if self.pack_button(slot).contains(x, y) {
+                        self.packs.toggle(index);
                         return (vec![], false);
                     }
                 }
@@ -224,22 +238,25 @@ impl CreatePage {
                 Align::Left,
             );
         }
-        out.text(
-            p.x + PAD,
-            p.y + 196.0,
-            crate::i18n::tr("ui.title.packs_label"),
-            TEXT_SIZE,
-            TEXT_DIM,
-            Align::Left,
-        );
-        for idx in 0..PACK_COUNT {
-            let r = self.pack_button(idx);
-            let label = self.pack_label(idx);
+        let create_idx = 1 + self.available.indices().count();
+        if create_idx > 1 {
+            out.text(
+                p.x + PAD,
+                p.y + 196.0,
+                crate::i18n::tr("ui.title.packs_label"),
+                TEXT_SIZE,
+                TEXT_DIM,
+                Align::Left,
+            );
+        }
+        for (slot, index) in self.available.indices().enumerate() {
+            let r = self.pack_button(slot);
+            let label = self.pack_label(index);
             button(
                 out,
                 r,
                 &label,
-                hover(r) || self.focus == Some(1 + idx),
+                hover(r) || self.focus == Some(1 + slot),
                 true,
             );
         }
@@ -248,22 +265,22 @@ impl CreatePage {
             out,
             create,
             &crate::i18n::tr("ui.title.create"),
-            hover(create) || self.focus == Some(FOCUS_CREATE),
+            hover(create) || self.focus == Some(create_idx),
             true,
         );
         button(
             out,
             back,
             &crate::i18n::tr("ui.manage.back"),
-            hover(back) || self.focus == Some(FOCUS_BACK),
+            hover(back) || self.focus == Some(create_idx + 1),
             true,
         );
         if let Some(r) = match self.focus {
             Some(0) => Some(profile_btn),
-            Some(i) if (1..=PACK_COUNT).contains(&i) => Some(self.pack_button(i - 1)),
-            Some(FOCUS_CREATE) => Some(create),
-            Some(FOCUS_BACK) => Some(back),
-            _ => None,
+            Some(i) if i < create_idx => Some(self.pack_button(i - 1)),
+            Some(i) if i == create_idx => Some(create),
+            Some(_) => Some(back),
+            None => None,
         } {
             draw_focus_ring(out, r);
         }

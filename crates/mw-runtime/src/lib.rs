@@ -27,7 +27,7 @@ pub use module::{
 pub use mw_save::{
     load_all, save_all, Persist, Reader, SaveError as StoreError, StateStore, Writer,
 };
-pub use persist::{LoadReport, SaveError};
+pub use persist::{read_saved_packs, LoadReport, SaveError};
 pub use region::{
     step_shards, Par, RegionGrid, RegionId, Shard, SimPool, ThreadBudget, ThreadMode, WorldWorkers,
 };

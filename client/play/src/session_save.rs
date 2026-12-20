@@ -36,13 +36,17 @@ impl VoxelGame {
         let respawn = self.life.respawn;
         let respawn_bed = self.life.respawn_bed;
         let env_save = EnvironmentSave(self.env.env.clone());
-        let saved_packs = self.saved_packs.clone();
+        let snapshot = crate::saving_packs::PackSnapshot {
+            history: &self.saved_packs,
+            plan: &self.pack_plan,
+            profile: &self.profile,
+        };
         s.save_with_packs(
             modified,
             feet,
             respawn,
             respawn_bed,
-            Some(&saved_packs),
+            Some(snapshot),
             |store| {
                 use mw_save::StateStore;
                 for (key, data) in [("chests", chests), ("furnaces", furnaces)] {

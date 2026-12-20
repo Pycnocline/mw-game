@@ -59,7 +59,10 @@ impl VoxelGame {
         let player = Player::new(spawn, PlayerConfig::default());
         let slots = Arc::new(crate::models::slots(&registry, models)?);
         let mapper = slots.clone();
-        let profile = mw_runtime::profile::WorldProfile::default();
+        let profile = mw_runtime::profile::WorldProfile {
+            packs: mw_pack_host::profile_packs(&pack_plan),
+            ..Default::default()
+        };
         let workers = mw_runtime::WorldWorkers::new(&profile, budget)?;
         cfg.threads = workers.budget().chunks;
         let streamer = ChunkStreamer::new(source, registry.clone(), Arc::new(GreedyMesher), cfg)

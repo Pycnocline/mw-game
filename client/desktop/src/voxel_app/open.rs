@@ -29,24 +29,13 @@ impl Play {
             problems.iter().for_each(|p| eprintln!("{p}"));
             let (budget, view_cfg) = pacing::requested_view(&settings);
             radius_h = view_cfg.radius_h;
-            let pack_cfg = match (packs, world.as_deref()) {
-                (Some(sel), _) => mw_play::PackConfig::from_flags(
-                    sel.factory,
-                    sel.vault,
-                    sel.farm,
-                    sel.husbandry,
-                    sel.combat,
-                ),
-                (None, Some(dir)) if !is_new => mw_play::read_saved_pack_config(dir),
-                (None, _) => mw_play::PackConfig::default(),
-            };
-            let mut game = VoxelGame::open_with_packs_and_budget(
+            let mut game = open_game(
                 &models,
                 world.clone(),
                 seed,
                 view_cfg,
                 profile,
-                pack_cfg,
+                packs,
                 budget,
             )?;
             game.set_manual_autosave(true);
@@ -129,3 +118,36 @@ impl Play {
         Ok(play)
     }
 }
+
+// 只有建档携带显式选择，继续游戏和打开指定存档都交给游戏按清单恢复。
+fn open_game(
+    models: &mw_scene::voxel::models::Models,
+    world: Option<PathBuf>,
+    seed: i64,
+    view_cfg: mw_stream::StreamConfig,
+    profile: mw_play::WorldProfile,
+    packs: Option<mw_ui::PackSelection>,
+    budget: mw_play::ThreadBudget,
+) -> Result<VoxelGame, String> {
+    match packs {
+        Some(sel) => VoxelGame::open_with_packs_and_budget(
+            models,
+            world,
+            seed,
+            view_cfg,
+            profile,
+            mw_play::PackConfig::from_flags(
+                sel.factory,
+                sel.vault,
+                sel.farm,
+                sel.husbandry,
+                sel.combat,
+            ),
+            budget,
+        ),
+        None => VoxelGame::open_profile_with_budget(models, world, seed, view_cfg, profile, budget),
+    }
+}
+
+#[cfg(test)]
+mod tests;

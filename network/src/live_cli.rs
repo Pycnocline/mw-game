@@ -82,6 +82,7 @@ pub(super) async fn serve_live(addr: SocketAddr, mode: Mode, options: &[String])
     let (stop_file, stripped) = extract_stop_file(options)?;
     let mut publish = PublishOptions::default();
     let mut thread_auto = false;
+    let mut missing_pack_policy = None;
     let mut sim_threads: Option<usize> = None;
     let mut chunk_threads: Option<usize> = None;
     let mut rest = stripped.as_slice();
@@ -89,6 +90,15 @@ pub(super) async fn serve_live(addr: SocketAddr, mode: Mode, options: &[String])
         match flag.as_str() {
             "--disable" => {
                 publish.disable_module(value.clone());
+                rest = head;
+            }
+            "--missing-packs" => {
+                ensure!(missing_pack_policy.is_none(), "duplicate --missing-packs");
+                missing_pack_policy = Some(match value.as_str() {
+                    "refuse" => mw_runtime::MissingPackPolicy::Refuse,
+                    "keep-dormant" => mw_runtime::MissingPackPolicy::KeepDormant,
+                    _ => bail!("--missing-packs 仅支持 refuse 或 keep-dormant"),
+                });
                 rest = head;
             }
             "--threads" if value == "auto" => {
@@ -134,19 +144,20 @@ pub(super) async fn serve_live(addr: SocketAddr, mode: Mode, options: &[String])
         _ => bail!("{USAGE}"),
     };
     let (revision, grants) = AuthorityGrants::from_access_file(access_file)?;
-    let cfg = AuthorityConfig {
-        save_dir: world_dir.to_path_buf(),
-        grants,
-        initial_revision: revision,
-        tick_ms: 50,
-        publish,
-        thread_mode,
-        receipts: Default::default(),
-        rate_limits: Default::default(),
-        packs: Vec::new(),
-        missing_pack_policy: mw_runtime::MissingPackPolicy::KeepDormant,
-    };
+    let mut cfg = AuthorityConfig::from_saved(world_dir, grants);
+    cfg.initial_revision = revision;
+    cfg.publish = publish;
+    cfg.thread_mode = thread_mode;
+    if let Some(policy) = missing_pack_policy {
+        cfg.missing_pack_policy = policy;
+    }
     let authority = AuthorityService::open(cfg)?;
+    if !authority.dormant_packs().is_empty() {
+        eprintln!(
+            "存档中的以下玩法包已休眠：{}",
+            authority.dormant_packs().join(", ")
+        );
+    }
     let ticker = authority.spawn_ticker(Duration::from_millis(50));
     let server = Server::bind(addr, mode, &identity)
         .await?

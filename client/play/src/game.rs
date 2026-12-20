@@ -86,7 +86,8 @@ impl VoxelGame {
         cfg: StreamConfig,
         profile: mw_runtime::profile::WorldProfile,
     ) -> Result<Self, String> {
-        Self::open_with_packs(models, save_dir, seed, cfg, profile, PackConfig::default())
+        let budget = crate::game_budget::serial_budget(cfg.threads);
+        Self::open_profile_with_budget(models, save_dir, seed, cfg, profile, budget)
     }
 
     /// 同时指定本局的玩法包与宿主线程预算（默认按保留休眠策略读档）。
@@ -109,12 +110,26 @@ impl VoxelGame {
         models: &Models,
         save_dir: Option<PathBuf>,
         seed: i64,
-        mut cfg: StreamConfig,
+        cfg: StreamConfig,
         profile: mw_runtime::profile::WorldProfile,
         packs: PackConfig,
         budget: mw_runtime::ThreadBudget,
         policy: mw_runtime::MissingPackPolicy,
     ) -> Result<Self, String> {
+        let selection = Some((packs, policy));
+        Self::open_configured(models, save_dir, seed, cfg, profile, selection, budget)
+    }
+
+    pub(crate) fn open_configured(
+        models: &Models,
+        save_dir: Option<PathBuf>,
+        seed: i64,
+        mut cfg: StreamConfig,
+        profile: mw_runtime::profile::WorldProfile,
+        selection: Option<(PackConfig, mw_runtime::MissingPackPolicy)>,
+        budget: mw_runtime::ThreadBudget,
+    ) -> Result<Self, String> {
+        let (path, packs) = crate::saving_packs::SavePath::prepare(save_dir, selection)?;
         let (effective, pack_plan, pack_requirements) =
             crate::pack_manifest::prepare_pack_config(packs)?;
         let (registry, palette, terrain_end) = crate::registry_setup::build_with(
@@ -123,9 +138,7 @@ impl VoxelGame {
             effective.enable_vault,
             &effective.packs,
         )?;
-        let mut opened = saving::open(
-            save_dir, seed, &registry, palette, profile, budget, &pack_plan, policy,
-        )?;
+        let mut opened = saving::open(path, seed, &registry, palette, profile, budget, &pack_plan)?;
         let saved_packs = opened.saved_packs.clone();
         let registry = Arc::new(registry);
         let hotbar = Hotbar::resolve(&*registry)?;
@@ -179,13 +192,6 @@ impl VoxelGame {
             block_tiles: Default::default(),
         }
         .with_container_guards())
-    }
-
-    /// 卸载指定标识的额外玩法包；若存在并被移除则返回 `true`。
-    pub fn unload_pack(&mut self, id: &str) -> bool {
-        self.simulation
-            .edit(crate::pack::PACKS_ID)
-            .is_some_and(|s| s.unload_pack(id))
     }
 
     /// 停用指定接线模块；保留状态并使后续访问按降级路径处理。

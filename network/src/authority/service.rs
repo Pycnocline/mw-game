@@ -2,6 +2,7 @@
 
 use super::grants::AuthorityGrants;
 use super::handshake::{HandshakeReply, MAX_APPEARANCE_LEN, MAX_HANDSHAKE_LEN};
+use super::packs::PackInfo;
 use super::queue::{Queue, REQUEST_CAPACITY};
 use super::roster::RosterSnapshot;
 use super::state::{build_state, handle_request, SimRequest};
@@ -35,13 +36,25 @@ pub struct AuthorityConfig {
     pub receipts: mw_session::LedgerConfig,
     /// 按玩家（`PlayerId`）跨传输共享的聊天与命令限流配置。
     pub rate_limits: mw_session::RateConfig,
-    /// 本服启用的可选玩法包静态清单（空列表表示纯底座服务）。
+    /// 显式模式下为本服启用的内容，自动模式下为可供恢复的已安装清单。
     pub packs: Vec<PackManifest>,
+    /// 是否按存档的当前选择从已安装清单中装配。
+    pub restore_packs: bool,
     /// 存档记录的玩法包在开服装配中缺失时的处理策略。
     pub missing_pack_policy: MissingPackPolicy,
 }
 
 impl AuthorityConfig {
+    /// 恢复世界当前启用的玩法包。缺少必需包时默认拒开，已明确休眠的包仍保留。
+    pub fn from_saved(save_dir: impl Into<PathBuf>, grants: AuthorityGrants) -> Self {
+        Self {
+            packs: mw_pack_host::BUILTINS.to_vec(),
+            restore_packs: true,
+            missing_pack_policy: MissingPackPolicy::Refuse,
+            ..Self::new(save_dir, grants)
+        }
+    }
+
     /// 以存档目录与授权表构造默认配置（`tick_ms = 50`，修订号 `1`，纯底座空包清单）。
     pub fn new(save_dir: impl Into<PathBuf>, grants: AuthorityGrants) -> Self {
         Self {
@@ -54,6 +67,7 @@ impl AuthorityConfig {
             receipts: mw_session::LedgerConfig::default(),
             rate_limits: mw_session::RateConfig::default(),
             packs: Vec::new(),
+            restore_packs: false,
             missing_pack_policy: MissingPackPolicy::KeepDormant,
         }
     }
@@ -68,7 +82,7 @@ pub struct AuthorityService {
     ledger: Arc<mw_session::ReceiptLedger>,
     pub(super) rate_limiter: Mutex<mw_session::PlayerRateLimiter>,
     pub(super) started: Instant,
-    requirements: PackRequirements,
+    packs: PackInfo,
 }
 
 impl Drop for AuthorityService {
@@ -91,13 +105,13 @@ impl AuthorityService {
         let pubs_for_thread = Arc::clone(&publications);
         let queue = Arc::new(Queue::new(REQUEST_CAPACITY));
         let worker_queue = Arc::clone(&queue);
-        let (ready_tx, ready_rx) = mpsc::channel::<Result<(ThreadBudget, PackRequirements)>>();
+        let (ready_tx, ready_rx) = mpsc::channel::<Result<(ThreadBudget, PackInfo)>>();
         std::thread::Builder::new()
             .name("mw-authority".into())
             .spawn(move || {
                 let mut st = match build_state(cfg, positions, pubs_for_thread, thread_ledger) {
-                    Ok((st, budget, requirements)) => {
-                        let _ = ready_tx.send(Ok((budget, requirements)));
+                    Ok((st, budget, packs)) => {
+                        let _ = ready_tx.send(Ok((budget, packs)));
                         st
                     }
                     Err(err) => {
@@ -109,7 +123,7 @@ impl AuthorityService {
                     handle_request(&mut st, req);
                 }
             })?;
-        let (budget, requirements) = ready_rx.recv().context("authority thread stopped")??;
+        let (budget, packs) = ready_rx.recv().context("authority thread stopped")??;
         Ok(Arc::new(Self {
             queue,
             grants,
@@ -118,7 +132,7 @@ impl AuthorityService {
             ledger,
             rate_limiter: Mutex::new(mw_session::PlayerRateLimiter::new(rate_limits)),
             started: Instant::now(),
-            requirements,
+            packs,
         }))
     }
 
@@ -134,7 +148,12 @@ impl AuthorityService {
 
     /// 从当前生效装配计划导出的权威必需玩法包清单与摘要。
     pub fn requirements(&self) -> &PackRequirements {
-        &self.requirements
+        &self.packs.requirements
+    }
+
+    /// 升序列出只保留版本和数据、没有装配到本服的玩法包。
+    pub fn dormant_packs(&self) -> &[String] {
+        &self.packs.dormant
     }
 
     /// 推进一次权威 `World` 固定步，并在快照修订变化时刷新增量发布缓存。
@@ -222,13 +241,13 @@ impl AuthorityService {
         let _appearance =
             std::str::from_utf8(&app_bytes).context("invalid appearance pack utf8")?;
         let local = PackRequirements::from_bytes(&req_bytes).map_err(|e| anyhow::anyhow!(e))?;
-        let reply = match self.requirements.verify_client(&local) {
+        let reply = match self.requirements().verify_client(&local) {
             Ok(()) => HandshakeReply::Accepted {
-                server: self.requirements.clone(),
+                server: self.requirements().clone(),
             },
             Err(mismatch) => HandshakeReply::Rejected {
                 mismatch,
-                server: self.requirements.clone(),
+                server: self.requirements().clone(),
             },
         };
         reply.encode()

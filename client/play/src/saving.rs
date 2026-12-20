@@ -6,11 +6,11 @@
 mod respawn;
 
 use crate::saving_meta::{generator_catalog, parse_vec, validate_world_pin, SaveNotice};
-use crate::saving_packs::{verify_saved_packs, write_saved_packs};
+use crate::saving_packs::{PackSnapshot, SavePath};
 use glam::Vec3;
 use mw_migrate::SaveLock;
 use mw_runtime::profile::{WorldProfile, RECORD_KEY};
-use mw_runtime::{MissingPackPolicy, PackPlan, SavedPacks, WorldWorkers};
+use mw_runtime::{PackPlan, SavedPacks, WorldWorkers};
 use mw_save::{ChunkStore, DirStore, SaveError, SavedSource, WorldMeta};
 use mw_world::{BlockPos, Chunk, ChunkPos, ChunkSource, Registry};
 use mw_worldgen::versioning::{read_pin, write_pin, GeneratorPin};
@@ -56,29 +56,23 @@ pub struct Opened {
     pub saved_packs: SavedPacks,
 }
 
-/// 新开一局，或在 `dir` 里已有存档时接着玩。
-#[allow(clippy::too_many_arguments)] // 开档入口同时接收路径、种子、注册表、调色板、配置、预算、包计划与缺失策略
-pub fn open(
-    dir: Option<PathBuf>,
+/// 新开一局，或在持锁的存档目录里接着玩。
+pub(super) fn open(
+    path: SavePath,
     seed: i64,
     registry: &Registry,
     palette: Palette,
-    profile: WorldProfile,
+    mut profile: WorldProfile,
     requested: mw_runtime::ThreadBudget,
     pack_plan: &PackPlan,
-    policy: MissingPackPolicy,
 ) -> Result<Opened, String> {
-    if let Some(d) = dir.as_ref().filter(|d| d.join("world.txt").exists()) {
+    let (saved_packs, mut pending) = path.verify(pack_plan)?;
+    let dir = path.dir;
+    if let (Some(d), Some(lock)) = (&dir, path.lock) {
         let probe_catalog = generator_catalog(palette.clone(), Vec::new());
-        let lock = SaveLock::acquire(d).map_err(|e| e.to_string())?;
-        mw_migrate::recover(&mut mw_migrate::DirFs::new(d))
-            .map_err(|e| format!("恢复中断的存档升级失败：{e:?}"))?;
         let store = DirStore::open_readonly(d, registry).map_err(|e| e.to_string())?;
         validate_world_pin(store.meta(), &probe_catalog)?;
-        let mut pending = Vec::new();
         let meta = store.meta().clone();
-        let (saved_packs, pack_notices) = verify_saved_packs(&meta, pack_plan, policy)?;
-        pending.extend(pack_notices);
         let pin = read_pin(&meta.records)?;
         let overrides = meta
             .records
@@ -104,12 +98,13 @@ pub fn open(
                 .cloned()
                 .map(SaveNotice::MissingBlock),
         );
-        let profile = match meta.records.get(RECORD_KEY) {
+        profile = match meta.records.get(RECORD_KEY) {
             Some(t) => {
                 WorldProfile::decode(t).map_err(|e| format!("存档里的世界配置无法读取：{e}"))?
             }
             None => WorldProfile::stable(),
         };
+        profile.packs = mw_pack_host::profile_packs(pack_plan);
         let world_seed = meta.seed;
         let catalog = generator_catalog(palette, overrides);
         let gen = catalog.create(&pin, meta.seed)?;
@@ -137,11 +132,11 @@ pub fn open(
             saved_packs,
         });
     }
+    profile.packs = mw_pack_host::profile_packs(pack_plan);
     let workers = WorldWorkers::new(&profile, requested)?;
     let world = crate::game_budget::generate(seed, palette, &workers)?;
     let s = world.spawn;
     let feet = Vec3::new(s.x as f32 + 0.5, s.y as f32 + 1.0, s.z as f32 + 0.5);
-    let saved_packs = SavedPacks::from_plan(pack_plan);
     let (source, saving): (Arc<dyn ChunkSource + Send + Sync>, Option<Saving>) = match dir {
         Some(d) => {
             let existed = d.exists();
@@ -155,10 +150,14 @@ pub fn open(
                 };
                 meta.records
                     .insert("overrides".into(), encode_overrides(&world.overrides));
-                meta.records.insert(RECORD_KEY.into(), profile.encode());
                 respawn::write(&mut meta, None, None);
                 write_pin(&mut meta.records, &GeneratorPin::default());
-                write_saved_packs(&mut meta, &saved_packs);
+                PackSnapshot {
+                    history: &saved_packs,
+                    plan: pack_plan,
+                    profile: &profile,
+                }
+                .write(&mut meta);
                 let store =
                     DirStore::create(d.clone(), registry, meta).map_err(|e| e.to_string())?;
                 let source = Arc::new(SavedSource::new(world.gen, store));
@@ -265,7 +264,7 @@ impl Saving {
         feet: Vec3,
         respawn: Option<Vec3>,
         respawn_bed: Option<BlockPos>,
-        packs: Option<&SavedPacks>,
+        packs: Option<PackSnapshot<'_>>,
         extra: impl FnOnce(&mut DirStore) -> Vec<String>,
     ) -> Result<(), String> {
         self.since = 0.;

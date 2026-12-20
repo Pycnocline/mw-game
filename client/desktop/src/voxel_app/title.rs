@@ -2,6 +2,7 @@
 //! 并把“新建世界”“继续游戏”“打开世界”翻译成要开的世界。菜单本身在 `mw-ui`，不碰世界和存档。
 
 mod manage;
+mod packs;
 mod pad;
 
 use super::shell::{seed_from_input, Launch, Shell};
@@ -47,7 +48,9 @@ impl TitleScene {
             .into_iter()
             .chain(problem)
             .reduce(|a, b| format!("{a}\n{b}"));
-        let mut title = Title::new((0., 0.), settings, !worlds.is_empty()).with_worlds(worlds);
+        let mut title = Title::new((0., 0.), settings, !worlds.is_empty())
+            .with_worlds(worlds)
+            .with_available_packs(packs::AVAILABLE);
         if let Some(crash) = crate::diag::latest_new_crash() {
             title.set_crash_banner(Some(mw_ui::CrashBanner {
                 file_name: crash.file_name,
