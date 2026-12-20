@@ -16,6 +16,7 @@ pub struct Workshop {
     content: Content,
     chem: Content,
     shell: Content,
+    shell_chem: Content,
     items: ItemRegistry,
 }
 
@@ -44,6 +45,8 @@ impl Workshop {
         content.install(&mut factory);
         chem.install(&mut factory);
         shell.install(&mut factory);
+        let shell_chem = Content::load_shell_chem(&items, recipes, blocks).map_err(|e| e.0)?;
+        shell_chem.install(&mut factory);
         // 电力分片：已登记的燃料发电机接入同一电网。
         Content::load_power_shard(&items, recipes, blocks)
             .map_err(|e| e.0)?
@@ -53,6 +56,7 @@ impl Workshop {
             content,
             chem,
             shell,
+            shell_chem,
             items,
         })
     }
@@ -93,7 +97,13 @@ impl Workshop {
     pub fn advance(&mut self, ms: u64) -> Result<(), &'static str> {
         let target = self.now_ms().checked_add(ms).ok_or("游戏时钟溢出")?;
         self.factory.tick_with_orders(target, |_, machine| {
-            Self::auto_order(machine, &self.content, &self.chem, &self.shell)
+            Self::auto_order(
+                machine,
+                &self.content,
+                &self.chem,
+                &self.shell,
+                &self.shell_chem,
+            )
         })
     }
 
@@ -102,13 +112,15 @@ impl Workshop {
         content: &Content,
         chem: &Content,
         shell: &Content,
+        shell_chem: &Content,
     ) -> Option<(Recipe, u64)> {
         let block = machine.recipe_block()?;
         let all = content
             .recipes_for(block)
             .iter()
             .chain(chem.recipes_for(block))
-            .chain(shell.recipes_for(block));
+            .chain(shell.recipes_for(block))
+            .chain(shell_chem.recipes_for(block));
         for recipe in all {
             let items = recipe
                 .inputs

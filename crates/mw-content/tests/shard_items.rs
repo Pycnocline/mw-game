@@ -9,7 +9,9 @@ use mw_items::Catalog;
 
 const PREFIXES: [&str; 4] = ["industry-", "power-", "logistics-", "world-"];
 /// 暂不接入的分组：其物品在 `data/catalog` 登记册里仍记为“尚未存在”，须与登记册同批改动。
-const NOT_WIRED: [&str; 1] = ["industry-circuits"];
+const NOT_WIRED: [&str; 0] = [];
+/// 最后接入的分组：排在其余分组之后，使前面的物品与方块编号不变。
+const LAST: &str = "industry-circuits";
 
 fn wired(group: &str) -> bool {
     PREFIXES.iter().any(|p| group.starts_with(p)) && !NOT_WIRED.contains(&group)
@@ -19,13 +21,14 @@ fn wired_entries(kind: &str) -> Vec<String> {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/shards");
     let shards = load_dir(&dir).unwrap();
     // 接入顺序：按前缀 industry、power、logistics、world，组内按目录名升序。
-    PREFIXES
-        .iter()
-        .flat_map(|p| {
-            shards
-                .iter()
-                .filter(move |s| s.group.starts_with(p) && wired(&s.group))
-        })
+    let first = PREFIXES.iter().flat_map(|p| {
+        shards
+            .iter()
+            .filter(move |s| s.group.starts_with(p) && wired(&s.group) && s.group != LAST)
+    });
+    let last = shards.iter().filter(|s| s.group == LAST);
+    first
+        .chain(last)
         .flat_map(|s| s.entries.iter())
         .filter(|e| e.kind == kind)
         .map(|e| e.id.clone())
@@ -54,7 +57,7 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
     // 旧表 354 项加遗迹登记的 2 项（见 legacy_catalog），再加分片物品。
     let old = 354 + 2;
     // 机器壳的放置物品接在分片物品之后：233 个机器壳方块，其中 8 个已有同名物品。
-    assert_eq!(reg.len(), old + items.len() + (233 - 8) + 29);
+    assert_eq!(reg.len(), old + items.len() + (233 + 6 - 8) + 29);
     // 再接物流方块的 29 个放置物品：三档箱、两档罐、三种物品管各八档。
     let mut keys = BTreeSet::new();
     for (i, id) in items.iter().enumerate() {
@@ -88,22 +91,29 @@ fn report_counts_match_independent_tallies() {
     mw_vault::append_items(&mut c).unwrap();
     let r = append_shard_items(&mut c, &known, INDUSTRY_GROUPS).unwrap();
     assert_eq!(r.items_added, wired_entries("item").len());
-    assert_eq!(r.shell_items_added, 225);
+    assert_eq!(r.shell_items_added, 225 + 6);
     assert_eq!(r.logistics_items_added, 29);
     assert_eq!(r.materials_skipped, wired_entries("material").len());
     assert_eq!(r.blocks_skipped, wired_entries("block").len());
     // 徒手配方 30 条（#1427）。机器配方按分片目录统计：压碎机 140、成型机 42、车床 24、
     // 压板机 24、拉丝机 21，共 251 条，均有暂定平衡表里的工位。
     assert_eq!(r.recipes_added, 30 + 140 + 42 + 24 + 24 + 21);
-    // 机器壳放置物品 225 个各一条暂定配方：有上一档同类机器的 38 台走工作台升级，其余 187 走装配机。
+    // 机器壳放置物品 225 个各一条暂定配方：有上一档同类机器的 38 台走工作台升级，其余 187 走装配机，
+    // 洁净车间 6 个壳另走装配机（共 193）。
     // 38 = 原 30 台，加洗选机 2 至 4 档 3 台、分离机 4 至 6 档 3 台、熔炉 2 至 3 档 2 台。
     assert_eq!(r.shell_recipes.workbench, 30 + 3 + 3 + 2);
-    assert_eq!(r.shell_recipes.assembler, 195 - 8);
+    assert_eq!(r.shell_recipes.assembler, 195 - 8 + 6);
     // 冶炼线暂定机器配方：铁、铜各一条洗选与熔炼，分离只给铁一条，共 5 条。
     assert_eq!(r.ore_recipes, 2 + 1 + 2);
-    // 其余被跳过的：8 条带 outputs_milli 等附加字段，1 条格式不符。
-    assert_eq!(r.recipes_skipped.get("带附加规则字段").copied(), Some(8));
+    // 洁净车间分片的 8 条配方（4 代切片、4 代制芯片）不走通用转换：制芯片带 fines_rule 附加字段，
+    // 切片的工位没有通用平衡表；它们由 cleanroom_recipes 按档位另给 8 条。
+    assert_eq!(r.cleanroom_recipes, 8);
+    assert_eq!(r.recipes_skipped.get("工位无暂定平衡").copied(), Some(4));
+    // 其余被跳过的：8 条带 outputs_milli 等附加字段加洁净车间 4 条，1 条格式不符。
+    assert_eq!(
+        r.recipes_skipped.get("带附加规则字段").copied(),
+        Some(8 + 4)
+    );
     assert_eq!(r.recipes_skipped.get("配方格式不符").copied(), Some(1));
-    assert!(!r.recipes_skipped.contains_key("工位无暂定平衡"));
     c.build().unwrap();
 }

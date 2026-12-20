@@ -686,7 +686,13 @@
       "tier": "t3–t6",
       "role": "管洁净度升降与开工良率锁定",
       "origin": "circuits",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:cleanroom_controller_t3",
+        "base:cleanroom_controller_t4",
+        "base:cleanroom_controller_t5",
+        "base:cleanroom_controller_t6"
+      ]
     },
     {
       "file": "content",
@@ -1056,7 +1062,10 @@
       "tier": null,
       "role": "洁净车间的密封围壁",
       "origin": "circuits",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:cleanroom_panel"
+      ]
     },
     {
       "file": "content",
@@ -1071,7 +1080,10 @@
       "tier": null,
       "role": "开门瞬间洁净度降到 70",
       "origin": "circuits",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:cleanroom_door"
+      ]
     },
     {
       "file": "content",
@@ -1518,7 +1530,12 @@
       "tier": "t1–t3",
       "role": "决定洁净度上限 95、99、100",
       "origin": "circuits",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:filter_t1",
+        "base:filter_t2",
+        "base:filter_t3"
+      ]
     },
     {
       "file": "content",

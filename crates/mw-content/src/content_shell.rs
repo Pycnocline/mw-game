@@ -6,6 +6,9 @@ use crate::shard_items::ore_byproducts;
 use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_world::BlockRegistry;
 
+/// 机器壳的化工行为映射。
+pub const SHELL_CHEM_JSON: &str = include_str!("../data/shell_chem.json");
+
 /// 机器壳的行为映射：高档加工机、储能与光伏，以及 0 至 7 档电缆。数值为暂定值。
 pub const SHELL_JSON: &str = include_str!("../data/shell_machines.json");
 
@@ -31,9 +34,37 @@ impl Content {
         d.generators.retain(|c| keep(&c.block));
         d.storages.retain(|c| keep(&c.block));
         d.machines.retain(|c| keep(&c.block));
-        let mut out = Self::from_def(d, items, recipes, blocks)?;
+        let mut out = Self::from_def(d, items, recipes, blocks, crate::content::FLUID_RECIPE_BASE)?;
         out.skipped = skipped;
         out.add_byproducts(items, recipes, &ore_byproducts())?;
+        Ok(out)
+    }
+
+    /// 机器壳的化工行为映射：化工控制器的裂解与分馏塔控制器按层数收集。
+    /// 流体表与一档化工内容相同，编号接在其后；与 [`Self::load_shell`] 并用。
+    pub fn load_shell_chem(
+        items: &ItemRegistry,
+        recipes: &RecipeRegistry,
+        blocks: &dyn BlockRegistry,
+    ) -> Result<Self, ContentError> {
+        let mut d: Tier1 =
+            serde_json::from_str(SHELL_CHEM_JSON).map_err(|e| ContentError(e.to_string()))?;
+        let mut skipped = Vec::new();
+        d.machines.retain(|m| {
+            let known = blocks.lookup(&m.block).is_some();
+            if !known {
+                skipped.push(m.block.clone());
+            }
+            known
+        });
+        let mut out = Self::from_def(
+            d,
+            items,
+            recipes,
+            blocks,
+            crate::content::SHELL_FLUID_RECIPE_BASE,
+        )?;
+        out.skipped = skipped;
         Ok(out)
     }
 

@@ -21,8 +21,8 @@ fn shells_are_appended_after_existing_blocks_without_moving_old_ids() {
         .map(|i| reg.def(mw_world::BlockId(i)).unwrap().name.clone())
         .collect();
     let ids = register_shell_blocks(&mut reg).unwrap();
-    // 分片目录里 industry-/power- 的方块共 233 个，其中 8 个机器与熔炉已在旧表中。
-    assert_eq!(ids.len(), 233 - 8);
+    // 分片目录里 industry-/power- 的方块共 233 个，加洁净车间分组的 6 个共 239，其中 8 个机器与熔炉已在旧表中。
+    assert_eq!(ids.len(), 233 + 6 - 8);
     assert_eq!(reg.len(), before.len() + ids.len());
     for (i, name) in before.iter().enumerate() {
         assert_eq!(&reg.def(mw_world::BlockId(i as u32)).unwrap().name, name);

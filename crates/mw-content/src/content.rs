@@ -13,7 +13,9 @@ pub const TIER1_JSON: &str = include_str!("../data/tier1.json");
 pub const CHEM1_JSON: &str = include_str!("../data/chem1.json");
 
 /// Fluid recipe ids start here so they never meet item recipe ids of a station.
-const FLUID_RECIPE_BASE: u32 = 100_000;
+pub(crate) const FLUID_RECIPE_BASE: u32 = 100_000;
+/// 机器壳化工配方的编号起点，与一档化工配方的编号段错开。
+pub(crate) const SHELL_FLUID_RECIPE_BASE: u32 = 110_000;
 
 /// Energy per unit, in milliunits.
 const MILLI: u64 = 1000;
@@ -83,7 +85,7 @@ impl Content {
         blocks: &dyn BlockRegistry,
     ) -> Result<Self, ContentError> {
         let d: Tier1 = serde_json::from_str(text).map_err(|e| ContentError(e.to_string()))?;
-        Self::from_def(d, items, recipes, blocks)
+        Self::from_def(d, items, recipes, blocks, FLUID_RECIPE_BASE)
     }
 
     pub(crate) fn from_def(
@@ -91,6 +93,7 @@ impl Content {
         items: &ItemRegistry,
         recipes: &RecipeRegistry,
         blocks: &dyn BlockRegistry,
+        fluid_base: u32,
     ) -> Result<Self, ContentError> {
         let block = |name: &str| {
             blocks
@@ -198,7 +201,7 @@ impl Content {
                     v.iter().map(|(k, ml)| Ok((fluid(k)?, *ml))).collect()
                 };
                 list.push(Recipe {
-                    id: FLUID_RECIPE_BASE + n as u32,
+                    id: fluid_base + n as u32,
                     min_tier: m.tier,
                     inputs: vec![],
                     outputs: vec![],

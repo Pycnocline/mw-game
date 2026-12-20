@@ -34,8 +34,11 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         RecipeRegistry::from_json(&original, include_str!("fixtures/legacy-recipes.json")).unwrap();
     let (items, recipes) = default_items().unwrap();
     assert_eq!((original.len(), old_recipes.all().len()), (354, 261));
-    assert_eq!(items.len(), original.len() + 2 + 507 + 225 + 29);
-    // 29 为物流分片放置物品：三档箱、两档罐、封闭/宽口/宽封闭管各 8 档。
+    assert_eq!(
+        items.len(),
+        original.len() + 2 + (507 + 13) + (225 + 6) + 29
+    );
+    // 13 与 6 为洁净车间分组的物品与机器壳（最后接入）。29 为物流分片放置物品：三档箱、两档罐、封闭/宽口/宽封闭管各 8 档。
     let door_id = items.id("wooden_door").unwrap();
     assert_eq!(items.get(door_id).name, "木门");
     assert_eq!(items.get(door_id).max_stack, 16);
@@ -128,9 +131,10 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     );
     assert_eq!(
         recipes.all().len(),
-        old_recipes.all().len() + 3 + 30 + 251 + 225 + 5
+        old_recipes.all().len() + 3 + 30 + 251 + (225 + 6) + 8 + 5
     );
-    // 新增 225 条：机器壳放置物品 233 个减去旧表已有的 8 个，每个一条暂定配方；另加冶炼线暂定机器配方 5 条（洗选 2、分离 1、熔炼 2）。
+    // 机器壳放置物品每个一条暂定配方：233 个减去旧表已有的 8 个，加洁净车间的 6 个；
+    // 另有洁净车间的切片与制芯片配方 4 档各 2 条，共 8；冶炼线暂定机器配方 5 条（洗选 2、分离 1、熔炼 2）。
     let door_recipe = recipes.get("wooden_door").expect("wooden_door recipe");
     assert_eq!(door_recipe.station, "workbench");
     let bed_recipe = recipes.get("bed").expect("bed recipe");

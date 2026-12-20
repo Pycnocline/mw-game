@@ -1,0 +1,342 @@
+{
+ "fluids": [
+  "water",
+  "hydrogen",
+  "oxygen",
+  "crude_oil",
+  "light_gas",
+  "naphtha",
+  "light_oil",
+  "heavy_oil",
+  "bitumen",
+  "residue_k1",
+  "residue_k2",
+  "residue_k3",
+  "residue_k4"
+ ],
+ "machines": [
+  {
+   "block": "base:chem_controller_t2",
+   "station": "chem_controller",
+   "tier": 2,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [
+    4000,
+    2000
+   ],
+   "tanks_out": [
+    4000
+   ]
+  },
+  {
+   "block": "base:chem_controller_t3",
+   "station": "chem_controller",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [
+    4000,
+    2000
+   ],
+   "tanks_out": [
+    4000
+   ]
+  },
+  {
+   "block": "base:chem_controller_t4",
+   "station": "chem_controller",
+   "tier": 4,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [
+    4000,
+    2000
+   ],
+   "tanks_out": [
+    4000
+   ]
+  },
+  {
+   "block": "base:chem_controller_t5",
+   "station": "chem_controller",
+   "tier": 5,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [
+    4000,
+    2000
+   ],
+   "tanks_out": [
+    4000
+   ]
+  },
+  {
+   "block": "base:chem_controller_t6",
+   "station": "chem_controller",
+   "tier": 6,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [
+    4000,
+    2000
+   ],
+   "tanks_out": [
+    4000
+   ]
+  },
+  {
+   "block": "base:tower_controller_t2",
+   "station": "tower_t2",
+   "tier": 2,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [
+    8000
+   ],
+   "tanks_out": [
+    4000,
+    4000,
+    4000
+   ]
+  },
+  {
+   "block": "base:tower_controller_t3",
+   "station": "tower_t3",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [
+    8000
+   ],
+   "tanks_out": [
+    4000,
+    4000,
+    4000,
+    4000
+   ]
+  },
+  {
+   "block": "base:tower_controller_t4",
+   "station": "tower_t4",
+   "tier": 4,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [
+    8000
+   ],
+   "tanks_out": [
+    4000,
+    4000,
+    4000,
+    4000,
+    4000
+   ]
+  },
+  {
+   "block": "base:tower_controller_t5",
+   "station": "tower_t5",
+   "tier": 5,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [
+    8000
+   ],
+   "tanks_out": [
+    4000,
+    4000,
+    4000,
+    4000,
+    4000
+   ]
+  }
+ ],
+ "fluid_recipes": [
+  {
+   "key": "crack_light",
+   "station": "chem_controller",
+   "inputs": [
+    [
+     "heavy_oil",
+     250
+    ],
+    [
+     "hydrogen",
+     20
+    ]
+   ],
+   "outputs": [
+    [
+     "light_oil",
+     250
+    ]
+   ],
+   "time_ms": 6000,
+   "energy": 120
+  },
+  {
+   "key": "crack_heavy",
+   "station": "chem_controller",
+   "inputs": [
+    [
+     "heavy_oil",
+     250
+    ],
+    [
+     "hydrogen",
+     40
+    ]
+   ],
+   "outputs": [
+    [
+     "light_oil",
+     250
+    ]
+   ],
+   "time_ms": 6000,
+   "energy": 120
+  },
+  {
+   "key": "tower_collect_2",
+   "station": "tower_t2",
+   "inputs": [
+    [
+     "crude_oil",
+     1000
+    ]
+   ],
+   "outputs": [
+    [
+     "light_gas",
+     100
+    ],
+    [
+     "naphtha",
+     300
+    ],
+    [
+     "residue_k2",
+     600
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 320
+  },
+  {
+   "key": "tower_collect_3",
+   "station": "tower_t3",
+   "inputs": [
+    [
+     "crude_oil",
+     1000
+    ]
+   ],
+   "outputs": [
+    [
+     "light_gas",
+     100
+    ],
+    [
+     "naphtha",
+     300
+    ],
+    [
+     "light_oil",
+     250
+    ],
+    [
+     "residue_k3",
+     350
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 640
+  },
+  {
+   "key": "tower_collect_4",
+   "station": "tower_t4",
+   "inputs": [
+    [
+     "crude_oil",
+     1000
+    ]
+   ],
+   "outputs": [
+    [
+     "light_gas",
+     100
+    ],
+    [
+     "naphtha",
+     300
+    ],
+    [
+     "light_oil",
+     250
+    ],
+    [
+     "heavy_oil",
+     250
+    ],
+    [
+     "residue_k4",
+     100
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 1280
+  },
+  {
+   "key": "tower_collect_5",
+   "station": "tower_t5",
+   "inputs": [
+    [
+     "crude_oil",
+     1000
+    ]
+   ],
+   "outputs": [
+    [
+     "light_gas",
+     100
+    ],
+    [
+     "naphtha",
+     300
+    ],
+    [
+     "light_oil",
+     250
+    ],
+    [
+     "heavy_oil",
+     250
+    ],
+    [
+     "bitumen",
+     100
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 2560
+  }
+ ]
+}

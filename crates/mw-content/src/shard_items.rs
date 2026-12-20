@@ -14,6 +14,7 @@ use crate::shard::{load_shard, ShardEntry};
 use crate::shard_blocks::shell_blocks;
 
 mod balance;
+pub mod cleanroom_recipes;
 mod groups;
 mod ore_recipes;
 mod shell_recipes;
@@ -47,6 +48,8 @@ pub struct ShardReport {
     pub ore_recipes: usize,
     /// 机器壳放置物品的暂定配方：工作台升级配方与装配机配方各多少条。
     pub shell_recipes: ShellRecipeCount,
+    /// 洁净车间的暂定配方数（切片与制芯片，见 `cleanroom_recipes`）。
+    pub cleanroom_recipes: usize,
     /// 物流方块（高档箱罐、各式物品管）对应追加的放置物品数。
     pub logistics_items_added: usize,
     /// 因 `kind = "block"` 而未转成物品的条目数（含已转成放置物品的机器壳）。
@@ -224,6 +227,10 @@ pub fn append_shard_items(
     let all_known = |key: &str| is_known(key) || shell_keys.contains(key);
     let (shell, count) = shell_recipes(&new_shells, &all_known);
     report.recipes_added = recipes.len();
+    // 洁净车间的暂定配方：原料与产出都已登记才接入。
+    let clean = cleanroom_recipes::cleanroom_recipes(&all_known);
+    report.cleanroom_recipes = clean.len();
+    recipes.extend(clean);
     let ore = ore_recipes(&all_known);
     report.ore_recipes = ore.len();
     recipes.extend(ore);

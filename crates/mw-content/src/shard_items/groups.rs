@@ -1,4 +1,4 @@
-//! 分片装配用的内置分组表：固定顺序为 industry、power、logistics、world，组内按目录名升序。
+//! 分片装配用的内置分组表：固定顺序为 industry、power、logistics、world，组内按目录名升序；`industry-circuits` 是例外，排在最后。
 
 /// 一个内置分片分组：目录名与随包嵌入的 `shard.json` 文本。
 pub struct ShardGroup {
@@ -73,4 +73,6 @@ pub const INDUSTRY_GROUPS: &[ShardGroup] = &[
     group!("world-remote-extractor"),
     group!("world-survey-map"),
     group!("world-underground-fluids"),
+    // 洁净车间分组最后接入：排在它前面的物品与方块编号保持不变。
+    group!("industry-circuits"),
 ];

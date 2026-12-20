@@ -1123,7 +1123,10 @@
       "tier": null,
       "role": "芯片少出的部分返还，粉碎后重新拉晶",
       "origin": "circuits",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:fines_silicon"
+      ]
     },
     {
       "file": "content-materials",
@@ -1305,7 +1308,13 @@
       "tier": "g2–g5（×4）",
       "role": "在洁净车间里切出的芯片坯料，按工艺代命名",
       "origin": "circuits",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:wafer_g2",
+        "base:wafer_g3",
+        "base:wafer_g4",
+        "base:wafer_g5"
+      ]
     },
     {
       "file": "content-materials",
@@ -1323,7 +1332,13 @@
       "tier": "g2–g5（×4）",
       "role": "每批 8 片，实际片数由开工时洁净度锁定（99 以上 8，95 至 98 为 7，90 至 94 为 6）",
       "origin": "circuits",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:chip_g2",
+        "base:chip_g3",
+        "base:chip_g4",
+        "base:chip_g5"
+      ]
     },
     {
       "file": "content-materials",
@@ -1338,7 +1353,10 @@
       "tier": null,
       "role": "第 1 代控制板的配方原料",
       "origin": "circuits",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:discrete_part"
+      ]
     },
     {
       "file": "content-materials",

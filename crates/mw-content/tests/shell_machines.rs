@@ -37,15 +37,15 @@ fn every_shell_item_has_exactly_one_provisional_recipe() {
         made += ours.len();
     }
     // 全部壳 233 个（industry-/power- 方块），其中 8 个旧方块已有物品，故新增 225 条。
-    assert_eq!(shells.len(), 233);
-    assert_eq!(made, 225);
+    assert_eq!(shells.len(), 233 + 6);
+    assert_eq!(made, 225 + 6);
     assert_eq!(
         recipes
             .all()
             .iter()
             .filter(|r| r.id.starts_with("shardm_shell_"))
             .count(),
-        225
+        225 + 6
     );
 }
 
@@ -100,12 +100,20 @@ fn recipe_split_follows_machine_families() {
         .iter()
         .filter(|r| r.id.starts_with("shardm_shell_") && r.station == "assembler")
         .count();
-    assert_eq!(asm, 187);
-    // 行为映射的方块是升级配方的那 38 台，加上两台没有上一档的起始档：洗选机一档与分离机三档。
-    let mapped = mapped_shell_keys();
-    want.insert("washer_t1".to_string());
-    want.insert("separator_t3".to_string());
-    assert_eq!(mapped, want.into_iter().collect());
+    assert_eq!(asm, 187 + 6);
+    // 行为映射的方块是升级配方的那 38 台，加上没有上一档的起始档：洗选机一档、分离机三档，
+    // 洁净车间 4 台与装配线 5 台（走装配机配方）。
+    let mut want_mapped = want;
+    for k in ["washer_t1", "separator_t3"] {
+        want_mapped.insert(k.to_string());
+    }
+    (3..=6).for_each(|t| {
+        want_mapped.insert(format!("cleanroom_controller_t{t}"));
+    });
+    (3..=7).for_each(|t| {
+        want_mapped.insert(format!("assembly_line_controller_t{t}"));
+    });
+    assert_eq!(mapped_shell_keys(), want_mapped.into_iter().collect());
 }
 
 #[test]
@@ -202,9 +210,9 @@ fn shell_behaviors_install_on_the_full_registry_and_skip_on_old_ones() {
     // 只装旧方块的宿主不报错，只跳过。
     let old = registry(false);
     let c = Content::load_shell(&items, &recipes, &old).unwrap();
-    // 跳过的恰为行为映射里的 40 台壳：36 台加工机、2 块光伏、2 块电池；电缆旧表已有。
-    // 36 = 原 26 台，加洗选机 4、分离机 4、熔炉 2。
-    assert_eq!(c.skipped_blocks().len(), 40);
+    // 跳过的恰为行为映射里的 49 台壳：36 台加工机、2 块光伏、2 块电池，加洁净车间 4 台、装配线 5 台；
+    // 电缆旧表已有。36 = 原 26 台，加洗选机 4、分离机 4、熔炉 2。
+    assert_eq!(c.skipped_blocks().len(), 40 + 4 + 5);
 }
 
 #[test]
