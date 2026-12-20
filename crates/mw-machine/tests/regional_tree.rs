@@ -235,3 +235,61 @@ fn replacement_at_the_same_index_invalidates_parent_and_capacity() {
     assert_eq!(pair.fast.plant.flows().link_used[2], 20);
     pair.step(54);
 }
+
+#[test]
+fn stable_prefix_crosses_completions_and_exits_at_the_same_instant() {
+    let mut pair = Pair::new(FULL, false);
+    pair.power(507 * 20 + 7);
+    for t in [0, 1, 11, 17, 23, 187, 506, 759] {
+        pair.step(t);
+        pair.regions();
+        assert!(pair.fast.plant.can_defer_step(800));
+    }
+    for (t, k) in [
+        (759, 256),
+        (759, 287),
+        (780, 287),
+        (805, 1010),
+        (820, 11),
+        (835, 0),
+        (870, 1024),
+        (900, 1025),
+        (1100, 1025),
+        (1100, 760),
+        (1400, 760),
+        (1400, 1057),
+    ] {
+        pair.power(k * 20);
+        pair.step(t);
+        if k == 256 {
+            assert!(!pair.fast.plant.can_defer_step(50));
+        }
+        pair.regions();
+    }
+}
+
+#[test]
+fn simultaneous_completions_can_break_an_entirely_powered_page() {
+    let mut pair = Pair::new(FULL, false);
+    pair.step(0);
+    // 满供时尾部也在制。降到整页额度后，页内刚完工的设备必须让电给后页在制。
+    pair.power(512 * 20);
+    pair.step(5);
+    pair.step(11);
+    assert!(pair.fast.plant.machine_state(0).batches.is_empty());
+    assert_eq!(pair.fast.plant.machine_state(512).energy_used, 0);
+    pair.step(12);
+    assert_eq!(pair.fast.plant.machine_state(512).energy_used, 20);
+    for (time, slots) in [
+        (12, 513),
+        (23, 513),
+        (23, 767),
+        (56, 768),
+        (76, 257),
+        (100, 1057),
+    ] {
+        pair.power(slots * 20);
+        pair.step(time);
+        pair.regions();
+    }
+}

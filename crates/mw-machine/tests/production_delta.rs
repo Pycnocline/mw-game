@@ -3,7 +3,7 @@ mod common;
 use common::*;
 use mw_machine::{
     Factory, Inventory, Machine, OrderSelector, Plant, ProductionCursor, ProductionDelta,
-    ProductionMirror,
+    ProductionMirror, RegionalFreight,
 };
 use mw_power::*;
 use std::sync::Arc;
@@ -26,6 +26,10 @@ impl PageExecutor for Reverse {
 }
 
 fn line() -> Factory {
+    line_producing(PLATE)
+}
+
+fn line_producing(product: u32) -> Factory {
     let terminal = |node, seq| Port {
         node,
         seq,
@@ -62,6 +66,7 @@ fn line() -> Factory {
         );
         m.input.insert(ORE, 100_000);
         let mut recipe = stamp();
+        recipe.outputs[0].0 = product;
         recipe.modes[0].duration_ms = [11, 17, 23][id % 3];
         m.set_order(recipe, 1000, 0).unwrap();
         plant.add_machine(m);
@@ -145,9 +150,13 @@ fn staggered_brownouts_match_all_counters_with_infrequent_reads() {
 fn retained_baselines_gaps_replay_and_independent_readers() {
     fn owned<T: Clone + Send + Sync + 'static>() {}
     owned::<ProductionDelta>();
+    check_gaps(ProductionCursor::default());
+    check_gaps(ProductionCursor::deferred());
+}
+
+fn check_gaps(mut cursor: ProductionCursor) {
     let mut f = line();
     advance(&mut f, 3, FULL);
-    let mut cursor = ProductionCursor::default();
     let mut mirror = ProductionMirror::default();
     let first = cursor.read(&f.plant, ORE, PLATE, &Reverse);
     assert!(first.is_reset());
@@ -181,9 +190,79 @@ fn retained_baselines_gaps_replay_and_independent_readers() {
 }
 
 #[test]
-fn fallback_for_item_changes_edits_exposed_handles_holes_and_rewinds() {
+fn deferred_reader_catches_up_after_unobserved_outages_and_restarts() {
     let mut f = line();
-    let mut cursor = ProductionCursor::default();
+    let mut eager = ProductionCursor::default();
+    let mut lazy = ProductionCursor::deferred();
+    let mut live = ProductionMirror::default();
+    let mut slow = ProductionMirror::default();
+    for (t, power) in [
+        (0, FULL),
+        (11, FULL),
+        (29, 0),
+        (45, FULL),
+        (82, 0),
+        (93, FULL),
+        (116, FULL),
+    ] {
+        advance(&mut f, t, power);
+        let d = eager.read(&f.plant, ORE, PLATE, &Reverse);
+        verify(&mut live, &f.plant, d, ORE, PLATE);
+        if t == 0 || t >= 93 {
+            let d = lazy.read(&f.plant, ORE, PLATE, &Reverse);
+            assert_eq!(d.changed_rows(), if t == 116 { 0 } else { N });
+            verify(&mut slow, &f.plant, d, ORE, PLATE);
+            assert_eq!(slow.row(N - 1), live.row(N - 1));
+            assert!(slow.row(N).is_none());
+        }
+    }
+    // 两段停电分别覆盖 [11, 29) 和 [45, 82)，不能按最后的授权补算整段时间。
+    assert_eq!(slow.row(0).unwrap().energy_used, (116 - 18 - 37) * 20);
+}
+
+#[test]
+fn deferred_baseline_keeps_both_freight_counters_after_later_transfers() {
+    let mut f = line_producing(ORE);
+    let mut cargo = RegionalFreight::new(&f.plant, 11, 3).unwrap();
+    cargo.connect(0, N - 1, ORE, 1).unwrap();
+    let mut cursor = ProductionCursor::deferred();
+    let mut mirror = ProductionMirror::default();
+    let mut eager = ProductionCursor::default();
+    let mut live = ProductionMirror::default();
+    let mut retained = None;
+    for t in [11, 22, 33, 44, 55, 66] {
+        advance(&mut f, t, FULL);
+        cargo.exchange(&mut f.plant).unwrap();
+        let update = eager.read(&f.plant, ORE, ORE, &Reverse);
+        verify(&mut live, &f.plant, update, ORE, ORE);
+        if t == 11 {
+            continue;
+        }
+        let d = cursor.read(&f.plant, ORE, ORE, &Reverse);
+        if t == 22 {
+            assert!(d.is_reset());
+            retained = Some(d.clone());
+        } else {
+            assert_eq!(d.changed_rows(), 256 + 25);
+        }
+        verify(&mut mirror, &f.plant, d, ORE, ORE);
+    }
+    assert_eq!(cargo.delivered(), 15);
+    let mut old = ProductionMirror::default();
+    assert!(old.apply(retained.unwrap()));
+    // 22 毫秒时，首台完工两批、发两包，末台刚开第一批、到一包。
+    assert_eq!(old.row(0).unwrap().output, 200 - 6);
+    assert_eq!(old.row(N - 1).unwrap().input, 100_000 - 100 + 3);
+}
+
+#[test]
+fn fallback_for_item_changes_edits_exposed_handles_holes_and_rewinds() {
+    check_fallback(ProductionCursor::default());
+    check_fallback(ProductionCursor::deferred());
+}
+
+fn check_fallback(mut cursor: ProductionCursor) {
+    let mut f = line();
     let mut mirror = ProductionMirror::default();
     let mut check = |p: &Plant, input, output| {
         let d = cursor.read(p, input, output, &Reverse);

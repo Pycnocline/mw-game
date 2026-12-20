@@ -1,12 +1,15 @@
 //! 本页上一次授权以来的有效供电时间只结算一次。
 //! 熄火的行冻结，整批恰好完工的行转入待开工序列。
-use super::super::{delta::Model, parallel::Cell, read_lock, Machine, ProductionRow};
+use super::super::{parallel::Cell, read_lock, Machine, ProductionRow};
 use mw_power::{LoadReq, Wait};
 use std::sync::Arc;
 mod column;
 mod grant;
+mod projection;
 use column::Periods;
+pub(in crate::plant) use projection::Snapshot;
 
+#[derive(Clone, Copy)]
 struct Clock {
     served: u64,
     left: u64,
@@ -24,12 +27,11 @@ struct Stock {
     take: u32,
     give: u32,
     power: u64,
-    received: u64,
-    shipped: u64,
 }
 
 pub(in crate::plant) struct Page {
-    stock: Vec<Stock>,
+    stock: Arc<Vec<Stock>>,
+    cargo: Cargo,
     periods: Option<Periods>,
     pub(in crate::plant) same_items: Option<(u32, u32)>,
     pub(in crate::plant) stamp: Arc<()>,
@@ -84,8 +86,6 @@ impl Page {
                 take: recipe.inputs[0].1,
                 give: recipe.outputs[0].1,
                 power: req.load.demand,
-                received: 0,
-                shipped: 0,
             });
             requests.push(req.load);
         }
@@ -97,7 +97,8 @@ impl Page {
             stamp: Arc::new(()),
             revision: 0,
             rows,
-            stock,
+            stock: Arc::new(stock),
+            cargo: Cargo::default(),
             requests,
             bound,
             running: Vec::with_capacity(cells.len()),
@@ -118,10 +119,23 @@ impl Page {
     pub fn prepare(&mut self, elapsed: u64, full: bool, compact: bool) {
         self.transfers.clear();
         self.pending += elapsed;
+        // 等额、无局部限流时，上一轮获准开工的申请现在全是在制。
+        // 在此之前不能重排。若还没有完工，直接平移两组计数即可。
+        if compact && self.changed && self.grant[1] != 0 {
+            let started = self.grant[1];
+            self.counts[0] += started;
+            self.counts[1] -= started;
+            self.grant = [self.grant[0] + started, 0];
+            self.changed = false;
+        }
         self.previous = self.grant;
         self.dirty = self.changed || elapsed >= self.next;
         if !self.dirty {
             self.next -= elapsed;
+            return;
+        }
+        if compact && self.previous == [self.rows.len(), 0] {
+            self.prepare_powered(full);
             return;
         }
         self.settle(full);
@@ -153,7 +167,7 @@ impl Page {
             }
             row.served += elapsed;
             if elapsed >= row.left {
-                // 全供时可直接跨越连续续批。限电时只推进至首个完工点。
+                // 满供或已证明原位续批时可跨越多个完工点。
                 row.left = row.duration - (elapsed - row.left) % row.duration;
                 row.running = full;
             } else {
@@ -170,30 +184,18 @@ impl Page {
         });
     }
 
-    pub(in crate::plant) fn capture_models(&self, elapsed: u64, out: &mut Vec<Model>) {
-        let elapsed = elapsed + self.pending;
-        out.clear();
-        out.extend(self.stock.iter().zip(&self.rows).map(|(s, c)| Model {
-            base: Self::project(s, c, elapsed),
-            first: if elapsed < c.left {
-                c.left - elapsed
-            } else {
-                c.duration - (elapsed - c.left) % c.duration
-            },
-            duration: c.duration,
-            power: if c.on { s.power } else { 0 },
-            take: s.take,
-            give: s.give,
-        }));
-    }
-
     #[inline]
     pub fn read(&self, i: usize, elapsed: u64, items: (u32, u32)) -> Option<ProductionRow> {
         let stock = &self.stock[i];
         if items != stock.items {
             return None;
         }
-        Some(Self::project(stock, &self.rows[i], elapsed + self.pending))
+        Some(Self::project(
+            stock,
+            &self.rows[i],
+            elapsed + self.pending,
+            self.cargo.at(i),
+        ))
     }
 
     // 同一物品对的整页只核对一次编号。迭代器同时顺序访问两列和调用方的输出缓冲。
@@ -209,14 +211,19 @@ impl Page {
             );
             return true;
         }
-        for ((s, c), out) in self.stock.iter().zip(&self.rows).zip(rows) {
-            *out = Self::project(s, c, elapsed + self.pending);
+        for (i, ((s, c), out)) in self.stock.iter().zip(&self.rows).zip(rows).enumerate() {
+            *out = Self::project(s, c, elapsed + self.pending, self.cargo.at(i));
         }
         true
     }
 
     #[inline]
-    fn project(stock: &Stock, clock: &Clock, elapsed: u64) -> ProductionRow {
+    fn project(
+        stock: &Stock,
+        clock: &Clock,
+        elapsed: u64,
+        [received, shipped]: [u64; 2],
+    ) -> ProductionRow {
         let served = clock.served + if clock.on { elapsed } else { 0 };
         let done = if served < stock.first {
             0
@@ -229,9 +236,8 @@ impl Page {
         row.energy_used += served * stock.power;
         row.next_seq += started;
         row.remaining_batches -= started;
-        row.input =
-            (u64::from(row.input) + stock.received - u64::from(stock.take) * started) as u32;
-        row.output = (u64::from(row.output) + u64::from(stock.give) * done - stock.shipped) as u32;
+        row.input = (u64::from(row.input) + received - u64::from(stock.take) * started) as u32;
+        row.output = (u64::from(row.output) + u64::from(stock.give) * done - shipped) as u32;
         row
     }
 
@@ -255,5 +261,16 @@ impl Page {
         } else {
             Wait::SourceShort
         };
+    }
+}
+
+// 生产基线保持不可变。只有货运所在页的收发计数列需要写时复制。
+#[derive(Clone, Default)]
+struct Cargo(Option<Arc<Vec<[u64; 2]>>>);
+
+impl Cargo {
+    #[inline]
+    fn at(&self, i: usize) -> [u64; 2] {
+        self.0.as_ref().map_or([0; 2], |rows| rows[i])
     }
 }

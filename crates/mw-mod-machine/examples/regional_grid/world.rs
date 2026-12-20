@@ -146,8 +146,8 @@ impl World {
         }
     }
 
-    pub fn step(&mut self, frame: u64, pool: Option<&SimPool>) {
-        let target = (frame + 1) * 1000 / 60;
+    pub fn step(&mut self, frame: u64, hz: u64, pool: Option<&SimPool>) {
+        let target = (frame + 1) * 1000 / hz;
         let dt = target - self.shop.now_ms();
         let plant = &mut self.shop.factory.plant;
         if self.edit && frame > 0 {
@@ -162,7 +162,8 @@ impl World {
             }
         }
         if let Some(cargo) = &mut self.cargo {
-            let power = FULL * [75, 90, 80, 85][(frame as usize / 15) % 4] / 100;
+            let quarter = frame / (hz / 4);
+            let power = FULL * [75, 90, 80, 85][quarter as usize % 4] / 100;
             if self.power != power {
                 plant.grid_mut().set_free_output(0, power);
                 self.power = power;

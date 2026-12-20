@@ -1,5 +1,5 @@
 //! 订阅者只拥有不可变数据。时钟帧不遍历模型，按需查询单行或批量展开。
-use super::{Frame, Payload, ProductionDelta, ProductionRow, WIDTH};
+use super::{Frame, Models, Payload, ProductionDelta, ProductionRow, WIDTH};
 use mw_power::PageExecutor;
 use std::sync::Arc;
 
@@ -61,7 +61,7 @@ impl ProductionMirror {
                 .map(|i| rows[i]);
         }
         let page = self.pages.get(id / WIDTH)?;
-        Some(page.models.get(id % WIDTH)?.at(self.now - page.at))
+        page.models.at(id % WIDTH, self.now - page.at)
     }
 
     /// 按稳定机器编号展开全部计数，调用方可复用输出空间。
@@ -69,16 +69,34 @@ impl ProductionMirror {
         if let Some(plain) = &self.plain {
             rows.clone_from(plain);
         } else if let Some(last) = self.pages.last() {
-            rows.resize(last.index * WIDTH + last.models.len(), last.models[0].base);
+            rows.resize(
+                last.index * WIDTH + last.models.len(),
+                last.models.at(0, 0).unwrap(),
+            );
             pool.for_each(rows, WIDTH, |offset, chunk| {
                 let page = &self.pages[offset / WIDTH];
                 let dt = self.now - page.at;
-                for (out, model) in chunk.iter_mut().zip(&page.models) {
-                    *out = model.at(dt);
+                match &page.models {
+                    Models::Ready(models) => {
+                        for (out, model) in chunk.iter_mut().zip(models) {
+                            *out = model.at(dt);
+                        }
+                    }
+                    Models::Deferred(snapshot) => snapshot.write(dt, chunk),
                 }
             });
         } else {
             rows.clear();
+        }
+    }
+}
+
+impl Models {
+    #[inline]
+    fn at(&self, i: usize, dt: u64) -> Option<ProductionRow> {
+        match self {
+            Self::Ready(rows) => Some(rows.get(i)?.at(dt)),
+            Self::Deferred(snapshot) => snapshot.at(i, dt),
         }
     }
 }

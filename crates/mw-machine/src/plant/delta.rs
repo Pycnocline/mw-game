@@ -3,7 +3,10 @@
 mod mirror;
 pub use mirror::ProductionMirror;
 
-use super::{resident::WIDTH, Plant, ProductionRow};
+use super::{
+    resident::{Snapshot, WIDTH},
+    Plant, ProductionRow,
+};
 use crate::ItemId;
 use mw_power::PageExecutor;
 use std::sync::{Arc, Weak};
@@ -35,11 +38,25 @@ impl Model {
     }
 }
 
-#[derive(Default)]
+// 读法固定在订阅上。同一游标的两份缓冲总是持有同种表示。
+enum Models {
+    Ready(Vec<Model>),
+    Deferred(Snapshot),
+}
+
+impl Models {
+    fn len(&self) -> usize {
+        match self {
+            Self::Ready(rows) => rows.len(),
+            Self::Deferred(snapshot) => snapshot.len(),
+        }
+    }
+}
+
 struct Frame {
     index: usize,
     at: u64,
-    models: Vec<Model>,
+    models: Models,
 }
 
 #[derive(Clone)]
@@ -96,18 +113,26 @@ impl ProductionDelta {
 }
 
 // 旧更新被订阅者留存时另开缓冲。正常消费时按变化页复用双缓冲。
-#[derive(Default)]
 struct Buffers<T> {
     current: Option<Arc<T>>,
     spare: Option<Arc<T>>,
 }
 
-impl<T: Default> Buffers<T> {
-    fn vacant(&mut self) -> Arc<T> {
+impl<T> Default for Buffers<T> {
+    fn default() -> Self {
+        Self {
+            current: None,
+            spare: None,
+        }
+    }
+}
+
+impl<T> Buffers<T> {
+    fn vacant(&mut self, create: impl FnOnce() -> T) -> Arc<T> {
         self.spare
             .take()
             .filter(|p| Arc::strong_count(p) == 1)
-            .unwrap_or_default()
+            .unwrap_or_else(|| Arc::new(create()))
     }
 
     fn publish(&mut self, value: &Arc<T>) {
@@ -124,8 +149,10 @@ struct Seen {
 }
 
 /// 每条订阅使用独立游标。只记录观察状态，读取频率不改变机器结算。
+/// 默认发布时计算计数，适合密集读取。少量点查可用 [Self::deferred]。
 #[derive(Default)]
 pub struct ProductionCursor {
+    deferred: bool,
     stream: Arc<()>,
     revision: u64,
     now: u64,
@@ -137,6 +164,15 @@ pub struct ProductionCursor {
 }
 
 impl ProductionCursor {
+    /// 创建按需计算的订阅。变更页只复制时钟并共享不可变库存，适合每次只查少量机器。
+    /// 长期保留旧更新会同时保留旧的库存列。更换游标时应使用新的镜像。
+    pub fn deferred() -> Self {
+        Self {
+            deferred: true,
+            ..Self::default()
+        }
+    }
+
     /// 丢包后请求下次发布完整基线，保留修订号以拒绝迟到的旧包。
     pub fn reset(&mut self) {
         self.items = None;
@@ -153,7 +189,10 @@ impl ProductionCursor {
         pool: &impl PageExecutor,
     ) -> ProductionDelta {
         if self.revision == u64::MAX {
-            *self = Self::default();
+            *self = Self {
+                deferred: self.deferred,
+                ..Self::default()
+            };
         }
         let items = (input, output);
         let mut reset = self.items != Some(items) || plant.now < self.now;
@@ -185,15 +224,25 @@ impl ProductionCursor {
                 if !reset && seen.stamp.as_ptr() == stamp && seen.revision == page.revision {
                     continue;
                 }
-                let mut frame = seen.frames.vacant();
-                Arc::get_mut(&mut frame).unwrap().index = index;
-                changes.push(frame);
+                changes.push(seen.frames.vacant(|| Frame {
+                    index,
+                    at: plant.now,
+                    models: if self.deferred {
+                        Models::Deferred(page.snapshot())
+                    } else {
+                        Models::Ready(Vec::new())
+                    },
+                }));
             }
             let capture = |_: usize, batch: &mut [Arc<Frame>]| {
                 for frame in batch {
                     let out = Arc::get_mut(frame).unwrap();
                     out.at = plant.now;
-                    r.pages[out.index].capture_models(r.elapsed, &mut out.models);
+                    let page = &r.pages[out.index];
+                    match &mut out.models {
+                        Models::Ready(rows) => page.capture_models(r.elapsed, rows),
+                        Models::Deferred(snapshot) => page.capture_clocks(r.elapsed, snapshot),
+                    }
                 }
             };
             if changes.len() < 8 {
@@ -217,7 +266,7 @@ impl ProductionCursor {
             if !self.changes.is_empty() {
                 self.changes = Arc::default();
             }
-            let mut rows = self.plain.vacant();
+            let mut rows = self.plain.vacant(Vec::new);
             plant.read_production_into(input, output, pool, Arc::get_mut(&mut rows).unwrap());
             changed = changed || self.plain.current.as_ref() != Some(&rows);
             if changed {

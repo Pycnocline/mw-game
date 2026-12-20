@@ -69,6 +69,22 @@ impl Dispatch {
         self.stats.rewired
     }
 
+    // 单源、等额、无局部限流。若获电且在制的恰好是前 K 台，后面无停电在制，
+    // 前 K 台中任意一批同时完工都会释放足够的容量，并按序优先续批。
+    // 这里只证明可以跨过自然完工，不参与拓扑编辑的满供证明。
+    pub(super) fn stable_prefix(&self, pages: &[Page], limit: usize) -> bool {
+        if !matches!(&self.network, Network::Tree(tree) if !tree.constrained()) {
+            return false;
+        }
+        pages.iter().enumerate().all(|(i, page)| {
+            let expected = limit.saturating_sub(i * super::WIDTH).min(super::WIDTH);
+            let granted = page.grant[0] + page.grant[1];
+            page.grant[0] == page.counts[0]
+                && granted == expected
+                && (expected == 0 || expected == super::WIDTH || page.powered_prefix(expected))
+        })
+    }
+
     pub(super) fn redistribute(
         &mut self,
         p: &mut Plant,

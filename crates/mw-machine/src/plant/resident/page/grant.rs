@@ -3,7 +3,49 @@ use super::{Page, Wait};
 use mw_power::LoadResult;
 
 impl Page {
+    pub(in crate::plant::resident) fn powered_prefix(&self, count: usize) -> bool {
+        self.rows.iter().take(count).all(|row| row.on)
+    }
+
+    // 上次整页获电。先统计本时刻释放的槽和下一期限，用计数参与全局裁决。
+    // 暂时保留在制位，只有本轮失去整页授权才需要逐行恢复待开工队列。
+    pub(super) fn prepare_powered(&mut self, continuous: bool) {
+        let mut due = 0;
+        self.next = u64::MAX;
+        if continuous {
+            self.settle(true);
+            self.next = self.rows.iter().map(|r| r.left).min().unwrap();
+        } else {
+            // 限电下只走到首个完工点。此时所有行上次均在制且获电。
+            let dt = std::mem::take(&mut self.pending);
+            debug_assert!(dt > 0);
+            for row in &mut self.rows {
+                debug_assert!(row.on && row.running && dt <= row.left);
+                row.served += dt;
+                row.left -= dt;
+                if row.left == 0 {
+                    due += 1;
+                    row.left = row.duration;
+                }
+                self.next = self.next.min(row.left);
+            }
+        }
+        self.counts = [self.rows.len() - due, due];
+    }
+
     fn apply(&mut self, report: bool) {
+        if report && self.dirty && self.previous == [self.rows.len(), 0] {
+            if self.grant == self.counts {
+                self.changed = self.counts[1] != 0;
+                return;
+            }
+            if self.counts[1] != 0 {
+                // 至少走过一毫秒且未越过首个完工点，只有刚完工的行剩余整周期。
+                for row in &mut self.rows {
+                    row.running = row.left != row.duration;
+                }
+            }
+        }
         if !self.dirty {
             if self.grant == self.previous {
                 return;
@@ -89,11 +131,13 @@ impl Page {
         receive: bool,
     ) {
         self.periods = None;
-        let stock = &mut self.stock[offset];
-        if receive && stock.items.0 == item {
-            stock.received += u64::from(n);
-        } else if !receive && stock.items.1 == item {
-            stock.shipped += u64::from(n);
+        let stock = &self.stock[offset];
+        if (receive && stock.items.0 == item) || (!receive && stock.items.1 == item) {
+            let counters = self
+                .cargo
+                .0
+                .get_or_insert_with(|| std::sync::Arc::new(vec![[0; 2]; self.rows.len()]));
+            std::sync::Arc::make_mut(counters)[offset][usize::from(!receive)] += u64::from(n);
         }
         self.mark_changed();
     }

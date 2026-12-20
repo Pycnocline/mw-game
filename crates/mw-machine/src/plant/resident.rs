@@ -6,7 +6,7 @@ use super::{parallel::Cell, write_lock, Plant};
 use district::Dispatch;
 pub use district::DistrictStats;
 use mw_power::PageExecutor;
-pub(super) use page::Page;
+pub(super) use page::{Page, Snapshot};
 use std::sync::{Arc, OnceLock, Weak};
 
 pub(super) const WIDTH: usize = 256;
@@ -25,6 +25,7 @@ pub(super) struct Resident {
     pub(super) elapsed: u64,
     next: u64,
     full: bool,
+    stable_prefix: bool,
     reorder: bool,
     published: OnceLock<Vec<OnceLock<()>>>,
 }
@@ -67,6 +68,7 @@ impl Resident {
             next: 0,
             pages,
             full: false,
+            stable_prefix: false,
             reorder: false,
             supply: Weak::new(),
             layout: p.grid.layout_token(),
@@ -95,7 +97,8 @@ impl Resident {
 
     fn allocate(&mut self, p: &mut Plant, pool: &impl PageExecutor) -> bool {
         let elapsed = std::mem::take(&mut self.elapsed);
-        let full = self.full;
+        // 上一段的在制机器都能原位续批，跨过的每次完工都已重新开工。
+        let full = self.full || self.stable_prefix;
         Arc::make_mut(&mut self.controls);
         let limit = if let Some(limit) =
             self.dispatch
@@ -118,7 +121,8 @@ impl Resident {
         // 局部过载时，刚开工的设备下一次申请会移到在制队列。
         // 本时刻保留原始授权顺序，下一次求解再按新顺序发布逐项等待原因。
         self.reorder = limit == usize::MAX && self.pages.iter().any(|page| page.changed);
-        self.next = if self.full {
+        self.stable_prefix = !self.full && self.dispatch.stable_prefix(&self.pages, limit);
+        self.next = if self.full || self.stable_prefix {
             u64::MAX
         } else {
             self.pages.iter().map(|p| p.next).min().unwrap()
