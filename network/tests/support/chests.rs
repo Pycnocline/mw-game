@@ -49,13 +49,26 @@ pub fn seeded() -> Containers {
 
 /// 建带箱子的分代存档。`chests` 为 `None` 时不写箱子域（旧存档）。
 pub fn make_save(dir: &Path, chests: Option<&Containers>) -> Result<Registry> {
+    let bytes = chests.map(|c| c.encode().unwrap());
+    make_save_raw(dir, bytes.as_deref(), &[])
+}
+
+/// 同上，但箱子域直接给字节（旧版编码、损坏数据），并可追加世界元数据记录。
+pub fn make_save_raw(
+    dir: &Path,
+    chests: Option<&[u8]>,
+    records: &[(&str, &str)],
+) -> Result<Registry> {
     let mut blocks = Registry::new();
     for name in ["base:stone", "base:sand", "base:chest"] {
         blocks.register(BlockDef::solid(name, 1)).unwrap();
     }
     let meta = WorldMeta {
         spawn: Some([0, 0, 0]),
-        records: [("items.names".into(), "base:copper_ore,base:iron_ore".into())].into(),
+        records: [("items.names".into(), "base:copper_ore,base:iron_ore".into())]
+            .into_iter()
+            .chain(records.iter().map(|(k, v)| ((*k).into(), (*v).into())))
+            .collect(),
         ..WorldMeta::default()
     };
     let mut store = DirStore::create_generational(dir, &blocks, meta)?;
@@ -91,7 +104,7 @@ pub fn make_save(dir: &Path, chests: Option<&Containers>) -> Result<Registry> {
         .unwrap();
     world.save(&mut store).unwrap();
     if let Some(chests) = chests {
-        store.write_state("chests", &chests.encode().unwrap())?;
+        store.write_state("chests", chests)?;
     }
     store.flush()?;
     Ok(blocks)

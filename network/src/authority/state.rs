@@ -152,7 +152,7 @@ pub(super) fn build_state(
         ),
     };
     // 容器域损坏则拒绝开服；旧存档没有该域则为空。
-    let chests = super::chests::ChestHost::load(&mut store, item_reg.clone())?;
+    let chests = super::chests::ChestHost::load(&mut store, item_reg.clone(), &save.meta)?;
     let block_table = Arc::new(super::block_table::BlockTable::build(
         &block_names,
         &item_reg,

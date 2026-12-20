@@ -1,11 +1,13 @@
 //! 宿主持有的容器状态：箱子与遗物箱由服务端独占，写入只经 `run_base` 的暂存差量与提交。
 //!
-//! 存档沿用 `chests` v3 编码（`Containers::encode` / `decode`），域修订另存一个八字节的
+//! 存档沿用 `chests` v3 编码（`Containers::encode` / `decode`）；读到 v1、v2 时先迁成 v3
+//! （见 `chests_migrate`），并随下次存档写回，迁移失败同样拒绝开服。域修订另存一个八字节的
 //! `authority-chests-rev`：它是整个容器域的计数，每次有写入的操作加一，交接日志按它判断
 //! “已含 / 未含”。两个域和玩家分片、世界批次同批提交，所以日志里 `applied_upto` 之后的
 //! 记录一定不在已存的容器里。损坏的域拒绝开服，不当作空处理。
 
 use super::block_table::BlockTable;
+use super::chests_migrate;
 use super::chests_view::ChestSnap;
 use super::handoff_hook::Part;
 use anyhow::{anyhow, bail, Result};
@@ -15,7 +17,7 @@ use mw_mod_containers::{
     CHEST_SLOTS, CONTAINERS_ID,
 };
 use mw_runtime::action::{Domain, Stage};
-use mw_save::StateStore;
+use mw_save::{StateStore, WorldMeta};
 use mw_world::BlockId;
 use std::sync::Arc;
 
@@ -31,6 +33,8 @@ pub(super) struct ChestHost {
     rev: u64,
     /// 已落盘的修订，与当前不同即为脏。
     saved: u64,
+    /// 域是从旧版编码迁来的：内容未变也要在下次存档写成 v3。
+    migrated: bool,
 }
 
 impl ChestHost {
@@ -41,14 +45,28 @@ impl ChestHost {
             containers: Containers::new(items),
             rev: 0,
             saved: 0,
+            migrated: false,
         }
     }
 
-    /// 读存档域。没有该域则为空；域存在但无法解码一律报错，拒绝开服。
-    pub(super) fn load(store: &mut dyn StateStore, items: Arc<ItemRegistry>) -> Result<Self> {
+    /// 读存档域。没有该域则为空；v1、v2 先迁成 v3，随下次存档写回；
+    /// 域存在但无法迁移或解码一律报错，拒绝开服。`meta` 是存盘原样的世界元数据。
+    pub(super) fn load(
+        store: &mut dyn StateStore,
+        items: Arc<ItemRegistry>,
+        meta: &WorldMeta,
+    ) -> Result<Self> {
+        let mut migrated = false;
         let containers = match store.read_state(CHESTS_STATE)? {
-            Some(bytes) => Containers::decode(&bytes, items)
-                .map_err(|e| anyhow!("{CHESTS_STATE} 存档域损坏：{e}"))?,
+            Some(mut bytes) => {
+                if chests_migrate::is_legacy(&bytes) {
+                    bytes = chests_migrate::to_v3(&bytes, meta, &items)
+                        .map_err(|e| anyhow!("{CHESTS_STATE} 旧版存档无法迁移：{e}"))?;
+                    migrated = true;
+                }
+                Containers::decode(&bytes, items)
+                    .map_err(|e| anyhow!("{CHESTS_STATE} 存档域损坏：{e}"))?
+            }
             None => Containers::new(items),
         };
         let rev = match store.read_state(CHESTS_REV_STATE)? {
@@ -64,7 +82,14 @@ impl ChestHost {
             containers,
             rev,
             saved: rev,
+            migrated,
         })
+    }
+
+    /// 没有待写回的内容（测试用）。
+    #[cfg(test)]
+    pub(super) fn clone_clean(&self) -> bool {
+        self.rev == self.saved && !self.migrated
     }
 
     /// 容器域修订。
@@ -145,7 +170,7 @@ impl ChestHost {
 
     /// 在世界批次内预写。没有改动不写；返回要在批次成功后登记的修订。
     pub(super) fn stage_save(&self, store: &mut dyn StateStore) -> Result<Option<u64>> {
-        if self.rev == self.saved {
+        if self.rev == self.saved && !self.migrated {
             return Ok(None);
         }
         let Ok(bytes) = self.containers.encode() else {
@@ -159,6 +184,7 @@ impl ChestHost {
     /// 批次成功后登记已存修订。
     pub(super) fn mark_saved(&mut self, rev: u64) {
         self.saved = rev;
+        self.migrated = false;
     }
 }
 
@@ -188,7 +214,7 @@ mod tests {
     #[test]
     fn a_missing_domain_is_empty_and_a_clean_host_writes_nothing() {
         let mut store = MemoryStore::default();
-        let host = ChestHost::load(&mut store, items()).unwrap();
+        let host = ChestHost::load(&mut store, items(), &WorldMeta::default()).unwrap();
         assert_eq!(host.rev(), 0);
         assert!(host.stage_save(&mut store).unwrap().is_none());
         assert!(store.read_state(CHESTS_STATE).unwrap().is_none());
@@ -198,7 +224,7 @@ mod tests {
     fn commits_bump_the_revision_and_save_only_when_dirty_then_round_trip() {
         let reg = items();
         let mut store = MemoryStore::default();
-        let mut host = ChestHost::load(&mut store, reg.clone()).unwrap();
+        let mut host = ChestHost::load(&mut store, reg.clone(), &WorldMeta::default()).unwrap();
         let stage = created(&host);
         let part = host.part(&stage).unwrap();
         assert_eq!((part.pre, part.post), (0, 1));
@@ -214,7 +240,7 @@ mod tests {
             host.stage_save(&mut store).unwrap().is_none(),
             "清脏后不再写"
         );
-        let back = ChestHost::load(&mut store, reg).unwrap();
+        let back = ChestHost::load(&mut store, reg, &WorldMeta::default()).unwrap();
         assert_eq!(back.rev(), 1);
         assert_eq!(
             back.snap(&[[1, 2, 3]])
@@ -230,10 +256,12 @@ mod tests {
     fn corrupt_or_malformed_domains_are_refused_not_treated_as_empty() {
         let mut store = MemoryStore::default();
         store.write_state(CHESTS_STATE, b"\x03junk").unwrap();
-        let err = ChestHost::load(&mut store, items()).err().unwrap();
+        let err = ChestHost::load(&mut store, items(), &WorldMeta::default())
+            .err()
+            .unwrap();
         assert!(err.to_string().contains("chests"), "{err}");
         let mut store = MemoryStore::default();
         store.write_state(CHESTS_REV_STATE, &[1, 2, 3]).unwrap();
-        assert!(ChestHost::load(&mut store, items()).is_err());
+        assert!(ChestHost::load(&mut store, items(), &WorldMeta::default()).is_err());
     }
 }
