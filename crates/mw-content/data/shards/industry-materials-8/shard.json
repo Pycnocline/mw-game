@@ -1,0 +1,630 @@
+{
+ "group": "industry-materials-8",
+ "entries": [
+  {
+   "id": "base:molten_copper",
+   "kind": "fluid",
+   "fields": {
+    "portion_ml": 120,
+    "role": "smelting and casting intermediate",
+    "material": "material:copper",
+    "tier_follows_material": true
+   }
+  },
+  {
+   "id": "base:molten_tin",
+   "kind": "fluid",
+   "fields": {
+    "portion_ml": 120,
+    "role": "smelting and casting intermediate",
+    "material": "material:tin",
+    "tier_follows_material": true
+   }
+  },
+  {
+   "id": "base:molten_lead",
+   "kind": "fluid",
+   "fields": {
+    "portion_ml": 120,
+    "role": "smelting and casting intermediate",
+    "material": "material:lead",
+    "tier_follows_material": true
+   }
+  },
+  {
+   "id": "base:molten_solder",
+   "kind": "fluid",
+   "fields": {
+    "portion_ml": 120,
+    "role": "smelting and casting intermediate"
+   }
+  },
+  {
+   "id": "base:molten_zinc",
+   "kind": "fluid",
+   "fields": {
+    "portion_ml": 120,
+    "role": "smelting and casting intermediate",
+    "material": "material:zinc",
+    "tier_follows_material": true
+   }
+  },
+  {
+   "id": "base:molten_bronze",
+   "kind": "fluid",
+   "fields": {
+    "portion_ml": 120,
+    "role": "smelting and casting intermediate",
+    "material": "material:bronze",
+    "tier_follows_material": true
+   }
+  },
+  {
+   "id": "base:molten_iron",
+   "kind": "fluid",
+   "fields": {
+    "portion_ml": 120,
+    "role": "smelting and casting intermediate",
+    "material": "material:iron",
+    "tier_follows_material": true
+   }
+  },
+  {
+   "id": "base:molten_gold",
+   "kind": "fluid",
+   "fields": {
+    "portion_ml": 120,
+    "role": "smelting and casting intermediate",
+    "material": "material:gold",
+    "tier_follows_material": true
+   }
+  },
+  {
+   "id": "base:molten_silver",
+   "kind": "fluid",
+   "fields": {
+    "portion_ml": 120,
+    "role": "smelting and casting intermediate",
+    "material": "material:silver",
+    "tier_follows_material": true
+   }
+  },
+  {
+   "id": "base:molten_brass",
+   "kind": "fluid",
+   "fields": {
+    "portion_ml": 120,
+    "role": "smelting and casting intermediate"
+   }
+  },
+  {
+   "id": "base:molten_nickel",
+   "kind": "fluid",
+   "fields": {
+    "portion_ml": 120,
+    "role": "smelting and casting intermediate",
+    "material": "material:nickel",
+    "tier_follows_material": true
+   }
+  },
+  {
+   "id": "base:molten_steel",
+   "kind": "fluid",
+   "fields": {
+    "portion_ml": 120,
+    "role": "smelting and casting intermediate",
+    "material": "material:steel",
+    "tier_follows_material": true
+   }
+  },
+  {
+   "id": "base:molten_aluminum",
+   "kind": "fluid",
+   "fields": {
+    "portion_ml": 120,
+    "role": "smelting and casting intermediate"
+   }
+  },
+  {
+   "id": "base:molten_stainless",
+   "kind": "fluid",
+   "fields": {
+    "portion_ml": 120,
+    "role": "smelting and casting intermediate"
+   }
+  },
+  {
+   "id": "base:molten_electrum",
+   "kind": "fluid",
+   "fields": {
+    "portion_ml": 120,
+    "role": "smelting and casting intermediate"
+   }
+  },
+  {
+   "id": "base:molten_nichrome",
+   "kind": "fluid",
+   "fields": {
+    "portion_ml": 120,
+    "role": "smelting and casting intermediate"
+   }
+  },
+  {
+   "id": "base:molten_platinum",
+   "kind": "fluid",
+   "fields": {
+    "portion_ml": 120,
+    "role": "smelting and casting intermediate"
+   }
+  },
+  {
+   "id": "base:molten_chromium",
+   "kind": "fluid",
+   "fields": {
+    "portion_ml": 120,
+    "role": "smelting and casting intermediate"
+   }
+  },
+  {
+   "id": "base:molten_uranium",
+   "kind": "fluid",
+   "fields": {
+    "portion_ml": 120,
+    "role": "smelting and casting intermediate"
+   }
+  },
+  {
+   "id": "base:molten_titanium",
+   "kind": "fluid",
+   "fields": {
+    "portion_ml": 120,
+    "role": "smelting and casting intermediate"
+   }
+  },
+  {
+   "id": "base:molten_tungsten",
+   "kind": "fluid",
+   "fields": {
+    "portion_ml": 120,
+    "role": "smelting and casting intermediate"
+   }
+  },
+  {
+   "id": "base:molten_plastic",
+   "kind": "fluid",
+   "fields": {
+    "portion_ml": 120,
+    "role": "smelting and casting intermediate"
+   }
+  },
+  {
+   "id": "base:molten_rubber",
+   "kind": "fluid",
+   "fields": {
+    "portion_ml": 120,
+    "role": "smelting and casting intermediate"
+   }
+  },
+  {
+   "id": "base:molten_resin",
+   "kind": "fluid",
+   "fields": {
+    "portion_ml": 120,
+    "role": "smelting and casting intermediate"
+   }
+  },
+  {
+   "id": "material:copper",
+   "kind": "material",
+   "tier": 0,
+   "fields": {
+    "hardness": 2,
+    "conductive": true,
+    "alloy": false
+   }
+  },
+  {
+   "id": "material:tin",
+   "kind": "material",
+   "tier": 0,
+   "fields": {
+    "hardness": 1,
+    "conductive": true,
+    "alloy": false
+   }
+  },
+  {
+   "id": "material:lead",
+   "kind": "material",
+   "tier": 0,
+   "fields": {
+    "hardness": 1,
+    "conductive": false,
+    "alloy": false
+   }
+  },
+  {
+   "id": "material:zinc",
+   "kind": "material",
+   "tier": 1,
+   "fields": {
+    "hardness": 3,
+    "conductive": false,
+    "alloy": false
+   }
+  },
+  {
+   "id": "material:bronze",
+   "kind": "material",
+   "tier": 1,
+   "fields": {
+    "hardness": 4,
+    "conductive": false,
+    "alloy": true
+   }
+  },
+  {
+   "id": "material:iron",
+   "kind": "material",
+   "tier": 1,
+   "fields": {
+    "hardness": 5,
+    "conductive": false,
+    "alloy": false
+   }
+  },
+  {
+   "id": "material:gold",
+   "kind": "material",
+   "tier": 1,
+   "fields": {
+    "hardness": 2,
+    "conductive": true,
+    "alloy": false
+   }
+  },
+  {
+   "id": "material:silver",
+   "kind": "material",
+   "tier": 1,
+   "fields": {
+    "hardness": 2,
+    "conductive": true,
+    "alloy": false
+   }
+  },
+  {
+   "id": "material:nickel",
+   "kind": "material",
+   "tier": 2,
+   "fields": {
+    "hardness": 4,
+    "conductive": false,
+    "alloy": false
+   }
+  },
+  {
+   "id": "material:steel",
+   "kind": "material",
+   "tier": 2,
+   "fields": {
+    "hardness": 6,
+    "conductive": false,
+    "alloy": true
+   }
+  },
+  {
+   "id": "base:casing_t1",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "grants": "device_level",
+    "device_level": 1,
+    "supply_cap": 1
+   }
+  },
+  {
+   "id": "base:casing_t2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "grants": "device_level",
+    "device_level": 2,
+    "supply_cap": 2
+   }
+  },
+  {
+   "id": "base:casing_t3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "grants": "device_level",
+    "device_level": 3,
+    "supply_cap": 3
+   }
+  },
+  {
+   "id": "base:casing_t4",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "grants": "device_level",
+    "device_level": 4,
+    "supply_cap": 4
+   }
+  },
+  {
+   "id": "base:casing_t5",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "grants": "device_level",
+    "device_level": 5,
+    "supply_cap": 5
+   }
+  },
+  {
+   "id": "base:casing_t6",
+   "kind": "item",
+   "tier": 6,
+   "fields": {
+    "grants": "device_level",
+    "device_level": 6,
+    "supply_cap": 6
+   }
+  },
+  {
+   "id": "base:casing_t7",
+   "kind": "item",
+   "tier": 7,
+   "fields": {
+    "grants": "device_level",
+    "device_level": 7,
+    "supply_cap": 7
+   }
+  },
+  {
+   "id": "base:control_board_t1",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "grants": "parallel_stations",
+    "extra_per_tier_above_device": 1,
+    "max_extra": 2
+   }
+  },
+  {
+   "id": "base:drive_t1",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "grants": "overclock",
+    "min_tiers_above_device": 1
+   }
+  },
+  {
+   "id": "base:drive_t2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "grants": "overclock",
+    "min_tiers_above_device": 1
+   }
+  },
+  {
+   "id": "base:drive_t3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "grants": "overclock",
+    "min_tiers_above_device": 1
+   }
+  },
+  {
+   "id": "base:drive_t4",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "grants": "overclock",
+    "min_tiers_above_device": 1
+   }
+  },
+  {
+   "id": "base:drive_t5",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "grants": "overclock",
+    "min_tiers_above_device": 1
+   }
+  },
+  {
+   "id": "base:drive_t6",
+   "kind": "item",
+   "tier": 6,
+   "fields": {
+    "grants": "overclock",
+    "min_tiers_above_device": 1
+   }
+  },
+  {
+   "id": "base:drive_t7",
+   "kind": "item",
+   "tier": 7,
+   "fields": {
+    "grants": "overclock",
+    "min_tiers_above_device": 1
+   }
+  },
+  {
+   "id": "base:actuator_t1",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "grants": "forming_tier",
+    "forming_tier": 1
+   }
+  },
+  {
+   "id": "base:actuator_t2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "grants": "forming_tier",
+    "forming_tier": 2
+   }
+  },
+  {
+   "id": "base:actuator_t3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "grants": "forming_tier",
+    "forming_tier": 3
+   }
+  },
+  {
+   "id": "base:actuator_t4",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "grants": "forming_tier",
+    "forming_tier": 4
+   }
+  },
+  {
+   "id": "base:actuator_t5",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "grants": "forming_tier",
+    "forming_tier": 5
+   }
+  },
+  {
+   "id": "base:actuator_t6",
+   "kind": "item",
+   "tier": 6,
+   "fields": {
+    "grants": "forming_tier",
+    "forming_tier": 6
+   }
+  },
+  {
+   "id": "base:actuator_t7",
+   "kind": "item",
+   "tier": 7,
+   "fields": {
+    "grants": "forming_tier",
+    "forming_tier": 7
+   }
+  },
+  {
+   "id": "base:fluid_part_t1",
+   "kind": "fluid",
+   "tier": 1,
+   "fields": {
+    "grants": "fluid_port_throughput"
+   }
+  },
+  {
+   "id": "base:fluid_part_t2",
+   "kind": "fluid",
+   "tier": 2,
+   "fields": {
+    "grants": "fluid_port_throughput"
+   }
+  },
+  {
+   "id": "base:fluid_part_t3",
+   "kind": "fluid",
+   "tier": 3,
+   "fields": {
+    "grants": "fluid_port_throughput"
+   }
+  },
+  {
+   "id": "base:fluid_part_t4",
+   "kind": "fluid",
+   "tier": 4,
+   "fields": {
+    "grants": "fluid_port_throughput"
+   }
+  },
+  {
+   "id": "base:fluid_part_t5",
+   "kind": "fluid",
+   "tier": 5,
+   "fields": {
+    "grants": "fluid_port_throughput"
+   }
+  },
+  {
+   "id": "base:fluid_part_t6",
+   "kind": "fluid",
+   "tier": 6,
+   "fields": {
+    "grants": "fluid_port_throughput"
+   }
+  },
+  {
+   "id": "base:fluid_part_t7",
+   "kind": "fluid",
+   "tier": 7,
+   "fields": {
+    "grants": "fluid_port_throughput"
+   }
+  },
+  {
+   "id": "base:hammer",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "recipes": [
+     {
+      "machine": "base:hammer",
+      "inputs": [
+       [
+        "ingot",
+        3
+       ]
+      ],
+      "outputs": [
+       [
+        "plate",
+        2
+       ]
+      ],
+      "loss": "returned as powder"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:file",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "recipes": [
+     {
+      "machine": "base:file",
+      "inputs": [
+       [
+        "ingot",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "rod",
+        1
+       ]
+      ],
+      "loss": "returned as powder"
+     }
+    ],
+    "also": "hand gear, numbers pending"
+   }
+  }
+ ]
+}
