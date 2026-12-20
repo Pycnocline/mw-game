@@ -1,0 +1,334 @@
+{
+ "group": "tools-misc",
+ "entries": [
+  {
+   "id": "base:trinket_crafter_ring_1",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "gear",
+    "effect_class": "refund",
+    "refund_pct": 5,
+    "carry_on_ring": true,
+    "slot": "ring"
+   }
+  },
+  {
+   "id": "base:trinket_crafter_ring_2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "gear",
+    "effect_class": "refund",
+    "refund_pct": 10,
+    "carry_on_ring": true,
+    "slot": "ring"
+   }
+  },
+  {
+   "id": "base:trinket_crafter_ring_3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "gear",
+    "effect_class": "refund",
+    "refund_pct": 15,
+    "carry_on_ring": true,
+    "slot": "ring"
+   }
+  },
+  {
+   "id": "base:mob_sensor",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "class": "combat",
+    "radius": 24,
+    "detects": "hostile_only",
+    "output": "signal",
+    "energy": 0,
+    "persists_until_leave": true,
+    "connects": [
+     "indicator_lamp",
+     "alarm"
+    ]
+   }
+  },
+  {
+   "id": "base:shield_wood",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "class": "combat",
+    "full_value": 100,
+    "raise_with": "right_hold",
+    "guard_arc_deg": 45
+   }
+  },
+  {
+   "id": "base:shield_bronze",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "combat",
+    "full_value": 150,
+    "raise_with": "right_hold",
+    "guard_arc_deg": 45
+   }
+  },
+  {
+   "id": "base:shield_steel",
+   "kind": "item",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "combat",
+    "full_value": 200,
+    "raise_with": "right_hold",
+    "guard_arc_deg": 45
+   }
+  },
+  {
+   "id": "base:shield_titanium",
+   "kind": "item",
+   "tier": 4,
+   "provisional": true,
+   "fields": {
+    "class": "combat",
+    "full_value": 250,
+    "raise_with": "right_hold",
+    "guard_arc_deg": 45
+   }
+  },
+  {
+   "id": "base:glow_block",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "class": "wear",
+    "brightness": 10,
+    "needs_power": false,
+    "powers_devices": false,
+    "crafted_from": "glow_powder"
+   }
+  },
+  {
+   "id": "base:indicator_lamp",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "class": "wear",
+    "states": [
+     "green",
+     "yellow",
+     "red"
+    ],
+    "meaning": [
+     "normal",
+     "warning",
+     "fault"
+    ],
+    "brightness": 5,
+    "energy": 0
+   }
+  },
+  {
+   "id": "base:ui_light_readout",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "wear",
+    "gate": "G3",
+    "shows": [
+     "brightness",
+     "hostile_spawn"
+    ]
+   }
+  },
+  {
+   "id": "base:mob_wanderer",
+   "kind": "entity",
+   "tier": 0,
+   "fields": {
+    "class": "combat",
+    "spawn": "night_surface",
+    "max_light": 3,
+    "attack": "melee"
+   }
+  },
+  {
+   "id": "base:ui_look_info",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "gate": "G0/I1",
+    "shows": [
+     "name",
+     "mining_need",
+     "device_status"
+    ],
+    "sneak_expands": [
+     "batch_progress",
+     "power"
+    ],
+    "container_preview_kinds": 9
+   }
+  },
+  {
+   "id": "base:ui_durability_bar",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "gear",
+    "gate": "G0",
+    "shows": [
+     "durability",
+     "mod_slots_left"
+    ],
+    "broken": "grey",
+    "armor_total_in_inventory": true
+   }
+  },
+  {
+   "id": "base:ui_mob_info",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "combat",
+    "gate": "G4",
+    "shows": [
+     "name",
+     "health",
+     "variant_ability",
+     "elite_traits",
+     "drops"
+    ],
+    "drops_only_discovered": true
+   }
+  },
+  {
+   "id": "base:armor_mod_night_lens",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "wear",
+    "slot": "helmet",
+    "min_brightness": 8,
+    "changes_spawn": false
+   }
+  },
+  {
+   "id": "base:trinket_calm_charm",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "combat",
+    "effect_class": "calm",
+    "guard_radius_default": 16,
+    "guard_radius_with_charm": 8,
+    "affects_already_hostile": false
+   }
+  },
+  {
+   "id": "base:lantern",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "class": "wear",
+    "placeable": true,
+    "handheld": true
+   }
+  },
+  {
+   "id": "base:campfire",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "class": "wear",
+    "brightness": 12,
+    "burn_minutes_per_log": 8,
+    "burn_ms": 480000,
+    "no_hostile_spawn_radius": 8,
+    "cooking": false,
+    "changes_respawn": false
+   }
+  },
+  {
+   "id": "base:ui_darkness_option",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "wear",
+    "gate": "G1",
+    "options": [
+     "standard",
+     "dim",
+     "dark"
+    ],
+    "only_lower": true,
+    "standard_night_min_outdoor": 4,
+    "standard_night_min_cave": 2
+   }
+  },
+  {
+   "id": "base:trinket_headlamp",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "wear",
+    "effect_class": "light",
+    "slot": "head",
+    "light": 8,
+    "places_blocks": false,
+    "exclusive_with": "base:trinket_night_visor"
+   }
+  },
+  {
+   "id": "base:ui_recipe_lookup",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "gate": "G2",
+    "features": [
+     "sort_by_player_state",
+     "recipe_tree",
+     "shortfall",
+     "rate",
+     "bookmarks"
+    ]
+   }
+  },
+  {
+   "id": "base:reward_bag_decor",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "economy",
+    "source": "chapter_reward",
+    "content": [
+     "carpet",
+     "display_frame",
+     "tile_skin",
+     "dye"
+    ],
+    "functional_gear": false,
+    "counts_for_pity": false
+   }
+  },
+  {
+   "id": "base:relic_chest",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "spawn": "on_death_at_position",
+    "opens_for": [
+     "owner",
+     "team"
+    ],
+    "explosion_proof": true,
+    "needs_crafting": false
+   }
+  }
+ ]
+}
