@@ -10,6 +10,9 @@ use std::borrow::Cow;
 
 impl ChunkStore for DirStore {
     fn get(&mut self, pos: ChunkPos) -> Result<Option<Chunk>, SaveError> {
+        if self.bg.is_some() {
+            return self.bg_get(pos);
+        }
         let remap = self.remap.clone();
         let entries = self.ensure_region(region::region_of(pos))?;
         match entries.get(&pos) {
@@ -21,6 +24,9 @@ impl ChunkStore for DirStore {
     }
 
     fn put(&mut self, pos: ChunkPos, chunk: &Chunk) {
+        if self.bg.is_some() {
+            return self.bg_put(pos, chunk);
+        }
         let r = region::region_of(pos);
         let table = self.to_saved.clone();
         let to_saved = move |id: BlockId| table.get(id.0 as usize).copied().unwrap_or(id);
@@ -38,6 +44,9 @@ impl ChunkStore for DirStore {
 
     fn flush(&mut self) -> Result<(), SaveError> {
         self.ensure_writable()?;
+        if self.bg.is_some() {
+            return self.bg_flush();
+        }
         if self.gens.is_some() {
             self.gen_flush()?;
             if self.regions.len() > MAX_CACHED_REGIONS {
@@ -70,6 +79,9 @@ impl ChunkStore for DirStore {
 impl DirStore {
     /// 只读查询。仅在文件不存在或区域中没有该区块时返回空，损坏文件原样保留。
     pub fn read_checked(&self, pos: ChunkPos) -> Result<Option<Chunk>, SaveError> {
+        if self.bg.is_some() {
+            return self.bg_get(pos);
+        }
         let Some(entries) = self.checked_region(region::region_of(pos))? else {
             return Ok(None);
         };
@@ -115,7 +127,9 @@ impl DirStore {
         if let Some(entries) = self.regions.get(&r) {
             return Ok(Some(Cow::Borrowed(entries)));
         }
-        let read = if self.gens.is_some() {
+        let read = if self.bg.is_some() {
+            self.bg_region_bytes(r)
+        } else if self.gens.is_some() {
             self.gen_region_bytes(r)
         } else {
             std::fs::read(self.dir.join(region::file_name(r)))

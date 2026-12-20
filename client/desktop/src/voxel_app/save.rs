@@ -53,14 +53,24 @@ impl Play {
 
     /// 保存世界、玩家背包与叠加状态；任一失败均推送进 HUD 通知队列。
     pub(super) fn save(&mut self) {
-        self.save_snapshot();
+        self.save_snapshot(true);
     }
 
-    fn save_snapshot(&mut self) -> bool {
+    /// 自动存档：世界交给后台写盘线程，不等落盘。
+    pub(super) fn save_auto(&mut self) {
+        self.save_snapshot(false);
+    }
+
+    fn save_snapshot(&mut self, durable: bool) -> bool {
         if self.net.is_some() {
             return true;
         }
-        if let Err(e) = self.game.save() {
+        let saved = if durable {
+            self.game.save()
+        } else {
+            self.game.save_async()
+        };
+        if let Err(e) = saved {
             let msg = tr_args("desk.save.failed", &[("error", &e)]);
             crate::diag::log(Level::Error, "voxel_app", &msg);
             eprintln!("{msg}");
@@ -94,7 +104,7 @@ impl Play {
             session.disconnect();
             return;
         }
-        if !self.save_snapshot() {
+        if !self.save_snapshot(true) {
             return;
         }
         let Some(dir) = self.world.as_deref() else {

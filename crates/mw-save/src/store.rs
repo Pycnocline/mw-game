@@ -37,6 +37,8 @@ pub struct DirStore {
     pub(crate) problems: Vec<String>,
     /// 代文件布局的状态；旧布局为 `None`。
     pub(crate) gens: Option<crate::gens::Gens>,
+    /// 后台写盘模式的状态；见 [`DirStore::enable_background`]。
+    pub(crate) bg: Option<Box<crate::bgstore::Bg>>,
     /// 只读打开时拒绝写入、隔离损坏文件与清理孤儿。
     pub(crate) readonly: bool,
 }
@@ -125,6 +127,7 @@ impl DirStore {
             meta_disk: None,
             problems: Vec::new(),
             gens: None,
+            bg: None,
             readonly: false,
         }
     }
@@ -176,6 +179,9 @@ impl DirStore {
     /// 没有开启批次、批次为空或处于旧布局时什么也不做。
     pub fn commit_batch(&mut self) -> Result<(), SaveError> {
         self.ensure_writable()?;
+        if self.bg.is_some() {
+            return self.bg_flush();
+        }
         let meta_text = self
             .gens
             .as_ref()

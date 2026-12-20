@@ -39,6 +39,7 @@ impl Play {
                 budget,
             )?;
             game.set_manual_autosave(true);
+            game.set_background_save()?;
             let mut overlay = Overlay::new(world.clone());
             overlay.load_home(&mut game);
             overlay.start_audio_with_device(

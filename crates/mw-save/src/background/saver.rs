@@ -9,6 +9,7 @@ use crate::generation::{DirIo, GenStore, SaveIo};
 use mw_world::{BlockId, Chunk, ChunkPos};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
+use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
 /// 背压阈值，先到为准。
@@ -70,8 +71,13 @@ impl Saver<DirIo> {
 
 impl<Io: SaveIo + Send + 'static> Saver<Io> {
     pub fn new(store: GenStore<Io>) -> Self {
+        Self::with_unpin(store, Arc::new(AtomicBool::new(false)))
+    }
+
+    /// 同 [`Saver::new`]；`unpin` 置位后写盘线程解除开档巡检期间的钉住。
+    pub fn with_unpin(store: GenStore<Io>, unpin: Arc<AtomicBool>) -> Self {
         Self {
-            writer: SaveWriter::spawn(store),
+            writer: SaveWriter::spawn_with_unpin(store, unpin),
             pending: Pending::new(),
             domains: BTreeMap::new(),
             removed: BTreeSet::new(),
@@ -119,6 +125,23 @@ impl<Io: SaveIo + Send + 'static> Saver<Io> {
     pub fn stage_meta(&mut self, bytes: Arc<[u8]>) {
         self.seq += 1;
         self.meta = Some((self.seq, bytes));
+    }
+
+    /// 暂存但尚未提交的状态域：`Some(Some(字节))` 是待写入，`Some(None)` 是待删除，`None` 无暂存。
+    pub fn staged_domain(&self, name: &str) -> Option<Option<Arc<[u8]>>> {
+        if self.removed.contains(name) {
+            return Some(None);
+        }
+        self.domains.get(name).map(|(_, b)| Some(Arc::clone(b)))
+    }
+
+    /// 最近一次已提交一代的清单。
+    pub fn latest_manifest(&self) -> Option<Arc<crate::generation::Manifest>> {
+        self.writer
+            .snapshot()
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
     }
 
     fn has_work(&self) -> bool {

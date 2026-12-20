@@ -1,7 +1,6 @@
 //! `DirStore` 的代文件布局：新建、打开、提交。旧布局的存档不经过这里。
 
 use crate::error::SaveError;
-use crate::generation::SaveIo;
 use crate::generation::{DirIo, GenStore, Pos3};
 use crate::meta::WorldMeta;
 use crate::region::{self, RegionPos};
@@ -107,6 +106,9 @@ impl DirStore {
 
     /// 当前代号；旧布局为 `None`。
     pub fn generation(&self) -> Option<u64> {
+        if self.bg.is_some() {
+            return self.bg_generation();
+        }
         self.gens.as_ref().map(|g| g.store.generation())
     }
 
@@ -115,6 +117,9 @@ impl DirStore {
     pub fn batch_generation(&self) -> Option<u64> {
         let g = self.gens.as_ref()?;
         g.batch.as_ref()?;
+        if self.bg.is_some() {
+            return (!self.readonly).then(|| self.bg_generation().map_or(1, |g| g + 1));
+        }
         (!self.readonly).then_some(g.store.next_generation())
     }
 
@@ -137,6 +142,9 @@ impl DirStore {
 
     /// 返回主维度某状态域在当前代清单中引用的文件名；旧布局或不存在时返回 `None`。
     pub fn domain_file_name(&self, domain: &str) -> Option<String> {
+        if self.bg.is_some() {
+            return self.bg_domain_file(domain).map(|f| f.name);
+        }
         self.gens
             .as_ref()
             .and_then(|g| g.store.manifest())
@@ -153,6 +161,9 @@ impl DirStore {
     }
 
     pub(crate) fn gen_read_state(&self, domain: &str) -> Result<Option<Vec<u8>>, SaveError> {
+        if self.bg.is_some() {
+            return self.bg_read_state(domain);
+        }
         let Some(g) = &self.gens else { return Ok(None) };
         if let Some(b) = g.batch.as_ref().and_then(|b| b.domains.get(domain)) {
             return Ok(Some(b.clone()));
@@ -161,6 +172,9 @@ impl DirStore {
     }
 
     pub(crate) fn gen_write_state(&mut self, domain: &str, bytes: &[u8]) -> Result<(), SaveError> {
+        if self.bg_direct() {
+            return self.bg_write_state(domain, bytes);
+        }
         self.poll_patrol();
         let g = self.gens.as_mut().expect("代文件布局");
         if let Some(b) = g.batch.as_mut() {
@@ -174,6 +188,9 @@ impl DirStore {
     }
 
     pub(crate) fn gen_remove_state(&mut self, domain: &str) -> Result<(), SaveError> {
+        if self.bg_direct() {
+            return self.bg_remove_state(domain);
+        }
         self.poll_patrol();
         let g = self.gens.as_mut().expect("代文件布局");
         if let Some(b) = g.batch.as_mut() {
@@ -188,6 +205,9 @@ impl DirStore {
 
     /// 改了元数据：批次里只做标记，批次外立即提交一代。
     pub(crate) fn gen_meta_changed(&mut self) -> Result<(), SaveError> {
+        if self.bg.is_some() {
+            return self.bg_meta_changed();
+        }
         self.poll_patrol();
         let text = self.meta().to_text();
         let g = self.gens.as_mut().expect("代文件布局");
@@ -231,51 +251,6 @@ impl DirStore {
             return Err(e);
         }
         self.dirty.clear();
-        Ok(())
-    }
-}
-
-impl DirStore {
-    /// 另存代文件布局世界的已落盘地形：把当前代的区域和状态域提交成新目录的第 1 代。
-    pub(crate) fn fork_generational(&self, out: &mut Self) -> Result<(), SaveError> {
-        let src = self.gens.as_ref().expect("代文件布局");
-        let mut store = GenStore::open(DirIo::new(&out.dir)?)?;
-        let mut tx = store.begin_commit();
-        tx.set_meta(out.meta.to_text().into_bytes());
-        if let Some(m) = src.store.manifest() {
-            for r in m.regions.keys() {
-                if let Some(b) = src.store.read_region(*r)? {
-                    tx.put_region(*r, b);
-                }
-            }
-            for d in m.domains.keys() {
-                if let Some(b) = src.store.read_domain(d)? {
-                    tx.put_domain(d, b);
-                }
-            }
-            // 额外维度：声明（含空维度）、区域和状态域都要带走。
-            for dim in &m.dims {
-                tx.declare_dim(dim);
-            }
-            for (dim, r) in m.dim_regions.keys() {
-                if let Some(b) = src.store.read_region_in(dim, *r)? {
-                    tx.put_region_in(dim, *r, b);
-                }
-            }
-            for (dim, d) in m.dim_domains.keys() {
-                if let Some(b) = src.store.read_domain_in(dim, d)? {
-                    tx.put_domain_in(dim, d, b);
-                }
-            }
-        }
-        tx.commit(0)?;
-        crate::backup::write_atomic(&out.dir.join("world.txt"), STUB.as_bytes())?;
-        DirIo::new(&out.dir)?.fsync_dir()?;
-        out.gens = Some(Gens {
-            store,
-            batch: None,
-            patrol: None,
-        });
         Ok(())
     }
 }

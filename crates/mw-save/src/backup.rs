@@ -61,20 +61,13 @@ pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), SaveError> {
     res.map_err(SaveError::from)
 }
 
-fn copy_file_synced(src: &Path, dst: &Path) -> Result<(), SaveError> {
-    let mut reader = fs::File::open(src)?;
-    let mut writer = fs::File::create(dst)?;
-    io::copy(&mut reader, &mut writer)?;
-    writer.sync_all()?;
-    Ok(())
-}
-
 /// 复制目录顶层的普通存档文件，跳过 `backups/`、临时文件与符号链接。
 /// 代文件布局的备份只含当前代文件；`only` 为 `None` 时复制全部。
 pub(crate) fn copy_dir_files(
     src: &Path,
     dst: &Path,
     only: Option<&std::collections::BTreeSet<String>>,
+    link: bool,
 ) -> Result<(), SaveError> {
     for entry in fs::read_dir(src)? {
         let entry = entry?;
@@ -92,7 +85,8 @@ pub(crate) fn copy_dir_files(
         {
             continue;
         }
-        copy_file_synced(&entry.path(), &dst.join(name))?;
+        let linkable = link && crate::generation::is_managed(name);
+        crate::backup_link::place(&entry.path(), &dst.join(name), linkable)?;
     }
     Ok(())
 }
@@ -129,6 +123,7 @@ fn snapshot_into(world_dir: &Path, backups_dir: &Path, name: &str) -> Result<(),
             world_dir,
             &tmp_dir,
             crate::gens_ops::current_files(world_dir).as_ref(),
+            true,
         )?;
         fs::rename(&tmp_dir, &final_dir).map_err(SaveError::from)
     })();

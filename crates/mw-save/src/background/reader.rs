@@ -64,6 +64,30 @@ impl RegionReader {
         Err(last.expect("两次都失败"))
     }
 
+    fn read_ref(&self, f: &crate::generation::FileRef) -> Result<Vec<u8>, SaveError> {
+        let b = self.io.read(&f.name)?;
+        if b.len() as u64 != f.len || checksum(&b) != f.sum {
+            return Err(SaveError::Corrupt(format!("{}：校验不符", f.name)));
+        }
+        Ok(b)
+    }
+
+    fn manifest(&self) -> Option<Arc<crate::generation::Manifest>> {
+        self.snap.read().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    /// 最新已提交一代里某区域文件的字节（已校验）。
+    pub fn region_bytes(&self, r: [i32; 3]) -> Result<Option<Vec<u8>>, SaveError> {
+        let f = self.manifest().and_then(|m| m.regions.get(&r).cloned());
+        f.map(|f| self.read_ref(&f)).transpose()
+    }
+
+    /// 最新已提交一代里某主维度状态域的字节（已校验）。
+    pub fn domain_bytes(&self, name: &str) -> Result<Option<Vec<u8>>, SaveError> {
+        let f = self.manifest().and_then(|m| m.domains.get(name).cloned());
+        f.map(|f| self.read_ref(&f)).transpose()
+    }
+
     /// 读一个区块：待提交表优先，其次最新已提交一代；都没有返回 `None`。
     pub fn read_chunk(&self, pos: ChunkPos, remap: &IdRemap) -> Result<Option<Chunk>, SaveError> {
         if let Some(c) = self.pending.get(pos) {

@@ -54,6 +54,15 @@ impl DirStore {
             .as_mut()
             .and_then(|g| g.patrol.as_mut().and_then(PatrolHandle::poll));
         match result {
+            Some(PatrolState::Passed) if self.bg.is_some() => {
+                // 旧视图不得做回收：后台写盘线程持有最新的代，由它解除钉住并回收。
+                if let Some(g) = self.gens.as_mut() {
+                    g.patrol = None;
+                }
+                if let Some(bg) = &self.bg {
+                    bg.unpin.store(true, std::sync::atomic::Ordering::SeqCst);
+                }
+            }
             Some(PatrolState::Passed) => {
                 if let Some(g) = self.gens.as_mut() {
                     g.patrol = None;

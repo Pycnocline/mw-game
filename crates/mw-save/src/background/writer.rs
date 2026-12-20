@@ -7,8 +7,9 @@ use crate::generation::{GenStore, Manifest, SaveIo};
 use crate::region::{self, Entries, RegionPos};
 use mw_world::BlockId;
 use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, SyncSender, TrySendError};
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, Mutex, RwLock};
 use std::thread::{self, JoinHandle};
 
 /// 最新已提交一代的清单快照，读侧据此找文件。提交成功后、回执发出之前更新。
@@ -17,13 +18,18 @@ pub(super) type Snapshot = Arc<RwLock<Option<Arc<Manifest>>>>;
 /// 写盘线程句柄。有界通道容量 1：一个在途、一个排队，满了由调用方合并重发。
 pub struct SaveWriter<Io: SaveIo + Send + 'static> {
     tx: Option<SyncSender<SaveBatch>>,
-    rx: Receiver<Receipt>,
+    rx: Mutex<Receiver<Receipt>>,
     thread: Option<JoinHandle<GenStore<Io>>>,
     snapshot: Snapshot,
 }
 
 impl<Io: SaveIo + Send + 'static> SaveWriter<Io> {
     pub fn spawn(store: GenStore<Io>) -> Self {
+        Self::spawn_with_unpin(store, Arc::new(AtomicBool::new(false)))
+    }
+
+    /// 同 [`SaveWriter::spawn`]。`unpin` 被置位后，写盘线程在下一次提交前解除钉住并回收旧文件。
+    pub fn spawn_with_unpin(store: GenStore<Io>, unpin: Arc<AtomicBool>) -> Self {
         let snapshot: Snapshot = Arc::new(RwLock::new(store.manifest().cloned().map(Arc::new)));
         let (tx, brx) = mpsc::sync_channel::<SaveBatch>(1);
         let (rtx, rx) = mpsc::channel();
@@ -33,6 +39,10 @@ impl<Io: SaveIo + Send + 'static> SaveWriter<Io> {
             .spawn(move || {
                 let mut store = store;
                 for batch in brx {
+                    if unpin.swap(false, Ordering::SeqCst) {
+                        store.unpin();
+                        let _ = store.cleanup_orphans();
+                    }
                     let id = batch.id;
                     let result = commit(&mut store, &batch).map_err(|e| e.to_string());
                     if result.is_ok() {
@@ -48,7 +58,7 @@ impl<Io: SaveIo + Send + 'static> SaveWriter<Io> {
             .expect("启动写盘线程");
         Self {
             tx: Some(tx),
-            rx,
+            rx: Mutex::new(rx),
             thread: Some(thread),
             snapshot,
         }
@@ -78,12 +88,20 @@ impl<Io: SaveIo + Send + 'static> SaveWriter<Io> {
 
     /// 取一个已到的回执，没有返回 `None`。
     pub fn try_receipt(&self) -> Option<Receipt> {
-        self.rx.try_recv().ok()
+        self.rx
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .try_recv()
+            .ok()
     }
 
     /// 阻塞等一个回执；线程已退出返回 `None`。
     pub fn recv_receipt(&self) -> Option<Receipt> {
-        self.rx.recv().ok()
+        self.rx
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .recv()
+            .ok()
     }
 
     /// 关闭通道、等线程把排队批次写完并退出，取回存储（测试与关闭用）。

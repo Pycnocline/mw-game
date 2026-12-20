@@ -100,6 +100,19 @@ impl<Io: SaveIo> GenStore<Io> {
         })
     }
 
+    /// 以同一份已校验的当前代视图，在另一个 I/O 上开一个存储（后台写盘线程用，不重新校验）。
+    /// 钉住状态不继承；新存储从同一个下一代号继续。
+    pub fn view_clone<Io2: SaveIo>(&self, io: Io2) -> GenStore<Io2> {
+        GenStore {
+            io,
+            cur: self.cur.clone(),
+            prev: self.prev.clone(),
+            pinned: Vec::new(),
+            next_gen: self.next_gen,
+            problems: Vec::new(),
+        }
+    }
+
     /// 当前代号，空存储为 0。
     pub fn generation(&self) -> u64 {
         self.cur.as_ref().map_or(0, |m| m.gen)
