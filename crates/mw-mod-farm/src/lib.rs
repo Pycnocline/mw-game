@@ -15,6 +15,7 @@ mod persist;
 mod site;
 mod system;
 
+pub use embed::CellView;
 pub use field::CropView;
 use mw_crops::{CropTable, GhStock, Greenhouse, RegenSpot};
 use mw_genome::Climate;

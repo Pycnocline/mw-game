@@ -210,3 +210,21 @@ fn run_is_atomic_and_adopt_checks_the_slot() {
     assert_eq!(farm.snapshot().plots[&free].nutrient, 5);
     assert_eq!(farm.now(), 10);
 }
+
+#[test]
+fn cell_views_list_beds_before_tilled_and_report_stages_and_stock() {
+    let mut farm = FarmModule::system(0).unwrap();
+    farm.run(0, "till 5,5,5").unwrap();
+    farm.run(0, "plant 2 base:crop_wheat").unwrap();
+    assert_eq!(farm.cells(), [Pos::slot(2), Pos::new(5, 5, 5)]);
+    assert_eq!(farm.stages(), [(Pos::slot(2), 1)]);
+    let tilled = farm.cell_at(Pos::new(5, 5, 5)).unwrap();
+    assert_eq!(
+        (tilled.nutrient, tilled.state, tilled.stage),
+        (100, None, 0)
+    );
+    assert!(farm.cell_at(Pos::new(0, 0, 9)).is_none());
+    farm.run(0, "wild fiber").unwrap();
+    assert_eq!(farm.output("base:fiber"), 2);
+    assert_eq!(farm.output("base:nothing"), 0);
+}

@@ -21,7 +21,7 @@ factory = [
 ]
 # 库网配方依赖工厂材料与设备（见 docs/guides/content-registration.md）。
 vault = ["factory", "dep:mw-mod-vault", "dep:mw-vault", "dep:mw-vault-site"]
-farm = ["dep:mw-crops", "dep:mw-genome"]
+farm = ["dep:mw-crops", "dep:mw-genome", "dep:mw-mod-farm"]
 husbandry = ["dep:mw-mod-husbandry"]
 combat = ["dep:mw-combat"]
 
@@ -67,6 +67,7 @@ mw-mod-vault = { path = "../../crates/mw-mod-vault", optional = true }
 mw-vault = { path = "../../crates/mw-vault", optional = true }
 mw-vault-site = { path = "../../crates/mw-vault-site", optional = true }
 mw-crops = { path = "../../crates/mw-crops", optional = true }
+mw-mod-farm = { path = "../../crates/mw-mod-farm", optional = true }
 mw-genome = { path = "../../crates/mw-genome", optional = true }
 mw-mod-husbandry = { path = "../../crates/mw-mod-husbandry", optional = true }
 mw-combat = { path = "../../crates/mw-combat", optional = true }

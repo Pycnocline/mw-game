@@ -1768,6 +1768,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-farm"
+version = "0.2.0"
+dependencies = [
+ "mw-crops",
+ "mw-genome",
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-mod-fluidfield"
 version = "0.2.0"
 dependencies = [
@@ -1960,6 +1969,7 @@ dependencies = [
  "mw-mod-diet",
  "mw-mod-drops",
  "mw-mod-environment",
+ "mw-mod-farm",
  "mw-mod-fluidfield",
  "mw-mod-husbandry",
  "mw-mod-logistics",

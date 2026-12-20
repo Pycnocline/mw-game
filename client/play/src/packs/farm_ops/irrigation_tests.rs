@@ -1,82 +1,56 @@
 //! 灌溉变化与离区重载的边界。除特别说明外，测试窗口全程晴朗。
+//! 期望值沿用旧单机实现的手算结果。旧 v1 字节由测试按文档布局独立拼出。
 
-use super::*;
-use crate::packs::farm_data::{source_changed, water_changes, WHEAT_CROP_JSON};
-use crate::packs::farm_save::{decode_plots, encode_plots};
-use mw_crops::WILD_TRAITS;
-use mw_genome::Climate;
-use mw_world::{BlockDef, Chunk, AIR};
-use std::collections::{BTreeMap, BTreeSet};
+use super::support::{field, POS};
+use super::sync_crop_block;
+use crate::packs::farm::empty_farm;
+use crate::packs::farm_data::{
+    sample_water, source_changed, water_changes, Water, WaterChanges, CROP_STAGE_BLOCKS, DRY,
+};
+use crate::packs::farm_save::decode;
+use crate::packs::farm_site::{pos_of, SharedSite};
+use mw_crops::{Block as CropBlock, Plot, PlotState, Soil, WILD_TRAITS};
+use mw_genome::Enc;
+use mw_world::{BlockDef, Chunk, Registry, World, AIR};
+use std::collections::BTreeSet;
 
-const POS: BlockPos = BlockPos::new(-1, 8, 8);
 const STAGE: u64 = 9_091;
 const WET: Water = [1, 0, 0, 0, 0, 0, 0, 0];
 
-fn plant(water: Option<Water>) -> PlotCell {
-    PlotCell {
-        soil: Soil { nutrient: 100 },
-        plot: Some(Plot::plant(0, WILD_TRAITS, 0)),
-        water,
-    }
-}
-
-fn grow(cell: &mut PlotCell, from: u64, to: u64, water: Water) {
-    let crops = CropTable::from_json(WHEAT_CROP_JSON).unwrap();
-    let env = PlotEnv {
-        climate: Climate { temp: 2, humid: 1 },
-        watered: water != DRY,
-        below2: None,
-    };
-    advance_growth(
-        &crops,
-        cell.plot.as_mut().unwrap(),
-        &mut cell.soil,
-        Interval { from, to },
-        env,
-        cell.water.replace(water),
-        |_| (false, u64::MAX),
-    );
-}
-
-fn save(cell: &PlotCell) -> Vec<u8> {
-    encode_plots(&BTreeMap::from([(POS, cell.clone())]))
-}
-
 #[test]
 fn newly_seen_water_does_not_irrigate_the_past() {
-    let mut once = plant(Some(DRY));
-    grow(&mut once, 40_000, 42_000, WET);
-    assert_eq!(once.soil.nutrient, 99);
+    let mut once = field(0, Some(DRY));
+    once.grow(40_000, 42_000, WET);
+    assert_eq!(once.cell().nutrient, 99);
     assert_eq!(
-        once.plot.as_ref().unwrap().state(),
+        once.state(),
         PlotState::Growing {
             stage: 1,
             due_ms: 40_000 + STAGE
         }
     );
-    let mut split = plant(Some(DRY));
-    grow(&mut split, 0, 39_999, DRY);
-    let mut split = decode_plots(&save(&split)).unwrap().remove(&POS).unwrap();
-    grow(&mut split, 40_000, 40_000, WET);
-    grow(&mut split, 40_000, 42_000, WET);
-    assert_eq!(split, once);
+    let mut split = field(0, Some(DRY));
+    split.grow(0, 39_999, DRY);
+    let mut split = split.reload();
+    split.grow(40_000, 40_000, WET);
+    split.grow(40_000, 42_000, WET);
+    assert_eq!(split.bytes(), once.bytes());
 }
 
 #[test]
 fn removal_at_boundary_preserves_paid_stage_without_buying_the_next() {
-    let mut once = plant(Some(WET));
-    grow(&mut once, STAGE, 25_000, DRY);
-    let plot = once.plot.as_ref().unwrap();
-    assert_eq!(plot.state(), PlotState::Blocked(CropBlock::Dry));
-    assert_eq!(plot.started_stage(), 1);
-    assert_eq!(once.soil.nutrient, 99);
-    let mut split = plant(Some(WET));
-    grow(&mut split, 0, STAGE - 1, WET);
-    grow(&mut split, STAGE, 25_000, DRY);
-    assert_eq!(split, once);
-    grow(&mut split, 25_000, 25_000, WET);
-    assert_eq!(split.soil.nutrient, 98);
-    assert_eq!(split.plot.as_ref().unwrap().started_stage(), 2);
+    let mut once = field(0, Some(WET));
+    once.grow(STAGE, 25_000, DRY);
+    assert_eq!(once.state(), PlotState::Blocked(CropBlock::Dry));
+    assert_eq!(once.cell().stage, 1);
+    assert_eq!(once.cell().nutrient, 99);
+    let mut split = field(0, Some(WET));
+    split.grow(0, STAGE - 1, WET);
+    split.grow(STAGE, 25_000, DRY);
+    assert_eq!(split.bytes(), once.bytes());
+    split.grow(25_000, 25_000, WET);
+    assert_eq!(split.cell().nutrient, 98);
+    assert_eq!(split.cell().stage, 2);
 }
 
 #[test]
@@ -101,11 +75,10 @@ fn neighbor_water_survives_unload_save_and_reload_until_removed() {
     let source = world.remove_chunk(neighbor.chunk()).unwrap();
     assert_eq!(sample_water(&world, &reg, POS, mask, &changes), mask);
     let soil = world.remove_chunk(POS.chunk()).unwrap();
-    let saved = save(&plant(Some(mask)));
-    let mut cell = decode_plots(&saved).unwrap().remove(&POS).unwrap();
+    let mut cell = field(0, Some(mask)).reload();
     let cached = sample_water(&world, &reg, POS, cell.water.unwrap(), &changes);
-    grow(&mut cell, 0, 40_000, cached);
-    assert_eq!(cell.plot.as_ref().unwrap().state(), PlotState::Mature);
+    cell.grow(0, 40_000, cached);
+    assert_eq!(cell.state(), PlotState::Mature);
     world.insert_chunk(POS.chunk(), soil);
     world.insert_chunk(neighbor.chunk(), source);
     world.set_block(neighbor, AIR);
@@ -123,37 +96,76 @@ fn delayed_catch_up_does_not_overwrite_a_replacement_block() {
     let young = reg
         .register(BlockDef::solid(CROP_STAGE_BLOCKS[0], 0))
         .unwrap();
-    let root = BlockPos::new(-1, 15, 8);
+    let root = mw_world::BlockPos::new(-1, 15, 8);
     let above = root.offset([0, 1, 0]);
     assert_ne!(above.chunk(), root.chunk());
     world.insert_chunk(above.chunk(), Chunk::filled(AIR));
-    assert!(world.block(root).is_none());
+    assert!(mw_world::BlockAccess::block(&world, root).is_none());
     let mut dirty = BTreeSet::new();
     let events = world.drain_events();
     let _ = water_changes(&world, &reg, &events, &mut dirty);
     assert!(source_changed(root, &dirty));
-    let mut cell = plant(Some(WET));
-    grow(&mut cell, 0, 40_000, WET);
+    let mut cell = field(0, Some(WET));
+    cell.grow(0, 40_000, WET);
+    let stage = cell.cell().stage;
     for (id, expected) in [(young, ripe), (cover, cover), (AIR, AIR)] {
         world.set_block(above, id);
-        sync_crop_block(&mut world, &reg, root, cell.plot.as_ref().unwrap());
-        assert_eq!(world.block(above), Some(expected));
+        sync_crop_block(&mut world, &reg, root, stage);
+        assert_eq!(mw_world::BlockAccess::block(&world, above), Some(expected));
     }
+}
+
+/// 旧版 v1：版本、数量、(坐标, 土壤, 植株)；缓存附录是 `MWI1` 加每格八字节。
+fn legacy(water: Option<Water>) -> Vec<u8> {
+    let mut e = Enc::default();
+    e.u32(1).u32(1);
+    e.u32(POS.x as u32).u32(POS.y as u32).u32(POS.z as u32);
+    Soil { nutrient: 100 }.encode(&mut e);
+    e.u8(1);
+    Plot::plant(0, WILD_TRAITS, 0).encode(&mut e);
+    if let Some(w) = water {
+        e.u32(u32::from_le_bytes(*b"MWI1"));
+        e.u64(u64::from_le_bytes(w));
+    }
+    e.finish()
 }
 
 #[test]
 fn v1_without_water_still_loads_and_cache_is_checked() {
-    let cell = plant(None);
-    let legacy = save(&cell);
-    assert_eq!(decode_plots(&legacy).unwrap()[&POS], cell);
-    let mut initial = cell;
-    grow(&mut initial, 40_000, 40_000, WET);
-    assert_eq!(initial.plot.as_ref().unwrap().state(), PlotState::Mature);
-    let mut cached = save(&plant(Some(WET)));
-    assert!(cached.starts_with(&legacy));
-    assert!(decode_plots(&cached[..cached.len() - 1]).is_err());
-    *cached.last_mut().unwrap() = 255;
-    assert!(decode_plots(&cached).is_err());
+    let fresh = empty_farm(&SharedSite::new());
+    let (farm, cache) = decode(&legacy(None), &fresh).unwrap();
+    assert!(cache.is_empty());
+    let cell = farm.cell_at(pos_of(POS)).unwrap();
+    assert_eq!(cell.nutrient, 100);
+    assert_eq!(
+        cell.state,
+        Some(PlotState::Growing {
+            stage: 1,
+            due_ms: 0
+        })
+    );
+    let (_, cache) = decode(&legacy(Some(WET)), &fresh).unwrap();
+    assert_eq!(cache[&POS], WET);
+    let cached = legacy(Some(WET));
+    assert!(decode(&cached[..cached.len() - 1], &fresh).is_err());
+    let mut bad = cached;
+    *bad.last_mut().unwrap() = 255;
+    assert!(decode(&bad, &fresh).is_err());
+    let mut twice = legacy(None);
+    let entry = twice[8..].to_vec();
+    twice[4..8].copy_from_slice(&2u32.to_le_bytes());
+    twice.extend(entry);
+    assert!(decode(&twice, &fresh).is_err());
+}
+
+#[test]
+fn v2_round_trip_keeps_state_and_cache() {
+    let mut cell = field(0, None);
+    cell.grow(0, 20_000, WET);
+    let saved = cell.saved();
+    let back = cell.reload();
+    assert_eq!(back.saved(), saved);
+    assert_eq!(back.water, Some(WET));
 }
 
 #[test]
@@ -168,7 +180,8 @@ fn edit_then_unload_tracks_remaining_sources_and_net_changes() {
     let outside = POS.offset([5, 0, 0]);
     let neighbor = Chunk::filled(AIR);
     let mut counts = DRY;
-    let mut edit_and_unload = |edits: &[(BlockPos, mw_world::BlockId)], initial: Chunk| {
+    let mut edit_and_unload = |edits: &[(mw_world::BlockPos, mw_world::BlockId)],
+                               initial: Chunk| {
         world.insert_chunk(a.chunk(), initial);
         let _ = world.drain_events();
         for &(p, block) in edits {

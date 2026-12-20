@@ -51,3 +51,51 @@ impl FarmSystem {
         Ok(())
     }
 }
+
+/// 一块耕地的只读视图：已开垦未种植时 `state` 为 `None`。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CellView {
+    /// 土壤养分。
+    pub nutrient: u32,
+    /// 植株状态。
+    pub state: Option<mw_crops::PlotState>,
+    /// 最近已经开始的生长阶段，无植株时为 0。
+    pub stage: u8,
+}
+
+impl FarmSystem {
+    /// 该位置的耕地视图，不推进时间。
+    pub fn cell_at(&self, pos: Pos) -> Option<CellView> {
+        if let Some(bed) = self.plots.get(&pos) {
+            return Some(CellView {
+                nutrient: bed.soil.nutrient,
+                state: Some(bed.plot.state()),
+                stage: bed.plot.started_stage(),
+            });
+        }
+        self.tilled.get(&pos).map(|soil| CellView {
+            nutrient: soil.nutrient,
+            state: None,
+            stage: 0,
+        })
+    }
+    /// 全部耕地位置：先种植的，再空耕地。
+    pub fn cells(&self) -> Vec<Pos> {
+        self.plots
+            .keys()
+            .chain(self.tilled.keys())
+            .copied()
+            .collect()
+    }
+    /// 全部植株的位置与已开始的阶段。
+    pub fn stages(&self) -> Vec<(Pos, u8)> {
+        self.plots
+            .iter()
+            .map(|(&pos, bed)| (pos, bed.plot.started_stage()))
+            .collect()
+    }
+    /// 收获仓里某物品的数量。
+    pub fn output(&self, key: &str) -> u64 {
+        self.outputs.get(key).copied().unwrap_or(0)
+    }
+}

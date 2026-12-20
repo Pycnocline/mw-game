@@ -8,6 +8,8 @@ mod farm_data;
 mod farm_ops;
 #[cfg(feature = "farm")]
 mod farm_save;
+#[cfg(feature = "farm")]
+mod farm_site;
 
 #[cfg(feature = "husbandry")]
 pub mod husbandry;
