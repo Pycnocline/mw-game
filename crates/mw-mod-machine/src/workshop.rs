@@ -2,9 +2,10 @@
 use mw_content::default_items;
 use mw_content::Content;
 use mw_items::{ItemRegistry, RecipeRegistry};
-use mw_machine::{Factory, Machine, Plant};
+use mw_machine::{Factory, Machine, Plant, Recipe};
 use mw_power::{FlowAllocator, Grid, GridSpec};
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, World};
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World};
+use std::collections::BTreeMap;
 
 /// 一个机器一次最多自动排的批数。
 const AUTO_BATCHES: u64 = 1_000;
@@ -83,32 +84,37 @@ impl Workshop {
     /// 使用本地库存排产，在同一个游戏时钟推进发电、运输和加工。
     pub fn advance(&mut self, world: &World, ms: u64) -> Result<(), &'static str> {
         let target = self.now_ms().checked_add(ms).ok_or("游戏时钟溢出")?;
-        self.auto_orders(world);
-        self.factory.tick_to(target)
+        // 方块变更只在两次推进之间发生。每次推进只查一次地形，
+        // 段内的配方选择以到货和完工时的实际库存为准。
+        let machines = &self.factory.machines;
+        let blocks: BTreeMap<_, _> = machines
+            .positions()
+            .into_iter()
+            .filter_map(|pos| Some((machines.machine_at(pos)?, world.block(pos)?)))
+            .collect();
+        self.factory.tick_with_orders(target, |id, machine| {
+            let block = *blocks.get(&id)?;
+            Self::auto_order(machine, block, &self.content, &self.chem)
+        })
     }
 
-    /// 没有活可干的机器，按库存里有料的第一个配方排单。
-    fn auto_orders(&mut self, world: &World) {
-        for pos in self.factory.machines.positions() {
-            let (Some(id), Some(block)) = (self.factory.machines.machine_at(pos), world.block(pos))
-            else {
-                continue;
-            };
-            let mut machine = self.factory.plant.machine_mut(id);
-            if machine.remaining_batches() > 0 {
-                continue;
-            }
-            let all = self
-                .content
-                .recipes_for(block)
+    fn auto_order(
+        machine: &Machine,
+        block: BlockId,
+        content: &Content,
+        chem: &Content,
+    ) -> Option<(Recipe, u64)> {
+        let all = content
+            .recipes_for(block)
+            .iter()
+            .chain(chem.recipes_for(block));
+        for recipe in all {
+            let items = recipe
+                .inputs
                 .iter()
-                .chain(self.chem.recipes_for(block));
-            for recipe in all {
-                let items = recipe
-                    .inputs
-                    .iter()
-                    .map(|&(item, k)| u64::from(machine.input.count(item) / k.max(1)));
-                let fluids = recipe.fluids.inputs.iter().enumerate().map(|(i, &(f, k))| {
+                .map(|&(item, k)| u64::from(machine.input.count(item) / k.max(1)));
+            let fluids =
+                recipe.fluids.inputs.iter().enumerate().map(|(i, &(f, k))| {
                     match machine
                         .tanks_in
                         .get(i)
@@ -118,17 +124,13 @@ impl Workshop {
                         _ => 0,
                     }
                 });
-                // 没有任何输入的配方（抽水机）靠出口空间限制，开单即可。
-                let fit = items.chain(fluids).min().unwrap_or(AUTO_BATCHES);
-                if fit > 0
-                    && machine
-                        .set_order(recipe.clone(), fit.min(AUTO_BATCHES), 0)
-                        .is_ok()
-                {
-                    break;
-                }
+            // 没有任何输入的配方（抽水机）靠出口空间限制，开单即可。
+            let fit = items.chain(fluids).min().unwrap_or(AUTO_BATCHES);
+            if fit > 0 {
+                return Some((recipe.clone(), fit.min(AUTO_BATCHES)));
             }
         }
+        None
     }
 
     /// 该位置有机器就以只读方式借给 `f`，没有则返回 `None`。

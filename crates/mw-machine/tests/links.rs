@@ -5,6 +5,7 @@ use common::*;
 use mw_logistics::belt::{Line, Segment};
 use mw_logistics::client::{ItemLink, Shared};
 use mw_logistics::grid::MotorPort;
+use mw_logistics::links::{LinkSet, SharedLinks};
 use mw_logistics::pump::{Drive, Pump};
 use mw_logistics::store::{Chest, ItemStore};
 use mw_logistics::Stack;
@@ -140,4 +141,80 @@ fn machine_types_and_handles_are_send_and_sync() {
     assert_send_sync::<Cooler>();
     assert_send_sync::<FurnaceHandle>();
     assert_send_sync::<Gate>();
+}
+
+#[test]
+fn item_arrival_and_departure_obey_their_own_clock() {
+    let run = |steps: &[u64]| {
+        let mut f = Factory::new(plant(100));
+        let id = f.plant.add_machine(machine(3, 1, 0, 100));
+        let face = f.machine_face(id, vec![PLATE]).unwrap();
+        let out = chest(PLATE, 0);
+        let links = LinkSet {
+            items: vec![
+                ItemLink {
+                    line: Line::new(vec![Segment::FAST]),
+                    pump: None,
+                    motor: None,
+                    src: chest(ORE, 4),
+                    dst: face.clone(),
+                },
+                ItemLink {
+                    line: Line::new(vec![Segment::NORMAL]),
+                    pump: None,
+                    motor: None,
+                    src: face,
+                    dst: out.clone(),
+                },
+            ],
+            fluids: vec![],
+        };
+        let shared = Arc::new(RwLock::new(links));
+        f.plant.add_client(Box::new(SharedLinks(shared.clone())));
+        for &ms in steps {
+            f.tick_with_orders(f.plant.now_ms() + ms, |_, m| {
+                (m.input.count(ORE) >= 4).then(|| (recipe(), 1))
+            })
+            .unwrap();
+        }
+        let arrived = out.read().unwrap().count_of(PLATE);
+        let line = shared.read().unwrap().items[1].line.capture();
+        let machine = f.plant.machine(id).capture();
+        (machine, arrived, line)
+    };
+    let (arrival, _, _) = run(&[500]);
+    assert_eq!(arrival.batches[0].progress_ms, 0);
+    assert_eq!(run(&[2_499]).0.batches[0].progress_ms, 1_999);
+    let waiting = run(&[3_499]);
+    assert_eq!(waiting.1, 0);
+    assert_eq!(waiting, run(&[499, 1, 0, 1_999, 1, 999]));
+    let done = run(&[3_500]);
+    assert_eq!(done.1, 4);
+    assert_eq!(done, run(&[50; 70]));
+}
+
+#[test]
+fn auto_orders_fill_free_slots_without_replacing_manual_work() {
+    let mut f = Factory::new(plant(100));
+    let mut m = machine(3, 3, 0, 100);
+    m.input.insert(ORE, 16);
+    let mut manual = recipe();
+    manual.id = 91;
+    m.set_order(manual, 1, 0).unwrap();
+    let id = f.plant.add_machine(m);
+    let policy = |_: usize, m: &Machine| (m.input.count(ORE) >= 4).then(|| (recipe(), 1));
+    f.tick_with_orders(0, policy).unwrap();
+    let start = f.plant.machine(id).capture();
+    assert_eq!(
+        start
+            .batches
+            .iter()
+            .map(|b| b.recipe_id)
+            .collect::<Vec<_>>(),
+        [91, 7, 7]
+    );
+    f.tick_with_orders(0, policy).unwrap();
+    assert_eq!(start, f.plant.machine(id).capture());
+    f.tick_with_orders(4_000, policy).unwrap();
+    assert_eq!(f.plant.machine(id).output.count(PLATE), 16);
 }

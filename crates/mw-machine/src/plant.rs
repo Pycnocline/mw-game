@@ -2,6 +2,7 @@
 mod admission;
 mod collect;
 mod dense;
+mod events;
 mod exchange;
 mod networks;
 mod parallel;
@@ -254,43 +255,5 @@ impl Plant {
             machine.last_wait = state.wait;
         }
         Ok((alloc, powered))
-    }
-
-    /// Run to `target_ms`. Same inputs give the same state however the span is cut.
-    pub fn advance_to(&mut self, target_ms: u64) -> Result<(), &'static str> {
-        if target_ms < self.now {
-            return Err("cannot move game time backwards");
-        }
-        self.parallel.invalidate();
-        loop {
-            let (alloc, powered) = self.solve()?;
-            self.flows = alloc;
-            if self.now == target_ms {
-                return Ok(());
-            }
-            let mut dt = target_ms - self.now;
-            if let Some(e) = self.grid.next_event_ms(&self.flows) {
-                dt = dt.min(e);
-            }
-            let mut safe_ms = u64::MAX;
-            for (machine, state) in self.machines.values().zip(&powered) {
-                let (next, safe) = read_lock(machine).event_limits(&state.running);
-                dt = dt.min(next);
-                safe_ms = safe_ms.min(safe);
-            }
-            for client in &self.clients {
-                if let Some(e) = client.next_event_ms(self.now) {
-                    dt = dt.min(e.saturating_sub(self.now).max(1));
-                }
-            }
-            if dt > safe_ms {
-                return Err("machine energy counter exhausted");
-            }
-            self.grid.advance(&self.flows, dt);
-            for (machine, state) in self.machines.values().zip(&powered) {
-                write_lock(machine).advance(dt, &state.running);
-            }
-            self.now += dt;
-        }
     }
 }

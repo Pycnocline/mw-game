@@ -81,9 +81,10 @@ sequenceDiagram
 flowchart TB
   tick[VoxelGame.step 每帧] --> ind[Industry::tick dt 秒]
   ind --> ms[累计整数毫秒 carry]
-  ms --> auto[auto_orders: 空闲机器按库存里有料的配方自动排单]
-  auto --> f[Factory::tick_to 毫秒]
+  ms --> f[Workshop.advance 与 Factory.tick_with_orders]
   f --> plant[Plant: 机器批次与进度]
+  plant --> auto[完工和到货后按库存自动排单]
+  auto --> grid
   f --> grid[mw-power Grid: 拓扑 分配 结算]
   f --> belts[传送带与流体管 同一个钟]
   plant -- PowerClient --> grid
@@ -92,7 +93,7 @@ flowchart TB
 ```
 
 要点：
-- 浮点的帧时间只在 `Industry::tick` 的入口转成整数毫秒（带余数累计），之后全是整数；因此帧率不影响生产结果。
+- 浮点的帧时间只在 `Industry::tick` 的入口转成整数毫秒（带余数累计），之后全是整数。工场在每个事件时刻为有空槽、无待开工批次的机器选单，长时间推进中可以换配方。
 - 机器、传送带、流体管**同一个钟**推进（Issue #108“统一 tick 驱动”仍在收尾）。
 - 电网每次推进先按优先级分配，再按毫秒结算能量；设备拿不到满额电就停，停工原因可读。
 - 流体田：抽取设备每 10 秒周期向 `wells` 要量，`Ledger::draw` 扣储量；储量走存档域 `fluid-fields`。

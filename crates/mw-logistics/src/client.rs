@@ -72,6 +72,10 @@ impl PowerClient for ItemLink {
             .min()
     }
 
+    fn deliver(&mut self, now_ms: u64) {
+        self.advance(now_ms);
+    }
+
     fn step(&mut self, now_ms: u64, granted: &[Watts]) {
         self.advance(now_ms);
         if !self.pulse_due(now_ms) {
@@ -100,15 +104,30 @@ impl PowerClient for FluidLink {
     }
 
     fn next_event_ms(&self, now_ms: u64) -> Option<u64> {
-        self.line.next_event_ms().filter(|&t| t > now_ms)
+        // 空管的首个进液 tick 同样影响下游的开工时刻。
+        let next = self.line.next_event_ms().or_else(|| {
+            self.src
+                .read()
+                .unwrap_or_else(|e| e.into_inner())
+                .contents()?;
+            self.line.now_ms().checked_add(crate::fluid::TICK_MS)
+        });
+        next.filter(|&t| t > now_ms)
     }
 
     fn step(&mut self, now_ms: u64, _: &[Watts]) {
+        self.deliver(now_ms);
+    }
+
+    fn deliver(&mut self, now_ms: u64) {
         assert!(
             !Arc::ptr_eq(&self.src, &self.dst),
             "FluidLink src and dst cannot alias"
         );
         let dt = now_ms.saturating_sub(self.line.elapsed_ms());
+        if dt == 0 {
+            return;
+        }
         let mut src = write_lock(&self.src);
         let mut dst = write_lock(&self.dst);
         self.line.advance(dt, &mut src, &mut dst);

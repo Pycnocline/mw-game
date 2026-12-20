@@ -49,6 +49,15 @@ impl PowerClient for LinkSet {
         items.chain(fluids).min()
     }
 
+    fn deliver(&mut self, now_ms: u64) {
+        for line in &mut self.items {
+            line.deliver(now_ms);
+        }
+        for line in &mut self.fluids {
+            line.deliver(now_ms);
+        }
+    }
+
     fn step(&mut self, now_ms: u64, granted: &[Watts]) {
         let mut at = 0;
         for l in &mut self.items {
@@ -81,6 +90,13 @@ impl PowerClient for SharedLinks {
             .read()
             .unwrap_or_else(|e| e.into_inner())
             .next_event_ms(now_ms)
+    }
+
+    fn deliver(&mut self, now_ms: u64) {
+        self.0
+            .write()
+            .unwrap_or_else(|e| e.into_inner())
+            .deliver(now_ms);
     }
 
     fn step(&mut self, now_ms: u64, granted: &[Watts]) {

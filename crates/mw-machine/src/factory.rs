@@ -7,6 +7,7 @@ use crate::plant::Plant;
 use crate::power_blocks::PowerBlocks;
 use crate::power_view::{GeneratorView, StorageView};
 use crate::recipe::ItemId;
+use crate::{Machine, Recipe};
 use mw_logistics::client::{FluidLink, ItemLink, Shared};
 use mw_logistics::store::ItemStore;
 use mw_logistics::store::Tank;
@@ -113,6 +114,21 @@ impl Factory {
     /// Advance machines, grid and clients together to `target_ms`.
     pub fn tick_to(&mut self, target_ms: u64) -> Result<(), &'static str> {
         self.tick_segments(target_ms, Plant::advance_to)
+    }
+
+    /// 沿用日照与工厂事件边界。按机器编号为有空槽、无待开工批次的机器
+    /// 选择配方和批数。策略只读库存，普通手工工厂仍用 [`Self::tick_to`]。
+    pub fn tick_with_orders(
+        &mut self,
+        target_ms: u64,
+        orders: impl Fn(usize, &Machine) -> Option<(Recipe, u64)>,
+    ) -> Result<(), &'static str> {
+        if target_ms <= self.plant.now_ms() {
+            return self.plant.advance_events(target_ms, Some(&orders));
+        }
+        self.tick_segments(target_ms, |plant, next| {
+            plant.advance_events(next, Some(&orders))
+        })
     }
 
     /// Advance on the caller's pages, keeping the same sunlight boundaries as

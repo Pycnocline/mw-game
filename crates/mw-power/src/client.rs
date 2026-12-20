@@ -14,6 +14,10 @@ pub trait PowerClient: Send + Sync {
     /// Next time the client must see the clock, after `now_ms`, or `None` if idle.
     fn next_event_ms(&self, now_ms: u64) -> Option<u64>;
 
+    /// 在排单前结算不依赖本轮供电的在途货物。同一时刻可能多次调用，
+    /// 例如开工腾出了进料空间。用电动作仍只在 [`Self::step`] 执行。
+    fn deliver(&mut self, _now_ms: u64) {}
+
     /// Bring the client to `now_ms`. `granted` has one entry per request, in order.
     /// The driver may call this more than once for the same instant, so acting
     /// twice at one time must change nothing.

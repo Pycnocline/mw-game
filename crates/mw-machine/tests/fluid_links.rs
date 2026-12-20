@@ -59,3 +59,39 @@ fn water_runs_from_the_pump_through_a_line_into_the_electrolyzer() {
     assert!(f.machine_tank(e, false, 0).is_some());
     assert!(f.machine_tank(99, true, 0).is_none());
 }
+
+#[test]
+fn empty_fluid_line_wakes_when_its_source_has_stock() {
+    let run = |steps: &[u64]| {
+        let mut f = Factory::new(plant(100));
+        let src = f
+            .plant
+            .add_machine(machine(3, 1, 0, 100).with_tanks(&[], &[1_000]));
+        let id = f
+            .plant
+            .add_machine(machine(3, 1, 1, 100).with_tanks(&[1_000], &[1_000]));
+        let tank = f.machine_tank(src, true, 0).unwrap();
+        assert_eq!(tank.write().unwrap().fill(WATER, 1_000).unwrap(), 1_000);
+        f.add_fluid_link(FluidLink {
+            line: FluidLine::new(vec![FluidSegment::tier(0)]),
+            src: tank,
+            dst: f.machine_tank(id, false, 0).unwrap(),
+        });
+        for &ms in steps {
+            f.tick_with_orders(f.plant.now_ms() + ms, |machine_id, machine| {
+                (machine_id == id && machine.tanks_in[0].read().unwrap().amount() >= 1_000)
+                    .then(|| (recipe(2, vec![(WATER, 1_000)], vec![(HYDROGEN, 800)]), 1))
+            })
+            .unwrap();
+        }
+        let state = f.plant.machine(id).capture();
+        state
+    };
+    // 每 50 毫秒进 50 毫升，再经一段管道交付。
+    assert!(run(&[1_049]).batches.is_empty());
+    assert_eq!(run(&[1_050]).batches[0].progress_ms, 0);
+    let done = run(&[3_050]);
+    assert_eq!(done.tanks_out, [Some((HYDROGEN, 800))]);
+    assert_eq!(done, run(&[50; 61]));
+    assert_eq!(done, run(&[1, 37, 1_011, 1, 0, 2_000]));
+}
