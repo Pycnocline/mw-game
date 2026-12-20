@@ -1,0 +1,79 @@
+{
+ "group": "logistics-bulk-barrels",
+ "entries": [
+  {
+   "id": "base:barrel",
+   "kind": "block",
+   "fields": {
+    "class": "storage",
+    "kinds": 1,
+    "capacity": 4096,
+    "kind_lock_closable": true
+   }
+  },
+  {
+   "id": "base:barrel_expander",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "capacity_add": 4096,
+    "max_per_barrel": 4
+   }
+  },
+  {
+   "id": "base:overflow_void_kit",
+   "kind": "item",
+   "fields": {
+    "class": "upgrade",
+    "destroys_when_full": true,
+    "confirm_kind_once": true,
+    "applies_to": [
+     "barrel",
+     "drawer_cabinet",
+     "single_item_store",
+     "single_fluid_store"
+    ]
+   }
+  },
+  {
+   "id": "base:tool_carry_hook",
+   "kind": "item",
+   "fields": {
+    "class": "tool",
+    "seals_with_contents": true,
+    "seals": [
+     "steel_cabinet",
+     "barrel"
+    ],
+    "can_sprint_while_held": false,
+    "max_carried": 1
+   }
+  },
+  {
+   "id": "base:part_barrel_stave",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "used_in": "base:barrel",
+    "made_from": [
+     "wood_plank",
+     "iron_part"
+    ]
+   }
+  },
+  {
+   "id": "base:label_plate",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "shows_custom_name": true,
+    "attaches_to": [
+     "barrel",
+     "drawer",
+     "store"
+    ],
+    "face": "front"
+   }
+  }
+ ]
+}
