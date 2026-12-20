@@ -100,12 +100,13 @@ pub(crate) fn transfer(
 
 impl VoxelGame {
     pub(crate) fn with_container_guards(mut self) -> Self {
-        self.simulation
+        self.dim
+            .simulation
             .state()
             .base
             .chests
             .guards
-            .install(self.streamer.world_mut());
+            .install(self.dim.streamer.world_mut());
         self
     }
 
@@ -114,8 +115,8 @@ impl VoxelGame {
         at: BlockPos,
         player: Option<&mut Survival<'_>>,
     ) -> bool {
-        let base = &self.simulation.state().base;
-        let world = self.streamer.world();
+        let base = &self.dim.simulation.state().base;
+        let world = self.dim.streamer.world();
         let c = base
             .chests
             .entries()
@@ -196,7 +197,8 @@ mod tests {
         let a = items.with_entry(tool, "custom", Some(vec![1]));
         let b = items.with_entry(tool, "custom", Some(vec![2]));
         let origin = BlockPos::new(1, 5, 1);
-        game.streamer
+        game.dim
+            .streamer
             .world_mut()
             .insert_chunk(origin.chunk(), Chunk::default());
         for (x, key) in ["base:chest", "base:furnace"].into_iter().enumerate() {
@@ -216,7 +218,7 @@ mod tests {
                 f.output = Some(b);
                 f.fuel = Some(tool);
             }
-            assert!(game.streamer.world_mut().set_block(p, AIR).is_none());
+            assert!(game.dim.streamer.world_mut().set_block(p, AIR).is_none());
             assert!(!game.mine_container(p, None));
             let mut inv = PlayerInv::new();
             for i in 1..inv.inv.len() {
@@ -244,7 +246,8 @@ mod tests {
     fn recycling_a_chest_does_not_unprotect_its_furnace_replacement() {
         let mut game = VoxelGame::new(7, Default::default()).unwrap();
         let p = BlockPos::new(1, 1, 1);
-        game.streamer
+        game.dim
+            .streamer
             .world_mut()
             .insert_chunk(p.chunk(), Chunk::default());
         game.set_block(p, game.registry().lookup("base:chest").unwrap())
@@ -255,13 +258,14 @@ mod tests {
         let tool = ItemStack::new(game.items().id("wooden_pick").unwrap(), 1);
         let tagged = game.items().with_entry(tool, "stamp", Some(vec![1]));
         game.furnace_at(p).unwrap().write().unwrap().output = Some(tagged);
-        let events = game.streamer.world_mut().drain_events();
+        let events = game.dim.streamer.world_mut().drain_events();
         let base = &mut game
+            .dim
             .simulation
             .edit(crate::base_state::CHESTS_ID)
             .unwrap()
             .base;
-        base.chests.on_events(game.streamer.world(), &events);
+        base.chests.on_events(game.dim.streamer.world(), &events);
         assert!(base.chests.is_empty());
         assert!(game.set_block(p, AIR).is_none());
         assert_eq!(

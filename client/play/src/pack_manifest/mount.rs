@@ -56,7 +56,14 @@ pub(crate) fn prepare_pack_config(
 impl crate::game::VoxelGame {
     /// 按运行期标识卸载额外包。仍有包依赖它时拒绝，成功后保留其历史版本。
     pub fn unload_pack(&mut self, id: &str) -> bool {
-        let Some(pack) = self.simulation.state().packs.iter().find(|p| p.id() == id) else {
+        let Some(pack) = self
+            .dim
+            .simulation
+            .state()
+            .packs
+            .iter()
+            .find(|p| p.id() == id)
+        else {
             return false;
         };
         let mut manifests = self.pack_plan.ordered.clone();
@@ -67,6 +74,7 @@ impl crate::game::VoxelGame {
             return false;
         };
         if !self
+            .dim
             .simulation
             .edit(crate::pack::PACKS_ID)
             .is_some_and(|s| s.unload_pack(id))

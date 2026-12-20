@@ -69,13 +69,14 @@ impl VoxelGame {
         items: &ItemRegistry,
     ) -> Vec<LookLine> {
         if self
+            .dim
             .simulation
             .revision(mw_mod_machine::MACHINE_ID)
             .is_none()
         {
             return Vec::new();
         }
-        let Some(factory) = self.simulation.state().factory.as_ref() else {
+        let Some(factory) = self.dim.simulation.state().factory.as_ref() else {
             return Vec::new();
         };
         let Some(m) = factory.industry.read_machine(pos, MachineRows::of) else {
@@ -151,6 +152,7 @@ impl VoxelGame {
     /// 液体的显示：本地化名加完整 id，没有译名时只显示 id。
     pub(crate) fn fluid_text(&self, fluid: u32) -> String {
         let Some(key) = self
+            .dim
             .simulation
             .state()
             .factory

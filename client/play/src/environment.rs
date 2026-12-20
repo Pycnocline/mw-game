@@ -43,7 +43,7 @@ impl EnvState {
 impl VoxelGame {
     /// 每帧用权威整数毫秒时钟推进环境与天气；冻结时仅保持视觉昼夜相位不变。
     pub(crate) fn advance_environment(&mut self) {
-        let sim_ms = self.simulation.now_ms();
+        let sim_ms = self.dim.simulation.now_ms();
         let seed = self.admin.seed as u64;
         if self.env.frozen {
             let phase = self.env.env.phase_ms();

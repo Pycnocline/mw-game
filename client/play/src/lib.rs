@@ -34,6 +34,8 @@ mod containers;
 mod containers_api;
 mod creative;
 mod debug_probe;
+pub mod dimension;
+mod dimension_api;
 mod doors;
 mod drop_look;
 mod dropped;

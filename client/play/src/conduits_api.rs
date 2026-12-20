@@ -16,7 +16,7 @@ impl VoxelGame {
     pub(crate) fn device_events<'a>(&self, events: &'a [WorldEvent]) -> Cow<'a, [WorldEvent]> {
         let terrain = |e: &WorldEvent| {
             matches!(e, WorldEvent::ChunkLoaded(c)
-            if self.streamer.world().chunk(*c).is_some_and(|ch| ch.palette().iter().all(|b| b.0 < self.terrain_end)))
+            if self.dim.streamer.world().chunk(*c).is_some_and(|ch| ch.palette().iter().all(|b| b.0 < self.terrain_end)))
         };
         if events.iter().any(terrain) {
             Cow::Owned(events.iter().filter(|e| !terrain(e)).copied().collect())
@@ -28,7 +28,7 @@ impl VoxelGame {
     /// 管线标签、标签外观与手持打标器。工厂未启用时返回 `None`。
     #[cfg(feature = "factory")]
     pub fn conduits(&self) -> Option<&Conduits> {
-        Some(&self.simulation.state().factory.as_ref()?.conduits)
+        Some(&self.dim.simulation.state().factory.as_ref()?.conduits)
     }
 
     /// 手持打标器：按选择器给出的外观与标签，对世界里的管线打标。工厂未启用时返回 `None`。
@@ -40,6 +40,7 @@ impl VoxelGame {
         action: &LabelerAction,
     ) -> Option<Result<usize, LookError>> {
         let factory = self
+            .dim
             .simulation
             .edit(mw_mod_logistics::LOGISTICS_ID)?
             .factory
@@ -47,25 +48,26 @@ impl VoxelGame {
         Some(
             factory
                 .conduits
-                .apply_choice(self.streamer.world(), tag, look, action),
+                .apply_choice(self.dim.streamer.world(), tag, look, action),
         )
     }
 
     /// 右键吸取光标下管线的标签。
     #[cfg(feature = "factory")]
     pub fn pick_tag(&self, p: BlockPos) -> Option<u16> {
-        self.simulation
+        self.dim
+            .simulation
             .state()
             .factory
             .as_ref()?
             .conduits
-            .pick(self.streamer.world(), p)
+            .pick(self.dim.streamer.world(), p)
     }
 
     /// 让这一格管线朝相邻的 `toward` 流；之后整条线按箭头方向搬运。
     #[cfg(feature = "factory")]
     pub fn set_arrow(&mut self, cell: BlockPos, toward: BlockPos) -> bool {
-        let Some(state) = self.simulation.edit(mw_mod_logistics::LOGISTICS_ID) else {
+        let Some(state) = self.dim.simulation.edit(mw_mod_logistics::LOGISTICS_ID) else {
             return false;
         };
         let Some(factory) = state.factory.as_mut() else {
@@ -73,13 +75,13 @@ impl VoxelGame {
         };
         factory
             .conduits
-            .set_arrow(self.streamer.world(), cell, toward)
+            .set_arrow(self.dim.streamer.world(), cell, toward)
     }
 
     /// 取下这一格的箭头。
     #[cfg(feature = "factory")]
     pub fn clear_arrow(&mut self, cell: BlockPos) -> bool {
-        let Some(state) = self.simulation.edit(mw_mod_logistics::LOGISTICS_ID) else {
+        let Some(state) = self.dim.simulation.edit(mw_mod_logistics::LOGISTICS_ID) else {
             return false;
         };
         let Some(factory) = state.factory.as_mut() else {

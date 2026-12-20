@@ -140,25 +140,26 @@ impl PlayState {
 impl VoxelGame {
     /// 底座只读摘要（无工厂依赖）。
     pub fn base_snapshot(&self) -> BaseSnapshot {
-        self.simulation
+        self.dim
+            .simulation
             .state()
             .base
-            .snapshot(self.simulation.now_ms())
+            .snapshot(self.dim.simulation.now_ms())
     }
 
     /// 运行中各模块的只读状态。
     #[cfg(feature = "factory")]
     pub fn production_snapshot(&self) -> ProductionSnapshot {
-        self.simulation.snapshot()
+        self.dim.simulation.snapshot()
     }
 
     /// 生成新操作时读取修订号。
     pub fn production_revision(&self, id: &str) -> Option<u64> {
-        self.simulation.revision(id)
+        self.dim.simulation.revision(id)
     }
 
     /// 本机受信宿主的回放入口。fuel 和 insert 的回执是实际接受量，小端 u32。
     pub fn production_command(&mut self, cmd: mw_runtime::RawCmd) -> Result<Receipt, CommandError> {
-        self.simulation.submit(cmd)
+        self.dim.simulation.submit(cmd)
     }
 }

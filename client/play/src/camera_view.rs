@@ -7,7 +7,7 @@ use mw_player::{render_view, ViewMode, WorldView};
 impl VoxelGame {
     /// 返回 `(相机位置, 朝向)`。只用于画面；瞄准、挖掘、放置仍用真实眼位。
     pub fn render_view(&self, mode: ViewMode, eye: Vec3, forward: Vec3) -> (Vec3, Vec3) {
-        let view = WorldView::new(self.streamer.world(), &*self.registry);
+        let view = WorldView::new(self.dim.streamer.world(), &*self.registry);
         render_view(&view, mode, eye, forward)
     }
 }

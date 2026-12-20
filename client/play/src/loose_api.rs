@@ -16,7 +16,12 @@ impl VoxelGame {
     /// 创造模式里手持格不减少，丢出的是凭空多出来的一份。
     /// 掉落物模块停用时返回 `false`，不扣除手持物品。
     pub fn throw_held(&mut self, s: &mut Survival<'_>, whole: bool) -> bool {
-        if self.simulation.revision(mw_mod_drops::DROPS_ID).is_none() {
+        if self
+            .dim
+            .simulation
+            .revision(mw_mod_drops::DROPS_ID)
+            .is_none()
+        {
             return false;
         }
         // 地面格式尚不能承载完整数据，拒绝时必须保留手中物品。
@@ -40,7 +45,7 @@ impl VoxelGame {
     /// 掉落物模块停用时为空操作。
     pub fn throw_stack(&mut self, stack: ItemStack) {
         let (eye, forward) = self.throw_origin();
-        if let Some(state) = self.simulation.edit(mw_mod_drops::DROPS_ID) {
+        if let Some(state) = self.dim.simulation.edit(mw_mod_drops::DROPS_ID) {
             state.base.loose.throw(eye, forward, stack);
         }
     }
@@ -49,7 +54,7 @@ impl VoxelGame {
     /// 一堆装不下时按 `max_stack` 拆开，`delay` 秒内不能被捡起。
     /// 掉落物模块停用时为空操作。
     pub fn drop_item(&mut self, pos: [f32; 3], stack: ItemStack, max_stack: u32, delay: f32) {
-        if let Some(state) = self.simulation.edit(mw_mod_drops::DROPS_ID) {
+        if let Some(state) = self.dim.simulation.edit(mw_mod_drops::DROPS_ID) {
             state
                 .base
                 .loose
@@ -60,6 +65,6 @@ impl VoxelGame {
 
     /// 世界里全部的掉落物，渲染每帧读一次。
     pub fn loose_items(&self) -> impl Iterator<Item = &ItemDrop> {
-        self.simulation.state().base.loose.all().iter()
+        self.dim.simulation.state().base.loose.all().iter()
     }
 }

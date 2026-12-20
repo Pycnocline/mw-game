@@ -36,7 +36,7 @@ impl VoxelGame {
             (def.name.clone(), def.break_ms, flags)
         };
         let item = self.bindings().item_of(block);
-        let items = &self.simulation.state().base.items;
+        let items = &self.dim.simulation.state().base.items;
         let title = item
             .and_then(|i| item_def(items, i.0))
             .map_or_else(|| readable_name(&id), crate::i18n::item_def_name);
@@ -80,7 +80,7 @@ impl VoxelGame {
             })
             .min_by(|a, b| a.0.total_cmp(&b.0))?
             .1;
-        let def = item_def(&self.simulation.state().base.items, d.item)?;
+        let def = item_def(&self.dim.simulation.state().base.items, d.item)?;
         let id = format!("base:{}", def.key);
         let count_s = d.count.to_string();
         let despawn_s = (300.0 - d.age).max(0.0).round().to_string();
@@ -206,7 +206,10 @@ mod tests {
     #[test]
     fn look_info_does_not_panic_when_machine_module_is_disabled() {
         let mut g = VoxelGame::new(7, mw_stream::StreamConfig::default()).unwrap();
-        g.simulation.disable(mw_mod_machine::MACHINE_ID).unwrap();
+        g.dim
+            .simulation
+            .disable(mw_mod_machine::MACHINE_ID)
+            .unwrap();
         let f = g.player().body.pos.floor().as_ivec3();
         let (at, mut n) = (BlockPos::new(f.x, f.y, f.z), 0);
         while g.block(at).is_none() && n < 300 {

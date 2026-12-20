@@ -89,7 +89,7 @@ impl VoxelGame {
             }
         }
         totals.sort_by_key(|t| std::cmp::Reverse(t.1));
-        let items = &self.simulation.state().base.items;
+        let items = &self.dim.simulation.state().base.items;
         for (item, n) in totals.into_iter().take(5) {
             let name = crate::dropped::item_def(items, item.0)
                 .map_or_else(|| format!("#{}", item.0), crate::i18n::item_def_name);
@@ -100,10 +100,10 @@ impl VoxelGame {
 
     /// 底座燃料熔炉的准星摘要行：燃烧状态、剩余燃料、进度与展开时的槽位内容。
     pub(crate) fn furnace_lines(&self, pos: BlockPos) -> Vec<LookLine> {
-        let base = &self.simulation.state().base;
+        let base = &self.dim.simulation.state().base;
         let furnaces = &base.furnaces;
         let items = &base.items;
-        if !furnaces.is_furnace(self.streamer.world(), pos) {
+        if !furnaces.is_furnace(self.dim.streamer.world(), pos) {
             return Vec::new();
         }
         let Some(shared) = furnaces.peek(pos) else {

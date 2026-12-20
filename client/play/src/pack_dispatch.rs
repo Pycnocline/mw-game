@@ -33,7 +33,7 @@ impl VoxelGame {
         mut f: impl FnMut(&mut dyn crate::pack::GameplayPack, &mut PackContext<'_>) -> R,
         mut stop: impl FnMut(&R) -> bool,
     ) -> Vec<R> {
-        let Some(state) = self.simulation.edit(PACKS_ID) else {
+        let Some(state) = self.dim.simulation.edit(PACKS_ID) else {
             return Vec::new();
         };
         if state.packs.is_empty() {
@@ -41,7 +41,7 @@ impl VoxelGame {
         }
         let items = &state.base.items;
         let packs = &mut state.packs;
-        let world = self.streamer.world_mut();
+        let world = self.dim.streamer.world_mut();
         let registry = &*self.registry;
         let bindings = &self.bindings;
         let mode = io.survival.as_deref().map_or(Mode::Creative, |s| s.mode);
@@ -55,7 +55,7 @@ impl VoxelGame {
                 items,
                 inv,
                 mode,
-                actors: ActorHost::new(&mut self.actors),
+                actors: ActorHost::new(&mut self.dim.actors),
                 drops: io.drops,
                 notices: io.notices,
                 pending_damage: io.pending_damage,
@@ -83,7 +83,7 @@ impl VoxelGame {
     ) -> bool {
         let outcomes = self.with_pack_ctx(
             io,
-            self.simulation.now_ms(),
+            self.dim.simulation.now_ms(),
             |pack, ctx| pack.on_attack_actor(actor_id, ctx),
             |o| o.stops(),
         );
@@ -97,7 +97,7 @@ impl VoxelGame {
     ) -> bool {
         let outcomes = self.with_pack_ctx(
             io,
-            self.simulation.now_ms(),
+            self.dim.simulation.now_ms(),
             |pack, ctx| pack.on_use_actor(actor_id, ctx),
             |o| o.stops(),
         );
@@ -112,7 +112,7 @@ impl VoxelGame {
     ) -> bool {
         let outcomes = self.with_pack_ctx(
             io,
-            self.simulation.now_ms(),
+            self.dim.simulation.now_ms(),
             |pack, ctx| pack.on_break_block(pos, block, ctx),
             |o| o.stops(),
         );
@@ -127,7 +127,7 @@ impl VoxelGame {
     ) -> bool {
         let outcomes = self.with_pack_ctx(
             io,
-            self.simulation.now_ms(),
+            self.dim.simulation.now_ms(),
             |pack, ctx| pack.on_use_block(pos, normal, ctx),
             |o| o.stops(),
         );
@@ -149,11 +149,11 @@ impl VoxelGame {
     }
 
     pub(crate) fn look_pack_block(&self, pos: BlockPos, block_id: &str) -> Vec<LookLine> {
-        let state = self.simulation.state();
+        let state = self.dim.simulation.state();
         if state.packs.is_empty() {
             return Vec::new();
         }
-        let world = self.streamer.world();
+        let world = self.dim.streamer.world();
         let registry = &*self.registry;
         let items = &state.base.items;
         let mut lines = Vec::new();
@@ -164,11 +164,11 @@ impl VoxelGame {
     }
 
     pub(crate) fn look_pack_actor(&self, actor_id: u64, kind_name: &str) -> Vec<LookLine> {
-        let state = self.simulation.state();
+        let state = self.dim.simulation.state();
         if state.packs.is_empty() {
             return Vec::new();
         }
-        let world = self.streamer.world();
+        let world = self.dim.streamer.world();
         let items = &state.base.items;
         let mut lines = Vec::new();
         for pack in &state.packs {

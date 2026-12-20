@@ -27,11 +27,11 @@ impl VoxelGame {
         };
         s.defer_eviction_flush();
         // 两域全部编码通过后再取走脏区块或执行任何域写入。
-        let base = &self.simulation.state().base;
+        let base = &self.dim.simulation.state().base;
         crate::container_migration::validate_positions(&base.chests, &base.furnaces)?;
         let chests = crate::chests_save::encode(&base.chests)?;
         let furnaces = crate::furnaces_save::encode(&base.furnaces, &base.items)?;
-        let modified = self.streamer.take_modified();
+        let modified = self.dim.streamer.take_modified();
         let feet = self.player.body.pos;
         let respawn = self.life.respawn;
         let respawn_bed = self.life.respawn_bed;
@@ -54,11 +54,11 @@ impl VoxelGame {
                         return vec![format!("{key}：{e}")];
                     }
                 }
-                let mut problems = self.simulation.save(store);
+                let mut problems = self.dim.simulation.save(store);
                 for (domain, err) in save_all(store, &[&env_save]) {
                     problems.push(format!("{domain}：{err}"));
                 }
-                if let Err(e) = self.actors.save(store) {
+                if let Err(e) = self.dim.actors.save(store) {
                     problems.push(format!("{}：{e}", crate::actors_save::ACTORS_DOMAIN));
                 }
                 problems
@@ -69,8 +69,8 @@ impl VoxelGame {
     // 两帧之间也可保存，例如指令把箱子换成熔炉后立即退回标题。
     // 只结算旧容器。下帧仍分派事件，已移除的存储不会再次掉落。
     fn settle_container_changes(&mut self) {
-        let world = self.streamer.world();
-        let simulation = &mut self.simulation;
+        let world = self.dim.streamer.world();
+        let simulation = &mut self.dim.simulation;
         use crate::base_state::{CHESTS_ID, FURNACES_ID};
         let events = world.pending_events();
         if !events
@@ -106,8 +106,8 @@ impl VoxelGame {
 
     /// 当前启用的运行时模块与已挂载玩法包标识列表（已排序，不含已停用模块）。
     pub fn enabled_modules(&self) -> Vec<String> {
-        let mut modules = self.simulation.enabled_modules();
-        for pack in &self.simulation.state().packs {
+        let mut modules = self.dim.simulation.enabled_modules();
+        for pack in &self.dim.simulation.state().packs {
             let id = pack.id().to_owned();
             if !modules.contains(&id) {
                 modules.push(id);

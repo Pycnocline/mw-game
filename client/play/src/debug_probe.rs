@@ -46,7 +46,7 @@ impl VoxelGame {
     /// 某格的光照；区块或光照数据没加载返回 `None`。
     pub fn light_at(&self, cell: IVec3) -> Option<LightLevels> {
         let pos = BlockPos::new(cell.x, cell.y, cell.z);
-        let data = self.streamer.world().light_chunk(pos.chunk())?;
+        let data = self.dim.streamer.world().light_chunk(pos.chunk())?;
         Some(unpack_light(data[pos.local().index()]))
     }
 

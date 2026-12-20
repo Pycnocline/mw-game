@@ -86,7 +86,8 @@ fn encoding_error_also_defers_evicted_chunks_until_the_retry() {
         active_recipe: Some("x".repeat(65536)),
         ..Default::default()
     };
-    game.simulation
+    game.dim
+        .simulation
         .edit(FURNACES_ID)
         .unwrap()
         .base
@@ -101,7 +102,7 @@ fn encoding_error_also_defers_evicted_chunks_until_the_retry() {
         .evicted(vec![(pos.chunk(), Chunk::default())])
         .unwrap();
     assert_eq!(read().generation(), Some(old));
-    let f = &game.simulation.state().base.furnaces.entries()[&pos];
+    let f = &game.dim.simulation.state().base.furnaces.entries()[&pos];
     f.write().unwrap().active_recipe = None;
     game.save().unwrap();
     let after = read();

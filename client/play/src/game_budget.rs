@@ -71,7 +71,7 @@ impl VoxelGame {
     /// 本次会话实际生效的线程预算。流式线程创建受限时，显示已启动的数量。
     pub fn thread_budget(&self) -> ThreadBudget {
         ThreadBudget {
-            chunks: self.streamer.worker_threads(),
+            chunks: self.dim.streamer.worker_threads(),
             ..self.workers.budget()
         }
     }

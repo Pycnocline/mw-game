@@ -8,15 +8,16 @@ use mw_world::BlockPos;
 impl VoxelGame {
     /// 只读访问底座箱子表。
     pub fn chests(&self) -> &Chests {
-        &self.simulation.state().base.chests
+        &self.dim.simulation.state().base.chests
     }
 
     /// 取得指定位置箱子的共享句柄；方块不是箱子或箱子模块停用时返回 `None`。
     pub fn chest_at(&mut self, pos: BlockPos) -> Option<SharedChest> {
-        self.simulation
+        self.dim
+            .simulation
             .edit(CHESTS_ID)?
             .base
             .chests
-            .chest_at(self.streamer.world(), pos)
+            .chest_at(self.dim.streamer.world(), pos)
     }
 }

@@ -23,7 +23,7 @@ impl VoxelGame {
         self.times.begin();
         let (elapsed, dt) =
             Duration::try_from_secs_f32(dt).map_or((Duration::ZERO, 0.0), |elapsed| (elapsed, dt));
-        let time = self.simulation.preview_interval(elapsed);
+        let time = self.dim.simulation.preview_interval(elapsed);
         let dt_ms = time.to - time.from;
         let player_ms = u32::try_from(dt_ms).unwrap_or(u32::MAX);
         self.settle_teleport();
@@ -52,7 +52,7 @@ impl VoxelGame {
         crate::creative::prepare(&mut input, survival.as_deref());
         self.times.lap("hunger");
         let out = {
-            let view = WorldView::new(self.streamer.world(), &*self.registry);
+            let view = WorldView::new(self.dim.streamer.world(), &*self.registry);
             self.player.update(&view, &input, dt)
         };
         self.times.lap("player");
@@ -91,16 +91,19 @@ impl VoxelGame {
                     .is_some_and(|d| block == d.lower_closed);
                 let ok = if is_door {
                     let body = self.player.body.aabb(&self.player.cfg);
-                    crate::doors::place_door(self.streamer.world_mut(), &*self.registry, at, |p| {
-                        body.overlaps_cell(IVec3::new(p.x, p.y, p.z))
-                    })
+                    crate::doors::place_door(
+                        self.dim.streamer.world_mut(),
+                        &*self.registry,
+                        at,
+                        |p| body.overlaps_cell(IVec3::new(p.x, p.y, p.z)),
+                    )
                 } else {
                     self.set_block(at, block).is_some()
                 };
                 if ok {
-                    self.streamer.mark_interactive(at);
+                    self.dim.streamer.mark_interactive(at);
                     if is_door {
-                        self.streamer.mark_interactive(at.offset([0, 1, 0]));
+                        self.dim.streamer.mark_interactive(at.offset([0, 1, 0]));
                     }
                     placed = Some(at);
                     if let Some(s) = survival.as_deref_mut() {
@@ -124,16 +127,16 @@ impl VoxelGame {
             if let Some(UseAction::Use(cell)) = out.action {
                 let p = pos(cell);
                 used_door =
-                    crate::doors::toggle_door(self.streamer.world_mut(), &*self.registry, p)
+                    crate::doors::toggle_door(self.dim.streamer.world_mut(), &*self.registry, p)
                         .is_some();
                 if used_door {
-                    self.streamer.mark_interactive(p);
-                    self.streamer.mark_interactive(p.offset([0, 1, 0]));
-                    self.streamer.mark_interactive(p.offset([0, -1, 0]));
+                    self.dim.streamer.mark_interactive(p);
+                    self.dim.streamer.mark_interactive(p.offset([0, 1, 0]));
+                    self.dim.streamer.mark_interactive(p.offset([0, -1, 0]));
                 }
                 if !used_door
                     && self.registry.lookup(mw_sandbox::bed::BED_BLOCK).is_some()
-                    && self.streamer.world().block(p)
+                    && self.dim.streamer.world().block(p)
                         == self.registry.lookup(mw_sandbox::bed::BED_BLOCK)
                 {
                     used_bed = true;
@@ -149,6 +152,7 @@ impl VoxelGame {
                     #[cfg(feature = "factory")]
                     {
                         opened = self
+                            .dim
                             .simulation
                             .state()
                             .factory
@@ -157,22 +161,25 @@ impl VoxelGame {
                             .map(|_| p);
                     }
                     chest = Some(p).filter(|&p| {
-                        self.simulation
+                        self.dim
+                            .simulation
                             .state()
                             .base
                             .chests
-                            .is_chest(self.streamer.world(), p)
+                            .is_chest(self.dim.streamer.world(), p)
                     });
                     furnace = Some(p).filter(|&p| {
-                        self.simulation
+                        self.dim
+                            .simulation
                             .state()
                             .base
                             .furnaces
-                            .is_furnace(self.streamer.world(), p)
+                            .is_furnace(self.dim.streamer.world(), p)
                     });
                     #[cfg(feature = "vault")]
                     {
                         opened_vault = self
+                            .dim
                             .simulation
                             .state()
                             .vault
@@ -180,8 +187,8 @@ impl VoxelGame {
                             .filter(|v| v.is_terminal(p))
                             .map(|_| p);
                     }
-                    bench =
-                        self.streamer.world().block(p) == self.registry().lookup("base:workbench");
+                    bench = self.dim.streamer.world().block(p)
+                        == self.registry().lookup("base:workbench");
                     if opened.is_none()
                         && chest.is_none()
                         && furnace.is_none()
@@ -201,27 +208,27 @@ impl VoxelGame {
             }
         }
         self.times.lap("edit");
-        let update = self.streamer.update(BlockPos::new(
+        let update = self.dim.streamer.update(BlockPos::new(
             out.camera.eye.x.floor() as i32,
             out.camera.eye.y.floor() as i32,
             out.camera.eye.z.floor() as i32,
         ));
         self.times.lap("streamer");
-        let events = self.streamer.world_mut().drain_events();
-        self.actors.on_world_events(&events);
-        self.actors.step_frame(time, self.workers.par());
+        let events = self.dim.streamer.world_mut().drain_events();
+        self.dim.actors.on_world_events(&events);
+        self.dim.actors.step_frame(time, self.workers.par());
         {
             let mut io = fx.io(survival.as_deref_mut());
             self.dispatch_step_ctx(&events, time, &mut io);
         }
         let device_events = self.device_events(&events);
         let mut scene = Frame {
-            streamer: &mut self.streamer,
+            streamer: &mut self.dim.streamer,
             registry: &self.registry,
             player: &self.player,
             bindings: &self.bindings,
-            falling: &mut self.falling,
-            fluids: &mut self.fluids,
+            falling: &mut self.dim.falling,
+            fluids: &mut self.dim.fluids,
             survival: survival.as_deref_mut().map(Survival::borrow_frame),
             events: &device_events,
             terrain_events: &events,
@@ -234,7 +241,7 @@ impl VoxelGame {
             notices: &mut notices,
             times: &mut self.times,
         };
-        self.simulation.advance(elapsed, &mut scene);
+        self.dim.simulation.advance(elapsed, &mut scene);
         let drops = scene.drops;
         for (source, amount) in pending_damage {
             self.apply_damage(source, amount);
@@ -267,7 +274,7 @@ impl VoxelGame {
                 placed,
                 bench,
                 environment: self.environment_view(),
-                actors: self.actors.instances(1.0),
+                actors: self.dim.actors.instances(1.0),
             },
             used_door || used_bed,
         )

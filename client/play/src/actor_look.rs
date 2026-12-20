@@ -21,11 +21,12 @@ impl VoxelGame {
             .block_tiles
             .get_or_init(|| self.tile_blocks().into_iter().collect());
         let default_tile = blocks.get(ACTOR_BLOCK).map_or(0, |t| t[0]);
-        let world = self.streamer.world();
+        let world = self.dim.streamer.world();
         actors
             .iter()
             .map(|a| {
                 let tile = self
+                    .dim
                     .actors
                     .tile_block(&a.kind_name)
                     .and_then(|name| blocks.get(name))

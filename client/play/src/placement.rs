@@ -57,6 +57,6 @@ impl VoxelGame {
         };
         let block = self.registry.placement(block, &ctx);
         let at = BlockPos::new(c.x, c.y, c.z);
-        can_stand(self.streamer.world(), &*self.registry, at, block).then_some(block)
+        can_stand(self.dim.streamer.world(), &*self.registry, at, block).then_some(block)
     }
 }

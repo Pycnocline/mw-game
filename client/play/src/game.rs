@@ -3,34 +3,33 @@
 use crate::admin::Admin;
 use crate::blocks::Hotbar;
 use crate::bucket_use::bucket_use;
+use crate::dimension::{DimensionInstance, DimensionTable};
 use crate::life::Life;
 pub use crate::output::FrameOutput;
 use crate::pack::PackConfig;
-use crate::production::PlayState;
 use crate::saving::{self, Saving};
 use crate::survival::{Bindings, Survival};
 use mw_player::FrameInput;
 use mw_player::{Player, PlayerConfig};
-use mw_runtime::local::LocalWorld;
 use mw_scene::voxel::{models::Models, slots::TextureSlots, world_mesh::block_slots};
-use mw_stream::{ChunkStreamer, StreamConfig};
-use mw_world::{BlockAccess, BlockId, BlockPos, GreedyMesher, Registry};
+use mw_stream::StreamConfig;
+use mw_world::{BlockAccess, BlockId, BlockPos, Registry};
 use std::path::PathBuf;
 use std::sync::Arc;
 
 /// 一局可玩体素世界的宿主。不装工厂或库网时仍可作为完整方块沙盒运行。
 pub struct VoxelGame {
-    pub(crate) streamer: ChunkStreamer,
+    /// 活动维度的实例；其余维度停放在 `dims` 里。
+    pub(crate) dim: DimensionInstance,
+    /// 维度实例表。
+    pub(crate) dims: DimensionTable,
     pub(crate) registry: Arc<Registry>,
     pub(crate) player: Player,
     pub(crate) hotbar: Hotbar,
     pub(crate) slots: Arc<TextureSlots>,
     pub(crate) models: Models,
-    pub(crate) simulation: LocalWorld<PlayState>,
     pub(crate) look: crate::look_extra::LookRegistry,
     pub(crate) bindings: Bindings,
-    pub(crate) falling: crate::falling::Falling,
-    pub(crate) fluids: crate::fluids::Fluids,
     pub(crate) terrain_end: u32,
     pub(crate) saving: Option<Saving>,
     /// 为真时自动存档只发出信号，由宿主在同一时刻保存世界与玩家状态。
@@ -45,7 +44,6 @@ pub struct VoxelGame {
     pub(crate) life: Life,
     pub(crate) env: crate::environment::EnvState,
     pub(crate) times: crate::step_times::StepTimes,
-    pub(crate) actors: crate::actors::ActorsState,
     pub(crate) attack_cooldown_ms: u64,
     /// 当前会话已解析的确定性玩法包装配计划。
     pub(crate) pack_plan: mw_runtime::PackPlan,
@@ -142,38 +140,34 @@ impl VoxelGame {
         let saved_packs = opened.saved_packs.clone();
         let registry = Arc::new(registry);
         let hotbar = Hotbar::resolve(&*registry)?;
-        let simulation =
-            PlayState::open(&registry, opened.seed, opened.saving.as_mut(), effective)?;
         let env = crate::environment::EnvState::open(opened.saving.as_ref());
-        let actors = crate::actors::ActorsState::open(
-            opened.seed,
-            opened.saving.as_ref(),
-            &simulation.state().packs,
-            simulation.now_ms(),
-        )?;
-        let bindings = Bindings::new(&*registry, &simulation.state().base.items);
-        let player = Player::new(opened.feet, PlayerConfig::default());
         let slots = Arc::new(crate::models::slots(&registry, models)?);
         let mapper = slots.clone();
         cfg.threads = opened.workers.budget().chunks;
-        let streamer =
-            ChunkStreamer::new(opened.source, registry.clone(), Arc::new(GreedyMesher), cfg)
-                .with_slots(Arc::new(move |id| mapper.slot(id)));
+        let dim = DimensionInstance::open(
+            &registry,
+            opened.seed,
+            opened.saving.as_mut(),
+            effective,
+            opened.source,
+            cfg,
+            Arc::new(move |id| mapper.slot(id)),
+        )?;
+        let bindings = Bindings::new(&*registry, &dim.simulation.state().base.items);
+        let player = Player::new(opened.feet, PlayerConfig::default());
         let mut life = Life::new();
         life.respawn = opened.respawn;
         life.respawn_bed = opened.respawn_bed;
         Ok(Self {
-            streamer,
+            dim,
+            dims: DimensionTable::new(),
             registry,
             player,
             hotbar,
             slots,
             models: models.clone(),
-            simulation,
             look: Default::default(),
             bindings,
-            falling: Default::default(),
-            fluids: Default::default(),
             terrain_end,
             saving: opened.saving,
             manual_autosave: false,
@@ -184,7 +178,6 @@ impl VoxelGame {
             life,
             env,
             times: Default::default(),
-            actors,
             attack_cooldown_ms: 0,
             pack_plan,
             saved_packs,
@@ -196,17 +189,18 @@ impl VoxelGame {
 
     /// 停用指定接线模块；保留状态并使后续访问按降级路径处理。
     pub fn disable_module(&mut self, id: &str) -> Result<(), String> {
-        self.simulation.disable(id)
+        self.dim.simulation.disable(id)
     }
 
     /// 世界里一格的方块，区块未加载时为 `None`。
     pub fn block(&self, p: BlockPos) -> Option<BlockId> {
-        self.streamer.world().block(p)
+        self.dim.streamer.world().block(p)
     }
 
     /// 改一格方块。玩家挖放之外的写入（机器、命令等）走这里，和玩家编辑一样会存档。
     pub fn set_block(&mut self, p: BlockPos, id: BlockId) -> Option<BlockId> {
-        self.streamer
+        self.dim
+            .streamer
             .world_mut()
             .set_block_with(p, id, &*self.registry)
     }
@@ -218,28 +212,28 @@ impl VoxelGame {
 
     /// 区块流是否已空闲（目标范围内无在途生成、插入、光照或网格任务）。
     pub fn stream_is_idle(&self) -> bool {
-        self.streamer.is_idle()
+        self.dim.streamer.is_idle()
     }
 
     /// 区块流累计耗时、队列峰值与等待耗时聚合。
     pub fn stream_timings(&self) -> mw_stream::StreamTimings {
-        self.streamer.timings()
+        self.dim.streamer.timings()
     }
 
     /// 区块是否已加载进内存世界。
     pub fn is_chunk_loaded(&self, pos: mw_world::ChunkPos) -> bool {
-        self.streamer.is_chunk_loaded(pos)
+        self.dim.streamer.is_chunk_loaded(pos)
     }
 
     /// 区块是否已完成至少一次当前代次的网格化（含全空区块）。
     pub fn is_chunk_meshed(&self, pos: mw_world::ChunkPos) -> bool {
-        self.streamer.is_chunk_meshed(pos)
+        self.dim.streamer.is_chunk_meshed(pos)
     }
 
     /// 以当前玩家眼位为中心的视距目标区块集合。
     pub fn target_chunks(&self) -> Vec<mw_world::ChunkPos> {
         let eye = self.player.camera().eye;
-        self.streamer.target_chunks(BlockPos::new(
+        self.dim.streamer.target_chunks(BlockPos::new(
             eye.x.floor() as i32,
             eye.y.floor() as i32,
             eye.z.floor() as i32,
@@ -248,7 +242,7 @@ impl VoxelGame {
 
     /// 区块请求到加载、请求到首次网格完成的等待耗时样本（微秒）。
     pub fn stream_wait_samples(&self) -> (&[u64], &[u64]) {
-        self.streamer.wait_samples()
+        self.dim.streamer.wait_samples()
     }
 
     /// 可见方块和各面的驻留槽位，交给材质包生成纹理数组。

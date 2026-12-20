@@ -95,7 +95,7 @@ impl VoxelGame {
             return;
         }
         let at = pos(cell);
-        let block = self.streamer.world().block(at);
+        let block = self.dim.streamer.world().block(at);
         // 从容器转入空手持格的工具没有参与本次挖掘。
         let tool = survival.as_ref().and_then(|s| s.inv.held());
         if !self.mine_container(at, survival.as_deref_mut()) {
@@ -103,11 +103,11 @@ impl VoxelGame {
                 .push(crate::i18n::tr("play.container.take_first"));
             return;
         }
-        self.streamer.mark_interactive(at);
+        self.dim.streamer.mark_interactive(at);
         if let Some(b) = block {
-            crate::doors::break_door_partner(self.streamer.world_mut(), &*self.registry, at, b);
-            self.streamer.mark_interactive(at.offset([0, 1, 0]));
-            self.streamer.mark_interactive(at.offset([0, -1, 0]));
+            crate::doors::break_door_partner(self.dim.streamer.world_mut(), &*self.registry, at, b);
+            self.dim.streamer.mark_interactive(at.offset([0, 1, 0]));
+            self.dim.streamer.mark_interactive(at.offset([0, -1, 0]));
         }
         let pack_handled = match block {
             Some(b) => {
@@ -118,7 +118,7 @@ impl VoxelGame {
         };
         if let (Some(s), Some(b)) = (survival, block) {
             if !pack_handled && mw_world::can_harvest(self.registry.harvest(b), input.held_tool) {
-                if let Some(state) = self.simulation.edit(mw_mod_drops::DROPS_ID) {
+                if let Some(state) = self.dim.simulation.edit(mw_mod_drops::DROPS_ID) {
                     state
                         .base
                         .loose

@@ -67,7 +67,7 @@ impl crate::game::VoxelGame {
                 .and_then(|b| {
                     let item = self.bindings().item_of(b)?;
                     Some(crate::i18n::item_def_name(
-                        self.simulation.state().base.items.get(item),
+                        self.dim.simulation.state().base.items.get(item),
                     ))
                 })
                 .or_else(|| {

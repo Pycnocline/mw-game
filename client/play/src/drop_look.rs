@@ -13,11 +13,11 @@ impl VoxelGame {
     /// shifts the spin and bob of each drop by its own id so a pile does not
     /// move in lockstep.
     pub fn drop_instances(&self) -> Vec<DropInstance> {
-        let items = &self.simulation.state().base.items;
+        let items = &self.dim.simulation.state().base.items;
         let blocks = self
             .block_tiles
             .get_or_init(|| self.tile_blocks().into_iter().collect());
-        let world = self.streamer.world();
+        let world = self.dim.streamer.world();
         self.loose_items()
             .filter_map(|d| {
                 let key = &crate::dropped::item_def(items, d.item)?.key;
@@ -58,13 +58,13 @@ impl VoxelGame {
     /// False when the item table has no such key. For tools and demos.
     pub fn drop_by_key(&mut self, pos: [f32; 3], key: &str, count: u32) -> bool {
         let (id, max) = {
-            let items = &self.simulation.state().base.items;
+            let items = &self.dim.simulation.state().base.items;
             let Some(id) = items.id(key) else {
                 return false;
             };
             (id, items.max_stack(id))
         };
-        let Some(state) = self.simulation.edit(mw_mod_drops::DROPS_ID) else {
+        let Some(state) = self.dim.simulation.edit(mw_mod_drops::DROPS_ID) else {
             return false;
         };
         state
