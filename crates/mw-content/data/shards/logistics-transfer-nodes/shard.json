@@ -1,0 +1,78 @@
+{
+ "group": "logistics-transfer-nodes",
+ "entries": [
+  {
+   "id": "base:pipe_filter",
+   "kind": "block",
+   "fields": {
+    "class": "line",
+    "whitelist_max": 9,
+    "passes": "listed_items_only",
+    "sieve_part": "base:part_mesh"
+   }
+  },
+  {
+   "id": "base:pipe_limiter",
+   "kind": "block",
+   "fields": {
+    "class": "line",
+    "scope": "container_behind_per_item_kind",
+    "cap": "set_by_player",
+    "sieve_part": "base:part_mesh"
+   }
+  },
+  {
+   "id": "base:transfer_node",
+   "kind": "block",
+   "fields": {
+    "class": "machine",
+    "attach": "source_container",
+    "interval_ms": 1000,
+    "packets_per_pull": 1,
+    "destinations": "ordered_list",
+    "boost_kit": "base:transfer_boost_kit",
+    "part": "base:part_extract_head"
+   }
+  },
+  {
+   "id": "base:transfer_boost_kit",
+   "kind": "item",
+   "fields": {
+    "class": "upgrade",
+    "step_ms": 250,
+    "max_per_node": 3,
+    "target": "base:transfer_node"
+   }
+  },
+  {
+   "id": "base:tool_probe",
+   "kind": "item",
+   "fields": {
+    "class": "tool",
+    "shows": [
+     "destination_list",
+     "rate_limit",
+     "waiting_reason"
+    ],
+    "reads": [
+     "base:transfer_node",
+     "base:route_node",
+     "pipes",
+     "conduits"
+    ]
+   }
+  },
+  {
+   "id": "base:part_mesh",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "used_by": [
+     "base:pipe_filter",
+     "base:filter_card",
+     "base:pipe_limiter"
+    ]
+   }
+  }
+ ]
+}
