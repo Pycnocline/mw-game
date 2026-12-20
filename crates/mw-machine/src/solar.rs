@@ -4,7 +4,8 @@
 //! factory resets each solar source's output at every whole second of game time,
 //! so any slicing of time gives the same result.
 
-use mw_world::{BlockAccess, BlockId, BlockPos};
+use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos, WorldEvent, AIR, CHUNK_SIZE};
+use std::collections::{BTreeMap, BTreeSet};
 
 pub const DAY_MS: u64 = 1_200_000;
 const RISE_MS: u64 = 120_000;
@@ -33,11 +34,124 @@ pub fn sun_permille(ms: u64) -> u64 {
     }
 }
 
-/// Nothing but air above `pos`, up to the first unloaded cell or `limit` blocks.
+/// One-off probe with no remembered terrain. Unknown cells are assumed open.
+/// Live panels instead retain observations in `PanelSky` across terrain unloads.
 pub fn sky_open(world: &dyn BlockAccess, pos: BlockPos, limit: i32) -> bool {
-    (1..=limit).all(|dy| {
-        world
-            .block(BlockPos::new(pos.x, pos.y + dy, pos.z))
-            .is_none_or(|b| b == BlockId(0))
-    })
+    (1..=limit).all(|dy| above(world, pos, dy).is_none_or(|b| b == AIR))
+}
+
+fn above(world: &dyn BlockAccess, pos: BlockPos, dy: i32) -> Option<BlockId> {
+    world.block(BlockPos::new(pos.x, pos.y.checked_add(dy)?, pos.z))
+}
+
+/// One bit per cell above the panel. An edit below an unloaded roof may
+/// change its own bit but must never erase the roof's bit.
+const HEIGHT: i32 = u64::BITS as i32;
+
+#[derive(Default)]
+struct Shade(u64);
+
+impl Shade {
+    fn set(&mut self, dy: i32, block: BlockId) {
+        let bit = 1 << (dy - 1);
+        if block == AIR {
+            self.0 &= !bit;
+        } else {
+            self.0 |= bit;
+        }
+    }
+
+    fn read(&mut self, world: &dyn BlockAccess, pos: BlockPos, first: i32, last: i32) {
+        for dy in first.max(1)..=last.min(HEIGHT) {
+            if let Some(block) = above(world, pos, dy) {
+                self.set(dy, block);
+            }
+        }
+    }
+}
+
+/// Index only chunks containing panels. An incoming terrain chunk overlaps
+/// at most five panel chunks directly below and including itself.
+#[derive(Default)]
+pub(crate) struct PanelSky {
+    chunks: BTreeMap<ChunkPos, BTreeMap<BlockPos, Shade>>,
+    pending: BTreeSet<BlockPos>,
+}
+
+impl PanelSky {
+    pub fn is_empty(&self) -> bool {
+        self.chunks.is_empty()
+    }
+
+    pub fn add(&mut self, pos: BlockPos) {
+        self.chunks
+            .entry(pos.chunk())
+            .or_default()
+            .entry(pos)
+            .or_insert_with(|| {
+                self.pending.insert(pos);
+                Shade::default()
+            });
+    }
+
+    pub fn remove(&mut self, pos: BlockPos) {
+        let c = pos.chunk();
+        if let Some(panels) = self.chunks.get_mut(&c) {
+            panels.remove(&pos);
+            self.pending.remove(&pos);
+            if panels.is_empty() {
+                self.chunks.remove(&c);
+            }
+        }
+    }
+
+    pub fn open(&self, pos: BlockPos) -> bool {
+        self.chunks
+            .get(&pos.chunk())
+            .and_then(|panels| panels.get(&pos))
+            .is_some_and(|shade| shade.0 == 0 && !self.pending.contains(&pos))
+    }
+
+    pub fn refresh(&mut self, world: &dyn BlockAccess, events: &[WorldEvent]) {
+        for pos in std::mem::take(&mut self.pending) {
+            if let Some(shade) = self
+                .chunks
+                .get_mut(&pos.chunk())
+                .and_then(|p| p.get_mut(&pos))
+            {
+                shade.read(world, pos, 1, HEIGHT);
+            }
+        }
+        for event in events {
+            let c = match *event {
+                WorldEvent::ChunkLoaded(c) => c,
+                WorldEvent::BlockChanged { pos, .. } => pos.chunk(),
+                WorldEvent::ChunkUnloaded(_) => continue,
+            };
+            for offset in 0..=(HEIGHT + CHUNK_SIZE - 1) / CHUNK_SIZE {
+                let below = ChunkPos::new(c.x, c.y - offset, c.z);
+                let Some(panels) = self.chunks.get_mut(&below) else {
+                    continue;
+                };
+                if let WorldEvent::BlockChanged { pos, new, .. } = *event {
+                    // Apply the event itself even if the chunk was unloaded
+                    // before this batch reached the factory.
+                    let first = below.origin().y;
+                    for y in first..=first + (CHUNK_SIZE - 1) {
+                        let dy = pos.y - y;
+                        if (1..=HEIGHT).contains(&dy) {
+                            if let Some(shade) = panels.get_mut(&BlockPos::new(pos.x, y, pos.z)) {
+                                shade.set(dy, new);
+                            }
+                        }
+                    }
+                } else {
+                    for (&pos, shade) in panels {
+                        let first = c.origin().y - pos.y;
+                        shade.read(world, pos, first, first + CHUNK_SIZE - 1);
+                    }
+                }
+            }
+        }
+    }
 }

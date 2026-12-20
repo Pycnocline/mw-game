@@ -123,19 +123,19 @@ impl Factory {
                 let Some(kind) = self.cables.kinds.get(&old) else {
                     return false;
                 };
-                if self.cables.cables.get(&pos) != Some(kind)
+                if self.cables.wires.at.get(&pos) != Some(kind)
                     || !self.plant.unplug_cable_block(node, joint.edges)
                 {
                     return false;
                 }
-                self.cables.cables.remove(&pos);
+                self.cables.wires.set(pos, None);
                 layout.removed = Some((pos, old));
             }
             Some(gap) if old == AIR && gap == (pos, new) => {
                 if !self.plant.restore_cable_block(node, joint.edges) {
                     return false;
                 }
-                self.cables.cables.insert(pos, self.cables.kinds[&new]);
+                self.cables.wires.set(pos, Some(self.cables.kinds[&new]));
                 layout.removed = None;
             }
             _ => return false,

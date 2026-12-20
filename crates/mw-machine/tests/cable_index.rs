@@ -224,18 +224,19 @@ fn external_changes_and_pending_loads_force_a_rebuild() {
 }
 
 #[test]
-fn unloading_and_loading_a_chunk_replaces_the_old_slot_map() {
+fn unloading_and_reloading_unchanged_terrain_preserves_the_gap_and_slot_map() {
     let mut site = Site::new();
     site.edit(at(0, -2), AIR);
     let c = at(-1, -1).chunk();
+    let node = site.factory.cable_node(at(-1, -2)).unwrap();
     let chunk = site.world.remove_chunk(c).unwrap();
     site.apply();
-    assert_eq!(site.factory.cable_node(at(-1, -2)), None);
+    assert_eq!(site.factory.cable_node(at(-1, -2)), Some(node));
     site.world.insert_chunk(c, chunk);
     site.apply();
-    assert!(site.factory.cable_node(at(-1, -2)).is_some());
+    assert_eq!(site.factory.cable_node(at(-1, -2)), Some(node));
     assert_eq!(site.factory.cable_node(at(0, -2)), None);
-    assert_eq!(site.factory.plant.grid().spec().nodes, site.ring.len() - 1);
+    assert_eq!(site.factory.plant.grid().spec().nodes, site.ring.len());
 }
 
 #[test]

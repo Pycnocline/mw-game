@@ -115,10 +115,11 @@ fn push_factory_hooks(hooks: &mut Vec<Hook<PlayState>>) {
         let Some(factory) = p.factory.as_mut() else {
             return false;
         };
-        let drops = factory.industry.apply(f.streamer.world(), f.events);
+        // 纯石头屋顶和已清空的线路区块也会改变供电。
+        let drops = factory.industry.apply(f.streamer.world(), f.terrain_events);
         f.drops.extend(crate::factory_state::into_base_drops(drops));
         f.times.lap("events.machines");
-        !f.events.is_empty()
+        !f.terrain_events.is_empty()
     }));
     hooks.push(Hook(mw_mod_structure::STRUCTURE_ID, PreSim, |p, f, _| {
         let Some(factory) = p.factory.as_mut() else {

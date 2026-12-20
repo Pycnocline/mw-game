@@ -48,6 +48,7 @@ pub struct BlockEntities {
     layout: Arc<()>,
     kinds: BTreeMap<BlockId, MachineKind>,
     at: BTreeMap<BlockPos, usize>,
+    pub(crate) observed: crate::factory::Terminals,
     next_port_seq: u32,
     /// Saved state waiting for the machine block at that position to appear.
     parked: BTreeMap<BlockPos, MachineState>,
@@ -129,6 +130,7 @@ impl BlockEntities {
             if self.kinds.contains_key(&old) {
                 if let Some(machine) = self.at.remove(&pos).and_then(|id| plant.remove_machine(id))
                 {
+                    self.observed.remove(pos);
                     dropped.push(Dropped {
                         pos,
                         fluids: machine.fluids(),
@@ -165,6 +167,7 @@ impl BlockEntities {
                     plant.machine_mut(id).restore(state);
                 }
                 self.at.insert(pos, id);
+                self.observed.insert(pos, new);
             }
         }
         dropped

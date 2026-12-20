@@ -2,7 +2,7 @@
 //! linked; a machine touches the cable on its first connected face.
 
 use mw_power::{Link, LinkKind, Power};
-use mw_world::{BlockAccess, BlockId, BlockPos, Face, World, WorldEvent, CHUNK_SIZE};
+use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, Face, World, WorldEvent};
 use std::collections::BTreeMap;
 
 mod extra;
@@ -26,10 +26,70 @@ pub struct Network {
 #[derive(Default)]
 pub struct CableMap {
     kinds: BTreeMap<BlockId, CableKind>,
-    cables: BTreeMap<BlockPos, CableKind>,
+    wires: Wires,
     layout: Option<local::Layout>,
     /// 宿主登记的额外接线端子（如温控炉）及其当前节点。
     extra: BTreeMap<BlockPos, usize>,
+}
+
+/// Keep global position order for deterministic node IDs. Per-chunk counts let
+/// ordinary terrain loads skip the voxel scan and unchanged loads skip deletion.
+#[derive(Default)]
+struct Wires {
+    at: BTreeMap<BlockPos, CableKind>,
+    counts: BTreeMap<ChunkPos, usize>,
+}
+
+impl Wires {
+    fn set(&mut self, pos: BlockPos, kind: Option<CableKind>) -> bool {
+        if let Some(kind) = kind {
+            if let Some(old) = self.at.insert(pos, kind) {
+                return old != kind;
+            }
+            *self.counts.entry(pos.chunk()).or_default() += 1;
+        } else {
+            if self.at.remove(&pos).is_none() {
+                return false;
+            }
+            let c = pos.chunk();
+            let count = self.counts.get_mut(&c).expect("indexed cable chunk");
+            *count -= 1;
+            if *count == 0 {
+                self.counts.remove(&c);
+            }
+        }
+        true
+    }
+
+    fn reconcile(
+        &mut self,
+        c: ChunkPos,
+        chunk: &Chunk,
+        kinds: &BTreeMap<BlockId, CableKind>,
+    ) -> bool {
+        let mut found = 0;
+        let mut changed = false;
+        let origin = c.origin();
+        let position = |p: mw_world::LocalPos| origin.offset([p.x.into(), p.y.into(), p.z.into()]);
+        if chunk.palette().iter().any(|b| kinds.contains_key(b)) {
+            for (local, block) in chunk.iter() {
+                if let Some(&kind) = kinds.get(&block) {
+                    found += 1;
+                    changed |= self.set(position(local), Some(kind));
+                }
+            }
+        }
+        // After inserting every observed cable, a surplus can only be stale
+        // positions. Equal counts before insertion would miss a moved cable.
+        if self.counts.get(&c).copied().unwrap_or(0) > found {
+            for (local, block) in chunk.iter() {
+                if !kinds.contains_key(&block) {
+                    changed |= self.set(position(local), None);
+                }
+            }
+        }
+        changed
+    }
 }
 
 /// Capacity of a single cable per tier, in units/s. Tiers 1, 2, 3 and 5 follow the
@@ -69,51 +129,33 @@ impl CableMap {
     }
 
     pub fn len(&self) -> usize {
-        self.cables.len()
+        self.wires.at.len()
     }
 
     pub fn is_empty(&self) -> bool {
-        self.cables.is_empty()
+        self.wires.at.is_empty()
     }
 
-    /// Follow world events in order. A loaded chunk is scanned once, a changed
-    /// block updates one entry, an unloaded chunk drops its cables.
+    /// Unloading terrain never breaks a cable. Reconcile the actual blocks
+    /// on reload, including edits made while this chunk was absent.
     pub fn apply(&mut self, world: &World, events: &[WorldEvent]) -> bool {
-        self.layout = None;
         let mut changed = false;
         for event in events {
             match *event {
                 WorldEvent::BlockChanged { pos, new, .. } => {
-                    changed |= match self.kinds.get(&new) {
-                        Some(k) => self.cables.insert(pos, *k) != Some(*k),
-                        None => self.cables.remove(&pos).is_some(),
-                    };
+                    changed |= self.wires.set(pos, self.kinds.get(&new).copied());
                 }
                 WorldEvent::ChunkLoaded(c) => {
-                    let o = c.origin();
-                    let all = (0..CHUNK_SIZE).flat_map(|x| {
-                        (0..CHUNK_SIZE).flat_map(move |y| (0..CHUNK_SIZE).map(move |z| (x, y, z)))
-                    });
-                    for pos in all.map(|(x, y, z)| o.offset([x, y, z])) {
-                        if let Some(k) = world.block(pos).and_then(|b| self.kinds.get(&b)) {
-                            self.cables.insert(pos, *k);
-                            changed = true;
-                        }
+                    if let Some(chunk) = world.chunk(c) {
+                        changed |= self.wires.reconcile(c, chunk, &self.kinds);
                     }
                 }
-                WorldEvent::ChunkUnloaded(c) => {
-                    let gone: Vec<_> = self
-                        .cables
-                        .keys()
-                        .copied()
-                        .filter(|p| p.chunk() == c)
-                        .collect();
-                    changed |= !gone.is_empty();
-                    gone.iter().for_each(|p| {
-                        self.cables.remove(p);
-                    });
-                }
+                WorldEvent::ChunkUnloaded(_) => {}
             }
+        }
+        // An explicit empty apply invalidates the optional index as before.
+        if changed || events.is_empty() {
+            self.layout = None;
         }
         changed
     }
@@ -126,15 +168,16 @@ impl CableMap {
 
     fn indexed_network(&self, terminals: &[BlockPos]) -> (Network, BTreeMap<BlockPos, usize>) {
         let index: BTreeMap<BlockPos, usize> = self
-            .cables
+            .wires
+            .at
             .keys()
             .enumerate()
             .map(|(i, &p)| (p, i))
             .collect();
         let mut links = Vec::new();
-        for (&pos, kind) in &self.cables {
+        for (&pos, kind) in &self.wires.at {
             for face in [Face::PosX, Face::PosY, Face::PosZ] {
-                let Some(other) = self.cables.get(&pos.neighbor(face)) else {
+                let Some(other) = self.wires.at.get(&pos.neighbor(face)) else {
                     continue;
                 };
                 links.push(Link {
