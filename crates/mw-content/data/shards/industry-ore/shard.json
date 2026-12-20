@@ -1,0 +1,451 @@
+{
+ "group": "industry-ore",
+ "entries": [
+  {
+   "id": "base:furnace",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "machine": "furnace",
+    "recipes": [
+     {
+      "machine": "base:furnace",
+      "inputs": [
+       [
+        "ore",
+        null
+       ]
+      ],
+      "outputs": [
+       [
+        "ingot",
+        null
+       ],
+       [
+        "base:slag",
+        null
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:furnace_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "machine": "furnace",
+    "recipes": [
+     {
+      "machine": "base:furnace_t2",
+      "inputs": [
+       [
+        "ore",
+        null
+       ]
+      ],
+      "outputs": [
+       [
+        "ingot",
+        null
+       ],
+       [
+        "base:slag",
+        null
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:furnace_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "machine": "furnace",
+    "recipes": [
+     {
+      "machine": "base:furnace_t3",
+      "inputs": [
+       [
+        "ore",
+        null
+       ]
+      ],
+      "outputs": [
+       [
+        "ingot",
+        null
+       ],
+       [
+        "base:slag",
+        null
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:washer_t1",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "machine": "washer",
+    "recipes": [
+     {
+      "machine": "base:washer_t1",
+      "inputs": [
+       [
+        "crushed_ore",
+        null
+       ]
+      ],
+      "outputs": [
+       [
+        "powder",
+        null
+       ],
+       [
+        "base:tailings",
+        null
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:washer_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "machine": "washer",
+    "recipes": [
+     {
+      "machine": "base:washer_t2",
+      "inputs": [
+       [
+        "crushed_ore",
+        null
+       ]
+      ],
+      "outputs": [
+       [
+        "powder",
+        null
+       ],
+       [
+        "base:tailings",
+        null
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:washer_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "machine": "washer",
+    "recipes": [
+     {
+      "machine": "base:washer_t3",
+      "inputs": [
+       [
+        "crushed_ore",
+        null
+       ]
+      ],
+      "outputs": [
+       [
+        "powder",
+        null
+       ],
+       [
+        "base:tailings",
+        null
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:washer_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "machine": "washer",
+    "recipes": [
+     {
+      "machine": "base:washer_t4",
+      "inputs": [
+       [
+        "crushed_ore",
+        null
+       ]
+      ],
+      "outputs": [
+       [
+        "powder",
+        null
+       ],
+       [
+        "base:tailings",
+        null
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:separator_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "machine": "separator",
+    "recipes": [
+     {
+      "machine": "base:separator_t3",
+      "inputs": [
+       [
+        "base:tailings",
+        null
+       ]
+      ],
+      "outputs": [
+       [
+        "main_product",
+        null
+       ],
+       [
+        "companion",
+        null
+       ],
+       [
+        "trace",
+        null
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:separator_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "machine": "separator",
+    "recipes": [
+     {
+      "machine": "base:separator_t4",
+      "inputs": [
+       [
+        "base:tailings",
+        null
+       ]
+      ],
+      "outputs": [
+       [
+        "main_product",
+        null
+       ],
+       [
+        "companion",
+        null
+       ],
+       [
+        "trace",
+        null
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:separator_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "machine": "separator",
+    "recipes": [
+     {
+      "machine": "base:separator_t5",
+      "inputs": [
+       [
+        "base:tailings",
+        null
+       ]
+      ],
+      "outputs": [
+       [
+        "main_product",
+        null
+       ],
+       [
+        "companion",
+        null
+       ],
+       [
+        "trace",
+        null
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:separator_t6",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "machine": "separator",
+    "recipes": [
+     {
+      "machine": "base:separator_t6",
+      "inputs": [
+       [
+        "base:tailings",
+        null
+       ]
+      ],
+      "outputs": [
+       [
+        "main_product",
+        null
+       ],
+       [
+        "companion",
+        null
+       ],
+       [
+        "trace",
+        null
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:outcrop_bauxite",
+   "kind": "block",
+   "fields": {
+    "ore": "bauxite",
+    "placement": "surface above deposit, few blocks",
+    "hint": "main ore"
+   }
+  },
+  {
+   "id": "base:outcrop_chromium",
+   "kind": "block",
+   "fields": {
+    "ore": "chromium",
+    "placement": "surface above deposit, few blocks",
+    "hint": "main ore"
+   }
+  },
+  {
+   "id": "base:outcrop_uranium",
+   "kind": "block",
+   "fields": {
+    "ore": "uranium",
+    "placement": "surface above deposit, few blocks",
+    "hint": "main ore"
+   }
+  },
+  {
+   "id": "material:quartz",
+   "kind": "material",
+   "tier": 1,
+   "fields": {
+    "hardness": 7,
+    "conductive": false,
+    "class": "crystal",
+    "forms": 5
+   }
+  },
+  {
+   "id": "base:slag",
+   "kind": "item",
+   "fields": {
+    "recoverable": false,
+    "own_order_line": true,
+    "source": "direct smelting declared loss"
+   }
+  },
+  {
+   "id": "base:tailings",
+   "kind": "item",
+   "fields": {
+    "recoverable": true,
+    "storable": true,
+    "source": "crushing and washing not recovered"
+   }
+  },
+  {
+   "id": "base:prospector_t1",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "radius": 48,
+    "shows": [
+     [
+      "position",
+      "main_ore"
+     ]
+    ],
+    "writes_to": "in_game_map"
+   }
+  },
+  {
+   "id": "base:prospector_t2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "radius": 96,
+    "shows": [
+     [
+      "position",
+      "main_ore"
+     ],
+     [
+      "composition"
+     ]
+    ],
+    "writes_to": "in_game_map"
+   }
+  },
+  {
+   "id": "base:prospector_t3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "radius": 160,
+    "shows": [
+     [
+      "position",
+      "main_ore"
+     ],
+     [
+      "composition"
+     ],
+     [
+      "remaining_blocks",
+      "root"
+     ]
+    ],
+    "writes_to": "in_game_map"
+   }
+  }
+ ]
+}
