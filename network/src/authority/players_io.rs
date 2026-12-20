@@ -17,6 +17,31 @@ impl AuthorityState {
         ticket: &[u8; 32],
         now_ms: u64,
     ) -> Result<()> {
+        self.ensure_player_with(player, now_ms, |st| {
+            match super::spawn::find_spawn(st, ticket) {
+                Ok(p) => [f64::from(p.x) + 0.5, f64::from(p.y), f64::from(p.z) + 0.5],
+                Err(_) => st.world_spawn(),
+            }
+        })
+    }
+
+    /// 崩溃重放时没有票据：新玩家用世界出生点。
+    pub(super) fn ensure_player_replay(&mut self, player: PlayerId, now_ms: u64) -> Result<()> {
+        self.ensure_player_with(player, now_ms, |st| st.world_spawn())
+    }
+
+    fn world_spawn(&self) -> [f64; 3] {
+        self.spawn.map_or([0.5, 80.0, 0.5], |p| {
+            [p[0] as f64 + 0.5, p[1] as f64, p[2] as f64 + 0.5]
+        })
+    }
+
+    fn ensure_player_with(
+        &mut self,
+        player: PlayerId,
+        now_ms: u64,
+        spawn_of: impl FnOnce(&mut Self) -> [f64; 3],
+    ) -> Result<()> {
         if self.players.is_present(player) {
             return Ok(());
         }
@@ -31,12 +56,7 @@ impl AuthorityState {
             Err(PlayerError::WrongBatch) => None,
             Err(e) => return Err(anyhow!("player index unavailable: {e}")),
         };
-        let spawn = match super::spawn::find_spawn(self, ticket) {
-            Ok(p) => [f64::from(p.x) + 0.5, f64::from(p.y), f64::from(p.z) + 0.5],
-            Err(_) => self.spawn.map_or([0.5, 80.0, 0.5], |p| {
-                [p[0] as f64 + 0.5, p[1] as f64, p[2] as f64 + 0.5]
-            }),
-        };
+        let spawn = spawn_of(self);
         self.players.admit(player, stored, spawn, now_ms);
         Ok(())
     }

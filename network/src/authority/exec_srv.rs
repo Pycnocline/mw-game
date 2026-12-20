@@ -1,5 +1,6 @@
 //! 服务端斜杠命令（`MWX1`）鉴权、幂等执行与回执生成逻辑。
 
+use super::handoff::Ledger;
 use super::srv_cmd::{ServerCommand, ServerCommandOutcome, ServerCommandReceipt};
 use super::state::AuthorityState;
 use super::terrain::TERRAIN_ID;
@@ -66,7 +67,7 @@ pub(super) fn execute_server_command(
         st.srv_sessions.disconnected(player, now);
         return Ok(receipt);
     }
-    let res = run_inner(st, player, ticket, cmd);
+    let res = run_inner(st, player, ticket, (op, digest, now), cmd);
     let receipt = match res {
         Ok(r) => r,
         Err(err) => {
@@ -87,20 +88,35 @@ fn run_inner(
     st: &mut AuthorityState,
     player: PlayerId,
     ticket: &[u8; 32],
+    ctx: (OpId, mw_session::Digest, u64),
     cmd: &ServerCommand,
 ) -> Result<ServerCommandReceipt> {
+    let who = (player, ctx.0, ctx.2, ctx.1);
     match cmd {
-        ServerCommand::SetBlock { pos, block } => run_setblock(st, *pos, block),
+        ServerCommand::SetBlock { pos, block } => run_setblock(st, who, *pos, block),
         ServerCommand::Give { item, count } => {
-            let now = st.started.elapsed().as_millis() as u64;
-            st.ensure_player(player, ticket, now)?;
-            let revision = st.players.give(player, item, *count, now)?;
-            Ok(ServerCommandReceipt {
+            let now = st.world.now_ms();
+            st.ensure_player(player, ticket, st.started.elapsed().as_millis() as u64)?;
+            let stage = st.players.plan_give(player, item, *count)?;
+            // 先落日志再提交：玩家域提交不可失败，修订加一即回执里的新修订。
+            let bump = u64::from(!mw_runtime::action::Stage::is_empty(&stage));
+            let receipt = ServerCommandReceipt {
                 outcome: ServerCommandOutcome::Applied,
-                revision,
+                revision: st.players.rev(player) + bump,
                 chunk: None,
                 message: format!("gave {item} x{count}"),
-            })
+            };
+            let parts: Vec<_> = st.player_part(player, &stage).into_iter().collect();
+            st.log_parts(
+                Ledger::Server,
+                who,
+                mw_journal::Handoff::None,
+                parts,
+                &receipt.encode()?,
+            )?;
+            let revision = st.players.commit_player(player, stage, now);
+            debug_assert_eq!(revision, receipt.revision);
+            Ok(receipt)
         }
         ServerCommand::Tp { pos } => {
             let rev = st
@@ -144,6 +160,7 @@ fn run_inner(
 
 fn run_setblock(
     st: &mut AuthorityState,
+    who: (PlayerId, OpId, u64, mw_session::Digest),
     pos: [i32; 3],
     block: &str,
 ) -> Result<ServerCommandReceipt> {
@@ -158,6 +175,27 @@ fn run_setblock(
     let world_op = expected_revision
         .checked_add(1)
         .context("terrain revision exhausted")?;
+    let message = format!("setblock {} {} {} {block}", pos[0], pos[1], pos[2]);
+    let chunk_at = mw_world::ChunkPos::new(
+        pos[0].div_euclid(mw_world::CHUNK_SIZE),
+        pos[1].div_euclid(mw_world::CHUNK_SIZE),
+        pos[2].div_euclid(mw_world::CHUNK_SIZE),
+    );
+    // 回执在提交前就可确定（修订加一、目标区块），写进日志，重放后与崩溃前一致。
+    let planned = ServerCommandReceipt {
+        outcome: ServerCommandOutcome::Applied,
+        revision: expected_revision + 1,
+        chunk: Some(chunk_at),
+        message: message.clone(),
+    };
+    let part = st.world_part(TERRAIN_ID, (0, world_op), &payload);
+    let logged = st.log_parts(
+        Ledger::Server,
+        who,
+        mw_journal::Handoff::None,
+        vec![part],
+        &planned.encode()?,
+    )?;
     let world_receipt = st
         .world
         .submit(RawCmd {
@@ -167,7 +205,10 @@ fn run_setblock(
             expected_revision,
             payload,
         })
-        .map_err(|err| anyhow!("setblock failed: {err:?}"))?;
+        .map_err(|err| {
+            st.void_logged(logged, who.0, who.1, who.2);
+            anyhow!("setblock failed: {err:?}")
+        })?;
     let out: &[u8; 20] = world_receipt
         .output
         .as_slice()
@@ -185,6 +226,6 @@ fn run_setblock(
         outcome: ServerCommandOutcome::Applied,
         revision: world_receipt.revision,
         chunk: Some(chunk),
-        message: format!("setblock {} {} {} {block}", pos[0], pos[1], pos[2]),
+        message,
     })
 }

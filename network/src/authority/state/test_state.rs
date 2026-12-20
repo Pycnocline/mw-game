@@ -30,6 +30,7 @@ impl AuthorityState {
                 Default::default(),
             )
             .unwrap(),
+            handoff: None,
             sessions: SessionServer::new(SessionConfig::default()),
             srv_sessions: SessionServer::new(SessionConfig::default()),
             srv_world: ServerWorldState::default(),

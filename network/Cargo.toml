@@ -20,6 +20,7 @@ tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc
 webpki-roots = "1"
 tempfile = "3"
 mw-session = { path = "../crates/mw-session" }
+mw-journal = { path = "../crates/mw-journal" }
 mw-wire = { path = "../crates/mw-wire" }
 mw-worldgen = { path = "../crates/mw-worldgen" }
 mw-world = { path = "../crates/mw-world" }

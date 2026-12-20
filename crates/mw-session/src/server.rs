@@ -86,6 +86,16 @@ impl Server {
     pub fn operations(&self) -> &OpTable {
         &self.table
     }
+
+    /// Crash replay: records the result of an operation whose effects were redone from a
+    /// journal. Same semantics as `submit` + `commit` without a live connection; an operation
+    /// the table already knows (committed, in flight or stale) is left as it is, so replaying
+    /// twice is harmless.
+    pub fn replay_commit(&mut self, p: PlayerId, op: OpId, d: Digest, result: Vec<u8>) {
+        if matches!(self.table.admit(p, op, d), Admit::New) {
+            let _ = self.table.commit(p, op, result);
+        }
+    }
     pub fn phase(&self, p: PlayerId) -> Phase {
         self.sessions.get(&p).map_or(Phase::Connecting, |s| s.phase)
     }

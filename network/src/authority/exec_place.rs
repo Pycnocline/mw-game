@@ -6,33 +6,34 @@
 use super::act_terrain::LocalTerrain;
 use super::act_views::{DropsSnap, NoContainers};
 use super::command::{AuthorityCommand, CommandReceipt};
-use super::recovery::NOT_EXECUTED;
+use super::handoff::Ledger;
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, Context, Result};
 use mw_actions::base::BaseViews;
 use mw_actions::reach::{block_reach, check_reach};
+use mw_journal::Handoff;
 use mw_mod_player::{Intent, Op, PlayerDomain, PlayerStage};
 use mw_runtime::action::ResKey;
 use mw_runtime::{Domain, RawCmd};
-use mw_session::{OpId, PlayerId};
+use mw_session::{Digest, OpId, PlayerId};
 use mw_world::ChunkPos;
 
 /// 已通过票据与会话准入的放置命令。
 pub(super) fn run_place(
     st: &mut AuthorityState,
     ticket: &[u8; 32],
-    player: PlayerId,
-    op: OpId,
+    who: (PlayerId, OpId, Digest),
     cmd: &AuthorityCommand,
     now: u64,
 ) -> Result<CommandReceipt> {
+    let (player, op, digest) = who;
     match check(st, ticket, player, cmd, now) {
-        Ok(take) => submit(st, player, op, cmd, take, now),
+        Ok(take) => submit(st, (player, op, now, digest), cmd, take),
         Err(_) => {
-            let saved = st.sessions.commit(player, op, NOT_EXECUTED.to_vec());
+            let saved = st.seal_not_executed(player, op, digest, now);
             st.sessions.disconnected(player, now);
-            saved.map_err(|_| anyhow!("session commit failed"))?;
+            saved?;
             Err(crate::RequestError::Rejected.into())
         }
     }
@@ -98,29 +99,56 @@ fn check(
 
 fn submit(
     st: &mut AuthorityState,
-    player: PlayerId,
-    op: OpId,
+    who: (PlayerId, OpId, u64, Digest),
     cmd: &AuthorityCommand,
     take: PlayerStage,
-    now: u64,
 ) -> Result<CommandReceipt> {
+    let (player, op, now, _) = who;
+    let payload = cmd.to_runtime_payload();
     let expected_revision = st.world.revision(TERRAIN_ID).unwrap_or(0);
+    // 回执在提交前就可确定：修订加一，放置计数加一行数。先写进日志，重放后与崩溃前一致。
+    let lines = payload.split(|b| *b == b'\n').count() as u64;
+    let before = st
+        .world
+        .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
+        .map_or(0, |(_, t)| t.placements);
+    let expected = CommandReceipt {
+        chunk: cmd.chunk_pos(),
+        revision: expected_revision + 1,
+        placements: before + lines,
+    };
+    let mut parts = vec![st.world_part(TERRAIN_ID, (player.0, op.0), &payload)];
+    parts.extend(st.player_part(player, &take));
+    let logged = st
+        .log_parts(
+            Ledger::Command,
+            who,
+            Handoff::None,
+            parts,
+            &expected.encode(),
+        )
+        .inspect_err(|_| {
+            st.sessions.abort(player, op);
+            st.sessions.disconnected(player, now);
+        })?;
     let res = st.world.submit(RawCmd {
         target: TERRAIN_ID.into(),
         player: player.0,
         op: op.0,
         expected_revision,
-        payload: cmd.to_runtime_payload(),
+        payload,
     });
     let world_receipt = match res {
         Ok(r) => r,
         Err(err) => {
+            st.void_logged(logged, player, op, now);
             st.sessions.abort(player, op);
             st.sessions.disconnected(player, now);
             return Err(anyhow!("command failed: {err:?}"));
         }
     };
     let receipt = parse_receipt(&world_receipt)?;
+    debug_assert_eq!(receipt, expected);
     // 地形已写入，玩家扣料对已核对的修订不可失败。
     st.players.commit_stage(take, st.world.now_ms());
     st.sessions
@@ -133,7 +161,7 @@ fn submit(
     Ok(receipt)
 }
 
-fn parse_receipt(world_receipt: &mw_runtime::Receipt) -> Result<CommandReceipt> {
+pub(super) fn parse_receipt(world_receipt: &mw_runtime::Receipt) -> Result<CommandReceipt> {
     let out: &[u8; 20] = world_receipt
         .output
         .as_slice()

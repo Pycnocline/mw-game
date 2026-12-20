@@ -66,13 +66,15 @@ pub(super) fn execute_command(
     // 只有在写入前确定不执行，且把结论封存在原操作号下，才允许查询返回 NotExecuted。
     match cmd {
         AuthorityCommand::PlaceBlock { .. } => {
-            super::exec_place::run_place(st, ticket, player, op, cmd, now)
+            super::exec_place::run_place(st, ticket, (player, op, digest), cmd, now)
         }
-        AuthorityCommand::Inv { .. } => super::exec_inv::run_inv(st, ticket, player, op, cmd, now),
+        AuthorityCommand::Inv { .. } => {
+            super::exec_inv::run_inv(st, ticket, player, op, digest, cmd, now)
+        }
         AuthorityCommand::Break { .. }
         | AuthorityCommand::Use { .. }
         | AuthorityCommand::Pickup { .. } => {
-            super::exec_act::run_act(st, ticket, player, op, cmd, now)
+            super::exec_act::run_act(st, ticket, (player, op, digest), cmd, now)
         }
     }
 }

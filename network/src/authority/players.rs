@@ -56,7 +56,6 @@ impl Players {
         self.state.core(player.0)
     }
 
-    #[cfg(test)]
     pub(super) fn rev(&self, player: PlayerId) -> u64 {
         self.state.rev(player.0)
     }
@@ -94,14 +93,13 @@ impl Players {
         self.saved.insert(player.0, if fresh { 0 } else { rev });
     }
 
-    /// 在玩家自己的状态上执行一个操作，返回新修订。拒绝时状态不变。
-    pub(super) fn apply(
-        &mut self,
+    /// 核对并算出一个操作的暂存差量，不改状态。拒绝时返回错误。
+    pub(super) fn plan(
+        &self,
         player: PlayerId,
         op: Op,
         expect_rev: Option<u64>,
-        now_ms: u64,
-    ) -> Result<u64> {
+    ) -> Result<PlayerStage> {
         let intent = Intent {
             player: player.0,
             expect_rev,
@@ -112,18 +110,33 @@ impl Players {
         let mut stage = PlayerStage::default();
         PlayerDomain::apply(&self.state, &mut stage, &checked.plan)
             .map_err(|r| anyhow!("rejected: {r:?}"))?;
-        commit(&mut self.state, stage, now_ms);
-        Ok(self.state.rev(player.0))
+        Ok(stage)
     }
 
-    /// 发放物品的便捷入口，物品名接受省略 `base:` 的写法。
-    pub(super) fn give(
+    /// 提交已核对的差量（不可失败），返回该玩家的新修订。
+    pub(super) fn commit_player(
         &mut self,
+        player: PlayerId,
+        stage: PlayerStage,
+        now_ms: u64,
+    ) -> u64 {
+        commit(&mut self.state, stage, now_ms);
+        self.state.rev(player.0)
+    }
+
+    /// 跨重启稳定的修订：分片修订加本进程内的增量，交接日志用它判断“已含/未含”。
+    pub(super) fn stable_rev(&self, player: PlayerId) -> u64 {
+        let base = self.carry.get(&player.0).map_or(1, |c| c.base_rev.max(1));
+        base + self.state.rev(player.0).saturating_sub(1)
+    }
+
+    /// 发放物品的差量，物品名接受省略 `base:` 的写法。不改状态。
+    pub(super) fn plan_give(
+        &self,
         player: PlayerId,
         item: &str,
         count: u32,
-        now_ms: u64,
-    ) -> Result<u64> {
+    ) -> Result<PlayerStage> {
         // 物品表里基础物品不带命名空间，命令里两种写法都接受。
         let bare = item.strip_prefix("base:").unwrap_or(item);
         let Some(key) = [item, bare]
@@ -139,7 +152,20 @@ impl Players {
             },
             count,
         };
-        self.apply(player, op, None, now_ms)
+        self.plan(player, op, None)
+    }
+
+    /// 发放物品的便捷入口，物品名接受省略 `base:` 的写法。
+    #[cfg(test)]
+    pub(super) fn give(
+        &mut self,
+        player: PlayerId,
+        item: &str,
+        count: u32,
+        now_ms: u64,
+    ) -> Result<u64> {
+        let stage = self.plan_give(player, item, count)?;
+        Ok(self.commit_player(player, stage, now_ms))
     }
 
     /// 自上次落盘以来变化的玩家快照。

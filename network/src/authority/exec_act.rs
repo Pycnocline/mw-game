@@ -7,35 +7,34 @@
 use super::act_terrain::LocalTerrain;
 use super::act_views::{stack_of, DropsSnap, NoContainers};
 use super::command::{AuthorityCommand, CommandReceipt};
-use super::recovery::NOT_EXECUTED;
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, Result};
 use mw_actions::base::{run_base, BaseStages, BaseViews};
 use mw_actions::{Action, Outcome, Request};
 use mw_mod_drops::{DropsSnapshot, DROPS_ID};
-use mw_runtime::action::{Pin, Scope, ScopeKey, Stage};
-use mw_runtime::RawCmd;
-use mw_session::{OpId, PlayerId};
+use mw_runtime::action::{Pin, Scope, ScopeKey};
+use mw_session::{Digest, OpId, PlayerId};
 use mw_world::{ChunkPos, CHUNK_SIZE};
 
 /// 通过核对、等待提交的操作。
-struct Planned {
-    outcome: Outcome<BaseStages>,
+pub(super) struct Planned {
+    pub(super) outcome: Outcome<BaseStages>,
     /// 回执里的目标区块。
-    chunk: ChunkPos,
+    pub(super) chunk: ChunkPos,
 }
 
 /// 已通过票据与会话准入的挖掘、使用与拾取命令。拒绝时状态未变，结论封存为未执行。
 pub(super) fn run_act(
     st: &mut AuthorityState,
     ticket: &[u8; 32],
-    player: PlayerId,
-    op: OpId,
+    who: (PlayerId, OpId, Digest),
     cmd: &AuthorityCommand,
     now: u64,
 ) -> Result<CommandReceipt> {
-    let done = plan(st, ticket, player, op, cmd, now).and_then(|p| commit(st, player, op, p));
+    let (player, op, digest) = who;
+    let done = plan(st, ticket, player, op, cmd, now)
+        .and_then(|p| super::exec_act_commit::commit(st, (player, op, now, digest), cmd, p));
     match done {
         Ok(receipt) => {
             let saved = st
@@ -47,9 +46,9 @@ pub(super) fn run_act(
             Ok(receipt)
         }
         Err(_) => {
-            let saved = st.sessions.commit(player, op, NOT_EXECUTED.to_vec());
+            let saved = st.seal_not_executed(player, op, digest, now);
             st.sessions.disconnected(player, now);
-            saved.map_err(|_| anyhow!("session commit failed"))?;
+            saved?;
             Err(crate::RequestError::Rejected.into())
         }
     }
@@ -223,68 +222,4 @@ fn pin_chunk(expect: &mut Vec<Pin>, pos: [i32; 3], rev: u64) {
             rev,
         });
     }
-}
-
-/// 提交：世界里的唯一写者先行，失败则状态未变；之后玩家表提交不可失败。
-fn commit(
-    st: &mut AuthorityState,
-    player: PlayerId,
-    op: OpId,
-    planned: Planned,
-) -> Result<CommandReceipt> {
-    let Planned { outcome, chunk } = planned;
-    let BaseStages {
-        player: player_stage,
-        terrain,
-        containers,
-        drops,
-    } = outcome.stages;
-    // 宿主尚无容器状态，容器差量与“两个写者”都不可能出现，出现即拒绝。
-    if !Stage::is_empty(&containers) || (!terrain.is_empty() && !Stage::is_empty(&drops)) {
-        bail!("unsupported stage combination");
-    }
-    let (target, payload) = if !terrain.is_empty() {
-        let lines = terrain
-            .iter()
-            .map(|(p, b)| {
-                let name = st
-                    .block_names
-                    .get(b.0 as usize)
-                    .ok_or_else(|| anyhow!("block"))?;
-                Ok(format!("place {} {} {} {name}", p[0], p[1], p[2]))
-            })
-            .collect::<Result<Vec<_>>>()?;
-        (TERRAIN_ID, lines.join("\n").into_bytes())
-    } else if !Stage::is_empty(&drops) {
-        (DROPS_ID, Stage::encode(&drops))
-    } else {
-        bail!("empty outcome");
-    };
-    let expected_revision = st.world.revision(target).unwrap_or(0);
-    let world_receipt = st
-        .world
-        .submit(RawCmd {
-            target: target.into(),
-            player: player.0,
-            op: op.0,
-            expected_revision,
-            payload,
-        })
-        .map_err(|e| anyhow!("submit failed: {e:?}"))?;
-    let now = st.world.now_ms();
-    st.players.commit_stage(player_stage, now);
-    let touched: std::collections::BTreeSet<ChunkPos> =
-        terrain.iter().map(|(p, _)| chunk_of_cell(p)).collect();
-    for pos in touched {
-        st.mark_chunk_dirty(pos);
-    }
-    let placements = st
-        .world
-        .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
-        .map_or(0, |(_, t)| t.placements);
-    Ok(CommandReceipt {
-        chunk,
-        revision: world_receipt.revision,
-        placements,
-    })
 }

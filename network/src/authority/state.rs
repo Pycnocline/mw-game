@@ -33,6 +33,8 @@ pub(super) struct AuthorityState {
     pub(super) save_dir: std::path::PathBuf,
     pub(super) pack_history: SavedPacks,
     pub(super) sessions: SessionServer,
+    /// 交接日志；测试宿主为空。
+    pub(super) handoff: Option<super::handoff::HandoffLog>,
     pub(super) srv_sessions: SessionServer,
     pub(super) chat: ChatHub,
     pub(super) srv_world: ServerWorldState,
@@ -184,9 +186,21 @@ pub(super) fn build_state(
     *publications
         .write()
         .map_err(|_| anyhow!("publications unavailable"))? = pubs;
+    let handoff = super::handoff::HandoffLog::open(&cfg.save_dir)?;
+    let applied_upto = match store.read_state(super::handoff::JOURNAL_DOMAIN)? {
+        Some(bytes) => {
+            let (instance, upto) = super::handoff::parse_state(&bytes)?;
+            anyhow::ensure!(
+                instance == handoff.journal().instance(),
+                "authority-journal instance does not match the journal directory"
+            );
+            upto
+        }
+        None => 0,
+    };
     let last_terrain_rev = world.revision(TERRAIN_ID).unwrap_or(0);
     let last_drops_rev = world.revision(DROPS_ID).unwrap_or(0);
-    Ok((
+    let mut state = {
         AuthorityState {
             world,
             wildlife,
@@ -196,6 +210,7 @@ pub(super) fn build_state(
             players: super::players::Players::new(item_reg),
             save_dir: cfg.save_dir.clone(),
             pack_history: packs.history,
+            handoff: Some(handoff),
             sessions,
             srv_sessions,
             chat: ChatHub::default(),
@@ -219,10 +234,16 @@ pub(super) fn build_state(
             explicit_items,
             started: Instant::now(),
             publications,
-        },
-        budget,
-        packs.info,
-    ))
+        }
+    };
+    // 先重放交接日志，再开放入场。
+    let replayed = super::handoff_replay::recover(&mut state, applied_upto)?;
+    if replayed != Default::default() {
+        // 重放改了世界与掉落，已构建的发布缓存要跟上，才不会向客户端提供崩溃前的场景。
+        refresh_publications(&mut state)?;
+        eprintln!("mw-network: journal replay {replayed:?}");
+    }
+    Ok((state, budget, packs.info))
 }
 
 #[cfg(test)]

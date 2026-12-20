@@ -23,6 +23,10 @@ pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
         .and_then(|()| super::packs::save(&mut store, &st.world, &st.pack_history))
         .and_then(|()| st.wildlife.save(&mut store))
         .and_then(|()| {
+            // 玩家分片与世界同一批次提交，所以本代已含日志里到当前最后一条为止的全部记录。
+            if let Some(log) = &st.handoff {
+                store.write_state(super::handoff::JOURNAL_DOMAIN, &log.state_bytes())?;
+            }
             save_boundary_with_srv(
                 &st.world,
                 &st.sessions,
