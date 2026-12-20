@@ -7,6 +7,8 @@ use crate::transfer::Cursor;
 pub const HOTBAR: usize = 9;
 /// 不装背带时的背包格数。
 pub const PLAYER_SLOTS: usize = 36;
+/// 合成格格数。固定 3×3，随身只用左上 2×2（行宽 3 的下标 0、1、3、4）。
+pub const GRID_SLOTS: usize = 9;
 
 /// 玩家随身的物品状态：背包、指针上的物品和当前手持格。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -24,6 +26,8 @@ pub struct PlayerInv {
     pub pack: Inventory,
     /// 副手格：放什么都行，主手没有放置动作时才用它。
     pub off: Inventory,
+    /// 合成格：窗口里摆的材料，关窗时退回背包。
+    pub grid: Inventory,
 }
 
 impl Default for PlayerInv {
@@ -43,6 +47,7 @@ impl PlayerInv {
             back: Inventory::new(1),
             pack: Inventory::new(0),
             off: Inventory::new(1),
+            grid: Inventory::new(GRID_SLOTS),
         }
     }
 

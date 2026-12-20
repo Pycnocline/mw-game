@@ -1,4 +1,4 @@
-//! 副手、收纳包、升级槽与背部槽的点选，规则与单机界面一致：先看格子收不收手里的物品，
+//! 副手、收纳包、升级槽、背部槽与合成格的点选，规则与单机界面一致：先看格子收不收手里的物品，
 //! 不收的格子只许空手取出、或手里同种时补满；收的格子按左右键换位。
 //! 升级槽和背部槽会改主背包与收纳包的格数：缩小后放不下的物品先找空位，
 //! 仍放不下就整个操作作废，状态原样不动。
@@ -13,19 +13,38 @@ const OFF: u16 = 0;
 const PACK: u16 = 1;
 const UPGRADE: u16 = 2;
 const BACK: u16 = 3;
+const GRID: u16 = 4;
 
 fn part(p: &mut PlayerInv, sec: u16) -> &mut Inventory {
     match sec {
         OFF => &mut p.off,
         PACK => &mut p.pack,
         UPGRADE => &mut p.upgrades,
-        _ => &mut p.back,
+        BACK => &mut p.back,
+        _ => &mut p.grid,
+    }
+}
+
+fn part_of<'a>(
+    off: &'a mut Inventory,
+    pack: &'a mut Inventory,
+    upgrades: &'a mut Inventory,
+    back: &'a mut Inventory,
+    grid: &'a mut Inventory,
+    sec: u16,
+) -> &'a mut Inventory {
+    match sec {
+        OFF => off,
+        PACK => pack,
+        UPGRADE => upgrades,
+        BACK => back,
+        _ => grid,
     }
 }
 
 fn allows(reg: &ItemRegistry, p: &PlayerInv, sec: u16, i: usize, item: ItemId) -> bool {
     match sec {
-        OFF => true,
+        OFF | GRID => true,
         PACK => p.pack_allows(reg, item),
         UPGRADE => p.upgrade_allows(reg, i, item),
         _ => p.back_allows(reg, item),
@@ -58,10 +77,10 @@ pub(crate) fn guarded(
 }
 
 pub(crate) fn run(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Result<(), Reject> {
-    if op.slot2 > BACK {
+    if op.slot2 > GRID {
         return Err(Reject::Invalid("未知选区"));
     }
-    if op.slot2 >= UPGRADE {
+    if (UPGRADE..=BACK).contains(&op.slot2) {
         return guarded(reg, p, |p| click(reg, p, op));
     }
     click(reg, p, op)
@@ -85,12 +104,14 @@ fn click(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Result<(), Reject
     }
     let allowed = p.cursor.0.is_none_or(|c| allows(reg, p, sec, i, c.item));
     let cursor = &mut p.cursor;
-    let inv = match sec {
-        OFF => &mut p.off,
-        PACK => &mut p.pack,
-        UPGRADE => &mut p.upgrades,
-        _ => &mut p.back,
-    };
+    let inv = part_of(
+        &mut p.off,
+        &mut p.pack,
+        &mut p.upgrades,
+        &mut p.back,
+        &mut p.grid,
+        sec,
+    );
     if !allowed {
         // 只许取：空手可取，手里是同种物品时补满。
         if let (Some(c), Some(s)) = (cursor.0, inv.get(i)) {

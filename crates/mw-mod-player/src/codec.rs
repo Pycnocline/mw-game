@@ -78,6 +78,7 @@ fn read_player_inv(r: &mut Reader<'_>, reg: &ItemRegistry) -> Result<PlayerInv, 
         back: read_inv(r, reg)?,
         pack: read_inv(r, reg)?,
         off: read_inv(r, reg)?,
+        grid: Inventory::new(mw_items::player::GRID_SLOTS),
     })
 }
 

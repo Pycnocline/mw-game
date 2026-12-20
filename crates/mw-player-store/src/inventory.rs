@@ -198,6 +198,7 @@ pub(crate) fn read(r: &mut Reader<'_>, reg: &ItemRegistry) -> Result<PlayerInv, 
         pack: inventory()?,
         off: inventory()?,
         cursor: Cursor(read_stack(r, reg)?),
+        grid: Inventory::new(mw_items::player::GRID_SLOTS),
     };
     validate(reg, &p)?;
     Ok(p)

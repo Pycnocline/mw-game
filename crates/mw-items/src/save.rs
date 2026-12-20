@@ -114,6 +114,9 @@ struct PlayerData {
     /// 副手格；旧存档没有这一项。
     #[serde(default)]
     off: Option<InventoryData>,
+    /// 合成格；只在非空时写出，旧存档没有这一项。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    grid: Option<InventoryData>,
 }
 
 fn data_of(reg: &ItemRegistry, inv: &Inventory) -> InventoryData {
@@ -135,6 +138,12 @@ pub fn player_to_json(reg: &ItemRegistry, p: &crate::PlayerInv) -> String {
         pack: data_of(reg, &p.pack),
         locked: p.locked.clone(),
         off: Some(data_of(reg, &p.off)),
+        grid: p
+            .grid
+            .slots()
+            .iter()
+            .any(Option::is_some)
+            .then(|| data_of(reg, &p.grid)),
     })
     .expect("玩家物品可序列化")
 }
@@ -166,6 +175,12 @@ pub fn player_from_json(reg: &ItemRegistry, text: &str) -> Result<crate::PlayerI
         p.off = inv_of(reg, off)?;
         if p.off.len() != 1 {
             return Err(DataError("副手格数量不对".into()));
+        }
+    }
+    if let Some(grid) = &data.grid {
+        p.grid = inv_of(reg, grid)?;
+        if p.grid.len() != crate::player::GRID_SLOTS {
+            return Err(DataError("合成格数量不对".into()));
         }
     }
     p.select(data.selected);

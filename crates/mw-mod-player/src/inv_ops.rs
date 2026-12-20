@@ -11,11 +11,20 @@ pub(crate) fn run_inv(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Resu
     if op.kind == InvKind::Section {
         return crate::section_ops::run(reg, p, op);
     }
+    if op.kind == InvKind::GridClear {
+        for i in 0..p.grid.len() {
+            if let Some(s) = p.grid.get(i) {
+                let rest = p.give(reg, s);
+                p.grid.set(i, rest);
+            }
+        }
+        return Ok(());
+    }
     if slot >= p.inv.len() {
         return Err(Reject::Invalid("格号越界"));
     }
     match op.kind {
-        InvKind::Section => unreachable!("选区操作已在上面处理"),
+        InvKind::Section | InvKind::GridClear => unreachable!("选区与清格已在上面处理"),
         InvKind::Sort => p.sort_main(reg),
         InvKind::Lock => p.toggle_lock(slot),
         InvKind::Select => {
