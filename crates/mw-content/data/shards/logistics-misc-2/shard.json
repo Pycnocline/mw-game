@@ -1,0 +1,533 @@
+{
+ "group": "logistics-misc-2",
+ "entries": [
+  {
+   "id": "base:pipe_wide_t0",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "class": "line",
+    "material_factor": 3,
+    "packet_max": 8,
+    "scatter_on_break": true,
+    "speed_like": "base:pipe_t0"
+   }
+  },
+  {
+   "id": "base:pipe_wide_t1",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "class": "line",
+    "material_factor": 3,
+    "packet_max": 8,
+    "scatter_on_break": true,
+    "speed_like": "base:pipe_t1"
+   }
+  },
+  {
+   "id": "base:pipe_wide_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "class": "line",
+    "material_factor": 3,
+    "packet_max": 8,
+    "scatter_on_break": true,
+    "speed_like": "base:pipe_t2"
+   }
+  },
+  {
+   "id": "base:pipe_wide_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "class": "line",
+    "material_factor": 3,
+    "packet_max": 8,
+    "scatter_on_break": true,
+    "speed_like": "base:pipe_t3"
+   }
+  },
+  {
+   "id": "base:pipe_wide_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "class": "line",
+    "material_factor": 3,
+    "packet_max": 8,
+    "scatter_on_break": true,
+    "speed_like": "base:pipe_t4"
+   }
+  },
+  {
+   "id": "base:pipe_wide_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "class": "line",
+    "material_factor": 3,
+    "packet_max": 8,
+    "scatter_on_break": true,
+    "speed_like": "base:pipe_t5"
+   }
+  },
+  {
+   "id": "base:pipe_wide_t6",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "class": "line",
+    "material_factor": 3,
+    "packet_max": 8,
+    "scatter_on_break": true,
+    "speed_like": "base:pipe_t6"
+   }
+  },
+  {
+   "id": "base:pipe_wide_t7",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "class": "line",
+    "material_factor": 3,
+    "packet_max": 8,
+    "scatter_on_break": true,
+    "speed_like": "base:pipe_t7"
+   }
+  },
+  {
+   "id": "base:pipe_wide_sealed_t0",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "class": "line",
+    "material_factor": 3,
+    "packet_max": 8,
+    "scatter_on_break": false,
+    "keeps_cargo_on_break": true,
+    "saves_progress": true,
+    "seal_part": "base:part_seal_ring",
+    "speed_like": "base:pipe_t0"
+   }
+  },
+  {
+   "id": "base:pipe_wide_sealed_t1",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "class": "line",
+    "material_factor": 3,
+    "packet_max": 8,
+    "scatter_on_break": false,
+    "keeps_cargo_on_break": true,
+    "saves_progress": true,
+    "seal_part": "base:part_seal_ring",
+    "speed_like": "base:pipe_t1"
+   }
+  },
+  {
+   "id": "base:pipe_wide_sealed_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "class": "line",
+    "material_factor": 3,
+    "packet_max": 8,
+    "scatter_on_break": false,
+    "keeps_cargo_on_break": true,
+    "saves_progress": true,
+    "seal_part": "base:part_seal_ring",
+    "speed_like": "base:pipe_t2"
+   }
+  },
+  {
+   "id": "base:pipe_wide_sealed_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "class": "line",
+    "material_factor": 3,
+    "packet_max": 8,
+    "scatter_on_break": false,
+    "keeps_cargo_on_break": true,
+    "saves_progress": true,
+    "seal_part": "base:part_seal_ring",
+    "speed_like": "base:pipe_t3"
+   }
+  },
+  {
+   "id": "base:pipe_wide_sealed_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "class": "line",
+    "material_factor": 3,
+    "packet_max": 8,
+    "scatter_on_break": false,
+    "keeps_cargo_on_break": true,
+    "saves_progress": true,
+    "seal_part": "base:part_seal_ring",
+    "speed_like": "base:pipe_t4"
+   }
+  },
+  {
+   "id": "base:pipe_wide_sealed_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "class": "line",
+    "material_factor": 3,
+    "packet_max": 8,
+    "scatter_on_break": false,
+    "keeps_cargo_on_break": true,
+    "saves_progress": true,
+    "seal_part": "base:part_seal_ring",
+    "speed_like": "base:pipe_t5"
+   }
+  },
+  {
+   "id": "base:pipe_wide_sealed_t6",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "class": "line",
+    "material_factor": 3,
+    "packet_max": 8,
+    "scatter_on_break": false,
+    "keeps_cargo_on_break": true,
+    "saves_progress": true,
+    "seal_part": "base:part_seal_ring",
+    "speed_like": "base:pipe_t6"
+   }
+  },
+  {
+   "id": "base:pipe_wide_sealed_t7",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "class": "line",
+    "material_factor": 3,
+    "packet_max": 8,
+    "scatter_on_break": false,
+    "keeps_cargo_on_break": true,
+    "saves_progress": true,
+    "seal_part": "base:part_seal_ring",
+    "speed_like": "base:pipe_t7"
+   }
+  },
+  {
+   "id": "base:fluid_pipe_wide_t0",
+   "kind": "fluid",
+   "tier": 0,
+   "fields": {
+    "class": "line",
+    "material_factor": 3,
+    "throughput_factor": 4,
+    "throughput_like": "base:fluid_pipe_t0"
+   }
+  },
+  {
+   "id": "base:fluid_pipe_wide_t1",
+   "kind": "fluid",
+   "tier": 1,
+   "fields": {
+    "class": "line",
+    "material_factor": 3,
+    "throughput_factor": 4,
+    "throughput_like": "base:fluid_pipe_t1"
+   }
+  },
+  {
+   "id": "base:fluid_pipe_wide_t2",
+   "kind": "fluid",
+   "tier": 2,
+   "fields": {
+    "class": "line",
+    "material_factor": 3,
+    "throughput_factor": 4,
+    "throughput_like": "base:fluid_pipe_t2"
+   }
+  },
+  {
+   "id": "base:fluid_pipe_wide_t3",
+   "kind": "fluid",
+   "tier": 3,
+   "fields": {
+    "class": "line",
+    "material_factor": 3,
+    "throughput_factor": 4,
+    "throughput_like": "base:fluid_pipe_t3"
+   }
+  },
+  {
+   "id": "base:fluid_pipe_wide_t4",
+   "kind": "fluid",
+   "tier": 4,
+   "fields": {
+    "class": "line",
+    "material_factor": 3,
+    "throughput_factor": 4,
+    "throughput_like": "base:fluid_pipe_t4"
+   }
+  },
+  {
+   "id": "base:fluid_pipe_wide_t5",
+   "kind": "fluid",
+   "tier": 5,
+   "fields": {
+    "class": "line",
+    "material_factor": 3,
+    "throughput_factor": 4,
+    "throughput_like": "base:fluid_pipe_t5"
+   }
+  },
+  {
+   "id": "base:fluid_pipe_wide_t6",
+   "kind": "fluid",
+   "tier": 6,
+   "fields": {
+    "class": "line",
+    "material_factor": 3,
+    "throughput_factor": 4,
+    "throughput_like": "base:fluid_pipe_t6"
+   }
+  },
+  {
+   "id": "base:fluid_pipe_wide_t7",
+   "kind": "fluid",
+   "tier": 7,
+   "fields": {
+    "class": "line",
+    "material_factor": 3,
+    "throughput_factor": 4,
+    "throughput_like": "base:fluid_pipe_t7"
+   }
+  },
+  {
+   "id": "base:fluid_pipe_quad_t0",
+   "kind": "fluid",
+   "tier": 0,
+   "fields": {
+    "class": "line",
+    "channels": 4,
+    "isolated": true,
+    "channel_throughput_num": 1,
+    "channel_throughput_den": 2,
+    "throughput_like": "base:fluid_pipe_t0",
+    "seal_part": "base:part_seal_ring"
+   }
+  },
+  {
+   "id": "base:fluid_pipe_quad_t1",
+   "kind": "fluid",
+   "tier": 1,
+   "fields": {
+    "class": "line",
+    "channels": 4,
+    "isolated": true,
+    "channel_throughput_num": 1,
+    "channel_throughput_den": 2,
+    "throughput_like": "base:fluid_pipe_t1",
+    "seal_part": "base:part_seal_ring"
+   }
+  },
+  {
+   "id": "base:fluid_pipe_quad_t2",
+   "kind": "fluid",
+   "tier": 2,
+   "fields": {
+    "class": "line",
+    "channels": 4,
+    "isolated": true,
+    "channel_throughput_num": 1,
+    "channel_throughput_den": 2,
+    "throughput_like": "base:fluid_pipe_t2",
+    "seal_part": "base:part_seal_ring"
+   }
+  },
+  {
+   "id": "base:fluid_pipe_quad_t3",
+   "kind": "fluid",
+   "tier": 3,
+   "fields": {
+    "class": "line",
+    "channels": 4,
+    "isolated": true,
+    "channel_throughput_num": 1,
+    "channel_throughput_den": 2,
+    "throughput_like": "base:fluid_pipe_t3",
+    "seal_part": "base:part_seal_ring"
+   }
+  },
+  {
+   "id": "base:fluid_pipe_quad_t4",
+   "kind": "fluid",
+   "tier": 4,
+   "fields": {
+    "class": "line",
+    "channels": 4,
+    "isolated": true,
+    "channel_throughput_num": 1,
+    "channel_throughput_den": 2,
+    "throughput_like": "base:fluid_pipe_t4",
+    "seal_part": "base:part_seal_ring"
+   }
+  },
+  {
+   "id": "base:fluid_pipe_quad_t5",
+   "kind": "fluid",
+   "tier": 5,
+   "fields": {
+    "class": "line",
+    "channels": 4,
+    "isolated": true,
+    "channel_throughput_num": 1,
+    "channel_throughput_den": 2,
+    "throughput_like": "base:fluid_pipe_t5",
+    "seal_part": "base:part_seal_ring"
+   }
+  },
+  {
+   "id": "base:fluid_pipe_quad_t6",
+   "kind": "fluid",
+   "tier": 6,
+   "fields": {
+    "class": "line",
+    "channels": 4,
+    "isolated": true,
+    "channel_throughput_num": 1,
+    "channel_throughput_den": 2,
+    "throughput_like": "base:fluid_pipe_t6",
+    "seal_part": "base:part_seal_ring"
+   }
+  },
+  {
+   "id": "base:fluid_pipe_quad_t7",
+   "kind": "fluid",
+   "tier": 7,
+   "fields": {
+    "class": "line",
+    "channels": 4,
+    "isolated": true,
+    "channel_throughput_num": 1,
+    "channel_throughput_den": 2,
+    "throughput_like": "base:fluid_pipe_t7",
+    "seal_part": "base:part_seal_ring"
+   }
+  },
+  {
+   "id": "base:part_seal_ring",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "used_by": [
+     "base:pipe_wide_sealed_t0",
+     "base:fluid_pipe_quad_t0",
+     "base:conduit"
+    ]
+   }
+  },
+  {
+   "id": "base:remote_port",
+   "kind": "block",
+   "fields": {
+    "class": "machine",
+    "binds": "one_container_or_tank",
+    "items_per_window": 32,
+    "fluid_ml_per_window": 4000,
+    "locator": "base:locator_chip"
+   }
+  },
+  {
+   "id": "base:locator_chip",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "stores": [
+     "entity",
+     "zone",
+     "cell",
+     "face"
+    ],
+    "grants_access": false
+   }
+  },
+  {
+   "id": "base:tool_locator",
+   "kind": "item",
+   "fields": {
+    "class": "tool",
+    "records": "target_container_info",
+    "writes": "base:locator_chip"
+   }
+  },
+  {
+   "id": "base:chest_t1",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "class": "storage",
+    "slots": 36,
+    "carry_hook_seal": false
+   }
+  },
+  {
+   "id": "base:chest_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "class": "storage",
+    "slots": 54,
+    "carry_hook_seal": false
+   }
+  },
+  {
+   "id": "base:chest_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "class": "storage",
+    "slots": 72,
+    "carry_hook_seal": true
+   }
+  },
+  {
+   "id": "base:chest_upgrade_t0",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "class": "upgrade",
+    "from_tier": 0,
+    "to_tier": 1,
+    "in_place": true,
+    "keeps_contents": true
+   }
+  },
+  {
+   "id": "base:chest_upgrade_t1",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "upgrade",
+    "from_tier": 1,
+    "to_tier": 2,
+    "in_place": true,
+    "keeps_contents": true
+   }
+  },
+  {
+   "id": "base:chest_upgrade_t2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "upgrade",
+    "from_tier": 2,
+    "to_tier": 3,
+    "in_place": true,
+    "keeps_contents": true
+   }
+  }
+ ]
+}
