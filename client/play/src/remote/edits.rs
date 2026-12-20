@@ -7,7 +7,19 @@ use std::{
     num::NonZeroU64,
 };
 
+/// 带朝向的放置：服务端按被点击的方块、命中面和放置环境选状态族变体（楼梯、台阶、朝向方块）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RemoteClick {
+    /// 被点击方块的世界坐标；放置位置是它 `face` 面的相邻格。
+    pub pos: [i32; 3],
+    /// 命中面，0 为 +x、1 为 -x、2 为 +y、3 为 -y、4 为 +z、5 为 -z。
+    pub face: u8,
+    /// 放置环境编码，`Placement::to_code`。
+    pub look: u8,
+}
+
 struct Predicted {
+    click: Option<RemoteClick>,
     key: Option<NonZeroU64>,
     pos: BlockPos,
     block: BlockId,
@@ -56,6 +68,16 @@ impl Edits {
 
 impl VoxelGame {
     pub(crate) fn predict_remote_edit(&mut self, pos: BlockPos, block: BlockId) -> bool {
+        self.predict_remote_place(pos, block, None)
+    }
+
+    /// 同 [`Self::predict_remote_edit`]，放置时带上点击信息：有它就发带朝向的 `UseBlock`，否则发 `PlaceBlock`。
+    pub(crate) fn predict_remote_place(
+        &mut self,
+        pos: BlockPos,
+        block: BlockId,
+        click: Option<RemoteClick>,
+    ) -> bool {
         if !self.remote_ready() {
             return false;
         }
@@ -70,6 +92,7 @@ impl VoxelGame {
         }
         edits.baseline.entry(pos).or_insert(previous);
         edits.pending.push(Predicted {
+            click,
             key: None,
             pos,
             block,
@@ -83,7 +106,7 @@ impl VoxelGame {
     /// 按本帧本地操作顺序提交。失败只移除该次显示，保留尚未确认的同格后续操作。
     pub fn send_remote_edits(
         &mut self,
-        mut send: impl FnMut(BlockPos, &str) -> Option<NonZeroU64>,
+        mut send: impl FnMut(BlockPos, &str, Option<RemoteClick>) -> Option<NonZeroU64>,
     ) {
         let Some(edits) = &mut self.remote_edits else {
             return;
@@ -94,7 +117,7 @@ impl VoxelGame {
                 e.key = self
                     .registry
                     .def(e.block)
-                    .and_then(|def| send(e.pos, &def.name));
+                    .and_then(|def| send(e.pos, &def.name, e.click));
                 if e.key.is_none() {
                     failed.insert(e.pos);
                     return false;

@@ -44,6 +44,20 @@ impl HungerHost {
         self.eating_ms = 0;
         self.eating_item = None;
     }
+
+    /// 联机用：手持食物 `item` 按住右键又过了 `ms` 毫秒。吃满 [`EAT_MS`] 返回真并清零，换食物从头计。
+    pub(crate) fn hold(&mut self, item: ItemId, ms: u32) -> bool {
+        if self.eating_item != Some(item) {
+            self.reset_eating();
+            self.eating_item = Some(item);
+        }
+        self.eating_ms = self.eating_ms.saturating_add(ms);
+        let done = self.eating_ms >= EAT_MS;
+        if done {
+            self.reset_eating();
+        }
+        done
+    }
 }
 
 impl VoxelGame {

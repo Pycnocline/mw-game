@@ -80,7 +80,7 @@ fn rejection_replays_later_prediction_and_unknown_waits_for_baseline() {
     assert!(game.predict_remote_edit(at, stone));
     assert!(game.predict_remote_edit(at, sand));
     let mut id = 0;
-    game.send_remote_edits(|_, _| {
+    game.send_remote_edits(|_, _, _| {
         id += 1;
         NonZeroU64::new(id)
     });
@@ -96,11 +96,11 @@ fn rejection_replays_later_prediction_and_unknown_waits_for_baseline() {
     game.reject_remote_edit(second);
     assert_eq!(game.block(at), Some(stone), "以最新权威状态为准");
     assert!(game.predict_remote_edit(at, AIR));
-    game.send_remote_edits(|_, _| None);
+    game.send_remote_edits(|_, _, _| None);
     assert_eq!(game.block(at), Some(stone), "入队失败只撤销本次预测");
     assert!(game.predict_remote_edit(at, sand));
     let key = NonZeroU64::new(3).unwrap();
-    game.send_remote_edits(|_, _| Some(key));
+    game.send_remote_edits(|_, _, _| Some(key));
     game.await_remote_snapshot(key);
     game.reject_remote_edit(key);
     assert_eq!(game.block(at), Some(sand));
@@ -128,7 +128,7 @@ fn dimension_change_drops_streamed_chunks_predictions_and_follows_the_new_dimens
     let _ = game.frame(&FrameInput::default(), 0.05);
     assert!(!game.loaded_chunks().contains(&at.chunk()));
     let mut sent = 0;
-    game.send_remote_edits(|_, _| {
+    game.send_remote_edits(|_, _, _| {
         sent += 1;
         NonZeroU64::new(sent)
     });

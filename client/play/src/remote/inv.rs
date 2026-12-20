@@ -70,6 +70,43 @@ pub enum RemoteCmd {
         /// 件数。
         count: u32,
     },
+    /// 吃主背包第 `slot` 格的食物一份。
+    Eat {
+        /// 主背包格号。
+        slot: u16,
+    },
+    /// 切换木门，`lower` 是下半格。
+    Door {
+        /// 下半格的世界坐标。
+        lower: [i32; 3],
+    },
+    /// 睡在 `bed` 处的床上。
+    Sleep {
+        /// 床的世界坐标。
+        bed: [i32; 3],
+    },
+}
+
+/// 命令的结论要不要告诉玩家。背包与拾取没有画面预测，抢拾失败很常见，所以默认不打扰。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tell {
+    /// 成败都不提示，以服务端回来的背包为准。
+    Quiet,
+    /// 被拒时提示原因。
+    Fail,
+    /// 被拒时提示原因；成功时提示已睡下、重生点已绑到这张床。
+    Slept,
+}
+
+impl RemoteCmd {
+    /// 这条命令的结论怎么告诉玩家。
+    pub fn tell(&self) -> Tell {
+        match self {
+            Self::Eat { .. } | Self::Door { .. } => Tell::Fail,
+            Self::Sleep { .. } => Tell::Slept,
+            _ => Tell::Quiet,
+        }
+    }
 }
 
 /// 已选格与已问过的掉落。只存在于联机局。
@@ -80,6 +117,8 @@ pub(crate) struct Sync {
     asked: BTreeMap<u64, u32>,
     /// 本帧选中、尚未发出的攻击目标。
     pub(super) attack: Option<u64>,
+    /// 本帧攒下、尚未发出的使用类命令：进食、开门、睡觉。
+    pub(super) uses: Vec<RemoteCmd>,
 }
 
 /// 解码服务端发来的背包。物品键对不上或数据损坏时返回错误，调用方应保留原背包。
@@ -110,6 +149,14 @@ impl VoxelGame {
             slot2: 0,
             button: 0,
         })
+    }
+
+    /// 取走本帧攒下的使用类命令，按发生先后。
+    pub fn remote_use_cmds(&mut self) -> Vec<RemoteCmd> {
+        self.remote_edits
+            .as_mut()
+            .map(|e| std::mem::take(&mut e.sync.uses))
+            .unwrap_or_default()
     }
 
     /// 玩家附近、近期没有请求过的掉落堆。同一堆在冷却内不重复发，服务端按先后决定归属。

@@ -1,0 +1,82 @@
+//! 联机使用类操作的决策：右键门与床、按住右键吃东西与死亡通知。
+//!
+//! 本机不预测这些操作的结果：门、床与食物都由服务端裁决，回来的区块与背包快照覆盖本机画面。
+//! 这里只判断“玩家做了什么”，把 [`RemoteCmd`] 攒在同步状态里，由宿主取走再发出。
+
+use super::RemoteCmd;
+use crate::doors::DoorIds;
+use crate::survival::{Mode, Survival};
+use crate::{Death, VoxelGame};
+use mw_player::{FrameInput, UseAction};
+use mw_vitals::DamageSource;
+use mw_world::{BlockPos, BlockRegistry};
+
+impl VoxelGame {
+    fn push_remote_use(&mut self, cmd: RemoteCmd) {
+        if let Some(edits) = self.remote_edits.as_mut() {
+            edits.sync.uses.push(cmd);
+        }
+    }
+
+    /// 右键点在门或床上：门切换，床睡下。返回这次右键是否已有去处。
+    pub(crate) fn pick_remote_use(&mut self, action: Option<UseAction>) -> bool {
+        let Some(UseAction::Use(c)) = action else {
+            return false;
+        };
+        let at = BlockPos::new(c.x, c.y, c.z);
+        let Some(id) = self.block(at) else {
+            return false;
+        };
+        let door = DoorIds::lookup(&*self.registry).and_then(|d| d.pair(at, id));
+        let cmd = if let Some((lower, ..)) = door {
+            RemoteCmd::Door {
+                lower: [lower.x, lower.y, lower.z],
+            }
+        } else if self.registry.lookup(mw_sandbox::bed::BED_BLOCK) == Some(id) {
+            RemoteCmd::Sleep {
+                bed: [at.x, at.y, at.z],
+            }
+        } else {
+            return false;
+        };
+        self.push_remote_use(cmd);
+        true
+    }
+
+    /// 手持食物按住右键，累计满 [`crate::EAT_MS`] 发一次 `Eat`。饱腹不同步到本机，
+    /// 吃不吃得下由服务端判定，被拒的原因由宿主提示。创造模式不吃。
+    pub(crate) fn tick_remote_eating(
+        &mut self,
+        input: &FrameInput,
+        survival: Option<&Survival<'_>>,
+        ms: u32,
+    ) {
+        let food = survival
+            .filter(|s| s.mode == Mode::Survival)
+            .and_then(|s| {
+                let held = s.inv.held()?;
+                s.items.get(held.item).food.as_ref()?;
+                Some((held.item, s.inv.selected))
+            })
+            .filter(|_| input.use_held);
+        let Some((item, slot)) = food else {
+            self.life.hunger.reset_eating();
+            return;
+        };
+        if self.life.hunger.hold(item, ms) {
+            let slot = u16::try_from(slot).unwrap_or(u16::MAX);
+            self.push_remote_use(RemoteCmd::Eat { slot });
+        }
+    }
+
+    /// 服务端通知本玩家死亡：给界面一份与单机相同的死亡记录。
+    ///
+    /// 位置取本机当前位置（以服务端上报为准），死因服务端不报，按“其他”。
+    pub fn remote_death(&self, relic: Option<[i32; 3]>) -> Death {
+        Death {
+            at: self.player.body.pos,
+            source: DamageSource::Other,
+            relic: relic.map(|p| BlockPos::new(p[0], p[1], p[2])),
+        }
+    }
+}

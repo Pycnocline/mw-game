@@ -15,7 +15,7 @@ fn pos(c: IVec3) -> BlockPos {
 }
 
 /// 命中面法线对应的面编号：0 为 +x，1 为 -x，2 为 +y，3 为 -y，4 为 +z，5 为 -z。
-fn face_of(n: IVec3) -> Option<u8> {
+pub(crate) fn face_of(n: IVec3) -> Option<u8> {
     match n.to_array() {
         [1, 0, 0] => Some(0),
         [-1, 0, 0] => Some(1),

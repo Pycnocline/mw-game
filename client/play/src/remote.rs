@@ -4,7 +4,9 @@ mod attack;
 mod dimension;
 mod edits;
 mod inv;
+mod place;
 mod spawn;
+mod uses;
 
 use crate::admin::Admin;
 use crate::blocks::Hotbar;
@@ -15,8 +17,9 @@ use crate::life::Life;
 use crate::pack::PackConfig;
 use crate::survival::Bindings;
 pub(crate) use edits::Edits;
+pub use edits::RemoteClick;
 use glam::Vec3;
-pub use inv::{decode_server_inventory, RemoteCmd};
+pub use inv::{decode_server_inventory, RemoteCmd, Tell};
 use mw_player::{Player, PlayerConfig};
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
@@ -131,3 +134,5 @@ mod tests;
 
 #[cfg(test)]
 mod inv_tests;
+#[cfg(test)]
+mod uses_tests;

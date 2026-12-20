@@ -1,7 +1,7 @@
 //! 远端帧仅运行输入、位置预测、方块预测与网格更新。不开本地模拟、拾取或玩法包回调。
 use crate::{
     game::{FrameOutput, VoxelGame},
-    survival::Survival,
+    survival::{Hand, Survival},
 };
 use mw_player::{FrameInput, MiningEvent, UseAction, WorldView};
 use mw_world::{BlockPos, AIR};
@@ -15,6 +15,7 @@ impl VoxelGame {
     ) -> (FrameOutput, bool) {
         self.times.begin();
         let mut input = *input;
+        let mut main_hand = true;
         let held = match survival.as_deref_mut() {
             Some(s) => {
                 if let Some(slot) = input.slot_key.take() {
@@ -22,7 +23,10 @@ impl VoxelGame {
                 }
                 self.player.hotbar.scroll(std::mem::take(&mut input.scroll));
                 s.inv.select(self.player.hotbar.selected());
-                s.placing(&self.bindings).map(|(b, _)| b)
+                s.placing(&self.bindings).map(|(b, hand)| {
+                    main_hand = hand == Hand::Main;
+                    b
+                })
             }
             None => Some(self.hotbar.blocks[self.player.hotbar.selected()]),
         };
@@ -36,13 +40,22 @@ impl VoxelGame {
             }
         }
         self.pick_remote_attack(&input, &out, dt);
+        if !self.pick_remote_use(out.action) {
+            let ms = (dt.max(0.) * 1000.) as u32;
+            self.tick_remote_eating(&input, survival.as_deref(), ms);
+        }
         let mut placed = None;
         if let (Some(UseAction::Place(cell)), Some(block)) = (
             out.action,
             self.block_to_place(out.action, out.target, &out.camera, held),
         ) {
             let pos = BlockPos::new(cell.x, cell.y, cell.z);
-            if self.predict_remote_edit(pos, block) {
+            // 有玩家的主手放置带上朝向，由服务端选状态族变体；其余按名字放。
+            let click = out
+                .target
+                .filter(|_| survival.is_some() && main_hand)
+                .and_then(|hit| self.remote_click(pos, hit, &out.camera, held, block));
+            if self.predict_remote_place(pos, block, click) {
                 placed = Some(pos);
             }
         }
