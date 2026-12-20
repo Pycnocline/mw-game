@@ -4,8 +4,7 @@ use crate::look_extra::LookLine;
 use crate::pack::{ActorTypeReg, GameplayPack};
 use crate::pack_ctx::{InteractionOutcome, PackContext};
 use crate::packs::husbandry_data::{
-    actor_regs, FODDER_ITEM, HUSBANDRY_DOMAIN, HUSBANDRY_ITEMS_JSON, HUSBANDRY_PACK_ID,
-    HUSBANDRY_RECIPES_JSON, LEGACY_PENS_DOMAIN, TROUGH_BLOCK,
+    actor_regs, FODDER_ITEM, HUSBANDRY_DOMAIN, HUSBANDRY_PACK_ID, LEGACY_PENS_DOMAIN, TROUGH_BLOCK,
 };
 use crate::packs::husbandry_host::{format_look_actor, format_look_block, CtxHost};
 use glam::IVec3;
@@ -14,6 +13,11 @@ use mw_mod_husbandry::host::{HusbandryHost, TroughUse};
 use mw_runtime::local::Interval;
 use mw_runtime::StateStore;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, World, WorldEvent};
+
+/// 畜牧包在共享注册表里的内容声明，与服务端同一份。
+fn registered() -> &'static dyn mw_packs::PackContent {
+    crate::packs::registered::content(mw_pack_host::HUSBANDRY_MANIFEST.id)
+}
 
 /// 构建一个默认的畜牧玩法包实例。
 pub fn husbandry_pack() -> Box<dyn GameplayPack> {
@@ -50,11 +54,11 @@ impl GameplayPack for HusbandryPack {
     }
 
     fn register_blocks(&self, registry: &mut Registry) -> Result<(), String> {
-        mw_mod_husbandry::host::register_blocks(registry)
+        registered().register_blocks(registry)
     }
 
     fn register_items(&self, catalog: &mut Catalog) -> Result<(), DataError> {
-        catalog.append(HUSBANDRY_ITEMS_JSON, HUSBANDRY_RECIPES_JSON)
+        registered().append_items(catalog)
     }
 
     fn register_actors(&self) -> Vec<ActorTypeReg> {

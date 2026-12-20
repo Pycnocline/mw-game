@@ -12,8 +12,8 @@ resolver = "3"
 # 与单机一致，选装玩法包默认接线；关闭后服务端只保留底座。
 default = ["farm", "husbandry", "combat"]
 farm = ["dep:mw-mod-farm", "mw-packs/farm"]
-husbandry = ["dep:mw-mod-husbandry"]
-combat = ["dep:mw-mod-combat"]
+husbandry = ["dep:mw-mod-husbandry", "mw-packs/husbandry"]
+combat = ["dep:mw-mod-combat", "mw-packs/combat"]
 
 [dependencies]
 mw-pack-host = { path = "../apps/mw-pack-host" }

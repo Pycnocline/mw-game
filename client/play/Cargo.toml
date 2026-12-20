@@ -22,8 +22,8 @@ factory = [
 # 库网配方依赖工厂材料与设备（见 docs/guides/content-registration.md）。
 vault = ["factory", "dep:mw-mod-vault", "dep:mw-vault", "dep:mw-vault-site"]
 farm = ["dep:mw-crops", "dep:mw-genome", "dep:mw-mod-farm", "mw-packs/farm"]
-husbandry = ["dep:mw-mod-husbandry"]
-combat = ["dep:mw-combat", "dep:mw-mod-combat"]
+husbandry = ["dep:mw-mod-husbandry", "mw-packs/husbandry"]
+combat = ["dep:mw-combat", "dep:mw-mod-combat", "mw-packs/combat"]
 
 [dependencies]
 mw-pack-host = { path = "../../apps/mw-pack-host" }

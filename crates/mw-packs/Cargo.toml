@@ -8,6 +8,8 @@ publish.workspace = true
 [features]
 default = []
 farm = ["dep:mw-mod-farm"]
+husbandry = ["dep:mw-mod-husbandry"]
+combat = ["dep:mw-mod-combat"]
 
 [dependencies]
 mw-items.workspace = true
@@ -15,3 +17,5 @@ mw-pack-host = { path = "../../apps/mw-pack-host" }
 mw-runtime.workspace = true
 mw-world.workspace = true
 mw-mod-farm = { workspace = true, optional = true }
+mw-mod-husbandry = { workspace = true, optional = true }
+mw-mod-combat = { workspace = true, optional = true }

@@ -4,7 +4,9 @@ use super::ground::flag_table;
 use super::step::advance;
 use super::*;
 use crate::authority::terrain::TerrainSnapshot;
-use mw_mod_combat::host::{Cell, Ground, MobHit as RefHit, Target, MOB_KINDS, SPAWN_INTERVAL_MS};
+use mw_mod_combat::host::{
+    Cell, Ground, MobHit as RefHit, Target, MOB_KINDS, MOB_SPEC, SPAWN_INTERVAL_MS,
+};
 use mw_runtime::{ActorPose, MemoryStore};
 use mw_session::PlayerId;
 use mw_world::{BlockId, Chunk, ChunkPos, LocalPos};

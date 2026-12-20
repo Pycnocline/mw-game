@@ -5,8 +5,7 @@ use crate::look_extra::LookLine;
 use crate::pack::{ActorTypeReg, GameplayPack};
 use crate::pack_ctx::{InteractionOutcome, PackContext};
 use crate::packs::combat_data::{
-    actor_regs, BONE_ITEM, COMBAT_ITEMS_JSON, COMBAT_PACK_ID, COMBAT_RECIPES_JSON,
-    COMBAT_STATE_DOMAIN, MOB_ARCHER_KIND, MOB_KINDS,
+    actor_regs, BONE_ITEM, COMBAT_PACK_ID, COMBAT_STATE_DOMAIN, MOB_ARCHER_KIND, MOB_KINDS,
 };
 use crate::packs::combat_ops::{step_mob_ai, try_spawn_mob, ActorBook};
 use mw_items::{Catalog, DataError, ItemRegistry};
@@ -73,7 +72,7 @@ impl GameplayPack for CombatPack {
     }
 
     fn register_items(&self, catalog: &mut Catalog) -> Result<(), DataError> {
-        catalog.append(COMBAT_ITEMS_JSON, COMBAT_RECIPES_JSON)
+        crate::packs::registered::content(mw_pack_host::COMBAT_MANIFEST.id).append_items(catalog)
     }
 
     fn register_actors(&self) -> Vec<ActorTypeReg> {

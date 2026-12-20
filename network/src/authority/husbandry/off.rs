@@ -6,7 +6,7 @@ use crate::authority::exec_act::Planned;
 use crate::authority::state::AuthorityState;
 use anyhow::Result;
 use mw_actions::base::BaseViews;
-use mw_runtime::{ActorSpec, PackPlan, StateStore};
+use mw_runtime::{PackPlan, StateStore};
 use mw_session::PlayerId;
 
 pub(in crate::authority) struct HusbandryServer(std::convert::Infallible);
@@ -15,18 +15,6 @@ impl HusbandryServer {
     pub(in crate::authority) fn save(&self, _: &mut dyn StateStore) -> Result<()> {
         match self.0 {}
     }
-}
-
-pub(in crate::authority) fn append_items(_: &PackPlan, _: &mut mw_items::Catalog) -> Result<bool> {
-    Ok(false)
-}
-
-pub(in crate::authority) fn actor_kinds(_: &PackPlan) -> Vec<(&'static str, ActorSpec)> {
-    Vec::new()
-}
-
-pub(in crate::authority) fn prepare_blocks(_: &PackPlan, _: &mut mw_world::Registry) -> Result<()> {
-    Ok(())
 }
 
 pub(in crate::authority) fn open(

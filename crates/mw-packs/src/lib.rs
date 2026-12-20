@@ -10,8 +10,12 @@
 #![forbid(unsafe_code)]
 
 mod builtin;
+#[cfg(feature = "combat")]
+mod combat;
 #[cfg(feature = "farm")]
 mod farm;
+#[cfg(feature = "husbandry")]
+mod husbandry;
 mod registry;
 
 pub use builtin::builtin;

@@ -43,7 +43,7 @@
 | 块 | 范围 | 依赖 |
 |---|---|---|
 | A 骨架与试点 | `mw-packs`、农耕内容声明，单机与服务端改用 | 本 PR |
-| B 畜牧、战斗内容声明 | 同农耕做法：物品、方块、生物种类迁入注册表，去掉服务端 `append_items/prepare_blocks/actor_kinds` 与单机 `register_*` 的重复 | A |
+| B 畜牧、战斗内容声明（已做：`husbandry`、`combat` 特性，顺序农耕、畜牧、战斗） | 同农耕做法：物品、方块、生物种类迁入注册表，去掉服务端 `append_items/prepare_blocks/actor_kinds` 与单机 `register_*` 的重复 | A |
 | C 清单单源 | 注册表生成 `pack_manifests_for`、`BUILTINS`、`mw-headless` 的 `manifest_for`；收敛 `mw-pack-host` 与 `mw-mod-*::MANIFEST` 的两套清单（标识与存档域不同，需写迁移说明） | A |
 | D 单机装配 | `append_builtin_packs`、`PackConfig` 开关改由注册表驱动；`GameplayPack` 由条目构造 | B、C |
 | E 工厂线内容声明 | 机器、电力、物流、结构、流体、库网的方块、物品、配方入注册表（`mw-content` 已是共享数据） | A |

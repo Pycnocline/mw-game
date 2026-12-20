@@ -779,7 +779,9 @@ name = "mw-packs"
 version = "0.2.0"
 dependencies = [
  "mw-items",
+ "mw-mod-combat",
  "mw-mod-farm",
+ "mw-mod-husbandry",
  "mw-pack-host",
  "mw-runtime",
  "mw-world",

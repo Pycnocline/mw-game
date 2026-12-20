@@ -18,13 +18,13 @@ use crate::authority::block_table::BlockTable;
 use anyhow::{Context, Result};
 use mw_items::ItemRegistry;
 use mw_mod_husbandry::host::{
-    actor_specs, HusbandryHost, FODDER_ITEM, HUSBANDRY_DOMAIN, LEGACY_PENS_DOMAIN, TROUGH_BLOCK,
+    HusbandryHost, FODDER_ITEM, HUSBANDRY_DOMAIN, LEGACY_PENS_DOMAIN, TROUGH_BLOCK,
 };
-use mw_runtime::{ActorSpec, PackPlan, StateStore};
-use mw_world::{ChunkPos, Registry};
+use mw_runtime::{PackPlan, StateStore};
+use mw_world::ChunkPos;
 use std::collections::BTreeSet;
 
-use specs::{apply_specs, ensure_pen_blocks, HUSBANDRY_PACK};
+use specs::{apply_specs, HUSBANDRY_PACK};
 
 /// 畜牧宿主与它需要的世界读数。
 pub(in crate::authority) struct HusbandryServer {
@@ -35,31 +35,6 @@ pub(in crate::authority) struct HusbandryServer {
     trough: u32,
     last_ms: u64,
     seen: BTreeSet<ChunkPos>,
-}
-
-/// 计划里有畜牧时，把畜牧物品与配方追加到默认物品目录，旧编号不变。返回是否追加。
-pub(in crate::authority) fn append_items(
-    plan: &PackPlan,
-    catalog: &mut mw_items::Catalog,
-) -> Result<bool> {
-    specs::append_items(plan, catalog)
-}
-
-/// 计划里有畜牧时，需要在生物域登记的种类，接在底座游走者之后。
-pub(in crate::authority) fn actor_kinds(plan: &PackPlan) -> Vec<(&'static str, ActorSpec)> {
-    if plan.contains(HUSBANDRY_PACK) {
-        actor_specs().to_vec()
-    } else {
-        Vec::new()
-    }
-}
-
-/// 计划里有畜牧时，把饲槽与围栏补进存档方块表末尾，已有的（单机存档带来的）保留原编号。
-pub(in crate::authority) fn prepare_blocks(plan: &PackPlan, blocks: &mut Registry) -> Result<()> {
-    if plan.contains(HUSBANDRY_PACK) {
-        ensure_pen_blocks(blocks)?;
-    }
-    Ok(())
 }
 
 /// 计划里有畜牧且物品表认识畜牧物品时装配，并把方块破坏规格补进规则表。

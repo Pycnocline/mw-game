@@ -19,10 +19,10 @@ use crate::authority::wildlife::Wildlife;
 use anyhow::{anyhow, Result};
 use mw_items::ItemRegistry;
 use mw_mod_combat::host::{
-    ActorInfo, ActorLookup, CombatHost, BONE_ITEM, COMBAT_ITEMS_JSON, COMBAT_RECIPES_JSON,
-    COMBAT_STATE_DOMAIN, IRON_SWORD, MOB_KINDS, MOB_SPEC, WOODEN_SWORD,
+    ActorInfo, ActorLookup, CombatHost, BONE_ITEM, COMBAT_STATE_DOMAIN, IRON_SWORD, MOB_KINDS,
+    WOODEN_SWORD,
 };
-use mw_runtime::{ActorSpec, PackPlan, StateStore};
+use mw_runtime::{PackPlan, StateStore};
 use mw_session::PlayerId;
 use mw_world::environment::WeatherRegistry;
 use std::collections::{BTreeSet, VecDeque};
@@ -43,29 +43,6 @@ pub(in crate::authority) struct CombatServer {
     weather: WeatherRegistry,
     /// 创造模式玩家：敌怪不索敌、不追击，但仍可在其附近刷怪。
     passive: BTreeSet<PlayerId>,
-}
-
-/// 计划里有战斗时，生物台账要登记的敌怪种类。
-pub(in crate::authority) fn kinds(plan: &PackPlan) -> Vec<(&'static str, ActorSpec)> {
-    if plan.contains(COMBAT_PACK) {
-        MOB_KINDS.iter().map(|&k| (k, MOB_SPEC)).collect()
-    } else {
-        Vec::new()
-    }
-}
-
-/// 计划里有战斗时把战斗物品追加到目录末尾（在基础沙盒与其他包之后），返回是否追加。
-pub(in crate::authority) fn append_items(
-    plan: &PackPlan,
-    catalog: &mut mw_items::Catalog,
-) -> Result<bool> {
-    if !plan.contains(COMBAT_PACK) {
-        return Ok(false);
-    }
-    catalog
-        .append(COMBAT_ITEMS_JSON, COMBAT_RECIPES_JSON)
-        .map_err(|e| anyhow!("combat items {e:?}"))?;
-    Ok(true)
 }
 
 /// 生物台账读数，导入旧布局用。
