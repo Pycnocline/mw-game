@@ -1,0 +1,102 @@
+{
+ "group": "world-survey-map",
+ "entries": [
+  {
+   "id": "base:outcrop_generic",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "appearance": "generic",
+    "shown_below_level": 1
+   }
+  },
+  {
+   "id": "base:survey_scroll",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "merge_level": "higher",
+    "merge_reading": "later_then_smaller",
+    "stamp": "copy_time"
+   }
+  },
+  {
+   "id": "base:survey_table",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "actions": [
+     "write_scroll",
+     "read_scroll",
+     "show_merge_report"
+    ]
+   }
+  },
+  {
+   "id": "base:survey_map_item",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "single_player_overlay": true,
+    "min_marker_level": 1
+   }
+  },
+  {
+   "id": "base:team_beacon",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "merge_scope": "team",
+    "multiplayer_only": true
+   }
+  },
+  {
+   "id": "base:tool_pick_survey",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "records_level": 1,
+    "targets": [
+     "deposit"
+    ],
+    "needs_other_tool": false
+   }
+  },
+  {
+   "id": "base:deco_survey_marker",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "decor": true,
+    "form": "marker"
+   }
+  },
+  {
+   "id": "base:deco_survey_flag",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "decor": true,
+    "form": "flag"
+   }
+  },
+  {
+   "id": "base:deco_survey_sign",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "decor": true,
+    "form": "sign"
+   }
+  },
+  {
+   "id": "base:deco_survey_post",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "decor": true,
+    "form": "post"
+   }
+  }
+ ]
+}
