@@ -36,34 +36,17 @@ impl VoxelGame {
         packs: PackConfig,
         budget: mw_runtime::ThreadBudget,
     ) -> Result<Self, String> {
-        let enable_factory = cfg!(feature = "factory") && packs.enable_factory;
-        let enable_vault = cfg!(feature = "vault") && packs.enable_vault;
-        let enable_farm = cfg!(feature = "farm") && packs.enable_farm;
-        let enable_husbandry = cfg!(feature = "husbandry") && packs.enable_husbandry;
-        let enable_combat = cfg!(feature = "combat") && packs.enable_combat;
-        let mut mounted_packs = packs.packs;
-        crate::packs::append_builtin_packs(
-            &mut mounted_packs,
-            enable_farm,
-            enable_husbandry,
-            enable_combat,
-        );
+        let (effective, pack_plan, pack_requirements) =
+            crate::pack_manifest::prepare_pack_config(packs)?;
+        let saved_packs = mw_runtime::SavedPacks::from_plan(&pack_plan);
         let (registry, _palette, terrain_end) = crate::registry_setup::build_with(
             models,
-            enable_factory,
-            enable_vault,
-            &mounted_packs,
+            effective.enable_factory,
+            effective.enable_vault,
+            &effective.packs,
         )?;
         let registry = Arc::new(registry);
         let hotbar = Hotbar::resolve(&*registry)?;
-        let effective = PackConfig {
-            enable_factory,
-            enable_vault,
-            enable_farm,
-            enable_husbandry,
-            enable_combat,
-            packs: mounted_packs,
-        };
         let simulation = PlayState::open(&registry, 0, None, effective)?;
         let env = crate::environment::EnvState::open(None);
         let actors = crate::actors::ActorsState::open(
@@ -105,6 +88,9 @@ impl VoxelGame {
             times: Default::default(),
             actors,
             attack_cooldown_ms: 0,
+            pack_plan,
+            saved_packs,
+            pack_requirements,
             block_tiles: Default::default(),
         }
         .with_container_guards())

@@ -4,10 +4,11 @@
 //! 由种子重新生成。没有存档目录时整个模块不起作用，世界只存在于内存。
 
 use crate::saving_meta::{generator_catalog, parse_pos, parse_vec, validate_world_pin, SaveNotice};
+use crate::saving_packs::{verify_saved_packs, write_saved_packs};
 use glam::Vec3;
 use mw_migrate::SaveLock;
 use mw_runtime::profile::{WorldProfile, RECORD_KEY};
-use mw_runtime::WorldWorkers;
+use mw_runtime::{MissingPackPolicy, PackPlan, SavedPacks, WorldWorkers};
 use mw_save::{ChunkStore, DirStore, SaveError, SavedSource, WorldMeta};
 use mw_world::{BlockPos, Chunk, ChunkPos, ChunkSource, Registry};
 use mw_worldgen::versioning::{read_pin, write_pin, GeneratorPin};
@@ -49,9 +50,12 @@ pub struct Opened {
     pub workers: WorldWorkers,
     /// 存档钉选的生成器版本与预设；新世界用当前默认。
     pub pin: GeneratorPin,
+    /// 经策略校验后与当前计划合并的已装玩法包记录（含休眠包）。
+    pub saved_packs: SavedPacks,
 }
 
 /// 新开一局，或在 `dir` 里已有存档时接着玩。
+#[allow(clippy::too_many_arguments)] // 开档入口同时接收路径、种子、注册表、调色板、配置、预算、包计划与缺失策略
 pub fn open(
     dir: Option<PathBuf>,
     seed: i64,
@@ -59,6 +63,8 @@ pub fn open(
     palette: Palette,
     profile: WorldProfile,
     requested: mw_runtime::ThreadBudget,
+    pack_plan: &PackPlan,
+    policy: MissingPackPolicy,
 ) -> Result<Opened, String> {
     if let Some(d) = dir.as_ref().filter(|d| d.join("world.txt").exists()) {
         let probe_catalog = generator_catalog(palette.clone(), Vec::new());
@@ -69,6 +75,8 @@ pub fn open(
         validate_world_pin(store.meta(), &probe_catalog)?;
         let mut pending = Vec::new();
         let meta = store.meta().clone();
+        let (saved_packs, pack_notices) = verify_saved_packs(&meta, pack_plan, policy)?;
+        pending.extend(pack_notices);
         let pin = read_pin(&meta.records)?;
         let overrides = meta
             .records
@@ -125,12 +133,14 @@ pub fn open(
             workers: WorldWorkers::new(&profile, requested)?,
             profile,
             pin,
+            saved_packs,
         });
     }
     let workers = WorldWorkers::new(&profile, requested)?;
     let world = crate::game_budget::generate(seed, palette, &workers)?;
     let s = world.spawn;
     let feet = Vec3::new(s.x as f32 + 0.5, s.y as f32 + 1.0, s.z as f32 + 0.5);
+    let saved_packs = SavedPacks::from_plan(pack_plan);
     let (source, saving): (Arc<dyn ChunkSource + Send + Sync>, Option<Saving>) = match dir {
         Some(d) => {
             let existed = d.exists();
@@ -146,6 +156,7 @@ pub fn open(
                     .insert("overrides".into(), encode_overrides(&world.overrides));
                 meta.records.insert(RECORD_KEY.into(), profile.encode());
                 write_pin(&mut meta.records, &GeneratorPin::default());
+                write_saved_packs(&mut meta, &saved_packs);
                 let store =
                     DirStore::create(d.clone(), registry, meta).map_err(|e| e.to_string())?;
                 let source = Arc::new(SavedSource::new(world.gen, store));
@@ -185,6 +196,7 @@ pub fn open(
         profile,
         workers,
         pin: GeneratorPin::default(),
+        saved_packs,
     })
 }
 
@@ -234,12 +246,24 @@ impl Saving {
 
     /// 写入仍在世界里的改动区块和玩家位置，并落盘。`extra` 趁同一次落盘写别的状态，
     /// 返回错误时等待整批重试，同时保留脏区块。
+    #[cfg(test)]
     pub fn save(
         &mut self,
         modified: Vec<(ChunkPos, Chunk)>,
         feet: Vec3,
         respawn: Option<Vec3>,
         respawn_bed: Option<BlockPos>,
+        extra: impl FnOnce(&mut DirStore) -> Vec<String>,
+    ) -> Result<(), String> {
+        self.save_with_packs(modified, feet, respawn, respawn_bed, None, extra)
+    }
+    pub(crate) fn save_with_packs(
+        &mut self,
+        modified: Vec<(ChunkPos, Chunk)>,
+        feet: Vec3,
+        respawn: Option<Vec3>,
+        respawn_bed: Option<BlockPos>,
+        packs: Option<&SavedPacks>,
         extra: impl FnOnce(&mut DirStore) -> Vec<String>,
     ) -> Result<(), String> {
         self.since = 0.;
@@ -253,26 +277,7 @@ impl Saving {
             }
             let res = s
                 .update_meta(|m| {
-                    m.records
-                        .insert("player".into(), format!("{} {} {}", feet.x, feet.y, feet.z));
-                    let set = |m: &mut WorldMeta, k: &str, v: Option<String>| match v {
-                        Some(val) => {
-                            m.records.insert(k.into(), val);
-                        }
-                        None => {
-                            m.records.remove(k);
-                        }
-                    };
-                    set(
-                        m,
-                        "respawn",
-                        respawn.map(|p| format!("{} {} {}", p.x, p.y, p.z)),
-                    );
-                    set(
-                        m,
-                        "respawn_bed",
-                        respawn_bed.map(|b| format!("{} {} {}", b.x, b.y, b.z)),
-                    );
+                    crate::saving_packs::update_player_meta(m, feet, respawn, respawn_bed, packs);
                 })
                 .and_then(|()| s.flush());
             if res.is_err() {

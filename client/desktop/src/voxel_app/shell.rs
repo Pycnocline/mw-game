@@ -56,6 +56,7 @@ pub enum Launch {
         dir: Option<PathBuf>,
         seed: i64,
         profile: mw_play::WorldProfile,
+        packs: Option<mw_ui::PackSelection>,
         is_new: bool,
     },
     Continue {
@@ -127,8 +128,9 @@ impl App {
                 dir,
                 seed,
                 profile,
+                packs,
                 is_new,
-            } => match Play::open(shell, dir, seed, profile, self.high, is_new) {
+            } => match Play::open(shell, dir, seed, profile, packs, self.high, is_new) {
                 Ok(play) => self.scene = Some(Scene::Play(Box::new(play))),
                 Err((shell, err)) => self.back_to_title(events, shell, err),
             },
@@ -152,6 +154,7 @@ impl App {
                         Some(dir),
                         fresh_seed(),
                         mw_play::WorldProfile::stable(),
+                        None,
                         self.high,
                         false,
                     ) {

@@ -359,6 +359,14 @@ ui.title.profile_label = 世界类型
 ui.title.profile_stable = 稳定（单线程）
 ui.title.profile_test = 测试（区域并行）
 ui.title.profile_test_warn = 测试世界可能不兼容稳定世界，请勿用于长期存档
+ui.title.packs_label = 可选玩法包
+ui.title.pack_factory = 工厂
+ui.title.pack_vault = 库网
+ui.title.pack_farm = 农耕
+ui.title.pack_husbandry = 畜牧
+ui.title.pack_combat = 战斗
+ui.title.pack_on = 启用
+ui.title.pack_off = 关闭
 
 # === 桌面端（client/desktop）===
 # --- exec.rs / exec/waypoints.rs / exec_diet.rs / exec_env.rs ---
@@ -502,6 +510,7 @@ desk.save.missing_block = 存档中的方块 {block} 当前不可用，已按空
 desk.save.read_problem = 读取存档时发现问题。{error}
 desk.save.eviction_failed = 卸载区块时写盘失败。{error}
 desk.save.autosave_failed = 自动存档失败。{error}
+desk.save.dormant_pack = 存档包含未启用的玩法包 {pack}，已保留数据等待重装后恢复
 desk.storage.no_save_dir = 找不到存档目录
 desk.storage.save_inventory_failed = 保存背包失败
 desk.storage.player_corrupt_kept = 玩家物品文件损坏，已保留为 {backup}，本次从空背包开始：{error}

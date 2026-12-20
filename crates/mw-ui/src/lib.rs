@@ -56,7 +56,8 @@ pub use pad_nav::{pad_ui_events, route_pad_frame, PadRoute, StickNav};
 pub use scale::{content_min, effective_scale};
 pub use settings::Settings;
 pub use title::{
-    ConnectMode, CrashBanner, Title, TitleAction, WorldEntry, WorldHealthBadge, WorldProfileKind,
+    ConnectMode, CrashBanner, PackSelection, Title, TitleAction, WorldEntry, WorldHealthBadge,
+    WorldProfileKind,
 };
 pub use ui::{Data, Screen, Ui};
 pub use vault_screen::{VaultQuery, VaultRow, VaultScreen, VaultSort, VaultTab};

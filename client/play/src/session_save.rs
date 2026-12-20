@@ -32,22 +32,30 @@ impl VoxelGame {
         let respawn = self.life.respawn;
         let respawn_bed = self.life.respawn_bed;
         let env_save = EnvironmentSave(self.env.env.clone());
-        s.save(modified, feet, respawn, respawn_bed, |store| {
-            use mw_save::StateStore;
-            for (key, data) in [("chests", chests), ("furnaces", furnaces)] {
-                if let Err(e) = store.write_state(key, &data) {
-                    return vec![format!("{key}：{e}")];
+        let saved_packs = self.saved_packs.clone();
+        s.save_with_packs(
+            modified,
+            feet,
+            respawn,
+            respawn_bed,
+            Some(&saved_packs),
+            |store| {
+                use mw_save::StateStore;
+                for (key, data) in [("chests", chests), ("furnaces", furnaces)] {
+                    if let Err(e) = store.write_state(key, &data) {
+                        return vec![format!("{key}：{e}")];
+                    }
                 }
-            }
-            let mut problems = self.simulation.save(store);
-            for (domain, err) in save_all(store, &[&env_save]) {
-                problems.push(format!("{domain}：{err}"));
-            }
-            if let Err(e) = self.actors.save(store) {
-                problems.push(format!("{}：{e}", crate::actors_save::ACTORS_DOMAIN));
-            }
-            problems
-        })
+                let mut problems = self.simulation.save(store);
+                for (domain, err) in save_all(store, &[&env_save]) {
+                    problems.push(format!("{domain}：{err}"));
+                }
+                if let Err(e) = self.actors.save(store) {
+                    problems.push(format!("{}：{e}", crate::actors_save::ACTORS_DOMAIN));
+                }
+                problems
+            },
+        )
     }
 
     /// 进世界时可提前取走开档告警，否则它们随下一帧的存档通知发出。

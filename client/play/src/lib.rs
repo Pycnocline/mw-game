@@ -74,6 +74,7 @@ mod output;
 mod pack;
 mod pack_ctx;
 mod pack_dispatch;
+mod pack_manifest;
 pub mod packs;
 mod pick;
 #[cfg(feature = "factory")]
@@ -86,6 +87,7 @@ mod registry_setup;
 mod remote;
 mod saving;
 mod saving_meta;
+mod saving_packs;
 mod session_save;
 mod set_block;
 mod step_times;
@@ -142,12 +144,25 @@ pub use look_info::LookInfo;
 pub use models::conduit_group;
 pub use mw_diet::Intensity;
 pub use mw_runtime::profile::{SimMode, WorldProfile};
-pub use mw_runtime::{SimPool, ThreadBudget, ThreadMode};
+pub use mw_runtime::{
+    MissingPackPolicy, PackPlan, PackRequirements, RequiredPack, RequirementMismatch, SavedPacks,
+    SemVer, SimPool, ThreadBudget, ThreadMode, ENGINE_VERSION, SAVED_PACKS_RECORD_KEY,
+};
 pub use mw_vitals::DamageSource;
 pub use mw_world::environment::{EnvironmentView, TimeOfDay, WeatherRegistry};
 pub use mw_worldgen::seed_from_text;
 pub use pack::{ActorTypeReg, GameplayPack, PackConfig, PACKS_ID};
 pub use pack_ctx::{InteractionOutcome, PackContext};
+#[cfg(feature = "combat")]
+pub use pack_manifest::COMBAT_MANIFEST;
+#[cfg(feature = "farm")]
+pub use pack_manifest::FARM_MANIFEST;
+#[cfg(feature = "husbandry")]
+pub use pack_manifest::HUSBANDRY_MANIFEST;
+pub use pack_manifest::{
+    pack_config_from_requirements, pack_config_from_saved, pack_manifests_for,
+    read_saved_pack_config, resolve_pack_plan,
+};
 #[cfg(feature = "combat")]
 pub use packs::{
     combat_pack, CombatPack, BONE_ITEM, COMBAT_PACK_ID, COMBAT_STATE_DOMAIN, IRON_SWORD,

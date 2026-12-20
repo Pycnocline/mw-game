@@ -55,6 +55,10 @@ impl GameplayPack for FarmPack {
         FARM_PACK_ID
     }
 
+    fn manifest(&self) -> Option<mw_runtime::PackManifest> {
+        Some(crate::pack_manifest::FARM_MANIFEST)
+    }
+
     fn register_blocks(&self, registry: &mut Registry) -> Result<(), String> {
         let mut farmland = BlockDef::solid(FARMLAND_BLOCK, 0);
         farmland.usable = true;

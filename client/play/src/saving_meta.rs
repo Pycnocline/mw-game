@@ -74,6 +74,8 @@ pub enum SaveNotice {
     EvictionFailed(mw_save::SaveError),
     /// 会话自己触发的自动存档失败。
     AutosaveFailed(String),
+    /// 存档记录了当前未启用的玩法包，数据已原样保留。
+    DormantPack(String),
 }
 
 pub(super) fn migrate_report_notices(report: &mw_migrate::Report) -> Vec<SaveNotice> {

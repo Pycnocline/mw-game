@@ -1,5 +1,6 @@
 use mw_ui::{
-    Button, DrawCmd, DrawList, Key, Settings, Title, TitleAction, UiEvent, WorldProfileKind,
+    Button, DrawCmd, DrawList, Key, PackSelection, Settings, Title, TitleAction, UiEvent,
+    WorldProfileKind,
 };
 
 const SIZE: (f32, f32) = (640.0, 400.0);
@@ -43,6 +44,7 @@ fn the_title_offers_every_entry_and_reports_choices() {
         vec![TitleAction::CreateWorld {
             seed_text: String::new(),
             profile: WorldProfileKind::Stable,
+            packs: PackSelection::default(),
         }]
     );
 }
@@ -85,6 +87,7 @@ fn the_create_page_hands_over_the_typed_seed() {
         vec![TitleAction::CreateWorld {
             seed_text: "春分 42".into(),
             profile: WorldProfileKind::Stable,
+            packs: PackSelection::default(),
         }]
     );
 }
@@ -102,6 +105,7 @@ fn escape_leaves_the_create_page_and_clears_the_input() {
         vec![TitleAction::CreateWorld {
             seed_text: String::new(),
             profile: WorldProfileKind::Stable,
+            packs: PackSelection::default(),
         }],
         "再次打开时上次输入已清空"
     );
@@ -134,6 +138,7 @@ fn create_page_toggles_world_profile_and_resets_to_stable() {
         vec![TitleAction::CreateWorld {
             seed_text: String::new(),
             profile: WorldProfileKind::Test,
+            packs: PackSelection::default(),
         }]
     );
     t.event(&UiEvent::Key(Key::Escape));
@@ -143,6 +148,47 @@ fn create_page_toggles_world_profile_and_resets_to_stable() {
         vec![TitleAction::CreateWorld {
             seed_text: String::new(),
             profile: WorldProfileKind::Stable,
+            packs: PackSelection::default(),
+        }]
+    );
+}
+
+#[test]
+fn create_page_toggles_packs_supports_empty_and_couples_vault_factory() {
+    let mut t = Title::new(SIZE, Settings::default(), false);
+    t.event(&UiEvent::Key(Key::Enter));
+    assert!(click(&mut t, "工厂: 启用").is_empty());
+    let mut list = DrawList::default();
+    t.draw(&mut list);
+    assert!(list.texts().any(|x| x == "工厂: 关闭"));
+    assert!(list.texts().any(|x| x == "库网: 关闭"));
+
+    assert!(click(&mut t, "库网: 关闭").is_empty());
+    let mut list = DrawList::default();
+    t.draw(&mut list);
+    assert!(list.texts().any(|x| x == "工厂: 启用"));
+    assert!(list.texts().any(|x| x == "库网: 启用"));
+
+    for label in ["工厂: 启用", "农耕: 启用", "畜牧: 启用", "战斗: 启用"] {
+        assert!(click(&mut t, label).is_empty());
+    }
+    assert_eq!(
+        click(&mut t, "创建世界"),
+        vec![TitleAction::CreateWorld {
+            seed_text: String::new(),
+            profile: WorldProfileKind::Stable,
+            packs: PackSelection::sandbox_only(),
+        }]
+    );
+
+    t.event(&UiEvent::Key(Key::Escape));
+    t.event(&UiEvent::Key(Key::Enter));
+    assert_eq!(
+        click(&mut t, "创建世界"),
+        vec![TitleAction::CreateWorld {
+            seed_text: String::new(),
+            profile: WorldProfileKind::Stable,
+            packs: PackSelection::default(),
         }]
     );
 }

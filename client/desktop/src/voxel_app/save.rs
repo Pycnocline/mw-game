@@ -22,6 +22,7 @@ fn save_message(notice: &SaveNotice) -> String {
             tr_args("desk.save.eviction_failed", &[("error", &detail)])
         }
         SaveNotice::AutosaveFailed(e) => tr_args("desk.save.autosave_failed", &[("error", e)]),
+        SaveNotice::DormantPack(pack) => tr_args("desk.save.dormant_pack", &[("pack", pack)]),
     }
 }
 
@@ -132,6 +133,7 @@ mod tests {
                     "error-6",
                 ),
                 (SaveNotice::AutosaveFailed("error-7".into()), "error-7"),
+                (SaveNotice::DormantPack("farm".into()), "farm"),
             ];
             for (notice, detail) in cases {
                 let text = save_message(&notice);

@@ -359,6 +359,14 @@ ui.title.profile_label = World Profile
 ui.title.profile_stable = Stable (Single-Thread)
 ui.title.profile_test = Test (Region Parallel)
 ui.title.profile_test_warn = Test worlds may not be compatible with stable worlds
+ui.title.packs_label = Optional Gameplay Packs
+ui.title.pack_factory = Factory
+ui.title.pack_vault = Vault
+ui.title.pack_farm = Farm
+ui.title.pack_husbandry = Husbandry
+ui.title.pack_combat = Combat
+ui.title.pack_on = ON
+ui.title.pack_off = OFF
 
 # === 桌面端（client/desktop）===
 # --- exec.rs / exec/waypoints.rs / exec_diet.rs / exec_env.rs ---
@@ -502,6 +510,7 @@ desk.save.missing_block = Block {block} is unavailable and was loaded as air.
 desk.save.read_problem = A problem occurred while loading the save. {error}
 desk.save.eviction_failed = Could not save unloaded chunks. {error}
 desk.save.autosave_failed = Autosave failed. {error}
+desk.save.dormant_pack = Save includes inactive gameplay pack {pack}; data kept until re-enabled.
 desk.storage.no_save_dir = Save directory not found
 desk.storage.save_inventory_failed = Failed to save inventory
 desk.storage.player_corrupt_kept = Player inventory file is corrupted; original preserved as {backup}, starting empty: {error}

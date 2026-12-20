@@ -130,7 +130,7 @@ impl PackPlan {
 /// 存档中记录的玩法包及版本（含当前未启用而休眠的包）。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SavedPacks {
-    packs: BTreeMap<String, SemVer>,
+    pub(super) packs: BTreeMap<String, SemVer>,
 }
 
 impl SavedPacks {
@@ -202,7 +202,7 @@ impl SavedPacks {
     }
 }
 
-fn valid_id(s: &str, dash: bool) -> bool {
+pub(super) fn valid_id(s: &str, dash: bool) -> bool {
     let b = s.as_bytes();
     b.first().is_some_and(u8::is_ascii_lowercase)
         && b[1..].iter().all(|&c| {

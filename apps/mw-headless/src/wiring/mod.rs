@@ -4,6 +4,7 @@ pub(super) mod industry;
 #[cfg(test)]
 mod joint_tests;
 mod live;
+mod manifests;
 #[cfg(test)]
 mod matrix;
 mod measure;
@@ -63,9 +64,13 @@ pub(super) fn extend(
     if let Some(t) = terrain {
         t.install(s);
     }
+    let mut ids: Vec<&'static str> = Vec::new();
     for c in catalog::catalog() {
         match c.id {
-            "base:power" => continue,
+            "base:power" => {
+                ids.push(c.id);
+                continue;
+            }
             "base:automation" => {
                 s.add(mw_mod_automation::Connected(live::observe));
             }
@@ -80,7 +85,11 @@ pub(super) fn extend(
             }
             _ => (c.add)(s),
         }
+        ids.push(c.id);
     }
+    let plan =
+        manifests::resolve_ids_plan(&ids).map_err(|e| format!("玩法包清单解析失败：{e:?}"))?;
+    s.with_pack_plan(plan);
     pair(s);
     Ok(())
 }

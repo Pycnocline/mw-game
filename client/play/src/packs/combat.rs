@@ -49,6 +49,10 @@ impl GameplayPack for CombatPack {
         COMBAT_PACK_ID
     }
 
+    fn manifest(&self) -> Option<mw_runtime::PackManifest> {
+        Some(crate::pack_manifest::COMBAT_MANIFEST)
+    }
+
     fn register_items(&self, catalog: &mut Catalog) -> Result<(), DataError> {
         catalog.append(COMBAT_ITEMS_JSON, COMBAT_RECIPES_JSON)
     }

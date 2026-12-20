@@ -5,7 +5,8 @@ use mw_ui::keybinds::gamepad::PadButton;
 use mw_ui::keybinds::pad_adapter::{InputPromptMode, PadAdapter, PadState};
 use mw_ui::pad_nav::{route_pad_frame, PadRoute, StickNav};
 use mw_ui::{
-    Action, DrawCmd, DrawList, Key, Settings, Title, TitleAction, UiEvent, WorldProfileKind,
+    Action, DrawCmd, DrawList, Key, PackSelection, Settings, Title, TitleAction, UiEvent,
+    WorldProfileKind,
 };
 
 mod common;
@@ -68,18 +69,31 @@ fn gamepad_only_creates_a_new_world_from_title_even_with_existing_save() {
     assert!(press_btn(&mut adapter, &mut stick, PadButton::South, &mut title).is_empty());
     assert!(title.is_text_editing());
 
-    // 在新建页用方向键切到“测试”配置再聚焦“创建世界”（初始焦点为 1=创建）。
-    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // None -> 1(创建)
-    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 1 -> 2(返回)
-    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 2 -> 0(模式)
+    // 焦点顺序：0=世界类型，1..=5=玩法包，6=创建，7=返回；首次右方向键落在 6=创建。
+    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // None -> 6(创建)
+    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 6 -> 7(返回)
+    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 7 -> 0(模式)
     press_btn(&mut adapter, &mut stick, PadButton::South, &mut title); // 切换为测试模式
-    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 0 -> 1(创建)
+    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 0 -> 1(工厂)
+    press_btn(&mut adapter, &mut stick, PadButton::South, &mut title); // 关闭工厂与库网
+    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 1 -> 2(库网)
+    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 2 -> 3(农耕)
+    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 3 -> 4(畜牧)
+    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 4 -> 5(战斗)
+    press_btn(&mut adapter, &mut stick, PadButton::DpadRight, &mut title); // 5 -> 6(创建)
     let out = press_btn(&mut adapter, &mut stick, PadButton::South, &mut title);
     assert_eq!(
         out,
         vec![TitleAction::CreateWorld {
             seed_text: String::new(),
             profile: WorldProfileKind::Test,
+            packs: PackSelection {
+                factory: false,
+                vault: false,
+                farm: true,
+                husbandry: true,
+                combat: true,
+            },
         }]
     );
     assert_eq!(adapter.prompt_mode, InputPromptMode::Gamepad);

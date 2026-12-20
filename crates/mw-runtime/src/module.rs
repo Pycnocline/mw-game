@@ -1,6 +1,13 @@
 //! 模块装配、注册冻结和依赖排序。缺失的依赖须在世界启动前暴露。
 mod manifest;
+mod mismatch;
+mod requirements;
+mod saved_text;
+mod sha256;
 pub use manifest::*;
+pub use mismatch::RequirementMismatch;
+pub use requirements::*;
+pub use saved_text::SAVED_PACKS_RECORD_KEY;
 
 use crate::system::Node;
 use crate::{RegistryBuilder, RegistryError, System, Wake, World};

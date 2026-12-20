@@ -47,6 +47,12 @@ pub struct VoxelGame {
     pub(crate) times: crate::step_times::StepTimes,
     pub(crate) actors: crate::actors::ActorsState,
     pub(crate) attack_cooldown_ms: u64,
+    /// 当前会话已解析的确定性玩法包装配计划。
+    pub(crate) pack_plan: mw_runtime::PackPlan,
+    /// 当前会话持久化用的玩法包版本记录（含休眠包）。
+    pub(crate) saved_packs: mw_runtime::SavedPacks,
+    /// 从当前生效装配计划导出的权威必需玩法包清单。
+    pub(crate) pack_requirements: mw_runtime::PackRequirements,
     /// Tile slots by block name, built the first time a drop is drawn.
     pub(crate) block_tiles: std::sync::OnceLock<std::collections::HashMap<String, [u16; 6]>>,
 }
@@ -83,8 +89,23 @@ impl VoxelGame {
         Self::open_with_packs(models, save_dir, seed, cfg, profile, PackConfig::default())
     }
 
-    /// 同时指定本局的玩法包与宿主线程预算。
+    /// 同时指定本局的玩法包与宿主线程预算（默认按保留休眠策略读档）。
     pub fn open_with_packs_and_budget(
+        models: &Models,
+        save_dir: Option<PathBuf>,
+        seed: i64,
+        cfg: StreamConfig,
+        profile: mw_runtime::profile::WorldProfile,
+        packs: PackConfig,
+        budget: mw_runtime::ThreadBudget,
+    ) -> Result<Self, String> {
+        let policy = mw_runtime::MissingPackPolicy::KeepDormant;
+        Self::open_with_policy(models, save_dir, seed, cfg, profile, packs, budget, policy)
+    }
+
+    /// 同时指定玩法包、线程预算与缺失玩法包读档策略。
+    #[allow(clippy::too_many_arguments)]
+    pub fn open_with_policy(
         models: &Models,
         save_dir: Option<PathBuf>,
         seed: i64,
@@ -92,37 +113,22 @@ impl VoxelGame {
         profile: mw_runtime::profile::WorldProfile,
         packs: PackConfig,
         budget: mw_runtime::ThreadBudget,
+        policy: mw_runtime::MissingPackPolicy,
     ) -> Result<Self, String> {
-        let enable_factory = cfg!(feature = "factory") && packs.enable_factory;
-        let enable_vault = cfg!(feature = "vault") && packs.enable_vault;
-        let enable_farm = cfg!(feature = "farm") && packs.enable_farm;
-        let enable_husbandry = cfg!(feature = "husbandry") && packs.enable_husbandry;
-        let enable_combat = cfg!(feature = "combat") && packs.enable_combat;
-        let mut mounted_packs = packs.packs;
-        crate::packs::append_builtin_packs(
-            &mut mounted_packs,
-            enable_farm,
-            enable_husbandry,
-            enable_combat,
-        );
+        let (effective, pack_plan, pack_requirements) =
+            crate::pack_manifest::prepare_pack_config(packs)?;
         let (registry, palette, terrain_end) = crate::registry_setup::build_with(
             models,
-            enable_factory,
-            enable_vault,
-            &mounted_packs,
+            effective.enable_factory,
+            effective.enable_vault,
+            &effective.packs,
         )?;
-        let opened = saving::open(save_dir, seed, &registry, palette, profile, budget)?;
+        let mut opened = saving::open(
+            save_dir, seed, &registry, palette, profile, budget, &pack_plan, policy,
+        )?;
+        let saved_packs = opened.saved_packs.clone();
         let registry = Arc::new(registry);
         let hotbar = Hotbar::resolve(&*registry)?;
-        let effective = PackConfig {
-            enable_factory,
-            enable_vault,
-            enable_farm,
-            enable_husbandry,
-            enable_combat,
-            packs: mounted_packs,
-        };
-        let mut opened = opened;
         let simulation =
             PlayState::open(&registry, opened.seed, opened.saving.as_mut(), effective)?;
         let env = crate::environment::EnvState::open(opened.saving.as_ref());
@@ -167,6 +173,9 @@ impl VoxelGame {
             times: Default::default(),
             actors,
             attack_cooldown_ms: 0,
+            pack_plan,
+            saved_packs,
+            pack_requirements,
             block_tiles: Default::default(),
         }
         .with_container_guards())

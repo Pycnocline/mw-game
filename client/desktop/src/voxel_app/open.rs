@@ -16,6 +16,7 @@ impl Play {
         world: Option<PathBuf>,
         seed: i64,
         profile: mw_play::WorldProfile,
+        packs: Option<mw_ui::PackSelection>,
         high: bool,
         is_new: bool,
     ) -> Result<Self, (Shell, String)> {
@@ -28,12 +29,24 @@ impl Play {
             problems.iter().for_each(|p| eprintln!("{p}"));
             let (budget, view_cfg) = pacing::requested_view(&settings);
             radius_h = view_cfg.radius_h;
-            let mut game = VoxelGame::open_profile_with_budget(
+            let pack_cfg = match (packs, world.as_deref()) {
+                (Some(sel), _) => mw_play::PackConfig::from_flags(
+                    sel.factory,
+                    sel.vault,
+                    sel.farm,
+                    sel.husbandry,
+                    sel.combat,
+                ),
+                (None, Some(dir)) if !is_new => mw_play::read_saved_pack_config(dir),
+                (None, _) => mw_play::PackConfig::default(),
+            };
+            let mut game = VoxelGame::open_with_packs_and_budget(
                 &models,
                 world.clone(),
                 seed,
                 view_cfg,
                 profile,
+                pack_cfg,
                 budget,
             )?;
             game.set_manual_autosave(true);

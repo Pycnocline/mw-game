@@ -27,6 +27,11 @@ pub trait GameplayPack: Send + 'static {
     /// 包的稳定唯一标识，用于卸载与日志区分。
     fn id(&self) -> &'static str;
 
+    /// 可选：返回静态清单以纳入确定性依赖排序、存档包记录与联机核对。
+    fn manifest(&self) -> Option<mw_runtime::PackManifest> {
+        None
+    }
+
     /// 在方块注册表装配阶段追加本包方块。
     fn register_blocks(&self, _registry: &mut Registry) -> Result<(), String> {
         Ok(())
@@ -163,6 +168,24 @@ impl Default for PackConfig {
 }
 
 impl PackConfig {
+    /// 按显式开关构造配置，不挂载额外玩法包。
+    pub fn from_flags(
+        enable_factory: bool,
+        enable_vault: bool,
+        enable_farm: bool,
+        enable_husbandry: bool,
+        enable_combat: bool,
+    ) -> Self {
+        Self {
+            enable_factory,
+            enable_vault,
+            enable_farm,
+            enable_husbandry,
+            enable_combat,
+            packs: Vec::new(),
+        }
+    }
+
     /// 仅启用基础沙盒：关闭全部内置玩法包，也不挂载额外包。
     pub fn sandbox_only() -> Self {
         Self {

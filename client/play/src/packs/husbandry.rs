@@ -65,6 +65,10 @@ impl GameplayPack for HusbandryPack {
         HUSBANDRY_PACK_ID
     }
 
+    fn manifest(&self) -> Option<mw_runtime::PackManifest> {
+        Some(crate::pack_manifest::HUSBANDRY_MANIFEST)
+    }
+
     fn register_blocks(&self, registry: &mut Registry) -> Result<(), String> {
         let mut trough = BlockDef::solid(TROUGH_BLOCK, 0);
         trough.usable = true;

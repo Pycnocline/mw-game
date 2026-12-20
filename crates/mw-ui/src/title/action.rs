@@ -61,6 +61,91 @@ impl WorldProfileKind {
     }
 }
 
+/// 新建世界时可选的编译期玩法包开关集合。与运行时的 `PackConfig` 解耦。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PackSelection {
+    /// 是否启用工厂玩法包。
+    pub factory: bool,
+    /// 是否启用库网玩法包（启用时自动包含工厂玩法包）。
+    pub vault: bool,
+    /// 是否启用农耕玩法包。
+    pub farm: bool,
+    /// 是否启用畜牧玩法包。
+    pub husbandry: bool,
+    /// 是否启用战斗玩法包。
+    pub combat: bool,
+}
+
+impl Default for PackSelection {
+    fn default() -> Self {
+        Self {
+            factory: true,
+            vault: true,
+            farm: true,
+            husbandry: true,
+            combat: true,
+        }
+    }
+}
+
+impl PackSelection {
+    /// 纯底座空包配置：关闭全部可选玩法包。
+    pub const fn sandbox_only() -> Self {
+        Self {
+            factory: false,
+            vault: false,
+            farm: false,
+            husbandry: false,
+            combat: false,
+        }
+    }
+
+    /// 切换指定序号（0=工厂，1=库网，2=农耕，3=畜牧，4=战斗）的开关。
+    pub fn toggle(&mut self, index: usize) {
+        match index {
+            0 => {
+                self.factory = !self.factory;
+                if !self.factory {
+                    self.vault = false;
+                }
+            }
+            1 => {
+                self.vault = !self.vault;
+                if self.vault {
+                    self.factory = true;
+                }
+            }
+            2 => self.farm = !self.farm,
+            3 => self.husbandry = !self.husbandry,
+            4 => self.combat = !self.combat,
+            _ => {}
+        }
+    }
+
+    /// 读取指定序号玩法包当前是否启用。
+    pub const fn get(self, index: usize) -> bool {
+        match index {
+            0 => self.factory,
+            1 => self.vault,
+            2 => self.farm,
+            3 => self.husbandry,
+            4 => self.combat,
+            _ => false,
+        }
+    }
+
+    /// 返回指定序号玩法包的本地化名称键。
+    pub const fn label_key(index: usize) -> &'static str {
+        match index {
+            0 => "ui.title.pack_factory",
+            1 => "ui.title.pack_vault",
+            2 => "ui.title.pack_farm",
+            3 => "ui.title.pack_husbandry",
+            _ => "ui.title.pack_combat",
+        }
+    }
+}
+
 /// 标题菜单交给游戏处理的结果。
 #[derive(Clone, Debug, PartialEq)]
 pub enum TitleAction {
@@ -71,6 +156,8 @@ pub enum TitleAction {
         seed_text: String,
         /// 新建世界选定的配置类型。
         profile: WorldProfileKind,
+        /// 新建世界选定的可选玩法包开关。
+        packs: PackSelection,
     },
     /// 载入最近一次游玩的世界。
     Continue,

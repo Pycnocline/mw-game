@@ -14,7 +14,7 @@ mod manage;
 mod manage_draw;
 mod pad;
 
-pub use action::{ConnectMode, TitleAction, WorldProfileKind};
+pub use action::{ConnectMode, PackSelection, TitleAction, WorldProfileKind};
 pub use crash_banner::CrashBanner;
 pub use manage::{WorldEntry, WorldHealthBadge};
 

@@ -12,6 +12,7 @@ impl TitleScene {
                 dir: Some(dir),
                 seed: fresh_seed(),
                 profile: mw_play::WorldProfile::stable(),
+                packs: None,
                 is_new: false,
             }),
             Err(reason) => {
