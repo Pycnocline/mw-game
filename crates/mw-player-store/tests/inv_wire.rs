@@ -50,3 +50,27 @@ fn rejects_truncated_trailing_unknown_and_oversized_input() {
     assert!(decode_inv(&other, &bytes).is_err());
     assert!(decode_inv(&reg, &vec![0; MAX_INV_BYTES + 1]).is_err());
 }
+
+#[test]
+fn filled_grid_rides_as_a_tail_and_empty_grid_adds_no_bytes() {
+    let (a, b) = (items(false), items(true));
+    let mut inv = PlayerInv::new();
+    inv.inv.set(0, Some(stack(&a, "stone", 7)));
+    let plain = encode_inv(&a, &inv).unwrap();
+    inv.grid.set(4, Some(stack(&a, "dirt", 3)));
+    let with_grid = encode_inv(&a, &inv).unwrap();
+    // 尾巴：u32 格数 9，随后 9 个物品堆；空格是 4 字节的空键长度，dirt 堆是键长 4 + 键 4 + 件数 4 + 附加项数 4。
+    let tail = with_grid.len() - plain.len();
+    assert_eq!(tail, 4 + 8 * 4 + (4 + 4 + 4 + 4));
+    assert_eq!(&with_grid[..plain.len()], &plain[..]);
+    let back = decode_inv(&b, &with_grid).unwrap();
+    assert_eq!(back.grid.get(4), Some(stack(&b, "dirt", 3)));
+    assert_eq!(back.inv.get(0), Some(stack(&b, "stone", 7)));
+    assert!(decode_inv(&a, &with_grid[..with_grid.len() - 1]).is_err());
+    assert!(decode_inv(&a, &plain)
+        .unwrap()
+        .grid
+        .slots()
+        .iter()
+        .all(Option::is_none));
+}
