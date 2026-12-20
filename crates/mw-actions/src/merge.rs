@@ -1,6 +1,6 @@
 //! 多个域核对结果的合并：守恒、读写集冲突、预期修订。
 
-use mw_runtime::action::{Checked, Domain, Ledger, Pin, Place, Reject, ResKey, Scope};
+use mw_runtime::action::{Checked, Domain, Ledger, Pin, Place, Reason, Reject, ResKey, Scope};
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::OpSpec;
@@ -64,6 +64,16 @@ pub fn merge<L: Lookup + ?Sized>(
     expect: &[Pin],
     now: &L,
 ) -> Result<Merged, Reject> {
+    merge_allowed(spec.allowed, parts, expect, now)
+}
+
+/// 同 [`merge`]，直接给出白名单，供 [`crate::life`] 这类不走 [`OpSpec`] 的操作表使用。
+pub fn merge_allowed<L: Lookup + ?Sized>(
+    allowed: &[Reason],
+    parts: Vec<Part>,
+    expect: &[Pin],
+    now: &L,
+) -> Result<Merged, Reject> {
     let mut writers: BTreeMap<Scope, &'static str> = BTreeMap::new();
     for part in &parts {
         for pin in &part.writes {
@@ -88,7 +98,7 @@ pub fn merge<L: Lookup + ?Sized>(
         }
     }
     let ledger = Ledger::merged(parts.into_iter().map(|p| p.ledger));
-    ledger.check_conservation(spec.allowed)?;
+    ledger.check_conservation(allowed)?;
     check_limits(&ledger, now)?;
     Ok(Merged {
         ledger,

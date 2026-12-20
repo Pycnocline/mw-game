@@ -26,7 +26,7 @@ pub(crate) fn write_rec(w: &mut Writer, rec: &VitalsRec) {
     ] {
         w.u32(v);
     }
-    w.u8(u8::from(s.dead) | (u8::from(s.invulnerable) << 1))
+    w.u8(u8::from(s.dead) | (u8::from(s.invulnerable) << 1) | (u8::from(rec.relic_done) << 2))
         .u64(rec.death_seq);
 }
 
@@ -36,7 +36,7 @@ pub(crate) fn read_rec(r: &mut Reader<'_>) -> Result<VitalsRec, String> {
         *v = r.u32()?;
     }
     let flags = r.u8()?;
-    if flags > 3 {
+    if flags > 7 {
         return Err("标志位无效".into());
     }
     let death_seq = r.u64()?;
@@ -61,6 +61,10 @@ pub(crate) fn read_rec(r: &mut Reader<'_>) -> Result<VitalsRec, String> {
     if n[11] >= STEP_MS {
         return Err("残余毫秒越界".into());
     }
+    let relic_done = flags & 4 != 0;
+    if relic_done && !snap.dead {
+        return Err("未死亡却标记遗物已处理".into());
+    }
     if snap.dead && death_seq == 0 {
         return Err("已死亡但死亡序号为 0".into());
     }
@@ -68,6 +72,7 @@ pub(crate) fn read_rec(r: &mut Reader<'_>) -> Result<VitalsRec, String> {
         snap,
         carry_ms: n[11],
         death_seq,
+        relic_done,
     })
 }
 

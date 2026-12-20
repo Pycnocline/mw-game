@@ -28,7 +28,7 @@ pub fn parse_legacy(cfg: &VitalsConfig, text: &str) -> Legacy {
     let mut v = Vitals::new(cfg.clone());
     v.restore(&rest.join("\n"));
     Legacy {
-        rec: VitalsRec::from_vitals(&v, 0, 0),
+        rec: VitalsRec::from_vitals(&v, 0, 0, false),
         respawn,
     }
 }

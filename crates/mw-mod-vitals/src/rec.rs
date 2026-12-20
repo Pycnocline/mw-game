@@ -11,19 +11,23 @@ pub struct VitalsRec {
     pub carry_ms: u32,
     /// 已发生的死亡次数，只增不减；第 `n` 次死亡的序号为 `n`。
     pub death_seq: u64,
+    /// 当前这次死亡（`death_seq`）的遗物是否已编排过。新的死亡与重生都会清零，
+    /// 由 [`crate::Op::MarkRelic`] 置位，编排层据此保证每个死亡序号只搬一次。
+    pub relic_done: bool,
 }
 
 impl VitalsRec {
     /// 满生命、满氧气的新记录。
     pub fn fresh(cfg: &VitalsConfig) -> Self {
-        Self::from_vitals(&Vitals::new(cfg.clone()), 0, 0)
+        Self::from_vitals(&Vitals::new(cfg.clone()), 0, 0, false)
     }
 
-    pub(crate) fn from_vitals(v: &Vitals, carry_ms: u32, death_seq: u64) -> Self {
+    pub(crate) fn from_vitals(v: &Vitals, carry_ms: u32, death_seq: u64, relic_done: bool) -> Self {
         Self {
             snap: v.snapshot(),
             carry_ms,
             death_seq,
+            relic_done,
         }
     }
 

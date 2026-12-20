@@ -7,17 +7,21 @@
 //! 具体接线在 [`base`]：玩家、地形、容器、掉落四个域，每个域一个字段，
 //! 后续波次只加字段与操作。
 //!
+//! 生命与世界类操作（开门、睡觉、死亡遗物、进食、受伤、推进）在 [`life`]：
+//! 与 [`base`] 并列，组合基础四域并加入体征、饮食、环境三个域，不改基础五个操作。
+//!
 //! 全部函数都是纯函数：不读时钟、不写状态，毫秒数由 [`Request::now_ms`] 传入。
 #![deny(missing_docs)]
 
 pub mod base;
+pub mod life;
 pub mod merge;
 pub mod reach;
 mod request;
 mod run;
 pub mod table;
 
-pub use merge::{merge, Lookup, Merged, Part};
+pub use merge::{merge, merge_allowed, Lookup, Merged, Part};
 pub use request::{Action, ContainerOp, HandoffKind, InvOp, OpKind, Outcome, Request};
 pub use run::{run, Wiring};
 pub use table::{spec, OpSpec};

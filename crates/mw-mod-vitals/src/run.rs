@@ -20,6 +20,7 @@ pub(crate) fn run(
     let mut v = rec.vitals(cfg);
     let mut out = Outcome::default();
     let mut carry = rec.carry_ms;
+    let mut relic_done = rec.relic_done;
     match *op {
         Op::Damage { amount, cause } => {
             if amount == 0 {
@@ -52,18 +53,26 @@ pub(crate) fn run(
             }
             v.respawn();
             carry = 0;
+            relic_done = false;
         }
         Op::SetCreative(on) => v.set_invulnerable(on),
+        Op::MarkRelic { seq } => {
+            if !v.is_dead() || seq != rec.death_seq || rec.relic_done {
+                return Err(Reject::Invalid("不是待处理的死亡序号"));
+            }
+            relic_done = true;
+        }
     }
     let mut death_seq = rec.death_seq;
     if let Some(hit) = out.hits.iter().find(|h| h.died) {
         death_seq += 1;
+        relic_done = false;
         out.death = Some(Death {
             player,
             seq: death_seq,
             source: hit.source,
         });
     }
-    *rec = VitalsRec::from_vitals(&v, carry, death_seq);
+    *rec = VitalsRec::from_vitals(&v, carry, death_seq, relic_done);
     Ok(out)
 }
