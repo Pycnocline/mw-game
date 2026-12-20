@@ -1,0 +1,142 @@
+{
+ "group": "world-mobile-stations",
+ "entries": [
+  {
+   "id": "base:station_core",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "saves": [
+     "orbit_position",
+     "device_batches",
+     "inventory"
+    ]
+   }
+  },
+  {
+   "id": "base:station_hull",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "mass": 1
+   }
+  },
+  {
+   "id": "base:station_thruster_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "thrust": 10,
+    "min_thrust_per_mass": "1/50"
+   }
+  },
+  {
+   "id": "base:station_thruster_t6",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "thrust": 10,
+    "min_thrust_per_mass": "1/50"
+   }
+  },
+  {
+   "id": "base:station_thruster_t7",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "thrust": 10,
+    "min_thrust_per_mass": "1/50"
+   }
+  },
+  {
+   "id": "base:station_fuel_tank",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "fuel_per_leg": "ceil(mass/20)"
+   }
+  },
+  {
+   "id": "base:station_dock",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "receives": "cargo_pods",
+    "while_sailing": "in_transit"
+   }
+  },
+  {
+   "id": "base:station_shuttle",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "route": "station_surface",
+    "one_way_fuel": 20
+   }
+  },
+  {
+   "id": "base:station_thrust_gauge",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "shows": "thrust_gap"
+   }
+  },
+  {
+   "id": "base:item_station_fuel",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "fuel_per_leg": "ceil(mass/20)"
+   }
+  },
+  {
+   "id": "base:mat_thruster_alloy",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "purpose": "thruster_heat_resistant"
+   }
+  },
+  {
+   "id": "base:vehicle_shuttle",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "route": "station_surface"
+   }
+  },
+  {
+   "id": "base:deco_station_panel",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "part": "panel"
+   }
+  },
+  {
+   "id": "base:deco_station_trim",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "part": "trim"
+   }
+  },
+  {
+   "id": "base:deco_station_vent",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "part": "vent"
+   }
+  },
+  {
+   "id": "base:deco_station_lamp",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "part": "lamp"
+   }
+  }
+ ]
+}
