@@ -1,7 +1,7 @@
 //! `mw-showcase`：生成展示测试世界。
 //!
 //! ```text
-//! mw-showcase --out DIR [--seed N] [--run-ms MS] [--commit TEXT]
+//! mw-showcase --out DIR [--seed N] [--run-ms MS] [--commit TEXT] [--mega N]
 //! mw-showcase --check-coverage
 //! ```
 //! 生成结果：`DIR/world/` 是可直接拖进游戏 `worlds/` 目录的存档，`DIR/ZONES.md` 是分区说明。
@@ -9,14 +9,14 @@
 
 use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_scene::voxel::models::Models;
-use mw_showcase::{coverage, ctx, factory, fauna, garden, kiln, lines, report, vault, wells};
+use mw_showcase::{coverage, ctx, factory, fauna, garden, kiln, lines, mega, report, vault, wells};
 use mw_stream::StreamConfig;
 use mw_worldgen::FLAT_PRESET;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
 const USAGE: &str =
-    "mw-showcase --out DIR [--seed N] [--run-ms MS] [--commit TEXT] | --check-coverage";
+    "mw-showcase --out DIR [--seed N] [--run-ms MS] [--commit TEXT] [--mega N] | --check-coverage";
 
 struct Opts {
     out: Option<PathBuf>,
@@ -24,6 +24,7 @@ struct Opts {
     run_ms: u64,
     commit: String,
     check_only: bool,
+    mega: usize,
 }
 
 fn parse() -> Result<Opts, String> {
@@ -33,6 +34,7 @@ fn parse() -> Result<Opts, String> {
         run_ms: 30_000,
         commit: "本地".into(),
         check_only: false,
+        mega: mega::DEFAULT_TARGET,
     };
     let mut args = std::env::args().skip(1);
     while let Some(flag) = args.next() {
@@ -42,6 +44,7 @@ fn parse() -> Result<Opts, String> {
             "--seed" => o.seed = value()?.parse().map_err(|_| "--seed 需要整数")?,
             "--run-ms" => o.run_ms = value()?.parse().map_err(|_| "--run-ms 需要整数")?,
             "--commit" => o.commit = value()?,
+            "--mega" => o.mega = value()?.parse().map_err(|_| "--mega 需要整数")?,
             "--check-coverage" => o.check_only = true,
             _ => return Err(format!("未知参数 {flag}\n{USAGE}")),
         }
@@ -108,6 +111,9 @@ fn run() -> Result<bool, String> {
     let (mut belt, belts) = lines::build(&mut game)?;
     let mut oven = kiln::build(&mut game)?;
     let mut disks = vault::build(&mut game)?;
+    let (mut big, mods) = mega::build(&mut game, o.mega, mega::WARM_MS)?;
+    big.lines.push(mega::census_line(&mut game, &mods));
+    mega::top_up(&mut game, &mods);
     game.save()?;
     drop(game);
     // 重新打开存档，确认运转的工厂随存档保存，读回后还在继续产出。
@@ -152,9 +158,11 @@ fn run() -> Result<bool, String> {
     belt.lines.extend(lines::verify(&mut game, &belts)?);
     oven.lines.push(kiln::verify(&mut game)?);
     disks.lines.push(vault::verify(&mut game)?);
+    big.lines
+        .extend(mega::sample(&mut game, &mods, 25, "读档后：")?);
     game.save()?;
     drop(game);
-    let zones = [zone, yard, ranch, range, field, belt, oven, disks];
+    let zones = [zone, yard, ranch, range, field, belt, oven, disks, big];
     let pending: Vec<String> = cov
         .pending
         .iter()

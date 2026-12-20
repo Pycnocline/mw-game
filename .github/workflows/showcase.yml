@@ -53,5 +53,5 @@ jobs:
       - name: 生成并验证
         run: |
           cd client
-          cargo run --release --locked -p mw-showcase -- --out "$RUNNER_TEMP/showcase" --commit "$GITHUB_SHA"
+          cargo run --release --locked -p mw-showcase -- --out "$RUNNER_TEMP/showcase" --commit "$GITHUB_SHA" --mega 1500
           cat "$RUNNER_TEMP/showcase/ZONES.md"
