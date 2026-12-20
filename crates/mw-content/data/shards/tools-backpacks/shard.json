@@ -1,0 +1,148 @@
+{
+ "group": "tools-backpacks",
+ "entries": [
+  {
+   "id": "base:ui_pack_filter",
+   "kind": "data",
+   "fields": {
+    "class": "wear",
+    "grade": "G3",
+    "max_kinds": 9
+   }
+  },
+  {
+   "id": "base:pack_cloth",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "class": "wear",
+    "slots": 9,
+    "recipes": [
+     {
+      "inputs": [
+       "base:cloth",
+       "base:rope"
+      ],
+      "outputs": [
+       [
+        "base:pack_cloth",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:pack_leather",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "wear",
+    "slots": 18,
+    "recipes": [
+     {
+      "inputs": [
+       "base:leather",
+       "base:clasp_copper"
+      ],
+      "outputs": [
+       [
+        "base:pack_leather",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:pack_reinforced",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "wear",
+    "slots": 36,
+    "recipes": [
+     {
+      "inputs": [
+       "base:clasp_steel",
+       "base:synthetic_cloth"
+      ],
+      "outputs": [
+       [
+        "base:pack_reinforced",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:leather",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "wear",
+    "role": "material",
+    "recipes": [
+     {
+      "inputs": [
+       "base:hide"
+      ],
+      "outputs": [
+       [
+        "base:leather",
+        1
+       ]
+      ],
+      "machine": null
+     }
+    ],
+    "used_by": [
+     "base:pack_leather",
+     "armor_lining"
+    ]
+   }
+  },
+  {
+   "id": "base:synthetic_cloth",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "wear",
+    "role": "material",
+    "source": "factory",
+    "needs_creature_drop": false
+   }
+  },
+  {
+   "id": "base:clasp_copper",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "wear",
+    "role": "clasp",
+    "used_by": [
+     "base:pack_leather"
+    ]
+   }
+  },
+  {
+   "id": "base:clasp_steel",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "wear",
+    "role": "clasp",
+    "used_by": [
+     "base:pack_reinforced"
+    ]
+   }
+  }
+ ]
+}
