@@ -13,7 +13,6 @@ pub use mw_mod_farm::host::{
     CROP_STAGE_BLOCKS, FARMLAND_BLOCK, FARM_PACK_ID, FARM_PLOTS_DOMAIN, PRODUCE_WHEAT, SEED_WHEAT,
     WOODEN_HOE,
 };
-pub(crate) use mw_mod_farm::host::{FARM_ITEMS_JSON, FARM_RECIPES_JSON};
 
 /// 单机世界与注册表组成的采样读数。
 pub(crate) struct ClientGrid<'a> {

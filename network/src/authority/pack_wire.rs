@@ -20,7 +20,9 @@ pub(super) fn catalog(
     }
     let mut catalog = Catalog::default();
     mw_sandbox::append_items(&mut catalog).map_err(|e| anyhow::anyhow!("sandbox items {e:?}"))?;
-    farm::append_items(plan, &mut catalog)?;
+    mw_packs::builtin()
+        .append_items(plan, &mut catalog)
+        .map_err(|e| anyhow::anyhow!("pack items {e:?}"))?;
     husbandry::append_items(plan, &mut catalog)?;
     combat::append_items(plan, &mut catalog)?;
     let (items, recipes) = catalog
@@ -31,7 +33,9 @@ pub(super) fn catalog(
 
 /// 计划里各包需要的方块补进存档方块表末尾，已有的保留原编号。
 pub(super) fn prepare_blocks(plan: &PackPlan, blocks: &mut Registry) -> Result<()> {
-    farm::prepare_blocks(plan, blocks)?;
+    mw_packs::builtin()
+        .ensure_blocks(plan, blocks)
+        .map_err(|e| anyhow::anyhow!("pack blocks: {e}"))?;
     husbandry::prepare_blocks(plan, blocks)
 }
 

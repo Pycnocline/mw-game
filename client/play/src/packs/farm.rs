@@ -5,8 +5,7 @@ use crate::look_extra::LookLine;
 use crate::pack::GameplayPack;
 use crate::pack_ctx::{InteractionOutcome, PackContext};
 use crate::packs::farm_data::{
-    CROP_STAGE_BLOCKS, FARMLAND_BLOCK, FARM_ITEMS_JSON, FARM_PACK_ID, FARM_PLOTS_DOMAIN,
-    FARM_RECIPES_JSON, PRODUCE_WHEAT, SEED_WHEAT,
+    CROP_STAGE_BLOCKS, FARMLAND_BLOCK, FARM_PACK_ID, FARM_PLOTS_DOMAIN, PRODUCE_WHEAT, SEED_WHEAT,
 };
 use crate::packs::farm_ops::{crop_stage_of, format_look, harvest_cell, refresh_cell, step_frame};
 use glam::IVec3;
@@ -18,6 +17,14 @@ use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, World, W
 
 #[cfg(test)]
 pub(crate) use mw_mod_farm::host::empty_farm;
+
+/// 农耕包在共享注册表里的内容声明，与服务端同一份。
+fn registered() -> &'static dyn mw_packs::PackContent {
+    mw_packs::builtin()
+        .get(mw_pack_host::FARM_MANIFEST.id)
+        .expect("farm is registered when the farm feature is on")
+        .content
+}
 
 /// 构建一个默认的农耕玩法包实例。
 pub fn farm_pack() -> Box<dyn GameplayPack> {
@@ -55,11 +62,11 @@ impl GameplayPack for FarmPack {
     }
 
     fn register_blocks(&self, registry: &mut Registry) -> Result<(), String> {
-        mw_mod_farm::host::register_blocks(registry)
+        registered().register_blocks(registry)
     }
 
     fn register_items(&self, catalog: &mut Catalog) -> Result<(), DataError> {
-        catalog.append(FARM_ITEMS_JSON, FARM_RECIPES_JSON)
+        registered().append_items(catalog)
     }
 
     fn load(&mut self, _now_ms: u64, store: &mut dyn StateStore) -> Result<(), String> {
