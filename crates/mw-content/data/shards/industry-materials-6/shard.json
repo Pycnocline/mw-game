@@ -1,0 +1,1265 @@
+{
+  "group": "industry-materials-6",
+  "entries": [
+    {
+      "id": "base:rod_copper",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "rod",
+        "material": "copper",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_copper",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:rod_copper",
+                2
+              ]
+            ],
+            "machine": "base:lathe_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:rod_tin",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "rod",
+        "material": "tin",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_tin",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:rod_tin",
+                2
+              ]
+            ],
+            "machine": "base:lathe_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:rod_lead",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "rod",
+        "material": "lead",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_lead",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:rod_lead",
+                2
+              ]
+            ],
+            "machine": "base:lathe_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:rod_solder",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "rod",
+        "material": "solder",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_solder",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:rod_solder",
+                2
+              ]
+            ],
+            "machine": "base:lathe_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:rod_zinc",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "rod",
+        "material": "zinc",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_zinc",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:rod_zinc",
+                2
+              ]
+            ],
+            "machine": "base:lathe_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:rod_bronze",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "rod",
+        "material": "bronze",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_bronze",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:rod_bronze",
+                2
+              ]
+            ],
+            "machine": "base:lathe_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:rod_iron",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "rod",
+        "material": "iron",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_iron",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:rod_iron",
+                2
+              ]
+            ],
+            "machine": "base:lathe_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:rod_gold",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "rod",
+        "material": "gold",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_gold",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:rod_gold",
+                2
+              ]
+            ],
+            "machine": "base:lathe_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:rod_silver",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "rod",
+        "material": "silver",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_silver",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:rod_silver",
+                2
+              ]
+            ],
+            "machine": "base:lathe_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:rod_brass",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "rod",
+        "material": "brass",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_brass",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:rod_brass",
+                2
+              ]
+            ],
+            "machine": "base:lathe_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:rod_nickel",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "rod",
+        "material": "nickel",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_nickel",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:rod_nickel",
+                2
+              ]
+            ],
+            "machine": "base:lathe_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:rod_steel",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "rod",
+        "material": "steel",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_steel",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:rod_steel",
+                2
+              ]
+            ],
+            "machine": "base:lathe_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:rod_aluminum",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "rod",
+        "material": "aluminum",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_aluminum",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:rod_aluminum",
+                2
+              ]
+            ],
+            "machine": "base:lathe_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:rod_stainless",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "rod",
+        "material": "stainless",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_stainless",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:rod_stainless",
+                2
+              ]
+            ],
+            "machine": "base:lathe_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:rod_electrum",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "rod",
+        "material": "electrum",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_electrum",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:rod_electrum",
+                2
+              ]
+            ],
+            "machine": "base:lathe_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:rod_nichrome",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "rod",
+        "material": "nichrome",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_nichrome",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:rod_nichrome",
+                2
+              ]
+            ],
+            "machine": "base:lathe_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:rod_platinum",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "rod",
+        "material": "platinum",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_platinum",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:rod_platinum",
+                2
+              ]
+            ],
+            "machine": "base:lathe_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:rod_chromium",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "rod",
+        "material": "chromium",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_chromium",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:rod_chromium",
+                2
+              ]
+            ],
+            "machine": "base:lathe_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:rod_uranium",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "rod",
+        "material": "uranium",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_uranium",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:rod_uranium",
+                2
+              ]
+            ],
+            "machine": "base:lathe_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:rod_titanium",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "rod",
+        "material": "titanium",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_titanium",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:rod_titanium",
+                2
+              ]
+            ],
+            "machine": "base:lathe_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:rod_tungsten",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "rod",
+        "material": "tungsten",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_tungsten",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:rod_tungsten",
+                2
+              ]
+            ],
+            "machine": "base:lathe_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:rod_quartz",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "rod",
+        "material": "quartz",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:boule_quartz",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:rod_quartz",
+                2
+              ]
+            ],
+            "machine": "base:lathe_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:rod_silicon",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "rod",
+        "material": "silicon",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:boule_silicon",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:rod_silicon",
+                2
+              ]
+            ],
+            "machine": "base:lathe_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:rod_glass",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "rod",
+        "material": "glass",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:boule_glass",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:rod_glass",
+                2
+              ]
+            ],
+            "machine": "base:lathe_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:wire_copper",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "wire",
+        "material": "copper",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_copper",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:wire_copper",
+                1
+              ]
+            ],
+            "machine": "base:wire_drawer_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:wire_tin",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "wire",
+        "material": "tin",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_tin",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:wire_tin",
+                1
+              ]
+            ],
+            "machine": "base:wire_drawer_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:wire_lead",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "wire",
+        "material": "lead",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_lead",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:wire_lead",
+                1
+              ]
+            ],
+            "machine": "base:wire_drawer_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:wire_solder",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "wire",
+        "material": "solder",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_solder",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:wire_solder",
+                1
+              ]
+            ],
+            "machine": "base:wire_drawer_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:wire_zinc",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "wire",
+        "material": "zinc",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_zinc",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:wire_zinc",
+                1
+              ]
+            ],
+            "machine": "base:wire_drawer_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:wire_bronze",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "wire",
+        "material": "bronze",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_bronze",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:wire_bronze",
+                1
+              ]
+            ],
+            "machine": "base:wire_drawer_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:wire_iron",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "wire",
+        "material": "iron",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_iron",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:wire_iron",
+                1
+              ]
+            ],
+            "machine": "base:wire_drawer_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:wire_gold",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "wire",
+        "material": "gold",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_gold",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:wire_gold",
+                1
+              ]
+            ],
+            "machine": "base:wire_drawer_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:wire_silver",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "wire",
+        "material": "silver",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_silver",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:wire_silver",
+                1
+              ]
+            ],
+            "machine": "base:wire_drawer_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:wire_brass",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "wire",
+        "material": "brass",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_brass",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:wire_brass",
+                1
+              ]
+            ],
+            "machine": "base:wire_drawer_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:wire_nickel",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "wire",
+        "material": "nickel",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_nickel",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:wire_nickel",
+                1
+              ]
+            ],
+            "machine": "base:wire_drawer_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:wire_steel",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "wire",
+        "material": "steel",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_steel",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:wire_steel",
+                1
+              ]
+            ],
+            "machine": "base:wire_drawer_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:wire_aluminum",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "wire",
+        "material": "aluminum",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_aluminum",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:wire_aluminum",
+                1
+              ]
+            ],
+            "machine": "base:wire_drawer_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:wire_stainless",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "wire",
+        "material": "stainless",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_stainless",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:wire_stainless",
+                1
+              ]
+            ],
+            "machine": "base:wire_drawer_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:wire_electrum",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "wire",
+        "material": "electrum",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_electrum",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:wire_electrum",
+                1
+              ]
+            ],
+            "machine": "base:wire_drawer_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:wire_nichrome",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "wire",
+        "material": "nichrome",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_nichrome",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:wire_nichrome",
+                1
+              ]
+            ],
+            "machine": "base:wire_drawer_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:wire_platinum",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "wire",
+        "material": "platinum",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_platinum",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:wire_platinum",
+                1
+              ]
+            ],
+            "machine": "base:wire_drawer_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:wire_chromium",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "wire",
+        "material": "chromium",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_chromium",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:wire_chromium",
+                1
+              ]
+            ],
+            "machine": "base:wire_drawer_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:wire_uranium",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "wire",
+        "material": "uranium",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_uranium",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:wire_uranium",
+                1
+              ]
+            ],
+            "machine": "base:wire_drawer_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:wire_titanium",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "wire",
+        "material": "titanium",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_titanium",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:wire_titanium",
+                1
+              ]
+            ],
+            "machine": "base:wire_drawer_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:wire_tungsten",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "wire",
+        "material": "tungsten",
+        "quarters": 2,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:rod_tungsten",
+                1
+              ]
+            ],
+            "outputs": [
+              [
+                "base:wire_tungsten",
+                1
+              ]
+            ],
+            "machine": "base:wire_drawer_t1"
+          }
+        ]
+      }
+    }
+  ]
+}
