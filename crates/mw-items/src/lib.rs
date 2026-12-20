@@ -18,6 +18,7 @@ pub mod sort;
 pub mod tool;
 pub mod tools_backpacks;
 pub mod tools_inventory_sorting;
+pub mod tools_map_waypoints;
 pub mod transfer;
 pub mod tree;
 

@@ -1,0 +1,145 @@
+{
+ "group": "tools-map-waypoints",
+ "entries": [
+  {
+   "id": "base:signpost",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "lines": 3,
+    "arrows": 1,
+    "arrow_targets": [
+     "direction",
+     "waypoint"
+    ],
+    "team_visible": true,
+    "class": "block"
+   }
+  },
+  {
+   "id": "base:map_chart",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "opens": "map_ui",
+    "cache_unit": "chunk",
+    "cache": [
+     "color",
+     "height"
+    ],
+    "class": "item"
+   }
+  },
+  {
+   "id": "base:compass",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "points_to": [
+     "spawn",
+     "selected_waypoint"
+    ],
+    "class": "item"
+   }
+  },
+  {
+   "id": "base:waypoint_beacon",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "manual_waypoint": true,
+    "beam_toggle": true,
+    "team_visible_option": true,
+    "class": "block"
+   }
+  },
+  {
+   "id": "base:layer_ore",
+   "kind": "data",
+   "fields": {
+    "grade": "G1/I2",
+    "layer": "ore",
+    "shows": "detected_deposits_only"
+   }
+  },
+  {
+   "id": "base:layer_device",
+   "kind": "data",
+   "fields": {
+    "grade": "G1/I2",
+    "layer": "device",
+    "fault_color": "red"
+   }
+  },
+  {
+   "id": "base:layer_claim",
+   "kind": "data",
+   "fields": {
+    "grade": "G1/I2",
+    "layer": "claim"
+   }
+  },
+  {
+   "id": "base:layer_deathpoint",
+   "kind": "data",
+   "fields": {
+    "grade": "G1/I2",
+    "layer": "deathpoint",
+    "keep": 3
+   }
+  },
+  {
+   "id": "base:layer_cave",
+   "kind": "data",
+   "fields": {
+    "grade": "G1/I2",
+    "layer": "cave",
+    "slice": "height",
+    "shows": "walked_tunnels_only"
+   }
+  },
+  {
+   "id": "base:layer_team",
+   "kind": "data",
+   "fields": {
+    "grade": "G1/I2",
+    "layer": "team",
+    "shows": [
+     "position",
+     "facing"
+    ],
+    "offline": "hidden"
+   }
+  },
+  {
+   "id": "base:ui_minimap",
+   "kind": "data",
+   "fields": {
+    "grade": "G1",
+    "corner": true,
+    "shows": [
+     "explored_surface",
+     "waypoints",
+     "deathpoints"
+    ],
+    "hides": [
+     "creatures",
+     "other_players"
+    ],
+    "closable": true,
+    "zoomable": true
+   }
+  },
+  {
+   "id": "base:trinket_compass_necklace",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "effect": "guidance",
+    "shows": "nearest_waypoint_direction",
+    "screen_edge": true,
+    "class": "item"
+   }
+  }
+ ]
+}
