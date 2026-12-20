@@ -49,7 +49,7 @@ impl AuthorityService {
             .map_err(|rejection| anyhow::Error::from(rejection.status()))?;
         // 鉴权与限流在进入队列之前完成：无效或超限请求不占用模拟线程队列容量。
         self.grants
-            .authorize(&ticket, target)
+            .authorize_cmd(&ticket, &cmd)
             .context("command access denied")?;
         self.check_rate(player, RateKind::Command)?;
         let (reply, rx) = oneshot::channel();

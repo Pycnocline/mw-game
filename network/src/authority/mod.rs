@@ -10,6 +10,7 @@ mod client_chat;
 mod command;
 mod dispatch;
 mod exec;
+mod exec_inv;
 mod exec_srv;
 mod grants;
 mod grants_policy;

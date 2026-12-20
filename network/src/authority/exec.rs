@@ -20,7 +20,7 @@ pub(super) fn execute_command(
 ) -> Result<CommandReceipt> {
     let (player, generation) = st
         .grants
-        .authorize(ticket, target_chunk)
+        .authorize_cmd(ticket, cmd)
         .context("command access denied")?;
     // 与写入同在模拟线程判定：入队之后才发生的维度切换，也会让这条在途写请求作废。
     st.dims
@@ -66,7 +66,9 @@ pub(super) fn execute_command(
         return Ok(receipt);
     }
     // 只有在写入前确定不执行，且把结论封存在原操作号下，才允许查询返回 NotExecuted。
-    let AuthorityCommand::PlaceBlock { block, .. } = cmd;
+    let AuthorityCommand::PlaceBlock { block, .. } = cmd else {
+        return super::exec_inv::run_inv(st, player, op, cmd, now);
+    };
     if !st.block_names.contains(block)
         || st.grants.can_edit(ticket, target_chunk).is_none()
         || !st

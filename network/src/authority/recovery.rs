@@ -82,7 +82,7 @@ impl Query {
         if let Some((op, scope, raw)) = &self.command {
             let cmd = AuthorityCommand::decode(raw)?;
             st.grants
-                .authorize(&self.ticket, cmd.chunk_pos())
+                .authorize_cmd(&self.ticket, &cmd)
                 .context("query denied")?;
             out.extend(op.0.to_le_bytes());
             out.extend(mw_session::digest(raw).0.to_le_bytes());
@@ -145,7 +145,7 @@ impl AuthorityService {
             reader.read_exact(&mut raw).await?;
             let cmd = AuthorityCommand::decode(&raw)?;
             self.grants
-                .authorize(&ticket, cmd.chunk_pos())
+                .authorize_cmd(&ticket, &cmd)
                 .context("query denied")?;
             Some((op, scope, raw))
         } else {

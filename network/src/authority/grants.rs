@@ -176,6 +176,18 @@ impl AuthorityGrants {
         self.allowed(player, pos).then_some((player, generation))
     }
 
+    /// 按命令种类鉴权：改区块的命令查该区块的订阅，只改自己背包的命令只验票据。
+    pub fn authorize_cmd(
+        &self,
+        ticket: &TicketDigest,
+        cmd: &super::AuthorityCommand,
+    ) -> Option<(PlayerId, u64)> {
+        match cmd.grant_chunk() {
+            Some(pos) => self.authorize(ticket, pos),
+            None => self.authorize_any(ticket),
+        }
+    }
+
     fn granted(&self, player: PlayerId, pos: ChunkPos) -> bool {
         self.regions
             .permits(player, pos, false, self.visible.contains(&(player, pos)))

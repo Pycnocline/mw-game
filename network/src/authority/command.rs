@@ -16,12 +16,29 @@ pub enum AuthorityCommand {
         /// 稳定方块名称（例如 `"base:stone"`）。
         block: String,
     },
+    /// 背包槽位操作，只作用于发令玩家自己的服务端背包。
+    ///
+    /// `kind`：0 点选、1 拖放、2 快速移动、3 选中快捷栏。`expect_rev` 为客户端所见的玩家修订，
+    /// 与服务端不符则整条拒绝，0 表示不核对。
+    Inv {
+        /// 操作种类。
+        kind: u8,
+        /// 主格号。
+        slot: u16,
+        /// 副格号，仅拖放用。
+        slot2: u16,
+        /// 按键。
+        button: u8,
+        /// 客户端预期的玩家修订。
+        expect_rev: u64,
+    },
 }
 
 impl AuthorityCommand {
     /// 返回该命令作用的目标区块坐标，供服务端鉴权校验。
     pub fn chunk_pos(&self) -> ChunkPos {
         match self {
+            Self::Inv { .. } => ChunkPos::new(0, 0, 0),
             Self::PlaceBlock { pos, .. } => ChunkPos::new(
                 pos[0].div_euclid(mw_world::CHUNK_SIZE),
                 pos[1].div_euclid(mw_world::CHUNK_SIZE),
@@ -30,9 +47,31 @@ impl AuthorityCommand {
         }
     }
 
+    /// 需要区块写权限的目标区块；只改自己背包的命令没有。
+    pub fn grant_chunk(&self) -> Option<ChunkPos> {
+        match self {
+            Self::Inv { .. } => None,
+            Self::PlaceBlock { .. } => Some(self.chunk_pos()),
+        }
+    }
+
     /// 编码为规范小端载荷字节。
     pub fn encode(&self) -> Result<Vec<u8>> {
         match self {
+            Self::Inv {
+                kind,
+                slot,
+                slot2,
+                button,
+                expect_rev,
+            } => {
+                let mut out = vec![5, *kind];
+                out.extend_from_slice(&slot.to_le_bytes());
+                out.extend_from_slice(&slot2.to_le_bytes());
+                out.push(*button);
+                out.extend_from_slice(&expect_rev.to_le_bytes());
+                Ok(out)
+            }
             Self::PlaceBlock { pos, block } => {
                 ensure!(!block.is_empty(), "empty block name");
                 let bytes = block.as_bytes();
@@ -80,12 +119,23 @@ impl AuthorityCommand {
                     block,
                 })
             }
+            5 => {
+                ensure!(input.len() == 14, "bad inventory command length");
+                Ok(Self::Inv {
+                    kind: input[0],
+                    slot: u16::from_le_bytes(input[1..3].try_into()?),
+                    slot2: u16::from_le_bytes(input[3..5].try_into()?),
+                    button: input[5],
+                    expect_rev: u64::from_le_bytes(input[6..14].try_into()?),
+                })
+            }
             other => bail!("unknown authority command tag {other}"),
         }
     }
 
     pub(super) fn to_runtime_payload(&self) -> Vec<u8> {
         match self {
+            Self::Inv { .. } => Vec::new(),
             Self::PlaceBlock { pos, block } => {
                 format!("place {} {} {} {block}", pos[0], pos[1], pos[2]).into_bytes()
             }

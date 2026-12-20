@@ -120,3 +120,17 @@ pub fn stored_count(
         .map(|s| s.count)
         .sum())
 }
+
+/// 读出玩家分片里生存背包选中的快捷栏格。
+#[allow(dead_code)]
+pub fn stored_selected(dir: &Path, blocks: &Registry, player: u64) -> anyhow::Result<usize> {
+    use mw_player_store::{LocalPlayers, PlayerStore};
+    let (reg, _) = mw_sandbox::builtin().map_err(|e| anyhow::anyhow!("{e:?}"))?;
+    let mut store = mw_save::DirStore::open_readonly(dir, blocks)?;
+    let local = LocalPlayers::open(&mut store, &reg).map_err(|e| anyhow::anyhow!("{e}"))?;
+    let state = local
+        .load(PlayerId(player))
+        .map_err(|e| anyhow::anyhow!("{e}"))?
+        .ok_or_else(|| anyhow::anyhow!("no shard"))?;
+    Ok(state.survival.selected)
+}
