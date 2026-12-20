@@ -1,6 +1,6 @@
 # 客户端、联机与开发工具
 
-本篇收录：`client/` 下的 `mw-scene`、`mw-graphics`、`mw-stream`、`mw-player`、`mw-vitals`、`mw-play`、`mw-uipaint`、`mw-hudlayout`、`mw-audio`、`mw-audio-out`、`mw-chat`、`mw-map`、`mw-net`、`mw-desktop`；联机相关的 `mw-wire`、`mw-session`、`mw-network`（`network/`）；无窗口宿主与验证工具 `mw-headless`、`mw-bench`、`mw-simulator`、`mw-demo`、`mw-telemetry`、`mw-mcp`；以及网页控制台前端 `web/`。写法同 [modules-world.md](modules-world.md)。
+本篇收录：`client/` 下的 `mw-scene`、`mw-graphics`、`mw-stream`、`mw-play`、`mw-uipaint`、`mw-hudlayout`、`mw-audio`、`mw-audio-out`、`mw-chat`、`mw-map`、`mw-net`、`mw-desktop`；共享玩法包 `mw-player`、`mw-vitals`（位于 `crates/`，客户端与无窗口宿主共用）；联机相关的 `mw-wire`、`mw-session`、`mw-network`（`network/`）；无窗口宿主与验证工具 `mw-headless`、`mw-bench`、`mw-simulator`、`mw-demo`、`mw-telemetry`、`mw-mcp`；以及网页控制台前端 `web/`。写法同 [modules-world.md](modules-world.md)。
 
 **工作区说明**　`client/` 是**独立的 Cargo 工作区**（共 14 个包），用相对路径引用 `crates/` 与 `network/` 下的包；`network/` 也是独立工作区，有自己的依赖锁。根工作区（`crates/*`、`apps/*`）不引入图形、声卡和网络传输依赖，所以 `mw-headless` 和 `mw-simulator` 无需下载这些库。
 
@@ -48,14 +48,14 @@ flowchart TB
 - **依赖**：`mw-world`、`mw-scene`。**被依赖**：`mw-play`、`mw-desktop`。**负责方**：本方。
 - **完成度与缺口**：已接入。加载速度桌面实测与进一步优化由 #1020 跟进。
 
-## mw-player　第一人称手感
+## mw-player　第一人称手感（`crates/mw-player`）
 
 - **做什么**：固定步长（每秒 120 步）移动与体素碰撞、方块射线、工具挖掘等级与速度倍率、挖掘进度、贴面放置、快捷栏，创造飞行与疾跑锁定。参数集中在 `PlayerConfig`。
 - **公开接口要点**：世界通过 `VoxelView` 只读访问（`WorldView` 适配 `mw-world`）；玩家**不写世界**，只在 `FrameOutput` 里输出挖开和放置命令，由唯一写入者执行。
 - **依赖**：`mw-world`（仅适配器）与 `glam`。**被依赖**：`mw-play`、`mw-scene`、`mw-desktop`。**负责方**：本方。
 - **完成度与缺口**：已接入。挖掘等级与工具倍率已随 #1026 合入。
 
-## mw-vitals　生命、氧气与伤害（`client/vitals`）
+## mw-vitals　生命、氧气与伤害（`crates/mw-vitals`）
 
 - **做什么**：玩家生命值、氧气和伤害规则：整数点数、整数毫秒，不依赖任何包。宿主（`mw-play`）每帧传入 `Surroundings` 与经过的毫秒数，返回伤害事件；护甲与盾牌先经 `mw-combat` 计算实际伤害后再传入。设计上不设饿死机制，`env_can_kill` 为假时环境伤害最多打到 1 点。
 - **依赖 / 被依赖**：无依赖；被 `mw-play` 使用。

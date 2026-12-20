@@ -28,7 +28,7 @@ mw-chat = { path = "../chat" }
 mw-hudlayout = { path = "../hudlayout" }
 mw-map = { path = "../map" }
 mw-net = { path = "../net" }
-mw-player = { path = "../player" }
+mw-player = { path = "../../crates/mw-player" }
 mw-stream = { path = "../stream" }
 mw-world = { path = "../../crates/mw-world" }
 mw-graphics = { path = "../graphics" }

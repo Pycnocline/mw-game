@@ -37,9 +37,9 @@ mw-sandbox = { path = "../../crates/mw-sandbox" }
 mw-worldgen = { path = "../../crates/mw-worldgen" }
 mw-save = { path = "../../crates/mw-save" }
 mw-migrate = { path = "../../crates/mw-migrate" }
-mw-player = { path = "../player" }
+mw-player = { path = "../../crates/mw-player" }
 mw-stream = { path = "../stream" }
-mw-vitals = { path = "../vitals" }
+mw-vitals = { path = "../../crates/mw-vitals" }
 mw-diet = { path = "../../crates/mw-diet" }
 mw-scene.workspace = true
 glam.workspace = true
