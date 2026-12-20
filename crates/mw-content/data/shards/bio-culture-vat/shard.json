@@ -1,0 +1,486 @@
+{
+ "group": "bio-culture-vat",
+ "entries": [
+  {
+   "id": "base:ferment_vat",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "role": "hand_vat",
+    "hand_time_x": 4,
+    "temperature": "region",
+    "colony_multiplier": false
+   }
+  },
+  {
+   "id": "base:incubator_t2",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "role": "incubator",
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:fruit_puree",
+        4
+       ],
+       [
+        "base:honey",
+        1
+       ]
+      ],
+      "unit": "quarter",
+      "outputs": [
+       [
+        "base:strain_yeast",
+        1
+       ]
+      ],
+      "ms": 600000,
+      "machine": "base:incubator_t2"
+     },
+     {
+      "inputs": [
+       [
+        "base:fruit_puree",
+        4
+       ],
+       [
+        "base:honey",
+        1
+       ]
+      ],
+      "unit": "quarter",
+      "outputs": [
+       [
+        "base:strain_enzyme",
+        1
+       ]
+      ],
+      "ms": 600000,
+      "machine": "base:incubator_t2"
+     },
+     {
+      "inputs": [
+       [
+        "base:fruit_puree",
+        4
+       ],
+       [
+        "base:honey",
+        1
+       ]
+      ],
+      "unit": "quarter",
+      "outputs": [
+       [
+        "base:strain_culture",
+        1
+       ]
+      ],
+      "ms": 600000,
+      "machine": "base:incubator_t2"
+     },
+     {
+      "inputs": [
+       [
+        "base:fruit_puree",
+        4
+       ],
+       [
+        "base:honey",
+        1
+       ]
+      ],
+      "unit": "quarter",
+      "outputs": [
+       [
+        "base:strain_leach",
+        1
+       ]
+      ],
+      "ms": 600000,
+      "machine": "base:incubator_t2"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:culture_vat_t3",
+   "kind": "block",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "structure",
+    "role": "vat_controller",
+    "strain_slots": 1,
+    "base_power_w": 16,
+    "shift_power_w": 8,
+    "group_colony": 40,
+    "colony_cap": 160,
+    "target_temp_band": true
+   }
+  },
+  {
+   "id": "base:culture_vat_shell",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "role": "vat_shell"
+   }
+  },
+  {
+   "id": "base:culture_vat_port_fluid",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "role": "vat_port",
+    "port": "fluid",
+    "inputs": [
+     "base:water",
+     "base:fruit_puree",
+     "base:fluid_honey"
+    ],
+    "outputs": [
+     "base:fluid_ethanol",
+     "base:fluid_extract"
+    ]
+   }
+  },
+  {
+   "id": "base:culture_vat_port_item",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "role": "vat_port",
+    "port": "item",
+    "inputs": [
+     "base:tailings",
+     "base:biomass"
+    ],
+    "outputs": [
+     "base:fines_main",
+     "base:leach_residue"
+    ]
+   }
+  },
+  {
+   "id": "base:culture_vat_port_power",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "role": "vat_port",
+    "port": "power"
+   }
+  },
+  {
+   "id": "base:strain_yeast",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "strain",
+    "role": "strain",
+    "optimal_temp": 3,
+    "in_slot": true,
+    "consumed": false,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:fruit_puree",
+        4
+       ],
+       [
+        "base:water",
+        4
+       ]
+      ],
+      "outputs_milli": [
+       [
+        "base:fluid_ethanol",
+        2000
+       ]
+      ],
+      "ms": 120000,
+      "machine": "base:culture_vat_t3"
+     },
+     {
+      "inputs": [
+       [
+        "base:fruit_puree",
+        4
+       ],
+       [
+        "base:water",
+        4
+       ]
+      ],
+      "outputs_milli": [
+       [
+        "base:fluid_ethanol",
+        2000
+       ]
+      ],
+      "ms": 480000,
+      "machine": "base:ferment_vat"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:strain_enzyme",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "strain",
+    "role": "strain",
+    "optimal_temp": 2,
+    "in_slot": true,
+    "consumed": false,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:fluid_honey",
+        2
+       ],
+       [
+        "base:water",
+        2
+       ]
+      ],
+      "outputs_milli": [
+       [
+        "base:fluid_extract",
+        2000
+       ]
+      ],
+      "ms": 60000,
+      "machine": "base:culture_vat_t3"
+     },
+     {
+      "inputs": [
+       [
+        "base:fluid_honey",
+        2
+       ],
+       [
+        "base:water",
+        2
+       ]
+      ],
+      "outputs_milli": [
+       [
+        "base:fluid_extract",
+        2000
+       ]
+      ],
+      "ms": 240000,
+      "machine": "base:ferment_vat"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:strain_culture",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "strain",
+    "role": "strain",
+    "optimal_temp": 2,
+    "in_slot": true,
+    "consumed": false,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:biomass",
+        2
+       ],
+       [
+        "base:water",
+        2
+       ]
+      ],
+      "outputs_milli": [
+       [
+        "base:culture_medium",
+        1000
+       ]
+      ],
+      "ms": 90000,
+      "machine": "base:culture_vat_t3"
+     },
+     {
+      "inputs": [
+       [
+        "base:biomass",
+        2
+       ],
+       [
+        "base:water",
+        2
+       ]
+      ],
+      "outputs_milli": [
+       [
+        "base:culture_medium",
+        1000
+       ]
+      ],
+      "ms": 360000,
+      "machine": "base:ferment_vat"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:strain_leach",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "strain",
+    "role": "strain",
+    "optimal_temp": 3,
+    "in_slot": true,
+    "consumed": false,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:tailings",
+        4
+       ],
+       [
+        "base:water",
+        2
+       ]
+      ],
+      "outputs_milli": [
+       [
+        "base:fines_main",
+        8000
+       ],
+       [
+        "base:leach_residue",
+        2000
+       ]
+      ],
+      "ms": 300000,
+      "machine": "base:culture_vat_t3",
+      "partial": "base:tailings"
+     },
+     {
+      "inputs": [
+       [
+        "base:tailings",
+        4
+       ],
+       [
+        "base:water",
+        2
+       ]
+      ],
+      "outputs_milli": [
+       [
+        "base:fines_main",
+        8000
+       ],
+       [
+        "base:leach_residue",
+        2000
+       ]
+      ],
+      "ms": 1200000,
+      "machine": "base:ferment_vat",
+      "partial": "base:tailings"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:biomass",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "role": "supply"
+   }
+  },
+  {
+   "id": "base:fruit_puree",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "role": "supply"
+   }
+  },
+  {
+   "id": "base:fluid_honey",
+   "kind": "fluid",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "fluid",
+    "role": "fluid",
+    "form_of": "base:honey"
+   }
+  },
+  {
+   "id": "base:fluid_ethanol",
+   "kind": "fluid",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "fluid",
+    "role": "fluid",
+    "source": "base:strain_yeast"
+   }
+  },
+  {
+   "id": "base:culture_medium",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "role": "supply",
+    "source": "base:strain_culture"
+   }
+  },
+  {
+   "id": "base:leach_residue",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "role": "supply",
+    "source": "base:strain_leach",
+    "accompany_micro": 60,
+    "trace_micro": 60
+   }
+  }
+ ]
+}
