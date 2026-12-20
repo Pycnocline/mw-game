@@ -11,7 +11,7 @@ use mw_mod_containers::{ContainersDomain, Dir, Intent as BoxIntent};
 use mw_mod_player::{InvKind, InvOp as PlayerInvOp, Op};
 use mw_runtime::action::{Domain, Reject, ResKey};
 
-/// 背包操作种类：0 点选、1 拖放、2 快速移动、3 选中格、4 副手/收纳包/升级槽/背部槽/合成格点选、5 整理、6 切换锁定、7 合成格退回背包。
+/// 背包操作种类：0 点选、1 拖放、2 快速移动、3 选中格、4 副手/收纳包/升级槽/背部槽/合成格点选、5 整理、6 切换锁定、7 合成格退回背包、8 从光标向一格放下若干件。
 fn kind_of(code: u8) -> Result<InvKind, Reject> {
     match code {
         0 => Ok(InvKind::Click),
@@ -22,6 +22,7 @@ fn kind_of(code: u8) -> Result<InvKind, Reject> {
         5 => Ok(InvKind::Sort),
         6 => Ok(InvKind::Lock),
         7 => Ok(InvKind::GridClear),
+        8 => Ok(InvKind::Place),
         _ => Err(Reject::Invalid("未知背包操作")),
     }
 }

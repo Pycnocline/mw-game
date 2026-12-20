@@ -186,3 +186,31 @@ fn closing_the_window_returns_the_grid_through_grid_clear() {
     assert_eq!(vui.ui.player().grid.get(1), None);
     assert_eq!(vui.ui.player().inv.count(log), 3);
 }
+
+#[test]
+fn a_drag_over_scattered_cells_goes_through_place_actions() {
+    let (mut g, mut vui, _) = setup();
+    let stack = dirt(&vui, 6);
+    vui.ui.with_survival(|s| s.inv.cursor.0 = Some(stack));
+    vui.ui.ui.open_inventory(false);
+    vui.snapshot_window(&mut g);
+    vui.ui.with_survival(|s| {
+        s.inv.cursor.0 = None;
+        s.inv.inv.set(10, Some(stack.with_count(3)));
+        s.inv.inv.set(14, Some(stack.with_count(3)));
+    });
+    for slot in [10, 14] {
+        let mut op = click(Region::Player, mw_ui::slot_ops::KIND_PLACE);
+        (op.slot, op.count) = (slot, 3);
+        push_op(&mut vui, op);
+    }
+    vui.stage_window_ops(&mut g);
+    assert_eq!(vui.local.staged.len(), 2);
+    assert_eq!(vui.ui.player().inv.get(10), None, "预测被撤销");
+    for _ in 0..3 {
+        vui.frame(&mut g, &FrameInput::default(), 0.05);
+    }
+    assert_eq!(vui.ui.player().inv.get(10), Some(stack.with_count(3)));
+    assert_eq!(vui.ui.player().inv.get(14), Some(stack.with_count(3)));
+    assert_eq!(vui.ui.player().cursor.0, None);
+}

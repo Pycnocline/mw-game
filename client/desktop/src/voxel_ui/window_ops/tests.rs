@@ -80,7 +80,7 @@ fn one_untranslatable_operation_makes_the_whole_batch_direct() {
         op(Region::Upgrade, KIND_SWAP, 0, 0, 0),
         op(Region::Player, KIND_SWAP, 1, 0, 0),
         op(Region::Player, KIND_OTHER, 0, 0, 0),
-        op(Region::Player, KIND_PLACE, 3, 0, 2),
+        op(Region::Player, KIND_PLACE, 3, 0, 300),
         op(Region::Result, KIND_CLICK, 0, 0, 0),
     ] {
         let ops = [op(Region::Player, KIND_CLICK, 3, 0, 0), bad];
@@ -131,8 +131,6 @@ fn offhand_and_pack_clicks_become_section_actions() {
         })
     };
     assert_eq!(got, [sec(0, 0, 1), sec(4, 1, 2)]);
-    let drag = [op(Region::Off, KIND_PLACE, 0, 0, 2)];
-    assert_eq!(translate(&drag, Window::Inventory), None);
 }
 
 #[test]
@@ -214,4 +212,25 @@ fn online_skips_the_crafting_grid_until_the_server_has_a_craft_command() {
     take.slot2 = 2;
     let ops = [op(Region::Grid, KIND_CLICK, 0, 0, 0), take];
     assert!(translate_each(&ops, Window::Inventory).is_empty());
+}
+
+#[test]
+fn scattered_drag_placements_become_place_actions() {
+    let got = translate(
+        &[
+            op(Region::Player, KIND_PLACE, 3, 0, 4),
+            op(Region::Pack, KIND_PLACE, 1, 0, 2),
+        ],
+        Window::Inventory,
+    )
+    .unwrap();
+    let place = |slot, slot2, button| {
+        Action::Inv(InvOp {
+            kind: 8,
+            slot,
+            slot2,
+            button,
+        })
+    };
+    assert_eq!(got, [place(3, 5, 4), place(1, 1, 2)]);
 }

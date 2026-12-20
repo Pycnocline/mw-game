@@ -8,6 +8,9 @@ use mw_runtime::Reject;
 
 pub(crate) fn run_inv(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Result<(), Reject> {
     let slot = usize::from(op.slot);
+    if op.kind == InvKind::Place {
+        return crate::section_ops::place(reg, p, op);
+    }
     if op.kind == InvKind::Section {
         return crate::section_ops::run(reg, p, op);
     }
@@ -27,7 +30,9 @@ pub(crate) fn run_inv(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Resu
         return Err(Reject::Invalid("格号越界"));
     }
     match op.kind {
-        InvKind::Section | InvKind::GridClear => unreachable!("选区与清格已在上面处理"),
+        InvKind::Section | InvKind::GridClear | InvKind::Place => {
+            unreachable!("选区与清格已在上面处理")
+        }
         InvKind::Sort => p.sort_main(reg),
         InvKind::Lock => p.toggle_lock(slot),
         InvKind::Select => {

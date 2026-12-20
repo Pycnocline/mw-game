@@ -14,6 +14,8 @@ const PACK: u16 = 1;
 const UPGRADE: u16 = 2;
 const BACK: u16 = 3;
 const GRID: u16 = 4;
+/// 只用于放下：主背包。
+const MAIN: u16 = 5;
 
 fn part(p: &mut PlayerInv, sec: u16) -> &mut Inventory {
     match sec {
@@ -127,5 +129,46 @@ fn click(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Result<(), Reject
         1 => click_right(reg, inv.slot_mut(i), cursor),
         _ => click_left(reg, inv.slot_mut(i), cursor),
     }
+    Ok(())
+}
+
+/// 从光标放下 `button` 件到一格，规则同拖放里的单格：空格或同种且放得下才收。
+pub(crate) fn place(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Result<(), Reject> {
+    if op.slot2 > MAIN || op.button == 0 {
+        return Err(Reject::Invalid("放下的选区或件数无效"));
+    }
+    if (UPGRADE..=BACK).contains(&op.slot2) {
+        return guarded(reg, p, |p| put(reg, p, op));
+    }
+    put(reg, p, op)
+}
+
+fn put(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Result<(), Reject> {
+    let (i, sec, n) = (usize::from(op.slot), op.slot2, u32::from(op.button));
+    let Some(c) = p.cursor.0.filter(|c| c.count >= n) else {
+        return Err(Reject::Invalid("光标上的件数不够"));
+    };
+    if sec != MAIN && !allows(reg, p, sec, i, c.item) {
+        return Err(Reject::Invalid("这一格不收这件物品"));
+    }
+    let inv = if sec == MAIN {
+        &mut p.inv
+    } else {
+        part(p, sec)
+    };
+    if i >= inv.len() {
+        return Err(Reject::Invalid("格号越界"));
+    }
+    let max = reg.max_stack(c.item);
+    let have = match inv.get(i) {
+        None => 0,
+        Some(s) if s.same_kind(&c) => s.count,
+        _ => return Err(Reject::Invalid("这一格放着别的物品")),
+    };
+    if have + n > max {
+        return Err(Reject::Invalid("这一格放不下"));
+    }
+    inv.set(i, Some(c.with_count(have + n)));
+    p.cursor.0 = (c.count > n).then(|| c.with_count(c.count - n));
     Ok(())
 }

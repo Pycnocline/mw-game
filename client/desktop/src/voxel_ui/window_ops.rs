@@ -62,6 +62,9 @@ const INV_SORT: u8 = 5;
 const INV_LOCK: u8 = 6;
 /// 关窗：合成格与光标上的物品退回背包。
 const INV_GRID_CLEAR: u8 = 7;
+/// 从光标向一格放下若干件；`SECTION_MAIN` 是主背包。
+const INV_PLACE: u8 = 8;
+const SECTION_MAIN: u16 = 5;
 
 /// 箱包互转种类：取出整份、左键点选、右键点选、从光标放下。
 const BOX_TAKE: u8 = 0;
@@ -80,6 +83,12 @@ fn inv(kind: u8, op: &SlotOp, slot2: u16, button: u8) -> Action {
     })
 }
 
+/// 从光标向一格放下 `count` 件；件数超过一个字节的整批走直接路径。
+fn place(op: &SlotOp, section: u16) -> Option<Action> {
+    let n = u8::try_from(op.count).ok().filter(|&n| n > 0)?;
+    Some(inv(INV_PLACE, op, section, n))
+}
+
 fn translate_one(op: &SlotOp, window: Window) -> Option<Action> {
     match (op.region, window) {
         (Region::Player, _) => match op.kind {
@@ -96,6 +105,7 @@ fn translate_one(op: &SlotOp, window: Window) -> Option<Action> {
                 aim: [0, 0],
             }),
             KIND_LOCK => Some(inv(INV_LOCK, op, 0, 0)),
+            KIND_PLACE => place(op, SECTION_MAIN),
             KIND_DRAG => Some(inv(INV_DRAG, op, op.slot2, op.button)),
             KIND_QUICK => match window {
                 Window::Inventory => Some(inv(INV_QUICK, op, 0, 0)),
@@ -127,6 +137,7 @@ fn translate_one(op: &SlotOp, window: Window) -> Option<Action> {
             match op.kind {
                 KIND_CLICK if op.button <= 1 => Some(inv(INV_SECTION, op, section, op.button)),
                 KIND_QUICK => Some(inv(INV_SECTION, op, section, SECTION_QUICK)),
+                KIND_PLACE => place(op, section),
                 _ => None,
             }
         }
