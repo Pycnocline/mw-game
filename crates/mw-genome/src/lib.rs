@@ -5,6 +5,7 @@
 
 mod accum;
 mod bank;
+pub mod bio_gene_industry;
 mod codec;
 mod conditions;
 mod env;

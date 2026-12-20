@@ -1,0 +1,224 @@
+{
+ "group": "bio-gene-industry",
+ "entries": [
+  {
+   "id": "base:apiary_industrial_t3",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "role": "apiary",
+    "hives": 1,
+    "module_slots": 4,
+    "power_per_s": 8
+   }
+  },
+  {
+   "id": "base:apiary_module_yield",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "module",
+    "role": "apiary_module",
+    "module": "yield",
+    "yield_bonus": 40,
+    "power_per_s": 8,
+    "cap": 3
+   }
+  },
+  {
+   "id": "base:apiary_module_life",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "module",
+    "role": "apiary_module",
+    "module": "life",
+    "life_mult": 2,
+    "power_per_s": 4,
+    "cap": 1
+   }
+  },
+  {
+   "id": "base:apiary_module_temp",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "module",
+    "role": "apiary_module",
+    "module": "temp",
+    "band_shift": 1,
+    "power_per_s": 6,
+    "cap": 2,
+    "cap_group": "temp_humid",
+    "group_cap": 2
+   }
+  },
+  {
+   "id": "base:apiary_module_humid",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "module",
+    "role": "apiary_module",
+    "module": "humid",
+    "band_shift": 1,
+    "power_per_s": 6,
+    "cap": 2,
+    "cap_group": "temp_humid",
+    "group_cap": 2
+   }
+  },
+  {
+   "id": "base:apiary_module_loop",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "module",
+    "role": "apiary_module",
+    "module": "loop",
+    "power_per_s": 2,
+    "cap": 1,
+    "on_expiry": {
+     "queens": 1,
+     "drones": 1,
+     "restart_now": true
+    }
+   }
+  },
+  {
+   "id": "base:mutagen_chamber_t4",
+   "kind": "block",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "role": "mutagen_chamber",
+    "power_per_s": 64,
+    "inputs_roles": [
+     "queen",
+     "drone"
+    ],
+    "guaranteed_mutation": true,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:mutagen",
+        1
+       ]
+      ],
+      "ms": 120000,
+      "machine": "base:mutagen_chamber_t4"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:template_writer_t4",
+   "kind": "block",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "role": "template_writer",
+    "writes": "base:strain_template",
+    "card": "base:data_card",
+    "picks": "registered_alleles_only"
+   }
+  },
+  {
+   "id": "base:growth_vat_t5",
+   "kind": "block",
+   "tier": 5,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "role": "growth_vat",
+    "power_per_s": 200,
+    "result": "pure_individual",
+    "medium_count": 3,
+    "keeps": [
+     "base:strain_template"
+    ],
+    "byproduct": {
+     "item": "base:fluid_spent_medium",
+     "quarters": 1,
+     "reserve_output": true
+    },
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:strain_template",
+        1
+       ]
+      ],
+      "ms": 200000,
+      "machine": "base:growth_vat_t5"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:strain_template",
+   "kind": "item",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "record",
+    "role": "template",
+    "one_registered_allele_per_locus": true,
+    "consumed": false,
+    "carrier": "base:data_card"
+   }
+  },
+  {
+   "id": "base:data_card",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "record",
+    "role": "carrier",
+    "empty_holds": [
+     "base:strain_template"
+    ],
+    "shared_with": [
+     "research",
+     "recipe_unlock"
+    ]
+   }
+  },
+  {
+   "id": "base:mutagen",
+   "kind": "item",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "role": "chamber_consumable",
+    "per_run": 1,
+    "made_from": "tailings_trace_mineral_and_extract"
+   }
+  },
+  {
+   "id": "base:fluid_spent_medium",
+   "kind": "fluid",
+   "tier": 5,
+   "provisional": false,
+   "fields": {
+    "class": "fluid",
+    "role": "byproduct",
+    "quarters_per_run": 1,
+    "needs_output_space": true
+   }
+  }
+ ]
+}
