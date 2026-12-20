@@ -61,32 +61,19 @@ pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), SaveError> {
     res.map_err(SaveError::from)
 }
 
-/// 复制目录顶层的普通存档文件，跳过 `backups/`、临时文件与符号链接。
-/// 代文件布局的备份只含当前代文件；`only` 为 `None` 时复制全部。
+/// 复制普通存档文件，可将受管文件限定为当前代。
 pub(crate) fn copy_dir_files(
     src: &Path,
     dst: &Path,
     only: Option<&std::collections::BTreeSet<String>>,
     link: bool,
 ) -> Result<(), SaveError> {
-    for entry in fs::read_dir(src)? {
-        let entry = entry?;
-        if !entry.file_type()?.is_file() {
+    for name in crate::backup_link::files(src)? {
+        let managed = crate::generation::is_managed(&name);
+        if managed && only.is_some_and(|o| !o.contains(&name)) {
             continue;
         }
-        let os_name = entry.file_name();
-        let Some(name) = os_name.to_str() else {
-            continue;
-        };
-        if name == BACKUPS_DIR
-            || name == ".mw-lock"
-            || is_temp_name(name)
-            || only.is_some_and(|o| crate::generation::is_managed(name) && !o.contains(name))
-        {
-            continue;
-        }
-        let linkable = link && crate::generation::is_managed(name);
-        crate::backup_link::place(&entry.path(), &dst.join(name), linkable)?;
+        crate::backup_link::place(&src.join(&name), &dst.join(name), link && managed)?;
     }
     Ok(())
 }
@@ -133,7 +120,7 @@ fn snapshot_into(world_dir: &Path, backups_dir: &Path, name: &str) -> Result<(),
     res
 }
 
-fn prune_regular_backups(backups_dir: &Path, keep_last: usize) -> Result<(), SaveError> {
+pub(crate) fn prune_regular_backups(backups_dir: &Path, keep_last: usize) -> Result<(), SaveError> {
     let mut regular = Vec::new();
     for entry in fs::read_dir(backups_dir)? {
         let entry = entry?;
@@ -204,7 +191,7 @@ pub fn list_backups(world_dir: &Path) -> Result<Vec<String>, SaveError> {
     Ok(items.into_iter().map(|(_, _, name)| name).collect())
 }
 
-fn is_real_file(path: &Path) -> bool {
+pub(crate) fn is_real_file(path: &Path) -> bool {
     fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_file())
 }
 

@@ -117,10 +117,17 @@ pub(crate) fn current_files(dir: &Path) -> Option<BTreeSet<String>> {
     if !is_stub(&text) {
         return None;
     }
-    let store = GenStore::open(DirIo::open_readonly(dir).ok()?).ok()?;
-    let m = store.manifest()?;
+    committed_files(dir).ok()
+}
+
+/// 已知是代文件布局时，不能把缺失的清单当成可发布的旧布局。
+pub(crate) fn committed_files(dir: &Path) -> Result<BTreeSet<String>, SaveError> {
+    let store = GenStore::open(DirIo::open_readonly(dir)?)?;
+    let m = store
+        .manifest()
+        .ok_or_else(|| SaveError::Corrupt("代文件存档缺少清单".into()))?;
     let mut names: BTreeSet<String> = BTreeSet::from(["world.txt".to_string()]);
     names.insert(format!("save.{}.manifest", m.gen));
     names.extend(m.files().map(String::from));
-    Some(names)
+    Ok(names)
 }
