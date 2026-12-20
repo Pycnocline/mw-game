@@ -173,6 +173,7 @@ impl System for FarmSystem {
                             traits: p.traits,
                             nutrient: p.soil.nutrient,
                             state: p.plot.state(),
+                            stage: p.plot.started_stage(),
                         },
                     )
                 })

@@ -9,6 +9,7 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 mod command;
+mod embed;
 mod field;
 mod persist;
 mod site;
@@ -31,7 +32,11 @@ impl FarmModule {
     pub fn system(seed: u64) -> Result<FarmSystem, BuildError> {
         let crops = CropTable::from_json(include_str!("../data/crops.json"))
             .map_err(BuildError::Invalid)?;
-        Ok(FarmSystem {
+        Ok(Self::system_with(seed, crops))
+    }
+    /// 用宿主自己的种植表构造。单机内置的小麦用此入口，成长节奏不随默认表变化。
+    pub fn system_with(seed: u64, crops: CropTable) -> FarmSystem {
+        FarmSystem {
             seed,
             crops: Arc::new(crops),
             plots: BTreeMap::new(),
@@ -46,7 +51,7 @@ impl FarmModule {
             spots: [RegenSpot::default(); 2],
             outputs: BTreeMap::new(),
             now: 0,
-        })
+        }
     }
 }
 impl Module for FarmModule {

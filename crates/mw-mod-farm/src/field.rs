@@ -14,6 +14,8 @@ pub struct CropView {
     pub nutrient: u32,
     /// 下一阶段截止时间、成熟或阻塞原因。
     pub state: PlotState,
+    /// 最近已经开始的生长阶段，缺水停住时仍显示上一阶段。
+    pub stage: u8,
 }
 #[derive(Clone)]
 pub(super) struct Bed {
@@ -83,6 +85,9 @@ impl FarmSystem {
     pub(super) fn grow(&mut self, now: u64) {
         let site = self.site.clone();
         for (&pos, bed) in &mut self.plots {
+            if site.as_ref().is_some_and(|s| !s.ready(pos)) {
+                continue;
+            }
             let mut env = PlotEnv {
                 climate: site.as_ref().map_or(self.climate, |s| s.climate(pos)),
                 watered: self.watered,

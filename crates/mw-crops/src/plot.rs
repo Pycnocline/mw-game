@@ -83,6 +83,15 @@ impl Plot {
             .max(1)
     }
 
+    /// 作物在表中的编号。
+    pub fn crop(&self) -> u16 {
+        self.growth.crop
+    }
+    /// 种下时的性状。
+    pub fn traits(&self) -> Traits {
+        self.growth.traits
+    }
+
     pub fn remainder(&self) -> u32 {
         self.growth.acc.rem
     }

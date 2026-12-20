@@ -3,7 +3,10 @@ use mw_crops::{CropTable, GhStock, Greenhouse, Plot, PlotState, RegenSpot, Soil,
 use mw_genome::{Climate, Enc};
 use mw_mod_farm::{FarmHosted, FarmModule, FarmSite, FarmSnapshot, Pos, FARM_ID};
 use mw_runtime::{ModuleSet, RawCmd, System, World, WorldConfig};
-use std::sync::Arc;
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Arc,
+};
 
 /// 灌溉恒有，降雨在 `rain_from` 之前恒无、之后恒有。
 struct Site {
@@ -157,4 +160,53 @@ fn v1_slots_import_to_the_slot_plane_and_resave_as_v2() {
     assert_eq!(snap.sticks[&Pos::slot(3)], 30_000);
     let again = old.restore(2, &old.save()).unwrap().snapshot();
     assert_eq!(again, snap);
+}
+
+struct Gate(Arc<AtomicBool>);
+impl FarmSite for Gate {
+    fn ready(&self, _: Pos) -> bool {
+        self.0.load(Ordering::Relaxed)
+    }
+    fn climate(&self, _: Pos) -> Climate {
+        Climate { temp: 2, humid: 1 }
+    }
+    fn irrigated(&self, _: Pos, _: u64) -> (bool, u64) {
+        (true, u64::MAX)
+    }
+    fn raining(&self, _: u64) -> (bool, u64) {
+        (false, u64::MAX)
+    }
+}
+
+// 读数未就绪的地块暂停成长，就绪后一次追赶到成熟，不把“没看到”当缺水。
+#[test]
+fn unready_plot_pauses_then_catches_up() {
+    let open = Arc::new(AtomicBool::new(false));
+    let table = CropTable::from_json(include_str!("../data/crops.json")).unwrap();
+    let mut farm = FarmModule::system_with(0, table).with_site(Arc::new(Gate(open.clone())));
+    let pos = Pos::new(1, 2, 3);
+    farm.run(0, "plant 1,2,3 base:crop_wheat").unwrap();
+    farm.advance(500_000);
+    let held = farm.snapshot().plots[&pos].clone();
+    assert!(matches!(held.state, PlotState::Growing { stage: 1, .. }));
+    open.store(true, Ordering::Relaxed);
+    farm.advance(500_001);
+    assert_eq!(farm.snapshot().plots[&pos].state, PlotState::Mature);
+}
+
+#[test]
+fn run_is_atomic_and_adopt_checks_the_slot() {
+    let mut farm = FarmModule::system(0).unwrap();
+    let pos = Pos::new(0, 0, 0);
+    farm.run(10, "plant 0 base:crop_wheat").unwrap();
+    let before = farm.snapshot();
+    assert!(farm.run(20, "plant 0 base:crop_wheat").is_err());
+    assert_eq!(farm.snapshot(), before);
+    let plot = Plot::plant(0, WILD_TRAITS, 0);
+    assert!(farm.adopt(pos, plot.clone(), Soil { nutrient: 5 }).is_err());
+    assert!(farm.adopt_tilled(pos, Soil { nutrient: 5 }).is_err());
+    let free = Pos::new(9, 9, 9);
+    farm.adopt(free, plot, Soil { nutrient: 5 }).unwrap();
+    assert_eq!(farm.snapshot().plots[&free].nutrient, 5);
+    assert_eq!(farm.now(), 10);
 }
