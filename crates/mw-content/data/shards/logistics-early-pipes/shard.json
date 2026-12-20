@@ -1,0 +1,217 @@
+{
+ "group": "logistics-early-pipes",
+ "entries": [
+  {
+   "id": "base:pipe_sealed_t0",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "class": "line",
+    "same_throughput_as": "base:pipe_t0",
+    "seals_cargo_on_break": true,
+    "keeps_progress": true
+   }
+  },
+  {
+   "id": "base:pipe_sealed_t1",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "class": "line",
+    "same_throughput_as": "base:pipe_t1",
+    "seals_cargo_on_break": true,
+    "keeps_progress": true
+   }
+  },
+  {
+   "id": "base:pipe_sealed_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "class": "line",
+    "same_throughput_as": "base:pipe_t2",
+    "seals_cargo_on_break": true,
+    "keeps_progress": true
+   }
+  },
+  {
+   "id": "base:pipe_sealed_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "class": "line",
+    "same_throughput_as": "base:pipe_t3",
+    "seals_cargo_on_break": true,
+    "keeps_progress": true
+   }
+  },
+  {
+   "id": "base:pipe_sealed_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "class": "line",
+    "same_throughput_as": "base:pipe_t4",
+    "seals_cargo_on_break": true,
+    "keeps_progress": true
+   }
+  },
+  {
+   "id": "base:pipe_sealed_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "class": "line",
+    "same_throughput_as": "base:pipe_t5",
+    "seals_cargo_on_break": true,
+    "keeps_progress": true
+   }
+  },
+  {
+   "id": "base:pipe_sealed_t6",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "class": "line",
+    "same_throughput_as": "base:pipe_t6",
+    "seals_cargo_on_break": true,
+    "keeps_progress": true
+   }
+  },
+  {
+   "id": "base:pipe_sealed_t7",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "class": "line",
+    "same_throughput_as": "base:pipe_t7",
+    "seals_cargo_on_break": true,
+    "keeps_progress": true
+   }
+  },
+  {
+   "id": "base:pipe_plug",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "cuts_face": true
+   }
+  },
+  {
+   "id": "base:pipe_fork",
+   "kind": "block",
+   "fields": {
+    "class": "line",
+    "exit_order": "face_number_rotating",
+    "skips_full_exits": true
+   }
+  },
+  {
+   "id": "base:pipe_sorter",
+   "kind": "block",
+   "fields": {
+    "class": "line",
+    "list_per_exit_face": 1,
+    "list_max": 6
+   }
+  },
+  {
+   "id": "base:pipe_extractor",
+   "kind": "block",
+   "fields": {
+    "class": "line",
+    "attach_to": "container",
+    "per_pulse_packet_max": 4
+   }
+  },
+  {
+   "id": "base:hand_crank",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "class": "machine",
+    "drive": "hand",
+    "trigger": "right_click",
+    "pulses_per_click": 1
+   }
+  },
+  {
+   "id": "base:clockwork_box",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "class": "machine",
+    "drive": "clockwork",
+    "max_turns": 20,
+    "release_ms_per_turn": 1000,
+    "pulses_per_turn": 1
+   }
+  },
+  {
+   "id": "base:small_driver",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "class": "machine",
+    "drive": "motor",
+    "pulse_interval_ms": 1000,
+    "energy_per_pulse": 2
+   }
+  },
+  {
+   "id": "base:tool_wrench",
+   "kind": "item",
+   "fields": {
+    "class": "tool",
+    "does": [
+     "set_face_direction",
+     "rotate",
+     "install_remove_pipe_parts"
+    ],
+    "break_loaded_pipe": "scatter_or_seal"
+   }
+  },
+  {
+   "id": "base:part_spring",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "used_in": "base:clockwork_box",
+    "role": "energy_storage"
+   }
+  },
+  {
+   "id": "base:part_extract_head",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "used_in": [
+     "base:pipe_extractor",
+     "transfer_node"
+    ],
+    "role": "pickup_mechanism"
+   }
+  },
+  {
+   "id": "base:part_valve",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "used_in": [
+     "base:pipe_fork",
+     "base:pipe_sorter"
+    ],
+    "role": "exit_selector"
+   }
+  },
+  {
+   "id": "base:pipe_bracket",
+   "kind": "block",
+   "fields": {
+    "class": "decor",
+    "transports": false,
+    "fixes_pipes": true
+   }
+  }
+ ]
+}

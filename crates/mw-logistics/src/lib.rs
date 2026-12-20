@@ -49,6 +49,7 @@ pub mod links;
 pub mod logistics_bulk_barrels;
 pub mod logistics_bundled_conduits;
 pub mod logistics_drawers;
+pub mod logistics_early_pipes;
 pub mod logistics_machine_covers;
 pub mod logistics_misc_1;
 pub mod logistics_misc_2;
