@@ -34,6 +34,8 @@ fn only_covered_changed(pre: &PlayerInv, post: &PlayerInv) -> bool {
     probe.cursor = pre.cursor;
     probe.off = pre.off.clone();
     probe.pack = pre.pack.clone();
+    probe.upgrades = pre.upgrades.clone();
+    probe.back = pre.back.clone();
     probe.locked = pre.locked.clone();
     probe == *pre
 }
@@ -80,7 +82,10 @@ impl VoxelUi {
         }
         // 撤销预测：背包与箱格回到快照，由动作按规则重做。
         let restored = pre.inv.clone();
-        self.ui.with_survival(|s| *s.inv = restored);
+        self.ui.with_survival(|s| {
+            s.items.set_stack_factor(restored.stack_factor(s.items));
+            *s.inv = restored;
+        });
         if let Some((pos, slots)) = pre.chest {
             if self.chest.is_some() {
                 let Some(shared) = game.chest_at(pos) else {

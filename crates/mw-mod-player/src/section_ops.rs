@@ -1,58 +1,110 @@
-//! 副手格与收纳包格的点选，规则与单机界面一致：先看格子收不收手里的物品，
+//! 副手、收纳包、升级槽与背部槽的点选，规则与单机界面一致：先看格子收不收手里的物品，
 //! 不收的格子只许空手取出、或手里同种时补满；收的格子按左右键换位。
+//! 升级槽和背部槽会改主背包与收纳包的格数：缩小后放不下的物品先找空位，
+//! 仍放不下就整个操作作废，状态原样不动。
 
 use crate::InvOp;
 use mw_items::transfer::{click_left, click_right};
-use mw_items::{Inventory, ItemRegistry, PlayerInv};
+use mw_items::{Inventory, ItemId, ItemRegistry, PlayerInv};
 use mw_runtime::Reject;
 
 /// 选区编号。
 const OFF: u16 = 0;
 const PACK: u16 = 1;
+const UPGRADE: u16 = 2;
+const BACK: u16 = 3;
+
+fn part(p: &mut PlayerInv, sec: u16) -> &mut Inventory {
+    match sec {
+        OFF => &mut p.off,
+        PACK => &mut p.pack,
+        UPGRADE => &mut p.upgrades,
+        _ => &mut p.back,
+    }
+}
+
+fn allows(reg: &ItemRegistry, p: &PlayerInv, sec: u16, i: usize, item: ItemId) -> bool {
+    match sec {
+        OFF => true,
+        PACK => p.pack_allows(reg, item),
+        UPGRADE => p.upgrade_allows(reg, i, item),
+        _ => p.back_allows(reg, item),
+    }
+}
+
+/// 改部件后让格数跟上；放不下东西就回到 `before` 并报错，成功时堆叠倍数随部件更新。
+pub(crate) fn guarded(
+    reg: &ItemRegistry,
+    p: &mut PlayerInv,
+    f: impl FnOnce(&mut PlayerInv) -> Result<(), Reject>,
+) -> Result<(), Reject> {
+    let before = p.clone();
+    let factor = p.stack_factor(reg);
+    let done = f(p).and_then(|()| {
+        if p.fit(reg).is_empty() {
+            Ok(())
+        } else {
+            Err(Reject::Invalid("放不下卸下后多出的物品"))
+        }
+    });
+    match done {
+        Ok(()) => reg.set_stack_factor(p.stack_factor(reg)),
+        Err(_) => {
+            *p = before;
+            reg.set_stack_factor(factor);
+        }
+    }
+    done
+}
 
 pub(crate) fn run(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Result<(), Reject> {
-    let i = usize::from(op.slot);
-    let pack = match op.slot2 {
-        OFF => false,
-        PACK => true,
-        _ => return Err(Reject::Invalid("未知选区")),
-    };
-    let len = if pack { p.pack.len() } else { p.off.len() };
-    if i >= len {
+    if op.slot2 > BACK {
+        return Err(Reject::Invalid("未知选区"));
+    }
+    if op.slot2 >= UPGRADE {
+        return guarded(reg, p, |p| click(reg, p, op));
+    }
+    click(reg, p, op)
+}
+
+fn click(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Result<(), Reject> {
+    let (i, sec) = (usize::from(op.slot), op.slot2);
+    if i >= part(p, sec).len() {
         return Err(Reject::Invalid("格号越界"));
     }
     if op.button == 2 {
-        let inv: &mut Inventory = if pack { &mut p.pack } else { &mut p.off };
-        let Some(s) = inv.get(i) else {
+        let Some(s) = part(p, sec).get(i) else {
             return Ok(());
         };
         let rest = p.inv.insert(reg, s);
-        let inv = if pack { &mut p.pack } else { &mut p.off };
-        inv.set(i, rest);
+        part(p, sec).set(i, rest);
         return Ok(());
     }
     if op.button > 2 {
         return Err(Reject::Invalid("未知按键"));
     }
-    let allowed = p
-        .cursor
-        .0
-        .is_none_or(|c| !pack || p.pack_allows(reg, c.item));
-    let inv = if pack { &mut p.pack } else { &mut p.off };
+    let allowed = p.cursor.0.is_none_or(|c| allows(reg, p, sec, i, c.item));
+    let cursor = &mut p.cursor;
+    let inv = match sec {
+        OFF => &mut p.off,
+        PACK => &mut p.pack,
+        UPGRADE => &mut p.upgrades,
+        _ => &mut p.back,
+    };
     if !allowed {
         // 只许取：空手可取，手里是同种物品时补满。
-        if let (Some(c), Some(s)) = (p.cursor.0, inv.get(i)) {
+        if let (Some(c), Some(s)) = (cursor.0, inv.get(i)) {
             if c.same_kind(&s) {
                 let n = reg.max_stack(c.item).saturating_sub(c.count).min(s.count);
                 inv.take_from(i, n);
-                p.cursor.0 = Some(c.with_count(c.count + n));
+                cursor.0 = Some(c.with_count(c.count + n));
             }
         }
         return Ok(());
     }
     match op.button {
-        1 => click_right(reg, inv.slot_mut(i), &mut p.cursor),
-        _ => click_left(reg, inv.slot_mut(i), &mut p.cursor),
+        1 => click_right(reg, inv.slot_mut(i), cursor),
+        _ => click_left(reg, inv.slot_mut(i), cursor),
     }
     Ok(())
 }

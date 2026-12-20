@@ -49,10 +49,12 @@ const INV_CLICK: u8 = 0;
 const INV_DRAG: u8 = 1;
 const INV_QUICK: u8 = 2;
 
-/// 副手格与收纳包格的点选，`slot2` 选区：0 副手、1 收纳包；按键 2 是整堆移进主背包。
+/// 副手、收纳包、升级槽、背部槽的点选，`slot2` 选区：0 副手、1 收纳包、2 升级槽、3 背部槽；按键 2 是整堆移进主背包。
 const INV_SECTION: u8 = 4;
 const SECTION_OFF: u16 = 0;
 const SECTION_PACK: u16 = 1;
+const SECTION_UPGRADE: u16 = 2;
+const SECTION_BACK: u16 = 3;
 const SECTION_QUICK: u8 = 2;
 /// 整理主背包、切换锁定。
 const INV_SORT: u8 = 5;
@@ -106,11 +108,12 @@ fn translate_one(op: &SlotOp, window: Window) -> Option<Action> {
             },
             _ => None,
         },
-        (Region::Off | Region::Pack, _) => {
-            let section = if op.region == Region::Off {
-                SECTION_OFF
-            } else {
-                SECTION_PACK
+        (Region::Off | Region::Pack | Region::Upgrade | Region::Back, _) => {
+            let section = match op.region {
+                Region::Off => SECTION_OFF,
+                Region::Pack => SECTION_PACK,
+                Region::Upgrade => SECTION_UPGRADE,
+                _ => SECTION_BACK,
             };
             match op.kind {
                 KIND_CLICK if op.button <= 1 => Some(inv(INV_SECTION, op, section, op.button)),

@@ -40,20 +40,36 @@ pub(crate) fn overlay(reg: &ItemRegistry, core: &mut PlayerCore, w: &PlayerWrite
     if let Some(rp) = w.respawn {
         core.respawn = rp;
     }
-    for (&(m, a, i), rec) in &w.slots {
-        let Some(mode) = Mode::from_code(m) else {
-            continue;
-        };
-        let inv = area_mut(core.inv_mut(mode), a);
-        let i = usize::from(i);
-        if i >= inv.len() {
-            continue;
+    // 升级槽与背部槽先落，格数跟上之后再写主背包与收纳包。
+    for part in [true, false] {
+        for (&(m, a, i), rec) in &w.slots {
+            if (a == 1 || a == 2) != part {
+                continue;
+            }
+            let Some(mode) = Mode::from_code(m) else {
+                continue;
+            };
+            let inv = area_mut(core.inv_mut(mode), a);
+            let i = usize::from(i);
+            if i >= inv.len() {
+                continue;
+            }
+            match rec {
+                None => inv.set(i, None),
+                Some(r) => {
+                    if let Some(s) = from_rec(reg, r) {
+                        inv.set(i, Some(s));
+                    }
+                }
+            }
         }
-        match rec {
-            None => inv.set(i, None),
-            Some(r) => {
-                if let Some(s) = from_rec(reg, r) {
-                    inv.set(i, Some(s));
+        if part {
+            for mode in MODES {
+                if w.slots
+                    .keys()
+                    .any(|&(m, a, _)| m == mode.code() && (a == 1 || a == 2))
+                {
+                    core.inv_mut(mode).fit(reg);
                 }
             }
         }

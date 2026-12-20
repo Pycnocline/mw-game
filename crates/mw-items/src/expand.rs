@@ -78,6 +78,11 @@ impl PlayerInv {
     /// 仍放不下的作为返回值交给调用方丢出。装上背带或增容核不会丢任何东西。
     pub fn sync(&mut self, reg: &ItemRegistry) -> Vec<ItemStack> {
         reg.set_stack_factor(self.stack_factor(reg));
+        self.fit(reg)
+    }
+
+    /// 只按部件调整格数，不碰全局堆叠倍数。返回值同 [`PlayerInv::sync`]。
+    pub fn fit(&mut self, reg: &ItemRegistry) -> Vec<ItemStack> {
         let mut displaced = Vec::new();
         let (cap, pack) = (self.capacity(reg), self.pack_slots(reg));
         resize(&mut self.inv, cap, &mut displaced);
@@ -92,6 +97,31 @@ impl PlayerInv {
             }
         }
         left
+    }
+
+    /// Shift 点击背包格里的扩容部件时直接装上一件。装上了返回真，
+    /// 之后调用方要 `sync` 或 `fit`。
+    pub fn equip(&mut self, reg: &ItemRegistry, index: usize) -> bool {
+        let Some(s) = self.inv.get(index) else {
+            return false;
+        };
+        let slots = (0..UPGRADE_SLOTS)
+            .filter(|&i| self.upgrade_allows(reg, i, s.item))
+            .collect::<Vec<_>>();
+        let (inv, slots): (&mut Inventory, Vec<usize>) = if !slots.is_empty() {
+            (&mut self.upgrades, slots)
+        } else if self.back_allows(reg, s.item) {
+            (&mut self.back, vec![0])
+        } else {
+            return false;
+        };
+        let Some(&free) = slots.iter().find(|&&i| inv.get(i).is_none()) else {
+            return false;
+        };
+        inv.set(free, Some(s.with_count(1)));
+        self.inv
+            .set(index, (s.count > 1).then(|| s.with_count(s.count - 1)));
+        true
     }
 
     /// 能否整堆收下，不改动内容。先看主背包再看收纳包。

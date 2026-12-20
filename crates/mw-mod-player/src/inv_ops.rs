@@ -39,6 +39,20 @@ pub(crate) fn run_inv(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Resu
             drag(reg, &mut p.inv, &cells, &mut p.cursor, op.button == 1);
         }
         InvKind::QuickMove => {
+            // 扩容部件优先装上；装上会让格数变化，放不下就作废。
+            if p.inv
+                .get(slot)
+                .is_some_and(|s| reg.get(s.item).expand.is_some())
+            {
+                let mut equipped = false;
+                crate::section_ops::guarded(reg, p, |p| {
+                    equipped = p.equip(reg, slot);
+                    Ok(())
+                })?;
+                if equipped {
+                    return Ok(());
+                }
+            }
             let to = if slot < HOTBAR {
                 HOTBAR..p.inv.len()
             } else {

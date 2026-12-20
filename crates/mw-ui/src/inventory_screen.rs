@@ -1,6 +1,5 @@
 //! 背包界面：主背包、快捷栏和合成格。合成格为 2×2（随身）或 3×3（工作台）。
 
-use mw_items::expand::UPGRADE_SLOTS;
 use mw_items::player::{HOTBAR, PLAYER_SLOTS};
 use mw_items::transfer::quick_move_within;
 use mw_items::{
@@ -33,34 +32,6 @@ struct Ctx<'a> {
     player: &'a mut PlayerInv,
     grid: &'a mut Grid,
     recipes: &'a RecipeRegistry,
-}
-
-impl Ctx<'_> {
-    /// Shift 点击扩容部件时直接装上。装上了返回真。
-    fn equip(&mut self, reg: &ItemRegistry, index: usize) -> bool {
-        let Some(s) = self.player.inv.get(index) else {
-            return false;
-        };
-        let slots = (0..UPGRADE_SLOTS)
-            .filter(|&i| self.player.upgrade_allows(reg, i, s.item))
-            .collect::<Vec<_>>();
-        let (inv, slots): (&mut Inventory, Vec<usize>) = if !slots.is_empty() {
-            (&mut self.player.upgrades, slots)
-        } else if self.player.back_allows(reg, s.item) {
-            (&mut self.player.back, vec![0])
-        } else {
-            return false;
-        };
-        let Some(&free) = slots.iter().find(|&&i| inv.get(i).is_none()) else {
-            return false;
-        };
-        inv.set(free, Some(s.with_count(1)));
-        self.player
-            .inv
-            .set(index, (s.count > 1).then(|| s.with_count(s.count - 1)));
-        self.changed();
-        true
-    }
 }
 
 impl Containers for Ctx<'_> {
@@ -97,7 +68,7 @@ impl Containers for Ctx<'_> {
     fn quick_move(&mut self, reg: &ItemRegistry, t: Target) {
         match t.region {
             Region::Player => {
-                if self.equip(reg, t.index) {
+                if self.player.equip(reg, t.index) {
                     return;
                 }
                 let to = if t.index < HOTBAR {

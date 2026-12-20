@@ -26,6 +26,9 @@ const ITEMS: &str = r#"{"items":[
   "tool":{"kind":"pickaxe","tier":0,"speed_pct":120,"max_durability":3}},
  {"key":"pick_frail","name":"脆镐","category":"tool","max_stack":1,
   "tool":{"kind":"pickaxe","tier":1,"speed_pct":150,"max_durability":1}},
+ {"key":"strap","name":"背带","category":"tool","max_stack":4,"expand":{"kind":"strap","slots":9}},
+ {"key":"core","name":"增容核","category":"tool","max_stack":1,"expand":{"kind":"core","factor":2}},
+ {"key":"satchel","name":"收纳包","category":"tool","max_stack":1,"expand":{"kind":"pack","slots":6}},
  {"key":"axe","name":"斧","category":"tool","max_stack":1,
   "tool":{"kind":"axe","tier":1,"speed_pct":150,"max_durability":3}}
 ]}"#;

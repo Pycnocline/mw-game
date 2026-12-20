@@ -77,7 +77,7 @@ fn chest_slots_become_container_actions() {
 fn one_untranslatable_operation_makes_the_whole_batch_direct() {
     for bad in [
         op(Region::Grid, KIND_CLICK, 0, 0, 0),
-        op(Region::Upgrade, KIND_CLICK, 0, 0, 0),
+        op(Region::Upgrade, KIND_SWAP, 0, 0, 0),
         op(Region::Player, KIND_SWAP, 1, 0, 0),
         op(Region::Player, KIND_OTHER, 0, 0, 0),
         op(Region::Player, KIND_PLACE, 3, 0, 2),
