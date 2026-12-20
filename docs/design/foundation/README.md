@@ -9,6 +9,7 @@
 - [存档升级与生成器版本](save-upgrade-and-worldgen-versions.md)
 - [世界管理、滚动备份与恢复](world-management-and-recovery.md)
 - [容器物品数据](container-item-data.md)
+- [畜牧包迁移：多畜栏扩版](husbandry-pens-v2.md)
 
 ## 宿主、命令与联机
 
