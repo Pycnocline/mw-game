@@ -884,6 +884,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-physics"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-player"
 version = "0.2.0"
 dependencies = [

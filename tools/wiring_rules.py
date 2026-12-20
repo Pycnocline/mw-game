@@ -45,6 +45,9 @@ WIRING = {
     "mw-mod-vitals": ("crates/mw-mod-vitals", {
         "mw-runtime", "mw-vitals",
     }),
+    "mw-mod-physics": ("crates/mw-mod-physics", {
+        "mw-runtime", "mw-world",
+    }),
     "mw-mod-economy": ("crates/mw-mod-economy", {
         "mw-economy", "mw-runtime",
     }),
