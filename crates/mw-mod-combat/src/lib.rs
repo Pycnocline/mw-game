@@ -3,15 +3,24 @@
 //! `spawn id 生物名 x y z 基础生命 光照 离基地距离` 接收已选地点，按世界种子判精英。
 //! `turret x y z 等级 初始电量`、`charge x y z 电量` 操作炮塔。 `move id x y z` 更新位置。
 //! `hit id 伤害` 立即扣除生命，整秒结算不会再次扣除命令伤害。倒下的目标立即移出索敌表。
+//!
+//! 单机宿主另用四条命令，保留旧单机战斗包的玩家可见行为（见 `docs/design/foundation/combat-migration.md`）：
+//! `spawn_at id 生物名 x y z 序号 离基地距离 时刻` 按旧骰序刷怪（基础生命 10，已由宿主判过光照），并记下刷怪计数与时刻。
+//! `attacked id 时刻` 记录最近一次攻击玩家的时刻。
+//! `adopt id 生物名 x y z 生命 上限 攻击时刻 词缀` 导入旧存档中的敌人，词缀为逗号分隔的编号 0–5 或 `-`。
+//! `spawn_state 计数 时刻` 直接设置刷怪计数与时刻（宿主刷怪失败仍要消耗序号）。
+//! `despawn id` 移出已不在世的敌人，不计击倒数。
+//! `mode regen_on_hit 0|1` 为 1 时，再生只在受击时结算，不再每整秒结算。
 #![warn(missing_docs)]
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 mod manifest;
 pub use manifest::MANIFEST;
 mod codec;
+mod commands;
 use mw_combat::{
-    can_spawn_hostile, elite_roll, judge, pick_affixes, Elite, Fighter, MobTable, Target, Turret,
-    TurretStatus, MOBS_JSON,
+    can_spawn_hostile, elite_roll, judge, pick_affixes, Affix, Elite, Fighter, MobTable, Target,
+    Turret, TurretStatus, MOBS_JSON,
 };
 use mw_runtime::{BuildError, Builder, Context, Module, System, Wake};
 use std::collections::BTreeMap;
@@ -40,7 +49,7 @@ impl Module for CombatModule {
             "block",
             ["base:guard_turret_t1", "base:guard_turret_t2"].map(str::to_owned),
         )?;
-        b.system(Combat {
+        b.system(CombatSystem {
             seed: b.seed(),
             table,
             state: Default::default(),
@@ -58,6 +67,8 @@ pub struct Hostile {
     pub elite: Option<Elite>,
     /// 当前与最大生命、每秒再生。
     pub fighter: Fighter,
+    /// 最近一次攻击玩家的时刻（毫秒）。
+    pub last_attack_ms: u64,
 }
 /// 炮塔实际命中的伤害通知，不承担再次扣除生命的职责。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -84,107 +95,47 @@ pub struct CombatSnapshot {
     pub kills: u64,
     /// 下一次结算时刻。无活动则休眠。
     pub due_ms: Option<u64>,
+    /// 宿主按序号刷怪的累计次数。
+    pub spawn_counter: u64,
+    /// 宿主最近一次刷怪的时刻（毫秒）。
+    pub last_spawn_ms: u64,
+    /// 再生只在受击时结算，不再每整秒结算。
+    pub regen_on_hit: bool,
 }
-struct Combat {
+/// 战斗系统本体。单机宿主直接持有它并通过 [`System::command`] 发命令；联机由 [`CombatModule`] 装配。
+pub struct CombatSystem {
     seed: u64,
     table: MobTable,
     state: CombatSnapshot,
 }
-fn num<T: std::str::FromStr>(s: &str) -> Result<T, String> {
-    s.parse().map_err(|_| "数值无效".into())
-}
-fn pos(x: &str, y: &str, z: &str) -> Result<[i32; 3], String> {
-    Ok([num(x)?, num(y)?, num(z)?])
-}
-
-impl Combat {
-    fn known(&self, key: &str) -> bool {
-        self.table
-            .kinds
-            .iter()
-            .any(|k| k.id == key || k.variants.iter().any(|v| v.id == key))
+impl CombatSystem {
+    /// 以世界种子建立空的战斗系统。
+    pub fn new(seed: u64) -> Result<Self, String> {
+        let table = MobTable::from_json(MOBS_JSON).map_err(|e| format!("{e:?}"))?;
+        Ok(Self {
+            seed,
+            table,
+            state: Default::default(),
+        })
     }
-    fn apply(&mut self, text: &str) -> Result<u32, String> {
-        let words: Vec<_> = text.split_ascii_whitespace().collect();
-        match words.as_slice() {
-            ["spawn", id, key, x, y, z, base, light, dist] => {
-                let id = num(id)?;
-                let base: u32 = num(base)?;
-                if base == 0
-                    || !can_spawn_hostile(num(light)?)
-                    || !self.known(key)
-                    || self.state.enemies.contains_key(&id)
-                {
-                    return Err("生成条件不满足".into());
-                }
-                let roll = |n| judge(self.seed, &[id, n]);
-                let elite = elite_roll(true, num(dist)?, roll(0)).then(|| Elite {
-                    affixes: pick_affixes(roll(1), roll(2), roll(3)),
-                });
-                let max_hp = elite.as_ref().map_or(base, |e| e.max_hp(base));
-                let regen_per_s = elite.as_ref().map_or(0, Elite::regen_per_s);
-                self.state.enemies.insert(
-                    id,
-                    Hostile {
-                        kind: key.to_string(),
-                        pos: pos(x, y, z)?,
-                        elite,
-                        fighter: Fighter {
-                            hp: max_hp,
-                            max_hp,
-                            regen_per_s,
-                        },
-                    },
-                );
-                Ok(max_hp)
-            }
-            ["turret", x, y, z, tier, energy] => {
-                let p = pos(x, y, z)?;
-                let tier = num(tier)?;
-                if !matches!(tier, 1 | 2) || self.state.towers.contains_key(&p) {
-                    return Err("炮塔位置或等级无效".into());
-                }
-                let mut t = Turret::new(tier, u32::MAX);
-                let added = t.charge(num(energy)?);
-                self.state.towers.insert(p, t);
-                Ok(added)
-            }
-            ["charge", x, y, z, n] => Ok(self
-                .state
-                .towers
-                .get_mut(&pos(x, y, z)?)
-                .ok_or("没有炮塔")?
-                .charge(num(n)?)),
-            ["move", id, x, y, z] => {
-                self.state
-                    .enemies
-                    .get_mut(&num::<u64>(id)?)
-                    .ok_or("敌人不存在")?
-                    .pos = pos(x, y, z)?;
-                Ok(0)
-            }
-            ["hit", id, n] => {
-                let id = num::<u64>(id)?;
-                let n = num(n)?;
-                if n == 0 {
-                    return Err("伤害不能为零".into());
-                }
-                self.state.enemies.get(&id).ok_or("敌人不存在")?;
-                Ok(self.state.damage(id, n).0)
-            }
-            _ => Err("战斗命令无效".into()),
-        }
+    /// 当前战场状态的借用。
+    pub fn view(&self) -> &CombatSnapshot {
+        &self.state
     }
 }
 impl CombatSnapshot {
     fn wake(&self) -> Wake {
         self.due_ms.map_or(Wake::Idle, Wake::At)
     }
-    fn damage(&mut self, id: u64, n: u32) -> (u32, bool) {
+    fn damage(&mut self, id: u64, n: u32, regen: bool) -> (u32, bool) {
         let target = self.enemies.get_mut(&id).expect("索敌结果仍存活");
         let loss = n.min(target.fighter.hp);
         target.fighter.hp -= loss;
         let killed = target.fighter.hp == 0;
+        if regen && !killed {
+            let f = &mut target.fighter;
+            f.hp = f.hp.saturating_add(f.regen_per_s).min(f.max_hp);
+        }
         if killed {
             self.enemies.remove(&id);
             self.kills = self.kills.saturating_add(1);
@@ -192,13 +143,15 @@ impl CombatSnapshot {
         (loss, killed)
     }
     fn needs_regen(&self) -> bool {
-        self.enemies
-            .values()
-            .any(|e| e.fighter.hp < e.fighter.max_hp && e.fighter.regen_per_s > 0)
+        !self.regen_on_hit
+            && self
+                .enemies
+                .values()
+                .any(|e| e.fighter.hp < e.fighter.max_hp && e.fighter.regen_per_s > 0)
     }
 }
 
-impl System for Combat {
+impl System for CombatSystem {
     type Snapshot = CombatSnapshot;
     fn name(&self) -> &'static str {
         COMBAT_ID
@@ -240,7 +193,7 @@ impl System for Combat {
                 .unwrap()
                 .tick(1000, origin, &targets);
             for shot in shots {
-                let (damage, killed) = s.damage(shot.target, shot.damage);
+                let (damage, killed) = s.damage(shot.target, shot.damage, false);
                 if killed {
                     targets.retain(|t| t.id != shot.target);
                 }
@@ -253,8 +206,10 @@ impl System for Combat {
                 });
             }
         }
-        for enemy in s.enemies.values_mut() {
-            enemy.fighter.second(0);
+        if !s.regen_on_hit {
+            for enemy in s.enemies.values_mut() {
+                enemy.fighter.second(0);
+            }
         }
         s.due_ms = if s.needs_regen()
             || s.towers
@@ -271,13 +226,13 @@ impl System for Combat {
     fn snapshot(&self) -> CombatSnapshot {
         self.state.clone()
     }
+    fn version(&self) -> u32 {
+        2
+    }
     fn save(&self) -> Vec<u8> {
         self.encode()
     }
     fn restore(&self, version: u32, bytes: &[u8]) -> Result<Self, String> {
-        if version != self.version() {
-            return Err("未知战斗版本".into());
-        }
-        self.decode(bytes)
+        self.decode(version, bytes)
     }
 }

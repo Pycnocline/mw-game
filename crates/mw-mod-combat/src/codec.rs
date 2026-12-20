@@ -4,12 +4,15 @@ use mw_runtime::{Reader, Writer};
 fn point(r: &mut Reader<'_>) -> Result<[i32; 3], String> {
     Ok([r.i32()?, r.i32()?, r.i32()?])
 }
-impl Combat {
+impl CombatSystem {
     pub(super) fn encode(&self) -> Vec<u8> {
         let s = &self.state;
         let mut w = Writer::new();
         w.u64(s.due_ms.unwrap_or(0))
             .u64(s.kills)
+            .u64(s.spawn_counter)
+            .u64(s.last_spawn_ms)
+            .u8(u8::from(s.regen_on_hit))
             .u32(s.enemies.len() as u32);
         for (&id, e) in &s.enemies {
             let [x, y, z] = e.pos;
@@ -18,6 +21,7 @@ impl Combat {
                 .i32(x)
                 .i32(y)
                 .i32(z)
+                .u64(e.last_attack_ms)
                 .bytes(&e.fighter.encode())
                 .bytes(&e.elite.as_ref().map(Elite::encode).unwrap_or_default());
         }
@@ -27,18 +31,32 @@ impl Combat {
         }
         w.finish()
     }
-    pub(super) fn decode(&self, bytes: &[u8]) -> Result<Self, String> {
+    /// `version` 为 1 的旧域没有刷怪计数、攻击时刻与再生开关，按零读入。
+    pub(super) fn decode(&self, version: u32, bytes: &[u8]) -> Result<Self, String> {
         let mut r = Reader::new(bytes);
         let due = r.u64()?;
+        if !matches!(version, 1 | 2) {
+            return Err("未知战斗版本".into());
+        }
         let mut s = CombatSnapshot {
             due_ms: (due != 0).then_some(due),
             kills: r.u64()?,
             ..Default::default()
         };
+        if version == 2 {
+            s.spawn_counter = r.u64()?;
+            s.last_spawn_ms = r.u64()?;
+            s.regen_on_hit = match r.u8()? {
+                0 => false,
+                1 => true,
+                _ => return Err("再生开关非法".into()),
+            };
+        }
         for _ in 0..r.u32()? {
             let id = r.u64()?;
             let kind = r.str()?.to_owned();
             let pos = point(&mut r)?;
+            let last_attack_ms = if version == 2 { r.u64()? } else { 0 };
             let fighter = Fighter::decode(r.bytes()?)?;
             let elite = match r.bytes()? {
                 [] => None,
@@ -55,6 +73,7 @@ impl Combat {
                             pos,
                             fighter,
                             elite,
+                            last_attack_ms,
                         },
                     )
                     .is_some()
