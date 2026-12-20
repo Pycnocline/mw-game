@@ -60,6 +60,7 @@ impl VoxelGame {
                 notices: io.notices,
                 pending_damage: io.pending_damage,
                 env: io.env,
+                weather: &self.env.weather,
                 player_pos: io.player_pos,
                 player_eye: io.player_eye,
                 seed: self.admin.seed,

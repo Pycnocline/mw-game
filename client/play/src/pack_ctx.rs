@@ -6,7 +6,7 @@ use crate::survival::{Bindings, Mode};
 use glam::Vec3;
 use mw_items::{ItemRegistry, ItemStack, PlayerInv};
 use mw_vitals::DamageSource;
-use mw_world::environment::EnvironmentView;
+use mw_world::environment::{EnvironmentView, WeatherRegistry};
 use mw_world::{BlockPos, Registry, World};
 
 /// 玩法包处理方块或生物交互后的结果。
@@ -46,6 +46,8 @@ pub struct PackContext<'a> {
     pub notices: &'a mut Vec<String>,
     pub pending_damage: &'a mut Vec<(DamageSource, u32)>,
     pub env: &'a EnvironmentView,
+    /// 与当前环境共用的天气表，供长区间追赶时查询自然天气。
+    pub weather: &'a WeatherRegistry,
     pub player_pos: Vec3,
     pub player_eye: Vec3,
     pub seed: i64,

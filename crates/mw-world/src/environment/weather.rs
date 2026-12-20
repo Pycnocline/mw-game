@@ -90,6 +90,18 @@ impl WeatherRegistry {
         self.index.get(id).map(|&i| &self.specs[i])
     }
 
+    /// 查询某一游戏时刻的自然天气，初始窗口为晴朗。显式改天气的窗口由宿主
+    /// 使用实际环境快照覆盖，后续窗口继续按相同种子与注册表抽取。
+    pub fn natural_at(&self, seed: u64, sim_ms: u64) -> Option<&WeatherSpec> {
+        let window = sim_ms / WEATHER_WINDOW_MS;
+        let id = if window == 0 {
+            WEATHER_CLEAR
+        } else {
+            pick_weather(seed, window, self)?
+        };
+        self.get(id)
+    }
+
     /// 按登记顺序返回全部天气规格。
     pub fn all(&self) -> &[WeatherSpec] {
         &self.specs

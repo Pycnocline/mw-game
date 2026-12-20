@@ -81,16 +81,8 @@ pub(crate) fn climate_at(seed: i64, pos: BlockPos) -> Climate {
     Climate { temp, humid }
 }
 
-/// 检查耕地周围水平 4 格内（高度差 ±1）是否有水方块，或正在较强降雨。
-pub(crate) fn is_watered(
-    world: &World,
-    registry: &Registry,
-    pos: BlockPos,
-    wet_rain: bool,
-) -> bool {
-    if wet_rain {
-        return true;
-    }
+/// 检查耕地周围水平 4 格内（高度差 ±1）是否有水方块。
+pub(crate) fn is_watered(world: &World, registry: &Registry, pos: BlockPos) -> bool {
     for dy in -1..=1 {
         for dz in -WATER_RADIUS..=WATER_RADIUS {
             for dx in -WATER_RADIUS..=WATER_RADIUS {

@@ -6,7 +6,8 @@ use crate::packs::farm_data::{
 };
 use crate::packs::farm_save::PlotCell;
 use crate::PackContext;
-use mw_crops::{Block as CropBlock, CropTable, PlotEnv, PlotEvent, PlotState};
+use mw_crops::{Block as CropBlock, CropTable, Plot, PlotEnv, PlotEvent, PlotState};
+use mw_world::environment::{EnvironmentView, WeatherRegistry, WEATHER_WINDOW_MS};
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, Registry, World};
 
 pub(crate) fn stage_block_name(stage: u8) -> &'static str {
@@ -25,14 +26,10 @@ pub(crate) fn sync_crop_block(
     world: &mut World,
     registry: &Registry,
     farm_pos: BlockPos,
-    state: &PlotState,
+    plot: &Plot,
 ) {
     let above = farm_pos.offset([0, 1, 0]);
-    let stage = match state {
-        PlotState::Mature => 4,
-        PlotState::Growing { stage, .. } => *stage,
-        PlotState::Blocked(_) => return,
-    };
+    let stage = plot.started_stage();
     if let Some(id) = registry.lookup(stage_block_name(stage)) {
         if world.block(above) != Some(id) {
             world.set_block(above, id);
@@ -46,20 +43,52 @@ pub(crate) fn advance_cell(
     pos: BlockPos,
     ctx: &mut PackContext<'_>,
 ) {
-    if cell.plot.is_none() || ctx.world.block(pos).is_none() {
+    if ctx.world.block(pos).is_none() {
         return;
     }
-    let watered = is_watered(ctx.world, ctx.registry, pos, ctx.env.precipitation >= 50);
-    let env = PlotEnv {
-        climate: climate_at(ctx.seed, pos),
-        watered,
-        below2: None,
+    let Some(plot) = cell.plot.as_mut() else {
+        return;
     };
-    if let Some(plot) = cell.plot.as_mut() {
-        let _ = plot.advance_to(ctx.now_ms, crops, &mut cell.soil, &env, 100, false);
-        let st = plot.state();
-        sync_crop_block(ctx.world, ctx.registry, pos, &st);
+    let due = match plot.state() {
+        PlotState::Growing { due_ms, .. } => due_ms <= ctx.now_ms,
+        PlotState::Blocked(_) => true,
+        PlotState::Mature => false,
+    };
+    if due {
+        plot.advance_with_rain(
+            ctx.now_ms,
+            crops,
+            &mut cell.soil,
+            &plot_env(ctx, pos),
+            100,
+            |at| rain_window(ctx.weather, ctx.seed, ctx.env, at),
+        );
     }
+    sync_crop_block(ctx.world, ctx.registry, pos, plot);
+}
+
+fn plot_env(ctx: &PackContext<'_>, pos: BlockPos) -> PlotEnv<'static> {
+    PlotEnv {
+        climate: climate_at(ctx.seed, pos),
+        watered: is_watered(ctx.world, ctx.registry, pos),
+        below2: None,
+    }
+}
+
+/// 天气边界归新窗口。帧起点的实际天气可能由指令设置，不能把它倒推到过去。
+fn rain_window(reg: &WeatherRegistry, seed: i64, view: &EnvironmentView, at: u64) -> (bool, u64) {
+    let start = at / WEATHER_WINDOW_MS * WEATHER_WINDOW_MS;
+    let mut through = start.saturating_add(WEATHER_WINDOW_MS - 1);
+    if (start..=at).contains(&view.sim_ms) {
+        return (view.precipitation >= 50, through);
+    }
+    if at < view.sim_ms {
+        through = through.min(view.sim_ms - 1);
+    }
+    let wet = reg
+        .natural_at(seed as u64, at)
+        .is_some_and(|s| s.precipitation >= 50);
+    (wet, through)
 }
 
 pub(crate) fn harvest_cell(
@@ -68,21 +97,14 @@ pub(crate) fn harvest_cell(
     farm_pos: BlockPos,
     ctx: &mut PackContext<'_>,
 ) -> bool {
-    let watered = is_watered(
-        ctx.world,
-        ctx.registry,
-        farm_pos,
-        ctx.env.precipitation >= 50,
-    );
     let Some(plot) = cell.plot.as_mut() else {
         return false;
     };
-    let env = PlotEnv {
-        climate: climate_at(ctx.seed, farm_pos),
-        watered,
-        below2: None,
-    };
-    let _ = plot.advance_to(ctx.now_ms, crops, &mut cell.soil, &env, 100, false);
+    let mut env = plot_env(ctx, farm_pos);
+    plot.advance_with_rain(ctx.now_ms, crops, &mut cell.soil, &env, 100, |at| {
+        rain_window(ctx.weather, ctx.seed, ctx.env, at)
+    });
+    env.watered |= rain_window(ctx.weather, ctx.seed, ctx.env, ctx.now_ms).0;
     let Some(event) = plot.harvest(ctx.now_ms, crops, &mut cell.soil, &env, 100) else {
         return false;
     };
@@ -128,3 +150,6 @@ pub(crate) fn format_look(cell: &PlotCell, block_id: &str) -> Vec<LookLine> {
     }
     lines
 }
+
+#[cfg(test)]
+mod weather_tests;

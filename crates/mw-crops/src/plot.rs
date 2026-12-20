@@ -75,6 +75,14 @@ impl Plot {
             due_ms: self.growth.at,
         }
     }
+    /// 最近已经开始的生长阶段。下一阶段因缺水等原因尚未开始时仍显示上一阶段。
+    pub fn started_stage(&self) -> u8 {
+        self.growth
+            .stage
+            .saturating_sub(u8::from(self.blocked.is_some()))
+            .max(1)
+    }
+
     pub fn remainder(&self) -> u32 {
         self.growth.acc.rem
     }
@@ -155,6 +163,44 @@ impl Plot {
             }
         }
         events
+    }
+
+    /// 手动收获的地块按雨水窗口追赶。回调返回该时刻是否有足量降雨以及
+    /// 本次天气仍有效的最后一毫秒。固定灌溉、土壤和气候在本段内不变。
+    pub fn advance_with_rain(
+        &mut self,
+        now_ms: u64,
+        t: &CropTable,
+        soil: &mut Soil,
+        env: &PlotEnv<'_>,
+        pacing_percent: u32,
+        mut rain: impl FnMut(u64) -> (bool, u64),
+    ) {
+        let irrigated = env.watered;
+        let mut at = self.growth.at;
+        while at <= now_ms && !matches!(self.growth.phase, Phase::Ripe | Phase::Beyond) {
+            let (wet, end) = if irrigated { (true, now_ms) } else { rain(at) };
+            let env = PlotEnv {
+                watered: wet,
+                ..*env
+            };
+            let through = end.clamp(at, now_ms);
+            // 已阻塞的地块按传入时刻重试，必须在窗口第一毫秒就能重新开长。
+            if self.blocked.is_some() {
+                self.advance_to(at, t, soil, &env, pacing_percent, false);
+            }
+            if self.blocked.is_none() {
+                self.advance_to(through, t, soil, &env, pacing_percent, false);
+            }
+            // 沿用存档中的待检查时刻。换帧或重载都无需重放已确认的旱期。
+            if self.blocked.is_some() {
+                self.growth.at = through;
+            }
+            if through == now_ms {
+                break;
+            }
+            at = (through + 1).max(self.growth.at);
+        }
     }
 
     pub fn harvest(
