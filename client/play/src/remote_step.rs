@@ -14,7 +14,8 @@ impl VoxelGame {
         mut survival: Option<&mut Survival<'_>>,
     ) -> (FrameOutput, bool) {
         self.times.begin();
-        let mut input = *input;
+        // 死着时输入全部作废，只保留视角转动，与单机一致。
+        let mut input = self.gate_input(*input);
         let mut main_hand = true;
         let held = match survival.as_deref_mut() {
             Some(s) => {

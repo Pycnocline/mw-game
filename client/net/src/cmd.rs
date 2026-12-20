@@ -68,6 +68,8 @@ pub enum SessionCmd {
         /// 目标生物编号。
         actor_id: u64,
     },
+    /// 死后重生：服务端复原体征并把玩家放回床边或出生点，确认后客户端按新位置重新入场。映射见 `cmd_life`。
+    Respawn,
     /// 取合成格成品。映射见 `cmd_craft`。
     Craft {
         /// 合成格边长，2（随身）或 3（工作台）。
@@ -145,7 +147,7 @@ impl SessionCmd {
                 button,
                 expect_rev,
             },
-            life @ (Self::Eat { .. } | Self::Door { .. } | Self::Sleep { .. }) => {
+            life @ (Self::Eat { .. } | Self::Door { .. } | Self::Sleep { .. } | Self::Respawn) => {
                 life.life_authority()
             }
             craft @ (Self::Craft { .. }

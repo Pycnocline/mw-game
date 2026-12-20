@@ -85,6 +85,8 @@ pub enum RemoteCmd {
         /// 床的世界坐标。
         bed: [i32; 3],
     },
+    /// 死后重生。
+    Respawn,
 }
 
 /// 命令的结论要不要告诉玩家。背包与拾取没有画面预测，抢拾失败很常见，所以默认不打扰。
@@ -96,6 +98,8 @@ pub enum Tell {
     Fail,
     /// 被拒时提示原因；成功时提示已睡下、重生点已绑到这张床。
     Slept,
+    /// 被拒时提示原因，并让本机重新允许按键重试；成功时收起死亡画面。
+    Respawn,
 }
 
 impl RemoteCmd {
@@ -104,6 +108,7 @@ impl RemoteCmd {
         match self {
             Self::Eat { .. } | Self::Door { .. } => Tell::Fail,
             Self::Sleep { .. } => Tell::Slept,
+            Self::Respawn => Tell::Respawn,
             _ => Tell::Quiet,
         }
     }
@@ -119,6 +124,8 @@ pub(crate) struct Sync {
     pub(super) attack: Option<u64>,
     /// 本帧攒下、尚未发出的使用类命令：进食、开门、睡觉。
     pub(super) uses: Vec<RemoteCmd>,
+    /// 服务端通知过的死亡与重生请求的进度。
+    pub(super) death: super::respawn::Death,
 }
 
 /// 解码服务端发来的背包。物品键对不上或数据损坏时返回错误，调用方应保留原背包。

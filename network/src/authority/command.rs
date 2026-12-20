@@ -135,6 +135,8 @@ pub enum AuthorityCommand {
         /// 0 左键、1 右键、2 放进背包、3 垃圾格、4 取满。
         button: u8,
     },
+    /// 死后重生：体征与饱腹恢复，回到绑定且仍在的床边，否则回到出生点。只有死亡中的发令玩家能用。
+    Respawn,
 }
 
 pub(super) fn chunk_of_block(pos: &[i32; 3]) -> ChunkPos {
@@ -154,7 +156,8 @@ impl AuthorityCommand {
             | Self::Craft { .. }
             | Self::GridClear
             | Self::Throw { .. }
-            | Self::Palette { .. } => ChunkPos::new(0, 0, 0),
+            | Self::Palette { .. }
+            | Self::Respawn => ChunkPos::new(0, 0, 0),
             Self::Door { lower: pos, .. } | Self::Sleep { bed: pos } => chunk_of_block(pos),
             Self::PlaceBlock { pos, .. }
             | Self::Break { pos, .. }
@@ -178,7 +181,8 @@ impl AuthorityCommand {
             | Self::Craft { .. }
             | Self::GridClear
             | Self::Throw { .. }
-            | Self::Palette { .. } => None,
+            | Self::Palette { .. }
+            | Self::Respawn => None,
             Self::Door { .. } | Self::Sleep { .. } => Some(self.chunk_pos()),
             Self::PlaceBlock { .. }
             | Self::Break { .. }

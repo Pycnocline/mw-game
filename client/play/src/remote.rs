@@ -6,6 +6,7 @@ mod dimension;
 mod edits;
 mod inv;
 mod place;
+mod respawn;
 mod spawn;
 mod uses;
 
@@ -135,5 +136,7 @@ mod tests;
 
 #[cfg(test)]
 mod inv_tests;
+#[cfg(test)]
+mod respawn_tests;
 #[cfg(test)]
 mod uses_tests;

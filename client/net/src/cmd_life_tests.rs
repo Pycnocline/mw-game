@@ -28,3 +28,11 @@ fn sleep_maps_bed() {
         AuthorityCommand::Sleep { bed: [4, 5, 6] }
     );
 }
+
+#[test]
+fn respawn_maps_to_the_wire_command() {
+    assert_eq!(
+        SessionCmd::Respawn.into_authority(),
+        AuthorityCommand::Respawn
+    );
+}

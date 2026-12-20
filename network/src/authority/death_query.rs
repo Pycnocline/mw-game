@@ -79,10 +79,12 @@ impl DeathNotice {
     }
 }
 
-/// 在模拟线程上鉴权并读取：只回比 `after` 新的最近一次死亡。
+/// 在模拟线程上鉴权并读取：只回比 `after` 新的最近一次死亡，且玩家此刻仍是死亡状态。
+/// 重生之后旧通知不再发出，重连或重启的客户端不会把已活过来的玩家当成死者。
 pub(super) fn answer(st: &mut AuthorityState, player: PlayerId, after: u64) -> DeathNotice {
     st.vitals
         .notice(player.0)
+        .filter(|_| st.vitals.rec(player.0).is_some_and(|r| r.is_dead()))
         .filter(|n| n.seq > after)
         .unwrap_or(DeathNotice::NONE)
 }

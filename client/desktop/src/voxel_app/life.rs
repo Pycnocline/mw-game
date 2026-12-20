@@ -41,7 +41,12 @@ impl Play {
         if self.overlay.captures() || !matches!(k, Key::Enter | Key::NumpadEnter | Key::Space) {
             return false;
         }
-        if !repeat && self.game.respawn() {
+        // 联机：请求交给服务端，死亡画面等回执再收；单机本机重生。
+        if self.net.is_some() {
+            if !repeat {
+                self.game.request_remote_respawn();
+            }
+        } else if !repeat && self.game.respawn() {
             self.overlay.on_respawn();
         }
         true

@@ -80,7 +80,7 @@ impl VoxelGame {
             air_ms: rec.air_ms(),
             max_air_ms: cfg.max_air_ms,
             burning: rec.snap.burning_ms > 0,
-            dead: rec.is_dead(),
+            dead: rec.is_dead() || self.remote_dead(),
         }
     }
 
@@ -110,7 +110,7 @@ impl VoxelGame {
 
     /// 死着时的输入全部作废，只保留视角转动。
     pub(crate) fn gate_input(&self, input: FrameInput) -> FrameInput {
-        if !self.life.dom.rec().is_dead() {
+        if !self.life.dom.rec().is_dead() && !self.remote_dead() {
             return input;
         }
         FrameInput {

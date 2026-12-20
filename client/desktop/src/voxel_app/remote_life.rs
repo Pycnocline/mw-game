@@ -109,8 +109,8 @@ impl Play {
 impl Play {
     /// 服务端通知本玩家死亡：记死亡点、写聊天，并提示死因与遗物箱。
     ///
-    /// 服务端目前没有重生命令，所以不显示“按 Enter 重生”的死亡画面，也不在本机重生：
-    /// 本机重生会把玩家挪到本机算出的出生点，与服务端记录的位置对不上。位置以服务端上报为准。
+    /// 显示与单机相同的死亡画面，按重生键发 `Respawn` 给服务端；本机不自行重生，
+    /// 落点以服务端确认后给出的位置为准。
     pub(super) fn on_remote_death(&mut self, relic: Option<[i32; 3]>) {
         let death = self.game.remote_death(relic);
         self.overlay.on_death(&death);

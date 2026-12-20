@@ -50,7 +50,24 @@ fn only_door_and_sleep_need_a_chunk_grant_and_the_target_follows_the_block() {
 
 #[test]
 fn unknown_tags_after_the_life_commands_stay_rejected() {
-    assert!(AuthorityCommand::decode(&[17, 0, 0]).is_err());
+    assert!(AuthorityCommand::decode(&[18, 0, 0]).is_err());
     assert!(AuthorityCommand::decode(&[10]).is_err());
     assert!(AuthorityCommand::decode(&[11; 20]).is_err());
+}
+
+#[test]
+fn respawn_is_the_single_tag_17_without_a_target() {
+    let bytes = AuthorityCommand::Respawn.encode().unwrap();
+    assert_eq!(bytes, [17]);
+    assert_eq!(
+        AuthorityCommand::decode(&bytes).unwrap(),
+        AuthorityCommand::Respawn
+    );
+    assert!(AuthorityCommand::decode(&[17, 0]).is_err());
+    let cmd = AuthorityCommand::Respawn;
+    assert_eq!(
+        (cmd.chunk_pos(), cmd.grant_chunk()),
+        (ChunkPos::new(0, 0, 0), None)
+    );
+    assert!(cmd.receipt_target_ok(ChunkPos::new(0, 0, 0)));
 }

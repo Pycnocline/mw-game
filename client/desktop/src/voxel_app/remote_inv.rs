@@ -93,6 +93,7 @@ fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
         RemoteCmd::Eat { slot } => SessionCmd::Eat { slot },
         RemoteCmd::Door { lower } => SessionCmd::Door { lower },
         RemoteCmd::Sleep { bed } => SessionCmd::Sleep { bed },
+        RemoteCmd::Respawn => SessionCmd::Respawn,
     }
 }
 

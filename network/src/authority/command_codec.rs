@@ -92,7 +92,9 @@ impl AuthorityCommand {
                 out.extend_from_slice(&actor_id.to_le_bytes());
                 Ok(out)
             }
-            Self::Eat { .. } | Self::Door { .. } | Self::Sleep { .. } => Ok(self.encode_life()),
+            Self::Eat { .. } | Self::Door { .. } | Self::Sleep { .. } | Self::Respawn => {
+                Ok(self.encode_life())
+            }
             Self::Craft { .. } | Self::GridClear | Self::Throw { .. } | Self::Palette { .. } => {
                 Ok(self.encode_craft())
             }
@@ -200,7 +202,7 @@ impl AuthorityCommand {
                     actor_id: u64::from_le_bytes(input.try_into()?),
                 })
             }
-            10..=12 => Self::decode_life(tag, input),
+            10..=12 | 17 => Self::decode_life(tag, input),
             13..=16 => Self::decode_craft(tag, input),
             other => bail!("unknown authority command tag {other}"),
         }

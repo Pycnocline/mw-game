@@ -72,7 +72,8 @@ impl VoxelGame {
     /// 服务端通知本玩家死亡：给界面一份与单机相同的死亡记录。
     ///
     /// 位置取本机当前位置（以服务端上报为准），死因服务端不报，按“其他”。
-    pub fn remote_death(&self, relic: Option<[i32; 3]>) -> Death {
+    pub fn remote_death(&mut self, relic: Option<[i32; 3]>) -> Death {
+        self.mark_remote_dead();
         Death {
             at: self.player.body.pos,
             source: DamageSource::Other,

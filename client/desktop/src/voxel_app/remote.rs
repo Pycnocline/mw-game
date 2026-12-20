@@ -196,8 +196,14 @@ impl Play {
                     self.push_notice(tr_args("desk.net.chest_failed", &[("error", &error)]));
                 }
                 SessionEvent::CommandAck { prediction, .. } => {
-                    if self.remote_inv.take_tell(prediction) == Tell::Slept {
-                        self.push_notice(tr("desk.net.slept"));
+                    match self.remote_inv.take_tell(prediction) {
+                        Tell::Slept => self.push_notice(tr("desk.net.slept")),
+                        // 服务端已让玩家复活：收起死亡画面，随后的入场事件带来落点。
+                        Tell::Respawn => {
+                            self.game.remote_respawned();
+                            self.overlay.on_respawn();
+                        }
+                        _ => {}
                     }
                     self.remote_inv.settle(prediction);
                     self.game.await_remote_snapshot(prediction.0)
@@ -211,6 +217,9 @@ impl Play {
                     // 背包与拾取没有画面预测；抢拾失败很常见，不打扰玩家。
                     // 进食、开门、睡觉被拒时说明原因。
                     let tell = self.remote_inv.take_tell(prediction);
+                    if tell == Tell::Respawn {
+                        self.game.remote_respawn_refused();
+                    }
                     if self.remote_inv.settle(prediction) {
                         if tell != Tell::Quiet {
                             self.push_notice(tr_args("desk.net.cmd_err", &[("error", &error)]));

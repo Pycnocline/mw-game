@@ -1,10 +1,11 @@
-//! 生命类命令的规范小端编码：进食（10）、开门（11）、睡觉（12），均为定长。
+//! 生命类命令的规范小端编码：进食（10）、开门（11）、睡觉（12）、重生（17），均为定长。
 //!
 //! | 标签 | 内容 |
 //! | --- | --- |
 //! | 10 | `u16` 背包格号 |
 //! | 11 | 下半格 3 个 `i32` · `u64` 预期区块修订（0 不核对） |
 //! | 12 | 床的 3 个 `i32` |
+//! | 17 | 无内容 |
 
 use super::command::AuthorityCommand;
 use super::command_codec::{put_pos, read_pos};
@@ -33,11 +34,12 @@ impl AuthorityCommand {
                 put_pos(&mut out, bed);
                 out
             }
+            Self::Respawn => vec![17],
             _ => Vec::new(),
         }
     }
 
-    /// 解码标签 10 至 12 的载荷（不含标签），拒绝长度不符。
+    /// 解码标签 10 至 12 与 17 的载荷（不含标签），拒绝长度不符。
     pub(super) fn decode_life(tag: u8, input: &[u8]) -> Result<Self> {
         match tag {
             10 => {
@@ -58,6 +60,10 @@ impl AuthorityCommand {
                 Ok(Self::Sleep {
                     bed: read_pos(input)?,
                 })
+            }
+            17 => {
+                ensure!(input.is_empty(), "bad respawn command length");
+                Ok(Self::Respawn)
             }
             other => bail!("unknown life command tag {other}"),
         }

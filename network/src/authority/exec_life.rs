@@ -39,6 +39,17 @@ pub(super) fn run_life_cmd(
     let done = st
         .plan_life(ticket, (player, op), cmd)
         .and_then(|p| commit(st, (player, op, now, digest), cmd, p));
+    settle(st, who, now, done)
+}
+
+/// 命令有了结论：成功就把回执写进会话，失败就封存为未执行。两种情况都释放会话占用。
+pub(super) fn settle(
+    st: &mut AuthorityState,
+    who: (PlayerId, OpId, Digest),
+    now: u64,
+    done: Result<CommandReceipt>,
+) -> Result<CommandReceipt> {
+    let (player, op, digest) = who;
     match done {
         Ok(receipt) => {
             let saved = st

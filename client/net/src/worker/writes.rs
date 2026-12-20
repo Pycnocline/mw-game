@@ -182,6 +182,15 @@ impl Worker {
                 error: "command outcome unknown, refreshing authoritative state".to_owned(),
             }),
         }
+        // 重生：位置由服务端定。回执之后取回权威位置，按入场处理（暂停上报、等碰撞区块）。
+        if matches!(cmd, AuthorityCommand::Respawn) {
+            match self.client.fetch_spawn(self.cfg.mode).await {
+                Ok(spawn) => self.install_spawn(spawn.feet),
+                Err(e) => self.enter_reconnect(e.to_string()),
+            }
+            self.last_inv_at = Instant::now() - Duration::from_secs(10);
+            return;
+        }
         // 背包、拾取、攻击、合成、清格、丢出与创造取物不改某个已知区块的方块，掉落随后续场景同步到达。背包本身下一轮轮询取回。
         self.last_inv_at = Instant::now() - Duration::from_secs(10);
         if matches!(

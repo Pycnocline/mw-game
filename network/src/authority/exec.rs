@@ -84,6 +84,9 @@ pub(super) fn execute_command(
         | AuthorityCommand::Palette { .. } => {
             super::exec_craft::run_craft_cmd(st, ticket, (player, op, digest), cmd, now)
         }
+        AuthorityCommand::Respawn => {
+            super::exec_respawn::run_respawn(st, ticket, (player, op, digest), now)
+        }
         AuthorityCommand::Eat { .. }
         | AuthorityCommand::Door { .. }
         | AuthorityCommand::Sleep { .. } => {
