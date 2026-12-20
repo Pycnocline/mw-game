@@ -11,8 +11,8 @@ impl ThermalSite {
             .iter()
             .map(|(&pos, h)| SavedFurnace {
                 pos,
-                spec: SPEC,
-                recipe: RECIPE,
+                spec: h.spec,
+                recipe: h.recipe,
                 state: h.furnace.capture(),
             })
             .collect();
@@ -46,26 +46,35 @@ impl ThermalSite {
         }
         let mut rows = BTreeMap::new();
         for mut f in data.furnaces {
+            let kiln = f.spec.heat_power == SPEC.heat_power
+                && f.spec.stations == SPEC.stations
+                && f.recipe == RECIPE;
+            let tier = super::smelter::valid_saved(&f.spec, &f.recipe);
             if rows.contains_key(&f.pos)
                 || f.state.anchor != now
-                || f.state.runs.len() > SPEC.stations
-                || f.recipe != RECIPE
-                || f.spec.heat_power != SPEC.heat_power
-                || f.spec.stations != SPEC.stations
+                || f.state.runs.len() > f.spec.stations
+                || !(kiln || tier.is_some())
             {
                 return Err("无效的炉状态".into());
             }
             f.state.held_heat = false;
             f.state.held_hold = false;
             f.state.held_runs.clear();
-            let mut furnace = Furnace::new(SPEC, RECIPE);
+            let (spec, recipe) = match tier {
+                Some(t) if !kiln => (super::smelter::spec(t, f.spec.stations), f.recipe),
+                _ => (SPEC, RECIPE),
+            };
+            let mut furnace = Furnace::new(spec, recipe);
             furnace.restore(f.state);
             rows.insert(
                 f.pos,
                 Heater {
                     furnace,
+                    spec,
+                    recipe,
                     terminal: None,
                     node: None,
+                    io: Default::default(),
                 },
             );
         }

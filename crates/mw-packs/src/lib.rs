@@ -1,0 +1,18 @@
+//! 玩法包的宿主无关接线：内容声明（方块、物品、配方、生物种类）与按装配计划汇总的注册表。
+//!
+//! 单机（`mw-play`）与独立服务端（`mw-network`）都经本包取得“有哪些包、各自带什么内容”，
+//! 不再各抄一份清单。本包是编排层：依赖接线模块的宿主无关入口（`mw-mod-*::host`）与静态清单
+//! （`mw-pack-host`），不含图形、窗口、网络，也不持有任何世界状态。
+//! 每个包一个文件实现 [`PackContent`]，在 [`builtin`] 里登记一行，按特性开关编译。
+//! 设计见 `docs/design/foundation/pack-wiring.md`。
+#![warn(missing_docs)]
+#![deny(missing_docs)]
+#![forbid(unsafe_code)]
+
+mod builtin;
+#[cfg(feature = "farm")]
+mod farm;
+mod registry;
+
+pub use builtin::builtin;
+pub use registry::{ActorKind, PackContent, PackEntry, PackRegistry};

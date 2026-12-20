@@ -139,12 +139,15 @@ fn push_factory_hooks(hooks: &mut Vec<Hook<PlayState>>) {
             return false;
         };
         let structures = &factory.structures;
-        factory.thermal.apply(
+        factory.thermal.apply_formed(
             &mut factory.industry.shop.factory,
             f.streamer.world(),
             f.events,
-            |pos| structures.formed(pos),
+            |pos| structures.formed_info(pos),
         );
+        let spilled = factory.thermal.take_dropped();
+        f.drops
+            .extend(crate::factory_state::into_base_drops(spilled));
         !f.events.is_empty()
     }));
     hooks.push(Hook(mw_mod_logistics::LOGISTICS_ID, PreSim, |p, f, _| {
@@ -174,6 +177,7 @@ fn push_factory_hooks(hooks: &mut Vec<Hook<PlayState>>) {
         let Some(factory) = p.factory.as_mut() else {
             return false;
         };
+        factory.thermal.relink(&factory.industry.shop.factory);
         let phase = f.times.substeps();
         if let Err(e) =
             factory

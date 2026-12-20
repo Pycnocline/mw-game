@@ -1,0 +1,64 @@
+# 统一的玩法包接线接口
+
+状态：已确认方向（Jerry 2026-12-20），骨架与农耕试点随本文合入。起因见 Issue #1396、#1397。
+
+## 1. 现状的问题
+
+- 同一个包要接两遍：单机在 `client/play`（`GameplayPack`、`pack_manifests_for`、`append_builtin_packs`），服务端在 `network/src/authority/pack_wire.rs` 与各包 `on/off` 目录，无窗口宿主在 `apps/mw-headless` 的 `manifests.rs`。包清单有三处手抄。
+- 工厂线（机器、电力、物流、库网、结构）只在单机接入，服务端没有。
+- 新增一个包要改十几个文件，漏改一处就是单机与联机行为不一致。
+
+## 2. 目标与不变量
+
+- 一个包的“宿主无关部分”只写一次：方块、物品与配方、生物种类、存档域、清单。单机和服务端各留一层薄适配，只做世界读写与界面。
+- 清单从单一注册表生成，宿主不再手抄。
+- 玩法与存档不变：包标识、存档域名、物品与方块编号顺序保持，旧档可读。
+- 依赖单向：`mw-mod-*` 不依赖注册表，注册表依赖它们，宿主依赖注册表。
+
+## 3. 接口
+
+新包 `crates/mw-packs`，归入编排层（与 `mw-actions` 同层，接线模块不得反向依赖它）。依赖 `mw-runtime`、`mw-items`、`mw-world`、`mw-pack-host` 与各 `mw-mod-*`（按特性开关）。
+
+- `PackContent`：一个包的静态内容声明。方法 `register_blocks`、`ensure_blocks`（补登记，保留已有编号）、`append_items`（追加物品与配方，旧编号不变）、`actor_kinds`。全部有默认空实现。
+- `PackEntry`：`PackManifest` 加 `&'static dyn PackContent`。清单沿用 `mw-pack-host`，它是存档记录和联机握手的依据，不改标识。
+- `PackRegistry`：按固定顺序保存条目；`manifests()`、`get(id)`，以及按 `PackPlan` 汇总的 `append_items`、`ensure_blocks`、`register_blocks`、`actor_kinds`。只有计划里的包出力；顺序只能在末尾追加，因为它决定物品与生物编号。
+- `builtin()`：唯一登记处。每个包一个文件实现 `PackContent`，在 `builtin.rs` 加一行，以包特性开关编译。纯底座编译得到空注册表。
+
+规则逻辑仍留在各 `mw-mod-*::host`（宿主无关），`mw-packs` 里每个包只是十几行的转接，不含规则。
+
+## 4. 分层决定
+
+接线模块不能依赖编排层，所以 trait 不放进 `mw-mod-*`，由 `mw-packs` 里的转接文件调用各包 `host`。`tools/foundation_rules.py` 因此把 `mw-packs` 加入编排层，并允许编排层引用只依赖 `mw-runtime` 的静态清单包 `mw-pack-host`。
+
+## 5. 运行期钩子（后续块）
+
+内容声明之外，运行期还有两类宿主相关行为，分别处理，不在首个 PR 里：
+
+- 单机的 `GameplayPack`（每帧推进、使用方块回退、准星信息）保留为单机适配层，由注册表的条目构造，不再由 `append_builtin_packs` 硬编码。
+- 服务端的各包宿主（`FarmServer` 等）继续存在，装配入口改为遍历注册表。两侧共用的世界读写抽象沿用各 `host` 里的 `Grid`、`Env` 一类接口。
+- 工厂线在服务端的接入，沿用服务端已有的“计划 → 模块集”入口：条目增加 `install(&mut ModuleSet)`，把现在单机 `production.rs` 里手写的模块列表挪过来。
+
+## 6. 迁移拆分（可并行）
+
+| 块 | 范围 | 依赖 |
+|---|---|---|
+| A 骨架与试点 | `mw-packs`、农耕内容声明，单机与服务端改用 | 本 PR |
+| B 畜牧、战斗内容声明 | 同农耕做法：物品、方块、生物种类迁入注册表，去掉服务端 `append_items/prepare_blocks/actor_kinds` 与单机 `register_*` 的重复 | A |
+| C 清单单源 | 注册表生成 `pack_manifests_for`、`BUILTINS`、`mw-headless` 的 `manifest_for`；收敛 `mw-pack-host` 与 `mw-mod-*::MANIFEST` 的两套清单（标识与存档域不同，需写迁移说明） | A |
+| D 单机装配 | `append_builtin_packs`、`PackConfig` 开关改由注册表驱动；`GameplayPack` 由条目构造 | B、C |
+| E 工厂线内容声明 | 机器、电力、物流、结构、流体、库网的方块、物品、配方入注册表（`mw-content` 已是共享数据） | A |
+| F 工厂线服务端 | 条目 `install(&mut ModuleSet)`；服务端 `state.rs` 按计划装配模块、存档域与命令；服务端跑展示世界做验收 | E |
+| G 工厂线单机迁移 | `production.rs`、`factory_state` 改经条目 `install`，今天已接的工业接线（#1427 至 #1438）行为不变 | E、F |
+
+B、C、E 互不依赖，可同时做。D、F、G 各自等前置合入。每块都要保持玩法与存档不变，并带单机与服务端一致性测试。
+
+## 7. 验证
+
+- 每块：`cargo test -p mw-packs`、`client` 的 `mw-play`、`network` 全量测试，`python3 -B tools/check_structure.py`、`tools/check_packs.py`。
+- 注册表测试：只有计划里的包出力；标识唯一；条目顺序固定。
+- 旧档：单机旧存档在服务端以同一计划打开，物品与方块编号不变（B 起加回归测试）。
+
+## 8. 风险
+
+- 两套清单（`mw-pack-host` 与 `mw-mod-*::MANIFEST`）标识不一致，C 块必须先定哪一套为准，且不能改变已写入存档的包记录。
+- 物品与生物编号依赖追加顺序，注册表顺序必须与现有服务端顺序一致（农耕、畜牧、战斗）。

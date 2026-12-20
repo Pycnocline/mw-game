@@ -748,6 +748,7 @@ dependencies = [
  "mw-mod-terrain",
  "mw-mod-vitals",
  "mw-pack-host",
+ "mw-packs",
  "mw-player-store",
  "mw-runtime",
  "mw-sandbox",
@@ -771,6 +772,17 @@ name = "mw-pack-host"
 version = "0.2.0"
 dependencies = [
  "mw-runtime",
+]
+
+[[package]]
+name = "mw-packs"
+version = "0.2.0"
+dependencies = [
+ "mw-items",
+ "mw-mod-farm",
+ "mw-pack-host",
+ "mw-runtime",
+ "mw-world",
 ]
 
 [[package]]

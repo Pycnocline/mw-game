@@ -17,14 +17,6 @@ impl FarmServer {
     }
 }
 
-pub(in crate::authority) fn append_items(_: &PackPlan, _: &mut mw_items::Catalog) -> Result<bool> {
-    Ok(false)
-}
-
-pub(in crate::authority) fn prepare_blocks(_: &PackPlan, _: &mut mw_world::Registry) -> Result<()> {
-    Ok(())
-}
-
 pub(in crate::authority) fn open(
     _: &PackPlan,
     _: &mut dyn StateStore,

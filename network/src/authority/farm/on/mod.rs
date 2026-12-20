@@ -21,10 +21,9 @@ use mw_mod_farm::host::{FarmHost, FARM_PLOTS_DOMAIN};
 use mw_runtime::{PackPlan, StateStore};
 use mw_world::environment::WeatherRegistry;
 use mw_world::ChunkPos;
-use mw_world::Registry;
 use std::collections::{BTreeMap, BTreeSet};
 
-use specs::{apply_specs, ensure_farm_blocks, FARM_PACK};
+use specs::{apply_specs, FARM_PACK};
 
 /// 农耕宿主与它需要的世界读数。
 pub(in crate::authority) struct FarmServer {
@@ -41,22 +40,6 @@ pub(in crate::authority) struct FarmServer {
     seen: BTreeSet<ChunkPos>,
     revs: BTreeMap<[i32; 3], u64>,
     last_op: u64,
-}
-
-/// 计划里有农耕时，把农耕物品与配方追加到默认物品目录，旧编号不变。返回是否追加。
-pub(in crate::authority) fn append_items(
-    plan: &PackPlan,
-    catalog: &mut mw_items::Catalog,
-) -> Result<bool> {
-    specs::append_items(plan, catalog)
-}
-
-/// 计划里有农耕时，把农耕方块补进存档方块表末尾，已有的（单机存档带来的）保留原编号。
-pub(in crate::authority) fn prepare_blocks(plan: &PackPlan, blocks: &mut Registry) -> Result<()> {
-    if plan.contains(FARM_PACK) {
-        ensure_farm_blocks(blocks)?;
-    }
-    Ok(())
 }
 
 /// 装配农耕宿主，并建好方块规则表：宿主接线时把农耕方块的破坏规格补进表里。

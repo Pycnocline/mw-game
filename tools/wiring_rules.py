@@ -126,6 +126,9 @@ WIRING = {
         "mw-worldgen",
         "rayon", "serde_json",
     }),
+    "mw-packs": ("crates/mw-packs", {
+        "mw-items", "mw-mod-farm", "mw-pack-host", "mw-runtime", "mw-world",
+    }),
     "mw-pack-host": ("apps/mw-pack-host", {"mw-runtime"}),
     "mw-play": ("client/play", {
         "glam", "mw-actions", "mw-combat", "mw-content", "mw-core", "mw-crops", "mw-diet", "mw-fluidfield",
@@ -134,7 +137,7 @@ WIRING = {
         "mw-mod-environment", "mw-mod-farm", "mw-mod-fluidfield", "mw-mod-husbandry", "mw-mod-logistics",
         "mw-mod-machine", "mw-mod-physics", "mw-mod-player", "mw-mod-power",
         "mw-mod-structure", "mw-mod-terrain", "mw-mod-vault", "mw-mod-vitals",
-        "mw-pack-host", "mw-player", "mw-player-store", "mw-power", "mw-migrate", "mw-runtime",
+        "mw-pack-host", "mw-packs", "mw-player", "mw-player-store", "mw-power", "mw-migrate", "mw-runtime",
         "mw-sandbox",
         "mw-save", "mw-scene", "mw-stream", "mw-vault", "mw-vault-site",
         "mw-vitals", "mw-world", "mw-worldgen",
@@ -144,7 +147,7 @@ WIRING = {
         "mw-mod-combat",
         "mw-mod-drops", "mw-mod-environment", "mw-mod-farm", "mw-mod-husbandry", "mw-mod-physics",
         "mw-mod-player", "mw-mod-terrain", "mw-mod-vitals",
-        "mw-pack-host",
+        "mw-pack-host", "mw-packs",
         "mw-player-store", "mw-runtime", "mw-sandbox",
         "mw-save", "mw-session", "mw-telemetry", "mw-crashdump", "mw-wire", "mw-world", "mw-worldgen",
         "quinn", "rcgen", "rustls", "tempfile",

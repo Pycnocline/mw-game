@@ -1,20 +1,11 @@
 //! 农耕方块在宿主规则表里的破坏规格与实心属性，以及存档方块表的补登记。
 
 use crate::authority::block_table::BlockTable;
-use mw_mod_farm::host::{
-    ensure_blocks, CROP_STAGE_BLOCKS, FARMLAND_BLOCK, PRODUCE_WHEAT, SEED_WHEAT,
-};
+use mw_mod_farm::host::{CROP_STAGE_BLOCKS, FARMLAND_BLOCK, PRODUCE_WHEAT, SEED_WHEAT};
 use mw_mod_terrain::BreakSpec;
-use mw_world::Registry;
 
 /// 清单里的农耕包标识，对应 `mw_pack_host::FARM_MANIFEST`。
 pub(in crate::authority) const FARM_PACK: &str = mw_pack_host::FARM_MANIFEST.id;
-
-/// 把农耕方块补进存档方块表，已有的保留原编号。
-pub(in crate::authority) fn ensure_farm_blocks(blocks: &mut Registry) -> anyhow::Result<()> {
-    ensure_blocks(blocks).map_err(|e| anyhow::anyhow!("farm blocks: {e}"))?;
-    Ok(())
-}
 
 fn spec(name: &str, hardness_ms: u32, drops: &[(&str, u32)]) -> BreakSpec {
     BreakSpec {
@@ -43,22 +34,4 @@ pub(in crate::authority) fn apply_specs(table: &mut BlockTable) {
         };
         table.override_block(name, spec(name, 0, drops), true);
     }
-}
-
-/// 没有自带物品表时，服务端的默认物品表在基础沙盒之后追加农耕物品，旧编号不变。
-/// 计划里没有农耕则什么都不追加，返回 `false`。
-pub(in crate::authority) fn append_items(
-    plan: &mw_runtime::PackPlan,
-    catalog: &mut mw_items::Catalog,
-) -> anyhow::Result<bool> {
-    if !plan.contains(FARM_PACK) {
-        return Ok(false);
-    }
-    catalog
-        .append(
-            mw_mod_farm::host::FARM_ITEMS_JSON,
-            mw_mod_farm::host::FARM_RECIPES_JSON,
-        )
-        .map_err(|e| anyhow::anyhow!("farm items {e:?}"))?;
-    Ok(true)
 }

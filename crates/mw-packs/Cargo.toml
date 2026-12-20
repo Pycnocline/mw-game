@@ -1,0 +1,17 @@
+[package]
+name = "mw-packs"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[features]
+default = []
+farm = ["dep:mw-mod-farm"]
+
+[dependencies]
+mw-items.workspace = true
+mw-pack-host = { path = "../../apps/mw-pack-host" }
+mw-runtime.workspace = true
+mw-world.workspace = true
+mw-mod-farm = { workspace = true, optional = true }

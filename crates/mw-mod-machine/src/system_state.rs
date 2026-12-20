@@ -93,6 +93,8 @@ impl MachineSystem {
                     bricks: f.bricks(),
                     blocked: f.blocked().map(format_furnace_block),
                     energy_used: energy,
+                    queued: 0,
+                    loaded: 0,
                 }
             }));
         out.racks.clear();

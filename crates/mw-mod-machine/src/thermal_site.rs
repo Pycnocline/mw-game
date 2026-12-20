@@ -1,10 +1,17 @@
 //! 地形中的温控熔炉与冷却架。所有炉共用工厂的一条负载入口，拆炉即从负载表移除。
+mod ops;
 mod save;
+mod smelter;
+mod smelter_io;
+mod smelter_io_save;
 use crate::cmd::{parse_cmd, MachineCmd};
 use crate::{FurnaceDiag, RackDiag};
-use mw_machine::{CoolingRack, Factory, Furnace, FurnaceRecipe, FurnaceSpec};
+use mw_machine::{CoolingRack, Dropped, Factory, Furnace, FurnaceRecipe, FurnaceSpec};
 use mw_power::{LoadReq, Port, Power, PowerClient};
+use mw_structure::{Facing, Formed};
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World, WorldEvent, CHUNK_SIZE};
+use smelter::SmelterBlocks;
+use smelter_io::{Io, Ore, Ports};
 use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
 
@@ -29,8 +36,11 @@ const COOL_MS: u64 = 500;
 
 struct Heater {
     furnace: Furnace,
+    spec: FurnaceSpec,
+    recipe: FurnaceRecipe,
     terminal: Option<BlockPos>,
     node: Option<usize>,
+    io: Io,
 }
 
 #[derive(Default, Clone)]
@@ -61,6 +71,19 @@ impl PowerClient for Loads {
             .min()
     }
 
+    fn deliver(&mut self, now: u64) {
+        for h in self
+            .0
+            .write()
+            .unwrap_or_else(|e| e.into_inner())
+            .values_mut()
+        {
+            if h.node.is_some() {
+                h.io.deliver(now, &mut h.furnace, h.spec.stations);
+            }
+        }
+    }
+
     fn step(&mut self, now: u64, granted: &[Power]) {
         let mut start = 0;
         for h in self
@@ -83,10 +106,14 @@ impl PowerClient for Loads {
 /// 按真实方块位置维护的温控设备。多方块窑必须成形，并通过蓝图指定的端口取电。
 pub struct ThermalSite {
     controller: Option<BlockId>,
+    smelters: SmelterBlocks,
     furnace: Option<BlockId>,
     rack: Option<BlockId>,
     loads: Loads,
     racks: BTreeMap<BlockPos, CoolingRack>,
+    ores: Arc<[Ore]>,
+    item_ports: (Option<BlockId>, Option<BlockId>),
+    spilled: Vec<Dropped>,
 }
 
 impl ThermalSite {
@@ -96,10 +123,17 @@ impl ThermalSite {
         factory.plant.add_client(Box::new(loads.clone()));
         Self {
             controller: blocks.lookup("base:kiln_ctrl"),
+            smelters: SmelterBlocks::new(blocks),
             furnace: blocks.lookup("base:smelting_furnace_t1"),
             rack: blocks.lookup("base:cooling_rack"),
             loads,
             racks: BTreeMap::new(),
+            ores: Arc::from(Vec::new()),
+            item_ports: (
+                blocks.lookup(mw_structure::smelter_blueprint::ITEM_IN_BLOCK),
+                blocks.lookup(mw_structure::smelter_blueprint::ITEM_OUT_BLOCK),
+            ),
+            spilled: Vec::new(),
         }
     }
 
@@ -111,31 +145,59 @@ impl ThermalSite {
                 rack
             });
         }
-        if Some(block) == self.furnace || Some(block) == self.controller {
+        let smelter = self.smelters.controller_tier(block);
+        if Some(block) == self.furnace || Some(block) == self.controller || smelter.is_some() {
             self.loads
                 .0
                 .write()
                 .unwrap_or_else(|e| e.into_inner())
                 .entry(pos)
                 .or_insert_with(|| {
-                    let mut furnace = Furnace::new(SPEC, RECIPE);
+                    let (spec, recipe) = match smelter {
+                        Some(t) => (smelter::spec(t, 1), smelter::recipe(t)),
+                        None => (SPEC, RECIPE),
+                    };
+                    let mut furnace = Furnace::new(spec, recipe);
                     furnace.step(now, &[]);
                     Heater {
                         furnace,
+                        spec,
+                        recipe,
                         terminal: None,
                         node: None,
+                        io: Io::default(),
                     }
                 });
         }
     }
 
     /// 在机器端点与结构复检完成后更新炉的接线。只改变拓扑，不授予额外电力。
+    /// 只知道“成没成形”的调用方用它；冶炼结构要用 [`Self::apply_formed`] 给出段数与端口。
     pub fn apply(
         &mut self,
         factory: &mut Factory,
         world: &World,
         events: &[WorldEvent],
         formed: impl Fn(BlockPos) -> bool,
+    ) {
+        let bare = |p| {
+            formed(p).then(|| Formed {
+                facing: Facing::North,
+                segments: 0,
+                cells: Vec::new(),
+                ports: Vec::new(),
+            })
+        };
+        self.apply_formed(factory, world, events, bare);
+    }
+
+    /// 同 [`Self::apply`]，成形结构带段数与端口位置：冶炼控制器据此得到工位数与取电点。
+    pub fn apply_formed(
+        &mut self,
+        factory: &mut Factory,
+        world: &World,
+        events: &[WorldEvent],
+        formed: impl Fn(BlockPos) -> Option<Formed>,
     ) {
         if events.is_empty() {
             return;
@@ -148,12 +210,19 @@ impl ThermalSite {
                         if Some(old) == self.rack {
                             self.racks.remove(&pos);
                         }
-                        if Some(old) == self.furnace || Some(old) == self.controller {
-                            self.loads
+                        if Some(old) == self.furnace
+                            || Some(old) == self.controller
+                            || self.smelters.is_controller(old)
+                        {
+                            let gone = self
+                                .loads
                                 .0
                                 .write()
                                 .unwrap_or_else(|e| e.into_inner())
                                 .remove(&pos);
+                            if let Some(mut h) = gone {
+                                self.spill(pos, &mut h.io);
+                            }
                         }
                     }
                     self.observe(pos, new, now);
@@ -173,12 +242,34 @@ impl ThermalSite {
                 _ => {}
             }
         }
-        let mut rows = self.loads.0.write().unwrap_or_else(|e| e.into_inner());
+        let loads = self.loads.clone();
+        let mut rows = loads.0.write().unwrap_or_else(|e| e.into_inner());
         let mut terminals = Vec::new();
         for (&p, h) in rows.iter_mut() {
             if let Some(b) = world.block(p) {
                 h.terminal = if Some(b) == self.controller {
-                    formed(p).then(|| p.offset([-1, 0, 0]))
+                    formed(p).map(|_| p.offset([-1, 0, 0]))
+                } else if let Some(tier) = self.smelters.controller_tier(b) {
+                    let smelters = &self.smelters;
+                    let at = |q| smelters.port_tier(world.block(q)?);
+                    let info = formed(p);
+                    let term = info
+                        .as_ref()
+                        .and_then(|f| smelter::wiring(tier, f.segments, &f.ports, at))
+                        .map(|(port, eff, stations)| h.fit(eff, stations, port));
+                    if let (Some(f), Some(_)) = (&info, term) {
+                        let ports = self.item_ports_of(f, world, factory);
+                        h.io.ores = self.ores.clone();
+                        if ports.is_none() {
+                            if h.io.item_mode() {
+                                self.spill(p, &mut h.io);
+                            }
+                        } else if !h.io.item_mode() {
+                            h.io.credited = h.furnace.delivered();
+                        }
+                        h.io.ports = ports;
+                    }
+                    term
                 } else {
                     (Some(b) == self.furnace).then_some(p)
                 };
@@ -198,74 +289,5 @@ impl ThermalSite {
         for rack in self.racks.values_mut() {
             rack.step(now);
         }
-    }
-
-    /// 接受与加工系统一致的炉衬、批次和架上装卸命令。放置与拆除以地形为准。
-    pub fn command(&mut self, now: u64, bytes: &[u8]) -> Result<Vec<u8>, String> {
-        let mut rows = self.loads.0.write().unwrap_or_else(|e| e.into_inner());
-        match parse_cmd(bytes)? {
-            MachineCmd::FurnaceBricks { pos, count } => {
-                let f = &mut rows.get_mut(&pos).ok_or("没有熔炉")?.furnace;
-                f.bricks().checked_add(count).ok_or("炉砖溢出")?;
-                f.add_bricks(count);
-                Ok(f.bricks().to_le_bytes().to_vec())
-            }
-            MachineCmd::FurnaceOrder {
-                pos,
-                batches,
-                target_deg,
-            } => {
-                let h = rows.get_mut(&pos).ok_or("没有熔炉")?;
-                if h.node.is_none() {
-                    return Err("炉体未成形".into());
-                }
-                h.furnace.order(batches, target_deg)?;
-                Ok(batches.to_le_bytes().to_vec())
-            }
-            MachineCmd::RackPut { pos, count } => {
-                let rack = self.racks.get_mut(&pos).ok_or("没有冷却架")?;
-                let n = count.min(u32::MAX - rack.cooled() - rack.cooling() as u32);
-                Ok(rack.put(now, n).to_le_bytes().to_vec())
-            }
-            MachineCmd::RackTake(pos) => {
-                let rack = self.racks.get_mut(&pos).ok_or("没有冷却架")?;
-                Ok(rack.take(now).to_le_bytes().to_vec())
-            }
-            _ => Err("需要炉或架的操作".into()),
-        }
-    }
-
-    /// 按位置排列的设备摘要。
-    pub fn snapshot(&self) -> (Vec<FurnaceDiag>, Vec<RackDiag>) {
-        let rows = self.loads.0.read().unwrap_or_else(|e| e.into_inner());
-        let furnaces = rows
-            .iter()
-            .map(|(&pos, h)| {
-                let f = &h.furnace;
-                FurnaceDiag {
-                    pos,
-                    temp_deg: f.temp_deg(),
-                    delivered: f.delivered(),
-                    running: f.running(),
-                    bricks: f.bricks(),
-                    blocked: if h.node.is_none() {
-                        Some("unformed".into())
-                    } else {
-                        f.blocked().map(|b| format!("{b:?}"))
-                    },
-                    energy_used: f.energy_used(),
-                }
-            })
-            .collect();
-        let racks = self
-            .racks
-            .iter()
-            .map(|(&pos, r)| RackDiag {
-                pos,
-                cooling: r.cooling(),
-                cooled: r.cooled(),
-            })
-            .collect();
-        (furnaces, racks)
     }
 }

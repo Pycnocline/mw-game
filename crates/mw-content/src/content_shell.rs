@@ -1,6 +1,7 @@
 //! 机器壳的行为映射：读入 `data/shell_machines.json`，方块表里没有的壳跳过。
 
 use crate::content::{Content, ContentError};
+use crate::content_cooler::COOLER_STATION;
 use crate::data::Tier1;
 use crate::shard_items::ore_byproducts;
 use mw_items::{ItemRegistry, RecipeRegistry};
@@ -34,7 +35,14 @@ impl Content {
         d.generators.retain(|c| keep(&c.block));
         d.storages.retain(|c| keep(&c.block));
         d.machines.retain(|c| keep(&c.block));
+        let coolers: Vec<_> = d
+            .machines
+            .iter()
+            .filter(|m| m.station == COOLER_STATION)
+            .filter_map(|m| Some((blocks.lookup(&m.block)?, m.tier)))
+            .collect();
         let mut out = Self::from_def(d, items, recipes, blocks, crate::content::FLUID_RECIPE_BASE)?;
+        out.add_coolers(items, &coolers)?;
         out.skipped = skipped;
         out.add_byproducts(items, recipes, &ore_byproducts())?;
         Ok(out)

@@ -95,6 +95,10 @@ pub struct FurnaceDiag {
     pub blocked: Option<String>,
     /// 累计耗能，单位毫单位。
     pub energy_used: u64,
+    /// 已订购、还在等矿石或出料口空间的批数（冶炼结构的物料模式，其余为 0）。
+    pub queued: u64,
+    /// 已取矿、交给炉子的在制批数（物料模式，其余为 0）。
+    pub loaded: u64,
 }
 
 /// 单个自然冷却架的只读摘要。

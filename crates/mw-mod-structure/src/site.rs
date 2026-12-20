@@ -1,6 +1,7 @@
 //! 在地形宿主已经拥有的世界上增量复检，无需再造区块或维护一份方块表。
 use crate::StructureSnapshot;
-use mw_structure::{Blueprint, Check, Structures};
+use mw_structure::smelter_blueprint::{smelter_block_names, smelter_blueprint_json};
+use mw_structure::{Blueprint, Check, Formed, Structures};
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, World, WorldEvent};
 
 /// 最小窑体所需的三种方块。
@@ -11,6 +12,15 @@ pub const MINI_KILN: &str = r#"{"id":"base:mini_kiln","controllers":["base:kiln_
     {"at":[0,0,0],"blocks":["base:kiln_ctrl"]},
     {"at":[1,0,0],"blocks":["base:kiln_brick"]},
     {"at":[-1,0,0],"blocks":["base:kiln_port"],"port":"power","optional":false}]}"#;
+
+/// 冶炼结构蓝图 JSON（暂定布局，见 `mw_structure::smelter_blueprint`）。
+/// 方块表缺少蓝图用到的任一方块时返回 `None`，让只装旧方块的宿主照常运行。
+pub fn smelter_blueprint(blocks: &dyn BlockRegistry) -> Option<String> {
+    smelter_block_names()
+        .iter()
+        .all(|n| blocks.lookup(n).is_some())
+        .then(smelter_blueprint_json)
+}
 
 /// 从地形重建的结构索引。存档由保存地形的宿主负责。
 #[derive(Default)]
@@ -52,6 +62,14 @@ impl StructureSite {
     /// 指定控制器上次增量检查的结果。
     pub fn formed(&self, pos: BlockPos) -> bool {
         matches!(self.0.state(pos), Some(Check::Formed(_)))
+    }
+
+    /// 指定控制器当前成形的结构：段数与端口位置；未成形返回 `None`。
+    pub fn formed_info(&self, pos: BlockPos) -> Option<Formed> {
+        match self.0.state(pos) {
+            Some(Check::Formed(f)) => Some(f.clone()),
+            _ => None,
+        }
     }
 
     /// 本索引不独立持有任何方块，因此 blocks 为零。
