@@ -1,0 +1,467 @@
+{
+ "group": "world-region-environments",
+ "entries": [
+  {
+   "id": "base:suit_core",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "quota_cap": 600,
+    "recover_per_s_in_shelter": 20,
+    "drain": "1+unprotected_levels"
+   }
+  },
+  {
+   "id": "base:suit_insulation",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "cancels": "temperature_mismatch",
+    "levels": 1
+   }
+  },
+  {
+   "id": "base:suit_seal",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "cancels": "pressure_mismatch",
+    "levels": 1
+   }
+  },
+  {
+   "id": "base:suit_shield_t1",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "cancels": "radiation",
+    "levels": 1,
+    "missing_levels_cost": true
+   }
+  },
+  {
+   "id": "base:suit_shield_t2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "cancels": "radiation",
+    "levels": 2,
+    "missing_levels_cost": true
+   }
+  },
+  {
+   "id": "base:suit_shield_t3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "cancels": "radiation",
+    "levels": 3,
+    "missing_levels_cost": true
+   }
+  },
+  {
+   "id": "base:suit_helmet",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "role": "head_model",
+    "shows": "quota"
+   }
+  },
+  {
+   "id": "base:suit_gauge",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "shows": [
+     "quota",
+     "drain_per_s",
+     "stay_secs"
+    ]
+   }
+  },
+  {
+   "id": "base:suit_recharge_pack",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "outdoor_refill": true,
+    "changes_cap": false
+   }
+  },
+  {
+   "id": "base:capsule_homing",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "trigger": "quota_zero",
+    "returns_to": "nearest_shelter",
+    "keeps_inventory": true
+   }
+  },
+  {
+   "id": "base:adapter_insulation",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "fits": "temperature_band",
+    "bands": [
+     "hot",
+     "cold"
+    ],
+    "missing_blocks_work": true
+   }
+  },
+  {
+   "id": "base:adapter_sealed",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "fits": "pressure",
+    "pressures": [
+     "none",
+     "thin"
+    ],
+    "missing_blocks_work": true
+   }
+  },
+  {
+   "id": "base:adapter_shield_t1",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "fits": "radiation",
+    "levels": 1,
+    "only_need_in_sealed_cabin": true
+   }
+  },
+  {
+   "id": "base:adapter_shield_t2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "fits": "radiation",
+    "levels": 2,
+    "only_need_in_sealed_cabin": true
+   }
+  },
+  {
+   "id": "base:adapter_shield_t3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "fits": "radiation",
+    "levels": 3,
+    "only_need_in_sealed_cabin": true
+   }
+  },
+  {
+   "id": "base:adapter_slot",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "lists": [
+     "missing_adapter",
+     "missing_levels"
+    ]
+   }
+  },
+  {
+   "id": "base:hab_wall",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "encloses": "sealed_cabin"
+   }
+  },
+  {
+   "id": "base:hab_window",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "variant_of": "base:hab_wall",
+    "transparent": true
+   }
+  },
+  {
+   "id": "base:hab_airlock",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "passes": "people",
+    "keeps_seal": true
+   }
+  },
+  {
+   "id": "base:hab_door_big",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "passes": [
+     "vehicles",
+     "cargo"
+    ],
+    "keeps_seal": true
+   }
+  },
+  {
+   "id": "base:hab_seal_check",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "shows": "leak_position",
+    "when": [
+     "wall_removed",
+     "supply_cut"
+    ]
+   }
+  },
+  {
+   "id": "base:hab_gas_supply",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "gas_per_min_per_100_cells": 1,
+    "volume_rounding_cells": 100
+   }
+  },
+  {
+   "id": "base:hab_gas_tank",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "stores": "gas"
+   }
+  },
+  {
+   "id": "base:hab_core",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "records": [
+     "volume",
+     "gas",
+     "seal_state"
+    ]
+   }
+  },
+  {
+   "id": "base:hab_light",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "role": "basic_lighting"
+   }
+  },
+  {
+   "id": "base:hab_pressure_port",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "passes": [
+     "pipe",
+     "cable"
+    ],
+    "keeps_seal": true
+   }
+  },
+  {
+   "id": "base:item_gas_canister",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "role": "cabin_gas",
+    "local_source_allowed": true
+   }
+  },
+  {
+   "id": "base:mat_shield_lead_alloy",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "used_for": [
+     "base:adapter_shield_t1",
+     "base:suit_shield_t1"
+    ]
+   }
+  },
+  {
+   "id": "base:mat_seal_gasket",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "used_for": [
+     "base:adapter_sealed",
+     "base:hab_wall"
+    ]
+   }
+  },
+  {
+   "id": "base:mat_insulating_foam",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "used_for": [
+     "base:adapter_insulation",
+     "base:hab_wall"
+    ]
+   }
+  },
+  {
+   "id": "base:deco_near_brick",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "decor": true,
+    "form": "brick",
+    "derived_from": "weathered_layer"
+   }
+  },
+  {
+   "id": "base:deco_near_pillar",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "decor": true,
+    "form": "pillar",
+    "derived_from": "weathered_layer"
+   }
+  },
+  {
+   "id": "base:deco_near_slab",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "decor": true,
+    "form": "slab",
+    "derived_from": "weathered_layer"
+   }
+  },
+  {
+   "id": "base:deco_near_lamp",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "decor": true,
+    "form": "lamp",
+    "derived_from": "weathered_layer"
+   }
+  },
+  {
+   "id": "base:deco_far_brick",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "decor": true,
+    "form": "brick",
+    "derived_from": "slag_rock"
+   }
+  },
+  {
+   "id": "base:deco_far_pillar",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "decor": true,
+    "form": "pillar",
+    "derived_from": "slag_rock"
+   }
+  },
+  {
+   "id": "base:deco_far_slab",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "decor": true,
+    "form": "slab",
+    "derived_from": "slag_rock"
+   }
+  },
+  {
+   "id": "base:deco_far_lamp",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "decor": true,
+    "form": "lamp",
+    "derived_from": "slag_rock"
+   }
+  },
+  {
+   "id": "base:deco_deep_brick",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "decor": true,
+    "form": "brick",
+    "derived_from": "crystallized_rock"
+   }
+  },
+  {
+   "id": "base:deco_deep_pillar",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "decor": true,
+    "form": "pillar",
+    "derived_from": "crystallized_rock"
+   }
+  },
+  {
+   "id": "base:deco_deep_slab",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "decor": true,
+    "form": "slab",
+    "derived_from": "crystallized_rock"
+   }
+  },
+  {
+   "id": "base:deco_deep_lamp",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "decor": true,
+    "form": "lamp",
+    "derived_from": "crystallized_rock"
+   }
+  },
+  {
+   "id": "base:deco_hab_panel",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "decor": true,
+    "form": "panel"
+   }
+  },
+  {
+   "id": "base:deco_hab_trim",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "decor": true,
+    "form": "trim"
+   }
+  },
+  {
+   "id": "base:deco_hab_vent",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "decor": true,
+    "form": "vent"
+   }
+  },
+  {
+   "id": "base:deco_hab_lamp",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "decor": true,
+    "form": "lamp"
+   }
+  }
+ ]
+}
