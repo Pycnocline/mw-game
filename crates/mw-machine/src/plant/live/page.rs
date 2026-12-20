@@ -11,6 +11,7 @@ struct Bid {
     left: u64,
     previous: Wait,
     wait: Wait,
+    tank_output: bool,
     count: u64,
     on: Range<usize>,
 }
@@ -116,6 +117,10 @@ impl Page {
         }
     }
 
+    pub fn has_proposal(&self) -> bool {
+        !self.proposed.is_empty()
+    }
+
     pub fn apply_orders(&mut self, cells: &[Cell], retry: bool) -> Result<bool, &'static str> {
         for (row, recipe, n) in self.proposed.drain(..) {
             let mut m = write_lock(&cells[row]);
@@ -174,6 +179,7 @@ impl Page {
                 left: u64::MAX - m.next_seq,
                 previous: m.last_wait,
                 wait: Wait::None,
+                tank_output: !m.tanks_out.is_empty(),
                 count: 0,
                 on: 0..0,
             });
@@ -256,13 +262,18 @@ impl Page {
         self.ordered.clear();
         for &idx in &self.active {
             let bid = &self.bids[idx];
-            let mut m = write_lock(&cells[bid.row]);
-            if !m.tanks_out.is_empty() && dt >= self.next {
+            // 罐口由排产前的设备配置决定，完工边界只在顺序提交时取一次写锁。
+            if dt >= self.next && bid.tank_output {
                 self.ordered.push(idx);
                 continue;
             }
-            m.advance(dt, &self.on[bid.on.clone()]);
-            if dt >= self.next {
+            let mut m = write_lock(&cells[bid.row]);
+            let on = &self.on[bid.on.clone()];
+            // 未到本页最早完工点时只更新进度和能耗，跳过整页的完工扫描。
+            if dt < self.next {
+                m.progress(dt, on);
+            } else {
+                m.advance(dt, on);
                 self.full
                     .set(bid.row % super::ROWS, m.batches.len() >= m.slots);
             }

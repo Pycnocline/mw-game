@@ -1,6 +1,8 @@
 //! Disjoint dispatch uses the host pool and the same priority order as the full solver.
 mod bus;
+mod incremental;
 mod islands;
+pub use incremental::StarDispatch;
 mod prefix;
 
 use crate::{Allocation, Allocator, Grid, LoadReq, PageExecutor};

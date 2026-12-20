@@ -1,5 +1,5 @@
 //! 稳定编号的生产计数视图，以及独立于可写机器接口的完整存档导出。
-use super::{parallel::Cell, read_lock, Machine, Plant};
+use super::{parallel::Cell, read_lock, resident::WIDTH, Machine, Plant};
 use crate::{ItemId, MachineState};
 use std::borrow::Cow;
 
@@ -60,7 +60,16 @@ impl Plant {
         self.parallel.dense.as_ref()?.overview()
     }
 
+    #[inline]
     fn snapshot_row(&self, id: usize, cell: &Cell, items: (ItemId, ItemId)) -> ProductionRow {
+        if let Some(r) = &self.resident {
+            if !self.parallel.exposed() {
+                if let Some(row) = r.read(id, items) {
+                    return row;
+                }
+            }
+            self.publish_resident(id);
+        }
         if let Some(dense) = &self.parallel.dense {
             if self.parallel.isolated() {
                 return dense.read_other(id, &read_lock(cell), items);
@@ -80,6 +89,16 @@ impl Plant {
         let items = (input, output);
         if let Some(rows) = self.parallel.snapshot(items) {
             return Cow::Borrowed(rows);
+        }
+        if self.resident.is_some() {
+            return Cow::Owned(
+                self.parallel
+                    .cells
+                    .iter()
+                    .enumerate()
+                    .map(|(id, cell)| self.snapshot_row(id, cell, items))
+                    .collect(),
+            );
         }
         Cow::Owned(
             self.machines
@@ -122,6 +141,37 @@ impl Plant {
             let (&id, cell) = index[i];
             self.snapshot_row(id, cell, items)
         }))
+    }
+
+    /// Reuse caller-owned storage for an ordered production read. Each worker writes
+    /// its own pages. Holes and exposed machine handles retain their normal semantics.
+    pub fn read_production_into(
+        &self,
+        input: ItemId,
+        output: ItemId,
+        pool: &impl mw_power::PageExecutor,
+        rows: &mut Vec<ProductionRow>,
+    ) {
+        let items = (input, output);
+        if let Some(snapshot) = self.parallel.snapshot(items) {
+            rows.clear();
+            rows.extend_from_slice(snapshot);
+        } else if self.parallel.cells.len() == self.next_id && rows.len() == self.next_id {
+            let resident = self.resident.as_ref().filter(|_| !self.parallel.exposed());
+            pool.for_each(rows, WIDTH, |base, page| {
+                if resident.is_some_and(|r| r.read_into(base, items, page)) {
+                    return;
+                }
+                for (i, row) in page.iter_mut().enumerate() {
+                    let id = base + i;
+                    *row = self.snapshot_row(id, &self.parallel.cells[id], items);
+                }
+            });
+        } else {
+            *rows = self
+                .production_snapshot_parallel(input, output, pool, WIDTH)
+                .into_owned();
+        }
     }
 
     /// Capture the complete save record without publishing other machines.

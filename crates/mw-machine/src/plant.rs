@@ -9,6 +9,7 @@ pub(crate) use live::Notice;
 pub use live::OrderSelector;
 mod networks;
 mod parallel;
+mod resident;
 mod reuse;
 mod rewire;
 mod snapshot;
@@ -53,6 +54,7 @@ pub struct Plant {
     flows: Arc<Allocation>,
     parallel: Parallel,
     live: live::Schedule,
+    resident: Option<resident::Resident>,
     watches: live::Watches,
     previous: Option<Box<reuse::Decision>>,
 }
@@ -77,6 +79,7 @@ impl Plant {
             flows: Arc::default(),
             parallel: Parallel::default(),
             live: Default::default(),
+            resident: None,
             watches: Default::default(),
             previous: None,
         }
@@ -88,6 +91,7 @@ impl Plant {
     }
 
     pub fn add_machine(&mut self, machine: Machine) -> usize {
+        self.close_resident();
         let id = self.next_id;
         self.next_id += 1;
         let cell = self.parallel.add(machine, self.machines.len(), id);
@@ -99,6 +103,7 @@ impl Plant {
     /// Add an outside consumer, such as a pump. Clients are served after running
     /// batches and before new ones, in the order they were added.
     pub fn add_client(&mut self, client: Box<dyn PowerClient>) -> usize {
+        self.close_resident();
         self.parallel.invalidate();
         self.clients.push(client);
         self.clients.len() - 1
@@ -107,6 +112,7 @@ impl Plant {
     /// Take a machine out, for example when its block is broken.
     /// Faces made for it stop working at once: they give and take nothing.
     pub fn remove_machine(&mut self, id: usize) -> Option<Machine> {
+        self.close_resident();
         let arc = self.machines.remove(&id)?;
         self.watches.remove(id);
         self.parallel.removed();
@@ -119,6 +125,7 @@ impl Plant {
     pub fn machine(&self, index: usize) -> RwLockReadGuard<'_, Machine> {
         if self.parallel.cells.len() == self.next_id {
             let cell = &self.parallel.cells[index];
+            self.publish_resident(index);
             self.parallel.publish(index);
             return read_lock(cell);
         }
@@ -126,6 +133,7 @@ impl Plant {
     }
 
     pub fn machine_mut(&mut self, index: usize) -> RwLockWriteGuard<'_, Machine> {
+        self.close_resident();
         self.parallel.invalidate();
         self.parallel.edit_site(index);
         self.watches.notice(index).changed();
@@ -143,6 +151,7 @@ impl Plant {
 
     pub(crate) fn face_handle(&self, index: usize) -> Option<(Weak<RwLock<Machine>>, Notice)> {
         let cell = self.machines.get(&index)?;
+        self.publish_resident(index);
         self.parallel.publish(index);
         self.parallel.expose();
         Some((Arc::downgrade(cell), self.watches.notice(index)))
@@ -158,6 +167,7 @@ impl Plant {
         if self.parallel.cached_node(index) == Some(node) {
             return;
         }
+        self.close_resident();
         let cell = if self.parallel.cells.len() == self.next_id {
             self.parallel.nodes.resize(self.next_id, None);
             self.parallel.nodes[index] = Some(node);

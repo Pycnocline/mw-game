@@ -7,7 +7,6 @@ use super::{write_lock, Machine, Plant, ProductionRow};
 use mw_power::{PageExecutor, Wait};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, RwLock};
-
 /// Per-call counters. No timings or scheduler state enter the simulation.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ParallelStats {
@@ -169,6 +168,7 @@ impl Plant {
         if target_ms < self.now || page_size == 0 {
             return Err("invalid target or page size");
         }
+        self.close_resident();
         self.live.invalidate();
         let mut stats = ParallelStats::default();
         if !self.clients.is_empty()

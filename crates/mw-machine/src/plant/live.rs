@@ -21,7 +21,9 @@ type Policy<'a> = dyn Fn(usize, &Machine) -> Option<(Recipe, u64)> + Sync + 'a;
 #[derive(Default)]
 pub(super) struct Schedule {
     selector: Option<Weak<OrderSelector>>,
+    pub(super) probe_ms: u64,
     sources: mw_power::SourceIndex,
+    star: Option<Box<mw_power::StarDispatch>>,
     next_id: usize,
     rows: usize,
     pages: Vec<Page>,
@@ -101,6 +103,9 @@ impl Plant {
         self.parallel.invalidate();
         if self.parallel.cells.len() != self.machines.len() {
             self.parallel.cells = self.machines.values().cloned().collect();
+        }
+        if self.advance_resident(target, pool, phase) {
+            return Ok(());
         }
         // 临时表不保留机器引用，拆除时所有旧端面立即失效。
         let mut s = std::mem::take(&mut self.live);
@@ -224,8 +229,23 @@ impl Schedule {
         });
         let mut again = false;
         for page in &mut self.pages {
+            if page.has_proposal() {
+                self.probe_ms = 0;
+            }
             again |= page.apply_orders(cells, retry)?;
         }
         Ok(again)
+    }
+}
+
+impl Plant {
+    /// 连续窗口在当前线程处理的短表。较大的读取和回退工作仍可分派给模拟池。
+    pub fn local_window(&self) -> bool {
+        self.resident.as_ref().is_some_and(|r| r.small())
+    }
+
+    /// 下个区间可直接结算，宿主可免去外层线程池投递。实际推进仍会校验所有条件。
+    pub fn can_defer_step(&self, ms: u64) -> bool {
+        self.resident.as_ref().is_some_and(|r| r.short(self, ms))
     }
 }
