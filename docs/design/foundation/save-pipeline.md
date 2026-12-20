@@ -246,10 +246,9 @@ SaveBatch {
    - 统一带单调 `seq` 的 `pending` 表与 64/128 MiB 软硬背压；
    - `SavedSource` 读写分离（短读关句柄或引用归零延迟删）；
    - `Persist::revision()` 默认方法与重型域/直写域修订号接线。
-4. **区域文件增量 + 零依赖校验和加速 + 后台备份**：
-   - 区域文件按区块增量追加/压紧；
-   - 零依赖查表快速校验和；
-   - `create_backup` 改到后台（硬链接优先、自动回退同步拷贝）。
+4. **后台备份已完成；区域增量与校验和加速另单（需先实测）**：
+   - 已做：`create_backup` 对不可变受管文件硬链接优先、失败退回拷贝，侧车文件仍拷贝；`create_backup_background` 在后台线程创建。
+   - 未做，转后续 Issue：区域文件按区块增量追加/压紧、零依赖查表快速校验和。两项都会改文件或清单格式（需版本号与双读），收益要靠基准定：`apps/mw-headless/examples/save_bench.rs`（`cargo run --release -p mw-headless --example save_bench`）已给出同步与后台两种模式的主线程阻塞与落盘耗时，实测另做。
 
 ## 10. 模块边界
 
