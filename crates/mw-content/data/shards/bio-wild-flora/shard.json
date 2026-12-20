@@ -1,0 +1,180 @@
+{
+ "group": "bio-wild-flora",
+ "entries": [
+  {
+   "id": "base:crop_fiber",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "window": {
+     "temp": 2,
+     "temp_tol": 2,
+     "humid": 1,
+     "humid_tol": 1
+    },
+    "produce": "base:fiber",
+    "wild_strain_crossable": true
+   }
+  },
+  {
+   "id": "base:seed_fiber",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_fiber",
+    "source": "wild_fiber_grass_cut"
+   }
+  },
+  {
+   "id": "base:wild_berry_bush",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "wild_plant",
+    "yield": [
+     "base:produce_berry",
+     3
+    ],
+    "regen_ms": 600000,
+    "dig_tool": "base:tool_transplant_spade",
+    "dig_result": "base:seed_berry"
+   }
+  },
+  {
+   "id": "base:wild_fiber_grass",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "wild_plant",
+    "yield": [
+     "base:fiber",
+     2
+    ],
+    "regen_ms": 900000,
+    "cut_tool": "base:tool_sickle",
+    "dig_tool": "base:tool_transplant_spade",
+    "dig_result": "base:seed_fiber"
+   }
+  },
+  {
+   "id": "base:rope",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "supply",
+    "role": "supply",
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:fiber",
+        3
+       ]
+      ],
+      "outputs": [
+       [
+        "base:rope",
+        1
+       ]
+      ],
+      "machine": "base:workbench"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:resin",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "role": "supply",
+    "source": [
+     "base:specialty_resin_vine",
+     "base:log_resin"
+    ],
+    "tool": "base:tool_scraper"
+   }
+  },
+  {
+   "id": "base:glue",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "supply",
+    "role": "supply",
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:resin",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:glue",
+        1
+       ]
+      ],
+      "machine": "base:furnace"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:tool_scraper",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "tool",
+    "role": "tool",
+    "target": [
+     "base:specialty_resin_vine",
+     "base:log_resin"
+    ]
+   }
+  },
+  {
+   "id": "base:tool_transplant_spade",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "tool",
+    "role": "tool",
+    "target": [
+     "base:wild_berry_bush",
+     "base:wild_fiber_grass"
+    ]
+   }
+  },
+  {
+   "id": "base:tool_sickle",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "tool",
+    "role": "tool",
+    "target": [
+     "base:wild_fiber_grass"
+    ]
+   }
+  }
+ ]
+}
