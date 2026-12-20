@@ -1,0 +1,125 @@
+{
+ "group": "world-gate-network",
+ "entries": [
+  {
+   "id": "base:gate_frame_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "large_structure": true,
+    "both_ends_player_built": true
+   }
+  },
+  {
+   "id": "base:gate_controller",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "shows_own_address": true,
+    "dial_secs": 5,
+    "open_base_energy": 2000,
+    "open_energy_per_segment": 1000
+   }
+  },
+  {
+   "id": "base:gate_dial_pad",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "input": "recorded_address",
+    "unknown_address_charge": 0
+   }
+  },
+  {
+   "id": "base:gate_power_port",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "payer": "caller",
+    "reserve_per_s": 10
+   }
+  },
+  {
+   "id": "base:gate_cargo_port",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "max_per_s": 20,
+    "batch": "atomic_per_second"
+   }
+  },
+  {
+   "id": "base:gate_receive_only_switch",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "accepts_people": false,
+    "accepts_cargo": true,
+    "set_on": "callee"
+   }
+  },
+  {
+   "id": "base:gate_pass_zone",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "people_pass": true,
+    "needs_open_link": true
+   }
+  },
+  {
+   "id": "base:gate_address_book",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "records": "seen_gate_addresses",
+    "derivable_from_position": false
+   }
+  },
+  {
+   "id": "base:mat_gate_lattice",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "used_for": "base:gate_frame_t5",
+    "source": "outer_specialty"
+   }
+  },
+  {
+   "id": "base:deco_gate_ring",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "decor": true,
+    "form": "ring"
+   }
+  },
+  {
+   "id": "base:deco_gate_glyph",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "decor": true,
+    "form": "glyph"
+   }
+  },
+  {
+   "id": "base:deco_gate_base",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "decor": true,
+    "form": "base"
+   }
+  },
+  {
+   "id": "base:deco_gate_lamp",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "decor": true,
+    "form": "lamp"
+   }
+  }
+ ]
+}
