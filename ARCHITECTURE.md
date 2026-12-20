@@ -87,6 +87,7 @@
 - `mw-bench` 向调用方提供确定性回放、状态对照和性能统计。具体模拟与计时采样通过接口传入，避免绑定单一模拟器。
 - `mw-demo` 通过内存传入当前操作和整数时间。场景在方块变化时搜索相连的电缆与运输管，提交连接位。设备动画只读快照。`mw-replay` 按记录执行同样的命令，最后对照交付、交期和库存。
 - `mw-economy` 计算工分兑换、奖励袋、奖杯和任务引导，物品与配方引用交给注册表调用方验证。
+- `mw-crashdump` 是崩溃时的本地内存转储（minidump），默认关闭，不联网、不上传，不依赖任何项目模块。宿主把它接到 `mw-telemetry` 的 panic 钩子上，桌面客户端、无头宿主和独立服务端各自启用；Linux 靠自身的辅助副本转储，宿主 `main` 最前面须调用一次 `run_helper_if_requested`，见[开发者工具](docs/guides/devtools.md)。
 - `mw-runtime` 是无图形游戏底座：负责确定性并行调度、分类注册表、双缓冲事件、幂等命令账本、存档域与版本迁移、带修订号的只读快照，以及按唤醒时刻跳过空步；只依赖 `mw-save`、`mw-migrate`、可选 `mw-telemetry` 与共享工作线程池，不认识具体玩法与图形接口。
 - `mw-mod-power` 同时提供固定负载试点和方块电网接线，把 `mw-power` 与可替换的 `mw-power-opt` 分配器登记进 `mw-runtime`。
 - `mw-mod-structure` 是多方块结构与内容分片认领接线模块，把 `mw-content::shard` 冻结登记入 `mw-runtime`，并用 `mw-structure` 增量复检多方块结构成形状态与发布阶段事件。

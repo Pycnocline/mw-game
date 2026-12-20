@@ -71,6 +71,7 @@ fn diag_session_filters_logs_and_reads_hub_ring() {
             arch: std::env::consts::ARCH.into(),
             has_seed: false,
             modules: vec!["base:power".into()],
+            ..Default::default()
         },
     );
     cfg.log_spec = "warn,mw_save=debug".into();
@@ -109,6 +110,7 @@ fn panic_hook_writes_redacted_crash_report_and_chains_previous() {
             arch: "x86_64".into(),
             has_seed: true,
             modules: vec!["base:power".into()],
+            ..Default::default()
         },
     );
     let session = Arc::new(DiagSession::new(cfg, Some(hub)));
@@ -135,6 +137,7 @@ fn panic_hook_writes_redacted_crash_report_and_chains_previous() {
             arch: "x86_64".into(),
             has_seed: true,
             modules: vec!["base:power".into()],
+            ..Default::default()
         };
         *report_slot.lock().unwrap() = build_crash_from_panic(&meta, None, info, &[]);
         *path_slot.lock().unwrap() = record_panic_report(&direct_dir, 42, &meta, None, info, &[])

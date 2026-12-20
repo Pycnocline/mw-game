@@ -24,6 +24,7 @@ use std::time::Instant;
 const TICK_MS: u32 = 50;
 
 fn main() -> ExitCode {
+    mw_crashdump::run_helper_if_requested();
     match run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
@@ -87,6 +88,8 @@ fn run() -> Result<(), String> {
         })
         .map_err(|e| format!("建局失败，{e:?}"))?;
     diag.set_has_seed(opts.seed.is_some());
+    diag.set_extra("world_tick_ms", &TICK_MS.to_string());
+    diag.set_extra("world_threads", &opts.threads.to_string());
     diag.set_modules(wiring::mounted_ids(
         opts.gameplay,
         opts.line,

@@ -39,6 +39,7 @@ fn detects_new_crash_acknowledges_it_and_never_includes_seed_value() {
         arch: "x86_64".into(),
         has_seed: true,
         modules: vec!["base:chests".into(), "base:furnaces".into()],
+        ..Default::default()
     };
     let body = CrashReport::build(
         &meta,

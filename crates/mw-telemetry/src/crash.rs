@@ -25,6 +25,11 @@ pub struct CrashMeta {
     pub has_seed: bool,
     /// 已安装的模块名称列表。
     pub modules: Vec<String>,
+    /// 构建所对应的提交号；未注入时留空。
+    pub commit: String,
+    /// 其他会话信息（玩法包版本、世界配置摘要、内存转储文件名等），键值由宿主自选。
+    /// 不得放入世界种子明文或个人信息；值会经过用户路径脱敏。
+    pub extra: Vec<(String, String)>,
 }
 
 /// 崩溃诊断报告构建入口。
@@ -45,8 +50,14 @@ impl CrashReport {
         let _ = writeln!(out, "version: {}", meta.version);
         let _ = writeln!(out, "os: {}", meta.os);
         let _ = writeln!(out, "arch: {}", meta.arch);
+        if !meta.commit.is_empty() {
+            let _ = writeln!(out, "commit: {}", meta.commit);
+        }
         let _ = writeln!(out, "has_seed: {}", meta.has_seed);
         let _ = writeln!(out, "modules: {}", meta.modules.join(", "));
+        for (key, value) in &meta.extra {
+            let _ = writeln!(out, "{}: {}", one_line(key), one_line(value));
+        }
         if let Some(info) = sys {
             write_system_summary(&mut out, info);
         }
@@ -95,6 +106,29 @@ fn write_system_summary(out: &mut String, sys: &SystemInfo) {
             gpu.backend,
             redact_user_paths(&gpu.driver)
         );
+        let _ = writeln!(
+            out,
+            "gpu_ids: {:#06x}:{:#06x} {}",
+            gpu.vendor_id,
+            gpu.device_id,
+            one_line(&gpu.device_type)
+        );
+        if !gpu.driver_info.is_empty() {
+            let _ = writeln!(out, "gpu_driver_info: {}", one_line(&gpu.driver_info));
+        }
+    }
+}
+
+/// 脱敏并压成一行，防止值里的换行冒充报告中的其他字段。
+fn one_line(text: &str) -> String {
+    redact_user_paths(text).replace(['\r', '\n'], " ")
+}
+
+/// 在报告末尾追加调用栈；整段先脱敏，行首统一缩进。
+pub fn append_backtrace(report: &mut String, backtrace: &str) {
+    let _ = writeln!(report, "--- Backtrace ---");
+    for line in redact_user_paths(backtrace).lines() {
+        let _ = writeln!(report, "{line}");
     }
 }
 

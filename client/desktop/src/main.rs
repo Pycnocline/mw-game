@@ -110,6 +110,7 @@ fn snapshot_time() -> f32 {
 }
 
 fn main() -> std::process::ExitCode {
+    mw_crashdump::run_helper_if_requested();
     match run() {
         Ok(()) => std::process::ExitCode::SUCCESS,
         Err(e) => {

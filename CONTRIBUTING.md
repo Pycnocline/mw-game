@@ -94,6 +94,7 @@ python3 -B -m unittest discover -s tools
 | `mw-machine-ui` | `mw-machine`、`mw-logistics`、`mw-items`、`mw-ui`，仅测试可引用 `mw-power` 和 `mw-sandbox` |
 | `mw-combat` | 无 |
 | `mw-telemetry` | 无 |
+| `mw-crashdump` | 无（外部库 `minidump-writer`，Linux 另用 `libc`） |
 | `mw-console-alerts` | 无 |
 | `mw-bench` | `mw-core` |
 | `mw-mcp` | `mw-telemetry` |
@@ -130,8 +131,8 @@ python3 -B -m unittest discover -s tools
 | `mw-mod-reactor` | `mw-reactor`、`mw-runtime` |
 | `mw-mod-survey` | `mw-runtime`、`mw-survey` |
 | `mw-mod-worldext` | `mw-oredist`、`mw-ruins`、`mw-runtime`、`mw-world`、`mw-worldgen`、`mw-machine`、`mw-vault` |
-| `mw-headless` | `mw-bench`、`mw-content`、`mw-fluidfield`、`mw-machine`、`mw-migrate`、`mw-mod-automation`、`mw-mod-chronicle`、`mw-mod-claims`、`mw-mod-combat`、`mw-mod-culture`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-economy`、`mw-mod-endgame`、`mw-mod-farm`、`mw-mod-fluidfield`、`mw-mod-gates`、`mw-mod-gear`、`mw-mod-gridstore`、`mw-mod-husbandry`、`mw-mod-logistics`、`mw-mod-machine`、`mw-mod-magic`、`mw-mod-power`、`mw-mod-reactor`、`mw-mod-research`、`mw-mod-settle`、`mw-mod-structure`、`mw-mod-survey`、`mw-mod-thermal`、`mw-mod-vault`、`mw-mod-worldext`、`mw-power`、`mw-runtime`、`mw-save`、`mw-survey`、`mw-telemetry`、`mw-world`、`mw-worldgen`、`rayon`、`serde_json` |
-| `mw-network` | `anyhow`、`aws-lc-rs`、`mw-mod-drops`、`mw-runtime`、`mw-save`、`mw-session`、`mw-telemetry`、`mw-wire`、`mw-world`、`quinn`、`rcgen`、`rustls`、`tempfile`、`tokio`、`tokio-rustls`、`webpki-roots` |
+| `mw-headless` | `mw-bench`、`mw-content`、`mw-fluidfield`、`mw-machine`、`mw-migrate`、`mw-mod-automation`、`mw-mod-chronicle`、`mw-mod-claims`、`mw-mod-combat`、`mw-mod-culture`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-economy`、`mw-mod-endgame`、`mw-mod-farm`、`mw-mod-fluidfield`、`mw-mod-gates`、`mw-mod-gear`、`mw-mod-gridstore`、`mw-mod-husbandry`、`mw-mod-logistics`、`mw-mod-machine`、`mw-mod-magic`、`mw-mod-power`、`mw-mod-reactor`、`mw-mod-research`、`mw-mod-settle`、`mw-mod-structure`、`mw-mod-survey`、`mw-mod-thermal`、`mw-mod-vault`、`mw-mod-worldext`、`mw-power`、`mw-runtime`、`mw-save`、`mw-survey`、`mw-telemetry`、`mw-crashdump`、`mw-world`、`mw-worldgen`、`rayon`、`serde_json` |
+| `mw-network` | `anyhow`、`aws-lc-rs`、`mw-mod-drops`、`mw-runtime`、`mw-save`、`mw-session`、`mw-telemetry`、`mw-crashdump`、`mw-wire`、`mw-world`、`quinn`、`rcgen`、`rustls`、`tempfile`、`tokio`、`tokio-rustls`、`webpki-roots` |
 | `mw-scene` | `mw-player`、`mw-world`，可选 `workshop` 特性另用 `mw-machine`，位于客户端工作区 |
 | `mw-player` | `mw-world`，位于客户端工作区 |
 | `mw-chat` | `mw-core`，位于客户端工作区 |
@@ -143,7 +144,7 @@ python3 -B -m unittest discover -s tools
 | `mw-play` | 底座：`glam`、`mw-core`、`mw-diet`、`mw-items`、`mw-migrate`、`mw-mod-diet`、`mw-mod-drops`、`mw-player`、`mw-runtime`、`mw-sandbox`、`mw-save`、`mw-scene`、`mw-stream`、`mw-vitals`、`mw-world`、`mw-worldgen`；默认特性 `factory` 另用 `mw-content`、`mw-fluidfield`、`mw-logistics`、`mw-machine`、`mw-mod-fluidfield`、`mw-mod-logistics`、`mw-mod-machine`、`mw-mod-power`、`mw-mod-structure`、`mw-power`；默认特性 `vault`（含 `factory`）另用 `mw-mod-vault`、`mw-vault`、`mw-vault-site` |
 | `mw-graphics` | `mw-scene` |
 | `mw-uipaint` | `mw-ui`、`mw-items`，仅测试可引用 `mw-sandbox`，位于客户端工作区 |
-| `mw-desktop` | 底座：`egui`、`egui-winit`、`glam`、`mw-audio`、`mw-audio-out`、`mw-chat`、`mw-graphics`、`mw-items`、`mw-map`、`mw-play`（无默认特性）、`mw-player`、`mw-scene`、`mw-stream`、`mw-telemetry`、`mw-ui`、`mw-uipaint`、`mw-world`、`serde_json`、`winit`；可选 `gamepad`（默认开）用 `gilrs`；可选 `factory` 另用 `mw-play/factory`、`mw-machine-ui`；可选 `vault` 含 `factory` 并用 `mw-play/vault`；可选 `claims` 另用 `mw-mod-claims`、`mw-runtime`、`mw-save` |
+| `mw-desktop` | 底座：`egui`、`egui-winit`、`glam`、`mw-audio`、`mw-audio-out`、`mw-chat`、`mw-graphics`、`mw-items`、`mw-map`、`mw-play`（无默认特性）、`mw-player`、`mw-scene`、`mw-stream`、`mw-telemetry`、`mw-crashdump`、`mw-ui`、`mw-uipaint`、`mw-world`、`serde_json`、`winit`；可选 `gamepad`（默认开）用 `gilrs`；可选 `factory` 另用 `mw-play/factory`、`mw-machine-ui`；可选 `vault` 含 `factory` 并用 `mw-play/vault`；可选 `claims` 另用 `mw-mod-claims`、`mw-runtime`、`mw-save` |
 
 客户端的场景数据与存档不得依赖窗口、任务框架或图形库。检查器按锁文件检查间接依赖。按常规声明组织源文件，避免用路径属性、内嵌源码或符号链接绕过依赖关系。试玩的工厂调用由会话层管理，三维上下文由渲染器创建。脚本对常见的越界写法做静态检查，仍需人工复核间接依赖和实际数据流。
 

@@ -72,6 +72,7 @@ PACKAGES = {
     "mw-machine-ui": ("crates/mw-machine-ui", {"mw-machine", "mw-logistics", "mw-items", "mw-ui"}),
     "mw-combat": ("crates/mw-combat", {"serde", "serde_json"}),
     "mw-telemetry": ("crates/mw-telemetry", {"serde_json"}),
+    "mw-crashdump": ("crates/mw-crashdump", {"minidump-writer", "libc"}),
     "mw-console-alerts": ("crates/mw-console-alerts", {"serde", "serde_json"}),
     "mw-bench": ("crates/mw-bench", {"mw-core", "serde_json"}),
     "mw-mcp": ("apps/mw-mcp", {"mw-telemetry", "serde_json"}),
@@ -91,9 +92,7 @@ PACKAGES = {
     "mw-audio": ("client/audio", set()),
     "mw-audio-out": ("client/audio-out", {"mw-audio", "rodio"}),
     "mw-stream": ("client/stream", {"mw-world", "mw-scene"}),
-    "mw-graphics": ("client/graphics", {
-        "mw-scene", "wgpu", "egui-wgpu", "egui", "bytemuck", "glam", "pollster", "png",
-    }),
+    "mw-graphics": ("client/graphics", {"mw-scene", "wgpu", "egui-wgpu", "egui", "bytemuck", "glam", "pollster", "png"}),
     "mw-uipaint": ("client/uipaint", {"mw-ui", "mw-items", "egui", "png"}),
     "mw-net": ("client/net", {"mw-network", "mw-session", "mw-world", "tokio"}),
     "mw-desktop": ("client/desktop", {
@@ -101,7 +100,7 @@ PACKAGES = {
         "mw-audio-out", "mw-chat", "mw-graphics", "mw-hudlayout", "mw-items",
         "mw-machine-ui", "mw-map", "mw-mod-claims", "mw-net", "mw-play",
         "mw-player", "mw-runtime", "mw-save", "mw-scene",
-        "mw-stream", "mw-telemetry", "mw-ui", "mw-uipaint",
+        "mw-stream", "mw-telemetry", "mw-crashdump", "mw-ui", "mw-uipaint",
         "mw-world", "serde_json", "winit", "gilrs",
     }),
 }

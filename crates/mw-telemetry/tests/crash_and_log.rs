@@ -148,6 +148,7 @@ fn crash_report_redacts_and_omits_privacy() {
         arch: "x86_64".into(),
         has_seed: true,
         modules: vec!["mw-runtime".into(), "mw-save".into()],
+        ..Default::default()
     };
     let sys = SystemInfo {
         os_version: "Ubuntu 24.04".into(),

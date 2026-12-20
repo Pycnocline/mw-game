@@ -35,4 +35,5 @@ mw-player = { path = "player" }
 mw-world = { path = "../crates/mw-world" }
 
 [profile.release]
-strip = true
+# 保留符号表（不含调试信息），崩溃报告的调用栈才有函数名。
+strip = "debuginfo"

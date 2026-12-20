@@ -107,7 +107,7 @@ impl Play {
             last_loaded_sync: Instant::now(),
             thread_auto: settings.thread_auto,
         };
-        crate::diag::set_world_meta(true, play.game.enabled_modules());
+        crate::diag::set_world_meta("local", true, play.game.enabled_modules());
         let now = Instant::now();
         let notices = play.game.take_save_notices();
         play.show_save_notices(notices);

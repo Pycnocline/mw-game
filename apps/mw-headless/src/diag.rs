@@ -3,7 +3,8 @@
 //! 正常运行时保持静默，不向标准输出或标准错误打印额外内容；
 //! 仅在发生 panic 时向标准错误输出脱敏后的崩溃报告路径。
 
-use mw_telemetry::crash::CrashMeta;
+use mw_crashdump::{write_dump, DumpConfig};
+use mw_telemetry::crash::{redact_user_paths, CrashMeta};
 use mw_telemetry::hook::{DiagConfig, DiagSession, DEFAULT_LOG_ENV};
 use mw_telemetry::Telemetry;
 use std::path::PathBuf;
@@ -28,6 +29,8 @@ pub(super) fn init() -> (Arc<DiagSession>, Telemetry) {
             arch: std::env::consts::ARCH.into(),
             has_seed: false,
             modules: Vec::new(),
+            commit: option_env!("MW_BUILD").unwrap_or_default().into(),
+            ..Default::default()
         },
     );
     if let Ok(spec) = std::env::var(DEFAULT_LOG_ENV) {
@@ -35,6 +38,14 @@ pub(super) fn init() -> (Arc<DiagSession>, Telemetry) {
     }
     let hub = Telemetry::new(64, 256);
     let session = Arc::new(DiagSession::new(cfg, Some(hub.clone())));
+    let dump_cfg = DumpConfig::from_env(root.join("dumps"));
+    session.set_dump_hook(Arc::new(move |stamp| match write_dump(&dump_cfg, stamp) {
+        Ok(path) => path,
+        Err(err) => {
+            eprintln!("写入内存转储失败：{}", redact_user_paths(&err.to_string()));
+            None
+        }
+    }));
     session.install_panic_hook();
     (session, hub)
 }

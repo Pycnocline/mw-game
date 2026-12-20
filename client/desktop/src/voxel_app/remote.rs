@@ -169,7 +169,7 @@ impl Play {
             last_loaded_sync: now - LOADED_SYNC_INTERVAL,
             thread_auto: settings.thread_auto,
         };
-        crate::diag::set_world_meta(false, play.game.enabled_modules());
+        crate::diag::set_world_meta("remote", false, play.game.enabled_modules());
         play.notices.extend(play.vui.take_notices(), now);
         play.init_settings();
         Ok(play)

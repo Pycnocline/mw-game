@@ -12,6 +12,7 @@ pub mod file_log;
 pub mod hook;
 pub mod hub;
 pub mod logs;
+pub mod panic_report;
 pub mod probe;
 pub mod recent_crash;
 pub mod stats;

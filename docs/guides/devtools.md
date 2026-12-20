@@ -73,3 +73,12 @@ hub.log(Level::Warn, "stream", "区块加载超时");
 - 探针只读，没有任何修改游戏状态的命令；只绑定回环地址，请求必须带令牌。
 - 日志和帧环是有界的，满后丢弃最旧的。`mw_logs` 的 `dropped` 说明丢了多少。
 - GPU 耗时（`gpu.frame_ms`，晚两三帧）需要显卡支持时间戳查询，不支持时诊断会说明。逐线程 CPU 采样支持 Linux、Windows、macOS（Windows 与 macOS 用手写系统调用声明，未在真机跑过，靠 CI 的三平台构建与单测验证）。诊断会提示“不在任何分段内”的时间。
+
+## 崩溃报告与内存转储
+
+桌面客户端、无头宿主和独立服务端崩溃（panic）时，会在各自的 `crashes/` 目录写 `crash-<时间戳>.txt`，内容有版本与提交号、系统与显卡信息、玩法包列表、世界配置摘要（种子只记有无）、调用栈和最近日志，路径中的用户目录统一脱敏为 `<HOME>`。报告只留在本地，不会自动上传。
+
+- **调用栈符号**：发布版保留符号表（不含调试信息），栈里有函数名但没有行号；需要行号时用带调试信息的构建复现。
+- **内存转储**：默认关闭。设环境变量 `MW_DUMP=1` 开启后，崩溃时在同级的 `dumps/` 目录写 `crash-<同一时间戳>.dmp`（minidump 格式），报告里的 `memory_dump` 行写出文件名。`MW_DUMP_MAX_FILES` 调整保留个数（默认 3），目录总量上限 1 GiB，超出时淘汰最旧的。转储含进程内存，可能包含玩家数据，请自行决定是否外传。
+- **读取转储**：Windows 用 WinDbg 或 Visual Studio 打开，Linux 与 macOS 用 `minidump-stackwalk` 等工具，需要对应构建的符号文件。
+- **实现**：见 `crates/mw-crashdump`。Windows 与 macOS 直接转储当前进程；Linux 进程无法 ptrace 自己，由崩溃进程启动自身的辅助副本来转储（用环境变量传参），所以宿主 `main` 最前面必须调用一次 `mw_crashdump::run_helper_if_requested()`。Windows 与 macOS 路径目前只做过编译检查，真机转储待实测。

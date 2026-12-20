@@ -221,7 +221,7 @@ impl ApplicationHandler for App {
             Some(Scene::Play(mut play)) => match play.event(events, event) {
                 Err(e) => self.fail(events, e),
                 Ok(()) if play.leave => {
-                    crate::diag::set_world_meta(false, Vec::new());
+                    crate::diag::set_world_meta("none", false, Vec::new());
                     match TitleScene::new(play.into_shell()) {
                         Ok(t) => self.scene = Some(Scene::Title(Box::new(t))),
                         Err(e) => self.fail(events, e),

@@ -47,6 +47,7 @@ mw-fluidfield.workspace = true
 mw-machine.workspace = true
 mw-power.workspace = true
 mw-telemetry = { path = "../../crates/mw-telemetry" }
+mw-crashdump = { path = "../../crates/mw-crashdump" }
 rayon = "1"
 
 [[example]]

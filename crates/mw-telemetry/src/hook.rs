@@ -5,17 +5,20 @@
 //! 并在进程 panic 时采集线程名、位置、消息、脱敏后的硬件摘要与最近日志，
 //! 原子写入崩溃报告文件后向标准错误输出脱敏路径，同时串联原有 panic 钩子。
 
-use crate::crash::{redact_user_paths, write_crash_file, CrashMeta, CrashReport};
+use crate::crash::{redact_user_paths, CrashMeta};
 use crate::file_log::{LogFilter, RollingFileLog};
 use crate::hub::Telemetry;
 use crate::logs::{Level, LogEntry};
+pub use crate::panic_report::{
+    build_crash_from_panic, default_crash_stamp, format_panic_location, panic_payload_message,
+    record_panic_report,
+};
 use crate::sysinfo::SystemInfo;
 use std::cell::Cell;
 use std::io;
 use std::panic::PanicHookInfo;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
-use std::time::{SystemTime, UNIX_EPOCH};
 
 fn lock_unpoison<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
@@ -84,63 +87,10 @@ pub fn log_filter_from_env(var: &str) -> LogFilter {
     parse_log_filter(raw.as_deref())
 }
 
-/// 从 panic 信息中提取可读文本消息。
-pub fn panic_payload_message(info: &PanicHookInfo<'_>) -> String {
-    if let Some(s) = info.payload().downcast_ref::<&str>() {
-        (*s).to_string()
-    } else if let Some(s) = info.payload().downcast_ref::<String>() {
-        s.clone()
-    } else {
-        "<non-string panic payload>".into()
-    }
-}
-
-/// 格式化 panic 位置（`file:line:column`）。
-pub fn format_panic_location(info: &PanicHookInfo<'_>) -> Option<String> {
-    info.location()
-        .map(|loc| format!("{}:{}:{}", loc.file(), loc.line(), loc.column()))
-}
-
-/// 返回当前 Unix 秒级时间戳，用于崩溃报告文件名。
-pub fn default_crash_stamp() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs())
-}
-
-/// 根据 panic 信息与最近日志构建脱敏崩溃报告文本。
-pub fn build_crash_from_panic(
-    meta: &CrashMeta,
-    sys: Option<&SystemInfo>,
-    info: &PanicHookInfo<'_>,
-    recent_logs: &[LogEntry],
-) -> String {
-    let thread = std::thread::current();
-    let thread_name = thread.name().unwrap_or("<unnamed>");
-    let location = format_panic_location(info);
-    let message = panic_payload_message(info);
-    CrashReport::build(
-        meta,
-        sys,
-        thread_name,
-        location.as_deref(),
-        &message,
-        recent_logs,
-    )
-}
-
-/// 构建并原子写入崩溃报告到 `crash_dir/crash-<stamp>.txt`。
-pub fn record_panic_report(
-    crash_dir: &Path,
-    stamp: u64,
-    meta: &CrashMeta,
-    sys: Option<&SystemInfo>,
-    info: &PanicHookInfo<'_>,
-    recent_logs: &[LogEntry],
-) -> io::Result<PathBuf> {
-    let report = build_crash_from_panic(meta, sys, info, recent_logs);
-    write_crash_file(crash_dir, stamp, &report)
-}
+/// 崩溃时由宿主提供的内存转储回调：入参为与报告相同的时间戳，成功时返回转储文件路径。
+///
+/// 回调自行决定是否开启、写到哪里；`mw-telemetry` 不依赖任何转储实现。
+pub type DumpHook = Arc<dyn Fn(u64) -> Option<PathBuf> + Send + Sync>;
 
 /// 宿主共享的诊断会话，管理滚动日志、元数据与 panic 报告写入。
 pub struct DiagSession {
@@ -150,6 +100,7 @@ pub struct DiagSession {
     crash_log_limit: usize,
     meta: Mutex<CrashMeta>,
     hub: Mutex<Option<Telemetry>>,
+    dump: Mutex<Option<DumpHook>>,
     fallback_sys: SystemInfo,
 }
 
@@ -177,6 +128,7 @@ impl DiagSession {
             crash_log_limit: cfg.crash_log_limit,
             meta: Mutex::new(cfg.meta),
             hub: Mutex::new(hub),
+            dump: Mutex::new(None),
             fallback_sys,
         }
     }
@@ -191,6 +143,11 @@ impl DiagSession {
         *lock_unpoison(&self.hub) = Some(hub);
     }
 
+    /// 注册崩溃内存转储回调；转储文件名会写进同一份崩溃报告的 `memory_dump` 行。
+    pub fn set_dump_hook(&self, hook: DumpHook) {
+        *lock_unpoison(&self.dump) = Some(hook);
+    }
+
     /// 更新是否设置了显式世界种子（仅布尔值）。
     pub fn set_has_seed(&self, has_seed: bool) {
         lock_unpoison(&self.meta).has_seed = has_seed;
@@ -199,6 +156,15 @@ impl DiagSession {
     /// 更新已挂载模块名列表。
     pub fn set_modules(&self, modules: Vec<String>) {
         lock_unpoison(&self.meta).modules = modules;
+    }
+
+    /// 写入或更新一项会话信息（世界配置摘要等），随崩溃报告输出；不得放种子明文。
+    pub fn set_extra(&self, key: &str, value: &str) {
+        let mut meta = lock_unpoison(&self.meta);
+        match meta.extra.iter_mut().find(|(k, _)| k == key) {
+            Some(slot) => slot.1 = value.into(),
+            None => meta.extra.push((key.into(), value.into())),
+        }
     }
 
     /// 替换完整会话元数据。
@@ -247,7 +213,14 @@ impl DiagSession {
 
     /// 针对一次 panic 生成并原子写入脱敏崩溃报告。
     pub fn write_panic_report(&self, info: &PanicHookInfo<'_>) -> io::Result<PathBuf> {
-        let meta = lock_unpoison(&self.meta).clone();
+        let mut meta = lock_unpoison(&self.meta).clone();
+        let stamp = default_crash_stamp();
+        let hook = lock_unpoison(&self.dump).clone();
+        let dump = hook.and_then(|hook| hook(stamp));
+        if let Some(name) = dump.as_deref().and_then(Path::file_name) {
+            meta.extra
+                .push(("memory_dump".into(), name.to_string_lossy().into_owned()));
+        }
         let (sys, logs) = (self.system_info(), self.recent_logs());
         let loc = format_panic_location(info)
             .map(|s| redact_user_paths(&s))
@@ -263,14 +236,7 @@ impl DiagSession {
             target: "panic".into(),
             message,
         });
-        record_panic_report(
-            &self.crash_dir,
-            default_crash_stamp(),
-            &meta,
-            Some(&sys),
-            info,
-            &logs,
-        )
+        record_panic_report(&self.crash_dir, stamp, &meta, Some(&sys), info, &logs)
     }
 
     /// 安装全局 panic 钩子：写入脱敏崩溃报告并向标准错误输出脱敏路径，然后串联旧钩子。

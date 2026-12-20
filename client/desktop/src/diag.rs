@@ -4,7 +4,8 @@
 //! 若启动了开发者探针，则把其遥测中枢挂接到诊断会话，以便崩溃时附带最近日志环。
 //! 会话元数据仅记录是否存在种子的布尔值，严禁记录种子明文。
 
-use mw_telemetry::crash::CrashMeta;
+use mw_crashdump::{write_dump, DumpConfig};
+use mw_telemetry::crash::{redact_user_paths, CrashMeta};
 use mw_telemetry::hook::{DiagConfig, DiagSession, DEFAULT_LOG_ENV};
 use mw_telemetry::recent_crash::{find_new_crash, mark_crash_seen};
 use mw_telemetry::{Level, RecentCrash, Telemetry};
@@ -35,12 +36,22 @@ pub fn init() {
                 arch: std::env::consts::ARCH.into(),
                 has_seed: false,
                 modules: Vec::new(),
+                commit: option_env!("MW_BUILD").unwrap_or_default().into(),
+                ..Default::default()
             },
         );
         if let Ok(spec) = std::env::var(DEFAULT_LOG_ENV) {
             cfg.log_spec = spec;
         }
         let session = Arc::new(DiagSession::new(cfg, None));
+        let dump_cfg = DumpConfig::from_env(root.join("dumps"));
+        session.set_dump_hook(Arc::new(move |stamp| match write_dump(&dump_cfg, stamp) {
+            Ok(path) => path,
+            Err(err) => {
+                eprintln!("写入内存转储失败：{}", redact_user_paths(&err.to_string()));
+                None
+            }
+        }));
         session.install_panic_hook();
         session
     });
@@ -67,8 +78,9 @@ pub fn set_modules(modules: Vec<String>) {
     }
 }
 
-/// 一次性回填世界会话诊断元数据（不含种子明文）。
-pub fn set_world_meta(has_seed: bool, modules: Vec<String>) {
+/// 一次性回填世界会话诊断元数据（`mode` 为 `local`、`remote` 或 `none`；不含种子明文）。
+pub fn set_world_meta(mode: &str, has_seed: bool, modules: Vec<String>) {
+    set_extra("world_mode", mode);
     set_has_seed(has_seed);
     set_modules(modules);
 }
@@ -81,6 +93,13 @@ pub fn latest_new_crash() -> Option<RecentCrash> {
 /// 将指定崩溃报告标记为已阅/已关闭，避免下次启动重复提示。
 pub fn acknowledge_crash(file_name: &str) -> std::io::Result<()> {
     mark_crash_seen(&crash_dir(), file_name)
+}
+
+/// 记录世界会话信息（如单机或联机模式），随崩溃报告输出。
+pub fn set_extra(key: &str, value: &str) {
+    if let Some(session) = DIAG.get() {
+        session.set_extra(key, value);
+    }
 }
 
 /// 写入一条桌面端诊断日志（受 `MW_LOG` 过滤器控制）。

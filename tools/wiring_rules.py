@@ -96,7 +96,7 @@ WIRING = {
         "mw-mod-magic", "mw-mod-power", "mw-mod-reactor", "mw-mod-research",
         "mw-mod-settle", "mw-mod-structure", "mw-mod-survey", "mw-mod-thermal",
         "mw-mod-vault", "mw-mod-worldext", "mw-power", "mw-runtime",
-        "mw-migrate", "mw-save", "mw-survey", "mw-telemetry", "mw-world",
+        "mw-migrate", "mw-save", "mw-survey", "mw-telemetry", "mw-crashdump", "mw-world",
         "mw-worldgen",
         "rayon", "serde_json",
     }),
@@ -111,7 +111,7 @@ WIRING = {
     }),
     "mw-network": ("network", {
         "anyhow", "aws-lc-rs", "mw-mod-drops", "mw-runtime",
-        "mw-save", "mw-session", "mw-telemetry", "mw-wire", "mw-world",
+        "mw-save", "mw-session", "mw-telemetry", "mw-crashdump", "mw-wire", "mw-world",
         "quinn", "rcgen", "rustls", "tempfile",
         "tokio", "tokio-rustls", "webpki-roots",
     }),

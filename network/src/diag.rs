@@ -3,6 +3,7 @@
 //! 日志默认写入 `MW_LOG_DIR/logs/server.log`，崩溃报告原子写入
 //! `MW_LOG_DIR/crashes/crash-<stamp>.txt`，并对用户目录做 `<HOME>` 脱敏。
 
+use mw_crashdump::{write_dump, DumpConfig};
 use mw_telemetry::crash::{redact_user_paths, CrashMeta};
 use mw_telemetry::hook::{DiagConfig, DiagSession, DEFAULT_LOG_ENV};
 use mw_telemetry::{Level, Telemetry};
@@ -28,6 +29,8 @@ pub(super) fn init() -> Arc<DiagSession> {
             arch: std::env::consts::ARCH.into(),
             has_seed: false,
             modules: Vec::new(),
+            commit: option_env!("MW_BUILD").unwrap_or_default().into(),
+            ..Default::default()
         },
     );
     if let Ok(spec) = std::env::var(DEFAULT_LOG_ENV) {
@@ -35,6 +38,14 @@ pub(super) fn init() -> Arc<DiagSession> {
     }
     let hub = Telemetry::new(64, 256);
     let session = Arc::new(DiagSession::new(cfg, Some(hub)));
+    let dump_cfg = DumpConfig::from_env(root.join("dumps"));
+    session.set_dump_hook(Arc::new(move |stamp| match write_dump(&dump_cfg, stamp) {
+        Ok(path) => path,
+        Err(err) => {
+            eprintln!("写入内存转储失败：{}", redact_user_paths(&err.to_string()));
+            None
+        }
+    }));
     session.install_panic_hook();
     session
 }

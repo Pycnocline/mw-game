@@ -27,6 +27,7 @@ ADDR = IP:port, MODE = auto | quic | tcp";
 
 #[tokio::main]
 async fn main() -> Result<()> {
+    mw_crashdump::run_helper_if_requested();
     let args = env::args().skip(1).collect::<Vec<_>>();
     if args.is_empty() || args[0] == "--help" {
         println!("{USAGE}");
@@ -87,6 +88,7 @@ async fn main() -> Result<()> {
             };
             let local = server.local_addr();
             let pin = identity.fingerprint();
+            diag.set_extra("serve_mode", &format!("{mode:?}"));
             diag::log_info(&diag, &format!("serve startup mode={mode:?}"));
             diag::log_info(&diag, &format!("serve ready addr={local} spki={pin}"));
             println!("READY {local} {mode:?} SPKI-SHA256 {pin}");
