@@ -43,6 +43,9 @@ fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
             button,
             expect_rev: 0,
         },
+        RemoteCmd::Craft { dim, mode } => SessionCmd::Craft { dim, mode },
+        RemoteCmd::Throw { from, count, aim } => SessionCmd::Throw { from, count, aim },
+        RemoteCmd::Palette { item, button } => SessionCmd::Palette { item, button },
         RemoteCmd::Container {
             pos,
             kind,
@@ -68,6 +71,8 @@ impl Play {
         };
         // 窗口里的格子操作经共用的翻译层变成动作，背包与箱格动作都按序发给服务端。
         let window = self.vui.window();
+        // 丢出的方向取发出这一刻的视线。
+        let aim = self.game.throw_aim();
         let ops = self.vui.ui.take_slot_ops();
         let mut cmds: Vec<RemoteCmd> = crate::voxel_ui::translate_each(&ops, window)
             .into_iter()
@@ -78,6 +83,9 @@ impl Play {
                     slot2: op.slot2,
                     button: op.button,
                 }),
+                Action::Craft { dim, mode } => Some(RemoteCmd::Craft { dim, mode }),
+                Action::Throw { from, count, .. } => Some(RemoteCmd::Throw { from, count, aim }),
+                Action::Palette { item, button } => Some(RemoteCmd::Palette { item, button }),
                 Action::Container { pos, op } => Some(RemoteCmd::Container {
                     pos,
                     kind: op.kind,

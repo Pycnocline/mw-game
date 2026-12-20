@@ -207,11 +207,22 @@ fn grid_clicks_and_taking_the_result_become_actions() {
 }
 
 #[test]
-fn online_skips_the_crafting_grid_until_the_server_has_a_craft_command() {
+fn online_sends_grid_clicks_and_craft_requests_like_single_player() {
     let mut take = op(Region::Result, mw_ui::slot_ops::KIND_CRAFT, 0, 0, 0);
     take.slot2 = 2;
     let ops = [op(Region::Grid, KIND_CLICK, 0, 0, 0), take];
-    assert!(translate_each(&ops, Window::Inventory).is_empty());
+    assert_eq!(
+        translate_each(&ops, Window::Inventory),
+        [
+            Action::Inv(InvOp {
+                kind: 4,
+                slot: 0,
+                slot2: 4,
+                button: 0
+            }),
+            Action::Craft { dim: 2, mode: 0 }
+        ]
+    );
 }
 
 #[test]
