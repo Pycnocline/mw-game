@@ -134,6 +134,22 @@ fn isolated_fuel_tracks_elapsed_time_and_top_ups_across_completions() {
 }
 
 #[test]
+fn dry_last_station_recovers_at_the_next_probe() {
+    let mut pair = Pair::new(|s| s[LAST].fuel = 0);
+    for t in [0, 999, 1000] {
+        pair.step(t);
+        assert!(pair.fast.plant.district_stats().is_none());
+        assert_eq!(pair.fast.plant.machine_state(LAST).energy_used, 0);
+    }
+    for p in pair.both() {
+        p.grid_mut().add_fuel(LAST, 40_000);
+    }
+    pair.step(1001);
+    assert!(pair.fast.plant.district_stats().is_some());
+    assert_eq!(pair.fast.plant.grid().fuel(LAST), 39_980);
+}
+
+#[test]
 fn first_grant_accounts_for_a_running_tail_and_an_idle_first_machine() {
     let mut pair = Pair::new(|s| {
         s[0].fuel = 0;

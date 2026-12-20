@@ -33,6 +33,19 @@ impl Dispatch {
             return None;
         }
         let fuel = spec.sources.iter().any(|s| s.kind == SourceKind::Fuel);
+        // 无导线且电源数等于机器数时，满供窗口要求每个电源独自带一台。
+        // 有空油箱就不必在每次重试时收集所有工作页并做一次注定失败的分配。
+        if edges == 0
+            && sources == p.next_id
+            && fuel
+            && spec
+                .sources
+                .iter()
+                .enumerate()
+                .any(|(i, s)| s.kind == SourceKind::Fuel && p.grid.fuel(i) == 0)
+        {
+            return None;
+        }
         let network = if !fuel && edges > 0 && sources == 1 && edges + 1 == spec.nodes {
             Network::Tree(Box::default())
         } else if edges.saturating_add(sources) <= spec.nodes {
