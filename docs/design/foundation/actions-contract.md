@@ -55,12 +55,12 @@ pub trait Stage: Default { fn is_empty(&self) -> bool; fn encode(&self) -> Vec<u
 | `mw-actions` | 操作表：每种操作的涉及域、检查顺序、应用顺序、守恒白名单、触达与视线 | `Action`、`Request { player, op, now_ms, seq, action, expect }`、`Views<'a>`、`Stages`、`run(&Views, &Request) -> Result<Outcome, Reject>`；`Outcome { stages, ledger, pins, touched, output, handoff: Option<HandoffKind> }` | `mw-runtime`、各域包、`mw-player`（射线与触达常量，#1205 后）、`mw-items` | `Stages` 是静态结构体，每域一个字段，波次增加字段，不用动态分发 |
 | `mw-mod-player`（首批为背包段） | 两套背包、模式、选中格、权威位姿、个人重生点。操作：槽位点选/拖放/快速移动（复用 `mw_items::transfer` 纯函数）、`Give`、`Take`、`WearHeld`、`SwitchMode`、`BindRespawn`、`SetPose` | `PlayerRead`（`core(p) -> Option<&PlayerCore>`、`rev(p)`）、`PlayerStage`、`commit` | `mw-items`、`mw-runtime`；位姿移动校验后接 `mw-player` | 不依赖 `mw-player-store`。`PlayerCore` 与 `PlayerState` 由宿主互转。`Mode` 现有三份（`survival.rs`、`mw-player-store`、#1204 的 `PlayerHost`），建议收到 `mw-items::player`，待 #1204 合入后统一 |
 | `mw-mod-terrain` | 唯一写格子：放置、移除、门两半、床；`BreakSpec`（方块名、硬度、所需工具种类与档、掉落表、容器种类） | `TerrainRead`（`block(pos)`、`chunk_rev`、`break_spec`、`solid`）、`TerrainWrite { set }`（宿主存储实现）、`TerrainStage`、`commit` | `mw-world`、`mw-sandbox`、`mw-runtime` | 自 `network/src/authority/terrain.rs`（`TerrainSystem`，`base:terrain` v1）抽出。方块↔物品对应与掉落表自 `client/play/src/survival.rs` 的 `RENAMED` 等移入 `mw-sandbox` |
-| `mw-mod-containers`（首批：箱子与遗物箱） | 槽位、可放量、清空、转移；熔炉留下一波 | `ContainersRead`（`chest(pos)`、`rev(pos)`）、`ContainersStage`、`commit` | `mw-items`、`mw-runtime` | 自 `client/play/src/chests*.rs`、`container_codec.rs` 抽出，保留 `chests` v3 编码。容器是否存在由 `BreakSpec.container` 经 `mw-actions` 传入，不读地形 |
+| `mw-mod-containers`（首批：箱子与遗物箱） | 槽位、可放量、清空、转移；熔炉段（四槽加燃烧状态，`furnaces` v2 编码） | `ContainersRead`（`chest(pos)`、`rev(pos)`）、`ContainersStage`、`commit` | `mw-items`、`mw-runtime` | 自 `client/play/src/chests*.rs`、`container_codec.rs` 抽出，保留 `chests` v3 编码。容器是否存在由 `BreakSpec.container` 经 `mw-actions` 传入，不读地形 |
 | `mw-mod-drops`（改动） | 地面物品唯一集合 | 新 `DropsRead`（`near(pos, r)`、`get(id)`、`rev`）、`Intent::{Spawn, Take{id, max}}`、`DropsStage` | 增加 `mw-items`（存稳定键与数据） | 见下 |
 
 **`mw-mod-drops` 改动。** (1) 内部 `FlatField` 换成宿主给的 `Field`（地形、流速），堆叠上限取 `ItemRegistry`。(2) 文本命令 `spawn/scatter/collect`（`commands.rs`）改为结构化 `Intent`，旧文本入口保留到单机切换完成再删。(3) 拾取按掉落编号 `Take{id, max}`，不再按坐标半径吞食，同刻两人抢同一堆由请求顺序决定。(4) `ItemDrop` 增加不透明数据号，状态域升 `base:drops` v2，按稳定键加完整数据编码，数据不同不合并。(5) `DropCollected` 事件保留。
 
-**后续波次**（均在 #1198 内，各自实现同一 `Domain`）：`mw-mod-vitals`（等 #1205，`mw-vitals` 已进 `crates/`）→ `mw-mod-diet`（现有 `PlayerDiet` 加 `check/apply` 薄层）→ `mw-mod-physics`（要求第 5 节整数步长）→ `mw-mod-actors`、`mw-mod-environment`（跳夜）→ `mw-mod-containers` 熔炉段。`mw-mod-player` 的移动段在 `mw-player` 就位后接入。
+**后续波次**（均在 #1198 内，各自实现同一 `Domain`）：`mw-mod-vitals`（等 #1205，`mw-vitals` 已进 `crates/`）→ `mw-mod-diet`（现有 `PlayerDiet` 加 `check/apply` 薄层）→ `mw-mod-physics`（要求第 5 节整数步长）→ `mw-mod-actors`、`mw-mod-environment`（跳夜）→ `mw-mod-containers` 熔炉段（已接入，见 D1 补注）。`mw-mod-player` 的移动段在 `mw-player` 就位后接入。
 
 **`mw-actions` 首批操作。** 每个操作固定“检查顺序 → 应用顺序”，后续波次只加字段与操作：
 
@@ -162,7 +162,8 @@ tag 1 在 `Use` 落地的同一 PR 删除（`mw/3` 尚未发布，无兼容负�
 - **视图用快照，不借用。** 域 `View` 是 `'static`，借不到 `PlayState`。单机按请求临时构造以眼位为中心的 15 格方窗地形快照、临时玩家状态与临时箱子，提交后再写回原有的箱子库、掉落系统与 `PlayerHost`。存档格式不变（箱子 v3、掉落 v1/v2、`player.json` v1），由测试核对。
 - **视线以玩家自己的射线为准。** 基座 `check_sight` 向方块中心取射线，会误拒远处平地上的合法命中。单机用 `Aim` 合成视图，只让目标格（放置时为背靠格）可见。基座侧建议改为沿命中点判定。
 - **创造与副手已接入（#1198 D1 续）。** 创造模式挖放与副手放置现在也走 `Break`/`UseBlock`：创造模式不查工具档位、不磨损、不掉落、放置不扣料（容器内物品仍转入背包）；`UseBlock.hand` 取 0 主手、1 副手，副手扣料用玩家域新增的 `Op::TakeOff`。
+- **熔炉已接入（#1198 E5 首段）。** 熔炉借进容器域同箱子一样：四槽加燃烧状态装成带 `Burn` 的容器，放入与取出走 `Container`，拆除走 `Break`（槽内物品转入背包，放不下回退旧路径）。输出槽只出不进，燃料槽只收燃料；燃烧的推进仍在宿主模拟步里。存档仍是 `furnaces` v2，字节由测试核对。熔炉窗口尚未改发请求。
 - **光标点选箱格（窗口用）。** `Container.kind` 增加 2 左键点选、3 右键点选、4 从光标放下 `count` 件，规则与界面的 `click_left/click_right` 一致；容器域新增 `Intent::Swap`（核对原内容再写新内容），玩家域新增 `Op::SetCursor`，两侧账行按差额记、互相对冲。窗口层把 `SlotPanel` 事件翻成这些请求，见后续 PR。
-- **仍走直写的路径。** 状态族变体（台阶、半砖、壁挂火把）放置、熔炉与无需工具档位的方块、被模组包 `dispatch_break_block` 接管的挖掘、背包已满时的挖掘（回退到旧路径，方块照常破碎，掉落留在地上）、`throw_held`、`drop_item`、机器溢出，以及 `client/desktop` 里箱子与背包窗口对副本的直接编辑。
+- **仍走直写的路径。** 状态族变体（台阶、半砖、壁挂火把）放置、无需工具档位的方块、被模组包 `dispatch_break_block` 接管的挖掘、背包已满时的挖掘（回退到旧路径，方块照常破碎，掉落留在地上）、`throw_held`、`drop_item`、机器溢出，以及 `client/desktop` 里箱子与背包窗口对副本的直接编辑。
 - **语义差异。** 基座挖掘遇到工具不符会拒绝（旧路径是破碎但不掉落），掉落直接入包，箱内物品整体转入背包；拾取为整堆或拒绝（旧路径可部分拾取）。磁吸仅牵引，实际拾取走 `Pickup` 请求。
 - **已知缺口。** 基座的创造模式挖掘仍会掉落并磨损工具。门与植物上半格的边缘情形仍走旧路径。

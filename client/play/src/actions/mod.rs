@@ -11,7 +11,7 @@
 //! （见 [`bridge`]），掉落直接用 `Loose` 持有的 `DropsSystem`。存档格式不变。
 //!
 //! 本接线不能表达的情形仍走原来的直接写路径，见 `docs/design/foundation/actions-contract.md`
-//! 第 5 节 D1 的补注：创造模式、副手与状态族变体放置、熔炉与工具不足的挖掘、玩法包接管的方块。
+//! 第 5 节 D1 的补注：状态族变体放置、工具不足的挖掘、玩法包接管的方块。熔炉与箱子一样借进容器域，见 `bridge`。
 
 mod bridge;
 mod pickup;

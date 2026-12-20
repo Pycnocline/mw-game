@@ -46,14 +46,6 @@ impl VoxelGame {
             .unwrap_or_default()
     }
 
-    fn is_furnace_at(&self, at: BlockPos) -> bool {
-        let state = self.dim.simulation.state();
-        state
-            .base
-            .furnaces
-            .is_furnace(self.dim.streamer.world(), at)
-    }
-
     pub(crate) fn handle_mining_event(
         &mut self,
         mining: MiningEvent,
@@ -78,7 +70,7 @@ impl VoxelGame {
         let eligible = match (survival.as_deref(), block) {
             (Some(s), Some(_)) => {
                 // 创造模式瞬间破坏，不看采集门槛；生存模式要够格才走动作请求。
-                (s.mode == Mode::Creative || harvest) && !self.is_furnace_at(at)
+                s.mode == Mode::Creative || harvest
             }
             _ => false,
         };
@@ -113,7 +105,7 @@ impl VoxelGame {
     }
 
     /// 原来的直接写路径之一：拆掉方块（容器里带数据的栈先转入背包）并标记。
-    /// 创造模式、熔炉、工具不足、玩法包认领的方块，以及动作请求被背包放不下拒绝时走这里。
+    /// 创造模式、工具不足、玩法包认领的方块，以及动作请求被背包放不下拒绝时走这里。
     fn direct_remove(
         &mut self,
         at: BlockPos,

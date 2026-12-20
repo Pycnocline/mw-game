@@ -1,5 +1,6 @@
 //! 单个箱子：固定格数，按物品表限制单格容量。自客户端箱子实现复制抽出。
 
+use crate::Burn;
 use mw_items::{ItemRegistry, ItemStack};
 use mw_runtime::action::ResKey;
 use std::sync::Arc;
@@ -14,6 +15,7 @@ pub type ChestStack = ItemStack;
 #[derive(Clone, Debug)]
 pub struct Chest {
     pub(crate) slots: Vec<Option<ChestStack>>,
+    pub(crate) burn: Option<Burn>,
     items: Arc<ItemRegistry>,
 }
 
@@ -22,6 +24,7 @@ impl Chest {
     pub fn new(slots: usize, items: Arc<ItemRegistry>) -> Self {
         Self {
             slots: vec![None; slots],
+            burn: None,
             items,
         }
     }
@@ -29,7 +32,30 @@ impl Chest {
     /// 以现成的槽位内容构造，不按单格上限截断（旧存档允许超限）。
     /// 宿主把自己的箱子装进域状态时用。
     pub fn from_slots(slots: Vec<Option<ChestStack>>, items: Arc<ItemRegistry>) -> Self {
-        Self { slots, items }
+        Self {
+            slots,
+            burn: None,
+            items,
+        }
+    }
+
+    /// 以现成的槽位与燃烧状态构造熔炉，槽位按 [`crate::FURNACE_SLOTS`] 排列。
+    pub fn furnace(slots: Vec<Option<ChestStack>>, burn: Burn, items: Arc<ItemRegistry>) -> Self {
+        Self {
+            slots,
+            burn: Some(burn),
+            items,
+        }
+    }
+
+    /// 是否熔炉：有燃烧状态的容器。
+    pub fn is_furnace(&self) -> bool {
+        self.burn.is_some()
+    }
+
+    /// 熔炉的燃烧状态，箱子为 `None`。
+    pub fn burn(&self) -> Option<&Burn> {
+        self.burn.as_ref()
     }
 
     /// 箱内物品总件数。

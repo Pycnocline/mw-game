@@ -140,7 +140,14 @@ fn exec(
     let (mut boxes, shared) = match box_pos {
         Some(pos) => {
             let at = BlockPos::new(pos[0], pos[1], pos[2]);
-            open_boxes(&mut p.base.chests, world, &items, at, create)
+            open_boxes(
+                &mut p.base.chests,
+                &mut p.base.furnaces,
+                world,
+                &items,
+                at,
+                create,
+            )
         }
         None => (Containers::new(items.clone()), None),
     };

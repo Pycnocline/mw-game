@@ -18,17 +18,8 @@ pub const FURNACE_OUTPUT_SLOT: usize = 3;
 /// 总槽位数。
 pub const FURNACE_SLOTS: usize = 4;
 
-/// 默认燃料燃烧时长表（毫秒）。不修改 `ItemDef` 模式。
-pub fn fuel_burn_ms(key: &str) -> Option<u64> {
-    match key {
-        "coal" => Some(32_000),
-        "charcoal" => Some(24_000),
-        "log" | "log_birch" | "log_pine" | "log_steam" => Some(12_000),
-        "plank" => Some(6_000),
-        "stick" => Some(2_000),
-        _ => None,
-    }
-}
+/// 默认燃料燃烧时长表（毫秒），与容器域共用同一张表。
+pub use mw_mod_containers::fuel_burn_ms;
 
 /// 与背包共享附加数据句柄的熔炉槽。
 pub type FurnaceStack = mw_items::ItemStack;

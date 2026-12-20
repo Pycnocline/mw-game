@@ -13,8 +13,9 @@ impl Containers {
     /// 编码全部容器。任何字段超限整批报错，不截断。
     pub fn encode(&self) -> Result<Vec<u8>, String> {
         let mut out = vec![VERSION];
-        out.extend(len(self.len())?);
-        for (pos, chest) in self.iter() {
+        let chests: Vec<_> = self.iter().filter(|(_, c)| !c.is_furnace()).collect();
+        out.extend(len(chests.len())?);
+        for (pos, chest) in chests {
             for v in pos {
                 out.extend(v.to_le_bytes());
             }

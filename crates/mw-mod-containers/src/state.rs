@@ -89,6 +89,8 @@ pub fn commit(state: &mut Containers, stage: ContainersStage, _now_ms: u64) {
             Write::Image(slots) => {
                 let old = state.chests.remove(&pos);
                 let mut chest = Chest::new(slots.len(), state.items.clone());
+                // 转移只改槽位，燃烧状态沿用原有的。
+                chest.burn = old.as_ref().and_then(|o| o.burn.clone());
                 for (i, s) in slots.iter().enumerate() {
                     let Some((key, count)) = s else { continue };
                     let kept = state.stack_of(key, *count);

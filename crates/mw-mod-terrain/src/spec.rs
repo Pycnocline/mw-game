@@ -8,6 +8,8 @@ use mw_world::{BlockId, BlockRegistry, ToolKind, UNBREAKABLE};
 pub enum ContainerKind {
     /// 箱子（含铜箱、铁箱）。
     Chest,
+    /// 底座燃料熔炉：四个槽加燃烧状态，拆除时槽内物品转入背包。
+    Furnace,
 }
 
 /// 破坏一个方块所需的全部静态信息，纯数据。
@@ -48,11 +50,14 @@ pub fn break_spec_from(
     let (tool, min_tier) = def
         .harvest
         .map_or((None, 0), |h| (Some(h.kind), h.min_tier));
-    let container = def
-        .name
-        .strip_prefix("base:chest")
-        .filter(|rest| rest.is_empty() || rest.starts_with('_'))
-        .map(|_| ContainerKind::Chest);
+    let container = match def.name.strip_prefix("base:") {
+        Some("furnace") => Some(ContainerKind::Furnace),
+        Some(rest) => rest
+            .strip_prefix("chest")
+            .filter(|r| r.is_empty() || r.starts_with('_'))
+            .map(|_| ContainerKind::Chest),
+        None => None,
+    };
     Some(BreakSpec {
         name: def.name.clone(),
         hardness_ms: def.break_ms,

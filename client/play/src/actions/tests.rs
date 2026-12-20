@@ -1,6 +1,7 @@
 //! 域状态与单机存档格式的互认：存档字节不因接线而变。
 
 use crate::chests::Chests;
+use crate::furnaces::{Furnace, Furnaces};
 use mw_items::ItemStack;
 use mw_mod_containers::Containers;
 use mw_mod_drops::DropsSystem;
@@ -61,4 +62,29 @@ fn drops_bytes_stay_v1_and_survive_a_domain_take() {
     reread.load_legacy(&after).unwrap();
     assert_eq!(reread.legacy_bytes(), after);
     assert_ne!(after, before);
+}
+
+#[test]
+fn furnaces_v2_bytes_are_read_and_rewritten_identically_by_the_domain() {
+    let items = items();
+    let game = crate::VoxelGame::new(7, Default::default()).unwrap();
+    let mut furnaces = Furnaces::new(game.registry());
+    let mut f = Furnace::new();
+    f.set_slot(0, Some(ItemStack::new(items.id("cobble").unwrap(), 5)), 64);
+    f.set_slot(2, Some(ItemStack::new(items.id("coal").unwrap(), 9)), 64);
+    f.fuel_left_ms = 7_000;
+    f.fuel_max_ms = 32_000;
+    f.progress_ms = 1_500;
+    f.duration_ms = 10_000;
+    f.active_recipe = Some("smelt_stone".into());
+    furnaces.restore(BlockPos::new(2, 64, 5), f);
+    furnaces.restore(BlockPos::new(-1, 70, 0), Furnace::new());
+    let bytes = crate::furnaces_save::encode(&furnaces, &items).unwrap();
+    let mut domain = Containers::new(items.clone());
+    domain.decode_furnaces(&bytes).unwrap();
+    assert_eq!(
+        domain.encode_furnaces().unwrap(),
+        bytes,
+        "域重写出同样的字节"
+    );
 }

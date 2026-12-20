@@ -2,10 +2,11 @@
 
 use super::LOCAL_PLAYER;
 use crate::chests::{Chests, SharedChest};
+use crate::furnaces::{Furnace, Furnaces, SharedFurnace, FURNACE_SLOTS};
 use crate::survival::{Mode, Survival};
 use glam::Vec3;
 use mw_items::{Cursor, Inventory, ItemRegistry, ItemStack, PlayerInv};
-use mw_mod_containers::{Chest as DomainChest, Containers};
+use mw_mod_containers::{Burn, Chest as DomainChest, Containers};
 use mw_mod_player::{Mode as DomainMode, PlayerCore, PlayersState, Pose};
 use mw_world::{BlockPos, World};
 use std::sync::Arc;
@@ -98,16 +99,34 @@ pub(crate) fn close_players(
     true
 }
 
-/// 把 `pos` 的箱子装进一份只含它的域容器状态。`create` 为真时箱子还没实例化就先建一个。
+/// 被借进域状态的单机容器：箱子或熔炉。
+pub(crate) enum Shared {
+    Chest(SharedChest),
+    Furnace(SharedFurnace),
+}
+
+fn burn_of(f: &Furnace) -> Burn {
+    Burn {
+        fuel_left_ms: f.fuel_left_ms,
+        fuel_max_ms: f.fuel_max_ms,
+        progress_ms: f.progress_ms,
+        duration_ms: f.duration_ms,
+        recipe: f.active_recipe.clone(),
+    }
+}
+
+/// 把 `pos` 的箱子或熔炉装进一份只含它的域容器状态。`create` 为真时还没实例化就先建一个。
 pub(crate) fn open_boxes(
     chests: &mut Chests,
+    furnaces: &mut Furnaces,
     world: &World,
     items: &Arc<ItemRegistry>,
     pos: BlockPos,
     create: bool,
-) -> (Containers, Option<SharedChest>) {
+) -> (Containers, Option<Shared>) {
     let mut boxes = Containers::new(items.clone());
-    let shared = if create {
+    let key = [pos.x, pos.y, pos.z];
+    let chest = if create {
         chests.chest_at(world, pos)
     } else {
         chests
@@ -116,25 +135,55 @@ pub(crate) fn open_boxes(
             .filter(|_| chests.is_chest(world, pos))
             .cloned()
     };
-    if let Some(shared) = &shared {
-        let chest = shared.read().unwrap_or_else(|e| e.into_inner());
-        let slots = chest.slots().to_vec();
-        boxes.insert(
-            [pos.x, pos.y, pos.z],
-            DomainChest::from_slots(slots, items.clone()),
-        );
+    if let Some(shared) = chest {
+        let slots = shared
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .slots()
+            .to_vec();
+        boxes.insert(key, DomainChest::from_slots(slots, items.clone()));
+        return (boxes, Some(Shared::Chest(shared)));
     }
-    (boxes, shared)
+    let furnace = if create {
+        furnaces.furnace_at(world, pos)
+    } else {
+        furnaces
+            .peek(pos)
+            .filter(|_| furnaces.is_furnace(world, pos))
+    };
+    let Some(shared) = furnace else {
+        return (boxes, None);
+    };
+    {
+        let f = shared.read().unwrap_or_else(|e| e.into_inner());
+        let slots = (0..FURNACE_SLOTS).map(|i| f.slot(i)).collect();
+        boxes.insert(key, DomainChest::furnace(slots, burn_of(&f), items.clone()));
+    }
+    (boxes, Some(Shared::Furnace(shared)))
 }
 
-/// 域容器提交后的内容写回单机箱子；容器被移除则清空所有格。
-pub(crate) fn sync_box(boxes: &Containers, shared: &SharedChest, pos: BlockPos) {
-    let mut chest = shared.write().unwrap_or_else(|e| e.into_inner());
-    let after: Vec<Option<ItemStack>> = match boxes.get([pos.x, pos.y, pos.z]) {
-        Some(c) => c.slots().to_vec(),
-        None => vec![None; chest.slots().len()],
-    };
-    if chest.slots() != after.as_slice() {
-        chest.slots = after;
+/// 域容器提交后的内容写回单机容器；容器被移除则清空所有格。熔炉的燃烧状态不经域改动，不写回。
+pub(crate) fn sync_box(boxes: &Containers, shared: &Shared, pos: BlockPos) {
+    let now = boxes.get([pos.x, pos.y, pos.z]);
+    match shared {
+        Shared::Chest(shared) => {
+            let mut chest = shared.write().unwrap_or_else(|e| e.into_inner());
+            let after: Vec<Option<ItemStack>> = match now {
+                Some(c) => c.slots().to_vec(),
+                None => vec![None; chest.slots().len()],
+            };
+            if chest.slots() != after.as_slice() {
+                chest.slots = after;
+            }
+        }
+        Shared::Furnace(shared) => {
+            let mut f = shared.write().unwrap_or_else(|e| e.into_inner());
+            for i in 0..FURNACE_SLOTS {
+                let want = now.and_then(|c| c.slots().get(i).copied().flatten());
+                if f.slot(i) != want {
+                    f.set_slot(i, want, u32::MAX);
+                }
+            }
+        }
     }
 }

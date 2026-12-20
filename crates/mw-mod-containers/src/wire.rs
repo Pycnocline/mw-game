@@ -52,6 +52,9 @@ impl<'a> Reader<'a> {
     pub fn word(&mut self) -> Result<u32, String> {
         Ok(u32::from_le_bytes(self.take(4)?.try_into().unwrap()))
     }
+    pub fn time(&mut self) -> Result<u64, String> {
+        Ok(u64::from_le_bytes(self.take(8)?.try_into().unwrap()))
+    }
     pub fn pos(&mut self) -> Result<[i32; 3], String> {
         Ok([
             self.word()? as i32,

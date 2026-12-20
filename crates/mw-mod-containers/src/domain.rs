@@ -1,5 +1,6 @@
 //! 容器域：意图、计划与 `check` / `apply`。玩家一侧的账与容量不在这里。
 
+use crate::furnace;
 use crate::ops::{self, Limit};
 use crate::{
     ContainersRead, ContainersStage, Dir, Intent, Plan, Slot, Write, CONTAINERS_ID, MAX_SLOTS,
@@ -38,6 +39,10 @@ fn run(
             if image(view, stage, *pos).is_some() {
                 return Err(Reject::Invalid("容器已存在"));
             }
+            // 同一组里先清掉熔炉再原地建箱，提交时会把旧燃烧状态带过去。
+            if view.chest(*pos).is_some_and(|c| c.is_furnace()) {
+                return Err(Reject::Conflict);
+            }
             Ok((Write::Image(vec![None; *slots as usize]), Vec::new()))
         }
         Plan::Clear { pos, .. } => {
@@ -57,6 +62,9 @@ fn run(
             key,
         } => {
             let mut img = image(view, stage, *pos).ok_or(Reject::Missing)?;
+            if view.chest(*pos).is_some_and(|c| c.is_furnace()) {
+                furnace::admit(*slot, *dir, key)?;
+            }
             ops::transfer(&mut img, *slot, *count, *dir, key, max)?;
             let n = i64::from(*count);
             let delta = if *dir == Dir::ToPlayer { -n } else { n };
@@ -69,6 +77,9 @@ fn run(
             to,
         } => {
             let mut img = image(view, stage, *pos).ok_or(Reject::Missing)?;
+            if view.chest(*pos).is_some_and(|c| c.is_furnace()) {
+                furnace::admit_swap(*slot, from, to)?;
+            }
             ops::swap(&mut img, *slot, from, to, max)?;
             let mut rows: Vec<(ResKey, i64)> = Vec::new();
             for (stack, sign) in [(from, -1i64), (to, 1)] {
@@ -80,6 +91,9 @@ fn run(
         }
         Plan::Put { pos, stacks } => {
             let mut img = image(view, stage, *pos).ok_or(Reject::Missing)?;
+            if view.chest(*pos).is_some_and(|c| c.is_furnace()) {
+                return Err(Reject::Invalid("熔炉不接收整批放入"));
+            }
             ops::put(&mut img, stacks, max)?;
             let rows = stacks.iter().map(|(k, n)| (k.clone(), i64::from(*n)));
             Ok((Write::Image(img), rows.collect()))
