@@ -67,3 +67,48 @@ fn bad_sections_and_slots_are_refused_without_a_trace() {
     }
     assert_eq!(w.digest(), before);
 }
+
+fn inv_op(kind: u8, slot: u16) -> Action {
+    Action::Inv(InvOp {
+        kind,
+        slot,
+        slot2: 0,
+        button: 0,
+    })
+}
+
+#[test]
+fn sorting_matches_the_interface_and_skips_locked_slots() {
+    let mut w = World::new();
+    w.join(ME, &[]);
+    let mut core = w.players.core(ME).unwrap().clone();
+    for (i, (item, n)) in [(12, ("dirt", 3)), (15, ("cobble", 2)), (20, ("dirt", 4))] {
+        core.active_mut().inv.set(i, Some(w.stack(item, n)));
+    }
+    w.players.insert(ME, core.clone(), 0);
+    let lock = w.request(ME, inv_op(6, 12));
+    let out = w.exec(&lock).unwrap();
+    assert!(out.ledger.0.is_empty());
+    assert_eq!(w.players.core(ME).unwrap().active().locked, vec![12]);
+    // 期望值：在同一份背包上用界面用的整理函数算。
+    let mut want = w.players.core(ME).unwrap().active().clone();
+    want.sort_main(&w.reg);
+    let before = w.count_in_inv(ME, "dirt") + w.count_in_inv(ME, "cobble");
+    let sort = w.request(ME, inv_op(5, 0));
+    w.exec(&sort).unwrap();
+    assert_eq!(w.players.core(ME).unwrap().active().inv, want.inv);
+    assert_eq!(
+        w.count_in_inv(ME, "dirt") + w.count_in_inv(ME, "cobble"),
+        before
+    );
+    assert_eq!(
+        w.players.core(ME).unwrap().active().inv.get(12),
+        Some(w.stack("dirt", 3)),
+        "锁定的格不动"
+    );
+    let off = w.request(ME, inv_op(6, 12));
+    w.exec(&off).unwrap();
+    assert!(w.players.core(ME).unwrap().active().locked.is_empty());
+    let bad = w.request(ME, inv_op(6, 900));
+    assert!(w.exec(&bad).is_err());
+}

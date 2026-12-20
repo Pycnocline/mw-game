@@ -17,6 +17,10 @@ pub const KIND_PLACE: u8 = 3;
 pub const KIND_SWAP: u8 = 4;
 /// 其他不经格子的变化：面板外丢出、整理、上锁、取合成成品。
 pub const KIND_OTHER: u8 = 5;
+/// 整理主背包（点在面板外的中键）。
+pub const KIND_SORT: u8 = 6;
+/// 切换主背包格的锁定（中键点格子），`slot` 是格号。
+pub const KIND_LOCK: u8 = 7;
 
 /// 一次格子操作。字段 `kind/slot/slot2/button` 与联机背包命令一一对应。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -1,9 +1,9 @@
 //! 单机窗口：界面照常在本地预测，帧末把预测撤销，改由 `mw-actions` 提交并以权威结果为准。
 //!
 //! 每帧画界面前取一份背包与箱格快照；画完后取走格子操作并翻成动作（见 `window_ops`）。
-//! 全部翻得了、且预测只动了背包主格、光标、副手格、收纳包格和箱格，就把这些撤销回快照，动作进队列，
+//! 全部翻得了、且预测只动了背包主格、光标、副手格、收纳包格、锁定标记和箱格，就把这些撤销回快照，动作进队列，
 //! 下一帧开头由 `base:actions` 钩子按到达序提交。只要有一条翻不了、或预测碰了别的字段
-//! （合成格、升级槽、背部槽、锁定标记……），就保留预测，仍走原来的直接写路径。
+//! （合成格、升级槽、背部槽……），就保留预测，仍走原来的直接写路径。
 //! 联机时这些记录由 `remote_inv` 发给服务端，本模块不介入。
 
 use super::window_ops::translate;
@@ -25,13 +25,14 @@ pub(super) struct Local {
     staged: Vec<mw_play::Action>,
 }
 
-/// 预测只许动主格、光标、副手格和收纳包格，其余背包字段须不变。
+/// 预测只许动主格、光标、副手格、收纳包格和锁定标记，其余背包字段须不变。
 fn only_covered_changed(pre: &PlayerInv, post: &PlayerInv) -> bool {
     let mut probe = post.clone();
     probe.inv = pre.inv.clone();
     probe.cursor = pre.cursor;
     probe.off = pre.off.clone();
     probe.pack = pre.pack.clone();
+    probe.locked = pre.locked.clone();
     probe == *pre
 }
 

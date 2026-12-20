@@ -7,7 +7,9 @@ use crate::draw::Rect;
 use crate::input::{Button, Key, UiEvent};
 use crate::slot_click::{click, finish_drag, held_count};
 pub use crate::slot_ops::SlotOp;
-use crate::slot_ops::{record, record_n, record_other, KIND_CLICK, KIND_QUICK, KIND_SWAP};
+use crate::slot_ops::{
+    record, record_n, record_other, KIND_CLICK, KIND_LOCK, KIND_QUICK, KIND_SORT, KIND_SWAP,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Region {
@@ -205,7 +207,17 @@ impl SlotPanel {
         let Some(t) = self.hit() else {
             match (button, ctx.cursor().0) {
                 (Button::Middle, _) => {
-                    record_other(&mut self.ops, Region::Player);
+                    record_n(
+                        &mut self.ops,
+                        Target {
+                            region: Region::Player,
+                            index: 0,
+                        },
+                        KIND_SORT,
+                        0,
+                        0,
+                        0,
+                    );
                     out.push(SlotEvent::Sort)
                 }
                 (b, Some(c)) if c.data.is_none() => {
@@ -220,7 +232,7 @@ impl SlotPanel {
         };
         if button == Button::Middle {
             if t.region == Region::Player {
-                record_other(&mut self.ops, Region::Player);
+                record(&mut self.ops, t, KIND_LOCK, 0, 0);
                 out.push(SlotEvent::ToggleLock(t.index));
             }
             return;

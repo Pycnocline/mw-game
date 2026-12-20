@@ -91,6 +91,8 @@ fn stage_codec_roundtrips_and_applies_identically() {
                 count: 5,
             },
             inv(InvKind::Click, 0, 0, 0),
+            inv(InvKind::Lock, 11, 0, 0),
+            inv(InvKind::Lock, 4, 0, 0),
             Op::SwitchMode(Mode::Creative),
             Op::BindRespawn {
                 pos: [0.0; 3],
@@ -108,6 +110,11 @@ fn stage_codec_roundtrips_and_applies_identically() {
     assert_eq!(decoded.encode(), bytes);
     assert!(PlayerStage::decode(&bytes[..bytes.len() - 2]).is_err());
     commit(&mut st, decoded, 7);
+    assert_eq!(
+        st.core(1).unwrap().survival.locked,
+        vec![4, 11],
+        "锁定格表随差量写入并升序"
+    );
     // 同一暂存里后一个 apply 看得到前一个的结果：点选拿起了刚放入的 5 件原木。
     assert_eq!(
         st.core(1).unwrap().survival.cursor.0.map(|s| s.count),

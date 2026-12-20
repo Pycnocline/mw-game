@@ -16,6 +16,8 @@ pub(crate) fn run_inv(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Resu
     }
     match op.kind {
         InvKind::Section => unreachable!("选区操作已在上面处理"),
+        InvKind::Sort => p.sort_main(reg),
+        InvKind::Lock => p.toggle_lock(slot),
         InvKind::Select => {
             if slot >= HOTBAR {
                 return Err(Reject::Invalid("只能选中快捷栏"));

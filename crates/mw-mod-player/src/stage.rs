@@ -22,6 +22,8 @@ pub(crate) struct PlayerWrite {
     pub(crate) slots: BTreeMap<SlotAddr, Option<StackRec>>,
     pub(crate) selected: BTreeMap<u8, u8>,
     pub(crate) cursor: BTreeMap<u8, Option<StackRec>>,
+    /// 每个模式写入后的锁定格表（升序、无重复）。
+    pub(crate) locked: BTreeMap<u8, Vec<u16>>,
 }
 
 impl PlayerWrite {
@@ -32,6 +34,7 @@ impl PlayerWrite {
             && self.slots.is_empty()
             && self.selected.is_empty()
             && self.cursor.is_empty()
+            && self.locked.is_empty()
     }
 }
 
@@ -142,6 +145,13 @@ impl PlayerWrite {
             w.u8(m);
             write_opt(w, rec.as_ref());
         }
+        w.u32(self.locked.len() as u32);
+        for (&m, list) in &self.locked {
+            w.u8(m).u32(list.len() as u32);
+            for &i in list {
+                w.u32(u32::from(i));
+            }
+        }
     }
 
     fn decode(r: &mut Reader<'_>) -> Result<Self, String> {
@@ -187,6 +197,20 @@ impl PlayerWrite {
                 return Err("模式码无效".into());
             }
             out.cursor.insert(m, read_opt(r)?);
+        }
+        for _ in 0..bounded(r.u32()?)? {
+            let m = r.u8()?;
+            if Mode::from_code(m).is_none() {
+                return Err("模式码无效".into());
+            }
+            let mut list = Vec::new();
+            for _ in 0..bounded(r.u32()?)? {
+                list.push(u16::try_from(r.u32()?).map_err(|_| "锁定格序号越界")?);
+            }
+            if list.windows(2).any(|w| w[0] >= w[1]) {
+                return Err("锁定格表须升序且不重复".into());
+            }
+            out.locked.insert(m, list);
         }
         Ok(out)
     }

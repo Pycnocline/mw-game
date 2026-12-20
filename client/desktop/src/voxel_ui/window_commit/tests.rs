@@ -4,7 +4,7 @@ use super::*;
 use mw_items::ItemStack;
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_ui::slot_ops::{SlotOp, KIND_CLICK, KIND_OTHER, KIND_QUICK};
+use mw_ui::slot_ops::{SlotOp, KIND_CLICK, KIND_LOCK, KIND_OTHER, KIND_QUICK};
 use mw_ui::slots::Region;
 use mw_world::BlockRegistry;
 
@@ -146,10 +146,10 @@ fn a_prediction_that_touched_other_fields_keeps_the_prediction() {
     vui.open_chest(&mut g, at);
     vui.snapshot_window(&mut g);
     predict_pick_up(&mut g, &mut vui, at, stack);
-    vui.ui.with_survival(|s| s.inv.locked.push(2));
+    vui.ui.with_survival(|s| s.inv.selected = 5);
     vui.stage_window_ops(&mut g);
     assert!(vui.local.staged.is_empty());
-    assert_eq!(vui.ui.player().locked, vec![2]);
+    assert_eq!(vui.ui.player().selected, 5);
 }
 
 #[test]
@@ -174,6 +174,24 @@ fn an_offhand_click_in_the_inventory_window_goes_through_the_action() {
     }
     assert_eq!(vui.ui.player().off.get(0), Some(stack));
     assert_eq!(vui.ui.player().cursor.0, None);
+}
+
+#[test]
+fn locking_a_slot_goes_through_the_action_and_survives_the_frame() {
+    let (mut g, mut vui, _) = setup();
+    vui.ui.ui.open_inventory(false);
+    vui.snapshot_window(&mut g);
+    vui.ui.with_survival(|s| s.inv.toggle_lock(12));
+    let mut op = click(Region::Player, KIND_LOCK);
+    op.slot = 12;
+    push_op(&mut vui, op);
+    vui.stage_window_ops(&mut g);
+    assert_eq!(vui.local.staged.len(), 1);
+    assert!(vui.ui.player().locked.is_empty(), "预测被撤销");
+    for _ in 0..3 {
+        vui.frame(&mut g, &FrameInput::default(), 0.05);
+    }
+    assert_eq!(vui.ui.player().locked, vec![12]);
 }
 
 #[test]

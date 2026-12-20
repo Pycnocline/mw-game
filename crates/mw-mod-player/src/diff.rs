@@ -63,6 +63,17 @@ pub(crate) fn overlay(reg: &ItemRegistry, core: &mut PlayerCore, w: &PlayerWrite
             core.inv_mut(mode).select(usize::from(s));
         }
     }
+    for (&m, list) in &w.locked {
+        if let Some(mode) = Mode::from_code(m) {
+            let inv = core.inv_mut(mode);
+            let len = inv.inv.len();
+            inv.locked = list
+                .iter()
+                .map(|&i| usize::from(i))
+                .filter(|&i| i < len)
+                .collect();
+        }
+    }
     for (&m, rec) in &w.cursor {
         if let Some(mode) = Mode::from_code(m) {
             core.inv_mut(mode).cursor.0 = rec.as_ref().and_then(|r| from_rec(reg, r));
@@ -121,6 +132,16 @@ impl PlayerStage {
             }
             if b.selected != a.selected {
                 w.selected.insert(mode.code(), a.selected as u8);
+            }
+            if b.locked != a.locked {
+                let mut list: Vec<u16> = a
+                    .locked
+                    .iter()
+                    .filter_map(|&i| u16::try_from(i).ok())
+                    .collect();
+                list.sort_unstable();
+                list.dedup();
+                w.locked.insert(mode.code(), list);
             }
             if b.cursor != a.cursor {
                 w.cursor
