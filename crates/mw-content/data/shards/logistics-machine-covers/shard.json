@@ -1,0 +1,250 @@
+{
+ "group": "logistics-machine-covers",
+ "entries": [
+  {
+   "id": "base:cover_push_t0",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "class": "component",
+    "moves": "items",
+    "per_second": 4,
+    "directions": [
+     "push",
+     "pull"
+    ]
+   }
+  },
+  {
+   "id": "base:cover_push_t1",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "component",
+    "moves": "items",
+    "per_second": 8,
+    "directions": [
+     "push",
+     "pull"
+    ]
+   }
+  },
+  {
+   "id": "base:cover_push_t2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "component",
+    "moves": "items",
+    "per_second": 16,
+    "directions": [
+     "push",
+     "pull"
+    ]
+   }
+  },
+  {
+   "id": "base:cover_push_t3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "component",
+    "moves": "items",
+    "per_second": 32,
+    "directions": [
+     "push",
+     "pull"
+    ]
+   }
+  },
+  {
+   "id": "base:cover_pump_t0",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "class": "component",
+    "moves": "fluid",
+    "ml_per_second": 1000,
+    "directions": [
+     "push",
+     "pull"
+    ]
+   }
+  },
+  {
+   "id": "base:cover_pump_t1",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "component",
+    "moves": "fluid",
+    "ml_per_second": 2000,
+    "directions": [
+     "push",
+     "pull"
+    ]
+   }
+  },
+  {
+   "id": "base:cover_pump_t2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "component",
+    "moves": "fluid",
+    "ml_per_second": 4000,
+    "directions": [
+     "push",
+     "pull"
+    ]
+   }
+  },
+  {
+   "id": "base:cover_pump_t3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "component",
+    "moves": "fluid",
+    "ml_per_second": 8000,
+    "directions": [
+     "push",
+     "pull"
+    ]
+   }
+  },
+  {
+   "id": "base:cover_meter",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "modes": [
+     "top_up",
+     "exact",
+     "keep"
+    ],
+    "max_per_action": 16
+   }
+  },
+  {
+   "id": "base:cover_signal",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "reads": [
+     "stock",
+     "progress",
+     "status"
+    ],
+    "strength_min": 0,
+    "strength_max": 15
+   }
+  },
+  {
+   "id": "base:tool_config_copy",
+   "kind": "item",
+   "provisional": true,
+   "fields": {
+    "class": "tool",
+    "copies": [
+     "cover",
+     "link_tab",
+     "conduit_face"
+    ],
+    "pastes_same_kind_only": true
+   }
+  },
+  {
+   "id": "base:part_cover_core_t0",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "class": "component",
+    "drives": [
+     "base:cover_push_t0",
+     "base:cover_meter"
+    ]
+   }
+  },
+  {
+   "id": "base:part_cover_core_t1",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "component",
+    "drives": [
+     "base:cover_push_t1",
+     "base:cover_meter"
+    ]
+   }
+  },
+  {
+   "id": "base:part_cover_core_t2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "component",
+    "drives": [
+     "base:cover_push_t2",
+     "base:cover_meter"
+    ]
+   }
+  },
+  {
+   "id": "base:part_cover_core_t3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "component",
+    "drives": [
+     "base:cover_push_t3",
+     "base:cover_meter"
+    ]
+   }
+  },
+  {
+   "id": "base:part_pump_core_t0",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "class": "component",
+    "drives": [
+     "base:cover_pump_t0"
+    ]
+   }
+  },
+  {
+   "id": "base:part_pump_core_t1",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "component",
+    "drives": [
+     "base:cover_pump_t1"
+    ]
+   }
+  },
+  {
+   "id": "base:part_pump_core_t2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "component",
+    "drives": [
+     "base:cover_pump_t2"
+    ]
+   }
+  },
+  {
+   "id": "base:part_pump_core_t3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "component",
+    "drives": [
+     "base:cover_pump_t3"
+    ]
+   }
+  }
+ ]
+}
