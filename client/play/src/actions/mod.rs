@@ -19,7 +19,7 @@ mod run;
 mod snapshot;
 
 pub(crate) use bridge::{close_players, open_players};
-pub use mw_actions::{Action, ContainerOp, HandoffKind, InvOp};
+pub use mw_actions::{encode_aim, Action, ContainerOp, HandoffKind, InvOp, FROM_CURSOR, FROM_HELD};
 pub use mw_runtime::action::Reject;
 pub(crate) use pickup::body;
 pub(crate) use run::run_hook;

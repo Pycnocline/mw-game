@@ -1,6 +1,7 @@
 //! 窗口翻译层的测试。
 
 use super::*;
+use mw_play::FROM_CURSOR;
 use mw_ui::slot_ops::{KIND_OTHER, KIND_SWAP};
 
 fn op(region: Region, kind: u8, slot: u16, button: u8, count: u32) -> SlotOp {
@@ -151,6 +152,21 @@ fn sorting_and_locking_become_inventory_actions() {
         translate(&ops, Window::Inventory).unwrap(),
         [act(5, 0), act(6, 12)]
     );
+}
+
+#[test]
+fn dropping_the_cursor_outside_the_panel_becomes_a_throw() {
+    let ops = [op(Region::Player, KIND_THROW, 0, 0, 3)];
+    assert_eq!(
+        translate(&ops, Window::Inventory).unwrap(),
+        [Action::Throw {
+            from: FROM_CURSOR,
+            count: 3,
+            aim: [0, 0]
+        }]
+    );
+    let none = [op(Region::Player, KIND_THROW, 0, 0, 0)];
+    assert_eq!(translate(&none, Window::Inventory), None);
 }
 
 #[test]

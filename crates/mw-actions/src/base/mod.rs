@@ -24,6 +24,7 @@ mod pickup;
 pub(crate) mod player_ops;
 mod quick;
 mod stages;
+pub(crate) mod throw;
 mod tools;
 mod use_block;
 mod views;

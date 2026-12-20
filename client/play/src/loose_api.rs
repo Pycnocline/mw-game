@@ -41,6 +41,36 @@ impl VoxelGame {
         true
     }
 
+    /// 同 [`Self::throw_held`]，但把丢出做成 `Throw` 请求排队，下一步由动作钩子执行，
+    /// 扣料与生成走同一套规则。返回是否排上了队。
+    pub fn queue_throw_held(&mut self, s: &Survival<'_>, whole: bool) -> bool {
+        if self
+            .dim
+            .simulation
+            .revision(mw_mod_drops::DROPS_ID)
+            .is_none()
+        {
+            return false;
+        }
+        let Some(held) = s.inv.held().filter(|s| s.data.is_none()) else {
+            return false;
+        };
+        let look = &self.player().look;
+        let aim = crate::encode_aim(look.yaw, look.pitch);
+        self.queue_action(crate::Action::Throw {
+            from: crate::FROM_HELD,
+            count: if whole { held.count } else { 1 },
+            aim,
+        });
+        true
+    }
+
+    /// 当前视线编成丢出请求用的两个角度。
+    pub fn throw_aim(&self) -> [u16; 2] {
+        let look = &self.player().look;
+        crate::encode_aim(look.yaw, look.pitch)
+    }
+
     /// 把一堆物品从玩家眼前丢出去，例如背包界面里拖到窗口外。
     /// 掉落物模块停用时为空操作。
     pub fn throw_stack(&mut self, stack: ItemStack) {

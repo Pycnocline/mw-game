@@ -73,7 +73,12 @@ impl Play {
             // 库网终端的动作在 `VoxelUi::vault_action` 里处理。
             UiAction::VaultQuery(_) | UiAction::VaultTake { .. } | UiAction::VaultPutHeld => {}
             UiAction::SettingsChanged(_) => self.apply_settings(),
-            UiAction::Drop(stack) => self.game.throw_stack(stack),
+            // 单机里经窗口动作丢出的那一堆已经排了 `Throw` 请求，不再直接丢一次。
+            UiAction::Drop(stack) => {
+                if self.net.is_some() || !self.vui.swallow_drop(stack) {
+                    self.game.throw_stack(stack)
+                }
+            }
         }
     }
 

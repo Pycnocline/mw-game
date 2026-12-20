@@ -61,6 +61,15 @@ pub enum Action {
         /// 转移细节。
         op: ContainerOp,
     },
+    /// 丢出：从手持格或光标上的堆里丢出 `count` 件。
+    Throw {
+        /// 来源：0 手持格，1 光标（见 `base::throw`）。
+        from: u8,
+        /// 丢出件数，至少 1。
+        count: u32,
+        /// 丢出方向的水平角与俯仰角，见 `encode_aim`。
+        aim: [u16; 2],
+    },
 }
 
 /// 操作种类，用于查操作表。
@@ -76,6 +85,8 @@ pub enum OpKind {
     Inv,
     /// 箱包互转。
     Container,
+    /// 丢出。
+    Throw,
 }
 
 impl Action {
@@ -87,6 +98,7 @@ impl Action {
             Self::Pickup { .. } => OpKind::Pickup,
             Self::Inv(_) => OpKind::Inv,
             Self::Container { .. } => OpKind::Container,
+            Self::Throw { .. } => OpKind::Throw,
         }
     }
 }

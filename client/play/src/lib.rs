@@ -136,7 +136,8 @@ mod view_distance;
 mod wells;
 
 pub use actions::{
-    Action, ActionResult, ContainerOp, HandoffKind, InvOp, Reject, ACTIONS_ID, LOCAL_PLAYER,
+    encode_aim, Action, ActionResult, ContainerOp, HandoffKind, InvOp, Reject, ACTIONS_ID,
+    FROM_CURSOR, FROM_HELD, LOCAL_PLAYER,
 };
 pub use actor_host::ActorHost;
 pub use actors::{WANDERER_KIND, WANDERER_SPEC, WANDERER_TILE_BLOCK};

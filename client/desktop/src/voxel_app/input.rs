@@ -181,7 +181,13 @@ impl Play {
         }
         let whole = self.ctrl[0] || self.ctrl[1];
         let game = &mut self.game;
-        self.vui.ui.with_survival(|s| game.throw_held(s, whole));
+        if self.net.is_some() {
+            self.vui.ui.with_survival(|s| game.throw_held(s, whole));
+        } else {
+            self.vui
+                .ui
+                .with_survival(|s| game.queue_throw_held(s, whole));
+        }
     }
 
     pub(super) fn cursor_moved(&mut self, pos: PhysicalPosition<f64>) {

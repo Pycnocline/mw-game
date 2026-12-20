@@ -1,6 +1,6 @@
 //! `Wiring` 的实现：按操作与域分派到各操作模块。
 
-use crate::base::{apply, brk, inv, output, pickup, use_block};
+use crate::base::{apply, brk, inv, output, pickup, throw, use_block};
 use crate::base::{BasePlans, BaseStages, BaseViews};
 use crate::reach::{check_aim, Sight};
 use crate::table::{CONTAINERS, DROPS, PLAYER, TERRAIN};
@@ -58,6 +58,12 @@ impl<'a> Wiring for BaseWiring<'a> {
             ) => {
                 let target = use_block::offset(*pos, *face)?;
                 use_block::check_terrain(v, who, target, (*hand, *face, *look), plans)
+            }
+            (PLAYER, Action::Throw { from, count, .. }) => {
+                throw::check_player(v, who, *from, *count, plans)
+            }
+            (DROPS, Action::Throw { from, count, aim }) => {
+                throw::check_drops(v, who, (*from, *count, *aim), plans)
             }
             (PLAYER, Action::Pickup { drop_id }) => pickup::check_player(v, who, *drop_id, plans),
             (DROPS, Action::Pickup { drop_id }) => pickup::check_drops(v, *drop_id, plans),

@@ -8,9 +8,9 @@
 //! 里整格移进去……），整批返回
 //! `None`，宿主按原来的直接写路径处理，不会只执行一半。
 
-use mw_play::{Action, ContainerOp, InvOp};
+use mw_play::{Action, ContainerOp, InvOp, FROM_CURSOR};
 use mw_ui::slot_ops::{
-    SlotOp, KIND_CLICK, KIND_DRAG, KIND_LOCK, KIND_PLACE, KIND_QUICK, KIND_SORT,
+    SlotOp, KIND_CLICK, KIND_DRAG, KIND_LOCK, KIND_PLACE, KIND_QUICK, KIND_SORT, KIND_THROW,
 };
 use mw_ui::slots::Region;
 
@@ -79,6 +79,12 @@ fn translate_one(op: &SlotOp, window: Window) -> Option<Action> {
         (Region::Player, _) => match op.kind {
             KIND_CLICK => Some(inv(INV_CLICK, op, 0, op.button)),
             KIND_SORT => Some(inv(INV_SORT, op, 0, 0)),
+            // 方向由提交时按当前视线补上。
+            KIND_THROW if op.count > 0 => Some(Action::Throw {
+                from: FROM_CURSOR,
+                count: op.count,
+                aim: [0, 0],
+            }),
             KIND_LOCK => Some(inv(INV_LOCK, op, 0, 0)),
             KIND_DRAG => Some(inv(INV_DRAG, op, op.slot2, op.button)),
             KIND_QUICK => match window {

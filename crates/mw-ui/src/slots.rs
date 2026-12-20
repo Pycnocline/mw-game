@@ -9,6 +9,7 @@ use crate::slot_click::{click, finish_drag, held_count};
 pub use crate::slot_ops::SlotOp;
 use crate::slot_ops::{
     record, record_n, record_other, KIND_CLICK, KIND_LOCK, KIND_QUICK, KIND_SORT, KIND_SWAP,
+    KIND_THROW,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -223,7 +224,11 @@ impl SlotPanel {
                 (b, Some(c)) if c.data.is_none() => {
                     let n = if b == Button::Right { 1 } else { c.count };
                     ctx.cursor().0 = (c.count > n).then(|| c.with_count(c.count - n));
-                    record_other(&mut self.ops, Region::Player);
+                    let at = Target {
+                        region: Region::Player,
+                        index: 0,
+                    };
+                    record_n(&mut self.ops, at, KIND_THROW, 0, 0, n);
                     out.push(SlotEvent::Dropped(c.with_count(n)));
                 }
                 _ => {}

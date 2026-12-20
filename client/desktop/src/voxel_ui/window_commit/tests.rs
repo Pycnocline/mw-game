@@ -4,7 +4,7 @@ use super::*;
 use mw_items::ItemStack;
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_ui::slot_ops::{SlotOp, KIND_CLICK, KIND_LOCK, KIND_OTHER, KIND_QUICK};
+use mw_ui::slot_ops::{SlotOp, KIND_CLICK, KIND_LOCK, KIND_OTHER, KIND_QUICK, KIND_THROW};
 use mw_ui::slots::Region;
 use mw_world::BlockRegistry;
 
@@ -192,6 +192,40 @@ fn locking_a_slot_goes_through_the_action_and_survives_the_frame() {
         vui.frame(&mut g, &FrameInput::default(), 0.05);
     }
     assert_eq!(vui.ui.player().locked, vec![12]);
+}
+
+#[test]
+fn dropping_the_cursor_outside_the_panel_goes_through_a_throw_action() {
+    let (mut g, mut vui, _) = setup();
+    let stack = dirt(&vui, 5);
+    vui.ui.with_survival(|s| s.inv.cursor.0 = Some(stack));
+    vui.ui.ui.open_inventory(false);
+    vui.snapshot_window(&mut g);
+    // 界面的预测：光标上丢出 2 件，余 3 件。
+    vui.ui
+        .with_survival(|s| s.inv.cursor.0 = Some(stack.with_count(3)));
+    let mut op = click(Region::Player, KIND_THROW);
+    op.count = 2;
+    push_op(&mut vui, op);
+    vui.stage_window_ops(&mut g);
+    assert_eq!(vui.local.staged.len(), 1);
+    assert_eq!(vui.ui.player().cursor.0, Some(stack), "预测被撤销");
+    assert!(
+        vui.swallow_drop(stack.with_count(2)),
+        "随后的 Drop 事件不再直接丢"
+    );
+    assert!(!vui.swallow_drop(stack.with_count(2)), "只销一次");
+    for _ in 0..3 {
+        vui.frame(&mut g, &FrameInput::default(), 0.05);
+    }
+    assert_eq!(vui.ui.player().cursor.0, Some(stack.with_count(3)));
+    let id = stack.item.0;
+    let on_ground: u32 = g
+        .loose_items()
+        .filter(|d| d.item == id)
+        .map(|d| d.count)
+        .sum();
+    assert_eq!(on_ground, 2);
 }
 
 #[test]

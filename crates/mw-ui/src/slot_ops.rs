@@ -21,6 +21,8 @@ pub const KIND_OTHER: u8 = 5;
 pub const KIND_SORT: u8 = 6;
 /// 切换主背包格的锁定（中键点格子），`slot` 是格号。
 pub const KIND_LOCK: u8 = 7;
+/// 把光标上的堆丢到面板外，`count` 是丢出件数。
+pub const KIND_THROW: u8 = 8;
 
 /// 一次格子操作。字段 `kind/slot/slot2/button` 与联机背包命令一一对应。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

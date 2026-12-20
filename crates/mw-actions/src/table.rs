@@ -56,6 +56,14 @@ static CONTAINER: OpSpec = OpSpec {
     allowed: &[],
 };
 
+static THROW: OpSpec = OpSpec {
+    kind: OpKind::Throw,
+    check: &[PLAYER, DROPS],
+    apply: &[PLAYER, DROPS],
+    // 创造模式丢出手持格的一份不扣料，凭空多出来的一份记为生成。
+    allowed: &[Reason::Spawn],
+};
+
 /// 查某种操作的固定流程。
 pub fn spec(kind: OpKind) -> &'static OpSpec {
     match kind {
@@ -64,5 +72,6 @@ pub fn spec(kind: OpKind) -> &'static OpSpec {
         OpKind::Pickup => &PICKUP,
         OpKind::Inv => &INV,
         OpKind::Container => &CONTAINER,
+        OpKind::Throw => &THROW,
     }
 }

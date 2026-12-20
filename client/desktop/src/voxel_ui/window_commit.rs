@@ -23,6 +23,8 @@ pub(super) struct Pre {
 pub(super) struct Local {
     pre: Option<Pre>,
     staged: Vec<mw_play::Action>,
+    /// 已经排成 `Throw` 请求的窗口外丢出，界面随后发出的同一堆 `Drop` 不再直接丢。
+    thrown: Vec<ItemStack>,
 }
 
 /// 预测只许动主格、光标、副手格、收纳包格和锁定标记，其余背包字段须不变。
@@ -70,7 +72,7 @@ impl VoxelUi {
         if ops.is_empty() {
             return;
         }
-        let Some(actions) = translate(&ops, self.window()) else {
+        let Some(mut actions) = translate(&ops, self.window()) else {
             return;
         };
         if actions.is_empty() || !only_covered_changed(&pre.inv, self.ui.player()) {
@@ -99,7 +101,29 @@ impl VoxelUi {
                 }
             }
         }
+        // 丢出的方向取提交这一刻的视线；记下界面随后会发出的同一堆 `Drop`。
+        let aim = game.throw_aim();
+        let cursor = pre.inv.cursor.0;
+        for action in &mut actions {
+            if let mw_play::Action::Throw { count, aim: a, .. } = action {
+                *a = aim;
+                if let Some(c) = cursor {
+                    self.local.thrown.push(c.with_count(*count));
+                }
+            }
+        }
         self.local.staged.extend(actions);
+    }
+
+    /// 界面发出的窗口外丢出若已排成请求，返回真并销掉这条记录，调用方不应再直接丢。
+    pub(crate) fn swallow_drop(&mut self, stack: ItemStack) -> bool {
+        match self.local.thrown.iter().position(|t| *t == stack) {
+            Some(i) => {
+                self.local.thrown.remove(i);
+                true
+            }
+            None => false,
+        }
     }
 
     /// 帧开头调用：把排队的动作交给游戏，并取走上一批的结果，被拒的写进诊断日志。

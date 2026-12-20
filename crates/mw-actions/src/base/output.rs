@@ -4,7 +4,7 @@ use crate::base::BasePlans;
 use crate::{Action, HandoffKind, Request};
 use mw_mod_player::Op;
 
-/// 回执种类字节：1 挖掘、2 使用、3 拾取、4 背包、5 箱包。
+/// 回执种类字节：1 挖掘、2 使用、3 拾取、4 背包、5 箱包、6 丢出（附件数 `u32`）。
 /// 挖掘附入包总件数（`u32`），使用附放置位置（3 个 `i32`），
 /// 拾取附掉落编号（`u64`）与件数（`u32`），箱包附件数（`u32`），均为小端。
 pub(crate) fn output(req: &Request, plans: &BasePlans) -> Vec<u8> {
@@ -39,6 +39,10 @@ pub(crate) fn output(req: &Request, plans: &BasePlans) -> Vec<u8> {
         Action::Container { op, .. } => {
             out.push(5);
             out.extend(op.count.to_le_bytes());
+        }
+        Action::Throw { count, .. } => {
+            out.push(6);
+            out.extend(count.to_le_bytes());
         }
     }
     out
