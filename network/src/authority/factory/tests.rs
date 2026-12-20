@@ -95,7 +95,8 @@ fn removing_a_machine_block_reports_returned_goods() {
     chunk.set(pos.local(), AIR);
     revs.insert([0, 0, 0], 2);
     host.step(&snapshot(&chunk), &revs, 0).unwrap();
-    assert!(host.lost_drops > 0, "拆机退回的货物要有去处记录");
+    let (_, key, count) = host.next_drop().expect("拆机退回的货物排队等落地");
+    assert_eq!((key.as_str(), count), ("copper_ore", 3));
     assert!(!host.state_mut().industry.is_machine(pos));
 }
 
@@ -139,4 +140,56 @@ fn machine_inventory_survives_save_and_reopen() {
         .industry
         .with_machine(pos, |m| m.input.count(ore));
     assert_eq!(kept, Some(3), "重开后机器与库存还在");
+}
+
+#[test]
+fn returned_goods_land_as_drops_one_pile_per_tick() {
+    use crate::authority::state::AuthorityState;
+    use mw_mod_drops::{DropsModule, DropsSnapshot, DROPS_ID};
+    use mw_runtime::{ModuleSet, WorldConfig};
+    use mw_world::NameTable;
+    use std::sync::Arc;
+
+    let reg = registry();
+    let (items, recipes) = pack_wire::build(&plan()).unwrap();
+    let host = FactoryHost::open(&reg, items, &recipes, 1, None, 0).expect("factory");
+    let names = Arc::new(NameTable::from_names(
+        ["air", "stone"].map(|n| format!("base:{n}")).into(),
+    ));
+    let item_names = Arc::new(NameTable::from_names(
+        ["base:copper_ore", "base:iron_ore"]
+            .map(String::from)
+            .into(),
+    ));
+    let mut set = ModuleSet::new();
+    set.add(super::super::terrain::TerrainModule::new(
+        (*names).clone(),
+        [(ChunkPos::new(0, 0, 0), Chunk::filled(AIR))].into(),
+    ));
+    set.add(DropsModule);
+    let world = set.build(WorldConfig::default()).unwrap();
+    let mut st = AuthorityState::for_test(
+        world,
+        names,
+        item_names,
+        Default::default(),
+        Default::default(),
+    );
+    st.factory = Some(host);
+    st.factory
+        .as_mut()
+        .unwrap()
+        .pending
+        .push_back(([1, 2, 3], "copper_ore".into(), 70));
+    for _ in 0..4 {
+        st.step_factory().unwrap();
+        st.world.advance(50).unwrap();
+    }
+    let snap = st.world.snapshot_of::<DropsSnapshot>(DROPS_ID).unwrap().1;
+    assert_eq!(
+        snap.total_spawned, 70,
+        "70 件分两堆（64 + 6）落地，一件不少"
+    );
+    assert_eq!(snap.drop_count, 2);
+    assert!(st.factory.as_mut().unwrap().next_drop().is_none());
 }

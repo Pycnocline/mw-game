@@ -4,6 +4,9 @@ use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
 
+/// 工厂退回货物落成掉落物用的世界写者编号，不与玩家号和死亡散落（`u64::MAX`）相撞。
+const FACTORY_WRITER: u64 = u64::MAX - 1;
+
 impl AuthorityState {
     /// 主维度的工厂线推进；没有装配工厂时什么也不做。
     pub(super) fn step_factory(&mut self) -> Result<()> {
@@ -17,8 +20,67 @@ impl AuthorityState {
             .1;
         let now = self.world.now_ms();
         match self.factory.as_mut() {
-            Some(f) => f.step(snap, &self.chunk_revs, now),
-            None => Ok(()),
+            Some(f) => f.step(snap, &self.chunk_revs, now)?,
+            None => return Ok(()),
+        }
+        self.land_factory_drop();
+        Ok(())
+    }
+
+    /// 把一堆退回的货物作为掉落物落在原机器位置。一刻只提交一堆（同一刻的第二条会因修订过期被拒）；
+    /// 掉落域满了或物品不在世界物品表里就放回队首/丢弃，前者下一刻再试。
+    fn land_factory_drop(&mut self) {
+        use super::death_scatter::{table_index, DROP_CAP};
+        use mw_mod_drops::{DropsSnapshot, DROPS_ID};
+        use mw_runtime::action::ResKey;
+        use mw_runtime::RawCmd;
+        let Some((at, key, count)) = self.factory.as_mut().and_then(|f| f.next_drop()) else {
+            return;
+        };
+        let piles = self
+            .world
+            .snapshot_of::<DropsSnapshot>(DROPS_ID)
+            .map_or(usize::MAX, |(_, s)| s.drop_count);
+        let Some(item) = table_index(self, &ResKey::new(key.clone(), Default::default())) else {
+            eprintln!("mw-network: 工厂退回的 {key} 不在世界物品表里，已丢弃 {count} 件");
+            return;
+        };
+        if piles >= DROP_CAP {
+            if let Some(f) = self.factory.as_mut() {
+                f.requeue((at, key, count));
+            }
+            return;
+        }
+        let pile = count.min(64);
+        let mm = |v: i32| i64::from(v) * 1000 + 500;
+        let rev = self.world.revision(DROPS_ID).unwrap_or(0);
+        let sent = self.world.submit(RawCmd {
+            target: DROPS_ID.into(),
+            player: FACTORY_WRITER,
+            op: rev + 1,
+            expected_revision: rev,
+            payload: format!(
+                "spawn {} {} {} 0 0 0 {item} {pile} 0",
+                mm(at[0]),
+                mm(at[1]),
+                mm(at[2])
+            )
+            .into_bytes(),
+        });
+        let rest = count - pile;
+        match sent {
+            Ok(_) if rest > 0 => {
+                if let Some(f) = self.factory.as_mut() {
+                    f.requeue((at, key, rest));
+                }
+            }
+            Ok(_) => {}
+            Err(e) => {
+                eprintln!("mw-network: 工厂退回货物提交失败，下一刻重试：{e:?}");
+                if let Some(f) = self.factory.as_mut() {
+                    f.requeue((at, key, count));
+                }
+            }
         }
     }
 }
