@@ -1,0 +1,572 @@
+{
+  "group": "industry-materials-1",
+  "entries": [
+    {
+      "id": "base:press",
+      "kind": "block",
+      "tier": 1,
+      "provisional": false,
+      "fields": {
+        "class": "machine",
+        "station": "press",
+        "rules": [
+          {
+            "in": "ingot",
+            "in_n": 1,
+            "out": "plate",
+            "out_n": 1,
+            "lossless": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:press_t2",
+      "kind": "block",
+      "tier": 2,
+      "provisional": false,
+      "fields": {
+        "class": "machine",
+        "station": "press",
+        "rules": [
+          {
+            "in": "ingot",
+            "in_n": 1,
+            "out": "plate",
+            "out_n": 1,
+            "lossless": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:press_t3",
+      "kind": "block",
+      "tier": 3,
+      "provisional": false,
+      "fields": {
+        "class": "machine",
+        "station": "press",
+        "rules": [
+          {
+            "in": "ingot",
+            "in_n": 1,
+            "out": "plate",
+            "out_n": 1,
+            "lossless": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:press_t4",
+      "kind": "block",
+      "tier": 4,
+      "provisional": false,
+      "fields": {
+        "class": "machine",
+        "station": "press",
+        "rules": [
+          {
+            "in": "ingot",
+            "in_n": 1,
+            "out": "plate",
+            "out_n": 1,
+            "lossless": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:press_t5",
+      "kind": "block",
+      "tier": 5,
+      "provisional": false,
+      "fields": {
+        "class": "machine",
+        "station": "press",
+        "rules": [
+          {
+            "in": "ingot",
+            "in_n": 1,
+            "out": "plate",
+            "out_n": 1,
+            "lossless": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:crusher",
+      "kind": "block",
+      "tier": 1,
+      "provisional": true,
+      "fields": {
+        "class": "machine",
+        "station": "crusher",
+        "rules": [
+          {
+            "in": "any",
+            "out": "powder+fines",
+            "rule": "total quarters: powder = total/4, fines = total%4"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:crusher_t2",
+      "kind": "block",
+      "tier": 2,
+      "provisional": true,
+      "fields": {
+        "class": "machine",
+        "station": "crusher",
+        "rules": [
+          {
+            "in": "any",
+            "out": "powder+fines",
+            "rule": "total quarters: powder = total/4, fines = total%4"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:crusher_t3",
+      "kind": "block",
+      "tier": 3,
+      "provisional": true,
+      "fields": {
+        "class": "machine",
+        "station": "crusher",
+        "rules": [
+          {
+            "in": "any",
+            "out": "powder+fines",
+            "rule": "total quarters: powder = total/4, fines = total%4"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:crusher_t4",
+      "kind": "block",
+      "tier": 4,
+      "provisional": true,
+      "fields": {
+        "class": "machine",
+        "station": "crusher",
+        "rules": [
+          {
+            "in": "any",
+            "out": "powder+fines",
+            "rule": "total quarters: powder = total/4, fines = total%4"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:crusher_t5",
+      "kind": "block",
+      "tier": 5,
+      "provisional": true,
+      "fields": {
+        "class": "machine",
+        "station": "crusher",
+        "rules": [
+          {
+            "in": "any",
+            "out": "powder+fines",
+            "rule": "total quarters: powder = total/4, fines = total%4"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:lathe_t1",
+      "kind": "block",
+      "tier": 1,
+      "provisional": false,
+      "fields": {
+        "class": "machine",
+        "station": "lathe",
+        "rules": [
+          {
+            "in": "ingot",
+            "in_n": 1,
+            "out": "rod",
+            "out_n": 2,
+            "lossless": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:lathe_t2",
+      "kind": "block",
+      "tier": 2,
+      "provisional": false,
+      "fields": {
+        "class": "machine",
+        "station": "lathe",
+        "rules": [
+          {
+            "in": "ingot",
+            "in_n": 1,
+            "out": "rod",
+            "out_n": 2,
+            "lossless": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:lathe_t3",
+      "kind": "block",
+      "tier": 3,
+      "provisional": false,
+      "fields": {
+        "class": "machine",
+        "station": "lathe",
+        "rules": [
+          {
+            "in": "ingot",
+            "in_n": 1,
+            "out": "rod",
+            "out_n": 2,
+            "lossless": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:lathe_t4",
+      "kind": "block",
+      "tier": 4,
+      "provisional": false,
+      "fields": {
+        "class": "machine",
+        "station": "lathe",
+        "rules": [
+          {
+            "in": "ingot",
+            "in_n": 1,
+            "out": "rod",
+            "out_n": 2,
+            "lossless": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:lathe_t5",
+      "kind": "block",
+      "tier": 5,
+      "provisional": false,
+      "fields": {
+        "class": "machine",
+        "station": "lathe",
+        "rules": [
+          {
+            "in": "ingot",
+            "in_n": 1,
+            "out": "rod",
+            "out_n": 2,
+            "lossless": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:wire_drawer_t1",
+      "kind": "block",
+      "tier": 1,
+      "provisional": false,
+      "fields": {
+        "class": "machine",
+        "station": "wire_drawer",
+        "rules": [
+          {
+            "in": "rod",
+            "in_n": 1,
+            "out": "wire",
+            "out_n": 1,
+            "lossless": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:wire_drawer_t2",
+      "kind": "block",
+      "tier": 2,
+      "provisional": false,
+      "fields": {
+        "class": "machine",
+        "station": "wire_drawer",
+        "rules": [
+          {
+            "in": "rod",
+            "in_n": 1,
+            "out": "wire",
+            "out_n": 1,
+            "lossless": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:wire_drawer_t3",
+      "kind": "block",
+      "tier": 3,
+      "provisional": false,
+      "fields": {
+        "class": "machine",
+        "station": "wire_drawer",
+        "rules": [
+          {
+            "in": "rod",
+            "in_n": 1,
+            "out": "wire",
+            "out_n": 1,
+            "lossless": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:wire_drawer_t4",
+      "kind": "block",
+      "tier": 4,
+      "provisional": false,
+      "fields": {
+        "class": "machine",
+        "station": "wire_drawer",
+        "rules": [
+          {
+            "in": "rod",
+            "in_n": 1,
+            "out": "wire",
+            "out_n": 1,
+            "lossless": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:wire_drawer_t5",
+      "kind": "block",
+      "tier": 5,
+      "provisional": false,
+      "fields": {
+        "class": "machine",
+        "station": "wire_drawer",
+        "rules": [
+          {
+            "in": "rod",
+            "in_n": 1,
+            "out": "wire",
+            "out_n": 1,
+            "lossless": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:former_t1",
+      "kind": "block",
+      "tier": 1,
+      "provisional": false,
+      "fields": {
+        "class": "machine",
+        "station": "former",
+        "rules": [
+          {
+            "in": "ingot",
+            "in_n": 3,
+            "out": "gear",
+            "out_n": 1
+          },
+          {
+            "in": "ingot",
+            "in_n": 2,
+            "out": "tube",
+            "out_n": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:former_t2",
+      "kind": "block",
+      "tier": 2,
+      "provisional": false,
+      "fields": {
+        "class": "machine",
+        "station": "former",
+        "rules": [
+          {
+            "in": "ingot",
+            "in_n": 3,
+            "out": "gear",
+            "out_n": 1
+          },
+          {
+            "in": "ingot",
+            "in_n": 2,
+            "out": "tube",
+            "out_n": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:former_t3",
+      "kind": "block",
+      "tier": 3,
+      "provisional": false,
+      "fields": {
+        "class": "machine",
+        "station": "former",
+        "rules": [
+          {
+            "in": "ingot",
+            "in_n": 3,
+            "out": "gear",
+            "out_n": 1
+          },
+          {
+            "in": "ingot",
+            "in_n": 2,
+            "out": "tube",
+            "out_n": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:former_t4",
+      "kind": "block",
+      "tier": 4,
+      "provisional": false,
+      "fields": {
+        "class": "machine",
+        "station": "former",
+        "rules": [
+          {
+            "in": "ingot",
+            "in_n": 3,
+            "out": "gear",
+            "out_n": 1
+          },
+          {
+            "in": "ingot",
+            "in_n": 2,
+            "out": "tube",
+            "out_n": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:former_t5",
+      "kind": "block",
+      "tier": 5,
+      "provisional": false,
+      "fields": {
+        "class": "machine",
+        "station": "former",
+        "rules": [
+          {
+            "in": "ingot",
+            "in_n": 3,
+            "out": "gear",
+            "out_n": 1
+          },
+          {
+            "in": "ingot",
+            "in_n": 2,
+            "out": "tube",
+            "out_n": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:assembler",
+      "kind": "block",
+      "tier": 1,
+      "provisional": false,
+      "fields": {
+        "class": "machine",
+        "station": "assembler",
+        "rules": []
+      }
+    },
+    {
+      "id": "base:assembler_t2",
+      "kind": "block",
+      "tier": 2,
+      "provisional": false,
+      "fields": {
+        "class": "machine",
+        "station": "assembler",
+        "rules": []
+      }
+    },
+    {
+      "id": "base:assembler_t3",
+      "kind": "block",
+      "tier": 3,
+      "provisional": false,
+      "fields": {
+        "class": "machine",
+        "station": "assembler",
+        "rules": []
+      }
+    },
+    {
+      "id": "base:assembler_t4",
+      "kind": "block",
+      "tier": 4,
+      "provisional": false,
+      "fields": {
+        "class": "machine",
+        "station": "assembler",
+        "rules": []
+      }
+    },
+    {
+      "id": "base:assembler_t5",
+      "kind": "block",
+      "tier": 5,
+      "provisional": false,
+      "fields": {
+        "class": "machine",
+        "station": "assembler",
+        "rules": []
+      }
+    },
+    {
+      "id": "base:assembler_t6",
+      "kind": "block",
+      "tier": 6,
+      "provisional": false,
+      "fields": {
+        "class": "machine",
+        "station": "assembler",
+        "rules": []
+      }
+    },
+    {
+      "id": "base:assembler_t7",
+      "kind": "block",
+      "tier": 7,
+      "provisional": false,
+      "fields": {
+        "class": "machine",
+        "station": "assembler",
+        "rules": []
+      }
+    }
+  ]
+}

@@ -41,6 +41,7 @@ mod furnace;
 mod furnace_handle;
 mod furnace_state;
 mod gate;
+pub mod industry_materials_1;
 mod inventory;
 mod machine;
 pub mod machine_blocks;
