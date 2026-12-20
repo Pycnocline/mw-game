@@ -14,13 +14,15 @@ use std::collections::BTreeSet;
 
 const SEED: i64 = 11;
 const ME: PlayerId = PlayerId(7);
+/// 夜里的天光扣减：整个天光被扣光，露天地表也是暗的。
 const CEILING: i32 = 12;
+const NIGHT: u8 = 15;
 
 fn names() -> Vec<String> {
     ["base:air", "base:dirt"].map(String::from).into()
 }
 
-/// 3x3 个区块：y = 0 一层泥土地面，y = 12 一层泥土顶棚，所以地面处没有天光。
+/// 3x3 个区块：y = 0 一层露天的泥土地面，暗是靠夜里的天光扣减。
 fn terrain() -> TerrainSnapshot {
     let mut snap = TerrainSnapshot::default();
     for cx in -1..=1 {
@@ -29,7 +31,6 @@ fn terrain() -> TerrainSnapshot {
             for x in 0..16 {
                 for z in 0..16 {
                     chunk.set(LocalPos::new(x, 0, z), BlockId(1));
-                    chunk.set(LocalPos::new(x, CEILING as u8, z), BlockId(1));
                 }
             }
             snap.chunks.insert(ChunkPos::new(cx, 0, cz), chunk);
@@ -44,7 +45,7 @@ struct Dark;
 impl Ground for Dark {
     fn cell(&self, p: [i32; 3]) -> Option<Cell> {
         (p[0].abs() < 24 && p[2].abs() < 24 && (0..16).contains(&p[1])).then_some(Cell {
-            solid: p[1] == 0 || p[1] == CEILING,
+            solid: p[1] == 0,
             liquid: false,
         })
     }
@@ -69,6 +70,7 @@ fn server(seed: i64) -> (CombatServer, Wildlife) {
         hits: VecDeque::new(),
         flags: ground::flag_table(&names()).unwrap(),
         weather: WeatherRegistry::new(),
+        passive: Default::default(),
     };
     (combat, wildlife)
 }
@@ -114,7 +116,18 @@ fn reference(seed: u64, ticks: u64, step_ms: u64, me: [f32; 3]) -> (CombatHost, 
 #[test]
 fn flag_table_marks_solid_and_opaque_by_name() {
     let flags = flag_table(&names()).unwrap();
-    let snap = terrain();
+    // 在露天的地面上盖一层顶棚（y = 12），验证遮挡与光照读数。
+    let mut snap = terrain();
+    for cx in -1..=1 {
+        for cz in -1..=1 {
+            let chunk = snap.chunks.get_mut(&ChunkPos::new(cx, 0, cz)).unwrap();
+            for x in 0..16 {
+                for z in 0..16 {
+                    chunk.set(LocalPos::new(x, CEILING as u8, z), BlockId(1));
+                }
+            }
+        }
+    }
     let g = ground::ServerGround {
         terrain: &snap,
         flags: &flags,
@@ -151,7 +164,14 @@ fn server_run_matches_the_shared_host_reference_byte_for_byte() {
     let me = [0.5, 1.0, 0.5];
     let ticks = 60;
     for t in 1..=ticks {
-        advance(&mut combat, &mut wildlife, &snap, 0, &[(ME, me)], t * 1000);
+        advance(
+            &mut combat,
+            &mut wildlife,
+            &snap,
+            NIGHT,
+            &[(ME, me)],
+            t * 1000,
+        );
     }
     let (reference, ref_hits) = reference(SEED as u64, ticks, 1000, me);
     assert_eq!(combat.host.save(), reference.save());
@@ -183,7 +203,7 @@ fn spawned_mobs_are_published_as_actors_of_the_hostile_kind() {
             &mut combat,
             &mut wildlife,
             &snap,
-            0,
+            NIGHT,
             &[(ME, [0.5, 1.0, 0.5])],
             t * 1000,
         );
@@ -198,7 +218,7 @@ fn spawned_mobs_are_published_as_actors_of_the_hostile_kind() {
         &mut combat,
         &mut wildlife,
         &snap,
-        0,
+        NIGHT,
         &[(ME, [0.5, 1.0, 0.5])],
         5_000 + SPAWN_INTERVAL_MS - 1,
     );
@@ -209,19 +229,19 @@ fn spawned_mobs_are_published_as_actors_of_the_hostile_kind() {
 fn nobody_online_means_no_spawning_and_gone_mobs_are_dropped() {
     let (mut combat, mut wildlife) = server(SEED);
     let snap = terrain();
-    advance(&mut combat, &mut wildlife, &snap, 0, &[], 10_000);
+    advance(&mut combat, &mut wildlife, &snap, NIGHT, &[], 10_000);
     assert!(wildlife.active_of(KIND).is_empty());
     advance(
         &mut combat,
         &mut wildlife,
         &snap,
-        0,
+        NIGHT,
         &[(ME, [0.5, 1.0, 0.5])],
         15_000,
     );
     let id = wildlife.active_of(KIND)[0].0;
     wildlife.despawn(id);
-    advance(&mut combat, &mut wildlife, &snap, 0, &[], 16_000);
+    advance(&mut combat, &mut wildlife, &snap, NIGHT, &[], 16_000);
     assert!(combat.host.view().enemies.is_empty());
     assert_eq!(combat.host.view().kills, 0);
 }
@@ -240,4 +260,23 @@ fn pending_hits_keep_only_the_newest() {
     let hits = combat.take_hits();
     assert_eq!(hits.len(), MAX_PENDING_HITS);
     assert_eq!(hits[0].at_ms, 3);
+}
+
+#[test]
+fn creative_players_are_never_chased_or_hit() {
+    let (mut combat, mut wildlife) = server(SEED);
+    let snap = terrain();
+    combat.passive.insert(ME);
+    for t in 1..=60 {
+        advance(
+            &mut combat,
+            &mut wildlife,
+            &snap,
+            NIGHT,
+            &[(ME, [0.5, 1.0, 0.5])],
+            t * 1000,
+        );
+    }
+    assert!(combat.host.view().spawn_counter >= 5, "照常在附近刷怪");
+    assert!(combat.take_hits().is_empty(), "创造玩家不会被出手");
 }

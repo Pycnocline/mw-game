@@ -6,8 +6,10 @@ use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use crate::authority::wildlife::Wildlife;
 use anyhow::{Context, Result};
-use mw_mod_combat::host::{Target, MOB_WANDERER_KIND};
+use mw_mod_combat::host::{sky_penalty, Target, MOB_WANDERER_KIND};
+use mw_mod_player::Mode;
 use mw_session::PlayerId;
+use std::collections::BTreeSet;
 
 /// 敌怪对玩家的一次命中。伤害已按精英词缀与护甲结算，玩家体征接线按它扣血。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -35,9 +37,20 @@ impl AuthorityState {
             .into_iter()
             .filter(|(id, _)| self.dims.current(*id).dim.is_main())
             .collect();
+        let passive: BTreeSet<PlayerId> = players
+            .iter()
+            .map(|&(id, _)| id)
+            .filter(|id| {
+                self.players
+                    .state
+                    .core(id.0)
+                    .is_some_and(|c| c.mode == Mode::Creative)
+            })
+            .collect();
         let Some(combat) = self.combat.as_mut() else {
             return Ok(());
         };
+        combat.passive = passive;
         let (_, snap) = self
             .world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
@@ -47,7 +60,7 @@ impl AuthorityState {
             combat,
             &mut self.wildlife,
             snap,
-            view.sky_light_penalty,
+            sky_penalty(view.sky_light_penalty, view.is_night),
             &players,
             now,
         );
@@ -97,8 +110,10 @@ pub(super) fn advance(
         combat.host.finish_spawn(&plan, id, now);
     }
     combat.host.sync_gone(now, &wildlife.live_ids());
+    // 创造模式的玩家不是目标：敌怪不会锁定或追赶。
     let targets: Vec<Target> = players
         .iter()
+        .filter(|(id, _)| !combat.passive.contains(id))
         .map(|&(id, f)| Target {
             key: id.0,
             pos_mm: [(f[0] * 1_000.0) as i64, (f[2] * 1_000.0) as i64],

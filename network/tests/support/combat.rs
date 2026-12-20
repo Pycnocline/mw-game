@@ -1,14 +1,14 @@
-//! 战斗存档共用：三乘三区块的暗室（泥土地面与顶棚），敌怪可以刷出。
+//! 战斗存档共用：三乘三区块的夜里的露天平地（泥土地面），敌怪可以刷出。
 use anyhow::Result;
-use mw_runtime::{ModuleSet, WorldConfig};
-use mw_save::{ChunkStore, DirStore, WorldMeta};
+use mw_runtime::{ModuleSet, StateStore, WorldConfig};
+use mw_save::{ChunkStore, DirStore, WorldMeta, ENVIRONMENT_DOMAIN};
+use mw_world::environment::{Environment, TimeOfDay, DEFAULT_DAY_MS};
 use mw_world::{BlockDef, BlockId, Chunk, ChunkPos, LocalPos, Registry};
 use std::path::Path;
 
 pub const TICK_MS: u32 = 1000;
 pub const SEED: i64 = 11;
 const DIRT: BlockId = BlockId(1);
-const CEILING: u8 = 12;
 
 pub fn registry() -> Registry {
     let mut blocks = Registry::new();
@@ -22,16 +22,23 @@ pub fn chunks() -> Vec<ChunkPos> {
         .collect()
 }
 
-/// 3x3 个区块：y = 0 的泥土地面，y = 12 的泥土顶棚。顶棚下没有天光，敌怪可以刷出。
+/// 3x3 个区块：y = 0 的泥土地面，露天。世界从午夜起算，夜里露天地表也暗，敌怪可以刷出。
 fn chunk() -> Chunk {
     let mut chunk = Chunk::default();
     for x in 0..16 {
         for z in 0..16 {
             chunk.set(LocalPos::new(x, 0, z), DIRT);
-            chunk.set(LocalPos::new(x, CEILING, z), DIRT);
         }
     }
     chunk
+}
+
+/// 写入夜里的环境：新档默认从白天开始，白天露天地表是亮的，敌怪刷不出。
+fn write_night(store: &mut DirStore) -> Result<()> {
+    let mut env = Environment::new(DEFAULT_DAY_MS).map_err(anyhow::Error::msg)?;
+    env.set_time_of_day(TimeOfDay::Midnight.phase_ms(DEFAULT_DAY_MS));
+    store.write_state(ENVIRONMENT_DOMAIN, &env.to_bytes())?;
+    Ok(())
 }
 
 /// 建档。
@@ -47,6 +54,7 @@ pub fn make_save(dir: &Path) -> Result<Registry> {
     for pos in chunks() {
         store.put(pos, &chunk());
     }
+    write_night(&mut store)?;
     let mut modules = ModuleSet::new();
     modules.add(mw_mod_drops::DropsModule);
     let world = modules.build(WorldConfig::default()).unwrap();

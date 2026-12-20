@@ -2,9 +2,12 @@
 
 use super::data::{MAX_HOSTILE_MOBS, MOB_WANDERER_KIND, SPAWN_INTERVAL_MS};
 use super::driver::CombatHost;
-use super::ground::{standable_feet, Ground};
+use super::ground::{open_above, standable_feet, Ground};
 use mw_combat::{can_spawn_hostile, elite_roll, judge, pick_affixes, Elite};
 use mw_runtime::Residency;
+
+/// 落点头顶要露天的高度（格）。
+const SURFACE_OPEN_HEIGHT: i32 = 12;
 
 /// 一次已选好地点、等宿主落实的刷怪。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -60,7 +63,8 @@ pub(super) fn plan(
         py + 6,
         12,
     )?;
-    if !can_spawn_hostile(g.light(feet)) {
+    // 只在地表刷：头顶被山体、屋顶或洞顶遮住的空腔不算，怪不会从地下冒出来。
+    if !open_above(g, feet, SURFACE_OPEN_HEIGHT) || !can_spawn_hostile(g.light(feet)) {
         return None;
     }
     let dist = ((i64::from(feet[0]).pow(2) + i64::from(feet[2]).pow(2)) as f64).sqrt() as u32;

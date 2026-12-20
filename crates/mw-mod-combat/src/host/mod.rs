@@ -14,6 +14,6 @@ mod tests;
 pub use ai::{AiOutput, MobHit, Target};
 pub use data::*;
 pub use driver::{ActorInfo, ActorLookup, CombatHost, Strike};
-pub use ground::{standable_feet, Cell, Ground};
+pub use ground::{open_above, sky_penalty, standable_feet, Cell, Ground, NIGHT_SKY_PENALTY};
 pub use save::{is_current_layout, validate, version_of};
 pub use spawn::{roll_elite, SpawnPlan};
