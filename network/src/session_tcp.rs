@@ -35,6 +35,7 @@ pub(crate) fn lane_of(query: &[u8]) -> usize {
         || query.starts_with(crate::authority::CMD_REQUEST)
         || query.starts_with(crate::authority::PRESENCE_REQUEST)
         || query.starts_with(crate::authority::INV_REQUEST)
+        || query.starts_with(crate::authority::CHEST_REQUEST)
         || query.starts_with(crate::authority::ROSTER_REQUEST);
     usize::from(!small)
 }

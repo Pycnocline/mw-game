@@ -3,6 +3,9 @@
 mod chat;
 #[cfg(test)]
 mod chat_tests;
+mod chests;
+#[cfg(test)]
+mod chests_tests;
 #[cfg(test)]
 mod dim_tests;
 mod dims;
@@ -51,6 +54,7 @@ struct Worker {
     srv_outbox: Outbox,
     min_server_serial: u64,
     queued_srv_cmds: VecDeque<String>,
+    queued_chests: VecDeque<[i32; 3]>,
     pending_chat: VecDeque<(u64, ChatKind, String)>,
     next_chat_id: u64,
     chat_cursor: u64,
@@ -97,6 +101,7 @@ impl Worker {
             instance: None,
             collision: BTreeSet::new(),
             queued_srv_cmds: VecDeque::new(),
+            queued_chests: VecDeque::new(),
             pending_chat: VecDeque::new(),
             // 新客户端实例不能复用同一玩家在服务端去重缓冲中的旧编号。
             next_chat_id: std::time::SystemTime::now()
@@ -165,6 +170,7 @@ impl Worker {
                     self.invalidate_scene(pos);
                 }
             }
+            WorkerMsg::QueryChest(pos) => self.enqueue_chest_query(pos),
             WorkerMsg::EnableActors(max_chunks, local_kinds, chunks, feed) => {
                 self.actors = None;
                 self.actors = Some(actors::Actors::new(max_chunks, local_kinds, chunks, feed));
@@ -250,6 +256,9 @@ pub(crate) fn run(
                 }
                 if w.connected {
                     w.flush_chat().await;
+                }
+                if w.connected {
+                    w.flush_chest_queries().await;
                 }
                 if w.connected {
                     w.sync_chunks().await;

@@ -116,6 +116,22 @@ pub enum SessionEvent {
         /// 背包的稳定编码。
         data: Vec<u8>,
     },
+    /// 容器内容查询的结果。字节是 `chests` v3 编码，用 `mw_mod_containers::Containers::decode` 解码。
+    ChestContents {
+        /// 查询的容器方块坐标。
+        pos: [i32; 3],
+        /// 该坐标的容器修订，`Container` 命令的 `expect_rev` 用它。
+        revision: u64,
+        /// 容器内容；该坐标没有容器时为空。
+        data: Option<Vec<u8>>,
+    },
+    /// 容器内容查询失败：被拒（未授权区块等）、超时或连接中断。可稍后重新查询。
+    ChestQueryFailed {
+        /// 查询的容器方块坐标。
+        pos: [i32; 3],
+        /// 错误说明。
+        error: String,
+    },
     /// 权威命令已确认生效。
     CommandAck {
         /// 这次发出的预测。

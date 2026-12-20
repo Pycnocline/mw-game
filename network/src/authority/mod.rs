@@ -8,10 +8,12 @@ mod block_table;
 mod boundary;
 mod chat;
 mod chat_hub;
+mod chest_query;
 mod chests;
 mod chests_view;
 mod client;
 mod client_chat;
+mod client_chest;
 mod command;
 mod command_codec;
 #[cfg(test)]
@@ -62,6 +64,8 @@ pub use chat::{
     MAX_CHAT_HISTORY, MAX_CHAT_POLL,
 };
 pub(crate) use chat::{CHAT_POLL_REQUEST, CHAT_SEND_REQUEST};
+pub(crate) use chest_query::CHEST_REQUEST;
+pub use chest_query::{ChestSnapshot, MAX_CHEST_BYTES};
 pub use client::LiveClient;
 pub(crate) use command::CMD_REQUEST;
 pub use command::{AuthorityCommand, CommandReceipt};

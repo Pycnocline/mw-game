@@ -77,6 +77,14 @@ impl ChestHost {
         self.containers.revision(pos)
     }
 
+    /// 某坐标的容器与物品表，只读查询用。
+    pub(super) fn lookup(
+        &self,
+        pos: [i32; 3],
+    ) -> (Option<&mw_mod_containers::Chest>, &Arc<ItemRegistry>) {
+        (self.containers.get(pos), self.containers.items())
+    }
+
     /// 只含 `cells` 处容器的只读副本，成本与世界大小无关。
     pub(super) fn snap(&self, cells: &[[i32; 3]]) -> ChestSnap {
         ChestSnap::copy(&self.containers, cells)

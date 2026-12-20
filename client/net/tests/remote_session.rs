@@ -89,6 +89,10 @@ where
                 SessionEvent::ChunkRevoked { pos } => format!("Revoked({pos:?})"),
                 SessionEvent::Roster { players, .. } => format!("Roster({})", players.len()),
                 SessionEvent::Inventory { revision, .. } => format!("Inventory({revision})"),
+                SessionEvent::ChestContents { pos, revision, .. } => {
+                    format!("ChestContents({pos:?}, {revision})")
+                }
+                SessionEvent::ChestQueryFailed { pos, .. } => format!("ChestQueryFailed({pos:?})"),
                 SessionEvent::CommandAck { op, .. } => format!("CommandAck({op:?})"),
                 SessionEvent::CommandErr { op, error, .. } => {
                     format!("CommandErr({op:?}, {error})")
