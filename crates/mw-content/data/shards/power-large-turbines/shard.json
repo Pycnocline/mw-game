@@ -1,0 +1,97 @@
+{
+ "group": "power-large-turbines",
+ "entries": [
+  {
+   "id": "base:turbine_controller_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "structure": "large",
+    "takes": "rotor",
+    "uses_valve": "base:steam_valve_t3",
+    "rotors": [
+     "base:turbine_rotor_iron",
+     "base:turbine_rotor_steel",
+     "base:turbine_rotor_titanium",
+     "base:turbine_rotor_refractory"
+    ]
+   }
+  },
+  {
+   "id": "base:turbine_steam_inlet_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "structure": "port",
+    "buffer": "inlet_tank",
+    "when_full": "throttle_upstream"
+   }
+  },
+  {
+   "id": "base:turbine_condensate_outlet_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "structure": "port",
+    "water_ml_per_10_ml_steam": 9,
+    "when_full": "reduce_steam_intake"
+   }
+  },
+  {
+   "id": "base:steam_valve_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "structure": "function",
+    "adjustable_in_ui": true,
+    "min_f_permille": 0,
+    "max_f_permille": 1500,
+    "default_f_permille": 1000
+   }
+  },
+  {
+   "id": "base:turbine_rotor_iron",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "component": "rotor",
+    "best_flow_ml_s": 200,
+    "peak_efficiency_pct": 70,
+    "life_hours": 20
+   }
+  },
+  {
+   "id": "base:turbine_rotor_steel",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "component": "rotor",
+    "best_flow_ml_s": 400,
+    "peak_efficiency_pct": 80,
+    "life_hours": 40
+   }
+  },
+  {
+   "id": "base:turbine_rotor_titanium",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "component": "rotor",
+    "best_flow_ml_s": 800,
+    "peak_efficiency_pct": 85,
+    "life_hours": 80
+   }
+  },
+  {
+   "id": "base:turbine_rotor_refractory",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "component": "rotor",
+    "best_flow_ml_s": 1600,
+    "peak_efficiency_pct": 90,
+    "life_hours": 160
+   }
+  }
+ ]
+}

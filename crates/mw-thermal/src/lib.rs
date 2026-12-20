@@ -9,6 +9,7 @@ pub mod geothermal;
 pub mod incinerator;
 pub mod power_fuel_generators;
 pub mod power_kinetic_renewables;
+pub mod power_large_turbines;
 pub mod rotor;
 pub mod solar;
 pub mod turbine;
