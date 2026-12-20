@@ -1,0 +1,550 @@
+{
+ "group": "bio-breeding-genome",
+ "entries": [
+  {
+   "id": "base:sapling",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "role": "sapling",
+    "loci": [
+     "species",
+     "growth",
+     "fruit",
+     "volume",
+     "temp_tol"
+    ],
+    "reuses": [
+     "base:log",
+     "base:leaves"
+    ]
+   }
+  },
+  {
+   "id": "base:sapling_resin",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "role": "sapling",
+    "tree": "resin",
+    "temp_center": 3,
+    "temp_tol": 1,
+    "band": [
+     3,
+     4
+    ],
+    "main_output": "resin",
+    "humid_min": 2,
+    "tool": "scraper"
+   }
+  },
+  {
+   "id": "base:sapling_fruit",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "role": "sapling",
+    "tree": "fruit",
+    "temp_center": 2,
+    "temp_tol": 1,
+    "band": [
+     1,
+     3
+    ],
+    "main_output": "wild_fruit",
+    "fruit_trait_high_yields_each_harvest": true
+   }
+  },
+  {
+   "id": "base:sapling_frost",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "role": "sapling",
+    "tree": "frost",
+    "temp_center": 0,
+    "temp_tol": 1,
+    "band": [
+     0,
+     1
+    ],
+    "main_output": "wood",
+    "traits": [
+     "cold_hardy",
+     "large_volume"
+    ]
+   }
+  },
+  {
+   "id": "base:sapling_palm",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "role": "sapling",
+    "tree": "palm",
+    "temp_center": 3,
+    "temp_tol": 1,
+    "band": [
+     3,
+     4
+    ],
+    "main_output": "fiber",
+    "leaf_cut": "fiber"
+   }
+  },
+  {
+   "id": "base:log_resin",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "log",
+    "tree": "resin",
+    "processes_to": [
+     "planks",
+     "fuel"
+    ]
+   }
+  },
+  {
+   "id": "base:leaves_resin",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "leaves",
+    "tree": "resin",
+    "pollinated_drop": "mixed_sapling"
+   }
+  },
+  {
+   "id": "base:log_fruit",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "log",
+    "tree": "fruit",
+    "processes_to": [
+     "planks",
+     "fuel"
+    ]
+   }
+  },
+  {
+   "id": "base:leaves_fruit",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "leaves",
+    "tree": "fruit",
+    "pollinated_drop": "mixed_sapling"
+   }
+  },
+  {
+   "id": "base:log_frost",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "log",
+    "tree": "frost",
+    "processes_to": [
+     "planks",
+     "fuel"
+    ]
+   }
+  },
+  {
+   "id": "base:leaves_frost",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "leaves",
+    "tree": "frost",
+    "pollinated_drop": "mixed_sapling"
+   }
+  },
+  {
+   "id": "base:log_palm",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "log",
+    "tree": "palm",
+    "processes_to": [
+     "planks",
+     "fuel"
+    ]
+   }
+  },
+  {
+   "id": "base:leaves_palm",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "leaves",
+    "tree": "palm",
+    "pollinated_drop": "mixed_sapling"
+   }
+  },
+  {
+   "id": "base:planks_resin",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "planks",
+    "tree": "resin",
+    "from": "base:log_resin",
+    "moisture_resistant": true,
+    "template": "base:planks"
+   }
+  },
+  {
+   "id": "base:bee_princess",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "bee",
+    "role": "princess",
+    "loci": 6,
+    "pairs_with": "base:bee_drone",
+    "made_into": "base:bee_queen",
+    "laid_on": "lifespan_zero"
+   }
+  },
+  {
+   "id": "base:bee_drone",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "bee",
+    "role": "drone",
+    "loci": 6,
+    "alleles_from": [
+     "queen",
+     "father"
+    ]
+   }
+  },
+  {
+   "id": "base:bee_queen",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "bee",
+    "role": "queen",
+    "works_in": "base:apiary_wood",
+    "output": "comb_per_cycle"
+   }
+  },
+  {
+   "id": "base:comb_field",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "comb",
+    "role": "comb",
+    "breed": "field",
+    "center_temp": 2,
+    "center_humid": 1,
+    "base_milli": 400,
+    "centrifuge_to": [
+     "base:honey",
+     "base:beeswax"
+    ],
+    "wild": true
+   }
+  },
+  {
+   "id": "base:comb_shade",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "comb",
+    "role": "comb",
+    "breed": "shade",
+    "center_temp": 1,
+    "center_humid": 2,
+    "base_milli": 350,
+    "centrifuge_to": [
+     "base:honey",
+     "base:beeswax"
+    ],
+    "wild": true
+   }
+  },
+  {
+   "id": "base:comb_nectar",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "comb",
+    "role": "comb",
+    "breed": "nectar",
+    "center_temp": 3,
+    "center_humid": 1,
+    "base_milli": 300,
+    "centrifuge_to": [
+     "base:honey",
+     "base:beeswax"
+    ],
+    "recessive": true,
+    "mutated_from": [
+     "field",
+     "shade"
+    ],
+    "extra_milli": {
+     "base:propolis": 100
+    }
+   }
+  },
+  {
+   "id": "base:wild_hive",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "wild_hive",
+    "gives": {
+     "princess": 1,
+     "drones": "several"
+    },
+    "breed_by_region_climate": [
+     "field",
+     "shade"
+    ]
+   }
+  },
+  {
+   "id": "base:wild_fruit_tree",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "wild_tree",
+    "tree": "fruit",
+    "drops": [
+     "wild_fruit",
+     "base:sapling_fruit"
+    ]
+   }
+  },
+  {
+   "id": "base:farm_manager_t2",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "role": "farm_manager",
+    "side_min": 5,
+    "side_max": 15,
+    "shape": "rectangle",
+    "with": "base:farm_frame",
+    "auto": [
+     "replant",
+     "harvest"
+    ],
+    "consumes": [
+     "fertilizer",
+     "water"
+    ]
+   }
+  },
+  {
+   "id": "base:farm_frame",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "role": "farm_frame",
+    "marks": "base:farm_manager_t2"
+   }
+  },
+  {
+   "id": "base:climate_hood_temp_up_t2",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "role": "climate_hood",
+    "axis": "temp",
+    "band_shift": 1
+   }
+  },
+  {
+   "id": "base:climate_hood_temp_down_t2",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "role": "climate_hood",
+    "axis": "temp",
+    "band_shift": -1
+   }
+  },
+  {
+   "id": "base:climate_hood_humid_up_t2",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "role": "climate_hood",
+    "axis": "humid",
+    "band_shift": 1
+   }
+  },
+  {
+   "id": "base:climate_hood_humid_down_t2",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "role": "climate_hood",
+    "axis": "humid",
+    "band_shift": -1
+   }
+  },
+  {
+   "id": "base:apiary_wood",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "role": "apiary",
+    "manual": true,
+    "cycle_ms": 20000,
+    "inputs_roles": [
+     "princess",
+     "drone"
+    ],
+    "makes": "base:bee_queen"
+   }
+  },
+  {
+   "id": "base:identify_bench",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "role": "identify_bench",
+    "manual": true,
+    "honey_quarters": 1,
+    "effect": "identify_one_locus",
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:honey",
+        1
+       ]
+      ],
+      "unit": "quarter",
+      "machine": "base:identify_bench"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:centrifuge_t1",
+   "kind": "block",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "role": "centrifuge",
+    "input_class": "comb",
+    "outputs": [
+     "base:honey",
+     "base:beeswax",
+     "base:propolis",
+     "breed_special"
+    ]
+   }
+  },
+  {
+   "id": "base:honey",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "role": "honey",
+    "uses": [
+     "identify_bench",
+     "incubator",
+     "fermentation"
+    ]
+   }
+  },
+  {
+   "id": "base:beeswax",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "role": "beeswax",
+    "uses": [
+     "sealing",
+     "insulation_coating",
+     "vector_fluid"
+    ]
+   }
+  },
+  {
+   "id": "base:propolis",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "role": "propolis",
+    "source": "base:comb_nectar",
+    "uses": [
+     "adhesive"
+    ]
+   }
+  }
+ ]
+}
