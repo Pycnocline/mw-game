@@ -1,7 +1,9 @@
 //! 环境与生物改由 `mw-mod-environment`、`mw-mod-actors` 独占后的宿主验收：
 //! 分段推进不变、存档与旧版逐字节兼容、生物与独立推导的参照一致、旧档生物读入。
 
-use mw_play::{VoxelGame, ACTORS_DOMAIN, ACTOR_CLOCK_DOMAIN, ACTOR_NAMES_DOMAIN, WANDERER_KIND};
+use mw_play::{
+    PackConfig, VoxelGame, ACTORS_DOMAIN, ACTOR_CLOCK_DOMAIN, ACTOR_NAMES_DOMAIN, WANDERER_KIND,
+};
 use mw_player::FrameInput;
 use mw_runtime::{
     ActorBook, ActorPose, ActorSpec, Handle, Registry, RegistryBuilder, Residency, StateStore,
@@ -149,7 +151,17 @@ fn passive_actors_match_an_independent_reference_at_any_frame_split() {
 #[test]
 fn actor_domains_keep_the_three_legacy_domains_byte_for_byte() {
     let d = dir("actors-bytes");
-    let mut g = VoxelGame::open(Some(d.clone()), 5, cfg()).unwrap();
+    // 只留底座：战斗包会按已载入区块与光照刷怪，刷出的时刻随后台载入快慢而变，
+    // 台账里就多出不在参照里的生物。
+    let mut g = VoxelGame::open_with_packs(
+        &Default::default(),
+        Some(d.clone()),
+        5,
+        cfg(),
+        Default::default(),
+        PackConfig::sandbox_only(),
+    )
+    .unwrap();
     frames(&mut g, 3, 0.0);
     let t0 = g.actor_sim_ms();
     g.spawn_passive_actor([1_000, 70_000, 1_000], Residency::Persistent);
