@@ -4,10 +4,13 @@ use crate::look_extra::LookLine;
 use crate::pack::GameplayPack;
 use crate::pack_ctx::{InteractionOutcome, PackContext};
 use crate::packs::farm_data::{
-    CROP_STAGE_BLOCKS, FARMLAND_BLOCK, FARM_ITEMS_JSON, FARM_PACK_ID, FARM_PLOTS_DOMAIN,
-    FARM_RECIPES_JSON, PRODUCE_WHEAT, SEED_WHEAT, WHEAT_CROP_JSON, WOODEN_HOE,
+    source_changed, water_changes, CROP_STAGE_BLOCKS, FARMLAND_BLOCK, FARM_ITEMS_JSON,
+    FARM_PACK_ID, FARM_PLOTS_DOMAIN, FARM_RECIPES_JSON, PRODUCE_WHEAT, SEED_WHEAT, WHEAT_CROP_JSON,
+    WOODEN_HOE,
 };
-use crate::packs::farm_ops::{advance_cell, crop_stage_of, format_look, harvest_cell};
+use crate::packs::farm_ops::{
+    advance_cell, crop_stage_of, format_look, harvest_cell, interact_cell,
+};
 use crate::packs::farm_save::{decode_plots, encode_plots, PlotCell};
 use glam::IVec3;
 use mw_crops::{CropTable, Plot, PlotState, Soil, WILD_TRAITS};
@@ -86,6 +89,7 @@ impl GameplayPack for FarmPack {
             .map_err(|e| e.to_string())?
         else {
             self.cells.clear();
+            self.dirty_chunks.clear();
             return Ok(());
         };
         self.cells = decode_plots(&bytes)?;
@@ -109,29 +113,24 @@ impl GameplayPack for FarmPack {
         events: &[WorldEvent],
         time: Interval,
     ) -> bool {
-        for ev in events {
-            if let WorldEvent::ChunkLoaded(chunk) = *ev {
-                self.dirty_chunks.insert(chunk);
-            }
-        }
+        let changes = water_changes(ctx.world, ctx.registry, events, &mut self.dirty_chunks);
         if time.to == time.from && self.dirty_chunks.is_empty() {
             return false;
         }
-        let positions: Vec<BlockPos> = self
-            .cells
-            .keys()
-            .copied()
-            .filter(|p| {
-                self.dirty_chunks.contains(&p.chunk())
-                    || (time.to > time.from && ctx.world.block(*p).is_some())
-            })
-            .collect();
-        self.dirty_chunks.clear();
-        for pos in positions {
-            if let Some(cell) = self.cells.get_mut(&pos) {
-                advance_cell(&self.crops, cell, pos, ctx);
+        for (&pos, cell) in &mut self.cells {
+            let refresh = source_changed(pos, &self.dirty_chunks);
+            if time.to > time.from || refresh {
+                advance_cell(
+                    &self.crops,
+                    cell,
+                    pos,
+                    ctx,
+                    time,
+                    refresh.then_some(&changes),
+                );
             }
         }
+        self.dirty_chunks.clear();
         true
     }
 
@@ -156,6 +155,7 @@ impl GameplayPack for FarmPack {
                     PlotCell {
                         soil: Soil { nutrient: 100 },
                         plot: None,
+                        water: None,
                     },
                 );
                 return InteractionOutcome::Consumed;
@@ -172,9 +172,10 @@ impl GameplayPack for FarmPack {
             let cell = self.cells.entry(pos).or_insert_with(|| PlotCell {
                 soil: Soil { nutrient: 100 },
                 plot: None,
+                water: None,
             });
             cell.plot = Some(Plot::plant(0, WILD_TRAITS, ctx.now_ms));
-            advance_cell(&self.crops, cell, pos, ctx);
+            interact_cell(&self.crops, cell, pos, ctx);
             return InteractionOutcome::Consumed;
         }
         if crop_stage_of(name).is_some() {
@@ -215,8 +216,13 @@ impl GameplayPack for FarmPack {
         }
         if name == FARMLAND_BLOCK {
             if let Some(cell) = self.cells.remove(&pos) {
-                if cell.plot.is_some() {
-                    let above = pos.offset([0, 1, 0]);
+                let above = pos.offset([0, 1, 0]);
+                let crop = ctx
+                    .world
+                    .block(above)
+                    .and_then(|id| ctx.registry.def(id))
+                    .and_then(|def| crop_stage_of(&def.name));
+                if cell.plot.is_some() && crop.is_some() {
                     ctx.world.set_block(above, AIR);
                     let _ = ctx.drop_by_key(above, SEED_WHEAT, 1);
                 }

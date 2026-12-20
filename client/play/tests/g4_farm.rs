@@ -77,6 +77,15 @@ fn build_farm_items() -> mw_items::ItemRegistry {
 
 #[test]
 fn farm_till_plant_unload_catchup_harvest_and_save() {
+    lifecycle(true);
+}
+
+#[test]
+fn rain_only_while_away_is_applied_before_reload() {
+    lifecycle(false);
+}
+
+fn lifecycle(irrigated: bool) {
     let dir = temp_dir("lifecycle");
     let items = build_farm_items();
     let (farm_pos, saved_look) = {
@@ -109,7 +118,9 @@ fn farm_till_plant_unload_catchup_harvest_and_save() {
 
         g.set_block(farm_pos, dirt).unwrap();
         g.set_block(farm_pos.offset([0, 1, 0]), AIR).unwrap();
-        g.set_block(farm_pos.offset([1, 0, 0]), water).unwrap();
+        if irrigated {
+            g.set_block(farm_pos.offset([1, 0, 0]), water).unwrap();
+        }
         aim_at(&mut g, farm_pos);
 
         // 1. 锄地：木锄右键泥土 -> 耕地。
@@ -160,16 +171,34 @@ fn farm_till_plant_unload_catchup_harvest_and_save() {
         assert_eq!(g.block(farm_pos.offset([0, 1, 0])), Some(crop_s1));
         assert_eq!(inv.inv.get(1).map(|s| s.count), Some(3));
 
+        let crop_hit = mw_player::Hit {
+            cell: glam::IVec3::new(farm_pos.x, farm_pos.y + 1, farm_pos.z),
+            normal: glam::IVec3::Y,
+            distance: 2.0,
+        };
+        if !irrigated {
+            let info = g.look_info(Some(crop_hit), true).unwrap();
+            assert!(info.lines.iter().any(|l| l.contains("缺水")));
+        }
         // 3. 离开 >256m 卸载区块并推进模拟时钟 >45 秒（飞行避免随机地形摔落或窒息）。
         g.allow_flight(true);
         g.set_flying(true);
         warp(&mut g, feet.x + 272.0, feet.y + 8.0, feet.z + 272.0);
         assert!(g.block(farm_pos).is_none(), "farm chunk should be unloaded");
+        if !irrigated {
+            g.set_weather("rain").unwrap();
+        }
         for _ in 0..90 {
             g.frame(&FrameInput::default(), 0.55);
         }
 
-        // 4. 返回并等待区块重载触发时间戳追赶 -> 达到 stage 4 成熟。
+        if !irrigated {
+            g.set_weather("clear").unwrap();
+            g.frame(&FrameInput::default(), 0.016);
+            assert!(g.block(farm_pos).is_none());
+        }
+
+        // 4. 返回时天气已变晴。重新加载的作物方块应显示成熟。
         warp(&mut g, feet.x, feet.y, feet.z);
         g.set_flying(false);
         for _ in 0..400 {
@@ -185,12 +214,6 @@ fn farm_till_plant_unload_catchup_harvest_and_save() {
             "crop should catch up to mature stage 4 on chunk reload"
         );
 
-        // 5. 准星信息应显示已成熟与养分消耗（初始 100，4 阶段后 < 100）。
-        let crop_hit = mw_player::Hit {
-            cell: glam::IVec3::new(farm_pos.x, farm_pos.y + 1, farm_pos.z),
-            normal: glam::IVec3::Y,
-            distance: 2.0,
-        };
         let info = g.look_info(Some(crop_hit), true).unwrap();
         assert!(info.lines.iter().any(|l| l.contains("已成熟")));
         let nutrient_line = info
@@ -200,7 +223,7 @@ fn farm_till_plant_unload_catchup_harvest_and_save() {
             .cloned()
             .expect("look_info shows soil nutrient");
         assert!(
-            !nutrient_line.contains("100/100"),
+            nutrient_line.contains("96/100"),
             "nutrient should decrease during growth"
         );
 

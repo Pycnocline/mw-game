@@ -14,6 +14,7 @@ fn field(planted: u64) -> PlotCell {
     PlotCell {
         plot: Some(Plot::plant(0, WILD_TRAITS, planted)),
         soil: Soil { nutrient: 100 },
+        water: None,
     }
 }
 
