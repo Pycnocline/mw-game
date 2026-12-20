@@ -4,16 +4,15 @@ use crate::packs::combat_data::{
     BASE_MOB_DAMAGE, BASE_MOB_HP, MAX_HOSTILE_MOBS, MOB_AGGRO_RADIUS_MM, MOB_ATTACK_COOLDOWN_MS,
     MOB_ATTACK_RADIUS_MM, MOB_CHASE_SPEED_MM_S, MOB_WANDERER_KIND, SPAWN_INTERVAL_MS,
 };
-use crate::packs::combat_save::MobState;
 use crate::PackContext;
-use mw_combat::{
-    can_spawn_hostile, elite_roll, judge, pick_affixes, resolve, Elite, Fighter, NoArmor,
-};
+use mw_combat::{can_spawn_hostile, elite_roll, judge, pick_affixes, resolve, Elite, NoArmor};
+use mw_mod_combat::CombatSystem;
+use mw_runtime::System;
 use mw_runtime::{ActorPose, Residency};
 use mw_vitals::DamageSource;
 use mw_world::environment::EnvironmentView;
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, Registry, World};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 pub(crate) fn effective_light(world: &World, env: &EnvironmentView, pos: BlockPos) -> u8 {
     let l = world.light(pos);
@@ -33,19 +32,12 @@ pub(crate) fn roll_elite(seed: u64, spawn_idx: u64, dist_blocks: u32) -> Option<
     })
 }
 
-pub(crate) fn default_mob_state(elite: Option<Elite>) -> MobState {
-    let (max_hp, regen_per_s) = match &elite {
-        Some(e) => (e.max_hp(BASE_MOB_HP), e.regen_per_s()),
-        None => (BASE_MOB_HP, 0),
-    };
-    MobState {
-        fighter: Fighter {
-            hp: max_hp,
-            max_hp,
-            regen_per_s,
-        },
-        elite,
-        last_attack_ms: 0,
+/// 把一只没有战斗记录的生物按默认状态（基础生命、无词缀）登记进系统。
+pub(crate) fn adopt_default(sys: &mut CombatSystem, id: u64, pose: &ActorPose, now_ms: u64) {
+    let [x, y, z] = pose.pos_mm.map(|v| v.div_euclid(1_000));
+    let cmd = format!("adopt {id} {MOB_WANDERER_KIND} {x} {y} {z} {BASE_MOB_HP} {BASE_MOB_HP} 0 -");
+    if let Err(e) = sys.command(now_ms, cmd.as_bytes()) {
+        eprintln!("combat system could not register mob {id}: {e}");
     }
 }
 
@@ -76,12 +68,8 @@ pub(crate) fn standable_feet(
     })
 }
 
-pub(crate) fn try_spawn_mob(
-    mobs: &mut BTreeMap<u64, MobState>,
-    spawn_counter: &mut u64,
-    last_spawn_ms: &mut u64,
-    ctx: &mut PackContext<'_>,
-) {
+pub(crate) fn try_spawn_mob(sys: &mut CombatSystem, ctx: &mut PackContext<'_>) {
+    let (idx, last_spawn_ms) = (sys.view().spawn_counter, sys.view().last_spawn_ms);
     if ctx.now_ms < last_spawn_ms.saturating_add(SPAWN_INTERVAL_MS) {
         return;
     }
@@ -94,7 +82,6 @@ pub(crate) fn try_spawn_mob(
         return;
     }
     let seed = ctx.seed as u64;
-    let idx = *spawn_counter;
     let angle = judge(seed, &[idx, 10]) % 360;
     let rad = f32::from(angle as u16).to_radians();
     let dx = (rad.cos() * 10.0).round() as i32;
@@ -114,8 +101,6 @@ pub(crate) fn try_spawn_mob(
     if !can_spawn_hostile(effective_light(ctx.world, ctx.env, feet)) {
         return;
     }
-    *last_spawn_ms = ctx.now_ms;
-    *spawn_counter = spawn_counter.saturating_add(1);
     let dist = ((i64::from(feet.x).pow(2) + i64::from(feet.z).pow(2)) as f64).sqrt() as u32;
     let elite = roll_elite(seed, idx, dist);
     let residency = if elite.is_some() {
@@ -124,26 +109,39 @@ pub(crate) fn try_spawn_mob(
         Residency::Ephemeral
     };
     let pos_mm = [feet.x * 1_000 + 500, feet.y * 1_000, feet.z * 1_000 + 500];
-    if let Some(id) = ctx
+    let spawned = ctx
         .actors
-        .spawn_kind(MOB_WANDERER_KIND, pos_mm, Some(residency))
-    {
-        mobs.insert(id, default_mob_state(elite));
+        .spawn_kind(MOB_WANDERER_KIND, pos_mm, Some(residency));
+    // 刷怪失败也消耗序号与时刻，与旧包一致。
+    let cmd = match spawned {
+        Some(id) => format!(
+            "spawn_at {id} {MOB_WANDERER_KIND} {} {} {} {idx} {dist} {}",
+            feet.x, feet.y, feet.z, ctx.now_ms
+        ),
+        None => format!("spawn_state {} {}", idx.saturating_add(1), ctx.now_ms),
+    };
+    if let Err(e) = sys.command(ctx.now_ms, cmd.as_bytes()) {
+        eprintln!("combat system rejected spawn: {e}");
     }
 }
 
-pub(crate) fn step_mob_ai(
-    mobs: &mut BTreeMap<u64, MobState>,
-    dt_ms: u64,
-    ctx: &mut PackContext<'_>,
-) {
+pub(crate) fn step_mob_ai(sys: &mut CombatSystem, dt_ms: u64, ctx: &mut PackContext<'_>) {
     let live_ids: BTreeSet<u64> = ctx
         .actors
         .active()
         .chain(ctx.actors.parked())
         .map(|r| r.id)
         .collect();
-    mobs.retain(|id, _| live_ids.contains(id));
+    let gone: Vec<u64> = sys
+        .view()
+        .enemies
+        .keys()
+        .filter(|id| !live_ids.contains(id))
+        .copied()
+        .collect();
+    for id in gone {
+        let _ = sys.command(ctx.now_ms, format!("despawn {id}").as_bytes());
+    }
 
     let targets: Vec<(u64, ActorPose)> = ctx
         .actors
@@ -154,7 +152,13 @@ pub(crate) fn step_mob_ai(
     let px = (ctx.player_pos.x * 1_000.0) as i64;
     let pz = (ctx.player_pos.z * 1_000.0) as i64;
     for (id, pose) in targets {
-        let mob = mobs.entry(id).or_insert_with(|| default_mob_state(None));
+        if !sys.view().enemies.contains_key(&id) {
+            adopt_default(sys, id, &pose, ctx.now_ms);
+        }
+        let Some(mob) = sys.view().enemies.get(&id) else {
+            continue;
+        };
+        let (elite, last_attack_ms) = (mob.elite.clone(), mob.last_attack_ms);
         let dx = px - i64::from(pose.pos_mm[0]);
         let dz = pz - i64::from(pose.pos_mm[2]);
         let dist_sq = dx * dx + dz * dz;
@@ -165,7 +169,7 @@ pub(crate) fn step_mob_ai(
         let dist = (dist_sq as f64).sqrt().max(1.0);
         'chase: {
             if dt_ms > 0 && dist > 1_200.0 {
-                let speed_pct = mob.elite.as_ref().map_or(100, Elite::speed_percent) as i64;
+                let speed_pct = elite.as_ref().map_or(100, Elite::speed_percent) as i64;
                 let step = (MOB_CHASE_SPEED_MM_S * speed_pct / 100) * (dt_ms as i64) / 1_000;
                 let move_x = (dx as f64 / dist * step as f64).round() as i32;
                 let move_z = (dz as f64 / dist * step as f64).round() as i32;
@@ -200,13 +204,16 @@ pub(crate) fn step_mob_ai(
             }
         }
         if dist_sq <= MOB_ATTACK_RADIUS_MM * MOB_ATTACK_RADIUS_MM
-            && ctx.now_ms >= mob.last_attack_ms.saturating_add(MOB_ATTACK_COOLDOWN_MS)
+            && ctx.now_ms >= last_attack_ms.saturating_add(MOB_ATTACK_COOLDOWN_MS)
         {
-            let dmg_pct = mob.elite.as_ref().map_or(100, Elite::damage_percent);
+            let dmg_pct = elite.as_ref().map_or(100, Elite::damage_percent);
             let raw = (BASE_MOB_DAMAGE * dmg_pct / 100).max(1);
             let resolved = resolve(None, &NoArmor, raw, (1, 0), (0, 0), ctx.now_ms);
             ctx.damage_player(DamageSource::Mob(id as u32), resolved.taken);
-            mob.last_attack_ms = ctx.now_ms;
+            let _ = sys.command(
+                ctx.now_ms,
+                format!("attacked {id} {}", ctx.now_ms).as_bytes(),
+            );
         }
     }
 }

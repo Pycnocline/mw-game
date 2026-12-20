@@ -1,6 +1,6 @@
 # 战斗包迁入 mw-mod-combat 的扩版方案
 
-**状态**　提案。依据 [simulation-hosts.md](simulation-hosts.md) 第 2.3 节。不含代码改动。
+**状态**　已实现。依据 [simulation-hosts.md](simulation-hosts.md) 第 2.3 节。`mw-mod-combat` 扩至 v2，单机包 `client/play/src/packs/combat*.rs` 只留世界侧接线，旧读器在 `combat_save.rs`。
 
 ## 目标
 
@@ -43,5 +43,6 @@
 
 ## 待定项
 
-- 再生时机：保持旧行为（被攻击时才结算）还是采用模块的每秒再生。推荐采用每秒再生并在更新说明里写明，因为现为精英词缀 `Regen` 才会受影响。需 Jerry 确认。
+- 再生时机（已定）：保持旧行为。模块加开关 `mode regen_on_hit 1`，单机宿主默认打开，不开时仍每整秒结算。
+- 实现与方案的差异：新增 `despawn`、`spawn_state` 两条命令。旧档导入遇到种类不是敌怪或再生与词缀不符的记录时，跳过该条并写日志，而不是整体停止，因为其余记录互不影响。
 - 与农耕、畜牧同批改 `Cargo.toml`、`wiring_rules.py` 时会有相邻行冲突，两边都保留即可。

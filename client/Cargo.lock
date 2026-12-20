@@ -1735,6 +1735,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-combat"
+version = "0.2.0"
+dependencies = [
+ "mw-combat",
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-mod-containers"
 version = "0.2.0"
 dependencies = [
@@ -1965,6 +1973,7 @@ dependencies = [
  "mw-machine",
  "mw-migrate",
  "mw-mod-actors",
+ "mw-mod-combat",
  "mw-mod-containers",
  "mw-mod-diet",
  "mw-mod-drops",
