@@ -67,6 +67,11 @@ impl PartClient {
         self.kinds.resolve_slot(remote_slot).ok().map(|(_, h)| h)
     }
 
+    /// 稳定种类名称，供展示端在自己的注册表中查找。名称尚未同步时不展示该槽。
+    pub(crate) fn kind_name(&self, slot: u32) -> Option<&str> {
+        self.kinds.remote_name(slot)
+    }
+
     /// 已同步的远端名称表长度。
     pub fn table_len(&self) -> u32 {
         self.kinds.remote_table_len()

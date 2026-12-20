@@ -10,6 +10,7 @@ use super::publish::{build_items, build_publications};
 use super::service::AuthorityConfig;
 use super::srv_cmd_parse::ServerWorldState;
 use super::terrain::{TerrainModule, TerrainSnapshot, TERRAIN_ID};
+use super::wildlife::Wildlife;
 use crate::save_read::load_consistent_save;
 use crate::sync::{Entity, Publication};
 use anyhow::{anyhow, Context, Result};
@@ -24,6 +25,10 @@ use std::time::Instant;
 
 pub(super) struct AuthorityState {
     pub(super) world: World,
+    pub(super) wildlife: Wildlife,
+    pub(super) spawn: Option<[i64; 3]>,
+    resident: std::collections::VecDeque<ChunkPos>,
+    pub(super) presence: super::presence::Players,
     pub(super) pack_history: SavedPacks,
     pub(super) sessions: SessionServer,
     pub(super) srv_sessions: SessionServer,
@@ -54,7 +59,9 @@ impl AuthorityState {
     }
 }
 
+mod mount;
 mod refresh;
+pub(super) use mount::Mount;
 
 pub(super) fn build_state(
     cfg: AuthorityConfig,
@@ -81,11 +88,21 @@ pub(super) fn build_state(
             .with_context(|| format!("chunk {pos:?} is not saved"))?;
         initial_chunks.insert(*pos, chunk);
     }
-    let drops_enabled = !cfg.publish.disabled_modules.contains(DROPS_ID);
+    let mut store = DirStore::open_readonly(&cfg.save_dir, &save.blocks)?;
+    let has_runtime = store.read_state("runtime-meta")?.is_some();
+    let drops_enabled = !crate::save_read::is_drops_disabled(&save.meta, &cfg.publish);
     let mut set = ModuleSet::new();
     set.add(TerrainModule::new((*blocks).clone(), initial_chunks));
     if drops_enabled {
-        set.add(DropsModule);
+        if let Some(legacy) = (!has_runtime)
+            .then(|| store.read_state("drops"))
+            .transpose()?
+            .flatten()
+        {
+            set.add(mw_mod_drops::ImportedDrops(legacy));
+        } else {
+            set.add(DropsModule);
+        }
     }
     set.with_pack_plan(packs.plan.clone());
     let (budget, world_threads) = prepare_world(&mut set, &save.meta, cfg.thread_mode)?;
@@ -110,15 +127,27 @@ pub(super) fn build_state(
                 .map_err(|e| anyhow!("authority server command restore {e:?}"))?;
         }
     }
+    let wildlife = Wildlife::open(
+        &mut store,
+        save.meta.seed,
+        world.now_ms(),
+        &positions,
+        cfg.wildlife,
+    )?;
     let explicit_items = !save.item_names.is_empty();
     let items = Arc::new(build_items(&save.item_names, Some(&save.drops)));
     let terrain_snap = world
         .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
         .context("missing terrain snapshot")?
         .1;
-    let drops_snap = drops_enabled
-        .then(|| world.snapshot_of::<DropsSnapshot>(DROPS_ID).map(|(_, s)| s))
-        .flatten();
+    let drops_snap = if drops_enabled {
+        world.snapshot_of::<DropsSnapshot>(DROPS_ID).map(|(_, s)| s)
+    } else {
+        None
+    };
+    if drops_snap.is_some_and(|s| s.drops != save.drops.drops) {
+        return Err(anyhow!("conflicting drops domains"));
+    }
     let (pubs, published_drops) = build_publications(
         &positions,
         cfg.initial_revision,
@@ -136,6 +165,10 @@ pub(super) fn build_state(
     Ok((
         AuthorityState {
             world,
+            wildlife,
+            spawn: save.meta.spawn,
+            resident: Default::default(),
+            presence: Default::default(),
             pack_history: packs.history,
             sessions,
             srv_sessions,
@@ -164,39 +197,4 @@ pub(super) fn build_state(
 }
 
 #[cfg(test)]
-impl AuthorityState {
-    pub(super) fn for_test(
-        world: World,
-        blocks: Arc<NameTable>,
-        items: Arc<NameTable>,
-        publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
-        published_drops: BTreeMap<ChunkPos, BTreeMap<u64, Entity>>,
-    ) -> Self {
-        let last_terrain_rev = world.revision(TERRAIN_ID).unwrap_or(0);
-        let last_drops_rev = world.revision(DROPS_ID).unwrap_or(0);
-        Self {
-            world,
-            pack_history: SavedPacks::default(),
-            sessions: SessionServer::new(SessionConfig::default()),
-            srv_sessions: SessionServer::new(SessionConfig::default()),
-            chat: ChatHub::default(),
-            srv_world: ServerWorldState::default(),
-            blocks,
-            items,
-            block_names: Vec::new(),
-            grants: AuthorityGrants::new(),
-            dirty_chunks: BTreeSet::new(),
-            publish_dirty: BTreeSet::new(),
-            published_drops,
-            active_players: BTreeMap::new(),
-            last_terrain_rev,
-            last_drops_rev,
-            next_scene_rev: 2,
-            encoded_chunks: 0,
-            drops_enabled: true,
-            explicit_items: true,
-            started: Instant::now(),
-            publications,
-        }
-    }
-}
+mod test_state;

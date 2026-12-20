@@ -16,6 +16,7 @@ struct Cube {
     @location(2) center: vec3<f32>,
     @location(3) size: vec3<f32>,
     @location(4) color: vec4<f32>,
+    @location(5) orientation: vec4<f32>,
 }
 struct Varying {
     @builtin(position) clip: vec4<f32>,
@@ -28,14 +29,19 @@ fn output(c: vec3<f32>) -> vec4<f32> {
     return vec4(select(srgb, pow(srgb, vec3(2.2)), cam.sun.w > 0.5), 1.);
 }
 
+fn orient(q: vec4<f32>, v: vec3<f32>) -> vec3<f32> {
+    let t = 2. * cross(q.xyz, v);
+    return v + q.w * t + cross(q.xyz, t);
+}
+
 @vertex fn depth(c: Cube) -> @builtin(position) vec4<f32> {
     let p = c.center + c.corner*c.size;
     return cam.light * vec4(p, 1.);
 }
 
 @vertex fn world(c: Cube) -> Varying {
-    let p = c.center + c.corner*c.size;
-    return Varying(cam.view * vec4(p, 1.), p, c.normal, c.color);
+    let p = c.center + orient(c.orientation, c.corner*c.size);
+    return Varying(cam.view * vec4(p, 1.), p, orient(c.orientation, c.normal), c.color);
 }
 
 fn visibility(p: vec3<f32>, n: vec3<f32>) -> f32 {

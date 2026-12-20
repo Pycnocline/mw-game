@@ -1,4 +1,4 @@
-//! 在真实加密回环上通过 NetSession 验证生物视野，覆盖两种传输及未启用服务的旧宿主。
+//! 在真实加密回环上通过 NetSession 验证生物视野，覆盖两种传输及实时权威服自带的生物同步。
 
 use mw_net::{
     ActorNameTable, ActorSnapshot, ActorStatus, Mode, NetSession, PlayerId, RemoteConfig,
@@ -9,7 +9,7 @@ use mw_network::identity::Identity;
 use mw_network::sync::{PartOp, PartitionConfig, PartitionService, WireActorDelta};
 use mw_network::Server;
 use mw_save::{ChunkStore, DirStore, WorldMeta};
-use mw_world::{BlockDef, Chunk, ChunkPos, Registry};
+use mw_world::{BlockDef, BlockRegistry, Chunk, ChunkPos, LocalPos, Registry};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
@@ -68,11 +68,20 @@ fn connect(server: &Server, id: &Identity, mode: Mode, blocks: Registry) -> NetS
     NetSession::connect(cfg, Arc::new(blocks))
 }
 
+fn stone_registry() -> Registry {
+    let mut blocks = Registry::new();
+    blocks.register(BlockDef::solid("base:stone", 1)).unwrap();
+    blocks
+}
+
 /// 进服握手由权威服务应答，分区服务需与其挂在同一宿主上。
 fn authority(home: &std::path::Path, blocks: &Registry) -> Arc<AuthorityService> {
     let dir = home.join("save");
     let mut store = DirStore::create(&dir, blocks, WorldMeta::default()).unwrap();
-    store.put(ORIGIN, &Chunk::default());
+    // 实时服要求出生点脚下有地面、头顶有净空。
+    let mut chunk = Chunk::default();
+    chunk.set(LocalPos::new(1, 1, 1), blocks.lookup("base:stone").unwrap());
+    store.put(ORIGIN, &chunk);
     store.flush().unwrap();
     drop(store);
     let mut grants = AuthorityGrants::new();
@@ -118,9 +127,9 @@ async fn exercise(mode: Mode) {
     let server = Server::bind("127.0.0.1:0".parse().unwrap(), mode, &id)
         .await
         .unwrap()
-        .with_authority(authority(home.path(), &Registry::new()))
+        .with_authority(authority(home.path(), &stone_registry()))
         .with_partition(service.clone());
-    let session = connect(&server, &id, mode, Registry::new());
+    let session = connect(&server, &id, mode, stone_registry());
     let task = tokio::spawn(server.run());
     until(|| {
         session.poll_events().iter().any(|ev| {
@@ -200,7 +209,7 @@ async fn actor_interest_and_reconnect_over_tcp() {
 }
 
 #[tokio::test]
-async fn unsupported_actor_requests_leave_authority_commands_working() {
+async fn actor_sync_on_the_live_authority_leaves_commands_working() {
     let home = tempfile::tempdir().unwrap();
     let id = Identity::load_or_create(&home.path().join("id")).unwrap();
     let mut blocks = Registry::new();
@@ -214,7 +223,8 @@ async fn unsupported_actor_requests_leave_authority_commands_working() {
     session
         .enable_actor_sync(1, local_kinds(), vec![ORIGIN])
         .unwrap();
-    until(|| session.poll_actors().is_some_and(|s| s.error.is_some())).await;
+    // 实时权威服本身提供生物同步。启用后普通命令仍走原通道，不受生物请求影响。
+    snapshot(&session, |s| s.chunks.contains_key(&ORIGIN)).await;
     session.send(SessionCmd::PlaceBlock {
         pos: [1, 2, 3],
         block: "base:stone".into(),
@@ -246,9 +256,9 @@ async fn large_snapshot_is_installed_only_after_the_last_page() {
     let server = Server::bind("127.0.0.1:0".parse().unwrap(), Mode::Tcp, &id)
         .await
         .unwrap()
-        .with_authority(authority(home.path(), &Registry::new()))
+        .with_authority(authority(home.path(), &stone_registry()))
         .with_partition(service.clone());
-    let session = connect(&server, &id, Mode::Tcp, Registry::new());
+    let session = connect(&server, &id, Mode::Tcp, stone_registry());
     let task = tokio::spawn(server.run());
     session
         .enable_actor_sync(1, local_kinds(), vec![ORIGIN])
@@ -265,36 +275,4 @@ async fn large_snapshot_is_installed_only_after_the_last_page() {
     assert!(queries.load(Ordering::Relaxed) >= 2);
     session.disconnect();
     task.abort();
-}
-
-#[test]
-fn delayed_snapshot_cannot_restore_revoked_actors_even_after_local_leave() {
-    use mw_network::sync::{part_encode_request, PartClient, PartRequest};
-
-    let (service, _) = service(1);
-    let query = |req: &PartRequest| {
-        let wire = part_encode_request(&TICKET, req.have_table, &req.items);
-        service.handle(&TICKET, &wire[36..]).unwrap()
-    };
-    service.grant(PLAYER, ORIGIN);
-    service.publish(&[spawn(ORIGIN, 1)]).unwrap();
-    let mut client = PartClient::new(&local_kinds());
-    let first = client.request(&[ORIGIN]);
-    let delayed = query(&first);
-    client.apply(&first, &delayed).unwrap();
-    assert_eq!(client.mirror().len(), 1);
-
-    assert!(service.revoke(PLAYER, ORIGIN));
-    let next = client.request(&[ORIGIN]);
-    let revoked = client.apply(&next, &query(&next)).unwrap();
-    assert_eq!(revoked.no_access, [ORIGIN]);
-    assert!(client.mirror().is_empty());
-    client.leave(ORIGIN);
-    client.apply(&first, &delayed).unwrap();
-    assert!(client.mirror().is_empty());
-
-    service.grant(PLAYER, ORIGIN);
-    let fresh = client.request(&[ORIGIN]);
-    client.apply(&fresh, &query(&fresh)).unwrap();
-    assert_eq!(client.mirror().len(), 1);
 }

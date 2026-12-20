@@ -89,3 +89,60 @@ async fn evicted_command_receipt_never_reexecutes_the_command() -> Result<()> {
     task.await??;
     Ok(())
 }
+
+#[tokio::test]
+async fn only_an_exact_terminal_receipt_proves_a_refusal() -> Result<()> {
+    use mw_network::authority::CommandOutcome;
+    let home = tempfile::tempdir()?;
+    let dir = home.path().join("save");
+    create_save(&dir)?;
+    let id = Identity::load_or_create(&home.path().join("id"))?;
+    let auth = AuthorityService::open(AuthorityConfig::new(&dir, make_grants()?))?;
+    let (client, stop, task) = serve(&auth, &id).await?;
+    let bad = AuthorityCommand::PlaceBlock {
+        pos: [1, 3, 4],
+        block: "base:absent".into(),
+    };
+    let spawn = client.fetch_spawn(Mode::Quic).await?;
+    assert_eq!(spawn.feet, [0.5, 1., 0.5]);
+    let (_, applied) = client.submit_command(Mode::Tcp, OpId(1), &place(1)).await?;
+    for mode in [Mode::Quic, Mode::Tcp] {
+        assert!(client.submit_command(mode, OpId(2), &bad).await.is_err());
+        assert_eq!(
+            client.query_command(mode, OpId(2), &bad).await?,
+            CommandOutcome::NotExecuted
+        );
+        assert_eq!(
+            client.query_command(mode, OpId(2), &place(1)).await?,
+            CommandOutcome::Unknown
+        );
+        assert_eq!(
+            client.query_command(mode, OpId(1), &place(1)).await?,
+            CommandOutcome::Applied(applied)
+        );
+        assert!(client
+            .submit_command(mode, OpId(2), &place(3))
+            .await
+            .is_err());
+    }
+    assert_eq!(auth.placements()?, 1);
+    auth.save_at_boundary(&dir)?;
+    drop(client);
+    stop.trigger();
+    task.await??;
+    drop(auth);
+    let restored = AuthorityService::open(AuthorityConfig::new(&dir, make_grants()?))?;
+    let (client, stop, task) = serve(&restored, &id).await?;
+    let fresh = client.fetch_spawn(Mode::Tcp).await?;
+    assert_ne!(spawn.instance, fresh.instance);
+    assert_eq!(fresh.commands, OpId(2));
+    assert_eq!(
+        client.query_command(Mode::Quic, OpId(2), &bad).await?,
+        CommandOutcome::NotExecuted
+    );
+    assert_eq!(restored.placements()?, 1);
+    drop(client);
+    stop.trigger();
+    task.await??;
+    Ok(())
+}

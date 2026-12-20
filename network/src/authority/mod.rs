@@ -1,6 +1,7 @@
 //! 实时权威服务端内核、幂等命令协议与无图形客户端连接库。
 #![deny(missing_docs)]
 
+pub(crate) const INTEREST_REQUEST: &[u8; 4] = b"MWI1";
 mod boundary;
 mod chat;
 mod chat_hub;
@@ -16,16 +17,25 @@ mod packs;
 mod policy;
 mod policy_log;
 mod pool;
+mod presence;
 mod publish;
+pub use mw_wire::{PlayerMove, PlayerPose, Presence, VisiblePlayer};
+pub(crate) use presence::PRESENCE_REQUEST;
 mod queue;
+mod recovery;
 mod respond;
 mod roster;
 mod service;
+mod spawn;
 mod srv_cmd;
 mod srv_cmd_admin;
 mod srv_cmd_parse;
 mod state;
 mod terrain;
+mod wildlife;
+
+pub(crate) use wildlife::REQUEST as WILDLIFE_REQUEST;
+pub use wildlife::{WildActor, WildlifeClient, WildlifeLimits, WildlifeView};
 
 pub use chat::{
     validate_chat_text, ChatBatch, ChatKind, ChatMessage, ChatSendAck, MAX_CHAT_BYTES,
@@ -42,6 +52,8 @@ pub use mw_runtime::{
     PackManifest, PackRequirements, RequiredPack, RequirementMismatch, SemVer, ENGINE_VERSION,
 };
 pub use policy::{validate_display_name, MAX_DISPLAY_NAME_BYTES};
+pub use recovery::{CommandOutcome, Spawn};
+pub(crate) use recovery::{QUERY_REQUEST, SPAWN_REQUEST};
 pub(crate) use roster::ROSTER_REQUEST;
 pub use roster::{RosterSnapshot, MAX_ROSTER_PLAYERS};
 pub use service::{AuthorityConfig, AuthorityService};

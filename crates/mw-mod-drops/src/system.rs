@@ -139,7 +139,7 @@ impl System for DropsSystem {
     }
 
     fn first_wake(&self) -> Wake {
-        Wake::Idle
+        self.wake()
     }
 
     fn tick(&mut self, ctx: &mut Context<'_>) -> Wake {

@@ -1,0 +1,220 @@
+//! 只读入场基线和原号核账，沿用既有写命令及成功回执格式。
+
+use super::{
+    command::MAX_CMD_LEN,
+    state::{AuthorityState, SimRequest},
+    AuthorityCommand, AuthorityService, CommandReceipt, LiveClient,
+};
+use crate::{limits::REQUEST_DEADLINE, sync::SyncService, Mode, RequestError};
+use anyhow::{ensure, Context, Result};
+use mw_session::{Digest, OpId};
+use tokio::{
+    io::{AsyncRead, AsyncReadExt},
+    sync::oneshot,
+    time::timeout,
+};
+
+pub(crate) const SPAWN_REQUEST: &[u8; 4] = b"MWJ1";
+pub(crate) const QUERY_REQUEST: &[u8; 4] = b"MWQ1";
+// 只存入会话账本，与已有的 28 字节成功回执无歧义。
+pub(super) const NOT_EXECUTED: &[u8] = b"refused-v1";
+
+/// 经鉴权的出生基线。两个编号空间各自从已见上界后分配。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Spawn {
+    /// 权威脚底中心位置。
+    pub feet: [f32; 3],
+    /// 每次开服更换的实例标记。
+    pub instance: [u8; 16],
+    /// 已使用的最高写操作号。
+    pub commands: OpId,
+    /// 管理命令回执账本的最高操作号，与普通编辑隔离。
+    pub server_commands: OpId,
+    /// 已使用的最高场景读取号。
+    pub scenes: OpId,
+}
+
+/// 重验原票据、目标授权、操作号及业务体后取得的结论。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CommandOutcome {
+    /// 操作已执行，返回原始回执。
+    Applied(CommandReceipt),
+    /// 操作已封存为未执行。
+    NotExecuted,
+    /// 回执不可用，无法推断执行情况。
+    Unknown,
+}
+
+pub(super) fn command_digest(generation: u64, raw: &[u8]) -> Digest {
+    let mut input = generation.to_le_bytes().to_vec();
+    input.extend_from_slice(raw);
+    mw_session::digest(&input)
+}
+
+pub(super) struct Query {
+    ticket: [u8; 32],
+    command: Option<(OpId, Vec<u8>)>,
+    reply: oneshot::Sender<Result<Vec<u8>>>,
+}
+
+impl Query {
+    pub(super) fn reply(self, st: &AuthorityState) {
+        let result = self.read(st);
+        let _ = self.reply.send(result);
+    }
+
+    fn read(&self, st: &AuthorityState) -> Result<Vec<u8>> {
+        let (player, generation) = st
+            .grants
+            .authorize_any(&self.ticket)
+            .context("invalid ticket")?;
+        let table = st.sessions.operations();
+        let mut out = Vec::new();
+        if let Some((op, raw)) = &self.command {
+            let cmd = AuthorityCommand::decode(raw)?;
+            st.grants
+                .authorize(&self.ticket, cmd.chunk_pos())
+                .context("query denied")?;
+            out.extend(op.0.to_le_bytes());
+            out.extend(mw_session::digest(raw).0.to_le_bytes());
+            match table.receipt(player, *op, command_digest(generation, raw)) {
+                None => out.push(0),
+                Some(receipt) if receipt.head() == NOT_EXECUTED => out.push(1),
+                Some(receipt) => {
+                    out.push(2);
+                    out.extend(CommandReceipt::decode(&receipt.to_bytes())?.encode());
+                }
+            }
+        } else {
+            let feet = if let Some(feet) = st.player_position(player) {
+                feet
+            } else {
+                let p = super::spawn::find_spawn(st, &self.ticket)?;
+                [p.x as f32 + 0.5, p.y as f32, p.z as f32 + 0.5]
+            };
+            for coord in feet {
+                out.extend(coord.to_le_bytes());
+            }
+            out.extend(table.high_water(player).0.to_le_bytes());
+            out.extend(
+                st.srv_sessions
+                    .operations()
+                    .high_water(player)
+                    .0
+                    .to_le_bytes(),
+            );
+        }
+        Ok(out)
+    }
+}
+
+impl AuthorityService {
+    pub(crate) async fn respond_read(
+        &self,
+        tag: &[u8; 4],
+        reader: &mut (impl AsyncRead + Unpin),
+        sync: Option<&SyncService>,
+    ) -> Result<Vec<u8>> {
+        let mut ticket = [0; 32];
+        reader.read_exact(&mut ticket).await?;
+        let (player, _) = self
+            .grants
+            .authorize_any(&ticket)
+            .context("invalid ticket")?;
+        let command = if tag == QUERY_REQUEST {
+            let op = OpId(reader.read_u64_le().await?);
+            let len = reader.read_u32_le().await? as usize;
+            ensure!(
+                op.0 > 0 && (1..=MAX_CMD_LEN).contains(&len),
+                "invalid receipt query"
+            );
+            let mut raw = vec![0; len];
+            reader.read_exact(&mut raw).await?;
+            let cmd = AuthorityCommand::decode(&raw)?;
+            self.grants
+                .authorize(&ticket, cmd.chunk_pos())
+                .context("query denied")?;
+            Some((op, raw))
+        } else {
+            None
+        };
+        ensure!(
+            reader.read(&mut [0]).await? == 0,
+            "trailing read request bytes"
+        );
+        let (reply, rx) = oneshot::channel();
+        self.queue.request(SimRequest::Read(Query {
+            ticket,
+            command,
+            reply,
+        }))?;
+        let mut bytes = rx.await.context("authority stopped")??;
+        if tag == SPAWN_REQUEST {
+            let scenes = sync.context("sync unavailable")?.high_water(player)?;
+            bytes.extend(scenes.0.to_le_bytes());
+            bytes.extend(self.instance);
+        }
+        Ok(bytes)
+    }
+}
+
+impl LiveClient {
+    async fn read_authority(&self, mode: Mode, req: &[u8]) -> Result<Vec<u8>> {
+        let (_, reply) = self.session.request(mode, req).await?;
+        let mut buf = Vec::new();
+        timeout(REQUEST_DEADLINE, reply.take(53).read_to_end(&mut buf))
+            .await
+            .map_err(|_| RequestError::Timeout)??;
+        Ok(buf)
+    }
+
+    /// 读取当前开服实例中这个玩家的安全出生位置和操作号上界。
+    pub async fn fetch_spawn(&self, mode: Mode) -> Result<Spawn> {
+        let req = [SPAWN_REQUEST.as_slice(), &self.ticket].concat();
+        let data = self.read_authority(mode, &req).await?;
+        ensure!(data.len() == 52, "invalid spawn length");
+        let mut feet = [0.; 3];
+        for (v, raw) in feet.iter_mut().zip(data.chunks_exact(4)) {
+            *v = f32::from_le_bytes(raw.try_into()?);
+            ensure!(v.is_finite() && v.abs() < 8_000_000., "invalid spawn");
+        }
+        Ok(Spawn {
+            feet,
+            commands: OpId(u64::from_le_bytes(data[12..20].try_into()?)),
+            server_commands: OpId(u64::from_le_bytes(data[20..28].try_into()?)),
+            scenes: OpId(u64::from_le_bytes(data[28..36].try_into()?)),
+            instance: data[36..52].try_into()?,
+        })
+    }
+
+    /// 只核账，不重发写请求。响应必须回显原号、摘要及有效结论。
+    pub async fn query_command(
+        &self,
+        mode: Mode,
+        op: OpId,
+        cmd: &AuthorityCommand,
+    ) -> Result<CommandOutcome> {
+        let raw = cmd.encode()?;
+        let mut req = [QUERY_REQUEST.as_slice(), &self.ticket].concat();
+        req.extend(op.0.to_le_bytes());
+        req.extend((raw.len() as u32).to_le_bytes());
+        req.extend(&raw);
+        let data = self.read_authority(mode, &req).await?;
+        ensure!(
+            data.len() >= 17
+                && data[..8] == op.0.to_le_bytes()
+                && data[8..16] == mw_session::digest(&raw).0.to_le_bytes(),
+            "receipt mismatch"
+        );
+        match &data[16..] {
+            [0] => Ok(CommandOutcome::Unknown),
+            [1] => Ok(CommandOutcome::NotExecuted),
+            [2, raw @ ..] => {
+                let receipt = CommandReceipt::decode(raw)?;
+                ensure!(receipt.chunk == cmd.chunk_pos(), "receipt target mismatch");
+                Ok(CommandOutcome::Applied(receipt))
+            }
+            _ => anyhow::bail!("invalid command outcome"),
+        }
+    }
+}

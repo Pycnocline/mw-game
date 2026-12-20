@@ -30,9 +30,7 @@ impl Module for DropsModule {
     }
 
     fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
-        b.registry().kind("entity");
-        b.registry().ids("entity", ["base:item_drop".into()])?;
-        b.system(DropsSystem::empty())
+        install(b, DropsSystem::empty())
     }
 }
 
@@ -46,3 +44,21 @@ pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
     namespaces: &["drops"],
     domains: &[DROPS_ID],
 };
+
+/// 仅在旧档首次由独立宿主接管时使用，保留原有堆号、下一编号、年龄和拾取冷却。
+pub struct ImportedDrops(pub Vec<u8>);
+impl Module for ImportedDrops {
+    fn id(&self) -> &'static str {
+        DROPS_ID
+    }
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        let mut drops = DropsSystem::empty();
+        drops.load_legacy(&self.0).map_err(BuildError::Invalid)?;
+        install(b, drops)
+    }
+}
+fn install(b: &mut Builder, drops: DropsSystem) -> Result<(), BuildError> {
+    b.registry().kind("entity");
+    b.registry().ids("entity", ["base:item_drop".into()])?;
+    b.system(drops)
+}

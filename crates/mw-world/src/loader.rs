@@ -9,6 +9,16 @@ use crate::world::World;
 /// 同一坐标必须总是给出同样的结果，与调用顺序和线程无关。
 pub trait ChunkSource {
     fn generate(&self, pos: ChunkPos) -> Chunk;
+
+    /// 异步来源可只发出请求并返回空缺。完成后由宿主直接安装对应快照。
+    fn try_generate(&self, pos: ChunkPos) -> Option<Chunk> {
+        Some(self.generate(pos))
+    }
+
+    /// 邻区可能不在可见范围，不能阻塞已到达区块的网格化。
+    fn deferred(&self) -> bool {
+        false
+    }
 }
 
 /// 一次规划的结果。两个列表都按离中心由近到远排序，同距离按坐标排序。

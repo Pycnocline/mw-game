@@ -20,7 +20,11 @@ impl VoxelGame {
         let world = self.dim.streamer.world();
         self.loose_items()
             .filter_map(|d| {
-                let key = &crate::dropped::item_def(items, d.item)?.key;
+                let key = match crate::dropped::item_def(items, d.item) {
+                    Some(def) => def.key.as_str(),
+                    None if self.remote_life.is_some() => "missing",
+                    _ => return None,
+                };
                 let block = format!("base:{key}");
                 let shape = match blocks.get(&block) {
                     Some(tiles) => DropShape::Cube { tiles: *tiles },

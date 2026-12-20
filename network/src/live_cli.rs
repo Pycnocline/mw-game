@@ -151,6 +151,7 @@ pub(super) async fn serve_live(addr: SocketAddr, mode: Mode, options: &[String])
     if let Some(policy) = missing_pack_policy {
         cfg.missing_pack_policy = policy;
     }
+    cfg.wildlife = Default::default();
     let authority = AuthorityService::open(cfg)?;
     if !authority.dormant_packs().is_empty() {
         eprintln!(

@@ -8,7 +8,7 @@ pub enum RequestError {
     Busy,
     /// 请求在服务端或客户端期限内没有完成，可重试。
     Timeout,
-    /// 服务端明确拒绝（授权失败、请求无效、冲突等），重试不会改变结果。
+    /// 请求未取得有效回复（含关机和未分类错误），不代表命令未执行。
     Rejected,
     /// 双方没有共同的协议版本。
     Incompatible,
@@ -16,6 +16,10 @@ pub enum RequestError {
     /// 只读请求重新取最新状态后换新操作号；**命令请求不得自动换号重发**，
     /// 必须先重新取权威状态核对效果。
     ResyncRequired,
+    /// 获得授权的区块无法从存档安全还原，未经修复不得用生成结果替换。
+    TerrainUnreadable,
+    /// 无法识别的状态。保留原码，停用交互，不能视为业务拒绝。
+    Unknown(u8),
 }
 
 impl RequestError {
@@ -33,6 +37,8 @@ impl RequestError {
             Self::Rejected => 3,
             Self::Incompatible => 4,
             Self::ResyncRequired => 5,
+            Self::TerrainUnreadable => 6,
+            Self::Unknown(code) => code,
         }
     }
 
@@ -42,7 +48,9 @@ impl RequestError {
             2 => Self::Timeout,
             4 => Self::Incompatible,
             5 => Self::ResyncRequired,
-            _ => Self::Rejected,
+            6 => Self::TerrainUnreadable,
+            3 => Self::Rejected,
+            _ => Self::Unknown(code),
         }
     }
 
@@ -57,10 +65,12 @@ impl RequestError {
 impl fmt::Display for RequestError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
+            Self::Unknown(code) => return write!(f, "unknown request status {code}"),
             Self::Busy => "server busy",
             Self::Timeout => "request timed out",
             Self::Rejected => "request rejected",
             Self::Incompatible => "protocol version incompatible, upgrade client or server",
+            Self::TerrainUnreadable => "saved terrain unavailable",
             Self::ResyncRequired => "receipt expired, resynchronize before retrying",
         })
     }

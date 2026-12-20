@@ -20,7 +20,37 @@ pub struct View {
     pub(super) local_items: Option<Vec<String>>,
 }
 
+/// 已校验的地面物品。物品以稳定键传给应用层。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SceneDrop {
+    /// 掉落物编号。
+    pub id: u64,
+    /// 毫米坐标。
+    pub pos_mm: [i32; 3],
+    /// 物品键。
+    pub item: String,
+    /// 数量。
+    pub count: u32,
+}
 impl View {
+    /// 当前场景中与地形同版的地面物品。
+    pub fn drops(&self) -> impl Iterator<Item = SceneDrop> + '_ {
+        self.scene.entities.iter().filter_map(|(&id, entity)| {
+            let item = self.drop_item_name(entity)?;
+            let len = self
+                .local_items
+                .as_ref()
+                .map_or(self.item_table.len(), |v| v.len() as u32);
+            let data = decode_drop_payload(&entity.data, len).ok()?;
+            Some(SceneDrop {
+                id,
+                pos_mm: entity.pos,
+                item: item.to_owned(),
+                count: data.count,
+            })
+        })
+    }
+
     /// 读取已重映射的场景。
     pub fn scene(&self) -> &Scene {
         &self.scene

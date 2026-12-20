@@ -5,7 +5,7 @@ use super::decode::decode_request;
 use super::live::apply_live;
 use super::msg::*;
 use crate::sync::partition::{
-    History, HistoryConfig, Op, SnapshotStore, StoreConfig, Subscriptions, Tracked,
+    Access, History, HistoryConfig, Op, SnapshotStore, StoreConfig, Subscriptions, Tracked,
 };
 use crate::RequestError;
 use anyhow::{ensure, Context, Result};
@@ -13,7 +13,6 @@ use mw_session::PlayerId;
 use mw_wire::WireActorDelta as D;
 use mw_world::ChunkPos;
 use std::{collections::BTreeMap, sync::Mutex, time::Instant};
-use tokio::io::{AsyncRead, AsyncReadExt};
 
 /// 过期清理最多每隔这么久做一次（毫秒），请求路径上不会每次都扫描。
 const SWEEP_EVERY_MS: u64 = 250;
@@ -49,6 +48,8 @@ pub(super) struct State {
     pub(super) store: SnapshotStore,
     /// 每个区块当前的实体，由发布的事件维护；快照直接取它，与历史修订号同步。
     pub(super) live: BTreeMap<ChunkPos, BTreeMap<u64, Tracked>>,
+    /// 本次可见期内首次读取的（订阅代次、流代次、修订号），客户端不得自行降低基线。
+    pub(super) floors: BTreeMap<(PlayerId, ChunkPos), (u64, u64, u64)>,
     swept_at: u64,
     server_seq: u64,
     pub(super) stats: super::PartitionStats,
@@ -107,6 +108,7 @@ impl PartitionService {
                 subs: Subscriptions::new(),
                 store: SnapshotStore::new(cfg.store),
                 live: BTreeMap::new(),
+                floors: BTreeMap::new(),
                 swept_at: 0,
                 server_seq: 0,
                 stats: Default::default(),
@@ -145,6 +147,7 @@ impl PartitionService {
     /// 撤销视野并丢弃该玩家在这个区块的暂存快照。
     pub fn revoke(&self, player: PlayerId, chunk: ChunkPos) -> bool {
         let mut st = self.lock();
+        st.floors.remove(&(player, chunk));
         st.store.drop_player_chunk(player, chunk);
         st.subs.revoke(player, chunk)
     }
@@ -152,6 +155,7 @@ impl PartitionService {
     /// 撤销玩家的全部视野。
     pub fn revoke_player(&self, player: PlayerId) -> Vec<ChunkPos> {
         let mut st = self.lock();
+        st.floors.retain(|(p, _), _| *p != player);
         st.store.drop_player(player);
         st.subs.revoke_player(player)
     }
@@ -159,6 +163,7 @@ impl PartitionService {
     /// 玩家离线：清掉订阅记录与暂存快照。
     pub fn forget_player(&self, player: PlayerId) {
         let mut st = self.lock();
+        st.floors.retain(|(p, _), _| *p != player);
         st.store.drop_player(player);
         st.subs.forget_player(player);
     }
@@ -166,6 +171,7 @@ impl PartitionService {
     /// 区块卸载：丢弃历史、当前实体与所有人的暂存快照。再次发布时流代次更新。
     pub fn unload(&self, chunk: ChunkPos) {
         let mut st = self.lock();
+        st.floors.retain(|(_, c), _| *c != chunk);
         st.history.unload(chunk);
         st.store.drop_chunk(chunk);
         st.live.remove(&chunk);
@@ -188,21 +194,8 @@ impl PartitionService {
         (s.bytes, s.staged)
     }
 
-    fn now_ms(&self) -> u64 {
+    pub(super) fn now_ms(&self) -> u64 {
         self.started.elapsed().as_millis() as u64
-    }
-
-    pub(crate) async fn respond(&self, reader: &mut (impl AsyncRead + Unpin)) -> Result<Vec<u8>> {
-        let mut ticket = [0u8; 32];
-        reader.read_exact(&mut ticket).await?;
-        let have_table = reader.read_u32_le().await?;
-        let n = reader.read_u16_le().await? as usize;
-        ensure!(n <= self.cfg.max_chunks, "too many chunks");
-        let mut body = have_table.to_le_bytes().to_vec();
-        body.extend((n as u16).to_le_bytes());
-        body.resize(6 + n * 48, 0);
-        reader.read_exact(&mut body[6..]).await?;
-        self.handle(&ticket, &body)
     }
 
     /// 处理一个请求（票据之后的请求体，不含 4 字节标记），返回编码后的回复。
@@ -213,6 +206,25 @@ impl PartitionService {
     /// 同 [`PartitionService::handle`]，时钟由调用方给出（毫秒），测试用它推进时间。
     pub fn handle_at(&self, ticket: &[u8; 32], body: &[u8], now: u64) -> Result<Vec<u8>> {
         let (player, _) = (self.authorize)(ticket).context("actor access denied")?;
+        self.reply_at(
+            player,
+            body,
+            now,
+            |st, item| st.subs.authorize(player, item.chunk, item.sub_epoch),
+            None,
+        )
+    }
+
+    /// `revoked` 为空时，`NoAccess` 的撤销代次上界取自本服务的订阅表；宿主自行维护
+    /// 订阅代次时由它给出上界，否则客户端无法据此清理已失效的状态。
+    pub(super) fn reply_at(
+        &self,
+        player: PlayerId,
+        body: &[u8],
+        now: u64,
+        authorize: impl Fn(&State, &Item) -> Access,
+        revoked: Option<&dyn Fn(&Item) -> u64>,
+    ) -> Result<Vec<u8>> {
         let (have_table, items) = decode_request(body, self.cfg.max_chunks)?;
         let have = have_table as usize;
         // 客户端的表比服务端长，说明两边不是同一份世界，无法继续。
@@ -241,7 +253,13 @@ impl PartitionService {
             // 即使余下区块全部撤权，仍要能逐项给出代次。
             let later = (items.len() - i - 1) * RECORD_RESERVE;
             let room = MAX_REPLY_BYTES.saturating_sub(out.len() + later);
-            let reply = self.one(&mut st, player, item, room, now);
+            let access = authorize(&st, item);
+            let mut reply = self.one(&mut st, player, item, access, room, now);
+            if let (Some(revoked), Some(Payload::Revoked { through })) =
+                (revoked, reply.payload.as_mut())
+            {
+                *through = revoked(item);
+            }
             let before = out.len();
             encode_chunk(&mut out, &reply);
             st.stats.record(item, &reply);

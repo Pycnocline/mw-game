@@ -20,6 +20,12 @@ impl VoxelGame {
         dt: f32,
         mut survival: Option<&mut Survival<'_>>,
     ) -> (FrameOutput, bool) {
+        if self.remote_life.is_some() {
+            if !self.remote_ready() {
+                return (self.frozen_remote_frame(), true);
+            }
+            return self.remote_step(input, dt, survival);
+        }
         self.times.begin();
         let (elapsed, dt) =
             Duration::try_from_secs_f32(dt).map_or((Duration::ZERO, 0.0), |elapsed| (elapsed, dt));

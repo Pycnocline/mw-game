@@ -1,0 +1,86 @@
+//! 管理命令的逐项许可。管理员权限同时登记到共享策略，由策略作最终判定。
+use super::*;
+
+/// 服务端斜杠命令权限项，默认全部拒绝（最小权限）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum CommandPerm {
+    /// `/setblock` 放置或替换方块。
+    SetBlock,
+    /// `/give` 请求发放物品。
+    Give,
+    /// `/tp` 传送坐标。
+    Tp,
+    /// `/time` 查看或调整世界时间。
+    Time,
+    /// `/weather` 调整世界天气。
+    Weather,
+    /// 管理员命令（`/kick`、`/ban`、`/unban`、`/whitelist`）。
+    Admin,
+}
+
+impl CommandPerm {
+    /// 从权限名称解析命令权限项。
+    pub fn parse(name: &str) -> Option<Self> {
+        match name.trim().to_ascii_lowercase().as_str() {
+            "setblock" => Some(Self::SetBlock),
+            "give" => Some(Self::Give),
+            "tp" => Some(Self::Tp),
+            "time" => Some(Self::Time),
+            "weather" => Some(Self::Weather),
+            "admin" => Some(Self::Admin),
+            _ => None,
+        }
+    }
+
+    /// 返回规范权限名称。
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::SetBlock => "setblock",
+            Self::Give => "give",
+            Self::Tp => "tp",
+            Self::Time => "time",
+            Self::Weather => "weather",
+            Self::Admin => "admin",
+        }
+    }
+}
+
+impl AuthorityGrants {
+    /// 授予指定玩家某项服务端命令权限。
+    pub fn grant_command(&mut self, player: PlayerId, perm: CommandPerm) {
+        self.command_perms.entry(player).or_default().insert(perm);
+        if perm == CommandPerm::Admin {
+            self.policy.set_admin(player, true);
+        }
+    }
+
+    /// 批量授予指定玩家多项服务端命令权限。
+    pub fn grant_commands(
+        &mut self,
+        player: PlayerId,
+        perms: impl IntoIterator<Item = CommandPerm>,
+    ) {
+        for perm in perms {
+            self.grant_command(player, perm);
+        }
+    }
+
+    /// 检查玩家是否拥有指定服务端命令权限（默认拒绝；管理员权限须经 `admin` 集合核验）。
+    pub fn has_command(&self, player: PlayerId, perm: CommandPerm) -> bool {
+        if perm == CommandPerm::Admin {
+            return self.policy.is_admin(player);
+        }
+        self.command_perms
+            .get(&player)
+            .is_some_and(|set| set.contains(&perm))
+    }
+
+    /// 返回玩家当前已获授的全部服务端命令权限。
+    pub fn allowed_commands(&self, player: PlayerId) -> BTreeSet<CommandPerm> {
+        let mut perms = self.command_perms.get(&player).cloned().unwrap_or_default();
+        if self.policy.is_admin(player) {
+            perms.insert(CommandPerm::Admin);
+        }
+        perms
+    }
+}

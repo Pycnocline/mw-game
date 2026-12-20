@@ -1,8 +1,6 @@
 //! 底座被动生物状态域存读档与 `"actor"` 种类名称表重映射编解码。
 
-use mw_runtime::{
-    ActorBook, NameRemap, NameTable, Reader, Registry, StateStore, Writer, ACTOR_KIND,
-};
+use crate::{ActorBook, NameRemap, NameTable, Reader, Registry, StateStore, Writer, ACTOR_KIND};
 use std::collections::BTreeMap;
 
 /// 存档中保存生物台账的状态域名称。
@@ -46,7 +44,8 @@ pub fn decode_actor_names(bytes: &[u8]) -> Result<NameTable, String> {
     NameTable::from_names(names).map_err(|e| format!("生物名称表无效：{e:?}"))
 }
 
-pub(crate) fn save_to_store(
+/// 同一批次保存生物台账、种类名称和整数游戏时钟。
+pub fn save_to_store(
     store: &mut dyn StateStore,
     registry: &Registry,
     book: &ActorBook,
@@ -70,7 +69,8 @@ pub(crate) fn save_to_store(
         .map_err(|e| e.to_string())
 }
 
-pub(crate) fn load_from_store(
+/// 按登记名称还原生物台账和游戏时钟，拒绝没有对应定义的生物种类。
+pub fn load_from_store(
     store: &mut dyn StateStore,
     registry: &Registry,
 ) -> Result<(ActorBook, u64), String> {

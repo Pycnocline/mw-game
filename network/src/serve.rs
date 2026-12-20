@@ -21,6 +21,11 @@ pub(crate) fn ticket_of(request: &[u8]) -> Option<[u8; 32]> {
     let tag = request.get(..4)?;
     let carries = tag == crate::sync::REQUEST
         || tag == crate::sync::ACTOR_REQUEST
+        || tag == crate::authority::INTEREST_REQUEST
+        || tag == crate::authority::SPAWN_REQUEST
+        || tag == crate::authority::QUERY_REQUEST
+        || tag == crate::authority::PRESENCE_REQUEST
+        || tag == crate::authority::WILDLIFE_REQUEST
         || tag == crate::sync::PARTITION_REQUEST
         || tag == crate::authority::CMD_REQUEST
         || tag == crate::authority::ROSTER_REQUEST
@@ -64,18 +69,31 @@ impl Handlers {
                 .await
                 .map(Reply::Scene);
         }
-        if &message == crate::sync::PARTITION_REQUEST {
+        if &message == crate::authority::WILDLIFE_REQUEST {
             return self
-                .partition
+                .authority
+                .as_ref()
+                .ok_or(crate::RequestError::Incompatible)?
+                .respond_environment(reader)
+                .await
+                .map(Reply::Owned);
+        }
+        if &message == crate::sync::PARTITION_REQUEST {
+            // 宿主显式挂载的分区服务优先；否则由实时权威服按自身授权提供生物同步。
+            if let Some(partition) = &self.partition {
+                return partition.respond(reader).await.map(Reply::Owned);
+            }
+            return self
+                .authority
                 .as_ref()
                 .ok_or_else(|| anyhow::anyhow!("partitioned actor sync disabled"))?
-                .respond(reader)
+                .respond_wildlife(reader)
                 .await
                 .map(Reply::Owned);
         }
         if &message == crate::sync::ACTOR_REQUEST {
-            // 已挂载分区服务时，即使宿主还挂着内部测试服务也不能退回全世界流。
-            if self.partition.is_some() {
+            // 实时权威服或已挂载分区服务时，都不能退回全世界的 `MWA1` 流（仅内部测试服务单独挂载时可用）。
+            if self.authority.is_some() || self.partition.is_some() {
                 return Err(crate::RequestError::Incompatible.into());
             }
             return self
@@ -86,12 +104,41 @@ impl Handlers {
                 .await
                 .map(Reply::Owned);
         }
+        if &message == crate::authority::INTEREST_REQUEST {
+            return self
+                .authority
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("terrain disabled"))?
+                .respond_interest(reader)
+                .await
+                .map(Reply::Owned);
+        }
+        if &message == crate::authority::SPAWN_REQUEST
+            || &message == crate::authority::QUERY_REQUEST
+        {
+            return self
+                .authority
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("authority disabled"))?
+                .respond_read(&message, reader, self.sync.as_deref())
+                .await
+                .map(Reply::Owned);
+        }
         if &message == crate::authority::CMD_REQUEST {
             return self
                 .authority
                 .as_ref()
                 .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
                 .respond(reader)
+                .await
+                .map(Reply::Owned);
+        }
+        if &message == crate::authority::PRESENCE_REQUEST {
+            return self
+                .authority
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("presence disabled"))?
+                .respond_presence(reader)
                 .await
                 .map(Reply::Owned);
         }
@@ -171,5 +218,24 @@ mod tests {
         actors.extend([6; 32]);
         assert_eq!(ticket_of(&actors), Some([6; 32]), "生物同步请求带票据");
         assert_eq!(ticket_of(&scene[..20]), None);
+        for tag in [
+            crate::authority::INTEREST_REQUEST,
+            crate::authority::SPAWN_REQUEST,
+            crate::authority::QUERY_REQUEST,
+            crate::authority::PRESENCE_REQUEST,
+            crate::authority::WILDLIFE_REQUEST,
+            crate::sync::PARTITION_REQUEST,
+            crate::authority::CMD_REQUEST,
+            crate::authority::ROSTER_REQUEST,
+            crate::authority::REQUIREMENTS_REQUEST,
+            crate::authority::CHAT_SEND_REQUEST,
+            crate::authority::CHAT_POLL_REQUEST,
+            crate::authority::SERVER_CMD_REQUEST,
+        ] {
+            let mut request = tag.to_vec();
+            request.extend([7; 32]);
+            assert_eq!(ticket_of(&request), Some([7; 32]), "{tag:?}");
+            assert_eq!(ticket_of(&request[..35]), None);
+        }
     }
 }

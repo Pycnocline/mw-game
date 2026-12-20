@@ -127,8 +127,8 @@ pub(super) fn execute_admin(
         },
         _ => bail!("not an admin command"),
     };
-    let rev = st.srv_world.env_revision.saturating_add(1);
-    st.srv_world.env_revision = rev;
+    let rev = st.srv_world.admin_revision.saturating_add(1);
+    st.srv_world.admin_revision = rev;
     Ok(ServerCommandReceipt {
         outcome: ServerCommandOutcome::Applied,
         revision: rev,

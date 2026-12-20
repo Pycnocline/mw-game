@@ -13,7 +13,7 @@ use mw_play::{PackConfig, VoxelGame};
 use mw_save::{ChunkStore, DirStore, WorldMeta};
 use mw_scene::voxel::models::Models;
 use mw_session::PlayerId;
-use mw_world::{Chunk, ChunkPos, Registry};
+use mw_world::{BlockRegistry, Chunk, ChunkPos, LocalPos, Registry};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -34,7 +34,12 @@ const fn manifest(id: &'static str) -> PackManifest {
 
 fn create_save(dir: &Path, registry: &Registry) {
     let mut store = DirStore::create(dir.to_path_buf(), registry, WorldMeta::default()).unwrap();
-    store.put(ORIGIN, &Chunk::default());
+    let mut chunk = Chunk::default();
+    chunk.set(
+        LocalPos::new(2, 1, 3),
+        registry.lookup("base:stone").unwrap(),
+    );
+    store.put(ORIGIN, &chunk);
     store.flush().unwrap();
 }
 
@@ -132,6 +137,8 @@ fn client_session_accepts_matching_and_rejects_mismatch_before_entering_world() 
         assert!(!events.iter().any(|e| matches!(
             e,
             SessionEvent::StateChanged(SessionState::Connected { .. })
+                | SessionEvent::Spawn { .. }
+                | SessionEvent::ChunkUpdated { .. }
         )));
         assert!(auth.roster().unwrap().players.is_empty());
         assert_eq!(auth.placements().unwrap(), 0);
@@ -148,17 +155,30 @@ fn client_session_accepts_matching_and_rejects_mismatch_before_entering_world() 
         };
         let ok_session = NetSession::connect(ok_cfg, game.registry_arc());
         ok_session.set_loaded_chunks(vec![ORIGIN]);
-        let events = collect_until(&ok_session, Duration::from_secs(10), |evs| {
-            evs.iter()
-                .any(|e| matches!(e, SessionEvent::ChunkUpdated { .. }))
-        });
-        assert!(events
-            .iter()
-            .any(|e| matches!(e, SessionEvent::HandshakeAccepted { .. })));
-        assert!(events.iter().any(|e| matches!(
-            e,
-            SessionEvent::StateChanged(SessionState::Connected { .. })
-        )));
+        // 无论首次进入还是显式重连，必须重新协商，之后才能收到出生与碰撞基线。
+        for reconnect in [false, true] {
+            if reconnect {
+                ok_session.reconnect();
+            }
+            let events = collect_until(&ok_session, Duration::from_secs(10), |evs| {
+                evs.iter()
+                    .any(|e| matches!(e, SessionEvent::ChunkUpdated { .. }))
+            });
+            let stages: Vec<_> = events
+                .iter()
+                .filter_map(|e| match e {
+                    SessionEvent::HandshakeAccepted { .. } => Some("accepted"),
+                    SessionEvent::Spawn { feet } => {
+                        assert_eq!(*feet, [2.5, 2., 3.5]);
+                        Some("spawn")
+                    }
+                    SessionEvent::StateChanged(SessionState::Connected { .. }) => Some("connected"),
+                    SessionEvent::ChunkUpdated { pos: ORIGIN, .. } => Some("terrain"),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(stages, ["accepted", "spawn", "connected", "terrain"]);
+        }
         ok_session.disconnect();
 
         // 3) 多出规则包也必须在进服前拒绝。

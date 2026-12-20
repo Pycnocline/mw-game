@@ -93,6 +93,27 @@ impl OpTable {
         self.players.get(&p).map_or(OpId(1), History::floor)
     }
 
+    /// 查询与玩家、原号和摘要完全匹配的存活回执，不接纳新操作。
+    pub fn receipt(&self, p: PlayerId, op: OpId, digest: Digest) -> Option<Receipt> {
+        let h = self.players.get(&p)?;
+        let (saved, slot) = h.done.get(op)?;
+        let payload = slot.upgrade()?;
+        (*saved == digest && op.0 > h.prefix()).then_some(Receipt(payload))
+    }
+
+    /// 返回已见操作号上界，供新客户端从其后开始编号。含已退役和在途操作。
+    pub fn high_water(&self, p: PlayerId) -> OpId {
+        let Some(h) = self.players.get(&p) else {
+            return OpId(0);
+        };
+        let running = h.running.last_key_value().map(|(&op, _)| op);
+        h.done
+            .last()
+            .max(running)
+            .unwrap_or(OpId(0))
+            .max(OpId(h.prefix()))
+    }
+
     pub fn admit(&mut self, p: PlayerId, op: OpId, d: Digest) -> Admit {
         let result = self.check(p, op, d);
         self.ledger.record(&result);

@@ -112,7 +112,7 @@ WIRING = {
     }),
     "mw-network": ("network", {
         "anyhow", "aws-lc-rs", "mw-mod-drops", "mw-pack-host", "mw-runtime",
-        "mw-save", "mw-session", "mw-telemetry", "mw-crashdump", "mw-wire", "mw-world",
+        "mw-save", "mw-session", "mw-telemetry", "mw-crashdump", "mw-wire", "mw-world", "mw-worldgen",
         "quinn", "rcgen", "rustls", "tempfile",
         "tokio", "tokio-rustls", "webpki-roots",
     }),

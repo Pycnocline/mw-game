@@ -4,6 +4,7 @@ mod commit;
 mod events;
 mod exec;
 mod group;
+mod host;
 mod names;
 mod packs;
 mod steady;

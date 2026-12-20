@@ -21,6 +21,7 @@ webpki-roots = "1"
 tempfile = "3"
 mw-session = { path = "../crates/mw-session" }
 mw-wire = { path = "../crates/mw-wire" }
+mw-worldgen = { path = "../crates/mw-worldgen" }
 mw-world = { path = "../crates/mw-world" }
 mw-save = { path = "../crates/mw-save" }
 mw-runtime = { path = "../crates/mw-runtime" }

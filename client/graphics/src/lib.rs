@@ -8,6 +8,7 @@ mod geometry;
 mod gpu_timer;
 mod hud_sync;
 mod pipeline;
+pub mod players;
 pub mod voxel;
 
 pub use device::GpuReport;
@@ -32,6 +33,7 @@ pub struct Renderer {
     casters: Batch,
     structures: Batch,
     moving: Batch,
+    avatars: Vec<(mw_scene::scene::Cube, glam::Quat)>,
     hud: egui_wgpu::Renderer,
     voxel: Option<voxel::VoxelRenderer>,
     shots: capture::Shots,
@@ -80,6 +82,7 @@ impl Renderer {
             casters: Batch::default(),
             structures: Batch::default(),
             moving: Batch::default(),
+            avatars: Vec::new(),
         })
     }
 
@@ -141,7 +144,9 @@ impl Renderer {
             self.casters.draw(&mut pass);
             self.structures.draw(&mut pass);
         }
-        self.moving.upload(&s.device, &s.queue, frame.moving);
+        self.moving
+            .upload_moving(&s.device, &s.queue, frame.moving, &self.avatars);
+        self.avatars.clear();
         let sky = DayCycle::new(self.time_of_day).state();
         let active_voxels = self.voxel.as_mut().filter(|v| v.has_chunks()).map(|v| {
             let vp = Camera::view_proj(frame, s.size);

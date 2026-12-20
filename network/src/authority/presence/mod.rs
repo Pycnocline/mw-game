@@ -1,0 +1,217 @@
+//! 玩家位姿由模拟线程独占。未提交首个合法位置的租约不在任何可见名单内。
+mod motion;
+mod transport;
+
+use super::spawn::find_spawn;
+use super::{hash_ticket, state::AuthorityState, PlayerMove, PlayerPose, Presence, VisiblePlayer};
+use anyhow::{anyhow, ensure, Context, Result};
+use motion::{chunk, clear, in_view, Budget};
+use mw_session::PlayerId;
+use mw_wire::MAX_VISIBLE_PLAYERS;
+use std::collections::BTreeMap;
+use tokio::sync::oneshot;
+
+pub(crate) const PRESENCE_REQUEST: &[u8; 4] = b"MWV1";
+const LEASE_MS: u64 = 3500;
+
+pub(super) struct Query {
+    ticket: [u8; 32],
+    input: PlayerMove,
+    reply: oneshot::Sender<Result<Presence>>,
+}
+
+impl Query {
+    pub(super) fn respond(self, st: &mut AuthorityState) {
+        let _ = self
+            .reply
+            .send(st.update_presence(&self.ticket, self.input));
+    }
+}
+
+#[derive(Default)]
+pub(super) struct Players(BTreeMap<PlayerId, Entry>);
+
+struct Entry {
+    digest: [u8; 32],
+    generation: u64,
+    lease: u64,
+    last_ms: u64,
+    last_input: PlayerMove,
+    pose: PlayerPose,
+    published: bool,
+    budget: Budget,
+}
+
+impl AuthorityState {
+    /// 仅使用通过服务端校验的脚底位置。未入场、过期或已撤权时不可用于授权。
+    pub(super) fn player_position(&self, id: PlayerId) -> Option<[f32; 3]> {
+        let entry = self.presence.0.get(&id)?;
+        (entry.published && self.live(id, entry)).then_some(entry.pose.feet)
+    }
+
+    fn live(&self, id: PlayerId, entry: &Entry) -> bool {
+        let now = self.started.elapsed().as_millis() as u64;
+        now.saturating_sub(entry.last_ms) < LEASE_MS
+            && self.grants.still_visible(
+                &entry.digest,
+                id,
+                entry.generation,
+                chunk(entry.pose.feet),
+            )
+    }
+
+    fn leave(&mut self, id: PlayerId) {
+        self.presence.0.remove(&id);
+        self.active_players.remove(&id);
+        self.grants.clear_position(id);
+    }
+
+    pub(super) fn expire_players(&mut self) {
+        let expired: Vec<_> = self
+            .presence
+            .0
+            .iter()
+            .filter_map(|(&id, p)| (!self.live(id, p)).then_some(id))
+            .collect();
+        for id in expired {
+            self.leave(id);
+        }
+    }
+
+    fn visible(&self, id: PlayerId, ticket: &[u8; 32]) -> Vec<VisiblePlayer> {
+        let Some(me) = self.player_position(id) else {
+            return Vec::new();
+        };
+        self.presence
+            .0
+            .iter()
+            .filter_map(|(&other, p)| {
+                if other == id || !p.published || !self.live(other, p) {
+                    return None;
+                }
+                let target = chunk(p.pose.feet);
+                if !in_view(chunk(me), target) {
+                    return None;
+                }
+                self.grants.authorize(ticket, target)?;
+                Some(VisiblePlayer {
+                    id: other.0,
+                    name: self.grants.shown_name(other),
+                    pose: p.pose,
+                })
+            })
+            .take(MAX_VISIBLE_PLAYERS)
+            .collect()
+    }
+
+    fn update_presence(&mut self, ticket: &[u8; 32], input: PlayerMove) -> Result<Presence> {
+        self.expire_players();
+        let (id, generation) = self
+            .grants
+            .authorize_any(ticket)
+            .context("presence access denied")?;
+        let digest = hash_ticket(ticket);
+        let now = self.started.elapsed().as_millis() as u64;
+        let ms = self.world.now_ms();
+        if input.lease == 0 {
+            ensure!(!self.presence.0.contains_key(&id), "player already joined");
+            let at = find_spawn(self, ticket)?;
+            let feet = [at.x as f32 + 0.5, at.y as f32, at.z as f32 + 0.5];
+            ensure!(clear(self, ticket, feet, feet), "spawn unavailable");
+            let pose = PlayerPose {
+                feet,
+                ..Default::default()
+            };
+            let mut bytes = [0; 8];
+            aws_lc_rs::rand::fill(&mut bytes).map_err(|_| anyhow!("lease unavailable"))?;
+            let lease = u64::from_le_bytes(bytes).max(1);
+            self.presence.0.insert(
+                id,
+                Entry {
+                    digest,
+                    generation,
+                    lease,
+                    last_ms: now,
+                    last_input: input,
+                    pose,
+                    published: false,
+                    budget: Budget::new(ms),
+                },
+            );
+            return Ok(Presence {
+                lease,
+                sequence: 0,
+                pose,
+                players: Vec::new(),
+            });
+        }
+        let p = self.presence.0.get(&id).context("expired presence")?;
+        let lease = input.lease;
+        let sequence = input.sequence;
+        ensure!(
+            p.lease == lease && p.generation == generation && p.digest == digest,
+            "stale lease"
+        );
+        ensure!(
+            sequence > p.last_input.sequence || input == p.last_input,
+            "stale movement"
+        );
+        let Some(proposed) = input.pose else {
+            let pose = p.pose;
+            self.leave(id);
+            return Ok(Presence {
+                lease,
+                sequence,
+                pose,
+                players: Vec::new(),
+            });
+        };
+        if input != p.last_input {
+            let from = p.pose.feet;
+            let budget = p
+                .budget
+                .consume(ms, from, proposed.feet)
+                .filter(|_| clear(self, ticket, from, proposed.feet));
+            let p = self.presence.0.get_mut(&id).unwrap();
+            p.last_input = input;
+            p.last_ms = now;
+            if let Some(budget) = budget {
+                p.budget = budget;
+                p.pose = proposed;
+                p.published = true;
+                self.active_players.insert(id, now);
+                self.grants.track_position(id, proposed.feet);
+            }
+        }
+        Ok(Presence {
+            lease,
+            sequence,
+            pose: self.presence.0[&id].pose,
+            players: self.visible(id, ticket),
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests;
+
+impl AuthorityState {
+    /// 传送只改变请求者本人的已验证位姿，未挂载或越界的落点一律拒绝。
+    pub(super) fn teleport_player(
+        &mut self,
+        id: PlayerId,
+        ticket: &[u8; 32],
+        feet: [f32; 3],
+    ) -> bool {
+        if self.player_position(id).is_none() || !clear(self, ticket, feet, feet) {
+            return false;
+        }
+        let Some(player) = self.presence.0.get_mut(&id) else {
+            return false;
+        };
+        player.pose.feet = feet;
+        player.budget = Budget::new(self.world.now_ms());
+        self.grants.track_position(id, feet);
+        true
+    }
+}

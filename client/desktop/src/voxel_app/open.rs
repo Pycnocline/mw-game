@@ -107,6 +107,7 @@ impl Play {
             pad: gamepad::GamepadInput::new(),
             pad_ui: Vec::new(),
             net: None,
+            peers: Default::default(),
             last_loaded_sync: Instant::now(),
             thread_auto: settings.thread_auto,
         };

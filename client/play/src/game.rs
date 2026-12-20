@@ -19,6 +19,7 @@ use std::sync::Arc;
 
 /// 一局可玩体素世界的宿主。不装工厂或库网时仍可作为完整方块沙盒运行。
 pub struct VoxelGame {
+    pub(crate) remote_edits: Option<crate::remote::Edits>,
     /// 活动维度的实例；其余维度停放在 `dims` 里。
     pub(crate) dim: DimensionInstance,
     /// 维度实例表。
@@ -28,6 +29,7 @@ pub struct VoxelGame {
     pub(crate) hotbar: Hotbar,
     pub(crate) slots: Arc<TextureSlots>,
     pub(crate) models: Models,
+    pub(crate) remote_life: Option<crate::remote_life::RemoteLife>,
     pub(crate) look: crate::look_extra::LookRegistry,
     pub(crate) bindings: Bindings,
     pub(crate) terrain_end: u32,
@@ -161,6 +163,7 @@ impl VoxelGame {
         life.respawn = opened.respawn;
         life.respawn_bed = opened.respawn_bed;
         Ok(Self {
+            remote_edits: None,
             dim,
             dims: DimensionTable::new(),
             registry,
@@ -168,6 +171,7 @@ impl VoxelGame {
             hotbar,
             slots,
             models: models.clone(),
+            remote_life: None,
             look: Default::default(),
             bindings,
             terrain_end,
@@ -275,6 +279,9 @@ impl VoxelGame {
         survival: &mut Survival<'_>,
     ) -> FrameOutput {
         let (mut out, used_door) = self.step(input, dt, Some(&mut *survival));
+        if self.remote_edits.is_some() {
+            return out;
+        }
         #[cfg(feature = "factory")]
         {
             out.label = crate::labeler_use::label_request(self, input, survival, out.target);

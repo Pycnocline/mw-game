@@ -31,9 +31,9 @@ use std::time::Duration;
 
 /// 当前应用层协议名：长连接，回复带状态字节。QUIC 每个请求一条流，TCP 在一条 TLS
 /// 连接上按 [`frame`] 的格式顺序收发。
-pub const ALPN: &[u8] = b"mw/2";
-/// 旧协议名：一条连接一个请求，回复没有状态字节。不再提供，只用来识别旧端点。
-pub const LEGACY_ALPN: &[u8] = b"mw/1";
+pub const ALPN: &[u8] = b"mw/3";
+/// 上一个协议版本没有按需地形和入场同步。仅用于验证旧端点会被拒绝。
+pub const LEGACY_ALPN: &[u8] = b"mw/2";
 const REQUEST: &[u8; 4] = b"PING";
 const RESPONSE: &[u8; 4] = b"PONG";
 const DEADLINE: Duration = Duration::from_secs(8);

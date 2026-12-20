@@ -5,16 +5,15 @@ mod connect;
 pub(super) use connect::parse_connect;
 
 use super::{gamepad, pacing, shell::Shell, Play};
-use crate::{overlay::NetAction, overlay::NetBadgeKind, overlay::NetHudState, overlay::Overlay};
+use crate::{overlay::NetAction, overlay::NetHudState, overlay::Overlay};
 use crate::{voxel_ui::VoxelUi, voxel_view as view};
-use glam::{IVec3, Vec2, Vec3};
+use glam::{Vec2, Vec3};
 use mw_net::{
-    negotiate_server_packs, NetSession, RemoteChunkSource, RemoteConfig, SessionCmd, SessionEvent,
-    SessionState, Transport,
+    negotiate_server_packs, CommandFailure, NetSession, RemoteChunkSource, RemoteConfig,
+    SessionCmd, SessionEvent, SessionState,
 };
-use mw_play::{pack_config_from_requirements, FrameOutput, VoxelGame};
-use mw_player::MiningEvent;
-use mw_ui::i18n::{tr, tr_args};
+use mw_play::{pack_config_from_requirements, VoxelGame};
+use mw_ui::i18n::tr_args;
 use std::{
     collections::HashSet,
     time::{Duration, Instant},
@@ -47,7 +46,7 @@ impl Play {
             let game = VoxelGame::open_remote_with_budget(
                 &models,
                 source.clone(),
-                Vec3::new(0.5, 6.0, 0.5),
+                Vec3::ZERO,
                 view_cfg,
                 pack_cfg,
                 budget,
@@ -112,6 +111,7 @@ impl Play {
             pad: gamepad::GamepadInput::new(),
             pad_ui: Vec::new(),
             net: Some(session),
+            peers: Default::default(),
             last_loaded_sync: now - LOADED_SYNC_INTERVAL,
             thread_auto: settings.thread_auto,
         };
@@ -133,30 +133,54 @@ impl Play {
                         "desk.net.handshake_rejected",
                         &[("error", &mismatch.to_string())],
                     );
-                    self.overlay.set_net_status(
-                        NetBadgeKind::Disconnected,
-                        tr("desk.net.disconnected"),
-                        Some(msg.clone()),
-                        true,
-                    );
+                    self.apply_net_state(SessionState::Disconnected {
+                        reason: msg.clone(),
+                    });
                     self.push_notice(msg);
-                    self.grab(false);
                 }
                 SessionEvent::StateChanged(state) => self.apply_net_state(state),
-                SessionEvent::ChunkUpdated { pos, chunk, .. } => {
-                    self.game.apply_remote_chunk(pos, chunk);
+                SessionEvent::Spawn { feet } => self.game.apply_remote_spawn(feet),
+                SessionEvent::ChunkUpdated {
+                    pos,
+                    revision,
+                    chunk,
+                    drops,
+                } => self.install_scene(pos, revision, chunk, drops),
+                SessionEvent::Wildlife(view) => self.install_wildlife(view),
+                SessionEvent::ChunkRevoked { pos } => self.game.revoke_remote_scene(pos),
+                SessionEvent::Presence {
+                    correction,
+                    players,
+                    received,
+                } => {
+                    self.peers
+                        .apply(&mut self.game, correction, players, received);
                 }
                 SessionEvent::Roster { revision, players } => {
                     let ids = players.into_iter().map(|p| p.id.0).collect();
                     self.overlay.set_net_roster(revision, ids);
                 }
-                SessionEvent::CommandAck { .. } => {}
-                SessionEvent::CommandErr { error, .. } => {
+                SessionEvent::CommandAck { prediction, .. } => {
+                    self.game.await_remote_snapshot(prediction.0)
+                }
+                SessionEvent::CommandErr {
+                    prediction,
+                    failure,
+                    error,
+                    ..
+                } => {
+                    match failure {
+                        CommandFailure::NotSent | CommandFailure::NotExecuted => {
+                            self.game.reject_remote_edit(prediction.0)
+                        }
+                        CommandFailure::Unknown => self.game.await_remote_snapshot(prediction.0),
+                    }
                     self.push_notice(tr_args("desk.net.cmd_err", &[("error", &error)]));
                 }
                 other => self.handle_remote_chat_event(other),
             }
         }
+        self.peers.send(&self.game, self.net.as_ref());
         if self.last_loaded_sync.elapsed() >= LOADED_SYNC_INTERVAL {
             self.last_loaded_sync = Instant::now();
             let loaded = self.game.loaded_chunks();
@@ -166,81 +190,20 @@ impl Play {
         }
     }
 
-    fn apply_net_state(&mut self, state: SessionState) {
-        match state {
-            SessionState::Connecting => {
-                self.overlay.set_net_status(
-                    NetBadgeKind::Connecting,
-                    tr("desk.net.connecting"),
-                    None,
-                    false,
-                );
-            }
-            SessionState::Connected { transport, rtt_ms } => {
-                let name = match transport {
-                    Transport::Quic => "QUIC",
-                    Transport::Tcp => "TCP",
-                };
-                self.overlay.set_net_status(
-                    NetBadgeKind::Connected,
-                    tr_args(
-                        "desk.net.connected",
-                        &[("transport", name), ("rtt", &rtt_ms.to_string())],
-                    ),
-                    None,
-                    false,
-                );
-            }
-            SessionState::Reconnecting {
-                attempt,
-                backoff_ms,
-                last_error,
-            } => {
-                let badge = tr_args(
-                    "desk.net.reconnecting",
-                    &[("attempt", &attempt.to_string())],
-                );
-                let detail = tr_args(
-                    "desk.net.modal_attempt",
-                    &[
-                        ("attempt", &attempt.to_string()),
-                        ("backoff", &backoff_ms.to_string()),
-                        ("error", &last_error),
-                    ],
-                );
-                self.overlay
-                    .set_net_status(NetBadgeKind::Reconnecting, badge, Some(detail), true);
-                self.grab(false);
-            }
-            SessionState::Disconnected { reason } => {
-                self.overlay.set_net_status(
-                    NetBadgeKind::Disconnected,
-                    tr("desk.net.disconnected"),
-                    Some(reason),
-                    true,
-                );
-                self.grab(false);
-            }
-        }
-    }
-
-    pub(super) fn forward_remote_edit(&self, out: &FrameOutput) {
-        let Some(session) = &self.net else {
-            return;
-        };
-        if let Some(pos) = out.placed {
-            if let Some(block) = self.game.block_name_at(IVec3::new(pos.x, pos.y, pos.z)) {
-                session.send(SessionCmd::PlaceBlock {
-                    pos: [pos.x, pos.y, pos.z],
-                    block,
-                });
-            }
-        }
-        if let MiningEvent::Break(cell) = out.mining {
-            session.send(SessionCmd::BreakBlock {
-                pos: [cell.x, cell.y, cell.z],
-            });
-        }
+    pub(super) fn forward_remote_edit(&mut self) {
+        let Some(session) = &self.net else { return };
+        self.game.send_remote_edits(|pos, block| {
+            let pos = [pos.x, pos.y, pos.z];
+            let cmd = if block == "base:air" {
+                SessionCmd::BreakBlock { pos }
+            } else {
+                SessionCmd::PlaceBlock {
+                    pos,
+                    block: block.to_owned(),
+                }
+            };
+            session.send(cmd).map(|key| key.0)
+        });
     }
 
     pub(super) fn handle_net_action(&mut self, action: NetAction) {

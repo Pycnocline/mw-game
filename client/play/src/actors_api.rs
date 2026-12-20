@@ -7,6 +7,9 @@ use mw_scene::voxel::actors::{raycast_actors, ActorHit, ActorRenderInstance};
 impl VoxelGame {
     /// 在指定毫米坐标生成一个底座被动生物（[`crate::WANDERER_KIND`]）。
     pub fn spawn_passive_actor(&mut self, pos_mm: [i32; 3], residency: Residency) -> u64 {
+        if self.remote_life.is_some() {
+            return u64::MAX;
+        }
         self.dim.actors.spawn_passive(pos_mm, residency)
     }
 
@@ -17,6 +20,9 @@ impl VoxelGame {
         pos_mm: [i32; 3],
         residency: Option<Residency>,
     ) -> Option<u64> {
+        if self.remote_life.is_some() {
+            return None;
+        }
         self.dim.actors.spawn_kind(kind, pos_mm, residency)
     }
 
@@ -28,11 +34,17 @@ impl VoxelGame {
 
     /// 按确定性整数毫秒推进全部活跃被动生物，返回产生的增量。
     pub fn step_actors_ms(&mut self, dt_ms: u64) -> Vec<ActorDelta> {
+        if self.remote_life.is_some() {
+            return vec![];
+        }
         self.dim.actors.step_ms(dt_ms, self.workers.par())
     }
 
     /// 取回用于渲染与拾取的插值生物实例列表。
     pub fn actor_instances(&self, alpha: f32) -> Vec<ActorRenderInstance> {
+        if let Some(state) = &self.remote_life {
+            return state.instances(alpha);
+        }
         self.dim.actors.instances(alpha)
     }
 
@@ -44,11 +56,17 @@ impl VoxelGame {
 
     /// 查询活跃生物记录。
     pub fn actor_record(&self, id: u64) -> Option<ActorRecord> {
+        if let Some(state) = &self.remote_life {
+            return state.records.get(&id).copied();
+        }
         self.dim.actors.record(id)
     }
 
     /// 活跃生物总数。
     pub fn active_actor_count(&self) -> usize {
+        if let Some(state) = &self.remote_life {
+            return state.records.len();
+        }
         self.dim.actors.active_len()
     }
 
@@ -59,6 +77,9 @@ impl VoxelGame {
 
     /// 当前被动生物模拟时钟（毫秒）。
     pub fn actor_sim_ms(&self) -> u64 {
+        if self.remote_life.is_some() {
+            return self.env.env.sim_ms();
+        }
         self.dim.actors.sim_ms()
     }
 

@@ -100,6 +100,11 @@ impl Subscriptions {
         self.subs.retain(|(p, _), _| *p != player);
     }
 
+    /// 宿主区分从未订阅和已撤权的区块，避免动态授权覆盖旧的撤销记录。
+    pub(crate) fn epoch(&self, player: PlayerId, chunk: ChunkPos) -> Option<u64> {
+        self.subs.get(&(player, chunk)).map(|s| s.epoch)
+    }
+
     /// 记录数。
     pub fn len(&self) -> usize {
         self.subs.len()

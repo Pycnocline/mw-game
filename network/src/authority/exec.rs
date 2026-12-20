@@ -20,9 +20,7 @@ pub(super) fn execute_command(
         .grants
         .authorize(ticket, target_chunk)
         .context("command access denied")?;
-    let mut digest_input = generation.to_le_bytes().to_vec();
-    digest_input.extend_from_slice(raw);
-    let digest = mw_session::digest(&digest_input);
+    let digest = super::recovery::command_digest(generation, raw);
     let now = st.started.elapsed().as_millis() as u64;
     st.active_players.insert(player, now);
     st.sessions.expire(player, now);
@@ -38,6 +36,10 @@ pub(super) fn execute_command(
     }
     let replay = match st.sessions.submit(player, op, digest) {
         Ok(Admit::New) => None,
+        Ok(Admit::Replay(receipt)) if receipt.head() == super::recovery::NOT_EXECUTED => {
+            st.sessions.disconnected(player, now);
+            return Err(crate::RequestError::Rejected.into());
+        }
         Ok(Admit::Replay(receipt)) => Some(CommandReceipt::decode(&receipt.to_bytes())?),
         Ok(Admit::InFlight) => {
             st.sessions.disconnected(player, now);
@@ -56,6 +58,22 @@ pub(super) fn execute_command(
     if let Some(receipt) = replay {
         st.sessions.disconnected(player, now);
         return Ok(receipt);
+    }
+    // 只有在写入前确定不执行，且把结论封存在原操作号下，才允许查询返回 NotExecuted。
+    let AuthorityCommand::PlaceBlock { block, .. } = cmd;
+    if !st.block_names.contains(block)
+        || st.grants.can_edit(ticket, target_chunk).is_none()
+        || !st
+            .world
+            .snapshot_of::<super::TerrainSnapshot>(TERRAIN_ID)
+            .is_some_and(|(_, t)| t.chunks.contains_key(&target_chunk))
+    {
+        let saved = st
+            .sessions
+            .commit(player, op, super::recovery::NOT_EXECUTED.to_vec());
+        st.sessions.disconnected(player, now);
+        saved.map_err(|_| anyhow!("session commit failed"))?;
+        return Err(crate::RequestError::Rejected.into());
     }
     submit_to_world(st, player, op, cmd, now)
 }

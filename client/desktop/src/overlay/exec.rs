@@ -16,6 +16,9 @@ use waypoints::{cell, tr_xyz};
 impl Overlay {
     /// 处理聊天框提交的一行。
     pub fn submit(&mut self, what: Submitted, game: &mut VoxelGame, ui: &mut GameUi) {
+        if self.net.is_some() {
+            return;
+        }
         match what {
             Submitted::Say(t) => {
                 let who = tr("desk.exec.player");

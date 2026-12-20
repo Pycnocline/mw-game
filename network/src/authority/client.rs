@@ -26,8 +26,8 @@ use tokio::time::timeout;
 
 /// 无图形的实时权威服务端连接客户端。票据仅在内存中持有，不打印或落盘。
 pub struct LiveClient {
-    session: Arc<Session>,
-    ticket: [u8; 32],
+    pub(super) session: Arc<Session>,
+    pub(super) ticket: [u8; 32],
     outbox: Outbox,
 }
 
@@ -67,6 +67,21 @@ impl LiveClient {
         }
     }
 
+    /// 对目标区块表达加载需求。等待主机安装后再用场景操作号读取内容。
+    pub async fn prepare_chunk(&self, mode: Mode, pos: ChunkPos) -> Result<()> {
+        let mut req = super::INTEREST_REQUEST.to_vec();
+        req.extend(self.ticket);
+        for c in [pos.x, pos.y, pos.z] {
+            req.extend(c.to_le_bytes());
+        }
+        let (_, mut reply) = self.session.request(mode, &req).await?;
+        ensure!(
+            timeout(REQUEST_DEADLINE, reply.read_u8()).await?? == 1,
+            "invalid terrain reply"
+        );
+        Ok(())
+    }
+
     /// 使用显式 `OpId` 提交一条权威命令；相同 `OpId` 与载荷可跨 QUIC/TCP 安全重试。
     pub async fn submit_command(
         &self,
@@ -89,8 +104,9 @@ impl LiveClient {
             Ok::<_, anyhow::Error>(buf)
         })
         .await
-        .context("authority command timed out")??;
+        .map_err(|_| RequestError::Timeout)??;
         let receipt = CommandReceipt::decode(&reply)?;
+        ensure!(receipt.chunk == cmd.chunk_pos(), "wrong command target");
         Ok((transport, receipt))
     }
 

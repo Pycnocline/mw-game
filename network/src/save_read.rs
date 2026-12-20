@@ -3,6 +3,7 @@
 //! 发布端所有读盘均先将必要文件复制到独立临时目录再校验与还原，绝不修改源存档。
 
 mod drops;
+pub(crate) use drops::is_drops_disabled;
 
 use anyhow::{anyhow, ensure, Context, Result};
 use aws_lc_rs::digest::{Context as Sha256, SHA256};

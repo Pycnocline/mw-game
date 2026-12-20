@@ -10,10 +10,10 @@
 use crate::actors::ActorsState;
 use crate::falling::Falling;
 use crate::fluids::Fluids;
+use crate::host::Host;
 use crate::pack::PackConfig;
 use crate::production::PlayState;
 use crate::saving::Saving;
-use mw_runtime::local::LocalWorld;
 use mw_stream::{ChunkStreamer, StreamConfig};
 use mw_world::{ChunkSource, GreedyMesher, Registry};
 use mw_worldgen::dimension::DimensionId;
@@ -23,7 +23,8 @@ use std::sync::Arc;
 /// 一个维度的全部按坐标索引的运行时状态。
 pub struct DimensionInstance {
     pub(crate) streamer: ChunkStreamer,
-    pub(crate) simulation: LocalWorld<PlayState>,
+    /// 单机为本地模拟；远程局只保留界面可读的目录，不建本地模拟循环。
+    pub(crate) simulation: Host,
     pub(crate) fluids: Fluids,
     pub(crate) falling: Falling,
     pub(crate) actors: ActorsState,
@@ -49,6 +50,28 @@ impl DimensionInstance {
             &simulation.state().packs,
             simulation.now_ms(),
         )?;
+        let streamer = ChunkStreamer::new(source, registry.clone(), Arc::new(GreedyMesher), cfg)
+            .with_slots(slot_of);
+        Ok(Self {
+            streamer,
+            simulation: Host::Local(Box::new(simulation)),
+            fluids: Default::default(),
+            falling: Default::default(),
+            actors,
+        })
+    }
+}
+
+impl DimensionInstance {
+    /// 远程局的实例：玩法规则在服务端，本地只有界面可读的目录，不建本地模拟循环。
+    pub(crate) fn remote(
+        registry: &Arc<Registry>,
+        simulation: Host,
+        source: Arc<dyn ChunkSource + Send + Sync>,
+        cfg: StreamConfig,
+        slot_of: mw_stream::SlotMap,
+    ) -> Result<Self, String> {
+        let actors = ActorsState::open(0, None, &simulation.state().packs, simulation.now_ms())?;
         let streamer = ChunkStreamer::new(source, registry.clone(), Arc::new(GreedyMesher), cfg)
             .with_slots(slot_of);
         Ok(Self {

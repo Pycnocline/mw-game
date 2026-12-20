@@ -1,0 +1,70 @@
+//! 验证授权与视距取交集，过期租约不能复活，且移动预算不会被频繁轮询重置。
+use super::*;
+use crate::authority::TerrainModule;
+use mw_runtime::{ModuleSet, WorldConfig};
+use mw_world::{BlockId, Chunk, ChunkPos, LocalPos, NameTable};
+use std::sync::Arc;
+
+#[test]
+fn authorization_range_and_lease_are_all_required() -> Result<()> {
+    let a = [10; 32];
+    let b = [11; 32];
+    let origin = ChunkPos::new(0, 0, 0);
+    let mut terrain = Chunk::default();
+    terrain.set(LocalPos::new(0, 0, 0), BlockId(1));
+    terrain.set(LocalPos::new(2, 1, 0), BlockId(1));
+    let names = Arc::new(NameTable::from_names(vec![
+        "base:air".into(),
+        "base:stone".into(),
+    ]));
+    let mut modules = ModuleSet::new();
+    modules.add(TerrainModule::new(
+        (*names).clone(),
+        [(origin, terrain)].into(),
+    ));
+    let world = modules.build(WorldConfig::default()).unwrap();
+    let mut st = AuthorityState::for_test(
+        world,
+        names.clone(),
+        names,
+        Default::default(),
+        Default::default(),
+    );
+    for (ticket, id) in [(a, 1), (b, 2)] {
+        st.grants
+            .grant(hash_ticket(&ticket), PlayerId(id), 1, origin)?;
+        let join = st.update_presence(&ticket, PlayerMove::default())?;
+        st.update_presence(
+            &ticket,
+            PlayerMove {
+                lease: join.lease,
+                sequence: 1,
+                pose: Some(join.pose),
+            },
+        )?;
+    }
+    assert_eq!(st.visible(PlayerId(1), &a).len(), 1);
+    assert!(
+        !clear(&st, &a, [0.5, 1., 0.5], [3.5, 1., 0.5]),
+        "移动不能穿过中间的墙"
+    );
+    assert_eq!(chunk([-0.1, 1., 0.]), ChunkPos::new(-1, 0, 0));
+    assert!(in_view(origin, ChunkPos::new(8, 4, -8)));
+    assert!(!in_view(origin, ChunkPos::new(9, 0, 0)));
+    assert!(!in_view(origin, ChunkPos::new(0, 5, 0)));
+    st.started -= std::time::Duration::from_millis(LEASE_MS + 100);
+    st.expire_players();
+    assert!(st.presence.0.is_empty());
+    assert!(st.player_position(PlayerId(1)).is_none());
+    Ok(())
+}
+
+#[test]
+fn only_simulation_time_restores_movement_budget() {
+    let budget = Budget::new(0).consume(0, [0.; 3], [2., 0., 0.]).unwrap();
+    assert!(budget.consume(0, [2., 0., 0.], [3., 0., 0.]).is_none());
+    assert!(budget.consume(50, [2., 0., 0.], [3., 0., 0.]).is_some());
+    assert!(budget
+        .consume(60_000, [2., 0., 0.], [500., 0., 0.])
+        .is_none());
+}

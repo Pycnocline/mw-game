@@ -19,6 +19,13 @@ use tokio::sync::oneshot;
 const ROSTER_TTL_MS: u64 = 15_000;
 
 pub(super) enum SimRequest {
+    Mount(Box<super::state::Mount>),
+    Read(super::recovery::Query),
+    Presence(super::presence::Query),
+    Wildlife {
+        query: super::wildlife::Query,
+        reply: oneshot::Sender<Result<Vec<u8>>>,
+    },
     Tick(mpsc::Sender<Result<()>>),
     Command {
         ticket: [u8; 32],
@@ -59,11 +66,19 @@ pub(super) enum SimRequest {
 
 pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
     match req {
+        SimRequest::Mount(m) => m.apply(st),
+        SimRequest::Read(query) => query.reply(st),
+        SimRequest::Presence(query) => query.respond(st),
+        SimRequest::Wildlife { query, reply } => {
+            let _ = reply.send(st.wildlife.reply(&st.grants, query));
+        }
         SimRequest::Tick(reply) => {
+            st.expire_players();
             let res = st
                 .world
                 .step()
                 .map_err(|e| anyhow!("authority step {e:?}"))
+                .and_then(|_| st.wildlife.tick(st.world.tick_ms().into()))
                 .and_then(|_| refresh_publications(st).map(|_| ()));
             let _ = reply.send(res);
         }

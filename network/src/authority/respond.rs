@@ -151,7 +151,7 @@ impl AuthorityService {
         );
         if let Some(target) = cmd.target_chunk() {
             self.grants
-                .authorize(&ticket, target)
+                .can_edit(&ticket, target)
                 .context("chunk access denied")?;
         }
         self.check_rate(player, RateKind::Command)?;

@@ -1,5 +1,6 @@
 //! 实时权威服务端使用的地形系统：以稳定方块名受理放置命令并输出只读快照。
 
+mod mount;
 use mw_runtime::{BuildError, Builder, Context, Module, Reader, Stage, System, Wake, Writer};
 use mw_world::{BlockId, Chunk, ChunkPos, LocalPos, NameTable, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet};
@@ -183,6 +184,14 @@ impl System for TerrainSystem {
         Wake::Idle
     }
 
+    fn command_as(&mut self, player: u64, now: u64, payload: &[u8]) -> Result<Vec<u8>, String> {
+        if player == 0 && matches!(payload.first(), Some(0 | 1)) {
+            self.mount(payload)
+        } else {
+            self.command(now, payload)
+        }
+    }
+
     fn command(&mut self, _now_ms: u64, payload: &[u8]) -> Result<Vec<u8>, String> {
         let text = std::str::from_utf8(payload).map_err(|_| "地形命令须为 UTF-8")?;
         let mut parts = text.split_ascii_whitespace();
@@ -232,7 +241,22 @@ impl System for TerrainSystem {
     }
 
     fn restore(&self, version: u32, bytes: &[u8]) -> Result<Self, String> {
-        Self::decode_state(self.version(), version, bytes)
+        let mut restored = Self::decode_state(self.version(), version, bytes)?;
+        if restored.names.names() != self.names.names() {
+            return Err("地形域与存档方块表不一致".into());
+        }
+        // 驻留集依据当前开服授权重建。远行块再次进入时从实际区域文件读取。
+        for (pos, initial) in &self.chunks {
+            if restored
+                .chunks
+                .get(pos)
+                .is_some_and(|c| !c.iter().eq(initial.iter()))
+            {
+                return Err("地形域与区块文件不一致".into());
+            }
+        }
+        restored.chunks.clone_from(&self.chunks);
+        Ok(restored)
     }
 }
 

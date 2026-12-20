@@ -11,6 +11,10 @@ impl Outbox {
     pub fn new() -> Self {
         Self::default()
     }
+    /// 新操作的编号必须高于服务端已见上界，保留原在途号和载荷。
+    pub fn advance_past(&mut self, seen: OpId) {
+        self.last = self.last.max(seen.0);
+    }
     pub fn submit(&mut self, payload: Vec<u8>) -> Result<(OpId, Digest), SessionError> {
         if self.paused {
             return Err(SessionError::Paused);

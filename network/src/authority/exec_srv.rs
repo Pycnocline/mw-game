@@ -1,6 +1,6 @@
 //! 服务端斜杠命令（`MWX1`）鉴权、幂等执行与回执生成逻辑。
 
-use super::srv_cmd::{ServerCommand, ServerCommandOutcome, ServerCommandReceipt, ServerTimeOp};
+use super::srv_cmd::{ServerCommand, ServerCommandOutcome, ServerCommandReceipt};
 use super::state::AuthorityState;
 use super::terrain::TERRAIN_ID;
 use anyhow::{anyhow, bail, Context, Result};
@@ -24,7 +24,7 @@ pub(super) fn execute_server_command(
     }
     if let Some(chunk) = cmd.target_chunk() {
         st.grants
-            .authorize(ticket, chunk)
+            .can_edit(ticket, chunk)
             .context("chunk access denied")?;
     }
     let now = st.started.elapsed().as_millis() as u64;
@@ -66,7 +66,7 @@ pub(super) fn execute_server_command(
         st.srv_sessions.disconnected(player, now);
         return Ok(receipt);
     }
-    let res = run_inner(st, player, op, cmd);
+    let res = run_inner(st, player, ticket, cmd);
     let receipt = match res {
         Ok(r) => r,
         Err(err) => {
@@ -86,11 +86,11 @@ pub(super) fn execute_server_command(
 fn run_inner(
     st: &mut AuthorityState,
     player: PlayerId,
-    op: OpId,
+    ticket: &[u8; 32],
     cmd: &ServerCommand,
 ) -> Result<ServerCommandReceipt> {
     match cmd {
-        ServerCommand::SetBlock { pos, block } => run_setblock(st, player, op, *pos, block),
+        ServerCommand::SetBlock { pos, block } => run_setblock(st, *pos, block),
         ServerCommand::Give { item, count } => {
             let seq = st.srv_world.record_give(player, item, *count);
             Ok(ServerCommandReceipt {
@@ -101,9 +101,16 @@ fn run_inner(
             })
         }
         ServerCommand::Tp { pos } => {
-            st.srv_world.player_positions.insert(player, *pos);
-            let rev = st.srv_world.env_revision.saturating_add(1);
-            st.srv_world.env_revision = rev;
+            let rev = st
+                .srv_world
+                .teleport_revision
+                .checked_add(1)
+                .context("teleport revision exhausted")?;
+            anyhow::ensure!(
+                st.teleport_player(player, ticket, pos.map(|v| v as f32)),
+                "unsafe or unauthorized destination"
+            );
+            st.srv_world.teleport_revision = rev;
             Ok(ServerCommandReceipt {
                 outcome: ServerCommandOutcome::Applied,
                 revision: rev,
@@ -112,20 +119,19 @@ fn run_inner(
             })
         }
         ServerCommand::Time(time_op) => {
-            let msg = apply_time(st, *time_op);
+            let (revision, message) = st.wildlife.adjust_time(*time_op)?;
             Ok(ServerCommandReceipt {
                 outcome: ServerCommandOutcome::Applied,
-                revision: st.srv_world.env_revision,
+                revision,
                 chunk: None,
-                message: msg,
+                message,
             })
         }
         ServerCommand::Weather(id) => {
-            st.srv_world.weather = id.clone();
-            st.srv_world.env_revision = st.srv_world.env_revision.saturating_add(1);
+            let revision = st.wildlife.adjust_weather(id)?;
             Ok(ServerCommandReceipt {
                 outcome: ServerCommandOutcome::Applied,
-                revision: st.srv_world.env_revision,
+                revision,
                 chunk: None,
                 message: format!("weather set to {id}"),
             })
@@ -136,20 +142,25 @@ fn run_inner(
 
 fn run_setblock(
     st: &mut AuthorityState,
-    player: PlayerId,
-    op: OpId,
     pos: [i32; 3],
     block: &str,
 ) -> Result<ServerCommandReceipt> {
-    anyhow::ensure!(op.0 < (1u64 << 63), "operation id out of range");
-    let expected_revision = st.world.revision(TERRAIN_ID).unwrap_or(0);
+    let expected_revision = st.world.revision(TERRAIN_ID).context("terrain missing")?;
+    let block = if block.contains(':') {
+        block.to_owned()
+    } else {
+        format!("base:{block}")
+    };
     let payload = format!("place {} {} {} {block}", pos[0], pos[1], pos[2]).into_bytes();
-    let world_op = op.0 | (1u64 << 63);
+    // 管理命令由独立回执表去重。保留零号写者，避免抬高玩家普通编辑的操作号。
+    let world_op = expected_revision
+        .checked_add(1)
+        .context("terrain revision exhausted")?;
     let world_receipt = st
         .world
         .submit(RawCmd {
             target: TERRAIN_ID.into(),
-            player: player.0,
+            player: 0,
             op: world_op,
             expected_revision,
             payload,
@@ -174,36 +185,4 @@ fn run_setblock(
         chunk: Some(chunk),
         message: format!("setblock {} {} {} {block}", pos[0], pos[1], pos[2]),
     })
-}
-
-fn apply_time(st: &mut AuthorityState, op: ServerTimeOp) -> String {
-    match op {
-        ServerTimeOp::Set(h) => {
-            st.srv_world.time_hours = h.rem_euclid(24.0);
-            st.srv_world.env_revision = st.srv_world.env_revision.saturating_add(1);
-            format!("time set to {:.2}h", st.srv_world.time_hours)
-        }
-        ServerTimeOp::Add(d) => {
-            st.srv_world.time_hours = (st.srv_world.time_hours + d).rem_euclid(24.0);
-            st.srv_world.env_revision = st.srv_world.env_revision.saturating_add(1);
-            format!("time now {:.2}h", st.srv_world.time_hours)
-        }
-        ServerTimeOp::Query => {
-            let state = if st.srv_world.time_frozen {
-                " (frozen)"
-            } else {
-                ""
-            };
-            format!("time is {:.2}h{state}", st.srv_world.time_hours)
-        }
-        ServerTimeOp::Freeze(on) => {
-            st.srv_world.time_frozen = on;
-            st.srv_world.env_revision = st.srv_world.env_revision.saturating_add(1);
-            if on {
-                "time frozen".to_owned()
-            } else {
-                "time resumed".to_owned()
-            }
-        }
-    }
 }

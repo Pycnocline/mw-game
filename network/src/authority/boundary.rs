@@ -17,15 +17,17 @@ pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
     let reg = block_registry(std::iter::once("base:air").chain(names))?;
     let mut store = DirStore::open(dir, &reg)?;
     store.begin_batch();
-    let res = super::packs::save(&mut store, &st.world, &st.pack_history).and_then(|()| {
-        save_boundary_with_srv(
-            &st.world,
-            &st.sessions,
-            Some(&st.srv_sessions),
-            &mut st.dirty_chunks,
-            &mut store,
-        )
-    });
+    let res = super::packs::save(&mut store, &st.world, &st.pack_history)
+        .and_then(|()| st.wildlife.save(&mut store))
+        .and_then(|()| {
+            save_boundary_with_srv(
+                &st.world,
+                &st.sessions,
+                Some(&st.srv_sessions),
+                &mut st.dirty_chunks,
+                &mut store,
+            )
+        });
     if res.is_err() {
         store.abort_batch();
     }

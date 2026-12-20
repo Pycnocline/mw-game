@@ -2,7 +2,9 @@
 
 use super::{Worker, CHAT_POLL_INTERVAL};
 use crate::SessionEvent;
-use mw_network::authority::ChatKind;
+use mw_network::authority::{
+    ChatBatch, ChatKind, ServerCommand, ServerCommandOutcome, MAX_CHAT_POLL,
+};
 use mw_network::RequestError;
 use mw_session::OpId;
 use std::time::Instant;
@@ -45,30 +47,36 @@ impl Worker {
         self.last_chat_at = Instant::now();
         match self
             .client
-            .fetch_chat(self.cfg.mode, self.chat_cursor, 64)
+            .fetch_chat(self.cfg.mode, self.chat_cursor, MAX_CHAT_POLL as u32)
             .await
         {
-            Ok((_transport, batch)) => {
-                for msg in batch.messages {
-                    if msg.seq > self.chat_cursor {
-                        self.chat_cursor = msg.seq;
-                    }
-                    self.emit(SessionEvent::ChatMessage {
-                        seq: msg.seq,
-                        sender: msg.sender,
-                        kind: msg.kind,
-                        text: msg.text,
-                    });
-                }
-                if batch.latest_seq > self.chat_cursor {
-                    self.chat_cursor = batch.latest_seq;
-                }
-            }
+            Ok((_transport, batch)) => self.apply_chat_batch(batch),
             Err(err) => {
                 if self.probe_alive().await.is_err() {
                     self.enter_reconnect(err.to_string());
                 }
             }
+        }
+    }
+
+    pub(super) fn apply_chat_batch(&mut self, batch: ChatBatch) {
+        // latest_seq 是广播尾部，可能超出本页。只确认实际收到的消息。
+        if batch.truncated {
+            self.emit(SessionEvent::ChatErr {
+                error: "earlier messages have expired".to_owned(),
+            });
+        }
+        for msg in batch.messages {
+            if msg.seq <= self.chat_cursor {
+                continue;
+            }
+            self.chat_cursor = msg.seq;
+            self.emit(SessionEvent::ChatMessage {
+                seq: msg.seq,
+                sender: msg.sender,
+                kind: msg.kind,
+                text: msg.text,
+            });
         }
     }
 
@@ -93,6 +101,27 @@ impl Worker {
                 break;
             }
         }
+    }
+
+    // 跨世界实例时原操作的结果不明，旧命令和聊天均不能发送到新实例。
+    pub(super) fn expire_server_requests(&mut self) {
+        for (op, _, _) in self.srv_outbox.resume() {
+            self.srv_outbox.on_result(op);
+            self.emit(SessionEvent::ServerCommandResult {
+                op,
+                ok: false,
+                revision: 0,
+                message: "server restarted, command outcome unknown".to_owned(),
+            });
+        }
+        if !self.pending_chat.is_empty() || !self.queued_srv_cmds.is_empty() {
+            self.emit(SessionEvent::ChatErr {
+                error: "server restarted, queued messages and commands canceled".to_owned(),
+            });
+        }
+        self.pending_chat.clear();
+        self.queued_srv_cmds.clear();
+        self.chat_cursor = 0;
     }
 
     pub(super) async fn replay_pending_srv_cmds(&mut self) {
@@ -121,6 +150,11 @@ impl Worker {
         {
             Ok((_transport, receipt)) => {
                 self.srv_outbox.on_result(op);
+                if receipt.outcome == ServerCommandOutcome::Applied {
+                    if let Ok(ServerCommand::Tp { pos }) = ServerCommand::parse(&line) {
+                        self.install_spawn(pos.map(|v| v as f32));
+                    }
+                }
                 self.emit(SessionEvent::ServerCommandResult {
                     op,
                     ok: true,
@@ -129,7 +163,6 @@ impl Worker {
                 });
                 if let Some(chunk) = receipt.chunk {
                     self.cooldowns.remove(&chunk);
-                    self.pending_chunks.push_back(chunk);
                     self.fetch_chunk(chunk).await;
                 }
                 true

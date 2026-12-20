@@ -66,17 +66,26 @@ impl VoxelGame {
 
     /// 按昼夜预设设置视觉时刻；只改 `solar_offset_ms`，绝不改 `sim_ms`。
     pub fn set_time_of_day(&mut self, time: TimeOfDay) {
+        if self.remote_life.is_some() {
+            return;
+        }
         let day_len = self.environment_view().day_length_ms;
         self.env.env.set_time_of_day(time.phase_ms(day_len));
     }
 
     /// 按毫秒相位设置视觉时刻；只改 `solar_offset_ms`，绝不改 `sim_ms`。
     pub fn set_time_phase_ms(&mut self, phase_ms: u64) {
+        if self.remote_life.is_some() {
+            return;
+        }
         self.env.env.set_time_of_day(phase_ms);
     }
 
     /// 按 24 小时制设置视觉时刻（`0.0..24.0` 回绕）；只改 `solar_offset_ms`，绝不改 `sim_ms`。
     pub fn set_time_hours(&mut self, hours: f32) {
+        if self.remote_life.is_some() {
+            return;
+        }
         let frac = (hours as f64 / 24.0).rem_euclid(1.0);
         let day_len = self.environment_view().day_length_ms as f64;
         self.env
@@ -86,6 +95,9 @@ impl VoxelGame {
 
     /// 按小时增量拨动视觉时刻；只改 `solar_offset_ms`，绝不改 `sim_ms`。
     pub fn add_time_hours(&mut self, delta_hours: f32) {
+        if self.remote_life.is_some() {
+            return;
+        }
         let view = self.environment_view();
         let current = (view.phase_ms as f64 / view.day_length_ms.max(1) as f64) * 24.0;
         self.set_time_hours((current + delta_hours as f64) as f32);
@@ -93,6 +105,9 @@ impl VoxelGame {
 
     /// 冻结或恢复视觉昼夜流逝（权威 `sim_ms` 继续推进）。
     pub fn set_time_frozen(&mut self, frozen: bool) {
+        if self.remote_life.is_some() {
+            return;
+        }
         self.env.frozen = frozen;
     }
 
@@ -103,6 +118,9 @@ impl VoxelGame {
 
     /// 显式切换天气；支持短名 `clear`、`rain`、`thunder` 或完整 `namespace:path`。
     pub fn set_weather(&mut self, id: &str) -> Result<String, String> {
+        if self.remote_life.is_some() {
+            return Err("远程局由服务端设置天气".into());
+        }
         let resolved = match id {
             "clear" => WEATHER_CLEAR,
             "rain" => WEATHER_RAIN,
@@ -117,6 +135,9 @@ impl VoxelGame {
     /// 仅在夜晚或当前天气允许入睡时成功，仅推进 `solar_offset_ms`（不改 `sim_ms`），
     /// 并将玩家重生点更新到床位上方。
     pub fn try_sleep_to_dawn(&mut self, bed_pos: BlockPos) -> Result<u64, &'static str> {
+        if self.remote_life.is_some() {
+            return Err("远程局由服务端处理睡眠");
+        }
         let skipped = self.env.env.try_sleep_to_dawn(&self.env.weather)?;
         self.bind_bed_respawn(bed_pos);
         Ok(skipped)

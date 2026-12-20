@@ -9,7 +9,7 @@ mod actor_look;
 mod actors;
 mod actors_api;
 mod actors_reg;
-mod actors_save;
+use mw_runtime::actors_save;
 mod admin;
 #[cfg(feature = "factory")]
 mod arrow_use;
@@ -54,6 +54,7 @@ mod game;
 mod game_budget;
 mod game_interact;
 mod game_step;
+mod host;
 mod hunger;
 pub mod i18n;
 #[cfg(feature = "factory")]
@@ -90,6 +91,9 @@ mod production_api;
 mod production_hooks;
 mod registry_setup;
 mod remote;
+mod remote_life;
+mod remote_step;
+pub use remote_life::{RemoteActor, RemoteDrop};
 mod saving;
 mod saving_meta;
 mod saving_packs;

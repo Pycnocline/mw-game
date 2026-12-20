@@ -13,7 +13,7 @@ use std::time::SystemTime;
 
 pub(super) const STATE_FILES: [&str; 4] = ["runtime-meta", "base-drops", "base-drops_alt", "drops"];
 
-fn is_drops_disabled(meta: &WorldMeta, opts: &PublishOptions) -> bool {
+pub(crate) fn is_drops_disabled(meta: &WorldMeta, opts: &PublishOptions) -> bool {
     if opts.disabled_modules.contains(DROPS_ID) {
         return true;
     }

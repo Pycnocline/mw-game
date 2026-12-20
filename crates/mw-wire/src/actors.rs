@@ -156,6 +156,11 @@ impl ActorReplicator {
         self.remote_names.len() as u32
     }
 
+    /// Stable name of a remote slot, even when the local registry has no matching handle.
+    pub fn remote_name(&self, slot: u32) -> Option<&str> {
+        self.remote_names.get(slot as usize).map(String::as_str)
+    }
+
     /// Current applied delta revision.
     pub fn revision(&self) -> u64 {
         self.rev

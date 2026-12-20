@@ -208,6 +208,9 @@ impl ActorsState {
     pub(crate) fn in_chunk(&self, chunk: ChunkPos) -> Vec<&ActorRecord> {
         self.book.in_chunk(chunk)
     }
+    pub(crate) fn spec(&self, kind: Handle) -> Option<ActorSpec> {
+        self.specs.get(&kind).copied()
+    }
     pub(crate) fn kind_name(&self, handle: Handle) -> Option<&str> {
         self.registry.names(ACTOR_KIND)?.name(handle)
     }

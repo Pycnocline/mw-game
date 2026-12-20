@@ -45,14 +45,16 @@ impl PartitionService {
         st: &mut State,
         player: PlayerId,
         item: &Item,
+        access: Access,
         room: usize,
         now: u64,
     ) -> ChunkReply {
         let chunk = item.chunk;
-        let sub = match st.subs.authorize(player, chunk, item.sub_epoch) {
+        let sub = match access {
             Access::Granted(e) => e,
             Access::NoAccess => {
                 // 真正没有授权：这个玩家在这个区块名下不该再有暂存快照。
+                st.floors.remove(&(player, chunk));
                 st.store.drop_player_chunk(player, chunk);
                 return denied(st, player, chunk);
             }
@@ -61,10 +63,21 @@ impl PartitionService {
                 return denied(st, player, chunk);
             }
         };
-        if item.snapshot != 0 {
+        // 主机可能在两个请求之间撤权再重授。以服务端首次见到此授权的流头为下界，
+        // 即使猜中新的订阅代次和旧版号，也只能取得当前快照，不能回看失权期间的事件。
+        let (epoch, rev) = st.history.ensure_stream(chunk);
+        let floor = st
+            .floors
+            .entry((player, chunk))
+            .or_insert((sub, epoch, rev));
+        if (floor.0, floor.1) != (sub, epoch) {
+            *floor = (sub, epoch, rev);
+            st.store.drop_player_chunk(player, chunk);
+        }
+        if item.snapshot != 0 && item.sub_epoch == sub {
             return self.continue_snapshot(st, player, item, sub, room, now);
         }
-        if item.stream_epoch == 0 {
+        if item.sub_epoch == 0 || item.stream_epoch != epoch || item.rev < floor.2 {
             return self.begin(st, player, chunk, sub, room, now);
         }
         match st.history.read(chunk, item.stream_epoch, item.rev) {

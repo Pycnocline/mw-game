@@ -6,10 +6,13 @@ mod source;
 mod worker;
 
 pub use config::{negotiate_server_packs, RemoteConfig};
+pub use mw_network::authority::WildlifeView;
 pub use mw_network::authority::{
     AuthorityCommand, ChatKind, CommandReceipt, HandshakeReply, PackRequirements, RequiredPack,
     RequirementMismatch, SemVer, ServerCommandOutcome, ServerCommandReceipt, ENGINE_VERSION,
 };
+pub use mw_network::authority::{PlayerPose, VisiblePlayer};
+pub use mw_network::sync::SceneDrop;
 pub use mw_network::{trust::Trust, Mode, Transport};
 pub use mw_session::{OpId, PlayerId};
 pub use source::RemoteChunkSource;
@@ -17,6 +20,8 @@ pub use source::RemoteChunkSource;
 pub use actors::{ActorNameTable, ActorSnapshot, ActorStatus, TrackedActor, MAX_ACTOR_CHUNKS};
 
 use mw_world::{BlockRegistry, Chunk, ChunkPos};
+use std::num::NonZeroU64;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::thread::JoinHandle;
 use tokio::sync::mpsc as tokio_mpsc;
@@ -85,88 +90,20 @@ impl SessionCmd {
     }
 }
 
-/// 由后台联机工作线程发回主线程的事件。
-#[derive(Clone, Debug)]
-pub enum SessionEvent {
-    /// 进服前玩法包清单与底座版本握手通过。
-    HandshakeAccepted {
-        /// 完成握手的加密传输协议。
-        transport: Transport,
-        /// 服务端权威必需玩法包清单。
-        requirements: PackRequirements,
-    },
-    /// 进服前玩法包清单或底座版本不匹配，已拒绝进入世界。
-    HandshakeRejected {
-        /// 结构化拒绝原因。
-        mismatch: RequirementMismatch,
-        /// 服务端权威必需玩法包清单。
-        server: PackRequirements,
-    },
-    /// 连接状态发生变更。
-    StateChanged(SessionState),
-    /// 远端区块快照或增量更新已到达。
-    ChunkUpdated {
-        /// 区块坐标。
-        pos: ChunkPos,
-        /// 服务端发布的场景修订号。
-        revision: u64,
-        /// 最新权威区块数据。
-        chunk: Chunk,
-    },
-    /// 在线玩家列表刷新。
-    Roster {
-        /// 服务端当前发布的场景修订号。
-        revision: u64,
-        /// 当前活跃玩家列表。
-        players: Vec<PlayerInfo>,
-    },
-    /// 权威命令已确认生效。
-    CommandAck {
-        /// 幂等操作编号。
-        op: OpId,
-        /// 服务端返回的回执。
-        receipt: CommandReceipt,
-    },
-    /// 权威命令被拒绝，或回执过期、执行结果无法确认。
-    CommandErr {
-        /// 幂等操作编号。
-        op: OpId,
-        /// 错误说明。
-        error: String,
-    },
-    /// 服务端广播的聊天消息。
-    ChatMessage {
-        /// 服务端单调递增的消息序号。
-        seq: u64,
-        /// 发送者已验玩家编号。
-        sender: PlayerId,
-        /// 消息类别（发言/动作/系统）。
-        kind: ChatKind,
-        /// UTF-8 消息正文。
-        text: String,
-    },
-    /// 服务端聊天发送被拒绝。
-    ChatErr {
-        /// 失败原因说明。
-        error: String,
-    },
-    /// 服务端斜杠命令执行回执。
-    ServerCommandResult {
-        /// 幂等操作编号。
-        op: OpId,
-        /// 是否成功被服务端受理（含受控待交接）。
-        ok: bool,
-        /// 相关修订号或序号。
-        revision: u64,
-        /// 服务端返回的结果说明。
-        message: String,
-    },
-}
+mod event;
+pub use event::{CommandFailure, PredictionId, SessionEvent};
 
 pub(crate) enum WorkerMsg {
-    SendCmd(SessionCmd),
-    SendChat { kind: ChatKind, text: String },
-    SendServerCmd(String),
+    SendCmd(PredictionId, SessionCmd),
+    SendChat {
+        serial: u64,
+        kind: ChatKind,
+        text: String,
+    },
+    SendServerCmd {
+        serial: u64,
+        line: String,
+    },
     SetLoadedChunks(Vec<ChunkPos>),
     EnableActors(usize, ActorNameTable, Vec<ChunkPos>, actors::ActorFeed),
     SetActorChunks(Vec<ChunkPos>),
@@ -178,10 +115,13 @@ pub(crate) enum WorkerMsg {
 /// 面向主线程的无阻塞联机会话句柄。
 pub struct NetSession {
     source: Arc<RemoteChunkSource>,
+    pose: tokio::sync::watch::Sender<(u64, Option<PlayerPose>)>,
+    spawn_serial: AtomicU64,
     cmd_tx: tokio_mpsc::UnboundedSender<WorkerMsg>,
     event_rx: Mutex<mpsc::Receiver<SessionEvent>>,
     actors: actors::ActorFeed,
     _worker: Option<JoinHandle<()>>,
+    prediction: AtomicU64,
 }
 
 impl NetSession {
@@ -201,16 +141,32 @@ impl NetSession {
         let (cmd_tx, cmd_rx) = tokio_mpsc::unbounded_channel();
         let (event_tx, event_rx) = mpsc::channel();
         let src = Arc::clone(&source);
+        let (pose, pose_rx) = tokio::sync::watch::channel((0, None));
         let worker = std::thread::Builder::new()
             .name("mw-net".into())
-            .spawn(move || worker::run(cfg, blocks, src, req_rx, cmd_rx, event_tx))
+            .spawn(move || {
+                worker::run(
+                    cfg,
+                    blocks,
+                    src,
+                    worker::Channels {
+                        req_rx,
+                        cmd_rx,
+                        event_tx,
+                        pose_rx,
+                    },
+                )
+            })
             .ok();
         Self {
             source,
+            pose,
+            spawn_serial: AtomicU64::new(0),
             cmd_tx,
             event_rx: Mutex::new(event_rx),
             actors: actors::ActorFeed::default(),
             _worker: worker,
+            prediction: AtomicU64::new(0),
         }
     }
 
@@ -219,9 +175,21 @@ impl NetSession {
         Arc::clone(&self.source)
     }
 
-    /// 异步提交一条玩家操作命令（经 `Outbox` 分配或排队，断线重连后幂等重发）。
-    pub fn send(&self, cmd: SessionCmd) {
-        let _ = self.cmd_tx.send(WorkerMsg::SendCmd(cmd));
+    /// 为预测分配本地号再异步入队。入队失败只撤销本次本地预测。
+    pub fn send(&self, cmd: SessionCmd) -> Option<PredictionId> {
+        let last = self
+            .prediction
+            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
+            .ok()?;
+        let prediction = PredictionId(NonZeroU64::new(last + 1)?);
+        self.cmd_tx.send(WorkerMsg::SendCmd(prediction, cmd)).ok()?;
+        Some(prediction)
+    }
+
+    /// 位姿只保留最新一份，不与可靠命令共用排队额度。失去碰撞基线时传空。
+    pub fn set_pose(&self, pose: Option<PlayerPose>) {
+        self.pose
+            .send_replace((self.spawn_serial.load(Ordering::Relaxed), pose));
     }
 
     /// 异步发送一条普通聊天消息至服务端广播通道。
@@ -232,6 +200,7 @@ impl NetSession {
     /// 异步发送指定类别（发言或 `/me` 动作）的聊天消息至服务端广播通道。
     pub fn send_chat_with_kind(&self, kind: ChatKind, text: impl Into<String>) {
         let _ = self.cmd_tx.send(WorkerMsg::SendChat {
+            serial: self.spawn_serial.load(Ordering::Relaxed),
             kind,
             text: text.into(),
         });
@@ -239,7 +208,10 @@ impl NetSession {
 
     /// 异步提交一条服务端斜杠命令（如 `"/setblock 1 2 3 base:stone"`），由服务端逐项鉴权执行。
     pub fn send_server_command(&self, line: impl Into<String>) {
-        let _ = self.cmd_tx.send(WorkerMsg::SendServerCmd(line.into()));
+        let _ = self.cmd_tx.send(WorkerMsg::SendServerCmd {
+            serial: self.spawn_serial.load(Ordering::Relaxed),
+            line: line.into(),
+        });
     }
 
     /// 同步客户端当前已加载区块集合，供后台轮询增量更新。
@@ -254,6 +226,9 @@ impl NetSession {
         };
         let mut out = Vec::new();
         while let Ok(ev) = rx.try_recv() {
+            if matches!(ev, SessionEvent::Spawn { .. }) {
+                self.spawn_serial.fetch_add(1, Ordering::Relaxed);
+            }
             out.push(ev);
         }
         out

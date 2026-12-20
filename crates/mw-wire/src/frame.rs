@@ -36,6 +36,10 @@ pub enum Kind {
     ActorDelta = 7,
     /// Append-only `"item"` name table update used by drop entity payloads.
     ItemTable = 9,
+    /// 带租约和输入序号的位姿请求。
+    PlayerMove = 11,
+    /// 自己的权威位姿与完整可见玩家集合。
+    Presence = 12,
 }
 impl Kind {
     pub(crate) fn tag(self) -> u8 {
@@ -49,6 +53,8 @@ impl Kind {
             Self::ActorTable => 6,
             Self::ActorDelta => 7,
             Self::ItemTable => 9,
+            Self::PlayerMove => 11,
+            Self::Presence => 12,
         }
     }
     fn read(n: u8) -> Result<Self, WireError> {
@@ -62,6 +68,8 @@ impl Kind {
             6 => Self::ActorTable,
             7 => Self::ActorDelta,
             9 => Self::ItemTable,
+            11 => Self::PlayerMove,
+            12 => Self::Presence,
             _ => return Err(BadKind(n)),
         })
     }

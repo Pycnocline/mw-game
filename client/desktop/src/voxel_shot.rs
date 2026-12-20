@@ -1,4 +1,4 @@
-//! `--voxel-snapshot 路径`：不开窗口，等区块加载稳定后把体素局的画面存成 PNG。
+//! `--snapshot 路径`：不开窗口，等区块加载稳定后把体素局的画面存成 PNG。
 //!
 //! 环境变量：`MW_SEED` 种子；`MW_AT` 机位列表，形如 `x,z,偏航;x,z,偏航`（偏航为度，0 朝北），
 //! 每个机位存一张 `路径-序号.png`，玩家从高处落到那里的地面再拍；没有 `MW_AT` 时在出生点拍一张。
@@ -121,7 +121,6 @@ fn capture(game: &mut VoxelGame, gpu: &mut Renderer, time: f32, path: &Path) -> 
         )),
         ..Default::default()
     };
-    let full = ctx.run_ui(raw, |_| {});
     let frame = Frame {
         eye: out.camera.eye,
         forward: game.player().look.direction(),
@@ -133,6 +132,27 @@ fn capture(game: &mut VoxelGame, gpu: &mut Renderer, time: f32, path: &Path) -> 
         fov: 0.,
         far: 0.,
     };
+    // MW_DEMO=players 复用联机绘制入口，便于无窗口验证身体方向、头部俯仰与姓名位置。
+    let mut players = Vec::new();
+    if env::var("MW_DEMO").as_deref() == Ok("players") {
+        let front = (frame.forward * Vec3::new(1., 0., 1.)).normalize_or_zero();
+        let side = front.cross(Vec3::Y);
+        for (id, dx, name) in [(1, -0.85, "Hill"), (2, 0.85, "Fern")] {
+            let feet = game.player().body.pos + front * 3.6 + side * dx;
+            players.push(mw_graphics::players::Avatar {
+                id,
+                feet,
+                yaw: game.player().look.yaw + std::f32::consts::PI + dx * 0.65,
+                pitch: dx * 0.18,
+                swing: dx * 0.24,
+                label: Some(name),
+            });
+        }
+        gpu.set_players(&players);
+    }
+    let full = ctx.run_ui(raw, |ui| {
+        mw_graphics::players::draw_names(ui.ctx(), &frame, &players)
+    });
     gpu.draw(&frame, &ctx, full, Some(path))
 }
 
@@ -168,7 +188,7 @@ pub fn run(path: &Path, compat: bool, high: bool, time_of_day: f32) -> Result<()
         player.look.yaw = spot.yaw.to_radians();
         player.look.pitch = -0.05;
         settle(&mut game, &mut gpu);
-        if env::var_os("MW_DEMO").is_some() {
+        if env::var_os("MW_DEMO").is_some() && env::var("MW_DEMO").as_deref() != Ok("players") {
             demo_row(&mut game);
             settle(&mut game, &mut gpu);
             // MW_DEMO=row：只摆机器，镜头不低头看掉落物。

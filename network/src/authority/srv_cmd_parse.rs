@@ -3,7 +3,7 @@
 use super::srv_cmd::{ServerCommand, ServerTimeOp};
 use anyhow::{bail, ensure, Result};
 use mw_session::PlayerId;
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::VecDeque;
 
 /// 单次 `/give` 允许的最大数量。
 const MAX_GIVE_COUNT: u32 = 4096;
@@ -12,29 +12,14 @@ const MAX_COORD_ABS: f64 = 30_000_000.0;
 /// 服务端记录待交接 `/give` 的有界队列容量。
 const MAX_GRANT_LOG: usize = 256;
 
-/// 服务端权威托管的轻量世界与命令状态（环境时间、天气、玩家位置与待交接物品记录）。
+/// 传送与管理命令修订、待交接物品。玩家位置和环境只保存在对应权威模块中。
+#[derive(Default)]
 pub(super) struct ServerWorldState {
-    pub(super) time_hours: f32,
-    pub(super) time_frozen: bool,
-    pub(super) weather: String,
-    pub(super) env_revision: u64,
-    pub(super) player_positions: BTreeMap<PlayerId, [f64; 3]>,
-    pub(super) give_seq: u64,
-    pub(super) granted_items: VecDeque<(u64, PlayerId, String, u32)>,
-}
-
-impl Default for ServerWorldState {
-    fn default() -> Self {
-        Self {
-            time_hours: 8.0,
-            time_frozen: false,
-            weather: "clear".to_owned(),
-            env_revision: 0,
-            player_positions: BTreeMap::new(),
-            give_seq: 0,
-            granted_items: VecDeque::new(),
-        }
-    }
+    pub(super) teleport_revision: u64,
+    /// 踢出、封禁和白名单命令回执的修订号。
+    pub(super) admin_revision: u64,
+    give_seq: u64,
+    granted_items: VecDeque<(u64, PlayerId, String, u32)>,
 }
 
 impl ServerWorldState {
@@ -94,6 +79,8 @@ pub(super) fn parse_tp(args: &[&str]) -> Result<ServerCommand> {
 pub(super) fn parse_time(args: &[&str]) -> Result<ServerCommand> {
     let op = match *args {
         ["query"] => ServerTimeOp::Query,
+        ["stop"] => ServerTimeOp::Freeze(true),
+        ["start"] => ServerTimeOp::Freeze(false),
         ["set", raw] => {
             let h = match raw.to_ascii_lowercase().as_str() {
                 "sunrise" => 6.0,

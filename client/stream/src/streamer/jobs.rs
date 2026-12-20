@@ -16,6 +16,14 @@ impl ChunkStreamer {
             .collect()
     }
 
+    /// 立即撤销地形、网格及在途结果。下一帧通知渲染器移除。
+    pub fn revoke(&mut self, pos: ChunkPos) {
+        let mut out = StreamUpdate::default();
+        self.unload(&[pos], &mut out);
+        self.lighting.remove(&pos);
+        self.revoked.extend(out.removed);
+    }
+
     pub(super) fn center_block(&self) -> BlockPos {
         self.center.origin()
     }
@@ -37,9 +45,10 @@ impl ChunkStreamer {
     /// 26 个邻居都已加载，或不会再被加载时，才算齐全。环境遮蔽和顶点光照会采样到
     /// 棱角相邻的区块，等齐了再算光照和网格，避免同一区块在加载期间反复重建。
     pub(super) fn neighbours_present(&self, p: ChunkPos) -> bool {
-        p.neighbors26()
-            .into_iter()
-            .all(|n| self.world.is_loaded(n) || !self.within(n, 0))
+        self.source.deferred()
+            || p.neighbors26()
+                .into_iter()
+                .all(|n| self.world.is_loaded(n) || !self.within(n, 0))
     }
 
     /// 邻居齐全，且周围没有未完成的光照任务时，才网格化。
@@ -78,7 +87,7 @@ impl ChunkStreamer {
             self.pool
                 .submit_with(crate::pool::Priority::Normal, move || {
                     let t = Instant::now();
-                    let chunk = source.generate(pos);
+                    let chunk = source.try_generate(pos);
                     track(&ns, 0, t);
                     let _ = tx.send(Msg::Generated(pos, chunk));
                 });

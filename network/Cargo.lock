@@ -527,6 +527,13 @@ name = "mw-drops"
 version = "0.2.0"
 
 [[package]]
+name = "mw-fluidfield"
+version = "0.2.0"
+dependencies = [
+ "mw-save",
+]
+
+[[package]]
 name = "mw-migrate"
 version = "0.2.0"
 dependencies = [
@@ -556,6 +563,7 @@ dependencies = [
  "mw-telemetry",
  "mw-wire",
  "mw-world",
+ "mw-worldgen",
  "quinn",
  "rcgen",
  "rustls",
@@ -610,6 +618,14 @@ dependencies = [
 [[package]]
 name = "mw-world"
 version = "0.2.0"
+
+[[package]]
+name = "mw-worldgen"
+version = "0.2.0"
+dependencies = [
+ "mw-fluidfield",
+ "mw-world",
+]
 
 [[package]]
 name = "nix"

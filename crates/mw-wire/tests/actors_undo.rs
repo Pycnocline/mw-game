@@ -153,3 +153,22 @@ fn undo_log_rolls_back_table_and_multiple_batches_cross_frame() {
     .unwrap();
     assert_eq!(rep.remote_table_len(), 2);
 }
+
+#[test]
+fn remote_name_does_not_require_a_local_mapping_and_follows_rollback() {
+    let mut rep = ActorReplicator::default();
+    let mut log = ActorUndoLog::default();
+    rep.apply_table_logged(
+        &ActorKindTable {
+            base_len: 0,
+            names: vec!["base:alpha".into()],
+        },
+        &mut log,
+    )
+    .unwrap();
+    assert_eq!(rep.remote_name(0), Some("base:alpha"));
+    assert!(rep.resolve_slot(0).is_err());
+    assert_eq!(rep.remote_name(1), None);
+    rep.rollback(&mut log);
+    assert_eq!(rep.remote_name(0), None);
+}

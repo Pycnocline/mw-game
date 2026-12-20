@@ -107,7 +107,7 @@ impl Session {
 
     /// 发出一个请求并读到状态字节。
     ///
-    /// - 连接层失败且还没收到任何回复字节：在新连接上重发一次同一请求（请求都按操作号幂等）。
+    /// - 连接层失败且还没收到任何回复字节：只读请求在新连接上重发一次，写请求由上层先核账。
     /// - 建连时被服务端拒绝（连接数已满）：按 0.25、0.5、1、2 秒退避再建，仍被拒则返回 `Busy`。
     /// - 服务端回复“忙”或请求超时：不在这里重试，以带类型的错误交给调用方。
     pub(crate) async fn request(&self, mode: Mode, query: &[u8]) -> Result<(Transport, Reply)> {
@@ -118,7 +118,9 @@ impl Session {
         loop {
             match timeout_at(deadline, self.attempt(mode, query)).await {
                 Ok(Ok(done)) => return Ok(done),
-                Ok(Err(Failure::Stale(_))) if !retried => {
+                Ok(Err(Failure::Stale(_)))
+                    if !retried && !query.starts_with(crate::authority::CMD_REQUEST) =>
+                {
                     retried = true;
                     self.live.lock().await.take();
                     self.lanes.clear(lane_of(query)).await;

@@ -41,3 +41,31 @@ fn seed_reports_version_and_copies_the_number() {
     assert!(reply.contains("预设：standard"), "{reply}");
     assert_eq!(o.clipboard.as_deref(), Some("7"));
 }
+
+#[test]
+fn remote_input_uses_the_chat_parser_without_local_echo_or_side_effects() {
+    use super::{NetHudState, Press};
+    use mw_chat::{Command, Submitted};
+    use winit::keyboard::KeyCode;
+
+    let (mut overlay, mut game, mut ui) = rig();
+    overlay.net = Some(NetHudState::connecting());
+    overlay.cheats = true;
+    let before = game.player().body.pos;
+    for line in ["你好", "/tp 7 8 9"] {
+        overlay.chat.open(line);
+        let Press::Used(Some(submitted)) = overlay.key(KeyCode::Enter, None, false, true) else {
+            panic!("聊天输入应交给联机会话处理");
+        };
+        assert!(matches!(
+            &submitted,
+            Submitted::Say(_) | Submitted::Command(Command::Tp(_))
+        ));
+        assert!(overlay.take_swallow());
+        // 即便误投给单机入口，也不能提前回显发言或在本地执行命令。
+        overlay.submit(submitted, &mut game, &mut ui);
+    }
+    assert!(overlay.chat.log.is_empty());
+    assert_eq!(game.player().body.pos, before);
+    assert!(!game.teleporting());
+}

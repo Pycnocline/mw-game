@@ -3,8 +3,8 @@
 
 use glam::Vec3;
 use mw_net::{
-    Mode, NetSession, PlayerId, RemoteChunkSource, RemoteConfig, SessionCmd, SessionEvent,
-    SessionState, Trust,
+    CommandFailure, Mode, NetSession, PlayerId, RemoteChunkSource, RemoteConfig, SessionCmd,
+    SessionEvent, SessionState, Trust,
 };
 use mw_network::authority::{hash_ticket, AuthorityConfig, AuthorityGrants, AuthorityService};
 use mw_network::identity::Identity;
@@ -75,15 +75,19 @@ where
         for ev in session.poll_events() {
             let matched = pred(&ev);
             seen.push(match &ev {
+                SessionEvent::Spawn { feet } => format!("Spawn({feet:?})"),
                 SessionEvent::HandshakeAccepted { .. } => "HandshakeAccepted".into(),
                 SessionEvent::HandshakeRejected { mismatch, .. } => {
                     format!("HandshakeRejected({mismatch})")
                 }
                 SessionEvent::StateChanged(s) => format!("{s:?}"),
                 SessionEvent::ChunkUpdated { pos, .. } => format!("ChunkUpdated({pos:?})"),
+                SessionEvent::Presence { players, .. } => format!("Presence({})", players.len()),
+                SessionEvent::Wildlife(_) => "Wildlife".into(),
+                SessionEvent::ChunkRevoked { pos } => format!("Revoked({pos:?})"),
                 SessionEvent::Roster { players, .. } => format!("Roster({})", players.len()),
                 SessionEvent::CommandAck { op, .. } => format!("CommandAck({op:?})"),
-                SessionEvent::CommandErr { op, error } => {
+                SessionEvent::CommandErr { op, error, .. } => {
                     format!("CommandErr({op:?}, {error})")
                 }
                 SessionEvent::ChatMessage { seq, sender, .. } => {
@@ -145,6 +149,11 @@ fn remote_session_sync_place_reconnect_idempotent_and_roster() {
     wait_for(&session, Duration::from_secs(20), |ev| {
         match ev {
             SessionEvent::StateChanged(SessionState::Connected { .. }) => saw_connected = true,
+            SessionEvent::Spawn { feet } => {
+                assert_eq!(feet, &[1.5, 2., 1.5]);
+                game.apply_remote_spawn(*feet);
+                assert!(!game.remote_ready());
+            }
             SessionEvent::ChunkUpdated { pos, chunk, .. } if *pos == ORIGIN_CHUNK => {
                 game.apply_remote_chunk(*pos, chunk.clone());
                 saw_initial = true;
@@ -158,12 +167,15 @@ fn remote_session_sync_place_reconnect_idempotent_and_roster() {
     });
     assert_eq!(game.block(BlockPos::new(1, 1, 1)), Some(stone_id));
     assert!(game.loaded_chunks().contains(&ORIGIN_CHUNK));
+    assert!(game.remote_ready());
 
     // 放置方块并验证权威回执与本地增量更新。
-    session.send(SessionCmd::PlaceBlock {
-        pos: [2, 2, 2],
-        block: "base:sand".to_owned(),
-    });
+    session
+        .send(SessionCmd::PlaceBlock {
+            pos: [2, 2, 2],
+            block: "base:sand".to_owned(),
+        })
+        .unwrap();
     let mut saw_sand = false;
     wait_for(&session, Duration::from_secs(20), |ev| {
         if let SessionEvent::ChunkUpdated { pos, chunk, .. } = ev {
@@ -176,11 +188,42 @@ fn remote_session_sync_place_reconnect_idempotent_and_roster() {
     });
     assert_eq!(auth.placements().expect("placements"), 1);
 
-    // 落盘后模拟断线与重启，期间提交的命令应排队并在重连后幂等执行一次。
+    // 无效名称得到的是封存后的明确拒绝；编码失败没有操作号。
+    for (name, expected) in [
+        ("", CommandFailure::NotSent),
+        ("base:absent", CommandFailure::NotExecuted),
+    ] {
+        let key = session
+            .send(SessionCmd::PlaceBlock {
+                pos: [2, 2, 2],
+                block: name.into(),
+            })
+            .unwrap();
+        wait_for(&session, Duration::from_secs(20), |ev| {
+            if let SessionEvent::CommandErr {
+                prediction,
+                op,
+                failure,
+                ..
+            } = ev
+            {
+                assert_eq!(*prediction, key);
+                assert_eq!(*failure, expected);
+                assert_eq!(op.is_some(), expected == CommandFailure::NotExecuted);
+                return true;
+            }
+            false
+        });
+    }
+    assert_eq!(auth.placements().unwrap(), 1);
+
+    // 重启后的新实例只核对旧操作，不盲目执行上次会话的请求。
     auth.save_at_boundary(&save_dir).expect("save boundary");
     handle.abort();
     std::thread::sleep(Duration::from_millis(80));
-    session.send(SessionCmd::BreakBlock { pos: [1, 1, 1] });
+    let old = session
+        .send(SessionCmd::BreakBlock { pos: [1, 1, 1] })
+        .unwrap();
     wait_for(&session, Duration::from_secs(20), |ev| {
         matches!(
             ev,
@@ -189,11 +232,21 @@ fn remote_session_sync_place_reconnect_idempotent_and_roster() {
     });
 
     let (_addr2, auth2, handle2) = start_server(&rt, &save_dir, &id, addr);
+    wait_for(
+        &session,
+        Duration::from_secs(20),
+        |ev| matches!(ev, SessionEvent::CommandErr { prediction, failure:CommandFailure::Unknown | CommandFailure::NotSent, .. } if *prediction == old),
+    );
+    assert_eq!(auth2.placements().unwrap(), 1);
+    let fresh = session
+        .send(SessionCmd::BreakBlock { pos: [1, 1, 1] })
+        .unwrap();
+    assert_ne!(old, fresh);
     let mut saw_ack = false;
     let mut saw_air = false;
     wait_for(&session, Duration::from_secs(20), |ev| {
         match ev {
-            SessionEvent::CommandAck { .. } => saw_ack = true,
+            SessionEvent::CommandAck { prediction, .. } if *prediction == fresh => saw_ack = true,
             SessionEvent::ChunkUpdated { pos, chunk, .. } if *pos == ORIGIN_CHUNK => {
                 game.apply_remote_chunk(*pos, chunk.clone());
                 saw_air = game.block(BlockPos::new(1, 1, 1)) == Some(BlockId(0));

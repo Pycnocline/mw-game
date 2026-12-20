@@ -1,7 +1,7 @@
 //! 在真实回环连接中分别耗尽命令和场景回执，检查两类请求的恢复策略。
 
 use super::*;
-use crate::{Mode, PlayerId, Trust};
+use crate::{CommandFailure, Mode, PlayerId, PredictionId, Trust};
 use mw_network::authority::{hash_ticket, AuthorityConfig, AuthorityGrants, AuthorityService};
 use mw_network::{identity::Identity, Server};
 use mw_save::{ChunkStore, DirStore, WorldMeta};
@@ -15,7 +15,9 @@ async fn expired_write_reconciles_once_and_never_replays_on_reconnect() {
     let mut blocks = Registry::new();
     let stone = blocks.register(BlockDef::solid("base:stone", 1)).unwrap();
     let mut store = DirStore::create(&dir, &blocks, WorldMeta::default()).unwrap();
-    store.put(pos, &Chunk::default());
+    let mut floor = Chunk::default();
+    floor.set(LocalPos::new(2, 0, 3), stone);
+    store.put(pos, &floor);
     store.flush().unwrap();
     drop(store);
 
@@ -59,7 +61,8 @@ async fn expired_write_reconciles_once_and_never_replays_on_reconnect() {
         .fetch_scene(Mode::Tcp, OpId(1), pos, None, w.blocks.as_ref(), None)
         .await
         .unwrap();
-    w.queued_cmds.push_back(cmd);
+    let key = PredictionId(1.try_into().unwrap());
+    w.queued_cmds.push_back((key, cmd));
     // 已认证会话仍能正常收发，但新建探测连接不会通过。过期结果无须再次探测确认。
     w.cfg.trust = Trust::Inspect;
     w.flush_queued_cmds().await;
@@ -76,17 +79,22 @@ async fn expired_write_reconciles_once_and_never_replays_on_reconnect() {
             SessionEvent::ChunkUpdated { chunk, .. } => {
                 checked = chunk.get(LocalPos::new(1, 2, 3)) == stone;
             }
-            SessionEvent::CommandErr { op, error } => {
-                assert_eq!(op, OpId(1));
-                assert!(checked && error.contains("outcome unknown"));
-                assert!(error.contains("target currently matches"));
+            SessionEvent::CommandErr {
+                op,
+                failure,
+                prediction,
+                ..
+            } => {
+                assert_eq!(op, Some(OpId(1)));
+                assert_eq!(prediction, key);
+                assert_eq!(failure, CommandFailure::Unknown);
                 uncertain = true;
             }
             SessionEvent::CommandAck { .. } => panic!("不能凭当前状态推断命令已确认"),
             _ => {}
         }
     }
-    assert!(uncertain);
+    assert!(uncertain && checked);
     w.handle_msg(WorkerMsg::Reconnect);
     w.try_connect().await;
     assert!(w.connected);
@@ -107,8 +115,7 @@ async fn expired_write_reconciles_once_and_never_replays_on_reconnect() {
         .try_iter()
         .any(|e| matches!(e, SessionEvent::ChunkUpdated { .. })));
 
-    // 另一次写入在重连时才发现回执已过期。核对请求 5 和重试 6 都已退役，
-    // 不能无限换号、沿用旧基线，也不能把写入留给下次重连。
+    // 重连发现回执退役。服务端通报场景上界，核对需从 7 取全量，写入不能留给下次重连。
     let next = AuthorityCommand::PlaceBlock {
         pos: [2, 2, 3],
         block: "base:stone".into(),
@@ -116,29 +123,36 @@ async fn expired_write_reconciles_once_and_never_replays_on_reconnect() {
     let (op, _) = w.outbox.submit(next.encode().unwrap()).unwrap();
     assert_eq!(op, OpId(2));
     w.client.submit_command(Mode::Tcp, op, &next).await.unwrap();
+    w.in_flight = Some(writes::Pending {
+        prediction: PredictionId(2.try_into().unwrap()),
+        op,
+        cmd: next,
+        retries: 0,
+    });
     w.client
         .fetch_scene(Mode::Tcp, OpId(6), pos, None, w.blocks.as_ref(), None)
         .await
         .unwrap();
     w.handle_msg(WorkerMsg::Reconnect);
     w.try_connect().await;
-    assert_eq!(w.scene_op, 6);
-    assert!(!w.views.contains_key(&pos));
-    assert!(w.cooldowns.contains_key(&pos));
+    assert_eq!(w.scene_op, 7);
+    assert!(w.views.contains_key(&pos));
     assert!(w.outbox.resume().is_empty());
     assert_eq!(w.outbox.ack_upto(), op);
     assert_eq!(auth.placements().unwrap(), 2);
     let mut reported = false;
     for event in rx.try_iter() {
         match event {
-            SessionEvent::CommandErr { op: id, error } => {
-                assert_eq!(id, op);
-                assert!(error.contains("outcome unknown"));
-                assert!(error.contains("state unavailable"));
+            SessionEvent::CommandErr {
+                op: id, failure, ..
+            } => {
+                assert_eq!(id, Some(op));
+                assert_eq!(failure, CommandFailure::Unknown);
                 reported = true;
             }
-            SessionEvent::CommandAck { .. } | SessionEvent::ChunkUpdated { .. } => {
-                panic!("核对失败时不得确认写入或沿用旧区块")
+            SessionEvent::CommandAck { .. } => panic!("核对时不得凭方块状态确认写入"),
+            SessionEvent::ChunkUpdated { chunk, .. } => {
+                assert_eq!(chunk.get(LocalPos::new(2, 2, 3)), stone)
             }
             _ => {}
         }

@@ -26,6 +26,11 @@ pub fn validate_display_name(raw: &str) -> Result<String> {
         !name.bytes().any(|b| b <= 0x20 || b == 0x7f),
         "display name contains whitespace or control characters"
     );
+    // 显示名还要随玩家互见帧下发，须满足线上编码的姓名字符集。
+    ensure!(
+        mw_wire::valid_player_name(name),
+        "display name contains unsupported characters"
+    );
     Ok(name.to_owned())
 }
 

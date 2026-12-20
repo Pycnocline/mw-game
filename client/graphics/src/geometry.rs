@@ -1,5 +1,5 @@
 use bytemuck::{Pod, Zeroable};
-use glam::{Mat4, Vec3};
+use glam::{Mat4, Quat, Vec3};
 use mw_scene::scene::Cube;
 use wgpu::util::DeviceExt;
 use wgpu::{Buffer, BufferUsages, Device, Queue, VertexBufferLayout, VertexStepMode};
@@ -79,13 +79,13 @@ pub const LAYOUTS: &[VertexBufferLayout<'static>] = &[
         attributes: &wgpu::vertex_attr_array![0=>Float32x3,1=>Float32x3],
     },
     VertexBufferLayout {
-        array_stride: 40,
+        array_stride: 56,
         step_mode: VertexStepMode::Instance,
-        attributes: &wgpu::vertex_attr_array![2=>Float32x3,3=>Float32x3,4=>Float32x4],
+        attributes: &wgpu::vertex_attr_array![2=>Float32x3,3=>Float32x3,4=>Float32x4,5=>Float32x4],
     },
 ];
 
-fn pack(c: &Cube) -> [f32; 10] {
+fn pack(c: &Cube, orientation: Quat) -> [f32; 14] {
     let [x, y, z] = c.center;
     let [w, h, d] = c.size;
     let [_, r, g, b] = c.color.to_be_bytes();
@@ -100,19 +100,35 @@ fn pack(c: &Cube) -> [f32; 10] {
         g as f32 / 255.,
         b as f32 / 255.,
         c.glow,
+        orientation.x,
+        orientation.y,
+        orientation.z,
+        orientation.w,
     ]
 }
 
 #[derive(Default)]
 pub struct Batch {
     buffer: Option<Buffer>,
-    data: Vec<[f32; 10]>,
+    data: Vec<[f32; 14]>,
 }
 
 impl Batch {
     pub fn upload(&mut self, device: &Device, queue: &Queue, cubes: &[Cube]) {
+        self.upload_moving(device, queue, cubes, &[]);
+    }
+
+    pub fn upload_moving(
+        &mut self,
+        device: &Device,
+        queue: &Queue,
+        cubes: &[Cube],
+        rotated: &[(Cube, Quat)],
+    ) {
         self.data.clear();
-        self.data.extend(cubes.iter().map(pack));
+        self.data
+            .extend(cubes.iter().map(|c| pack(c, Quat::IDENTITY)));
+        self.data.extend(rotated.iter().map(|(c, q)| pack(c, *q)));
         if self.data.is_empty() {
             return;
         }

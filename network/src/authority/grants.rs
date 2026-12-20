@@ -1,14 +1,23 @@
 //! 实时权威服务端与场景同步共用的玩家票据授权表与身份策略。
+//!
+//! 区块访问由三层共同决定：动态访问策略（封禁、踢出、白名单）、静态授权（出生区块与
+//! `region` 规则）和宿主维护的订阅代次。任何一层拒绝，请求都不能读取或修改区块。
 
+mod permissions;
+mod region;
 use super::grants_policy::apply_directive;
 use super::policy::SharedPolicy;
 use anyhow::{bail, ensure, Context, Result};
 use aws_lc_rs::digest::{digest, SHA256};
 use mw_session::PlayerId;
 use mw_world::ChunkPos;
+pub use permissions::CommandPerm;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
+use std::sync::{Arc, RwLock};
+
+use crate::sync::{PartAccess, PartSubscriptions as Subscriptions};
 
 /// 票据摘要类型（SHA-256）。
 pub type TicketDigest = [u8; 32];
@@ -21,58 +30,16 @@ pub fn hash_ticket(ticket: &TicketDigest) -> TicketDigest {
         .expect("SHA-256")
 }
 
-/// 服务端斜杠命令权限项，默认全部拒绝（最小权限）。
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum CommandPerm {
-    /// `/setblock` 放置或替换方块。
-    SetBlock,
-    /// `/give` 请求发放物品。
-    Give,
-    /// `/tp` 传送坐标。
-    Tp,
-    /// `/time` 查看或调整世界时间。
-    Time,
-    /// `/weather` 调整世界天气。
-    Weather,
-    /// 管理员命令（`/kick`、`/ban`、`/unban`、`/whitelist`）。
-    Admin,
-}
-
-impl CommandPerm {
-    /// 从权限名称解析命令权限项。
-    pub fn parse(name: &str) -> Option<Self> {
-        match name.trim().to_ascii_lowercase().as_str() {
-            "setblock" => Some(Self::SetBlock),
-            "give" => Some(Self::Give),
-            "tp" => Some(Self::Tp),
-            "time" => Some(Self::Time),
-            "weather" => Some(Self::Weather),
-            "admin" => Some(Self::Admin),
-            _ => None,
-        }
-    }
-
-    /// 返回规范权限名称。
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::SetBlock => "setblock",
-            Self::Give => "give",
-            Self::Tp => "tp",
-            Self::Time => "time",
-            Self::Weather => "weather",
-            Self::Admin => "admin",
-        }
-    }
-}
-
 /// 维护玩家票据摘要、会话代次、区块集合、命令权限与动态访问策略的授权表。
 ///
-/// 克隆共享同一运行期访问策略（管理员、封禁、踢出、白名单、显示名）。
+/// 克隆共享同一运行期访问策略（管理员、封禁、踢出、白名单、显示名）和订阅代次。
 #[derive(Clone, Debug, Default)]
 pub struct AuthorityGrants {
     tickets: BTreeMap<TicketDigest, (PlayerId, u64)>,
-    visible: BTreeSet<(PlayerId, ChunkPos)>,
+    regions: region::Regions,
     command_perms: BTreeMap<PlayerId, BTreeSet<CommandPerm>>,
+    visible: BTreeSet<(PlayerId, ChunkPos)>,
+    subscriptions: Arc<RwLock<Subscriptions>>,
     pub(super) policy: SharedPolicy,
 }
 
@@ -122,6 +89,10 @@ impl AuthorityGrants {
         let mut players = BTreeMap::new();
         for line in lines {
             let fields: Vec<_> = line.split_ascii_whitespace().collect();
+            if let ["region", args @ ..] = fields.as_slice() {
+                grants.regions.add(args)?;
+                continue;
+            }
             if apply_directive(&mut grants, &fields)? {
                 continue;
             }
@@ -150,6 +121,17 @@ impl AuthorityGrants {
             )?;
         }
         ensure!(!grants.visible.is_empty(), "access list is empty");
+        grants.regions.validate(&players)?;
+        for (player, p) in &grants.visible {
+            ensure!(
+                grants.regions.permits(*player, *p, false, true),
+                "spawn grant intersects denied region"
+            );
+        }
+        ensure!(
+            grants.command_perms.keys().all(|p| players.contains_key(p)),
+            "unknown command player"
+        );
         // 管理员命令留下的封禁与白名单变更在授权文件之后重放，之后的变更继续写入同一日志。
         let log = super::policy_log::path_for(path);
         super::policy_log::replay(&grants, &log)?;
@@ -157,42 +139,10 @@ impl AuthorityGrants {
         Ok((version, grants))
     }
 
-    /// 授予指定玩家某项服务端命令权限。
-    pub fn grant_command(&mut self, player: PlayerId, perm: CommandPerm) {
-        self.command_perms.entry(player).or_default().insert(perm);
-        if perm == CommandPerm::Admin {
-            self.policy.set_admin(player, true);
-        }
-    }
-
-    /// 批量授予指定玩家多项服务端命令权限。
-    pub fn grant_commands(
-        &mut self,
-        player: PlayerId,
-        perms: impl IntoIterator<Item = CommandPerm>,
-    ) {
-        for perm in perms {
-            self.grant_command(player, perm);
-        }
-    }
-
-    /// 检查玩家是否拥有指定服务端命令权限（默认拒绝；管理员权限须经 `admin` 集合核验）。
-    pub fn has_command(&self, player: PlayerId, perm: CommandPerm) -> bool {
-        if perm == CommandPerm::Admin {
-            return self.policy.is_admin(player);
-        }
-        self.command_perms
-            .get(&player)
-            .is_some_and(|set| set.contains(&perm))
-    }
-
-    /// 返回玩家当前已获授的全部服务端命令权限。
-    pub fn allowed_commands(&self, player: PlayerId) -> BTreeSet<CommandPerm> {
-        let mut perms = self.command_perms.get(&player).cloned().unwrap_or_default();
-        if self.policy.is_admin(player) {
-            perms.insert(CommandPerm::Admin);
-        }
-        perms
+    /// 展示用姓名：未登记时显示玩家号。只用于显示，不参与授权或去重。
+    pub(super) fn shown_name(&self, player: PlayerId) -> String {
+        self.display_name(player)
+            .unwrap_or_else(|| format!("玩家 {}", player.0))
     }
 
     /// 仅凭明文票据解析已验 `(PlayerId, generation)`，不做封禁/踢出/白名单过滤。
@@ -210,13 +160,72 @@ impl AuthorityGrants {
         self.policy.check_allowed(player)
     }
 
+    pub(super) fn still_visible(
+        &self,
+        digest: &TicketDigest,
+        id: PlayerId,
+        generation: u64,
+        pos: ChunkPos,
+    ) -> bool {
+        self.tickets.get(digest) == Some(&(id, generation)) && self.allowed(id, pos)
+    }
+
     /// 校验明文票据、动态访问策略及指定区块访问权限。
     pub fn authorize(&self, ticket: &TicketDigest, pos: ChunkPos) -> Option<(PlayerId, u64)> {
         let (player, generation) = self.resolve_ticket(ticket)?;
-        self.policy.check_allowed(player).ok()?;
-        self.visible
-            .contains(&(player, pos))
-            .then_some((player, generation))
+        self.allowed(player, pos).then_some((player, generation))
+    }
+
+    fn granted(&self, player: PlayerId, pos: ChunkPos) -> bool {
+        self.regions
+            .permits(player, pos, false, self.visible.contains(&(player, pos)))
+    }
+
+    fn allowed(&self, player: PlayerId, pos: ChunkPos) -> bool {
+        self.subscription(player, pos).is_some()
+    }
+
+    /// 当前订阅代次。封禁、踢出冷却中或不在白名单的玩家没有任何订阅。
+    pub(super) fn subscription(&self, player: PlayerId, pos: ChunkPos) -> Option<u64> {
+        if self.policy.check_allowed(player).is_err() || !self.granted(player, pos) {
+            return None;
+        }
+        let offset = self
+            .regions
+            .offset(player, pos, self.visible.contains(&(player, pos)))?;
+        let guard = self.subscriptions.read().ok()?;
+        match guard.authorize(player, pos, 0) {
+            PartAccess::Granted(epoch) => epoch.checked_add(offset),
+            PartAccess::NoAccess if guard.epoch(player, pos).is_none() => offset.checked_add(1),
+            PartAccess::NoAccess | PartAccess::Stale => None,
+        }
+    }
+
+    /// 在既有授权范围内撤销或恢复访问。共享克隆同步生效，代次只在权限改变时递增。
+    pub fn set_visible(&self, player: PlayerId, pos: ChunkPos, visible: bool) -> Result<u64> {
+        ensure!(self.granted(player, pos), "outside grant");
+        let offset = self
+            .regions
+            .offset(player, pos, self.visible.contains(&(player, pos)))
+            .context("outside view")?;
+        let mut guard = self
+            .subscriptions
+            .write()
+            .map_err(|_| anyhow::anyhow!("subscription lock"))?;
+        ensure!(
+            guard.epoch(player, pos) != Some(u64::MAX),
+            "subscription exhausted"
+        );
+        if visible || guard.epoch(player, pos).is_none() {
+            guard.grant(player, pos);
+        }
+        if !visible {
+            guard.revoke(player, pos);
+        }
+        guard
+            .epoch(player, pos)
+            .and_then(|e| e.checked_add(offset))
+            .context("missing subscription")
     }
 
     /// 校验明文票据与动态访问策略，不限定具体区块。

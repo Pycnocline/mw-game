@@ -1,8 +1,8 @@
-//! 远端联机模式下的聊天与斜杠命令转发：所有聊天和服务端命令经 [`NetSession`] 发往服务端，
+//! 远端联机模式下的聊天与斜杠命令转发：所有聊天和服务端命令经 [`mw_net::NetSession`] 发往服务端，
 //! 绝不走本地 `Overlay::submit` 分支或产生本地副作用。
 
 use super::Play;
-use mw_chat::{Command, Kind, Submitted, TimeOp, TpTarget};
+use mw_chat::{Command, Coord, Kind, Submitted, TimeOp, TpTarget};
 use mw_net::{ChatKind, PlayerId, SessionEvent};
 use mw_ui::i18n::{tr, tr_args};
 
@@ -38,12 +38,11 @@ impl Play {
                 Command::Give { item, count } => {
                     session.send_server_command(format!("/give {item} {count}"));
                 }
-                Command::Tp(TpTarget::Coords(at)) => {
-                    let here = self.game.player().body.pos;
-                    let x = at[0].resolve(f64::from(here.x));
-                    let y = at[1].resolve(f64::from(here.y));
-                    let z = at[2].resolve(f64::from(here.z));
-                    session.send_server_command(format!("/tp {x:.3} {y:.3} {z:.3}"));
+                Command::Tp(TpTarget::Coords([Coord::Abs(x), Coord::Abs(y), Coord::Abs(z)])) => {
+                    session.send_server_command(format!("/tp {x} {y} {z}"));
+                }
+                Command::Tp(TpTarget::Coords(_)) => {
+                    self.overlay.say(Kind::Error, tr("desk.net.tp_absolute"));
                 }
                 Command::Time(op) => {
                     let line = match op {

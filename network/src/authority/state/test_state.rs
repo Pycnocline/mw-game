@@ -1,0 +1,49 @@
+//! 发布测试用的最小宿主。
+use super::*;
+impl AuthorityState {
+    pub(in crate::authority) fn for_test(
+        world: World,
+        blocks: Arc<NameTable>,
+        items: Arc<NameTable>,
+        publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
+        published_drops: BTreeMap<ChunkPos, BTreeMap<u64, Entity>>,
+    ) -> Self {
+        let last_terrain_rev = world.revision(TERRAIN_ID).unwrap_or(0);
+        let last_drops_rev = world.revision(DROPS_ID).unwrap_or(0);
+        Self {
+            chat: Default::default(),
+            presence: Default::default(),
+            resident: Default::default(),
+            spawn: None,
+            world,
+            pack_history: Default::default(),
+            wildlife: Wildlife::open(
+                &mut mw_runtime::MemoryStore::default(),
+                0,
+                0,
+                &BTreeSet::new(),
+                Default::default(),
+            )
+            .unwrap(),
+            sessions: SessionServer::new(SessionConfig::default()),
+            srv_sessions: SessionServer::new(SessionConfig::default()),
+            srv_world: ServerWorldState::default(),
+            block_names: blocks.names().to_vec(),
+            blocks,
+            items,
+            grants: AuthorityGrants::new(),
+            dirty_chunks: BTreeSet::new(),
+            publish_dirty: BTreeSet::new(),
+            published_drops,
+            active_players: BTreeMap::new(),
+            last_terrain_rev,
+            last_drops_rev,
+            next_scene_rev: 2,
+            encoded_chunks: 0,
+            drops_enabled: true,
+            explicit_items: true,
+            started: Instant::now(),
+            publications,
+        }
+    }
+}

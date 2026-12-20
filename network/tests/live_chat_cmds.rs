@@ -210,8 +210,19 @@ async fn server_commands_enforce_least_privilege_and_idempotency() -> Result<()>
         .await?;
     assert_eq!(g1_dup, g1);
 
-    let (_, tp) = bob
+    let (_, lease) = bob.update_presence(Mode::Tcp, Default::default()).await?;
+    let pose = mw_network::authority::PlayerMove {
+        lease: lease.lease,
+        sequence: 1,
+        pose: Some(lease.pose),
+    };
+    bob.update_presence(Mode::Tcp, pose).await?;
+    assert!(bob
         .submit_server_command(Mode::Tcp, OpId(13), "/tp 10 20 30")
+        .await
+        .is_err());
+    let (_, tp) = bob
+        .submit_server_command(Mode::Tcp, OpId(13), "/tp 10 4 5")
         .await?;
     assert_eq!(tp.outcome, ServerCommandOutcome::Applied);
 

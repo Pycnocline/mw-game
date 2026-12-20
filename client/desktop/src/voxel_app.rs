@@ -24,8 +24,10 @@ mod lookat;
 mod open;
 mod pacing;
 mod pick;
+mod players;
 mod remote;
 mod remote_chat;
+mod remote_life;
 mod save;
 pub(crate) mod shell;
 mod shot;
@@ -76,6 +78,7 @@ struct Play {
     leave: bool,
     pad: gamepad::GamepadInput,
     pad_ui: Vec<mw_ui::UiEvent>,
+    peers: players::Peers,
     net: Option<mw_net::NetSession>,
     last_loaded_sync: Instant,
     thread_auto: bool,
@@ -106,7 +109,7 @@ impl Play {
         self.overlay.sync_permissions(&mut self.game, creative);
         let began = Instant::now();
         let mut out = timed("update", || self.vui.frame(&mut self.game, &input, dt));
-        self.forward_remote_edit(&out);
+        self.forward_remote_edit();
         crate::probe::step_times(self.game.step_times(), began.elapsed());
         self.do_pick(&out);
         view::upload(&mut self.gpu, &mut out);
@@ -141,11 +144,6 @@ impl Play {
         if !self.pad_ui.is_empty() {
             self.vui.ui.push_events(self.pad_ui.drain(..));
         }
-        let overlay = &self.overlay;
-        let full = timed("ui", || {
-            self.vui
-                .run(&mut self.game, &ctx, raw, &|c| overlay.draw(c, &hud))
-        });
         let frame = Frame {
             eye,
             forward,
@@ -157,6 +155,15 @@ impl Play {
             fov: self.fov(out.camera.fov_scale),
             far: self.far(),
         };
+        let avatars = self.peers.avatars(&self.game, eye);
+        self.gpu.set_players(&avatars);
+        let overlay = &self.overlay;
+        let full = timed("ui", || {
+            self.vui.run(&mut self.game, &ctx, raw, &|c| {
+                mw_graphics::players::draw_names(c, &frame, &avatars);
+                overlay.draw(c, &hud);
+            })
+        });
         let shot = self.shot_path();
         let drawn = timed("render", || {
             self.gpu.draw(&frame, &ctx, full, shot.as_deref())

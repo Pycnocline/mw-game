@@ -20,7 +20,7 @@ pub use report::{QueuePeaks, StreamStats, StreamTimings, StreamUpdate, WaitStats
 const COLLECT_BUDGET: Duration = Duration::from_micros(2500);
 
 enum Msg {
-    Generated(ChunkPos, Chunk),
+    Generated(ChunkPos, Option<Chunk>),
     Lit {
         pos: ChunkPos,
         serial: u64,
@@ -61,6 +61,7 @@ pub struct ChunkStreamer {
     lighting: HashMap<ChunkPos, u64>,
     light_busy: HashMap<ChunkPos, u32>,
     live: HashSet<ChunkPos>,
+    revoked: Vec<[i32; 3]>,
     serial: u64,
     center: ChunkPos,
     /// 上次检查网格步长时的中心区块。
@@ -113,6 +114,7 @@ impl ChunkStreamer {
             lighting: HashMap::new(),
             light_busy: HashMap::new(),
             live: HashSet::new(),
+            revoked: Vec::new(),
             serial: 0,
             center: ChunkPos::new(0, 0, 0),
             tiered_at: ChunkPos::new(i32::MIN, 0, 0),
@@ -176,6 +178,7 @@ impl ChunkStreamer {
     pub fn update(&mut self, eye: BlockPos) -> StreamUpdate {
         self.center = eye.chunk();
         let mut out = StreamUpdate::default();
+        out.removed.append(&mut self.revoked);
         let t = Instant::now();
         self.collect(&mut out);
         self.timings.collect += t.elapsed();
@@ -226,7 +229,10 @@ impl ChunkStreamer {
             };
             handled += 1;
             match msg {
-                Msg::Generated(pos, chunk) => self.arrived.push_back((pos, chunk)),
+                Msg::Generated(pos, Some(chunk)) => self.arrived.push_back((pos, chunk)),
+                Msg::Generated(pos, None) => {
+                    self.generating.remove(&pos);
+                }
                 Msg::Lit {
                     pos,
                     serial,
