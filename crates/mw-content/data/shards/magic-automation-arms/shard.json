@@ -1,0 +1,82 @@
+{
+ "group": "magic-automation-arms",
+ "entries": [
+  {
+   "id": "base:essence_tank_dense",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "class": "machine",
+    "capacity": 1024,
+    "output_per_s": 2,
+    "reserve_only": true
+   }
+  },
+  {
+   "id": "base:infusion_arm_t1",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "class": "machine",
+    "place_ms": 500,
+    "power_per_s": 5,
+    "pedestal_limit": null,
+    "layout_card": false,
+    "network_supply": false
+   }
+  },
+  {
+   "id": "base:infusion_arm_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "class": "machine",
+    "place_ms": 500,
+    "power_per_s": 5,
+    "pedestal_limit": 8,
+    "layout_card": true,
+    "network_supply": false
+   }
+  },
+  {
+   "id": "base:infusion_arm_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "class": "machine",
+    "place_ms": 500,
+    "power_per_s": 5,
+    "pedestal_limit": 8,
+    "layout_card": true,
+    "network_supply": true
+   }
+  },
+  {
+   "id": "base:infusion_layout_card",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "tiers": [
+     1,
+     3
+    ],
+    "records": "layout",
+    "guarantees": "stability"
+   }
+  },
+  {
+   "id": "base:infusion_pattern",
+   "kind": "item",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "component",
+    "records": [
+     "layout",
+     "spectrum_need"
+    ],
+    "enables": "network_auto_order"
+   }
+  }
+ ]
+}

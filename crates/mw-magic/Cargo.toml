@@ -7,3 +7,6 @@ publish.workspace = true
 
 [dependencies]
 mw-power.workspace = true
+
+[dev-dependencies]
+mw-content.workspace = true

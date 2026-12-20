@@ -50,7 +50,7 @@ python3 -B -m unittest discover -s tools
 | `mw-power` | 无，仅测试可引用 `mw-content` |
 | `mw-bridge` | 无 |
 | `mw-power-opt` | `mw-power` |
-| `mw-magic` | `mw-power` |
+| `mw-magic` | `mw-power`，仅测试可引用 `mw-content` |
 | `mw-reactor` | 无，仅测试可引用 `mw-content` |
 | `mw-structure` | `mw-world`，仅测试可引用 `mw-content` |
 | `mw-oredist` | `mw-worldgen`、`mw-fluidfield` |
