@@ -61,7 +61,7 @@ impl BlockTable {
     }
 
     /// 用宿主已知的规则覆盖某个名称的破坏规格与实心属性，名称不在存档方块表里则忽略。
-    #[cfg_attr(not(feature = "farm"), allow(dead_code))]
+    #[cfg_attr(not(any(feature = "farm", feature = "husbandry")), allow(dead_code))]
     pub(super) fn override_block(&mut self, name: &str, spec: BreakSpec, solid: bool) {
         if let Some(id) = self.ids.get(name).copied() {
             self.specs[id.0 as usize] = Some(spec);

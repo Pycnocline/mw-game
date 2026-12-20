@@ -1,87 +1,30 @@
-//! 畜牧玩法包的常量、物种规格与物品/配方声明。
+//! 畜牧玩法包的常量与物品/配方声明来自 `mw-mod-husbandry` 的共享宿主，
+//! 这里只保留单机独有的生物登记形式与显示名。
 
 use crate::pack::ActorTypeReg;
-use mw_runtime::{ActorSpec, Residency};
+use mw_mod_husbandry::host::actor_specs;
 
-/// 畜牧玩法包的稳定唯一标识。
-pub const HUSBANDRY_PACK_ID: &str = "base:pack_husbandry";
-/// 单机存档中保存牧场状态的域名称。载荷与 `base:husbandry` v2 相同，加外层版本。目录存档域名不能含冒号。
-pub const HUSBANDRY_DOMAIN: &str = "husbandry_state";
-/// 旧版单机存档域，只读导入后不再写入。
-pub(crate) const LEGACY_PENS_DOMAIN: &str = "husbandry_pens";
-/// 饲槽方块名称。
-pub const TROUGH_BLOCK: &str = "base:trough";
-/// 围栏方块名称。
-pub const PEN_FENCE_BLOCK: &str = "base:pen_fence";
-/// 乳牛生物种类名称。
-pub const ANIMAL_DAIRY_KIND: &str = "base:animal_dairy";
-/// 家禽生物种类名称。
-pub const ANIMAL_FOWL_KIND: &str = "base:animal_fowl";
-/// 饲料物品键名。
-pub const FODDER_ITEM: &str = "fodder";
-/// 牛奶物品键名。
-pub const MILK_ITEM: &str = "milk";
-/// 鸡蛋物品键名。
-pub const EGG_ITEM: &str = "egg";
+pub use mw_mod_husbandry::host::{
+    ANIMAL_DAIRY_KIND, ANIMAL_FOWL_KIND, EGG_ITEM, FODDER_ITEM, HUSBANDRY_DOMAIN,
+    HUSBANDRY_PACK_ID, MILK_ITEM, PEN_FENCE_BLOCK, TROUGH_BLOCK,
+};
+pub(crate) use mw_mod_husbandry::host::{
+    ITEMS_JSON as HUSBANDRY_ITEMS_JSON, LEGACY_PENS_DOMAIN, RECIPES_JSON as HUSBANDRY_RECIPES_JSON,
+};
 
-pub(crate) const HUSBANDRY_ITEMS_JSON: &str = r#"{
-  "items": [
-    {"key": "trough", "name": "饲槽", "category": "block", "max_stack": 64, "color": 9662020},
-    {"key": "pen_fence", "name": "畜栏围栏", "category": "block", "max_stack": 64, "color": 10912340},
-    {"key": "fodder", "name": "饲料", "category": "material", "max_stack": 64, "color": 12497240},
-    {"key": "milk", "name": "牛奶", "category": "material", "max_stack": 16, "color": 15790320},
-    {"key": "egg", "name": "鸡蛋", "category": "material", "max_stack": 16, "color": 15918020}
-  ]
-}"#;
-
-pub(crate) const HUSBANDRY_RECIPES_JSON: &str = r#"{
-  "recipes": [
-    {
-      "id": "trough",
-      "station": "workbench",
-      "shape": ["P P", "PPP"],
-      "key": {"P": "plank"},
-      "output": {"item": "trough", "count": 1}
-    },
-    {
-      "id": "pen_fence",
-      "station": "workbench",
-      "shape": ["PSP", "PSP"],
-      "key": {"P": "plank", "S": "stick"},
-      "output": {"item": "pen_fence", "count": 3}
-    },
-    {
-      "id": "fodder_from_fiber",
-      "station": "hand",
-      "shapeless": ["fiber", "fiber"],
-      "output": {"item": "fodder", "count": 2}
-    }
-  ]
-}"#;
+/// 乳牛与家禽的贴图方块：物种在世界里按此方块的纹理渲染。
+const TILE_BLOCKS: [&str; 2] = ["base:clay", "base:sand"];
 
 pub(crate) fn actor_regs() -> Vec<ActorTypeReg> {
-    vec![
-        ActorTypeReg {
-            kind: ANIMAL_DAIRY_KIND,
-            spec: ActorSpec {
-                half_width_mm: 450,
-                height_mm: 1_400,
-                speed_mm_s: 800,
-                residency: Residency::Persistent,
-            },
-            tile_block: "base:clay",
-        },
-        ActorTypeReg {
-            kind: ANIMAL_FOWL_KIND,
-            spec: ActorSpec {
-                half_width_mm: 250,
-                height_mm: 600,
-                speed_mm_s: 1_000,
-                residency: Residency::Persistent,
-            },
-            tile_block: "base:sand",
-        },
-    ]
+    actor_specs()
+        .into_iter()
+        .zip(TILE_BLOCKS)
+        .map(|((kind, spec), tile_block)| ActorTypeReg {
+            kind,
+            spec,
+            tile_block,
+        })
+        .collect()
 }
 
 pub(crate) fn display_name(kind: &str) -> Option<String> {

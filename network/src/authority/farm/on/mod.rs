@@ -23,9 +23,8 @@ use mw_world::environment::WeatherRegistry;
 use mw_world::ChunkPos;
 use mw_world::Registry;
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::Arc;
 
-use specs::{apply_specs, default_items, ensure_farm_blocks, FARM_PACK};
+use specs::{apply_specs, ensure_farm_blocks, FARM_PACK};
 
 /// 农耕宿主与它需要的世界读数。
 pub(in crate::authority) struct FarmServer {
@@ -44,19 +43,12 @@ pub(in crate::authority) struct FarmServer {
     last_op: u64,
 }
 
-/// 玩家背包用的物品表：显式给定的优先；否则按计划追加农耕物品，没有农耕就是纯底座。
-pub(in crate::authority) fn items(
+/// 计划里有农耕时，把农耕物品与配方追加到默认物品目录，旧编号不变。返回是否追加。
+pub(in crate::authority) fn append_items(
     plan: &PackPlan,
-    given: Option<Arc<ItemRegistry>>,
-) -> Result<Arc<ItemRegistry>> {
-    if let Some(items) = given {
-        return Ok(items);
-    }
-    if let Some(items) = default_items(plan)? {
-        return Ok(Arc::new(items));
-    }
-    let (items, _) = mw_sandbox::builtin().map_err(|e| anyhow::anyhow!("builtin items {e:?}"))?;
-    Ok(Arc::new(items))
+    catalog: &mut mw_items::Catalog,
+) -> Result<bool> {
+    specs::append_items(plan, catalog)
 }
 
 /// 计划里有农耕时，把农耕方块补进存档方块表末尾，已有的（单机存档带来的）保留原编号。
@@ -75,13 +67,13 @@ pub(in crate::authority) fn open(
     block_names: &[String],
     seed: i64,
     now: u64,
-) -> Result<(Option<FarmServer>, Arc<BlockTable>)> {
+) -> Result<(Option<FarmServer>, BlockTable)> {
     let farm = FarmServer::open(plan, store, items, block_names, seed, now)?;
     let mut table = BlockTable::build(block_names, items)?;
     if farm.is_some() {
         apply_specs(&mut table);
     }
-    Ok((farm, Arc::new(table)))
+    Ok((farm, table))
 }
 
 impl FarmServer {

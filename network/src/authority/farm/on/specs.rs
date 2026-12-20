@@ -46,23 +46,19 @@ pub(in crate::authority) fn apply_specs(table: &mut BlockTable) {
 }
 
 /// 没有自带物品表时，服务端的默认物品表在基础沙盒之后追加农耕物品，旧编号不变。
-/// 计划里没有农耕返回 `None`，由调用方用纯底座物品表。
-pub(in crate::authority) fn default_items(
+/// 计划里没有农耕则什么都不追加，返回 `false`。
+pub(in crate::authority) fn append_items(
     plan: &mw_runtime::PackPlan,
-) -> anyhow::Result<Option<mw_items::ItemRegistry>> {
+    catalog: &mut mw_items::Catalog,
+) -> anyhow::Result<bool> {
     if !plan.contains(FARM_PACK) {
-        return Ok(None);
+        return Ok(false);
     }
-    let mut catalog = mw_items::Catalog::default();
-    mw_sandbox::append_items(&mut catalog).map_err(|e| anyhow::anyhow!("sandbox items {e:?}"))?;
     catalog
         .append(
             mw_mod_farm::host::FARM_ITEMS_JSON,
             mw_mod_farm::host::FARM_RECIPES_JSON,
         )
         .map_err(|e| anyhow::anyhow!("farm items {e:?}"))?;
-    let (items, _) = catalog
-        .build()
-        .map_err(|e| anyhow::anyhow!("farm catalog {e:?}"))?;
-    Ok(Some(items))
+    Ok(true)
 }

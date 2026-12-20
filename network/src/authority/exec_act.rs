@@ -35,12 +35,15 @@ pub(super) fn run_act(
 ) -> Result<CommandReceipt> {
     let (player, op, digest) = who;
     super::farm::plan::begin(st);
+    super::husbandry::plan::begin(st);
     let broken = super::farm::plan::peek_break(st, cmd);
+    let pen_broken = super::husbandry::plan::peek_break(st, cmd);
     let done = plan(st, ticket, player, op, cmd, now)
         .and_then(|p| super::exec_act_commit::commit(st, (player, op, now, digest), cmd, p));
     match done {
         Ok(receipt) => {
             super::farm::plan::settle(st, broken, st.world.now_ms());
+            super::husbandry::plan::settle(st, pen_broken);
             let saved = st
                 .sessions
                 .commit(player, op, receipt.encode().to_vec())
@@ -234,6 +237,11 @@ fn plan(
         };
         let now_ms = st.world.now_ms();
         if let Some(p) = super::farm::plan::plan_use(st, &views, player, pos, expect_rev, now_ms)? {
+            return Ok(p);
+        }
+        if let Some(p) =
+            super::husbandry::plan::plan_use(st, &views, player, pos, expect_rev, now_ms)?
+        {
             return Ok(p);
         }
     }

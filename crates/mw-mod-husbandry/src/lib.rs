@@ -6,7 +6,7 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
-mod host;
+pub mod host;
 mod io;
 mod pasture;
 mod pasture_save;

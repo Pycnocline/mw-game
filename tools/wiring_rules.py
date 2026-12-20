@@ -71,7 +71,7 @@ WIRING = {
         "mw-gridstore", "mw-runtime",
     }),
     "mw-mod-husbandry": ("crates/mw-mod-husbandry", {
-        "mw-genome", "mw-husbandry", "mw-runtime",
+        "mw-genome", "mw-husbandry", "mw-runtime", "mw-world",
     }),
     "mw-mod-logistics": ("crates/mw-mod-logistics", {
         "mw-logistics", "mw-machine", "mw-power", "mw-runtime",
@@ -141,7 +141,8 @@ WIRING = {
     }),
     "mw-network": ("network", {
         "anyhow", "aws-lc-rs", "mw-actions", "mw-items", "mw-journal", "mw-mod-actors", "mw-mod-containers", "mw-mod-diet",
-        "mw-mod-drops", "mw-mod-environment", "mw-mod-farm", "mw-mod-physics", "mw-mod-player", "mw-mod-terrain", "mw-mod-vitals",
+        "mw-mod-drops", "mw-mod-environment", "mw-mod-farm", "mw-mod-husbandry", "mw-mod-physics", "mw-mod-player",
+        "mw-mod-terrain", "mw-mod-vitals",
         "mw-pack-host",
         "mw-player-store", "mw-runtime", "mw-sandbox",
         "mw-save", "mw-session", "mw-telemetry", "mw-crashdump", "mw-wire", "mw-world", "mw-worldgen",

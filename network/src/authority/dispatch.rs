@@ -97,6 +97,7 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
                 .and_then(|_| st.wildlife.tick(st.world.tick_ms().into()))
                 .and_then(|_| st.step_physics())
                 .and_then(|_| st.step_farm())
+                .and_then(|_| st.step_husbandry())
                 .and_then(|_| refresh_publications(st).map(|_| ()))
                 .and_then(|()| tick_extra(st));
             let _ = reply.send(res);

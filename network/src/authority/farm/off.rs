@@ -17,18 +17,8 @@ impl FarmServer {
     }
 }
 
-pub(in crate::authority) fn items(
-    _: &PackPlan,
-    given: Option<std::sync::Arc<mw_items::ItemRegistry>>,
-) -> Result<std::sync::Arc<mw_items::ItemRegistry>> {
-    match given {
-        Some(items) => Ok(items),
-        None => {
-            let (items, _) =
-                mw_sandbox::builtin().map_err(|e| anyhow::anyhow!("builtin items {e:?}"))?;
-            Ok(std::sync::Arc::new(items))
-        }
-    }
+pub(in crate::authority) fn append_items(_: &PackPlan, _: &mut mw_items::Catalog) -> Result<bool> {
+    Ok(false)
 }
 
 pub(in crate::authority) fn prepare_blocks(_: &PackPlan, _: &mut mw_world::Registry) -> Result<()> {
@@ -42,11 +32,8 @@ pub(in crate::authority) fn open(
     block_names: &[String],
     _: i64,
     _: u64,
-) -> Result<(Option<FarmServer>, std::sync::Arc<BlockTable>)> {
-    Ok((
-        None,
-        std::sync::Arc::new(BlockTable::build(block_names, items)?),
-    ))
+) -> Result<(Option<FarmServer>, BlockTable)> {
+    Ok((None, BlockTable::build(block_names, items)?))
 }
 
 pub(in crate::authority) mod plan {

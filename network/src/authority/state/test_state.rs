@@ -40,6 +40,7 @@ impl AuthorityState {
             )
             .unwrap(),
             farm: None,
+            husbandry: None,
             handoff: None,
             sessions: SessionServer::new(SessionConfig::default()),
             srv_sessions: SessionServer::new(SessionConfig::default()),

@@ -1,0 +1,75 @@
+//! 未启用 `husbandry` 特性时的空接线：服务端只保留底座，畜牧包按普通休眠包处理。
+
+use crate::authority::block_table::BlockTable;
+use crate::authority::command::AuthorityCommand;
+use crate::authority::exec_act::Planned;
+use crate::authority::state::AuthorityState;
+use anyhow::Result;
+use mw_actions::base::BaseViews;
+use mw_runtime::{ActorSpec, PackPlan, StateStore};
+use mw_session::PlayerId;
+
+pub(in crate::authority) struct HusbandryServer(std::convert::Infallible);
+
+impl HusbandryServer {
+    pub(in crate::authority) fn save(&self, _: &mut dyn StateStore) -> Result<()> {
+        match self.0 {}
+    }
+}
+
+pub(in crate::authority) fn append_items(_: &PackPlan, _: &mut mw_items::Catalog) -> Result<bool> {
+    Ok(false)
+}
+
+pub(in crate::authority) fn actor_kinds(_: &PackPlan) -> Vec<(&'static str, ActorSpec)> {
+    Vec::new()
+}
+
+pub(in crate::authority) fn prepare_blocks(_: &PackPlan, _: &mut mw_world::Registry) -> Result<()> {
+    Ok(())
+}
+
+pub(in crate::authority) fn open(
+    _: &PackPlan,
+    _: &mut dyn StateStore,
+    _: &mw_items::ItemRegistry,
+    _: &[String],
+    _: &mut BlockTable,
+    _: u64,
+) -> Result<Option<HusbandryServer>> {
+    Ok(None)
+}
+
+pub(in crate::authority) mod plan {
+    use super::*;
+
+    pub(in crate::authority) struct Broken;
+
+    pub(in crate::authority) fn begin(_: &mut AuthorityState) {}
+
+    pub(in crate::authority) fn peek_break(
+        _: &AuthorityState,
+        _: &AuthorityCommand,
+    ) -> Option<Broken> {
+        None
+    }
+
+    pub(in crate::authority) fn plan_use(
+        _: &mut AuthorityState,
+        _: &BaseViews<'_>,
+        _: PlayerId,
+        _: [i32; 3],
+        _: u64,
+        _: u64,
+    ) -> Result<Option<Planned>> {
+        Ok(None)
+    }
+
+    pub(in crate::authority) fn settle(_: &mut AuthorityState, _: Option<Broken>) {}
+}
+
+impl AuthorityState {
+    pub(in crate::authority) fn step_husbandry(&mut self) -> Result<()> {
+        Ok(())
+    }
+}

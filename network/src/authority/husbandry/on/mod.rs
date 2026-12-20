@@ -1,0 +1,112 @@
+//! 服务端畜牧宿主：规则全在 `mw-mod-husbandry` 的共享 `host` 模块（与单机同一份），这里只做接线。
+//!
+//! - 状态：[`HusbandryServer`] 持有 [`HusbandryHost`]，独占 `husbandry_state` 域，与单机同名同字节。
+//! - 交互：喂饲料、繁殖与取产出经现有 `Use` 命令的 [`plan::plan_use`] 钩子；
+//!   拆饲槽与围栏经现有 `Break` 命令，破坏规格由 [`specs`] 补进方块规则表，提交后 [`plan::settle`] 通知宿主。
+//! - 推进：模拟线程每刻调 [`step`]，把世界毫秒时钟交给宿主；生物的绑定与出生经生物宿主。
+//! - 与单机不同：产出不掉在饲槽上方，留在畜栏里，点饲槽直接入包（背包放不下则整条操作被拒）；
+//!   拆饲槽时畜栏里没取走的产出随之丢弃；开始繁殖与创造模式喂料没有背包变化，
+//!   以“原地重写饲槽方块”作为世界写入，让回执与日志照常；
+//!   宿主状态只在安全边界落盘，崩溃后按日志重放的只有方块与背包。
+
+pub(in crate::authority) mod plan;
+mod specs;
+mod step;
+mod world;
+
+use crate::authority::block_table::BlockTable;
+use anyhow::{Context, Result};
+use mw_items::ItemRegistry;
+use mw_mod_husbandry::host::{
+    actor_specs, HusbandryHost, FODDER_ITEM, HUSBANDRY_DOMAIN, LEGACY_PENS_DOMAIN, TROUGH_BLOCK,
+};
+use mw_runtime::{ActorSpec, PackPlan, StateStore};
+use mw_world::{ChunkPos, Registry};
+use std::collections::BTreeSet;
+
+use specs::{apply_specs, ensure_pen_blocks, HUSBANDRY_PACK};
+
+/// 畜牧宿主与它需要的世界读数。
+pub(in crate::authority) struct HusbandryServer {
+    host: HusbandryHost,
+    /// 交互核对通过后待提交的新状态，只在同一次命令内有效。
+    pending: Option<HusbandryHost>,
+    /// 饲槽在存档方块表里的编号。
+    trough: u32,
+    last_ms: u64,
+    seen: BTreeSet<ChunkPos>,
+}
+
+/// 计划里有畜牧时，把畜牧物品与配方追加到默认物品目录，旧编号不变。返回是否追加。
+pub(in crate::authority) fn append_items(
+    plan: &PackPlan,
+    catalog: &mut mw_items::Catalog,
+) -> Result<bool> {
+    specs::append_items(plan, catalog)
+}
+
+/// 计划里有畜牧时，需要在生物域登记的种类，接在底座游走者之后。
+pub(in crate::authority) fn actor_kinds(plan: &PackPlan) -> Vec<(&'static str, ActorSpec)> {
+    if plan.contains(HUSBANDRY_PACK) {
+        actor_specs().to_vec()
+    } else {
+        Vec::new()
+    }
+}
+
+/// 计划里有畜牧时，把饲槽与围栏补进存档方块表末尾，已有的（单机存档带来的）保留原编号。
+pub(in crate::authority) fn prepare_blocks(plan: &PackPlan, blocks: &mut Registry) -> Result<()> {
+    if plan.contains(HUSBANDRY_PACK) {
+        ensure_pen_blocks(blocks)?;
+    }
+    Ok(())
+}
+
+/// 计划里有畜牧且物品表认识畜牧物品时装配，并把方块破坏规格补进规则表。
+/// 读不出的 `husbandry_state` 域拒绝开服。
+pub(in crate::authority) fn open(
+    plan: &PackPlan,
+    store: &mut dyn StateStore,
+    items: &ItemRegistry,
+    block_names: &[String],
+    table: &mut BlockTable,
+    now: u64,
+) -> Result<Option<HusbandryServer>> {
+    if !plan.contains(HUSBANDRY_PACK) {
+        return Ok(None);
+    }
+    let known = [FODDER_ITEM, "milk", "egg", "trough", "pen_fence"];
+    if known.iter().any(|key| items.id(key).is_none()) {
+        eprintln!("mw-network: 物品表缺少畜牧物品，畜牧玩法包本次不接线");
+        return Ok(None);
+    }
+    let state = store.read_state(HUSBANDRY_DOMAIN)?;
+    let legacy = match state {
+        Some(_) => None,
+        None => store.read_state(LEGACY_PENS_DOMAIN)?,
+    };
+    let mut host = HusbandryHost::new();
+    host.load(state.as_deref(), legacy.as_deref())
+        .map_err(|e| anyhow::anyhow!("{HUSBANDRY_DOMAIN}: {e}"))?;
+    let trough = block_names
+        .iter()
+        .position(|n| n == TROUGH_BLOCK)
+        .map(|i| i as u32)
+        .with_context(|| format!("存档方块表缺少 {TROUGH_BLOCK}"))?;
+    apply_specs(table);
+    Ok(Some(HusbandryServer {
+        host,
+        pending: None,
+        trough,
+        last_ms: now,
+        seen: BTreeSet::new(),
+    }))
+}
+
+impl HusbandryServer {
+    /// 写 `husbandry_state` 域，字节与单机相同。
+    pub(in crate::authority) fn save(&self, store: &mut dyn StateStore) -> Result<()> {
+        store.write_state(HUSBANDRY_DOMAIN, &self.host.save())?;
+        Ok(())
+    }
+}

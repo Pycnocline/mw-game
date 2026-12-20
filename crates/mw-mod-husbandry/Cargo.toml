@@ -9,3 +9,4 @@ publish.workspace = true
 mw-runtime.workspace = true
 mw-genome.workspace = true
 mw-husbandry.workspace = true
+mw-world.workspace = true

@@ -31,6 +31,8 @@ pub(super) struct AuthorityState {
     pub(super) wildlife: Wildlife,
     /// 选装农耕宿主；计划里没有农耕或未启用 `farm` 特性时为空。
     pub(super) farm: Option<super::farm::FarmServer>,
+    /// 选装畜牧宿主；计划里没有畜牧或未启用 `husbandry` 特性时为空。
+    pub(super) husbandry: Option<super::husbandry::HusbandryServer>,
     pub(super) spawn: Option<[i64; 3]>,
     resident: std::collections::VecDeque<ChunkPos>,
     pub(super) presence: super::presence::Players,
@@ -98,7 +100,7 @@ pub(super) fn build_state(
     }
     let mut store = DirStore::open_readonly(&cfg.save_dir, &save.blocks)?;
     let packs = Resolved::open(&cfg, &save.meta, &mut store)?;
-    super::farm::prepare_blocks(&packs.plan, &mut save.blocks)?;
+    super::pack_wire::prepare_blocks(&packs.plan, &mut save.blocks)?;
     let block_names = (0..save.blocks.len())
         .map(|i| {
             save.blocks
@@ -154,12 +156,12 @@ pub(super) fn build_state(
                 .map_err(|e| anyhow!("authority server command restore {e:?}"))?;
         }
     }
-    let item_reg = super::farm::items(&packs.plan, cfg.items.clone())?;
+    let item_reg = super::pack_wire::items(&packs.plan, cfg.items.clone())?;
     // 容器域损坏则拒绝开服；旧存档没有该域则为空。
     let chests = super::chests::ChestHost::load(&mut store, item_reg.clone(), &save.meta)?;
     // 体征分片损坏则拒绝开服；旧存档没有该域则按新玩家默认。
     let vitals = super::vitals::VitalsHost::load(&mut store)?;
-    let (farm, block_table) = super::farm::open(
+    let (hosts, block_table) = super::pack_wire::open(
         &packs.plan,
         &mut store,
         &item_reg,
@@ -167,12 +169,13 @@ pub(super) fn build_state(
         save.meta.seed,
         world.now_ms(),
     )?;
-    let wildlife = Wildlife::open(
+    let wildlife = Wildlife::open_with(
         &mut store,
         save.meta.seed,
         world.now_ms(),
         &positions,
         cfg.wildlife,
+        &super::pack_wire::actor_kinds(&packs.plan),
     )?;
     let explicit_items = !save.item_names.is_empty();
     let items = Arc::new(build_items(&save.item_names, Some(&save.drops)));
@@ -219,7 +222,8 @@ pub(super) fn build_state(
         AuthorityState {
             world,
             wildlife,
-            farm,
+            farm: hosts.farm,
+            husbandry: hosts.husbandry,
             spawn: save.meta.spawn,
             resident: Default::default(),
             presence: Default::default(),

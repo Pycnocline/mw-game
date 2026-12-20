@@ -4,6 +4,7 @@ mod client;
 mod domain;
 mod limits;
 pub use limits::WildlifeLimits;
+mod pasture;
 mod physics;
 mod physics_view;
 mod service;
@@ -74,6 +75,8 @@ fn read_actor_group(
 }
 
 impl Wildlife {
+    /// 只带底座生物种类的开档。
+    #[cfg_attr(not(test), allow(dead_code))]
     pub(super) fn open(
         store: &mut dyn StateStore,
         seed: i64,
@@ -81,8 +84,22 @@ impl Wildlife {
         positions: &BTreeSet<ChunkPos>,
         limits: WildlifeLimits,
     ) -> Result<Self> {
-        let template = ActorsState::new(seed as u64, &[(WANDERER, WANDERER_SPEC)])
-            .map_err(anyhow::Error::msg)?;
+        Self::open_with(store, seed, now, positions, limits, &[])
+    }
+
+    /// 开档，并在底座游走者之后登记选装玩法包的生物种类。
+    pub(super) fn open_with(
+        store: &mut dyn StateStore,
+        seed: i64,
+        now: u64,
+        positions: &BTreeSet<ChunkPos>,
+        limits: WildlifeLimits,
+        kinds: &[(&str, ActorSpec)],
+    ) -> Result<Self> {
+        let all: Vec<(&str, ActorSpec)> = std::iter::once((WANDERER, WANDERER_SPEC))
+            .chain(kinds.iter().copied())
+            .collect();
+        let template = ActorsState::new(seed as u64, &all).map_err(anyhow::Error::msg)?;
         let raw = read_actor_group(store)?;
         let mut actors =
             decode_group(&template, |d| raw.get(d).cloned()).map_err(anyhow::Error::msg)?;

@@ -1,0 +1,65 @@
+//! 牧场在服务端的世界读写：区块取自地形快照，生物经生物宿主，产出不落地。
+
+use crate::authority::terrain::TerrainSnapshot;
+use crate::authority::wildlife::Wildlife;
+use mw_mod_husbandry::host::{PastureHost, PenPos, Stray};
+use mw_world::{BlockPos, ChunkPos};
+
+fn loaded(terrain: &TerrainSnapshot, pos: PenPos) -> bool {
+    let chunk: ChunkPos = BlockPos::new(pos[0], pos[1], pos[2]).chunk();
+    terrain.chunks.contains_key(&chunk)
+}
+
+/// 推进用的宿主：生物读写落到 [`Wildlife`]。产出一律暂存在畜栏，等玩家点饲槽取走。
+pub(super) struct ServerPasture<'a> {
+    pub terrain: &'a TerrainSnapshot,
+    pub wildlife: &'a mut Wildlife,
+}
+
+impl PastureHost for ServerPasture<'_> {
+    fn loaded(&self, pos: PenPos) -> bool {
+        loaded(self.terrain, pos)
+    }
+    fn strays(&self) -> Vec<Stray> {
+        self.wildlife
+            .active_actors()
+            .into_iter()
+            .map(|(id, species, pos_mm)| Stray {
+                id,
+                species,
+                pos_mm,
+            })
+            .collect()
+    }
+    fn spawn(&mut self, species: &str, pos_mm: [i32; 3]) -> Option<u64> {
+        self.wildlife.spawn_kind(species, pos_mm)
+    }
+    fn drop_item(&mut self, _: PenPos, _: &str, _: u32) {}
+    fn auto_collect(&self) -> bool {
+        false
+    }
+}
+
+/// 核对阶段用的宿主：只在草稿上算，不碰生物。若这一步需要生成生物，记下来让命令被拒，
+/// 等下一刻的推进先结算，避免草稿被丢弃后生物已经出生。
+pub(super) struct PlanPasture<'a> {
+    pub terrain: &'a TerrainSnapshot,
+    pub wanted_spawn: bool,
+}
+
+impl PastureHost for PlanPasture<'_> {
+    fn loaded(&self, pos: PenPos) -> bool {
+        loaded(self.terrain, pos)
+    }
+    fn strays(&self) -> Vec<Stray> {
+        Vec::new()
+    }
+    fn spawn(&mut self, _: &str, _: [i32; 3]) -> Option<u64> {
+        self.wanted_spawn = true;
+        None
+    }
+    fn drop_item(&mut self, _: PenPos, _: &str, _: u32) {}
+    fn auto_collect(&self) -> bool {
+        false
+    }
+}
