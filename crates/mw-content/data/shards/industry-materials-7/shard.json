@@ -1,0 +1,1214 @@
+{
+  "group": "industry-materials-7",
+  "entries": [
+    {
+      "id": "base:gear_copper",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "gear",
+        "material": "copper",
+        "quarters": 12,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_copper",
+                3
+              ]
+            ],
+            "outputs": [
+              [
+                "base:gear_copper",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:gear_tin",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "gear",
+        "material": "tin",
+        "quarters": 12,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_tin",
+                3
+              ]
+            ],
+            "outputs": [
+              [
+                "base:gear_tin",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:gear_lead",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "gear",
+        "material": "lead",
+        "quarters": 12,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_lead",
+                3
+              ]
+            ],
+            "outputs": [
+              [
+                "base:gear_lead",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:gear_solder",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "gear",
+        "material": "solder",
+        "quarters": 12,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_solder",
+                3
+              ]
+            ],
+            "outputs": [
+              [
+                "base:gear_solder",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:gear_zinc",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "gear",
+        "material": "zinc",
+        "quarters": 12,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_zinc",
+                3
+              ]
+            ],
+            "outputs": [
+              [
+                "base:gear_zinc",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:gear_bronze",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "gear",
+        "material": "bronze",
+        "quarters": 12,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_bronze",
+                3
+              ]
+            ],
+            "outputs": [
+              [
+                "base:gear_bronze",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:gear_iron",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "gear",
+        "material": "iron",
+        "quarters": 12,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_iron",
+                3
+              ]
+            ],
+            "outputs": [
+              [
+                "base:gear_iron",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:gear_gold",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "gear",
+        "material": "gold",
+        "quarters": 12,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_gold",
+                3
+              ]
+            ],
+            "outputs": [
+              [
+                "base:gear_gold",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:gear_silver",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "gear",
+        "material": "silver",
+        "quarters": 12,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_silver",
+                3
+              ]
+            ],
+            "outputs": [
+              [
+                "base:gear_silver",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:gear_brass",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "gear",
+        "material": "brass",
+        "quarters": 12,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_brass",
+                3
+              ]
+            ],
+            "outputs": [
+              [
+                "base:gear_brass",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:gear_nickel",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "gear",
+        "material": "nickel",
+        "quarters": 12,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_nickel",
+                3
+              ]
+            ],
+            "outputs": [
+              [
+                "base:gear_nickel",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:gear_steel",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "gear",
+        "material": "steel",
+        "quarters": 12,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_steel",
+                3
+              ]
+            ],
+            "outputs": [
+              [
+                "base:gear_steel",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:gear_aluminum",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "gear",
+        "material": "aluminum",
+        "quarters": 12,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_aluminum",
+                3
+              ]
+            ],
+            "outputs": [
+              [
+                "base:gear_aluminum",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:gear_stainless",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "gear",
+        "material": "stainless",
+        "quarters": 12,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_stainless",
+                3
+              ]
+            ],
+            "outputs": [
+              [
+                "base:gear_stainless",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:gear_electrum",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "gear",
+        "material": "electrum",
+        "quarters": 12,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_electrum",
+                3
+              ]
+            ],
+            "outputs": [
+              [
+                "base:gear_electrum",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:gear_nichrome",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "gear",
+        "material": "nichrome",
+        "quarters": 12,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_nichrome",
+                3
+              ]
+            ],
+            "outputs": [
+              [
+                "base:gear_nichrome",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:gear_platinum",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "gear",
+        "material": "platinum",
+        "quarters": 12,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_platinum",
+                3
+              ]
+            ],
+            "outputs": [
+              [
+                "base:gear_platinum",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:gear_chromium",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "gear",
+        "material": "chromium",
+        "quarters": 12,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_chromium",
+                3
+              ]
+            ],
+            "outputs": [
+              [
+                "base:gear_chromium",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:gear_uranium",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "gear",
+        "material": "uranium",
+        "quarters": 12,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_uranium",
+                3
+              ]
+            ],
+            "outputs": [
+              [
+                "base:gear_uranium",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:gear_titanium",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "gear",
+        "material": "titanium",
+        "quarters": 12,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_titanium",
+                3
+              ]
+            ],
+            "outputs": [
+              [
+                "base:gear_titanium",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:gear_tungsten",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "gear",
+        "material": "tungsten",
+        "quarters": 12,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_tungsten",
+                3
+              ]
+            ],
+            "outputs": [
+              [
+                "base:gear_tungsten",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:tube_copper",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "tube",
+        "material": "copper",
+        "quarters": 8,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_copper",
+                2
+              ]
+            ],
+            "outputs": [
+              [
+                "base:tube_copper",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:tube_tin",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "tube",
+        "material": "tin",
+        "quarters": 8,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_tin",
+                2
+              ]
+            ],
+            "outputs": [
+              [
+                "base:tube_tin",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:tube_lead",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "tube",
+        "material": "lead",
+        "quarters": 8,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_lead",
+                2
+              ]
+            ],
+            "outputs": [
+              [
+                "base:tube_lead",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:tube_solder",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "tube",
+        "material": "solder",
+        "quarters": 8,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_solder",
+                2
+              ]
+            ],
+            "outputs": [
+              [
+                "base:tube_solder",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:tube_zinc",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "tube",
+        "material": "zinc",
+        "quarters": 8,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_zinc",
+                2
+              ]
+            ],
+            "outputs": [
+              [
+                "base:tube_zinc",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:tube_bronze",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "tube",
+        "material": "bronze",
+        "quarters": 8,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_bronze",
+                2
+              ]
+            ],
+            "outputs": [
+              [
+                "base:tube_bronze",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:tube_iron",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "tube",
+        "material": "iron",
+        "quarters": 8,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_iron",
+                2
+              ]
+            ],
+            "outputs": [
+              [
+                "base:tube_iron",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:tube_gold",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "tube",
+        "material": "gold",
+        "quarters": 8,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_gold",
+                2
+              ]
+            ],
+            "outputs": [
+              [
+                "base:tube_gold",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:tube_silver",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "tube",
+        "material": "silver",
+        "quarters": 8,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_silver",
+                2
+              ]
+            ],
+            "outputs": [
+              [
+                "base:tube_silver",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:tube_brass",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "tube",
+        "material": "brass",
+        "quarters": 8,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_brass",
+                2
+              ]
+            ],
+            "outputs": [
+              [
+                "base:tube_brass",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:tube_nickel",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "tube",
+        "material": "nickel",
+        "quarters": 8,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_nickel",
+                2
+              ]
+            ],
+            "outputs": [
+              [
+                "base:tube_nickel",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:tube_steel",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "tube",
+        "material": "steel",
+        "quarters": 8,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_steel",
+                2
+              ]
+            ],
+            "outputs": [
+              [
+                "base:tube_steel",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:tube_aluminum",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "tube",
+        "material": "aluminum",
+        "quarters": 8,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_aluminum",
+                2
+              ]
+            ],
+            "outputs": [
+              [
+                "base:tube_aluminum",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:tube_stainless",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "tube",
+        "material": "stainless",
+        "quarters": 8,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_stainless",
+                2
+              ]
+            ],
+            "outputs": [
+              [
+                "base:tube_stainless",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:tube_electrum",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "tube",
+        "material": "electrum",
+        "quarters": 8,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_electrum",
+                2
+              ]
+            ],
+            "outputs": [
+              [
+                "base:tube_electrum",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:tube_nichrome",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "tube",
+        "material": "nichrome",
+        "quarters": 8,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_nichrome",
+                2
+              ]
+            ],
+            "outputs": [
+              [
+                "base:tube_nichrome",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:tube_platinum",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "tube",
+        "material": "platinum",
+        "quarters": 8,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_platinum",
+                2
+              ]
+            ],
+            "outputs": [
+              [
+                "base:tube_platinum",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:tube_chromium",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "tube",
+        "material": "chromium",
+        "quarters": 8,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_chromium",
+                2
+              ]
+            ],
+            "outputs": [
+              [
+                "base:tube_chromium",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:tube_uranium",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "tube",
+        "material": "uranium",
+        "quarters": 8,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_uranium",
+                2
+              ]
+            ],
+            "outputs": [
+              [
+                "base:tube_uranium",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:tube_titanium",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "tube",
+        "material": "titanium",
+        "quarters": 8,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_titanium",
+                2
+              ]
+            ],
+            "outputs": [
+              [
+                "base:tube_titanium",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:tube_tungsten",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "tube",
+        "material": "tungsten",
+        "quarters": 8,
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:ingot_tungsten",
+                2
+              ]
+            ],
+            "outputs": [
+              [
+                "base:tube_tungsten",
+                1
+              ]
+            ],
+            "machine": "base:former_t1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:tube_plastic",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "tube",
+        "material": "plastic",
+        "quarters": 8
+      }
+    },
+    {
+      "id": "base:tube_rubber",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "tube",
+        "material": "rubber",
+        "quarters": 8
+      }
+    },
+    {
+      "id": "base:tube_resin",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "tube",
+        "material": "resin",
+        "quarters": 8
+      }
+    }
+  ]
+}
