@@ -19,7 +19,8 @@ impl VoxelGame {
         if self.simulation.revision(mw_mod_drops::DROPS_ID).is_none() {
             return false;
         }
-        let Some(held) = s.inv.held() else {
+        // 地面格式尚不能承载完整数据，拒绝时必须保留手中物品。
+        let Some(held) = s.inv.held().filter(|s| s.data.is_none()) else {
             return false;
         };
         let n = if whole { held.count } else { 1 };

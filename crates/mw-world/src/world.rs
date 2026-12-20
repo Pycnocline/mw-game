@@ -72,6 +72,7 @@ pub struct World {
     /// 供增量光照使用；没有记录的区块（新放入、边界光照待重算）只能整体重算。
     pub(crate) lit: HashMap<ChunkPos, Arc<Chunk>>,
     modified: BTreeSet<ChunkPos>,
+    edit_check: Option<Box<dyn Fn(BlockPos) -> bool + Send + Sync>>,
     pub(crate) rev_counter: u64,
 }
 
@@ -132,6 +133,11 @@ impl World {
         self.block(pos).unwrap_or(AIR)
     }
 
+    /// 为有外部状态的方块安装宿主检查。拒绝替换时两种写入口都返回 None，不发事件。
+    pub fn set_edit_check(&mut self, check: impl Fn(BlockPos) -> bool + Send + Sync + 'static) {
+        self.edit_check = Some(Box::new(check));
+    }
+
     fn write_block(
         &mut self,
         pos: BlockPos,
@@ -139,6 +145,10 @@ impl World {
         light_if: impl FnOnce(BlockId, BlockId) -> bool,
     ) -> Option<BlockId> {
         let chunk = self.chunks.get_mut(&pos.chunk())?;
+        let prev = chunk.get(pos.local());
+        if prev != AIR && prev != id && self.edit_check.as_ref().is_some_and(|check| !check(pos)) {
+            return None;
+        }
         let old = Arc::make_mut(chunk).set(pos.local(), id);
         if old != id {
             self.events

@@ -3,11 +3,11 @@
 //! 每帧按玩家周围的方块判断环境（熔岩、水、窒息、虚空），把落地的下落距离交给
 //! 生命状态，死亡时把背包收进遗物箱。纯规则在 `mw-vitals`，这里只管“世界里发生了什么”。
 
-use crate::chests::{Chest, ChestStack};
+use crate::chests::Chest;
 use crate::game::VoxelGame;
 use crate::survival::{Mode, Survival};
 use glam::Vec3;
-use mw_items::{Inventory, ItemStack};
+use mw_items::{Inventory, ItemRegistry};
 use mw_player::{FrameInput, StepReport};
 use mw_vitals::{DamageSource, Hit, Surroundings, Vitals, VitalsConfig};
 use mw_world::{BlockAccess, BlockPos, BlockRegistry};
@@ -248,19 +248,26 @@ impl VoxelGame {
             let Some(spot) = spots.find(|&p| self.block(p) == Some(mw_world::AIR)) else {
                 break;
             };
-            self.set_block(spot, id);
+            if self.set_block(spot, id).is_none() {
+                break;
+            }
             let Some(chest) = self.chest_at(spot) else {
+                self.set_block(spot, mw_world::AIR);
                 break;
             };
             let mut chest = chest.write().unwrap_or_else(|e| e.into_inner());
-            let mut slot = 0;
             for inv in [
                 &mut s.inv.inv,
                 &mut s.inv.upgrades,
                 &mut s.inv.back,
                 &mut s.inv.pack,
             ] {
-                slot = fill(&mut chest, slot, inv);
+                fill(&mut chest, inv, s.items, self.items());
+            }
+            if chest.total() == 0 {
+                drop(chest);
+                self.set_block(spot, mw_world::AIR);
+                break;
             }
             first = first.or(Some(spot));
         }
@@ -271,29 +278,17 @@ impl VoxelGame {
 fn has_loot(s: &Survival<'_>) -> bool {
     [&s.inv.inv, &s.inv.upgrades, &s.inv.back, &s.inv.pack]
         .iter()
-        .any(|i| i.slots().iter().flatten().any(|st| st.data.is_none()))
+        .any(|i| i.slots().iter().any(Option::is_some))
 }
 
-/// 把 `inv` 里没有附加数据的堆依次搬进箱子，从 `slot` 起；返回下一个空位。
-fn fill(chest: &mut Chest, mut slot: usize, inv: &mut Inventory) -> usize {
+fn fill(chest: &mut Chest, inv: &mut Inventory, from: &ItemRegistry, to: &ItemRegistry) {
     for i in 0..inv.len() {
-        let Some(st) = inv.get(i).filter(|st: &ItemStack| st.data.is_none()) else {
-            continue;
-        };
-        while slot < chest.slots().len() && chest.slots()[slot].is_some() {
-            slot += 1;
+        let Some(st) = inv.get(i) else { continue };
+        if let Some(stack) = crate::container_edits::transfer(st, from, to) {
+            let n = chest.give(stack);
+            if n > 0 {
+                inv.take_from(i, n);
+            }
         }
-        if slot >= chest.slots().len() {
-            return slot;
-        }
-        let rest = chest.set_slot(
-            slot,
-            Some(ChestStack {
-                item: st.item.0,
-                count: st.count,
-            }),
-        );
-        inv.set(i, rest.map(|r| ItemStack::new(st.item, r.count)));
     }
-    slot
 }

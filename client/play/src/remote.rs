@@ -106,7 +106,8 @@ impl VoxelGame {
             actors,
             attack_cooldown_ms: 0,
             block_tiles: Default::default(),
-        })
+        }
+        .with_container_guards())
     }
 
     /// 应用远端权威区块快照：替换本地区块并触发重光照与网格重建，不标记为本地已修改。

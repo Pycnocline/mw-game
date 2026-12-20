@@ -141,14 +141,14 @@ fn sandbox_lifecycle_mines_crafts_builds_chests_and_reloads_save() {
         game.set_block(p1, bench_id).unwrap();
         game.set_block(p2, chest_id).unwrap();
         let chest = game.chest_at(p2).expect("底座箱子应可打开");
-        chest.write().unwrap().give(ChestStack {
-            item: pick_item,
-            count: 1,
-        });
-        chest.write().unwrap().give(ChestStack {
-            item: stick_item,
-            count: 4,
-        });
+        chest
+            .write()
+            .unwrap()
+            .give(ChestStack::new(mw_items::ItemId(pick_item), 1));
+        chest
+            .write()
+            .unwrap()
+            .give(ChestStack::new(mw_items::ItemId(stick_item), 4));
         game.save().unwrap();
         (
             p0, p1, p2, planks_id, bench_id, chest_id, pick_item, stick_item,
@@ -213,10 +213,7 @@ fn empty_gameplay_pack_loads_steps_saves_and_unloads_cleanly() {
             .unwrap()
             .write()
             .unwrap()
-            .give(ChestStack {
-                item: stone_item,
-                count: 9,
-            });
+            .give(ChestStack::new(mw_items::ItemId(stone_item), 9));
         game.save().unwrap();
         assert!(game.unload_pack("test:empty"));
         assert!(!game.unload_pack("test:empty"));

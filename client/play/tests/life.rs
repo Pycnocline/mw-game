@@ -78,7 +78,7 @@ fn death_moves_the_inventory_into_a_relic_chest_then_respawn_restores() {
     assert_eq!(g.block(relic), Some(chest));
     assert!(s.inv.inv.slots().iter().all(Option::is_none), "背包已清空");
     let held = g.chest_at(relic).unwrap().read().unwrap().slots()[0];
-    assert_eq!(held.map(|h| (h.item, h.count)), Some((stone.0, 40)));
+    assert_eq!(held.map(|h| (h.item, h.count)), Some((stone, 40)));
 
     // 死着不能走动，也不会再死一次。
     let walk = FrameInput {
@@ -113,4 +113,57 @@ fn falling_into_the_void_kills() {
         }
     }
     assert!(dead, "掉出世界应当致死");
+}
+
+#[test]
+fn a_full_bag_of_distinct_tools_spills_into_a_second_relic_without_duplication() {
+    let mut g = VoxelGame::open_with_packs(
+        &Default::default(),
+        None,
+        7,
+        cfg(),
+        mw_play::WorldProfile::stable(),
+        mw_play::PackConfig::sandbox_only(),
+    )
+    .unwrap();
+    settle(&mut g);
+    let (items, _) = default_items().unwrap();
+    let mut inv = PlayerInv::new();
+    let n = inv.inv.len();
+    assert!(n > 27);
+    let tool = ItemStack::new(items.id("wooden_pick").unwrap(), 1);
+    for i in 0..n {
+        inv.inv.set(
+            i,
+            Some(items.with_entry(tool, "stamp", Some(vec![i as u8]))),
+        );
+    }
+    let mut s = Survival {
+        inv: &mut inv,
+        items: &items,
+        mode: Mode::Survival,
+    };
+    g.apply_damage(DamageSource::Command, 999);
+    let death = g
+        .frame_with(&FrameInput::default(), 0.016, &mut s)
+        .died
+        .unwrap();
+    assert!(death.relic.is_some());
+    assert_eq!(g.chests().len(), 2);
+    assert!(s.inv.inv.slots().iter().all(Option::is_none));
+    let p = death.at.floor();
+    let home = BlockPos::new(p.x as i32, p.y as i32, p.z as i32);
+    let mut seen = vec![];
+    for i in 0..27 {
+        let at = home.offset([i % 3 - 1, i / 9, (i / 3) % 3 - 1]);
+        if let Some(c) = g.chest_at(at) {
+            for stack in c.read().unwrap().slots().iter().flatten() {
+                assert_eq!(stack.count, 1);
+                assert_eq!(stack.item, g.items().id("wooden_pick").unwrap());
+                seen.push(g.items().entry(*stack, "stamp").unwrap()[0]);
+            }
+        }
+    }
+    seen.sort_unstable();
+    assert_eq!(seen, (0..n as u8).collect::<Vec<_>>());
 }

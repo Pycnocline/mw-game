@@ -112,3 +112,32 @@ fn fork_terrain_produces_an_independent_generational_world() {
     assert_eq!(orig.read_state("chests").unwrap().unwrap(), b"v1");
     assert!(back.get(ChunkPos::new(0, 0, 0)).unwrap().is_some());
 }
+
+#[test]
+fn restoring_a_generation_recovers_player_files_and_keeps_the_pre_restore_copy() {
+    let root = root("sidecars");
+    let dir = world(&root, "w");
+    let files = [
+        "player.json",
+        "vitals.txt",
+        "diet.txt",
+        "cheats.txt",
+        "waypoints.txt",
+    ];
+    for name in files {
+        fs::write(dir.join(name), format!("old {name}")).unwrap();
+    }
+    let snapshot = create_backup(&dir, 11, 3).unwrap();
+    for name in files {
+        fs::write(dir.join(name), format!("new {name}")).unwrap();
+    }
+    let before = restore_backup(&dir, &snapshot, 12).unwrap();
+    for name in files {
+        assert_eq!(
+            fs::read_to_string(dir.join(name)).unwrap(),
+            format!("old {name}")
+        );
+        let path = dir.join("backups").join(&before).join(name);
+        assert_eq!(fs::read_to_string(path).unwrap(), format!("new {name}"));
+    }
+}

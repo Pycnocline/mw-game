@@ -3,12 +3,9 @@
 //! 只存玩家改过的区块和元数据（种子、出生点、保底点、玩家位置），其余区块读档后
 //! 由种子重新生成。没有存档目录时整个模块不起作用，世界只存在于内存。
 
-use crate::saving_meta::{
-    generator_catalog, migrate_report_notices, migrate_stamp, parse_pos, parse_vec,
-    validate_world_pin, SaveNotice,
-};
+use crate::saving_meta::{generator_catalog, parse_pos, parse_vec, validate_world_pin, SaveNotice};
 use glam::Vec3;
-use mw_migrate::{builtin, current_targets, open_or_upgrade, Options as MigrateOptions, SaveLock};
+use mw_migrate::SaveLock;
 use mw_runtime::profile::{WorldProfile, RECORD_KEY};
 use mw_runtime::WorldWorkers;
 use mw_save::{ChunkStore, DirStore, SaveError, SavedSource, WorldMeta};
@@ -27,7 +24,9 @@ pub struct Saving {
     source: Arc<Source>,
     since: f32,
     reported_problems: usize,
-    pending: Vec<SaveNotice>,
+    pub(crate) pending: Vec<SaveNotice>,
+    pub(crate) dir: PathBuf,
+    retry_snapshot: bool,
     _lock: SaveLock,
 }
 
@@ -63,30 +62,12 @@ pub fn open(
 ) -> Result<Opened, String> {
     if let Some(d) = dir.as_ref().filter(|d| d.join("world.txt").exists()) {
         let probe_catalog = generator_catalog(palette.clone(), Vec::new());
-        let opts = MigrateOptions {
-            stamp: migrate_stamp(),
-            ..MigrateOptions::default()
-        };
-        let opened = open_or_upgrade(
-            d,
-            &builtin(),
-            &current_targets(),
-            &opts,
-            |path| DirStore::open_writable(path, registry),
-            |meta| validate_world_pin(meta, &probe_catalog),
-        )
-        .map_err(|e| e.to_string())?;
-        let mut pending = opened
-            .upgrade
-            .as_ref()
-            .map(migrate_report_notices)
-            .unwrap_or_default();
-        if let Some(layout) = &opened.layout {
-            if let Some(backup) = layout.backup.as_deref() {
-                eprintln!("已将存档布局升级为代文件，备份位置：{backup}");
-            }
-        }
-        let store = opened.store;
+        let lock = SaveLock::acquire(d).map_err(|e| e.to_string())?;
+        mw_migrate::recover(&mut mw_migrate::DirFs::new(d))
+            .map_err(|e| format!("恢复中断的存档升级失败：{e:?}"))?;
+        let store = DirStore::open_readonly(d, registry).map_err(|e| e.to_string())?;
+        validate_world_pin(store.meta(), &probe_catalog)?;
+        let mut pending = Vec::new();
         let meta = store.meta().clone();
         let pin = read_pin(&meta.records)?;
         let overrides = meta
@@ -129,7 +110,9 @@ pub fn open(
             since: 0.,
             reported_problems: 0,
             pending,
-            _lock: opened.lock,
+            _lock: lock,
+            dir: d.clone(),
+            retry_snapshot: false,
         });
         return Ok(Opened {
             seed: world_seed,
@@ -174,6 +157,8 @@ pub fn open(
                         reported_problems: 0,
                         pending: Vec::new(),
                         _lock: lock,
+                        dir: d.clone(),
+                        retry_snapshot: false,
                     },
                 ))
             })();
@@ -204,14 +189,22 @@ pub fn open(
 }
 
 impl Saving {
+    /// 失败的快照须完整重试，不能先单独刷出新地形。
+    pub fn defer_eviction_flush(&mut self) {
+        self.retry_snapshot = true;
+    }
+
     /// 被卸载的改动区块立刻交给存储，之后再读到的是改后的内容。
     pub fn evicted(&self, list: Vec<(ChunkPos, Chunk)>) -> Result<(), SaveError> {
         if list.is_empty() {
             return Ok(());
         }
-        // 改动区块出了内存就必须落盘，否则崩溃后这些改动会丢。
+
         self.source.with_store(|s| {
             list.iter().for_each(|(p, c)| s.put(*p, c));
+            if self.retry_snapshot {
+                return Ok(());
+            }
             s.flush()
         })
     }
@@ -240,7 +233,7 @@ impl Saving {
     }
 
     /// 写入仍在世界里的改动区块和玩家位置，并落盘。`extra` 趁同一次落盘写别的状态，
-    /// 返回没写成的说明，只提示不中断。
+    /// 返回错误时等待整批重试，同时保留脏区块。
     pub fn save(
         &mut self,
         modified: Vec<(ChunkPos, Chunk)>,
@@ -250,7 +243,7 @@ impl Saving {
         extra: impl FnOnce(&mut DirStore) -> Vec<String>,
     ) -> Result<(), String> {
         self.since = 0.;
-        self.source.with_store(|s| {
+        let result = self.source.with_store(|s| {
             s.begin_batch();
             modified.iter().for_each(|(p, c)| s.put(*p, c));
             let problems = extra(s);
@@ -286,6 +279,11 @@ impl Saving {
                 s.abort_batch();
             }
             res.map_err(|e| e.to_string())
-        })
+        });
+        self.retry_snapshot = result.is_err();
+        result
     }
 }
+
+#[cfg(test)]
+mod retry;

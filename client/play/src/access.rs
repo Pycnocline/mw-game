@@ -12,6 +12,12 @@ impl VoxelGame {
         self.streamer.stats()
     }
 
+    /// 桌面背包和容器使用同一份物品及配方表，避免跨表解释数据句柄。
+    pub fn shared_catalog(&self) -> (std::sync::Arc<ItemRegistry>, std::sync::Arc<RecipeRegistry>) {
+        let base = &self.simulation.state().base;
+        (base.items.clone(), base.recipes.clone())
+    }
+
     /// 底座持有的物品表。
     pub fn items(&self) -> &ItemRegistry {
         &self.simulation.state().base.items

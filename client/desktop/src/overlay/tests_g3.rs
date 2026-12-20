@@ -45,20 +45,10 @@ fn time_set_day_at_305s_keeps_simulation_and_furnace_unchanged() {
     let furnace = g.furnace_at(at).unwrap();
     {
         let mut guard = furnace.write().unwrap();
-        guard.set_slot(
-            0,
-            Some(FurnaceStack {
-                item: ore,
-                count: 64,
-            }),
-            64,
-        );
+        guard.set_slot(0, Some(FurnaceStack::new(mw_items::ItemId(ore), 64)), 64);
         guard.set_slot(
             FURNACE_FUEL_SLOT,
-            Some(FurnaceStack {
-                item: coal,
-                count: 4,
-            }),
+            Some(FurnaceStack::new(mw_items::ItemId(coal), 4)),
             64,
         );
     }

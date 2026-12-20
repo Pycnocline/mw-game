@@ -122,8 +122,9 @@ impl VoxelGame {
             enable_combat,
             packs: mounted_packs,
         };
+        let mut opened = opened;
         let simulation =
-            PlayState::open(&registry, opened.seed, opened.saving.as_ref(), effective)?;
+            PlayState::open(&registry, opened.seed, opened.saving.as_mut(), effective)?;
         let env = crate::environment::EnvState::open(opened.saving.as_ref());
         let actors = crate::actors::ActorsState::open(
             opened.seed,
@@ -167,7 +168,8 @@ impl VoxelGame {
             actors,
             attack_cooldown_ms: 0,
             block_tiles: Default::default(),
-        })
+        }
+        .with_container_guards())
     }
 
     /// 卸载指定标识的额外玩法包；若存在并被移除则返回 `true`。

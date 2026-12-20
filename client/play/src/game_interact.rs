@@ -8,7 +8,7 @@ use glam::{IVec3, Vec3};
 use mw_player::{FrameInput, FrameOutput as PlayerOutput, MiningEvent};
 use mw_vitals::DamageSource;
 use mw_world::environment::EnvironmentView;
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, AIR};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry};
 
 fn pos(c: IVec3) -> BlockPos {
     BlockPos::new(c.x, c.y, c.z)
@@ -96,9 +96,13 @@ impl VoxelGame {
         }
         let at = pos(cell);
         let block = self.streamer.world().block(at);
-        self.streamer
-            .world_mut()
-            .set_block_with(at, AIR, &*self.registry);
+        // 从容器转入空手持格的工具没有参与本次挖掘。
+        let tool = survival.as_ref().and_then(|s| s.inv.held());
+        if !self.mine_container(at, survival.as_deref_mut()) {
+            fx.notices
+                .push(crate::i18n::tr("play.container.take_first"));
+            return;
+        }
         self.streamer.mark_interactive(at);
         if let Some(b) = block {
             crate::doors::break_door_partner(self.streamer.world_mut(), &*self.registry, at, b);
@@ -122,7 +126,7 @@ impl VoxelGame {
                 }
             }
             if s.mode == crate::survival::Mode::Survival {
-                if let Some(held_stack) = s.inv.held() {
+                if let Some(held_stack) = tool.filter(|t| Some(*t) == s.inv.held()) {
                     if s.items.get(held_stack.item).tool.is_some() {
                         match s.items.damage_tool(held_stack, 1) {
                             Some(updated) => s.inv.inv.set(s.inv.selected, Some(updated)),

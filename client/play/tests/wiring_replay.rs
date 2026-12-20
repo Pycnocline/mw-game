@@ -43,10 +43,7 @@ fn repeat_sandbox_operations() {
         .unwrap()
         .write()
         .unwrap()
-        .give(ChestStack {
-            item: ore.0,
-            count: 40,
-        });
+        .give(ChestStack::new(mw_items::ItemId(ore.0), 40));
     g.tank_at(at(4))
         .unwrap()
         .write()

@@ -62,13 +62,15 @@ fn step_ms(game: &mut VoxelGame, mut left: u64) {
 }
 
 fn put(f: &mw_play::SharedFurnace, slot: usize, item: u32, count: u32) {
-    f.write()
-        .unwrap()
-        .set_slot(slot, Some(FurnaceStack { item, count }), 64);
+    f.write().unwrap().set_slot(
+        slot,
+        Some(FurnaceStack::new(mw_items::ItemId(item), count)),
+        64,
+    );
 }
 
 fn stack(item: u32, count: u32) -> Option<FurnaceStack> {
-    Some(FurnaceStack { item, count })
+    Some(FurnaceStack::new(mw_items::ItemId(item), count))
 }
 
 #[test]
@@ -209,7 +211,7 @@ fn save_reload_roundtrips_and_missing_domain_loads_empty() {
         let mut reopened = sandbox(Some(dir.clone()), 99);
         let f = reopened.furnace_at(pos).unwrap();
         let guard = f.read().unwrap();
-        assert_eq!(guard.inputs[0].map(|s| (s.item, s.count)), Some((ore, 2)));
+        assert_eq!(guard.inputs[0].map(|s| (s.item.0, s.count)), Some((ore, 2)));
         assert_eq!((guard.fuel_left_ms, guard.progress_ms), (31_000, 1_000));
         assert_eq!(guard.active_recipe.as_deref(), Some("smelt_copper"));
         drop(guard);

@@ -698,6 +698,7 @@ play.setblock.out_of_range = 坐标超出范围
 play.setblock.unknown = 没有叫“{name}”的方块
 play.setblock.unloaded = 那个位置的区块还没有加载，先走近一点
 play.setblock.stateful = 带有箱子、机器等内部状态的方块不能用命令放置或替换
+play.container.take_first = 背包空间不足或容器不可用，请先取出带数据的物品
 play.look.drop_count = 数量 {count}
 play.look.drop_despawn = {secs} 秒后消失
 play.look.drop_pickup_wait = {secs} 秒后可拾取

@@ -6,6 +6,7 @@ use crate::loose::Loose;
 use crate::saving::Saving;
 use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_world::BlockRegistry;
+use std::sync::Arc;
 
 /// 底座箱子模块在本地调度中的标识。
 pub const CHESTS_ID: &str = "base:chests";
@@ -27,8 +28,8 @@ pub struct BaseSnapshot {
 
 /// 可玩端底座拥有的唯一状态。
 pub(crate) struct BaseState {
-    pub items: ItemRegistry,
-    pub recipes: RecipeRegistry,
+    pub items: Arc<ItemRegistry>,
+    pub recipes: Arc<RecipeRegistry>,
     pub chests: Chests,
     pub furnaces: Furnaces,
     pub loose: Loose,
@@ -40,18 +41,24 @@ impl BaseState {
         registry: &dyn BlockRegistry,
         items: ItemRegistry,
         recipes: RecipeRegistry,
-        saving: Option<&Saving>,
-    ) -> Self {
-        let chests = crate::chests_save::open(registry, &items, saving);
-        let furnaces = crate::furnaces_save::open(registry, &items, saving);
-        let loose = Loose::open(saving);
-        Self {
+        mut saving: Option<&mut Saving>,
+    ) -> Result<Self, String> {
+        let items = Arc::new(items);
+        let recipes = Arc::new(recipes);
+        let mut chests = Chests::new(registry, items.clone());
+        let mut furnaces = Furnaces::new(registry);
+        furnaces.guards = chests.guards.clone();
+        if let Some(saving) = saving.as_deref_mut() {
+            crate::container_migration::load(saving, registry, &mut chests, &mut furnaces)?;
+        }
+        let loose = Loose::open(saving.as_deref());
+        Ok(Self {
             items,
             recipes,
             chests,
             furnaces,
             loose,
-        }
+        })
     }
 
     /// 生成只读底座快照。

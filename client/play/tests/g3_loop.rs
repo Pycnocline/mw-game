@@ -65,9 +65,11 @@ fn craft_once(game: &VoxelGame, dim: usize, cells: &[(usize, &str)]) -> ItemStac
 }
 
 fn put(f: &SharedFurnace, slot: usize, item: u32, count: u32) {
-    f.write()
-        .unwrap()
-        .set_slot(slot, Some(FurnaceStack { item, count }), 64);
+    f.write().unwrap().set_slot(
+        slot,
+        Some(FurnaceStack::new(mw_items::ItemId(item), count)),
+        64,
+    );
 }
 
 fn aim_at_block(g: &mut VoxelGame, s: &mut Survival<'_>) -> BlockPos {
@@ -93,7 +95,7 @@ fn end_to_end_g3_base_building_loop_survives_save_and_reload() {
     let dir = temp_dir("base");
     let (fpos, bpos, rpos, torch_id) = {
         let mut g = sandbox(Some(dir.clone()), 42);
-        let (items, _) = mw_play::default_items().unwrap();
+        let (items, _) = g.shared_catalog();
         let mut inv = PlayerInv::new();
         inv.sync(&items);
         let mut s = Survival {
@@ -137,11 +139,11 @@ fn end_to_end_g3_base_building_loop_survives_save_and_reload() {
         put(&f, 0, log, 1);
         put(&f, FURNACE_FUEL_SLOT, log, 1);
         advance_by_ms(&mut g, 4_000);
-        assert_eq!(f.read().unwrap().output.map(|x| x.item), Some(charc));
+        assert_eq!(f.read().unwrap().output.map(|x| x.item.0), Some(charc));
         f.write().unwrap().output = None;
         put(&f, 0, iron_ore, 1);
         advance_by_ms(&mut g, 4_000);
-        assert_eq!(f.read().unwrap().output.map(|x| x.item), Some(ingot));
+        assert_eq!(f.read().unwrap().output.map(|x| x.item.0), Some(ingot));
 
         // 2. 用木炭合成火把，在工作台合成床。
         let torches = craft_once(&g, 2, &[(0, "charcoal"), (2, "stick")]);

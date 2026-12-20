@@ -219,10 +219,7 @@ fn storage_disk_and_chest_survive_legacy_domain_import() {
         .unwrap()
         .write()
         .unwrap()
-        .give(mw_play::ChestStack {
-            item: ore,
-            count: 40,
-        });
+        .give(mw_play::ChestStack::new(mw_items::ItemId(ore), 40));
     g.save().unwrap();
     drop(g);
     {

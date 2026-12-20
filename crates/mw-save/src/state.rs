@@ -99,6 +99,25 @@ pub(crate) fn decode(file: &[u8]) -> Result<Vec<u8>, SaveError> {
     Ok(body[4..].to_vec())
 }
 
+impl DirStore {
+    /// 校验域文件，保留坏文件原名，不记告警，供迁移预检。
+    pub fn read_state_checked(&self, domain: &str) -> Result<Option<Vec<u8>>, SaveError> {
+        if !valid(domain) {
+            return Err(SaveError::Corrupt(format!("域名不合法：{domain}")));
+        }
+        if self.is_generational() {
+            return self.gen_read_state(domain);
+        }
+        let path = self.dir().join(format!("state.{domain}.mws"));
+        let file = match fs::read(&path) {
+            Ok(bytes) => bytes,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(e) => return Err(e.into()),
+        };
+        decode(&file).map(Some)
+    }
+}
+
 impl StateStore for DirStore {
     fn immutable_generations(&self) -> bool {
         self.is_generational()
@@ -113,24 +132,17 @@ impl StateStore for DirStore {
     }
 
     fn read_state(&mut self, domain: &str) -> Result<Option<Vec<u8>>, SaveError> {
-        if !valid(domain) {
-            return Err(SaveError::Corrupt(format!("域名不合法：{domain}")));
-        }
-        if self.is_generational() {
-            return self.gen_read_state(domain);
-        }
-        let path = self.dir().join(format!("state.{domain}.mws"));
-        let file = match fs::read(&path) {
-            Ok(bytes) => bytes,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-            Err(e) => return Err(e.into()),
-        };
-        decode(&file).map(Some).inspect_err(|e| {
-            self.note_problem(format!("{domain}：{e}"));
-            if !self.readonly {
-                let _ = fs::rename(&path, path.with_extension("corrupt"));
+        let result = self.read_state_checked(domain);
+        if !self.is_generational() && valid(domain) {
+            if let Err(e @ SaveError::Corrupt(_)) = &result {
+                self.note_problem(format!("{domain}：{e}"));
+                if !self.readonly {
+                    let path = self.dir().join(format!("state.{domain}.mws"));
+                    let _ = fs::rename(&path, path.with_extension("corrupt"));
+                }
             }
-        })
+        }
+        result
     }
 
     fn write_state(&mut self, domain: &str, bytes: &[u8]) -> Result<(), SaveError> {

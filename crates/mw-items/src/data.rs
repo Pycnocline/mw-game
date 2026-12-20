@@ -53,6 +53,11 @@ impl ItemRegistry {
         self.data_table().lock().all[id.0 as usize].clone()
     }
 
+    /// 持久化前检查句柄，拒绝未在本表登记的值。
+    pub fn try_item_data(&self, id: DataId) -> Option<Arc<ItemData>> {
+        self.data_table().lock().all.get(id.0 as usize).cloned()
+    }
+
     /// 读一件物品的某个键。
     pub fn entry(&self, stack: ItemStack, key: &str) -> Option<Vec<u8>> {
         self.item_data(stack.data?).get(key).cloned()

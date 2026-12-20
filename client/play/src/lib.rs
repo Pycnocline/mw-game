@@ -24,6 +24,10 @@ mod chests_save;
 #[cfg(feature = "factory")]
 mod conduits;
 mod conduits_api;
+mod container_codec;
+mod container_edits;
+mod container_legacy;
+mod container_migration;
 #[cfg(feature = "factory")]
 mod containers;
 #[cfg(feature = "factory")]

@@ -41,10 +41,7 @@ impl ItemStore for ChestBridge {
         self.0
             .write()
             .unwrap_or_else(|e| e.into_inner())
-            .give(ChestStack {
-                item: stack.item,
-                count: stack.count,
-            })
+            .give(ChestStack::new(mw_items::ItemId(stack.item), stack.count))
     }
 
     fn take(&mut self, max: u32, filter: &dyn Fn(u32) -> bool) -> Option<Stack> {
@@ -53,7 +50,7 @@ impl ItemStore for ChestBridge {
             .unwrap_or_else(|e| e.into_inner())
             .take(max, filter)
             .map(|s| Stack {
-                item: s.item,
+                item: s.item.0,
                 count: s.count,
             })
     }
@@ -64,7 +61,7 @@ impl ItemStore for ChestBridge {
             .unwrap_or_else(|e| e.into_inner())
             .peek(filter)
             .map(|s| Stack {
-                item: s.item,
+                item: s.item.0,
                 count: s.count,
             })
     }

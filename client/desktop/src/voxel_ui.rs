@@ -51,7 +51,7 @@ impl VoxelUi {
     /// 读设置和该世界上次的玩家物品；创造背包按体素世界的方块表生成。
     pub fn in_world(game: &VoxelGame, world: Option<PathBuf>) -> Result<Self, String> {
         let (settings, _) = storage::load_settings();
-        let mut ui = GameUi::new(settings)?;
+        let mut ui = GameUi::with_catalog(settings, game.shared_catalog());
         let kit = game.bindings().creative_kit(ui.items(), game.registry());
         ui.set_other_inventory(kit);
         let msg = storage::restore_voxel_player(world.as_deref(), |text| ui.restore(text));

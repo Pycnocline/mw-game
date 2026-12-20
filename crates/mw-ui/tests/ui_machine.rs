@@ -183,3 +183,38 @@ fn machine_window_shows_every_main_slot_of_an_expanded_inventory() {
 fn the_tallest_panel_is_taller_than_the_default_inventory() {
     assert!(mw_ui::tallest_panel() > 300.0);
 }
+
+#[test]
+fn tagged_cursor_stays_on_full_bag_and_cannot_be_thrown_away() {
+    let w = world();
+    let d = Data {
+        items: &w.items,
+        recipes: &w.recipes,
+    };
+    let (mut ui, mut p) = (Ui::new(SIZE, Settings::default()), PlayerInv::new());
+    let mut m = furnace();
+    ui.open_machine(&m, p.inv.len());
+    let plain = stack(&w, "coal", 1);
+    for i in 0..p.inv.len() {
+        p.inv.set(i, Some(plain));
+    }
+    let tagged = w.items.with_entry(plain, "data", Some(vec![0, 1]));
+    p.cursor.0 = Some(tagged);
+    let close = UiEvent::Key(mw_ui::Key::Escape);
+    for e in [
+        UiEvent::Move { x: -100., y: -100. },
+        UiEvent::Press {
+            button: Button::Left,
+            shift: false,
+        },
+        close,
+    ] {
+        assert!(ui.event(&e, &d, &mut p, Some(&mut m)).is_empty());
+        assert_eq!(p.cursor.0, Some(tagged));
+        assert!(matches!(ui.screen, Screen::Machine(_)));
+    }
+    p.inv.set(0, None);
+    ui.event(&close, &d, &mut p, Some(&mut m));
+    assert_eq!(p.inv.get(0), Some(tagged));
+    assert!(p.cursor.0.is_none());
+}

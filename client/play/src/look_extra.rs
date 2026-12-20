@@ -83,9 +83,9 @@ impl VoxelGame {
         ))];
         let mut totals: Vec<(ItemId, u32)> = Vec::new();
         for s in slots.iter().flatten() {
-            match totals.iter_mut().find(|t| t.0 == ItemId(s.item)) {
-                Some(t) => t.1 += s.count,
-                None => totals.push((ItemId(s.item), s.count)),
+            match totals.iter_mut().find(|t| t.0 == s.item) {
+                Some(t) => t.1 = t.1.saturating_add(s.count),
+                None => totals.push((s.item, s.count)),
             }
         }
         totals.sort_by_key(|t| std::cmp::Reverse(t.1));
@@ -137,21 +137,21 @@ impl VoxelGame {
                 .map_or_else(|| format!("#{i}"), crate::i18n::item_def_name)
         };
         for s in f.inputs.iter().flatten() {
-            let (name, count) = (item_name(s.item), s.count.to_string());
+            let (name, count) = (item_name(s.item.0), s.count.to_string());
             lines.push(LookLine::detail(crate::i18n::tr_args(
                 "play.look.furnace.input",
                 &[("name", &name), ("count", &count)],
             )));
         }
         if let Some(s) = f.fuel {
-            let (name, count) = (item_name(s.item), s.count.to_string());
+            let (name, count) = (item_name(s.item.0), s.count.to_string());
             lines.push(LookLine::detail(crate::i18n::tr_args(
                 "play.look.furnace.fuel",
                 &[("name", &name), ("count", &count)],
             )));
         }
         if let Some(s) = f.output {
-            let (name, count) = (item_name(s.item), s.count.to_string());
+            let (name, count) = (item_name(s.item.0), s.count.to_string());
             lines.push(LookLine::detail(crate::i18n::tr_args(
                 "play.look.furnace.output",
                 &[("name", &name), ("count", &count)],

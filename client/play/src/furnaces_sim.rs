@@ -1,7 +1,7 @@
 //! 底座熔炉的熔炼推进与配方匹配逻辑。
 
 use crate::furnaces::{fuel_burn_ms, Furnace, FurnaceStack, FURNACE_INPUTS};
-use mw_items::{ItemId, ItemRegistry, ItemStack, Kind, Recipe, RecipeRegistry};
+use mw_items::{ItemRegistry, ItemStack, Kind, Recipe, RecipeRegistry};
 
 impl Furnace {
     /// 按模拟时间增量 `dt_ms` 推进熔炼与燃料消耗；返回状态是否发生变化。
@@ -67,17 +67,17 @@ impl Furnace {
         let Some(f) = self.fuel else {
             return false;
         };
-        let key = &items.get(ItemId(f.item)).key;
+        if f.data.is_some() || f.count == 0 {
+            return false;
+        }
+        let key = &items.get(f.item).key;
         let Some(burn_ms) = fuel_burn_ms(key) else {
             return false;
         };
         self.fuel = if f.count <= 1 {
             None
         } else {
-            Some(FurnaceStack {
-                item: f.item,
-                count: f.count - 1,
-            })
+            Some(f.with_count(f.count - 1))
         };
         self.fuel_left_ms = burn_ms;
         self.fuel_max_ms = burn_ms;
@@ -148,18 +148,8 @@ impl Furnace {
         if let Kind::Process { inputs, .. } = &r.kind {
             if has_inputs(&self.inputs, inputs) && can_accept_output(self.output, items, r) {
                 take_inputs(&mut self.inputs, inputs);
-                let out_item = r.output.item.0;
-                let out_count = r.output.count;
-                self.output = Some(match self.output {
-                    Some(cur) if cur.item == out_item => FurnaceStack {
-                        item: out_item,
-                        count: cur.count + out_count,
-                    },
-                    _ => FurnaceStack {
-                        item: out_item,
-                        count: out_count,
-                    },
-                });
+                let count = self.output.map_or(0, |cur| cur.count) + r.output.count;
+                self.output = Some(r.output.with_count(count));
             }
         }
         self.clear_progress();
@@ -167,26 +157,16 @@ impl Furnace {
 }
 
 fn has_inputs(slots: &[Option<FurnaceStack>; FURNACE_INPUTS], req: &[ItemStack]) -> bool {
-    req.iter().all(|need| {
-        let have: u32 = slots
-            .iter()
-            .flatten()
-            .filter(|s| s.item == need.item.0)
-            .map(|s| s.count)
-            .sum();
-        have >= need.count
-    })
+    let mut available = *slots;
+    take_inputs(&mut available, req)
 }
 
-fn take_inputs(slots: &mut [Option<FurnaceStack>; FURNACE_INPUTS], req: &[ItemStack]) {
+fn take_inputs(slots: &mut [Option<FurnaceStack>; FURNACE_INPUTS], req: &[ItemStack]) -> bool {
     for need in req {
         let mut left = need.count;
         for slot in slots.iter_mut() {
-            if left == 0 {
-                break;
-            }
             if let Some(s) = slot {
-                if s.item == need.item.0 {
+                if s.same_kind(need) {
                     let take = left.min(s.count);
                     s.count -= take;
                     left -= take;
@@ -196,7 +176,11 @@ fn take_inputs(slots: &mut [Option<FurnaceStack>; FURNACE_INPUTS], req: &[ItemSt
                 }
             }
         }
+        if left > 0 {
+            return false;
+        }
     }
+    true
 }
 
 fn can_accept_output(output: Option<FurnaceStack>, items: &ItemRegistry, r: &Recipe) -> bool {
@@ -204,7 +188,7 @@ fn can_accept_output(output: Option<FurnaceStack>, items: &ItemRegistry, r: &Rec
     match output {
         None => r.output.count <= max_stack,
         Some(cur) => {
-            cur.item == r.output.item.0 && cur.count.saturating_add(r.output.count) <= max_stack
+            cur.same_kind(&r.output) && r.output.count <= max_stack.saturating_sub(cur.count)
         }
     }
 }

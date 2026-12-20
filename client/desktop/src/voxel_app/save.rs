@@ -52,28 +52,39 @@ impl Play {
 
     /// 保存世界、玩家背包与叠加状态；任一失败均推送进 HUD 通知队列。
     pub(super) fn save(&mut self) {
+        self.save_snapshot();
+    }
+
+    fn save_snapshot(&mut self) -> bool {
         if self.net.is_some() {
-            return;
+            return true;
         }
         if let Err(e) = self.game.save() {
             let msg = tr_args("desk.save.failed", &[("error", &e)]);
             crate::diag::log(Level::Error, "voxel_app", &msg);
             eprintln!("{msg}");
             self.push_notice(msg);
+            // 容器保存失败时不得单独覆盖背包或创建退出备份。
+            return false;
         }
         if let Err(e) = self.vui.save() {
             crate::diag::log(Level::Error, "voxel_app", &e);
             eprintln!("{e}");
             self.push_notice(e);
+            return false;
         }
+        let mut saved = true;
         for e in self.overlay.save() {
             crate::diag::log(Level::Error, "voxel_app", &e);
             self.push_notice(e);
+            saved = false;
         }
         for e in self.overlay.save_vitals(&self.game) {
             crate::diag::log(Level::Error, "voxel_app", &e);
             self.push_notice(e);
+            saved = false;
         }
+        saved
     }
 
     /// 正常退出世界时存档并尽力创建一次滚动备份，失败写入日志与 HUD 队列，不阻塞退出。
@@ -82,7 +93,9 @@ impl Play {
             session.disconnect();
             return;
         }
-        self.save();
+        if !self.save_snapshot() {
+            return;
+        }
         let Some(dir) = self.world.as_deref() else {
             return;
         };

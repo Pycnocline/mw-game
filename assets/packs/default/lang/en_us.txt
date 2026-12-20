@@ -698,6 +698,7 @@ play.setblock.out_of_range = Coordinates out of range
 play.setblock.unknown = Unknown block "{name}"
 play.setblock.unloaded = That chunk is not loaded yet; move closer
 play.setblock.stateful = Blocks with internal state (chests, machines, etc.) cannot be placed or replaced by command
+play.container.take_first = Inventory full or container unavailable. Remove items with attached data first.
 play.look.drop_count = Count {count}
 play.look.drop_despawn = Despawns in {secs}s
 play.look.drop_pickup_wait = Pickable in {secs}s

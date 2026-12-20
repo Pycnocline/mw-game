@@ -60,9 +60,11 @@ fn advance_to_ms(game: &mut VoxelGame, target_ms: u64) {
 }
 
 fn put(f: &SharedFurnace, slot: usize, item: u32, count: u32) {
-    f.write()
-        .unwrap()
-        .set_slot(slot, Some(FurnaceStack { item, count }), 64);
+    f.write().unwrap().set_slot(
+        slot,
+        Some(FurnaceStack::new(mw_items::ItemId(item), count)),
+        64,
+    );
 }
 
 #[test]

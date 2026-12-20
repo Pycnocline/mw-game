@@ -2,8 +2,8 @@
 //! 不依赖 `mw-machine-ui` 或工厂玩法包。
 
 use super::{title, VoxelUi};
-use mw_items::{Inventory, ItemId, ItemStack};
-use mw_play::{Chest, ChestStack, FrameOutput, VoxelGame};
+use mw_items::{Inventory, ItemStack};
+use mw_play::{Chest, FrameOutput, VoxelGame};
 use mw_ui::machine::{MachineModel, MachineSpec, SlotRole, SlotSpec};
 use mw_ui::UiAction;
 use mw_world::BlockPos;
@@ -37,7 +37,7 @@ impl<'a> ChestAdapter<'a> {
         let n = chest.slots().len();
         let mut slots = Inventory::new(n);
         for (i, s) in chest.slots().iter().enumerate() {
-            slots.set(i, s.map(|s| ItemStack::new(ItemId(s.item), s.count)));
+            slots.set(i, *s);
         }
         Self {
             chest,
@@ -49,12 +49,9 @@ impl<'a> ChestAdapter<'a> {
     fn finish(self) -> Vec<ItemStack> {
         let mut refund = Vec::new();
         for i in 0..self.slots.len() {
-            let stack = self.slots.get(i).map(|s| ChestStack {
-                item: s.item.0,
-                count: s.count,
-            });
+            let stack = self.slots.get(i);
             if let Some(left) = self.chest.set_slot(i, stack) {
-                refund.push(ItemStack::new(ItemId(left.item), left.count));
+                refund.push(left);
             }
         }
         refund
@@ -137,4 +134,24 @@ impl VoxelUi {
         ui.with_survival(|s| s.give_all(refund));
         Some(full)
     }
+}
+
+#[test]
+fn chest_window_keeps_data_on_transfer_and_refunds_the_exact_excess() {
+    let (items, _) = mw_play::default_items().unwrap();
+    let items = std::sync::Arc::new(items);
+    let pick = ItemStack::new(items.id("wooden_pick").unwrap(), 1);
+    let a = items.with_entry(pick, "tool.wear", Some(7u32.to_le_bytes().to_vec()));
+    let b = items.with_entry(pick, "tool.wear", Some(8u32.to_le_bytes().to_vec()));
+    let mut chest = Chest::new(2, items);
+    assert_eq!(chest.give(a), 1);
+    let mut adapter = ChestAdapter::new(&mut chest, "test");
+    assert_eq!(adapter.inv().get(0), Some(a));
+    adapter.inv_mut().set(1, Some(b.with_count(2)));
+    assert_eq!(adapter.finish(), vec![b]);
+    assert_eq!(chest.slots(), &[Some(a), Some(b)]);
+    let mut adapter = ChestAdapter::new(&mut chest, "test");
+    assert_eq!(adapter.inv_mut().take_from(0, 1), Some(a));
+    assert!(adapter.finish().is_empty());
+    assert_eq!(chest.slots(), &[None, Some(b)]);
 }

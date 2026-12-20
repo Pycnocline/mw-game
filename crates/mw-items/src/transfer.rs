@@ -15,6 +15,17 @@ impl Cursor {
 
 /// 左键：空手拿起整堆；有物品则放下、合并，种类不同则交换。
 pub fn click_left(reg: &ItemRegistry, slot: &mut Option<ItemStack>, cursor: &mut Cursor) {
+    // 旧箱子可能有超上限的栈，每次最多取出一格合法数量。
+    if let Some(s) = *slot {
+        let cap = reg.max_stack(s.item);
+        if s.count > cap {
+            if cursor.0.is_none() {
+                cursor.0 = Some(s.with_count(cap));
+                *slot = Some(s.with_count(s.count - cap));
+            }
+            return;
+        }
+    }
     match (cursor.0, *slot) {
         (None, s) => {
             *slot = None;
@@ -25,7 +36,7 @@ pub fn click_left(reg: &ItemRegistry, slot: &mut Option<ItemStack>, cursor: &mut
             cursor.0 = None;
         }
         (Some(c), Some(s)) if c.same_kind(&s) => {
-            let moved = (reg.max_stack(s.item) - s.count).min(c.count);
+            let moved = reg.max_stack(s.item).saturating_sub(s.count).min(c.count);
             *slot = Some(s.with_count(s.count + moved));
             cursor.0 = (c.count > moved).then(|| c.with_count(c.count - moved));
         }
@@ -40,11 +51,12 @@ pub fn click_left(reg: &ItemRegistry, slot: &mut Option<ItemStack>, cursor: &mut
 pub fn click_right(reg: &ItemRegistry, slot: &mut Option<ItemStack>, cursor: &mut Cursor) {
     match (cursor.0, *slot) {
         (None, Some(s)) => {
-            let take = s.count.div_ceil(2);
+            let take = s.count.div_ceil(2).min(reg.max_stack(s.item));
             cursor.0 = Some(s.with_count(take));
             *slot = (s.count > take).then(|| s.with_count(s.count - take));
         }
         (None, None) => {}
+        (Some(_), Some(s)) if s.count > reg.max_stack(s.item) => {}
         (Some(c), None) => put_one(slot, cursor, c),
         (Some(c), Some(s)) if c.same_kind(&s) => {
             if s.count < reg.max_stack(s.item) {
@@ -146,7 +158,7 @@ pub fn collect_to_cursor(reg: &ItemRegistry, inv: &mut Inventory, cursor: &mut C
             if !s.same_kind(&c) || (!full_pass && s.count >= max) {
                 continue;
             }
-            if let Some(t) = inv.take_from(i, max - c.count) {
+            if let Some(t) = inv.take_from(i, max.saturating_sub(c.count)) {
                 c.count += t.count;
             }
         }

@@ -95,10 +95,7 @@ impl VoxelGame {
                         body.overlaps_cell(IVec3::new(p.x, p.y, p.z))
                     })
                 } else {
-                    self.streamer
-                        .world_mut()
-                        .set_block_with(at, block, &*self.registry);
-                    true
+                    self.set_block(at, block).is_some()
                 };
                 if ok {
                     self.streamer.mark_interactive(at);

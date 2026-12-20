@@ -48,7 +48,7 @@ impl PlayState {
     pub fn open(
         registry: &Registry,
         seed: i64,
-        saving: Option<&Saving>,
+        mut saving: Option<&mut Saving>,
         mut config: PackConfig,
     ) -> Result<LocalWorld<Self>, String> {
         let (items, recipes) = crate::registry_setup::build_catalog(
@@ -57,7 +57,8 @@ impl PlayState {
             &config.packs,
         )
         .map_err(|e| format!("物品表：{e:?}"))?;
-        let base = BaseState::open(registry, items, recipes, saving);
+        let base = BaseState::open(registry, items, recipes, saving.as_deref_mut())?;
+        let saving = saving.as_deref();
         #[cfg_attr(not(feature = "factory"), allow(unused_mut))]
         let mut now = 0u64;
         #[cfg(feature = "factory")]
@@ -197,8 +198,7 @@ impl LocalState for PlayState {
         if let Some(factory) = self.factory.as_mut() {
             failed.extend(factory.save_domains(store));
         }
-        failed.extend(self.base.chests.save_state(store));
-        failed.extend(self.base.furnaces.save_state(store, &self.base.items));
+
         failed.extend(self.base.loose.save_state(store));
         #[cfg(feature = "vault")]
         if let Some(vault) = self.vault.as_mut() {

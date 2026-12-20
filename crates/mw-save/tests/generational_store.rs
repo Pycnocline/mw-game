@@ -126,3 +126,27 @@ fn creating_over_an_existing_world_is_refused() {
     let (_s, dir) = create("twice");
     assert!(DirStore::create_generational(&dir, &registry(), WorldMeta::default()).is_err());
 }
+
+#[test]
+fn discarding_an_incomplete_batch_keeps_dirty_chunks_for_the_full_retry() {
+    let (mut s, dir) = create("discard");
+    let pos = ChunkPos::new(0, 1, -1);
+    s.write_state("a", b"before").unwrap();
+    let n = s.generation().unwrap();
+    s.begin_batch();
+    s.put(pos, &chunk(9));
+    s.remove_state("a").unwrap();
+    s.write_state("failed", b"partial").unwrap();
+    s.abort_batch();
+    assert!(s.read_state_checked("failed").unwrap().is_none());
+    assert_eq!(s.generation(), Some(n));
+    s.begin_batch();
+    s.write_state("b", b"after").unwrap();
+    s.flush().unwrap();
+    let mut back = DirStore::open(&dir, &registry()).unwrap();
+    assert_eq!(back.generation(), Some(n + 1));
+    assert_eq!(back.read_state_checked("a").unwrap().unwrap(), b"before");
+    assert_eq!(back.read_state_checked("b").unwrap().unwrap(), b"after");
+    assert!(back.read_state_checked("failed").unwrap().is_none());
+    assert!(back.get(pos).unwrap().unwrap().iter().eq(chunk(9).iter()));
+}

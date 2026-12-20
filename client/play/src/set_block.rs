@@ -36,7 +36,8 @@ impl VoxelGame {
             .registry
             .def(id)
             .map_or_else(|| name.to_string(), |d| d.name.clone());
-        self.set_block(pos, id);
+        self.set_block(pos, id)
+            .ok_or_else(|| crate::i18n::tr("play.container.take_first"))?;
         Ok(shown)
     }
 }

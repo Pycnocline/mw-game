@@ -43,23 +43,41 @@ fn corrupt_state_domain_emits_visible_notice_and_keeps_corrupt_copy() {
     let d = temp_dir("bad-domain");
     seed_legacy(&d, 2026);
 
-    let broken = b"MWST\x01corrupt-chests";
-    fs::write(d.join("state.chests.mws"), broken).unwrap();
+    let broken = b"MWST\x01corrupt-sample";
+    fs::write(d.join("state.sample.mws"), broken).unwrap();
 
     let mut reopened = VoxelGame::open(Some(d.clone()), 999, cfg()).unwrap();
     let notices = reopened.take_save_notices();
     assert!(
         notices.iter().any(|n| match n {
-            SaveNotice::Quarantined(file) => file == "state.chests.mws.corrupt",
-            SaveNotice::ReadProblem(reason) => reason.contains("chests"),
+            SaveNotice::Quarantined(file) => file == "state.sample.mws.corrupt",
+            SaveNotice::ReadProblem(reason) => reason.contains("sample"),
             _ => false,
         }),
-        "expected chests corruption notice, got {notices:?}"
+        "expected sample corruption notice, got {notices:?}"
     );
     assert_eq!(
-        fs::read(d.join("state.chests.mws.corrupt")).unwrap(),
+        fs::read(d.join("state.sample.mws.corrupt")).unwrap(),
         broken
     );
+    let _ = fs::remove_dir_all(d);
+}
+
+#[test]
+fn corrupt_chest_refuses_open_and_keeps_the_original_in_place() {
+    let d = temp_dir("bad-chest");
+    seed_legacy(&d, 2026);
+    let original_meta = fs::read(d.join("world.txt")).unwrap();
+    let file = d.join("state.chests.mws");
+    let broken = b"MWST\x01corrupt-chests";
+    fs::write(&file, broken).unwrap();
+    let Err(e) = VoxelGame::open(Some(d.clone()), 999, cfg()) else {
+        panic!("不能以空箱覆盖损坏的存档");
+    };
+    assert!(e.contains("chests"), "{e}");
+    assert_eq!(fs::read(file).unwrap(), broken);
+    assert_eq!(fs::read(d.join("world.txt")).unwrap(), original_meta);
+    assert!(!d.join("save.1.manifest").exists());
     let _ = fs::remove_dir_all(d);
 }
 

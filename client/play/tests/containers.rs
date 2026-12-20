@@ -43,7 +43,7 @@ fn a_chest_holds_items_and_spills_them_when_broken() {
         store
             .write()
             .unwrap()
-            .give(ChestStack { item: 3, count: 40 }),
+            .give(ChestStack::new(mw_items::ItemId(3), 40)),
         40
     );
     let same = g.chest_at(at).unwrap();
@@ -69,11 +69,11 @@ fn chest_contents_survive_closing_and_reopening() {
         store
             .write()
             .unwrap()
-            .give(ChestStack { item: 5, count: 12 });
+            .give(ChestStack::new(mw_items::ItemId(5), 12));
         store
             .write()
             .unwrap()
-            .give(ChestStack { item: 9, count: 3 });
+            .give(ChestStack::new(mw_items::ItemId(9), 3));
         g.save().unwrap();
         at
     };
@@ -117,7 +117,7 @@ fn bigger_chests_have_more_slots_and_keep_them_across_a_save() {
             store
                 .write()
                 .unwrap()
-                .give(ChestStack { item: 4, count: 7 });
+                .give(ChestStack::new(mw_items::ItemId(4), 7));
         }
         g.save().unwrap();
         at

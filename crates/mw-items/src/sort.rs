@@ -10,6 +10,14 @@ pub fn sort_range(reg: &ItemRegistry, inv: &mut Inventory, range: Range<usize>, 
     let free: Vec<usize> = (range.start.min(end)..end)
         .filter(|i| !locked.contains(i))
         .collect();
+    // 旧版超限栈可能需要多于现有格数的空间，取出余量后才能整理。
+    if free
+        .iter()
+        .filter_map(|&i| inv.get(i))
+        .any(|s| s.count > reg.max_stack(s.item))
+    {
+        return;
+    }
     let mut stacks: Vec<ItemStack> = Vec::new();
     for &i in &free {
         if let Some(s) = inv.take_from(i, u32::MAX) {

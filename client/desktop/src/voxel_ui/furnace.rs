@@ -4,8 +4,7 @@
 use super::{title, VoxelUi};
 use mw_items::{Inventory, ItemId, ItemRegistry, ItemStack};
 use mw_play::{
-    fuel_burn_ms, Furnace, FurnaceStack, VoxelGame, FURNACE_FUEL_SLOT, FURNACE_OUTPUT_SLOT,
-    FURNACE_SLOTS,
+    fuel_burn_ms, Furnace, VoxelGame, FURNACE_FUEL_SLOT, FURNACE_OUTPUT_SLOT, FURNACE_SLOTS,
 };
 use mw_ui::i18n::tr;
 use mw_ui::machine::{GaugeKind, GaugeSpec, MachineModel, MachineSpec, SlotRole, SlotSpec};
@@ -64,9 +63,7 @@ impl<'a> FurnaceAdapter<'a> {
     fn new(furnace: &'a mut Furnace, items: &'a ItemRegistry, title: &str) -> Self {
         let mut slots = Inventory::new(FURNACE_SLOTS);
         for i in 0..FURNACE_SLOTS {
-            let s = furnace
-                .slot(i)
-                .map(|s| ItemStack::new(ItemId(s.item), s.count));
+            let s = furnace.slot(i);
             slots.set(i, s);
         }
         Self {
@@ -80,13 +77,10 @@ impl<'a> FurnaceAdapter<'a> {
     fn finish(self) -> Vec<ItemStack> {
         let mut refund = Vec::new();
         for i in 0..FURNACE_SLOTS {
-            let stack = self.slots.get(i).map(|s| FurnaceStack {
-                item: s.item.0,
-                count: s.count,
-            });
-            let limit = stack.map_or(64, |s| self.items.max_stack(ItemId(s.item)));
+            let stack = self.slots.get(i);
+            let limit = stack.map_or(64, |s| self.items.max_stack(s.item));
             if let Some(left) = self.furnace.set_slot(i, stack, limit) {
-                refund.push(ItemStack::new(ItemId(left.item), left.count));
+                refund.push(left);
             }
         }
         refund
@@ -169,4 +163,28 @@ impl VoxelUi {
         ui.with_survival(|s| s.give_all(refund));
         Some(full)
     }
+}
+
+#[test]
+fn furnace_window_maps_every_slot_including_the_output_without_rebuilding_stacks() {
+    let (items, _) = mw_play::default_items().unwrap();
+    let mut f = Furnace::new();
+    let tool = ItemStack::new(items.id("wooden_pick").unwrap(), 1);
+    for i in 0..FURNACE_SLOTS {
+        let s = items.with_entry(tool, "unknown", Some(vec![0, i as u8, 255]));
+        f.set_slot(i, Some(s), 1);
+    }
+    let old = f.clone();
+    let mut adapter = FurnaceAdapter::new(&mut f, &items, "test");
+    for i in 0..FURNACE_SLOTS {
+        assert_eq!(adapter.inv().get(i), old.slot(i));
+    }
+    assert_eq!(
+        adapter.inv_mut().take_from(FURNACE_OUTPUT_SLOT, 1),
+        old.output
+    );
+    assert!(adapter.finish().is_empty());
+    assert_eq!(f.inputs, old.inputs);
+    assert_eq!(f.fuel, old.fuel);
+    assert_eq!(f.output, None);
 }

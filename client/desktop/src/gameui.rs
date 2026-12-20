@@ -8,7 +8,7 @@ use mw_items::{ItemRegistry, PlayerInv, RecipeRegistry};
 use mw_ui::machine::MachineModel;
 use mw_ui::{Data, DrawList, Key, Screen, Settings, Ui, UiAction, UiEvent};
 use mw_uipaint::{paint, FlatIcons, IconSource, PackIcons, Translator};
-use std::{env, path::PathBuf};
+use std::{env, path::PathBuf, sync::Arc};
 
 /// 材质包目录：`MW_PACK` 优先，否则从当前目录和程序所在目录向上找 `assets/packs/default`。
 fn pack_dirs() -> Vec<PathBuf> {
@@ -28,8 +28,8 @@ fn pack_dirs() -> Vec<PathBuf> {
 }
 
 pub struct GameUi {
-    items: ItemRegistry,
-    recipes: RecipeRegistry,
+    items: Arc<ItemRegistry>,
+    recipes: Arc<RecipeRegistry>,
     pub ui: Ui,
     pub player: PlayerInv,
     /// 另一个模式的背包，切换模式时互换。
@@ -57,14 +57,25 @@ pub(crate) fn start_scale(setting: f32) -> f32 {
 }
 
 impl GameUi {
+    #[cfg(test)]
     pub fn new(settings: Settings) -> Result<Self, String> {
         let (items, recipes) = mw_play::default_items().map_err(|e| e.to_string())?;
+        Ok(Self::with_catalog(
+            settings,
+            (Arc::new(items), Arc::new(recipes)),
+        ))
+    }
+
+    pub fn with_catalog(
+        settings: Settings,
+        (items, recipes): (Arc<ItemRegistry>, Arc<RecipeRegistry>),
+    ) -> Self {
         let mut ui = Ui::new((0., 0.), settings.clone());
         ui.enable_recipes();
         ui.register_creative_tab(2, "ui.creative.tab.device", mw_items::Category::Device);
         #[cfg(feature = "factory")]
         ui.allow_all_stations();
-        Ok(Self {
+        Self {
             other: survival::creative_kit(&items),
             items,
             recipes,
@@ -79,7 +90,7 @@ impl GameUi {
             extra_events: Vec::new(),
             icons: None,
             points: (0., 0.),
-        })
+        }
     }
 
     /// 界面是否正在接管鼠标和键盘。

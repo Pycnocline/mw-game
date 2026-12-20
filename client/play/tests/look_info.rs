@@ -83,7 +83,7 @@ fn a_chest_shows_its_fill_and_top_contents_when_expanded() {
     chest
         .write()
         .unwrap()
-        .set_slot(0, Some(mw_play::ChestStack { item: 1, count: 9 }));
+        .set_slot(0, Some(mw_play::ChestStack::new(mw_items::ItemId(1), 9)));
     let info = g.look_info(hit_at(at), false).unwrap();
     assert!(
         info.lines.iter().any(|l| l.starts_with("容量 1 / ")),

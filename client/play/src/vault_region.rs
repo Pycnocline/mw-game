@@ -22,6 +22,7 @@ fn tier_of(key: &str) -> Option<u8> {
 /// 带自己状态的方块不能封存：机器、库网设备、箱子。库网矿石是普通方块，可以。
 fn stateful(name: &str) -> bool {
     name.starts_with("base:chest")
+        || matches!(name, "base:furnace" | "base:warehouse")
         || (name.starts_with("base:vault_") && !name.starts_with("base:vault_ore"))
         || machine_block_names().any(|n| n == name)
 }

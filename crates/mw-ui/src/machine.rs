@@ -169,6 +169,11 @@ impl MachineScreen {
                 .0
                 .take()
                 .and_then(|s| player.give(data.items, s));
+            // 地面还不能保存附加数据，满包时维持界面和光标上的余量。
+            if let Some(stack) = rest.filter(|s| s.data.is_some()) {
+                player.cursor.0 = Some(stack);
+                return Vec::new();
+            }
             let mut actions: Vec<_> = rest.into_iter().map(UiAction::Drop).collect();
             actions.push(UiAction::Closed);
             return actions;

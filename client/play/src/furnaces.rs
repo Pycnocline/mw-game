@@ -30,14 +30,8 @@ pub fn fuel_burn_ms(key: &str) -> Option<u64> {
     }
 }
 
-/// 熔炉槽内的一堆物品。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct FurnaceStack {
-    /// 物品注册表编号。
-    pub item: u32,
-    /// 数量（应大于 0）。
-    pub count: u32,
-}
+/// 与背包共享附加数据句柄的熔炉槽。
+pub type FurnaceStack = mw_items::ItemStack;
 
 /// 单座底座燃料熔炉的完整运行态。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -96,15 +90,12 @@ impl Furnace {
             *target = None;
             return None;
         };
-        let kept = s.count.min(limit);
-        *target = Some(FurnaceStack {
-            item: s.item,
-            count: kept,
-        });
-        (s.count > kept).then_some(FurnaceStack {
-            item: s.item,
-            count: s.count - kept,
-        })
+        let kept = match *target {
+            Some(old) if old.same_kind(&s) && s.count <= old.count => s.count,
+            _ => s.count.min(limit),
+        };
+        *target = Some(s.with_count(kept));
+        (s.count > kept).then(|| s.with_count(s.count - kept))
     }
 
     /// 是否正在燃烧或有未完成的熔炼进度。
@@ -118,7 +109,7 @@ impl Furnace {
             .into_iter()
             .flatten()
             .filter(|s| s.count > 0)
-            .map(|s| (s.item, s.count))
+            .map(|s| (s.item.0, s.count))
             .collect()
     }
 }
@@ -128,6 +119,7 @@ pub type SharedFurnace = Arc<RwLock<Furnace>>;
 
 /// 当前世界已交互或从存档恢复的底座燃料熔炉集合。
 pub struct Furnaces {
+    pub(crate) guards: crate::container_edits::Guards,
     block: Option<BlockId>,
     entries: BTreeMap<BlockPos, SharedFurnace>,
 }
@@ -138,6 +130,7 @@ impl Furnaces {
         Self {
             block: registry.lookup(FURNACE_BLOCK),
             entries: BTreeMap::new(),
+            guards: Default::default(),
         }
     }
 
@@ -158,6 +151,7 @@ impl Furnaces {
             return None;
         }
         let f = Arc::new(RwLock::new(Furnace::new()));
+        self.guards.furnace(pos, &f);
         self.entries.insert(pos, f.clone());
         Some(f)
     }
@@ -203,6 +197,7 @@ impl Furnaces {
             let Some(f) = self.entries.remove(&pos) else {
                 continue;
             };
+            self.guards.remove_furnace(pos, &f);
             let items = f.read().unwrap_or_else(|e| e.into_inner()).drop_items();
             if !items.is_empty() {
                 drops.push(Dropped {
@@ -220,6 +215,8 @@ impl Furnaces {
     }
 
     pub(crate) fn restore(&mut self, pos: BlockPos, furnace: Furnace) {
-        self.entries.insert(pos, Arc::new(RwLock::new(furnace)));
+        let shared = Arc::new(RwLock::new(furnace));
+        self.guards.furnace(pos, &shared);
+        self.entries.insert(pos, shared);
     }
 }
