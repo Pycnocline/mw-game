@@ -8,6 +8,7 @@ mod answer;
 mod client;
 mod codec;
 mod decode;
+mod live;
 mod msg;
 mod service;
 mod stats;
@@ -17,15 +18,24 @@ mod tests_codec;
 #[cfg(test)]
 mod tests_codec_limits;
 #[cfg(test)]
+mod tests_edges;
+#[cfg(test)]
+mod tests_order;
+#[cfg(test)]
+mod tests_paging;
+#[cfg(test)]
 mod tests_review;
 #[cfg(test)]
 mod tests_service;
 #[cfg(test)]
 mod tests_util;
+mod transport;
+mod validate;
 
-pub use client::{sync_partition, sync_partition_with, PartClient, PartReport, PartRequest};
+pub use client::PartClient;
 pub use codec::encode_request;
 pub use decode::decode_reply;
 pub(crate) use msg::REQUEST;
-pub use msg::{ChunkReply, Item, Payload, Reply, Status, TableUpdate};
+pub use msg::{ChunkReply, Item, PartReport, PartRequest, Payload, Reply, Status, TableUpdate};
 pub use service::{PartitionConfig, PartitionService};
+pub use transport::{sync_partition, sync_partition_with};

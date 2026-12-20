@@ -34,6 +34,22 @@ pub struct SnapKey {
     pub snapshot: u64,
 }
 
+impl SnapKey {
+    fn position(self) -> Synced {
+        Synced {
+            sub_epoch: self.sub_epoch,
+            stream_epoch: self.stream_epoch,
+            rev: self.rev,
+        }
+    }
+
+    // 订阅代次与区块的流分别推进。只有换流时修订号才可以从零开始。
+    fn behind(self, other: Synced) -> bool {
+        self.sub_epoch < other.sub_epoch
+            || (self.stream_epoch, self.rev) < (other.stream_epoch, other.rev)
+    }
+}
+
 #[derive(Debug)]
 struct Staging {
     key: SnapKey,
@@ -65,16 +81,26 @@ impl Mirror {
         self.sync.synced.get(&chunk).copied()
     }
 
-    /// 开始接收区块快照。订阅代次不大于撤销代次时拒绝（迟到的旧快照）。
-    /// 同一区块已有暂存时先丢弃，旧的已同步状态保留，直到新快照收齐。
-    pub fn begin_snapshot(&mut self, chunk: ChunkPos, key: SnapKey) -> bool {
-        if self
-            .sync
+    fn stale_snapshot(&self, chunk: ChunkPos, key: SnapKey) -> bool {
+        self.sync
             .revoked
             .get(&chunk)
             .is_some_and(|&r| key.sub_epoch <= r)
-        {
+            || self.synced(chunk).is_some_and(|s| key.behind(s))
+    }
+
+    /// 只接收未被撤销、且不落后于已安装和正在收取版本的快照。重复首包保留已收页。
+    pub fn begin_snapshot(&mut self, chunk: ChunkPos, key: SnapKey) -> bool {
+        if self.stale_snapshot(chunk, key) {
             return false;
+        }
+        if let Some(st) = self.sync.staging.get(&chunk) {
+            if st.key == key {
+                return true;
+            }
+            if key.behind(st.key.position()) {
+                return false;
+            }
         }
         self.sync.staging.insert(
             chunk,
@@ -95,13 +121,7 @@ impl Mirror {
         offset: usize,
         page: &[(u64, Tracked)],
     ) -> Stage {
-        if self
-            .sync
-            .revoked
-            .get(&chunk)
-            .is_some_and(|&r| key.sub_epoch <= r)
-        {
-            self.sync.staging.remove(&chunk);
+        if self.stale_snapshot(chunk, key) {
             return Stage::Dropped;
         }
         let Some(st) = self.sync.staging.get_mut(&chunk).filter(|s| s.key == key) else {
@@ -125,18 +145,15 @@ impl Mirror {
     /// 快照收齐后原子安装：一次性替换该区块的全部实体，中途失败不会改动旧状态。
     /// 快照里的实体按出生规则合并，不会覆盖其他区块上更新的记录。`key` 必须与暂存的身份一致。
     pub fn install_snapshot(&mut self, chunk: ChunkPos, key: SnapKey) -> bool {
-        if self
-            .sync
-            .revoked
-            .get(&chunk)
-            .is_some_and(|&r| key.sub_epoch <= r)
-        {
-            self.sync.staging.remove(&chunk);
+        // 先比对身份再取走，另一份快照的迟到末页不能丢掉正在收的暂存。
+        if self.sync.staging.get(&chunk).map(|st| st.key) != Some(key) {
             return false;
         }
-        let Some(st) = self.sync.staging.remove(&chunk).filter(|s| s.key == key) else {
+        let st = self.sync.staging.remove(&chunk).expect("checked");
+        // 分页期间也可能收到了更晚的增量，必须在清理旧实体前复核。
+        if self.stale_snapshot(chunk, key) {
             return false;
-        };
+        }
         self.entities.retain(|_, t| t.chunk != chunk);
         for (id, t) in st.entities {
             if self.spawn_allowed(id, t.seq) {
@@ -144,14 +161,7 @@ impl Mirror {
                 self.entities.insert(id, t);
             }
         }
-        self.sync.synced.insert(
-            chunk,
-            Synced {
-                sub_epoch: key.sub_epoch,
-                stream_epoch: key.stream_epoch,
-                rev: key.rev,
-            },
-        );
+        self.sync.synced.insert(chunk, key.position());
         true
     }
 
@@ -192,13 +202,22 @@ impl Mirror {
         self.reset_sync(chunk);
     }
 
-    /// 收到 `NoAccess`：清掉该区块的全部实体和同步状态，记下撤销代次。
-    /// `sub_epoch` 是客户端发出请求时持有的代次；此后不大于它的迟到数据都被丢弃。
+    /// 收到 `NoAccess` 时清理对应代次及更早的状态，重新授权后的实体与暂存分别保留。
+    /// 首次请求代次为 0，由调用方先核对回复次序，确认后清理整个区块。
     pub fn no_access(&mut self, chunk: ChunkPos, sub_epoch: u64) {
         let r = self.sync.revoked.entry(chunk).or_insert(0);
         *r = (*r).max(sub_epoch);
-        self.entities.retain(|_, t| t.chunk != chunk);
-        self.sync.synced.remove(&chunk);
-        self.sync.staging.remove(&chunk);
+        if sub_epoch == 0 || self.synced(chunk).is_none_or(|s| s.sub_epoch <= sub_epoch) {
+            self.entities.retain(|_, t| t.chunk != chunk);
+            self.sync.synced.remove(&chunk);
+        }
+        if self
+            .sync
+            .staging
+            .get(&chunk)
+            .is_some_and(|s| sub_epoch == 0 || s.key.sub_epoch <= sub_epoch)
+        {
+            self.sync.staging.remove(&chunk);
+        }
     }
 }

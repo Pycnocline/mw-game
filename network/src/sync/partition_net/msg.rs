@@ -12,8 +12,12 @@ pub const MAX_REQUEST_CHUNKS: usize = 128;
 pub const MAX_TABLE_BYTES: usize = 64 << 10;
 /// 单个种类名称的字节上限。
 pub const MAX_NAME_BYTES: usize = 255;
-/// 区块记录头：坐标 12 字节加状态 1 字节，任何一条回复的最小开销（`Deferred`、`NoAccess` 就是它）。
+/// 区块记录头：坐标 12 字节加状态 1 字节，任何一条回复的最小开销（`Deferred`）。
 pub const RECORD_MIN: usize = 13;
+/// 为尚未处理的每个区块保留足够的空间，撤权不能被推迟。
+pub const RECORD_RESERVE: usize = RECORD_MIN + 8;
+/// 回复头固定开销：服务端处理序号、完整种类表长度、区块数。名称表增量另计。
+pub const REPLY_HEAD: usize = 8 + 4 + 2;
 
 const _: () = assert!(42 + 48 * MAX_REQUEST_CHUNKS <= crate::limits::MAX_REQUEST);
 /// 单次回复总字节上限，与 `MWA1` 一致。
@@ -64,6 +68,10 @@ pub struct TableUpdate {
 /// 整条回复：名称表增量加各区块回复。
 #[derive(Clone, Debug, PartialEq)]
 pub struct Reply {
+    /// 服务端在读取权威状态的同一把锁内分配的处理序号，单个服务实例内严格递增。
+    pub server_seq: u64,
+    /// 当前世界完整种类名称表的条目数，含本次尚未发完的部分。
+    pub table_len: u32,
     /// 种类名称表增量，没有新名称时为空。
     pub table: TableUpdate,
     /// 与请求一一对应的区块回复。
@@ -90,6 +98,11 @@ pub type SnapEntity = (u64, PartTracked);
 /// 区块回复的负载。
 #[derive(Clone, Debug, PartialEq)]
 pub enum Payload {
+    /// 仅有订阅信息，没有实体。`through` 及以前的订阅已失效，不能清理之后的新授权。
+    Revoked {
+        /// 该玩家在本区块已撤销的代次上界，从未订阅时为 0。
+        through: u64,
+    },
     /// 客户端已追平。
     Current {
         /// 订阅代次。
@@ -136,6 +149,32 @@ pub struct ChunkReply {
     pub chunk: ChunkPos,
     /// 状态。
     pub status: Status,
-    /// 负载；`Deferred` 与 `NoAccess` 没有。
+    /// 只有 `Deferred` 没有负载，`NoAccess` 仅带撤销代次。
     pub payload: Option<Payload>,
+}
+
+/// 一次回复应用后的汇总，调用方据此决定下一轮请求哪些区块。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PartReport {
+    /// 还有种类名称需要续取。即使本次请求没有区块，也可据此继续。
+    pub table_pending: bool,
+    /// 区块与名称表均已追平。
+    pub current: Vec<ChunkPos>,
+    /// 还没完的区块（增量被截断、快照有后续页或装完后仍落后、对不上要重来），应立即再请求。
+    pub more: Vec<ChunkPos>,
+    /// 本次没有处理到的区块，稍后再请求。
+    pub deferred: Vec<ChunkPos>,
+    /// 无权访问的区块：本地实体已清理。
+    pub no_access: Vec<ChunkPos>,
+}
+
+/// 一个已生成的请求：请求项、客户端已有的名称表长度和本地序号。
+#[derive(Clone, Debug)]
+pub struct PartRequest {
+    /// 各区块请求项。
+    pub items: Vec<Item>,
+    /// 客户端已有的名称表长度。
+    pub have_table: u32,
+    /// 本地请求序号，随请求递增。
+    pub seq: u64,
 }

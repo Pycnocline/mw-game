@@ -58,6 +58,8 @@ fn snap(next: u32, offset: u32, n: usize) -> Payload {
 }
 pub(super) fn one(status: Status, payload: Option<Payload>) -> Reply {
     Reply {
+        server_seq: 1,
+        table_len: 0,
         table: TableUpdate::default(),
         chunks: vec![ChunkReply {
             chunk: A,
@@ -68,6 +70,8 @@ pub(super) fn one(status: Status, payload: Option<Payload>) -> Reply {
 }
 fn sample() -> Reply {
     Reply {
+        server_seq: 123,
+        table_len: 12,
         table: TableUpdate {
             base_len: 2,
             names: vec!["base:wanderer".into(), "a:b".into()],
@@ -111,7 +115,8 @@ fn reply_round_trips_and_every_chunk_size_is_exact() {
     let raw = encode_reply(&sample());
     assert_eq!(decode_reply(&raw, &[A, B]).unwrap(), sample());
     let r = sample();
-    let total = table_bytes(&r.table) + 2 + r.chunks.iter().map(chunk_bytes).sum::<usize>();
+    let total =
+        table_bytes(&r.table) + REPLY_HEAD + r.chunks.iter().map(chunk_bytes).sum::<usize>();
     assert_eq!(raw.len(), total, "计算的大小必须等于实际编码");
     for c in [
         ChunkReply {
@@ -122,7 +127,7 @@ fn reply_round_trips_and_every_chunk_size_is_exact() {
         ChunkReply {
             chunk: A,
             status: Status::NoAccess,
-            payload: None,
+            payload: Some(Payload::Revoked { through: 2 }),
         },
         ChunkReply {
             chunk: A,
@@ -190,7 +195,9 @@ fn hostile_counts_cannot_force_allocation() {
     ents.extend(u32::MAX.to_le_bytes());
     assert!(decode_reply(&ents, &[A]).is_err());
     // 声明很多名称、没有内容。
-    let mut table = 0u32.to_le_bytes().to_vec();
+    let mut table = 1u64.to_le_bytes().to_vec();
+    table.extend(u32::MAX.to_le_bytes());
+    table.extend(0u32.to_le_bytes());
     table.extend(u16::MAX.to_le_bytes());
     assert!(decode_reply(&table, &[]).is_err());
     assert!(decode_reply(&vec![0u8; MAX_REPLY_BYTES + 1], &[]).is_err());

@@ -11,6 +11,7 @@ const B: ChunkPos = ChunkPos { x: 4, y: 0, z: -5 };
 #[test]
 fn table_names_are_bounded() {
     let mut r = one(Status::Deferred, None);
+    r.table_len = 400;
     r.table = TableUpdate {
         base_len: 0,
         names: vec![String::new()],
@@ -72,4 +73,30 @@ fn max_request_fits_the_transport_limit() {
         raw.len()
     );
     assert!(decode_request(&raw[36..], MAX_REQUEST_CHUNKS).is_ok());
+}
+
+#[test]
+fn response_sequence_table_progress_and_revocation_are_explicit() {
+    let mut r = one(Status::NoAccess, Some(Payload::Revoked { through: 8 }));
+    let data = encode_reply(&r);
+    assert_eq!(decode_reply(&data, &[A]).unwrap(), r);
+    assert_eq!(
+        data.len(),
+        REPLY_HEAD + table_bytes(&r.table) + RECORD_RESERVE
+    );
+    assert!(decode_reply(&data[..data.len() - 1], &[A]).is_err());
+    r.server_seq = 0;
+    assert!(decode_reply(&encode_reply(&r), &[A]).is_err());
+    r.server_seq = 1;
+    r.table_len = 1;
+    assert!(
+        decode_reply(&encode_reply(&r), &[A]).is_err(),
+        "非末页没有进展"
+    );
+    r.table.names.push("base:a".into());
+    r.table_len = 0;
+    assert!(
+        decode_reply(&encode_reply(&r), &[A]).is_err(),
+        "页尾超过总长度"
+    );
 }

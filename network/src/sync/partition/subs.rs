@@ -87,6 +87,13 @@ impl Subscriptions {
         }
     }
 
+    /// 当前已失效的订阅代次上界。只反映该玩家自己的授权历史，不查询区块内容。
+    pub(crate) fn revoked_through(&self, player: PlayerId, chunk: ChunkPos) -> u64 {
+        self.subs
+            .get(&(player, chunk))
+            .map_or(0, |s| s.epoch - u64::from(s.granted))
+    }
+
     /// 玩家离线：删除其全部记录。之后重新上线再授予时代次从 1 重新开始，所以调用方须同时
     /// 丢弃该玩家的暂存快照，客户端也会因连接重建而丢弃本地状态。
     pub fn forget_player(&mut self, player: PlayerId) {

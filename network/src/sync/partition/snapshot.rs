@@ -18,6 +18,7 @@ struct Staged {
     entities: Arc<[(u64, Tracked)]>,
     bytes: usize,
     deadline: u64,
+    finished: bool,
 }
 
 /// 快照暂存区。
@@ -41,6 +42,25 @@ impl SnapshotStore {
             per_player: BTreeMap::new(),
             stats: StoreStats::default(),
         }
+    }
+
+    /// 重试首页沿用在途快照，世界推进也不打断分页。已发过末页的快照仅在版本
+    /// 没变时复用，避免历史被裁剪后反复重取同一份过时快照。重试不延长期限。
+    pub(crate) fn reusable(
+        &self,
+        player: PlayerId,
+        chunk: ChunkPos,
+        sub_epoch: u64,
+        head: Version,
+        now: u64,
+    ) -> Option<SnapshotId> {
+        let id = *self.by_key.get(&(player, chunk))?;
+        let s = self.staged.get(&id)?;
+        (s.sub_epoch == sub_epoch
+            && s.version.stream_epoch == head.stream_epoch
+            && (!s.finished || s.version.rev == head.rev)
+            && now <= s.deadline)
+            .then_some(id)
     }
 
     /// 暂存一份快照。同一（玩家，区块）只保留一份，新的先替换旧的再核对预算。
@@ -79,6 +99,7 @@ impl SnapshotStore {
                 entities,
                 bytes,
                 deadline: now.saturating_add(self.cfg.ttl_ms),
+                finished: false,
             },
         );
         self.by_key.insert((player, chunk), id);
@@ -127,6 +148,7 @@ impl SnapshotStore {
             // 末页发出后只再保留一小段，让丢了回复的客户端能重试同一页，之后释放配额。
             let grace = now.saturating_add(self.cfg.done_grace_ms);
             if let Some(s) = self.staged.get_mut(&id) {
+                s.finished = true;
                 s.deadline = s.deadline.min(grace);
             }
         }

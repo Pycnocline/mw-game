@@ -130,6 +130,7 @@ pub fn chunk_bytes(r: &ChunkReply) -> usize {
     RECORD_MIN
         + match &r.payload {
             None => 0,
+            Some(Payload::Revoked { .. }) => 8,
             Some(Payload::Current { .. }) => CURRENT_PAYLOAD,
             Some(Payload::Frames { frames, .. }) => {
                 FRAMES_HEAD + frames.iter().map(|(_, e)| frame_bytes(e)).sum::<usize>()
@@ -152,6 +153,7 @@ pub fn encode_chunk(out: &mut Vec<u8>, r: &ChunkReply) {
     });
     let Some(p) = &r.payload else { return };
     match p {
+        Payload::Revoked { through } => out.extend(through.to_le_bytes()),
         Payload::Current {
             sub_epoch,
             stream_epoch,
@@ -170,7 +172,11 @@ pub fn encode_chunk(out: &mut Vec<u8>, r: &ChunkReply) {
             out.push(1);
             out.extend(sub_epoch.to_le_bytes());
             out.extend(stream_epoch.to_le_bytes());
-            out.extend((frames.len() as u16).to_le_bytes());
+            out.extend(
+                u16::try_from(frames.len())
+                    .expect("bounded frame count")
+                    .to_le_bytes(),
+            );
             for (rev, events) in frames {
                 out.extend(rev.to_le_bytes());
                 out.extend((events.len() as u32).to_le_bytes());
@@ -208,8 +214,16 @@ pub fn table_bytes(t: &TableUpdate) -> usize {
     4 + 2 + t.names.iter().map(|n| 2 + n.len()).sum::<usize>()
 }
 
-/// 编码回复头：名称表增量加区块数。
-pub fn encode_head(out: &mut Vec<u8>, table: &TableUpdate, chunks: usize) {
+/// 编码回复头。名称表按页发送，整张表的长度随每一页下发。
+pub fn encode_head(
+    out: &mut Vec<u8>,
+    server_seq: u64,
+    table_len: u32,
+    table: &TableUpdate,
+    chunks: usize,
+) {
+    out.extend(server_seq.to_le_bytes());
+    out.extend(table_len.to_le_bytes());
     out.extend(table.base_len.to_le_bytes());
     out.extend((table.names.len() as u16).to_le_bytes());
     for n in &table.names {
@@ -223,7 +237,13 @@ pub fn encode_head(out: &mut Vec<u8>, table: &TableUpdate, chunks: usize) {
 #[cfg(test)]
 pub fn encode_reply(r: &Reply) -> Vec<u8> {
     let mut out = Vec::new();
-    encode_head(&mut out, &r.table, r.chunks.len());
+    encode_head(
+        &mut out,
+        r.server_seq,
+        r.table_len,
+        &r.table,
+        r.chunks.len(),
+    );
     for c in &r.chunks {
         encode_chunk(&mut out, c);
     }

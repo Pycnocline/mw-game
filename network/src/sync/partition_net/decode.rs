@@ -205,62 +205,19 @@ fn read_table(r: &mut Reader) -> Result<TableUpdate> {
     Ok(TableUpdate { base_len, names })
 }
 
-/// 状态与负载必须自洽，否则整条回复拒绝：
-/// `Complete` 配 `Current`/`Frames`/`Restart` 或末页快照，`Partial` 配 `Frames` 或任意快照页，
-/// `Deferred`、`NoAccess` 没有负载；帧的修订号必须连续、每帧不超过单帧上限；
-/// 非末页快照的下一页偏移必须正好接在本页之后。
-fn check(status: Status, payload: &Option<Payload>) -> Result<()> {
-    match (status, payload) {
-        (Status::Deferred | Status::NoAccess, None) => Ok(()),
-        (Status::Deferred | Status::NoAccess, Some(_)) => bail!("unexpected actor payload"),
-        (_, None) => bail!("missing actor payload"),
-        (Status::Complete, Some(Payload::Current { .. } | Payload::Restart)) => Ok(()),
-        (Status::Partial, Some(Payload::Current { .. } | Payload::Restart)) => {
-            bail!("partial status with a terminal payload")
-        }
-        (_, Some(Payload::Frames { frames, .. })) => {
-            ensure!(!frames.is_empty(), "empty actor frames");
-            for w in frames.windows(2) {
-                ensure!(
-                    Some(w[1].0) == w[0].0.checked_add(1),
-                    "actor frames are not contiguous"
-                );
-            }
-            for (_, events) in frames {
-                ensure!(frame_bytes(events) <= MAX_FRAME, "oversized actor frame");
-            }
-            Ok(())
-        }
-        (
-            status,
-            Some(Payload::Snapshot {
-                offset,
-                next,
-                entities,
-                ..
-            }),
-        ) => {
-            if *next == NO_NEXT {
-                return Ok(());
-            }
-            ensure!(
-                status == Status::Partial,
-                "complete status with more snapshot pages"
-            );
-            ensure!(
-                !entities.is_empty() && Some(*next) == offset.checked_add(entities.len() as u32),
-                "bad snapshot page offsets"
-            );
-            Ok(())
-        }
-    }
-}
-
 /// 解码回复。`expected` 是请求的区块，回复必须按同样的顺序、同样的集合给出，多一个少一个都拒绝。
 pub fn decode_reply(raw: &[u8], expected: &[ChunkPos]) -> Result<Reply> {
     ensure!(raw.len() <= MAX_REPLY_BYTES, "actor reply exceeds budget");
     let mut r = Reader(raw);
+    let server_seq = r.u64()?;
+    ensure!(server_seq > 0, "invalid actor reply sequence");
+    let table_len = r.u32()?;
     let table = read_table(&mut r)?;
+    let end = table.base_len as u64 + table.names.len() as u64;
+    ensure!(
+        end <= table_len as u64 && (end == table_len as u64 || !table.names.is_empty()),
+        "invalid actor table progress"
+    );
     let n = r.u16()? as usize;
     ensure!(n == expected.len(), "unexpected chunk count");
     let mut chunks = Vec::with_capacity(n);
@@ -276,9 +233,10 @@ pub fn decode_reply(raw: &[u8], expected: &[ChunkPos]) -> Result<Reply> {
         };
         let payload = match status {
             Status::Complete | Status::Partial => Some(read_payload(&mut r, chunk)?),
-            _ => None,
+            Status::Deferred => None,
+            Status::NoAccess => Some(Payload::Revoked { through: r.u64()? }),
         };
-        check(status, &payload)?;
+        super::validate::check(status, &payload)?;
         chunks.push(ChunkReply {
             chunk,
             status,
@@ -286,5 +244,10 @@ pub fn decode_reply(raw: &[u8], expected: &[ChunkPos]) -> Result<Reply> {
         });
     }
     ensure!(r.left() == 0, "trailing actor reply bytes");
-    Ok(Reply { table, chunks })
+    Ok(Reply {
+        server_seq,
+        table_len,
+        table,
+        chunks,
+    })
 }

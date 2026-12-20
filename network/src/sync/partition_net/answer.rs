@@ -11,6 +11,16 @@ use mw_session::PlayerId;
 use mw_wire::MAX_FRAME;
 use mw_world::ChunkPos;
 
+fn denied(st: &State, player: PlayerId, chunk: ChunkPos) -> ChunkReply {
+    ChunkReply {
+        chunk,
+        status: Status::NoAccess,
+        payload: Some(Payload::Revoked {
+            through: st.subs.revoked_through(player, chunk),
+        }),
+    }
+}
+
 fn deferred(chunk: ChunkPos) -> ChunkReply {
     ChunkReply {
         chunk,
@@ -44,19 +54,11 @@ impl PartitionService {
             Access::NoAccess => {
                 // 真正没有授权：这个玩家在这个区块名下不该再有暂存快照。
                 st.store.drop_player_chunk(player, chunk);
-                return ChunkReply {
-                    chunk,
-                    status: Status::NoAccess,
-                    payload: None,
-                };
+                return denied(st, player, chunk);
             }
             Access::Stale => {
                 // 撤权后又重新授权：旧订阅的请求作废，但不能动这次新订阅名下的暂存快照。
-                return ChunkReply {
-                    chunk,
-                    status: Status::NoAccess,
-                    payload: None,
-                };
+                return denied(st, player, chunk);
             }
         };
         if item.snapshot != 0 {
@@ -98,7 +100,8 @@ impl PartitionService {
                         all = false;
                         break;
                     }
-                    if used + cost > room {
+                    // 帧数在线上占两个字节，小帧可能先耗尽计数再耗尽字节。
+                    if taken.len() == u16::MAX as usize || used + cost > room {
                         all = false;
                         break;
                     }
@@ -170,11 +173,7 @@ impl PartitionService {
                 payload: Some(Payload::Restart),
             },
             PageResult::Restart => deferred(chunk),
-            PageResult::NoAccess => ChunkReply {
-                chunk,
-                status: Status::NoAccess,
-                payload: None,
-            },
+            PageResult::NoAccess => denied(st, player, chunk),
         }
     }
 
@@ -197,6 +196,13 @@ impl PartitionService {
         }
         let (stream_epoch, rev) = st.history.ensure_stream(chunk);
         let version = Version { stream_epoch, rev };
+        if let Some(id) = st.store.reusable(player, chunk, sub, version, now) {
+            let first = Item {
+                snapshot: id.0,
+                ..Item::new(chunk)
+            };
+            return self.continue_snapshot(st, player, &first, sub, room, now);
+        }
         let all = |st: &State| -> Vec<(u64, Tracked)> {
             st.live
                 .get(&chunk)
