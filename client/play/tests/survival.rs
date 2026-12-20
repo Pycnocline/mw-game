@@ -181,24 +181,7 @@ fn stone_drops_cobble_while_keeping_stone_item_identity() {
     let cobble_item = items.id("cobble").unwrap();
     assert_eq!(game.bindings().item_of(stone_block), Some(stone_item));
     assert_eq!(game.bindings().drop_of(stone_block), Some(cobble_item));
-
-    let mut inv = PlayerInv::new();
-    inv.sync(&items);
-    let mut s = Survival {
-        inv: &mut inv,
-        items: &items,
-        mode: Mode::Survival,
-    };
-    assert!(s.can_break(game.bindings(), stone_block).is_ok());
-    s.collect_break(game.bindings(), stone_block);
-    assert_eq!(s.inv.inv.count(cobble_item), 1, "挖石头得到圆石");
-    assert_eq!(s.inv.inv.count(stone_item), 0, "挖石头不直接得原石");
-
-    // 背包里塞满原石且空位占满：因为掉落是圆石，can_break 必须判定为放不下。
-    for slot in 0..s.inv.inv.len() {
-        s.inv.inv.set(slot, Some(ItemStack::new(stone_item, 1)));
-    }
-    assert!(s.can_break(game.bindings(), stone_block).is_err());
+    // 实际掉落经 `mw-actions` 的挖掘操作入包，见 `actions_parity.rs`。
 }
 
 #[test]

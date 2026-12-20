@@ -12,6 +12,13 @@ use mw_runtime::Stage;
 pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
     use Stage::*;
     let mut hooks: Vec<Hook<PlayState>> = Vec::new();
+    // 玩家动作先于其他阶段回调：挖放、拾取、背包与箱包都在这里提交，
+    // 之后的方块事件钩子看到的是已提交的世界。
+    hooks.push(Hook(
+        crate::actions::ACTIONS_ID,
+        Commands,
+        crate::actions::run_hook,
+    ));
     #[cfg(feature = "vault")]
     hooks.push(Hook(mw_mod_vault::VAULT_ID, Commands, |p, f, _| {
         let Some(vault) = p.vault.as_mut() else {

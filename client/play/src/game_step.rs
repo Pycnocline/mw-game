@@ -80,44 +80,26 @@ impl VoxelGame {
         };
         let (actor_attacked, used_actor) =
             self.route_actor_interactions(&input, &out, survival.as_deref_mut(), &mut fx);
+        let mut requests = Vec::new();
         self.handle_mining_event(
             out.mining,
             &input,
             actor_attacked,
             survival.as_deref_mut(),
             &mut fx,
+            &mut requests,
         );
         let mut placed = None;
         if !used_actor {
-            if let (Some(UseAction::Place(cell)), Some(block)) = (
+            placed = self.place_block(
                 out.action,
-                self.block_to_place(out.action, out.target, &out.camera, held),
-            ) {
-                let at = pos(cell);
-                let is_door = crate::doors::DoorIds::lookup(self.registry.as_ref())
-                    .is_some_and(|d| block == d.lower_closed);
-                let ok = if is_door {
-                    let body = self.player.body.aabb(&self.player.cfg);
-                    crate::doors::place_door(
-                        self.dim.streamer.world_mut(),
-                        &*self.registry,
-                        at,
-                        |p| body.overlaps_cell(IVec3::new(p.x, p.y, p.z)),
-                    )
-                } else {
-                    self.set_block(at, block).is_some()
-                };
-                if ok {
-                    self.dim.streamer.mark_interactive(at);
-                    if is_door {
-                        self.dim.streamer.mark_interactive(at.offset([0, 1, 0]));
-                    }
-                    placed = Some(at);
-                    if let Some(s) = survival.as_deref_mut() {
-                        s.consume_from(hand);
-                    }
-                }
-            }
+                out.target,
+                &out.camera,
+                held,
+                hand,
+                survival.as_deref_mut(),
+                &mut requests,
+            );
         }
         #[cfg_attr(not(feature = "factory"), allow(unused_mut))]
         let mut opened = None;
@@ -247,10 +229,15 @@ impl VoxelGame {
             drops: pack_drops,
             notices: &mut notices,
             times: &mut self.times,
+            requests,
+            results: Vec::new(),
         };
         self.dim.simulation.advance(elapsed, &mut scene);
-        let drops = scene.drops;
+        let (drops, results) = (scene.drops, scene.results);
         self.advance_parked();
+        placed = self
+            .finish_actions(results, survival.as_deref_mut(), &mut notices)
+            .or(placed);
         for (source, amount) in pending_damage {
             self.apply_damage(source, amount);
         }

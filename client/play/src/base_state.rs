@@ -51,7 +51,7 @@ impl BaseState {
         if let Some(saving) = saving.as_deref_mut() {
             crate::container_migration::load(saving, registry, &mut chests, &mut furnaces)?;
         }
-        let loose = Loose::open(saving.as_deref());
+        let loose = Loose::open(saving.as_deref(), items.clone());
         Ok(Self {
             items,
             recipes,

@@ -26,6 +26,12 @@ impl Chest {
         }
     }
 
+    /// 以现成的槽位内容构造，不按单格上限截断（旧存档允许超限）。
+    /// 宿主把自己的箱子装进域状态时用。
+    pub fn from_slots(slots: Vec<Option<ChestStack>>, items: Arc<ItemRegistry>) -> Self {
+        Self { slots, items }
+    }
+
     /// 箱内物品总件数。
     pub fn total(&self) -> u32 {
         self.slots

@@ -179,12 +179,13 @@ fn survival_can_recover_and_replace_every_kiln_part() {
             }
         }
         assert_eq!(g.block(p), Some(AIR));
-        assert_eq!(
-            g.loose_items()
-                .filter(|d| d.item == item.0)
-                .map(|d| d.count)
-                .sum::<u32>(),
-            1
-        );
+        // 掉落经 `mw-actions` 的挖掘操作直接入包；放不下时才落在地上。
+        let on_ground: u32 = g
+            .loose_items()
+            .filter(|d| d.item == item.0)
+            .map(|d| d.count)
+            .sum();
+        assert_eq!(s.inv.inv.count(item) + on_ground, 1);
+        s.inv.inv.remove(item, 1);
     }
 }

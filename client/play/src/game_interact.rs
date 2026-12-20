@@ -4,15 +4,10 @@ use crate::dropped::Dropped;
 use crate::game::VoxelGame;
 use crate::pack_dispatch::{PackStepIO, MELEE_COOLDOWN_MS};
 use crate::survival::Survival;
-use glam::{IVec3, Vec3};
-use mw_player::{FrameInput, FrameOutput as PlayerOutput, MiningEvent};
+use glam::Vec3;
+use mw_player::{FrameInput, FrameOutput as PlayerOutput};
 use mw_vitals::DamageSource;
 use mw_world::environment::EnvironmentView;
-use mw_world::{BlockAccess, BlockPos, BlockRegistry};
-
-fn pos(c: IVec3) -> BlockPos {
-    BlockPos::new(c.x, c.y, c.z)
-}
 
 pub(crate) struct StepFrameEnv<'a> {
     pub env: &'a EnvironmentView,
@@ -78,70 +73,5 @@ impl VoxelGame {
             used = self.dispatch_use_actor(hit.id, &mut io);
         }
         (attacked, used)
-    }
-
-    pub(crate) fn handle_mining_event(
-        &mut self,
-        mining: MiningEvent,
-        input: &FrameInput,
-        actor_attacked: bool,
-        mut survival: Option<&mut Survival<'_>>,
-        fx: &mut StepFrameEnv<'_>,
-    ) {
-        let MiningEvent::Break(cell) = mining else {
-            return;
-        };
-        if actor_attacked {
-            return;
-        }
-        let at = pos(cell);
-        let block = self.dim.streamer.world().block(at);
-        // 从容器转入空手持格的工具没有参与本次挖掘。
-        let tool = survival.as_ref().and_then(|s| s.inv.held());
-        if !self.mine_container(at, survival.as_deref_mut()) {
-            fx.notices
-                .push(crate::i18n::tr("play.container.take_first"));
-            return;
-        }
-        self.dim.streamer.mark_interactive(at);
-        if let Some(b) = block {
-            crate::doors::break_door_partner(self.dim.streamer.world_mut(), &*self.registry, at, b);
-            self.dim.streamer.mark_interactive(at.offset([0, 1, 0]));
-            self.dim.streamer.mark_interactive(at.offset([0, -1, 0]));
-        }
-        let pack_handled = match block {
-            Some(b) => {
-                let mut io = fx.io(survival.as_deref_mut());
-                self.dispatch_break_block(at, b, &mut io)
-            }
-            None => false,
-        };
-        if let (Some(s), Some(b)) = (survival, block) {
-            if !pack_handled && mw_world::can_harvest(self.registry.harvest(b), input.held_tool) {
-                if let Some(state) = self.dim.simulation.edit(mw_mod_drops::DROPS_ID) {
-                    state
-                        .base
-                        .loose
-                        .drop_broken(s.items, s.mode, &self.bindings, b, at);
-                }
-            }
-            if s.mode == crate::survival::Mode::Survival {
-                if let Some(held_stack) = tool.filter(|t| Some(*t) == s.inv.held()) {
-                    if s.items.get(held_stack.item).tool.is_some() {
-                        match s.items.damage_tool(held_stack, 1) {
-                            Some(updated) => s.inv.inv.set(s.inv.selected, Some(updated)),
-                            None => {
-                                s.inv.inv.set(s.inv.selected, None);
-                                let name = crate::i18n::item_def_name(s.items.get(held_stack.item));
-                                fx.notices.push(crate::i18n::tr_args(
-                                    "play.tool.broken",
-                                    &[("name", &name)],
-                                ));
-                            }
-                        }
-                    }
-                }
-            }
-        }
     }
 }

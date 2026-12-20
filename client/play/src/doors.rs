@@ -97,11 +97,11 @@ fn replaceable(reg: &dyn BlockRegistry, ids: DoorIds, id: BlockId) -> bool {
     id == AIR || (!reg.is_solid(id) && !reg.is_liquid(id) && !ids.is_door(id))
 }
 
-/// 在 `at` 与其正上方两格放置关闭状态的木门。
+/// 在 `at` 与其正上方两格能否放置关闭状态的木门。
 ///
 /// 需要脚下为整格实心支撑、两格都已加载且可替换、且不与玩家身体重叠。
-pub fn place_door(
-    world: &mut World,
+pub fn can_place_door(
+    world: &World,
     reg: &dyn BlockRegistry,
     at: BlockPos,
     body_overlap: impl Fn(BlockPos) -> bool,
@@ -111,19 +111,28 @@ pub fn place_door(
     };
     let below = at.offset([0, -1, 0]);
     let upper = at.offset([0, 1, 0]);
-    if !world.block(below).is_some_and(|b| supports(reg, b)) {
+    world.block(below).is_some_and(|b| supports(reg, b))
+        && world.block(at).is_some_and(|b| replaceable(reg, ids, b))
+        && world.block(upper).is_some_and(|b| replaceable(reg, ids, b))
+        && !body_overlap(at)
+        && !body_overlap(upper)
+}
+
+/// 在 `at` 与其正上方两格放置关闭状态的木门，条件见 [`can_place_door`]。
+pub fn place_door(
+    world: &mut World,
+    reg: &dyn BlockRegistry,
+    at: BlockPos,
+    body_overlap: impl Fn(BlockPos) -> bool,
+) -> bool {
+    if !can_place_door(world, reg, at, body_overlap) {
         return false;
     }
-    if !world.block(at).is_some_and(|b| replaceable(reg, ids, b))
-        || !world.block(upper).is_some_and(|b| replaceable(reg, ids, b))
-    {
+    let Some(ids) = DoorIds::lookup(reg) else {
         return false;
-    }
-    if body_overlap(at) || body_overlap(upper) {
-        return false;
-    }
+    };
     world.set_block_with(at, ids.lower_closed, reg);
-    world.set_block_with(upper, ids.upper_closed, reg);
+    world.set_block_with(at.offset([0, 1, 0]), ids.upper_closed, reg);
     true
 }
 

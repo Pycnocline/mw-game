@@ -22,6 +22,7 @@ impl Host {
         .map_err(|e| format!("物品表：{e:?}"))?;
         Ok(Self::Remote(Box::new(PlayState {
             base: BaseState::open(registry, items, recipes, None)?,
+            actions: Default::default(),
             #[cfg(feature = "factory")]
             factory: None,
             #[cfg(feature = "vault")]

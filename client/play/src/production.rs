@@ -31,12 +31,18 @@ pub(crate) struct Frame<'a> {
     pub pressed: bool,
     pub drops: Vec<Dropped>,
     pub times: &'a mut crate::step_times::StepTimes,
+    /// 本步要执行的动作请求，到达序即队列序，由 `base:actions` 钩子消费。
+    pub requests: Vec<crate::actions::Req>,
+    /// 动作钩子的结果，与请求同序。
+    pub results: Vec<crate::actions::ActionResult>,
     #[cfg_attr(not(feature = "vault"), allow(dead_code))]
     pub notices: &'a mut Vec<String>,
 }
 
 pub(crate) struct PlayState {
     pub base: BaseState,
+    /// 动作宿主：外部队列、操作序号与地形域计数。
+    pub actions: crate::actions::ActionHost,
     #[cfg(feature = "factory")]
     pub factory: Option<crate::factory_state::FactoryState>,
     #[cfg(feature = "vault")]
@@ -95,6 +101,7 @@ impl PlayState {
         let mut simulation = LocalWorld::new(
             Self {
                 base,
+                actions: Default::default(),
                 #[cfg(feature = "factory")]
                 factory,
                 #[cfg(feature = "vault")]

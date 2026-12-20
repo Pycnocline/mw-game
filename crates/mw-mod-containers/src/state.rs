@@ -54,6 +54,11 @@ impl Containers {
         self.chests.iter()
     }
 
+    /// 宿主装载或替换一个容器，不改修订。返回被替换的旧容器。
+    pub fn insert(&mut self, pos: [i32; 3], chest: Chest) -> Option<Chest> {
+        self.chests.insert(pos, chest)
+    }
+
     pub(crate) fn restore(&mut self, pos: [i32; 3], chest: Chest) {
         self.chests.insert(pos, chest);
     }

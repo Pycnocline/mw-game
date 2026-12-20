@@ -71,6 +71,8 @@ impl VoxelGame {
                     target: None,
                     pressed: false,
                     drops: Vec::new(),
+                    requests: Vec::new(),
+                    results: Vec::new(),
                     times: &mut times,
                     notices: &mut notices,
                 };

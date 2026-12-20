@@ -1,7 +1,8 @@
 //! 体素世界里的生存规则：方块与物品的对应、放置消耗、拆除掉落。
 //!
 //! 背包本身属于调用方（界面持有），这里只借用一次。方块和物品按名字对应：
-//! 物品 `stone` 对应方块 `base:stone`，不同名的写在 [`RENAMED`]。
+//! 物品 `stone` 对应方块 `base:stone`，不同名的写在 `mw_sandbox::mapping::RENAMED`，
+//! 石头掉圆石等掉落改写在 `mw_sandbox::mapping::DROP_OVERRIDES`，服务端与单机共用。
 
 use mw_items::{ItemId, ItemRegistry, ItemStack, PlayerInv};
 use mw_world::{BlockId, BlockRegistry};
@@ -47,35 +48,6 @@ impl Mode {
     }
 }
 
-/// `(方块名, 物品名, 能否反向放置)`：名字不同或只掉落不放置的对应。
-const RENAMED: [(&str, &str, bool); 23] = [
-    ("base:planks", "plank", true),
-    // 物品管和流体管一档在方块表里叫 t0，物品沿用旧名。
-    ("base:pipe_t0", "pipe", true),
-    ("base:fluid_pipe_t0", "fluid_pipe", true),
-    ("base:ore_iron", "iron_ore", true),
-    ("base:ore_copper", "copper_ore", true),
-    ("base:ore_coal", "coal", false),
-    ("base:ore_tin", "tin_ore", false),
-    ("base:ore_zinc", "zinc_ore", false),
-    ("base:ore_nickel", "nickel_ore", false),
-    ("base:ore_quartz", "quartz", false),
-    // 挖花草得到的东西：灌木出浆果，草类出植物纤维。没有对应物品的花和蘑菇暂时没有掉落。
-    ("base:torch_floor", "torch", true),
-    ("base:shrub", "berry", false),
-    ("base:grass_tuft", "fiber", false),
-    ("base:tall_grass", "fiber", false),
-    ("base:fern", "fiber", false),
-    ("base:dry_tuft", "fiber", false),
-    ("base:snow_tuft", "fiber", false),
-    ("base:reed", "fiber", false),
-    ("base:cattail", "fiber", false),
-    ("base:wooden_door_lower_closed", "wooden_door", true),
-    ("base:wooden_door_upper_closed", "wooden_door", false),
-    ("base:wooden_door_lower_open", "wooden_door", false),
-    ("base:wooden_door_upper_open", "wooden_door", false),
-];
-
 /// 方块与物品的双向对应，建局时按两张表生成。
 #[derive(Clone, Debug, Default)]
 pub struct Bindings {
@@ -94,7 +66,7 @@ impl Bindings {
                 b.to_block.insert(id, block);
             }
         }
-        for (block, item, place) in RENAMED {
+        for (block, item, place) in mw_sandbox::mapping::RENAMED {
             if let (Some(block), Some(item)) = (blocks.lookup(block), items.id(item)) {
                 b.to_item.insert(block, item);
                 if place {
@@ -111,8 +83,10 @@ impl Bindings {
                 }
             }
         }
-        if let (Some(stone), Some(cobble)) = (blocks.lookup("base:stone"), items.id("cobble")) {
-            b.drops.insert(stone, cobble);
+        for (block, item) in mw_sandbox::mapping::DROP_OVERRIDES {
+            if let (Some(block), Some(item)) = (blocks.lookup(block), items.id(item)) {
+                b.drops.insert(block, item);
+            }
         }
         b
     }
@@ -207,27 +181,6 @@ impl Survival<'_> {
     pub fn consume_placed(&mut self) {
         if self.mode == Mode::Survival {
             self.inv.inv.take_from(self.inv.selected, 1);
-        }
-    }
-
-    /// 拆除前检查背包放得下掉落。放不下返回提示，方块应保持原样。
-    pub fn can_break(&self, bindings: &Bindings, block: BlockId) -> Result<(), String> {
-        match (self.mode, bindings.drop_of(block)) {
-            (Mode::Survival, Some(item))
-                if !self.inv.can_take(self.items, ItemStack::new(item, 1)) =>
-            {
-                Err(crate::i18n::tr("play.inv.full"))
-            }
-            _ => Ok(()),
-        }
-    }
-
-    /// 方块已拆掉，把掉落收进背包。
-    pub fn collect_break(&mut self, bindings: &Bindings, block: BlockId) {
-        if self.mode == Mode::Survival {
-            if let Some(item) = bindings.drop_of(block) {
-                self.inv.give(self.items, ItemStack::new(item, 1));
-            }
         }
     }
 

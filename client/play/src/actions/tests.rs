@@ -1,0 +1,64 @@
+//! 域状态与单机存档格式的互认：存档字节不因接线而变。
+
+use crate::chests::Chests;
+use mw_items::ItemStack;
+use mw_mod_containers::Containers;
+use mw_mod_drops::DropsSystem;
+use mw_world::BlockPos;
+use std::sync::Arc;
+
+fn items() -> Arc<mw_items::ItemRegistry> {
+    Arc::new(crate::default_items().unwrap().0)
+}
+
+#[test]
+fn chests_v3_bytes_are_read_and_rewritten_identically_by_the_domain() {
+    let items = items();
+    let game = crate::VoxelGame::new(7, Default::default()).unwrap();
+    let mut chests = Chests::new(game.registry(), items.clone());
+    let tool = ItemStack::new(items.id("wooden_pick").unwrap(), 1);
+    let worn = items.with_entry(tool, "tool.wear", Some(5u32.to_le_bytes().to_vec()));
+    for (i, stack) in [
+        ItemStack::new(items.id("cobble").unwrap(), 40),
+        ItemStack::new(items.id("dirt").unwrap(), 7),
+        worn,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut chest = crate::chests::Chest::new(27, items.clone());
+        assert_eq!(chest.give(stack), stack.count);
+        chests.restore(BlockPos::new(i as i32, 64, -3), chest);
+    }
+    let bytes = crate::chests_save::encode(&chests).unwrap();
+    let domain = Containers::decode(&bytes, items.clone()).unwrap();
+    assert_eq!(domain.encode().unwrap(), bytes, "域重写出同样的字节");
+}
+
+#[test]
+fn drops_bytes_stay_v1_and_survive_a_domain_take() {
+    use mw_mod_drops::{DropsDomain, DropsRead, DropsStage, Intent};
+    use mw_runtime::action::Domain;
+    let items = items();
+    let mut drops = DropsSystem::default().with_items(items.clone());
+    let dirt = items.id("dirt").unwrap();
+    drops.scatter([1.5, 70.0, 2.5], dirt.0, 9, 64, 0.0);
+    drops.spawn([3.5, 70.0, 2.5], [0.0; 3], dirt.0, 2, 0.0);
+    let before = drops.legacy_bytes();
+    assert_eq!(before[0], 1, "接入物品表不改单机的 v1 字节");
+    let id = drops.near([1.5, 70.0, 2.5], 0.5)[0].id;
+    let intent = Intent::Take {
+        id,
+        max: u32::MAX,
+        expect: None,
+    };
+    let checked = DropsDomain::check(&drops, &intent).unwrap();
+    let mut stage = DropsStage::default();
+    DropsDomain::apply(&drops, &mut stage, &checked.plan).unwrap();
+    mw_mod_drops::commit(&mut drops, stage, 0);
+    let after = drops.legacy_bytes();
+    let mut reread = DropsSystem::default().with_items(items);
+    reread.load_legacy(&after).unwrap();
+    assert_eq!(reread.legacy_bytes(), after);
+    assert_ne!(after, before);
+}

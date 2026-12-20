@@ -1483,6 +1483,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-actions"
+version = "0.2.0"
+dependencies = [
+ "glam",
+ "mw-items",
+ "mw-mod-containers",
+ "mw-mod-diet",
+ "mw-mod-drops",
+ "mw-mod-environment",
+ "mw-mod-player",
+ "mw-mod-terrain",
+ "mw-mod-vitals",
+ "mw-player",
+ "mw-runtime",
+ "mw-sandbox",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-audio"
 version = "0.2.0"
 
@@ -1705,6 +1724,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-containers"
+version = "0.2.0"
+dependencies = [
+ "mw-items",
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-mod-diet"
 version = "0.2.0"
 dependencies = [
@@ -1719,6 +1746,14 @@ dependencies = [
  "mw-drops",
  "mw-items",
  "mw-runtime",
+]
+
+[[package]]
+name = "mw-mod-environment"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-world",
 ]
 
 [[package]]
@@ -1789,6 +1824,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-terrain"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-sandbox",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-vault"
 version = "0.2.0"
 dependencies = [
@@ -1796,6 +1840,14 @@ dependencies = [
  "mw-vault",
  "mw-vault-site",
  "mw-world",
+]
+
+[[package]]
+name = "mw-mod-vitals"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-vitals",
 ]
 
 [[package]]
@@ -1859,6 +1911,7 @@ name = "mw-play"
 version = "0.2.0"
 dependencies = [
  "glam",
+ "mw-actions",
  "mw-combat",
  "mw-content",
  "mw-core",
@@ -1871,13 +1924,16 @@ dependencies = [
  "mw-logistics",
  "mw-machine",
  "mw-migrate",
+ "mw-mod-containers",
  "mw-mod-diet",
  "mw-mod-drops",
  "mw-mod-fluidfield",
  "mw-mod-logistics",
  "mw-mod-machine",
+ "mw-mod-player",
  "mw-mod-power",
  "mw-mod-structure",
+ "mw-mod-terrain",
  "mw-mod-vault",
  "mw-pack-host",
  "mw-player",

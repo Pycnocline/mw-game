@@ -4,6 +4,7 @@
 //! 可建世界、采集、合成、建造、使用箱子和存读档的纯方块沙盒。
 
 mod access;
+mod actions;
 mod actor_host;
 mod actor_look;
 mod actors;
@@ -62,6 +63,7 @@ mod furnaces_save;
 mod furnaces_sim;
 mod game;
 mod game_budget;
+mod game_edit;
 mod game_interact;
 mod game_step;
 mod game_stream;
@@ -129,6 +131,9 @@ mod view_distance;
 #[cfg(all(test, feature = "factory"))]
 mod wells;
 
+pub use actions::{
+    Action, ActionResult, ContainerOp, HandoffKind, InvOp, Reject, ACTIONS_ID, LOCAL_PLAYER,
+};
 pub use actor_host::ActorHost;
 pub use actors::{WANDERER_KIND, WANDERER_SPEC, WANDERER_TILE_BLOCK};
 pub use actors_save::{

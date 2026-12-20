@@ -7,11 +7,12 @@ use crate::dropped::{max_stack_or, Dropped};
 use crate::saving::Saving;
 use crate::survival::{Bindings, Mode, Survival};
 use glam::Vec3;
-use mw_items::{ItemId, ItemRegistry, ItemStack};
+use mw_items::{ItemRegistry, ItemStack};
 use mw_mod_drops::{DropsSystem, Field};
 use mw_save::{load_all, save_all, Persist, StateStore};
 use mw_world::fluid::flow_vector;
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, World};
+use std::sync::Arc;
 /// 脚下的世界：没加载的区块当作实心，物品不会掉进虚空。
 struct Ground<'a> {
     world: &'a World,
@@ -52,9 +53,10 @@ pub(crate) struct Loose {
 
 impl Loose {
     /// 新建并读档。
-    pub(crate) fn open(saving: Option<&Saving>) -> Self {
+    pub(crate) fn open(saving: Option<&Saving>, items: Arc<ItemRegistry>) -> Self {
+        // 接入物品表只为让域视图能给出稳定键；存档仍是 `drops` v1/v2 字节，不变。
         let mut me = Self {
-            drops: DropsSystem::default(),
+            drops: DropsSystem::default().with_items(items),
         };
         if let Some(s) = saving {
             for problem in s.with_store(|store| me.load_state(store)) {
@@ -128,7 +130,10 @@ impl Loose {
         );
     }
 
-    /// 每帧：推进物理，近处的被捡进背包。`eye` 是玩家眼睛位置，身体中心在它下面一点。
+    /// 每帧：推进物理，近处的掉落被吸向玩家。`eye` 是玩家眼睛位置，身体中心在它下面一点。
+    ///
+    /// 真正的拾取不在这里：够近的掉落由动作钩子按编号发 `Pickup` 请求，经 `mw-actions` 入包。
+    /// 这里的回调一件也不收，所以只会吸附，不会改变任何一堆的件数。
     pub(crate) fn step(
         &mut self,
         world: &World,
@@ -136,20 +141,14 @@ impl Loose {
         dt: f32,
         eye: Vec3,
         survival: Option<&mut Survival<'_>>,
-    ) -> Vec<String> {
+    ) {
         let items = survival.as_deref().map(|s| s.items);
         let limit = |item: u32| items.map_or(64, |r| max_stack_or(r, item));
         self.drops.step(dt, &Ground { world, reg }, &limit);
-        let Some(s) = survival else {
-            return Vec::new();
-        };
-        let mut accept = |item: u32, n: u32| {
-            let left = s.give_all([ItemStack::new(ItemId(item), n)]);
-            left.iter().map(|x| x.count).sum()
-        };
-        let body = eye - Vec3::Y * 0.7;
-        self.drops.collect(body.to_array(), dt, &mut accept);
-        Vec::new()
+        if survival.is_some() {
+            let body = crate::actions::body(eye);
+            self.drops.collect(body.to_array(), dt, &mut |_, n| n);
+        }
     }
 }
 

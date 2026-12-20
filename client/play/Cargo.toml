@@ -31,6 +31,10 @@ mw-core = { path = "../../crates/mw-core", features = ["client-i18n"] }
 mw-runtime = { path = "../../crates/mw-runtime" }
 mw-mod-diet = { path = "../../crates/mw-mod-diet" }
 mw-mod-drops = { path = "../../crates/mw-mod-drops" }
+mw-mod-player = { path = "../../crates/mw-mod-player" }
+mw-mod-terrain = { path = "../../crates/mw-mod-terrain" }
+mw-mod-containers = { path = "../../crates/mw-mod-containers" }
+mw-actions = { path = "../../crates/mw-actions" }
 mw-world = { path = "../../crates/mw-world" }
 mw-items = { path = "../../crates/mw-items" }
 mw-sandbox = { path = "../../crates/mw-sandbox" }
