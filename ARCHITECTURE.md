@@ -101,6 +101,7 @@
 - `mw-mod-logistics` 是物流管网、箱罐与标签接线模块，在 `mw-runtime` 中运行 `mw-logistics` 的物品与流体传输线、箱罐存储与方块标签表，并提供完整在途持久化。
 - `mw-mod-fluidfield` 是地下流体田与恢复账本接线模块，在 `mw-runtime` 中维护流体田开采衰减、停抽恢复与 `FluidDrawn` 事件。
 - `mw-mod-drops` 是世界掉落物物理、合并与拾取接线模块，在 `mw-runtime` 中驱动掉落物重力沉降、堆叠合并、玩家靠近拾取与 `DropCollected` 事件。
+- `mw-mod-player` 是玩家域接线模块（背包段），在 `mw-runtime` 中管理两套背包、模式、选中格、权威位姿与个人重生点，实现领域契约 `Domain`，提供 `PlayerRead`、`PlayerStage` 与不可失败的 `commit`。
 - `mw-mod-vault` 是库网、盘架、存储介质与访问权限接线模块，在 `mw-runtime` 中管理通道拓扑、盘架插拔、优先存取、`VaultChanged` 事件与容灾守恒。
 - `mw-mod-thermal` 是锅炉、汽轮机、燃料与可再生发电接线模块，在 `mw-runtime` 中推进锅炉升温产汽、汽轮机发电与转子磨损、风光可再生发电及 `ThermalGenerated` 事件。
 - `mw-mod-gridstore` 是储能柜、抽水蓄能与输电接线模块，在 `mw-runtime` 中运行储能充放调度、水头调峰、输电容量校验、电力仪表计量与 `GridStoreDispatched` 事件。

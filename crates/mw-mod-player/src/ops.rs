@@ -1,0 +1,139 @@
+//! 各操作对玩家状态的纯变换，并同时给出守恒账。`check` 与 `apply` 共用。
+
+use crate::inv_ops::run_inv;
+use crate::rec::res_key;
+use crate::{Op, PlayerCore};
+use mw_items::{Inventory, ItemData, ItemRegistry, ItemStack};
+use mw_runtime::{Ledger, Place, Reason, Reject, ResKey};
+
+fn resolve(reg: &ItemRegistry, key: &ResKey, count: u32) -> Result<ItemStack, Reject> {
+    if count == 0 {
+        return Err(Reject::Invalid("件数须为正"));
+    }
+    let item = reg.id(&key.item).ok_or(Reject::Missing)?;
+    let data: ItemData = key.data.iter().cloned().collect();
+    Ok(ItemStack {
+        item,
+        count,
+        data: reg.intern_data(data),
+    })
+}
+
+fn count_kind(inv: &Inventory, kind: &ItemStack) -> u64 {
+    inv.slots()
+        .iter()
+        .flatten()
+        .filter(|s| s.same_kind(kind))
+        .map(|s| u64::from(s.count))
+        .sum()
+}
+
+/// 从后往前扣除同种物品，返回尚未扣够的件数。
+fn take_kind(inv: &mut Inventory, kind: &ItemStack, mut n: u32) -> u32 {
+    for i in (0..inv.len()).rev() {
+        if n == 0 {
+            break;
+        }
+        if inv.get(i).is_some_and(|s| s.same_kind(kind)) {
+            n -= inv.take_from(i, n).map_or(0, |s| s.count);
+        }
+    }
+    n
+}
+
+fn give(reg: &ItemRegistry, core: &mut PlayerCore, key: &ResKey, count: u32) -> Result<(), Reject> {
+    let stack = resolve(reg, key, count)?;
+    let mut trial = core.active().clone();
+    if let Some(rest) = trial.give(reg, stack) {
+        return Err(Reject::NoSpace {
+            key: key.clone(),
+            short: rest.count,
+        });
+    }
+    *core.active_mut() = trial;
+    Ok(())
+}
+
+fn take(reg: &ItemRegistry, core: &mut PlayerCore, key: &ResKey, count: u32) -> Result<(), Reject> {
+    let kind = resolve(reg, key, count)?;
+    let p = core.active_mut();
+    let have = count_kind(&p.inv, &kind) + count_kind(&p.pack, &kind);
+    if have < u64::from(count) {
+        return Err(Reject::Missing);
+    }
+    let left = take_kind(&mut p.inv, &kind, count);
+    take_kind(&mut p.pack, &kind, left);
+    Ok(())
+}
+
+fn wear(
+    reg: &ItemRegistry,
+    core: &mut PlayerCore,
+    player: u64,
+    amount: u32,
+) -> Result<Ledger, Reject> {
+    let p = core.active_mut();
+    let held = p.held().ok_or(Reject::Missing)?;
+    if reg.get(held.item).tool.is_none() || amount == 0 {
+        return Err(Reject::Invalid("手持物不是工具或磨损为零"));
+    }
+    let n = i64::from(held.count);
+    let old = res_key(reg, held);
+    let mut l = Ledger::default();
+    l.push(old.clone(), Place::Inventory(player), -n);
+    l.push(old, Place::Burn(Reason::ToolWear), n);
+    let sel = p.selected;
+    match reg.damage_tool(held, amount) {
+        Some(new) => {
+            let key = res_key(reg, new);
+            l.push(key.clone(), Place::Mint(Reason::ToolWear), -n);
+            l.push(key, Place::Inventory(player), n);
+            p.inv.set(sel, Some(new));
+        }
+        None => p.inv.set(sel, None),
+    }
+    Ok(l)
+}
+
+/// 在 `core` 上执行操作，返回守恒账。失败时 `core` 可能已部分改动，调用方应传入副本。
+pub(crate) fn run_op(
+    reg: &ItemRegistry,
+    core: &mut PlayerCore,
+    player: u64,
+    op: &Op,
+) -> Result<Ledger, Reject> {
+    let mut l = Ledger::default();
+    match op {
+        Op::Inv(i) => run_inv(reg, core.active_mut(), i)?,
+        Op::Give { key, count } => {
+            give(reg, core, key, *count)?;
+            let n = i64::from(*count);
+            l.push(key.clone(), Place::Mint(Reason::Spawn), -n);
+            l.push(key.clone(), Place::Inventory(player), n);
+        }
+        Op::Take { key, count } => {
+            take(reg, core, key, *count)?;
+            let n = i64::from(*count);
+            l.push(key.clone(), Place::Inventory(player), -n);
+            l.push(key.clone(), Place::Burn(Reason::Consume), n);
+        }
+        Op::WearHeld { amount } => return wear(reg, core, player, *amount),
+        Op::SwitchMode(m) => core.mode = *m,
+        Op::BindRespawn { pos, bed } => {
+            if pos.iter().any(|v| !v.is_finite()) {
+                return Err(Reject::Invalid("重生点无效"));
+            }
+            core.respawn = Some(crate::Respawn {
+                pos: *pos,
+                bed: *bed,
+            });
+        }
+        Op::SetPose(p) => {
+            if !p.is_valid() {
+                return Err(Reject::Invalid("位姿无效"));
+            }
+            core.pose = *p;
+        }
+    }
+    Ok(l)
+}

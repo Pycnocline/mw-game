@@ -850,6 +850,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-player"
+version = "0.2.0"
+dependencies = [
+ "mw-items",
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-mod-power"
 version = "0.2.0"
 dependencies = [

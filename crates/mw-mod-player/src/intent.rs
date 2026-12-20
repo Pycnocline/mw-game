@@ -1,0 +1,78 @@
+//! 域意图：由操作表生成的纯数据。
+
+use crate::{Mode, Pose};
+use mw_runtime::ResKey;
+
+/// 背包槽位操作的种类。槽号都指当前模式背包的主背包格（前 9 格为快捷栏）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum InvKind {
+    /// 点选。`button` 0 左键、1 右键、2 双击（把同种物品凑到光标上）。
+    Click,
+    /// 拖放，覆盖 `slot..=slot2` 的所有格。`button` 0 平均分配、1 每格一件。
+    Drag,
+    /// 快速移动 `slot` 的整堆：快捷栏移向主背包，主背包移向快捷栏。
+    QuickMove,
+    /// 选中快捷栏第 `slot` 格。
+    Select,
+}
+
+/// 一次背包槽位操作，对应线上命令的 `kind, slot, slot2, button`。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct InvOp {
+    /// 操作种类。
+    pub kind: InvKind,
+    /// 主格号。
+    pub slot: u16,
+    /// 副格号，仅拖放用。
+    pub slot2: u16,
+    /// 按键，含义随 `kind`。
+    pub button: u8,
+}
+
+/// 玩家域的操作。
+#[derive(Clone, Debug, PartialEq)]
+pub enum Op {
+    /// 背包槽位操作，只在玩家自己的背包内移动，守恒账为空。
+    Inv(InvOp),
+    /// 给当前模式背包放入物品，整堆放不下则拒绝。账：`Mint(Spawn)` 到背包。
+    Give {
+        /// 物品键与完整附加数据。
+        key: ResKey,
+        /// 件数，至少 1。
+        count: u32,
+    },
+    /// 从当前模式背包取走物品，不足则拒绝。账：背包到 `Burn(Consume)`。
+    Take {
+        /// 物品键与完整附加数据。
+        key: ResKey,
+        /// 件数，至少 1。
+        count: u32,
+    },
+    /// 手持工具磨损 `amount` 点，耗尽则工具消失。账：`ToolWear` 的销毁与铸造。
+    WearHeld {
+        /// 磨损点数，至少 1。
+        amount: u32,
+    },
+    /// 切换模式。能否进入创造由宿主授权，本域不判。
+    SwitchMode(Mode),
+    /// 绑定个人重生点与床。
+    BindRespawn {
+        /// 重生的脚底位置。
+        pos: [f64; 3],
+        /// 绑定床的方块坐标。
+        bed: Option<[i32; 3]>,
+    },
+    /// 写入权威位姿，移动校验由调用方负责。
+    SetPose(Pose),
+}
+
+/// 域意图：谁、对哪个修订、做什么。
+#[derive(Clone, Debug, PartialEq)]
+pub struct Intent {
+    /// 玩家号。
+    pub player: u64,
+    /// 客户端预期的玩家修订。`Some` 且与当前不符则 `Reject::Stale`。
+    pub expect_rev: Option<u64>,
+    /// 操作。
+    pub op: Op,
+}

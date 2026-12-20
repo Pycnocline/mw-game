@@ -23,6 +23,9 @@ WIRING = {
     "mw-mod-drops": ("crates/mw-mod-drops", {
         "mw-drops", "mw-runtime",
     }),
+    "mw-mod-player": ("crates/mw-mod-player", {
+        "mw-items", "mw-runtime",
+    }),
     "mw-mod-economy": ("crates/mw-mod-economy", {
         "mw-economy", "mw-runtime",
     }),

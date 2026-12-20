@@ -1,0 +1,45 @@
+//! 背包槽位操作：复用 `mw_items::transfer` 的纯函数，与单机界面语义一致。
+
+use crate::{InvKind, InvOp};
+use mw_items::player::HOTBAR;
+use mw_items::transfer::{click_left, click_right, collect_to_cursor, drag, quick_move_within};
+use mw_items::{ItemRegistry, PlayerInv};
+use mw_runtime::Reject;
+
+pub(crate) fn run_inv(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Result<(), Reject> {
+    let slot = usize::from(op.slot);
+    if slot >= p.inv.len() {
+        return Err(Reject::Invalid("格号越界"));
+    }
+    match op.kind {
+        InvKind::Select => {
+            if slot >= HOTBAR {
+                return Err(Reject::Invalid("只能选中快捷栏"));
+            }
+            p.select(slot);
+        }
+        InvKind::Click => match op.button {
+            0 => click_left(reg, p.inv.slot_mut(slot), &mut p.cursor),
+            1 => click_right(reg, p.inv.slot_mut(slot), &mut p.cursor),
+            2 => collect_to_cursor(reg, &mut p.inv, &mut p.cursor),
+            _ => return Err(Reject::Invalid("未知按键")),
+        },
+        InvKind::Drag => {
+            let end = usize::from(op.slot2);
+            if end < slot || end >= p.inv.len() || op.button > 1 {
+                return Err(Reject::Invalid("拖放范围无效"));
+            }
+            let cells: Vec<usize> = (slot..=end).collect();
+            drag(reg, &mut p.inv, &cells, &mut p.cursor, op.button == 1);
+        }
+        InvKind::QuickMove => {
+            let to = if slot < HOTBAR {
+                HOTBAR..p.inv.len()
+            } else {
+                0..HOTBAR
+            };
+            quick_move_within(reg, &mut p.inv, slot, to);
+        }
+    }
+    Ok(())
+}
