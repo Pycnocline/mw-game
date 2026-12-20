@@ -1,0 +1,489 @@
+{
+ "group": "industry-circuits",
+ "entries": [
+  {
+   "id": "base:cleanroom_controller_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "role": "controller",
+    "manages": [
+     "purity_rise_fall",
+     "yield_lock_at_start"
+    ],
+    "panel": "base:cleanroom_panel",
+    "door": "base:cleanroom_door",
+    "filter_slot": true,
+    "yield_by_purity": [
+     {
+      "min_purity": 99,
+      "chips": 8
+     },
+     {
+      "min_purity": 95,
+      "chips": 7
+     },
+     {
+      "min_purity": 90,
+      "chips": 6
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:cleanroom_controller_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "role": "controller",
+    "manages": [
+     "purity_rise_fall",
+     "yield_lock_at_start"
+    ],
+    "panel": "base:cleanroom_panel",
+    "door": "base:cleanroom_door",
+    "filter_slot": true,
+    "yield_by_purity": [
+     {
+      "min_purity": 99,
+      "chips": 8
+     },
+     {
+      "min_purity": 95,
+      "chips": 7
+     },
+     {
+      "min_purity": 90,
+      "chips": 6
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:cleanroom_controller_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "role": "controller",
+    "manages": [
+     "purity_rise_fall",
+     "yield_lock_at_start"
+    ],
+    "panel": "base:cleanroom_panel",
+    "door": "base:cleanroom_door",
+    "filter_slot": true,
+    "yield_by_purity": [
+     {
+      "min_purity": 99,
+      "chips": 8
+     },
+     {
+      "min_purity": 95,
+      "chips": 7
+     },
+     {
+      "min_purity": 90,
+      "chips": 6
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:cleanroom_controller_t6",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "role": "controller",
+    "manages": [
+     "purity_rise_fall",
+     "yield_lock_at_start"
+    ],
+    "panel": "base:cleanroom_panel",
+    "door": "base:cleanroom_door",
+    "filter_slot": true,
+    "yield_by_purity": [
+     {
+      "min_purity": 99,
+      "chips": 8
+     },
+     {
+      "min_purity": 95,
+      "chips": 7
+     },
+     {
+      "min_purity": 90,
+      "chips": 6
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:cleanroom_panel",
+   "kind": "block",
+   "fields": {
+    "role": "panel",
+    "encloses": "clean room"
+   }
+  },
+  {
+   "id": "base:cleanroom_door",
+   "kind": "block",
+   "fields": {
+    "role": "door",
+    "open_purity": 70,
+    "rule": "purity falls to 70 on opening if higher"
+   }
+  },
+  {
+   "id": "base:filter_t1",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "role": "upgrade",
+    "purity_cap": 95
+   }
+  },
+  {
+   "id": "base:filter_t2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "role": "upgrade",
+    "purity_cap": 99
+   }
+  },
+  {
+   "id": "base:filter_t3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "role": "upgrade",
+    "purity_cap": 100
+   }
+  },
+  {
+   "id": "material:silicon",
+   "kind": "material",
+   "tier": 3,
+   "fields": {
+    "hardness": 6,
+    "conductive": true,
+    "class": "crystal",
+    "broken_wafers_return": "base:fines_silicon"
+   }
+  },
+  {
+   "id": "base:fines_silicon",
+   "kind": "item",
+   "fields": {
+    "role": "byproduct",
+    "returned_for": "chips not made in a batch",
+    "reprocess": "crush, then pull crystal again"
+   }
+  },
+  {
+   "id": "base:wafer_g2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "role": "component",
+    "generation": 2,
+    "cut_in": "clean room",
+    "recipes": [
+     {
+      "machine": "cleanroom_controller",
+      "inputs": [
+       [
+        "material:silicon",
+        null
+       ]
+      ],
+      "outputs": [
+       [
+        "base:wafer_g2",
+        null
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:wafer_g3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "role": "component",
+    "generation": 3,
+    "cut_in": "clean room",
+    "recipes": [
+     {
+      "machine": "cleanroom_controller",
+      "inputs": [
+       [
+        "material:silicon",
+        null
+       ]
+      ],
+      "outputs": [
+       [
+        "base:wafer_g3",
+        null
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:wafer_g4",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "role": "component",
+    "generation": 4,
+    "cut_in": "clean room",
+    "recipes": [
+     {
+      "machine": "cleanroom_controller",
+      "inputs": [
+       [
+        "material:silicon",
+        null
+       ]
+      ],
+      "outputs": [
+       [
+        "base:wafer_g4",
+        null
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:wafer_g5",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "role": "component",
+    "generation": 5,
+    "cut_in": "clean room",
+    "recipes": [
+     {
+      "machine": "cleanroom_controller",
+      "inputs": [
+       [
+        "material:silicon",
+        null
+       ]
+      ],
+      "outputs": [
+       [
+        "base:wafer_g5",
+        null
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:chip_g2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "role": "component",
+    "generation": 2,
+    "batch_chips": 8,
+    "yield_by_purity": [
+     {
+      "min_purity": 99,
+      "chips": 8
+     },
+     {
+      "min_purity": 95,
+      "chips": 7
+     },
+     {
+      "min_purity": 90,
+      "chips": 6
+     }
+    ],
+    "yield_locked": "at batch start",
+    "recipes": [
+     {
+      "machine": "cleanroom_controller",
+      "inputs": [
+       [
+        "base:wafer_g2",
+        null
+       ]
+      ],
+      "outputs": [
+       [
+        "base:chip_g2",
+        8
+       ],
+       [
+        "base:fines_silicon",
+        null
+       ]
+      ],
+      "fines_rule": "8 minus chips made"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:chip_g3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "role": "component",
+    "generation": 3,
+    "batch_chips": 8,
+    "yield_by_purity": [
+     {
+      "min_purity": 99,
+      "chips": 8
+     },
+     {
+      "min_purity": 95,
+      "chips": 7
+     },
+     {
+      "min_purity": 90,
+      "chips": 6
+     }
+    ],
+    "yield_locked": "at batch start",
+    "recipes": [
+     {
+      "machine": "cleanroom_controller",
+      "inputs": [
+       [
+        "base:wafer_g3",
+        null
+       ]
+      ],
+      "outputs": [
+       [
+        "base:chip_g3",
+        8
+       ],
+       [
+        "base:fines_silicon",
+        null
+       ]
+      ],
+      "fines_rule": "8 minus chips made"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:chip_g4",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "role": "component",
+    "generation": 4,
+    "batch_chips": 8,
+    "yield_by_purity": [
+     {
+      "min_purity": 99,
+      "chips": 8
+     },
+     {
+      "min_purity": 95,
+      "chips": 7
+     },
+     {
+      "min_purity": 90,
+      "chips": 6
+     }
+    ],
+    "yield_locked": "at batch start",
+    "recipes": [
+     {
+      "machine": "cleanroom_controller",
+      "inputs": [
+       [
+        "base:wafer_g4",
+        null
+       ]
+      ],
+      "outputs": [
+       [
+        "base:chip_g4",
+        8
+       ],
+       [
+        "base:fines_silicon",
+        null
+       ]
+      ],
+      "fines_rule": "8 minus chips made"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:chip_g5",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "role": "component",
+    "generation": 5,
+    "batch_chips": 8,
+    "yield_by_purity": [
+     {
+      "min_purity": 99,
+      "chips": 8
+     },
+     {
+      "min_purity": 95,
+      "chips": 7
+     },
+     {
+      "min_purity": 90,
+      "chips": 6
+     }
+    ],
+    "yield_locked": "at batch start",
+    "recipes": [
+     {
+      "machine": "cleanroom_controller",
+      "inputs": [
+       [
+        "base:wafer_g5",
+        null
+       ]
+      ],
+      "outputs": [
+       [
+        "base:chip_g5",
+        8
+       ],
+       [
+        "base:fines_silicon",
+        null
+       ]
+      ],
+      "fines_rule": "8 minus chips made"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:discrete_part",
+   "kind": "item",
+   "fields": {
+    "role": "component",
+    "used_by": "generation 1 control board recipe"
+   }
+  }
+ ]
+}
