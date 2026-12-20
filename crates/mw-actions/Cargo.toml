@@ -12,6 +12,7 @@ mw-mod-containers.workspace = true
 mw-mod-diet.workspace = true
 mw-mod-drops.workspace = true
 mw-mod-environment.workspace = true
+mw-mod-factory.workspace = true
 mw-mod-player.workspace = true
 mw-mod-terrain.workspace = true
 mw-mod-vitals.workspace = true

@@ -1,0 +1,22 @@
+//! 工厂窗口操作：往机器放入物品、给发电机加燃料、从机器取走成品。
+//!
+//! 与 [`crate::life`] 同一做法：[`FactoryViews`] / [`FactoryStages`] / [`FactoryPlans`] 组合基础的
+//! `BaseViews` / `BaseStages` / `BasePlans`，再加工厂域，不动基础操作的类型与操作表。
+//! 宿主调 [`run_factory`]，通过后先写交接日志，再提交 [`FactoryStages`] 里的玩家域与工厂域差量。
+//!
+//! 操作表：检查顺序 工厂、玩家，应用顺序 工厂、玩家，白名单为空（纯搬运）。
+//! 工厂域先把件数按机器空位（放入、加燃料）或输出口库存（取走）截断，再按玩家一侧的现有量截断；
+//! 玩家域只做同一个件数，所以机器一侧的 `Place::Machine` 行与背包一侧的行恰好对冲。
+//! 取走时背包放不下整条拒绝，不做部分搬运。
+//!
+//! 回执：首字节 17，其后实际件数（`u32`）与提交后的工厂修订（`u64`），均为小端。
+
+mod request;
+mod run;
+mod stages;
+mod views;
+
+pub use request::FactoryRequest;
+pub use run::{run_factory, FACTORY};
+pub use stages::{FactoryPlans, FactoryStages};
+pub use views::FactoryViews;

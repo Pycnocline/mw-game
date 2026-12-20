@@ -40,13 +40,11 @@ impl FactoryHost {
     }
 
     /// 核对用的只读视图。
-    #[allow(dead_code)] // 窗口命令（F3d）使用
     pub(in crate::authority) fn view(&self) -> FactoryView<'_> {
         FactoryView::new(&self.state, self.rev)
     }
 
     /// 差量对应的日志部分；差量为空时没有。
-    #[allow(dead_code)] // 窗口命令（F3d）使用
     pub(in crate::authority) fn part(&self, stage: &FactoryStage) -> Option<Part> {
         if Stage::is_empty(stage) {
             return None;

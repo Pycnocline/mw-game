@@ -10,9 +10,9 @@ use mw_save::ChunkStore;
 use mw_world::{BlockRegistry, Chunk, NameTable, AIR};
 use std::sync::Arc;
 
-const POS: BlockPos = BlockPos::new(2, 1, 1);
+pub(super) const POS: BlockPos = BlockPos::new(2, 1, 1);
 
-fn plan() -> PackPlan {
+pub(super) fn plan() -> PackPlan {
     let ordered = mw_packs::builtin()
         .manifests()
         .into_iter()
@@ -21,7 +21,7 @@ fn plan() -> PackPlan {
     PackPlan { ordered }
 }
 
-fn registry() -> Registry {
+pub(super) fn registry() -> Registry {
     let mut reg = Registry::new();
     let packs = mw_packs::builtin();
     let plan = plan();
@@ -36,7 +36,7 @@ fn registry() -> Registry {
 }
 
 /// 一个放着粉碎机的工厂宿主（已推进一刻，机器已登记）。
-fn host_with_crusher(reg: &Registry, store: Option<&mut DirStore>) -> FactoryHost {
+pub(super) fn host_with_crusher(reg: &Registry, store: Option<&mut DirStore>) -> FactoryHost {
     let (items, recipes) = pack_wire::build(&plan()).unwrap();
     let mut host = FactoryHost::open(reg, items, &recipes, 1, store, 0).expect("factory");
     let mut chunk = Chunk::filled(AIR);
@@ -72,7 +72,7 @@ fn insert_stage(
     Ok(stage)
 }
 
-fn ore_in_machine(host: &mut FactoryHost) -> u32 {
+pub(super) fn ore_in_machine(host: &mut FactoryHost) -> u32 {
     let ore = host
         .state_mut()
         .industry

@@ -12,7 +12,8 @@ pub enum Kind {
 }
 
 impl Kind {
-    pub(crate) fn code(self) -> u8 {
+    /// 线上与日志里的一字节编码：0 放入、1 加燃料、2 取走。
+    pub fn code(self) -> u8 {
         match self {
             Self::Insert => 0,
             Self::Fuel => 1,
@@ -20,7 +21,8 @@ impl Kind {
         }
     }
 
-    pub(crate) fn from_code(code: u8) -> Option<Self> {
+    /// 按一字节编码还原种类，未知编码为 `None`。
+    pub fn from_code(code: u8) -> Option<Self> {
         Some(match code {
             0 => Self::Insert,
             1 => Self::Fuel,

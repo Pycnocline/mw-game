@@ -533,6 +533,7 @@ dependencies = [
  "mw-mod-diet",
  "mw-mod-drops",
  "mw-mod-environment",
+ "mw-mod-factory",
  "mw-mod-player",
  "mw-mod-terrain",
  "mw-mod-vitals",

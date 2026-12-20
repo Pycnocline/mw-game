@@ -3,7 +3,7 @@
 WIRING = {
     "mw-actions": ("crates/mw-actions", {
         "glam", "mw-items", "mw-mod-containers", "mw-mod-diet", "mw-mod-drops",
-        "mw-mod-environment", "mw-mod-player", "mw-mod-terrain", "mw-mod-vitals",
+        "mw-mod-environment", "mw-mod-factory", "mw-mod-player", "mw-mod-terrain", "mw-mod-vitals",
         "mw-player", "mw-runtime", "mw-sandbox", "mw-world",
     }),
     "mw-mod-automation": ("crates/mw-mod-automation", {

@@ -14,6 +14,7 @@
 #![deny(missing_docs)]
 
 pub mod base;
+pub mod factory;
 pub mod life;
 pub mod merge;
 pub mod reach;

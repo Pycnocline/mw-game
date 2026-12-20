@@ -96,7 +96,7 @@
 - `mw-packs` 是玩法包的宿主无关接线：`PackContent`（方块、物品配方、生物种类）与按装配计划汇总的 `PackRegistry`，`builtin()` 是内置包唯一登记处。属编排层，单机与服务端各自只做薄适配。设计见[玩法包接线接口](docs/design/foundation/pack-wiring.md)。
 - `mw-factory-host` 是工厂线的宿主胶水：`Industry`（工场、井口、管线）与 `FactoryState`（加管线标签、储罐、结构、热力站点，及对应存档域与读档位置恢复）。属编排层，单机与服务端共用，规则不重写；箱子经 `ChestAccess` 接入，宿主各自适配。窗口操作的只读视图 `FactoryView` 与差量应用 `FactoryState::apply_stage` 也在这里，服务端的域修订与日志重放在 `network/src/authority/factory/`。不含网络与图形。仅测试依赖 `mw-content`，用来登记方块与物品目录（冶炼线端到端试验 `tests/smelter_line.rs`）；编排层之间不互相依赖，所以不引 `mw-packs`。设计见[玩法包接线接口](docs/design/foundation/pack-wiring.md)块 F。
 - `mw-mod-factory` 是工厂域的领域包：窗口里“放入机器、加燃料、取走成品”的意图、按空位截断的核对、守恒账（`Place::Machine`）与可编码的暂存差量，实现 `mw_runtime::action::Domain`。只依赖 `mw-runtime`；机器空位与库存由宿主经 `FactoryRead` 回答，改工厂状态在 `mw-factory-host`；宿主的视图借着工厂状态，用 `check_in` / `apply_in` 核对。设计见[工厂域](docs/design/foundation/factory-domain.md)。
-- `mw-actions` 是玩家操作编排骨架：操作表（检查与应用顺序、守恒白名单）、多域结果合并核对（守恒、读写集冲突、修订过期）、触达与视线（复用 `mw-player` 射线）。本阶段不依赖域包，见[领域契约](docs/design/foundation/actions-contract.md)。
+- `mw-actions` 是玩家操作编排骨架：操作表（检查与应用顺序、守恒白名单）、多域结果合并核对（守恒、读写集冲突、修订过期）、触达与视线（复用 `mw-player` 射线）。本阶段不依赖域包，见[领域契约](docs/design/foundation/actions-contract.md)。工厂窗口操作（放入机器、加燃料、取走成品）在 `factory` 模块，与 `life` 同一做法：组合基础视图，加工厂域，检查与应用顺序为工厂、玩家，账为纯搬运。
 - `mw-mod-power` 同时提供固定负载试点和方块电网接线，把 `mw-power` 与可替换的 `mw-power-opt` 分配器登记进 `mw-runtime`。
 - `mw-mod-structure` 是多方块结构与内容分片认领接线模块，把 `mw-content::shard` 冻结登记入 `mw-runtime`，并用 `mw-structure` 增量复检多方块结构成形状态与发布阶段事件。
 - `mw-mod-machine` 是加工机器、熔炉与冷却架接线模块，按装配方式使用方块电网或固定电网，订阅结构成形事件，在 `mw-runtime` 中提供下单、诊断与方块位置持久化能力。

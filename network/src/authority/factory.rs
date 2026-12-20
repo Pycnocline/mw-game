@@ -175,4 +175,6 @@ pub(super) use domain::{current_rev, redo};
 #[cfg(test)]
 mod domain_tests;
 #[cfg(test)]
+mod exec_tests;
+#[cfg(test)]
 mod tests;

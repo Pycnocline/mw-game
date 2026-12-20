@@ -135,6 +135,22 @@ pub enum AuthorityCommand {
         /// 0 左键、1 右键、2 放进背包、3 垃圾格、4 取满。
         button: u8,
     },
+    /// 工厂窗口操作：往机器放入物品（`kind` 0）、给发电机加燃料（1）或从机器取走成品（2）。
+    ///
+    /// 件数按机器空位、背包现有量与输出口库存截断，回执的修订是提交后的工厂域修订。
+    /// `expect_rev` 是客户端所见的工厂域修订，与服务端不符则整条拒绝，0 表示不核对。
+    Factory {
+        /// 机器方块的世界坐标。
+        pos: [i32; 3],
+        /// 操作种类编码，见 `mw_mod_factory::Kind::code`。
+        kind: u8,
+        /// 物品稳定名称，不带命名空间前缀。
+        item: String,
+        /// 请求件数，至少 1。
+        count: u32,
+        /// 客户端预期的工厂域修订。
+        expect_rev: u64,
+    },
     /// 死后重生：体征与饱腹恢复，回到绑定且仍在的床边，否则回到出生点。只有死亡中的发令玩家能用。
     Respawn,
 }
@@ -162,6 +178,7 @@ impl AuthorityCommand {
             Self::PlaceBlock { pos, .. }
             | Self::Break { pos, .. }
             | Self::Use { pos, .. }
+            | Self::Factory { pos, .. }
             | Self::Container { pos, .. } => chunk_of_block(pos),
         }
     }
@@ -187,6 +204,7 @@ impl AuthorityCommand {
             Self::PlaceBlock { .. }
             | Self::Break { .. }
             | Self::Use { .. }
+            | Self::Factory { .. }
             | Self::Container { .. } => Some(self.chunk_pos()),
         }
     }

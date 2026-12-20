@@ -84,6 +84,9 @@ pub(super) fn execute_command(
         | AuthorityCommand::Palette { .. } => {
             super::exec_craft::run_craft_cmd(st, ticket, (player, op, digest), cmd, now)
         }
+        AuthorityCommand::Factory { .. } => {
+            super::exec_factory::run_factory_cmd(st, ticket, (player, op, digest), cmd, now)
+        }
         AuthorityCommand::Respawn => {
             super::exec_respawn::run_respawn(st, ticket, (player, op, digest), now)
         }

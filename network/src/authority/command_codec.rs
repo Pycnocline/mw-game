@@ -98,6 +98,7 @@ impl AuthorityCommand {
             Self::Craft { .. } | Self::GridClear | Self::Throw { .. } | Self::Palette { .. } => {
                 Ok(self.encode_craft())
             }
+            Self::Factory { .. } => self.encode_factory(),
             Self::PlaceBlock { pos, block } => {
                 ensure!(!block.is_empty(), "empty block name");
                 let bytes = block.as_bytes();
@@ -204,6 +205,7 @@ impl AuthorityCommand {
             }
             10..=12 | 17 => Self::decode_life(tag, input),
             13..=16 => Self::decode_craft(tag, input),
+            18 => Self::decode_factory(input),
             other => bail!("unknown authority command tag {other}"),
         }
     }
