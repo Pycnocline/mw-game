@@ -1,10 +1,9 @@
 //! 多源环网经过真实宿主和电缆编辑接口，逐步对比不使用窗口的逐事件分配。
 mod common;
-use common::{stamp, ORE, PLATE};
+use common::{stamp, EventAllocator, ReversePages, ORE, PLATE};
 use mw_machine::{Factory, Inventory, Machine, OrderSelector, Plant};
 use mw_power::{
-    AllocInput, Allocation, Allocator, FlowAllocator, Grid, GridSpec, Link, LinkKind, PageExecutor,
-    Port, Source, SourceKind,
+    Allocator, FlowAllocator, Grid, GridSpec, Link, LinkKind, Port, Source, SourceKind,
 };
 use std::sync::Arc;
 
@@ -12,28 +11,6 @@ const N: usize = 1057;
 const NODES: usize = 8;
 const POWER: u64 = N as u64 * 20;
 const PERIOD: u64 = 11;
-
-struct Reverse;
-impl PageExecutor for Reverse {
-    fn for_each<T: Send, F: Fn(usize, &mut [T]) + Sync + Send>(
-        &self,
-        data: &mut [T],
-        size: usize,
-        f: F,
-    ) {
-        for (i, page) in data.chunks_mut(size).enumerate().rev() {
-            f(i * size, page);
-        }
-    }
-}
-
-// 不声明任何专用路径支持，直接按逐负载残量搜索核对出力、线路和授权。
-struct Serial;
-impl Allocator for Serial {
-    fn allocate(&self, input: &AllocInput) -> Allocation {
-        FlowAllocator.allocate(input)
-    }
-}
 
 fn factory(strategy: Box<dyn Allocator>, mixed: bool) -> Factory {
     let terminal = |node, seq| Port {
@@ -92,7 +69,7 @@ struct Pair {
 impl Pair {
     fn new(mixed: bool) -> Self {
         Self {
-            plain: factory(Box::new(Serial), mixed),
+            plain: factory(Box::new(EventAllocator), mixed),
             fast: factory(Box::new(FlowAllocator), mixed),
             orders: Arc::new(|_, _| None),
         }
@@ -105,7 +82,7 @@ impl Pair {
     fn advance(&mut self, t: u64) {
         self.plain.tick_with_orders(t, &*self.orders).unwrap();
         self.fast
-            .tick_indexed(t, &Reverse, &self.orders, |_| {})
+            .tick_indexed(t, &ReversePages, &self.orders, |_| {})
             .unwrap();
         let [a, b] = self.both();
         assert_eq!(b.now_ms(), t);

@@ -1,36 +1,12 @@
 //! 经工厂入口对照逐事件分配，验证跨页、跨供电区的在制优先序和设备等待原因。
 mod common;
-use common::{source, stamp, ORE, PLATE};
+use common::{source, stamp, EventAllocator, ReversePages, ORE, PLATE};
 use mw_machine::{Factory, Inventory, Machine, OrderSelector, Plant};
-use mw_power::{
-    AllocInput, Allocation, Allocator, FlowAllocator, Grid, GridSpec, Link, LinkKind, PageExecutor,
-    Port, Wait,
-};
+use mw_power::{Allocator, FlowAllocator, Grid, GridSpec, Link, LinkKind, Port, Wait};
 use std::sync::Arc;
 
 const COUNT: usize = 1057;
 const FULL: u64 = COUNT as u64 * 20;
-
-struct Reverse;
-impl PageExecutor for Reverse {
-    fn for_each<T: Send, F: Fn(usize, &mut [T]) + Sync + Send>(
-        &self,
-        data: &mut [T],
-        size: usize,
-        f: F,
-    ) {
-        for (i, page) in data.chunks_mut(size).enumerate().rev() {
-            f(i * size, page);
-        }
-    }
-}
-
-struct Serial;
-impl Allocator for Serial {
-    fn allocate(&self, input: &AllocInput) -> Allocation {
-        FlowAllocator.allocate(input)
-    }
-}
 
 fn build(capacity: u64, closed_port: bool, allocator: Box<dyn Allocator>) -> Factory {
     let terminal = |node, seq, width| Port {
@@ -85,7 +61,7 @@ struct Pair {
 impl Pair {
     fn new(capacity: u64, closed_port: bool) -> Self {
         Self {
-            plain: build(capacity, closed_port, Box::new(Serial)),
+            plain: build(capacity, closed_port, Box::new(EventAllocator)),
             fast: build(capacity, closed_port, Box::new(FlowAllocator)),
             policy: Arc::new(|_, _| None),
         }
@@ -104,7 +80,7 @@ impl Pair {
     fn step(&mut self, now: u64) {
         self.plain.tick_with_orders(now, &*self.policy).unwrap();
         self.fast
-            .tick_indexed(now, &Reverse, &self.policy, |_| {})
+            .tick_indexed(now, &ReversePages, &self.policy, |_| {})
             .unwrap();
         let [plain, fast] = self.both();
         assert_eq!(fast.now_ms(), now);

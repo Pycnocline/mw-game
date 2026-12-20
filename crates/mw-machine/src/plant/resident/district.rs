@@ -1,11 +1,11 @@
 //! 电气分区跟着导线和电源走，工作页跟着机器编号走。两者都不依赖线程数。
-use super::{visit, Page, PageExecutor, Plant, Resident};
+use super::{forest::Forest, visit, Page, PageExecutor, Plant, Resident};
 use mw_power::{RegionalGrid, RegionalLoop, SourceKind};
 
 /// 连续生产窗口最近一次推进的诊断。普通事件路径不报告区域复用。
 #[derive(Default, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DistrictStats {
-    /// 径向网的末级分区数，或环网实际出力的电源数。
+    /// 单源分区树的末级分区数，或满供森林和环网实际出力的电源数。
     pub regions: usize,
     /// 本步各次分配触及的区域数之和，可能重复。
     pub touched: usize,
@@ -16,6 +16,7 @@ pub struct DistrictStats {
 enum Network {
     Tree(Box<RegionalGrid>),
     Loop(Box<RegionalLoop>),
+    Forest(Box<Forest>),
 }
 
 pub(super) struct Dispatch {
@@ -28,16 +29,19 @@ impl Dispatch {
         let spec = p.grid.spec();
         let sources = spec.sources.len();
         let edges = spec.links.len();
-        if !spec.stores.is_empty()
-            || sources == 0
-            || edges == 0
-            || spec.sources.iter().any(|s| s.kind != SourceKind::Free)
-        {
+        if !spec.stores.is_empty() || sources == 0 {
             return None;
         }
-        let network = if sources == 1 && edges + 1 == spec.nodes {
+        let fuel = spec.sources.iter().any(|s| s.kind == SourceKind::Fuel);
+        let network = if !fuel && edges > 0 && sources == 1 && edges + 1 == spec.nodes {
             Network::Tree(Box::default())
-        } else if p.allocator.supports_mesh_windows()
+        } else if edges.saturating_add(sources) <= spec.nodes {
+            // 每棵树至多有一个电源，包括发电机和设备同接一个电缆节点的情形。
+            // 这里只做规模筛选，满供和接线仍由 Forest 逐项核实。
+            Network::Forest(Box::new(Forest::new(fuel)))
+        } else if !fuel
+            && edges > 0
+            && p.allocator.supports_mesh_windows()
             && (sources == 1 || p.allocator.supports_multi_source_windows())
             && (edges == spec.nodes || edges + 1 == spec.nodes)
         {
@@ -59,6 +63,20 @@ impl Dispatch {
     pub(super) fn reset_stats(&mut self) {
         self.stats.rewired = false;
         self.stats.touched = 0;
+    }
+
+    // 复用授权时仍按实际时长扣燃料。燃料森林只在全供且无中间事件时驻留。
+    pub(super) fn settle(&mut self, p: &mut Plant, ms: u64) -> bool {
+        match &mut self.network {
+            Network::Forest(forest) => forest.settle(p, ms),
+            _ => true,
+        }
+    }
+
+    pub(super) fn finish(&mut self, p: &mut Plant, pages: &[Page], at: Option<u64>) {
+        if let Network::Forest(forest) = &mut self.network {
+            forest.order(p, pages, at);
+        }
     }
 
     pub(super) fn rewire(&mut self, p: &mut Plant, pool: &impl PageExecutor) -> bool {
@@ -124,12 +142,17 @@ impl Dispatch {
         p: &mut Plant,
         pages: &[Page],
         pool: &impl PageExecutor,
+        ms: u64,
     ) -> Option<usize> {
         let page = |i: usize| {
             let x = &pages[i];
             (x.running.as_slice(), x.starts.as_slice(), x.dirty)
         };
         let (grant, regions, touched) = match &mut self.network {
+            Network::Forest(forest) => {
+                let n = forest.update(p, pages, pool, ms)?;
+                (p.next_id, n, n)
+            }
             Network::Tree(tree) => {
                 let grant =
                     tree.update_partition(&p.grid, pages.len(), page, &mut p.flows, pool)?;

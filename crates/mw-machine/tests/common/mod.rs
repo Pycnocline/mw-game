@@ -93,3 +93,25 @@ pub fn run_order(avail: Power, slots: usize, mode: usize) -> (Plant, Vec<u64>) {
     }
     (p, done_at)
 }
+
+pub struct ReversePages;
+impl PageExecutor for ReversePages {
+    fn for_each<T: Send, F: Fn(usize, &mut [T]) + Sync + Send>(
+        &self,
+        data: &mut [T],
+        size: usize,
+        f: F,
+    ) {
+        for (i, page) in data.chunks_mut(size).enumerate().rev() {
+            f(i * size, page);
+        }
+    }
+}
+
+// 不声明任何专用路径支持，直接按逐负载残量搜索核对出力、线路和授权。
+pub struct EventAllocator;
+impl Allocator for EventAllocator {
+    fn allocate(&self, input: &AllocInput) -> Allocation {
+        FlowAllocator.allocate(input)
+    }
+}

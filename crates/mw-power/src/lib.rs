@@ -28,7 +28,7 @@ pub use alloc::{
     AllocInput, Allocation, Allocator, FlowAllocator, GreedyAllocator, LoadResult, Wait,
 };
 pub use client::PowerClient;
-pub use grid::{Grid, SourceIndex};
+pub use grid::{FuelWindow, Grid, SourceIndex};
 pub use mesh::Ring;
 pub use regional_loop::RegionalLoop;
 pub use regions::RegionalGrid;

@@ -1,6 +1,7 @@
 //! 单槽、无外接端口的连续生产窗口。每台机器保留自己的周期、库存界限与供电时长。
 //! 电气分区独立于机器页。不能证明授权及流量等价时回到通用逐事件路径。
 mod district;
+mod forest;
 mod page;
 use super::{parallel::Cell, write_lock, Plant};
 use district::Dispatch;
@@ -95,7 +96,7 @@ impl Resident {
         !plant.parallel.exposed() && ms < self.bound - (plant.now - self.start)
     }
 
-    fn allocate(&mut self, p: &mut Plant, pool: &impl PageExecutor) -> bool {
+    fn allocate(&mut self, p: &mut Plant, pool: &impl PageExecutor, ms: u64) -> bool {
         let elapsed = std::mem::take(&mut self.elapsed);
         // 上一段的在制机器都能原位续批，跨过的每次完工都已重新开工。
         let full = self.full || self.stable_prefix;
@@ -111,7 +112,7 @@ impl Resident {
                     page.prepare(elapsed, full, false);
                 }
             });
-            let Some(limit) = self.dispatch.update(p, &self.pages, pool) else {
+            let Some(limit) = self.dispatch.update(p, &self.pages, pool, ms) else {
                 return false;
             };
             self.apply(p, limit, pool);
@@ -149,17 +150,22 @@ impl Resident {
             self.layout = p.grid.layout_token();
             phase("industry.solve");
         }
+        let fresh = !self.full;
         self.published.take();
         loop {
             if self.reorder || self.elapsed == self.next || !p.grid.same_supply(&self.supply) {
-                if !self.allocate(p, pool) {
+                if !self.allocate(p, pool, target - p.now) {
                     return false;
                 }
                 phase("industry.solve");
+            } else if !self.dispatch.settle(p, target - p.now) {
+                return false;
             }
             let dt = (target - p.now).min(self.next - self.elapsed);
             self.elapsed += dt;
             p.now += dt;
+            let at = (fresh || dt > 0).then_some(p.now - self.start);
+            self.dispatch.finish(p, &self.pages, at);
             phase("industry.advance");
             if self.elapsed < self.next && (dt == 0 || !self.reorder) {
                 return true;

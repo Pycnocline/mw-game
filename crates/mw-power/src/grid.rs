@@ -6,7 +6,7 @@ use crate::alloc::{AllocInput, Allocation, Allocator};
 use crate::mesh::Cycle;
 use crate::topology::{build_topology, Topology};
 use crate::types::*;
-pub use settlement::SourceIndex;
+pub use settlement::{FuelWindow, SourceIndex};
 use std::sync::Arc;
 
 #[derive(Clone, Debug)]

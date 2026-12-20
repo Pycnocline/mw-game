@@ -37,7 +37,7 @@ pub(in crate::plant) struct Page {
     pub(in crate::plant) stamp: Arc<()>,
     pub(in crate::plant) revision: u64,
     rows: Vec<Clock>,
-    requests: Vec<LoadReq>,
+    pub(super) requests: Vec<LoadReq>,
     pub running: Vec<LoadReq>,
     pub starts: Vec<LoadReq>,
     pub dirty: bool,
@@ -112,6 +112,19 @@ impl Page {
             grant: [0, 0],
             counts: [0; 2],
             transfers: Vec::new(),
+        })
+    }
+
+    // 满供期间，只有恰在终点完工的设备进入开工队列。初次在窗口起点
+    // 求解时沿用原在制位。同一时刻再次求解时，上次开工已全部变成在制。
+    pub(super) fn request_order(&self, at: Option<u64>) -> impl Iterator<Item = (u64, bool)> + '_ {
+        self.stock.iter().zip(&self.rows).map(move |(s, c)| {
+            let start = match at {
+                None => false,
+                Some(0) => !s.running,
+                Some(t) => t >= s.first && (t - s.first) % c.duration == 0,
+            };
+            (s.power, start)
         })
     }
 
