@@ -62,71 +62,10 @@ pub struct PlayerInfo {
     pub id: PlayerId,
 }
 
-/// 由主线程提交给联机工作线程的命令。
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum SessionCmd {
-    /// 在指定世界坐标放置稳定方块名对应的方块。
-    PlaceBlock {
-        /// 世界方块坐标 `[x, y, z]`。
-        pos: [i32; 3],
-        /// 稳定方块注册名（如 `"base:stone"`）。
-        block: String,
-    },
-    /// 挖掘指定世界坐标的方块。工具与掉落都由服务端按权威背包判定。
-    BreakBlock {
-        /// 世界方块坐标 `[x, y, z]`。
-        pos: [i32; 3],
-    },
-    /// 拾取地面掉落堆。
-    Pickup {
-        /// 场景里的掉落编号。
-        drop_id: u64,
-    },
-    /// 背包槽位操作，只作用于自己的服务端背包。种类与槽位含义见 [`AuthorityCommand::Inv`]。
-    Inv {
-        /// 0 点选、1 拖放、2 快速移动、3 选中快捷栏。
-        kind: u8,
-        /// 主格号。
-        slot: u16,
-        /// 副格号，仅拖放用。
-        slot2: u16,
-        /// 按键。
-        button: u8,
-        /// 客户端所见的玩家修订，0 表示不核对。
-        expect_rev: u64,
-    },
-}
-
-impl SessionCmd {
-    pub(crate) fn into_authority(self) -> AuthorityCommand {
-        match self {
-            Self::PlaceBlock { pos, block } => AuthorityCommand::PlaceBlock { pos, block },
-            // 命中面服务端不用于挖掘，这里固定取顶面；区块修订 0 表示不核对。
-            Self::BreakBlock { pos } => AuthorityCommand::Break {
-                pos,
-                face: 2,
-                expect_chunk_rev: 0,
-            },
-            Self::Pickup { drop_id } => AuthorityCommand::Pickup {
-                drop_id,
-                expect_drop_rev: 0,
-            },
-            Self::Inv {
-                kind,
-                slot,
-                slot2,
-                button,
-                expect_rev,
-            } => AuthorityCommand::Inv {
-                kind,
-                slot,
-                slot2,
-                button,
-                expect_rev,
-            },
-        }
-    }
-}
+mod cmd;
+#[cfg(test)]
+mod cmd_tests;
+pub use cmd::SessionCmd;
 
 mod event;
 pub use event::{CommandFailure, PredictionId, SessionEvent};
