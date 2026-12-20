@@ -35,6 +35,9 @@ WIRING = {
     "mw-mod-player": ("crates/mw-mod-player", {
         "mw-items", "mw-runtime",
     }),
+    "mw-mod-environment": ("crates/mw-mod-environment", {
+        "mw-runtime", "mw-world",
+    }),
     "mw-mod-terrain": ("crates/mw-mod-terrain", {
         "mw-runtime", "mw-sandbox", "mw-world",
     }),
