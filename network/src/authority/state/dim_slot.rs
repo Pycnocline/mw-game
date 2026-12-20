@@ -28,10 +28,16 @@ pub(in crate::authority) struct DimSlot {
     pub(super) last_drops_rev: u64,
     pub(super) encoded_chunks: u64,
     pub(super) publications: Pubs,
+    /// 该维度的容器状态：箱子按坐标属于所在维度，维度之间互不串用。
+    pub(super) chests: crate::authority::chests::ChestHost,
 }
 
 impl DimSlot {
-    pub(super) fn new(world: World, publications: Pubs) -> Self {
+    pub(super) fn new(
+        world: World,
+        publications: Pubs,
+        chests: crate::authority::chests::ChestHost,
+    ) -> Self {
         Self {
             last_terrain_rev: world.revision(super::TERRAIN_ID).unwrap_or(0),
             last_drops_rev: world.revision(super::DROPS_ID).unwrap_or(0),
@@ -43,6 +49,7 @@ impl DimSlot {
             chunk_revs: BTreeMap::new(),
             encoded_chunks: 0,
             publications,
+            chests,
         }
     }
 }
@@ -60,17 +67,18 @@ impl AuthorityState {
         swap(&mut self.last_drops_rev, &mut slot.last_drops_rev);
         swap(&mut self.encoded_chunks, &mut slot.encoded_chunks);
         swap(&mut self.publications, &mut slot.publications);
+        swap(&mut self.chests, &mut slot.chests);
     }
 
-    /// 容器状态由宿主按坐标全局持有，目前只属于主维度；额外维度里改动容器的操作一律拒绝，
-    /// 免得同一坐标的箱子在两个维度之间串用。`touches` 为本次提交是否带容器差量。
-    pub(in crate::authority) fn reject_containers_off_main(&self, touches: bool) -> Result<()> {
-        if touches && !self.cur_dim.is_main() {
-            return Err(anyhow!(
-                "rejected: containers exist only in the main dimension"
-            ));
-        }
-        Ok(())
+    /// 容器差量对应的日志部分；额外维度的域名带 `@维度标识`。
+    pub(in crate::authority) fn chest_part(
+        &self,
+        stage: &mw_mod_containers::ContainersStage,
+    ) -> Option<crate::authority::handoff_hook::Part> {
+        self.chests.part(stage).map(|mut part| {
+            part.name = qualify(&part.name, &self.cur_dim);
+            part
+        })
     }
 
     /// 当前维度的出生点（脚下方块坐标）：主维度取世界元数据，额外维度取维度定义，可能没有。

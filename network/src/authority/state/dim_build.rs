@@ -2,11 +2,12 @@
 
 use super::dim_slot::{DimHandle, DimSlot};
 use super::{AuthorityState, TerrainModule};
+use crate::authority::chests::ChestHost;
 use crate::authority::service::loader::Loader;
 use anyhow::{anyhow, Result};
 use mw_mod_drops::DropsModule;
 use mw_runtime::{ModuleSet, WorldConfig};
-use mw_save::{DirStore, StateStore};
+use mw_save::{DirStore, StateStore, WorldMeta};
 use mw_world::ChunkPos;
 use mw_worldgen::dimension::{DimensionDef, DimensionId};
 use std::collections::{BTreeMap, BTreeSet};
@@ -68,5 +69,13 @@ fn build_slot(st: &AuthorityState, def: &DimensionDef, dir: &Path) -> Result<Dim
             .in_dimension(&slug, |s| world.load(s))
             .map_err(|e| anyhow!("dimension {} world load {e:?}", def.id.as_str()))?;
     }
-    Ok(DimSlot::new(world, Arc::new(RwLock::new(BTreeMap::new()))))
+    // 容器在该维度的命名空间里读写；新维度没有旧版记录，不需要迁移元数据。
+    let chests = store.in_dimension(&slug, |s| {
+        ChestHost::load(s, Arc::clone(st.chests.items()), &WorldMeta::default())
+    })?;
+    Ok(DimSlot::new(
+        world,
+        Arc::new(RwLock::new(BTreeMap::new())),
+        chests,
+    ))
 }

@@ -119,7 +119,7 @@ impl AuthorityState {
         if let Some((target, writer, payload)) = &world_write {
             parts.push(self.world_part(target, *writer, payload));
         }
-        parts.extend(self.chests.part(&step.containers));
+        parts.extend(self.chest_part(&step.containers));
         let logged = self.log_parts(ledger, who, step.handoff, parts, receipt)?;
         if let Some((target, writer, payload)) = world_write {
             let expected_revision = self.world.revision(target).unwrap_or(0);

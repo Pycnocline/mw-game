@@ -92,6 +92,11 @@ impl ChestHost {
         self.rev == self.saved && !self.migrated
     }
 
+    /// 本宿主的物品表。
+    pub(super) fn items(&self) -> &Arc<ItemRegistry> {
+        self.containers.items()
+    }
+
     /// 容器域修订。
     pub(super) fn rev(&self) -> u64 {
         self.rev

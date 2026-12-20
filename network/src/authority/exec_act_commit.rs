@@ -57,7 +57,6 @@ pub(super) fn commit(
     } else {
         None
     };
-    st.reject_containers_off_main(!Stage::is_empty(&containers))?;
     if world_write.is_none() && Stage::is_empty(&containers) && Stage::is_empty(&player_stage) {
         bail!("empty outcome");
     }
@@ -87,7 +86,7 @@ pub(super) fn commit(
         parts.push(st.world_part(target, (player.0, op.0), payload));
     }
     parts.extend(st.player_part(player, &player_stage));
-    parts.extend(st.chests.part(&containers));
+    parts.extend(st.chest_part(&containers));
     let handoff = match handoff_kind {
         Some(HandoffKind::Pickup) => Handoff::Pickup,
         Some(HandoffKind::BreakContainer) => Handoff::Unbox,

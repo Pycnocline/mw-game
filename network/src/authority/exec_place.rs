@@ -111,7 +111,6 @@ fn submit(
     (take, boxes): (PlayerStage, ContainersStage),
 ) -> Result<CommandReceipt> {
     let (player, op, now, _) = who;
-    st.reject_containers_off_main(!mw_runtime::action::Stage::is_empty(&boxes))?;
     let payload = cmd.to_runtime_payload();
     let expected_revision = st.world.revision(TERRAIN_ID).unwrap_or(0);
     // 回执在提交前就可确定：修订加一，放置计数加一行数。先写进日志，重放后与崩溃前一致。
@@ -127,7 +126,7 @@ fn submit(
     };
     let mut parts = vec![st.world_part(TERRAIN_ID, (player.0, op.0), &payload)];
     parts.extend(st.player_part(player, &take));
-    parts.extend(st.chests.part(&boxes));
+    parts.extend(st.chest_part(&boxes));
     let logged = st
         .log_parts(
             Ledger::Command,
