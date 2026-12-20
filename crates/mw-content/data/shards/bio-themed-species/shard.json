@@ -1,0 +1,432 @@
+{
+ "group": "bio-themed-species",
+ "entries": [
+  {
+   "id": "base:crop_ore_iron",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "substrate": "base:ore_iron",
+    "substrate_offset": -2,
+    "rate_milli": 600,
+    "cap_items": 1,
+    "produce": "base:fines_iron",
+    "seed": "base:seed_ore_iron"
+   }
+  },
+  {
+   "id": "base:crop_ore_copper",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "substrate": "base:ore_copper",
+    "substrate_offset": -2,
+    "rate_milli": 550,
+    "cap_items": 1,
+    "produce": "base:fines_copper",
+    "seed": "base:seed_ore_copper"
+   }
+  },
+  {
+   "id": "base:crop_ore_tin",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "substrate": "base:ore_tin",
+    "substrate_offset": -2,
+    "rate_milli": 550,
+    "cap_items": 1,
+    "produce": "base:fines_tin",
+    "seed": "base:seed_ore_tin"
+   }
+  },
+  {
+   "id": "base:crop_ore_lead",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "substrate": "base:ore_lead",
+    "substrate_offset": -2,
+    "rate_milli": 500,
+    "cap_items": 1,
+    "produce": "base:fines_lead",
+    "seed": "base:seed_ore_lead"
+   }
+  },
+  {
+   "id": "base:crop_ore_zinc",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "substrate": "base:ore_zinc",
+    "substrate_offset": -2,
+    "rate_milli": 500,
+    "cap_items": 1,
+    "produce": "base:fines_zinc",
+    "seed": "base:seed_ore_zinc"
+   }
+  },
+  {
+   "id": "base:crop_ore_nickel",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "substrate": "base:ore_nickel",
+    "substrate_offset": -2,
+    "rate_milli": 450,
+    "cap_items": 1,
+    "produce": "base:fines_nickel",
+    "seed": "base:seed_ore_nickel"
+   }
+  },
+  {
+   "id": "base:crop_ore_gold",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "substrate": "base:ore_gold",
+    "substrate_offset": -2,
+    "rate_milli": 300,
+    "cap_items": 1,
+    "produce": "base:fines_gold",
+    "seed": "base:seed_ore_gold"
+   }
+  },
+  {
+   "id": "base:seed_ore_iron",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_ore_iron",
+    "sources": [
+     "wild_garden",
+     "crossing_mutation"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_ore_copper",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_ore_copper",
+    "sources": [
+     "wild_garden",
+     "crossing_mutation"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_ore_tin",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_ore_tin",
+    "sources": [
+     "wild_garden",
+     "crossing_mutation"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_ore_lead",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_ore_lead",
+    "sources": [
+     "wild_garden",
+     "crossing_mutation"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_ore_zinc",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_ore_zinc",
+    "sources": [
+     "wild_garden",
+     "crossing_mutation"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_ore_nickel",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_ore_nickel",
+    "sources": [
+     "wild_garden",
+     "crossing_mutation"
+    ]
+   }
+  },
+  {
+   "id": "base:seed_ore_gold",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "seed",
+    "role": "seed",
+    "crop": "base:crop_ore_gold",
+    "sources": [
+     "wild_garden",
+     "crossing_mutation"
+    ]
+   }
+  },
+  {
+   "id": "base:comb_ore_iron",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "comb",
+    "role": "comb",
+    "rate_milli": 500,
+    "cap_items": 1,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:comb_ore_iron",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:fines_iron",
+        1
+       ]
+      ],
+      "byproduct": "base:tailings",
+      "machine": "base:centrifuge_t1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:comb_ore_copper",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "comb",
+    "role": "comb",
+    "rate_milli": 500,
+    "cap_items": 1,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:comb_ore_copper",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:fines_copper",
+        1
+       ]
+      ],
+      "byproduct": "base:tailings",
+      "machine": "base:centrifuge_t1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:comb_ore_tin",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "comb",
+    "role": "comb",
+    "rate_milli": 500,
+    "cap_items": 1,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:comb_ore_tin",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:fines_tin",
+        1
+       ]
+      ],
+      "byproduct": "base:tailings",
+      "machine": "base:centrifuge_t1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:comb_ore_lead",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "comb",
+    "role": "comb",
+    "rate_milli": 500,
+    "cap_items": 1,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:comb_ore_lead",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:fines_lead",
+        1
+       ]
+      ],
+      "byproduct": "base:tailings",
+      "machine": "base:centrifuge_t1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:comb_ore_zinc",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "comb",
+    "role": "comb",
+    "rate_milli": 500,
+    "cap_items": 1,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:comb_ore_zinc",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:fines_zinc",
+        1
+       ]
+      ],
+      "byproduct": "base:tailings",
+      "machine": "base:centrifuge_t1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:comb_ore_nickel",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "comb",
+    "role": "comb",
+    "rate_milli": 500,
+    "cap_items": 1,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:comb_ore_nickel",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:fines_nickel",
+        1
+       ]
+      ],
+      "byproduct": "base:tailings",
+      "machine": "base:centrifuge_t1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:comb_ore_gold",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "comb",
+    "role": "comb",
+    "rate_milli": 500,
+    "cap_items": 1,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:comb_ore_gold",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:fines_gold",
+        1
+       ]
+      ],
+      "byproduct": "base:tailings",
+      "machine": "base:centrifuge_t1"
+     }
+    ]
+   }
+  }
+ ]
+}
