@@ -64,8 +64,11 @@ pub struct WorldEntry {
 
 pub(super) enum Prompt {
     None,
-    Rename { buf: String },
-    DeleteConfirm { buf: String },
+    Rename {
+        buf: String,
+    },
+    /// 删除确认：只需点击确认按钮，不再要求输入标识。
+    DeleteConfirm,
 }
 
 pub(super) struct WorldManager {
@@ -124,6 +127,11 @@ impl WorldManager {
         !matches!(self.prompt, Prompt::None)
     }
 
+    /// 是否正在输入文字（删除确认不需要打字）。
+    pub(super) fn is_typing(&self) -> bool {
+        matches!(self.prompt, Prompt::Rename { .. })
+    }
+
     pub(super) fn current(&self) -> Option<&WorldEntry> {
         self.worlds.get(self.selected)
     }
@@ -161,11 +169,9 @@ impl WorldManager {
                 self.prompt = Prompt::None;
                 vec![TitleAction::RenameWorld { slug, new_name }]
             }
-            Prompt::DeleteConfirm { buf } => {
-                if buf != &slug {
-                    return vec![];
-                }
-                let confirm_slug = buf.clone();
+            Prompt::DeleteConfirm => {
+                // 动作层仍带确认标识作为存档层的防误删校验，由界面代填。
+                let confirm_slug = slug.clone();
                 self.prompt = Prompt::None;
                 vec![TitleAction::DeleteWorld { slug, confirm_slug }]
             }
@@ -184,7 +190,9 @@ impl WorldManager {
                 }
                 return (vec![], true);
             }
-            UiEvent::Key(Key::Enter) if self.is_editing() => return (self.submit_prompt(), false),
+            UiEvent::Key(Key::Enter) if self.is_typing() => return (self.submit_prompt(), false),
+            // 删除必须点确认按钮，回车不会误删。
+            UiEvent::Key(Key::Enter) if self.is_editing() => return (vec![], false),
             UiEvent::Key(Key::Enter) => {
                 let open = self.current().map(|w| TitleAction::OpenWorld {
                     slug: w.slug.clone(),
@@ -192,12 +200,12 @@ impl WorldManager {
                 return (open.into_iter().collect(), false);
             }
             UiEvent::Key(Key::Backspace) => {
-                if let Prompt::Rename { buf } | Prompt::DeleteConfirm { buf } = &mut self.prompt {
+                if let Prompt::Rename { buf } = &mut self.prompt {
                     buf.pop();
                 }
             }
             UiEvent::Char(c) if !c.is_control() => {
-                if let Prompt::Rename { buf } | Prompt::DeleteConfirm { buf } = &mut self.prompt {
+                if let Prompt::Rename { buf } = &mut self.prompt {
                     if buf.chars().count() < MAX_INPUT_CHARS {
                         buf.push(c);
                     }
@@ -285,7 +293,7 @@ impl WorldManager {
                 );
             }
         } else if actions[5].contains(x, y) {
-            self.prompt = Prompt::DeleteConfirm { buf: String::new() };
+            self.prompt = Prompt::DeleteConfirm;
         }
         (vec![], false)
     }

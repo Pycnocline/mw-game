@@ -218,25 +218,14 @@ impl WorldManager {
                     true,
                 );
             }
-            Prompt::DeleteConfirm { buf } => {
-                let slug = self.current().map_or("", |w| w.slug.as_str());
+            Prompt::DeleteConfirm => {
+                let name = self.current().map_or("", |w| w.display_name.as_str());
                 out.text(
                     p.x + PAD,
-                    confirm.y - 18.0,
-                    crate::i18n::tr_args("ui.manage.confirm_delete_prompt", &[("slug", slug)]),
+                    confirm.y + 7.0,
+                    crate::i18n::tr_args("ui.manage.confirm_delete_prompt", &[("name", name)]),
                     TEXT_SIZE,
                     WARN,
-                    Align::Left,
-                );
-                let box_r = Rect::new(p.x + PAD, confirm.y, confirm.x - p.x - PAD - 8.0, 28.0);
-                out.fill(box_r, SLOT);
-                out.frame(box_r, WARN, 1.0);
-                out.text(
-                    box_r.x + 6.0,
-                    box_r.y + 7.0,
-                    format!("{buf}_"),
-                    TEXT_SIZE,
-                    TEXT,
                     Align::Left,
                 );
                 button(
@@ -244,7 +233,7 @@ impl WorldManager {
                     confirm,
                     &crate::i18n::tr("ui.manage.confirm_delete"),
                     hover(confirm),
-                    buf == slug,
+                    true,
                 );
                 button(
                     out,

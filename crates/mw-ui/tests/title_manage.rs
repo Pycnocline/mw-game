@@ -162,20 +162,14 @@ fn rename_supports_inline_edit_and_rejects_blank() {
 }
 
 #[test]
-fn delete_requires_matching_slug_confirmation() {
+fn delete_needs_one_click_confirmation_without_typing() {
     let mut t = Title::new(SIZE, Settings::default(), true).with_worlds(sample_worlds());
     click(&mut t, "世界管理");
-    click(&mut t, "删除");
-    assert!(t.is_text_editing());
+    assert!(click(&mut t, "删除").is_empty());
+    assert!(!t.is_text_editing());
 
-    type_str(&mut t, "wrong");
-    assert!(click(&mut t, "确认删除").is_empty());
+    // 回车不会误删。
     assert!(t.event(&UiEvent::Key(Key::Enter)).is_empty());
-
-    for _ in 0..5 {
-        t.event(&UiEvent::Key(Key::Backspace));
-    }
-    type_str(&mut t, "alpha");
     assert_eq!(
         click(&mut t, "确认删除"),
         vec![TitleAction::DeleteWorld {
@@ -183,7 +177,20 @@ fn delete_requires_matching_slug_confirmation() {
             confirm_slug: "alpha".into()
         }]
     );
-    assert!(!t.is_text_editing());
+}
+
+#[test]
+fn delete_can_be_cancelled() {
+    let mut t = Title::new(SIZE, Settings::default(), true).with_worlds(sample_worlds());
+    click(&mut t, "世界管理");
+    click(&mut t, "删除");
+    assert!(click(&mut t, "取消").is_empty());
+    let mut list = DrawList::default();
+    t.draw(&mut list);
+    assert!(!list
+        .cmds
+        .iter()
+        .any(|c| matches!(c, DrawCmd::Text { text, .. } if text == "确认删除")));
 }
 
 #[test]
