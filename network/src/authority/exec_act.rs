@@ -34,10 +34,13 @@ pub(super) fn run_act(
     now: u64,
 ) -> Result<CommandReceipt> {
     let (player, op, digest) = who;
+    super::farm::plan::begin(st);
+    let broken = super::farm::plan::peek_break(st, cmd);
     let done = plan(st, ticket, player, op, cmd, now)
         .and_then(|p| super::exec_act_commit::commit(st, (player, op, now, digest), cmd, p));
     match done {
         Ok(receipt) => {
+            super::farm::plan::settle(st, broken, st.world.now_ms());
             let saved = st
                 .sessions
                 .commit(player, op, receipt.encode().to_vec())
@@ -221,6 +224,19 @@ fn plan(
         containers: &boxes,
         drops: &drops,
     };
+    // 农耕钩子：开垦、种植与收获不是基础规则认识的放置，核对通过就直接给出计划。
+    if let Action::UseBlock { pos, hand: 0, .. } = action {
+        let expect_rev = match *cmd {
+            AuthorityCommand::Use {
+                expect_chunk_rev, ..
+            } => expect_chunk_rev,
+            _ => 0,
+        };
+        let now_ms = st.world.now_ms();
+        if let Some(p) = super::farm::plan::plan_use(st, &views, player, pos, expect_rev, now_ms)? {
+            return Ok(p);
+        }
+    }
     let req = Request {
         player: player.0,
         op: op.0,

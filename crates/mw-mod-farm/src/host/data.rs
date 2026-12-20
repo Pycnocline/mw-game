@@ -1,0 +1,138 @@
+//! 农耕玩法包的常量、作物表、物品与配方声明、气候映射和方块登记。单机与服务端共用。
+
+use mw_genome::Climate;
+use mw_world::{BlockDef, BlockPos, BlockRegistry, Registry};
+use mw_worldgen::climate::{ClimateSource, LatticeClimate};
+
+/// 农耕玩法包的稳定唯一标识。
+pub const FARM_PACK_ID: &str = "base:pack_farm";
+/// 存档中保存农田与作物状态的域名称。
+pub const FARM_PLOTS_DOMAIN: &str = "farm_plots";
+/// 耕地方块名称。
+pub const FARMLAND_BLOCK: &str = "base:farmland";
+/// 小麦 1~4 阶段生长方块名称。
+pub const CROP_STAGE_BLOCKS: [&str; 4] = [
+    "base:crop_wheat_s1",
+    "base:crop_wheat_s2",
+    "base:crop_wheat_s3",
+    "base:crop_wheat_s4",
+];
+/// 小麦种子物品键名。
+pub const SEED_WHEAT: &str = "seed_wheat";
+/// 小麦收获物物品键名。
+pub const PRODUCE_WHEAT: &str = "produce_wheat";
+/// 木锄物品键名。
+pub const WOODEN_HOE: &str = "wooden_hoe";
+
+/// 内置小麦作物表。
+pub const WHEAT_CROP_JSON: &str = r#"{
+  "crops": [
+    {
+      "id": "wheat",
+      "temp": 2,
+      "temp_tol": 2,
+      "humid": 1,
+      "humid_tol": 1,
+      "stages": 4,
+      "stage_ms": 10000,
+      "rate_milli": 2000,
+      "produce": "produce_wheat"
+    }
+  ]
+}"#;
+
+/// 农耕物品声明。
+pub const FARM_ITEMS_JSON: &str = r#"{
+  "items": [
+    {"key": "seed_wheat", "name": "小麦种子", "category": "material", "max_stack": 64, "color": 11579472},
+    {"key": "produce_wheat", "name": "小麦", "category": "material", "max_stack": 64, "color": 14467160},
+    {"key": "wooden_hoe", "name": "木锄", "category": "tool", "max_stack": 1, "color": 10516544, "durability": 60}
+  ]
+}"#;
+
+/// 农耕配方声明。
+pub const FARM_RECIPES_JSON: &str = r#"{
+  "recipes": [
+    {
+      "id": "wooden_hoe",
+      "station": "workbench",
+      "shape": ["PP", " S", " S"],
+      "key": {"P": "plank", "S": "stick"},
+      "output": {"item": "wooden_hoe", "count": 1}
+    },
+    {
+      "id": "seed_wheat_from_wheat",
+      "station": "hand",
+      "shapeless": ["produce_wheat"],
+      "output": {"item": "seed_wheat", "count": 2}
+    }
+  ]
+}"#;
+
+/// 将世界生成格网气候映射为 `mw_genome::Climate`（温度 0..=4，湿度 0..=2）。
+pub fn climate_at(seed: i64, pos: BlockPos) -> Climate {
+    let lattice = LatticeClimate::default();
+    let (temp_tier, humid_tier) = lattice.tiers(seed, i64::from(pos.x), i64::from(pos.z));
+    let temp = temp_tier.min(4) as u8;
+    let humid = match humid_tier {
+        0 | 1 => 0,
+        2 => 1,
+        _ => 2,
+    };
+    Climate { temp, humid }
+}
+
+fn block_defs() -> Vec<BlockDef> {
+    let mut farmland = BlockDef::solid(FARMLAND_BLOCK, 0);
+    farmland.usable = true;
+    farmland.break_ms = 600;
+    let mut defs = vec![farmland];
+    for name in CROP_STAGE_BLOCKS {
+        let mut crop = BlockDef::solid(name, 0);
+        crop.solid = false;
+        crop.opaque = false;
+        crop.waving = true;
+        crop.usable = true;
+        crop.break_ms = 0;
+        defs.push(crop);
+    }
+    defs
+}
+
+/// 登记耕地与四个作物阶段方块。已登记的名称会报错，调用方先查名再登记。
+pub fn register_blocks(registry: &mut Registry) -> Result<(), String> {
+    for def in block_defs() {
+        registry.register(def)?;
+    }
+    Ok(())
+}
+
+/// 补登记缺少的农耕方块，已有的保留原编号。返回新登记的个数。
+pub fn ensure_blocks(registry: &mut Registry) -> Result<usize, String> {
+    let mut added = 0;
+    for def in block_defs() {
+        if registry.lookup(&def.name).is_none() {
+            registry.register(def)?;
+            added += 1;
+        }
+    }
+    Ok(added)
+}
+
+/// 作物阶段方块对应的阶段（1 到 4）。
+pub fn crop_stage_of(name: &str) -> Option<u8> {
+    CROP_STAGE_BLOCKS
+        .iter()
+        .position(|&b| b == name)
+        .map(|i| (i + 1) as u8)
+}
+
+/// 阶段（夹到 1 到 4）对应的方块名称。
+pub fn stage_block_name(stage: u8) -> &'static str {
+    CROP_STAGE_BLOCKS[usize::from(stage.clamp(1, 4)) - 1]
+}
+
+/// 耕地坐标在命令里的写法。
+pub fn cell_arg(pos: BlockPos) -> String {
+    format!("{},{},{}", pos.x, pos.y, pos.z)
+}

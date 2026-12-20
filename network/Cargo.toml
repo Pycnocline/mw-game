@@ -8,8 +8,14 @@ publish = false
 [workspace]
 resolver = "3"
 
+[features]
+# 与单机一致，选装玩法包默认接线；关闭后服务端只保留底座。
+default = ["farm"]
+farm = ["dep:mw-mod-farm"]
+
 [dependencies]
 mw-pack-host = { path = "../apps/mw-pack-host" }
+mw-mod-farm = { path = "../crates/mw-mod-farm", optional = true }
 anyhow = "1"
 quinn = { version = "0.11.12", default-features = false, features = ["runtime-tokio", "rustls-aws-lc-rs"] }
 rcgen = { version = "0.14.7", default-features = false, features = ["aws_lc_rs", "pem"] }

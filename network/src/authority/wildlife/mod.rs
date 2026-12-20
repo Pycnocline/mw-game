@@ -158,6 +158,12 @@ impl Wildlife {
         &mut self.env
     }
 
+    /// 当前环境，供选装玩法包的宿主读取天气与时刻。
+    #[cfg_attr(not(feature = "farm"), allow(dead_code))]
+    pub(in crate::authority) fn environment(&self) -> &Environment {
+        self.env.env()
+    }
+
     /// 从环境域状态刷新同步帧镜像：修订取域修订加一。
     pub(super) fn refresh_environment(&mut self) {
         self.sync = EnvironmentSync {

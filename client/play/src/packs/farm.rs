@@ -6,22 +6,18 @@ use crate::pack::GameplayPack;
 use crate::pack_ctx::{InteractionOutcome, PackContext};
 use crate::packs::farm_data::{
     CROP_STAGE_BLOCKS, FARMLAND_BLOCK, FARM_ITEMS_JSON, FARM_PACK_ID, FARM_PLOTS_DOMAIN,
-    FARM_RECIPES_JSON, PRODUCE_WHEAT, SEED_WHEAT, WHEAT_CROP_JSON, WOODEN_HOE,
+    FARM_RECIPES_JSON, PRODUCE_WHEAT, SEED_WHEAT,
 };
-use crate::packs::farm_ops::{
-    cell_arg, crop_stage_of, format_look, harvest_cell, refresh_cell, step_frame, WaterBook,
-};
-use crate::packs::farm_save::{decode, encode};
-use crate::packs::farm_site::{pos_of, SharedSite};
+use crate::packs::farm_ops::{crop_stage_of, format_look, harvest_cell, refresh_cell, step_frame};
 use glam::IVec3;
-use mw_crops::CropTable;
 use mw_items::{Catalog, DataError, ItemRegistry};
-use mw_mod_farm::{FarmModule, FarmSystem};
+use mw_mod_farm::host::{use_kind, FarmHost, UseKind};
 use mw_runtime::local::Interval;
 use mw_runtime::StateStore;
-use mw_world::{
-    BlockAccess, BlockDef, BlockId, BlockPos, BlockRegistry, Registry, World, WorldEvent, AIR,
-};
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, World, WorldEvent, AIR};
+
+#[cfg(test)]
+pub(crate) use mw_mod_farm::host::empty_farm;
 
 /// 构建一个默认的农耕玩法包实例。
 pub fn farm_pack() -> Box<dyn GameplayPack> {
@@ -29,10 +25,9 @@ pub fn farm_pack() -> Box<dyn GameplayPack> {
 }
 
 /// 可选农耕玩法包：以 `mw-mod-farm` 为唯一状态持有者，并同步 `base:crop_wheat_s1..s4` 方块阶段。
+/// 规则在 `mw-farm-host`，这里只把它们落到单机世界、背包与掉落上。
 pub struct FarmPack {
-    farm: FarmSystem,
-    site: SharedSite,
-    book: WaterBook,
+    host: FarmHost,
 }
 
 impl Default for FarmPack {
@@ -41,23 +36,12 @@ impl Default for FarmPack {
     }
 }
 
-pub(crate) fn empty_farm(site: &SharedSite) -> FarmSystem {
-    let crops = CropTable::from_json(WHEAT_CROP_JSON).expect("内置小麦作物表有效");
-    FarmModule::system_with(0, crops).with_site(std::sync::Arc::new(site.clone()))
-}
-
 impl FarmPack {
     /// 创建空的农耕玩法包，加载内置小麦品种表。
     pub fn new() -> Self {
-        let site = SharedSite::new();
         Self {
-            farm: empty_farm(&site),
-            site,
-            book: WaterBook::default(),
+            host: FarmHost::new(),
         }
-    }
-    fn run(&mut self, now: u64, line: String) -> bool {
-        self.farm.run(now, &line).is_ok()
     }
 }
 
@@ -71,20 +55,7 @@ impl GameplayPack for FarmPack {
     }
 
     fn register_blocks(&self, registry: &mut Registry) -> Result<(), String> {
-        let mut farmland = BlockDef::solid(FARMLAND_BLOCK, 0);
-        farmland.usable = true;
-        farmland.break_ms = 600;
-        registry.register(farmland)?;
-        for name in CROP_STAGE_BLOCKS {
-            let mut crop = BlockDef::solid(name, 0);
-            crop.solid = false;
-            crop.opaque = false;
-            crop.waving = true;
-            crop.usable = true;
-            crop.break_ms = 0;
-            registry.register(crop)?;
-        }
-        Ok(())
+        mw_mod_farm::host::register_blocks(registry)
     }
 
     fn register_items(&self, catalog: &mut Catalog) -> Result<(), DataError> {
@@ -92,29 +63,14 @@ impl GameplayPack for FarmPack {
     }
 
     fn load(&mut self, _now_ms: u64, store: &mut dyn StateStore) -> Result<(), String> {
-        self.book = WaterBook::default();
-        self.site.clear();
-        let fresh = empty_farm(&self.site);
-        let Some(bytes) = store
+        let bytes = store
             .read_state(FARM_PLOTS_DOMAIN)
-            .map_err(|e| e.to_string())?
-        else {
-            self.farm = fresh;
-            return Ok(());
-        };
-        let (farm, cache) = decode(&bytes, &fresh)?;
-        self.farm = farm;
-        self.book.cache = cache;
-        for pos in self.farm.cells() {
-            self.book
-                .dirty
-                .insert(crate::packs::farm_site::block_of(pos).chunk());
-        }
-        Ok(())
+            .map_err(|e| e.to_string())?;
+        self.host.load(bytes.as_deref())
     }
 
     fn save(&mut self, store: &mut dyn StateStore) -> Vec<String> {
-        match store.write_state(FARM_PLOTS_DOMAIN, &encode(&self.farm, &self.book.cache)) {
+        match store.write_state(FARM_PLOTS_DOMAIN, &self.host.save()) {
             Ok(()) => Vec::new(),
             Err(e) => vec![format!("{FARM_PLOTS_DOMAIN}：{e}")],
         }
@@ -126,14 +82,7 @@ impl GameplayPack for FarmPack {
         events: &[WorldEvent],
         time: Interval,
     ) -> bool {
-        step_frame(
-            &mut self.farm,
-            &self.site,
-            &mut self.book,
-            ctx,
-            events,
-            time,
-        )
+        step_frame(&mut self.host, ctx, events, time)
     }
 
     fn on_use_block(
@@ -145,46 +94,42 @@ impl GameplayPack for FarmPack {
         let Some(name) = ctx
             .world
             .block(pos)
-            .and_then(|b| ctx.registry.def(b).map(|d| d.name.as_str()))
+            .and_then(|b| ctx.registry.def(b).map(|d| d.name.clone()))
         else {
             return InteractionOutcome::Ignored;
         };
-        if matches!(name, "base:dirt" | "base:grass") && ctx.held_key() == Some(WOODEN_HOE) {
-            if let Some(farmland) = ctx.registry.lookup(FARMLAND_BLOCK) {
+        match use_kind(&name, ctx.held_key()) {
+            Some(UseKind::Till) => {
+                let Some(farmland) = ctx.registry.lookup(FARMLAND_BLOCK) else {
+                    return InteractionOutcome::Ignored;
+                };
                 ctx.world.set_block(pos, farmland);
-                self.book.cache.remove(&pos);
-                self.site.forget(pos);
-                let _ = self.run(ctx.now_ms, format!("untill {}", cell_arg(pos)));
-                let _ = self.run(ctx.now_ms, format!("till {}", cell_arg(pos)));
-                return InteractionOutcome::Consumed;
+                self.host.till(pos, ctx.now_ms);
+                InteractionOutcome::Consumed
             }
+            Some(UseKind::Plant) => {
+                let above = pos.offset([0, 1, 0]);
+                if ctx.world.block(above) != Some(AIR) || !ctx.consume_held(1) {
+                    return InteractionOutcome::Ignored;
+                }
+                if let Some(s1) = ctx.registry.lookup(CROP_STAGE_BLOCKS[0]) {
+                    ctx.world.set_block(above, s1);
+                }
+                self.host.plant_cell(pos, ctx.now_ms);
+                refresh_cell(&mut self.host, ctx, pos);
+                InteractionOutcome::Consumed
+            }
+            Some(UseKind::Harvest) => {
+                let farm_pos = pos.offset([0, -1, 0]);
+                if self.host.cell(farm_pos).is_some_and(|c| c.state.is_some())
+                    && harvest_cell(&mut self.host, ctx, farm_pos)
+                {
+                    return InteractionOutcome::Consumed;
+                }
+                InteractionOutcome::Ignored
+            }
+            None => InteractionOutcome::Ignored,
         }
-        if name == FARMLAND_BLOCK && ctx.held_key() == Some(SEED_WHEAT) {
-            let above = pos.offset([0, 1, 0]);
-            if ctx.world.block(above) != Some(AIR) || !ctx.consume_held(1) {
-                return InteractionOutcome::Ignored;
-            }
-            if let Some(s1) = ctx.registry.lookup(CROP_STAGE_BLOCKS[0]) {
-                ctx.world.set_block(above, s1);
-            }
-            let arg = cell_arg(pos);
-            let _ = self.run(ctx.now_ms, format!("clear {arg}"));
-            let _ = self.run(ctx.now_ms, format!("plant {arg} base:crop_wheat"));
-            refresh_cell(&mut self.farm, &self.site, &mut self.book, ctx, pos);
-            return InteractionOutcome::Consumed;
-        }
-        if crop_stage_of(name).is_some() {
-            let farm_pos = pos.offset([0, -1, 0]);
-            if self
-                .farm
-                .cell_at(pos_of(farm_pos))
-                .is_some_and(|c| c.state.is_some())
-                && harvest_cell(&mut self.farm, &self.site, &mut self.book, ctx, farm_pos)
-            {
-                return InteractionOutcome::Consumed;
-            }
-        }
-        InteractionOutcome::Ignored
     }
 
     fn on_break_block(
@@ -193,36 +138,24 @@ impl GameplayPack for FarmPack {
         block: BlockId,
         ctx: &mut PackContext<'_>,
     ) -> InteractionOutcome {
-        let Some(name) = ctx.registry.def(block).map(|d| d.name.as_str()) else {
+        let Some(name) = ctx.registry.def(block).map(|d| d.name.clone()) else {
             return InteractionOutcome::Ignored;
         };
-        if let Some(stage) = crop_stage_of(name) {
-            let farm_pos = pos.offset([0, -1, 0]);
-            let state = self.farm.cell_at(pos_of(farm_pos)).and_then(|c| c.state);
-            if state.is_some() {
-                let _ = self.run(ctx.now_ms, format!("clear {}", cell_arg(farm_pos)));
-            }
-            let mature = state == Some(mw_crops::PlotState::Mature) || stage == 4;
-            if mature {
-                let _ = ctx.drop_by_key(pos, PRODUCE_WHEAT, 2);
-                let _ = ctx.drop_by_key(pos, SEED_WHEAT, 2);
-            } else {
-                let _ = ctx.drop_by_key(pos, SEED_WHEAT, 1);
-            }
+        if let Some(stage) = crop_stage_of(&name) {
+            let drops = self.host.break_crop(pos, stage, ctx.now_ms);
+            let _ = ctx.drop_by_key(pos, PRODUCE_WHEAT, drops.produce);
+            let _ = ctx.drop_by_key(pos, SEED_WHEAT, drops.seeds);
             return InteractionOutcome::Consumed;
         }
         if name == FARMLAND_BLOCK {
-            if let Some(cell) = self.farm.cell_at(pos_of(pos)) {
+            if let Some(had_plant) = self.host.break_farmland(pos, ctx.now_ms) {
                 let above = pos.offset([0, 1, 0]);
                 let crop = ctx
                     .world
                     .block(above)
                     .and_then(|id| ctx.registry.def(id))
                     .and_then(|def| crop_stage_of(&def.name));
-                let _ = self.run(ctx.now_ms, format!("untill {}", cell_arg(pos)));
-                self.book.cache.remove(&pos);
-                self.site.forget(pos);
-                if cell.state.is_some() && crop.is_some() {
+                if had_plant && crop.is_some() {
                     ctx.world.set_block(above, AIR);
                     let _ = ctx.drop_by_key(above, SEED_WHEAT, 1);
                 }
@@ -248,8 +181,8 @@ impl GameplayPack for FarmPack {
         } else {
             return Vec::new();
         };
-        self.farm
-            .cell_at(pos_of(cell_pos))
+        self.host
+            .cell(cell_pos)
             .map(|c| format_look(&c, block_id))
             .unwrap_or_default()
     }

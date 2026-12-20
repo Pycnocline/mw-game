@@ -551,6 +551,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-crops"
+version = "0.2.0"
+dependencies = [
+ "mw-genome",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-diet"
 version = "0.2.0"
 dependencies = [
@@ -567,6 +576,14 @@ name = "mw-fluidfield"
 version = "0.2.0"
 dependencies = [
  "mw-save",
+]
+
+[[package]]
+name = "mw-genome"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -630,6 +647,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-farm"
+version = "0.2.0"
+dependencies = [
+ "mw-crops",
+ "mw-genome",
+ "mw-runtime",
+ "mw-world",
+ "mw-worldgen",
+]
+
+[[package]]
 name = "mw-mod-physics"
 version = "0.2.0"
 dependencies = [
@@ -677,6 +705,7 @@ dependencies = [
  "mw-mod-diet",
  "mw-mod-drops",
  "mw-mod-environment",
+ "mw-mod-farm",
  "mw-mod-physics",
  "mw-mod-player",
  "mw-mod-terrain",

@@ -11,6 +11,7 @@
 mod command;
 mod embed;
 mod field;
+pub mod host;
 mod persist;
 mod site;
 mod system;

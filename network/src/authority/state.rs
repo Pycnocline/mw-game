@@ -28,6 +28,8 @@ use std::time::Instant;
 pub(super) struct AuthorityState {
     pub(super) world: World,
     pub(super) wildlife: Wildlife,
+    /// 选装农耕宿主；计划里没有农耕或未启用 `farm` 特性时为空。
+    pub(super) farm: Option<super::farm::FarmServer>,
     pub(super) spawn: Option<[i64; 3]>,
     resident: std::collections::VecDeque<ChunkPos>,
     pub(super) presence: super::presence::Players,
@@ -109,6 +111,7 @@ pub(super) fn build_state(
     }
     let mut store = DirStore::open_readonly(&cfg.save_dir, &save.blocks)?;
     let packs = Resolved::open(&cfg, &save.meta, &mut store)?;
+    super::farm::prepare_blocks(&packs.plan, &mut save.blocks)?;
     let block_names = (0..save.blocks.len())
         .map(|i| {
             save.blocks
@@ -164,22 +167,19 @@ pub(super) fn build_state(
                 .map_err(|e| anyhow!("authority server command restore {e:?}"))?;
         }
     }
-    let item_reg = match cfg.items.clone() {
-        Some(reg) => reg,
-        None => Arc::new(
-            mw_sandbox::builtin()
-                .map_err(|e| anyhow!("builtin items {e:?}"))?
-                .0,
-        ),
-    };
+    let item_reg = super::farm::items(&packs.plan, cfg.items.clone())?;
     // 容器域损坏则拒绝开服；旧存档没有该域则为空。
     let chests = super::chests::ChestHost::load(&mut store, item_reg.clone(), &save.meta)?;
     // 体征分片损坏则拒绝开服；旧存档没有该域则按新玩家默认。
     let vitals = super::vitals::VitalsHost::load(&mut store)?;
-    let block_table = Arc::new(super::block_table::BlockTable::build(
-        &block_names,
+    let (farm, block_table) = super::farm::open(
+        &packs.plan,
+        &mut store,
         &item_reg,
-    )?);
+        &block_names,
+        save.meta.seed,
+        world.now_ms(),
+    )?;
     let wildlife = Wildlife::open(
         &mut store,
         save.meta.seed,
@@ -232,6 +232,7 @@ pub(super) fn build_state(
         AuthorityState {
             world,
             wildlife,
+            farm,
             spawn: save.meta.spawn,
             resident: Default::default(),
             presence: Default::default(),

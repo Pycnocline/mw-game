@@ -55,7 +55,7 @@ WIRING = {
         "mw-endgame", "mw-endgame-grid", "mw-power", "mw-runtime",
     }),
     "mw-mod-farm": ("crates/mw-mod-farm", {
-        "mw-crops", "mw-genome", "mw-runtime",
+        "mw-crops", "mw-genome", "mw-runtime", "mw-world", "mw-worldgen",
     }),
     "mw-mod-fluidfield": ("crates/mw-mod-fluidfield", {
         "mw-fluidfield", "mw-machine", "mw-runtime", "mw-world",
@@ -141,7 +141,7 @@ WIRING = {
     }),
     "mw-network": ("network", {
         "anyhow", "aws-lc-rs", "mw-actions", "mw-items", "mw-journal", "mw-mod-actors", "mw-mod-containers", "mw-mod-diet",
-        "mw-mod-drops", "mw-mod-environment", "mw-mod-physics", "mw-mod-player", "mw-mod-terrain", "mw-mod-vitals",
+        "mw-mod-drops", "mw-mod-environment", "mw-mod-farm", "mw-mod-physics", "mw-mod-player", "mw-mod-terrain", "mw-mod-vitals",
         "mw-pack-host",
         "mw-player-store", "mw-runtime", "mw-sandbox",
         "mw-save", "mw-session", "mw-telemetry", "mw-crashdump", "mw-wire", "mw-world", "mw-worldgen",

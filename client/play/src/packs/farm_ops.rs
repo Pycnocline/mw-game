@@ -3,32 +3,16 @@
 
 use crate::look_extra::LookLine;
 use crate::packs::farm_data::{
-    sample_water, source_changed, water_changes, Water, WaterChanges, CROP_STAGE_BLOCKS, DRY,
-    FARMLAND_BLOCK, PRODUCE_WHEAT, SEED_WHEAT,
+    ClientGrid, CROP_STAGE_BLOCKS, FARMLAND_BLOCK, PRODUCE_WHEAT, SEED_WHEAT,
 };
-use crate::packs::farm_site::{block_of, pos_of, SharedSite};
 use crate::PackContext;
 use mw_crops::{Block as CropBlock, PlotState};
-use mw_mod_farm::{CellView, FarmSystem, Pos};
+use mw_mod_farm::host::{Env, FarmHost};
+use mw_mod_farm::CellView;
 use mw_runtime::local::Interval;
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, ChunkPos, Registry, World, WorldEvent};
-use std::collections::{BTreeMap, BTreeSet};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, Registry, World, WorldEvent};
 
-pub(crate) fn stage_block_name(stage: u8) -> &'static str {
-    let idx = usize::from(stage.clamp(1, 4)) - 1;
-    CROP_STAGE_BLOCKS[idx]
-}
-
-pub(crate) fn crop_stage_of(name: &str) -> Option<u8> {
-    CROP_STAGE_BLOCKS
-        .iter()
-        .position(|&b| b == name)
-        .map(|i| (i + 1) as u8)
-}
-
-pub(crate) fn cell_arg(pos: BlockPos) -> String {
-    format!("{},{},{}", pos.x, pos.y, pos.z)
-}
+pub(crate) use mw_mod_farm::host::{crop_stage_of, stage_block_name};
 
 /// 把作物方块同步到已开始的阶段。作物被别的方块替换时，迟到的阶段变化不能再把它盖掉。
 pub(crate) fn sync_crop_block(
@@ -54,122 +38,62 @@ pub(crate) fn sync_crop_block(
     }
 }
 
-/// 水源缓存与脏区块：只属于单机现场，不是农田规则。
-#[derive(Default)]
-pub(crate) struct WaterBook {
-    pub cache: BTreeMap<BlockPos, Water>,
-    pub dirty: BTreeSet<ChunkPos>,
-}
-
-impl WaterBook {
-    /// 采样一块地并写入读数。区块未读入且没有缓存时返回 `false`，该地块暂停成长。
-    fn sample(
-        &mut self,
-        ctx: &PackContext<'_>,
-        site: &SharedSite,
-        pos: BlockPos,
-        time: Interval,
-        changes: Option<&WaterChanges>,
-    ) -> bool {
-        let previous = self.cache.get(&pos).copied();
-        if previous.is_none() && ctx.world.block(pos).is_none() {
-            return false;
-        }
-        let water = match (previous, changes) {
-            (Some(cached), None) => cached,
-            (prior, changes) => sample_water(
-                ctx.world,
-                ctx.registry,
-                pos,
-                prior.unwrap_or(DRY),
-                changes.unwrap_or(&WaterChanges::new()),
-            ),
-        };
-        let cur = water != DRY;
-        site.set(pos, previous.map_or(cur, |w| w != DRY), cur, time.from);
-        self.cache.insert(pos, water);
-        true
+pub(crate) fn env_of<'a>(ctx: &'a PackContext<'_>) -> Env<'a> {
+    Env {
+        seed: ctx.seed,
+        weather: ctx.weather,
+        view: ctx.env,
     }
 }
 
-/// 一帧推进：先给每块地换读数，再让模块按读数结算，最后同步变化了的作物方块。
+/// 同步宿主列出的作物方块。
+pub(crate) fn sync_all(ctx: &mut PackContext<'_>, sync: &[(BlockPos, u8)]) {
+    for &(pos, stage) in sync {
+        sync_crop_block(ctx.world, ctx.registry, pos, stage);
+    }
+}
+
+/// 一帧推进：宿主换读数并结算，再同步变化了的作物方块。
 pub(crate) fn step_frame(
-    farm: &mut FarmSystem,
-    site: &SharedSite,
-    book: &mut WaterBook,
+    host: &mut FarmHost,
     ctx: &mut PackContext<'_>,
     events: &[WorldEvent],
     time: Interval,
 ) -> bool {
-    let changes = water_changes(ctx.world, ctx.registry, events, &mut book.dirty);
-    if time.to == time.from && book.dirty.is_empty() {
-        return false;
-    }
-    site.refresh_env(ctx.seed, ctx.weather, ctx.env);
-    let before: BTreeMap<Pos, u8> = farm.stages().into_iter().collect();
-    let mut synced = BTreeSet::new();
-    for &pos in before.keys() {
-        let at = block_of(pos);
-        let refresh = source_changed(at, &book.dirty);
-        let wanted = time.to > time.from || refresh;
-        if wanted && book.sample(ctx, site, at, time, refresh.then_some(&changes)) && refresh {
-            synced.insert(pos);
-        }
-    }
-    farm.advance(time.to);
-    site.settle();
-    for (pos, stage) in farm.stages() {
-        if synced.contains(&pos) || before.get(&pos) != Some(&stage) {
-            sync_crop_block(ctx.world, ctx.registry, block_of(pos), stage);
-        }
-    }
-    book.dirty.clear();
-    true
+    let grid = ClientGrid {
+        world: ctx.world,
+        registry: ctx.registry,
+    };
+    let stepped = host.step(&grid, env_of(ctx), events, time);
+    sync_all(ctx, &stepped.sync);
+    stepped.ran
 }
 
-/// 交互前把该格追到此刻：以空变更重采水源，再推进模块。返回该格是否就绪。
-pub(crate) fn refresh_cell(
-    farm: &mut FarmSystem,
-    site: &SharedSite,
-    book: &mut WaterBook,
-    ctx: &mut PackContext<'_>,
-    pos: BlockPos,
-) -> bool {
-    let time = Interval {
-        from: ctx.now_ms,
-        to: ctx.now_ms,
+/// 交互前把该格追到此刻。返回该格是否就绪。
+pub(crate) fn refresh_cell(host: &mut FarmHost, ctx: &mut PackContext<'_>, pos: BlockPos) -> bool {
+    let grid = ClientGrid {
+        world: ctx.world,
+        registry: ctx.registry,
     };
-    site.refresh_env(ctx.seed, ctx.weather, ctx.env);
-    let ready = book.sample(ctx, site, pos, time, Some(&WaterChanges::new()));
-    farm.advance(ctx.now_ms);
-    site.settle();
-    if ready {
-        if let Some(cell) = farm.cell_at(pos_of(pos)).filter(|c| c.state.is_some()) {
-            sync_crop_block(ctx.world, ctx.registry, pos, cell.stage);
-        }
+    let (ready, stage) = host.refresh(&grid, env_of(ctx), pos, ctx.now_ms);
+    if let Some(stage) = stage {
+        sync_crop_block(ctx.world, ctx.registry, pos, stage);
     }
     ready
 }
 
-/// 收获：模块按此刻水源和降雨结算，余量入仓后立刻取出掉在作物位置。
+/// 收获：宿主结算后，在作物位置掉落并把作物退回阶段 1。
 pub(crate) fn harvest_cell(
-    farm: &mut FarmSystem,
-    site: &SharedSite,
-    book: &mut WaterBook,
+    host: &mut FarmHost,
     ctx: &mut PackContext<'_>,
     farm_pos: BlockPos,
 ) -> bool {
-    refresh_cell(farm, site, book, ctx, farm_pos);
-    let arg = cell_arg(farm_pos);
-    if farm.run(ctx.now_ms, &format!("harvest {arg}")).is_err() {
+    refresh_cell(host, ctx, farm_pos);
+    let Some(count) = host.harvest(farm_pos, ctx.now_ms) else {
         return false;
-    }
-    let stock = farm.output(PRODUCE_WHEAT);
-    if stock > 0 {
-        let _ = farm.run(ctx.now_ms, &format!("take {PRODUCE_WHEAT} {stock}"));
-    }
+    };
     let above = farm_pos.offset([0, 1, 0]);
-    let _ = ctx.drop_by_key(above, PRODUCE_WHEAT, (stock as u32).max(1));
+    let _ = ctx.drop_by_key(above, PRODUCE_WHEAT, count);
     let _ = ctx.drop_by_key(above, SEED_WHEAT, 1);
     if let Some(s1) = ctx.registry.lookup(CROP_STAGE_BLOCKS[0]) {
         ctx.world.set_block(above, s1);
