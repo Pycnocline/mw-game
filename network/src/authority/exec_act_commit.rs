@@ -57,6 +57,7 @@ pub(super) fn commit(
     } else {
         None
     };
+    st.reject_containers_off_main(!Stage::is_empty(&containers))?;
     if world_write.is_none() && Stage::is_empty(&containers) && Stage::is_empty(&player_stage) {
         bail!("empty outcome");
     }

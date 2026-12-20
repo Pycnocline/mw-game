@@ -23,9 +23,12 @@ pub(super) struct Query {
 
 impl Query {
     pub(super) fn respond(self, st: &mut AuthorityState) {
-        let _ = self
-            .reply
-            .send(st.update_presence(&self.ticket, &self.scope, self.input));
+        let res = st
+            .in_dim(&self.scope.dim.clone(), |st| {
+                st.update_presence(&self.ticket, &self.scope, self.input)
+            })
+            .and_then(|r| r);
+        let _ = self.reply.send(res);
     }
 }
 

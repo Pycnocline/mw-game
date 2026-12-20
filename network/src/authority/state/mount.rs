@@ -13,8 +13,10 @@ pub(in crate::authority) struct Mount {
 impl Mount {
     pub(in crate::authority) fn apply(self, st: &mut AuthorityState) {
         let pos = self.work.pos;
+        let dim = self.work.dim.clone();
         let result = if self.work.needed(&st.grants) {
-            self.loaded.and_then(|chunk| st.install(pos, chunk))
+            self.loaded
+                .and_then(|chunk| st.in_dim(&dim, |st| st.install(pos, chunk))?)
         } else {
             Err(RequestError::Rejected.into())
         };
@@ -35,6 +37,18 @@ impl Mount {
 }
 
 impl AuthorityState {
+    /// 区块还没驻留就从该维度的区块来源载入并安装。重放日志时补载未驻留的区块。
+    pub(in crate::authority) fn ensure_resident(&mut self, pos: ChunkPos) -> Result<()> {
+        if self.publications.read().unwrap().contains_key(&pos) {
+            return Ok(());
+        }
+        let loader =
+            self.loaders.get(&self.cur_dim).cloned().ok_or_else(|| {
+                anyhow!("no chunk source for dimension {}", self.cur_dim.as_str())
+            })?;
+        self.install(pos, loader.load(pos)?)
+    }
+
     fn install(&mut self, pos: ChunkPos, chunk: Chunk) -> Result<()> {
         if self.publications.read().unwrap().contains_key(&pos) {
             return Ok(());
@@ -48,7 +62,9 @@ impl AuthorityState {
             let old = self.resident[i];
             self.update_resident(old, None)?;
             self.resident.remove(i);
-            self.wildlife.unload(old);
+            if self.cur_dim.is_main() {
+                self.wildlife.unload(old);
+            }
             self.publications.write().unwrap().remove(&old);
             self.published_drops.remove(&old);
             self.publish_dirty.remove(&old);
@@ -64,7 +80,9 @@ impl AuthorityState {
             self.publish_dirty.remove(&pos);
             return Err(e);
         }
-        self.wildlife.load(pos);
+        if self.cur_dim.is_main() {
+            self.wildlife.load(pos);
+        }
         Ok(())
     }
     fn update_resident(&mut self, p: ChunkPos, chunk: Option<Chunk>) -> Result<()> {

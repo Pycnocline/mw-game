@@ -33,6 +33,7 @@ pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
             if let Some(log) = &st.handoff {
                 store.write_state(super::handoff::JOURNAL_DOMAIN, &log.state_bytes())?;
             }
+            save_extra_dims(st, &mut store)?;
             save_boundary_with_srv(
                 &st.world,
                 &st.sessions,
@@ -45,11 +46,40 @@ pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
         store.abort_batch();
     } else {
         st.players.mark_saved(&staged);
+        for dim in st.extra_dims() {
+            let _ = st.in_dim(&dim, |st| st.dirty_chunks.clear());
+        }
         if let Some(rev) = chest_rev {
             st.chests.mark_saved(rev);
         }
     }
     res
+}
+
+/// 额外维度的脏区块与系统域写进各自的维度命名空间，与主维度同一批次提交。
+/// 提交成功之后才清各维度的脏集。
+fn save_extra_dims(st: &mut AuthorityState, store: &mut DirStore) -> Result<()> {
+    for dim in st.extra_dims() {
+        st.in_dim(&dim, |st| {
+            let slug = dim.file_slug();
+            let snap = st
+                .world
+                .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
+                .context("missing terrain snapshot")?
+                .1;
+            store.in_dimension(&slug, |s| {
+                for &pos in &st.dirty_chunks {
+                    if let Some(chunk) = snap.chunks.get(&pos) {
+                        s.put(pos, chunk);
+                    }
+                }
+                st.world
+                    .save_at_boundary(s)
+                    .map_err(|e| anyhow!("save_at_boundary {e:?}"))
+            })
+        })??;
+    }
+    Ok(())
 }
 
 /// 在给定存储上提交脏区块、会话账本与运行时系统域；仅在全部落盘成功后清空脏集。

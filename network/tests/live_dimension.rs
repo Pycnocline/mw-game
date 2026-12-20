@@ -6,7 +6,6 @@ use mw_network::{
         hash_ticket, AuthorityCommand, AuthorityConfig, AuthorityGrants, AuthorityService,
         CommandPerm, LiveClient,
     },
-    dimension::DimensionId,
     identity::Identity,
     trust::Trust,
     Mode, Server,
@@ -27,15 +26,11 @@ struct Up {
     handle: tokio::task::JoinHandle<()>,
 }
 
-async fn start(dir: &Path, id: &Identity, mount_deep: bool) -> Result<Up> {
+async fn start(dir: &Path, id: &Identity) -> Result<Up> {
     let mut grants = AuthorityGrants::new();
     grants.grant(hash_ticket(&TICKET), PlayerId(5), 1, POS)?;
     grants.grant_commands(PlayerId(5), [CommandPerm::Dim, CommandPerm::Give]);
     let auth = AuthorityService::open(AuthorityConfig::new(dir, grants))?;
-    if mount_deep {
-        auth.dimensions()
-            .mount(DimensionId::parse("expedition:deep").unwrap());
-    }
     let server = Server::bind("127.0.0.1:0".parse()?, Mode::Auto, id)
         .await?
         .with_authority(auth.clone());
@@ -79,14 +74,14 @@ fn select() -> AuthorityCommand {
 }
 
 #[tokio::test]
-async fn dim_switch_survives_crash_and_boundary_and_falls_back_when_unmounted() -> Result<()> {
+async fn dim_switch_survives_crash_and_boundary() -> Result<()> {
     let home = tempfile::tempdir()?;
     let dir = home.path().join("save");
     let blocks = create_dimension_save(&dir, &DEEP_RECORDS)?;
     let id = Identity::load_or_create(&home.path().join("id"))?;
 
     // 新玩家入场（出生点进日志），换到深层维度，然后崩溃，没有任何存档边界。
-    let up = start(&dir, &id, true).await?;
+    let up = start(&dir, &id).await?;
     let spawn = up.client.fetch_spawn(Mode::Tcp).await?;
     assert_eq!(spawn.scope.dim.as_str(), "base:overworld");
     up.client
@@ -107,7 +102,7 @@ async fn dim_switch_survives_crash_and_boundary_and_falls_back_when_unmounted() 
     crash(up).await;
 
     // 崩溃重放：玩家回到深层维度，原号重试得到同一回执；新玩家的出生点没有漂移。
-    let up = start(&dir, &id, true).await?;
+    let up = start(&dir, &id).await?;
     assert_eq!(dim_of(&up).await?, "expedition:deep");
     let again = up
         .client
@@ -121,15 +116,9 @@ async fn dim_switch_survives_crash_and_boundary_and_falls_back_when_unmounted() 
     crash(up).await;
 
     // 边界之后重启：分片里的维度被恢复。
-    let up = start(&dir, &id, true).await?;
+    let up = start(&dir, &id).await?;
     assert_eq!(dim_of(&up).await?, "expedition:deep");
     crash(up).await;
 
-    // 维度没有挂载：回到主维度，并且这次回退存进分片。
-    let up = start(&dir, &id, false).await?;
-    assert_eq!(dim_of(&up).await?, "base:overworld");
-    up.auth.save_at_boundary(&dir)?;
-    assert_eq!(stored_player(&dir, &blocks, 5)?.dimension, "base:overworld");
-    up.handle.abort();
     Ok(())
 }

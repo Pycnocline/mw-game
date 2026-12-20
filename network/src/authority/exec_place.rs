@@ -111,6 +111,7 @@ fn submit(
     (take, boxes): (PlayerStage, ContainersStage),
 ) -> Result<CommandReceipt> {
     let (player, op, now, _) = who;
+    st.reject_containers_off_main(!mw_runtime::action::Stage::is_empty(&boxes))?;
     let payload = cmd.to_runtime_payload();
     let expected_revision = st.world.revision(TERRAIN_ID).unwrap_or(0);
     // 回执在提交前就可确定：修订加一，放置计数加一行数。先写进日志，重放后与崩溃前一致。

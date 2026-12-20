@@ -1,0 +1,69 @@
+//! 按存档清单里的额外维度记录建模拟实例，并用 `DimGate::mount` 挂载。
+
+use super::dim_slot::{DimHandle, DimSlot};
+use super::{AuthorityState, TerrainModule};
+use crate::authority::service::loader::Loader;
+use anyhow::{anyhow, Result};
+use mw_mod_drops::DropsModule;
+use mw_runtime::{ModuleSet, WorldConfig};
+use mw_save::{DirStore, StateStore};
+use mw_world::ChunkPos;
+use mw_worldgen::dimension::{DimensionDef, DimensionId};
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+use std::sync::{Arc, RwLock};
+
+/// 给 `st` 装上清单里每个额外维度的实例。非区域模式没有按需加载，所以把授权名单里的区块
+/// 一次装入；区域模式的区块随玩家兴趣按需载入。返回供服务层使用的发布缓存与区块来源。
+pub(super) fn attach(
+    st: &mut AuthorityState,
+    defs: &[DimensionDef],
+    dir: &Path,
+    positions: &BTreeSet<ChunkPos>,
+    regional: bool,
+) -> Result<BTreeMap<DimensionId, DimHandle>> {
+    let mut handles = BTreeMap::new();
+    if regional {
+        let main = Loader::open(dir.to_path_buf())?;
+        st.loaders.insert(DimensionId::main(), Arc::new(main));
+    }
+    for def in defs.iter().filter(|d| !d.id.is_main()) {
+        let slot = build_slot(st, def, dir)?;
+        let pubs = Arc::clone(&slot.publications);
+        let loader = Arc::new(Loader::open_dim(dir.to_path_buf(), Some(def), regional)?);
+        st.parked.insert(def.id.clone(), slot);
+        st.loaders.insert(def.id.clone(), Arc::clone(&loader));
+        if !regional {
+            for &pos in positions {
+                st.in_dim(&def.id, |st| st.ensure_resident(pos))??;
+            }
+        }
+        st.dims.mount(def.id.clone());
+        handles.insert(def.id.clone(), DimHandle { pubs, loader });
+    }
+    Ok(handles)
+}
+
+fn build_slot(st: &AuthorityState, def: &DimensionDef, dir: &Path) -> Result<DimSlot> {
+    let mut set = ModuleSet::new();
+    set.add(TerrainModule::new((*st.blocks).clone(), BTreeMap::new()));
+    if st.drops_enabled {
+        set.add(DropsModule);
+    }
+    let mut world = set
+        .build(WorldConfig {
+            tick_ms: st.world.tick_ms(),
+            ..Default::default()
+        })
+        .map_err(|e| anyhow!("dimension {} world build {e:?}", def.id.as_str()))?;
+    let reg = crate::save_read::block_registry(st.block_names.iter().map(String::as_str))?;
+    let mut store = DirStore::open_readonly(dir, &reg)?;
+    let slug = def.id.file_slug();
+    let saved = store.in_dimension(&slug, |s| s.read_state("runtime-meta"))?;
+    if saved.is_some() {
+        store
+            .in_dimension(&slug, |s| world.load(s))
+            .map_err(|e| anyhow!("dimension {} world load {e:?}", def.id.as_str()))?;
+    }
+    Ok(DimSlot::new(world, Arc::new(RwLock::new(BTreeMap::new()))))
+}

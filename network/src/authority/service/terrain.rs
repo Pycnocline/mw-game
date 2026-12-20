@@ -1,14 +1,12 @@
 //! 每个开服实例独占一个有界加载队列。坐标相同的请求共享一次严格读盘和生成。
+use super::loader::Loader;
 use super::*;
 use crate::authority::state::Mount;
 use crate::RequestError;
 use anyhow::anyhow;
-use mw_save::DirStore;
 use mw_session::PlayerId;
-use mw_world::{BlockId, BlockRegistry, Chunk, Registry};
-use mw_worldgen::versioning::{read_pin, GeneratorCatalog, DEFAULT_PRESET};
-use mw_worldgen::{decode_overrides, restore_world, Palette, SerialDispatch, WorldGen};
 use std::sync::Mutex;
+use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::sync::Semaphore;
 
 const MAX_KEYS: usize = 1024;
@@ -57,87 +55,10 @@ impl Pending {
     }
 }
 
-struct Loader {
-    dir: PathBuf,
-    registry: Registry,
-    generator: WorldGen,
-    remap: Vec<BlockId>,
-}
-
-impl Loader {
-    fn open(dir: PathBuf) -> Result<Self> {
-        let meta = mw_save::read_world_meta(&dir)?;
-        crate::save_read::validate_save_metadata(&dir, &meta)?;
-        let registry =
-            crate::save_read::block_registry(meta.names.names().iter().map(String::as_str))?;
-        let mut original = Registry::new();
-        let palette = Palette::register(&mut original).map_err(anyhow::Error::msg)?;
-        let mut remap = Vec::new();
-        for i in 0..original.len() {
-            let name = &original
-                .def(BlockId(i as u32))
-                .context("missing generator block")?
-                .name;
-            remap.push(
-                registry
-                    .lookup(name)
-                    .with_context(|| format!("generator block unavailable: {name}"))?,
-            );
-        }
-        let overrides = meta
-            .records
-            .get("overrides")
-            .map(|v| decode_overrides(v).context("invalid world overrides"))
-            .transpose()?
-            .unwrap_or_default();
-        let pin = read_pin(&meta.records).map_err(anyhow::Error::msg)?;
-        let mut catalog = GeneratorCatalog::new();
-        catalog
-            .register(1, move |seed, preset| {
-                if preset != DEFAULT_PRESET {
-                    return Err(format!("unsupported preset {preset}"));
-                }
-                Ok(restore_world(seed, palette.clone(), overrides.clone()))
-            })
-            .map_err(anyhow::Error::msg)?;
-        let generator = catalog
-            .create(&pin, meta.seed)
-            .map_err(anyhow::Error::msg)?;
-        Ok(Self {
-            dir,
-            registry,
-            generator,
-            remap,
-        })
-    }
-    fn load(&self, p: ChunkPos) -> Result<Chunk> {
-        let store = DirStore::open_readonly(&self.dir, &self.registry)?;
-        ensure!(store.problems().is_empty(), "ambiguous save generation");
-        if let Some(chunk) = store.read_checked(p)? {
-            return Ok(chunk);
-        }
-        let generated = self
-            .generator
-            .chunks_with(&[p], &SerialDispatch)
-            .pop()
-            .context("no terrain result")?;
-        let mut out = Chunk::default();
-        for (at, id) in generated.iter() {
-            out.set(
-                at,
-                *self
-                    .remap
-                    .get(id.0 as usize)
-                    .context("unknown generator block")?,
-            );
-        }
-        Ok(out)
-    }
-}
-
 pub(in crate::authority) struct Work {
     pending: Arc<Mutex<Pending>>,
     pub pos: ChunkPos,
+    pub dim: mw_worldgen::dimension::DimensionId,
 }
 
 impl Work {
@@ -169,36 +90,54 @@ pub(super) struct Loads {
 
 impl Loads {
     pub(super) fn new(dir: PathBuf, budget: ThreadBudget) -> Result<Self> {
-        Ok(Self {
+        Ok(Self::with_loader(Arc::new(Loader::open(dir)?), budget))
+    }
+
+    /// 额外维度共用模拟线程已建好的区块来源。
+    pub(super) fn with_loader(loader: Arc<Loader>, budget: ThreadBudget) -> Self {
+        Self {
             pending: Arc::default(),
             permits: Arc::new(Semaphore::new(budget.chunks.clamp(1, 64))),
-            loader: Arc::new(Loader::open(dir)?),
-        })
+            loader,
+        }
     }
 }
 
 impl AuthorityService {
     /// 通过已鉴权的视距需求预取一块，不占用玩家命令号。完成后才允许拉取场景。
     pub async fn prepare_chunk(&self, ticket: [u8; 32], p: ChunkPos) -> Result<()> {
+        self.prepare_chunk_in(ticket, mw_worldgen::dimension::DimensionId::main(), p)
+            .await
+    }
+
+    /// 预取维度 `dim` 里的一块。`dim` 须是已挂载的维度。
+    async fn prepare_chunk_in(
+        &self,
+        ticket: [u8; 32],
+        dim: mw_worldgen::dimension::DimensionId,
+        p: ChunkPos,
+    ) -> Result<()> {
         let (player, _) = self
             .grants
             .authorize(&ticket, p)
             .ok_or(RequestError::Rejected)?;
-        let loads = match &self.loads {
+        let (pubs, loads) = if dim.is_main() {
+            (&self.publications, self.loads.as_ref())
+        } else {
+            let extra = self.extra.get(&dim).ok_or(RequestError::Rejected)?;
+            (&extra.0, extra.1.as_ref())
+        };
+        let loads = match loads {
             Some(v) => v,
             None => {
-                ensure!(
-                    self.publications.read().unwrap().contains_key(&p),
-                    "unknown spawn chunk"
-                );
+                ensure!(pubs.read().unwrap().contains_key(&p), "unknown spawn chunk");
                 return Ok(());
             }
         };
         let (result, rx) = oneshot::channel();
         let first = {
             let mut pending = loads.pending.lock().unwrap();
-            if self
-                .publications
+            if pubs
                 .read()
                 .map_err(|_| anyhow!("publications unavailable"))?
                 .contains_key(&p)
@@ -218,6 +157,7 @@ impl AuthorityService {
             let work = Work {
                 pending: loads.pending.clone(),
                 pos: p,
+                dim,
             };
             let permits = loads.permits.clone();
             let loader = loads.loader.clone();
@@ -269,7 +209,7 @@ impl AuthorityService {
         self.dims
             .admit(player, &scope)
             .map_err(|rejection| anyhow::Error::from(rejection.status()))?;
-        self.prepare_chunk(ticket, p).await?;
+        self.prepare_chunk_in(ticket, scope.dim, p).await?;
         Ok(vec![1])
     }
 }

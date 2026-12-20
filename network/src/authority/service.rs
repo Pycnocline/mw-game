@@ -1,8 +1,9 @@
 //! 实时权威服务：在独立模拟线程中托管 `World`，通过通道与异步网络线程交互。
 
+pub(super) mod loader;
+mod requirements;
 pub(super) mod terrain;
 use super::grants::AuthorityGrants;
-use super::handshake::{HandshakeReply, MAX_APPEARANCE_LEN, MAX_HANDSHAKE_LEN};
 use super::packs::PackInfo;
 use super::queue::{Queue, REQUEST_CAPACITY};
 use super::roster::RosterSnapshot;
@@ -13,11 +14,11 @@ use crate::sync::{Publication, SyncService};
 use anyhow::{ensure, Context, Result};
 use mw_runtime::{MissingPackPolicy, PackManifest, PackRequirements, ThreadBudget, ThreadMode};
 use mw_world::ChunkPos;
+use mw_worldgen::dimension::DimensionId;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{mpsc, Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
-use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::sync::oneshot;
 
 /// 实时权威服务的启动配置。
@@ -82,6 +83,12 @@ impl AuthorityConfig {
     }
 }
 
+type Ready = (
+    ThreadBudget,
+    PackInfo,
+    BTreeMap<DimensionId, crate::authority::state::DimHandle>,
+);
+
 /// 运行实时 `mw_runtime::World` 并接收幂等命令的权威服务端句柄（可安全跨线程共享）。
 pub struct AuthorityService {
     pub(super) queue: Arc<Queue>,
@@ -89,6 +96,8 @@ pub struct AuthorityService {
     pub(super) grants: AuthorityGrants,
     pub(super) dims: Arc<DimGate>,
     loads: Option<terrain::Loads>,
+    /// 额外维度的发布缓存与区块加载队列（非区域模式没有加载队列）。
+    extra: BTreeMap<DimensionId, (super::state::Pubs, Option<terrain::Loads>)>,
     publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
     budget: ThreadBudget,
     ledger: Arc<mw_session::ReceiptLedger>,
@@ -123,7 +132,7 @@ impl AuthorityService {
         let pubs_for_thread = Arc::clone(&publications);
         let queue = Arc::new(Queue::new(REQUEST_CAPACITY));
         let worker_queue = Arc::clone(&queue);
-        let (ready_tx, ready_rx) = mpsc::channel::<Result<(ThreadBudget, PackInfo)>>();
+        let (ready_tx, ready_rx) = mpsc::channel::<Result<Ready>>();
         std::thread::Builder::new()
             .name("mw-authority".into())
             .spawn(move || {
@@ -134,8 +143,8 @@ impl AuthorityService {
                     thread_ledger,
                     thread_dims,
                 ) {
-                    Ok((st, budget, packs)) => {
-                        let _ = ready_tx.send(Ok((budget, packs)));
+                    Ok((st, budget, packs, handles)) => {
+                        let _ = ready_tx.send(Ok((budget, packs, handles)));
                         st
                     }
                     Err(err) => {
@@ -147,14 +156,24 @@ impl AuthorityService {
                     handle_request(&mut st, req);
                 }
             })?;
-        let (budget, packs) = ready_rx.recv().context("authority thread stopped")??;
+        let (budget, packs, handles) = ready_rx.recv().context("authority thread stopped")??;
         let loads = if grants.regional() {
             Some(terrain::Loads::new(dir, budget)?)
         } else {
             None
         };
+        let extra = handles
+            .into_iter()
+            .map(|(id, h)| {
+                let loads = grants
+                    .regional()
+                    .then(|| terrain::Loads::with_loader(h.loader, budget));
+                (id, (h.pubs, loads))
+            })
+            .collect();
         Ok(Arc::new(Self {
             loads,
+            extra,
             queue,
             instance,
             grants,
@@ -248,51 +267,26 @@ impl AuthorityService {
         let grants = self.grants.clone();
         let subscriptions = self.grants.clone();
         let pubs = Arc::clone(&self.publications);
+        let extra: BTreeMap<_, _> = self
+            .extra
+            .iter()
+            .map(|(id, (p, _))| (id.clone(), Arc::clone(p)))
+            .collect();
+        let dims = Arc::clone(&self.dims);
         SyncService::with_ledger(
             move |ticket, pos| grants.authorize(ticket, pos),
-            move |_, pos| pubs.read().ok()?.get(&pos).map(|p| (**p).clone()),
+            move |player, pos| {
+                let dim = dims.current(player).dim;
+                let source = if dim.is_main() {
+                    &pubs
+                } else {
+                    extra.get(&dim)?
+                };
+                source.read().ok()?.get(&pos).map(|p| (**p).clone())
+            },
             Arc::clone(&self.ledger),
         )
         .with_gate(Arc::clone(&self.dims))
         .with_subscription(move |player, pos| subscriptions.subscription(player, pos))
-    }
-
-    /// 核对进服前的必需玩法包清单；纯外观资源包差异不阻断进入，且绝不在此登记在线玩家。
-    pub(crate) async fn respond_requirements(
-        &self,
-        reader: &mut (impl AsyncRead + Unpin),
-    ) -> Result<Vec<u8>> {
-        let mut ticket = [0u8; 32];
-        reader.read_exact(&mut ticket).await?;
-        self.grants
-            .authorize_any(&ticket)
-            .context("requirements access denied")?;
-        let req_len = reader.read_u32_le().await? as usize;
-        ensure!(
-            (1..=MAX_HANDSHAKE_LEN).contains(&req_len),
-            "invalid handshake requirements length"
-        );
-        let mut req_bytes = vec![0u8; req_len];
-        reader.read_exact(&mut req_bytes).await?;
-        let app_len = reader.read_u16_le().await? as usize;
-        ensure!(
-            app_len <= MAX_APPEARANCE_LEN,
-            "appearance pack identifier too long"
-        );
-        let mut app_bytes = vec![0u8; app_len];
-        reader.read_exact(&mut app_bytes).await?;
-        let _appearance =
-            std::str::from_utf8(&app_bytes).context("invalid appearance pack utf8")?;
-        let local = PackRequirements::from_bytes(&req_bytes).map_err(|e| anyhow::anyhow!(e))?;
-        let reply = match self.requirements().verify_client(&local) {
-            Ok(()) => HandshakeReply::Accepted {
-                server: self.requirements().clone(),
-            },
-            Err(mismatch) => HandshakeReply::Rejected {
-                mismatch,
-                server: self.requirements().clone(),
-            },
-        };
-        reply.encode()
     }
 }

@@ -1,0 +1,127 @@
+//! 额外维度的模拟实例：每个维度有自己的 `World`、驻留区块、发布缓存与脏集，
+//! 玩家、会话账本、背包、授权与交接日志仍由宿主共用。
+//!
+//! 模拟线程一次只处理一个维度，所以用换入换出：[`AuthorityState::in_dim`] 把目标维度的
+//! 字段换进状态里运行闭包，再原样换回。主维度的字段平时就在状态里，没有任何额外开销。
+
+use super::AuthorityState;
+use crate::sync::{Entity, Publication};
+use anyhow::{anyhow, Result};
+use mw_runtime::World;
+use mw_world::ChunkPos;
+use mw_worldgen::dimension::DimensionId;
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::sync::{Arc, RwLock};
+
+/// 发布缓存：区块位置到已编码场景。
+pub(crate) type Pubs = Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>;
+
+/// 一个维度独有的模拟状态。
+pub(in crate::authority) struct DimSlot {
+    pub(super) world: World,
+    pub(super) resident: VecDeque<ChunkPos>,
+    pub(super) dirty_chunks: BTreeSet<ChunkPos>,
+    pub(super) publish_dirty: BTreeSet<ChunkPos>,
+    pub(super) published_drops: BTreeMap<ChunkPos, BTreeMap<u64, Entity>>,
+    pub(super) chunk_revs: BTreeMap<[i32; 3], u64>,
+    pub(super) last_terrain_rev: u64,
+    pub(super) last_drops_rev: u64,
+    pub(super) encoded_chunks: u64,
+    pub(super) publications: Pubs,
+}
+
+impl DimSlot {
+    pub(super) fn new(world: World, publications: Pubs) -> Self {
+        Self {
+            last_terrain_rev: world.revision(super::TERRAIN_ID).unwrap_or(0),
+            last_drops_rev: world.revision(super::DROPS_ID).unwrap_or(0),
+            world,
+            resident: VecDeque::new(),
+            dirty_chunks: BTreeSet::new(),
+            publish_dirty: BTreeSet::new(),
+            published_drops: BTreeMap::new(),
+            chunk_revs: BTreeMap::new(),
+            encoded_chunks: 0,
+            publications,
+        }
+    }
+}
+
+impl AuthorityState {
+    fn swap_slot(&mut self, slot: &mut DimSlot) {
+        use std::mem::swap;
+        swap(&mut self.world, &mut slot.world);
+        swap(&mut self.resident, &mut slot.resident);
+        swap(&mut self.dirty_chunks, &mut slot.dirty_chunks);
+        swap(&mut self.publish_dirty, &mut slot.publish_dirty);
+        swap(&mut self.published_drops, &mut slot.published_drops);
+        swap(&mut self.chunk_revs, &mut slot.chunk_revs);
+        swap(&mut self.last_terrain_rev, &mut slot.last_terrain_rev);
+        swap(&mut self.last_drops_rev, &mut slot.last_drops_rev);
+        swap(&mut self.encoded_chunks, &mut slot.encoded_chunks);
+        swap(&mut self.publications, &mut slot.publications);
+    }
+
+    /// 容器状态由宿主按坐标全局持有，目前只属于主维度；额外维度里改动容器的操作一律拒绝，
+    /// 免得同一坐标的箱子在两个维度之间串用。`touches` 为本次提交是否带容器差量。
+    pub(in crate::authority) fn reject_containers_off_main(&self, touches: bool) -> Result<()> {
+        if touches && !self.cur_dim.is_main() {
+            return Err(anyhow!(
+                "rejected: containers exist only in the main dimension"
+            ));
+        }
+        Ok(())
+    }
+
+    /// 已建成实例的额外维度，升序。
+    pub(in crate::authority) fn extra_dims(&self) -> Vec<DimensionId> {
+        self.parked.keys().cloned().collect()
+    }
+
+    /// 在维度 `dim` 的模拟实例上运行 `f`。该维度没有实例时返回错误，`f` 不运行。
+    pub(in crate::authority) fn in_dim<R>(
+        &mut self,
+        dim: &DimensionId,
+        f: impl FnOnce(&mut Self) -> R,
+    ) -> Result<R> {
+        if *dim == self.cur_dim {
+            return Ok(f(self));
+        }
+        // 没有实例的维度对请求方就是被拒绝，与门禁里“未挂载”的表现一致。
+        let mut slot = self
+            .parked
+            .remove(dim)
+            .ok_or(crate::RequestError::Rejected)?;
+        self.swap_slot(&mut slot);
+        let prev = std::mem::replace(&mut self.cur_dim, dim.clone());
+        let out = f(self);
+        self.cur_dim = prev;
+        self.swap_slot(&mut slot);
+        // 换回后 `slot` 里是 `dim` 自己的字段，按它的标识重新停放。
+        self.parked.insert(dim.clone(), slot);
+        Ok(out)
+    }
+}
+
+/// 日志里世界域的名字：主维度保持原名，额外维度加 `@维度标识`。标识字符集不含 `@`。
+pub(in crate::authority) fn qualify(domain: &str, dim: &DimensionId) -> String {
+    if dim.is_main() {
+        domain.to_owned()
+    } else {
+        format!("{domain}@{}", dim.as_str())
+    }
+}
+
+/// [`qualify`] 的逆：拆出域名与维度。维度标识无效时报错。
+pub(in crate::authority) fn split_qualified(name: &str) -> Result<(&str, DimensionId)> {
+    match name.split_once('@') {
+        None => Ok((name, DimensionId::main())),
+        Some((domain, dim)) => Ok((domain, DimensionId::parse(dim).map_err(|e| anyhow!(e))?)),
+    }
+}
+
+/// 额外维度对服务端宿主之外的可见部分：发布缓存与区块来源。
+pub(crate) struct DimHandle {
+    pub(crate) pubs: Pubs,
+    pub(in crate::authority) loader: Arc<crate::authority::service::loader::Loader>,
+}

@@ -13,6 +13,9 @@ impl AuthorityState {
         Self {
             chat: Default::default(),
             dims: Default::default(),
+            cur_dim: mw_worldgen::dimension::DimensionId::main(),
+            parked: Default::default(),
+            loaders: Default::default(),
             presence: Default::default(),
             players: super::super::players::Players::new(Arc::new(
                 mw_sandbox::builtin().unwrap().0,

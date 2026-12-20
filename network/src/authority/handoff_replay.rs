@@ -101,9 +101,10 @@ fn current_rev(st: &mut AuthorityState, rec: &Record, name: &str) -> Result<u64>
     } else if name == CONTAINERS_ID {
         Ok(st.chests.rev())
     } else {
-        // 世界里的域（地形、掉落，以及之后注册的容器等）：修订由世界给出。
-        st.world
-            .revision(name)
+        // 世界里的域（地形、掉落，以及之后注册的容器等）：修订由该维度的世界给出，
+        // 额外维度的域名带 `@维度标识`。
+        let (domain, dim) = super::state::split_qualified(name)?;
+        st.in_dim(&dim, |st| st.world.revision(domain))?
             .ok_or_else(|| anyhow!("domain {name} is not mounted, cannot replay"))
     }
 }
@@ -159,7 +160,7 @@ fn redo(st: &mut AuthorityState, rec: &Record) -> Result<Status> {
                 bail!("domain {} redone to revision {}", d.name, st.chests.rev());
             }
         } else {
-            let expected_revision = st.world.revision(&d.name).unwrap_or(0);
+            let (domain, dim) = super::state::split_qualified(&d.name)?;
             let (head, payload) = d
                 .stage
                 .split_at_checked(16)
@@ -168,23 +169,11 @@ fn redo(st: &mut AuthorityState, rec: &Record) -> Result<Status> {
                 u64::from_le_bytes(head[..8].try_into()?),
                 u64::from_le_bytes(head[8..].try_into()?),
             );
-            let done = st
-                .world
-                .submit(RawCmd {
-                    target: d.name.clone(),
-                    player: writer,
-                    op: writer_op,
-                    expected_revision,
-                    payload: payload.to_vec(),
-                })
-                .map_err(|e| anyhow!("redo submit: {e:?}"))?;
-            if d.name == super::terrain::TERRAIN_ID {
-                for chunk in terrain_chunks(payload) {
-                    st.mark_chunk_dirty(chunk);
-                }
-            }
-            if done.revision != d.post_rev {
-                bail!("domain {} redone to revision {}", d.name, done.revision);
+            let revision = st.in_dim(&dim, |st| {
+                redo_world(st, domain, writer, writer_op, payload)
+            })??;
+            if revision != d.post_rev {
+                bail!("domain {} redone to revision {revision}", d.name);
             }
         }
     }
@@ -202,6 +191,39 @@ fn redo(st: &mut AuthorityState, rec: &Record) -> Result<Status> {
         );
     }
     Ok(Status::Pending)
+}
+
+/// 在当前换进的维度世界里重做一条世界域提交；地形先补载未驻留的区块。
+fn redo_world(
+    st: &mut AuthorityState,
+    domain: &str,
+    writer: u64,
+    writer_op: u64,
+    payload: &[u8],
+) -> Result<u64> {
+    let chunks = if domain == super::terrain::TERRAIN_ID {
+        terrain_chunks(payload)
+    } else {
+        Vec::new()
+    };
+    for chunk in &chunks {
+        st.ensure_resident(*chunk)?;
+    }
+    let expected_revision = st.world.revision(domain).unwrap_or(0);
+    let done = st
+        .world
+        .submit(RawCmd {
+            target: domain.to_owned(),
+            player: writer,
+            op: writer_op,
+            expected_revision,
+            payload: payload.to_vec(),
+        })
+        .map_err(|e| anyhow!("redo submit: {e:?}"))?;
+    for chunk in chunks {
+        st.mark_chunk_dirty(chunk);
+    }
+    Ok(done.revision)
 }
 
 /// 地形载荷里每行 `place x y z 名称` 触及的区块。

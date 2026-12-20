@@ -1,0 +1,124 @@
+//! 各维度的区块来源：读存档，没有时按钉选的生成器生成。
+
+use anyhow::{ensure, Context, Result};
+use mw_save::DirStore;
+use mw_world::{BlockId, BlockRegistry, Chunk, ChunkPos, Registry};
+use mw_worldgen::versioning::{read_pin, GeneratorCatalog, DEFAULT_PRESET};
+use mw_worldgen::{decode_overrides, restore_world, Palette, SerialDispatch, WorldGen};
+use std::path::PathBuf;
+
+/// 一个维度的区块来源：先读该维度存档里的区块，没有就按钉选的生成器生成。
+pub(in crate::authority) struct Loader {
+    dir: PathBuf,
+    registry: Registry,
+    /// 固定位置的宿主没有可用的生成器：存档里没有的区块就是空区块。
+    generator: Option<WorldGen>,
+    remap: Vec<BlockId>,
+    /// 额外维度的存档命名空间；主维度为空。
+    slug: Option<String>,
+}
+
+impl Loader {
+    pub(in crate::authority) fn open(dir: PathBuf) -> Result<Self> {
+        Self::open_dim(dir, None, true)
+    }
+
+    /// 打开额外维度的区块来源：生成器版本与预设取自定义里的钉选，种子由世界种子派生，
+    /// 不带主维度的地形覆盖。
+    pub(in crate::authority) fn open_dim(
+        dir: PathBuf,
+        def: Option<&mw_worldgen::dimension::DimensionDef>,
+        generate: bool,
+    ) -> Result<Self> {
+        let meta = mw_save::read_world_meta(&dir)?;
+        crate::save_read::validate_save_metadata(&dir, &meta)?;
+        let registry =
+            crate::save_read::block_registry(meta.names.names().iter().map(String::as_str))?;
+        if !generate {
+            return Ok(Self {
+                dir,
+                registry,
+                generator: None,
+                remap: Vec::new(),
+                slug: def.map(|d| d.id.file_slug()),
+            });
+        }
+        let mut original = Registry::new();
+        let palette = Palette::register(&mut original).map_err(anyhow::Error::msg)?;
+        let mut remap = Vec::new();
+        for i in 0..original.len() {
+            let name = &original
+                .def(BlockId(i as u32))
+                .context("missing generator block")?
+                .name;
+            remap.push(
+                registry
+                    .lookup(name)
+                    .with_context(|| format!("generator block unavailable: {name}"))?,
+            );
+        }
+        let overrides = match def {
+            Some(_) => Default::default(),
+            None => meta
+                .records
+                .get("overrides")
+                .map(|v| decode_overrides(v).context("invalid world overrides"))
+                .transpose()?
+                .unwrap_or_default(),
+        };
+        let pin = match def {
+            Some(d) => d.pin.clone(),
+            None => read_pin(&meta.records).map_err(anyhow::Error::msg)?,
+        };
+        let seed = match def {
+            Some(d) => mw_worldgen::dimension::derive_seed(meta.seed, &d.id),
+            None => meta.seed,
+        };
+        let mut catalog = GeneratorCatalog::new();
+        catalog
+            .register(1, move |seed, preset| {
+                if preset != DEFAULT_PRESET {
+                    return Err(format!("unsupported preset {preset}"));
+                }
+                Ok(restore_world(seed, palette.clone(), overrides.clone()))
+            })
+            .map_err(anyhow::Error::msg)?;
+        let generator = catalog.create(&pin, seed).map_err(anyhow::Error::msg)?;
+        Ok(Self {
+            dir,
+            registry,
+            generator: Some(generator),
+            remap,
+            slug: def.map(|d| d.id.file_slug()),
+        })
+    }
+    pub(in crate::authority) fn load(&self, p: ChunkPos) -> Result<Chunk> {
+        let mut store = DirStore::open_readonly(&self.dir, &self.registry)?;
+        ensure!(store.problems().is_empty(), "ambiguous save generation");
+        let saved = match &self.slug {
+            Some(slug) => store.in_dimension(slug, |s| s.read_checked(p))?,
+            None => store.read_checked(p)?,
+        };
+        if let Some(chunk) = saved {
+            return Ok(chunk);
+        }
+        let Some(generator) = &self.generator else {
+            return Ok(Chunk::default());
+        };
+        let generated = generator
+            .chunks_with(&[p], &SerialDispatch)
+            .pop()
+            .context("no terrain result")?;
+        let mut out = Chunk::default();
+        for (at, id) in generated.iter() {
+            out.set(
+                at,
+                *self
+                    .remap
+                    .get(id.0 as usize)
+                    .context("unknown generator block")?,
+            );
+        }
+        Ok(out)
+    }
+}

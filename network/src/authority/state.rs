@@ -1,5 +1,7 @@
 //! 实时权威服务独占模拟线程的状态定义与启动装配。
 
+pub(super) use self::dim_slot::{qualify, split_qualified};
+pub(crate) use self::dim_slot::{DimHandle, Pubs};
 pub(super) use self::refresh::refresh_publications;
 use super::chat_hub::ChatHub;
 pub(super) use super::dispatch::{handle_request, SimRequest};
@@ -48,6 +50,12 @@ pub(super) struct AuthorityState {
     pub(super) block_names: Vec<String>,
     pub(super) grants: AuthorityGrants,
     pub(super) dims: Arc<crate::dimension::DimGate>,
+    /// 当前换进状态里运行的维度；主维度的字段平时就在状态里。
+    pub(super) cur_dim: mw_worldgen::dimension::DimensionId,
+    /// 额外维度的模拟实例，换入换出见 `dim_slot`。
+    parked: BTreeMap<mw_worldgen::dimension::DimensionId, dim_slot::DimSlot>,
+    /// 各维度的区块来源，重放日志时用来补载未驻留的区块。
+    loaders: BTreeMap<mw_worldgen::dimension::DimensionId, Arc<super::service::loader::Loader>>,
     pub(super) dirty_chunks: BTreeSet<ChunkPos>,
     publish_dirty: BTreeSet<ChunkPos>,
     published_drops: BTreeMap<ChunkPos, BTreeMap<u64, Entity>>,
@@ -71,6 +79,8 @@ impl AuthorityState {
     }
 }
 
+mod dim_build;
+mod dim_slot;
 mod mount;
 mod refresh;
 pub(super) use mount::Mount;
@@ -81,7 +91,12 @@ pub(super) fn build_state(
     publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
     ledger: Arc<mw_session::ReceiptLedger>,
     dims: Arc<crate::dimension::DimGate>,
-) -> Result<(AuthorityState, ThreadBudget, PackInfo)> {
+) -> Result<(
+    AuthorityState,
+    ThreadBudget,
+    PackInfo,
+    BTreeMap<mw_worldgen::dimension::DimensionId, DimHandle>,
+)> {
     let mut save = load_consistent_save(&cfg.save_dir, &positions, &cfg.publish)?;
     for def in save.dimensions.iter().filter(|d| !d.id.is_main()) {
         dims.declare(def.id.clone());
@@ -202,6 +217,7 @@ pub(super) fn build_state(
         }
         None => 0,
     };
+    let regional = cfg.grants.regional();
     let last_terrain_rev = world.revision(TERRAIN_ID).unwrap_or(0);
     let last_drops_rev = world.revision(DROPS_ID).unwrap_or(0);
     let mut state = {
@@ -226,7 +242,10 @@ pub(super) fn build_state(
             chunk_revs: BTreeMap::new(),
             block_names,
             grants: cfg.grants,
-            dims,
+            dims: Arc::clone(&dims),
+            cur_dim: mw_worldgen::dimension::DimensionId::main(),
+            parked: BTreeMap::new(),
+            loaders: BTreeMap::new(),
             dirty_chunks: BTreeSet::new(),
             publish_dirty: BTreeSet::new(),
             published_drops,
@@ -241,14 +260,24 @@ pub(super) fn build_state(
             publications,
         }
     };
+    let handles = dim_build::attach(
+        &mut state,
+        &save.dimensions,
+        &cfg.save_dir,
+        &positions,
+        regional,
+    )?;
     // 先重放交接日志，再开放入场。
     let replayed = super::handoff_replay::recover(&mut state, applied_upto)?;
     if replayed != Default::default() {
         // 重放改了世界与掉落，已构建的发布缓存要跟上，才不会向客户端提供崩溃前的场景。
         refresh_publications(&mut state)?;
+        for dim in state.extra_dims() {
+            state.in_dim(&dim, refresh_publications)??;
+        }
         eprintln!("mw-network: journal replay {replayed:?}");
     }
-    Ok((state, budget, packs.info))
+    Ok((state, budget, packs.info, handles))
 }
 
 #[cfg(test)]
