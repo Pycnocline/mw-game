@@ -20,17 +20,40 @@ pub(crate) fn build_catalog(
     packs: &[Box<dyn GameplayPack>],
 ) -> Result<(ItemRegistry, RecipeRegistry), DataError> {
     let mut catalog = Catalog::default();
-    mw_sandbox::append_items(&mut catalog)?;
+    fill_base(&mut catalog, enable_factory, enable_vault, packs)?;
+    // 工业分片物品与机器配方接在全部旧物品之后，旧编号不变；分片配方引用的物品以此前的表为准。
     #[cfg(feature = "factory")]
     if enable_factory {
-        mw_content::append_region_items(&mut catalog)?;
-        mw_machine::append_items(&mut catalog)?;
+        let mut probe = Catalog::default();
+        fill_base(&mut probe, enable_factory, enable_vault, packs)?;
+        let known = probe.build()?.0;
+        mw_content::shard_items::append_shard_items(
+            &mut catalog,
+            &known,
+            mw_content::shard_items::INDUSTRY_GROUPS,
+        )?;
+    }
+    catalog.build()
+}
+
+/// 沙盒、工厂、库网与各玩法包的物品和配方，按历史顺序追加。
+fn fill_base(
+    catalog: &mut Catalog,
+    enable_factory: bool,
+    enable_vault: bool,
+    packs: &[Box<dyn GameplayPack>],
+) -> Result<(), DataError> {
+    mw_sandbox::append_items(catalog)?;
+    #[cfg(feature = "factory")]
+    if enable_factory {
+        mw_content::append_region_items(catalog)?;
+        mw_machine::append_items(catalog)?;
     }
     #[cfg(not(feature = "factory"))]
     let _ = enable_factory;
     #[cfg(feature = "vault")]
     if enable_vault {
-        mw_vault::append_items(&mut catalog)?;
+        mw_vault::append_items(catalog)?;
     }
     #[cfg(not(feature = "vault"))]
     let _ = enable_vault;
@@ -47,9 +70,9 @@ pub(crate) fn build_catalog(
     let mut declarations: Vec<_> = packs.iter().collect();
     declarations.sort_by_key(|p| LEGACY_IDS.iter().position(|&id| id == p.id()));
     for pack in declarations {
-        pack.register_items(&mut catalog)?;
+        pack.register_items(catalog)?;
     }
-    catalog.build()
+    Ok(())
 }
 
 /// 返回方块表、按需带稀有矿的调色板，以及地形方块的结束编号。
@@ -93,6 +116,11 @@ pub(crate) fn build_with(
     }
     for pack in packs {
         pack.register_blocks(&mut registry)?;
+    }
+    // 工业与电力机器壳接在现有全部方块之后，旧存档的方块编号不变。
+    #[cfg(feature = "factory")]
+    if enable_factory {
+        mw_content::shard_blocks::register_shell_blocks(&mut registry)?;
     }
     for name in crate::models::apply(&mut registry, models, registered_factory, registered_vault)? {
         eprintln!("资源包有模型但方块表没有：{name}");

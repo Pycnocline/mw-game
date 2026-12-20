@@ -5,3 +5,4 @@ vault_charger 属库网玩法包，随库网分区做
 vault_grinder 属库网玩法包，随库网分区做
 vault_growth_booster 属库网玩法包，随库网分区做
 vault_stamper 属库网玩法包，随库网分区做
+hand 徒手配方，不是设备

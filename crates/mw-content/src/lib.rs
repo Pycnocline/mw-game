@@ -10,6 +10,8 @@ pub mod catalog;
 mod content;
 mod data;
 pub mod shard;
+pub mod shard_blocks;
+pub mod shard_items;
 
 pub use content::{Content, ContentError, TIER1_JSON};
 pub use shard::*;
@@ -25,10 +27,17 @@ pub fn append_region_items(catalog: &mut Catalog) -> Result<(), DataError> {
 /// 组装现有试玩世界的完整物品与配方表。桌面、工场与电网必须共用这份顺序。
 /// 基础沙盒可单独调用 `mw_sandbox::builtin`。
 pub fn default_items() -> Result<(ItemRegistry, RecipeRegistry), DataError> {
+    let known = catalog_base()?.build()?.0;
+    let mut catalog = catalog_base()?;
+    shard_items::append_shard_items(&mut catalog, &known, shard_items::INDUSTRY_GROUPS)?;
+    catalog.build()
+}
+
+fn catalog_base() -> Result<Catalog, DataError> {
     let mut catalog = Catalog::default();
     mw_sandbox::append_items(&mut catalog)?;
     append_region_items(&mut catalog)?;
     mw_machine::append_items(&mut catalog)?;
     mw_vault::append_items(&mut catalog)?;
-    catalog.build()
+    Ok(catalog)
 }

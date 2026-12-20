@@ -263,13 +263,15 @@ fn default_features_preserve_deterministic_seed_behavior() {
         cfg!(feature = "husbandry"),
         cfg!(feature = "combat"),
     );
+    // 物品：旧表 356，工业分片物品 507 加机器壳放置物品 225；
+    // 配方：旧表 264，分片徒手 30 加机器 251。分片接在玩法包物品之后，各包的增量不变。
     assert_eq!(
         a.items().len(),
-        356 + 3 * usize::from(farm) + 5 * usize::from(husb) + 3 * usize::from(comb)
+        356 + 507 + 225 + 3 * usize::from(farm) + 5 * usize::from(husb) + 3 * usize::from(comb)
     );
     assert_eq!(
         a.recipes().all().len(),
-        264 + 2 * usize::from(farm) + 3 * usize::from(husb) + 2 * usize::from(comb)
+        264 + 30 + 251 + 2 * usize::from(farm) + 3 * usize::from(husb) + 2 * usize::from(comb)
     );
     assert_eq!(a.registry().len(), b.registry().len());
     assert_eq!(a.player().body.pos, b.player().body.pos);

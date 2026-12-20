@@ -21,7 +21,10 @@
       "tier": "单档",
       "role": "贴在桶、抽屉、库的正面，显示自定义名称",
       "origin": "bulk-barrels、drawers",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:label_plate"
+      ]
     },
     {
       "file": "content",
@@ -36,7 +39,10 @@
       "tier": "单档",
       "role": "嵌在储罐或单液库上，直接显示液位",
       "origin": "tiered-tanks",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:gauge_window"
+      ]
     },
     {
       "file": "content",
@@ -66,7 +72,10 @@
       "tier": "单档",
       "role": "遮住整束线槽的外观件，不改变连接",
       "origin": "bundled-conduits",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:conduit_cover"
+      ]
     },
     {
       "file": "content",

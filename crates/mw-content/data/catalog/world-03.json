@@ -109,7 +109,10 @@
       "tier": "1",
       "role": "把地块里的设备布局导出，在主世界按真实材料建造。",
       "origin": "pocket-plots",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:blueprint"
+      ]
     },
     {
       "file": "content",
@@ -139,7 +142,10 @@
       "tier": "0",
       "role": "拷贝某时刻的勘测图层，读入时按取较高知识等级、较晚读数的规则合并。",
       "origin": "survey-map",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:survey_scroll"
+      ]
     },
     {
       "file": "content",
@@ -184,7 +190,10 @@
       "tier": "0",
       "role": "补：随身查看勘测图层的物品，单人游戏直接显示在地图上。",
       "origin": "survey-map",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:survey_map_item"
+      ]
     },
     {
       "file": "content",
@@ -224,7 +233,20 @@
       "tier": "0",
       "role": "开采得到，每块当量 330 微份，交给选矿链。",
       "origin": "excavation-rig",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:item_ore_chunk_iron",
+        "base:item_ore_chunk_copper",
+        "base:item_ore_chunk_coal",
+        "base:item_ore_chunk_tin",
+        "base:item_ore_chunk_zinc",
+        "base:item_ore_chunk_nickel",
+        "base:item_ore_chunk_sulfur",
+        "base:item_ore_chunk_quartz",
+        "base:item_ore_chunk_gold",
+        "base:item_ore_chunk_lead",
+        "base:item_ore_chunk_silver"
+      ]
     },
     {
       "file": "content",
@@ -241,7 +263,12 @@
       "tier": "1",
       "role": "三种外域特产金属矿的原矿块。",
       "origin": "region-ore-tables",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:item_ore_chunk_titanium",
+        "base:item_ore_chunk_tungsten",
+        "base:item_ore_chunk_iridium"
+      ]
     },
     {
       "file": "content",
@@ -257,7 +284,11 @@
       "tier": "4",
       "role": "浮礁矿物的原矿块。",
       "origin": "frontier-islands",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:item_ore_chunk_reef_crystal",
+        "base:item_ore_chunk_reef_slag"
+      ]
     },
     {
       "file": "content",
@@ -277,7 +308,15 @@
       "tier": "3",
       "role": "封印区特产矿。",
       "origin": "gated-realm",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:item_ore_chunk_realm_1",
+        "base:item_ore_chunk_realm_2",
+        "base:item_ore_chunk_realm_3",
+        "base:item_ore_chunk_realm_4",
+        "base:item_ore_chunk_realm_5",
+        "base:item_ore_chunk_realm_6"
+      ]
     },
     {
       "file": "content",
@@ -295,7 +334,13 @@
       "tier": "3",
       "role": "碎石带与升降塔采得的矿块。",
       "origin": "orbital-mining",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:item_ore_chunk_clump_a",
+        "base:item_ore_chunk_clump_b",
+        "base:item_ore_chunk_clump_c",
+        "base:item_ore_chunk_clump_d"
+      ]
     },
     {
       "file": "content",
@@ -310,7 +355,10 @@
       "tier": "0",
       "role": "破碎机副产物，1 份压成 1 块回填料。",
       "origin": "excavation-rig",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:item_stone_powder"
+      ]
     },
     {
       "file": "content",
@@ -325,7 +373,10 @@
       "tier": "2",
       "role": "由石粉压成，平台回填竖井用。",
       "origin": "excavation-rig",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:item_backfill"
+      ]
     },
     {
       "file": "content",
@@ -340,7 +391,10 @@
       "tier": "2",
       "role": "平台每 20 块消耗 1 份，按微份累计。",
       "origin": "excavation-rig",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:item_drillfluid"
+      ]
     },
     {
       "file": "content",
@@ -355,7 +409,10 @@
       "tier": "7",
       "role": "升降塔每 8 趟消耗 1 个，按趟累计余量。",
       "origin": "orbital-mining",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:item_drill_bit"
+      ]
     },
     {
       "file": "content",
@@ -372,7 +429,12 @@
       "tier": "6",
       "role": "萃取塔每 10 块消耗 1 份，选定成分权重加 5。",
       "origin": "remote-extractor",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:item_medium_focus_a",
+        "base:item_medium_focus_b",
+        "base:item_medium_focus_c"
+      ]
     },
     {
       "file": "content",
@@ -387,7 +449,10 @@
       "tier": "2",
       "role": "远行舱、货运发射台与轨道站的燃料，按航段计。",
       "origin": "region-access",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:item_fuel_cell"
+      ]
     },
     {
       "file": "content",
@@ -402,7 +467,10 @@
       "tier": "5",
       "role": "轨道站航行用，每航段 ⌈质量 ÷ 20⌉。",
       "origin": "mobile-stations",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:item_station_fuel"
+      ]
     },
     {
       "file": "content",
@@ -417,7 +485,10 @@
       "tier": "2",
       "role": "密封舱气源，也可由当地产出。",
       "origin": "region-environments",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:item_gas_canister"
+      ]
     },
     {
       "file": "content",
@@ -432,7 +503,10 @@
       "tier": "2",
       "role": "补：远行燃料配方的第二成分。",
       "origin": "region-access",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:item_oxidizer"
+      ]
     },
     {
       "file": "content",
@@ -524,7 +598,10 @@
       "tier": "0",
       "role": "割取胶汁藤所得，聚合物起点。",
       "origin": "biome-catalog",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:item_resin"
+      ]
     },
     {
       "file": "content",
@@ -539,7 +616,10 @@
       "tier": "0",
       "role": "开采赤晶簇所得，能级 2 配方需要。",
       "origin": "biome-catalog",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:item_red_crystal"
+      ]
     },
     {
       "file": "content",
@@ -554,7 +634,10 @@
       "tier": "0",
       "role": "采集霜苔所得，低温反应原料。",
       "origin": "biome-catalog",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:item_frost_moss"
+      ]
     },
     {
       "file": "content",
@@ -574,7 +657,15 @@
       "tier": "3",
       "role": "供奉台兑换的各封印区特产精炼品。",
       "origin": "gated-realm",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:item_specialty_refined_1",
+        "base:item_specialty_refined_2",
+        "base:item_specialty_refined_3",
+        "base:item_specialty_refined_4",
+        "base:item_specialty_refined_5",
+        "base:item_specialty_refined_6"
+      ]
     },
     {
       "file": "content",
@@ -591,7 +682,12 @@
       "tier": "0",
       "role": "旧齿轮、旧电机、旧控制板，损坏状态，只能拆解。",
       "origin": "deep-ruins",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:item_ruin_scrap_gear",
+        "base:item_ruin_scrap_motor",
+        "base:item_ruin_scrap_board"
+      ]
     },
     {
       "file": "content",
@@ -608,7 +704,12 @@
       "tier": "1",
       "role": "旧线圈、旧阀、旧机壳，丰富拆解来源。",
       "origin": "deep-ruins",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:item_ruin_scrap_coil",
+        "base:item_ruin_scrap_valve",
+        "base:item_ruin_scrap_casing"
+      ]
     },
     {
       "file": "content",
@@ -625,7 +726,12 @@
       "tier": "1",
       "role": "补：胶汁藤、霜苔和晶核的移栽材料。",
       "origin": "biome-catalog",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:item_seed_resin",
+        "base:item_seed_frost",
+        "base:item_seed_crystal"
+      ]
     },
     {
       "file": "content",
@@ -640,7 +746,10 @@
       "tier": "2",
       "role": "材料表已有，补矿源后可由银矿得到。",
       "origin": "region-ore-tables",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:mat_silver"
+      ]
     },
     {
       "file": "content",
@@ -655,7 +764,10 @@
       "tier": "1",
       "role": "近外域特产金属。",
       "origin": "region-access",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:mat_titanium"
+      ]
     },
     {
       "file": "content",
@@ -670,7 +782,10 @@
       "tier": "2",
       "role": "远外域特产金属。",
       "origin": "region-access",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:mat_tungsten"
+      ]
     },
     {
       "file": "content",
@@ -685,7 +800,10 @@
       "tier": "3",
       "role": "深外域特产金属。",
       "origin": "region-ore-tables",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:mat_iridium"
+      ]
     },
     {
       "file": "content",
@@ -700,7 +818,10 @@
       "tier": "0",
       "role": "由胶汁得到的聚合物基料。",
       "origin": "biome-catalog",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:mat_resin"
+      ]
     },
     {
       "file": "content",
@@ -715,7 +836,10 @@
       "tier": "0",
       "role": "晶体类材料，能级 2 配方需要。",
       "origin": "biome-catalog",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:mat_red_crystal"
+      ]
     },
     {
       "file": "content",
@@ -730,7 +854,10 @@
       "tier": "0",
       "role": "低温反应用的活性材料。",
       "origin": "biome-catalog",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:mat_frost_core"
+      ]
     },
     {
       "file": "content",
@@ -745,7 +872,10 @@
       "tier": "4",
       "role": "浮礁晶簇所得的晶体材料。",
       "origin": "frontier-islands",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:mat_reef_crystal"
+      ]
     },
     {
       "file": "content",
@@ -760,7 +890,10 @@
       "tier": "4",
       "role": "熔渣浮礁所得材料。",
       "origin": "frontier-islands",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:mat_reef_slag"
+      ]
     },
     {
       "file": "content",
@@ -780,7 +913,15 @@
       "tier": "3",
       "role": "六种外面没有的材料。",
       "origin": "gated-realm",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:mat_realm_1",
+        "base:mat_realm_2",
+        "base:mat_realm_3",
+        "base:mat_realm_4",
+        "base:mat_realm_5",
+        "base:mat_realm_6"
+      ]
     },
     {
       "file": "content",
@@ -798,7 +939,13 @@
       "tier": "3",
       "role": "碎石带四类矿团的主产物。",
       "origin": "orbital-mining",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:mat_clump_a",
+        "base:mat_clump_b",
+        "base:mat_clump_c",
+        "base:mat_clump_d"
+      ]
     },
     {
       "file": "content",
@@ -813,7 +960,10 @@
       "tier": "2",
       "role": "补：提高填料强度的辅料，可选。",
       "origin": "excavation-rig",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:mat_backfill_binder"
+      ]
     },
     {
       "file": "content",
@@ -828,7 +978,10 @@
       "tier": "1",
       "role": "补：屏蔽层与屏蔽部件的基础材料。",
       "origin": "region-environments",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:mat_shield_lead_alloy"
+      ]
     },
     {
       "file": "content",
@@ -843,7 +996,10 @@
       "tier": "2",
       "role": "补：密封壳、舱壁的共用耗材。",
       "origin": "region-environments",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:mat_seal_gasket"
+      ]
     },
     {
       "file": "content",
@@ -858,7 +1014,10 @@
       "tier": "2",
       "role": "补：隔热套与舱壁的材料。",
       "origin": "region-environments",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:mat_insulating_foam"
+      ]
     },
     {
       "file": "content",
@@ -873,7 +1032,10 @@
       "tier": "5",
       "role": "补：推进单元的耐热材料。",
       "origin": "mobile-stations",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:mat_thruster_alloy"
+      ]
     },
     {
       "file": "content",
@@ -888,7 +1050,10 @@
       "tier": "5",
       "role": "补：跃迁门框架材料，由外域特产合成。",
       "origin": "gate-network",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:mat_gate_lattice"
+      ]
     },
     {
       "file": "content",
@@ -903,7 +1068,10 @@
       "tier": "0",
       "role": "补：挖矿体时自动记录知识等级 1 的矿镐，只用本体就能走通首件。",
       "origin": "survey-map",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:tool_pick_survey"
+      ]
     },
     {
       "file": "content",
@@ -918,7 +1086,10 @@
       "tier": "5",
       "role": "轨道站与地表之间往返。",
       "origin": "mobile-stations",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:vehicle_shuttle"
+      ]
     },
     {
       "file": "content",
@@ -933,7 +1104,10 @@
       "tier": "4",
       "role": "浮礁间短程往返。",
       "origin": "frontier-islands",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:vehicle_hopper"
+      ]
     },
     {
       "file": "content",
@@ -948,7 +1122,10 @@
       "tier": "7",
       "role": "升降塔采集模块派出，按趟计耗，不单独实体化也可。",
       "origin": "orbital-mining",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:vehicle_drone"
+      ]
     },
     {
       "file": "content",
@@ -963,7 +1140,10 @@
       "tier": "0",
       "role": "补：早期搬运矿块的低能级载具。",
       "origin": "excavation-rig",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:vehicle_dolly"
+      ]
     },
     {
       "file": "content",

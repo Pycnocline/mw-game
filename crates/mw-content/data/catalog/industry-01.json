@@ -41,7 +41,9 @@
       "origin": "ore",
       "phase": "first",
       "existing": [
-        "base:furnace"
+        "base:furnace",
+        "base:furnace_t2",
+        "base:furnace_t3"
       ]
     },
     {
@@ -63,7 +65,11 @@
       "origin": "materials",
       "phase": "first",
       "existing": [
-        "base:press"
+        "base:press",
+        "base:press_t2",
+        "base:press_t3",
+        "base:press_t4",
+        "base:press_t5"
       ]
     },
     {
@@ -85,7 +91,11 @@
       "origin": "materials",
       "phase": "first",
       "existing": [
-        "base:crusher"
+        "base:crusher",
+        "base:crusher_t2",
+        "base:crusher_t3",
+        "base:crusher_t4",
+        "base:crusher_t5"
       ]
     },
     {
@@ -107,7 +117,11 @@
       "origin": "materials",
       "phase": "first",
       "existing": [
-        "base:lathe_t1"
+        "base:lathe_t1",
+        "base:lathe_t2",
+        "base:lathe_t3",
+        "base:lathe_t4",
+        "base:lathe_t5"
       ]
     },
     {
@@ -129,7 +143,11 @@
       "origin": "materials",
       "phase": "first",
       "existing": [
-        "base:wire_drawer_t1"
+        "base:wire_drawer_t1",
+        "base:wire_drawer_t2",
+        "base:wire_drawer_t3",
+        "base:wire_drawer_t4",
+        "base:wire_drawer_t5"
       ]
     },
     {
@@ -151,7 +169,11 @@
       "origin": "materials",
       "phase": "first",
       "existing": [
-        "base:former_t1"
+        "base:former_t1",
+        "base:former_t2",
+        "base:former_t3",
+        "base:former_t4",
+        "base:former_t5"
       ]
     },
     {
@@ -170,7 +192,13 @@
       "tier": "t1–t4",
       "role": "破碎后的矿石洗选，分出碎粉和尾砂",
       "origin": "ore",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:washer_t1",
+        "base:washer_t2",
+        "base:washer_t3",
+        "base:washer_t4"
+      ]
     },
     {
       "file": "content",
@@ -188,7 +216,13 @@
       "tier": "t3–t6",
       "role": "从尾砂中补收主产物、伴生与痕量成分",
       "origin": "ore",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:separator_t3",
+        "base:separator_t4",
+        "base:separator_t5",
+        "base:separator_t6"
+      ]
     },
     {
       "file": "content",
@@ -211,7 +245,13 @@
       "origin": "materials",
       "phase": "first",
       "existing": [
-        "base:assembler"
+        "base:assembler",
+        "base:assembler_t2",
+        "base:assembler_t3",
+        "base:assembler_t4",
+        "base:assembler_t5",
+        "base:assembler_t6",
+        "base:assembler_t7"
       ]
     },
     {
@@ -285,7 +325,9 @@
       "origin": "structures",
       "phase": "first",
       "existing": [
-        "base:cooler_t2"
+        "base:cooler_t2",
+        "base:cooler_t3",
+        "base:cooler_t4"
       ]
     },
     {
@@ -474,7 +516,13 @@
       "tier": "t1–t4",
       "role": "管炉温、炉衬、工位（3 至 7 节炉膛），负责高温冶炼",
       "origin": "structures",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:smelter_controller_t1",
+        "base:smelter_controller_t2",
+        "base:smelter_controller_t3",
+        "base:smelter_controller_t4"
+      ]
     },
     {
       "file": "content",
@@ -493,7 +541,14 @@
       "tier": "t2–t6",
       "role": "一座结构换模覆盖压板、车削、拉丝、成型四种工艺",
       "origin": "parallel-structures",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:forming_controller_t2",
+        "base:forming_controller_t3",
+        "base:forming_controller_t4",
+        "base:forming_controller_t5",
+        "base:forming_controller_t6"
+      ]
     },
     {
       "file": "content",
@@ -530,7 +585,14 @@
       "tier": "t2–t6",
       "role": "换模覆盖破碎、洗选、尾砂分离",
       "origin": "parallel-structures",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:ore_complex_controller_t2",
+        "base:ore_complex_controller_t3",
+        "base:ore_complex_controller_t4",
+        "base:ore_complex_controller_t5",
+        "base:ore_complex_controller_t6"
+      ]
     },
     {
       "file": "content",
@@ -549,7 +611,14 @@
       "tier": "t2–t6",
       "role": "换模覆盖反应与两档裂解，管催化床",
       "origin": "chemistry",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:chem_controller_t2",
+        "base:chem_controller_t3",
+        "base:chem_controller_t4",
+        "base:chem_controller_t5",
+        "base:chem_controller_t6"
+      ]
     },
     {
       "file": "content",
@@ -567,7 +636,13 @@
       "tier": "t2–t5",
       "role": "按塔层数收集前 k 种馏分，余量成塔底残油",
       "origin": "chemistry",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:tower_controller_t2",
+        "base:tower_controller_t3",
+        "base:tower_controller_t4",
+        "base:tower_controller_t5"
+      ]
     },
     {
       "file": "content",
@@ -586,7 +661,14 @@
       "tier": "t3–t7",
       "role": "分段流水，缺料只卡一段",
       "origin": "assembly-line",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:assembly_line_controller_t3",
+        "base:assembly_line_controller_t4",
+        "base:assembly_line_controller_t5",
+        "base:assembly_line_controller_t6",
+        "base:assembly_line_controller_t7"
+      ]
     },
     {
       "file": "content",
@@ -622,7 +704,13 @@
       "tier": "t2–t5",
       "role": "产出算力，冷却不足只停产不损坏",
       "origin": "research",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:server_room_controller_t2",
+        "base:server_room_controller_t3",
+        "base:server_room_controller_t4",
+        "base:server_room_controller_t5"
+      ]
     },
     {
       "file": "content",
@@ -639,7 +727,12 @@
       "tier": "t2–t4",
       "role": "管接种、菌群翻倍、断供减半与批产量",
       "origin": "culture-and-radiation",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:culture_controller_t2",
+        "base:culture_controller_t3",
+        "base:culture_controller_t4"
+      ]
     },
     {
       "file": "content",
@@ -657,7 +750,13 @@
       "tier": "t1–t4",
       "role": "每格一种流体，预留时绑定格子",
       "origin": "storage-arrays",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:compartment_tank_controller_t1",
+        "base:compartment_tank_controller_t2",
+        "base:compartment_tank_controller_t3",
+        "base:compartment_tank_controller_t4"
+      ]
     },
     {
       "file": "content",
@@ -675,7 +774,13 @@
       "tier": "t4–t7",
       "role": "管束能窗口与加速器，窗口内才推进",
       "origin": "energy-window",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:beam_controller_t4",
+        "base:beam_controller_t5",
+        "base:beam_controller_t6",
+        "base:beam_controller_t7"
+      ]
     },
     {
       "file": "content",
@@ -696,7 +801,16 @@
       "tier": "t1–t7",
       "role": "蓝图的外壳格，档位限制结构可达的供电等级",
       "origin": "structures",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:shell_t1",
+        "base:shell_t2",
+        "base:shell_t3",
+        "base:shell_t4",
+        "base:shell_t5",
+        "base:shell_t6",
+        "base:shell_t7"
+      ]
     },
     {
       "file": "content",
@@ -711,7 +825,10 @@
       "tier": null,
       "role": "结构的物料输入端口",
       "origin": "structures",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:port_item_in"
+      ]
     },
     {
       "file": "content",
@@ -726,7 +843,10 @@
       "tier": null,
       "role": "结构的物料输出端口，默认保护输出",
       "origin": "structures",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:port_item_out"
+      ]
     },
     {
       "file": "content",
@@ -747,7 +867,16 @@
       "tier": "t1–t7",
       "role": "流体输入端口，每秒吞吐随流体件档位",
       "origin": "structures",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:port_fluid_in_t1",
+        "base:port_fluid_in_t2",
+        "base:port_fluid_in_t3",
+        "base:port_fluid_in_t4",
+        "base:port_fluid_in_t5",
+        "base:port_fluid_in_t6",
+        "base:port_fluid_in_t7"
+      ]
     },
     {
       "file": "content",
@@ -768,7 +897,16 @@
       "tier": "t1–t7",
       "role": "流体输出端口，每个馏分一个出口",
       "origin": "structures",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:port_fluid_out_t1",
+        "base:port_fluid_out_t2",
+        "base:port_fluid_out_t3",
+        "base:port_fluid_out_t4",
+        "base:port_fluid_out_t5",
+        "base:port_fluid_out_t6",
+        "base:port_fluid_out_t7"
+      ]
     },
     {
       "file": "content",
@@ -789,7 +927,16 @@
       "tier": "t1–t7",
       "role": "每个口按输入面检查供电等级与过压",
       "origin": "structures",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:port_energy_t1",
+        "base:port_energy_t2",
+        "base:port_energy_t3",
+        "base:port_energy_t4",
+        "base:port_energy_t5",
+        "base:port_energy_t6",
+        "base:port_energy_t7"
+      ]
     },
     {
       "file": "content",
@@ -804,7 +951,10 @@
       "tier": null,
       "role": "接收耐火砖、催化剂等耗材，缺料写进订单原因",
       "origin": "structures",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:port_supply"
+      ]
     },
     {
       "file": "content",
@@ -819,7 +969,10 @@
       "tier": null,
       "role": "输出烟尘等副产物，满了就不开新批",
       "origin": "structures",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:port_exhaust"
+      ]
     },
     {
       "file": "content",
@@ -849,7 +1002,10 @@
       "tier": null,
       "role": "冶炼炉可伸缩段，3 节 1 工位，每多 2 节加 1 工位，7 节 3 工位",
       "origin": "structures",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:smelter_chamber"
+      ]
     },
     {
       "file": "content",
@@ -864,7 +1020,10 @@
       "tier": null,
       "role": "分馏塔每层多分出一种馏分，至多 5 层",
       "origin": "chemistry",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:tower_layer"
+      ]
     },
     {
       "file": "content",
@@ -879,7 +1038,10 @@
       "tier": null,
       "role": "化工结构内的床层，每 50 批从耗材口扣 1 份催化剂",
       "origin": "chemistry",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:catalyst_bed"
+      ]
     },
     {
       "file": "content",
@@ -924,7 +1086,10 @@
       "tier": null,
       "role": "机房的算力来源，一座一级机房每秒 100 算力",
       "origin": "research",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:compute_rack"
+      ]
     },
     {
       "file": "content",
@@ -939,7 +1104,10 @@
       "tier": null,
       "role": "流水线的一段，自带本段输入口，同一时刻只容纳一批",
       "origin": "assembly-line",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:line_segment"
+      ]
     },
     {
       "file": "content",
@@ -957,7 +1125,13 @@
       "tier": "t1–t4",
       "role": "分格储罐的一格，一级 100,000 毫升，只存一种流体",
       "origin": "storage-arrays",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:tank_cell_t1",
+        "base:tank_cell_t2",
+        "base:tank_cell_t3",
+        "base:tank_cell_t4"
+      ]
     },
     {
       "file": "content",
@@ -972,7 +1146,10 @@
       "tier": null,
       "role": "放入多根源棒，按各自半衰期整段减半，累计辐射强度",
       "origin": "culture-and-radiation",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:source_chamber"
+      ]
     },
     {
       "file": "content",
@@ -1177,7 +1354,10 @@
       "tier": "t1",
       "role": "下单、预览首批与整单交期、峰值功率和能耗，显示卡点原因",
       "origin": "0004",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:order_terminal_t1"
+      ]
     },
     {
       "file": "content",
@@ -1192,7 +1372,10 @@
       "tier": "t3",
       "role": "放样品扫描，消耗算力，完成后按存档永久解锁配方",
       "origin": "research",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:research_bench_t3"
+      ]
     },
     {
       "file": "content",
@@ -1207,7 +1390,10 @@
       "tier": null,
       "role": "记录一种结构的外壳格、端口与伸缩段",
       "origin": "structures",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:blueprint_blank"
+      ]
     },
     {
       "file": "content",
@@ -1233,7 +1419,21 @@
       "tier": "—（×12）",
       "role": "每种结构一张，对应第 2.1 节的 12 种控制器，可在世界中投影预览",
       "origin": "structures",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:blueprint_smelter",
+        "base:blueprint_forming",
+        "base:blueprint_foundry",
+        "base:blueprint_ore_complex",
+        "base:blueprint_chem",
+        "base:blueprint_tower",
+        "base:blueprint_assembly_line",
+        "base:blueprint_cleanroom",
+        "base:blueprint_server_room",
+        "base:blueprint_culture",
+        "base:blueprint_compartment_tank",
+        "base:blueprint_beam"
+      ]
     },
     {
       "file": "content",
@@ -1296,7 +1496,12 @@
       "tier": "t1–t3",
       "role": "决定冶炼炉最高温度 2,000、3,000、4,500 度，每层支撑 20 批",
       "origin": "structures",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:liner_t1",
+        "base:liner_t2",
+        "base:liner_t3"
+      ]
     },
     {
       "file": "content",
@@ -1330,7 +1535,12 @@
       "tier": "t1–t3",
       "role": "束能每秒净增 50 起，耗能每秒 30 起，高档增速更快",
       "origin": "energy-window",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:accelerator_t1",
+        "base:accelerator_t2",
+        "base:accelerator_t3"
+      ]
     },
     {
       "file": "content",
@@ -1345,7 +1555,10 @@
       "tier": null,
       "role": "束能不高于下阈值时开、不低于上阈值时关，阈值可在窗口内设定",
       "origin": "energy-window",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:regulator"
+      ]
     },
     {
       "file": "content",

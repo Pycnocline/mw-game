@@ -126,5 +126,21 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
             }
         }
     }
+    // 工业分片物品已接入默认物品表，目录里标为“已存在”，但分片计划仍列出它们。
+    // 机器壳方块同样登记为方块与放置物品。
+    let wired: BTreeSet<String> = mw_content::shard_items::INDUSTRY_GROUPS
+        .iter()
+        .flat_map(|g| load_shard(g.json).unwrap().entries)
+        .filter(|e| e.kind == "item")
+        .map(|e| e.id)
+        .chain(
+            mw_content::shard_blocks::shell_blocks()
+                .unwrap()
+                .into_iter()
+                .map(|s| s.id),
+        )
+        .collect();
+    assert!(wired.is_subset(&plan_ids));
+    catalog_ids.extend(wired);
     assert_eq!(plan_ids, catalog_ids);
 }

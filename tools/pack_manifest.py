@@ -10,6 +10,7 @@ from pack_fluid_fields import fluid_field_blocks
 from pack_fluids import fluid_blocks
 from pack_frontier import frontier_blocks
 from pack_ruins import ruin_blocks
+from pack_shell_blocks import shell_blocks
 from pack_world import world_blocks
 from pack_parts import (MACHINES, VAULT_LINES, conduit_parts, machine_parts, slab_parts, tag_overlay,
                         templates as part_templates, vault_line_parts)
@@ -137,6 +138,8 @@ def blocks():
         b[m]["parts"] = machine_parts(m)
     for part, source in KILN_PARTS.items():
         b[part] = dict(b[source])
+    for key, entry in shell_blocks().items():  # placeholder machine shells never replace a real look
+        b.setdefault(key, entry)
     # Flowing fluid blocks (`base:<fluid>_flow1` .. `flow7`) look like their source.
     for fluid in ("water", "lava"):
         if fluid in b:

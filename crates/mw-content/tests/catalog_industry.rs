@@ -73,7 +73,10 @@ fn existing_matches_registry() {
         "water_pump_t1",
     ] {
         let id = format!("base:{key}");
-        assert_eq!(find(&files, &id).existing, [id]);
+        // 档位成组的条目（压碎机等 t1–t5）在机器壳方块接入后整组存在。
+        let e = find(&files, &id);
+        assert!(e.existing.contains(&id));
+        assert!(e.existing.iter().all(|x| e.ids.contains(x)));
     }
 }
 

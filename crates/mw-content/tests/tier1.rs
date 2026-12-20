@@ -84,7 +84,9 @@ fn machine_recipes_have_whole_power() {
     let (items, _, blocks, content) = setup();
     let crusher = blocks.lookup("base:crusher").unwrap();
     let rs = content.recipes_for(crusher);
-    assert_eq!(rs.len(), 3);
+    // 手写 3 条，另有 140 条分片暂定配方（编号前缀 shardm_）。
+    assert_eq!(rs.len(), 3 + 140);
+    assert!(rs.iter().all(|r| r.modes[0].power == 20));
     let copper = items.id("copper_ore").unwrap().0;
     let r = rs.iter().find(|r| r.inputs == [(copper, 2)]).unwrap();
     assert_eq!((r.modes[0].duration_ms, r.modes[0].power), (4000, 20));

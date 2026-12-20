@@ -19,7 +19,10 @@
       "tier": "0",
       "role": "设备外壳，决定设备能级（供电等级上限）",
       "origin": "industry-core/materials.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:machine_hull_t0"
+      ]
     },
     {
       "file": "content",
@@ -34,7 +37,10 @@
       "tier": "1",
       "role": "设备外壳，决定设备能级（供电等级上限）",
       "origin": "industry-core/materials.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:machine_hull_t1"
+      ]
     },
     {
       "file": "content",
@@ -49,7 +55,10 @@
       "tier": "2",
       "role": "设备外壳，决定设备能级（供电等级上限）",
       "origin": "industry-core/materials.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:machine_hull_t2"
+      ]
     },
     {
       "file": "content",
@@ -64,7 +73,10 @@
       "tier": "3",
       "role": "设备外壳，决定设备能级（供电等级上限）",
       "origin": "industry-core/materials.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:machine_hull_t3"
+      ]
     },
     {
       "file": "content",
@@ -79,7 +91,10 @@
       "tier": "4",
       "role": "设备外壳，决定设备能级（供电等级上限）",
       "origin": "industry-core/materials.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:machine_hull_t4"
+      ]
     },
     {
       "file": "content",
@@ -94,7 +109,10 @@
       "tier": "5",
       "role": "设备外壳，决定设备能级（供电等级上限）",
       "origin": "industry-core/materials.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:machine_hull_t5"
+      ]
     },
     {
       "file": "content",
@@ -109,7 +127,10 @@
       "tier": "6",
       "role": "设备外壳，决定设备能级（供电等级上限）",
       "origin": "industry-core/materials.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:machine_hull_t6"
+      ]
     },
     {
       "file": "content",
@@ -124,7 +145,10 @@
       "tier": "7",
       "role": "设备外壳，决定设备能级（供电等级上限）",
       "origin": "industry-core/materials.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:machine_hull_t7"
+      ]
     },
     {
       "file": "content",
@@ -139,7 +163,10 @@
       "tier": "0",
       "role": "旋转动力，高一级时解锁超频档",
       "origin": "industry-core/materials.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:drive_unit_t0"
+      ]
     },
     {
       "file": "content",
@@ -154,7 +181,10 @@
       "tier": "1",
       "role": "旋转动力，高一级时解锁超频档",
       "origin": "industry-core/materials.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:drive_unit_t1"
+      ]
     },
     {
       "file": "content",
@@ -169,7 +199,10 @@
       "tier": "2",
       "role": "旋转动力，高一级时解锁超频档",
       "origin": "industry-core/materials.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:drive_unit_t2"
+      ]
     },
     {
       "file": "content",
@@ -184,7 +217,10 @@
       "tier": "3",
       "role": "旋转动力，高一级时解锁超频档",
       "origin": "industry-core/materials.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:drive_unit_t3"
+      ]
     },
     {
       "file": "content",
@@ -199,7 +235,10 @@
       "tier": "4",
       "role": "旋转动力，高一级时解锁超频档",
       "origin": "industry-core/materials.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:drive_unit_t4"
+      ]
     },
     {
       "file": "content",
@@ -214,7 +253,10 @@
       "tier": "5",
       "role": "旋转动力，高一级时解锁超频档",
       "origin": "industry-core/materials.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:drive_unit_t5"
+      ]
     },
     {
       "file": "content",
@@ -229,7 +271,10 @@
       "tier": "6",
       "role": "旋转动力，高一级时解锁超频档",
       "origin": "industry-core/materials.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:drive_unit_t6"
+      ]
     },
     {
       "file": "content",
@@ -244,7 +289,10 @@
       "tier": "7",
       "role": "旋转动力，高一级时解锁超频档",
       "origin": "industry-core/materials.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:drive_unit_t7"
+      ]
     },
     {
       "file": "content",
@@ -379,7 +427,10 @@
       "tier": "0",
       "role": "决定并行工位，光伏高级板合成用",
       "origin": "industry-core/materials.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:control_board_t0"
+      ]
     },
     {
       "file": "content",
@@ -395,6 +446,9 @@
       "role": "决定并行工位，光伏高级板合成用",
       "origin": "industry-core/materials.md",
       "phase": "first",
+      "existing": [
+        "base:control_board_t1"
+      ],
       "owner": "industry"
     },
     {
@@ -410,7 +464,10 @@
       "tier": "2",
       "role": "决定并行工位，光伏高级板合成用",
       "origin": "industry-core/materials.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:control_board_t2"
+      ]
     },
     {
       "file": "content",
@@ -425,7 +482,10 @@
       "tier": "3",
       "role": "决定并行工位，光伏高级板合成用",
       "origin": "industry-core/materials.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:control_board_t3"
+      ]
     },
     {
       "file": "content",
@@ -440,7 +500,10 @@
       "tier": "4",
       "role": "决定并行工位，光伏高级板合成用",
       "origin": "industry-core/materials.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:control_board_t4"
+      ]
     },
     {
       "file": "content",
@@ -455,7 +518,10 @@
       "tier": "5",
       "role": "决定并行工位，光伏高级板合成用",
       "origin": "industry-core/materials.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:control_board_t5"
+      ]
     },
     {
       "file": "content",
@@ -470,7 +536,10 @@
       "tier": "6",
       "role": "决定并行工位，光伏高级板合成用",
       "origin": "industry-core/materials.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:control_board_t6"
+      ]
     },
     {
       "file": "content",
@@ -485,7 +554,10 @@
       "tier": "7",
       "role": "决定并行工位，光伏高级板合成用",
       "origin": "industry-core/materials.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:control_board_t7"
+      ]
     },
     {
       "file": "content",
@@ -500,7 +572,10 @@
       "tier": "1",
       "role": "一级粗铜线的包覆",
       "origin": "grid-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:insulation_layer"
+      ]
     },
     {
       "file": "content",
@@ -515,7 +590,10 @@
       "tier": "5",
       "role": "超导线的低温外套",
       "origin": "grid-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:cooling_jacket"
+      ]
     },
     {
       "file": "content",
@@ -530,7 +608,10 @@
       "tier": "5",
       "role": "超导线内芯",
       "origin": "grid-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:superconductor_core"
+      ]
     },
     {
       "file": "content",
@@ -590,7 +671,10 @@
       "tier": "1",
       "role": "手持，显示线缆已用/容量、电网段能级和瓶颈位置，对应扫描视图",
       "origin": "grid-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:grid_scanner"
+      ]
     },
     {
       "file": "content",

@@ -1,0 +1,205 @@
+//! 分片装配：把工业类内容分片里的物品与配方追加到物品表尾部，不改变已有编号。
+//!
+//! 只接入 `kind = "item"` 条目；`material` 是材料性质说明，不是可持有物，方块与机器本体
+//! 需要贴图和编号策略，均不在此装配。配方只在输入输出都已登记时接入，其余跳过并计入报告。
+//! 机器配方的能耗与工时取自 [`balance`] 的暂定平衡表，编号带 `shardm_` 前缀。
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use mw_items::{Catalog, DataError, ItemRegistry};
+use serde_json::{json, Value};
+
+use crate::shard::{load_shard, ShardEntry};
+use crate::shard_blocks::shell_blocks;
+
+mod balance;
+mod groups;
+pub use balance::{
+    energy_for, station_balance, StationBalance, PROVISIONAL_PREFIX, STATION_BALANCE, STEP_MS,
+};
+pub use groups::{ShardGroup, INDUSTRY_GROUPS};
+
+/// 没有分片给出堆叠上限时的默认值，与现有物品表一致。
+pub const DEFAULT_STACK: u32 = 64;
+/// 没有贴图时界面色块使用的中性灰。
+pub const DEFAULT_COLOR: u32 = 0x8C_8C_8C;
+/// 无机器的配方使用的工位名；有机器的配方因缺能耗暂不接入。
+pub const HAND_STATION: &str = "hand";
+
+/// 一次分片装配的结果统计。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ShardReport {
+    /// 追加的物品数。
+    pub items_added: usize,
+    /// 追加的配方数。
+    pub recipes_added: usize,
+    /// 因 `kind = "material"` 而未转成物品的条目数。
+    pub materials_skipped: usize,
+    /// 机器壳方块对应追加的放置物品数。
+    pub shell_items_added: usize,
+    /// 因 `kind = "block"` 而未转成物品的条目数（含已转成放置物品的机器壳）。
+    pub blocks_skipped: usize,
+    /// 被跳过的配方，按原因归类计数。
+    pub recipes_skipped: BTreeMap<&'static str, usize>,
+}
+
+/// 把 `base:foo` 形式的分片标识转成物品表键 `foo`。
+pub fn item_key(id: &str) -> &str {
+    id.split_once(':').map_or(id, |(_, key)| key)
+}
+
+fn amount(list: &Value, known: &impl Fn(&str) -> bool) -> Result<Vec<(String, u64)>, &'static str> {
+    let rows = list.as_array().ok_or("配方格式不符")?;
+    let mut out = Vec::with_capacity(rows.len());
+    for row in rows {
+        let pair = row.as_array().filter(|p| p.len() == 2);
+        let (Some(id), Some(n)) = (
+            pair.and_then(|p| p[0].as_str()),
+            pair.and_then(|p| p[1].as_u64()),
+        ) else {
+            return Err("配方格式不符");
+        };
+        if n == 0 {
+            return Err("数量为 0");
+        }
+        let key = item_key(id);
+        if !known(key) {
+            return Err("引用了未登记物品");
+        }
+        out.push((key.to_owned(), n));
+    }
+    Ok(out)
+}
+
+/// 转换后的配方：工位、输入、单一产出、工时、能耗（徒手为 0）、是否暂定。
+type Converted = (String, Vec<(String, u64)>, (String, u64), u64, u64, bool);
+
+fn convert(recipe: &Value, known: &impl Fn(&str) -> bool) -> Result<Converted, &'static str> {
+    let obj = recipe.as_object().ok_or("配方格式不符")?;
+    if obj.keys().any(|k| {
+        !matches!(
+            k.as_str(),
+            "inputs" | "outputs" | "machine" | "ms" | "time_ms"
+        )
+    }) {
+        return Err("带附加规则字段");
+    }
+    // 机器配方的能耗与默认工时来自暂定平衡表；表里没有的工位不接入。
+    let machine = match obj.get("machine") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(m)) => Some(station_balance(item_key(m)).ok_or("工位无暂定平衡")?),
+        Some(_) => return Err("配方格式不符"),
+    };
+    let station = machine.map_or(HAND_STATION, |b| b.station).to_owned();
+    let inputs = amount(obj.get("inputs").ok_or("配方格式不符")?, known)?;
+    let mut outputs = amount(obj.get("outputs").ok_or("配方格式不符")?, known)?;
+    if inputs.is_empty() {
+        return Err("没有输入");
+    }
+    if outputs.len() != 1 {
+        return Err("多产出");
+    }
+    let given = obj.get("ms").or(obj.get("time_ms"));
+    let time = match (given, machine) {
+        (Some(v), _) => v.as_u64().ok_or("配方格式不符")?,
+        (None, Some(b)) => b.default_ms,
+        (None, None) => 0,
+    };
+    let energy = machine.map_or(0, |b| energy_for(b, time));
+    Ok((
+        station,
+        inputs,
+        outputs.remove(0),
+        time,
+        energy,
+        machine.is_some(),
+    ))
+}
+
+/// 读取 `groups` 中的分片，把 `item` 条目追加为物品行，把能解析的配方追加为配方行。
+///
+/// `known` 是追加前已登记的物品表，用来判断配方引用是否可解析。条目接在 `catalog` 尾部，
+/// 顺序为分组顺序、组内条目顺序，已有编号不变。物品键与已有物品重复时返回错误。
+pub fn append_shard_items(
+    catalog: &mut Catalog,
+    known: &ItemRegistry,
+    groups: &[ShardGroup],
+) -> Result<ShardReport, DataError> {
+    let mut report = ShardReport::default();
+    let mut rows: Vec<(String, &ShardEntry)> = Vec::new();
+    let mut loaded = Vec::new();
+    for g in groups {
+        loaded.push(load_shard(g.json).map_err(|e| DataError(format!("{}: {e}", g.name)))?);
+    }
+    for shard in &loaded {
+        for e in &shard.entries {
+            match e.kind.as_str() {
+                "item" => rows.push((item_key(&e.id).to_owned(), e)),
+                "material" => report.materials_skipped += 1,
+                "block" => report.blocks_skipped += 1,
+                _ => {}
+            }
+        }
+    }
+    let new_keys: BTreeSet<&str> = rows.iter().map(|(k, _)| k.as_str()).collect();
+    let is_known = |key: &str| known.id(key).is_some() || new_keys.contains(key);
+
+    let items: Vec<Value> = rows
+        .iter()
+        .map(|(key, e)| {
+            let name = e.fields.get("name").and_then(Value::as_str).unwrap_or(key);
+            json!({"key": key, "name": name, "category": "material",
+                   "max_stack": DEFAULT_STACK, "color": DEFAULT_COLOR})
+        })
+        .collect();
+    report.items_added = items.len();
+    // 机器壳方块的放置物品，接在分片物品之后；物品表里已有同名物品则不重复追加。
+    let mut items = items;
+    let mut shell_keys = BTreeSet::new();
+    for shell in shell_blocks()? {
+        if is_known(&shell.key) || !shell_keys.insert(shell.key.clone()) {
+            continue;
+        }
+        items.push(
+            json!({"key": shell.key, "name": shell.key, "category": "device",
+                          "max_stack": DEFAULT_STACK, "color": DEFAULT_COLOR}),
+        );
+        report.shell_items_added += 1;
+    }
+
+    let mut seen = BTreeSet::new();
+    let mut recipes = Vec::new();
+    for (_, e) in &rows {
+        let Some(list) = e.fields.get("recipes").and_then(Value::as_array) else {
+            continue;
+        };
+        for r in list {
+            let (station, inputs, out, time, energy, prov) = match convert(r, &is_known) {
+                Ok(v) => v,
+                Err(why) => {
+                    *report.recipes_skipped.entry(why).or_default() += 1;
+                    continue;
+                }
+            };
+            let sig = (station.clone(), inputs.clone(), out.clone(), time, energy);
+            if !seen.insert(sig) {
+                *report.recipes_skipped.entry("重复配方").or_default() += 1;
+                continue;
+            }
+            let prefix = if prov { PROVISIONAL_PREFIX } else { "shard_" };
+            let id = format!("{prefix}{}_{}", out.0, recipes.len());
+            let ins: Vec<Value> = inputs
+                .iter()
+                .map(|(k, n)| json!({"item": k, "count": n}))
+                .collect();
+            recipes.push(json!({"id": id, "station": station,
+                "output": {"item": out.0, "count": out.1}, "inputs": ins, "time_ms": time, "energy": energy}));
+        }
+    }
+    report.recipes_added = recipes.len();
+    catalog.append(
+        &json!({ "items": items }).to_string(),
+        &json!({ "recipes": recipes }).to_string(),
+    )?;
+    Ok(report)
+}

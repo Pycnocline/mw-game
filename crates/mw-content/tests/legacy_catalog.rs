@@ -34,7 +34,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         RecipeRegistry::from_json(&original, include_str!("fixtures/legacy-recipes.json")).unwrap();
     let (items, recipes) = default_items().unwrap();
     assert_eq!((original.len(), old_recipes.all().len()), (354, 261));
-    assert_eq!(items.len(), original.len() + 2);
+    assert_eq!(items.len(), original.len() + 2 + 507 + 225);
     let door_id = items.id("wooden_door").unwrap();
     assert_eq!(items.get(door_id).name, "木门");
     assert_eq!(items.get(door_id).max_stack, 16);
@@ -119,7 +119,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         (wood.speed_pct, copper.speed_pct, iron.speed_pct),
         (200, 350, 550)
     );
-    assert_eq!(recipes.all().len(), old_recipes.all().len() + 3);
+    assert_eq!(recipes.all().len(), old_recipes.all().len() + 3 + 30 + 251);
     let door_recipe = recipes.get("wooden_door").expect("wooden_door recipe");
     assert_eq!(door_recipe.station, "workbench");
     let bed_recipe = recipes.get("bed").expect("bed recipe");
@@ -131,7 +131,11 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     let cur_without_added: Vec<_> = recipes
         .all()
         .iter()
-        .filter(|r| !matches!(r.id.as_str(), "wooden_door" | "torch_from_charcoal" | "bed"))
+        .filter(|r| {
+            !matches!(r.id.as_str(), "wooden_door" | "torch_from_charcoal" | "bed")
+                && !r.id.starts_with("shard_")
+                && !r.id.starts_with("shardm_")
+        })
         .map(|r| recipe_signature(&items, r))
         .collect();
     let old_sigs: Vec<_> = old_recipes

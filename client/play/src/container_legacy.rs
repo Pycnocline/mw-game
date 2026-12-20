@@ -135,7 +135,11 @@ mod tests {
             let (items, _) =
                 crate::registry_setup::build_catalog(mask & 1 != 0, mask & 2 != 0, &packs).unwrap();
             let keys: Vec<_> = items.ids().map(|id| items.get(id).key.as_str()).collect();
-            assert_eq!(table(mask, true), keys, "组合 {mask}");
+            // 冻结的旧顺序是前缀；工厂开启时其后追加 507 个工业分片物品和 225 个机器壳放置物品。
+            let frozen = table(mask, true);
+            let extra = if mask & 1 != 0 { 507 + 225 } else { 0 };
+            assert_eq!(keys.len(), frozen.len() + extra, "组合 {mask}");
+            assert_eq!(frozen, keys[..frozen.len()], "组合 {mask}");
         }
     }
 

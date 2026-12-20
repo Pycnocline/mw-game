@@ -20,7 +20,12 @@
       "tier": "1–3",
       "role": "一、二、三级，范围 48、96、160 格，分别显示位置与主矿、完整成分、剩余块数与矿根位置，自动写入勘测图层。",
       "origin": "ore",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:detector_t1",
+        "base:detector_t2",
+        "base:detector_t3"
+      ]
     },
     {
       "file": "content",
@@ -35,7 +40,10 @@
       "tier": "1",
       "role": "随身版一级探测，挖隧道时用。",
       "origin": "ore",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:detector_handheld"
+      ]
     },
     {
       "file": "content",
@@ -453,7 +461,12 @@
       "tier": "2–4",
       "role": "通行等级 1、2、3 各一种，后缀即所需能级 L+1；等级低于目标区域通行等级时不能前往。",
       "origin": "region-access",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:capsule_t2",
+        "base:capsule_t3",
+        "base:capsule_t4"
+      ]
     },
     {
       "file": "content",
@@ -613,7 +626,10 @@
       "tier": "4",
       "role": "货运发射的一次性运输单元，订单里显示预计到达时刻。",
       "origin": "region-access",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:cargo_pod"
+      ]
     },
     {
       "file": "content",
@@ -720,7 +736,10 @@
       "tier": "5",
       "role": "轨道站与下方地表之间往返，单程燃料 20。",
       "origin": "mobile-stations",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:station_shuttle"
+      ]
     },
     {
       "file": "content",
@@ -855,7 +874,10 @@
       "tier": "5",
       "role": "记录已见过的门地址，不能由坐标推算。",
       "origin": "gate-network",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:gate_address_book"
+      ]
     },
     {
       "file": "content",
@@ -870,7 +892,10 @@
       "tier": "2",
       "role": "提供环境额度上限 600，在户外每秒消耗，在舱内每秒恢复 20。",
       "origin": "region-environments",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:suit_core"
+      ]
     },
     {
       "file": "content",
@@ -885,7 +910,10 @@
       "tier": "2",
       "role": "抵消温度带不匹配的 1 级。",
       "origin": "region-environments",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:suit_insulation"
+      ]
     },
     {
       "file": "content",
@@ -900,7 +928,10 @@
       "tier": "2",
       "role": "抵消气压不匹配的 1 级。",
       "origin": "region-environments",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:suit_seal"
+      ]
     },
     {
       "file": "content",
@@ -917,7 +948,12 @@
       "tier": "1–3",
       "role": "抵消辐照 1、2、3 级，缺少的级数计入消耗。",
       "origin": "region-environments",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:suit_shield_t1",
+        "base:suit_shield_t2",
+        "base:suit_shield_t3"
+      ]
     },
     {
       "file": "content",
@@ -932,7 +968,10 @@
       "tier": "2",
       "role": "补：防护服的头部模型件，外观与额度显示。",
       "origin": "region-environments",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:suit_helmet"
+      ]
     },
     {
       "file": "content",
@@ -947,7 +986,10 @@
       "tier": "2",
       "role": "补：显示额度、每秒消耗与还能停留多久。",
       "origin": "region-environments",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:suit_gauge"
+      ]
     },
     {
       "file": "content",
@@ -962,7 +1004,10 @@
       "tier": "3",
       "role": "补：户外补充少量额度，不改变上限。",
       "origin": "region-environments",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:suit_recharge_pack"
+      ]
     },
     {
       "file": "content",
@@ -977,7 +1022,10 @@
       "tier": "2",
       "role": "补：额度为 0 时自动返回最近舱室的触发件，背包原样保留。",
       "origin": "region-environments",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:capsule_homing"
+      ]
     },
     {
       "file": "content",
@@ -994,7 +1042,12 @@
       "tier": "1–3",
       "role": "打开遗迹第 2、3、4 层封门，能级决定能开哪一层。",
       "origin": "deep-ruins",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:cut_tool_t1",
+        "base:cut_tool_t2",
+        "base:cut_tool_t3"
+      ]
     },
     {
       "file": "content",
@@ -1009,7 +1062,10 @@
       "tier": "3",
       "role": "给远方小型设备临时供电，p = r 时可无限持续。",
       "origin": "frontier-islands",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:handheld_tap"
+      ]
     },
     {
       "file": "content",
@@ -1024,7 +1080,10 @@
       "tier": "4",
       "role": "补：浮礁之间往返的载具，无敌对生物、无坠落惩罚。",
       "origin": "frontier-islands",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:reef_hopper"
+      ]
     },
     {
       "file": "content",
@@ -1039,7 +1098,10 @@
       "tier": "2",
       "role": "设备适配炽或寒的温度带，缺则不能开工。",
       "origin": "region-environments",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:adapter_insulation"
+      ]
     },
     {
       "file": "content",
@@ -1054,7 +1116,10 @@
       "tier": "2",
       "role": "设备适配无或稀的气压。",
       "origin": "region-environments",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:adapter_sealed"
+      ]
     },
     {
       "file": "content",
@@ -1071,7 +1136,12 @@
       "tier": "1–3",
       "role": "设备适配辐照 1、2、3 级，密封舱内设备只需此项。",
       "origin": "region-environments",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:adapter_shield_t1",
+        "base:adapter_shield_t2",
+        "base:adapter_shield_t3"
+      ]
     },
     {
       "file": "content",

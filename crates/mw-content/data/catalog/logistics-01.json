@@ -86,7 +86,10 @@
       "tier": "单档",
       "role": "每个加 4,096 件，一桶最多 4 个",
       "origin": "bulk-barrels",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:barrel_expander"
+      ]
     },
     {
       "file": "content",
@@ -101,7 +104,10 @@
       "tier": "单档",
       "role": "满后销毁，须对品种确认一次；桶、抽屉柜、单品库、单液库通用",
       "origin": "bulk-barrels、drawers、mass-storage",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:overflow_void_kit"
+      ]
     },
     {
       "file": "content",
@@ -133,7 +139,10 @@
       "tier": "单档",
       "role": "每个让每格加一倍基础容量，最多 3 个",
       "origin": "drawers",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:drawer_depth_kit"
+      ]
     },
     {
       "file": "content",
@@ -163,7 +172,10 @@
       "tier": "单档",
       "role": "2 格共用一个总数，只接受双向无损的形态对",
       "origin": "drawers",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:drawer_convert"
+      ]
     },
     {
       "file": "content",
@@ -304,7 +316,12 @@
       "tier": "t0 至 t2",
       "role": "就地升一级：木箱到铜箍箱、铜箍箱到铁皮箱、铁皮箱到钢柜",
       "origin": "tiered-chests",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:chest_upgrade_t0",
+        "base:chest_upgrade_t1",
+        "base:chest_upgrade_t2"
+      ]
     },
     {
       "file": "content",
@@ -320,7 +337,11 @@
       "tier": "t0 至 t1",
       "role": "就地升一级：陶罐到铜罐、铜罐到钢罐，液体保留",
       "origin": "tiered-tanks",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:tank_upgrade_t0",
+        "base:tank_upgrade_t1"
+      ]
     },
     {
       "file": "content",
@@ -341,7 +362,16 @@
       "tier": "t0 至 t6",
       "role": "整机原位升一级，内容保留",
       "origin": "mass-storage",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:vault_upgrade_t0",
+        "base:vault_upgrade_t1",
+        "base:vault_upgrade_t2",
+        "base:vault_upgrade_t3",
+        "base:vault_upgrade_t4",
+        "base:vault_upgrade_t5",
+        "base:vault_upgrade_t6"
+      ]
     },
     {
       "file": "content",
@@ -362,7 +392,16 @@
       "tier": "t0 至 t6",
       "role": "整机原位升一级，液体保留",
       "origin": "mass-storage",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:mass_tank_upgrade_t0",
+        "base:mass_tank_upgrade_t1",
+        "base:mass_tank_upgrade_t2",
+        "base:mass_tank_upgrade_t3",
+        "base:mass_tank_upgrade_t4",
+        "base:mass_tank_upgrade_t5",
+        "base:mass_tank_upgrade_t6"
+      ]
     },
     {
       "file": "content",
@@ -551,7 +590,10 @@
       "tier": "单档",
       "role": "装在管道某一面，断开该面连接",
       "origin": "early-pipes",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:pipe_plug"
+      ]
     },
     {
       "file": "content",
@@ -803,7 +845,10 @@
       "tier": "单档",
       "role": "抽取间隔减半，最多 2 个，即 125 毫秒",
       "origin": "bundled-conduits",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:conduit_speed_kit"
+      ]
     },
     {
       "file": "content",
@@ -911,7 +956,10 @@
       "tier": "单档",
       "role": "每个缩短 250 毫秒，最多 3 个",
       "origin": "transfer-nodes",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:transfer_boost_kit"
+      ]
     },
     {
       "file": "content",
@@ -926,7 +974,10 @@
       "tier": "单档",
       "role": "贴在容器面上，同一接驳格最多 6 片，每 500 毫秒搬最多 4 件",
       "origin": "adjacent-transfer",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:link_tab_item"
+      ]
     },
     {
       "file": "content",
@@ -941,7 +992,10 @@
       "tier": "单档",
       "role": "每 500 毫秒搬最多 500 毫升",
       "origin": "adjacent-transfer",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:link_tab_fluid"
+      ]
     },
     {
       "file": "content",
@@ -959,7 +1013,13 @@
       "tier": "t0 至 t3 一至四级",
       "role": "推出或拉入相邻容器，每级速率加倍，一级 4 件每秒",
       "origin": "machine-covers",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:cover_push_t0",
+        "base:cover_push_t1",
+        "base:cover_push_t2",
+        "base:cover_push_t3"
+      ]
     },
     {
       "file": "content",
@@ -977,7 +1037,13 @@
       "tier": "t0 至 t3 一至四级",
       "role": "推出或拉入相邻储罐，一级 1,000 毫升每秒",
       "origin": "machine-covers",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:cover_pump_t0",
+        "base:cover_pump_t1",
+        "base:cover_pump_t2",
+        "base:cover_pump_t3"
+      ]
     },
     {
       "file": "content",
@@ -992,7 +1058,10 @@
       "tier": "单档",
       "role": "补到、每次正好、保留三种模式，每次最多 16 件",
       "origin": "machine-covers",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:cover_meter"
+      ]
     },
     {
       "file": "content",
@@ -1007,7 +1076,10 @@
       "tier": "单档",
       "role": "输出设备库存、进度或状态，强度 0 至 15",
       "origin": "machine-covers",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:cover_signal"
+      ]
     },
     {
       "file": "content",
@@ -1038,7 +1110,10 @@
       "tier": "单档",
       "role": "9 项白名单或黑名单，可插入接驳片、面件与线槽的物品面、流体面（线槽过滤件的处理结论，见第 12 节第 4 条）",
       "origin": "adjacent-transfer、machine-covers",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:filter_card"
+      ]
     },
     {
       "file": "content",
@@ -1068,7 +1143,10 @@
       "tier": "单档",
       "role": "接受指定或任意物品，带优先级",
       "origin": "routed-pipes",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:route_mod_receive"
+      ]
     },
     {
       "file": "content",
@@ -1083,7 +1161,10 @@
       "tier": "单档",
       "role": "把容器内物品提供给请求，可设白名单和保留量",
       "origin": "routed-pipes",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:route_mod_supply"
+      ]
     },
     {
       "file": "content",
@@ -1098,7 +1179,10 @@
       "tier": "单档",
       "role": "让容器保持目标数量，扣除在途量后才补请求",
       "origin": "routed-pipes",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:route_mod_maintain"
+      ]
     },
     {
       "file": "content",
@@ -1113,7 +1197,10 @@
       "tier": "单档",
       "role": "玩家选物品和数量，向网络下单",
       "origin": "routed-pipes",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:route_mod_desk"
+      ]
     },
     {
       "file": "content",
@@ -1143,7 +1230,10 @@
       "tier": "单档",
       "role": "装在容器或机器上并命名、编组，供调度台指挥",
       "origin": "inventory-programs",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:dispatch_tap"
+      ]
     },
     {
       "file": "content",
@@ -1219,7 +1309,10 @@
       "tier": "单档",
       "role": "写入目标实体、区域、坐标与接入面，只定位不授权",
       "origin": "remote-interface",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:locator_chip"
+      ]
     },
     {
       "file": "content",
@@ -1250,7 +1343,10 @@
       "tier": "单档",
       "role": "设置面件方向、旋转、拆装管件，拆下载货管件时按规则散落或封存",
       "origin": "early-pipes、machine-covers",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:tool_wrench"
+      ]
     },
     {
       "file": "content",
@@ -1265,7 +1361,10 @@
       "tier": "单档",
       "role": "查看管线、线槽、调度节点的目的地列表、限速和等待原因",
       "origin": "transfer-nodes、routed-pipes",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:tool_probe"
+      ]
     },
     {
       "file": "content",
@@ -1280,7 +1379,10 @@
       "tier": "单档",
       "role": "把钢柜或散货桶连同内容封存成随身物品，持有时不能疾跑、只能拿一个",
       "origin": "bulk-barrels、tiered-chests",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:tool_carry_hook"
+      ]
     },
     {
       "file": "content",
@@ -1295,7 +1397,10 @@
       "tier": "单档",
       "role": "记录目标容器信息并写入定位芯片",
       "origin": "remote-interface",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:tool_locator"
+      ]
     },
     {
       "file": "content",
@@ -1310,7 +1415,10 @@
       "tier": "单档",
       "role": "复制并粘贴面件、接驳片、线槽面的设置，减少逐个检查（设计隐含需求，待确认）",
       "origin": "machine-covers、bundled-conduits",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:tool_config_copy"
+      ]
     },
     {
       "file": "content",
@@ -1328,7 +1436,13 @@
       "tier": "t0 至 t3",
       "role": "各级箱子的主件，由对应金属板与木料合成",
       "origin": "tiered-chests",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:part_chest_frame_t0",
+        "base:part_chest_frame_t1",
+        "base:part_chest_frame_t2",
+        "base:part_chest_frame_t3"
+      ]
     },
     {
       "file": "content",
@@ -1345,7 +1459,12 @@
       "tier": "t0 至 t2",
       "role": "各级储罐的主件，决定耐温档",
       "origin": "tiered-tanks",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:part_tank_liner_t0",
+        "base:part_tank_liner_t1",
+        "base:part_tank_liner_t2"
+      ]
     },
     {
       "file": "content",
@@ -1360,7 +1479,10 @@
       "tier": "单档",
       "role": "散货桶主件，木板与铁件合成",
       "origin": "bulk-barrels",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:part_barrel_stave"
+      ]
     },
     {
       "file": "content",
@@ -1375,7 +1497,10 @@
       "tier": "单档",
       "role": "抽屉柜、换算抽屉的主件",
       "origin": "drawers",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:part_drawer_slide"
+      ]
     },
     {
       "file": "content",
@@ -1390,7 +1515,10 @@
       "tier": "单档",
       "role": "换算抽屉的核心，保存比例与总数",
       "origin": "drawers",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:part_convert_core"
+      ]
     },
     {
       "file": "content",
@@ -1405,7 +1533,10 @@
       "tier": "单档",
       "role": "发条盒的储能件",
       "origin": "early-pipes",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:part_spring"
+      ]
     },
     {
       "file": "content",
@@ -1420,7 +1551,10 @@
       "tier": "单档",
       "role": "抽取管、抽送节点的取货机构",
       "origin": "early-pipes、transfer-nodes",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:part_extract_head"
+      ]
     },
     {
       "file": "content",
@@ -1435,7 +1569,10 @@
       "tier": "单档",
       "role": "分叉管、分拣管的出口选择件",
       "origin": "early-pipes",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:part_valve"
+      ]
     },
     {
       "file": "content",
@@ -1450,7 +1587,10 @@
       "tier": "单档",
       "role": "筛管、过滤卡、限量管的筛选件",
       "origin": "transfer-nodes",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:part_mesh"
+      ]
     },
     {
       "file": "content",
@@ -1465,7 +1605,10 @@
       "tier": "单档",
       "role": "密封管、四路流体管、线槽的密封件",
       "origin": "pipes-by-material、bundled-conduits",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:part_seal_ring"
+      ]
     },
     {
       "file": "content",
@@ -1483,7 +1626,13 @@
       "tier": "t0 至 t3",
       "role": "推送件与定量件的驱动核心，随级别增强",
       "origin": "machine-covers",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:part_cover_core_t0",
+        "base:part_cover_core_t1",
+        "base:part_cover_core_t2",
+        "base:part_cover_core_t3"
+      ]
     },
     {
       "file": "content",
@@ -1501,7 +1650,13 @@
       "tier": "t0 至 t3",
       "role": "液泵件的驱动核心",
       "origin": "machine-covers",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:part_pump_core_t0",
+        "base:part_pump_core_t1",
+        "base:part_pump_core_t2",
+        "base:part_pump_core_t3"
+      ]
     },
     {
       "file": "content",
@@ -1516,7 +1671,10 @@
       "tier": "单档",
       "role": "两种接驳片的共用基件",
       "origin": "adjacent-transfer",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:part_link_tab"
+      ]
     },
     {
       "file": "content",
@@ -1531,7 +1689,10 @@
       "tier": "单档",
       "role": "调度节点与各模块的存储与路由芯片",
       "origin": "routed-pipes",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:part_route_chip"
+      ]
     },
     {
       "file": "content",
@@ -1546,7 +1707,10 @@
       "tier": "单档",
       "role": "调度台的流程执行芯片",
       "origin": "inventory-programs",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:part_program_chip"
+      ]
     },
     {
       "file": "content",
@@ -1561,7 +1725,10 @@
       "tier": "单档",
       "role": "同频箱与同频罐用于区分频码的晶片",
       "origin": "frequency-storage",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:part_freq_crystal"
+      ]
     },
     {
       "file": "content",
@@ -1576,7 +1743,10 @@
       "tier": "单档",
       "role": "跨区中继的核心件",
       "origin": "frequency-storage",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:part_relay_antenna"
+      ]
     },
     {
       "file": "content",
@@ -1591,7 +1761,10 @@
       "tier": "单档",
       "role": "单品库与单液库的核心，随能级叠加",
       "origin": "mass-storage",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:part_big_cell_core"
+      ]
     },
     {
       "file": "content",

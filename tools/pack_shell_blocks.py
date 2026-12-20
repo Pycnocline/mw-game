@@ -1,0 +1,39 @@
+"""blocks.json entries of the placeholder machine shells from the industry and power shards.
+
+Mirrors `mw_content::shard_blocks`: `block` entries of the `industry-` and `power-` groups listed in
+`shard_items/groups.rs`, minus those with a `placement` field (outcrops). Every shell reuses one of
+four existing machine texture sets, so no new image is drawn.
+"""
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CONTENT = ROOT / "crates" / "mw-content"
+
+
+def look_of(group):
+    if group.startswith("industry-structures"):
+        return "cooling_rack"
+    if group.startswith("industry-"):
+        return "assembler"
+    if group in ("power-energy-storage", "power-pumped-storage"):
+        return "battery"
+    return "generator"
+
+
+def shell_blocks():
+    """Keys (without the base: prefix) in registration order, mapped to their entry."""
+    groups = re.findall(r'group!\("([a-z0-9-]+)"\)', (CONTENT / "src/shard_items/groups.rs").read_text(encoding="utf-8"))
+    out = {}
+    for group in groups:
+        if not group.startswith(("industry-", "power-")):
+            continue
+        shard = json.loads((CONTENT / "data/shards" / group / "shard.json").read_text(encoding="utf-8"))
+        tex = look_of(group)
+        for e in shard["entries"]:
+            if e["kind"] != "block" or "placement" in e.get("fields", {}):
+                continue
+            out.setdefault(e["id"].split(":", 1)[1], {"model": "faces", "faces": {
+                "front": tex + "_front", "side": tex + "_side", "up": tex + "_top", "down": tex + "_top"}})
+    return out

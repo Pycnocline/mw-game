@@ -106,6 +106,9 @@
       "role": "拆设备保留六面设置",
       "origin": "工具类",
       "phase": "later",
+      "existing": [
+        "base:tool_wrench"
+      ],
       "owner": "tools",
       "attrs": {
         "owner:base:tool_wrench": "logistics"

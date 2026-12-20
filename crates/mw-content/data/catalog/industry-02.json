@@ -49,7 +49,40 @@
       "tier": "随加工档",
       "role": "1 份，粉碎与合成的基本形态",
       "origin": "materials",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:powder_copper",
+        "base:powder_tin",
+        "base:powder_lead",
+        "base:powder_solder",
+        "base:powder_zinc",
+        "base:powder_bronze",
+        "base:powder_iron",
+        "base:powder_gold",
+        "base:powder_silver",
+        "base:powder_brass",
+        "base:powder_nickel",
+        "base:powder_steel",
+        "base:powder_aluminum",
+        "base:powder_stainless",
+        "base:powder_electrum",
+        "base:powder_nichrome",
+        "base:powder_platinum",
+        "base:powder_chromium",
+        "base:powder_uranium",
+        "base:powder_titanium",
+        "base:powder_tungsten",
+        "base:powder_quartz",
+        "base:powder_silicon",
+        "base:powder_glass",
+        "base:powder_coal",
+        "base:powder_sulfur",
+        "base:powder_stone",
+        "base:powder_clay",
+        "base:powder_plastic",
+        "base:powder_rubber",
+        "base:powder_resin"
+      ]
     },
     {
       "file": "content-materials",
@@ -93,7 +126,39 @@
       "tier": "随加工档",
       "role": "1/4 份，手工损耗与选矿副产的返还形态，4 份可直接合成 1 份粉",
       "origin": "materials",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:fines_copper",
+        "base:fines_tin",
+        "base:fines_lead",
+        "base:fines_solder",
+        "base:fines_zinc",
+        "base:fines_bronze",
+        "base:fines_iron",
+        "base:fines_gold",
+        "base:fines_silver",
+        "base:fines_brass",
+        "base:fines_nickel",
+        "base:fines_steel",
+        "base:fines_aluminum",
+        "base:fines_stainless",
+        "base:fines_electrum",
+        "base:fines_nichrome",
+        "base:fines_platinum",
+        "base:fines_chromium",
+        "base:fines_uranium",
+        "base:fines_titanium",
+        "base:fines_tungsten",
+        "base:fines_quartz",
+        "base:fines_glass",
+        "base:fines_coal",
+        "base:fines_sulfur",
+        "base:fines_stone",
+        "base:fines_clay",
+        "base:fines_plastic",
+        "base:fines_rubber",
+        "base:fines_resin"
+      ]
     },
     {
       "file": "content-materials",
@@ -131,7 +196,33 @@
       "tier": "随加工档",
       "role": "1 份，熔炼的基本产物（晶体称晶块）",
       "origin": "materials",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:ingot_copper",
+        "base:ingot_tin",
+        "base:ingot_lead",
+        "base:ingot_solder",
+        "base:ingot_zinc",
+        "base:ingot_bronze",
+        "base:ingot_iron",
+        "base:ingot_gold",
+        "base:ingot_silver",
+        "base:ingot_brass",
+        "base:ingot_nickel",
+        "base:ingot_steel",
+        "base:ingot_aluminum",
+        "base:ingot_stainless",
+        "base:ingot_electrum",
+        "base:ingot_nichrome",
+        "base:ingot_platinum",
+        "base:ingot_chromium",
+        "base:ingot_uranium",
+        "base:ingot_titanium",
+        "base:ingot_tungsten",
+        "base:boule_quartz",
+        "base:boule_silicon",
+        "base:boule_glass"
+      ]
     },
     {
       "file": "content-materials",
@@ -172,7 +263,36 @@
       "tier": "随加工档",
       "role": "1 份，压板机产物（晶体称切片）",
       "origin": "materials",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:plate_copper",
+        "base:plate_tin",
+        "base:plate_lead",
+        "base:plate_solder",
+        "base:plate_zinc",
+        "base:plate_bronze",
+        "base:plate_iron",
+        "base:plate_gold",
+        "base:plate_silver",
+        "base:plate_brass",
+        "base:plate_nickel",
+        "base:plate_steel",
+        "base:plate_aluminum",
+        "base:plate_stainless",
+        "base:plate_electrum",
+        "base:plate_nichrome",
+        "base:plate_platinum",
+        "base:plate_chromium",
+        "base:plate_uranium",
+        "base:plate_titanium",
+        "base:plate_tungsten",
+        "base:slice_quartz",
+        "base:slice_silicon",
+        "base:slice_glass",
+        "base:plate_plastic",
+        "base:plate_rubber",
+        "base:plate_resin"
+      ]
     },
     {
       "file": "content-materials",
@@ -210,7 +330,33 @@
       "tier": "随加工档",
       "role": "1/2 份，车床产物",
       "origin": "materials",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:rod_copper",
+        "base:rod_tin",
+        "base:rod_lead",
+        "base:rod_solder",
+        "base:rod_zinc",
+        "base:rod_bronze",
+        "base:rod_iron",
+        "base:rod_gold",
+        "base:rod_silver",
+        "base:rod_brass",
+        "base:rod_nickel",
+        "base:rod_steel",
+        "base:rod_aluminum",
+        "base:rod_stainless",
+        "base:rod_electrum",
+        "base:rod_nichrome",
+        "base:rod_platinum",
+        "base:rod_chromium",
+        "base:rod_uranium",
+        "base:rod_titanium",
+        "base:rod_tungsten",
+        "base:rod_quartz",
+        "base:rod_silicon",
+        "base:rod_glass"
+      ]
     },
     {
       "file": "content-materials",
@@ -245,7 +391,30 @@
       "tier": "随加工档",
       "role": "1/2 份，拉丝机产物，导体用",
       "origin": "materials",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:wire_copper",
+        "base:wire_tin",
+        "base:wire_lead",
+        "base:wire_solder",
+        "base:wire_zinc",
+        "base:wire_bronze",
+        "base:wire_iron",
+        "base:wire_gold",
+        "base:wire_silver",
+        "base:wire_brass",
+        "base:wire_nickel",
+        "base:wire_steel",
+        "base:wire_aluminum",
+        "base:wire_stainless",
+        "base:wire_electrum",
+        "base:wire_nichrome",
+        "base:wire_platinum",
+        "base:wire_chromium",
+        "base:wire_uranium",
+        "base:wire_titanium",
+        "base:wire_tungsten"
+      ]
     },
     {
       "file": "content-materials",
@@ -280,7 +449,30 @@
       "tier": "随加工档",
       "role": "3 份，成型机产物",
       "origin": "materials",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:gear_copper",
+        "base:gear_tin",
+        "base:gear_lead",
+        "base:gear_solder",
+        "base:gear_zinc",
+        "base:gear_bronze",
+        "base:gear_iron",
+        "base:gear_gold",
+        "base:gear_silver",
+        "base:gear_brass",
+        "base:gear_nickel",
+        "base:gear_steel",
+        "base:gear_aluminum",
+        "base:gear_stainless",
+        "base:gear_electrum",
+        "base:gear_nichrome",
+        "base:gear_platinum",
+        "base:gear_chromium",
+        "base:gear_uranium",
+        "base:gear_titanium",
+        "base:gear_tungsten"
+      ]
     },
     {
       "file": "content-materials",
@@ -318,7 +510,33 @@
       "tier": "随加工档",
       "role": "2 份，成型机产物",
       "origin": "materials",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:tube_copper",
+        "base:tube_tin",
+        "base:tube_lead",
+        "base:tube_solder",
+        "base:tube_zinc",
+        "base:tube_bronze",
+        "base:tube_iron",
+        "base:tube_gold",
+        "base:tube_silver",
+        "base:tube_brass",
+        "base:tube_nickel",
+        "base:tube_steel",
+        "base:tube_aluminum",
+        "base:tube_stainless",
+        "base:tube_electrum",
+        "base:tube_nichrome",
+        "base:tube_platinum",
+        "base:tube_chromium",
+        "base:tube_uranium",
+        "base:tube_titanium",
+        "base:tube_tungsten",
+        "base:tube_plastic",
+        "base:tube_rubber",
+        "base:tube_resin"
+      ]
     },
     {
       "file": "content-materials",
@@ -836,7 +1054,10 @@
       "tier": null,
       "role": "直接熔炼的声明损耗，不可回收，订单里单列",
       "origin": "ore",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:slag"
+      ]
     },
     {
       "file": "content-materials",
@@ -851,7 +1072,10 @@
       "tier": null,
       "role": "破碎洗选未回收的部分，可先存后补收",
       "origin": "ore",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:tailings"
+      ]
     },
     {
       "file": "content-materials",
@@ -866,7 +1090,10 @@
       "tier": null,
       "role": "冶炼与燃烧的副产物，送排放口，可再处理成碳粉",
       "origin": "structures",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:soot"
+      ]
     },
     {
       "file": "content-materials",
@@ -932,7 +1159,16 @@
       "tier": "t1–t7",
       "role": "决定设备能级，即供电等级上限",
       "origin": "materials",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:casing_t1",
+        "base:casing_t2",
+        "base:casing_t3",
+        "base:casing_t4",
+        "base:casing_t5",
+        "base:casing_t6",
+        "base:casing_t7"
+      ]
     },
     {
       "file": "content-materials",
@@ -954,6 +1190,15 @@
       "role": "决定并行工位，每高出设备能级一级加 1 个工位，最多加 2 个",
       "origin": "materials",
       "phase": "first",
+      "existing": [
+        "base:control_board_t1",
+        "base:control_board_t2",
+        "base:control_board_t3",
+        "base:control_board_t4",
+        "base:control_board_t5",
+        "base:control_board_t6",
+        "base:control_board_t7"
+      ],
       "attrs": {
         "owner:base:control_board_t2": "power",
         "owner:base:control_board_t3": "power",
@@ -982,7 +1227,16 @@
       "tier": "t1–t7",
       "role": "旋转动力，比设备高至少一级时解锁超频档",
       "origin": "materials",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:drive_t1",
+        "base:drive_t2",
+        "base:drive_t3",
+        "base:drive_t4",
+        "base:drive_t5",
+        "base:drive_t6",
+        "base:drive_t7"
+      ]
     },
     {
       "file": "content-materials",
@@ -1003,7 +1257,16 @@
       "tier": "t1–t7",
       "role": "推压与抓取，决定压板、成型等执行类工艺的能级",
       "origin": "materials",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:actuator_t1",
+        "base:actuator_t2",
+        "base:actuator_t3",
+        "base:actuator_t4",
+        "base:actuator_t5",
+        "base:actuator_t6",
+        "base:actuator_t7"
+      ]
     },
     {
       "file": "content-materials",
@@ -1105,7 +1368,10 @@
       "tier": "t0",
       "role": "手工锤板（3 锭成 2 板），损耗以碎粉返还",
       "origin": "materials",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:hammer"
+      ]
     },
     {
       "file": "content-materials",
@@ -1120,7 +1386,10 @@
       "tier": "t0",
       "role": "手工锉杆（1 锭成 1 杆）与手工齿轮，损耗以碎粉返还",
       "origin": "materials",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:file"
+      ]
     },
     {
       "file": "content-materials",
@@ -1137,7 +1406,12 @@
       "tier": "t1–t3",
       "role": "一级 48 格显示位置与主矿，二级 96 格加成分，三级 160 格加剩余块数与矿根，结果写入游戏内地图",
       "origin": "ore",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:prospector_t1",
+        "base:prospector_t2",
+        "base:prospector_t3"
+      ]
     },
     {
       "file": "content-materials",
@@ -1152,7 +1426,10 @@
       "tier": null,
       "role": "炉衬每 20 批消耗 1 块，缺砖时不开新批",
       "origin": "structures",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:refractory_brick"
+      ]
     },
     {
       "file": "content-materials",
@@ -1167,7 +1444,10 @@
       "tier": null,
       "role": "化工催化床每 50 批消耗 1 份",
       "origin": "chemistry",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:catalyst"
+      ]
     },
     {
       "file": "content-materials",
@@ -1182,7 +1462,10 @@
       "tier": null,
       "role": "培养罐接种用，从特产稀有材料中获得，首件",
       "origin": "culture-and-radiation",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:culture_sample"
+      ]
     },
     {
       "file": "content-materials",
@@ -1199,7 +1482,12 @@
       "tier": "t1–t3",
       "role": "放进放射源仓，各档初始强度和半衰期不同，到期整段减半",
       "origin": "culture-and-radiation",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:source_rod_t1",
+        "base:source_rod_t2",
+        "base:source_rod_t3"
+      ]
     },
     {
       "file": "content-materials",

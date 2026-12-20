@@ -18,7 +18,10 @@
       "tier": "2",
       "role": "最佳流量 200，峰值效率 70%，寿命 20 小时",
       "origin": "large-turbines.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:turbine_rotor_iron"
+      ]
     },
     {
       "file": "content",
@@ -33,7 +36,10 @@
       "tier": "3",
       "role": "最佳流量 400，峰值效率 80%，寿命 40 小时",
       "origin": "large-turbines.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:turbine_rotor_steel"
+      ]
     },
     {
       "file": "content",
@@ -48,7 +54,10 @@
       "tier": "4",
       "role": "最佳流量 800，峰值效率 85%，寿命 80 小时",
       "origin": "large-turbines.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:turbine_rotor_titanium"
+      ]
     },
     {
       "file": "content",
@@ -63,7 +72,10 @@
       "tier": "5",
       "role": "最佳流量 1,600，峰值效率 90%，寿命 160 小时",
       "origin": "large-turbines.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:turbine_rotor_refractory"
+      ]
     },
     {
       "file": "content",
@@ -78,7 +90,10 @@
       "tier": "0",
       "role": "风机叶片，额定 8，空域半径 4",
       "origin": "kinetic-renewables.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:blade_wood"
+      ]
     },
     {
       "file": "content",
@@ -93,7 +108,10 @@
       "tier": "1",
       "role": "风机叶片，额定 24，空域半径 6",
       "origin": "kinetic-renewables.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:blade_metal"
+      ]
     },
     {
       "file": "content",
@@ -108,7 +126,10 @@
       "tier": "2",
       "role": "风机叶片，额定 72，空域半径 8",
       "origin": "kinetic-renewables.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:blade_composite"
+      ]
     },
     {
       "file": "content",
@@ -156,7 +177,10 @@
       "tier": "2",
       "role": "容量 400,000，能量口宽 1",
       "origin": "energy-storage.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:battery_t2"
+      ]
     },
     {
       "file": "content",
@@ -171,7 +195,10 @@
       "tier": "3",
       "role": "容量 3,000,000，能量口宽 2",
       "origin": "energy-storage.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:battery_t3"
+      ]
     },
     {
       "file": "content",
@@ -186,7 +213,10 @@
       "tier": null,
       "role": "柜内插槽，给手持电池从柜内存量充电，不占能量口",
       "origin": "energy-storage.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:battery_charge_slot"
+      ]
     },
     {
       "file": "content",
@@ -201,7 +231,10 @@
       "tier": "1",
       "role": "手持电池，容量 2,000",
       "origin": "energy-storage.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:cell_t1"
+      ]
     },
     {
       "file": "content",
@@ -216,7 +249,10 @@
       "tier": "2",
       "role": "手持电池，容量 16,000",
       "origin": "energy-storage.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:cell_t2"
+      ]
     },
     {
       "file": "content",
@@ -231,7 +267,10 @@
       "tier": "3",
       "role": "手持电池，容量 120,000",
       "origin": "energy-storage.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:cell_t3"
+      ]
     },
     {
       "file": "content",
@@ -246,7 +285,10 @@
       "tier": "1",
       "role": "储能柜配方部件，一级柜用 4 个",
       "origin": "energy-storage.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:battery_pack_t1"
+      ]
     },
     {
       "file": "content",
@@ -261,7 +303,10 @@
       "tier": "2",
       "role": "储能柜配方部件，二级柜用 8 个",
       "origin": "energy-storage.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:battery_pack_t2"
+      ]
     },
     {
       "file": "content",
@@ -276,7 +321,10 @@
       "tier": "3",
       "role": "三级储能柜配方部件，用 8 个",
       "origin": "energy-storage.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:capacitor_pack_t3"
+      ]
     },
     {
       "file": "content",
@@ -469,7 +517,10 @@
       "tier": "1",
       "role": "连接第 1 级与第 0 级两个段，高侧宽 1、低侧宽 4，容量按高侧额定功率，双向无损",
       "origin": "grid-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:transformer_t1"
+      ]
     },
     {
       "file": "content",
@@ -484,7 +535,10 @@
       "tier": "2",
       "role": "连接第 2 级与第 1 级两个段，高侧宽 1、低侧宽 4，容量按高侧额定功率，双向无损",
       "origin": "grid-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:transformer_t2"
+      ]
     },
     {
       "file": "content",
@@ -499,7 +553,10 @@
       "tier": "3",
       "role": "连接第 3 级与第 2 级两个段，高侧宽 1、低侧宽 4，容量按高侧额定功率，双向无损",
       "origin": "grid-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:transformer_t3"
+      ]
     },
     {
       "file": "content",
@@ -514,7 +571,10 @@
       "tier": "4",
       "role": "连接第 4 级与第 3 级两个段，高侧宽 1、低侧宽 4，容量按高侧额定功率，双向无损",
       "origin": "grid-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:transformer_t4"
+      ]
     },
     {
       "file": "content",
@@ -529,7 +589,10 @@
       "tier": "5",
       "role": "连接第 5 级与第 4 级两个段，高侧宽 1、低侧宽 4，容量按高侧额定功率，双向无损",
       "origin": "grid-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:transformer_t5"
+      ]
     },
     {
       "file": "content",
@@ -544,7 +607,10 @@
       "tier": "6",
       "role": "连接第 6 级与第 5 级两个段，高侧宽 1、低侧宽 4，容量按高侧额定功率，双向无损",
       "origin": "grid-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:transformer_t6"
+      ]
     },
     {
       "file": "content",
@@ -559,7 +625,10 @@
       "tier": "7",
       "role": "连接第 7 级与第 6 级两个段，高侧宽 1、低侧宽 4，容量按高侧额定功率，双向无损",
       "origin": "grid-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:transformer_t7"
+      ]
     },
     {
       "file": "content",
@@ -574,7 +643,10 @@
       "tier": "4",
       "role": "容量 3,000，不分能级，只能经端站接入",
       "origin": "long-range-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:busbar_t4"
+      ]
     },
     {
       "file": "content",
@@ -589,7 +661,10 @@
       "tier": "6",
       "role": "容量 30,000",
       "origin": "long-range-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:busbar_t6"
+      ]
     },
     {
       "file": "content",
@@ -604,7 +679,10 @@
       "tier": "7",
       "role": "容量 300,000",
       "origin": "long-range-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:busbar_t7"
+      ]
     },
     {
       "file": "content",
@@ -619,7 +697,10 @@
       "tier": "1",
       "role": "一侧接能级 1 的段（上限为额定功率 × 4），另一侧接母线，兼做变压",
       "origin": "long-range-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:busbar_terminal_t1"
+      ]
     },
     {
       "file": "content",
@@ -634,7 +715,10 @@
       "tier": "2",
       "role": "一侧接能级 2 的段（上限为额定功率 × 4），另一侧接母线，兼做变压",
       "origin": "long-range-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:busbar_terminal_t2"
+      ]
     },
     {
       "file": "content",
@@ -649,7 +733,10 @@
       "tier": "3",
       "role": "一侧接能级 3 的段（上限为额定功率 × 4），另一侧接母线，兼做变压",
       "origin": "long-range-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:busbar_terminal_t3"
+      ]
     },
     {
       "file": "content",
@@ -664,7 +751,10 @@
       "tier": "4",
       "role": "一侧接能级 4 的段（上限为额定功率 × 4），另一侧接母线，兼做变压",
       "origin": "long-range-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:busbar_terminal_t4"
+      ]
     },
     {
       "file": "content",
@@ -679,7 +769,10 @@
       "tier": "5",
       "role": "一侧接能级 5 的段（上限为额定功率 × 4），另一侧接母线，兼做变压",
       "origin": "long-range-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:busbar_terminal_t5"
+      ]
     },
     {
       "file": "content",
@@ -694,7 +787,10 @@
       "tier": "6",
       "role": "一侧接能级 6 的段（上限为额定功率 × 4），另一侧接母线，兼做变压",
       "origin": "long-range-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:busbar_terminal_t6"
+      ]
     },
     {
       "file": "content",
@@ -709,7 +805,10 @@
       "tier": "7",
       "role": "一侧接能级 7 的段（上限为额定功率 × 4），另一侧接母线，兼做变压",
       "origin": "long-range-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:busbar_terminal_t7"
+      ]
     },
     {
       "file": "content",
@@ -724,7 +823,10 @@
       "tier": "4",
       "role": "每段最长 64 格，中继塔处可转向和分支",
       "origin": "long-range-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:busbar_relay_t4"
+      ]
     },
     {
       "file": "content",
@@ -739,7 +841,10 @@
       "tier": "6",
       "role": "同上，二级",
       "origin": "long-range-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:busbar_relay_t6"
+      ]
     },
     {
       "file": "content",
@@ -754,7 +859,10 @@
       "tier": "7",
       "role": "同上，三级",
       "origin": "long-range-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:busbar_relay_t7"
+      ]
     },
     {
       "file": "content",
@@ -769,7 +877,10 @@
       "tier": null,
       "role": "成对使用，容量 10,000，每端固定自耗 200 单位/秒，双向",
       "origin": "long-range-transmission.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:remote_station"
+      ]
     },
     {
       "file": "content",
@@ -844,7 +955,10 @@
       "tier": "0",
       "role": "贴在设备或线缆上显示 1 个读数，随首台发电机解锁",
       "origin": "power-monitoring.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:readout_plate"
+      ]
     },
     {
       "file": "content",
@@ -859,7 +973,10 @@
       "tier": "2",
       "role": "可拼接屏幕，从基地对象列表挑多个对象的多个读数",
       "origin": "power-monitoring.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:info_screen"
+      ]
     },
     {
       "file": "content",
@@ -874,7 +991,10 @@
       "tier": "2",
       "role": "读数越过上下阈值时输出控制信号，带回差",
       "origin": "power-monitoring.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:threshold_switch"
+      ]
     },
     {
       "file": "content",
@@ -949,7 +1069,10 @@
       "tier": null,
       "role": "固体燃料，热值 300/份",
       "origin": "fuel-generators.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:firewood"
+      ]
     },
     {
       "file": "content",
@@ -1000,7 +1123,10 @@
       "tier": null,
       "role": "固体燃料，热值 1,600/份，焦炉另出焦油",
       "origin": "fuel-generators.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:coke"
+      ]
     },
     {
       "file": "content",
@@ -1107,7 +1233,10 @@
       "tier": null,
       "role": "可燃废料，热值 80/份",
       "origin": "waste-to-power.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:straw"
+      ]
     },
     {
       "file": "content",
@@ -1122,7 +1251,10 @@
       "tier": null,
       "role": "可燃废料，热值 300/份",
       "origin": "waste-to-power.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:tar_residue"
+      ]
     },
     {
       "file": "content",
@@ -1137,7 +1269,10 @@
       "tier": null,
       "role": "可燃废料，热值 600/份",
       "origin": "waste-to-power.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:plastic_scrap"
+      ]
     },
     {
       "file": "content",
@@ -1167,7 +1302,10 @@
       "tier": null,
       "role": "焚烧产物，每 10 份固体废料 1 份，可用于肥料或建材",
       "origin": "waste-to-power.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:ash"
+      ]
     },
     {
       "file": "content",
@@ -1362,7 +1500,10 @@
       "tier": "3",
       "role": "耗尽后留在格子里，交化工篇再处理",
       "origin": "fission-core.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:fission_rod_spent"
+      ]
     },
     {
       "file": "content",
@@ -1423,7 +1564,10 @@
       "tier": null,
       "role": "焚烧炉和大型内衬配方用",
       "origin": "waste-to-power.md",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:firebrick"
+      ]
     },
     {
       "file": "content",
