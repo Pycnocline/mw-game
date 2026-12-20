@@ -20,7 +20,7 @@ const PITCH: i32 = 3;
 /// 每种配料灌多少批。
 const BATCHES: u32 = 40;
 /// 发电机一次灌煤的份数，灌到装不下为止。
-const COAL_STEP: u32 = 64;
+pub const COAL_STEP: u32 = 64;
 /// 工厂区西端离原点的距离。
 pub const ORIGIN_X: i32 = 24;
 /// 工厂区地面以上放置的高度（超平坦地表 64，上面一格）。
@@ -44,6 +44,15 @@ pub struct RecipeLine {
     pub inputs: Vec<(String, u32)>,
     /// 产物物品键。
     pub product: String,
+}
+
+/// 去掉 `skip_stations.txt` 里的设备后的单元清单。
+pub fn machines(game: &VoxelGame) -> Vec<Cell> {
+    let skip = parse_pending(SKIP);
+    plan(game)
+        .into_iter()
+        .filter(|c| !skip.contains_key(&c.station))
+        .collect()
 }
 
 /// 从配方表取出所有设备加工配方，按设备分组。

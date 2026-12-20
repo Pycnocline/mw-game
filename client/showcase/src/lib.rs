@@ -8,6 +8,10 @@
 //! - [`ctx`]：游戏驱动（传送、等区块、推进游戏时间）。
 //! - [`factory`]：工厂区，每种设备一个“发电机 - 线缆 - 设备”单元，灌料后验证真的在产出。
 //! - [`garden`]：花园区，像玩家一样开垦、播种，作物随游戏时间成熟。
+//! - [`wells`]：流体田分区，水田上的抽水站持续出水。
+//! - [`lines`]：物流分区，设备之间用物品管相连。
+//! - [`kiln`]：窑炉分区，多方块窑体加热出料。
+//! - [`vault`]：库网分区，盘架、线路、终端联网。
 //! - [`coverage`]：玩法包与分区的对照检查。
 //! - [`report`]：写出分区坐标说明。
 #![warn(missing_docs)]
@@ -16,8 +20,13 @@
 pub mod coverage;
 pub mod ctx;
 pub mod factory;
+pub mod fauna;
 pub mod garden;
+pub mod kiln;
+pub mod lines;
 pub mod report;
+pub mod vault;
+pub mod wells;
 
 /// 一个分区在世界里的位置与验证结果，供 [`report`] 汇总。
 #[derive(Clone, Debug, Default)]

@@ -1968,9 +1968,11 @@ name = "mw-showcase"
 version = "0.2.0"
 dependencies = [
  "glam",
+ "mw-fluidfield",
  "mw-items",
  "mw-play",
  "mw-player",
+ "mw-runtime",
  "mw-scene",
  "mw-stream",
  "mw-world",

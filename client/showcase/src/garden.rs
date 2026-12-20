@@ -3,7 +3,7 @@
 //!
 //! 作物清单取自农耕包公开的阶段方块表，不在这里写死作物名。
 
-use crate::ctx::{advance_ms, goto, settle};
+use crate::ctx::{advance_ms, goto, revive, settle};
 use crate::ZoneReport;
 use mw_items::{ItemStack, PlayerInv};
 use mw_play::{
@@ -76,10 +76,7 @@ pub fn build(game: &mut VoxelGame) -> Result<(ZoneReport, Vec<Plot>), String> {
     let crops: [(&'static str, mw_items::ItemId); 1] = [("wheat", seed)];
     for (i, (crop, seed)) in crops.into_iter().enumerate() {
         let soil = BlockPos::new(ORIGIN_X, Y, i as i32 * PITCH);
-        if game.vitals_view().dead {
-            game.respawn();
-            game.heal(20);
-        }
+        revive(game);
         goto(game, soil)?;
         inv.inv.set(0, Some(ItemStack::new(hoe, 1)));
         inv.inv.set(1, Some(ItemStack::new(seed, 4)));
