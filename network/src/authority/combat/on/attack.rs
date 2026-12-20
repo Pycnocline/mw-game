@@ -9,7 +9,7 @@ use crate::authority::state::AuthorityState;
 use anyhow::{anyhow, bail, Context, Result};
 use mw_actions::reach::block_reach;
 use mw_journal::Handoff;
-use mw_mod_combat::host::{Strike, BONE_ITEM, MOB_WANDERER_KIND};
+use mw_mod_combat::host::{Strike, BONE_ITEM, MOB_KINDS};
 use mw_mod_player::{Intent, Op, PlayerDomain, PlayerRead, PlayerStage};
 use mw_runtime::action::{Domain, ResKey, Stage};
 use mw_session::{Digest, OpId, PlayerId};
@@ -59,7 +59,7 @@ pub(in crate::authority) fn run(
         .map(|s| snap.registry().get(s.item).key.clone());
     let mob = st
         .wildlife
-        .active_of(MOB_WANDERER_KIND)
+        .active_of_any(&MOB_KINDS)
         .into_iter()
         .find(|&(id, _)| id == actor_id)
         .map(|(_, pose)| pose)

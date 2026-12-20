@@ -9,7 +9,7 @@ use crate::VoxelGame;
 use mw_player::{FrameInput, FrameOutput as PlayerOutput};
 
 /// 战斗包敌怪的稳定种类名。不依赖 `combat` 特性，没装战斗包时注册表里查不到它，也就不会命中。
-const MOB_KIND: &str = "base:mob_wanderer";
+const MOB_KINDS: [&str; 2] = ["base:mob_wanderer", "base:mob_wanderer_ranged"];
 
 impl VoxelGame {
     /// 每个远端帧调用：冷却走完且按住攻击时，记下视线上最近的敌怪。
@@ -30,9 +30,12 @@ impl VoxelGame {
             return;
         }
         let is_mob = self.remote_life.as_ref().is_some_and(|life| {
-            life.records
-                .get(&hit.id)
-                .is_some_and(|rec| self.dim.actors.kind_name(rec.kind) == Some(MOB_KIND))
+            life.records.get(&hit.id).is_some_and(|rec| {
+                self.dim
+                    .actors
+                    .kind_name(rec.kind)
+                    .is_some_and(|k| MOB_KINDS.contains(&k))
+            })
         });
         let Some(edits) = self.remote_edits.as_mut().filter(|_| is_mob) else {
             return;

@@ -6,6 +6,10 @@ use mw_runtime::{ActorSpec, Residency};
 pub const COMBAT_STATE_DOMAIN: &str = "combat_state";
 /// 敌对漫游者生物种类名称。
 pub const MOB_WANDERER_KIND: &str = "base:mob_wanderer";
+/// 远程骷髅类敌怪的种类名：沿用怪物表里“远程”变体的编号，保持表不变。
+pub const MOB_ARCHER_KIND: &str = "base:mob_wanderer_ranged";
+/// 所有敌怪种类：近战僵尸类在前，远程骷髅类在后。
+pub const MOB_KINDS: [&str; 2] = [MOB_WANDERER_KIND, MOB_ARCHER_KIND];
 /// 木剑物品键名。
 pub const WOODEN_SWORD: &str = "wooden_sword";
 /// 铁剑物品键名。
@@ -31,6 +35,16 @@ pub const MOB_ATTACK_RADIUS_MM: i64 = 1_800;
 pub const MOB_ATTACK_COOLDOWN_MS: u64 = 1_000;
 /// 敌怪追击速度（毫米每秒）。
 pub const MOB_CHASE_SPEED_MM_S: i64 = 2_200;
+/// 远程敌怪射击的最远距离（毫米）。
+pub const ARCHER_RANGE_MM: i64 = 9_000;
+/// 远程敌怪愿意站定的最近距离（毫米），更近就后退。
+pub const ARCHER_HOLD_MIN_MM: i64 = 5_000;
+/// 远程敌怪愿意站定的最远距离（毫米），更远就靠近。
+pub const ARCHER_HOLD_MAX_MM: i64 = 8_000;
+/// 远程敌怪两次射击之间的冷却（毫秒）。
+pub const ARCHER_COOLDOWN_MS: u64 = 2_000;
+/// 刷怪时出骷髅类的百分比。
+pub const ARCHER_SPAWN_PERCENT: u32 = 35;
 /// 两次刷怪之间的最短间隔（毫秒）。
 pub const SPAWN_INTERVAL_MS: u64 = 5_000;
 /// 同时存在的敌怪上限。

@@ -53,3 +53,21 @@ pub fn sky_penalty(weather_penalty: u8, is_night: bool) -> u8 {
         weather_penalty
     }
 }
+
+/// 两点（毫米）之间的视线是否畅通：沿线每 500 毫米取一格，遇到固体就算被挡。
+/// 未加载的格不当作遮挡，端点所在的格也不查（脚和眼睛可以贴着墙）。
+pub fn line_clear(g: &dyn Ground, from_mm: [i64; 3], to_mm: [i64; 3]) -> bool {
+    let d = [0, 1, 2].map(|k| (to_mm[k] - from_mm[k]) as f64);
+    let len = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+    let steps = (len / 500.0).ceil() as i64;
+    let cell_of = |p: [f64; 3]| p.map(|v| (v / 1_000.0).floor() as i32);
+    let (first, last) = (
+        cell_of(from_mm.map(|v| v as f64)),
+        cell_of(to_mm.map(|v| v as f64)),
+    );
+    (1..steps).all(|i| {
+        let t = i as f64 / steps as f64;
+        let c = cell_of([0, 1, 2].map(|k| from_mm[k] as f64 + d[k] * t));
+        c == first || c == last || g.cell(c).is_none_or(|cell| !cell.solid)
+    })
+}

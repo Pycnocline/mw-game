@@ -5,8 +5,8 @@ use mw_runtime::{ActorPose, Residency};
 use std::collections::BTreeSet;
 
 /// 地面在 y < 5 的整片实心，光照由字段给定。
-struct Flat {
-    light: u8,
+pub(super) struct Flat {
+    pub light: u8,
 }
 
 impl Ground for Flat {
@@ -32,7 +32,7 @@ impl ActorLookup for Book {
     }
 }
 
-fn at(x: i32, z: i32) -> ActorPose {
+pub(super) fn at(x: i32, z: i32) -> ActorPose {
     ActorPose {
         pos_mm: [x, 5_000, z],
         vel_mm_s: [0; 3],
@@ -40,7 +40,7 @@ fn at(x: i32, z: i32) -> ActorPose {
     }
 }
 
-fn open_empty(seed: u64) -> CombatHost {
+pub(super) fn open_empty(seed: u64) -> CombatHost {
     CombatHost::open(seed, 0, None, &Book(vec![])).unwrap().0
 }
 
@@ -106,6 +106,7 @@ fn mob_chases_waits_and_strikes_on_cooldown() {
     let me = [Target {
         key: 3,
         pos_mm: [0, 0],
+        eye_y_mm: 6_620,
     }];
     // 远处的怪不动；12 格内开始追，一秒走 2200 毫米。
     let far = at(20_000, 0);
@@ -146,6 +147,7 @@ fn nearest_player_is_chosen_with_ties_to_the_lower_key() {
     let t = |key, x| Target {
         key,
         pos_mm: [x, 0],
+        eye_y_mm: 6_620,
     };
     let pose = at(0, 0);
     let out = host.step_ai(5_000, 0, &[(1, pose)], &[t(9, 1_000), t(4, -1_000)], &g);

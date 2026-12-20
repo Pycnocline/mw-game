@@ -1,13 +1,17 @@
 //! 敌怪追击与近战：只算决定，不碰世界。宿主把位姿与玩家伤害落实到自己的世界。
 
 use super::data::{
-    BASE_MOB_DAMAGE, MOB_AGGRO_RADIUS_MM, MOB_ATTACK_COOLDOWN_MS, MOB_ATTACK_RADIUS_MM,
+    ARCHER_COOLDOWN_MS, ARCHER_HOLD_MAX_MM, ARCHER_HOLD_MIN_MM, ARCHER_RANGE_MM, BASE_MOB_DAMAGE,
+    MOB_AGGRO_RADIUS_MM, MOB_ARCHER_KIND, MOB_ATTACK_COOLDOWN_MS, MOB_ATTACK_RADIUS_MM,
     MOB_CHASE_SPEED_MM_S,
 };
 use super::driver::CombatHost;
-use super::ground::{standable_feet, Ground};
+use super::ground::{line_clear, standable_feet, Ground};
 use mw_combat::{resolve, Elite, NoArmor};
 use mw_runtime::ActorPose;
+
+/// 远程敌怪的眼高（毫米），视线从这里出发。
+const ARCHER_EYE_MM: i64 = 1_500;
 
 /// 一名可被追击的玩家，水平位置以毫米计。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -16,6 +20,8 @@ pub struct Target {
     pub key: u64,
     /// 水平位置 `[x, z]`（毫米）。
     pub pos_mm: [i64; 2],
+    /// 玩家眼睛的高度（毫米），远程敌怪用它判断视线。
+    pub eye_y_mm: i64,
 }
 
 /// 一次敌怪近战命中，伤害已按精英词缀与护甲结算，由宿主交给玩家体征。
@@ -58,12 +64,18 @@ impl CombatHost {
                 continue;
             };
             let (elite, last_attack_ms) = (mob.elite.clone(), mob.last_attack_ms);
+            let archer = mob.kind == MOB_ARCHER_KIND;
+            let (reach_mm, cooldown_ms) = if archer {
+                (ARCHER_RANGE_MM, ARCHER_COOLDOWN_MS)
+            } else {
+                (MOB_ATTACK_RADIUS_MM, MOB_ATTACK_COOLDOWN_MS)
+            };
             let near = targets.iter().map(|t| {
                 let dx = t.pos_mm[0] - i64::from(pose.pos_mm[0]);
                 let dz = t.pos_mm[1] - i64::from(pose.pos_mm[2]);
-                (dx * dx + dz * dz, t.key, dx, dz)
+                (dx * dx + dz * dz, t.key, dx, dz, t.eye_y_mm)
             });
-            let Some((dist_sq, key, dx, dz)) = near.min_by_key(|&(d, k, ..)| (d, k)) else {
+            let Some((dist_sq, key, dx, dz, eye_y)) = near.min_by_key(|&(d, k, ..)| (d, k)) else {
                 continue;
             };
             if dist_sq > MOB_AGGRO_RADIUS_MM * MOB_AGGRO_RADIUS_MM {
@@ -71,9 +83,31 @@ impl CombatHost {
             }
             out.frozen.push(id);
             let dist = (dist_sq as f64).sqrt().max(1.0);
-            if dt_ms > 0 && dist > 1_200.0 {
+            // 前进为 1、后退为 -1、原地为 0：近战一路贴上去，远程保持在射程内的舒适距离。
+            // 远程敌怪的视线：眼睛到眼睛之间有固体就看不见玩家，不射击，只会设法靠近。
+            let sees = !archer
+                || line_clear(
+                    g,
+                    [
+                        i64::from(pose.pos_mm[0]),
+                        i64::from(pose.pos_mm[1]) + ARCHER_EYE_MM,
+                        i64::from(pose.pos_mm[2]),
+                    ],
+                    [t_x(&pose, dx), eye_y, t_z(&pose, dz)],
+                );
+            let heading: i64 = if !archer {
+                i64::from(dist > 1_200.0)
+            } else if !sees || dist > ARCHER_HOLD_MAX_MM as f64 {
+                1
+            } else if dist < ARCHER_HOLD_MIN_MM as f64 {
+                -1
+            } else {
+                0
+            };
+            if dt_ms > 0 && (heading != 0 || archer) {
                 let speed_pct = elite.as_ref().map_or(100, Elite::speed_percent) as i64;
-                let step = (MOB_CHASE_SPEED_MM_S * speed_pct / 100) * (dt_ms as i64) / 1_000;
+                let step =
+                    heading * (MOB_CHASE_SPEED_MM_S * speed_pct / 100) * (dt_ms as i64) / 1_000;
                 let move_x = (dx as f64 / dist * step as f64).round() as i32;
                 let move_z = (dz as f64 / dist * step as f64).round() as i32;
                 let yaw = ((dx as f64).atan2(dz as f64).to_degrees() * 1_000.0)
@@ -102,8 +136,9 @@ impl CombatHost {
                 };
                 out.poses.push((id, next));
             }
-            if dist_sq <= MOB_ATTACK_RADIUS_MM * MOB_ATTACK_RADIUS_MM
-                && now_ms >= last_attack_ms.saturating_add(MOB_ATTACK_COOLDOWN_MS)
+            if sees
+                && dist_sq <= reach_mm * reach_mm
+                && now_ms >= last_attack_ms.saturating_add(cooldown_ms)
             {
                 let dmg_pct = elite.as_ref().map_or(100, Elite::damage_percent);
                 let raw = (BASE_MOB_DAMAGE * dmg_pct / 100).max(1);
@@ -118,4 +153,12 @@ impl CombatHost {
         }
         out
     }
+}
+
+fn t_x(pose: &ActorPose, dx: i64) -> i64 {
+    i64::from(pose.pos_mm[0]) + dx
+}
+
+fn t_z(pose: &ActorPose, dz: i64) -> i64 {
+    i64::from(pose.pos_mm[2]) + dz
 }

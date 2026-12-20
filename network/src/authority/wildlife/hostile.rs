@@ -18,6 +18,13 @@ impl Wildlife {
         handle.is_some() && self.actor_record(id).map(|r| r.kind) == handle
     }
 
+    /// 若干种类合在一起的活跃个体与位姿，按编号升序。
+    pub(in crate::authority) fn active_of_any(&self, kinds: &[&str]) -> Vec<(u64, ActorPose)> {
+        let mut out: Vec<_> = kinds.iter().flat_map(|k| self.active_of(k)).collect();
+        out.sort_by_key(|&(id, _)| id);
+        out
+    }
+
     /// 指定种类的活跃个体与位姿，按编号升序。
     pub(in crate::authority) fn active_of(&self, kind: &str) -> Vec<(u64, ActorPose)> {
         let Some(handle) = self.actors.names().handle(kind) else {

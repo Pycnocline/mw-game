@@ -4,7 +4,7 @@
 use crate::survival::Mode;
 use crate::PackContext;
 use mw_mod_combat::host::{
-    sky_penalty, ActorInfo, ActorLookup, Cell, CombatHost, Ground, Target, MOB_WANDERER_KIND,
+    sky_penalty, ActorInfo, ActorLookup, Cell, CombatHost, Ground, Target, MOB_KINDS,
 };
 use mw_runtime::ActorPose;
 use mw_vitals::DamageSource;
@@ -46,7 +46,10 @@ impl ActorLookup for ActorBook<'_, '_> {
     fn actor(&self, id: u64) -> Option<ActorInfo> {
         let rec = self.0.record(id)?;
         Some(ActorInfo {
-            is_mob: self.0.kind_name(rec.kind) == Some(MOB_WANDERER_KIND),
+            is_mob: self
+                .0
+                .kind_name(rec.kind)
+                .is_some_and(|k| MOB_KINDS.contains(&k)),
             pos_mm: rec.pose.pos_mm,
         })
     }
@@ -56,7 +59,11 @@ impl ActorLookup for ActorBook<'_, '_> {
 pub(crate) fn active_mobs(ctx: &PackContext<'_>) -> Vec<(u64, ActorPose)> {
     ctx.actors
         .active()
-        .filter(|r| ctx.actors.kind_name(r.kind) == Some(MOB_WANDERER_KIND))
+        .filter(|r| {
+            ctx.actors
+                .kind_name(r.kind)
+                .is_some_and(|k| MOB_KINDS.contains(&k))
+        })
         .map(|r| (r.id, r.pose))
         .collect()
 }
@@ -77,7 +84,7 @@ pub(crate) fn try_spawn_mob(host: &mut CombatHost, ctx: &mut PackContext<'_>) {
     let pos_mm = [x * 1_000 + 500, y * 1_000, z * 1_000 + 500];
     let spawned = ctx
         .actors
-        .spawn_kind(MOB_WANDERER_KIND, pos_mm, Some(plan.residency));
+        .spawn_kind(plan.kind, pos_mm, Some(plan.residency));
     host.finish_spawn(&plan, spawned, ctx.now_ms);
 }
 
@@ -97,6 +104,7 @@ pub(crate) fn step_mob_ai(host: &mut CombatHost, dt_ms: u64, ctx: &mut PackConte
             (ctx.player_pos.x * 1_000.0) as i64,
             (ctx.player_pos.z * 1_000.0) as i64,
         ],
+        eye_y_mm: (ctx.player_eye.y * 1_000.0) as i64,
     };
     let ground = WorldGround {
         world: ctx.world,

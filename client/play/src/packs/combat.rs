@@ -6,7 +6,7 @@ use crate::pack::{ActorTypeReg, GameplayPack};
 use crate::pack_ctx::{InteractionOutcome, PackContext};
 use crate::packs::combat_data::{
     actor_regs, BONE_ITEM, COMBAT_ITEMS_JSON, COMBAT_PACK_ID, COMBAT_RECIPES_JSON,
-    COMBAT_STATE_DOMAIN, MOB_WANDERER_KIND,
+    COMBAT_STATE_DOMAIN, MOB_ARCHER_KIND, MOB_KINDS,
 };
 use crate::packs::combat_ops::{step_mob_ai, try_spawn_mob, ActorBook};
 use mw_items::{Catalog, DataError, ItemRegistry};
@@ -122,7 +122,11 @@ impl GameplayPack for CombatPack {
         let Some(rec) = ctx.actors.record(actor_id) else {
             return InteractionOutcome::Ignored;
         };
-        if ctx.actors.kind_name(rec.kind) != Some(MOB_WANDERER_KIND) {
+        if !ctx
+            .actors
+            .kind_name(rec.kind)
+            .is_some_and(|k| MOB_KINDS.contains(&k))
+        {
             return InteractionOutcome::Ignored;
         }
         let held = ctx.held_key().map(str::to_owned);
@@ -147,7 +151,7 @@ impl GameplayPack for CombatPack {
         _world: &World,
         _items: &ItemRegistry,
     ) -> Vec<LookLine> {
-        if kind_name != MOB_WANDERER_KIND {
+        if !MOB_KINDS.contains(&kind_name) {
             return Vec::new();
         }
         match self
@@ -156,11 +160,13 @@ impl GameplayPack for CombatPack {
             .and_then(|h| h.view().enemies.get(&actor_id))
         {
             Some(mob) => {
-                let title = crate::i18n::tr(if mob.elite.is_some() {
-                    "play.combat.elite_wanderer"
-                } else {
-                    "play.combat.wanderer"
-                });
+                let title =
+                    crate::i18n::tr(match (kind_name == MOB_ARCHER_KIND, mob.elite.is_some()) {
+                        (false, true) => "play.combat.elite_wanderer",
+                        (false, false) => "play.combat.wanderer",
+                        (true, true) => "play.combat.elite_archer",
+                        (true, false) => "play.combat.archer",
+                    });
                 let (hp_s, max_s) = (mob.fighter.hp.to_string(), mob.fighter.max_hp.to_string());
                 vec![
                     LookLine::brief(title),

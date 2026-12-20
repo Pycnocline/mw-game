@@ -1,6 +1,8 @@
 //! 刷怪：落点与光照判定、精英骰序。骰序沿用旧单机包，同一世界刷出同样的精英。
 
-use super::data::{MAX_HOSTILE_MOBS, MOB_WANDERER_KIND, SPAWN_INTERVAL_MS};
+use super::data::{
+    ARCHER_SPAWN_PERCENT, MAX_HOSTILE_MOBS, MOB_ARCHER_KIND, MOB_WANDERER_KIND, SPAWN_INTERVAL_MS,
+};
 use super::driver::CombatHost;
 use super::ground::{open_above, standable_feet, Ground};
 use mw_combat::{can_spawn_hostile, elite_roll, judge, pick_affixes, Elite};
@@ -14,6 +16,8 @@ const SURFACE_OPEN_HEIGHT: i32 = 12;
 pub struct SpawnPlan {
     /// 刷怪序号，也是骰序的第一个输入。
     pub idx: u64,
+    /// 刷出的敌怪种类：近战僵尸类或远程骷髅类。
+    pub kind: &'static str,
     /// 落脚的整格位置。
     pub feet: [i32; 3],
     /// 离基地（原点）的水平距离，决定精英概率。
@@ -73,8 +77,15 @@ pub(super) fn plan(
     } else {
         Residency::Ephemeral
     };
+    // 种类单独用一个骰位，不动旧骰序里的方向与精英判定。
+    let kind = if judge(seed, &[idx, 20]) % 100 < ARCHER_SPAWN_PERCENT {
+        MOB_ARCHER_KIND
+    } else {
+        MOB_WANDERER_KIND
+    };
     Some(SpawnPlan {
         idx,
+        kind,
         feet,
         dist,
         residency,
@@ -98,8 +109,8 @@ impl CombatHost {
         let [x, y, z] = plan.feet;
         let text = match spawned {
             Some(id) => format!(
-                "spawn_at {id} {MOB_WANDERER_KIND} {x} {y} {z} {} {} {now_ms}",
-                plan.idx, plan.dist
+                "spawn_at {id} {} {x} {y} {z} {} {} {now_ms}",
+                plan.kind, plan.idx, plan.dist
             ),
             None => format!("spawn_state {} {now_ms}", plan.idx.saturating_add(1)),
         };

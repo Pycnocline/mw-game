@@ -4,9 +4,7 @@ use super::ground::flag_table;
 use super::step::advance;
 use super::*;
 use crate::authority::terrain::TerrainSnapshot;
-use mw_mod_combat::host::{
-    Cell, Ground, MobHit as RefHit, Target, MOB_WANDERER_KIND as KIND, SPAWN_INTERVAL_MS,
-};
+use mw_mod_combat::host::{Cell, Ground, MobHit as RefHit, Target, MOB_KINDS, SPAWN_INTERVAL_MS};
 use mw_runtime::{ActorPose, MemoryStore};
 use mw_session::PlayerId;
 use mw_world::{BlockId, Chunk, ChunkPos, LocalPos};
@@ -61,7 +59,7 @@ fn server(seed: i64) -> (CombatServer, Wildlife) {
         0,
         &BTreeSet::from([ChunkPos::new(0, 0, 0)]),
         Default::default(),
-        &[(KIND, MOB_SPEC)],
+        &MOB_KINDS.map(|k| (k, MOB_SPEC)),
     )
     .unwrap();
     let combat = CombatServer {
@@ -102,6 +100,7 @@ fn reference(seed: u64, ticks: u64, step_ms: u64, me: [f32; 3]) -> (CombatHost, 
         let me_t = Target {
             key: ME.0,
             pos_mm: [(me[0] * 1_000.0) as i64, (me[2] * 1_000.0) as i64],
+            eye_y_mm: ((me[1] + 1.62) * 1_000.0) as i64,
         };
         let out = host.step_ai(now, now - last, &mobs, &[me_t], &Dark);
         for (id, pose) in out.poses {
@@ -209,9 +208,9 @@ fn spawned_mobs_are_published_as_actors_of_the_hostile_kind() {
         );
     }
     assert_eq!(combat.host.view().spawn_counter, 1);
-    let mobs = wildlife.active_of(KIND);
+    let mobs = wildlife.active_of_any(&MOB_KINDS);
     assert_eq!(mobs.len(), 1);
-    assert!(wildlife.is_kind(mobs[0].0, KIND));
+    assert!(MOB_KINDS.iter().any(|k| wildlife.is_kind(mobs[0].0, k)));
     assert!(combat.host.view().enemies.contains_key(&mobs[0].0));
     // 间隔没到不再刷。
     advance(
@@ -222,7 +221,7 @@ fn spawned_mobs_are_published_as_actors_of_the_hostile_kind() {
         &[(ME, [0.5, 1.0, 0.5])],
         5_000 + SPAWN_INTERVAL_MS - 1,
     );
-    assert_eq!(wildlife.active_of(KIND).len(), 1);
+    assert_eq!(wildlife.active_of_any(&MOB_KINDS).len(), 1);
 }
 
 #[test]
@@ -230,7 +229,7 @@ fn nobody_online_means_no_spawning_and_gone_mobs_are_dropped() {
     let (mut combat, mut wildlife) = server(SEED);
     let snap = terrain();
     advance(&mut combat, &mut wildlife, &snap, NIGHT, &[], 10_000);
-    assert!(wildlife.active_of(KIND).is_empty());
+    assert!(wildlife.active_of_any(&MOB_KINDS).is_empty());
     advance(
         &mut combat,
         &mut wildlife,
@@ -239,7 +238,7 @@ fn nobody_online_means_no_spawning_and_gone_mobs_are_dropped() {
         &[(ME, [0.5, 1.0, 0.5])],
         15_000,
     );
-    let id = wildlife.active_of(KIND)[0].0;
+    let id = wildlife.active_of_any(&MOB_KINDS)[0].0;
     wildlife.despawn(id);
     advance(&mut combat, &mut wildlife, &snap, NIGHT, &[], 16_000);
     assert!(combat.host.view().enemies.is_empty());
