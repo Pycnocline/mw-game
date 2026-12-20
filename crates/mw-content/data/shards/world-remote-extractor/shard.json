@@ -1,0 +1,88 @@
+{
+ "group": "world-remote-extractor",
+ "entries": [
+  {
+   "id": "base:extractor_controller",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "counts_only": "full_composition_surveyed",
+    "interval_ms_by_tier": {
+     "6": 2000,
+     "7": 1000
+    }
+   }
+  },
+  {
+   "id": "base:extractor_casing_t6",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "role": "structure_casing"
+   }
+  },
+  {
+   "id": "base:extractor_casing_t7",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "role": "structure_casing"
+   }
+  },
+  {
+   "id": "base:extractor_io",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "outputs": "ore"
+   }
+  },
+  {
+   "id": "base:extractor_power_port",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "grid": "high_power"
+   }
+  },
+  {
+   "id": "base:extractor_medium_port",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "accepts": "focus_medium",
+    "blocks_per_unit": 10
+   }
+  },
+  {
+   "id": "base:item_medium_focus_a",
+   "kind": "item",
+   "tier": 6,
+   "fields": {
+    "focus_slot": "a",
+    "blocks_per_unit": 10,
+    "weight_bonus": 5
+   }
+  },
+  {
+   "id": "base:item_medium_focus_b",
+   "kind": "item",
+   "tier": 6,
+   "fields": {
+    "focus_slot": "b",
+    "blocks_per_unit": 10,
+    "weight_bonus": 5
+   }
+  },
+  {
+   "id": "base:item_medium_focus_c",
+   "kind": "item",
+   "tier": 6,
+   "fields": {
+    "focus_slot": "c",
+    "blocks_per_unit": 10,
+    "weight_bonus": 5
+   }
+  }
+ ]
+}
