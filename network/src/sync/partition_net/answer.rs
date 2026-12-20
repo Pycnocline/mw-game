@@ -22,7 +22,10 @@ fn deferred(chunk: ChunkPos) -> ChunkReply {
 impl PartitionService {
     /// 一页快照最多放多少实体：受本轮剩余空间和配置的页大小限制。放不下一个就是 0。
     fn page_limit(&self, room: usize) -> usize {
-        let fit = room.saturating_sub(RECORD_MIN + SNAPSHOT_HEAD) / ENTITY_BYTES;
+        let fit = room
+            .min(MAX_FRAME)
+            .saturating_sub(RECORD_MIN + SNAPSHOT_HEAD)
+            / ENTITY_BYTES;
         fit.min(self.cfg.page_entities)
     }
 

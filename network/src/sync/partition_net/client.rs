@@ -1,7 +1,7 @@
 //! 网络客户端：持有镜像和名称表，生成 `MWA2` 请求，应用回复。
 //!
 //! 每个请求带一个本地递增的序号。回复可能乱序或迟到（连接重试、两路并发）：某个区块只接受
-//! 序号不小于已应用最大序号的回复，比它旧的回复在改动镜像前整条丢弃。
+//! 仍在视野中且序号大于已应用最大序号的回复。重复或迟到的记录在改动镜像前丢弃。
 
 use super::codec::encode_request;
 use super::decode::decode_reply;
@@ -66,6 +66,13 @@ impl PartClient {
         }
     }
 
+    /// 主动离开视野，丢弃未安装页与已安装实体。重新进入时从新快照开始。
+    pub fn leave(&mut self, chunk: ChunkPos) {
+        self.pending.remove(&chunk);
+        self.applied.remove(&chunk);
+        self.mirror.leave(chunk);
+    }
+
     /// 实体镜像。实体里的 `kind_slot` 是远端槽号，用 [`PartClient::local_kind`] 换成本地句柄。
     pub fn mirror(&self) -> &Mirror {
         &self.mirror
@@ -88,6 +95,8 @@ impl PartClient {
         let items = chunks
             .iter()
             .map(|&chunk| {
+                // 初次进入或离开后重进，以本次之前的序号为下界，不保留离开区块的条目。
+                self.applied.entry(chunk).or_insert(self.next_seq - 1);
                 let mut it = Item::new(chunk);
                 if let Some(p) = self.pending.get(&chunk) {
                     it.sub_epoch = p.key.sub_epoch;
@@ -130,7 +139,7 @@ impl PartClient {
         let mut report = PartReport::default();
         for (item, r) in req.items.iter().zip(reply.chunks) {
             let chunk = r.chunk;
-            if self.applied.get(&chunk).is_some_and(|&s| req.seq < s) {
+            if self.applied.get(&chunk).is_none_or(|&s| req.seq <= s) {
                 continue;
             }
             self.applied.insert(chunk, req.seq);
@@ -253,20 +262,34 @@ pub async fn sync_partition_with(
     let req = client.request(chunks);
     let query = encode_request(&ticket, req.have_table, &req.items);
     let (transport, mut reply) = session.request(mode, &query).await?;
-    let raw = timeout(REQUEST_DEADLINE, read_reply(&mut reply))
-        .await
-        .context("actor sync timed out")??;
+    let raw = read_reply(&mut reply, REQUEST_DEADLINE).await?;
     let report = client.apply(&req, &raw)?;
     Ok((transport, report))
 }
 
 /// 回复没有总长度前缀，读到流结束；总量先限制再收，不信任对端。
-async fn read_reply(reader: &mut (impl tokio::io::AsyncRead + Unpin)) -> Result<Vec<u8>> {
+async fn read_reply(
+    reader: &mut (impl tokio::io::AsyncRead + Unpin),
+    deadline: std::time::Duration,
+) -> Result<Vec<u8>> {
     let mut buf = Vec::new();
-    reader
-        .take(MAX_REPLY_BYTES as u64 + 1)
-        .read_to_end(&mut buf)
-        .await?;
+    let mut bounded = reader.take(MAX_REPLY_BYTES as u64 + 1);
+    timeout(deadline, bounded.read_to_end(&mut buf))
+        .await
+        .map_err(|_| crate::RequestError::Timeout)??;
     ensure!(buf.len() <= MAX_REPLY_BYTES, "actor reply exceeds budget");
     Ok(buf)
+}
+
+#[tokio::test]
+async fn stalled_reply_body_reports_a_retryable_timeout() {
+    use crate::RequestError;
+    use tokio::io::AsyncWriteExt;
+
+    let (mut tx, mut rx) = tokio::io::duplex(8);
+    tx.write_all(&[1]).await.unwrap();
+    let err = read_reply(&mut rx, std::time::Duration::ZERO)
+        .await
+        .unwrap_err();
+    assert_eq!(RequestError::of(&err), Some(RequestError::Timeout));
 }

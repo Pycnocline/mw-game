@@ -12,6 +12,7 @@ use std::time::{Duration, Instant};
 
 impl Worker {
     pub(super) fn enter_reconnect(&mut self, err: String) {
+        self.reset_actors();
         self.connected = false;
         self.outbox.pause();
         self.srv_outbox.pause();
@@ -276,6 +277,9 @@ impl Worker {
     }
 
     pub(super) async fn sync_chunks(&mut self) {
+        if let Some(actors) = &mut self.actors {
+            actors.tick(&self.client, &self.cfg).await;
+        }
         while let Some(pos) = self.pending_chunks.pop_front() {
             if !self.connected {
                 break;

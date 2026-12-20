@@ -74,7 +74,10 @@ impl Handlers {
                 .map(Reply::Owned);
         }
         if &message == crate::sync::ACTOR_REQUEST {
-            // 全世界的 `MWA1` 流默认不再提供：只有显式挂载内部测试用的 `world_wide` 服务才有。
+            // 已挂载分区服务时，即使宿主还挂着内部测试服务也不能退回全世界流。
+            if self.partition.is_some() {
+                return Err(crate::RequestError::Incompatible.into());
+            }
             return self
                 .actors
                 .as_ref()

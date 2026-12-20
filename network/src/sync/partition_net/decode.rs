@@ -131,7 +131,7 @@ fn read_payload(r: &mut Reader, chunk: ChunkPos) -> Result<Payload> {
             let mut frames = Vec::with_capacity(n);
             for _ in 0..n {
                 let (rev, count) = (r.u64()?, r.u32()? as usize);
-                ensure!(count * 25 <= r.left(), "bad actor event count");
+                ensure!(count <= r.left() / 25, "bad actor event count");
                 let mut events = Vec::with_capacity(count);
                 for _ in 0..count {
                     events.push(read_event(r, chunk)?);
@@ -148,7 +148,7 @@ fn read_payload(r: &mut Reader, chunk: ChunkPos) -> Result<Payload> {
             let (sub_epoch, stream_epoch, rev, snapshot) = (r.u64()?, r.u64()?, r.u64()?, r.u64()?);
             let (offset, next, count) = (r.u32()?, r.u32()?, r.u32()? as usize);
             ensure!(
-                count * ENTITY_BYTES <= r.left(),
+                count <= r.left().min(MAX_FRAME - RECORD_MIN - SNAPSHOT_HEAD) / ENTITY_BYTES,
                 "bad snapshot entity count"
             );
             let mut entities = Vec::with_capacity(count);
@@ -221,7 +221,10 @@ fn check(status: Status, payload: &Option<Payload>) -> Result<()> {
         (_, Some(Payload::Frames { frames, .. })) => {
             ensure!(!frames.is_empty(), "empty actor frames");
             for w in frames.windows(2) {
-                ensure!(w[1].0 == w[0].0 + 1, "actor frames are not contiguous");
+                ensure!(
+                    Some(w[1].0) == w[0].0.checked_add(1),
+                    "actor frames are not contiguous"
+                );
             }
             for (_, events) in frames {
                 ensure!(frame_bytes(events) <= MAX_FRAME, "oversized actor frame");
@@ -245,7 +248,7 @@ fn check(status: Status, payload: &Option<Payload>) -> Result<()> {
                 "complete status with more snapshot pages"
             );
             ensure!(
-                !entities.is_empty() && *next as usize == *offset as usize + entities.len(),
+                !entities.is_empty() && Some(*next) == offset.checked_add(entities.len() as u32),
                 "bad snapshot page offsets"
             );
             Ok(())

@@ -187,3 +187,63 @@ async fn a_full_128_chunk_request_fits_both_transports() -> Result<()> {
     }
     Ok(())
 }
+
+#[tokio::test]
+async fn mounting_partition_never_allows_legacy_global_bypass() -> Result<()> {
+    use mw_network::sync::{ActorPublication, ActorSyncService};
+    let names = NameTable::from_names(vec!["base:wanderer".into()]).unwrap();
+    let legacy = Arc::new(ActorSyncService::world_wide(
+        ActorPublication::new(&names)?,
+        |_| Some((PLAYER, 1)),
+    ));
+    let dir = tempfile::tempdir()?;
+    let id = Identity::load_or_create(dir.path())?;
+    let server = Server::bind("127.0.0.1:0".parse()?, Mode::Auto, &id)
+        .await?
+        .with_partition(service())
+        .with_actors(legacy);
+    let addr = server.local_addr();
+    tokio::spawn(server.run());
+    for mode in [Mode::Tcp, Mode::Quic] {
+        let mut c = ActorClient::new(&names);
+        let err = sync_actors(addr, mode, Trust::Pinned(id.fingerprint()), TICKET, &mut c)
+            .await
+            .unwrap_err();
+        assert_eq!(RequestError::of(&err), Some(RequestError::Incompatible));
+    }
+    Ok(())
+}
+
+#[test]
+fn large_page_setting_still_obeys_the_frame_budget_after_history_loss() -> Result<()> {
+    use mw_network::sync::part_encode_request;
+    let mut cfg = PartitionConfig {
+        page_entities: 0,
+        ..Default::default()
+    };
+    assert!(PartitionService::new(cfg, vec![], |_| None).is_err());
+    cfg.history.total_bytes = 0;
+    cfg.page_entities = usize::MAX;
+    let svc = PartitionService::new(cfg, vec![KINDS[0].into()], |_| Some((PLAYER, 1)))?;
+    svc.grant(PLAYER, A);
+    let mut c = new_client();
+    let pull = |c: &mut PartClient| -> Result<_> {
+        let q = c.request(&[A]);
+        let req = part_encode_request(&TICKET, q.have_table, &q.items);
+        let reply = svc.handle(&TICKET, &req[36..])?;
+        // 名称表为空时头部占 8 字节，其余空间只有本区块。
+        if q.have_table != 0 {
+            assert!(reply.len() <= mw_wire::MAX_FRAME + 8);
+        }
+        c.apply(&q, &reply)
+    };
+    assert_eq!(pull(&mut c)?.current, [A]);
+    svc.publish(&(1..=20_000).map(|i| spawn(A, i)).collect::<Vec<_>>());
+    assert_eq!(pull(&mut c)?.more, [A]);
+    assert!(c.mirror().is_empty());
+    assert_eq!(pull(&mut c)?.current, [A]);
+    assert_eq!(c.mirror().len(), 20_000);
+    let stats = svc.stats();
+    assert_eq!((stats.reads, stats.fallbacks, stats.snapshots), (1, 1, 2));
+    Ok(())
+}

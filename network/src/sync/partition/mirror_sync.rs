@@ -185,6 +185,13 @@ impl Mirror {
         self.sync.staging.remove(&chunk);
     }
 
+    /// 主动离开视野并清理本地状态。调用方负责丢弃离开前尚在途的回复。
+    pub(crate) fn leave(&mut self, chunk: ChunkPos) {
+        self.entities.retain(|_, t| t.chunk != chunk);
+        self.sync.revoked.remove(&chunk);
+        self.reset_sync(chunk);
+    }
+
     /// 收到 `NoAccess`：清掉该区块的全部实体和同步状态，记下撤销代次。
     /// `sub_epoch` 是客户端发出请求时持有的代次；此后不大于它的迟到数据都被丢弃。
     pub fn no_access(&mut self, chunk: ChunkPos, sub_epoch: u64) {

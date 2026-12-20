@@ -32,6 +32,11 @@ pub struct LiveClient {
 }
 
 impl LiveClient {
+    /// 与只读视野服务复用同一加密会话和连接池。
+    pub fn session(&self) -> Arc<Session> {
+        self.session.clone()
+    }
+
     /// 构造连接至指定服务端地址、信任策略与玩家票据的客户端。
     pub fn new(addr: SocketAddr, trust: Trust, ticket: [u8; 32]) -> Self {
         Self {

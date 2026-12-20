@@ -50,6 +50,7 @@ pub(super) struct State {
     /// 每个区块当前的实体，由发布的事件维护；快照直接取它，与历史修订号同步。
     pub(super) live: BTreeMap<ChunkPos, BTreeMap<u64, Tracked>>,
     swept_at: u64,
+    pub(super) stats: super::PartitionStats,
 }
 
 /// 分区生物同步服务。宿主在世界推进后调用 [`PartitionService::publish`]，在视野变化时调用
@@ -72,6 +73,10 @@ impl PartitionService {
         authorize: impl Fn(&[u8; 32]) -> Option<(PlayerId, u64)> + Send + Sync + 'static,
     ) -> Result<Self> {
         ensure!(
+            cfg.page_entities > 0,
+            "actor page must hold at least one entity"
+        );
+        ensure!(
             (1..=MAX_REQUEST_CHUNKS).contains(&cfg.max_chunks),
             "max_chunks must be within 1..={MAX_REQUEST_CHUNKS}"
         );
@@ -92,6 +97,7 @@ impl PartitionService {
                 store: SnapshotStore::new(cfg.store),
                 live: BTreeMap::new(),
                 swept_at: 0,
+                stats: Default::default(),
             }),
         })
     }
@@ -195,7 +201,7 @@ impl PartitionService {
         encode_head(&mut out, &table, items.len());
         debug_assert_eq!(out.len(), table_bytes(&table) + 2);
         let mut st = self.lock();
-        if now >= st.swept_at + SWEEP_EVERY_MS {
+        if now.saturating_sub(st.swept_at) >= SWEEP_EVERY_MS {
             st.swept_at = now;
             st.store.expire(now);
         }
@@ -207,6 +213,7 @@ impl PartitionService {
             let reply = self.one(&mut st, player, item, room, now);
             let before = out.len();
             encode_chunk(&mut out, &reply);
+            st.stats.record(item, &reply);
             debug_assert_eq!(out.len() - before, super::codec::chunk_bytes(&reply));
             ensure!(
                 out.len() + later <= MAX_REPLY_BYTES,
