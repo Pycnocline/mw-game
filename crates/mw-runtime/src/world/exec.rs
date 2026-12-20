@@ -9,6 +9,9 @@ use std::sync::atomic::Ordering;
 use std::time::Instant;
 
 pub(super) fn advance(world: &mut World, ms: u64) -> Result<StepReport, RunError> {
+    if let Some(why) = &world.poisoned {
+        return Err(RunError::Poisoned(why.clone()));
+    }
     let target = world
         .now_ms
         .checked_add(ms)

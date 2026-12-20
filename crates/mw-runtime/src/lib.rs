@@ -3,6 +3,7 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
+pub mod action;
 mod command;
 mod context;
 mod hot;
@@ -36,10 +37,11 @@ pub use region::{
 mod world_events;
 pub use registry::*;
 mod remap;
+pub use action::{Checked, Domain, Ledger, Pin, Place, Reason, Reject, ResKey, Scope, ScopeKey};
 pub use remap::NameRemap;
 pub use store::*;
 pub use system::{Stage, System, Wake};
-pub use world::{RunError, SteadyContext, SteadySpan, StepReport, World};
+pub use world::{GroupCmd, Part, RunError, SteadyContext, SteadySpan, StepReport, World};
 pub use world_events::{BlockPlaced, BlockRemoved, ChunkLoaded, ChunkUnloaded};
 
 /// 进程内存档，可为回放、无窗口运行器与临时存档提供独立的域集合。
