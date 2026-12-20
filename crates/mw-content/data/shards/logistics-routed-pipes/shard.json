@@ -1,0 +1,75 @@
+{
+ "group": "logistics-routed-pipes",
+ "entries": [
+  {
+   "id": "base:route_node",
+   "kind": "block",
+   "fields": {
+    "class": "machine",
+    "mount": "pipe_segment",
+    "faces": "one_container",
+    "module_slots": 2,
+    "part": "base:part_route_chip"
+   }
+  },
+  {
+   "id": "base:route_mod_receive",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "accepts": "named_or_any_item",
+    "has_priority": true,
+    "part": "base:part_route_chip"
+   }
+  },
+  {
+   "id": "base:route_mod_supply",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "offers": "container_contents",
+    "whitelist": "optional",
+    "reserve": "settable",
+    "part": "base:part_route_chip"
+   }
+  },
+  {
+   "id": "base:route_mod_maintain",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "keeps": "target_count",
+    "subtract_in_flight": true,
+    "part": "base:part_route_chip"
+   }
+  },
+  {
+   "id": "base:route_mod_desk",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "order": "player_item_and_count",
+    "target": "network",
+    "part": "base:part_route_chip"
+   }
+  },
+  {
+   "id": "base:part_route_chip",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "used_by": [
+     "base:route_node",
+     "base:route_mod_receive",
+     "base:route_mod_supply",
+     "base:route_mod_maintain",
+     "base:route_mod_desk"
+    ],
+    "holds": [
+     "storage",
+     "routing"
+    ]
+   }
+  }
+ ]
+}
