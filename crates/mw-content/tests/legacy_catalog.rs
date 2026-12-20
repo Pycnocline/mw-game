@@ -36,9 +36,10 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     assert_eq!((original.len(), old_recipes.all().len()), (354, 261));
     assert_eq!(
         items.len(),
-        original.len() + 2 + (507 + 13) + (225 + 6) + 29
+        original.len() + 2 + (507 + 13) + (225 + 6) + 29 + 2
     );
-    // 13 与 6 为洁净车间分组的物品与机器壳（最后接入）。29 为物流分片放置物品：三档箱、两档罐、封闭/宽口/宽封闭管各 8 档。
+    // 13 与 6 为洁净车间分组的物品与机器壳（最后接入）。29 为物流分片放置物品：三档箱、两档罐、封闭/宽口/宽封闭管各 8 档；
+    // 2 为冷却器配套的热锭物品：热铁锭、热铜锭。
     let door_id = items.id("wooden_door").unwrap();
     assert_eq!(items.get(door_id).name, "木门");
     assert_eq!(items.get(door_id).max_stack, 16);

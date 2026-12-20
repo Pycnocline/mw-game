@@ -75,6 +75,12 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
                 .into_iter()
                 .map(|b| b.key),
         )
+        // 热锭是冷却器的输入，目前没有产出途径（待设计），同样只统计数量。
+        .chain(
+            mw_content::shard_items::HOT_INGOTS
+                .iter()
+                .map(|h| h.0.to_owned()),
+        )
         .collect();
     let mut sourceless = 0;
     for id in items.ids() {

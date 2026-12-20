@@ -26,6 +26,7 @@ const FAMILIES: &[(&str, &str)] = &[
     ("washer", "washer_t1"),
     ("separator", "separator_t3"),
     ("furnace", "furnace"),
+    ("cooler", "cooler_t2"),
 ];
 
 /// 一批机器壳配方的数量统计。

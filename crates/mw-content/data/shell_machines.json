@@ -405,6 +405,51 @@
    "output_cap": 64
   },
   {
+   "block": "base:cooler_t2",
+   "station": "cooler_t2",
+   "tier": 2,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64,
+   "tanks_in": [
+    2000
+   ],
+   "tanks_out": [
+    2000
+   ]
+  },
+  {
+   "block": "base:cooler_t3",
+   "station": "cooler_t2",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64,
+   "tanks_in": [
+    2000
+   ],
+   "tanks_out": [
+    2000
+   ]
+  },
+  {
+   "block": "base:cooler_t4",
+   "station": "cooler_t2",
+   "tier": 4,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64,
+   "tanks_in": [
+    2000
+   ],
+   "tanks_out": [
+    2000
+   ]
+  },
+  {
    "block": "base:cleanroom_controller_t3",
    "station": "cleanroom_controller_t3",
    "tier": 3,

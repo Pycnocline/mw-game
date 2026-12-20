@@ -17,6 +17,7 @@ mod check;
 mod data;
 pub mod industry_structures_1;
 pub mod industry_structures_2;
+pub mod smelter_blueprint;
 mod tracker;
 
 pub use blueprint::{Blueprint, Cell, Facing, PortKind, Slot, Telescope};

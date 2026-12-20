@@ -244,9 +244,9 @@ fn the_assembler_makes_circuits_and_the_machines_that_use_them() {
     let (items, _, blocks, content) = setup();
     let asm = blocks.lookup("base:assembler").unwrap();
     let rs = content.recipes_for(asm);
-    // 旧表 20 条，另有 193 个机器壳放置物品的暂定装配机配方：225 个壳减去 38 台工作台升级
-    // （38 = 原 30 台加冶炼线 8 台），再加洁净车间的 6 个壳。
-    assert_eq!(rs.len(), 6 + 7 + 7 + 187 + 6);
+    // 旧表 20 条，另有 191 个机器壳放置物品的暂定装配机配方：225 个壳减去 40 台工作台升级
+    // （40 = 原 30 台加冶炼线 8 台，再加冷却器 3 至 4 档 2 台），再加洁净车间的 6 个壳。
+    assert_eq!(rs.len(), 6 + 7 + 7 + 185 + 6);
     let circuit = items.id("circuit").unwrap();
     let r = rs
         .iter()

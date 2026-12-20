@@ -128,3 +128,41 @@ pub const fn assembled_cost(tier: u8) -> AssembledCost {
 pub const fn energy_for_time(time_ms: u64) -> u64 {
     time_ms / STEP_MS
 }
+
+/// 冷却器的暂定参数（待平衡，暂定值）。每块热锭的耗时与冷却液量取自分片
+/// `industry-structures-1` 的冷却器条目（5000 毫秒、30 毫升），这里不重复。
+pub mod cooler {
+    /// 冷却一块热锭期间的功率，单位每秒（待平衡）。
+    pub const POWER_PER_S: u64 = 8;
+    /// 冷却液输入罐与暖水输出罐的容量，毫升（待平衡）；与 `shell_machines.json` 的罐容一致。
+    pub const TANK_ML: u32 = 2000;
+    /// 冷却器配方编号起点，避开物品配方与流体配方的编号段。
+    pub const RECIPE_BASE: u32 = 200_000;
+}
+
+/// 冶炼控制器成形后的暂定炉参数（待平衡，暂定值）。升温、降温、保温与超温奖励取自分片，
+/// 由 `mw-machine` 的动态炉温固定实现，这里只给功率、炉衬批数与最低配方温度。
+pub mod smelter {
+    /// 一档加热功率，单位每秒；每升一档乘 3，与能量口额定功率的档位倍率一致（待平衡）。
+    pub const HEAT_POWER_T1: u64 = 20;
+    /// 一档每个工位运行时的功率，单位每秒；每升一档乘 3（待平衡）。
+    pub const RUN_POWER_T1: u64 = 6;
+    /// 配方最低炉温，度（待平衡）。
+    pub const RECIPE_DEG: u32 = 1000;
+    /// 一批的基础工时，毫秒（待平衡）。
+    pub const BATCH_MS: u64 = 4000;
+    /// 每块耐火砖支撑的批数，取自分片 `industry-structures-2`。
+    pub const BATCHES_PER_BRICK: u64 = 20;
+    /// 控制器最高档位，取自蓝图表。
+    pub const MAX_TIER: u8 = 4;
+
+    /// 第 `tier` 档（1 至 4）的加热功率。
+    pub const fn heat_power(tier: u8) -> u64 {
+        HEAT_POWER_T1 * 3u64.pow(tier as u32 - 1)
+    }
+
+    /// 第 `tier` 档（1 至 4）每个工位的运行功率。
+    pub const fn run_power(tier: u8) -> u64 {
+        RUN_POWER_T1 * 3u64.pow(tier as u32 - 1)
+    }
+}

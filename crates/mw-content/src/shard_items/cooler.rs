@@ -1,0 +1,50 @@
+//! 热锭物品与冷却器配方（暂定，待设计）。
+//!
+//! 分片 `industry-structures-1` 的冷却器配方只写“每块热锭输入冷却液 30 毫升、耗时 5000 毫秒，
+//! 副产暖水”，没有写热锭是什么、冷却后得到什么。这里新增两种自有命名的热锭物品，各对应已有的
+//! 一种锭；冷却器每块热锭出一块冷却后的锭。热锭目前没有产出途径，待设计。
+//! 冷却器配方同时有物品与流体，物品配方和流体配方两条通路都装不下，所以由本模块直接拼成机器配方。
+
+use serde_json::{json, Value};
+
+use super::groups::INDUSTRY_GROUPS;
+use crate::shard::load_shard;
+
+/// 热锭：`(热锭物品键, 显示名, 冷却后的物品键)`。暂定，目前只有已有的两种锭。
+pub const HOT_INGOTS: &[(&str, &str, &str)] = &[
+    ("hot_iron_ingot", "热铁锭", "iron_ingot"),
+    ("hot_copper_ingot", "热铜锭", "copper_ingot"),
+];
+
+/// 冷却器每块热锭的耗时与冷却液量，读自分片的冷却器条目。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CoolerTiming {
+    /// 每块热锭耗时，毫秒。
+    pub ms: u64,
+    /// 每块热锭耗冷却液，毫升。
+    pub coolant_ml: u32,
+}
+
+/// 读分片 `base:cooler_t2` 的 `ms_per_ingot` 与 `coolant_ml_per_ingot`；缺字段返回 `None`。
+pub fn cooler_timing() -> Option<CoolerTiming> {
+    let group = INDUSTRY_GROUPS
+        .iter()
+        .find(|g| g.name == "industry-structures-1")?;
+    let shard = load_shard(group.json).ok()?;
+    let e = shard.entries.iter().find(|e| e.id == "base:cooler_t2")?;
+    Some(CoolerTiming {
+        ms: e.fields.get("ms_per_ingot")?.as_u64()?,
+        coolant_ml: u32::try_from(e.fields.get("coolant_ml_per_ingot")?.as_u64()?).ok()?,
+    })
+}
+
+/// 追加到物品表的热锭物品行。
+pub fn hot_item_rows() -> Vec<Value> {
+    HOT_INGOTS
+        .iter()
+        .map(|(key, name, _)| {
+            json!({"key": key, "name": name, "category": "material",
+                   "max_stack": super::DEFAULT_STACK, "color": 0xC8_5A_28})
+        })
+        .collect()
+}

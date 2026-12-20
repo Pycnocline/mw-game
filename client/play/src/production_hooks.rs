@@ -139,11 +139,11 @@ fn push_factory_hooks(hooks: &mut Vec<Hook<PlayState>>) {
             return false;
         };
         let structures = &factory.structures;
-        factory.thermal.apply(
+        factory.thermal.apply_formed(
             &mut factory.industry.shop.factory,
             f.streamer.world(),
             f.events,
-            |pos| structures.formed(pos),
+            |pos| structures.formed_info(pos),
         );
         !f.events.is_empty()
     }));

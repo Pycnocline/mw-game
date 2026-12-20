@@ -136,7 +136,11 @@ impl FactoryState {
         let now = industry.wells.as_ref().map_or(0, |w| w.now_ms());
         industry.shop.factory.plant.advance_to(now)?;
         let thermal = ThermalSite::install(&mut industry.shop.factory, registry);
-        let structures = StructureSite::new(registry, &[MINI_KILN])?;
+        // 冶炼结构蓝图（暂定布局）：方块表缺少它用到的方块时不装，旧宿主照常运行。
+        let smelter = mw_mod_structure::smelter_blueprint(registry);
+        let mut blueprints = vec![MINI_KILN];
+        blueprints.extend(smelter.as_deref());
+        let structures = StructureSite::new(registry, &blueprints)?;
         Ok((
             Self {
                 industry,

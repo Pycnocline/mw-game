@@ -239,6 +239,7 @@ fn shell_machines_open_as_machines_and_pure_shells_do_not() {
         "washer_t1",
         "separator_t3",
         "furnace_t2",
+        "cooler_t3",
     ];
     for (i, n) in names.iter().enumerate() {
         let id = g.registry().lookup(&format!("base:{n}")).unwrap();
@@ -257,6 +258,8 @@ fn shell_machines_open_as_machines_and_pure_shells_do_not() {
     assert!(!is(2) && !is(3));
     // 冶炼线的洗选机、分离机与二档熔炉同样可右键开窗口。
     assert!(is(4) && is(5) && is(6));
+    // 冷却器同样可右键开窗口，接冷却液与暖水管。
+    assert!(is(7));
 }
 
 #[test]
