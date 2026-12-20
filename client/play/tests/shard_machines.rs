@@ -135,6 +135,89 @@ mod shell_machine_line {
     }
 }
 
+mod smelting_line {
+    //! 冶炼线：洗选机、分离机、熔炉放下、接同档光伏与电缆、灌料、推进游戏时间，产出主副两种物品。
+    //! 期望值由 `ore_recipes` 的表手算：洗选 3 份粉出 2 份粉与 1 份尾砂（3000 毫秒），
+    //! 熔炼 3 份矿出 2 份锭与 1 份炉渣（4000 毫秒），分离 4 份尾砂出 1 份粉（5000 毫秒）。
+    use mw_play::Industry;
+    use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+
+    #[test]
+    fn the_game_catalog_carries_the_smelting_recipes() {
+        // 桌面端的物品表（含库网等扩展）也带冶炼线配方与副产物物品。
+        let (items, recipes) = mw_play::default_items().unwrap();
+        for id in ["wash_iron", "wash_copper", "separate_iron"] {
+            assert!(recipes.get(&format!("shardm_ore_{id}")).is_some(), "{id}");
+        }
+        assert!(items.id("tailings").is_some() && items.id("slag").is_some());
+    }
+
+    fn run(device: &str, tier: u8, input: (&str, u32), secs: f32, outs: &[&str]) -> Vec<u32> {
+        // 与 Industry::new 内部的工场用同一张物品表，物品编号才一致。
+        let (items, _) = mw_content::default_items().unwrap();
+        let mut reg = Registry::new();
+        mw_machine::register_machine_blocks(&mut reg).unwrap();
+        mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
+        let mut ind = Industry::new(&reg).unwrap();
+        ind.tick(150.0);
+        let mut world = World::new();
+        world.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(AIR));
+        world.drain_events();
+        let at = |x| BlockPos::new(x, 1, 1);
+        for (x, name) in [
+            (0, format!("base:solar_panel_t{tier}")),
+            (1, format!("base:cable_t{tier}")),
+            (2, device.to_owned()),
+        ] {
+            world.set_block(at(x), reg.lookup(&name).unwrap());
+        }
+        let events = world.drain_events();
+        assert!(ind.apply(&world, &events).is_empty());
+        assert!(ind.is_machine(at(2)), "{device} 应是机器");
+        let key = items.id(input.0).unwrap().0;
+        ind.with_machine(at(2), |m| mw_machine::ItemIo::insert(m, key, input.1))
+            .unwrap();
+        ind.tick(secs);
+        outs.iter()
+            .map(|o| {
+                let id = items.id(o).unwrap().0;
+                ind.with_machine(at(2), |m| m.output.count(id)).unwrap()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn washer_makes_powder_and_tailings() {
+        // 两批共 6 秒，推进 8 秒。
+        let got = run(
+            "base:washer_t2",
+            2,
+            ("iron_dust", 6),
+            8.0,
+            &["powder_iron", "tailings"],
+        );
+        assert_eq!(got, [4, 2]);
+    }
+
+    #[test]
+    fn furnace_makes_ingots_and_slag() {
+        let got = run(
+            "base:furnace_t3",
+            3,
+            ("copper_ore", 3),
+            6.0,
+            &["copper_ingot", "slag"],
+        );
+        assert_eq!(got, [2, 1]);
+    }
+
+    #[test]
+    fn separator_recovers_dust_from_tailings() {
+        let got = run("base:separator_t3", 3, ("tailings", 4), 7.0, &["iron_dust"]);
+        assert_eq!(got, [1]);
+    }
+}
+
 #[test]
 fn shell_machines_open_as_machines_and_pure_shells_do_not() {
     let mut g = game();
@@ -148,7 +231,15 @@ fn shell_machines_open_as_machines_and_pure_shells_do_not() {
         f.y.floor() as i32 + 3,
         f.z.floor() as i32,
     );
-    let names = ["crusher_t3", "assembler_t7", "shell_t1", "port_item_in"];
+    let names = [
+        "crusher_t3",
+        "assembler_t7",
+        "shell_t1",
+        "port_item_in",
+        "washer_t1",
+        "separator_t3",
+        "furnace_t2",
+    ];
     for (i, n) in names.iter().enumerate() {
         let id = g.registry().lookup(&format!("base:{n}")).unwrap();
         g.set_block(BlockPos::new(base.x, base.y, base.z + 2 * i as i32), id);
@@ -164,4 +255,6 @@ fn shell_machines_open_as_machines_and_pure_shells_do_not() {
     // 高档加工机可右键开窗口；外壳与端口只放置。
     assert!(is(0) && is(1));
     assert!(!is(2) && !is(3));
+    // 冶炼线的洗选机、分离机与二档熔炉同样可右键开窗口。
+    assert!(is(4) && is(5) && is(6));
 }

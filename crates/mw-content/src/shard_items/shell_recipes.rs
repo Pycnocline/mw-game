@@ -23,6 +23,9 @@ const FAMILIES: &[(&str, &str)] = &[
     ("assembler", "assembler"),
     ("battery", "battery"),
     ("solar_panel", "solar_panel_t1"),
+    ("washer", "washer_t1"),
+    ("separator", "separator_t3"),
+    ("furnace", "furnace"),
 ];
 
 /// 一批机器壳配方的数量统计。

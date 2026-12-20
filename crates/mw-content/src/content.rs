@@ -37,7 +37,7 @@ pub struct Content {
     generators: Vec<(BlockId, GeneratorKind)>,
     storages: Vec<(BlockId, StorageKind)>,
     machines: Vec<(BlockId, MachineKind)>,
-    recipes: BTreeMap<BlockId, Vec<Recipe>>,
+    pub(crate) recipes: BTreeMap<BlockId, Vec<Recipe>>,
     fluids: Vec<String>,
     pub(crate) skipped: Vec<String>,
 }

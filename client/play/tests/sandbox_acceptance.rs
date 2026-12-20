@@ -264,13 +264,13 @@ fn default_features_preserve_deterministic_seed_behavior() {
         cfg!(feature = "combat"),
     );
     // 物品：旧表 356，分片 507 加机器壳 225 加物流方块 29 共 761；
-    // 配方：旧表 264，分片徒手 30、机器 251，机器壳暂定合成 225；分片接在玩法包之后。
+    // 配方：旧表 264，分片徒手 30、机器 251，机器壳暂定合成 225，冶炼线暂定机器配方 5（洗选 2、分离 1、熔炼 2）；分片接在玩法包之后。
     assert_eq!(
         a.items().len(),
         356 + 761 + 3 * usize::from(farm) + 5 * usize::from(husb) + 3 * usize::from(comb)
     );
     let packs = 2 * usize::from(farm) + 3 * usize::from(husb) + 2 * usize::from(comb);
-    assert_eq!(a.recipes().all().len(), 264 + 30 + 251 + 225 + packs);
+    assert_eq!(a.recipes().all().len(), 264 + 30 + 251 + 225 + 5 + packs);
     assert_eq!(a.registry().len(), b.registry().len());
     assert_eq!(a.player().body.pos, b.player().body.pos);
     let pa = settle(&mut a);

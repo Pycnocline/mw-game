@@ -2,6 +2,7 @@
 
 use crate::content::{Content, ContentError};
 use crate::data::Tier1;
+use crate::shard_items::ore_byproducts;
 use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_world::BlockRegistry;
 
@@ -32,7 +33,34 @@ impl Content {
         d.machines.retain(|c| keep(&c.block));
         let mut out = Self::from_def(d, items, recipes, blocks)?;
         out.skipped = skipped;
+        out.add_byproducts(items, recipes, &ore_byproducts())?;
         Ok(out)
+    }
+
+    /// Adds a second output to machine recipes: `(recipe id, item key, count)`.
+    /// Item recipes have one output, so by-products such as tailings and slag are
+    /// attached here. Recipes missing from the registry are skipped.
+    fn add_byproducts(
+        &mut self,
+        items: &ItemRegistry,
+        recipes: &RecipeRegistry,
+        extra: &[(String, String, u32)],
+    ) -> Result<(), ContentError> {
+        for (rid, key, n) in extra {
+            let Some(index) = recipes.all().iter().position(|r| &r.id == rid) else {
+                continue;
+            };
+            let item = items
+                .id(key)
+                .ok_or_else(|| ContentError(format!("unknown item {key}")))?
+                .0;
+            for list in self.recipes.values_mut() {
+                for r in list.iter_mut().filter(|r| r.id == index as u32) {
+                    r.outputs.push((item, *n));
+                }
+            }
+        }
+        Ok(())
     }
 
     /// [`Self::load_shell`] 因方块表缺少而跳过的方块名。

@@ -313,6 +313,96 @@
    "width": 1,
    "input_cap": 64,
    "output_cap": 64
+  },
+  {
+   "block": "base:washer_t1",
+   "station": "washer_t1",
+   "tier": 1,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:washer_t2",
+   "station": "washer_t1",
+   "tier": 2,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:washer_t3",
+   "station": "washer_t1",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:washer_t4",
+   "station": "washer_t1",
+   "tier": 4,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:separator_t3",
+   "station": "separator_t3",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:separator_t4",
+   "station": "separator_t3",
+   "tier": 4,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:separator_t5",
+   "station": "separator_t3",
+   "tier": 5,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:separator_t6",
+   "station": "separator_t3",
+   "tier": 6,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:furnace_t2",
+   "station": "furnace_t2",
+   "tier": 2,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:furnace_t3",
+   "station": "furnace_t2",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
   }
  ]
 }

@@ -55,6 +55,26 @@ pub const STATION_BALANCE: &[StationBalance] = &[
         power: 1,
         default_ms: 1000,
     },
+    // 冶炼线的三个工位（分片说明列只给出输入输出的类别，没有数量、工时与功率，全部暂定）。
+    // 工位名取该系列最低一档机器的物品键（与压板、车床的做法一致），同系列各档共用一份配方。
+    StationBalance {
+        station: "washer_t1",
+        tier: 1,
+        power: 1,
+        default_ms: 3000,
+    },
+    StationBalance {
+        station: "separator_t3",
+        tier: 3,
+        power: 2,
+        default_ms: 5000,
+    },
+    StationBalance {
+        station: "furnace_t2",
+        tier: 2,
+        power: 1,
+        default_ms: 4000,
+    },
 ];
 
 /// 查工位的暂定参数。
