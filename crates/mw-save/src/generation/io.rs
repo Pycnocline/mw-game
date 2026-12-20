@@ -141,7 +141,11 @@ impl SaveIo for DirIo {
 
     fn fsync_file(&mut self, name: &str) -> Result<(), SaveError> {
         self.ensure_writable()?;
-        fs::File::open(self.dir.join(name))?.sync_all()?;
+        // Windows 的 FlushFileBuffers 需要写权限，只读句柄会得到 Access is denied。
+        fs::OpenOptions::new()
+            .write(true)
+            .open(self.dir.join(name))?
+            .sync_all()?;
         Ok(())
     }
 

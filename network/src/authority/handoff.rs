@@ -84,7 +84,8 @@ fn instance_id(dir: &Path) -> Result<u64> {
     aws_lc_rs::rand::fill(&mut b).map_err(|_| anyhow!("journal instance id unavailable"))?;
     let tmp = jdir.join("instance.tmp");
     fs::write(&tmp, b)?;
-    fs::File::open(&tmp)?.sync_all()?;
+    // Windows 的 FlushFileBuffers 需要写权限，只读句柄会得到 Access is denied。
+    fs::OpenOptions::new().write(true).open(&tmp)?.sync_all()?;
     fs::rename(&tmp, &path)?;
     Ok(u64::from_le_bytes(b))
 }

@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Windows 的 Git Bash 会把以 / 开头的参数（如 "/give stone 4"）改写成磁盘路径。
+# 只豁免 /give 开头的参数；其余路径参数仍要转换成原生路径，否则服务端与脚本看到的不是同一个文件。
+export MSYS2_ARG_CONV_EXCL='/give'
+
 if [[ $# -ne 1 ]]; then
     echo "用法: bash tools/verify_server.sh <MW_NETWORK_BIN>" >&2
     exit 1
@@ -70,7 +74,17 @@ start_server() {
 
 stop_server() {
     printf 'stop\n' >"$STOP"
-    local rc=0
+    local rc=0 waited=0
+    # 最多等 60 秒，避免服务端不退出时整个作业挂死。
+    while kill -0 "$SERVER_PID" 2>/dev/null; do
+        if [[ $waited -ge 600 ]]; then
+            cat "$WORK/server.err" >&2 || true
+            echo "服务端收到停止信号后 60 秒仍未退出" >&2
+            exit 1
+        fi
+        sleep 0.1
+        waited=$((waited + 1))
+    done
     wait "$SERVER_PID" || rc=$?
     SERVER_PID=""
     if [[ $rc -ne 0 ]]; then
