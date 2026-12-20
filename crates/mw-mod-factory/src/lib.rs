@@ -1,0 +1,36 @@
+//! 工厂域：窗口里“放入机器、加燃料、取走成品”的意图、核对与暂存差量。
+//!
+//! 只依赖 `mw-runtime`，不认识机器、电网或管线：机器里有多少空位、多少库存由宿主经
+//! [`FactoryRead`] 回答，真正改工厂状态也在宿主（`mw-factory-host`）。本包只回答
+//! “这一步能不能做、实际件数多少、账怎么记”，并让这一步可编码（进交接日志）。
+//! 设计见 `docs/design/foundation/factory-domain.md`。
+//!
+//! - [`FactoryDomain`]：实现 [`mw_runtime::action::Domain`]，意图见 [`Intent`]。
+//! - [`FactoryStage`]：按序的已核对操作，可编码，重放时原样交给宿主。
+#![warn(missing_docs)]
+#![deny(missing_docs)]
+#![forbid(unsafe_code)]
+
+mod domain;
+mod op;
+mod stage;
+mod view;
+
+pub use domain::{FactoryDomain, Plan};
+pub use op::{FactoryOp, Intent, Kind};
+pub use stage::{Applied, FactoryStage};
+pub use view::FactoryRead;
+
+/// 域名，与日志里工厂域的名字一致。
+pub const FACTORY_ID: &str = "base:factory";
+
+/// 玩法包静态清单，供依赖解析与离线冲突检查使用。
+pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
+    id: "factory",
+    version: mw_runtime::SemVer::new(0, 2, 0),
+    engine_min: mw_runtime::SemVer::new(0, 2, 0),
+    deps: &[],
+    conflicts: &[],
+    namespaces: &["factory"],
+    domains: &[FACTORY_ID],
+};

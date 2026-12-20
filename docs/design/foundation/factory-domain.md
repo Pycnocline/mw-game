@@ -13,7 +13,7 @@
 - 一件物品任何时刻只归属一处：玩家背包、容器、机器输入输出、管线在途、地面掉落。窗口命令是一次原子转移。
 - 工厂的写入也进日志：先写日志、再提交，重放按修订判定“已含 / 未含”，与玩家域、容器域一致。
 - 自动生产（电网结算、机器出料）仍只依赖游戏时间，不入日志；重放后的生产结果与崩溃前可有时间偏差，但物品总数守恒（见第 5 节）。
-- 模块边界：工厂域类型与规则在 `mw-factory-host`（公开接口有文档，不依赖 `mw-actions` 与 `mw-network`）；操作表里的新操作在 `mw-actions`（编排层，只引用工厂域的数据类型，不引用 `FactoryState`）；服务端只做提交、日志与存档。
+- 模块边界：工厂域的意图、核对与差量在领域包 `mw-mod-factory`（只依赖 `mw-runtime`，公开接口有文档）；`mw-factory-host` 实现它的只读视图并应用差量；操作表里的新操作在 `mw-actions`（编排层，只引用工厂域的数据类型，不引用 `FactoryState`）；服务端只做提交、日志与存档。
 
 ## 3. 工厂域
 
@@ -57,7 +57,7 @@ pub enum FactoryOp {
 | 步 | 内容 | 依赖 |
 |---|---|---|
 | F3a（已合 #1455） | 退回货物落成掉落物 | |
-| F3b | `mw-factory-host::domain`：`FactoryOp`、`Intent`、`Plan`、`Stage`、`FactoryRead`、`Place::Machine`，纯数据与核对，带单元测试 | 本文 |
+| F3b | 新领域包 `mw-mod-factory`（只依赖 `mw-runtime`）：`FactoryOp`、`Intent`、`Plan`、`FactoryStage`、`FactoryRead`、`FactoryDomain`，以及 `Place::Machine`，纯数据与核对，带单元测试；改工厂状态的 `FactoryRead` 实现与应用留在 `mw-factory-host`（F3c） | 本文 |
 | F3c | 服务端工厂域：修订、存档域、`log_parts` 与重放、`FactoryRead` 视图实现 | F3b |
 | F3d | `mw-actions` 的 `Action::Factory`、命令 tag 7、客户端发令与 `MWF1` 窗口视图 | F3c |
 | F3e | 底座箱子作为物流端点：`Chest` 操作与每刻生成 | F3c |
