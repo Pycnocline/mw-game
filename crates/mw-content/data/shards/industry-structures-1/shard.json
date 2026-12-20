@@ -1,0 +1,471 @@
+{
+ "group": "industry-structures-1",
+ "entries": [
+  {
+   "id": "base:cooler_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "role": "cooler",
+    "ms_per_ingot": 5000,
+    "coolant_ml_per_ingot": 30,
+    "output_fluid": "base:warm_water",
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:coolant",
+        30
+       ]
+      ],
+      "outputs": [],
+      "ms": 5000,
+      "machine": "base:cooler_t2",
+      "per": "hot_ingot",
+      "byproduct_fluid": "base:warm_water"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:cooler_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "role": "cooler",
+    "ms_per_ingot": 5000,
+    "coolant_ml_per_ingot": 30,
+    "output_fluid": "base:warm_water",
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:coolant",
+        30
+       ]
+      ],
+      "outputs": [],
+      "ms": 5000,
+      "machine": "base:cooler_t3",
+      "per": "hot_ingot",
+      "byproduct_fluid": "base:warm_water"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:cooler_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "role": "cooler",
+    "ms_per_ingot": 5000,
+    "coolant_ml_per_ingot": 30,
+    "output_fluid": "base:warm_water",
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:coolant",
+        30
+       ]
+      ],
+      "outputs": [],
+      "ms": 5000,
+      "machine": "base:cooler_t4",
+      "per": "hot_ingot",
+      "byproduct_fluid": "base:warm_water"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:smelter_controller_t1",
+   "kind": "block",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "role": "controller",
+    "max_supply_tier": 1,
+    "chamber_min": 3,
+    "chamber_max": 7,
+    "rise_mdeg_per_ms": 100,
+    "fall_mdeg_per_ms": 50,
+    "hold_power_divisor": 4,
+    "overtemp_step_mdeg": 500000,
+    "overtemp_cut_pct_per_step": 10,
+    "overtemp_cut_pct_max": 30,
+    "hot_ingot_mdeg": 2000000
+   }
+  },
+  {
+   "id": "base:smelter_controller_t2",
+   "kind": "block",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "role": "controller",
+    "max_supply_tier": 2,
+    "chamber_min": 3,
+    "chamber_max": 7,
+    "rise_mdeg_per_ms": 100,
+    "fall_mdeg_per_ms": 50,
+    "hold_power_divisor": 4,
+    "overtemp_step_mdeg": 500000,
+    "overtemp_cut_pct_per_step": 10,
+    "overtemp_cut_pct_max": 30,
+    "hot_ingot_mdeg": 2000000
+   }
+  },
+  {
+   "id": "base:smelter_controller_t3",
+   "kind": "block",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "role": "controller",
+    "max_supply_tier": 3,
+    "chamber_min": 3,
+    "chamber_max": 7,
+    "rise_mdeg_per_ms": 100,
+    "fall_mdeg_per_ms": 50,
+    "hold_power_divisor": 4,
+    "overtemp_step_mdeg": 500000,
+    "overtemp_cut_pct_per_step": 10,
+    "overtemp_cut_pct_max": 30,
+    "hot_ingot_mdeg": 2000000
+   }
+  },
+  {
+   "id": "base:smelter_controller_t4",
+   "kind": "block",
+   "tier": 4,
+   "provisional": true,
+   "fields": {
+    "role": "controller",
+    "max_supply_tier": 4,
+    "chamber_min": 3,
+    "chamber_max": 7,
+    "rise_mdeg_per_ms": 100,
+    "fall_mdeg_per_ms": 50,
+    "hold_power_divisor": 4,
+    "overtemp_step_mdeg": 500000,
+    "overtemp_cut_pct_per_step": 10,
+    "overtemp_cut_pct_max": 30,
+    "hot_ingot_mdeg": 2000000
+   }
+  },
+  {
+   "id": "base:shell_t1",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "role": "shell",
+    "max_supply_tier": 1
+   }
+  },
+  {
+   "id": "base:shell_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "role": "shell",
+    "max_supply_tier": 2
+   }
+  },
+  {
+   "id": "base:shell_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "role": "shell",
+    "max_supply_tier": 3
+   }
+  },
+  {
+   "id": "base:shell_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "role": "shell",
+    "max_supply_tier": 4
+   }
+  },
+  {
+   "id": "base:shell_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "role": "shell",
+    "max_supply_tier": 5
+   }
+  },
+  {
+   "id": "base:shell_t6",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "role": "shell",
+    "max_supply_tier": 6
+   }
+  },
+  {
+   "id": "base:shell_t7",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "role": "shell",
+    "max_supply_tier": 7
+   }
+  },
+  {
+   "id": "base:port_item_in",
+   "kind": "block",
+   "fields": {
+    "port": "item_in"
+   }
+  },
+  {
+   "id": "base:port_item_out",
+   "kind": "block",
+   "fields": {
+    "port": "item_out",
+    "protected_output": true
+   }
+  },
+  {
+   "id": "base:port_fluid_in_t1",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "port": "fluid_in",
+    "fluid_unit_tier": 1
+   }
+  },
+  {
+   "id": "base:port_fluid_in_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "port": "fluid_in",
+    "fluid_unit_tier": 2
+   }
+  },
+  {
+   "id": "base:port_fluid_in_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "port": "fluid_in",
+    "fluid_unit_tier": 3
+   }
+  },
+  {
+   "id": "base:port_fluid_in_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "port": "fluid_in",
+    "fluid_unit_tier": 4
+   }
+  },
+  {
+   "id": "base:port_fluid_in_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "port": "fluid_in",
+    "fluid_unit_tier": 5
+   }
+  },
+  {
+   "id": "base:port_fluid_in_t6",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "port": "fluid_in",
+    "fluid_unit_tier": 6
+   }
+  },
+  {
+   "id": "base:port_fluid_in_t7",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "port": "fluid_in",
+    "fluid_unit_tier": 7
+   }
+  },
+  {
+   "id": "base:port_fluid_out_t1",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "port": "fluid_out",
+    "one_per_fraction": true
+   }
+  },
+  {
+   "id": "base:port_fluid_out_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "port": "fluid_out",
+    "one_per_fraction": true
+   }
+  },
+  {
+   "id": "base:port_fluid_out_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "port": "fluid_out",
+    "one_per_fraction": true
+   }
+  },
+  {
+   "id": "base:port_fluid_out_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "port": "fluid_out",
+    "one_per_fraction": true
+   }
+  },
+  {
+   "id": "base:port_fluid_out_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "port": "fluid_out",
+    "one_per_fraction": true
+   }
+  },
+  {
+   "id": "base:port_fluid_out_t6",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "port": "fluid_out",
+    "one_per_fraction": true
+   }
+  },
+  {
+   "id": "base:port_fluid_out_t7",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "port": "fluid_out",
+    "one_per_fraction": true
+   }
+  },
+  {
+   "id": "base:port_energy_t1",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "port": "power",
+    "max_supply_tier": 1,
+    "overvoltage": "per_input_face"
+   }
+  },
+  {
+   "id": "base:port_energy_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "port": "power",
+    "max_supply_tier": 2,
+    "overvoltage": "per_input_face"
+   }
+  },
+  {
+   "id": "base:port_energy_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "port": "power",
+    "max_supply_tier": 3,
+    "overvoltage": "per_input_face"
+   }
+  },
+  {
+   "id": "base:port_energy_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "port": "power",
+    "max_supply_tier": 4,
+    "overvoltage": "per_input_face"
+   }
+  },
+  {
+   "id": "base:port_energy_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "port": "power",
+    "max_supply_tier": 5,
+    "overvoltage": "per_input_face"
+   }
+  },
+  {
+   "id": "base:port_energy_t6",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "port": "power",
+    "max_supply_tier": 6,
+    "overvoltage": "per_input_face"
+   }
+  },
+  {
+   "id": "base:port_energy_t7",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "port": "power",
+    "max_supply_tier": 7,
+    "overvoltage": "per_input_face"
+   }
+  },
+  {
+   "id": "base:port_supply",
+   "kind": "block",
+   "fields": {
+    "port": "supply",
+    "missing_reason": "缺<耗材名>"
+   }
+  },
+  {
+   "id": "base:port_exhaust",
+   "kind": "block",
+   "fields": {
+    "port": "exhaust",
+    "full_blocks_new_batch": true
+   }
+  },
+  {
+   "id": "base:smelter_chamber",
+   "kind": "block",
+   "fields": {
+    "role": "chamber",
+    "segment_min": 3,
+    "segment_max": 7,
+    "base_stations": 1,
+    "segments_per_extra_station": 2
+   }
+  },
+  {
+   "id": "base:blueprint_blank",
+   "kind": "item",
+   "fields": {
+    "records": [
+     "shell_cells",
+     "ports",
+     "telescope"
+    ]
+   }
+  }
+ ]
+}

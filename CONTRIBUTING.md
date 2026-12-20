@@ -52,7 +52,7 @@ python3 -B -m unittest discover -s tools
 | `mw-power-opt` | `mw-power` |
 | `mw-magic` | `mw-power` |
 | `mw-reactor` | 无 |
-| `mw-structure` | `mw-world` |
+| `mw-structure` | `mw-world`，仅测试可引用 `mw-content` |
 | `mw-oredist` | `mw-worldgen`、`mw-fluidfield` |
 | `mw-machine` | `mw-power`、`mw-world`、`mw-logistics`、`mw-save`、`mw-payload`、`mw-core`、`mw-items`、`mw-sandbox`，仅测试可引用 `mw-industry` |
 | `mw-thermal` | 无 |
