@@ -12,13 +12,25 @@ mod batch;
 mod event;
 mod history;
 mod mirror;
+mod mirror_sync;
+mod snapshot;
+mod subs;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod tests_batch;
 #[cfg(test)]
+mod tests_client;
+#[cfg(test)]
 mod tests_history;
+#[cfg(test)]
+mod tests_sync;
 
 pub use event::{Event, Op};
 pub use history::{Frame, History, HistoryConfig, HistoryStats, Read};
 pub use mirror::{Mirror, Pose, Tracked, DEFAULT_GONE_CAP};
+pub use mirror_sync::{Stage, Synced};
+pub use snapshot::{
+    PageResult, Refuse, SnapshotId, SnapshotStore, StoreConfig, StoreStats, Version,
+};
+pub use subs::{Access, Subscriptions};

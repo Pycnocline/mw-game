@@ -46,10 +46,12 @@ pub struct Tracked {
 /// 下界表有容量上限，满了丢弃序号最小的；被丢弃的实体编号之后不再受保护。
 #[derive(Debug)]
 pub struct Mirror {
-    entities: BTreeMap<u64, Tracked>,
+    pub(super) entities: BTreeMap<u64, Tracked>,
     gone: BTreeMap<u64, u64>,
     gone_order: BTreeSet<(u64, u64)>,
     gone_cap: usize,
+    /// 每个区块的同步状态与撤销代次，见 `mirror_sync`。
+    pub(super) sync: super::mirror_sync::SyncState,
 }
 
 impl Default for Mirror {
@@ -71,10 +73,11 @@ impl Mirror {
             gone: BTreeMap::new(),
             gone_order: BTreeSet::new(),
             gone_cap: cap,
+            sync: Default::default(),
         }
     }
 
-    fn remember_gone(&mut self, id: u64, seq: u64) {
+    pub(super) fn remember_gone(&mut self, id: u64, seq: u64) {
         if self.gone_cap == 0 {
             return;
         }
@@ -89,7 +92,13 @@ impl Mirror {
         }
     }
 
-    fn forget_gone(&mut self, id: u64) {
+    /// 出生事件（或快照里的实体）能否应用：不能比已记录的序号旧，也不能比删除下界旧。
+    pub(super) fn spawn_allowed(&self, id: u64, seq: u64) -> bool {
+        !(self.entities.get(&id).is_some_and(|t| seq <= t.seq)
+            || self.gone.get(&id).is_some_and(|&g| seq < g))
+    }
+
+    pub(super) fn forget_gone(&mut self, id: u64) {
         if let Some(seq) = self.gone.remove(&id) {
             self.gone_order.remove(&(seq, id));
         }
@@ -106,9 +115,7 @@ impl Mirror {
                 yaw_mdeg,
                 ..
             } => {
-                if self.entities.get(&id).is_some_and(|t| e.seq <= t.seq)
-                    || self.gone.get(&id).is_some_and(|&g| e.seq < g)
-                {
+                if !self.spawn_allowed(id, e.seq) {
                     return false;
                 }
                 self.forget_gone(id);

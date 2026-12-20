@@ -21,10 +21,13 @@ use mw_session::{Admit, Config, LedgerConfig, OpId, Phase, PlayerId, ReceiptLedg
 use mw_wire::{Kind, MAX_FRAME};
 use mw_world::ChunkPos;
 pub use partition::{
-    Event as PartEvent, Frame as PartFrame, History as PartHistory,
+    Access as PartAccess, Event as PartEvent, Frame as PartFrame, History as PartHistory,
     HistoryConfig as PartHistoryConfig, HistoryStats as PartHistoryStats, Mirror as PartMirror,
-    Op as PartOp, Pose as PartPose, Read as PartRead, Tracked as PartTracked,
-    DEFAULT_GONE_CAP as PART_GONE_CAP,
+    Op as PartOp, PageResult as PartPageResult, Pose as PartPose, Read as PartRead,
+    Refuse as PartRefuse, SnapshotId as PartSnapshotId, SnapshotStore as PartSnapshotStore,
+    Stage as PartStage, StoreConfig as PartStoreConfig, StoreStats as PartStoreStats,
+    Subscriptions as PartSubscriptions, Synced as PartSynced, Tracked as PartTracked,
+    Version as PartVersion, DEFAULT_GONE_CAP as PART_GONE_CAP,
 };
 pub use publication::{Entity, Publication, Scene};
 pub use receive::{Client, View};
