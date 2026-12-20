@@ -27,6 +27,9 @@ pub(super) struct Local {
     thrown: Vec<ItemStack>,
     /// 关窗退回已排成 `GridClear`：界面算出的放不下的那几堆 `Drop` 一律不直接丢，物品留在格里。
     swallow_drops: bool,
+    /// 联机局：右键箱子不直接开窗，先记下坐标等宿主向服务端查询内容。
+    pub(super) online: bool,
+    pub(super) chest_request: Option<BlockPos>,
 }
 
 /// 预测只许动主格、光标、副手格、收纳包格和锁定标记，其余背包字段须不变。

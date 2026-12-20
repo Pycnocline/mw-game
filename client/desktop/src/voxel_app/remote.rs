@@ -170,6 +170,31 @@ impl Play {
                 SessionEvent::Inventory { creative, data, .. } => {
                     self.remote_inv.offer(creative, data)
                 }
+                SessionEvent::ChestContents { pos, data, .. } => {
+                    let pos = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
+                    let open = self.remote_inv.chest_arrived(pos);
+                    // 还有命令在途时，窗口里的内容比这份旧快照新；落定后会再取一次。
+                    let refresh =
+                        self.vui.open_chest_pos() == Some(pos) && self.remote_inv.settled();
+                    if open.is_none() && !refresh {
+                        continue;
+                    }
+                    let Some(data) = data else {
+                        self.push_notice(tr("desk.net.chest_gone"));
+                        continue;
+                    };
+                    if let Err(e) =
+                        self.vui
+                            .adopt_remote_chest(&mut self.game, pos, &data, open.is_some())
+                    {
+                        self.push_notice(tr_args("desk.net.chest_failed", &[("error", &e)]));
+                    }
+                }
+                SessionEvent::ChestQueryFailed { pos, error } => {
+                    self.remote_inv
+                        .chest_failed(mw_world::BlockPos::new(pos[0], pos[1], pos[2]));
+                    self.push_notice(tr_args("desk.net.chest_failed", &[("error", &error)]));
+                }
                 SessionEvent::CommandAck { prediction, .. } => {
                     if self.remote_inv.take_tell(prediction) == Tell::Slept {
                         self.push_notice(tr("desk.net.slept"));

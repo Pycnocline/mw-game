@@ -6,6 +6,7 @@
 use super::Play;
 use mw_net::{PredictionId, SessionCmd};
 use mw_play::{Action, RemoteCmd, Tell};
+use mw_world::BlockPos;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Default)]
@@ -14,6 +15,10 @@ pub(super) struct RemoteInv {
     pending: BTreeSet<PredictionId>,
     /// 最近一份服务端背包：是否创造、编码字节。
     latest: Option<(bool, Vec<u8>)>,
+    /// 已经问过服务端、等着开窗的箱子。
+    awaiting_chest: Option<BlockPos>,
+    /// 窗口开着的箱子发过命令，等命令落定后重新取一次服务端内容。
+    chest_dirty: bool,
     /// 结论要告诉玩家的命令（进食、开门、睡觉）。
     tell: BTreeMap<PredictionId, Tell>,
 }
@@ -21,6 +26,26 @@ pub(super) struct RemoteInv {
 impl RemoteInv {
     pub(super) fn offer(&mut self, creative: bool, data: Vec<u8>) {
         self.latest = Some((creative, data));
+    }
+
+    /// 服务端箱子内容到了。返回是否要开窗（本机正等着这一格）；窗口里已开着的箱子是刷新。
+    pub(super) fn chest_arrived(&mut self, pos: BlockPos) -> Option<bool> {
+        if self.awaiting_chest == Some(pos) {
+            self.awaiting_chest = None;
+            return Some(true);
+        }
+        None
+    }
+
+    /// 没有命令在途。
+    pub(super) fn settled(&self) -> bool {
+        self.pending.is_empty()
+    }
+
+    pub(super) fn chest_failed(&mut self, pos: BlockPos) {
+        if self.awaiting_chest == Some(pos) {
+            self.awaiting_chest = None;
+        }
     }
 
     /// 取走这条命令的提示方式；不需要提示的命令返回 `Tell::Quiet`。
@@ -74,6 +99,7 @@ fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
 impl Play {
     /// 每帧在界面处理完输入之后调用。
     pub(super) fn forward_remote_inventory(&mut self, dt: f32) {
+        self.vui.set_online(self.net.is_some());
         let Some(session) = &self.net else {
             // 单机：窗口里的格子操作撤销预测后经 `mw-actions` 提交。
             self.vui.stage_window_ops(&mut self.game);
@@ -105,6 +131,12 @@ impl Play {
                 _ => None,
             })
             .collect();
+        if cmds
+            .iter()
+            .any(|c| matches!(c, RemoteCmd::Container { .. }))
+        {
+            self.remote_inv.chest_dirty = true;
+        }
         cmds.extend(self.game.remote_use_cmds());
         cmds.extend(self.game.remote_select_cmd());
         cmds.extend(self.game.remote_attack_cmd());
@@ -117,8 +149,22 @@ impl Play {
                 }
             }
         }
+        // 右键了箱子：向服务端要内容，到了再开窗。
+        if let Some(pos) = self.vui.take_chest_request() {
+            session.query_chest([pos.x, pos.y, pos.z]);
+            self.remote_inv.awaiting_chest = Some(pos);
+        }
         if !self.remote_inv.pending.is_empty() {
             return;
+        }
+        // 箱子窗口里的操作都落定了：重新取服务端内容，覆盖本机预测。
+        match self.vui.open_chest_pos() {
+            Some(pos) if self.remote_inv.chest_dirty => {
+                self.remote_inv.chest_dirty = false;
+                session.query_chest([pos.x, pos.y, pos.z]);
+            }
+            None => self.remote_inv.chest_dirty = false,
+            _ => {}
         }
         let Some((creative, data)) = self.remote_inv.latest.take() else {
             return;

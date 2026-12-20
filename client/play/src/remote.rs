@@ -1,6 +1,7 @@
 //! 远程联机模式入口：跳过本地存档与地形生成，注入外部区块来源与远端权威更新。
 
 mod attack;
+mod chest;
 mod dimension;
 mod edits;
 mod inv;

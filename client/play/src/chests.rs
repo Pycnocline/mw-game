@@ -175,6 +175,11 @@ impl Chests {
         }
     }
 
+    /// 箱子与背包共用的物品表。
+    pub fn items(&self) -> &Arc<mw_items::ItemRegistry> {
+        &self.items
+    }
+
     /// 这一格是不是箱子方块。
     pub fn is_chest(&self, world: &World, pos: BlockPos) -> bool {
         self.slots_of(world, pos).is_some()
