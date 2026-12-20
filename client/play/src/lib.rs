@@ -36,6 +36,7 @@ mod creative;
 mod debug_probe;
 pub mod dimension;
 mod dimension_api;
+pub use dimension_api::main_dimension_slug;
 mod doors;
 mod drop_look;
 mod dropped;

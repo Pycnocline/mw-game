@@ -88,7 +88,9 @@ impl Overlay {
                 if !self.waypoints_ready {
                     return self.fail(tr("desk.exec.sethome_broken"));
                 }
-                if let Err(e) = super::home::set_with_game(self.world.as_deref(), game, at) {
+                if let Err(e) =
+                    super::home::set_with_game(self.world.as_deref(), &self.dim, game, at)
+                {
                     return self.fail(tr_args(
                         "desk.exec.sethome_fail",
                         &[("err", &e.to_string())],

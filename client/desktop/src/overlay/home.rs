@@ -43,10 +43,19 @@ pub(super) fn update_with_store(
 }
 
 pub(super) fn read_waypoints(path: Option<&Path>) -> Result<(Waypoints, String), String> {
+    read_waypoints_in(path, &mw_play::main_dimension_slug())
+}
+
+/// 读某个维度的路标文件，主维度是 `waypoints.txt`，其余是 `waypoints.<slug>.txt`。
+pub(super) fn read_waypoints_in(
+    path: Option<&Path>,
+    slug: &str,
+) -> Result<(Waypoints, String), String> {
     let Some(path) = path else {
         return Ok((Waypoints::default(), String::new()));
     };
-    let text = match std::fs::read_to_string(path.join("waypoints.txt")) {
+    let name = super::persist::sidecar(slug, "waypoints", "txt");
+    let text = match std::fs::read_to_string(path.join(name)) {
         Ok(s) => s,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
         Err(e) => return Err(e.to_string()),
@@ -84,11 +93,22 @@ pub(super) fn load_with_game(
     Ok(points)
 }
 
+/// 记下当前维度的个人家。领地域只有主维度一份，其余维度的家随该维度的路标文件。
 pub(super) fn set_with_game(
     path: Option<&Path>,
+    slug: &str,
     game: &mut mw_play::VoxelGame,
     [x, y, z]: [i32; 3],
 ) -> Result<(), String> {
+    if !super::persist::is_main(slug) {
+        if let Some(path) = path {
+            let mut points = read_waypoints_in(Some(path), slug)?.0;
+            points.home = Some([x, y, z]);
+            let name = super::persist::sidecar(slug, "waypoints", "txt");
+            std::fs::write(path.join(name), points.to_text()).map_err(|e| e.to_string())?;
+        }
+        return Ok(());
+    }
     #[cfg(feature = "claims")]
     {
         let _ = path;

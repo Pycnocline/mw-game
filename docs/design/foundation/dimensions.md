@@ -90,7 +90,7 @@
 3. **`WorldProfile`/`WorldMeta` 兼容迁移**（已完成，见下文第 3 步改动）：维度表、`preset` 下沉、旧键兼容、全部 `GeneratorPin` 读取点。
 4. **`GameplayPack` 工厂化**。
 5. **`VoxelGame` 维度实例拆分**（实例表已落地，见下文第 5 步改动）：宿主持有实例表；流式、渲染、小地图、重生点按当前维度；`/dim`；单机玩家并入清单。
-6. **领地与勘测等按坐标索引的子系统接入维度实例**。
+6. **领地与勘测等按坐标索引的子系统接入维度实例**（桌面叠加层的小地图与路标已落地，见下文第 6 步改动；领地与勘测的状态域待首个额外维度写盘时接入）。
 7. **联机多维协议**（`DimensionId` 加 `dim_epoch`）与联机玩家分片存储。
 8. **玩法包接线**：远行舱、航段、外域按扩展点注册。
 
@@ -116,6 +116,16 @@
 - `client/play/src/dimension.rs` 定义 `DimensionInstance`（地形流、玩法状态、流体、下落、生物）与 `DimensionTable`（活动标识加停放实例）。`DimensionInstance::open` 是单机读档、远程联机和额外维度共用的建造入口。
 - `VoxelGame` 的 `dim` 字段持有活动实例，借用拆分与单维度时代相同；`switch_dimension` 只交换活动与停放实例，玩家、背包、注册表、时钟、环境、存档目录留在宿主。`client/play/src/dimension_api.rs` 含入口与同坐标隔离测试。
 - 单维度存档的读写路径未改，字节与旧版相同。表里目前只有主维度；额外维度的创建、停放实例按全局时钟推进与存档、渲染与小地图按活动维度、`/dim`、单机玩家并入清单留给第 6、7 步与后续 PR。
+
+### 第 6 步改动
+
+盘点结果：客户端里按坐标索引的状态有三类。①玩法状态、流体、下落、生物已在第 5 步随实例交换。②桌面叠加层的小地图缓存与个人路标，本步按维度各存一份。③领地（`mw-mod-claims`）与勘测（`mw-mod-survey`）是运行时模块，状态域存在存档存储里，客户端只在桌面个人家入口与无头服务端装配它们。
+
+- `client/desktop/src/overlay/dimension.rs`：叠加层每帧比对宿主的 `VoxelGame::active_dimension_slug`，变了就把旧维度的地图与路标写回，再读入新维度的；切走的维度的路标留在内存，切回直接取回。新维度没有文件就是空白。
+- `client/desktop/src/overlay/persist.rs`：主维度仍是 `map.bin` 与 `waypoints.txt`，其余维度是 `map.<FileSlug>.bin` 与 `waypoints.<FileSlug>.txt`，都在存档清单之外，孤儿回收不碰。启用 `claims` 时只有主维度的路标文件不存家；其余维度的家随自己的路标文件，`/sethome` 不会把另一个维度的坐标写进主维度的领地域。
+- `client/play/src/dimension_api.rs`：新增 `active_dimension_slug` 与 `main_dimension_slug`，桌面端不直接依赖 `mw-worldgen`。
+- 领地与勘测的状态域按维度命名空间读写（`state.<FileSlug>.<域>.<N>.mws`）还没接：清单层已支持，但 `DirStore` 的 `StateStore` 只走主维度，且在版本闸门解决前不写额外维度。首个能创建额外维度的 PR 要补一个按维度取域的 `StateStore` 适配，并让每个实例各自构建领地与勘测模块。
+- 测试：`overlay::dimension::tests` 验证文件名、路标按维度隔离、切回取回与重开后从各自文件读回。
 
 ## 10. 风险与待确认
 

@@ -4,10 +4,20 @@ use crate::dimension::DimensionInstance;
 use crate::game::VoxelGame;
 use mw_worldgen::dimension::DimensionId;
 
+/// 主维度的磁盘名。侧车文件在主维度沿用旧名，其余维度多一段它。
+pub fn main_dimension_slug() -> String {
+    DimensionId::main().file_slug()
+}
+
 impl VoxelGame {
     /// 当前活动维度。单维度存档恒为主维度。
     pub fn active_dimension(&self) -> &DimensionId {
         self.dims.active()
+    }
+
+    /// 当前活动维度的磁盘名（`FileSlug`），供按维度分文件的侧车数据（地图缓存、路标）取名。
+    pub fn active_dimension_slug(&self) -> String {
+        self.dims.active().file_slug()
     }
 
     /// 全部已载入的维度，按标识排序。

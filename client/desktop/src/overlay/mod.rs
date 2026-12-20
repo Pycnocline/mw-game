@@ -12,6 +12,7 @@ use std::path::PathBuf;
 mod chat_draw;
 mod clock;
 mod death;
+mod dimension;
 mod exec;
 mod exec_diet;
 mod exec_env;
@@ -65,6 +66,10 @@ pub struct Overlay {
     pub cheats: bool,
     pub map: map_draw::MapState,
     cache: MapCache,
+    /// 地图缓存与路标当前对应的维度（`FileSlug`），随活动维度切换，见 `dimension`。
+    dim: String,
+    /// 切走的维度的路标与是否已就绪，切回来时取回。
+    parked_points: std::collections::HashMap<String, (Waypoints, bool)>,
     gfx: RefCell<map_draw::Gfx>,
     world: Option<PathBuf>,
     /// 当前时刻，秒，用来给聊天行打时间戳。
@@ -85,6 +90,7 @@ pub struct Overlay {
 
 impl Overlay {
     pub fn new(world: Option<PathBuf>) -> Self {
+        let main_slug = mw_play::main_dimension_slug();
         let mut out = Self {
             chat: Chat::default(),
             clock: DayClock::default(),
@@ -103,8 +109,10 @@ impl Overlay {
             minimap: true,
             cheats: persist::load_cheats(world.as_deref()),
             map: map_draw::MapState::default(),
-            cache: persist::load_map(world.as_deref()),
+            cache: persist::load_map(world.as_deref(), &main_slug),
             gfx: RefCell::default(),
+            dim: main_slug,
+            parked_points: Default::default(),
             world,
             now: 0.,
             fps: 60.,
@@ -176,7 +184,7 @@ impl Overlay {
         if let Some(e) = self.save_waypoints() {
             errs.push(e);
         }
-        if let Some(e) = persist::save_map(self.world.as_deref(), &self.cache) {
+        if let Some(e) = persist::save_map(self.world.as_deref(), &self.dim, &self.cache) {
             errs.push(e);
         }
         errs
@@ -185,7 +193,7 @@ impl Overlay {
     /// 路标改动只存路标，不重写整张地图。
     pub(crate) fn save_waypoints(&self) -> Option<String> {
         if self.waypoints_ready {
-            persist::save(self.world.as_deref(), &self.waypoints)
+            persist::save(self.world.as_deref(), &self.dim, &self.waypoints)
         } else {
             None
         }
@@ -230,6 +238,7 @@ impl Overlay {
             self.fps += (1. / dt - self.fps) * 0.05;
         }
         let _ = paused;
+        self.follow_dimension(game);
         self.clock.sync_from_environment(&game.environment_view());
         self.clock.freeze(game.time_frozen());
         if self.minimap || self.map.open {
