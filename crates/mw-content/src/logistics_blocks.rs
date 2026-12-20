@@ -1,4 +1,4 @@
-//! 物流分片里已接线的方块：高档箱、高档储罐，以及封闭、宽口和宽封闭物品管。
+//! 物流分片里已接线的方块：高档箱、高档与大容量储罐，以及封闭、宽口和宽封闭物品管。
 //!
 //! 只登记游戏里真的会运转的方块，名单与 `docs/design/logistics` 的分片条目一一对应，
 //! 由 `tests/logistics_blocks.rs` 对照分片目录核对。登记顺序固定，调用方应把它放在
@@ -44,6 +44,9 @@ pub fn logistics_blocks() -> Vec<LogisticsBlock> {
     }
     for t in 1..=2 {
         out.push(block(format!("tank_t{t}"), LogisticsLook::Tank));
+    }
+    for t in 0..=7 {
+        out.push(block(format!("mass_tank_t{t}"), LogisticsLook::Tank));
     }
     for stem in ["pipe_sealed", "pipe_wide", "pipe_wide_sealed"] {
         for t in 0..=7 {

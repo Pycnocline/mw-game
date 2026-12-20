@@ -2453,6 +2453,70 @@
       },
       "model": "faces"
     },
+    "base:mass_tank_t0": {
+      "faces": {
+        "down": "tank_top",
+        "side": "tank_side",
+        "up": "tank_top"
+      },
+      "model": "faces"
+    },
+    "base:mass_tank_t1": {
+      "faces": {
+        "down": "tank_top",
+        "side": "tank_side",
+        "up": "tank_top"
+      },
+      "model": "faces"
+    },
+    "base:mass_tank_t2": {
+      "faces": {
+        "down": "tank_top",
+        "side": "tank_side",
+        "up": "tank_top"
+      },
+      "model": "faces"
+    },
+    "base:mass_tank_t3": {
+      "faces": {
+        "down": "tank_top",
+        "side": "tank_side",
+        "up": "tank_top"
+      },
+      "model": "faces"
+    },
+    "base:mass_tank_t4": {
+      "faces": {
+        "down": "tank_top",
+        "side": "tank_side",
+        "up": "tank_top"
+      },
+      "model": "faces"
+    },
+    "base:mass_tank_t5": {
+      "faces": {
+        "down": "tank_top",
+        "side": "tank_side",
+        "up": "tank_top"
+      },
+      "model": "faces"
+    },
+    "base:mass_tank_t6": {
+      "faces": {
+        "down": "tank_top",
+        "side": "tank_side",
+        "up": "tank_top"
+      },
+      "model": "faces"
+    },
+    "base:mass_tank_t7": {
+      "faces": {
+        "down": "tank_top",
+        "side": "tank_side",
+        "up": "tank_top"
+      },
+      "model": "faces"
+    },
     "base:moss_stone": {
       "faces": {
         "all": "moss_stone"

@@ -224,7 +224,17 @@
       "tier": "t0 至 t7 一至八级",
       "role": "单种液体，一级 256,000 毫升，每级乘 4",
       "origin": "mass-storage",
-      "phase": "first"
+      "phase": "first",
+      "existing": [
+        "base:mass_tank_t0",
+        "base:mass_tank_t1",
+        "base:mass_tank_t2",
+        "base:mass_tank_t3",
+        "base:mass_tank_t4",
+        "base:mass_tank_t5",
+        "base:mass_tank_t6",
+        "base:mass_tank_t7"
+      ]
     },
     {
       "file": "content",

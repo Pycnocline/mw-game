@@ -94,14 +94,15 @@ fn sealed_and_wide_pipes_are_registered_after_the_old_blocks_with_items() {
     register_machine_blocks(&mut reg).unwrap();
     let old = reg.len();
     let ids = register_logistics_blocks(&mut reg).unwrap();
-    // 三档箱 + 两档罐 + 三种管各八档。
-    assert_eq!(ids.len(), 3 + 2 + 24);
+    // 三档箱 + 两档罐 + 八档大容量罐 + 三种管各八档。
+    assert_eq!(ids.len(), 3 + 2 + 8 + 24);
     assert_eq!(reg.len(), old + ids.len());
     assert!(register_logistics_blocks(&mut reg).unwrap().is_empty());
     let (items, _) = mw_content::default_items().unwrap();
     for key in [
         "chest_t3",
         "tank_t2",
+        "mass_tank_t7",
         "pipe_sealed_t0",
         "pipe_wide_t7",
         "pipe_wide_sealed_t4",
@@ -208,7 +209,12 @@ mod in_game {
             g.set_block(at, mw_world::AIR);
             g.frame(&FrameInput::default(), 0.016);
         }
-        for (name, ml) in [("base:tank_t1", 36_000), ("base:tank_t2", 96_000)] {
+        for (name, ml) in [
+            ("base:tank_t1", 36_000),
+            ("base:tank_t2", 96_000),
+            ("base:mass_tank_t0", 256_000),
+            ("base:mass_tank_t7", 4_194_304_000),
+        ] {
             let at = spot(&g, 3);
             g.set_block(at, g.registry().lookup(name).unwrap());
             let tank = g.tank_at(at).unwrap_or_else(|| panic!("{name} 应是储罐"));

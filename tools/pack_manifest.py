@@ -129,6 +129,8 @@ def blocks():
         b[f"chest_t{tier}"] = dict(b["chest_copper"])
     for tier in (1, 2):
         b[f"tank_t{tier}"] = dict(b["tank"])
+    for tier in range(8):
+        b[f"mass_tank_t{tier}"] = dict(b["tank"])
     b.update(vault_blocks())
     b.update(fluid_field_blocks())
     b.update(world_blocks())

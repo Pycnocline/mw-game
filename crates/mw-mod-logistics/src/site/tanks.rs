@@ -14,10 +14,20 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
 
 /// 储罐方块的名字和单罐容量（毫升），由小到大。
-pub(crate) const TANK_KINDS: [(&str, u32); 3] = [
+pub(crate) const TANK_KINDS: [(&str, u32); 11] = [
     ("base:tank", 12_000),
     ("base:tank_t1", 36_000),
     ("base:tank_t2", 96_000),
+    // 大容量储罐 t0 至 t7：256 升起，每升一档乘四（分片 logistics-misc-1，规则见
+    // `mw_logistics::logistics_misc_1::mass_tank_capacity`）。
+    ("base:mass_tank_t0", 256_000),
+    ("base:mass_tank_t1", 1_024_000),
+    ("base:mass_tank_t2", 4_096_000),
+    ("base:mass_tank_t3", 16_384_000),
+    ("base:mass_tank_t4", 65_536_000),
+    ("base:mass_tank_t5", 262_144_000),
+    ("base:mass_tank_t6", 1_048_576_000),
+    ("base:mass_tank_t7", 4_194_304_000),
 ];
 
 /// 一根连柱最多几个罐。

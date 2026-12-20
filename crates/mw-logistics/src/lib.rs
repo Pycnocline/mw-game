@@ -56,6 +56,7 @@ pub mod logistics_misc_2;
 pub mod logistics_misc_3;
 pub mod logistics_transfer_nodes;
 pub mod net;
+pub mod net_tree;
 pub mod payload;
 pub mod pipes;
 pub mod port;
