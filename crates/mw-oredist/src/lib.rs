@@ -12,6 +12,7 @@ pub mod rig;
 mod scatter;
 mod table;
 mod validation;
+pub mod world_excavation_rig;
 pub mod world_ore;
 mod wrr;
 

@@ -1,0 +1,257 @@
+{
+ "group": "world-excavation-rig",
+ "entries": [
+  {
+   "id": "base:rig_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "radius": 4,
+    "block_ms": 1000,
+    "order": "layer_down",
+    "targets": "ore_only"
+   }
+  },
+  {
+   "id": "base:rig_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "radius": 8,
+    "block_ms": 500,
+    "order": "layer_down",
+    "targets": "ore_only"
+   }
+  },
+  {
+   "id": "base:rig_t6",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "radius": 16,
+    "block_ms": 250,
+    "order": "layer_down",
+    "targets": "ore_only"
+   }
+  },
+  {
+   "id": "base:rig_frame",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "role": "structure",
+    "extends_coverage": true
+   }
+  },
+  {
+   "id": "base:rig_backfill_head",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "on_mined": "place_backfill",
+    "missing": "pending_list"
+   }
+  },
+  {
+   "id": "base:rig_drillfluid_port",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "accepts": "base:item_drillfluid",
+    "blocks_per_unit": 20
+   }
+  },
+  {
+   "id": "base:rig_output_port",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "delivers_to": "ore_chain",
+    "multiplies": false
+   }
+  },
+  {
+   "id": "base:rig_controller",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "records": [
+     "layer",
+     "phase",
+     "layer_original_ore_cells"
+    ],
+    "notice": "ore_body_cleared"
+   }
+  },
+  {
+   "id": "base:item_ore_chunk_iron",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "ore": "iron",
+    "micro": 330,
+    "delivers_to": "ore_chain"
+   }
+  },
+  {
+   "id": "base:item_ore_chunk_copper",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "ore": "copper",
+    "micro": 330,
+    "delivers_to": "ore_chain"
+   }
+  },
+  {
+   "id": "base:item_ore_chunk_coal",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "ore": "coal",
+    "micro": 330,
+    "delivers_to": "ore_chain"
+   }
+  },
+  {
+   "id": "base:item_ore_chunk_tin",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "ore": "tin",
+    "micro": 330,
+    "delivers_to": "ore_chain"
+   }
+  },
+  {
+   "id": "base:item_ore_chunk_zinc",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "ore": "zinc",
+    "micro": 330,
+    "delivers_to": "ore_chain"
+   }
+  },
+  {
+   "id": "base:item_ore_chunk_nickel",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "ore": "nickel",
+    "micro": 330,
+    "delivers_to": "ore_chain"
+   }
+  },
+  {
+   "id": "base:item_ore_chunk_sulfur",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "ore": "sulfur",
+    "micro": 330,
+    "delivers_to": "ore_chain"
+   }
+  },
+  {
+   "id": "base:item_ore_chunk_quartz",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "ore": "quartz",
+    "micro": 330,
+    "delivers_to": "ore_chain"
+   }
+  },
+  {
+   "id": "base:item_ore_chunk_gold",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "ore": "gold",
+    "micro": 330,
+    "delivers_to": "ore_chain"
+   }
+  },
+  {
+   "id": "base:item_ore_chunk_lead",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "ore": "lead",
+    "micro": 330,
+    "delivers_to": "ore_chain"
+   }
+  },
+  {
+   "id": "base:item_ore_chunk_silver",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "ore": "silver",
+    "micro": 330,
+    "delivers_to": "ore_chain"
+   }
+  },
+  {
+   "id": "base:item_stone_powder",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "source": "crusher_byproduct"
+   }
+  },
+  {
+   "id": "base:item_backfill",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "recipes": [
+     {
+      "machine": null,
+      "inputs": [
+       [
+        "base:item_stone_powder",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:item_backfill",
+        1
+       ]
+      ],
+      "time_ms": null
+     }
+    ],
+    "used_by": "base:rig_backfill_head"
+   }
+  },
+  {
+   "id": "base:item_drillfluid",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "blocks_per_unit": 20,
+    "accumulates": "per_block"
+   }
+  },
+  {
+   "id": "base:mat_backfill_binder",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "optional": true,
+    "purpose": "backfill_strength"
+   }
+  },
+  {
+   "id": "base:vehicle_dolly",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "purpose": "early_ore_hauling"
+   }
+  }
+ ]
+}
