@@ -5,6 +5,7 @@
 mod args;
 mod bridge;
 mod diag;
+mod hotspots;
 mod log;
 mod offline;
 mod scale;
@@ -95,7 +96,8 @@ fn run() -> Result<(), String> {
         opts.line,
         &opts.disabled,
     ));
-    world.set_telemetry(telemetry);
+    hotspots::start(&telemetry, &opts);
+    world.set_telemetry(telemetry.clone());
     if let Some(input) = &mut store {
         let report = world.load(input).map_err(|e| format!("读档失败，{e:?}"))?;
         for name in report.kept_domains {
@@ -169,6 +171,7 @@ fn run() -> Result<(), String> {
             );
         }
     }
+    hotspots::finish(&telemetry, &opts)?;
     println!("digest={:016x}", world.digest());
     if let Some(message) = delivery_error {
         return Err(message);

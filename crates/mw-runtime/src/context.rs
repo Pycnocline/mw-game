@@ -32,6 +32,8 @@ pub struct Context<'a> {
     pub(crate) out: &'a mut Vec<Event>,
     pub(crate) dirty: bool,
     pub(crate) pool: Option<&'a rayon::ThreadPool>,
+    pub(crate) hot: &'a crate::Hot,
+    pub(crate) work: u64,
 }
 
 impl<'a> Context<'a> {
@@ -50,6 +52,14 @@ impl<'a> Context<'a> {
     /// 宿主的受控并行原语。单线程世界返回串行实现，结果必须一致。
     pub fn par(&self) -> crate::Par<'a> {
         crate::Par { pool: self.pool }
+    }
+    /// tick 热点检测状态。系统可据此自行给内部单元（机器、区域）计时，关闭时为空操作。
+    pub fn hot(&self) -> &'a crate::Hot {
+        self.hot
+    }
+    /// 自报本次推进的工作量（如处理的机器数），随耗时进入热点报告。
+    pub fn add_work(&mut self, n: u64) {
+        self.work += n;
     }
     /// 标记当前系统快照需在本批结束后刷新。
     pub fn changed(&mut self) {

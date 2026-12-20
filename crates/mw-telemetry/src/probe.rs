@@ -94,10 +94,27 @@ pub fn handle(hub: &Telemetry, req: &Value) -> Value {
         }
         "threads" => json!({"ok": true, "cpu": hub.threads_json()}),
         "diagnose" => json!({"ok": true, "findings": analyze::diagnose(hub, last)}),
+        "hotspots" => hotspots(hub, req),
         "report" => report(hub),
         _ => json!({"ok": false, "error": format!("未知命令 {cmd:?}"),
-            "commands": ["ping","info","stats","frames","spans","counters","logs","hitches","threads","diagnose","report"]}),
+            "commands": ["ping","info","stats","frames","spans","counters","logs","hitches","threads","diagnose","hotspots","report"]}),
     }
+}
+
+/// 热点检测：可选 `enable`、`sample_every`、`reset` 调整检测器（只影响诊断，不改游戏状态），
+/// 再返回前 `top`（默认 10）名的系统、区域、站点热点。
+fn hotspots(hub: &Telemetry, req: &Value) -> Value {
+    let h = hub.hotspots();
+    if let Some(on) = req.get("enable").and_then(Value::as_bool) {
+        h.set_enabled(on);
+    }
+    if let Some(n) = req.get("sample_every").and_then(Value::as_u64) {
+        h.set_sample_every(n.min(u64::from(u32::MAX)) as u32);
+    }
+    if req.get("reset").and_then(Value::as_bool) == Some(true) {
+        h.reset();
+    }
+    h.report(num(req, "top", 10).min(200) as usize)
 }
 
 /// 完整报告：系统参数、统计、分段、计数器、诊断与最近日志。

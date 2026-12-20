@@ -92,3 +92,30 @@ fn headless_replay_is_deterministic_and_supports_save_load() {
     assert!(disabled.lines().any(|l| l == "kept=base:power"));
     let _ = std::fs::remove_dir_all(save_dir);
 }
+
+#[test]
+fn hotspots_flag_writes_report_without_changing_digest() {
+    let dir = std::env::temp_dir().join(format!("mw-hot-{}", std::process::id()));
+    let file = dir.join("out/hot.json");
+    let base = ["--seed", "1", "--steps", "40", "--modules", "all"];
+    let digest = |out: &str| {
+        out.lines()
+            .find(|l| l.starts_with("digest="))
+            .unwrap()
+            .to_string()
+    };
+    let plain = digest(&run_cli(&base));
+    let mut args = base.to_vec();
+    args.extend([
+        "--hotspots",
+        file.to_str().unwrap(),
+        "--hotspots-sample",
+        "1",
+    ]);
+    let watched = digest(&run_cli(&args));
+    assert_eq!(plain, watched);
+    let v: serde_json::Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+    assert_eq!(v["enabled"], true);
+    assert!(!v["systems"].as_array().unwrap().is_empty());
+    let _ = std::fs::remove_dir_all(dir);
+}

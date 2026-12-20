@@ -189,12 +189,18 @@ impl<S: Site> System for Sites<S> {
     fn tick(&mut self, ctx: &mut Context<'_>) -> Wake {
         let now = ctx.now_ms();
         let resumed = std::mem::take(&mut self.resumed);
+        let hot = ctx.hot();
         match &mut self.storage {
             Storage::Bucketed(b) => {
                 shard::tick_bucketed(ctx, b, &mut self.views, self.seed, resumed, now);
                 return b.wake();
             }
             Storage::Flat { cells, queue } => {
+                let (grid, mut batch, mut due_n) = (
+                    RegionGrid::new(RegionGrid::DEFAULT_SHIFT),
+                    hot.batch(),
+                    0u64,
+                );
                 while let Some(&(due, p)) = queue.first() {
                     if due > now {
                         break;
@@ -203,10 +209,14 @@ impl<S: Site> System for Sites<S> {
                     let t = if resumed && due < now { now } else { due };
                     queue.pop_first();
                     let row = cells.get_mut(&p).expect("队列只包含已安装的站点");
+                    let clock = hot.site_clock();
                     let changed = self
                         .sample
                         .is_some_and(|sample| sample(&mut row.state, ctx));
-                    if row.state.advance(row.at, t, self.seed) || changed {
+                    let advanced = row.state.advance(row.at, t, self.seed);
+                    batch.site(clock, S::ID, grid, p);
+                    due_n += 1;
+                    if advanced || changed {
                         self.views.settled(t, p, Arc::new(row.state.view()));
                         ctx.changed();
                     }
@@ -215,6 +225,8 @@ impl<S: Site> System for Sites<S> {
                         queue.insert((next, p));
                     }
                 }
+                hot.flush(batch);
+                ctx.add_work(due_n);
                 SitesChanged::emit(ctx, S::ID, self.views.take_changes());
             }
         }

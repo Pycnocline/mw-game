@@ -56,6 +56,10 @@ fn run_timestamp(
     let telemetry = world.telemetry.clone();
     #[cfg(feature = "telemetry")]
     let _span = telemetry.as_ref().map(|t| t.span("runtime.tick"));
+    #[cfg(feature = "telemetry")]
+    let hot = crate::Hot::begin(telemetry.as_ref());
+    #[cfg(not(feature = "telemetry"))]
+    let hot = crate::Hot::off();
 
     // 可能一次跳过多个空步。恰在保留期末唤醒的读者仍有本轮机会，
     // 更早到期的通知应与逐步推进时一样，先清除再运行任何阶段。
@@ -74,6 +78,7 @@ fn run_timestamp(
                 &mut world.views,
                 &world.incoming,
                 world.pool.as_deref(),
+                &hot,
                 report,
             )?;
             if batch_due {
@@ -97,6 +102,7 @@ fn run_batch(
     views: &mut crate::context::Views,
     incoming: &[crate::context::Event],
     pool: Option<&rayon::ThreadPool>,
+    hot: &crate::Hot,
     report: &mut StepReport,
 ) -> Result<bool, RunError> {
     let due_count = batch.nodes.iter().filter(|n| n.due == Some(now_ms)).count();
@@ -112,14 +118,23 @@ fn run_batch(
             pool.install(|| {
                 batch.nodes.par_iter_mut().for_each(|node| {
                     if node.due == Some(now_ms) {
-                        exec_node(node, now_ms, seed, registry, views_ro, incoming, Some(pool));
+                        exec_node(
+                            node,
+                            now_ms,
+                            seed,
+                            registry,
+                            views_ro,
+                            incoming,
+                            Some(pool),
+                            hot,
+                        );
                     }
                 });
             });
         } else {
             for node in &mut batch.nodes {
                 if node.due == Some(now_ms) {
-                    exec_node(node, now_ms, seed, registry, views_ro, incoming, pool);
+                    exec_node(node, now_ms, seed, registry, views_ro, incoming, pool, hot);
                 }
             }
         }
@@ -127,7 +142,7 @@ fn run_batch(
         let views_ro: &crate::context::Views = views;
         for node in &mut batch.nodes {
             if node.due == Some(now_ms) {
-                exec_node(node, now_ms, seed, registry, views_ro, incoming, pool);
+                exec_node(node, now_ms, seed, registry, views_ro, incoming, pool, hot);
             }
         }
     }
@@ -162,6 +177,7 @@ fn run_batch(
     Ok(true)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn exec_node(
     node: &mut crate::system::Node,
     now_ms: u64,
@@ -170,7 +186,9 @@ fn exec_node(
     views: &crate::context::Views,
     incoming: &[crate::context::Event],
     pool: Option<&rayon::ThreadPool>,
+    hot: &crate::Hot,
 ) {
+    let clock = hot.system_clock();
     let mut ctx = Context {
         now: now_ms,
         seed,
@@ -183,8 +201,12 @@ fn exec_node(
         out: &mut node.out,
         dirty: false,
         pool,
+        hot,
+        work: 0,
     };
     let wake = node.system.tick(&mut ctx);
+    let work = ctx.work;
+    hot.system(node.name, clock, work);
     if let Some(last) = incoming.last() {
         node.seen = node.seen.max(last.seq);
     }

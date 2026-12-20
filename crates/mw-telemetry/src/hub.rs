@@ -43,6 +43,7 @@ pub struct Telemetry {
     pub(crate) start: Instant,
     pub(crate) inner: Arc<Mutex<Inner>>,
     pub(crate) threads: Arc<Mutex<ThreadSampler>>,
+    pub(crate) hotspots: crate::hotspot::Hotspots,
 }
 
 /// 离开作用域时把耗时记入当前帧。
@@ -78,7 +79,13 @@ impl Telemetry {
             start: Instant::now(),
             inner: Arc::new(Mutex::new(inner)),
             threads: Arc::default(),
+            hotspots: crate::hotspot::Hotspots::new(),
         }
+    }
+
+    /// tick 热点检测器，默认关闭。
+    pub fn hotspots(&self) -> &crate::hotspot::Hotspots {
+        &self.hotspots
     }
 
     pub(crate) fn lock(&self) -> MutexGuard<'_, Inner> {

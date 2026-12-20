@@ -10,6 +10,8 @@ pub(crate) const HELP: &str = "mw-headless [--seed N | --load DIR] [--save DIR] 
 --modules all 加载玩法模块，--shards DIR 另加载分片。动作前可指定 base:系统名。
 --bridge-dir DIR 将已授权的年表投递到目录。--console PORT 开启本机只读控制台。
 --bench module/ 按名称筛选。--bench scale 测混合场景，--bench industry 测独立产线。
+--hotspots FILE [--hotspots-top N] [--hotspots-sample N] 开启 tick 热点检测，运行结束时把
+最慢的系统、区域（64 格）和机器写成 JSON（默认前 20 名，每 16 拍抽样区域与机器）。
 --world-list ROOT 列出世界与健康状态。
 --world-backup DIR [--keep N] 创建滚动备份（默认保留 5 份，0 为全部保留）。
 --world-restore DIR BACKUP 从备份恢复并保留 pre-restore 快照。
@@ -39,6 +41,9 @@ pub(crate) struct Options {
     pub bridge_dir: Option<PathBuf>,
     pub console: Option<u16>,
     pub bench: Option<String>,
+    pub hotspots: Option<PathBuf>,
+    pub hotspots_top: usize,
+    pub hotspots_sample: u32,
 }
 
 pub(crate) fn parse() -> Result<Option<Options>, String> {
@@ -59,6 +64,9 @@ pub(crate) fn parse() -> Result<Option<Options>, String> {
         bridge_dir: None,
         console: None,
         bench: None,
+        hotspots: None,
+        hotspots_top: 20,
+        hotspots_sample: 16,
     };
     let mut args = std::env::args_os().skip(1);
     while let Some(flag) = args.next() {
@@ -124,6 +132,21 @@ pub(crate) fn parse() -> Result<Option<Options>, String> {
                         .and_then(|v| v.parse().ok())
                         .ok_or_else(bad)?,
                 )
+            }
+            "--hotspots" => opt.hotspots = Some(value.into()),
+            "--hotspots-top" => {
+                opt.hotspots_top = value
+                    .to_str()
+                    .and_then(|v| v.parse().ok())
+                    .filter(|n| *n > 0)
+                    .ok_or_else(bad)?
+            }
+            "--hotspots-sample" => {
+                opt.hotspots_sample = value
+                    .to_str()
+                    .and_then(|v| v.parse().ok())
+                    .filter(|n| *n > 0)
+                    .ok_or_else(bad)?
             }
             "--bench" => opt.bench = Some(value.to_str().ok_or_else(bad)?.into()),
             _ => return Err(bad()),

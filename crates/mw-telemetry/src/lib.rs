@@ -10,6 +10,7 @@ pub mod analyze;
 pub mod crash;
 pub mod file_log;
 pub mod hook;
+pub mod hotspot;
 pub mod hub;
 pub mod logs;
 pub mod panic_report;

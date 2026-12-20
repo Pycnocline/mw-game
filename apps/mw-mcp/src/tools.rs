@@ -27,13 +27,16 @@ pub fn list() -> Vec<Value> {
         tool("mw_logs", "拉取游戏日志。用 since 传上次最大序号做增量。", json!({
             "since": int("只要序号大于它的日志"), "level": {"type": "string", "enum": ["trace","debug","info","warn","error"]},
             "contains": {"type": "string", "description": "消息或模块名包含的文字"}, "limit": int("最多条数，默认 200")})),
+        tool("mw_hotspots", "tick 热点：按系统、64 格区域、单台机器（系统 id+坐标）排名的每拍耗时与工作量 Top-N。服务端默认不开检测，先传 enable=true，跑一阵再读。区域与机器级按 sample_every 拍抽样。",
+            json!({"top": int("每类取前多少名，默认 10"), "enable": {"type": "boolean", "description": "开启或关闭检测"},
+                "sample_every": int("区域与机器级抽样间隔（拍），默认 16，1 为每拍"), "reset": {"type": "boolean", "description": "先清空累计数据再读"}})),
         tool("mw_diagnose", "自动诊断：整体帧率、卡顿、不稳定、最耗时分段、未埋点时间。先看它再深挖。", last()),
         tool("mw_report", "一次取回完整报告（系统、统计、分段、卡顿、计数器、诊断、日志）。", json!({})),
         tool("mw_read_report", "读取游戏退出时写出的报告文件，用于游戏已关闭后的分析。", json!({"path": {"type": "string", "description": "报告文件路径"}})),
     ]
 }
 
-const FORWARD: [(&str, &str); 10] = [
+const FORWARD: [(&str, &str); 11] = [
     ("mw_status", "ping"),
     ("mw_info", "info"),
     ("mw_frame_stats", "stats"),
@@ -43,6 +46,7 @@ const FORWARD: [(&str, &str); 10] = [
     ("mw_counters", "counters"),
     ("mw_threads", "threads"),
     ("mw_logs", "logs"),
+    ("mw_hotspots", "hotspots"),
     ("mw_diagnose", "diagnose"),
 ];
 

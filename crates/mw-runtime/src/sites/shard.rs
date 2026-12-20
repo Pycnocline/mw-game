@@ -57,7 +57,10 @@ fn run_due<S: Site>(
             }
         }
     }
-    ctx.par().each(&mut work, |(_, bucket, done)| {
+    let (hot, grid) = (ctx.hot(), b.grid);
+    let due_total = std::sync::atomic::AtomicU64::new(0);
+    ctx.par().each(&mut work, |(rid, bucket, done)| {
+        let mut batch = hot.batch();
         while let Some(&(due, p)) = bucket.queue.first() {
             if due > now {
                 break;
@@ -66,7 +69,11 @@ fn run_due<S: Site>(
             // 恢复后逾期的预约只按当前时刻结算一次，不逐个补跑历史周期。
             let t = if resumed && due < now { now } else { due };
             let row = bucket.cells.get_mut(&p).expect("队列只包含已安装的站点");
-            if row.state.advance(row.at, t, seed) {
+            let clock = hot.site_clock();
+            let advanced = row.state.advance(row.at, t, seed);
+            batch.site_in(clock, S::ID, *rid, grid, p);
+            due_total.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            if advanced {
                 done.push((t, p, Arc::new(row.state.view())));
             }
             row.schedule(t);
@@ -75,11 +82,13 @@ fn run_due<S: Site>(
             }
         }
         bucket.sync_min_due();
+        hot.flush(batch);
         // 恢复时逾期项会被钳制到 now，可能打乱局内升序，局部补排序以保持归并前提。
         if resumed {
             done.sort_by_key(|(t, p, _)| (*t, *p));
         }
     });
+    ctx.add_work(due_total.into_inner());
     let mut done_lists = Vec::with_capacity(work.len());
     for (rid, bucket, done) in work {
         if let Some(md) = bucket.min_due {
@@ -101,6 +110,9 @@ fn tick_bucketed_serial<S: Site>(
     resumed: bool,
     now: u64,
 ) {
+    let (hot, grid) = (ctx.hot(), b.grid);
+    let mut batch = hot.batch();
+    let mut due_n = 0u64;
     let mut frontier: BTreeSet<(u64, BlockPos, RegionId)> = BTreeSet::new();
     for &rid in due_rids {
         if let Some(&(due, p)) = b.buckets[&rid].queue.first() {
@@ -114,7 +126,11 @@ fn tick_bucketed_serial<S: Site>(
         let bucket = b.buckets.get_mut(&rid).expect("到期区域必须存在");
         bucket.queue.pop_first();
         let row = bucket.cells.get_mut(&p).expect("队列只包含已安装的站点");
-        if row.state.advance(row.at, t, seed) {
+        let clock = hot.site_clock();
+        let advanced = row.state.advance(row.at, t, seed);
+        batch.site_in(clock, S::ID, rid, grid, p);
+        due_n += 1;
+        if advanced {
             ctx.changed();
             views.settled(t, p, Arc::new(row.state.view()));
         }
@@ -129,6 +145,8 @@ fn tick_bucketed_serial<S: Site>(
             }
         }
     }
+    hot.flush(batch);
+    ctx.add_work(due_n);
     for &rid in due_rids {
         if let Some(md) = b.buckets[&rid].min_due {
             b.next_due.insert((md, rid));

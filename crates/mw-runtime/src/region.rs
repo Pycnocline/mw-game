@@ -34,6 +34,11 @@ impl RegionGrid {
         }
     }
 
+    /// 区域边长以区块计的 2 的幂次。
+    pub const fn shift(self) -> u32 {
+        self.shift
+    }
+
     /// 区块所在区域，负坐标向下取整。
     pub const fn of_chunk(self, c: ChunkPos) -> RegionId {
         RegionId {

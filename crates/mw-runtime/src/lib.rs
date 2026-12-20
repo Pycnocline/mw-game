@@ -5,6 +5,7 @@
 
 mod command;
 mod context;
+mod hot;
 mod joint;
 pub mod local;
 mod module;
@@ -19,6 +20,7 @@ mod world;
 
 pub use command::{CommandError, RawCmd, Receipt};
 pub use context::Context;
+pub use hot::{Batch as HotBatch, Clock as HotClock, Hot};
 pub use module::{
     resolve_packs, BuildError, Builder, MissingPackPolicy, Module, ModuleSet, PackDep, PackError,
     PackManifest, PackPlan, PackRequirements, RequiredPack, RequirementMismatch, SavedPacks,

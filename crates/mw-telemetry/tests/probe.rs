@@ -118,3 +118,38 @@ fn threads_report_busy_thread() {
     let burner = list.iter().find(|x| x["name"] == "burner").unwrap();
     assert!(burner["cpu_percent"].as_f64().unwrap() > 15.0, "{burner}");
 }
+
+#[test]
+fn hotspots_command_toggles_and_ranks() {
+    use mw_telemetry::hotspot::{Batch, RegionKey};
+    let t = Telemetry::new(16, 16);
+    let off = probe::handle(&t, &json!({"cmd": "hotspots"}));
+    assert_eq!(off["enabled"], false);
+    let on = probe::handle(
+        &t,
+        &json!({"cmd": "hotspots", "enable": true, "sample_every": 1, "reset": true}),
+    );
+    assert_eq!(
+        (on["enabled"].clone(), on["sample_every"].clone()),
+        (true.into(), 1.into())
+    );
+    assert!(t.hotspots().begin_tick());
+    t.hotspots().system("base:power", 5_000_000, 3);
+    let mut b = Batch::default();
+    b.site(
+        "base:mill",
+        RegionKey {
+            x: 1,
+            z: -1,
+            shift: 2,
+        },
+        (70, 4, -20),
+        9_000,
+    );
+    t.hotspots().flush(b);
+    let r = probe::handle(&t, &json!({"cmd": "hotspots", "top": 1}));
+    assert_eq!(r["systems"][0]["system"], "base:power");
+    assert_eq!(r["systems"][0]["work"], 3);
+    assert_eq!(r["sites"][0]["pos"], json!([70, 4, -20]));
+    assert_eq!(r["regions"][0]["block_min"], json!([64, -64]));
+}
