@@ -191,6 +191,13 @@ pub const SPECS: &[Spec] = &[
         privileged: false,
     },
     Spec {
+        name: "dim",
+        aliases: &["dimension"],
+        usage: "/dim [id]",
+        help: "chat.cmd.dim.help",
+        privileged: true,
+    },
+    Spec {
         name: "spawnpoint",
         aliases: &["setspawn"],
         usage: "/spawnpoint",

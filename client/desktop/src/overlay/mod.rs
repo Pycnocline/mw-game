@@ -15,6 +15,7 @@ mod death;
 mod dimension;
 mod exec;
 mod exec_diet;
+mod exec_dim;
 mod exec_env;
 mod home;
 mod hud;

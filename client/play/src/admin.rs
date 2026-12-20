@@ -51,6 +51,7 @@ impl VoxelGame {
     /// 加载好后若落点卡在方块里，会往上抬到有两格空位的地方。
     pub fn teleport(&mut self, feet: Vec3) {
         self.admin.pending = Some(feet);
+        self.dims.travel.search = None;
         self.player.teleport(feet);
     }
 

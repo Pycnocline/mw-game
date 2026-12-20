@@ -249,6 +249,11 @@ pub fn parse(line: &str) -> Result<Command, String> {
                 .ok_or_else(bad),
             _ => Err(bad()),
         },
+        "dim" => match args.as_slice() {
+            [] => Ok(Command::Dim(None)),
+            [id] => Ok(Command::Dim(Some(id.to_lowercase()))),
+            _ => Err(bad()),
+        },
         "spawnpoint" => no_args(Command::Spawnpoint),
         "heal" => match args.as_slice() {
             [] => Ok(Command::Heal(None)),

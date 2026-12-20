@@ -99,6 +99,7 @@ impl VoxelGame {
                         &mut self.dims,
                         pin,
                         active,
+                        &self.life.respawn_dim,
                         &parked_enc,
                     ));
                 }

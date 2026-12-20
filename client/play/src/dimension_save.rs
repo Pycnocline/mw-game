@@ -7,6 +7,7 @@
 
 use crate::dimension::DimensionInstance;
 use crate::dimension::DimensionTable;
+use crate::dimension_records::PlayerDims;
 use crate::game::VoxelGame;
 use crate::saving_meta::SaveNotice;
 use mw_save::{ChunkStore, DirStore, StateStore};
@@ -67,6 +68,7 @@ pub(crate) fn write_records(
     pin: &GeneratorPin,
     extra: &[DimensionDef],
     active: &DimensionId,
+    player: &PlayerDims<'_>,
 ) -> Result<(), String> {
     let table = full_table(pin, store.meta().spawn, extra);
     let mut result = Ok(());
@@ -78,6 +80,7 @@ pub(crate) fn write_records(
             m.records
                 .insert(PLAYER_DIMENSION.into(), active.as_str().into());
         }
+        crate::dimension_records::write(m, active, player);
     });
     result?;
     wrote.map_err(|e| e.to_string())
@@ -89,10 +92,15 @@ pub(crate) fn write_parked(
     dims: &mut DimensionTable,
     pin: &GeneratorPin,
     active: &DimensionId,
+    respawn: &DimensionId,
     encoded: &[(String, Encoded)],
 ) -> Vec<String> {
     let mut problems = Vec::new();
-    if let Err(e) = write_records(store, pin, dims.defs(), active) {
+    let player = PlayerDims {
+        respawn,
+        last: &dims.travel.last,
+    };
+    if let Err(e) = write_records(store, pin, dims.defs(), active, &player) {
         problems.push(format!("维度表：{e}"));
     }
     for ((slug, enc), (_, inst)) in encoded.iter().zip(dims.parked_mut()) {
@@ -147,6 +155,7 @@ impl VoxelGame {
             self.dims.register(def, inst)?;
         }
         self.catch_up_parked(None);
+        self.restore_player_dims(&meta);
         let Some(text) = meta.records.get(PLAYER_DIMENSION) else {
             return Ok(());
         };

@@ -32,6 +32,7 @@ impl VoxelGame {
         let time = self.dim.simulation.preview_interval(elapsed);
         let dt_ms = time.to - time.from;
         let player_ms = u32::try_from(dt_ms).unwrap_or(u32::MAX);
+        self.settle_landing();
         self.settle_teleport();
         let mut input = self.gate_input(*input);
         let mut notices = std::mem::take(&mut self.life.pending_notices);
@@ -262,7 +263,11 @@ impl VoxelGame {
             FrameOutput {
                 camera: out.camera,
                 meshes: update.meshes,
-                removed: update.removed,
+                removed: {
+                    let mut r = self.take_stale_meshes();
+                    r.extend(update.removed);
+                    r
+                },
                 target: out.target,
                 mining: out.mining,
                 holding: name,

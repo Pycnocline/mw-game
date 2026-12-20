@@ -24,6 +24,18 @@ impl ChunkStreamer {
         self.revoked.extend(out.removed);
     }
 
+    /// 这个流要被换走（例如玩家换了维度）时调用：取走渲染器上现有的全部网格键，由调用方交给
+    /// 渲染器移除。区块与在途结果保留，换回后用 [`Self::remesh_all`] 重新出网格。
+    pub fn withdraw_meshes(&mut self) -> Vec<[i32; 3]> {
+        self.live.drain().map(|p| [p.x, p.y, p.z]).collect()
+    }
+
+    /// 这个流被换回来时调用：已加载的区块全部重新排队网格化，渲染器上才会重新有它们。
+    pub fn remesh_all(&mut self) {
+        let all: Vec<ChunkPos> = self.world.loaded().collect();
+        self.wanting_mesh.extend(all);
+    }
+
     pub(super) fn center_block(&self) -> BlockPos {
         self.center.origin()
     }

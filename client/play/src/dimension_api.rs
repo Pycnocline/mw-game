@@ -2,6 +2,7 @@
 
 #[cfg(test)]
 use crate::dimension::DimensionInstance;
+use crate::dimension_records::PlayerDims;
 use crate::dimension_save::{full_table, write_records};
 use crate::game::VoxelGame;
 use mw_save::ChunkStore;
@@ -53,9 +54,13 @@ impl VoxelGame {
             extra.push(def.clone());
             let pin = self.generator.clone();
             let active = self.dims.active().clone();
+            let tail = PlayerDims {
+                respawn: &self.life.respawn_dim,
+                last: &self.dims.travel.last,
+            };
             s.with_store(|st| {
                 st.begin_batch();
-                let wrote = write_records(st, &pin, &extra, &active)
+                let wrote = write_records(st, &pin, &extra, &active, &tail)
                     .and_then(|()| st.flush().map_err(|e| e.to_string()))
                     .and_then(|()| st.barrier().map_err(|e| e.to_string()));
                 if wrote.is_err() {
@@ -91,7 +96,13 @@ impl VoxelGame {
         }
         self.catch_up_parked(None);
         let remainder = self.dim.simulation.remainder_ns();
+        // 旧实例在渲染器上的网格撤下，新实例的区块重新出网格；未完成的传送与落点搜索作废。
+        let stale = self.dim.streamer.withdraw_meshes();
         self.dims.switch_to(id, &mut self.dim)?;
+        self.dims.travel.stale.extend(stale);
+        self.dim.streamer.remesh_all();
+        self.admin.pending = None;
+        self.dims.travel.search = None;
         self.dim.simulation.set_remainder_ns(remainder);
         for (_, parked) in self.dims.parked_mut() {
             parked.simulation.set_remainder_ns(0);

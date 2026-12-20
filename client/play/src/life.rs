@@ -48,11 +48,13 @@ pub(crate) struct Life {
     pub respawn: Option<Vec3>,
     /// 绑定的床铺方块坐标；重生时校验是否仍为 `base:bed`。
     pub respawn_bed: Option<BlockPos>,
+    /// 个人重生点所在维度；旧存档没有记录，恒为主维度。
+    pub respawn_dim: mw_worldgen::dimension::DimensionId,
     /// 重生等帧外操作产生的提示，下一帧并入 `FrameOutput.notices`。
     pub pending_notices: Vec<String>,
     pub hunger: crate::hunger::HungerHost,
     /// 帧外（命令、战斗）致死，等下一帧处理遗物。
-    pending: Option<DamageSource>,
+    pub(crate) pending: Option<DamageSource>,
 }
 
 impl Life {
@@ -61,6 +63,7 @@ impl Life {
             vitals: Vitals::new(VitalsConfig::default()),
             respawn: None,
             respawn_bed: None,
+            respawn_dim: mw_worldgen::dimension::DimensionId::main(),
             pending_notices: Vec::new(),
             hunger: crate::hunger::HungerHost::new(),
             pending: None,
@@ -94,54 +97,6 @@ impl VoxelGame {
 
     pub fn heal(&mut self, n: u32) -> u32 {
         self.life.vitals.heal(n)
-    }
-
-    /// 设重生点（脚底位置）。`None` 恢复为出生点；位置变化时清除床铺绑定。
-    pub fn set_respawn(&mut self, at: Option<Vec3>) {
-        if self.life.respawn != at {
-            self.life.respawn_bed = None;
-        }
-        self.life.respawn = at;
-    }
-
-    /// 将重生点绑定到床铺上方，并记录床位坐标供重生时校验。
-    pub fn bind_bed_respawn(&mut self, bed_pos: BlockPos) {
-        self.life.respawn = Some(bed_feet(bed_pos));
-        self.life.respawn_bed = Some(bed_pos);
-    }
-
-    pub fn respawn_bed(&self) -> Option<BlockPos> {
-        self.life.respawn_bed
-    }
-
-    pub fn respawn_override(&self) -> Option<Vec3> {
-        self.life.respawn
-    }
-
-    pub fn respawn_point(&self) -> Vec3 {
-        self.life.respawn.unwrap_or(self.admin.spawn)
-    }
-
-    /// 满血、补满饱腹回到重生点；若绑定的床已损坏则回退到世界出生点并提示。
-    pub fn respawn(&mut self) -> bool {
-        if !self.life.vitals.is_dead() {
-            return false;
-        }
-        self.life.vitals.respawn();
-        self.life.hunger.refill();
-        self.life.pending = None;
-        if let Some(bed_pos) = self.life.respawn_bed {
-            let bed_id = self.registry.lookup(mw_sandbox::bed::BED_BLOCK);
-            if self.block(bed_pos).is_some_and(|b| Some(b) != bed_id) {
-                self.life.respawn = None;
-                self.life.respawn_bed = None;
-                self.life
-                    .pending_notices
-                    .push(crate::i18n::tr("play.bed.missing"));
-            }
-        }
-        self.teleport(self.respawn_point());
-        true
     }
 
     /// 生命状态存成文本，交给调用方写进存档目录。

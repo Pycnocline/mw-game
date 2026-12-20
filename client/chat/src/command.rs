@@ -113,6 +113,8 @@ pub enum Command {
     Spawnpoint,
     /// 查看或设置饮食强度。`None` 为查看。
     Diet(Option<DietLevel>),
+    /// 换到指定维度，不存在就创建；`None` 列出维度。名字没写命名空间时由执行方补 `base:`。
+    Dim(Option<String>),
 }
 
 impl Command {
@@ -145,6 +147,7 @@ impl Command {
             Self::Heal(_) => "heal",
             Self::Spawnpoint => "spawnpoint",
             Self::Diet(_) => "diet",
+            Self::Dim(_) => "dim",
         }
     }
 

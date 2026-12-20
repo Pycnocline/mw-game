@@ -96,6 +96,8 @@ pub struct DimensionTable {
     defs: Vec<DimensionDef>,
     /// 造额外维度的材料；测试里直接登记实例的表没有它。
     maker: Option<DimMaker>,
+    /// 换维的登记表、各维度的上次位置、落点搜索与待移除网格。
+    pub(crate) travel: crate::dimension_travel::Travel,
 }
 
 impl DimensionTable {
@@ -106,6 +108,7 @@ impl DimensionTable {
             parked: BTreeMap::new(),
             defs: Vec::new(),
             maker: None,
+            travel: Default::default(),
         }
     }
 
