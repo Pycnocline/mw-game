@@ -77,7 +77,16 @@ impl Query {
                 }
             }
         }
-        let result = self.read(st);
+        // 握手的落点在玩家所在维度里找，其余查询与维度无关。
+        let dim = super::dispatch::issuer_dim(st, &self.ticket);
+        let result = st
+            .in_dim(&dim, |st| {
+                if self.command.is_none() {
+                    super::spawn::prepare_landing(st, &self.ticket);
+                }
+                self.read(st)
+            })
+            .and_then(|r| r);
         let _ = self.reply.send(result);
     }
 
@@ -107,8 +116,7 @@ impl Query {
             let feet = if let Some(feet) = st.player_position(player) {
                 feet
             } else {
-                let p = super::spawn::find_spawn(st, &self.ticket)?;
-                [p.x as f32 + 0.5, p.y as f32, p.z as f32 + 0.5]
+                super::spawn::landing_feet(st, &self.ticket)?
             };
             for coord in feet {
                 out.extend(coord.to_le_bytes());

@@ -31,6 +31,9 @@ pub(super) fn attach(
         let slot = build_slot(st, def, dir)?;
         let pubs = Arc::clone(&slot.publications);
         let loader = Arc::new(Loader::open_dim(dir.to_path_buf(), Some(def), regional)?);
+        if let Some(spawn) = def.spawn {
+            st.dim_spawns.insert(def.id.clone(), spawn);
+        }
         st.parked.insert(def.id.clone(), slot);
         st.loaders.insert(def.id.clone(), Arc::clone(&loader));
         if !regional {

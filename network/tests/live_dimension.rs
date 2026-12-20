@@ -16,7 +16,7 @@ use std::sync::Arc;
 
 #[allow(dead_code)]
 mod support;
-use support::{create_dimension_save, stored_player, DEEP_RECORDS, POS};
+use support::{add_dim_ground, create_dimension_save, stored_player, DEEP_RECORDS, POS};
 
 const TICKET: [u8; 32] = [57; 32];
 
@@ -78,6 +78,7 @@ async fn dim_switch_survives_crash_and_boundary() -> Result<()> {
     let home = tempfile::tempdir()?;
     let dir = home.path().join("save");
     let blocks = create_dimension_save(&dir, &DEEP_RECORDS)?;
+    add_dim_ground(&dir, &blocks, "expedition-deep", (0, 0, 0))?;
     let id = Identity::load_or_create(&home.path().join("id"))?;
 
     // 新玩家入场（出生点进日志），换到深层维度，然后崩溃，没有任何存档边界。

@@ -20,6 +20,7 @@ fn player(id: u64, revision: u64) -> PlayerState {
         air_ms: 30,
         diet: vec![],
         dimension: crate::MAIN_DIMENSION.into(),
+        at: Vec::new(),
     }
 }
 
@@ -146,5 +147,27 @@ fn dimension_round_trips_and_invalid_names_are_rejected() {
     for bad in ["", "a\nb", &"x".repeat(129)] {
         state.dimension = bad.into();
         assert!(crate::codec::encode(&items, 7, &state).is_err(), "{bad:?}");
+    }
+}
+
+#[test]
+fn remembered_positions_round_trip_and_bad_tables_are_rejected() {
+    let items = ItemRegistry::default();
+    let mut state = player(3, 1);
+    state.at = vec![
+        ("base:overworld".into(), [1.5, 64.0, -2.5]),
+        ("expedition:deep".into(), [0.5, 10.0, 0.5]),
+    ];
+    let bytes = crate::codec::encode(&items, 7, &state).unwrap();
+    assert_eq!(crate::codec::decode(&items, 7, &bytes).unwrap(), state);
+    // 键必须升序且不重复，坐标必须有限，名称不得为空。
+    for bad in [
+        vec![("b:x".to_owned(), [0.0; 3]), ("a:x".to_owned(), [0.0; 3])],
+        vec![("a:x".to_owned(), [0.0; 3]), ("a:x".to_owned(), [0.0; 3])],
+        vec![("a:x".to_owned(), [f64::NAN, 0.0, 0.0])],
+        vec![(String::new(), [0.0; 3])],
+    ] {
+        state.at = bad;
+        assert!(crate::codec::encode(&items, 7, &state).is_err());
     }
 }

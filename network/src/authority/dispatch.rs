@@ -208,7 +208,10 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
 }
 
 /// 服务端命令作用在发令玩家当前所在维度；没有实例的维度退回主维度（`/dim` 本身只改玩家）。
-fn issuer_dim(st: &AuthorityState, ticket: &[u8; 32]) -> mw_worldgen::dimension::DimensionId {
+pub(super) fn issuer_dim(
+    st: &AuthorityState,
+    ticket: &[u8; 32],
+) -> mw_worldgen::dimension::DimensionId {
     let current = st
         .grants
         .authorize_any(ticket)

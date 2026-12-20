@@ -48,7 +48,12 @@ pub(super) fn in_view(a: ChunkPos, b: ChunkPos) -> bool {
 
 /// 沿移动线段做连续碰撞检查，防止低频上报时穿墙或跨越未授权区块。
 /// 以脚底中心作为点，将每个障碍格按身体半径与身高向外扩展。
-pub(super) fn clear(st: &AuthorityState, ticket: &[u8; 32], from: [f32; 3], to: [f32; 3]) -> bool {
+pub(in crate::authority) fn clear(
+    st: &AuthorityState,
+    ticket: &[u8; 32],
+    from: [f32; 3],
+    to: [f32; 3],
+) -> bool {
     let Some((_, terrain)) = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) else {
         return false;
     };

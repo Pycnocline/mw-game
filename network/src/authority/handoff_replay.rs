@@ -146,8 +146,9 @@ fn redo(st: &mut AuthorityState, rec: &Record) -> Result<Status> {
             st.players
                 .admit(PlayerId(rec.player), None, spawn, rec.now_ms);
         } else if d.name == DIM_DOMAIN {
-            let dim = std::str::from_utf8(&d.stage).map_err(|_| anyhow!("dimension name"))?;
-            st.players.set_dimension(PlayerId(rec.player), dim);
+            let (dim, leave) = super::dim_switch::parse_dim_stage(&d.stage)?;
+            st.players
+                .change_dimension(PlayerId(rec.player), dim, leave);
         } else if d.name == <PlayerDomain as Domain>::ID {
             let stage = PlayerStage::decode(&d.stage).map_err(|e| anyhow!("player stage: {e}"))?;
             st.players
