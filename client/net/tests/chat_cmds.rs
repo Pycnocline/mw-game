@@ -78,6 +78,8 @@ fn net_session_chat_and_server_command_roundtrip() {
             trust: trust.clone(),
             ticket: TICKET_A,
             mode: Mode::Quic,
+            expected_packs: mw_net::PackRequirements::empty(mw_net::ENGINE_VERSION),
+            appearance_pack: None,
         },
         Arc::clone(&blocks),
     );
@@ -87,6 +89,8 @@ fn net_session_chat_and_server_command_roundtrip() {
             trust,
             ticket: TICKET_B,
             mode: Mode::Tcp,
+            expected_packs: mw_net::PackRequirements::empty(mw_net::ENGINE_VERSION),
+            appearance_pack: None,
         },
         blocks,
     );

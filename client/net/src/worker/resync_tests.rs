@@ -37,6 +37,8 @@ async fn expired_write_reconciles_once_and_never_replays_on_reconnect() {
         mode: Mode::Tcp,
         trust: Trust::Pinned(id.fingerprint()),
         ticket,
+        expected_packs: crate::PackRequirements::empty(crate::ENGINE_VERSION),
+        appearance_pack: None,
     };
     let server_task = tokio::spawn(server.run());
     let (events, rx) = mpsc::channel();

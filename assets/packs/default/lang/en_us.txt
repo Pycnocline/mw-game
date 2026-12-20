@@ -598,6 +598,7 @@ desk.net.chat_action = * Player #{id} {text}
 desk.net.chat_err = Chat failed: {error}
 desk.net.cmd_help = Online commands: /setblock /give /tp /time /weather /me /map /minimap /clearchat
 desk.net.cmd_unsupported = /{cmd} cannot run locally in multiplayer
+desk.net.handshake_rejected = Pack manifest mismatch; entry refused: {error}
 item.log = Log
 item.plank = Plank
 item.stick = Stick

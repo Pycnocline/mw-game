@@ -598,6 +598,7 @@ desk.net.chat_action = * 玩家 #{id} {text}
 desk.net.chat_err = 聊天发送失败：{error}
 desk.net.cmd_help = 联机可用：/setblock /give /tp /time /weather /me /map /minimap /clearchat
 desk.net.cmd_unsupported = 联机模式暂不支持本地执行 /{cmd}
+desk.net.handshake_rejected = 玩法包清单不匹配，已拒绝进入世界：{error}
 item.log = 原木
 item.plank = 木板
 item.stick = 木棒

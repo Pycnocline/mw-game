@@ -1,100 +1,46 @@
-//! 远程联机接入、事件收取与操作转发。票据只交给联机包，日志与错误消息不可包含票据。
+//! 远程联机接入、进服前必需玩法包握手、事件收取与操作转发。票据只交给联机包，日志与错误消息不可包含票据。
+
+mod connect;
+
+pub(super) use connect::parse_connect;
 
 use super::{gamepad, pacing, shell::Shell, Play};
 use crate::{overlay::NetAction, overlay::NetBadgeKind, overlay::NetHudState, overlay::Overlay};
 use crate::{voxel_ui::VoxelUi, voxel_view as view};
 use glam::{IVec3, Vec2, Vec3};
 use mw_net::{
-    Mode, NetSession, RemoteChunkSource, RemoteConfig, SessionCmd, SessionEvent, SessionState,
-    Transport, Trust,
+    negotiate_server_packs, NetSession, RemoteChunkSource, RemoteConfig, SessionCmd, SessionEvent,
+    SessionState, Transport,
 };
-use mw_play::{FrameOutput, PackConfig, VoxelGame};
+use mw_play::{pack_config_from_requirements, FrameOutput, VoxelGame};
 use mw_player::MiningEvent;
-use mw_ui::{i18n::tr, i18n::tr_args, ConnectMode};
+use mw_ui::i18n::{tr, tr_args};
 use std::{
     collections::HashSet,
-    net::SocketAddr,
     time::{Duration, Instant},
 };
 
 const LOADED_SYNC_INTERVAL: Duration = Duration::from_millis(250);
 
-fn decode_hex32(s: &str) -> Option<[u8; 32]> {
-    if s.len() != 64 || !s.is_ascii() {
-        return None;
-    }
-    let mut out = [0u8; 32];
-    for (i, slot) in out.iter_mut().enumerate() {
-        *slot = u8::from_str_radix(&s[i * 2..i * 2 + 2], 16).ok()?;
-    }
-    Some(out)
-}
-
-fn parse_trust(raw: &str) -> Result<Trust, String> {
-    let s = raw.trim();
-    if s.is_empty() {
-        return Err(tr("desk.net.bad_trust"));
-    }
-    if s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()) {
-        Ok(Trust::Pinned(s.to_ascii_lowercase()))
-    } else {
-        Ok(Trust::Public(s.to_owned()))
-    }
-}
-
-fn parse_ticket(raw: &str) -> Result<[u8; 32], String> {
-    let s = raw.trim();
-    if let Some(bytes) = decode_hex32(s) {
-        return Ok(bytes);
-    }
-    let bytes = std::fs::read(s).map_err(|_| tr("desk.net.ticket_file_err"))?;
-    if bytes.len() == 32 {
-        let mut out = [0u8; 32];
-        out.copy_from_slice(&bytes);
-        return Ok(out);
-    }
-    if let Ok(text) = std::str::from_utf8(&bytes) {
-        if let Some(decoded) = decode_hex32(text.trim()) {
-            return Ok(decoded);
-        }
-    }
-    Err(tr("desk.net.bad_ticket"))
-}
-
-/// 将连接页文本表单解析为 [`RemoteConfig`]；错误提示绝不包含票据原文。
-pub(super) fn parse_connect(
-    addr: &str,
-    trust: &str,
-    ticket: &str,
-    mode: ConnectMode,
-) -> Result<RemoteConfig, String> {
-    let addr: SocketAddr = addr.trim().parse().map_err(|_| tr("desk.net.bad_addr"))?;
-    let trust = parse_trust(trust)?;
-    let ticket = parse_ticket(ticket)?;
-    let mode = match mode {
-        ConnectMode::Auto => Mode::Auto,
-        ConnectMode::Quic => Mode::Quic,
-        ConnectMode::Tcp => Mode::Tcp,
-    };
-    Ok(RemoteConfig {
-        addr,
-        trust,
-        ticket,
-        mode,
-    })
-}
-
 impl Play {
     #[allow(clippy::result_large_err)] // 失败时原样归还窗口外壳以返回标题界面
     pub(super) fn open_remote(
         mut shell: Shell,
-        cfg: RemoteConfig,
+        mut cfg: RemoteConfig,
         high: bool,
     ) -> Result<Self, (Shell, String)> {
         let settings = crate::storage::load_settings().0;
         let (budget, view_cfg) = pacing::requested_view(&settings);
         let radius_h = view_cfg.radius_h;
         let setup = (|| -> Result<_, String> {
+            let appearance = crate::voxel_pack::pack_dir()
+                .and_then(|p| p.file_name().and_then(|n| n.to_str()).map(str::to_owned));
+            // 进服前先完成必需玩法包清单握手，再按服务端权威清单构造客户端配置。
+            let (_transport, server_req) = negotiate_server_packs(&cfg, appearance.as_deref())?;
+            let pack_cfg = pack_config_from_requirements(&server_req)?;
+            cfg.expected_packs = server_req;
+            cfg.appearance_pack = appearance;
+
             let (models, problems) = crate::voxel_pack::models();
             problems.iter().for_each(|p| eprintln!("{p}"));
             let (source, req_rx) = RemoteChunkSource::pair();
@@ -103,7 +49,7 @@ impl Play {
                 source.clone(),
                 Vec3::new(0.5, 6.0, 0.5),
                 view_cfg,
-                PackConfig::default(),
+                pack_cfg,
                 budget,
             )?;
             let mut overlay = Overlay::new(None);
@@ -181,6 +127,21 @@ impl Play {
         };
         for ev in session.poll_events() {
             match ev {
+                SessionEvent::HandshakeAccepted { .. } => {}
+                SessionEvent::HandshakeRejected { mismatch, .. } => {
+                    let msg = tr_args(
+                        "desk.net.handshake_rejected",
+                        &[("error", &mismatch.to_string())],
+                    );
+                    self.overlay.set_net_status(
+                        NetBadgeKind::Disconnected,
+                        tr("desk.net.disconnected"),
+                        Some(msg.clone()),
+                        true,
+                    );
+                    self.push_notice(msg);
+                    self.grab(false);
+                }
                 SessionEvent::StateChanged(state) => self.apply_net_state(state),
                 SessionEvent::ChunkUpdated { pos, chunk, .. } => {
                     self.game.apply_remote_chunk(pos, chunk);
