@@ -1,0 +1,1286 @@
+{
+ "group": "bio-garden-and-dishes-2",
+ "entries": [
+  {
+   "id": "base:dish_stew_berry_meat",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "炖",
+    "processes": [
+     "切",
+     "煮"
+    ],
+    "satiety": 6,
+    "groups": [
+     "produce",
+     "meat_egg"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_berry",
+        2
+       ],
+       [
+        "base:meat_raw",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_stew_berry_meat",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_clay_pot"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_stew_berry_egg",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "炖",
+    "processes": [
+     "切",
+     "煮"
+    ],
+    "satiety": 5,
+    "groups": [
+     "produce",
+     "meat_egg"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_berry",
+        2
+       ],
+       [
+        "base:egg",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_stew_berry_egg",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_clay_pot"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_stew_carrot_meat",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "炖",
+    "processes": [
+     "切",
+     "煮"
+    ],
+    "satiety": 6,
+    "groups": [
+     "produce",
+     "meat_egg"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_carrot",
+        2
+       ],
+       [
+        "base:meat_raw",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_stew_carrot_meat",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_clay_pot"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_stew_carrot_egg",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "炖",
+    "processes": [
+     "切",
+     "煮"
+    ],
+    "satiety": 5,
+    "groups": [
+     "produce",
+     "meat_egg"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_carrot",
+        2
+       ],
+       [
+        "base:egg",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_stew_carrot_egg",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_clay_pot"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_stew_cabbage_meat",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "炖",
+    "processes": [
+     "切",
+     "煮"
+    ],
+    "satiety": 6,
+    "groups": [
+     "produce",
+     "meat_egg"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_cabbage",
+        2
+       ],
+       [
+        "base:meat_raw",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_stew_cabbage_meat",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_clay_pot"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_stew_cabbage_egg",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "炖",
+    "processes": [
+     "切",
+     "煮"
+    ],
+    "satiety": 5,
+    "groups": [
+     "produce",
+     "meat_egg"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_cabbage",
+        2
+       ],
+       [
+        "base:egg",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_stew_cabbage_egg",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_clay_pot"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_stew_potato_meat",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "炖",
+    "processes": [
+     "切",
+     "煮"
+    ],
+    "satiety": 9,
+    "groups": [
+     "produce",
+     "meat_egg"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_potato",
+        2
+       ],
+       [
+        "base:meat_raw",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_stew_potato_meat",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_clay_pot"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_stew_potato_egg",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "炖",
+    "processes": [
+     "切",
+     "煮"
+    ],
+    "satiety": 7,
+    "groups": [
+     "produce",
+     "meat_egg"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_potato",
+        2
+       ],
+       [
+        "base:egg",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_stew_potato_egg",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_clay_pot"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_stew_bean_meat",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "炖",
+    "processes": [
+     "切",
+     "煮"
+    ],
+    "satiety": 9,
+    "groups": [
+     "produce",
+     "meat_egg"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_bean",
+        2
+       ],
+       [
+        "base:meat_raw",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_stew_bean_meat",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_clay_pot"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_stew_bean_egg",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "炖",
+    "processes": [
+     "切",
+     "煮"
+    ],
+    "satiety": 7,
+    "groups": [
+     "produce",
+     "meat_egg"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_bean",
+        2
+       ],
+       [
+        "base:egg",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_stew_bean_egg",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_clay_pot"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_stew_pumpkin_meat",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "炖",
+    "processes": [
+     "切",
+     "煮"
+    ],
+    "satiety": 9,
+    "groups": [
+     "produce",
+     "meat_egg"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_pumpkin",
+        2
+       ],
+       [
+        "base:meat_raw",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_stew_pumpkin_meat",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_clay_pot"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_stew_pumpkin_egg",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "炖",
+    "processes": [
+     "切",
+     "煮"
+    ],
+    "satiety": 7,
+    "groups": [
+     "produce",
+     "meat_egg"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_pumpkin",
+        2
+       ],
+       [
+        "base:egg",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_stew_pumpkin_egg",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_clay_pot"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_stew_tomato_meat",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "炖",
+    "processes": [
+     "切",
+     "煮"
+    ],
+    "satiety": 6,
+    "groups": [
+     "produce",
+     "meat_egg"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_tomato",
+        2
+       ],
+       [
+        "base:meat_raw",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_stew_tomato_meat",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_clay_pot"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_stew_tomato_egg",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "炖",
+    "processes": [
+     "切",
+     "煮"
+    ],
+    "satiety": 5,
+    "groups": [
+     "produce",
+     "meat_egg"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_tomato",
+        2
+       ],
+       [
+        "base:egg",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_stew_tomato_egg",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_clay_pot"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_stew_chili_meat",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "炖",
+    "processes": [
+     "切",
+     "煮"
+    ],
+    "satiety": 6,
+    "groups": [
+     "produce",
+     "meat_egg"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_chili",
+        2
+       ],
+       [
+        "base:meat_raw",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_stew_chili_meat",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_clay_pot"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_stew_chili_egg",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "炖",
+    "processes": [
+     "切",
+     "煮"
+    ],
+    "satiety": 5,
+    "groups": [
+     "produce",
+     "meat_egg"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_chili",
+        2
+       ],
+       [
+        "base:egg",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_stew_chili_egg",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_clay_pot"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_stew_melon_meat",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "炖",
+    "processes": [
+     "切",
+     "煮"
+    ],
+    "satiety": 6,
+    "groups": [
+     "produce",
+     "meat_egg"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_melon",
+        2
+       ],
+       [
+        "base:meat_raw",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_stew_melon_meat",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_clay_pot"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_stew_melon_egg",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "炖",
+    "processes": [
+     "切",
+     "煮"
+    ],
+    "satiety": 5,
+    "groups": [
+     "produce",
+     "meat_egg"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_melon",
+        2
+       ],
+       [
+        "base:egg",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_stew_melon_egg",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_clay_pot"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_fry_meat",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "煎",
+    "processes": [
+     "煎"
+    ],
+    "satiety": 3,
+    "groups": [
+     "meat_egg"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:meat_raw",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_fry_meat",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_pan"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_fry_egg",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "煎",
+    "processes": [
+     "煎"
+    ],
+    "satiety": 2,
+    "groups": [
+     "meat_egg"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:egg",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_fry_egg",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_pan"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_fry_tomato_meat",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "煎",
+    "processes": [
+     "煎"
+    ],
+    "satiety": 4,
+    "groups": [
+     "meat_egg",
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:meat_raw",
+        1
+       ],
+       [
+        "base:produce_tomato",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_fry_tomato_meat",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_pan"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_fry_tomato_egg",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "煎",
+    "processes": [
+     "煎"
+    ],
+    "satiety": 3,
+    "groups": [
+     "meat_egg",
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:egg",
+        1
+       ],
+       [
+        "base:produce_tomato",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_fry_tomato_egg",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_pan"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_fry_chili_meat",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "煎",
+    "processes": [
+     "煎"
+    ],
+    "satiety": 4,
+    "groups": [
+     "meat_egg",
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:meat_raw",
+        1
+       ],
+       [
+        "base:produce_chili",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_fry_chili_meat",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_pan"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_fry_chili_egg",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "煎",
+    "processes": [
+     "煎"
+    ],
+    "satiety": 3,
+    "groups": [
+     "meat_egg",
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:egg",
+        1
+       ],
+       [
+        "base:produce_chili",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_fry_chili_egg",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_pan"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_fry_bean_meat",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "煎",
+    "processes": [
+     "煎"
+    ],
+    "satiety": 5,
+    "groups": [
+     "meat_egg",
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:meat_raw",
+        1
+       ],
+       [
+        "base:produce_bean",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_fry_bean_meat",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_pan"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_fry_bean_egg",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "煎",
+    "processes": [
+     "煎"
+    ],
+    "satiety": 4,
+    "groups": [
+     "meat_egg",
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:egg",
+        1
+       ],
+       [
+        "base:produce_bean",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_fry_bean_egg",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_pan"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_fry_potato_meat",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "煎",
+    "processes": [
+     "煎"
+    ],
+    "satiety": 5,
+    "groups": [
+     "meat_egg",
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:meat_raw",
+        1
+       ],
+       [
+        "base:produce_potato",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_fry_potato_meat",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_pan"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_fry_potato_egg",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "煎",
+    "processes": [
+     "煎"
+    ],
+    "satiety": 4,
+    "groups": [
+     "meat_egg",
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:egg",
+        1
+       ],
+       [
+        "base:produce_potato",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_fry_potato_egg",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_pan"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_bake_wheat",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饼",
+    "processes": [
+     "烤"
+    ],
+    "satiety": 4,
+    "groups": [
+     "grain"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:flour_wheat",
+        2
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_bake_wheat",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_earth_oven"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_bake_wheat_berry",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饼",
+    "processes": [
+     "烤"
+    ],
+    "satiety": 5,
+    "groups": [
+     "grain",
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:flour_wheat",
+        2
+       ],
+       [
+        "base:produce_berry",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_bake_wheat_berry",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_earth_oven"
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}
