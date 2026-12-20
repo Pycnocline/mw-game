@@ -1,0 +1,117 @@
+{
+ "group": "bio-greenhouse-array",
+ "entries": [
+  {
+   "id": "base:greenhouse_t3",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "role": "controller",
+    "slots": 8,
+    "base_power_per_s": 32,
+    "max_shift": 1,
+    "shell_tier": 3
+   }
+  },
+  {
+   "id": "base:greenhouse_t4",
+   "kind": "block",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "role": "controller",
+    "slots": 32,
+    "base_power_per_s": 32,
+    "max_shift": 2,
+    "shell_tier": 4
+   }
+  },
+  {
+   "id": "base:greenhouse_shell",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "role": "shell",
+    "tier_from": "controller"
+   }
+  },
+  {
+   "id": "base:greenhouse_slot",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "role": "slot",
+    "max_plants": 64,
+    "same_traits": true,
+    "power_per_s": 2
+   }
+  },
+  {
+   "id": "base:greenhouse_port_item",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "role": "port",
+    "port": "item",
+    "accepts": [
+     "seed",
+     "fertilizer"
+    ],
+    "emits": [
+     "harvest"
+    ]
+   }
+  },
+  {
+   "id": "base:greenhouse_port_fluid",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "role": "port",
+    "port": "fluid",
+    "accepts": [
+     "water"
+    ],
+    "water_micro_per_plant_stage": 10
+   }
+  },
+  {
+   "id": "base:greenhouse_port_power",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "role": "port",
+    "port": "power",
+    "follows": "supply_tier_and_overvoltage_isolation"
+   }
+  },
+  {
+   "id": "base:greenhouse_climate_module_t3",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "role": "climate_module",
+    "max_shift": 1,
+    "power_per_step_per_s": 8
+   }
+  },
+  {
+   "id": "base:greenhouse_climate_module_t4",
+   "kind": "item",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "role": "climate_module",
+    "max_shift": 2,
+    "power_per_step_per_s": 8
+   }
+  }
+ ]
+}
