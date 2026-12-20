@@ -1,0 +1,73 @@
+{
+ "group": "power-misc",
+ "entries": [
+  {
+   "id": "base:readout_plate",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "class": "monitor",
+    "readings": 1,
+    "attach": [
+     "device",
+     "cable"
+    ],
+    "unlock": "first_generator"
+   }
+  },
+  {
+   "id": "base:info_screen",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "class": "monitor",
+    "tileable": true,
+    "source": "base_object_list",
+    "multi_object": true,
+    "multi_reading": true
+   }
+  },
+  {
+   "id": "base:threshold_switch",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "class": "monitor",
+    "thresholds": [
+     "low",
+     "high"
+    ],
+    "hysteresis": true,
+    "output": "control_signal"
+   }
+  },
+  {
+   "id": "base:solar_panel_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "class": "machine",
+    "peak_per_s": 24,
+    "compose": {
+     "panel": "base:solar_panel_t1",
+     "count": 4,
+     "needs_control_board": true
+    }
+   }
+  },
+  {
+   "id": "base:solar_panel_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "class": "machine",
+    "peak_per_s": 96,
+    "compose": {
+     "panel": "base:solar_panel_t2",
+     "count": 4,
+     "needs_control_board": true
+    }
+   }
+  }
+ ]
+}
