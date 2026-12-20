@@ -1,0 +1,210 @@
+//! 战斗宿主：持有 [`CombatSystem`]，负责装入存档、旧布局导入、攻击结算与失效清理。
+
+use super::data::{weapon_damage, BASE_MOB_HP, MOB_WANDERER_KIND};
+use super::save::{decode, encode, LegacyData, Stored};
+use crate::{CombatSnapshot, CombatSystem};
+use mw_runtime::{ActorPose, System};
+use std::collections::BTreeSet;
+
+/// 宿主台账里一只生物的概况，导入旧存档时用。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ActorInfo {
+    /// 是否敌怪种类。
+    pub is_mob: bool,
+    /// 位置（毫米）。
+    pub pos_mm: [i32; 3],
+}
+
+/// 按生物编号查台账。
+pub trait ActorLookup {
+    /// 台账里没有该编号返回 `None`。
+    fn actor(&self, id: u64) -> Option<ActorInfo>;
+}
+
+/// 一次攻击的结果。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Strike {
+    /// 战斗系统没有这只敌怪或拒绝了命令：攻击被吞掉，什么都不发生。
+    Void,
+    /// 命中，敌怪还活着。
+    Hit,
+    /// 命中并击倒。精英掉两份，其余一份，宿主移除生物并落掉落。
+    Killed {
+        /// 骨头数量。
+        loot: u32,
+    },
+}
+
+/// 战斗宿主。单机与服务端共用，规则没有第二份。
+pub struct CombatHost {
+    sys: CombatSystem,
+    seed: u64,
+}
+
+impl CombatHost {
+    /// 空宿主：再生只在受击时结算（与旧单机包一致）。
+    pub fn new(seed: u64) -> Self {
+        let mut host = Self {
+            sys: CombatSystem::new(seed).expect("built-in mob table parses"),
+            seed,
+        };
+        host.send(0, "mode regen_on_hit 1");
+        host
+    }
+
+    /// 装入存档并建宿主。当前布局直接还原；旧布局按生物编号到台账取种类与位置。
+    /// 当前布局读不出时从空状态起步，并在第二项返回原因；壳层本身读不出（未知版本、截断）报错。
+    pub fn open(
+        seed: u64,
+        now_ms: u64,
+        bytes: Option<&[u8]>,
+        actors: &dyn ActorLookup,
+    ) -> Result<(Self, Option<String>), String> {
+        let mut host = Self::new(seed);
+        let Some(bytes) = bytes else {
+            return Ok((host, None));
+        };
+        match decode(bytes)? {
+            Stored::Current(inner) => match host.sys.restore(2, &inner) {
+                Ok(restored) => {
+                    host.sys = restored;
+                    Ok((host, None))
+                }
+                Err(e) => Ok((
+                    Self::new(seed),
+                    Some(format!("combat state unreadable: {e}")),
+                )),
+            },
+            Stored::Legacy(data) => {
+                host.import_legacy(data, now_ms, actors);
+                Ok((host, None))
+            }
+        }
+    }
+
+    /// 复制一份独立的宿主。服务端先在副本上结算攻击，提交成功后再换入，失败则丢弃。
+    pub fn fork(&self) -> Self {
+        let sys = CombatSystem::new(self.seed)
+            .and_then(|fresh| fresh.restore(2, &self.sys.save()))
+            .expect("own state restores");
+        Self {
+            sys,
+            seed: self.seed,
+        }
+    }
+
+    /// 世界种子。
+    pub fn seed(&self) -> u64 {
+        self.seed
+    }
+
+    /// 当前战场状态。
+    pub fn view(&self) -> &CombatSnapshot {
+        self.sys.view()
+    }
+
+    /// 当前布局的存档字节，单机与服务端同名同字节。
+    pub fn save(&self) -> Vec<u8> {
+        encode(&self.sys)
+    }
+
+    /// 发一条战斗命令；被拒只记日志，与旧单机包一致。
+    pub(super) fn send(&mut self, now_ms: u64, text: &str) {
+        if let Err(e) = self.sys.command(now_ms, text.as_bytes()) {
+            eprintln!("combat system rejected command '{text}': {e}");
+        }
+    }
+
+    /// 把一只没有战斗记录的生物按默认状态（基础生命、无词缀）登记。已有记录则不动。
+    pub(super) fn adopt_default(&mut self, now_ms: u64, id: u64, pose: &ActorPose) {
+        if self.view().enemies.contains_key(&id) {
+            return;
+        }
+        let [x, y, z] = pose.pos_mm.map(|v| v.div_euclid(1_000));
+        self.send(
+            now_ms,
+            &format!("adopt {id} {MOB_WANDERER_KIND} {x} {y} {z} {BASE_MOB_HP} {BASE_MOB_HP} 0 -"),
+        );
+    }
+
+    /// 移除已不在世的敌怪记录，不计击倒数。`live` 是生物台账里活跃与停放的全部编号。
+    pub fn sync_gone(&mut self, now_ms: u64, live: &BTreeSet<u64>) {
+        let gone: Vec<u64> = self
+            .view()
+            .enemies
+            .keys()
+            .filter(|id| !live.contains(id))
+            .copied()
+            .collect();
+        for id in gone {
+            self.send(now_ms, &format!("despawn {id}"));
+        }
+    }
+
+    /// 玩家近战攻击一只敌怪：手持物决定伤害，无记录先登记，扣血后判是否击倒。
+    pub fn strike(&mut self, now_ms: u64, id: u64, pose: &ActorPose, held: Option<&str>) -> Strike {
+        self.adopt_default(now_ms, id, pose);
+        let Some(elite) = self.view().enemies.get(&id).map(|e| e.elite.is_some()) else {
+            return Strike::Void;
+        };
+        if let Err(e) = self.sys.command(
+            now_ms,
+            format!("hit {id} {}", weapon_damage(held)).as_bytes(),
+        ) {
+            eprintln!("combat system rejected attack: {e}");
+            return Strike::Void;
+        }
+        if self.view().enemies.contains_key(&id) {
+            Strike::Hit
+        } else {
+            Strike::Killed {
+                loot: if elite { 2 } else { 1 },
+            }
+        }
+    }
+
+    /// 旧布局导入：台账里没有的编号丢弃（旧包本就如此清理），种类不是敌怪的编号不导入。
+    fn import_legacy(&mut self, data: LegacyData, now_ms: u64, actors: &dyn ActorLookup) {
+        self.send(
+            now_ms,
+            &format!("spawn_state {} {}", data.spawn_counter, data.last_spawn_ms),
+        );
+        for m in data.mobs {
+            let Some(info) = actors.actor(m.id) else {
+                continue;
+            };
+            if !info.is_mob {
+                eprintln!("combat record {} is not a hostile mob, not imported", m.id);
+                continue;
+            }
+            let [x, y, z] = info.pos_mm.map(|v| v.div_euclid(1_000));
+            let codes = if m.affixes.is_empty() {
+                "-".to_owned()
+            } else {
+                m.affixes
+                    .iter()
+                    .map(u8::to_string)
+                    .collect::<Vec<_>>()
+                    .join(",")
+            };
+            let text = format!(
+                "adopt {} {MOB_WANDERER_KIND} {x} {y} {z} {} {} {} {codes}",
+                m.id, m.hp, m.max_hp, m.last_attack_ms
+            );
+            self.send(now_ms, &text);
+            // 旧档的再生由词缀推出；两者不符说明数据来源不明，不保留这只。
+            let regen = self
+                .view()
+                .enemies
+                .get(&m.id)
+                .map(|e| e.fighter.regen_per_s);
+            if regen.is_some_and(|r| r != m.regen_per_s) {
+                eprintln!(
+                    "combat record {} regen does not match its affixes, not imported",
+                    m.id
+                );
+                self.send(now_ms, &format!("despawn {}", m.id));
+            }
+        }
+    }
+}

@@ -1,0 +1,129 @@
+//! `Attack` 命令：核对触达与目标，在宿主副本上结算伤害，提交成功后换入。
+//!
+//! 伤害取服务端权威手持物，与单机同一张武器表；击倒后移除生物并把骨头直接放进攻击者的背包。
+//! 命中本身只改战斗状态与生物台账，不进交接日志，状态随安全边界落盘；有骨头入包时按玩家域差量落日志。
+
+use crate::authority::command::{AuthorityCommand, CommandReceipt};
+use crate::authority::handoff::Ledger;
+use crate::authority::state::AuthorityState;
+use anyhow::{anyhow, bail, Context, Result};
+use mw_actions::reach::block_reach;
+use mw_journal::Handoff;
+use mw_mod_combat::host::{Strike, BONE_ITEM, MOB_WANDERER_KIND};
+use mw_mod_player::{Intent, Op, PlayerDomain, PlayerRead, PlayerStage};
+use mw_runtime::action::{Domain, ResKey, Stage};
+use mw_session::{Digest, OpId, PlayerId};
+use mw_world::{ChunkPos, CHUNK_SIZE};
+
+/// 触达余量：攻击者位姿与生物位姿各有一刻的滞后，比方块触达多放宽一格。
+const REACH_SLACK: f32 = 1.0;
+
+fn player_stage(
+    snap: &(dyn PlayerRead + 'static),
+    player: PlayerId,
+    ops: Vec<Op>,
+) -> Result<PlayerStage> {
+    let mut stage = PlayerStage::default();
+    for op in ops {
+        let intent = Intent {
+            player: player.0,
+            expect_rev: None,
+            op,
+        };
+        let checked = PlayerDomain::check(snap, &intent).map_err(|r| anyhow!("{r:?}"))?;
+        PlayerDomain::apply(snap, &mut stage, &checked.plan).map_err(|r| anyhow!("{r:?}"))?;
+    }
+    Ok(stage)
+}
+
+pub(in crate::authority) fn run(
+    st: &mut AuthorityState,
+    ticket: &[u8; 32],
+    who: (PlayerId, OpId, u64, Digest),
+    cmd: &AuthorityCommand,
+) -> Result<CommandReceipt> {
+    let (player, _, now, _) = who;
+    let AuthorityCommand::Attack { actor_id } = *cmd else {
+        bail!("not an attack command");
+    };
+    if st.combat.is_none() || !st.cur_dim.is_main() {
+        bail!("combat unavailable");
+    }
+    st.ensure_player(player, ticket, now)?;
+    let snap = st.players.snap(player, st.player_position(player));
+    let core = snap.core(player.0).context("player missing")?;
+    let feet = core.pose.pos;
+    let held = core
+        .active()
+        .held()
+        .map(|s| snap.registry().get(s.item).key.clone());
+    let mob = st
+        .wildlife
+        .active_of(MOB_WANDERER_KIND)
+        .into_iter()
+        .find(|&(id, _)| id == actor_id)
+        .map(|(_, pose)| pose)
+        .context("no such hostile mob")?;
+    // 脚底到脚底的距离：身高相近，免得依赖眼高常量。
+    let dist = (0..3)
+        .map(|k| (mob.pos_mm[k] as f64 / 1_000.0 - feet[k]).powi(2))
+        .sum::<f64>()
+        .sqrt();
+    if dist > f64::from(block_reach() + REACH_SLACK) {
+        bail!("out of reach");
+    }
+    let chunk = {
+        let [x, y, z] = mob
+            .pos_mm
+            .map(|v| v.div_euclid(1_000).div_euclid(CHUNK_SIZE));
+        ChunkPos::new(x, y, z)
+    };
+    let world_now = st.world.now_ms();
+    let combat = st.combat.as_mut().context("combat")?;
+    let mut draft = combat.host.fork();
+    let strike = draft.strike(world_now, actor_id, &mob, held.as_deref());
+    let kills = draft.view().kills;
+    // 骨头放不下就丢，不让满包的玩家打不死怪。创造模式与单机一样照掉。
+    let loot = match strike {
+        Strike::Void => bail!("attack had no effect"),
+        Strike::Hit => None,
+        Strike::Killed { loot } => player_stage(
+            &snap,
+            player,
+            vec![Op::Give {
+                key: ResKey::plain(BONE_ITEM.to_owned()),
+                count: loot,
+            }],
+        )
+        .ok(),
+    };
+    let placements = st
+        .world
+        .snapshot_of::<crate::authority::terrain::TerrainSnapshot>(
+            crate::authority::terrain::TERRAIN_ID,
+        )
+        .map_or(0, |(_, t)| t.placements);
+    let receipt = CommandReceipt {
+        chunk,
+        revision: kills,
+        placements,
+    };
+    if let Some(stage) = loot.filter(|s| !Stage::is_empty(s)) {
+        let parts: Vec<_> = st.player_part(player, &stage).into_iter().collect();
+        st.log_parts(
+            Ledger::Command,
+            who,
+            Handoff::None,
+            parts,
+            &receipt.encode(),
+        )?;
+        st.players.commit_stage(stage, world_now);
+    }
+    if let Some(combat) = st.combat.as_mut() {
+        combat.host = draft;
+    }
+    if matches!(strike, Strike::Killed { .. }) {
+        st.wildlife.despawn(actor_id);
+    }
+    Ok(receipt)
+}

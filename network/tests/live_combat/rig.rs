@@ -1,0 +1,233 @@
+//! 服务端战斗测试的共用存档、客户端与读数。
+
+use anyhow::Result;
+use mw_mod_combat::host::{
+    CombatHost, COMBAT_ITEMS_JSON, COMBAT_RECIPES_JSON, COMBAT_STATE_DOMAIN,
+};
+use mw_network::authority::{
+    hash_ticket, AuthorityCommand, AuthorityConfig, AuthorityGrants, AuthorityService, CommandPerm,
+    LiveClient, PlayerMove, WildActor, WildlifeClient,
+};
+use mw_network::{identity::Identity, trust::Trust, Mode, Server};
+use mw_runtime::{ModuleSet, StateStore, WorldConfig};
+use mw_save::{ChunkStore, DirStore, WorldMeta};
+use mw_session::{OpId, PlayerId};
+use mw_world::{BlockDef, BlockId, Chunk, ChunkPos, LocalPos, Registry};
+use std::path::Path;
+use std::sync::Arc;
+
+pub const TICKET: [u8; 32] = [52; 32];
+pub const TICK_MS: u32 = 1000;
+pub const SEED: i64 = 11;
+const DIRT: BlockId = BlockId(1);
+const CEILING: u8 = 12;
+
+pub fn registry() -> Registry {
+    let mut blocks = Registry::new();
+    blocks.register(BlockDef::solid("base:dirt", 1)).unwrap();
+    blocks
+}
+
+pub fn chunks() -> Vec<ChunkPos> {
+    (-1..=1)
+        .flat_map(|x| (-1..=1).map(move |z| ChunkPos::new(x, 0, z)))
+        .collect()
+}
+
+/// 3x3 个区块：y = 0 的泥土地面，y = 12 的泥土顶棚。顶棚下没有天光，敌怪可以刷出。
+fn chunk() -> Chunk {
+    let mut chunk = Chunk::default();
+    for x in 0..16 {
+        for z in 0..16 {
+            chunk.set(LocalPos::new(x, 0, z), DIRT);
+            chunk.set(LocalPos::new(x, CEILING, z), DIRT);
+        }
+    }
+    chunk
+}
+
+/// 建档。`state` 是已有的 `combat_state` 域（单机存档带来的）。
+pub fn make_save(dir: &Path, state: Option<Vec<u8>>) -> Result<Registry> {
+    let blocks = registry();
+    let meta = WorldMeta {
+        spawn: Some([0, 0, 0]),
+        seed: SEED,
+        ..WorldMeta::default()
+    };
+    let mut store = DirStore::create_generational(dir, &blocks, meta)?;
+    store.begin_batch();
+    for pos in chunks() {
+        store.put(pos, &chunk());
+    }
+    if let Some(bytes) = state {
+        store.write_state(COMBAT_STATE_DOMAIN, &bytes)?;
+    }
+    let mut modules = ModuleSet::new();
+    modules.add(mw_mod_drops::DropsModule);
+    let world = modules.build(WorldConfig::default()).unwrap();
+    world.save(&mut store).unwrap();
+    store.flush()?;
+    Ok(blocks)
+}
+
+/// 战斗域字节与按物品键数件数的读数。
+pub type Saved = (Option<Vec<u8>>, Box<dyn Fn(&str) -> u32>);
+
+pub struct Rig {
+    pub _home: tempfile::TempDir,
+    pub dir: std::path::PathBuf,
+    pub blocks: Registry,
+    pub auth: Arc<AuthorityService>,
+    pub client: LiveClient,
+    pub op: std::sync::atomic::AtomicU64,
+    pub view: tokio::sync::Mutex<WildlifeClient>,
+}
+
+pub async fn rig(state: Option<Vec<u8>>, packs: bool) -> Result<Rig> {
+    let home = tempfile::tempdir()?;
+    let dir = home.path().join("save");
+    let blocks = make_save(&dir, state)?;
+    let id = Identity::load_or_create(&home.path().join("id"))?;
+    let mut grants = AuthorityGrants::new();
+    for pos in chunks() {
+        grants.grant(hash_ticket(&TICKET), PlayerId(7), 1, pos)?;
+    }
+    grants.grant_commands(PlayerId(7), [CommandPerm::Give]);
+    let mut cfg = AuthorityConfig::new(&dir, grants);
+    cfg.tick_ms = TICK_MS;
+    if packs {
+        cfg.packs = vec![mw_pack_host::COMBAT_MANIFEST];
+    }
+    let auth = AuthorityService::open(cfg)?;
+    let server = Server::bind("127.0.0.1:0".parse()?, Mode::Auto, &id)
+        .await?
+        .with_authority(auth.clone());
+    let client = LiveClient::new(server.local_addr(), Trust::Pinned(id.fingerprint()), TICKET);
+    tokio::spawn(server.run());
+    Ok(Rig {
+        _home: home,
+        dir,
+        blocks,
+        auth,
+        client,
+        op: 1000.into(),
+        view: Default::default(),
+    })
+}
+
+impl Rig {
+    pub fn next(&self) -> OpId {
+        OpId(self.op.fetch_add(1, std::sync::atomic::Ordering::Relaxed))
+    }
+
+    /// 玩家入场并报到出生点，之后才算在线。
+    pub async fn join(&self) -> Result<()> {
+        let (_, spawn) = self
+            .client
+            .update_presence(Mode::Tcp, PlayerMove::default())
+            .await?;
+        // 报出第一个合法位置后租约才算在线。
+        let first = PlayerMove {
+            lease: spawn.lease,
+            sequence: 1,
+            pose: Some(spawn.pose),
+        };
+        self.client.update_presence(Mode::Tcp, first).await?;
+        Ok(())
+    }
+
+    pub async fn cmd(&self, cmd: AuthorityCommand) -> Result<()> {
+        self.client
+            .submit_command(Mode::Tcp, self.next(), &cmd)
+            .await?;
+        Ok(())
+    }
+
+    pub async fn attack(&self, actor_id: u64) -> Result<()> {
+        self.cmd(AuthorityCommand::Attack { actor_id }).await
+    }
+
+    pub async fn give(&self, item: &str, count: u32) -> Result<()> {
+        self.client
+            .submit_server_command(Mode::Tcp, self.next(), &format!("/give {item} {count}"))
+            .await?;
+        Ok(())
+    }
+
+    pub async fn select(&self, slot: u16) -> Result<()> {
+        self.cmd(AuthorityCommand::Inv {
+            kind: 3,
+            slot,
+            slot2: 0,
+            button: 0,
+            expect_rev: 0,
+        })
+        .await
+    }
+
+    pub fn tick(&self, n: u32) -> Result<()> {
+        (0..n).try_for_each(|_| self.auth.tick())
+    }
+
+    /// 经现有生物通道看到的敌怪。
+    pub async fn mobs(&self) -> Result<Vec<WildActor>> {
+        let mut view = self.view.lock().await;
+        self.client
+            .fetch_wildlife(Mode::Tcp, &mut view, &chunks())
+            .await?;
+        let actors = view.view().map(|v| v.actors).unwrap_or_default();
+        Ok(actors
+            .into_iter()
+            .filter(|a| a.kind == mw_mod_combat::host::MOB_WANDERER_KIND)
+            .collect())
+    }
+
+    /// 落盘后读出 `combat_state` 域字节与玩家持有的某物品件数。
+    pub fn saved(&self) -> Result<Saved> {
+        self.auth.save_at_boundary(&self.dir)?;
+        let mut store = DirStore::open_readonly(&self.dir, &self.blocks)?;
+        let bytes = store.read_state(COMBAT_STATE_DOMAIN)?;
+        let mut catalog = mw_items::Catalog::default();
+        mw_sandbox::append_items(&mut catalog).unwrap();
+        catalog
+            .append(COMBAT_ITEMS_JSON, COMBAT_RECIPES_JSON)
+            .unwrap();
+        let (items, _) = catalog.build().unwrap();
+        use mw_player_store::{LocalPlayers, PlayerStore};
+        let local = LocalPlayers::open(&mut store, &items).map_err(|e| anyhow::anyhow!("{e}"))?;
+        let state = local
+            .load(PlayerId(7))
+            .map_err(|e| anyhow::anyhow!("{e}"))?;
+        let count = move |key: &str| {
+            let id = items.id(key).unwrap();
+            state.as_ref().map_or(0, |state| {
+                state
+                    .survival
+                    .inv
+                    .slots()
+                    .iter()
+                    .chain(state.survival.pack.slots())
+                    .flatten()
+                    .filter(|s| s.item == id)
+                    .map(|s| s.count)
+                    .sum()
+            })
+        };
+        Ok((bytes, Box::new(count)))
+    }
+
+    /// 落盘后的战斗状态，按共享宿主读出。
+    pub fn combat(&self) -> Result<CombatHost> {
+        let (bytes, _) = self.saved()?;
+        let bytes = bytes.expect("战斗域应已落盘");
+        struct Nobody;
+        impl mw_mod_combat::host::ActorLookup for Nobody {
+            fn actor(&self, _: u64) -> Option<mw_mod_combat::host::ActorInfo> {
+                None
+            }
+        }
+        Ok(CombatHost::open(SEED as u64, 0, Some(&bytes), &Nobody)
+            .map_err(anyhow::Error::msg)?
+            .0)
+    }
+}

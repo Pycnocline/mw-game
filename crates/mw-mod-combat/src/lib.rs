@@ -18,6 +18,7 @@ mod manifest;
 pub use manifest::MANIFEST;
 mod codec;
 mod commands;
+pub mod host;
 use mw_combat::{
     can_spawn_hostile, elite_roll, judge, pick_affixes, Affix, Elite, Fighter, MobTable, Target,
     Turret, TurretStatus, MOBS_JSON,

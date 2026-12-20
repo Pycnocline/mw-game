@@ -543,6 +543,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-combat"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-crashdump"
 version = "0.2.0"
 dependencies = [
@@ -619,6 +627,14 @@ dependencies = [
 name = "mw-mod-actors"
 version = "0.2.0"
 dependencies = [
+ "mw-runtime",
+]
+
+[[package]]
+name = "mw-mod-combat"
+version = "0.2.0"
+dependencies = [
+ "mw-combat",
  "mw-runtime",
 ]
 
@@ -720,6 +736,7 @@ dependencies = [
  "mw-items",
  "mw-journal",
  "mw-mod-actors",
+ "mw-mod-combat",
  "mw-mod-containers",
  "mw-mod-diet",
  "mw-mod-drops",

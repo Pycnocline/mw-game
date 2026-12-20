@@ -29,10 +29,10 @@ use std::time::Instant;
 pub(super) struct AuthorityState {
     pub(super) world: World,
     pub(super) wildlife: Wildlife,
-    /// 选装农耕宿主；计划里没有农耕或未启用 `farm` 特性时为空。
+    /// 选装玩法包宿主（农耕、畜牧、战斗）；计划里没有该包或未启用同名特性时为空。
     pub(super) farm: Option<super::farm::FarmServer>,
-    /// 选装畜牧宿主；计划里没有畜牧或未启用 `husbandry` 特性时为空。
     pub(super) husbandry: Option<super::husbandry::HusbandryServer>,
+    pub(super) combat: Option<super::combat::CombatServer>,
     pub(super) spawn: Option<[i64; 3]>,
     resident: std::collections::VecDeque<ChunkPos>,
     pub(super) presence: super::presence::Players,
@@ -177,6 +177,13 @@ pub(super) fn build_state(
         cfg.wildlife,
         &super::pack_wire::actor_kinds(&packs.plan),
     )?;
+    let combat = super::combat::open(
+        &packs.plan,
+        &mut store,
+        (save.meta.seed, world.now_ms()),
+        &wildlife,
+        (&item_reg, &block_names),
+    )?;
     let explicit_items = !save.item_names.is_empty();
     let items = Arc::new(build_items(&save.item_names, Some(&save.drops)));
     let terrain_snap = world
@@ -224,6 +231,7 @@ pub(super) fn build_state(
             wildlife,
             farm: hosts.farm,
             husbandry: hosts.husbandry,
+            combat,
             spawn: save.meta.spawn,
             resident: Default::default(),
             presence: Default::default(),

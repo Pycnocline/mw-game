@@ -1,0 +1,125 @@
+//! 模拟线程每刻推进战斗：按世界毫秒时钟刷怪、追击，并记下敌怪对玩家的命中。
+
+use super::ground::ServerGround;
+use super::CombatServer;
+use crate::authority::state::AuthorityState;
+use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
+use crate::authority::wildlife::Wildlife;
+use anyhow::{Context, Result};
+use mw_mod_combat::host::{Target, MOB_WANDERER_KIND};
+use mw_session::PlayerId;
+
+/// 敌怪对玩家的一次命中。伤害已按精英词缀与护甲结算，玩家体征接线按它扣血。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::authority) struct MobHit {
+    /// 世界毫秒时钟上的命中时刻。
+    pub at_ms: u64,
+    /// 出手的敌怪编号，体征的伤害来源取它。
+    pub mob: u64,
+    /// 被打的玩家。
+    pub player: PlayerId,
+    /// 应扣的生命。
+    pub damage: u32,
+}
+
+impl AuthorityState {
+    /// 把战斗推进到世界时钟。没有接线或没有在线玩家时只更新时钟。
+    pub(in crate::authority) fn step_combat(&mut self) -> Result<()> {
+        if self.combat.is_none() {
+            return Ok(());
+        }
+        let now = self.world.now_ms();
+        // 敌怪只在主维度；别的维度的玩家不是目标。
+        let players: Vec<_> = self
+            .online_positions()
+            .into_iter()
+            .filter(|(id, _)| self.dims.current(*id).dim.is_main())
+            .collect();
+        let Some(combat) = self.combat.as_mut() else {
+            return Ok(());
+        };
+        let (_, snap) = self
+            .world
+            .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
+            .context("terrain unavailable")?;
+        let view = self.wildlife.environment().view(&combat.weather);
+        advance(
+            combat,
+            &mut self.wildlife,
+            snap,
+            view.sky_light_penalty,
+            &players,
+            now,
+        );
+        Ok(())
+    }
+
+    /// 取走自上次以来敌怪对玩家的命中，按发生顺序。
+    ///
+    /// 这是战斗对玩家体征的唯一出口：战斗宿主只记录命中，不改体征。玩家体征与死亡的接线每刻
+    /// 调用它，对每条命中按 `player` 与 `damage` 走自己的受伤流程（伤害来源取 `mob`）。
+    /// 没有人消费时队列最多保留 256 条，超出丢最旧的。
+    // 玩家体征接线合入后消费；在那之前只有测试用它。
+    #[allow(dead_code)]
+    pub(in crate::authority) fn take_mob_hits(&mut self) -> Vec<MobHit> {
+        self.combat
+            .as_mut()
+            .map_or_else(Vec::new, CombatServer::take_hits)
+    }
+}
+
+/// 战斗推进的本体：只依赖宿主给出的读数，便于不起整个服务端就测试。
+pub(super) fn advance(
+    combat: &mut CombatServer,
+    wildlife: &mut Wildlife,
+    terrain: &TerrainSnapshot,
+    penalty: u8,
+    players: &[(PlayerId, [f32; 3])],
+    now: u64,
+) {
+    let dt = now.saturating_sub(combat.last_ms);
+    combat.last_ms = now;
+    if players.is_empty() {
+        combat.host.sync_gone(now, &wildlife.live_ids());
+        return;
+    }
+    let ground = ServerGround {
+        terrain,
+        flags: &combat.flags,
+        penalty,
+    };
+    // 刷怪对象按序号在在线玩家里轮流，只有一名玩家时与单机一致。
+    let turn = combat.host.view().spawn_counter as usize % players.len();
+    let feet = players[turn].1.map(f64::from);
+    let active = wildlife.active_of(MOB_WANDERER_KIND).len();
+    if let Some(plan) = combat.host.plan_spawn(now, active, feet, &ground) {
+        let [x, y, z] = plan.feet;
+        let pos_mm = [x * 1_000 + 500, y * 1_000, z * 1_000 + 500];
+        let id = wildlife.spawn_with(MOB_WANDERER_KIND, pos_mm, plan.residency);
+        combat.host.finish_spawn(&plan, id, now);
+    }
+    combat.host.sync_gone(now, &wildlife.live_ids());
+    let targets: Vec<Target> = players
+        .iter()
+        .map(|&(id, f)| Target {
+            key: id.0,
+            pos_mm: [(f[0] * 1_000.0) as i64, (f[2] * 1_000.0) as i64],
+        })
+        .collect();
+    let mobs = wildlife.active_of(MOB_WANDERER_KIND);
+    let out = combat.host.step_ai(now, dt, &mobs, &targets, &ground);
+    for id in out.frozen {
+        wildlife.freeze(id);
+    }
+    for (id, pose) in out.poses {
+        wildlife.set_pose(id, pose);
+    }
+    for hit in out.hits {
+        combat.push_hit(MobHit {
+            at_ms: now,
+            mob: hit.mob,
+            player: PlayerId(hit.player),
+            damage: hit.damage,
+        });
+    }
+}

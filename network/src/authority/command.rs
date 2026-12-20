@@ -61,6 +61,12 @@ pub enum AuthorityCommand {
         /// 客户端预期的掉落域修订，0 表示不核对。
         expect_drop_rev: u64,
     },
+    /// 近战攻击一个生物（选装战斗包）。伤害取服务端权威手持物，不收客户端的数值；
+    /// 目标是否在触及范围内、是不是敌怪都由服务端核对。没有目标区块，写权限不适用。
+    Attack {
+        /// 被攻击生物的编号。
+        actor_id: u64,
+    },
     /// 箱包互转或光标点选箱格，作用于发令玩家与目标容器。
     ///
     /// `kind`：0 取出整份、1 放入手持、2 左键点选箱格、3 右键点选箱格、4 从光标放下 `count` 件。
@@ -89,7 +95,7 @@ impl AuthorityCommand {
     pub fn chunk_pos(&self) -> ChunkPos {
         match self {
             // 背包与拾取在命令里没有坐标：拾取的区块由服务端按掉落位置判定。
-            Self::Inv { .. } | Self::Pickup { .. } => ChunkPos::new(0, 0, 0),
+            Self::Inv { .. } | Self::Pickup { .. } | Self::Attack { .. } => ChunkPos::new(0, 0, 0),
             Self::PlaceBlock { pos, .. }
             | Self::Break { pos, .. }
             | Self::Use { pos, .. }
@@ -99,13 +105,13 @@ impl AuthorityCommand {
 
     /// 回执里的目标区块是否与本命令相符。拾取的区块只有服务端知道，客户端不核对。
     pub fn receipt_target_ok(&self, chunk: ChunkPos) -> bool {
-        matches!(self, Self::Pickup { .. }) || chunk == self.chunk_pos()
+        matches!(self, Self::Pickup { .. } | Self::Attack { .. }) || chunk == self.chunk_pos()
     }
 
     /// 需要区块写权限的目标区块；只改自己背包的命令没有。
     pub fn grant_chunk(&self) -> Option<ChunkPos> {
         match self {
-            Self::Inv { .. } | Self::Pickup { .. } => None,
+            Self::Inv { .. } | Self::Pickup { .. } | Self::Attack { .. } => None,
             Self::PlaceBlock { .. }
             | Self::Break { .. }
             | Self::Use { .. }

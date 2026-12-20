@@ -75,6 +75,9 @@ pub(super) fn execute_command(
         AuthorityCommand::Inv { .. } => {
             super::exec_inv::run_inv(st, ticket, player, op, digest, cmd, now)
         }
+        AuthorityCommand::Attack { .. } => {
+            super::exec_attack::run_attack(st, ticket, (player, op, digest), cmd, now)
+        }
         AuthorityCommand::Break { .. }
         | AuthorityCommand::Use { .. }
         | AuthorityCommand::Pickup { .. }

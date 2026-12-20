@@ -20,6 +20,7 @@ fn samples() -> Vec<AuthorityCommand> {
             drop_id: u64::MAX,
             expect_drop_rev: 3,
         },
+        AuthorityCommand::Attack { actor_id: 77 },
     ]
 }
 
@@ -38,6 +39,8 @@ fn new_commands_round_trip_with_fixed_little_endian_layout() {
     assert_eq!(u64::from_le_bytes(brk[14..22].try_into().unwrap()), 9);
     assert_eq!(samples()[1].encode().unwrap().len(), 23);
     assert_eq!(samples()[2].encode().unwrap().len(), 17);
+    // 攻击：标签 7 加八字节小端生物编号。
+    assert_eq!(samples()[3].encode().unwrap(), [7, 77, 0, 0, 0, 0, 0, 0, 0]);
 }
 
 #[test]
@@ -50,6 +53,10 @@ fn targets_and_grants_follow_the_clicked_block() {
     let pickup = &samples()[2];
     assert_eq!(pickup.grant_chunk(), None);
     assert!(pickup.receipt_target_ok(ChunkPos::new(8, 1, 2)));
+    // 攻击没有目标区块：不要区块写权限，回执的区块也不核对。
+    let attack = &samples()[3];
+    assert_eq!(attack.grant_chunk(), None);
+    assert!(attack.receipt_target_ok(ChunkPos::new(-3, 0, 9)));
 }
 
 #[test]

@@ -53,6 +53,17 @@ impl AuthorityState {
         (entry.published && self.live(id, entry)).then_some(entry.pose.feet)
     }
 
+    /// 在线且位置已通过校验的玩家与脚底位置，按玩家编号升序。选装玩法包按它找索敌与刷怪的对象。
+    #[cfg_attr(not(feature = "combat"), allow(dead_code))]
+    pub(super) fn online_positions(&self) -> Vec<(PlayerId, [f32; 3])> {
+        self.presence
+            .0
+            .iter()
+            .filter(|(&id, e)| e.published && self.live(id, e))
+            .map(|(&id, e)| (id, e.pose.feet))
+            .collect()
+    }
+
     fn live(&self, id: PlayerId, entry: &Entry) -> bool {
         let now = self.started.elapsed().as_millis() as u64;
         now.saturating_sub(entry.last_ms) < LEASE_MS

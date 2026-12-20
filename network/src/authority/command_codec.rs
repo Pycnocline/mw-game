@@ -82,6 +82,11 @@ impl AuthorityCommand {
                 out.extend_from_slice(&expect_rev.to_le_bytes());
                 Ok(out)
             }
+            Self::Attack { actor_id } => {
+                let mut out = vec![7];
+                out.extend_from_slice(&actor_id.to_le_bytes());
+                Ok(out)
+            }
             Self::PlaceBlock { pos, block } => {
                 ensure!(!block.is_empty(), "empty block name");
                 let bytes = block.as_bytes();
@@ -171,6 +176,12 @@ impl AuthorityCommand {
                     slot: u16::from_le_bytes(input[13..15].try_into()?),
                     count: u32::from_le_bytes(input[15..19].try_into()?),
                     expect_rev: u64::from_le_bytes(input[19..27].try_into()?),
+                })
+            }
+            7 => {
+                ensure!(input.len() == 8, "bad attack command length");
+                Ok(Self::Attack {
+                    actor_id: u64::from_le_bytes(input.try_into()?),
                 })
             }
             other => bail!("unknown authority command tag {other}"),

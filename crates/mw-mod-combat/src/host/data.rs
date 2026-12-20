@@ -1,0 +1,83 @@
+//! 战斗玩法包的常量、敌怪规格、物品与配方声明和武器伤害表。
+
+use mw_runtime::{ActorSpec, Residency};
+
+/// 存档中保存敌怪生命、词缀与刷怪计数的域名称。
+pub const COMBAT_STATE_DOMAIN: &str = "combat_state";
+/// 敌对漫游者生物种类名称。
+pub const MOB_WANDERER_KIND: &str = "base:mob_wanderer";
+/// 木剑物品键名。
+pub const WOODEN_SWORD: &str = "wooden_sword";
+/// 铁剑物品键名。
+pub const IRON_SWORD: &str = "iron_sword";
+/// 骨头掉落物键名。
+pub const BONE_ITEM: &str = "bone";
+
+/// 空手伤害。
+pub const FIST_DAMAGE: u32 = 1;
+/// 木剑伤害。
+pub const WOODEN_SWORD_DAMAGE: u32 = 4;
+/// 铁剑伤害。
+pub const IRON_SWORD_DAMAGE: u32 = 7;
+/// 普通敌怪的基础生命。
+pub const BASE_MOB_HP: u32 = 10;
+/// 敌怪每次近战的基础伤害。
+pub const BASE_MOB_DAMAGE: u32 = 2;
+/// 敌怪开始追击的距离（毫米）。
+pub const MOB_AGGRO_RADIUS_MM: i64 = 12_000;
+/// 敌怪近战触及的距离（毫米）。
+pub const MOB_ATTACK_RADIUS_MM: i64 = 1_800;
+/// 敌怪两次近战之间的冷却（毫秒）。
+pub const MOB_ATTACK_COOLDOWN_MS: u64 = 1_000;
+/// 敌怪追击速度（毫米每秒）。
+pub const MOB_CHASE_SPEED_MM_S: i64 = 2_200;
+/// 两次刷怪之间的最短间隔（毫秒）。
+pub const SPAWN_INTERVAL_MS: u64 = 5_000;
+/// 同时存在的敌怪上限。
+pub const MAX_HOSTILE_MOBS: usize = 6;
+
+/// 敌怪的生物规格。移动由玩法包接管，所以被动速度为 0；默认是临时个体，精英另按个体改为常驻。
+pub const MOB_SPEC: ActorSpec = ActorSpec {
+    half_width_mm: 350,
+    height_mm: 1_800,
+    speed_mm_s: 0,
+    residency: Residency::Ephemeral,
+};
+
+/// 战斗包的物品声明。
+pub const COMBAT_ITEMS_JSON: &str = r#"{
+  "items": [
+    {"key": "wooden_sword", "name": "木剑", "category": "tool", "max_stack": 1, "color": 10516544, "durability": 60},
+    {"key": "iron_sword", "name": "铁剑", "category": "tool", "max_stack": 1, "color": 12895428, "durability": 250},
+    {"key": "bone", "name": "骨头", "category": "material", "max_stack": 64, "color": 15263960}
+  ]
+}"#;
+
+/// 战斗包的配方声明。
+pub const COMBAT_RECIPES_JSON: &str = r#"{
+  "recipes": [
+    {
+      "id": "wooden_sword",
+      "station": "workbench",
+      "shape": ["P", "P", "S"],
+      "key": {"P": "plank", "S": "stick"},
+      "output": {"item": "wooden_sword", "count": 1}
+    },
+    {
+      "id": "iron_sword",
+      "station": "workbench",
+      "shape": ["I", "I", "S"],
+      "key": {"I": "iron_ingot", "S": "stick"},
+      "output": {"item": "iron_sword", "count": 1}
+    }
+  ]
+}"#;
+
+/// 手持物品对应的单次攻击伤害。
+pub fn weapon_damage(key: Option<&str>) -> u32 {
+    match key {
+        Some(IRON_SWORD) => IRON_SWORD_DAMAGE,
+        Some(WOODEN_SWORD) => WOODEN_SWORD_DAMAGE,
+        _ => FIST_DAMAGE,
+    }
+}

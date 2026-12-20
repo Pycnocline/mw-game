@@ -1,0 +1,34 @@
+//! 近战攻击生物：与挖掘等动作一样，被拒时把“未执行”封存在原操作号下，同号重放仍被拒，不会再打一次。
+//! 具体规则由选装的战斗接线核对与提交，未启用 `combat` 特性或计划里没有战斗时一律拒绝。
+
+use super::command::{AuthorityCommand, CommandReceipt};
+use super::state::AuthorityState;
+use anyhow::{anyhow, Result};
+use mw_session::{Digest, OpId, PlayerId};
+
+pub(super) fn run_attack(
+    st: &mut AuthorityState,
+    ticket: &[u8; 32],
+    who: (PlayerId, OpId, Digest),
+    cmd: &AuthorityCommand,
+    now: u64,
+) -> Result<CommandReceipt> {
+    let (player, op, digest) = who;
+    match super::combat::attack::run(st, ticket, (player, op, now, digest), cmd) {
+        Ok(receipt) => {
+            let saved = st
+                .sessions
+                .commit(player, op, receipt.encode().to_vec())
+                .map_err(|_| anyhow!("session commit failed"));
+            st.sessions.disconnected(player, now);
+            saved?;
+            Ok(receipt)
+        }
+        Err(_) => {
+            let saved = st.seal_not_executed(player, op, digest, now);
+            st.sessions.disconnected(player, now);
+            saved?;
+            Err(crate::RequestError::Rejected.into())
+        }
+    }
+}

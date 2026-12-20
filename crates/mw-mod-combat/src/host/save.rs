@@ -3,7 +3,7 @@
 //! 版本 1 是旧单机包的布局，只读不写：敌怪生命、词缀、攻击时刻与刷怪计数。它不含种类与位置，
 //! 导入时由宿主按生物编号到生物台账取。见 `docs/design/foundation/combat-migration.md`。
 
-use mw_mod_combat::CombatSystem;
+use crate::CombatSystem;
 use mw_runtime::{Reader, System, Writer};
 
 const CURRENT: u32 = 2;
@@ -12,7 +12,7 @@ const MAX_MOBS: usize = 50_000;
 
 /// 旧存档里的一只敌怪。词缀沿用旧编号 0–5，与 `adopt` 命令一致。
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct LegacyMob {
+pub(super) struct LegacyMob {
     pub id: u64,
     pub hp: u32,
     pub max_hp: u32,
@@ -23,39 +23,42 @@ pub(crate) struct LegacyMob {
 
 /// 旧存档全部内容。
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct LegacyData {
+pub(super) struct LegacyData {
     pub mobs: Vec<LegacyMob>,
     pub spawn_counter: u64,
     pub last_spawn_ms: u64,
 }
 
 /// 读到但尚未装入系统的存档内容。
-pub(crate) enum Stored {
+pub(super) enum Stored {
     Legacy(LegacyData),
     Current(Vec<u8>),
 }
 
+/// 存档字节开头的版本号；不足四字节为 `None`。
+pub fn version_of(bytes: &[u8]) -> Option<u32> {
+    Reader::new(bytes).u32().ok()
+}
+
+/// 读档时先核对外壳：未知版本与截断的旧布局在这里报错，不拖到首次装入。
+pub fn validate(bytes: &[u8]) -> Result<(), String> {
+    decode(bytes).map(|_| ())
+}
+
+/// 字节是否已是当前布局（版本 2）。宿主还没装入系统就存档时，当前布局的字节可原样写回。
+pub fn is_current_layout(bytes: &[u8]) -> bool {
+    version_of(bytes) == Some(CURRENT)
+}
+
 /// 写出当前布局。
-pub(crate) fn encode(sys: &CombatSystem) -> Vec<u8> {
+pub(super) fn encode(sys: &CombatSystem) -> Vec<u8> {
     let mut w = Writer::new();
     w.u32(CURRENT).bytes(&sys.save());
     w.finish()
 }
 
-/// 把待装入的内容原样写回，用于还没来得及装入就存档的情形。
-pub(crate) fn encode_stored(stored: &Stored) -> Option<Vec<u8>> {
-    match stored {
-        Stored::Current(bytes) => {
-            let mut w = Writer::new();
-            w.u32(CURRENT).bytes(bytes);
-            Some(w.finish())
-        }
-        Stored::Legacy(_) => None,
-    }
-}
-
 /// 解出存档壳。
-pub(crate) fn decode(bytes: &[u8]) -> Result<Stored, String> {
+pub(super) fn decode(bytes: &[u8]) -> Result<Stored, String> {
     let mut r = Reader::new(bytes);
     match r.u32()? {
         CURRENT => Ok(Stored::Current(r.bytes()?.to_vec())),
@@ -167,14 +170,13 @@ mod tests {
         let mut sys = CombatSystem::new(5).unwrap();
         sys.command(0, b"adopt 1 base:mob_wanderer 1 0 0 6 10 40 -")
             .unwrap();
-        let Stored::Current(inner) = decode(&encode(&sys)).unwrap() else {
+        let bytes = encode(&sys);
+        assert!(is_current_layout(&bytes));
+        assert!(!is_current_layout(&legacy_bytes()));
+        let Stored::Current(inner) = decode(&bytes).unwrap() else {
             panic!("应读成当前布局");
         };
         let back = CombatSystem::new(5).unwrap().restore(2, &inner).unwrap();
         assert_eq!(back.view(), sys.view());
-        assert_eq!(
-            encode_stored(&Stored::Current(inner)).unwrap(),
-            encode(&sys)
-        );
     }
 }

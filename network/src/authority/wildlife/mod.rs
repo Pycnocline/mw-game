@@ -2,6 +2,8 @@
 mod admin;
 mod client;
 mod domain;
+#[cfg(feature = "combat")]
+mod hostile;
 mod limits;
 pub use limits::WildlifeLimits;
 mod pasture;

@@ -24,8 +24,6 @@ pub mod combat;
 mod combat_data;
 #[cfg(feature = "combat")]
 mod combat_ops;
-#[cfg(feature = "combat")]
-mod combat_save;
 
 #[cfg(feature = "farm")]
 pub use farm::{farm_pack, FarmPack};

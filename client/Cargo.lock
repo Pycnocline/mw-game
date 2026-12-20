@@ -1925,6 +1925,7 @@ dependencies = [
  "mw-items",
  "mw-journal",
  "mw-mod-actors",
+ "mw-mod-combat",
  "mw-mod-containers",
  "mw-mod-diet",
  "mw-mod-drops",

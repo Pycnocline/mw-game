@@ -2,7 +2,7 @@
 //! 每个包一行，调用方（`state`）不关心有哪些包、哪些特性开着。
 
 use super::block_table::BlockTable;
-use super::{farm, husbandry};
+use super::{combat, farm, husbandry};
 use anyhow::Result;
 use mw_items::{Catalog, ItemRegistry};
 use mw_runtime::{ActorSpec, PackPlan, StateStore};
@@ -23,6 +23,7 @@ pub(super) fn items(
     let appended = [
         farm::append_items(plan, &mut catalog)?,
         husbandry::append_items(plan, &mut catalog)?,
+        combat::append_items(plan, &mut catalog)?,
     ];
     if !appended.contains(&true) {
         let (items, _) =
@@ -43,7 +44,9 @@ pub(super) fn prepare_blocks(plan: &PackPlan, blocks: &mut Registry) -> Result<(
 
 /// 选装玩法包需要在生物域登记的种类。
 pub(super) fn actor_kinds(plan: &PackPlan) -> Vec<(&'static str, ActorSpec)> {
-    husbandry::actor_kinds(plan)
+    let mut kinds = husbandry::actor_kinds(plan);
+    kinds.extend(combat::kinds(plan));
+    kinds
 }
 
 /// 各包的服务端宿主。

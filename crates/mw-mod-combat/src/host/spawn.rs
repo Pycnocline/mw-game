@@ -1,0 +1,104 @@
+//! 刷怪：落点与光照判定、精英骰序。骰序沿用旧单机包，同一世界刷出同样的精英。
+
+use super::data::{MAX_HOSTILE_MOBS, MOB_WANDERER_KIND, SPAWN_INTERVAL_MS};
+use super::driver::CombatHost;
+use super::ground::{standable_feet, Ground};
+use mw_combat::{can_spawn_hostile, elite_roll, judge, pick_affixes, Elite};
+use mw_runtime::Residency;
+
+/// 一次已选好地点、等宿主落实的刷怪。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SpawnPlan {
+    /// 刷怪序号，也是骰序的第一个输入。
+    pub idx: u64,
+    /// 落脚的整格位置。
+    pub feet: [i32; 3],
+    /// 离基地（原点）的水平距离，决定精英概率。
+    pub dist: u32,
+    /// 个体留存策略：精英常驻，其余临时。
+    pub residency: Residency,
+}
+
+/// 按旧骰序判精英并选词缀：`[序号, 1]` 判是否精英，`[序号, 2..4]` 选词缀。
+pub fn roll_elite(seed: u64, spawn_idx: u64, dist_blocks: u32) -> Option<Elite> {
+    let roll = judge(seed, &[spawn_idx, 1]);
+    if !elite_roll(true, dist_blocks, roll) {
+        return None;
+    }
+    let j_count = judge(seed, &[spawn_idx, 2]);
+    let j1 = judge(seed, &[spawn_idx, 3]);
+    let j2 = judge(seed, &[spawn_idx, 4]);
+    Some(Elite {
+        affixes: pick_affixes(j_count, j1, j2),
+    })
+}
+
+/// 距上次刷怪够久、敌怪未满时，在玩家附近按序号定的方向选落点，要求有立足处且光照够暗。
+/// `active_mobs` 是此刻在世的敌怪数。不满足任何条件都不改状态，也不消耗序号。
+pub(super) fn plan(
+    host: &CombatHost,
+    now_ms: u64,
+    active_mobs: usize,
+    player_feet: [f64; 3],
+    g: &dyn Ground,
+) -> Option<SpawnPlan> {
+    let (idx, last) = (host.view().spawn_counter, host.view().last_spawn_ms);
+    if now_ms < last.saturating_add(SPAWN_INTERVAL_MS) || active_mobs >= MAX_HOSTILE_MOBS {
+        return None;
+    }
+    let seed = host.seed();
+    let angle = judge(seed, &[idx, 10]) % 360;
+    let rad = f32::from(angle as u16).to_radians();
+    let dx = (rad.cos() * 10.0).round() as i32;
+    let dz = (rad.sin() * 10.0).round() as i32;
+    let py = player_feet[1].floor() as i32;
+    // 沿地表落点：玩家附近的地面高低不一，不能直接用玩家脚高，否则会刷进沙里或悬空。
+    let feet = standable_feet(
+        g,
+        player_feet[0].floor() as i32 + dx,
+        player_feet[2].floor() as i32 + dz,
+        py + 6,
+        12,
+    )?;
+    if !can_spawn_hostile(g.light(feet)) {
+        return None;
+    }
+    let dist = ((i64::from(feet[0]).pow(2) + i64::from(feet[2]).pow(2)) as f64).sqrt() as u32;
+    let residency = if roll_elite(seed, idx, dist).is_some() {
+        Residency::Persistent
+    } else {
+        Residency::Ephemeral
+    };
+    Some(SpawnPlan {
+        idx,
+        feet,
+        dist,
+        residency,
+    })
+}
+
+impl CombatHost {
+    /// 见 [`plan`]：选出本次刷怪，没有则 `None`。
+    pub fn plan_spawn(
+        &self,
+        now_ms: u64,
+        active_mobs: usize,
+        player_feet: [f64; 3],
+        g: &dyn Ground,
+    ) -> Option<SpawnPlan> {
+        plan(self, now_ms, active_mobs, player_feet, g)
+    }
+
+    /// 宿主按 [`SpawnPlan`] 生成生物后回报结果：成功（给出编号）记入战斗状态；失败也消耗序号与时刻。
+    pub fn finish_spawn(&mut self, plan: &SpawnPlan, spawned: Option<u64>, now_ms: u64) {
+        let [x, y, z] = plan.feet;
+        let text = match spawned {
+            Some(id) => format!(
+                "spawn_at {id} {MOB_WANDERER_KIND} {x} {y} {z} {} {} {now_ms}",
+                plan.idx, plan.dist
+            ),
+            None => format!("spawn_state {} {now_ms}", plan.idx.saturating_add(1)),
+        };
+        self.send(now_ms, &text);
+    }
+}

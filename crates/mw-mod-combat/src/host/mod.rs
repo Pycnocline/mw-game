@@ -1,0 +1,19 @@
+//! 战斗玩法包的宿主无关部分：常量与物品声明、地面抽象、刷怪与追击规则、存档壳和攻击结算。
+//! 单机（`mw-play`）与实时服务端（`mw-network`）都只经 [`CombatHost`] 驱动 [`crate::CombatSystem`]，
+//! 两边只负责把结果写回各自的世界：生物位姿、掉落与玩家伤害。刷怪判定、骰序、追击与伤害公式只有这一份。
+
+mod ai;
+mod data;
+mod driver;
+mod ground;
+mod save;
+mod spawn;
+#[cfg(test)]
+mod tests;
+
+pub use ai::{AiOutput, MobHit, Target};
+pub use data::*;
+pub use driver::{ActorInfo, ActorLookup, CombatHost, Strike};
+pub use ground::{standable_feet, Cell, Ground};
+pub use save::{is_current_layout, validate, version_of};
+pub use spawn::{roll_elite, SpawnPlan};
