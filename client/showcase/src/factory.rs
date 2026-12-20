@@ -157,7 +157,8 @@ pub fn stock(ind: &mut mw_play::Industry, cell: &Cell, at: BlockPos) {
             break;
         }
     }
-    for line in &cell.recipes {
+    // 一台设备只灌一条配方的料：把所有配方的料混在一起，窗口里看不出它在做什么。
+    for line in cell.recipes.iter().take(1) {
         // 输出口满了设备会停；展示世界里还没接物流，这里先把成品取走腾位。
         if let Some(item) = ind.items().id(&line.product) {
             ind.with_machine(at, |mach| mach.output.extract(item.0, u32::MAX));
@@ -177,7 +178,7 @@ pub fn outputs(game: &mut VoxelGame, cell: &Cell, at: BlockPos) -> BTreeMap<Stri
     let Some(ind) = game.industry() else {
         return out;
     };
-    for line in &cell.recipes {
+    for line in cell.recipes.iter().take(1) {
         let product = &line.product;
         let Some(item) = ind.items().id(product) else {
             continue;

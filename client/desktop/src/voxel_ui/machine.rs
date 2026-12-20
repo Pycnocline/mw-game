@@ -1,5 +1,7 @@
 //! 工厂机器窗口接线：仅在启用 `factory` 特性时依赖 `mw-machine-ui`。
 
+mod generator;
+
 use super::{title, VoxelUi};
 use mw_machine_ui::MachineAdapter;
 use mw_play::VoxelGame;
@@ -8,6 +10,9 @@ use mw_world::BlockPos;
 
 impl VoxelUi {
     pub(super) fn open_machine(&mut self, game: &mut VoxelGame, pos: BlockPos) {
+        if self.open_generator(game, pos) {
+            return;
+        }
         let name = title(game, pos);
         let ui = &mut self.ui;
         let capacity = ui.player().inv.len();
@@ -32,6 +37,9 @@ impl VoxelUi {
         extra: &dyn Fn(&egui::Context),
     ) -> Option<egui::FullOutput> {
         let pos = self.machine.filter(|_| self.ui.machine_open())?;
+        if game.industry().is_some_and(|i| i.is_generator(pos)) {
+            return self.run_generator(game, ctx, raw, extra, pos);
+        }
         let name = title(game, pos);
         let ui = &mut self.ui;
         let ran = game.industry().and_then(|ind| {

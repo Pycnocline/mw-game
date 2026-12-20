@@ -133,7 +133,7 @@ impl VoxelGame {
                             .state()
                             .factory
                             .as_ref()
-                            .filter(|f| f.industry.is_machine(p))
+                            .filter(|f| f.industry.is_machine(p) || f.industry.is_generator(p))
                             .map(|_| p);
                     }
                     chest = Some(p).filter(|&p| {

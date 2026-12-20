@@ -1,6 +1,8 @@
 //! 右键机器要打开窗口：创造和生存一样，手里拿着机器也一样。
 
 use super::*;
+
+mod generator;
 use mw_items::ItemStack;
 use mw_play::default_items;
 use mw_play::Mode;
