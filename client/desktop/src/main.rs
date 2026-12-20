@@ -1,4 +1,5 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+mod audit;
 mod bench;
 mod debug_marks;
 mod diag;
@@ -83,6 +84,10 @@ fn run() -> Result<(), String> {
     }
     if has("--bench") {
         return bench::run(&args, has("--compat"), has("--high"));
+    }
+    if let Some(i) = args.iter().position(|v| v == "--audit") {
+        let dir = args.get(i + 1).ok_or("--audit 需要输出目录")?;
+        return audit::run(Path::new(dir), has("--compat"), has("--high"));
     }
     if let Some(i) = args.iter().position(|v| v == "--snapshot") {
         let path = args

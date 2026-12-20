@@ -94,6 +94,50 @@ jobs:
       - name: 上传到滚动预发布（独立文件，不放进游戏压缩包）
         run: gh release upload nightly "$asset" --clobber
 
+  audit:
+    needs: prepare
+    if: needs.prepare.outputs.build == 'true'
+    name: 试玩自查
+    # 发版前按真实玩家路径跑一遍：放置、开窗口、背包、昼夜，逐项截图。
+    # 失败会让本任务变红并打印报告，但不拦截发版；报告和截图随滚动预发布一起上传。
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CARGO_INCREMENTAL: 0
+      VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.json
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: 安装软件渲染与开发包
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev pkg-config libvulkan1 mesa-vulkan-drivers fonts-wqy-zenhei
+      - name: 准备工具链
+        run: |
+          rustup toolchain install 1.85.1 --profile minimal
+          rustup default 1.85.1
+      - name: 编译并自查
+        run: |
+          (cd client && cargo build --release --locked -p mw-desktop)
+          out="$RUNNER_TEMP/audit"
+          status=0
+          client/target/release/mw-game --audit "$out" || status=$?
+          cat "$out/REPORT.md"
+          d=mw-audit-report
+          mkdir -p "$d"
+          cp -r "$out"/. "$d/"
+          echo "commit ${GITHUB_SHA}" > "$d/BUILD.txt"
+          zip -qr "$d.zip" "$d"
+          echo "asset=$d.zip" >> "$GITHUB_ENV"
+          exit "$status"
+      - name: 上传到滚动预发布
+        if: always()
+        run: gh release upload nightly "$asset" --clobber
+
   build:
     needs: prepare
     if: needs.prepare.outputs.build == 'true'

@@ -9,12 +9,16 @@ mod label;
 #[cfg(feature = "factory")]
 mod machine;
 mod restore;
+mod title;
 mod window_commit;
 mod window_ops;
 use mw_play::{FrameOutput, VoxelGame};
 use mw_player::FrameInput;
-use mw_ui::{i18n::tr, UiAction};
-use mw_world::{BlockPos, BlockRegistry};
+use mw_ui::UiAction;
+use mw_world::BlockPos;
+#[cfg(test)]
+use mw_world::BlockRegistry;
+use title::title;
 pub use window_ops::translate_each;
 
 pub struct VoxelUi {
@@ -36,12 +40,6 @@ pub struct VoxelUi {
     local: window_commit::Local,
     /// 打开界面时产生的告警（例如损坏 `player.json`），交由窗口循环推入 HUD 队列。
     startup_notices: Vec<String>,
-}
-
-pub(super) fn title(game: &VoxelGame, pos: BlockPos) -> String {
-    game.block(pos)
-        .and_then(|b| game.registry().def(b))
-        .map_or_else(|| tr("desk.vui.container"), |d| d.name.clone())
 }
 
 impl VoxelUi {
