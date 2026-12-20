@@ -1,0 +1,134 @@
+//! 主维度玩家分片的版本化小端编码。服内物品号、网络身份和权限都不写入。
+
+use crate::{inventory, Mode, PlayerState, Respawn};
+use mw_items::ItemRegistry;
+use mw_save::{Reader, Writer};
+use mw_session::PlayerId;
+
+pub(crate) const MAX_BYTES: usize = 4 * 1024 * 1024;
+const MAX_DIET: usize = 64 * 1024;
+
+fn validate(state: &PlayerState) -> Result<(), String> {
+    let valid = |pos: [f64; 3]| {
+        pos.into_iter()
+            .all(|v| (i32::MIN as f64..=i32::MAX as f64).contains(&v))
+    };
+    if !valid(state.position)
+        || !state.yaw.is_finite()
+        || !state.pitch.is_finite()
+        || state.pitch.abs() > std::f32::consts::FRAC_PI_2
+        || state.respawn.as_ref().is_some_and(|r| !valid(r.position))
+    {
+        return Err("玩家位姿或重生点无效".into());
+    }
+    if state.diet.len() > MAX_DIET {
+        return Err("玩家饮食记录超限".into());
+    }
+    Ok(())
+}
+
+fn write_pos(w: &mut Writer, pos: [f64; 3]) {
+    for v in pos {
+        w.u64(v.to_bits());
+    }
+}
+
+fn read_pos(r: &mut Reader<'_>) -> Result<[f64; 3], String> {
+    Ok([r.u64()?, r.u64()?, r.u64()?].map(f64::from_bits))
+}
+
+pub(crate) fn encode(
+    reg: &ItemRegistry,
+    generation: u64,
+    state: &PlayerState,
+) -> Result<Vec<u8>, String> {
+    validate(state)?;
+    let mut out = Writer::new();
+    out.str("MWPL")
+        .u32(1)
+        .u64(generation)
+        .u64(state.player.0)
+        .u64(state.revision);
+    write_pos(&mut out, state.position);
+    out.u32(state.yaw.to_bits()).u32(state.pitch.to_bits());
+    if let Some(respawn) = &state.respawn {
+        out.u8(if respawn.bed.is_some() { 2 } else { 1 });
+        write_pos(&mut out, respawn.position);
+        if let Some([x, y, z]) = respawn.bed {
+            out.i32(x).i32(y).i32(z);
+        }
+    } else {
+        out.u8(0);
+    }
+    out.u32(state.health).u32(state.air_ms).bytes(&state.diet);
+    out.u8(match state.mode {
+        Mode::Survival => 0,
+        Mode::Creative => 1,
+    });
+    // 先逐项约束可变长物品数据，再对含固定槽位头的整份快照计费。
+    let mut remaining = MAX_BYTES;
+    inventory::write(&mut out, reg, &state.survival, &mut remaining)?;
+    inventory::write(&mut out, reg, &state.creative, &mut remaining)?;
+    let bytes = out.finish();
+    if bytes.len() > MAX_BYTES {
+        return Err("玩家分片过大".into());
+    }
+    Ok(bytes)
+}
+
+pub(crate) fn decode(
+    reg: &ItemRegistry,
+    generation: u64,
+    bytes: &[u8],
+) -> Result<PlayerState, String> {
+    let mut r = Reader::new(bytes);
+    if bytes.len() > MAX_BYTES || r.str()? != "MWPL" || r.u32()? != 1 || r.u64()? != generation {
+        return Err("玩家分片长度、格式或世界代不符".into());
+    }
+    let player = PlayerId(r.u64()?);
+    let revision = r.u64()?;
+    let position = read_pos(&mut r)?;
+    let yaw = f32::from_bits(r.u32()?);
+    let pitch = f32::from_bits(r.u32()?);
+    let respawn = match r.u8()? {
+        0 => None,
+        tag @ (1 | 2) => Some(Respawn {
+            position: read_pos(&mut r)?,
+            bed: if tag == 2 {
+                Some([r.i32()?, r.i32()?, r.i32()?])
+            } else {
+                None
+            },
+        }),
+        _ => return Err("玩家重生点类型无效".into()),
+    };
+    let health = r.u32()?;
+    let air_ms = r.u32()?;
+    let diet = r.bytes()?;
+    if diet.len() > MAX_DIET {
+        return Err("玩家饮食记录超限".into());
+    }
+    let state = PlayerState {
+        player,
+        revision,
+        position,
+        yaw,
+        pitch,
+        respawn,
+        health,
+        air_ms,
+        diet: diet.to_owned(),
+        mode: match r.u8()? {
+            0 => Mode::Survival,
+            1 => Mode::Creative,
+            _ => return Err("玩家模式无效".into()),
+        },
+        survival: inventory::read(&mut r, reg)?,
+        creative: inventory::read(&mut r, reg)?,
+    };
+    if !r.is_empty() {
+        return Err("玩家分片含多余字节".into());
+    }
+    validate(&state)?;
+    Ok(state)
+}

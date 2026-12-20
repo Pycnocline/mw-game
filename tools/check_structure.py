@@ -79,6 +79,7 @@ PACKAGES = {
     "mw-wear": ("crates/mw-wear", {"serde", "serde_json"}),
     "mw-simulator": ("apps/mw-simulator", {"mw-core", "mw-industry", "serde", "serde_json"}),
     "mw-session": ("crates/mw-session", set()),
+    "mw-player-store": ("crates/mw-player-store", {"mw-items", "mw-save", "mw-session"}),
     "mw-demo": ("apps/mw-demo", {"mw-machine", "serde", "serde_json"}),
     "mw-economy": ("crates/mw-economy", {"serde", "serde_json"}),
     "mw-runtime": ("crates/mw-runtime", {"mw-save", "mw-migrate", "mw-telemetry", "rayon"}),
@@ -104,14 +105,13 @@ PACKAGES = {
         "mw-world", "serde_json", "winit", "gilrs",
     }),
 }
-TEST_ONLY = {"mw-pathfind": {"mw-logistics"}, "mw-migrate": {"mw-world"}, "mw-machine": {"mw-industry"}, "mw-machine-ui": {"mw-power", "mw-sandbox"},
+TEST_ONLY = {"mw-player-store": {"mw-world"}, "mw-pathfind": {"mw-logistics"}, "mw-migrate": {"mw-world"}, "mw-machine": {"mw-industry"}, "mw-machine-ui": {"mw-power", "mw-sandbox"},
              "mw-ui": {"mw-sandbox"}, "mw-uipaint": {"mw-sandbox"}, "mw-stream": {"mw-worldgen"}, "mw-save": {"mw-worldgen"},
              "mw-net": {"glam", "mw-play", "mw-save", "mw-scene", "mw-stream", "tempfile"}}
 CLIENT_RUNTIME = {"mw-graphics", "mw-desktop", "mw-net", "mw-stream", "mw-play", "mw-uipaint"}
 CLIENT_ONLY = CLIENT_RUNTIME | {"mw-scene"}
 
-# 文档欠账清单。名单内的包暂时允许 #![allow(missing_docs)]，补完文档后改为 warn 并从这里删除。
-# 名单外的包不得用 allow 绕过 missing_docs。见 Issue 556。
+# 文档欠账清单。名单内的包暂时允许 #![allow(missing_docs)]，补完改为 warn 并删除。名单外不得绕过检查。见 Issue 556。
 DOC_DEBT = {
     "mw-bench", "mw-chronicle", "mw-claims", "mw-combat", "mw-content", "mw-core", "mw-crops",
     "mw-culture", "mw-diet", "mw-economy", "mw-endgame", "mw-endgame-grid",

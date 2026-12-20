@@ -935,6 +935,16 @@ name = "mw-payload"
 version = "0.2.0"
 
 [[package]]
+name = "mw-player-store"
+version = "0.2.0"
+dependencies = [
+ "mw-items",
+ "mw-save",
+ "mw-session",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-power"
 version = "0.2.0"
 

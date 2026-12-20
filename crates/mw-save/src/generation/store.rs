@@ -105,6 +105,10 @@ impl<Io: SaveIo> GenStore<Io> {
         self.cur.as_ref().map_or(0, |m| m.gen)
     }
 
+    pub(crate) fn next_generation(&self) -> u64 {
+        self.next_gen
+    }
+
     /// 当前代清单。
     pub fn manifest(&self) -> Option<&Manifest> {
         self.cur.as_ref()

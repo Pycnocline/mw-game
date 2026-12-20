@@ -101,6 +101,7 @@ python3 -B -m unittest discover -s tools
 | `mw-wear` | 无 |
 | `mw-simulator` | `mw-core`、`mw-industry` |
 | `mw-session` | 无 |
+| `mw-player-store` | `mw-items`、`mw-save`、`mw-session`，仅测试可引用 `mw-world` |
 | `mw-demo` | `mw-machine` |
 | `mw-economy` | 无 |
 | `mw-runtime` | `mw-save`、`mw-migrate`、可选 `mw-telemetry` |

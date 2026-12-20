@@ -164,7 +164,7 @@ impl DirStore {
     }
 
     /// 存档目录。
-    pub(crate) fn dir(&self) -> &Path {
+    pub fn dir(&self) -> &Path {
         &self.dir
     }
 

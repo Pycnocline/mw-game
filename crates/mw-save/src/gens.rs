@@ -106,6 +106,14 @@ impl DirStore {
         self.gens.as_ref().map(|g| g.store.generation())
     }
 
+    /// 当前可写批次若产生新一代，将使用的实际代号。回退过坏代后可能跳号。
+    /// 旧布局、只读或尚未开始批次时返回 `None`。
+    pub fn batch_generation(&self) -> Option<u64> {
+        let g = self.gens.as_ref()?;
+        g.batch.as_ref()?;
+        (!self.readonly).then_some(g.store.next_generation())
+    }
+
     /// 开始一个批次：之后的 `write_state` 和 `update_meta` 只缓冲，到 [`ChunkStore::flush`]
     /// 才和脏区块一起合成一代。旧布局下不起作用。
     ///
