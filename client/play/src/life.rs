@@ -45,7 +45,6 @@ pub(crate) struct Life {
     pub respawn_bed: Option<BlockPos>,
     /// 重生等帧外操作产生的提示，下一帧并入 `FrameOutput.notices`。
     pub pending_notices: Vec<String>,
-    carry_ms: f32,
     pub hunger: crate::hunger::HungerHost,
     /// 帧外（命令、战斗）致死，等下一帧处理遗物。
     pending: Option<DamageSource>,
@@ -58,7 +57,6 @@ impl Life {
             respawn: None,
             respawn_bed: None,
             pending_notices: Vec::new(),
-            carry_ms: 0.0,
             hunger: crate::hunger::HungerHost::new(),
             pending: None,
         }
@@ -171,7 +169,7 @@ impl VoxelGame {
         &mut self,
         report: &StepReport,
         survival: Option<&mut Survival<'_>>,
-        dt: f32,
+        ms: u32,
     ) -> Option<Death> {
         let creative = survival.as_ref().is_some_and(|s| s.mode == Mode::Creative);
         self.life.vitals.set_invulnerable(creative);
@@ -184,9 +182,6 @@ impl VoxelGame {
                 .filter(|h| h.died)
                 .map(|h| h.source));
         }
-        self.life.carry_ms += dt * 1000.0;
-        let ms = self.life.carry_ms as u32;
-        self.life.carry_ms -= ms as f32;
         let env = self.surroundings();
         for hit in self.life.vitals.tick(&env, ms) {
             died = died.or(hit.died.then_some(hit.source));

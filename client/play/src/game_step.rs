@@ -6,8 +6,8 @@ use crate::production::Frame;
 use crate::survival::{Hand, Survival};
 use glam::IVec3;
 use mw_player::{FrameInput, UseAction, WorldView};
-use mw_runtime::local::Interval;
 use mw_world::{BlockAccess, BlockPos, BlockRegistry};
+use std::time::Duration;
 
 fn pos(c: IVec3) -> BlockPos {
     BlockPos::new(c.x, c.y, c.z)
@@ -21,6 +21,11 @@ impl VoxelGame {
         mut survival: Option<&mut Survival<'_>>,
     ) -> (FrameOutput, bool) {
         self.times.begin();
+        let (elapsed, dt) =
+            Duration::try_from_secs_f32(dt).map_or((Duration::ZERO, 0.0), |elapsed| (elapsed, dt));
+        let time = self.simulation.preview_interval(elapsed);
+        let dt_ms = time.to - time.from;
+        let player_ms = u32::try_from(dt_ms).unwrap_or(u32::MAX);
         self.settle_teleport();
         let mut input = self.gate_input(*input);
         let mut notices = std::mem::take(&mut self.life.pending_notices);
@@ -43,7 +48,7 @@ impl VoxelGame {
         };
         input.holds_block = held.is_some();
         self.times.lap("input");
-        self.tick_hunger(&mut input, survival.as_deref_mut(), dt);
+        self.tick_hunger(&mut input, survival.as_deref_mut(), player_ms);
         crate::creative::prepare(&mut input, survival.as_deref());
         self.times.lap("hunger");
         let out = {
@@ -51,14 +56,9 @@ impl VoxelGame {
             self.player.update(&view, &input, dt)
         };
         self.times.lap("player");
-        let died = self.tick_life(&out.report, survival.as_deref_mut(), dt);
+        let died = self.tick_life(&out.report, survival.as_deref_mut(), player_ms);
         self.times.lap("life");
 
-        let dt_ms = if dt.is_finite() && dt > 0.0 {
-            (dt * 1000.0).round() as u64
-        } else {
-            0
-        };
         self.attack_cooldown_ms = self.attack_cooldown_ms.saturating_sub(dt_ms);
         let env_view = self.environment_view();
         let player_pos = self.player.body.pos;
@@ -208,14 +208,8 @@ impl VoxelGame {
         ));
         self.times.lap("streamer");
         let events = self.streamer.world_mut().drain_events();
-        self.actors.sync_clock(self.simulation.now_ms());
         self.actors.on_world_events(&events);
-        self.actors.step_dt(dt, self.workers.par());
-        let sim_from = self.simulation.now_ms();
-        let time = Interval {
-            from: sim_from,
-            to: sim_from.saturating_add(dt_ms),
-        };
+        self.actors.step_frame(time, self.workers.par());
         {
             let mut io = fx.io(survival.as_deref_mut());
             self.dispatch_step_ctx(&events, time, &mut io);
@@ -240,10 +234,7 @@ impl VoxelGame {
             notices: &mut notices,
             times: &mut self.times,
         };
-        self.simulation.advance(
-            std::time::Duration::try_from_secs_f32(dt).unwrap_or_default(),
-            &mut scene,
-        );
+        self.simulation.advance(elapsed, &mut scene);
         let drops = scene.drops;
         for (source, amount) in pending_damage {
             self.apply_damage(source, amount);

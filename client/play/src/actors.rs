@@ -4,6 +4,7 @@ use crate::actors_reg::build_registry;
 use crate::actors_save::{load_from_store, save_to_store};
 use crate::pack::GameplayPack;
 use crate::saving::Saving;
+use mw_runtime::local::Interval;
 use mw_runtime::{
     ActorBook, ActorDelta, ActorPose, ActorRecord, ActorSpec, ChunkPos, Handle, NameTable, Par,
     Registry, Residency, StateStore, ACTOR_KIND,
@@ -50,7 +51,6 @@ pub(crate) struct ActorsState {
     capture_deltas: bool,
     last_deltas: Vec<ActorDelta>,
     sim_ms: u64,
-    rem_us: u64,
     seed: u64,
 }
 
@@ -93,19 +93,12 @@ impl ActorsState {
             capture_deltas: false,
             last_deltas: Vec::new(),
             sim_ms,
-            rem_us: 0,
             seed: seed as u64,
         })
     }
 
     pub(crate) fn save(&self, store: &mut dyn StateStore) -> Result<(), String> {
         save_to_store(store, &self.registry, &self.book, self.sim_ms)
-    }
-
-    pub(crate) fn sync_clock(&mut self, sim_now_ms: u64) {
-        if sim_now_ms > self.sim_ms {
-            self.sim_ms = sim_now_ms;
-        }
     }
 
     pub(crate) fn tile_block(&self, kind_name: &str) -> Option<&str> {
@@ -177,20 +170,11 @@ impl ActorsState {
         }
     }
 
-    pub(crate) fn step_dt(&mut self, dt: f32, par: Par<'_>) -> Vec<ActorDelta> {
-        if !dt.is_finite() || dt <= 0.0 {
-            return Vec::new();
-        }
-        let added_us = (f64::from(dt) * 1_000_000.0).round() as u64;
-        let total_us = self.rem_us.saturating_add(added_us);
-        self.rem_us = total_us % 1_000;
-        let dt_ms = total_us / 1_000;
-        if dt_ms == 0 {
-            return Vec::new();
-        }
-        let deltas = self.step_ms(dt_ms, par);
+    pub(crate) fn step_frame(&mut self, time: Interval, par: Par<'_>) {
+        // 旧档或单独步进过的生物可能已经走到帧末之后，不能重放已处理的时间。
+        self.sim_ms = self.sim_ms.max(time.from);
+        let deltas = self.step_ms(time.to.saturating_sub(self.sim_ms), par);
         self.last_deltas.extend_from_slice(&deltas);
-        deltas
     }
 
     pub(crate) fn step_ms(&mut self, dt_ms: u64, par: Par<'_>) -> Vec<ActorDelta> {

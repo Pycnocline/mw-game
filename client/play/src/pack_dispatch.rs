@@ -29,6 +29,7 @@ impl VoxelGame {
     fn with_pack_ctx<R>(
         &mut self,
         io: &mut PackStepIO<'_, '_>,
+        now_ms: u64,
         mut f: impl FnMut(&mut dyn crate::pack::GameplayPack, &mut PackContext<'_>) -> R,
         mut stop: impl FnMut(&R) -> bool,
     ) -> Vec<R> {
@@ -38,7 +39,6 @@ impl VoxelGame {
         if state.packs.is_empty() {
             return Vec::new();
         }
-        let now_ms = self.actors.sim_ms();
         let items = &state.base.items;
         let packs = &mut state.packs;
         let world = self.streamer.world_mut();
@@ -83,6 +83,7 @@ impl VoxelGame {
     ) -> bool {
         let outcomes = self.with_pack_ctx(
             io,
+            self.simulation.now_ms(),
             |pack, ctx| pack.on_attack_actor(actor_id, ctx),
             |o| o.stops(),
         );
@@ -96,6 +97,7 @@ impl VoxelGame {
     ) -> bool {
         let outcomes = self.with_pack_ctx(
             io,
+            self.simulation.now_ms(),
             |pack, ctx| pack.on_use_actor(actor_id, ctx),
             |o| o.stops(),
         );
@@ -110,6 +112,7 @@ impl VoxelGame {
     ) -> bool {
         let outcomes = self.with_pack_ctx(
             io,
+            self.simulation.now_ms(),
             |pack, ctx| pack.on_break_block(pos, block, ctx),
             |o| o.stops(),
         );
@@ -124,6 +127,7 @@ impl VoxelGame {
     ) -> bool {
         let outcomes = self.with_pack_ctx(
             io,
+            self.simulation.now_ms(),
             |pack, ctx| pack.on_use_block(pos, normal, ctx),
             |o| o.stops(),
         );
@@ -136,7 +140,12 @@ impl VoxelGame {
         time: Interval,
         io: &mut PackStepIO<'_, '_>,
     ) {
-        let _ = self.with_pack_ctx(io, |pack, ctx| pack.step_ctx(ctx, events, time), |_| false);
+        let _ = self.with_pack_ctx(
+            io,
+            time.to,
+            |pack, ctx| pack.step_ctx(ctx, events, time),
+            |_| false,
+        );
     }
 
     pub(crate) fn look_pack_block(&self, pos: BlockPos, block_id: &str) -> Vec<LookLine> {

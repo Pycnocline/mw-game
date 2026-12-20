@@ -128,15 +128,26 @@ impl<S: LocalState> LocalWorld<S> {
         self.now_ms
     }
 
-    /// 按毫秒结算，保留帧间的纳秒余量。零时长仍处理方块和交互事件。
-    pub fn advance(&mut self, elapsed: Duration, frame: &mut S::Frame<'_>) {
+    fn next_interval(&self, elapsed: Duration) -> (Interval, u32) {
         let ns = elapsed.as_nanos() + u128::from(self.remainder_ns);
         let delta = u64::try_from(ns / 1_000_000).unwrap_or(u64::MAX);
-        self.remainder_ns = (ns % 1_000_000) as u32;
         let time = Interval {
             from: self.now_ms,
             to: self.now_ms.saturating_add(delta),
         };
+        (time, (ns % 1_000_000) as u32)
+    }
+
+    /// 帧前交互和生物推进使用与 [`Self::advance`] 相同的区间。
+    /// 只读预览不消耗余量，调用方随后用同一段时长推进一次。
+    pub fn preview_interval(&self, elapsed: Duration) -> Interval {
+        self.next_interval(elapsed).0
+    }
+
+    /// 按毫秒结算，保留帧间的纳秒余量。零时长仍处理方块和交互事件。
+    pub fn advance(&mut self, elapsed: Duration, frame: &mut S::Frame<'_>) {
+        let (time, remainder_ns) = self.next_interval(elapsed);
+        self.remainder_ns = remainder_ns;
         for Hook(id, _, call) in &self.hooks {
             if !self.disabled.contains(*id) && call(&mut self.state, frame, time) {
                 let rev = self.revisions.get_mut(*id).expect("阶段已注册");

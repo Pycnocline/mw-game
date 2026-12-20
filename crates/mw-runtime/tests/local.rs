@@ -101,3 +101,41 @@ fn bad_metadata_does_not_replace_the_current_world() {
     assert!(fresh.restore_clock(&mut store).is_err());
     assert_eq!(fresh.snapshot(), (0, 23));
 }
+
+#[test]
+fn preview_is_read_only_and_resume_preserves_the_fraction() {
+    let mut world = LocalWorld::new(Workshop::default(), 40).unwrap();
+    let mut log = Vec::new();
+    let mut store = MemoryStore::default();
+    let half = Duration::from_micros(500);
+    for _ in 0..3 {
+        let t = world.preview_interval(half);
+        assert_eq!((t.from, t.to), (40, 40));
+    }
+    assert_eq!(world.snapshot(), (40, 0));
+    world.advance(half, &mut &mut log);
+    assert_eq!(log, [POWER, MACHINE], "零毫秒帧仍要派发事件");
+    assert!(world.save(&mut store).is_empty());
+    let mut resumed = LocalWorld::new(Workshop::default(), 0).unwrap();
+    resumed.restore_clock(&mut store).unwrap();
+    for _ in 0..2 {
+        let t = resumed.preview_interval(half);
+        assert_eq!((t.from, t.to), (40, 41));
+    }
+    resumed.advance(half, &mut &mut log);
+    assert_eq!(resumed.snapshot(), (41, 1));
+    let t = resumed.preview_interval(half);
+    assert_eq!((t.from, t.to), (41, 41));
+}
+
+#[test]
+fn saturated_interval_never_reports_time_beyond_the_clock() {
+    let mut world = LocalWorld::new(Workshop::default(), u64::MAX - 1).unwrap();
+    let mut log = Vec::new();
+    let t = world.preview_interval(Duration::MAX);
+    assert_eq!((t.from, t.to), (u64::MAX - 1, u64::MAX));
+    world.advance(Duration::MAX, &mut &mut log);
+    assert_eq!(world.snapshot(), (u64::MAX, 1));
+    let t = world.preview_interval(Duration::from_millis(1));
+    assert_eq!((t.from, t.to), (u64::MAX, u64::MAX));
+}

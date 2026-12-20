@@ -29,7 +29,6 @@ pub(crate) struct HungerHost {
     diet: PlayerDiet,
     eating_ms: u32,
     eating_item: Option<ItemId>,
-    carry_ms: f32,
 }
 
 impl HungerHost {
@@ -39,7 +38,6 @@ impl HungerHost {
             diet: PlayerDiet::new(intensity),
             eating_ms: 0,
             eating_item: None,
-            carry_ms: 0.0,
         }
     }
 
@@ -70,7 +68,7 @@ impl VoxelGame {
         &mut self,
         input: &mut FrameInput,
         survival: Option<&mut Survival<'_>>,
-        dt: f32,
+        ms: u32,
     ) {
         let preset = self.life.hunger.preset();
         let host = &mut self.life.hunger;
@@ -83,9 +81,6 @@ impl VoxelGame {
             host.reset_eating();
             return;
         }
-        host.carry_ms += dt * 1000.0;
-        let ms = host.carry_ms as u32;
-        host.carry_ms -= ms as f32;
         host.diet.advance(u64::from(ms));
         if host.diet.effect() == ZeroEffect::NoRegenNoSprint {
             input.movement.sprint = false;
@@ -107,7 +102,7 @@ impl VoxelGame {
         // 吃的时候右键不再触发放置或打开方块。
         input.use_pressed = false;
         input.use_held = false;
-        host.eating_ms += ms;
+        host.eating_ms = host.eating_ms.saturating_add(ms);
         if host.eating_ms >= EAT_MS {
             if s.inv.inv.take_from(s.inv.selected, 1).is_some() {
                 let groups = food
