@@ -1,0 +1,528 @@
+{
+  "group": "world-region-ore-tables",
+  "entries": [
+    {
+      "id": "base:ore_silver",
+      "kind": "block",
+      "tier": 2,
+      "provisional": false,
+      "fields": {
+        "name": "银矿",
+        "class": "terrain",
+        "desc": "补：材料表已有银，需要对应矿源。",
+        "supplement": true,
+        "yields": "base:mat_silver",
+        "sources": [
+          {
+            "region": "home",
+            "kind": "home_silver",
+            "root": 1
+          },
+          {
+            "region": "near",
+            "kind": "near_silver",
+            "root": 6
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:ore_root_5",
+      "kind": "block",
+      "tier": 1,
+      "provisional": false,
+      "fields": {
+        "name": "外域矿根",
+        "class": "terrain",
+        "desc": "补：近外域 2、远外域 2、深外域 2、浮礁 1 的矿根，各区域矿床表引用。",
+        "region": "near",
+        "kinds": [
+          "near_titanium"
+        ],
+        "supplement": true,
+        "root_index": 5
+      }
+    },
+    {
+      "id": "base:ore_root_6",
+      "kind": "block",
+      "tier": 1,
+      "provisional": false,
+      "fields": {
+        "name": "外域矿根",
+        "class": "terrain",
+        "desc": "补：近外域 2、远外域 2、深外域 2、浮礁 1 的矿根，各区域矿床表引用。",
+        "region": "near",
+        "kinds": [
+          "near_iron_copper",
+          "near_silver"
+        ],
+        "supplement": true,
+        "root_index": 6
+      }
+    },
+    {
+      "id": "base:ore_root_7",
+      "kind": "block",
+      "tier": 1,
+      "provisional": false,
+      "fields": {
+        "name": "外域矿根",
+        "class": "terrain",
+        "desc": "补：近外域 2、远外域 2、深外域 2、浮礁 1 的矿根，各区域矿床表引用。",
+        "region": "far",
+        "kinds": [
+          "far_copper_iron"
+        ],
+        "supplement": true,
+        "root_index": 7
+      }
+    },
+    {
+      "id": "base:ore_root_8",
+      "kind": "block",
+      "tier": 1,
+      "provisional": false,
+      "fields": {
+        "name": "外域矿根",
+        "class": "terrain",
+        "desc": "补：近外域 2、远外域 2、深外域 2、浮礁 1 的矿根，各区域矿床表引用。",
+        "region": "far",
+        "kinds": [
+          "far_tungsten",
+          "far_uranium"
+        ],
+        "supplement": true,
+        "root_index": 8
+      }
+    },
+    {
+      "id": "base:ore_root_9",
+      "kind": "block",
+      "tier": 1,
+      "provisional": false,
+      "fields": {
+        "name": "外域矿根",
+        "class": "terrain",
+        "desc": "补：近外域 2、远外域 2、深外域 2、浮礁 1 的矿根，各区域矿床表引用。",
+        "region": "deep",
+        "kinds": [
+          "deep_iron_nickel"
+        ],
+        "supplement": true,
+        "root_index": 9
+      }
+    },
+    {
+      "id": "base:ore_root_10",
+      "kind": "block",
+      "tier": 1,
+      "provisional": false,
+      "fields": {
+        "name": "外域矿根",
+        "class": "terrain",
+        "desc": "补：近外域 2、远外域 2、深外域 2、浮礁 1 的矿根，各区域矿床表引用。",
+        "region": "deep",
+        "kinds": [
+          "deep_iridium"
+        ],
+        "supplement": true,
+        "root_index": 10
+      }
+    },
+    {
+      "id": "base:ore_root_11",
+      "kind": "block",
+      "tier": 1,
+      "provisional": false,
+      "fields": {
+        "name": "外域矿根",
+        "class": "terrain",
+        "desc": "补：近外域 2、远外域 2、深外域 2、浮礁 1 的矿根，各区域矿床表引用。",
+        "region": "reef",
+        "kinds": [],
+        "supplement": true,
+        "root_index": 11,
+        "reserved": true
+      }
+    },
+    {
+      "id": "base:ore_iridium",
+      "kind": "block",
+      "tier": 3,
+      "provisional": false,
+      "fields": {
+        "name": "铱矿",
+        "class": "terrain",
+        "desc": "深外域特产金属矿，能级 6、7 设备的原料。",
+        "specialty_region": "deep",
+        "kind": "deep_iridium",
+        "root": "base:ore_root_10",
+        "yields": "base:mat_iridium",
+        "chunk": "base:item_ore_chunk_iridium",
+        "required_energy_levels": [
+          6,
+          7
+        ]
+      }
+    },
+    {
+      "id": "base:ore_clump_a",
+      "kind": "block",
+      "tier": 3,
+      "provisional": true,
+      "fields": {
+        "name": "碎石带矿团矿",
+        "class": "terrain",
+        "desc": "矿团类型 A 至 D 的主矿，不带矿根。",
+        "clump_type": "A",
+        "region": "belt",
+        "main_ore": "base:ore_iron",
+        "composition": [
+          [
+            "base:ore_iron",
+            6
+          ],
+          [
+            "base:ore_nickel",
+            3
+          ],
+          [
+            "base:ore_sulfur",
+            1
+          ]
+        ],
+        "weight": 4,
+        "has_root": false
+      }
+    },
+    {
+      "id": "base:ore_clump_b",
+      "kind": "block",
+      "tier": 3,
+      "provisional": true,
+      "fields": {
+        "name": "碎石带矿团矿",
+        "class": "terrain",
+        "desc": "矿团类型 A 至 D 的主矿，不带矿根。",
+        "clump_type": "B",
+        "region": "belt",
+        "main_ore": "base:ore_copper",
+        "composition": [
+          [
+            "base:ore_copper",
+            6
+          ],
+          [
+            "base:ore_tin",
+            3
+          ],
+          [
+            "base:ore_quartz",
+            1
+          ]
+        ],
+        "weight": 3,
+        "has_root": false
+      }
+    },
+    {
+      "id": "base:ore_clump_c",
+      "kind": "block",
+      "tier": 3,
+      "provisional": true,
+      "fields": {
+        "name": "碎石带矿团矿",
+        "class": "terrain",
+        "desc": "矿团类型 A 至 D 的主矿，不带矿根。",
+        "clump_type": "C",
+        "region": "belt",
+        "main_ore": "base:ore_gold",
+        "composition": [
+          [
+            "base:ore_gold",
+            5
+          ],
+          [
+            "base:ore_silver",
+            3
+          ],
+          [
+            "base:ore_lead",
+            2
+          ]
+        ],
+        "weight": 2,
+        "has_root": false
+      }
+    },
+    {
+      "id": "base:ore_clump_d",
+      "kind": "block",
+      "tier": 3,
+      "provisional": true,
+      "fields": {
+        "name": "碎石带矿团矿",
+        "class": "terrain",
+        "desc": "矿团类型 A 至 D 的主矿，不带矿根。",
+        "clump_type": "D",
+        "region": "belt",
+        "main_ore": "base:ore_titanium",
+        "composition": [
+          [
+            "base:ore_titanium",
+            5
+          ],
+          [
+            "base:ore_tungsten",
+            3
+          ],
+          [
+            "base:ore_iridium",
+            2
+          ]
+        ],
+        "weight": 1,
+        "has_root": false
+      }
+    },
+    {
+      "id": "base:ore_scatter_home",
+      "kind": "block",
+      "tier": 0,
+      "provisional": true,
+      "fields": {
+        "name": "零散矿点",
+        "class": "terrain",
+        "desc": "每柱每深度带固定数量，开采得 1 块该区域痕量矿，不随机。",
+        "region": "home",
+        "column": [
+          16,
+          16
+        ],
+        "yield_per_mine": 1,
+        "random": false,
+        "trace_ore": "base:ore_zinc",
+        "counts": {
+          "shallow": 2,
+          "mid": 4,
+          "deep": 6
+        },
+        "bands": {
+          "shallow": [
+            48,
+            80
+          ],
+          "mid": [
+            24,
+            47
+          ],
+          "deep": [
+            5,
+            23
+          ]
+        }
+      }
+    },
+    {
+      "id": "base:ore_scatter_near",
+      "kind": "block",
+      "tier": 0,
+      "provisional": true,
+      "fields": {
+        "name": "零散矿点",
+        "class": "terrain",
+        "desc": "每柱每深度带固定数量，开采得 1 块该区域痕量矿，不随机。",
+        "region": "near",
+        "column": [
+          16,
+          16
+        ],
+        "yield_per_mine": 1,
+        "random": false,
+        "trace_ore": "base:ore_quartz",
+        "counts": {
+          "shallow": 2,
+          "mid": 4,
+          "deep": 6
+        },
+        "bands": {
+          "shallow": [
+            48,
+            80
+          ],
+          "mid": [
+            24,
+            47
+          ],
+          "deep": [
+            5,
+            23
+          ]
+        }
+      }
+    },
+    {
+      "id": "base:ore_scatter_far",
+      "kind": "block",
+      "tier": 0,
+      "provisional": true,
+      "fields": {
+        "name": "零散矿点",
+        "class": "terrain",
+        "desc": "每柱每深度带固定数量，开采得 1 块该区域痕量矿，不随机。",
+        "region": "far",
+        "column": [
+          16,
+          16
+        ],
+        "yield_per_mine": 1,
+        "random": false,
+        "trace_ore": "base:ore_nickel",
+        "counts": {
+          "shallow": 2,
+          "mid": 4,
+          "deep": 6
+        },
+        "bands": {
+          "shallow": [
+            48,
+            80
+          ],
+          "mid": [
+            24,
+            47
+          ],
+          "deep": [
+            5,
+            23
+          ]
+        }
+      }
+    },
+    {
+      "id": "base:ore_scatter_deep",
+      "kind": "block",
+      "tier": 0,
+      "provisional": true,
+      "fields": {
+        "name": "零散矿点",
+        "class": "terrain",
+        "desc": "每柱每深度带固定数量，开采得 1 块该区域痕量矿，不随机。",
+        "region": "deep",
+        "column": [
+          16,
+          16
+        ],
+        "yield_per_mine": 1,
+        "random": false,
+        "trace_ore": "base:ore_sulfur",
+        "counts": {
+          "shallow": 2,
+          "mid": 4,
+          "deep": 6
+        },
+        "bands": {
+          "shallow": [
+            48,
+            80
+          ],
+          "mid": [
+            24,
+            47
+          ],
+          "deep": [
+            5,
+            23
+          ]
+        }
+      }
+    },
+    {
+      "id": "base:ore_scatter_belt",
+      "kind": "block",
+      "tier": 0,
+      "provisional": false,
+      "fields": {
+        "name": "零散矿点",
+        "class": "terrain",
+        "desc": "每柱每深度带固定数量，开采得 1 块该区域痕量矿，不随机。",
+        "region": "belt",
+        "column": [
+          16,
+          16
+        ],
+        "yield_per_mine": 1,
+        "random": false
+      }
+    },
+    {
+      "id": "base:item_ore_chunk_titanium",
+      "kind": "item",
+      "tier": 1,
+      "provisional": false,
+      "fields": {
+        "name": "外域原矿块",
+        "class": "resource",
+        "desc": "三种外域特产金属矿的原矿块。",
+        "from_ore": "base:ore_titanium",
+        "specialty_region": "near",
+        "yields": "base:mat_titanium"
+      }
+    },
+    {
+      "id": "base:item_ore_chunk_tungsten",
+      "kind": "item",
+      "tier": 1,
+      "provisional": false,
+      "fields": {
+        "name": "外域原矿块",
+        "class": "resource",
+        "desc": "三种外域特产金属矿的原矿块。",
+        "from_ore": "base:ore_tungsten",
+        "specialty_region": "far",
+        "yields": "base:mat_tungsten"
+      }
+    },
+    {
+      "id": "base:item_ore_chunk_iridium",
+      "kind": "item",
+      "tier": 1,
+      "provisional": false,
+      "fields": {
+        "name": "外域原矿块",
+        "class": "resource",
+        "desc": "三种外域特产金属矿的原矿块。",
+        "from_ore": "base:ore_iridium",
+        "specialty_region": "deep",
+        "yields": "base:mat_iridium"
+      }
+    },
+    {
+      "id": "base:mat_silver",
+      "kind": "item",
+      "tier": 2,
+      "provisional": false,
+      "fields": {
+        "name": "银",
+        "class": "resource",
+        "desc": "材料表已有，补矿源后可由银矿得到。",
+        "existing": true,
+        "source_ore": "base:ore_silver"
+      }
+    },
+    {
+      "id": "base:mat_iridium",
+      "kind": "item",
+      "tier": 3,
+      "provisional": false,
+      "fields": {
+        "name": "铱",
+        "class": "resource",
+        "desc": "深外域特产金属。",
+        "specialty_region": "deep",
+        "source_ore": "base:ore_iridium"
+      }
+    }
+  ]
+}
