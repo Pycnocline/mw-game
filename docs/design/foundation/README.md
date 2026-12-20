@@ -14,7 +14,7 @@
 ## 宿主、命令与联机
 
 - [单机与联机宿主](simulation-hosts.md) · [双宿主回放](pack-host-replay.md)
-- [领域操作契约与交接日志](actions-contract.md) · [联合命令预检](joint-command-preflight.md)
+- [领域操作契约与交接日志](actions-contract.md) · [联合命令预检](joint-command-preflight.md) · [工厂域：窗口命令与箱子存取走日志](factory-domain.md)
 - [联机闭环](online-loop.md) · [长连接与会话](quic-session.md)
 - [回执缓存](session-receipt-quota.md) · [生物同步授权](actor-sync-authorization.md)
 
