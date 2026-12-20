@@ -1,0 +1,57 @@
+name: 展示世界检查
+# 玩法包升级或接入时检查展示测试世界：每个玩法包要有分区或写明暂缓原因，
+# 并真的生成一遍：设备灌料后在产出，存档重读后仍在继续。生成物不上传，只验证。
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'client/**'
+      - 'crates/**'
+      - 'Cargo.*'
+      - 'assets/**'
+      - '**/workflows/showcase.yml'
+  pull_request:
+    paths:
+      - 'client/**'
+      - 'crates/**'
+      - 'Cargo.*'
+      - 'assets/**'
+      - '**/workflows/showcase.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_TERM_COLOR: always
+
+jobs:
+  generate:
+    name: 生成并验证展示世界
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: 准备工具链
+        run: |
+          rustup toolchain install 1.85.1 --profile minimal
+          rustup default 1.85.1
+      - uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            client/target
+          key: cargo-${{ runner.os }}-showcase-v1-${{ hashFiles('client/Cargo.lock') }}
+          restore-keys: |
+            cargo-${{ runner.os }}-showcase-v1-
+      - name: 玩法包覆盖检查
+        run: cd client && cargo run --release --locked -p mw-showcase -- --check-coverage
+      - name: 生成并验证
+        run: |
+          cd client
+          cargo run --release --locked -p mw-showcase -- --out "$RUNNER_TEMP/showcase" --commit "$GITHUB_SHA"
+          cat "$RUNNER_TEMP/showcase/ZONES.md"

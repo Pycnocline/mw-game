@@ -13,6 +13,7 @@ pub mod decor;
 pub mod decor_stage;
 pub mod dimension;
 pub mod dispatch;
+pub mod flat;
 pub mod fluid_markers;
 pub mod fluids;
 pub mod generator;
@@ -39,6 +40,7 @@ pub mod versioning;
 
 pub use access::{digest, ChunkAccess, Slab};
 pub use dispatch::{SerialDispatch, WorkDispatch};
+pub use flat::{FLAT_PRESET, FLAT_SURFACE};
 pub use fluids::LatticeFields;
 pub use generator::{GenCtx, Stage, WorldGen};
 pub use hash::{seed_from_text, GENERATOR_VERSION};

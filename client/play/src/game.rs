@@ -11,9 +11,10 @@ use crate::saving::{self, Saving};
 use crate::survival::{Bindings, Survival};
 use mw_player::FrameInput;
 use mw_player::{Player, PlayerConfig};
-use mw_scene::voxel::{models::Models, slots::TextureSlots, world_mesh::block_slots};
+use mw_scene::voxel::{models::Models, slots::TextureSlots};
 use mw_stream::StreamConfig;
 use mw_world::{BlockAccess, BlockId, BlockPos, Registry};
+use mw_worldgen::versioning::DEFAULT_PRESET;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -119,9 +120,13 @@ impl VoxelGame {
         policy: mw_runtime::MissingPackPolicy,
     ) -> Result<Self, String> {
         let selection = Some((packs, policy));
-        Self::open_configured(models, save_dir, seed, cfg, profile, selection, budget)
+        let preset = DEFAULT_PRESET;
+        Self::open_configured(
+            models, save_dir, seed, cfg, profile, selection, budget, preset,
+        )
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn open_configured(
         models: &Models,
         save_dir: Option<PathBuf>,
@@ -130,6 +135,7 @@ impl VoxelGame {
         profile: mw_runtime::profile::WorldProfile,
         selection: Option<(PackConfig, mw_runtime::MissingPackPolicy)>,
         budget: mw_runtime::ThreadBudget,
+        preset: &str,
     ) -> Result<Self, String> {
         let (path, packs) = crate::saving_packs::SavePath::prepare(save_dir, selection)?;
         let (effective, pack_plan, pack_requirements) =
@@ -140,7 +146,9 @@ impl VoxelGame {
             effective.enable_vault,
             &effective.packs,
         )?;
-        let mut opened = saving::open(path, seed, &registry, palette, profile, budget, &pack_plan)?;
+        let mut opened = saving::open(
+            path, seed, &registry, palette, profile, budget, &pack_plan, preset,
+        )?;
         let saved_packs = opened.saved_packs.clone();
         let registry = Arc::new(registry);
         let hotbar = Hotbar::resolve(&*registry)?;
@@ -215,55 +223,6 @@ impl VoxelGame {
     /// 只读访问方块注册表。
     pub fn registry(&self) -> &Registry {
         &self.registry
-    }
-
-    /// 区块流是否已空闲（目标范围内无在途生成、插入、光照或网格任务）。
-    pub fn stream_is_idle(&self) -> bool {
-        self.dim.streamer.is_idle()
-    }
-
-    /// 区块流累计耗时、队列峰值与等待耗时聚合。
-    pub fn stream_timings(&self) -> mw_stream::StreamTimings {
-        self.dim.streamer.timings()
-    }
-
-    /// 区块是否已加载进内存世界。
-    pub fn is_chunk_loaded(&self, pos: mw_world::ChunkPos) -> bool {
-        self.dim.streamer.is_chunk_loaded(pos)
-    }
-
-    /// 区块是否已完成至少一次当前代次的网格化（含全空区块）。
-    pub fn is_chunk_meshed(&self, pos: mw_world::ChunkPos) -> bool {
-        self.dim.streamer.is_chunk_meshed(pos)
-    }
-
-    /// 以当前玩家眼位为中心的视距目标区块集合。
-    pub fn target_chunks(&self) -> Vec<mw_world::ChunkPos> {
-        let eye = self.player.camera().eye;
-        self.dim.streamer.target_chunks(BlockPos::new(
-            eye.x.floor() as i32,
-            eye.y.floor() as i32,
-            eye.z.floor() as i32,
-        ))
-    }
-
-    /// 区块请求到加载、请求到首次网格完成的等待耗时样本（微秒）。
-    pub fn stream_wait_samples(&self) -> (&[u64], &[u64]) {
-        self.dim.streamer.wait_samples()
-    }
-
-    /// 可见方块和各面的驻留槽位，交给材质包生成纹理数组。
-    pub fn tile_blocks(&self) -> Vec<(String, [u16; 6])> {
-        self.slots.blocks(&block_slots(&*self.registry))
-    }
-
-    /// 模型盒子面用到的贴图：驻留槽位和资源包里的贴图名。
-    pub fn tile_names(&self) -> Vec<(u16, String)> {
-        let slot = |id| self.slots.slot(id);
-        self.models
-            .textures()
-            .map(|(id, n)| (slot(id), n.to_string()))
-            .collect()
     }
 
     /// 推进一帧，不带背包：快捷栏是固定的方块表，放置不消耗，拆除没有掉落。

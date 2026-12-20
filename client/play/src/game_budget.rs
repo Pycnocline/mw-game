@@ -25,11 +25,30 @@ impl WorkDispatch for Dispatch<'_> {
     }
 }
 
-pub(crate) fn generate(
+pub(crate) fn generate_preset(
     seed: i64,
     palette: Palette,
     workers: &WorldWorkers,
+    preset: &str,
 ) -> Result<NewWorld, String> {
+    match preset {
+        mw_worldgen::FLAT_PRESET => Ok(NewWorld {
+            gen: mw_worldgen::WorldGen::flat(seed, palette),
+            spawn: mw_worldgen::Spawn {
+                index: 0,
+                candidate: (0, 0),
+                x: 0,
+                y: mw_worldgen::FLAT_SURFACE,
+                z: 0,
+            },
+            overrides: Vec::new(),
+        }),
+        mw_worldgen::versioning::DEFAULT_PRESET => generate(seed, palette, workers),
+        other => Err(format!("不支持的世界生成器预设：{other}")),
+    }
+}
+
+fn generate(seed: i64, palette: Palette, workers: &WorldWorkers) -> Result<NewWorld, String> {
     // 区块流还未启动，借用本局模拟池检查候选，按候选序号选取首个合格结果。
     new_world_with(
         seed,
@@ -56,6 +75,25 @@ impl VoxelGame {
         Self::open_with_packs_and_budget(models, save_dir, seed, cfg, profile, packs, budget)
     }
 
+    /// 同 [`Self::open_with_packs`]，新世界使用名为 `preset` 的生成器预设（见
+    /// [`mw_worldgen::FLAT_PRESET`]）；已有存档以存档钉选的预设为准。
+    pub fn open_with_preset(
+        models: &Models,
+        save_dir: Option<PathBuf>,
+        seed: i64,
+        cfg: StreamConfig,
+        profile: WorldProfile,
+        packs: PackConfig,
+        preset: &str,
+    ) -> Result<Self, String> {
+        let budget = serial_budget(cfg.threads);
+        let policy = mw_runtime::MissingPackPolicy::KeepDormant;
+        let selection = Some((packs, policy));
+        Self::open_configured(
+            models, save_dir, seed, cfg, profile, selection, budget, preset,
+        )
+    }
+
     /// 同 [`Self::open_profile`]，另指定本次会话的线程预算（稳定世界会强制 `sim = 1`）。
     pub fn open_profile_with_budget(
         models: &Models,
@@ -65,7 +103,8 @@ impl VoxelGame {
         profile: WorldProfile,
         budget: ThreadBudget,
     ) -> Result<Self, String> {
-        Self::open_configured(models, save_dir, seed, cfg, profile, None, budget)
+        let preset = mw_worldgen::versioning::DEFAULT_PRESET;
+        Self::open_configured(models, save_dir, seed, cfg, profile, None, budget, preset)
     }
 
     /// 本次会话实际生效的线程预算。流式线程创建受限时，显示已启动的数量。

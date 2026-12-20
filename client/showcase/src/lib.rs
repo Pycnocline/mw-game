@@ -1,0 +1,40 @@
+//! 展示测试世界生成器：在超平坦预设上按已装配的玩法包分区搭建**正在运转**的内容。
+//!
+//! 模块边界：本包只通过 `mw-play` 的公开接口（`VoxelGame`、`Industry`、`PackConfig`）读写世界，
+//! 不碰任何玩法包的内部实现。分区内容从游戏当前装配的配方表等数据**自动派生**，
+//! 玩法包升级或新接入后无需改本包即可进入下一次生成；没有对应分区的新包会被
+//! [`coverage`] 检查拦下，逼着补分区或写明暂缓原因。
+//!
+//! - [`ctx`]：游戏驱动（传送、等区块、推进游戏时间）。
+//! - [`factory`]：工厂区，每种设备一个“发电机 - 线缆 - 设备”单元，灌料后验证真的在产出。
+//! - [`garden`]：花园区，像玩家一样开垦、播种，作物随游戏时间成熟。
+//! - [`coverage`]：玩法包与分区的对照检查。
+//! - [`report`]：写出分区坐标说明。
+#![warn(missing_docs)]
+#![forbid(unsafe_code)]
+
+pub mod coverage;
+pub mod ctx;
+pub mod factory;
+pub mod garden;
+pub mod report;
+
+/// 一个分区在世界里的位置与验证结果，供 [`report`] 汇总。
+#[derive(Clone, Debug, Default)]
+pub struct ZoneReport {
+    /// 分区稳定标识，如 `factory`。
+    pub id: String,
+    /// 分区中心的方块坐标（x、y、z）。
+    pub center: [i32; 3],
+    /// 一行说明。
+    pub title: String,
+    /// 每个单元的结果行，前缀 `ok` 或 `FAIL`。
+    pub lines: Vec<String>,
+}
+
+impl ZoneReport {
+    /// 是否存在失败的单元。
+    pub fn failed(&self) -> bool {
+        self.lines.iter().any(|l| l.starts_with("FAIL"))
+    }
+}

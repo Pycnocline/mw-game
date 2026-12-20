@@ -1,0 +1,56 @@
+//! 区块流与贴图槽位的只读查询，供界面、诊断和测试使用。
+
+use crate::game::VoxelGame;
+use mw_scene::voxel::world_mesh::block_slots;
+use mw_world::BlockPos;
+
+impl VoxelGame {
+    /// 区块流是否已空闲（目标范围内无在途生成、插入、光照或网格任务）。
+    pub fn stream_is_idle(&self) -> bool {
+        self.dim.streamer.is_idle()
+    }
+
+    /// 区块流累计耗时、队列峰值与等待耗时聚合。
+    pub fn stream_timings(&self) -> mw_stream::StreamTimings {
+        self.dim.streamer.timings()
+    }
+
+    /// 区块是否已加载进内存世界。
+    pub fn is_chunk_loaded(&self, pos: mw_world::ChunkPos) -> bool {
+        self.dim.streamer.is_chunk_loaded(pos)
+    }
+
+    /// 区块是否已完成至少一次当前代次的网格化（含全空区块）。
+    pub fn is_chunk_meshed(&self, pos: mw_world::ChunkPos) -> bool {
+        self.dim.streamer.is_chunk_meshed(pos)
+    }
+
+    /// 以当前玩家眼位为中心的视距目标区块集合。
+    pub fn target_chunks(&self) -> Vec<mw_world::ChunkPos> {
+        let eye = self.player.camera().eye;
+        self.dim.streamer.target_chunks(BlockPos::new(
+            eye.x.floor() as i32,
+            eye.y.floor() as i32,
+            eye.z.floor() as i32,
+        ))
+    }
+
+    /// 区块请求到加载、请求到首次网格完成的等待耗时样本（微秒）。
+    pub fn stream_wait_samples(&self) -> (&[u64], &[u64]) {
+        self.dim.streamer.wait_samples()
+    }
+
+    /// 可见方块和各面的驻留槽位，交给材质包生成纹理数组。
+    pub fn tile_blocks(&self) -> Vec<(String, [u16; 6])> {
+        self.slots.blocks(&block_slots(&*self.registry))
+    }
+
+    /// 模型盒子面用到的贴图：驻留槽位和资源包里的贴图名。
+    pub fn tile_names(&self) -> Vec<(u16, String)> {
+        let slot = |id| self.slots.slot(id);
+        self.models
+            .textures()
+            .map(|(id, n)| (slot(id), n.to_string()))
+            .collect()
+    }
+}

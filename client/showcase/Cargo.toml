@@ -1,0 +1,20 @@
+[package]
+name = "mw-showcase"
+version.workspace = true
+edition.workspace = true
+rust-version = "1.92"
+publish.workspace = true
+
+[[bin]]
+name = "mw-showcase"
+path = "src/main.rs"
+
+[dependencies]
+mw-play = { path = "../play" }
+mw-player = { path = "../../crates/mw-player" }
+mw-stream = { path = "../stream" }
+mw-scene.workspace = true
+mw-world = { path = "../../crates/mw-world" }
+mw-worldgen = { path = "../../crates/mw-worldgen" }
+glam.workspace = true
+mw-items = { path = "../../crates/mw-items" }

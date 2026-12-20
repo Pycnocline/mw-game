@@ -89,11 +89,11 @@ PACKAGES = {
     "mw-player": ("crates/mw-player", {"glam", "mw-world"}),
     "mw-chat": ("client/chat", {"mw-core"}),
     "mw-map": ("client/map", set()),
-    "mw-hudlayout": ("client/hudlayout", set()),
-    "mw-vitals": ("crates/mw-vitals", set()),
+    "mw-hudlayout": ("client/hudlayout", set()), "mw-vitals": ("crates/mw-vitals", set()),
     "mw-audio": ("client/audio", set()),
     "mw-audio-out": ("client/audio-out", {"mw-audio", "rodio"}),
     "mw-stream": ("client/stream", {"mw-world", "mw-scene"}),
+    "mw-showcase": ("client/showcase", {"mw-items", "mw-play", "mw-player", "mw-stream", "mw-scene", "mw-world", "mw-worldgen", "glam"}),
     "mw-graphics": ("client/graphics", {"mw-scene", "wgpu", "egui-wgpu", "egui", "bytemuck", "glam", "pollster", "png"}),
     "mw-uipaint": ("client/uipaint", {"mw-ui", "mw-items", "egui", "png"}),
     "mw-net": ("client/net", {"mw-network", "mw-session", "mw-world", "tokio"}),
@@ -109,7 +109,7 @@ PACKAGES = {
 TEST_ONLY = {"mw-player-store": {"mw-world"}, "mw-pathfind": {"mw-logistics"}, "mw-migrate": {"mw-world"}, "mw-machine": {"mw-industry"}, "mw-machine-ui": {"mw-power", "mw-sandbox"},
              "mw-ui": {"mw-sandbox"}, "mw-uipaint": {"mw-sandbox"}, "mw-stream": {"mw-worldgen"}, "mw-save": {"mw-worldgen"},
              "mw-net": {"glam", "mw-play", "mw-save", "mw-scene", "mw-stream", "tempfile"}}
-CLIENT_RUNTIME = {"mw-graphics", "mw-desktop", "mw-net", "mw-stream", "mw-play", "mw-uipaint"}
+CLIENT_RUNTIME = {"mw-graphics", "mw-desktop", "mw-net", "mw-stream", "mw-play", "mw-uipaint", "mw-showcase"}
 CLIENT_ONLY = CLIENT_RUNTIME | {"mw-scene"}
 
 # 文档欠账清单。名单内的包暂时允许 #![allow(missing_docs)]，补完改为 warn 并删除。名单外不得绕过检查。见 Issue 556。

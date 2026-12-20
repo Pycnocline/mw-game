@@ -1964,6 +1964,20 @@ name = "mw-session"
 version = "0.2.0"
 
 [[package]]
+name = "mw-showcase"
+version = "0.2.0"
+dependencies = [
+ "glam",
+ "mw-items",
+ "mw-play",
+ "mw-player",
+ "mw-scene",
+ "mw-stream",
+ "mw-world",
+ "mw-worldgen",
+]
+
+[[package]]
 name = "mw-stream"
 version = "0.2.0"
 dependencies = [

@@ -59,6 +59,7 @@ pub struct Opened {
 }
 
 /// 新开一局，或在持锁的存档目录里接着玩。
+#[allow(clippy::too_many_arguments)]
 pub(super) fn open(
     path: SavePath,
     seed: i64,
@@ -67,6 +68,7 @@ pub(super) fn open(
     mut profile: WorldProfile,
     requested: mw_runtime::ThreadBudget,
     pack_plan: &PackPlan,
+    preset: &str,
 ) -> Result<Opened, String> {
     let (saved_packs, mut pending) = path.verify(pack_plan)?;
     let dir = path.dir;
@@ -137,9 +139,10 @@ pub(super) fn open(
     }
     profile.packs = mw_pack_host::profile_packs(pack_plan);
     let workers = WorldWorkers::new(&profile, requested)?;
-    let world = crate::game_budget::generate(seed, palette, &workers)?;
+    let world = crate::game_budget::generate_preset(seed, palette, &workers, preset)?;
     let s = world.spawn;
     let feet = Vec3::new(s.x as f32 + 0.5, s.y as f32 + 1.0, s.z as f32 + 0.5);
+    let pin = GeneratorPin::new(GeneratorPin::default().version, preset)?;
     let (source, saving): (Arc<dyn ChunkSource + Send + Sync>, Option<Saving>) = match dir {
         Some(d) => {
             let existed = d.exists();
@@ -154,7 +157,7 @@ pub(super) fn open(
                 meta.records
                     .insert("overrides".into(), encode_overrides(&world.overrides));
                 respawn::write(&mut meta, None, None);
-                write_pin(&mut meta.records, &GeneratorPin::default());
+                write_pin(&mut meta.records, &pin);
                 PackSnapshot {
                     history: &saved_packs,
                     plan: pack_plan,
@@ -200,7 +203,7 @@ pub(super) fn open(
         player_record: PlayerRecordLoad::default(),
         profile,
         workers,
-        pin: GeneratorPin::default(),
+        pin,
         saved_packs,
     })
 }
@@ -224,29 +227,6 @@ impl Saving {
             }
             s.flush()
         })
-    }
-
-    /// 先发出开档提示，再取出新增的存储问题，不清空诊断列表。
-    pub fn take_notices(&mut self) -> Vec<SaveNotice> {
-        let mut notices = std::mem::take(&mut self.pending);
-        let start = self.reported_problems;
-        self.reported_problems = self.source.with_store(|s| {
-            let all = s.problems();
-            notices.extend(all.iter().skip(start).cloned().map(SaveNotice::ReadProblem));
-            all.len()
-        });
-        notices
-    }
-
-    /// 累计时间，到了间隔返回 `true`。
-    pub fn due(&mut self, dt: f32) -> bool {
-        self.since += dt;
-        self.since >= AUTOSAVE_SECONDS
-    }
-
-    /// 在存档存储上做一件事，如读档时还原工业状态。
-    pub fn with_store<R>(&self, f: impl FnOnce(&mut DirStore) -> R) -> R {
-        self.source.with_store(f)
     }
 
     /// 写入仍在世界里的改动区块和玩家位置，并落盘。`extra` 趁同一次落盘写别的状态，
@@ -296,5 +276,6 @@ impl Saving {
     }
 }
 
+mod notices;
 #[cfg(test)]
 mod retry;

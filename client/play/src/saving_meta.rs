@@ -9,7 +9,7 @@ use mw_worldgen::specialty::Override;
 use mw_worldgen::versioning::{
     GeneratorCatalog, GeneratorPin, DEFAULT_PRESET, RECORD_GENERATOR_PRESET,
 };
-use mw_worldgen::{restore_world, Palette, WorldGen};
+use mw_worldgen::{restore_world, Palette, WorldGen, FLAT_PRESET};
 
 fn triple<T: std::str::FromStr>(text: &str) -> Option<[T; 3]> {
     let mut parts = text.split_whitespace();
@@ -37,11 +37,10 @@ pub(super) fn generator_catalog(
 ) -> GeneratorCatalog<WorldGen> {
     let mut catalog = GeneratorCatalog::new();
     catalog
-        .register(1, move |seed, preset| {
-            if preset != DEFAULT_PRESET {
-                return Err(format!("不支持的世界生成器预设：{preset}"));
-            }
-            Ok(restore_world(seed, palette.clone(), overrides.clone()))
+        .register(1, move |seed, preset| match preset {
+            DEFAULT_PRESET => Ok(restore_world(seed, palette.clone(), overrides.clone())),
+            FLAT_PRESET => Ok(WorldGen::flat(seed, palette.clone())),
+            _ => Err(format!("不支持的世界生成器预设：{preset}")),
         })
         .expect("register v1 generator");
     catalog
@@ -73,7 +72,7 @@ pub(super) fn validate_world_pin(
         if !catalog.supports(dim.pin.version) {
             return Err(format!("不支持的世界生成器版本：{}", dim.pin.version));
         }
-        if dim.pin.preset != DEFAULT_PRESET {
+        if !matches!(dim.pin.preset.as_str(), DEFAULT_PRESET | FLAT_PRESET) {
             return Err(format!("不支持的世界生成器预设：{}", dim.pin.preset));
         }
     }
