@@ -1,0 +1,146 @@
+{
+ "group": "logistics-misc-3",
+ "entries": [
+  {
+   "id": "base:part_chest_frame_t0",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "class": "component",
+    "for_chest_tier": 0,
+    "made_from": [
+     "metal_plate",
+     "wood"
+    ]
+   }
+  },
+  {
+   "id": "base:part_chest_frame_t1",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "component",
+    "for_chest_tier": 1,
+    "made_from": [
+     "metal_plate",
+     "wood"
+    ]
+   }
+  },
+  {
+   "id": "base:part_chest_frame_t2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "component",
+    "for_chest_tier": 2,
+    "made_from": [
+     "metal_plate",
+     "wood"
+    ]
+   }
+  },
+  {
+   "id": "base:part_chest_frame_t3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "component",
+    "for_chest_tier": 3,
+    "made_from": [
+     "metal_plate",
+     "wood"
+    ]
+   }
+  },
+  {
+   "id": "base:tank_t1",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "class": "storage",
+    "capacity_ml": 36000,
+    "heat_rating": "medium",
+    "liner": "base:part_tank_liner_t1"
+   }
+  },
+  {
+   "id": "base:tank_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "class": "storage",
+    "capacity_ml": 96000,
+    "heat_rating": "high",
+    "liner": "base:part_tank_liner_t2"
+   }
+  },
+  {
+   "id": "base:tank_upgrade_t0",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "class": "upgrade",
+    "from_tier": 0,
+    "to_tier": 1,
+    "in_place": true,
+    "keeps_contents": true
+   }
+  },
+  {
+   "id": "base:tank_upgrade_t1",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "upgrade",
+    "from_tier": 1,
+    "to_tier": 2,
+    "in_place": true,
+    "keeps_contents": true
+   }
+  },
+  {
+   "id": "base:part_tank_liner_t0",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "class": "component",
+    "for_tank_tier": 0,
+    "sets": "heat_rating"
+   }
+  },
+  {
+   "id": "base:part_tank_liner_t1",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "component",
+    "for_tank_tier": 1,
+    "sets": "heat_rating"
+   }
+  },
+  {
+   "id": "base:part_tank_liner_t2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "component",
+    "for_tank_tier": 2,
+    "sets": "heat_rating"
+   }
+  },
+  {
+   "id": "base:gauge_window",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "mount": [
+     "base:tank_t1",
+     "base:tank_t2",
+     "base:mass_tank_t0"
+    ],
+    "shows": "fluid_level"
+   }
+  }
+ ]
+}
