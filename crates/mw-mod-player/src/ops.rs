@@ -81,6 +81,30 @@ fn take_off(
     Ok(())
 }
 
+fn set_cursor(
+    reg: &ItemRegistry,
+    core: &mut PlayerCore,
+    from: &Option<(ResKey, u32)>,
+    to: &Option<(ResKey, u32)>,
+) -> Result<(), Reject> {
+    let now = core.active().cursor.0.map(|s| (res_key(reg, s), s.count));
+    if &now != from {
+        return Err(Reject::Conflict);
+    }
+    let next = match to {
+        Some((key, n)) => {
+            let stack = resolve(reg, key, *n)?;
+            if *n > reg.max_stack(stack.item) {
+                return Err(Reject::Invalid("光标堆超过堆叠上限"));
+            }
+            Some(stack)
+        }
+        None => None,
+    };
+    core.active_mut().cursor.0 = next;
+    Ok(())
+}
+
 fn wear(
     reg: &ItemRegistry,
     core: &mut PlayerCore,
@@ -137,6 +161,14 @@ pub(crate) fn run_op(
             let n = i64::from(*count);
             l.push(key.clone(), Place::Inventory(player), -n);
             l.push(key.clone(), Place::Burn(Reason::Consume), n);
+        }
+        Op::SetCursor { from, to } => {
+            set_cursor(reg, core, from, to)?;
+            for (stack, sign) in [(from, -1i64), (to, 1)] {
+                if let Some((k, n)) = stack {
+                    l.push(k.clone(), Place::Inventory(player), sign * i64::from(*n));
+                }
+            }
         }
         Op::WearHeld { amount } => return wear(reg, core, player, *amount),
         Op::SwitchMode(m) => core.mode = *m,

@@ -54,6 +54,20 @@ pub enum Intent {
         /// 预期修订。
         expect: Option<u64>,
     },
+    /// 把一格的内容由 `from` 换成 `to`（光标点选）。`from` 必须等于现有内容，否则拒绝。
+    /// 玩家一侧的账由编排层经光标补齐，所以本域只按差额记账。
+    Swap {
+        /// 坐标。
+        pos: [i32; 3],
+        /// 槽位序号。
+        slot: u32,
+        /// 核对时看到的原内容。
+        from: Option<(ResKey, u32)>,
+        /// 写入的新内容，数量不得超过单格上限（原内容超限时只许变少）。
+        to: Option<(ResKey, u32)>,
+        /// 预期修订。
+        expect: Option<u64>,
+    },
     /// 放入一批物品（遗物箱），整批放得下才成功。
     Put {
         /// 坐标。
@@ -94,6 +108,17 @@ pub enum Plan {
         dir: Dir,
         /// 物品键。
         key: ResKey,
+    },
+    /// 换格。
+    Swap {
+        /// 坐标。
+        pos: [i32; 3],
+        /// 槽位序号。
+        slot: u32,
+        /// 原内容。
+        from: Option<(ResKey, u32)>,
+        /// 新内容。
+        to: Option<(ResKey, u32)>,
     },
     /// 放入。
     Put {

@@ -1,6 +1,7 @@
 //! 基础接线测试的共用夹具：真实的玩家、容器、掉落状态加内存假地形。
 #![allow(dead_code, missing_docs)]
 
+mod cursor_kit;
 pub mod terrain;
 
 use mw_actions::base::{commit, run_base, BaseHosts, BaseStages, BaseViews};

@@ -16,6 +16,7 @@
 mod apply;
 mod brk;
 mod commit;
+mod cursor;
 mod inv;
 pub(crate) mod keys;
 mod output;

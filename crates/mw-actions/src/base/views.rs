@@ -66,6 +66,7 @@ impl BaseViews<'_> {
         let sum: u64 = [&inv.inv, &inv.pack, &inv.off]
             .into_iter()
             .flat_map(|i| i.slots().iter().flatten())
+            .chain(inv.cursor.0.iter())
             .filter(|s| &res_key(reg, **s) == key)
             .map(|s| u64::from(s.count))
             .sum();

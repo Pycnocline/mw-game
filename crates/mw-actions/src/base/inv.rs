@@ -1,5 +1,7 @@
-//! 背包点选与箱包互转。
+//! 背包点选与箱包互转。箱包互转的 `kind`：0 取出整份、1 放入手持、
+//! 2 左键点选箱格、3 右键点选箱格、4 从光标放下 `count` 件（与光标交互用同一套规则）。
 
+use crate::base::cursor::{click, Button, Click};
 use crate::base::player_ops::{player_part, Book};
 use crate::base::{BasePlans, BaseViews};
 use crate::{ContainerOp, InvOp, Part};
@@ -64,6 +66,42 @@ fn resolve(
     }
 }
 
+/// 光标点选：箱格与光标各算一次结果，两侧分别核对。
+fn cursor_click(
+    views: &BaseViews<'_>,
+    player: u64,
+    pos: [i32; 3],
+    op: &ContainerOp,
+) -> Result<Click, Reject> {
+    let button = match op.kind {
+        2 => Button::Left,
+        3 => Button::Right,
+        _ => Button::Place(op.count),
+    };
+    let chest = views.containers.chest(pos).ok_or(Reject::Missing)?;
+    let slot = chest
+        .keyed()
+        .into_iter()
+        .nth(op.slot as usize)
+        .ok_or(Reject::Invalid("槽位越界"))?;
+    let reg = views.player.registry();
+    let cursor = views
+        .player
+        .core(player)
+        .ok_or(Reject::Missing)?
+        .active()
+        .cursor
+        .0
+        .map(|s| (crate::base::keys::res_key(reg, s), s.count));
+    let cap = |k: &ResKey| {
+        views
+            .containers
+            .max_stack(&k.item)
+            .ok_or(Reject::Invalid("物品未登记"))
+    };
+    click(&slot, &cursor, button, &cap)
+}
+
 pub(crate) fn check_boxes(
     views: &BaseViews<'_>,
     player: u64,
@@ -71,6 +109,19 @@ pub(crate) fn check_boxes(
     op: &ContainerOp,
     plans: &mut BasePlans,
 ) -> Result<Part, Reject> {
+    if op.kind >= 2 {
+        let c = cursor_click(views, player, pos, op)?;
+        let intent = BoxIntent::Swap {
+            pos,
+            slot: u32::from(op.slot),
+            from: c.slot_from,
+            to: c.slot_to,
+            expect: None,
+        };
+        let checked = ContainersDomain::check(views.containers, &intent)?;
+        plans.containers = Some(checked.plan.clone());
+        return Ok(Part::of::<ContainersDomain>(&checked));
+    }
     let (dir, key) = resolve(views, player, pos, op)?;
     let intent = BoxIntent::Transfer {
         pos,
@@ -92,6 +143,14 @@ pub(crate) fn check_transfer(
     op: &ContainerOp,
     plans: &mut BasePlans,
 ) -> Result<Part, Reject> {
+    if op.kind >= 2 {
+        let c = cursor_click(views, player, pos, op)?;
+        let set = Op::SetCursor {
+            from: c.cur_from,
+            to: c.cur_to,
+        };
+        return player_part(views, player, vec![(set, Book::Transfer)], plans);
+    }
     let (dir, key) = resolve(views, player, pos, op)?;
     let count = op.count;
     let inner = match dir {

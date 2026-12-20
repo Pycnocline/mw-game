@@ -76,6 +76,41 @@ pub(crate) fn transfer(
     Ok(())
 }
 
+/// 一格内容由 `from` 换成 `to`：现有内容必须等于 `from`，`to` 不得超过单格上限
+/// （旧箱里超限的格子只许变少，不许变多）。
+pub(crate) fn swap(
+    img: &mut [Slot],
+    slot: u32,
+    from: &Slot,
+    to: &Slot,
+    max: Limit<'_>,
+) -> Result<(), Reject> {
+    let cell = img
+        .get_mut(slot as usize)
+        .ok_or(Reject::Invalid("槽位越界"))?;
+    if cell != from {
+        return Err(Reject::Conflict);
+    }
+    if let Some((key, n)) = to {
+        if *n == 0 {
+            return Err(Reject::Invalid("数量须为正"));
+        }
+        let top = limit(max, key)?;
+        let was = from
+            .as_ref()
+            .filter(|(k, _)| k == key)
+            .map_or(0, |(_, n)| *n);
+        if *n > top && *n > was {
+            return Err(Reject::NoSpace {
+                key: key.clone(),
+                short: *n - top.max(was),
+            });
+        }
+    }
+    *cell = to.clone();
+    Ok(())
+}
+
 /// 把一批物品放进容器：先补同种未满格，再填空格。放不下返回缺口，调用方丢弃镜像。
 /// 旧箱里超出上限的格子不再接收，也不被截断。
 pub(crate) fn put(

@@ -55,6 +55,14 @@ pub enum Op {
         /// 件数，至少 1。
         count: u32,
     },
+    /// 光标上的堆由 `from` 换成 `to`；`from` 必须等于现有光标，否则拒绝。
+    /// 账：背包一侧按差额记账，不铸造不销毁，对侧由容器域的行对冲。
+    SetCursor {
+        /// 核对时看到的光标内容。
+        from: Option<(ResKey, u32)>,
+        /// 写入的新光标。
+        to: Option<(ResKey, u32)>,
+    },
     /// 手持工具磨损 `amount` 点，耗尽则工具消失。账：`ToolWear` 的销毁与铸造。
     WearHeld {
         /// 磨损点数，至少 1。

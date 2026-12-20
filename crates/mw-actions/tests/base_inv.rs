@@ -99,7 +99,7 @@ fn bad_transfers_are_rejected_without_change() {
         boxed(0, 5, 1),  // 空槽
         boxed(0, 0, 6),  // 超过槽内数量
         boxed(1, 1, 9),  // 超过手持数量
-        boxed(2, 0, 1),  // 未知方式
+        boxed(9, 0, 1),  // 未知方式
         boxed(0, 99, 1), // 槽位越界
     ] {
         let req = w.request(ME, action);
