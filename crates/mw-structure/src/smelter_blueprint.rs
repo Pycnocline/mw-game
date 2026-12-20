@@ -12,7 +12,10 @@
 //! 物料口（暂定）：控制器背面（-z）与炉尾端盖这两格既可放外壳，也可放物料口方块。
 //! 背面放 `base:port_item_in` 是物料入口，端盖放 `base:port_item_out` 是出料口；不放口方块就仍是外壳，
 //! 所以没有物料口的结构照旧成形。蓝图检查把这两格都记为口位置，调用方要按方块名区分真口和外壳
-//! （见 [`ITEM_IN_BLOCK`]、[`ITEM_OUT_BLOCK`]）。流体口、耗材口与排放口目前不在蓝图里，待设计。
+//! （见 [`ITEM_IN_BLOCK`]、[`ITEM_OUT_BLOCK`]）。
+//!
+//! 流体入口（暂定）：控制器上方（+y）一格既可放外壳，也可放 `base:port_fluid_in_t1`，作炉衬冷却用的
+//! 冷却液入口；不放就仍是外壳，没有流体口的炉子不要求冷却液。耗材口与排放口目前不在蓝图里，待设计。
 
 use crate::industry_structures_1::{CHAMBER_MAX, CHAMBER_MIN};
 use crate::industry_structures_2::controllers_of;
@@ -25,6 +28,8 @@ pub const CHAMBER_BLOCK: &str = "base:smelter_chamber";
 pub const ITEM_IN_BLOCK: &str = "base:port_item_in";
 /// 出料口方块，放在炉尾端盖（暂定）。
 pub const ITEM_OUT_BLOCK: &str = "base:port_item_out";
+/// 流体入口方块，放在控制器上方（暂定），炉衬冷却用的冷却液入口。
+pub const FLUID_IN_BLOCK: &str = "base:port_fluid_in_t1";
 /// 蓝图表里冶炼结构的蓝图物品。
 pub const SMELTER_BLUEPRINT_ITEM: &str = "base:blueprint_smelter";
 
@@ -45,13 +50,14 @@ pub fn smelter_blueprint_json() -> String {
     let io = |at: &str, block: &str, kind: &str| {
         format!(r#"{{"at":{at},"blocks":["{block}",{shell}],"port":"{kind}","optional":false}}"#)
     };
-    let around = ["[0,1,0]", "[0,-1,0]"].map(side).join(",");
+    let around = side("[0,-1,0]");
+    let top = io("[0,1,0]", FLUID_IN_BLOCK, "fluid_in");
     let back = io("[0,0,-1]", ITEM_IN_BLOCK, "item_in");
     let ring = ["[1,1,0]", "[1,-1,0]", "[1,0,1]", "[1,0,-1]"]
         .map(side)
         .join(",");
     format!(
-        r#"{{"id":"{SMELTER_ID}","controllers":[{}],"cells":[{around},{back},
+        r#"{{"id":"{SMELTER_ID}","controllers":[{}],"cells":[{around},{top},{back},
  {{"at":[0,0,1],"blocks":[{port}],"port":"power","optional":false}}],
  "telescope":{{"step":[1,0,0],"min":{CHAMBER_MIN},"max":{CHAMBER_MAX},
   "cells":[{{"at":[1,0,0],"blocks":["{CHAMBER_BLOCK}"]}},{ring}],
@@ -61,12 +67,12 @@ pub fn smelter_blueprint_json() -> String {
     )
 }
 
-/// 蓝图用到的全部方块名：控制器、炉膛、七档外壳、七档能量口与两种物料口。
+/// 蓝图用到的全部方块名：控制器、炉膛、七档外壳、七档能量口、两种物料口与流体入口。
 pub fn smelter_block_names() -> Vec<String> {
     let mut out = controllers_of(SMELTER_BLUEPRINT_ITEM);
     out.push(CHAMBER_BLOCK.to_owned());
     out.extend((1..=7).map(|t| format!("base:shell_t{t}")));
     out.extend((1..=7).map(|t| format!("base:port_energy_t{t}")));
-    out.extend([ITEM_IN_BLOCK.to_owned(), ITEM_OUT_BLOCK.to_owned()]);
+    out.extend([ITEM_IN_BLOCK, ITEM_OUT_BLOCK, FLUID_IN_BLOCK].map(str::to_owned));
     out
 }

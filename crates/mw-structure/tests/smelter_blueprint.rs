@@ -93,15 +93,26 @@ fn three_to_seven_chambers_form_with_the_stations_the_shard_rule_gives() {
         assert_eq!(chamber_stations(f.segments), Some(stations));
         // 控制器 1，侧面外壳 3，能量口 1，每节炉膛 1 加外壳 4，端盖 1。
         assert_eq!(f.cells.len() as u32, 1 + 3 + 1 + 5 * n + 1);
-        // 口位三个：能量口，加背面与端盖两个兼作壳格的物料口位（预览里口方块排第一，这里搭成口）。
+        // 口位四个：能量口，加背面、端盖两个兼作壳格的物料口位与控制器上方的流体入口位
+        // （预览里口方块排第一，这里搭成口）。
         let mut kinds: Vec<_> = f.ports.iter().map(|p| p.1).collect();
         kinds.sort();
         assert_eq!(
             kinds,
-            [PortKind::ItemIn, PortKind::ItemOut, PortKind::Power]
+            [
+                PortKind::ItemIn,
+                PortKind::ItemOut,
+                PortKind::FluidIn,
+                PortKind::Power
+            ]
         );
         let at_of = |k| f.ports.iter().find(|p| p.1 == k).unwrap().0;
         assert_eq!(at_of(PortKind::ItemIn), BlockPos::new(at.x, at.y, at.z - 1));
+        // 流体入口在控制器正上方，不随朝向转。
+        assert_eq!(
+            at_of(PortKind::FluidIn),
+            BlockPos::new(at.x, at.y + 1, at.z)
+        );
         // 端盖在最后一节之后：x 方向第 n + 1 格。
         assert_eq!(
             at_of(PortKind::ItemOut),

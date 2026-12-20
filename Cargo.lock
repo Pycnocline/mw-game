@@ -528,6 +528,7 @@ dependencies = [
 name = "mw-factory-host"
 version = "0.2.0"
 dependencies = [
+ "mw-content",
  "mw-items",
  "mw-machine",
  "mw-mod-fluidfield",

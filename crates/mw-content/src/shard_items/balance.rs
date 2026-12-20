@@ -138,6 +138,16 @@ pub mod cooler {
     pub const TANK_ML: u32 = 2000;
     /// 冷却器配方编号起点，避开物品配方与流体配方的编号段。
     pub const RECIPE_BASE: u32 = 200_000;
+
+    /// 第 `tier` 档（2 至 4）冷却器同时冷却的热锭块数，即机器的工位数（待平衡）：二档 1、三档 2、四档 4。
+    /// 与 `shell_machines.json` 里三档冷却器的 `slots` 一致。暖水回流不做，待设计。
+    pub const fn parallel(tier: u8) -> u32 {
+        match tier {
+            3 => 2,
+            4 => 4,
+            _ => 1,
+        }
+    }
 }
 
 /// 冶炼控制器成形后的暂定炉参数（待平衡，暂定值）。升温、降温、保温与超温奖励取自分片，
@@ -158,9 +168,16 @@ pub mod smelter {
     /// 一批消耗的矿石件数（待平衡）。与暂定冶炼配方 `shardm_ore_smelt_*` 的输入比例一致，
     /// 不独立发明比例。
     pub const ORE_PER_BATCH: u32 = 3;
-    /// 一批产出的热锭件数（待平衡）。与暂定冶炼配方的主产出一致；该配方每批的第三份
-    /// 以炉渣计，炉渣暂不产出，待设计。
+    /// 一批产出的热锭件数（待平衡）。与暂定冶炼配方的主产出一致。
     pub const HOT_PER_BATCH: u32 = 2;
+    /// 一批副产的炉渣件数（待平衡）。与暂定冶炼配方的第二产出一致，使每批 3 矿 = 2 热锭 + 1 炉渣，
+    /// 物品守恒；批完成时与热锭一同放进出料口。
+    pub const SLAG_PER_BATCH: u32 = 1;
+    /// 一批消耗的冷却液，毫升（待平衡）。炉衬冷却与排气用的最简版：放行一批时从流体入口口的罐里扣。
+    /// 蓝图没有流体口的炉子不要求冷却液。
+    pub const COOLANT_ML_PER_BATCH: u32 = 10;
+    /// 流体入口口的罐容，毫升（待平衡），与 `shell_machines.json` 的 `port_fluid_in_t1` 一致。
+    pub const FLUID_PORT_ML: u32 = 2000;
     /// 物料入口、出料口的单种物品容量（待平衡），与 `shell_machines.json` 的 `port_item_*` 一致。
     pub const PORT_CAP: u32 = 64;
 

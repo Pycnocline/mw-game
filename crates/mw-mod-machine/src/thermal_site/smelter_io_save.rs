@@ -1,12 +1,14 @@
 //! 冶炼炉物料状态的存档：独立的一个域，旧存档没有这个域时按“没有在制货物”读入。
 //!
-//! 格式：版本字节 1，条数，每条为位置、待交批数、目标炉温、在制矿种序列、退矿表、待放热锭表。
-//! 矿种用 `SMELT_ORES` 的下标，不存物品编号。
+//! 格式：版本字节，条数，每条为位置、待交批数、目标炉温、在制矿种序列、退矿表、待放热锭表；
+//! 版本 2 在每条末尾多一个待放炉渣数。版本 1（没有炉渣）仍可读入，按没有待放炉渣处理。
+//! 矿种用 `SMELT_ORES` 的下标，不存物品编号。冷却液在放行批次时就扣掉，没有在途状态要存。
 use super::smelter_io::Io;
 use super::*;
 use mw_runtime::{Reader, Writer};
 
-const VERSION: u8 = 1;
+/// 当前写出的版本；读入时认 1 与 2。
+const VERSION: u8 = 2;
 
 fn put_map(w: &mut Writer, m: &BTreeMap<u8, u32>) {
     w.u32(m.len() as u32);
@@ -42,15 +44,17 @@ impl ThermalSite {
             });
             put_map(&mut w, &io.back);
             put_map(&mut w, &io.held);
+            w.u32(io.held_slag);
         }
         w.finish()
     }
 
     /// 读回物料状态。必须在 [`Self::load`] 之后、`bind_items` 之后调用；炉子不在或批数对不上就整体拒绝。
     pub fn load_io(&mut self, bytes: &[u8]) -> Result<(), String> {
-        let kinds = self.ores.len();
+        let kinds = self.kinds.ores.len();
         let mut r = Reader::new(bytes);
-        if r.u8()? != VERSION {
+        let version = r.u8()?;
+        if !(1..=VERSION).contains(&version) {
             return Err("不认识的物料存档版本".into());
         }
         let mut staged = Vec::new();
@@ -65,14 +69,12 @@ impl ThermalSite {
                 }
                 queue.push_back(k);
             }
-            staged.push((
-                pos,
-                want,
-                deg,
-                queue,
-                get_map(&mut r, kinds)?,
-                get_map(&mut r, kinds)?,
-            ));
+            let (back, held) = (get_map(&mut r, kinds)?, get_map(&mut r, kinds)?);
+            let slag = if version >= 2 { r.u32()? } else { 0 };
+            if slag > 0 && self.kinds.slag.is_none() {
+                return Err("物料存档有炉渣，物品表里没有炉渣".into());
+            }
+            staged.push((pos, want, deg, queue, back, held, slag));
         }
         if !r.is_empty() {
             return Err("物料存档存在多余字节".into());
@@ -85,12 +87,12 @@ impl ThermalSite {
                 return Err("在制批数与炉子对不上".into());
             }
         }
-        for (pos, want, deg, queue, back, held) in staged {
+        for (pos, want, deg, queue, back, held, slag) in staged {
             let h = rows.get_mut(&pos).ok_or("物料存档的炉不存在")?;
-            h.io.ores = self.ores.clone();
+            h.io.kinds = self.kinds.clone();
             h.io.credited = h.furnace.delivered();
             (h.io.want, h.io.deg, h.io.queue) = (want, deg, queue);
-            (h.io.back, h.io.held) = (back, held);
+            (h.io.back, h.io.held, h.io.held_slag) = (back, held, slag);
         }
         Ok(())
     }

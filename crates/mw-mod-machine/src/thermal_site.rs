@@ -4,6 +4,7 @@ mod save;
 mod smelter;
 mod smelter_io;
 mod smelter_io_save;
+mod smelter_ports;
 use crate::cmd::{parse_cmd, MachineCmd};
 use crate::{FurnaceDiag, RackDiag};
 use mw_machine::{CoolingRack, Dropped, Factory, Furnace, FurnaceRecipe, FurnaceSpec};
@@ -11,7 +12,8 @@ use mw_power::{LoadReq, Port, Power, PowerClient};
 use mw_structure::{Facing, Formed};
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World, WorldEvent, CHUNK_SIZE};
 use smelter::SmelterBlocks;
-use smelter_io::{Io, Ore, Ports};
+use smelter_io::Io;
+use smelter_ports::{Kinds, PortBlocks};
 use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
 
@@ -111,8 +113,8 @@ pub struct ThermalSite {
     rack: Option<BlockId>,
     loads: Loads,
     racks: BTreeMap<BlockPos, CoolingRack>,
-    ores: Arc<[Ore]>,
-    item_ports: (Option<BlockId>, Option<BlockId>),
+    kinds: Kinds,
+    port_blocks: PortBlocks,
     spilled: Vec<Dropped>,
 }
 
@@ -128,11 +130,8 @@ impl ThermalSite {
             rack: blocks.lookup("base:cooling_rack"),
             loads,
             racks: BTreeMap::new(),
-            ores: Arc::from(Vec::new()),
-            item_ports: (
-                blocks.lookup(mw_structure::smelter_blueprint::ITEM_IN_BLOCK),
-                blocks.lookup(mw_structure::smelter_blueprint::ITEM_OUT_BLOCK),
-            ),
+            kinds: Kinds::default(),
+            port_blocks: PortBlocks::new(blocks),
             spilled: Vec::new(),
         }
     }
@@ -258,8 +257,10 @@ impl ThermalSite {
                         .and_then(|f| smelter::wiring(tier, f.segments, &f.ports, at))
                         .map(|(port, eff, stations)| h.fit(eff, stations, port));
                     if let (Some(f), Some(_)) = (&info, term) {
-                        let ports = self.item_ports_of(f, world, factory);
-                        h.io.ores = self.ores.clone();
+                        let ports = self
+                            .port_blocks
+                            .ports_of(f, world, factory, &self.kinds.ores);
+                        h.io.kinds = self.kinds.clone();
                         if ports.is_none() {
                             if h.io.item_mode() {
                                 self.spill(p, &mut h.io);

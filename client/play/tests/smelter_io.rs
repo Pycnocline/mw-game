@@ -127,7 +127,12 @@ fn an_ore_without_a_hot_ingot_mapping_stays_in_the_port_and_no_batch_starts() {
     let f = g.production_snapshot().furnaces[0].clone();
     assert_eq!((f.delivered, f.running, f.loaded, f.queued), (0, 0, 0, 1));
     assert_eq!(f.blocked.as_deref(), Some("WaitingItems"));
-    assert_eq!(count(&mut g, o.offset([0, 0, -1]), false, "coal"), 3);
+    // 入口口只放行映射矿：煤被口拒收，口里一块没有。被拒的煤留在管的末段（管的规则：下游不收就留在末段），
+    // 箱子加管内在途合计仍是 3 块，一块没丢；管被它堵住的问题见分片 README“待设计”。
+    assert_eq!(count(&mut g, o.offset([0, 0, -1]), false, "coal"), 0);
+    let chest = g.chest_at(o.offset([0, 0, -3])).unwrap();
+    let total = chest.read().unwrap().total() + g.industry().unwrap().pipes().in_transit();
+    assert_eq!(total, 3);
 }
 
 #[test]

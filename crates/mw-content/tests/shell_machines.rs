@@ -106,8 +106,8 @@ fn recipe_split_follows_machine_families() {
     // 其余走装配机：225 个壳减 40 台升级，加洁净车间的 6 个壳。
     assert_eq!(asm, 185 + 6);
     // 行为映射的方块是升级配方的那 40 台，加上没有上一档的起始档：洗选机一档、分离机三档、二档冷却器，
-    // 洁净车间 4 台与装配线 5 台（走装配机配方），再加冶炼结构的物料入口与出料口 2 个（无配方的缓冲机器）。
-    // 共 40 + 3 + 4 + 5 + 2 = 54。
+    // 洁净车间 4 台与装配线 5 台（走装配机配方），再加冶炼结构的物料入口、出料口与一档流体入口 3 个
+    // （无配方的缓冲机器）。共 40 + 3 + 4 + 5 + 3 = 55。
     let mut want_mapped = want;
     for k in ["washer_t1", "separator_t3", "cooler_t2"] {
         want_mapped.insert(k.to_string());
@@ -118,7 +118,7 @@ fn recipe_split_follows_machine_families() {
     (3..=7).for_each(|t| {
         want_mapped.insert(format!("assembly_line_controller_t{t}"));
     });
-    want_mapped.extend(["port_item_in", "port_item_out"].map(String::from));
+    want_mapped.extend(["port_item_in", "port_item_out", "port_fluid_in_t1"].map(String::from));
     assert_eq!(mapped_shell_keys(), want_mapped.into_iter().collect());
 }
 
@@ -216,10 +216,10 @@ fn shell_behaviors_install_on_the_full_registry_and_skip_on_old_ones() {
     // 只装旧方块的宿主不报错，只跳过。
     let old = registry(false);
     let c = Content::load_shell(&items, &recipes, &old).unwrap();
-    // 跳过的恰为行为映射里的 53 台壳：38 台加工机、2 块光伏、2 块电池，加洁净车间 4 台、装配线 5 台，
-    // 再加物料入口与出料口 2 个；电缆与二档冷却器旧表已有。
+    // 跳过的恰为行为映射里的 54 台壳：38 台加工机、2 块光伏、2 块电池，加洁净车间 4 台、装配线 5 台，
+    // 再加物料入口、出料口与一档流体入口 3 个；电缆与二档冷却器旧表已有。
     // 38 = 原 26 台，加洗选机 4、分离机 4、熔炉 2、冷却器 3 至 4 档 2 台。
-    assert_eq!(c.skipped_blocks().len(), 38 + 2 + 2 + 4 + 5 + 2);
+    assert_eq!(c.skipped_blocks().len(), 38 + 2 + 2 + 4 + 5 + 3);
 }
 
 #[test]

@@ -15,3 +15,6 @@ mw-mod-power.workspace = true
 mw-mod-structure.workspace = true
 mw-save.workspace = true
 mw-world.workspace = true
+
+[dev-dependencies]
+mw-content.workspace = true

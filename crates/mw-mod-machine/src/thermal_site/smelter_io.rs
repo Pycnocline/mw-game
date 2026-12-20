@@ -1,18 +1,19 @@
 //! 冶炼炉的物料出入（暂定，待设计）：从入口口取矿、批完成时把热锭放进出料口。
 //!
 //! 口是普通工场机器（`base:port_item_in`、`base:port_item_out`，没有配方），物品管能接。炉子经
-//! 弱句柄读写它们的库存。所有动作都挂在 `PowerClient::deliver` 上，由工厂在每个事件时刻、
+//! 弱句柄读写它们的库存。每批另产炉渣，与热锭一同放进出料口；有流体入口口（`base:port_fluid_in_t1`）
+//! 的炉子每放行一批从它的罐里扣冷却液，没有冷却液就不放行（口的细节见 `smelter_ports`）。所有动作都挂在 `PowerClient::deliver` 上，由工厂在每个事件时刻、
 //! 排单前调用，所以结果只取决于游戏时间，与帧长无关。
 //!
 //! 每批货只归属一处：入口口库存（未预留）、`queue`（在制：矿已取出、批已交给炉子）、
-//! `held`（成品热锭尚未放进出料口）、出料口库存（交付）。出料口按在制批数预留空间，批完成时一定放得下；
+//! `held` 与 `held_slag`（成品热锭、炉渣尚未放进出料口）、出料口库存（交付）。出料口按在制批数预留空间，批完成时一定放得下；
 //! 出料口或入口口被拆走时，货物留在 `held` 与 `back` 里等口回来，不会消失。
+use super::smelter_ports::{Kinds, Ports};
 use super::Heater;
 use mw_content::shard_items::smelter_balance as bal;
-use mw_machine::{Factory, Furnace, Machine};
-use mw_world::BlockPos;
+use mw_machine::Furnace;
 use std::collections::{BTreeMap, VecDeque};
-use std::sync::{Arc, RwLock, Weak};
+use std::sync::Weak;
 
 /// 一种可入炉的矿石与对应的热锭，物品编号。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -21,37 +22,10 @@ pub(super) struct Ore {
     pub hot: u32,
 }
 
-/// 入口口与出料口机器的弱句柄；口被拆走后句柄失效，读写都当作没有。
-#[derive(Clone, Default)]
-pub(super) struct Ports {
-    /// 口方块的位置；机器晚于结构出现（读档、区块加载）时据此补接句柄。
-    pub input_at: Option<BlockPos>,
-    pub output_at: Option<BlockPos>,
-    pub input: Option<Weak<RwLock<Machine>>>,
-    pub output: Option<Weak<RwLock<Machine>>>,
-}
-
-impl Ports {
-    /// 句柄没接上或机器已被换掉的，按位置重新接。
-    pub(super) fn relink(&mut self, factory: &Factory) {
-        let fix = |at: Option<BlockPos>, h: &mut Option<Weak<RwLock<Machine>>>| {
-            if h.as_ref().is_some_and(|w| w.strong_count() > 0) {
-                return;
-            }
-            *h = at.and_then(|p| {
-                let id = factory.machines.machine_at(p)?;
-                factory.plant.machine_handle(id)
-            });
-        };
-        fix(self.input_at, &mut self.input);
-        fix(self.output_at, &mut self.output);
-    }
-}
-
 /// 一台冶炼炉的物料状态。没有口的炉子（`ports` 为空）保持旧行为：只计批数，不收发物品。
 #[derive(Default)]
 pub(super) struct Io {
-    pub(super) ores: Arc<[Ore]>,
+    pub(super) kinds: Kinds,
     pub(super) ports: Option<Ports>,
     /// 玩家订购、还没交给炉子的批数。
     pub(super) want: u64,
@@ -64,6 +38,8 @@ pub(super) struct Io {
     pub(super) back: BTreeMap<u8, u32>,
     /// 已出炉、还没放进出料口的热锭，按矿种下标。
     pub(super) held: BTreeMap<u8, u32>,
+    /// 已出炉、还没放进出料口的炉渣。
+    pub(super) held_slag: u32,
 }
 
 impl Io {
@@ -74,7 +50,11 @@ impl Io {
 
     /// 没有任何待办货物与订单，推进时不必碰炉子。
     pub(super) fn idle(&self) -> bool {
-        self.want == 0 && self.queue.is_empty() && self.back.is_empty() && self.held.is_empty()
+        self.want == 0
+            && self.queue.is_empty()
+            && self.back.is_empty()
+            && self.held.is_empty()
+            && self.held_slag == 0
     }
 
     /// 物料模式下的订单：批数先记在这里，随矿石到位再交给炉子。目标炉温不得低于配方温度。
@@ -101,13 +81,16 @@ impl Io {
         let mut out = BTreeMap::<u32, u32>::new();
         let mut add = |item: u32, n: u32| *out.entry(item).or_default() += n;
         for k in std::mem::take(&mut self.queue) {
-            add(self.ores[k as usize].ore, bal::ORE_PER_BATCH);
+            add(self.kinds.ores[k as usize].ore, bal::ORE_PER_BATCH);
         }
         for (k, n) in std::mem::take(&mut self.back) {
-            add(self.ores[k as usize].ore, n);
+            add(self.kinds.ores[k as usize].ore, n);
         }
         for (k, n) in std::mem::take(&mut self.held) {
-            add(self.ores[k as usize].hot, n);
+            add(self.kinds.ores[k as usize].hot, n);
+        }
+        if let Some(slag) = self.kinds.slag {
+            add(slag, std::mem::take(&mut self.held_slag));
         }
         self.want = 0;
         out.into_iter().filter(|&(_, n)| n > 0).collect()
@@ -118,7 +101,7 @@ impl Io {
         self.queue.len() as u64
     }
 
-    /// 排单前的结算：交付的批次出热锭、退矿、按库存与出料口空间放行新批次。
+    /// 排单前的结算：交付的批次出热锭与炉渣、退矿、按库存、冷却液与出料口空间放行新批次。
     /// 同一时刻重复调用不改变任何东西。
     pub(super) fn deliver(&mut self, now: u64, furnace: &mut Furnace, stations: usize) {
         if self.ports.is_none() || self.idle() {
@@ -134,11 +117,14 @@ impl Io {
         for _ in 0..done {
             if let Some(k) = self.queue.pop_front() {
                 *self.held.entry(k).or_default() += bal::HOT_PER_BATCH;
+                if self.kinds.slag.is_some() {
+                    self.held_slag += bal::SLAG_PER_BATCH;
+                }
             }
         }
         self.flush();
         let free = (stations as u64).saturating_sub(st.runs.len() as u64 + st.left);
-        let plan = self.plan(free.min(self.want));
+        let plan = self.plan(free.min(self.want).min(self.coolant_batches()));
         if plan.is_empty()
             || furnace
                 .order(st.left + plan.len() as u64, self.deg)
@@ -147,8 +133,24 @@ impl Io {
             return;
         }
         self.take_ore(&plan);
+        if let Some(ports) = self.ports.as_ref().filter(|p| p.fluid_at.is_some()) {
+            ports.drain_coolant(bal::COOLANT_ML_PER_BATCH * plan.len() as u32);
+        }
         self.want -= plan.len() as u64;
         self.queue.extend(plan);
+    }
+
+    /// 冷却液够放行几批；没有流体入口口的炉子不要求冷却液，不设上限。
+    fn coolant_batches(&self) -> u64 {
+        self.ports
+            .as_ref()
+            .and_then(|p| p.coolant_ml(self.kinds.coolant))
+            .map_or(u64::MAX, |ml| u64::from(ml / bal::COOLANT_ML_PER_BATCH))
+    }
+
+    /// 有流体入口口、可订批数却没有冷却液，诊断显示 `WaitingFluid`。
+    pub(super) fn waiting_fluid(&self) -> bool {
+        self.want > 0 && self.coolant_batches() == 0
     }
 
     /// 把成品放进出料口、退矿放回入口口；放不下或口不在的留着。
@@ -156,11 +158,14 @@ impl Io {
         let Some(ports) = self.ports.clone() else {
             return;
         };
-        let ores = self.ores.clone();
+        let ores = self.kinds.ores.clone();
         if let Some(m) = ports.output.as_ref().and_then(Weak::upgrade) {
             let mut m = m.write().unwrap_or_else(|e| e.into_inner());
             for (k, n) in self.held.iter_mut() {
                 *n -= m.output.insert(ores[*k as usize].hot, *n);
+            }
+            if let Some(slag) = self.kinds.slag {
+                self.held_slag -= m.output.insert(slag, self.held_slag);
             }
         }
         if let Some(m) = ports.input.as_ref().and_then(Weak::upgrade) {
@@ -173,7 +178,7 @@ impl Io {
         self.back.retain(|_, n| *n > 0);
     }
 
-    /// 至多 `limit` 批：矿够一批、出料口给在制批与已出炉热锭留得下空间的矿种，按矿种下标先后挑。
+    /// 至多 `limit` 批：矿够一批、出料口给在制批与已出炉的热锭、炉渣留得下空间的矿种，按矿种下标先后挑。
     fn plan(&self, limit: u64) -> Vec<u8> {
         let (Some(ports), true) = (&self.ports, limit > 0) else {
             return Vec::new();
@@ -190,7 +195,12 @@ impl Io {
         );
         let mut plan: Vec<u8> = Vec::new();
         'batch: while (plan.len() as u64) < limit {
-            for (k, ore) in self.ores.iter().enumerate() {
+            // 炉渣不分矿种：在制与已选的每一批都要给炉渣留位。
+            let batches = (self.queue.len() + plan.len() + 1) as u32;
+            let slag_room = self.kinds.slag.is_none_or(|s| {
+                output.output.space(s) >= self.held_slag + bal::SLAG_PER_BATCH * batches
+            });
+            for (k, ore) in self.kinds.ores.iter().enumerate() {
                 let k = k as u8;
                 let mine = |v: &[u8]| v.iter().filter(|&&x| x == k).count() as u32;
                 let queued = self.queue.iter().filter(|&&x| x == k).count() as u32;
@@ -199,7 +209,7 @@ impl Io {
                 let held = self.held.get(&k).copied().unwrap_or(0);
                 let room = output.output.space(ore.hot)
                     >= held + bal::HOT_PER_BATCH * (queued + planned + 1);
-                if ore_ok && room {
+                if ore_ok && room && slag_room {
                     plan.push(k);
                     continue 'batch;
                 }
@@ -221,7 +231,7 @@ impl Io {
         let mut m = m.write().unwrap_or_else(|e| e.into_inner());
         for &k in plan {
             m.input
-                .extract(self.ores[k as usize].ore, bal::ORE_PER_BATCH);
+                .extract(self.kinds.ores[k as usize].ore, bal::ORE_PER_BATCH);
         }
     }
 }

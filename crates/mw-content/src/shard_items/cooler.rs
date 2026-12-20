@@ -22,6 +22,9 @@ pub const SMELT_ORES: &[(&str, &str)] = &[
     ("copper_ore", "hot_copper_ingot"),
 ];
 
+/// 冶炼每批副产的炉渣物品键。物品本身由分片 `industry-ore` 声明（“炉渣”），这里只记下炉子放哪种。
+pub const SMELT_SLAG: &str = "slag";
+
 /// 冷却器每块热锭的耗时与冷却液量，读自分片的冷却器条目。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CoolerTiming {

@@ -423,7 +423,7 @@
    "block": "base:cooler_t3",
    "station": "cooler_t2",
    "tier": 3,
-   "slots": 1,
+   "slots": 2,
    "width": 1,
    "input_cap": 64,
    "output_cap": 64,
@@ -438,7 +438,7 @@
    "block": "base:cooler_t4",
    "station": "cooler_t2",
    "tier": 4,
-   "slots": 1,
+   "slots": 4,
    "width": 1,
    "input_cap": 64,
    "output_cap": 64,
@@ -455,7 +455,7 @@
    "tier": 1,
    "slots": 1,
    "width": 1,
-   "input_cap": 64,
+   "input_cap": 0,
    "output_cap": 64
   },
   {
@@ -464,8 +464,20 @@
    "tier": 1,
    "slots": 1,
    "width": 1,
-   "input_cap": 64,
+   "input_cap": 0,
    "output_cap": 64
+  },
+  {
+   "block": "base:port_fluid_in_t1",
+   "station": "smelter_port",
+   "tier": 1,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [
+    2000
+   ]
   },
   {
    "block": "base:cleanroom_controller_t3",

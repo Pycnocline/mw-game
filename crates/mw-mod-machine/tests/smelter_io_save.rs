@@ -29,11 +29,62 @@ fn the_thermal_domain_alone_loads_an_old_save_and_the_item_domain_is_strict() {
     let thermal = site().save(0);
     let mut fresh = site();
     fresh.load(&thermal, 0).unwrap();
-    // 新版本写出的空物料域（版本 1、0 条）可读回；坏版本、残缺、多余字节都拒绝。
+    // 新版本写出的空物料域（版本 2、0 条）可读回；旧版本 1 的空域同样可读；
+    // 未来版本、残缺、多余字节都拒绝。
     let io = fresh.save_io();
-    assert_eq!(io, [1, 0, 0, 0, 0]);
+    assert_eq!(io, [2, 0, 0, 0, 0]);
     fresh.load_io(&io).unwrap();
-    assert!(fresh.load_io(&[2, 0, 0, 0, 0]).is_err());
-    assert!(fresh.load_io(&[1, 1, 0, 0, 0]).is_err());
-    assert!(fresh.load_io(&[1, 0, 0, 0, 0, 9]).is_err());
+    fresh.load_io(&[1, 0, 0, 0, 0]).unwrap();
+    assert!(fresh.load_io(&[0, 0, 0, 0, 0]).is_err());
+    assert!(fresh.load_io(&[3, 0, 0, 0, 0]).is_err());
+    assert!(fresh.load_io(&[2, 1, 0, 0, 0]).is_err());
+    assert!(fresh.load_io(&[2, 0, 0, 0, 0, 9]).is_err());
+}
+
+fn bound_site() -> ThermalSite {
+    let mut thermal = site();
+    let (items, _) = mw_content::default_items().unwrap();
+    thermal.bind_items(&items);
+    thermal
+}
+
+/// 一条物料记录：位置 (1,1,1)、待交 2 批、目标 1000 度、没有在制批、退铁矿 3、待放热铜锭 2。
+fn entry(w: &mut mw_runtime::Writer) {
+    w.u32(1).u32(1).u32(1).u64(2).u32(1000).u32(0);
+    // 退矿表：一项（矿种 0 = 铁矿，3 块）；待放热锭表：一项（矿种 1 = 铜矿对应的热铜锭，2 块）。
+    w.u32(1).u8(0).u32(3);
+    w.u32(1).u8(1).u32(2);
+}
+
+#[test]
+fn a_version_one_item_domain_still_loads_and_is_rewritten_as_version_two_without_slag() {
+    // 版本 1（还没有炉渣）：一条记录，读入后待放炉渣为 0；再存出的是版本 2，只在每条末尾多一个 0。
+    let mut w = mw_runtime::Writer::new();
+    w.u8(1).u32(1);
+    entry(&mut w);
+    let v1 = w.finish();
+    let mut thermal = bound_site();
+    thermal.load(&site().save(0), 0).unwrap();
+    thermal.load_io(&v1).unwrap();
+    let mut w = mw_runtime::Writer::new();
+    w.u8(2).u32(1);
+    entry(&mut w);
+    w.u32(0);
+    assert_eq!(thermal.save_io(), w.finish());
+}
+
+#[test]
+fn held_slag_round_trips_through_the_version_two_domain() {
+    let mut w = mw_runtime::Writer::new();
+    w.u8(2).u32(1);
+    entry(&mut w);
+    w.u32(3);
+    let v2 = w.finish();
+    let mut thermal = bound_site();
+    thermal.load(&site().save(0), 0).unwrap();
+    thermal.load_io(&v2).unwrap();
+    assert_eq!(thermal.save_io(), v2);
+    // 截断与多余字节都拒绝。
+    assert!(thermal.load_io(&v2[..v2.len() - 1]).is_err());
+    assert!(thermal.load_io(&[v2.as_slice(), &[0]].concat()).is_err());
 }

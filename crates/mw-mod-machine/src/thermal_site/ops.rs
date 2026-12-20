@@ -1,6 +1,6 @@
 //! 炉与冷却架的命令入口和按位置排列的摘要。
+use super::smelter_io::Ore;
 use super::*;
-use mw_structure::PortKind;
 
 impl ThermalSite {
     /// 接受与加工系统一致的炉衬、批次和架上装卸命令。放置与拆除以地形为准。
@@ -54,7 +54,12 @@ impl ThermalSite {
                     blocked: if h.node.is_none() {
                         Some("unformed".into())
                     } else if h.io.item_mode() && h.io.want > 0 && f.blocked().is_some() {
-                        Some("WaitingItems".into())
+                        let why = if h.io.waiting_fluid() {
+                            "WaitingFluid"
+                        } else {
+                            "WaitingItems"
+                        };
+                        Some(why.into())
                     } else {
                         f.blocked().map(|b| format!("{b:?}"))
                     },
@@ -89,7 +94,11 @@ impl ThermalSite {
                 })
             })
             .collect();
-        self.ores = ores.into();
+        self.kinds = Kinds {
+            ores: ores.into(),
+            slag: items.id(mw_content::shard_items::SMELT_SLAG).map(|i| i.0),
+            coolant: mw_content::chem_fluid_id("coolant"),
+        };
     }
 
     /// 取走拆炉或去口时退还的货物，交给宿主落地。
@@ -107,35 +116,6 @@ impl ThermalSite {
             });
         }
     }
-
-    /// 成形结构里真正放了口方块的两格（壳格兼作口位），按方块名区分；没有口返回 `None`。
-    pub(super) fn item_ports_of(
-        &self,
-        f: &Formed,
-        world: &World,
-        factory: &Factory,
-    ) -> Option<Ports> {
-        let find = |kind: PortKind, block: Option<BlockId>| {
-            f.ports
-                .iter()
-                .find(|(p, k)| *k == kind && block.is_some() && world.block(*p) == block)
-                .map(|(p, _)| *p)
-        };
-        let (input_at, output_at) = (
-            find(PortKind::ItemIn, self.item_ports.0),
-            find(PortKind::ItemOut, self.item_ports.1),
-        );
-        (input_at.is_some() || output_at.is_some()).then(|| {
-            let mut ports = Ports {
-                input_at,
-                output_at,
-                input: None,
-                output: None,
-            };
-            ports.relink(factory);
-            ports
-        })
-    }
 }
 
 impl ThermalSite {
@@ -143,7 +123,7 @@ impl ThermalSite {
     pub fn relink(&mut self, factory: &Factory) {
         let mut rows = self.loads.0.write().unwrap_or_else(|e| e.into_inner());
         for ports in rows.values_mut().filter_map(|h| h.io.ports.as_mut()) {
-            ports.relink(factory);
+            ports.relink(factory, &self.kinds.ores);
         }
     }
 }

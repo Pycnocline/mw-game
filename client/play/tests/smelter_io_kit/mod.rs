@@ -116,3 +116,29 @@ pub fn count(g: &mut VoxelGame, p: BlockPos, out: bool, key: &str) -> u32 {
         })
         .unwrap()
 }
+
+/// 流体入口口接冷却液：控制器上方的壳换成 `port_fluid_in_t1`，经一节流体管接一只储罐，罐里灌 `ml` 毫升冷却液。
+pub fn coolant_feed(g: &mut VoxelGame, o: BlockPos, ml: u32) {
+    place(g, o.offset([0, 1, 0]), "port_fluid_in_t1");
+    place(g, o.offset([0, 2, 0]), "fluid_pipe_t0");
+    place(g, o.offset([0, 3, 0]), "tank");
+    g.frame(&Default::default(), 0.);
+    add_coolant(g, o, ml);
+}
+
+/// 给冷却液储罐再灌 `ml` 毫升。
+pub fn add_coolant(g: &mut VoxelGame, o: BlockPos, ml: u32) {
+    let coolant = mw_content::chem_fluid_id("coolant").unwrap();
+    let tank = g.tank_at(o.offset([0, 3, 0])).unwrap();
+    tank.write().unwrap().fill(coolant, ml).unwrap();
+}
+
+/// 流体入口口罐里的冷却液毫升数。
+pub fn port_coolant(g: &mut VoxelGame, o: BlockPos) -> u32 {
+    g.industry()
+        .unwrap()
+        .with_machine(o.offset([0, 1, 0]), |m| {
+            m.tanks_in[0].read().unwrap().amount()
+        })
+        .unwrap()
+}
