@@ -124,7 +124,8 @@ impl Islands {
                 }
             }
         };
-        if loads.len() < 2 * PAGE {
+        // 分类只读几列。少于四页时，从调用线程来回投递比直接扫完更贵。
+        if loads.len() < 4 * PAGE {
             classify(0, &mut results);
         } else {
             pool.for_each(&mut results, PAGE, classify);

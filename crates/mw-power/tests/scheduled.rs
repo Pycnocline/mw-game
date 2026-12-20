@@ -57,6 +57,10 @@ fn singleton_pages_leave_dense_links_and_charging_in_place() {
     loads[11] = load(88, usize::MAX, 1, 1, 8);
     loads[12] = load(70, 2049, 1, 1, 8);
     let jobs = Reverse::default();
+    let small = &loads[..2047];
+    let inline = known.allocate(&g, &FlowAllocator, small, &jobs);
+    assert_eq!(inline, FlowAllocator.allocate(&g.allocation_input(small)));
+    assert_eq!(jobs.0.load(Ordering::Relaxed), 0);
     let a = known.allocate(&g, &FlowAllocator, &loads, &jobs);
     assert_eq!(a, FlowAllocator.allocate(&g.allocation_input(&loads)));
     assert!(jobs.0.load(Ordering::Relaxed) > 1);
