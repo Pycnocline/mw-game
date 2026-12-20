@@ -1,0 +1,142 @@
+{
+ "group": "logistics-bundled-conduits",
+ "entries": [
+  {
+   "id": "base:conduit",
+   "kind": "block",
+   "fields": {
+    "class": "line",
+    "max_lanes": 4,
+    "lanes": [
+     "item",
+     "fluid",
+     "energy",
+     "signal"
+    ],
+    "default_face": "feed",
+    "default_channel": 1
+   }
+  },
+  {
+   "id": "base:conduit_item",
+   "kind": "block",
+   "fields": {
+    "class": "line",
+    "segment_ms": 250,
+    "packet_max": 4,
+    "extract_interval_ms": 500
+   }
+  },
+  {
+   "id": "base:conduit_fluid",
+   "kind": "block",
+   "fields": {
+    "class": "line",
+    "segment_ml": 1000,
+    "one_fluid_per_channel": true,
+    "heat_rating": "medium"
+   }
+  },
+  {
+   "id": "base:conduit_energy_t0",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "class": "line",
+    "matches_cable": "base:cable_t0"
+   }
+  },
+  {
+   "id": "base:conduit_energy_t1",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "class": "line",
+    "matches_cable": "base:cable_t1"
+   }
+  },
+  {
+   "id": "base:conduit_energy_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "class": "line",
+    "matches_cable": "base:cable_t2"
+   }
+  },
+  {
+   "id": "base:conduit_energy_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "class": "line",
+    "matches_cable": "base:cable_t3"
+   }
+  },
+  {
+   "id": "base:conduit_energy_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "class": "line",
+    "matches_cable": "base:cable_t4"
+   }
+  },
+  {
+   "id": "base:conduit_energy_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "class": "line",
+    "matches_cable": "base:cable_t5"
+   }
+  },
+  {
+   "id": "base:conduit_energy_t6",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "class": "line",
+    "matches_cable": "base:cable_t6"
+   }
+  },
+  {
+   "id": "base:conduit_energy_t7",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "class": "line",
+    "matches_cable": "base:cable_t7"
+   }
+  },
+  {
+   "id": "base:conduit_signal",
+   "kind": "block",
+   "fields": {
+    "class": "line",
+    "strength_min": 0,
+    "strength_max": 15,
+    "arithmetic": false
+   }
+  },
+  {
+   "id": "base:conduit_speed_kit",
+   "kind": "item",
+   "fields": {
+    "class": "upgrade",
+    "interval_factor": "half",
+    "max_per_conduit": 2,
+    "min_interval_ms": 125
+   }
+  },
+  {
+   "id": "base:conduit_cover",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "look_only": true,
+    "changes_connections": false
+   }
+  }
+ ]
+}
