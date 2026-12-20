@@ -1,0 +1,839 @@
+﻿文件,名称,类别,子类,用途,尺寸16,动画,染色,透明,渲染,引用方块,主色板,原生绘制,优先级,重画方式
+textures/block/assembler_front.png,assembler_front,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:assembler,#4a5568 #cdd6e3 #10151d #7a889c #f1f5fa,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/assembler_side.png,assembler_side,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:assembler,#cdd6e3 #4a5568 #7a889c #f1f5fa #a6b3c6,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/assembler_top.png,assembler_top,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:assembler,#4a5568 #cdd6e3 #7a889c #10151d #f1f5fa,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/basalt.png,basalt,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:basalt,#53566a #40424f #686c82 #22232f #30313f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/battery_front.png,battery_front,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:battery,#4a5568 #cdd6e3 #7a889c #f1f5fa #262f3d,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/battery_side.png,battery_side,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:battery,#cdd6e3 #4a5568 #7a889c #f1f5fa #a6b3c6,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/battery_top.png,battery_top,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:battery,#4a5568 #cdd6e3 #7a889c #10151d #f1f5fa,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/bedrock.png,bedrock,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:bedrock,#30313f #22232f #40424f #101018,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/biome_surface_boreal.png,biome_surface_boreal,地形,群系地表,按群系变化的地表，保持噪点风格,16x16,,,完全不透明,opaque,base:biome_surface_boreal,#35523f #263f35 #88664d #6e4e3d #9a6d45,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/biome_surface_dry_steppe.png,biome_surface_dry_steppe,地形,群系地表,按群系变化的地表，保持噪点风格,16x16,,,完全不透明,opaque,base:biome_surface_dry_steppe,#b09a4a #8f7838 #6e5a2a #cdb860,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/biome_surface_gravel_flat.png,biome_surface_gravel_flat,地形,群系地表,按群系变化的地表，保持噪点风格,16x16,,,完全不透明,opaque,base:biome_surface_gravel_flat,#868892 #a4a6ae #4a4c58 #666874 #c4c6cc,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/biome_surface_highland.png,biome_surface_highland,地形,群系地表,按群系变化的地表，保持噪点风格,16x16,,,完全不透明,opaque,base:biome_surface_highland,#52793f #3b5b3c #72973f #9399b2 #787e99,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/biome_surface_riverbank.png,biome_surface_riverbank,地形,群系地表,按群系变化的地表，保持噪点风格,16x16,,,完全不透明,opaque,base:biome_surface_riverbank,#c5a974 #dcc386 #52793f #72973f #a4a6ae,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/biome_surface_snow_ridge.png,biome_surface_snow_ridge,地形,群系地表,按群系变化的地表，保持噪点风格,16x16,,,完全不透明,opaque,base:biome_surface_snow_ridge,#cfd9ec #b5c2de #82d2d4 #e6edf8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/biome_surface_wetland.png,biome_surface_wetland,地形,群系地表,按群系变化的地表，保持噪点风格,16x16,,,完全不透明,opaque,base:biome_surface_wetland,#4c8458 #34664c #244a3e #3070a6 #25568c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/bloom_blue.png,bloom_blue,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:bloom_blue,#4a8fbd #52793f #3b5b3c #72973f #3070a6,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/bloom_gold.png,bloom_gold,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:bloom_gold,#52793f #f5b53c #e08a22 #3b5b3c #72973f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/bloom_violet.png,bloom_violet,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:bloom_violet,#52793f #a68cf4 #7458d8 #3b5b3c #99b552,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/bloom_white.png,bloom_white,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:bloom_white,#52793f #3b5b3c #e6edf8 #cfd9ec #72973f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/bog_flower.png,bog_flower,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:bog_flower,#72973f #a68cf4 #52793f #7458d8 #3b5b3c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/cable_t0_arm.png,cable_t0_arm,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:cable;base:cable_t0;base:wire,#10151d #b5601a #364354 #506278 #262f3d,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/cable_t0_core.png,cable_t0_core,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:cable;base:cable_t0;base:wire,#10151d #1a212c #506278 #b5601a #364354,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/cable_t0_cube.png,cable_t0_cube,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:cable;base:cable_t0;base:wire,#10151d #1a212c #364354 #b5601a #506278,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/cable_t0_glow.png,cable_t0_glow,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:cable;base:cable_t0;base:wire,#b5601a #e08a22,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/cable_t0_rail.png,cable_t0_rail,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:cable;base:cable_t0;base:wire,#1a212c #506278 #10151d #262f3d #364354,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/cable_t1_arm.png,cable_t1_arm,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:cable_t1,#10151d #b5601a #5d667e #7d879f #262f3d,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/cable_t1_core.png,cable_t1_core,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:cable_t1,#10151d #1a212c #7d879f #b5601a #5d667e,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/cable_t1_cube.png,cable_t1_cube,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:cable_t1,#10151d #1a212c #5d667e #b5601a #7d879f,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/cable_t1_glow.png,cable_t1_glow,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:cable_t1,#b5601a #e08a22,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/cable_t1_rail.png,cable_t1_rail,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:cable_t1,#1a212c #7d879f #10151d #262f3d #5d667e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/cable_t2_arm.png,cable_t2_arm,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:cable_t2,#10151d #b5601a #8e9aa8 #b1bcc8 #262f3d,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/cable_t2_core.png,cable_t2_core,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:cable_t2,#10151d #1a212c #b1bcc8 #b5601a #8e9aa8,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/cable_t2_cube.png,cable_t2_cube,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:cable_t2,#10151d #1a212c #8e9aa8 #b5601a #b1bcc8,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/cable_t2_glow.png,cable_t2_glow,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:cable_t2,#b5601a #e08a22,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/cable_t2_rail.png,cable_t2_rail,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:cable_t2,#1a212c #b1bcc8 #10151d #262f3d #8e9aa8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/cable_t3_arm.png,cable_t3_arm,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:cable_t3,#10151d #e08a22 #b8683c #dc8d4e #f5b53c,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/cable_t3_core.png,cable_t3_core,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:cable_t3,#10151d #1a212c #dc8d4e #e08a22 #b8683c,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/cable_t3_cube.png,cable_t3_cube,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:cable_t3,#10151d #1a212c #b8683c #e08a22 #dc8d4e,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/cable_t3_glow.png,cable_t3_glow,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:cable_t3,#e08a22 #f5b53c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/cable_t3_rail.png,cable_t3_rail,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:cable_t3,#1a212c #dc8d4e #10151d #262f3d #b8683c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/cable_t4_arm.png,cable_t4_arm,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:cable_t4,#10151d #e08a22 #e0ae34 #f7d251 #262f3d,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/cable_t4_core.png,cable_t4_core,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:cable_t4,#10151d #1a212c #f7d251 #e08a22 #e0ae34,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/cable_t4_cube.png,cable_t4_cube,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:cable_t4,#10151d #1a212c #e0ae34 #e08a22 #f7d251,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/cable_t4_glow.png,cable_t4_glow,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:cable_t4,#e08a22 #f5b53c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/cable_t4_rail.png,cable_t4_rail,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:cable_t4,#1a212c #f7d251 #10151d #262f3d #e0ae34,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/cable_t5_arm.png,cable_t5_arm,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:cable_t5,#10151d #e08a22 #a6b3c6 #cdd6e3 #262f3d,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/cable_t5_core.png,cable_t5_core,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:cable_t5,#10151d #1a212c #cdd6e3 #e08a22 #a6b3c6,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/cable_t5_cube.png,cable_t5_cube,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:cable_t5,#10151d #1a212c #a6b3c6 #e08a22 #cdd6e3,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/cable_t5_glow.png,cable_t5_glow,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:cable_t5,#e08a22 #f5b53c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/cable_t5_rail.png,cable_t5_rail,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:cable_t5,#1a212c #cdd6e3 #10151d #262f3d #a6b3c6,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/cable_t6_arm.png,cable_t6_arm,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:cable_t6,#10151d #f5b53c #7458d8 #a68cf4 #262f3d,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/cable_t6_core.png,cable_t6_core,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:cable_t6,#10151d #1a212c #a68cf4 #f5b53c #7458d8,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/cable_t6_cube.png,cable_t6_cube,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:cable_t6,#10151d #1a212c #7458d8 #f5b53c #a68cf4,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/cable_t6_glow.png,cable_t6_glow,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:cable_t6,#f5b53c #ffe08a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/cable_t6_rail.png,cable_t6_rail,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:cable_t6,#1a212c #a68cf4 #10151d #262f3d #7458d8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/cable_t7_arm.png,cable_t7_arm,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:cable_t7,#10151d #f5b53c #28c4d4 #7eeaf0 #262f3d,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/cable_t7_core.png,cable_t7_core,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:cable_t7,#10151d #1a212c #7eeaf0 #f5b53c #28c4d4,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/cable_t7_cube.png,cable_t7_cube,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:cable_t7,#10151d #1a212c #28c4d4 #f5b53c #7eeaf0,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/cable_t7_glow.png,cable_t7_glow,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:cable_t7,#f5b53c #ffe08a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/cable_t7_rail.png,cable_t7_rail,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:cable_t7,#1a212c #7eeaf0 #10151d #262f3d #28c4d4,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/cactus_flower.png,cactus_flower,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:cactus_flower,#c8483c #f07a5a #ffe08a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/cactus_side.png,cactus_side,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:cactus,#44803f #2f5a38 #6aa84c #dcc386,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/cactus_top.png,cactus_top,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:cactus,#2f5a38 #44803f #1f3a2a #ecd9a0 #6aa84c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/cattail.png,cattail,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:cattail,#52793f #3f2e2c #6e4e3d #72973f #563c33,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/chest_front.png,chest_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:chest;base:chest_copper;base:chest_iron,#1a212c #10151d #cdd6e3 #a6b3c6 #7a889c,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/chest_side.png,chest_side,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:chest;base:chest_copper;base:chest_iron,#1a212c #10151d #cdd6e3 #262f3d #a6b3c6,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/chest_top.png,chest_top,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:chest;base:chest_copper;base:chest_iron,#1a212c #10151d #262f3d #364354 #cdd6e3,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/clay.png,clay,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:clay,#645a68 #82788a #463e4c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/clump_crust.png,clump_crust,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:clump_crust,#80705e #a08c76 #625248 #2c2420,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/clump_rock.png,clump_rock,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:clump_rock,#625248 #443832 #80705e #a08c76,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/cooled_basalt.png,cooled_basalt,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:cooled_basalt,#1c1c24 #2a2a34 #3a3a46 #4e4e5c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/cooler_t2_front.png,cooler_t2_front,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:cooler_t2,#4a5568 #10151d #cdd6e3 #f1f5fa #7a889c,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/cooler_t2_side.png,cooler_t2_side,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:cooler_t2,#cdd6e3 #4a5568 #7a889c #f1f5fa #10151d,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/cooler_t2_top.png,cooler_t2_top,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:cooler_t2,#4a5568 #cdd6e3 #7a889c #10151d #f1f5fa,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/cooling_rack_front.png,cooling_rack_front,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:cooling_rack,#4a5568 #cdd6e3 #7d879f #28c4d4 #7a889c,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/cooling_rack_side.png,cooling_rack_side,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:cooling_rack,#cdd6e3 #4a5568 #7a889c #f1f5fa #a6b3c6,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/cooling_rack_top.png,cooling_rack_top,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:cooling_rack,#4a5568 #cdd6e3 #7a889c #10151d #f1f5fa,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/crusher_front.png,crusher_front,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:crusher,#4a5568 #cdd6e3 #7a889c #f1f5fa #7eeaf0,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/crusher_side.png,crusher_side,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:crusher,#cdd6e3 #4a5568 #7a889c #f1f5fa #a6b3c6,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/crusher_top.png,crusher_top,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:crusher,#4a5568 #cdd6e3 #7a889c #10151d #f1f5fa,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/crystal_seed.png,crystal_seed,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:crystal_seed,#5f647e #484b62 #787e99 #e0d4ff #a68cf4,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/deep_stone.png,deep_stone,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:deep_stone,#30313f #40424f #22232f #53566a #5f647e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/dirt.png,dirt,地形,随群系染色,用灰度绘制，运行时乘色图,16x16,,灰度绘制,完全不透明,opaque,base:biome_surface_boreal;base:biome_surface_dry_steppe;base:biome_surface_gravel_flat;base:biome_surface_highland,#826149 #664a39 #5f647e #9d7b5c #4c372f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/dry_bush.png,dry_bush,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:dry_bush,#b98a56 #7a5239 #9a6d45,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/dry_tuft.png,dry_tuft,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:dry_tuft,#c5a974 #a98e66 #ecd9a0 #dcc386,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/electrolyzer_t1_front.png,electrolyzer_t1_front,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:electrolyzer_t1,#4a5568 #cdd6e3 #7a889c #f1f5fa #10151d,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/electrolyzer_t1_side.png,electrolyzer_t1_side,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:electrolyzer_t1,#cdd6e3 #4a5568 #7a889c #f1f5fa #10151d,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/electrolyzer_t1_top.png,electrolyzer_t1_top,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:electrolyzer_t1,#4a5568 #cdd6e3 #7a889c #10151d #f1f5fa,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/fern.png,fern,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:fern,#52793f #72973f #3b5b3c #99b552,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/flow_arrow.png,flow_arrow,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,有透明像素,,,#ffffff,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/fluid_pipe_t0_arm.png,fluid_pipe_t0_arm,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:fluid_pipe;base:fluid_pipe_t0,#10151d #25568c #1a212c #364354 #506278,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/fluid_pipe_t0_core.png,fluid_pipe_t0_core,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:fluid_pipe;base:fluid_pipe_t0,#10151d #1a212c #506278 #364354 #25568c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/fluid_pipe_t0_cube.png,fluid_pipe_t0_cube,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:fluid_pipe;base:fluid_pipe_t0,#10151d #1a212c #364354 #25568c #506278,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/fluid_pipe_t0_glow.png,fluid_pipe_t0_glow,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:fluid_pipe;base:fluid_pipe_t0,#25568c #3070a6,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/fluid_pipe_t0_rail.png,fluid_pipe_t0_rail,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:fluid_pipe;base:fluid_pipe_t0,#1a212c #506278 #10151d #262f3d #364354,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/fluid_pipe_t1_arm.png,fluid_pipe_t1_arm,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:fluid_pipe_t1,#10151d #25568c #1a212c #5d667e #7d879f,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/fluid_pipe_t1_core.png,fluid_pipe_t1_core,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:fluid_pipe_t1,#10151d #1a212c #7d879f #5d667e #25568c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/fluid_pipe_t1_cube.png,fluid_pipe_t1_cube,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:fluid_pipe_t1,#10151d #1a212c #5d667e #25568c #7d879f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/fluid_pipe_t1_glow.png,fluid_pipe_t1_glow,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:fluid_pipe_t1,#25568c #3070a6,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/fluid_pipe_t1_rail.png,fluid_pipe_t1_rail,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:fluid_pipe_t1,#1a212c #7d879f #10151d #262f3d #5d667e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/fluid_pipe_t2_arm.png,fluid_pipe_t2_arm,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:fluid_pipe_t2,#10151d #25568c #1a212c #8e9aa8 #b1bcc8,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/fluid_pipe_t2_core.png,fluid_pipe_t2_core,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:fluid_pipe_t2,#10151d #1a212c #b1bcc8 #8e9aa8 #25568c,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/fluid_pipe_t2_cube.png,fluid_pipe_t2_cube,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:fluid_pipe_t2,#10151d #1a212c #8e9aa8 #25568c #b1bcc8,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/fluid_pipe_t2_glow.png,fluid_pipe_t2_glow,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:fluid_pipe_t2,#25568c #3070a6,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/fluid_pipe_t2_rail.png,fluid_pipe_t2_rail,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:fluid_pipe_t2,#1a212c #b1bcc8 #10151d #262f3d #8e9aa8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/fluid_pipe_t3_arm.png,fluid_pipe_t3_arm,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:fluid_pipe_t3,#10151d #1a212c #3070a6 #b8683c #dc8d4e,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/fluid_pipe_t3_core.png,fluid_pipe_t3_core,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:fluid_pipe_t3,#10151d #1a212c #dc8d4e #b8683c #3070a6,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/fluid_pipe_t3_cube.png,fluid_pipe_t3_cube,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:fluid_pipe_t3,#10151d #1a212c #b8683c #3070a6 #dc8d4e,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/fluid_pipe_t3_glow.png,fluid_pipe_t3_glow,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:fluid_pipe_t3,#3070a6 #4a8fbd,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/fluid_pipe_t3_rail.png,fluid_pipe_t3_rail,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:fluid_pipe_t3,#1a212c #dc8d4e #10151d #262f3d #b8683c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/fluid_pipe_t4_arm.png,fluid_pipe_t4_arm,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:fluid_pipe_t4,#10151d #1a212c #3070a6 #e0ae34 #f7d251,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/fluid_pipe_t4_core.png,fluid_pipe_t4_core,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:fluid_pipe_t4,#10151d #1a212c #f7d251 #e0ae34 #3070a6,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/fluid_pipe_t4_cube.png,fluid_pipe_t4_cube,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:fluid_pipe_t4,#10151d #1a212c #e0ae34 #3070a6 #f7d251,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/fluid_pipe_t4_glow.png,fluid_pipe_t4_glow,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:fluid_pipe_t4,#3070a6 #4a8fbd,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/fluid_pipe_t4_rail.png,fluid_pipe_t4_rail,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:fluid_pipe_t4,#1a212c #f7d251 #10151d #262f3d #e0ae34,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/fluid_pipe_t5_arm.png,fluid_pipe_t5_arm,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:fluid_pipe_t5,#10151d #1a212c #3070a6 #a6b3c6 #cdd6e3,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/fluid_pipe_t5_core.png,fluid_pipe_t5_core,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:fluid_pipe_t5,#10151d #1a212c #cdd6e3 #a6b3c6 #3070a6,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/fluid_pipe_t5_cube.png,fluid_pipe_t5_cube,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:fluid_pipe_t5,#10151d #1a212c #a6b3c6 #3070a6 #cdd6e3,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/fluid_pipe_t5_glow.png,fluid_pipe_t5_glow,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:fluid_pipe_t5,#3070a6 #4a8fbd,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/fluid_pipe_t5_rail.png,fluid_pipe_t5_rail,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:fluid_pipe_t5,#1a212c #cdd6e3 #10151d #262f3d #a6b3c6,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/fluid_pipe_t6_arm.png,fluid_pipe_t6_arm,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:fluid_pipe_t6,#10151d #1a212c #4a8fbd #7458d8 #a68cf4,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/fluid_pipe_t6_core.png,fluid_pipe_t6_core,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:fluid_pipe_t6,#10151d #1a212c #a68cf4 #7458d8 #4a8fbd,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/fluid_pipe_t6_cube.png,fluid_pipe_t6_cube,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:fluid_pipe_t6,#10151d #1a212c #7458d8 #4a8fbd #a68cf4,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/fluid_pipe_t6_glow.png,fluid_pipe_t6_glow,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:fluid_pipe_t6,#4a8fbd #74b4d6,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/fluid_pipe_t6_rail.png,fluid_pipe_t6_rail,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:fluid_pipe_t6,#1a212c #a68cf4 #10151d #262f3d #7458d8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/fluid_pipe_t7_arm.png,fluid_pipe_t7_arm,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:fluid_pipe_t7,#10151d #1a212c #4a8fbd #28c4d4 #7eeaf0,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/fluid_pipe_t7_core.png,fluid_pipe_t7_core,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:fluid_pipe_t7,#10151d #1a212c #7eeaf0 #28c4d4 #4a8fbd,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/fluid_pipe_t7_cube.png,fluid_pipe_t7_cube,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:fluid_pipe_t7,#10151d #1a212c #28c4d4 #4a8fbd #7eeaf0,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/fluid_pipe_t7_glow.png,fluid_pipe_t7_glow,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:fluid_pipe_t7,#4a8fbd #74b4d6,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/fluid_pipe_t7_rail.png,fluid_pipe_t7_rail,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:fluid_pipe_t7,#1a212c #7eeaf0 #10151d #262f3d #28c4d4,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/former_t1_front.png,former_t1_front,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:former_t1,#4a5568 #cdd6e3 #7a889c #f1f5fa #10151d,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/former_t1_side.png,former_t1_side,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:former_t1,#cdd6e3 #4a5568 #7a889c #f1f5fa #a6b3c6,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/former_t1_top.png,former_t1_top,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:former_t1,#4a5568 #cdd6e3 #7a889c #10151d #f1f5fa,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/fractionator_t2_front.png,fractionator_t2_front,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:fractionator_t2,#4a5568 #10151d #f1f5fa #7a889c #7d879f,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/fractionator_t2_side.png,fractionator_t2_side,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:fractionator_t2,#cdd6e3 #4a5568 #7a889c #f1f5fa #10151d,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/fractionator_t2_top.png,fractionator_t2_top,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:fractionator_t2,#4a5568 #cdd6e3 #7a889c #10151d #f1f5fa,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/fractionator_t3_front.png,fractionator_t3_front,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:fractionator_t3,#4a5568 #f1f5fa #7a889c #1a212c #cdd6e3,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/fractionator_t3_side.png,fractionator_t3_side,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:fractionator_t3,#cdd6e3 #4a5568 #7a889c #f1f5fa #10151d,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/fractionator_t3_top.png,fractionator_t3_top,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:fractionator_t3,#4a5568 #cdd6e3 #7a889c #10151d #f1f5fa,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/furnace_front.png,furnace_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:furnace,#5f647e #484b62 #101018 #1b1b26 #9399b2,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/furnace_side.png,furnace_side,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:furnace,#484b62 #34364a #5f647e #787e99,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/gas_vent.png,gas_vent,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:gas_vent,#5f647e #484b62 #34364a #787e99 #e8f6ff,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/generator_front.png,generator_front,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:generator,#4a5568 #cdd6e3 #10151d #7a889c #f1f5fa,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/generator_side.png,generator_side,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:generator,#cdd6e3 #4a5568 #7a889c #f1f5fa #a6b3c6,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/generator_top.png,generator_top,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:generator,#4a5568 #cdd6e3 #7a889c #10151d #f1f5fa,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/glass.png,glass,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,有透明像素,cutout,base:glass,#b4d4e0 #ffffff #dcf0f6,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/glassy_rock.png,glassy_rock,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:glassy_rock,#2a3446 #1c2230 #dcf0f6 #3c4a62 #ffffff,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/glow_fern.png,glow_fern,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:glow_fern,#25908f #3fb5ab #1b6a70 #7ddcc8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/grass_side_overlay.png,grass_side_overlay,地形,随群系染色,用灰度绘制，运行时乘色图,16x16,,,有透明像素,opaque,base:grass,#a8a8a8 #8a8a8a #c4c4c4,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/grass_top.png,grass_top,地形,随群系染色,用灰度绘制，运行时乘色图,16x16,,灰度绘制,完全不透明,opaque,base:grass,#8a8a8a #a8a8a8 #c4c4c4 #6a6a6a #e0e0e0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/grass_tuft.png,grass_tuft,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:grass_tuft,#3b5b3c #72973f #52793f #99b552,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/gravel.png,gravel,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:gravel,#5f647e #484b62 #664a39 #4c372f #787e99,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/ice.png,ice,流体与透明,半透明,只有水和玻璃类允许半透明,16x16,,,有透明像素,translucent,base:ice,#9ccae4 #c4e4f2 #78a8d0 #eaf8ff,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/ice_bloom.png,ice_bloom,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:ice_bloom,#5a88b8 #78a8d0 #9ccae4 #eaf8ff,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/lathe_t1_front.png,lathe_t1_front,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:lathe_t1,#4a5568 #cdd6e3 #10151d #7a889c #f1f5fa,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/lathe_t1_side.png,lathe_t1_side,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:lathe_t1,#cdd6e3 #4a5568 #7a889c #f1f5fa #a6b3c6,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/lathe_t1_top.png,lathe_t1_top,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:lathe_t1,#4a5568 #cdd6e3 #7a889c #10151d #f1f5fa,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/lava.png,lava,流体与透明,半透明,只有水和玻璃类允许半透明,16x64,是,,完全不透明,opaque,base:lava;base:lava_flow1;base:lava_flow2;base:lava_flow3,#b02a0c #e0501a #603428 #44261e #2c1a18,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/leaves.png,leaves,地形,随群系染色,用灰度绘制，运行时乘色图,16x16,,灰度绘制,有透明像素,cutout,base:leaves,#c4c4c4 #a8a8a8 #8a8a8a #e0e0e0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/leaves_birch.png,leaves_birch,地形,随群系染色,用灰度绘制，运行时乘色图,16x16,,灰度绘制,有透明像素,cutout,base:leaves_birch,#c4c4c4 #a8a8a8 #e0e0e0 #8a8a8a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/leaves_pine.png,leaves_pine,地形,随群系染色,用灰度绘制，运行时乘色图,16x16,,灰度绘制,有透明像素,cutout,base:leaves_pine,#6a6a6a #8a8a8a #a8a8a8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/leaves_steam.png,leaves_steam,地形,随群系染色,用灰度绘制，运行时乘色图,16x16,,灰度绘制,有透明像素,cutout,base:leaves_steam,#c4c4c4 #a8a8a8 #e0e0e0 #8a8a8a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/limestone.png,limestone,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:limestone,#cfc6a4 #e6dfc0 #b0a688,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/log_birch_side.png,log_birch_side,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:log_birch,#c4c0c4 #8a8590 #e4e2e0 #5a5560,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/log_birch_top.png,log_birch_top,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:log_birch,#9a6d45 #c4c0c4 #f6f4f0 #d3a76d #7a5239,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/log_pine_side.png,log_pine_side,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:log_pine,#44281f #63392a #2a1c1e #82503a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/log_pine_top.png,log_pine_top,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:log_pine,#9a6d45 #63392a #a06c4c #d3a76d #7a5239,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/log_side.png,log_side,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:log,#3f2e2c #563c33 #6e4e3d #2c2224 #88664d,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/log_steam_side.png,log_steam_side,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:log_steam,#587480 #2a3a40 #3d5560 #7e9aa4,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/log_steam_top.png,log_steam_top,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:log_steam,#9a6d45 #587480 #b0c8ce #d3a76d #7a5239,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/log_top.png,log_top,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:log,#9a6d45 #88664d #563c33 #d3a76d #7a5239,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/moss_stone.png,moss_stone,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:moss_stone,#484b62 #5f647e #3b5b3c #52793f #72973f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/needle_shrub.png,needle_shrub,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:needle_shrub,#52793f #72973f #3b5b3c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/ore_coal.png,ore_coal,矿石,矿脉,岩石底图叠矿点，暖色矿物斑点,16x16,,,完全不透明,opaque,base:ore_coal,#5f647e #484b62 #787e99 #2a2a38 #b08a66,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/ore_copper.png,ore_copper,矿石,矿脉,岩石底图叠矿点，暖色矿物斑点,16x16,,,完全不透明,opaque,base:ore_copper,#5f647e #484b62 #787e99 #b08a66 #b8683c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/ore_gold.png,ore_gold,矿石,矿脉,岩石底图叠矿点，暖色矿物斑点,16x16,,,完全不透明,opaque,base:ore_gold,#5f647e #484b62 #787e99 #b08a66 #e0ae34,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/ore_iron.png,ore_iron,矿石,矿脉,岩石底图叠矿点，暖色矿物斑点,16x16,,,完全不透明,opaque,base:ore_iron,#5f647e #484b62 #8c7468 #787e99 #b08a66,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/ore_lead.png,ore_lead,矿石,矿脉,岩石底图叠矿点，暖色矿物斑点,16x16,,,完全不透明,opaque,base:ore_lead,#5f647e #484b62 #787e99 #555a82 #b08a66,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/ore_nickel.png,ore_nickel,矿石,矿脉,岩石底图叠矿点，暖色矿物斑点,16x16,,,完全不透明,opaque,base:ore_nickel,#5f647e #484b62 #787e99 #b08a66 #74917a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/ore_quartz.png,ore_quartz,矿石,矿脉,岩石底图叠矿点，暖色矿物斑点,16x16,,,完全不透明,opaque,base:ore_quartz,#5f647e #484b62 #787e99 #cdb8c4 #b08a66,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/ore_root_0.png,ore_root_0,矿石,矿脉,岩石底图叠矿点，暖色矿物斑点,16x16,,,完全不透明,opaque,base:ore_root_0,#5f647e #484b62 #ad9684 #34364a #8c7468,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/ore_root_1.png,ore_root_1,矿石,矿脉,岩石底图叠矿点，暖色矿物斑点,16x16,,,完全不透明,opaque,base:ore_root_1,#5f647e #484b62 #dc8d4e #34364a #787e99,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/ore_root_2.png,ore_root_2,矿石,矿脉,岩石底图叠矿点，暖色矿物斑点,16x16,,,完全不透明,opaque,base:ore_root_2,#5f647e #484b62 #3d3d4f #34364a #2a2a38,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/ore_root_3.png,ore_root_3,矿石,矿脉,岩石底图叠矿点，暖色矿物斑点,16x16,,,完全不透明,opaque,base:ore_root_3,#5f647e #484b62 #b1bcc8 #8e9aa8 #34364a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/ore_root_4.png,ore_root_4,矿石,矿脉,岩石底图叠矿点，暖色矿物斑点,16x16,,,完全不透明,opaque,base:ore_root_4,#5f647e #484b62 #e8d9e0 #34364a #cdb8c4,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/ore_sulfur.png,ore_sulfur,矿石,矿脉,岩石底图叠矿点，暖色矿物斑点,16x16,,,完全不透明,opaque,base:ore_sulfur,#5f647e #484b62 #787e99 #b08a66 #d4b82c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/ore_tin.png,ore_tin,矿石,矿脉,岩石底图叠矿点，暖色矿物斑点,16x16,,,完全不透明,opaque,base:ore_tin,#5f647e #484b62 #787e99 #8e9aa8 #b08a66,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/ore_zinc.png,ore_zinc,矿石,矿脉,岩石底图叠矿点，暖色矿物斑点,16x16,,,完全不透明,opaque,base:ore_zinc,#5f647e #484b62 #787e99 #b08a66 #7b97b5,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/permafrost.png,permafrost,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:permafrost,#68788c #8496a8 #505e70 #e6edf8 #3a4452,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/pine_sprout.png,pine_sprout,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:pine_sprout,#52793f #3b5b3c #563c33 #72973f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/pipe_t0_arm.png,pipe_t0_arm,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:pipe;base:pipe_t0,#10151d #1c8a48 #1a212c #364354 #506278,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/pipe_t0_core.png,pipe_t0_core,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:pipe;base:pipe_t0,#10151d #1a212c #506278 #364354 #1c8a48,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/pipe_t0_cube.png,pipe_t0_cube,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:pipe;base:pipe_t0,#10151d #1a212c #364354 #1c8a48 #506278,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/pipe_t0_glow.png,pipe_t0_glow,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:pipe;base:pipe_t0,#1c8a48 #34c264,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/pipe_t0_rail.png,pipe_t0_rail,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:pipe;base:pipe_t0,#1a212c #506278 #10151d #262f3d #364354,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/pipe_t1_arm.png,pipe_t1_arm,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:pipe_t1,#10151d #1c8a48 #1a212c #5d667e #7d879f,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/pipe_t1_core.png,pipe_t1_core,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:pipe_t1,#10151d #1a212c #7d879f #5d667e #1c8a48,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/pipe_t1_cube.png,pipe_t1_cube,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:pipe_t1,#10151d #1a212c #5d667e #1c8a48 #7d879f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/pipe_t1_glow.png,pipe_t1_glow,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:pipe_t1,#1c8a48 #34c264,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/pipe_t1_rail.png,pipe_t1_rail,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:pipe_t1,#1a212c #7d879f #10151d #262f3d #5d667e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/pipe_t2_arm.png,pipe_t2_arm,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:pipe_t2,#10151d #1c8a48 #1a212c #8e9aa8 #b1bcc8,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/pipe_t2_core.png,pipe_t2_core,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:pipe_t2,#10151d #1a212c #b1bcc8 #8e9aa8 #1c8a48,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/pipe_t2_cube.png,pipe_t2_cube,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:pipe_t2,#10151d #1a212c #8e9aa8 #1c8a48 #b1bcc8,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/pipe_t2_glow.png,pipe_t2_glow,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:pipe_t2,#1c8a48 #34c264,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/pipe_t2_rail.png,pipe_t2_rail,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:pipe_t2,#1a212c #b1bcc8 #10151d #262f3d #8e9aa8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/pipe_t3_arm.png,pipe_t3_arm,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:pipe_t3,#10151d #1a212c #34c264 #b8683c #dc8d4e,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/pipe_t3_core.png,pipe_t3_core,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:pipe_t3,#10151d #1a212c #dc8d4e #b8683c #34c264,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/pipe_t3_cube.png,pipe_t3_cube,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:pipe_t3,#10151d #1a212c #b8683c #34c264 #dc8d4e,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/pipe_t3_glow.png,pipe_t3_glow,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:pipe_t3,#34c264 #7ae89a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/pipe_t3_rail.png,pipe_t3_rail,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:pipe_t3,#1a212c #dc8d4e #10151d #262f3d #b8683c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/pipe_t4_arm.png,pipe_t4_arm,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:pipe_t4,#10151d #1a212c #34c264 #e0ae34 #f7d251,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/pipe_t4_core.png,pipe_t4_core,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:pipe_t4,#10151d #1a212c #f7d251 #e0ae34 #34c264,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/pipe_t4_cube.png,pipe_t4_cube,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:pipe_t4,#10151d #1a212c #e0ae34 #34c264 #f7d251,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/pipe_t4_glow.png,pipe_t4_glow,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:pipe_t4,#34c264 #7ae89a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/pipe_t4_rail.png,pipe_t4_rail,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:pipe_t4,#1a212c #f7d251 #10151d #262f3d #e0ae34,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/pipe_t5_arm.png,pipe_t5_arm,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:pipe_t5,#10151d #1a212c #34c264 #a6b3c6 #cdd6e3,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/pipe_t5_core.png,pipe_t5_core,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:pipe_t5,#10151d #1a212c #cdd6e3 #a6b3c6 #34c264,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/pipe_t5_cube.png,pipe_t5_cube,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:pipe_t5,#10151d #1a212c #a6b3c6 #34c264 #cdd6e3,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/pipe_t5_glow.png,pipe_t5_glow,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:pipe_t5,#34c264 #7ae89a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/pipe_t5_rail.png,pipe_t5_rail,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:pipe_t5,#1a212c #cdd6e3 #10151d #262f3d #a6b3c6,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/pipe_t6_arm.png,pipe_t6_arm,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:pipe_t6,#10151d #1a212c #7ae89a #7458d8 #a68cf4,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/pipe_t6_core.png,pipe_t6_core,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:pipe_t6,#10151d #1a212c #a68cf4 #7458d8 #7ae89a,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/pipe_t6_cube.png,pipe_t6_cube,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:pipe_t6,#10151d #1a212c #7458d8 #7ae89a #a68cf4,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/pipe_t6_glow.png,pipe_t6_glow,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:pipe_t6,#7ae89a #d2ffe0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/pipe_t6_rail.png,pipe_t6_rail,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:pipe_t6,#1a212c #a68cf4 #10151d #262f3d #7458d8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/pipe_t7_arm.png,pipe_t7_arm,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:pipe_t7,#10151d #1a212c #7ae89a #28c4d4 #7eeaf0,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/pipe_t7_core.png,pipe_t7_core,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:pipe_t7,#10151d #1a212c #7eeaf0 #28c4d4 #7ae89a,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/pipe_t7_cube.png,pipe_t7_cube,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:pipe_t7,#10151d #1a212c #28c4d4 #7ae89a #7eeaf0,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/pipe_t7_glow.png,pipe_t7_glow,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:pipe_t7,#7ae89a #d2ffe0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/pipe_t7_rail.png,pipe_t7_rail,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:pipe_t7,#1a212c #7eeaf0 #10151d #262f3d #28c4d4,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/planks.png,planks,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,cutout,base:bed;base:planks;base:wooden_door_lower_closed;base:wooden_door_lower_open,#7a5239 #5a3a2e #9a6d45 #b98a56,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/planter_bed_side.png,planter_bed_side,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:planter_bed,#4c372f #b98a56 #9a6d45 #664a39 #35272a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/planter_bed_top.png,planter_bed_top,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:planter_bed,#9a6d45 #4c372f #664a39 #b98a56 #99b552,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/plate.png,plate,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:panel;base:plate,#4a5568 #cdd6e3 #7a889c #f1f5fa #10151d,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/press_front.png,press_front,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:press,#4a5568 #cdd6e3 #7a889c #f1f5fa #10151d,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/press_side.png,press_side,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:press,#cdd6e3 #4a5568 #7a889c #f1f5fa #a6b3c6,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/press_top.png,press_top,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:press,#4a5568 #cdd6e3 #7a889c #10151d #f1f5fa,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/realm_gate_core.png,realm_gate_core,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:realm_gate_core,#7458d8 #a68cf4 #e0d4ff #4a34a0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/realm_gate_frame.png,realm_gate_frame,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:realm_gate_frame,#434b60 #5d667e #a6b3c6 #cdd6e3,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/realm_ground_1.png,realm_ground_1,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:realm_ground_1,#25908f #1b6a70 #3fb5ab #7ddcc8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/realm_ground_2.png,realm_ground_2,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:realm_ground_2,#b5601a #e08a22 #ffe08a #7a3a12 #f5b53c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/realm_ground_3.png,realm_ground_3,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:realm_ground_3,#7458d8 #4a34a0 #e0d4ff #a68cf4,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/realm_ground_4.png,realm_ground_4,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:realm_ground_4,#c2304c #8c1f3c #ffa0a8 #5a1228 #ec5a68,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/realm_ground_5.png,realm_ground_5,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:realm_ground_5,#52793f #3b5b3c #72973f #99b552 #2a3f36,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/realm_ground_6.png,realm_ground_6,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:realm_ground_6,#2c7690 #46a6b4 #d2f4f0 #1c4a66 #82d2d4,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/realm_seal_stone.png,realm_seal_stone,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:realm_seal_stone,#3c3a5c #504e78 #a68cf4 #2a2842 #68669a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/red_sand.png,red_sand,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:red_sand,#db8453 #c57247 #aa603f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/reed.png,reed,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:reed,#52793f #72973f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/reef_bridge_plank.png,reef_bridge_plank,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:reef_bridge_plank,#b98a56 #2d3345 #9a6d45 #7d879f #5d667e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/reef_crystal_rock.png,reef_crystal_rock,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:reef_crystal_rock,#7458d8 #a68cf4 #4a34a0 #e0d4ff,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/reef_slag_rock.png,reef_slag_rock,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:reef_slag_rock,#8c3a2c #6a2420 #b0583c #441818 #f5b53c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/reef_tundra_soil.png,reef_tundra_soil,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:reef_tundra_soil,#62767a #8aa0a2 #f8fbff #44585c #82d2d4,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/regolith_t1.png,regolith_t1,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:regolith_t1,#82848f #62646f #a6a8b2 #2e2f38 #464852,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/regolith_t2.png,regolith_t2,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:regolith_t2,#b88448 #946438 #d8a860 #4a3220 #6e4a2c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/regolith_t3.png,regolith_t3,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:regolith_t3,#46447c #625f9c #2e2c5a #8a86c0 #1e1c3c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/rubble.png,rubble,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:rubble,#34364a #5f647e #484b62 #787e99,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/ruin_brick.png,ruin_brick,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:kiln_brick;base:ruin_brick,#3e3e52 #2a2a3a #555468 #3b5b3c #52793f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/ruin_brick_cracked.png,ruin_brick_cracked,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:ruin_brick_cracked,#3e3e52 #2a2a3a #555468 #14141e #3b5b3c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/ruin_door_t1.png,ruin_door_t1,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:ruin_door_t1,#2a2a3a #555468 #7eeaf0 #3e3e52 #6e6d82,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/ruin_door_t2.png,ruin_door_t2,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:ruin_door_t2,#2a2a3a #555468 #f5b53c #3e3e52 #6e6d82,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/ruin_door_t3.png,ruin_door_t3,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:ruin_door_t3,#2a2a3a #555468 #a68cf4 #3e3e52 #e0d4ff,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/ruin_floor.png,ruin_floor,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:ruin_floor;base:ruin_stair,#3e3e52 #555468 #2a2a3a #6e6d82 #3b5b3c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/ruin_marker.png,ruin_marker,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,有透明像素,cutout,base:ruin_marker,#2a2a3a #555468 #3e3e52 #52793f #6e6d82,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/ruin_pillar_side.png,ruin_pillar_side,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:ruin_pillar,#555468 #3e3e52 #8a889c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/ruin_pillar_top.png,ruin_pillar_top,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:ruin_pillar,#6e6d82 #2a2a3a #555468,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/ruin_stair.png,ruin_stair,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:ruin_stair,#6e6d82 #555468 #2a2a3a #8a889c #3e3e52,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/sand.png,sand,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:sand,#c5a974 #dcc386 #a98e66,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/sandstone.png,sandstone,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:sandstone,#b8935a #d2ac6c #e4c486 #9c7a4c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/shroom_brown.png,shroom_brown,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:shroom_brown,#d3a76d #9a6d45 #b98a56 #c5a974 #dcc386,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/shroom_pale.png,shroom_pale,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:shroom_pale,#fff6fa #cdb8c4 #e8d9e0 #c5a974 #dcc386,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/shroom_red.png,shroom_red,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:shroom_red,#ffc8a8 #c8483c #f07a5a #c5a974 #dcc386,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/shrub.png,shrub,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:shrub,#52793f #3b5b3c #72973f #ec5a68 #563c33,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/silt.png,silt,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:silt,#3a342e #4e463e #625a50 #7a7064,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/slag_rock.png,slag_rock,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:slag_rock,#2c2628 #443c3e #605658 #f2b878 #1a1618,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/smelting_furnace_t1_front.png,smelting_furnace_t1_front,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:kiln_ctrl;base:smelting_furnace_t1,#4a5568 #cdd6e3 #f1f5fa #7a889c #dc8d4e,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/smelting_furnace_t1_side.png,smelting_furnace_t1_side,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:kiln_ctrl;base:smelting_furnace_t1,#cdd6e3 #4a5568 #7a889c #f1f5fa #a6b3c6,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/smelting_furnace_t1_top.png,smelting_furnace_t1_top,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:kiln_ctrl;base:smelting_furnace_t1,#4a5568 #cdd6e3 #7a889c #10151d #f1f5fa,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/snow.png,snow,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:snow,#e6edf8 #f8fbff #cfd9ec,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/snow_tuft.png,snow_tuft,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:snow_tuft,#82d2d4 #46a6b4 #2c7690 #f8fbff #d2f4f0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/solar_panel_t1_side.png,solar_panel_t1_side,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:solar_panel_t1,#434b60 #7d879f #2d3345 #5d667e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/solar_panel_t1_top.png,solar_panel_t1_top,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:solar_panel_t1,#434b60 #12204c #0a122c #1c3470 #7d879f,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/specialty_deep_glow_lichen.png,specialty_deep_glow_lichen,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:specialty_deep_glow_lichen,#28c4d4 #7eeaf0 #dffcff,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/specialty_far_ash_cap.png,specialty_far_ash_cap,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:specialty_far_ash_cap,#92929c #b2b2bc #cdb8c4 #e8d9e0 #d6d6e0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/specialty_far_slag_bloom.png,specialty_far_slag_bloom,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:specialty_far_slag_bloom,#dc8d4e #443c3e #b8683c #2c2628 #ffe08a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/specialty_frost_moss.png,specialty_frost_moss,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:specialty_frost_moss,#46a6b4 #82d2d4 #2c7690,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/specialty_near_rime_flower.png,specialty_near_rime_flower,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:specialty_near_rime_flower,#46a6b4 #82d2d4 #2c7690 #f8fbff,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/specialty_near_spore_bloom.png,specialty_near_spore_bloom,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:specialty_near_spore_bloom,#a8d090 #52793f #80ac78 #3b5b3c #ffe08a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/specialty_realm_1.png,specialty_realm_1,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:specialty_realm_1,#1b6a70 #3fb5ab #7ddcc8 #25908f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/specialty_realm_2.png,specialty_realm_2,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:specialty_realm_2,#f5b53c #52793f #e08a22 #3b5b3c #ffe08a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/specialty_realm_3.png,specialty_realm_3,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:specialty_realm_3,#4a34a0 #a68cf4 #e0d4ff #7458d8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/specialty_realm_4.png,specialty_realm_4,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:specialty_realm_4,#ec5a68 #52793f #c2304c #3b5b3c #ffa0a8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/specialty_realm_5.png,specialty_realm_5,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:specialty_realm_5,#3b5b3c #72973f #52793f #99b552,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/specialty_realm_6.png,specialty_realm_6,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:specialty_realm_6,#52793f #82d2d4 #46a6b4 #3b5b3c #d2f4f0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/specialty_red_crystal.png,specialty_red_crystal,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:specialty_red_crystal,#ec5a68 #8c1f3c #ffa0a8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/specialty_reef_crystal.png,specialty_reef_crystal,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:specialty_reef_crystal,#4a34a0 #a68cf4 #e0d4ff #7458d8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/specialty_reef_slag.png,specialty_reef_slag,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:specialty_reef_slag,#6a2418 #c8583a #f08a5a #9a3a24,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/specialty_reef_tundra.png,specialty_reef_tundra,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:specialty_reef_tundra,#b5c2de #e6edf8 #f8fbff #cfd9ec,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/specialty_resin_vine.png,specialty_resin_vine,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:specialty_resin_vine,#44803f #6aa84c #a2d06a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/spore_bulb.png,spore_bulb,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:spore_bulb,#25908f #44803f #3fb5ab #7ddcc8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/spring.png,spring,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:spring,#484b62 #5f647e #4a8fbd #3070a6 #74b4d6,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/still_t1_front.png,still_t1_front,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:still_t1,#4a5568 #cdd6e3 #10151d #7a889c #f1f5fa,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/still_t1_side.png,still_t1_side,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:still_t1,#cdd6e3 #4a5568 #7a889c #f1f5fa #10151d,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/still_t1_top.png,still_t1_top,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:still_t1,#4a5568 #cdd6e3 #7a889c #10151d #f1f5fa,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/stone.png,stone,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:rock;base:stone,#5f647e #484b62 #787e99 #b08a66 #34364a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/tag_icon_0.png,tag_icon_0,分组标签,图标,深色底白色图形，运行时乘标签颜色,16x16,,,有透明像素,,,#10151d #ffffff #1a212c,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/tag_icon_1.png,tag_icon_1,分组标签,图标,深色底白色图形，运行时乘标签颜色,16x16,,,有透明像素,,,#1a212c #10151d #ffffff,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/tag_icon_10.png,tag_icon_10,分组标签,图标,深色底白色图形，运行时乘标签颜色,16x16,,,有透明像素,,,#1a212c #10151d #ffffff,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/tag_icon_11.png,tag_icon_11,分组标签,图标,深色底白色图形，运行时乘标签颜色,16x16,,,有透明像素,,,#1a212c #10151d #ffffff,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/tag_icon_12.png,tag_icon_12,分组标签,图标,深色底白色图形，运行时乘标签颜色,16x16,,,有透明像素,,,#10151d #1a212c #ffffff,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/tag_icon_13.png,tag_icon_13,分组标签,图标,深色底白色图形，运行时乘标签颜色,16x16,,,有透明像素,,,#10151d #1a212c #ffffff,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/tag_icon_14.png,tag_icon_14,分组标签,图标,深色底白色图形，运行时乘标签颜色,16x16,,,有透明像素,,,#10151d #1a212c #ffffff,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/tag_icon_15.png,tag_icon_15,分组标签,图标,深色底白色图形，运行时乘标签颜色,16x16,,,有透明像素,,,#10151d #1a212c #ffffff,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/tag_icon_16.png,tag_icon_16,分组标签,图标,深色底白色图形，运行时乘标签颜色,16x16,,,有透明像素,,,#10151d #1a212c #ffffff,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/tag_icon_17.png,tag_icon_17,分组标签,图标,深色底白色图形，运行时乘标签颜色,16x16,,,有透明像素,,,#10151d #1a212c #ffffff,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/tag_icon_18.png,tag_icon_18,分组标签,图标,深色底白色图形，运行时乘标签颜色,16x16,,,有透明像素,,,#10151d #1a212c #ffffff,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/tag_icon_19.png,tag_icon_19,分组标签,图标,深色底白色图形，运行时乘标签颜色,16x16,,,有透明像素,,,#10151d #ffffff #1a212c,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/tag_icon_2.png,tag_icon_2,分组标签,图标,深色底白色图形，运行时乘标签颜色,16x16,,,有透明像素,,,#1a212c #10151d #ffffff,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/tag_icon_20.png,tag_icon_20,分组标签,图标,深色底白色图形，运行时乘标签颜色,16x16,,,有透明像素,,,#10151d #ffffff #1a212c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/tag_icon_21.png,tag_icon_21,分组标签,图标,深色底白色图形，运行时乘标签颜色,16x16,,,有透明像素,,,#ffffff #10151d #1a212c,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/tag_icon_22.png,tag_icon_22,分组标签,图标,深色底白色图形，运行时乘标签颜色,16x16,,,有透明像素,,,#1a212c #10151d #ffffff,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/tag_icon_23.png,tag_icon_23,分组标签,图标,深色底白色图形，运行时乘标签颜色,16x16,,,有透明像素,,,#1a212c #10151d #ffffff,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/tag_icon_24.png,tag_icon_24,分组标签,图标,深色底白色图形，运行时乘标签颜色,16x16,,,有透明像素,,,#1a212c #10151d #ffffff,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/tag_icon_25.png,tag_icon_25,分组标签,图标,深色底白色图形，运行时乘标签颜色,16x16,,,有透明像素,,,#1a212c #10151d #ffffff,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/tag_icon_26.png,tag_icon_26,分组标签,图标,深色底白色图形，运行时乘标签颜色,16x16,,,有透明像素,,,#10151d #ffffff #1a212c,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/tag_icon_27.png,tag_icon_27,分组标签,图标,深色底白色图形，运行时乘标签颜色,16x16,,,有透明像素,,,#10151d #ffffff #1a212c,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/tag_icon_28.png,tag_icon_28,分组标签,图标,深色底白色图形，运行时乘标签颜色,16x16,,,有透明像素,,,#10151d #ffffff #1a212c,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/tag_icon_29.png,tag_icon_29,分组标签,图标,深色底白色图形，运行时乘标签颜色,16x16,,,有透明像素,,,#10151d #1a212c #ffffff,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/tag_icon_3.png,tag_icon_3,分组标签,图标,深色底白色图形，运行时乘标签颜色,16x16,,,有透明像素,,,#10151d #1a212c #ffffff,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/tag_icon_30.png,tag_icon_30,分组标签,图标,深色底白色图形，运行时乘标签颜色,16x16,,,有透明像素,,,#1a212c #10151d #ffffff,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/tag_icon_31.png,tag_icon_31,分组标签,图标,深色底白色图形，运行时乘标签颜色,16x16,,,有透明像素,,,#1a212c #10151d #ffffff,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/tag_icon_4.png,tag_icon_4,分组标签,图标,深色底白色图形，运行时乘标签颜色,16x16,,,有透明像素,,,#1a212c #10151d #ffffff,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/tag_icon_5.png,tag_icon_5,分组标签,图标,深色底白色图形，运行时乘标签颜色,16x16,,,有透明像素,,,#10151d #1a212c #ffffff,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/tag_icon_6.png,tag_icon_6,分组标签,图标,深色底白色图形，运行时乘标签颜色,16x16,,,有透明像素,,,#1a212c #10151d #ffffff,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/tag_icon_7.png,tag_icon_7,分组标签,图标,深色底白色图形，运行时乘标签颜色,16x16,,,有透明像素,,,#10151d #1a212c #ffffff,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/tag_icon_8.png,tag_icon_8,分组标签,图标,深色底白色图形，运行时乘标签颜色,16x16,,,有透明像素,,,#10151d #1a212c #ffffff,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/tag_icon_9.png,tag_icon_9,分组标签,图标,深色底白色图形，运行时乘标签颜色,16x16,,,有透明像素,,,#1a212c #10151d #ffffff,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/tag_plate_edge.png,tag_plate_edge,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:cable;base:cable_t0;base:cable_t1;base:cable_t2,#1a212c #364354,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/tall_grass.png,tall_grass,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:tall_grass,#72973f #3b5b3c #52793f #99b552,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/tank_side.png,tank_side,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:tank,#4a5568 #3fb5ab #cdd6e3 #7a889c #f1f5fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/tank_top.png,tank_top,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:tank,#4a5568 #cdd6e3 #7a889c #10151d #f1f5fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/thorn_shrub.png,thorn_shrub,植物,十字面片,镂空，两片交叉；不用半透明,16x16,,,有透明像素,cutout,base:thorn_shrub,#b98a56 #7a5239 #9a6d45 #ecd9a0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/topsoil_loam.png,topsoil_loam,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:topsoil_loam,#664a39 #4c372f #826149 #3f2e2c #2c2224,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/torch.png,torch,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,有透明像素,cutout,base:torch_east;base:torch_floor;base:torch_north;base:torch_south,#6e4e3d #3f2e2c #f5b53c #e08a22 #ffe08a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/tube_ring_t0.png,tube_ring_t0,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:cable;base:cable_t0;base:fluid_pipe;base:fluid_pipe_t0,#262f3d #364354 #1a212c #10151d,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/tube_ring_t1.png,tube_ring_t1,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:cable_t1;base:fluid_pipe_t1;base:pipe_t1;base:vault_line_light,#5d667e #7d879f #434b60 #10151d #a2abc0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/tube_ring_t2.png,tube_ring_t2,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:cable_t2;base:fluid_pipe_t2;base:pipe_t2,#8e9aa8 #b1bcc8 #6b7886 #10151d #d6dee6,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/tube_ring_t3.png,tube_ring_t3,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:cable_t3;base:fluid_pipe_t3;base:pipe_t3,#b8683c #dc8d4e #8a4a32 #f2b878 #10151d,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/tube_ring_t4.png,tube_ring_t4,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:cable_t4;base:fluid_pipe_t4;base:pipe_t4,#e0ae34 #f7d251 #b88426 #10151d #fff0a0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/tube_ring_t5.png,tube_ring_t5,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:cable_t5;base:fluid_pipe_t5;base:pipe_t5,#a6b3c6 #cdd6e3 #7a889c #f1f5fa #10151d,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/tube_ring_t6.png,tube_ring_t6,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:cable_t6;base:fluid_pipe_t6;base:pipe_t6;base:vault_line_trunk,#7458d8 #a68cf4 #4a34a0 #e0d4ff #10151d,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/tube_ring_t7.png,tube_ring_t7,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:cable_t7;base:fluid_pipe_t7;base:pipe_t7,#28c4d4 #7eeaf0 #168aa0 #dffcff,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vacuum_dust.png,vacuum_dust,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vacuum_dust,#92929c #b2b2bc #585860 #d6d6e0 #74747e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_assembler_front.png,vault_assembler_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_assembler,#4a5568 #cdd6e3 #1a212c #f1f5fa #7a889c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_cell_bench_front.png,vault_cell_bench_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_cell_bench,#4a5568 #cdd6e3 #1a212c #f1f5fa #7a889c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_charger_front.png,vault_charger_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_charger,#4a5568 #cdd6e3 #1a212c #f1f5fa #ffe08a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_condenser_front.png,vault_condenser_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_condenser,#4a5568 #cdd6e3 #74b4d6 #1a212c #f1f5fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_crank_side.png,vault_crank_side,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_crank,#cdd6e3 #4a5568 #f1f5fa #7a889c #f5b53c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_crystal_block.png,vault_crystal_block,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_crystal_block;base:vault_crystal_block_slab;base:vault_crystal_block_stairs,#cdb8c4 #e8d9e0 #fff6fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_crystal_chiseled.png,vault_crystal_chiseled,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_crystal_chiseled;base:vault_crystal_chiseled_slab;base:vault_crystal_chiseled_stairs,#cdb8c4 #e8d9e0 #fff6fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_crystal_lamp.png,vault_crystal_lamp,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_crystal_lamp,#e8d9e0 #cdb8c4 #fff6fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_crystal_ribbed.png,vault_crystal_ribbed,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_crystal_ribbed;base:vault_crystal_ribbed_slab;base:vault_crystal_ribbed_stairs,#cdb8c4 #e8d9e0 #fff6fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_frame.png,vault_frame,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_frame,#cdd6e3 #a6b3c6 #f1f5fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_glass.png,vault_glass,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,有透明像素,cutout,base:vault_glass,#dcf0f6 #ffffff,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_glass_lit.png,vault_glass_lit,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_glass_lit,#e8d9e0 #fff6fa #cdb8c4,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_grinder_front.png,vault_grinder_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_grinder,#4a5568 #cdd6e3 #1a212c #0e4a5c #f1f5fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_growth_booster_front.png,vault_growth_booster_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_growth_booster,#4a5568 #cdd6e3 #1a212c #0e4a5c #f1f5fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_hub_core_front.png,vault_hub_core_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_hub_core,#4a5568 #cdd6e3 #1a212c #f1f5fa #7a889c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_line_light_arm.png,vault_line_light_arm,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:vault_line_light,#10151d #4a34a0 #5d667e #7d879f #262f3d,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/vault_line_light_core.png,vault_line_light_core,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:vault_line_light,#10151d #1a212c #7d879f #4a34a0 #5d667e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_line_light_cube.png,vault_line_light_cube,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:vault_line_light,#10151d #1a212c #5d667e #4a34a0 #7d879f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_line_light_glow.png,vault_line_light_glow,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:vault_line_light,#4a34a0 #7458d8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_line_light_rail.png,vault_line_light_rail,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:vault_line_light,#1a212c #7d879f #10151d #262f3d #5d667e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_line_trunk_arm.png,vault_line_trunk_arm,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:vault_line_trunk,#10151d #a68cf4 #1a212c #7458d8 #262f3d,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/vault_line_trunk_core.png,vault_line_trunk_core,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,有透明像素,opaque,base:vault_line_trunk,#10151d #1a212c #a68cf4 #7458d8 #e0d4ff,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/vault_line_trunk_cube.png,vault_line_trunk_cube,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:vault_line_trunk,#10151d #1a212c #a68cf4 #7458d8 #e0d4ff,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/vault_line_trunk_glow.png,vault_line_trunk_glow,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:vault_line_trunk,#a68cf4 #e0d4ff,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_line_trunk_rail.png,vault_line_trunk_rail,线缆管道,部件,三维连接器的核心、臂、轨道、辉光；必须完全不透明,16x16,,,完全不透明,opaque,base:vault_line_trunk,#1a212c #a68cf4 #10151d #262f3d #7458d8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_ore_resonite.png,vault_ore_resonite,矿石,矿脉,岩石底图叠矿点，暖色矿物斑点,16x16,,,完全不透明,opaque,base:vault_ore_resonite,#787e99 #5f647e #9399b2 #e8d9e0 #cdb8c4,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_ore_resonite_charged.png,vault_ore_resonite_charged,矿石,矿脉,岩石底图叠矿点，暖色矿物斑点,16x16,,,完全不透明,opaque,base:vault_ore_resonite_charged,#5f647e #787e99 #9399b2 #fff6fa #28c4d4,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_panel_lit_bright.png,vault_panel_lit_bright,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_panel_lit_bright,#a6b3c6 #cdd6e3 #f1f5fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_panel_lit_dark.png,vault_panel_lit_dark,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_panel_lit_dark,#364354 #262f3d #506278,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_port_ext_fluid_front.png,vault_port_ext_fluid_front,流体与透明,半透明,只有水和玻璃类允许半透明,16x16,,,完全不透明,opaque,base:vault_port_ext_fluid,#4a5568 #cdd6e3 #1a212c #f1f5fa #74b4d6,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_port_ext_front.png,vault_port_ext_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_port_ext,#4a5568 #cdd6e3 #1a212c #f1f5fa #7a889c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_port_feed_front.png,vault_port_feed_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_port_feed,#4a5568 #cdd6e3 #1a212c #0e4a5c #f1f5fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_port_gate_front.png,vault_port_gate_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_port_gate,#4a5568 #cdd6e3 #1a212c #f1f5fa #e0d4ff,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_port_in_fluid_front.png,vault_port_in_fluid_front,流体与透明,半透明,只有水和玻璃类允许半透明,16x16,,,完全不透明,opaque,base:vault_port_in_fluid,#4a5568 #cdd6e3 #1a212c #f1f5fa #74b4d6,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_port_in_front.png,vault_port_in_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_port_in,#4a5568 #cdd6e3 #1a212c #f1f5fa #d2ffe0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_port_out_fluid_front.png,vault_port_out_fluid_front,流体与透明,半透明,只有水和玻璃类允许半透明,16x16,,,完全不透明,opaque,base:vault_port_out_fluid,#4a5568 #cdd6e3 #1a212c #f1f5fa #7a889c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_port_out_front.png,vault_port_out_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_port_out,#4a5568 #cdd6e3 #1a212c #f1f5fa #7a889c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_port_restock_front.png,vault_port_restock_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_port_restock,#4a5568 #cdd6e3 #dffcff #1a212c #f1f5fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_port_signal_front.png,vault_port_signal_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_port_signal,#4a5568 #cdd6e3 #1a212c #7a3a12 #f1f5fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_port_toggle_front.png,vault_port_toggle_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_port_toggle,#4a5568 #cdd6e3 #1a212c #f1f5fa #7a889c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_port_toggle_inv_front.png,vault_port_toggle_inv_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_port_toggle_inv,#4a5568 #cdd6e3 #1a212c #f1f5fa #ffe08a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_prism_block.png,vault_prism_block,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_prism_block;base:vault_prism_block_slab;base:vault_prism_block_stairs,#46a6b4 #82d2d4 #d2f4f0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_proc_buffer_t1_side.png,vault_proc_buffer_t1_side,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_proc_buffer_t1,#cdd6e3 #4a5568 #f1f5fa #7a889c #7eeaf0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_proc_buffer_t2_side.png,vault_proc_buffer_t2_side,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_proc_buffer_t2,#cdd6e3 #4a5568 #f1f5fa #7a889c #7eeaf0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_proc_buffer_t3_side.png,vault_proc_buffer_t3_side,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_proc_buffer_t3,#cdd6e3 #4a5568 #f1f5fa #7a889c #7eeaf0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_proc_buffer_t4_side.png,vault_proc_buffer_t4_side,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_proc_buffer_t4,#cdd6e3 #4a5568 #f1f5fa #7a889c #7eeaf0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_proc_core_t1_side.png,vault_proc_core_t1_side,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_proc_core_t1,#cdd6e3 #4a5568 #f1f5fa #7a889c #7eeaf0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_proc_core_t2_side.png,vault_proc_core_t2_side,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_proc_core_t2,#cdd6e3 #4a5568 #f1f5fa #7a889c #7eeaf0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_proc_core_t3_side.png,vault_proc_core_t3_side,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_proc_core_t3,#cdd6e3 #4a5568 #f1f5fa #7a889c #7eeaf0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_proc_core_t4_side.png,vault_proc_core_t4_side,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_proc_core_t4,#cdd6e3 #4a5568 #f1f5fa #7a889c #7eeaf0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_proc_monitor_front.png,vault_proc_monitor_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_proc_monitor,#4a5568 #cdd6e3 #1a212c #f1f5fa #dffcff,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_proc_shell_side.png,vault_proc_shell_side,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_proc_shell,#cdd6e3 #4a5568 #f1f5fa #7a889c #7eeaf0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_rack_front.png,vault_rack_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_rack,#4a5568 #cdd6e3 #1a212c #f1f5fa #7a889c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_screen_stock_front.png,vault_screen_stock_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_screen_stock,#4a5568 #cdd6e3 #1a212c #f1f5fa #e0d4ff,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_screen_swap_front.png,vault_screen_swap_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_screen_swap,#4a5568 #cdd6e3 #1a212c #2c1f5a #f1f5fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_sensor_lux_front.png,vault_sensor_lux_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_sensor_lux,#4a5568 #cdd6e3 #1a212c #7a3a12 #f1f5fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_side_amber.png,vault_side_amber,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:kiln_port;base:vault_charger;base:vault_port_signal;base:vault_port_toggle,#cdd6e3 #4a5568 #f1f5fa #7a889c #f5b53c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_side_crystal.png,vault_side_crystal,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_term_secure;base:vault_tunnel_signal,#cdd6e3 #4a5568 #f1f5fa #7a889c #ec5a68,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_side_frost.png,vault_side_frost,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_spatial_io,#cdd6e3 #4a5568 #f1f5fa #7a889c #82d2d4,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_side_glow.png,vault_side_glow,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_assembler;base:vault_grinder;base:vault_growth_booster;base:vault_port_feed,#cdd6e3 #4a5568 #f1f5fa #7a889c #7eeaf0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_side_quartz.png,vault_side_quartz,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_tunnel_light,#cdd6e3 #4a5568 #f1f5fa #7a889c #e8d9e0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_side_tubegreen.png,vault_side_tubegreen,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_port_in;base:vault_port_out;base:vault_term_feed;base:vault_tunnel_item,#cdd6e3 #4a5568 #f1f5fa #7a889c #7ae89a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_side_violet.png,vault_side_violet,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_cell_bench;base:vault_hub_core;base:vault_port_ext;base:vault_port_gate,#cdd6e3 #4a5568 #f1f5fa #7a889c #a68cf4,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_side_water.png,vault_side_water,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_condenser;base:vault_port_ext_fluid;base:vault_port_in_fluid;base:vault_port_out_fluid,#cdd6e3 #4a5568 #f1f5fa #7a889c #4a8fbd,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_slate.png,vault_slate,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_slate;base:vault_slate_slab;base:vault_slate_stairs,#5f647e #9399b2,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_slate_brick.png,vault_slate_brick,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_slate_brick;base:vault_slate_brick_slab;base:vault_slate_brick_stairs,#5f647e #787e99 #9399b2,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_slate_tile.png,vault_slate_tile,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_slate_tile;base:vault_slate_tile_slab;base:vault_slate_tile_stairs,#787e99 #5f647e #9399b2,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_spatial_io_front.png,vault_spatial_io_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_spatial_io,#4a5568 #cdd6e3 #1a212c #f1f5fa #7a889c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_spatial_pylon_side.png,vault_spatial_pylon_side,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_spatial_pylon,#cdd6e3 #4a5568 #f1f5fa #7a889c #82d2d4,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_stamper_front.png,vault_stamper_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_stamper,#4a5568 #cdd6e3 #1a212c #f1f5fa #dffcff,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_term_card_front.png,vault_term_card_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_term_card,#4a5568 #cdd6e3 #1a212c #f1f5fa #dffcff,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_term_craft_front.png,vault_term_craft_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_term_craft,#4a5568 #cdd6e3 #1a212c #0e4a5c #f1f5fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_term_feed_front.png,vault_term_feed_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_term_feed,#4a5568 #cdd6e3 #1a212c #f1f5fa #7a889c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_term_fluid_front.png,vault_term_fluid_front,流体与透明,半透明,只有水和玻璃类允许半透明,16x16,,,完全不透明,opaque,base:vault_term_fluid,#4a5568 #cdd6e3 #1a212c #f1f5fa #74b4d6,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_term_front.png,vault_term_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_term,#4a5568 #cdd6e3 #1a212c #f1f5fa #7a889c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_term_roster_front.png,vault_term_roster_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_term_roster,#4a5568 #cdd6e3 #1a212c #f1f5fa #7a889c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_term_secure_front.png,vault_term_secure_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_term_secure,#4a5568 #cdd6e3 #1a212c #5a1228 #f1f5fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_top_amber.png,vault_top_amber,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:kiln_port;base:vault_charger;base:vault_crank;base:vault_port_signal,#cdd6e3 #4a5568 #7a889c #f1f5fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_top_crystal.png,vault_top_crystal,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_term_secure;base:vault_tunnel_signal,#cdd6e3 #4a5568 #7a889c #f1f5fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_top_frost.png,vault_top_frost,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_spatial_io;base:vault_spatial_pylon,#cdd6e3 #4a5568 #7a889c #f1f5fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_top_glow.png,vault_top_glow,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_assembler;base:vault_grinder;base:vault_growth_booster;base:vault_port_feed,#cdd6e3 #4a5568 #7a889c #f1f5fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_top_quartz.png,vault_top_quartz,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_tunnel_light,#cdd6e3 #4a5568 #7a889c #f1f5fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_top_tubegreen.png,vault_top_tubegreen,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_port_in;base:vault_port_out;base:vault_term_feed;base:vault_tunnel_item,#cdd6e3 #4a5568 #7a889c #f1f5fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_top_violet.png,vault_top_violet,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_cell_bench;base:vault_hub_core;base:vault_port_ext;base:vault_port_gate,#cdd6e3 #4a5568 #7a889c #f1f5fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_top_water.png,vault_top_water,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_condenser;base:vault_port_ext_fluid;base:vault_port_in_fluid;base:vault_port_out_fluid,#cdd6e3 #4a5568 #7a889c #f1f5fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_tunnel_channel_front.png,vault_tunnel_channel_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_tunnel_channel,#4a5568 #cdd6e3 #1a212c #2c1f5a #f1f5fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_tunnel_fluid_front.png,vault_tunnel_fluid_front,流体与透明,半透明,只有水和玻璃类允许半透明,16x16,,,完全不透明,opaque,base:vault_tunnel_fluid,#4a5568 #cdd6e3 #1a212c #f1f5fa #7a889c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_tunnel_item_front.png,vault_tunnel_item_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_tunnel_item,#4a5568 #cdd6e3 #1a212c #0f4a2a #f1f5fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_tunnel_light_front.png,vault_tunnel_light_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_tunnel_light,#4a5568 #cdd6e3 #1a212c #f1f5fa #7a889c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_tunnel_power_front.png,vault_tunnel_power_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:kiln_port;base:vault_tunnel_power,#4a5568 #cdd6e3 #1a212c #f1f5fa #ffe08a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_tunnel_signal_front.png,vault_tunnel_signal_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_tunnel_signal,#4a5568 #cdd6e3 #1a212c #5a1228 #f1f5fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/vault_wireless_point_front.png,vault_wireless_point_front,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:vault_wireless_point,#4a5568 #cdd6e3 #1a212c #f1f5fa #7a889c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/volcanic_glass.png,volcanic_glass,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:volcanic_glass,#2a1e4a #1a1230 #3e2e6a #5e4a92 #c896ff,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/warehouse_front.png,warehouse_front,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:warehouse,#4a5568 #364354 #cdd6e3 #262f3d #7a889c,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/warehouse_side.png,warehouse_side,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:warehouse,#cdd6e3 #4a5568 #7a889c #f1f5fa #a6b3c6,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/warehouse_top.png,warehouse_top,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:warehouse,#4a5568 #cdd6e3 #7a889c #10151d #f1f5fa,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/water.png,water,流体与透明,半透明,只有水和玻璃类允许半透明,16x64,是,,有透明像素,translucent,base:water;base:water_flow1;base:water_flow2;base:water_flow3,#4a8fbd #3070a6 #25568c #3070a6 #3070a6,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/water_pump_t1_front.png,water_pump_t1_front,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:water_pump_t1,#4a5568 #cdd6e3 #10151d #7a889c #f1f5fa,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/water_pump_t1_side.png,water_pump_t1_side,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:water_pump_t1,#cdd6e3 #4a5568 #7a889c #f1f5fa #10151d,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/water_pump_t1_top.png,water_pump_t1_top,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:water_pump_t1,#4a5568 #cdd6e3 #7a889c #10151d #f1f5fa,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/wire_drawer_t1_front.png,wire_drawer_t1_front,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:wire_drawer_t1,#4a5568 #cdd6e3 #7a889c #f1f5fa #10151d,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/wire_drawer_t1_side.png,wire_drawer_t1_side,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:wire_drawer_t1,#cdd6e3 #4a5568 #7a889c #f1f5fa #a6b3c6,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/wire_drawer_t1_top.png,wire_drawer_t1_top,机器,外壳与正面,珍珠金属外壳，正面是彩色屏幕；正面永远朝左面,16x16,,,完全不透明,opaque,base:wire_drawer_t1,#4a5568 #cdd6e3 #7a889c #10151d #f1f5fa,是,P2,原生程序绘制，保留结构，只调细节和质感
+textures/block/workbench_side.png,workbench_side,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:workbench,#9a6d45 #3f2e2c #7a5239 #5a3a2e #b98a56,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/block/workbench_top.png,workbench_top,地形,方块表面,无缝贴图，噪声回绕，3 个相邻色阶为主,16x16,,,完全不透明,opaque,base:workbench,#9a6d45 #3f2e2c #b98a56 #5a3a2e #7a5239,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/assembler.png,assembler,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7f8494 #4b5468 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/battery.png,battery,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7f8494 #4b5468 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/bed.png,bed,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#2c2224 #7a5239 #5a2f26 #dc8d4e #cfd9ec,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/berry.png,berry,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#b6244e #712448 #e3a9b2,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/biome_surface_boreal.png,biome_surface_boreal,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#503c35 #6a4f43 #35523f #533c36 #263f35,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/biome_surface_dry_steppe.png,biome_surface_dry_steppe,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#503c35 #b09a4a #6a4f43 #533c36 #8f7838,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/biome_surface_gravel_flat.png,biome_surface_gravel_flat,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#503c35 #6a4f43 #868892 #533c36 #a4a6ae,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/biome_surface_highland.png,biome_surface_highland,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#503c35 #6a4f43 #3b5b3c #52793f #533c36,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/biome_surface_riverbank.png,biome_surface_riverbank,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#503c35 #c5a974 #6a4f43 #533c36 #3f2d2b,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/biome_surface_snow_ridge.png,biome_surface_snow_ridge,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#503c35 #6a4f43 #b5c2de #cfd9ec #533c36,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/biome_surface_wetland.png,biome_surface_wetland,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#503c35 #6a4f43 #4c8458 #34664c #533c36,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/bloom_blue.png,bloom_blue,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#4a8fbd #52793f #3b5b3c #72973f #3070a6,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/bloom_gold.png,bloom_gold,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#52793f #f5b53c #e08a22 #3b5b3c #72973f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/bloom_violet.png,bloom_violet,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#52793f #a68cf4 #7458d8 #3b5b3c #99b552,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/bloom_white.png,bloom_white,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#52793f #3b5b3c #e6edf8 #cfd9ec #72973f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/bog_flower.png,bog_flower,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#72973f #a68cf4 #52793f #7458d8 #3b5b3c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/bucket.png,bucket,物品图标,桶,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#5d667e #434b60 #a2abc0 #7d879f #2d3345,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/bucket_bitumen.png,bucket_bitumen,物品图标,桶,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#5d667e #434b60 #a2abc0 #7d879f #34343c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/bucket_crude_oil.png,bucket_crude_oil,物品图标,桶,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#5d667e #434b60 #a2abc0 #7d879f #5a4a34,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/bucket_heavy_oil.png,bucket_heavy_oil,物品图标,桶,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#5d667e #434b60 #a2abc0 #7d879f #a8702c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/bucket_hydrogen.png,bucket_hydrogen,物品图标,桶,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#5d667e #434b60 #a2abc0 #7d879f #d4f8fc,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/bucket_lava.png,bucket_lava,物品图标,桶,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#5d667e #434b60 #a2abc0 #7d879f #ffd070,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/bucket_naphtha.png,bucket_naphtha,物品图标,桶,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#5d667e #434b60 #a2abc0 #7d879f #fff0a8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/bucket_oxygen.png,bucket_oxygen,物品图标,桶,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#5d667e #434b60 #a2abc0 #7d879f #eef4ff,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/bucket_residue_k3.png,bucket_residue_k3,物品图标,桶,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#5d667e #434b60 #a2abc0 #7d879f #7a4a30,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/bucket_water.png,bucket_water,物品图标,桶,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#5d667e #434b60 #a2abc0 #7d879f #a8d4ff,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/bulk_core.png,bulk_core,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#1b6a70 #3fb5ab #2d3345 #7d879f #7ddcc8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/cable.png,cable,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#b5601a #10151d #364354 #506278,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/cable_t0.png,cable_t0,物品图标,线缆管道图标,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#b1784c #d99354 #865b3c #7c4422 #c96f2b,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/cable_t1.png,cable_t1,物品图标,线缆管道图标,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#b69f86 #897867 #dec39a #d0b48f #806f60,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/cable_t2.png,cable_t2,物品图标,线缆管道图标,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#d9b784 #b19674 #867159 #7c654c #a48563,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/cable_t3.png,cable_t3,物品图标,线缆管道图标,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cea972 #a88a65 #7f684e #72583c #97754d,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/cable_t4.png,cable_t4,物品图标,线缆管道图标,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#775f46 #9d7e5a #c09a64 #a57a42 #87643e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/cable_t5.png,cable_t5,物品图标,线缆管道图标,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#6d5841 #917554 #b18f5d #906a38 #765635,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/cable_t6.png,cable_t6,物品图标,线缆管道图标,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#4c3725 #7c5a30 #65492f #a38458 #856c50,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/cable_t7.png,cable_t7,物品图标,线缆管道图标,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#6a4b28 #412e20 #563d28 #7b644b #5d4b3a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/cactus.png,cactus,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#2f5a38 #264935 #568946 #1d372a #416837,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/cactus_flower.png,cactus_flower,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#c8483c #f07a5a #ffe08a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/charcoal.png,charcoal,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#2a2a38 #1b1b26 #3d3d4f #563c33 #101018,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/chest.png,chest,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#1a212c #090d19 #151b2c #101423 #0d111f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/chest_copper.png,chest_copper,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#1a212c #090d19 #151b2c #101423 #0d111f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/chest_iron.png,chest_iron,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#1a212c #090d19 #151b2c #101423 #0d111f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/circuit.png,circuit,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#44803f #2f5a38 #7ddcc8 #3fb5ab #ffe08a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/clay.png,clay,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#3e3748 #645a68 #52495d #6a6279 #82788a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/clump_crust.png,clump_crust,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#80705e #685b55 #4f4542 #635651 #837268,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/clump_rock.png,clump_rock,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#625248 #504343 #3c3234 #4f4542 #443832,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/coal.png,coal,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#2a2a38 #101018 #555569 #a2abc0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/cobble.png,cobble,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#202135 #34364a #2a2c44 #3a3e56 #4d526f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/cooled_basalt.png,cooled_basalt,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#1c1c24 #222232 #1a1a28 #2f2f41 #11111e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/cooler_t2.png,cooler_t2,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7f8494 #3c455d #2d3448 #4a5568 #cdd6e3,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/cooling_rack.png,cooling_rack,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7f8494 #4b5468 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/copper_dust.png,copper_dust,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#b8683c #e4c3ac #cd8e60,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/copper_ingot.png,copper_ingot,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#b8683c #dc8d4e #f2b878 #5a2f26,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/copper_ore.png,copper_ore,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#5f647e #34364a #9399b2 #dc8d4e #b8683c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/copper_pick.png,copper_pick,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#b98a56 #8a4a32 #dc8d4e #f2b878,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/copper_plate.png,copper_plate,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#b8683c #3f2c26 #e4c3ac,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/copper_rod.png,copper_rod,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#e4c3ac #3f2c26 #b8683c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/crusher.png,crusher,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7f8494 #4b5468 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/deep_stone.png,deep_stone,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#30313f #27283b #1d1e2f #272838 #40424f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/dirt.png,dirt,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#503c35 #826149 #6a4f43 #533c36 #664a39,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/dry_bush.png,dry_bush,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#b98a56 #7a5239 #9a6d45,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/electrolyzer_t1.png,electrolyzer_t1,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7f8494 #3c455d #2d3448 #4a5568 #cdd6e3,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/fiber.png,fiber,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#c5a974 #dcc386 #44803f #1f3a2a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/flow_tool.png,flow_tool,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#10151d #cdd6e3 #f5b53c #a6b3c6 #f1f5fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/fluid_pipe.png,fluid_pipe,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#25568c #1a212c #10151d #506278 #364354,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/fluid_pipe_t1.png,fluid_pipe_t1,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#25568c #1a212c #10151d #7d879f #5d667e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/fluid_pipe_t2.png,fluid_pipe_t2,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#25568c #10151d #1a212c #b1bcc8 #8e9aa8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/fluid_pipe_t3.png,fluid_pipe_t3,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#3070a6 #10151d #1a212c #dc8d4e #b8683c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/fluid_pipe_t4.png,fluid_pipe_t4,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#3070a6 #10151d #1a212c #f7d251 #e0ae34,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/fluid_pipe_t5.png,fluid_pipe_t5,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#3070a6 #10151d #1a212c #cdd6e3 #a6b3c6,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/fluid_pipe_t6.png,fluid_pipe_t6,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#4a8fbd #10151d #1a212c #a68cf4 #7458d8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/fluid_pipe_t7.png,fluid_pipe_t7,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#4a8fbd #10151d #1a212c #7eeaf0 #28c4d4,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/former_t1.png,former_t1,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7f8494 #4b5468 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/fractionator_t2.png,fractionator_t2,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7f8494 #3c455d #2d3448 #4a5568 #cdd6e3,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/fractionator_t3.png,fractionator_t3,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7f8494 #3c455d #2d3448 #4a5568 #cdd6e3,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/frame_pack.png,frame_pack,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#434b60 #2d3345 #a2abc0 #7d879f #f5b53c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/furnace.png,furnace,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#4d526f #484b62 #2c2e44 #202135 #34364a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/gear.png,gear,物品图标,材料形态,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#434b60 #7d879f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/generator.png,generator,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7f8494 #4b5468 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/glass.png,glass,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#93adbf #6f8392 #b4d4e0 #ffffff #d1d1d9,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/glassy_rock.png,glassy_rock,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#222a41 #1a2033 #2a3446 #111525 #dcf0f6,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/glow_fern.png,glow_fern,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#25908f #3fb5ab #1b6a70 #7ddcc8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/grass.png,grass,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#503c35 #6a4f43 #62833b #516c30 #3c512c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/gravel.png,gravel,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#484b62 #4d526f #3b3d58 #3a3e56 #664a39,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/ice.png,ice,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7fa5c2 #9ccae4 #607d95 #798d9e #c4e4f2,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/ice_bloom.png,ice_bloom,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#5a88b8 #78a8d0 #9ccae4 #eaf8ff,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/iron_dust.png,iron_dust,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#8c7468 #d3c7bc #af967f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/iron_ingot.png,iron_ingot,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#8c7468 #ad9684 #cdb9a2 #4a3a3a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/iron_ore.png,iron_ore,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#5f647e #34364a #9399b2 #ad9684 #8c7468,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/iron_pick.png,iron_pick,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#b98a56 #6b5650 #ad9684 #cdb9a2,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/iron_plate.png,iron_plate,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#8c7468 #332f33 #d3c7bc,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/iron_rod.png,iron_rod,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#d3c7bc #332f33 #8c7468,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/iron_tube.png,iron_tube,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#d3c7bc #af967f #5a5056 #8c7468 #332f33,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/kiln_brick.png,kiln_brick,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#26263a #32324b #3e3e52 #2a2a3a #1a1a2b,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/kiln_ctrl.png,kiln_ctrl,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7f8494 #4b5468 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/kiln_port.png,kiln_port,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/labeler.png,labeler,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#10151d #a6b3c6 #f1f5fa #7458d8 #cdd6e3,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/lathe_t1.png,lathe_t1,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7f8494 #4b5468 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/leather_pack.png,leather_pack,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#2c2224 #8a4a32 #6e4e3d #3f2e2c #a2abc0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/leaves.png,leaves,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#a0a0a8 #a8a8a8 #797981 #c4c4c4 #686870,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/leaves_birch.png,leaves_birch,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#a8a8a8 #898991 #797981 #a0a0a8 #c4c4c4,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/leaves_pine.png,leaves_pine,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#414149 #8a8a8a #56565e #6a6a6a #717179,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/leaves_steam.png,leaves_steam,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#c4c4c4 #a0a0a8 #797981 #a8a8a8 #686870,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/limestone.png,limestone,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#807a6d #cfc6a4 #a9a28e #b0a688 #bcb6a5,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/log.png,log,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#9a6d45 #33252c #271c23 #44302d #463131,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/log_birch.png,log_birch,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#9a6d45 #a09da8 #797781 #716d7e #bab9bf,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/log_pine.png,log_pine,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#9a6d45 #372021 #2a181b #512e2a #3d2322,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/log_steam.png,log_steam,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#9a6d45 #364757 #485f70 #222f3c #1a232f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/moss_stone.png,moss_stone,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#3b3d58 #484b62 #5f647e #2c2e44 #3a3e56,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/needle_shrub.png,needle_shrub,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#52793f #72973f #3b5b3c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/nickel_ore.png,nickel_ore,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#5f647e #34364a #9399b2 #98b8a0 #74917a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/ore_sulfur.png,ore_sulfur,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#4d526f #3a3e56 #5f647e #484b62 #2c2e44,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/permafrost.png,permafrost,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#68788c #404a5e #55627a #8496a8 #515d70,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/pine_sprout.png,pine_sprout,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#52793f #3b5b3c #563c33 #72973f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/pipe.png,pipe,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#1c8a48 #1a212c #10151d #506278 #364354,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/pipe_t1.png,pipe_t1,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#1c8a48 #1a212c #10151d #7d879f #5d667e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/pipe_t2.png,pipe_t2,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#1c8a48 #10151d #1a212c #b1bcc8 #8e9aa8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/pipe_t3.png,pipe_t3,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#34c264 #10151d #1a212c #dc8d4e #b8683c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/pipe_t4.png,pipe_t4,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#34c264 #10151d #1a212c #f7d251 #e0ae34,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/pipe_t5.png,pipe_t5,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#34c264 #10151d #1a212c #cdd6e3 #a6b3c6,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/pipe_t6.png,pipe_t6,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7ae89a #10151d #1a212c #a68cf4 #7458d8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/pipe_t7.png,pipe_t7,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7ae89a #10151d #1a212c #7eeaf0 #28c4d4,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/plank.png,plank,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#644336 #492f2d #7a5239 #4b322b #372324,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/plate.png,plate,物品图标,材料形态,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#8c7468 #4a3a3a #cdb9a2,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/pouch.png,pouch,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#8e9aa8 #6b7886 #b1bcc8 #e08a22 #4a5662,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/press.png,press,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7f8494 #4b5468 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/quartz.png,quartz,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdb8c4 #7a6678 #fff6fa #a2abc0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/realm_ground_1.png,realm_ground_1,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#25908f #1e767d #165960 #10414d #165663,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/realm_ground_2.png,realm_ground_2,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#b5601a #703b18 #944e1d #b77123 #8a551d,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/realm_ground_3.png,realm_ground_3,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7458d8 #5f48b9 #47368d #2d206b #4a34a0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/realm_ground_4.png,realm_ground_4,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#8c1f3c #721939 #56132d #c2304c #781d37,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/realm_ground_5.png,realm_ground_5,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#324b2f #52793f #43633b #3b5b3c #304a39,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/realm_ground_6.png,realm_ground_6,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#1b4961 #24607e #2c7690 #39889b #2b6677,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/red_sand.png,red_sand,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#db8453 #a15d42 #7a4634 #b36c4c #87513b,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/reef_bridge_plank.png,reef_bridge_plank,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#b98a56 #72553d #97714e #1b1f32 #7e5940,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/reef_crystal_rock.png,reef_crystal_rock,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#5f48b9 #7458d8 #47368d #a68cf4 #66569f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/reef_slag_rock.png,reef_slag_rock,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#41161b #722f2c #6a2420 #561d22 #8c3a2c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/reef_tundra_soil.png,reef_tundra_soil,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#62767a #50606c #55636c #71838c #3c4953,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/regolith_t1.png,regolith_t1,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#82848f #505160 #6a6c7d #505263 #3c3e4c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/regolith_t2.png,regolith_t2,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#b88448 #725134 #966c43 #795235 #5b3e2a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/regolith_t3.png,regolith_t3,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#2b2a54 #46447c #39376d #504d87 #1c1b3f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/roast_meat.png,roast_meat,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#a05a23 #bd844f #dbbda2 #38281f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/ruin_brick.png,ruin_brick,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#26263a #32324b #3e3e52 #2a2a3a #1a1a2b,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/ruin_brick_cracked.png,ruin_brick_cracked,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#26263a #32324b #2a2a3a #3e3e52 #1a1a2b,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/ruin_door_t1.png,ruin_door_t1,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#2a2a3a #222237 #1a1a2b #555468 #45445d,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/ruin_door_t2.png,ruin_door_t2,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#2a2a3a #222237 #1a1a2b #343448 #555468,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/ruin_door_t3.png,ruin_door_t3,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#2a2a3a #222237 #1a1a2b #555468 #45445d,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/ruin_floor.png,ruin_floor,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#26263a #32324b #3e3e52 #45445d #2a2a3a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/ruin_marker.png,ruin_marker,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#2a2a3a #343448 #222237 #1a1a2b #45445d,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/ruin_pillar.png,ruin_pillar,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#343448 #45445d #6e6d82 #2a2a3a #32324b,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/ruin_stair.png,ruin_stair,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#3e3e52 #5a5972 #555468 #444358 #2a2a3a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/sand.png,sand,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#c5a974 #a18a67 #7a684f #88785b #b49f75,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/sandstone.png,sandstone,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#725b3f #967851 #b8935a #d2ac6c #ac8d60,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/shroom_brown.png,shroom_brown,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#d3a76d #9a6d45 #b98a56 #c5a974 #dcc386,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/shroom_pale.png,shroom_pale,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#fff6fa #cdb8c4 #e8d9e0 #c5a974 #dcc386,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/shroom_red.png,shroom_red,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#ffc8a8 #c8483c #f07a5a #c5a974 #dcc386,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/silt.png,silt,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#3a342e #2f2a2d #232024 #3f393a #302b2e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/slag_rock.png,slag_rock,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#37313a #443c3e #2c2628 #1b1720 #2a252e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/smelting_furnace_t1.png,smelting_furnace_t1,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7f8494 #4b5468 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/snow.png,snow,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#8e92a1 #e6edf8 #bcc2d3 #cbcdd9 #f8fbff,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/solar_crystal_slice.png,solar_crystal_slice,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#1c3470 #7aa0d6 #12204c #34589c #e6f4ff,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/solar_panel_t1.png,solar_panel_t1,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#34589c #12204c #1c3470 #5d667e #2d3345,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/specialty_deep_glow_lichen.png,specialty_deep_glow_lichen,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#28c4d4 #7eeaf0 #dffcff,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/specialty_far_ash_cap.png,specialty_far_ash_cap,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#92929c #b2b2bc #cdb8c4 #e8d9e0 #d6d6e0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/specialty_far_slag_bloom.png,specialty_far_slag_bloom,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#dc8d4e #443c3e #b8683c #2c2628 #ffe08a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/specialty_frost_moss.png,specialty_frost_moss,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#46a6b4 #82d2d4 #2c7690,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/specialty_near_rime_flower.png,specialty_near_rime_flower,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#46a6b4 #82d2d4 #2c7690 #f8fbff,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/specialty_near_spore_bloom.png,specialty_near_spore_bloom,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#a8d090 #52793f #80ac78 #3b5b3c #ffe08a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/specialty_realm_1.png,specialty_realm_1,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#1b6a70 #3fb5ab #7ddcc8 #25908f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/specialty_realm_2.png,specialty_realm_2,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#f5b53c #52793f #e08a22 #3b5b3c #ffe08a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/specialty_realm_3.png,specialty_realm_3,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#4a34a0 #a68cf4 #e0d4ff #7458d8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/specialty_realm_4.png,specialty_realm_4,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#ec5a68 #52793f #c2304c #3b5b3c #ffa0a8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/specialty_realm_5.png,specialty_realm_5,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#3b5b3c #72973f #52793f #99b552,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/specialty_realm_6.png,specialty_realm_6,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#52793f #82d2d4 #46a6b4 #3b5b3c #d2f4f0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/specialty_red_crystal.png,specialty_red_crystal,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#ec5a68 #8c1f3c #ffa0a8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/specialty_reef_crystal.png,specialty_reef_crystal,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#4a34a0 #a68cf4 #e0d4ff #7458d8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/specialty_reef_slag.png,specialty_reef_slag,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#6a2418 #c8583a #f08a5a #9a3a24,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/specialty_reef_tundra.png,specialty_reef_tundra,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#b5c2de #e6edf8 #f8fbff #cfd9ec,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/specialty_resin_vine.png,specialty_resin_vine,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#44803f #6aa84c #a2d06a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/spore_bulb.png,spore_bulb,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#25908f #44803f #3fb5ab #7ddcc8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/stick.png,stick,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#b98a56 #563c33,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/still_t1.png,still_t1,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7f8494 #3c455d #2d3448 #4a5568 #cdd6e3,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/stone.png,stone,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#4d526f #3a3e56 #5f647e #484b62 #2c2e44,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/strap.png,strap,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#6e4e3d #7a5239 #3f2e2c #5d667e #a2abc0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/sulfur.png,sulfur,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#d4b82c #6e5a14 #fff6a0 #a2abc0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/survey_crude_oil.png,survey_crude_oil,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#1a212c #10151d #2a2218 #5a4a34 #14100c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/survey_light_gas.png,survey_light_gas,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#1a212c #10151d #e8f6ff #aacddc,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/survey_water.png,survey_water,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#1a212c #10151d #5aa8ee #a8d4ff #2f7fd8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/tank.png,tank,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#3c455d #2d3448 #4a5568 #cdd6e3 #339494,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/thorn_shrub.png,thorn_shrub,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#b98a56 #7a5239 #9a6d45 #ecd9a0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/tin_ore.png,tin_ore,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#5f647e #34364a #9399b2 #b1bcc8 #8e9aa8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/topsoil_loam.png,topsoil_loam,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#3f2d2b #664a39 #533c36 #4c372f #2f2225,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/torch.png,torch,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#6e4e3d #3f2e2c #f5b53c #e08a22 #ffe08a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vacuum_dust.png,vacuum_dust,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#777787 #92929c #5a5a68 #6e6e7c #9191a2,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_assembler.png,vault_assembler,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_breach_charge.png,vault_breach_charge,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#ec5a68 #c2304c #ffa0a8 #8c1f3c #f1f5fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_card_adv.png,vault_card_adv,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #f5b53c #a6b3c6 #7a889c #e08a22,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_card_basic.png,vault_card_basic,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #787e99 #a6b3c6 #7a889c #5f647e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_card_cap.png,vault_card_cap,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #a68cf4 #a6b3c6 #7a889c #7458d8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_card_craft.png,vault_card_craft,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7ae89a #a6b3c6 #7a889c #34c264,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_card_fuzzy.png,vault_card_fuzzy,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #82d2d4 #a6b3c6 #7a889c #46a6b4,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_card_invert.png,vault_card_invert,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #3d3d4f #a6b3c6 #7a889c #2a2a38,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_card_range.png,vault_card_range,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #e8d9e0 #a6b3c6 #7a889c #cdb8c4,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_card_signal.png,vault_card_signal,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #ec5a68 #a6b3c6 #7a889c #c2304c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_card_speed.png,vault_card_speed,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7eeaf0 #a6b3c6 #7a889c #28c4d4,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_cell_bench.png,vault_cell_bench,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_cell_screen.png,vault_cell_screen,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #a6b3c6 #7a889c #d2f4f0 #46a6b4,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_cell_shell.png,vault_cell_shell,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #a6b3c6 #7a889c #f1f5fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_charger.png,vault_charger,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_circuit_count.png,vault_circuit_count,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#6aa84c #44803f #2f5a38 #ffe08a #f5b53c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_circuit_orch.png,vault_circuit_orch,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#6aa84c #44803f #2f5a38 #dffcff #7eeaf0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_circuit_path.png,vault_circuit_path,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#6aa84c #44803f #2f5a38 #d2ffe0 #7ae89a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_condenser.png,vault_condenser,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_core_break.png,vault_core_break,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7d879f #ec5a68 #5d667e #c2304c #434b60,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_core_form.png,vault_core_form,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7d879f #7ae89a #5d667e #34c264 #434b60,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_crank.png,vault_crank,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #a8afc2 #7f8494 #3c455d #2d3448,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_crystal_block.png,vault_crystal_block,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#a896a8 #7f7281 #cdb8c4 #beb1bf #8f8692,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_crystal_block_slab.png,vault_crystal_block_slab,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#a896a8 #7f7281 #cdb8c4 #beb1bf #8f8692,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_crystal_block_stairs.png,vault_crystal_block_stairs,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#a896a8 #7f7281 #cdb8c4 #beb1bf #8f8692,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_crystal_chiseled.png,vault_crystal_chiseled,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#a896a8 #7f7281 #cdb8c4 #beb1bf #8f8692,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_crystal_chiseled_slab.png,vault_crystal_chiseled_slab,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#a896a8 #7f7281 #cdb8c4 #beb1bf #8f8692,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_crystal_chiseled_stairs.png,vault_crystal_chiseled_stairs,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#a896a8 #7f7281 #cdb8c4 #beb1bf #8f8692,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_crystal_lamp.png,vault_crystal_lamp,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#8f8692 #e8d9e0 #beb1bf #a896a8 #cdb8c4,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_crystal_ribbed.png,vault_crystal_ribbed,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#a896a8 #7f7281 #cdb8c4 #beb1bf #8f8692,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_crystal_ribbed_slab.png,vault_crystal_ribbed_slab,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#a896a8 #7f7281 #cdb8c4 #beb1bf #8f8692,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_crystal_ribbed_stairs.png,vault_crystal_ribbed_stairs,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#a896a8 #7f7281 #cdb8c4 #beb1bf #8f8692,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_disk_1.png,vault_disk_1,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #a6b3c6 #7a889c #a68cf4 #e0d4ff,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_disk_2.png,vault_disk_2,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #a6b3c6 #7a889c #a68cf4 #e0d4ff,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_disk_3.png,vault_disk_3,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #a6b3c6 #7a889c #a68cf4 #e0d4ff,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_disk_4.png,vault_disk_4,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #a6b3c6 #7a889c #a68cf4 #e0d4ff,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_disk_creative.png,vault_disk_creative,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #a6b3c6 #7a889c #ec5a68 #ffa0a8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_disk_fluid_1.png,vault_disk_fluid_1,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #a6b3c6 #7a889c #4a8fbd #74b4d6,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_disk_fluid_2.png,vault_disk_fluid_2,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #a6b3c6 #7a889c #4a8fbd #74b4d6,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_disk_fluid_3.png,vault_disk_fluid_3,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #a6b3c6 #7a889c #4a8fbd #74b4d6,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_disk_fluid_4.png,vault_disk_fluid_4,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #a6b3c6 #7a889c #4a8fbd #74b4d6,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_disk_region_1.png,vault_disk_region_1,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #a6b3c6 #7a889c #82d2d4 #d2f4f0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_disk_region_2.png,vault_disk_region_2,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #a6b3c6 #7a889c #82d2d4 #d2f4f0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_disk_region_3.png,vault_disk_region_3,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #a6b3c6 #7a889c #82d2d4 #d2f4f0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_frame.png,vault_frame,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#a8afc2 #7f8494 #cdd6e3 #a6b3c6 #8892aa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_glass.png,vault_glass,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#b4c4d1 #8894a0 #dcf0f6 #ffffff #d1d1d9,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_glass_lit.png,vault_glass_lit,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#beb1bf #8f8692 #e8d9e0 #fff6fa #9e98a3,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_grinder.png,vault_grinder,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_growth_booster.png,vault_growth_booster,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_hub_core.png,vault_hub_core,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_line_light.png,vault_line_light,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#10151d #4a34a0 #5d667e #7d879f #262f3d,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_line_trunk.png,vault_line_trunk,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#10151d #a68cf4 #1a212c #7458d8 #262f3d,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_matter_ball.png,vault_matter_ball,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#787e99 #5f647e #9399b2 #484b62 #f1f5fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_ore_resonite.png,vault_ore_resonite,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#4a4e66 #787e99 #626785 #3a3e56 #4d526f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_ore_resonite_charged.png,vault_ore_resonite_charged,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#3a3e56 #5f647e #4d526f #626785 #787e99,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_paint_ball.png,vault_paint_ball,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#4a8fbd #3070a6 #74b4d6 #25568c #f1f5fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_paint_ball_lit.png,vault_paint_ball_lit,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#f5b53c #e08a22 #ffe08a #b5601a #f1f5fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_panel_lit_bright.png,vault_panel_lit_bright,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#a6b3c6 #666e82 #8892aa #a8afc2 #7f8494,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_panel_lit_dark.png,vault_panel_lit_dark,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#2c364c #21293c #364354 #171d2d #262f3d,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_part_cell_1.png,vault_part_cell_1,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7d879f #e0d4ff #5d667e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_part_cell_2.png,vault_part_cell_2,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7d879f #e0d4ff #5d667e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_part_cell_3.png,vault_part_cell_3,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7d879f #e0d4ff #5d667e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_part_cell_4.png,vault_part_cell_4,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7d879f #e0d4ff #5d667e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_part_region_1.png,vault_part_region_1,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7d879f #d2f4f0 #5d667e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_part_region_2.png,vault_part_region_2,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7d879f #d2f4f0 #5d667e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_part_region_3.png,vault_part_region_3,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7d879f #d2f4f0 #5d667e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_part_tank_1.png,vault_part_tank_1,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7d879f #74b4d6 #5d667e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_part_tank_2.png,vault_part_tank_2,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7d879f #74b4d6 #5d667e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_part_tank_3.png,vault_part_tank_3,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7d879f #74b4d6 #5d667e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_part_tank_4.png,vault_part_tank_4,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7d879f #74b4d6 #5d667e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_pass_card.png,vault_pass_card,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #ec5a68 #a6b3c6 #7a889c #c2304c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_pocket_disk.png,vault_pocket_disk,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #a6b3c6 #7a889c #a68cf4 #e0d4ff,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_pocket_disk_fluid.png,vault_pocket_disk_fluid,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #a6b3c6 #7a889c #4a8fbd #74b4d6,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_port_ext.png,vault_port_ext,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_port_ext_fluid.png,vault_port_ext_fluid,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_port_feed.png,vault_port_feed,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_port_gate.png,vault_port_gate,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_port_in.png,vault_port_in,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_port_in_fluid.png,vault_port_in_fluid,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_port_out.png,vault_port_out,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_port_out_fluid.png,vault_port_out_fluid,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_port_restock.png,vault_port_restock,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_port_signal.png,vault_port_signal,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_port_toggle.png,vault_port_toggle,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_port_toggle_inv.png,vault_port_toggle_inv,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_prism_block.png,vault_prism_block,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#2b6677 #39889b #46a6b4 #82d2d4 #6aacb5,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_prism_block_slab.png,vault_prism_block_slab,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#2b6677 #39889b #46a6b4 #82d2d4 #6aacb5,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_prism_block_stairs.png,vault_prism_block_stairs,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#2b6677 #39889b #46a6b4 #82d2d4 #6aacb5,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_prism_crystal.png,vault_prism_crystal,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#82d2d4 #d2f4f0 #46a6b4 #2c7690,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_prism_dust.png,vault_prism_dust,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#46a6b4 #82d2d4 #2c7690,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_prism_seed.png,vault_prism_seed,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#82d2d4 #46a6b4 #d2f4f0 #a2d06a #2c7690,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_proc_buffer_t1.png,vault_proc_buffer_t1,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #a8afc2 #7f8494 #3c455d #2d3448,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_proc_buffer_t2.png,vault_proc_buffer_t2,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #a8afc2 #7f8494 #3c455d #2d3448,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_proc_buffer_t3.png,vault_proc_buffer_t3,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #a8afc2 #7f8494 #3c455d #2d3448,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_proc_buffer_t4.png,vault_proc_buffer_t4,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #a8afc2 #7f8494 #3c455d #2d3448,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_proc_core_t1.png,vault_proc_core_t1,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #a8afc2 #7f8494 #3c455d #2d3448,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_proc_core_t2.png,vault_proc_core_t2,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #a8afc2 #7f8494 #3c455d #2d3448,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_proc_core_t3.png,vault_proc_core_t3,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #a8afc2 #7f8494 #3c455d #2d3448,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_proc_core_t4.png,vault_proc_core_t4,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #a8afc2 #7f8494 #3c455d #2d3448,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_proc_count.png,vault_proc_count,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#364354 #262f3d #f5b53c #a2abc0 #ffe08a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_proc_monitor.png,vault_proc_monitor,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_proc_orch.png,vault_proc_orch,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#364354 #262f3d #7eeaf0 #a2abc0 #dffcff,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_proc_path.png,vault_proc_path,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#364354 #262f3d #7ae89a #a2abc0 #d2ffe0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_proc_shell.png,vault_proc_shell,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #a8afc2 #7f8494 #3c455d #2d3448,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_rack.png,vault_rack,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_rcard_asm.png,vault_rcard_asm,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7eeaf0 #a6b3c6 #7a889c #28c4d4,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_rcard_blank.png,vault_rcard_blank,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #a6b3c6 #7a889c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_rcard_proc.png,vault_rcard_proc,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7ae89a #a6b3c6 #7a889c #34c264,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_resonite.png,vault_resonite,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#e8d9e0 #fff6fa #cdb8c4 #a58fa0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_resonite_charged.png,vault_resonite_charged,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7eeaf0 #dffcff #28c4d4 #168aa0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_resonite_charged_seed.png,vault_resonite_charged_seed,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7eeaf0 #28c4d4 #dffcff #a2d06a #168aa0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_resonite_dust.png,vault_resonite_dust,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdb8c4 #e8d9e0 #a58fa0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_resonite_seed.png,vault_resonite_seed,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#e8d9e0 #cdb8c4 #fff6fa #a2d06a #a58fa0,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_screen_stock.png,vault_screen_stock,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_screen_swap.png,vault_screen_swap,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_sensor_lux.png,vault_sensor_lux,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_silicon.png,vault_silicon,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #a6b3c6 #f1f5fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_slate.png,vault_slate,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#4d526f #3a3e56 #5f647e #9399b2 #5b5e76,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_slate_brick.png,vault_slate_brick,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#3a3e56 #626785 #787e99 #4d526f #5f647e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_slate_brick_slab.png,vault_slate_brick_slab,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#3a3e56 #626785 #787e99 #4d526f #5f647e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_slate_brick_stairs.png,vault_slate_brick_stairs,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#3a3e56 #626785 #787e99 #4d526f #5f647e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_slate_slab.png,vault_slate_slab,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#4d526f #3a3e56 #5f647e #9399b2 #5b5e76,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_slate_stairs.png,vault_slate_stairs,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#4d526f #3a3e56 #5f647e #9399b2 #5b5e76,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_slate_tile.png,vault_slate_tile,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#4a4e66 #4d526f #787e99 #626785 #5f647e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_slate_tile_slab.png,vault_slate_tile_slab,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#4a4e66 #4d526f #787e99 #626785 #5f647e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_slate_tile_stairs.png,vault_slate_tile_stairs,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#4a4e66 #4d526f #787e99 #626785 #5f647e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_spatial_io.png,vault_spatial_io,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_spatial_pylon.png,vault_spatial_pylon,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #a8afc2 #7f8494 #3c455d #2d3448,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_stamp_count.png,vault_stamp_count,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7d879f #a2abc0 #5d667e #ffe08a #434b60,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_stamp_label.png,vault_stamp_label,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#a2abc0 #7d879f #5d667e #fff6fa #434b60,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_stamp_orch.png,vault_stamp_orch,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#a2abc0 #7d879f #5d667e #dffcff #434b60,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_stamp_path.png,vault_stamp_path,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#a2abc0 #7d879f #5d667e #d2ffe0 #434b60,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_stamp_silicon.png,vault_stamp_silicon,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#a2abc0 #7d879f #5d667e #434b60 #f1f5fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_stamper.png,vault_stamper,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_term.png,vault_term,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_term_card.png,vault_term_card,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_term_craft.png,vault_term_craft,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_term_feed.png,vault_term_feed,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_term_fluid.png,vault_term_fluid,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_term_roster.png,vault_term_roster,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_term_secure.png,vault_term_secure,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_tool_cannon.png,vault_tool_cannon,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#5d667e #7d879f #9399b2 #5f647e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_tool_compass.png,vault_tool_compass,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#5d667e #7d879f #ffe08a #e08a22,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_tool_cutter.png,vault_tool_cutter,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#5d667e #7d879f #fff6fa #cdb8c4,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_tool_entropy.png,vault_tool_entropy,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#5d667e #7d879f #ffa0a8 #c2304c,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_tool_memory.png,vault_tool_memory,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #a68cf4 #a6b3c6 #7a889c #7458d8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_tool_painter.png,vault_tool_painter,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#5d667e #7d879f #74b4d6 #3070a6,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_tool_pocket.png,vault_tool_pocket,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#5d667e #7d879f #e0d4ff #7458d8,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_tool_probe.png,vault_tool_probe,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#5d667e #7d879f #dffcff #28c4d4,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_tool_staff.png,vault_tool_staff,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#5d667e #7d879f #dffcff #28c4d4,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_tool_wrench.png,vault_tool_wrench,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#5d667e #7d879f #fff6fa #cdb8c4,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_tunnel_channel.png,vault_tunnel_channel,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_tunnel_fluid.png,vault_tunnel_fluid,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_tunnel_item.png,vault_tunnel_item,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_tunnel_light.png,vault_tunnel_light,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_tunnel_power.png,vault_tunnel_power,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_tunnel_signal.png,vault_tunnel_signal,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_twin_core.png,vault_twin_core,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#a68cf4 #7458d8 #e0d4ff #4a34a0 #f1f5fa,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_wireless_point.png,vault_wireless_point,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#cdd6e3 #7f8494 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/vault_wireless_rx.png,vault_wireless_rx,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#e0d4ff #7d879f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/volcanic_glass.png,volcanic_glass,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#1a1235 #2a1e4a #221844 #1a1230 #100b25,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/warehouse.png,warehouse,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7f8494 #4b5468 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/water_pump_t1.png,water_pump_t1,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7f8494 #3c455d #2d3448 #4a5568 #cdd6e3,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/wire.png,wire,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#f2b878 #b8683c #8a4a32,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/wire_drawer_t1.png,wire_drawer_t1,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#7f8494 #4b5468 #3c455d #2d3448 #4a5568,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/wooden_door.png,wooden_door,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#b98a56 #9a6d45 #2c2224 #3f2e2c #5a3a2e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/wooden_pick.png,wooden_pick,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#b98a56 #7a5239 #d3a76d,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/workbench.png,workbench,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#5f4332 #7e5940 #9a6d45 #3f2e2c #b98a56,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/item/zinc_ore.png,zinc_ore,物品图标,其他物品,物品栏、快捷栏、掉落物图标，16 格设计坐标,16x16,,,有透明像素,,,#5f647e #34364a #9399b2 #a2bdd4 #7b97b5,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/gui/bar_bg.png,bar_bg,界面,gui,界面皮肤，九宫格或固定控件,16x8,,,完全不透明,,,#0e1418 #121b21 #2a3b46,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/gui/bar_energy.png,bar_energy,界面,gui,界面皮肤，九宫格或固定控件,16x8,,,有透明像素,,,#f5b53c #e08a22 #ffe08a #b5601a,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/gui/bar_good.png,bar_good,界面,gui,界面皮肤，九宫格或固定控件,16x8,,,有透明像素,,,#6cbf7a #4fa85a #a6e0a6 #2f7a3e,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/gui/bar_progress.png,bar_progress,界面,gui,界面皮肤，九宫格或固定控件,16x8,,,有透明像素,,,#3fb5ab #25908f #7ddcc8 #1b6a70,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/gui/bar_warn.png,bar_warn,界面,gui,界面皮肤，九宫格或固定控件,16x8,,,有透明像素,,,#d9534f #b83a36 #f09a90 #8c2a28,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/gui/button.png,button,界面,gui,界面皮肤，九宫格或固定控件,16x16,,,有透明像素,,,#34454f #0e1418 #1d2830 #4a6070,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/gui/button_disabled.png,button_disabled,界面,gui,界面皮肤，九宫格或固定控件,16x16,,,有透明像素,,,#1d2830 #0e1418 #121b21 #2a3b46,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/gui/button_hover.png,button_hover,界面,gui,界面皮肤，九宫格或固定控件,16x16,,,有透明像素,,,#4a6070 #0e1418 #2a3b46 #6a8497,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/gui/button_pressed.png,button_pressed,界面,gui,界面皮肤，九宫格或固定控件,16x16,,,有透明像素,,,#1d2830 #0e1418 #121b21 #34454f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/gui/crosshair.png,crosshair,界面,gui,界面皮肤，九宫格或固定控件,16x16,,,有透明像素,,,#e9e4d8 #0e1418,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/gui/panel.png,panel,界面,gui,界面皮肤，九宫格或固定控件,16x16,,,有透明像素,,,#1d2830 #0e1418 #34454f #121b21,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/gui/panel_inset.png,panel_inset,界面,gui,界面皮肤，九宫格或固定控件,16x16,,,完全不透明,,,#121b21 #0e1418 #2a3b46,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/gui/slot.png,slot,界面,gui,界面皮肤，九宫格或固定控件,18x18,,,完全不透明,,,#121b21 #0e1418 #34454f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/gui/slot_hover.png,slot_hover,界面,gui,界面皮肤，九宫格或固定控件,18x18,,,完全不透明,,,#2a3b46 #0e1418 #34454f,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/gui/slot_selected.png,slot_selected,界面,gui,界面皮肤，九宫格或固定控件,18x18,,,完全不透明,,,#121b21 #e0883a #8f5524,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/gui/tab.png,tab,界面,gui,界面皮肤，九宫格或固定控件,16x16,,,有透明像素,,,#1d2830 #0e1418 #121b21 #2a3b46,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/gui/tab_active.png,tab_active,界面,gui,界面皮肤，九宫格或固定控件,16x16,,,有透明像素,,,#34454f #0e1418 #121b21 #4a6070,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
+textures/gui/tooltip.png,tooltip,界面,gui,界面皮肤，九宫格或固定控件,16x16,,,有透明像素,,,#0a1014 #0e1418 #8f5524,否,P1,整张重画（16 像素放大件，高分辨率下发糊）
