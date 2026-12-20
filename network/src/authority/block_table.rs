@@ -19,6 +19,13 @@ static REFERENCE: LazyLock<Result<Registry, String>> = LazyLock::new(|| {
     Ok(reg)
 });
 
+/// 名称到完整定义的参考注册表，物理按它给出下落、流体与需支撑属性。
+pub(super) fn reference() -> Result<&'static Registry> {
+    REFERENCE
+        .as_ref()
+        .map_err(|e| anyhow!("block reference registry: {e}"))
+}
+
 /// 按存档方块编号索引的规则表。
 pub(super) struct BlockTable {
     ids: BTreeMap<String, BlockId>,

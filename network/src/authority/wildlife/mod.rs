@@ -1,19 +1,29 @@
 //! 实时服的底座生物与天气。仅模拟线程推进和存档，网络线程只递交授权请求。
 mod admin;
 mod client;
+mod domain;
 mod limits;
 pub use limits::WildlifeLimits;
+mod physics;
+mod physics_view;
+mod service;
 mod streams;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_domain;
+#[cfg(test)]
+mod tests_physics;
 mod wire;
 
-use super::{state::SimRequest, AuthorityGrants, AuthorityService};
-use crate::sync::PartitionService;
+use super::AuthorityGrants;
 use anyhow::{anyhow, ensure, Context, Result};
+use domain::{deltas, run_actors, run_env};
+use mw_mod_actors::{decode_group, encode_group, ActorsRead, ActorsState, Op as ActorOp};
+use mw_mod_environment::{EnvironmentState, Op as EnvOp};
 use mw_runtime::{
-    actors_save, ActorBook, ActorDelta, ActorSpec, Handle, Registry, RegistryBuilder, Residency,
-    StateStore, ACTOR_KIND,
+    actors_save::{ACTORS_DOMAIN, ACTOR_CLOCK_DOMAIN, ACTOR_NAMES_DOMAIN},
+    ActorDelta, ActorSpec, Residency, StateStore,
 };
 use mw_save::ENVIRONMENT_DOMAIN;
 use mw_wire::EnvironmentSync;
@@ -21,28 +31,46 @@ use mw_world::{
     environment::{Environment, TimeOfDay, WeatherRegistry, DEFAULT_DAY_MS},
     ChunkPos,
 };
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use streams::{runtime_chunk, Streams};
-use tokio::{
-    io::{AsyncRead, AsyncReadExt},
-    sync::oneshot,
-};
 
 pub use client::{WildActor, WildlifeClient, WildlifeView};
 pub(super) use wire::Query;
 pub(crate) const REQUEST: &[u8; 4] = b"MWE1";
 
+/// 底座内置的最简被动游走生物种类名称。
+const WANDERER: &str = "base:wanderer";
+const WANDERER_SPEC: ActorSpec = ActorSpec {
+    half_width_mm: 350,
+    height_mm: 1200,
+    speed_mm_s: 1400,
+    residency: Residency::Persistent,
+};
+
+/// 环境、被动生物与物理的服务端宿主。三者的状态分别由各自的域包独占，
+/// 这里只做接线：每次变更都经域的 `check`、`apply`、`commit`。
 pub(super) struct Wildlife {
-    registry: Registry,
-    specs: BTreeMap<Handle, ActorSpec>,
-    book: ActorBook,
-    frozen: bool,
-    clock: u64,
-    seed: u64,
-    env: EnvironmentSync,
-    weather: WeatherRegistry,
+    actors: ActorsState,
+    env: EnvironmentState,
+    /// 环境同步帧的镜像，修订恒为域修订加一（与旧实现从 1 起步一致），每次提交后经
+    /// [`Self::refresh_environment`] 刷新。
+    sync: EnvironmentSync,
     streams: Streams,
     loaded: BTreeSet<ChunkPos>,
+    physics: physics::PhysicsHost,
+}
+
+/// 读本世界的三个旧生物域，缺的域交给解码当作没存过。
+fn read_actor_group(
+    store: &mut dyn StateStore,
+) -> Result<std::collections::BTreeMap<&'static str, Vec<u8>>> {
+    let mut out = std::collections::BTreeMap::new();
+    for name in [ACTORS_DOMAIN, ACTOR_NAMES_DOMAIN, ACTOR_CLOCK_DOMAIN] {
+        if let Some(bytes) = store.read_state(name)? {
+            out.insert(name, bytes);
+        }
+    }
+    Ok(out)
 }
 
 impl Wildlife {
@@ -53,26 +81,14 @@ impl Wildlife {
         positions: &BTreeSet<ChunkPos>,
         limits: WildlifeLimits,
     ) -> Result<Self> {
-        let mut builder = RegistryBuilder::default();
-        builder.kind(ACTOR_KIND);
-        builder
-            .ids(ACTOR_KIND, ["base:wanderer".into()])
-            .map_err(|e| anyhow!("{e:?}"))?;
-        let registry = builder.freeze().map_err(|e| anyhow!("{e:?}"))?;
-        let kind = registry
-            .handle(ACTOR_KIND, "base:wanderer")
-            .context("actor type")?;
-        let specs = BTreeMap::from([(
-            kind,
-            ActorSpec {
-                half_width_mm: 350,
-                height_mm: 1200,
-                speed_mm_s: 1400,
-                residency: Residency::Persistent,
-            },
-        )]);
-        let (mut book, clock) =
-            actors_save::load_from_store(store, &registry).map_err(anyhow::Error::msg)?;
+        let template = ActorsState::new(seed as u64, &[(WANDERER, WANDERER_SPEC)])
+            .map_err(anyhow::Error::msg)?;
+        let raw = read_actor_group(store)?;
+        let mut actors =
+            decode_group(&template, |d| raw.get(d).cloned()).map_err(anyhow::Error::msg)?;
+        // 旧档的时钟可能落在当前游戏时刻之前：跳过那段，不补走。
+        run_actors(&mut actors, ActorOp::Resume { clock_ms: now })
+            .map_err(|e| anyhow!("actor clock {e}"))?;
         let env = match store.read_state(ENVIRONMENT_DOMAIN)? {
             Some(bytes) => Environment::from_bytes(&bytes).map_err(anyhow::Error::msg)?,
             None => {
@@ -86,33 +102,41 @@ impl Wildlife {
             weather.get(env.weather()).is_some(),
             "unknown saved weather"
         );
-        let outside: BTreeSet<_> = book
+        let env = EnvironmentState::new(env, weather, seed as u64);
+        let outside: BTreeSet<_> = actors
+            .book()
             .active()
             .map(|a| wire::chunk(a.pose.pos_mm))
             .filter(|p| !positions.contains(p))
             .collect();
         for pos in outside {
-            book.unload_chunk(runtime_chunk(pos));
+            run_actors(
+                &mut actors,
+                ActorOp::Park {
+                    region: runtime_chunk(pos),
+                },
+            )
+            .map_err(|e| anyhow!("actor park {e}"))?;
         }
-        let table = registry.names(ACTOR_KIND).context("missing actor table")?;
-        let mut streams = Streams::new(limits, table.names().to_vec())?;
-        let initial = book
+        let table = actors.names().names().to_vec();
+        let mut streams = Streams::new(limits, table)?;
+        let initial = actors
+            .book()
             .active()
             .copied()
             .map(ActorDelta::Spawned)
             .collect::<Vec<_>>();
-        streams.publish(&book, &initial);
+        streams.publish(actors.book(), &initial);
         let mut host = Self {
-            registry,
-            specs,
-            book,
-            frozen: false,
-            clock: clock.max(now),
-            seed: seed as u64,
-            env: EnvironmentSync { revision: 1, env },
-            weather,
+            actors,
+            sync: EnvironmentSync {
+                revision: env.rev() + 1,
+                env: env.env().clone(),
+            },
+            env,
             streams,
             loaded: BTreeSet::new(),
+            physics: physics::PhysicsHost::open(store, now)?,
         };
         for &pos in positions {
             host.load(pos);
@@ -121,50 +145,72 @@ impl Wildlife {
     }
 
     pub(super) fn save(&self, store: &mut dyn StateStore) -> Result<()> {
-        actors_save::save_to_store(store, &self.registry, &self.book, self.clock)
-            .map_err(anyhow::Error::msg)?;
-        store.write_state(ENVIRONMENT_DOMAIN, &self.env.env.to_bytes())?;
-        Ok(())
+        for (name, bytes) in encode_group(&self.actors) {
+            store.write_state(name, &bytes)?;
+        }
+        store.write_state(ENVIRONMENT_DOMAIN, &self.env.env().to_bytes())?;
+        self.physics.save(store)
     }
+
+    /// 环境域状态，供跨域编排（睡觉跳夜）直接核对与提交；改完须调 [`Self::refresh_environment`]。
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub(super) fn environment_state_mut(&mut self) -> &mut EnvironmentState {
+        &mut self.env
+    }
+
+    /// 从环境域状态刷新同步帧镜像：修订取域修订加一。
+    pub(super) fn refresh_environment(&mut self) {
+        self.sync = EnvironmentSync {
+            revision: self.env.rev() + 1,
+            env: self.env.env().clone(),
+        };
+    }
+
+    /// 执行一个生物操作，把产生的增量发布给分区流并返回。
+    fn run_actor_op(&mut self, op: ActorOp) -> Vec<ActorDelta> {
+        let Ok(events) = run_actors(&mut self.actors, op) else {
+            return Vec::new();
+        };
+        let changes = deltas(&self.actors, &events);
+        self.streams.publish(self.actors.book(), &changes);
+        changes
+    }
+
     pub(super) fn load(&mut self, pos: ChunkPos) {
         if self.loaded.insert(pos) {
-            let added = self.book.load_chunk(runtime_chunk(pos));
-            self.streams.publish(&self.book, &added);
+            self.run_actor_op(ActorOp::Unpark {
+                region: runtime_chunk(pos),
+            });
         }
     }
     pub(super) fn unload(&mut self, pos: ChunkPos) {
         self.loaded.remove(&pos);
-        let removed = self.book.unload_chunk(runtime_chunk(pos));
-        self.streams.publish(&self.book, &removed);
+        self.run_actor_op(ActorOp::Park {
+            region: runtime_chunk(pos),
+        });
         self.streams.unload(pos);
     }
 
     pub(super) fn tick(&mut self, dt: u64) -> Result<()> {
-        let clock = self
-            .clock
-            .checked_add(dt)
-            .context("actor clock exhausted")?;
-        let now = self
+        let sim_ms = self
             .env
-            .env
+            .env()
             .sim_ms()
             .checked_add(dt)
             .context("weather clock exhausted")?;
-        self.env.revision = self
-            .env
-            .revision
-            .checked_add(1)
-            .context("environment revision exhausted")?;
-        let phase = self.env.env.phase_ms();
-        self.env.env.advance_to(now, self.seed, &self.weather);
-        if self.frozen {
-            self.env.env.set_time_of_day(phase);
-        }
-        let moved = self
-            .book
-            .step_passive(self.clock, dt, self.seed, &self.specs);
-        self.clock = clock;
-        self.streams.publish(&self.book, &moved);
+        let clock = self
+            .actors
+            .clock_ms()
+            .checked_add(dt)
+            .context("actor clock exhausted")?;
+        run_env(&mut self.env, EnvOp::Advance { until_ms: sim_ms })
+            .map_err(|e| anyhow!("environment advance {e}"))?;
+        self.refresh_environment();
+        let loaded = self.loaded.iter().copied().map(runtime_chunk).collect();
+        let moved = self.run_actor_op(ActorOp::Advance {
+            until_ms: clock,
+            loaded_regions: loaded,
+        });
         // 离开已装载区块的生物按常驻策略停放。旧区块有移除事件，未装载目的地不可读。
         let outside: BTreeSet<_> = moved
             .iter()
@@ -185,7 +231,7 @@ impl Wildlife {
             .authorize_any(&query.ticket)
             .context("invalid ticket")?;
         if query.body.is_empty() {
-            return mw_wire::seal_environment(mw_wire::WIRE_VERSION, &self.env)
+            return mw_wire::seal_environment(mw_wire::WIRE_VERSION, &self.sync)
                 .map_err(|e| anyhow!("environment frame {e:?}"));
         }
         self.streams.reply(player, &query.body, |pos| {
@@ -193,65 +239,5 @@ impl Wildlife {
                 .subscription(player, pos)
                 .filter(|_| self.loaded.contains(&pos))
         })
-    }
-}
-
-impl AuthorityService {
-    pub(crate) async fn respond_wildlife(
-        &self,
-        reader: &mut (impl AsyncRead + Unpin),
-    ) -> Result<Vec<u8>> {
-        let (ticket, player) = self.wildlife_ticket(reader).await?;
-        let scope = crate::dimension::DimScope::read(reader).await?;
-        let body = PartitionService::read_body(reader, wire::LIMIT).await?;
-        ensure!(reader.read(&mut [0]).await? == 0, "trailing actor request");
-        // 维度不符或代次过期的请求不进入模拟线程队列；入队后的切换由模拟线程再判一次。
-        self.dims
-            .admit(player, &scope)
-            .map_err(|rejection| anyhow::Error::from(rejection.status()))?;
-        let scope = Some(scope);
-        self.wildlife_query(Query {
-            ticket,
-            body,
-            scope,
-        })
-        .await
-    }
-
-    pub(crate) async fn respond_environment(
-        &self,
-        reader: &mut (impl AsyncRead + Unpin),
-    ) -> Result<Vec<u8>> {
-        let (ticket, _) = self.wildlife_ticket(reader).await?;
-        ensure!(
-            reader.read(&mut [0]).await? == 0,
-            "trailing environment request"
-        );
-        // 环境是全局的（共用一个游戏时钟），不带维度作用域。
-        self.wildlife_query(Query {
-            ticket,
-            body: Vec::new(),
-            scope: None,
-        })
-        .await
-    }
-
-    async fn wildlife_ticket(
-        &self,
-        reader: &mut (impl AsyncRead + Unpin),
-    ) -> Result<([u8; 32], mw_session::PlayerId)> {
-        let mut ticket = [0; 32];
-        reader.read_exact(&mut ticket).await?;
-        let (player, _) = self
-            .grants
-            .authorize_any(&ticket)
-            .context("invalid ticket")?;
-        Ok((ticket, player))
-    }
-
-    async fn wildlife_query(&self, query: Query) -> Result<Vec<u8>> {
-        let (reply, rx) = oneshot::channel();
-        self.queue.request(SimRequest::Wildlife { query, reply })?;
-        rx.await.context("authority stopped")?
     }
 }

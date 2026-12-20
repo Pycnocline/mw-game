@@ -102,7 +102,7 @@
 - `mw-mod-fluidfield` 是地下流体田与恢复账本接线模块，在 `mw-runtime` 中维护流体田开采衰减、停抽恢复与 `FluidDrawn` 事件。
 - `mw-mod-drops` 是世界掉落物物理、合并与拾取接线模块，在 `mw-runtime` 中驱动掉落物重力沉降、堆叠合并、玩家靠近拾取与 `DropCollected` 事件；v2 另实现 `mw_runtime::action::Domain`（`Spawn`/`Scatter`/`Take{id}`，物品以稳定键加完整数据表示，地形由宿主给出，`base:drops` v2 存档读得旧版），依赖 `mw-items` 取堆叠上限与键。
 - `mw-mod-player` 是玩家域接线模块（背包段），在 `mw-runtime` 中管理两套背包、模式、选中格、权威位姿与个人重生点，实现领域契约 `Domain`，提供 `PlayerRead`、`PlayerStage` 与不可失败的 `commit`。
-- `mw-mod-actors` 是基础生物域的领域契约实现（系统 `base:actors` v1），复用 `mw-runtime` 导出的 `ActorBook`，管理编号、种类名称映射、位姿、停放桶、移动余数与推进时刻。意图为生成、移除、推进（附已加载区块，任意切分结果一致）、停放与唤醒；`check` 钉实体或整个域且账为空，`commit` 不可失败并把生命周期事件入队，下一刻发出；`encode_group`、`decode_group` 与单机 `actors`、`actor_names`、`actor_clock` 三个 v1 域逐字节一致。玩法包只经命令生成或移除，`ActorsSnapshot` 供联机发布方只读使用。另有宿主操作 `SpawnWith`（覆盖个体留存策略）、`SetPose`、`SetNextTurn` 与 `Resume`（维度停放后把时钟抬到当下，不推进），单机 `mw-play` 已切换为经这些操作独占写台账（#1198），服务端路径暂留。
+- `mw-mod-actors` 是基础生物域的领域契约实现（系统 `base:actors` v1），复用 `mw-runtime` 导出的 `ActorBook`，管理编号、种类名称映射、位姿、停放桶、移动余数与推进时刻。意图为生成、移除、推进（附已加载区块，任意切分结果一致）、停放与唤醒；`check` 钉实体或整个域且账为空，`commit` 不可失败并把生命周期事件入队，下一刻发出；`encode_group`、`decode_group` 与单机 `actors`、`actor_names`、`actor_clock` 三个 v1 域逐字节一致。玩法包只经命令生成或移除，`ActorsSnapshot` 供联机发布方只读使用。另有宿主操作 `SpawnWith`（覆盖个体留存策略）、`SetPose`、`SetNextTurn` 与 `Resume`（维度停放后把时钟抬到当下，不推进），单机 `mw-play` 与实时权威服务端（`network/src/authority/wildlife`）都已切换为经这些操作独占写台账（#1198）。
 - `mw-mod-vault` 是库网、盘架、存储介质与访问权限接线模块，在 `mw-runtime` 中管理通道拓扑、盘架插拔、优先存取、`VaultChanged` 事件与容灾守恒。
 - `mw-mod-thermal` 是锅炉、汽轮机、燃料与可再生发电接线模块，在 `mw-runtime` 中推进锅炉升温产汽、汽轮机发电与转子磨损、风光可再生发电及 `ThermalGenerated` 事件。
 - `mw-mod-gridstore` 是储能柜、抽水蓄能与输电接线模块，在 `mw-runtime` 中运行储能充放调度、水头调峰、输电容量校验、电力仪表计量与 `GridStoreDispatched` 事件。

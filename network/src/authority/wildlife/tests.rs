@@ -1,8 +1,10 @@
 //! 固定版本分页、撤权迟到帧和 A→B→A 到达次序。
+use super::domain::run_actors;
 use super::wire::{Query, LIMIT, PAGE};
 use super::*;
 use crate::authority::hash_ticket;
 use crate::sync::{part_decode_reply, part_encode_request, PartPayload, PartRequest, PartStatus};
+use mw_mod_actors::Op as ActorOp;
 use mw_runtime::{ActorPose, MemoryStore};
 use mw_session::PlayerId;
 const A: ChunkPos = ChunkPos::new(0, 0, 0);
@@ -36,23 +38,29 @@ fn fixture_with_limits(
         limits,
     )
     .unwrap();
-    let kind = Handle(0);
-    let spec = host.specs[&kind];
     for _ in 0..n {
-        host.book.spawn(kind, spec, pose(1500), 0);
+        let op = ActorOp::Spawn {
+            kind: WANDERER.into(),
+            pos_mm: pose(1500).pos_mm,
+        };
+        run_actors(&mut host.actors, op).unwrap();
     }
     let all: Vec<_> = host
-        .book
+        .actors
+        .book()
         .active()
         .copied()
         .map(ActorDelta::Spawned)
         .collect();
-    host.streams.publish(&host.book, &all);
+    host.streams.publish(host.actors.book(), &all);
     (host, grants, WildlifeClient::default())
 }
 fn update(host: &mut Wildlife, x: i32) {
-    let d = host.book.set_pose(0, pose(x)).unwrap();
-    host.streams.publish(&host.book, &[d]);
+    let op = ActorOp::SetPose {
+        id: 0,
+        pose: pose(x),
+    };
+    assert_eq!(host.run_actor_op(op).len(), 1);
 }
 
 fn query(req: &PartRequest) -> Query {
@@ -174,9 +182,7 @@ fn either_arrival_order_round_trip_and_no_late_resurrection() {
         ));
         c.apply(&denied, &raw).unwrap();
         assert_eq!(c.view().unwrap().actors[0].pos_mm[0], 888);
-        host.book.remove(0).unwrap();
-        host.streams
-            .publish(&host.book, &[ActorDelta::Removed { id: 0 }]);
+        assert_eq!(host.run_actor_op(ActorOp::Despawn { id: 0 }).len(), 1);
         poll(&mut host, &g, &mut c, &[A]);
         assert!(c.view().unwrap().actors.is_empty());
     }

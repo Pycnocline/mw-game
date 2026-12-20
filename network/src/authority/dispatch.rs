@@ -89,6 +89,7 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
                 .step()
                 .map_err(|e| anyhow!("authority step {e:?}"))
                 .and_then(|_| st.wildlife.tick(st.world.tick_ms().into()))
+                .and_then(|_| st.step_physics())
                 .and_then(|_| refresh_publications(st).map(|_| ()));
             let _ = reply.send(res);
         }
