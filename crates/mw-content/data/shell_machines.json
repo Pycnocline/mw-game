@@ -416,7 +416,7 @@
   {
    "block": "base:cleanroom_controller_t4",
    "station": "cleanroom_controller_t4",
-   "tier": 4,
+   "tier": 3,
    "slots": 1,
    "width": 1,
    "input_cap": 64,
@@ -425,7 +425,7 @@
   {
    "block": "base:cleanroom_controller_t5",
    "station": "cleanroom_controller_t5",
-   "tier": 5,
+   "tier": 3,
    "slots": 1,
    "width": 1,
    "input_cap": 64,
@@ -434,7 +434,7 @@
   {
    "block": "base:cleanroom_controller_t6",
    "station": "cleanroom_controller_t6",
-   "tier": 6,
+   "tier": 3,
    "slots": 1,
    "width": 1,
    "input_cap": 64,

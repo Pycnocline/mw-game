@@ -22,7 +22,15 @@ fn table_holds_fuel_generators_and_transformers() {
         .iter()
         .map(|g| g["block"].as_str().unwrap())
         .collect();
-    assert_eq!(blocks, ["base:generator_t2", "base:incinerator_t1"]);
+    // 三档燃烧室是单方块近似的燃料发电机（输出上限取分片的每口 270），让展示世界与玩家有三档电源。
+    assert_eq!(
+        blocks,
+        [
+            "base:generator_t2",
+            "base:combustion_chamber_controller_t3",
+            "base:incinerator_t1"
+        ]
+    );
 }
 
 #[test]

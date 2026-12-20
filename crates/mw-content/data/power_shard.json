@@ -31,6 +31,21 @@
    }
   },
   {
+   "block": "base:combustion_chamber_controller_t3",
+   "tier": 3,
+   "width": 1,
+   "max_output": 270,
+   "priority": 3,
+   "fuel": {
+    "tank_units": 345600,
+    "items": {
+     "coal": 800,
+     "charcoal": 640,
+     "log": 240
+    }
+   }
+  },
+  {
    "block": "base:incinerator_t1",
    "tier": 1,
    "width": 1,

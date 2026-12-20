@@ -46,8 +46,39 @@ pub struct RecipeLine {
     pub product: String,
 }
 
-/// 去掉 `skip_stations.txt` 里的设备后的单元清单。
+/// 展示世界里有电源的最高供电档位：目前游戏里只有三档以内的发电设备。
+/// 洁净车间四至六档控制器因此按三档供电运转（见 `shell_machines.json`）。
+pub const MAX_POWER_TIER: u8 = 3;
+
+/// 设备的供电档位：取设备名里的 `_t<数字>`，没有按一档，不超过 [`MAX_POWER_TIER`]。
+pub fn power_tier(station: &str) -> u8 {
+    station
+        .split('_')
+        .find_map(|p| p.strip_prefix('t').and_then(|n| n.parse::<u8>().ok()))
+        .unwrap_or(1)
+        .clamp(1, MAX_POWER_TIER)
+}
+
+/// 某档供电单元的发电机与线缆方块短名：一档燃煤发电机，二档燃料发电机，三档燃烧室（单方块近似的燃料发电机，烧煤）。
+pub fn source_blocks(tier: u8) -> (&'static str, &'static str) {
+    match tier {
+        0 | 1 => ("generator", "cable"),
+        2 => ("generator_t2", "cable_t2"),
+        _ => ("combustion_chamber_controller_t3", "cable_t3"),
+    }
+}
+
+/// 去掉 `skip_stations.txt` 里的设备后、用一档电源就能运转的单元清单。
+/// 管线区与万级区只搭一档电源，高档设备单列在工厂区展示。
 pub fn machines(game: &VoxelGame) -> Vec<Cell> {
+    all_machines(game)
+        .into_iter()
+        .filter(|c| power_tier(&c.station) == 1)
+        .collect()
+}
+
+/// 去掉 `skip_stations.txt` 里的设备后的全部单元清单。
+pub fn all_machines(game: &VoxelGame) -> Vec<Cell> {
     let skip = parse_pending(SKIP);
     plan(game)
         .into_iter()
@@ -110,15 +141,24 @@ pub fn build(
             .collect(),
     };
     let mut placed = Vec::new();
-    let (Some(generator), Some(cable)) = (block(game, "generator"), block(game, "cable")) else {
+    if block(game, "generator").is_none() || block(game, "cable").is_none() {
         return Err("缺少发电机或线缆方块，工厂包未启用？".into());
-    };
+    }
     for (i, cell) in cells.iter().enumerate() {
         let z = i as i32 * PITCH;
         let gen_at = BlockPos::new(ORIGIN_X, PLACE_Y, z);
         let cable_at = BlockPos::new(ORIGIN_X + 1, PLACE_Y, z);
         let at = BlockPos::new(ORIGIN_X + 2, PLACE_Y, z);
         goto(game, at)?;
+        let (gen_name, cable_name) = source_blocks(power_tier(&cell.station));
+        let (Some(generator), Some(cable)) = (block(game, gen_name), block(game, cable_name))
+        else {
+            report.lines.push(format!(
+                "FAIL {}：缺少电源方块 {gen_name} 或 {cable_name}",
+                cell.station
+            ));
+            continue;
+        };
         let Some(machine) = block(game, &cell.station) else {
             report
                 .lines

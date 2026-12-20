@@ -81,6 +81,16 @@ fn shard_generator_t2_registers_with_its_output_and_takes_fuel() {
 }
 
 #[test]
+fn combustion_chamber_t3_is_a_tier3_source_that_takes_coal() {
+    let g = game();
+    let mut ind = Industry::new(g.registry()).unwrap();
+    let (world, events) = row(&g, &[(0, "base:combustion_chamber_controller_t3")]);
+    ind.apply(&world, &events);
+    assert_eq!(ind.generator_status(at(0)).map(|v| v.max_output), Some(270));
+    assert!(ind.add_fuel(at(0), "coal", 1) > 0);
+}
+
+#[test]
 fn transformer_lets_a_tier2_generator_feed_a_tier1_machine() {
     let g = game();
     let mut ind = Industry::new(g.registry()).unwrap();
