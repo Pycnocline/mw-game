@@ -6,6 +6,7 @@ use crate::game::VoxelGame;
 use crate::game_interact::StepFrameEnv;
 use crate::survival::{Hand, Mode, Survival};
 use glam::IVec3;
+use mw_actions::BREAK_NO_DROP;
 use mw_player::{Camera, FrameInput, Hit, MiningEvent, UseAction};
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry};
 
@@ -69,37 +70,44 @@ impl VoxelGame {
             block.is_some_and(|b| mw_world::can_harvest(self.registry.harvest(b), input.held_tool));
         let eligible = match (survival.as_deref(), block) {
             (Some(s), Some(_)) => {
-                // 创造模式瞬间破坏，不看采集门槛；生存模式要够格才走动作请求。
+                // 创造模式瞬间破坏，不看采集门槛；生存模式要够格才有掉落。
                 s.mode == Mode::Creative || harvest
             }
             _ => false,
         };
-        let mut pack_handled = None;
-        if let (true, Some(b)) = (eligible, block) {
-            // 玩法包先认领自己的方块（作物、食槽）：认领了就不再给基础掉落。
+        // 有玩家与方块：玩法包先认领自己的方块（作物、食槽），认领了或采集不够格就只拆除不产出，
+        // 其余照常。拆除都经动作请求；只有请求被拒时才回到直接写。
+        if let (Some(_), Some(b)) = (survival.as_deref(), block) {
             let mut io = fx.io(survival.as_deref_mut());
-            if !self.dispatch_break_block(at, b, &mut io) {
-                requests.push(Req {
-                    action: Action::Break {
-                        pos: [at.x, at.y, at.z],
-                        face: 0,
-                    },
-                    tag: Tag::Break { at, block: b, tool },
-                });
-                return;
-            }
-            pack_handled = Some(true);
+            let claimed = self.dispatch_break_block(at, b, &mut io);
+            let face = if claimed || !eligible {
+                BREAK_NO_DROP
+            } else {
+                0
+            };
+            requests.push(Req {
+                action: Action::Break {
+                    pos: [at.x, at.y, at.z],
+                    face,
+                },
+                tag: Tag::Break {
+                    at,
+                    block: b,
+                    tool,
+                    face,
+                },
+            });
+            return;
         }
         if !self.direct_remove(at, block, survival.as_deref_mut(), fx.notices) {
             return;
         }
-        let handled = match (pack_handled, block) {
-            (Some(h), _) => h,
-            (None, Some(b)) => {
+        let handled = match block {
+            Some(b) => {
                 let mut io = fx.io(survival.as_deref_mut());
                 self.dispatch_break_block(at, b, &mut io)
             }
-            (None, None) => false,
+            None => false,
         };
         self.direct_finish(at, block, tool, survival, fx.notices, harvest && !handled);
     }

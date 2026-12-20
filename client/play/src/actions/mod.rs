@@ -19,7 +19,10 @@ mod run;
 mod snapshot;
 
 pub(crate) use bridge::{close_players, open_players};
-pub use mw_actions::{encode_aim, Action, ContainerOp, HandoffKind, InvOp, FROM_CURSOR, FROM_HELD};
+pub use mw_actions::{
+    encode_aim, Action, ContainerOp, HandoffKind, InvOp, BREAK_NO_DROP, BREAK_TO_GROUND,
+    FROM_CURSOR, FROM_HELD,
+};
 pub use mw_runtime::action::Reject;
 pub(crate) use pickup::body;
 pub(crate) use run::run_hook;
@@ -45,6 +48,8 @@ pub(crate) enum Tag {
         at: BlockPos,
         block: BlockId,
         tool: Option<ItemStack>,
+        /// 请求的挖掘方式（`Action::Break.face`）：0 照常，`BREAK_NO_DROP`、`BREAK_TO_GROUND`。
+        face: u8,
     },
     /// 玩家放置：目标格与是否木门。
     Place { at: BlockPos, door: bool },

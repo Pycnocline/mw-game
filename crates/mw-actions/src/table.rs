@@ -27,8 +27,8 @@ pub struct OpSpec {
 
 static BREAK: OpSpec = OpSpec {
     kind: OpKind::Break,
-    check: &[PLAYER, TERRAIN, CONTAINERS],
-    apply: &[CONTAINERS, TERRAIN, PLAYER],
+    check: &[PLAYER, TERRAIN, CONTAINERS, DROPS],
+    apply: &[CONTAINERS, TERRAIN, PLAYER, DROPS],
     allowed: &[Reason::BlockDrop, Reason::ToolWear],
 };
 static USE_BLOCK: OpSpec = OpSpec {

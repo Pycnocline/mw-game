@@ -14,7 +14,7 @@
 //! 面编号：0 为 +x，1 为 -x，2 为 +y，3 为 -y，4 为 +z，5 为 -z。
 
 mod apply;
-mod brk;
+pub mod brk;
 mod commit;
 mod cursor;
 mod inv;

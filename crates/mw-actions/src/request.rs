@@ -33,7 +33,7 @@ pub enum Action {
     Break {
         /// 方块坐标。
         pos: [i32; 3],
-        /// 命中面。
+        /// 命中面（0 到 5）；`BREAK_NO_DROP` 只拆除不产出，`BREAK_TO_GROUND` 掉落落在地上。
         face: u8,
     },
     /// 使用手持物或方块：放置、开门、开箱。

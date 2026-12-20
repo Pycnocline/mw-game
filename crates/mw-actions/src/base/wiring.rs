@@ -50,8 +50,11 @@ impl<'a> Wiring for BaseWiring<'a> {
     ) -> Result<Part, Reject> {
         let who = req.player;
         match (domain, &req.action) {
-            (PLAYER, Action::Break { pos, .. }) => brk::check_player(v, who, *pos, plans),
-            (TERRAIN, Action::Break { pos, .. }) => brk::check_terrain(v, who, *pos, plans),
+            (PLAYER, Action::Break { pos, face }) => brk::check_player(v, who, *pos, *face, plans),
+            (TERRAIN, Action::Break { pos, face }) => {
+                brk::check_terrain(v, who, *pos, *face, plans)
+            }
+            (DROPS, Action::Break { pos, face }) => brk::check_drops(v, who, *pos, *face, plans),
             (CONTAINERS, Action::Break { pos, .. }) => brk::check_containers(v, *pos, plans),
             (PLAYER, Action::UseBlock { hand, .. }) => {
                 use_block::check_player(v, who, *hand, plans)

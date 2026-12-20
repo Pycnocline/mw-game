@@ -21,6 +21,7 @@ mod request;
 mod run;
 pub mod table;
 
+pub use base::brk::{BREAK_NO_DROP, BREAK_TO_GROUND};
 pub use base::throw::{encode_aim, FROM_CURSOR, FROM_HELD};
 pub use merge::{merge, merge_allowed, Lookup, Merged, Part};
 pub use mw_world::LOOK_NONE;

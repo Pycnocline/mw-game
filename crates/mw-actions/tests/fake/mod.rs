@@ -1,7 +1,7 @@
 //! 测试用假域：三个域实现 `Domain`，接线按操作表驱动。
 #![allow(dead_code, missing_docs)]
 
-use mw_actions::table::{CONTAINERS, PLAYER, TERRAIN};
+use mw_actions::table::{CONTAINERS, DROPS, PLAYER, TERRAIN};
 use mw_actions::{Lookup, Part, Request, Wiring};
 use mw_runtime::action::{
     Checked, Domain, Ledger, Pin, Place, Reason, Reject, ResKey, Scope, ScopeKey, Stage,
@@ -219,6 +219,13 @@ impl Wiring for Fake {
                 p.chest = Some(());
                 Ok(Part::of::<Chest>(&c))
             }
+            // 掉落域在挖掘里只在“掉落落地”时有活，其余是空部件。
+            DROPS => Ok(Part {
+                domain: DROPS,
+                reads: Vec::new(),
+                writes: Vec::new(),
+                ledger: Ledger::default(),
+            }),
             _ => Err(Reject::Invalid("未知域")),
         }
     }
@@ -239,6 +246,7 @@ impl Wiring for Fake {
             )?,
             PLAYER => Player::apply(v, &mut s.player, p.player.as_ref().ok_or(Reject::Missing)?)?,
             CONTAINERS => Chest::apply(v, &mut s.chest, p.chest.as_ref().ok_or(Reject::Missing)?)?,
+            DROPS => {}
             _ => return Err(Reject::Invalid("未知域")),
         }
         s.order.push(domain);

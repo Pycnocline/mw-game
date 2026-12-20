@@ -1,8 +1,9 @@
 //! 动作钩子之后的收尾：把请求的结果落回界面与世界标记，被拒的挖掘沿用直接写路径。
 
-use crate::actions::{ActionResult, Reject, Tag, ACTIONS_ID};
+use crate::actions::{Action, ActionResult, Reject, Req, Tag, ACTIONS_ID};
 use crate::game::VoxelGame;
 use crate::survival::Survival;
+use mw_actions::{BREAK_NO_DROP, BREAK_TO_GROUND};
 use mw_world::BlockPos;
 
 impl VoxelGame {
@@ -37,12 +38,46 @@ impl VoxelGame {
                     Tag::Break { .. },
                     Err(Reject::OutOfReach | Reject::NoLineOfSight | Reject::Stale { .. }),
                 ) => {}
-                // 背包放不下整份掉落（或箱内物品）、工具门槛等：沿用旧行为，
-                // 拆掉方块，掉落留在地上，容器里带数据的栈放不下则拒绝。
-                (Tag::Break { at, block, tool }, Err(_)) => {
+                // 背包放不下整份掉落：改成掉落落地再试一次，方块照拆。
+                (
+                    Tag::Break {
+                        at,
+                        block,
+                        tool,
+                        face: 0,
+                    },
+                    Err(Reject::NoSpace { .. }),
+                ) => {
+                    if let Some(state) = self.dim.simulation.edit(ACTIONS_ID) {
+                        let face = BREAK_TO_GROUND;
+                        state.actions.pending.push(Req {
+                            action: Action::Break {
+                                pos: [at.x, at.y, at.z],
+                                face,
+                            },
+                            tag: Tag::Break {
+                                at,
+                                block,
+                                tool,
+                                face,
+                            },
+                        });
+                    }
+                }
+                // 其余拒绝（箱内带数据的栈放不下等）沿用旧行为：能拆就直接拆，不能拆就提示。
+                (
+                    Tag::Break {
+                        at,
+                        block,
+                        tool,
+                        face,
+                    },
+                    Err(_),
+                ) => {
                     let mut survival = survival.as_deref_mut();
                     if self.direct_remove(at, Some(block), survival.as_deref_mut(), notices) {
-                        self.direct_finish(at, Some(block), tool, survival, notices, true);
+                        let drops = face != BREAK_NO_DROP;
+                        self.direct_finish(at, Some(block), tool, survival, notices, drops);
                     }
                 }
                 _ => {}

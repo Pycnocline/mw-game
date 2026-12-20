@@ -3,14 +3,27 @@
 use crate::base::player_ops::{player_part, Book};
 use crate::base::tools::check_tool;
 use crate::base::{BasePlans, BaseViews};
-use crate::table::CONTAINERS;
+use crate::table::{CONTAINERS, DROPS};
 use crate::Part;
 use mw_mod_containers::{ContainersDomain, Intent as BoxIntent};
+use mw_mod_drops::{DropsDomain, Intent as DropsIntent};
 use mw_mod_player::Op;
 use mw_mod_terrain::{BreakSpec, Intent as TerrainIntent, TerrainDomain};
-use mw_runtime::action::{Domain, Ledger, Reject, ResKey};
+use mw_runtime::action::{Domain, Ledger, Place, Reason, Reject, ResKey};
 use mw_world::AIR;
 use std::collections::BTreeMap;
+
+/// `Break.face` 的特殊取值：只拆除，不产出掉落、不核对采集工具（玩法包已认领的方块、工具不够的挖掘）。
+pub const BREAK_NO_DROP: u8 = 6;
+/// `Break.face` 的特殊取值：掉落落在方块所在格而不进背包（背包放不下整份掉落时）。
+pub const BREAK_TO_GROUND: u8 = 7;
+
+fn check_mode(face: u8) -> Result<(), Reject> {
+    if face > BREAK_TO_GROUND {
+        return Err(Reject::Invalid("挖掘方式无效"));
+    }
+    Ok(())
+}
 
 fn spec_at(views: &BaseViews<'_>, pos: [i32; 3]) -> Result<BreakSpec, Reject> {
     let block = views.terrain.block(pos).ok_or(Reject::Missing)?;
@@ -43,8 +56,10 @@ pub(crate) fn check_player(
     views: &BaseViews<'_>,
     player: u64,
     pos: [i32; 3],
+    face: u8,
     plans: &mut BasePlans,
 ) -> Result<Part, Reject> {
+    check_mode(face)?;
     let spec = spec_at(views, pos)?;
     let reg = views.player.registry();
     let creative = views.creative(player);
@@ -57,7 +72,8 @@ pub(crate) fn check_player(
     {
         ops.push((Op::WearHeld { amount: 1 }, Book::Keep));
     }
-    for (item, count) in spec.drops.iter().filter(|(_, n)| *n > 0 && !creative) {
+    let into_bag = face < BREAK_NO_DROP && !creative;
+    for (item, count) in spec.drops.iter().filter(|(_, n)| *n > 0 && into_bag) {
         let key = ResKey::plain(item.clone());
         ops.push((Op::Give { key, count: *count }, Book::BlockDrop));
     }
@@ -73,13 +89,17 @@ pub(crate) fn check_terrain(
     views: &BaseViews<'_>,
     player: u64,
     pos: [i32; 3],
+    face: u8,
     plans: &mut BasePlans,
 ) -> Result<Part, Reject> {
+    check_mode(face)?;
     let spec = spec_at(views, pos)?;
     if !spec.breakable() {
         return Err(Reject::Invalid("方块不可破坏"));
     }
-    check_tool(views, player, &spec)?;
+    if face != BREAK_NO_DROP {
+        check_tool(views, player, &spec)?;
+    }
     let intent = TerrainIntent::Remove { pos, expect: None };
     let checked = TerrainDomain::check(views.terrain, &intent)?;
     plans.terrain = Some(checked.plan.clone());
@@ -104,4 +124,45 @@ pub(crate) fn check_containers(
     let checked = ContainersDomain::check(views.containers, &intent)?;
     plans.containers = Some(checked.plan.clone());
     Ok(Part::of::<ContainersDomain>(&checked))
+}
+
+/// 掉落落地：只在 `BREAK_TO_GROUND` 时在方块中心生成，账记 `BlockDrop`；创造模式没有掉落。
+pub(crate) fn check_drops(
+    views: &BaseViews<'_>,
+    player: u64,
+    pos: [i32; 3],
+    face: u8,
+    plans: &mut BasePlans,
+) -> Result<Part, Reject> {
+    let none = Part {
+        domain: DROPS,
+        reads: Vec::new(),
+        writes: Vec::new(),
+        ledger: Ledger::default(),
+    };
+    if face != BREAK_TO_GROUND || views.creative(player) {
+        return Ok(none);
+    }
+    let spec = spec_at(views, pos)?;
+    let mut drops = spec.drops.iter().filter(|(_, n)| *n > 0);
+    let (Some((item, count)), None) = (drops.next(), drops.next()) else {
+        return Ok(none);
+    };
+    let intent = DropsIntent::Spawn {
+        pos: pos.map(|v| v as f32 + 0.5),
+        vel: [0.0, 2.0, 0.0],
+        key: ResKey::plain(item.clone()),
+        count: *count,
+        delay_ms: 400,
+    };
+    let checked = DropsDomain::check(views.drops, &intent)?;
+    plans.drops = Some(checked.plan.clone());
+    let mut part = Part::of::<DropsDomain>(&checked);
+    // 方块里凭空来的东西记成方块掉落，而不是通用的生成。
+    for (_, place, _) in &mut part.ledger.0 {
+        if *place == Place::Mint(Reason::Spawn) {
+            *place = Place::Mint(Reason::BlockDrop);
+        }
+    }
+    Ok(part)
 }

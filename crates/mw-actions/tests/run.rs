@@ -2,7 +2,7 @@
 mod fake;
 
 use fake::*;
-use mw_actions::table::{CONTAINERS, PLAYER, TERRAIN};
+use mw_actions::table::{CONTAINERS, DROPS, PLAYER, TERRAIN};
 use mw_actions::{merge, run, spec, Action, OpKind, Part};
 use mw_runtime::action::{Ledger, Pin, Place, Reason, Reject};
 
@@ -16,7 +16,7 @@ fn dig() -> Action {
 #[test]
 fn break_conserves_and_applies_in_table_order() {
     let out = run(&Fake, &View::new(), &request(dig())).unwrap();
-    assert_eq!(out.stages.order, [CONTAINERS, TERRAIN, PLAYER]);
+    assert_eq!(out.stages.order, [CONTAINERS, TERRAIN, PLAYER, DROPS]);
     assert_eq!(out.stages.terrain.0, b"T");
     assert!(out.ledger.totals().values().all(|&s| s == 0));
     assert_eq!(out.touched, vec![player(7), block([1, 2, 3])]);
