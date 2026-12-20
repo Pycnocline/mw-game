@@ -1,0 +1,89 @@
+{
+ "group": "power-fission-core",
+ "entries": [
+  {
+   "id": "base:fission_core_controller_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "role": "controller",
+    "grid_rows": 5,
+    "grid_cols": 5,
+    "port_level": 3,
+    "shell_capacity_heat": 9600
+   }
+  },
+  {
+   "id": "base:fission_fuel_rod",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "role": "rod",
+    "base_power": 20,
+    "base_heat": 12,
+    "full_power_seconds": 7200,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:fission_fuel_rod",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:fission_rod_spent",
+        1
+       ]
+      ],
+      "ms": 7200000,
+      "machine": "base:fission_core_controller_t3",
+      "per": "rod_at_full_power",
+      "power_per_s": 20
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:fission_moderator",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "role": "moderator",
+    "adjacent_rod_power_bonus_pct": 25,
+    "heat": 0
+   }
+  },
+  {
+   "id": "base:fission_heat_sink",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "role": "sink",
+    "absorb_heat_per_s": 10,
+    "wear": false
+   }
+  },
+  {
+   "id": "base:fission_core_casing_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "role": "casing",
+    "grid_rows": 5,
+    "grid_cols": 5,
+    "heat_accumulates_here": true
+   }
+  },
+  {
+   "id": "base:fission_rod_spent",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "role": "spent",
+    "stays_in_cell": true,
+    "reprocess": "chemistry"
+   }
+  }
+ ]
+}
