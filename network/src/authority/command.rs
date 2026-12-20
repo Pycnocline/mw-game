@@ -83,6 +83,24 @@ pub enum AuthorityCommand {
         /// 客户端预期的容器修订。
         expect_rev: u64,
     },
+    /// 吃主背包第 `slot` 格的食物一份：饮食域核对能吃，玩家域扣一件，同一次提交。
+    /// 只作用于发令玩家自己；饱腹已满、轻松强度、创造模式或不是食物都整条拒绝。
+    Eat {
+        /// 主背包格号，只决定吃的是什么，实际按物品键从背包后部往前扣一件。
+        slot: u16,
+    },
+    /// 切换木门：`lower` 是下半格，上下两半在同一次提交里一起改。
+    Door {
+        /// 下半格的世界坐标。
+        lower: [i32; 3],
+        /// 客户端预期的目标区块修订，0 表示不核对。
+        expect_chunk_rev: u64,
+    },
+    /// 睡在床上：绑定个人重生点；服务器上只有发令玩家在线时才跳到下一次日出（白天或天气不允许时只绑定）。
+    Sleep {
+        /// 床的世界坐标。
+        bed: [i32; 3],
+    },
 }
 
 pub(super) fn chunk_of_block(pos: &[i32; 3]) -> ChunkPos {
@@ -95,7 +113,10 @@ impl AuthorityCommand {
     pub fn chunk_pos(&self) -> ChunkPos {
         match self {
             // 背包与拾取在命令里没有坐标：拾取的区块由服务端按掉落位置判定。
-            Self::Inv { .. } | Self::Pickup { .. } | Self::Attack { .. } => ChunkPos::new(0, 0, 0),
+            Self::Inv { .. } | Self::Pickup { .. } | Self::Eat { .. } | Self::Attack { .. } => {
+                ChunkPos::new(0, 0, 0)
+            }
+            Self::Door { lower: pos, .. } | Self::Sleep { bed: pos } => chunk_of_block(pos),
             Self::PlaceBlock { pos, .. }
             | Self::Break { pos, .. }
             | Self::Use { pos, .. }
@@ -111,7 +132,8 @@ impl AuthorityCommand {
     /// 需要区块写权限的目标区块；只改自己背包的命令没有。
     pub fn grant_chunk(&self) -> Option<ChunkPos> {
         match self {
-            Self::Inv { .. } | Self::Pickup { .. } | Self::Attack { .. } => None,
+            Self::Inv { .. } | Self::Pickup { .. } | Self::Eat { .. } | Self::Attack { .. } => None,
+            Self::Door { .. } | Self::Sleep { .. } => Some(self.chunk_pos()),
             Self::PlaceBlock { .. }
             | Self::Break { .. }
             | Self::Use { .. }

@@ -14,6 +14,7 @@ use super::terrain::TERRAIN_ID;
 use anyhow::{anyhow, bail, Context, Result};
 use mw_journal::Handoff;
 use mw_mod_containers::ContainersStage;
+use mw_mod_diet::DietStage;
 use mw_mod_drops::DROPS_ID;
 use mw_mod_player::PlayerStage;
 use mw_mod_vitals::{DamageSource, VitalsStage};
@@ -26,6 +27,8 @@ pub(super) struct Step {
     pub(super) player: PlayerStage,
     /// 体征差量与随之生效的死亡通知，只有第一步有。
     pub(super) vitals: Option<(VitalsStage, Option<DeathNotice>)>,
+    /// 饮食差量，只有体征推进的第一步有。
+    pub(super) diet: Option<DietStage>,
     /// 遗物箱的地形写入。
     pub(super) terrain: Vec<([i32; 3], BlockId)>,
     /// 掉落域的文本命令（散落一种物品）。
@@ -39,6 +42,7 @@ impl Default for Step {
         Self {
             player: PlayerStage::default(),
             vitals: None,
+            diet: None,
             terrain: Vec::new(),
             drops: None,
             containers: ContainersStage::default(),
@@ -116,6 +120,11 @@ impl AuthorityState {
         if let Some((stage, notice)) = &step.vitals {
             parts.push(self.vitals.part(player.0, stage, *notice));
         }
+        parts.extend(
+            step.diet
+                .iter()
+                .filter_map(|d| self.diets.part(player.0, d)),
+        );
         if let Some((target, writer, payload)) = &world_write {
             parts.push(self.world_part(target, *writer, payload));
         }
@@ -140,6 +149,9 @@ impl AuthorityState {
         self.chests.commit(step.containers, at);
         if let Some((stage, notice)) = step.vitals {
             self.vitals.commit(player.0, stage, notice, at);
+        }
+        if let Some(stage) = step.diet {
+            self.diets.commit(stage, at);
         }
         let touched: std::collections::BTreeSet<ChunkPos> = step
             .terrain

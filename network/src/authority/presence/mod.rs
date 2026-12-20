@@ -46,6 +46,13 @@ struct Entry {
     budget: Budget,
 }
 
+impl Players {
+    /// 持有位姿租约的玩家。
+    pub(in crate::authority) fn ids(&self) -> impl Iterator<Item = PlayerId> + '_ {
+        self.0.keys().copied()
+    }
+}
+
 impl AuthorityState {
     /// 仅使用通过服务端校验的脚底位置。未入场、过期或已撤权时不可用于授权。
     pub(super) fn player_position(&self, id: PlayerId) -> Option<[f32; 3]> {

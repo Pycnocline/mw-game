@@ -63,11 +63,15 @@ pub struct PlayerInfo {
 }
 
 mod cmd;
+mod cmd_life;
+#[cfg(test)]
+mod cmd_life_tests;
 #[cfg(test)]
 mod cmd_tests;
 pub use cmd::SessionCmd;
 
 mod event;
+mod session_life;
 pub use event::{CommandFailure, PredictionId, SessionEvent};
 
 pub(crate) enum WorkerMsg {

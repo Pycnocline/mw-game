@@ -78,6 +78,11 @@ pub(super) fn execute_command(
         AuthorityCommand::Attack { .. } => {
             super::exec_attack::run_attack(st, ticket, (player, op, digest), cmd, now)
         }
+        AuthorityCommand::Eat { .. }
+        | AuthorityCommand::Door { .. }
+        | AuthorityCommand::Sleep { .. } => {
+            super::exec_life::run_life_cmd(st, ticket, (player, op, digest), cmd, now)
+        }
         AuthorityCommand::Break { .. }
         | AuthorityCommand::Use { .. }
         | AuthorityCommand::Pickup { .. }

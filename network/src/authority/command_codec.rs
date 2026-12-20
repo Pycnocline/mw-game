@@ -3,13 +3,13 @@
 use super::command::{AuthorityCommand, MAX_CMD_LEN};
 use anyhow::{bail, ensure, Context, Result};
 
-fn put_pos(out: &mut Vec<u8>, pos: &[i32; 3]) {
+pub(super) fn put_pos(out: &mut Vec<u8>, pos: &[i32; 3]) {
     for coord in pos {
         out.extend_from_slice(&coord.to_le_bytes());
     }
 }
 
-fn read_pos(input: &[u8]) -> Result<[i32; 3]> {
+pub(super) fn read_pos(input: &[u8]) -> Result<[i32; 3]> {
     Ok([
         i32::from_le_bytes(input[0..4].try_into()?),
         i32::from_le_bytes(input[4..8].try_into()?),
@@ -87,6 +87,7 @@ impl AuthorityCommand {
                 out.extend_from_slice(&actor_id.to_le_bytes());
                 Ok(out)
             }
+            Self::Eat { .. } | Self::Door { .. } | Self::Sleep { .. } => Ok(self.encode_life()),
             Self::PlaceBlock { pos, block } => {
                 ensure!(!block.is_empty(), "empty block name");
                 let bytes = block.as_bytes();
@@ -184,6 +185,7 @@ impl AuthorityCommand {
                     actor_id: u64::from_le_bytes(input.try_into()?),
                 })
             }
+            10..=12 => Self::decode_life(tag, input),
             other => bail!("unknown authority command tag {other}"),
         }
     }

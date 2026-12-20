@@ -9,8 +9,8 @@
 //!
 //! 伤害与遗物合成一份体征差量（一次修订加一），所以崩溃只会看到“没死”或“死了且已办完”，
 //! 不会有“死了没办”的中间态；区块未加载等无法办完时整次拒绝，没有任何状态被改动。
-//! 饮食与环境两个域本节点没有挂载：`Damage` 与 `Die` 不读它们，视图按默认空状态传入，
-//! 不假装它们被持久化。
+//! 体征推进（`plan_tick`）与伤害走同一套规划：推进里发生的死亡（熔岩、溺水、坠入虚空）同样在这一次提交里办完遗物，
+//! 饮食随体征一起推进，两个域的差量并进同一步。环境域本节点只在睡觉时读，这里按默认空视图传入。
 
 use super::act_terrain::LocalTerrain;
 use super::act_views::DropsSnap;
@@ -28,7 +28,7 @@ use mw_mod_diet::Diets;
 use mw_mod_drops::DROPS_ID;
 use mw_mod_environment::EnvironmentState;
 use mw_mod_player::Mode;
-use mw_mod_vitals::{DamageSource, VitalsState};
+use mw_mod_vitals::{DamageSource, Surroundings, VitalsState};
 use mw_session::PlayerId;
 use mw_world::environment::{Environment, WeatherRegistry, DEFAULT_DAY_MS};
 
@@ -46,18 +46,10 @@ impl HurtPlan {
     }
 }
 
-/// 饮食与环境域的默认空视图，只为凑齐 `LifeViews`。
-struct Stubs {
-    diet: Diets,
-    env: EnvironmentState,
-}
-
-fn stubs() -> Result<Stubs> {
+/// 环境域的默认空视图，只为凑齐 `LifeViews`。
+pub(super) fn env_stub() -> Result<EnvironmentState> {
     let day = Environment::new(DEFAULT_DAY_MS).map_err(|e| anyhow!("environment: {e:?}"))?;
-    Ok(Stubs {
-        diet: Diets::new(),
-        env: EnvironmentState::new(day, WeatherRegistry::new(), 0),
-    })
+    Ok(EnvironmentState::new(day, WeatherRegistry::new(), 0))
 }
 
 fn request(player: PlayerId, now_ms: u64, action: LifeAction) -> LifeRequest {
@@ -92,16 +84,53 @@ impl AuthorityState {
             .state
             .core(player.0)
             .ok_or_else(|| anyhow!("player not present"))?;
+        if core.mode == Mode::Creative && cause != DamageSource::Command {
+            return Ok(HurtPlan {
+                steps: Vec::new(),
+                notice: None,
+                died: false,
+            });
+        }
+        self.plan_hit(player, LifeAction::Damage { amount, cause })
+    }
+
+    /// 推演 `player` 在 `dt_ms` 游戏毫秒里的体征与饮食推进，期间周围情况 `env` 不变。
+    /// 推进里死亡则与伤害一样当场办完遗物。玩家不在场或已死亡时拒绝。
+    pub(super) fn plan_tick(
+        &self,
+        player: PlayerId,
+        dt_ms: u32,
+        env: Surroundings,
+    ) -> Result<HurtPlan> {
+        let dead = self.vitals.rec(player.0).map(|r| r.is_dead());
+        ensure!(dead == Some(false), "player absent or dead");
+        let tick = LifeAction::Tick {
+            dt_ms,
+            env,
+            sprinting: false,
+        };
+        self.plan_hit(player, tick)
+    }
+
+    /// 伤害或推进：体征域判定，死了就接着办遗物。
+    fn plan_hit(&self, player: PlayerId, action: LifeAction) -> Result<HurtPlan> {
+        let rec = *self
+            .vitals
+            .rec(player.0)
+            .ok_or_else(|| anyhow!("player not present"))?;
+        let core = self
+            .players
+            .state
+            .core(player.0)
+            .ok_or_else(|| anyhow!("player not present"))?;
         let mut plan = HurtPlan {
             steps: Vec::new(),
             notice: None,
             died: false,
         };
-        if core.mode == Mode::Creative && cause != DamageSource::Command {
-            return Ok(plan);
-        }
         let now = self.world.now_ms();
-        let st = stubs()?;
+        let diet = self.diets.view(player.0, core.mode == Mode::Creative);
+        let env = env_stub()?;
         let mut scratch = VitalsState::new(self.vitals.state.config().clone());
         scratch.insert(player.0, rec, now);
         let snap = self.players.snap(player, None);
@@ -122,14 +151,14 @@ impl AuthorityState {
                 drops: &drops,
             },
             vitals: &scratch,
-            diet: &st.diet,
-            env: &st.env,
+            diet: &diet,
+            env: &env,
         };
-        let hit = LifeAction::Damage { amount, cause };
-        let out = run_life(&views, &request(player, now, hit))
-            .map_err(|r| anyhow!("damage rejected: {r:?}"))?;
+        let out = run_life(&views, &request(player, now, action))
+            .map_err(|r| anyhow!("vitals action rejected: {r:?}"))?;
         plan.steps = vec![Step {
             vitals: Some((out.stages.vitals.clone(), None)),
+            diet: Some(out.stages.diet.clone()),
             ..Step::default()
         }];
         mw_mod_vitals::commit(&mut scratch, out.stages.vitals, now);
@@ -202,7 +231,8 @@ impl AuthorityState {
         };
         let snap = self.players.snap(player, Some(seen));
         let drops = DropsSnap::new(None, self.world.revision(DROPS_ID).unwrap_or(0));
-        let st = stubs()?;
+        let diet = Diets::new();
+        let env = env_stub()?;
         let views = LifeViews {
             base: BaseViews {
                 player: &snap,
@@ -211,8 +241,8 @@ impl AuthorityState {
                 drops: &drops,
             },
             vitals: &scratch,
-            diet: &st.diet,
-            env: &st.env,
+            diet: &diet,
+            env: &env,
         };
         let now = self.world.now_ms();
         let req = request(player, now, LifeAction::Die { seq });
@@ -233,6 +263,8 @@ impl AuthorityState {
         // 第一步总带体征写入与通知；遗物箱、散落的第一种物品并进同一步。
         let mut first = Step {
             vitals: Some((vitals, Some(notice))),
+            // 推进里死亡时，同一步里的饮食推进不能丢。
+            diet: plan.steps.first().and_then(|s| s.diet.clone()),
             ..Step::default()
         };
         let mut rest_steps = Vec::new();

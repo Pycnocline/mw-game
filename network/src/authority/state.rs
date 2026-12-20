@@ -37,10 +37,10 @@ pub(super) struct AuthorityState {
     resident: std::collections::VecDeque<ChunkPos>,
     pub(super) presence: super::presence::Players,
     pub(super) players: super::players::Players,
-    /// 箱子与遗物箱，由宿主独占。
+    /// 箱子、体征与死亡通知、饮食状态，由宿主独占。
     pub(super) chests: super::chests::ChestHost,
-    /// 体征与死亡通知，由宿主独占。
     pub(super) vitals: super::vitals::VitalsHost,
+    pub(super) diets: super::diet::DietHost,
     pub(super) save_dir: std::path::PathBuf,
     pub(super) pack_history: SavedPacks,
     pub(super) sessions: SessionServer,
@@ -59,13 +59,11 @@ pub(super) struct AuthorityState {
     pub(super) dims: Arc<crate::dimension::DimGate>,
     /// 当前换进状态里运行的维度；主维度的字段平时就在状态里。
     pub(super) cur_dim: mw_worldgen::dimension::DimensionId,
-    /// 额外维度的模拟实例，换入换出见 `dim_slot`。
     parked: BTreeMap<mw_worldgen::dimension::DimensionId, dim_slot::DimSlot>,
     /// 额外维度定义里的出生点。
     dim_spawns: BTreeMap<mw_worldgen::dimension::DimensionId, [i64; 3]>,
     /// 刚换维、等着按落点规则入场的玩家；只在内存里，入场后清除。
     pub(super) landing: BTreeSet<PlayerId>,
-    /// 各维度的区块来源，重放日志时用来补载未驻留的区块。
     loaders: BTreeMap<mw_worldgen::dimension::DimensionId, Arc<super::service::loader::Loader>>,
     pub(super) dirty_chunks: BTreeSet<ChunkPos>,
     publish_dirty: BTreeSet<ChunkPos>,
@@ -159,8 +157,9 @@ pub(super) fn build_state(
     let item_reg = super::pack_wire::items(&packs.plan, cfg.items.clone())?;
     // 容器域损坏则拒绝开服；旧存档没有该域则为空。
     let chests = super::chests::ChestHost::load(&mut store, item_reg.clone(), &save.meta)?;
-    // 体征分片损坏则拒绝开服；旧存档没有该域则按新玩家默认。
+    // 体征与饮食分片：损坏拒绝开服，缺失按新玩家默认（饮食用配置强度）。
     let vitals = super::vitals::VitalsHost::load(&mut store)?;
+    let diets = super::diet::DietHost::load(&mut store, &item_reg, cfg.diet_level)?;
     let (hosts, block_table) = super::pack_wire::open(
         &packs.plan,
         &mut store,
@@ -238,6 +237,7 @@ pub(super) fn build_state(
             players: super::players::Players::new(item_reg),
             chests,
             vitals,
+            diets,
             save_dir: cfg.save_dir.clone(),
             pack_history: packs.history,
             handoff: Some(handoff),

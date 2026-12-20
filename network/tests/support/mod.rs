@@ -12,6 +12,8 @@ use std::path::Path;
 pub mod chests;
 #[allow(dead_code)]
 pub mod death;
+#[allow(dead_code)]
+pub mod life;
 
 pub const TICKET: [u8; 32] = [73; 32];
 pub const POS: ChunkPos = ChunkPos::new(0, 0, 0);

@@ -21,13 +21,14 @@ pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
     let mut chest_rev = None;
     let mut dim_revs = Vec::new();
     let mut vitals_saved = Vec::new();
+    let mut diet_saved = Vec::new();
     let res = super::players_io::stage_players(st, &mut store)
         .map(|s| staged = s)
         .and_then(|()| {
-            // 容器与玩家分片、世界同一批次；只在有改动时写。
+            // 容器、体征、饮食分片与玩家分片、世界同一批次，只写有变化的。
             chest_rev = st.chests.stage_save(&mut store)?;
-            // 体征分片同批次预写，与玩家分片一样按玩家分片、只写变化的。
             vitals_saved = st.vitals.stage_save(&mut store)?;
+            diet_saved = st.diets.stage_save(&mut store)?;
             Ok(())
         })
         .and_then(|()| super::packs::save(&mut store, &st.world, &st.pack_history))
@@ -40,7 +41,7 @@ pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
             if let Some(log) = &st.handoff {
                 store.write_state(super::handoff::JOURNAL_DOMAIN, &log.state_bytes())?;
             }
-            dim_revs = save_extra_dims(st, &mut store)?;
+            dim_revs = super::boundary_dims::save_extra_dims(st, &mut store)?;
             save_boundary_with_srv(
                 &st.world,
                 &st.sessions,
@@ -54,6 +55,7 @@ pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
     } else {
         st.players.mark_saved(&staged);
         st.vitals.mark_saved(&vitals_saved);
+        st.diets.mark_saved(&diet_saved);
         for (dim, rev) in dim_revs {
             let _ = st.in_dim(&dim, |st| {
                 st.dirty_chunks.clear();
@@ -67,40 +69,6 @@ pub(super) fn save_boundary(st: &mut AuthorityState, dir: &Path) -> Result<()> {
         }
     }
     res
-}
-
-/// 额外维度的脏区块、容器与系统域写进各自的维度命名空间，与主维度同一批次提交。
-/// 返回各维度待登记的容器修订；提交成功之后才清脏集并登记。
-fn save_extra_dims(
-    st: &mut AuthorityState,
-    store: &mut DirStore,
-) -> Result<Vec<(mw_worldgen::dimension::DimensionId, Option<u64>)>> {
-    let mut revs = Vec::new();
-    for dim in st.extra_dims() {
-        let rev = st.in_dim(&dim, |st| {
-            let slug = dim.file_slug();
-            let snap = st
-                .world
-                .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
-                .context("missing terrain snapshot")?
-                .1;
-            store.in_dimension(&slug, |s| {
-                for &pos in &st.dirty_chunks {
-                    if let Some(chunk) = snap.chunks.get(&pos) {
-                        s.put(pos, chunk);
-                    }
-                }
-                st.wildlife.save(s)?;
-                let rev = st.chests.stage_save(s)?;
-                st.world
-                    .save_at_boundary(s)
-                    .map_err(|e| anyhow!("save_at_boundary {e:?}"))?;
-                Ok::<_, anyhow::Error>(rev)
-            })
-        })??;
-        revs.push((dim, rev));
-    }
-    Ok(revs)
 }
 
 /// 在给定存储上提交脏区块、会话账本与运行时系统域；仅在全部落盘成功后清空脏集。

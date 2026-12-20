@@ -48,6 +48,21 @@ pub enum SessionCmd {
         /// 客户端所见的玩家修订，0 表示不核对。
         expect_rev: u64,
     },
+    /// 吃主背包第 `slot` 格的食物一份。映射见 `cmd_life`。
+    Eat {
+        /// 主背包格号。
+        slot: u16,
+    },
+    /// 切换木门，`lower` 是下半格。映射见 `cmd_life`。
+    Door {
+        /// 下半格的世界坐标。
+        lower: [i32; 3],
+    },
+    /// 睡在床上：绑定重生点，只有自己在线且夜里才跳夜。映射见 `cmd_life`。
+    Sleep {
+        /// 床的世界坐标。
+        bed: [i32; 3],
+    },
     /// 近战攻击一个生物。命中、伤害、掉落与击杀奖励都由服务端按权威状态判定。
     Attack {
         /// 目标生物编号。
@@ -96,6 +111,9 @@ impl SessionCmd {
                 button,
                 expect_rev,
             },
+            life @ (Self::Eat { .. } | Self::Door { .. } | Self::Sleep { .. }) => {
+                life.life_authority()
+            }
         }
     }
 }

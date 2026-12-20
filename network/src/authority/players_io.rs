@@ -36,7 +36,7 @@ impl AuthorityState {
         Ok(())
     }
 
-    /// 玩家入场：玩家表与体征表一起，体征缺失按新玩家默认。已在场则不变。
+    /// 玩家入场：玩家表、体征表与饮食表一起，缺失按新玩家默认。已在场则不变。
     pub(super) fn admit_player(
         &mut self,
         player: PlayerId,
@@ -46,6 +46,7 @@ impl AuthorityState {
     ) {
         self.players.admit(player, stored, spawn, now_ms);
         self.vitals.admit(player.0, now_ms);
+        self.diets.admit(player.0);
     }
 
     pub(super) fn world_spawn(&self) -> [f64; 3] {

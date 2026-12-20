@@ -50,6 +50,8 @@ pub struct AuthorityConfig {
     pub wildlife: super::WildlifeLimits,
     /// 玩家背包使用的物品表。为 `None` 时用基础沙盒的内置物品。
     pub items: Option<Arc<mw_items::ItemRegistry>>,
+    /// 没有饮食分片的新玩家的饮食强度。默认与单机一致（轻松，没有饱腹条，不会挨饿）。
+    pub diet_level: mw_mod_diet::Intensity,
 }
 
 impl AuthorityConfig {
@@ -79,6 +81,7 @@ impl AuthorityConfig {
             missing_pack_policy: MissingPackPolicy::KeepDormant,
             wildlife: Default::default(),
             items: None,
+            diet_level: mw_mod_diet::Intensity::Relaxed,
         }
     }
 }

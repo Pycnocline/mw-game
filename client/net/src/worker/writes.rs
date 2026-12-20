@@ -188,6 +188,7 @@ impl Worker {
             cmd,
             AuthorityCommand::Inv { .. }
                 | AuthorityCommand::Pickup { .. }
+                | AuthorityCommand::Eat { .. }
                 | AuthorityCommand::Attack { .. }
         ) {
             return;

@@ -5,11 +5,13 @@
 //! 并报告，服务不启动，现场保留。被 `Fault` 作废的序号与 `Sealed` 的处理见各分支。
 
 use super::dim_switch::{ADMIT_DOMAIN, DIM_DOMAIN};
+use super::exec_life::ENV_JOURNAL_DOMAIN;
 use super::handoff::{split_output, HandoffLog, Ledger};
 use super::state::AuthorityState;
 use anyhow::{anyhow, bail, Result};
 use mw_journal::{Kind, Record};
 use mw_mod_containers::{ContainersStage, CONTAINERS_ID};
+use mw_mod_environment::EnvironmentStage;
 use mw_mod_player::{PlayerDomain, PlayerStage};
 use mw_runtime::action::Stage;
 use mw_runtime::{Domain, RawCmd};
@@ -102,6 +104,24 @@ fn current_rev(st: &mut AuthorityState, rec: &Record, name: &str) -> Result<u64>
         // 体征与玩家表同时入场；崩溃前的伤害与死亡只在日志里，修订从分片起算。
         st.ensure_player_replay(PlayerId(rec.player), rec.now_ms)?;
         Ok(st.vitals.stable_rev(rec.player))
+    } else if name == super::diet::JOURNAL_DOMAIN {
+        st.ensure_player_replay(PlayerId(rec.player), rec.now_ms)?;
+        Ok(st.diets.stable_rev(rec.player))
+    } else if name == ENV_JOURNAL_DOMAIN {
+        // 环境域修订不跨重启，且时间与天气的管理命令不进日志：睡觉跳夜以太阳偏移（补码）作修订，
+        // 等于提交后的值算已含，其余一律当作未含而重做（绝对写入），不因环境偏离而拒绝开服。
+        let cur = st.wildlife.environment_state_mut().env().solar_offset_ms() as u64;
+        let pre = rec
+            .pre
+            .iter()
+            .find(|(n, _)| n == name)
+            .map_or(cur, |(_, p)| *p);
+        let post = rec
+            .domains
+            .iter()
+            .find(|d| d.name == *name)
+            .map_or(cur, |d| d.post_rev);
+        Ok(if cur == post { post } else { pre })
     } else if super::state::split_qualified(name)?.0 == CONTAINERS_ID {
         let (_, dim) = super::state::split_qualified(name)?;
         Ok(st.in_dim(&dim, |st| st.chests.rev())?)
@@ -161,6 +181,19 @@ fn redo(st: &mut AuthorityState, rec: &Record) -> Result<Status> {
             st.vitals.redo(rec.player, &d.stage, rec.now_ms)?;
             if st.vitals.stable_rev(rec.player) != d.post_rev {
                 bail!("domain {} redone to revision {}", d.name, d.post_rev);
+            }
+        } else if d.name == super::diet::JOURNAL_DOMAIN {
+            st.diets.redo(rec.player, &d.stage, rec.now_ms)?;
+            if st.diets.stable_rev(rec.player) != d.post_rev {
+                bail!("domain {} redone to revision {}", d.name, d.post_rev);
+            }
+        } else if d.name == ENV_JOURNAL_DOMAIN {
+            let stage = EnvironmentStage::decode(&d.stage)
+                .map_err(|e| anyhow!("environment stage: {e}"))?;
+            mw_mod_environment::commit(st.wildlife.environment_state_mut(), &stage);
+            st.wildlife.refresh_environment();
+            if st.wildlife.environment_state_mut().env().solar_offset_ms() as u64 != d.post_rev {
+                bail!("domain {} redone to another offset", d.name);
             }
         } else if super::state::split_qualified(&d.name)?.0 == CONTAINERS_ID {
             let (_, dim) = super::state::split_qualified(&d.name)?;

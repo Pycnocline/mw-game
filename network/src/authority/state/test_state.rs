@@ -23,6 +23,11 @@ impl AuthorityState {
                 mw_sandbox::builtin().unwrap().0,
             )),
             vitals: Default::default(),
+            diets: super::super::diet::DietHost::new(
+                &mw_sandbox::builtin().unwrap().0,
+                mw_mod_diet::Intensity::Relaxed,
+                Default::default(),
+            ),
             chests: super::super::chests::ChestHost::new(Arc::new(
                 mw_sandbox::builtin().unwrap().0,
             )),
