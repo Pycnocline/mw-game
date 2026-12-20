@@ -1,0 +1,78 @@
+{
+ "group": "tools-modular-tools-1",
+ "entries": [
+  {
+   "id": "base:toolmat_wood",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "class": "gear",
+    "hardness": 0,
+    "efficiency": 2,
+    "durability": 60,
+    "handle_coef": 100,
+    "traits": []
+   }
+  },
+  {
+   "id": "base:toolmat_flint",
+   "kind": "data",
+   "tier": 1,
+   "fields": {
+    "class": "gear",
+    "hardness": 1,
+    "efficiency": 4,
+    "durability": 120,
+    "handle_allowed": false,
+    "traits": [
+     "sharp"
+    ]
+   }
+  },
+  {
+   "id": "base:toolmat_bone",
+   "kind": "data",
+   "tier": 1,
+   "fields": {
+    "class": "gear",
+    "hardness": 1,
+    "traits": [
+     "light"
+    ],
+    "hand_formed": true
+   }
+  },
+  {
+   "id": "base:toolmat_bronze",
+   "kind": "data",
+   "tier": 2,
+   "fields": {
+    "class": "gear",
+    "hardness": 2,
+    "efficiency": 6,
+    "durability": 400,
+    "handle_coef": 120,
+    "binding_bonus": 50,
+    "traits": [
+     "conductive"
+    ]
+   }
+  },
+  {
+   "id": "base:toolmat_steel",
+   "kind": "data",
+   "tier": 3,
+   "fields": {
+    "class": "gear",
+    "hardness": 3,
+    "efficiency": 7,
+    "durability": 800,
+    "handle_coef": 150,
+    "binding_bonus": 100,
+    "traits": [
+     "tough"
+    ]
+   }
+  }
+ ]
+}
