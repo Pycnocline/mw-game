@@ -78,7 +78,7 @@ impl Query {
             }
         }
         // 握手的落点在玩家所在维度里找，其余查询与维度无关。
-        let dim = super::dispatch::issuer_dim(st, &self.ticket);
+        let dim = super::dim_route::issuer_dim(st, &self.ticket);
         let result = st
             .in_dim(&dim, |st| {
                 if self.command.is_none() {

@@ -26,6 +26,7 @@ mod death_commit;
 mod death_query;
 mod death_scatter;
 mod death_site;
+mod dim_route;
 mod dim_switch;
 mod dispatch;
 mod exec;

@@ -1,12 +1,13 @@
 //! 实时权威服务独占模拟线程的状态定义与启动装配。
 
+pub(super) use self::dim_slot::Built;
 pub(super) use self::dim_slot::{qualify, split_qualified};
 pub(crate) use self::dim_slot::{DimHandle, Pubs};
 pub(super) use self::refresh::refresh_publications;
 use super::chat_hub::ChatHub;
 pub(super) use super::dispatch::{handle_request, SimRequest};
 use super::grants::AuthorityGrants;
-use super::packs::{PackInfo, Resolved};
+use super::packs::Resolved;
 use super::pool::prepare_world;
 use super::publish::{build_items, build_publications};
 use super::service::AuthorityConfig;
@@ -17,7 +18,7 @@ use crate::save_read::load_consistent_save;
 use crate::sync::{Entity, Publication};
 use anyhow::{anyhow, Context, Result};
 use mw_mod_drops::{DropsModule, DropsSnapshot, DROPS_ID};
-use mw_runtime::{ModuleSet, SavedPacks, ThreadBudget, World, WorldConfig};
+use mw_runtime::{ModuleSet, SavedPacks, World, WorldConfig};
 use mw_save::{DirStore, StateStore};
 use mw_session::{Config as SessionConfig, PlayerId, Server as SessionServer};
 use mw_world::{BlockId, BlockRegistry, ChunkPos, NameTable};
@@ -78,15 +79,6 @@ pub(super) struct AuthorityState {
     publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
 }
 
-impl AuthorityState {
-    pub(super) fn mark_chunk_dirty(&mut self, pos: ChunkPos) {
-        self.dirty_chunks.insert(pos);
-        self.publish_dirty.insert(pos);
-        let rev = self.chunk_revs.entry([pos.x, pos.y, pos.z]).or_insert(0);
-        *rev = rev.saturating_add(1);
-    }
-}
-
 mod dim_build;
 mod dim_slot;
 mod mount;
@@ -99,12 +91,7 @@ pub(super) fn build_state(
     publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
     ledger: Arc<mw_session::ReceiptLedger>,
     dims: Arc<crate::dimension::DimGate>,
-) -> Result<(
-    AuthorityState,
-    ThreadBudget,
-    PackInfo,
-    BTreeMap<mw_worldgen::dimension::DimensionId, DimHandle>,
-)> {
+) -> Result<Built> {
     let mut save = load_consistent_save(&cfg.save_dir, &positions, &cfg.publish)?;
     for def in save.dimensions.iter().filter(|d| !d.id.is_main()) {
         dims.declare(def.id.clone());
@@ -276,8 +263,13 @@ pub(super) fn build_state(
         &mut state,
         &save.dimensions,
         &cfg.save_dir,
-        &positions,
-        regional,
+        dim_build::Host {
+            positions: &positions,
+            regional,
+            seed: save.meta.seed,
+            wildlife: cfg.wildlife,
+            policy: packs.runtime_policy,
+        },
     )?;
     // 先重放交接日志，再开放入场。
     let replayed = super::handoff_replay::recover(&mut state, applied_upto)?;

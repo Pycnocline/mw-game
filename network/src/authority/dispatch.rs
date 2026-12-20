@@ -3,6 +3,7 @@
 use super::boundary::save_boundary;
 use super::chat::{ChatBatch, ChatKind, ChatSendAck};
 use super::command::{AuthorityCommand, CommandReceipt};
+use super::dim_route::{issuer_dim, tick_extra};
 use super::exec::execute_command;
 use super::exec_srv::execute_server_command;
 use super::roster::{RosterSnapshot, MAX_ROSTER_PLAYERS};
@@ -235,34 +236,6 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
     }
 }
 
-/// 服务端命令作用在发令玩家当前所在维度；没有实例的维度退回主维度（`/dim` 本身只改玩家）。
-pub(super) fn issuer_dim(
-    st: &AuthorityState,
-    ticket: &[u8; 32],
-) -> mw_worldgen::dimension::DimensionId {
-    let current = st
-        .grants
-        .authorize_any(ticket)
-        .map(|(player, _)| st.dims.current(player).dim);
-    match current {
-        Some(dim) if st.extra_dims().contains(&dim) => dim,
-        _ => mw_worldgen::dimension::DimensionId::main(),
-    }
-}
-
-/// 额外维度各自推进一步并刷新发布。
-fn tick_extra(st: &mut AuthorityState) -> Result<()> {
-    for dim in st.extra_dims() {
-        st.in_dim(&dim, |st| {
-            st.world
-                .step()
-                .map_err(|e| anyhow!("authority step {e:?}"))
-                .and_then(|_| refresh_publications(st).map(|_| ()))
-        })??;
-    }
-    Ok(())
-}
-
 /// 生物读取在模拟线程上再核对一次作用域：入队之后才发生的换维也使旧请求作废。
 fn wildlife_reply(st: &mut AuthorityState, query: super::wildlife::Query) -> Result<Vec<u8>> {
     if let Some(scope) = query.scope() {
@@ -274,7 +247,13 @@ fn wildlife_reply(st: &mut AuthorityState, query: super::wildlife::Query) -> Res
             .admit(player, scope)
             .map_err(|rejection| anyhow::Error::from(rejection.status()))?;
     }
-    st.wildlife.reply(&st.grants, query)
+    // 生物、环境与物理属于请求作用域里的维度；没有作用域的读取属于主维度。
+    // 环境请求没有作用域字段，按发请求的玩家当前所在维度读，协议不变。
+    let dim = match query.scope() {
+        Some(scope) => scope.dim.clone(),
+        None => issuer_dim(st, query.ticket()),
+    };
+    st.in_dim(&dim, |st| st.wildlife.reply(&st.grants, query))?
 }
 
 pub(super) fn roster_snapshot(st: &mut AuthorityState) -> RosterSnapshot {

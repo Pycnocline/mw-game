@@ -62,9 +62,7 @@ impl AuthorityState {
             let old = self.resident[i];
             self.update_resident(old, None)?;
             self.resident.remove(i);
-            if self.cur_dim.is_main() {
-                self.wildlife.unload(old);
-            }
+            self.wildlife.unload(old);
             self.publications.write().unwrap().remove(&old);
             self.published_drops.remove(&old);
             self.publish_dirty.remove(&old);
@@ -80,9 +78,7 @@ impl AuthorityState {
             self.publish_dirty.remove(&pos);
             return Err(e);
         }
-        if self.cur_dim.is_main() {
-            self.wildlife.load(pos);
-        }
+        self.wildlife.load(pos);
         Ok(())
     }
     fn update_resident(&mut self, p: ChunkPos, chunk: Option<Chunk>) -> Result<()> {

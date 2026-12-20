@@ -18,7 +18,7 @@ pub(super) struct Resolved {
     pub plan: PackPlan,
     pub history: SavedPacks,
     pub info: PackInfo,
-    runtime_policy: MissingPackPolicy,
+    pub runtime_policy: MissingPackPolicy,
     has_runtime: bool,
 }
 

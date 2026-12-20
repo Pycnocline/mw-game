@@ -88,6 +88,7 @@ fn save_extra_dims(
                         s.put(pos, chunk);
                     }
                 }
+                st.wildlife.save(s)?;
                 let rev = st.chests.stage_save(s)?;
                 st.world
                     .save_at_boundary(s)

@@ -30,6 +30,8 @@ pub(in crate::authority) struct DimSlot {
     pub(super) publications: Pubs,
     /// 该维度的容器状态：箱子按坐标属于所在维度，维度之间互不串用。
     pub(super) chests: crate::authority::chests::ChestHost,
+    /// 该维度的生物、环境与物理。
+    pub(super) wildlife: crate::authority::wildlife::Wildlife,
 }
 
 impl DimSlot {
@@ -37,6 +39,7 @@ impl DimSlot {
         world: World,
         publications: Pubs,
         chests: crate::authority::chests::ChestHost,
+        wildlife: crate::authority::wildlife::Wildlife,
     ) -> Self {
         Self {
             last_terrain_rev: world.revision(super::TERRAIN_ID).unwrap_or(0),
@@ -50,6 +53,7 @@ impl DimSlot {
             encoded_chunks: 0,
             publications,
             chests,
+            wildlife,
         }
     }
 }
@@ -68,6 +72,7 @@ impl AuthorityState {
         swap(&mut self.encoded_chunks, &mut slot.encoded_chunks);
         swap(&mut self.publications, &mut slot.publications);
         swap(&mut self.chests, &mut slot.chests);
+        swap(&mut self.wildlife, &mut slot.wildlife);
     }
 
     /// 容器差量对应的日志部分；额外维度的域名带 `@维度标识`。
@@ -141,4 +146,21 @@ pub(in crate::authority) fn split_qualified(name: &str) -> Result<(&str, Dimensi
 pub(crate) struct DimHandle {
     pub(crate) pubs: Pubs,
     pub(in crate::authority) loader: Arc<crate::authority::service::loader::Loader>,
+}
+
+/// 开服结果：状态、线程预算、玩法包信息与各额外维度的对外句柄。
+pub(in crate::authority) type Built = (
+    AuthorityState,
+    mw_runtime::ThreadBudget,
+    crate::authority::packs::PackInfo,
+    BTreeMap<DimensionId, DimHandle>,
+);
+
+impl AuthorityState {
+    pub(in crate::authority) fn mark_chunk_dirty(&mut self, pos: ChunkPos) {
+        self.dirty_chunks.insert(pos);
+        self.publish_dirty.insert(pos);
+        let rev = self.chunk_revs.entry([pos.x, pos.y, pos.z]).or_insert(0);
+        *rev = rev.saturating_add(1);
+    }
 }
