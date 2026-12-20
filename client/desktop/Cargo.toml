@@ -2,7 +2,7 @@
 name = "mw-desktop"
 version.workspace = true
 edition.workspace = true
-rust-version.workspace = true
+rust-version = "1.92"
 publish.workspace = true
 
 [[bin]]
@@ -38,7 +38,7 @@ mw-telemetry = { path = "../../crates/mw-telemetry" }
 mw-items = { path = "../../crates/mw-items" }
 mw-machine-ui = { path = "../../crates/mw-machine-ui", optional = true }
 egui.workspace = true
-egui-winit = { version = "0.31.1", default-features = false, features = ["x11"] }
+egui-winit = { version = "0.34.3", default-features = false, features = ["x11"] }
 winit = { version = "0.30.9", default-features = false, features = ["rwh_06", "x11"] }
 glam.workspace = true
 serde_json.workspace = true

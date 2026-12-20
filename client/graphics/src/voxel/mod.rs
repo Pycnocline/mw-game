@@ -64,6 +64,31 @@ struct GpuChunk {
     translucent: Option<Slice>,
 }
 
+// 不支持间接执行的设备也不能创建带 INDIRECT 用途的缓冲。
+struct IndirectBuffers {
+    shadow: GrowBuffer,
+    opaque: GrowBuffer,
+    translucent: GrowBuffer,
+}
+
+impl IndirectBuffers {
+    fn new(device: &Device) -> Self {
+        let buffer = |label, count| {
+            GrowBuffer::new(
+                device,
+                label,
+                INDIRECT_BYTES * count,
+                BufferUsages::INDIRECT | BufferUsages::COPY_DST,
+            )
+        };
+        Self {
+            shadow: buffer("shadow indirect", MAX_SHADOW as u64),
+            opaque: buffer("opaque indirect", INITIAL_DRAWN_CAP as u64),
+            translucent: buffer("translucent indirect", 1024),
+        }
+    }
+}
+
 pub struct VoxelRenderer {
     opaque: RenderPipeline,
     translucent: RenderPipeline,
@@ -73,14 +98,11 @@ pub struct VoxelRenderer {
     origin_layout: BindGroupLayout,
     shadow_origins: GrowBuffer,
     shadow_origin_group: BindGroup,
-    shadow_indirect: GrowBuffer,
     shadow_plan: BatchPlan,
     shadow_cache: shadow_cache::ShadowCache,
     shadow_dirty: bool,
     dynamic_origin_group: BindGroup,
     dynamic: DynamicRing,
-    opaque_indirect: GrowBuffer,
-    translucent_indirect: GrowBuffer,
     groups: [BindGroup; 3],
     chunks: HashMap<[i32; 3], GpuChunk>,
     arena: Arena,
@@ -92,7 +114,7 @@ pub struct VoxelRenderer {
     opaque_draw_set: HashSet<[i32; 3]>,
     opaque_plan: BatchPlan,
     translucent_plan: BatchPlan,
-    mdi: bool,
+    indirect: Option<IndirectBuffers>,
     last_stats: VoxelStats,
     shadow: Option<shadow::Shadow>,
     shadow_on: bool,
@@ -137,7 +159,6 @@ impl VoxelRenderer {
             other => (other?, pack.clone()),
         };
         let (b, used) = built;
-        let indirect_usage = BufferUsages::INDIRECT | BufferUsages::COPY_DST;
         let origin_usage = BufferUsages::STORAGE | BufferUsages::COPY_DST;
         Ok(Self {
             opaque: b.opaque,
@@ -158,29 +179,11 @@ impl VoxelRenderer {
                 origin_usage,
             ),
             shadow_origin_group: b.shadow_origin_group,
-            shadow_indirect: GrowBuffer::new(
-                device,
-                "shadow indirect",
-                INDIRECT_BYTES * MAX_SHADOW as u64,
-                indirect_usage,
-            ),
             shadow_plan: BatchPlan::default(),
             shadow_cache: shadow_cache::ShadowCache::default(),
             shadow_dirty: false,
             dynamic_origin_group: b.dynamic_origin_group,
             dynamic: DynamicRing::new(device),
-            opaque_indirect: GrowBuffer::new(
-                device,
-                "opaque indirect",
-                INDIRECT_BYTES * INITIAL_DRAWN_CAP as u64,
-                indirect_usage,
-            ),
-            translucent_indirect: GrowBuffer::new(
-                device,
-                "translucent indirect",
-                INDIRECT_BYTES * 1024,
-                indirect_usage,
-            ),
             groups: b.groups,
             shadow: b.shadow,
             shadow_on: false,
@@ -192,7 +195,7 @@ impl VoxelRenderer {
             opaque_draw_set: HashSet::new(),
             opaque_plan: BatchPlan::default(),
             translucent_plan: BatchPlan::default(),
-            mdi,
+            indirect: mdi.then(|| IndirectBuffers::new(device)),
             last_stats: VoxelStats::default(),
             srgb: format.is_srgb(),
             fog: [90., 150.],

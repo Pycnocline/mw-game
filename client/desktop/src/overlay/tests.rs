@@ -168,7 +168,7 @@ pub(super) fn frame_with2(
         )),
         ..Default::default()
     };
-    let out = ctx.run(raw, |c| o.draw(c, &info));
+    let out = ctx.run_ui(raw, |root| o.draw(root.ctx(), &info));
     ctx.tessellate(out.shapes, 1.0)
         .iter()
         .map(|p| match &p.primitive {
@@ -290,8 +290,9 @@ fn keys_open_chat_and_swallow_escape() {
 fn probe_panel_draws_hint_without_probe() {
     let o = Overlay::new(None);
     let ctx = egui::Context::default();
-    let _ = ctx.run(Default::default(), |ctx| {
+    let _ = ctx.run_ui(Default::default(), |root| {
+        let ctx = root.ctx();
         let p = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, "t".into()));
-        o.draw_probe(&p, ctx.screen_rect());
+        o.draw_probe(&p, ctx.content_rect());
     });
 }

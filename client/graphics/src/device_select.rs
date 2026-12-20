@@ -2,9 +2,8 @@
 use wgpu::*;
 
 /// 渲染初始化时向适配器按需申请的可选特性集。
-pub(crate) const OPTIONAL_FEATURES: Features = crate::gpu_timer::FEATURES
-    .union(Features::MULTI_DRAW_INDIRECT)
-    .union(Features::INDIRECT_FIRST_INSTANCE);
+pub(crate) const OPTIONAL_FEATURES: Features =
+    crate::gpu_timer::FEATURES.union(Features::INDIRECT_FIRST_INSTANCE);
 
 /// Chooses a present mode. With sync on that is the automatic synchronised
 /// mode; with it off, Immediate (lowest latency), then Mailbox, then whatever
@@ -19,12 +18,18 @@ pub(crate) fn pick_mode(vsync: bool, supported: &[PresentMode]) -> PresentMode {
         .unwrap_or(PresentMode::AutoNoVsync)
 }
 
-/// 当前后端与特性是否允许启用多重间接索引绘制。
-/// DX12 在 `wgpu-hal 24.0.4` 中 `draw_indexed_indirect` 硬编码 `first_instance = 0`，
-/// 启用会破坏按 `instance_index` 取原点的着色器契约，因此 DX12 强制回退逐条 `draw_indexed`。
-pub fn supports_mdi(backend: Backend, features: Features) -> bool {
-    backend != Backend::Dx12
-        && features.contains(Features::MULTI_DRAW_INDIRECT | Features::INDIRECT_FIRST_INSTANCE)
+/// 固定条数的间接多绘需要间接执行能力。区块原点还依赖非零起始实例号。
+/// DX12 由间接校验通道写入根常量，缺少校验通道的前置能力时走逐条绘制。
+pub(crate) fn supports_mdi(
+    features: Features,
+    flags: DownlevelFlags,
+    storage_slots: u32,
+    disable: bool,
+) -> bool {
+    !disable
+        && features.contains(Features::INDIRECT_FIRST_INSTANCE)
+        && flags.contains(DownlevelFlags::INDIRECT_EXECUTION | DownlevelFlags::COMPUTE_SHADERS)
+        && storage_slots >= 2
 }
 
 #[cfg(test)]
@@ -45,15 +50,16 @@ mod tests {
     }
 
     #[test]
-    fn mdi_disabled_on_dx12_and_when_features_missing() {
-        let both = Features::MULTI_DRAW_INDIRECT | Features::INDIRECT_FIRST_INSTANCE;
-        assert!(supports_mdi(Backend::Vulkan, both));
-        assert!(supports_mdi(Backend::Metal, both));
-        assert!(!supports_mdi(Backend::Dx12, both));
-        assert!(!supports_mdi(
-            Backend::Vulkan,
-            Features::MULTI_DRAW_INDIRECT
-        ));
-        assert!(!supports_mdi(Backend::Vulkan, Features::empty()));
+    fn mdi_requires_first_instance_and_indirect_validation() {
+        let first = Features::INDIRECT_FIRST_INSTANCE;
+        let indirect = DownlevelFlags::INDIRECT_EXECUTION;
+        let compute = DownlevelFlags::COMPUTE_SHADERS;
+        let both = indirect | compute;
+        assert!(supports_mdi(first, both, 2, false));
+        assert!(!supports_mdi(Features::empty(), both, 2, false));
+        assert!(!supports_mdi(first, indirect, 2, false));
+        assert!(!supports_mdi(first, compute, 2, false));
+        assert!(!supports_mdi(first, both, 1, false));
+        assert!(!supports_mdi(first, both, 2, true));
     }
 }

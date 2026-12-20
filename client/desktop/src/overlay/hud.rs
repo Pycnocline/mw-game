@@ -81,7 +81,7 @@ pub(super) fn label(
 impl Overlay {
     pub fn draw(&self, ctx: &egui::Context, info: &HudInfo) {
         let p = ctx.layer_painter(LayerId::new(Order::Foreground, "mw-hud".into()));
-        let screen = ctx.screen_rect();
+        let screen = ctx.content_rect();
         if self.map.open {
             self.draw_full_map(ctx, &p, info);
             return;

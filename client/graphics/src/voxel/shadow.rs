@@ -99,8 +99,8 @@ pub(super) fn create(
             },
             depth_stencil: Some(DepthStencilState {
                 format: DEPTH,
-                depth_write_enabled: true,
-                depth_compare: CompareFunction::LessEqual,
+                depth_write_enabled: Some(true),
+                depth_compare: Some(CompareFunction::LessEqual),
                 stencil: Default::default(),
                 bias: DepthBiasState {
                     constant: 2,
@@ -111,7 +111,7 @@ pub(super) fn create(
             multisample: MultisampleState::default(),
             fragment: None,
             cache: None,
-            multiview: None,
+            multiview_mask: None,
         });
         Shadow {
             view,
@@ -183,11 +183,10 @@ impl super::VoxelRenderer {
         }
         super::batch::sort_opaque(&mut entries);
         super::batch::build_batch_plan(&entries, &mut self.shadow_plan);
-        self.shadow_indirect.write_bytes(
-            device,
-            queue,
-            bytemuck::cast_slice(&self.shadow_plan.cmds),
-        );
+        if let Some(args) = &mut self.indirect {
+            args.shadow
+                .write_bytes(device, queue, bytemuck::cast_slice(&self.shadow_plan.cmds));
+        }
     }
 
     /// Renders the sun shadow map when dirty, batched by arena page.
@@ -221,8 +220,7 @@ impl super::VoxelRenderer {
             &mut pass,
             &self.arena,
             &self.shadow_plan,
-            self.shadow_indirect.buffer(),
-            self.mdi,
+            self.indirect.as_ref().map(|args| args.shadow.buffer()),
         );
     }
 }

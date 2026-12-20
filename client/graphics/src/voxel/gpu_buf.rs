@@ -71,7 +71,7 @@ impl GrowBuffer {
         if self.usage.contains(BufferUsages::STORAGE) {
             limits
                 .max_buffer_size
-                .min(u64::from(limits.max_storage_buffer_binding_size))
+                .min(limits.max_storage_buffer_binding_size)
         } else {
             limits.max_buffer_size
         }

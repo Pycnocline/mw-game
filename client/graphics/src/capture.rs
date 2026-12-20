@@ -135,7 +135,9 @@ impl Readback {
         slice.map_async(MapMode::Read, move |r| {
             let _ = tx.send(r);
         });
-        device.poll(Maintain::Wait);
+        device
+            .poll(PollType::wait_indefinitely())
+            .map_err(|e| e.to_string())?;
         rx.recv()
             .map_err(|e| e.to_string())?
             .map_err(|e| e.to_string())?;
@@ -189,7 +191,7 @@ impl Shots {
     /// returns the files written or failed since the last call. Never waits.
     pub fn poll(&mut self, device: &Device) -> Vec<(PathBuf, Result<(), String>)> {
         if !self.waiting.is_empty() {
-            device.poll(Maintain::Poll);
+            let _ = device.poll(PollType::Poll);
         }
         let mut still = Vec::new();
         for w in self.waiting.drain(..) {

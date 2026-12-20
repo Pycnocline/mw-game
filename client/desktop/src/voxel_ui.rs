@@ -126,7 +126,8 @@ impl VoxelUi {
             return full;
         }
         let ui = &mut self.ui;
-        ctx.run(raw.take().unwrap_or_default(), |c| {
+        ctx.run_ui(raw.take().unwrap_or_default(), |root| {
+            let c = root.ctx();
             ui.run(c);
             extra(c);
         })

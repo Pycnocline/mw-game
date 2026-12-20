@@ -84,7 +84,7 @@ pub fn missing(size: u32) -> Image {
     let px = (0..size * size)
         .flat_map(|i| {
             let (x, y) = (i % size, i / size);
-            if (x / cell + y / cell) % 2 == 0 {
+            if (x / cell + y / cell).is_multiple_of(2) {
                 [255, 0, 255, 255]
             } else {
                 [0, 0, 0, 255]

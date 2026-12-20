@@ -209,8 +209,9 @@ mod tests {
     fn the_bundled_font_loads_and_lays_out_chinese_text() {
         let ctx = egui::Context::default();
         super::fonts(&ctx);
-        let _ = ctx.run(Default::default(), |c| {
-            let galley = c.fonts(|f| {
+        let _ = ctx.run_ui(Default::default(), |root| {
+            let c = root.ctx();
+            let galley = c.fonts_mut(|f| {
                 f.layout_no_wrap(
                     "新建世界 继续游戏".into(),
                     egui::FontId::proportional(20.),

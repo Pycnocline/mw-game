@@ -26,7 +26,7 @@ fn make_scene(count: usize) -> (Vec<DrawEntry>, Vec<DrawEntry>) {
             base_vertex: (i as u32) * 2000,
             slot: i as u32,
         });
-        if i % 4 == 0 {
+        if i.is_multiple_of(4) {
             translucent.push(DrawEntry {
                 key,
                 page: 0,
@@ -81,15 +81,15 @@ fn bench_tier(count: usize) {
     }
     let new_ms = t1.elapsed().as_secs_f64() * 1000.0 / rounds as f64;
     let mdi_draws = op_plan.draw_calls(true) + tr_plan.draw_calls(true);
-    let dx12_draws = op_plan.draw_calls(false) + tr_plan.draw_calls(false);
+    let direct_draws = op_plan.draw_calls(false) + tr_plan.draw_calls(false);
     let truncated = count.saturating_sub(old_drawn);
     println!(
-        "| {count:>5} | {pages:>4} | {old_ms:>6.2} ms | {truncated:>5} | {old_draws:>6} | {new_ms:>6.2} ms | 0 | {mdi_draws:>4} | {dx12_draws:>6} |"
+        "| {count:>5} | {pages:>4} | {old_ms:>6.2} ms | {truncated:>5} | {old_draws:>6} | {new_ms:>6.2} ms | 0 | {mdi_draws:>4} | {direct_draws:>6} |"
     );
 }
 
 fn main() {
-    println!("| 可见区块 | 页数 | 旧准备耗时 | 旧截断 | 旧 DrawCall | 新准备耗时 | 新截断 | MDI DrawCall | DX12 兜底 DrawCall |");
+    println!("| 可见区块 | 页数 | 旧准备耗时 | 旧截断 | 旧 DrawCall | 新准备耗时 | 新截断 | MDI DrawCall | 逐条回退 DrawCall |");
     println!("|---:|---:|---:|---:|---:|---:|---:|---:|---:|");
     for count in [1000, 4000, 8000, 16000] {
         bench_tier(count);

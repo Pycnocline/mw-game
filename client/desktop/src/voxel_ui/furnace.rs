@@ -155,7 +155,8 @@ impl VoxelUi {
         let items = game.items();
         let mut furnace = shared.write().unwrap_or_else(|e| e.into_inner());
         let mut adapter = FurnaceAdapter::new(&mut furnace, items, &name);
-        let full = ctx.run(raw.take().unwrap_or_default(), |c| {
+        let full = ctx.run_ui(raw.take().unwrap_or_default(), |root| {
+            let c = root.ctx();
             ui.run_with(c, Some(&mut adapter));
             extra(c);
         });

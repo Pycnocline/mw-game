@@ -29,7 +29,7 @@ pub(super) fn build(
     tiles: &TileSet,
     pack: &ShaderPack,
 ) -> Result<Built, String> {
-    device.push_error_scope(ErrorFilter::Validation);
+    let validation = device.push_error_scope(ErrorFilter::Validation);
     let module = device.create_shader_module(ShaderModuleDescriptor {
         label: Some("voxel"),
         source: ShaderSource::Wgsl(pack.source.as_str().into()),
@@ -144,25 +144,29 @@ pub(super) fn build(
     ];
     let sky_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
         label: None,
-        bind_group_layouts: &[&globals_layout],
-        push_constant_ranges: &[],
+        bind_group_layouts: &[Some(&globals_layout)],
+        immediate_size: 0,
     });
     let pass_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
         label: None,
-        bind_group_layouts: &[&globals_layout, &tiles_layout, &origin_layout],
-        push_constant_ranges: &[],
+        bind_group_layouts: &[
+            Some(&globals_layout),
+            Some(&tiles_layout),
+            Some(&origin_layout),
+        ],
+        immediate_size: 0,
     });
     let shadow_layout = shadow::layout(device);
     let high = pack.tier == super::pack::Tier::High;
     let high_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
         label: None,
         bind_group_layouts: &[
-            &globals_layout,
-            &tiles_layout,
-            &origin_layout,
-            &shadow_layout,
+            Some(&globals_layout),
+            Some(&tiles_layout),
+            Some(&origin_layout),
+            Some(&shadow_layout),
         ],
-        push_constant_ranges: &[],
+        immediate_size: 0,
     });
     let world_layout = if high { &high_layout } else { &pass_layout };
     let attributes = [
@@ -204,12 +208,12 @@ pub(super) fn build(
                 },
                 depth_stencil: Some(DepthStencilState {
                     format: DEPTH,
-                    depth_write_enabled: !blend && !sky,
-                    depth_compare: if sky {
+                    depth_write_enabled: Some(!blend && !sky),
+                    depth_compare: Some(if sky {
                         CompareFunction::Always
                     } else {
                         CompareFunction::LessEqual
-                    },
+                    }),
                     stencil: Default::default(),
                     bias: Default::default(),
                 }),
@@ -228,7 +232,7 @@ pub(super) fn build(
                     compilation_options: Default::default(),
                 }),
                 cache: None,
-                multiview: None,
+                multiview_mask: None,
             })
         };
     let opaque = make("voxel opaque", world_layout, "vs", "opaque", false, false);
@@ -249,7 +253,7 @@ pub(super) fn build(
         pack,
     );
     let sky = make("voxel sky", &sky_layout, "sky_vs", "sky_fs", false, true);
-    if let Some(e) = pollster::block_on(device.pop_error_scope()) {
+    if let Some(e) = pollster::block_on(validation.pop()) {
         return Err(e.to_string());
     }
     Ok(Built {

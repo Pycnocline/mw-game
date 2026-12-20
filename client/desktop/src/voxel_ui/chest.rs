@@ -126,7 +126,8 @@ impl VoxelUi {
         let ui = &mut self.ui;
         let mut chest = shared.write().unwrap_or_else(|e| e.into_inner());
         let mut adapter = ChestAdapter::new(&mut chest, &name);
-        let full = ctx.run(raw.take().unwrap_or_default(), |c| {
+        let full = ctx.run_ui(raw.take().unwrap_or_default(), |root| {
+            let c = root.ctx();
             ui.run_with(c, Some(&mut adapter));
             extra(c);
         });

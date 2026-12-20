@@ -119,8 +119,7 @@ pub(super) fn record_plan(
     pass: &mut wgpu::RenderPass<'_>,
     arena: &super::arena::Arena,
     plan: &BatchPlan,
-    indirect: &wgpu::Buffer,
-    mdi: bool,
+    indirect: Option<&wgpu::Buffer>,
 ) {
     const CMD_BYTES: u64 = std::mem::size_of::<DrawIndexedIndirectArgs>() as u64;
     let mut bound = None;
@@ -129,7 +128,7 @@ pub(super) fn record_plan(
             arena.bind(pass, run.page);
             bound = Some(run.page);
         }
-        if mdi {
+        if let Some(indirect) = indirect {
             pass.multi_draw_indexed_indirect(
                 indirect,
                 u64::from(run.first_cmd) * CMD_BYTES,

@@ -38,7 +38,8 @@ impl VoxelUi {
             ind.with_machine(pos, |m| {
                 let mut adapter = MachineAdapter::new(m, ui.items(), &name);
                 let input = raw.take().unwrap_or_default();
-                let full = ctx.run(input, |c| {
+                let full = ctx.run_ui(input, |root| {
+                    let c = root.ctx();
                     ui.run_with(c, Some(&mut adapter));
                     extra(c);
                 });

@@ -109,19 +109,19 @@ impl VoxelRenderer {
         batch::build_batch_plan(&opaque_entries, &mut self.opaque_plan);
         batch::sort_translucent(&mut translucent_entries);
         batch::build_batch_plan(&translucent_entries, &mut self.translucent_plan);
-        self.opaque_indirect.write_bytes(
-            device,
-            queue,
-            bytemuck::cast_slice(&self.opaque_plan.cmds),
-        );
-        self.translucent_indirect.write_bytes(
-            device,
-            queue,
-            bytemuck::cast_slice(&self.translucent_plan.cmds),
-        );
-        let draw_calls = self.opaque_plan.draw_calls(self.mdi)
+        if let Some(args) = &mut self.indirect {
+            args.opaque
+                .write_bytes(device, queue, bytemuck::cast_slice(&self.opaque_plan.cmds));
+            args.translucent.write_bytes(
+                device,
+                queue,
+                bytemuck::cast_slice(&self.translucent_plan.cmds),
+            );
+        }
+        let mdi = self.indirect.is_some();
+        let draw_calls = self.opaque_plan.draw_calls(mdi)
             + usize::from(self.dynamic.has_draw())
-            + self.translucent_plan.draw_calls(self.mdi);
+            + self.translucent_plan.draw_calls(mdi);
         let (pages, arena_v, arena_i) = self.arena_stats();
         self.last_stats = VoxelStats::from_counts(
             visible_chunks,
@@ -161,16 +161,14 @@ impl VoxelRenderer {
                     pass,
                     &self.translucent_arena,
                     &self.translucent_plan,
-                    self.translucent_indirect.buffer(),
-                    self.mdi,
+                    self.indirect.as_ref().map(|args| args.translucent.buffer()),
                 );
             } else {
                 batch::record_plan(
                     pass,
                     &self.arena,
                     &self.opaque_plan,
-                    self.opaque_indirect.buffer(),
-                    self.mdi,
+                    self.indirect.as_ref().map(|args| args.opaque.buffer()),
                 );
                 if self.dynamic.has_draw() {
                     pass.set_bind_group(2, &self.dynamic_origin_group, &[]);

@@ -2,13 +2,13 @@
 name = "mw-graphics"
 version.workspace = true
 edition.workspace = true
-rust-version.workspace = true
+rust-version = "1.92"
 publish.workspace = true
 
 [dependencies]
 mw-scene.workspace = true
-wgpu = "24.0.1"
-egui-wgpu = "0.31.1"
+wgpu = "29.0.4"
+egui-wgpu = "0.34.3"
 egui.workspace = true
 bytemuck = {version="1", features=["derive"]}
 glam.workspace = true

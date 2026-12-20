@@ -121,7 +121,7 @@ fn capture(game: &mut VoxelGame, gpu: &mut Renderer, time: f32, path: &Path) -> 
         )),
         ..Default::default()
     };
-    let full = ctx.run(raw, |_| {});
+    let full = ctx.run_ui(raw, |_| {});
     let frame = Frame {
         eye: out.camera.eye,
         forward: game.player().look.direction(),

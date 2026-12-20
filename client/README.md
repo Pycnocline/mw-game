@@ -30,13 +30,15 @@ mw-game 是第一人称体素工业沙盒，本机单人运行，无需联网。
 
 ## 从源码启动
 
-安装 Rust 1.85.1 和本机链接工具，在 `client` 目录执行：
+安装 Rust 1.92.0 和本机链接工具，在 `client` 目录运行下方命令。使用 rustup 时，[工具链配置](rust-toolchain.toml)会自动选择客户端版本并准备通用桌面包的交叉编译目标。
 
 ```bash
 cargo run --release --locked -p mw-desktop --bin mw-game
 ```
 
 可选参数：`--compat` 关闭多重采样并在 Windows 只用 DX12，`--high` 高画质，`--snapshot out.png` 离屏截图（需要图形驱动）。
+
+图形设备支持时按页间接多绘。设置环境变量 `MW_NO_MDI=1` 后重启可退回逐条绘制，详见[画面对照](../docs/reports/indirect-draws-1103.md)。
 
 开发检查在同一目录运行，`--smoke` 不需要图形设备：
 

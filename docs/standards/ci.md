@@ -6,7 +6,7 @@
 2. **环境变量**：Rust 工作流统一 `CARGO_INCREMENTAL: 0`（CI 里增量编译只增加缓存体积）；测试类再加 `CARGO_PROFILE_DEV_DEBUG: line-tables-only`，减少编译和链接时间、缩小缓存。
 3. **缓存**：只在 `main` 的 push 上写（`actions/cache/save`），PR 只读（`actions/cache/restore`）。键为 `cargo-系统-任务-版本-Cargo.lock 哈希-提交号`，用前缀回退。每个 PR 分支各存一份数 GB 缓存会挤爆 10GB 配额，反而更慢。改了编译参数或缓存内容时把键里的版本号加一。保存前删除 `target/debug/incremental`。
 4. **路径过滤**：只在相关目录变化时触发；工作流文件自己也在过滤列表里。
-5. **工具链**：统一 1.85.1（minimal 配置，按需加 rustfmt/clippy 组件）；改版本要同时改所有工作流。
+5. **工具链**：工业与网络工作区固定 1.85.1。客户端统一由 [client/rust-toolchain.toml](../../client/rust-toolchain.toml) 固定 1.92.0，快检、测试和打包进入客户端目录运行。更改版本时同步核对相关工作流。
 6. **拆分**：格式/静态检查和测试拆成并行的两个任务，各自有缓存。
 7. **动作固定提交号**：第三方动作都用完整提交号，不用标签。
 8. **命名检查**：工作流里只允许 `${{ … }}` 内引用令牌、提交号、分支引用、工作流名、事件名、运行号，以及 `$XXXX_YYYY` 变量；`if:` 条件也要写成 `${{ … }}` 形式。见 `tools/check_names.py`。

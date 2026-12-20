@@ -11,7 +11,7 @@ fn frame(ui: &mut GameUi, events: Vec<Event>) {
         events,
         ..Default::default()
     };
-    let _ = egui::Context::default().run(input, |ctx| ui.run(ctx));
+    let _ = egui::Context::default().run_ui(input, |root| ui.run(root.ctx()));
 }
 
 fn key(k: Key) -> Event {
@@ -88,6 +88,7 @@ fn without_an_open_screen_game_keys_are_left_to_the_game() {
     frame(&mut ui, vec![key(Key::Num3), Event::Text("x".into())]);
     let wheel = Event::MouseWheel {
         unit: egui::MouseWheelUnit::Line,
+        phase: egui::TouchPhase::Move,
         delta: egui::vec2(0., -1.),
         modifiers: Modifiers::NONE,
     };
@@ -177,7 +178,7 @@ fn the_look_card_is_painted_by_the_window_path() {
         )),
         ..Default::default()
     };
-    let out = egui::Context::default().run(input, |ctx| ui.run(ctx));
+    let out = egui::Context::default().run_ui(input, |root| ui.run(root.ctx()));
     let texts: Vec<String> = out
         .shapes
         .iter()

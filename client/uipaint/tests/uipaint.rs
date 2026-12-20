@@ -116,6 +116,7 @@ fn wheel_down_is_positive_scroll() {
     let mut t = Translator::new(1.0);
     let wheel = |y| Event::MouseWheel {
         unit: egui::MouseWheelUnit::Line,
+        phase: egui::TouchPhase::Move,
         delta: egui::vec2(0.0, y),
         modifiers: Modifiers::NONE,
     };
@@ -146,7 +147,8 @@ fn inventory_paints_slots_icons_and_text_into_egui_shapes() {
     let mut list = DrawList::default();
     ui.draw(&data, &player, None, &mut list);
     let ctx = egui::Context::default();
-    let out = ctx.run(RawInput::default(), |ctx| {
+    let out = ctx.run_ui(RawInput::default(), |root| {
+        let ctx = root.ctx();
         let painter = ctx.layer_painter(egui::LayerId::background());
         paint(&painter, &list, 2.0, egui::Vec2::ZERO, &FlatIcons);
     });
@@ -172,7 +174,8 @@ mod pack {
 
     fn shapes_for(icons: &PackIcons, item: mw_items::ItemId) -> Vec<Shape> {
         let ctx = Context::default();
-        let out = ctx.run(Default::default(), |ctx| {
+        let out = ctx.run_ui(Default::default(), |root| {
+            let ctx = root.ctx();
             let painter = ctx.layer_painter(LayerId::background());
             let rect = Rect::from_min_size(Pos2::ZERO, Vec2::splat(32.0));
             icons.paint(&painter, rect, item, egui::Color32::RED);

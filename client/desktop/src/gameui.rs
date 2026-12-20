@@ -149,7 +149,7 @@ impl GameUi {
     /// 同 [`run`](Self::run)，机器界面打开时用 `machine` 提供格子内容。
     pub fn run_with(&mut self, ctx: &egui::Context, machine: Option<&mut dyn MachineModel>) {
         let mut machine = machine;
-        let rect = ctx.screen_rect();
+        let rect = ctx.content_rect();
         let points = (rect.width(), rect.height());
         // 自动档取放得下的最大整数倍；手动值放不下时降档。
         let scale = mw_ui::effective_scale(self.ui.settings.gui_scale, points);

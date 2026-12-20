@@ -116,11 +116,11 @@ impl Passes {
                 },
             ],
         });
-        let make = |name: &str, pixel: Option<&str>, groups: &[&BindGroupLayout]| {
+        let make = |name: &str, pixel: Option<&str>, groups: &[Option<&BindGroupLayout>]| {
             let layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
                 label: None,
                 bind_group_layouts: groups,
-                push_constant_ranges: &[],
+                immediate_size: 0,
             });
             let sky = name == "sky";
             let targets = [Some(format.into())];
@@ -139,12 +139,12 @@ impl Passes {
                 },
                 depth_stencil: Some(DepthStencilState {
                     format: DEPTH,
-                    depth_write_enabled: !sky,
-                    depth_compare: if sky {
+                    depth_write_enabled: Some(!sky),
+                    depth_compare: Some(if sky {
                         CompareFunction::Always
                     } else {
                         CompareFunction::LessEqual
-                    },
+                    }),
                     stencil: Default::default(),
                     bias: Default::default(),
                 }),
@@ -159,13 +159,13 @@ impl Passes {
                     compilation_options: Default::default(),
                 }),
                 cache: None,
-                multiview: None,
+                multiview_mask: None,
             })
         };
         Self {
-            sky: make("sky", Some("air"), &[&uniforms]),
-            terrain: make("world", Some("shade"), &[&uniforms, &bindings]),
-            depth: make("depth", None, &[&uniforms]),
+            sky: make("sky", Some("air"), &[Some(&uniforms)]),
+            terrain: make("world", Some("shade"), &[Some(&uniforms), Some(&bindings)]),
+            depth: make("depth", None, &[Some(&uniforms)]),
             global,
             sampling,
             camera,

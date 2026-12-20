@@ -120,7 +120,7 @@ impl TileArray {
         let sampler = device.create_sampler(&SamplerDescriptor {
             mag_filter: FilterMode::Nearest,
             min_filter: FilterMode::Nearest,
-            mipmap_filter: FilterMode::Linear,
+            mipmap_filter: MipmapFilterMode::Linear,
             address_mode_u: AddressMode::Repeat,
             address_mode_v: AddressMode::Repeat,
             ..Default::default()

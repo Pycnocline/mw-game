@@ -208,7 +208,10 @@ class PackageTests(unittest.TestCase):
                 (module / "Cargo.toml").write_text(text)
             (root / "extra").mkdir()
             (root / "extra/Cargo.toml").touch()
-            errors = list(checks.workspace_errors(root, set(root.rglob("Cargo.toml"))))
+            # 离线检查不能在客户端目录触发专用工具链的自动下载。
+            with patch.object(checks.subprocess, "check_output", wraps=checks.subprocess.check_output) as cargo:
+                errors = list(checks.workspace_errors(root, set(root.rglob("Cargo.toml"))))
+            self.assertEqual([call.kwargs["cwd"] for call in cargo.call_args_list], [root] * 3)
             self.assertEqual(len(errors), 2)
             self.assertIn("mw-core 不允许依赖 mw-industry", errors[0])
             self.assertIn("extra", errors[1])

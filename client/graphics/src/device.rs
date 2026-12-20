@@ -1,5 +1,4 @@
-pub use crate::device_select::supports_mdi;
-use crate::device_select::{pick_mode, OPTIONAL_FEATURES};
+use crate::device_select::{pick_mode, supports_mdi, OPTIONAL_FEATURES};
 use crate::pipeline::{attachment, DEPTH};
 use wgpu::*;
 
@@ -46,15 +45,17 @@ impl Screen {
         } else {
             Backends::VULKAN | Backends::DX12
         };
-        let instance = Instance::new(&InstanceDescriptor {
+        let instance = Instance::new(InstanceDescriptor {
             backends,
-            ..Default::default()
+            // DX12 靠此通道把 first_instance 写入着色器可见的根常量，发布构建也必须开启。
+            flags: InstanceFlags::default() | InstanceFlags::VALIDATION_INDIRECT_CALL,
+            ..InstanceDescriptor::new_without_display_handle()
         });
         let surface = target
             .map(|t| instance.create_surface(t))
             .transpose()
             .map_err(|e| e.to_string())?;
-        let mut choices = instance.enumerate_adapters(backends);
+        let mut choices = pollster::block_on(instance.enumerate_adapters(backends));
         choices.retain(|a| surface.as_ref().is_none_or(|s| a.is_surface_supported(s)));
         choices.sort_by_key(|adapter| {
             let info = adapter.get_info();
@@ -80,7 +81,7 @@ impl Screen {
                     },
                     ..DeviceDescriptor::default()
                 };
-                match pollster::block_on(adapter.request_device(&desc, None)) {
+                match pollster::block_on(adapter.request_device(&desc)) {
                     Ok((device, queue)) => Some((adapter, device, queue)),
                     Err(e) => {
                         eprintln!("设备初始化失败 {e}");
@@ -163,7 +164,12 @@ impl Screen {
             ],
         };
         let timer = crate::gpu_timer::GpuTimer::new(&device, &queue);
-        let mdi = supports_mdi(info.backend, device.features());
+        let mdi = supports_mdi(
+            device.features(),
+            adapter.get_downlevel_capabilities().flags,
+            adapter.limits().max_storage_buffers_per_shader_stage,
+            std::env::var_os("MW_NO_MDI").is_some(),
+        );
         let mut gpu = gpu;
         gpu.details
             .push(("gpu_timestamps".into(), timer.is_some().to_string()));
@@ -230,14 +236,15 @@ impl Screen {
         let Some((surface, config)) = &self.surface else {
             return Ok(None);
         };
+        use CurrentSurfaceTexture as Frame;
         match surface.get_current_texture() {
-            Ok(t) => Ok(Some(t)),
-            Err(SurfaceError::Lost | SurfaceError::Outdated) => {
+            Frame::Success(t) | Frame::Suboptimal(t) => Ok(Some(t)),
+            Frame::Lost | Frame::Outdated => {
                 surface.configure(&self.device, config);
                 Ok(None)
             }
-            Err(SurfaceError::Timeout) => Ok(None),
-            Err(e) => Err(e.to_string()),
+            Frame::Timeout | Frame::Occluded => Ok(None),
+            Frame::Validation => Err("获取窗口帧时图形校验失败".into()),
         }
     }
 }

@@ -86,7 +86,7 @@ impl GpuTimer {
             self.asked[slot] = true;
             self.next = (self.next + 1) % SLOTS;
         }
-        device.poll(Maintain::Poll);
+        let _ = device.poll(PollType::Poll);
         for slot in 0..SLOTS {
             if !self.ready[slot].swap(false, Ordering::Acquire) {
                 continue;

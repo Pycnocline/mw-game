@@ -55,7 +55,7 @@ cargo test --workspace --locked
 cargo run --locked -p mw-simulator -- fixtures/orders/gear-v1.json   # 末行 PASS 9 cases, 57 checkpoints, 3 schedules
 ```
 
-客户端在 `client/` 目录执行同样的前三条，另加 `cargo run --locked -p mw-desktop -- --smoke`（无需图形设备）。工具链固定 Rust 1.85.1。
+客户端在 `client/` 目录执行同样的前三条，另加 `cargo run --locked -p mw-desktop -- --smoke`（无需图形设备）。客户端工具链固定 Rust 1.92.0，工业与网络工作区仍用 1.85.1。
 
 ## 常见坑
 

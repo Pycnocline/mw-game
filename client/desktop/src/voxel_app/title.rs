@@ -103,8 +103,9 @@ impl TitleScene {
         let mut launch = None;
         let mut list = DrawList::default();
         let mut scale = self.scale;
-        let full = ctx.run(raw, |c| {
-            let rect = c.screen_rect();
+        let full = ctx.run_ui(raw, |root| {
+            let c = root.ctx();
+            let rect = c.content_rect();
             let points = (rect.width(), rect.height());
             scale = mw_ui::effective_scale(self.title.settings().gui_scale, points);
             if points != self.points || scale != self.scale {

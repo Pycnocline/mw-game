@@ -1,0 +1,7 @@
+# 图形依赖要求 1.92，统一客户端快检、本地测试和打包。根目录与网络仍用原工具链。
+[toolchain]
+channel = "1.92.0"
+profile = "minimal"
+components = ["clippy", "rustfmt"]
+# 夜版及正式版在 ARM 主机上交叉编译通用桌面包的另一半。
+targets = ["x86_64-apple-darwin"]

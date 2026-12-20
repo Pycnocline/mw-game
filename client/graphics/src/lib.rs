@@ -59,11 +59,11 @@ impl Renderer {
 
     fn new(screen: Screen) -> Result<Self, String> {
         let device = &screen.device;
-        device.push_error_scope(ErrorFilter::Validation);
+        let validation = device.push_error_scope(ErrorFilter::Validation);
         let pipelines = Passes::new(device, screen.format, screen.samples);
         let mesh = cube_mesh(device);
-        let hud = egui_wgpu::Renderer::new(device, screen.format, None, 1, true);
-        if let Some(err) = pollster::block_on(device.pop_error_scope()) {
+        let hud = egui_wgpu::Renderer::new(device, screen.format, Default::default());
+        if let Some(err) = pollster::block_on(validation.pop()) {
             return Err(err.to_string());
         }
         Ok(Self {
@@ -152,6 +152,7 @@ impl Renderer {
         let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
             label: Some("coast"),
             color_attachments: &[Some(RenderPassColorAttachment {
+                depth_slice: None,
                 view: s.color.as_ref().unwrap_or(target),
                 resolve_target: s.color.as_ref().map(|_| target),
                 ops: Operations {
@@ -233,6 +234,7 @@ impl Renderer {
                 let pass = encoder.begin_render_pass(&RenderPassDescriptor {
                     label: Some("hud"),
                     color_attachments: &[Some(RenderPassColorAttachment {
+                        depth_slice: None,
                         view: &target,
                         resolve_target: None,
                         ops: Operations {

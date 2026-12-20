@@ -41,10 +41,7 @@ fn read_png(path: &Path) -> Result<ColorImage, String> {
     if w == 0 || h == 0 || rgba.len() != w * h {
         return Err("图片尺寸异常".into());
     }
-    Ok(ColorImage {
-        size: [w, h],
-        pixels: rgba,
-    })
+    Ok(ColorImage::new([w, h], rgba))
 }
 
 impl PackIcons {

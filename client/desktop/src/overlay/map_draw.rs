@@ -142,7 +142,7 @@ impl Overlay {
         stage: &mut mw_hudlayout::Stage,
     ) -> f32 {
         let side = MINI_PX as f32 * PIXEL;
-        let screen = ctx.screen_rect();
+        let screen = ctx.content_rect();
         let rect = Rect::from_min_size(
             Pos2::new(screen.right() - side - 12., 12.),
             egui::vec2(side, side),

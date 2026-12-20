@@ -255,10 +255,10 @@ def locked_errors(packages):
 def workspace_errors(root, manifests):
     found = set()
     for workspace in WORKSPACES:
-        folder = root / workspace
         output = subprocess.check_output([
             "cargo", "metadata", "--format-version=1", "--no-deps", "--offline", "--locked",
-        ], cwd=folder)
+            "--manifest-path", workspace / "Cargo.toml",
+        ], cwd=root)
         metadata = json.loads(output)
         for package in metadata["packages"]:
             found.add(Path(package["manifest_path"]).resolve())

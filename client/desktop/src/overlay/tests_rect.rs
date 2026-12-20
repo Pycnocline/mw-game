@@ -37,7 +37,7 @@ fn draw_at(o: &Overlay, size: (f32, f32)) {
         )),
         ..Default::default()
     };
-    let out = ctx.run(raw, |c| o.draw(c, &info));
+    let out = ctx.run_ui(raw, |root| o.draw(root.ctx(), &info));
     let _ = ctx.tessellate(out.shapes, 1.0);
 }
 

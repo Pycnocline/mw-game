@@ -85,7 +85,7 @@ fn run_one(rc: &mut RunCtx<'_>, extra: &mut DesktopExtra) -> Result<EnterSample,
         view::upload(&mut rc.shell.gpu, &mut out);
         view::set_environment(&mut rc.shell.gpu, &out.environment);
         let raw = rc.shell.gui.take_egui_input(&rc.shell.window);
-        let full = egui_ctx.run(raw, |_| {});
+        let full = egui_ctx.run_ui(raw, |_| {});
         let forward = game.player().look.direction();
         let frame = Frame {
             eye: out.camera.eye,

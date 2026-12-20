@@ -10,7 +10,7 @@ use mw_ui::i18n::{tr, tr_args};
 impl Overlay {
     /// 全屏地图，盖住画面。
     pub(super) fn draw_full_map(&self, ctx: &egui::Context, p: &Painter, info: &HudInfo) {
-        let screen = ctx.screen_rect();
+        let screen = ctx.content_rect();
         p.rect_filled(screen, 0., Color32::from_black_alpha(170));
         let (x, y, w, h) = full_rect((screen.width(), screen.height()));
         let rect = Rect::from_min_size(Pos2::new(x, y), egui::vec2(w, h));
