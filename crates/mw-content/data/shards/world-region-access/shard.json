@@ -1,0 +1,539 @@
+{
+  "group": "world-region-access",
+  "entries": [
+    {
+      "id": "base:ore_titanium",
+      "kind": "block",
+      "tier": 1,
+      "provisional": false,
+      "fields": {
+        "name": "钛矿",
+        "class": "terrain",
+        "desc": "近外域特产金属矿，二级远行舱的组件原料。",
+        "region": "near",
+        "clearance": 1,
+        "yields": "base:mat_titanium",
+        "used_for": "base:capsule_hull_t3",
+        "ship_level": 2
+      }
+    },
+    {
+      "id": "base:ore_tungsten",
+      "kind": "block",
+      "tier": 2,
+      "provisional": false,
+      "fields": {
+        "name": "钨矿",
+        "class": "terrain",
+        "desc": "远外域特产金属矿，三级远行舱的组件原料。",
+        "region": "far",
+        "clearance": 2,
+        "yields": "base:mat_tungsten",
+        "used_for": "base:capsule_hull_t4",
+        "ship_level": 3
+      }
+    },
+    {
+      "id": "base:capsule_t2",
+      "kind": "item",
+      "tier": 2,
+      "provisional": false,
+      "fields": {
+        "name": "远行舱",
+        "class": "equipment",
+        "desc": "通行等级 1、2、3 各一种，后缀即所需能级 L+1；等级低于目标区域通行等级时不能前往。",
+        "ship_level": 1,
+        "required_energy_level": 2,
+        "max_clearance": 1,
+        "travel_rule": "舱级低于目标区域通行等级时不能前往，检查不扣燃料",
+        "components": [
+          "base:capsule_hull_t2",
+          "base:capsule_core_t2",
+          "base:capsule_tank_t2",
+          "base:capsule_cargo_t2"
+        ],
+        "launch_pad": "base:launch_pad_t2"
+      }
+    },
+    {
+      "id": "base:capsule_t3",
+      "kind": "item",
+      "tier": 3,
+      "provisional": false,
+      "fields": {
+        "name": "远行舱",
+        "class": "equipment",
+        "desc": "通行等级 1、2、3 各一种，后缀即所需能级 L+1；等级低于目标区域通行等级时不能前往。",
+        "ship_level": 2,
+        "required_energy_level": 3,
+        "max_clearance": 2,
+        "travel_rule": "舱级低于目标区域通行等级时不能前往，检查不扣燃料",
+        "components": [
+          "base:capsule_hull_t3",
+          "base:capsule_core_t3",
+          "base:capsule_tank_t3",
+          "base:capsule_cargo_t3"
+        ],
+        "launch_pad": "base:launch_pad_t3"
+      }
+    },
+    {
+      "id": "base:capsule_t4",
+      "kind": "item",
+      "tier": 4,
+      "provisional": false,
+      "fields": {
+        "name": "远行舱",
+        "class": "equipment",
+        "desc": "通行等级 1、2、3 各一种，后缀即所需能级 L+1；等级低于目标区域通行等级时不能前往。",
+        "ship_level": 3,
+        "required_energy_level": 4,
+        "max_clearance": 3,
+        "travel_rule": "舱级低于目标区域通行等级时不能前往，检查不扣燃料",
+        "components": [
+          "base:capsule_hull_t4",
+          "base:capsule_core_t4",
+          "base:capsule_tank_t4",
+          "base:capsule_cargo_t4"
+        ],
+        "launch_pad": "base:launch_pad_t4"
+      }
+    },
+    {
+      "id": "base:capsule_hull_t2",
+      "kind": "block",
+      "tier": 2,
+      "provisional": false,
+      "fields": {
+        "name": "远行舱壳体组件",
+        "class": "machine",
+        "desc": "补：远行舱的结构组件，其中一项材料只产自通行等级 L−1 的外域。",
+        "supplement": true,
+        "ship_level": 1,
+        "required_energy_level": 2,
+        "specialty_material": null,
+        "specialty_source_region": "home",
+        "specialty_source_clearance": 0
+      }
+    },
+    {
+      "id": "base:capsule_hull_t3",
+      "kind": "block",
+      "tier": 3,
+      "provisional": false,
+      "fields": {
+        "name": "远行舱壳体组件",
+        "class": "machine",
+        "desc": "补：远行舱的结构组件，其中一项材料只产自通行等级 L−1 的外域。",
+        "supplement": true,
+        "ship_level": 2,
+        "required_energy_level": 3,
+        "specialty_material": "base:mat_titanium",
+        "specialty_source_region": "near",
+        "specialty_source_clearance": 1
+      }
+    },
+    {
+      "id": "base:capsule_hull_t4",
+      "kind": "block",
+      "tier": 4,
+      "provisional": false,
+      "fields": {
+        "name": "远行舱壳体组件",
+        "class": "machine",
+        "desc": "补：远行舱的结构组件，其中一项材料只产自通行等级 L−1 的外域。",
+        "supplement": true,
+        "ship_level": 3,
+        "required_energy_level": 4,
+        "specialty_material": "base:mat_tungsten",
+        "specialty_source_region": "far",
+        "specialty_source_clearance": 2
+      }
+    },
+    {
+      "id": "base:capsule_core_t2",
+      "kind": "block",
+      "tier": 2,
+      "provisional": false,
+      "fields": {
+        "name": "远行舱导航核心",
+        "class": "machine",
+        "desc": "补：飞行控制组件，读取信标。",
+        "supplement": true,
+        "ship_level": 1,
+        "required_energy_level": 2,
+        "reads": "base:beacon"
+      }
+    },
+    {
+      "id": "base:capsule_core_t3",
+      "kind": "block",
+      "tier": 3,
+      "provisional": false,
+      "fields": {
+        "name": "远行舱导航核心",
+        "class": "machine",
+        "desc": "补：飞行控制组件，读取信标。",
+        "supplement": true,
+        "ship_level": 2,
+        "required_energy_level": 3,
+        "reads": "base:beacon"
+      }
+    },
+    {
+      "id": "base:capsule_core_t4",
+      "kind": "block",
+      "tier": 4,
+      "provisional": false,
+      "fields": {
+        "name": "远行舱导航核心",
+        "class": "machine",
+        "desc": "补：飞行控制组件，读取信标。",
+        "supplement": true,
+        "ship_level": 3,
+        "required_energy_level": 4,
+        "reads": "base:beacon"
+      }
+    },
+    {
+      "id": "base:capsule_tank_t2",
+      "kind": "block",
+      "tier": 2,
+      "provisional": false,
+      "fields": {
+        "name": "远行舱燃料仓",
+        "class": "machine",
+        "desc": "补：容纳航段燃料，出发前预览往返燃料。",
+        "supplement": true,
+        "ship_level": 1,
+        "required_energy_level": 2,
+        "holds": "base:item_fuel_cell",
+        "previews": "round_trip_fuel"
+      }
+    },
+    {
+      "id": "base:capsule_tank_t3",
+      "kind": "block",
+      "tier": 3,
+      "provisional": false,
+      "fields": {
+        "name": "远行舱燃料仓",
+        "class": "machine",
+        "desc": "补：容纳航段燃料，出发前预览往返燃料。",
+        "supplement": true,
+        "ship_level": 2,
+        "required_energy_level": 3,
+        "holds": "base:item_fuel_cell",
+        "previews": "round_trip_fuel"
+      }
+    },
+    {
+      "id": "base:capsule_tank_t4",
+      "kind": "block",
+      "tier": 4,
+      "provisional": false,
+      "fields": {
+        "name": "远行舱燃料仓",
+        "class": "machine",
+        "desc": "补：容纳航段燃料，出发前预览往返燃料。",
+        "supplement": true,
+        "ship_level": 3,
+        "required_energy_level": 4,
+        "holds": "base:item_fuel_cell",
+        "previews": "round_trip_fuel"
+      }
+    },
+    {
+      "id": "base:capsule_cargo_t2",
+      "kind": "block",
+      "tier": 2,
+      "provisional": false,
+      "fields": {
+        "name": "远行舱货舱",
+        "class": "machine",
+        "desc": "补：载货份数影响燃料，每 100 份一档。",
+        "supplement": true,
+        "ship_level": 1,
+        "required_energy_level": 2,
+        "cargo_step": 100
+      }
+    },
+    {
+      "id": "base:capsule_cargo_t3",
+      "kind": "block",
+      "tier": 3,
+      "provisional": false,
+      "fields": {
+        "name": "远行舱货舱",
+        "class": "machine",
+        "desc": "补：载货份数影响燃料，每 100 份一档。",
+        "supplement": true,
+        "ship_level": 2,
+        "required_energy_level": 3,
+        "cargo_step": 100
+      }
+    },
+    {
+      "id": "base:capsule_cargo_t4",
+      "kind": "block",
+      "tier": 4,
+      "provisional": false,
+      "fields": {
+        "name": "远行舱货舱",
+        "class": "machine",
+        "desc": "补：载货份数影响燃料，每 100 份一档。",
+        "supplement": true,
+        "ship_level": 3,
+        "required_energy_level": 4,
+        "cargo_step": 100
+      }
+    },
+    {
+      "id": "base:launch_pad_t2",
+      "kind": "block",
+      "tier": 2,
+      "provisional": false,
+      "fields": {
+        "name": "发射台",
+        "class": "machine",
+        "desc": "补：远行舱起降平台，与货运发射台区分。",
+        "supplement": true,
+        "ship_level": 1,
+        "required_energy_level": 2,
+        "distinct_from": "base:cargo_launcher"
+      }
+    },
+    {
+      "id": "base:launch_pad_t3",
+      "kind": "block",
+      "tier": 3,
+      "provisional": false,
+      "fields": {
+        "name": "发射台",
+        "class": "machine",
+        "desc": "补：远行舱起降平台，与货运发射台区分。",
+        "supplement": true,
+        "ship_level": 2,
+        "required_energy_level": 3,
+        "distinct_from": "base:cargo_launcher"
+      }
+    },
+    {
+      "id": "base:launch_pad_t4",
+      "kind": "block",
+      "tier": 4,
+      "provisional": false,
+      "fields": {
+        "name": "发射台",
+        "class": "machine",
+        "desc": "补：远行舱起降平台，与货运发射台区分。",
+        "supplement": true,
+        "ship_level": 3,
+        "required_energy_level": 4,
+        "distinct_from": "base:cargo_launcher"
+      }
+    },
+    {
+      "id": "base:beacon",
+      "kind": "block",
+      "tier": 2,
+      "provisional": false,
+      "fields": {
+        "name": "信标",
+        "class": "machine",
+        "desc": "外域落点，首次前往落在默认着陆点，玩家另建信标后可选。",
+        "first_visit_landing": "base:landing_default",
+        "selectable_after_built": true
+      }
+    },
+    {
+      "id": "base:landing_default",
+      "kind": "data",
+      "tier": 2,
+      "provisional": false,
+      "fields": {
+        "name": "默认着陆点",
+        "class": "survey",
+        "desc": "每个区域的首次到达点。",
+        "per_region": true,
+        "used_on": "first_arrival"
+      }
+    },
+    {
+      "id": "base:cargo_launcher",
+      "kind": "block",
+      "tier": 4,
+      "provisional": false,
+      "fields": {
+        "name": "货运发射台",
+        "class": "machine",
+        "desc": "每 600 秒发射一舱，舱容 400 份，飞行 60 秒 × 航段数，不占电力。",
+        "period_ms": 600000,
+        "capacity": 400,
+        "flight_ms_per_segment": 60000,
+        "power_draw": 0,
+        "empty_launch": false,
+        "fuel_formula": "segments*(40+10*ceil(cargo/100))",
+        "recipes": [
+          {
+            "inputs": [
+              [
+                "base:item_fuel_cell",
+                "@flight_fuel"
+              ]
+            ],
+            "outputs": [
+              [
+                "base:cargo_pod",
+                1
+              ]
+            ],
+            "ms": 600000,
+            "machine": "base:cargo_launcher"
+          }
+        ]
+      }
+    },
+    {
+      "id": "base:cargo_receiver",
+      "kind": "block",
+      "tier": 4,
+      "provisional": false,
+      "fields": {
+        "name": "货运接收台",
+        "class": "machine",
+        "desc": "本土接收端，仓满时货舱停靠并保留在途。",
+        "side": "home",
+        "when_full": "pod_docks_and_stays_in_transit"
+      }
+    },
+    {
+      "id": "base:cargo_pod",
+      "kind": "item",
+      "tier": 4,
+      "provisional": false,
+      "fields": {
+        "name": "货舱",
+        "class": "equipment",
+        "desc": "货运发射的一次性运输单元，订单里显示预计到达时刻。",
+        "single_use": true,
+        "capacity": 400,
+        "shows": "estimated_arrival"
+      }
+    },
+    {
+      "id": "base:cargo_queue_panel",
+      "kind": "block",
+      "tier": 4,
+      "provisional": false,
+      "fields": {
+        "name": "在途面板",
+        "class": "machine",
+        "desc": "补：订单面板里显示每批货物在哪里的界面方块。",
+        "supplement": true,
+        "shows": [
+          "flying",
+          "docked",
+          "delivered"
+        ]
+      }
+    },
+    {
+      "id": "base:item_fuel_cell",
+      "kind": "item",
+      "tier": 2,
+      "provisional": false,
+      "fields": {
+        "name": "航段燃料",
+        "class": "resource",
+        "desc": "远行舱、货运发射台与轨道站的燃料，按航段计。",
+        "unit": "segment_fuel",
+        "used_by": [
+          "base:capsule_tank_t2",
+          "base:cargo_launcher",
+          "orbital_station"
+        ],
+        "base_per_segment": 40,
+        "per_cargo_step_per_segment": 10
+      }
+    },
+    {
+      "id": "base:item_oxidizer",
+      "kind": "item",
+      "tier": 2,
+      "provisional": false,
+      "fields": {
+        "name": "氧化剂",
+        "class": "resource",
+        "desc": "补：远行燃料配方的第二成分。",
+        "supplement": true,
+        "ingredient_of": "base:item_fuel_cell"
+      }
+    },
+    {
+      "id": "base:mat_titanium",
+      "kind": "item",
+      "tier": 1,
+      "provisional": false,
+      "fields": {
+        "name": "钛",
+        "class": "resource",
+        "desc": "近外域特产金属。",
+        "specialty_region": "near",
+        "source_ore": "base:ore_titanium"
+      }
+    },
+    {
+      "id": "base:mat_tungsten",
+      "kind": "item",
+      "tier": 2,
+      "provisional": false,
+      "fields": {
+        "name": "钨",
+        "class": "resource",
+        "desc": "远外域特产金属。",
+        "specialty_region": "far",
+        "source_ore": "base:ore_tungsten"
+      }
+    },
+    {
+      "id": "base:deco_banner_region_a",
+      "kind": "block",
+      "tier": 1,
+      "provisional": false,
+      "fields": {
+        "name": "区域旗帜",
+        "class": "decor",
+        "desc": "各区域的旗帜，纯外观。",
+        "cosmetic_only": true,
+        "region_slot": "a"
+      }
+    },
+    {
+      "id": "base:deco_banner_region_b",
+      "kind": "block",
+      "tier": 1,
+      "provisional": false,
+      "fields": {
+        "name": "区域旗帜",
+        "class": "decor",
+        "desc": "各区域的旗帜，纯外观。",
+        "cosmetic_only": true,
+        "region_slot": "b"
+      }
+    },
+    {
+      "id": "base:deco_banner_region_c",
+      "kind": "block",
+      "tier": 1,
+      "provisional": false,
+      "fields": {
+        "name": "区域旗帜",
+        "class": "decor",
+        "desc": "各区域的旗帜，纯外观。",
+        "cosmetic_only": true,
+        "region_slot": "c"
+      }
+    }
+  ]
+}
