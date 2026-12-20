@@ -151,8 +151,16 @@ fn reloaded_half_millisecond_reaches_both_player_timers_and_pack_hooks() {
     assert_eq!(game.hunger_view().eating, 0.0);
     game.frame_with(&hold, 0.0005, &mut s);
     assert_eq!(game.hunger_view().eating, 1.0 / EAT_MS as f32);
-    assert!(game.vitals_view().air_ms > 50);
     assert_eq!(trace.lock().unwrap().ctx, [(0, 0, 0, 0), (0, 1, 1, 1)]);
+    // 体征域按固定 50 ms 一步推进，不足一步的毫秒留作余数：重载后的半毫秒让这一帧推进 1 ms，
+    // 余数再累计 48 ms 仍不到一步，第 50 ms 才走出第一步（不淹水时氧气回升）。
+    assert_eq!(game.vitals_view().air_ms, 50);
+    for _ in 0..48 {
+        game.frame_with(&hold, 0.001, &mut s);
+    }
+    assert_eq!(game.vitals_view().air_ms, 50, "累计 49 ms，还差一毫秒");
+    game.frame_with(&hold, 0.001, &mut s);
+    assert!(game.vitals_view().air_ms > 50, "累计 50 ms，走出第一步");
     drop(game);
     std::fs::remove_dir_all(dir).unwrap();
 }

@@ -1,15 +1,16 @@
-//! 饥饿与进食：把 `mw-diet` 的饱腹条接到玩家上。
+//! 饥饿与进食：把饮食域的饱腹条接到玩家上。
 //!
-//! 规则（强度预设、下降节奏、饱腹为 0 的影响）都在 `mw-diet`；这里负责“玩家做了什么”：
-//! 右键长按手里的食物吃掉一件、饱腹条随游戏时间下降、饱腹为 0 时停止自然回复（严格强度
-//! 还不能疾跑）。创造模式不消耗。任何强度下都不扣生命值。
+//! 规则（强度预设、下降节奏、饱腹为 0 的影响）都在 `mw-diet`，状态由饮食域持有；
+//! 这里负责“玩家做了什么”：右键长按手里的食物累计进食时间，吃满经 `run_life` 的 `Eat`
+//! 扣一件并加饱腹，饱腹随游戏时间的下降由每帧的 `Tick` 一并推进，饱腹为 0 时停止自然回复
+//! （严格强度还不能疾跑）。创造模式不消耗。任何强度下都不扣生命值。
 
 use crate::game::VoxelGame;
 use crate::survival::{Mode, Survival};
-use mw_diet::{DietRules, Intensity, Preset, ZeroEffect};
+use mw_diet::{DietRules, Intensity, Preset};
 use mw_items::ItemId;
-use mw_mod_diet::{category, Nutrition, PlayerDiet};
 pub use mw_mod_diet::{level_key, level_of};
+use mw_mod_diet::{Nutrition, Op as DietOp};
 use mw_player::FrameInput;
 
 /// 吃一件食物要按住右键的毫秒数。
@@ -26,75 +27,75 @@ pub struct HungerView {
 }
 
 pub(crate) struct HungerHost {
-    diet: PlayerDiet,
     eating_ms: u32,
     eating_item: Option<ItemId>,
 }
 
 impl HungerHost {
     pub fn new() -> Self {
-        let intensity = Intensity::Relaxed;
         Self {
-            diet: PlayerDiet::new(intensity),
             eating_ms: 0,
             eating_item: None,
         }
     }
 
-    pub fn preset(&self) -> Preset {
-        self.diet.level().preset()
-    }
-
-    /// 自然回复是否允许：饱腹为 0 时停止。
-    pub fn regen_ok(&self) -> bool {
-        self.diet.effect() == ZeroEffect::None
-    }
-
-    /// 重生时把饱腹条补满并取消进食进度。
-    pub fn refill(&mut self) {
-        self.diet.refill();
-        self.reset_eating();
-    }
-
-    fn reset_eating(&mut self) {
+    /// 取消进食进度。
+    pub(crate) fn reset_eating(&mut self) {
         self.eating_ms = 0;
         self.eating_item = None;
     }
 }
 
 impl VoxelGame {
-    /// 每帧一次，在玩家移动之前：推进饱腹、处理进食、按饱腹限制疾跑。
+    fn preset(&self) -> Preset {
+        self.life.dom.player_diet().level().preset()
+    }
+
+    /// 每帧一次，在玩家移动之前：处理进食、按饱腹限制疾跑。饱腹随时间下降在 `tick_life` 里推进。
     pub(crate) fn tick_hunger(
         &mut self,
         input: &mut FrameInput,
         survival: Option<&mut Survival<'_>>,
         ms: u32,
     ) {
-        let preset = self.life.hunger.preset();
-        let host = &mut self.life.hunger;
+        let now = self.dim.simulation.now_ms();
+        let preset = self.preset();
         let Some(s) = survival.filter(|s| s.mode == Mode::Survival) else {
-            host.reset_eating();
-            host.diet.refill();
+            self.life.hunger.reset_eating();
+            self.life
+                .dom
+                .diet
+                .set_creative(crate::actions::LOCAL_PLAYER, true);
+            let bar = self.life.dom.player_diet().bar();
+            if preset.bar_max.is_some_and(|m| bar < m) {
+                let _ = self.life.dom.diet_op(DietOp::Refill, now);
+            }
             return;
         };
-        if self.life.vitals.is_dead() {
-            host.reset_eating();
+        self.life
+            .dom
+            .diet
+            .set_creative(crate::actions::LOCAL_PLAYER, false);
+        if self.life.dom.rec().is_dead() {
+            self.life.hunger.reset_eating();
             return;
         }
-        host.diet.advance(u64::from(ms));
-        if host.diet.effect() == ZeroEffect::NoRegenNoSprint {
+        if self.life.dom.limits().sprint_blocked {
             input.movement.sprint = false;
             input.sprint_pressed = false;
         }
         let food = s
             .inv
             .held()
-            .and_then(|h| s.items.get(h.item).food.clone().map(|f| (h.item, f)));
-        let hungry = preset.bar_max.is_some_and(|m| host.diet.bar() < m);
-        let (Some((item, food)), true, true) = (food, hungry, input.use_held) else {
-            host.reset_eating();
+            .and_then(|h| s.items.get(h.item).food.as_ref().map(|_| h.item));
+        let hungry = preset
+            .bar_max
+            .is_some_and(|m| self.life.dom.player_diet().bar() < m);
+        let (Some(item), true, true) = (food, hungry, input.use_held) else {
+            self.life.hunger.reset_eating();
             return;
         };
+        let host = &mut self.life.hunger;
         if host.eating_item != Some(item) {
             host.reset_eating();
             host.eating_item = Some(item);
@@ -104,15 +105,8 @@ impl VoxelGame {
         input.use_held = false;
         host.eating_ms = host.eating_ms.saturating_add(ms);
         if host.eating_ms >= EAT_MS {
-            if s.inv.inv.take_from(s.inv.selected, 1).is_some() {
-                let groups = food
-                    .groups
-                    .iter()
-                    .filter_map(|g| category(g))
-                    .collect::<Vec<_>>();
-                host.diet.eat(&s.items.get(item).key, food.satiety, &groups);
-            }
-            host.reset_eating();
+            self.life_eat(s);
+            self.life.hunger.reset_eating();
         }
     }
 
@@ -120,31 +114,30 @@ impl VoxelGame {
     pub fn hunger_view(&self) -> HungerView {
         let h = &self.life.hunger;
         HungerView {
-            bar: h.diet.bar(),
-            max: h.preset().bar_max.unwrap_or(0),
+            bar: self.life.dom.player_diet().bar(),
+            max: self.preset().bar_max.unwrap_or(0),
             eating: (h.eating_ms as f32 / EAT_MS as f32).min(1.0),
-            intensity: h.diet.level(),
+            intensity: self.life.dom.player_diet().level(),
         }
     }
 
     pub fn diet(&self) -> Intensity {
-        self.life.hunger.diet.level()
+        self.life.dom.player_diet().level()
     }
 
     /// 改饮食强度。调高需要 `force`（命令、世界设置里明确允许时）；调低随时可以。
     /// 换强度后饱腹条重新装满。返回是否生效。
     pub fn set_diet(&mut self, to: Intensity, force: bool) -> bool {
-        let h = &mut self.life.hunger;
-        if !h.diet.change_level(to, force) {
+        if !self.life.dom.change_level(to, force) {
             return false;
         }
-        h.reset_eating();
+        self.life.hunger.reset_eating();
         true
     }
 
     /// 四类营养和十二餐多样性，供界面读取。
     pub fn nutrition(&self) -> Nutrition {
-        self.life.hunger.diet.nutrition(&DietRules {
+        self.life.dom.player_diet().nutrition(&DietRules {
             nutrients: true,
             variety: true,
         })
@@ -152,12 +145,11 @@ impl VoxelGame {
 
     /// 原有两列文本可读，额外记录营养、进食历史及不足衰减周期的余量。
     pub fn hunger_text(&self) -> String {
-        self.life.hunger.diet.text()
+        self.life.dom.player_diet().text()
     }
     /// 损坏的饮食存档不得部分覆盖本局数据。
     pub fn restore_hunger(&mut self, text: &str) {
-        if let Some(diet) = PlayerDiet::from_text(text) {
-            self.life.hunger.diet = diet;
+        if self.life.dom.restore_diet(text) {
             self.life.hunger.reset_eating();
         }
     }

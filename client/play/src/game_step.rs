@@ -115,27 +115,14 @@ impl VoxelGame {
         if !used_actor {
             if let Some(UseAction::Use(cell)) = out.action {
                 let p = pos(cell);
-                used_door =
-                    crate::doors::toggle_door(self.dim.streamer.world_mut(), &*self.registry, p)
-                        .is_some();
-                if used_door {
-                    self.dim.streamer.mark_interactive(p);
-                    self.dim.streamer.mark_interactive(p.offset([0, 1, 0]));
-                    self.dim.streamer.mark_interactive(p.offset([0, -1, 0]));
-                }
+                used_door = self.life_toggle_door(p);
                 if !used_door
                     && self.registry.lookup(mw_sandbox::bed::BED_BLOCK).is_some()
                     && self.dim.streamer.world().block(p)
                         == self.registry.lookup(mw_sandbox::bed::BED_BLOCK)
                 {
                     used_bed = true;
-                    self.bind_bed_respawn(p);
-                    match self.try_sleep_to_dawn(p) {
-                        Ok(_) => bed_notes.push(crate::i18n::tr("play.bed.slept")),
-                        Err(msg) => {
-                            bed_notes.push(crate::i18n::tr_args("play.bed.bound", &[("msg", msg)]))
-                        }
-                    }
+                    bed_notes.extend(self.life_sleep(p));
                 }
                 if !used_door && !used_bed {
                     #[cfg(feature = "factory")]

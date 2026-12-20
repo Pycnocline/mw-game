@@ -117,7 +117,8 @@ fn repeat_is_still_a_noop_after_respawn_and_future_seq_is_rejected() {
 #[test]
 fn overflow_stays_on_the_player_and_ledger_matches_what_moved() {
     let mut w = World::new();
-    // 36 把不可堆叠的斧，箱子只有 27 格：9 把留在身上。
+    // 没有铁箱，退回 27 格的普通箱：36 把不可堆叠的斧，9 把留在身上。
+    w.terrain.no_iron = true;
     w.fill(ME, 0, "axe", 1);
     let seq = w.kill(ME);
     let req = w.request(ME, die(seq));
@@ -136,6 +137,24 @@ fn overflow_stays_on_the_player_and_ledger_matches_what_moved() {
     assert_eq!(moved, 27);
     // 回执里的移入总件数与箱内一致。
     assert_eq!(out.output[14..], 27u32.to_le_bytes());
+}
+
+#[test]
+fn the_iron_relic_chest_has_fifty_four_slots_so_the_same_bag_fits_whole() {
+    let mut w = World::new();
+    w.fill(ME, 0, "axe", 1);
+    let seq = w.kill(ME);
+    let req = w.request(ME, die(seq));
+    let out = w.exec(&req).unwrap();
+    let pos = relic_at(&out.output);
+    assert_eq!(w.terrain.blocks[&pos], CHEST_IRON);
+    assert_eq!(
+        w.count_in_inv(ME, "axe"),
+        0,
+        "36 把不可堆叠的斧，54 格装得下"
+    );
+    assert_eq!(w.chests.get(pos).unwrap().total(), 36);
+    assert_eq!(w.chests.get(pos).unwrap().slots().len(), 54);
 }
 
 #[test]

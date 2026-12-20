@@ -7,8 +7,9 @@ use mw_runtime::action::{Domain, Reject, ResKey};
 use mw_world::{BlockId, AIR};
 use std::collections::BTreeMap;
 
-/// 遗物箱名，登记了铁箱就用铁箱，否则退回普通箱。与单机现有遗物一致。
-const RELIC_BLOCKS: [&str; 2] = ["base:chest_iron", "base:chest"];
+/// 遗物箱名与格数，登记了铁箱就用铁箱，否则退回普通箱。与单机现有遗物一致；
+/// 格数须等于宿主对应箱子方块的格数（铁箱 54，普通箱 `CHEST_SLOTS`），否则放不进去。
+const RELIC_BLOCKS: [(&str, usize); 2] = [("base:chest_iron", 54), ("base:chest", CHEST_SLOTS)];
 
 /// 一个遗物箱的规划。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -100,9 +101,9 @@ pub(crate) fn plan(v: &LifeViews<'_>, player: u64) -> Result<Option<RelicPlan>, 
     let feet = v.base.player.core(player).ok_or(Reject::Missing)?.pose.pos;
     let home = feet.map(|c| c.floor() as i32);
     v.base.terrain.block(home).ok_or(Reject::Missing)?;
-    let Some(block) = RELIC_BLOCKS
+    let Some((block, slots)) = RELIC_BLOCKS
         .iter()
-        .find_map(|name| v.base.terrain.block_id(name))
+        .find_map(|(name, slots)| v.base.terrain.block_id(name).map(|b| (b, *slots as u32)))
     else {
         return Ok(None);
     };
@@ -114,7 +115,6 @@ pub(crate) fn plan(v: &LifeViews<'_>, player: u64) -> Result<Option<RelicPlan>, 
     let Some(pos) = candidates(home).find(free) else {
         return Ok(None);
     };
-    let slots = CHEST_SLOTS as u32;
     let moved = fit(v.base.containers, pos, slots, want);
     if moved.is_empty() {
         return Ok(None);

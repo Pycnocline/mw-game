@@ -1,21 +1,18 @@
-//! 生存里的生命：把 `mw-vitals` 接到世界上。
+//! 生存里的生命：把体征域接到世界上。
 //!
-//! 每帧按玩家周围的方块判断环境（熔岩、水、窒息、虚空），把落地的下落距离交给
-//! 生命状态，死亡时把背包收进遗物箱。纯规则在 `mw-vitals`，这里只管“世界里发生了什么”。
+//! 每帧按玩家周围的方块判断环境（熔岩、水、窒息、虚空），把落地的下落距离作为伤害、
+//! 把时间推进交给 `run_life`，死亡时经 `run_life` 的 `Die` 把背包收进遗物箱。
+//! 体征与饮食只由 [`crate::life_run::LifeDomains`] 里的域状态持有。
 
-use crate::chests::Chest;
 use crate::game::VoxelGame;
 use crate::survival::{Mode, Survival};
 use glam::Vec3;
-use mw_items::{Inventory, ItemRegistry};
 use mw_player::{FrameInput, StepReport};
-use mw_vitals::{DamageSource, Hit, Surroundings, Vitals, VitalsConfig};
+use mw_vitals::{fall_damage, DamageSource, Hit, Surroundings};
 use mw_world::{BlockAccess, BlockPos, BlockRegistry};
 
 /// 低于这个高度算掉出世界。基岩在 y≤0，留出余量。
 const VOID_Y: f32 = -32.0;
-/// 遗物箱用的箱子方块。
-const RELIC_CHEST: &str = "base:chest_iron";
 
 /// 床铺绑定和读档校验共用同一个脚底位置。
 pub(crate) fn bed_feet(pos: BlockPos) -> Vec3 {
@@ -43,7 +40,8 @@ pub struct VitalsView {
 }
 
 pub(crate) struct Life {
-    pub vitals: Vitals,
+    /// 体征与饮食域状态，本机玩家的唯一写者。
+    pub dom: crate::life_run::LifeDomains,
     /// 玩家自己设的重生点；没有就回出生点。
     pub respawn: Option<Vec3>,
     /// 绑定的床铺方块坐标；重生时校验是否仍为 `base:bed`。
@@ -60,7 +58,7 @@ pub(crate) struct Life {
 impl Life {
     pub fn new() -> Self {
         Self {
-            vitals: Vitals::new(VitalsConfig::default()),
+            dom: crate::life_run::LifeDomains::new(),
             respawn: None,
             respawn_bed: None,
             respawn_dim: mw_worldgen::dimension::DimensionId::main(),
@@ -74,21 +72,22 @@ impl Life {
 impl VoxelGame {
     /// 生命值快照。
     pub fn vitals_view(&self) -> VitalsView {
-        let v = &self.life.vitals;
+        let rec = self.life.dom.rec();
+        let cfg = self.life.dom.vitals.config();
         VitalsView {
-            health: v.health(),
-            max_health: v.max_health(),
-            air_ms: v.air_ms(),
-            max_air_ms: v.config().max_air_ms,
-            burning: v.burning(),
-            dead: v.is_dead(),
+            health: rec.health(),
+            max_health: cfg.max_health,
+            air_ms: rec.air_ms(),
+            max_air_ms: cfg.max_air_ms,
+            burning: rec.snap.burning_ms > 0,
+            dead: rec.is_dead(),
         }
     }
 
     /// 伤害的统一入口：熔岩、战斗、命令都走这里。创造模式下只有 `Command` 生效。
     /// 本次致死时，死亡处理在下一帧推进时完成。
     pub fn apply_damage(&mut self, source: DamageSource, amount: u32) -> Option<Hit> {
-        let hit = self.life.vitals.apply_damage(source, amount)?;
+        let hit = self.life_damage(source, amount)?;
         if hit.died {
             self.life.pending = Some(hit.source);
         }
@@ -96,21 +95,22 @@ impl VoxelGame {
     }
 
     pub fn heal(&mut self, n: u32) -> u32 {
-        self.life.vitals.heal(n)
+        self.life_heal(n)
     }
 
     /// 生命状态存成文本，交给调用方写进存档目录。
     pub fn vitals_text(&self) -> String {
-        self.life.vitals.to_text()
+        self.life.dom.vitals_text()
     }
 
     pub fn restore_vitals(&mut self, text: &str) {
-        self.life.vitals.restore(text);
+        let now = self.dim.simulation.now_ms();
+        self.life.dom.restore_vitals(text, now);
     }
 
     /// 死着时的输入全部作废，只保留视角转动。
     pub(crate) fn gate_input(&self, input: FrameInput) -> FrameInput {
-        if !self.life.vitals.is_dead() {
+        if !self.life.dom.rec().is_dead() {
             return input;
         }
         FrameInput {
@@ -127,21 +127,36 @@ impl VoxelGame {
         ms: u32,
     ) -> Option<Death> {
         let creative = survival.as_ref().is_some_and(|s| s.mode == Mode::Creative);
-        self.life.vitals.set_invulnerable(creative);
+        let now = self.dim.simulation.now_ms();
+        self.life.dom.sync_mode(
+            creative,
+            survival.as_deref().is_none_or(|s| s.mode == Mode::Creative),
+            now,
+        );
         let mut died = self.life.pending.take();
         if let Some(l) = report.landed {
-            died = died.or(self
-                .life
-                .vitals
-                .land(l.fall)
-                .filter(|h| h.died)
-                .map(|h| h.source));
+            let amount = fall_damage(self.life.dom.vitals.config(), l.fall);
+            let hit = self.life_damage(DamageSource::Fall, amount);
+            died = died.or(hit.filter(|h| h.died).map(|h| h.source));
         }
-        let env = self.surroundings();
-        for hit in self.life.vitals.tick(&env, ms) {
-            died = died.or(hit.died.then_some(hit.source));
+        if !self.life.dom.rec().is_dead() {
+            let env = self.surroundings();
+            for hit in self.life_tick(env, ms) {
+                died = died.or(hit.died.then_some(hit.source));
+            }
         }
-        died.map(|source| self.on_death(source, survival))
+        if let Some(source) = died {
+            return Some(self.on_death(source, survival));
+        }
+        // 上一次放箱因脚下区块未加载而推迟：加载好后补办，每个死亡序号仍只办一次。
+        let rec = self.life.dom.rec();
+        if rec.is_dead() && !rec.relic_done {
+            if let Some(s) = survival {
+                let at = self.player.body.pos;
+                self.life_die(s, at);
+            }
+        }
+        None
     }
 
     fn surroundings(&self) -> Surroundings {
@@ -164,81 +179,14 @@ impl VoxelGame {
             head_in_water: head_water,
             head_in_solid: head_solid,
             below_void: b.pos.y < VOID_Y,
-            regen: self.life.hunger.regen_ok(),
+            // 自然回复是否允许由饮食域决定，`run_life` 会覆盖这里的值。
+            regen: true,
         }
     }
 
     fn on_death(&mut self, source: DamageSource, survival: Option<&mut Survival<'_>>) -> Death {
         let at = self.player.body.pos;
-        let relic = survival
-            .filter(|s| s.mode == Mode::Survival)
-            .and_then(|s| self.make_relic(s, at));
+        let relic = survival.and_then(|s| self.life_die(s, at));
         Death { at, source, relic }
-    }
-
-    /// 在死亡处放遗物箱并把背包收进去。放不下的留在背包里，一件不丢。
-    fn make_relic(&mut self, s: &mut Survival<'_>, at: Vec3) -> Option<BlockPos> {
-        let id = self
-            .registry
-            .lookup(RELIC_CHEST)
-            .or_else(|| self.registry.lookup("base:chest"))?;
-        let base = if at.y < 1.0 { self.admin.spawn } else { at };
-        let home = BlockPos::new(
-            base.x.floor() as i32,
-            base.y.floor() as i32,
-            base.z.floor() as i32,
-        );
-        let mut first = None;
-        // 不放在玩家自己占的两格里：邻格优先，免得把身体顶出去。
-        let mut spots = (0..27)
-            .map(|i| [i % 3 - 1, i / 9, (i / 3) % 3 - 1])
-            .filter(|d| !(d[0] == 0 && d[2] == 0 && d[1] < 2))
-            .map(|d| home.offset(d));
-        while has_loot(s) {
-            let Some(spot) = spots.find(|&p| self.block(p) == Some(mw_world::AIR)) else {
-                break;
-            };
-            if self.set_block(spot, id).is_none() {
-                break;
-            }
-            let Some(chest) = self.chest_at(spot) else {
-                self.set_block(spot, mw_world::AIR);
-                break;
-            };
-            let mut chest = chest.write().unwrap_or_else(|e| e.into_inner());
-            for inv in [
-                &mut s.inv.inv,
-                &mut s.inv.upgrades,
-                &mut s.inv.back,
-                &mut s.inv.pack,
-            ] {
-                fill(&mut chest, inv, s.items, self.items());
-            }
-            if chest.total() == 0 {
-                drop(chest);
-                self.set_block(spot, mw_world::AIR);
-                break;
-            }
-            first = first.or(Some(spot));
-        }
-        first
-    }
-}
-
-fn has_loot(s: &Survival<'_>) -> bool {
-    [&s.inv.inv, &s.inv.upgrades, &s.inv.back, &s.inv.pack]
-        .iter()
-        .any(|i| i.slots().iter().any(Option::is_some))
-}
-
-fn fill(chest: &mut Chest, inv: &mut Inventory, from: &ItemRegistry, to: &ItemRegistry) {
-    for i in 0..inv.len() {
-        let Some(st) = inv.get(i) else { continue };
-        if let Some(stack) = crate::container_edits::transfer(st, from, to) {
-            let n = chest.give(stack);
-            if n > 0 {
-                inv.take_from(i, n);
-            }
-        }
     }
 }

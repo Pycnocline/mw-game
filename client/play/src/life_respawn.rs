@@ -53,11 +53,10 @@ impl VoxelGame {
     /// 满血、补满饱腹回到重生点，必要时先换回绑定的维度；绑定的维度不存在或绑定的床已损坏时
     /// 回退到主维度的世界出生点并提示。
     pub fn respawn(&mut self) -> bool {
-        if !self.life.vitals.is_dead() {
+        if !self.life.dom.rec().is_dead() {
             return false;
         }
-        self.life.vitals.respawn();
-        self.life.hunger.refill();
+        self.life_revive();
         self.life.pending = None;
         let dim = self.life.respawn_dim.clone();
         if !self.dims.contains(&dim) {

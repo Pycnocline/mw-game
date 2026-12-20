@@ -171,6 +171,7 @@ impl VoxelGame {
         let bindings = Bindings::new(&*registry, &dim.simulation.state().base.items);
         let player = Player::new(opened.feet, PlayerConfig::default());
         let mut life = Life::new();
+        life.dom.register_foods(&dim.simulation.state().base.items);
         life.respawn = opened.respawn;
         life.respawn_bed = opened.respawn_bed;
         Self {

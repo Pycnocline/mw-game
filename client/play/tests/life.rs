@@ -116,7 +116,7 @@ fn falling_into_the_void_kills() {
 }
 
 #[test]
-fn a_full_bag_of_distinct_tools_spills_into_a_second_relic_without_duplication() {
+fn a_full_bag_of_distinct_tools_fills_one_relic_and_keeps_the_rest_without_duplication() {
     let mut g = VoxelGame::open_with_packs(
         &Default::default(),
         None,
@@ -148,22 +148,31 @@ fn a_full_bag_of_distinct_tools_spills_into_a_second_relic_without_duplication()
         .frame_with(&FrameInput::default(), 0.016, &mut s)
         .died
         .unwrap();
-    assert!(death.relic.is_some());
-    assert_eq!(g.chests().len(), 2);
-    assert!(s.inv.inv.slots().iter().all(Option::is_none));
-    let p = death.at.floor();
-    let home = BlockPos::new(p.x as i32, p.y as i32, p.z as i32);
+    let relic = death.relic.expect("放了遗物箱");
+    // 只放一个遗物箱：装满为止，放不下的留在身上（不再接连放第二个箱）。
+    assert_eq!(g.chests().len(), 1);
+    let chest = g.chest_at(relic).unwrap();
+    let capacity = chest.read().unwrap().slots().len();
+    let moved = chest.read().unwrap().total() as usize;
+    assert_eq!(moved, capacity.min(n), "箱子装满或装下全部");
     let mut seen = vec![];
-    for i in 0..27 {
-        let at = home.offset([i % 3 - 1, i / 9, (i / 3) % 3 - 1]);
-        if let Some(c) = g.chest_at(at) {
-            for stack in c.read().unwrap().slots().iter().flatten() {
-                assert_eq!(stack.count, 1);
-                assert_eq!(stack.item, g.items().id("wooden_pick").unwrap());
-                seen.push(g.items().entry(*stack, "stamp").unwrap()[0]);
-            }
-        }
+    let pick = g.items().id("wooden_pick").unwrap();
+    for stack in chest.read().unwrap().slots().iter().flatten() {
+        assert_eq!((stack.count, stack.item), (1, pick));
+        seen.push(g.items().entry(*stack, "stamp").unwrap()[0]);
+    }
+    for stack in s.inv.inv.slots().iter().flatten() {
+        seen.push(items.entry(*stack, "stamp").unwrap()[0]);
     }
     seen.sort_unstable();
-    assert_eq!(seen, (0..n as u8).collect::<Vec<_>>());
+    assert_eq!(
+        seen,
+        (0..n as u8).collect::<Vec<_>>(),
+        "箱里加身上，不丢不重"
+    );
+    assert_eq!(
+        s.inv.inv.slots().iter().flatten().count(),
+        n - moved,
+        "留在身上的恰是放不下的"
+    );
 }

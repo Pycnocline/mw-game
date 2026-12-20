@@ -1989,6 +1989,7 @@ dependencies = [
  "mw-mod-structure",
  "mw-mod-terrain",
  "mw-mod-vault",
+ "mw-mod-vitals",
  "mw-pack-host",
  "mw-player",
  "mw-player-store",
