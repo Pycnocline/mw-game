@@ -922,6 +922,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-terrain"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-sandbox",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-thermal"
 version = "0.2.0"
 dependencies = [

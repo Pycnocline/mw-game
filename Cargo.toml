@@ -9,6 +9,7 @@ rust-version = "1.85"
 publish = false
 
 [workspace.dependencies]
+mw-mod-terrain = { path = "crates/mw-mod-terrain" }
 mw-mod-worldext = { path = "crates/mw-mod-worldext" }
 mw-mod-survey = { path = "crates/mw-mod-survey" }
 mw-mod-reactor = { path = "crates/mw-mod-reactor" }

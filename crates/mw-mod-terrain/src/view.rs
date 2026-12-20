@@ -1,0 +1,32 @@
+//! 宿主实现的只读视图与写入口。
+
+use crate::BreakSpec;
+use mw_world::{BlockId, CHUNK_SIZE};
+
+/// 方块世界坐标。
+pub type BlockPos = [i32; 3];
+
+/// 方块所在区块的坐标。
+pub fn chunk_of(pos: BlockPos) -> [i32; 3] {
+    pos.map(|c| c.div_euclid(CHUNK_SIZE))
+}
+
+/// 地形只读视图，服务端取自快照，单机取自借用的世界。
+pub trait TerrainRead {
+    /// 方块编号；区块未加载返回 `None`。
+    fn block(&self, pos: BlockPos) -> Option<BlockId>;
+    /// 区块修订；区块未加载返回 `None`。每次 [`crate::commit`] 触及该区块即加一。
+    fn chunk_rev(&self, chunk: [i32; 3]) -> Option<u64>;
+    /// 方块的破坏规格；未登记的编号返回 `None`。
+    fn break_spec(&self, block: BlockId) -> Option<BreakSpec>;
+    /// 该格是否实心（参与碰撞与视线）。未加载按非实心处理。
+    fn solid(&self, pos: BlockPos) -> bool;
+    /// 按稳定名称解析方块编号，未登记返回 `None`。
+    fn block_id(&self, name: &str) -> Option<BlockId>;
+}
+
+/// 宿主的区块存储。只在 [`crate::commit`] 里被调用。
+pub trait TerrainWrite {
+    /// 把一格改成给定方块。区块已由 `check` 保证加载，宿主不得失败。
+    fn set(&mut self, pos: BlockPos, block: BlockId);
+}

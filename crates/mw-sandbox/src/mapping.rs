@@ -1,0 +1,116 @@
+//! 方块与物品的名字对应、破坏掉落表。
+//!
+//! 默认按名字对应：物品 `stone` 对应方块 `base:stone`；名字不同或只掉落不放置的写在
+//! [`RENAMED`]。数据抄自单机客户端的生存规则，这里只认稳定名称，不使用数值编号，
+//! 因此服务端、单机和测试共用同一份。状态族变体（贴墙火把等）的归并依赖方块编号，
+//! 由持有注册表的宿主处理，不在本模块。
+
+use mw_items::ItemRegistry;
+use mw_world::BlockRegistry;
+
+/// `(方块名, 物品名, 能否反向放置)`：名字不同或只掉落不放置的对应。
+pub const RENAMED: [(&str, &str, bool); 23] = [
+    ("base:planks", "plank", true),
+    // 物品管和流体管一档在方块表里叫 t0，物品沿用旧名。
+    ("base:pipe_t0", "pipe", true),
+    ("base:fluid_pipe_t0", "fluid_pipe", true),
+    ("base:ore_iron", "iron_ore", true),
+    ("base:ore_copper", "copper_ore", true),
+    ("base:ore_coal", "coal", false),
+    ("base:ore_tin", "tin_ore", false),
+    ("base:ore_zinc", "zinc_ore", false),
+    ("base:ore_nickel", "nickel_ore", false),
+    ("base:ore_quartz", "quartz", false),
+    // 挖花草得到的东西：灌木出浆果，草类出植物纤维。没有对应物品的花和蘑菇暂时没有掉落。
+    ("base:torch_floor", "torch", true),
+    ("base:shrub", "berry", false),
+    ("base:grass_tuft", "fiber", false),
+    ("base:tall_grass", "fiber", false),
+    ("base:fern", "fiber", false),
+    ("base:dry_tuft", "fiber", false),
+    ("base:snow_tuft", "fiber", false),
+    ("base:reed", "fiber", false),
+    ("base:cattail", "fiber", false),
+    ("base:wooden_door_lower_closed", "wooden_door", true),
+    ("base:wooden_door_upper_closed", "wooden_door", false),
+    ("base:wooden_door_lower_open", "wooden_door", false),
+    ("base:wooden_door_upper_open", "wooden_door", false),
+];
+
+/// `(方块名, 掉落物品名)`：生存模式破坏时不掉自身对应物品的方块。
+pub const DROP_OVERRIDES: [(&str, &str); 1] = [("base:stone", "cobble")];
+
+/// 拆掉这个方块对应的物品名（显示名、取块用）。
+///
+/// 先查 [`RENAMED`]，否则取 `base:` 后的名字作为物品名；物品表里没有该物品则返回 `None`。
+pub fn item_for_block(items: &ItemRegistry, block: &str) -> Option<String> {
+    let name = RENAMED
+        .iter()
+        .find(|(b, _, _)| *b == block)
+        .map(|(_, item, _)| *item)
+        .or_else(|| block.strip_prefix("base:"))?;
+    items.id(name).map(|_| name.to_owned())
+}
+
+/// 生存模式破坏这个方块时掉落的物品名，未单独配置时退回 [`item_for_block`]。
+pub fn drop_for_block(items: &ItemRegistry, block: &str) -> Option<String> {
+    DROP_OVERRIDES
+        .iter()
+        .find(|(b, _)| *b == block)
+        .and_then(|(_, item)| items.id(item).map(|_| (*item).to_owned()))
+        .or_else(|| item_for_block(items, block))
+}
+
+/// 手持这个物品（按物品名）能放下的方块名；方块表里没有对应方块则返回 `None`。
+///
+/// `RENAMED` 里标记为不可放置的行不参与反向查找。
+pub fn block_for_item(blocks: &dyn BlockRegistry, item: &str) -> Option<String> {
+    let renamed = RENAMED
+        .iter()
+        .find(|(_, i, place)| *place && *i == item)
+        .map(|(b, _, _)| (*b).to_owned());
+    let name = renamed.unwrap_or_else(|| format!("base:{item}"));
+    blocks.lookup(&name).map(|_| name)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn table_is_unambiguous() {
+        // 同一个物品至多一行可放置，否则反向查找不唯一。
+        for (i, (_, item, place)) in RENAMED.iter().enumerate() {
+            if *place {
+                assert!(RENAMED[i + 1..].iter().all(|(_, o, p)| !(*p && o == item)));
+            }
+        }
+    }
+
+    #[test]
+    fn items_resolve_through_builtin_registry() {
+        let (items, _) = crate::builtin().unwrap();
+        assert_eq!(item_for_block(&items, "base:no_such_block"), None);
+        assert_eq!(drop_for_block(&items, "base:no_such_block"), None);
+        assert_eq!(
+            item_for_block(&items, "base:planks").as_deref(),
+            Some("plank")
+        );
+        assert_eq!(
+            item_for_block(&items, "base:stone").as_deref(),
+            Some("stone")
+        );
+        assert_eq!(
+            drop_for_block(&items, "base:stone").as_deref(),
+            Some("cobble")
+        );
+        assert_eq!(
+            drop_for_block(&items, "base:ore_coal").as_deref(),
+            Some("coal")
+        );
+        assert_eq!(
+            drop_for_block(&items, "base:reed").as_deref(),
+            Some("fiber")
+        );
+    }
+}
