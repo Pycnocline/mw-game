@@ -81,6 +81,27 @@ fn take_off(
     Ok(())
 }
 
+fn take_slot(
+    reg: &ItemRegistry,
+    core: &mut PlayerCore,
+    slot: u16,
+    key: &ResKey,
+    count: u32,
+) -> Result<(), Reject> {
+    let kind = resolve(reg, key, count)?;
+    let inv = &mut core.active_mut().inv;
+    let i = usize::from(slot);
+    if i >= inv.len() {
+        return Err(Reject::Invalid("槽位越界"));
+    }
+    match inv.get(i) {
+        Some(s) if s.same_kind(&kind) && s.count >= count => {}
+        _ => return Err(Reject::Missing),
+    }
+    inv.take_from(i, count);
+    Ok(())
+}
+
 fn set_cursor(
     reg: &ItemRegistry,
     core: &mut PlayerCore,
@@ -158,6 +179,12 @@ pub(crate) fn run_op(
         }
         Op::TakeOff { key, count } => {
             take_off(reg, core, key, *count)?;
+            let n = i64::from(*count);
+            l.push(key.clone(), Place::Inventory(player), -n);
+            l.push(key.clone(), Place::Burn(Reason::Consume), n);
+        }
+        Op::TakeSlot { slot, key, count } => {
+            take_slot(reg, core, *slot, key, *count)?;
             let n = i64::from(*count);
             l.push(key.clone(), Place::Inventory(player), -n);
             l.push(key.clone(), Place::Burn(Reason::Consume), n);

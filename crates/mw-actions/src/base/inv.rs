@@ -1,8 +1,10 @@
 //! 背包点选与箱包互转。箱包互转的 `kind`：0 取出整份、1 放入手持、
-//! 2 左键点选箱格、3 右键点选箱格、4 从光标放下 `count` 件（与光标交互用同一套规则）。
+//! 2 左键点选箱格、3 右键点选箱格、4 从光标放下 `count` 件（与光标交互用同一套规则）、
+//! 5 整格移进箱子（见 `quick`）。
 
 use crate::base::cursor::{click, Button, Click};
 use crate::base::player_ops::{player_part, Book};
+use crate::base::quick;
 use crate::base::{BasePlans, BaseViews};
 use crate::{ContainerOp, InvOp, Part};
 use mw_mod_containers::{ContainersDomain, Dir, Intent as BoxIntent};
@@ -109,6 +111,9 @@ pub(crate) fn check_boxes(
     op: &ContainerOp,
     plans: &mut BasePlans,
 ) -> Result<Part, Reject> {
+    if op.kind == quick::QUICK_IN {
+        return quick::check_boxes(views, player, pos, op, plans);
+    }
     if op.kind >= 2 {
         let c = cursor_click(views, player, pos, op)?;
         let intent = BoxIntent::Swap {
@@ -143,6 +148,9 @@ pub(crate) fn check_transfer(
     op: &ContainerOp,
     plans: &mut BasePlans,
 ) -> Result<Part, Reject> {
+    if op.kind == quick::QUICK_IN {
+        return quick::check_transfer(views, player, pos, op, plans);
+    }
     if op.kind >= 2 {
         let c = cursor_click(views, player, pos, op)?;
         let set = Op::SetCursor {

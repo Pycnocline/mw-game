@@ -22,6 +22,7 @@ pub(crate) mod keys;
 mod output;
 mod pickup;
 pub(crate) mod player_ops;
+mod quick;
 mod stages;
 mod tools;
 mod use_block;

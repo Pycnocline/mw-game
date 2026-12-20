@@ -3,8 +3,9 @@
 //!
 //! 界面照常在本地预测，同时记下每个操作（见 `mw_ui::slot_ops`）。这里只翻有对应动作的
 //! 那部分：玩家主背包格的点选、双击凑堆、连续拖放、快速移动，以及箱子窗口里箱格的
-//! 点选、按格放下与快速取出。只要有一个操作没有对应动作（合成格、升级槽、背部槽、副手格、
-//! 整理、上锁、面板外丢出、数字键互换、箱子窗口里把背包物品快速移进箱子……），整批返回
+//! 点选、按格放下与快速取出，以及箱子窗口里把整格背包物品快速移进箱子。只要有一个操作没有
+//! 对应动作（合成格、升级槽、背部槽、副手格、整理、上锁、面板外丢出、数字键互换、熔炉窗口
+//! 里整格移进去……），整批返回
 //! `None`，宿主按原来的直接写路径处理，不会只执行一半。
 
 use mw_play::{Action, ContainerOp, InvOp};
@@ -18,6 +19,8 @@ pub enum Window {
     Inventory,
     /// 箱子或熔炉窗口，参数是容器方块坐标。
     Container([i32; 3]),
+    /// 熔炉窗口：整格移进去要按各格的角色挑格，动作表达不了，所以不翻译。
+    Furnace([i32; 3]),
 }
 
 impl super::VoxelUi {
@@ -31,6 +34,7 @@ impl super::VoxelUi {
     /// 当前窗口的种类，翻译格子操作时用。箱子窗口开着就按箱子窗口算。
     pub fn window(&self) -> Window {
         match self.container_pos() {
+            Some(pos) if self.chest.is_none() => Window::Furnace([pos.x, pos.y, pos.z]),
             Some(pos) => Window::Container([pos.x, pos.y, pos.z]),
             None => Window::Inventory,
         }
@@ -47,6 +51,8 @@ const BOX_TAKE: u8 = 0;
 const BOX_LEFT: u8 = 2;
 const BOX_RIGHT: u8 = 3;
 const BOX_PLACE: u8 = 4;
+/// 整格移进箱子，`slot` 是主背包格。
+const BOX_QUICK_IN: u8 = 5;
 
 fn inv(kind: u8, op: &SlotOp, slot2: u16, button: u8) -> Action {
     Action::Inv(InvOp {
@@ -62,11 +68,21 @@ fn translate_one(op: &SlotOp, window: Window) -> Option<Action> {
         (Region::Player, _) => match op.kind {
             KIND_CLICK => Some(inv(INV_CLICK, op, 0, op.button)),
             KIND_DRAG => Some(inv(INV_DRAG, op, op.slot2, op.button)),
-            // 箱子窗口里快速移动的去向是箱子，现有动作表达不了。
-            KIND_QUICK if window == Window::Inventory => Some(inv(INV_QUICK, op, 0, 0)),
+            KIND_QUICK => match window {
+                Window::Inventory => Some(inv(INV_QUICK, op, 0, 0)),
+                Window::Container(pos) if op.count > 0 => Some(Action::Container {
+                    pos,
+                    op: ContainerOp {
+                        kind: BOX_QUICK_IN,
+                        slot: op.slot,
+                        count: op.count,
+                    },
+                }),
+                _ => None,
+            },
             _ => None,
         },
-        (Region::Machine, Window::Container(pos)) => {
+        (Region::Machine, Window::Container(pos) | Window::Furnace(pos)) => {
             let boxed = |kind: u8, count: u32| Action::Container {
                 pos,
                 op: ContainerOp {
@@ -186,14 +202,33 @@ mod tests {
             let ops = [op(Region::Player, KIND_CLICK, 3, 0, 0), bad];
             assert_eq!(translate(&ops, Window::Inventory), None, "{bad:?}");
         }
-        // 箱子窗口里把背包物品快速移进箱子、箱格双击凑堆，现有动作都表达不了。
+        // 熔炉窗口里整格移进去要按各格的角色挑格，箱格双击凑堆也表达不了。
         let quick_in = [op(Region::Player, KIND_QUICK, 3, 0, 5)];
-        assert_eq!(translate(&quick_in, Window::Container(POS)), None);
+        assert_eq!(translate(&quick_in, Window::Furnace(POS)), None);
         let collect = [op(Region::Machine, KIND_CLICK, 3, 2, 0)];
         assert_eq!(translate(&collect, Window::Container(POS)), None);
         // 箱子窗口的记录放到背包窗口里翻，箱格没有去处。
         let chest_op = [op(Region::Machine, KIND_CLICK, 3, 0, 0)];
         assert_eq!(translate(&chest_op, Window::Inventory), None);
+    }
+
+    #[test]
+    fn quick_moving_a_slot_into_a_chest_becomes_a_container_action() {
+        let ops = [op(Region::Player, KIND_QUICK, 3, 0, 5)];
+        let got = translate(&ops, Window::Container(POS)).unwrap();
+        assert_eq!(
+            got,
+            [Action::Container {
+                pos: POS,
+                op: ContainerOp {
+                    kind: 5,
+                    slot: 3,
+                    count: 5
+                }
+            }]
+        );
+        let empty = [op(Region::Player, KIND_QUICK, 3, 0, 0)];
+        assert_eq!(translate(&empty, Window::Container(POS)), None);
     }
 
     #[test]
