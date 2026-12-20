@@ -11,6 +11,7 @@ use serde_json::{json, Value};
 
 use crate::logistics_blocks::logistics_blocks;
 use crate::shard::{load_shard, ShardEntry};
+use crate::shard_alias::{canonical_key, is_alias, SHARD_ALIASES};
 use crate::shard_blocks::shell_blocks;
 use crate::shard_names::zh_name;
 
@@ -56,6 +57,8 @@ pub struct ShardReport {
     pub cleanroom_recipes: usize,
     /// 物流方块（高档箱罐、各式物品管）对应追加的放置物品数。
     pub logistics_items_added: usize,
+    /// 与旧物品表重复、改登记为别名而未追加的物品数。
+    pub aliased: usize,
     /// 冷却器配套的热锭物品数，见 `cooler`。
     pub hot_items_added: usize,
     /// 因 `kind = "block"` 而未转成物品的条目数（含已转成放置物品的机器壳）。
@@ -87,7 +90,7 @@ fn amount(list: &Value, known: &impl Fn(&str) -> bool) -> Result<Vec<(String, u6
         if !known(key) {
             return Err("引用了未登记物品");
         }
-        out.push((key.to_owned(), n));
+        out.push((canonical_key(key).to_owned(), n));
     }
     Ok(out)
 }
@@ -155,6 +158,11 @@ pub fn append_shard_items(
     for shard in &loaded {
         for e in &shard.entries {
             match e.kind.as_str() {
+                "item" if is_alias(item_key(&e.id)) => {
+                    // 物品本身改作别名，但条目带的配方照常接入。
+                    report.aliased += 1;
+                    rows.push((item_key(&e.id).to_owned(), e));
+                }
                 "item" => rows.push((item_key(&e.id).to_owned(), e)),
                 "material" => report.materials_skipped += 1,
                 "block" => report.blocks_skipped += 1,
@@ -163,10 +171,17 @@ pub fn append_shard_items(
         }
     }
     let new_keys: BTreeSet<&str> = rows.iter().map(|(k, _)| k.as_str()).collect();
-    let is_known = |key: &str| known.id(key).is_some() || new_keys.contains(key);
+    let is_known = |key: &str| {
+        let key = canonical_key(key);
+        known.id(key).is_some() || new_keys.contains(key)
+    };
+    for (alias, target) in SHARD_ALIASES {
+        catalog.alias(alias, target);
+    }
 
     let items: Vec<Value> = rows
         .iter()
+        .filter(|(key, _)| !is_alias(key))
         .map(|(key, e)| {
             // 名称表优先：分片自带的 name 多为组名，不是单件物品名。
             let name = zh_name(key)

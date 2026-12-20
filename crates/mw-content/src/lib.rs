@@ -15,6 +15,7 @@ mod data;
 pub mod logistics_blocks;
 mod power_shard;
 pub mod shard;
+pub mod shard_alias;
 pub mod shard_blocks;
 pub mod shard_items;
 pub mod shard_names;

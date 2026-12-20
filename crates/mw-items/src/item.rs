@@ -162,6 +162,17 @@ impl ItemRegistry {
         Ok(reg)
     }
 
+    /// 让 `alias` 解析为 `target` 的编号。别名与已有键重复或目标不存在时报错。
+    pub(crate) fn add_alias(&mut self, alias: &str, target: &str) -> Result<(), DataError> {
+        let id = self
+            .id(target)
+            .ok_or_else(|| DataError(format!("别名 {alias} 的目标 {target} 不存在")))?;
+        if self.by_key.insert(alias.to_owned(), id).is_some() {
+            return Err(DataError(format!("别名 {alias} 与已有物品键重复")));
+        }
+        Ok(())
+    }
+
     pub fn get(&self, id: ItemId) -> &ItemDef {
         &self.defs[id.0 as usize]
     }

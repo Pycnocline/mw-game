@@ -34,7 +34,9 @@ mod tests {
         let mut keys = Vec::new();
         for g in INDUSTRY_GROUPS {
             for e in load_shard(g.json).unwrap().entries {
-                if e.kind == "item" {
+                if e.kind == "item"
+                    && !crate::shard_alias::is_alias(crate::shard_items::item_key(&e.id))
+                {
                     keys.push(crate::shard_items::item_key(&e.id).to_owned());
                 }
             }

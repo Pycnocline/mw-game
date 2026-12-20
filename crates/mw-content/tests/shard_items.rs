@@ -50,9 +50,14 @@ fn group_table_matches_every_industry_directory() {
 
 #[test]
 fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
-    let items = wired_entries("item");
-    let unique: BTreeSet<&String> = items.iter().collect();
-    assert_eq!(unique.len(), items.len(), "分片物品标识须唯一");
+    let all_items = wired_entries("item");
+    let unique: BTreeSet<&String> = all_items.iter().collect();
+    assert_eq!(unique.len(), all_items.len(), "分片物品标识须唯一");
+    // 与旧表重复的 10 个分片物品登记为别名，不占新编号。
+    let (aliased, items): (Vec<_>, Vec<_>) = all_items
+        .into_iter()
+        .partition(|id| mw_content::shard_alias::is_alias(item_key(id)));
+    assert_eq!(aliased.len(), 10);
     let (reg, recipes) = mw_content::default_items().unwrap();
     // 旧表 354 项加遗迹登记的 2 项（见 legacy_catalog），再加分片物品。
     let old = 354 + 2;
@@ -69,6 +74,11 @@ fn default_items_gain_exactly_the_shard_items_after_the_old_table() {
             old + i,
             "{key} 应接在旧表之后并保持分片顺序"
         );
+    }
+    for (alias, target) in mw_content::shard_alias::SHARD_ALIASES {
+        let (a, t) = (reg.id(alias), reg.id(target));
+        assert!(t.is_some() && a == t, "{alias} 应解析为旧物品 {target}");
+        assert!(t.unwrap().0 < old as u32, "{target} 应是旧表物品");
     }
     assert!(recipes.all().len() > 261);
     assert!(recipes.all().iter().all(|r| !r.id.is_empty()));
@@ -90,7 +100,8 @@ fn report_counts_match_independent_tallies() {
     mw_machine::append_items(&mut c).unwrap();
     mw_vault::append_items(&mut c).unwrap();
     let r = append_shard_items(&mut c, &known, INDUSTRY_GROUPS).unwrap();
-    assert_eq!(r.items_added, wired_entries("item").len());
+    assert_eq!(r.aliased, 10);
+    assert_eq!(r.items_added, wired_entries("item").len() - 10);
     assert_eq!(r.shell_items_added, 225 + 6);
     assert_eq!(r.logistics_items_added, 29);
     assert_eq!(r.materials_skipped, wired_entries("material").len());

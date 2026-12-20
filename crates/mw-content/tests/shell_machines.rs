@@ -268,7 +268,7 @@ fn smelting_line_machines_share_one_recipe_list_per_station() {
     let outs: Vec<_> = wash.outputs.iter().map(|&(i, n)| (key(i), n)).collect();
     assert_eq!(
         outs,
-        [("powder_iron".to_owned(), 2), ("tailings".to_owned(), 1)]
+        [("iron_dust".to_owned(), 2), ("tailings".to_owned(), 1)]
     );
     assert_eq!(wash.inputs[0].1, 3);
     assert_eq!(wash.modes[0].duration_ms, 3000);

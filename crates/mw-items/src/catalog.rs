@@ -20,6 +20,7 @@ pub(crate) struct Insertion {
 pub struct Catalog {
     items: Vec<ItemDef>,
     recipes: Vec<Entry>,
+    aliases: Vec<(String, String)>,
 }
 
 impl Catalog {
@@ -45,9 +46,20 @@ impl Catalog {
         Ok(())
     }
 
+    /// 登记别名：`alias` 之后在注册表里解析为 `target` 的编号，不占新编号。
+    ///
+    /// 用于合并两套命名的同一物品；旧存档和配方里的别名键因此继续有效。
+    /// 目标须在 [`Self::build`] 时已登记，别名不得与已有物品键重复。
+    pub fn alias(&mut self, alias: &str, target: &str) {
+        self.aliases.push((alias.to_owned(), target.to_owned()));
+    }
+
     /// 分配物品编号，解析所有配方引用并建立索引。失败时不返回部分注册表。
     pub fn build(self) -> Result<(ItemRegistry, RecipeRegistry), DataError> {
-        let items = ItemRegistry::from_defs(self.items)?;
+        let mut items = ItemRegistry::from_defs(self.items)?;
+        for (alias, target) in &self.aliases {
+            items.add_alias(alias, target)?;
+        }
         let mut recipes = RecipeRegistry::default();
         for entry in self.recipes {
             recipes.add(recipe_data::build(&items, entry)?)?;

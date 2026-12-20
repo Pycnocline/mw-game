@@ -78,7 +78,7 @@ fn a_washer_splits_crushed_ore_into_powder_and_tailings() {
         true,
         ("iron_dust", 9),
         12_000,
-        &["powder_iron", "tailings"],
+        &["iron_dust", "tailings"],
     );
     assert_eq!(got, (vec![6, 3], 0));
 }
@@ -91,7 +91,7 @@ fn a_washer_without_a_cable_stays_idle() {
         false,
         ("iron_dust", 6),
         12_000,
-        &["powder_iron", "tailings"],
+        &["iron_dust", "tailings"],
     );
     assert_eq!(got, (vec![0, 0], 6));
 }
@@ -150,7 +150,7 @@ fn washer_tailings_feed_the_separator_without_losing_any() {
     let tail = id("tailings");
     let (powder, tailings) = wash
         .with_machine(w, |m| {
-            (m.output.count(id("powder_iron")), m.output.count(tail))
+            (m.output.count(id("iron_dust")), m.output.count(tail))
         })
         .unwrap();
     assert_eq!((powder, tailings), (8, 4));

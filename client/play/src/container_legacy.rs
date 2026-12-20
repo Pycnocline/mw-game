@@ -135,11 +135,11 @@ mod tests {
             let (items, _) =
                 crate::registry_setup::build_catalog(mask & 1 != 0, mask & 2 != 0, &packs).unwrap();
             let keys: Vec<_> = items.ids().map(|id| items.get(id).key.as_str()).collect();
-            // 冻结的旧顺序是前缀；工厂开启时其后追加 507+13 个工业分片物品（含洁净车间）、225+6 个机器壳放置物品、
+            // 冻结的旧顺序是前缀；工厂开启时其后追加 507+13 个工业分片物品（含洁净车间，减去 10 个与旧表重复而改作别名的）、225+6 个机器壳放置物品、
             // 29 个物流方块放置物品和 2 个热锭物品。
             let frozen = table(mask, true);
             let extra = if mask & 1 != 0 {
-                (507 + 13) + (225 + 6) + 29 + 2
+                (507 + 13 - 10) + (225 + 6) + 29 + 2
             } else {
                 0
             };

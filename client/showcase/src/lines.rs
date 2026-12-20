@@ -46,7 +46,18 @@ pub fn derive(game: &VoxelGame) -> Vec<Line> {
     let mut seen = BTreeSet::new();
     let mut out = Vec::new();
     for a in &cells {
-        for ra in &a.recipes {
+        for (i, ra) in a.recipes.iter().enumerate() {
+            // 机器按配方表顺序取第一条配料够的配方：排在前面且配料被覆盖的配方会抢走投料，
+            // 这条线上游产不出传送物，不适合做自动核对（同一种锭既能出齿轮又能出管）。
+            let shadowed = a.recipes[..i].iter().any(|r| {
+                r.product != ra.product
+                    && r.inputs
+                        .iter()
+                        .all(|(k, _)| ra.inputs.iter().any(|(k2, _)| k2 == k))
+            });
+            if shadowed {
+                continue;
+            }
             for b in cells.iter().filter(|b| b.station != a.station) {
                 for rb in &b.recipes {
                     let Some(item) = rb.inputs.iter().find(|(k, _)| *k == ra.product) else {

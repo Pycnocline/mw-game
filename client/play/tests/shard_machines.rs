@@ -194,7 +194,7 @@ mod smelting_line {
             2,
             ("iron_dust", 6),
             8.0,
-            &["powder_iron", "tailings"],
+            &["iron_dust", "tailings"],
         );
         assert_eq!(got, [4, 2]);
     }
