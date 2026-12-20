@@ -19,6 +19,7 @@
 mod field;
 mod ledger;
 mod persist;
+pub mod world_underground_fluids;
 
 pub use field::{cycle, Cycle, Field, FieldId, FieldMap, CYCLE_MS, FLOOR_PERCENT, RECOVER_MS};
 pub use ledger::Ledger;

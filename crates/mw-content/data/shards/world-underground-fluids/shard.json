@@ -1,0 +1,175 @@
+{
+ "group": "world-underground-fluids",
+ "entries": [
+  {
+   "id": "base:pump_manual",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "source": "surface_shallow_field",
+    "serves": "first_chemical_recipes"
+   }
+  },
+  {
+   "id": "base:pump_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "cycle_ms": 10000,
+    "settle_order": "device_number_ascending",
+    "continuous": true
+   }
+  },
+  {
+   "id": "base:pump_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "cycle_ms": 10000,
+    "settle_order": "device_number_ascending",
+    "continuous": true
+   }
+  },
+  {
+   "id": "base:pump_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "cycle_ms": 10000,
+    "settle_order": "device_number_ascending",
+    "continuous": true
+   }
+  },
+  {
+   "id": "base:pump_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "cycle_ms": 10000,
+    "settle_order": "device_number_ascending",
+    "continuous": true
+   }
+  },
+  {
+   "id": "base:pump_t6",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "cycle_ms": 10000,
+    "settle_order": "device_number_ascending",
+    "continuous": true
+   }
+  },
+  {
+   "id": "base:pump_pad",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "role": "pump_field_interface",
+    "stable_device_number": true
+   }
+  },
+  {
+   "id": "base:field_gauge",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "shows": [
+     "rate",
+     "reserve_ratio",
+     "cycles_to_sustained"
+    ]
+   }
+  },
+  {
+   "id": "base:hab_gas_separator_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "source": "local_fluid_to_gas"
+   }
+  },
+  {
+   "id": "base:hab_gas_separator_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "source": "local_fluid_to_gas"
+   }
+  },
+  {
+   "id": "base:hab_gas_separator_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "source": "local_fluid_to_gas"
+   }
+  },
+  {
+   "id": "base:fluid_crude",
+   "kind": "fluid",
+   "tier": 1,
+   "fields": {
+    "field_fluid": "crude_oil",
+    "role": "chemical_start"
+   }
+  },
+  {
+   "id": "base:fluid_gas",
+   "kind": "fluid",
+   "tier": 1,
+   "fields": {
+    "field_fluid": "light_gas",
+    "role": "power_and_chemical_feed"
+   }
+  },
+  {
+   "id": "base:fluid_brine",
+   "kind": "fluid",
+   "tier": 1,
+   "fields": {
+    "field_fluid": "fluid_brine",
+    "role": "salt_and_rare_components"
+   }
+  },
+  {
+   "id": "base:fluid_geothermal",
+   "kind": "fluid",
+   "tier": 2,
+   "fields": {
+    "field_fluid": "fluid_geothermal",
+    "role": "thermal"
+   }
+  },
+  {
+   "id": "base:fluid_noble_near",
+   "kind": "fluid",
+   "tier": 1,
+   "fields": {
+    "field_fluid": "fluid_noble_near",
+    "region": "near",
+    "returned_by": "transport"
+   }
+  },
+  {
+   "id": "base:fluid_noble_far",
+   "kind": "fluid",
+   "tier": 1,
+   "fields": {
+    "field_fluid": "fluid_noble_far",
+    "region": "far",
+    "returned_by": "transport"
+   }
+  },
+  {
+   "id": "base:fluid_noble_deep",
+   "kind": "fluid",
+   "tier": 1,
+   "fields": {
+    "field_fluid": "fluid_noble_deep",
+    "region": "deep",
+    "returned_by": "transport"
+   }
+  }
+ ]
+}
