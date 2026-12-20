@@ -1,0 +1,269 @@
+{
+  "group": "industry-materials-4",
+  "entries": [
+    {
+      "id": "base:ingot_copper",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "ingot",
+        "material": "copper",
+        "quarters": 4
+      }
+    },
+    {
+      "id": "base:ingot_tin",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "ingot",
+        "material": "tin",
+        "quarters": 4
+      }
+    },
+    {
+      "id": "base:ingot_lead",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "ingot",
+        "material": "lead",
+        "quarters": 4
+      }
+    },
+    {
+      "id": "base:ingot_solder",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "ingot",
+        "material": "solder",
+        "quarters": 4
+      }
+    },
+    {
+      "id": "base:ingot_zinc",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "ingot",
+        "material": "zinc",
+        "quarters": 4
+      }
+    },
+    {
+      "id": "base:ingot_bronze",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "ingot",
+        "material": "bronze",
+        "quarters": 4
+      }
+    },
+    {
+      "id": "base:ingot_iron",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "ingot",
+        "material": "iron",
+        "quarters": 4
+      }
+    },
+    {
+      "id": "base:ingot_gold",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "ingot",
+        "material": "gold",
+        "quarters": 4
+      }
+    },
+    {
+      "id": "base:ingot_silver",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "ingot",
+        "material": "silver",
+        "quarters": 4
+      }
+    },
+    {
+      "id": "base:ingot_brass",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "ingot",
+        "material": "brass",
+        "quarters": 4
+      }
+    },
+    {
+      "id": "base:ingot_nickel",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "ingot",
+        "material": "nickel",
+        "quarters": 4
+      }
+    },
+    {
+      "id": "base:ingot_steel",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "ingot",
+        "material": "steel",
+        "quarters": 4
+      }
+    },
+    {
+      "id": "base:ingot_aluminum",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "ingot",
+        "material": "aluminum",
+        "quarters": 4
+      }
+    },
+    {
+      "id": "base:ingot_stainless",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "ingot",
+        "material": "stainless",
+        "quarters": 4
+      }
+    },
+    {
+      "id": "base:ingot_electrum",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "ingot",
+        "material": "electrum",
+        "quarters": 4
+      }
+    },
+    {
+      "id": "base:ingot_nichrome",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "ingot",
+        "material": "nichrome",
+        "quarters": 4
+      }
+    },
+    {
+      "id": "base:ingot_platinum",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "ingot",
+        "material": "platinum",
+        "quarters": 4
+      }
+    },
+    {
+      "id": "base:ingot_chromium",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "ingot",
+        "material": "chromium",
+        "quarters": 4
+      }
+    },
+    {
+      "id": "base:ingot_uranium",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "ingot",
+        "material": "uranium",
+        "quarters": 4
+      }
+    },
+    {
+      "id": "base:ingot_titanium",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "ingot",
+        "material": "titanium",
+        "quarters": 4
+      }
+    },
+    {
+      "id": "base:ingot_tungsten",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "ingot",
+        "material": "tungsten",
+        "quarters": 4
+      }
+    },
+    {
+      "id": "base:boule_quartz",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "boule",
+        "material": "quartz",
+        "quarters": 4
+      }
+    },
+    {
+      "id": "base:boule_silicon",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "boule",
+        "material": "silicon",
+        "quarters": 4
+      }
+    },
+    {
+      "id": "base:boule_glass",
+      "kind": "item",
+      "tier": null,
+      "provisional": false,
+      "fields": {
+        "form": "boule",
+        "material": "glass",
+        "quarters": 4
+      }
+    }
+  ]
+}
