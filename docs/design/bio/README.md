@@ -12,6 +12,7 @@
 | `themed-species.md` | 依赖其他体系的催化物种与产物预算 | 2–5 |
 | `breeding-readout.md` | 繁育信息面板、停工原因与概率预览 | 0 起 |
 | `crop-crossing.md` | 作物支架杂交与三项数值性状 | 0–3 |
+| `farm-position-beds.md` | 农耕合并为 `mw-mod-farm` 单一实现的方向与步骤 | 0 |
 | `wild-flora.md` | 野生浆果、纤维与树脂，按区域分布 | 0 |
 | `garden-and-dishes.md` | 菜园、炊具工艺与菜品模板 | 0–1 |
 | `kitchen-network.md` | 相邻厨具组成的就地制作台 | 0–1 |
