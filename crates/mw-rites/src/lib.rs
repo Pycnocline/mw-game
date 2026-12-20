@@ -6,6 +6,7 @@ mod cauldron;
 mod data;
 mod feed;
 mod life;
+pub mod magic_life_essence_altar;
 mod node;
 mod overcharge;
 mod replicate;

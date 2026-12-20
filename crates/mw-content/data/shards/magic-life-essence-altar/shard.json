@@ -1,0 +1,224 @@
+{
+ "group": "magic-life-essence-altar",
+ "entries": [
+  {
+   "id": "base:life_essence",
+   "kind": "fluid",
+   "provisional": false,
+   "fields": {
+    "class": "fluid"
+   }
+  },
+  {
+   "id": "base:life_altar_core_t1",
+   "kind": "block",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "rune_slots": 0,
+    "base_cap_ml": 10000,
+    "base_speed_per_s": 20
+   }
+  },
+  {
+   "id": "base:life_altar_core_t2",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "rune_slots": 8,
+    "base_cap_ml": 10000,
+    "base_speed_per_s": 20
+   }
+  },
+  {
+   "id": "base:life_altar_core_t3",
+   "kind": "block",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "rune_slots": 12,
+    "base_cap_ml": 10000,
+    "base_speed_per_s": 20,
+    "infusion_recipes": "pending"
+   }
+  },
+  {
+   "id": "base:life_altar_rune_capacity",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "cap_ml_delta": 2000
+   }
+  },
+  {
+   "id": "base:life_altar_rune_speed",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "speed_per_s_delta": 5
+   }
+  },
+  {
+   "id": "base:life_altar_base",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "tier_range": "t1-t3"
+   }
+  },
+  {
+   "id": "base:life_altar_rune_efficiency",
+   "kind": "block",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "cost_pct_delta_each": -5,
+    "max_effective": 4,
+    "rounding": "ceil"
+   }
+  },
+  {
+   "id": "base:life_altar_rune_flow",
+   "kind": "block",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "orb_transfer_pct_delta_each": 25,
+    "max_effective": 4
+   }
+  },
+  {
+   "id": "base:life_reactor",
+   "kind": "block",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "ml_per_unit": 20,
+    "input": "base:organic_waste",
+    "output": "base:life_essence"
+   }
+  },
+  {
+   "id": "base:area_harvester",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "draws_from": [
+     "energy_pool",
+     "life_account"
+    ]
+   }
+  },
+  {
+   "id": "base:area_collector",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "sinks_to": "designated_container"
+   }
+  },
+  {
+   "id": "base:area_lighter",
+   "kind": "block",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "draws_from": [
+     "life_account",
+     "energy_pool"
+    ]
+   }
+  },
+  {
+   "id": "base:area_irrigator",
+   "kind": "block",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "draws_from": [
+     "constant_water_tank",
+     "water_pipe"
+    ]
+   }
+  },
+  {
+   "id": "base:life_orb_t1",
+   "kind": "item",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "account_cap_ml": 5000
+   }
+  },
+  {
+   "id": "base:life_orb_t2",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "account_cap_ml": 25000
+   }
+  },
+  {
+   "id": "base:life_orb_t3",
+   "kind": "item",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "account_cap_ml": 125000
+   }
+  },
+  {
+   "id": "base:research_area_device",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "rule",
+    "unlocks": [
+     "base:area_harvester",
+     "base:area_collector",
+     "base:area_lighter",
+     "base:area_irrigator"
+    ]
+   }
+  },
+  {
+   "id": "base:organic_waste",
+   "kind": "item",
+   "provisional": false,
+   "fields": {
+    "class": "supply"
+   }
+  },
+  {
+   "id": "base:rune_blank",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "component"
+   }
+  }
+ ]
+}
