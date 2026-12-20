@@ -1,0 +1,83 @@
+{
+ "group": "tools-inventory-sorting",
+ "entries": [
+  {
+   "id": "base:ui_sort",
+   "kind": "data",
+   "fields": {
+    "class": "wear",
+    "grade": "G2",
+    "middle_click": "sort",
+    "left_drag": "split_evenly",
+    "right_drag": "one_each",
+    "shift_double_click": "transfer_all_same_kind"
+   }
+  },
+  {
+   "id": "base:ui_worktable_helper",
+   "kind": "data",
+   "fields": {
+    "class": "wear",
+    "grade": "G2",
+    "buttons": [
+     "spread_evenly",
+     "clear"
+    ],
+    "rotate": false
+   }
+  },
+  {
+   "id": "base:ui_use_in_inventory",
+   "kind": "data",
+   "fields": {
+    "class": "wear",
+    "grade": "G2",
+    "right_click_opens": [
+     "pack",
+     "map",
+     "guide"
+    ]
+   }
+  },
+  {
+   "id": "base:ui_quick_stack",
+   "kind": "data",
+   "fields": {
+    "class": "wear",
+    "grade": "G3",
+    "buttons": 1,
+    "radius": 16,
+    "only_existing_kinds": true,
+    "skips_locked": true
+   }
+  },
+  {
+   "id": "base:ui_lock_slot",
+   "kind": "data",
+   "fields": {
+    "class": "wear",
+    "grade": "G2",
+    "skipped_by": [
+     "sort",
+     "quick_stack",
+     "bulk_transfer"
+    ],
+    "saved": true
+   }
+  },
+  {
+   "id": "base:ui_search_inventory",
+   "kind": "data",
+   "fields": {
+    "class": "wear",
+    "grade": "G2",
+    "match": [
+     "name",
+     "tag"
+    ],
+    "highlight": true,
+    "containers": true
+   }
+  }
+ ]
+}
