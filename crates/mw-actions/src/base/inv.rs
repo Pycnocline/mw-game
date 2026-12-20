@@ -11,13 +11,14 @@ use mw_mod_containers::{ContainersDomain, Dir, Intent as BoxIntent};
 use mw_mod_player::{InvKind, InvOp as PlayerInvOp, Op};
 use mw_runtime::action::{Domain, Reject, ResKey};
 
-/// 背包操作种类：0 点选、1 拖放、2 快速移动、3 选中格。
+/// 背包操作种类：0 点选、1 拖放、2 快速移动、3 选中格、4 副手/收纳包格点选。
 fn kind_of(code: u8) -> Result<InvKind, Reject> {
     match code {
         0 => Ok(InvKind::Click),
         1 => Ok(InvKind::Drag),
         2 => Ok(InvKind::QuickMove),
         3 => Ok(InvKind::Select),
+        4 => Ok(InvKind::Section),
         _ => Err(Reject::Invalid("未知背包操作")),
     }
 }

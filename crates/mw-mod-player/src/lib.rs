@@ -18,6 +18,7 @@ mod inv_ops;
 mod ops;
 mod read;
 mod rec;
+mod section_ops;
 mod stage;
 mod system;
 

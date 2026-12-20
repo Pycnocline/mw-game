@@ -146,10 +146,34 @@ fn a_prediction_that_touched_other_fields_keeps_the_prediction() {
     vui.open_chest(&mut g, at);
     vui.snapshot_window(&mut g);
     predict_pick_up(&mut g, &mut vui, at, stack);
-    vui.ui.with_survival(|s| s.inv.off.set(0, Some(stack)));
+    vui.ui.with_survival(|s| s.inv.locked.push(2));
     vui.stage_window_ops(&mut g);
     assert!(vui.local.staged.is_empty());
+    assert_eq!(vui.ui.player().locked, vec![2]);
+}
+
+#[test]
+fn an_offhand_click_in_the_inventory_window_goes_through_the_action() {
+    let (mut g, mut vui, _) = setup();
+    let stack = dirt(&vui, 5);
+    vui.ui.with_survival(|s| s.inv.cursor.0 = Some(stack));
+    vui.ui.ui.open_inventory(false);
+    vui.snapshot_window(&mut g);
+    vui.ui.with_survival(|s| {
+        s.inv.cursor.0 = None;
+        s.inv.off.set(0, Some(stack));
+    });
+    let mut op = click(Region::Off, KIND_CLICK);
+    op.slot = 0;
+    push_op(&mut vui, op);
+    vui.stage_window_ops(&mut g);
+    assert_eq!(vui.local.staged.len(), 1);
+    assert_eq!(vui.ui.player().off.get(0), None, "预测被撤销");
+    for _ in 0..3 {
+        vui.frame(&mut g, &FrameInput::default(), 0.05);
+    }
     assert_eq!(vui.ui.player().off.get(0), Some(stack));
+    assert_eq!(vui.ui.player().cursor.0, None);
 }
 
 #[test]

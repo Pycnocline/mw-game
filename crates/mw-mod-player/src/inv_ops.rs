@@ -8,10 +8,14 @@ use mw_runtime::Reject;
 
 pub(crate) fn run_inv(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Result<(), Reject> {
     let slot = usize::from(op.slot);
+    if op.kind == InvKind::Section {
+        return crate::section_ops::run(reg, p, op);
+    }
     if slot >= p.inv.len() {
         return Err(Reject::Invalid("格号越界"));
     }
     match op.kind {
+        InvKind::Section => unreachable!("选区操作已在上面处理"),
         InvKind::Select => {
             if slot >= HOTBAR {
                 return Err(Reject::Invalid("只能选中快捷栏"));

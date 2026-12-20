@@ -14,6 +14,9 @@ pub enum InvKind {
     QuickMove,
     /// 选中快捷栏第 `slot` 格。
     Select,
+    /// 副手格与收纳包格的点选：`slot2` 选区（0 副手、1 收纳包），`slot` 是区内格号。
+    /// `button` 0 左键、1 右键、2 整堆移进主背包。升级槽和背部槽会改变容量，不走这里。
+    Section,
 }
 
 /// 一次背包槽位操作，对应线上命令的 `kind, slot, slot2, button`。
