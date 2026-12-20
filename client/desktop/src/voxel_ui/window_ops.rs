@@ -80,9 +80,8 @@ fn translate_one(op: &SlotOp, window: Window) -> Option<Action> {
     }
 }
 
-/// 翻译一批记录。全部能翻才返回动作序列，否则 `None`。单机接入在下一个 PR。
-#[allow(dead_code)]
-pub fn translate(ops: &[SlotOp], window: Window) -> Option<Vec<Action>> {
+/// 翻译一批记录。全部能翻才返回动作序列，否则 `None`。
+pub(super) fn translate(ops: &[SlotOp], window: Window) -> Option<Vec<Action>> {
     ops.iter().map(|op| translate_one(op, window)).collect()
 }
 

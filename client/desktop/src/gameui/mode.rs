@@ -47,6 +47,14 @@ impl GameUi {
         &self.items
     }
 
+    /// 背包或机器界面正在显示（有格子面板的窗口）。
+    pub fn window_open(&self) -> bool {
+        matches!(
+            self.ui.screen,
+            mw_ui::Screen::Inventory(_) | mw_ui::Screen::Machine(_)
+        )
+    }
+
     /// 机器界面正在显示。
     pub fn machine_open(&self) -> bool {
         matches!(self.ui.screen, mw_ui::Screen::Machine(_))

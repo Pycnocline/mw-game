@@ -79,6 +79,16 @@ impl Chest {
         (s.count > kept).then(|| s.with_count(s.count - kept))
     }
 
+    /// 整体换回先前取下的格子内容，不按单格上限截断。窗口撤销预测时用：
+    /// 内容原样还给箱子，再由动作按规则重做。格数不符则不动并返回假。
+    pub fn restore_slots(&mut self, slots: Vec<Option<ChestStack>>) -> bool {
+        if slots.len() != self.slots.len() {
+            return false;
+        }
+        self.slots = slots;
+        true
+    }
+
     /// 箱内还能继续放进多少件 `item`。
     pub fn space_for(&self, item: u32) -> u32 {
         self.slots

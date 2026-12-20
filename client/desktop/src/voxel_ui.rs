@@ -9,6 +9,7 @@ mod label;
 #[cfg(feature = "factory")]
 mod machine;
 mod restore;
+mod window_commit;
 mod window_ops;
 use mw_play::{FrameOutput, VoxelGame};
 use mw_player::FrameInput;
@@ -31,6 +32,8 @@ pub struct VoxelUi {
     /// 标签选择器对应的管线位置；应用时对这一整张网络打标。
     #[cfg(feature = "factory")]
     label_at: Option<BlockPos>,
+    /// 单机窗口的预测快照与待提交动作。
+    local: window_commit::Local,
     /// 打开界面时产生的告警（例如损坏 `player.json`），交由窗口循环推入 HUD 队列。
     startup_notices: Vec<String>,
 }
@@ -70,6 +73,7 @@ impl VoxelUi {
             terminal: None,
             #[cfg(feature = "factory")]
             label_at: None,
+            local: window_commit::Local::default(),
             startup_notices,
         })
     }
@@ -82,6 +86,7 @@ impl VoxelUi {
     /// 推进一帧。暂停菜单打开时游戏时间不走。
     pub fn frame(&mut self, game: &mut VoxelGame, input: &FrameInput, dt: f32) -> FrameOutput {
         let dt = if self.ui.paused() { 0. } else { dt };
+        self.submit_staged(game);
         let mut out = self.ui.with_survival(|s| game.frame_with(input, dt, s));
         #[cfg(feature = "factory")]
         if let Some(pos) = out.opened.take() {
@@ -109,6 +114,7 @@ impl VoxelUi {
         extra: &dyn Fn(&egui::Context),
     ) -> egui::FullOutput {
         let mut raw = Some(raw);
+        self.snapshot_window(game);
         if let Some(full) = self.run_furnace(game, ctx, &mut raw, extra) {
             return full;
         }

@@ -48,7 +48,11 @@ fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
 impl Play {
     /// 每帧在界面处理完输入之后调用。
     pub(super) fn forward_remote_inventory(&mut self, dt: f32) {
-        let Some(session) = &self.net else { return };
+        let Some(session) = &self.net else {
+            // 单机：窗口里的格子操作撤销预测后经 `mw-actions` 提交。
+            self.vui.stage_window_ops(&mut self.game);
+            return;
+        };
         // 窗口里的格子操作经共用的翻译层变成动作；服务端目前只有背包命令，
         // 箱格动作等服务端的箱包命令接上后再发。
         let window = self.vui.window();
