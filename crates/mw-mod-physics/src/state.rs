@@ -139,6 +139,10 @@ impl PhysicsState {
         sorted.dedup();
         for chunk in sorted {
             self.fluid.notify_chunk(&cells, chunk, self.fluid_steps);
+            let wanted = |b| reg.def(b).is_some_and(|d| d.falling || d.needs_support);
+            if !cells.chunk_may_have(chunk, wanted) {
+                continue;
+            }
             let o = chunk.map(|c| c * CHUNK_SIZE);
             for i in 0..CHUNK_SIZE * CHUNK_SIZE * CHUNK_SIZE {
                 let p = [

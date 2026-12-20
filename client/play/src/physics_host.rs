@@ -47,6 +47,10 @@ impl PhysicsRead for Cells<'_> {
     fn registry(&self) -> &dyn BlockRegistry {
         self.reg
     }
+    fn chunk_blocks(&self, chunk: Pos) -> Option<Vec<BlockId>> {
+        let pos = mw_world::ChunkPos::new(chunk[0], chunk[1], chunk[2]);
+        self.world.chunk(pos).map(|c| c.palette().to_vec())
+    }
 }
 
 fn chunk_of(c: mw_world::ChunkPos) -> Pos {

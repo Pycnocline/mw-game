@@ -39,6 +39,9 @@ impl FluidQueue {
     /// 新载入区块里真正会变化的格子：流体格本身和紧邻它的可替换空位。
     pub(crate) fn notify_chunk(&mut self, cells: &Cells, chunk: Pos, now: u64) {
         let reg = cells.reg();
+        if !cells.chunk_may_have(chunk, |id| reg.fluid(id).is_some()) {
+            return;
+        }
         let origin = chunk.map(|c| c * CHUNK_SIZE);
         for lin in 0..CHUNK_SIZE * CHUNK_SIZE * CHUNK_SIZE {
             let (x, y, z) = (

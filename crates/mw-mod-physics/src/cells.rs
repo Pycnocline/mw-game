@@ -12,6 +12,13 @@ pub trait PhysicsRead {
     fn block(&self, pos: Pos) -> Option<BlockId>;
     /// 方块与流体注册表，提供实心、流体、下落、需支撑等属性。
     fn registry(&self) -> &dyn BlockRegistry;
+    /// 这个区块里出现过的方块种类（可以多不能少）；区块未加载或视图不提供时返回 `None`。
+    ///
+    /// 区块载入时用来跳过不含流体、下落或需支撑方块的区块，免去逐格扫描。
+    /// 默认不提供，调用方按逐格扫描处理。
+    fn chunk_blocks(&self, _chunk: Pos) -> Option<Vec<BlockId>> {
+        None
+    }
 }
 
 pub(crate) fn bp(p: Pos) -> BlockPos {
@@ -46,6 +53,13 @@ impl<'a> Cells<'a> {
 
     pub(crate) fn reg(&self) -> &'a dyn BlockRegistry {
         self.view.registry()
+    }
+
+    /// 区块里是否可能有满足 `wanted` 的方块：视图不提供种类时按“可能有”处理。
+    pub(crate) fn chunk_may_have(&self, chunk: Pos, wanted: impl Fn(BlockId) -> bool) -> bool {
+        self.view
+            .chunk_blocks(chunk)
+            .is_none_or(|blocks| blocks.into_iter().any(wanted))
     }
 
     /// 写入一格；未加载或没有变化返回 `false`。

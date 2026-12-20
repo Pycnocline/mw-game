@@ -208,3 +208,41 @@ fn adopting_chunks_one_by_one_equals_rebuilding_them_together() {
     assert_eq!(whole.pending_gravity(), 1);
     assert_eq!(whole.pending_support(), 1);
 }
+
+/// 提供区块方块种类的视图：包住 [`Host`]，种类取自区块调色板。
+struct WithKinds<'a>(&'a Host);
+
+impl PhysicsRead for WithKinds<'_> {
+    fn block(&self, pos: Pos) -> Option<BlockId> {
+        self.0.block(pos)
+    }
+
+    fn registry(&self) -> &dyn BlockRegistry {
+        self.0.registry()
+    }
+
+    fn chunk_blocks(&self, chunk: Pos) -> Option<Vec<BlockId>> {
+        let at = mw_world::ChunkPos::new(chunk[0], chunk[1], chunk[2]);
+        self.0.world.chunk(at).map(|c| c.palette().to_vec())
+    }
+}
+
+#[test]
+fn skipping_chunks_by_kind_gives_the_same_queues_as_scanning_every_cell() {
+    let mut host = Host::new();
+    host.put([0, 3, 0], host.sand);
+    host.put([20, 3, 4], host.flower);
+    let source = host.source();
+    host.put([40, 1, 1], source);
+    let chunks = [[0, 0, 0], [1, 0, 0], [2, 0, 0], [0, 0, 1], [-1, -1, 0]];
+    let scanned = PhysicsState::rebuild_from_loaded(500, &host, &chunks);
+    let by_kind = PhysicsState::rebuild_from_loaded(500, &WithKinds(&host), &chunks);
+    assert_eq!(scanned, by_kind);
+    let mut fluid_scan = PhysicsState::at(500);
+    let mut fluid_kind = PhysicsState::at(500);
+    for c in chunks {
+        fluid_scan.notify_chunk(&host, c);
+        fluid_kind.notify_chunk(&WithKinds(&host), c);
+    }
+    assert_eq!(fluid_scan, fluid_kind);
+}
