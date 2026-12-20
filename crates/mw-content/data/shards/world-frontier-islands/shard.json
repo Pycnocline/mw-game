@@ -1,0 +1,225 @@
+{
+ "group": "world-frontier-islands",
+ "entries": [
+  {
+   "id": "base:ore_reef_crystal",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "theme": "crystal",
+    "grows_with": "crystal_cluster_reef",
+    "drops": "base:item_ore_chunk_reef_crystal"
+   }
+  },
+  {
+   "id": "base:ore_reef_slag",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "theme": "slag",
+    "drops": "base:item_ore_chunk_reef_slag"
+   }
+  },
+  {
+   "id": "base:handheld_tap",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "powers": "small_remote_device",
+    "temporary": true,
+    "unlimited_when": "p<=r"
+   }
+  },
+  {
+   "id": "base:reef_hopper",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "between_reefs": true,
+    "hostile_mobs": false,
+    "fall_damage": false
+   }
+  },
+  {
+   "id": "base:energy_cluster_crystal",
+   "kind": "block",
+   "tier": 4,
+   "provisional": true,
+   "fields": {
+    "theme": "crystal",
+    "fixed_world_block": true,
+    "permanent_damage": false,
+    "sample_capacity": 1000,
+    "sample_recover_per_s": 2
+   }
+  },
+  {
+   "id": "base:energy_cluster_slag",
+   "kind": "block",
+   "tier": 4,
+   "provisional": true,
+   "fields": {
+    "theme": "slag",
+    "fixed_world_block": true,
+    "permanent_damage": false,
+    "sample_capacity": 1000,
+    "sample_recover_per_s": 2
+   }
+  },
+  {
+   "id": "base:energy_cluster_tundra",
+   "kind": "block",
+   "tier": 4,
+   "provisional": true,
+   "fields": {
+    "theme": "tundra",
+    "fixed_world_block": true,
+    "permanent_damage": false,
+    "sample_capacity": 1000,
+    "sample_recover_per_s": 2
+   }
+  },
+  {
+   "id": "base:energy_cluster_tap_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "placed_beside": "energy_cluster",
+    "rate_p_settable": true,
+    "drop_to_recover_at_empty": true
+   }
+  },
+  {
+   "id": "base:energy_cluster_tap_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "placed_beside": "energy_cluster",
+    "rate_p_settable": true,
+    "drop_to_recover_at_empty": true
+   }
+  },
+  {
+   "id": "base:energy_cluster_tap_t6",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "placed_beside": "energy_cluster",
+    "rate_p_settable": true,
+    "drop_to_recover_at_empty": true
+   }
+  },
+  {
+   "id": "base:energy_cluster_gauge",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "shows": [
+     "stored",
+     "recover_per_s",
+     "secs_until_floor"
+    ]
+   }
+  },
+  {
+   "id": "base:reef_lantern",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "marks": [
+     "reef_boundary",
+     "bridge_points"
+    ]
+   }
+  },
+  {
+   "id": "base:reef_anchor",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "fixes_reef_drift": true
+   }
+  },
+  {
+   "id": "base:item_ore_chunk_reef_crystal",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "from": "base:ore_reef_crystal"
+   }
+  },
+  {
+   "id": "base:item_ore_chunk_reef_slag",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "from": "base:ore_reef_slag"
+   }
+  },
+  {
+   "id": "base:mat_reef_crystal",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "source": "crystal_cluster_reef"
+   }
+  },
+  {
+   "id": "base:mat_reef_slag",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "source": "slag_reef"
+   }
+  },
+  {
+   "id": "base:vehicle_hopper",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "between_reefs": true,
+    "short_range": true
+   }
+  },
+  {
+   "id": "base:deco_reef_brick",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "decor": true,
+    "form": "brick",
+    "derived_from": "reef_rock"
+   }
+  },
+  {
+   "id": "base:deco_reef_pillar",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "decor": true,
+    "form": "pillar",
+    "derived_from": "reef_rock"
+   }
+  },
+  {
+   "id": "base:deco_reef_slab",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "decor": true,
+    "form": "slab",
+    "derived_from": "reef_rock"
+   }
+  },
+  {
+   "id": "base:deco_reef_lamp",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "decor": true,
+    "form": "lamp",
+    "derived_from": "reef_rock"
+   }
+  }
+ ]
+}
