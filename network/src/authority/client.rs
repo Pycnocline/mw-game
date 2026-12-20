@@ -2,6 +2,7 @@
 
 use super::command::{AuthorityCommand, CommandReceipt, CMD_REQUEST};
 use super::handshake::{encode_request, HandshakeReply, MAX_HANDSHAKE_LEN};
+use super::inv_query::{InvSnapshot, INV_REQUEST};
 use super::roster::{RosterSnapshot, MAX_ROSTER_PLAYERS, ROSTER_REQUEST};
 use super::srv_cmd::{ServerCommandReceipt, MAX_SERVER_CMD_LEN, SERVER_CMD_REQUEST};
 use crate::dimension::DimScope;
@@ -164,6 +165,18 @@ impl LiveClient {
             .await
             .context("roster request timed out")??;
         Ok((transport, RosterSnapshot::decode(&data)?))
+    }
+
+    /// 取回自己当前模式的服务端权威背包（字节与修订）。解码由持有物品表的调用方完成。
+    pub async fn fetch_inventory(&self, mode: Mode) -> Result<(Transport, InvSnapshot)> {
+        let mut req = Vec::with_capacity(INV_REQUEST.len() + 32);
+        req.extend_from_slice(INV_REQUEST);
+        req.extend_from_slice(&self.ticket);
+        let (transport, mut reply) = self.session.request(mode, &req).await?;
+        let snapshot = timeout(REQUEST_DEADLINE, InvSnapshot::read_from(&mut reply))
+            .await
+            .context("inventory request timed out")??;
+        Ok((transport, snapshot))
     }
 
     /// 进服前发送必需玩法包清单握手请求（可选附带纯外观本地资源包标识）。

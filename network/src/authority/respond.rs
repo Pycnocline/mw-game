@@ -13,7 +13,7 @@ use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::sync::oneshot;
 
 impl AuthorityService {
-    fn check_player_access(&self, ticket: &[u8; 32]) -> Result<PlayerId> {
+    pub(super) fn check_player_access(&self, ticket: &[u8; 32]) -> Result<PlayerId> {
         let (player, _) = self
             .grants
             .resolve_ticket(ticket)

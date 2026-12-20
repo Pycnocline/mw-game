@@ -87,6 +87,8 @@ fn authority(home: &std::path::Path, blocks: &Registry) -> Arc<AuthorityService>
     let mut grants = AuthorityGrants::new();
     let ticket = hash_ticket(&TICKET);
     grants.grant(ticket, PLAYER, 1, ORIGIN).unwrap();
+    // 放置要消耗背包物品，测试经 /give 备料。
+    grants.grant_commands(PLAYER, [mw_network::authority::CommandPerm::Give]);
     AuthorityService::open(AuthorityConfig::new(dir, grants)).unwrap()
 }
 
@@ -225,6 +227,14 @@ async fn actor_sync_on_the_live_authority_leaves_commands_working() {
         .unwrap();
     // 实时权威服本身提供生物同步。启用后普通命令仍走原通道，不受生物请求影响。
     snapshot(&session, |s| s.chunks.contains_key(&ORIGIN)).await;
+    session.send_server_command("/give stone 2");
+    until(|| {
+        session
+            .poll_events()
+            .iter()
+            .any(|ev| matches!(ev, SessionEvent::ServerCommandResult { ok: true, .. }))
+    })
+    .await;
     session.send(SessionCmd::PlaceBlock {
         pos: [1, 2, 3],
         block: "base:stone".into(),

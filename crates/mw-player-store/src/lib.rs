@@ -7,8 +7,11 @@
 #![warn(missing_docs)]
 
 mod codec;
+mod inv_wire;
 mod inventory;
 mod shards;
+
+pub use inv_wire::{decode_inv, encode_inv, MAX_INV_BYTES};
 
 use mw_items::{ItemRegistry, PlayerInv};
 use mw_save::generation::DirIo;

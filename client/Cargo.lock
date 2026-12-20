@@ -1958,6 +1958,7 @@ dependencies = [
  "mw-mod-vault",
  "mw-pack-host",
  "mw-player",
+ "mw-player-store",
  "mw-power",
  "mw-runtime",
  "mw-sandbox",

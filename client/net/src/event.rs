@@ -107,6 +107,15 @@ pub enum SessionEvent {
         /// 当前活跃玩家列表。
         players: Vec<PlayerInfo>,
     },
+    /// 服务端权威背包。只在玩家修订变化时发出，字节用 `mw_player_store::decode_inv` 解码。
+    Inventory {
+        /// 玩家私有状态修订，背包命令的 `expect_rev` 用它。
+        revision: u64,
+        /// 背包属于创造模式。
+        creative: bool,
+        /// 背包的稳定编码。
+        data: Vec<u8>,
+    },
     /// 权威命令已确认生效。
     CommandAck {
         /// 这次发出的预测。

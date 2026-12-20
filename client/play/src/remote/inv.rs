@@ -1,0 +1,95 @@
+//! 联机背包与拾取：服务端背包的解码，以及把本机的选格和靠近掉落物转成待发命令。
+//!
+//! 本机背包只是服务端背包的预测副本：界面操作先在本机生效并同时发给服务端，之后以
+//! 服务端快照为准。这里不碰网络，由宿主取走 [`RemoteCmd`] 再发出。
+
+use crate::VoxelGame;
+use mw_items::{ItemRegistry, PlayerInv};
+use std::collections::BTreeMap;
+
+/// 一次拾取请求在多久内不重复发出。
+const ASK_AGAIN_MS: u32 = 1_000;
+/// 本机判断“靠近”的半径，米。小于服务端的触达上限，避免被拒后反复重试。
+const NEAR_M: f32 = 1.8;
+
+/// 本帧要发给服务端的命令。字段含义同联机背包命令。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RemoteCmd {
+    /// 拾取地面掉落堆。
+    Pickup {
+        /// 掉落编号。
+        drop_id: u64,
+    },
+    /// 背包槽位操作。
+    Inv {
+        /// 0 点选、1 拖放、2 快速移动、3 选中快捷栏。
+        kind: u8,
+        /// 主格号。
+        slot: u16,
+        /// 副格号，仅拖放用。
+        slot2: u16,
+        /// 按键。
+        button: u8,
+    },
+}
+
+/// 已选格与已问过的掉落。只存在于联机局。
+#[derive(Default)]
+pub(crate) struct Sync {
+    /// 服务端已知的手持格；`None` 表示还没对过。
+    selected: Option<usize>,
+    asked: BTreeMap<u64, u32>,
+}
+
+/// 解码服务端发来的背包。物品键对不上或数据损坏时返回错误，调用方应保留原背包。
+pub fn decode_server_inventory(items: &ItemRegistry, data: &[u8]) -> Result<PlayerInv, String> {
+    mw_player_store::decode_inv(items, data).map_err(|e| e.to_string())
+}
+
+impl VoxelGame {
+    /// 收到服务端背包后调用：手持格以服务端为准，之后只在本机改选时才发选格命令。
+    pub fn adopt_server_selection(&mut self, selected: usize) {
+        self.player.hotbar.select(selected);
+        if let Some(edits) = &mut self.remote_edits {
+            edits.sync.selected = Some(selected);
+        }
+    }
+
+    /// 本机手持格与服务端不一致时给出选格命令。服务端背包未到之前不发。
+    pub fn remote_select_cmd(&mut self) -> Option<RemoteCmd> {
+        let now = self.player.hotbar.selected();
+        let sync = &mut self.remote_edits.as_mut()?.sync;
+        if sync.selected? == now {
+            return None;
+        }
+        sync.selected = Some(now);
+        Some(RemoteCmd::Inv {
+            kind: 3,
+            slot: u16::try_from(now).ok()?,
+            slot2: 0,
+            button: 0,
+        })
+    }
+
+    /// 玩家附近、近期没有请求过的掉落堆。同一堆在冷却内不重复发，服务端按先后决定归属。
+    pub fn remote_pickups(&mut self, dt_ms: u32) -> Vec<RemoteCmd> {
+        let center = self.player.body.pos + glam::Vec3::new(0., 0.9, 0.);
+        let (Some(life), Some(edits)) = (&self.remote_life, &mut self.remote_edits) else {
+            return Vec::new();
+        };
+        let asked = &mut edits.sync.asked;
+        asked.retain(|id, left| {
+            *left = left.saturating_sub(dt_ms);
+            *left > 0 && life.drops.contains_key(id)
+        });
+        let mut out = Vec::new();
+        for (id, (_, _, drop)) in &life.drops {
+            let at = glam::Vec3::from_array(drop.pos);
+            if at.distance(center) <= NEAR_M && !asked.contains_key(id) {
+                asked.insert(*id, ASK_AGAIN_MS);
+                out.push(RemoteCmd::Pickup { drop_id: *id });
+            }
+        }
+        out
+    }
+}

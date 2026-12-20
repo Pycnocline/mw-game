@@ -63,6 +63,10 @@ pub(super) enum SimRequest {
         ticket: [u8; 32],
         reply: oneshot::Sender<Result<RosterSnapshot>>,
     },
+    InvQuery {
+        ticket: [u8; 32],
+        reply: oneshot::Sender<Result<super::inv_query::InvSnapshot>>,
+    },
 }
 
 pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
@@ -155,6 +159,19 @@ pub(super) fn handle_request(st: &mut AuthorityState, req: SimRequest) {
         }
         SimRequest::Roster(reply) => {
             let _ = reply.send(Ok(roster_snapshot(st)));
+        }
+        SimRequest::InvQuery { ticket, reply } => {
+            let res = st
+                .grants
+                .authorize_any(&ticket)
+                .context("inventory access denied")
+                .and_then(|(player, _)| {
+                    let now = st.started.elapsed().as_millis() as u64;
+                    st.active_players.insert(player, now);
+                    st.ensure_player(player, &ticket, now)?;
+                    super::inv_query::snapshot(st, player)
+                });
+            let _ = reply.send(res);
         }
         SimRequest::RosterQuery { ticket, reply } => {
             let res = st

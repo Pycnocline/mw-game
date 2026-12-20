@@ -29,6 +29,7 @@ pub(crate) fn ticket_of(request: &[u8]) -> Option<[u8; 32]> {
         || tag == crate::sync::PARTITION_REQUEST
         || tag == crate::authority::CMD_REQUEST
         || tag == crate::authority::ROSTER_REQUEST
+        || tag == crate::authority::INV_REQUEST
         || tag == crate::authority::REQUIREMENTS_REQUEST
         || tag == crate::authority::CHAT_SEND_REQUEST
         || tag == crate::authority::CHAT_POLL_REQUEST
@@ -151,6 +152,15 @@ impl Handlers {
                 .await
                 .map(Reply::Owned);
         }
+        if &message == crate::authority::INV_REQUEST {
+            return self
+                .authority
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("authority commands disabled"))?
+                .respond_inv(reader)
+                .await
+                .map(Reply::Owned);
+        }
         if &message == crate::authority::REQUIREMENTS_REQUEST {
             return self
                 .authority
@@ -218,7 +228,7 @@ mod tests {
         actors.extend([6; 32]);
         assert_eq!(ticket_of(&actors), Some([6; 32]), "生物同步请求带票据");
         assert_eq!(ticket_of(&scene[..20]), None);
-        for tag in [
+        let tags = [
             crate::authority::INTEREST_REQUEST,
             crate::authority::SPAWN_REQUEST,
             crate::authority::QUERY_REQUEST,
@@ -227,11 +237,16 @@ mod tests {
             crate::sync::PARTITION_REQUEST,
             crate::authority::CMD_REQUEST,
             crate::authority::ROSTER_REQUEST,
+            crate::authority::INV_REQUEST,
             crate::authority::REQUIREMENTS_REQUEST,
             crate::authority::CHAT_SEND_REQUEST,
             crate::authority::CHAT_POLL_REQUEST,
             crate::authority::SERVER_CMD_REQUEST,
-        ] {
+        ];
+        for (i, a) in tags.iter().enumerate() {
+            assert!(!tags[i + 1..].contains(a), "请求标记重复：{a:?}");
+        }
+        for tag in tags {
             let mut request = tag.to_vec();
             request.extend([7; 32]);
             assert_eq!(ticket_of(&request), Some([7; 32]), "{tag:?}");

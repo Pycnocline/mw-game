@@ -27,6 +27,7 @@ mod pick;
 mod players;
 mod remote;
 mod remote_chat;
+mod remote_inv;
 mod remote_life;
 mod save;
 pub(crate) mod shell;
@@ -80,6 +81,7 @@ struct Play {
     pad_ui: Vec<mw_ui::UiEvent>,
     peers: players::Peers,
     net: Option<mw_net::NetSession>,
+    remote_inv: remote_inv::RemoteInv,
     last_loaded_sync: Instant,
     thread_auto: bool,
 }
@@ -164,6 +166,7 @@ impl Play {
                 overlay.draw(c, &hud);
             })
         });
+        self.forward_remote_inventory(dt);
         let shot = self.shot_path();
         let drawn = timed("render", || {
             self.gpu.draw(&frame, &ctx, full, shot.as_deref())

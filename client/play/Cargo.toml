@@ -45,6 +45,7 @@ mw-worldgen = { path = "../../crates/mw-worldgen" }
 mw-save = { path = "../../crates/mw-save" }
 mw-migrate = { path = "../../crates/mw-migrate" }
 mw-player = { path = "../../crates/mw-player" }
+mw-player-store = { path = "../../crates/mw-player-store" }
 mw-stream = { path = "../stream" }
 mw-vitals = { path = "../../crates/mw-vitals" }
 mw-diet = { path = "../../crates/mw-diet" }

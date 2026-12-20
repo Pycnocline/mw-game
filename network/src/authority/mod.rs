@@ -22,6 +22,7 @@ mod exec_srv;
 mod grants;
 mod grants_policy;
 mod handshake;
+mod inv_query;
 mod packs;
 mod players;
 mod players_io;
@@ -59,6 +60,8 @@ pub use command::{AuthorityCommand, CommandReceipt};
 pub use grants::{hash_ticket, AuthorityGrants, CommandPerm, TicketDigest};
 pub use handshake::HandshakeReply;
 pub(crate) use handshake::REQUIREMENTS_REQUEST;
+pub use inv_query::InvSnapshot;
+pub(crate) use inv_query::INV_REQUEST;
 pub use mw_runtime::{
     PackManifest, PackRequirements, RequiredPack, RequirementMismatch, SemVer, ENGINE_VERSION,
 };

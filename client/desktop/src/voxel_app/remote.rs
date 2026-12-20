@@ -113,6 +113,7 @@ impl Play {
             net: Some(session),
             peers: Default::default(),
             last_loaded_sync: now - LOADED_SYNC_INTERVAL,
+            remote_inv: Default::default(),
             thread_auto: settings.thread_auto,
         };
         crate::diag::set_world_meta("remote", false, play.game.enabled_modules());
@@ -166,7 +167,11 @@ impl Play {
                     let ids = players.into_iter().map(|p| p.id.0).collect();
                     self.overlay.set_net_roster(revision, ids);
                 }
+                SessionEvent::Inventory { creative, data, .. } => {
+                    self.remote_inv.offer(creative, data)
+                }
                 SessionEvent::CommandAck { prediction, .. } => {
+                    self.remote_inv.settle(prediction);
                     self.game.await_remote_snapshot(prediction.0)
                 }
                 SessionEvent::CommandErr {
@@ -175,6 +180,10 @@ impl Play {
                     error,
                     ..
                 } => {
+                    // 背包与拾取没有画面预测；抢拾失败很常见，不打扰玩家。
+                    if self.remote_inv.settle(prediction) {
+                        continue;
+                    }
                     match failure {
                         CommandFailure::NotSent | CommandFailure::NotExecuted => {
                             self.game.reject_remote_edit(prediction.0)

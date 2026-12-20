@@ -1,0 +1,82 @@
+//! 联机背包与拾取的转发：本机操作变成服务端命令，服务端背包回来后覆盖本机预测。
+//!
+//! 命令都经同一条有序队列发出，所以背包操作不带修订核对。只要还有命令在途，就先攒着服务端
+//! 背包，等全部落定后再装上，避免把尚未执行的操作画回去。
+
+use super::Play;
+use mw_net::{PredictionId, SessionCmd};
+use mw_play::RemoteCmd;
+use std::collections::BTreeSet;
+
+#[derive(Default)]
+pub(super) struct RemoteInv {
+    /// 已发出、回执还没到的背包与拾取命令。
+    pending: BTreeSet<PredictionId>,
+    /// 最近一份服务端背包：是否创造、编码字节。
+    latest: Option<(bool, Vec<u8>)>,
+}
+
+impl RemoteInv {
+    pub(super) fn offer(&mut self, creative: bool, data: Vec<u8>) {
+        self.latest = Some((creative, data));
+    }
+
+    /// 命令有了结论。返回它是否是背包或拾取命令。
+    pub(super) fn settle(&mut self, prediction: PredictionId) -> bool {
+        self.pending.remove(&prediction)
+    }
+}
+
+fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
+    match cmd {
+        RemoteCmd::Pickup { drop_id } => SessionCmd::Pickup { drop_id },
+        RemoteCmd::Inv {
+            kind,
+            slot,
+            slot2,
+            button,
+        } => SessionCmd::Inv {
+            kind,
+            slot,
+            slot2,
+            button,
+            expect_rev: 0,
+        },
+    }
+}
+
+impl Play {
+    /// 每帧在界面处理完输入之后调用。
+    pub(super) fn forward_remote_inventory(&mut self, dt: f32) {
+        let Some(session) = &self.net else { return };
+        let mut cmds: Vec<RemoteCmd> = self
+            .vui
+            .ui
+            .take_slot_ops()
+            .into_iter()
+            .map(|op| RemoteCmd::Inv {
+                kind: op.kind,
+                slot: op.slot,
+                slot2: op.slot2,
+                button: op.button,
+            })
+            .collect();
+        cmds.extend(self.game.remote_select_cmd());
+        cmds.extend(self.game.remote_pickups((dt * 1000.) as u32));
+        for cmd in cmds {
+            if let Some(key) = session.send(session_cmd(cmd)) {
+                self.remote_inv.pending.insert(key);
+            }
+        }
+        if !self.remote_inv.pending.is_empty() {
+            return;
+        }
+        let Some((creative, data)) = self.remote_inv.latest.take() else {
+            return;
+        };
+        match self.vui.ui.adopt_server_inventory(&data, creative) {
+            Ok(selected) => self.game.adopt_server_selection(selected),
+            Err(e) => eprintln!("服务端背包无法装入：{e}"),
+        }
+    }
+}

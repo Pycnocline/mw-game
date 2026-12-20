@@ -141,6 +141,8 @@ impl Worker {
                 self.last_sync_at = past;
                 self.last_chat_at = past;
                 self.last_roster_at = past;
+                self.last_inv_at = past;
+                self.inv_rev = None;
             }
             Ok((_, mw_network::authority::HandshakeReply::Rejected { mismatch, server })) => {
                 self.reject_handshake(mismatch, server);

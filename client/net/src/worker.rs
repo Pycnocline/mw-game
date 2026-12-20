@@ -6,6 +6,7 @@ mod chat_tests;
 #[cfg(test)]
 mod dim_tests;
 mod dims;
+mod inv;
 mod ops;
 mod presence;
 #[cfg(test)]
@@ -30,6 +31,7 @@ const MAX_BACKOFF_MS: u64 = 8_000;
 const SYNC_INTERVAL: Duration = Duration::from_millis(250);
 const CHAT_POLL_INTERVAL: Duration = Duration::from_millis(200);
 const ROSTER_INTERVAL: Duration = Duration::from_secs(1);
+const INV_INTERVAL: Duration = Duration::from_millis(250);
 const CHUNK_COOLDOWN: Duration = Duration::from_secs(5);
 const LOOP_TICK: Duration = Duration::from_millis(20);
 
@@ -66,6 +68,8 @@ struct Worker {
     last_sync_at: Instant,
     last_chat_at: Instant,
     last_roster_at: Instant,
+    last_inv_at: Instant,
+    inv_rev: Option<(u64, bool)>,
 }
 
 impl Worker {
@@ -115,6 +119,8 @@ impl Worker {
             last_sync_at: past,
             last_chat_at: past,
             last_roster_at: past,
+            last_inv_at: past,
+            inv_rev: None,
         }
     }
 
@@ -253,6 +259,9 @@ pub(crate) fn run(
                 }
                 if w.connected && w.last_roster_at.elapsed() >= ROSTER_INTERVAL {
                     w.poll_roster().await;
+                }
+                if w.connected && w.last_inv_at.elapsed() >= INV_INTERVAL {
+                    w.poll_inventory().await;
                 }
             }
             tokio::time::sleep(LOOP_TICK).await;

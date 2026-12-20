@@ -47,7 +47,7 @@
 - `mw-pathfind` 独立计算物流路由与优化，只在测试中与既有物流寻路对照。实际运输、装卸和货物归属由物流层管理。
 - `mw-steward` 根据库存与注入的配方信息判断自动化规则，输出建议操作，由宿主执行。
 - `mw-simulator` 持有预排指令，按时间和序号调度。未来指令和期望值留在回放器中。测试时把尚未发生的指令删掉，核对两次运行在同一时刻的交期一致。
-- `mw-player-store` 提供联机玩家检查点接口 `PlayerStore`。本地实现 `LocalPlayers` 按 `mw-session` 的稳定玩家号分片，以 `mw-items` 的物品表解析两套背包，借 `mw-save` 的同一世界批次发布分片索引。只保存权威快照，操作、权限和跨分片物品交接仍由上层负责。见[联机玩家检查点](docs/design/foundation/online-loop.md#联机玩家检查点)。
+- `mw-player-store` 提供联机玩家检查点接口 `PlayerStore`。本地实现 `LocalPlayers` 按 `mw-session` 的稳定玩家号分片，以 `mw-items` 的物品表解析两套背包，借 `mw-save` 的同一世界批次发布分片索引。只保存权威快照，操作、权限和跨分片物品交接仍由上层负责。`encode_inv/decode_inv` 公开单套背包的线上编码（物品用稳定键），服务端背包同步查询（`MWK1`）用它搬运，客户端 `mw-play` 只借它解码，不读分片。见[联机玩家检查点](docs/design/foundation/online-loop.md#联机玩家检查点)。
 - `mw-journal` 是联机权威的交接重做日志：按序追加、`crc32` 校验、分段（8 MiB）、只容忍末尾截断记录，载荷对它不透明（域名、修订、暂存字节、回执字节）。只依赖 `std`，不读世界也不认识玩法；首版只写不删，回收接口 `prunable/prune` 仅供测试。设计见[领域契约与 `mw-actions`](docs/design/foundation/actions-contract.md#4-1140命令校验玩家分片与交接日志)。
 - `mw-session` 用显式输入推进联机会话状态机。线格式由 `mw-wire` 处理，传输由 `network/` 负责，生产结算由 `mw-machine::orders` 负责，三者都不直接接入本包。
 - `mw-world` 保存体素世界：方块注册、区块存储、加载规划、变更事件、天光与方块光传播、流体模拟、方块状态与形状、逐面、合并面与远景粗网格（`LodMesher`，接缝用 `CoarseView`）的顶点数据、方块光色调（`TintField`）与多盒子模型方块（`Shape::Parts`，线缆、管道、机器）。不依赖任何其他模块与图形库，供生成、客户端、服务端共用。

@@ -2,6 +2,7 @@
 
 mod dimension;
 mod edits;
+mod inv;
 mod spawn;
 
 use crate::admin::Admin;
@@ -14,6 +15,7 @@ use crate::pack::PackConfig;
 use crate::survival::Bindings;
 pub(crate) use edits::Edits;
 use glam::Vec3;
+pub use inv::{decode_server_inventory, RemoteCmd};
 use mw_player::{Player, PlayerConfig};
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
@@ -125,3 +127,6 @@ impl VoxelGame {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod inv_tests;

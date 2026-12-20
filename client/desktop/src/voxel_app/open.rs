@@ -109,6 +109,7 @@ impl Play {
             net: None,
             peers: Default::default(),
             last_loaded_sync: Instant::now(),
+            remote_inv: Default::default(),
             thread_auto: settings.thread_auto,
         };
         crate::diag::set_world_meta("local", true, play.game.enabled_modules());

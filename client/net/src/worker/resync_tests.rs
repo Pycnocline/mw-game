@@ -26,6 +26,8 @@ async fn expired_write_reconciles_once_and_never_replays_on_reconnect() {
     grants
         .grant(hash_ticket(&ticket), PlayerId(1), 1, pos)
         .unwrap();
+    // 放置要消耗背包里的物品，测试先经 /give 备料。
+    grants.grant_commands(PlayerId(1), [mw_network::authority::CommandPerm::Give]);
     let mut config = AuthorityConfig::new(dir, grants);
     config.receipts.per_player = 0;
     let auth = AuthorityService::open(config).unwrap();
@@ -47,6 +49,10 @@ async fn expired_write_reconciles_once_and_never_replays_on_reconnect() {
     let (source, _requests) = RemoteChunkSource::pair();
     let mut w = Worker::new(cfg, Arc::new(blocks), source, events);
     w.try_connect().await;
+    w.client
+        .submit_server_command(Mode::Tcp, OpId(900), "/give stone 4")
+        .await
+        .unwrap();
     let cmd = AuthorityCommand::PlaceBlock {
         pos: [1, 2, 3],
         block: "base:stone".into(),

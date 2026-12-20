@@ -19,6 +19,7 @@ pub(crate) struct Edits {
     pub(super) collision: Option<BTreeSet<ChunkPos>>,
     baseline: BTreeMap<BlockPos, BlockId>,
     pending: Vec<Predicted>,
+    pub(super) sync: super::inv::Sync,
 }
 
 impl Edits {

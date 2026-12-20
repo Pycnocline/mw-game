@@ -14,6 +14,24 @@ impl GameUi {
         Ok(self.host.toggle_mode())
     }
 
+    /// 联机：装上服务端发来的背包，返回其选中的快捷栏格。数据与物品表不符时保持原背包。
+    pub fn adopt_server_inventory(&mut self, data: &[u8], creative: bool) -> Result<usize, String> {
+        let inv = mw_play::decode_server_inventory(&self.items, data)?;
+        let selected = inv.selected;
+        let mode = if creative {
+            Mode::Creative
+        } else {
+            Mode::Survival
+        };
+        self.host.adopt_server(mode, inv);
+        Ok(selected)
+    }
+
+    /// 联机：取走界面自上次以来对主背包做的操作。
+    pub fn take_slot_ops(&mut self) -> Vec<mw_ui::slot_ops::SlotOp> {
+        self.ui.take_slot_ops()
+    }
+
     /// 当前模式背包。
     pub fn player(&self) -> &PlayerInv {
         self.host.inv()

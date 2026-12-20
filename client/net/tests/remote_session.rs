@@ -36,6 +36,8 @@ fn make_grants() -> AuthorityGrants {
     grants
         .grant(hash_ticket(&TICKET), PlayerId(9), 1, ORIGIN_CHUNK)
         .expect("grant");
+    // 放置要消耗背包物品，测试经 /give 备料。
+    grants.grant_commands(PlayerId(9), [mw_network::authority::CommandPerm::Give]);
     grants
 }
 
@@ -86,6 +88,7 @@ where
                 SessionEvent::Wildlife(_) => "Wildlife".into(),
                 SessionEvent::ChunkRevoked { pos } => format!("Revoked({pos:?})"),
                 SessionEvent::Roster { players, .. } => format!("Roster({})", players.len()),
+                SessionEvent::Inventory { revision, .. } => format!("Inventory({revision})"),
                 SessionEvent::CommandAck { op, .. } => format!("CommandAck({op:?})"),
                 SessionEvent::CommandErr { op, error, .. } => {
                     format!("CommandErr({op:?}, {error})")
@@ -170,6 +173,12 @@ fn remote_session_sync_place_reconnect_idempotent_and_roster() {
     assert!(game.loaded_chunks().contains(&ORIGIN_CHUNK));
     assert!(game.remote_ready());
 
+    // 放置要消耗物品：先经服务端命令发放，等回执后再放。
+    session.send_server_command("/give sand 3");
+    wait_for(&session, Duration::from_secs(20), |ev| {
+        matches!(ev, SessionEvent::ServerCommandResult { ok: true, .. })
+    });
+
     // 放置方块并验证权威回执与本地增量更新。
     session
         .send(SessionCmd::PlaceBlock {
@@ -223,7 +232,7 @@ fn remote_session_sync_place_reconnect_idempotent_and_roster() {
     handle.abort();
     std::thread::sleep(Duration::from_millis(80));
     let old = session
-        .send(SessionCmd::BreakBlock { pos: [1, 1, 1] })
+        .send(SessionCmd::BreakBlock { pos: [2, 2, 2] })
         .unwrap();
     wait_for(&session, Duration::from_secs(20), |ev| {
         matches!(
@@ -240,7 +249,7 @@ fn remote_session_sync_place_reconnect_idempotent_and_roster() {
     );
     assert_eq!(auth2.placements().unwrap(), 1);
     let fresh = session
-        .send(SessionCmd::BreakBlock { pos: [1, 1, 1] })
+        .send(SessionCmd::BreakBlock { pos: [2, 2, 2] })
         .unwrap();
     assert_ne!(old, fresh);
     let mut saw_ack = false;
@@ -250,7 +259,7 @@ fn remote_session_sync_place_reconnect_idempotent_and_roster() {
             SessionEvent::CommandAck { prediction, .. } if *prediction == fresh => saw_ack = true,
             SessionEvent::ChunkUpdated { pos, chunk, .. } if *pos == ORIGIN_CHUNK => {
                 game.apply_remote_chunk(*pos, chunk.clone());
-                saw_air = game.block(BlockPos::new(1, 1, 1)) == Some(BlockId(0));
+                saw_air = game.block(BlockPos::new(2, 2, 2)) == Some(BlockId(0));
             }
             _ => {}
         }

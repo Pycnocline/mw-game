@@ -6,7 +6,7 @@ use mw_network::authority::{AuthorityCommand, CommandOutcome};
 use mw_network::dimension::DimScope;
 use mw_network::RequestError;
 use mw_session::OpId;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 const MAX_RETRIES: u32 = 4;
 
@@ -181,6 +181,14 @@ impl Worker {
                 failure: CommandFailure::Unknown,
                 error: "command outcome unknown, refreshing authoritative state".to_owned(),
             }),
+        }
+        // 背包与拾取不改某个已知区块的方块，掉落随后续场景同步到达。背包本身下一轮轮询取回。
+        self.last_inv_at = Instant::now() - Duration::from_secs(10);
+        if matches!(
+            cmd,
+            AuthorityCommand::Inv { .. } | AuthorityCommand::Pickup { .. }
+        ) {
+            return;
         }
         // 先给主线程标记等待核对。只有后续的完整场景能取代预测，不能用地形修订和场景修订交叉比较。
         let pos = cmd.chunk_pos();

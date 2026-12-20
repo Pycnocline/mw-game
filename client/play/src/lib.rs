@@ -109,6 +109,7 @@ mod registry_setup;
 mod remote;
 mod remote_life;
 mod remote_step;
+pub use remote::{decode_server_inventory, RemoteCmd};
 pub use remote_life::{RemoteActor, RemoteDrop};
 mod saving;
 mod saving_meta;

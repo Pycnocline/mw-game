@@ -5,6 +5,8 @@ use mw_items::{Cursor, Inventory, ItemId, ItemRegistry, ItemStack};
 
 use crate::draw::Rect;
 use crate::input::{Button, Key, UiEvent};
+pub use crate::slot_ops::SlotOp;
+use crate::slot_ops::{record, record_drag, record_quick};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Region {
@@ -67,6 +69,8 @@ pub struct SlotPanel {
     pub slots: Vec<(Rect, Target)>,
     pub pointer: (f32, f32),
     drag: Option<Drag>,
+    /// 自上次取走以来对主背包做过的操作，按发生顺序。
+    pub ops: Vec<SlotOp>,
 }
 
 impl SlotPanel {
@@ -109,14 +113,14 @@ impl SlotPanel {
             UiEvent::Press { button, shift } => self.press(button, shift, reg, ctx, &mut out),
             UiEvent::Release { button } => {
                 if let Some(d) = self.drag.take().filter(|d| d.button == button) {
-                    finish_drag(reg, ctx, &d);
+                    finish_drag(reg, ctx, &d, &mut self.ops);
                     out.push(SlotEvent::Changed);
                 }
             }
             UiEvent::DoubleClick { shift: true } => {
                 self.drag = None;
                 if let Some(t) = self.hit().filter(|t| t.region != Region::Result) {
-                    self.move_all_same(reg, ctx, t);
+                    Self::move_all_same(&self.slots, reg, ctx, t, &mut self.ops);
                     out.push(SlotEvent::Changed);
                 }
             }
@@ -125,6 +129,7 @@ impl SlotPanel {
                 if let Some(t) = self.hit().filter(|t| t.region != Region::Result) {
                     if let Some((inv, cur)) = ctx.parts(t.region) {
                         collect_to_cursor(reg, inv, cur);
+                        record(&mut self.ops, t, 0, 0, 2);
                         ctx.changed();
                         out.push(SlotEvent::Changed);
                     }
@@ -150,12 +155,17 @@ impl SlotPanel {
     }
 
     /// Shift+双击：把同一区域里与被点格相同的物品全部快速转移。
-    fn move_all_same(&self, reg: &ItemRegistry, ctx: &mut dyn Containers, t: Target) {
+    fn move_all_same(
+        slots: &[(Rect, Target)],
+        reg: &ItemRegistry,
+        ctx: &mut dyn Containers,
+        t: Target,
+        ops: &mut Vec<SlotOp>,
+    ) {
         let Some(item) = ctx.parts(t.region).and_then(|(inv, _)| inv.get(t.index)) else {
             return;
         };
-        let same: Vec<Target> = self
-            .slots
+        let same: Vec<Target> = slots
             .iter()
             .map(|&(_, s)| s)
             .filter(|s| s.region == t.region)
@@ -167,6 +177,7 @@ impl SlotPanel {
             .collect();
         for s in same {
             ctx.quick_move(reg, s);
+            record_quick(ops, s);
         }
         ctx.changed();
     }
@@ -201,6 +212,7 @@ impl SlotPanel {
             ctx.take_result(reg, shift);
         } else if shift && button == Button::Left {
             ctx.quick_move(reg, t);
+            record_quick(&mut self.ops, t);
         } else if ctx.cursor().0.is_some() {
             // 手里有物品时先不动，松开时再判断是点击还是拖动分配。
             self.drag = Some(Drag {
@@ -209,17 +221,17 @@ impl SlotPanel {
             });
             return;
         } else {
-            click(reg, ctx, t, button);
+            click(reg, ctx, t, button, &mut self.ops);
         }
         ctx.changed();
         out.push(SlotEvent::Changed);
     }
 }
 
-fn finish_drag(reg: &ItemRegistry, ctx: &mut dyn Containers, d: &Drag) {
+fn finish_drag(reg: &ItemRegistry, ctx: &mut dyn Containers, d: &Drag, ops: &mut Vec<SlotOp>) {
     let region = d.cells[0].region;
     if d.cells.len() == 1 {
-        click(reg, ctx, d.cells[0], d.button);
+        click(reg, ctx, d.cells[0], d.button, ops);
     } else {
         let item = ctx.cursor().0.map(|c| c.item);
         let cells: Vec<usize> = d
@@ -231,11 +243,19 @@ fn finish_drag(reg: &ItemRegistry, ctx: &mut dyn Containers, d: &Drag) {
         if let Some((inv, cur)) = ctx.parts(region) {
             drag(reg, inv, &cells, cur, d.button == Button::Right);
         }
+        record_drag(ops, region, &cells, d.button == Button::Right);
     }
     ctx.changed();
 }
 
-fn click(reg: &ItemRegistry, ctx: &mut dyn Containers, t: Target, button: Button) {
+fn click(
+    reg: &ItemRegistry,
+    ctx: &mut dyn Containers,
+    t: Target,
+    button: Button,
+    ops: &mut Vec<SlotOp>,
+) {
+    record(ops, t, 0, 0, u8::from(button == Button::Right));
     let allowed = ctx.cursor().0.is_none_or(|c| ctx.allows(t, c.item));
     let Some((inv, cur)) = ctx.parts(t.region) else {
         return;

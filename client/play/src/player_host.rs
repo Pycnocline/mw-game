@@ -65,6 +65,16 @@ impl PlayerHost {
         self.other = kit;
     }
 
+    /// 联机：以服务端背包替换，模式也随服务端。另一个模式的背包保持不动。
+    pub fn adopt_server(&mut self, mode: Mode, inv: PlayerInv) {
+        if self.mode != mode {
+            std::mem::swap(&mut self.active, &mut self.other);
+            self.mode = mode;
+        }
+        self.active = inv;
+        self.active.sync(&self.items);
+    }
+
     /// 切换模式，两套背包互换。调用方负责先确认界面没有拿着指针上的物品。
     pub fn toggle_mode(&mut self) -> Mode {
         self.mode = self.mode.other();
