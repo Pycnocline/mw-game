@@ -82,7 +82,11 @@ fn client_session_accepts_matching_and_rejects_mismatch_before_entering_world() 
             source.clone(),
             glam::Vec3::new(0.5, 4.0, 0.5),
             mw_stream::StreamConfig::default(),
-            PackConfig::sandbox_only(),
+            // 服务端的农耕包会往方块表里追加农耕方块，客户端注册表也要有，否则场景同步报 unknown server blocks。
+            PackConfig {
+                enable_farm: true,
+                ..PackConfig::sandbox_only()
+            },
         )
         .unwrap();
         create_save(&save_dir, game.registry());
