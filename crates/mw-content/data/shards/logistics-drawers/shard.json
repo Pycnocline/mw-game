@@ -1,0 +1,88 @@
+{
+ "group": "logistics-drawers",
+ "entries": [
+  {
+   "id": "base:drawer_1",
+   "kind": "block",
+   "fields": {
+    "class": "storage",
+    "slots": 1,
+    "slot_capacity": 2048
+   }
+  },
+  {
+   "id": "base:drawer_2",
+   "kind": "block",
+   "fields": {
+    "class": "storage",
+    "slots": 2,
+    "slot_capacity": 1024
+   }
+  },
+  {
+   "id": "base:drawer_4",
+   "kind": "block",
+   "fields": {
+    "class": "storage",
+    "slots": 4,
+    "slot_capacity": 512
+   }
+  },
+  {
+   "id": "base:drawer_depth_kit",
+   "kind": "item",
+   "fields": {
+    "class": "upgrade",
+    "capacity_add_per_slot": "base",
+    "max_per_drawer": 3
+   }
+  },
+  {
+   "id": "base:drawer_hub",
+   "kind": "block",
+   "fields": {
+    "class": "storage",
+    "range_cells": 12,
+    "max_drawers": 32,
+    "only_existing_kinds": true
+   }
+  },
+  {
+   "id": "base:drawer_convert",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "slots": 2,
+    "shared_total": true,
+    "lossless_pairs_only": true,
+    "used_parts": [
+     "base:part_drawer_slide",
+     "base:part_convert_core"
+    ]
+   }
+  },
+  {
+   "id": "base:part_drawer_slide",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "used_in": [
+     "drawer",
+     "base:drawer_convert"
+    ]
+   }
+  },
+  {
+   "id": "base:part_convert_core",
+   "kind": "item",
+   "fields": {
+    "class": "component",
+    "used_in": "base:drawer_convert",
+    "stores": [
+     "ratio",
+     "total"
+    ]
+   }
+  }
+ ]
+}
