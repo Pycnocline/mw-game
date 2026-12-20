@@ -142,12 +142,11 @@ fn disabling_drops_module_degrades_gracefully() {
 #[test]
 fn industry_tick_guards_non_monotonic_and_overflow_dt() {
     let mut g = new_game();
-    let world = mw_world::World::new();
     let ind = g.industry().unwrap();
     let before = ind.now_ms();
-    ind.tick(&world, -1.0);
-    ind.tick(&world, f32::NAN);
-    ind.tick(&world, f32::INFINITY);
-    ind.tick(&world, f32::MAX);
+    ind.tick(-1.0);
+    ind.tick(f32::NAN);
+    ind.tick(f32::INFINITY);
+    ind.tick(f32::MAX);
     assert_eq!(ind.now_ms(), before);
 }

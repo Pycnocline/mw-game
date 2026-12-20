@@ -165,11 +165,7 @@ fn push_factory_hooks(hooks: &mut Vec<Hook<PlayState>>) {
         let Some(factory) = p.factory.as_mut() else {
             return false;
         };
-        if let Err(e) = factory
-            .industry
-            .shop
-            .advance(f.streamer.world(), t.to - t.from)
-        {
+        if let Err(e) = factory.industry.shop.advance(t.to - t.from) {
             eprintln!("工场推进失败：{e}");
         }
         factory.thermal.step_racks(t.to);

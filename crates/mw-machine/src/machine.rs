@@ -45,6 +45,7 @@ pub(crate) struct Order {
 
 #[derive(Clone, Debug)]
 pub struct Machine {
+    pub(crate) recipe_block: Option<mw_world::BlockId>,
     pub(crate) tier: u8,
     pub(crate) slots: usize,
     pub(crate) port: Port,
@@ -73,6 +74,7 @@ impl Machine {
     ) -> Self {
         port.tier = tier;
         Self {
+            recipe_block: None,
             tier,
             slots,
             port,
@@ -277,7 +279,8 @@ fn tanks_eq(a: &[Shared<Tank>], b: &[Shared<Tank>]) -> bool {
 
 impl PartialEq for Machine {
     fn eq(&self, other: &Self) -> bool {
-        self.tier == other.tier
+        self.recipe_block == other.recipe_block
+            && self.tier == other.tier
             && self.slots == other.slots
             && self.port == other.port
             && self.input == other.input

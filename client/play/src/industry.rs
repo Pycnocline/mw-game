@@ -55,7 +55,7 @@ impl Industry {
         site::apply(&mut self.shop.factory, world, events)
     }
 
-    pub fn tick(&mut self, world: &World, dt: f32) {
+    pub fn tick(&mut self, dt: f32) {
         if !dt.is_finite() || dt < 0.0 {
             return;
         }
@@ -77,7 +77,7 @@ impl Industry {
         if let Some(w) = &self.wells {
             w.settle_to(self.now_ms().saturating_add(ms));
         }
-        if let Err(err) = self.shop.advance(world, ms) {
+        if let Err(err) = self.shop.advance(ms) {
             eprintln!("工业时钟推进失败：{err}");
         }
     }

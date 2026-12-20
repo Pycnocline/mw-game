@@ -67,7 +67,7 @@ impl Fx {
 
     fn run(&mut self, seconds: u32) {
         for _ in 0..seconds * 10 {
-            self.ind.tick(&self.world, 0.1);
+            self.ind.tick(0.1);
         }
     }
 

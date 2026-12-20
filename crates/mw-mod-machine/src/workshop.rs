@@ -4,8 +4,7 @@ use mw_content::Content;
 use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_machine::{Factory, Machine, Plant, Recipe};
 use mw_power::{FlowAllocator, Grid, GridSpec};
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World};
-use std::collections::BTreeMap;
+use mw_world::{BlockPos, BlockRegistry};
 
 /// 一个机器一次最多自动排的批数。
 const AUTO_BATCHES: u64 = 1_000;
@@ -81,29 +80,16 @@ impl Workshop {
         self.factory.plant.now_ms()
     }
 
-    /// 使用本地库存排产，在同一个游戏时钟推进发电、运输和加工。
-    pub fn advance(&mut self, world: &World, ms: u64) -> Result<(), &'static str> {
+    /// 按机器创建时绑定的方块类型和当前库存排产。推进期间无需访问地形。
+    pub fn advance(&mut self, ms: u64) -> Result<(), &'static str> {
         let target = self.now_ms().checked_add(ms).ok_or("游戏时钟溢出")?;
-        // 方块变更只在两次推进之间发生。每次推进只查一次地形，
-        // 段内的配方选择以到货和完工时的实际库存为准。
-        let machines = &self.factory.machines;
-        let blocks: BTreeMap<_, _> = machines
-            .positions()
-            .into_iter()
-            .filter_map(|pos| Some((machines.machine_at(pos)?, world.block(pos)?)))
-            .collect();
-        self.factory.tick_with_orders(target, |id, machine| {
-            let block = *blocks.get(&id)?;
-            Self::auto_order(machine, block, &self.content, &self.chem)
+        self.factory.tick_with_orders(target, |_, machine| {
+            Self::auto_order(machine, &self.content, &self.chem)
         })
     }
 
-    fn auto_order(
-        machine: &Machine,
-        block: BlockId,
-        content: &Content,
-        chem: &Content,
-    ) -> Option<(Recipe, u64)> {
+    fn auto_order(machine: &Machine, content: &Content, chem: &Content) -> Option<(Recipe, u64)> {
+        let block = machine.recipe_block()?;
         let all = content
             .recipes_for(block)
             .iter()

@@ -68,7 +68,7 @@
 1. **唯一的全局游戏时钟**（`u64` 毫秒）。每个维度实例都按它推进，不各自持有时钟。无人停留的维度只停放空间与渲染数据（区块流式、流体、下落、散落物、战斗等），工业、农畜、环境、电网按同一时钟推进。
 2. **不降频，只追赶**。非活跃维度不靠“降低调用频率”省算力：农畜用区间终点的降水状态覆盖整段，流体与下落在大步长下会丢 tick，外层降频会改变接单时刻与产量。非活跃维度按确定性追赶推进，预算不足时保存已达时刻并继续追赶，不丢时间（决策 0006）。
 3. **前置小改动**（各自独立 PR，先于多维实例拆分）：
-   - 把剩余依赖已加载 `&World` 的生产路径脱钩（评审核查为约 250 行量级，实现 PR 里复核并列出清单）：机器能力存进机器本体，天光、拓扑、农畜改由方块变更事件刷新；
+   - 已将查配方所需的方块类型保存在机器本体，推进不再读取地形。天光、拓扑、农畜仍需脱离区块可见性，见第 9 节；
    - 已完成工场自动排单事件化。完工和到货按游戏时刻处理，有空槽且无待开工批次时按配方顺序选单。管线按事件推进，空流体管在源罐有料时也报告首次进液边界；
    - `FarmPack` 按天气窗口切分追赶；
    - 统一目前三套 `dt` 到毫秒的累计器（`game_step.rs`、`actors.rs`、`mw-runtime` 的 `local.rs`），余数只在一处结转。
@@ -86,7 +86,7 @@
 每步一个可评审的 PR，实现前各自再列出涉及的文件清单：
 
 1. **设计与存档基础**（已完成），见第 4 节。
-2. **时间与生产前置**（第 7 节第 3 点）。工场排单已接入事件循环。仍待生产与已加载区块脱钩、农畜按天气窗口追赶、统一毫秒余数。
+2. **时间与生产前置**（第 7 节第 3 点）。工场排单已接入事件循环，查配方已脱离区块。其余生产依赖、农田天气窗口和统一毫秒余数分别推进。
 3. **`WorldProfile`/`WorldMeta` 兼容迁移**：维度表、`preset` 下沉、旧键兼容、全部 `GeneratorPin` 读取点。
 4. **`GameplayPack` 工厂化**。
 5. **`VoxelGame` 维度实例拆分**：宿主持有实例表；流式、渲染、小地图、重生点按当前维度；`/dim`；单机玩家并入清单。
@@ -98,11 +98,18 @@
 
 ### 第 2 步工场排单改动清单
 
-- `crates/mw-mod-machine/src/workshop.rs` 按机器编号查配方，推进期间只读取一次各机器的方块类型。机器能力脱离 `&World` 留待独立改动。
+- `crates/mw-mod-machine/src/workshop.rs` 按机器绑定的方块类型和当前库存查配方。
 - `crates/mw-machine/src/factory.rs`、`crates/mw-machine/src/plant.rs` 与 `crates/mw-machine/src/plant/events.rs` 让工场复用日照、供电、完工和到货边界，普通工厂保留手动排单。
 - `crates/mw-power/src/client.rs`、`crates/mw-logistics/src/client.rs` 与 `crates/mw-logistics/src/links.rs` 在分电前交付在途货物，已过区间不取末刻才完工的产物。
 - `crates/mw-mod-machine/tests/workshop_orders.rs` 对比整段、分段、同刻重入和方块域重载。`crates/mw-machine/tests/links.rs` 与 `crates/mw-machine/tests/fluid_links.rs` 验证真实管线到货、出货和多槽开工。
 - 本文与[数据流](../../overview/dataflow.md)同步更新进展和事件顺序。
+
+### 第 2 步机器配方与区块卸载
+
+- `crates/mw-machine/src/machine.rs`、`entities.rs` 与 `lib.rs` 在方块放置或首次载入时绑定本局方块编号。替换时移除旧机器，独立创建的机器保持手动排单。编号不进存档，旧档按当前注册表重新绑定。
+- `crates/mw-mod-machine/src/workshop.rs`、`client/play/src/production_hooks.rs` 与 `client/play/src/industry.rs` 在工场推进时只传时长，省去每次遍历机器位置、读取方块和建表。
+- `crates/mw-mod-machine/tests/workshop_orders.rs` 将电缆和发电机留在相邻区块，对比机器在首单前、换单前和换单时卸载的产量、在制与耗能。另测替换、拆除、重复放置报告和方块编号变动后的存档重载。`client/play/tests/` 下的 `industry.rs`、`pipes.rs`、`fluid_pipes.rs`、`disabled_modules.rs` 同步调用入口。
+- 剩余依赖包括电缆卸载时断网、太阳能遮挡在缺块时失真、管线与箱罐端点重建、跨区块结构复检、农田水源与畜栏绑定。重新开档后从未加载过的机器和电力设备仍只停放存档状态，需另行恢复生产实例。
 
 ## 10. 风险与待确认
 

@@ -38,7 +38,7 @@ fn placed_machines_run_on_game_time_and_breaking_returns_items() {
     assert!(ind.add_fuel(at(0), "coal", 5) > 0);
     ind.with_machine(at(2), |m| m.input.insert(ore, 4)).unwrap();
     for _ in 0..200 {
-        ind.tick(&world, 0.1);
+        ind.tick(0.1);
     }
     let made = ind.with_machine(at(2), |m| m.output.count(dust)).unwrap();
     assert_eq!(made, 6, "两批，每批 2 矿出 3 粉");
@@ -82,11 +82,10 @@ fn machines_already_in_a_loaded_chunk_get_entries_once() {
 fn game_time_follows_frame_time_not_frame_count() {
     let mut reg = Registry::new();
     register_machine_blocks(&mut reg).unwrap();
-    let world = world_with(&reg, &[]).0;
     let (mut a, mut b) = (Industry::new(&reg).unwrap(), Industry::new(&reg).unwrap());
     for _ in 0..600 {
-        a.tick(&world, 0.01);
+        a.tick(0.01);
     }
-    b.tick(&world, 6.0);
+    b.tick(6.0);
     assert!(a.now_ms().abs_diff(b.now_ms()) <= 1);
 }

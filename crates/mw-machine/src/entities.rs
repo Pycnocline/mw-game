@@ -24,6 +24,14 @@ pub struct MachineKind {
     pub tanks_out: Vec<u32>,
 }
 
+impl Machine {
+    /// 方块机器查配方用的本局方块编号。由放置或加载事件绑定，独立机器没有此编号。
+    /// 该编号不跨存档，恢复库存和在制批次时仍沿用新世界注册表中的编号。
+    pub fn recipe_block(&self) -> Option<BlockId> {
+        self.recipe_block
+    }
+}
+
 /// Items returned to the player when a machine block is broken or replaced.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Dropped {
@@ -129,6 +137,10 @@ impl BlockEntities {
                 }
             }
             if let Some(kind) = self.kinds.get(&new) {
+                // 同批区块扫描和放置事件都可能报告该位置，勿留下仍会自动开工的孤立机器。
+                if self.at.contains_key(&pos) {
+                    continue;
+                }
                 let port = Port {
                     node: node_of(pos),
                     tier: kind.tier,
@@ -136,7 +148,7 @@ impl BlockEntities {
                     seq: self.next_port_seq,
                 };
                 self.next_port_seq += 1;
-                let machine = Machine::new(
+                let mut machine = Machine::new(
                     kind.tier,
                     kind.slots,
                     port,
@@ -144,7 +156,7 @@ impl BlockEntities {
                     Inventory::new(kind.output_cap),
                 )
                 .with_tanks(&kind.tanks_in, &kind.tanks_out);
-                let mut machine = machine;
+                machine.recipe_block = Some(new);
                 if let Some(g) = &self.gate {
                     machine.set_gate(g.clone(), pos);
                 }
