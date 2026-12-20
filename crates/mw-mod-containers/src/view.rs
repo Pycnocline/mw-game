@@ -1,0 +1,26 @@
+//! 只读视图：域核对读到的全部状态。
+
+use crate::{Chest, Containers};
+
+/// 容器域的只读视图，由宿主实现。不含地形，容器是否存在以这里为准。
+pub trait ContainersRead {
+    /// 该坐标的容器，没有则为 `None`。
+    fn chest(&self, pos: [i32; 3]) -> Option<&Chest>;
+    /// 该坐标的修订号。容器被清空移除后修订仍保留，同一坐标重建不会撞上旧预期。
+    fn rev(&self, pos: [i32; 3]) -> u64;
+    /// 物品的单格堆叠上限，物品名未登记返回 `None`。键里的附加数据不影响上限。
+    fn max_stack(&self, item: &str) -> Option<u32>;
+}
+
+impl ContainersRead for Containers {
+    fn chest(&self, pos: [i32; 3]) -> Option<&Chest> {
+        self.get(pos)
+    }
+    fn rev(&self, pos: [i32; 3]) -> u64 {
+        self.revision(pos)
+    }
+    fn max_stack(&self, item: &str) -> Option<u32> {
+        let id = self.items().id(item)?;
+        Some(self.items().max_stack(id))
+    }
+}

@@ -1,0 +1,104 @@
+//! 暂存差量：每个坐标一条绝对写入，同一操作组内后写覆盖前写。
+
+use crate::wire::{len, slot, Reader};
+use crate::MAX_SLOTS;
+use mw_runtime::action::{ResKey, Stage};
+use std::collections::BTreeMap;
+
+/// 一格内容：稳定物品键加数量，`None` 为空格。
+pub type Slot = Option<(ResKey, u32)>;
+
+/// 对一个坐标的绝对写入。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Write {
+    /// 移除该容器。
+    Remove,
+    /// 整个容器的新内容，格数即长度。原本不存在则同时创建。
+    Image(Vec<Slot>),
+}
+
+/// 容器域的暂存差量，可编码。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ContainersStage {
+    pub(crate) writes: BTreeMap<[i32; 3], Write>,
+}
+
+impl ContainersStage {
+    /// 该坐标上的写入。
+    pub fn write(&self, pos: [i32; 3]) -> Option<&Write> {
+        self.writes.get(&pos)
+    }
+
+    /// 全部写入，按坐标升序。
+    pub fn writes(&self) -> impl Iterator<Item = (&[i32; 3], &Write)> {
+        self.writes.iter()
+    }
+
+    pub(crate) fn put(&mut self, pos: [i32; 3], write: Write) {
+        self.writes.insert(pos, write);
+    }
+}
+
+const VERSION: u8 = 1;
+
+fn encode_into(stage: &ContainersStage, out: &mut Vec<u8>) -> Result<(), String> {
+    out.push(VERSION);
+    out.extend(len(stage.writes.len())?);
+    for (pos, write) in &stage.writes {
+        for v in pos {
+            out.extend(v.to_le_bytes());
+        }
+        match write {
+            Write::Remove => out.push(0),
+            Write::Image(slots) => {
+                out.push(1);
+                out.extend(len(slots.len())?);
+                for s in slots {
+                    slot(out, s)?;
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+impl Stage for ContainersStage {
+    fn is_empty(&self) -> bool {
+        self.writes.is_empty()
+    }
+
+    /// 编码。差量来自已核对的计划，不会超限；超限视为程序错误。
+    fn encode(&self) -> Vec<u8> {
+        let mut out = Vec::new();
+        encode_into(self, &mut out).expect("暂存差量的长度均在核对时限定");
+        out
+    }
+
+    fn decode(bytes: &[u8]) -> Result<Self, String> {
+        let mut r = Reader(bytes);
+        if r.take(1)?[0] != VERSION {
+            return Err("不支持的暂存差量版本".into());
+        }
+        let mut stage = Self::default();
+        for _ in 0..r.word()? {
+            let pos = r.pos()?;
+            let write = match r.take(1)?[0] {
+                0 => Write::Remove,
+                1 => {
+                    let n = r.word()?;
+                    if !(1..=MAX_SLOTS).contains(&n) || n as usize > r.0.len() / 2 {
+                        return Err(format!("{pos:?} 格数不合理或数据被截断"));
+                    }
+                    let slots: Result<Vec<Slot>, String> = (0..n).map(|_| r.slot()).collect();
+                    Write::Image(slots?)
+                }
+                t => return Err(format!("未知写入类型 {t}")),
+            };
+            if stage.writes.insert(pos, write).is_some() {
+                return Err(format!("重复坐标 {pos:?}"));
+            }
+        }
+        r.finish()?;
+        Ok(stage)
+    }
+}

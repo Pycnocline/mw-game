@@ -1,0 +1,199 @@
+//! 容器域：意图、计划与 `check` / `apply`。玩家一侧的账与容量不在这里。
+
+use crate::ops::{self, Limit};
+use crate::{
+    ContainersRead, ContainersStage, Dir, Intent, Plan, Slot, Write, CONTAINERS_ID, MAX_SLOTS,
+};
+use mw_runtime::action::{Checked, Domain, Ledger, Pin, Place, Reject, ResKey, Scope, ScopeKey};
+
+/// 容器域。
+pub struct ContainersDomain;
+
+fn scope(pos: [i32; 3]) -> Scope {
+    Scope {
+        domain: CONTAINERS_ID,
+        key: ScopeKey::Block(pos),
+    }
+}
+
+/// 有效镜像：视图加本组已暂存差量。`None` 表示该坐标没有容器。
+fn image(view: &dyn ContainersRead, stage: &ContainersStage, pos: [i32; 3]) -> Option<Vec<Slot>> {
+    match stage.write(pos) {
+        Some(Write::Remove) => None,
+        Some(Write::Image(slots)) => Some(slots.clone()),
+        None => view.chest(pos).map(|c| c.keyed()),
+    }
+}
+
+/// 在有效镜像上执行计划，返回新写入与本域账行。核对与应用共用，所以两处结论一致。
+fn run(
+    view: &dyn ContainersRead,
+    stage: &ContainersStage,
+    plan: &Plan,
+) -> Result<(Write, Vec<(ResKey, i64)>), Reject> {
+    let max = |k: &ResKey| view.max_stack(&k.item);
+    let max: Limit<'_> = &max;
+    match plan {
+        Plan::Create { pos, slots } => {
+            if image(view, stage, *pos).is_some() {
+                return Err(Reject::Invalid("容器已存在"));
+            }
+            Ok((Write::Image(vec![None; *slots as usize]), Vec::new()))
+        }
+        Plan::Clear { pos, .. } => {
+            let img = image(view, stage, *pos).ok_or(Reject::Missing)?;
+            let rows = img
+                .into_iter()
+                .flatten()
+                .map(|(k, n)| (k, -i64::from(n)))
+                .collect();
+            Ok((Write::Remove, rows))
+        }
+        Plan::Transfer {
+            pos,
+            slot,
+            count,
+            dir,
+            key,
+        } => {
+            let mut img = image(view, stage, *pos).ok_or(Reject::Missing)?;
+            ops::transfer(&mut img, *slot, *count, *dir, key, max)?;
+            let n = i64::from(*count);
+            let delta = if *dir == Dir::ToPlayer { -n } else { n };
+            Ok((Write::Image(img), vec![(key.clone(), delta)]))
+        }
+        Plan::Put { pos, stacks } => {
+            let mut img = image(view, stage, *pos).ok_or(Reject::Missing)?;
+            ops::put(&mut img, stacks, max)?;
+            let rows = stacks.iter().map(|(k, n)| (k.clone(), i64::from(*n)));
+            Ok((Write::Image(img), rows.collect()))
+        }
+    }
+}
+
+fn plan_of(
+    view: &dyn ContainersRead,
+    intent: &Intent,
+) -> Result<(Plan, [i32; 3], Option<u64>), Reject> {
+    Ok(match intent {
+        Intent::Create { pos, slots, .. } => {
+            if !(1..=MAX_SLOTS).contains(slots) {
+                return Err(Reject::Invalid("格数须在 1 至 1024 之间"));
+            }
+            let plan = Plan::Create {
+                pos: *pos,
+                slots: *slots,
+            };
+            (plan, *pos, None)
+        }
+        Intent::Clear { pos, expect } => {
+            let contents = view
+                .chest(*pos)
+                .map(|c| c.keyed())
+                .unwrap_or_default()
+                .into_iter()
+                .enumerate()
+                .filter_map(|(i, s)| s.map(|(k, n)| (i as u32, k, n)))
+                .collect();
+            (
+                Plan::Clear {
+                    pos: *pos,
+                    contents,
+                },
+                *pos,
+                *expect,
+            )
+        }
+        Intent::Transfer {
+            pos,
+            slot,
+            count,
+            dir,
+            key,
+            expect,
+        } => {
+            let plan = Plan::Transfer {
+                pos: *pos,
+                slot: *slot,
+                count: *count,
+                dir: *dir,
+                key: ResKey::new(key.item.clone(), key.data.clone()),
+            };
+            (plan, *pos, *expect)
+        }
+        Intent::Put {
+            pos,
+            stacks,
+            expect,
+        } => {
+            let norm = |(k, n): &(ResKey, u32)| (ResKey::new(k.item.clone(), k.data.clone()), *n);
+            let plan = Plan::Put {
+                pos: *pos,
+                stacks: stacks.iter().map(norm).collect(),
+            };
+            (plan, *pos, *expect)
+        }
+    })
+}
+
+impl Domain for ContainersDomain {
+    const ID: &'static str = CONTAINERS_ID;
+    type Intent = Intent;
+    type Plan = Plan;
+    type View = dyn ContainersRead;
+    type Stage = ContainersStage;
+
+    fn check(view: &Self::View, intent: &Self::Intent) -> Result<Checked<Plan>, Reject> {
+        let (plan, pos, expect) = plan_of(view, intent)?;
+        let actual = view.rev(pos);
+        if let Some(expected) = expect.filter(|e| *e != actual) {
+            return Err(Reject::Stale {
+                scope: scope(pos),
+                expected,
+                actual,
+            });
+        }
+        let (_, rows) = run(view, &ContainersStage::default(), &plan)?;
+        let pin = Pin {
+            scope: scope(pos),
+            rev: actual,
+        };
+        let mut ledger = Ledger::default();
+        for (key, delta) in rows {
+            ledger.push(key, Place::Container(pos), delta);
+        }
+        let reads = if matches!(plan, Plan::Create { .. }) {
+            Vec::new()
+        } else {
+            vec![pin]
+        };
+        Ok(Checked {
+            plan,
+            reads,
+            writes: vec![pin],
+            ledger,
+        })
+    }
+
+    fn apply(view: &Self::View, stage: &mut Self::Stage, plan: &Plan) -> Result<(), Reject> {
+        let (write, _) = run(view, stage, plan)?;
+        if let Plan::Clear { pos, contents } = plan {
+            // 本组里更早的操作已改过内容时，编排层拿到的内容不再准确，整组拒绝。
+            let now = image(view, stage, *pos).ok_or(Reject::Missing)?;
+            let seen: Vec<_> = now
+                .into_iter()
+                .enumerate()
+                .filter_map(|(i, s)| s.map(|(k, n)| (i as u32, k, n)))
+                .collect();
+            if &seen != contents {
+                return Err(Reject::Conflict);
+            }
+        }
+        let pos = match plan {
+            Plan::Create { pos, .. } | Plan::Clear { pos, .. } => *pos,
+            Plan::Transfer { pos, .. } | Plan::Put { pos, .. } => *pos,
+        };
+        stage.put(pos, write);
+        Ok(())
+    }
+}

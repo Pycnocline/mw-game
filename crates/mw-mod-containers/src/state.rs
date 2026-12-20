@@ -1,0 +1,98 @@
+//! 容器状态与提交。提交不可失败，修订按坐标递增。
+
+use crate::{Chest, ContainersStage, Write};
+use mw_items::{ItemData, ItemRegistry, ItemStack};
+use mw_runtime::action::ResKey;
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+/// 当前世界的全部箱子与遗物箱，按坐标索引。
+#[derive(Clone, Debug)]
+pub struct Containers {
+    items: Arc<ItemRegistry>,
+    chests: BTreeMap<[i32; 3], Chest>,
+    revs: BTreeMap<[i32; 3], u64>,
+}
+
+impl Containers {
+    /// 空集合，与背包共用物品登记表。
+    pub fn new(items: Arc<ItemRegistry>) -> Self {
+        Self {
+            items,
+            chests: BTreeMap::new(),
+            revs: BTreeMap::new(),
+        }
+    }
+
+    /// 物品登记表。
+    pub fn items(&self) -> &Arc<ItemRegistry> {
+        &self.items
+    }
+
+    /// 该坐标的容器。
+    pub fn get(&self, pos: [i32; 3]) -> Option<&Chest> {
+        self.chests.get(&pos)
+    }
+
+    /// 该坐标的修订号，从未提交过为 0。修订不落盘，重载后归零。
+    pub fn revision(&self, pos: [i32; 3]) -> u64 {
+        self.revs.get(&pos).copied().unwrap_or(0)
+    }
+
+    /// 容器个数。
+    pub fn len(&self) -> usize {
+        self.chests.len()
+    }
+
+    /// 是否没有任何容器。
+    pub fn is_empty(&self) -> bool {
+        self.chests.is_empty()
+    }
+
+    /// 全部容器，按坐标升序。
+    pub fn iter(&self) -> impl Iterator<Item = (&[i32; 3], &Chest)> {
+        self.chests.iter()
+    }
+
+    pub(crate) fn restore(&mut self, pos: [i32; 3], chest: Chest) {
+        self.chests.insert(pos, chest);
+    }
+
+    pub(crate) fn contains(&self, pos: [i32; 3]) -> bool {
+        self.chests.contains_key(&pos)
+    }
+
+    /// 稳定键还原为物品栈。物品或数据在本表找不到时返回 `None`。
+    pub(crate) fn stack_of(&self, key: &ResKey, count: u32) -> Option<ItemStack> {
+        let item = self.items.id(&key.item)?;
+        let mut stack = ItemStack::new(item, count);
+        let data: ItemData = key.data.iter().cloned().collect();
+        stack.data = self.items.intern_data(data);
+        Some(stack)
+    }
+}
+
+/// 提交暂存差量，对已核对的修订不可失败。每个被写的坐标修订加一。
+///
+/// 差量中无法还原的格子（核对时已保证物品登记过，实际不会出现）保持原样，不丢物品。
+pub fn commit(state: &mut Containers, stage: ContainersStage, _now_ms: u64) {
+    for (pos, write) in stage.writes {
+        match write {
+            Write::Remove => {
+                state.chests.remove(&pos);
+            }
+            Write::Image(slots) => {
+                let old = state.chests.remove(&pos);
+                let mut chest = Chest::new(slots.len(), state.items.clone());
+                for (i, s) in slots.iter().enumerate() {
+                    let Some((key, count)) = s else { continue };
+                    let kept = state.stack_of(key, *count);
+                    chest.slots[i] = kept.or_else(|| old.as_ref()?.slots.get(i).copied()?);
+                }
+                state.chests.insert(pos, chest);
+            }
+        }
+        let rev = state.revs.entry(pos).or_insert(0);
+        *rev = rev.saturating_add(1);
+    }
+}
