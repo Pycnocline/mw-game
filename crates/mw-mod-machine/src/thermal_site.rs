@@ -2,13 +2,16 @@
 mod ops;
 mod save;
 mod smelter;
+mod smelter_io;
+mod smelter_io_save;
 use crate::cmd::{parse_cmd, MachineCmd};
 use crate::{FurnaceDiag, RackDiag};
-use mw_machine::{CoolingRack, Factory, Furnace, FurnaceRecipe, FurnaceSpec};
+use mw_machine::{CoolingRack, Dropped, Factory, Furnace, FurnaceRecipe, FurnaceSpec};
 use mw_power::{LoadReq, Port, Power, PowerClient};
 use mw_structure::{Facing, Formed};
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World, WorldEvent, CHUNK_SIZE};
 use smelter::SmelterBlocks;
+use smelter_io::{Io, Ore, Ports};
 use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
 
@@ -37,6 +40,7 @@ struct Heater {
     recipe: FurnaceRecipe,
     terminal: Option<BlockPos>,
     node: Option<usize>,
+    io: Io,
 }
 
 #[derive(Default, Clone)]
@@ -67,6 +71,19 @@ impl PowerClient for Loads {
             .min()
     }
 
+    fn deliver(&mut self, now: u64) {
+        for h in self
+            .0
+            .write()
+            .unwrap_or_else(|e| e.into_inner())
+            .values_mut()
+        {
+            if h.node.is_some() {
+                h.io.deliver(now, &mut h.furnace, h.spec.stations);
+            }
+        }
+    }
+
     fn step(&mut self, now: u64, granted: &[Power]) {
         let mut start = 0;
         for h in self
@@ -94,6 +111,9 @@ pub struct ThermalSite {
     rack: Option<BlockId>,
     loads: Loads,
     racks: BTreeMap<BlockPos, CoolingRack>,
+    ores: Arc<[Ore]>,
+    item_ports: (Option<BlockId>, Option<BlockId>),
+    spilled: Vec<Dropped>,
 }
 
 impl ThermalSite {
@@ -108,6 +128,12 @@ impl ThermalSite {
             rack: blocks.lookup("base:cooling_rack"),
             loads,
             racks: BTreeMap::new(),
+            ores: Arc::from(Vec::new()),
+            item_ports: (
+                blocks.lookup(mw_structure::smelter_blueprint::ITEM_IN_BLOCK),
+                blocks.lookup(mw_structure::smelter_blueprint::ITEM_OUT_BLOCK),
+            ),
+            spilled: Vec::new(),
         }
     }
 
@@ -139,6 +165,7 @@ impl ThermalSite {
                         recipe,
                         terminal: None,
                         node: None,
+                        io: Io::default(),
                     }
                 });
         }
@@ -187,11 +214,15 @@ impl ThermalSite {
                             || Some(old) == self.controller
                             || self.smelters.is_controller(old)
                         {
-                            self.loads
+                            let gone = self
+                                .loads
                                 .0
                                 .write()
                                 .unwrap_or_else(|e| e.into_inner())
                                 .remove(&pos);
+                            if let Some(mut h) = gone {
+                                self.spill(pos, &mut h.io);
+                            }
                         }
                     }
                     self.observe(pos, new, now);
@@ -211,7 +242,8 @@ impl ThermalSite {
                 _ => {}
             }
         }
-        let mut rows = self.loads.0.write().unwrap_or_else(|e| e.into_inner());
+        let loads = self.loads.clone();
+        let mut rows = loads.0.write().unwrap_or_else(|e| e.into_inner());
         let mut terminals = Vec::new();
         for (&p, h) in rows.iter_mut() {
             if let Some(b) = world.block(p) {
@@ -220,9 +252,24 @@ impl ThermalSite {
                 } else if let Some(tier) = self.smelters.controller_tier(b) {
                     let smelters = &self.smelters;
                     let at = |q| smelters.port_tier(world.block(q)?);
-                    formed(p)
+                    let info = formed(p);
+                    let term = info
+                        .as_ref()
                         .and_then(|f| smelter::wiring(tier, f.segments, &f.ports, at))
-                        .map(|(port, eff, stations)| h.fit(eff, stations, port))
+                        .map(|(port, eff, stations)| h.fit(eff, stations, port));
+                    if let (Some(f), Some(_)) = (&info, term) {
+                        let ports = self.item_ports_of(f, world, factory);
+                        h.io.ores = self.ores.clone();
+                        if ports.is_none() {
+                            if h.io.item_mode() {
+                                self.spill(p, &mut h.io);
+                            }
+                        } else if !h.io.item_mode() {
+                            h.io.credited = h.furnace.delivered();
+                        }
+                        h.io.ports = ports;
+                    }
+                    term
                 } else {
                     (Some(b) == self.furnace).then_some(p)
                 };

@@ -74,6 +74,7 @@ impl ThermalSite {
                     recipe,
                     terminal: None,
                     node: None,
+                    io: Default::default(),
                 },
             );
         }

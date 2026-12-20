@@ -108,6 +108,7 @@ impl Heater {
             let mut furnace = Furnace::new(want, want_recipe);
             furnace.add_bricks(self.furnace.bricks());
             self.furnace = furnace;
+            self.io.reset_furnace();
             self.spec = want;
             self.recipe = want_recipe;
         }

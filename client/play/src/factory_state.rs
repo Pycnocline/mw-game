@@ -20,6 +20,8 @@ use mw_world::{BlockPos, Registry, World};
 
 /// 工厂热力站点在存档里的域名。
 pub(crate) const THERMAL: &str = "workshop_thermal";
+/// 冶炼炉的物料状态域；旧存档没有它，按没有在制货物读入。
+pub(crate) const SMELTER_IO: &str = "workshop_smelter_io";
 
 /// 把工厂包产出的掉落载荷转换为底座通用掉落类型。
 pub(crate) fn into_base_drop(d: mw_machine::Dropped) -> Dropped {
@@ -135,7 +137,8 @@ impl FactoryState {
         }
         let now = industry.wells.as_ref().map_or(0, |w| w.now_ms());
         industry.shop.factory.plant.advance_to(now)?;
-        let thermal = ThermalSite::install(&mut industry.shop.factory, registry);
+        let mut thermal = ThermalSite::install(&mut industry.shop.factory, registry);
+        thermal.bind_items(industry.items());
         // 冶炼结构蓝图（暂定布局）：方块表缺少它用到的方块时不装，旧宿主照常运行。
         let smelter = mw_mod_structure::smelter_blueprint(registry);
         let mut blueprints = vec![MINI_KILN];
@@ -176,6 +179,15 @@ impl FactoryState {
             Ok(None) => {}
             Err(e) => eprintln!("存档里的热力状态读取失败，已跳过：{e}"),
         }
+        match store.read_state(SMELTER_IO) {
+            Ok(Some(bytes)) => {
+                if let Err(e) = self.thermal.load_io(&bytes) {
+                    eprintln!("存档里的冶炼物料状态读不出，已跳过：{e}");
+                }
+            }
+            Ok(None) => {}
+            Err(e) => eprintln!("存档里的冶炼物料状态读取失败，已跳过：{e}"),
+        }
         Ok(())
     }
 
@@ -189,6 +201,9 @@ impl FactoryState {
         }
         if let Err(e) = store.write_state(THERMAL, &self.thermal.save(self.industry.now_ms())) {
             failed.push(format!("{THERMAL}：{e}"));
+        }
+        if let Err(e) = store.write_state(SMELTER_IO, &self.thermal.save_io()) {
+            failed.push(format!("{SMELTER_IO}：{e}"));
         }
         failed.extend(self.conduits.save_state(store));
         failed.extend(self.tanks.save_state(store));

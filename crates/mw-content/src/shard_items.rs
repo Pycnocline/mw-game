@@ -25,7 +25,7 @@ pub use balance::{
     station_balance, AssembledCost, StationBalance, PROVISIONAL_PREFIX, STATION_BALANCE, STEP_MS,
     UPGRADE_PARTS,
 };
-pub use cooler::{cooler_timing, hot_item_rows, CoolerTiming, HOT_INGOTS};
+pub use cooler::{cooler_timing, hot_item_rows, CoolerTiming, HOT_INGOTS, SMELT_ORES};
 pub use groups::{ShardGroup, INDUSTRY_GROUPS};
 pub use ore_recipes::{ore_byproducts, ore_recipes};
 pub use shell_recipes::{mapped_shell_keys, shell_recipes, shell_tier, ShellRecipeCount};

@@ -133,8 +133,8 @@ fn every_mapped_shell_becomes_a_machine_or_a_power_terminal() {
     world.drain_events();
     let keys = mw_content::shard_items::mapped_shell_keys();
     // 主线基线 40 + 4 + 5 = 49（40 台加工机与电力端子，4 台洁净车间，5 台装配线），
-    // 本分支增量为冷却器 2 至 4 档 3 台，共 52。
-    assert_eq!(keys.len(), 40 + 3 + 4 + 5);
+    // 本分支增量为冷却器 2 至 4 档 3 台，再加物料入口与出料口 2 个，共 54。
+    assert_eq!(keys.len(), 40 + 3 + 4 + 5 + 2);
     for (i, key) in keys.iter().enumerate() {
         let spot = BlockPos::new(i as i32 % 16, 1 + (i as i32 / 16) * 2, 1);
         world.set_block(spot, reg.lookup(&format!("base:{key}")).unwrap());
@@ -150,6 +150,6 @@ fn every_mapped_shell_becomes_a_machine_or_a_power_terminal() {
         })
         .count();
     // 加工机 20 台、冶炼线 10 台（洗选 4、分离 4、熔炉 2）、冷却器 3 台与装配机 6 台是机器，
-    // 再加洁净车间 4 台与装配线 5 台；电池 2 块、光伏 2 块是电力端子。
-    assert_eq!(machines, 36 + 3 + 4 + 5);
+    // 再加洁净车间 4 台、装配线 5 台与物料口 2 个；电池 2 块、光伏 2 块是电力端子。
+    assert_eq!(machines, 36 + 3 + 4 + 5 + 2);
 }

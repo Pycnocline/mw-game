@@ -16,6 +16,12 @@ pub const HOT_INGOTS: &[(&str, &str, &str)] = &[
     ("hot_copper_ingot", "热铜锭", "copper_ingot"),
 ];
 
+/// 冶炼炉收的矿石与对应的热锭物品键：`(矿石键, 热锭键)`。暂定，其余矿种暂无映射，炉子不收。
+pub const SMELT_ORES: &[(&str, &str)] = &[
+    ("iron_ore", "hot_iron_ingot"),
+    ("copper_ore", "hot_copper_ingot"),
+];
+
 /// 冷却器每块热锭的耗时与冷却液量，读自分片的冷却器条目。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CoolerTiming {

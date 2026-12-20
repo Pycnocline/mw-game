@@ -235,11 +235,12 @@ fn shell_machines_open_as_machines_and_pure_shells_do_not() {
         "crusher_t3",
         "assembler_t7",
         "shell_t1",
-        "port_item_in",
+        "port_fluid_in_t1",
         "washer_t1",
         "separator_t3",
         "furnace_t2",
         "cooler_t3",
+        "port_item_in",
     ];
     for (i, n) in names.iter().enumerate() {
         let id = g.registry().lookup(&format!("base:{n}")).unwrap();
@@ -253,13 +254,15 @@ fn shell_machines_open_as_machines_and_pure_shells_do_not() {
             .unwrap()
             .is_machine(BlockPos::new(base.x, base.y, base.z + 2 * i))
     };
-    // 高档加工机可右键开窗口；外壳与端口只放置。
+    // 高档加工机可右键开窗口；外壳与流体口等端口只放置。
     assert!(is(0) && is(1));
     assert!(!is(2) && !is(3));
     // 冶炼线的洗选机、分离机与二档熔炉同样可右键开窗口。
     assert!(is(4) && is(5) && is(6));
     // 冷却器同样可右键开窗口，接冷却液与暖水管。
     assert!(is(7));
+    // 冶炼结构的物料入口是无配方的缓冲机器，物品管可接（暂定）。
+    assert!(is(8));
 }
 
 #[test]

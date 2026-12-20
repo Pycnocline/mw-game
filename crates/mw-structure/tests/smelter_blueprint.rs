@@ -5,7 +5,9 @@ use mw_structure::industry_structures_1::chamber_stations;
 use mw_structure::industry_structures_2::{controllers_of, preview};
 use mw_structure::smelter_blueprint::*;
 use mw_structure::{check, Blueprint, Check, Facing, PortKind};
-use mw_world::{BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+use mw_world::{
+    BlockAccess, BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR,
+};
 
 fn registry() -> Registry {
     let mut reg = Registry::new();
@@ -91,9 +93,57 @@ fn three_to_seven_chambers_form_with_the_stations_the_shard_rule_gives() {
         assert_eq!(chamber_stations(f.segments), Some(stations));
         // 控制器 1，侧面外壳 3，能量口 1，每节炉膛 1 加外壳 4，端盖 1。
         assert_eq!(f.cells.len() as u32, 1 + 3 + 1 + 5 * n + 1);
-        assert_eq!(f.ports.len(), 1);
-        assert_eq!(f.ports[0].1, PortKind::Power);
+        // 口位三个：能量口，加背面与端盖两个兼作壳格的物料口位（预览里口方块排第一，这里搭成口）。
+        let mut kinds: Vec<_> = f.ports.iter().map(|p| p.1).collect();
+        kinds.sort();
+        assert_eq!(
+            kinds,
+            [PortKind::ItemIn, PortKind::ItemOut, PortKind::Power]
+        );
+        let at_of = |k| f.ports.iter().find(|p| p.1 == k).unwrap().0;
+        assert_eq!(at_of(PortKind::ItemIn), BlockPos::new(at.x, at.y, at.z - 1));
+        // 端盖在最后一节之后：x 方向第 n + 1 格。
+        assert_eq!(
+            at_of(PortKind::ItemOut),
+            BlockPos::new(at.x + n as i32 + 1, at.y, at.z)
+        );
     }
+}
+
+#[test]
+fn the_two_item_port_cells_also_take_a_plain_shell_so_old_structures_still_form() {
+    let reg = registry();
+    let bp = Blueprint::from_json(&smelter_blueprint_json(), &reg).unwrap();
+    let (mut w, at) = (world(), BlockPos::new(2, 10, 2));
+    build(
+        &reg,
+        &mut w,
+        &bp,
+        at,
+        Facing::North,
+        3,
+        "base:smelter_controller_t1",
+    );
+    let shell = reg.lookup("base:shell_t3").unwrap();
+    let (back, cap) = (
+        BlockPos::new(at.x, at.y, at.z - 1),
+        BlockPos::new(at.x + 4, at.y, at.z),
+    );
+    for p in [back, cap] {
+        assert_eq!(
+            w.block(p),
+            reg.lookup(if p == back {
+                ITEM_IN_BLOCK
+            } else {
+                ITEM_OUT_BLOCK
+            })
+        );
+        w.set_block(p, shell);
+    }
+    assert!(matches!(check(&bp, at, &w), Check::Formed(_)));
+    // 两格都不能是空气：物料口位不是可选口。
+    w.set_block(back, AIR);
+    assert!(matches!(check(&bp, at, &w), Check::Broken(_)));
 }
 
 #[test]

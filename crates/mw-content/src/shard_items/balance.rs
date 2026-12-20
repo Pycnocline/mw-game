@@ -155,6 +155,14 @@ pub mod smelter {
     pub const BATCHES_PER_BRICK: u64 = 20;
     /// 控制器最高档位，取自蓝图表。
     pub const MAX_TIER: u8 = 4;
+    /// 一批消耗的矿石件数（待平衡）。与暂定冶炼配方 `shardm_ore_smelt_*` 的输入比例一致，
+    /// 不独立发明比例。
+    pub const ORE_PER_BATCH: u32 = 3;
+    /// 一批产出的热锭件数（待平衡）。与暂定冶炼配方的主产出一致；该配方每批的第三份
+    /// 以炉渣计，炉渣暂不产出，待设计。
+    pub const HOT_PER_BATCH: u32 = 2;
+    /// 物料入口、出料口的单种物品容量（待平衡），与 `shell_machines.json` 的 `port_item_*` 一致。
+    pub const PORT_CAP: u32 = 64;
 
     /// 第 `tier` 档（1 至 4）的加热功率。
     pub const fn heat_power(tier: u8) -> u64 {
