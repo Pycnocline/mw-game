@@ -9,7 +9,7 @@
 use super::window_ops::translate;
 use super::VoxelUi;
 use mw_items::{ItemStack, PlayerInv};
-use mw_play::VoxelGame;
+use mw_play::{VoxelGame, FURNACE_SLOTS};
 use mw_world::BlockPos;
 
 /// 画界面前的快照。
@@ -40,18 +40,18 @@ impl VoxelUi {
         if !self.ui.window_open() {
             return;
         }
-        let chest = self
-            .chest
-            .filter(|_| self.ui.machine_open())
-            .and_then(|pos| {
+        let chest = self.container_pos().and_then(|pos| {
+            let slots = if self.chest.is_some() {
                 let shared = game.chest_at(pos)?;
-                let slots = shared
-                    .read()
-                    .unwrap_or_else(|e| e.into_inner())
-                    .slots()
-                    .to_vec();
-                Some((pos, slots))
-            });
+                let chest = shared.read().unwrap_or_else(|e| e.into_inner());
+                chest.slots().to_vec()
+            } else {
+                let shared = game.furnace_at(pos)?;
+                let f = shared.read().unwrap_or_else(|e| e.into_inner());
+                (0..FURNACE_SLOTS).map(|i| f.slot(i)).collect()
+            };
+            Some((pos, slots))
+        });
         self.local.pre = Some(Pre {
             inv: self.ui.player().clone(),
             chest,
@@ -77,12 +77,23 @@ impl VoxelUi {
         let restored = pre.inv.clone();
         self.ui.with_survival(|s| *s.inv = restored);
         if let Some((pos, slots)) = pre.chest {
-            let Some(shared) = game.chest_at(pos) else {
-                return;
-            };
-            let mut chest = shared.write().unwrap_or_else(|e| e.into_inner());
-            if !chest.restore_slots(slots) {
-                return;
+            if self.chest.is_some() {
+                let Some(shared) = game.chest_at(pos) else {
+                    return;
+                };
+                let mut chest = shared.write().unwrap_or_else(|e| e.into_inner());
+                if !chest.restore_slots(slots) {
+                    return;
+                }
+            } else {
+                // 熔炉只换槽内物品，燃烧状态由模拟步推进，不在预测里。
+                let Some(shared) = game.furnace_at(pos) else {
+                    return;
+                };
+                let mut f = shared.write().unwrap_or_else(|e| e.into_inner());
+                for (i, stack) in slots.into_iter().enumerate() {
+                    f.set_slot(i, stack, u32::MAX);
+                }
             }
         }
         self.local.staged.extend(actions);
@@ -116,6 +127,10 @@ mod tests {
     use mw_world::BlockRegistry;
 
     fn setup() -> (VoxelGame, VoxelUi, BlockPos) {
+        setup_with("base:chest")
+    }
+
+    fn setup_with(block: &str) -> (VoxelGame, VoxelUi, BlockPos) {
         let cfg = StreamConfig {
             radius_h: 2,
             radius_v: 1,
@@ -129,7 +144,7 @@ mod tests {
         }
         let feet = g.player().body.pos;
         let at = BlockPos::new(feet.x as i32 + 2, feet.y as i32, feet.z as i32);
-        g.set_block(at, g.registry().lookup("base:chest").unwrap());
+        g.set_block(at, g.registry().lookup(block).unwrap());
         g.frame(&FrameInput::default(), 0.016);
         let vui = VoxelUi::new(&g).unwrap();
         (g, vui, at)
@@ -250,5 +265,33 @@ mod tests {
         }
         assert_eq!(vui.ui.player().inv.get(3), None);
         assert_eq!(vui.ui.player().cursor.0, Some(stack));
+    }
+
+    #[test]
+    fn a_fuel_click_in_the_furnace_window_goes_through_the_container_domain() {
+        let (mut g, mut vui, at) = setup_with("base:furnace");
+        let coal = ItemStack::new(vui.ui.items().id("coal").unwrap(), 4);
+        vui.ui.with_survival(|s| s.inv.cursor.0 = Some(coal));
+        vui.open_furnace(&mut g, at);
+        vui.snapshot_window(&mut g);
+        // 预测：左键点燃料格（2 号），光标上的煤放进去。
+        g.furnace_at(at)
+            .unwrap()
+            .write()
+            .unwrap()
+            .set_slot(2, Some(coal), 64);
+        vui.ui.with_survival(|s| s.inv.cursor.0 = None);
+        let mut op = click(Region::Machine, KIND_CLICK);
+        op.slot = 2;
+        push_op(&mut vui, op);
+        vui.stage_window_ops(&mut g);
+        let fuel = |g: &mut VoxelGame| g.furnace_at(at).unwrap().read().unwrap().fuel;
+        assert_eq!(fuel(&mut g), None, "预测被撤销");
+        assert_eq!(vui.ui.player().cursor.0, Some(coal));
+        for _ in 0..3 {
+            vui.frame(&mut g, &FrameInput::default(), 0.05);
+        }
+        assert_eq!(fuel(&mut g), Some(coal), "动作把煤放进了燃料槽");
+        assert_eq!(vui.ui.player().cursor.0, None);
     }
 }

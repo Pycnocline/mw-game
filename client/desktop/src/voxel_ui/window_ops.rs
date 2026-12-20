@@ -16,15 +16,22 @@ use mw_ui::slots::Region;
 pub enum Window {
     /// 背包窗口。
     Inventory,
-    /// 箱子窗口，参数是箱子方块坐标。
-    Chest([i32; 3]),
+    /// 箱子或熔炉窗口，参数是容器方块坐标。
+    Container([i32; 3]),
 }
 
 impl super::VoxelUi {
+    /// 打开着的箱子或熔炉窗口对应的方块坐标。
+    pub(super) fn container_pos(&self) -> Option<mw_world::BlockPos> {
+        self.chest
+            .or(self.furnace)
+            .filter(|_| self.ui.machine_open())
+    }
+
     /// 当前窗口的种类，翻译格子操作时用。箱子窗口开着就按箱子窗口算。
     pub fn window(&self) -> Window {
-        match self.chest.filter(|_| self.ui.machine_open()) {
-            Some(pos) => Window::Chest([pos.x, pos.y, pos.z]),
+        match self.container_pos() {
+            Some(pos) => Window::Container([pos.x, pos.y, pos.z]),
             None => Window::Inventory,
         }
     }
@@ -59,7 +66,7 @@ fn translate_one(op: &SlotOp, window: Window) -> Option<Action> {
             KIND_QUICK if window == Window::Inventory => Some(inv(INV_QUICK, op, 0, 0)),
             _ => None,
         },
-        (Region::Machine, Window::Chest(pos)) => {
+        (Region::Machine, Window::Container(pos)) => {
             let boxed = |kind: u8, count: u32| Action::Container {
                 pos,
                 op: ContainerOp {
@@ -154,7 +161,7 @@ mod tests {
             op(Region::Machine, KIND_QUICK, 7, 0, 12),
             op(Region::Player, KIND_CLICK, 1, 0, 0),
         ];
-        let got = translate(&ops, Window::Chest(POS)).unwrap();
+        let got = translate(&ops, Window::Container(POS)).unwrap();
         let boxed = |kind, slot, count| Action::Container {
             pos: POS,
             op: ContainerOp { kind, slot, count },
@@ -181,9 +188,9 @@ mod tests {
         }
         // 箱子窗口里把背包物品快速移进箱子、箱格双击凑堆，现有动作都表达不了。
         let quick_in = [op(Region::Player, KIND_QUICK, 3, 0, 5)];
-        assert_eq!(translate(&quick_in, Window::Chest(POS)), None);
+        assert_eq!(translate(&quick_in, Window::Container(POS)), None);
         let collect = [op(Region::Machine, KIND_CLICK, 3, 2, 0)];
-        assert_eq!(translate(&collect, Window::Chest(POS)), None);
+        assert_eq!(translate(&collect, Window::Container(POS)), None);
         // 箱子窗口的记录放到背包窗口里翻，箱格没有去处。
         let chest_op = [op(Region::Machine, KIND_CLICK, 3, 0, 0)];
         assert_eq!(translate(&chest_op, Window::Inventory), None);
