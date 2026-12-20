@@ -35,6 +35,7 @@ impl VoxelGame {
                 out.mining = MiningEvent::Idle;
             }
         }
+        self.pick_remote_attack(&input, &out, dt);
         let mut placed = None;
         if let (Some(UseAction::Place(cell)), Some(block)) = (
             out.action,

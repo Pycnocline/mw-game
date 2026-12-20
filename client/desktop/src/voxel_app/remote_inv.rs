@@ -30,6 +30,7 @@ impl RemoteInv {
 fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
     match cmd {
         RemoteCmd::Pickup { drop_id } => SessionCmd::Pickup { drop_id },
+        RemoteCmd::Attack { actor_id } => SessionCmd::Attack { actor_id },
         RemoteCmd::Inv {
             kind,
             slot,
@@ -87,6 +88,7 @@ impl Play {
             })
             .collect();
         cmds.extend(self.game.remote_select_cmd());
+        cmds.extend(self.game.remote_attack_cmd());
         cmds.extend(self.game.remote_pickups((dt * 1000.) as u32));
         for cmd in cmds {
             if let Some(key) = session.send(session_cmd(cmd)) {

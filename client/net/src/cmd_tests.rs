@@ -25,6 +25,10 @@ fn inventory_container_pickup_and_break_map_to_their_wire_commands() {
         SessionCmd::BreakBlock { pos: [0, 1, 0] }.into_authority(),
         AuthorityCommand::Break { pos: [0, 1, 0], .. }
     ));
+    assert_eq!(
+        SessionCmd::Attack { actor_id: 5 }.into_authority(),
+        AuthorityCommand::Attack { actor_id: 5 }
+    );
     assert!(matches!(
         SessionCmd::Pickup { drop_id: 9 }.into_authority(),
         AuthorityCommand::Pickup { drop_id: 9, .. }

@@ -182,11 +182,13 @@ impl Worker {
                 error: "command outcome unknown, refreshing authoritative state".to_owned(),
             }),
         }
-        // 背包与拾取不改某个已知区块的方块，掉落随后续场景同步到达。背包本身下一轮轮询取回。
+        // 背包、拾取与攻击不改某个已知区块的方块，掉落随后续场景同步到达。背包本身下一轮轮询取回。
         self.last_inv_at = Instant::now() - Duration::from_secs(10);
         if matches!(
             cmd,
-            AuthorityCommand::Inv { .. } | AuthorityCommand::Pickup { .. }
+            AuthorityCommand::Inv { .. }
+                | AuthorityCommand::Pickup { .. }
+                | AuthorityCommand::Attack { .. }
         ) {
             return;
         }

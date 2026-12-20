@@ -48,6 +48,11 @@ pub enum SessionCmd {
         /// 客户端所见的玩家修订，0 表示不核对。
         expect_rev: u64,
     },
+    /// 近战攻击一个生物。命中、伤害、掉落与击杀奖励都由服务端按权威状态判定。
+    Attack {
+        /// 目标生物编号。
+        actor_id: u64,
+    },
 }
 
 impl SessionCmd {
@@ -77,6 +82,7 @@ impl SessionCmd {
                 count,
                 expect_rev,
             },
+            Self::Attack { actor_id } => AuthorityCommand::Attack { actor_id },
             Self::Inv {
                 kind,
                 slot,

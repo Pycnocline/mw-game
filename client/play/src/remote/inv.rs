@@ -20,6 +20,11 @@ pub enum RemoteCmd {
         /// 掉落编号。
         drop_id: u64,
     },
+    /// 近战攻击一个敌怪，伤害与击杀结算在服务端。
+    Attack {
+        /// 目标生物编号。
+        actor_id: u64,
+    },
     /// 背包槽位操作。
     Inv {
         /// 0 点选、1 拖放、2 快速移动、3 选中快捷栏。
@@ -50,6 +55,8 @@ pub(crate) struct Sync {
     /// 服务端已知的手持格；`None` 表示还没对过。
     selected: Option<usize>,
     asked: BTreeMap<u64, u32>,
+    /// 本帧选中、尚未发出的攻击目标。
+    pub(super) attack: Option<u64>,
 }
 
 /// 解码服务端发来的背包。物品键对不上或数据损坏时返回错误，调用方应保留原背包。
