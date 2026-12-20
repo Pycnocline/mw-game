@@ -1,0 +1,80 @@
+{
+ "group": "power-kinetic-renewables",
+ "entries": [
+  {
+   "id": "base:wind_hub",
+   "kind": "block",
+   "fields": {
+    "tier_range": [
+     0,
+     2
+    ],
+    "blades": [
+     "base:blade_wood",
+     "base:blade_metal",
+     "base:blade_composite"
+    ]
+   }
+  },
+  {
+   "id": "base:waterwheel_t0",
+   "kind": "block",
+   "fields": {
+    "per_cell_milli_units_s": 500,
+    "rated_units_s": 4.5,
+    "max_cells": 9
+   },
+   "tier": 0
+  },
+  {
+   "id": "base:waterwheel_t1",
+   "kind": "block",
+   "fields": {
+    "per_cell_milli_units_s": 1500,
+    "rated_units_s": 13.5,
+    "max_cells": 9
+   },
+   "tier": 1
+  },
+  {
+   "id": "base:geothermal_well_t1",
+   "kind": "block",
+   "fields": {
+    "output_units_s": 30,
+    "max_per_source": 4,
+    "needs": "heat_source"
+   },
+   "tier": 1
+  },
+  {
+   "id": "base:blade_wood",
+   "kind": "item",
+   "fields": {
+    "component": "blade",
+    "rated_units_s": 8,
+    "clearance_radius": 4
+   },
+   "tier": 0
+  },
+  {
+   "id": "base:blade_metal",
+   "kind": "item",
+   "fields": {
+    "component": "blade",
+    "rated_units_s": 24,
+    "clearance_radius": 6
+   },
+   "tier": 1
+  },
+  {
+   "id": "base:blade_composite",
+   "kind": "item",
+   "fields": {
+    "component": "blade",
+    "rated_units_s": 72,
+    "clearance_radius": 8
+   },
+   "tier": 2
+  }
+ ]
+}
