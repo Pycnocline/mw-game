@@ -15,6 +15,7 @@ mod power_shard;
 pub mod shard;
 pub mod shard_blocks;
 pub mod shard_items;
+pub mod shard_names;
 
 pub use content::{Content, ContentError, TIER1_JSON};
 pub use content_shell::SHELL_JSON;
