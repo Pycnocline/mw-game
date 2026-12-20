@@ -18,6 +18,9 @@ pub(crate) fn run_inv(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Resu
                 p.grid.set(i, rest);
             }
         }
+        if let Some(c) = p.cursor.0.take() {
+            p.cursor.0 = p.give(reg, c);
+        }
         return Ok(());
     }
     if slot >= p.inv.len() {

@@ -25,6 +25,8 @@ pub(super) struct Local {
     staged: Vec<mw_play::Action>,
     /// 已经排成 `Throw` 请求的窗口外丢出，界面随后发出的同一堆 `Drop` 不再直接丢。
     thrown: Vec<ItemStack>,
+    /// 关窗退回已排成 `GridClear`：界面算出的放不下的那几堆 `Drop` 一律不直接丢，物品留在格里。
+    swallow_drops: bool,
 }
 
 /// 预测只许动主格、光标、副手格、收纳包格和锁定标记，其余背包字段须不变。
@@ -45,6 +47,7 @@ impl VoxelUi {
     /// 画界面前调用：窗口开着就记下快照。
     pub(super) fn snapshot_window(&mut self, game: &mut VoxelGame) {
         self.local.pre = None;
+        self.local.swallow_drops = false;
         if !self.ui.window_open() {
             return;
         }
@@ -118,11 +121,20 @@ impl VoxelUi {
                 }
             }
         }
+        if actions
+            .iter()
+            .any(|a| matches!(a, mw_play::Action::Inv(i) if i.kind == 7))
+        {
+            self.local.swallow_drops = true;
+        }
         self.local.staged.extend(actions);
     }
 
     /// 界面发出的窗口外丢出若已排成请求，返回真并销掉这条记录，调用方不应再直接丢。
     pub(crate) fn swallow_drop(&mut self, stack: ItemStack) -> bool {
+        if self.local.swallow_drops {
+            return true;
+        }
         match self.local.thrown.iter().position(|t| *t == stack) {
             Some(i) => {
                 self.local.thrown.remove(i);

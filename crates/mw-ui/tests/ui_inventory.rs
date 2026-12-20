@@ -68,6 +68,12 @@ fn result_slot_refuses_mismatched_cursor_and_close_returns_grid_items() {
     ui.event(&UiEvent::Key(Key::Escape), &d, &mut p, None);
     assert_eq!(p.inv.count(w.items.id("log").unwrap()), 2);
     assert_eq!(p.inv.count(w.items.id("stone").unwrap()), 5);
+    // 关窗退回留下一条记录，窗口已经关了也取得到。
+    let ops = ui.take_slot_ops();
+    assert!(ops
+        .iter()
+        .any(|o| o.kind == mw_ui::slot_ops::KIND_GRID_CLEAR));
+    assert!(ui.take_slot_ops().is_empty());
 }
 
 #[test]

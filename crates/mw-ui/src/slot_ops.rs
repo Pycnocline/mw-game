@@ -31,6 +31,8 @@ pub const PALETTE_TRASH: u8 = 3;
 pub const PALETTE_FILL: u8 = 4;
 /// 取合成成品：`slot2` 是合成格边长（由背包界面补上），`button` 1 为 Shift 反复做。
 pub const KIND_CRAFT: u8 = 10;
+/// 关背包窗口：合成格与光标上的物品退回背包（宿主翻成 `GridClear`）。
+pub const KIND_GRID_CLEAR: u8 = 11;
 /// 把光标上的堆丢到面板外，`count` 是丢出件数。
 pub const KIND_THROW: u8 = 8;
 
@@ -54,6 +56,12 @@ pub struct SlotOp {
 impl Ui {
     /// 取走打开着的背包或机器界面里自上次以来的格子操作，包含所有区域。创造页的取物与快捷栏点击也在其中。
     pub fn take_slot_ops(&mut self) -> Vec<SlotOp> {
+        let mut ops = std::mem::take(&mut self.left_ops);
+        ops.append(&mut self.screen_ops());
+        ops
+    }
+
+    pub(crate) fn screen_ops(&mut self) -> Vec<SlotOp> {
         match &mut self.screen {
             Screen::Inventory(s) => std::mem::take(&mut s.panel.ops),
             Screen::Machine(s) => std::mem::take(&mut s.panel.ops),

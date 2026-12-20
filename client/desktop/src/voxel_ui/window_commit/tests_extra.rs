@@ -159,3 +159,30 @@ fn taking_a_crafting_result_goes_through_the_craft_action() {
     assert_eq!(vui.ui.player().cursor.0, Some(ItemStack::new(plank, 4)));
     assert_eq!(vui.ui.player().grid.get(0), Some(ItemStack::new(log, 1)));
 }
+
+#[test]
+fn closing_the_window_returns_the_grid_through_grid_clear() {
+    let (mut g, mut vui, _) = setup();
+    let log = vui.ui.items().id("log").unwrap();
+    let stack = ItemStack::new(log, 3);
+    vui.ui.with_survival(|s| s.inv.grid.set(1, Some(stack)));
+    vui.ui.ui.open_inventory(false);
+    vui.snapshot_window(&mut g);
+    // 预测：关窗时格里的物品直接回到背包。
+    vui.ui.with_survival(|s| {
+        s.inv.grid.set(1, None);
+        s.inv.give(s.items, stack);
+    });
+    let mut op = click(Region::Grid, mw_ui::slot_ops::KIND_GRID_CLEAR);
+    op.slot = 0;
+    push_op(&mut vui, op);
+    vui.stage_window_ops(&mut g);
+    assert_eq!(vui.local.staged.len(), 1);
+    assert!(vui.swallow_drop(stack), "放不下的直接丢出被压下");
+    assert_eq!(vui.ui.player().grid.get(1), Some(stack), "预测被撤销");
+    for _ in 0..3 {
+        vui.frame(&mut g, &FrameInput::default(), 0.05);
+    }
+    assert_eq!(vui.ui.player().grid.get(1), None);
+    assert_eq!(vui.ui.player().inv.count(log), 3);
+}

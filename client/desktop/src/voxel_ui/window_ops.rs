@@ -10,8 +10,8 @@
 
 use mw_play::{Action, ContainerOp, InvOp, FROM_CURSOR};
 use mw_ui::slot_ops::{
-    SlotOp, KIND_CLICK, KIND_CRAFT, KIND_DRAG, KIND_LOCK, KIND_PALETTE, KIND_PLACE, KIND_QUICK,
-    KIND_SORT, KIND_THROW,
+    SlotOp, KIND_CLICK, KIND_CRAFT, KIND_DRAG, KIND_GRID_CLEAR, KIND_LOCK, KIND_PALETTE,
+    KIND_PLACE, KIND_QUICK, KIND_SORT, KIND_THROW,
 };
 use mw_ui::slots::Region;
 
@@ -60,6 +60,8 @@ const SECTION_QUICK: u8 = 2;
 /// 整理主背包、切换锁定。
 const INV_SORT: u8 = 5;
 const INV_LOCK: u8 = 6;
+/// 关窗：合成格与光标上的物品退回背包。
+const INV_GRID_CLEAR: u8 = 7;
 
 /// 箱包互转种类：取出整份、左键点选、右键点选、从光标放下。
 const BOX_TAKE: u8 = 0;
@@ -109,6 +111,7 @@ fn translate_one(op: &SlotOp, window: Window) -> Option<Action> {
             },
             _ => None,
         },
+        (Region::Grid, _) if op.kind == KIND_GRID_CLEAR => Some(inv(INV_GRID_CLEAR, op, 0, 0)),
         (Region::Result, _) if op.kind == KIND_CRAFT => Some(Action::Craft {
             dim: u8::try_from(op.slot2).ok()?,
             mode: op.button.min(1),

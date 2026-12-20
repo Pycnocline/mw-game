@@ -236,6 +236,19 @@ impl InventoryScreen {
     /// 关闭时把合成格和指针上的物品还给背包，放不下的丢出。
     pub fn close(&mut self, reg: &ItemRegistry, player: &mut PlayerInv) -> Vec<UiAction> {
         let mut left = Vec::new();
+        if player.grid.slots().iter().any(Option::is_some) || player.cursor.0.is_some() {
+            let at = Target {
+                region: Region::Grid,
+                index: 0,
+            };
+            crate::slot_ops::record(
+                &mut self.panel.ops,
+                at,
+                crate::slot_ops::KIND_GRID_CLEAR,
+                0,
+                0,
+            );
+        }
         for i in 0..player.grid.len() {
             left.extend(player.grid.take_from(i, u32::MAX));
         }

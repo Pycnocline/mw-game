@@ -47,6 +47,8 @@ pub struct Ui {
     pub(crate) audio_devices: Vec<String>,
     pub(crate) audio_notice: Option<String>,
     pub(crate) scope: UiScope,
+    /// 刚离开的界面还没被取走的格子操作（关窗时的退回记录）。
+    pub(crate) left_ops: Vec<crate::slot_ops::SlotOp>,
 }
 
 impl Ui {
@@ -65,6 +67,7 @@ impl Ui {
             audio_devices: Vec::new(),
             audio_notice: None,
             scope: UiScope::default(),
+            left_ops: Vec::new(),
         }
     }
 
@@ -209,6 +212,8 @@ impl Ui {
             )
         };
         if actions.iter().any(leaving) {
+            let ops = self.screen_ops();
+            self.left_ops.extend(ops);
             self.screen = Screen::Hud;
         }
         actions
