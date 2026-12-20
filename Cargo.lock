@@ -949,6 +949,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-vitals"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-vitals",
+]
+
+[[package]]
 name = "mw-mod-worldext"
 version = "0.2.0"
 dependencies = [

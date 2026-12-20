@@ -110,6 +110,7 @@
 - `mw-mod-gear` 是组装工具、扩展背包与夜间照明接线模块，在 `mw-runtime` 中管理工具锻造与磨损修复、背包扩容过滤吸附、泛光灯能耗积分与暗度档位切换及 `ToolEvent` 事件。
 - `mw-mod-containers` 是箱子与遗物箱领域包，实现 `mw_runtime::action::Domain`：槽位转移、整箱清空、遗物放入，以 `base:chests` v3 编码持久化，容器是否存在由编排层传入，不读地形；熔炉留待后续。
 - `mw-mod-terrain` 是地形域的领域契约实现（状态域 `base:terrain` v1），唯一写格子：放置、移除、木门两半一并切换，`BreakSpec` 给出硬度、工具门槛、掉落表与容器种类。只通过宿主实现的 `TerrainRead`/`TerrainWrite` 访问区块，`check`/`apply` 为纯函数，`commit` 推进区块修订且不可失败；v1 编码与旧服务端 `TerrainSystem` 逐字节一致。方块与物品的名字对应、掉落表在 `mw-sandbox::mapping`。旧 `TerrainSystem` 暂留，由接线 PR 删除。
+- `mw-mod-vitals` 是玩家体征领域包，实现 `mw_runtime::action::Domain`：伤害、回复、按游戏毫秒固定步长的时间推进（溺水、熔岩、自然回复，任意切分结果一致）、重生与创造免伤，死亡产生按玩家单调递增的死亡序号供 `mw-actions` 编排遗物；规则全部来自 `mw-vitals`，以 `base:vitals` v1 编码持久化，并可导入旧 `vitals.txt`。
 - `mw-mod-economy` 是工分兑换、奖励袋与奖杯引导接线模块，在 `mw-runtime` 中托管工分账本与日限额兑换、保底奖励袋发放与防重开启、里程碑奖杯颁发及四类经济事件。
 - `mw-mod-farm` 是田地、杂交、温室与野生植物接线模块，在 `mw-runtime` 中推进作物生长、相邻杂交、温室供给与收获，并持久化各格状态。
 - `mw-mod-survey` 是勘探图层接线模块，按场地键投影已发现的矿床、流体田和遗迹，并处理探测器扫描与区块可见性；个人路标仍归地图模块。

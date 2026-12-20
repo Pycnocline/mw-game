@@ -122,6 +122,7 @@ python3 -B -m unittest discover -s tools
 | `mw-mod-diet` | `mw-runtime`、`mw-diet` |
 | `mw-mod-gear` | `mw-runtime`、`mw-gear`、`mw-wear` |
 | `mw-mod-containers` | `mw-runtime`、`mw-items` |
+| `mw-mod-vitals` | `mw-runtime`、`mw-vitals` |
 | `mw-mod-economy` | `mw-runtime`、`mw-economy` |
 | `mw-mod-terrain` | `mw-runtime`、`mw-sandbox`、`mw-world` |
 | `mw-mod-automation` | `mw-pathfind`、`mw-runtime`、`mw-steward` |

@@ -41,6 +41,7 @@ mw-mod-research = { path = "crates/mw-mod-research" }
 mw-mod-diet = { path = "crates/mw-mod-diet" }
 mw-mod-gear = { path = "crates/mw-mod-gear" }
 mw-mod-containers = { path = "crates/mw-mod-containers" }
+mw-mod-vitals = { path = "crates/mw-mod-vitals" }
 mw-mod-economy = { path = "crates/mw-mod-economy" }
 mw-genome = { path = "crates/mw-genome" }
 mw-rites = { path = "crates/mw-rites" }

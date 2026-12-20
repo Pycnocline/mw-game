@@ -6,19 +6,19 @@ use crate::{DamageSource, VitalsConfig};
 #[derive(Clone, Debug)]
 pub struct Vitals {
     pub cfg: VitalsConfig,
-    health: u32,
-    air_ms: u32,
-    burning_ms: u32,
-    invuln_ms: u32,
-    since_hurt_ms: u32,
-    regen_ms: u32,
-    lava_ms: u32,
-    burn_ms: u32,
-    drown_ms: u32,
-    suffocate_ms: u32,
-    void_ms: u32,
-    dead: bool,
-    invulnerable: bool,
+    pub(crate) health: u32,
+    pub(crate) air_ms: u32,
+    pub(crate) burning_ms: u32,
+    pub(crate) invuln_ms: u32,
+    pub(crate) since_hurt_ms: u32,
+    pub(crate) regen_ms: u32,
+    pub(crate) lava_ms: u32,
+    pub(crate) burn_ms: u32,
+    pub(crate) drown_ms: u32,
+    pub(crate) suffocate_ms: u32,
+    pub(crate) void_ms: u32,
+    pub(crate) dead: bool,
+    pub(crate) invulnerable: bool,
 }
 
 impl Default for Vitals {

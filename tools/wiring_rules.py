@@ -32,6 +32,9 @@ WIRING = {
     "mw-mod-terrain": ("crates/mw-mod-terrain", {
         "mw-runtime", "mw-sandbox", "mw-world",
     }),
+    "mw-mod-vitals": ("crates/mw-mod-vitals", {
+        "mw-runtime", "mw-vitals",
+    }),
     "mw-mod-economy": ("crates/mw-mod-economy", {
         "mw-economy", "mw-runtime",
     }),
