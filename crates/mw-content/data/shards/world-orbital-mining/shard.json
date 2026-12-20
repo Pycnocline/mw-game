@@ -1,0 +1,174 @@
+{
+ "group": "world-orbital-mining",
+ "entries": [
+  {
+   "id": "base:lift_core",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "role": "control_core",
+    "links": "ground_orbit"
+   }
+  },
+  {
+   "id": "base:lift_shaft",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "role": "standard_segment"
+   }
+  },
+  {
+   "id": "base:lift_module_slot",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "modules_per_slot": 1
+   }
+  },
+  {
+   "id": "base:lift_collector",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "stations": 1,
+    "distance_min": 1,
+    "distance_max": 100,
+    "trip_seconds_formula": "2d+20",
+    "blocks_per_trip": 64
+   }
+  },
+  {
+   "id": "base:lift_distance_panel",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "sets": "distance",
+    "lists": [
+     "candidate_clump_types",
+     "round_share",
+     "composition"
+    ]
+   }
+  },
+  {
+   "id": "base:lift_output_port",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "outputs": "ore_chunks_to_ground"
+   }
+  },
+  {
+   "id": "base:lift_power_port",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "grid": "power"
+   }
+  },
+  {
+   "id": "base:item_ore_chunk_clump_a",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "clump_type": "a",
+    "source": [
+     "rubble_belt",
+     "orbital_lift"
+    ]
+   }
+  },
+  {
+   "id": "base:item_ore_chunk_clump_b",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "clump_type": "b",
+    "source": [
+     "rubble_belt",
+     "orbital_lift"
+    ]
+   }
+  },
+  {
+   "id": "base:item_ore_chunk_clump_c",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "clump_type": "c",
+    "source": [
+     "rubble_belt",
+     "orbital_lift"
+    ]
+   }
+  },
+  {
+   "id": "base:item_ore_chunk_clump_d",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "clump_type": "d",
+    "source": [
+     "rubble_belt",
+     "orbital_lift"
+    ]
+   }
+  },
+  {
+   "id": "base:item_drill_bit",
+   "kind": "item",
+   "tier": 7,
+   "fields": {
+    "trips_per_unit": 8,
+    "accumulates": "per_trip"
+   }
+  },
+  {
+   "id": "base:mat_clump_a",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "clump_type": "a",
+    "role": "primary_product"
+   }
+  },
+  {
+   "id": "base:mat_clump_b",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "clump_type": "b",
+    "role": "primary_product"
+   }
+  },
+  {
+   "id": "base:mat_clump_c",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "clump_type": "c",
+    "role": "primary_product"
+   }
+  },
+  {
+   "id": "base:mat_clump_d",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "clump_type": "d",
+    "role": "primary_product"
+   }
+  },
+  {
+   "id": "base:vehicle_drone",
+   "kind": "item",
+   "tier": 7,
+   "fields": {
+    "dispatched_by": "base:lift_collector",
+    "cost_per": "trip",
+    "entity_optional": true
+   }
+  }
+ ]
+}
