@@ -15,10 +15,13 @@ use crate::shard_blocks::shell_blocks;
 
 mod balance;
 mod groups;
+mod shell_recipes;
 pub use balance::{
-    energy_for, station_balance, StationBalance, PROVISIONAL_PREFIX, STATION_BALANCE, STEP_MS,
+    assembled_cost, energy_for, station_balance, AssembledCost, StationBalance, PROVISIONAL_PREFIX,
+    STATION_BALANCE, STEP_MS, UPGRADE_PARTS,
 };
 pub use groups::{ShardGroup, INDUSTRY_GROUPS};
+pub use shell_recipes::{mapped_shell_keys, shell_recipes, shell_tier, ShellRecipeCount};
 
 /// 没有分片给出堆叠上限时的默认值，与现有物品表一致。
 pub const DEFAULT_STACK: u32 = 64;
@@ -32,12 +35,14 @@ pub const HAND_STATION: &str = "hand";
 pub struct ShardReport {
     /// 追加的物品数。
     pub items_added: usize,
-    /// 追加的配方数。
+    /// 追加的分片配方数（不含机器壳放置物品的配方，见 `shell_recipes`）。
     pub recipes_added: usize,
     /// 因 `kind = "material"` 而未转成物品的条目数。
     pub materials_skipped: usize,
     /// 机器壳方块对应追加的放置物品数。
     pub shell_items_added: usize,
+    /// 机器壳放置物品的暂定配方：工作台升级配方与装配机配方各多少条。
+    pub shell_recipes: ShellRecipeCount,
     /// 物流方块（高档箱罐、各式物品管）对应追加的放置物品数。
     pub logistics_items_added: usize,
     /// 因 `kind = "block"` 而未转成物品的条目数（含已转成放置物品的机器壳）。
@@ -159,6 +164,7 @@ pub fn append_shard_items(
     // 机器壳方块的放置物品，接在分片物品之后；物品表里已有同名物品则不重复追加。
     let mut items = items;
     let mut shell_keys = BTreeSet::new();
+    let mut new_shells = Vec::new();
     for shell in shell_blocks()? {
         if is_known(&shell.key) || !shell_keys.insert(shell.key.clone()) {
             continue;
@@ -167,6 +173,7 @@ pub fn append_shard_items(
             json!({"key": shell.key, "name": shell.key, "category": "device",
                           "max_stack": DEFAULT_STACK, "color": DEFAULT_COLOR}),
         );
+        new_shells.push(shell.key.clone());
         report.shell_items_added += 1;
     }
 
@@ -209,7 +216,12 @@ pub fn append_shard_items(
                 "output": {"item": out.0, "count": out.1}, "inputs": ins, "time_ms": time, "energy": energy}));
         }
     }
+    // 机器壳放置物品的暂定配方，接在机器配方之后；引用物品以追加后的整张表为准。
+    let all_known = |key: &str| is_known(key) || shell_keys.contains(key);
+    let (shell, count) = shell_recipes(&new_shells, &all_known);
     report.recipes_added = recipes.len();
+    recipes.extend(shell);
+    report.shell_recipes = count;
     catalog.append(
         &json!({ "items": items }).to_string(),
         &json!({ "recipes": recipes }).to_string(),

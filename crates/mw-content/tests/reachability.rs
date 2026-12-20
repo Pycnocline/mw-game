@@ -2,7 +2,6 @@
 
 use mw_content::default_items;
 use mw_content::shard::load_shard;
-use mw_content::shard_blocks::shell_blocks;
 use mw_content::shard_items::{item_key, INDUSTRY_GROUPS};
 
 /// 地形、植物与特产方块：只能在世界里开采或采集。
@@ -69,9 +68,8 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         .flat_map(|g| load_shard(g.json).unwrap().entries)
         .filter(|e| e.kind == "item")
         .map(|e| item_key(&e.id).to_owned())
-        // 机器壳的放置物品暂无合成配方，待平衡与设备配方设计后补。
-        .chain(shell_blocks().unwrap().into_iter().map(|s| s.key))
-        // 物流方块的放置物品同样暂无合成配方。
+        // 机器壳的放置物品已有暂定合成配方，不在此豁免，须走下面的来源断言。
+        // 物流方块的放置物品暂无合成配方。
         .chain(
             mw_content::logistics_blocks::logistics_blocks()
                 .into_iter()

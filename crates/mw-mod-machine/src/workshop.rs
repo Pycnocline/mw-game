@@ -15,6 +15,7 @@ pub struct Workshop {
     pub factory: Factory,
     content: Content,
     chem: Content,
+    shell: Content,
     items: ItemRegistry,
 }
 
@@ -38,12 +39,16 @@ impl Workshop {
             Box::new(FlowAllocator),
         ));
         let chem = Content::load_chem(&items, recipes, blocks).map_err(|e| e.0)?;
+        // 机器壳的行为映射：方块表里没有的壳跳过，不影响只装旧方块的宿主。
+        let shell = Content::load_shell(&items, recipes, blocks).map_err(|e| e.0)?;
         content.install(&mut factory);
         chem.install(&mut factory);
+        shell.install(&mut factory);
         Ok(Self {
             factory,
             content,
             chem,
+            shell,
             items,
         })
     }
@@ -84,16 +89,22 @@ impl Workshop {
     pub fn advance(&mut self, ms: u64) -> Result<(), &'static str> {
         let target = self.now_ms().checked_add(ms).ok_or("游戏时钟溢出")?;
         self.factory.tick_with_orders(target, |_, machine| {
-            Self::auto_order(machine, &self.content, &self.chem)
+            Self::auto_order(machine, &self.content, &self.chem, &self.shell)
         })
     }
 
-    fn auto_order(machine: &Machine, content: &Content, chem: &Content) -> Option<(Recipe, u64)> {
+    fn auto_order(
+        machine: &Machine,
+        content: &Content,
+        chem: &Content,
+        shell: &Content,
+    ) -> Option<(Recipe, u64)> {
         let block = machine.recipe_block()?;
         let all = content
             .recipes_for(block)
             .iter()
-            .chain(chem.recipes_for(block));
+            .chain(chem.recipes_for(block))
+            .chain(shell.recipes_for(block));
         for recipe in all {
             let items = recipe
                 .inputs

@@ -1,0 +1,140 @@
+//! 机器壳放置物品的暂定合成配方（待平衡、待设计）。
+//!
+//! 有行为映射且有上一档同类机器的壳（高档加工机、储能、光伏）给工作台升级配方：
+//! 中心放上一档机器，外圈放本档电缆、铁板、齿轮与电路板，数量取自 [`super::balance`]。
+//! 其余壳（控制器、端口、外壳、结构件等）暂无结构行为，给装配机配方使其可获得，
+//! 材料与工时按档位递增。编号前缀与机器配方相同，为 `shardm_shell_`。
+
+use std::collections::BTreeSet;
+
+use serde_json::{json, Value};
+
+use super::balance::{assembled_cost, energy_for_time, PROVISIONAL_PREFIX, UPGRADE_PARTS};
+use crate::content_shell::SHELL_JSON;
+use crate::data::Tier1;
+
+/// 有升级链的同类机器：`(键中的类名, 一档机器的物品键)`。二档的前一档就是一档机器。
+const FAMILIES: &[(&str, &str)] = &[
+    ("press", "press"),
+    ("crusher", "crusher"),
+    ("lathe", "lathe_t1"),
+    ("wire_drawer", "wire_drawer_t1"),
+    ("former", "former_t1"),
+    ("assembler", "assembler"),
+    ("battery", "battery"),
+    ("solar_panel", "solar_panel_t1"),
+];
+
+/// 一批机器壳配方的数量统计。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ShellRecipeCount {
+    /// 工作台升级配方数。
+    pub workbench: usize,
+    /// 装配机配方数。
+    pub assembler: usize,
+}
+
+/// 机器壳的档位：取键里的 `_t数字` 段，没有时按一档计。
+pub fn shell_tier(key: &str) -> u8 {
+    key.split('_')
+        .filter_map(|s| s.strip_prefix('t')?.parse::<u8>().ok())
+        .next()
+        .unwrap_or(1)
+        .min(7)
+}
+
+/// 行为映射里的方块键（加工机、发电与储能，不含电缆）。
+pub fn mapped_shell_keys() -> BTreeSet<String> {
+    let d: Tier1 = serde_json::from_str(SHELL_JSON).expect("机器壳行为映射可解析");
+    let strip = |b: &str| b.strip_prefix("base:").unwrap_or(b).to_owned();
+    d.machines
+        .iter()
+        .map(|m| strip(&m.block))
+        .chain(d.generators.iter().map(|g| strip(&g.block)))
+        .chain(d.storages.iter().map(|s| strip(&s.block)))
+        .collect()
+}
+
+/// 上一档同类机器的物品键。
+fn predecessor(key: &str) -> Option<String> {
+    let (stem, tier) = key.rsplit_once("_t")?;
+    let tier: u8 = tier.parse().ok()?;
+    let (_, first) = FAMILIES.iter().find(|(s, _)| *s == stem)?;
+    match tier {
+        0 | 1 => None,
+        2 => Some((*first).to_owned()),
+        n => Some(format!("{stem}_t{}", n - 1)),
+    }
+}
+
+fn upgrade(key: &str, pred: &str) -> Option<Value> {
+    let tier = shell_tier(key);
+    let cable = format!("cable_t{tier}");
+    let cells: Vec<char> = if key.starts_with("solar_panel") {
+        // 四块上一档面板在四角，四个边格放电路板，电缆居中。
+        return Some(json!({"id": format!("{PROVISIONAL_PREFIX}shell_{key}"),
+            "station": "workbench", "shape": ["SCS", "CKC", "SCS"],
+            "key": {"S": pred, "C": "circuit", "K": cable},
+            "output": {"item": key, "count": 1}}));
+    } else {
+        let &(_, plates, gears, circuits) = UPGRADE_PARTS.iter().find(|p| p.0 == tier)?;
+        let mut v = vec!['K'];
+        v.extend(std::iter::repeat_n('C', circuits as usize));
+        v.extend(std::iter::repeat_n('G', gears as usize));
+        v.extend(std::iter::repeat_n('P', plates as usize));
+        v
+    };
+    let mut grid = ['M'; 9];
+    for (slot, c) in [0, 1, 2, 3, 5, 6, 7, 8].into_iter().zip(cells) {
+        grid[slot] = c;
+    }
+    let row = |r: usize| grid[r * 3..r * 3 + 3].iter().collect::<String>();
+    Some(json!({"id": format!("{PROVISIONAL_PREFIX}shell_{key}"),
+        "station": "workbench", "shape": [row(0), row(1), row(2)],
+        "key": {"M": pred, "K": cable, "C": "circuit", "G": "gear", "P": "iron_plate"},
+        "output": {"item": key, "count": 1}}))
+}
+
+fn assembled(key: &str) -> Value {
+    let tier = shell_tier(key);
+    let c = assembled_cost(tier);
+    let inputs = [
+        ("iron_plate", c.plates),
+        ("gear", c.gears),
+        ("circuit", c.circuits),
+        (format!("cable_t{tier}").as_str(), 1),
+    ]
+    .map(|(item, count)| json!({"item": item, "count": count}));
+    json!({"id": format!("{PROVISIONAL_PREFIX}shell_{key}"), "station": "assembler",
+        "output": {"item": key, "count": 1}, "inputs": inputs,
+        "time_ms": c.time_ms, "energy": energy_for_time(c.time_ms)})
+}
+
+/// 为 `shells` 里的每个机器壳放置物品生成一条配方。`exists` 判断物品键是否已登记。
+pub fn shell_recipes(
+    shells: &[String],
+    exists: &impl Fn(&str) -> bool,
+) -> (Vec<Value>, ShellRecipeCount) {
+    let mapped = mapped_shell_keys();
+    let mut count = ShellRecipeCount::default();
+    let mut out = Vec::with_capacity(shells.len());
+    for key in shells {
+        let upgraded = mapped
+            .contains(key)
+            .then(|| predecessor(key))
+            .flatten()
+            .filter(|p| exists(p))
+            .and_then(|p| upgrade(key, &p));
+        match upgraded {
+            Some(r) => {
+                count.workbench += 1;
+                out.push(r);
+            }
+            None => {
+                count.assembler += 1;
+                out.push(assembled(key));
+            }
+        }
+    }
+    (out, count)
+}

@@ -8,6 +8,7 @@ use mw_items::{Catalog, DataError, ItemRegistry, RecipeRegistry};
 
 pub mod catalog;
 mod content;
+mod content_shell;
 mod data;
 pub mod logistics_blocks;
 pub mod shard;
@@ -15,6 +16,7 @@ pub mod shard_blocks;
 pub mod shard_items;
 
 pub use content::{Content, ContentError, TIER1_JSON};
+pub use content_shell::SHELL_JSON;
 pub use shard::*;
 
 /// 给基础沙盒追加遗迹与外域的可采集物。此包不声明加工配方。

@@ -1,0 +1,318 @@
+{
+ "cables": [
+  {
+   "block": "base:cable_t0",
+   "tier": 0,
+   "capacity": 20
+  },
+  {
+   "block": "base:cable_t1",
+   "tier": 1,
+   "capacity": 60
+  },
+  {
+   "block": "base:cable_t2",
+   "tier": 2,
+   "capacity": 240
+  },
+  {
+   "block": "base:cable_t3",
+   "tier": 3,
+   "capacity": 900
+  },
+  {
+   "block": "base:cable_t4",
+   "tier": 4,
+   "capacity": 3000
+  },
+  {
+   "block": "base:cable_t5",
+   "tier": 5,
+   "capacity": 9000
+  },
+  {
+   "block": "base:cable_t6",
+   "tier": 6,
+   "capacity": 27000
+  },
+  {
+   "block": "base:cable_t7",
+   "tier": 7,
+   "capacity": 81000
+  }
+ ],
+ "generators": [
+  {
+   "block": "base:solar_panel_t2",
+   "tier": 2,
+   "width": 1,
+   "max_output": 24,
+   "priority": 1,
+   "free": "sun"
+  },
+  {
+   "block": "base:solar_panel_t3",
+   "tier": 3,
+   "width": 1,
+   "max_output": 96,
+   "priority": 1,
+   "free": "sun"
+  }
+ ],
+ "storages": [
+  {
+   "block": "base:battery_t2",
+   "tier": 2,
+   "width": 1,
+   "capacity_units": 400000,
+   "leak": 0,
+   "charge": "free_only",
+   "priority": 2
+  },
+  {
+   "block": "base:battery_t3",
+   "tier": 3,
+   "width": 2,
+   "capacity_units": 3000000,
+   "leak": 0,
+   "charge": "free_only",
+   "priority": 2
+  }
+ ],
+ "machines": [
+  {
+   "block": "base:press_t2",
+   "station": "press",
+   "tier": 2,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:press_t3",
+   "station": "press",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:press_t4",
+   "station": "press",
+   "tier": 4,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:press_t5",
+   "station": "press",
+   "tier": 5,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:crusher_t2",
+   "station": "crusher",
+   "tier": 2,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:crusher_t3",
+   "station": "crusher",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:crusher_t4",
+   "station": "crusher",
+   "tier": 4,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:crusher_t5",
+   "station": "crusher",
+   "tier": 5,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:lathe_t2",
+   "station": "lathe_t1",
+   "tier": 2,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:lathe_t3",
+   "station": "lathe_t1",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:lathe_t4",
+   "station": "lathe_t1",
+   "tier": 4,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:lathe_t5",
+   "station": "lathe_t1",
+   "tier": 5,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:wire_drawer_t2",
+   "station": "wire_drawer_t1",
+   "tier": 2,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:wire_drawer_t3",
+   "station": "wire_drawer_t1",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:wire_drawer_t4",
+   "station": "wire_drawer_t1",
+   "tier": 4,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:wire_drawer_t5",
+   "station": "wire_drawer_t1",
+   "tier": 5,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:former_t2",
+   "station": "former_t1",
+   "tier": 2,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:former_t3",
+   "station": "former_t1",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:former_t4",
+   "station": "former_t1",
+   "tier": 4,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:former_t5",
+   "station": "former_t1",
+   "tier": 5,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:assembler_t2",
+   "station": "assembler",
+   "tier": 2,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:assembler_t3",
+   "station": "assembler",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:assembler_t4",
+   "station": "assembler",
+   "tier": 4,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:assembler_t5",
+   "station": "assembler",
+   "tier": 5,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:assembler_t6",
+   "station": "assembler",
+   "tier": 6,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:assembler_t7",
+   "station": "assembler",
+   "tier": 7,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  }
+ ]
+}

@@ -4,6 +4,7 @@
 
 use mw_play::VoxelGame;
 use mw_stream::StreamConfig;
+use mw_world::BlockPos;
 use mw_world::BlockRegistry;
 
 fn game() -> VoxelGame {
@@ -49,4 +50,118 @@ fn provisional_machine_recipes_reach_the_crusher_station() {
         .count();
     // 分片目录里压碎机配方共 140 条。
     assert_eq!(n, 140);
+}
+
+mod shell_machine_line {
+    //! 合成、放下、接电、灌料、推进游戏时间，二档压板机真的出板。
+    use mw_items::{Grid, ItemStack, Kind};
+    use mw_play::{default_items, Industry};
+    use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, AIR};
+
+    fn registry() -> Registry {
+        let mut reg = Registry::new();
+        mw_machine::register_machine_blocks(&mut reg).unwrap();
+        mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
+        reg
+    }
+
+    fn at(x: i32) -> BlockPos {
+        BlockPos::new(x, 1, 1)
+    }
+
+    /// 返回 (成品数, 剩余原料数)。`wired` 为假时不放电缆。
+    fn run(wired: bool) -> (u32, u32) {
+        let (items, recipes) = default_items().unwrap();
+        // 在工作台摆出配方的格子，做出二档压板机。
+        let recipe = recipes.get("shardm_shell_press_t2").expect("升级配方");
+        let Kind::Shaped { cells, .. } = &recipe.kind else {
+            panic!("应为定形配方");
+        };
+        let mut grid = Grid::new(3, 3);
+        for (i, c) in cells.iter().enumerate() {
+            grid.cells.set(i, c.map(|item| ItemStack::new(item, 1)));
+        }
+        let made = grid.craft_once(&recipes).expect("材料齐全应能合成");
+        assert_eq!(items.get(made.item).key, "press_t2");
+
+        let reg = registry();
+        let mut ind = Industry::new(&reg).unwrap();
+        // 日出后才有光：先把游戏时间推到白天，再放方块。
+        ind.tick(150.0);
+        let mut world = World::new();
+        world.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(AIR));
+        world.drain_events();
+        let put = [
+            (0, "base:solar_panel_t2"),
+            (1, "base:cable_t2"),
+            (2, "base:press_t2"),
+        ];
+        for (x, name) in put {
+            if wired || x != 1 {
+                world.set_block(at(x), reg.lookup(name).unwrap());
+            }
+        }
+        let events = world.drain_events();
+        assert!(ind.apply(&world, &events).is_empty());
+        assert!(ind.is_machine(at(2)));
+        // 压板配方：每批 1 件钢锭、2500 毫秒出 1 件钢板，共灌 3 批。
+        let steel = items.id("plate_steel").unwrap();
+        let recipe = recipes
+            .makers(steel)
+            .into_iter()
+            .find(|r| r.station == "press")
+            .unwrap();
+        let input = recipe.ingredients()[0].item.0;
+        assert_eq!(recipe.ingredients()[0].count, 1);
+        ind.with_machine(at(2), |m| mw_machine::ItemIo::insert(m, input, 3))
+            .unwrap();
+        // 三批共 7.5 秒，推进 12 秒。
+        ind.tick(12.0);
+        let out = ind
+            .with_machine(at(2), |m| m.output.count(steel.0))
+            .unwrap();
+        let left = ind.with_machine(at(2), |m| m.input.count(input)).unwrap();
+        (out, left)
+    }
+
+    #[test]
+    fn crafted_machine_produces_after_game_time_passes() {
+        assert_eq!(run(true), (3, 0));
+    }
+
+    #[test]
+    fn unwired_machine_does_nothing() {
+        assert_eq!(run(false), (0, 3));
+    }
+}
+
+#[test]
+fn shell_machines_open_as_machines_and_pure_shells_do_not() {
+    let mut g = game();
+    for _ in 0..300 {
+        g.frame(&mw_player::FrameInput::default(), 0.016);
+        std::thread::sleep(std::time::Duration::from_millis(2));
+    }
+    let f = g.player().body.pos;
+    let base = BlockPos::new(
+        f.x.floor() as i32 + 2,
+        f.y.floor() as i32 + 3,
+        f.z.floor() as i32,
+    );
+    let names = ["crusher_t3", "assembler_t7", "shell_t1", "port_item_in"];
+    for (i, n) in names.iter().enumerate() {
+        let id = g.registry().lookup(&format!("base:{n}")).unwrap();
+        g.set_block(BlockPos::new(base.x, base.y, base.z + 2 * i as i32), id);
+    }
+    for _ in 0..5 {
+        g.frame(&mw_player::FrameInput::default(), 0.016);
+    }
+    let mut is = |i: i32| {
+        g.industry()
+            .unwrap()
+            .is_machine(BlockPos::new(base.x, base.y, base.z + 2 * i))
+    };
+    // 高档加工机可右键开窗口；外壳与端口只放置。
+    assert!(is(0) && is(1));
+    assert!(!is(2) && !is(3));
 }

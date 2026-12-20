@@ -39,6 +39,7 @@ pub struct Content {
     machines: Vec<(BlockId, MachineKind)>,
     recipes: BTreeMap<BlockId, Vec<Recipe>>,
     fluids: Vec<String>,
+    pub(crate) skipped: Vec<String>,
 }
 
 impl Content {
@@ -81,6 +82,15 @@ impl Content {
         blocks: &dyn BlockRegistry,
     ) -> Result<Self, ContentError> {
         let d: Tier1 = serde_json::from_str(text).map_err(|e| ContentError(e.to_string()))?;
+        Self::from_def(d, items, recipes, blocks)
+    }
+
+    pub(crate) fn from_def(
+        d: Tier1,
+        items: &ItemRegistry,
+        recipes: &RecipeRegistry,
+        blocks: &dyn BlockRegistry,
+    ) -> Result<Self, ContentError> {
         let block = |name: &str| {
             blocks
                 .lookup(name)
@@ -99,6 +109,7 @@ impl Content {
             machines: vec![],
             recipes: BTreeMap::new(),
             fluids: d.fluids.clone(),
+            skipped: vec![],
         };
         let fluid = |key: &str| {
             d.fluids

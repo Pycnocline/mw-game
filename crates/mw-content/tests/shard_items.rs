@@ -95,6 +95,9 @@ fn report_counts_match_independent_tallies() {
     // 徒手配方 30 条（#1427）。机器配方按分片目录统计：压碎机 140、成型机 42、车床 24、
     // 压板机 24、拉丝机 21，共 251 条，均有暂定平衡表里的工位。
     assert_eq!(r.recipes_added, 30 + 140 + 42 + 24 + 24 + 21);
+    // 机器壳放置物品 225 个各一条暂定配方：有行为映射的 30 台走工作台升级，其余 195 走装配机。
+    assert_eq!(r.shell_recipes.workbench, 30);
+    assert_eq!(r.shell_recipes.assembler, 195);
     // 其余被跳过的：8 条带 outputs_milli 等附加字段，1 条格式不符。
     assert_eq!(r.recipes_skipped.get("带附加规则字段").copied(), Some(8));
     assert_eq!(r.recipes_skipped.get("配方格式不符").copied(), Some(1));
