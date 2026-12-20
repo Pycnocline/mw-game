@@ -1,0 +1,158 @@
+{
+ "group": "power-grid-transmission",
+ "entries": [
+  {
+   "id": "base:transformer_t1",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "class": "line",
+    "tier": 1,
+    "high_tier": 1,
+    "low_tier": 0,
+    "high_width": 1,
+    "low_width": 4,
+    "capacity_basis": "rated_power(high_tier)",
+    "bidirectional": true,
+    "lossless": true
+   }
+  },
+  {
+   "id": "base:transformer_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "class": "line",
+    "tier": 2,
+    "high_tier": 2,
+    "low_tier": 1,
+    "high_width": 1,
+    "low_width": 4,
+    "capacity_basis": "rated_power(high_tier)",
+    "bidirectional": true,
+    "lossless": true
+   }
+  },
+  {
+   "id": "base:transformer_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "class": "line",
+    "tier": 3,
+    "high_tier": 3,
+    "low_tier": 2,
+    "high_width": 1,
+    "low_width": 4,
+    "capacity_basis": "rated_power(high_tier)",
+    "bidirectional": true,
+    "lossless": true
+   }
+  },
+  {
+   "id": "base:transformer_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "class": "line",
+    "tier": 4,
+    "high_tier": 4,
+    "low_tier": 3,
+    "high_width": 1,
+    "low_width": 4,
+    "capacity_basis": "rated_power(high_tier)",
+    "bidirectional": true,
+    "lossless": true
+   }
+  },
+  {
+   "id": "base:transformer_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "class": "line",
+    "tier": 5,
+    "high_tier": 5,
+    "low_tier": 4,
+    "high_width": 1,
+    "low_width": 4,
+    "capacity_basis": "rated_power(high_tier)",
+    "bidirectional": true,
+    "lossless": true
+   }
+  },
+  {
+   "id": "base:transformer_t6",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "class": "line",
+    "tier": 6,
+    "high_tier": 6,
+    "low_tier": 5,
+    "high_width": 1,
+    "low_width": 4,
+    "capacity_basis": "rated_power(high_tier)",
+    "bidirectional": true,
+    "lossless": true
+   }
+  },
+  {
+   "id": "base:transformer_t7",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "class": "line",
+    "tier": 7,
+    "high_tier": 7,
+    "low_tier": 6,
+    "high_width": 1,
+    "low_width": 4,
+    "capacity_basis": "rated_power(high_tier)",
+    "bidirectional": true,
+    "lossless": true
+   }
+  },
+  {
+   "id": "base:insulation_layer",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "component",
+    "note": "一级粗铜线的包覆"
+   }
+  },
+  {
+   "id": "base:cooling_jacket",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "class": "component",
+    "note": "超导线的低温外套"
+   }
+  },
+  {
+   "id": "base:superconductor_core",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "class": "component",
+    "note": "超导线内芯"
+   }
+  },
+  {
+   "id": "base:grid_scanner",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "tool",
+    "handheld": true,
+    "readouts": [
+     "cable_used_over_capacity",
+     "segment_tier",
+     "bottleneck_position"
+    ]
+   }
+  }
+ ]
+}

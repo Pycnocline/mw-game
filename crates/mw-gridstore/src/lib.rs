@@ -9,6 +9,7 @@ mod codec;
 pub mod hydrogen;
 pub mod lines;
 pub mod meter;
+pub mod power_grid_transmission;
 pub mod pumped;
 pub mod remote;
 pub mod switch;
