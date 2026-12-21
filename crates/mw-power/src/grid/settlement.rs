@@ -3,6 +3,66 @@
 use super::{Allocation, Arc, Grid, Power, SourceKind};
 use std::sync::Weak;
 
+/// 无储能的固定授权区间。缓存等额出力的证明，不缓存各台余量或到期时间。
+#[derive(Default)]
+pub struct FuelWindow {
+    layout: Weak<()>,
+    flows: Weak<Allocation>,
+    uniform: Option<(Power, Power)>,
+}
+
+impl FuelWindow {
+    /// 调用者已确认授权仍有效。只有终点严格早于最近事件时才扣减燃料。
+    /// 返回 false 时电网不变，调用者可把整个区间交回逐事件结算。
+    pub fn try_advance(&mut self, grid: &mut Grid, flows: &Arc<Allocation>, ms: u64) -> bool {
+        if !grid.spec.stores.is_empty() || grid.spec.sources.len() != flows.source_out.len() {
+            return false;
+        }
+        if ms == 0 {
+            return true;
+        }
+        if !grid.same_layout(&self.layout) || self.flows.as_ptr() != Arc::as_ptr(flows) {
+            self.layout = grid.layout_token();
+            self.flows = Arc::downgrade(flows);
+            self.uniform = Self::uniform(grid, flows);
+        }
+        if let Some((draw, limit)) = self.uniform {
+            // 若每台扣除后仍达到额定出力，供给凭据不变。先检查整列再写入。
+            let Some(cost) = ms.checked_mul(draw) else {
+                return false;
+            };
+            if let Some(needed) = cost.checked_add(limit) {
+                if grid.fuel.iter().all(|&held| held >= needed) {
+                    for held in &mut grid.fuel {
+                        *held -= cost;
+                    }
+                    return true;
+                }
+            }
+        }
+        // 混合电源、不同出力或接近耗尽时，沿用逐源事件和供给凭据更新规则。
+        if grid.next_event_ms(flows).is_some_and(|t| ms >= t) {
+            return false;
+        }
+        grid.advance(flows, ms);
+        true
+    }
+
+    fn uniform(grid: &Grid, flows: &Allocation) -> Option<(Power, Power)> {
+        let draw = *flows.source_out.first()?;
+        let limit = grid.spec.sources.first()?.max_output;
+        (draw > 0
+            && draw <= limit
+            && flows.source_out.iter().all(|&w| w == draw)
+            && grid
+                .spec
+                .sources
+                .iter()
+                .all(|s| s.kind == SourceKind::Fuel && s.max_output == limit))
+        .then_some((draw, limit))
+    }
+}
+
 /// 对同一份不可变分配复用稀疏电源表，换表后自动重建。小网和密集输出仍走连续扫描。
 #[derive(Default)]
 pub struct SourceIndex {

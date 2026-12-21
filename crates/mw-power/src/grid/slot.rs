@@ -25,6 +25,20 @@ impl Grid {
         Arc::downgrade(&self.supply)
     }
 
+    /// 比较此前取得的拓扑凭据，无需每帧增加和释放一次弱引用。
+    pub fn same_layout(&self, token: &Weak<()>) -> bool {
+        token.as_ptr() == Arc::as_ptr(&self.layout)
+    }
+
+    /// 比较此前取得的供给凭据。仅与相同拓扑的供电决定一起使用。
+    pub fn same_supply(&self, token: &Weak<()>) -> bool {
+        token.as_ptr() == Arc::as_ptr(&self.supply)
+    }
+
+    pub(crate) fn detached_edges(&self) -> Option<[usize; 2]> {
+        self.detached.as_ref().map(|gap| gap.edges)
+    }
+
     /// Isolate one terminal-free degree-two cable node. Reject stale or
     /// partial edits before touching either link. Other nodes keep their IDs.
     pub fn unplug_cable_block(&mut self, node: usize, edges: [usize; 2]) -> bool {

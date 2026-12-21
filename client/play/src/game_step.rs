@@ -267,11 +267,7 @@ impl VoxelGame {
             FrameOutput {
                 camera: out.camera,
                 meshes: update.meshes,
-                removed: {
-                    let mut r = self.take_stale_meshes();
-                    r.extend(update.removed);
-                    r
-                },
+                removed: self.take_stale_meshes(update.removed),
                 target: out.target,
                 mining: out.mining,
                 holding: name,

@@ -1,5 +1,6 @@
 //! 方块工场。配方、加工状态和工厂时钟归工场所有，设备和管线在同一工厂内推进。
 mod choices;
+mod regions;
 use mw_content::default_items;
 use mw_content::Content;
 use mw_items::{ItemRegistry, RecipeRegistry};

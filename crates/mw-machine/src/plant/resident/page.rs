@@ -2,7 +2,14 @@
 //! 熄火的行冻结，整批恰好完工的行转入待开工序列。
 use super::super::{parallel::Cell, read_lock, Machine, ProductionRow};
 use mw_power::{LoadReq, Wait};
+use std::sync::Arc;
+mod column;
+mod grant;
+mod projection;
+use column::Periods;
+pub(in crate::plant) use projection::Snapshot;
 
+#[derive(Clone, Copy)]
 struct Clock {
     served: u64,
     left: u64,
@@ -22,20 +29,27 @@ struct Stock {
     power: u64,
 }
 
-pub(super) struct Page {
-    stock: Vec<Stock>,
-    same_items: Option<(u32, u32)>,
+pub(in crate::plant) struct Page {
+    stock: Arc<Vec<Stock>>,
+    cargo: Cargo,
+    periods: Option<Periods>,
+    pub(in crate::plant) same_items: Option<(u32, u32)>,
+    pub(in crate::plant) stamp: Arc<()>,
+    pub(in crate::plant) revision: u64,
     rows: Vec<Clock>,
-    requests: Vec<LoadReq>,
+    pub(super) requests: Vec<LoadReq>,
     pub running: Vec<LoadReq>,
     pub starts: Vec<LoadReq>,
     pub dirty: bool,
     pub bound: u64,
     pub next: u64,
     pub grant: [usize; 2],
-    changed: bool,
+    pub(super) counts: [usize; 2],
+    pub(super) transfers: Vec<(usize, i32)>,
+    pub(super) changed: bool,
     pending: u64,
     previous: [usize; 2],
+    waits: Vec<Wait>,
 }
 
 impl Page {
@@ -78,9 +92,13 @@ impl Page {
         let items = stock.first()?.items;
         let same_items = stock.iter().all(|s| s.items == items).then_some(items);
         Some(Self {
+            periods: Periods::collect(&stock, &rows),
             same_items,
+            stamp: Arc::new(()),
+            revision: 0,
             rows,
-            stock,
+            stock: Arc::new(stock),
+            cargo: Cargo::default(),
             requests,
             bound,
             running: Vec::with_capacity(cells.len()),
@@ -89,21 +107,56 @@ impl Page {
             changed: true,
             pending: 0,
             previous: [0; 2],
+            waits: Vec::new(),
             next: u64::MAX,
             grant: [0, 0],
+            counts: [0; 2],
+            transfers: Vec::new(),
+        })
+    }
+
+    // 满供期间，只有恰在终点完工的设备进入开工队列。初次在窗口起点
+    // 求解时沿用原在制位。同一时刻再次求解时，上次开工已全部变成在制。
+    pub(super) fn request_order(&self, at: Option<u64>) -> impl Iterator<Item = (u64, bool)> + '_ {
+        self.stock.iter().zip(&self.rows).map(move |(s, c)| {
+            let start = match at {
+                None => false,
+                Some(0) => !s.running,
+                Some(t) => t >= s.first && (t - s.first) % c.duration == 0,
+            };
+            (s.power, start)
         })
     }
 
     // 其他页有完工时，只累加本页时间。待本页完工或授权变化，才落实到各行。
-    pub fn prepare(&mut self, elapsed: u64, full: bool) {
+    pub fn prepare(&mut self, elapsed: u64, full: bool, compact: bool) {
+        self.transfers.clear();
         self.pending += elapsed;
+        // 等额、无局部限流时，上一轮获准开工的申请现在全是在制。
+        // 在此之前不能重排。若还没有完工，直接平移两组计数即可。
+        if compact && self.changed && self.grant[1] != 0 {
+            let started = self.grant[1];
+            self.counts[0] += started;
+            self.counts[1] -= started;
+            self.grant = [self.grant[0] + started, 0];
+            self.changed = false;
+        }
         self.previous = self.grant;
         self.dirty = self.changed || elapsed >= self.next;
         if !self.dirty {
             self.next -= elapsed;
             return;
         }
+        if compact && self.previous == [self.rows.len(), 0] {
+            self.prepare_powered(full);
+            return;
+        }
         self.settle(full);
+        if compact {
+            let n = self.rows.iter().filter(|row| row.running).count();
+            self.counts = [n, self.rows.len() - n];
+            return;
+        }
         self.running.clear();
         self.starts.clear();
         for (row, req) in self.rows.iter().zip(&self.requests) {
@@ -113,6 +166,7 @@ impl Page {
                 self.starts.push(*req);
             }
         }
+        self.counts = [self.running.len(), self.starts.len()];
     }
 
     fn settle(&mut self, full: bool) {
@@ -126,7 +180,7 @@ impl Page {
             }
             row.served += elapsed;
             if elapsed >= row.left {
-                // 全供时可直接跨越连续续批。限电时只推进至首个完工点。
+                // 满供或已证明原位续批时可跨越多个完工点。
                 row.left = row.duration - (elapsed - row.left) % row.duration;
                 row.running = full;
             } else {
@@ -135,27 +189,12 @@ impl Page {
         }
     }
 
-    pub fn apply(&mut self) {
-        if !self.dirty {
-            if self.grant == self.previous {
-                return;
-            }
-            // 未到完工点，只须在改变供电位前结算旧授权。
-            self.settle(false);
-        }
-        self.changed = false;
-        self.next = u64::MAX;
-        let mut left = self.grant;
-        for row in &mut self.rows {
-            let n = &mut left[usize::from(!row.running)];
-            row.on = *n != 0;
-            if row.on {
-                *n -= 1;
-                self.changed |= !row.running;
-                row.running = true;
-                self.next = self.next.min(row.left);
-            }
-        }
+    // 同一供电状态内的自然续批可由时钟复原。断电、复电、进出货要另发基点。
+    fn mark_changed(&mut self) {
+        self.revision = self.revision.checked_add(1).unwrap_or_else(|| {
+            self.stamp = Arc::new(());
+            0
+        });
     }
 
     #[inline]
@@ -164,7 +203,12 @@ impl Page {
         if items != stock.items {
             return None;
         }
-        Some(Self::project(stock, &self.rows[i], elapsed + self.pending))
+        Some(Self::project(
+            stock,
+            &self.rows[i],
+            elapsed + self.pending,
+            self.cargo.at(i),
+        ))
     }
 
     // 同一物品对的整页只核对一次编号。迭代器同时顺序访问两列和调用方的输出缓冲。
@@ -172,14 +216,27 @@ impl Page {
         if self.same_items != Some(items) {
             return false;
         }
-        for ((s, c), out) in self.stock.iter().zip(&self.rows).zip(rows) {
-            *out = Self::project(s, c, elapsed + self.pending);
+        if let Some(periods) = &self.periods {
+            periods.read(
+                &self.stock[0],
+                self.rows[0].served + elapsed + self.pending,
+                rows,
+            );
+            return true;
+        }
+        for (i, ((s, c), out)) in self.stock.iter().zip(&self.rows).zip(rows).enumerate() {
+            *out = Self::project(s, c, elapsed + self.pending, self.cargo.at(i));
         }
         true
     }
 
     #[inline]
-    fn project(stock: &Stock, clock: &Clock, elapsed: u64) -> ProductionRow {
+    fn project(
+        stock: &Stock,
+        clock: &Clock,
+        elapsed: u64,
+        [received, shipped]: [u64; 2],
+    ) -> ProductionRow {
         let served = clock.served + if clock.on { elapsed } else { 0 };
         let done = if served < stock.first {
             0
@@ -192,8 +249,8 @@ impl Page {
         row.energy_used += served * stock.power;
         row.next_seq += started;
         row.remaining_batches -= started;
-        row.input -= stock.take * started as u32;
-        row.output += stock.give * done as u32;
+        row.input = (u64::from(row.input) + received - u64::from(stock.take) * started) as u32;
+        row.output = (u64::from(row.output) + u64::from(stock.give) * done - shipped) as u32;
         row
     }
 
@@ -210,10 +267,23 @@ impl Page {
         if dt > 0 {
             machine.advance_window(dt, !clock.running, None);
         }
-        machine.last_wait = if clock.on {
+        machine.last_wait = if let Some(wait) = self.waits.get(i) {
+            *wait
+        } else if clock.on {
             Wait::None
         } else {
             Wait::SourceShort
         };
+    }
+}
+
+// 生产基线保持不可变。只有货运所在页的收发计数列需要写时复制。
+#[derive(Clone, Default)]
+struct Cargo(Option<Arc<Vec<[u64; 2]>>>);
+
+impl Cargo {
+    #[inline]
+    fn at(&self, i: usize) -> [u64; 2] {
+        self.0.as_ref().map_or([0; 2], |rows| rows[i])
     }
 }

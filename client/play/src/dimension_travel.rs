@@ -215,7 +215,9 @@ impl VoxelGame {
     }
 
     /// 取走换维时撤下的旧网格键，并入本帧要移除的列表。
-    pub(crate) fn take_stale_meshes(&mut self) -> Vec<[i32; 3]> {
-        std::mem::take(&mut self.dims.travel.stale)
+    pub(crate) fn take_stale_meshes(&mut self, mut removed: Vec<[i32; 3]>) -> Vec<[i32; 3]> {
+        let mut stale = std::mem::take(&mut self.dims.travel.stale);
+        stale.append(&mut removed);
+        stale
     }
 }

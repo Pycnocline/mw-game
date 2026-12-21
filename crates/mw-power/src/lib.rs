@@ -14,6 +14,8 @@ mod mesh;
 pub mod power_materials;
 pub mod power_misc;
 pub mod power_readme;
+mod regional_loop;
+mod regions;
 mod route;
 mod scheduled;
 mod solve;
@@ -26,8 +28,10 @@ pub use alloc::{
     AllocInput, Allocation, Allocator, FlowAllocator, GreedyAllocator, LoadResult, Wait,
 };
 pub use client::PowerClient;
-pub use grid::{Grid, SourceIndex};
+pub use grid::{FuelWindow, Grid, SourceIndex};
 pub use mesh::Ring;
+pub use regional_loop::RegionalLoop;
+pub use regions::RegionalGrid;
 pub use scheduled::{ScheduledFlow, StarDispatch};
 pub use star::PageExecutor;
 pub use topology::{build_topology, Topology};

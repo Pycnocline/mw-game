@@ -70,6 +70,15 @@ impl Cycle {
         Some(Self::exclude_ports(spec, &[], None, degree))
     }
 
+    // 一次闭环求解对应一个独立分配的度表。合法拆接只改变缺口，保留其身份。
+    pub(crate) fn key(&self) -> std::sync::Weak<[u8]> {
+        Arc::downgrade(&self.degree)
+    }
+
+    pub(crate) fn cut(&self) -> Option<usize> {
+        self.missing.map(|(index, _)| index)
+    }
+
     pub(crate) fn can_detach(&self, node: usize, edges: [usize; 2]) -> bool {
         self.missing.is_none()
             && self.degree.get(node) == Some(&2)
