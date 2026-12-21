@@ -260,6 +260,18 @@ impl Line {
         }
     }
 
+    /// Cargo in the line, summed per item kind, in order of first appearance.
+    pub fn cargo_by_item(&self) -> Vec<(ItemId, u32)> {
+        let mut out: Vec<(ItemId, u32)> = Vec::new();
+        for s in self.slots.iter().flatten() {
+            match out.iter_mut().find(|(i, _)| *i == s.stack.item) {
+                Some(e) => e.1 += s.stack.count,
+                None => out.push((s.stack.item, s.stack.count)),
+            }
+        }
+        out
+    }
+
     /// Cargo of `item` anywhere in the line.
     pub fn cargo_of(&self, item: ItemId) -> u32 {
         self.slots

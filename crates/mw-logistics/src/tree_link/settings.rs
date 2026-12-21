@@ -56,4 +56,19 @@ impl TreeLink {
             .unwrap_or(0);
         cap > held.saturating_add(self.lines[i].cargo_of(item))
     }
+
+    /// Like [`Self::set_list`] for a list composed from a sorter list and a filter pipe, which may
+    /// hold up to nine items. `[NOTHING]` closes the exit.
+    pub fn set_exit_list(
+        &mut self,
+        fork: mw_world::BlockPos,
+        exit: usize,
+        list: Vec<ItemId>,
+    ) -> bool {
+        let Some((_, b)) = self.forks.iter().find(|f| f.0 == fork) else {
+            return false;
+        };
+        let mut b = super::fork::lock(b);
+        exit < b.free.len() && b.junction.set_list_up_to(exit, list, 9)
+    }
 }

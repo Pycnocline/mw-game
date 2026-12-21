@@ -10,6 +10,9 @@ use crate::{Blocked, ItemId};
 
 pub const MAX_LIST: usize = 6;
 
+/// A list holding only this item lets nothing through: no real item has this number.
+pub const NOTHING: ItemId = ItemId::MAX;
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Junction {
     lists: Vec<Vec<ItemId>>,
@@ -28,6 +31,17 @@ impl Junction {
     /// Sets an exit's whitelist. Returns false when the list is too long.
     pub fn set_list(&mut self, exit: usize, list: Vec<ItemId>) -> bool {
         if list.len() > MAX_LIST {
+            return false;
+        }
+        self.lists[exit] = list;
+        true
+    }
+
+    /// Sets an exit's list with a cap of `max` items instead of [`MAX_LIST`], for a list composed
+    /// from a sorter list and a filter pipe. An empty `list` here means "nothing passes" is the
+    /// caller's job: pass [`NOTHING`] as the only item for that.
+    pub fn set_list_up_to(&mut self, exit: usize, list: Vec<ItemId>, max: usize) -> bool {
+        if list.len() > max {
             return false;
         }
         self.lists[exit] = list;

@@ -223,3 +223,40 @@ fn the_tree_drive_state_is_saved_and_read_back() {
         "发条圈数和下次脉冲时间原样读回"
     );
 }
+
+#[test]
+fn a_filter_pipe_on_a_branch_acts_as_that_exits_sorter_condition() {
+    // 通 A 的管是过滤管，名单 {铜粉}：铜粉只去 A，铁粉没有出口列着它，走名单为空的 B。
+    let mut fx = build("base:pipe_t0", "base:pipe_filter");
+    let (copper, iron) = (fx.id("copper_dust"), fx.id("iron_dust"));
+    fx.ind.set_pipe_filter(TO_A, &["copper_dust"]).unwrap();
+    fx.settle();
+    fx.give(copper, 8);
+    fx.give(iron, 8);
+    fx.run(60);
+    assert_eq!((fx.got(A, copper), fx.got(B, copper)), (8, 0));
+    assert_eq!((fx.got(A, iron), fx.got(B, iron)), (0, 8));
+}
+
+#[test]
+fn a_branch_filter_and_a_sorter_list_are_intersected() {
+    // A 出口：分拣名单 {铁粉}，过滤管名单 {铜粉}，交集为空，出口关闭；全部走 B。
+    let mut fx = build("base:pipe_t0", "base:pipe_filter");
+    let (copper, iron) = (fx.id("copper_dust"), fx.id("iron_dust"));
+    fx.ind.set_pipe_filter(TO_A, &["copper_dust"]).unwrap();
+    fx.ind.configure(FORK, "list:1:iron_dust").unwrap();
+    fx.settle();
+    fx.give(copper, 4);
+    fx.give(iron, 4);
+    fx.run(60);
+    assert_eq!(fx.got(A, copper) + fx.got(A, iron), 0, "A 出口关闭");
+    assert_eq!(fx.got(B, copper) + fx.got(B, iron), 8, "货全走 B，一件不丢");
+    // 名单放宽成 {铜粉, 铁粉}：交集是铁粉，铁粉去 A。
+    fx.ind
+        .set_pipe_filter(TO_A, &["copper_dust", "iron_dust"])
+        .unwrap();
+    fx.settle();
+    fx.give(iron, 4);
+    fx.run(60);
+    assert_eq!(fx.got(A, iron), 4);
+}

@@ -266,3 +266,35 @@ fn a_clockwork_pump_pulses_once_per_turn_and_the_filter_applies() {
         Some(Drive::Clockwork { turns: 0 })
     );
 }
+
+#[test]
+fn a_root_limiter_cuts_a_pump_packet_to_2_of_4_and_returns_the_rest() {
+    let mut r = run(20, 4);
+    r.link.set_pump(Some(Pump::started(Drive::Hand, 0)), None);
+    assert!(r.link.set_limit(0, Some(2)));
+    assert!(r.link.hand_pulse(0));
+    r.link.deliver(60_000);
+    assert_eq!(count(&r.a, 1) + count(&r.b, 1), 2);
+    assert_eq!(count(&r.src, 1), 18);
+}
+
+#[test]
+fn a_composed_exit_list_may_hold_nine_items_and_can_close_the_exit() {
+    let mut r = run(0, 4);
+    let nine: Vec<u32> = (1..=9).collect();
+    assert!(r.link.set_exit_list(at(3, 0), 0, nine));
+    assert!(!r.link.set_exit_list(at(3, 0), 0, (1..=10).collect()));
+    assert!(r
+        .link
+        .set_exit_list(at(3, 0), 0, vec![mw_logistics::junction::NOTHING]));
+    r.src
+        .write()
+        .unwrap()
+        .set_slot(0, Some(Stack { item: 1, count: 8 }));
+    r.link.deliver(60_000);
+    assert_eq!(
+        (count(&r.a, 1), count(&r.b, 1)),
+        (0, 8),
+        "关闭的出口一件不收"
+    );
+}

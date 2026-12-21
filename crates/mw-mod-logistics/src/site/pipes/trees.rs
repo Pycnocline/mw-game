@@ -224,9 +224,14 @@ impl Pipes {
         back
     }
 
-    /// 把分拣名单落到各岔口的出口上。
+    /// 把分拣名单落到各岔口的出口上；出口段里有过滤管时一并算进去（见 `tree_settings.rs`）。
     pub(super) fn apply_lists(&mut self) {
-        let Self { trees, lists, .. } = self;
+        let Self {
+            trees,
+            lists,
+            filters,
+            ..
+        } = self;
         let mut set = trees.set.write().unwrap_or_else(|e| e.into_inner());
         for (run, link) in trees.runs.iter().zip(set.items.iter_mut()) {
             for &(fork, _, _) in &run.tree.forks {
@@ -237,8 +242,9 @@ impl Pipes {
                     .filter(|s| s.from == Start::Fork(fork))
                     .count();
                 for exit in 0..exits {
-                    let list = lists.get(&(fork, exit as u8)).cloned().unwrap_or_default();
-                    link.set_list(fork, exit, list);
+                    let list =
+                        super::tree_settings::exit_list(&run.tree, lists, filters, fork, exit);
+                    link.set_exit_list(fork, exit, list);
                 }
             }
         }
