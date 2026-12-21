@@ -180,7 +180,7 @@ def kit_icons(size):
     icons = {"stick": stick(size), "gear": gear(size), "wire": wire(size), "circuit": circuit(size),
              "coal": lump(size, "coal"), "charcoal": lump(size, "bark"),
              "sulfur": lump(size, "sulfur"), "quartz": lump(size, "quartz"),
-             "bucket": bucket(size)}
+             "bucket": bucket(size), "plate": plate(size, "iron")}
     for name, liquid in BUCKET_LIQUIDS.items():
         icons[name] = bucket(size, liquid)
     for metal in ("copper", "iron", "tin", "zinc", "nickel"):
