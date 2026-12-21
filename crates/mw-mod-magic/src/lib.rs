@@ -7,12 +7,14 @@
 #![warn(missing_docs)]
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
+mod base_spectra;
 mod brew;
 mod codec;
 mod distill;
 mod gates;
 mod gear;
 mod gear_codec;
+mod intent;
 mod manifest;
 mod net;
 mod net_bench;
@@ -38,6 +40,7 @@ pub use brew::{BrewCauldron, BrewView, BREW_ID};
 pub use distill::{DistillView, HerbDistillery, DISTILL_ID};
 pub use gates::{required_research, UNLOCKS};
 pub use gear::{MagicGear, MagicGearModule, PlayerGear, GEAR_ID};
+pub use intent::{base_material_items, translate_intent};
 pub use manifest::MANIFEST;
 pub use net::EssenceNet;
 pub use net_bench::BenchStage;

@@ -153,6 +153,15 @@ pub enum AuthorityCommand {
     },
     /// 死后重生：体征与饱腹恢复，回到绑定且仍在的床边，否则回到出生点。只有死亡中的发令玩家能用。
     Respawn,
+    /// 玩家意图：只说要做什么，数值由服务端从权威状态推出（见 `mw_packs::translate_intent`）。
+    Intent {
+        /// 目标系统标识。
+        system: String,
+        /// 动作名。
+        verb: String,
+        /// 动作参数（格号、研究项之类）。
+        arg: String,
+    },
 }
 
 pub(super) fn chunk_of_block(pos: &[i32; 3]) -> ChunkPos {
@@ -173,7 +182,8 @@ impl AuthorityCommand {
             | Self::GridClear
             | Self::Throw { .. }
             | Self::Palette { .. }
-            | Self::Respawn => ChunkPos::new(0, 0, 0),
+            | Self::Respawn
+            | Self::Intent { .. } => ChunkPos::new(0, 0, 0),
             Self::Door { lower: pos, .. } | Self::Sleep { bed: pos } => chunk_of_block(pos),
             Self::PlaceBlock { pos, .. }
             | Self::Break { pos, .. }
@@ -208,7 +218,8 @@ impl AuthorityCommand {
             | Self::GridClear
             | Self::Throw { .. }
             | Self::Palette { .. }
-            | Self::Respawn => None,
+            | Self::Respawn
+            | Self::Intent { .. } => None,
             Self::Door { .. } | Self::Sleep { .. } => Some(self.chunk_pos()),
             Self::PlaceBlock { .. }
             | Self::Break { .. }

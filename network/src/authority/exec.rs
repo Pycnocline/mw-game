@@ -87,6 +87,9 @@ pub(super) fn execute_command(
         AuthorityCommand::Factory { .. } => {
             super::exec_factory::run_factory_cmd(st, ticket, (player, op, digest), cmd, now)
         }
+        AuthorityCommand::Intent { .. } => {
+            super::exec_intent::run_intent(st, ticket, (player, op, digest), cmd, now)
+        }
         AuthorityCommand::Respawn => {
             super::exec_respawn::run_respawn(st, ticket, (player, op, digest), now)
         }

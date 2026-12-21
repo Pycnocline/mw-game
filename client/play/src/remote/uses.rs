@@ -12,7 +12,7 @@ use mw_vitals::DamageSource;
 use mw_world::{BlockPos, BlockRegistry};
 
 impl VoxelGame {
-    fn push_remote_use(&mut self, cmd: RemoteCmd) {
+    pub(crate) fn push_remote_use(&mut self, cmd: RemoteCmd) {
         if let Some(edits) = self.remote_edits.as_mut() {
             edits.sync.uses.push(cmd);
         }

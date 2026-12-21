@@ -117,6 +117,15 @@ pub enum SessionCmd {
         /// 放置环境编码，`LOOK_NONE` 表示按手持方块原样放。
         look: u8,
     },
+    /// 玩家意图：数值由服务端推出，见 [`AuthorityCommand::Intent`]。
+    Intent {
+        /// 目标系统标识。
+        system: String,
+        /// 动作名。
+        verb: String,
+        /// 动作参数。
+        arg: String,
+    },
 }
 
 impl SessionCmd {
@@ -173,6 +182,7 @@ impl SessionCmd {
                 count,
                 expect_rev,
             },
+            Self::Intent { system, verb, arg } => AuthorityCommand::Intent { system, verb, arg },
             life @ (Self::Eat { .. } | Self::Door { .. } | Self::Sleep { .. } | Self::Respawn) => {
                 life.life_authority()
             }

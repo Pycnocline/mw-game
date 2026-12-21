@@ -49,7 +49,12 @@ impl ItemStore for ChestBridge {
     }
 
     fn fill_level(&self) -> Option<(u32, u32)> {
-        Some(self.0.read().unwrap_or_else(|e| e.into_inner()).fill_level())
+        Some(
+            self.0
+                .read()
+                .unwrap_or_else(|e| e.into_inner())
+                .fill_level(),
+        )
     }
 
     fn held(&self, item: u32) -> Option<u32> {
