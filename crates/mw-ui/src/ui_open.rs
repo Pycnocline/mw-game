@@ -1,11 +1,12 @@
 //! 打开标签页、名单页、储罐页和库网终端页。
 
+use crate::drive_screen::{DriveDisk, DriveScreen};
 use crate::label_screen::{LabelScreen, TagChoice, TagPalette};
 use crate::list_screen::{ListRow, ListScreen};
 use crate::route_screen::RouteScreen;
 use crate::tank_screen::{TankRow, TankScreen};
 use crate::ui::{Screen, Ui};
-use crate::vault_screen::{VaultRow, VaultScreen};
+use crate::vault_screen::{VaultPreview, VaultRow, VaultScreen};
 
 impl Ui {
     /// 打开管线标签页。`choice` 是这个标签现有的设置，`palette` 由材质包给出。
@@ -69,6 +70,25 @@ impl Ui {
     pub fn set_vault_rows(&mut self, rows: Vec<VaultRow>) {
         if let Screen::Vault(s) = &mut self.screen {
             s.set_rows(rows);
+        }
+    }
+
+    /// 换上合成区的成品预览。终端页没开着时什么也不做。
+    pub fn set_vault_preview(&mut self, preview: Option<VaultPreview>) {
+        if let Screen::Vault(s) = &mut self.screen {
+            s.set_preview(preview);
+        }
+    }
+
+    /// 打开磁盘驱动器窗口。`disks` 按盘位顺序，空位为 `None`。
+    pub fn open_drive(&mut self, disks: Vec<Option<DriveDisk>>) {
+        self.screen = Screen::Drive(Box::new(DriveScreen::new(self.size, disks)));
+    }
+
+    /// 换上处理后的盘位状态。驱动器窗口没开着时什么也不做。
+    pub fn set_drive_disks(&mut self, disks: Vec<Option<DriveDisk>>) {
+        if let Screen::Drive(s) = &mut self.screen {
+            s.set_disks(disks);
         }
     }
 }

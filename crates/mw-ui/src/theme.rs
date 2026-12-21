@@ -22,3 +22,12 @@ pub const SLOT_GAP: f32 = 3.0;
 pub const PAD: f32 = 10.0;
 pub const TEXT_SIZE: f32 = 12.0;
 pub const TITLE_SIZE: f32 = 14.0;
+
+/// 存储网络窗口的金属外壳：深灰钢板、亮边、铜橙描线、青色发光。
+pub const STEEL: Color = Color::rgb(0x2a2c33);
+pub const STEEL_DARK: Color = Color::rgb(0x121317);
+pub const STEEL_LIGHT: Color = Color::rgb(0x4d505b);
+pub const WELL: Color = Color::rgb(0x1b1a22);
+pub const WELL_HOVER: Color = Color::rgb(0x2c2a38);
+pub const CYAN: Color = Color::rgb(0x35d8e8);
+pub const CYAN_DIM: Color = Color::rgb(0x1c7e8a);

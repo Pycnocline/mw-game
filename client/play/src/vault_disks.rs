@@ -229,8 +229,9 @@ fn rack_use(
     s: &mut crate::survival::Survival<'_>,
     pos: BlockPos,
 ) -> Option<String> {
-    let held = s.inv.held();
-    match vault.use_rack(pos, held, s.items) {
+    // 空手右键开驱动器窗口，取盘在窗口里做，这里不再直接弹出最后一张。
+    let held = s.inv.held()?;
+    match vault.use_rack(pos, Some(held), s.items) {
         RackUse::Nothing => None,
         RackUse::Full => Some(crate::i18n::tr("play.vault.rack_full")),
         RackUse::Inserted => {

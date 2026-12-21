@@ -5,6 +5,7 @@ use mw_items::{ItemRegistry, PlayerInv, RecipeRegistry};
 use crate::action::UiAction;
 use crate::creative_screen::CreativeScreen;
 use crate::draw::DrawList;
+use crate::drive_screen::DriveScreen;
 use crate::hud;
 use crate::input::{Key, UiEvent};
 use crate::inventory_screen::InventoryScreen;
@@ -41,6 +42,7 @@ pub enum Screen {
     Tank(Box<TankScreen>),
     Disposal(Box<crate::disposal_screen::Screen>),
     Vault(Box<VaultScreen>),
+    Drive(Box<DriveScreen>),
     Menu(Box<Menu>),
 }
 
@@ -194,6 +196,7 @@ impl Ui {
             Screen::Tank(s) => s.event(ev),
             Screen::Disposal(s) => s.event(ev),
             Screen::Vault(s) => s.event(ev),
+            Screen::Drive(s) => s.event(ev),
             Screen::Menu(s) => s.event(ev),
         };
         if let Screen::Menu(m) = &self.screen {
@@ -285,7 +288,8 @@ impl Ui {
             Screen::Frequency(s) => s.draw(data.items, player, out),
             Screen::Tank(s) => s.draw(out),
             Screen::Disposal(s) => s.draw(out),
-            Screen::Vault(s) => s.draw(out),
+            Screen::Vault(s) => s.draw(data.items, out),
+            Screen::Drive(s) => s.draw(data.items, out),
             Screen::Menu(s) => s.draw(out),
         }
     }

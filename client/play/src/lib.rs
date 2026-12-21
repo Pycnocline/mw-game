@@ -155,7 +155,11 @@ mod vault;
 #[cfg(feature = "vault")]
 mod vault_api;
 #[cfg(feature = "vault")]
+mod vault_craft;
+#[cfg(feature = "vault")]
 mod vault_disks;
+#[cfg(feature = "vault")]
+mod vault_drive;
 #[cfg(feature = "vault")]
 mod vault_region;
 #[cfg(feature = "vault")]
@@ -269,7 +273,11 @@ pub use vault::{disk_for, VaultNet};
 #[cfg(feature = "vault")]
 pub use vault_api::{VaultFilter, VaultLine};
 #[cfg(feature = "vault")]
+pub use vault_craft::{CraftPreview, Pattern};
+#[cfg(feature = "vault")]
 pub use vault_disks::{disk_stack, stack_disk, RackUse, DISK_ENTRY};
+#[cfg(feature = "vault")]
+pub use vault_drive::DriveSlot;
 #[cfg(feature = "vault")]
 pub use vault_region::REGION_ENTRY;
 

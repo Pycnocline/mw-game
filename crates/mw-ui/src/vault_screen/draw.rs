@@ -1,0 +1,141 @@
+//! 合成终端窗口的绘制：钢板外壳、物品网格、侧栏与悬停提示。
+
+use mw_items::{ItemId, ItemRegistry};
+
+use super::*;
+use crate::draw::{Align, Color, DrawList};
+use crate::metal::{grouped, metal_panel, scrollbar, short_count, side_button, well};
+use crate::widgets::{button, tooltip_lines};
+
+impl VaultScreen {
+    pub fn draw(&self, items: &ItemRegistry, out: &mut DrawList) {
+        out.fill(Rect::new(0.0, 0.0, self.size.0, self.size.1), SCRIM);
+        metal_panel(out, self.rect, &crate::i18n::tr("ui.vault.title"));
+        let hover = |r: Rect| r.contains(self.pointer.0, self.pointer.1);
+        self.draw_search(out);
+        let tab = match self.query.tab {
+            VaultTab::Both => "ui.vault.tab.all",
+            VaultTab::Items => "ui.vault.tab.items",
+            VaultTab::Fluids => "ui.vault.tab.fluids",
+        };
+        let sort = match self.query.sort {
+            VaultSort::Name => "ui.vault.side.name",
+            VaultSort::Count => "ui.vault.side.count",
+        };
+        let dir = if self.query.descending { "↓" } else { "↑" };
+        let glyphs = [
+            crate::i18n::tr(tab)
+                .chars()
+                .next()
+                .unwrap_or('?')
+                .to_string(),
+            crate::i18n::tr(sort),
+            dir.to_string(),
+        ];
+        for (i, g) in glyphs.iter().enumerate() {
+            let r = self.side_rect(i);
+            side_button(out, r, g, hover(r), false);
+        }
+        for i in 0..COLS * VISIBLE_ROWS {
+            let r = self.cell_rect(i);
+            well(out, r, hover(r) && self.row_at(i).is_some());
+            if let Some(row) = self.row_at(i) {
+                self.draw_row(out, items, r, row);
+            }
+        }
+        scrollbar(
+            out,
+            self.track(),
+            self.first,
+            self.total_rows(),
+            VISIBLE_ROWS,
+        );
+        self.draw_craft(items, out);
+        let put = self.put_rect();
+        button(
+            out,
+            put,
+            &crate::i18n::tr("ui.vault.deposit"),
+            hover(put),
+            true,
+        );
+        self.draw_tip(items, out);
+    }
+
+    fn draw_search(&self, out: &mut DrawList) {
+        let sb = self.search_rect();
+        out.fill(sb, STEEL_DARK);
+        out.frame(sb, CYAN_DIM, 1.0);
+        let (text, color) = if self.query.search.is_empty() {
+            (crate::i18n::tr("ui.vault.search_hint"), TEXT_DIM)
+        } else {
+            (format!("{}_", self.query.search), CYAN)
+        };
+        out.text(
+            sb.x + 5.0,
+            sb.y + 4.0,
+            &text,
+            TEXT_SIZE + 1.0,
+            color,
+            Align::Left,
+        );
+    }
+
+    fn draw_row(&self, out: &mut DrawList, items: &ItemRegistry, r: Rect, row: &VaultRow) {
+        let icon = r.inset(4.0);
+        if !row.fluid && (row.key as usize) < items.len() {
+            let id = ItemId(row.key);
+            out.item(icon, id, Color::rgb(items.get(id).color));
+        } else {
+            // 流体没有物品图标，画一块青色液面。
+            out.fill(icon.inset(3.0), CYAN_DIM);
+            out.frame(icon.inset(3.0), CYAN, 1.0);
+        }
+        // 流体按桶显示，不足一桶写毫升。
+        let label = match (row.fluid, row.count) {
+            (true, n) if n < BUCKET_ML => format!("{n}mL"),
+            (true, n) => format!("{}B", short_count(n / BUCKET_ML)),
+            (false, n) => short_count(n),
+        };
+        out.text(
+            r.right() - 2.0,
+            r.bottom() - 12.0,
+            label,
+            10.0,
+            TEXT,
+            Align::Right,
+        );
+        if row.craftable {
+            out.fill(Rect::new(r.x + 2.0, r.y + 2.0, 4.0, 4.0), CYAN);
+        }
+    }
+
+    fn draw_tip(&self, items: &ItemRegistry, out: &mut DrawList) {
+        let (x, y) = self.pointer;
+        if self.craft_tip(items, out) {
+            return;
+        }
+        for i in 0..3 {
+            if self.side_rect(i).contains(x, y) {
+                let key = ["ui.vault.tip.tab", "ui.vault.tip.sort", "ui.vault.tip.dir"][i];
+                tooltip_lines(out, &[&crate::i18n::tr(key)], x, y, self.size);
+                return;
+            }
+        }
+        let Some(row) = (0..COLS * VISIBLE_ROWS)
+            .find(|&i| self.cell_rect(i).contains(x, y))
+            .and_then(|i| self.row_at(i))
+        else {
+            return;
+        };
+        let amount = if row.fluid {
+            format!("{} mL", grouped(row.count))
+        } else {
+            grouped(row.count)
+        };
+        let stored = crate::i18n::tr_args("ui.vault.tip.stored", &[("n", &amount)]);
+        let hint = crate::i18n::tr("ui.vault.tip.take");
+        let pick = crate::i18n::tr("ui.vault.tip.pick");
+        tooltip_lines(out, &[&row.name, &stored, &hint, &pick], x, y, self.size);
+    }
+}

@@ -37,6 +37,21 @@ pub enum UiAction {
     },
     /// 把手持的物品存入库网。
     VaultPutHeld,
+    /// 合成终端的摆放变了：外壳据此算出成品预览并换上。
+    VaultPattern([Option<u32>; 9]),
+    /// 点了成品：按摆放从网络取料制作，`all` 为真时连续做到上限。
+    VaultCraft {
+        pattern: [Option<u32>; 9],
+        all: bool,
+    },
+    /// 磁盘驱动器窗口：取出这个盘位里的盘。
+    DriveEject {
+        slot: usize,
+    },
+    /// 磁盘驱动器窗口：把手持的盘插进这个空盘位。
+    DriveInsert {
+        slot: usize,
+    },
     /// 玩家明确点下销毁或取回按钮。
     Dispose {
         recover: bool,

@@ -155,13 +155,19 @@ impl VoxelGame {
                     furnace = base.furnaces.is_furnace(world, p).then_some(p);
                     #[cfg(feature = "vault")]
                     {
+                        // 盘架：空手或手持非盘物品开驱动器窗口，手持盘照旧是插入。
+                        let holds_disk = survival.as_deref().is_some_and(|s| {
+                            s.inv.held().is_some_and(|h| {
+                                crate::vault::disk_for(&s.items.get(h.item).key).is_some()
+                            })
+                        });
                         opened_vault = self
                             .dim
                             .simulation
                             .state()
                             .vault
                             .as_ref()
-                            .filter(|v| v.is_terminal(p))
+                            .filter(|v| v.is_terminal(p) || (v.is_rack(p) && !holds_disk))
                             .map(|_| p);
                     }
                     bench = self.dim.streamer.world().block(p)

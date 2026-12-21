@@ -7,6 +7,7 @@ mod creative_ops;
 pub mod creative_screen;
 mod disposal_screen;
 pub mod draw;
+pub mod drive_screen;
 pub mod frequency;
 mod grid_buttons;
 pub mod hud;
@@ -25,6 +26,7 @@ pub mod machine_recipe;
 pub mod machine_spec;
 pub mod machine_valve;
 pub mod menu;
+pub mod metal;
 pub mod notice;
 pub mod pack_ui;
 pub mod pad_binds_page;
@@ -53,6 +55,7 @@ pub mod widgets;
 
 pub use action::UiAction;
 pub use draw::{DrawCmd, DrawList, Painter, Rect};
+pub use drive_screen::{DriveDisk, DriveScreen};
 pub use input::{Button, Key, UiEvent};
 pub use inventory_layout::tallest_panel;
 pub use keybinds::accessibility::{Accessibility, HoldMode, LatchSlot, LatchState};
@@ -74,5 +77,5 @@ pub use title::{
     WorldProfileKind,
 };
 pub use ui::{Data, Screen, Ui};
-pub use vault_screen::{VaultQuery, VaultRow, VaultScreen, VaultSort, VaultTab};
+pub use vault_screen::{VaultPreview, VaultQuery, VaultRow, VaultScreen, VaultSort, VaultTab};
 pub use widgets::{draw_focus_ring, nav_grid};
