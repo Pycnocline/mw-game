@@ -152,6 +152,11 @@ impl Loadout {
         self.worn.values().flatten()
     }
 
+    /// 全部已戴饰品，按槽类顺序、槽内先戴先列；按此顺序重新戴上可还原（存档用）。
+    pub fn worn(&self) -> Vec<&Trinket> {
+        self.all().collect()
+    }
+
     /// 某效果类生效的数值：同类只取最高的一件，没有则为 `None`。
     pub fn effective(&self, class: &str) -> Option<u32> {
         self.all()

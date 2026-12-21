@@ -39,6 +39,20 @@ impl TrainingDummy {
             .sum()
     }
 
+    /// 最近 1 秒窗口内尚未清走的命中（毫秒，伤害），按先后顺序，存档用。
+    pub fn recent(&self) -> Vec<(u64, u32)> {
+        self.recent.iter().copied().collect()
+    }
+
+    /// 由存档的各部分还原：窗口内命中、最近一次伤害、累计伤害。
+    pub fn from_parts(recent: Vec<(u64, u32)>, last: Option<u32>, total: u64) -> Self {
+        Self {
+            recent: recent.into(),
+            last,
+            total,
+        }
+    }
+
     /// 累计伤害，只用来比较，不影响木桩。
     pub fn total_damage(&self) -> u64 {
         self.total

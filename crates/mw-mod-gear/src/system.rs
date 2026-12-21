@@ -1,6 +1,10 @@
 //! 装备、背包与照明运行时系统：工具磨损修复、背包吸收过滤与照明功耗。
 
+use crate::extra::ToolExtra;
 use crate::{codec, commands, GEAR_ID};
+use mw_gear::tools_accessory_slots::Loadout;
+use mw_gear::tools_modular_tools_3::KitLedger;
+use mw_gear::tools_tool_material_traits_later::TrainingDummy;
 use mw_gear::{builtin, MaterialTable, ToolState};
 use mw_runtime::{Context, Stage, System, Wake};
 use mw_wear::{energy_for_ms, min_ambient, Bag, Darkness};
@@ -19,6 +23,10 @@ pub struct GearSystem {
     pub(crate) lamps: BTreeMap<u32, LampEntry>,
     pub(crate) dirty: bool,
     pub(crate) queued: Vec<ToolEvent>,
+    pub(crate) extras: BTreeMap<u32, ToolExtra>,
+    pub(crate) loadout: Loadout,
+    pub(crate) kits: KitLedger,
+    pub(crate) dummies: BTreeMap<u32, TrainingDummy>,
 }
 
 impl Default for GearSystem {
@@ -39,6 +47,10 @@ impl GearSystem {
             lamps: BTreeMap::new(),
             dirty: false,
             queued: Vec::new(),
+            extras: BTreeMap::new(),
+            loadout: Loadout::default(),
+            kits: KitLedger::default(),
+            dummies: BTreeMap::new(),
         }
     }
 
@@ -54,6 +66,7 @@ impl GearSystem {
         for entry in self.lamps.values_mut().filter(|e| e.lamp.on) {
             entry.on_ms = entry.on_ms.saturating_add(dt);
         }
+        self.regen(dt);
         self.now_ms = now;
     }
 
@@ -112,7 +125,8 @@ impl System for GearSystem {
             .tools
             .iter()
             .filter_map(|(&id, t)| {
-                let stats = t.parts.stats(&self.table)?;
+                let ex = self.extras.get(&id);
+                let (stats, _) = crate::extra::effective(&self.table, t, ex)?;
                 Some(ToolView {
                     id,
                     shape: t.parts.shape,
@@ -121,6 +135,9 @@ impl System for GearSystem {
                     durability: stats.durability,
                     wear: t.wear,
                     broken: t.is_broken(stats.durability),
+                    haste_percent: ex.map_or(0, |e| e.mods.haste_percent()),
+                    reinforce_percent: ex.map_or(0, |e| e.mods.reinforce_percent()),
+                    timber: ex.is_some_and(|e| e.mods.has_timber()),
                 })
             })
             .collect();
@@ -167,6 +184,8 @@ impl System for GearSystem {
             tools,
             bags,
             lamps,
+            trinkets: crate::outfit::view(&self.loadout),
+            dummies: crate::outfit::dummies(&self.dummies, self.now_ms),
         }
     }
 
