@@ -151,7 +151,7 @@ fn commit(
         .ok_or_else(|| anyhow!("no factory line"))?;
     let mut receipt = CommandReceipt {
         chunk: cmd.chunk_pos(),
-        revision: host.rev() + 1,
+        revision: host.rev() + u64::from(!factory_stage.ops().is_empty()),
         placements: 0,
     };
     let mut parts = Vec::new();

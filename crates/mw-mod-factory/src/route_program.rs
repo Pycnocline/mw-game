@@ -8,6 +8,8 @@
 
 use crate::route_op::{parse_route, RouteOp};
 
+/// 程序盘的附加数据键，值为 [`encode_program`] 的完整字节。
+pub const PROGRAM_KEY: &str = "route.program";
 /// 第一行的版本标记。
 pub const PROGRAM_MAGIC: &str = "mw-route-program 1";
 /// 程序最多几行设置（扩位件 2 个加上限内的模块位）。

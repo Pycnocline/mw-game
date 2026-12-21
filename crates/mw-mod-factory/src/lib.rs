@@ -33,7 +33,8 @@ pub use op::{
 };
 pub use route_op::{parse_route, route_keys, RouteAdd, RouteOp, ROUTE_PREFIX};
 pub use route_program::{
-    decode_program, encode_program, PROGRAM_BYTES_MAX, PROGRAM_LINES_MAX, PROGRAM_MAGIC,
+    decode_program, encode_program, PROGRAM_BYTES_MAX, PROGRAM_KEY, PROGRAM_LINES_MAX,
+    PROGRAM_MAGIC,
 };
 pub use route_remote::{
     decode_bind, encode_bind, remote_order, RemoteError, BIND_KEY, ZONE_RADIUS,

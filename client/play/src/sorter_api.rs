@@ -40,9 +40,18 @@ impl VoxelGame {
 
     /// 这一格是不是调度节点：右键开调度节点页而不是名单页。
     pub fn is_route_node(&self, p: BlockPos) -> bool {
-        self.registry()
-            .lookup("base:route_node")
-            .is_some_and(|id| self.block(p) == Some(id))
+        self.block(p)
+            .and_then(|id| self.registry().def(id))
+            .is_some_and(|d| matches!(d.name.as_str(), "base:route_node" | "base:route_desk_block"))
+    }
+
+    pub(crate) fn opens_pipe_settings(&self, p: BlockPos) -> bool {
+        self.is_route_node(p)
+            || self.is_filter_pipe(p)
+            || self
+                .registry()
+                .lookup("base:pipe_sorter")
+                .is_some_and(|id| self.block(p) == Some(id))
     }
 
     /// 调度节点不含扩位件的模块位数。
@@ -55,8 +64,11 @@ impl VoxelGame {
         self.industry().map_or_else(Vec::new, |i| i.config_of(p))
     }
 
-    /// 给一格管件设置 `spec`。工厂包没启用时返回错误文本。
+    /// 给一格管件设置 `spec`。整盘程序须经 `configure_held` 从手持盘载入。
     pub fn configure_pipe(&mut self, p: BlockPos, spec: &str) -> Result<(), String> {
+        if mw_actions::factory::is_disk_program(spec) {
+            return Err("程序内容必须取自手持盘".into());
+        }
         self.industry()
             .ok_or_else(|| "工厂包未启用".to_owned())?
             .configure(p, spec)
