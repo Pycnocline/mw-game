@@ -38,6 +38,7 @@ mod use_block;
 mod vacuum;
 mod window;
 mod window_codec;
+mod world_pump;
 
 pub use cargo_mark::{item_color, CargoMark};
 pub use chest_sync::{ChestSource, ChestSync, SourceSlot, WriteBack};
@@ -59,3 +60,4 @@ pub use vacuum::{
     VACUUM_BLOCK,
 };
 pub use window::FactoryView;
+pub use world_pump::WorldAccess;
