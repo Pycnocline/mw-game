@@ -77,4 +77,23 @@ pub const INDUSTRY_GROUPS: &[ShardGroup] = &[
     group!("industry-circuits"),
     // 手摇发电机：放在最后，前面的物品与方块编号保持不变。
     group!("power-hand-crank"),
+    // 后期内容分组（phase:later）：全部追加在末尾，前面的物品与方块编号保持不变。
+    group!("industry-chemistry-later"),
+    group!("industry-cls-machine-later"),
+    group!("industry-cls-material-later"),
+    group!("industry-misc-later"),
+    group!("industry-ore-later"),
+    group!("industry-structures-later"),
+    group!("power-energy-storage-later"),
+    group!("power-fission-core-later"),
+    group!("power-fusion-later"),
+    group!("power-grid-transmission-later"),
+    group!("power-misc-later"),
+    group!("power-power-monitoring-later"),
+    group!("power-steam-boilers-later"),
+    group!("logistics-drawers-later"),
+    group!("logistics-machine-covers-later"),
+    group!("logistics-misc-later"),
+    group!("logistics-routed-pipes-later"),
+    group!("logistics-x-later"),
 ];

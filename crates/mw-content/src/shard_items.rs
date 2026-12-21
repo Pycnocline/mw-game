@@ -216,7 +216,8 @@ pub fn append_shard_items(
         if is_known(&b.key) || !shell_keys.insert(b.key.clone()) {
             continue;
         }
-        items.push(json!({"key": b.key, "name": b.key, "category": "device",
+        let name = zh_name(&b.key).unwrap_or(&b.key);
+        items.push(json!({"key": b.key, "name": name, "category": "device",
                           "max_stack": DEFAULT_STACK, "color": DEFAULT_COLOR}));
         report.logistics_items_added += 1;
     }

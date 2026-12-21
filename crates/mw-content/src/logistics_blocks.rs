@@ -6,6 +6,9 @@
 
 use mw_world::{BlockDef, BlockId, BlockRegistry, Registry, TextureLayout};
 
+use crate::shard::load_shard;
+use crate::shard_items::INDUSTRY_GROUPS;
+
 /// 物流方块的外观与交互类别。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LogisticsLook {
@@ -21,6 +24,8 @@ pub enum LogisticsLook {
     Sorter,
     /// 管件的驱动件（手摇柄、发条盒、小型动力机）：整格方块，右键使用。
     Part,
+    /// 后期分片的占位方块：整格实心，不可交互，规则模块尚未接入运转。
+    Shell,
 }
 
 /// 一个待登记的物流方块。
@@ -75,6 +80,31 @@ pub fn logistics_blocks() -> Vec<LogisticsBlock> {
     // 分叉管与分拣管放在最后，已有方块的编号不变。
     out.push(block("pipe_fork".into(), LogisticsLook::Fork));
     out.push(block("pipe_sorter".into(), LogisticsLook::Sorter));
+    for b in later_blocks() {
+        if out.iter().all(|o| o.key != b.key) {
+            out.push(b);
+        }
+    }
+    out
+}
+
+/// 后期物流分组（目录名以 `logistics-` 开头、`-later` 结尾）里的 `block` 条目，按分组表顺序与组内顺序。
+///
+/// 全部是占位外观的整格方块，只能放置，机器行为待规则模块接线。与已列名单同名的条目跳过。
+pub fn later_blocks() -> Vec<LogisticsBlock> {
+    let mut out: Vec<LogisticsBlock> = Vec::new();
+    for g in INDUSTRY_GROUPS {
+        if !(g.name.starts_with("logistics-") && g.name.ends_with("-later")) {
+            continue;
+        }
+        let shard = load_shard(g.json).expect("内置分片应能解析");
+        for e in shard.entries.iter().filter(|e| e.kind == "block") {
+            let key = e.id.strip_prefix("base:").unwrap_or(&e.id);
+            if out.iter().all(|b| b.key != key) {
+                out.push(block(key.to_owned(), LogisticsLook::Shell));
+            }
+        }
+    }
     out
 }
 
@@ -89,7 +119,9 @@ pub fn register_logistics_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, Str
         let mut def: BlockDef = match b.look {
             LogisticsLook::Chest => slots.solid(&b.id, TextureLayout::Faced)?,
             LogisticsLook::Tank => slots.solid(&b.id, TextureLayout::Capped)?,
-            LogisticsLook::Part => slots.solid(&b.id, TextureLayout::Cube)?,
+            LogisticsLook::Part | LogisticsLook::Shell => {
+                slots.solid(&b.id, TextureLayout::Cube)?
+            }
             LogisticsLook::Pipe | LogisticsLook::Fork | LogisticsLook::Sorter => {
                 let mut d = slots.solid(&b.id, TextureLayout::Cube)?;
                 // 与同档标准物品管一致：细连接件，选得中，不遮挡邻格。

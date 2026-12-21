@@ -1,7 +1,8 @@
 """blocks.json entries of the placeholder machine shells from the industry and power shards.
 
 Mirrors `mw_content::shard_blocks`: `block` entries of the `industry-` and `power-` groups listed in
-`shard_items/groups.rs`, minus those with a `placement` field (outcrops). Every shell reuses one of
+`shard_items/groups.rs`, minus those with a `placement` field (outcrops), plus the `block` entries of the
+`logistics-*-later` groups (`mw_content::logistics_blocks::later_blocks`). Every shell reuses one of
 four existing machine texture sets; parts of the large power plants use the role sets of `pack_plant_parts`.
 """
 import json
@@ -15,6 +16,8 @@ CONTENT = ROOT / "crates" / "mw-content"
 
 
 def look_of(group):
+    if group.startswith("logistics-"):  # later logistics blocks are placeholder cubes (`mw_content::logistics_blocks::later_blocks`)
+        return "cooling_rack"
     if group.startswith("industry-structures"):
         return "cooling_rack"
     if group.startswith("industry-"):
@@ -29,7 +32,8 @@ def shell_blocks():
     groups = re.findall(r'group!\("([a-z0-9-]+)"\)', (CONTENT / "src/shard_items/groups.rs").read_text(encoding="utf-8"))
     out = {}
     for group in groups:
-        if not group.startswith(("industry-", "power-")):
+        later_logistics = group.startswith("logistics-") and group.endswith("-later")
+        if not (group.startswith(("industry-", "power-")) or later_logistics):
             continue
         shard = json.loads((CONTENT / "data/shards" / group / "shard.json").read_text(encoding="utf-8"))
         tex = look_of(group)

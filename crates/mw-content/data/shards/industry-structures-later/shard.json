@@ -1,0 +1,132 @@
+{
+ "group": "industry-structures-later",
+ "entries": [
+  {
+   "id": "material:chromium",
+   "kind": "material",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "hardness": 8,
+    "conductive": false,
+    "class": "metal",
+    "alloy": false,
+    "uses": [
+     "furnace_lining",
+     "stainless"
+    ]
+   }
+  },
+  {
+   "id": "material:tungsten",
+   "kind": "material",
+   "tier": 5,
+   "provisional": false,
+   "fields": {
+    "hardness": 9,
+    "conductive": false,
+    "class": "metal",
+    "alloy": false,
+    "uses": [
+     "highest_temperature_lining",
+     "endgame_part"
+    ]
+   }
+  },
+  {
+   "id": "base:powder_carbon",
+   "kind": "item",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "byproduct",
+    "sources": [
+     "soot_reprocessing",
+     "coal_crushed_directly"
+    ]
+   }
+  },
+  {
+   "id": "base:hot_ingot",
+   "kind": "item",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "byproduct",
+    "min_recipe_mdeg": 2000000,
+    "carries_material_mark": true,
+    "fits_only": "cooling_position",
+    "cools_into": "ingot_of_material"
+   }
+  },
+  {
+   "id": "base:shell_window",
+   "kind": "block",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "transparent": true,
+    "replaces": "structure_shell_cell",
+    "affects_forming": false
+   }
+  },
+  {
+   "id": "base:hazard_plate",
+   "kind": "block",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "marks": [
+     "high_temperature",
+     "radiation"
+    ],
+    "placed_on": [
+     "floor",
+     "wall"
+    ]
+   }
+  },
+  {
+   "id": "base:pipe_rack",
+   "kind": "block",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "holds": [
+     "pipe",
+     "cable"
+    ],
+    "in_rows": true
+   }
+  },
+  {
+   "id": "base:port_void",
+   "kind": "block",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "port": "output",
+    "default_enabled": false,
+    "on_output_full": "destroy_excess_not_stop",
+    "ledger": "order_destroy_loss",
+    "ledger_per_batch": true
+   }
+  },
+  {
+   "id": "base:nitrogen",
+   "kind": "fluid",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "source": "base:air_separator_t2",
+    "furnace_extra_batches": 5,
+    "backup_coolant": true,
+    "vent_is_own_loss_line": true
+   }
+  }
+ ]
+}

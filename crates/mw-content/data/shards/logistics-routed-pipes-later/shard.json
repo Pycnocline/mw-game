@@ -1,0 +1,15 @@
+{
+ "group": "logistics-routed-pipes-later",
+ "entries": [
+  {"id": "base:route_slot_kit", "kind": "item", "fields": {"class": "upgrade", "slots_add": 1, "max_per_node": 2, "total_slots": 4}},
+  {"id": "base:route_mod_extract_t0", "kind": "item", "tier": 0, "fields": {"class": "component", "per_action": 4, "whitelist": true, "pushes_to_receivers": true}},
+  {"id": "base:route_mod_extract_t1", "kind": "item", "tier": 1, "fields": {"class": "component", "per_action": 16, "whitelist": true, "pushes_to_receivers": true}},
+  {"id": "base:route_mod_extract_t2", "kind": "item", "tier": 2, "fields": {"class": "component", "per_action": 64, "whitelist": true, "pushes_to_receivers": true}},
+  {"id": "base:route_mod_sweep", "kind": "item", "fields": {"class": "component", "scans": "attached_container", "target": "nearest_receiver"}},
+  {"id": "base:route_mod_terminus", "kind": "item", "fields": {"class": "component", "takes_only_unwanted": true, "has_capacity": true, "full_hint": true}},
+  {"id": "base:route_bridge", "kind": "block", "fields": {"class": "machine", "networks": 2, "seen_as": ["receiver", "supplier"], "handoff_inside_container_only": true}},
+  {"id": "base:route_remote_orderer", "kind": "item", "fields": {"class": "tool", "binds": "desk", "same_zone_only": true, "same_permission_and_reserve": true}},
+  {"id": "base:route_desk_block", "kind": "block", "fields": {"class": "machine", "lists": "all_suppliable", "search": true, "order_rule": "same_as_desk_module"}},
+  {"id": "base:route_ledger", "kind": "item", "fields": {"class": "tool", "window_ms": 600000, "records": ["sent", "received", "in_flight", "reserved", "failure_reason"], "failure_table_sorted": true}}
+ ]
+}

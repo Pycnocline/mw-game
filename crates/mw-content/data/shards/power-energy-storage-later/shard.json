@@ -1,0 +1,174 @@
+{
+ "group": "power-energy-storage-later",
+ "entries": [
+  {
+   "id": "base:structure_shell_t0",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "class": "structure",
+    "shell_tier": 0,
+    "gates": "可装的储能单元与部件的最低外壳等级"
+   }
+  },
+  {
+   "id": "base:structure_shell_t1",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "class": "structure",
+    "shell_tier": 1,
+    "gates": "可装的储能单元与部件的最低外壳等级"
+   }
+  },
+  {
+   "id": "base:structure_shell_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "class": "structure",
+    "shell_tier": 2,
+    "gates": "可装的储能单元与部件的最低外壳等级"
+   }
+  },
+  {
+   "id": "base:structure_shell_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "class": "structure",
+    "shell_tier": 4,
+    "gates": "可装的储能单元与部件的最低外壳等级"
+   }
+  },
+  {
+   "id": "base:structure_shell_t6",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "class": "structure",
+    "shell_tier": 6,
+    "gates": "可装的储能单元与部件的最低外壳等级"
+   }
+  },
+  {
+   "id": "base:charge_priority_controller",
+   "kind": "block",
+   "fields": {
+    "class": "storage",
+    "default_priority": {
+     "free_renewable": 1,
+     "storage_discharge": 2,
+     "fuel": 3
+    },
+    "per_source_override": true
+   }
+  },
+  {
+   "id": "base:fuel_cell_controller_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "class": "structure",
+    "inputs": [
+     "base:hydrogen",
+     "base:oxygen"
+    ],
+    "outputs": [
+     "energy",
+     "base:water"
+    ],
+    "output_per_port_units": 270,
+    "combustion": false,
+    "emissions": false
+   }
+  },
+  {
+   "id": "base:fuel_cell_stack_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "class": "structure",
+    "efficiency_permille": 500,
+    "min_shell_tier": 3,
+    "more_stacks_more_output": true
+   }
+  },
+  {
+   "id": "base:fuel_cell_stack_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "class": "structure",
+    "efficiency_permille": 650,
+    "min_shell_tier": 4,
+    "more_stacks_more_output": true
+   }
+  },
+  {
+   "id": "base:array_cell_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "class": "structure",
+    "capacity_units": 6000000,
+    "self_discharge_per_s": 3,
+    "min_shell_tier": 4
+   }
+  },
+  {
+   "id": "base:array_cell_t6",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "class": "structure",
+    "capacity_units": 60000000,
+    "self_discharge_per_s": 10,
+    "min_shell_tier": 6
+   }
+  },
+  {
+   "id": "base:array_cell_blank",
+   "kind": "block",
+   "fields": {
+    "class": "structure",
+    "capacity_units": 0,
+    "self_discharge_per_s": 0,
+    "min_shell_tier": 3,
+    "max_shell_tier": 7,
+    "placeholder": true
+   }
+  },
+  {
+   "id": "base:cell_disposable_t0",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "class": "tool",
+    "capacity_units": 600,
+    "rechargeable": false
+   }
+  },
+  {
+   "id": "base:charge_pad_t1",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "class": "machine",
+    "rated_units_per_s": 30,
+    "grid_connected": true
+   }
+  },
+  {
+   "id": "base:charge_pad_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "class": "machine",
+    "rated_units_per_s": 270,
+    "grid_connected": true,
+    "multi_item": true
+   }
+  }
+ ]
+}

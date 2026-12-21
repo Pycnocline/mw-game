@@ -91,7 +91,10 @@
       "role": "让管线、线槽或面件外观变成相邻方块的样子，不改变连接与传输",
       "origin": "查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:facade_plate"
+      ]
     },
     {
       "file": "content",
@@ -107,7 +110,10 @@
       "role": "为箱、桶、抽屉柜换外观材质，不改变容量与规则",
       "origin": "查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:cosmetic_frame"
+      ]
     },
     {
       "file": "content",
@@ -123,7 +129,10 @@
       "role": "套在管线或线槽上做颜色标记，便于在密集管线中分辨线路，不影响连接",
       "origin": "查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:pipe_color_band"
+      ]
     },
     {
       "file": "content",
@@ -139,7 +148,10 @@
       "role": "读入信号强度并按强度变色发光，用来一眼看出堵塞、缺料、满仓",
       "origin": "查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:status_lamp"
+      ]
     },
     {
       "file": "content",
@@ -155,7 +167,10 @@
       "role": "一段透明管，从外面能看到管内货物，传输规则同同档普通管",
       "origin": "查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:pipe_sight"
+      ]
     },
     {
       "file": "content-extra-control",
@@ -171,7 +186,10 @@
       "role": "调度节点每装一个多一个模块位，最多 2 个，共 4 位",
       "origin": "routed-pipes，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:route_slot_kit"
+      ]
     },
     {
       "file": "content-extra-control",
@@ -189,7 +207,12 @@
       "role": "主动把所挂容器里匹配的物品送往网络收货点（供货模块只在被请求时发货），每次 4、16、64 件，带白名单",
       "origin": "routed-pipes，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:route_mod_extract_t0",
+        "base:route_mod_extract_t1",
+        "base:route_mod_extract_t2"
+      ]
     },
     {
       "file": "content-extra-control",
@@ -205,7 +228,10 @@
       "role": "循环扫描所挂容器，把每种物品送往最近的对应收货点，用来整理杂乱的箱子",
       "origin": "routed-pipes，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:route_mod_sweep"
+      ]
     },
     {
       "file": "content-extra-control",
@@ -221,7 +247,10 @@
       "role": "只接收没有任何收货点要的货，作为网络的最后落点，带容量与满仓提示",
       "origin": "routed-pipes，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:route_mod_terminus"
+      ]
     },
     {
       "file": "content-extra-control",
@@ -237,7 +266,10 @@
       "role": "让两张调度网共用一个容器：一网视其为收货点，另一网视其为供货点；货只在该容器内交接",
       "origin": "routed-pipes，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:route_bridge"
+      ]
     },
     {
       "file": "content-extra-control",
@@ -253,7 +285,10 @@
       "role": "绑定一个请求台模块，手持下单，同区内有效，遵守同样的权限与预留",
       "origin": "routed-pipes，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:route_remote_orderer"
+      ]
     },
     {
       "file": "content-extra-control",
@@ -269,7 +304,10 @@
       "role": "独立方块版请求台：列出网络内全部可供货物品，带搜索，下单规则同请求台模块",
       "origin": "routed-pipes，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:route_desk_block"
+      ]
     },
     {
       "file": "content-extra-control",
@@ -285,7 +323,10 @@
       "role": "记录各节点近 10 分钟的收发量、在途量、预留与失败原因，无处投递时给出排序后的原因表",
       "origin": "routed-pipes，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:route_ledger"
+      ]
     },
     {
       "file": "content-extra-control",
@@ -302,7 +343,11 @@
       "role": "输入口把外部信号（0 至 15）接入调度台；输出口按程序节点结果输出 0 至 15 的信号",
       "origin": "inventory-programs，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:dispatch_signal_in",
+        "base:dispatch_signal_out"
+      ]
     },
     {
       "file": "content-extra-control",
@@ -318,7 +363,10 @@
       "role": "中继挂线，使总长再延长 64 格，一台调度台最多 2 个",
       "origin": "inventory-programs，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:dispatch_relay"
+      ]
     },
     {
       "file": "content-extra-control",
@@ -334,7 +382,10 @@
       "role": "一格容纳最多 4 个挂线接头，用于机器密集处，各接头仍各自命名、编组",
       "origin": "inventory-programs，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:dispatch_cluster"
+      ]
     },
     {
       "file": "content-extra-control",
@@ -350,7 +401,10 @@
       "role": "手持并绑定一个容器，同区 64 格内右键打开其界面，存取按遥接口的窗口额度与耗电计",
       "origin": "remote-interface，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:remote_accessor"
+      ]
     },
     {
       "file": "content-extra-control",
@@ -366,7 +420,10 @@
       "role": "方块，绑定容器后在玩家界面里显示并操作该容器；只供人用，不接管道",
       "origin": "remote-interface，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:remote_window"
+      ]
     },
     {
       "file": "content-extra-control",
@@ -382,7 +439,10 @@
       "role": "信号输入口与输出口的主件",
       "origin": "inventory-programs，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:part_signal_port"
+      ]
     },
     {
       "file": "content-extra-storage",
@@ -398,7 +458,10 @@
       "role": "单品种 4,096 件，按三位频码共享一份库存，品种锁、公共与私人范围、计费同同频箱；用于两处基地共用一种大宗物料",
       "origin": "frequency-storage、bulk-barrels，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:freq_barrel"
+      ]
     },
     {
       "file": "content-extra-storage",
@@ -414,7 +477,10 @@
       "role": "接在抽屉柜或联柜器旁，把联柜的连接距离再向外延伸 6 格，总数仍受 32 个柜子限制",
       "origin": "drawers，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:drawer_hub_relay"
+      ]
     },
     {
       "file": "content-extra-storage",
@@ -431,7 +497,11 @@
       "role": "半深柜体可嵌进半格厚的墙，每格基础容量为同格数标准柜的一半，即 512、256；加深件与联柜规则相同",
       "origin": "drawers，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:drawer_slim_2",
+        "base:drawer_slim_4"
+      ]
     },
     {
       "file": "content-extra-storage",
@@ -448,7 +518,11 @@
       "role": "装在抽屉柜、散货桶、单品库正面：一级只在满格时亮红边，二级再显示按填充比例的细条，不打开界面就能看清余量",
       "origin": "drawers、bulk-barrels，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:drawer_gauge_kit_t0",
+        "base:drawer_gauge_kit_t1"
+      ]
     },
     {
       "file": "content-extra-storage",
@@ -464,7 +538,10 @@
       "role": "右键切换容器正面的名称与数量显示，联机共用基地时不暴露库存，不影响存取规则",
       "origin": "drawers，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:tool_label_key"
+      ]
     },
     {
       "file": "content-extra-storage",
@@ -480,7 +557,10 @@
       "role": "用外饰框材料为抽屉柜、箱、桶设置侧面、正面、饰边三处外观，只改外观",
       "origin": "drawers，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:frame_bench"
+      ]
     },
     {
       "file": "content-extra-storage",
@@ -496,7 +576,10 @@
       "role": "抽屉墙的装饰边条，纯装饰，不参与联柜，不占连接数",
       "origin": "drawers，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:drawer_trim"
+      ]
     },
     {
       "file": "content-extra-storage",
@@ -512,7 +595,10 @@
       "role": "24 格透明箱，正面显示前 9 种物品图标，容量与木箱相同，不提供升级路径",
       "origin": "tiered-chests，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:chest_display"
+      ]
     },
     {
       "file": "content-extra-storage",
@@ -528,7 +614,10 @@
       "role": "54 格，被爆炸波及时箱体与内容完好、不散落，造价高于铁皮箱，抗爆规则以工业核心类为准",
       "origin": "tiered-chests，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:chest_blast"
+      ]
     },
     {
       "file": "content-extra-storage",
@@ -544,7 +633,10 @@
       "role": "36,000 毫升，耐中温，抗爆规则同防爆柜，不能与别的型号连罐",
       "origin": "tiered-tanks，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:tank_blast"
+      ]
     },
     {
       "file": "content-extra-storage",
@@ -560,7 +652,10 @@
       "role": "27 格，每 500 毫秒吸取 6 格内的掉落物，可插过滤卡限定品种，满了就停吸，不向外喷物",
       "origin": "early-pipes、bulk-barrels，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:chest_vacuum"
+      ]
     },
     {
       "file": "content-extra-storage",
@@ -576,7 +671,10 @@
       "role": "玩家手动投入即销毁，不接管道和面件；投入前对物品种类逐次确认，最近 10 件在 60 秒内可取回",
       "origin": "bulk-barrels，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:disposal_bin"
+      ]
     },
     {
       "file": "content-extra-storage",
@@ -592,7 +690,10 @@
       "role": "手动倒入液体即销毁，同样不接管道，需对液种确认，累计损耗显示在界面",
       "origin": "tiered-tanks，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:disposal_sink"
+      ]
     },
     {
       "file": "content-extra-storage",
@@ -611,7 +712,13 @@
       "role": "容量 1、2、4、9 组（每组 64 件），一进一出，按设定每秒放出 4、8、16、32 件，用来隔开上下游的速率差",
       "origin": "transfer-nodes、early-pipes，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:buffer_chest_t0",
+        "base:buffer_chest_t1",
+        "base:buffer_chest_t2",
+        "base:buffer_chest_t3"
+      ]
     },
     {
       "file": "content-extra-storage",
@@ -627,7 +734,10 @@
       "role": "取料自相邻六面的箱、桶、抽屉柜，成品回入指定的相邻容器，只能手动合成，不自动",
       "origin": "remote-interface、adjacent-transfer，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:bench_linked"
+      ]
     },
     {
       "file": "content-extra-storage",
@@ -643,7 +753,10 @@
       "role": "防爆柜、防爆罐的主件",
       "origin": "tiered-chests、tiered-tanks，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:part_blast_plate"
+      ]
     },
     {
       "file": "content-extra-storage",
@@ -659,7 +772,10 @@
       "role": "吸物箱的主件",
       "origin": "early-pipes，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:part_vacuum_fan"
+      ]
     },
     {
       "file": "content-extra-transport",
@@ -675,7 +791,10 @@
       "role": "手动选定一个出口面，货物只走该面，不轮流；出口堵住时停在当前段，封存与散落规则同普通管",
       "origin": "early-pipes，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:pipe_direct"
+      ]
     },
     {
       "file": "content-extra-transport",
@@ -691,7 +810,10 @@
       "role": "贴在目的容器上，每 1,000 毫秒向管网中能供货的容器拉一包（最多 4 件）；与抽送节点方向相反，按“要多少拉多少”",
       "origin": "transfer-nodes，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:transfer_retriever"
+      ]
     },
     {
       "file": "content-extra-transport",
@@ -707,7 +829,10 @@
       "role": "抽取管的带名单版本，只抽 9 项白名单内的物品，动力来源与每次一包最多 4 件同抽取管，不满足名单时不扣动力",
       "origin": "early-pipes，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:pipe_extractor_filtered"
+      ]
     },
     {
       "file": "content-extra-transport",
@@ -723,7 +848,10 @@
       "role": "货物到达后只能投进所接的容器，不再向前流动；容器已满则停在本段并提示，常用于一条干线上的“分叉口入箱”",
       "origin": "early-pipes，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:pipe_sink"
+      ]
     },
     {
       "file": "content-extra-transport",
@@ -739,7 +867,10 @@
       "role": "贴在来源储罐上，每 1,000 毫秒抽最多 500 毫升，维护有序目的地列表，可插提速件，与抽送节点同规则",
       "origin": "transfer-nodes，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:transfer_node_fluid"
+      ]
     },
     {
       "file": "content-extra-transport",
@@ -755,7 +886,10 @@
       "role": "方块，直接夹在两个设备之间，不用管道，放行 9 项白名单，可插过滤卡",
       "origin": "machine-covers，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:inline_filter"
+      ]
     },
     {
       "file": "content-extra-transport",
@@ -771,7 +905,10 @@
       "role": "同直插过滤器，并可为每种物品单独设每次放行件数",
       "origin": "machine-covers，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:inline_regulator"
+      ]
     },
     {
       "file": "content-extra-transport",
@@ -787,7 +924,10 @@
       "role": "把来货按各出口面设定的份数（1 至 16 件）轮流分配，跳过已满出口",
       "origin": "machine-covers，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:inline_splitter"
+      ]
     },
     {
       "file": "content-extra-transport",
@@ -803,7 +943,10 @@
       "role": "只放行下游设备当前配方需要的原料，其余不放行并提示原因",
       "origin": "machine-covers，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:inline_recipe_filter"
+      ]
     },
     {
       "file": "content-extra-transport",
@@ -820,7 +963,11 @@
       "role": "成对使用，沿一条直线用长途管连通，每 1,000 毫秒送一包 16 件或 16,000 毫升，延迟为距离乘 10 毫秒",
       "origin": "pipes-by-material，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:longhaul_port_item",
+        "base:longhaul_port_fluid"
+      ]
     },
     {
       "file": "content-extra-transport",
@@ -837,7 +984,11 @@
       "role": "只用于两个端口之间的直线，总长不超过 1,024 格，不分叉、不接面件；拆下时规则同对应的密封管",
       "origin": "pipes-by-material，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:longhaul_pipe_item",
+        "base:longhaul_pipe_fluid"
+      ]
     },
     {
       "file": "content-extra-transport",
@@ -853,7 +1004,10 @@
       "role": "每段 4,000 毫升，耐高温，抽取面每 500 毫秒最多 2,000 毫升，其余规则同流体条",
       "origin": "bundled-conduits，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:conduit_fluid_press"
+      ]
     },
     {
       "file": "content-extra-transport",
@@ -869,7 +1023,10 @@
       "role": "贴在线槽上，只读列出同线号所连容器的物品总量，可点选向线槽发起一次取出；不参与存储网络",
       "origin": "bundled-conduits，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:conduit_panel"
+      ]
     },
     {
       "file": "content-extra-transport",
@@ -885,7 +1042,10 @@
       "role": "补到、每次正好、保留三种模式，每次最多 4,000 毫升，间隔 1,000 毫秒",
       "origin": "machine-covers，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:cover_fluid_meter"
+      ]
     },
     {
       "file": "content-extra-transport",
@@ -901,7 +1061,10 @@
       "role": "在设备面上显示相邻容器的件数或毫升及百分比，随库存更新，只显示不输出信号",
       "origin": "machine-covers，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:cover_readout"
+      ]
     },
     {
       "file": "content-extra-transport",
@@ -917,7 +1080,10 @@
       "role": "按收到的信号强度启停设备，达到阈值才工作；停机时内容与进度保留，不丢货（通则 3）",
       "origin": "machine-covers，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:cover_switch"
+      ]
     },
     {
       "file": "content-extra-transport",
@@ -933,7 +1099,10 @@
       "role": "装在容器面上，右键打开合成界面，料取自该容器，成品回该容器；仍不叠加在接驳片上",
       "origin": "adjacent-transfer，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:cover_bench"
+      ]
     },
     {
       "file": "content-extra-transport",
@@ -949,7 +1118,10 @@
       "role": "按物品所属类别匹配（如矿石、板材、燃料），一张卡最多 9 个类别，可白名单或黑名单",
       "origin": "machine-covers，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:filter_card_tag"
+      ]
     },
     {
       "file": "content-extra-transport",
@@ -965,7 +1137,10 @@
       "role": "对着容器右键，把里面现有的物品种类记为名单，可合并追加",
       "origin": "adjacent-transfer，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:filter_card_snapshot"
+      ]
     },
     {
       "file": "content-extra-transport",
@@ -981,7 +1156,10 @@
       "role": "名单扩到 36 项，规则同过滤卡",
       "origin": "adjacent-transfer，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:filter_card_wide"
+      ]
     },
     {
       "file": "content-extra-transport",
@@ -997,7 +1175,10 @@
       "role": "按耐久区间匹配（完好、不足四分之一、半数以下等），用于只放行未磨损或只回收磨损件",
       "origin": "machine-covers，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:filter_card_wear"
+      ]
     },
     {
       "file": "content-extra-transport",
@@ -1013,7 +1194,10 @@
       "role": "长途端口的核心件",
       "origin": "pipes-by-material，查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:part_longhaul_core"
+      ]
     }
   ]
 }

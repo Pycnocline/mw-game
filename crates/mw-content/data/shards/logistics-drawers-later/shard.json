@@ -1,0 +1,13 @@
+{
+ "group": "logistics-drawers-later",
+ "entries": [
+  {"id": "base:drawer_hub_relay", "kind": "block", "fields": {"class": "storage", "range_add_cells": 6, "max_drawers": 32}},
+  {"id": "base:drawer_slim_2", "kind": "block", "tier": 2, "fields": {"class": "storage", "slots": 2, "slot_capacity": 512, "half_depth": true, "depth_kits_like_standard": true}},
+  {"id": "base:drawer_slim_4", "kind": "block", "tier": 4, "fields": {"class": "storage", "slots": 4, "slot_capacity": 256, "half_depth": true, "depth_kits_like_standard": true}},
+  {"id": "base:drawer_gauge_kit_t0", "kind": "item", "tier": 0, "fields": {"class": "upgrade", "shows": ["red_edge_when_full"], "fits": ["drawer", "bulk_barrel", "single_store"]}},
+  {"id": "base:drawer_gauge_kit_t1", "kind": "item", "tier": 1, "fields": {"class": "upgrade", "shows": ["red_edge_when_full", "fill_bar"], "fits": ["drawer", "bulk_barrel", "single_store"]}},
+  {"id": "base:tool_label_key", "kind": "item", "fields": {"class": "tool", "toggles": "name_and_count_display", "affects_access": false}},
+  {"id": "base:frame_bench", "kind": "block", "fields": {"class": "storage", "parts": ["side", "front", "edge"], "look_only": true, "targets": ["drawer", "chest", "barrel"]}},
+  {"id": "base:drawer_trim", "kind": "block", "fields": {"class": "storage", "decor_only": true, "joins_hub": false, "uses_connection": false}}
+ ]
+}

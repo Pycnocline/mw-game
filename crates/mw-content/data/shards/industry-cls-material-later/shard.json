@@ -1,0 +1,126 @@
+{
+ "group": "industry-cls-material-later",
+ "entries": [
+  {
+   "id": "material:solder",
+   "kind": "material",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "hardness": 1,
+    "conductive": true,
+    "class": "alloy",
+    "alloy": true,
+    "parts": [
+     "material:tin",
+     "material:lead"
+    ],
+    "ratio": null,
+    "uses": [
+     "component_joint",
+     "control_board_joint"
+    ]
+   }
+  },
+  {
+   "id": "material:electrum",
+   "kind": "material",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "hardness": 2,
+    "conductive": true,
+    "class": "alloy",
+    "alloy": true,
+    "parts": [
+     "material:gold",
+     "material:silver"
+    ],
+    "ratio": null,
+    "made_in": "base:alloyer_t1",
+    "uses": [
+     "cable_joint",
+     "high_tier_port"
+    ]
+   }
+  },
+  {
+   "id": "material:nichrome",
+   "kind": "material",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "hardness": 6,
+    "conductive": true,
+    "class": "alloy",
+    "alloy": true,
+    "parts": [
+     "material:nickel",
+     "material:chromium"
+    ],
+    "ratio": null,
+    "made_in": "base:alloyer_t1",
+    "uses": [
+     "heating_element",
+     "furnace_lining_heating_layer"
+    ],
+    "lining_tier": 2
+   }
+  },
+  {
+   "id": "material:platinum",
+   "kind": "material",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "hardness": 3,
+    "conductive": true,
+    "class": "metal",
+    "alloy": false,
+    "source": "tailings_trace",
+    "ore_block": false,
+    "uses": [
+     "catalyst",
+     "high_tier_contact"
+    ]
+   }
+  },
+  {
+   "id": "material:glass",
+   "kind": "material",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "hardness": 3,
+    "conductive": false,
+    "class": "crystal",
+    "forms": 5,
+    "made_from": "material:quartz",
+    "made_by": "melting",
+    "block_not_conflicting": "base:glass",
+    "uses": [
+     "viewing_window",
+     "clean_wall_panel",
+     "chemical_sight_glass"
+    ]
+   }
+  },
+  {
+   "id": "material:clay",
+   "kind": "material",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "hardness": 1,
+    "conductive": false,
+    "class": "mineral",
+    "forms": [
+     "powder",
+     "fines"
+    ],
+    "meltable": false,
+    "fires_into": "refractory_brick"
+   }
+  }
+ ]
+}

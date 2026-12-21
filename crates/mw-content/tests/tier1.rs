@@ -247,7 +247,8 @@ fn the_assembler_makes_circuits_and_the_machines_that_use_them() {
     // 旧表 20 条，另有 191 个机器壳放置物品的暂定装配机配方：225 个壳减去 40 台工作台升级
     // （40 = 原 30 台加冶炼线 8 台，再加冷却器 3 至 4 档 2 台），再加洁净车间的 6 个壳。
     // 手摇发电机是零档壳，没有上一档，也走装配机，再加 1。
-    assert_eq!(rs.len(), 6 + 7 + 7 + 185 + 6 + 1);
+    // 后期分组的 145 个新壳（147 减去已在旧表的 2 个）也走装配机。
+    assert_eq!(rs.len(), 6 + 7 + 7 + 185 + 6 + 1 + 145);
     let circuit = items.id("circuit").unwrap();
     let r = rs
         .iter()

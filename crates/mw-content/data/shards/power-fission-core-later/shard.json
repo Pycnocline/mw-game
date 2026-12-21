@@ -1,0 +1,144 @@
+{
+ "group": "power-fission-core-later",
+ "entries": [
+  {
+   "id": "base:decay_generator_t1",
+   "kind": "block",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "fuel": "base:decay_pellet",
+    "output_cap_units_per_s": 30,
+    "needs_supply": false,
+    "output_rule": "strength_halves_each_half_life",
+    "coefficient": null
+   }
+  },
+  {
+   "id": "base:fission_rod_port",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "class": "structure",
+    "logistics_access": [
+     "base:fission_rod_fresh",
+     "base:fission_rod_spent"
+    ]
+   }
+  },
+  {
+   "id": "base:fission_rod_fresh",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "supply",
+    "full_power_seconds": 7200,
+    "becomes": "base:fission_rod_spent"
+   }
+  },
+  {
+   "id": "base:decay_pellet",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "supply",
+    "has_initial_strength": true,
+    "has_half_life": true,
+    "rule": "strength_halves_each_half_life_floor",
+    "source": "化工篇产物"
+   }
+  },
+  {
+   "id": "base:rod_tongs",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "tool",
+    "handles": [
+     "base:fission_rod_fresh",
+     "base:fission_rod_spent"
+    ]
+   }
+  },
+  {
+   "id": "base:spent_rod_cask",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "class": "decor",
+    "holds": [
+     "base:fission_rod_spent",
+     "base:decay_pellet_spent"
+    ],
+    "blocks_radiation": true,
+    "logistics_access": true
+   }
+  },
+  {
+   "id": "base:fission_heat_exchanger",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "class": "structure",
+    "equalizes_adjacent_pair": true,
+    "max_heat_per_s": 6,
+    "loss": 0
+   }
+  },
+  {
+   "id": "base:fission_coolant_cell",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "class": "structure",
+    "absorb_heat_once": 600,
+    "becomes_spent_when_full": true,
+    "recyclable": true
+   }
+  },
+  {
+   "id": "base:fission_plating",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "class": "structure",
+    "occupies_cells": 1,
+    "generates": false,
+    "shell_capacity_bonus_heat": 500
+   }
+  },
+  {
+   "id": "base:fission_steam_port_t3",
+   "kind": "block",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "structure",
+    "optional": true,
+    "converts": "excess_heat_to_steam",
+    "outputs_to": [
+     "turbine",
+     "steam_engine"
+    ],
+    "heat_to_steam_ratio": null
+   }
+  },
+  {
+   "id": "base:fission_signal_port_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "class": "structure",
+    "inputs": [
+     "start_stop"
+    ],
+    "outputs": [
+     "temperature",
+     "state"
+    ],
+    "connects": "base:threshold_switch"
+   }
+  }
+ ]
+}

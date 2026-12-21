@@ -1,0 +1,74 @@
+{
+ "group": "power-grid-transmission-later",
+ "entries": [
+  {
+   "id": "base:cable_support",
+   "kind": "block",
+   "fields": {
+    "class": "line",
+    "electrical_effect": false,
+    "purpose": "架空固定线缆"
+   }
+  },
+  {
+   "id": "base:cable_junction",
+   "kind": "block",
+   "fields": {
+    "class": "line",
+    "branches": true,
+    "parallel_same_kind": true,
+    "capacity_rule": "sum_of_wires"
+   }
+  },
+  {
+   "id": "base:grid_switch",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "class": "line",
+    "control": [
+     "manual",
+     "signal"
+    ],
+    "overload_protection": false,
+    "purpose": "临时切分电网段"
+   }
+  },
+  {
+   "id": "base:grid_diode",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "class": "line",
+    "one_way": true,
+    "capacity_rule": "connected_cable"
+   }
+  },
+  {
+   "id": "base:cable_cutter",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "class": "tool",
+    "actions": [
+     "remove_cable",
+     "split_segment"
+    ]
+   }
+  },
+  {
+   "id": "base:creative_source",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "class": "machine",
+    "tier_min": 0,
+    "tier_max": 7,
+    "creative_only": true,
+    "craftable": false,
+    "tier_adjustable": true,
+    "output_adjustable": true
+   }
+  }
+ ]
+}

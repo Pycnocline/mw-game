@@ -11,6 +11,7 @@ pub mod power_fuel_generators;
 pub mod power_kinetic_renewables;
 pub mod power_large_turbines;
 pub mod power_steam_boilers;
+pub mod power_steam_boilers_later;
 pub mod rotor;
 pub mod solar;
 pub mod turbine;

@@ -1,0 +1,360 @@
+{
+ "group": "power-misc-later",
+ "entries": [
+  {
+   "id": "base:decay_pellet_spent",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "supply",
+    "generates": false,
+    "recycle_to": "化工篇",
+    "threshold": null
+   }
+  },
+  {
+   "id": "base:cooling_tower",
+   "kind": "block",
+   "fields": {
+    "class": "decor",
+    "function": false,
+    "near": [
+     "reactor",
+     "fusion_ring"
+    ]
+   }
+  },
+  {
+   "id": "base:fuel_salt_processor_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "class": "structure",
+    "inputs": [
+     "base:spent_salt"
+    ],
+    "outputs": [
+     "base:fuel_salt",
+     "base:breeder_salt"
+    ],
+    "split_permille": null
+   }
+  },
+  {
+   "id": "base:fuel_salt",
+   "kind": "fluid",
+   "tier": 4,
+   "provisional": true,
+   "fields": {
+    "class": "fluid",
+    "units_per_ml": null,
+    "becomes": "base:spent_salt"
+   }
+  },
+  {
+   "id": "base:breeder_salt",
+   "kind": "fluid",
+   "tier": 4,
+   "fields": {
+    "class": "fluid",
+    "becomes": "base:fuel_salt",
+    "source": "化工篇"
+   }
+  },
+  {
+   "id": "base:spent_salt",
+   "kind": "fluid",
+   "tier": 4,
+   "fields": {
+    "class": "fluid",
+    "can_vent": false,
+    "recycled_by": "base:fuel_salt_processor_t4"
+   }
+  },
+  {
+   "id": "base:gas_generator_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "class": "machine",
+    "fuel": "gas",
+    "output_cap_units_per_s": 90
+   }
+  },
+  {
+   "id": "base:combustion_chamber_liner_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "class": "structure",
+    "heat_resistant": true,
+    "part_of": "large_combustion_chamber"
+   }
+  },
+  {
+   "id": "base:semifluid_generator_t1",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "class": "machine",
+    "fuel": "base:biomass_slurry",
+    "output_cap_units_per_s": 30,
+    "efficiency_permille": 550
+   }
+  },
+  {
+   "id": "base:chamber_oxidizer_port_t3",
+   "kind": "block",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "structure",
+    "optional": true,
+    "input": "base:oxygen",
+    "output_bonus_pct": 50,
+    "oxygen_per_ml_fuel": null
+   }
+  },
+  {
+   "id": "base:biomass_slurry",
+   "kind": "fluid",
+   "provisional": true,
+   "fields": {
+    "class": "fluid",
+    "thick_fuel": true,
+    "heat": null,
+    "from": "base:biomass",
+    "owner_to_confirm": "农业类"
+   }
+  },
+  {
+   "id": "base:geothermal_vent",
+   "kind": "block",
+   "fields": {
+    "class": "machine",
+    "worldgen": true,
+    "craftable": false,
+    "restricts": "geothermal_well_site"
+   }
+  },
+  {
+   "id": "base:wind_tower_segment",
+   "kind": "block",
+   "fields": {
+    "class": "structure",
+    "raises_nacelle_blocks": 1,
+    "visual_tower": true
+   }
+  },
+  {
+   "id": "base:weather_sensor",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "class": "machine",
+    "reads": [
+     "sunlight",
+     "rain",
+     "wind_speed"
+    ],
+    "outputs": "signal"
+   }
+  },
+  {
+   "id": "base:turbine_rotor_mount_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "class": "structure",
+    "swap_takes_effect_same_instant": true
+   }
+  },
+  {
+   "id": "base:rotor_feeder_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "class": "structure",
+    "logistics": "takes_rotor_from_adjacent_container",
+    "auto_swap_on_wear": true,
+    "stops_machine": false
+   }
+  },
+  {
+   "id": "base:steam_superheater_t3",
+   "kind": "block",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "input": "base:steam",
+    "output": "base:steam_superheated",
+    "extra_fuel_heat": null,
+    "needs": "high_pressure_pipe"
+   }
+  },
+  {
+   "id": "base:steam_superheated",
+   "kind": "fluid",
+   "provisional": true,
+   "fields": {
+    "class": "fluid",
+    "normal_steam_per_ml": 2,
+    "turbine_direct": true,
+    "adopted": "待拍板 1"
+   }
+  },
+  {
+   "id": "base:rotor_puller",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "tool",
+    "replaces": [
+     "rotor",
+     "blade"
+    ]
+   }
+  },
+  {
+   "id": "base:insulator",
+   "kind": "block",
+   "fields": {
+    "class": "decor",
+    "function": false,
+    "supports": [
+     "overhead_cable",
+     "busbar"
+    ]
+   }
+  },
+  {
+   "id": "base:reservoir_intake",
+   "kind": "block",
+   "fields": {
+    "class": "structure",
+    "marks": "lower_water_surface",
+    "computes": "head"
+   }
+  },
+  {
+   "id": "base:dam_wall_block",
+   "kind": "block",
+   "fields": {
+    "class": "structure",
+    "encloses": "upper_reservoir",
+    "surface_display_only": true,
+    "overflows": false
+   }
+  },
+  {
+   "id": "base:pump_unit_large_t6",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "class": "structure",
+    "port_cap_units_per_s": 7290,
+    "efficiency_pct": 87,
+    "for": "multi_level_reservoir"
+   }
+  },
+  {
+   "id": "base:turbine_unit_large_t6",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "class": "structure",
+    "port_cap_units_per_s": 7290,
+    "efficiency_pct": 93
+   }
+  },
+  {
+   "id": "base:solar_boiler_t0",
+   "kind": "block",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "runs": "daytime",
+    "night_output": 0,
+    "fuel": false,
+    "scale_reduces_output": true,
+    "descale_with": "base:descaling_brush",
+    "steam_ml_per_s": null
+   }
+  },
+  {
+   "id": "base:solar_mount",
+   "kind": "block",
+   "fields": {
+    "class": "decor",
+    "function": false,
+    "keeps_above_clear": true
+   }
+  },
+  {
+   "id": "base:solar_panel_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "class": "machine",
+    "peak_units_per_s": 384,
+    "upgrade_multiple": 4,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:solar_panel_t3",
+        4
+       ],
+       [
+        "base:control_board_t4",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:solar_panel_t4",
+        1
+       ]
+      ],
+      "machine": null,
+      "ms": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:solar_panel_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "class": "machine",
+    "peak_units_per_s": 1536,
+    "upgrade_multiple": 4,
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:solar_panel_t4",
+        4
+       ],
+       [
+        "base:control_board_t5",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:solar_panel_t5",
+        1
+       ]
+      ],
+      "machine": null,
+      "ms": null
+     }
+    ]
+   }
+  }
+ ]
+}

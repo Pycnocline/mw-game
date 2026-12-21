@@ -36,9 +36,11 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     assert_eq!((original.len(), old_recipes.all().len()), (354, 261));
     assert_eq!(
         items.len(),
-        original.len() + 2 + (507 + 13 - 10) + (225 + 6) + 46 + 2 + 1
+        original.len() + 2 + (507 + 13 + 56 - 10) + (225 + 6 + 145) + (46 + 44) + 2 + 1
     );
     // 10 为与旧表重复、改登记为别名的分片物品（见 shard_alias）。13 与 6 为洁净车间分组的物品与机器壳（最后接入）。46 为物流分片放置物品：三档箱、两档罐、八档大容量罐、封闭/宽口/宽封闭管各 8 档，加筛管、限量管、抽取管、驱动件与传输节点，再加分叉管与分拣管；
+    // 后期分组（#645 至 #779，18 个 -later 分组）新增：56 为其 item 条目（工业 8：misc 5、ore 1、structures 2；电力 15：1、3、3、1、2、4、1；物流 33：3、5、7、8、10）；
+    // 145 为工业与电力 -later 分组的机器壳方块 147 个（工业 6+28+36+5+4=79，电力 14+8+4+5+21+8+8=68）减去已是旧表物品的 electrolyzer_t1、water_pump_t1；44 为物流 -later 分组的方块（5+4+29+2+4）占位放置物品。
     // 2 为冷却器配套的热锭物品：热铁锭、热铜锭。最后的 1 为手摇发电机的放置物品（最后接入的分组）。
     let door_id = items.id("wooden_door").unwrap();
     assert_eq!(items.get(door_id).name, "木门");
@@ -131,8 +133,9 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     );
     assert_eq!(
         recipes.all().len(),
-        old_recipes.all().len() + 3 + 30 + 251 + (225 + 6) + 8 + 5 + 1
+        old_recipes.all().len() + 3 + 30 + 251 + (225 + 6 + 145) + 8 + 5 + 1
     );
+    // 后期分组的 145 个新机器壳放置物品各一条暂定装配机配方（见 shard_items 测试的推导）。
     // 机器壳放置物品每个一条暂定配方：233 个减去旧表已有的 8 个，加洁净车间的 6 个；
     // 手摇发电机的放置物品也有一条暂定配方，共 1 条。
     // 另有洁净车间的切片与制芯片配方 4 档各 2 条，共 8；冶炼线暂定机器配方 5 条（洗选 2、分离 1、熔炼 2）。

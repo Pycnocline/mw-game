@@ -1,0 +1,687 @@
+{
+ "group": "industry-misc-later",
+ "entries": [
+  {
+   "id": "base:signal_switch",
+   "kind": "block",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "control",
+    "modes": [
+     "manual",
+     "timed"
+    ],
+    "uses": [
+     "pause_line",
+     "toggle_accelerator"
+    ],
+    "timer_period": null
+   }
+  },
+  {
+   "id": "base:sensor_stock",
+   "kind": "block",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "control",
+    "reads": [
+     "chest",
+     "warehouse",
+     "tank"
+    ],
+    "fires": [
+     "above",
+     "below"
+    ],
+    "setpoint": "player"
+   }
+  },
+  {
+   "id": "base:industrial_lamp",
+   "kind": "block",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "decor_only": true,
+    "role": "workshop_lighting",
+    "signal_line": false
+   }
+  },
+  {
+   "id": "base:catwalk",
+   "kind": "block",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "decor_only": true,
+    "role": "walkable_over_equipment",
+    "walkable": true
+   }
+  },
+  {
+   "id": "base:stripe_floor",
+   "kind": "block",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "decor_only": true,
+    "role": "marks_logistics_lanes_and_stations"
+   }
+  },
+  {
+   "id": "base:tier_plaque",
+   "kind": "block",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "decor_only": true,
+    "role": "shows_family_and_tier"
+   }
+  },
+  {
+   "id": "base:floor_grate",
+   "kind": "block",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "decor",
+    "decor_only": true,
+    "role": "walkable_workshop_floor",
+    "affects_cleanliness": false,
+    "walkable": true
+   }
+  },
+  {
+   "id": "base:ore_clay",
+   "kind": "block",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "resource",
+    "depth": "surface_shallow",
+    "outcrop": false,
+    "root": false,
+    "raw_for": "refractory_brick",
+    "distribution": null,
+    "needs_world_registration": true
+   }
+  },
+  {
+   "id": "base:foundry_controller_t3",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "modes": [
+     "melt",
+     "alloy",
+     "cast"
+    ],
+    "sibling_of": "forming_family"
+   }
+  },
+  {
+   "id": "base:foundry_controller_t4",
+   "kind": "block",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "modes": [
+     "melt",
+     "alloy",
+     "cast"
+    ],
+    "sibling_of": "forming_family"
+   }
+  },
+  {
+   "id": "base:foundry_controller_t5",
+   "kind": "block",
+   "tier": 5,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "modes": [
+     "melt",
+     "alloy",
+     "cast"
+    ],
+    "sibling_of": "forming_family"
+   }
+  },
+  {
+   "id": "base:foundry_controller_t6",
+   "kind": "block",
+   "tier": 6,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "modes": [
+     "melt",
+     "alloy",
+     "cast"
+    ],
+    "sibling_of": "forming_family"
+   }
+  },
+  {
+   "id": "base:port_signal",
+   "kind": "block",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "sends": [
+     "running",
+     "missing_material",
+     "full",
+     "stopped"
+    ],
+    "receives": "switch_signal"
+   }
+  },
+  {
+   "id": "base:oxygen",
+   "kind": "fluid",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "source": "base:electrolyzer_t1",
+    "feeds": [
+     "high_temperature_smelting_oxygen_enrichment",
+     "clean_workshop_air_exchange"
+    ],
+    "ventable": true,
+    "vent_is_own_loss_line": true
+   }
+  },
+  {
+   "id": "base:substrate",
+   "kind": "item",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "made_from": [
+     "plastic_plate",
+     "copper_wire"
+    ],
+    "made_by": "pressing",
+    "carries": [
+     "control_board",
+     "discrete_component"
+    ]
+   }
+  },
+  {
+   "id": "base:scrubber",
+   "kind": "item",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "upgrade",
+    "fits": "exhaust_port",
+    "converts": "soot",
+    "into": "base:powder_carbon",
+    "sends_to": "warehouse"
+   }
+  },
+  {
+   "id": "base:component_line_controller_t3",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "family": "assembly_line_other",
+    "makes": [
+     "casing",
+     "control_board",
+     "drive_part",
+     "actuator",
+     "fluid_part"
+    ],
+    "batch_pieces": 4,
+    "saving_percent": 10,
+    "saving_vs": "manual_assembly"
+   }
+  },
+  {
+   "id": "base:component_line_controller_t4",
+   "kind": "block",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "family": "assembly_line_other",
+    "makes": [
+     "casing",
+     "control_board",
+     "drive_part",
+     "actuator",
+     "fluid_part"
+    ],
+    "batch_pieces": 4,
+    "saving_percent": 10,
+    "saving_vs": "manual_assembly"
+   }
+  },
+  {
+   "id": "base:component_line_controller_t5",
+   "kind": "block",
+   "tier": 5,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "family": "assembly_line_other",
+    "makes": [
+     "casing",
+     "control_board",
+     "drive_part",
+     "actuator",
+     "fluid_part"
+    ],
+    "batch_pieces": 4,
+    "saving_percent": 10,
+    "saving_vs": "manual_assembly"
+   }
+  },
+  {
+   "id": "base:component_line_controller_t6",
+   "kind": "block",
+   "tier": 6,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "family": "assembly_line_other",
+    "makes": [
+     "casing",
+     "control_board",
+     "drive_part",
+     "actuator",
+     "fluid_part"
+    ],
+    "batch_pieces": 4,
+    "saving_percent": 10,
+    "saving_vs": "manual_assembly"
+   }
+  },
+  {
+   "id": "base:component_line_controller_t7",
+   "kind": "block",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "family": "assembly_line_other",
+    "makes": [
+     "casing",
+     "control_board",
+     "drive_part",
+     "actuator",
+     "fluid_part"
+    ],
+    "batch_pieces": 4,
+    "saving_percent": 10,
+    "saving_vs": "manual_assembly"
+   }
+  },
+  {
+   "id": "base:line_casing_t1",
+   "kind": "block",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "max_component_tier": 1,
+    "below_component_tier": "no_work"
+   }
+  },
+  {
+   "id": "base:line_casing_t2",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "max_component_tier": 2,
+    "below_component_tier": "no_work"
+   }
+  },
+  {
+   "id": "base:line_casing_t3",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "max_component_tier": 3,
+    "below_component_tier": "no_work"
+   }
+  },
+  {
+   "id": "base:line_casing_t4",
+   "kind": "block",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "max_component_tier": 4,
+    "below_component_tier": "no_work"
+   }
+  },
+  {
+   "id": "base:line_casing_t5",
+   "kind": "block",
+   "tier": 5,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "max_component_tier": 5,
+    "below_component_tier": "no_work"
+   }
+  },
+  {
+   "id": "base:line_casing_t6",
+   "kind": "block",
+   "tier": 6,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "max_component_tier": 6,
+    "below_component_tier": "no_work"
+   }
+  },
+  {
+   "id": "base:line_casing_t7",
+   "kind": "block",
+   "tier": 7,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "max_component_tier": 7,
+    "below_component_tier": "no_work"
+   }
+  },
+  {
+   "id": "base:reinforced_glass_t1",
+   "kind": "block",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "upgrade_of": "base:shell_window",
+    "glass_positions": [
+     "culture_tank",
+     "clean_workshop",
+     "beam_cavity"
+    ],
+    "supports_port_tier_max": 2
+   }
+  },
+  {
+   "id": "base:reinforced_glass_t2",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "upgrade_of": "base:shell_window",
+    "glass_positions": [
+     "culture_tank",
+     "clean_workshop",
+     "beam_cavity"
+    ],
+    "supports_port_tier_max": 4
+   }
+  },
+  {
+   "id": "base:reinforced_glass_t3",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "upgrade_of": "base:shell_window",
+    "glass_positions": [
+     "culture_tank",
+     "clean_workshop",
+     "beam_cavity"
+    ],
+    "supports_port_tier_max": 6
+   }
+  },
+  {
+   "id": "base:reinforced_glass_t4",
+   "kind": "block",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "upgrade_of": "base:shell_window",
+    "glass_positions": [
+     "culture_tank",
+     "clean_workshop",
+     "beam_cavity"
+    ],
+    "supports_port_tier_max": 7
+   }
+  },
+  {
+   "id": "base:acid",
+   "kind": "fluid",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "uses": [
+     "metal_refining",
+     "chip_etching"
+    ]
+   }
+  },
+  {
+   "id": "base:etched_board",
+   "kind": "item",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "made_from": "base:substrate",
+    "made_with": "base:acid",
+    "made_in": "chemistry_structure",
+    "from_generation": 2,
+    "carries": [
+     "control_board",
+     "base:smd_part"
+    ]
+   }
+  },
+  {
+   "id": "base:smd_part",
+   "kind": "item",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "batch_pieces": 8,
+    "from_generation": 2,
+    "replaces": "discrete_component",
+    "cheaper_per_board": true,
+    "old_recipes_still_work": true
+   }
+  },
+  {
+   "id": "base:ore_uranium",
+   "kind": "block",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "resource",
+    "raw_for": "source_rod",
+    "new": true,
+    "distribution": null
+   }
+  },
+  {
+   "id": "base:source_shield_plate",
+   "kind": "block",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "wall_of": "source_chamber",
+    "made_from": [
+     "lead_plate",
+     "stainless_plate"
+    ],
+    "missing_cell": "not_formed",
+    "radiation_damage": false
+   }
+  },
+  {
+   "id": "base:source_rod_depleted",
+   "kind": "item",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "strength": 0,
+    "recovers": "uranium_fines",
+    "conserved": true
+   }
+  },
+  {
+   "id": "material:uranium",
+   "kind": "material",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "hardness": 5,
+    "conductive": false,
+    "class": "metal",
+    "alloy": false,
+    "uses": [
+     "source_rod"
+    ]
+   }
+  },
+  {
+   "id": "base:grindstone",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "power": false,
+    "hand_cranked": true,
+    "per_click": 1,
+    "outputs": [
+     "powder",
+     "fines"
+    ],
+    "loss_returned_as": "fines",
+    "accepts": [
+     "ore",
+     "ingot"
+    ],
+    "refuses": [
+     "plate",
+     "wire"
+    ]
+   }
+  },
+  {
+   "id": "material:brass",
+   "kind": "material",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "hardness": 3,
+    "conductive": true,
+    "class": "alloy",
+    "alloy": true,
+    "parts": null,
+    "uses": [
+     "cable_joint",
+     "port"
+    ]
+   }
+  },
+  {
+   "id": "material:resin",
+   "kind": "material",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "hardness": 1,
+    "conductive": false,
+    "class": "polymer",
+    "source": "resin_vine",
+    "early_source_of": [
+     "plastic",
+     "rubber"
+    ]
+   }
+  },
+  {
+   "id": "base:port_fluid_multi_t1",
+   "kind": "block",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "connects": "all_cells_of_compartment_tank",
+    "cell_choice": "by_fluid_kind",
+    "throughput": "by_tier",
+    "throughput_ml": null
+   }
+  },
+  {
+   "id": "base:port_fluid_multi_t2",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "connects": "all_cells_of_compartment_tank",
+    "cell_choice": "by_fluid_kind",
+    "throughput": "by_tier",
+    "throughput_ml": null
+   }
+  },
+  {
+   "id": "base:port_fluid_multi_t3",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "connects": "all_cells_of_compartment_tank",
+    "cell_choice": "by_fluid_kind",
+    "throughput": "by_tier",
+    "throughput_ml": null
+   }
+  },
+  {
+   "id": "base:port_fluid_multi_t4",
+   "kind": "block",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "structure",
+    "connects": "all_cells_of_compartment_tank",
+    "cell_choice": "by_fluid_kind",
+    "throughput": "by_tier",
+    "throughput_ml": null
+   }
+  }
+ ]
+}

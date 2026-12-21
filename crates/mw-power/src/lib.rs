@@ -13,6 +13,7 @@ mod grid;
 mod mesh;
 pub mod power_materials;
 pub mod power_misc;
+pub mod power_misc_later;
 pub mod power_readme;
 mod regional_loop;
 mod regions;

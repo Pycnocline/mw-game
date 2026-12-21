@@ -1,5 +1,104 @@
 {
   "blocks": {
+    "base:air_separator_t2": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:air_separator_t3": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:air_separator_t4": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:alarm_horn": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:alarm_lamp": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:alloyer_t1": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:alloyer_t2": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:alloyer_t3": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:alloyer_t4": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:alloyer_t5": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:array_cell_blank": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
     "base:array_cell_t3": {
       "faces": {
         "down": "battery_top",
@@ -9,12 +108,30 @@
       },
       "model": "faces"
     },
+    "base:array_cell_t4": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
     "base:array_cell_t5": {
       "faces": {
         "down": "battery_top",
         "front": "battery_front",
         "side": "battery_side",
         "up": "battery_top"
+      },
+      "model": "faces"
+    },
+    "base:array_cell_t6": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
       },
       "model": "faces"
     },
@@ -262,6 +379,15 @@
       },
       "model": "faces"
     },
+    "base:bench_linked": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
     "base:biome_surface_boreal": {
       "faces": {
         "down": "dirt",
@@ -352,6 +478,15 @@
       },
       "model": "faces"
     },
+    "base:boiler_firebox_liquid_t2": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
     "base:boiler_firebox_t2": {
       "faces": {
         "down": "generator_top",
@@ -376,6 +511,42 @@
         "front": "generator_front",
         "side": "generator_side",
         "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:buffer_chest_t0": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:buffer_chest_t1": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:buffer_chest_t2": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:buffer_chest_t3": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
       },
       "model": "faces"
     },
@@ -526,6 +697,24 @@
         },
         "template": "tag_plate"
       }
+    },
+    "base:cable_junction": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:cable_support": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
     },
     "base:cable_t0": {
       "arm": "cable_t0_arm",
@@ -788,6 +977,42 @@
       "render": "cutout",
       "texture": "cactus_flower"
     },
+    "base:caster_t2": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:caster_t3": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:caster_t4": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:caster_t5": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
     "base:catalyst_bed": {
       "faces": {
         "down": "assembler_top",
@@ -802,6 +1027,78 @@
       "render": "cutout",
       "sway": true,
       "texture": "cattail"
+    },
+    "base:catwalk": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:centrifuge_t2": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:centrifuge_t3": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:centrifuge_t4": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:chamber_oxidizer_port_t3": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:charge_pad_t1": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:charge_pad_t3": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:charge_priority_controller": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
     },
     "base:chem_controller_t2": {
       "faces": {
@@ -857,12 +1154,30 @@
       },
       "model": "faces"
     },
+    "base:chest_blast": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
     "base:chest_copper": {
       "faces": {
         "down": "chest_top",
         "front": "chest_front",
         "side": "chest_side",
         "up": "chest_top"
+      },
+      "model": "faces"
+    },
+    "base:chest_display": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
       },
       "model": "faces"
     },
@@ -899,6 +1214,24 @@
         "front": "chest_front",
         "side": "chest_side",
         "up": "chest_top"
+      },
+      "model": "faces"
+    },
+    "base:chest_vacuum": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:chimney": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
       },
       "model": "faces"
     },
@@ -983,6 +1316,15 @@
       },
       "model": "faces"
     },
+    "base:combustion_chamber_liner_t3": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
     "base:compartment_tank_controller_t1": {
       "faces": {
         "down": "assembler_top",
@@ -1019,12 +1361,84 @@
       },
       "model": "faces"
     },
+    "base:component_line_controller_t3": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:component_line_controller_t4": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:component_line_controller_t5": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:component_line_controller_t6": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:component_line_controller_t7": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
     "base:compute_rack": {
       "faces": {
         "down": "assembler_top",
         "front": "assembler_front",
         "side": "assembler_side",
         "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:conduit_fluid_press": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:conduit_panel": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:control_console": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
       },
       "model": "faces"
     },
@@ -1095,6 +1509,42 @@
         },
         "template": "machine"
       }
+    },
+    "base:cooling_tower": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:cosmetic_frame": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:cover_bench": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:creative_source": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
     },
     "base:crusher": {
       "faces": {
@@ -1191,6 +1641,24 @@
       },
       "model": "faces"
     },
+    "base:dam_wall_block": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:decay_generator_t1": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
     "base:deep_stone": {
       "faces": {
         "all": "deep_stone"
@@ -1200,6 +1668,96 @@
     "base:dirt": {
       "faces": {
         "all": "dirt"
+      },
+      "model": "faces"
+    },
+    "base:dispatch_cluster": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:dispatch_relay": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:dispatch_signal_in": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:dispatch_signal_out": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:disposal_bin": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:disposal_sink": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:drawer_hub_relay": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:drawer_slim_2": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:drawer_slim_4": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:drawer_trim": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
       },
       "model": "faces"
     },
@@ -1235,6 +1793,33 @@
         },
         "template": "machine"
       }
+    },
+    "base:electrolyzer_t2": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:electrolyzer_t3": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:electrolyzer_t4": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
     },
     "base:energy_port_t1_w1": {
       "faces": {
@@ -1475,6 +2060,15 @@
       "sway": true,
       "texture": "fern"
     },
+    "base:fission_coolant_cell": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
     "base:fission_core_casing_t3": {
       "faces": {
         "down": "plant_casing_top",
@@ -1532,6 +2126,15 @@
       },
       "model": "faces"
     },
+    "base:fission_heat_exchanger": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
     "base:fission_heat_sink": {
       "faces": {
         "down": "generator_top",
@@ -1547,6 +2150,51 @@
         "front": "generator_front",
         "side": "generator_side",
         "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:fission_plating": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:fission_rod_port": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:fission_signal_port_t3": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:fission_steam_port_t3": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:floor_grate": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
       },
       "model": "faces"
     },
@@ -1932,6 +2580,42 @@
       },
       "model": "faces"
     },
+    "base:foundry_controller_t3": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:foundry_controller_t4": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:foundry_controller_t5": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:foundry_controller_t6": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
     "base:fractionator_t2": {
       "faces": {
         "down": "fractionator_t2_top",
@@ -1976,6 +2660,60 @@
         "template": "machine"
       }
     },
+    "base:frame_bench": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:freq_barrel": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:fuel_cell_controller_t3": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:fuel_cell_stack_t3": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:fuel_cell_stack_t4": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:fuel_salt_processor_t4": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
     "base:furnace": {
       "faces": {
         "down": "furnace_side",
@@ -2013,6 +2751,33 @@
         "front": "plant_port_fluid_in_front",
         "side": "plant_port_fluid_in_side",
         "up": "plant_port_fluid_in_top"
+      },
+      "model": "faces"
+    },
+    "base:fusion_magnet_t5": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:fusion_magnet_t6": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:fusion_magnet_t7": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
       },
       "model": "faces"
     },
@@ -2244,6 +3009,15 @@
       },
       "model": "faces"
     },
+    "base:gas_generator_t2": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
     "base:gas_vent": {
       "model": "cross",
       "render": "cutout",
@@ -2272,6 +3046,15 @@
       }
     },
     "base:generator_t2": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:geothermal_vent": {
       "faces": {
         "down": "generator_top",
         "front": "generator_front",
@@ -2339,12 +3122,66 @@
       },
       "model": "faces"
     },
+    "base:grid_diode": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:grid_label": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:grid_meter": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:grid_switch": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:grindstone": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
     "base:hand_crank_t0": {
       "faces": {
         "down": "generator_top",
         "front": "generator_front",
         "side": "generator_side",
         "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:hazard_plate": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
       },
       "model": "faces"
     },
@@ -2413,7 +3250,61 @@
       },
       "model": "faces"
     },
+    "base:industrial_lamp": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
     "base:info_screen": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:inline_filter": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:inline_recipe_filter": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:inline_regulator": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:inline_splitter": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:insulator": {
       "faces": {
         "down": "generator_top",
         "front": "generator_front",
@@ -2659,6 +3550,69 @@
       },
       "model": "faces"
     },
+    "base:line_casing_t1": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:line_casing_t2": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:line_casing_t3": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:line_casing_t4": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:line_casing_t5": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:line_casing_t6": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:line_casing_t7": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
     "base:line_segment": {
       "faces": {
         "down": "assembler_top",
@@ -2697,6 +3651,42 @@
         "down": "log_steam_top",
         "side": "log_steam_side",
         "up": "log_steam_top"
+      },
+      "model": "faces"
+    },
+    "base:longhaul_pipe_fluid": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:longhaul_pipe_item": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:longhaul_port_fluid": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:longhaul_port_item": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
       },
       "model": "faces"
     },
@@ -2764,6 +3754,69 @@
       },
       "model": "faces"
     },
+    "base:melter_t2": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:melter_t3": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:melter_t4": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:melter_t5": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:mixer_t2": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:mixer_t3": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:mixer_t4": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
     "base:moss_stone": {
       "faces": {
         "all": "moss_stone"
@@ -2776,6 +3829,33 @@
       "texture": "needle_shrub"
     },
     "base:order_terminal_t1": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:ore_bauxite": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:ore_chromium": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:ore_clay": {
       "faces": {
         "down": "assembler_top",
         "front": "assembler_front",
@@ -2933,9 +4013,27 @@
       },
       "model": "faces"
     },
+    "base:ore_uranium": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
     "base:ore_zinc": {
       "faces": {
         "all": "ore_zinc"
+      },
+      "model": "faces"
+    },
+    "base:outage_recorder": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
       },
       "model": "faces"
     },
@@ -2986,6 +4084,51 @@
         },
         "template": "tag_plate"
       }
+    },
+    "base:pipe_check": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:pipe_direct": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:pipe_extractor_filtered": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:pipe_pickup": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:pipe_rack": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
     },
     "base:pipe_sealed_t0": {
       "arm": "pipe_t0_arm",
@@ -3234,6 +4377,15 @@
         },
         "template": "tag_plate"
       }
+    },
+    "base:pipe_sink": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
     },
     "base:pipe_t0": {
       "arm": "pipe_t0_arm",
@@ -3993,6 +5145,15 @@
       },
       "model": "faces"
     },
+    "base:plasma_turbine_casing_t5": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
     "base:plasma_turbine_controller_t5": {
       "faces": {
         "down": "plant_controller_top",
@@ -4169,6 +5330,42 @@
       },
       "model": "faces"
     },
+    "base:port_fluid_multi_t1": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:port_fluid_multi_t2": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:port_fluid_multi_t3": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:port_fluid_multi_t4": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
     "base:port_fluid_out_t1": {
       "faces": {
         "down": "plant_port_fluid_out_top",
@@ -4250,7 +5447,25 @@
       },
       "model": "faces"
     },
+    "base:port_signal": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
     "base:port_supply": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:port_void": {
       "faces": {
         "down": "cooling_rack_top",
         "front": "cooling_rack_front",
@@ -4317,12 +5532,48 @@
       },
       "model": "faces"
     },
+    "base:pump_rig_t1": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:pump_rig_t2": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:pump_rig_t3": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
     "base:pump_unit_large_t4": {
       "faces": {
         "down": "battery_top",
         "front": "battery_front",
         "side": "battery_side",
         "up": "battery_top"
+      },
+      "model": "faces"
+    },
+    "base:pump_unit_large_t6": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
       },
       "model": "faces"
     },
@@ -4442,6 +5693,42 @@
       },
       "model": "faces"
     },
+    "base:recycler_t2": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:recycler_t3": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:recycler_t4": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:recycler_t5": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
     "base:red_sand": {
       "faces": {
         "all": "red_sand"
@@ -4496,12 +5783,57 @@
       },
       "model": "faces"
     },
+    "base:reinforced_glass_t1": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:reinforced_glass_t2": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:reinforced_glass_t3": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:reinforced_glass_t4": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
     "base:remote_station": {
       "faces": {
         "down": "generator_top",
         "front": "generator_front",
         "side": "generator_side",
         "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:remote_window": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
       },
       "model": "faces"
     },
@@ -4523,9 +5855,45 @@
       },
       "model": "faces"
     },
+    "base:reservoir_intake": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
     "base:rock": {
       "faces": {
         "all": "stone"
+      },
+      "model": "faces"
+    },
+    "base:rotor_feeder_t3": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:route_bridge": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:route_desk_block": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
       },
       "model": "faces"
     },
@@ -4615,6 +5983,24 @@
     "base:sandstone": {
       "faces": {
         "all": "sandstone"
+      },
+      "model": "faces"
+    },
+    "base:semifluid_generator_t1": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:sensor_stock": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
       },
       "model": "faces"
     },
@@ -4753,6 +6139,15 @@
       },
       "model": "faces"
     },
+    "base:shell_window": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
     "base:shroom_brown": {
       "model": "cross",
       "render": "cutout",
@@ -4772,6 +6167,24 @@
       "model": "cross",
       "render": "cutout",
       "texture": "shrub"
+    },
+    "base:signal_cable": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:signal_switch": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
     },
     "base:silt": {
       "faces": {
@@ -4872,6 +6285,24 @@
       "sway": true,
       "texture": "snow_tuft"
     },
+    "base:solar_boiler_t0": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:solar_mount": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
     "base:solar_panel_t1": {
       "faces": {
         "down": "solar_panel_t1_side",
@@ -4906,7 +6337,43 @@
       },
       "model": "faces"
     },
+    "base:solar_panel_t4": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:solar_panel_t5": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:solar_still_t0": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
     "base:source_chamber": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:source_shield_plate": {
       "faces": {
         "down": "assembler_top",
         "front": "assembler_front",
@@ -5016,6 +6483,15 @@
       "render": "cutout",
       "texture": "specialty_resin_vine"
     },
+    "base:spent_rod_cask": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
     "base:spore_bulb": {
       "light": {
         "color": "#a6ff6a",
@@ -5030,7 +6506,61 @@
       "render": "cutout",
       "texture": "spring"
     },
+    "base:status_lamp": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
     "base:steam_engine_t0": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:steam_engine_t1": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:steam_engine_t2": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:steam_relief_valve_t0": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:steam_superheater_t3": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:steam_tank_t0": {
       "faces": {
         "down": "generator_top",
         "front": "generator_front",
@@ -5085,6 +6615,42 @@
       },
       "model": "faces"
     },
+    "base:stripe_floor": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:structure_shell_t0": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:structure_shell_t1": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:structure_shell_t2": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
     "base:structure_shell_t3": {
       "faces": {
         "down": "battery_top",
@@ -5094,12 +6660,30 @@
       },
       "model": "faces"
     },
+    "base:structure_shell_t4": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
     "base:structure_shell_t5": {
       "faces": {
         "down": "battery_top",
         "front": "battery_front",
         "side": "battery_side",
         "up": "battery_top"
+      },
+      "model": "faces"
+    },
+    "base:structure_shell_t6": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
       },
       "model": "faces"
     },
@@ -5123,6 +6707,15 @@
         "down": "tank_top",
         "side": "tank_side",
         "up": "tank_top"
+      },
+      "model": "faces"
+    },
+    "base:tank_blast": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
       },
       "model": "faces"
     },
@@ -5189,6 +6782,15 @@
         "front": "generator_front",
         "side": "generator_side",
         "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:tier_plaque": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
       },
       "model": "faces"
     },
@@ -5452,6 +7054,24 @@
       },
       "model": "faces"
     },
+    "base:transfer_node_fluid": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:transfer_retriever": {
+      "faces": {
+        "down": "cooling_rack_top",
+        "front": "cooling_rack_front",
+        "side": "cooling_rack_side",
+        "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
     "base:transformer_t1": {
       "faces": {
         "down": "generator_top",
@@ -5559,6 +7179,15 @@
       },
       "model": "faces"
     },
+    "base:turbine_rotor_mount_t3": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
     "base:turbine_steam_inlet_t3": {
       "faces": {
         "down": "plant_port_fluid_in_top",
@@ -5574,6 +7203,15 @@
         "front": "battery_front",
         "side": "battery_side",
         "up": "battery_top"
+      },
+      "model": "faces"
+    },
+    "base:turbine_unit_large_t6": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
       },
       "model": "faces"
     },
@@ -6305,6 +7943,15 @@
         "template": "machine"
       }
     },
+    "base:warning_sign": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
     "base:washer_t1": {
       "faces": {
         "down": "assembler_top",
@@ -6405,6 +8052,15 @@
       "model": "faces",
       "render": "translucent"
     },
+    "base:water_pump_t0": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
     "base:water_pump_t1": {
       "faces": {
         "down": "water_pump_t1_top",
@@ -6427,6 +8083,33 @@
         "template": "machine"
       }
     },
+    "base:water_pump_t2": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:water_pump_t3": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
+    "base:water_pump_t4": {
+      "faces": {
+        "down": "assembler_top",
+        "front": "assembler_front",
+        "side": "assembler_side",
+        "up": "assembler_top"
+      },
+      "model": "faces"
+    },
     "base:waterwheel_t0": {
       "faces": {
         "down": "generator_top",
@@ -6445,7 +8128,25 @@
       },
       "model": "faces"
     },
+    "base:weather_sensor": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
     "base:wind_hub": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:wind_tower_segment": {
       "faces": {
         "down": "generator_top",
         "front": "generator_front",

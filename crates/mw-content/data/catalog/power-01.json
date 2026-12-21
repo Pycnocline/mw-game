@@ -72,7 +72,10 @@
       "tier": "2",
       "role": "气体版的二级机型，输出上限 90",
       "origin": "隐含（fuel-generators.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:gas_generator_t2"
+      ]
     },
     {
       "file": "content",
@@ -249,7 +252,10 @@
       "tier": null,
       "role": "世界生成的稀有地形方块，不可合成，限制地热井选址",
       "origin": "隐含（kinetic-renewables.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:geothermal_vent"
+      ]
     },
     {
       "file": "content",
@@ -282,7 +288,10 @@
       "tier": "0",
       "role": "白天用阳光把水变蒸汽，夜里产汽为 0，不烧燃料；水垢积累后产汽下降，需要除垢；产汽量待定",
       "origin": "查漏（solar.md、steam-boilers.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:solar_boiler_t0"
+      ]
     },
     {
       "file": "content",
@@ -297,7 +306,10 @@
       "tier": "1",
       "role": "吃衰变芯块，输出随芯块强度按半衰期阶梯下降，上限 30；不需要补给，适合偏远据点；系数待定",
       "origin": "查漏（fission-core.md、industry-core/culture-and-radiation.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:decay_generator_t1"
+      ]
     },
     {
       "file": "content",
@@ -399,7 +411,10 @@
       "tier": "0",
       "role": "蒸汽专用储罐，初始容量 10,000 毫升；与通用储罐 `base:tank` 的关系见备注",
       "origin": "隐含（steam-boilers.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:steam_tank_t0"
+      ]
     },
     {
       "file": "content",
@@ -414,7 +429,10 @@
       "tier": "0",
       "role": "贴着水面把水抽进相邻储罐或管道，给锅炉和蒸汽循环补水；能级 0 版可由手摇或蒸汽机驱动；速率待定",
       "origin": "查漏（steam-boilers.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:water_pump_t0"
+      ]
     },
     {
       "file": "content",
@@ -483,7 +501,10 @@
       "tier": "3",
       "role": "安装并更换叶轮的部件，更换同一时刻生效",
       "origin": "隐含（large-turbines.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:turbine_rotor_mount_t3"
+      ]
     },
     {
       "file": "content",
@@ -498,7 +519,10 @@
       "tier": "3",
       "role": "物流接口：从相邻容器取叶轮，寿命耗尽后自动换装，不停机；叶轮更换的自动化形态",
       "origin": "查漏（large-turbines.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:rotor_feeder_t3"
+      ]
     },
     {
       "file": "content",
@@ -549,7 +573,10 @@
       "tier": "3",
       "role": "大型燃烧室的耐热内衬方块",
       "origin": "隐含（fuel-generators.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:combustion_chamber_liner_t3"
+      ]
     },
     {
       "file": "content",
@@ -690,7 +717,10 @@
       "tier": "3",
       "role": "物流存取燃料棒与乏燃料棒的接口",
       "origin": "隐含（fission-core.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:fission_rod_port"
+      ]
     },
     {
       "file": "content",
@@ -903,7 +933,10 @@
       "tier": "5",
       "role": "环形结构的约束部件，由超导线圈制成",
       "origin": "隐含（fusion.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:fusion_magnet_t5"
+      ]
     },
     {
       "file": "content",
@@ -918,7 +951,10 @@
       "tier": "6",
       "role": "同上，二代",
       "origin": "隐含（fusion.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:fusion_magnet_t6"
+      ]
     },
     {
       "file": "content",
@@ -933,7 +969,10 @@
       "tier": "7",
       "role": "同上，三代",
       "origin": "隐含（fusion.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:fusion_magnet_t7"
+      ]
     },
     {
       "file": "content",
@@ -1002,7 +1041,10 @@
       "tier": "5",
       "role": "等离子涡轮的外壳方块",
       "origin": "隐含（fusion.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:plasma_turbine_casing_t5"
+      ]
     },
     {
       "file": "content",
@@ -1125,7 +1167,10 @@
       "tier": null,
       "role": "标记下水源水面，计算高差",
       "origin": "隐含（pumped-storage.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:reservoir_intake"
+      ]
     },
     {
       "file": "content",
@@ -1140,7 +1185,10 @@
       "tier": null,
       "role": "围出上水库的结构方块，水面仅作显示不溢出",
       "origin": "隐含（pumped-storage.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:dam_wall_block"
+      ]
     },
     {
       "file": "content",
@@ -1227,7 +1275,10 @@
       "tier": "0",
       "role": "大型电力结构的通用外壳，等级限制可装的储能单元和部件",
       "origin": "隐含（energy-storage.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:structure_shell_t0"
+      ]
     },
     {
       "file": "content",
@@ -1242,7 +1293,10 @@
       "tier": "1",
       "role": "大型电力结构的通用外壳，等级限制可装的储能单元和部件",
       "origin": "隐含（energy-storage.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:structure_shell_t1"
+      ]
     },
     {
       "file": "content",
@@ -1257,7 +1311,10 @@
       "tier": "2",
       "role": "大型电力结构的通用外壳，等级限制可装的储能单元和部件",
       "origin": "隐含（energy-storage.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:structure_shell_t2"
+      ]
     },
     {
       "file": "content",
@@ -1290,7 +1347,10 @@
       "tier": "4",
       "role": "大型电力结构的通用外壳，等级限制可装的储能单元和部件",
       "origin": "隐含（energy-storage.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:structure_shell_t4"
+      ]
     },
     {
       "file": "content",
@@ -1323,7 +1383,10 @@
       "tier": "6",
       "role": "大型电力结构的通用外壳，等级限制可装的储能单元和部件",
       "origin": "隐含（energy-storage.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:structure_shell_t6"
+      ]
     },
     {
       "file": "content",

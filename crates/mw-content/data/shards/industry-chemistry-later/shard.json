@@ -1,0 +1,274 @@
+{
+ "group": "industry-chemistry-later",
+ "entries": [
+  {
+   "id": "material:stainless",
+   "kind": "material",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "hardness": 7,
+    "conductive": false,
+    "alloy": true,
+    "parts": null,
+    "uses": [
+     "chemical_vessel",
+     "piping"
+    ]
+   }
+  },
+  {
+   "id": "material:sulfur",
+   "kind": "material",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "hardness": 1,
+    "conductive": false,
+    "class": "mineral",
+    "forms": [
+     "powder",
+     "fines"
+    ],
+    "uses": [
+     "chemical_raw_material"
+    ]
+   }
+  },
+  {
+   "id": "material:rubber",
+   "kind": "material",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "hardness": 1,
+    "conductive": false,
+    "class": "polymer",
+    "uses": [
+     "cable_insulation",
+     "sealing"
+    ]
+   }
+  },
+  {
+   "id": "base:solvent",
+   "kind": "fluid",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "role": "aid_for_polymerisation_and_washing",
+    "chemical_end_product": true
+   }
+  },
+  {
+   "id": "base:fuel_oil",
+   "kind": "fluid",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "source": "heavy_oil_upgrading",
+    "feeds": "power_generating_machines"
+   }
+  },
+  {
+   "id": "base:distilled_water",
+   "kind": "fluid",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "required_by": [
+     "cooling_circuit",
+     "machine_room",
+     "clean_workshop"
+    ],
+    "recipes": [
+     {
+      "machine": null,
+      "machine_note": "small still, id not registered",
+      "inputs": [
+       [
+        "base:water",
+        1000
+       ]
+      ],
+      "outputs": [
+       [
+        "base:distilled_water",
+        900
+       ]
+      ],
+      "losses": [
+       [
+        "evaporated",
+        100
+       ]
+      ],
+      "duration": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:mixer_t2",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "mode": "declared_ratio",
+    "accepts": [
+     "powder+powder",
+     "powder+liquid"
+    ],
+    "makes": [
+     "slurry",
+     "solution"
+    ],
+    "lossless": true,
+    "reversed_by": [
+     "base:centrifuge_t2",
+     "base:centrifuge_t3",
+     "base:centrifuge_t4"
+    ],
+    "recipes": []
+   }
+  },
+  {
+   "id": "base:mixer_t3",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "mode": "declared_ratio",
+    "accepts": [
+     "powder+powder",
+     "powder+liquid"
+    ],
+    "makes": [
+     "slurry",
+     "solution"
+    ],
+    "lossless": true,
+    "reversed_by": [
+     "base:centrifuge_t2",
+     "base:centrifuge_t3",
+     "base:centrifuge_t4"
+    ],
+    "recipes": []
+   }
+  },
+  {
+   "id": "base:mixer_t4",
+   "kind": "block",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "mode": "declared_ratio",
+    "accepts": [
+     "powder+powder",
+     "powder+liquid"
+    ],
+    "makes": [
+     "slurry",
+     "solution"
+    ],
+    "lossless": true,
+    "reversed_by": [
+     "base:centrifuge_t2",
+     "base:centrifuge_t3",
+     "base:centrifuge_t4"
+    ],
+    "recipes": []
+   }
+  },
+  {
+   "id": "base:air_separator_t2",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "needs_input_pipe": false,
+    "stops_when_output_full": true,
+    "recipes": [
+     {
+      "machine": "base:air_separator_t2",
+      "inputs": [],
+      "ambient_air": true,
+      "outputs": [
+       [
+        "base:nitrogen",
+        null
+       ],
+       [
+        "base:oxygen",
+        null
+       ]
+      ],
+      "duration": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:air_separator_t3",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "needs_input_pipe": false,
+    "stops_when_output_full": true,
+    "recipes": [
+     {
+      "machine": "base:air_separator_t3",
+      "inputs": [],
+      "ambient_air": true,
+      "outputs": [
+       [
+        "base:nitrogen",
+        null
+       ],
+       [
+        "base:oxygen",
+        null
+       ]
+      ],
+      "duration": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:air_separator_t4",
+   "kind": "block",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "needs_input_pipe": false,
+    "stops_when_output_full": true,
+    "recipes": [
+     {
+      "machine": "base:air_separator_t4",
+      "inputs": [],
+      "ambient_air": true,
+      "outputs": [
+       [
+        "base:nitrogen",
+        null
+       ],
+       [
+        "base:oxygen",
+        null
+       ]
+      ],
+      "duration": null
+     }
+    ]
+   }
+  }
+ ]
+}

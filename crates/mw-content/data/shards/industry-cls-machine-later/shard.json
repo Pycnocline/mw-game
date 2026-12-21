@@ -1,0 +1,457 @@
+{
+ "group": "industry-cls-machine-later",
+ "entries": [
+  {
+   "id": "base:alloyer_t1",
+   "kind": "block",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "inputs": [
+     "powder",
+     "ingot"
+    ],
+    "parts_min": 2,
+    "parts_max": 3,
+    "lossless": true,
+    "output": "alloy",
+    "workbench_alternative": true
+   }
+  },
+  {
+   "id": "base:alloyer_t2",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "inputs": [
+     "powder",
+     "ingot"
+    ],
+    "parts_min": 2,
+    "parts_max": 3,
+    "lossless": true,
+    "output": "alloy",
+    "workbench_alternative": true
+   }
+  },
+  {
+   "id": "base:alloyer_t3",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "inputs": [
+     "powder",
+     "ingot"
+    ],
+    "parts_min": 2,
+    "parts_max": 3,
+    "lossless": true,
+    "output": "alloy",
+    "workbench_alternative": true
+   }
+  },
+  {
+   "id": "base:alloyer_t4",
+   "kind": "block",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "inputs": [
+     "powder",
+     "ingot"
+    ],
+    "parts_min": 2,
+    "parts_max": 3,
+    "lossless": true,
+    "output": "alloy",
+    "workbench_alternative": true
+   }
+  },
+  {
+   "id": "base:alloyer_t5",
+   "kind": "block",
+   "tier": 5,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "inputs": [
+     "powder",
+     "ingot"
+    ],
+    "parts_min": 2,
+    "parts_max": 3,
+    "lossless": true,
+    "output": "alloy",
+    "workbench_alternative": true
+   }
+  },
+  {
+   "id": "base:melter_t2",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "inputs": "any_meltable_form",
+    "output": "molten_fluid",
+    "same_amount": true
+   }
+  },
+  {
+   "id": "base:melter_t3",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "inputs": "any_meltable_form",
+    "output": "molten_fluid",
+    "same_amount": true
+   }
+  },
+  {
+   "id": "base:melter_t4",
+   "kind": "block",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "inputs": "any_meltable_form",
+    "output": "molten_fluid",
+    "same_amount": true
+   }
+  },
+  {
+   "id": "base:melter_t5",
+   "kind": "block",
+   "tier": 5,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "inputs": "any_meltable_form",
+    "output": "molten_fluid",
+    "same_amount": true
+   }
+  },
+  {
+   "id": "base:caster_t2",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "inputs": "molten_fluid",
+    "outputs": [
+     "ingot",
+     "plate",
+     "rod",
+     "gear",
+     "tube"
+    ],
+    "lossless": true
+   }
+  },
+  {
+   "id": "base:caster_t3",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "inputs": "molten_fluid",
+    "outputs": [
+     "ingot",
+     "plate",
+     "rod",
+     "gear",
+     "tube"
+    ],
+    "lossless": true
+   }
+  },
+  {
+   "id": "base:caster_t4",
+   "kind": "block",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "inputs": "molten_fluid",
+    "outputs": [
+     "ingot",
+     "plate",
+     "rod",
+     "gear",
+     "tube"
+    ],
+    "lossless": true
+   }
+  },
+  {
+   "id": "base:caster_t5",
+   "kind": "block",
+   "tier": 5,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "inputs": "molten_fluid",
+    "outputs": [
+     "ingot",
+     "plate",
+     "rod",
+     "gear",
+     "tube"
+    ],
+    "lossless": true
+   }
+  },
+  {
+   "id": "base:electrolyzer_t1",
+   "kind": "block",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "inputs": [
+     "base:water"
+    ],
+    "outputs": [
+     "base:hydrogen",
+     "base:oxygen"
+    ],
+    "volume": "declared_conversion",
+    "recipes": []
+   }
+  },
+  {
+   "id": "base:electrolyzer_t2",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "inputs": [
+     "base:water"
+    ],
+    "outputs": [
+     "base:hydrogen",
+     "base:oxygen"
+    ],
+    "volume": "declared_conversion",
+    "recipes": []
+   }
+  },
+  {
+   "id": "base:electrolyzer_t3",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "inputs": [
+     "base:water"
+    ],
+    "outputs": [
+     "base:hydrogen",
+     "base:oxygen"
+    ],
+    "volume": "declared_conversion",
+    "recipes": []
+   }
+  },
+  {
+   "id": "base:electrolyzer_t4",
+   "kind": "block",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "inputs": [
+     "base:water"
+    ],
+    "outputs": [
+     "base:hydrogen",
+     "base:oxygen"
+    ],
+    "volume": "declared_conversion",
+    "recipes": []
+   }
+  },
+  {
+   "id": "base:recycler_t2",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "inputs": "intermediate_or_finished",
+    "outputs": [
+     "powder",
+     "fines"
+    ],
+    "refund": "recipe_micro_shares_minus_declared_loss"
+   }
+  },
+  {
+   "id": "base:recycler_t3",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "inputs": "intermediate_or_finished",
+    "outputs": [
+     "powder",
+     "fines"
+    ],
+    "refund": "recipe_micro_shares_minus_declared_loss"
+   }
+  },
+  {
+   "id": "base:recycler_t4",
+   "kind": "block",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "inputs": "intermediate_or_finished",
+    "outputs": [
+     "powder",
+     "fines"
+    ],
+    "refund": "recipe_micro_shares_minus_declared_loss"
+   }
+  },
+  {
+   "id": "base:recycler_t5",
+   "kind": "block",
+   "tier": 5,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "inputs": "intermediate_or_finished",
+    "outputs": [
+     "powder",
+     "fines"
+    ],
+    "refund": "recipe_micro_shares_minus_declared_loss"
+   }
+  },
+  {
+   "id": "base:pump_rig_t1",
+   "kind": "block",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "requires_block": "oil_field",
+    "output": "base:crude_oil",
+    "sequence": "fixed",
+    "rule_same_as": "rig",
+    "rate_levels": 3
+   }
+  },
+  {
+   "id": "base:pump_rig_t2",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "requires_block": "oil_field",
+    "output": "base:crude_oil",
+    "sequence": "fixed",
+    "rule_same_as": "rig",
+    "rate_levels": 3
+   }
+  },
+  {
+   "id": "base:pump_rig_t3",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "requires_block": "oil_field",
+    "output": "base:crude_oil",
+    "sequence": "fixed",
+    "rule_same_as": "rig",
+    "rate_levels": 3
+   }
+  },
+  {
+   "id": "base:water_pump_t1",
+   "kind": "block",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "requires_block": "water_source",
+    "output": "base:water",
+    "no_source_no_work": true,
+    "serves": [
+     "washing",
+     "cooling",
+     "electrolysis"
+    ]
+   }
+  },
+  {
+   "id": "base:water_pump_t2",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "requires_block": "water_source",
+    "output": "base:water",
+    "no_source_no_work": true,
+    "serves": [
+     "washing",
+     "cooling",
+     "electrolysis"
+    ]
+   }
+  },
+  {
+   "id": "base:water_pump_t3",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "requires_block": "water_source",
+    "output": "base:water",
+    "no_source_no_work": true,
+    "serves": [
+     "washing",
+     "cooling",
+     "electrolysis"
+    ]
+   }
+  },
+  {
+   "id": "base:water_pump_t4",
+   "kind": "block",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "requires_block": "water_source",
+    "output": "base:water",
+    "no_source_no_work": true,
+    "serves": [
+     "washing",
+     "cooling",
+     "electrolysis"
+    ]
+   }
+  }
+ ]
+}

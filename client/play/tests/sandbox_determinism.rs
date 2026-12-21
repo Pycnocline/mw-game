@@ -37,16 +37,17 @@ fn default_features_preserve_deterministic_seed_behavior() {
         cfg!(feature = "husbandry"),
         cfg!(feature = "combat"),
     );
+    // 后期分组新增物品 245（56 个分片物品、145 个机器壳放置物品、44 个物流占位方块放置物品），配方新增 145 条机器壳暂定装配机配方（推导见 mw-content 的 legacy_catalog 测试）。
     // 物品：旧表 356，分片 507+13（含洁净车间）减 10 个与旧表重复的别名，加机器壳 225+6+1（含手摇发电机）、物流方块 46、热锭 2 共 790；
     // 配方：旧表 264，分片徒手 30、机器 251，机器壳暂定合成 225+6，冶炼线暂定机器配方 5（洗选 2、分离 1、熔炼 2），洁净车间配方 8；分片接在玩法包之后。
     assert_eq!(
         a.items().len(),
-        356 + 790 + 3 * usize::from(farm) + 5 * usize::from(husb) + 3 * usize::from(comb)
+        356 + 790 + 245 + 3 * usize::from(farm) + 5 * usize::from(husb) + 3 * usize::from(comb)
     );
     let packs = 2 * usize::from(farm) + 3 * usize::from(husb) + 2 * usize::from(comb);
     assert_eq!(
         a.recipes().all().len(),
-        264 + 30 + 251 + (225 + 6 + 1) + 5 + 8 + packs
+        264 + 30 + 251 + (225 + 6 + 1 + 145) + 5 + 8 + packs
     );
     assert_eq!(a.registry().len(), b.registry().len());
     assert_eq!(a.player().body.pos, b.player().body.pos);

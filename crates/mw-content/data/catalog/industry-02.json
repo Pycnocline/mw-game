@@ -1108,7 +1108,10 @@
       "tier": null,
       "role": "烟尘再处理得到，也可由煤直接粉碎",
       "origin": "补·structures",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:powder_carbon"
+      ]
     },
     {
       "file": "content-materials",
@@ -1141,7 +1144,10 @@
       "tier": null,
       "role": "配方温度 2,000 度及以上的产物的统称，带材料标记，只能进冷却位，冷却后变回对应的锭",
       "origin": "补·structures（查漏）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:hot_ingot"
+      ]
     },
     {
       "file": "content-materials",
@@ -1371,7 +1377,10 @@
       "tier": null,
       "role": "塑料板与铜线压成的底板，控制板与分立元件的承载件",
       "origin": "查漏",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:substrate"
+      ]
     },
     {
       "file": "content-materials",
@@ -1520,7 +1529,10 @@
       "tier": null,
       "role": "强度减到 0 的源棒，可回收铀碎粉，保证守恒",
       "origin": "补·culture-and-radiation",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:source_rod_depleted"
+      ]
     },
     {
       "file": "content-materials",
@@ -1784,7 +1796,10 @@
       "tier": null,
       "role": "结构外壳位置可替换的透明格，不影响成形判断",
       "origin": "补·structures",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:shell_window"
+      ]
     },
     {
       "file": "content-materials",
@@ -1799,7 +1814,10 @@
       "tier": null,
       "role": "标记高温或放射区域的地板与墙面",
       "origin": "补·structures",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:hazard_plate"
+      ]
     },
     {
       "file": "content-materials",
@@ -1814,7 +1832,10 @@
       "tier": null,
       "role": "车间地面，可走人，不影响洁净度",
       "origin": "补·circuits",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:floor_grate"
+      ]
     },
     {
       "file": "content-materials",
@@ -1829,7 +1850,10 @@
       "tier": null,
       "role": "成排固定管道与线缆的支架",
       "origin": "补·structures",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:pipe_rack"
+      ]
     },
     {
       "file": "content-materials",
@@ -1844,7 +1868,10 @@
       "tier": null,
       "role": "车间照明，纯装饰，不接信号线",
       "origin": "查漏",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:industrial_lamp"
+      ]
     },
     {
       "file": "content-materials",
@@ -1859,7 +1886,10 @@
       "tier": null,
       "role": "架在设备上方的步道，可走人，纯装饰",
       "origin": "查漏",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:catwalk"
+      ]
     },
     {
       "file": "content-materials",
@@ -1874,7 +1904,10 @@
       "tier": null,
       "role": "标出物流通道与工位的彩线地面，纯装饰",
       "origin": "查漏",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:stripe_floor"
+      ]
     },
     {
       "file": "content-materials",
@@ -1889,7 +1922,10 @@
       "tier": null,
       "role": "挂在设备旁的铭牌，显示该设备族与档位，纯装饰",
       "origin": "查漏",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:tier_plaque"
+      ]
     },
     {
       "file": "content-supplement",
@@ -1904,7 +1940,10 @@
       "tier": "t0",
       "role": "无电手摇粉碎，右键一次碎一件，产出粉与碎粉，损耗以碎粉返还；只能碎矿石与锭，不能做板与线",
       "origin": "查漏·三（materials）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:grindstone"
+      ]
     },
     {
       "file": "content-supplement",
@@ -1921,7 +1960,12 @@
       "tier": "t2–t4",
       "role": "把混合粉或溶液按声明比例拆成组分，微份守恒；t1 由生物类登记，工业类接管二至四档，也是选矿族与化工族的“分离”换模工艺",
       "origin": "查漏·三（ore）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:centrifuge_t2",
+        "base:centrifuge_t3",
+        "base:centrifuge_t4"
+      ]
     },
     {
       "file": "content-supplement",
@@ -1938,7 +1982,12 @@
       "tier": "t2–t4",
       "role": "按声明比例把粉与粉、粉与液调成浆料或溶液，反过来由离心机拆回；t1 由生物类登记",
       "origin": "查漏·三（chemistry）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:mixer_t2",
+        "base:mixer_t3",
+        "base:mixer_t4"
+      ]
     },
     {
       "file": "content-supplement",
@@ -1955,7 +2004,12 @@
       "tier": "t2–t4",
       "role": "取环境空气得氮与氧，无需取气管，输出口满则停；氮供保护气，氧补电解之外的来源",
       "origin": "查漏·三（chemistry）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:air_separator_t2",
+        "base:air_separator_t3",
+        "base:air_separator_t4"
+      ]
     },
     {
       "file": "content-supplement",
@@ -1970,7 +2024,10 @@
       "tier": null,
       "role": "选矿族细磨工艺的耗材，钢制，每 40 批扣 1 个，缺球只停细磨；建议 1 份钢板压成 4 个",
       "origin": "查漏·三（ore）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:grinding_ball"
+      ]
     },
     {
       "file": "content-supplement",
@@ -1985,7 +2042,10 @@
       "tier": null,
       "role": "基板在化工结构里用酸蚀出走线，第 2 代起控制板与贴片元件的承载件",
       "origin": "查漏·三（circuits）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:etched_board"
+      ]
     },
     {
       "file": "content-supplement",
@@ -2000,7 +2060,10 @@
       "tier": null,
       "role": "每批 8 个，第 2 代起替代分立元件，同一块控制板成本更低；旧配方照常可用",
       "origin": "查漏·三（circuits）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:smd_part"
+      ]
     },
     {
       "file": "content-supplement",
@@ -2015,7 +2078,10 @@
       "tier": null,
       "role": "结构的输出端口，默认关闭；启用后输出满了不停批而是按声明销毁多余部分，销毁量逐批记入订单“销毁损耗”",
       "origin": "查漏·三（structures）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:port_void"
+      ]
     },
     {
       "file": "content-supplement",
@@ -2033,7 +2099,13 @@
       "tier": "t1–t4",
       "role": "一个口同时连分格储罐的全部格子，按流体种类自动选格存取，吞吐随档位",
       "origin": "查漏·三（storage-arrays）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:port_fluid_multi_t1",
+        "base:port_fluid_multi_t2",
+        "base:port_fluid_multi_t3",
+        "base:port_fluid_multi_t4"
+      ]
     },
     {
       "file": "content-supplement",
@@ -2052,7 +2124,14 @@
       "tier": "t3–t7",
       "role": "流水线族的另一座结构，按外壳档位批量做机壳、控制板、驱动件、执行件、流体件，一批 4 件，比手工装配省 10% 原料",
       "origin": "查漏·三（assembly-line）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:component_line_controller_t3",
+        "base:component_line_controller_t4",
+        "base:component_line_controller_t5",
+        "base:component_line_controller_t6",
+        "base:component_line_controller_t7"
+      ]
     },
     {
       "file": "content-supplement",
@@ -2073,7 +2152,16 @@
       "tier": "t1–t7",
       "role": "组件线的外壳，档位决定能做的组件最高档，外壳低于组件档位时不开工",
       "origin": "查漏·三（assembly-line）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:line_casing_t1",
+        "base:line_casing_t2",
+        "base:line_casing_t3",
+        "base:line_casing_t4",
+        "base:line_casing_t5",
+        "base:line_casing_t6",
+        "base:line_casing_t7"
+      ]
     },
     {
       "file": "content-supplement",
@@ -2091,7 +2179,13 @@
       "tier": "t1–t4",
       "role": "观察窗的加强版，培养罐、洁净车间、束能腔的玻璃位必须支撑能量口档位：一档支撑到 t2，二档到 t4，三档到 t6，四档到 t7",
       "origin": "查漏·三（circuits）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:reinforced_glass_t1",
+        "base:reinforced_glass_t2",
+        "base:reinforced_glass_t3",
+        "base:reinforced_glass_t4"
+      ]
     },
     {
       "file": "content-supplement",
@@ -2106,7 +2200,10 @@
       "tier": null,
       "role": "放射源仓的围壁，由铅板与不锈钢板压成，缺格不成形；只是结构条件，不设辐射伤害",
       "origin": "查漏·三（culture-and-radiation）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:source_shield_plate"
+      ]
     }
   ]
 }

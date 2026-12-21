@@ -1,0 +1,22 @@
+{
+ "group": "logistics-x-later",
+ "entries": [
+  {"id": "base:container_lock", "kind": "item", "fields": {"class": "component", "targets": ["chest", "barrel", "drawer", "single_store", "single_fluid_store"], "owner_and_authorised": true, "devices_pass_by_identity": true}},
+  {"id": "base:pipe_check", "kind": "block", "fields": {"class": "line", "one_way": true, "seal_and_scatter_like": "plain_pipe"}},
+  {"id": "base:pipe_pickup", "kind": "block", "fields": {"class": "line", "absorbs_drops": true, "emits_cargo": false}},
+  {"id": "base:fluid_pipe_extractor", "kind": "fluid", "fields": {"class": "line", "drives": ["hand", "clockwork", "motor"], "source": "tank"}},
+  {"id": "base:fluid_pipe_filter", "kind": "fluid", "fields": {"class": "line", "whitelist": true}},
+  {"id": "base:fluid_valve", "kind": "fluid", "fields": {"class": "line", "one_way": true}},
+  {"id": "base:cover_valve", "kind": "item", "fields": {"class": "component", "modes": ["in_only", "out_only", "closed"]}},
+  {"id": "base:dispatch_disk", "kind": "item", "fields": {"class": "component", "programs": 1, "copy_backup_share": true, "used_parts": ["base:part_disk_blank"]}},
+  {"id": "base:freq_pouch", "kind": "item", "fields": {"class": "tool", "code_digits": 3, "code_max": 999, "own_charge": true, "changes_stock_rules": false}},
+  {"id": "base:part_pickup_mouth", "kind": "item", "fields": {"class": "component", "used_in": "base:pipe_pickup"}},
+  {"id": "base:part_lock_cylinder", "kind": "item", "fields": {"class": "component", "used_in": "base:container_lock", "stores": ["owner", "authorised_list"]}},
+  {"id": "base:part_disk_blank", "kind": "item", "fields": {"class": "component", "used_in": "base:dispatch_disk"}},
+  {"id": "base:facade_plate", "kind": "item", "fields": {"class": "component", "look_only": true, "imitates": "neighbour_block"}},
+  {"id": "base:cosmetic_frame", "kind": "block", "fields": {"class": "decor", "look_only": true, "targets": ["chest", "barrel", "drawer"]}},
+  {"id": "base:pipe_color_band", "kind": "item", "fields": {"class": "component", "look_only": true}},
+  {"id": "base:status_lamp", "kind": "block", "fields": {"class": "decor", "reads_signal": true, "strength_max": 15}},
+  {"id": "base:pipe_sight", "kind": "item", "fields": {"class": "component", "transparent": true, "rules_like": "same_tier_plain_pipe"}}
+ ]
+}

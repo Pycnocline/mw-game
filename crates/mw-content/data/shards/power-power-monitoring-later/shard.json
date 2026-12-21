@@ -1,0 +1,151 @@
+{
+ "group": "power-power-monitoring-later",
+ "entries": [
+  {
+   "id": "base:grid_meter",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "class": "monitor",
+    "inline": true,
+    "shows": [
+     "through_power",
+     "window_total"
+    ],
+    "windows_s": [
+     10,
+     60,
+     600,
+     3600
+    ]
+   }
+  },
+  {
+   "id": "base:alarm_lamp",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "class": "monitor",
+    "driven_by": "control_signal",
+    "shows": [
+     "wait_reason",
+     "limit_exceeded"
+    ]
+   }
+  },
+  {
+   "id": "base:alarm_horn",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "class": "monitor",
+    "driven_by": "control_signal",
+    "output": "sound"
+   }
+  },
+  {
+   "id": "base:signal_cable",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "class": "monitor",
+    "carries": "threshold_switch_signal",
+    "rules_in": "逻辑与控制篇"
+   }
+  },
+  {
+   "id": "base:gauge_probe",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "tool",
+    "handheld": true,
+    "reads": [
+     "reading",
+     "wait_reason"
+    ],
+    "needs_reading_board": false
+   }
+  },
+  {
+   "id": "base:control_console",
+   "kind": "block",
+   "fields": {
+    "class": "decor",
+    "function": false
+   }
+  },
+  {
+   "id": "base:warning_sign",
+   "kind": "block",
+   "fields": {
+    "class": "decor",
+    "function": false,
+    "marks": "high_energy_area"
+   }
+  },
+  {
+   "id": "base:grid_label",
+   "kind": "block",
+   "fields": {
+    "class": "decor",
+    "text_label": true,
+    "shown_on": "reading_board"
+   }
+  },
+  {
+   "id": "base:power_goggles",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "tool",
+    "slot": "head",
+    "cable_color_by": "occupancy",
+    "device_overlay": [
+     "power",
+     "wait_reason"
+    ]
+   }
+  },
+  {
+   "id": "base:outage_recorder",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "class": "machine",
+    "record_span_hours": 24,
+    "records": [
+     "time",
+     "position",
+     "reason"
+    ],
+    "click_marks_world_position": true
+   }
+  },
+  {
+   "id": "base:handheld_info_screen",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "tool",
+    "binds": "base:info_screen",
+    "read_only": true,
+    "works_away_from_base": true
+   }
+  },
+  {
+   "id": "base:config_card",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "tool",
+    "copies": [
+     "threshold",
+     "priority",
+     "screen_layout"
+    ],
+    "batch": true
+   }
+  }
+ ]
+}

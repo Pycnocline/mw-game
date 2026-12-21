@@ -22,7 +22,8 @@ fn shells_are_appended_after_existing_blocks_without_moving_old_ids() {
         .collect();
     let ids = register_shell_blocks(&mut reg).unwrap();
     // 分片目录里 industry-/power- 的方块共 233 个，加洁净车间分组的 6 个、手摇发电机分组的 1 个共 240，其中 8 个机器与熔炉已在旧表中。
-    assert_eq!(ids.len(), 233 + 6 + 1 - 8);
+    // 后期（-later）分组再加 147 个机器壳方块（工业 79、电力 68），其中 electrolyzer_t1、water_pump_t1 已在旧表中，新登记 145。
+    assert_eq!(ids.len(), 233 + 6 + 1 - 8 + (147 - 2));
     assert_eq!(reg.len(), before.len() + ids.len());
     for (i, name) in before.iter().enumerate() {
         assert_eq!(&reg.def(mw_world::BlockId(i as u32)).unwrap().name, name);

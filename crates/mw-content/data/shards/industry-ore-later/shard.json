@@ -1,0 +1,160 @@
+{
+ "group": "industry-ore-later",
+ "entries": [
+  {
+   "id": "base:ore_bauxite",
+   "kind": "block",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "resource",
+    "main_ore_of": "material:aluminum",
+    "new": true,
+    "distribution": null
+   }
+  },
+  {
+   "id": "base:ore_chromium",
+   "kind": "block",
+   "tier": null,
+   "provisional": false,
+   "fields": {
+    "class": "resource",
+    "raw_for": [
+     "material:stainless",
+     "high_tier_furnace_lining"
+    ],
+    "new": true,
+    "distribution": null
+   }
+  },
+  {
+   "id": "material:aluminum",
+   "kind": "material",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "hardness": 3,
+    "conductive": true,
+    "class": "metal",
+    "alloy": false,
+    "uses": [
+     "light_casing",
+     "cable"
+    ]
+   }
+  },
+  {
+   "id": "material:titanium",
+   "kind": "material",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "hardness": 7,
+    "conductive": false,
+    "class": "metal",
+    "alloy": false,
+    "uses": [
+     "high_tier_casing",
+     "structure"
+    ]
+   }
+  },
+  {
+   "id": "base:centrifuge_t2",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "separates": [
+     "mixed_powder",
+     "solution"
+    ],
+    "ratio": "declared",
+    "conserves_micro_shares": true,
+    "process_swap_for": [
+     "ore_dressing_family",
+     "chemistry_family"
+    ],
+    "tier1_owner": "biology",
+    "recipes": []
+   }
+  },
+  {
+   "id": "base:centrifuge_t3",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "separates": [
+     "mixed_powder",
+     "solution"
+    ],
+    "ratio": "declared",
+    "conserves_micro_shares": true,
+    "process_swap_for": [
+     "ore_dressing_family",
+     "chemistry_family"
+    ],
+    "tier1_owner": "biology",
+    "recipes": []
+   }
+  },
+  {
+   "id": "base:centrifuge_t4",
+   "kind": "block",
+   "tier": 4,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "separates": [
+     "mixed_powder",
+     "solution"
+    ],
+    "ratio": "declared",
+    "conserves_micro_shares": true,
+    "process_swap_for": [
+     "ore_dressing_family",
+     "chemistry_family"
+    ],
+    "tier1_owner": "biology",
+    "recipes": []
+   }
+  },
+  {
+   "id": "base:grinding_ball",
+   "kind": "item",
+   "tier": null,
+   "provisional": true,
+   "fields": {
+    "class": "supply",
+    "material": "material:steel",
+    "consumed_by": "fine_grinding",
+    "batches_per_unit": 40,
+    "missing_stops": "fine_grinding_only",
+    "recipes": [
+     {
+      "machine": null,
+      "inputs": [
+       {
+        "material": "material:steel",
+        "form": "plate",
+        "n": 1
+       }
+      ],
+      "outputs": [
+       [
+        "base:grinding_ball",
+        4
+       ]
+      ],
+      "duration": null,
+      "suggested": true
+     }
+    ]
+   }
+  }
+ ]
+}

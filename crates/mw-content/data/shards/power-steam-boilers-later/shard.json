@@ -1,0 +1,116 @@
+{
+ "group": "power-steam-boilers-later",
+ "entries": [
+  {
+   "id": "base:steam_tank_t0",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "class": "machine",
+    "fluid": "base:steam",
+    "initial_capacity_ml": 10000
+   }
+  },
+  {
+   "id": "base:water_pump_t0",
+   "kind": "block",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "fluid": "base:water",
+    "needs": "adjacent_water_surface",
+    "driven_by": [
+     "hand_crank",
+     "steam_engine"
+    ],
+    "rate_ml_per_s": null
+   }
+  },
+  {
+   "id": "base:descaling_brush",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "class": "tool",
+    "restores": "base:solar_boiler_t0"
+   }
+  },
+  {
+   "id": "base:chimney",
+   "kind": "block",
+   "fields": {
+    "class": "decor",
+    "function": false,
+    "for": [
+     "boiler",
+     "incinerator"
+    ]
+   }
+  },
+  {
+   "id": "base:steam_engine_t1",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "class": "machine",
+    "steam_ml_per_unit": 4,
+    "rated_units_s": 30,
+    "exhaust_recovered": false
+   }
+  },
+  {
+   "id": "base:steam_engine_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "class": "machine",
+    "steam_ml_per_unit": 4,
+    "rated_units_s": 90,
+    "pairs_with": "brick_boiler"
+   }
+  },
+  {
+   "id": "base:boiler_firebox_liquid_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "class": "machine",
+    "same_spec_as": "base:boiler_firebox_t2",
+    "steam_ml_s_at_full_heat": 60,
+    "fuel": "liquid",
+    "heat_table": "unified"
+   }
+  },
+  {
+   "id": "base:steam_relief_valve_t0",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "class": "machine",
+    "mounts_on": [
+     "boiler",
+     "base:steam_tank_t0"
+    ],
+    "control": [
+     "manual",
+     "signal"
+    ],
+    "safety_device": false
+   }
+  },
+  {
+   "id": "base:solar_still_t0",
+   "kind": "block",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "fluid_out": "pure_water",
+    "runs": "daytime",
+    "fuel": false,
+    "rate_ml_per_s": null
+   }
+  }
+ ]
+}

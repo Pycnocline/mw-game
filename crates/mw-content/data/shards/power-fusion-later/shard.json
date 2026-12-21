@@ -1,0 +1,99 @@
+{
+ "group": "power-fusion-later",
+ "entries": [
+  {
+   "id": "base:fusion_magnet_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "class": "structure",
+    "role": "magnet",
+    "ring_tier": 5,
+    "made_from": "base:superconductor_coil_t5"
+   }
+  },
+  {
+   "id": "base:fusion_magnet_t6",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "class": "structure",
+    "role": "magnet",
+    "ring_tier": 6,
+    "made_from": "base:superconductor_coil_t6"
+   }
+  },
+  {
+   "id": "base:fusion_magnet_t7",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "class": "structure",
+    "role": "magnet",
+    "ring_tier": 7,
+    "made_from": "base:superconductor_coil_t7"
+   }
+  },
+  {
+   "id": "base:plasma_turbine_casing_t5",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "class": "structure",
+    "role": "casing",
+    "turbine_tier": 5
+   }
+  },
+  {
+   "id": "base:coolant_loop_fluid",
+   "kind": "fluid",
+   "fields": {
+    "class": "fluid",
+    "use": "fusion_and_reactor_cooling_jacket",
+    "source": "化工篇"
+   }
+  },
+  {
+   "id": "base:superconductor_coil_t5",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "class": "component",
+    "magnet_tier": 5,
+    "made_from": [
+     "base:cable_t5",
+     "base:cooling_jacket"
+    ],
+    "used_by": "base:fusion_magnet_t5"
+   }
+  },
+  {
+   "id": "base:superconductor_coil_t6",
+   "kind": "item",
+   "tier": 6,
+   "fields": {
+    "class": "component",
+    "magnet_tier": 6,
+    "made_from": [
+     "base:cable_t5",
+     "base:cooling_jacket"
+    ],
+    "used_by": "base:fusion_magnet_t6"
+   }
+  },
+  {
+   "id": "base:superconductor_coil_t7",
+   "kind": "item",
+   "tier": 7,
+   "fields": {
+    "class": "component",
+    "magnet_tier": 7,
+    "made_from": [
+     "base:cable_t5",
+     "base:cooling_jacket"
+    ],
+    "used_by": "base:fusion_magnet_t7"
+   }
+  }
+ ]
+}

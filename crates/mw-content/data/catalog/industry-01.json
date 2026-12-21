@@ -347,7 +347,14 @@
       "tier": "t1–t5",
       "role": "按比例把两三种粉或锭混成合金，投入微份等于产出微份，无损；手工混粉可在工作台完成，量产靠它",
       "origin": "查漏",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:alloyer_t1",
+        "base:alloyer_t2",
+        "base:alloyer_t3",
+        "base:alloyer_t4",
+        "base:alloyer_t5"
+      ]
     },
     {
       "file": "content",
@@ -365,7 +372,13 @@
       "tier": "t2–t5",
       "role": "任一可熔形态熔成同量的熔融流体，供铸造和合金使用",
       "origin": "查漏",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:melter_t2",
+        "base:melter_t3",
+        "base:melter_t4",
+        "base:melter_t5"
+      ]
     },
     {
       "file": "content",
@@ -383,7 +396,13 @@
       "tier": "t2–t5",
       "role": "熔融流体按目标形态铸成锭、板、杆、齿轮或管，无损",
       "origin": "查漏",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:caster_t2",
+        "base:caster_t3",
+        "base:caster_t4",
+        "base:caster_t5"
+      ]
     },
     {
       "file": "content",
@@ -403,7 +422,10 @@
       "origin": "查漏",
       "phase": "later",
       "existing": [
-        "base:electrolyzer_t1"
+        "base:electrolyzer_t1",
+        "base:electrolyzer_t2",
+        "base:electrolyzer_t3",
+        "base:electrolyzer_t4"
       ]
     },
     {
@@ -422,7 +444,13 @@
       "tier": "t2–t5",
       "role": "拆解不要的中间件与成品，按材料返还粉与碎粉，返还量按配方微份减去声明的拆解损耗",
       "origin": "查漏",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:recycler_t2",
+        "base:recycler_t3",
+        "base:recycler_t4",
+        "base:recycler_t5"
+      ]
     },
     {
       "file": "content",
@@ -439,7 +467,12 @@
       "tier": "t1–t3",
       "role": "放在油田块上按固定序列持续抽出原油，速率分三级，规则同钻机",
       "origin": "查漏",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:pump_rig_t1",
+        "base:pump_rig_t2",
+        "base:pump_rig_t3"
+      ]
     },
     {
       "file": "content",
@@ -459,7 +492,10 @@
       "origin": "查漏",
       "phase": "later",
       "existing": [
-        "base:water_pump_t1"
+        "base:water_pump_t1",
+        "base:water_pump_t2",
+        "base:water_pump_t3",
+        "base:water_pump_t4"
       ]
     },
     {
@@ -566,7 +602,13 @@
       "tier": "t3–t6",
       "role": "一座结构换模覆盖熔化、合金、铸造三种工艺，与成型族并列",
       "origin": "查漏",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:foundry_controller_t3",
+        "base:foundry_controller_t4",
+        "base:foundry_controller_t5",
+        "base:foundry_controller_t6"
+      ]
     },
     {
       "file": "content",
@@ -993,7 +1035,10 @@
       "tier": null,
       "role": "把结构状态（运行、缺料、满仓、停机）送上信号线，也可接收开关信号",
       "origin": "查漏",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:port_signal"
+      ]
     },
     {
       "file": "content",
@@ -1460,7 +1505,10 @@
       "tier": null,
       "role": "手动或定时在信号线上发出开、关信号，用来暂停产线或开关加速器",
       "origin": "查漏",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:signal_switch"
+      ]
     },
     {
       "file": "content",
@@ -1475,7 +1523,10 @@
       "tier": null,
       "role": "读箱子、仓库或储罐的库存，高于或低于设定值时在信号线上发信号",
       "origin": "查漏",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:sensor_stock"
+      ]
     },
     {
       "file": "content",
@@ -1491,7 +1542,10 @@
       "role": "随信号线颜色显示运行、缺料、满仓、停机，远看就能巡视产线",
       "origin": "查漏",
       "phase": "later",
-      "owner": "logistics"
+      "owner": "logistics",
+      "existing": [
+        "base:status_lamp"
+      ]
     },
     {
       "file": "content",
@@ -1590,7 +1644,10 @@
       "tier": null,
       "role": "装在排放口上，把烟尘自动再处理成碳粉送回仓库，省去手工回收",
       "origin": "查漏",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:scrubber"
+      ]
     },
     {
       "file": "content",
@@ -1886,7 +1943,10 @@
       "tier": null,
       "role": "铝的主矿，新增",
       "origin": "补·ore",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:ore_bauxite"
+      ]
     },
     {
       "file": "content-materials",
@@ -1901,7 +1961,10 @@
       "tier": null,
       "role": "不锈钢与高档炉衬原料，新增",
       "origin": "补·ore",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:ore_chromium"
+      ]
     },
     {
       "file": "content-materials",
@@ -1948,7 +2011,10 @@
       "tier": null,
       "role": "源棒原料，新增",
       "origin": "补·culture-and-radiation",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:ore_uranium"
+      ]
     },
     {
       "file": "content-materials",
@@ -1963,7 +2029,10 @@
       "tier": null,
       "role": "地表浅层的可开采块，耐火砖原料，无露头与矿根，需在世界类登记分布",
       "origin": "查漏",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:ore_clay"
+      ]
     },
     {
       "file": "content-materials",

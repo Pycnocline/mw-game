@@ -7,6 +7,7 @@ pub mod components;
 pub mod fastest;
 pub mod graph;
 pub mod logistics_routed_pipes;
+pub mod logistics_routed_pipes_later;
 pub mod order;
 pub mod quota;
 pub mod reroute;

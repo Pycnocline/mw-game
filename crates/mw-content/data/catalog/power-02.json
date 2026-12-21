@@ -144,7 +144,10 @@
       "tier": null,
       "role": "抬高机舱以提高高度项，也是视觉塔身",
       "origin": "隐含（kinetic-renewables.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:wind_tower_segment"
+      ]
     },
     {
       "file": "content",
@@ -339,7 +342,10 @@
       "tier": null,
       "role": "给单个电源或储能设置出力优先级，默认值见储能篇",
       "origin": "隐含（energy-storage.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:charge_priority_controller"
+      ]
     },
     {
       "file": "content",
@@ -895,7 +901,10 @@
       "tier": null,
       "role": "把线缆架空固定的支撑方块，无电气作用",
       "origin": "隐含（grid-transmission.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:cable_support"
+      ]
     },
     {
       "file": "content",
@@ -910,7 +919,10 @@
       "tier": null,
       "role": "一格内分支和并排多根同种线，容量按根数相加",
       "origin": "隐含（grid-transmission.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:cable_junction"
+      ]
     },
     {
       "file": "content",
@@ -925,7 +937,10 @@
       "tier": "0",
       "role": "手动或由控制信号断开、接通一段线路，用来临时切分电网段而不必拆线缆；不是过载保护",
       "origin": "查漏（grid-transmission.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:grid_switch"
+      ]
     },
     {
       "file": "content",
@@ -940,7 +955,10 @@
       "tier": "1",
       "role": "只允许能量沿一个方向通过，防止储能反向给发电侧或另一分区供电；容量按所连线缆",
       "origin": "查漏（grid-transmission.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:grid_diode"
+      ]
     },
     {
       "file": "content",
@@ -1009,7 +1027,10 @@
       "tier": "1",
       "role": "串在线路中，直接显示通过功率与窗口累计，读数牌的线缆专用形态",
       "origin": "隐含（power-monitoring.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:grid_meter"
+      ]
     },
     {
       "file": "content",
@@ -1024,7 +1045,10 @@
       "tier": "1",
       "role": "由控制信号驱动，显示等待原因或越限",
       "origin": "隐含（power-monitoring.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:alarm_lamp"
+      ]
     },
     {
       "file": "content",
@@ -1039,7 +1063,10 @@
       "tier": "1",
       "role": "由控制信号驱动的声音报警",
       "origin": "隐含（power-monitoring.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:alarm_horn"
+      ]
     },
     {
       "file": "content",
@@ -1054,7 +1081,10 @@
       "tier": "1",
       "role": "把阈值开关的信号送到被控设备；具体规则在逻辑与控制篇",
       "origin": "隐含（power-monitoring.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:signal_cable"
+      ]
     },
     {
       "file": "content",
@@ -1485,7 +1515,10 @@
       "tier": "3",
       "role": "裂变燃料棒的物品形态，满功率可用 7,200 秒",
       "origin": "隐含（fission-core.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:fission_rod_fresh"
+      ]
     },
     {
       "file": "content",
@@ -1518,7 +1551,10 @@
       "tier": "3",
       "role": "衰变热电池的燃料，带初始强度和半衰期，规则沿用放射源；来自化工篇产物",
       "origin": "查漏（fission-core.md、industry-core/culture-and-radiation.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:decay_pellet"
+      ]
     },
     {
       "file": "content",
@@ -1533,7 +1569,10 @@
       "tier": "3",
       "role": "强度降到阈值以下的芯块，不再发电，回收后交化工篇再处理",
       "origin": "查漏（industry-core/culture-and-radiation.md）",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:decay_pellet_spent"
+      ]
     },
     {
       "file": "content",

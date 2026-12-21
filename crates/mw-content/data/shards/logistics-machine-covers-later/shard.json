@@ -1,0 +1,14 @@
+{
+ "group": "logistics-machine-covers-later",
+ "entries": [
+  {"id": "base:inline_filter", "kind": "block", "fields": {"class": "machine", "whitelist_max": 9, "card_slots": true, "needs_pipe": false}},
+  {"id": "base:inline_regulator", "kind": "block", "fields": {"class": "machine", "whitelist_max": 9, "per_item_count": true, "needs_pipe": false}},
+  {"id": "base:inline_splitter", "kind": "block", "fields": {"class": "machine", "share_min": 1, "share_max": 16, "skips_full_exits": true, "needs_pipe": false}},
+  {"id": "base:inline_recipe_filter", "kind": "block", "fields": {"class": "machine", "follows": "downstream_recipe", "shows_block_reason": true}},
+  {"id": "base:cover_fluid_meter", "kind": "item", "fields": {"class": "component", "modes": ["top_up", "exact", "keep"], "max_ml_per_action": 4000, "interval_ms": 1000}},
+  {"id": "base:cover_readout", "kind": "item", "fields": {"class": "component", "shows": ["count_or_ml", "percent"], "outputs_signal": false}},
+  {"id": "base:cover_switch", "kind": "item", "fields": {"class": "component", "strength_min": 0, "strength_max": 15, "keeps_contents_and_progress": true}},
+  {"id": "base:filter_card_tag", "kind": "item", "fields": {"class": "component", "categories_max": 9, "modes": ["allow", "deny"]}},
+  {"id": "base:filter_card_wear", "kind": "item", "provisional": true, "fields": {"class": "component", "bands": ["intact", "under_quarter", "under_half"]}}
+ ]
+}

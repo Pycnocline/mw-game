@@ -265,7 +265,10 @@
       "role": "装在箱、桶、抽屉柜、单品库或单液库上，只允许所有者及其授权的玩家存取，管道与面件按已授权设备身份通行；联机时防止误取",
       "origin": "查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:container_lock"
+      ]
     },
     {
       "file": "content",
@@ -748,7 +751,10 @@
       "role": "货物只能沿箭头方向通过，防止岔路回流；封存与散落规则同普通管",
       "origin": "查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:pipe_check"
+      ]
     },
     {
       "file": "content",
@@ -764,7 +770,10 @@
       "role": "管口朝向地面，只吸入周围掉落的物品并送入管线，不向外喷出任何货物（通则 3）",
       "origin": "查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:pipe_pickup"
+      ]
     },
     {
       "file": "content",
@@ -1171,7 +1180,10 @@
       "role": "把设备一个面限定为只进、只出或封闭，管道才不会把产物吸回或把原料塞进出料面",
       "origin": "查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:cover_valve"
+      ]
     },
     {
       "file": "content",
@@ -1340,7 +1352,10 @@
       "role": "存放一份程序图，可在调度台之间复制、备份与分享，一盘一份",
       "origin": "查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:dispatch_disk"
+      ]
     },
     {
       "file": "content",
@@ -1404,7 +1419,10 @@
       "role": "随身携带的同频端点，设三位频码后可打开对应频码的同频箱库存，靠自带电量运行，不改变库存规则",
       "origin": "查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:freq_pouch"
+      ]
     },
     {
       "file": "content",
@@ -1856,7 +1874,10 @@
       "role": "拾取管的吸入口件",
       "origin": "查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:part_pickup_mouth"
+      ]
     },
     {
       "file": "content",
@@ -1872,7 +1893,10 @@
       "role": "容器锁的核心件，记录所有者与授权名单",
       "origin": "查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:part_lock_cylinder"
+      ]
     },
     {
       "file": "content",
@@ -1888,7 +1912,10 @@
       "role": "程序盘的基件",
       "origin": "查漏新增，待补设计",
       "phase": "later",
-      "design_pending": true
+      "design_pending": true,
+      "existing": [
+        "base:part_disk_blank"
+      ]
     }
   ]
 }
