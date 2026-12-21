@@ -1,0 +1,13 @@
+[package]
+name = "mw-wiki"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+mw-items.workspace = true
+mw-packs = { workspace = true, features = ["farm", "husbandry", "combat", "factory", "vault", "endgame", "magic", "blocks", "culture"] }
+mw-runtime.workspace = true
+mw-sandbox.workspace = true
+serde_json.workspace = true

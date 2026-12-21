@@ -69,3 +69,7 @@ cargo run -p mw-console-server -- --account 1 --views web/mock/views.json --stat
 `POST /api/command` 接收一份 `Envelope`（见 `mw-console` 的指令白名单），需要设备令牌。网关先核对信封里的账户和设备与令牌一致、操作号在 40 位内、每台设备每分钟 60 条（突发 20）、`expect` 与当前视图版本一致、角色够用，再交给宿主的 `CommandSink` 执行。同一操作号重试返回原回执，内容不同则 409。宿主拒绝的指令不记账，可用同一编号重试。宿主不提供 `CommandSink` 时该路径返回 404。回执目前只存内存，重启后丢失。
 
 单机已接请求桌下单：`PlaceOrder` 带请求桌坐标 `desk`，`recipe` 填物品键（只含字母、数字、下划线）。网关线程把订单排给游戏线程，游戏线程经 `route:order:<键>:<件数>` 设置行执行，与游戏内窗口同一条校验和账本。回执是游戏规则的真实结果（`not_a_desk`、`bad_item` 等），2 秒内没执行则放弃并返回 `timeout`。单机只有一个账户、队伍 1 的基地 1，且为管理角色；独立服务端的实现见 Issue #1754。`SetRecipe` 和 `SetTarget` 尚未接。
+
+## 物品与配方百科
+
+`web/wiki/` 是纯静态的百科页面，数据由 `apps/mw-wiki` 按服务端同样的顺序装配全部内置玩法包的物品与配方后导出。生成完整站点：`cargo run -p mw-wiki -- target/wiki`，再用浏览器直接打开 `target/wiki/index.html`，不需要服务端，可离线使用。滚动版与正式版发版时由工作流生成 `mw-wiki.zip`，作为独立附件上传。

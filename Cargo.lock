@@ -1422,6 +1422,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-wiki"
+version = "0.2.0"
+dependencies = [
+ "mw-items",
+ "mw-packs",
+ "mw-runtime",
+ "mw-sandbox",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-wire"
 version = "0.2.0"
 dependencies = [

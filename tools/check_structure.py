@@ -77,7 +77,7 @@ PACKAGES = {
     "mw-bench": ("crates/mw-bench", {"mw-core", "serde_json"}),
     "mw-mcp": ("apps/mw-mcp", {"mw-telemetry", "serde_json"}), "mw-console-server": ("apps/mw-console-server", {"mw-console-gateway"}), "mw-console-gateway": ("crates/mw-console-gateway", {"mw-console", "mw-console-auth", "mw-map", "mw-maptile", "serde_json", "getrandom"}),
     "mw-wear": ("crates/mw-wear", {"serde", "serde_json"}),
-    "mw-simulator": ("apps/mw-simulator", {"mw-core", "mw-industry", "serde", "serde_json"}),
+    "mw-simulator": ("apps/mw-simulator", {"mw-core", "mw-industry", "serde", "serde_json"}), "mw-wiki": ("apps/mw-wiki", {"mw-items", "mw-packs", "mw-runtime", "mw-sandbox", "serde_json"}),
     "mw-session": ("crates/mw-session", set()),
     "mw-journal": ("crates/mw-journal", set()),
     "mw-player-store": ("crates/mw-player-store", {"mw-items", "mw-save", "mw-session"}),
