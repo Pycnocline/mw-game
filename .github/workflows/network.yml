@@ -1,12 +1,23 @@
 name: 加密连接快检
+# 路径要覆盖 mw-network 的全部路径依赖（crates、apps/mw-pack-host）及其编译期嵌入的 web、语言文件。
 on:
   pull_request:
-    paths:
+    paths: &inputs
       - 'network/**'
+      - 'crates/**'
+      - 'apps/mw-pack-host/**'
+      - 'web/**'
+      - 'assets/packs/default/lang/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'tools/verify_server.sh'
       - '!**/*.md'
       - '.cargo/**'
       - 'rust-toolchain*'
       - '**/workflows/network.yml'
+  push:
+    branches: [main]
+    paths: *inputs
 permissions:
   contents: read
 concurrency:

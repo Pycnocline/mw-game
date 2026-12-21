@@ -1,5 +1,6 @@
 name: 滚动测试版
 # 每天一次（UTC 02:00），仅在上次测试版之后 client、crates、apps、assets、network 有新提交时才构建。
+# 产物先传草稿，三平台包、展示世界和百科都成功才替换公开的 nightly，否则保留上一版。
 # 也可在 Actions 页面手动运行，勾选“强制”则无视是否有新提交。
 on:
   schedule:
@@ -15,6 +16,8 @@ permissions:
 concurrency:
   group: nightly
   cancel-in-progress: false
+env:
+  STAGING_TAG: nightly-staging-${{ github.run_id }}
 
 jobs:
   prepare:
@@ -42,25 +45,20 @@ jobs:
             fi
           fi
           echo "build=$build" >> "$GITHUB_OUTPUT"
-      - name: 重建滚动预发布
+      - name: 新建草稿（旧版保持可下载）
         if: steps.check.outputs.build == 'true'
         run: |
-          short=$(git rev-parse --short=8 HEAD)
-          gh release delete nightly --cleanup-tag --yes 2>/dev/null || true
           {
-            echo "滚动测试版，每日自动更新，**不稳定**。"
-            echo
+            printf '滚动测试版，每日自动更新，**不稳定**。\n\n'
             echo "- 提交：${{ github.sha }}"
             echo "- 构建时间：$(date -u '+%Y-%m-%d %H:%M') UTC"
             echo
-            echo "下载对应系统的压缩包，解压后直接运行 mw-game。文件正在上传，若下方暂无压缩包请几分钟后刷新。"
+            echo "下载对应系统的压缩包，解压后直接运行 mw-game。"
             echo
             echo "最近提交："
             git log -n 15 --pretty='- %h %s' -- client crates apps assets network
           } > notes.md
-          gh release create nightly --prerelease --target "${{ github.sha }}" \
-            --title "测试版 $(date -u +%Y-%m-%d) ($short)" --notes-file notes.md
-
+          bash tools/nightly/release.sh stage "$STAGING_TAG" "$GITHUB_SHA"
   showcase:
     needs: prepare
     if: needs.prepare.outputs.build == 'true'
@@ -83,16 +81,15 @@ jobs:
         run: |
           out="$RUNNER_TEMP/showcase"
           (cd client && cargo run --release --locked -p mw-showcase -- --out "$out" --commit "$GITHUB_SHA")
-          d=mw-showcase-world
-          mkdir -p "$d"
+          d=mw-showcase-world; mkdir -p "$d"
           cp -r "$out/world" "$d/展示世界"
           cp "$out/ZONES.md" "$d/分区说明.md"
           cp tools/nightly/README-展示世界.txt "$d/"
           echo "commit ${GITHUB_SHA}" > "$d/BUILD.txt"
           zip -qr "$d.zip" "$d"
           echo "asset=$d.zip" >> "$GITHUB_ENV"
-      - name: 上传到滚动预发布（独立文件，不放进游戏压缩包）
-        run: gh release upload nightly "$asset" --clobber
+      - name: 上传到本次草稿（独立文件，不放进游戏压缩包）
+        run: gh release upload "$STAGING_TAG" "$asset" --clobber
 
   wiki:
     needs: prepare
@@ -118,8 +115,8 @@ jobs:
           cargo run --release --locked -p mw-wiki -- "$d"
           zip -qr "$d.zip" "$d"
           echo "asset=$d.zip" >> "$GITHUB_ENV"
-      - name: 上传到滚动预发布（独立文件）
-        run: gh release upload nightly "$asset" --clobber
+      - name: 上传到本次草稿（独立文件）
+        run: gh release upload "$STAGING_TAG" "$asset" --clobber
 
   audit:
     needs: prepare
@@ -154,16 +151,15 @@ jobs:
           status=0
           client/target/release/mw-game --audit "$out" || status=$?
           cat "$out/REPORT.md"
-          d=mw-audit-report
-          mkdir -p "$d"
+          d=mw-audit-report; mkdir -p "$d"
           cp -r "$out"/. "$d/"
           echo "commit ${GITHUB_SHA}" > "$d/BUILD.txt"
           zip -qr "$d.zip" "$d"
           echo "asset=$d.zip" >> "$GITHUB_ENV"
           exit "$status"
-      - name: 上传到滚动预发布
+      - name: 上传到本次草稿
         if: always()
-        run: gh release upload nightly "$asset" --clobber
+        run: gh release upload "$STAGING_TAG" "$asset" --clobber
 
   build:
     needs: prepare
@@ -281,5 +277,23 @@ jobs:
             tar czf "$d.tar.gz" "$d"
             echo "asset=$d.tar.gz" >> "$GITHUB_ENV"
           fi
-      - name: 上传到滚动预发布
-        run: gh release upload nightly "$asset" --clobber
+      - name: 上传到本次草稿
+        run: gh release upload "$STAGING_TAG" "$asset" --clobber
+
+  publish:
+    needs: [prepare, showcase, wiki, audit, build]
+    # 试玩自查只出报告，不拦发版；其余任务有一个失败就不替换旧版。
+    if: ${{ !cancelled() && needs.prepare.outputs.build == 'true' && needs.showcase.result == 'success' && needs.wiki.result == 'success' && needs.build.result == 'success' }}
+    name: 替换公开测试版
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: 草稿转为 nightly
+        run: bash tools/nightly/release.sh publish "$STAGING_TAG" "$GITHUB_SHA"
