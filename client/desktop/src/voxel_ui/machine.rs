@@ -12,6 +12,7 @@ use super::{title, VoxelUi};
 use mw_items::ItemId;
 use mw_machine_ui::{recipe_pick, MachineAdapter};
 use mw_play::VoxelGame;
+use mw_ui::machine_valve::ValveSetting;
 use mw_ui::UiAction;
 use mw_world::BlockPos;
 
@@ -48,7 +49,11 @@ impl VoxelUi {
             return self.run_generator(game, ctx, raw, extra, pos);
         }
         let name = title(game, pos);
+        let valve = game
+            .turbine_valve(pos)
+            .map(|(now, default, max)| ValveSetting { now, default, max });
         let ui = &mut self.ui;
+        let mut valve_set = None;
         let ran = game.industry().and_then(|ind| {
             // 配方先取出来：机器被借走之后就不能再查工场的配方表。
             let rows: Vec<_> = ind
@@ -63,7 +68,9 @@ impl VoxelUi {
             let current = ind.read_machine(pos, |m| m.recipe_choice()).flatten();
             let pick = recipe_pick(ui.items(), rows, current);
             let ran = ind.with_machine(pos, |m| {
-                let mut adapter = MachineAdapter::new(m, ui.items(), &name).with_recipes(pick);
+                let mut adapter = MachineAdapter::new(m, ui.items(), &name)
+                    .with_recipes(pick)
+                    .with_valve(valve);
                 let input = raw.take().unwrap_or_default();
                 let full = ctx.run_ui(input, |root| {
                     let c = root.ctx();
@@ -71,15 +78,20 @@ impl VoxelUi {
                     extra(c);
                 });
                 let chosen = adapter.chosen();
-                (full, adapter.finish(), chosen)
+                let set = adapter.valve_set();
+                (full, adapter.finish(), chosen, set)
             });
-            let (full, refund, chosen) = ran?;
+            let (full, refund, chosen, set) = ran?;
+            valve_set = set;
             if let Some(choice) = chosen {
                 // 指定配方会取消当前订单；这台机器做不了的配方被拒，窗口下一帧仍按机器现状显示。
                 let _ = ind.shop.set_recipe_choice(pos, choice);
             }
             Some((full, refund))
         });
+        if let Some(ml_s) = valve_set {
+            game.set_turbine_valve(pos, ml_s);
+        }
         match ran {
             Some((full, refund)) => {
                 self.ui.with_survival(|s| s.give_all(refund));

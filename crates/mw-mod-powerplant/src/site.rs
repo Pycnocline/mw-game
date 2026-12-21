@@ -282,10 +282,10 @@ impl PowerPlantSite {
         rows.get_mut(&pos).is_some_and(|p| p.device.set_valve(ml_s))
     }
 
-    /// 汽轮机进汽阀的手动设定，按控制器位置；没设过或不是汽轮机为 `None`。
-    pub fn valve_at(&self, pos: BlockPos) -> Option<u64> {
+    /// 汽轮机进汽阀的有效值、默认值与上限（毫升/秒），按控制器位置；没装叶轮或不是汽轮机为 `None`。
+    pub fn valve_range(&self, pos: BlockPos) -> Option<(u64, u64, u64)> {
         let rows = self.plants.rows.read().unwrap_or_else(|e| e.into_inner());
-        rows.get(&pos)?.device.valve()
+        rows.get(&pos)?.device.valve_range()
     }
 
     /// 聚变环的充能进度，按控制器位置：缓冲能量（毫单位）与是否已启动；不是聚变环返回 `None`。

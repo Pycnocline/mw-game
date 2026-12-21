@@ -174,8 +174,19 @@ impl VoxelUi {
                 count: 1,
             });
         }
+        if let Some(ml_s) = adapter.valve_set {
+            self.local.machine_cmds.push(MachineCmd {
+                pos: at,
+                kind: KIND_CONFIGURE,
+                item: mw_play::valve_item(ml_s),
+                count: 1,
+            });
+        }
         // 本机内容跟着窗口走，下一帧的差额才从这里算起。
         if let Some(m) = self.remote_machine.as_mut() {
+            if let (Some(ml_s), Some(v)) = (adapter.valve_set, m.win.valve.as_mut()) {
+                v.0 = ml_s;
+            }
             if let Some(choice) = adapter.chosen {
                 m.win.choice = choice;
             }

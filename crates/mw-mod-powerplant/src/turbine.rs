@@ -7,7 +7,7 @@
 use crate::device::{Device, Run, Supply};
 use crate::ports::Role;
 use mw_thermal::power_large_turbines::{
-    clamp_valve_ml_s, rotor_for, turbine_with, valve_default_ml_s, ROTOR_IDS,
+    clamp_valve_ml_s, rotor_for, turbine_with, valve_default_ml_s, valve_max_ml_s, ROTOR_IDS,
 };
 use mw_thermal::{Turbine, TurbineIo};
 
@@ -127,6 +127,14 @@ impl Device for SteamTurbine {
 
     fn valve(&self) -> Option<u64> {
         self.valve
+    }
+
+    fn valve_range(&self) -> Option<(u64, u64, u64)> {
+        let (idx, _) = self.fitted.as_ref()?;
+        let rotor = rotor_for(ROTOR_IDS[usize::from(*idx)].0)?;
+        let default = valve_default_ml_s(rotor);
+        let now = self.valve.map_or(default, |v| clamp_valve_ml_s(rotor, v));
+        Some((now, default, valve_max_ml_s(rotor)))
     }
 
     fn save(&self) -> Vec<u8> {

@@ -257,3 +257,21 @@ fn only_a_turbine_controller_accepts_a_valve_setting() {
     assert!(!view.configurable(abs(INLET), &spec));
     assert!(!s.state.powerplants.set_valve(at(INLET), 100));
 }
+
+#[test]
+fn the_machine_window_shows_the_valve_once_a_rotor_is_fitted() {
+    let mut s = Site::open(None);
+    s.build(true);
+    assert_eq!(
+        s.state.machine_window(at(CONTROLLER), 0).unwrap().valve,
+        None
+    );
+    s.state.advance(50).unwrap();
+    s.steam(500);
+    s.run(50, 1_000);
+    let valve = |s: &Site| s.state.machine_window(at(CONTROLLER), 0).unwrap().valve;
+    // 铁叶轮 F = 200，默认阀 200，上限 1.5F = 300（毫升/秒）。
+    assert_eq!(valve(&s), Some((200, 200, 300)));
+    assert!(s.state.powerplants.set_valve(at(CONTROLLER), 1_000));
+    assert_eq!(valve(&s), Some((300, 200, 300)));
+}

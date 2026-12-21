@@ -2,7 +2,7 @@
 
 use crate::machine_window::{GeneratorWindow, MachineWindow, RecipeRow, WindowState};
 
-const VERSION: u8 = 2;
+const VERSION: u8 = 3;
 
 fn put_str(out: &mut Vec<u8>, s: &str) {
     out.extend((s.len() as u16).to_le_bytes());
@@ -45,6 +45,11 @@ impl MachineWindow {
             out.extend(r.id.to_le_bytes());
             put_stacks(&mut out, &r.inputs, |o, n| o.extend(n.to_le_bytes()));
             put_stacks(&mut out, &r.outputs, |o, n| o.extend(n.to_le_bytes()));
+        }
+        out.push(u8::from(self.valve.is_some()));
+        let (now, default, max) = self.valve.unwrap_or_default();
+        for v in [now, default, max] {
+            out.extend(v.to_le_bytes());
         }
         out
     }
@@ -93,6 +98,13 @@ impl MachineWindow {
                 outputs: r.stacks(Reader::u32)?,
             });
         }
+        let has_valve = r.u8()?;
+        let valve = (r.u64()?, r.u64()?, r.u64()?);
+        let valve = match has_valve {
+            0 => None,
+            1 => Some(valve),
+            _ => return Err("阀门标记不对".into()),
+        };
         if !r.0.is_empty() {
             return Err("机器窗口有多余数据".into());
         }
@@ -108,6 +120,7 @@ impl MachineWindow {
             generator,
             recipes,
             choice,
+            valve,
         })
     }
 }

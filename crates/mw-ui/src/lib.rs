@@ -20,6 +20,8 @@ pub mod look_card;
 pub mod machine;
 mod machine_ctx;
 pub mod machine_recipe;
+pub mod machine_spec;
+pub mod machine_valve;
 pub mod menu;
 pub mod notice;
 pub mod pack_ui;

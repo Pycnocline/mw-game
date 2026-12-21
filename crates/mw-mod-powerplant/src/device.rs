@@ -126,6 +126,11 @@ pub trait Device: Send + Sync {
         false
     }
 
+    /// 进汽阀现在的有效值、叶轮默认值与上限（毫升/秒）；只有装着叶轮的汽轮机有。窗口读。
+    fn valve_range(&self) -> Option<(u64, u64, u64)> {
+        None
+    }
+
     /// 进汽阀的手动设定（毫升/秒），没设过为 `None`（用叶轮默认）；只有汽轮机有。
     fn valve(&self) -> Option<u64> {
         None

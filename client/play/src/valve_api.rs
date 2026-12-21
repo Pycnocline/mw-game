@@ -1,0 +1,28 @@
+//! 大型汽轮机进汽阀的会话入口：窗口读设定、写设定。
+//!
+//! 设置文本的编码在 `mw_mod_factory::valve_item`，联机走 `Configure` 命令，单机直接调这里。
+
+use crate::game::VoxelGame;
+use mw_world::BlockPos;
+
+impl VoxelGame {
+    /// 汽轮机进汽阀的有效值、默认值与上限（毫升/秒）；没装叶轮或不是汽轮机为 `None`。
+    pub fn turbine_valve(&mut self, p: BlockPos) -> Option<(u64, u64, u64)> {
+        self.dim
+            .simulation
+            .edit(mw_mod_machine::MACHINE_ID)?
+            .factory
+            .as_ref()?
+            .powerplants
+            .valve_range(p)
+    }
+
+    /// 设定汽轮机进汽阀（毫升/秒），超出叶轮上限的按上限；不是汽轮机返回 `false`。
+    pub fn set_turbine_valve(&mut self, p: BlockPos, ml_s: u64) -> bool {
+        self.dim
+            .simulation
+            .edit(mw_mod_machine::MACHINE_ID)
+            .and_then(|m| m.factory.as_ref())
+            .is_some_and(|f| f.powerplants.set_valve(p, ml_s))
+    }
+}

@@ -39,11 +39,11 @@ const TURBINE_PORTS: [([i32; 3], &str); 4] = [
     ([1, 0, 2], "port_energy_t3"),
 ];
 
-fn off(o: BlockPos, d: [i32; 3]) -> BlockPos {
+pub(crate) fn off(o: BlockPos, d: [i32; 3]) -> BlockPos {
     BlockPos::new(o.x + d[0], o.y + d[1], o.z + d[2])
 }
 
-fn block(game: &VoxelGame, name: &str) -> Result<mw_world::BlockId, String> {
+pub(crate) fn block(game: &VoxelGame, name: &str) -> Result<mw_world::BlockId, String> {
     game.registry()
         .lookup(&format!("base:{name}"))
         .ok_or(format!("缺少方块 {name}"))
@@ -79,7 +79,7 @@ fn assemble(
 }
 
 /// 发电缓冲合计（毫单位）：读设备两个能量口在电网里登记的发电源。
-fn buffered(game: &mut VoxelGame, o: BlockPos, ports: &[([i32; 3], &str)]) -> u64 {
+pub(crate) fn buffered(game: &mut VoxelGame, o: BlockPos, ports: &[([i32; 3], &str)]) -> u64 {
     let Some(ind) = game.industry() else {
         return 0;
     };

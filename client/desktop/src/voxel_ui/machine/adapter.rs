@@ -8,6 +8,7 @@ use mw_play::{MachineWindow, WindowState};
 use mw_ui::i18n::{item_def_name, tr_args};
 use mw_ui::machine::{MachineModel, MachineSpec};
 use mw_ui::machine_recipe::RecipePick;
+use mw_ui::machine_valve::ValveSetting;
 use std::collections::BTreeMap;
 
 /// 一帧的差额，各为 (物品编号, 件数)。
@@ -50,6 +51,9 @@ pub(super) struct Adapter {
     /// 配方按钮的选项与本次窗口里点出的选择。
     pick: Option<RecipePick>,
     pub(super) chosen: Option<Option<u32>>,
+    /// 进汽阀按钮的设定与本次窗口里点出的进汽量。
+    valve: Option<ValveSetting>,
+    pub(super) valve_set: Option<u64>,
 }
 
 fn ids(items: &ItemRegistry, stacks: &[(String, u32)]) -> Vec<(u32, u32)> {
@@ -124,9 +128,15 @@ impl Adapter {
             Some((r.id, ids(&r.inputs)?, ids(&r.outputs)?))
         });
         let pick = recipe_pick(items, rows, win.choice).filter(|_| shape == Shape::Machine);
+        let valve = win
+            .valve
+            .map(|(now, default, max)| ValveSetting { now, default, max })
+            .filter(|_| shape == Shape::Machine);
         Self {
             pick,
             chosen: None,
+            valve,
+            valve_set: None,
             spec,
             slots,
             shape,
@@ -207,6 +217,16 @@ impl MachineModel for Adapter {
     }
     fn choose_recipe(&mut self, choice: Option<u32>) {
         self.chosen = Some(choice);
+    }
+    fn valve(&self) -> Option<ValveSetting> {
+        let mut valve = self.valve?;
+        if let Some(v) = self.valve_set {
+            valve.now = v;
+        }
+        Some(valve)
+    }
+    fn set_valve(&mut self, ml_s: u64) {
+        self.valve_set = Some(ml_s);
     }
 }
 

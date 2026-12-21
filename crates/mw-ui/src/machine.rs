@@ -5,58 +5,19 @@ use mw_items::sort::sort_range;
 use mw_items::{Inventory, ItemId, PlayerInv};
 
 use crate::action::UiAction;
-use crate::draw::{Align, Color, DrawList, Rect};
+use crate::draw::{Align, DrawList, Rect};
 use crate::input::{Button, Key, UiEvent};
 use crate::inventory_layout::{machine_height, main_rows};
 use crate::machine_ctx::Ctx;
 use crate::machine_recipe::{self, RecipePick};
+use crate::machine_valve::ValveSetting;
 use crate::slot_view::{draw_locks, draw_pointer, draw_slots};
 use crate::slots::{Region, SlotEvent, SlotPanel, Target};
 use crate::theme::*;
 use crate::widgets::{bar, button, grid_rects, grid_width, panel, tooltip, vbar};
 use crate::Data;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SlotRole {
-    Input,
-    Fuel,
-    /// 只能取出，不能放入。
-    Output,
-}
-
-/// 槽位位置相对机器区左上角，单位为逻辑像素。
-#[derive(Clone, Debug)]
-pub struct SlotSpec {
-    pub x: f32,
-    pub y: f32,
-    pub role: SlotRole,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum GaugeKind {
-    /// 加工进度，横向。
-    Progress,
-    /// 能量，竖向。
-    Energy,
-    /// 流体，竖向，带液体颜色。
-    Fluid(Color),
-}
-
-#[derive(Clone, Debug)]
-pub struct GaugeSpec {
-    pub rect: Rect,
-    pub kind: GaugeKind,
-    pub label: String,
-}
-
-#[derive(Clone, Debug)]
-pub struct MachineSpec {
-    pub title: String,
-    /// 机器区高度，背包区紧接其下。
-    pub height: f32,
-    pub slots: Vec<SlotSpec>,
-    pub gauges: Vec<GaugeSpec>,
-}
+pub use crate::machine_spec::{GaugeKind, GaugeSpec, MachineSpec, SlotRole, SlotSpec};
 
 /// 设备对界面的全部要求。槽位下标对应 `inv()` 的格下标。
 pub trait MachineModel {
@@ -83,6 +44,12 @@ pub trait MachineModel {
     }
     /// 玩家点了配方按钮：`None` 为自动。设备落实选择，窗口不管结果。
     fn choose_recipe(&mut self, _choice: Option<u32>) {}
+    /// 进汽阀设定（大型汽轮机）；没有的设备返回 `None`，窗口上就没有阀门按钮。
+    fn valve(&self) -> Option<ValveSetting> {
+        None
+    }
+    /// 玩家点了阀门按钮：新的进汽量（毫升/秒）。设备落实，窗口不管结果。
+    fn set_valve(&mut self, _ml_s: u64) {}
 }
 
 pub struct MachineScreen {
@@ -289,9 +256,7 @@ impl MachineScreen {
                 true,
             );
         }
-        if let Some(pick) = machine.recipes() {
-            machine_recipe::draw(out, self.origin, &pick, (px, py), self.size);
-        }
+        machine_recipe::draw_controls(out, self.origin, machine, (px, py), self.size);
         draw_pointer(out, reg, &self.panel, player.cursor, &stack_at, self.size);
         if let Some(h) = hint {
             tooltip(out, &h, px, py, self.size);

@@ -896,3 +896,6 @@ play.power.output = Output {out}/{max} units/s
 play.power.fuel = Fuel {fuel}/{cap} units
 play.power.stored = Charge {stored}/{cap} units ({pct}%)
 play.power.flow = In {in}, out {out} units/s
+ui.machine.valve = Steam valve {pct}%
+ui.machine.valve_hint = Click to open the valve wider, right-click to close it
+ui.machine.valve_tip = Steam {now} ml/s (max {max})

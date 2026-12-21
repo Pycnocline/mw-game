@@ -17,6 +17,7 @@ fn window(inputs: &[(&str, u32)], outputs: &[(&str, u32)]) -> MachineWindow {
         generator: None,
         recipes: vec![],
         choice: None,
+        valve: None,
     }
 }
 

@@ -34,8 +34,8 @@ pub use fuel::GeneratorFuel;
 pub use industry::Industry;
 pub use machine_window::{GeneratorWindow, MachineWindow, RecipeRow, WindowState};
 pub use mw_mod_factory::{
-    filter_item, list_item, recipe_item, use_notice_code, use_notice_key, FILTER_PREFIX,
-    LIST_PREFIX,
+    filter_item, list_item, recipe_item, use_notice_code, use_notice_key, valve_item,
+    FILTER_PREFIX, LIST_PREFIX,
 };
 pub use pipe_window::PipeWindow;
 pub use state::{FactoryState, SMELTER_IO, THERMAL};

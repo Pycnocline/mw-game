@@ -896,3 +896,6 @@ play.power.output = 输出 {out}/{max} 单位每秒
 play.power.fuel = 燃料 {fuel}/{cap} 单位
 play.power.stored = 电量 {stored}/{cap} 单位（{pct}%）
 play.power.flow = 充入 {in}，放出 {out} 单位每秒
+ui.machine.valve = 进汽阀 {pct}%
+ui.machine.valve_hint = 点击调大进汽量，右键调小
+ui.machine.valve_tip = 进汽 {now} 毫升/秒（上限 {max}）

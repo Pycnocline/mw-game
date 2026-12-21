@@ -46,6 +46,8 @@ pub struct MachineWindow {
     pub recipes: Vec<RecipeRow>,
     /// 玩家指定的配方编号，`None` 为按库存自动选。
     pub choice: Option<u32>,
+    /// 汽轮机的进汽阀：有效值、叶轮默认值与上限（毫升/秒）；不是装着叶轮的汽轮机为 `None`。
+    pub valve: Option<(u64, u64, u64)>,
 }
 
 /// 窗口里列出的一条配方：编号、需要的与产出的物品（稳定物品键与件数）。
@@ -182,6 +184,7 @@ impl FactoryState {
             generator,
             recipes,
             choice,
+            valve: self.powerplants.valve_range(pos),
         })
     }
 }

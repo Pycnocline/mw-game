@@ -17,6 +17,7 @@ use mw_items::{Inventory, ItemId, ItemRegistry, ItemStack};
 use mw_machine::{Machine, MachineView, Status};
 use mw_ui::machine::{GaugeKind, GaugeSpec, MachineModel, MachineSpec, SlotRole, SlotSpec};
 use mw_ui::machine_recipe::RecipePick;
+use mw_ui::machine_valve::ValveSetting;
 use mw_ui::Rect;
 
 /// 输入格和输出格的数量，各排成两行两列。
@@ -67,6 +68,9 @@ pub struct MachineAdapter<'a> {
     /// 配方按钮的选项与本次窗口里点出的选择。
     pick: Option<RecipePick>,
     chosen: Option<Option<u32>>,
+    /// 进汽阀按钮的设定与本次窗口里点出的进汽量。
+    valve: Option<ValveSetting>,
+    valve_set: Option<u64>,
 }
 
 /// 把物品摆进 `range` 内的格子，每格不超过堆叠上限；返回实际摆入的数量。放不下的部分丢弃。
@@ -121,6 +125,8 @@ impl<'a> MachineAdapter<'a> {
             shown_out,
             pick: None,
             chosen: None,
+            valve: None,
+            valve_set: None,
         }
     }
 
@@ -128,6 +134,17 @@ impl<'a> MachineAdapter<'a> {
     pub fn with_recipes(mut self, pick: Option<RecipePick>) -> Self {
         self.pick = pick;
         self
+    }
+
+    /// 给窗口加上进汽阀按钮（大型汽轮机的控制器）。
+    pub fn with_valve(mut self, valve: Option<ValveSetting>) -> Self {
+        self.valve = valve;
+        self
+    }
+
+    /// 玩家在窗口里点出的进汽量（毫升/秒）；没点过为 `None`。
+    pub fn valve_set(&self) -> Option<u64> {
+        self.valve_set
     }
 
     /// 玩家在窗口里点出的配方选择：没点过为 `None`，点到自动为 `Some(None)`。
@@ -219,5 +236,17 @@ impl MachineModel for MachineAdapter<'_> {
 
     fn choose_recipe(&mut self, choice: Option<u32>) {
         self.chosen = Some(choice);
+    }
+
+    fn valve(&self) -> Option<ValveSetting> {
+        let mut valve = self.valve?;
+        if let Some(v) = self.valve_set {
+            valve.now = v;
+        }
+        Some(valve)
+    }
+
+    fn set_valve(&mut self, ml_s: u64) {
+        self.valve_set = Some(ml_s);
     }
 }

@@ -71,7 +71,7 @@ pub(crate) fn click(
     back: bool,
 ) -> bool {
     let Some(pick) = machine.recipes() else {
-        return false;
+        return crate::machine_valve::click(machine, origin, pointer, back);
     };
     let hit = button_rect(origin).contains(pointer.0, pointer.1);
     if hit {
@@ -80,8 +80,23 @@ pub(crate) fn click(
     hit
 }
 
+/// 画配方按钮或阀门按钮（同一个位置，一台机器只有其一）。
+pub(crate) fn draw_controls(
+    out: &mut DrawList,
+    origin: (f32, f32),
+    machine: &dyn crate::machine::MachineModel,
+    pointer: (f32, f32),
+    screen: (f32, f32),
+) {
+    if let Some(pick) = machine.recipes() {
+        draw(out, origin, &pick, pointer, screen);
+    } else if let Some(valve) = machine.valve() {
+        crate::machine_valve::draw(out, origin, valve, pointer, screen);
+    }
+}
+
 /// 画按钮；指针在上面时给出悬停说明。
-pub(crate) fn draw(
+fn draw(
     out: &mut DrawList,
     origin: (f32, f32),
     pick: &RecipePick,

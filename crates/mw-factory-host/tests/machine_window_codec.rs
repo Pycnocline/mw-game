@@ -31,6 +31,7 @@ fn sample() -> MachineWindow {
             },
         ],
         choice: Some(9),
+        valve: Some((200_000, 200_000, 300_000)),
     }
 }
 
@@ -53,7 +54,7 @@ fn a_window_round_trips_with_and_without_a_generator() {
 #[test]
 fn the_header_is_version_state_reason_then_the_revision() {
     let bytes = sample().encode();
-    assert_eq!(&bytes[..3], &[2, 2, 3]);
+    assert_eq!(&bytes[..3], &[3, 2, 3]);
     assert_eq!(&bytes[3..11], &0x0102_0304_0506_0708u64.to_le_bytes());
 }
 
@@ -78,12 +79,27 @@ fn the_recipe_choice_flag_is_zero_or_one() {
         generator: None,
         recipes: vec![],
         choice: None,
+        valve: None,
         ..sample()
     };
     let mut bytes = plain.encode();
-    // 尾部依次是：选择标记（1）、选择编号（4）、配方条数（2）；没有配方时尾部正好 7 字节。
-    let flag = bytes.len() - 7;
-    assert_eq!(&bytes[flag..], &[0, 0, 0, 0, 0, 0, 0]);
+    // 尾部依次是：选择标记（1）、选择编号（4）、配方条数（2）、阀门标记（1）、阀门三个数（24）；
+    // 没有配方也没有阀门时尾部正好 32 字节。
+    let flag = bytes.len() - 32;
+    assert_eq!(&bytes[flag..], &[0; 32]);
+    bytes[flag] = 2;
+    assert!(MachineWindow::decode(&bytes).is_err());
+}
+
+#[test]
+fn the_valve_flag_is_zero_or_one() {
+    let mut bytes = MachineWindow {
+        valve: None,
+        ..sample()
+    }
+    .encode();
+    let flag = bytes.len() - 25;
+    assert_eq!(bytes[flag], 0);
     bytes[flag] = 2;
     assert!(MachineWindow::decode(&bytes).is_err());
 }

@@ -14,6 +14,7 @@
 //! - [`sorting`]：分拣分区，箱子经分拣口与岔口按名单、轮流分到不同的箱子。
 //! - [`kiln`]：窑炉分区，多方块窑体加热出料。
 //! - [`plants`]：大型发电设备分区，焚烧炉与汽轮机多方块向发电缓冲出电。
+//! - [`reactors`]：反应堆分区，裂变、富集、等离子涡轮与聚变环。
 //! - [`vault`]：库网分区，盘架、线路、终端联网。
 //! - [`coverage`]：玩法包与分区的对照检查。
 //! - [`report`]：写出分区坐标说明。
@@ -29,6 +30,7 @@ pub mod kiln;
 pub mod lines;
 pub mod mega;
 pub mod plants;
+pub mod reactors;
 pub mod report;
 pub mod sorting;
 pub mod vault;
