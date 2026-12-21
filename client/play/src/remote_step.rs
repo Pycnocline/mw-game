@@ -66,7 +66,15 @@ impl VoxelGame {
         }
         let eye = out.camera.eye.floor().as_ivec3();
         let update = self.dim.streamer.update(BlockPos::new(eye.x, eye.y, eye.z));
-        self.dim.streamer.world_mut().drain_events();
+        let events = self.dim.streamer.world_mut().drain_events();
+        // 联机没有本地工厂：成形结构由收到的方块在本地认出，外壳同样合并成整板。
+        #[cfg(feature = "factory")]
+        if let Some(models) = self.dim.simulation.remote_models() {
+            let touched = models.on_remote_events(self.dim.streamer.world(), &events);
+            self.dim.streamer.remesh(touched);
+        }
+        #[cfg(not(feature = "factory"))]
+        drop(events);
         let name = self.holding_name(survival.as_deref(), held);
         let alpha = self
             .remote_life

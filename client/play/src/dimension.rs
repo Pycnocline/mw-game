@@ -17,7 +17,7 @@ use crate::production::PlayState;
 use crate::saving::Saving;
 use mw_scene::voxel::slots::TextureSlots;
 use mw_stream::{ChunkStreamer, SlotMap, StreamConfig};
-use mw_world::{ChunkSource, GreedyMesher, Registry};
+use mw_world::{ChunkSource, Registry};
 use mw_worldgen::dimension::{DimensionDef, DimensionId};
 use mw_worldgen::Palette;
 use std::collections::BTreeMap;
@@ -56,7 +56,7 @@ impl DimensionInstance {
         #[cfg(feature = "factory")]
         let mesher = crate::plates::mesher(simulation.state().models.as_ref());
         #[cfg(not(feature = "factory"))]
-        let mesher: Arc<dyn mw_world::ChunkMesher + Send + Sync> = Arc::new(GreedyMesher);
+        let mesher: Arc<dyn mw_world::ChunkMesher + Send + Sync> = Arc::new(mw_world::GreedyMesher);
         let streamer =
             ChunkStreamer::new(source, registry.clone(), mesher, cfg).with_slots(slot_of);
         Ok(Self {
@@ -78,8 +78,12 @@ impl DimensionInstance {
         slot_of: mw_stream::SlotMap,
     ) -> Result<Self, String> {
         let actors = ActorsState::open(0, None, &simulation.state().packs, simulation.now_ms())?;
-        let streamer = ChunkStreamer::new(source, registry.clone(), Arc::new(GreedyMesher), cfg)
-            .with_slots(slot_of);
+        #[cfg(feature = "factory")]
+        let mesher = crate::plates::mesher(simulation.state().models.as_ref());
+        #[cfg(not(feature = "factory"))]
+        let mesher: Arc<dyn mw_world::ChunkMesher + Send + Sync> = Arc::new(mw_world::GreedyMesher);
+        let streamer =
+            ChunkStreamer::new(source, registry.clone(), mesher, cfg).with_slots(slot_of);
         Ok(Self {
             streamer,
             physics: Physics::fresh(simulation.now_ms()),

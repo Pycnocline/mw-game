@@ -29,7 +29,7 @@ impl Host {
             vault: None,
             packs: config.packs,
             #[cfg(feature = "factory")]
-            models: None,
+            models: crate::plates::Models::open_remote(registry),
         })))
     }
     fn local(&self) -> Option<&LocalWorld<PlayState>> {
@@ -48,6 +48,14 @@ impl Host {
         match self {
             Self::Local(local) => local.state(),
             Self::Remote(catalog) => catalog,
+        }
+    }
+    /// 远程局的整体模型登记表；单机和没有整板外观的注册表没有。
+    #[cfg(feature = "factory")]
+    pub(crate) fn remote_models(&mut self) -> Option<&mut crate::plates::Models> {
+        match self {
+            Self::Remote(state) => state.models.as_mut(),
+            Self::Local(_) => None,
         }
     }
     pub fn edit(&mut self, id: &str) -> Option<&mut PlayState> {
