@@ -27,6 +27,7 @@ pub mod lod;
 pub mod lod_view;
 pub mod mesh;
 pub mod model;
+mod model_frame;
 mod model_ghost;
 mod model_sync;
 pub mod mount;

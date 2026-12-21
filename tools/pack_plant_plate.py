@@ -1,9 +1,8 @@
 """The whole-plate look of formed multi-block casings.
 
-A formed plant draws its casing as merged plates: one quad per flat area, with one texture stretched over the
-whole plate (`mw_world::model`, `Fit::Stretch`). The plate tile is therefore a seamless panel with no per-block
-structure: a bright top-left rim, a dark bottom-right rim, a faint vertical body gradient and one inset panel
-line, all in the plant plating colours. Rim and panel widths are whole 16-grid units, so they are crisp at
+A formed structure draws its casing as merged plates (`mw_world::model`). Casing plates use `Fit::Frame`: a
+fixed-width framed panel (bright top-left rim, dark bottom-right rim, faint body gradient) whose border keeps
+its width at any plate size. Kiln bricks use `Fit::Tile` with a seamless running-bond brick tile. Rim widths are whole 16-grid units, so they are crisp at
 16 pixels and anti-aliased at higher resolutions, as the style guide asks. Output is deterministic.
 """
 from pack_canvas import Canvas
@@ -13,6 +12,8 @@ HULL, STEEL = RAMPS["hull"], RAMPS["steel"]
 
 
 def plate(size):
+    """Frame plate: the outline and bright/dark rims are the outer 2 grid units on every side
+    (`mw_world::model_frame::EDGE`), the body in between is a plain faint gradient that may stretch."""
     c = Canvas(size)
     c.rect(0, 0, 16, 16, HULL[0])  # outline
     c.gradient(1, 1, 15, 15, STEEL[2], STEEL[1])  # body, faintly darker toward the bottom
@@ -20,23 +21,25 @@ def plate(size):
     c.rect(1, 1, 2, 15, STEEL[3])
     c.rect(1, 14, 15, 15, HULL[2])  # dark rim: bottom, right
     c.rect(14, 1, 15, 15, HULL[2])
-    c.rect(4, 4, 12, 5, HULL[2])  # inset panel line, shadow then highlight
-    c.rect(4, 5, 12, 6, STEEL[3])
     return c
 
 
 def brick_plate(size):
-    """Warm kiln-brick panel: the same rims and gradient as `plate`, with mortar lines every four grid units."""
+    """Seamless running-bond bricks for tiled plates: courses of 4 grid units, vertical joints every 8 and
+    shifted by 4 on odd courses, so it repeats cleanly at every block edge of a merged plate."""
     soil = RAMPS["soil"]
     c = Canvas(size)
-    c.rect(0, 0, 16, 16, soil[0])
-    c.gradient(1, 1, 15, 15, soil[2], soil[1])
-    for y in (5, 9, 13):  # mortar courses
-        c.rect(1, y, 15, y + 1, soil[0])
-    c.rect(1, 1, 15, 2, soil[3])
-    c.rect(1, 1, 2, 15, soil[3])
-    c.rect(1, 14, 15, 15, soil[0])
-    c.rect(14, 1, 15, 15, soil[0])
+    c.rect(0, 0, 16, 16, soil[0])  # mortar
+    for row in range(4):
+        y = row * 4
+        for k in range(2):
+            joint = (k * 8 + (4 if row % 2 else 0)) % 16
+            tone = soil[2] if (row + k) % 2 == 0 else soil[1]
+            lo, hi = joint + 1, joint + 8  # the brick, one unit of mortar after the joint
+            for x0, x1 in ((lo, min(hi, 16)), (0, hi - 16)):  # a brick may wrap past the right edge
+                if x1 > x0:
+                    c.rect(x0, y + 1, x1, y + 4, tone)
+                    c.rect(x0, y + 1, x1, y + 2, soil[3])
     return c
 
 

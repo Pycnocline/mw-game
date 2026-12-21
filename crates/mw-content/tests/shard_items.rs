@@ -184,8 +184,8 @@ fn report_counts_match_independent_tallies() {
         r.shell_recipes.assembler,
         195 - 8 - 2 + 6 + 1 + 145 - 4 - 3 - 4
     );
-    // 合金炉配方：青铜、黄铜、琥珀金、镍铬、焊料。
-    assert_eq!(r.alloy_recipes, 5);
+    // 合金炉配方：青铜、黄铜、琥珀金、镍铬、焊料；铸造控制器工位再各一份。
+    assert_eq!(r.alloy_recipes, 10);
     // 回收机拆解配方：21 种材料各板、齿轮、杆三种；回收机 3 至 5 档 3 台走工作台升级（上一档是二档回收机）。
     assert_eq!(r.recycle_recipes, 21 * 3);
     // 混合机与离心机：三种混合，各一条混合、一条拆回，共 6 条；混合机与离心机 3 至 4 档各 2 台走工作台升级（上面已计）。

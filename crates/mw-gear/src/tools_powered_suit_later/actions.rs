@@ -137,6 +137,16 @@ pub struct Medkit {
 }
 
 impl Medkit {
+    /// 冷却结束的游戏毫秒（存档用）。
+    pub fn ready_at_ms(&self) -> u64 {
+        self.ready_at_ms
+    }
+
+    /// 由存档里的冷却结束毫秒恢复。
+    pub fn from_ready_at_ms(ready_at_ms: u64) -> Self {
+        Self { ready_at_ms }
+    }
+
     /// 使用一次：耗 `power_cost` 电与 1 支药剂，冷却 5 分钟；任一条件不满足则什么都不扣。
     /// 回血量与耗电登记册没有给出，回血由调用方处理，耗电以参数传入。
     pub fn use_once(

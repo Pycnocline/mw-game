@@ -18,6 +18,9 @@
 //! 护甲：`armor_assemble 编号 部位 甲片 衬里 扣件 甲片份数`、`armor_mod 编号 step|fireproof|featherfall|breath`、
 //! `armor_equip 编号`、`armor_unequip 部位`、`armor_wear 编号 磨损`、`armor_repair 编号 点数`、
 //! `armor_fall 基础伤害`、`armor_lava`、`armor_scrap 编号`。
+//! 动力服：`suit_fit 部件 [容量]`、`suit_remove 槽位`、`suit_power 槽位 电量`、`suit_charge 秒`、
+//! `suit_switch 槽位 0|1`、`suit_dig area|precise 连挖格数`、`suit_thrust 模式 秒`、`suit_hover 0|1`、
+//! `suit_relay 0|1`、`suit_shield 伤害`、`suit_vials 支数`、`suit_medkit 耗电`、`suit_status`。
 //! 材料特性（坚韧、轻巧、自愈、锋利、导热）按刃部材料自动生效，自愈随游戏时间结算。
 #![warn(missing_docs)]
 #![deny(missing_docs)]
@@ -39,7 +42,10 @@ mod system;
 
 use mw_runtime::{BuildError, Builder, Module};
 
-pub use later::{ArmorLaterView, ArmorPieceView, LaterToolView, LaterView, ToolsLaterView};
+pub use later::{
+    ArmorLaterView, ArmorPieceView, LaterToolView, LaterView, SuitLaterView, SuitPartView,
+    ToolsLaterView,
+};
 pub use model::{BagView, DummyView, GearSnapshot, LampView, ToolEvent, ToolView, TrinketView};
 pub use mw_gear::Shape;
 pub use mw_wear::{BagTier, Darkness, Dir};

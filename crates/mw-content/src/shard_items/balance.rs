@@ -82,6 +82,13 @@ pub const STATION_BALANCE: &[StationBalance] = &[
         power: 1,
         default_ms: 4000,
     },
+    // 铸造控制器：熔化、合金、铸造三种工艺共用一个工位（暂定，合金配方与合金炉相同）。
+    StationBalance {
+        station: "foundry_controller_t3",
+        tier: 3,
+        power: 2,
+        default_ms: 3000,
+    },
     // 回收机：同系列各档共用一份拆解表（损耗未声明，暂定）。
     StationBalance {
         station: "recycler_t2",

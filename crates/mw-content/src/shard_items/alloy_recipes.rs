@@ -12,6 +12,9 @@ use super::balance::{energy_for, station_balance, PROVISIONAL_PREFIX};
 /// 合金炉工位名：同系列各档共用一份配方，取最低一档的物品键。
 pub const ALLOYER_STATION: &str = "alloyer_t1";
 
+/// 铸造控制器工位名：熔化与铸造在化工表，合金在这里，同一座结构三种工艺。
+pub const FOUNDRY_STATION: &str = "foundry_controller_t3";
+
 /// 一条暂定合金配方：编号尾、投入、产出、工时（毫秒）。
 struct Alloy {
     tail: &'static str,
@@ -53,24 +56,29 @@ const ALLOYS: &[Alloy] = &[
     },
 ];
 
-/// 可接入的合金配方。`exists` 判断物品键是否已登记，缺料的配方跳过。
+/// 可接入的合金配方，合金炉与铸造控制器各一份。`exists` 判断物品键是否已登记，缺料的配方跳过。
 pub fn alloy_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
-    let Some(b) = station_balance(ALLOYER_STATION) else {
-        return Vec::new();
-    };
-    ALLOYS
-        .iter()
-        .filter(|a| exists(a.output.0) && a.inputs.iter().all(|(k, _)| exists(k)))
-        .map(|a| {
+    let mut out = Vec::new();
+    for (station, infix) in [(ALLOYER_STATION, ""), (FOUNDRY_STATION, "foundry_")] {
+        let Some(b) = station_balance(station) else {
+            continue;
+        };
+        for a in ALLOYS
+            .iter()
+            .filter(|a| exists(a.output.0) && a.inputs.iter().all(|(k, _)| exists(k)))
+        {
             let inputs: Vec<Value> = a
                 .inputs
                 .iter()
                 .map(|(k, n)| json!({"item": k, "count": n}))
                 .collect();
-            json!({"id": format!("{PROVISIONAL_PREFIX}alloy_{}", a.tail),
-                "station": ALLOYER_STATION,
+            out.push(
+                json!({"id": format!("{PROVISIONAL_PREFIX}{infix}alloy_{}", a.tail),
+                "station": station,
                 "output": {"item": a.output.0, "count": a.output.1},
-                "inputs": inputs, "time_ms": a.time_ms, "energy": energy_for(b, a.time_ms)})
-        })
-        .collect()
+                "inputs": inputs, "time_ms": a.time_ms, "energy": energy_for(b, a.time_ms)}),
+            );
+        }
+    }
+    out
 }
