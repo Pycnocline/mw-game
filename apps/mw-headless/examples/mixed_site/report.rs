@@ -33,7 +33,9 @@ fn ms(ns: u64) -> f64 {
 
 pub fn print(n: usize, run: &Run, site: &Site) {
     eprintln!(
-        "n={n} threads={} 机器种类={} 配方={} 物流线={} 电池={} 做过活={} 在途={} 成品={} 分配/步={:.0} 字节/步={:.0} 摘要={:016x}",
+        "n={n} 加工机器={} 发电机={} threads={} 机器种类={} 配方={} 物流线={} 电池={} 做过活={} 在途={} 成品={} 分配/步={:.0} 字节/步={:.0} 摘要={:016x}",
+        site.machines.len(),
+        site.generators,
         run.threads,
         site.kinds,
         site.recipes,

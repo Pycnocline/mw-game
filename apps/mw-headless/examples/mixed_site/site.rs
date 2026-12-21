@@ -18,6 +18,7 @@ const BATTERY_EVERY: usize = 16;
 
 /// 布置好的场景。
 pub struct Site {
+    pub generators: usize,
     pub world: World,
     pub state: FactoryState,
     pub chests: Containers,
@@ -189,6 +190,7 @@ impl Site {
         if !lost.is_empty() {
             return Err(format!("布置时掉落了 {} 项", lost.len()));
         }
+        let generator_count = generators.len();
         for g in generators {
             for _ in 0..16 {
                 if state.industry.add_fuel(g, "coal", 64) == 0 {
@@ -230,6 +232,7 @@ impl Site {
             recipes: seen.len(),
             lines,
             batteries,
+            generators: generator_count,
             outputs,
         })
     }

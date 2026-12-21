@@ -7,7 +7,7 @@
 use crate::ctx::{goto, put, revive, settle, wait_loaded};
 use crate::factory::{machines, Cell, COAL_STEP};
 use crate::lines::{derive, Line};
-use crate::mega_grid::lay;
+use crate::mega_grid::{lay, Tally};
 use crate::ZoneReport;
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
@@ -181,10 +181,10 @@ pub fn build(
     let cells = machines(game);
     let lines = derive(game);
     let mut mods: Vec<Module> = Vec::new();
-    let (mut x, mut z, mut count, mut i) = (ORIGIN_X, 0, 0usize, 0usize);
+    let (mut x, mut z, mut tally, mut i) = (ORIGIN_X, 0, Tally::default(), 0usize);
     let mut stood = i32::MIN;
     let mut batch: Vec<Placed> = Vec::new();
-    while count < target {
+    while tally.machines < target {
         let width = if i % 3 == 0 && !lines.is_empty() {
             8
         } else {
@@ -205,7 +205,7 @@ pub fn build(
             stood = x;
         }
         wait_loaded(game, BlockPos::new(x + width, Y, z))?;
-        lay(game, b.cable, (x, width, z), (ORIGIN_X, Y, ROW_PITCH))?;
+        tally.cables += lay(game, b.cable, (x, width, z), (ORIGIN_X, Y, ROW_PITCH))?;
         let m = if i % 3 == 0 && !lines.is_empty() {
             Some(linked(game, &b, &lines[(i / 3) % lines.len()], x, z)?)
         } else if cells.is_empty() {
@@ -214,7 +214,10 @@ pub fn build(
             single(game, &b, &cells[i % cells.len()], x, z)?
         };
         if let Some(placed) = m {
-            count += placed.0.machines;
+            tally.machines += placed.0.machines;
+            tally.generators += placed.1.len();
+            // 两台连成的产线之间才有物品管。
+            tally.pipes += (placed.0.machines - 1) * PIPES as usize;
             mods.push(placed.0.clone());
             batch.push(placed);
         }
@@ -226,10 +229,7 @@ pub fn build(
     let report = ZoneReport {
         id: "mega".into(),
         center: [ORIGIN_X + ROW_LEN / 2, Y, z / 2],
-        title: format!(
-            "{count} 台设备的规模化工厂（{} 个模块，发电机、线缆、物品管全部接通）",
-            mods.len()
-        ),
+        title: format!("规模化工厂：{tally}，{} 个模块", mods.len()),
         lines: Vec::new(),
     };
     Ok((report, mods))
