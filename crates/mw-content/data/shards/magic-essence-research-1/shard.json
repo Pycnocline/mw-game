@@ -1,0 +1,403 @@
+{
+ "group": "magic-essence-research-1",
+ "entries": [
+  {
+   "id": "base:essence_rigid",
+   "kind": "data",
+   "fields": {
+    "essence": "rigid",
+    "base": true
+   }
+  },
+  {
+   "id": "base:essence_flow",
+   "kind": "data",
+   "fields": {
+    "essence": "flow",
+    "base": true
+   }
+  },
+  {
+   "id": "base:essence_blaze",
+   "kind": "data",
+   "fields": {
+    "essence": "heat",
+    "base": true
+   }
+  },
+  {
+   "id": "base:essence_decay",
+   "kind": "data",
+   "fields": {
+    "essence": "decay",
+    "base": true
+   }
+  },
+  {
+   "id": "base:essence_tough",
+   "kind": "data",
+   "provisional": true,
+   "fields": {
+    "essence": "tough",
+    "base": false,
+    "splittable": false,
+    "recipes": [
+     {
+      "inputs": {
+       "base:essence_rigid": 1,
+       "base:essence_flow": 1
+      },
+      "outputs": {
+       "base:essence_tough": 2
+      },
+      "ms": 1000,
+      "energy": 5,
+      "machine": "base:essence_mixer"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:essence_cast",
+   "kind": "data",
+   "provisional": true,
+   "fields": {
+    "essence": "cast",
+    "base": false,
+    "splittable": false,
+    "recipes": [
+     {
+      "inputs": {
+       "base:essence_rigid": 1,
+       "base:essence_blaze": 1
+      },
+      "outputs": {
+       "base:essence_cast": 2
+      },
+      "ms": 1000,
+      "energy": 5,
+      "machine": "base:essence_mixer"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:essence_rust",
+   "kind": "data",
+   "provisional": true,
+   "fields": {
+    "essence": "rust",
+    "base": false,
+    "splittable": false,
+    "recipes": [
+     {
+      "inputs": {
+       "base:essence_rigid": 1,
+       "base:essence_decay": 1
+      },
+      "outputs": {
+       "base:essence_rust": 2
+      },
+      "ms": 1000,
+      "energy": 5,
+      "machine": "base:essence_mixer"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:essence_steam",
+   "kind": "data",
+   "provisional": true,
+   "fields": {
+    "essence": "steam",
+    "base": false,
+    "splittable": false,
+    "recipes": [
+     {
+      "inputs": {
+       "base:essence_flow": 1,
+       "base:essence_blaze": 1
+      },
+      "outputs": {
+       "base:essence_steam": 2
+      },
+      "ms": 1000,
+      "energy": 5,
+      "machine": "base:essence_mixer"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:essence_silt",
+   "kind": "data",
+   "provisional": true,
+   "fields": {
+    "essence": "silt",
+    "base": false,
+    "splittable": false,
+    "recipes": [
+     {
+      "inputs": {
+       "base:essence_flow": 1,
+       "base:essence_decay": 1
+      },
+      "outputs": {
+       "base:essence_silt": 2
+      },
+      "ms": 1000,
+      "energy": 5,
+      "machine": "base:essence_mixer"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:essence_cinder",
+   "kind": "data",
+   "provisional": true,
+   "fields": {
+    "essence": "ash",
+    "base": false,
+    "splittable": false,
+    "recipes": [
+     {
+      "inputs": {
+       "base:essence_blaze": 1,
+       "base:essence_decay": 1
+      },
+      "outputs": {
+       "base:essence_cinder": 2
+      },
+      "ms": 1000,
+      "energy": 5,
+      "machine": "base:essence_mixer"
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:research_sample",
+   "kind": "item",
+   "fields": {
+    "register": "first_dissolve",
+    "shared": true,
+    "unlock_by": "spectrum_sum"
+   }
+  },
+  {
+   "id": "base:essence_vial",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "capacity": 16,
+    "kinds_per_vial": 1,
+    "pour_into": [
+     "tank",
+     "pot"
+    ]
+   }
+  },
+  {
+   "id": "base:infusion_pedestal_center",
+   "kind": "block",
+   "fields": {
+    "role": "center",
+    "tier_range": [
+     0,
+     3
+    ],
+    "supply_port": "below"
+   }
+  },
+  {
+   "id": "base:infusion_pedestal_side",
+   "kind": "block",
+   "fields": {
+    "role": "side",
+    "tier_range": [
+     0,
+     3
+    ],
+    "max_per_table": 8,
+    "symmetry": "opposite_pairs"
+   }
+  },
+  {
+   "id": "base:essence_pot",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "power": false,
+    "heat_source": true,
+    "extract_fraction": "1/2",
+    "kinds": 4,
+    "per_kind_cap": 20
+   }
+  },
+  {
+   "id": "base:essence_tower",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "draws_from": "zone_field",
+    "outputs": "base:essence_flow",
+    "rate": "fixed_per_s"
+   }
+  },
+  {
+   "id": "base:research_desk",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "lists": "sample_essences",
+    "confirms_unlock": true
+   }
+  },
+  {
+   "id": "base:essence_mixer",
+   "kind": "block",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "ms": 1000,
+    "energy": 5,
+    "in_per_pair": 1,
+    "out": 2,
+    "pipes": "essence",
+    "full_stops": true
+   }
+  },
+  {
+   "id": "base:essence_workbench",
+   "kind": "block",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "extra_from": [
+     "adjacent_tank",
+     "wand"
+    ],
+    "short_behavior": "show_missing_no_deduct"
+   }
+  },
+  {
+   "id": "base:essence_field_meter",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "shows": [
+     "cur",
+     "cap",
+     "regen_per_s"
+    ]
+   }
+  },
+  {
+   "id": "base:harmony_scanner",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "hand_held": true,
+    "shows": [
+     "spectrum",
+     "source_recipe"
+    ]
+   }
+  },
+  {
+   "id": "base:research_log",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "records": [
+     "registered_samples",
+     "pending_research"
+    ],
+    "shared": true
+   }
+  },
+  {
+   "id": "base:research_essence_basic",
+   "kind": "data",
+   "fields": {
+    "unlocks_names": [
+     "谐锅",
+     "析谐炉",
+     "谐罐"
+    ]
+   }
+  },
+  {
+   "id": "base:research_infusion_basic",
+   "kind": "data",
+   "fields": {
+    "unlocks_names": [
+     "注谐台",
+     "稳定度规则"
+    ]
+   }
+  },
+  {
+   "id": "base:research_field_basic",
+   "kind": "data",
+   "fields": {
+    "unlocks_names": [
+     "谐场塔",
+     "读数牌"
+    ]
+   }
+  },
+  {
+   "id": "base:research_network_link",
+   "kind": "data",
+   "fields": {
+    "unlocks_names": [
+     "谐质元件",
+     "供给口"
+    ]
+   }
+  },
+  {
+   "id": "base:research_automation_arm",
+   "kind": "data",
+   "fields": {
+    "unlocks_names": [
+     "机械臂"
+    ]
+   }
+  },
+  {
+   "id": "base:research_node_craft",
+   "kind": "data",
+   "fields": {
+    "unlocks_names": [
+     "谐场核"
+    ]
+   }
+  },
+  {
+   "id": "base:research_life_altar",
+   "kind": "data",
+   "fields": {
+    "unlocks_names": [
+     "祭坛",
+     "反应釜"
+    ]
+   }
+  },
+  {
+   "id": "base:research_ritual_basic",
+   "kind": "data",
+   "fields": {
+    "unlocks_names": [
+     "环境祭台",
+     "法阵",
+     "熬釜"
+    ]
+   }
+  }
+ ]
+}
