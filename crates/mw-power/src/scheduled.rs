@@ -1,9 +1,10 @@
-//! Disjoint dispatch uses the host pool and the same priority order as the full solver.
+//! Reuse wiring plans and preserve the full solver’s ordered decisions.
 mod bus;
 mod incremental;
 mod islands;
 pub use incremental::StarDispatch;
 mod prefix;
+mod tree;
 
 use crate::{Allocation, Allocator, Grid, LoadReq, PageExecutor};
 use islands::Islands;
@@ -16,6 +17,7 @@ const PAGE: usize = 512;
 pub struct ScheduledFlow {
     layout: Weak<()>,
     islands: Option<Islands>,
+    tree: Option<tree::Tree>,
 }
 
 impl ScheduledFlow {
@@ -34,6 +36,19 @@ impl ScheduledFlow {
             if !self.layout.ptr_eq(&layout) {
                 self.layout = layout;
                 self.islands = Islands::build(grid);
+                self.tree = if self.islands.is_none() {
+                    tree::Tree::build(grid)
+                } else {
+                    None
+                };
+            }
+            if let Some(plan) = &self.tree {
+                if allocator.supports_ranked_trees() {
+                    let input = grid.allocation_input(loads);
+                    return plan
+                        .solve(&input)
+                        .unwrap_or_else(|| allocator.allocate(&input));
+                }
             }
             if let Some(plan) = &mut self.islands {
                 if let Some(result) = plan.solve(grid, loads, pool) {

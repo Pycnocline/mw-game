@@ -76,6 +76,12 @@ pub trait Allocator: Send + Sync {
         false
     }
 
+    /// Allow ordered multi-source routing on undirected trees. This requires
+    /// signed residuals, whole batches and the same failure order as FlowAllocator.
+    fn supports_ranked_trees(&self) -> bool {
+        false
+    }
+
     /// Opt in to summing unsigned shortest-path reservations when no
     /// request on a simple cable ring or path needs a detour.
     fn supports_greedy_line(&self) -> bool {
@@ -130,6 +136,10 @@ impl Allocator for FlowAllocator {
     }
 
     fn supports_multi_source_windows(&self) -> bool {
+        true
+    }
+
+    fn supports_ranked_trees(&self) -> bool {
         true
     }
 

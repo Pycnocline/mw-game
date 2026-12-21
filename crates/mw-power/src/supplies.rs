@@ -75,6 +75,18 @@ impl Supplies {
         })
     }
 
+    pub(super) fn reversed(&self, root: usize) -> impl Iterator<Item = usize> + '_ {
+        let mut rank = self.groups[root].last;
+        std::iter::from_fn(move || {
+            if rank == NONE {
+                return None;
+            }
+            let current = rank;
+            rank = self.ranks[current].prev;
+            Some(current)
+        })
+    }
+
     pub(super) fn single(&self, root: usize) -> bool {
         let group = self.groups[root];
         group.first != NONE && group.first == group.last
