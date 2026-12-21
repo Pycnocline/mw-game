@@ -1,10 +1,24 @@
 //! 区块流与贴图槽位的只读查询，供界面、诊断和测试使用。
 
 use crate::game::VoxelGame;
+use mw_player::{Camera, Look};
 use mw_scene::voxel::world_mesh::block_slots;
+use mw_stream::StreamUpdate;
 use mw_world::BlockPos;
 
 impl VoxelGame {
+    /// 推进区块流一步：以镜头所在为中心加载，镜头朝向的一侧先算光照。
+    pub(crate) fn stream_around(&mut self, camera: &Camera) -> StreamUpdate {
+        let look = Look {
+            yaw: camera.yaw,
+            pitch: 0.,
+        }
+        .direction();
+        let eye = camera.eye.floor().as_ivec3();
+        self.dim.streamer.set_facing([look.x, look.z]);
+        self.dim.streamer.update(BlockPos::new(eye.x, eye.y, eye.z))
+    }
+
     /// 区块流是否已空闲（目标范围内无在途生成、插入、光照或网格任务）。
     pub fn stream_is_idle(&self) -> bool {
         self.dim.streamer.is_idle()

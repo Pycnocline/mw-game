@@ -4,10 +4,15 @@
 //! 重建后落到所在线上：线的入口只取远端还放得下的物品，已在管里的货也算占用，
 //! 超出的货留在源端，不会丢，也不会挡住别的物品。
 
+use super::super::nets::slab;
 use super::*;
 use mw_logistics::conduit::{Part, Special};
 
 const LIMIT_VERSION: u8 = 1;
+
+fn is_node(part: Part) -> bool {
+    matches!(part, Part::TransferNode | Part::RouteNode | Part::RouteDesk)
+}
 
 impl Pipes {
     /// 这一格是不是限量管。
@@ -54,11 +59,13 @@ impl Pipes {
             match *event {
                 WorldEvent::BlockChanged { pos, old, new } => {
                     let part = conduits.blocks().part(new);
-                    if self.touches_node(pos) {
-                        self.dirty = true;
+                    // 节点的源箱和目的地换了，它管的那片管网要重扫。
+                    let nodes: Vec<_> = self.nodes_around(pos).collect();
+                    for node in nodes {
+                        self.touch(true, node);
                     }
                     if part.is_some() || conduits.blocks().part(old).is_some() {
-                        self.dirty = true;
+                        self.touch(true, pos);
                     }
                     if conduits.blocks().part(old).is_some_and(Part::is_route)
                         && !part.is_some_and(Part::is_route)
@@ -78,7 +85,7 @@ impl Pipes {
                         self.drive_state.remove(&pos);
                     }
                     if kind != Some(Special::Limiter) && self.limits.remove(&pos).is_some() {
-                        self.dirty = true;
+                        self.touch(true, pos);
                     }
                 }
                 WorldEvent::ChunkLoaded(c) => {
@@ -90,7 +97,7 @@ impl Pipes {
                         if let Some(part) = conduits.blocks().part(id) {
                             let at = origin.offset([p.x.into(), p.y.into(), p.z.into()]);
                             self.parts.insert(at, part);
-                            self.dirty = true;
+                            self.touch(true, at);
                         }
                         if let Some(k) = conduits.blocks().special(id) {
                             let at = origin.offset([p.x.into(), p.y.into(), p.z.into()]);
@@ -103,23 +110,20 @@ impl Pipes {
         }
     }
 
-    /// 这一格的六个邻格里有没有传输节点：节点的源箱和目的地换了要重算。
-    fn touches_node(&self, pos: BlockPos) -> bool {
-        [
-            [1, 0, 0],
-            [-1, 0, 0],
-            [0, 1, 0],
-            [0, -1, 0],
-            [0, 0, 1],
-            [0, 0, -1],
-        ]
-        .iter()
-        .any(|s| {
-            matches!(
-                self.parts.get(&pos.offset(*s)),
-                Some(Part::TransferNode | Part::RouteNode | Part::RouteDesk)
-            )
-        })
+    // 贴着这一格的传输节点和调度节点。
+    fn nodes_around(&self, pos: BlockPos) -> impl Iterator<Item = BlockPos> + '_ {
+        drive::neighbours(pos)
+            .into_iter()
+            .filter(|p| self.parts.get(p).is_some_and(|&p| is_node(p)))
+    }
+
+    /// 区块载入或卸载：区块里外的管格和节点都要重扫。
+    pub(super) fn touch_chunk(&mut self, chunk: mw_world::ChunkPos) {
+        self.scope
+            .add_chunk(chunk, self.cells.range(slab(chunk)).copied());
+        let parts = self.parts.range(slab(chunk));
+        let nodes = parts.filter(|(_, &p)| is_node(p)).map(|(&at, _)| at);
+        self.scope.add_chunk(chunk, nodes);
     }
 
     /// 设一格限量管的每种物品上限；0 清除。非限量管拒绝。
@@ -132,7 +136,7 @@ impl Pipes {
         } else {
             self.limits.insert(cell, cap) != Some(cap)
         };
-        self.dirty |= changed;
+        self.touch(changed, cell);
         Ok(())
     }
 
@@ -144,7 +148,8 @@ impl Pipes {
     /// 重建后把上限落到各线：线上多个限量管时取最严（最小）的上限。
     pub(super) fn apply_limits(&mut self) {
         let mut links = self.links.write().unwrap_or_else(|e| e.into_inner());
-        for (run, link) in self.runs.iter().zip(links.items.iter_mut()) {
+        let lines = self.runs.iter().zip(links.items.iter_mut());
+        for (run, link) in lines.filter(|(r, _)| r.fresh) {
             link.line.limit = run
                 .chain
                 .cells
@@ -197,7 +202,7 @@ impl Pipes {
             return Err("管线限量存档有多余数据".into());
         }
         self.limits = map;
-        self.dirty = true;
+        self.mark_dirty();
         Ok(())
     }
 }

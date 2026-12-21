@@ -241,6 +241,7 @@ settings.tab.interface = UI
 settings.tab.dev = Dev
 
 settings.field.render_distance = Render Distance
+settings.view.heavy = Past 32 chunks, far terrain takes minutes and ~1 GB RAM
 settings.field.detail_distance = Detail Distance
 settings.field.fov = Field of View
 settings.field.sensitivity = Sensitivity

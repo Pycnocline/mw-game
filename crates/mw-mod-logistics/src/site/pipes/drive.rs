@@ -89,18 +89,6 @@ impl Pipes {
         want == have
     }
 
-    /// 线重建前记下旧泵的状态，新线按抽取管位置接着用。
-    pub(super) fn keep_drives(&mut self, old: &[Option<(Run, ItemLink)>]) {
-        for (run, link) in old.iter().flatten() {
-            let (Some(&head), Some(pump)) = (run.chain.cells.first(), &link.pump) else {
-                continue;
-            };
-            if let Some(s) = state_of(pump) {
-                self.drive_state.insert(head, s);
-            }
-        }
-    }
-
     /// 使用一个驱动件：手摇柄抽一包，发条盒上满发条。返回是否有效果。
     pub fn actuate(&mut self, part: BlockPos, now_ms: u64) -> bool {
         let Some(kind) = self.parts.get(&part).copied() else {
@@ -217,9 +205,14 @@ impl Pipes {
         }
         drop(links);
         self.load_tree_drives();
-        self.dirty = true;
+        self.mark_dirty();
         Ok(())
     }
+}
+
+/// 一条线的抽取管位置和泵的状态，没有可存状态的泵返回 `None`。
+pub(super) fn drive_row(run: &Run, link: &ItemLink) -> Option<(BlockPos, DriveState)> {
+    Some((*run.chain.cells.first()?, state_of(link.pump.as_ref()?)?))
 }
 
 pub(super) fn state_of(pump: &Pump) -> Option<DriveState> {

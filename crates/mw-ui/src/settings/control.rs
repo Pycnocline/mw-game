@@ -1,7 +1,7 @@
 //! 设置项与滑块/开关控件之间的映射。
 
 use super::audio::SoundChannel;
-use super::{Field, Settings, FPS_CAPS};
+use super::{Field, Settings, FPS_CAPS, MAX_THREADS, MAX_VIEW_CHUNKS};
 use crate::keybinds::accessibility::HoldMode;
 
 fn flip_hold(mode: &mut HoldMode) {
@@ -28,6 +28,30 @@ fn audio_channel(f: Field) -> Option<SoundChannel> {
         Field::AudioUi => Some(SoundChannel::Ui),
         _ => None,
     }
+}
+
+const VIEW_SPAN: f32 = (MAX_VIEW_CHUNKS - 2) as f32;
+
+fn view_fraction(v: u32) -> f32 {
+    (v as f32 - 2.0) / VIEW_SPAN
+}
+
+fn view_at(t: f32) -> u32 {
+    (2.0 + t * VIEW_SPAN).round() as u32
+}
+
+/// 线程滑块的右端：至少 64，逻辑核更多的机器按核数。
+fn thread_slider_max() -> u32 {
+    let cores = std::thread::available_parallelism().map_or(1, usize::from);
+    (cores as u32).clamp(64, MAX_THREADS)
+}
+
+fn thread_fraction(v: u32) -> f32 {
+    ((v.max(1) - 1) as f32 / (thread_slider_max() - 1) as f32).min(1.0)
+}
+
+fn threads_at(t: f32) -> u32 {
+    (1.0 + t * (thread_slider_max() - 1) as f32).round() as u32
 }
 
 impl Settings {
@@ -89,8 +113,8 @@ impl Settings {
             return self.audio.channel_volume(ch);
         }
         match f {
-            Field::RenderDistance => (self.render_distance as f32 - 2.0) / 30.0,
-            Field::DetailDistance => (self.detail_distance as f32 - 2.0) / 30.0,
+            Field::RenderDistance => view_fraction(self.render_distance),
+            Field::DetailDistance => view_fraction(self.detail_distance),
             Field::Fov => (self.fov - 50.0) / 60.0,
             Field::Sensitivity => (self.sensitivity - 0.1) / 2.9,
             Field::GuiScale => self.gui_scale.round().clamp(0.0, 3.0) / 3.0,
@@ -109,8 +133,8 @@ impl Settings {
             Field::AdvancedTips => self.advanced_tips as u8 as f32,
             Field::DevProbe => self.dev_probe as u8 as f32,
             Field::ThreadAuto => self.thread_auto as u8 as f32,
-            Field::SimThreads => (self.sim_threads.clamp(1, 64) as f32 - 1.0) / 63.0,
-            Field::ChunkThreads => (self.chunk_threads.clamp(1, 64) as f32 - 1.0) / 63.0,
+            Field::SimThreads => thread_fraction(self.sim_threads),
+            Field::ChunkThreads => thread_fraction(self.chunk_threads),
             Field::Language => (self.locale == "en_us") as u8 as f32,
             Field::SneakMode => (self.accessibility.sneak_mode == HoldMode::Toggle) as u8 as f32,
             Field::SprintMode => (self.accessibility.sprint_mode == HoldMode::Toggle) as u8 as f32,
@@ -139,8 +163,8 @@ impl Settings {
             return;
         }
         match f {
-            Field::RenderDistance => self.render_distance = (2.0 + t * 30.0).round() as u32,
-            Field::DetailDistance => self.detail_distance = (2.0 + t * 30.0).round() as u32,
+            Field::RenderDistance => self.render_distance = view_at(t),
+            Field::DetailDistance => self.detail_distance = view_at(t),
             Field::Fov => self.fov = (50.0 + t * 60.0).round(),
             Field::Sensitivity => self.sensitivity = ((0.1 + t * 2.9) * 20.0).round() / 20.0,
             // 四档：自动、1×、2×、3×。
@@ -156,8 +180,8 @@ impl Settings {
             Field::TriggerThreshold => {
                 self.accessibility.trigger_threshold = ((0.1 + t * 0.85) * 100.0).round() / 100.0;
             }
-            Field::SimThreads => self.sim_threads = (1.0 + t * 63.0).round() as u32,
-            Field::ChunkThreads => self.chunk_threads = (1.0 + t * 63.0).round() as u32,
+            Field::SimThreads => self.sim_threads = threads_at(t),
+            Field::ChunkThreads => self.chunk_threads = threads_at(t),
             Field::Vsync
             | Field::ShowFps
             | Field::LookPanel

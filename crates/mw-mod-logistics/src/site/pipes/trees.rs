@@ -15,6 +15,10 @@ pub(super) type TreeKey = (BlockPos, Vec<BlockPos>, Vec<(BlockPos, u8)>);
 
 /// 一棵在跑的树和它接的两端。
 pub(super) struct TreeRun {
+    /// 所在分组的身份，树按它升序排。
+    head: BlockPos,
+    /// 这次重建碰过，设置要重新落一遍。
+    pub(super) fresh: bool,
     pub(super) key: TreeKey,
     /// 第 0 项是源端，其余按 `TreeLink::target_cells` 的顺序。
     ends: Vec<End>,
@@ -63,56 +67,43 @@ pub(super) fn key_of(tree: &Tree) -> TreeKey {
     (tree.source, TreeLink::target_cells(tree), cells)
 }
 
-/// 树的每一格和它的六个邻格都已加载。区块只加载一半时，没加载的出口会让出口编号整体错位，
-/// 按出口序号记的分拣名单就落到别的出口上；等剩下的区块加载（会触发重建）再建。
+/// 树的每一格和六个邻格都已加载。只加载一半时，没加载的出口会让出口编号整体错位，
+/// 按序号记的分拣名单就落到别的出口上；等剩下的区块加载（会触发重建）再建。
 fn fully_loaded(world: &World, tree: &Tree) -> bool {
-    tree.cells.iter().all(|c| {
-        [
-            [0, 0, 0],
-            [1, 0, 0],
-            [-1, 0, 0],
-            [0, 1, 0],
-            [0, -1, 0],
-            [0, 0, 1],
-            [0, 0, -1],
-        ]
-        .iter()
-        .all(|d| world.block(c.offset(*d)).is_some())
-    })
+    let loaded = |p: BlockPos| world.block(p).is_some();
+    let around = |c: BlockPos| super::drive::neighbours(c).into_iter().all(loaded);
+    tree.cells.iter().all(|&c| loaded(c) && around(c))
 }
 
 impl Pipes {
-    /// 重建分叉管网。`seeds` 是直链扫描遇到岔口的格子。返回放不下的在途货物。
+    /// 重建分叉管网。`gone` 是作废的分组，`heads` 是新分组里带岔口的。返回放不下的在途货物。
     pub(super) fn rebuild_trees<C: ChestAccess>(
         &mut self,
-        seeds: &[BlockPos],
+        gone: &BTreeSet<BlockPos>,
+        heads: &[BlockPos],
         world: &World,
         conduits: &Conduits,
         factory: &Factory,
         chests: &mut C,
     ) -> Vec<Dropped> {
-        let mut seen = BTreeSet::new();
         let mut found = Vec::new();
-        for &seed in seeds {
-            if seen.contains(&seed) {
-                continue;
-            }
+        for &group in heads {
             let ends = WorldEnds {
                 factory,
                 chests: &*chests,
                 world,
             };
-            let Ok(tree) = scan_tree(world, conduits.blocks(), conduits.tags(), &ends, seed) else {
+            let Ok(tree) = scan_tree(world, conduits.blocks(), conduits.tags(), &ends, group)
+            else {
                 continue;
             };
-            seen.extend(tree.cells.iter().copied());
             if !fully_loaded(world, &tree) {
                 continue;
             }
-            found.push(tree);
+            found.push((group, tree));
         }
         let mut built = Vec::new();
-        for tree in found {
+        for (group, tree) in found {
             let Some(&head) = tree
                 .segments
                 .iter()
@@ -124,6 +115,7 @@ impl Pipes {
             let Some((src_end, src)) =
                 self.open_end(factory, chests, world, tree.source, head, true)
             else {
+                self.nets.retry(group);
                 continue;
             };
             let (mut ends, mut faces) = (vec![src_end], Vec::new());
@@ -137,62 +129,77 @@ impl Pipes {
                 if let Some((e, f)) = self.open_end(factory, chests, world, t, tail, false) {
                     ends.push(e);
                     faces.push(f);
+                } else {
+                    self.nets.retry(group);
                 }
             }
             if faces.len() + 1 == ends.len() && ends.len() > 1 {
-                built.push((tree, ends, src, faces));
+                built.push((group, tree, ends, src, faces));
             }
         }
-        let old_links = self
-            .trees
-            .set
-            .write()
-            .unwrap_or_else(|e| e.into_inner())
-            .replace(Vec::new());
-        let mut old: Vec<Option<(TreeRun, TreeLink)>> = std::mem::take(&mut self.trees.runs)
-            .into_iter()
-            .zip(old_links)
-            .map(Some)
-            .collect();
-        self.keep_tree_drives(&old);
+        let stale = track::positions(gone, &self.trees.runs, |r| r.head);
+        let shared = self.trees.set.clone();
+        let mut set = shared.write().unwrap_or_else(|e| e.into_inner());
+        // 每次重建都记下全部树的泵：剪掉支路后直链先建，用的是上次记下的状态。
+        self.drive_state.extend(
+            (self.trees.runs.iter().zip(&set.items))
+                .filter_map(|(run, link)| super::tree_settings::drive_row(run, link)),
+        );
         let now = factory.plant.now_ms();
-        let (mut runs, mut links, mut back) = (Vec::new(), Vec::new(), Vec::new());
-        for (tree, ends, src, faces) in built {
+        let (mut kept, mut fresh, mut back) = (BTreeSet::new(), Vec::new(), Vec::new());
+        for (head, tree, ends, src, faces) in built {
             let key = key_of(&tree);
-            let same = old
-                .iter_mut()
-                .find(|o| {
-                    o.as_ref()
-                        .is_some_and(|(r, _)| r.key == key && r.ends == ends)
-                })
-                .and_then(Option::take);
-            let link = match same {
-                Some((_, link)) => Some(link),
-                None => self.new_tree(&tree, &key, &src, faces, now, &mut back),
-            };
-            if let Some(link) = link {
-                runs.push(TreeRun {
+            let runs = &mut self.trees.runs;
+            if let Ok(i) = runs.binary_search_by_key(&head, |r| r.head) {
+                if runs[i].key == key && runs[i].ends == ends {
+                    runs[i].fresh = true;
+                    kept.insert(i);
+                    continue;
+                }
+            }
+            if let Some(link) = self.new_tree(&tree, &key, &src, faces, now, &mut back) {
+                let run = TreeRun {
+                    head,
+                    fresh: true,
                     key,
                     ends,
                     tree,
                     src,
-                });
-                links.push(link);
+                };
+                fresh.push((run, link));
             }
         }
         back.extend(self.release_parked(world));
-        for (run, mut link) in old.into_iter().flatten() {
+        let mut retired = Vec::new();
+        if kept.len() < stale.len() || !fresh.is_empty() {
+            let old = std::mem::take(&mut self.trees.runs)
+                .into_iter()
+                .zip(set.replace(Vec::new()));
+            let dead: Vec<usize> = stale.into_iter().filter(|i| !kept.contains(i)).collect();
+            let (lines, out) = track::splice(old, &dead, fresh, |(r, _)| r.head);
+            retired = out;
+            let (runs, links) = lines.into_iter().unzip();
+            self.trees.runs = runs;
+            set.replace(links);
+        }
+        drop(set);
+        for (run, mut link) in retired {
             // 源箱子已经拆掉：它的存储没人认领了，货物不能退进去，要交给调用方。
+            // 还在的箱子重新接一次，按现在的权限退货。
+            let mut src = run.src.clone();
             let alive = match run.ends[0] {
-                End::Chest(pos, id) => chests.chest_identity(pos) == Some(id),
+                End::Chest(pos, id) if chests.chest_identity(pos) == Some(id) => {
+                    let head = super::tree_settings::head_of(&run).unwrap_or(pos);
+                    let now = crate::site::endpoint::open(chests, world, pos, head);
+                    src = now.filter(|n| n.0 == id).map_or(src, |n| n.1);
+                    true
+                }
+                End::Chest(..) => false,
                 End::Machine(_) => true,
             };
             for stack in link.drain() {
                 let taken = if alive {
-                    run.src
-                        .write()
-                        .unwrap_or_else(|e| e.into_inner())
-                        .give(stack)
+                    src.write().unwrap_or_else(|e| e.into_inner()).give(stack)
                 } else {
                     0
                 };
@@ -205,12 +212,6 @@ impl Pipes {
                 }
             }
         }
-        self.trees.runs = runs;
-        self.trees
-            .set
-            .write()
-            .unwrap_or_else(|e| e.into_inner())
-            .replace(links);
         self.apply_lists();
         self.apply_tree_settings(factory);
         back
@@ -269,7 +270,8 @@ impl Pipes {
             ..
         } = self;
         let mut set = trees.set.write().unwrap_or_else(|e| e.into_inner());
-        for (run, link) in trees.runs.iter().zip(set.items.iter_mut()) {
+        let lines = trees.runs.iter().zip(set.items.iter_mut());
+        for (run, link) in lines.filter(|(r, _)| r.fresh) {
             for &(fork, _, _) in &run.tree.forks {
                 let exits = run
                     .tree

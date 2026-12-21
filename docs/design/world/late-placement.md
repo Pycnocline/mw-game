@@ -45,11 +45,41 @@
   与区块阶段共用 `RegionDeposits`。深度带按中心深度：不低于浅层下限为 `shallow`，否则不低于中层下限为 `mid`，其余 `deep`。
   矿体格数逐格数出（半径 ≤ 10 时约 6,600 次判定），按需调用，不缓存。
 
+## 罗盘与档案宿主（落地）
+
+- `compass x z`：取 256 格内最近遗迹的八向方位（0 正东，逆时针），回执为一个字节；没有则回执为空。只有扩展版本有遗迹。
+- `archive x y z`：先核对该处（含存档区块）仍是某座遗迹自带的档案柜，玩家拆掉或自行摆放的柜子无效。清单按遗迹与种类缓存在内存里，不存档。
+  - 近域（第 1 层）：最近 3 个矿床，等级 1。查询窗口从半边长 256 起按 2 倍翻，直到第 3 近的矿床不超过半边长或到 2048。
+  - 远域（第 3 层）：1,024 至 2,048 格环内 3 个，等级 1。
+  - 深层（第 4 层）：最近 1 个升到等级 2（暂定）。
+  - 只看本区域（home）的区域表矿床。
+- 回执每行 `x y z 等级 主矿`，并发 `ArchiveMarked` 事件。宿主把它转成勘探模块的 `mark x y z 等级`；两个接线模块互不依赖，`mw-survey` 不认识生成器。
+
+## 轨道位（落地）
+
+虚拟坐标，不放方块。`mw-oredist::orbit::orbit_slots_in(region, seed, rect)`：只有 `deep`、`reef` 有（可建站体）；单元 512、边距 96、高度 128；
+单元判定（万分之一）低于 2500 为气态位，低于 6000 为岩质位，其余没有。相邻轨道位至少相距 193 格。抽吸开工检查 `siphon_start` 接收轨道位，只有气态位可开工。
+
+## 试验地块（落地到纯函数与阶段）
+
+- 格距 128，格 `(i, j)` 可用空间最小角 `[i*128+32, 64, j*128+32]`，范围 `-128..=127`，共 65,536 格。外壳占 `y = 63..=128`。
+- `PlotStage` 只写外壳与底面空域标记，不读分配状态。
+- `spiral_cell(n)`：分配序号到格坐标的方形螺旋，从 `(0, 0)` 起，先向 -x。
+- `mw-gates::PlotAllocations`：玩家到分配序号，存档域名 `pocket-plots`，重置地块不收回序号。
+
+## 尚未接入
+
+- 桌面单机不运行区域生成器，遗迹、露头、罗盘与档案柜只在扩展版本的无窗口宿主里可用。
+- 深层档案首次开柜的奖杯与第 4 层封门判定。
+- 航行台的轨道位列表与站体建造入口。
+- 试验地块：`mw-play` 已有 `create_dimension`，但生成器目录里还没有地块生成器，地块门、寄存柜交换和分配记录的读写也未接。
+
 ## 参考实现与固件
 
 `tools/worldgen_oracle.py`（及 `worldgen_oracle_*.py`）按本文规则独立重写散列与各公式，不调用 Rust 实现。
 `python3 -B tools/worldgen_oracle.py` 写出 `fixtures/worldgen/late-placement-v1.json`，`--check` 核对文件未过期；
 `python3 -B tools/test_worldgen_oracle.py` 做自测（已知向量、解析可算的数量、二项区间、性质）。
-Rust 测试读固件比对：`crates/mw-oredist/tests/late_placement.rs`、`crates/mw-ruins/tests/late_placement.rs`。
+Rust 测试读固件比对：`crates/mw-oredist/tests/{late_placement,orbit_slots}.rs`、`crates/mw-ruins/tests/{late_placement,plot_layout}.rs`、
+`crates/mw-mod-worldext/tests/archive_host.rs`。
 固件里的高度模型是固定整数公式（`flat70`、`terrace`、`gentle`），Rust 测试里按同样公式实现。
 规则改动时先改参考实现与说明，再重生成固件，最后改被测代码。

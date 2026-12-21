@@ -10,7 +10,9 @@ resolver = "3"
 
 [features]
 # 与单机一致，选装玩法包默认接线；关闭后服务端只保留底座。
-default = ["farm", "husbandry", "combat"]
+# player-db 是独服的玩家数据库后端；客户端只借本库连服务器，不带数据库驱动。
+default = ["farm", "husbandry", "combat", "player-db"]
+player-db = ["dep:mw-player-db"]
 farm = ["dep:mw-mod-farm"]
 husbandry = ["dep:mw-mod-husbandry"]
 combat = ["dep:mw-mod-combat", "mw-packs/economy"]
@@ -58,6 +60,7 @@ mw-mod-containers = { path = "../crates/mw-mod-containers" }
 mw-mod-vitals = { path = "../crates/mw-mod-vitals" }
 mw-mod-diet = { path = "../crates/mw-mod-diet" }
 mw-actions = { path = "../crates/mw-actions" }
+mw-player-db = { path = "../crates/mw-player-db", optional = true }
 mw-player-store = { path = "../crates/mw-player-store" }
 mw-sandbox = { path = "../crates/mw-sandbox" }
 mw-telemetry = { path = "../crates/mw-telemetry" }

@@ -17,7 +17,12 @@ use mw_logistics::net_tree::{Start, Tree};
 use mw_logistics::pump::{Drive, MAX_TURNS};
 use mw_logistics::tree_link::TreeLink;
 
-fn head_of(run: &trees::TreeRun) -> Option<BlockPos> {
+/// 一棵树的抽取管位置和泵的状态，没有可存状态的泵返回 `None`。
+pub(super) fn drive_row(run: &trees::TreeRun, link: &TreeLink) -> Option<(BlockPos, DriveState)> {
+    Some((head_of(run)?, state_of(link.pump()?)?))
+}
+
+pub(super) fn head_of(run: &trees::TreeRun) -> Option<BlockPos> {
     run.tree
         .segments
         .iter()
@@ -62,9 +67,15 @@ impl Pipes {
     /// 重建后把过滤、限量和泵落到每棵树上。
     pub(super) fn apply_tree_settings(&mut self, factory: &Factory) {
         let now = factory.plant.now_ms();
+        let motors = !self.motors.want.is_empty();
         let mut slots = Vec::new();
         let mut set = self.trees.set.write().unwrap_or_else(|e| e.into_inner());
         for (run, link) in self.trees.runs.iter().zip(set.items.iter_mut()) {
+            // 动力机口的序号会随别的口增减而变，有动力机时每次都全部重查。
+            if !run.fresh && !motors {
+                slots.push(None);
+                continue;
+            }
             let root = run.tree.segments.iter().position(|s| s.from == Start::Root);
             if let Some(seg) = root.map(|i| &run.tree.segments[i]) {
                 link.set_root_filter(
@@ -94,23 +105,12 @@ impl Pipes {
             slots.push(motor.map(|(_, i)| i));
         }
         drop(set);
+        self.trees.runs.iter_mut().for_each(|r| r.fresh = false);
         *self
             .motors
             .tree_slots
             .write()
             .unwrap_or_else(|e| e.into_inner()) = slots;
-    }
-
-    /// 旧树的泵状态记到驱动表里，新树按抽取管位置接着用。
-    pub(super) fn keep_tree_drives(&mut self, old: &[Option<(trees::TreeRun, TreeLink)>]) {
-        for (run, link) in old.iter().flatten() {
-            let (Some(head), Some(pump)) = (head_of(run), link.pump()) else {
-                continue;
-            };
-            if let Some(s) = state_of(pump) {
-                self.drive_state.insert(head, s);
-            }
-        }
     }
 
     /// 用一个驱动件：手摇柄抽一包，发条盒上满发条。树的根段抽取管贴着它才有效果。
@@ -138,7 +138,7 @@ impl Pipes {
             .runs
             .iter()
             .zip(set.items.iter())
-            .filter_map(|(run, link)| Some((head_of(run)?, state_of(link.pump()?)?)))
+            .filter_map(|(run, link)| drive_row(run, link))
             .collect()
     }
 

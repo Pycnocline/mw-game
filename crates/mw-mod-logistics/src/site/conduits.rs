@@ -4,6 +4,7 @@
 //! 通过 [`Conduits::apply_choice`] 提交一次选择，渲染器通过 [`Conduits::tags`] 和
 //! [`Conduits::looks`] 读取每格的标签与外观。
 
+use super::nets::Scope;
 use mw_logistics::arrow::Arrows;
 use mw_logistics::conduit::ConduitBlocks;
 use mw_logistics::labeler::Labeler;
@@ -29,6 +30,8 @@ pub struct Conduits {
     looks: TagLooks,
     arrows: Arrows,
     changed: bool,
+    /// 标签或箭头变过的格子，和 `changed` 一起取走。
+    touched: Scope,
 }
 
 impl Conduits {
@@ -40,6 +43,7 @@ impl Conduits {
             looks: TagLooks::default(),
             arrows: Arrows::default(),
             changed: false,
+            touched: Scope::default(),
         }
     }
 
@@ -64,14 +68,14 @@ impl Conduits {
             .block(cell)
             .is_some_and(|b| self.blocks.get(b).is_some());
         let changed = is_conduit && self.arrows.set(cell, toward);
-        self.changed |= changed;
+        self.note(changed, cell);
         changed
     }
 
     /// 取下这一格的箭头，线路回到默认方向。
     pub fn clear_arrow(&mut self, cell: BlockPos) -> bool {
         let changed = self.arrows.clear(cell);
-        self.changed |= changed;
+        self.note(changed, cell);
         changed
     }
 
@@ -96,13 +100,33 @@ impl Conduits {
             LabelerAction::Line(path) => lab.tag_line(&mut self.tags, path, tag),
             LabelerAction::Network(p) => lab.tag_network(&mut self.tags, *p, tag),
         };
-        self.changed |= n > 0;
+        if n > 0 {
+            self.changed = true;
+            match action {
+                LabelerAction::Cell(p) => self.touched.add(*p),
+                LabelerAction::Line(path) => path.iter().for_each(|&p| self.touched.add(p)),
+                LabelerAction::Network(_) => self.touched = Scope::everything(),
+            }
+        }
         n
     }
 
-    /// 标签自上次取走以来变过没有。管线网络靠它决定要不要重建。
-    pub fn take_changed(&mut self) -> bool {
-        std::mem::take(&mut self.changed)
+    /// 标签和箭头自上次取走以来变过的范围，没变过返回 `None`。管线网络靠它决定重扫哪里。
+    pub fn take_changes(&mut self) -> Option<Scope> {
+        std::mem::take(&mut self.changed).then(|| std::mem::take(&mut self.touched))
+    }
+
+    /// 整张表换过，下次重建时全部重扫。
+    pub(crate) fn tables_replaced(&mut self) {
+        self.changed = true;
+        self.touched = Scope::everything();
+    }
+
+    fn note(&mut self, changed: bool, cell: BlockPos) {
+        if changed {
+            self.changed = true;
+            self.touched.add(cell);
+        }
     }
 
     /// 界面选择器提交的一次选择：先登记标签的外观，再执行打标。
@@ -127,9 +151,10 @@ impl Conduits {
                     .block(pos)
                     .is_some_and(|b| self.blocks.get(b).is_some());
                 if !still_conduit {
-                    self.changed |= self.tags.tag_at(pos) != 0;
+                    self.note(self.tags.tag_at(pos) != 0, pos);
                     self.tags.remove(pos);
-                    self.changed |= self.arrows.clear(pos);
+                    let cleared = self.arrows.clear(pos);
+                    self.note(cleared, pos);
                 }
             }
         }

@@ -54,6 +54,7 @@ pub struct ChunkStreamer {
     wanting_mesh: mesh_queue::MeshQueue,
     interactive_dirty: HashSet<ChunkPos>,
     waiting_light: BTreeSet<ChunkPos>,
+    light_resume: usize,
     latest: HashMap<ChunkPos, u64>,
     /// 每个区块现有（或在途）网格的合并步长，1 为细网格。
     mesh_step: HashMap<ChunkPos, i32>,
@@ -64,6 +65,7 @@ pub struct ChunkStreamer {
     revoked: Vec<[i32; 3]>,
     serial: u64,
     center: ChunkPos,
+    facing: [f32; 2],
     /// 上次检查网格步长时的中心区块。
     tiered_at: ChunkPos,
     /// 上次规划时的中心区块，和规划节流。
@@ -108,6 +110,7 @@ impl ChunkStreamer {
             wanting_mesh: mesh_queue::MeshQueue::new(ChunkPos::new(0, 0, 0)),
             interactive_dirty: HashSet::new(),
             waiting_light: BTreeSet::new(),
+            light_resume: 0,
             latest: HashMap::new(),
             mesh_step: HashMap::new(),
             meshing: 0,
@@ -117,6 +120,7 @@ impl ChunkStreamer {
             revoked: Vec::new(),
             serial: 0,
             center: ChunkPos::new(0, 0, 0),
+            facing: [0.; 2],
             tiered_at: ChunkPos::new(i32::MIN, 0, 0),
             planned_at: ChunkPos::new(i32::MIN, 0, 0),
             lod_enabled,
@@ -128,11 +132,6 @@ impl ChunkStreamer {
             metrics: metrics::StreamMetrics::default(),
             worker_ns: Arc::default(),
         }
-    }
-
-    /// 实际启动的区块生成、光照和网格工作线程数。
-    pub fn worker_threads(&self) -> usize {
-        self.pool.threads()
     }
 
     /// 换用渲染器的槽位映射。默认把编号截成 16 位。
@@ -180,11 +179,6 @@ impl ChunkStreamer {
         let mut out = StreamUpdate::default();
         out.removed.append(&mut self.revoked);
         let t = Instant::now();
-        self.collect(&mut out);
-        self.timings.collect += t.elapsed();
-        let s = self.stats();
-        self.metrics.record_peaks(s);
-        let t = Instant::now();
         let moved = self.center != self.planned_at;
         if moved {
             self.planned_at = self.center;
@@ -197,6 +191,14 @@ impl ChunkStreamer {
                 self.load_cursor = 0;
             }
         }
+        self.timings.plan += t.elapsed();
+        // 先卸载再收结果：刚卸载的区块若有网格在这一帧做完，就不会撤下又重新上屏。
+        let t = Instant::now();
+        self.collect(&mut out);
+        self.timings.collect += t.elapsed();
+        let s = self.stats();
+        self.metrics.record_peaks(s);
+        let t = Instant::now();
         self.request_generation_cursor();
         let s = self.stats();
         self.metrics.record_peaks(s);

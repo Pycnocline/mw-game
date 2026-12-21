@@ -127,7 +127,7 @@ impl Pipes {
         set.cfgs = cfgs;
         set.parked = parked;
         drop(set);
-        self.dirty = true;
+        self.mark_dirty();
         Ok(())
     }
 }

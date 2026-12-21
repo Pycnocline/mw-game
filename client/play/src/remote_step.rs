@@ -72,8 +72,7 @@ impl VoxelGame {
                 placed = Some(pos);
             }
         }
-        let eye = out.camera.eye.floor().as_ivec3();
-        let update = self.dim.streamer.update(BlockPos::new(eye.x, eye.y, eye.z));
+        let update = self.stream_around(&out.camera);
         let events = self.dim.streamer.world_mut().drain_events();
         // 联机没有本地工厂：成形结构由收到的方块在本地认出，外壳同样合并成整板。
         #[cfg(feature = "factory")]

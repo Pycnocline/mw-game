@@ -64,7 +64,7 @@ impl Pipes {
             }
         }
         drop(set);
-        self.dirty = true;
+        self.mark_dirty();
         Ok(())
     }
 }

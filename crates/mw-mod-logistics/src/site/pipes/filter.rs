@@ -49,7 +49,7 @@ impl Pipes {
         } else {
             self.filters.insert(cell, list.clone()) != Some(list)
         };
-        self.dirty |= changed;
+        self.touch(changed, cell);
         Ok(())
     }
 
@@ -64,10 +64,11 @@ impl Pipes {
         self.limits.remove(&cell);
     }
 
-    /// 重建后把名单落到各线的入口上。一条线里多格有名单时取最先扫到的那一格。
+    /// 重建后把名单落到碰过的线的入口上。一条线里多格有名单时取最先扫到的那一格。
     pub(super) fn apply_filters(&mut self) {
         let mut links = self.links.write().unwrap_or_else(|e| e.into_inner());
-        for (run, link) in self.runs.iter().zip(links.items.iter_mut()) {
+        let lines = self.runs.iter().zip(links.items.iter_mut());
+        for (run, link) in lines.filter(|(r, _)| r.fresh) {
             link.line.whitelist = run
                 .chain
                 .cells
@@ -82,6 +83,7 @@ impl Pipes {
         }
         drop(links);
         self.apply_limits();
+        self.runs.iter_mut().for_each(|r| r.fresh = false);
     }
 
     /// 保存所有名单，物品用稳定名称。
@@ -152,7 +154,7 @@ impl Pipes {
             return Err("管线过滤存档有多余数据".into());
         }
         self.filters = map;
-        self.dirty = true;
+        self.mark_dirty();
         Ok(())
     }
 }

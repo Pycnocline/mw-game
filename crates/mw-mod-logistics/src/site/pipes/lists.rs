@@ -45,7 +45,7 @@ impl Pipes {
         } else {
             self.lists.insert(key, list.clone()) != Some(list)
         };
-        self.dirty |= changed;
+        self.touch(changed, cell);
         Ok(())
     }
 
@@ -134,7 +134,7 @@ impl Pipes {
             return Err("分拣名单存档有多余数据".into());
         }
         self.lists = map;
-        self.dirty = true;
+        self.mark_dirty();
         Ok(())
     }
 }

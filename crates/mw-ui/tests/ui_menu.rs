@@ -54,7 +54,7 @@ fn menu_flow_and_settings_sliders() {
     let cell_x = t.x + 10.0 - 4.0;
     ui.event(
         &UiEvent::Move {
-            x: cell_x + (520.0 - 2.0 * mw_ui::theme::PAD - 22.0) / 2.0 - 2.0,
+            x: cell_x + (520.0 - 2.0 * mw_ui::theme::PAD - 22.0) / 2.0 - 0.5,
             y: t.y + 20.0,
         },
         &d,
@@ -63,8 +63,8 @@ fn menu_flow_and_settings_sliders() {
     );
     let a = press(&mut ui, &d, &mut p, Button::Left, false);
     release(&mut ui, &d, &mut p, Button::Left);
-    assert!(matches!(a.as_slice(), [UiAction::SettingsChanged(s)] if s.render_distance == 32));
-    assert_eq!(ui.settings.render_distance, 32);
+    assert!(matches!(a.as_slice(), [UiAction::SettingsChanged(s)] if s.render_distance == 64));
+    assert_eq!(ui.settings.render_distance, 64);
     ui.event(&UiEvent::Key(Key::Escape), &d, &mut p, None);
     assert_eq!(
         ui.event(&UiEvent::Key(Key::Escape), &d, &mut p, None),
@@ -196,8 +196,8 @@ fn thread_budget_settings_default_clamp_and_round_trip() {
     assert!(!back.thread_auto);
     assert_eq!(back.sim_threads, 33);
     assert_eq!(back.chunk_threads, 64);
-    let clamped = Settings::from_json(r#"{"sim_threads": 0, "chunk_threads": 999}"#).unwrap();
-    assert_eq!((clamped.sim_threads, clamped.chunk_threads), (1, 64));
+    let clamped = Settings::from_json(r#"{"sim_threads": 0, "chunk_threads": 9999}"#).unwrap();
+    assert_eq!((clamped.sim_threads, clamped.chunk_threads), (1, 1024));
 }
 
 #[test]

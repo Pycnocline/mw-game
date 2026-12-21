@@ -6,7 +6,7 @@ use super::*;
 use crate::convert::part;
 use crate::lod::step_for;
 use crate::snapshot::Snapshot;
-use mw_world::{CoarseView, LodMesher};
+use mw_world::{estimate_sky, CoarseView, LodMesher, SharedChunk};
 
 impl ChunkStreamer {
     /// 玩家换了区块后，步长变了的区块重新网格化。
@@ -71,6 +71,25 @@ impl ChunkStreamer {
         }
     }
 
+    /// 已经在屏上，而周围光照还没算完：等算完一次重建，不用中间结果反复重建。
+    /// 还没上过屏的不等，先用估值画出来。
+    fn shown_and_unsettled(&self, pos: ChunkPos) -> bool {
+        let unsettled = |p| self.world.is_loaded(p) && !self.world.light_settled(p);
+        self.live.contains(&pos) && (unsettled(pos) || neighbours(pos).any(unsettled))
+    }
+
+    /// `pos` 周围还有光照没算完的区块时，取它们上方直到加载顶端的区块，供网格任务估算直射天光。
+    fn unlit_cover(&self, pos: ChunkPos, around: &[SharedChunk]) -> Vec<SharedChunk> {
+        if around.iter().all(|p| p.lit.is_some()) {
+            return Vec::new();
+        }
+        let top = self.center.y + self.cfg.radius_v + self.loader.hysteresis;
+        (pos.y + 3..=top + 1)
+            .step_by(3)
+            .flat_map(|y| self.world.share_around(ChunkPos::new(pos.x, y, pos.z), 1))
+            .collect()
+    }
+
     /// 后台网格化并发上限（显式标记的玩家交互编辑可旁路）。
     pub(super) fn max_meshing(&self) -> usize {
         (self.cfg.threads * 4).clamp(4, 32)
@@ -96,7 +115,10 @@ impl ChunkStreamer {
                 self.latest.insert(pos, self.serial);
                 self.metrics.on_meshed(pos);
                 if self.live.remove(&pos) {
-                    out.removed.push([pos.x, pos.y, pos.z]);
+                    let key = [pos.x, pos.y, pos.z];
+                    // 这一帧刚收到的旧网格不能再上屏。
+                    out.meshes.retain(|m| m.key != key);
+                    out.removed.push(key);
                 }
                 continue;
             }
@@ -112,7 +134,7 @@ impl ChunkStreamer {
                 }
                 continue;
             }
-            if !self.ready(pos) {
+            if !self.ready(pos) || (!interactive && self.shown_and_unsettled(pos)) {
                 deferred.push(pos);
                 continue;
             }
@@ -122,7 +144,8 @@ impl ChunkStreamer {
             let serial = self.serial;
             self.latest.insert(pos, serial);
             self.meshing += 1;
-            let shared = self.world.share_around(pos, 1);
+            let mut shared = self.world.share_around(pos, 1);
+            let above = self.unlit_cover(pos, &shared);
             let step = step_for(
                 &self.cfg.lod,
                 self.center,
@@ -155,6 +178,7 @@ impl ChunkStreamer {
             };
             self.pool.submit_with(prio, move || {
                 let t = Instant::now();
+                estimate_sky(&mut shared, &above, &*registry);
                 let snap = Snapshot::from_shared(shared);
                 let is_coarse = |c: ChunkPos| coarse.contains(&c);
                 let m = if coarse.is_empty() {

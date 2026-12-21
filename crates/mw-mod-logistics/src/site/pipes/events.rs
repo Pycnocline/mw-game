@@ -19,19 +19,42 @@ impl Pipes {
                         self.forget_filter(pos);
                         self.forget_lists(pos);
                     }
-                    self.dirty |= track::track(&mut self.cells, pos, is_pipe(old), is_pipe(new));
+                    let hit = track::track(&mut self.cells, pos, is_pipe(old), is_pipe(new));
+                    self.touch(hit, pos);
                 }
                 WorldEvent::ChunkLoaded(c) => {
                     transit::scan_chunk(world, c, &mut self.cells, &is_pipe);
+                    self.touch_chunk(c);
                     self.dirty = true;
                 }
-                _ => {}
+                // 不因卸载重建，下次重建时再退货。
+                WorldEvent::ChunkUnloaded(c) => self.touch_chunk(c),
             }
         }
     }
 
-    /// 标签变了也要重建。
+    /// 要重建，并且重扫全部管网。
     pub fn mark_dirty(&mut self) {
+        self.mark(&Scope::everything());
+    }
+
+    /// 标签或箭头在这个范围里变了，要重建。
+    pub fn mark(&mut self, scope: &Scope) {
         self.dirty = true;
+        self.scope.merge(scope);
+    }
+
+    /// 下次重建时重扫全部，但不因此触发重建。给增量重扫当对照。
+    #[cfg(test)]
+    pub(in crate::site) fn rescan_all(&mut self) {
+        self.scope = Scope::everything();
+    }
+
+    /// `changed` 时标记要重建，并重扫这一格周围的管网。
+    pub(super) fn touch(&mut self, changed: bool, cell: BlockPos) {
+        if changed {
+            self.dirty = true;
+            self.scope.add(cell);
+        }
     }
 }
