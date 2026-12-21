@@ -56,7 +56,9 @@ pub use fluid_def::{FluidContact, FluidInfo, FluidKindDef, FluidSpec};
 pub use fluid_sim::FluidSim;
 pub use gravity::{Fall, Gravity};
 pub use greedy::GreedyMesher;
-pub use light::{apply_region, compute_region, FloodLight, LightEngine, RegionLight};
+pub use light::{
+    apply_region, compute_region, estimate_sky, FloodLight, LightEngine, PlainLight, RegionLight,
+};
 pub use loader::{ChunkLoader, ChunkSource, LoadPlan};
 pub use lod::LodMesher;
 pub use lod_view::CoarseView;

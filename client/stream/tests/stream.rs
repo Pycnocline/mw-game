@@ -1,14 +1,8 @@
 mod common;
-use common::{settle, streamer, Shown};
+use common::{registry, settle, streamer, Shown};
 use mw_world::{BlockAccess, BlockId};
-use mw_world::{BlockPos, ChunkMesher, FaceCullMesher, LightEngine, Registry, AIR};
-use mw_worldgen::Palette;
-
-fn registry() -> Registry {
-    let mut reg = Registry::new();
-    Palette::register(&mut reg).unwrap();
-    reg
-}
+use mw_world::{BlockPos, ChunkMesher, FaceCullMesher, LightEngine, AIR};
+use std::time::{Duration, Instant};
 
 const START: BlockPos = BlockPos::new(8, 70, 8);
 
@@ -218,4 +212,24 @@ fn empty_chunk_short_circuit_removes_live_mesh() {
     s.world_mut().set_block(pos, AIR);
     settle(&mut s, START, &mut shown);
     assert!(!shown.meshes.contains_key(&key));
+}
+
+#[test]
+fn a_mesh_finished_in_the_frame_its_chunk_unloads_is_not_shown() {
+    let mut s = streamer(5, 3, 3, 2);
+    let mut at = BlockPos::new(8, 72, 8);
+    for round in 0..12 {
+        // 等到有网格做完、还没收，再一步走出加载范围。
+        let start = Instant::now();
+        while s.stats().meshing == 0 {
+            s.update(at);
+            assert!(start.elapsed() < Duration::from_secs(60), "{round}");
+        }
+        std::thread::sleep(Duration::from_millis(40));
+        at = BlockPos::new(at.x + 16 * 20, at.y, at.z);
+        let out = s.update(at);
+        for m in &out.meshes {
+            assert!(!out.removed.contains(&m.key), "{:?} 又撤又上屏", m.key);
+        }
+    }
 }

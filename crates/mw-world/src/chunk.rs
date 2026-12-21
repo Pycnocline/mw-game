@@ -145,6 +145,12 @@ impl Chunk {
         &self.palette
     }
 
+    /// 区块里现有的各种方块，不含调色板里已无方块的旧项。
+    pub fn present(&self) -> impl Iterator<Item = BlockId> + '_ {
+        let live = self.palette.iter().zip(&self.counts);
+        live.filter(|(_, &n)| n > 0).map(|(&b, _)| b)
+    }
+
     /// 线性下标 `i` 的方块在调色板里的位置。整块同一方块时恒为 0。
     pub fn palette_index(&self, i: usize) -> usize {
         self.data.as_ref().map_or(0, |d| d.get(i))

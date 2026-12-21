@@ -208,11 +208,7 @@ impl VoxelGame {
             opened = Some(crate::POUCH);
         }
         self.times.lap("edit");
-        let update = self.dim.streamer.update(BlockPos::new(
-            out.camera.eye.x.floor() as i32,
-            out.camera.eye.y.floor() as i32,
-            out.camera.eye.z.floor() as i32,
-        ));
+        let update = self.stream_around(&out.camera);
         self.times.lap("streamer");
         let events = self.dim.streamer.world_mut().drain_events();
         self.dim.actors.on_world_events(&events);

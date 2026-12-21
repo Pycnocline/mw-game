@@ -33,6 +33,11 @@ impl World {
         }
     }
 
+    /// 区块放入后，或邻区光照上次变化后，是否已经算过自己的光照。为假的区块都在待算之列。
+    pub fn light_settled(&self, pos: ChunkPos) -> bool {
+        self.lit.contains_key(&pos)
+    }
+
     /// 区块参与上次光照计算时的方块内容。
     pub(crate) fn lit_chunk(&self, pos: ChunkPos) -> Option<&Arc<Chunk>> {
         self.lit.get(&pos)

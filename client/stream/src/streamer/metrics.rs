@@ -79,6 +79,11 @@ impl StreamMetrics {
 }
 
 impl ChunkStreamer {
+    /// 实际启动的区块生成、光照和网格工作线程数。
+    pub fn worker_threads(&self) -> usize {
+        self.pool.threads()
+    }
+
     pub fn timings(&self) -> StreamTimings {
         let mut t = self.timings;
         for k in 0..3 {

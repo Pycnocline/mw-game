@@ -12,11 +12,15 @@
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
 
+mod estimate;
 #[cfg(test)]
 mod incr_tests;
 mod incremental;
+mod plain;
 mod scratch;
 mod seed;
+pub use estimate::estimate_sky;
+pub use plain::PlainLight;
 use scratch::with_scratch;
 use seed::{flood, seed_from_outside};
 

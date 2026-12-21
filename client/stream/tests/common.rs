@@ -7,6 +7,13 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+/// 只登记地形方块的注册表。
+pub fn registry() -> Registry {
+    let mut reg = Registry::new();
+    Palette::register(&mut reg).unwrap();
+    reg
+}
+
 pub fn streamer(seed: i64, threads: usize, radius_h: i32, radius_v: i32) -> ChunkStreamer {
     streamer_lod(seed, threads, radius_h, radius_v, Vec::new())
 }
