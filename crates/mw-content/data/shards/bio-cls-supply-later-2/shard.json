@@ -1,0 +1,295 @@
+{
+ "group": "bio-cls-supply-later-2",
+ "entries": [
+  {
+   "id": "base:produce_shroom",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "also_wild_patch": true,
+    "class": "supply",
+    "group": "produce",
+    "role": "produce",
+    "satiety": 1,
+    "source": "harvest"
+   }
+  },
+  {
+   "id": "base:sapling_maple",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "climate_from": "cool",
+    "climate_to": "temperate",
+    "continuous_ooze": true,
+    "main_output": "maple_sap",
+    "role": "sapling",
+    "tap_attachment": "spout",
+    "temp_tol": {
+     "center": "temperate",
+     "tol": 1
+    }
+   }
+  },
+  {
+   "id": "base:sapling_giant",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "climate_from": "cold",
+    "climate_to": "temperate",
+    "growth_slow": true,
+    "main_output": "wood",
+    "needs_humid": true,
+    "role": "sapling",
+    "temp_tol": {
+     "center": "cool",
+     "tol": 1
+    },
+    "volume_trait_base_high": true
+   }
+  },
+  {
+   "id": "base:syrup_maple",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "from": "maple_sap",
+    "made_in": [
+     "cookware",
+     "furnace"
+    ],
+    "role": "material",
+    "sap_ratio": 4,
+    "uses": [
+     "sweet_ingredient",
+     "base:sugar"
+    ],
+    "yield_portions": 1
+   }
+  },
+  {
+   "id": "base:fertilizer_rich",
+   "kind": "item",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "class": "supply",
+    "made_from": [
+     "fertilizer",
+     "base:bone_meal"
+    ],
+    "nutrient": 50,
+    "role": "fertilizer",
+    "unit_quarter": 1
+   }
+  },
+  {
+   "id": "base:bone_meal",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "role": "material",
+    "sources": [
+     "culled_livestock",
+     "sim_pod_bone_chip_ground"
+    ],
+    "upgrades": "fertilizer"
+   }
+  },
+  {
+   "id": "base:royal_jelly",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "base_milli": 100,
+    "byproduct_of": "nectar_hive_centrifuge",
+    "class": "supply",
+    "role": "material",
+    "uses": [
+     "apiary_lifespan_module",
+     "domesticant"
+    ]
+   }
+  },
+  {
+   "id": "base:pollen_cluster",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "hand_pollinate_leaves": true,
+    "hive_cycle_extra_milli": 200,
+    "role": "material",
+    "same_effect_as": "bee_pollination"
+   }
+  },
+  {
+   "id": "base:fish_raw",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "group": "meat_egg",
+    "role": "produce",
+    "satiety": 2
+   }
+  },
+  {
+   "id": "base:feed_mix",
+   "kind": "item",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "class": "supply",
+    "from": [
+     "base:bran",
+     "forage",
+     "grain"
+    ],
+    "livestock_cycle_cut_pct": 10,
+    "per": 1,
+    "replaces_forage": 2,
+    "role": "feed"
+   }
+  },
+  {
+   "id": "base:bran",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "byproduct_of": "milling",
+    "class": "supply",
+    "role": "material",
+    "uses": [
+     "livestock_feed",
+     "base:feed_mix"
+    ]
+   }
+  },
+  {
+   "id": "base:hide",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "role": "material",
+    "source": "culled_livestock",
+    "uses": [
+     "textile",
+     "tanning"
+    ]
+   }
+  },
+  {
+   "id": "base:feather",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "role": "material",
+    "source": "culled_fowl",
+    "uses": [
+     "decor",
+     "padding"
+    ]
+   }
+  },
+  {
+   "id": "base:cream",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "from": "fresh_milk",
+    "group": "dairy",
+    "made_in": "base:cookware_churn",
+    "method": "rest",
+    "role": "dairy",
+    "satiety": 2
+   }
+  },
+  {
+   "id": "base:butter",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "from": "base:cream",
+    "group": "dairy",
+    "made_in": "base:cookware_churn",
+    "method": "churn",
+    "role": "dairy",
+    "satiety": 1,
+    "usable_as_ingredient": true
+   }
+  },
+  {
+   "id": "base:cheese",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "from": "fresh_milk",
+    "group": "dairy",
+    "made_in": "base:cookware_ferment_jar",
+    "method": "curdle",
+    "role": "dairy",
+    "satiety": 3
+   }
+  },
+  {
+   "id": "base:yarn",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "feeds": "weaving",
+    "from": [
+     "fluff",
+     "base:produce_cotton",
+     "fiber"
+    ],
+    "made_by": "base:spinner",
+    "role": "material"
+   }
+  },
+  {
+   "id": "base:cloth",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "consumer_class": "material",
+    "from": "base:yarn",
+    "made_by": "base:loom",
+    "role": "material",
+    "uses": [
+     "filter",
+     "bandage",
+     "banner"
+    ]
+   }
+  }
+ ]
+}
