@@ -18,14 +18,14 @@ pub struct StreamConfig {
 }
 
 pub(crate) fn clamp_default_threads(cores: usize) -> usize {
-    cores.saturating_sub(1).clamp(1, 16)
+    cores.saturating_sub(1).clamp(1, 64)
 }
 
 impl Default for StreamConfig {
     fn default() -> Self {
         let threads = std::thread::available_parallelism()
             .map_or(2, |n| clamp_default_threads(n.get()))
-            .clamp(1, 16);
+            .clamp(1, 64);
         StreamConfig {
             radius_h: 8,
             radius_v: 6,
@@ -49,10 +49,10 @@ mod tests {
         assert_eq!(clamp_default_threads(2), 1);
         assert_eq!(clamp_default_threads(5), 4);
         assert_eq!(clamp_default_threads(17), 16);
-        assert_eq!(clamp_default_threads(64), 16);
-        assert_eq!(clamp_default_threads(usize::MAX), 16);
+        assert_eq!(clamp_default_threads(128), 64);
+        assert_eq!(clamp_default_threads(usize::MAX), 64);
         let cfg = StreamConfig::default();
-        assert!((1..=16).contains(&cfg.threads));
+        assert!((1..=64).contains(&cfg.threads));
         assert_eq!(cfg.max_generating, cfg.threads * 4);
     }
 }

@@ -241,6 +241,7 @@ settings.tab.interface = 界面
 settings.tab.dev = 开发者
 
 settings.field.render_distance = 视距
+settings.view.heavy = 视距超过 32：远处要加载几分钟，内存约 1 GB
 settings.field.detail_distance = 细节距离
 settings.field.fov = 视野
 settings.field.sensitivity = 鼠标灵敏度

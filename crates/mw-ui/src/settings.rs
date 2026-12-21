@@ -20,6 +20,13 @@ fn default_one() -> u32 {
     1
 }
 
+/// 视距和细节距离的上限（区块）。
+pub const MAX_VIEW_CHUNKS: u32 = 64;
+/// 视距超过它时，设置页提示内存和加载代价。
+pub const HEAVY_VIEW_CHUNKS: u32 = 32;
+/// 配置里线程数的上限，只挡住明显写错的值。
+pub const MAX_THREADS: u32 = 1024;
+
 /// 玩家设置。缺失的字段取默认值，越界的值会被收回范围，旧文件仍可读取。
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -112,8 +119,8 @@ impl Settings {
     pub fn clamped(mut self) -> Self {
         self.locale = crate::i18n::Locale::parse(&self.locale)
             .map_or_else(|_| default_locale(), |l| l.as_str().to_owned());
-        self.render_distance = self.render_distance.clamp(2, 32);
-        self.detail_distance = self.detail_distance.clamp(2, 32);
+        self.render_distance = self.render_distance.clamp(2, MAX_VIEW_CHUNKS);
+        self.detail_distance = self.detail_distance.clamp(2, MAX_VIEW_CHUNKS);
         self.fov = self.fov.clamp(50.0, 110.0);
         self.sensitivity = self.sensitivity.clamp(0.1, 3.0);
         if self.gui_scale > 0.0 {
@@ -122,8 +129,8 @@ impl Settings {
             self.gui_scale = 0.0;
         }
         self.master_volume = self.master_volume.clamp(0.0, 1.0);
-        self.sim_threads = self.sim_threads.clamp(1, 64);
-        self.chunk_threads = self.chunk_threads.clamp(1, 64);
+        self.sim_threads = self.sim_threads.clamp(1, MAX_THREADS);
+        self.chunk_threads = self.chunk_threads.clamp(1, MAX_THREADS);
         self.accessibility = self.accessibility.clamped();
         self.audio = self.audio.clamped();
         self.output_device = self
@@ -162,9 +169,9 @@ mod detail_tests {
             assert_eq!(s.detail_distance, d);
         }
         let s = Settings::from_json(r#"{"detail_distance": 99}"#).unwrap();
-        assert_eq!(s.detail_distance, 32);
+        assert_eq!(s.detail_distance, 64);
         assert_eq!(Settings::from_json("{}").unwrap().detail_distance, 10);
-        assert_eq!(s.value_text(Field::DetailDistance), "32 区块");
+        assert_eq!(s.value_text(Field::DetailDistance), "64 区块");
     }
 }
 

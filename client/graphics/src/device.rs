@@ -77,6 +77,11 @@ impl Screen {
                             .limits()
                             .max_texture_array_layers
                             .clamp(256, 2048),
+                        // 区块网格和原点缓冲按显卡能给的要，默认值只有 256 MB / 128 MB。
+                        max_buffer_size: adapter.limits().max_buffer_size,
+                        max_storage_buffer_binding_size: adapter
+                            .limits()
+                            .max_storage_buffer_binding_size,
                         ..Limits::default()
                     },
                     ..DeviceDescriptor::default()
