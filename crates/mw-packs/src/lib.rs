@@ -12,6 +12,8 @@
 #[cfg(feature = "blocks")]
 mod blocks;
 mod builtin;
+#[cfg(feature = "blocks")]
+pub mod camera;
 #[cfg(feature = "combat")]
 mod combat;
 #[cfg(feature = "endgame")]

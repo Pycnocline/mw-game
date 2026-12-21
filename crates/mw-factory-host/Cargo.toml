@@ -9,6 +9,7 @@ publish.workspace = true
 mw-items.workspace = true
 mw-logistics.workspace = true
 mw-machine.workspace = true
+mw-mod-camera.workspace = true
 mw-mod-factory.workspace = true
 mw-mod-fluidfield.workspace = true
 mw-mod-logistics.workspace = true

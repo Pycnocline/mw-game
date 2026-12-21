@@ -59,6 +59,9 @@ impl FactoryRead for FactoryView<'_> {
         if parse_valve(spec).is_some() {
             return self.state.powerplants.kind_at(at(pos)) == Some(PlantKind::Turbine);
         }
+        if mw_mod_camera::parse_spec(spec).is_some() {
+            return self.state.camera_configurable(at(pos), spec);
+        }
         self.state.industry.configurable(at(pos), spec)
     }
 
@@ -106,6 +109,11 @@ impl FactoryState {
                     if !self.powerplants.set_valve(at(op.pos), ml_s) {
                         return Err(format!("{:?} 处不是汽轮机", op.pos));
                     }
+                    done.push(1);
+                    continue;
+                }
+                if mw_mod_camera::parse_spec(&op.item).is_some() {
+                    self.camera_configure(at(op.pos), &op.item)?;
                     done.push(1);
                     continue;
                 }

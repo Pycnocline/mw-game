@@ -20,6 +20,7 @@ mw-mod-husbandry = { path = "crates/mw-mod-husbandry" }
 mw-mod-gates = { path = "crates/mw-mod-gates" }
 mw-mod-blocks = { path = "crates/mw-mod-blocks" }
 mw-mod-waypoints = { path = "crates/mw-mod-waypoints" }
+mw-mod-camera = { path = "crates/mw-mod-camera" }
 mw-mod-farm = { path = "crates/mw-mod-farm" }
 mw-packs = { path = "crates/mw-packs" }
 mw-mod-endgame = { path = "crates/mw-mod-endgame" }

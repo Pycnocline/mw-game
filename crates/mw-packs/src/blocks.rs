@@ -2,6 +2,7 @@
 //! 并在末尾追加“开”状态方块。关状态沿用占位阶段的编号，已有编号不变；形状由资源包的 `parts` 给出。
 
 use crate::registry::{BlockStage, PackContent};
+use mw_items::{Catalog, DataError, ItemRegistry};
 use mw_mod_blocks::{find, has_collision, open_name, Phase, OPENABLES, SALOON_KEY, SHAPED};
 use mw_mod_blocks::{puzzles, utility};
 use mw_world::{BlockRegistry, Registry};
@@ -61,7 +62,16 @@ impl PackContent for Blocks {
             registry.register(def)?;
         }
         register_utility(registry)?;
-        register_puzzles(registry)
+        register_puzzles(registry)?;
+        crate::camera::register_block(registry)
+    }
+
+    fn append_late_items(
+        &self,
+        catalog: &mut Catalog,
+        _known: &ItemRegistry,
+    ) -> Result<(), DataError> {
+        crate::camera::append_item(catalog)
     }
 }
 

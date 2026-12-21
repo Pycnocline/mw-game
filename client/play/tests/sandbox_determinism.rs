@@ -58,6 +58,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 223 // 生物类后期分组的分片物品（11 个分组 item 条目合计 17+20+30+30+25+12+15+20+30+18+6）
             + 189 // 生物类首期 14 个分组的分片物品（item 条目合计，减去归属玩法包的 5 个）
             + EXTRA
+            + 1 // 监控探头的放置物品（方块状态包）
             + 3 * usize::from(farm)
             + 5 * usize::from(husb)
             + 3 * usize::from(comb)
@@ -67,7 +68,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
     let packs = 2 * usize::from(farm) + 3 * usize::from(husb) + 2 * usize::from(comb);
     assert_eq!(
         a.recipes().all().len(),
-        264 + 30 + 251 + (225 + 6 + 1 + 145) + 5 + 4 + 5 + 63 + (13 + 5 + 3 + 3) + 14 + 8 + packs // 63 为回收机拆解配方（21 种材料各板、齿轮、杆三种）；洁净车间只剩 4 条切片配方（制芯片改走化工表）；14 为蜂巢离心配方（分片 17 条，乳白、油润、酒香三条产出未登记）；8 为农业物品机器配方（锯木台 2、晾晒架 2、纺车 3、织机 1）；24 为终局机器 13、铸造控制器 5、混合 3、离心分离 3 条暂定配方（按配方编号前缀 shardm_endgame、shardm_foundry、shardm_mix、shardm_unmix 统计）
+        264 + 30 + 251 + (225 + 6 + 1 + 145) + 5 + 4 + 5 + 63 + (13 + 5 + 3 + 3) + 14 + 8 + 1 + packs // 1 为监控探头的暂定配方； 63 为回收机拆解配方（21 种材料各板、齿轮、杆三种）；洁净车间只剩 4 条切片配方（制芯片改走化工表）；14 为蜂巢离心配方（分片 17 条，乳白、油润、酒香三条产出未登记）；8 为农业物品机器配方（锯木台 2、晾晒架 2、纺车 3、织机 1）；24 为终局机器 13、铸造控制器 5、混合 3、离心分离 3 条暂定配方（按配方编号前缀 shardm_endgame、shardm_foundry、shardm_mix、shardm_unmix 统计）
     );
     assert_eq!(a.registry().len(), b.registry().len());
     assert_eq!(a.player().body.pos, b.player().body.pos);
