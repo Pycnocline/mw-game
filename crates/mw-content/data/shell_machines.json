@@ -821,7 +821,8 @@
   "quartz_slurry",
   "clay_slurry",
   "distilled_water",
-  "sulfur_solution"
+  "sulfur_solution",
+  "fuel_oil"
  ],
  "fluid_recipes": [
   {

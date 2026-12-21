@@ -52,7 +52,8 @@
   "quartz_slurry",
   "clay_slurry",
   "distilled_water",
-  "sulfur_solution"
+  "sulfur_solution",
+  "fuel_oil"
  ],
  "machines": [
   {
@@ -4731,6 +4732,28 @@
    ],
    "time_ms": 2000,
    "energy": 80
+  },
+  {
+   "key": "reform_fuel_oil",
+   "station": "chem_controller",
+   "inputs": [
+    [
+     "heavy_oil",
+     900
+    ],
+    [
+     "hydrogen",
+     100
+    ]
+   ],
+   "outputs": [
+    [
+     "fuel_oil",
+     1000
+    ]
+   ],
+   "time_ms": 6000,
+   "energy": 120
   }
  ]
 }
