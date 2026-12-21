@@ -253,7 +253,7 @@ impl Ui {
         machine: Option<&dyn MachineModel>,
         out: &mut DrawList,
     ) {
-        hud::draw(data, player, self.size, out);
+        hud::draw(data, player, self.size, !self.creative, out);
         self.draw_screen(data, player, machine, out);
     }
 
