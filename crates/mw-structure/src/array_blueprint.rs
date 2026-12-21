@@ -14,17 +14,26 @@
 pub const ARRAY_ID: &str = "base:storage_array";
 /// 控制器方块。
 pub const ARRAY_CONTROLLER: &str = "base:storage_array_controller";
-/// 储能单元方块（一至三代，外壳档位 3、5、7）。
-pub const ARRAY_CELLS: [&str; 3] = [
+/// 储能单元方块：一至三代（外壳档位 3、5、7），后接空白占位与一代半、二代半（外壳档位 4、6）。
+/// 只能往后加，接线模块按这个顺序对照规则库。
+pub const ARRAY_CELLS: [&str; 6] = [
     "base:array_cell_t3",
     "base:array_cell_t5",
     "base:array_cell_t7",
+    "base:array_cell_blank",
+    "base:array_cell_t4",
+    "base:array_cell_t6",
 ];
-/// 外壳方块。
-pub const ARRAY_SHELLS: [&str; 3] = [
+/// 外壳方块：三、五、七档，后接零、一、二、四、六档（后期储能组）。
+pub const ARRAY_SHELLS: [&str; 8] = [
     "base:structure_shell_t3",
     "base:structure_shell_t5",
     "base:structure_shell_t7",
+    "base:structure_shell_t0",
+    "base:structure_shell_t1",
+    "base:structure_shell_t2",
+    "base:structure_shell_t4",
+    "base:structure_shell_t6",
 ];
 /// 最少与最多的单元节数。
 pub const ARRAY_MIN: u32 = 1;
