@@ -40,6 +40,17 @@ impl FactoryHost {
         self.rev
     }
 
+    /// 向世界级系统（团队研究之类）发命令，与单机走同一个站点宿主。
+    pub(in crate::authority) fn system_command(
+        &mut self,
+        target: &str,
+        player: u64,
+        text: &str,
+    ) -> Result<Vec<u8>, String> {
+        let sites = self.state.sites.as_mut().ok_or("站点宿主未装配")?;
+        sites.system_command(target, player, text)
+    }
+
     /// 某坐标机器的窗口内容，带当前工厂域修订；那里没有机器为 `None`。
     pub(in crate::authority) fn window(
         &self,

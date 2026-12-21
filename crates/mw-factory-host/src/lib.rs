@@ -6,6 +6,7 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod alarms;
 mod camera;
 mod cargo_mark;
 mod chest_sync;

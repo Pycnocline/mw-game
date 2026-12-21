@@ -52,6 +52,28 @@ impl VoxelGame {
         sites.system_command(target, player, text)
     }
 
+    /// 发一条玩家意图（研究登记、解锁）。`held` 按格号给出本机背包里的物品键。
+    /// 联机时只把意图发给服务端并返回 `None`，结论走聊天栏；单机就地按同一份翻译执行。
+    pub fn player_intent(
+        &mut self,
+        system: &str,
+        verb: &str,
+        arg: &str,
+        held: impl Fn(u16) -> Option<String>,
+    ) -> Result<Option<Vec<u8>>, String> {
+        if self.remote_edits.is_some() {
+            self.push_remote_use(crate::RemoteCmd::Intent {
+                system: system.into(),
+                verb: verb.into(),
+                arg: arg.into(),
+            });
+            return Ok(None);
+        }
+        let (target, text) = mw_packs::translate_intent(system, verb, arg, held)?;
+        self.site_system_command(target, crate::actions::LOCAL_PLAYER, &text)
+            .map(Some)
+    }
+
     /// 蜂箱站点（木蜂箱或工业蜂场）当前的读数；没有站点时为 `None`。
     #[cfg(all(feature = "factory", feature = "husbandry"))]
     pub fn apiary_view(&mut self, pos: BlockPos) -> Option<mw_mod_husbandry::HusbandrySnapshot> {

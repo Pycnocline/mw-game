@@ -267,6 +267,11 @@ fn install_pack_sites(
             registry,
         );
         sites.watch_rain::<mw_packs::FarmDeviceView>(mw_packs::FARM_DEVICES_ID);
+        sites.watch_world::<mw_packs::FarmManagerView>(
+            mw_packs::FARM_MANAGER_ID,
+            &[mw_packs::FRAME_BLOCK],
+            registry,
+        );
     }
     Ok(())
 }

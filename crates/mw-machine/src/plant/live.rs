@@ -193,6 +193,7 @@ impl Schedule {
             for client in &mut plant.clients {
                 client.deliver(plant.now + dt);
             }
+            phase("industry.clients");
             // 先搬运到区间末，才可提交本次完工。共用的输出槽按原设备顺序写。
             self.visit(pool, self.loads.len(), 1536, |_, page| {
                 page.advance(cells, dt)

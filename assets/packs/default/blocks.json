@@ -45,12 +45,64 @@
       },
       "model": "faces"
     },
+    "base:alarm_horn_lit": {
+      "faces": {
+        "down": "plant_controller_lit_top",
+        "front": "plant_controller_lit_front",
+        "side": "plant_controller_lit_side",
+        "up": "plant_controller_lit_top"
+      },
+      "light": {
+        "color": "#ffb84a",
+        "level": 9
+      },
+      "model": "faces"
+    },
+    "base:alarm_horn_ready": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "light": {
+        "color": "#ffb84a",
+        "level": 2
+      },
+      "model": "faces"
+    },
     "base:alarm_lamp": {
       "faces": {
         "down": "generator_top",
         "front": "generator_front",
         "side": "generator_side",
         "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:alarm_lamp_lit": {
+      "faces": {
+        "down": "plant_controller_lit_top",
+        "front": "plant_controller_lit_front",
+        "side": "plant_controller_lit_side",
+        "up": "plant_controller_lit_top"
+      },
+      "light": {
+        "color": "#ff5a4a",
+        "level": 9
+      },
+      "model": "faces"
+    },
+    "base:alarm_lamp_ready": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "light": {
+        "color": "#ff5a4a",
+        "level": 2
       },
       "model": "faces"
     },

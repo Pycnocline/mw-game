@@ -203,6 +203,7 @@ impl Worker {
                 | AuthorityCommand::GridClear
                 | AuthorityCommand::Throw { .. }
                 | AuthorityCommand::Palette { .. }
+                | AuthorityCommand::Intent { .. }
         ) {
             return;
         }

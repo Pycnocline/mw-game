@@ -13,7 +13,7 @@ const ASK_AGAIN_MS: u32 = 1_000;
 const NEAR_M: f32 = 1.8;
 
 /// 本帧要发给服务端的命令。字段含义同联机背包命令。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RemoteCmd {
     /// 拾取地面掉落堆。
     Pickup {
@@ -92,6 +92,15 @@ pub enum RemoteCmd {
     },
     /// 死后重生。
     Respawn,
+    /// 玩家意图（研究登记、解锁之类），结论由服务端用聊天栏告知。
+    Intent {
+        /// 目标系统标识。
+        system: String,
+        /// 动作名。
+        verb: String,
+        /// 动作参数。
+        arg: String,
+    },
 }
 
 /// 命令的结论要不要告诉玩家。背包与拾取没有画面预测，抢拾失败很常见，所以默认不打扰。

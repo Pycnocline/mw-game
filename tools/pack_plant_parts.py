@@ -27,7 +27,8 @@ GLOW_PARTS = ("incinerator_large_controller_t3", "turbine_controller_t3", "enric
               "plasma_turbine_controller_t5", "fission_core_controller_t3", "fusion_ring_controller_t5",
               "fusion_ring_controller_t6", "fusion_ring_controller_t7", "fusion_ring_segment_t5",
               "fusion_ring_segment_t6", "fusion_ring_segment_t7", "kiln_ctrl", "smelter_chamber",
-              *(f"smelter_controller_t{t}" for t in range(1, 8)))
+              *(f"smelter_controller_t{t}" for t in range(1, 8)),
+              "alarm_lamp", "alarm_horn")
 
 
 def _plate(size, trim=None):
@@ -207,12 +208,28 @@ def plant_entry(look, state=None):
     return entry
 
 
+# Alarms keep the generator casing; only the lit twin swaps to the lit controller plates.
+ALARM_LIGHTS = {"alarm_lamp": "#ff5a4a", "alarm_horn": "#ffb84a"}
+
+
+def alarm_entry(key, state):
+    base = "plant_controller_lit" if state == "lit" else "generator"
+    front, side, top = (f"{base}_{face}" for face in ("front", "side", "top"))
+    return {"faces": {"down": top, "front": front, "side": side, "up": top},
+            "light": {"color": ALARM_LIGHTS[key], "level": 9 if state == "lit" else 2},
+            "model": "faces"}
+
+
 def plant_twins():
     """blocks.json entries of the `_ready` and `_lit` twins of the glow parts. The kiln controller keeps
     its furnace look (its twins are patched in `blocks.json` with the same faces and a dimmer or brighter light)."""
     out = {}
     for key in GLOW_PARTS:
         if key == "kiln_ctrl":
+            continue
+        if key in ALARM_LIGHTS:
+            out[f"{key}_ready"] = alarm_entry(key, "ready")
+            out[f"{key}_lit"] = alarm_entry(key, "lit")
             continue
         look = plant_look(key)
         for state in ("ready", "lit"):

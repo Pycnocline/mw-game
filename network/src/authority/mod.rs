@@ -29,6 +29,7 @@ mod command_craft;
 #[cfg(test)]
 mod command_craft_tests;
 mod command_factory;
+mod command_intent;
 mod command_life;
 #[cfg(test)]
 mod command_life_tests;
@@ -52,6 +53,7 @@ mod exec_act_commit;
 mod exec_attack;
 mod exec_craft;
 mod exec_factory;
+mod exec_intent;
 mod exec_inv;
 mod exec_kill;
 mod exec_life;
