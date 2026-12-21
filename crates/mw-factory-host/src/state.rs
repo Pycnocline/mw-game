@@ -42,6 +42,8 @@ pub struct FactoryState {
     pub conduits: Conduits,
     /// 储罐。
     pub tanks: Tanks,
+    /// 同频箱入口与各玩家的私人库存。
+    pub(crate) frequencies: crate::frequency::Frequencies,
     /// 多方块结构。
     pub structures: StructureSite,
     /// 热力站点。
@@ -50,7 +52,6 @@ pub struct FactoryState {
     pub powerplants: PowerPlantSite,
     /// 储能阵列。
     pub storage: StorageSite,
-    pub(crate) frequencies: crate::frequency::Frequencies,
     pending: Option<residency::Pending>,
 }
 
@@ -101,11 +102,11 @@ impl FactoryState {
                 industry,
                 conduits,
                 tanks,
+                frequencies,
                 structures,
                 thermal,
                 powerplants,
                 storage: StorageSite::new(registry),
-                frequencies,
                 pending,
             },
             now,
@@ -188,11 +189,11 @@ impl FactoryState {
         if let Err(e) = store.write_state(STORAGE, &array) {
             failed.push(format!("{STORAGE}：{e}"));
         }
+        failed.extend(self.conduits.save_state(store));
+        failed.extend(self.tanks.save_state(store));
         if let Err(e) = self.frequencies.save(store, self.industry.items()) {
             failed.push(format!("同频库存：{e}"));
         }
-        failed.extend(self.conduits.save_state(store));
-        failed.extend(self.tanks.save_state(store));
         failed
     }
 }
