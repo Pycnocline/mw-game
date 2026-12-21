@@ -180,7 +180,10 @@ impl Deposit {
         let mut cols = Vec::new();
         for i in 0..4u64 {
             let h = hash3(seed, 0x308, self.x, self.z, i as i64);
-            let (dx, dz) = (below(h, 7) as i64 - 3, below(h >> 20, 7) as i64 - 3);
+            let (dx, dz) = (
+                below(h, 7) as i64 - 3,
+                below(h.rotate_left(32), 7) as i64 - 3,
+            );
             let (x, z) = (self.x + dx, self.z + dz);
             if height.surface(seed, x, z) > SEA_LEVEL && !cols.contains(&(x, z)) {
                 cols.push((x, z));
@@ -198,6 +201,37 @@ mod tests {
     fn default_table() -> ScatteredDeposits {
         let mut reg = mw_world::Registry::new();
         ScatteredDeposits::native_default(&Palette::register(&mut reg).unwrap())
+    }
+
+    struct Flat;
+    impl HeightSource for Flat {
+        fn surface(&self, _seed: i64, _x: i64, _z: i64) -> i64 {
+            SEA_LEVEL + 10
+        }
+    }
+
+    /// 露头偏移 dx、dz 各自独立，且都覆盖 -3..=3 全部七个取值（旧实现 dz 恒为 -3）。
+    #[test]
+    fn outcrop_offsets_are_independent_on_both_axes() {
+        let (mut xs, mut zs) = (
+            std::collections::BTreeSet::new(),
+            std::collections::BTreeSet::new(),
+        );
+        for i in 0..200 {
+            let d = Deposit {
+                x: i * 97,
+                y: 30,
+                z: -i * 61,
+                kind: 0,
+            };
+            for (x, z) in d.outcrop_columns(9, &Flat) {
+                xs.insert(x - d.x);
+                zs.insert(z - d.z);
+            }
+        }
+        let all: std::collections::BTreeSet<i64> = (-3..=3).collect();
+        assert_eq!(xs, all);
+        assert_eq!(zs, all);
     }
 
     #[test]
