@@ -48,6 +48,7 @@ impl SurveySystem {
                 .map(|c| probe_rod(&c).map_or_else(Vec::new, |(p, d)| vec![probe_code(p), d])),
             ["reset", flag] => self.reset(player, *flag == "1"),
             ["drill", state @ ("0" | "1")] => Ok(self.drill(player, now_ms, *state == "1")),
+            ["mark", x, y, z, level @ ("1" | "2")] => self.mark(player, &[x, y, z], level),
             _ => return None,
         })
     }
@@ -62,6 +63,25 @@ impl SurveySystem {
                 Ok((removed as u64).to_le_bytes().to_vec())
             }
         }
+    }
+
+    fn mark(&mut self, player: u64, at: &[&str], level: &str) -> Result<Vec<u8>, String> {
+        let key = SiteKey {
+            kind: SiteKind::Deposit,
+            pos: position(at)?,
+        };
+        let level = if level == "2" { 2 } else { 1 };
+        // 图层合并取较高等级，已知得更多的矿床不会被降级。
+        let layer = self.data.layers.entry(player).or_default();
+        layer.record(
+            key,
+            Entry {
+                level,
+                reading: None,
+            },
+        );
+        self.changed.insert(player);
+        Ok(1u64.to_le_bytes().to_vec())
     }
 
     fn drill(&mut self, player: u64, now_ms: u64, running: bool) -> Vec<u8> {

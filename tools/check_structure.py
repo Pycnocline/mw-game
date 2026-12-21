@@ -28,7 +28,7 @@ PACKAGES = {
     "mw-power-opt": ("crates/mw-power-opt", {"mw-power"}),
     "mw-magic": ("crates/mw-magic", {"mw-power"}),
     "mw-reactor": ("crates/mw-reactor", set()),
-    "mw-structure": ("crates/mw-structure", {"mw-world", "serde", "serde_json"}), "mw-enclosure": ("crates/mw-enclosure", {"mw-world"}), "mw-plant-hall": ("crates/mw-plant-hall", {"mw-enclosure", "mw-world"}),
+    "mw-structure": ("crates/mw-structure", {"mw-world", "serde", "serde_json"}), "mw-enclosure": ("crates/mw-enclosure", {"mw-world"}), "mw-plant-hall": ("crates/mw-plant-hall", {"mw-enclosure", "mw-world"}), "mw-plant-line": ("crates/mw-plant-line", {"mw-machine"}),
     "mw-oredist": ("crates/mw-oredist", {"mw-worldgen", "mw-fluidfield", "serde", "serde_json"}),
     "mw-machine": ("crates/mw-machine", {"mw-items", "mw-sandbox", "mw-power", "mw-world", "mw-logistics", "mw-save", "mw-payload", "mw-core", "serde", "serde_json"}),
     "mw-thermal": ("crates/mw-thermal", set()),
@@ -106,7 +106,7 @@ PACKAGES = {
         "mw-world", "serde_json", "winit", "gilrs",
     }),
 }
-TEST_ONLY = {"mw-ruins": {"serde_json"}, "mw-endgame": {"mw-content", "serde_json"}, "mw-magic": {"mw-content", "serde_json"}, "mw-thermal": {"mw-content"}, "mw-power": {"mw-content"}, "mw-structure": {"mw-content"}, "mw-reactor": {"mw-content"}, "mw-player-store": {"mw-world"}, "mw-pathfind": {"mw-logistics"}, "mw-migrate": {"mw-world"}, "mw-machine": {"mw-industry"}, "mw-factory-host": {"mw-content"}, "mw-machine-ui": {"mw-power", "mw-sandbox"},
+TEST_ONLY = {"mw-ruins": {"serde_json"}, "mw-mod-worldext": {"serde_json"}, "mw-endgame": {"mw-content", "serde_json"}, "mw-magic": {"mw-content", "serde_json"}, "mw-thermal": {"mw-content"}, "mw-power": {"mw-content"}, "mw-structure": {"mw-content"}, "mw-reactor": {"mw-content"}, "mw-player-store": {"mw-world"}, "mw-pathfind": {"mw-logistics"}, "mw-migrate": {"mw-world"}, "mw-machine": {"mw-industry"}, "mw-factory-host": {"mw-content"}, "mw-machine-ui": {"mw-power", "mw-sandbox"},
              "mw-ui": {"mw-sandbox"}, "mw-uipaint": {"mw-sandbox"}, "mw-stream": {"mw-worldgen"}, "mw-save": {"mw-worldgen"},
              "mw-net": {"glam", "mw-play", "mw-save", "mw-scene", "mw-stream", "tempfile"}}
 CLIENT_RUNTIME = {"mw-graphics", "mw-desktop", "mw-net", "mw-stream", "mw-play", "mw-uipaint", "mw-showcase"}

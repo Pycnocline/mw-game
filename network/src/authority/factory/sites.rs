@@ -1,0 +1,38 @@
+//! 站点宿主的装配与天气通知。
+use super::FactoryHost;
+use mw_factory_host::{FactoryState, SiteBinding};
+use mw_world::Registry;
+
+/// 装配站点型玩法模块，与单机同一份汇总；装不上只记日志。
+pub(super) fn install(state: &mut FactoryState, registry: &Registry) {
+    let packs = mw_packs::pack_sites();
+    let bindings: Vec<SiteBinding> = packs
+        .sites
+        .iter()
+        .map(|s| SiteBinding {
+            block: s.block,
+            target: s.target,
+            place_args: s.place_args,
+        })
+        .collect();
+    if let Err(e) = state.install_sites(&packs.modules, &bindings, registry) {
+        eprintln!("mw-network: 站点宿主未装配：{e}");
+    }
+    if let Some(sites) = &mut state.sites {
+        sites.watch_world::<mw_packs::FarmDeviceView>(
+            mw_packs::FARM_DEVICES_ID,
+            &mw_packs::DEVICE_PROBES,
+            registry,
+        );
+        sites.watch_rain::<mw_packs::FarmDeviceView>(mw_packs::FARM_DEVICES_ID);
+    }
+}
+
+impl FactoryHost {
+    /// 报告当前是否下雨（集雨桶用）。
+    pub(in crate::authority) fn set_raining(&mut self, raining: bool) {
+        if let Some(sites) = &mut self.state.sites {
+            sites.set_raining(raining);
+        }
+    }
+}

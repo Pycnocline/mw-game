@@ -11,6 +11,7 @@ mod content;
 mod content_bus;
 mod content_cooler;
 mod content_fluid_gen;
+mod content_lines;
 mod content_recipes;
 mod content_shell;
 mod data;
@@ -24,6 +25,7 @@ pub mod shard_blocks;
 pub mod shard_extra;
 pub mod shard_items;
 pub mod shard_names;
+mod station_book;
 
 pub use content::{Content, ContentError, CHEM1_JSON, TIER1_JSON};
 pub use content_cooler::chem_fluid_id;
@@ -31,6 +33,7 @@ pub use content_shell::SHELL_JSON;
 pub use defaults::{DefaultRecipes, DEFAULT_RECIPES_JSON};
 pub use power_shard::POWER_SHARD_JSON;
 pub use shard::*;
+pub use station_book::station_book;
 
 /// 给基础沙盒追加遗迹与外域的可采集物。此包不声明加工配方。
 pub fn append_region_items(catalog: &mut Catalog) -> Result<(), DataError> {

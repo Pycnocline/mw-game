@@ -92,3 +92,18 @@ def plan_ruin(seed, a, cx, cz):
         if stair is not None:
             arrival = stair
     return {"id": ident, "layers": layers}
+
+
+def compass(seed, height, at):
+    """256 格内最近遗迹的八向方位：0 正东，逆时针；分界用 5/12。没有则为 None。"""
+    ax, az = at
+    found = ruin_anchors_in(seed, height, [ax - 256, az - 256], [ax + 256, az + 256])
+    near = sorted(((a["x"] - ax) ** 2 + (a["z"] - az) ** 2, a["x"], a["z"]) for a in found)
+    if not near or near[0][0] > 256 * 256:
+        return None
+    dx, dz = near[0][1] - ax, near[0][2] - az
+    if 12 * abs(dz) <= 5 * abs(dx):
+        return 0 if dx >= 0 else 4
+    if 12 * abs(dx) <= 5 * abs(dz):
+        return 2 if dz >= 0 else 6
+    return {(True, True): 1, (False, True): 3, (False, False): 5, (True, False): 7}[dx >= 0, dz >= 0]

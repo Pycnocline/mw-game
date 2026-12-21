@@ -55,6 +55,11 @@ impl Ui {
         self.dock.focus && self.dock_rect().is_some()
     }
 
+    /// 装入机器等级与流体配方；没有机器内容的宿主不用调。
+    pub fn set_station_book(&mut self, book: mw_items::StationBook) {
+        self.dock.book = std::rc::Rc::new(book);
+    }
+
     /// 查询栏的状态，便于宿主预选物品。
     pub fn dock_mut(&mut self) -> &mut crate::lookup_dock::LookupDock {
         &mut self.dock
@@ -173,7 +178,8 @@ impl Ui {
                 recipes: &scoped,
             };
             let marks = &self.settings.bookmarks;
-            self.dock.draw(rect, &scoped_data, &player.inv, marks, out);
+            self.dock
+                .draw(rect, &scoped_data, &player.inv, marks, self.size, out);
             self.draw_fill(rect, &scoped_data, player, out);
         }
     }

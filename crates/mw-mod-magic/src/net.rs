@@ -1,11 +1,12 @@
 //! 谐质存储网络系统：终端和端口共用一个系统，端口按坐标连到终端，同一终端的端口共享一张网。
 //!
 //! 命令同站点宿主：`<操作> x y z 参数…`。`place x y z [种类 参数…]` 的种类取 `terminal`（缺省）、
-//! `converter`、`supply`、`import`、`export`、`tank*`、`pipe`、`pump`；终端的操作同 [`crate::store`]；端口再有
+//! `converter`、`supply`、`import`、`export`、`tank*`、`pipe`、`pump`、`bench`；终端的操作同 [`crate::store`]；端口再有
 //! `link 终端x 终端y 终端z`（距离不超过 [`LINK_RANGE`]）与 [`crate::net_port`] 里的设置与 `fill`/`drain`。
 //! 端口只在绝对整秒结算，所以结果与推进步长、刷新频率无关；终端拆除时端口自动断开。
 //! 全部操作先校验再生效，失败不改状态。
 
+use crate::net_bench::Bench;
 use crate::net_pipe::{Flow, Pipe, PumpUnit};
 use crate::net_port::{receipt, Port, PortKind, Side};
 use crate::net_tank::{Tank, TankKind};
@@ -24,6 +25,7 @@ pub struct EssenceNet {
     pub(crate) tanks: BTreeMap<BlockPos, Tank>,
     pub(crate) pipes: BTreeMap<BlockPos, Pipe>,
     pub(crate) pumps: BTreeMap<BlockPos, PumpUnit>,
+    pub(crate) benches: BTreeMap<BlockPos, Bench>,
     /// 已结算到的整秒时刻。
     pub(crate) settled: u64,
     /// 上一次结算还有谐质在动，或刚收到命令。
@@ -41,6 +43,7 @@ impl EssenceNet {
             || self.tanks.contains_key(&p)
             || self.pipes.contains_key(&p)
             || self.pumps.contains_key(&p)
+            || self.benches.contains_key(&p)
     }
 
     fn place(&mut self, pos: BlockPos, args: &[&str]) -> Result<(), String> {
@@ -53,6 +56,9 @@ impl EssenceNet {
             }
             ["terminal", rest @ ..] => {
                 self.terminals.insert(pos, EssenceStore::place(rest)?);
+            }
+            ["bench"] => {
+                self.benches.insert(pos, Bench::default());
             }
             ["pipe"] => {
                 self.pipes.insert(pos, Pipe::default());
@@ -87,7 +93,12 @@ impl EssenceNet {
         if far {
             return Err(format!("超出连线距离（{LINK_RANGE} 格）"));
         }
-        self.ports.get_mut(&pos).ok_or("此位置没有端口")?.link = Some(to);
+        if let Some(p) = self.ports.get_mut(&pos) {
+            p.link = Some(to);
+        } else {
+            let b = self.benches.get_mut(&pos).ok_or("此位置没有端口或工作台")?;
+            b.link = Some(to);
+        }
         Ok(())
     }
 
@@ -124,6 +135,10 @@ impl EssenceNet {
             for p in self.ports.values_mut().filter(|p| p.link == Some(pos)) {
                 p.link = None;
             }
+            for b in self.benches.values_mut().filter(|b| b.link == Some(pos)) {
+                b.link = None;
+                b.reset();
+            }
             return Ok(receipt);
         }
         if let Some(t) = self.tanks.remove(&pos) {
@@ -134,6 +149,9 @@ impl EssenceNet {
         }
         if self.pipes.remove(&pos).is_some() || self.pumps.remove(&pos).is_some() {
             return Ok(Vec::new());
+        }
+        if let Some(b) = self.benches.remove(&pos) {
+            return Ok(b.receipt());
         }
         let port = self.ports.remove(&pos).ok_or("此位置没有设备")?;
         Ok(port.receipt())
@@ -153,7 +171,12 @@ impl EssenceNet {
                 self.attach(pos, &args[1..]).map(|()| Vec::new())
             }
             _ => {
-                if let Some(p) = self.pipes.get_mut(&pos) {
+                if let Some(b) = self.benches.get_mut(&pos) {
+                    let mut next = b.clone();
+                    next.edit(op, args)?;
+                    *b = next;
+                    Ok(Vec::new())
+                } else if let Some(p) = self.pipes.get_mut(&pos) {
                     p.edit(op, args).map(|()| Vec::new())
                 } else if let Some(p) = self.pumps.get_mut(&pos) {
                     p.edit(op, args).map(|()| Vec::new())
@@ -198,6 +221,11 @@ impl EssenceNet {
                 moved |= port.step(t.net_mut(), side);
             }
         }
+        for bench in self.benches.values_mut() {
+            if let Some(t) = bench.link.and_then(|l| self.terminals.get_mut(&l)) {
+                moved |= bench.step(t.net_mut());
+            }
+        }
         moved
     }
 
@@ -228,7 +256,7 @@ impl System for EssenceNet {
         if !self.active {
             next.settled = second(now);
         }
-        next.active = !next.ports.is_empty() || !next.pumps.is_empty();
+        next.active = !next.ports.is_empty() || !next.pumps.is_empty() || !next.benches.is_empty();
         *self = next;
         Ok(out)
     }

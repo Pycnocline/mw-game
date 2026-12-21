@@ -95,7 +95,9 @@ export async function mountMap(app, token) {
   });
   window.addEventListener("resize", redraw);
   await loadLayers();
+  // 路标没有推送消息，定时重取。
+  const layerTimer = setInterval(() => loadLayers().catch(() => {}), 5000);
   subscribe();
   redraw();
-  return () => { if (ws) { ws.onclose = null; ws.close(); } window.removeEventListener("resize", redraw); };
+  return () => { clearInterval(layerTimer); if (ws) { ws.onclose = null; ws.close(); } window.removeEventListener("resize", redraw); };
 }

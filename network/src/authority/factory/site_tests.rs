@@ -80,3 +80,30 @@ fn a_sap_tap_reads_its_neighbours_through_the_host() {
         );
     }
 }
+
+/// 集雨桶：宿主报下雨后进水（30 秒 1 个 1/4 份），不下雨不进。
+#[test]
+fn a_rain_catcher_hears_the_weather_from_the_host() {
+    let mut reg = registry();
+    let block = reg.lookup("base:rain_catcher").unwrap_or_else(|| {
+        reg.register(BlockDef::solid("base:rain_catcher", 0))
+            .unwrap()
+    });
+    let (items, recipes) = pack_wire::build(&plan()).unwrap();
+    let mut host = FactoryHost::open(&reg, items, &recipes, 1, None, 0).expect("factory");
+    let mut chunk = Chunk::filled(AIR);
+    chunk.set(TERMINAL.local(), block);
+    let snap = TerrainSnapshot {
+        placements: 0,
+        chunks: BTreeMap::from([(ChunkPos::new(0, 0, 0), chunk)]),
+    };
+    let revs = BTreeMap::from([([0, 0, 0], 1)]);
+    host.set_raining(true);
+    host.step(&snap, &revs, 0).unwrap();
+    let sites = host.state_mut().sites.as_mut().expect("站点宿主已装配");
+    sites.advance(60_000).unwrap();
+    let got = sites
+        .command(mw_packs::FARM_DEVICES_ID, "take", TERMINAL, "")
+        .unwrap();
+    assert_eq!(got, b"2");
+}

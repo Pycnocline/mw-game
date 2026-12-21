@@ -1,7 +1,9 @@
-//! 世界后期地形阶段的方块名单与编号查询。
+//! 方块名单：世界后期地形阶段的方块与编号查询，以及区域表、设备的登记。
 
-use mw_world::{BlockRegistry, Registry};
+use mw_oredist::RegionTable;
+use mw_world::{BlockDef, BlockRegistry, Registry};
 use mw_worldgen::LateBlocks;
+use std::collections::BTreeSet;
 
 /// 世界后期地形阶段用到的方块（地貌带、地形生成分片），排在旧的额外方块之后追加，已有编号不变。
 pub(crate) const LATE: &[&str] = &[
@@ -74,4 +76,23 @@ pub(crate) fn late_blocks(blocks: &Registry) -> Result<LateBlocks, String> {
         spire: id("landmark_spire")?,
         arch: id("landmark_arch")?,
     })
+}
+
+pub(crate) fn add_names(t: &RegionTable, names: &mut BTreeSet<String>) {
+    for k in &t.kinds {
+        names.insert(format!("ore_root_{}", k.root));
+        names.extend(k.parts().map(|p| p.0.clone()));
+    }
+    if t.scatter.is_some() {
+        names.insert(format!("ore_scatter_{}", t.region));
+    }
+}
+
+pub(crate) fn register_devices(blocks: &mut Registry, structures: &[&str]) -> Result<(), String> {
+    mw_machine::register_machine_blocks(blocks)?;
+    mw_vault::register_vault_blocks(blocks)?;
+    for &name in structures {
+        blocks.register(BlockDef::solid(name, 0))?;
+    }
+    Ok(())
 }

@@ -116,3 +116,15 @@ fn the_command_line_is_checked_before_it_reaches_the_domain() {
     assert!(ServerCommand::parse(&format!("/waypoint add {}", "x".repeat(130))).is_err());
     assert!(AuthorityGrants::new().has_command(PlayerId(9), CommandPerm::Waypoint));
 }
+
+#[test]
+fn web_marks_are_each_players_enabled_main_world_waypoints() {
+    let mut w = server();
+    w.run((1, MAIN, Some([1.0, 2.0, 3.0])), "add 甲").unwrap();
+    w.run((1, "base:nether", Some([4.0, 5.0, 6.0])), "add 下界")
+        .unwrap();
+    w.run((2, MAIN, Some([7.0, 8.0, 9.0])), "add 乙").unwrap();
+    let marks = w.web_marks();
+    assert_eq!(marks[&1], [("甲".to_owned(), 1, 3)]);
+    assert_eq!(marks[&2], [("乙".to_owned(), 7, 9)]);
+}

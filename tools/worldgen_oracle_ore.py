@@ -106,3 +106,28 @@ def deposit_info(table, seed, d):
     return {"center": [d["x"], d["y"], d["z"]], "main": k["main"][0],
             "comp": [[n, w] for n, w in parts], "band": band_of(table, d["y"]),
             "remaining": body_cells(seed, k, d), "root": [d["x"], d["y"], d["z"]]}
+
+
+def archive_marks(table, seed, height, kind, at):
+    """档案柜标出的矿床 [x, y, z, 知识等级, 主矿]。只用锚点，不必数矿体。"""
+    ax, az = at
+
+    def d2(d):
+        return (d["x"] - ax) ** 2 + (d["z"] - az) ** 2
+
+    def window(r):
+        return anchors_in(table, seed, height, ax - r, az - r, ax + r, az + r)
+
+    def row(d, level):
+        return [d["x"], d["y"], d["z"], level, table["kinds"][d["kind"]]["main"][0]]
+
+    if kind == "far":
+        ring = [d for d in window(2048) if 1024 ** 2 <= d2(d) <= 2048 ** 2]
+        return [row(d, 1) for d in sorted(ring, key=lambda d: (d2(d), d["x"], d["z"]))[:3]]
+    r = 256
+    while True:
+        best = sorted(window(r), key=lambda d: (d2(d), d["x"], d["y"], d["z"]))[:3]
+        if r >= 2048 or (len(best) == 3 and all(d2(d) <= r * r for d in best)):
+            break
+        r *= 2
+    return [row(d, 1) for d in best] if kind == "near" else [row(d, 2) for d in best[:1]]

@@ -55,6 +55,7 @@ python3 -B -m unittest discover -s tools
 | `mw-structure` | `mw-world`，仅测试可引用 `mw-content` |
 | `mw-enclosure` | `mw-world` |
 | `mw-plant-hall` | `mw-enclosure`、`mw-world` |
+| `mw-plant-line` | `mw-machine` |
 | `mw-oredist` | `mw-worldgen`、`mw-fluidfield` |
 | `mw-machine` | `mw-power`、`mw-world`、`mw-logistics`、`mw-save`、`mw-payload`、`mw-core`、`mw-items`、`mw-sandbox`，仅测试可引用 `mw-industry` |
 | `mw-thermal` | 无，仅测试可引用 `mw-content` |
@@ -123,6 +124,7 @@ python3 -B -m unittest discover -s tools
 | `mw-mod-actors` | `mw-runtime` |
 | `mw-mod-vault` | `mw-runtime`、`mw-vault`、`mw-vault-site`、`mw-world` |
 | `mw-mod-thermal` | `mw-runtime`、`mw-thermal` |
+| `mw-mod-plant` | `mw-enclosure`、`mw-machine`、`mw-plant-hall`、`mw-plant-line`、`mw-runtime`、`mw-world` |
 | `mw-mod-powerplant` | `mw-machine`、`mw-power`、`mw-reactor`、`mw-structure`、`mw-thermal`、`mw-world`；不依赖 `mw-runtime`，由编排层 `mw-factory-host` 驱动 |
 | `mw-mod-gridstore` | `mw-runtime`、`mw-gridstore` |
 | `mw-mod-research` | `mw-runtime`、`mw-research` |

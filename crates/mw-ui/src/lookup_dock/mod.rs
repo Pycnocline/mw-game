@@ -5,12 +5,13 @@
 pub(crate) mod cache;
 mod draw;
 mod events;
+mod fluids;
 
 use std::rc::Rc;
 
 use cache::Cache;
 use mw_items::lookup::Availability;
-use mw_items::{Inventory, ItemId, ItemRegistry, Recipe};
+use mw_items::{Inventory, ItemId, ItemRegistry, Recipe, StationBook};
 
 use crate::draw::Rect;
 use crate::theme::*;
@@ -33,6 +34,8 @@ const BOTTOM: f32 = 206.0;
 pub enum DockMode {
     HowToMake,
     UsedFor,
+    /// 流体配方：选中物品时只看用到它的，否则按搜索词过滤。
+    Fluids,
 }
 
 /// 查询栏的状态。
@@ -46,6 +49,8 @@ pub struct LookupDock {
     pub(crate) scroll: usize,
     pub(crate) pointer: (f32, f32),
     pub(crate) cache: Cache,
+    /// 机器等级与流体配方，宿主装入前为空。
+    pub(crate) book: Rc<StationBook>,
 }
 
 impl Default for LookupDock {
@@ -59,6 +64,7 @@ impl Default for LookupDock {
             scroll: 0,
             pointer: (0.0, 0.0),
             cache: Cache::default(),
+            book: Rc::default(),
         }
     }
 }
@@ -169,10 +175,10 @@ impl LookupDock {
         )
     }
 
-    /// 页签（0 怎么做，1 能用来做什么）。
+    /// 页签（0 做法，1 用途，2 流体）。
     pub(crate) fn tab(rect: Rect, i: usize) -> Rect {
         let y = rect.y + 58.0 + Self::rows(rect) as f32 * (SLOT_SIZE + SLOT_GAP) + 4.0;
-        let w = (grid_width(Self::cols(rect)) - 4.0) / 2.0;
+        let w = (grid_width(Self::cols(rect)) - 8.0) / 3.0;
         Rect::new(rect.x + PAD + i as f32 * (w + 4.0), y, w, 22.0)
     }
 

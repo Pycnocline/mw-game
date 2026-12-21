@@ -2,9 +2,10 @@
 mod survey;
 
 use mw_mod_claims::{sync_local_home, ClaimsSnapshot, LOCAL_PLAYER};
-use mw_mod_survey::{SurveyModule, SurveySnapshot};
+use mw_mod_survey::{SurveyModule, SurveySnapshot, SURVEY_ID};
+use mw_mod_worldext::{decode_marks, WORLDEXT_ID};
 use mw_mod_worldext::{Generators, WorldExtModule, WorldExtSnapshot, EXTENDED, LEGACY};
-use mw_runtime::{ModuleSet, RawCmd, World};
+use mw_runtime::{ModuleSet, RawCmd, Receipt, World};
 use mw_save::{DirStore, WorldMeta};
 use mw_survey::SiteKind;
 use mw_world::{Chunk, ChunkPos, Registry};
@@ -103,6 +104,36 @@ impl Terrain {
             .or(self.pinned)
             .unwrap_or(EXTENDED);
         self.survey.prepare(&self.source, version, world, cmd)
+    }
+
+    /// 档案柜回执转成勘探层写入。两个玩法模块互不依赖，只在宿主这里传坐标与等级。
+    pub(crate) fn follow_up(
+        &self,
+        world: &mut World,
+        cmd: &RawCmd,
+        receipt: &Receipt,
+    ) -> Result<(), String> {
+        if cmd.target != WORLDEXT_ID
+            || !cmd.payload.starts_with(b"archive ")
+            || world.revision(SURVEY_ID).is_none()
+        {
+            return Ok(());
+        }
+        for (i, mark) in decode_marks(&receipt.output)?.into_iter().enumerate() {
+            let [x, y, z] = mark.pos;
+            let expected_revision = world.revision(SURVEY_ID).ok_or("勘探模块未启用")?;
+            world
+                .submit(RawCmd {
+                    player: cmd.player,
+                    // 由原命令号派生，重放同一日志得到同一操作号；高位避开手写日志。
+                    op: (1 << 63) | cmd.op.wrapping_shl(4) | i as u64,
+                    target: SURVEY_ID.into(),
+                    expected_revision,
+                    payload: format!("mark {x} {y} {z} {}", mark.level).into_bytes(),
+                })
+                .map_err(|e| format!("档案标记被拒绝，{e:?}"))?;
+        }
+        Ok(())
     }
 
     pub(crate) fn metadata(&self) -> WorldMeta {

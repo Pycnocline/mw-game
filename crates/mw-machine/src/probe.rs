@@ -26,9 +26,14 @@ impl MachineProbe {
         Some(f(&guard))
     }
 
-    /// The fullest output slot as (items, slot capacity).
+    /// The fullest output slot as (items, slot capacity). A machine that
+    /// produces nothing (a relief valve) reads its fullest input tank instead,
+    /// as (milliliters, capacity).
     pub fn stock(&self) -> (u32, u32) {
         self.read(|m| {
+            if m.output.default_cap() == 0 && m.tanks_out.is_empty() {
+                return fullest_tank(&m.tanks_in);
+            }
             m.output
                 .stock()
                 .map(|(item, n)| {
@@ -72,4 +77,15 @@ impl MachineProbe {
             self.notice.changed();
         }
     }
+}
+
+fn fullest_tank(tanks: &[mw_logistics::client::Shared<mw_logistics::store::Tank>]) -> (u32, u32) {
+    tanks
+        .iter()
+        .map(|t| {
+            let t = t.read().unwrap_or_else(|e| e.into_inner());
+            (t.amount(), t.capacity())
+        })
+        .max_by_key(|&(n, cap)| u64::from(n) * 1_000_000 / u64::from(cap.max(1)))
+        .unwrap_or((0, 0))
 }

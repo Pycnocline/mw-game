@@ -220,6 +220,8 @@ impl VoxelGame {
             self.dispatch_step_ctx(&events, time, &mut io);
         }
         let device_events = self.device_events(&events);
+        #[cfg(feature = "factory")]
+        self.report_rain(env_view.precipitation >= 50);
         let mut scene = Frame {
             streamer: &mut self.dim.streamer,
             registry: &self.registry,

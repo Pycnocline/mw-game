@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use mw_world::{BlockAccess, BlockId, BlockPos};
 
 use crate::gaps::{near, touches};
-use crate::scan::{Scan, Verdict};
+use crate::scan::{Formed, Scan, Verdict};
 use crate::shell::{Limits, Shell};
 
 /// 空间编号，决定重检顺序。
@@ -79,6 +79,16 @@ impl Rooms {
             scan,
         };
         self.rooms.insert(id, room);
+        id
+    }
+
+    /// 用读档时核对过摘要的结果登记一间空间，不重新洪泛。
+    pub fn restore(&mut self, seed: BlockPos, formed: Formed) -> RoomId {
+        let id = self.add(seed);
+        if let Some(room) = self.rooms.get_mut(&id) {
+            room.verdict = Some(Verdict::Formed(formed));
+            room.scan = None;
+        }
         id
     }
 

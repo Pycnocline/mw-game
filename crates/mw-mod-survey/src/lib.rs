@@ -2,6 +2,7 @@
 //!
 //! 身份由底座传入。宿主在确认发现或开采后提交 `discover deposit|field|ruin x y z`
 //! 或 `mined x y z`。探测器用 `scan 等级 x y z`，区块可见性用 `reveal 区块x 区块z 半径`。
+//! `mark x y z 1|2` 写入遗迹档案给出的矿床知识等级。
 //! `probe 格…` 读探岩杆前方至多 8 格（solid|water|void|ore），返回首个非岩块的内容码与距离；
 //! `reset 1` 清除自己的图层；`drill 0|1` 报告矿根钻机是否在运转，连续满十分钟发 `DrillTrophy`。
 //! `share 玩家号` 只把自己的勘探层合并给目标玩家，不复制地图或个人路标。

@@ -1,0 +1,180 @@
+//! 存档：按终端位置记内部游程、门、边界摘要、洁净度与生产状态。
+
+use mw_enclosure::{digest, Formed, Interior, Run};
+use mw_plant_hall::Air;
+use mw_world::{BlockAccess, BlockPos};
+
+use crate::hall::Hall;
+use crate::site::PlantSite;
+
+const VERSION: u8 = 1;
+
+/// 读回、等终端出现的厂房。
+#[derive(Clone)]
+pub(crate) struct Saved {
+    air: u64,
+    formed: Option<(Vec<Run>, Vec<BlockPos>, u64)>,
+    line: Vec<u8>,
+}
+
+struct Reader<'a>(&'a [u8]);
+
+impl Reader<'_> {
+    fn take<const N: usize>(&mut self) -> Option<[u8; N]> {
+        let (head, tail) = self.0.split_first_chunk::<N>()?;
+        self.0 = tail;
+        Some(*head)
+    }
+
+    fn i32(&mut self) -> Option<i32> {
+        self.take().map(i32::from_le_bytes)
+    }
+
+    fn u32(&mut self) -> Option<u32> {
+        self.take().map(u32::from_le_bytes)
+    }
+
+    fn u64(&mut self) -> Option<u64> {
+        self.take().map(u64::from_le_bytes)
+    }
+
+    fn pos(&mut self) -> Option<BlockPos> {
+        Some(BlockPos::new(self.i32()?, self.i32()?, self.i32()?))
+    }
+
+    fn saved(&mut self) -> Option<Saved> {
+        let air = self.u64()?;
+        let formed = match self.take()? {
+            [0] => None,
+            [1] => {
+                let mut runs = Vec::new();
+                for _ in 0..self.u32()? {
+                    let (x, z) = (self.i32()?, self.i32()?);
+                    let (lo, hi) = (self.i32()?, self.i32()?);
+                    if lo > hi {
+                        return None;
+                    }
+                    runs.push(Run { x, z, lo, hi });
+                }
+                let mut doors = Vec::new();
+                for _ in 0..self.u32()? {
+                    doors.push(self.pos()?);
+                }
+                Some((runs, doors, self.u64()?))
+            }
+            _ => return None,
+        };
+        let len = self.u32()? as usize;
+        let (line, rest) = self.0.split_at_checked(len)?;
+        self.0 = rest;
+        let line = line.to_vec();
+        Some(Saved { air, formed, line })
+    }
+}
+
+fn put_pos(out: &mut Vec<u8>, p: BlockPos) {
+    for v in [p.x, p.y, p.z] {
+        out.extend(v.to_le_bytes());
+    }
+}
+
+fn put(out: &mut Vec<u8>, pos: BlockPos, saved: &Saved) {
+    put_pos(out, pos);
+    out.extend(saved.air.to_le_bytes());
+    match &saved.formed {
+        None => out.push(0),
+        Some((runs, doors, digest)) => {
+            out.push(1);
+            out.extend((runs.len() as u32).to_le_bytes());
+            for r in runs {
+                for v in [r.x, r.z, r.lo, r.hi] {
+                    out.extend(v.to_le_bytes());
+                }
+            }
+            out.extend((doors.len() as u32).to_le_bytes());
+            for &d in doors {
+                put_pos(out, d);
+            }
+            out.extend(digest.to_le_bytes());
+        }
+    }
+    out.extend((saved.line.len() as u32).to_le_bytes());
+    out.extend(&saved.line);
+}
+
+impl Hall {
+    fn saved(&self) -> Saved {
+        Saved {
+            air: self.air.units(),
+            formed: self.formed.as_ref().map(|f| {
+                let runs = f.interior.runs().collect();
+                (runs, f.doors.clone(), f.digest)
+            }),
+            line: self.saved_line.clone().unwrap_or_else(|| self.line.save()),
+        }
+    }
+}
+
+impl PlantSite {
+    /// 全部厂房的存档字节，含还没等到终端出现的。
+    pub fn save(&self) -> Vec<u8> {
+        let mut all = self.pending.clone();
+        all.extend(self.halls.iter().map(|(&p, h)| (p, h.saved())));
+        let mut out = vec![VERSION];
+        out.extend((all.len() as u32).to_le_bytes());
+        for (pos, saved) in &all {
+            put(&mut out, *pos, saved);
+        }
+        out
+    }
+
+    /// 读回 [`PlantSite::save`] 的字节，须在喂入世界事件之前。坏存档整体拒绝。
+    pub fn load(&mut self, bytes: &[u8]) -> Result<(), String> {
+        let read = || {
+            let mut r = Reader(bytes);
+            if r.take()? != [VERSION] {
+                return None;
+            }
+            let mut pending = std::collections::BTreeMap::new();
+            for _ in 0..r.u32()? {
+                let pos = r.pos()?;
+                pending.insert(pos, r.saved()?);
+            }
+            r.0.is_empty().then_some(pending)
+        };
+        self.pending = read().ok_or("厂房存档无效")?;
+        Ok(())
+    }
+
+    /// 为新出现的终端建立厂房。存档摘要与世界相符时直接沿用内部，否则重检。
+    pub(crate) fn adopt<W: BlockAccess + ?Sized>(
+        &mut self,
+        world: &W,
+        pos: BlockPos,
+        kind: usize,
+    ) -> Hall {
+        let Some(saved) = self.pending.remove(&pos) else {
+            return Hall::new(kind, self.rooms.add(pos));
+        };
+        let catalog = &self.catalog;
+        let formed = saved.formed.and_then(|(runs, doors, sum)| {
+            let interior = Interior::from_runs(runs);
+            let now = digest(world, &interior, |b| catalog.shell(b))?;
+            (now == sum).then_some(Formed {
+                interior,
+                doors,
+                digest: sum,
+            })
+        });
+        let room = match &formed {
+            Some(f) => self.rooms.restore(pos, f.clone()),
+            None => self.rooms.add(pos),
+        };
+        let mut hall = Hall::new(kind, room);
+        hall.air = Air::from_units(saved.air);
+        hall.saved_line = Some(saved.line);
+        hall.formed = formed;
+        hall.stale = hall.formed.is_some();
+        hall
+    }
+}

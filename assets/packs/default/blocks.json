@@ -2804,6 +2804,12 @@
       },
       "model": "faces"
     },
+    "base:coal_block": {
+      "faces": {
+        "all": "coal_block"
+      },
+      "model": "faces"
+    },
     "base:cold_cabinet_t1": {
       "faces": {
         "down": "cooling_rack_top",
@@ -3032,19 +3038,19 @@
     },
     "base:cooler_t3": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "down": "cooler_t2_top",
+        "front": "cooler_t2_front",
+        "side": "cooler_t2_side",
+        "up": "cooler_t2_top"
       },
       "model": "faces"
     },
     "base:cooler_t4": {
       "faces": {
-        "down": "cooling_rack_top",
-        "front": "cooling_rack_front",
-        "side": "cooling_rack_side",
-        "up": "cooling_rack_top"
+        "down": "cooler_t2_top",
+        "front": "cooler_t2_front",
+        "side": "cooler_t2_side",
+        "up": "cooler_t2_top"
       },
       "model": "faces"
     },
@@ -3076,6 +3082,12 @@
         "front": "generator_front",
         "side": "generator_side",
         "up": "generator_top"
+      },
+      "model": "faces"
+    },
+    "base:copper_block": {
+      "faces": {
+        "all": "copper_block"
       },
       "model": "faces"
     },
@@ -3181,37 +3193,37 @@
     },
     "base:crusher_t2": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "down": "crusher_top",
+        "front": "crusher_front",
+        "side": "crusher_side",
+        "up": "crusher_top"
       },
       "model": "faces"
     },
     "base:crusher_t3": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "down": "crusher_top",
+        "front": "crusher_front",
+        "side": "crusher_side",
+        "up": "crusher_top"
       },
       "model": "faces"
     },
     "base:crusher_t4": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "down": "crusher_top",
+        "front": "crusher_front",
+        "side": "crusher_side",
+        "up": "crusher_top"
       },
       "model": "faces"
     },
     "base:crusher_t5": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "down": "crusher_top",
+        "front": "crusher_front",
+        "side": "crusher_side",
+        "up": "crusher_top"
       },
       "model": "faces"
     },
@@ -5102,28 +5114,28 @@
     },
     "base:electrolyzer_t2": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "down": "electrolyzer_t1_top",
+        "front": "electrolyzer_t1_front",
+        "side": "electrolyzer_t1_side",
+        "up": "electrolyzer_t1_top"
       },
       "model": "faces"
     },
     "base:electrolyzer_t3": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "down": "electrolyzer_t1_top",
+        "front": "electrolyzer_t1_front",
+        "side": "electrolyzer_t1_side",
+        "up": "electrolyzer_t1_top"
       },
       "model": "faces"
     },
     "base:electrolyzer_t4": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "down": "electrolyzer_t1_top",
+        "front": "electrolyzer_t1_front",
+        "side": "electrolyzer_t1_side",
+        "up": "electrolyzer_t1_top"
       },
       "model": "faces"
     },
@@ -6851,37 +6863,37 @@
     },
     "base:former_t2": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "down": "former_t1_top",
+        "front": "former_t1_front",
+        "side": "former_t1_side",
+        "up": "former_t1_top"
       },
       "model": "faces"
     },
     "base:former_t3": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "down": "former_t1_top",
+        "front": "former_t1_front",
+        "side": "former_t1_side",
+        "up": "former_t1_top"
       },
       "model": "faces"
     },
     "base:former_t4": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "down": "former_t1_top",
+        "front": "former_t1_front",
+        "side": "former_t1_side",
+        "up": "former_t1_top"
       },
       "model": "faces"
     },
     "base:former_t5": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "down": "former_t1_top",
+        "front": "former_t1_front",
+        "side": "former_t1_side",
+        "up": "former_t1_top"
       },
       "model": "faces"
     },
@@ -7088,6 +7100,15 @@
         "front": "cooling_rack_front",
         "side": "cooling_rack_side",
         "up": "cooling_rack_top"
+      },
+      "model": "faces"
+    },
+    "base:freq_chest": {
+      "faces": {
+        "down": "chest_top",
+        "front": "chest_front",
+        "side": "chest_side",
+        "up": "chest_top"
       },
       "model": "faces"
     },
@@ -8326,6 +8347,12 @@
       },
       "model": "faces"
     },
+    "base:iron_block": {
+      "faces": {
+        "all": "iron_block"
+      },
+      "model": "faces"
+    },
     "base:item_frame": {
       "faces": {
         "all": "planks"
@@ -8503,37 +8530,37 @@
     },
     "base:lathe_t2": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "down": "lathe_t1_top",
+        "front": "lathe_t1_front",
+        "side": "lathe_t1_side",
+        "up": "lathe_t1_top"
       },
       "model": "faces"
     },
     "base:lathe_t3": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "down": "lathe_t1_top",
+        "front": "lathe_t1_front",
+        "side": "lathe_t1_side",
+        "up": "lathe_t1_top"
       },
       "model": "faces"
     },
     "base:lathe_t4": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "down": "lathe_t1_top",
+        "front": "lathe_t1_front",
+        "side": "lathe_t1_side",
+        "up": "lathe_t1_top"
       },
       "model": "faces"
     },
     "base:lathe_t5": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "down": "lathe_t1_top",
+        "front": "lathe_t1_front",
+        "side": "lathe_t1_side",
+        "up": "lathe_t1_top"
       },
       "model": "faces"
     },
@@ -11344,37 +11371,37 @@
     },
     "base:press_t2": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "down": "press_top",
+        "front": "press_front",
+        "side": "press_side",
+        "up": "press_top"
       },
       "model": "faces"
     },
     "base:press_t3": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "down": "press_top",
+        "front": "press_front",
+        "side": "press_side",
+        "up": "press_top"
       },
       "model": "faces"
     },
     "base:press_t4": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "down": "press_top",
+        "front": "press_front",
+        "side": "press_side",
+        "up": "press_top"
       },
       "model": "faces"
     },
     "base:press_t5": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "down": "press_top",
+        "front": "press_front",
+        "side": "press_side",
+        "up": "press_top"
       },
       "model": "faces"
     },
@@ -14832,10 +14859,10 @@
     },
     "base:vault_cell_bench": {
       "faces": {
-        "down": "vault_top_violet",
+        "down": "vault_top_ae",
         "front": "vault_cell_bench_front",
-        "side": "vault_side_violet",
-        "up": "vault_top_violet"
+        "side": "vault_side_ae",
+        "up": "vault_top_ae"
       },
       "model": "faces"
     },
@@ -15017,10 +15044,10 @@
     },
     "base:vault_hub_core": {
       "faces": {
-        "down": "vault_top_violet",
+        "down": "vault_top_ae",
         "front": "vault_hub_core_front",
-        "side": "vault_side_violet",
-        "up": "vault_top_violet"
+        "side": "vault_side_ae",
+        "up": "vault_top_ae"
       },
       "model": "faces"
     },
@@ -15559,10 +15586,10 @@
     },
     "base:vault_proc_monitor": {
       "faces": {
-        "down": "vault_top_glow",
+        "down": "vault_top_ae",
         "front": "vault_proc_monitor_front",
-        "side": "vault_side_glow",
-        "up": "vault_top_glow"
+        "side": "vault_side_ae",
+        "up": "vault_top_ae"
       },
       "model": "faces"
     },
@@ -15576,10 +15603,10 @@
     },
     "base:vault_rack": {
       "faces": {
-        "down": "vault_top_violet",
+        "down": "vault_top_ae",
         "front": "vault_rack_front",
-        "side": "vault_side_violet",
-        "up": "vault_top_violet"
+        "side": "vault_side_ae",
+        "up": "vault_top_ae"
       },
       "model": "faces"
     },
@@ -15612,19 +15639,19 @@
     },
     "base:vault_screen_stock": {
       "faces": {
-        "down": "vault_top_violet",
+        "down": "vault_top_ae",
         "front": "vault_screen_stock_front",
-        "side": "vault_side_violet",
-        "up": "vault_top_violet"
+        "side": "vault_side_ae",
+        "up": "vault_top_ae"
       },
       "model": "faces"
     },
     "base:vault_screen_swap": {
       "faces": {
-        "down": "vault_top_violet",
+        "down": "vault_top_ae",
         "front": "vault_screen_swap_front",
-        "side": "vault_side_violet",
-        "up": "vault_top_violet"
+        "side": "vault_side_ae",
+        "up": "vault_top_ae"
       },
       "model": "faces"
     },
@@ -15788,64 +15815,64 @@
     },
     "base:vault_term": {
       "faces": {
-        "down": "vault_top_violet",
+        "down": "vault_top_ae",
         "front": "vault_term_front",
-        "side": "vault_side_violet",
-        "up": "vault_top_violet"
+        "side": "vault_side_ae",
+        "up": "vault_top_ae"
       },
       "model": "faces"
     },
     "base:vault_term_card": {
       "faces": {
-        "down": "vault_top_glow",
+        "down": "vault_top_ae",
         "front": "vault_term_card_front",
-        "side": "vault_side_glow",
-        "up": "vault_top_glow"
+        "side": "vault_side_ae",
+        "up": "vault_top_ae"
       },
       "model": "faces"
     },
     "base:vault_term_craft": {
       "faces": {
-        "down": "vault_top_glow",
+        "down": "vault_top_ae",
         "front": "vault_term_craft_front",
-        "side": "vault_side_glow",
-        "up": "vault_top_glow"
+        "side": "vault_side_ae",
+        "up": "vault_top_ae"
       },
       "model": "faces"
     },
     "base:vault_term_feed": {
       "faces": {
-        "down": "vault_top_tubegreen",
+        "down": "vault_top_ae",
         "front": "vault_term_feed_front",
-        "side": "vault_side_tubegreen",
-        "up": "vault_top_tubegreen"
+        "side": "vault_side_ae",
+        "up": "vault_top_ae"
       },
       "model": "faces"
     },
     "base:vault_term_fluid": {
       "faces": {
-        "down": "vault_top_water",
+        "down": "vault_top_ae",
         "front": "vault_term_fluid_front",
-        "side": "vault_side_water",
-        "up": "vault_top_water"
+        "side": "vault_side_ae",
+        "up": "vault_top_ae"
       },
       "model": "faces"
     },
     "base:vault_term_roster": {
       "faces": {
-        "down": "vault_top_violet",
+        "down": "vault_top_ae",
         "front": "vault_term_roster_front",
-        "side": "vault_side_violet",
-        "up": "vault_top_violet"
+        "side": "vault_side_ae",
+        "up": "vault_top_ae"
       },
       "model": "faces"
     },
     "base:vault_term_secure": {
       "faces": {
-        "down": "vault_top_crystal",
+        "down": "vault_top_ae",
         "front": "vault_term_secure_front",
-        "side": "vault_side_crystal",
-        "up": "vault_top_crystal"
+        "side": "vault_side_ae",
+        "up": "vault_top_ae"
       },
       "model": "faces"
     },
@@ -16745,28 +16772,28 @@
     },
     "base:water_pump_t2": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "down": "water_pump_t1_top",
+        "front": "water_pump_t1_front",
+        "side": "water_pump_t1_side",
+        "up": "water_pump_t1_top"
       },
       "model": "faces"
     },
     "base:water_pump_t3": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "down": "water_pump_t1_top",
+        "front": "water_pump_t1_front",
+        "side": "water_pump_t1_side",
+        "up": "water_pump_t1_top"
       },
       "model": "faces"
     },
     "base:water_pump_t4": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "down": "water_pump_t1_top",
+        "front": "water_pump_t1_front",
+        "side": "water_pump_t1_side",
+        "up": "water_pump_t1_top"
       },
       "model": "faces"
     },
@@ -17059,37 +17086,37 @@
     },
     "base:wire_drawer_t2": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "down": "wire_drawer_t1_top",
+        "front": "wire_drawer_t1_front",
+        "side": "wire_drawer_t1_side",
+        "up": "wire_drawer_t1_top"
       },
       "model": "faces"
     },
     "base:wire_drawer_t3": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "down": "wire_drawer_t1_top",
+        "front": "wire_drawer_t1_front",
+        "side": "wire_drawer_t1_side",
+        "up": "wire_drawer_t1_top"
       },
       "model": "faces"
     },
     "base:wire_drawer_t4": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "down": "wire_drawer_t1_top",
+        "front": "wire_drawer_t1_front",
+        "side": "wire_drawer_t1_side",
+        "up": "wire_drawer_t1_top"
       },
       "model": "faces"
     },
     "base:wire_drawer_t5": {
       "faces": {
-        "down": "assembler_top",
-        "front": "assembler_front",
-        "side": "assembler_side",
-        "up": "assembler_top"
+        "down": "wire_drawer_t1_top",
+        "front": "wire_drawer_t1_front",
+        "side": "wire_drawer_t1_side",
+        "up": "wire_drawer_t1_top"
       },
       "model": "faces"
     },

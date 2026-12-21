@@ -1,5 +1,5 @@
 //! 先统一方块名称，再把遗迹、岛和区域矿床挂到无图形的生成阶段。
-use crate::late::{late_blocks, LATE, OWNED_ELSEWHERE};
+use crate::late::{add_names, late_blocks, register_devices, LATE, OWNED_ELSEWHERE};
 use mw_oredist::{builtin_tables, ClumpStage, RegionDeposits, RegionTable, ScatterStage};
 use mw_ruins::{island_worldgen, IslandBlocks, IslandStage, RuinBlocks, RuinStage};
 use mw_world::{BlockDef, BlockRegistry, Chunk, ChunkPos, Registry, AIR};
@@ -29,28 +29,11 @@ const SPECIAL: &[&str] = &[
 /// 由固定种子构建，宿主按自己的线程预算调用单块生成。
 pub struct Generators {
     legacy: WorldGen,
+    /// 本土区域表，档案柜查询矿床用。
+    pub(super) home: RegionTable,
     regions: BTreeMap<String, WorldGen>,
     blocks: Registry,
     pub(super) extra: Vec<String>,
-}
-
-fn add_names(t: &RegionTable, names: &mut BTreeSet<String>) {
-    for k in &t.kinds {
-        names.insert(format!("ore_root_{}", k.root));
-        names.extend(k.parts().map(|p| p.0.clone()));
-    }
-    if t.scatter.is_some() {
-        names.insert(format!("ore_scatter_{}", t.region));
-    }
-}
-
-fn register_devices(blocks: &mut Registry, structures: &[&str]) -> Result<(), String> {
-    mw_machine::register_machine_blocks(blocks)?;
-    mw_vault::register_vault_blocks(blocks)?;
-    for &name in structures {
-        blocks.register(BlockDef::solid(name, 0))?;
-    }
-    Ok(())
 }
 
 impl Generators {
@@ -115,6 +98,11 @@ impl Generators {
                 extra.push(id);
             }
         }
+        let home = tables
+            .iter()
+            .find(|t| t.region == "home")
+            .cloned()
+            .ok_or("缺少本土区域表")?;
         let mut regions = BTreeMap::new();
         for table in tables {
             let g = region(seed, palette.clone(), &table, &blocks)?;
@@ -122,6 +110,7 @@ impl Generators {
         }
         Ok(Self {
             legacy: WorldGen::standard(seed, palette),
+            home,
             regions,
             blocks,
             extra,

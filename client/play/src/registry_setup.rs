@@ -13,6 +13,12 @@ pub fn default_items() -> Result<(ItemRegistry, RecipeRegistry), DataError> {
     build_catalog(cfg.enable_factory, cfg.enable_vault, &cfg.packs)
 }
 
+/// 配方查询用的机器等级与流体配方。
+#[cfg(feature = "factory")]
+pub fn station_book() -> Result<mw_items::StationBook, String> {
+    mw_content::station_book().map_err(|e| e.to_string())
+}
+
 /// 按运行期开关和额外玩法包装配物品与配方表。
 pub(crate) fn build_catalog(
     enable_factory: bool,

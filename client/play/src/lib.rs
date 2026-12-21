@@ -267,6 +267,8 @@ pub use player_record::{PlayerRecord, PlayerRecordLoad, RecordSource, PLAYER_DOM
 #[cfg(feature = "factory")]
 pub use production_api::ProductionSnapshot;
 pub use registry_setup::default_items;
+#[cfg(feature = "factory")]
+pub use registry_setup::station_book;
 pub use saving_meta::SaveNotice;
 pub use survival::{Bindings, Hand, Mode, Survival};
 #[cfg(feature = "factory")]

@@ -29,8 +29,11 @@ impl AuthorityState {
             .context("missing terrain snapshot")?
             .1;
         let now = self.world.now_ms();
+        let weather = mw_world::environment::WeatherRegistry::new();
+        let raining = self.wildlife.environment().view(&weather).precipitation >= 50;
         match self.factory.as_mut() {
             Some(f) => {
+                f.set_raining(raining);
                 if f.step_chests(snap, &self.chunk_revs, now, &mut self.chests.containers)? {
                     self.chests.mark_external();
                 }

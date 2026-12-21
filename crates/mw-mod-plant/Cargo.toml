@@ -1,0 +1,14 @@
+[package]
+name = "mw-mod-plant"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+mw-enclosure.workspace = true
+mw-machine.workspace = true
+mw-plant-hall = { path = "../mw-plant-hall" }
+mw-plant-line = { path = "../mw-plant-line" }
+mw-runtime.workspace = true
+mw-world.workspace = true

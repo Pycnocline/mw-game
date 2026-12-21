@@ -38,6 +38,10 @@ fn idle_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
 
 /// 机器状态的一行字：运行中、暂停（原因）、空闲（原因）。
 pub fn status_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
+    if let Some(power) = w.meter {
+        let now = power.to_string();
+        return crate::i18n::tr_args("play.factory.meter", &[("now", &now)]);
+    }
     match w.state {
         WindowState::Running => crate::i18n::tr("play.factory.running"),
         WindowState::Paused => {

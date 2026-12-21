@@ -22,6 +22,9 @@ fn standalone_order_textures_and_light_are_stable() {
         "workbench",
         "furnace",
         "chest",
+        "copper_block",
+        "iron_block",
+        "coal_block",
     ]
     .map(|name| format!("base:{name}"));
     assert_eq!(ids.len(), expected.len());
@@ -39,7 +42,7 @@ fn standalone_order_textures_and_light_are_stable() {
         assert_eq!(def.name, expected[index]);
         assert_eq!(def.solid, !(3..=7).contains(&index));
         assert_eq!(def.opaque, !(2..=7).contains(&index));
-        assert_eq!(def.usable, index >= 8);
+        assert_eq!(def.usable, (8..11).contains(&index));
         assert_eq!(def.needs_support, (3..=7).contains(&index));
         let textures = match index {
             0 => [8; 6],
@@ -49,6 +52,7 @@ fn standalone_order_textures_and_light_are_stable() {
             8 => [12, 12, 13, 13, 12, 12],
             9 => [14, 14, 16, 16, 15, 14],
             10 => [17, 17, 19, 19, 18, 17],
+            11..=13 => [index as u32 + 9; 6],
             _ => unreachable!(),
         };
         assert_eq!(def.textures, textures, "{}", def.name);

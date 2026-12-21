@@ -51,6 +51,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             + 3
             // 空电池：一至三级各一种，充电垫把它充成满电池。
             + 3
+            // 储块：铜、铁、煤。
+            + 3
             + EXTRA
     );
     // 10 为与旧表重复、改登记为别名的分片物品（见 shard_alias）。13 与 6 为洁净车间分组的物品与机器壳（最后接入）。46 为物流分片放置物品：三档箱、两档罐、八档大容量罐、封闭/宽口/宽封闭管各 8 档，加筛管、限量管、抽取管、驱动件与传输节点，再加分叉管与分拣管；
@@ -75,7 +77,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         let expected_id = if id.0 < door_id.0 {
             id
         } else {
-            ItemId(id.0 + 2)
+            // 门和床之外，沙盒目录末尾还有 3 种储块。
+            ItemId(id.0 + 2 + 3)
         };
         assert_eq!(items.id(&old.key), Some(expected_id), "{}", old.key);
         let cur = items.get(expected_id);
@@ -98,6 +101,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             .filter(|r| old.key != "torch" || r.id != "torch_from_charcoal")
             // 分片配方（冶炼线、与旧表重复而改作别名的物品）只是给旧物品多一些来源，旧来源一条不少。
             .filter(|r| !r.id.starts_with("shardm_") && !r.id.starts_with("shard_"))
+            // 储块拆回材料只是多一个来源。
+            .filter(|r| !r.id.ends_with("_from_block"))
             .map(|r| recipe_signature(&items, r))
             .collect();
         let old_makers: Vec<_> = old_recipes
@@ -112,6 +117,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             .filter(|r| {
                 // 机器壳的暂定配方只是新增用途，旧物品的旧用途一项不少。
                 let is_new_use = r.id.starts_with("shardm_")
+                    || matches!(r.id.as_str(), "copper_block" | "iron_block" | "coal_block")
                     || (old.key == "plank" && matches!(r.id.as_str(), "wooden_door" | "bed"))
                     || (old.key == "fiber" && r.id == "bed")
                     || (matches!(old.key.as_str(), "charcoal" | "stick")
@@ -161,6 +167,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             + 8
             // 充电垫 4 条：一档充一级电池，三档充一至三级（空电池变满电池）
             + 4
+            // 储块 6 条：铜、铁、煤各压一条、拆一条
+            + 6
             // 创造电源是壳之一，但只能从创造物品栏取得，不给合成配方：少 1 条
             - 1
     );
@@ -186,6 +194,9 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             !matches!(r.id.as_str(), "wooden_door" | "torch_from_charcoal" | "bed")
                 && !r.id.starts_with("shard_")
                 && !r.id.starts_with("shardm_")
+                // 储块的压制与拆回。
+                && !r.id.ends_with("_from_block")
+                && !matches!(r.id.as_str(), "copper_block" | "iron_block" | "coal_block")
         })
         .map(|r| recipe_signature(&items, r))
         .collect();
@@ -232,8 +243,8 @@ fn bare_sandbox_and_extensions_do_not_cross_register() {
     assert!(regions.id("press").is_none());
     assert!(regions.id("vault_term").is_none());
     // 装配另一个世界不能污染已存在的沙盒。
-    assert_eq!(items.len(), 89);
-    assert_eq!(recipes.all().len(), 26);
+    assert_eq!(items.len(), 92);
+    assert_eq!(recipes.all().len(), 32);
 }
 
 #[test]

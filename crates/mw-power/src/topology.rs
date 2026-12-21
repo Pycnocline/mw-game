@@ -39,15 +39,29 @@ pub fn build_topology(spec: &GridSpec) -> Topology {
             .enumerate()
             .map(|(i, s)| (s.port.seq, true, i, s.port)),
     );
+    // A store that can hold nothing is only where a device hangs on the grid, so it
+    // neither fixes a segment's tier nor conflicts with it.
     terms.extend(
         spec.stores
             .iter()
             .enumerate()
+            .filter(|(_, s)| s.capacity > 0)
             .map(|(i, s)| (s.port.seq, false, i, s.port)),
     );
     terms.sort_by_key(|t| (t.0, !t.1, t.2));
     let mut source_status = vec![TermStatus::Ok; spec.sources.len()];
-    let mut store_status = vec![TermStatus::Ok; spec.stores.len()];
+    // Zero-capacity stores take no part in dispatch: they have nothing to give or take.
+    let mut store_status: Vec<_> = spec
+        .stores
+        .iter()
+        .map(|s| {
+            if s.capacity > 0 {
+                TermStatus::Ok
+            } else {
+                TermStatus::NoSupply
+            }
+        })
+        .collect();
     for (_, is_source, idx, port) in terms {
         if port.node >= spec.nodes {
             // Left dangling by a network rebuild until the caller moves it.

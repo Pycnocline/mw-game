@@ -9,10 +9,12 @@
 
 use super::srv_cmd::{ServerCommandOutcome, ServerCommandReceipt};
 use super::state::AuthorityState;
+use crate::web::Mark;
 use anyhow::{anyhow, Context, Result};
-use mw_mod_waypoints::{WaypointsSnapshot, STATE_DOMAIN};
+use mw_mod_waypoints::{WaypointsSnapshot, DEFAULT_DIM, STATE_DOMAIN};
 use mw_runtime::{PackPlan, StateStore};
 use mw_session::PlayerId;
+use std::collections::BTreeMap;
 
 /// 清单里的路标包标识，对应 `mw_mod_waypoints::MANIFEST`。
 const WAYPOINTS_PACK: &str = mw_mod_waypoints::MANIFEST.id;
@@ -65,6 +67,22 @@ impl WaypointsServer {
     pub(in crate::authority) fn save(&self, store: &mut dyn StateStore) -> Result<()> {
         store.write_state(STATE_DOMAIN, &self.state.save())?;
         Ok(())
+    }
+
+    /// 每次改动加一。
+    pub(in crate::authority) fn revision(&self) -> u64 {
+        self.rev
+    }
+
+    /// 各玩家在主世界启用中的路标，给网页地图用。
+    pub(in crate::authority) fn web_marks(&self) -> BTreeMap<u64, Vec<Mark>> {
+        let of = |player: &u64| {
+            let rows = self.state.entries(*player, DEFAULT_DIM);
+            let marks = rows.iter().filter(|e| e.meta.enabled);
+            let marks = marks.map(|e| (e.wp.name.clone(), e.wp.pos.0, e.wp.pos.2));
+            (*player, marks.collect())
+        };
+        self.state.books.keys().map(of).collect()
     }
 
     /// 玩家死亡：在服务端权威位置记一个死亡点。路标已满等失败不影响死亡本身。

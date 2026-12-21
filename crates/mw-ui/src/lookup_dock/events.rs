@@ -94,8 +94,10 @@ impl LookupDock {
         let (x, y) = self.pointer;
         self.focus = Self::search_box(rect).contains(x, y);
         if let Some(id) = self.cell_at(rect, data, marks) {
-            // 左键看怎么做，右键看能用来做什么。
-            let mode = if button == Button::Right {
+            // 左键看怎么做，右键看能用来做什么；流体页里只换筛选的物品。
+            let mode = if self.mode == DockMode::Fluids {
+                DockMode::Fluids
+            } else if button == Button::Right {
                 DockMode::UsedFor
             } else {
                 DockMode::HowToMake
@@ -105,7 +107,15 @@ impl LookupDock {
             (self.mode, self.page) = (DockMode::HowToMake, 0);
         } else if Self::tab(rect, 1).contains(x, y) {
             (self.mode, self.page) = (DockMode::UsedFor, 0);
-        } else if self.selected.is_some() && button == Button::Left {
+        } else if Self::tab(rect, 2).contains(x, y) {
+            // 再点一次流体页签取消选中物品，回到全部流体配方。
+            if self.mode == DockMode::Fluids {
+                self.selected = None;
+            }
+            (self.mode, self.page) = (DockMode::Fluids, 0);
+        } else if (self.selected.is_some() || self.mode == DockMode::Fluids)
+            && button == Button::Left
+        {
             // 点在卡片区：翻到下一条配方。
             self.page += 1;
         }
@@ -114,7 +124,8 @@ impl LookupDock {
     fn flip(&mut self) {
         self.mode = match self.mode {
             DockMode::HowToMake => DockMode::UsedFor,
-            DockMode::UsedFor => DockMode::HowToMake,
+            DockMode::UsedFor => DockMode::Fluids,
+            DockMode::Fluids => DockMode::HowToMake,
         };
         self.page = 0;
     }

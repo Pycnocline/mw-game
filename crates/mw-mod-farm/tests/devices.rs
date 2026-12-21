@@ -90,3 +90,19 @@ fn nursery_uses_two_different_saplings_and_water_and_survives_reload() {
     r.advance(90_000).unwrap();
     assert_eq!((view(&r).pending, view(&r).supply), (1, 0));
 }
+
+#[test]
+fn rain_catcher_fills_only_while_raining_up_to_sixteen_quarters() {
+    let mut w = place("rain_catcher", "", 0);
+    w.advance(300_000).unwrap();
+    assert_eq!(view(&w).pending, 0);
+    assert!(submit(&mut w, 2, &format!("rain {AT} 1")));
+    w.advance(90_000).unwrap();
+    assert_eq!(view(&w).pending, 3);
+    w.advance(3_600_000).unwrap();
+    assert_eq!(view(&w).pending, 16);
+    assert!(submit(&mut w, 3, &format!("take {AT}")));
+    assert!(submit(&mut w, 4, &format!("rain {AT} 0")));
+    w.advance(90_000).unwrap();
+    assert_eq!(view(&w).pending, 0);
+}

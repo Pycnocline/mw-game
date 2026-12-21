@@ -74,6 +74,11 @@ impl GameUi {
         ui.register_creative_tab(2, "ui.creative.tab.device", mw_items::Category::Device);
         #[cfg(feature = "factory")]
         ui.allow_all_stations();
+        #[cfg(feature = "factory")]
+        match mw_play::station_book() {
+            Ok(book) => ui.set_station_book(book),
+            Err(e) => eprintln!("配方查询缺少机器资料：{e}"),
+        }
         Self {
             host: PlayerHost::new(items.clone(), survival::creative_kit(&items)),
             items,

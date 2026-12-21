@@ -1,6 +1,7 @@
 //! 谐质存储网络的只读视图。
 
 use crate::net::EssenceNet;
+use crate::net_bench::BenchStage;
 use crate::net_pipe::Dir;
 use crate::net_port::PortKind;
 use crate::net_tank::TankKind;
@@ -34,6 +35,21 @@ pub struct NetView {
     pub pipes: BTreeMap<BlockPos, Vec<Kind>>,
     /// 各泵的朝向。
     pub pumps: BTreeMap<BlockPos, Dir>,
+    /// 各自动工作台。
+    pub benches: BTreeMap<BlockPos, BenchView>,
+}
+
+/// 自动工作台的只读视图。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BenchView {
+    /// 连着的终端。
+    pub link: Option<BlockPos>,
+    /// 当前状态。
+    pub stage: BenchStage,
+    /// 已完成的批次数。
+    pub done: u32,
+    /// 缺料时建议析谐的（物品，件数）。
+    pub extract: Vec<(String, u32)>,
 }
 
 /// 谐罐的只读视图。
@@ -79,6 +95,19 @@ impl EssenceNet {
                 .map(|(p, s)| (*p, s.allow.clone()))
                 .collect(),
             pumps: self.pumps.iter().map(|(p, u)| (*p, u.dir)).collect(),
+            benches: self
+                .benches
+                .iter()
+                .map(|(p, b)| {
+                    let view = BenchView {
+                        link: b.link,
+                        stage: b.stage.clone(),
+                        done: b.done,
+                        extract: b.extract_plan().0,
+                    };
+                    (*p, view)
+                })
+                .collect(),
         }
     }
 }

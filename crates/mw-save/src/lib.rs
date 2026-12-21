@@ -31,6 +31,7 @@ mod gens_ops;
 pub mod manage;
 mod meta;
 pub mod paged;
+pub mod paged_entries;
 mod region;
 mod source;
 mod state;

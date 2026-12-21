@@ -28,6 +28,7 @@ fn window(state: WindowState) -> MachineWindow {
         ],
         choice: Some(7),
         valve: None,
+        meter: None,
     }
 }
 
