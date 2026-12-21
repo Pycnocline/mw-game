@@ -199,6 +199,32 @@ impl CombatSystem {
                     .rearm();
                 Ok(0)
             }
+            ["hound_add", id] => {
+                let id: u64 = num(id)?;
+                if self.state.later.hounds.contains_key(&id) {
+                    return Err("工作犬已存在".into());
+                }
+                self.state.later.hounds.insert(id, mw_combat::Hound::new());
+                Ok(0)
+            }
+            // 喂食：返回 1 表示此刻已驯服；喂错物品清零，已驯服的不再变。
+            ["hound_feed", id, item] => {
+                let h = self.hound(num(id)?)?;
+                Ok(u32::from(h.feed(item)))
+            }
+            ["hound_hurt", id, at] => {
+                let now: u64 = num(at)?;
+                self.hound(num(id)?)?.knock_down(now);
+                Ok(0)
+            }
+            ["hound_drop", id] => {
+                self.state
+                    .later
+                    .hounds
+                    .remove(&num::<u64>(id)?)
+                    .ok_or("工作犬不存在")?;
+                Ok(0)
+            }
             ["take_loot"] => {
                 let n = self.state.later.loot.len();
                 self.state.later.loot.clear();
@@ -212,6 +238,13 @@ impl CombatSystem {
         for hit in self.settle(ctx.now_ms()) {
             ctx.emit(hit);
         }
+    }
+    fn hound(&mut self, id: u64) -> Result<&mut mw_combat::Hound, String> {
+        self.state
+            .later
+            .hounds
+            .get_mut(&id)
+            .ok_or("工作犬不存在".into())
     }
     fn rig(&mut self, pos: [i32; 3]) -> Result<&mut Tower, String> {
         self.state

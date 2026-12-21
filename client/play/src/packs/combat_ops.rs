@@ -4,7 +4,8 @@
 use crate::survival::Mode;
 use crate::PackContext;
 use mw_mod_combat::host::{
-    sky_penalty, ActorInfo, ActorLookup, Cell, CombatHost, Ground, Target, MOB_KINDS,
+    sky_penalty, ActorInfo, ActorLookup, Cell, CombatHost, Compass, Ground, Target, HOUND_KIND,
+    MOB_KINDS,
 };
 use mw_runtime::ActorPose;
 use mw_vitals::DamageSource;
@@ -66,6 +67,54 @@ pub(crate) fn active_mobs(ctx: &PackContext<'_>) -> Vec<(u64, ActorPose)> {
         })
         .map(|r| (r.id, r.pose))
         .collect()
+}
+
+/// 在世的工作犬（活跃的，带位姿）。
+fn active_hounds(ctx: &PackContext<'_>) -> Vec<(u64, ActorPose)> {
+    ctx.actors
+        .active()
+        .filter(|r| ctx.actors.kind_name(r.kind) == Some(HOUND_KIND))
+        .map(|r| (r.id, r.pose))
+        .collect()
+}
+
+fn compass_key(c: Compass) -> &'static str {
+    match c {
+        Compass::N => "play.combat.dir_n",
+        Compass::NE => "play.combat.dir_ne",
+        Compass::E => "play.combat.dir_e",
+        Compass::SE => "play.combat.dir_se",
+        Compass::S => "play.combat.dir_s",
+        Compass::SW => "play.combat.dir_sw",
+        Compass::W => "play.combat.dir_w",
+        Compass::NW => "play.combat.dir_nw",
+    }
+}
+
+/// 工作犬：跟随玩家、吠叫提示敌人方位；宿主算决定，这里落实位姿与提示。
+fn step_hounds(host: &mut CombatHost, dt_ms: u64, ctx: &mut PackContext<'_>) {
+    let hounds = active_hounds(ctx);
+    if hounds.is_empty() {
+        return;
+    }
+    let ground = WorldGround {
+        world: ctx.world,
+        registry: ctx.registry,
+        env: ctx.env,
+    };
+    let p = ctx.player_pos;
+    let owner = [p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32];
+    let out = host.step_hounds(ctx.now_ms, dt_ms, &hounds, owner, &ground);
+    for (id, pose) in out.poses {
+        ctx.actors.set_pose(id, pose);
+    }
+    for b in out.barks {
+        let dir = crate::i18n::tr(compass_key(b.bark.direction));
+        ctx.notice(crate::i18n::tr_args(
+            "play.combat.hound_bark",
+            &[("dir", &dir)],
+        ));
+    }
 }
 
 /// 刷怪：宿主选落点，这里只负责在台账里生成并回报。
@@ -132,4 +181,5 @@ pub(crate) fn step_mob_ai(host: &mut CombatHost, dt_ms: u64, ctx: &mut PackConte
         ctx.actors.remove(burst.mob);
     }
     super::combat_sites::clear_broken(ctx, &out.broken);
+    step_hounds(host, dt_ms, ctx);
 }

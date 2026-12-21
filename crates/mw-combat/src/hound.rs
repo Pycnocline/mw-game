@@ -7,6 +7,10 @@ impl Hound {
     pub fn new() -> Self {
         Self::default()
     }
+    /// 已连续喂对的次数，驯服前给界面显示进度。
+    pub fn feeds(&self) -> u8 {
+        self.feeds
+    }
     pub fn tamed(&self) -> bool {
         self.feeds == 3
     }

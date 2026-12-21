@@ -48,6 +48,10 @@ pub struct CombatHost {
     pub(super) settled_ms: u64,
     /// 受袭后待瞬移的瞬移幼体：编号到受袭时刻（毫秒）；下次推进追击时落点，不入存档。
     pub(super) blink_due: BTreeMap<u64, u64>,
+    /// 世界进度阶段，决定工作犬是否出现；没有进度来源的宿主保持 0。不入存档。
+    pub(super) stage: u8,
+    /// 工作犬上次吠叫的时刻（毫秒），压住连续吠叫；不入存档。
+    pub(super) bark_at: BTreeMap<u64, u64>,
 }
 
 impl CombatHost {
@@ -58,6 +62,8 @@ impl CombatHost {
             seed,
             settled_ms: 0,
             blink_due: BTreeMap::new(),
+            stage: 0,
+            bark_at: BTreeMap::new(),
         };
         host.send(0, "mode regen_on_hit 1");
         host
@@ -105,6 +111,8 @@ impl CombatHost {
             seed: self.seed,
             settled_ms: self.settled_ms,
             blink_due: self.blink_due.clone(),
+            stage: self.stage,
+            bark_at: self.bark_at.clone(),
         }
     }
 
@@ -166,6 +174,18 @@ impl CombatHost {
             .collect();
         for id in gone {
             self.send(now_ms, &format!("despawn {id}"));
+        }
+        let gone_hounds: Vec<u64> = self
+            .view()
+            .later
+            .hounds
+            .keys()
+            .filter(|id| !live.contains(id))
+            .copied()
+            .collect();
+        for id in gone_hounds {
+            self.send(now_ms, &format!("hound_drop {id}"));
+            self.bark_at.remove(&id);
         }
     }
 

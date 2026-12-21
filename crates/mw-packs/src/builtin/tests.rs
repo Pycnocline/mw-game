@@ -67,7 +67,8 @@ fn actor_kinds_keep_the_persisted_registration_order() {
             "base:mob_wanderer",
             "base:mob_wanderer_ranged",
             "base:mob_shocker",
-            "base:mob_blinker"
+            "base:mob_blinker",
+            "base:fauna_work_hound"
         ]
     );
     let none = mw_runtime::resolve_packs(mw_runtime::ENGINE_VERSION, &[]).unwrap();

@@ -74,6 +74,10 @@ impl Later {
             }
         }
         self.sites.encode(w);
+        w.u32(self.hounds.len() as u32);
+        for (&id, h) in &self.hounds {
+            w.u64(id).bytes(&h.encode());
+        }
     }
     pub(super) fn decode(r: &mut Reader<'_>) -> Result<Self, String> {
         let mut l = Later::default();
@@ -136,6 +140,15 @@ impl Later {
             });
         }
         l.sites = crate::sites::Sites::decode(r)?;
+        for _ in 0..r.u32()? {
+            let id = r.u64()?;
+            if l.hounds
+                .insert(id, mw_combat::Hound::decode(r.bytes()?)?)
+                .is_some()
+            {
+                return Err("工作犬重复".into());
+            }
+        }
         Ok(l)
     }
 }

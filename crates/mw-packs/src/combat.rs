@@ -13,7 +13,7 @@ impl PackContent for Combat {
     }
 
     fn actor_kinds(&self) -> Vec<ActorKind> {
-        host::MOB_KINDS
+        host::ACTOR_KINDS
             .iter()
             .map(|&kind| ActorKind {
                 kind,

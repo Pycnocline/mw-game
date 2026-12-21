@@ -5,13 +5,14 @@ use crate::look_extra::LookLine;
 use crate::pack::{ActorTypeReg, GameplayPack};
 use crate::pack_ctx::{InteractionOutcome, PackContext};
 use crate::packs::combat_data::{
-    actor_regs, BONE_ITEM, COMBAT_PACK_ID, COMBAT_STATE_DOMAIN, MOB_ARCHER_KIND, MOB_BLINKER_KIND,
-    MOB_KINDS, MOB_SHOCKER_KIND, SHOCK_POWDER_ITEM,
+    actor_regs, BONE_ITEM, COMBAT_PACK_ID, COMBAT_STATE_DOMAIN, HOUND_KIND, HOUND_TAME_ITEM,
+    MOB_ARCHER_KIND, MOB_BLINKER_KIND, MOB_KINDS, MOB_SHOCKER_KIND, SHOCK_POWDER_ITEM,
 };
 use crate::packs::combat_ops::{step_mob_ai, try_spawn_mob, ActorBook};
 use crate::packs::combat_sites;
+use mw_combat::tools_hostile_fauna_later::HOUND_MIN_STAGE;
 use mw_items::{Catalog, DataError, ItemRegistry};
-use mw_mod_combat::host::{is_current_layout, validate, CombatHost, Strike};
+use mw_mod_combat::host::{is_current_layout, validate, CombatHost, Feed, Strike};
 use mw_runtime::local::Interval;
 use mw_runtime::StateStore;
 use mw_world::{BlockPos, World, WorldEvent};
@@ -59,6 +60,11 @@ impl CombatPack {
                 }
             };
             self.host = Some(host);
+            // 单机没有进度系统给阶段，工作犬从一开始就会出现（待接进度后改读真实阶段）。
+            self.host
+                .as_mut()
+                .expect("just installed")
+                .set_stage(HOUND_MIN_STAGE);
         }
         self.host.as_mut().expect("just installed")
     }
@@ -121,10 +127,48 @@ impl GameplayPack for CombatPack {
         dt_ms > 0
     }
 
+    fn on_use_actor(&mut self, actor_id: u64, ctx: &mut PackContext<'_>) -> InteractionOutcome {
+        let is_hound = ctx
+            .actors
+            .record(actor_id)
+            .is_some_and(|r| ctx.actors.kind_name(r.kind) == Some(HOUND_KIND));
+        let Some(held) = ctx.held_key().map(str::to_owned).filter(|_| is_hound) else {
+            return InteractionOutcome::Ignored;
+        };
+        let now = ctx.now_ms;
+        match self.core(ctx).feed_hound(now, actor_id, &held) {
+            Feed::Void => return InteractionOutcome::Ignored,
+            Feed::Reset => ctx.notice(crate::i18n::tr("play.combat.hound_refuses")),
+            Feed::Progress(n) => {
+                ctx.consume_held(1);
+                ctx.notice(crate::i18n::tr_args(
+                    "play.combat.hound_fed",
+                    &[("n", &n.to_string())],
+                ));
+            }
+            Feed::Tamed => {
+                // 只有油脂会被吃掉；已驯服后再递别的东西不扣。
+                if held == HOUND_TAME_ITEM {
+                    ctx.consume_held(1);
+                }
+                ctx.notice(crate::i18n::tr("play.combat.hound_tamed"));
+            }
+        }
+        InteractionOutcome::Consumed
+    }
+
     fn on_attack_actor(&mut self, actor_id: u64, ctx: &mut PackContext<'_>) -> InteractionOutcome {
         let Some(rec) = ctx.actors.record(actor_id) else {
             return InteractionOutcome::Ignored;
         };
+        // 工作犬不会死亡，被打只倒下一分钟。
+        if ctx.actors.kind_name(rec.kind) == Some(HOUND_KIND) {
+            let now = ctx.now_ms;
+            if self.core(ctx).hurt_hound(now, actor_id) {
+                ctx.notice(crate::i18n::tr("play.combat.hound_down"));
+            }
+            return InteractionOutcome::Consumed;
+        }
         if !ctx
             .actors
             .kind_name(rec.kind)
@@ -158,6 +202,24 @@ impl GameplayPack for CombatPack {
         _world: &World,
         _items: &ItemRegistry,
     ) -> Vec<LookLine> {
+        if kind_name == HOUND_KIND {
+            let hound = self
+                .host
+                .as_ref()
+                .and_then(|h| h.view().later.hounds.get(&actor_id));
+            let state = match hound {
+                Some(h) if h.tamed() => crate::i18n::tr("play.combat.hound_state_tamed"),
+                Some(h) => crate::i18n::tr_args(
+                    "play.combat.hound_state_wild",
+                    &[("n", &h.feeds().to_string())],
+                ),
+                None => crate::i18n::tr("play.combat.hound_state_unknown"),
+            };
+            return vec![
+                LookLine::brief(crate::i18n::tr("play.combat.hound")),
+                LookLine::brief(state),
+            ];
+        }
         if !MOB_KINDS.contains(&kind_name) {
             return Vec::new();
         }
