@@ -18,7 +18,7 @@ pub use buffers::Buffers;
 pub use conduits::{Conduits, LabelerAction};
 pub use containers::{ChestAccess, Containers, CHEST_SLOTS};
 pub use covers::{
-    CoverCfg, CoverError, Covers, MeterMode, FACES, METER_INTERVAL_MS, WHITELIST_MAX,
+    CoverCfg, CoverError, Covers, MeterMode, SignalSource, FACES, METER_INTERVAL_MS, WHITELIST_MAX,
 };
 pub use fluid_pipes::FluidPipes;
 /// 调度网的模块与扩位件规则，设置调度节点时用。

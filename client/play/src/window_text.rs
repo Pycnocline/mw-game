@@ -31,6 +31,7 @@ fn idle_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
         5 => crate::i18n::tr("play.factory.block.slots_busy"),
         6 => crate::i18n::tr("play.factory.block.missing_fluid"),
         7 => crate::i18n::tr("play.factory.block.fluid_full"),
+        8 => crate::i18n::tr("play.factory.block.switched_off"),
         _ => crate::i18n::tr("play.factory.block.no_order"),
     }
 }

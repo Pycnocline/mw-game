@@ -278,3 +278,4 @@ fn using_a_block_runs_its_handler_through_the_journal_and_unclaimed_blocks_are_r
 mod dispatch;
 mod frequency;
 mod web_ops;
+mod web_restart;

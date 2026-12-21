@@ -17,6 +17,8 @@ pub(super) struct ServerWorldState {
     pub(super) web: Option<crate::web::Feed>,
     /// 网页指令的操作号计数，只用来区分日志记录。
     pub(super) web_ops: u64,
+    /// 重放日志收集到的网页回执，接上网关时交还。
+    pub(super) web_done: Vec<(u64, crate::web::WebReceipt)>,
 }
 
 pub(super) fn parse_setblock(args: &[&str]) -> Result<ServerCommand> {

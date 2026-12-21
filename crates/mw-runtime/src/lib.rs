@@ -7,10 +7,12 @@ pub mod action;
 pub mod actors_save;
 mod command;
 mod context;
+mod erased;
 mod hot;
 mod joint;
 pub mod local;
 mod module;
+mod paged;
 mod persist;
 pub mod profile;
 mod region;
@@ -31,6 +33,7 @@ pub use module::{
 pub use mw_save::{
     load_all, save_all, Persist, Reader, SaveError as StoreError, StateStore, Writer,
 };
+pub use paged::{PagedState, SavedPage};
 pub use persist::{read_saved_packs, LoadReport, SaveError};
 pub use region::{
     step_shards, Par, RegionGrid, RegionId, Shard, SimPool, ThreadBudget, ThreadMode, WorldWorkers,

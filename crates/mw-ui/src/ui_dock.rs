@@ -116,7 +116,7 @@ impl Ui {
                 return vec![];
             }
         }
-        let scoped = self.scope.scoped_recipes(data.recipes);
+        let scoped = self.scope.cached_recipes(data.recipes, &self.dock.cache);
         let scoped_data = Data {
             items: data.items,
             recipes: &scoped,
@@ -167,7 +167,7 @@ impl Ui {
     ) {
         self.shifted_screen(data, player, machine, out);
         if let Some(rect) = self.dock_rect() {
-            let scoped = self.scope.scoped_recipes(data.recipes);
+            let scoped = self.scope.cached_recipes(data.recipes, &self.dock.cache);
             let scoped_data = Data {
                 items: data.items,
                 recipes: &scoped,

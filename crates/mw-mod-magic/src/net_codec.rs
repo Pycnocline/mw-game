@@ -1,6 +1,7 @@
 //! 存储网络系统的二进制存档：终端（沿用终端自己的编码）加端口。
 
 use crate::net::EssenceNet;
+use crate::net_pipe::{Dir, Pipe, PumpUnit};
 use crate::net_port::{Port, PortKind};
 use crate::net_tank::{Tank, TankKind};
 use crate::store::EssenceStore;
@@ -9,9 +10,10 @@ use mw_magic::magic_essence_network_storage::Kind;
 use mw_runtime::sites::Site;
 use mw_runtime::BlockPos;
 
-const VERSION: u8 = 2;
-/// 没有谐罐段、端口不带罐位置的旧格式，读入后下次写成当前版本。
+const VERSION: u8 = 3;
+/// 旧格式版本，读入后下次写成当前版本：v1 没有谐罐段、端口不带罐位置，v2 没有管段表和泵表。
 const NO_TANKS: u8 = 1;
+const NO_PIPES: u8 = 2;
 const NONE: u8 = 254;
 
 fn put_pos(out: &mut Vec<u8>, p: BlockPos) {
@@ -84,7 +86,7 @@ fn decode_port(bytes: &[u8], version: u8) -> Result<Port, String> {
         p.link = Some(get_pos(&mut r)?);
     }
     p.buf = r.amounts()?;
-    if version != NO_TANKS && r.u8()? == 1 {
+    if version > NO_TANKS && r.u8()? == 1 {
         p.tank = Some(get_pos(&mut r)?);
     }
     let o = r.u8()?;
@@ -140,7 +142,19 @@ fn get_tank(r: &mut Reader<'_>) -> Result<Tank, String> {
     Ok(t)
 }
 
-/// 整个系统：版本、结算时刻、终端表、谐罐表、端口表。
+fn get_pipe(r: &mut Reader<'_>) -> Result<Pipe, String> {
+    let mut pipe = Pipe::default();
+    for _ in 0..r.u8()? {
+        let k: Kind = byte_kind(r.u8()?).ok_or("未知谐质编号")?;
+        if pipe.allow.contains(&k) {
+            return Err("白名单重复".into());
+        }
+        pipe.allow.push(k);
+    }
+    Ok(pipe)
+}
+
+/// 整个系统：版本、结算时刻、终端表、谐罐表、管段表、泵表、端口表。
 impl EssenceNet {
     pub(crate) fn encode(&self) -> Vec<u8> {
         let mut out = vec![VERSION];
@@ -156,6 +170,17 @@ impl EssenceNet {
             put_pos(&mut out, *p);
             put_tank(&mut out, t);
         }
+        out.extend((self.pipes.len() as u32).to_le_bytes());
+        for (p, s) in &self.pipes {
+            put_pos(&mut out, *p);
+            out.push(s.allow.len() as u8);
+            out.extend(s.allow.iter().map(|k| kind_byte(*k)));
+        }
+        out.extend((self.pumps.len() as u32).to_le_bytes());
+        for (p, u) in &self.pumps {
+            put_pos(&mut out, *p);
+            out.push(Dir::ALL.iter().position(|d| *d == u.dir).unwrap_or(0) as u8);
+        }
         out.extend((self.ports.len() as u32).to_le_bytes());
         for (p, v) in &self.ports {
             put_pos(&mut out, *p);
@@ -167,7 +192,7 @@ impl EssenceNet {
     pub(crate) fn decode(bytes: &[u8]) -> Result<Self, String> {
         let mut r = Reader(bytes);
         let version = r.u8()?;
-        if version != VERSION && version != NO_TANKS {
+        if ![NO_TANKS, NO_PIPES, VERSION].contains(&version) {
             return Err("存档版本不符".into());
         }
         let mut out = Self {
@@ -183,7 +208,7 @@ impl EssenceNet {
             }
             out.terminals.insert(p, t);
         }
-        let tanks = if version == NO_TANKS { 0 } else { r.u32()? };
+        let tanks = if version > NO_TANKS { r.u32()? } else { 0 };
         for _ in 0..tanks {
             let p = get_pos(&mut r)?;
             let t = get_tank(&mut r)?;
@@ -191,6 +216,24 @@ impl EssenceNet {
                 return Err("存档重复占用同一位置".into());
             }
             out.tanks.insert(p, t);
+        }
+        let pipes = if version > NO_PIPES { r.u32()? } else { 0 };
+        for _ in 0..pipes {
+            let p = get_pos(&mut r)?;
+            let pipe = get_pipe(&mut r)?;
+            if out.occupied(p) {
+                return Err("存档重复占用同一位置".into());
+            }
+            out.pipes.insert(p, pipe);
+        }
+        let pumps = if version > NO_PIPES { r.u32()? } else { 0 };
+        for _ in 0..pumps {
+            let p = get_pos(&mut r)?;
+            let dir = *Dir::ALL.get(usize::from(r.u8()?)).ok_or("未知朝向")?;
+            if out.occupied(p) {
+                return Err("存档重复占用同一位置".into());
+            }
+            out.pumps.insert(p, PumpUnit { dir });
         }
         for _ in 0..r.u32()? {
             let p = get_pos(&mut r)?;
@@ -213,30 +256,4 @@ impl EssenceNet {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// 谐罐之前的 v1 字节手工拼出：一个没连任何东西的转换口。
-    #[test]
-    fn a_save_without_tanks_still_loads() {
-        let none = Default::default();
-        let mut port = vec![kind_code(PortKind::Converter), 0];
-        put_amounts(&mut port, &none);
-        port.extend([NONE, 0]);
-        put_amounts(&mut port, &none);
-        put_amounts(&mut port, &none);
-        port.push(0);
-        let mut bytes = vec![NO_TANKS];
-        bytes.extend(7u64.to_le_bytes());
-        bytes.push(0);
-        bytes.extend(0u32.to_le_bytes());
-        bytes.extend(1u32.to_le_bytes());
-        put_pos(&mut bytes, BlockPos::new(1, 2, 3));
-        put_block(&mut bytes, &port);
-
-        let net = EssenceNet::decode(&bytes).unwrap();
-        assert_eq!((net.settled, net.ports.len(), net.tanks.len()), (7, 1, 0));
-        let again = EssenceNet::decode(&net.encode()).unwrap();
-        assert_eq!(again.ports.len(), 1);
-    }
-}
+mod tests;

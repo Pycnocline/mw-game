@@ -3,12 +3,13 @@
 //! 网页指令没有会话，不能走玩家命令的触达与视线核对，所以走 `mw_actions::factory::run_factory_web`，
 //! 只放行选配方和 `route:` 设置。授权按玩家核对：要有 `web` 命令权限、未被封禁或踢出，且目标格所在
 //! 区块在该玩家的写授权内。通过后与玩家命令一样先写交接日志、再提交工厂域；日志记录用玩家编号和
-//! 递增的网页操作号，回执留空，所以崩溃重放只重做工厂域差量，结果与在线执行一致。
+//! 递增的网页操作号，所以崩溃重放只重做工厂域差量，结果与在线执行一致。一条指令的最后一条记录还带
+//! [`WebReceipt`]，重启时交还网关，同一指令重发不会再做一次。
 
 use super::grants::CommandPerm;
 use super::handoff::Ledger;
 use super::state::AuthorityState;
-use crate::web::{Action, Job};
+use crate::web::{Action, Job, WebReceipt};
 use anyhow::{anyhow, bail, Result};
 use mw_actions::factory::run_factory_web;
 use mw_journal::Handoff;
@@ -16,7 +17,6 @@ use mw_mod_factory::{FactoryOp, Kind};
 use mw_session::{Digest, OpId, PlayerId};
 use mw_world::{BlockPos, ChunkPos, CHUNK_SIZE};
 use serde_json::{json, Value};
-use std::sync::atomic::Ordering;
 
 fn chunk_of(pos: [i32; 3]) -> ChunkPos {
     ChunkPos::new(
@@ -33,7 +33,7 @@ impl AuthorityState {
             return;
         };
         for job in jobs {
-            if job.abandoned.load(Ordering::SeqCst) {
+            if !job.claim.start() {
                 continue;
             }
             let result = self.run_web_job(&job).map_err(|e| e.to_string());
@@ -48,10 +48,16 @@ impl AuthorityState {
         }
         match &job.action {
             Action::Op(op) => {
-                self.web_apply(player, op.clone())?;
-                Ok(json!({"pos": op.pos, "item": op.item}))
+                let result = json!({"pos": op.pos, "item": op.item});
+                self.web_apply(player, op.clone(), Some(&job.receipt(result.clone())))?;
+                Ok(result)
             }
-            Action::Target { node, item, keep } => self.web_target(player, *node, item, *keep),
+            Action::Target { node, item, keep } => {
+                let result = json!({"node": node, "item": item, "keep_at_least": keep});
+                let receipt = job.receipt(result.clone());
+                self.web_target(player, *node, (item, *keep), &receipt)?;
+                Ok(result)
+            }
         }
     }
 
@@ -60,9 +66,9 @@ impl AuthorityState {
         &mut self,
         player: PlayerId,
         node: [i32; 3],
-        item: &str,
-        keep: u32,
-    ) -> Result<Value> {
+        (item, keep): (&str, u32),
+        receipt: &WebReceipt,
+    ) -> Result<()> {
         let at = BlockPos::new(node[0], node[1], node[2]);
         let lines = self
             .factory
@@ -83,15 +89,17 @@ impl AuthorityState {
             n: 1,
         };
         if let Some(i) = old {
-            self.web_apply(player, configure(format!("route:del:{i}")))?;
+            // 不带回执：停在拆和装之间时，重发应当继续装完。
+            self.web_apply(player, configure(format!("route:del:{i}")), None)?;
         }
-        if let Err(e) = self.web_apply(player, configure(format!("{prefix}{keep}"))) {
+        let add = configure(format!("{prefix}{keep}"));
+        if let Err(e) = self.web_apply(player, add, Some(receipt)) {
             if let Some(line) = old_line {
-                let _ = self.web_apply(player, configure(line));
+                let _ = self.web_apply(player, configure(line), None);
             }
             return Err(e);
         }
-        Ok(json!({"node": node, "item": item, "keep_at_least": keep}))
+        Ok(())
     }
 
     fn next_web_op(&mut self) -> u64 {
@@ -100,7 +108,12 @@ impl AuthorityState {
     }
 
     /// 核对授权、规则，先写日志再提交工厂域。失败时状态不变。
-    fn web_apply(&mut self, player: PlayerId, op: FactoryOp) -> Result<u64> {
+    fn web_apply(
+        &mut self,
+        player: PlayerId,
+        op: FactoryOp,
+        receipt: Option<&WebReceipt>,
+    ) -> Result<()> {
         if !self.grants.may_edit(player, chunk_of(op.pos)) {
             bail!("no_access");
         }
@@ -114,7 +127,13 @@ impl AuthorityState {
         };
         let (now, web_op) = (self.world.now_ms(), self.next_web_op());
         let who = (player, OpId(web_op), now, Digest(0));
-        let logged = self.log_parts(Ledger::Server, who, Handoff::None, vec![part], &[])?;
+        let bytes = receipt.map(WebReceipt::encode).unwrap_or_default();
+        let ledger = if receipt.is_some() {
+            Ledger::Web
+        } else {
+            Ledger::Server
+        };
+        let logged = self.log_parts(ledger, who, Handoff::None, vec![part], &bytes)?;
         let host = self
             .factory
             .as_mut()
@@ -123,6 +142,6 @@ impl AuthorityState {
             self.void_logged(logged, player, OpId(web_op), now);
             return Err(e);
         }
-        Ok(self.factory.as_ref().map_or(0, |h| h.rev()))
+        Ok(())
     }
 }

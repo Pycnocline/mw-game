@@ -53,7 +53,7 @@ fn run(c: &Commands, s: &Sink, who: (u64, u32), version: u64, b: &str, now: u64)
 
 #[test]
 fn an_operator_places_an_order_once_and_a_retry_replays_the_receipt() {
-    let (c, s) = (Commands::new(), sink(Some(Role::Operate)));
+    let (c, s) = (Commands::open(None).unwrap(), sink(Some(Role::Operate)));
     let b = body(1, 7, "null", ORDER);
     let first = run(&c, &s, (9, 1), 3, &b, 1000);
     assert_eq!(first.0, "200 OK");
@@ -63,7 +63,7 @@ fn an_operator_places_an_order_once_and_a_retry_replays_the_receipt() {
 
 #[test]
 fn reusing_an_operation_number_for_other_content_conflicts() {
-    let (c, s) = (Commands::new(), sink(Some(Role::Operate)));
+    let (c, s) = (Commands::open(None).unwrap(), sink(Some(Role::Operate)));
     run(&c, &s, (9, 1), 3, &body(1, 7, "null", ORDER), 1000);
     let other = body(1, 7, "null", &ORDER.replace('4', "5"));
     assert_eq!(run(&c, &s, (9, 1), 3, &other, 1100).0, "409 Conflict");
@@ -71,7 +71,7 @@ fn reusing_an_operation_number_for_other_content_conflicts() {
 
 #[test]
 fn two_devices_may_use_the_same_operation_number() {
-    let (c, s) = (Commands::new(), sink(Some(Role::Operate)));
+    let (c, s) = (Commands::open(None).unwrap(), sink(Some(Role::Operate)));
     assert_eq!(
         run(&c, &s, (9, 1), 3, &body(1, 1, "null", ORDER), 0).0,
         "200 OK"
@@ -85,7 +85,7 @@ fn two_devices_may_use_the_same_operation_number() {
 
 #[test]
 fn the_envelope_must_name_the_paired_account_and_device() {
-    let (c, s) = (Commands::new(), sink(Some(Role::Manage)));
+    let (c, s) = (Commands::open(None).unwrap(), sink(Some(Role::Manage)));
     let out = run(&c, &s, (9, 2), 3, &body(1, 1, "null", ORDER), 0);
     assert_eq!(out.0, "403 Forbidden");
     assert!(out.1.contains("wrong_device"));
@@ -94,7 +94,7 @@ fn the_envelope_must_name_the_paired_account_and_device() {
 
 #[test]
 fn roles_gate_commands_and_a_hidden_base_is_refused() {
-    let (c, s) = (Commands::new(), sink(Some(Role::Operate)));
+    let (c, s) = (Commands::open(None).unwrap(), sink(Some(Role::Operate)));
     let out = run(&c, &s, (9, 1), 3, &body(1, 1, "null", TARGET), 0);
     assert!(out.1.contains("role_too_low"));
     let hidden = sink(None);
@@ -104,7 +104,7 @@ fn roles_gate_commands_and_a_hidden_base_is_refused() {
 
 #[test]
 fn a_stale_expectation_reports_the_current_version() {
-    let (c, s) = (Commands::new(), sink(Some(Role::Operate)));
+    let (c, s) = (Commands::open(None).unwrap(), sink(Some(Role::Operate)));
     let out = run(&c, &s, (9, 1), 8, &body(1, 1, "7", ORDER), 0);
     assert_eq!(out.0, "409 Conflict");
     assert!(out.1.contains(r#""current":8"#));
@@ -112,7 +112,7 @@ fn a_stale_expectation_reports_the_current_version() {
 
 #[test]
 fn a_host_refusal_is_not_recorded_so_the_same_op_can_retry() {
-    let c = Commands::new();
+    let c = Commands::open(None).unwrap();
     let mut s = sink(Some(Role::Operate));
     s.refuse = true;
     let b = body(1, 1, "null", ORDER);
@@ -124,7 +124,7 @@ fn a_host_refusal_is_not_recorded_so_the_same_op_can_retry() {
 
 #[test]
 fn malformed_input_and_floods_are_rejected() {
-    let (c, s) = (Commands::new(), sink(Some(Role::Operate)));
+    let (c, s) = (Commands::open(None).unwrap(), sink(Some(Role::Operate)));
     assert_eq!(run(&c, &s, (9, 1), 3, "{", 0).0, "400 Bad Request");
     let unknown = body(1, 1, "null", r#"{"type":"DeleteWorld"}"#);
     assert!(run(&c, &s, (9, 1), 3, &unknown, 0)
@@ -156,7 +156,7 @@ fn confirm(c: &Commands, s: &Sink, who: (u64, u32), t: u64, b: &str, now: u64) -
 
 #[test]
 fn a_risky_command_needs_its_ticket_once_and_only_from_the_same_device() {
-    let c = Commands::new();
+    let c = Commands::open(None).unwrap();
     let mut s = sink(Some(Role::Manage));
     s.risky = true;
     let b = body(1, 1, "null", TARGET);
@@ -188,7 +188,7 @@ fn a_risky_command_needs_its_ticket_once_and_only_from_the_same_device() {
 
 #[test]
 fn an_old_ticket_expires() {
-    let c = Commands::new();
+    let c = Commands::open(None).unwrap();
     let mut s = sink(Some(Role::Manage));
     s.risky = true;
     let b = body(1, 1, "null", TARGET);
@@ -200,7 +200,34 @@ fn an_old_ticket_expires() {
 
 #[test]
 fn commands_the_host_calls_safe_never_ask_for_a_ticket() {
-    let (c, s) = (Commands::new(), sink(Some(Role::Manage)));
+    let (c, s) = (Commands::open(None).unwrap(), sink(Some(Role::Manage)));
     let out = run(&c, &s, (9, 1), 3, &body(1, 1, "null", TARGET), 0);
     assert_eq!(out.0, "200 OK");
+}
+
+#[test]
+fn a_resend_after_a_restart_replays_the_saved_receipt() {
+    let dir = std::env::temp_dir().join(format!("mw-gateway-receipts-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let open = || Commands::open(Some(dir.clone())).unwrap();
+    let s = sink(Some(Role::Operate));
+    let b = body(1, 7, "null", ORDER);
+    let first = run(&open(), &s, (9, 1), 3, &b, 1000);
+    assert_eq!(run(&open(), &s, (9, 1), 3, &b, 2000), first);
+    assert_eq!(s.applied.load(Ordering::SeqCst), 1);
+    std::fs::write(dir.join("commands.bin"), b"junk").unwrap();
+    assert!(Commands::open(Some(dir.clone())).is_err());
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_restored_operation_is_not_applied_again() {
+    let (c, s) = (Commands::open(None).unwrap(), sink(Some(Role::Operate)));
+    let b = body(1, 7, "null", ORDER);
+    let hash = fingerprint(&Envelope::from_json(&b).unwrap());
+    assert!(c.restore((9, 1), 7, hash, &json!({"done": true}), 1000));
+    let again = run(&c, &s, (9, 1), 3, &b, 2000);
+    assert_eq!(again.0, "200 OK");
+    assert!(again.1.contains(r#""done":true"#), "{}", again.1);
+    assert_eq!(s.applied.load(Ordering::SeqCst), 0);
 }

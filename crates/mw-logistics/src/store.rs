@@ -22,6 +22,11 @@ pub trait ItemStore: Send + Sync {
     fn held(&self, _item: ItemId) -> Option<u32> {
         None
     }
+    /// Items held and the most the store can hold, for stock signals. Stores
+    /// that cannot tell say `None`.
+    fn fill_level(&self) -> Option<(u32, u32)> {
+        None
+    }
 }
 
 /// Fixed slot chest. Each slot holds one item kind up to `stack_limit`.
@@ -112,6 +117,11 @@ impl Chest {
 }
 
 impl ItemStore for Chest {
+    fn fill_level(&self) -> Option<(u32, u32)> {
+        let slots = u32::try_from(self.slots.len()).unwrap_or(u32::MAX);
+        Some((self.total(), slots.saturating_mul(self.stack_limit)))
+    }
+
     fn held(&self, item: ItemId) -> Option<u32> {
         Some(self.count_of(item))
     }

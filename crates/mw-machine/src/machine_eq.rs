@@ -32,6 +32,7 @@ impl PartialEq for Machine {
             && self.energy_used == other.energy_used
             && self.last_wait == other.last_wait
             && self.warm_ms == other.warm_ms
+            && self.paused == other.paused
     }
 }
 

@@ -36,6 +36,12 @@ impl StateStore for Prefixed<'_> {
     fn remove_state(&mut self, domain: &str) -> Result<(), StoreError> {
         self.0.remove_state(&Self::key(domain))
     }
+    fn begin_group(&mut self) -> bool {
+        self.0.begin_group()
+    }
+    fn end_group(&mut self, opened: bool, commit: bool) -> Result<(), StoreError> {
+        self.0.end_group(opened, commit)
+    }
 }
 
 impl SiteHost {

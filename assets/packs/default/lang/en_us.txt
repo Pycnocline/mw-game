@@ -891,6 +891,7 @@ play.factory.block.tier_low = Machine tier too low
 play.factory.block.missing_input = Missing {name}
 play.factory.block.output_full = {name} output full
 play.factory.block.slots_busy = All slots busy
+play.factory.block.switched_off = Switched off: signal too weak
 play.factory.block.missing_fluid = Missing fluid
 play.factory.block.fluid_full = Fluid tank full
 play.factory.gen_output = Output {now} / {max}
