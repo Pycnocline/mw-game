@@ -148,6 +148,16 @@ impl ProjectionSlot {
         self.loaded = Some(rec);
     }
 
+    /// 保留的上次位置记录（存档用）。
+    pub fn remembered(&self) -> Option<&LoadedRecord> {
+        self.remembered.as_ref()
+    }
+
+    /// 由存档里的当前加载与保留记录恢复。
+    pub fn from_parts(loaded: Option<LoadedRecord>, remembered: Option<LoadedRecord>) -> Self {
+        Self { loaded, remembered }
+    }
+
     /// 卸载当前投影，位置记录保留。
     pub fn unload(&mut self) {
         self.loaded = None;
