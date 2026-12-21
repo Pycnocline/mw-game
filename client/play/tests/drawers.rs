@@ -53,11 +53,17 @@ fn each_cabinet_slot_holds_far_more_than_a_stack() {
         let store = g.chest_at(at).expect(name);
         let mut c = store.write().unwrap();
         assert_eq!(c.slots().len(), slots, "{name}");
-        // 一种物品能放满它占的格：多余的放进别的空格（箱子规则），所以只塞一种时总量不超过格数乘容量。
-        let put = c.give(stack(3, slots as u32 * cap + 100));
-        assert_eq!(put, slots as u32 * cap, "{name} 总容量");
-        assert_eq!(c.count_of(3), slots as u32 * cap, "{name}");
+        // 一种物品只占一格：同种物品最多放满一格，多的退回；不同物品各占一格。
+        for k in 0..slots as u32 {
+            assert_eq!(
+                c.give(stack(3 + k, cap + 100)),
+                cap,
+                "{name} 第 {k} 种物品占一格"
+            );
+            assert_eq!(c.count_of(3 + k), cap, "{name}");
+        }
         assert_eq!(c.space_for(3), 0, "{name} 已满");
+        assert_eq!(c.give(stack(3, 1)), 0, "{name} 同种不再开新格");
     }
 }
 
@@ -110,14 +116,14 @@ fn depth_kits_add_one_base_capacity_each_up_to_three_and_survive_a_save() {
             assert!(g.install_depth_kit(at), "第 {kits} 个");
         }
         assert!(!g.install_depth_kit(at), "最多 3 个");
-        // 总容量 2 格 × 4096。
+        // 一种物品只占一格，所以同种物品最多放满一格 4096。
         assert_eq!(
             g.chest_at(at)
                 .unwrap()
                 .write()
                 .unwrap()
                 .give(stack(3, 9000)),
-            8192
+            4096
         );
         g.save().unwrap();
         (at, chest_at)
@@ -127,7 +133,7 @@ fn depth_kits_add_one_base_capacity_each_up_to_three_and_survive_a_save() {
     let store = g.chest_at(at).unwrap();
     assert_eq!(
         store.read().unwrap().count_of(3),
-        8192,
+        4096,
         "读档后内容与容量都还在"
     );
     assert_eq!(store.read().unwrap().slot_cap(), Some(4096));

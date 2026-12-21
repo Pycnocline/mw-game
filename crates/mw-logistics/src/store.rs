@@ -29,6 +29,8 @@ pub trait ItemStore: Send + Sync {
 pub struct Chest {
     slots: Vec<Option<Stack>>,
     stack_limit: u32,
+    /// Drawer cabinets: one kind occupies one slot.
+    unique: bool,
 }
 
 impl Chest {
@@ -36,7 +38,19 @@ impl Chest {
         Self {
             slots: vec![None; slots],
             stack_limit,
+            unique: false,
         }
+    }
+
+    /// A drawer cabinet: one kind occupies at most one slot.
+    pub fn with_unique_kind(mut self, unique: bool) -> Self {
+        self.unique = unique;
+        self
+    }
+
+    /// Whether one kind may occupy only one slot.
+    pub fn is_unique_kind(&self) -> bool {
+        self.unique
     }
 
     /// Most items one slot holds.
@@ -112,7 +126,8 @@ impl ItemStore for Chest {
                 left -= n;
             }
         }
-        for slot in self.slots.iter_mut().filter(|s| s.is_none()) {
+        let held = self.unique && self.slots.iter().flatten().any(|s| s.item == stack.item);
+        for slot in self.slots.iter_mut().filter(|s| s.is_none() && !held) {
             if left == 0 {
                 break;
             }
@@ -122,6 +137,9 @@ impl ItemStore for Chest {
                 count: n,
             });
             left -= n;
+            if self.unique {
+                break;
+            }
         }
         stack.count - left
     }

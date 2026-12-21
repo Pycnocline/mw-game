@@ -115,7 +115,10 @@ impl Chest {
                 left -= n;
             }
         }
-        for slot in self.slots.iter_mut().filter(|s| s.is_none()) {
+        // 抽屉柜一种物品只占一格：已有同种或刚开了一格就不再开新格。
+        let held = cap.is_some() && self.slots.iter().flatten().any(|s| s.same_kind(&stack));
+        let empty = self.slots.iter_mut().filter(|s| s.is_none() && !held);
+        for slot in empty.take(if cap.is_some() { 1 } else { usize::MAX }) {
             if left == 0 {
                 break;
             }
@@ -162,7 +165,6 @@ pub struct Chests {
     pub(crate) kinds: Vec<(BlockId, usize, Option<u32>)>,
     buffers: Vec<(BlockId, u8)>,
     pub(crate) hub: Option<BlockId>,
-    /// 联柜延伸件：贴着联柜器（或另一个延伸件）时各加 6 格范围。
     #[cfg_attr(not(feature = "factory"), allow(dead_code))]
     pub(crate) relay: Option<BlockId>,
     /// 管线接过的联柜器位置，用来稳定地给出端点身份。

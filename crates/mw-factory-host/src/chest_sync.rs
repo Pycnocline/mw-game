@@ -78,11 +78,12 @@ impl ChestSync {
     pub fn clear_removed(&mut self, cache: &Containers, source: &dyn ChestSource) {
         for (pos, handle) in cache.cached_chests() {
             if source.slots(arr(pos)).is_none() && self.loaded.remove(&pos).is_some() {
-                let (len, limit) = {
+                let (len, limit, unique) = {
                     let c = handle.read().unwrap_or_else(|e| e.into_inner());
-                    (c.slots().len(), c.stack_limit())
+                    (c.slots().len(), c.stack_limit(), c.is_unique_kind())
                 };
-                *handle.write().unwrap_or_else(|e| e.into_inner()) = Chest::new(len, limit);
+                *handle.write().unwrap_or_else(|e| e.into_inner()) =
+                    Chest::new(len, limit).with_unique_kind(unique);
             }
         }
     }
@@ -94,13 +95,18 @@ impl ChestSync {
                 continue;
             };
             // 抽屉柜每格容量与普通箱不同，沿用句柄原有的格容量。
+            let drawer = source.slot_cap(arr(pos)).is_some()
+                || handle
+                    .read()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .is_unique_kind();
             let limit = source.slot_cap(arr(pos)).unwrap_or_else(|| {
                 handle
                     .read()
                     .unwrap_or_else(|e| e.into_inner())
                     .stack_limit()
             });
-            let mut chest = Chest::new(slots.len(), limit);
+            let mut chest = Chest::new(slots.len(), limit).with_unique_kind(drawer);
             for (i, slot) in slots.iter().enumerate() {
                 let stack = match slot {
                     None => continue,

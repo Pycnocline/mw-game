@@ -53,7 +53,7 @@ impl Containers {
         self.hub.is_some() && world.block(pos) == self.hub
     }
 
-    fn is_drawer_at(&self, world: &World, pos: BlockPos) -> bool {
+    pub(super) fn is_drawer_at(&self, world: &World, pos: BlockPos) -> bool {
         let block = world.block(pos);
         self.drawers.iter().any(|d| Some(d.0) == block)
     }

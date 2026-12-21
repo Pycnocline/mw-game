@@ -173,7 +173,10 @@ impl Containers {
             return Some(c.clone());
         }
         let (slots, limit) = self.slots_of(world, pos)?;
-        let chest = Arc::new(RwLock::new(Chest::new(slots, limit)));
+        let drawer = self.is_drawer_at(world, pos);
+        let chest = Arc::new(RwLock::new(
+            Chest::new(slots, limit).with_unique_kind(drawer),
+        ));
         self.chests.insert(pos, chest.clone());
         Some(chest)
     }
