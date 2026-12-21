@@ -1,8 +1,9 @@
 //! 先统一方块名称，再把遗迹、岛和区域矿床挂到无图形的生成阶段。
+use crate::late::{late_blocks, LATE};
 use mw_oredist::{builtin_tables, ClumpStage, RegionDeposits, RegionTable, ScatterStage};
 use mw_ruins::{island_worldgen, IslandBlocks, IslandStage, RuinBlocks, RuinStage};
 use mw_world::{BlockDef, BlockRegistry, Chunk, ChunkPos, Registry, AIR};
-use mw_worldgen::{Palette, WorldGen, GENERATOR_VERSION};
+use mw_worldgen::{LateCaveStage, LateTerrainStage, Palette, WorldGen, GENERATOR_VERSION};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 旧档保留原版的生成阶段与方块编号。扩展预设有独立版本，只有新档显式启用。
@@ -55,7 +56,7 @@ fn register_devices(blocks: &mut Registry, structures: &[&str]) -> Result<(), St
 impl Generators {
     /// 创建全部区域的共同名称表。基础调色板的编号始终排在新增条目前。
     pub fn new(seed: i64) -> Result<Self, String> {
-        Self::build(seed, None)
+        Self::build(seed, None, None)
     }
 
     /// 桌面存档保持设备、结构、稀有矿与出生地保底编号。扩展档在已有方块表后追加设备。
@@ -64,16 +65,22 @@ impl Generators {
         overrides: Option<&str>,
         structures: &[&str],
     ) -> Result<Self, String> {
-        let mut gen = Self::build(seed, overrides.map(|_| structures))?;
+        // 扩展档的设备排在额外方块之后、后期地形方块之前，旧编号不变。
+        let mut gen = match overrides {
+            Some(_) => Self::build(seed, Some(structures), None)?,
+            None => Self::build(seed, None, Some(structures))?,
+        };
         if let Some(text) = overrides {
             gen.restore_overrides(text)?;
-        } else {
-            register_devices(&mut gen.blocks, structures)?;
         }
         Ok(gen)
     }
 
-    fn build(seed: i64, desktop: Option<&[&str]>) -> Result<Self, String> {
+    fn build(
+        seed: i64,
+        desktop: Option<&[&str]>,
+        devices_after: Option<&[&str]>,
+    ) -> Result<Self, String> {
         if GENERATOR_VERSION != LEGACY {
             return Err("基础生成器版本变更，需明确旧档兼容策略".into());
         }
@@ -90,6 +97,16 @@ impl Generators {
         }
         let mut extra = Vec::new();
         for name in names {
+            let id = format!("base:{name}");
+            if blocks.lookup(&id).is_none() {
+                blocks.register(BlockDef::solid(&id, 0))?;
+            }
+            extra.push(id);
+        }
+        if let Some(structures) = devices_after {
+            register_devices(&mut blocks, structures)?;
+        }
+        for name in LATE {
             let id = format!("base:{name}");
             if blocks.lookup(&id).is_none() {
                 blocks.register(BlockDef::solid(&id, 0))?;
@@ -239,6 +256,9 @@ fn region(
         g.insert_after("ores", Box::new(stage));
     }
     if t.region == "home" {
+        let late = late_blocks(blocks)?;
+        g.insert_after("lava", Box::new(LateCaveStage::new(late)));
+        g.insert_after("cave-flora", Box::new(LateTerrainStage::new(late)));
         let blocks = RuinBlocks {
             air: AIR,
             brick: id("ruin_brick")?,

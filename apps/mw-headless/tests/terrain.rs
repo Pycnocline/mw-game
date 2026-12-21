@@ -167,7 +167,8 @@ fn player_edits_outweigh_generated_digest_and_missing_chunks_use_the_saved_versi
     dir.run("1 1 2 1 base:worldext open 2", &["--load", "copy"], false);
     let log = "0 1 3 0 base:worldext generate home 0 3 0";
     let fresh = dir.run(log, &["--seed", "17", "--save", "new"], true);
-    let gen = Generators::new(17).unwrap();
+    // 新档与桌面一致：设备排在后期方块之前，期望值要用同一份登记表。
+    let gen = Generators::for_host(17, None, &mw_mod_structure::KILN_BLOCKS).unwrap();
     let extended = gen
         .region(EXTENDED, "home")
         .unwrap()

@@ -5,6 +5,7 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 mod generators;
+mod late;
 pub use generators::{Generators, EXTENDED, LEGACY};
 use mw_runtime::{BuildError, Builder, Context, Module, Reader, System, Wake, Writer};
 use mw_world::{Chunk, ChunkPos};

@@ -21,6 +21,9 @@ pub mod guarantee;
 mod harvest;
 pub mod hash;
 pub mod land;
+pub mod late_caves;
+pub mod late_landmarks;
+pub mod late_terrain;
 pub mod lattice;
 pub mod lava;
 pub mod newworld;
@@ -48,6 +51,8 @@ pub use flat::{FLAT_PRESET, FLAT_SURFACE};
 pub use fluids::LatticeFields;
 pub use generator::{GenCtx, Stage, WorldGen};
 pub use hash::{seed_from_text, GENERATOR_VERSION};
+pub use late_caves::LateCaveStage;
+pub use late_terrain::{LateBlocks, LateTerrainStage};
 pub use newworld::{
     decode_overrides, encode_overrides, new_world, new_world_with, restore_world, NewWorld,
 };
