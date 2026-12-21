@@ -61,7 +61,7 @@ pub const INGREDIENTS: &[(&str, &str, Option<Category>, u32)] = &[
     ("base:produce_shroom", "菇", Some(Category::Produce), 1),
     ("base:produce_tomato", "番茄", Some(Category::Produce), 1),
     ("base:sugar", "糖", None, 1),
-    ("base:tofu", "豆腐", Some(Category::MeatEgg), 2),
+    ("base:tofu", "豆腐", Some(Category::PlantProtein), 2),
     ("base:wild_fruit", "野果", Some(Category::Produce), 1),
 ];
 

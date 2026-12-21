@@ -593,13 +593,13 @@
       "kind": "item",
       "class": "dish",
       "tier": "0",
-      "role": "炒：切、煎；1 份豆腐加 2 份豆；饱足 7；类别 肉蛋、蔬果",
+      "role": "炒：切、煎；1 份豆腐加 2 份豆；饱足 7；类别 植物蛋白、蔬果",
       "origin": "覆盖核对",
       "phase": "later",
       "attrs": {
         "craft": "炒",
         "satiety": "7",
-        "groups": "肉蛋、蔬果",
+        "groups": "植物蛋白、蔬果",
         "cd30": "植物蛋白类"
       },
       "existing": [
@@ -709,13 +709,13 @@
       "kind": "item",
       "class": "dish",
       "tier": "0",
-      "role": "串：切、烤；1 份豆腐加 1 份葱；饱足 3；类别 肉蛋、蔬果",
+      "role": "串：切、烤；1 份豆腐加 1 份葱；饱足 3；类别 植物蛋白、蔬果",
       "origin": "覆盖核对",
       "phase": "later",
       "attrs": {
         "craft": "串",
         "satiety": "3",
-        "groups": "肉蛋、蔬果",
+        "groups": "植物蛋白、蔬果",
         "cd30": "植物蛋白类"
       },
       "existing": [
@@ -802,13 +802,13 @@
       "kind": "item",
       "class": "dish",
       "tier": "0",
-      "role": "夹：切、煎、烤；2 份麦粉加 1 份豆腐加 1 份甘蓝；饱足 10；类别 谷物、肉蛋、蔬果",
+      "role": "夹：切、煎、烤；2 份麦粉加 1 份豆腐加 1 份甘蓝；饱足 10；类别 谷物、植物蛋白、蔬果",
       "origin": "覆盖核对",
       "phase": "later",
       "attrs": {
         "craft": "夹",
         "satiety": "10",
-        "groups": "谷物、肉蛋、蔬果",
+        "groups": "谷物、植物蛋白、蔬果",
         "cd30": "植物蛋白类"
       },
       "existing": [
@@ -987,13 +987,13 @@
       "kind": "item",
       "class": "dish",
       "tier": "0",
-      "role": "煎：煎；1 份豆腐；饱足 2；类别 肉蛋",
+      "role": "煎：煎；1 份豆腐；饱足 2；类别 植物蛋白",
       "origin": "覆盖核对",
       "phase": "later",
       "attrs": {
         "craft": "煎",
         "satiety": "2",
-        "groups": "肉蛋",
+        "groups": "植物蛋白",
         "cd30": "植物蛋白类"
       },
       "existing": [
@@ -1011,13 +1011,13 @@
       "kind": "item",
       "class": "dish",
       "tier": "0",
-      "role": "煎：煎；1 份豆腐加 1 份辣椒；饱足 3；类别 肉蛋、蔬果",
+      "role": "煎：煎；1 份豆腐加 1 份辣椒；饱足 3；类别 植物蛋白、蔬果",
       "origin": "覆盖核对",
       "phase": "later",
       "attrs": {
         "craft": "煎",
         "satiety": "3",
-        "groups": "肉蛋、蔬果",
+        "groups": "植物蛋白、蔬果",
         "cd30": "植物蛋白类"
       },
       "existing": [
@@ -1730,7 +1730,7 @@
       "kind": "item",
       "class": "ingredient",
       "tier": "0",
-      "role": "肉蛋食材，饱足值 2；2 份豆磨浆加盐煮凝而成；让不养家畜也能凑齐肉蛋类营养的素食来源",
+      "role": "植物蛋白食材，饱足值 2；2 份豆磨浆加盐煮凝而成；不养家畜的素食蛋白来源，按植物蛋白归类，不计入肉蛋类营养",
       "origin": "覆盖核对",
       "phase": "later",
       "attrs": {

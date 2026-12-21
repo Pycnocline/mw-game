@@ -17,7 +17,7 @@
 | `base:lift_pad` | 升降台 | t1 | 同一纵列、相隔不超过 32 格的两块之间，跳跃上行、潜行下行，瞬间到达 | `utility-blocks` |
 | `base:relic_chest` | 遗物箱 | — | 死亡时在死亡位置生成，存入背包物品；只有死者或队伍成员能开，不被爆炸破坏；一开始就生效，不用制作 | `utility-blocks` |
 | `base:glider` | 滑翔翼 | t1 | 手持展开，下落每秒 2 格，水平每秒 8 格 | `utility-blocks` |
-| `base:wrench` | 扳手 | t1 | 右键旋转，潜行右键预览拆卸并重新检查目标身份、版本与权限；拆下的设备保留六面设置 | `misc-gadgets` |
+| `base:wrench` | 多用扳手 | t1 | 右键旋转，潜行右键预览拆卸并重新检查目标身份、版本与权限；拆下的设备保留六面设置；与物流的 `base:tool_wrench`（物流扳手）并存，各管各的 | `misc-gadgets` |
 | `base:drop_collector` | 掉落收集器 | t1 | 把 5×5×3 范围内的掉落物吸入内置 9 格仓库，可被物流抽取，不耗电 | `misc-gadgets` |
 | `base:campfire` | 营火 | t0 | 野外营地点光源，亮度 12，木柴烧 8 分钟，半径 8 格内敌对生物不生成；与睡袋、远行背囊组成营地，不改变重生点，也不做烹饪（补充） | `night-darkness`、`field-bedroll` |
 | `base:sponge` | 海绵 | t0 | 放下后吸走半径 4 格内的水源块，吸满变湿海绵，在熔炉里烘干复用；施工排水用（补充） | `utility-blocks` |

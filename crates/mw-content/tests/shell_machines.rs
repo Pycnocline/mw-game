@@ -95,10 +95,13 @@ fn recipe_split_follows_machine_families() {
         "alloyer_t3",
         "alloyer_t4",
         "alloyer_t5",
+        "recycler_t3",
+        "recycler_t4",
+        "recycler_t5",
     ] {
         want.insert(k.to_string());
     }
-    assert_eq!(want.len(), 44);
+    assert_eq!(want.len(), 47);
     assert_eq!(
         workbench,
         want.iter().map(String::as_str).collect::<BTreeSet<_>>()
@@ -112,11 +115,17 @@ fn recipe_split_follows_machine_families() {
     // 其余走装配机：225 个壳减 40 台升级，加洁净车间的 6 个壳。
     // 手摇发电机是零档，走装配机，再加 1。
     // 后期分组的 145 个新壳都没有行为映射与上一档升级关系，全部走装配机。
-    assert_eq!(asm, 185 + 6 + 1 + 145 - 4);
+    assert_eq!(asm, 185 + 6 + 1 + 145 - 4 - 3);
     // 行为映射：升级配方 40 台，起始档 3 台（洗选机、分离机、二档冷却器），洁净车间 4 台，
     // 装配线 5 台，冶炼结构无配方口 5 个（物料入、出，流体入，耗材，排放）。合金炉 5 台（升级 4 加起始档 1）。共 62。
     let mut want_mapped = want;
-    for k in ["washer_t1", "separator_t3", "cooler_t2", "alloyer_t1"] {
+    for k in [
+        "washer_t1",
+        "separator_t3",
+        "cooler_t2",
+        "alloyer_t1",
+        "recycler_t2",
+    ] {
         want_mapped.insert(k.to_string());
     }
     (3..=6).for_each(|t| {
@@ -228,7 +237,7 @@ fn shell_behaviors_install_on_the_full_registry_and_skip_on_old_ones() {
     // 跳过的恰为映射里的 56 台壳：38 台加工机、2 块光伏、2 块电池，洁净车间 4、装配线 5，
     // 再加无配方口 5 个；电缆与二档冷却器旧表已有。
     // 38 = 原 26 台，加洗选机 4、分离机 4、熔炉 2、冷却器 3 至 4 档 2 台。
-    assert_eq!(c.skipped_blocks().len(), 38 + 2 + 2 + 4 + 5 + 5 + 5);
+    assert_eq!(c.skipped_blocks().len(), 38 + 2 + 2 + 4 + 5 + 5 + 5 + 4);
 }
 
 #[test]

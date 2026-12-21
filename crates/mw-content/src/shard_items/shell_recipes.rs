@@ -28,6 +28,7 @@ const FAMILIES: &[(&str, &str)] = &[
     ("furnace", "furnace"),
     ("cooler", "cooler_t2"),
     ("alloyer", "alloyer_t1"),
+    ("recycler", "recycler_t2"),
 ];
 
 /// 一批机器壳配方的数量统计。
@@ -67,7 +68,8 @@ fn predecessor(key: &str) -> Option<String> {
     let (_, first) = FAMILIES.iter().find(|(s, _)| *s == stem)?;
     match tier {
         0 | 1 => None,
-        2 => Some((*first).to_owned()),
+        // 起始档不是一档的系列（回收机从二档起），起始档自己没有上一档。
+        2 => (*first != key).then(|| (*first).to_owned()),
         n => Some(format!("{stem}_t{}", n - 1)),
     }
 }

@@ -21,6 +21,7 @@ pub mod cleanroom_recipes;
 mod cooler;
 mod groups;
 mod ore_recipes;
+mod recycle_recipes;
 mod shell_recipes;
 pub use alloy_recipes::{alloy_recipes, ALLOYER_STATION};
 pub use balance::{
@@ -34,6 +35,7 @@ pub use cooler::{
 };
 pub use groups::{ShardGroup, ENDGAME_GROUPS, INDUSTRY_GROUPS, MAGIC_GROUPS};
 pub use ore_recipes::{ore_byproducts, ore_recipes};
+pub use recycle_recipes::{recycle_byproducts, recycle_recipes, RECYCLER_STATION};
 pub use shell_recipes::{mapped_shell_keys, shell_recipes, shell_tier, ShellRecipeCount};
 
 /// 没有分片给出堆叠上限时的默认值，与现有物品表一致。
@@ -58,6 +60,8 @@ pub struct ShardReport {
     pub ore_recipes: usize,
     /// 合金炉的暂定合金配方数，见 `alloy_recipes`。
     pub alloy_recipes: usize,
+    /// 回收机的暂定拆解配方数，见 `recycle_recipes`。
+    pub recycle_recipes: usize,
     /// 机器壳放置物品的暂定配方：工作台升级配方与装配机配方各多少条。
     pub shell_recipes: ShellRecipeCount,
     /// 洁净车间的暂定配方数（切片与制芯片，见 `cleanroom_recipes`）。
@@ -280,6 +284,9 @@ pub fn append_shard_items(
     let alloys = alloy_recipes(&all_known);
     report.alloy_recipes = alloys.len();
     recipes.extend(alloys);
+    let recycled = recycle_recipes(&all_known);
+    report.recycle_recipes = recycled.len();
+    recipes.extend(recycled);
     recipes.extend(shell);
     report.shell_recipes = count;
     catalog.append(

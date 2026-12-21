@@ -101,7 +101,8 @@ fn sample_4_tofu_keeps_source_and_class_override() {
     for e in f.iter().flat_map(|f| &f.entries) {
         if let Some(class) = e.attrs.get("cd30") {
             assert_eq!(class, "植物蛋白类");
-            assert!(e.role.contains("肉蛋"));
+            // Jerry 2026-12-21 定：豆腐按植物蛋白，登记册不再写肉蛋。
+            assert!(e.role.contains("植物蛋白") && !e.role.contains("肉蛋食材"));
             affected.insert(e.listed_as.as_str());
         }
     }

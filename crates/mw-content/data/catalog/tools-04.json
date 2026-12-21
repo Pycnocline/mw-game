@@ -1430,10 +1430,10 @@
       "ids": [
         "base:wrench"
       ],
-      "name": "扳手",
+      "name": "多用扳手",
       "kind": "item",
       "tier": "t1",
-      "role": "右键旋转，潜行右键预览拆卸并重新检查目标身份、版本与权限；拆下的设备保留六面设置",
+      "role": "右键旋转，潜行右键预览拆卸并重新检查目标身份、版本与权限；拆下的设备保留六面设置；与物流的 `base:tool_wrench`（物流扳手）并存，各管各的",
       "origin": "misc-gadgets",
       "phase": "later",
       "existing": [

@@ -93,6 +93,7 @@ fn rows() -> Vec<Row> {
                         "谷物" => Category::Grain,
                         "蔬果" => Category::Produce,
                         "肉蛋" => Category::MeatEgg,
+                        "植物蛋白" => Category::PlantProtein,
                         _ => Category::Dairy,
                     })
                     .collect(),

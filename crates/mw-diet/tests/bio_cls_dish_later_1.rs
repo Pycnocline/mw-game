@@ -34,7 +34,7 @@ base:dish_pickle_chili|腌辣椒|腌|切,发酵|produce_chili*2,salt*1|2|蔬果|
 base:dish_stirfry_egg_tomato|番茄炒蛋|炒|切,煎|egg*1,produce_tomato*2|5|肉蛋,蔬果|0|-
 base:dish_stirfry_meat_chili|辣椒炒肉|炒|切,煎|meat_raw*1,produce_chili*2|6|肉蛋,蔬果|0|-
 base:dish_stirfry_meat_cabbage|甘蓝炒肉|炒|切,煎|meat_raw*1,produce_cabbage*2|6|肉蛋,蔬果|0|-
-base:dish_stirfry_tofu_bean|豆腐炒豆|炒|切,煎|tofu*1,produce_bean*2|7|肉蛋,蔬果|0|-
+base:dish_stirfry_tofu_bean|豆腐炒豆|炒|切,煎|tofu*1,produce_bean*2|7|植物蛋白,蔬果|0|-
 base:dish_stirfry_fish_leek|葱炒鱼|炒|切,煎|fish_raw*1,produce_leek*2|5|肉蛋,蔬果|0|-
 base:dish_skewer_meat_chili|辣椒肉串|串|切,烤|meat_raw*1,produce_chili*1|5|肉蛋,蔬果|0|-
 base:dish_skewer_meat_shroom|菇肉串|串|切,烤|meat_raw*1,produce_shroom*1|5|肉蛋,蔬果|0|-
@@ -97,6 +97,7 @@ fn rows() -> Vec<Row> {
                         "谷物" => Category::Grain,
                         "蔬果" => Category::Produce,
                         "肉蛋" => Category::MeatEgg,
+                        "植物蛋白" => Category::PlantProtein,
                         _ => Category::Dairy,
                     })
                     .collect(),

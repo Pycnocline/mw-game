@@ -82,6 +82,13 @@ pub const STATION_BALANCE: &[StationBalance] = &[
         power: 1,
         default_ms: 4000,
     },
+    // 回收机：同系列各档共用一份拆解表（损耗未声明，暂定）。
+    StationBalance {
+        station: "recycler_t2",
+        tier: 2,
+        power: 1,
+        default_ms: 3000,
+    },
 ];
 
 /// 查工位的暂定参数。
