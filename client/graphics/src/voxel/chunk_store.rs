@@ -1,9 +1,9 @@
 //! Chunk storage inside the renderer: upload by revision, removal, counts.
 use super::arena::{Arena, Slice};
+use super::layers::LayerTable;
 use super::shadow_cache::ShadowCache;
 use super::stats::VoxelStats;
 use super::{GpuChunk, VoxelRenderer};
-use mw_scene::voxel::vertex::pack as pack_vertices;
 use mw_scene::voxel::{ChunkMesh, Frustum, MeshPart};
 use std::collections::HashSet;
 use wgpu::*;
@@ -27,9 +27,10 @@ fn upload_part(
     device: &Device,
     queue: &Queue,
     part: &MeshPart,
+    layers: &LayerTable,
 ) -> Option<Slice> {
     (part.is_valid() && !part.is_empty())
-        .then(|| arena.alloc(device, queue, &pack_vertices(&part.vertices), &part.indices))
+        .then(|| arena.alloc(device, queue, &layers.pack(&part.vertices), &part.indices))
 }
 
 impl VoxelRenderer {
@@ -46,12 +47,19 @@ impl VoxelRenderer {
             self.remove(m.key);
             let chunk = GpuChunk {
                 revision: m.revision,
-                opaque: upload_part(&mut self.arena, device, &self.queue, &m.opaque),
+                opaque: upload_part(
+                    &mut self.arena,
+                    device,
+                    &self.queue,
+                    &m.opaque,
+                    &self.layers,
+                ),
                 translucent: upload_part(
                     &mut self.translucent_arena,
                     device,
                     &self.queue,
                     &m.translucent,
+                    &self.layers,
                 ),
             };
             self.chunks.insert(m.key, chunk);
@@ -74,7 +82,8 @@ impl VoxelRenderer {
     /// Replaces all dynamic models (dropped items and actors) using the 3-slot
     /// dynamic ring buffer; drawn in a single merged call without touching terrain chunks.
     pub fn set_dynamic(&mut self, device: &Device, meshes: &[ChunkMesh]) {
-        self.dynamic.upload(device, &self.queue, meshes);
+        self.dynamic
+            .upload(device, &self.queue, meshes, &self.layers);
     }
 
     pub fn clear(&mut self) {

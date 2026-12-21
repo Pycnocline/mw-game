@@ -8,6 +8,7 @@ on:
       - 'client/**'
       - 'crates/**'
       - 'network/**'
+      - 'assets/packs/**'
       - 'Cargo.*'
       - '.cargo/**'
       - 'rust-toolchain*'
@@ -17,6 +18,7 @@ on:
       - 'client/**'
       - 'crates/**'
       - 'network/**'
+      - 'assets/packs/**'
       - 'Cargo.*'
       - '.cargo/**'
       - 'rust-toolchain*'
@@ -59,9 +61,10 @@ jobs:
         working-directory: client
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       # 联机窗口接线的界面测试（如 voxel_ui::tests::tank）只在发版工作流里跑过，这里补上。
-      - name: 桌面界面测试（全功能 mw-desktop）
+      # tile_layers_keep_headroom：默认内容的贴图层数快到显卡上限时在这里报错。
+      - name: 桌面界面测试与贴图层数余量（全功能 mw-desktop）
         working-directory: client
-        run: cargo test -p mw-desktop --locked --bin mw-game -- voxel_ui
+        run: cargo test -p mw-desktop --locked --bin mw-game -- voxel_ui tile_layers --nocapture
       - name: clippy（纯底座 mw-desktop）
         working-directory: client
         run: cargo clippy -p mw-desktop --no-default-features --all-targets --locked -- -D warnings

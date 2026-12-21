@@ -10,6 +10,7 @@ pub mod compose;
 mod dynamic;
 mod frame;
 mod gpu_buf;
+pub mod layers;
 pub mod pack;
 pub mod pack_load;
 #[cfg(test)]
@@ -124,6 +125,8 @@ pub struct VoxelRenderer {
     /// Optional sky override derived from the authoritative environment snapshot.
     pub sky_override: Option<SkyState>,
     pub pack_origin: String,
+    /// 贴图槽位到纹理数组层的表，上传顶点时套用。
+    layers: layers::LayerTable,
 }
 
 impl VoxelRenderer {
@@ -139,12 +142,14 @@ impl VoxelRenderer {
         pack: &ShaderPack,
     ) -> Result<Self, String> {
         let limit = device.limits().max_texture_array_layers as usize;
-        if tiles.layers.len() > limit {
-            return Err(format!(
-                "贴图 {} 层超过显卡纹理数组的 {limit} 层上限，需要分页驻留",
-                tiles.layers.len()
-            ));
+        let layers = layers::dedupe(tiles, limit);
+        if layers.dropped > 0 {
+            eprintln!(
+                "贴图超过显卡纹理数组的 {limit} 层上限：{} 张不同的图画成缺失贴图",
+                layers.dropped
+            );
         }
+        let tiles = &layers.set;
         let built = match pipelines::build(device, queue, format, samples, tiles, pack) {
             Err(e)
                 if pack.tier == pack::Tier::High || pack.origin != ShaderPack::builtin().origin =>
@@ -184,6 +189,7 @@ impl VoxelRenderer {
             shadow_dirty: false,
             dynamic_origin_group: b.dynamic_origin_group,
             dynamic: DynamicRing::new(device),
+            layers: layers.table,
             groups: b.groups,
             shadow: b.shadow,
             shadow_on: false,

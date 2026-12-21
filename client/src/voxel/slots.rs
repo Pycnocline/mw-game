@@ -25,8 +25,15 @@ impl TextureSlots {
         let mut ids: Vec<u32> = blocks.iter().flat_map(|b| b.1).chain(extra).collect();
         ids.sort_unstable();
         ids.dedup();
-        if ids.len() >= usize::from(u16::MAX) {
-            return Err(format!("{} 种贴图超出一页的槽位上限", ids.len()));
+        // 超出一页的编号不占槽位，显示缺失贴图，不让玩家进不了世界。
+        let room = usize::from(u16::MAX) - 1;
+        if ids.len() > room {
+            eprintln!(
+                "{} 种贴图超出一页的槽位上限，{} 种显示缺失贴图",
+                ids.len(),
+                ids.len() - room
+            );
+            ids.truncate(room);
         }
         let map = ids
             .iter()
