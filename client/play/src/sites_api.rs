@@ -21,6 +21,23 @@ impl VoxelGame {
         sites.command(target, op, pos, args)
     }
 
+    /// 向不绑方块的世界级系统（团队研究、谐质装备）发一条命令，`text` 原样为负载。站点宿主未装配时报错。
+    pub fn site_system_command(
+        &mut self,
+        target: &str,
+        player: u64,
+        text: &str,
+    ) -> Result<Vec<u8>, String> {
+        let sites = self
+            .dim
+            .simulation
+            .edit(mw_mod_machine::MACHINE_ID)
+            .and_then(|s| s.factory.as_mut())
+            .and_then(|f| f.sites.as_mut())
+            .ok_or("站点宿主未装配")?;
+        sites.system_command(target, player, text)
+    }
+
     /// 蜂箱站点（木蜂箱或工业蜂场）当前的读数；没有站点时为 `None`。
     #[cfg(all(feature = "factory", feature = "husbandry"))]
     pub fn apiary_view(&mut self, pos: BlockPos) -> Option<mw_mod_husbandry::HusbandrySnapshot> {

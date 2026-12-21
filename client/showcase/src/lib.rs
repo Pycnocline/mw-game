@@ -44,6 +44,7 @@ pub mod lines;
 pub mod locks;
 pub mod looks;
 pub mod magic;
+pub mod magic_team;
 pub mod mega;
 pub mod mega_grid;
 pub mod plants;

@@ -137,6 +137,32 @@ impl SiteHost {
             .map_err(|e| format!("站点命令被拒绝：{e:?}"))
     }
 
+    /// 向不绑方块的世界级系统（团队研究、谐质装备之类）发一条命令，`text` 原样作为负载。
+    /// `player` 是宿主认证的发起者，操作编号沿用站点命令的递增计数。
+    pub fn system_command(
+        &mut self,
+        target: &str,
+        player: u64,
+        text: &str,
+    ) -> Result<Vec<u8>, String> {
+        let revision = self
+            .sim
+            .revision(target)
+            .ok_or_else(|| format!("没有系统模块 {target}"))?;
+        self.ops += 1;
+        let cmd = RawCmd {
+            player,
+            op: self.ops,
+            expected_revision: revision,
+            target: target.to_owned(),
+            payload: text.as_bytes().to_vec(),
+        };
+        self.sim
+            .submit(cmd)
+            .map(|r| r.output)
+            .map_err(|e| format!("系统命令被拒绝：{e:?}"))
+    }
+
     /// 喂世界事件：绑定的方块放下时建站点，被拆或被换掉时拆站点；区块载入时补建
     /// 还没有站点的绑定方块（旧档或预置世界里已经放好的）。已有站点的格子建站会被拒绝，属正常。
     pub fn apply(&mut self, world: &World, events: &[WorldEvent]) {

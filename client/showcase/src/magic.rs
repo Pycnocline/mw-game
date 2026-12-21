@@ -1,4 +1,5 @@
-//! 魔法分区：存储终端、注谐台、仪式祭台、熬釜、药草蒸馏器各一座，全部经站点宿主托管。
+//! 魔法分区：存储终端、注谐台、仪式祭台、熬釜、药草蒸馏器各一座，全部经站点宿主托管；
+//! 团队研究与谐质装备两行见 [`crate::magic_team`]。
 //!
 //! 搭建时下命令并推进 30 秒，读档后再逐座核对结果；核对会取走产物，所以只在读档后调用一次。
 //! 期望值由规则独立推导（站点命令的返回值就是实收或实出量）：
@@ -82,6 +83,7 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
             report.lines.push(format!("FAIL {e}"));
         }
     }
+    report.lines.extend(crate::magic_team::build(game));
     advance_ms(game, RUN_MS);
     report
         .lines
@@ -139,5 +141,6 @@ pub fn verify(game: &mut VoxelGame) -> Result<Vec<String>, String> {
         num(cmd(game, STILL, 4, "collect", "")),
         "1",
     );
+    lines.extend(crate::magic_team::verify(game));
     Ok(lines)
 }
