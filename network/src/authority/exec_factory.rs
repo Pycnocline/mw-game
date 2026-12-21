@@ -146,7 +146,7 @@ fn commit(
         .factory
         .as_ref()
         .ok_or_else(|| anyhow!("no factory line"))?;
-    let receipt = CommandReceipt {
+    let mut receipt = CommandReceipt {
         chunk: cmd.chunk_pos(),
         revision: host.rev() + 1,
         placements: 0,
@@ -173,6 +173,12 @@ fn commit(
         return Err(e);
     }
     debug_assert_eq!(host.rev(), receipt.revision);
+    // 使用方块的结果提示：编码借回执里工厂命令用不到的 `placements` 带给客户端。
+    // 日志里存的回执不带它，同一操作重发时只是没有提示。
+    if matches!(cmd, AuthorityCommand::Factory { kind, .. } if Kind::from_code(*kind) == Some(Kind::Use))
+    {
+        receipt.placements = host.take_use_notice();
+    }
     st.players.commit_stage(player_stage, st.world.now_ms());
     Ok(receipt)
 }

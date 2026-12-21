@@ -4,14 +4,10 @@
 //! 没有地方弹提示，所以状态靠两端是否配上电来看：配好后两端的机器窗口不再报“没有供电”。
 
 use crate::{Industry, UseHandler};
+use mw_mod_factory::{
+    REMOTE_CANCELLED, REMOTE_FAILED, REMOTE_PAIRED, REMOTE_SELECTED, REMOTE_UNPAIRED,
+};
 use mw_world::BlockPos;
-
-/// 提示语在语言文件里的键。
-const KEY_SELECTED: &str = "play.factory.remote.selected";
-const KEY_CANCELLED: &str = "play.factory.remote.cancelled";
-const KEY_PAIRED: &str = "play.factory.remote.paired";
-const KEY_UNPAIRED: &str = "play.factory.remote.unpaired";
-const KEY_FAILED: &str = "play.factory.remote.failed";
 
 fn usable(ind: &Industry, pos: BlockPos) -> bool {
     ind.shop.factory.cables.is_remote_station(pos)
@@ -19,7 +15,7 @@ fn usable(ind: &Industry, pos: BlockPos) -> bool {
 
 fn act(ind: &mut Industry, pos: BlockPos) -> bool {
     let (ok, key) = toggle(ind, pos);
-    ind.notice = Some(key);
+    ind.set_notice(key);
     ok
 }
 
@@ -27,22 +23,22 @@ fn toggle(ind: &mut Industry, pos: BlockPos) -> (bool, &'static str) {
     let factory = &mut ind.shop.factory;
     if factory.cables.remote_partner(pos).is_some() {
         ind.pending_remote = None;
-        return (factory.unpair_remote(pos), KEY_UNPAIRED);
+        return (factory.unpair_remote(pos), REMOTE_UNPAIRED);
     }
     match ind.pending_remote.take() {
         // 再点同一座：取消选择。
-        Some(first) if first == pos => (true, KEY_CANCELLED),
+        Some(first) if first == pos => (true, REMOTE_CANCELLED),
         Some(first) if factory.cables.is_remote_station(first) => {
             if factory.pair_remote(first, pos).is_ok() {
-                (true, KEY_PAIRED)
+                (true, REMOTE_PAIRED)
             } else {
-                (false, KEY_FAILED)
+                (false, REMOTE_FAILED)
             }
         }
         // 第一端已被拆掉：这一座当作新的第一端。
         _ => {
             ind.pending_remote = Some(pos);
-            (true, KEY_SELECTED)
+            (true, REMOTE_SELECTED)
         }
     }
 }

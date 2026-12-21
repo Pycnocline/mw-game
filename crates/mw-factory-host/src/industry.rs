@@ -50,6 +50,11 @@ impl Industry {
         }
     }
 
+    /// 处理者的 `act` 用它留下提示语键（取 [`mw_mod_factory`] 的 `USE_NOTICES` 表里的键）。
+    pub fn set_notice(&mut self, key: &'static str) {
+        self.notice = Some(key);
+    }
+
     /// 取走最近一次使用方块留下的提示语键（语言文件里的键）。
     pub fn take_notice(&mut self) -> Option<&'static str> {
         self.notice.take()

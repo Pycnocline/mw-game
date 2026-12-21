@@ -241,6 +241,7 @@ fn crank_usable(_: &mw_factory_host::Industry, cell: mw_world::BlockPos) -> bool
 fn crank_act(shop: &mut mw_factory_host::Industry, cell: mw_world::BlockPos) -> bool {
     let id = shop.items().id("copper_ore").unwrap().0;
     let moved = shop.with_machine(cell, |m| m.input.insert(id, 1));
+    shop.set_notice(mw_mod_factory::REMOTE_PAIRED);
     moved.is_some_and(|n| n > 0)
 }
 
@@ -262,6 +263,11 @@ fn using_a_block_runs_its_handler_through_the_journal_and_unclaimed_blocks_are_r
         });
     let receipt = send(&mut st, 2, &use_cmd()).unwrap();
     assert_eq!(receipt.revision, 1);
+    // 处理者留下的提示编码随回执带给客户端。
+    assert_eq!(
+        receipt.placements,
+        mw_mod_factory::use_notice_code(mw_mod_factory::REMOTE_PAIRED)
+    );
     assert_eq!(ore_in_machine(st.factory.as_mut().unwrap()), 1);
     send(&mut st, 3, &use_cmd()).unwrap();
     assert_eq!(ore_in_machine(st.factory.as_mut().unwrap()), 2);

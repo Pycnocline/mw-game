@@ -173,7 +173,8 @@ pub use models::conduit_group;
 pub use mw_diet::Intensity;
 #[cfg(feature = "factory")]
 pub use mw_factory_host::{
-    recipe_item, GeneratorFuel, GeneratorWindow, Industry, MachineWindow, RecipeRow, WindowState,
+    recipe_item, use_notice_key, GeneratorFuel, GeneratorWindow, Industry, MachineWindow,
+    RecipeRow, WindowState,
 };
 pub use mw_runtime::profile::{SimMode, WorldProfile};
 pub use mw_runtime::{

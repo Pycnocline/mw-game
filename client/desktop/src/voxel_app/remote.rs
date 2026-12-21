@@ -1,5 +1,6 @@
 //! 远程联机接入、进服前必需玩法包握手、事件收取与操作转发。票据只交给联机包，日志与错误消息不可包含票据。
 
+mod ack;
 mod connect;
 
 pub(super) use connect::parse_connect;
@@ -202,19 +203,11 @@ impl Play {
                         .chest_failed(mw_world::BlockPos::new(pos[0], pos[1], pos[2]));
                     self.push_notice(tr_args("desk.net.chest_failed", &[("error", &error)]));
                 }
-                SessionEvent::CommandAck { prediction, .. } => {
-                    match self.remote_inv.take_tell(prediction) {
-                        Tell::Slept => self.push_notice(tr("desk.net.slept")),
-                        // 服务端已让玩家复活：收起死亡画面，随后的入场事件带来落点。
-                        Tell::Respawn => {
-                            self.game.remote_respawned();
-                            self.overlay.on_respawn();
-                        }
-                        _ => {}
-                    }
-                    self.remote_inv.settle(prediction);
-                    self.game.await_remote_snapshot(prediction.0)
-                }
+                SessionEvent::CommandAck {
+                    prediction,
+                    receipt,
+                    ..
+                } => self.on_command_ack(prediction, receipt.placements),
                 SessionEvent::CommandErr {
                     prediction,
                     failure,
@@ -228,7 +221,8 @@ impl Play {
                         self.game.remote_respawn_refused();
                     }
                     if self.remote_inv.settle(prediction) {
-                        if tell != Tell::Quiet {
+                        // 右键没有处理者的方块也会发使用命令，被拒是常事，不提示。
+                        if !matches!(tell, Tell::Quiet | Tell::Use) {
                             self.push_notice(tr_args("desk.net.cmd_err", &[("error", &error)]));
                         }
                         continue;

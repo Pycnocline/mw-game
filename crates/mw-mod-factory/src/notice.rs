@@ -1,0 +1,52 @@
+//! 使用方块的结果提示。处理者给出提示语键，联机回执只带一个编码，客户端据此翻回键。
+//!
+//! 表只能在末尾追加：编码是表里的位置加一，已发出的回执和旧客户端按它理解。0 表示没有提示。
+
+/// 选中远程输电站，等着点另一座。
+pub const REMOTE_SELECTED: &str = "play.factory.remote.selected";
+/// 取消远程站的选择。
+pub const REMOTE_CANCELLED: &str = "play.factory.remote.cancelled";
+/// 两座远程站已配对。
+pub const REMOTE_PAIRED: &str = "play.factory.remote.paired";
+/// 一对远程站已拆开。
+pub const REMOTE_UNPAIRED: &str = "play.factory.remote.unpaired";
+/// 配对没有成功。
+pub const REMOTE_FAILED: &str = "play.factory.remote.failed";
+
+/// 全部使用提示语键，顺序即编码。
+pub const USE_NOTICES: [&str; 5] = [
+    REMOTE_SELECTED,
+    REMOTE_CANCELLED,
+    REMOTE_PAIRED,
+    REMOTE_UNPAIRED,
+    REMOTE_FAILED,
+];
+
+/// 提示语键对应的回执编码；不在表里为 0。
+pub fn use_notice_code(key: &str) -> u64 {
+    USE_NOTICES
+        .iter()
+        .position(|k| *k == key)
+        .map_or(0, |i| i as u64 + 1)
+}
+
+/// 回执编码对应的提示语键；0 或未知编码为 `None`。
+pub fn use_notice_key(code: u64) -> Option<&'static str> {
+    let index = usize::try_from(code.checked_sub(1)?).ok()?;
+    USE_NOTICES.get(index).copied()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn codes_round_trip_and_zero_means_none() {
+        for key in USE_NOTICES {
+            assert_eq!(use_notice_key(use_notice_code(key)), Some(key));
+        }
+        assert_eq!(use_notice_code("play.factory.nothing"), 0);
+        assert_eq!(use_notice_key(0), None);
+        assert_eq!(use_notice_key(USE_NOTICES.len() as u64 + 1), None);
+    }
+}

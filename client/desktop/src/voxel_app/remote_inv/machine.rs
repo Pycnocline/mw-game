@@ -73,6 +73,7 @@ pub(super) fn forward(session: &NetSession, vui: &mut VoxelUi, inv: &mut RemoteI
         };
         if let Some(key) = session.send(cmd) {
             inv.pending.insert(key);
+            inv.tell.insert(key, mw_play::Tell::Use);
         }
     }
     let cmds = vui.take_machine_cmds();

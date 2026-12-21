@@ -12,11 +12,16 @@
 #![forbid(unsafe_code)]
 
 mod domain;
+mod notice;
 mod op;
 mod stage;
 mod view;
 
 pub use domain::{apply_in, check_in, FactoryDomain, Plan};
+pub use notice::{
+    use_notice_code, use_notice_key, REMOTE_CANCELLED, REMOTE_FAILED, REMOTE_PAIRED,
+    REMOTE_SELECTED, REMOTE_UNPAIRED, USE_NOTICES,
+};
 pub use op::{parse_recipe, recipe_item, FactoryOp, Intent, Kind, USE_ITEM};
 pub use stage::{Applied, FactoryStage};
 pub use view::FactoryRead;
