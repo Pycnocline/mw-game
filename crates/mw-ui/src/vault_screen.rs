@@ -79,6 +79,11 @@ pub struct VaultScreen {
 }
 
 impl VaultScreen {
+    /// 窗口外框，查询栏据此避开它。
+    pub(crate) fn panel_rect(&self) -> Rect {
+        self.rect
+    }
+
     pub fn new(size: (f32, f32), rows: Vec<VaultRow>) -> Self {
         let w = 2.0 * PAD + COLS as f32 * PITCH - 2.0 + 6.0 + BAR_W;
         let h = 58.0 + VISIBLE_ROWS as f32 * PITCH - 2.0 + 8.0 + craft::AREA_H + 26.0 + PAD;

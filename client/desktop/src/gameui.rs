@@ -100,9 +100,9 @@ impl GameUi {
     pub fn typing(&self) -> bool {
         match &self.ui.screen {
             Screen::Recipes(_) | Screen::Label(_) | Screen::Vault(_) => true,
-            Screen::Creative(c) => c.typing(),
+            Screen::Creative(c) => c.typing() || self.ui.dock_typing(),
             Screen::Route(r) => r.typing(),
-            _ => false,
+            _ => self.ui.dock_typing(),
         }
     }
 

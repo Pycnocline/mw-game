@@ -59,6 +59,7 @@ pub struct Ui {
     pub(crate) scope: UiScope,
     /// 刚离开的界面还没被取走的格子操作（关窗时的退回记录）。
     pub(crate) left_ops: Vec<crate::slot_ops::SlotOp>,
+    pub(crate) dock: crate::lookup_dock::LookupDock,
 }
 
 impl Ui {
@@ -78,6 +79,7 @@ impl Ui {
             audio_notice: None,
             scope: UiScope::default(),
             left_ops: Vec::new(),
+            dock: Default::default(),
         }
     }
 
@@ -166,7 +168,7 @@ impl Ui {
     }
 
     /// `machine` 仅在机器界面打开时使用。
-    pub fn event(
+    pub(crate) fn screen_event(
         &mut self,
         ev: &UiEvent,
         data: &Data,
@@ -253,7 +255,7 @@ impl Ui {
     }
 
     /// 只画打开的界面，不画快捷栏和准星。外壳另有常驻界面时使用。
-    pub fn draw_screen(
+    pub(crate) fn screen_draw(
         &self,
         data: &Data,
         player: &PlayerInv,

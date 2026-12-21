@@ -38,6 +38,11 @@ pub struct DriveScreen {
 }
 
 impl DriveScreen {
+    /// 窗口外框，查询栏据此避开它。
+    pub(crate) fn panel_rect(&self) -> Rect {
+        self.rect
+    }
+
     /// `disks` 按盘位顺序，空位为 `None`；不足八个的补空。
     pub fn new(size: (f32, f32), disks: Vec<Option<DriveDisk>>) -> Self {
         let w = 3.0 * PAD + LEFT_W + COLS as f32 * PITCH - 4.0;

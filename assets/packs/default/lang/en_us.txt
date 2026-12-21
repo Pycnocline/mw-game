@@ -1026,3 +1026,5 @@ ui.freq.missing = No paired private chest in this dimension
 ui.freq.bag = Inventory
 ui.freq.data = Items with extra data cannot be stored here
 ui.freq.failed = Check the pairing, remaining charge and space
+ui.lookup.pick_hint = Click an item: left for recipe, right for uses
+ui.lookup.page = {page}/{total} (click card)

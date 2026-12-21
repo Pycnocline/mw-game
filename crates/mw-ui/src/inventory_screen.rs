@@ -126,6 +126,11 @@ impl Containers for Ctx<'_> {
 }
 
 impl InventoryScreen {
+    /// 窗口外框，查询栏据此避开它。
+    pub(crate) fn panel_rect(&self) -> Rect {
+        self.rect
+    }
+
     /// `dim` 为合成格边长，2 或 3。`size` 为界面逻辑尺寸。
     pub fn new(size: (f32, f32), dim: usize) -> Self {
         let dim = dim.clamp(2, 3);
