@@ -19,6 +19,7 @@ const HISTORIC_MODULES: &[(&str, &str)] = &[
     ("base:claims", "claims"),
     ("base:survey", "survey"),
     ("base:worldext", "worldext"),
+    ("base:waypoints", "waypoints"),
     ("base:settle", "settle"),
     ("base:husbandry", "husbandry"),
     ("base:culture", "culture"),

@@ -618,6 +618,7 @@ dependencies = [
  "mw-mod-survey",
  "mw-mod-thermal",
  "mw-mod-vault",
+ "mw-mod-waypoints",
  "mw-mod-worldext",
  "mw-packs",
  "mw-power",
@@ -1074,6 +1075,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-waypoints"
+version = "0.2.0"
+dependencies = [
+ "mw-items",
+ "mw-runtime",
+]
+
+[[package]]
 name = "mw-mod-worldext"
 version = "0.2.0"
 dependencies = [
@@ -1137,6 +1146,7 @@ dependencies = [
  "mw-mod-survey",
  "mw-mod-thermal",
  "mw-mod-vault",
+ "mw-mod-waypoints",
  "mw-mod-worldext",
  "mw-runtime",
  "mw-vault",

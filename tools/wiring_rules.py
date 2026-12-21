@@ -121,6 +121,9 @@ WIRING = {
     "mw-mod-vault": ("crates/mw-mod-vault", {
         "mw-runtime", "mw-vault", "mw-vault-site", "mw-world",
     }),
+    "mw-mod-waypoints": ("crates/mw-mod-waypoints", {
+        "mw-items", "mw-runtime",
+    }),
     "mw-mod-worldext": ("crates/mw-mod-worldext", {
         "mw-machine", "mw-oredist", "mw-ruins", "mw-runtime", "mw-vault", "mw-world",
         "mw-worldgen",
@@ -133,14 +136,14 @@ WIRING = {
         "mw-mod-gridstore", "mw-mod-husbandry", "mw-mod-logistics", "mw-mod-machine",
         "mw-mod-magic", "mw-mod-power", "mw-mod-reactor", "mw-mod-research",
         "mw-mod-settle", "mw-mod-structure", "mw-mod-survey", "mw-mod-thermal",
-        "mw-mod-vault", "mw-mod-worldext", "mw-power", "mw-runtime",
+        "mw-mod-vault", "mw-mod-waypoints", "mw-mod-worldext", "mw-power", "mw-runtime",
         "mw-migrate", "mw-save", "mw-survey", "mw-telemetry", "mw-crashdump", "mw-world",
         "mw-worldgen",
         "rayon", "serde_json",
     }),
     "mw-packs": ("crates/mw-packs", {
         "mw-content", "mw-items", "mw-machine", "mw-vault",
-        "mw-mod-automation", "mw-mod-blocks", "mw-mod-chronicle", "mw-mod-claims", "mw-mod-combat", "mw-mod-culture", "mw-mod-diet", "mw-mod-drops", "mw-mod-economy", "mw-mod-endgame", "mw-mod-farm", "mw-mod-fluidfield", "mw-mod-gates", "mw-mod-gear", "mw-mod-gridstore", "mw-mod-husbandry", "mw-mod-logistics", "mw-mod-machine", "mw-mod-magic", "mw-mod-power", "mw-mod-reactor", "mw-mod-research", "mw-mod-settle", "mw-mod-structure", "mw-mod-survey", "mw-mod-thermal", "mw-mod-vault", "mw-mod-worldext",
+        "mw-mod-automation", "mw-mod-blocks", "mw-mod-chronicle", "mw-mod-claims", "mw-mod-combat", "mw-mod-culture", "mw-mod-diet", "mw-mod-drops", "mw-mod-economy", "mw-mod-endgame", "mw-mod-farm", "mw-mod-fluidfield", "mw-mod-gates", "mw-mod-gear", "mw-mod-gridstore", "mw-mod-husbandry", "mw-mod-logistics", "mw-mod-machine", "mw-mod-magic", "mw-mod-power", "mw-mod-reactor", "mw-mod-research", "mw-mod-settle", "mw-mod-structure", "mw-mod-survey", "mw-mod-thermal", "mw-mod-vault", "mw-mod-waypoints", "mw-mod-worldext",
         "mw-runtime", "mw-world",
     }),
     "mw-factory-host": ("crates/mw-factory-host", {
