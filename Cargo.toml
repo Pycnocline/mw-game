@@ -42,6 +42,7 @@ mw-mod-player = { path = "crates/mw-mod-player" }
 mw-mod-actors = { path = "crates/mw-mod-actors" }
 mw-mod-vault = { path = "crates/mw-mod-vault" }
 mw-mod-thermal = { path = "crates/mw-mod-thermal" }
+mw-mod-powerplant = { path = "crates/mw-mod-powerplant" }
 mw-mod-gridstore = { path = "crates/mw-mod-gridstore" }
 mw-mod-research = { path = "crates/mw-mod-research" }
 mw-mod-diet = { path = "crates/mw-mod-diet" }

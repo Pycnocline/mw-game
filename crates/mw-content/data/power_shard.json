@@ -20,7 +20,14 @@
   "enriched_fuel_t2",
   "enriched_fuel_t3",
   "enriched_fuel_t4",
-  "hot_plasma"
+  "hot_plasma",
+  "reactor_coolant",
+  "reactor_booster",
+  "inert_waste_liquid",
+  "fusion_feed_a",
+  "fusion_feed_b",
+  "cooled_plasma",
+  "waste_solvent"
  ],
  "generators": [
   {

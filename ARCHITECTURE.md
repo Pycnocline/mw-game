@@ -108,6 +108,7 @@
 - `mw-mod-actors` 是基础生物域的领域契约实现（系统 `base:actors` v1），复用 `mw-runtime` 导出的 `ActorBook`，管理编号、种类名称映射、位姿、停放桶、移动余数与推进时刻。意图为生成、移除、推进（附已加载区块，任意切分结果一致）、停放与唤醒；`check` 钉实体或整个域且账为空，`commit` 不可失败并把生命周期事件入队，下一刻发出；`encode_group`、`decode_group` 与单机 `actors`、`actor_names`、`actor_clock` 三个 v1 域逐字节一致。玩法包只经命令生成或移除，`ActorsSnapshot` 供联机发布方只读使用。另有宿主操作 `SpawnWith`（覆盖个体留存策略）、`SetPose`、`SetNextTurn` 与 `Resume`（维度停放后把时钟抬到当下，不推进），单机 `mw-play` 与实时权威服务端（`network/src/authority/wildlife`）都已切换为经这些操作独占写台账（#1198）。
 - `mw-mod-vault` 是库网、盘架、存储介质与访问权限接线模块，在 `mw-runtime` 中管理通道拓扑、盘架插拔、优先存取、`VaultChanged` 事件与容灾守恒。
 - `mw-mod-thermal` 是锅炉、汽轮机、燃料与可再生发电接线模块，在 `mw-runtime` 中推进锅炉升温产汽、汽轮机发电与转子磨损、风光可再生发电及 `ThermalGenerated` 事件。
+- `mw-mod-powerplant` 是大型多方块发电设备（大型焚烧炉等）的接线模块：结构蓝图在 `mw-structure::power_plants`，成形后这里按游戏时间运转，把每个能量口经 `mw_machine::Factory::set_site_terminals` 登记成电网发电源，口是普通工场机器（管线照常接），存档按控制器位置记设备状态与发电缓冲。不依赖 `mw-runtime` 与其他接线模块，由 `mw-factory-host` 在结构识别之后驱动，单机与服务端共用。
 - `mw-mod-gridstore` 是储能柜、抽水蓄能与输电接线模块，在 `mw-runtime` 中运行储能充放调度、水头调峰、输电容量校验、电力仪表计量与 `GridStoreDispatched` 事件。
 - `mw-mod-research` 是研究解锁图与能级成长接线模块，在 `mw-runtime` 中托管研究拓扑加载、研究台队列与样品扣料、算力按刻推进、能级门禁校验及 `ResearchUnlocked` 事件。
 - `mw-mod-diet` 是饮食与厨房协同接线模块，在 `mw-runtime` 中驱动玩家饥饿与四类营养时间衰减、菜品多样性阶梯加成、本地厨房原子规划扣料与 `MealEaten`/`DishCooked` 事件。

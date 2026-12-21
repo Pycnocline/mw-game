@@ -13,6 +13,7 @@ mw-mod-fluidfield.workspace = true
 mw-mod-logistics.workspace = true
 mw-mod-machine.workspace = true
 mw-mod-power.workspace = true
+mw-mod-powerplant.workspace = true
 mw-mod-structure.workspace = true
 mw-power.workspace = true
 mw-runtime.workspace = true

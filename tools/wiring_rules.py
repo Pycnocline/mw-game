@@ -87,6 +87,9 @@ WIRING = {
     "mw-mod-magic": ("crates/mw-mod-magic", {
         "mw-magic", "mw-rites", "mw-runtime",
     }),
+    "mw-mod-powerplant": ("crates/mw-mod-powerplant", {
+        "mw-machine", "mw-power", "mw-runtime", "mw-reactor", "mw-structure", "mw-thermal", "mw-world",
+    }),
     "mw-mod-power": ("crates/mw-mod-power", {
         "mw-content", "mw-items", "mw-machine", "mw-power",
         "mw-power-opt", "mw-runtime", "mw-world",
@@ -136,7 +139,7 @@ WIRING = {
     }),
     "mw-factory-host": ("crates/mw-factory-host", {
         "mw-items", "mw-machine", "mw-mod-factory", "mw-mod-fluidfield", "mw-mod-logistics", "mw-mod-machine",
-        "mw-mod-power", "mw-mod-structure", "mw-power", "mw-runtime", "mw-save", "mw-world",
+        "mw-mod-power", "mw-mod-powerplant", "mw-mod-structure", "mw-power", "mw-runtime", "mw-save", "mw-world",
     }),
     "mw-pack-host": ("apps/mw-pack-host", {"mw-runtime"}),
     "mw-play": ("client/play", {

@@ -1,0 +1,82 @@
+//! 设备运转的共同接口：设备只依赖游戏时间与口，不读墙钟，不碰网络与图形。
+
+use crate::ports::Ports;
+use std::collections::BTreeMap;
+
+/// 设备用到的物品与流体编号，按稳定键解析；宿主里没有的键当作没有。
+#[derive(Clone, Default)]
+pub struct Ids {
+    items: BTreeMap<&'static str, u32>,
+    fluids: BTreeMap<&'static str, u32>,
+}
+
+/// 设备认识的物品键（不带 `base:` 前缀）。
+pub const ITEM_KEYS: &[&str] = &["straw", "tar_residue", "plastic_scrap", "ash"];
+/// 设备认识的流体键（不带 `base:` 前缀）。
+pub const FLUID_KEYS: &[&str] = &["waste_solvent"];
+
+impl Ids {
+    /// 用宿主的名称表解析全部键。
+    pub fn resolve(
+        item: impl Fn(&str) -> Option<u32>,
+        fluid: impl Fn(&str) -> Option<u32>,
+    ) -> Self {
+        Self {
+            items: ITEM_KEYS
+                .iter()
+                .filter_map(|k| Some((*k, item(k)?)))
+                .collect(),
+            fluids: FLUID_KEYS
+                .iter()
+                .filter_map(|k| Some((*k, fluid(k)?)))
+                .collect(),
+        }
+    }
+
+    /// 物品键对应的编号。
+    pub fn item(&self, key: &str) -> Option<u32> {
+        self.items.get(key).copied()
+    }
+
+    /// 流体键对应的编号。
+    pub fn fluid(&self, key: &str) -> Option<u32> {
+        self.fluids.get(key).copied()
+    }
+}
+
+/// 设备这一段时间的产出。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Supply {
+    /// 放进电网发电缓冲的能量（毫单位）；缓冲放不下的部分设备不应烧。
+    Fuel(u64),
+    /// 常开的输出，单位/秒，直到下次推进；多个发电口按额定功率分摊。
+    Free(u64),
+}
+
+/// 一次推进的输入。
+pub struct Run<'a> {
+    /// 距上次推进过去的游戏毫秒。
+    pub dt_ms: u64,
+    /// 发电缓冲还能放进多少能量（毫单位）。
+    pub room_mu: u64,
+    /// 全部发电口合计的输出上限（单位/秒）。
+    pub cap: u64,
+    /// 设备的口。
+    pub ports: &'a Ports,
+    /// 物品与流体编号。
+    pub ids: &'a Ids,
+}
+
+/// 一座成形设备的运转状态。
+pub trait Device: Send + Sync {
+    /// 推进 `run.dt_ms` 毫秒并返回产出。同一时刻再调一次（`dt_ms` 为 0）不得改变任何状态。
+    fn run(&mut self, run: Run<'_>) -> Supply;
+
+    /// 设备自己需要电网在何时重新求解（例如到时降功率、燃料棒耗尽），没有则 `None`。
+    fn next_event_ms(&self, _now_ms: u64) -> Option<u64> {
+        None
+    }
+
+    /// 存档字节，格式随设备种类，由 [`crate::Kind::restore`] 读回。
+    fn save(&self) -> Vec<u8>;
+}

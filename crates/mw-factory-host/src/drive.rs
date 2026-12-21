@@ -26,6 +26,11 @@ impl FactoryState {
                 structures.formed_info(pos)
             });
         out.extend(self.thermal.take_dropped());
+        self.powerplants
+            .apply(&mut self.industry.shop.factory, world, events, |pos| {
+                structures.formed_info(pos)
+            });
+        self.powerplants.relink(&self.industry.shop.factory);
         out.extend(
             self.industry
                 .run_pipes(world, &mut self.conduits, containers, events),
@@ -36,6 +41,7 @@ impl FactoryState {
     /// 按游戏时间推进工厂 `dt_ms` 毫秒：电网结算、机器生产、冷却架与井口。
     pub fn advance(&mut self, dt_ms: u64) -> Result<(), String> {
         self.thermal.relink(&self.industry.shop.factory);
+        self.powerplants.relink(&self.industry.shop.factory);
         let target = self.industry.now_ms().saturating_add(dt_ms);
         if let Some(wells) = &self.industry.wells {
             wells.settle_to(target);

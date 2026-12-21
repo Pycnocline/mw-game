@@ -167,6 +167,108 @@
     4000,
     4000
    ]
+  },
+  {
+   "block": "base:turbine_steam_inlet_t3",
+   "station": "plant_port",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [
+    8000
+   ],
+   "tanks_out": []
+  },
+  {
+   "block": "base:turbine_condensate_outlet_t3",
+   "station": "plant_port",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [],
+   "tanks_out": [
+    8000
+   ]
+  },
+  {
+   "block": "base:turbine_controller_t3",
+   "station": "plant_port",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [],
+   "tanks_out": []
+  },
+  {
+   "block": "base:reactor_coolant_port_t4",
+   "station": "plant_port",
+   "tier": 4,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [
+    8000
+   ],
+   "tanks_out": []
+  },
+  {
+   "block": "base:reactor_booster_port_t4",
+   "station": "plant_port",
+   "tier": 4,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [
+    4000
+   ],
+   "tanks_out": []
+  },
+  {
+   "block": "base:reactor_waste_port_t4",
+   "station": "plant_port",
+   "tier": 4,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [],
+   "tanks_out": [
+    8000
+   ]
+  },
+  {
+   "block": "base:fusion_fuel_port_t5",
+   "station": "plant_port",
+   "tier": 5,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [
+    8000
+   ],
+   "tanks_out": []
+  },
+  {
+   "block": "base:fusion_plasma_port_t5",
+   "station": "plant_port",
+   "tier": 5,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [],
+   "tanks_out": [
+    16000
+   ]
   }
  ],
  "fluid_recipes": [
