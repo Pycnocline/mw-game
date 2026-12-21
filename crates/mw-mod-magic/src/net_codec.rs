@@ -1,6 +1,7 @@
 //! 存储网络系统的二进制存档：终端（沿用终端自己的编码）加端口。
 
 use crate::net::EssenceNet;
+use crate::net_pipe::{Dir, Pipe, PumpUnit};
 use crate::net_port::{Port, PortKind};
 use crate::net_tank::{Tank, TankKind};
 use crate::store::EssenceStore;
@@ -9,7 +10,7 @@ use mw_magic::magic_essence_network_storage::Kind;
 use mw_runtime::sites::Site;
 use mw_runtime::BlockPos;
 
-const VERSION: u8 = 2;
+const VERSION: u8 = 3;
 const NONE: u8 = 254;
 
 fn put_pos(out: &mut Vec<u8>, p: BlockPos) {
@@ -138,7 +139,19 @@ fn get_tank(r: &mut Reader<'_>) -> Result<Tank, String> {
     Ok(t)
 }
 
-/// 整个系统：版本、结算时刻、终端表、谐罐表、端口表。
+fn get_pipe(r: &mut Reader<'_>) -> Result<Pipe, String> {
+    let mut pipe = Pipe::default();
+    for _ in 0..r.u8()? {
+        let k: Kind = byte_kind(r.u8()?).ok_or("未知谐质编号")?;
+        if pipe.allow.contains(&k) {
+            return Err("白名单重复".into());
+        }
+        pipe.allow.push(k);
+    }
+    Ok(pipe)
+}
+
+/// 整个系统：版本、结算时刻、终端表、谐罐表、管段表、泵表、端口表。
 impl EssenceNet {
     pub(crate) fn encode(&self) -> Vec<u8> {
         let mut out = vec![VERSION];
@@ -153,6 +166,17 @@ impl EssenceNet {
         for (p, t) in &self.tanks {
             put_pos(&mut out, *p);
             put_tank(&mut out, t);
+        }
+        out.extend((self.pipes.len() as u32).to_le_bytes());
+        for (p, s) in &self.pipes {
+            put_pos(&mut out, *p);
+            out.push(s.allow.len() as u8);
+            out.extend(s.allow.iter().map(|k| kind_byte(*k)));
+        }
+        out.extend((self.pumps.len() as u32).to_le_bytes());
+        for (p, u) in &self.pumps {
+            put_pos(&mut out, *p);
+            out.push(Dir::ALL.iter().position(|d| *d == u.dir).unwrap_or(0) as u8);
         }
         out.extend((self.ports.len() as u32).to_le_bytes());
         for (p, v) in &self.ports {
@@ -187,6 +211,22 @@ impl EssenceNet {
                 return Err("存档重复占用同一位置".into());
             }
             out.tanks.insert(p, t);
+        }
+        for _ in 0..r.u32()? {
+            let p = get_pos(&mut r)?;
+            let pipe = get_pipe(&mut r)?;
+            if out.occupied(p) {
+                return Err("存档重复占用同一位置".into());
+            }
+            out.pipes.insert(p, pipe);
+        }
+        for _ in 0..r.u32()? {
+            let p = get_pos(&mut r)?;
+            let dir = *Dir::ALL.get(usize::from(r.u8()?)).ok_or("未知朝向")?;
+            if out.occupied(p) {
+                return Err("存档重复占用同一位置".into());
+            }
+            out.pumps.insert(p, PumpUnit { dir });
         }
         for _ in 0..r.u32()? {
             let p = get_pos(&mut r)?;

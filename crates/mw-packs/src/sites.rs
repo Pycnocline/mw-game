@@ -92,7 +92,8 @@ pub fn pack_sites() -> PackSites {
         });
         let net = mw_mod_magic::PORT_BLOCKS
             .into_iter()
-            .chain(mw_mod_magic::TANK_BLOCKS);
+            .chain(mw_mod_magic::TANK_BLOCKS)
+            .chain(mw_mod_magic::PIPE_BLOCKS);
         for (block, kind) in net {
             sites.push(PackSite {
                 block,
