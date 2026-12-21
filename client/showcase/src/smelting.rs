@@ -12,9 +12,9 @@ use mw_play::VoxelGame;
 use mw_runtime::RawCmd;
 use mw_world::{BlockPos, BlockRegistry};
 
-/// 炉膛控制器位置。整条线落在同一个区块里（x 304..313、z 16..22），读档后才成形。
+/// 控制器西侧的可空口位与烟囱也参与成形检查，含这些格的整条线在同一区块（x 304..314、z 16..22）。
 pub const AT: BlockPos = BlockPos {
-    x: 304,
+    x: 305,
     y: 66,
     z: 19,
 };
