@@ -4,7 +4,7 @@
 //! 区块修订变了就逐格比对写入，由 `World` 自己产生方块事件，再交给 `FactoryState`。
 //! 规则与单机共用 `mw-factory-host`，这里只做喂事件、推进与存取存档域。
 //! 每个维度各有一份工厂宿主（见 `DimSlot`），日志域名额外维度带 `@维度标识`（窗口命令的日志域见 `factory/domain.rs`）；退回的货物排队后每刻提交一堆给掉落域（见 `factory_step`），流体只记数；
-//! 底座箱子尚未接入物流端点。
+//! 底座箱子每刻经缓存与物品管同步，储罐直接共用窗口的存储。
 
 use super::terrain::TerrainSnapshot;
 use anyhow::{anyhow, Result};
@@ -166,7 +166,8 @@ impl FactoryHost {
 
     /// 重建前把箱罐接到当前维度的权限表。只共享索引，运行中的管线持有单格的权限。
     pub(super) fn bind_locks(&mut self, locks: &mw_mod_containers::Locks) {
-        self.containers.tanks().ports = locks.ports().clone();
+        self.containers.tanks().ports = locks.ports().for_mirror();
+        self.state.tanks.ports = locks.ports().for_mirror();
     }
 
     /// 工厂时钟（游戏毫秒）。
@@ -261,6 +262,8 @@ mod clock_tests;
 mod domain_tests;
 #[cfg(test)]
 mod exec_tests;
+#[cfg(test)]
+mod locked_tank_tests;
 #[cfg(test)]
 mod look_tests;
 #[cfg(test)]

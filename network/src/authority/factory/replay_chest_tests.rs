@@ -1,6 +1,8 @@
 //! 崩溃注入：机器经管线把成品搬进服务端箱子，现场运行与“存档状态 + 日志重放”得到同一份箱子内容。
 //! 粉碎机每批 2 矿出 3 粉，8 矿四批共 12 粉，全部做完后整数守恒：箱子里 12 粉，机器和管里都空。
 
+mod locks;
+
 use super::domain_tests::{host_state_with, insert_stage, plan, registry, POS};
 use super::FactoryHost;
 use crate::authority::chests::ChestHost;
