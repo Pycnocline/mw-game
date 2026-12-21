@@ -1107,6 +1107,78 @@
       "texture": "item/milk"
     },
     {
+      "key": "base:mob_archer_arm",
+      "texture": "item/mob_archer_arm"
+    },
+    {
+      "key": "base:mob_archer_face",
+      "texture": "item/mob_archer_face"
+    },
+    {
+      "key": "base:mob_archer_head_side",
+      "texture": "item/mob_archer_head_side"
+    },
+    {
+      "key": "base:mob_archer_leg",
+      "texture": "item/mob_archer_leg"
+    },
+    {
+      "key": "base:mob_archer_torso_front",
+      "texture": "item/mob_archer_torso_front"
+    },
+    {
+      "key": "base:mob_archer_torso_side",
+      "texture": "item/mob_archer_torso_side"
+    },
+    {
+      "key": "base:mob_cap_front",
+      "texture": "item/mob_cap_front"
+    },
+    {
+      "key": "base:mob_cap_side",
+      "texture": "item/mob_cap_side"
+    },
+    {
+      "key": "base:mob_cap_top",
+      "texture": "item/mob_cap_top"
+    },
+    {
+      "key": "base:mob_walker_arm",
+      "texture": "item/mob_walker_arm"
+    },
+    {
+      "key": "base:mob_walker_face",
+      "texture": "item/mob_walker_face"
+    },
+    {
+      "key": "base:mob_walker_head_back",
+      "texture": "item/mob_walker_head_back"
+    },
+    {
+      "key": "base:mob_walker_head_bottom",
+      "texture": "item/mob_walker_head_bottom"
+    },
+    {
+      "key": "base:mob_walker_head_side",
+      "texture": "item/mob_walker_head_side"
+    },
+    {
+      "key": "base:mob_walker_leg",
+      "texture": "item/mob_walker_leg"
+    },
+    {
+      "key": "base:mob_walker_torso_back",
+      "texture": "item/mob_walker_torso_back"
+    },
+    {
+      "key": "base:mob_walker_torso_front",
+      "texture": "item/mob_walker_torso_front"
+    },
+    {
+      "key": "base:mob_walker_torso_side",
+      "texture": "item/mob_walker_torso_side"
+    },
+    {
       "key": "base:moss_stone",
       "texture": "item/moss_stone"
     },

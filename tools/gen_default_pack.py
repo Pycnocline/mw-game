@@ -26,6 +26,7 @@ from pack_icons_native import conduit_icons, native_icons
 from pack_items import item_icons
 from pack_machines import machine_tiles
 from pack_machines_heavy import heavy_machine_tiles
+from pack_mobs import mob_tiles
 from pack_icons_index import write_icons
 from pack_manifest import ICON_SOURCES, write_manifests
 from pack_palette import TILE, save, upscale
@@ -96,6 +97,8 @@ def generate(out, size=16):
     for name, img in drawn.items():  # 16-native icons are enlarged, native-size ones are kept
         save(upscale(img, size // img.width), out / "textures" / "item" / (name + ".png"))
     for name, img in native.items():
+        save(img, out / "textures" / "item" / (name + ".png"))
+    for name, img in mob_tiles(size).items():  # mob skins ride the icon table, so the client finds them by key
         save(img, out / "textures" / "item" / (name + ".png"))
     for name, img in gui_tiles(size).items():
         save(img, out / "textures" / "gui" / (name + ".png"))

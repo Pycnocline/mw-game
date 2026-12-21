@@ -31,7 +31,7 @@ ALLOWED = {
     "pack_solar": {"pack_palette", "pack_canvas"},
     "pack_extra": {"pack_palette", "pack_terrain", "pack_machines", "pack_tubes", "pack_tags", "pack_decor", "pack_strata", "pack_solar", "pack_parts", "pack_fluid_fields", "pack_world", "pack_ruins", "pack_frontier", "pack_fluids"},
     "pack_vault": {"pack_palette"}, "pack_vault_icons": {"pack_palette", "pack_iso", "pack_vault", "pack_vault_shapes"}, "pack_vault_shapes": {"pack_palette", "pack_canvas"},
-    "pack_icons_index": set(), "pack_food": {"pack_canvas"},
+    "pack_icons_index": set(), "pack_food": {"pack_canvas"}, "pack_mobs": {"pack_palette", "pack_canvas"},
     "pack_parts": set(), "pack_tags": {"pack_palette", "pack_canvas", "pack_tag_icons"},
     "pack_tag_icons": {"pack_palette", "pack_canvas"},
     "pack_decor": {"pack_palette"}, "pack_strata": {"pack_palette", "pack_terrain"}, "pack_decor_blocks": set(),
@@ -41,7 +41,7 @@ ALLOWED = {
                       "pack_vault", "pack_decor_blocks", "pack_fluid_fields", "pack_world", "pack_ruins", "pack_frontier", "pack_fluids"},
     "gen_default_pack": {"pack_icons_index", "pack_palette", "pack_compose", "pack_extra", "pack_font", "pack_gui", "pack_items",
                          "pack_icon_kit", "pack_vault_native", "pack_icons_native", "pack_fluid_fields", "pack_plants", "pack_terrain_hd", "pack_world_hd", "pack_site_hd", "pack_specialty", "pack_frontier_hd", "pack_machines", "pack_machines_heavy", "pack_manifest", "pack_plant_parts", "pack_plant_plate", "pack_fluids", "pack_crate", "pack_fallback", "pack_block_icons", "pack_templates", "pack_terrain",
-                         "pack_vault", "pack_vault_icons", "pack_food"},
+                         "pack_vault", "pack_vault_icons", "pack_food", "pack_mobs"},
     "check_pack": set(),
 }
 
