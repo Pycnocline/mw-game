@@ -107,11 +107,7 @@ pub fn pack_sites() -> PackSites {
         }
         modules.add(mw_mod_magic::MagicGearModule);
         modules.add(mw_mod_magic::ResearchDeskModule);
-        sites.push(PackSite {
-            block: mw_mod_magic::RESEARCH_BLOCK,
-            target: mw_mod_magic::RESEARCH_ID,
-            place_args: "",
-        });
+        // 研究是团队共享的世界级系统，研究台方块只是入口，不绑站点。
     }
     #[cfg(feature = "magic")]
     {

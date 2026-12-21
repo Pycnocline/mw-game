@@ -1,38 +1,25 @@
-//! 研究台站点：登记析谐样本，样本谐谱合计够了就确认解锁研究项，随方块独立存档。
+//! 团队研究：登记析谐样本，样本谐谱合计够了就确认解锁研究项。整个世界（团队）共享一份。
 //!
 //! 规则全在 `mw-magic::magic_essence_research_1::Research`，这里只做宿主：命令、需求表、视图与存档。
-//! 站点命令（宿主发 `<操作> x y z <参数>`）：
+//! 系统命令（任何研究台或研究窗口都发给同一个系统，不带坐标）：
 //! - `register 物品标识 谐质 数量 …`：登记一件物品的谐谱样本，新样本输出 1，重复输出 0；
 //! - `unlock 研究项`：按 [`RESEARCH_NEEDS`] 的需求确认解锁，样本不够时错误里带缺口。
 //!
-//! 样本与解锁归这一台研究台所有（暂定，规则写“团队共享”，要共享需换成自写系统，见 Issue #1607）。
-//! 站点不随时间变化，永不唤醒。拆除时样本随台消失，回执 `samples:数量`。
+//! 系统不随时间变化，永不唤醒。研究台方块只是入口，拆掉它不会丢失研究进度。
+//! 对象的可用性按 [`TeamResearch::missing`] 判断：传入对象需要的研究项，返回尚未解锁的。
 
 use crate::research_codec::{decode_research, encode_research};
 use crate::tuning::{MAX_SAMPLES, RESEARCH_NEEDS};
 use mw_magic::magic_essence_research_1::Research;
 use mw_magic::{Essence, Spectrum};
-use mw_runtime::sites::Site;
-use std::collections::BTreeSet;
-use std::num::NonZeroU64;
+use mw_runtime::{Context, System, Wake};
 
-/// 站点系统与存档域标识。
+/// 系统与存档域标识。
 pub const RESEARCH_ID: &str = "base:research_store";
 
-/// 研究台的只读视图。
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ResearchView {
-    /// 已登记的样本数。
-    pub samples: usize,
-    /// 样本谐谱合计。
-    pub total: Spectrum,
-    /// 已解锁的研究项，升序。
-    pub unlocked: BTreeSet<String>,
-}
-
-/// 一台研究台。
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ResearchDesk {
+/// 团队的研究进度，同时是对宿主开放的只读快照。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct TeamResearch {
     pub(crate) research: Research,
 }
 
@@ -63,34 +50,49 @@ pub fn research_need(id: &str) -> Option<Spectrum> {
     parse_spectrum(&words.iter().map(String::as_str).collect::<Vec<_>>()).ok()
 }
 
-impl Site for ResearchDesk {
-    const ID: &'static str = RESEARCH_ID;
-    type View = ResearchView;
-
-    fn place(args: &[&str]) -> Result<Self, String> {
-        if !args.is_empty() {
-            return Err("研究台不带放置参数".into());
-        }
-        Ok(Self {
-            research: Research::default(),
-        })
+impl TeamResearch {
+    /// 已登记的样本数。
+    pub fn samples(&self) -> usize {
+        self.research.sample_count()
     }
 
-    fn edit(&mut self, op: &str, args: &[&str]) -> Result<Vec<u8>, String> {
-        match (op, args) {
-            ("register", [item, words @ ..]) => {
+    /// 样本谐谱合计。
+    pub fn total(&self) -> Spectrum {
+        self.research.total()
+    }
+
+    /// 研究项是否已解锁。
+    pub fn is_unlocked(&self, id: &str) -> bool {
+        self.research.is_unlocked(id)
+    }
+
+    /// 对象需要的研究项里尚未解锁的，升序去重。空表示可用。
+    pub fn missing<'a>(&self, requires: &[&'a str]) -> Vec<&'a str> {
+        let mut m: Vec<&str> = requires
+            .iter()
+            .copied()
+            .filter(|r| !self.is_unlocked(r))
+            .collect();
+        m.sort_unstable();
+        m.dedup();
+        m
+    }
+
+    fn apply(&mut self, text: &str) -> Result<Vec<u8>, String> {
+        let words: Vec<_> = text.split_ascii_whitespace().collect();
+        match words.as_slice() {
+            ["register", item, rest @ ..] => {
                 if !mw_runtime::valid_id(item) {
                     return Err("物品标识无效".into());
                 }
-                let spectrum = parse_spectrum(words)?;
+                let spectrum = parse_spectrum(rest)?;
                 let known = self.research.samples().contains_key(*item);
                 if !known && self.research.sample_count() >= MAX_SAMPLES {
                     return Err(format!("样本已满（最多 {MAX_SAMPLES} 件）"));
                 }
-                let fresh = self.research.register(item, spectrum);
-                Ok(vec![u8::from(fresh)])
+                Ok(vec![u8::from(self.research.register(item, spectrum))])
             }
-            ("unlock", [id]) => {
+            ["unlock", id] => {
                 let need = research_need(id).ok_or("未知研究项")?;
                 self.research.unlock(id, &need).map_err(|miss| {
                     let list: Vec<String> = miss
@@ -104,32 +106,32 @@ impl Site for ResearchDesk {
             _ => Err("不认识的操作或参数".into()),
         }
     }
+}
 
-    fn dismantle(&mut self, _: Option<u64>) -> Result<Vec<u8>, String> {
-        Ok(format!("samples:{}", self.research.sample_count()).into_bytes())
+impl System for TeamResearch {
+    type Snapshot = Self;
+    fn name(&self) -> &'static str {
+        RESEARCH_ID
     }
-
-    fn delay_ms(&self, _: u64) -> Option<NonZeroU64> {
-        None
+    fn first_wake(&self) -> Wake {
+        Wake::Idle
     }
-
-    fn advance(&mut self, _: u64, _: u64, _: u64) -> bool {
-        false
+    fn command(&mut self, _: u64, bytes: &[u8]) -> Result<Vec<u8>, String> {
+        self.apply(std::str::from_utf8(bytes).map_err(|_| "研究命令须为 UTF-8")?)
     }
-
-    fn view(&self) -> ResearchView {
-        ResearchView {
-            samples: self.research.sample_count(),
-            total: self.research.total(),
-            unlocked: self.research.unlocked().clone(),
-        }
+    fn tick(&mut self, _: &mut Context<'_>) -> Wake {
+        Wake::Idle
     }
-
-    fn encode(&self) -> Vec<u8> {
+    fn snapshot(&self) -> Self {
+        self.clone()
+    }
+    fn save(&self) -> Vec<u8> {
         encode_research(&self.research)
     }
-
-    fn decode(bytes: &[u8]) -> Result<Self, String> {
+    fn restore(&self, version: u32, bytes: &[u8]) -> Result<Self, String> {
+        if version != self.version() {
+            return Err("未知研究版本".into());
+        }
         decode_research(bytes).map(|research| Self { research })
     }
 }

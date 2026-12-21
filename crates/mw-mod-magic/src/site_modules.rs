@@ -1,7 +1,7 @@
 //! 站点模块（存储终端、注谐台、仪式祭台、熬釜、蒸馏器、研究台、谐质网络）与各自绑定的方块名，供站点宿主装入。
 
 use crate::{
-    BrewCauldron, EssenceNet, HerbDistillery, InfusionTable, ResearchDesk, RiteAltar, ALTAR_ID,
+    BrewCauldron, EssenceNet, HerbDistillery, InfusionTable, RiteAltar, TeamResearch, ALTAR_ID,
     BREW_ID, DISTILL_ID, RESEARCH_ID, STORE_ID, TABLE_ID,
 };
 use mw_runtime::{BuildError, Builder, Module};
@@ -107,7 +107,7 @@ impl Module for DistillModule {
     }
 }
 
-/// 研究台站点模块，供站点宿主装入。
+/// 团队研究模块（研究台方块只是入口），供宿主装入。
 pub struct ResearchDeskModule;
 impl Module for ResearchDeskModule {
     fn id(&self) -> &'static str {
@@ -117,6 +117,6 @@ impl Module for ResearchDeskModule {
         let reg = b.registry();
         reg.kind("block");
         reg.ids("block", [RESEARCH_BLOCK.to_owned()])?;
-        b.system(mw_runtime::sites::Sites::<ResearchDesk>::new(b.seed()))
+        b.system(TeamResearch::default())
     }
 }

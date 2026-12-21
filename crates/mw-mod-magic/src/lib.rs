@@ -37,7 +37,7 @@ pub use gear::{MagicGear, MagicGearModule, PlayerGear, GEAR_ID};
 pub use manifest::MANIFEST;
 pub use net::{EssenceNet, NetView, PortView};
 pub use net_port::PortKind;
-pub use research::{research_need, ResearchDesk, ResearchView, RESEARCH_ID};
+pub use research::{research_need, TeamResearch, RESEARCH_ID};
 pub use rite_altar::{AltarView, RiteAltar, ALTAR_ID};
 pub use site_modules::{
     BrewCauldronModule, DistillModule, EssenceStoreModule, InfusionTableModule, ResearchDeskModule,
