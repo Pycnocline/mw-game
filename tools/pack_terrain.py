@@ -1,6 +1,8 @@
 """Procedural terrain, ore and wood tiles. Every pixel comes from the shared
 noise and the palette ramps; nothing is traced from any other artwork."""
-from pack_palette import RAMPS, TILE, fbm, h, new_tile, noise_tile, pick, vnoise
+from PIL import Image
+
+from pack_palette import RAMPS, TILE, fbm, h, new_tile, noise_tile, pick, vnoise, vnoise_f
 
 WARM_SPECK = (176, 138, 102, 255)
 
@@ -77,16 +79,19 @@ def snow():
     return noise_tile(RAMPS["snow"], 81, bias=0.25, contrast=0.6)
 
 
-def water_frames(frames=4):
-    img = new_tile(TILE * frames)
+def water_frames(frames=4, size=TILE):
+    """Water strip; sampled finer above 16 px, so the ripples stay the same shape."""
+    img = new_tile(size * frames) if size == TILE else Image.new("RGBA", (size, size * frames), (0, 0, 0, 0))
+    k = TILE / size
     for f in range(frames):
-        for y in range(TILE):
-            for x in range(TILE):
-                wave = vnoise((x + 4 * f) % TILE, y, 91, 8)
-                ripple = vnoise(x, (y + 4 * f) % TILE, 92, 4)
+        for y in range(size):
+            for x in range(size):
+                xd, yd = (x + 0.5) * k - 0.5, (y + 0.5) * k - 0.5
+                wave = vnoise_f((xd + 4 * f) % TILE, yd, 91, 8)
+                ripple = vnoise_f(xd, (yd + 4 * f) % TILE, 92, 4)
                 r, g, b, _ = pick(RAMPS["water"], 0.6 * wave + 0.4 * ripple)
                 # Real transparency so the translucent pass can blend: brighter ripples are a little more opaque.
-                img.putpixel((x, f * TILE + y), (r, g, b, 150 + int(30 * ripple)))
+                img.putpixel((x, f * size + y), (r, g, b, 150 + int(30 * ripple)))
     return img
 
 

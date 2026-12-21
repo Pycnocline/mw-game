@@ -72,6 +72,19 @@ def vnoise(x, y, seed, cell):
     return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy
 
 
+def vnoise_f(x, y, seed, cell):
+    """`vnoise` at fractional coordinates, so a tile can be sampled finer than 16
+    pixels. At whole numbers it returns exactly what `vnoise` returns."""
+    n = TILE // cell
+    gx, gy = int(x // cell), int(y // cell)
+    fx, fy = _smooth((x % cell) / cell), _smooth((y % cell) / cell)
+    a = h(gx % n, gy % n, seed)
+    b = h((gx + 1) % n, gy % n, seed)
+    c = h(gx % n, (gy + 1) % n, seed)
+    d = h((gx + 1) % n, (gy + 1) % n, seed)
+    return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy
+
+
 def fbm(x, y, seed):
     return 0.5 * vnoise(x, y, seed, 8) + 0.3 * vnoise(x, y, seed + 1, 4) + 0.2 * h(x, y, seed + 2)
 

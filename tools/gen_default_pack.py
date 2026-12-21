@@ -59,8 +59,8 @@ def generate(out, size=16):
         save(upscale(img, k), out / "textures" / "block" / (name + ".png"))
     for name, img in {**machines, **tube_tiles(size), **crate_tiles(size)}.items():
         save(img, out / "textures" / "block" / (name + ".png"))
-    save(upscale(water_frames(), k), out / "textures" / "block" / "water.png")
-    save(upscale(lava_frames(), k), out / "textures" / "block" / "lava.png")
+    save(water_frames(size=size), out / "textures" / "block" / "water.png")
+    save(lava_frames(size=size), out / "textures" / "block" / "lava.png")
     icon_tiles = {**{n: upscale(i, k) for n, i in legacy.items()}, **machines,
                   **tube_tiles(size), **crate_tiles(size)}  # isometric icons sample tiles at the target size
     drawn = {**item_icons(icon_tiles), **vault_icons(icon_tiles)}
