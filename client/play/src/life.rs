@@ -12,7 +12,7 @@ use mw_vitals::{fall_damage, DamageSource, Hit, Surroundings};
 use mw_world::{BlockAccess, BlockPos, BlockRegistry};
 
 /// 低于这个高度算掉出世界。基岩在 y≤0，留出余量。
-const VOID_Y: f32 = -32.0;
+pub(crate) const VOID_Y: f32 = -32.0;
 
 /// 床铺绑定和读档校验共用同一个脚底位置。
 pub(crate) fn bed_feet(pos: BlockPos) -> Vec3 {

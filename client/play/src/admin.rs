@@ -105,6 +105,12 @@ impl VoxelGame {
         let Some(at) = self.admin.pending else {
             return;
         };
+        // 世界以下是虚空：不能把人抬回地面，否则能否摔死取决于区块加载得快不快。
+        if at.y < crate::life::VOID_Y {
+            self.admin.pending = None;
+            self.player.teleport(at);
+            return;
+        }
         let (x, z) = (at.x.floor() as i32, at.z.floor() as i32);
         let mut y = at.y.floor() as i32;
         if self.block(BlockPos::new(x, y, z)).is_none() {
