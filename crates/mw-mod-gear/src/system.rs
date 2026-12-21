@@ -27,6 +27,7 @@ pub struct GearSystem {
     pub(crate) loadout: Loadout,
     pub(crate) kits: KitLedger,
     pub(crate) dummies: BTreeMap<u32, TrainingDummy>,
+    pub(crate) later: crate::later::Later,
 }
 
 impl Default for GearSystem {
@@ -51,6 +52,7 @@ impl GearSystem {
             loadout: Loadout::default(),
             kits: KitLedger::default(),
             dummies: BTreeMap::new(),
+            later: Default::default(),
         }
     }
 
@@ -186,6 +188,7 @@ impl System for GearSystem {
             lamps,
             trinkets: crate::outfit::view(&self.loadout),
             dummies: crate::outfit::dummies(&self.dummies, self.now_ms),
+            later: crate::later::view(&self.later, &self.table),
         }
     }
 
