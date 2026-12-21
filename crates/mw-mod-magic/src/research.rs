@@ -78,6 +78,14 @@ impl TeamResearch {
         m
     }
 
+    /// 对象（物品或方块标识）尚缺的研究项，空表示可用；不受研究限制的对象恒可用。
+    pub fn locked_for(&self, object: &str) -> Vec<&'static str> {
+        let need = crate::gates::required_research(object);
+        let refs: Vec<&str> = need.clone();
+        let missing = self.missing(&refs);
+        need.into_iter().filter(|r| missing.contains(r)).collect()
+    }
+
     fn apply(&mut self, text: &str) -> Result<Vec<u8>, String> {
         let words: Vec<_> = text.split_ascii_whitespace().collect();
         match words.as_slice() {

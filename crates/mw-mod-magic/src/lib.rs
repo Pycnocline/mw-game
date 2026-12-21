@@ -10,6 +10,7 @@
 mod brew;
 mod codec;
 mod distill;
+mod gates;
 mod gear;
 mod gear_codec;
 mod manifest;
@@ -30,6 +31,7 @@ mod tuning;
 
 pub use brew::{BrewCauldron, BrewView, BREW_ID};
 pub use distill::{DistillView, HerbDistillery, DISTILL_ID};
+pub use gates::{required_research, UNLOCKS};
 pub use gear::{MagicGear, MagicGearModule, PlayerGear, GEAR_ID};
 pub use manifest::MANIFEST;
 pub use net::{EssenceNet, NetView, PortView};

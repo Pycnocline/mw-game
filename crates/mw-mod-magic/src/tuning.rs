@@ -25,7 +25,7 @@ pub const DISTILL_WATER_CAP_ML: u32 = 1000;
 /// 研究台一台最多登记的样本数（暂定，待平衡）。
 pub const MAX_SAMPLES: usize = 256;
 
-/// 研究项所需的样本谐谱合计（暂定，待平衡）：（研究项，（谐质，数量）…）。
+/// 研究项所需的样本谐谱合计（暂定，待平衡；设计只写“列出缺哪些谐质”，没给数值，按层级递增自定）：（研究项，（谐质，数量）…）。
 /// 样本总和不低于需求才可解锁；条目与分片 `magic-essence-research-1` 的研究项一一对应。
 pub const RESEARCH_NEEDS: &[(&str, &[(&str, u32)])] = &[
     ("base:research_essence_basic", &[("rigid", 4), ("flow", 4)]),
@@ -45,4 +45,29 @@ pub const RESEARCH_NEEDS: &[(&str, &[(&str, u32)])] = &[
         "base:research_ritual_basic",
         &[("heat", 10), ("rigid", 10), ("flow", 10)],
     ),
+    ("base:research_alloy", &[("tough", 20), ("cast", 10)]),
+    ("base:research_area_adv", &[("rigid", 24), ("flow", 24)]),
+    ("base:research_augment", &[("cast", 30), ("tough", 20)]),
+    (
+        "base:research_corrupt_alloy",
+        &[("rust", 20), ("tough", 20)],
+    ),
+    ("base:research_craft_auto", &[("rigid", 30), ("flow", 20)]),
+    ("base:research_distill", &[("heat", 20), ("flow", 16)]),
+    (
+        "base:research_essence_transport",
+        &[("flow", 30), ("rigid", 12)],
+    ),
+    ("base:research_field_tune", &[("flow", 24), ("heat", 16)]),
+    ("base:research_harmony_wood", &[("decay", 16), ("flow", 16)]),
+    ("base:research_lattice", &[("rigid", 30), ("tough", 20)]),
+    ("base:research_merge_equip", &[("cast", 24), ("rigid", 24)]),
+    ("base:research_overcharge", &[("heat", 30), ("cast", 20)]),
+    ("base:research_remote_ops", &[("flow", 40), ("cast", 20)]),
+    ("base:research_replicate", &[("cast", 40), ("flow", 30)]),
+    ("base:research_sigil", &[("flow", 30), ("cast", 20)]),
+    ("base:research_small_gen", &[("heat", 24), ("rigid", 16)]),
+    ("base:research_tool_adv", &[("rigid", 24), ("tough", 16)]),
+    ("base:research_wand_craft", &[("rigid", 20), ("cast", 20)]),
+    ("base:research_weaving", &[("silt", 16), ("flow", 16)]),
 ];

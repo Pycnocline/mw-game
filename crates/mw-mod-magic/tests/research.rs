@@ -87,3 +87,35 @@ fn save_round_trip_keeps_samples_and_unlocks() {
     extra.push(0);
     assert!(r.restore(r.version(), &extra).is_err());
 }
+
+#[test]
+fn gates_only_name_researches_that_have_a_need() {
+    for (research, objects) in mw_mod_magic::UNLOCKS {
+        assert!(research_need(research).is_some(), "{research} 没有需求谱");
+        assert!(!objects.is_empty());
+    }
+    // 需求表里的研究项都不重复。
+    let mut ids: Vec<_> = mw_mod_magic::RESEARCH_NEEDS
+        .iter()
+        .map(|(r, _)| *r)
+        .collect();
+    ids.sort_unstable();
+    let n = ids.len();
+    ids.dedup();
+    assert_eq!(ids.len(), n);
+}
+
+#[test]
+fn locked_objects_open_after_their_research() {
+    let mut r = TeamResearch::default();
+    // 熬釜归“仪式基础”研究：需 heat 10、rigid 10、flow 10。
+    assert_eq!(
+        r.locked_for("base:brew_cauldron"),
+        ["base:research_ritual_basic"]
+    );
+    // 不在表里的对象不受限制。
+    assert!(r.locked_for("base:iron_ingot").is_empty());
+    run(&mut r, "register base:a heat 10 rigid 10 flow 10").unwrap();
+    run(&mut r, "unlock base:research_ritual_basic").unwrap();
+    assert!(r.locked_for("base:brew_cauldron").is_empty());
+}
