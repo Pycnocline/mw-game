@@ -201,7 +201,7 @@ pub(crate) fn restore_state(
 
     Ok(VaultSystem {
         now_ms,
-        net: crate::Network { site, racks },
+        net: crate::Network::from_parts(site, racks),
         issued,
         detached,
         acl,

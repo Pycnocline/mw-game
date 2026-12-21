@@ -1,0 +1,85 @@
+//! 由摆放算出的通道结果和每个终端能用的盘架。只在库网方块变化后重算一次。
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
+
+use mw_vault::channels::{DeviceKind, Layout, Verdict};
+use mw_vault::{Cell, DeviceId};
+use mw_world::BlockPos;
+
+use crate::role::Role;
+
+/// 一张网络里在线的盘架，按位置升序。同一份名单由多个终端共用。
+pub type RackList = Arc<[BlockPos]>;
+
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Topology {
+    pub verdicts: BTreeMap<BlockPos, Verdict>,
+    /// 在线终端能用的盘架。没有盘架的终端不列。
+    pub nets: BTreeMap<BlockPos, RackList>,
+}
+
+fn around(p: BlockPos) -> [Cell; 6] {
+    [
+        [p.x - 1, p.y, p.z],
+        [p.x + 1, p.y, p.z],
+        [p.x, p.y - 1, p.z],
+        [p.x, p.y + 1, p.z],
+        [p.x, p.y, p.z - 1],
+        [p.x, p.y, p.z + 1],
+    ]
+}
+
+impl Topology {
+    pub fn compute(
+        placed: &BTreeMap<BlockPos, Role>,
+        ids: &BTreeMap<BlockPos, DeviceId>,
+        layout: &Layout,
+    ) -> Self {
+        let by_id: BTreeMap<DeviceId, BlockPos> = ids.iter().map(|(&p, &id)| (id, p)).collect();
+        let (allocated, labels) = layout.allocate_labelled();
+        let verdicts: BTreeMap<BlockPos, Verdict> = allocated
+            .into_iter()
+            .filter_map(|(id, v)| by_id.get(&id).map(|&p| (p, v)))
+            .collect();
+        let touching = |p: BlockPos| -> BTreeSet<usize> {
+            around(p)
+                .iter()
+                .filter_map(|n| labels.get(n))
+                .copied()
+                .collect()
+        };
+        let online = |kind: DeviceKind| {
+            placed
+                .iter()
+                .filter(move |(_, &role)| role == Role::Device(kind))
+                .map(|(&p, _)| p)
+                .filter(|p| verdicts.get(p).is_some_and(Verdict::online))
+        };
+        let mut racks: BTreeMap<usize, Vec<BlockPos>> = BTreeMap::new();
+        for p in online(DeviceKind::Rack) {
+            for l in touching(p) {
+                racks.entry(l).or_default().push(p);
+            }
+        }
+        // 设备可以夹在几张网之间，终端看到它挨着的每一张。
+        let mut lists: BTreeMap<BTreeSet<usize>, RackList> = BTreeMap::new();
+        let mut nets = BTreeMap::new();
+        for term in online(DeviceKind::Terminal) {
+            let list = lists.entry(touching(term)).or_insert_with_key(|labels| {
+                let all: BTreeSet<BlockPos> = labels
+                    .iter()
+                    .filter_map(|l| racks.get(l))
+                    .flatten()
+                    .copied()
+                    .collect();
+                all.into_iter().collect()
+            });
+            if !list.is_empty() {
+                nets.insert(term, list.clone());
+            }
+        }
+        drop(lists);
+        Self { verdicts, nets }
+    }
+}

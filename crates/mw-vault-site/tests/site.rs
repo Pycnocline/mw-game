@@ -1,6 +1,7 @@
 use mw_vault::channels::Verdict;
 use mw_vault::media::{Medium, Store};
 use mw_vault::register_vault_blocks;
+use mw_vault::vault::Stock;
 use mw_vault_site::{Racks, Role, Site};
 use mw_world::{BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World};
 
@@ -109,11 +110,10 @@ fn racks_assemble_store_and_persist() {
         "no such slot"
     );
 
-    let mut vault = racks.assemble(&[rack]);
+    let mut vault = racks.net(&[rack].into()).unwrap();
     assert_eq!(vault.total(Medium::Item, 5), 700);
     assert_eq!(vault.extract(Medium::Item, 5, 200), 200);
     vault.insert(Medium::Item, 6, 40);
-    racks.write_back(&[rack], &vault);
     assert_eq!(racks.disk(rack, 0).unwrap().count(5), 500);
 
     let bytes = racks.save(&names);

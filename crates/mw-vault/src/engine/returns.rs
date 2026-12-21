@@ -1,29 +1,30 @@
 use super::{Engine, JobId, Medium, Receipt, State, Vault};
 
 impl Engine {
+    /// 结算此刻到期的批次，按任务编号、再按批号升序。
     pub(super) fn settle(&mut self, vault: &mut Vault) {
-        let ids: Vec<_> = self.active.keys().copied().collect();
-        for id in ids {
-            let done: Vec<_> = self.jobs[&id]
-                .flights
-                .iter()
-                .filter(|f| {
-                    f.due <= self.now && !f.machine.is_some_and(|m| self.stalls.contains_key(&m))
-                })
-                .copied()
-                .collect();
-            for f in done {
-                let outputs = self.active[&id].book.get(f.card).unwrap().outputs.clone();
+        let due = self.schedule.take_due(self.now);
+        let mut done = due.into_iter().peekable();
+        while let Some((id, batch)) = done.next() {
+            let flight = self.jobs.get(&id).and_then(|j| {
+                let f = j.flights.iter().find(|f| f.batch == batch)?;
+                self.active.get(&id)?.book.get(f.card)
+            });
+            // 已由外部供料口提前确认的批次不在了。
+            if let Some(card) = flight {
+                let outputs = card.outputs.clone();
                 for (i, o) in outputs.into_iter().enumerate() {
                     let r = Receipt {
                         job: id,
-                        batch: f.batch,
+                        batch,
                         output: i as u32,
                     };
                     self.credit(r, o.medium, o.key, o.qty, vault);
                 }
             }
-            self.finish(id, vault);
+            if done.peek().is_none_or(|next| next.0 != id) {
+                self.finish(id, vault);
+            }
         }
     }
 
@@ -83,6 +84,8 @@ impl Engine {
             return false;
         }
 
+        // 多产物的批次可以分几次回流，先到的部分就可能够发下一批。
+        self.schedule.touch(r.job);
         let mut public = qty;
         if job.state == State::Running {
             let res = (medium, key);
@@ -96,7 +99,9 @@ impl Engine {
             for output in 0..outputs.len() as u32 {
                 exec.receipts.remove(&Receipt { output, ..r });
             }
+            let machine = f.machine;
             job.flights.retain(|f| f.batch != r.batch);
+            self.schedule.land(machine);
         }
         if public > 0 {
             self.hand_to_vault(medium, key, public, vault);
@@ -106,12 +111,8 @@ impl Engine {
 
     pub(super) fn can_account(&self, res: (Medium, u32), qty: u64) -> bool {
         let held = self.overflow.get(&res).copied().unwrap_or_default();
-        self.active
-            .values()
-            .try_fold(u64::MAX - held, |left, exec| {
-                left.checked_sub(exec.return_limit.get(&res).copied().unwrap_or_default())
-            })
-            .is_some_and(|left| left >= qty)
+        let owed = self.owed.get(&res).copied().unwrap_or_default();
+        owed + u128::from(held) + u128::from(qty) <= u128::from(u64::MAX)
     }
 
     fn hand_to_vault(&mut self, medium: Medium, key: u32, qty: u64, vault: &mut Vault) {
@@ -122,17 +123,28 @@ impl Engine {
     }
 
     fn finish(&mut self, id: JobId, vault: &mut Vault) {
-        let job = self.jobs.get_mut(&id).unwrap();
-        if !job.finished() {
+        let Some(job) = self.jobs.get_mut(&id).filter(|j| j.finished()) else {
             return;
+        };
+        let Some(exec) = self.active.remove(&id) else {
+            return;
+        };
+        self.schedule.settle_waits(id, &exec.blocked, &[]);
+        for (res, n) in exec.return_limit {
+            if let Some(owed) = self.owed.get_mut(&res) {
+                *owed -= u128::from(n);
+                if *owed == 0 {
+                    self.owed.remove(&res);
+                }
+            }
         }
-        self.active.remove(&id);
         if job.state == State::Running {
             job.state = State::Done;
             for ((m, k), n) in std::mem::take(&mut job.pool) {
                 self.hand_to_vault(m, k, n, vault);
             }
         }
+        self.retire(id);
     }
 
     /// 未发批次释放预留，已发批次继续加工，产物进公共存储。重复撤单不退料。

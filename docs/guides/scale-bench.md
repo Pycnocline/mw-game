@@ -24,6 +24,10 @@ python3 -B tools/run_scale_bench.py --full     # 追加修复前仍可跑的更�
 - `tools/check_scale_slope.py` 读取报告，给出分配次数和耗时的分段斜率（低段 `s_low`、高段 `s_high`）与曲率 `Δs`。1 表示线性，2 表示平方。分配次数为主信号。默认只报告；加 `--fail-above` 才失败。
 - 尚未覆盖：管道与流体、熔炉、井、多方块。它们需要世界内容注册，另开 Issue 补档。
 
+## 库网单项基准
+
+`cargo run --release -p mw-mod-vault --example vault_scale -- <core|net|jobs|soak> <规模> [次数]`，固定种子，逐次记录耗时并给出 P50、P95、P99 和最大值。`core` 测单个库存，`net` 测满配网络的终端存取与改线，`jobs` 测同时进行的制作任务，`soak` 看连续下单时的常驻内存。对比前后版本时把同一份示例放进两个检出，并用 `taskset` 绑到同一个核。
+
 ## 工厂读档与改线
 
 `cargo run --release --locked -p mw-headless --example factory_load -- --cables 1000,10000,100000 --repeat 5`

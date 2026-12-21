@@ -4,7 +4,7 @@
 
 use crate::access::Perm;
 use crate::media::{Medium, Refusal};
-use crate::vault::Vault;
+use crate::vault::Stock;
 use crate::Key;
 
 /// 终端的栏目：物品、流体，或合并显示。
@@ -67,7 +67,7 @@ impl Terminal {
     /// 终端上的条目。`name` 给出显示名，`craftable` 给出某资源是否有可用工艺卡。
     pub fn entries(
         &self,
-        vault: &Vault,
+        vault: &impl Stock,
         perm: Perm,
         name: &dyn Fn(Medium, Key) -> String,
         craftable: &dyn Fn(Medium, Key) -> bool,
@@ -117,7 +117,7 @@ impl Terminal {
     /// 从手上存入网络。装不下的数量不动，由调用方留在手上。返回存入量。
     pub fn put(
         &self,
-        vault: &mut Vault,
+        vault: &mut impl Stock,
         perm: Perm,
         medium: Medium,
         key: Key,
@@ -136,7 +136,7 @@ impl Terminal {
     /// 取出至多 `n`，不超过 `limit`（一堆的上限或便携罐容量）。网络里没有时给出现有数量。
     pub fn take(
         &self,
-        vault: &mut Vault,
+        vault: &mut impl Stock,
         perm: Perm,
         medium: Medium,
         key: Key,

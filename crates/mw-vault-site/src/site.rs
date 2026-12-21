@@ -1,18 +1,19 @@
 //! 世界里的库网摆放：记住哪些位置是线缆、控制核和设备，交给 `mw-vault` 算通道。
 //!
 //! 本模块只读世界事件，不改世界；通道结果按位置给出，供界面和玩法层使用。
+//! 通道结果和盘架名单算一次后缓存，摆放没有变化就不重算。
 
 use std::collections::BTreeMap;
+use std::sync::OnceLock;
 
-use std::collections::BTreeSet;
-
-use mw_vault::channels::{DeviceKind, Layout, Verdict};
+use mw_vault::channels::{Layout, Verdict};
 use mw_vault::DeviceId;
 use mw_world::{
     BlockAccess, BlockId, BlockPos, BlockRegistry, ChunkPos, World, WorldEvent, CHUNK_SIZE,
 };
 
 use crate::role::{classify, Role};
+use crate::topology::{RackList, Topology};
 
 #[derive(Clone, Debug, Default)]
 pub struct Site {
@@ -20,6 +21,9 @@ pub struct Site {
     placed: BTreeMap<BlockPos, Role>,
     ids: BTreeMap<BlockPos, DeviceId>,
     next_id: DeviceId,
+    revision: u64,
+    /// 首次查询时计算，摆放变化时清空。
+    topology: OnceLock<Topology>,
 }
 
 fn cell(p: BlockPos) -> [i32; 3] {
@@ -66,6 +70,10 @@ impl Site {
 
     /// 直接按库网角色更新某格摆放，便于无方块表宿主或读档重建布局。
     pub fn set_role(&mut self, pos: BlockPos, role: Option<Role>) {
+        if self.placed.get(&pos).copied() == role {
+            return;
+        }
+        self.touch();
         match role {
             Some(role) => {
                 if self.placed.insert(pos, role) != Some(role) {
@@ -86,6 +94,21 @@ impl Site {
         }
     }
 
+    fn touch(&mut self) {
+        self.revision += 1;
+        self.topology.take();
+    }
+
+    /// 摆放的版本号，每次变化加一。
+    pub fn revision(&self) -> u64 {
+        self.revision
+    }
+
+    fn topology(&self) -> &Topology {
+        self.topology
+            .get_or_init(|| Topology::compute(&self.placed, &self.ids, &self.layout()))
+    }
+
     /// 遍历已登记的库网方块位置及角色，按位置升序。
     pub fn placed(&self) -> impl Iterator<Item = (BlockPos, Role)> + '_ {
         self.placed.iter().map(|(&pos, &role)| (pos, role))
@@ -93,6 +116,7 @@ impl Site {
 
     /// 清空并按位置升序重建全部库网角色与设备编号。
     pub fn restore_roles(&mut self, entries: impl IntoIterator<Item = (BlockPos, Role)>) {
+        self.touch();
         self.placed.clear();
         self.ids.clear();
         self.next_id = 1;
@@ -139,59 +163,23 @@ impl Site {
     }
 
     /// 每台设备的通道结果，按位置。
-    pub fn verdicts(&self) -> BTreeMap<BlockPos, Verdict> {
-        let by_id: BTreeMap<DeviceId, BlockPos> =
-            self.ids.iter().map(|(&p, &id)| (id, p)).collect();
-        self.layout()
-            .allocate()
-            .into_iter()
-            .filter_map(|(id, v)| by_id.get(&id).map(|&p| (p, v)))
-            .collect()
+    pub fn verdicts(&self) -> &BTreeMap<BlockPos, Verdict> {
+        &self.topology().verdicts
     }
 
     /// 终端所在网络里在线的盘架，按位置排序。终端自己不在线时为空。
-    pub fn racks_for(&self, terminal: BlockPos) -> Vec<BlockPos> {
-        let verdicts = self.verdicts();
-        let is_term = matches!(
-            self.placed.get(&terminal),
-            Some(Role::Device(DeviceKind::Terminal))
-        );
-        if !is_term || !verdicts.get(&terminal).is_some_and(Verdict::online) {
-            return Vec::new();
-        }
-        let conducts =
-            |p: BlockPos| matches!(self.placed.get(&p), Some(Role::Line(_) | Role::Core));
-        let around = |p: BlockPos| {
-            [
-                [-1, 0, 0],
-                [1, 0, 0],
-                [0, -1, 0],
-                [0, 1, 0],
-                [0, 0, -1],
-                [0, 0, 1],
-            ]
-            .map(|d| BlockPos::new(p.x + d[0], p.y + d[1], p.z + d[2]))
-        };
-        let mut comp: BTreeSet<BlockPos> = BTreeSet::new();
-        let mut stack: Vec<BlockPos> = around(terminal)
-            .into_iter()
-            .filter(|&p| conducts(p))
-            .collect();
-        while let Some(c) = stack.pop() {
-            if comp.insert(c) {
-                stack.extend(around(c).into_iter().filter(|&p| conducts(p)));
-            }
-        }
-        let mut racks: BTreeSet<BlockPos> = BTreeSet::new();
-        for &c in &comp {
-            for n in around(c) {
-                let is_rack = matches!(self.placed.get(&n), Some(Role::Device(DeviceKind::Rack)));
-                if is_rack && verdicts.get(&n).is_some_and(Verdict::online) {
-                    racks.insert(n);
-                }
-            }
-        }
-        racks.into_iter().collect()
+    pub fn racks_for(&self, terminal: BlockPos) -> &[BlockPos] {
+        self.net_of(terminal).map_or(&[], |list| list)
+    }
+
+    /// 同 [`Site::racks_for`]，给出可共用的名单。没有可用盘架时为 `None`。
+    pub fn net_of(&self, terminal: BlockPos) -> Option<&RackList> {
+        self.topology().nets.get(&terminal)
+    }
+
+    /// 全部在线终端的盘架名单，可能重复。
+    pub fn nets(&self) -> impl Iterator<Item = &RackList> {
+        self.topology().nets.values()
     }
 
     pub fn online(&self, pos: BlockPos) -> bool {

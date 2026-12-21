@@ -3,7 +3,7 @@
 //! 每次操作重新检查绑定、权限、覆盖与电量；成功操作及其扣电和结果一起记录，
 //! 失败不扣电；按操作编号去重，重发只返回原结果，不重新扣电。
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 
 use crate::access::{Acl, Perm, PlayerId};
 use crate::federation::NetId;
@@ -13,6 +13,8 @@ use crate::Cell;
 pub const BATTERY_FULL: u32 = 2_000;
 pub const OPEN_COST: u32 = 10;
 pub const OP_COST: u32 = 2;
+/// 保留最近多少次操作的结果供重发核对。更早的操作编号会被当成新操作。
+pub const DONE_KEPT: usize = 1_024;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PocketError {
@@ -50,6 +52,8 @@ pub struct Pocket {
     pub battery: u32,
     bound: Option<(NetId, PlayerId)>,
     done: BTreeMap<u64, (u64, u64)>,
+    /// `done` 里的操作编号，按首次完成的先后。
+    order: VecDeque<u64>,
 }
 
 impl Pocket {
@@ -58,6 +62,7 @@ impl Pocket {
             battery: BATTERY_FULL,
             bound: None,
             done: BTreeMap::new(),
+            order: VecDeque::new(),
         }
     }
 
@@ -65,6 +70,7 @@ impl Pocket {
     pub fn bind(&mut self, net: NetId, by: PlayerId) {
         self.bound = Some((net, by));
         self.done.clear();
+        self.order.clear();
     }
 
     pub fn bound_net(&self) -> Option<NetId> {
@@ -110,9 +116,16 @@ impl Pocket {
     }
 
     /// 操作成功后调用：扣 2 单位并记下结果。失败的操作不调用，不扣电。
+    /// 只留最近 [`DONE_KEPT`] 次，内存不随使用时间增长。
     pub fn commit(&mut self, op: u64, fingerprint: u64, result: u64) {
         if self.done.insert(op, (fingerprint, result)).is_none() {
             self.battery = self.battery.saturating_sub(OP_COST);
+            self.order.push_back(op);
+            if self.order.len() > DONE_KEPT {
+                if let Some(old) = self.order.pop_front() {
+                    self.done.remove(&old);
+                }
+            }
         }
     }
 

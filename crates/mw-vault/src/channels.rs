@@ -77,42 +77,45 @@ impl Layout {
         self.lines.contains_key(c) || self.cores.contains(c)
     }
 
-    /// 导电格的连通块。
-    fn components(&self) -> Vec<BTreeSet<Cell>> {
-        let mut seen: BTreeSet<Cell> = BTreeSet::new();
+    /// 导电格的连通块，以及每格所属块的序号。
+    fn components(&self) -> (Vec<BTreeSet<Cell>>, BTreeMap<Cell, usize>) {
+        let mut label: BTreeMap<Cell, usize> = BTreeMap::new();
         let mut out = Vec::new();
         for &start in self.lines.keys().chain(self.cores.iter()) {
-            if seen.contains(&start) {
+            if label.contains_key(&start) {
                 continue;
             }
+            label.insert(start, out.len());
             let mut comp = BTreeSet::from([start]);
             let mut stack = vec![start];
             while let Some(c) = stack.pop() {
                 for n in neighbors(c) {
                     if self.conducts(&n) && comp.insert(n) {
+                        label.insert(n, out.len());
                         stack.push(n);
                     }
                 }
             }
-            seen.extend(comp.iter().copied());
             out.push(comp);
         }
-        out
+        (out, label)
     }
 
     /// 给每台设备算出结果。互不相连的网络分别计算。
     pub fn allocate(&self) -> BTreeMap<DeviceId, Verdict> {
+        self.allocate_labelled().0
+    }
+
+    /// 同 [`Layout::allocate`]，另给出每个导电格所属网络的序号。
+    pub fn allocate_labelled(&self) -> (BTreeMap<DeviceId, Verdict>, BTreeMap<Cell, usize>) {
         let mut out = BTreeMap::new();
-        let comps = self.components();
-        let owner = |at: Cell| {
-            comps
-                .iter()
-                .position(|c| neighbors(at).iter().any(|n| c.contains(n)))
-        };
+        let (comps, label) = self.components();
+        // 设备夹在几张网之间时归先发现的那张。
+        let owner = |at: Cell| neighbors(at).iter().filter_map(|n| label.get(n)).min();
         let mut members: Vec<Vec<DeviceId>> = vec![Vec::new(); comps.len()];
         for (&id, &(_, at)) in &self.devices {
             match owner(at) {
-                Some(i) => members[i].push(id),
+                Some(&i) => members[i].push(id),
                 None => {
                     out.insert(id, Verdict::Unreachable);
                 }
@@ -121,7 +124,7 @@ impl Layout {
         for (comp, ids) in comps.iter().zip(members) {
             self.allocate_net(comp, &ids, &mut out);
         }
-        out
+        (out, label)
     }
 
     fn allocate_net(
