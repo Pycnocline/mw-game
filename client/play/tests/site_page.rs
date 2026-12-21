@@ -94,3 +94,30 @@ fn farm_machines_have_pages_and_buttons_work() {
     press(&mut game, "water");
     assert_eq!(row(&game, p, "farm_water"), Some(SiteValue::Text("4".into())));
 }
+
+#[cfg(feature = "factory")]
+#[test]
+fn greenhouse_page_plants_the_chosen_crop() {
+    let mut game = VoxelGame::open(None, 939, cfg()).unwrap();
+    let f = game.player().body.pos.floor().as_ivec3();
+    let p = BlockPos::new(f.x + 2, f.y, f.z);
+    run(&mut game, p);
+    let block = game.registry().lookup("base:greenhouse_t3").unwrap();
+    game.set_block(p, block);
+    run(&mut game, p);
+    for key in ["next_crop", "plant"] {
+        let page = game.site_page_at(p).expect("应有页面");
+        assert_eq!(page.kind, "greenhouse_t3");
+        let action = page.actions.iter().find(|a| a.key == key).unwrap().clone();
+        game.site_press(p, &action).unwrap();
+        game.frame(&Default::default(), 0.05);
+    }
+    assert_eq!(
+        row(&game, p, "farm_choice"),
+        Some(SiteValue::Key("crop_rye".into()))
+    );
+    assert_eq!(
+        row(&game, p, "farm_slots"),
+        Some(SiteValue::Text("1 / 8".into()))
+    );
+}

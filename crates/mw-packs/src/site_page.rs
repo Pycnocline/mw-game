@@ -5,6 +5,8 @@
 
 #[cfg(feature = "farm")]
 mod farm;
+#[cfg(feature = "farm")]
+mod greenhouse;
 mod wire;
 
 use mw_runtime::World;

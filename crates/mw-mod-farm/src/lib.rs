@@ -14,6 +14,7 @@ mod device_kind;
 mod devices;
 mod embed;
 mod field;
+mod greenhouse_station;
 pub mod host;
 mod manager;
 mod modules;
@@ -28,6 +29,10 @@ pub use devices::{
 };
 pub use embed::CellView;
 pub use field::CropView;
+pub use greenhouse_station::{
+    GreenhouseSnapshot, GreenhouseStationModule, GreenhouseView, GREENHOUSE_BLOCKS,
+    GREENHOUSE_STATION_ID,
+};
 pub use manager::{
     zone_choices, FarmManager, FarmManagerModule, FarmManagerSnapshot, FarmManagerView, Zone,
     FARM_MANAGER_ID, FRAME_BLOCK, MANAGER_BLOCK,
