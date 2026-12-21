@@ -11,6 +11,8 @@ from pack_fluids import fluid_blocks
 from pack_frontier import frontier_blocks
 from pack_ruins import ruin_blocks
 from pack_shell_blocks import shell_blocks
+from pack_steam import steam_blocks
+from pack_steam_parts import steam_templates
 from pack_world import world_blocks
 from pack_parts import (MACHINES, VAULT_LINES, conduit_parts, machine_parts, slab_parts, tag_overlay,
                         templates as part_templates, vault_line_parts)
@@ -152,12 +154,19 @@ def blocks():
         b[f"kiln_ctrl_{state}"] = {**b["kiln_ctrl"], "light": {**b["kiln_ctrl"]["light"], "level": level}}
     for key, entry in shell_blocks().items():  # placeholder machine shells never replace a real look
         b.setdefault(key, entry)
+    b.update(steam_blocks())  # steam-age tier 0/1 machines take the brass look over the shells
     # Flowing fluid blocks (`base:<fluid>_flow1` .. `flow7`) look like their source.
     for fluid in ("water", "lava"):
         if fluid in b:
             for level in range(1, 8):
                 b[f"{fluid}_flow{level}"] = dict(b[fluid])
     return {"base:" + k: v for k, v in sorted(b.items())}
+
+
+def merged_part_templates():
+    tpls = part_templates()
+    tpls["templates"].update(steam_templates())
+    return tpls
 
 
 def environment():
@@ -220,7 +229,7 @@ def write_manifests(out, advance, size=TILE, tpls=None):
         "license": "Project asset, produced by tools/gen_default_pack.py",
         "description": "Cool slate shadows, warm amber highlights."})
     dump(out / "blocks.json", {"blocks": blocks()})
-    dump(out / "models" / "templates.json", part_templates())
+    dump(out / "models" / "templates.json", merged_part_templates())
     dump(out / "models" / "tags.json", tags_json())
     dump(out / "environment.json", environment())
     dump(out / "gui.json", gui_manifest(k))
