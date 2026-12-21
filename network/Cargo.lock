@@ -610,6 +610,7 @@ dependencies = [
  "mw-mod-machine",
  "mw-mod-power",
  "mw-mod-powerplant",
+ "mw-mod-storage",
  "mw-mod-structure",
  "mw-power",
  "mw-runtime",
@@ -631,6 +632,10 @@ dependencies = [
  "serde",
  "serde_json",
 ]
+
+[[package]]
+name = "mw-gridstore"
+version = "0.2.0"
 
 [[package]]
 name = "mw-husbandry"
@@ -837,6 +842,18 @@ dependencies = [
  "mw-runtime",
  "mw-structure",
  "mw-thermal",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-mod-storage"
+version = "0.2.0"
+dependencies = [
+ "mw-gridstore",
+ "mw-machine",
+ "mw-power",
+ "mw-runtime",
+ "mw-structure",
  "mw-world",
 ]
 
