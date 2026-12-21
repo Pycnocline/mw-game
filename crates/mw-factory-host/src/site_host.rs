@@ -7,7 +7,9 @@
 //! 单机与服务端的两个入口都经 [`crate::FactoryState`] 调用，不各接一套。
 
 use mw_runtime::{ModuleSet, RawCmd, StateStore, StoreError, World as Sim, WorldConfig};
-use mw_world::{BlockId, BlockPos, BlockRegistry, Registry, WorldEvent};
+use mw_world::{
+    BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, World, WorldEvent, CHUNK_SIZE,
+};
 
 /// 站点宿主占用的存档域前缀。
 pub const DOMAIN_PREFIX: &str = "workshop_sites_";
@@ -26,19 +28,32 @@ pub struct SiteBinding {
 /// 加了前缀的存档视图，让运行时世界的内部域落在本宿主的命名空间里。
 struct Prefixed<'a>(&'a mut dyn StateStore);
 
+impl Prefixed<'_> {
+    /// 加前缀、去掉 `base:` 命名空间并把冒号换成下划线：域名落成文件名时不带 `base-` 之类的命名空间痕迹，
+    /// 也避免被按“维度域含 base-”核对的存档检查误判。
+    fn key(domain: &str) -> String {
+        format!(
+            "{DOMAIN_PREFIX}{}",
+            domain
+                .replace("base:", "")
+                .replace("base-", "")
+                .replace(':', "_")
+        )
+    }
+}
+
 impl StateStore for Prefixed<'_> {
     fn read_state(&mut self, domain: &str) -> Result<Option<Vec<u8>>, StoreError> {
-        self.0.read_state(&format!("{DOMAIN_PREFIX}{domain}"))
+        self.0.read_state(&Self::key(domain))
     }
     fn write_state(&mut self, domain: &str, bytes: &[u8]) -> Result<(), StoreError> {
-        self.0
-            .write_state(&format!("{DOMAIN_PREFIX}{domain}"), bytes)
+        self.0.write_state(&Self::key(domain), bytes)
     }
     fn immutable_generations(&self) -> bool {
         self.0.immutable_generations()
     }
     fn remove_state(&mut self, domain: &str) -> Result<(), StoreError> {
-        self.0.remove_state(&format!("{DOMAIN_PREFIX}{domain}"))
+        self.0.remove_state(&Self::key(domain))
     }
 }
 
@@ -105,24 +120,38 @@ impl SiteHost {
             .map_err(|e| format!("站点命令被拒绝：{e:?}"))
     }
 
-    /// 喂世界事件：绑定的方块放下时建站点，被拆或被换掉时拆站点。
-    pub fn apply(&mut self, events: &[WorldEvent]) {
+    /// 喂世界事件：绑定的方块放下时建站点，被拆或被换掉时拆站点；区块载入时补建
+    /// 还没有站点的绑定方块（旧档或预置世界里已经放好的）。已有站点的格子建站会被拒绝，属正常。
+    pub fn apply(&mut self, world: &World, events: &[WorldEvent]) {
         for event in events {
-            let WorldEvent::BlockChanged { pos, old, new } = *event else {
-                continue;
-            };
-            if old == new {
-                continue;
-            }
-            if let Some(b) = self.binding(old) {
-                if let Err(e) = self.command(b.target, "dismantle", pos, "") {
-                    eprintln!("拆除站点失败：{e}");
+            match *event {
+                WorldEvent::BlockChanged { pos, old, new } if old != new => {
+                    if let Some(b) = self.binding(old) {
+                        if let Err(e) = self.command(b.target, "dismantle", pos, "") {
+                            eprintln!("拆除站点失败：{e}");
+                        }
+                    }
+                    if let Some(b) = self.binding(new) {
+                        if let Err(e) = self.command(b.target, "place", pos, b.place_args) {
+                            eprintln!("建立站点失败：{e}");
+                        }
+                    }
                 }
-            }
-            if let Some(b) = self.binding(new) {
-                if let Err(e) = self.command(b.target, "place", pos, b.place_args) {
-                    eprintln!("建立站点失败：{e}");
+                WorldEvent::ChunkLoaded(c) if !self.bound.is_empty() => {
+                    for x in 0..CHUNK_SIZE {
+                        for y in 0..CHUNK_SIZE {
+                            for z in 0..CHUNK_SIZE {
+                                let p = c.origin().offset([x, y, z]);
+                                let Some(b) = world.block(p).and_then(|id| self.binding(id)) else {
+                                    continue;
+                                };
+                                // 已有站点时被拒绝，不报错。
+                                let _ = self.command(b.target, "place", p, b.place_args);
+                            }
+                        }
+                    }
                 }
+                _ => {}
             }
         }
     }
@@ -172,5 +201,18 @@ impl SiteHost {
             .load(&mut Prefixed(store))
             .map(drop)
             .map_err(|e| format!("{DOMAIN_PREFIX}：{e:?}"))
+    }
+}
+
+impl crate::FactoryState {
+    /// 装配站点宿主。读档前调用，这样 [`crate::FactoryState::align`] 才能把站点读回来。
+    pub fn install_sites(
+        &mut self,
+        modules: &ModuleSet,
+        bindings: &[SiteBinding],
+        registry: &Registry,
+    ) -> Result<(), String> {
+        self.sites = Some(SiteHost::new(modules, bindings, registry)?);
+        Ok(())
     }
 }

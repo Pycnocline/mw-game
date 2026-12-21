@@ -5,7 +5,7 @@
 use mw_factory_host::{SiteBinding, SiteHost};
 use mw_runtime::sites::{next_second, parse, Site, SiteViews, Sites};
 use mw_runtime::{BuildError, Builder, MemoryStore, Module, ModuleSet};
-use mw_world::{BlockDef, BlockId, BlockPos, Registry, WorldEvent, AIR};
+use mw_world::{BlockDef, BlockId, BlockPos, Chunk, ChunkPos, Registry, World, WorldEvent, AIR};
 use std::num::NonZeroU64;
 
 #[derive(Clone)]
@@ -83,7 +83,7 @@ fn place_run_save_load_and_dismantle() {
     let mut h = host(&reg);
     assert!(h.owns(block) && !h.owns(AIR));
 
-    h.apply(&changed(AIR, block));
+    h.apply(&World::new(), &changed(AIR, block));
     h.advance(3500).unwrap();
     h.command(Counter::ID, "add", POS, "5").unwrap();
     assert_eq!(count(&h), Some(8));
@@ -97,7 +97,7 @@ fn place_run_save_load_and_dismantle() {
     back.advance(500).unwrap();
     assert_eq!(count(&back), Some(9));
 
-    back.apply(&changed(block, AIR));
+    back.apply(&World::new(), &changed(block, AIR));
     assert_eq!(count(&back), None);
     assert!(back.command(Counter::ID, "add", POS, "1").is_err());
 }
@@ -107,7 +107,25 @@ fn unbound_blocks_and_missing_block_names_are_ignored() {
     let reg = Registry::new();
     // 方块表里没有绑定的方块：宿主照常建立，只是什么都不托管。
     let mut h = host(&reg);
-    h.apply(&changed(AIR, AIR));
+    h.apply(&World::new(), &changed(AIR, AIR));
     h.advance(2000).unwrap();
     assert_eq!(count(&h), None);
+}
+
+#[test]
+fn chunk_load_places_stations_for_blocks_already_in_the_world() {
+    let mut reg = Registry::new();
+    let block = reg.register(BlockDef::solid(BINDING.block, 0)).unwrap();
+    let mut h = host(&reg);
+    let mut world = World::new();
+    let mut chunk = Chunk::filled(AIR);
+    chunk.set(POS.local(), block);
+    world.insert_chunk(ChunkPos::new(0, 0, 0), chunk);
+    let events = world.drain_events();
+    h.apply(&world, &events);
+    h.advance(2000).unwrap();
+    // 载入时补建，推进 2 个整秒；再载入一次不会重建（重建会清零）。
+    assert_eq!(count(&h), Some(2));
+    h.apply(&world, &events);
+    assert_eq!(count(&h), Some(2));
 }

@@ -77,6 +77,20 @@ impl FactoryHost {
                     return None;
                 }
             };
+        let mut state = state;
+        let packs = mw_packs::pack_sites();
+        let bindings: Vec<mw_factory_host::SiteBinding> = packs
+            .sites
+            .iter()
+            .map(|s| mw_factory_host::SiteBinding {
+                block: s.block,
+                target: s.target,
+                place_args: s.place_args,
+            })
+            .collect();
+        if let Err(e) = state.install_sites(&packs.modules, &bindings, registry) {
+            eprintln!("mw-network: 站点宿主未装配：{e}");
+        }
         let mut host = Self {
             state,
             mirror: World::new(),
@@ -271,6 +285,8 @@ mod replay_node_tests;
 mod replay_tree_tests;
 #[cfg(test)]
 mod scan_tests;
+#[cfg(test)]
+mod site_tests;
 #[cfg(test)]
 mod tank_tests;
 #[cfg(test)]

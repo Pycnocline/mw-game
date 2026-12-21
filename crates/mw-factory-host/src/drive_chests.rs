@@ -26,7 +26,7 @@ impl FactoryState {
         out.extend(self.industry.apply(world, machine_events));
         self.structures.apply(world, device_events);
         if let Some(sites) = &mut self.sites {
-            sites.apply(device_events);
+            sites.apply(world, device_events);
         }
         let structures = &self.structures;
         self.thermal.apply_formed(
