@@ -57,6 +57,29 @@ def bays(size):
     return c.image()
 
 
+def casing_side(size):
+    """Side of the dark devices: the same shell with a short row of vent slots."""
+    c = _shell(size)
+    for k in range(4):
+        c.rect(4, 5 + 2 * k, 12, 6 + 2 * k, OUT)
+    return c.image()
+
+
+def casing_top(size):
+    c = _shell(size)
+    c.rect(3, 3, 13, 13, OUT)
+    c.gradient(4, 4, 12, 12, STEEL[1], HULL[2])
+    return c.image()
+
+
+def ae_blocks(blocks):
+    """Point the sides and top of every restyled device at the dark casing, so they match the front."""
+    for k in TERMINALS + DESKS + BAYS:
+        faces = blocks.get(f"vault_{k}", {}).get("faces")
+        if faces:
+            faces.update(side="vault_side_ae", up="vault_top_ae", down="vault_top_ae")
+
+
 def ae_fronts(size, strips):
     """`{key: image}` of the storage network faces this module restyles (keys are tile names without `_front`).
 
@@ -64,4 +87,6 @@ def ae_fronts(size, strips):
     out = {f"vault_{k}_front": terminal(size) for k in TERMINALS}
     out.update({f"vault_{k}_front": terminal(size, strips[k]) for k in DESKS})
     out.update({f"vault_{k}_front": bays(size) for k in BAYS})
+    out["vault_side_ae"] = casing_side(size)
+    out["vault_top_ae"] = casing_top(size)
     return out

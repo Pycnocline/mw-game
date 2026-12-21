@@ -19,12 +19,16 @@ from pack_parts import (MACHINES, VAULT_LINES, conduit_parts, machine_parts, sla
 from pack_tags import tags_json
 from pack_tubes import RADIUS, TIERS
 from pack_vault import vault_blocks
+from pack_vault_ae import ae_blocks
 from pack_templates import templates
 from pack_palette import RAMPS, TILE, rgb, save, upscale
 
 FORMAT_VERSION = 1
 
 # Independent kiln parts share existing furnace, masonry and power-port materials.
+TIER_FAMILIES = {"press": "press", "crusher": "crusher", "lathe": "lathe_t1", "wire_drawer": "wire_drawer_t1",
+                 "former": "former_t1", "assembler": "assembler", "generator": "generator",
+                 "electrolyzer": "electrolyzer_t1", "water_pump": "water_pump_t1", "cooler": "cooler_t2"}
 KILN_PARTS = {"kiln_ctrl": "smelting_furnace_t1", "kiln_brick": "ruin_brick",
               "kiln_port": "vault_tunnel_power"}
 
@@ -128,6 +132,7 @@ def blocks():
     for tier in range(TIERS):
         for variant in ("pipe_sealed", "pipe_wide", "pipe_wide_sealed"):
             b[f"{variant}_t{tier}"] = dict(b[f"pipe_t{tier}"])
+    b["freq_chest"] = dict(b["chest"])
     for tier in (1, 2, 3):
         b[f"chest_t{tier}"] = dict(b["chest_copper"])
     for tier in (1, 2):
@@ -135,6 +140,7 @@ def blocks():
     for tier in range(8):
         b[f"mass_tank_t{tier}"] = dict(b["tank"])
     b.update(vault_blocks())
+    ae_blocks(b)
     b.update(fluid_field_blocks())
     b.update(world_blocks())
     b.update(ruin_blocks())
@@ -154,7 +160,10 @@ def blocks():
     for state, level in (("ready", 3), ("lit", 10)):  # glow twins of the kiln controller: same faces, dimmer or brighter light
         b[f"kiln_ctrl_{state}"] = {**b["kiln_ctrl"], "light": {**b["kiln_ctrl"]["light"], "level": level}}
     for key, entry in shell_blocks().items():  # placeholder machine shells never replace a real look
-        b.setdefault(key, entry)
+        if key not in b:
+            family = TIER_FAMILIES.get(key.rsplit("_t", 1)[0])
+            # Higher tiers of a machine with its own art keep that face instead of the generic shell.
+            b[key] = {"model": "faces", "faces": dict(b[family]["faces"])} if family else entry
     b.update(steam_blocks())  # steam-age tier 0/1 machines take the brass look over the shells
     # Flowing fluid blocks (`base:<fluid>_flow1` .. `flow7`) look like their source.
     for fluid in ("water", "lava"):
