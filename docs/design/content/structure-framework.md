@@ -26,13 +26,14 @@ mw-world ← mw-structure ← mw-machine（后续：成形的结构生成一台�
 | `check(blueprint, pos, world) -> Check` | 纯函数。`Check::Formed(Formed)` 或 `Check::Broken(Report)` |
 | `Formed` | 朝向、伸缩节数、全部结构格坐标、端口格（坐标加种类） |
 | `Report` | 每个缺失或放错的格：坐标、期望、实际。取缺口最少的朝向，伸缩取节数最少时的缺口，给玩家高亮用 |
-| `Structures` | 跟踪器。`add_blueprint`，`on_events(world, events) -> Vec<StructureEvent>` |
+| `Structures` | 跟踪器。`add_blueprint`，`on_events(world, events) -> Vec<StructureEvent>`，`on_chunks_loaded(world, chunks)`，`defer_chunk(chunk)` |
 | `StructureEvent` | `Formed`、`Changed`（节数或端口变了）、`Broken`，都带控制器坐标 |
 
 ## 行为规则
 
-- **事件触发**：`Structures` 只在变化的方块落在某个已跟踪结构的包围盒（含伸缩段最大延伸）内时，才对那一座重新检查，不轮询。
-- **发现控制器**：方块变为某蓝图的控制器方块时开始跟踪，变走时停止；区块加载由调用方用 `scan_chunk` 补，与机器的做法一致。
+- **事件触发**：`Structures` 只在变化的方块落在某个已跟踪结构的包围盒（含伸缩段最大延伸）内时，才对那一座重新检查，不轮询。跟踪器按区块记着哪些控制器的包围盒碰得到它，一次编辑或一个区块加载只查一个桶，耗时只随附近的控制器数量变化。
+- **发现控制器**：方块变为某蓝图的控制器方块时开始跟踪，变走时停止；区块流入时用 `on_chunks_loaded` 找出里面的控制器，并重查包围盒碰得到这些区块的结构。宿主单独滤出的纯地形区块用 `defer_chunk` 记下，下次重查时一并看：可空格可能落在那里。
+- **区块流出**：同样用 `defer_chunk` 记下，结果保持不变，等下次有区块流入、或检查半径内有编辑时重查。控制器自己的区块不在场时保持上次结果，直到它回来。
 - **成形判定**：所有外壳格和必需端口格匹配；伸缩段取最多的匹配节数，不足最少节数算失败。端口格可以放“允许的方块”之一，也可以空着不放（可选端口）。
 - **失效不毁进度**：本框架只报告状态，不持有任何进度，后一层负责暂停和接续。
 - **确定性**：格按固定顺序遍历，同样的世界得到同样的结果与报告，便于存档和回放。

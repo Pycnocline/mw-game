@@ -9,7 +9,9 @@ use mw_mod_logistics::site::Containers;
 use mw_save::{ChunkStore, DirStore};
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, World, WorldEvent, AIR};
 
-const O: BlockPos = BlockPos::new(2, 4, 8);
+/// 两节单元一格在 x=15，一格在东边的区块里。
+const O: BlockPos = BlockPos::new(14, 4, 8);
+const EAST: ChunkPos = ChunkPos::new(1, 0, 0);
 
 fn at(d: [i32; 3]) -> BlockPos {
     O.offset(d)
@@ -35,6 +37,7 @@ impl Site {
         let (state, _) = FactoryState::open(&reg, items, &recipes, 1, store).unwrap();
         let mut world = World::new();
         world.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(AIR));
+        world.insert_chunk(EAST, Chunk::filled(AIR));
         world.drain_events();
         let chests = Containers::new(&reg, 64);
         Self {
@@ -185,4 +188,23 @@ fn the_single_player_entry_forms_the_array_too() {
     s.flush_single_player();
     assert_eq!(s.state.storage.count(), 1);
     assert_eq!(s.store().map(|(c, l, _)| (c, l)), Some((4_000_000_000, 2)));
+}
+
+/// 一节单元所在的区块流出，同一批里旁边又放了不相干的方块：阵列按散架停放整份存量，
+/// 区块回来原数接上，不能照剩下的一节容量截断。
+#[test]
+fn a_chunk_leaving_beside_an_unrelated_edit_parks_the_whole_charge() {
+    let mut s = Site::open(None);
+    s.build("array_cell_t3", "structure_shell_t3");
+    s.fill(3_500_000_000);
+    let chunk = s.world.remove_chunk(EAST).unwrap();
+    s.world.set_block(
+        BlockPos::new(8, 1, 14),
+        s.reg.lookup("base:structure_shell_t3").unwrap(),
+    );
+    s.flush_single_player();
+    assert_eq!(s.store(), None);
+    s.world.insert_chunk(EAST, chunk);
+    s.flush_single_player();
+    assert_eq!(s.store().map(|v| v.2), Some(3_500_000_000));
 }

@@ -87,7 +87,8 @@ python3 -B tools/compare_bench.py --base origin/main --only machines_trunk --ful
 - 安全上限写在报告的 `cap_note`：长干线和储能柜的布置随规模明显变慢，网络单帧有体积上限。
 - `tools/check_scale_slope.py` 给出分配次数和耗时的分段斜率（低段 `s_low`、高段 `s_high`）与曲率 `Δs`。1 表示线性，2 表示平方。默认只报告；加 `--fail-above` 才失败。
 - v2 的耗时与分配次数按 50 ms 一刻计，且不含取摘要的开销，不能与 v1 的数字直接比较。
-- 尚未覆盖：管道与流体、熔炉、井、多方块。它们需要世界内容注册，另行补档。
+- 尚未覆盖：管道与流体、熔炉、井。它们需要世界内容注册，另行补档。
+- 多方块另有独立示例，未并入上面的报告：`cargo run --release --locked -p mw-mod-structure --example structure_index`，测 1k / 10k / 100k 台窑体的单次编辑、单个区块加载与读档，主信号是每次的结构检查次数。
 
 ## 新增场景
 

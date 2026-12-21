@@ -13,7 +13,7 @@ use mw_world::{
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-/// 整体模型登记表，加上上次同步时的结构检查次数。
+/// 整体模型登记表，加上上次同步时的成形变化次数。
 pub(crate) struct Models {
     pub layer: ModelLayer,
     seen: u64,
@@ -67,24 +67,24 @@ impl Models {
             return Vec::new();
         }
         site.apply(world, events);
-        let checks = site.checks_run();
-        if checks == self.seen {
+        let changes = site.changes();
+        if changes == self.seen {
             return Vec::new();
         }
         let formed = site.formed_cells();
-        self.sync(checks, || formed)
+        self.sync(changes, || formed)
     }
 
-    /// 成形情况变了才同步，返回要重建网格的区块。`checks` 是结构检查累计次数。
+    /// 成形情况变了才同步，返回要重建网格的区块。`changes` 是成形情况累计变化次数。
     pub fn sync(
         &mut self,
-        checks: u64,
+        changes: u64,
         formed: impl FnOnce() -> Vec<(BlockPos, Vec<BlockPos>)>,
     ) -> Vec<ChunkPos> {
-        if checks == self.seen {
+        if changes == self.seen {
             return Vec::new();
         }
-        self.seen = checks;
+        self.seen = changes;
         let now = formed()
             .into_iter()
             .map(|(controller, cells)| (owner_of(controller), cells))
@@ -141,7 +141,7 @@ mod tests {
         let c = BlockPos::new(1, 1, 1);
         let touched = m.sync(1, || vec![(c, cells.to_vec())]);
         assert!(touched.contains(&ChunkPos::new(0, 0, 0)));
-        // 检查次数没变就不再取成形结构。
+        // 变化次数没变就不再取成形结构。
         assert!(m.sync(1, || panic!("不该再取")).is_empty());
         // 结构散了：撤销，区块再重建一次。
         assert!(!m.sync(2, Vec::new).is_empty());
