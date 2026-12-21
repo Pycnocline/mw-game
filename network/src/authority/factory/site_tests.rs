@@ -48,3 +48,35 @@ fn without_a_terminal_commands_are_rejected() {
         .command(target, "stock", TERMINAL, "water 40")
         .is_err());
 }
+
+/// 汁嘴挨着枫原木：放下时查到周围方块，10 分钟后取到 1 个 1/4 份树液；旁边没有原木则什么都不出。
+#[test]
+fn a_sap_tap_reads_its_neighbours_through_the_host() {
+    for (log_beside, expected) in [(true, Some("1")), (false, None)] {
+        let mut reg = registry();
+        let [tap, log] = ["base:sap_tap", "base:log_maple"].map(|n| {
+            reg.lookup(n)
+                .unwrap_or_else(|| reg.register(BlockDef::solid(n, 0)).unwrap())
+        });
+        let (items, recipes) = pack_wire::build(&plan()).unwrap();
+        let mut host = FactoryHost::open(&reg, items, &recipes, 1, None, 0).expect("factory");
+        let mut chunk = Chunk::filled(AIR);
+        chunk.set(TERMINAL.local(), tap);
+        if log_beside {
+            chunk.set(TERMINAL.offset([1, 0, 0]).local(), log);
+        }
+        let snap = TerrainSnapshot {
+            placements: 0,
+            chunks: BTreeMap::from([(ChunkPos::new(0, 0, 0), chunk)]),
+        };
+        host.step(&snap, &BTreeMap::from([([0, 0, 0], 1)]), 0)
+            .unwrap();
+        let sites = host.state_mut().sites.as_mut().expect("站点宿主已装配");
+        sites.advance(600_000).unwrap();
+        let got = sites.command(mw_packs::FARM_DEVICES_ID, "take", TERMINAL, "");
+        assert_eq!(
+            got.ok().map(|b| String::from_utf8(b).unwrap()).as_deref(),
+            expected
+        );
+    }
+}

@@ -34,6 +34,7 @@ pub fn pack_sites() -> PackSites {
         not(any(
             feature = "culture",
             feature = "husbandry",
+            feature = "farm",
             feature = "blocks",
             feature = "magic"
         )),
@@ -44,6 +45,7 @@ pub fn pack_sites() -> PackSites {
         not(any(
             feature = "culture",
             feature = "husbandry",
+            feature = "farm",
             feature = "blocks",
             feature = "magic"
         )),
@@ -58,6 +60,17 @@ pub fn pack_sites() -> PackSites {
             target: mw_mod_culture::CULTURE_ID,
             place_args: "",
         });
+    }
+    #[cfg(feature = "farm")]
+    {
+        modules.add(mw_mod_farm::FarmDevicesModule);
+        for (block, kind) in mw_mod_farm::DEVICE_BLOCKS {
+            sites.push(PackSite {
+                block,
+                target: mw_mod_farm::FARM_DEVICES_ID,
+                place_args: kind,
+            });
+        }
     }
     #[cfg(feature = "blocks")]
     {
