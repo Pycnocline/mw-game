@@ -173,7 +173,7 @@ impl NitrogenLoss {
 pub fn with_window(bp: &Blueprint, window: BlockId) -> Blueprint {
     fn add(cells: &mut [Cell], window: BlockId) {
         for c in cells {
-            if let Slot::Shell { allowed } = &mut c.slot {
+            if let Slot::Shell { allowed, .. } = &mut c.slot {
                 if !allowed.contains(&window) {
                     allowed.push(window);
                 }

@@ -76,3 +76,7 @@ mw-world ← mw-structure ← mw-machine（后续：成形的结构生成一台�
 ## 窑与冶炼炉的外观
 
 窑控制器（`kiln_ctrl`）、冶炼控制器（七档）与炉膛节（`smelter_chamber`）也有 `_ready`、`_lit` 变体：结构成形换待机，炉里有批次在跑换运转（停下后再亮 3 秒），不成形换回本名。由热力站点（`ThermalSite::take_appearance_edits`）算出，和发电设备一起经 `FactoryState::take_block_edits` 交给宿主写进世界；热力站点把变体当本名处理（`Factory::base_block`），换外观不会拆炉，炉里的批次与炉衬都留着。
+
+## 窑体蓝图
+
+`mw_mod_structure::kiln_blueprint_json`（工场宿主装的窑体）：控制器（火膛）在原点，能量口在 -x 侧必须有；炉膛沿 +x 三格耐火砖（两格衬里一格端盖），炉膛与火膛四周共三圈外壁，一共 15 格 `kiln_brick`（`kiln_bricks()` 列出相对位置，朝北基准）；侧壁中间两格可换成观察窗；火膛上方两格烟囱可空着，也可砌上耐火砖。全部用原有的三种窑方块，不多要新方块。蓝图的外壳格新增 `optional`（可空着，写法同口位），烟囱用它。`MINI_KILN` 仍作为最小的三格示例供契约测试与无头宿主使用。

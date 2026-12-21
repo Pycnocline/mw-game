@@ -76,7 +76,10 @@ fn blocks(reg: &dyn BlockRegistry, names: &[String]) -> Result<Vec<BlockId>, Blu
 fn cell(reg: &dyn BlockRegistry, d: &CellDef) -> Result<Cell, BlueprintError> {
     let allowed = blocks(reg, &d.blocks)?;
     let slot = match d.port {
-        None => Slot::Shell { allowed },
+        None => Slot::Shell {
+            allowed,
+            optional: d.optional,
+        },
         Some(p) => Slot::Port {
             kind: match p {
                 PortKind2::ItemIn => PortKind::ItemIn,

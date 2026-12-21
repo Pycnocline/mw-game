@@ -82,7 +82,7 @@ fn issues(
     for c in cells {
         let pos = at(origin, facing, c.at);
         let (allowed, optional) = match &c.slot {
-            Slot::Shell { allowed } => (allowed, false),
+            Slot::Shell { allowed, optional } => (allowed, *optional),
             Slot::Port {
                 allowed, optional, ..
             } => (allowed, *optional),

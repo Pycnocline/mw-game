@@ -13,6 +13,50 @@ pub const MINI_KILN: &str = r#"{"id":"base:mini_kiln","controllers":["base:kiln_
     {"at":[1,0,0],"blocks":["base:kiln_brick"]},
     {"at":[-1,0,0],"blocks":["base:kiln_port"],"port":"power","optional":false}]}"#;
 
+/// 窑体蓝图 JSON（朝北的基准布局，沿 +x 伸出）：
+///
+/// - 控制器（火膛）在原点，能量口在 -x 一侧，必须有，炉子从它取电；
+/// - 炉膛沿 +x 三格：两格耐火砖衬里与一格端盖，上、下与两侧各一圈耐火砖，侧壁中间一格可换成观察窗；
+/// - 火膛上方一格砖再往上两格是烟囱，烟囱可空着（可选）。
+///
+/// 全部是 `base:kiln_brick`，所以只多要砖，不多要新方块。
+pub fn kiln_blueprint_json() -> String {
+    let at = |a: [i32; 3]| format!("[{},{},{}]", a[0], a[1], a[2]);
+    let mut cells = vec![
+        r#"{"at":[-1,0,0],"blocks":["base:kiln_port"],"port":"power","optional":false}"#.to_owned(),
+    ];
+    for a in kiln_bricks() {
+        // 侧壁中间一格可换成观察窗（方块表里有才算）。
+        let windowed = a[0] == 1 && a[1] == 0 && a[2] != 0;
+        let blocks = if windowed {
+            r#""base:kiln_brick","?base:shell_window""#
+        } else {
+            r#""base:kiln_brick""#
+        };
+        cells.push(format!(r#"{{"at":{},"blocks":[{blocks}]}}"#, at(a)));
+    }
+    for y in [2, 3] {
+        cells.push(format!(
+            r#"{{"at":[0,{y},0],"blocks":["base:kiln_brick"],"optional":true}}"#
+        ));
+    }
+    format!(
+        r#"{{"id":"base:kiln","controllers":["base:kiln_ctrl"],"cells":[{{"at":[0,0,0],"blocks":["base:kiln_ctrl"]}},{}]}}"#,
+        cells.join(",")
+    )
+}
+
+/// 窑体必须有的耐火砖格（相对控制器，朝北基准）：炉膛三格，加三圈外壁，共 15 格。
+pub fn kiln_bricks() -> Vec<[i32; 3]> {
+    let mut out = vec![[1, 0, 0], [2, 0, 0], [3, 0, 0]];
+    for x in 0..=2 {
+        for (dy, dz) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+            out.push([x, dy, dz]);
+        }
+    }
+    out
+}
+
 /// 冶炼结构蓝图 JSON（暂定布局，见 `mw_structure::smelter_blueprint`）。
 /// 方块表缺少蓝图用到的任一方块时返回 `None`，让只装旧方块的宿主照常运行。
 pub fn smelter_blueprint(blocks: &dyn BlockRegistry) -> Option<String> {

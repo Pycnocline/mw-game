@@ -49,6 +49,8 @@ mod tank_api;
 mod valve_api;
 pub use dimension_api::main_dimension_slug;
 #[cfg(feature = "factory")]
+pub use mw_mod_structure::kiln_bricks;
+#[cfg(feature = "factory")]
 pub use pipe_cargo::{item_color, PipeCargo};
 mod dimension_clock;
 mod dimension_landing;

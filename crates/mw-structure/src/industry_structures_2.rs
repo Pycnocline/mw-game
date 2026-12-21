@@ -73,7 +73,7 @@ pub struct PreviewCell {
 
 fn allowed(c: &Cell) -> &[mw_world::BlockId] {
     match &c.slot {
-        crate::Slot::Shell { allowed } | crate::Slot::Port { allowed, .. } => allowed,
+        crate::Slot::Shell { allowed, .. } | crate::Slot::Port { allowed, .. } => allowed,
     }
 }
 

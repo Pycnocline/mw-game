@@ -8,7 +8,7 @@ use mw_mod_logistics::site::Tanks;
 use mw_mod_machine::{ThermalSite, Workshop};
 use mw_mod_powerplant::{Ids, PowerPlantSite};
 use mw_mod_storage::StorageSite;
-use mw_mod_structure::{StructureSite, MINI_KILN};
+use mw_mod_structure::{kiln_blueprint_json, StructureSite};
 use mw_save::{DirStore, StateStore};
 use mw_world::Registry;
 
@@ -74,7 +74,8 @@ impl FactoryState {
         thermal.bind_items(industry.items());
         // 冶炼结构蓝图（暂定布局）：方块表缺少它用到的方块时不装，旧宿主照常运行。
         let smelter = mw_mod_structure::smelter_blueprint(registry);
-        let mut blueprints = vec![MINI_KILN];
+        let kiln = kiln_blueprint_json();
+        let mut blueprints = vec![kiln.as_str()];
         blueprints.extend(smelter.as_deref());
         // 大型发电设备蓝图（暂定布局）：同样只装方块表里齐全的。
         let plants = PowerPlantSite::blueprints(registry);

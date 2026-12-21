@@ -64,10 +64,12 @@ fn kiln_uses_the_real_grid_and_restores_heat_receipts_and_rack_timers() {
         (-2, "cable"),
         (-1, "kiln_port"),
         (0, "kiln_ctrl"),
-        (1, "kiln_brick"),
-        (2, "cooling_rack"),
+        (5, "cooling_rack"),
     ] {
         place(&mut g, at(dx), key);
+    }
+    for d in mw_mod_structure::kiln_bricks() {
+        place(&mut g, origin.offset(d), "kiln_brick");
     }
     g.frame(&Default::default(), 0.);
     let before = g.production_snapshot();
@@ -91,7 +93,7 @@ fn kiln_uses_the_real_grid_and_restores_heat_receipts_and_rack_timers() {
     for (op, key, params, pos) in [
         (2, "furnace_bricks", "1", 0),
         (3, "furnace_order", "1 500", 0),
-        (4, "rack_put", "3", 2),
+        (4, "rack_put", "3", 5),
     ] {
         g.production_command(command(&g, op, at(pos), key, params))
             .unwrap();
@@ -134,7 +136,7 @@ fn kiln_uses_the_real_grid_and_restores_heat_receipts_and_rack_timers() {
         .production_command(command(&g, 6, at(0), "furnace_order", "1 500"))
         .is_err());
     g.set_block(at(0), AIR);
-    g.set_block(at(2), AIR);
+    g.set_block(at(5), AIR);
     g.frame(&Default::default(), 0.);
     let gone = g.production_snapshot();
     assert_eq!(gone.structures.tracked, 0);

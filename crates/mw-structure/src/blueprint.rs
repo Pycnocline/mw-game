@@ -15,8 +15,11 @@ pub enum PortKind {
 /// What a cell must hold.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Slot {
-    /// A shell block, one of `allowed`.
-    Shell { allowed: Vec<BlockId> },
+    /// A shell block, one of `allowed`; an `optional` shell cell may stay empty (air), like a chimney.
+    Shell {
+        allowed: Vec<BlockId>,
+        optional: bool,
+    },
     /// A port block, one of `allowed`; an `optional` port may stay empty (air).
     Port {
         kind: PortKind,

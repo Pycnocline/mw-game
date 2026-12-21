@@ -1,4 +1,4 @@
-//! 窑炉分区：控制器、耐火砖和电力端口组成的多方块窑体，连上发电机后加热、出料，
+//! 窑炉分区：控制器、三圈耐火砖外壁和电力端口组成的多方块窑体，连上发电机后加热、出料，
 //! 旁边的冷却架同时计时。窑体要成形、有产出、存档重读后继续跑才算通过。
 
 use crate::ctx::{advance_ms, goto, put, revive, settle};
@@ -10,11 +10,12 @@ use mw_world::{BlockPos, BlockRegistry};
 /// 每次下的订单数：一张订单出一批料，多下几张让窑持续开工。
 const ORDERS: usize = 30;
 
-/// 窑炉区的控制器位置。
+/// 窑炉区的控制器位置。窑体外壁向两侧各伸一格，z 取 8 让整座窑落在同一个区块里：
+/// 跨区块边界的窑读档后在单机里不成形，见 后续 Issue。
 pub const AT: BlockPos = BlockPos {
     x: 250,
     y: 65,
-    z: 0,
+    z: 8,
 };
 
 fn command(
@@ -57,8 +58,7 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
         (-2, "cable"),
         (-1, "kiln_port"),
         (0, "kiln_ctrl"),
-        (1, "kiln_brick"),
-        (2, "cooling_rack"),
+        (5, "cooling_rack"),
     ] {
         let id = game
             .registry()
@@ -66,12 +66,19 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
             .ok_or(format!("缺少方块 {key}"))?;
         put(game, at(dx), id)?;
     }
+    let brick = game
+        .registry()
+        .lookup("base:kiln_brick")
+        .ok_or("缺少方块 kiln_brick")?;
+    for d in mw_play::kiln_bricks() {
+        put(game, at(0).offset(d), brick)?;
+    }
     settle(game, 5);
     let mut op = 0;
     for (target, verb, params) in [
         (-3, "fuel", "base:coal 64"),
         (0, "furnace_bricks", "1"),
-        (2, "rack_put", "3"),
+        (5, "rack_put", "3"),
     ]
     .into_iter()
     .chain((0..ORDERS).map(|_| (0, "furnace_order", "1 500")))
@@ -120,6 +127,8 @@ pub fn verify(game: &mut VoxelGame) -> Result<String, String> {
         .map_or(0, |f| f.delivered);
     let cmd = command(game, 100, at(-3), "fuel", "base:coal 64")?;
     let _ = game.production_command(cmd);
+    let cmd = command(game, 100 + ORDERS as u64 + 1, at(0), "furnace_bricks", "1")?;
+    let _ = game.production_command(cmd);
     for i in 0..ORDERS {
         let cmd = command(game, 101 + i as u64, at(0), "furnace_order", "1 500")?;
         let _ = game.production_command(cmd);
@@ -134,6 +143,12 @@ pub fn verify(game: &mut VoxelGame) -> Result<String, String> {
     Ok(if now > before {
         format!("ok 读档后：出料 {before} → {now} 批")
     } else {
-        format!("FAIL 读档后：出料没有增加（{before} → {now}）")
+        let snap = game.production_snapshot();
+        let f = snap.furnaces.iter().find(|f| f.pos == AT);
+        format!(
+            "FAIL 读档后：出料没有增加（{before} → {now}）成形={} 炉={:?}",
+            snap.structures.formed,
+            f.map(|f| (f.temp_deg, f.bricks, f.energy_used))
+        )
     })
 }

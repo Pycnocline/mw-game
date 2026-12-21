@@ -10,7 +10,9 @@
 mod shard_adapter;
 mod site;
 mod system;
-pub use site::{smelter_blueprint, StructureSite, KILN_BLOCKS, MINI_KILN};
+pub use site::{
+    kiln_blueprint_json, kiln_bricks, smelter_blueprint, StructureSite, KILN_BLOCKS, MINI_KILN,
+};
 
 use mw_content::Shard;
 use mw_runtime::{BuildError, Builder, Module};
