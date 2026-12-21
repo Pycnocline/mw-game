@@ -1,16 +1,21 @@
 //! 世界扩展。独立运行时显式选择生成器，存档宿主从元数据恢复并锁定已选版本。
 //! `generate home|near|far|deep|reef|belt 区块x 区块y 区块z` 先查已有区块，再按需生成。
 //! 宿主提供已保存区块与出生地保底记录，生成器不能回写玩家编辑。
+//! `compass x z` 回执为空或一个方位字节；`archive x y z` 打开遗迹档案柜，回执用
+//! [`decode_marks`] 解读，并发 [`ArchiveMarked`]。
 #![warn(missing_docs)]
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 mod generators;
 mod late;
+mod open;
+mod ruins;
 pub use generators::{Generators, EXTENDED, LEGACY};
 use mw_runtime::{BuildError, Builder, Context, Module, Reader, System, Wake, Writer};
 use mw_world::{Chunk, ChunkPos};
 use mw_worldgen::digest;
-use std::sync::Arc;
+pub use ruins::{archive_marks, compass, decode_marks, ArchiveMark, ArchiveMarked};
+use std::{collections::BTreeMap, sync::Arc};
 
 /// 区域生成模块的稳定名称。
 pub const WORLDEXT_ID: &str = "base:worldext";
@@ -82,6 +87,8 @@ fn install(
             latest: None,
         },
         pending: false,
+        marks: Default::default(),
+        opened: Vec::new(),
     })
 }
 
@@ -111,14 +118,14 @@ struct Generation {
     source: Option<Source>,
     world: WorldExtSnapshot,
     pending: bool,
+    /// 按遗迹与柜子种类缓存的矿床清单，可随时重算，不存档。
+    marks: BTreeMap<([i64; 2], u8), Vec<ArchiveMark>>,
+    /// 本步打开过的档案柜，下一步发通知。回执已带同样内容，不存档。
+    opened: Vec<ArchiveMarked>,
 }
 impl Generation {
     fn generate(&mut self, region: &str, pos: ChunkPos) -> Result<(u64, bool), String> {
-        let version = self
-            .world
-            .version
-            .or(self.source.as_ref().map(|_| EXTENDED))
-            .ok_or("请先选择存档生成器")?;
+        let version = self.version_in_use()?;
         self.gen
             .region(version, region)
             .ok_or("区域或生成器版本不受支持")?;
@@ -159,7 +166,18 @@ impl System for Generation {
                 ctx.emit(g.clone());
             }
         }
+        for opened in std::mem::take(&mut self.opened) {
+            ctx.emit(opened);
+        }
         Wake::Idle
+    }
+    fn command_as(&mut self, player: u64, now_ms: u64, payload: &[u8]) -> Result<Vec<u8>, String> {
+        let text = std::str::from_utf8(payload).map_err(|_| "生成命令编码无效")?;
+        match text.split_ascii_whitespace().collect::<Vec<_>>().as_slice() {
+            ["archive", x, y, z] => self.archive(player, [x, y, z]),
+            ["compass", x, z] => self.compass(x, z),
+            _ => self.command(now_ms, payload),
+        }
     }
     fn command(&mut self, _: u64, payload: &[u8]) -> Result<Vec<u8>, String> {
         let args: Vec<_> = std::str::from_utf8(payload)
@@ -224,6 +242,8 @@ impl System for Generation {
                 latest: None,
             },
             pending: false,
+            marks: Default::default(),
+            opened: Vec::new(),
         };
         let pending = r.u8()?;
         if !r.is_empty() {

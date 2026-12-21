@@ -13,3 +13,6 @@ mw-world.workspace = true
 mw-worldgen.workspace = true
 mw-ruins.workspace = true
 mw-oredist.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

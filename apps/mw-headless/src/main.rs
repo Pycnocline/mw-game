@@ -261,9 +261,12 @@ fn replay(
             if let Some(t) = terrain {
                 t.prepare(world, &entry.command)?;
             }
-            world
-                .submit(entry.command)
+            let receipt = world
+                .submit(entry.command.clone())
                 .map_err(|e| format!("日志第 {} 行命令被拒绝，{e:?}", entry.line))?;
+            if let Some(t) = terrain {
+                t.follow_up(world, &entry.command, &receipt)?;
+            }
         }
         let report = world.step().map_err(|e| format!("推进失败，{e:?}"))?;
         deliver(world, opts, delivery_error);

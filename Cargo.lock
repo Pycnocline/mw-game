@@ -1161,6 +1161,7 @@ dependencies = [
  "mw-vault",
  "mw-world",
  "mw-worldgen",
+ "serde_json",
 ]
 
 [[package]]

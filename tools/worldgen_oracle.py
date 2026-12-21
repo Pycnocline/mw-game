@@ -76,9 +76,29 @@ def ruin_cases():
     return cases
 
 
+def archive_cases():
+    table = ore.load_region("home")
+    height = height_model("terrace")
+    cases = []
+    for seed in SEEDS:
+        for at in ([0, 0], [-1234, 777]):
+            marks = {k: ore.archive_marks(table, seed, height, k, at)
+                     for k in ("near", "far", "deep")}
+            cases.append({"seed": seed, "height": "terrace", "ruin": at, "marks": marks})
+    return cases
+
+
+def compass_cases():
+    height = height_model("flat70")
+    return [{"seed": seed, "height": "flat70", "from": [x, z],
+             "bearing": ruin.compass(seed, height, (x, z))}
+            for seed in SEEDS for x in (-500, 0, 333) for z in (-90, 410, 1000)]
+
+
 def build():
     return {"version": 1, "hash": hash_cases(), "deposits": deposit_cases(),
-            "islands": island_cases(), "ruins": ruin_cases()}
+            "islands": island_cases(), "ruins": ruin_cases(),
+            "archives": archive_cases(), "compass": compass_cases()}
 
 
 def main(argv):
