@@ -18,6 +18,12 @@ impl Machine {
         self
     }
 
+    /// 给机器设冷启动升温时间（毫秒）。
+    pub fn with_warmup(mut self, ms: u64) -> Self {
+        self.warmup_ms = ms;
+        self
+    }
+
     /// Connect source recipes to the world's gate, for the block at `pos`.
     pub fn set_gate(&mut self, gate: Gate, pos: BlockPos) {
         self.gate = Some(GateRef { gate, pos });

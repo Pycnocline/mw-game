@@ -502,7 +502,8 @@
    ],
    "tanks_out": [
     2400
-   ]
+   ],
+   "warmup_ms": 100000
   },
   {
    "block": "base:steam_tank_t0",

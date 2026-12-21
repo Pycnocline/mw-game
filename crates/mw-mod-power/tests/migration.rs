@@ -225,6 +225,7 @@ fn loading_then_breaking_a_saved_machine_returns_parked_stock_once() {
             batches: vec![],
             next_seq: 0,
             energy_used: 0,
+            warm_ms: 0,
             tanks_in: vec![],
             tanks_out: vec![],
             reserved_out: vec![],

@@ -42,6 +42,8 @@ pub struct MachineState {
     pub batches: Vec<Batch>,
     pub next_seq: u64,
     pub energy_used: u64,
+    /// 已付过的升温毫秒数。
+    pub warm_ms: u64,
     /// Fluid tank contents, by tank position.
     pub tanks_in: Vec<Option<(FluidId, u32)>>,
     pub tanks_out: Vec<Option<(FluidId, u32)>>,
@@ -101,6 +103,7 @@ impl Machine {
             batches,
             next_seq: self.next_seq,
             energy_used: self.energy_used,
+            warm_ms: self.warm_ms,
             tanks_in: self
                 .tanks_in
                 .iter()
@@ -136,6 +139,7 @@ impl Machine {
         self.batches = crate::batches::Batches::General(s.batches);
         self.next_seq = s.next_seq;
         self.energy_used = s.energy_used;
+        self.warm_ms = s.warm_ms;
         // Tanks keep the capacity the block kind gave them; contents are refilled.
         for (tank, saved) in self.tanks_in.iter().zip(s.tanks_in) {
             if let Some((f, ml)) = saved {

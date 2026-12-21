@@ -117,6 +117,10 @@ fn encode_machine(s: &MachineState, names: &dyn ItemNames) -> Vec<u8> {
     if let Some(id) = s.choice {
         w.u8(1).u32(id);
     }
+    // 升温状态只在非零时写，标记 2；放在选择之后。
+    if s.warm_ms > 0 {
+        w.u8(2).u64(s.warm_ms);
+    }
     w.finish()
 }
 
@@ -168,13 +172,15 @@ fn decode_machine(bytes: &[u8], names: &dyn ItemNames) -> Result<MachineState, S
     let (next_seq, energy_used) = (r.u64()?, r.u64()?);
     let mut order = order;
     let tail = fluid_codec::get_section(&mut r, &mut order, &mut batches)?;
-    let choice = if r.is_empty() {
-        None
-    } else if r.u8()? == 1 {
-        Some(r.u32()?)
-    } else {
-        return Err("机器配方选择标记非法".into());
-    };
+    let mut choice = None;
+    let mut warm_ms = 0;
+    while !r.is_empty() {
+        match r.u8()? {
+            1 => choice = Some(r.u32()?),
+            2 => warm_ms = r.u64()?,
+            _ => return Err("机器配方选择标记非法".into()),
+        }
+    }
     if !r.is_empty() {
         return Err("机器状态末尾有多余字节".into());
     }
@@ -186,6 +192,7 @@ fn decode_machine(bytes: &[u8], names: &dyn ItemNames) -> Result<MachineState, S
         batches,
         next_seq,
         energy_used,
+        warm_ms,
         tanks_in: tail.0,
         tanks_out: tail.1,
         reserved_out: tail.2,

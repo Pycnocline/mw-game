@@ -144,6 +144,9 @@ pub struct MachineDef {
     pub tanks_in: Vec<u32>,
     #[serde(default)]
     pub tanks_out: Vec<u32>,
+    /// 冷启动要多烧的毫秒数（小锅炉升温），没写就没有升温。
+    #[serde(default)]
+    pub warmup_ms: u64,
 }
 
 /// A recipe on fluids. Millilitres in and out; the machine's station key picks the

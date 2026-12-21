@@ -63,6 +63,10 @@ pub struct Machine {
     pub(crate) next_seq: u64,
     pub(crate) energy_used: Energy,
     pub(crate) last_wait: Wait,
+    /// 冷启动要多烧的时间（毫秒），0 表示没有升温。由方块种类给定。
+    pub(crate) warmup_ms: u64,
+    /// 已经付过的升温时间（毫秒），到 `warmup_ms` 就是热态。
+    pub(crate) warm_ms: u64,
 }
 
 impl Machine {
@@ -92,6 +96,8 @@ impl Machine {
             next_seq: 0,
             energy_used: 0,
             last_wait: Wait::None,
+            warmup_ms: 0,
+            warm_ms: 0,
         }
     }
 
@@ -184,11 +190,15 @@ impl Machine {
                 self.output.reserve(item, k);
             }
             let fluid_out = self.take_fluids(&order.recipe);
+            // 冷态的第一批要多花升温的时间，之后保持热态；开工时刻只看游戏时间，与更新频率无关。
+            let mut mode = order.recipe.modes[order.mode];
+            mode.duration_ms += self.warmup_ms.saturating_sub(self.warm_ms);
+            self.warm_ms = self.warm_ms.max(self.warmup_ms);
             self.batches.general().push(Batch {
                 seq: self.next_seq,
                 recipe_id: order.recipe.id,
                 min_tier: order.recipe.min_tier,
-                mode: order.recipe.modes[order.mode],
+                mode,
                 progress_ms: 0,
                 inputs: order.recipe.inputs.clone(),
                 outputs: order.recipe.outputs.clone(),
