@@ -26,6 +26,7 @@ impl Industry {
             self.pipes.mark_dirty();
             self.fluid_pipes.mark_dirty();
         }
+        self.pipes.sync_drivers(&mut self.shop.factory);
         let mut back = self
             .pipes
             .rebuild(world, conduits, &self.shop.factory, containers);
@@ -51,6 +52,7 @@ impl Industry {
             self.pipes.mark_dirty();
             self.fluid_pipes.mark_dirty();
         }
+        self.pipes.sync_drivers(&mut self.shop.factory);
         let mut back = self
             .pipes
             .rebuild_with_chests(world, conduits, &self.shop.factory, chests);

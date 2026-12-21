@@ -2,7 +2,8 @@
 use super::*;
 
 impl Pipes {
-    pub(super) fn link_for(&self, run: &Run, now_ms: u64) -> Option<ItemLink> {
+    pub(super) fn link_for(&self, run: &Run, factory: &Factory) -> Option<ItemLink> {
+        let now_ms = factory.plant.now_ms();
         let segs = run
             .chain
             .tiers
@@ -19,7 +20,7 @@ impl Pipes {
         Some(ItemLink {
             line: Line::new(segs),
             pump: self.pump_for(run, now_ms),
-            motor: None,
+            motor: self.motor_for(run, factory).map(|(m, _)| m),
             src: run.faces.0.clone(),
             dst: run.faces.1.clone(),
         })

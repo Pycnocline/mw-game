@@ -2,7 +2,7 @@
 //!
 //! 抽取管必须是一条线的源端第一格，驱动件贴在它旁边。线没接好或没有驱动件时抽取管不动，
 //! 不会扣货。发条圈数和下次脉冲时间随线重建保留，随 `pipes_drives` 域存档。
-//! 小型动力机要电网端口，等电网接线后再接，现在只登记方块、不运转。
+//! 小型动力机的电网口与取电在 `motor.rs`。
 
 use super::*;
 use mw_logistics::conduit::Part;
@@ -22,7 +22,7 @@ pub(super) struct DriveState {
     next_ms: u64,
 }
 
-fn neighbours(p: BlockPos) -> [BlockPos; 6] {
+pub(super) fn neighbours(p: BlockPos) -> [BlockPos; 6] {
     [
         p.offset([1, 0, 0]),
         p.offset([-1, 0, 0]),
@@ -49,11 +49,7 @@ impl Pipes {
 
     /// 贴在抽取管旁的驱动件种类：先按手摇、发条、动力机的顺序取。
     fn drive_part(&self, head: BlockPos) -> Option<Part> {
-        neighbours(head)
-            .into_iter()
-            .filter_map(|n| self.parts.get(&n).copied())
-            .filter(|p| *p != Part::TransferNode)
-            .min()
+        self.drive_cell(head).map(|(_, p)| p)
     }
 
     /// 这条线的泵：源端第一格是抽取管才有。没有驱动件或动力机未接电时是不会脉冲的手动泵。
@@ -75,6 +71,7 @@ impl Pipes {
                 }
                 p
             }
+            Some(Part::SmallDriver) => Pump::started(Drive::Motor, now_ms),
             _ => Pump::started(Drive::Hand, now_ms),
         })
     }
