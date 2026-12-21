@@ -1,0 +1,385 @@
+{
+ "group": "magic-misc",
+ "entries": [
+  {
+   "id": "base:merge_table",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "merge_count": 1,
+    "same_slot": true,
+    "cost": {
+     "tough": 20,
+     "steam": 20
+    }
+   }
+  },
+  {
+   "id": "base:merged_gear_mark",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "rule",
+    "blocks_further_merge": true
+   }
+  },
+  {
+   "id": "base:essence_generator",
+   "kind": "block",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "burns": "heat",
+    "energy_per_essence": 4,
+    "max_essence_per_s": 2
+   }
+  },
+  {
+   "id": "base:essence_furnace",
+   "kind": "block",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "ms_per_item": 4000,
+    "power_per_s": 10,
+    "feed_slots": 9,
+    "output": "full_spectrum"
+   }
+  },
+  {
+   "id": "base:feed_mode_switch",
+   "kind": "block",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "modes": [
+     "sequential",
+     "skip"
+    ]
+   }
+  },
+  {
+   "id": "base:feed_grate_filter",
+   "kind": "item",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "target": "feed_slot",
+    "whitelist": true
+   }
+  },
+  {
+   "id": "base:data_press",
+   "kind": "block",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "items_per_sample": 8,
+    "input": "registered_same_kind",
+    "output": "base:sample_supplement"
+   }
+  },
+  {
+   "id": "base:constant_water_tank",
+   "kind": "block",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "ml_per_s": 100,
+    "power_per_s": 0,
+    "max_per_zone": 4
+   }
+  },
+  {
+   "id": "base:freq_vault_harmony",
+   "kind": "block",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "max_boxes_per_freq": 4,
+    "shared_slots": 27,
+    "scope": "same_zone_same_freq"
+   }
+  },
+  {
+   "id": "base:research_knowledge_conv",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "rule",
+    "unlocks": [
+     "base:data_press",
+     "base:freq_vault_harmony",
+     "base:constant_water_tank"
+    ]
+   }
+  },
+  {
+   "id": "base:sample_supplement",
+   "kind": "item",
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "max_per_item": 2,
+    "made_by": "base:data_press"
+   }
+  },
+  {
+   "id": "base:node_core",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "cap_delta": 500,
+    "regen_delta": 3,
+    "max_per_zone": 2,
+    "sits_on": "base:node_cap",
+    "main_material": "base:stable_core"
+   }
+  },
+  {
+   "id": "base:cleansing_cloth",
+   "kind": "item",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "class": "supply",
+    "single_use": true,
+    "clears": [
+     "relay_binding",
+     "freq_code",
+     "core_owner"
+    ],
+    "keeps": [
+     "instability_count"
+    ],
+    "refund": false
+   }
+  },
+  {
+   "id": "base:stable_core",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "used_for": "base:node_core",
+    "alt_route": "infusion"
+   }
+  },
+  {
+   "id": "base:node_cap",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "used_for": "base:node_core"
+   }
+  },
+  {
+   "id": "base:relay_port",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "range_cells": 16,
+    "same_zone": true,
+    "max_bound_per_device": 2
+   }
+  },
+  {
+   "id": "base:timed_arm",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "action": "device_declared_use",
+    "interval": "fixed"
+   }
+  },
+  {
+   "id": "base:machine_mover",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "tool",
+    "keeps_state": true
+   }
+  },
+  {
+   "id": "base:relay_binder",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "tool",
+    "hand_held": true,
+    "pairs": [
+     "device_face",
+     "base:relay_port"
+    ]
+   }
+  },
+  {
+   "id": "base:arm_action_card",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "writes": [
+     "action",
+     "interval"
+    ]
+   }
+  },
+  {
+   "id": "base:replicator",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "cost_multiplier": 2,
+    "ms_per_item": 6000,
+    "power_per_s": 20,
+    "target": "copyable_organic"
+   }
+  },
+  {
+   "id": "base:essence_comparator",
+   "kind": "block",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "signal": "floor(15*amount/capacity)"
+   }
+  },
+  {
+   "id": "base:essence_hysteresis",
+   "kind": "block",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "bounds": [
+     "low",
+     "high"
+    ],
+    "sends": "demand_upstream"
+   }
+  },
+  {
+   "id": "base:essence_demand_link",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "to": "base:essence_furnace",
+    "mode": "skip"
+   }
+  },
+  {
+   "id": "base:essence_valve",
+   "kind": "block",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "open_when_signal_at_least": 1
+   }
+  },
+  {
+   "id": "base:research_signal_ctrl",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "rule",
+    "unlocks": [
+     "base:essence_comparator",
+     "base:essence_hysteresis",
+     "base:essence_demand_link",
+     "base:instability_indicator",
+     "base:essence_valve"
+    ]
+   }
+  },
+  {
+   "id": "base:stability_press",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "output": "base:stabilizer_brick",
+    "input": "free_essence"
+   }
+  },
+  {
+   "id": "base:free_essence_vent",
+   "kind": "block",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "needs_player_allow": true,
+    "instability_per_essence": 1,
+    "max_essence_per_s": 4
+   }
+  },
+  {
+   "id": "base:instability_indicator",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "colors": [
+     "warning",
+     "halted"
+    ],
+    "signal": "floor(15*count/40)",
+    "stuck_on": "infusion_table"
+   }
+  },
+  {
+   "id": "base:research_free_essence",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "rule",
+    "unlocks": [
+     "base:free_essence_vent",
+     "base:stability_press"
+    ]
+   }
+  },
+  {
+   "id": "base:stabilizer_brick",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "target": "unstable_infusion_table",
+    "effect": "count_to_zero_and_resume"
+   }
+  }
+ ]
+}

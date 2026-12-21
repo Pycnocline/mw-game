@@ -700,6 +700,7 @@ version = "0.2.0"
 dependencies = [
  "mw-content",
  "mw-power",
+ "serde_json",
 ]
 
 [[package]]
