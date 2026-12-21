@@ -1,0 +1,25 @@
+{
+ "group": "tools-hostile-fauna-later",
+ "entries": [
+  {"id": "base:mob_blinker", "kind": "entity", "tier": 2, "fields": {"class": "combat", "temper": "neutral", "size": "small", "on_hit": "blink_short", "hit_damage": 0, "hit_effect": "push", "attacks": ["explosive"], "drops": ["base:warp_shard"]}},
+  {"id": "base:mob_shocker", "kind": "entity", "tier": 3, "fields": {"class": "combat", "temper": "hostile", "time": "night", "zone": "wild", "on_death": "self_destruct", "breaks_blocks": false, "burst_effect": "scatter_creatures", "burst_damage": 0, "drops": ["base:shock_powder"]}},
+  {"id": "base:shock_powder", "kind": "item", "tier": 3, "fields": {"class": "combat", "source": "base:mob_shocker", "used_for": ["detector_sensitivity", "alarm_sensitivity"]}},
+  {"id": "base:warp_shard", "kind": "item", "tier": 3, "fields": {"class": "combat", "source": "base:mob_blinker", "used_for": ["home_marker_recipe"]}},
+  {"id": "base:fauna_boar", "kind": "entity", "tier": 0, "fields": {"class": "combat", "temper": "neutral", "drops": ["base:hide", "base:fat"]}},
+  {"id": "base:fauna_sheep", "kind": "entity", "tier": 0, "fields": {"class": "combat", "temper": "neutral", "drops": ["base:wool"]}},
+  {"id": "base:fauna_hare", "kind": "entity", "tier": 0, "fields": {"class": "combat", "temper": "neutral", "drops": ["base:hide", "base:bone"], "drop_amount": {"base:hide": "few"}}},
+  {"id": "base:fauna_work_hound", "kind": "entity", "tier": 3, "fields": {"class": "combat", "temper": "tameable", "min_stage": 4, "tame_item": "base:fat", "tame_feeds": 3, "tame_consecutive": true, "needs_collar": false, "needs_dog_food": false, "follows_owner": true, "alert_radius": 8, "alert_shows_direction": true, "attacks": false, "can_die": false, "down_ms": 60000}},
+  {"id": "base:mob_slinger", "kind": "entity", "tier": 1, "fields": {"class": "combat", "temper": "hostile", "zone": "surface", "attack": "ranged_stone", "loot_table": "base:loot_table_mob_surface"}},
+  {"id": "base:mob_crawler", "kind": "entity", "tier": 1, "fields": {"class": "combat", "temper": "hostile", "zone": "cave_mouth_and_forest", "attack": "melee", "speed": "medium", "size": "small", "loot_table": "base:loot_table_mob_cave"}},
+  {"id": "base:mob_lurker", "kind": "entity", "tier": 2, "fields": {"class": "combat", "temper": "hostile", "zone": "deep_cave", "attack": "ambush_melee", "loot_table": "base:loot_table_mob_cave"}},
+  {"id": "base:mob_burrower", "kind": "entity", "tier": 2, "fields": {"class": "combat", "temper": "hostile", "zone": "deep_cave", "spawns_in": "dark_only", "breaks_blocks": false, "loot_table": "base:loot_table_mob_cave"}},
+  {"id": "base:mob_glider", "kind": "entity", "tier": 3, "fields": {"class": "combat", "temper": "hostile", "zone": "deep_cave", "flying": true, "social": "group", "loot_table": "base:loot_table_mob_cave"}},
+  {"id": "base:loot_table_mob_surface", "kind": "data", "fields": {"class": "combat", "entries": ["base:bone", "base:hide"], "few": ["base:hide"], "reward_bag": false, "all_have_noncombat_source": true}},
+  {"id": "base:loot_table_mob_cave", "kind": "data", "fields": {"class": "combat", "entries": ["base:bone", "base:hide", "base:chitin", "base:membrane"], "few": ["base:hide"], "extra_over_surface": ["base:chitin", "base:membrane"], "reward_bag": false, "reward_bag_sources": ["elite", "vault"], "all_have_noncombat_source": true}},
+  {"id": "base:wool", "kind": "item", "tier": 0, "fields": {"class": "combat", "source": "base:fauna_sheep", "noncombat_source": "作物纤维纺线"}},
+  {"id": "base:bone", "kind": "item", "tier": 0, "fields": {"class": "combat", "sources": ["base:fauna_hare", "hostile_mobs"], "noncombat_source": "骨粉压制"}},
+  {"id": "base:fat", "kind": "item", "tier": 0, "fields": {"class": "combat", "source": "base:fauna_boar", "noncombat_source": "作物压榨"}},
+  {"id": "base:chitin", "kind": "item", "tier": 2, "fields": {"class": "combat", "sources": ["base:fauna_crystal_beetle", "base:mob_crawler"], "noncombat_source": "陶瓷与树脂压板", "decor_and_common_crafting_only": true, "mainline_required": false}},
+  {"id": "base:membrane", "kind": "item", "tier": 3, "fields": {"class": "combat", "source": "base:mob_glider", "noncombat_source": "合成布", "used_for": ["glider_wing_backup_cloth"]}}
+ ]
+}
