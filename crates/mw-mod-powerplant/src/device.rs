@@ -33,6 +33,8 @@ pub const FLUID_KEYS: &[&str] = &[
     "reactor_coolant",
     "reactor_booster",
     "inert_waste_liquid",
+    "hot_plasma",
+    "cooled_plasma",
 ];
 
 impl Ids {

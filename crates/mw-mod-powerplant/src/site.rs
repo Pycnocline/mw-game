@@ -203,7 +203,7 @@ impl PowerPlantSite {
                 })
             })
             .collect();
-        factory.set_site_terminals(&want);
+        factory.set_site_terminals_for("powerplant", &want);
         for plant in rows.values_mut() {
             for o in &mut plant.outlets {
                 o.index = factory.power.site_source(o.pos);

@@ -1,9 +1,9 @@
-//! 大型多方块发电设备的接线模块：大型焚烧炉、大型汽轮机、裂变堆芯、富集燃料堆（其余设备随后接入）。
+//! 大型多方块发电设备的接线模块：大型焚烧炉、大型汽轮机、裂变堆芯、富集燃料堆、等离子涡轮（聚变环随后接入）。
 //!
 //! 设备的结构由 `mw-structure` 的 [`mw_structure::power_plants`] 蓝图识别，成形后这里负责运转：
 //!
 //! - 口是普通工场机器，管线像接机器一样接它们；设备只持弱句柄，口被拆走后读写都当作没有；
-//! - 每个能量口在电网里登记成一个发电源（`mw_machine::Factory::set_site_terminals`），
+//! - 每个能量口在电网里登记成一个发电源（`mw_machine::Factory::set_site_terminals_for`，所有者名 `powerplant`），
 //!   供电档位取控制器与能量口中较低者，口数乘单口额定功率就是输出上限；
 //! - 设备只依赖游戏时间：电网每次求解前按流逝的毫秒推进，同样的输入在不同更新频率下得到同样的状态；
 //! - 存档按控制器位置记设备状态与发电缓冲，区块晚到也能接手。
@@ -20,6 +20,7 @@ mod enriched;
 mod fission;
 mod incinerator;
 mod kind;
+mod plasma;
 mod ports;
 mod save;
 mod site;
@@ -32,6 +33,7 @@ pub use enriched::EnrichedReactor;
 pub use fission::FissionCore;
 pub use incinerator::Incinerator;
 pub use kind::{port_rating, Kind, ALL as KINDS};
+pub use plasma::PlasmaTurbine;
 pub use ports::{PortBlocks, Ports, Role};
 pub use site::PowerPlantSite;
 pub use turbine::SteamTurbine;
