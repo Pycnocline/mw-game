@@ -108,5 +108,14 @@ pub fn pack_sites() -> PackSites {
             place_args: "",
         });
     }
+    #[cfg(feature = "magic")]
+    {
+        modules.add(mw_mod_magic::BrewCauldronModule);
+        sites.push(PackSite {
+            block: mw_mod_magic::BREW_BLOCK,
+            target: mw_mod_magic::BREW_ID,
+            place_args: "",
+        });
+    }
     PackSites { modules, sites }
 }

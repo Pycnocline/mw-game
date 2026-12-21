@@ -7,6 +7,7 @@
 #![warn(missing_docs)]
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
+mod brew;
 mod codec;
 mod rite_altar;
 mod rite_codec;
@@ -21,10 +22,11 @@ use mw_rites::{check_circle, feed_finish_ms, FeedPlan, Source};
 use mw_runtime::{BuildError, Builder, Context, Module, System, Wake};
 use std::collections::BTreeMap;
 
+pub use brew::{BrewCauldron, BrewView, BREW_ID};
 pub use rite_altar::{AltarView, RiteAltar, ALTAR_ID};
 pub use site_modules::{
-    EssenceStoreModule, InfusionTableModule, RiteAltarModule, ALTAR_BLOCK, STORE_BLOCK,
-    TABLE_BLOCKS,
+    BrewCauldronModule, EssenceStoreModule, InfusionTableModule, RiteAltarModule, ALTAR_BLOCK,
+    BREW_BLOCK, STORE_BLOCK, TABLE_BLOCKS,
 };
 pub use store::{EssenceStore, StoreView, STORE_ID};
 pub use table::{InfusionTable, TableView, TABLE_ID};
@@ -269,5 +271,5 @@ pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
     deps: &[],
     conflicts: &[],
     namespaces: &["magic"],
-    domains: &[MAGIC_ID, STORE_ID, TABLE_ID, ALTAR_ID],
+    domains: &[MAGIC_ID, STORE_ID, TABLE_ID, ALTAR_ID, BREW_ID],
 };
