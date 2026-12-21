@@ -205,6 +205,8 @@ fn report_counts_match_independent_tallies() {
     assert_eq!(r.farm_recipes, 2 + 2 + 3 + 1);
     // 充电垫：一档充一级电池 1 条，三档充一至三级 3 条。
     assert_eq!(r.charge_recipes, 1 + 3);
+    // 手持工具：线缆钳 1 条。
+    assert_eq!(r.tool_recipes, 1);
     // 热锭物品：铁、铜各一种。
     assert_eq!(r.hot_items_added, 2);
     // 冶炼线暂定机器配方：铁、铜各一条洗选与熔炼，分离只给铁一条，共 5 条。

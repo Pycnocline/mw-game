@@ -54,6 +54,7 @@ mod site_api;
 pub mod sorter_api;
 #[cfg(feature = "factory")]
 mod tank_api;
+mod tool_use;
 #[cfg(feature = "factory")]
 mod vacuum;
 #[cfg(feature = "factory")]

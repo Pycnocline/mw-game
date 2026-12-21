@@ -100,6 +100,11 @@ pub enum RemoteCmd {
         /// 被点击的吸物箱坐标。
         pos: [i32; 3],
     },
+    /// 手持工具对方块使用。服务端重新校验主手和目标。
+    ToolUse {
+        /// 被点击的方块坐标。
+        pos: [i32; 3],
+    },
     /// 死后重生。
     Respawn,
     /// 玩家意图（研究登记、解锁之类），结论由服务端用聊天栏告知。
@@ -134,7 +139,9 @@ impl RemoteCmd {
     /// 这条命令的结论怎么告诉玩家。
     pub fn tell(&self) -> Tell {
         match self {
-            Self::Eat { .. } | Self::Door { .. } | Self::Interact { .. } => Tell::Fail,
+            Self::Eat { .. } | Self::Door { .. } | Self::ToolUse { .. } | Self::Interact { .. } => {
+                Tell::Fail
+            }
             Self::Sleep { .. } => Tell::Slept,
             Self::VacuumCard { .. } => Tell::VacuumCard,
             Self::Respawn => Tell::Respawn,

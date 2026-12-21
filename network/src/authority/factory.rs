@@ -244,6 +244,8 @@ mod cargo_codec_tests;
 #[cfg(test)]
 mod clock_tests;
 #[cfg(test)]
+mod cutter_tests;
+#[cfg(test)]
 mod domain_tests;
 #[cfg(test)]
 mod exec_tests;

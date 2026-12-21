@@ -113,8 +113,8 @@ fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
             count,
             expect_rev: 0,
         },
-        // 只使用原格；与放置共用线上的主手命令，命中面不参与名单判定。
-        RemoteCmd::VacuumCard { pos } => SessionCmd::UseBlock {
+        // 只使用原格；与放置共用线上的主手命令，命中面不参与名单与工具判定。
+        RemoteCmd::VacuumCard { pos } | RemoteCmd::ToolUse { pos } => SessionCmd::UseBlock {
             pos,
             face: 2,
             look: mw_world::LOOK_NONE,

@@ -84,8 +84,9 @@ impl VoxelGame {
         let (actor_attacked, used_actor) =
             self.route_actor_interactions(&input, &out, survival.as_deref_mut(), &mut fx);
         let mut requests = Vec::new();
+        let used = (input.use_pressed, used_actor);
         self.handle_mining_event(
-            out.mining,
+            self.tool_mining(out.mining, used, out.target, survival.as_deref()),
             &input,
             actor_attacked,
             survival.as_deref_mut(),
