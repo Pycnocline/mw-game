@@ -17,6 +17,11 @@ pub const TABLE_TANK_T2: u32 = mw_magic::magic_infusion_interface::TANK_CAP_REIN
 /// 每座祭台至多暂存的供奉物种类数（暂定，待平衡）。
 pub const MAX_OFFERING_KINDS: usize = 16;
 
+/// 蒸馏器自带的药草容量（束，暂定，待平衡）。
+pub const DISTILL_HERB_CAP: u32 = 16;
+/// 蒸馏器自带的水箱容量（毫升，暂定，待平衡）。
+pub const DISTILL_WATER_CAP_ML: u32 = 1000;
+
 /// 研究台一台最多登记的样本数（暂定，待平衡）。
 pub const MAX_SAMPLES: usize = 256;
 

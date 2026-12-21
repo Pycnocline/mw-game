@@ -1,8 +1,8 @@
-//! 站点模块（存储终端、注谐台、仪式祭台、熬釜、研究台）与各自绑定的方块名，供站点宿主装入。
+//! 站点模块（存储终端、注谐台、仪式祭台、熬釜、蒸馏器、研究台、谐质网络）与各自绑定的方块名，供站点宿主装入。
 
 use crate::{
-    BrewCauldron, EssenceNet, InfusionTable, ResearchDesk, RiteAltar, ALTAR_ID, BREW_ID,
-    RESEARCH_ID, STORE_ID, TABLE_ID,
+    BrewCauldron, EssenceNet, HerbDistillery, InfusionTable, ResearchDesk, RiteAltar, ALTAR_ID,
+    BREW_ID, DISTILL_ID, RESEARCH_ID, STORE_ID, TABLE_ID,
 };
 use mw_runtime::{BuildError, Builder, Module};
 
@@ -14,6 +14,9 @@ pub const RESEARCH_BLOCK: &str = "base:research_desk";
 
 /// 谐质存储终端方块。
 pub const STORE_BLOCK: &str = "base:essence_terminal";
+
+/// 药草蒸馏器方块。
+pub const DISTILL_BLOCK: &str = "base:herb_distillery";
 
 /// 熬釜方块。
 pub const BREW_BLOCK: &str = "base:brew_cauldron";
@@ -87,6 +90,20 @@ impl Module for BrewCauldronModule {
         reg.kind("block");
         reg.ids("block", [BREW_BLOCK.to_owned()])?;
         b.system(mw_runtime::sites::Sites::<BrewCauldron>::new(b.seed()))
+    }
+}
+
+/// 药草蒸馏器站点模块，供站点宿主装入。
+pub struct DistillModule;
+impl Module for DistillModule {
+    fn id(&self) -> &'static str {
+        DISTILL_ID
+    }
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        let reg = b.registry();
+        reg.kind("block");
+        reg.ids("block", [DISTILL_BLOCK.to_owned()])?;
+        b.system(mw_runtime::sites::Sites::<HerbDistillery>::new(b.seed()))
     }
 }
 

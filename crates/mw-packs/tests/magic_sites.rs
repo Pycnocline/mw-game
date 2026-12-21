@@ -36,6 +36,12 @@ fn essence_terminal_is_bound_and_modules_build() {
         .find(|s| s.block == "base:brew_cauldron")
         .expect("熬釜有绑定");
     assert_eq!(brew.target, "base:brew_cauldron_site");
+    let still = packs
+        .sites
+        .iter()
+        .find(|s| s.block == "base:herb_distillery")
+        .expect("蒸馏器有绑定");
+    assert_eq!(still.target, "base:herb_distillery_site");
     // 追加在已有站点之后，不挤占前面的位置（服务端测试按下标取第一个）。
     #[cfg(feature = "culture")]
     assert_ne!(packs.sites[0].block, "base:essence_terminal");

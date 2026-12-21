@@ -130,5 +130,14 @@ pub fn pack_sites() -> PackSites {
             place_args: "",
         });
     }
+    #[cfg(feature = "magic")]
+    {
+        modules.add(mw_mod_magic::DistillModule);
+        sites.push(PackSite {
+            block: mw_mod_magic::DISTILL_BLOCK,
+            target: mw_mod_magic::DISTILL_ID,
+            place_args: "",
+        });
+    }
     PackSites { modules, sites }
 }

@@ -9,6 +9,7 @@
 #![forbid(unsafe_code)]
 mod brew;
 mod codec;
+mod distill;
 mod net;
 mod net_codec;
 mod net_port;
@@ -28,20 +29,21 @@ use mw_runtime::{BuildError, Builder, Context, Module, System, Wake};
 use std::collections::BTreeMap;
 
 pub use brew::{BrewCauldron, BrewView, BREW_ID};
+pub use distill::{DistillView, HerbDistillery, DISTILL_ID};
 pub use net::{EssenceNet, NetView, PortView};
 pub use net_port::PortKind;
 pub use research::{research_need, ResearchDesk, ResearchView, RESEARCH_ID};
 pub use rite_altar::{AltarView, RiteAltar, ALTAR_ID};
 pub use site_modules::{
-    BrewCauldronModule, EssenceStoreModule, InfusionTableModule, ResearchDeskModule,
-    RiteAltarModule, ALTAR_BLOCK, BREW_BLOCK, PORT_BLOCKS, RESEARCH_BLOCK, STORE_BLOCK,
-    TABLE_BLOCKS,
+    BrewCauldronModule, DistillModule, EssenceStoreModule, InfusionTableModule, ResearchDeskModule,
+    RiteAltarModule, ALTAR_BLOCK, BREW_BLOCK, DISTILL_BLOCK, PORT_BLOCKS, RESEARCH_BLOCK,
+    STORE_BLOCK, TABLE_BLOCKS,
 };
 pub use store::{EssenceStore, StoreView, STORE_ID};
 pub use table::{InfusionTable, TableView, TABLE_ID};
 pub use tuning::{
-    LINK_RANGE, MAX_CELLS, MAX_OFFERING_KINDS, MAX_SAMPLES, PORT_BUFFER, RESEARCH_NEEDS,
-    TABLE_TANK_T1, TABLE_TANK_T2,
+    DISTILL_HERB_CAP, DISTILL_WATER_CAP_ML, LINK_RANGE, MAX_CELLS, MAX_OFFERING_KINDS, MAX_SAMPLES,
+    PORT_BUFFER, RESEARCH_NEEDS, TABLE_TANK_T1, TABLE_TANK_T2,
 };
 
 /// 仪式模块、系统与存档标识。
@@ -283,5 +285,13 @@ pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
     deps: &[],
     conflicts: &[],
     namespaces: &["magic"],
-    domains: &[MAGIC_ID, STORE_ID, TABLE_ID, ALTAR_ID, BREW_ID, RESEARCH_ID],
+    domains: &[
+        MAGIC_ID,
+        STORE_ID,
+        TABLE_ID,
+        ALTAR_ID,
+        BREW_ID,
+        DISTILL_ID,
+        RESEARCH_ID,
+    ],
 };
