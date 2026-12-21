@@ -10,7 +10,7 @@
 use mw_play::{PackConfig, VoxelGame, WorldProfile};
 use mw_scene::voxel::models::Models;
 use mw_showcase::{
-    coverage, ctx, factory, fauna, garden, kiln, lines, mega, plants, report, vault, wells,
+    coverage, ctx, factory, fauna, garden, kiln, lines, mega, plants, report, sorting, vault, wells,
 };
 use mw_stream::StreamConfig;
 use mw_worldgen::FLAT_PRESET;
@@ -111,6 +111,7 @@ fn run() -> Result<bool, String> {
     range.lines.extend(fauna::verify(&mut game, &mobs, "")?);
     let (mut field, pump) = wells::build(&mut game, o.seed)?;
     let (mut belt, belts) = lines::build(&mut game)?;
+    let mut sorter = sorting::build(&mut game)?;
     let mut oven = kiln::build(&mut game)?;
     let mut disks = vault::build(&mut game)?;
     let mut burners = plants::build(&mut game)?;
@@ -159,6 +160,7 @@ fn run() -> Result<bool, String> {
         field.lines.push(wells::verify(&mut game, p)?);
     }
     belt.lines.extend(lines::verify(&mut game, &belts)?);
+    sorter.lines.extend(sorting::verify(&mut game)?);
     oven.lines.push(kiln::verify(&mut game)?);
     disks.lines.push(vault::verify(&mut game)?);
     burners.lines.extend(plants::verify(&mut game)?);
@@ -167,7 +169,7 @@ fn run() -> Result<bool, String> {
     game.save()?;
     drop(game);
     let zones = [
-        zone, yard, ranch, range, field, belt, oven, disks, burners, big,
+        zone, yard, ranch, range, field, belt, sorter, oven, disks, burners, big,
     ];
     let pending: Vec<String> = cov
         .pending

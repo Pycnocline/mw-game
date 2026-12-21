@@ -192,7 +192,10 @@ impl TreeLink {
     fn step_to(&mut self, t: u64) {
         for _ in 0..=self.segs.len() {
             let before = self.in_transit_signature();
-            for i in 0..self.segs.len() {
+            // Downstream first: a line that has been idle must reach `t` before upstream cargo
+            // arrives at `t`, or it would take that cargo as if it had been waiting since its old
+            // clock and the trip would depend on how often the tree is stepped.
+            for i in (0..self.segs.len()).rev() {
                 self.refresh_free();
                 let dt = t.saturating_sub(self.lines[i].now_ms());
                 let mut src: Box<dyn ItemStore> = match self.segs[i].from {

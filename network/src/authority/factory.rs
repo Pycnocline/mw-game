@@ -257,6 +257,8 @@ mod replay_clock_tests;
 #[cfg(test)]
 mod replay_equivalence_tests;
 #[cfg(test)]
+mod replay_tree_tests;
+#[cfg(test)]
 mod scan_tests;
 #[cfg(test)]
 mod tests;

@@ -138,7 +138,7 @@ fn a_sorter_list_sends_each_item_to_its_own_exit() {
 
 #[test]
 fn step_size_does_not_change_the_result() {
-    let results: Vec<_> = [0.05f32, 0.1, 0.5]
+    let results: Vec<_> = [0.05f32, 0.1, 0.5, 1.0]
         .iter()
         .map(|&step| {
             let mut fx = build();
