@@ -2,7 +2,6 @@
 //!
 //! 本包不含窗口、输入设备和 GPU。默认启用 `factory` 和 `vault` 玩法包；关闭后仍是
 //! 可建世界、采集、合成、建造、使用箱子和存读档的纯方块沙盒。
-
 mod access;
 mod actions;
 mod actor_host;
