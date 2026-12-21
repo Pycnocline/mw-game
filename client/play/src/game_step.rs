@@ -156,23 +156,10 @@ impl VoxelGame {
                     {
                         tank = Some(p).filter(|&p| self.is_tank_at(p));
                     }
-                    chest = Some(p).filter(|&p| {
-                        self.dim
-                            .simulation
-                            .state()
-                            .base
-                            .chests
-                            .is_chest(self.dim.streamer.world(), p)
-                            || self.is_disposal(p)
-                    });
-                    furnace = Some(p).filter(|&p| {
-                        self.dim
-                            .simulation
-                            .state()
-                            .base
-                            .furnaces
-                            .is_furnace(self.dim.streamer.world(), p)
-                    });
+                    let world = self.dim.streamer.world();
+                    let base = &self.dim.simulation.state().base;
+                    chest = (base.chests.is_chest(world, p) || self.is_disposal(p)).then_some(p);
+                    furnace = base.furnaces.is_furnace(world, p).then_some(p);
                     #[cfg(feature = "vault")]
                     {
                         opened_vault = self
