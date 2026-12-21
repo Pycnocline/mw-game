@@ -1,0 +1,282 @@
+{
+ "group": "magic-wand-industrial-assembly",
+ "entries": [
+  {
+   "id": "base:essence_charger",
+   "kind": "block",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "charge_per_s": 10,
+    "source": "harmony_tank",
+    "alt_source": "electricity_refills_flow"
+   }
+  },
+  {
+   "id": "base:lathe_wand",
+   "kind": "block",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "input": "rod",
+    "output": "wand_shaft",
+    "reuses_generic_lathe": true
+   }
+  },
+  {
+   "id": "base:wand_t1",
+   "kind": "item",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "capacity_each_base": 50,
+    "bases": [
+     "rigid",
+     "flow",
+     "heat",
+     "decay"
+    ],
+    "cap": "base:wand_cap_t1"
+   }
+  },
+  {
+   "id": "base:wand_cap_t1",
+   "kind": "item",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "capacity_each_base": 50,
+    "assembled_from": [
+     "plate",
+     "control_board"
+    ],
+    "board_tier_equal": true,
+    "machine": "assembler"
+   }
+  },
+  {
+   "id": "base:wand_t2",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "capacity_each_base": 150,
+    "bases": [
+     "rigid",
+     "flow",
+     "heat",
+     "decay"
+    ],
+    "cap": "base:wand_cap_t2"
+   }
+  },
+  {
+   "id": "base:wand_cap_t2",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "capacity_each_base": 150,
+    "assembled_from": [
+     "plate",
+     "control_board"
+    ],
+    "board_tier_equal": true,
+    "machine": "assembler"
+   }
+  },
+  {
+   "id": "base:wand_t3",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "capacity_each_base": 400,
+    "bases": [
+     "rigid",
+     "flow",
+     "heat",
+     "decay"
+    ],
+    "cap": "base:wand_cap_t3"
+   }
+  },
+  {
+   "id": "base:wand_cap_t3",
+   "kind": "item",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "capacity_each_base": 400,
+    "assembled_from": [
+     "plate",
+     "control_board"
+    ],
+    "board_tier_equal": true,
+    "machine": "assembler"
+   }
+  },
+  {
+   "id": "base:wand_shaft_iron",
+   "kind": "item",
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "tier_range": "t0-t3",
+    "made_by": "lathe",
+    "from": "rod",
+    "affects": [
+     "appearance",
+     "durability"
+    ]
+   }
+  },
+  {
+   "id": "base:wand_shaft_copper",
+   "kind": "item",
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "tier_range": "t0-t3",
+    "made_by": "lathe",
+    "from": "rod",
+    "affects": [
+     "appearance",
+     "durability"
+    ]
+   }
+  },
+  {
+   "id": "base:wand_shaft_bronze",
+   "kind": "item",
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "tier_range": "t0-t3",
+    "made_by": "lathe",
+    "from": "rod",
+    "affects": [
+     "appearance",
+     "durability"
+    ]
+   }
+  },
+  {
+   "id": "base:wand_shaft_steel",
+   "kind": "item",
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "tier_range": "t0-t3",
+    "made_by": "lathe",
+    "from": "rod",
+    "affects": [
+     "appearance",
+     "durability"
+    ]
+   }
+  },
+  {
+   "id": "base:wand_shaft_gold",
+   "kind": "item",
+   "provisional": false,
+   "fields": {
+    "class": "gear",
+    "tier_range": "t0-t3",
+    "made_by": "lathe",
+    "from": "rod",
+    "affects": [
+     "appearance",
+     "durability"
+    ]
+   }
+  },
+  {
+   "id": "base:wand_focus_slot",
+   "kind": "data",
+   "provisional": true,
+   "fields": {
+    "class": "rule",
+    "per_wand": 1,
+    "action_cost_from": "wand_stock"
+   }
+  },
+  {
+   "id": "base:wand_focus_mend",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "cost_base": "rigid",
+    "cost": 2,
+    "repair_durability": 10,
+    "target": "held_tool"
+   }
+  },
+  {
+   "id": "base:wand_focus_grow",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "cost_base": "flow",
+    "cost": 4,
+    "growth_stages": 1,
+    "target": "crop"
+   }
+  },
+  {
+   "id": "base:wand_focus_gather",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "gear",
+    "cost_base": "flow",
+    "cost": 1,
+    "radius": 4,
+    "target": "container",
+    "same_kind_only": true
+   }
+  },
+  {
+   "id": "base:research_wand_focus",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "rule",
+    "unlocks": [
+     "base:wand_focus_slot",
+     "base:wand_focus_mend",
+     "base:wand_focus_grow",
+     "base:wand_focus_gather"
+    ]
+   }
+  },
+  {
+   "id": "base:wand_focus_blank",
+   "kind": "item",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "component",
+    "made_by": "press",
+    "engraved_into": [
+     "base:wand_focus_mend",
+     "base:wand_focus_grow",
+     "base:wand_focus_gather"
+    ]
+   }
+  }
+ ]
+}
