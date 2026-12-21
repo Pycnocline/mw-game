@@ -58,7 +58,62 @@ pub trait AreaHost {
     fn energy(&self) -> u64;
     /// 扣能量。规划已保证不超过 [`AreaHost::energy`]。
     fn spend_energy(&mut self, n: u64);
+    /// 该格机器的配置；不是机器返回 `None`。默认宿主没有机器。
+    fn machine(&self, _cell: Cell) -> Option<MachineSettings> {
+        None
+    }
+    /// 把配置写到该格的机器上，只改配置，不动内部物品、进度和预留；该格不是机器返回 `false`。
+    fn set_machine(&mut self, _cell: Cell, _settings: &MachineSettings) -> bool {
+        false
+    }
 }
+
+/// 机器配置：六面输入输出设置、档位与过滤。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MachineSettings {
+    /// 六面设置。
+    pub faces: [u8; 6],
+    /// 档位。
+    pub tier: u8,
+    /// 过滤条目。
+    pub filter: Vec<String>,
+}
+
+/// 铺线单元的形状。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RouteShape {
+    /// 路径端点。
+    End,
+    /// 直段。
+    Straight,
+    /// 转角。
+    Corner,
+}
+
+/// 铺好的一个单元，供宿主按形状与连接方向选方块状态。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RouteCell {
+    /// 位置。
+    pub pos: Cell,
+    /// 形状。
+    pub shape: RouteShape,
+    /// 连接方向位：0 为 +x、1 为 -x、2 为 +y、3 为 -y、4 为 +z、5 为 -z。
+    pub links: u8,
+}
+
+/// 铺线结果。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RouteReport {
+    /// 已铺的单元。
+    pub placed: Vec<RouteCell>,
+    /// 因缺料、缺能量或遇到已有方块而停下的位置；铺完为 `None`。
+    pub stopped_at: Option<Cell>,
+    /// 已耗能量。
+    pub energy_used: u64,
+}
+
+/// 铺线路径格数上限（待平衡）。
+pub const ROUTE_CELL_CAP: u64 = 4096;
 
 /// 蓝图扫描、投影状态与材料清单要读的世界与库存。
 pub trait BlueprintHost {

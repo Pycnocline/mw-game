@@ -2,6 +2,7 @@
 
 mod area;
 mod area_codec;
+mod area_modes;
 mod area_run;
 mod area_state;
 mod armor;

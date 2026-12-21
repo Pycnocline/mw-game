@@ -28,7 +28,7 @@
 //! `bp_display visible|opacity|highlight 值`。
 //!
 //! 要读写真实世界、背包与能量的操作不走文本命令，而是 `GearSystem` 上带宿主参数的方法：
-//! `area_run`、`area_undo`、`bp_scan`、`bp_projection`、`bp_status`、`bp_materials`。宿主实现
+//! `area_run`、`area_undo`、`area_move`、`area_route`、`area_config_copy`、`area_config_paste`、`bp_scan`、`bp_projection`、`bp_status`、`bp_materials`。宿主实现
 //! [`host`] 里的小接口（[`host::AreaHost`]、[`host::BlueprintHost`]），本模块不认识世界或背包的具体类型。
 //! 材料特性（坚韧、轻巧、自愈、锋利、导热）按刃部材料自动生效，自愈随游戏时间结算。
 #![warn(missing_docs)]

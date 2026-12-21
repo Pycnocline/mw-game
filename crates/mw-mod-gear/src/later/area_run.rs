@@ -132,8 +132,8 @@ fn pay(h: &mut dyn AreaHost, link: bool, takes: &BTreeMap<u32, u64>, gives: &BTr
     }
 }
 
-fn region_of(a: &AreaLater, req: &AreaRun) -> Result<Region, String> {
-    match req.corners {
+pub(super) fn region_of(a: &AreaLater, corners: Option<[Cell; 2]>) -> Result<Region, String> {
+    match corners {
         Some([p, q]) => Ok(Region::from_corners(p, q)),
         None => stake_selection(&a.stakes).ok_or_else(|| "测绘桩必须恰好两根".into()),
     }
@@ -150,7 +150,7 @@ impl GearSystem {
     ) -> Result<AreaReport, String> {
         let a = &mut self.later.area;
         let b = a.builders.get(&req.id).ok_or("指定建造器不存在")?.clone();
-        let mut r = region_of(a, req)?;
+        let mut r = region_of(a, req.corners)?;
         if req.op == AreaOp::Paste {
             let clip = a.clip.as_ref().ok_or("没有可粘贴的复制记录")?;
             let d = clip.dims.map(|v| v as i32 - 1);

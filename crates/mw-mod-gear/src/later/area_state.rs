@@ -2,6 +2,7 @@
 //!
 //! 世界、背包与能量都在宿主里（见 `crate::host`），本组只记建造器、撤销记录、复制记录与测绘桩。
 
+use crate::host::MachineSettings;
 use mw_gear::tools_area_builder_later::modes::{dotted_line_visible, DOTTED_LINE_MS};
 use mw_gear::tools_area_builder_later::undo::UndoLog;
 use mw_gear::tools_area_builder_later::{Builder, Cell, Tier, Upgrade};
@@ -37,6 +38,8 @@ pub(crate) struct AreaLater {
     pub builders: BTreeMap<u32, Builder>,
     pub undo: UndoLog,
     pub clip: Option<Clip>,
+    /// 复制下来的机器配置。
+    pub config: Option<MachineSettings>,
     pub stakes: Vec<Cell>,
     /// 卷尺虚线放下的游戏毫秒。
     pub dotted: Option<u64>,
@@ -72,6 +75,8 @@ pub struct AreaLaterView {
     pub undo_depth: usize,
     /// 复制记录的三轴边长。
     pub clip_dims: Option<[u32; 3]>,
+    /// 复制下来的机器配置。
+    pub config: Option<MachineSettings>,
     /// 测绘桩。
     pub stakes: Vec<Cell>,
     /// 卷尺虚线此刻是否还显示（停留 [`DOTTED_LINE_MS`] 毫秒）。
@@ -97,6 +102,7 @@ pub(crate) fn view(a: &AreaLater, now_ms: u64) -> AreaLaterView {
             .collect(),
         undo_depth: a.undo.len(),
         clip_dims: a.clip.as_ref().map(|c| c.dims),
+        config: a.config.clone(),
         stakes: a.stakes.clone(),
         dotted_visible: a.dotted.is_some_and(|t| dotted_line_visible(t, now_ms)),
     }

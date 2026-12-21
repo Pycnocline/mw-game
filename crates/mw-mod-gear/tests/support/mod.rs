@@ -1,7 +1,7 @@
 //! 测试用的内存宿主：世界、背包、联网存储与能量都放在映射里。
 #![allow(dead_code)]
 
-use mw_mod_gear::host::{AreaHost, BlueprintHost, Cell, CellRead, Pool};
+use mw_mod_gear::host::{AreaHost, BlueprintHost, Cell, CellRead, MachineSettings, Pool};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 区域建造器的内存宿主。
@@ -14,6 +14,8 @@ pub struct MemArea {
     /// 背包对某方块还能收下多少；未列出的视为很多。
     pub bag_room: BTreeMap<u32, u64>,
     pub energy: u64,
+    /// 机器：配置与内部物品数。
+    pub machines: BTreeMap<Cell, (MachineSettings, u32)>,
 }
 
 impl MemArea {
@@ -71,6 +73,12 @@ impl AreaHost for MemArea {
     }
     fn spend_energy(&mut self, n: u64) {
         self.energy -= n;
+    }
+    fn machine(&self, c: Cell) -> Option<MachineSettings> {
+        self.machines.get(&c).map(|m| m.0.clone())
+    }
+    fn set_machine(&mut self, c: Cell, s: &MachineSettings) -> bool {
+        self.machines.get_mut(&c).map(|m| m.0 = s.clone()).is_some()
     }
 }
 

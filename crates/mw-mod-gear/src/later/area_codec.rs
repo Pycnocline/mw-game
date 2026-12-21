@@ -1,6 +1,7 @@
 //! 区域建造器后期组的存档编码。
 
 use super::area_state::{tier_key, AreaLater, Clip, MAX_CELLS, UPGRADES};
+use crate::host::MachineSettings;
 use mw_gear::tools_area_builder_later::undo::{Change, UndoLog, UNDO_DEPTH};
 use mw_gear::tools_area_builder_later::{Builder, Cell, Tier};
 use mw_runtime::{Reader, Writer};
@@ -38,6 +39,21 @@ pub(crate) fn write(a: &AreaLater, w: &mut Writer) {
             w.u32(1).u32(k.dims[0]).u32(k.dims[1]).u32(k.dims[2]);
             for b in &k.blocks {
                 w.u32(*b);
+            }
+        }
+        None => {
+            w.u32(0);
+        }
+    }
+    match &a.config {
+        Some(m) => {
+            w.u32(1);
+            for f in m.faces {
+                w.u32(u32::from(f));
+            }
+            w.u32(u32::from(m.tier)).u32(m.filter.len() as u32);
+            for f in &m.filter {
+                w.str(f);
             }
         }
         None => {
@@ -109,6 +125,24 @@ pub(crate) fn read(r: &mut Reader<'_>) -> Result<AreaLater, String> {
         }
         let blocks = (0..total).map(|_| r.u32()).collect::<Result<Vec<_>, _>>()?;
         a.clip = Some(Clip { dims, blocks });
+    }
+    if r.u32()? == 1 {
+        let byte = |r: &mut Reader<'_>| -> Result<u8, String> {
+            u8::try_from(r.u32()?).map_err(|_| "机器配置非法".to_string())
+        };
+        let mut faces = [0u8; 6];
+        for f in &mut faces {
+            *f = byte(r)?;
+        }
+        let tier = byte(r)?;
+        let filter = (0..r.u32()?)
+            .map(|_| r.str().map(String::from))
+            .collect::<Result<Vec<_>, _>>()?;
+        a.config = Some(MachineSettings {
+            faces,
+            tier,
+            filter,
+        });
     }
     for _ in 0..r.u32()? {
         a.stakes.push(get_cell(r)?);
