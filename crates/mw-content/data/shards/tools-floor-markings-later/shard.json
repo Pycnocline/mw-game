@@ -1,0 +1,406 @@
+{
+ "group": "tools-floor-markings-later",
+ "entries": [
+  {
+   "id": "base:spray_can",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "tool",
+    "paint_per_use": 1,
+    "action": "draw_decal"
+   }
+  },
+  {
+   "id": "base:paint_white",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "material",
+    "color": "white",
+    "produced_by": "tier1_line"
+   }
+  },
+  {
+   "id": "base:paint_black",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "material",
+    "color": "black",
+    "produced_by": "tier1_line"
+   }
+  },
+  {
+   "id": "base:paint_red",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "material",
+    "color": "red",
+    "produced_by": "tier1_line"
+   }
+  },
+  {
+   "id": "base:paint_orange",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "material",
+    "color": "orange",
+    "produced_by": "tier1_line"
+   }
+  },
+  {
+   "id": "base:paint_yellow",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "material",
+    "color": "yellow",
+    "produced_by": "tier1_line"
+   }
+  },
+  {
+   "id": "base:paint_green",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "material",
+    "color": "green",
+    "produced_by": "tier1_line"
+   }
+  },
+  {
+   "id": "base:paint_blue",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "material",
+    "color": "blue",
+    "produced_by": "tier1_line"
+   }
+  },
+  {
+   "id": "base:paint_purple",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "material",
+    "color": "purple",
+    "produced_by": "tier1_line"
+   }
+  },
+  {
+   "id": "base:decal_line",
+   "kind": "data",
+   "fields": {
+    "class": "decal",
+    "group": "basic"
+   }
+  },
+  {
+   "id": "base:decal_corner",
+   "kind": "data",
+   "fields": {
+    "class": "decal",
+    "group": "basic"
+   }
+  },
+  {
+   "id": "base:decal_arrow",
+   "kind": "data",
+   "fields": {
+    "class": "decal",
+    "group": "basic"
+   }
+  },
+  {
+   "id": "base:decal_hatch",
+   "kind": "data",
+   "fields": {
+    "class": "decal",
+    "group": "basic"
+   }
+  },
+  {
+   "id": "base:decal_digit_0",
+   "kind": "data",
+   "fields": {
+    "class": "decal",
+    "group": "digit",
+    "digit": 0
+   }
+  },
+  {
+   "id": "base:decal_digit_1",
+   "kind": "data",
+   "fields": {
+    "class": "decal",
+    "group": "digit",
+    "digit": 1
+   }
+  },
+  {
+   "id": "base:decal_digit_2",
+   "kind": "data",
+   "fields": {
+    "class": "decal",
+    "group": "digit",
+    "digit": 2
+   }
+  },
+  {
+   "id": "base:decal_digit_3",
+   "kind": "data",
+   "fields": {
+    "class": "decal",
+    "group": "digit",
+    "digit": 3
+   }
+  },
+  {
+   "id": "base:decal_digit_4",
+   "kind": "data",
+   "fields": {
+    "class": "decal",
+    "group": "digit",
+    "digit": 4
+   }
+  },
+  {
+   "id": "base:decal_digit_5",
+   "kind": "data",
+   "fields": {
+    "class": "decal",
+    "group": "digit",
+    "digit": 5
+   }
+  },
+  {
+   "id": "base:decal_digit_6",
+   "kind": "data",
+   "fields": {
+    "class": "decal",
+    "group": "digit",
+    "digit": 6
+   }
+  },
+  {
+   "id": "base:decal_digit_7",
+   "kind": "data",
+   "fields": {
+    "class": "decal",
+    "group": "digit",
+    "digit": 7
+   }
+  },
+  {
+   "id": "base:decal_digit_8",
+   "kind": "data",
+   "fields": {
+    "class": "decal",
+    "group": "digit",
+    "digit": 8
+   }
+  },
+  {
+   "id": "base:decal_digit_9",
+   "kind": "data",
+   "fields": {
+    "class": "decal",
+    "group": "digit",
+    "digit": 9
+   }
+  },
+  {
+   "id": "base:decal_dashed",
+   "kind": "data",
+   "fields": {
+    "class": "decal",
+    "group": "road"
+   }
+  },
+  {
+   "id": "base:decal_double",
+   "kind": "data",
+   "fields": {
+    "class": "decal",
+    "group": "road"
+   }
+  },
+  {
+   "id": "base:decal_hazard",
+   "kind": "data",
+   "fields": {
+    "class": "decal",
+    "group": "road"
+   }
+  },
+  {
+   "id": "base:decal_symbol_warning",
+   "kind": "data",
+   "fields": {
+    "class": "decal",
+    "group": "symbol",
+    "surfaces": [
+     "floor",
+     "wall"
+    ]
+   }
+  },
+  {
+   "id": "base:decal_symbol_power",
+   "kind": "data",
+   "fields": {
+    "class": "decal",
+    "group": "symbol",
+    "surfaces": [
+     "floor",
+     "wall"
+    ]
+   }
+  },
+  {
+   "id": "base:decal_symbol_fluid",
+   "kind": "data",
+   "fields": {
+    "class": "decal",
+    "group": "symbol",
+    "surfaces": [
+     "floor",
+     "wall"
+    ]
+   }
+  },
+  {
+   "id": "base:decal_symbol_exit",
+   "kind": "data",
+   "fields": {
+    "class": "decal",
+    "group": "symbol",
+    "surfaces": [
+     "floor",
+     "wall"
+    ]
+   }
+  },
+  {
+   "id": "base:scraper",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "class": "tool",
+    "removes": "decal",
+    "refund_paint": false,
+    "damages_block": false
+   }
+  },
+  {
+   "id": "base:paint_uv",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "class": "material",
+    "visible_only_under": "uv_light"
+   }
+  },
+  {
+   "id": "base:chalk",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "class": "tool",
+    "temporary_mark": true,
+    "lifetime_ms": 120000,
+    "uses_decal_slot": false,
+    "uses_paint": false,
+    "surfaces": [
+     "floor",
+     "wall"
+    ]
+   }
+  },
+  {
+   "id": "base:decal_cross4",
+   "kind": "data",
+   "fields": {
+    "class": "decal",
+    "group": "extra"
+   }
+  },
+  {
+   "id": "base:decal_tee",
+   "kind": "data",
+   "fields": {
+    "class": "decal",
+    "group": "extra"
+   }
+  },
+  {
+   "id": "base:decal_end",
+   "kind": "data",
+   "fields": {
+    "class": "decal",
+    "group": "extra"
+   }
+  },
+  {
+   "id": "base:decal_edge",
+   "kind": "data",
+   "fields": {
+    "class": "decal",
+    "group": "extra"
+   }
+  },
+  {
+   "id": "base:decal_square",
+   "kind": "data",
+   "fields": {
+    "class": "decal",
+    "group": "extra"
+   }
+  },
+  {
+   "id": "base:decal_lane",
+   "kind": "data",
+   "fields": {
+    "class": "decal",
+    "group": "extra"
+   }
+  },
+  {
+   "id": "base:decal_stripes",
+   "kind": "data",
+   "fields": {
+    "class": "decal",
+    "group": "extra"
+   }
+  },
+  {
+   "id": "base:decal_symbol_no_entry",
+   "kind": "data",
+   "fields": {
+    "class": "decal",
+    "group": "symbol"
+   }
+  },
+  {
+   "id": "base:decal_symbol_no_step",
+   "kind": "data",
+   "fields": {
+    "class": "decal",
+    "group": "symbol"
+   }
+  },
+  {
+   "id": "base:ui_decal_layout",
+   "kind": "data",
+   "fields": {
+    "class": "ui",
+    "follows": "existing_decals",
+    "auto_corner": true
+   }
+  }
+ ]
+}
