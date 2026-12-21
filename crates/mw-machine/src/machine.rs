@@ -241,32 +241,32 @@ impl Machine {
         (next, safe)
     }
 
-    /// Batches without power keep their progress, materials and reservations.
-    pub(crate) fn advance(&mut self, dt_ms: u64, powered: &[bool]) {
-        let batches = self.batches.general();
-        for (batch, &on) in batches.iter_mut().zip(powered) {
+    pub(crate) fn progress(&mut self, dt_ms: u64, powered: &[bool]) {
+        for (batch, &on) in self.batches.general().iter_mut().zip(powered) {
             if on {
                 batch.progress_ms += dt_ms;
                 self.energy_used += batch.mode.power * dt_ms;
             }
         }
-        let output = &mut self.output;
-        let (tanks, reserved) = (&self.tanks_out, &mut self.reserved_out);
-        batches.retain(|b| {
-            let done = b.progress_ms >= b.mode.duration_ms;
-            if done {
-                for &(item, k) in &b.outputs {
-                    output.commit(item, k);
-                }
-                for (i, &(f, k)) in b.fluid_out.iter().enumerate() {
-                    reserved[i] -= k;
-                    let _ = tanks[i]
-                        .write()
-                        .unwrap_or_else(|e| e.into_inner())
-                        .fill(f, k);
-                }
+    }
+
+    pub(crate) fn advance(&mut self, dt_ms: u64, powered: &[bool]) {
+        self.progress(dt_ms, powered);
+        self.batches.general().retain(|batch| {
+            if batch.progress_ms < batch.mode.duration_ms {
+                return true;
             }
-            !done
+            for &(item, k) in &batch.outputs {
+                self.output.commit(item, k);
+            }
+            for (i, &(f, k)) in batch.fluid_out.iter().enumerate() {
+                self.reserved_out[i] -= k;
+                let _ = self.tanks_out[i]
+                    .write()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .fill(f, k);
+            }
+            false
         });
     }
 }

@@ -117,9 +117,13 @@ impl Workshop {
         phase: impl FnMut(&'static str) + Send,
     ) -> Result<(), &'static str> {
         let target = self.now_ms().checked_add(ms).ok_or("游戏时钟溢出")?;
-        // 用上个事件的申请数预判是否值得把整个循环搬到池内。
-        // 突发补货依旧可以在本次调用中通过 par 分派大批次。
-        let small = self.factory.plant.flows().loads.len() < 1536;
+        // 连续推进的短区间和上次只有少量申请的现场不必先付一次线程池往返。
+        // 实际结算仍会核验条件，突发补货也能通过 par 分派大批次。
+        let plant = &self.factory.plant;
+        let small = pool.is_some()
+            && (plant.local_window()
+                || plant.can_defer_step(ms)
+                || plant.flows().loads.len() < 1536);
         let run = |par| {
             self.factory
                 .tick_indexed(target, &Pages(par), &self.selector, phase)
@@ -129,6 +133,20 @@ impl Workshop {
             Some(pool) => pool.install(|| run(pool.par())),
             None => run(mw_runtime::Par::serial()),
         }
+    }
+
+    /// 向复用的缓冲区读取所有机器的生产计数。读取期间外部端口应停止写入。
+    pub fn read_production_into(
+        &self,
+        input: ItemId,
+        output: ItemId,
+        pool: Option<&mw_runtime::SimPool>,
+        rows: &mut Vec<mw_machine::ProductionRow>,
+    ) {
+        let par = pool.map_or_else(mw_runtime::Par::serial, mw_runtime::SimPool::par);
+        self.factory
+            .plant
+            .read_production_into(input, output, &Pages(par), rows);
     }
 
     /// 该位置有机器就以只读方式借给 `f`，没有则返回 `None`。
@@ -246,7 +264,7 @@ impl mw_power::PageExecutor for Pages<'_> {
         size: usize,
         f: F,
     ) {
-        self.0.pages(data, size, f);
+        self.0.fixed_pages(data, size, f);
     }
 
     fn generate<T: Send, F: Fn(usize) -> T + Send + Sync>(

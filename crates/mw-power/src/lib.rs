@@ -28,7 +28,7 @@ pub use alloc::{
 pub use client::PowerClient;
 pub use grid::{Grid, SourceIndex};
 pub use mesh::Ring;
-pub use scheduled::ScheduledFlow;
+pub use scheduled::{ScheduledFlow, StarDispatch};
 pub use star::PageExecutor;
 pub use topology::{build_topology, Topology};
 pub use types::*;
