@@ -17,6 +17,8 @@ mod restore;
 #[cfg(feature = "factory")]
 mod route;
 #[cfg(feature = "factory")]
+mod site;
+#[cfg(feature = "factory")]
 mod sorter;
 #[cfg(feature = "factory")]
 mod tank;
@@ -60,6 +62,8 @@ pub struct VoxelUi {
     /// 名单窗口对应的分拣管位置和它的出口数；应用时写回这一格。
     #[cfg(feature = "factory")]
     sorter_at: Option<(BlockPos, usize)>,
+    #[cfg(feature = "factory")]
+    site_at: Option<site::OpenSite>,
     /// 调度节点页对应的节点位置；应用时写回这一格。
     #[cfg(feature = "factory")]
     route_at: Option<BlockPos>,
@@ -105,6 +109,8 @@ impl VoxelUi {
             label_at: None,
             #[cfg(feature = "factory")]
             sorter_at: None,
+            #[cfg(feature = "factory")]
+            site_at: None,
             #[cfg(feature = "factory")]
             route_at: None,
             local: window_commit::Local::default(),

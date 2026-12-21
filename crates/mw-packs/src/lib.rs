@@ -30,6 +30,7 @@ mod machine;
 #[cfg(feature = "magic")]
 mod magic;
 mod registry;
+mod site_page;
 mod sites;
 #[cfg(feature = "structure")]
 mod structure;
@@ -48,6 +49,7 @@ pub use mw_mod_farm::{
     FarmDeviceView, FarmManagerView, DEVICE_PROBES, FARM_DEVICES_ID, FARM_MANAGER_ID, FRAME_BLOCK,
 };
 pub use registry::{ActorKind, BlockStage, PackContent, PackEntry, PackRegistry};
+pub use site_page::{describe_site, has_site_page, site_action, SiteAction, SitePage, SiteValue};
 #[cfg(feature = "culture")]
 pub use sites::LAB_TERMINAL_BLOCK;
 pub use sites::{pack_sites, PackSite, PackSites};

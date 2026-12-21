@@ -15,6 +15,9 @@ impl VoxelUi {
         if let Some(win) = game.tank_window_at(pos) {
             self.lock.open(pos, true, None);
             self.show_tank(&win, true);
+        } else {
+            // 同一个右键目标通道也承载站点页。
+            self.open_site(game, pos);
         }
     }
 

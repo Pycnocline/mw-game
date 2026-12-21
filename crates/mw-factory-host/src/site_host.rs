@@ -80,6 +80,7 @@ pub struct SiteHost {
     bound: Vec<(BlockId, SiteBinding)>,
     ops: u64,
     dismantled: Vec<Dismantled>,
+    pub(crate) resolver: Option<crate::SiteResolver>,
     pub(crate) watches: Vec<crate::world_pump::Watch>,
     pub(crate) rain_watches: Vec<crate::world_pump::RainWatch>,
     pub(crate) raining: bool,
@@ -104,6 +105,7 @@ impl SiteHost {
             bound,
             ops: 0,
             dismantled: Vec::new(),
+            resolver: None,
             watches: Vec::new(),
             rain_watches: Vec::new(),
             raining: false,
@@ -234,6 +236,11 @@ impl SiteHost {
             .advance(ms)
             .map(drop)
             .map_err(|e| format!("站点推进失败：{e:?}"))
+    }
+
+    /// 站点运行时世界的只读访问，供页面描述函数读快照。
+    pub fn sim(&self) -> &Sim {
+        &self.sim
     }
 
     /// 站点世界的游戏时钟，毫秒。

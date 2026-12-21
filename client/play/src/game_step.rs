@@ -147,7 +147,8 @@ impl VoxelGame {
                     }
                     #[cfg(feature = "factory")]
                     {
-                        tank = Some(p).filter(|&p| self.is_tank_at(p));
+                        tank = Some(p)
+                            .filter(|&p| self.is_tank_at(p) || self.site_page_at(p).is_some());
                     }
                     let base = &self.dim.simulation.state().base;
                     let world = self.dim.streamer.world();

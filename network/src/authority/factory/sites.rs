@@ -19,6 +19,7 @@ pub(super) fn install(state: &mut FactoryState, registry: &Registry) {
         eprintln!("mw-network: 站点宿主未装配：{e}");
     }
     if let Some(sites) = &mut state.sites {
+        sites.set_resolver(super::domain::site_button);
         sites.watch_world::<mw_packs::FarmDeviceView>(
             mw_packs::FARM_DEVICES_ID,
             &mw_packs::DEVICE_PROBES,

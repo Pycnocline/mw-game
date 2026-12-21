@@ -4,8 +4,6 @@ use mw_items::{ItemRegistry, PlayerInv, RecipeRegistry};
 
 use crate::action::UiAction;
 use crate::creative_screen::CreativeScreen;
-use crate::draw::DrawList;
-use crate::drive_screen::DriveScreen;
 use crate::hud;
 use crate::input::{Key, UiEvent};
 use crate::inventory_screen::InventoryScreen;
@@ -17,8 +15,9 @@ use crate::pack_ui::UiScope;
 use crate::recipe_view::RecipeScreen;
 use crate::route_screen::RouteScreen;
 use crate::settings::Settings;
-use crate::tank_screen::TankScreen;
 use crate::vault_screen::VaultScreen;
+use crate::{draw::DrawList, drive_screen::DriveScreen};
+use crate::{site_screen::SiteScreen, tank_screen::TankScreen};
 
 /// 界面读取的只读数据。
 #[derive(Clone, Copy)]
@@ -40,6 +39,7 @@ pub enum Screen {
     Route(Box<RouteScreen>),
     Frequency(Box<crate::frequency::FrequencyScreen>),
     Tank(Box<TankScreen>),
+    Site(Box<SiteScreen>),
     Disposal(Box<crate::disposal_screen::Screen>),
     Vault(Box<VaultScreen>),
     Drive(Box<DriveScreen>),
@@ -198,6 +198,7 @@ impl Ui {
             Screen::Route(s) => s.event(ev),
             Screen::Frequency(s) => s.event(ev, data.items, player),
             Screen::Tank(s) => s.event(ev),
+            Screen::Site(s) => s.event(ev),
             Screen::Disposal(s) => s.event(ev),
             Screen::Vault(s) => s.event(ev),
             Screen::Drive(s) => s.event(ev),
@@ -291,6 +292,7 @@ impl Ui {
             Screen::Route(s) => s.draw(data.items, out),
             Screen::Frequency(s) => s.draw(data.items, player, out),
             Screen::Tank(s) => s.draw(out),
+            Screen::Site(s) => s.draw(out),
             Screen::Disposal(s) => s.draw(out),
             Screen::Vault(s) => s.draw(data.items, out),
             Screen::Drive(s) => s.draw(data.items, out),

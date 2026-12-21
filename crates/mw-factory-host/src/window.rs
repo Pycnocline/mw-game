@@ -64,6 +64,10 @@ impl FactoryRead for FactoryView<'_> {
     }
 
     fn configurable(&self, pos: [i32; 3], spec: &str) -> bool {
+        if let Some(key) = spec.strip_prefix(crate::SITE_SPEC) {
+            let sites = self.state.sites.as_ref();
+            return sites.is_some_and(|s| s.pressable(at(pos), key));
+        }
         if parse_valve(spec).is_some() {
             return self.state.powerplants.kind_at(at(pos)) == Some(PlantKind::Turbine);
         }
@@ -117,6 +121,12 @@ impl FactoryState {
                     let visit =
                         mw_mod_factory::frequency::Visit::logged(op).ok_or("同频日志无效")?;
                     self.frequencies.apply(visit, self.industry.items())?;
+                    done.push(1);
+                    continue;
+                }
+                if let Some(key) = op.item.strip_prefix(crate::SITE_SPEC) {
+                    let sites = self.sites.as_mut().ok_or("工厂线没有装配站点")?;
+                    sites.press(at(op.pos), key)?;
                     done.push(1);
                     continue;
                 }
