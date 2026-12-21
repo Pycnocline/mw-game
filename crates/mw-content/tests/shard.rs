@@ -164,6 +164,8 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
                 .filter(|e| e.kind == "block")
                 .map(|e| e.id),
         )
+        // 同频箱先有了方块贴图条目，目录因此记为已存在，分片计划仍列出它。
+        .chain(std::iter::once("base:freq_chest".to_owned()))
         .collect();
     assert!(wired.is_subset(&plan_ids));
     catalog_ids.extend(wired);

@@ -1,0 +1,16 @@
+[package]
+name = "mw-player-db"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+mw-player-store.workspace = true
+mw-save.workspace = true
+rusqlite = { version = "0.32", features = ["bundled"] }
+
+[dev-dependencies]
+mw-items.workspace = true
+mw-session.workspace = true
+mw-world.workspace = true
