@@ -1,8 +1,15 @@
 name: 正式发版
 # 推送 v 开头的版本标签时：全量测试，构建 Windows、Linux、macOS 三个包，发布为正式 Release。
-# 手动运行，或修改本文件的 PR，只做测试与打包，不发布。每日滚动测试版见 nightly.yml。
+# 标签带 -rc（如 v1.0.0-rc1）的是正式版前的候选版：发布为预发布，且用档案优化（PGO）构建客户端与服务端。
+# 手动运行，或修改本文件的 PR，只做测试与打包，不发布。每日滚动测试版见 nightly.yml，不做档案优化。
+# 档案优化在运行器上用无界面场景训练，手动运行勾选 pgo 或改发版文件的 PR 也会跑一遍，用来保证训练脚本可用。
 on:
   workflow_dispatch:
+    inputs:
+      pgo:
+        description: 档案优化（RC 标签自动开启）
+        type: boolean
+        default: false
   push:
     tags: ['v*']
   pull_request:
@@ -19,11 +26,24 @@ jobs:
     timeout-minutes: 10
     outputs:
       tag: ${{ steps.draft.outputs.tag }}
+      rc: ${{ steps.kind.outputs.rc }}
+      pgo: ${{ steps.kind.outputs.pgo }}
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
+      EVENT: ${{ github.event_name }}
+      PGO_INPUT: ${{ inputs.pgo }}
     steps:
+      - name: 判定候选版与档案优化
+        id: kind
+        run: |
+          rc=false
+          case "$GITHUB_REF" in refs/tags/v*-rc*) rc=true ;; esac
+          pgo=false
+          if [ "$rc" = true ] || [ "$EVENT" = pull_request ] || [ "$PGO_INPUT" = true ]; then pgo=true; fi
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          echo "pgo=$pgo" >> "$GITHUB_OUTPUT"
       - name: 标签运行时创建发版草稿
         id: draft
         run: |
@@ -37,7 +57,9 @@ jobs:
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null | grep -qx true; then
             gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes
           fi
-          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+          extra=()
+          case "$tag" in *-rc*) extra=(--prerelease) ;; esac
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --draft --verify-tag "${extra[@]}" \
             --title "$tag" --generate-notes \
             --notes "下载对应系统的压缩包，解压后直接运行 mw-game，说明见压缩包内的 README。"
 
@@ -92,8 +114,18 @@ jobs:
           cargo clippy --workspace --all-targets --locked -- -D warnings
           # 用发布配置跑测试：地形流式加载的测试在调试配置、双核运行器上会超时，且与下面的发布编译共用依赖。
           cargo test --workspace --locked --release
+      - name: 档案优化训练（RC、手动勾选、改发版文件的 PR）
+        if: needs.prepare.outputs.pgo == 'true'
+        run: |
+          d="$(mktemp -d)"
+          client_profile="$(bash tools/release/pgo.sh client "$d/client")"
+          server_profile="$(bash tools/release/pgo.sh server "$d/server")"
+          echo "PGO_CLIENT=$client_profile" >> "$GITHUB_ENV"
+          echo "PGO_SERVER=$server_profile" >> "$GITHUB_ENV"
+          echo "PGO_MARK=yes" >> "$GITHUB_ENV"
       - name: 编译并冒烟验证
         run: |
+          [ -z "${PGO_CLIENT:-}" ] || export RUSTFLAGS="-Cprofile-use=$PGO_CLIENT"
           case "$GITHUB_REF" in
             refs/tags/v*) version="${GITHUB_REF#refs/tags/}" ;;
             *) version="dev-${GITHUB_SHA::8}" ;;
@@ -128,6 +160,7 @@ jobs:
           echo "EXE=$exe" >> "$GITHUB_ENV"
       - name: 编译并验证服务端
         run: |
+          [ -z "${PGO_SERVER:-}" ] || export RUSTFLAGS="-Cprofile-use=$PGO_SERVER"
           if [ "$RUNNER_OS" = macOS ]; then
             (cd network \
               && cargo build --release --locked --target aarch64-apple-darwin \
@@ -159,7 +192,7 @@ jobs:
           cp tools/release/README-正式版.txt "$d/"
           cp "$MCP" "$d/"
           cp docs/guides/devtools.md "$d/开发者工具说明.md"
-          echo "build $VERSION commit ${GITHUB_SHA}" > "$d/BUILD.txt"
+          echo "build $VERSION commit ${GITHUB_SHA} pgo=${PGO_MARK:-no}" > "$d/BUILD.txt"
           if [ "$RUNNER_OS" = Windows ]; then
             cp "$EXE" "$d/mw-game.exe"
             cp "$SRV" "$d/mw-network.exe"
@@ -220,9 +253,14 @@ jobs:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
+      RC: ${{ needs.prepare.outputs.rc }}
     steps:
       - name: 三个平台都已上传，正式发布
         run: |
           tag="${GITHUB_REF#refs/tags/}"
           [ "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets | length')" -eq 3 ]
-          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease=false --latest
+          if [ "$RC" = true ]; then
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease --latest=false
+          else
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease=false --latest
+          fi
