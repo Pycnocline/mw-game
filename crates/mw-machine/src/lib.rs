@@ -67,8 +67,8 @@ mod machine_fluids;
 pub mod orders;
 mod payload;
 mod persist;
+mod persist_line;
 mod persist_remote;
-mod persist_switch;
 mod plant;
 mod power_blocks;
 mod power_view;
@@ -95,8 +95,8 @@ pub use inventory::Inventory;
 pub use machine::{Batch, Block, Machine};
 pub use machine_blocks::{machine_block_glow, machine_block_names, register_machine_blocks};
 pub use persist::{MachinesSave, PowerSave, MACHINES_DOMAIN, POWER_DOMAIN};
+pub use persist_line::{LineStatesSave, LINE_STATES_DOMAIN};
 pub use persist_remote::{RemoteLinksSave, REMOTE_LINKS_DOMAIN};
-pub use persist_switch::{SwitchStatesSave, SWITCH_STATES_DOMAIN};
 pub use plant::{
     DistrictStats, OrderSelector, ParallelStats, Plant, ProductionCursor, ProductionDelta,
     ProductionMirror, ProductionOverview, ProductionRow, RegionalFreight,

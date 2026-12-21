@@ -145,7 +145,7 @@
    "block": "base:creative_source",
    "tier": 4,
    "width": 1,
-   "max_output": 3000,
+   "max_output": 810,
    "priority": 1,
    "free": "constant"
   }

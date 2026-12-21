@@ -9,6 +9,10 @@ use mw_save::Persist;
 use mw_world::{BlockDef, BlockPos, Chunk, ChunkPos, Registry, World, AIR};
 
 fn setup() -> (Factory, World, usize, BlockPos) {
+    setup_with(1)
+}
+
+fn setup_with(bank_tier: u8) -> (Factory, World, usize, BlockPos) {
     let mut reg = Registry::new();
     let src = reg.register(BlockDef::solid("base:src", 1)).unwrap();
     let wire = reg.register(BlockDef::solid("base:cable", 2)).unwrap();
@@ -24,8 +28,8 @@ fn setup() -> (Factory, World, usize, BlockPos) {
         Box::new(GreedyAllocator),
     ));
     let kind = CableKind {
-        rated_tier: 1,
-        capacity: 60,
+        rated_tier: 7,
+        capacity: 81_000,
     };
     f.cables.register(wire, kind);
     f.cables.register(sw, kind);
@@ -44,7 +48,7 @@ fn setup() -> (Factory, World, usize, BlockPos) {
     f.power.register_storage(
         bank,
         StorageKind {
-            tier: 1,
+            tier: bank_tier,
             width: 1,
             capacity: 100_000_000,
             leak: 0,
@@ -88,9 +92,9 @@ fn an_open_switch_splits_the_line_until_it_is_closed() {
 fn the_open_state_survives_a_save_and_removing_the_block_forgets_it() {
     let (mut f, mut world, store, sw) = setup();
     f.toggle_switch(sw);
-    let bytes = SwitchStatesSave { factory: &mut f }.save_state();
+    let bytes = LineStatesSave { factory: &mut f }.save_state();
     let (mut g, _, store_g, _) = setup();
-    SwitchStatesSave { factory: &mut g }
+    LineStatesSave { factory: &mut g }
         .load_state(&bytes)
         .unwrap();
     assert!(g.cables.switch_open(sw));
@@ -107,4 +111,26 @@ fn the_open_state_survives_a_save_and_removing_the_block_forgets_it() {
     assert!(!f.cables.switch_open(sw));
     f.tick_to(10_000).unwrap();
     assert_eq!(f.plant.grid().stored(store), 60_000);
+}
+
+#[test]
+fn a_creative_source_follows_the_tier_set_by_hand_and_the_tier_survives_a_save() {
+    // 电池二档、源默认一档：档位对不上，头 4 秒什么都存不进；
+    // 把源调到二档后输出为二档口的额定功率 10×3² = 90 单位/秒，再 6 秒 = 540 单位 = 540,000 毫单位。
+    let build = || setup_with(2);
+    let (mut f, _, store, _) = build();
+    let src = BlockPos::new(0, 1, 1);
+    assert!(f.power.is_creative_at(src));
+    assert_eq!(f.power.creative_tier(src), Some(1));
+    f.tick_to(4_000).unwrap();
+    assert_eq!(f.plant.grid().stored(store), 0);
+    assert_eq!(f.set_creative_tier(src, 2), Some(2));
+    f.tick_to(10_000).unwrap();
+    let store = f.power.store_at(BlockPos::new(4, 1, 1)).unwrap();
+    assert_eq!(f.plant.grid().stored(store), 540_000);
+    assert_eq!(f.set_creative_tier(BlockPos::new(1, 1, 1), 3), None);
+    let bytes = LineStatesSave::new(&mut f).save_state();
+    let (mut g, ..) = build();
+    LineStatesSave::new(&mut g).load_state(&bytes).unwrap();
+    assert_eq!(g.power.creative_tier(src), Some(2));
 }

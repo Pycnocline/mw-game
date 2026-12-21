@@ -1,6 +1,6 @@
 //! 右键线路开关：断开或接通这一段线路，网络立即重建。
 //!
-//! 开关状态按位置存档（域 `switch-states`），单机与联机共用“使用方块”钩子，联机按工厂日志顺序执行。
+//! 开关状态按位置存档（域 `line-states`），单机与联机共用“使用方块”钩子，联机按工厂日志顺序执行。
 
 use crate::{Industry, UseHandler};
 use mw_mod_factory::{SWITCH_CLOSED, SWITCH_OPEN};

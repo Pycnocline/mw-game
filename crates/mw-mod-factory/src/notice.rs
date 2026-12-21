@@ -38,8 +38,20 @@ pub const SWITCH_OPEN: &str = "play.factory.switch.open";
 /// 线路开关接通。
 pub const SWITCH_CLOSED: &str = "play.factory.switch.closed";
 
+/// 创造电源每右键一次换一档能级（零至七档），各档的提示语键。
+pub const CREATIVE_NOTICES: [&str; 8] = [
+    "play.factory.creative.t0",
+    "play.factory.creative.t1",
+    "play.factory.creative.t2",
+    "play.factory.creative.t3",
+    "play.factory.creative.t4",
+    "play.factory.creative.t5",
+    "play.factory.creative.t6",
+    "play.factory.creative.t7",
+];
+
 /// 全部使用提示语键，顺序即编码。
-pub const USE_NOTICES: [&str; 18] = [
+pub const USE_NOTICES: [&str; 26] = [
     REMOTE_SELECTED,
     REMOTE_CANCELLED,
     REMOTE_PAIRED,
@@ -58,6 +70,14 @@ pub const USE_NOTICES: [&str; 18] = [
     KIT_NOTICES[3],
     SWITCH_OPEN,
     SWITCH_CLOSED,
+    CREATIVE_NOTICES[0],
+    CREATIVE_NOTICES[1],
+    CREATIVE_NOTICES[2],
+    CREATIVE_NOTICES[3],
+    CREATIVE_NOTICES[4],
+    CREATIVE_NOTICES[5],
+    CREATIVE_NOTICES[6],
+    CREATIVE_NOTICES[7],
 ];
 
 /// 提示语键对应的回执编码；不在表里为 0。
