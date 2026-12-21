@@ -89,15 +89,28 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: cargo-${{ runner.os }}-test-v2-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          key: cargo-${{ runner.os }}-test-v3-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
           restore-keys: |
-            cargo-${{ runner.os }}-test-v2-${{ hashFiles('Cargo.lock') }}-
-            cargo-${{ runner.os }}-test-v2-
-      - run: bash tools/check_simulator.sh x86_64-unknown-linux-gnu test
-      # 只在 main 上写缓存：PR 分支各存一份 3GB 的缓存会把配额挤爆，反而更慢。
-      - name: 清理再存缓存
+            cargo-${{ runner.os }}-test-v3-${{ hashFiles('Cargo.lock') }}-
+            cargo-${{ runner.os }}-test-v3-
+      - name: 工作区测试与两份订单回放
+        run: |
+          # 优先用工具链自带的链接器，减少数百个测试程序的链接时间。
+          export PATH="$(rustc --print sysroot)/lib/rustlib/x86_64-unknown-linux-gnu/bin/gcc-ld:$PATH"
+          if command -v ld.lld; then
+            export RUSTFLAGS="-C link-arg=-fuse-ld=lld"
+          fi
+          bash tools/check_simulator.sh x86_64-unknown-linux-gnu test
+      - name: 只保留外部依赖的构建缓存
         if: ${{ github.event_name == 'push' }}
-        run: rm -rf target/debug/incremental
+        shell: bash
+        run: |
+          # 新检出会重新编译工作区成员。让 Cargo 一并清掉它们的测试、示例和指纹。
+          cargo metadata --locked --no-deps --format-version 1 |
+            jq -r '.packages[] | "-p", .name' |
+            xargs cargo clean --locked
+          rm -rf target/debug/incremental
+          du -sh target
       - uses: actions/cache/save@1bd1e32a3bdc45362d1e726936510720a7c30a57
         if: ${{ github.event_name == 'push' }}
         with:
@@ -105,4 +118,4 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: cargo-${{ runner.os }}-test-v2-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          key: cargo-${{ runner.os }}-test-v3-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}

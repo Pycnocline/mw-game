@@ -4,7 +4,7 @@
 
 1. **并发**：每个 PR 触发的工作流都写 `concurrency`，同一 PR 有新提交就取消旧运行；`main` 上不取消，保证每次合入都能写缓存。
 2. **环境变量**：Rust 工作流统一 `CARGO_INCREMENTAL: 0`（CI 里增量编译只增加缓存体积）；测试类再加 `CARGO_PROFILE_DEV_DEBUG: line-tables-only`，减少编译和链接时间、缩小缓存。
-3. **缓存**：只在 `main` 的 push 上写（`actions/cache/save`），PR 只读（`actions/cache/restore`）。键为 `cargo-系统-任务-版本-Cargo.lock 哈希-提交号`，用前缀回退。每个 PR 分支各存一份数 GB 缓存会挤爆 10GB 配额，反而更慢。改了编译参数或缓存内容时把键里的版本号加一。保存前删除 `target/debug/incremental`。
+3. **缓存**：只在 `main` 的 push 上写（`actions/cache/save`），PR 只读（`actions/cache/restore`）。键为 `cargo-系统-任务-版本-Cargo.lock 哈希-提交号`，用前缀回退。每个 PR 分支各存一份数 GB 缓存会挤爆 10GB 配额，反而更慢。改了编译参数或缓存内容时把键里的版本号加一。保存前删除 `target/debug/incremental`。工业回放快检的测试任务还会用 `cargo clean -p` 清理工作区成员，保留外部依赖。新检出的源码会触发重新编译，把数百个测试程序写进缓存只会增加传输和解压耗时。
 4. **路径过滤**：只在相关目录变化时触发；工作流文件自己也在过滤列表里。
 5. **工具链**：工业与网络工作区固定 1.85.1。客户端统一由 [client/rust-toolchain.toml](../../client/rust-toolchain.toml) 固定 1.92.0，快检、测试和打包进入客户端目录运行。更改版本时同步核对相关工作流。
 6. **拆分**：格式/静态检查和测试拆成并行的两个任务，各自有缓存。
