@@ -6,7 +6,7 @@
 use crate::CombatSystem;
 use mw_runtime::{Reader, System, Writer};
 
-const CURRENT: u32 = 2;
+const CURRENT: u32 = 3;
 const LEGACY: u32 = 1;
 const MAX_MOBS: usize = 50_000;
 
@@ -176,7 +176,7 @@ mod tests {
         let Stored::Current(inner) = decode(&bytes).unwrap() else {
             panic!("应读成当前布局");
         };
-        let back = CombatSystem::new(5).unwrap().restore(2, &inner).unwrap();
+        let back = CombatSystem::new(5).unwrap().restore(3, &inner).unwrap();
         assert_eq!(back.view(), sys.view());
     }
 }

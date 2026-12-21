@@ -235,7 +235,7 @@ fn save_and_open_round_trip_and_legacy_import() {
 #[test]
 fn unreadable_current_state_starts_empty_with_a_note() {
     let mut w = mw_runtime::Writer::new();
-    w.u32(2).bytes(&[0xff, 0xff]);
+    w.u32(3).bytes(&[0xff, 0xff]);
     let (host, note) = CombatHost::open(1, 0, Some(&w.finish()), &Book(vec![])).unwrap();
     assert!(note.is_some());
     assert!(host.view().enemies.is_empty());

@@ -215,3 +215,73 @@ impl Tower {
         shots
     }
 }
+
+impl Tower {
+    /// 编码为存档字节：等级、改装件、扩展与缓冲、储能、冷却、目标名单。
+    pub fn encode(&self) -> Vec<u8> {
+        let mut b = vec![self.tier as u8, self.upgrades.len() as u8];
+        b.extend(self.upgrades.iter().map(|&u| u as u8));
+        b.push(u8::from(self.expander));
+        for n in [self.reserve, self.energy, self.capacity] {
+            b.extend(n.to_le_bytes());
+        }
+        b.extend(self.cooldown_ms.to_le_bytes());
+        let t = self.targets;
+        b.extend([t.surface, t.cave, t.elite].map(u8::from));
+        b
+    }
+    /// 解码 [`Tower::encode`] 的字节，字段越界或有多余字节则报错。
+    pub fn decode(b: &[u8]) -> Result<Self, String> {
+        let (&tier, rest) = b.split_first().ok_or("炮台记录过短")?;
+        let (&n, rest) = rest.split_first().ok_or("炮台记录过短")?;
+        let n = usize::from(n);
+        if n > MAX_UPGRADES || rest.len() != n + 1 + 12 + 8 + 3 {
+            return Err("炮台记录长度无效".into());
+        }
+        let tier = match tier {
+            0 => TowerTier::T1,
+            1 => TowerTier::T2,
+            2 => TowerTier::T3,
+            _ => return Err("炮台等级无效".into()),
+        };
+        let mut upgrades = Vec::new();
+        for &u in &rest[..n] {
+            let up = match u {
+                0 => Upgrade::Rate,
+                1 => Upgrade::Range,
+                2 => Upgrade::Efficiency,
+                _ => return Err("改装件无效".into()),
+            };
+            if upgrades.contains(&up) {
+                return Err("改装件重复".into());
+            }
+            upgrades.push(up);
+        }
+        let rest = &rest[n..];
+        let flag = |x: u8| match x {
+            0 => Ok(false),
+            1 => Ok(true),
+            _ => Err("炮台开关无效".to_string()),
+        };
+        let word = |i: usize| u32::from_le_bytes(rest[1 + i * 4..5 + i * 4].try_into().unwrap());
+        let (reserve, energy, capacity) = (word(0), word(1), word(2));
+        if energy > capacity || reserve > EXPANDER_SHOTS {
+            return Err("炮台储能越界".into());
+        }
+        let cooldown_ms = u64::from_le_bytes(rest[13..21].try_into().unwrap());
+        Ok(Self {
+            tier,
+            upgrades,
+            expander: flag(rest[0])?,
+            reserve,
+            energy,
+            capacity,
+            cooldown_ms,
+            targets: TargetList {
+                surface: flag(rest[21])?,
+                cave: flag(rest[22])?,
+                elite: flag(rest[23])?,
+            },
+        })
+    }
+}

@@ -65,7 +65,7 @@ impl CombatHost {
             return Ok((host, None));
         };
         match decode(bytes)? {
-            Stored::Current(inner) => match host.sys.restore(2, &inner) {
+            Stored::Current(inner) => match host.sys.restore(3, &inner) {
                 Ok(restored) => {
                     host.sys = restored;
                     Ok((host, None))
@@ -85,7 +85,7 @@ impl CombatHost {
     /// 复制一份独立的宿主。服务端先在副本上结算攻击，提交成功后再换入，失败则丢弃。
     pub fn fork(&self) -> Self {
         let sys = CombatSystem::new(self.seed)
-            .and_then(|fresh| fresh.restore(2, &self.sys.save()))
+            .and_then(|fresh| fresh.restore(3, &self.sys.save()))
             .expect("own state restores");
         Self {
             sys,
