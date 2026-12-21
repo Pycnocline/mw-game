@@ -37,15 +37,16 @@ fn every_shell_item_has_exactly_one_provisional_recipe() {
         made += ours.len();
     }
     // 全部壳 233 个（industry-/power- 方块），其中 8 个旧方块已有物品，故新增 225 条。
-    assert_eq!(shells.len(), 233 + 6);
-    assert_eq!(made, 225 + 6);
+    // 另有洁净车间 6 个、手摇发电机 1 个。
+    assert_eq!(shells.len(), 233 + 6 + 1);
+    assert_eq!(made, 225 + 6 + 1);
     assert_eq!(
         recipes
             .all()
             .iter()
             .filter(|r| r.id.starts_with("shardm_shell_"))
             .count(),
-        225 + 6
+        225 + 6 + 1
     );
 }
 
@@ -104,7 +105,8 @@ fn recipe_split_follows_machine_families() {
         .filter(|r| r.id.starts_with("shardm_shell_") && r.station == "assembler")
         .count();
     // 其余走装配机：225 个壳减 40 台升级，加洁净车间的 6 个壳。
-    assert_eq!(asm, 185 + 6);
+    // 手摇发电机是零档，走装配机，再加 1。
+    assert_eq!(asm, 185 + 6 + 1);
     // 行为映射：升级配方 40 台，起始档 3 台（洗选机、分离机、二档冷却器），洁净车间 4 台，
     // 装配线 5 台，冶炼结构无配方口 5 个（物料入、出，流体入，耗材，排放）。共 57。
     let mut want_mapped = want;

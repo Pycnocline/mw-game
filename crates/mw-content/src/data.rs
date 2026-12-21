@@ -90,6 +90,9 @@ pub struct GeneratorDef {
     /// that gives N/D units per liquid cell around it.
     #[serde(default)]
     pub free: Option<String>,
+    /// Units one hand turn adds to the buffer; set for hand-turned generators.
+    #[serde(default)]
+    pub turn_units: Option<u64>,
 }
 
 #[derive(Deserialize)]

@@ -52,7 +52,8 @@ fn table_holds_fuel_generators_and_transformers() {
             "base:incinerator_t1",
             "base:waterwheel_t0",
             "base:waterwheel_t1",
-            "base:wind_hub"
+            "base:wind_hub",
+            "base:hand_crank_t0"
         ]
     );
 }

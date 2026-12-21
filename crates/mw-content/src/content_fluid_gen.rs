@@ -16,6 +16,9 @@ impl Content {
         self.liquids
             .iter()
             .for_each(|&b| factory.power.register_liquid(b));
+        for &(b, mu) in &self.manual {
+            factory.power.register_manual(b, mu);
+        }
         for &(b, tier) in &self.transformers {
             factory.cables.register_transformer(b, tier);
         }

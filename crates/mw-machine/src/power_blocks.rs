@@ -63,6 +63,8 @@ pub struct PowerBlocks {
     /// Feeds already running, by position: (machine id, grid source).
     /// Blocks that count as flowing liquid.
     liquids: BTreeSet<BlockId>,
+    /// Generators the player turns by hand, with the energy of one turn.
+    manual: BTreeMap<BlockId, Energy>,
     pub(crate) feeds: BTreeMap<BlockPos, (usize, usize)>,
     site: site_terminal::Terminals,
 }

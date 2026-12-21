@@ -2127,6 +2127,15 @@
       },
       "model": "faces"
     },
+    "base:hand_crank_t0": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
     "base:ice": {
       "faces": {
         "all": "ice"
