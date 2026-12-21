@@ -76,12 +76,12 @@ impl Site {
         self.world.set_block(at(d), id);
     }
 
-    /// 3×3×3 炉体的表面：控制器在前面中心，口方块放在蓝图的口位置，其余是内衬，中心空着。
+    /// 3×3×3 炉体的表面（y 为 2 至 4 只有后侧中间一列，是烟囱）：控制器在前面中心，口方块放在蓝图的口位置，其余是内衬，中心空着。
     fn build(&mut self) {
         for x in -1..=1 {
-            for y in -1..=1 {
+            for y in -1..=4 {
                 for z in 0..=2 {
-                    if (x, y, z) != (0, 0, 1) {
+                    if (x, y, z) != (0, 0, 1) && (y <= 1 || (x, z) == (0, 2)) {
                         self.put([x, y, z], "incinerator_large_liner_t3");
                     }
                 }

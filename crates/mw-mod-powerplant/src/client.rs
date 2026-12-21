@@ -41,7 +41,14 @@ pub(crate) struct Plant {
     pub last_ms: u64,
     /// 电网上次授予的功率（单位/秒），只有负载设备用。
     pub granted: u64,
+    /// 结构的全部格（含控制器），外观换装用。
+    pub cells: Vec<BlockPos>,
+    /// 到这个游戏毫秒之前算在运转：最近一次有产出（或聚变环已启动）后再留一小段，免得外观来回闪。
+    pub lit_until: u64,
 }
+
+/// 产出停下后外观还亮多久（毫秒）。
+pub(crate) const LIT_HOLD_MS: u64 = 3000;
 
 /// 全部成形设备，宿主与电网客户端共用。
 #[derive(Clone, Default)]
@@ -83,6 +90,21 @@ impl PowerClient for Plants {
                 ids: &self.ids,
             });
             plant.last_ms = plant.last_ms.max(now_ms);
+            let producing = match supply {
+                Supply::Fuel(_) if load => plant.device.charge().is_some_and(|c| c.1),
+                // 缓冲里还有电算在供电：没人用电缓冲满了设备不烧，也该显示运转中。
+                Supply::Fuel(mu) => {
+                    mu > 0
+                        || plant
+                            .outlets
+                            .iter()
+                            .any(|o| o.index.is_some_and(|i| grid.fuel(i) > 0))
+                }
+                Supply::Free(units) => units > 0,
+            };
+            if producing {
+                plant.lit_until = now_ms.saturating_add(LIT_HOLD_MS);
+            }
             match supply {
                 Supply::Fuel(_) if load => {}
                 Supply::Fuel(mu) => {

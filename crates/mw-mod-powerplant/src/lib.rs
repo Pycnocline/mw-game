@@ -14,6 +14,7 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod appearance;
 mod balance;
 mod client;
 mod device;
@@ -24,6 +25,7 @@ mod incinerator;
 mod kind;
 mod plasma;
 mod ports;
+mod queries;
 mod save;
 mod site;
 mod turbine;

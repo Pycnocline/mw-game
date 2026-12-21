@@ -12,12 +12,19 @@ from pack_palette import RAMPS
 
 HULL, STEEL, GLOW = RAMPS["hull"], RAMPS["steel"], RAMPS["glow"]
 AMBER, TEAL, COPPER, VIOLET = RAMPS["amber"], RAMPS["teal"], RAMPS["copper"], RAMPS["violet"]
+CRIT = RAMPS["crystal"][3]
 # Port kinds by ring colour.
 PORT_RING = {"energy": AMBER, "fluid_in": TEAL, "fluid_out": COPPER, "item": VIOLET}
 
 # `light` entries (level 0..15) of the emissive roles.
 LIGHT = {"coil": {"level": 9, "color": "#58c8ff"}, "core": {"level": 8, "color": "#ff9a3c"},
-         "controller": {"level": 3, "color": "#7ef0ff"}}
+         "controller": {"level": 4, "color": "#7ef0ff"}}
+# Standby (formed, idle) variants glow faintly; the running ones use the full level above.
+READY_LIGHT = {"coil": {"level": 2, "color": "#58c8ff"}, "controller": {"level": 2, "color": "#7ef0ff"}}
+# Blocks with `_ready` / `_lit` twins; mirrors `mw_content::shard_blocks::GLOW_PARTS`.
+GLOW_PARTS = ("incinerator_large_controller_t3", "fission_core_controller_t3", "fusion_ring_controller_t5",
+              "fusion_ring_controller_t6", "fusion_ring_controller_t7", "fusion_ring_segment_t5",
+              "fusion_ring_segment_t6", "fusion_ring_segment_t7")
 
 
 def _plate(size, trim=None):
@@ -44,38 +51,50 @@ def casing(size, kind):
     return c
 
 
-def controller(size, kind):
+def controller(size, kind, state="off"):
+    """Front panel: dark and one red light when unformed, a dim idle line and amber light when formed,
+    a live graph and cyan lights when running."""
     c = _plate(size)
     if kind == "front":
         window(c, 3, 3, 13, 9)
-        c.rect(4, 4, 12, 8, GLOW[0])
-        for i, h in enumerate((2, 3, 1, 3, 2, 3, 1, 2)):  # a status graph on the screen
-            c.rect(4 + i, 8 - h, 5 + i, 8, GLOW[3])
-        for k in range(4):
-            c.rect(4 + 2 * k, 11, 5 + 2 * k, 12, (GLOW if k % 2 == 0 else AMBER)[4])
-        c.rect(11, 11, 12, 12, RAMPS["tubegreen"][3])
-        c.bloom()
+        c.rect(4, 4, 12, 8, GLOW[0] if state != "off" else HULL[0])
+        if state == "ready":
+            c.rect(4, 7, 12, 8, RAMPS["tubegreen"][1])
+        elif state == "lit":
+            for i, h in enumerate((2, 3, 1, 3, 2, 3, 1, 2)):  # a status graph on the screen
+                c.rect(4 + i, 8 - h, 5 + i, 8, GLOW[3])
+        lights = {"off": (HULL[2],) * 4, "ready": (AMBER[3],) * 2 + (HULL[2],) * 2,
+                  "lit": tuple((GLOW if k % 2 == 0 else AMBER)[4] for k in range(4))}[state]
+        for k, col in enumerate(lights):
+            c.rect(4 + 2 * k, 11, 5 + 2 * k, 12, col)
+        c.rect(11, 11, 12, 12, {"off": CRIT, "ready": AMBER[3], "lit": RAMPS["tubegreen"][3]}[state])
+        if state != "off":
+            c.bloom()
     elif kind == "top":
         c.rect(5, 5, 11, 11, HULL[1])
-        c.rect(7, 7, 9, 9, GLOW[3])
-        c.bloom()
+        c.rect(7, 7, 9, 9, GLOW[3] if state == "lit" else HULL[2])
+        if state == "lit":
+            c.bloom()
     return c
 
 
-def coil(size, kind):
-    """Copper windings over a glowing blue conduit; the same on every face so a ring reads from any side."""
+def coil(size, kind, state="off"):
+    """Copper windings over a conduit; the same on every face so a ring reads from any side.
+    Dark when the ring is not running, faintly lit when formed, glowing blue when running."""
     c = Canvas(size)
     c.rect(0, 0, 16, 16, HULL[0])
     c.rect(1, 1, 15, 15, GLOW[0])
-    c.rect(1, 6, 15, 10, GLOW[3])
-    c.rect(1, 7, 15, 9, GLOW[4])
+    glow = {"off": (HULL[2], HULL[3]), "ready": (GLOW[1], GLOW[2]), "lit": (GLOW[3], GLOW[4])}[state]
+    c.rect(1, 6, 15, 10, glow[0])
+    c.rect(1, 7, 15, 9, glow[1])
     for x in range(2, 15, 3):  # windings
         c.rect(x, 1, x + 2, 15, COPPER[2])
-        c.rect(x, 1, x + 1, 15, COPPER[4])
+        c.rect(x, 1, x + 1, 15, COPPER[4] if state != "off" else COPPER[3])
         c.rect(x + 1, 1, x + 2, 15, COPPER[0])
     c.rect(0, 0, 16, 1, HULL[0])
     c.rect(0, 15, 16, 16, HULL[0])
-    c.bloom(0.8)
+    if state == "lit":
+        c.bloom(0.8)
     return c
 
 
@@ -112,6 +131,9 @@ def plant_part_tiles(size=16):
         out[f"plant_casing_{k}"] = casing(size, k).image()
         out[f"plant_controller_{k}"] = controller(size, k).image()
         out[f"plant_coil_{k}"] = coil(size, k).image()
+        for state in ("ready", "lit"):
+            out[f"plant_controller_{state}_{k}"] = controller(size, k, state).image()
+            out[f"plant_coil_{state}_{k}"] = coil(size, k, state).image()
         out[f"plant_core_{k}"] = core(size, k).image()
         for kind, ring in PORT_RING.items():
             out[f"plant_port_{kind}_{k}"] = port(size, k, ring).image()
@@ -132,7 +154,7 @@ def plant_look(key):
         return "plant_casing"
     if key.startswith("fusion_ring_segment"):
         return "plant_coil"
-    if key == "fission_fuel_rod":
+    if key in ("fission_fuel_rod", "smelter_chamber"):
         return "plant_core"
     if key.startswith("port_energy"):
         return "plant_port_energy"
@@ -146,10 +168,23 @@ def plant_look(key):
     return None
 
 
-def plant_entry(look):
-    entry = {"model": "faces", "faces": {"front": look + "_front", "side": look + "_side",
-                                         "up": look + "_top", "down": look + "_top"}}
+def plant_entry(look, state=None):
+    """blocks.json entry of a role look; `state` is None for the base block, `ready` or `lit` for its twins."""
+    name = look if state is None else f"{look}_{state}"
+    entry = {"model": "faces", "faces": {"front": name + "_front", "side": name + "_side",
+                                         "up": name + "_top", "down": name + "_top"}}
     role = look.removeprefix("plant_")
-    if role in LIGHT:
-        entry["light"] = dict(LIGHT[role])
+    light = {None: {"core": LIGHT["core"]}, "ready": READY_LIGHT, "lit": LIGHT}[state].get(role)
+    if light:
+        entry["light"] = dict(light)
     return entry
+
+
+def plant_twins():
+    """blocks.json entries of the `_ready` and `_lit` twins of the glow parts."""
+    out = {}
+    for key in GLOW_PARTS:
+        look = plant_look(key)
+        for state in ("ready", "lit"):
+            out[f"{key}_{state}"] = plant_entry(look, state)
+    return out

@@ -18,6 +18,7 @@ pub mod fluid;
 pub mod fluid_def;
 pub mod fluid_mesh;
 pub mod fluid_sim;
+pub mod glow;
 pub mod gravity;
 pub mod greedy;
 pub mod light;

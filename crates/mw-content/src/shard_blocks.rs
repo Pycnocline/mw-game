@@ -112,3 +112,51 @@ pub fn register_shell_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, String>
     }
     Ok(ids)
 }
+
+/// 设备部件里有发光变体的方块（不带 `base:`）：焚烧炉、裂变堆芯、聚变环的控制器与聚变环的环体段。
+/// 变体按 [`mw_world::glow`] 的命名约定登记，设备成形与运转时由宿主换上。
+///
+/// 汽轮机、富集堆、等离子涡轮的控制器同时是工场机器（装叶轮、收流体），机器按方块编号登记，
+/// 换编号会丢机器里的东西，所以暂不做变体，待机器按“方块族”识别后再加。
+pub const GLOW_PARTS: [&str; 8] = [
+    "incinerator_large_controller_t3",
+    "fission_core_controller_t3",
+    "fusion_ring_controller_t5",
+    "fusion_ring_controller_t6",
+    "fusion_ring_controller_t7",
+    "fusion_ring_segment_t5",
+    "fusion_ring_segment_t6",
+    "fusion_ring_segment_t7",
+];
+
+/// 给 [`GLOW_PARTS`] 里已登记的方块追加 `_ready`、`_lit` 两个发光变体，返回新登记的编号。
+///
+/// 变体只有发光不同：纹理槽、形状与可交互性照抄本名，贴图名按方块名查资源包。
+/// 已有同名变体的跳过；调用方应在 [`register_shell_blocks`] 之后调用，旧编号不变。
+pub fn register_glow_twins(reg: &mut Registry) -> Result<Vec<BlockId>, String> {
+    use mw_world::glow::{LIT_SUFFIX, READY_SUFFIX};
+    let mut ids = Vec::new();
+    for key in GLOW_PARTS {
+        let name = format!("base:{key}");
+        let Some(base) = reg.lookup(&name).and_then(|id| reg.def(id).cloned()) else {
+            continue;
+        };
+        let light = if key.contains("segment") { 9 } else { 4 };
+        for (suffix, emission) in [(READY_SUFFIX, 2), (LIT_SUFFIX, light)] {
+            let twin = format!("{name}{suffix}");
+            if reg.lookup(&twin).is_some() {
+                continue;
+            }
+            let mut def = base.clone();
+            def.name = twin;
+            def.emission = emission;
+            def.emission_color = if key.contains("segment") {
+                [88, 200, 255]
+            } else {
+                [126, 240, 255]
+            };
+            ids.push(reg.register(def)?);
+        }
+    }
+    Ok(ids)
+}

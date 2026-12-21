@@ -42,14 +42,19 @@ pub const DROP_OVERRIDES: [(&str, &str); 1] = [("base:stone", "cobble")];
 
 /// 拆掉这个方块对应的物品名（显示名、取块用）。
 ///
-/// 先查 [`RENAMED`]，否则取 `base:` 后的名字作为物品名；物品表里没有该物品则返回 `None`。
+/// 先查 [`RENAMED`]，否则取 `base:` 后的名字（去掉 `_ready`、`_lit` 发光后缀）作为物品名；物品表里没有该物品则返回 `None`。
 pub fn item_for_block(items: &ItemRegistry, block: &str) -> Option<String> {
     let name = RENAMED
         .iter()
         .find(|(b, _, _)| *b == block)
         .map(|(_, item, _)| *item)
         .or_else(|| block.strip_prefix("base:"))?;
-    items.id(name).map(|_| name.to_owned())
+    if items.id(name).is_some() {
+        return Some(name.to_owned());
+    }
+    // 设备部件的发光变体拆下来是本名的物品。
+    let base = mw_world::glow::base_name(name);
+    items.id(base).map(|_| base.to_owned())
 }
 
 /// 生存模式破坏这个方块时掉落的物品名，未单独配置时退回 [`item_for_block`]。

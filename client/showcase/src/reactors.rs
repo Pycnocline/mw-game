@@ -111,6 +111,9 @@ fn build_enriched(game: &mut VoxelGame) -> Result<(), String> {
         "enriched_reactor_casing_t4",
         "enriched_reactor_controller_t4",
     )?;
+    for (x, z) in [(-1, 0), (1, 0), (-1, 2), (1, 2)] {
+        set(game, ENRICHED, [x, 2, z], "enriched_reactor_casing_t4")?; // 顶面四角立柱
+    }
     set(game, ENRICHED, COOLANT, "reactor_coolant_port_t4")?;
     set(game, ENRICHED, [1, 0, 1], "reactor_booster_port_t4")?;
     set(game, ENRICHED, [0, -1, 1], "reactor_waste_port_t4")?;
@@ -243,6 +246,7 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
     insert_rod(game)?;
     advance_ms(game, 450_000);
     report.lines.extend(check(game, "", [0; 3]));
+    report.lines.extend(crate::looks::check(game));
     Ok(report)
 }
 

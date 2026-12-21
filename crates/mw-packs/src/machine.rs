@@ -11,7 +11,10 @@ impl PackContent for Machine {
     fn register_blocks_at(&self, stage: BlockStage, registry: &mut Registry) -> Result<(), String> {
         match stage {
             BlockStage::Foundation => mw_machine::register_machine_blocks(registry).map(drop),
-            BlockStage::Tail => mw_content::shard_blocks::register_shell_blocks(registry).map(drop),
+            BlockStage::Tail => {
+                mw_content::shard_blocks::register_shell_blocks(registry)?;
+                mw_content::shard_blocks::register_glow_twins(registry).map(drop)
+            }
             _ => Ok(()),
         }
     }

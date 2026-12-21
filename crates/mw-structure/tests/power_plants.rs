@@ -65,11 +65,11 @@ fn count(f: &mw_structure::Formed, kind: PortKind) -> usize {
 fn every_blueprint_parses_and_forms_with_its_ports() {
     // 期望的口数按各文件开头的布局说明：(蓝图, 控制器, 总格数含控制器, [(口种类, 数)])。
     let cases: [Case; 6] = [
-        // 3×3×3 表面 26 格，加控制器之外 25 个蓝图格。
+        // 3×3×3 表面 26 格，加三格烟囱共 29 格（含控制器）。
         (
             INCINERATOR_ID,
             "base:incinerator_large_controller_t3",
-            26,
+            29,
             vec![
                 (PortKind::ItemIn, 1),
                 (PortKind::FluidIn, 1),
@@ -98,7 +98,7 @@ fn every_blueprint_parses_and_forms_with_its_ports() {
         (
             ENRICHED_ID,
             "base:enriched_reactor_controller_t4",
-            26,
+            30,
             vec![
                 (PortKind::FluidIn, 3),
                 (PortKind::FluidOut, 1),

@@ -1,4 +1,5 @@
-//! 富集燃料堆（暂定布局）：3×3×3 的堆体，控制器在前面中心，其余表面是堆壳 `base:enriched_reactor_casing_t4`。
+//! 富集燃料堆（暂定布局）：3×3×3 的堆体，控制器在前面中心，其余表面是堆壳 `base:enriched_reactor_casing_t4`，
+//! 顶面四角再各立一根堆壳立柱 `(±1,2,0)`、`(±1,2,2)`。
 //!
 //! 口位置（壳格兼作口位，不放口方块就仍是堆壳）：
 //! - 左面中心 `(-1,0,1)`：冷却液口 `base:reactor_coolant_port_t4`；
@@ -67,6 +68,11 @@ pub fn enriched_blueprint_json() -> String {
     for at in surface([-1, -1, 0], [1, 1, 2]) {
         if at != [0, 0, 0] && !plan.taken(at) {
             plan.shell(at, &casing);
+        }
+    }
+    for x in [-1, 1] {
+        for z in [0, 2] {
+            plan.shell([x, 2, z], &casing);
         }
     }
     plan.json()

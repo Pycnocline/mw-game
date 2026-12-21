@@ -153,6 +153,16 @@ impl Kind {
         }
     }
 
+    /// 有发光变体的部件本名（带 `base:`）：控制器与聚变环的环体段，见 [`mw_world::glow`]。
+    pub(crate) fn glow_parts() -> Vec<String> {
+        let mut out: Vec<String> = ALL
+            .iter()
+            .flat_map(|k| k.controllers().into_iter().map(|(n, _)| n))
+            .collect();
+        out.extend((5..=7).map(|t| format!("base:fusion_ring_segment_t{t}")));
+        out
+    }
+
     /// 方块表里认得的控制器：方块编号与档位。
     pub(crate) fn lookup(
         blocks: &dyn BlockRegistry,
@@ -162,6 +172,11 @@ impl Kind {
             for (name, tier) in kind.controllers() {
                 if let Some(id) = blocks.lookup(&name) {
                     out.insert(id, (kind, tier));
+                }
+                // 控制器换成待机或运转外观后仍是同一台设备。
+                if let Some(g) = mw_world::glow::glow_of(blocks, &name) {
+                    out.insert(g.ready, (kind, tier));
+                    out.insert(g.lit, (kind, tier));
                 }
             }
         }

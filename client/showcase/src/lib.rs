@@ -28,6 +28,7 @@ pub mod fauna;
 pub mod garden;
 pub mod kiln;
 pub mod lines;
+pub mod looks;
 pub mod mega;
 pub mod mega_grid;
 pub mod plants;

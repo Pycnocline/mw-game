@@ -8,7 +8,7 @@ import json
 import re
 from pathlib import Path
 
-from pack_plant_parts import plant_entry, plant_look
+from pack_plant_parts import plant_entry, plant_look, plant_twins
 
 ROOT = Path(__file__).resolve().parent.parent
 CONTENT = ROOT / "crates" / "mw-content"
@@ -40,4 +40,6 @@ def shell_blocks():
             part = plant_look(key)  # parts of the large plants get a role look of their own
             out.setdefault(key, plant_entry(part) if part else {"model": "faces", "faces": {
                 "front": tex + "_front", "side": tex + "_side", "up": tex + "_top", "down": tex + "_top"}})
+    for key, entry in plant_twins().items():  # `_ready` / `_lit` twins of the glow parts
+        out.setdefault(key, entry)
     return out

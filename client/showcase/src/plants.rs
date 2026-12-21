@@ -152,6 +152,11 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
         &[[0, 0, 0], [0, 0, 1]],
         &BURNER_PORTS,
     )?;
+    // 炉顶后侧的烟囱。
+    let liner = block(game, "incinerator_large_liner_t3")?;
+    for y in 2..=4 {
+        put(game, off(BURNER, [0, y, 2]), liner)?;
+    }
     // 结构成形与口开容量发生在第一次推进里，灌料前先走一小段。
     advance_ms(game, 200);
     if let Err(e) = feed_waste(game) {

@@ -8,6 +8,7 @@ use crate::well::Well;
 use mw_machine::{Factory, SiteKind, SiteSpec};
 use mw_power::{ChargeMode, MAX_TIER};
 use mw_structure::Formed;
+use mw_world::glow::Glow;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World, WorldEvent, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -29,6 +30,10 @@ pub struct PowerPlantSite {
     tracked: BTreeSet<BlockPos>,
     well: Well,
     changed: BTreeSet<BlockPos>,
+    /// 部件方块（本名、待机、运转三个编号）到它的三种外观。
+    pub(crate) glows: BTreeMap<BlockId, Glow>,
+    /// 当前不是本名外观的部件位置：设备不成形了要换回本名。
+    pub(crate) dressed: BTreeSet<BlockPos>,
     pub(crate) plants: Plants,
     pub(crate) pending: BTreeMap<BlockPos, Saved>,
 }
@@ -47,6 +52,12 @@ impl PowerPlantSite {
             tracked: BTreeSet::new(),
             well: Well::new(blocks),
             changed: BTreeSet::new(),
+            glows: Kind::glow_parts()
+                .iter()
+                .filter_map(|n| mw_world::glow::glow_of(blocks, n))
+                .flat_map(|g| [(g.base, g), (g.ready, g), (g.lit, g)])
+                .collect(),
+            dressed: BTreeSet::new(),
             plants,
             pending: BTreeMap::new(),
         }
@@ -65,6 +76,10 @@ impl PowerPlantSite {
         if self.controllers.contains_key(&block) {
             self.tracked.insert(pos);
         }
+        match self.glows.get(&block) {
+            Some(g) if block != g.base => self.dressed.insert(pos),
+            _ => self.dressed.remove(&pos),
+        };
     }
 
     /// 在结构复检完成后更新设备。`formed` 回答某个控制器位置当前成形的结构。
@@ -153,6 +168,7 @@ impl PowerPlantSite {
                 Some(plant) if plant.kind == kind => {
                     plant.ports = ports;
                     plant.outlets = outlets;
+                    plant.cells.clone_from(&info.cells);
                 }
                 _ => {
                     let (device, last_ms) = match self.pending.remove(&pos) {
@@ -174,6 +190,8 @@ impl PowerPlantSite {
                             outlets,
                             last_ms,
                             granted: 0,
+                            cells: info.cells.clone(),
+                            lit_until: 0,
                         },
                     );
                 }
@@ -238,15 +256,6 @@ impl PowerPlantSite {
         }
     }
 
-    /// 站点当前的设备数。
-    pub fn count(&self) -> usize {
-        self.plants
-            .rows
-            .read()
-            .unwrap_or_else(|e| e.into_inner())
-            .len()
-    }
-
     /// 口机器晚于结构出现（读档、区块加载）时据位置补接句柄，并给新接上的口开容量。
     pub fn relink(&mut self, factory: &Factory) {
         let mut rows = self.plants.rows.write().unwrap_or_else(|e| e.into_inner());
@@ -258,39 +267,5 @@ impl PowerPlantSite {
                     .open_port(role, pos, &plant.ports, &self.plants.ids);
             }
         }
-    }
-
-    /// 设备的运转种类，按控制器位置，供界面读。
-    pub fn kind_at(&self, pos: BlockPos) -> Option<Kind> {
-        self.plants
-            .rows
-            .read()
-            .unwrap_or_else(|e| e.into_inner())
-            .get(&pos)
-            .map(|p| p.kind)
-    }
-
-    /// 裂变堆芯某格燃料棒的剩余寿命（半毫秒），按控制器位置；不是裂变堆芯返回 `None`。
-    pub fn fission_life(&self, pos: BlockPos, row: usize, col: usize) -> Option<u64> {
-        let rows = self.plants.rows.read().unwrap_or_else(|e| e.into_inner());
-        rows.get(&pos)?.device.rod_life(row, col)
-    }
-
-    /// 设定汽轮机进汽阀（毫升/秒），按控制器位置；不是汽轮机返回 `false`。
-    pub fn set_valve(&self, pos: BlockPos, ml_s: u64) -> bool {
-        let mut rows = self.plants.rows.write().unwrap_or_else(|e| e.into_inner());
-        rows.get_mut(&pos).is_some_and(|p| p.device.set_valve(ml_s))
-    }
-
-    /// 汽轮机进汽阀的有效值、默认值与上限（毫升/秒），按控制器位置；没装叶轮或不是汽轮机为 `None`。
-    pub fn valve_range(&self, pos: BlockPos) -> Option<(u64, u64, u64)> {
-        let rows = self.plants.rows.read().unwrap_or_else(|e| e.into_inner());
-        rows.get(&pos)?.device.valve_range()
-    }
-
-    /// 聚变环的充能进度，按控制器位置：缓冲能量（毫单位）与是否已启动；不是聚变环返回 `None`。
-    pub fn fusion_charge(&self, pos: BlockPos) -> Option<(u64, bool)> {
-        let rows = self.plants.rows.read().unwrap_or_else(|e| e.into_inner());
-        rows.get(&pos)?.device.charge()
     }
 }

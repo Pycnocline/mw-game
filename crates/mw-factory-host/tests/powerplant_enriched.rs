@@ -77,6 +77,11 @@ impl Site {
                 }
             }
         }
+        for x in [-1, 1] {
+            for z in [0, 2] {
+                self.put([x, 2, z], "enriched_reactor_casing_t4");
+            }
+        }
         self.put([0, 0, 0], "enriched_reactor_controller_t4");
         self.put(COOLANT, "reactor_coolant_port_t4");
         self.put(BOOSTER, "reactor_booster_port_t4");

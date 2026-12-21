@@ -1,4 +1,5 @@
-//! 大型焚烧炉（暂定布局）：3×3×3 的炉体，控制器在前面中心，其余表面是内衬 `base:incinerator_large_liner_t3`。
+//! 大型焚烧炉（暂定布局）：3×3×3 的炉体，控制器在前面中心，其余表面是内衬 `base:incinerator_large_liner_t3`；
+//! 炉顶后侧再立一根三格高的烟囱 `(0,2..4,2)`，同样是内衬。
 //!
 //! 口位置（壳格兼作口位，不放口方块就仍是内衬）：
 //! - 左面中心 `(-1,0,1)`：物料入口，放固体废料（秸秆、焦油渣、塑料边角）；
@@ -53,6 +54,9 @@ pub fn incinerator_blueprint_json() -> String {
         if at != [0, 0, 0] && !plan.taken(at) {
             plan.shell(at, &liner);
         }
+    }
+    for y in 2..=4 {
+        plan.shell([0, y, 2], &liner);
     }
     plan.json()
 }

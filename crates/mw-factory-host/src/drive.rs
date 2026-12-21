@@ -6,7 +6,7 @@
 use crate::FactoryState;
 use mw_machine::Dropped;
 use mw_mod_logistics::site::Containers;
-use mw_world::{World, WorldEvent};
+use mw_world::{BlockId, BlockPos, World, WorldEvent};
 
 impl FactoryState {
     /// 处理这一刻累积的世界事件，返回退不回去的物品与流体（拆机、管线在途货物、储罐溢出）。
@@ -40,6 +40,15 @@ impl FactoryState {
                 .run_pipes(world, &mut self.conduits, containers, events),
         );
         out
+    }
+
+    /// 取走设备部件该换的外观（成形待机、运转、不成形换回本名），由宿主写进世界。
+    ///
+    /// 工厂不改世界，只说“哪一格该是哪个方块”；宿主写完后产生的方块事件下一刻照常喂回 [`Self::on_events`]。
+    /// 单机每刻在推进之后调用并写入；联机服务端的写入路径另行接。
+    pub fn take_block_edits(&mut self, world: &World) -> Vec<(BlockPos, BlockId)> {
+        let now = self.industry.now_ms();
+        self.powerplants.take_appearance_edits(world, now)
     }
 
     /// 按游戏时间推进工厂 `dt_ms` 毫秒：电网结算、机器生产、冷却架与井口。
