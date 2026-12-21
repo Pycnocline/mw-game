@@ -98,11 +98,9 @@ impl Layouts {
                 depth_stencil: Some(DepthStencilState {
                     format: DEPTH,
                     depth_write_enabled: Some(!blend && !sky),
-                    depth_compare: Some(if sky {
-                        CompareFunction::Always
-                    } else {
-                        CompareFunction::LessEqual
-                    }),
+                    // The sky sits at depth 1, so this keeps it behind
+                    // everything already drawn.
+                    depth_compare: Some(CompareFunction::LessEqual),
                     stencil: Default::default(),
                     bias: Default::default(),
                 }),

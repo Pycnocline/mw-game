@@ -59,10 +59,23 @@ pub fn timed<T>(name: &'static str, f: impl FnOnce() -> T) -> T {
     }
 }
 
-pub fn gauges(chunks: usize, meshes: usize, gpu_ms: Option<f32>) {
+const PART_GAUGES: [&str; 4] = [
+    "gpu.shadow_ms",
+    "gpu.opaque_ms",
+    "gpu.sky_ms",
+    "gpu.translucent_ms",
+];
+
+pub fn gauges(chunks: usize, meshes: usize, gpu: &Renderer) {
     if let Some(d) = get() {
-        if let Some(ms) = gpu_ms {
+        if let Some(ms) = gpu.gpu_ms() {
             d.hub.gauge("gpu.frame_ms", f64::from(ms));
+        }
+        if let Some(parts) = gpu.gpu_parts() {
+            let values = [parts.shadow, parts.opaque, parts.sky, parts.translucent];
+            for (name, ms) in PART_GAUGES.iter().zip(values) {
+                d.hub.gauge(name, f64::from(ms));
+            }
         }
         d.hub.gauge("world.chunks_loaded", chunks as f64);
         d.hub.gauge("world.live_meshes", meshes as f64);
@@ -193,6 +206,8 @@ pub struct PanelData {
     pub spans: Vec<SpanRow>,
     pub threads: Vec<ThreadCpu>,
     pub gpu_ms: Option<f64>,
+    /// 阴影、不透明、天空、半透明的显卡耗时，毫秒。
+    pub gpu_parts: Option<[f64; 4]>,
     pub hardware: Vec<String>,
 }
 
@@ -214,6 +229,12 @@ pub fn panel() -> Option<PanelData> {
         spans: mw_telemetry::analyze::breakdown_rows(&frames),
         threads: d.hub.threads(),
         gpu_ms: d.hub.gauge_value("gpu.frame_ms"),
+        gpu_parts: {
+            let v = PART_GAUGES.map(|n| d.hub.gauge_value(n));
+            v.iter()
+                .all(Option::is_some)
+                .then(|| v.map(Option::unwrap_or_default))
+        },
         hardware: hardware_lines(&d.hub),
     };
     *cache = Some((std::time::Instant::now(), data.clone()));

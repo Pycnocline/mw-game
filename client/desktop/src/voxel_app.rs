@@ -198,7 +198,7 @@ impl Play {
             })?;
         }
         self.report_shots();
-        crate::probe::gauges(stats.loaded, stats.live_meshes, self.gpu.gpu_ms());
+        crate::probe::gauges(stats.loaded, stats.live_meshes, &self.gpu);
         let priming = deferred && !displayed;
         if self
             .display

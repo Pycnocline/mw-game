@@ -1,6 +1,7 @@
 //! 每帧体素绘制准备与通道记录：取消 `INITIAL_DRAWN_CAP` 截断、按页合批与独立半透明池排序。
 use super::batch::{self, DrawEntry};
 use super::{gpu_buf, Globals, VoxelRenderer, VoxelStats};
+use crate::gpu_timer::GpuTimer;
 use crate::view::View;
 use glam::Vec3;
 use mw_scene::voxel::shadow::{shadow_matrix, sun_casts_shadows};
@@ -147,16 +148,29 @@ impl VoxelRenderer {
         self.select_shadow_casters(device, queue, eye);
     }
 
-    pub fn draw_sky(&self, pass: &mut RenderPass<'_>) {
+    fn draw_sky(&self, pass: &mut RenderPass<'_>) {
         pass.set_pipeline(&self.active().sky);
         pass.set_bind_group(0, &self.groups[0], &[]);
         pass.draw(0..3, 0..1);
     }
 
     /// Records opaque chunks batched by page (front-to-back within each page),
-    /// then translucent chunks strictly back-to-front from their own arena pool.
-    pub fn draw(&self, pass: &mut RenderPass<'_>) {
+    /// then the sky, then translucent chunks strictly back-to-front from their
+    /// own arena pool. The sky comes after everything opaque so covered pixels
+    /// skip its cloud shader, and before translucency so water blends over it.
+    /// `timer` gets a stamp after each of those three parts.
+    pub(crate) fn draw(&self, pass: &mut RenderPass<'_>, timer: Option<&GpuTimer>) {
+        let mark = |pass: &mut RenderPass<'_>, stamp| {
+            if let Some(t) = timer {
+                t.mark_pass(pass, stamp);
+            }
+        };
         for translucent in [false, true] {
+            if translucent {
+                mark(pass, crate::gpu_timer::OPAQUE_END);
+                self.draw_sky(pass);
+                mark(pass, crate::gpu_timer::SKY_END);
+            }
             pass.set_pipeline(if translucent {
                 &self.active().translucent
             } else {
@@ -188,5 +202,6 @@ impl VoxelRenderer {
                 }
             }
         }
+        mark(pass, crate::gpu_timer::TRANSLUCENT_END);
     }
 }

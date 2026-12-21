@@ -12,6 +12,11 @@ impl Renderer {
         self.screen.timer.as_ref()?.last_ms
     }
 
+    /// 各通道的显卡耗时；显卡不支持在通道内打时间戳时为 `None`。
+    pub fn gpu_parts(&self) -> Option<crate::GpuParts> {
+        self.screen.timer.as_ref()?.last_parts
+    }
+
     /// 当前显卡、驱动与后端的详细参数。
     pub fn gpu_report(&self) -> &GpuReport {
         &self.screen.gpu

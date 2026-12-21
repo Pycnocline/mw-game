@@ -22,6 +22,7 @@ pub use device::GpuReport;
 use device::Screen;
 pub use draw_times::DrawTimes;
 use geometry::{cube_mesh, Batch};
+pub use gpu_timer::GpuParts;
 use mw_scene::scene::Frame;
 use pipeline::Passes;
 pub use stage::Quality;

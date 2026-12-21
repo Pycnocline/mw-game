@@ -1,4 +1,5 @@
 //! GPU 帧耗时：在命令缓冲头尾各写一个时间戳，三份回读缓冲轮换，不阻塞主线程。
+//! 显卡支持在通道内写时间戳时，另在阴影、不透明、天空、半透明之后各写一个。
 //! 结果晚两三帧可用。显卡或驱动不支持时 [`GpuTimer::new`] 返回 `None`。
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -6,7 +7,27 @@ use std::sync::Arc;
 use wgpu::*;
 
 const SLOTS: usize = 3;
-const BYTES: u64 = 16;
+const STAMPS: u32 = 6;
+const BYTES: u64 = STAMPS as u64 * 8;
+
+/// 分段时间戳的编号。0 是帧头，1 是帧尾。调用方要按顺序全部写到。
+pub const SHADOW_END: u32 = 2;
+pub const OPAQUE_END: u32 = 3;
+pub const SKY_END: u32 = 4;
+pub const TRANSLUCENT_END: u32 = 5;
+
+/// 一帧里各通道的显卡耗时（毫秒）。
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct GpuParts {
+    /// 阴影图。没有区块或基础档时接近 0。
+    pub shadow: f32,
+    /// 清屏、场景物体和不透明区块。
+    pub opaque: f32,
+    /// 天空与云。
+    pub sky: f32,
+    /// 水等半透明区块。
+    pub translucent: f32,
+}
 
 pub const FEATURES: Features =
     Features::TIMESTAMP_QUERY.union(Features::TIMESTAMP_QUERY_INSIDE_ENCODERS);
@@ -21,6 +42,9 @@ pub struct GpuTimer {
     next: usize,
     period_ns: f32,
     pub last_ms: Option<f32>,
+    /// 设备支持在渲染通道内写时间戳。
+    parts: bool,
+    pub last_parts: Option<GpuParts>,
 }
 
 impl GpuTimer {
@@ -44,7 +68,7 @@ impl GpuTimer {
                 set: device.create_query_set(&QuerySetDescriptor {
                     label: Some("gpu-timer"),
                     ty: QueryType::Timestamp,
-                    count: 2,
+                    count: STAMPS,
                 }),
                 resolve: buffer(
                     "gpu-timer-resolve",
@@ -56,6 +80,10 @@ impl GpuTimer {
                 next: 0,
                 period_ns: queue.get_timestamp_period(),
                 last_ms: None,
+                parts: device
+                    .features()
+                    .contains(Features::TIMESTAMP_QUERY_INSIDE_PASSES),
+                last_parts: None,
             }
         })
     }
@@ -64,13 +92,36 @@ impl GpuTimer {
         encoder.write_timestamp(&self.set, 0);
     }
 
+    /// 在通道之外写分段时间戳。
+    pub fn mark(&self, encoder: &mut CommandEncoder, stamp: u32) {
+        if self.parts {
+            encoder.write_timestamp(&self.set, stamp);
+        }
+    }
+
+    /// 本帧没有区块渲染器时，把通道内的时间戳连着写完。
+    pub fn mark_empty_pass(&self, pass: &mut RenderPass<'_>) {
+        for stamp in OPAQUE_END..=TRANSLUCENT_END {
+            self.mark_pass(pass, stamp);
+        }
+    }
+
+    /// 在渲染通道内写分段时间戳。
+    pub fn mark_pass(&self, pass: &mut RenderPass<'_>, stamp: u32) {
+        if self.parts {
+            pass.write_timestamp(&self.set, stamp);
+        }
+    }
+
     /// 写结束时间戳并把结果复制到当前回读槽；槽还没取走时跳过这一帧。
     pub fn end(&mut self, encoder: &mut CommandEncoder) {
         encoder.write_timestamp(&self.set, 1);
         if self.asked[self.next] {
             return;
         }
-        encoder.resolve_query_set(&self.set, 0..2, &self.resolve, 0);
+        // 没写过的查询不能解析。
+        let count = if self.parts { STAMPS } else { 2 };
+        encoder.resolve_query_set(&self.set, 0..count, &self.resolve, 0);
         encoder.copy_buffer_to_buffer(&self.resolve, 0, &self.read[self.next], 0, BYTES);
     }
 
@@ -93,11 +144,21 @@ impl GpuTimer {
             }
             let view = self.read[slot].slice(..).get_mapped_range();
             let word = |i: usize| u64::from_le_bytes(view[i * 8..i * 8 + 8].try_into().unwrap());
-            let ticks = word(1).saturating_sub(word(0));
+            let ms = |from: usize, to: usize| {
+                word(to).saturating_sub(word(from)) as f32 * self.period_ns / 1.0e6
+            };
+            let total = ms(0, 1);
+            let parts = self.parts.then(|| GpuParts {
+                shadow: ms(0, SHADOW_END as usize),
+                opaque: ms(SHADOW_END as usize, OPAQUE_END as usize),
+                sky: ms(OPAQUE_END as usize, SKY_END as usize),
+                translucent: ms(SKY_END as usize, TRANSLUCENT_END as usize),
+            });
             drop(view);
             self.read[slot].unmap();
             self.asked[slot] = false;
-            self.last_ms = Some(ticks as f32 * self.period_ns / 1.0e6);
+            self.last_ms = Some(total);
+            self.last_parts = parts;
         }
     }
 

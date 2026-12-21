@@ -74,6 +74,28 @@ impl Overlay {
             .bottom()
                 + 4.;
         }
+        if let Some(parts) = d.gpu_parts {
+            let [shadow, opaque, sky, translucent] = parts.map(|ms| format!("{ms:.2}"));
+            let t = tr_args(
+                "desk.probe.gpu_parts",
+                &[
+                    ("shadow", &shadow),
+                    ("opaque", &opaque),
+                    ("sky", &sky),
+                    ("translucent", &translucent),
+                ],
+            );
+            y = label(
+                p,
+                Pos2::new(x, y),
+                Align2::LEFT_TOP,
+                &t,
+                13.,
+                Color32::from_rgb(170, 210, 255),
+            )
+            .bottom()
+                + 4.;
+        }
         for r in d.spans.iter().take(6) {
             let t = tr_args(
                 "desk.probe.span",

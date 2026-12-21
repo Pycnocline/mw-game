@@ -1,7 +1,7 @@
 //! 一帧的场景通道，顺序固定：
 //!
 //! 1. 阴影图；
-//! 2. 主通道：天空、方块、区块，写进 [`crate::targets::Targets`]；
+//! 2. 主通道：方块、不透明区块、天空、半透明区块，写进 [`crate::targets::Targets`]；
 //! 3. 绘制分辨率上的后处理（光柱、雾、反射这类要读深度的放这里）；
 //! 4. 走时域超分时：运动信息，然后放大；
 //! 5. 窗口分辨率上的后处理（泛光、曝光、色调映射放这里）；
@@ -11,6 +11,7 @@
 //! 场景直接画到窗口，没有中间画面；要加后处理的档位须先放宽
 //! [`crate::targets::Targets::new`] 里建 `scene` 的条件。
 use crate::geometry::Camera;
+use crate::gpu_timer;
 use crate::motion::Movers;
 use crate::pipeline::depth_attachment;
 use crate::stage::Recipe;
@@ -143,6 +144,10 @@ impl Renderer {
             v.draw_shadow(encoder);
             &*v
         });
+        let timer = s.timer.as_ref();
+        if let Some(t) = timer {
+            t.mark(encoder, gpu_timer::SHADOW_END);
+        }
         let single = images.scene.as_ref().map_or(target, |i| &i.view);
         let keep = |kept: bool| {
             if kept {
@@ -166,13 +171,11 @@ impl Renderer {
             depth_stencil_attachment: depth_attachment(&images.depth.view, keep(wide)),
             ..Default::default()
         });
-        match voxels {
-            Some(v) => v.draw_sky(&mut pass),
-            None => {
-                pass.set_pipeline(&passes.sky);
-                pass.set_bind_group(0, &p.global, &[]);
-                pass.draw(0..3, 0..1);
-            }
+        // 区块渲染器自己在不透明之后画天空。
+        if voxels.is_none() {
+            pass.set_pipeline(&passes.sky);
+            pass.set_bind_group(0, &p.global, &[]);
+            pass.draw(0..3, 0..1);
         }
         pass.set_pipeline(&passes.terrain);
         pass.set_bind_group(0, &p.global, &[]);
@@ -181,8 +184,13 @@ impl Renderer {
         self.structures.draw(&mut pass);
         self.moving.draw(&mut pass);
         match voxels {
-            Some(v) => v.draw(&mut pass),
-            None => self.landscape.draw(&mut pass),
+            Some(v) => v.draw(&mut pass, timer),
+            None => {
+                self.landscape.draw(&mut pass);
+                if let Some(t) = timer {
+                    t.mark_empty_pass(&mut pass);
+                }
+            }
         }
     }
 
