@@ -10,6 +10,7 @@ mod bus_api;
 mod bus_rules;
 mod extra;
 mod local;
+mod switch;
 mod transformer;
 
 /// What a cable block carries. A link between two cables takes the weaker values.
@@ -35,6 +36,7 @@ pub struct CableMap {
     kinds: BTreeMap<BlockId, CableKind>,
     wires: Wires,
     transformers: transformer::Transformers,
+    switches: switch::Switches,
     bus: bus::Bus,
     /// Grid nodes of paired remote stations, shared with the upkeep client.
     pub(crate) upkeep: bus_rules::Upkeep,
@@ -175,12 +177,14 @@ impl CableMap {
                 WorldEvent::BlockChanged { pos, new, .. } => {
                     changed |= self.wires.set(pos, self.kinds.get(&new).copied());
                     changed |= self.transformers.set(pos, new);
+                    changed |= self.switches.set(pos, new);
                     changed |= self.bus.set(pos, new);
                 }
                 WorldEvent::ChunkLoaded(c) => {
                     if let Some(chunk) = world.chunk(c) {
                         changed |= self.wires.reconcile(c, chunk, &self.kinds);
                         changed |= self.transformers.reconcile(c, chunk);
+                        changed |= self.switches.reconcile(c, chunk);
                         changed |= self.bus.reconcile(c, chunk);
                     }
                 }
@@ -227,6 +231,9 @@ impl CableMap {
                 let Some(other) = self.wires.at.get(&pos.neighbor(face)) else {
                     continue;
                 };
+                if self.switches.is_open(pos) || self.switches.is_open(pos.neighbor(face)) {
+                    continue;
+                }
                 links.push(Link {
                     a: index[&pos],
                     b: index[&pos.neighbor(face)],

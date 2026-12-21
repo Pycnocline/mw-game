@@ -21,6 +21,7 @@ mod thermal_site;
 pub use thermal_site::ThermalSite;
 mod types;
 mod workshop;
+mod workshop_wires;
 /// 按工场装配顺序创建物品与配方表，供同一局的宿主和界面使用。
 pub use mw_content::default_items;
 pub use workshop::Workshop;

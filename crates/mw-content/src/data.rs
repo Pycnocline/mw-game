@@ -35,6 +35,9 @@ pub struct CableDef {
     pub tier: u8,
     /// Units per second.
     pub capacity: u64,
+    /// A line switch: a cable that can be opened and closed by hand.
+    #[serde(default)]
+    pub switch: bool,
 }
 
 /// A generator that burns fluid from its own input tank, fed by pipes.

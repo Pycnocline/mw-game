@@ -30,6 +30,7 @@ mod residency;
 mod save;
 mod site_host;
 mod state;
+mod switch_use;
 mod tank_window;
 mod use_block;
 mod window;

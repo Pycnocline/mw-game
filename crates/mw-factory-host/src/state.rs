@@ -69,6 +69,7 @@ impl FactoryState {
         let shop = Workshop::with_catalog(registry, items, recipes)?;
         let mut industry = Industry::from_workshop(shop).with_wells(seed);
         industry.register_remote_use();
+        industry.register_switch_use();
         let mut conduits = Conduits::new(registry);
         let mut tanks = Tanks::new(registry);
         let mut frequencies = crate::frequency::Frequencies::new(registry);

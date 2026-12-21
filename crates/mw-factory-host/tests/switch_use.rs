@@ -1,0 +1,38 @@
+//! 右键线路开关：第一次断开，第二次接通，并给出提示；别的方块不响应。
+
+use mw_factory_host::FactoryState;
+use mw_world::{BlockPos, BlockRegistry, Chunk, Registry, World, AIR};
+
+fn registry() -> Registry {
+    let mut reg = Registry::new();
+    mw_machine::register_machine_blocks(&mut reg).unwrap();
+    mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
+    mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
+    for name in mw_mod_structure::KILN_BLOCKS {
+        reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
+    }
+    reg
+}
+
+#[test]
+fn clicking_a_switch_opens_and_closes_it() {
+    let reg = registry();
+    let (items, recipes) = mw_content::default_items().unwrap();
+    let (mut state, _) = FactoryState::open(&reg, items, &recipes, 1, None).unwrap();
+    let switch = reg.lookup("base:grid_switch").expect("switch block");
+    let mut world = World::new();
+    let at = BlockPos::new(1, 1, 1);
+    world.insert_chunk(at.chunk(), Chunk::filled(AIR));
+    world.set_block(at, switch);
+    let events = world.drain_events();
+    state.industry.apply(&world, &events);
+    let ind = &mut state.industry;
+    assert!(ind.usable(at));
+    assert!(!ind.usable(BlockPos::new(5, 5, 5)));
+    assert!(ind.use_block(at));
+    assert_eq!(ind.take_notice(), Some("play.factory.switch.open"));
+    assert!(ind.shop.factory.cables.switch_open(at));
+    assert!(ind.use_block(at));
+    assert_eq!(ind.take_notice(), Some("play.factory.switch.closed"));
+    assert!(!ind.shop.factory.cables.switch_open(at));
+}

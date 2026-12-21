@@ -33,8 +33,13 @@ pub const KIT_NOTICES: [&str; 4] = [
     "play.factory.node.kits3",
 ];
 
+/// 线路开关断开。
+pub const SWITCH_OPEN: &str = "play.factory.switch.open";
+/// 线路开关接通。
+pub const SWITCH_CLOSED: &str = "play.factory.switch.closed";
+
 /// 全部使用提示语键，顺序即编码。
-pub const USE_NOTICES: [&str; 16] = [
+pub const USE_NOTICES: [&str; 18] = [
     REMOTE_SELECTED,
     REMOTE_CANCELLED,
     REMOTE_PAIRED,
@@ -51,6 +56,8 @@ pub const USE_NOTICES: [&str; 16] = [
     KIT_NOTICES[1],
     KIT_NOTICES[2],
     KIT_NOTICES[3],
+    SWITCH_OPEN,
+    SWITCH_CLOSED,
 ];
 
 /// 提示语键对应的回执编码；不在表里为 0。

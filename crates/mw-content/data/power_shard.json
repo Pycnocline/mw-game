@@ -285,6 +285,22 @@
    "block": "base:energy_port_t7_w4",
    "tier": 7,
    "capacity": 87480
+  },
+  {
+   "block": "base:cable_support",
+   "tier": 7,
+   "capacity": 81000
+  },
+  {
+   "block": "base:cable_junction",
+   "tier": 7,
+   "capacity": 81000
+  },
+  {
+   "block": "base:grid_switch",
+   "tier": 7,
+   "capacity": 81000,
+   "switch": true
   }
  ],
  "fluid_generators": [
