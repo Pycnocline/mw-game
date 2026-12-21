@@ -15,6 +15,7 @@ mod chunks;
 mod configure;
 mod configure_route;
 mod cover_text;
+mod craft_pump;
 mod crank;
 mod creative_use;
 mod drive;

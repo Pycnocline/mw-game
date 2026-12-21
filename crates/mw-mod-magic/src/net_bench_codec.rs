@@ -1,6 +1,6 @@
 //! 自动工作台的存档编码。
 
-use crate::net_bench::{Bench, BenchStage};
+use crate::net_bench::{Bench, BenchStage, Recipe};
 use crate::store_codec::{put_amounts, Reader};
 use mw_magic::magic_essence_network_storage_later::ExtractPattern;
 use mw_runtime::BlockPos;
@@ -37,6 +37,7 @@ pub(crate) fn encode_bench(b: &Bench) -> Vec<u8> {
     match &b.stage {
         BenchStage::Idle => out.push(0),
         BenchStage::Ready => out.push(1),
+        BenchStage::Craft => out.push(3),
         BenchStage::Paused(miss) => {
             out.push(2);
             put_amounts(&mut out, miss);
@@ -53,7 +54,37 @@ pub(crate) fn encode_bench(b: &Bench) -> Vec<u8> {
         put_str(&mut out, item);
         out.extend(n.to_le_bytes());
     }
+    put_amounts(&mut out, &b.held);
+    match b.chest {
+        Some(c) => {
+            out.push(1);
+            for v in [c.x, c.y, c.z] {
+                out.extend(v.to_le_bytes());
+            }
+        }
+        None => out.push(0),
+    }
+    match &b.recipe {
+        Some(recipe) => {
+            out.push(1);
+            put_item(&mut out, &recipe.output);
+            out.extend((recipe.inputs.len() as u16).to_le_bytes());
+            for i in &recipe.inputs {
+                put_item(&mut out, i);
+            }
+        }
+        None => out.push(0),
+    }
     out
+}
+
+fn put_item(out: &mut Vec<u8>, i: &(String, u32)) {
+    put_str(out, &i.0);
+    out.extend(i.1.to_le_bytes());
+}
+
+fn get_item(r: &mut Reader<'_>) -> Result<(String, u32), String> {
+    Ok((get_str(r)?, r.u32()?))
 }
 
 pub(crate) fn decode_bench(bytes: &[u8]) -> Result<Bench, String> {
@@ -70,6 +101,7 @@ pub(crate) fn decode_bench(bytes: &[u8]) -> Result<Bench, String> {
         0 => BenchStage::Idle,
         1 => BenchStage::Ready,
         2 => BenchStage::Paused(r.amounts()?),
+        3 => BenchStage::Craft,
         _ => return Err("未知工作台状态".into()),
     };
     b.done = r.u32()?;
@@ -81,6 +113,18 @@ pub(crate) fn decode_bench(bytes: &[u8]) -> Result<Bench, String> {
     for _ in 0..u16::from_le_bytes(r.take(2)?.try_into().unwrap()) {
         let item = get_str(&mut r)?;
         b.scrap.insert(item, r.u32()?);
+    }
+    b.held = r.amounts()?;
+    if r.u8()? == 1 {
+        b.chest = Some(BlockPos::new(r.i32()?, r.i32()?, r.i32()?));
+    }
+    if r.u8()? == 1 {
+        let output = get_item(&mut r)?;
+        let mut inputs = Vec::new();
+        for _ in 0..u16::from_le_bytes(r.take(2)?.try_into().unwrap()) {
+            inputs.push(get_item(&mut r)?);
+        }
+        b.recipe = Some(Recipe { output, inputs });
     }
     if !r.0.is_empty() {
         return Err("工作台存档有多余字节".into());

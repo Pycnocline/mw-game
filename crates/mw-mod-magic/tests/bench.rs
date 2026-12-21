@@ -82,3 +82,23 @@ fn bench_needs_a_pattern_and_survives_restore() {
     assert_eq!(back.view(), sys.view());
     assert_eq!(back.save(), sys.save());
 }
+
+#[test]
+fn recipe_bench_waits_for_items_and_rejects_replies() {
+    let mut r = Rig::new();
+    r.ok("insert 0 0 0 rigid 50");
+    r.ok("set 1 0 0 need rigid 10");
+    r.ok("set 1 0 0 chest 1 1 0");
+    r.ok("set 1 0 0 recipe coal 1 copper_ore 2");
+    r.ok("place 1 0 1 supply");
+    r.ok("link 1 0 1 0 0 0");
+    r.ok("set 1 0 1 bench 1 0 0");
+    r.ok("set 1 0 0 batch 4");
+    assert!(r.send("crafted 1 0 0 4").is_err(), "料还没到，不认答复");
+    r.w.advance(3000).unwrap();
+    assert_eq!(r.bench().stage, BenchStage::Craft);
+    assert!(r.send("crafted 1 0 0 3").is_err());
+    r.ok("crafted 1 0 0 4");
+    assert!(r.send("crafted 1 0 0 4").is_err(), "重复答复");
+    assert_eq!((r.bench().stage, r.bench().done), (BenchStage::Idle, 1));
+}

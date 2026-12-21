@@ -11,7 +11,7 @@ use mw_magic::magic_essence_network_storage::Kind;
 use mw_runtime::sites::Site;
 use mw_runtime::BlockPos;
 
-const VERSION: u8 = 4;
+const VERSION: u8 = 5;
 const NONE: u8 = 254;
 
 fn put_pos(out: &mut Vec<u8>, p: BlockPos) {
@@ -251,8 +251,9 @@ impl EssenceNet {
             if out.occupied(p) {
                 return Err("存档重复占用同一位置".into());
             }
+            let known = |t| out.tanks.contains_key(&t) || out.benches.contains_key(&t);
             if port.link.is_some_and(|l| !out.terminals.contains_key(&l))
-                || port.tank.is_some_and(|t| !out.tanks.contains_key(&t))
+                || port.tank.is_some_and(|t| !known(t))
             {
                 return Err("端口连着不存在的设备".into());
             }

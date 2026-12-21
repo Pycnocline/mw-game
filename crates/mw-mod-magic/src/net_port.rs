@@ -59,7 +59,7 @@ pub struct Port {
     pub(crate) kind: PortKind,
     pub(crate) link: Option<BlockPos>,
     pub(crate) buf: Amounts,
-    /// 贴着的谐罐；接上后端口直接对罐结算，不经缓冲。
+    /// 贴着的谐罐（供给口则可贴工作台）；接上后直接对它结算，不经缓冲。
     pub(crate) tank: Option<BlockPos>,
     /// 转换口放出模式的谐质；`None` 表示吸入模式。
     pub(crate) out: Option<Kind>,
@@ -90,6 +90,8 @@ pub(crate) fn sub(a: &mut Amounts, k: Kind, n: u32) {
 
 /// 端口本秒对接的一侧：自己的缓冲，或贴着的谐罐。
 pub(crate) struct Side<'a> {
+    /// 接在工作台上时用工作台的批次；`None` 表示用端口自己的。
+    pub(crate) batch: Option<Option<u32>>,
     pub(crate) held: &'a mut Amounts,
     pub(crate) cap: u32,
     /// 谐罐只装一种谐质。
@@ -181,6 +183,7 @@ impl Port {
             held: &mut buf,
             cap: PORT_BUFFER,
             single: false,
+            batch: None,
         });
         let moved = match self.kind {
             PortKind::Converter => self.convert(net, &mut side),
@@ -247,7 +250,7 @@ impl Port {
     }
 
     fn supply(&self, net: &mut Network, side: &mut Side<'_>) -> bool {
-        let Some(batch) = self.batch else {
+        let Some(batch) = side.batch.unwrap_or(self.batch) else {
             return false;
         };
         // 一次最多领 SUPPLY_PER_S，缓冲放不下就这秒不领，预留保持原样。
