@@ -14,6 +14,8 @@ pub struct CargoPlace {
     pub to: Option<[i32; 3]>,
     /// 在这一格里走了千分之几。
     pub permille: u32,
+    /// 每秒往前走多少千分。
+    pub rate: u32,
     /// 物品编号。
     pub item: u32,
     /// 件数。
@@ -36,6 +38,7 @@ impl Pipes {
                 from: p.from,
                 to: p.to,
                 permille: p.permille,
+                rate: 1_000_000 / p.service_ms.max(1),
                 item: p.stack.item,
                 count: p.stack.count,
             }));
@@ -45,6 +48,7 @@ impl Pipes {
             from: Some(arr(c.from)),
             to: Some(arr(c.to)),
             permille: c.permille,
+            rate: 1_000_000 / c.cell_ms.max(1),
             item: c.stack.item,
             count: c.stack.count,
         }));

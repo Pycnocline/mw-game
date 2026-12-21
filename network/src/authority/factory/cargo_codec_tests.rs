@@ -10,6 +10,7 @@ fn mark(i: i32) -> CargoMark {
         from: (i % 2 == 0).then_some([i - 1, 1, -i]),
         to: (i % 3 != 0).then_some([i + 1, 1, -i]),
         permille: 400,
+        rate: 1000,
         count: 4,
         color: 0xe8c547,
     }

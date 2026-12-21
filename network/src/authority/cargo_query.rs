@@ -3,7 +3,7 @@
 //! 请求为标记、32 字节票据与三个小端 `i32` 的中心方块坐标。服务端只回中心附近 [`RADIUS`] 格内、
 //! 且区块在该玩家授权范围内的货，最多 [`MAX_MARKS`] 包，离中心近的优先。没有工厂线时回空表。
 //! 回复版式：`数量 u32 · 每包 [格 3×i32 · 标志 u8（1 有来向，2 有去向）· 来向 3×i32? · 去向 3×i32? ·
-//! 千分进度 u16 · 件数 u16 · 颜色 u32]`，全部小端。
+//! 千分进度 u16 · 每秒千分 u16 · 件数 u16 · 颜色 u32]`，全部小端。
 
 use super::chest_query::encode_pos;
 use super::service::AuthorityService;
@@ -18,7 +18,7 @@ pub(crate) const CARGO_REQUEST: &[u8; 4] = b"MWG1";
 pub const MAX_MARKS: usize = 1024;
 /// 只回中心各轴这么多格以内的货。
 pub const RADIUS: i32 = 48;
-const MAX_ENTRY: usize = 12 + 1 + 24 + 2 + 2 + 4;
+const MAX_ENTRY: usize = 12 + 1 + 24 + 2 + 2 + 2 + 4;
 
 /// 编码为规范小端字节。
 pub fn encode_marks(marks: &[CargoMark]) -> Result<Vec<u8>> {
@@ -32,6 +32,7 @@ pub fn encode_marks(marks: &[CargoMark]) -> Result<Vec<u8>> {
             out.extend_from_slice(&encode_pos(side));
         }
         out.extend_from_slice(&(m.permille.min(1000) as u16).to_le_bytes());
+        out.extend_from_slice(&(m.rate.min(u32::from(u16::MAX)) as u16).to_le_bytes());
         out.extend_from_slice(&(m.count.min(u32::from(u16::MAX)) as u16).to_le_bytes());
         out.extend_from_slice(&m.color.to_le_bytes());
     }
@@ -70,6 +71,7 @@ pub fn decode_marks(bytes: &[u8]) -> Result<Vec<CargoMark>> {
         let from = if flags & 1 != 0 { Some(r.pos()?) } else { None };
         let to = if flags & 2 != 0 { Some(r.pos()?) } else { None };
         let permille = u32::from(u16::from_le_bytes(r.take(2)?.try_into()?));
+        let rate = u32::from(u16::from_le_bytes(r.take(2)?.try_into()?));
         let count = u32::from(u16::from_le_bytes(r.take(2)?.try_into()?));
         let color = u32::from_le_bytes(r.take(4)?.try_into()?);
         out.push(CargoMark {
@@ -77,6 +79,7 @@ pub fn decode_marks(bytes: &[u8]) -> Result<Vec<CargoMark>> {
             from,
             to,
             permille: permille.min(1000),
+            rate,
             count,
             color,
         });

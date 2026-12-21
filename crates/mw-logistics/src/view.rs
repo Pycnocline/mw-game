@@ -14,6 +14,8 @@ pub struct Placement {
     pub to: Option<Cell>,
     /// Progress through the cell, 0 at the entry edge to 1000 at the exit.
     pub permille: u32,
+    /// Milliseconds the packet needs to cross this cell.
+    pub service_ms: u32,
     pub stack: Stack,
 }
 
@@ -28,6 +30,7 @@ pub fn place(line: &Line, route: &[Cell]) -> Vec<Placement> {
                 from: p.segment.checked_sub(1).map(|i| route[i]),
                 to: route.get(p.segment + 1).copied(),
                 permille: p.permille,
+                service_ms: p.service_ms,
                 stack: p.stack,
             })
         })

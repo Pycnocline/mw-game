@@ -40,6 +40,8 @@ pub struct PacketView {
     pub segment: usize,
     pub stack: Stack,
     pub permille: u32,
+    /// Service time of the segment it sits in, milliseconds.
+    pub service_ms: u32,
 }
 
 #[derive(Clone, Debug)]
@@ -130,6 +132,7 @@ impl Line {
                 stack: s.stack,
                 permille: (u64::from(s.elapsed) * 1_000 / u64::from(self.segs[i].service_ms))
                     as u32,
+                service_ms: self.segs[i].service_ms,
             })
         })
     }

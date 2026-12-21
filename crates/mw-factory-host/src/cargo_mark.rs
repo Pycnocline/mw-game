@@ -15,6 +15,8 @@ pub struct CargoMark {
     pub to: Option<[i32; 3]>,
     /// 在这一格里走了千分之几。
     pub permille: u32,
+    /// 每秒往前走多少千分，联机客户端据此在两次回复之间插值。
+    pub rate: u32,
     /// 件数。
     pub count: u32,
     /// 物品名定的颜色（0xRRGGBB），同一种物品永远同一个颜色。
@@ -45,6 +47,7 @@ impl Industry {
                 from: p.from,
                 to: p.to,
                 permille: p.permille,
+                rate: p.rate,
                 count: p.count,
                 color: if (p.item as usize) < items.len() {
                     item_color(&items.get(mw_items::ItemId(p.item)).key)
