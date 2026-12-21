@@ -62,7 +62,7 @@ pub(super) fn answer(
     Ok(match &st.factory {
         Some(host) => MachineSnapshot {
             revision: host.rev(),
-            data: host.window(pos).map(|w| w.encode()),
+            data: host.window_data(pos),
         },
         None => MachineSnapshot {
             revision: 0,

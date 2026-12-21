@@ -20,6 +20,8 @@ pub const KIND_FUEL: u8 = 1;
 pub const KIND_TAKE: u8 = 2;
 /// 把输入口里的物品取回背包。
 pub const KIND_WITHDRAW: u8 = 4;
+/// 给管件设置入口过滤或分拣名单，物品名用 `mw_play::filter_item`、`mw_play::list_item` 编码。
+pub const KIND_CONFIGURE: u8 = 6;
 /// 给机器指定配方，物品名用 `mw_play::recipe_item` 编码。
 pub const KIND_CHOOSE: u8 = 3;
 
@@ -88,6 +90,14 @@ impl VoxelUi {
         data: &[u8],
         open: bool,
     ) -> Result<(), String> {
+        if mw_play::PipeWindow::is_pipe(data) {
+            // 右键的是分拣管：服务端回的是管件设置，开名单页；窗口之外的刷新不用管。
+            let win = mw_play::PipeWindow::decode(data)?;
+            if open {
+                self.show_sorter(game, pos, &win.lines);
+            }
+            return Ok(());
+        }
         let win = MachineWindow::decode(data)?;
         if open {
             let adapter = Adapter::new(self.ui.items(), &win, &title(game, pos));

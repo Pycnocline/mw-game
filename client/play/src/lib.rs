@@ -176,7 +176,7 @@ pub use mw_diet::Intensity;
 #[cfg(feature = "factory")]
 pub use mw_factory_host::{
     filter_item, list_item, recipe_item, use_notice_key, GeneratorFuel, GeneratorWindow, Industry,
-    MachineWindow, RecipeRow, WindowState, FILTER_PREFIX, LIST_PREFIX,
+    MachineWindow, PipeWindow, RecipeRow, WindowState, FILTER_PREFIX, LIST_PREFIX,
 };
 pub use mw_runtime::profile::{SimMode, WorldProfile};
 pub use mw_runtime::{

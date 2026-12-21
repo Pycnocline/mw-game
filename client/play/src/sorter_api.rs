@@ -16,11 +16,10 @@ const NEIGHBOURS: [[i32; 3]; 6] = [
 ];
 
 impl VoxelGame {
-    /// 分拣管有几个出口：相邻的物品管格数减去一个入口，至少 1。孤立的分拣管按 2 个出口显示。
+    /// 分拣管有几个出口：相邻的物品管格数减去一个入口，至少 1。
+    /// 只读方块表和本机世界，联机时没有本机工厂线也能算。
     pub fn sorter_exits(&self, p: BlockPos) -> usize {
-        let Some(blocks) = self.conduits().map(|c| c.blocks()) else {
-            return 2;
-        };
+        let blocks = mw_logistics::conduit::ConduitBlocks::from_registry(self.registry());
         let pipes = NEIGHBOURS
             .iter()
             .filter(|d| {

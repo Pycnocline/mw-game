@@ -15,6 +15,7 @@ mod drive_chests;
 mod fuel;
 mod industry;
 mod machine_window;
+mod pipe_window;
 mod pipes_run;
 mod power_view;
 mod pump_drive;
@@ -34,6 +35,7 @@ pub use mw_mod_factory::{
     filter_item, list_item, recipe_item, use_notice_code, use_notice_key, FILTER_PREFIX,
     LIST_PREFIX,
 };
+pub use pipe_window::PipeWindow;
 pub use state::{FactoryState, SMELTER_IO, THERMAL};
 pub use use_block::UseHandler;
 pub use window::FactoryView;

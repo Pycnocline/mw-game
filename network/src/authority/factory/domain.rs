@@ -48,6 +48,15 @@ impl FactoryHost {
             .machine_window(mw_world::BlockPos::new(pos[0], pos[1], pos[2]), self.rev)
     }
 
+    /// 某坐标窗口内容的编码：机器窗口，或管件设置窗口；那里两者都不是为 `None`。
+    pub(in crate::authority) fn window_data(&self, pos: [i32; 3]) -> Option<Vec<u8>> {
+        self.window(pos).map(|w| w.encode()).or_else(|| {
+            self.state
+                .pipe_window(mw_world::BlockPos::new(pos[0], pos[1], pos[2]), self.rev)
+                .map(|w| w.encode())
+        })
+    }
+
     /// 核对用的只读视图。
     pub(in crate::authority) fn view(&self) -> FactoryView<'_> {
         FactoryView::new(&self.state, self.rev)

@@ -54,3 +54,35 @@ fn the_sorter_window_writes_lists_to_the_cell_and_reads_them_back() {
         .count();
     assert_eq!(icons, 3 + 2);
 }
+
+#[test]
+fn online_the_server_content_opens_the_list_page_and_apply_becomes_commands() {
+    let mut g = game();
+    let at = t_junction(&mut g);
+    let mut vui = VoxelUi::new(&g).unwrap();
+    vui.local.online = true;
+    let win = mw_play::PipeWindow {
+        rev: 4,
+        lines: vec!["filter:coal".into(), "list:0:stick".into()],
+    };
+    vui.adopt_remote_machine(&g, at, &win.encode(), true)
+        .unwrap();
+    assert!(matches!(vui.ui.ui.screen, mw_ui::Screen::List(_)));
+    let coal = vui.ui.items().id("coal").unwrap();
+    let choice = ListChoice {
+        rows: vec![vec![coal], vec![], vec![coal]],
+    };
+    let note = vui.apply_lists(&mut g, choice);
+    assert_eq!(note, mw_ui::i18n::tr("desk.vui.sorter_applied"));
+    let cmds = vui.take_machine_cmds();
+    let specs: Vec<_> = cmds.iter().map(|c| (c.kind, c.item.as_str())).collect();
+    assert_eq!(
+        specs,
+        vec![(6, "filter:coal"), (6, "list:0:"), (6, "list:1:coal")]
+    );
+    assert!(cmds
+        .iter()
+        .all(|c| c.pos == [at.x, at.y, at.z] && c.count == 1));
+    // 联机时本机工厂不动：单机路径没有写入。
+    assert_eq!(g.pipe_config(at), vec!["filter:".to_owned()]);
+}

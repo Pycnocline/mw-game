@@ -19,8 +19,13 @@ const MAX_EXITS: usize = 5;
 impl VoxelUi {
     /// 右键分拣管：把现有设置摆成行，候选是背包里有的物品种类和已在名单里的物品。
     pub(super) fn open_sorter(&mut self, game: &mut VoxelGame, pos: BlockPos) {
-        let exits = game.sorter_exits(pos).min(MAX_EXITS);
         let config = game.pipe_config(pos);
+        self.show_sorter(game, pos, &config);
+    }
+
+    /// 摆出名单页：`config` 是这一格现有的设置文本行（单机读本机，联机由服务端给）。
+    pub(super) fn show_sorter(&mut self, game: &VoxelGame, pos: BlockPos, config: &[String]) {
+        let exits = game.sorter_exits(pos).min(MAX_EXITS);
         let items = self.ui.items();
         let lookup =
             |keys: &str| -> Vec<ItemId> { keys.split(',').filter_map(|k| items.id(k)).collect() };
@@ -32,7 +37,7 @@ impl VoxelUi {
             label: tr_args("ui.list.row.exit", &[("n", &(i + 1).to_string())]),
             items: Vec::new(),
         }));
-        for line in &config {
+        for line in config {
             if let Some(keys) = line.strip_prefix(FILTER_PREFIX) {
                 rows[0].items = lookup(keys);
             } else if let Some((exit, keys)) = line
@@ -77,7 +82,15 @@ impl VoxelUi {
             } else {
                 list_item((i - 1) as u8, &names)
             };
-            if let Err(e) = game.configure_pipe(pos, &spec) {
+            if self.local.online {
+                // 联机：交给宿主发 Configure 命令，服务端核对并落地。
+                self.local.machine_cmds.push(super::machine::MachineCmd {
+                    pos: [pos.x, pos.y, pos.z],
+                    kind: super::machine::KIND_CONFIGURE,
+                    item: spec,
+                    count: 1,
+                });
+            } else if let Err(e) = game.configure_pipe(pos, &spec) {
                 return tr_args("desk.vui.sorter_failed", &[("err", &e)]);
             }
         }

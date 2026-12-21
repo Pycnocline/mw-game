@@ -51,7 +51,6 @@ ui.list.row.exit = 出口 {n}
 ui.list.row.filter = 入口过滤
 desk.vui.sorter_applied = 已设置分拣名单
 desk.vui.sorter_failed = 分拣名单没设成：{err}
-desk.vui.sorter_online = 联机时暂不能设置分拣名单
 
 ui.recipe.title = 配方查询
 ui.recipe.search_hint = 输入名称搜索

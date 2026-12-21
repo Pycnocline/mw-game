@@ -1,0 +1,80 @@
+//! 管件设置窗口：服务端按坐标回显现有设置，设置命令经工厂域提交后窗口随之变化。
+
+use super::domain_tests::{plan, registry, POS};
+use super::*;
+use crate::authority::pack_wire;
+use mw_factory_host::PipeWindow;
+use mw_mod_factory::{apply_in, check_in, list_item, FactoryOp, FactoryStage, Intent, Kind};
+use mw_world::{BlockRegistry, Chunk, AIR};
+
+fn host_with_sorter() -> FactoryHost {
+    let reg = registry();
+    let (items, recipes) = pack_wire::build(&plan()).unwrap();
+    let mut host = FactoryHost::open(&reg, items, &recipes, 1, None, 0).expect("factory");
+    let mut chunk = Chunk::filled(AIR);
+    chunk.set(POS.local(), reg.lookup("base:pipe_sorter").unwrap());
+    let snap = TerrainSnapshot {
+        placements: 0,
+        chunks: BTreeMap::from([(ChunkPos::new(0, 0, 0), chunk)]),
+    };
+    host.step(&snap, &BTreeMap::from([([0, 0, 0], 1)]), 0)
+        .unwrap();
+    host
+}
+
+fn lines(host: &FactoryHost, pos: [i32; 3]) -> Option<Vec<String>> {
+    let bytes = host.window_data(pos)?;
+    assert!(PipeWindow::is_pipe(&bytes));
+    Some(PipeWindow::decode(&bytes).unwrap().lines)
+}
+
+#[test]
+fn a_pipe_cell_answers_with_its_settings_and_other_cells_with_nothing() {
+    let mut host = host_with_sorter();
+    let at = [POS.x, POS.y, POS.z];
+    assert_eq!(lines(&host, at), Some(vec!["filter:".to_owned()]));
+    assert_eq!(host.window_data([9, 9, 9]), None);
+    let intent = Intent {
+        expect_rev: None,
+        op: FactoryOp {
+            kind: Kind::Configure,
+            pos: at,
+            item: list_item(1, &["copper_ore"]),
+            n: 1,
+        },
+    };
+    let checked = check_in(&host.view(), &intent).unwrap();
+    let mut stage = FactoryStage::default();
+    apply_in(&host.view(), &mut stage, &checked.plan).unwrap();
+    host.commit(&stage).unwrap();
+    assert_eq!(host.rev(), 1);
+    assert_eq!(
+        lines(&host, at),
+        Some(vec!["filter:".to_owned(), "list:1:copper_ore".to_owned()])
+    );
+    // 不认识的物品整条拒绝，修订不变。
+    let bad = Intent {
+        op: FactoryOp {
+            item: list_item(0, &["no_such_item"]),
+            ..intent.op
+        },
+        ..intent
+    };
+    assert!(check_in(&host.view(), &bad).is_err());
+    assert_eq!(host.rev(), 1);
+}
+
+#[test]
+fn the_pipe_window_round_trips_and_rejects_damaged_bytes() {
+    let win = PipeWindow {
+        rev: 9,
+        lines: vec!["filter:coal".into(), "list:2:stick,coal".into()],
+    };
+    let bytes = win.encode();
+    assert_eq!(PipeWindow::decode(&bytes).unwrap(), win);
+    assert!(PipeWindow::decode(&bytes[..bytes.len() - 1]).is_err());
+    let mut more = bytes.clone();
+    more.push(0);
+    assert!(PipeWindow::decode(&more).is_err());
+    assert!(PipeWindow::decode(&[2, 0]).is_err());
+}

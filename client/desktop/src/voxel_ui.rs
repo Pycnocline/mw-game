@@ -122,7 +122,8 @@ impl VoxelUi {
         #[cfg(feature = "factory")]
         if let Some(pos) = out.sorter.take() {
             if self.local.online {
-                out.notices.push(mw_ui::i18n::tr("desk.vui.sorter_online"));
+                // 联机与机器窗口同一条路：向服务端查询，内容到了再开名单页。
+                self.local.machine_request = Some(pos);
             } else {
                 self.open_sorter(game, pos);
             }
