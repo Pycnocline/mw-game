@@ -1,0 +1,11 @@
+{
+ "group": "tools-expedition-pack-later",
+ "entries": [
+  {"id": "base:blowtorch", "kind": "item", "tier": 2, "fields": {"class": "tool", "held": true, "fuel_fluid": "base:fuel_oil", "fuel_from": "base:pack_expedition"}},
+  {"id": "base:pack_tank_gauge", "kind": "data", "fields": {"class": "ui", "shows": ["tank_fluid", "tank_ml", "hose_mode"], "tanks": 2, "placement": "beside_inventory"}},
+  {"id": "base:pack_hose_mode", "kind": "data", "fields": {"class": "ui", "modes": ["suck", "pour", "drink"], "switch": "scroll_wheel", "selected_tank_stored_on": "base:pack_hose"}},
+  {"id": "base:pack_expedition", "kind": "item", "tier": 2, "fields": {"class": "wear", "slots": 24, "tanks": 2, "tank_capacity_ml": 8000, "tank_part": "base:canister_copper", "craft_grid": [3, 3], "placeable_as": "locked_chest"}},
+  {"id": "base:canister_copper", "kind": "item", "tier": 2, "fields": {"class": "part", "fits": "base:pack_expedition", "capacity_ml": 8000, "fluids": ["base:water", "base:fuel_oil", "base:coolant"]}},
+  {"id": "base:pack_hose", "kind": "item", "tier": 2, "provisional": true, "fields": {"class": "tool", "held": true, "modes": ["suck", "pour", "drink"], "step_ml": 1000, "works_on": "base:pack_expedition", "drink_fluid": "base:water"}}
+ ]
+}
