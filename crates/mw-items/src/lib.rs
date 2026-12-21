@@ -17,6 +17,7 @@ pub mod save;
 pub mod sort;
 pub mod tool;
 pub mod tools_backpacks;
+pub mod tools_block_variants_later_2;
 pub mod tools_block_variants_later_1;
 pub mod tools_inventory_sorting;
 pub mod tools_map_waypoints;
