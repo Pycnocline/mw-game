@@ -533,6 +533,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-enclosure"
+version = "0.2.0"
+dependencies = [
+ "mw-world",
+]
+
+[[package]]
 name = "mw-endgame"
 version = "0.2.0"
 dependencies = [
