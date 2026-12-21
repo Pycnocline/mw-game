@@ -775,6 +775,151 @@
    "width": 1,
    "input_cap": 4096,
    "output_cap": 4096
+  },
+  {
+   "block": "base:forming_controller_t2",
+   "station": "forming_controller_t2",
+   "also": [
+    "press",
+    "lathe_t1",
+    "wire_drawer_t1",
+    "former_t1"
+   ],
+   "tier": 2,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:forming_controller_t3",
+   "station": "forming_controller_t2",
+   "also": [
+    "press",
+    "lathe_t1",
+    "wire_drawer_t1",
+    "former_t1"
+   ],
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:forming_controller_t4",
+   "station": "forming_controller_t2",
+   "also": [
+    "press",
+    "lathe_t1",
+    "wire_drawer_t1",
+    "former_t1"
+   ],
+   "tier": 4,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:forming_controller_t5",
+   "station": "forming_controller_t2",
+   "also": [
+    "press",
+    "lathe_t1",
+    "wire_drawer_t1",
+    "former_t1"
+   ],
+   "tier": 5,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:forming_controller_t6",
+   "station": "forming_controller_t2",
+   "also": [
+    "press",
+    "lathe_t1",
+    "wire_drawer_t1",
+    "former_t1"
+   ],
+   "tier": 6,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:ore_complex_controller_t2",
+   "station": "ore_complex_controller_t2",
+   "also": [
+    "crusher",
+    "washer_t1",
+    "separator_t3"
+   ],
+   "tier": 2,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:ore_complex_controller_t3",
+   "station": "ore_complex_controller_t2",
+   "also": [
+    "crusher",
+    "washer_t1",
+    "separator_t3"
+   ],
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:ore_complex_controller_t4",
+   "station": "ore_complex_controller_t2",
+   "also": [
+    "crusher",
+    "washer_t1",
+    "separator_t3"
+   ],
+   "tier": 4,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:ore_complex_controller_t5",
+   "station": "ore_complex_controller_t2",
+   "also": [
+    "crusher",
+    "washer_t1",
+    "separator_t3"
+   ],
+   "tier": 5,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:ore_complex_controller_t6",
+   "station": "ore_complex_controller_t2",
+   "also": [
+    "crusher",
+    "washer_t1",
+    "separator_t3"
+   ],
+   "tier": 6,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
   }
  ],
  "fluids": [

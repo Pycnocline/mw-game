@@ -209,6 +209,9 @@ impl Content {
             };
             out.machines.push((id, kind));
             let mut list = machine_recipes(recipes, &m.station, m.tier)?;
+            for extra in &m.also {
+                list.extend(machine_recipes(recipes, extra, m.tier)?);
+            }
             for (n, r) in d.fluid_recipes.iter().enumerate() {
                 if r.station != m.station {
                     continue;

@@ -154,6 +154,12 @@ fn recipe_split_follows_machine_families() {
     for k in ["item_in", "item_out", "fluid_in_t1", "supply", "exhaust"] {
         want_mapped.insert(format!("port_{k}"));
     }
+    // 并行结构控制器（成型族、选矿族）2 至 6 档各 5 台，一座结构覆盖几种工艺。
+    for fam in ["forming_controller", "ore_complex_controller"] {
+        (2..=6).for_each(|t| {
+            want_mapped.insert(format!("{fam}_t{t}"));
+        });
+    }
     // 终局包的两台配方机器（不在机器壳分片里，方块由终局分片登记）。
     want_mapped.extend(["dense_compressor", "star_fuel_synthesizer"].map(String::from));
     assert_eq!(mapped_shell_keys(), want_mapped.into_iter().collect());
@@ -259,7 +265,7 @@ fn shell_behaviors_install_on_the_full_registry_and_skip_on_old_ones() {
     // 再加一档离心机（蜂巢离心）1 台，农业物品机器 4 台（锯木台、晾晒架、纺车、织机）。
     assert_eq!(
         c.skipped_blocks().len(),
-        38 + 2 + 2 + 5 + 5 + 5 + 4 + 6 + 2 + 1 + 4
+        38 + 2 + 2 + 5 + 5 + 5 + 4 + 6 + 2 + 1 + 4 + 10
     );
 }
 

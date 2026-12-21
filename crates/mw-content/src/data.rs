@@ -112,6 +112,10 @@ pub struct MachineDef {
     pub block: String,
     /// Recipes with this station key run in the machine.
     pub station: String,
+    /// Further stations whose item recipes also run here (a parallel-structure
+    /// controller covers several processes with one set of ports).
+    #[serde(default)]
+    pub also: Vec<String>,
     pub tier: u8,
     pub slots: usize,
     pub width: u8,
