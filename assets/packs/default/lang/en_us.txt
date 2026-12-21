@@ -346,6 +346,7 @@ settings.val.unlimited = Unlimited
 settings.val.on = On
 settings.val.off = Off
 settings.val.shaders_standard = Standard
+settings.val.shaders_low = Low
 settings.val.shaders_high = High
 
 settings.lang.zh_cn = 简体中文
@@ -1092,7 +1093,7 @@ play.vault.cutter.done = Cut
 play.vault.compass.found = Nearest resonite ore: x{dx} y{dy} z{dz}, ~{dist} blocks
 play.vault.compass.none = No resonite ore within {radius} blocks (loaded chunks only)
 desk.title.no_continue = No world to continue
-desk.shaders.failed = High shaders could not be enabled. Switched back to Standard.
+desk.shaders.failed = The selected shaders could not be enabled. Switched back to Standard.
 desk.upscale.unavailable = Upscaling is not available on this computer. Using plain scaling instead.
 desk.shell.save_fallback = Save
 desk.shell.skipped_unopenable = Skipped unopenable saves: {list}

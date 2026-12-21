@@ -9,18 +9,21 @@ pub enum ShaderTier {
     /// 顶点光照、环境遮蔽和雾。
     #[default]
     Standard,
+    /// 晚霞、方块云、近处阴影和水面反天空，给入门显卡和核显。
+    Low,
     /// 加上太阳阴影、光柱和水面反射。
     High,
 }
 
 impl ShaderTier {
     /// 设置页里从左到右的顺序。
-    pub const ALL: [Self; 2] = [Self::Standard, Self::High];
+    pub const ALL: [Self; 3] = [Self::Standard, Self::Low, Self::High];
 
     /// 界面标签键。
     pub fn label_key(self) -> &'static str {
         match self {
             Self::Standard => "settings.val.shaders_standard",
+            Self::Low => "settings.val.shaders_low",
             Self::High => "settings.val.shaders_high",
         }
     }
@@ -40,6 +43,7 @@ impl ShaderTier {
 impl From<String> for ShaderTier {
     fn from(name: String) -> Self {
         match name.as_str() {
+            "low" => Self::Low,
             "high" => Self::High,
             _ => Self::Standard,
         }

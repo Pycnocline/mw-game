@@ -104,7 +104,7 @@ struct App {
     scene: Option<Scene>,
     error: Option<String>,
     compat: bool,
-    high: bool,
+    tier: mw_graphics::voxel::pack::Tier,
 }
 
 impl App {
@@ -130,11 +130,11 @@ impl App {
                 profile,
                 packs,
                 is_new,
-            } => match Play::open(shell, dir, seed, profile, packs, self.high, is_new) {
+            } => match Play::open(shell, dir, seed, profile, packs, self.tier, is_new) {
                 Ok(play) => self.scene = Some(Scene::Play(Box::new(play))),
                 Err((shell, err)) => self.back_to_title(events, shell, err),
             },
-            Launch::Remote(cfg) => match Play::open_remote(shell, cfg, self.high) {
+            Launch::Remote(cfg) => match Play::open_remote(shell, cfg, self.tier) {
                 Ok(play) => self.scene = Some(Scene::Play(Box::new(play))),
                 Err((shell, err)) => self.back_to_title(events, shell, err),
             },
@@ -155,7 +155,7 @@ impl App {
                         fresh_seed(),
                         mw_play::WorldProfile::stable(),
                         None,
-                        self.high,
+                        self.tier,
                         false,
                     ) {
                         Ok(mut play) => {
@@ -252,12 +252,12 @@ impl ApplicationHandler for App {
     }
 }
 
-pub fn run(compat: bool, high: bool) -> Result<(), String> {
+pub fn run(compat: bool, tier: mw_graphics::voxel::pack::Tier) -> Result<(), String> {
     let mut app = App {
         scene: None,
         error: None,
         compat,
-        high,
+        tier,
     };
     let event_loop = EventLoop::new().map_err(|e| e.to_string())?;
     event_loop.run_app(&mut app).map_err(|e| e.to_string())?;

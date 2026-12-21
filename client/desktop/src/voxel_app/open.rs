@@ -17,7 +17,7 @@ impl Play {
         seed: i64,
         profile: mw_play::WorldProfile,
         packs: Option<mw_ui::PackSelection>,
-        high: bool,
+        tier: mw_graphics::voxel::pack::Tier,
         is_new: bool,
     ) -> Result<Self, (Shell, String)> {
         let existed = world.as_ref().is_some_and(|d| d.exists());
@@ -48,7 +48,7 @@ impl Play {
             );
             overlay.load_vitals(&mut game);
             let vui = VoxelUi::in_world(&game)?;
-            let shaders = shaders::Shaders::start(&mut shell.gpu, &game, high, settings.shaders)?;
+            let shaders = shaders::Shaders::start(&mut shell.gpu, &game, tier, settings.shaders)?;
             Ok((game, overlay, vui, shaders))
         })();
         let (game, overlay, vui, shaders) = match setup {

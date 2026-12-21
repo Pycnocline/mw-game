@@ -18,7 +18,7 @@ use winit::window::WindowId;
 struct DesktopBenchApp {
     cfg: BenchConfig,
     compat: bool,
-    high: bool,
+    tier: mw_graphics::voxel::pack::Tier,
     result: Option<Result<(String, String), String>>,
     started: bool,
 }
@@ -34,7 +34,7 @@ impl ApplicationHandler for DesktopBenchApp {
             self.compat,
             [self.cfg.resolution[0] as f64, self.cfg.resolution[1] as f64],
         )
-        .and_then(|shell| execute(&self.cfg, shell, self.high));
+        .and_then(|shell| execute(&self.cfg, shell, self.tier));
         self.result = Some(res);
         events.exit();
     }
@@ -42,11 +42,15 @@ impl ApplicationHandler for DesktopBenchApp {
     fn window_event(&mut self, _: &ActiveEventLoop, _: WindowId, _: WindowEvent) {}
 }
 
-pub fn run(cfg: &BenchConfig, compat: bool, high: bool) -> Result<(), String> {
+pub fn run(
+    cfg: &BenchConfig,
+    compat: bool,
+    tier: mw_graphics::voxel::pack::Tier,
+) -> Result<(), String> {
     let mut app = DesktopBenchApp {
         cfg: cfg.clone(),
         compat,
-        high,
+        tier,
         result: None,
         started: false,
     };
@@ -77,7 +81,7 @@ pub(super) struct DesktopExtra {
 pub(super) struct RunCtx<'a> {
     pub(super) shell: &'a mut Shell,
     pub(super) models: &'a mw_scene::voxel::models::Models,
-    pub(super) high: bool,
+    pub(super) tier: mw_graphics::voxel::pack::Tier,
     pub(super) cfg: &'a BenchConfig,
     pub(super) scfg: &'a mw_stream::StreamConfig,
     pub(super) master: Option<(&'a Path, mw_world::BlockPos, mw_world::BlockId)>,
@@ -85,7 +89,11 @@ pub(super) struct RunCtx<'a> {
     pub(super) timeout: Duration,
 }
 
-fn execute(cfg: &BenchConfig, mut shell: Shell, high: bool) -> Result<(String, String), String> {
+fn execute(
+    cfg: &BenchConfig,
+    mut shell: Shell,
+    tier: mw_graphics::voxel::pack::Tier,
+) -> Result<(String, String), String> {
     let host = HostInfo::collect();
     let (models, problems) = crate::voxel_pack::models();
     problems.iter().for_each(|p| eprintln!("{p}"));
@@ -121,7 +129,7 @@ fn execute(cfg: &BenchConfig, mut shell: Shell, high: bool) -> Result<(String, S
             let mut rc = RunCtx {
                 shell: &mut shell,
                 models: &models,
-                high,
+                tier,
                 cfg,
                 scfg: &scfg,
                 master,

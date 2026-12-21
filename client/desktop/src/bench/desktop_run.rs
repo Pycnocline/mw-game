@@ -58,7 +58,7 @@ fn run_one(rc: &mut RunCtx<'_>, extra: &mut DesktopExtra) -> Result<EnterSample,
         &mut rc.shell.gpu,
         &game.tile_blocks(),
         &game.tile_names(),
-        rc.high,
+        rc.tier,
     )?;
     view::fit_fog(&mut rc.shell.gpu, rc.cfg.radius_h);
     let egui_ctx = rc.shell.gui.egui_ctx().clone();

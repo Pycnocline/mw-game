@@ -16,11 +16,15 @@ fn write_file(path: &Path, content: &str) -> Result<(), String> {
     fs::write(path, content).map_err(|e| format!("写入 {} 失败：{e}", path.display()))
 }
 
-pub fn run(raw_args: &[std::ffi::OsString], compat: bool, high: bool) -> Result<(), String> {
+pub fn run(
+    raw_args: &[std::ffi::OsString],
+    compat: bool,
+    tier: mw_graphics::voxel::pack::Tier,
+) -> Result<(), String> {
     let args: Vec<String> = raw_args
         .iter()
         .map(|s| s.to_string_lossy().into_owned())
-        .filter(|s| s != "--compat" && s != "--high")
+        .filter(|s| s != "--compat" && s != "--high" && s != "--low")
         .collect();
     let cfg = parse_args(&args)?;
     if cfg.mode == BenchMode::Headless {
@@ -36,5 +40,5 @@ pub fn run(raw_args: &[std::ffi::OsString], compat: bool, high: bool) -> Result<
         println!("{md}");
         return Ok(());
     }
-    desktop::run(&cfg, compat, high)
+    desktop::run(&cfg, compat, tier)
 }

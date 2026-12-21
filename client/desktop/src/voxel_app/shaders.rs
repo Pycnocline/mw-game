@@ -8,32 +8,44 @@ use mw_graphics::{voxel::pack::Tier, Quality, Renderer};
 use mw_play::VoxelGame;
 use mw_ui::settings::ShaderTier;
 
-/// 设置里最近一次应用过的光影选择。`--high` 只管开局，不改设置，
+/// 设置里最近一次应用过的光影选择。`--low` 和 `--high` 只管开局，不改设置，
 /// 所以要记住设置本身的值，改别的选项时才不会把它换掉。
 pub(super) struct Shaders {
     setting: ShaderTier,
-    /// 开局想用高档却没能启用。
+    /// 开局想用的档位没能启用。
     failed: bool,
     /// 已经提示过超分用不了，重新打开超分前不再提示。
     warned: bool,
 }
 
+/// 设置里的档位对应哪一档着色器。
+fn tier(setting: ShaderTier) -> Tier {
+    match setting {
+        ShaderTier::Standard => Tier::Baseline,
+        ShaderTier::Low => Tier::Low,
+        ShaderTier::High => Tier::High,
+    }
+}
+
 impl Shaders {
-    /// 打开体素渲染器。高档不可用时渲染器自己会用标准档。
+    /// 打开体素渲染器。想用的档位不可用时渲染器自己会用标准档。
     pub(super) fn start(
         gpu: &mut Renderer,
         game: &VoxelGame,
-        forced: bool,
+        forced: Tier,
         setting: ShaderTier,
     ) -> Result<Self, String> {
-        let high = forced || setting == ShaderTier::High;
-        for line in view::enable(gpu, &game.tile_blocks(), &game.tile_names(), high)? {
+        let want = match forced {
+            Tier::Baseline => tier(setting),
+            forced => forced,
+        };
+        for line in view::enable(gpu, &game.tile_blocks(), &game.tile_names(), want)? {
             eprintln!("{line}");
         }
         let got = gpu.voxels().map(|(v, _)| v.tier());
         Ok(Self {
             setting,
-            failed: high && got != Some(Tier::High),
+            failed: got != Some(want),
             warned: false,
         })
     }
@@ -46,7 +58,7 @@ impl Play {
         let mut failed = std::mem::take(&mut self.shaders.failed);
         if want != self.shaders.setting {
             self.shaders.setting = want;
-            if let Err(e) = view::set_shaders(&mut self.gpu, want == ShaderTier::High) {
+            if let Err(e) = view::set_shaders(&mut self.gpu, tier(want)) {
                 crate::diag::log(mw_telemetry::Level::Error, "voxel_app", &e);
                 eprintln!("{e}");
                 failed = true;

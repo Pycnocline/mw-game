@@ -27,7 +27,7 @@ impl Play {
     pub(super) fn open_remote(
         mut shell: Shell,
         mut cfg: RemoteConfig,
-        high: bool,
+        tier: mw_graphics::voxel::pack::Tier,
     ) -> Result<Self, (Shell, String)> {
         let settings = crate::storage::load_settings().0;
         let (budget, view_cfg) = pacing::requested_view(&settings);
@@ -57,7 +57,7 @@ impl Play {
             overlay.net = Some(NetHudState::connecting());
             let vui = VoxelUi::in_world(&game)?;
             let shaders =
-                super::shaders::Shaders::start(&mut shell.gpu, &game, high, settings.shaders)?;
+                super::shaders::Shaders::start(&mut shell.gpu, &game, tier, settings.shaders)?;
             let session = NetSession::connect_with_source(cfg, game.registry_arc(), source, req_rx);
             Ok((game, overlay, vui, shaders, session))
         })();

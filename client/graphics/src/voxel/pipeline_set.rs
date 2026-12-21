@@ -1,6 +1,6 @@
 //! 随着色器包、颜色格式和采样数变化的一组管线。整组新建、整组替换，不碰区块网格和贴图，
 //! 所以换着色器包或画面设置都不必重传世界。[`Layouts`] 可以复制到工作线程，在后台编译。
-use super::pack::{ShaderPack, Tier};
+use super::pack::ShaderPack;
 use super::shadow::Shadow;
 use crate::pipeline::{Output, DEPTH};
 use mw_scene::voxel::vertex::VERTEX_BYTES;
@@ -22,7 +22,7 @@ pub(crate) struct PipelineSet {
     pub opaque: RenderPipeline,
     pub translucent: RenderPipeline,
     pub sky: RenderPipeline,
-    /// 只写深度的阴影管线，高档才有。
+    /// 只写深度的阴影管线，低档和高档才有。
     pub shadow: Option<RenderPipeline>,
     /// 着色器是否要把显示空间颜色换算后再写。
     pub srgb: bool,
@@ -33,7 +33,7 @@ pub(crate) struct PipelineSet {
 pub(crate) struct Layouts {
     sky: PipelineLayout,
     base: PipelineLayout,
-    high: PipelineLayout,
+    shadowed: PipelineLayout,
     shadow: BindGroupLayout,
 }
 
@@ -56,14 +56,15 @@ impl Layouts {
         Self {
             sky: layout(&all[..1]),
             base: layout(&all[..3]),
-            high: layout(&all),
+            shadowed: layout(&all),
             shadow,
         }
     }
 
-    /// 高档要用的阴影图，基础档没有。
+    /// 低档和高档要用的阴影图，基础档没有。
     pub fn shadow_map(&self, device: &Device, pack: &ShaderPack) -> Option<Shadow> {
-        (pack.tier == Tier::High).then(|| super::shadow::create(device, &self.shadow))
+        let (size, radius) = pack.tier.shadow_map()?;
+        Some(super::shadow::create(device, &self.shadow, size, radius))
     }
 
     /// 编译整组管线。着色器有错时返回原因，不影响正在用的那组。
@@ -78,8 +79,8 @@ impl Layouts {
             label: Some("voxel"),
             source: ShaderSource::Wgsl(pack.source.as_str().into()),
         });
-        let high = pack.tier == Tier::High;
-        let world = if high { &self.high } else { &self.base };
+        let shadowed = pack.tier.shadow_map().is_some();
+        let world = if shadowed { &self.shadowed } else { &self.base };
         let make = |label, layout, vs, fs, blend: bool, sky: bool| {
             device.create_render_pipeline(&RenderPipelineDescriptor {
                 label: Some(label),
@@ -127,7 +128,7 @@ impl Layouts {
             opaque: make("voxel opaque", world, "vs", "opaque", false, false),
             translucent: make("voxel translucent", world, "vs", "translucent", true, false),
             sky: make("voxel sky", &self.sky, "sky_vs", "sky_fs", false, true),
-            shadow: high.then(|| super::shadow::pipeline(device, &module, &self.base)),
+            shadow: shadowed.then(|| super::shadow::pipeline(device, &module, &self.base)),
             srgb: output.format.is_srgb(),
         };
         match pollster::block_on(validation.pop()) {

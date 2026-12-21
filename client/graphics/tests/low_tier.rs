@@ -1,0 +1,113 @@
+//! 低档光影：每项效果都能单独关掉，关掉后画面确实变；有直射光的地方有影子。
+//! 没有能离屏渲染的设备时自动跳过。
+use glam::Vec3;
+use mw_graphics::voxel::effects::Effects;
+use mw_graphics::voxel::pack::{ShaderPack, Tier};
+use mw_graphics::voxel::textures::TileSet;
+use mw_graphics::Renderer;
+use mw_scene::scene::Frame;
+use mw_scene::voxel::vertex::{flags, ChunkVertex};
+use mw_scene::voxel::{ChunkMesh, MeshPart};
+
+/// 朝上的一块板：高度、范围、标志、方块光。
+fn slab(part: &mut MeshPart, y: f32, [x0, z0, x1, z1]: [f32; 4], flags: u8, block_light: u8) {
+    let base = part.vertices.len() as u32;
+    for (x, z) in [(x0, z0), (x0, z1), (x1, z1), (x1, z0)] {
+        part.vertices.push(ChunkVertex {
+            pos: [x, y, z],
+            normal: 2,
+            u: 0,
+            v: 0,
+            tile: 1,
+            block_light,
+            sky_light: 255,
+            ao: 0,
+            flags,
+        });
+    }
+    part.indices.extend([0, 1, 2, 0, 2, 3].map(|i| base + i));
+}
+
+/// 地面、悬空的板、一片叶子、一块发光方块和一片水。
+fn scene() -> ChunkMesh {
+    let (mut opaque, mut translucent) = (MeshPart::default(), MeshPart::default());
+    slab(&mut opaque, 1., [0., 0., 16., 16.], 0, 0);
+    slab(&mut opaque, 4., [6., 6., 9., 9.], 0, 0);
+    slab(&mut opaque, 1.2, [1., 1., 3., 3.], flags::SWAY, 0);
+    slab(&mut opaque, 1.2, [12., 1., 14., 3.], flags::EMISSIVE, 255);
+    slab(&mut translucent, 1.5, [0., 10., 16., 16.], flags::LIQUID, 0);
+    ChunkMesh {
+        key: [0; 3],
+        revision: 1,
+        opaque,
+        translucent,
+    }
+}
+
+fn open() -> Option<Renderer> {
+    let mut r = Renderer::offscreen([240, 160], false).ok()?;
+    r.enable_voxels(&TileSet::placeholder(4), &ShaderPack::builtin_low())
+        .expect("低档");
+    let (v, device) = r.voxels().expect("区块");
+    // 校验失败会悄悄换成基础档，这里要拦住。
+    assert_eq!(v.tier(), Tier::Low);
+    v.upload(device, &[scene()]);
+    Some(r)
+}
+
+fn shot(r: &mut Renderer, effects: Effects, time: f32, forward: Vec3) -> Vec<u8> {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static NEXT: AtomicU32 = AtomicU32::new(0);
+    let id = NEXT.fetch_add(1, Ordering::Relaxed);
+    let path = std::env::temp_dir().join(format!("mw-low-{}-{id}.png", std::process::id()));
+    r.time_of_day = time;
+    r.voxels().expect("区块").0.effects = effects;
+    let frame = Frame {
+        eye: Vec3::new(8., 10., -5.),
+        forward: forward.normalize(),
+        seconds: 1.,
+        landscape: &[],
+        structures: &[],
+        revision: 1,
+        moving: &[],
+        fov: 80.,
+        far: 0.,
+    };
+    let ctx = egui::Context::default();
+    let output = ctx.run_ui(Default::default(), |_| {});
+    r.draw(&frame, &ctx, output, Some(&path)).expect("绘制");
+    let data = std::fs::read(&path).expect("截图");
+    let _ = std::fs::remove_file(path);
+    data
+}
+
+#[test]
+fn each_effect_can_be_switched_off_on_its_own() {
+    let Some(mut r) = open() else { return };
+    let (down, up) = (Vec3::new(0., -0.7, 0.8), Vec3::new(0., 0.6, 0.8));
+    for (name, effect, time, look) in [
+        ("晚霞", Effects::SKY, 0.27, up),
+        ("云", Effects::CLOUDS, 0.42, up),
+        ("阴影", Effects::SHADOW, 0.42, down),
+        ("灯火", Effects::LAMP, 0.0, down),
+        ("水面", Effects::WATER, 0.42, down),
+        ("树叶", Effects::LEAVES, 0.32, down),
+    ] {
+        let with = shot(&mut r, Effects::ALL, time, look);
+        let without = shot(&mut r, Effects::ALL.without(effect), time, look);
+        assert!(with != without, "关掉{name}后画面没有变化");
+        assert!(with == shot(&mut r, Effects::ALL, time, look), "{name}重开");
+    }
+}
+
+#[test]
+fn effects_do_not_reach_the_other_tiers() {
+    let Some(mut r) = open() else { return };
+    let look = Vec3::new(0., -0.4, 0.8);
+    for pack in [ShaderPack::builtin(), ShaderPack::builtin_high()] {
+        r.set_shader_pack(&pack).expect("换档");
+        let all = shot(&mut r, Effects::ALL, 0.3, look);
+        let none = shot(&mut r, Effects::ALL.without(Effects::ALL), 0.3, look);
+        assert!(all == none, "{}", pack.origin);
+    }
+}

@@ -169,7 +169,11 @@ impl Audit {
     }
 }
 
-fn open_audit(dir: &Path, compat: bool, high: bool) -> Result<Audit, String> {
+fn open_audit(
+    dir: &Path,
+    compat: bool,
+    tier: mw_graphics::voxel::pack::Tier,
+) -> Result<Audit, String> {
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     let mut gpu = Renderer::offscreen(SIZE, compat)?;
     let cfg = StreamConfig {
@@ -193,7 +197,7 @@ fn open_audit(dir: &Path, compat: bool, high: bool) -> Result<Audit, String> {
         PackConfig::default(),
         "flat",
     )?;
-    for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), high)? {
+    for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), tier)? {
         eprintln!("{line}");
     }
     view::fit_fog(&mut gpu, 6);
@@ -212,8 +216,8 @@ fn open_audit(dir: &Path, compat: bool, high: bool) -> Result<Audit, String> {
     })
 }
 
-pub fn run(dir: &Path, compat: bool, high: bool) -> Result<(), String> {
-    let mut a = open_audit(dir, compat, high)?;
+pub fn run(dir: &Path, compat: bool, tier: mw_graphics::voxel::pack::Tier) -> Result<(), String> {
+    let mut a = open_audit(dir, compat, tier)?;
     a.settle();
     scenes::all(&mut a)?;
     let mut text = String::from("# 自查报告\n\n");

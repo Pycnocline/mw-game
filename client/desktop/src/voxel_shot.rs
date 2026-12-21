@@ -1,6 +1,7 @@
 //! `--snapshot 路径`：不开窗口，等区块加载稳定后把体素局的画面存成 PNG。
 //!
 //! 环境变量：`MW_SEED` 种子；`MW_AT` 机位列表，形如 `x,z,偏航;x,z,偏航`（偏航为度，0 朝北），
+//! `MW_DEMO=lights` 在面前放岩浆和火把。
 //! 每个机位存一张 `路径-序号.png`，玩家从高处落到那里的地面再拍；没有 `MW_AT` 时在出生点拍一张。
 
 use crate::voxel_view as view;
@@ -114,6 +115,24 @@ fn demo_row(game: &mut VoxelGame) {
     }
 }
 
+/// `MW_DEMO=lights`：在玩家面前围出一小块岩浆，两边放火把，看灯火的颜色和范围。
+fn demo_lights(game: &mut VoxelGame) {
+    use mw_world::{BlockPos, BlockRegistry};
+    let at = game.player().body.pos.floor().as_ivec3();
+    for (name, spots) in [
+        ("base:lava", &[(-1, -1, -6), (0, -1, -6), (0, -1, -7)][..]),
+        ("base:torch_floor", &[(-5, 0, -5), (5, 0, -8)][..]),
+    ] {
+        let Some(id) = game.registry().lookup(name) else {
+            eprintln!("没有方块 {name}");
+            continue;
+        };
+        for (x, y, z) in spots {
+            game.set_block(BlockPos::new(at.x + x, at.y + y, at.z + z), id);
+        }
+    }
+}
+
 fn capture(game: &mut VoxelGame, gpu: &mut Renderer, time: f32, path: &Path) -> Result<(), String> {
     let out = game.frame(&FrameInput::default(), 0.);
     gpu.time_of_day = time;
@@ -160,7 +179,12 @@ fn capture(game: &mut VoxelGame, gpu: &mut Renderer, time: f32, path: &Path) -> 
     gpu.draw(&frame, &ctx, full, Some(path))
 }
 
-pub fn run(path: &Path, compat: bool, high: bool, time_of_day: f32) -> Result<(), String> {
+pub fn run(
+    path: &Path,
+    compat: bool,
+    tier: mw_graphics::voxel::pack::Tier,
+    time_of_day: f32,
+) -> Result<(), String> {
     let mut gpu = Renderer::offscreen(SIZE, compat)?;
     let radius_h = 9;
     let cfg = StreamConfig {
@@ -176,7 +200,7 @@ pub fn run(path: &Path, compat: bool, high: bool, time_of_day: f32) -> Result<()
     let (models, problems) = crate::voxel_pack::models();
     problems.iter().for_each(|p| eprintln!("{p}"));
     let mut game = VoxelGame::open_with(&models, None, seed, cfg)?;
-    for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), high)? {
+    for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), tier)? {
         eprintln!("{line}");
     }
     view::fit_fog(&mut gpu, radius_h);
@@ -192,7 +216,12 @@ pub fn run(path: &Path, compat: bool, high: bool, time_of_day: f32) -> Result<()
         player.look.yaw = spot.yaw.to_radians();
         player.look.pitch = -0.05;
         settle(&mut game, &mut gpu);
-        if env::var_os("MW_DEMO").is_some() && env::var("MW_DEMO").as_deref() != Ok("players") {
+        if env::var("MW_DEMO").as_deref() == Ok("lights") {
+            demo_lights(&mut game);
+            settle(&mut game, &mut gpu);
+        } else if env::var_os("MW_DEMO").is_some()
+            && env::var("MW_DEMO").as_deref() != Ok("players")
+        {
             demo_row(&mut game);
             settle(&mut game, &mut gpu);
             // MW_DEMO=row：只摆机器，镜头不低头看掉落物。

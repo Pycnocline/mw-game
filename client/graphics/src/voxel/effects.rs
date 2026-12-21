@@ -1,0 +1,66 @@
+//! 低档光影的效果开关：每项效果一位，经 `Globals.fog.w` 传给着色器。
+//! 着色器一侧的同名常量在 `shaders/frame.wgsl`。
+
+/// 要开的效果。用于逐项量开销，和以后在设置里单独关闭。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Effects(u8);
+
+impl Effects {
+    /// 晨昏的晚霞。
+    pub const SKY: Self = Self(1);
+    /// 方块云。
+    pub const CLOUDS: Self = Self(2);
+    /// 近处的太阳阴影。
+    pub const SHADOW: Self = Self(4);
+    /// 灯火的暖色光和发光方块的亮度。
+    pub const LAMP: Self = Self(8);
+    /// 水面反射天空。
+    pub const WATER: Self = Self(16);
+    /// 树叶和草透光。
+    pub const LEAVES: Self = Self(32);
+    /// 全部打开，默认值。
+    pub const ALL: Self = Self(63);
+
+    /// 关掉 `other` 里的效果。
+    #[must_use]
+    pub fn without(self, other: Self) -> Self {
+        Self(self.0 & !other.0)
+    }
+
+    pub(super) fn has(self, other: Self) -> bool {
+        self.0 & other.0 == other.0
+    }
+
+    /// 写进全局量的值。
+    pub(super) fn packed(self) -> f32 {
+        f32::from(self.0)
+    }
+}
+
+impl Default for Effects {
+    fn default() -> Self {
+        Self::ALL
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn switches_match_the_shader_constants() {
+        let source = include_str!("shaders/frame.wgsl");
+        for (name, e) in [
+            ("SKY", Effects::SKY),
+            ("CLOUDS", Effects::CLOUDS),
+            ("SHADOW", Effects::SHADOW),
+            ("LAMP", Effects::LAMP),
+            ("WATER", Effects::WATER),
+            ("LEAVES", Effects::LEAVES),
+        ] {
+            let line = format!("const FX_{name} = {}u;", e.0);
+            assert!(source.contains(&line), "{line}");
+            assert!(Effects::ALL.has(e) && !Effects::ALL.without(e).has(e));
+        }
+    }
+}

@@ -10,25 +10,17 @@ pub fn enable(
     gpu: &mut Renderer,
     blocks: &[(String, [u16; 6])],
     named: &[(u16, String)],
-    high: bool,
+    tier: Tier,
 ) -> Result<Vec<String>, String> {
     let (set, mut log) = crate::voxel_pack::tiles(blocks, named);
-    let pack = ShaderPack::load(None, tier(high));
+    let pack = ShaderPack::load(None, tier);
     log.push(format!("着色器：{}", gpu.enable_voxels(&set, &pack)?));
     Ok(log)
 }
 
-fn tier(high: bool) -> Tier {
-    if high {
-        Tier::High
-    } else {
-        Tier::Baseline
-    }
-}
-
 /// 游戏中换光影档位。失败时画面仍是原来那档。
-pub fn set_shaders(gpu: &mut Renderer, high: bool) -> Result<(), String> {
-    gpu.set_shader_pack(&ShaderPack::load(None, tier(high)))
+pub fn set_shaders(gpu: &mut Renderer, tier: Tier) -> Result<(), String> {
+    gpu.set_shader_pack(&ShaderPack::load(None, tier))
 }
 
 /// 雾跟着流式加载的视距走：远处的粗网格不会停在雾带里半透明地飘着，

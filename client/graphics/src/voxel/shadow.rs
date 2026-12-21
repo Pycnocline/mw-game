@@ -1,14 +1,17 @@
-//! Sun shadow map resources for the high tier.
+//! Sun shadow map resources for the tiers that cast shadows.
 use crate::pipeline::DEPTH;
 use wgpu::*;
 
-/// Shadow map edge in texels, and the half-width in blocks it covers.
-pub const SIZE: u32 = 2048;
+/// Largest half-width in blocks any tier covers; see [`Tier::shadow_map`](super::pack::Tier::shadow_map).
 pub const RADIUS: f32 = 64.;
 
 pub struct Shadow {
     pub view: TextureView,
     pub group: BindGroup,
+    /// Map edge in texels.
+    pub size: u32,
+    /// Half-width in blocks the map covers.
+    pub radius: f32,
 }
 
 pub(super) fn layout(device: &Device) -> BindGroupLayout {
@@ -36,12 +39,12 @@ pub(super) fn layout(device: &Device) -> BindGroupLayout {
 }
 
 /// Depth texture and the group that samples it.
-pub(super) fn create(device: &Device, layout: &BindGroupLayout) -> Shadow {
+pub(super) fn create(device: &Device, layout: &BindGroupLayout, size: u32, radius: f32) -> Shadow {
     let texture = device.create_texture(&TextureDescriptor {
         label: Some("voxel shadow map"),
         size: Extent3d {
-            width: SIZE,
-            height: SIZE,
+            width: size,
+            height: size,
             depth_or_array_layers: 1,
         },
         mip_level_count: 1,
@@ -74,7 +77,12 @@ pub(super) fn create(device: &Device, layout: &BindGroupLayout) -> Shadow {
             },
         ],
     });
-    Shadow { view, group }
+    Shadow {
+        view,
+        group,
+        size,
+        radius,
+    }
 }
 
 /// Depth-only pipeline that fills the shadow map.
@@ -130,7 +138,8 @@ impl super::VoxelRenderer {
         if !self.shadow_dirty {
             return;
         }
-        let reach = (RADIUS + 14.) * (RADIUS + 14.);
+        let radius = self.shadow.as_ref().map_or(RADIUS, |s| s.radius);
+        let reach = (radius + 14.) * (radius + 14.);
         let mut near: Vec<([i32; 3], f32)> = self
             .chunks
             .iter()

@@ -346,6 +346,7 @@ settings.val.unlimited = 不限
 settings.val.on = 开
 settings.val.off = 关
 settings.val.shaders_standard = 标准
+settings.val.shaders_low = 低
 settings.val.shaders_high = 高
 
 settings.lang.zh_cn = 简体中文
@@ -1092,7 +1093,7 @@ play.vault.cutter.done = 已切割
 play.vault.compass.found = 最近的共鸣矿：x{dx} y{dy} z{dz}，约 {dist} 格
 play.vault.compass.none = 半径 {radius} 格内没有共鸣矿（只查已加载的区域）
 desk.title.no_continue = 没有可继续的存档
-desk.shaders.failed = 高档光影启用失败，已改回标准
+desk.shaders.failed = 所选光影启用失败，已改回标准
 desk.upscale.unavailable = 这台电脑暂时用不了超分，已改用普通放大
 desk.shell.save_fallback = 存档
 desk.shell.skipped_unopenable = 已跳过无法打开的存档：{list}

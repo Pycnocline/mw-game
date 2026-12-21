@@ -22,11 +22,16 @@ impl VoxelRenderer {
     ) {
         let sky = self.sky_override.as_ref().unwrap_or(sky);
         let f = |c: [f32; 3], w: f32| [c[0], c[1], c[2], w];
-        self.shadow_on = self.shadow.is_some() && sun_casts_shadows(sky.sun_dir);
+        let (shadow_size, shadow_radius) =
+            self.shadow.as_ref().map_or((1, 0.), |s| (s.size, s.radius));
+        self.shadow_on = self.shadow.is_some()
+            && (self.tier() != super::pack::Tier::Low
+                || self.effects.has(super::effects::Effects::SHADOW))
+            && sun_casts_shadows(sky.sun_dir);
         let (shadow_dirty, light_vp) =
             self.shadow_cache
                 .update(self.shadow_on, eye, Vec3::from(sky.sun_dir), |e, s| {
-                    shadow_matrix(e, s, super::shadow::RADIUS, super::shadow::SIZE)
+                    shadow_matrix(e, s, shadow_radius, shadow_size)
                 });
         self.shadow_dirty = shadow_dirty;
         let globals = Globals {
@@ -34,20 +39,20 @@ impl VoxelRenderer {
             inv_view_proj: view.raster.inverse().to_cols_array(),
             eye_time: eye.extend(seconds).to_array(),
             sun: f(sky.sun_dir, sky.daylight),
-            fog: f(sky.fog, 0.),
+            fog: f(sky.fog, self.effects.packed()),
             range: [
                 self.fog[0],
                 self.fog[1],
                 f32::from(self.active().srgb),
                 view.mip_bias,
             ],
-            zenith: f(sky.zenith, 0.),
+            zenith: f(sky.zenith, sky.dusk),
             horizon: f(sky.horizon, 0.),
             light_vp: light_vp.to_cols_array(),
             shadow: [
                 f32::from(self.shadow_on),
-                1. / super::shadow::SIZE as f32,
-                super::shadow::RADIUS,
+                1. / shadow_size as f32,
+                shadow_radius,
                 0.,
             ],
         };

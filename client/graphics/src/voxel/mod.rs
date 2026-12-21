@@ -8,6 +8,7 @@ mod batch_tests;
 mod chunk_store;
 pub mod compose;
 mod dynamic;
+pub mod effects;
 mod frame;
 mod gpu_buf;
 pub mod layers;
@@ -135,6 +136,8 @@ pub struct VoxelRenderer {
     /// Optional sky override derived from the authoritative environment snapshot.
     pub sky_override: Option<SkyState>,
     pub pack_origin: String,
+    /// 开着的效果，目前低档的着色器会看。
+    pub effects: effects::Effects,
     /// 贴图槽位到纹理数组层的表，上传顶点时套用。
     layers: layers::LayerTable,
 }
@@ -161,7 +164,8 @@ impl VoxelRenderer {
         let tiles = &layers.set;
         let built = match pipelines::build(device, queue, output, tiles, pack) {
             Err(e)
-                if pack.tier == pack::Tier::High || pack.origin != ShaderPack::builtin().origin =>
+                if pack.tier != pack::Tier::Baseline
+                    || pack.origin != ShaderPack::builtin().origin =>
             {
                 eprintln!("着色器包 {} 不可用，改用内置基础档：{e}", pack.origin);
                 let builtin = ShaderPack::builtin();
@@ -217,6 +221,7 @@ impl VoxelRenderer {
             sky_override: None,
             pack_origin: used.origin.clone(),
             pack: used,
+            effects: effects::Effects::ALL,
         })
     }
 
