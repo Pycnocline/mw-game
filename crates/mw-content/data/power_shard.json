@@ -140,6 +140,14 @@
     "tank_units": 300,
     "items": {}
    }
+  },
+  {
+   "block": "base:creative_source",
+   "tier": 4,
+   "width": 1,
+   "max_output": 3000,
+   "priority": 1,
+   "free": "constant"
   }
  ],
  "transformers": [
