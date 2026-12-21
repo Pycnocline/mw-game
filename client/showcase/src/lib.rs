@@ -29,6 +29,7 @@ pub mod garden;
 pub mod kiln;
 pub mod lines;
 pub mod mega;
+pub mod mega_grid;
 pub mod plants;
 pub mod reactors;
 pub mod report;

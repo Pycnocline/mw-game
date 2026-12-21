@@ -88,7 +88,11 @@ pub(crate) fn build_with(
     let packs_reg = mw_packs::builtin();
     // 机器与库网主体方块（编号在底座门、床之前）。
     #[cfg(feature = "factory")]
+    let foundation_start = registry.len() as u32;
+    #[cfg(feature = "factory")]
     packs_reg.register_blocks_at(&plan, mw_packs::BlockStage::Foundation, &mut registry)?;
+    #[cfg(feature = "factory")]
+    let foundation_end = registry.len() as u32;
     #[cfg(not(feature = "factory"))]
     let _ = enable_factory;
     if !registered_factory {
@@ -111,10 +115,19 @@ pub(crate) fn build_with(
     }
     // 工业与电力机器壳接在现有全部方块之后，旧存档的方块编号不变。
     #[cfg(feature = "factory")]
+    let tail_start = registry.len() as u32;
+    #[cfg(feature = "factory")]
     packs_reg.register_blocks_at(&plan, mw_packs::BlockStage::Tail, &mut registry)?;
+    #[cfg(feature = "factory")]
+    let tail_end = registry.len() as u32;
     for name in crate::models::apply(&mut registry, models, registered_factory, registered_vault)? {
         eprintln!("资源包有模型但方块表没有：{name}");
     }
+    #[cfg(feature = "factory")]
+    crate::models::link_machines(
+        &mut registry,
+        &[foundation_start..foundation_end, tail_start..tail_end],
+    )?;
     #[cfg(feature = "vault")]
     let palette = if enable_vault {
         palette.with_rare_ores(mw_vault::vault_ores(&registry)?)

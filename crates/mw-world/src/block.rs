@@ -1,6 +1,7 @@
 //! 方块编号与注册表。编号只在一个世界的存档内稳定，存档应保存名称表。
 
 use std::collections::HashMap;
+mod link;
 
 use crate::coords::Face;
 use crate::fluid_def::{FluidInfo, FluidKindDef};

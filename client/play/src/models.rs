@@ -39,6 +39,28 @@ pub fn conduit_group(name: &str) -> u8 {
     }
 }
 
+/// 机器壳接受全部连接组的臂：线缆和管道朝相邻机器伸出连接。管线方块自己有臂，不在此列。
+#[cfg(feature = "factory")]
+pub fn link_machines(
+    registry: &mut Registry,
+    ranges: &[std::ops::Range<u32>],
+) -> Result<(), String> {
+    for id in ranges.iter().flat_map(|r| r.clone()) {
+        let id = mw_world::BlockId(id);
+        let is_machine = match registry.def(id) {
+            Some(d) => match &d.shape {
+                Shape::Parts(p) => p.arms().is_none(),
+                _ => d.solid,
+            },
+            None => false,
+        };
+        if is_machine {
+            registry.set_link_groups(id, 0b111)?;
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -137,5 +159,22 @@ mod tests {
         );
         #[cfg(feature = "factory")]
         assert!(stations.len() > 3, "默认构建应保留工厂配方站：{stations:?}");
+    }
+
+    #[cfg(feature = "factory")]
+    #[test]
+    fn machines_accept_conduit_arms_but_conduits_do_not_need_to() {
+        let models = pack_models();
+        let (registry, _, _) =
+            crate::registry_setup::build_with(&models, true, false, &[]).unwrap();
+        let groups = |n: &str| {
+            registry
+                .def(registry.lookup(n).unwrap())
+                .unwrap()
+                .link_groups
+        };
+        assert_eq!(groups("base:press"), 0b111);
+        assert_eq!(groups("base:generator"), 0b111);
+        assert_eq!(groups("base:cable"), 0);
     }
 }

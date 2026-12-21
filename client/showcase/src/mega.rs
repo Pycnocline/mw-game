@@ -7,6 +7,7 @@
 use crate::ctx::{goto, put, revive, settle, wait_loaded};
 use crate::factory::{machines, Cell, COAL_STEP};
 use crate::lines::{derive, Line};
+use crate::mega_grid::lay;
 use crate::ZoneReport;
 use mw_play::VoxelGame;
 use mw_player::FrameInput;
@@ -19,7 +20,7 @@ pub const DEFAULT_TARGET: usize = 10_000;
 /// 工厂区西端。
 pub const ORIGIN_X: i32 = 640;
 const Y: i32 = 65;
-/// 行间距（相邻行的线缆互不相连）。
+/// 行间距（行间留出母线和空隙）。
 const ROW_PITCH: i32 = 3;
 /// 一行最长多少格。
 const ROW_LEN: i32 = 384;
@@ -29,6 +30,7 @@ const WARM_BATCHES: u32 = 5;
 /// 预热完成后补到的批数，足够跑很久。
 const BATCHES: u32 = 400;
 const PIPES: i32 = 2;
+const BUS_CABLE: &str = "cable";
 
 /// 一个已搭好的模块，抽样核对用。
 #[derive(Clone, Debug)]
@@ -105,7 +107,6 @@ fn single(
     };
     let p = |d: i32| BlockPos::new(x + d, Y, z);
     put(game, p(0), b.generator)?;
-    put(game, p(1), b.cable)?;
     put(game, p(2), machine)?;
     let Some(line) = cell.recipes.first() else {
         return Ok(None);
@@ -125,13 +126,11 @@ fn linked(game: &mut VoxelGame, b: &Blocks, l: &Line, x: i32, z: i32) -> Result<
     let p = |d: i32| BlockPos::new(x + d, Y, z);
     let (up, down) = (named(game, &l.from)?, named(game, &l.to)?);
     put(game, p(0), b.generator)?;
-    put(game, p(1), b.cable)?;
     put(game, p(2), up)?;
     for i in 0..PIPES {
         put(game, p(3 + i), b.pipe)?;
     }
     put(game, p(3 + PIPES), down)?;
-    put(game, p(4 + PIPES), b.cable)?;
     put(game, p(5 + PIPES), b.generator)?;
     let stock = vec![
         (p(2), l.up_inputs.clone()),
@@ -176,7 +175,7 @@ pub fn build(
 ) -> Result<(ZoneReport, Vec<Module>), String> {
     let b = Blocks {
         generator: named(game, "generator")?,
-        cable: named(game, "cable")?,
+        cable: named(game, BUS_CABLE)?,
         pipe: named(game, "pipe_t0")?,
     };
     let cells = machines(game);
@@ -206,6 +205,7 @@ pub fn build(
             stood = x;
         }
         wait_loaded(game, BlockPos::new(x + width, Y, z))?;
+        lay(game, b.cable, (x, width, z), (ORIGIN_X, Y, ROW_PITCH))?;
         let m = if i % 3 == 0 && !lines.is_empty() {
             Some(linked(game, &b, &lines[(i / 3) % lines.len()], x, z)?)
         } else if cells.is_empty() {
