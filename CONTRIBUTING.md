@@ -150,7 +150,7 @@ python3 -B -m unittest discover -s tools
 | `mw-scene` | `mw-player`（位于根工作区）、`mw-world`，可选 `workshop` 特性另用 `mw-machine`，位于客户端工作区 |
 | `mw-player` | `glam`、`mw-world`，位于 `crates/`，客户端与无窗口宿主共用 |
 | `mw-chat` | `mw-core`，位于客户端工作区 |
-| `mw-map` | 无，位于客户端工作区 |
+| `mw-map` | 无，位于 `crates/`，客户端与服务端共用 |
 | `mw-vitals` | 无，位于 `crates/`，客户端与无窗口宿主共用 |
 | `mw-audio` | 无，位于客户端工作区 |
 | `mw-audio-out` | `mw-audio`、`rodio`，位于客户端工作区；Linux 编译需要 `libasound2-dev` 与 `pkg-config` |

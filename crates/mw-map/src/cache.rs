@@ -3,6 +3,7 @@
 use crate::column::{Column, MapSource};
 use std::collections::HashMap;
 
+/// 已探索地表列的缓存。
 #[derive(Default)]
 pub struct MapCache {
     cols: HashMap<(i32, i32), Column>,
@@ -10,14 +11,17 @@ pub struct MapCache {
 }
 
 impl MapCache {
+    /// 读取 (x, z) 处已缓存的列。
     pub fn get(&self, x: i32, z: i32) -> Option<Column> {
         self.cols.get(&(x, z)).copied()
     }
 
+    /// 已缓存的列数。
     pub fn len(&self) -> usize {
         self.cols.len()
     }
 
+    /// 缓存是否为空。
     pub fn is_empty(&self) -> bool {
         self.cols.is_empty()
     }
@@ -50,6 +54,7 @@ impl MapCache {
         cache
     }
 
+    /// 清空缓存。
     pub fn clear(&mut self) {
         self.cols.clear();
         self.cursor = 0;

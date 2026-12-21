@@ -1,6 +1,6 @@
 [workspace]
-members = ["audio", "audio-out", "chat", "map", "net", "desktop", "graphics", "hudlayout", "play", "showcase", "stream", "uipaint"]
-default-members = ["audio", "audio-out", "chat", "hudlayout", "map", "desktop"]
+members = ["audio", "audio-out", "chat", "net", "desktop", "graphics", "hudlayout", "play", "showcase", "stream", "uipaint"]
+default-members = ["audio", "audio-out", "chat", "hudlayout", "desktop"]
 resolver = "3"
 
 [workspace.package]

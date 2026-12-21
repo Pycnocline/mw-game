@@ -6,6 +6,8 @@
 //! [`OverlayMarker`] 单向投影到地图上。渲染产出 RGBA 像素，怎么画到屏幕上不在本包里。
 //! 地图永远是北在上，北为 -Z，东为 +X。
 
+#![warn(missing_docs)]
+
 pub mod cache;
 pub mod column;
 pub mod coords;

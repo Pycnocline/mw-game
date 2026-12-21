@@ -5,6 +5,7 @@
 pub struct Column {
     /// 表面的高度（方块格坐标）。水下为水底的高度。
     pub height: i32,
+    /// 地表方块的 RGB 颜色。
     pub color: [u8; 3],
     /// 表面上方水的深度，0 表示没有水。
     pub water: u8,

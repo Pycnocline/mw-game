@@ -4,18 +4,24 @@
 //! 个人路标；未启用 `claims` 时，本结构的 `home` 字段作为纯底座回退。
 //! 文本格式每行一条：`home x y z` 或 `wp 名字<TAB>x y z`。
 
+/// 一个命名路标。
 #[derive(Clone, Debug, PartialEq)]
 pub struct Waypoint {
+    /// 路标名。
     pub name: String,
+    /// 路标的方块坐标。
     pub pos: [i32; 3],
 }
 
+/// 个人路标集合。
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Waypoints {
+    /// 回家点（若已设置）。
     pub home: Option<[i32; 3]>,
     list: Vec<Waypoint>,
 }
 
+/// 路标名的最大长度。
 pub const NAME_MAX: usize = 24;
 
 fn clean(name: &str) -> String {
@@ -33,6 +39,7 @@ fn pos(text: &str) -> Option<[i32; 3]> {
 }
 
 impl Waypoints {
+    /// 按添加顺序列出全部路标。
     pub fn list(&self) -> &[Waypoint] {
         &self.list
     }
@@ -50,10 +57,12 @@ impl Waypoints {
         true
     }
 
+    /// 按名字删除路标，返回是否删到。
     pub fn remove(&mut self, name: &str) -> bool {
         self.find_index(name).map(|i| self.list.remove(i)).is_some()
     }
 
+    /// 按名字查找路标。
     pub fn find(&self, name: &str) -> Option<&Waypoint> {
         self.find_index(name).map(|i| &self.list[i])
     }
@@ -63,6 +72,7 @@ impl Waypoints {
         self.list.iter().position(|w| w.name.to_lowercase() == name)
     }
 
+    /// 序列化为文本。
     pub fn to_text(&self) -> String {
         let mut s = String::new();
         if let Some([x, y, z]) = self.home {

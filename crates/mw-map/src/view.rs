@@ -3,9 +3,11 @@
 /// 以 `center` 为中心的一块地图，一个像素对应 `scale` 个方块。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Viewport {
+    /// 视口中心的世界坐标 (x, z)。
     pub center: (f32, f32),
     /// 每像素的方块数，越小越放大。
     pub scale: f32,
+    /// 视口像素尺寸 (宽, 高)。
     pub size: (u32, u32),
 }
 
@@ -13,6 +15,7 @@ pub struct Viewport {
 pub const SCALES: [f32; 6] = [0.5, 1.0, 2.0, 4.0, 8.0, 16.0];
 
 impl Viewport {
+    /// 按中心、缩放与像素尺寸创建视口。
     pub fn new(center: (f32, f32), scale: f32, size: (u32, u32)) -> Self {
         Self {
             center,
@@ -37,6 +40,7 @@ impl Viewport {
         )
     }
 
+    /// 屏幕点 (px, py) 是否落在视口内。
     pub fn contains(&self, px: f32, py: f32) -> bool {
         px >= 0.0 && py >= 0.0 && px < self.size.0 as f32 && py < self.size.1 as f32
     }

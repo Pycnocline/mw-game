@@ -10,7 +10,7 @@
 
 | 已有 | 位置 | 能用来做什么 |
 | --- | --- | --- |
-| 俯视地图包 | `client/map`（`mw-map`，零依赖） | `MapSource` 按列读地表，`MapCache` 缓存，`render` 出 RGBA 像素，`palette::color_of` 方块配色，`OverlayMarker` 叠加标记 |
+| 俯视地图包 | `crates/mw-map`（零依赖，客户端与服务端共用） | `MapSource` 按列读地表，`MapCache` 缓存，`render` 出 RGBA 像素，`palette::color_of` 方块配色，`OverlayMarker` 叠加标记 |
 | 体素世界到地图的适配 | `client/desktop/src/overlay/map_source.rs` | 服务端适配器可照着写 |
 | 区块存档 | `mw-save`（`ChunkStore`、`DirStore`） | 只读已落盘区块，不触发生成 |
 | 场景同步 | `network` 的 `sync::Publication`、区块修订号与差量 | 判定哪些瓦片变了 |
@@ -56,7 +56,7 @@
 
 ### 4. 迷雾与隐私
 
-- 团队只能看到**队员到过的区块**。服务端新增一个“已探索区块位图”存档域（每维度每队一张，按区域分页存），客户端目前的已探索记录不存盘（见 `client/map` 待办），这次一并解决。
+- 团队只能看到**队员到过的区块**。服务端新增一个“已探索区块位图”存档域（每维度每队一张，按区域分页存），客户端目前的已探索记录不存盘（见 `mw-map` 待办），这次一并解决。
 - 他人领地内只显示地形，不显示机器、箱子和线网。
 - 地下层（按 Y 切片）只在本队领地内开放，防止用网页透视找矿和别人的基地。
 - 种子和未探索地形永不下发。

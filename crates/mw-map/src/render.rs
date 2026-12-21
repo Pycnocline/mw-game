@@ -6,8 +6,11 @@ use crate::view::Viewport;
 /// RGBA8 图像，行优先。
 #[derive(Clone, Debug, PartialEq)]
 pub struct Image {
+    /// 图像宽度（像素）。
     pub width: u32,
+    /// 图像高度（像素）。
     pub height: u32,
+    /// 按行排列的 RGBA 像素。
     pub rgba: Vec<u8>,
 }
 
