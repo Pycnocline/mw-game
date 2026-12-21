@@ -1242,6 +1242,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-plant-line"
+version = "0.2.0"
+dependencies = [
+ "mw-machine",
+]
+
+[[package]]
 name = "mw-player"
 version = "0.2.0"
 dependencies = [
