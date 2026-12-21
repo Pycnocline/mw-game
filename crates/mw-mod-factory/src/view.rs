@@ -23,6 +23,11 @@ pub trait FactoryRead {
         false
     }
 
+    /// 目标是否是请求桌，或已安装请求台模块的节点。绑定时只看这一格。
+    fn route_desk(&self, _pos: [i32; 3]) -> bool {
+        false
+    }
+
     /// 在调度节点上写盘。没有源程序时取节点的当前配置，有源程序时校验并复制。
     /// 不是节点、模块不合规或物品未登记时返回 `None`。
     fn disk_program(&self, _pos: [i32; 3], _source: Option<&[u8]>) -> Option<Vec<u8>> {

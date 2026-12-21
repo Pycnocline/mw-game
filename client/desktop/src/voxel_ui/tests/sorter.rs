@@ -117,3 +117,43 @@ fn the_filter_pipe_window_has_one_row_and_takes_nine_items() {
     let line = g.pipe_config(at).remove(0);
     assert_eq!(line.matches(',').count(), 8, "九项都写进去了：{line}");
 }
+
+#[test]
+fn handheld_order_opens_from_inventory_and_sends_only_one_command_to_the_bound_desk() {
+    use mw_ui::{Key, UiEvent};
+    let mut g = game();
+    let mut vui = VoxelUi::new(&g).unwrap();
+    vui.local.online = true;
+    let items = vui.ui.items();
+    let blank = mw_items::ItemStack::new(items.id("route_remote_orderer").unwrap(), 1);
+    let bound = items.with_entry(
+        blank,
+        "route.desk",
+        Some(vec![12, 0, 0, 0, 65, 0, 0, 0, 255, 255, 255, 255]),
+    );
+    vui.ui.player_mut().inv.set(0, Some(blank));
+    let mut notices = vec![];
+    vui.open_orderer(&g, &mut notices);
+    assert_eq!(notices.len(), 1);
+    vui.ui.player_mut().inv.set(0, Some(bound));
+    vui.open_orderer(&g, &mut notices);
+    assert!(vui.take_machine_request().is_none());
+    assert!(vui.ui.typing());
+    let mw_ui::Screen::Route(s) = &mut vui.ui.ui.screen else {
+        panic!("没有打开手持请求器")
+    };
+    for c in "coal".chars() {
+        s.event(&UiEvent::Char(c));
+    }
+    let mut result = s.event(&UiEvent::Key(Key::Enter));
+    let UiAction::ApplyRoute(choice) = result.remove(0) else {
+        panic!("没有下单")
+    };
+    vui.apply_route(&mut g, choice);
+    let cmds = vui.take_machine_cmds();
+    assert_eq!(cmds.len(), 1);
+    assert_eq!(cmds[0].kind, 6);
+    assert_eq!(cmds[0].pos, [12, 65, -1]);
+    assert_eq!(cmds[0].item, "remote:order:coal:1");
+    assert_eq!(cmds[0].count, 1);
+}

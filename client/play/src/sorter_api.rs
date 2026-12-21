@@ -45,6 +45,13 @@ impl VoxelGame {
             .is_some_and(|d| matches!(d.name.as_str(), "base:route_node" | "base:route_desk_block"))
     }
 
+    /// 请求桌自带请求台，联机客户端也可以从方块表识别。
+    pub fn is_route_desk(&self, p: BlockPos) -> bool {
+        self.registry()
+            .lookup("base:route_desk_block")
+            .is_some_and(|id| self.block(p) == Some(id))
+    }
+
     pub(crate) fn opens_pipe_settings(&self, p: BlockPos) -> bool {
         self.is_route_node(p)
             || self.is_filter_pipe(p)

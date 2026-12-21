@@ -116,3 +116,17 @@ fn disk_rejects_bad_programs_and_unsplittable_stacks_without_partial_writes() {
         b"mw-route-program 1\nroute:kits:0\nroute:add:desk"
     );
 }
+
+#[test]
+fn handheld_orderer_reaches_the_same_desk_after_reopening() {
+    let dir = std::env::temp_dir().join(format!("mw-remote-showcase-{}", std::process::id()));
+    std::fs::create_dir(&dir).unwrap();
+    let mut game = open(Some(&dir));
+    remote::build(&mut game).unwrap();
+    game.save().unwrap();
+    drop(game);
+    let mut game = open(Some(&dir));
+    remote::verify(&mut game).unwrap();
+    drop(game);
+    std::fs::remove_dir_all(dir).unwrap();
+}

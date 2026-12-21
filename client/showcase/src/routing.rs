@@ -5,6 +5,7 @@
 //! 与窗口提交的是同一条命令文本。验证里从请求箱取走几件，调度网应补回目标数。
 
 mod disk;
+mod remote;
 
 use crate::ctx::{advance_ms, goto, put, revive, settle, wait_loaded};
 use crate::ZoneReport;
@@ -88,6 +89,7 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
     advance_ms(game, 60_000);
     report.lines.extend(check(game, "")?);
     report.lines.push(disk::build(game)?);
+    report.lines.push(remote::build(game)?);
     Ok(report)
 }
 
@@ -131,6 +133,7 @@ pub fn verify(game: &mut VoxelGame) -> Result<Vec<String>, String> {
     advance_ms(game, 30_000);
     let mut out = check(game, "读档后：")?;
     out.push(disk::verify(game)?);
+    out.push(remote::verify(game)?);
     let refilled = count(game, chest, ASKERS[0].2)?;
     out.push(format!(
         "{} 取走 4 件后调度网补货：{refilled}/{TARGET}",

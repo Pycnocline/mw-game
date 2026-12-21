@@ -92,6 +92,34 @@ impl Pipes {
         })
     }
 
+    /// 请求器能绑定的节点，包括内置请求台的请求桌。只查目标格的配置。
+    pub fn accepts_orders(&self, cell: BlockPos) -> bool {
+        use mw_pathfind::logistics_routed_pipes::Module;
+        self.is_route_desk(cell)
+            || (self.is_route(cell)
+                && self
+                    .routes
+                    .read()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .cfgs
+                    .get(&cell)
+                    .is_some_and(|c| c.node.plugs().contains(&Plug::Core(Module::Desk))))
+    }
+
+    /// 订单上限按物品种类计。已满时仍可追加现有物品的数量。
+    pub fn route_order_fits(&self, cell: BlockPos, item: u32, count: u32) -> bool {
+        count > 0
+            && item < self.item_count
+            && self.accepts_orders(cell)
+            && self
+                .routes
+                .read()
+                .unwrap_or_else(|e| e.into_inner())
+                .cfgs
+                .get(&cell)
+                .is_none_or(|c| c.orders.len() < MAX_ORDERS || c.orders.iter().any(|o| o.0 == item))
+    }
+
     /// 向网络下单：要这个节点的容器收到 `count` 件 `item`。节点上要有请求台模块。
     pub fn route_order(&mut self, cell: BlockPos, item: u32, count: u32) -> Result<(), RouteError> {
         use mw_pathfind::logistics_routed_pipes::Module;
