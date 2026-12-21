@@ -80,7 +80,8 @@ impl Pipes {
         factory
             .plant
             .add_client(Box::new(SharedLinks(links.clone())));
-        let motors = motor::Motors::attach(factory, &links);
+        let tree_set: Shared<mw_logistics::tree_set::TreeSet> = Arc::default();
+        let motors = motor::Motors::attach(factory, &links, &tree_set);
         let nodes: Shared<node::NodeSet> = Arc::new(RwLock::new(node::NodeSet::default()));
         factory
             .plant
@@ -99,7 +100,7 @@ impl Pipes {
             parts: BTreeMap::new(),
             drive_state: BTreeMap::new(),
             motors,
-            trees: trees::Trees::new(factory),
+            trees: trees::Trees::new(factory, tree_set),
             nodes,
             node_cfg: BTreeMap::new(),
             node_flights: BTreeMap::new(),
@@ -288,6 +289,7 @@ mod node_net;
 mod node_run;
 mod node_save;
 mod special;
+mod tree_settings;
 mod trees;
 mod trees_codec;
 use ends::{give_back, WorldEnds};

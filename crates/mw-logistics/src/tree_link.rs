@@ -10,14 +10,18 @@
 //! [`ItemStore`] for the source and one per target, in the order of [`TreeLink::target_cells`].
 
 mod fork;
+mod pump;
+mod settings;
 mod state;
 pub use state::{ForkState, TreeState};
 
 use crate::belt::Line;
 use crate::client::Shared;
+use crate::grid::MotorPort;
 use crate::junction::Junction;
 use crate::net_tree::{End, Segment as Seg, Start, Tree};
-use crate::store::ItemStore;
+use crate::pump::Pump;
+use crate::store::{ItemStore, Nothing};
 use crate::tier::{Class, Material, PipeRules, Size, TierRules};
 use crate::{Blocked, ItemId, Stack};
 use fork::{lock, Buf, ForkBuf, ForkIn, ForkOut, Ref};
@@ -33,6 +37,10 @@ pub struct TreeLink {
     source: Shared<dyn ItemStore>,
     targets: Vec<Shared<dyn ItemStore>>,
     now_ms: u64,
+    /// Pump at the root line's entry (an extractor pipe). Without one the root line pulls itself.
+    pump: Option<Pump>,
+    /// Grid port of a motor pump.
+    motor: Option<MotorPort>,
 }
 
 impl TreeLink {
@@ -109,6 +117,8 @@ impl TreeLink {
             source,
             targets,
             now_ms: 0,
+            pump: None,
+            motor: None,
         })
     }
 
@@ -178,10 +188,12 @@ impl TreeLink {
     fn refresh_free(&self) {
         for (f, b) in &self.forks {
             let mut b = lock(b);
+            let held = b.held.map(|s| s.item);
             let mut k = 0;
             for (i, s) in self.segs.iter().enumerate() {
                 if s.from == Start::Fork(*f) {
-                    b.free[k] = self.lines[i].entry_free();
+                    b.free[k] =
+                        self.lines[i].entry_free() && held.is_none_or(|it| self.has_room(i, it));
                     k += 1;
                 }
             }
@@ -199,6 +211,7 @@ impl TreeLink {
                 self.refresh_free();
                 let dt = t.saturating_sub(self.lines[i].now_ms());
                 let mut src: Box<dyn ItemStore> = match self.segs[i].from {
+                    Start::Root if self.pump.is_some() => Box::new(Nothing),
                     Start::Root => Box::new(Ref(self.source.clone())),
                     Start::Fork(f) => {
                         Box::new(ForkOut(self.fork_of(f).clone(), self.exit_index(i)))
@@ -207,10 +220,7 @@ impl TreeLink {
                 let mut dst: Box<dyn ItemStore> = match self.segs[i].to {
                     End::Fork(f) => Box::new(ForkIn(self.fork_of(f).clone())),
                     End::Target(_) => {
-                        let k = self.segs[..i]
-                            .iter()
-                            .filter(|s| matches!(s.to, End::Target(_)))
-                            .count();
+                        let k = self.target_index(i).expect("target segment");
                         Box::new(Ref(self.targets[k].clone()))
                     }
                 };
@@ -250,19 +260,24 @@ impl TreeLink {
 }
 
 impl PowerClient for TreeLink {
-    fn requests(&self, _: u64) -> Vec<LoadReq> {
-        Vec::new()
+    fn requests(&self, now_ms: u64) -> Vec<LoadReq> {
+        self.pump_requests(now_ms)
     }
 
     fn next_event_ms(&self, now_ms: u64) -> Option<u64> {
-        self.next_event().filter(|&t| t > now_ms)
+        [self.next_event(), self.pump_due()]
+            .into_iter()
+            .flatten()
+            .filter(|&t| t > now_ms)
+            .min()
     }
 
     fn deliver(&mut self, now_ms: u64) {
         self.advance_to(now_ms);
     }
 
-    fn step(&mut self, now_ms: u64, _: &[Watts]) {
+    fn step(&mut self, now_ms: u64, granted: &[Watts]) {
         self.advance_to(now_ms);
+        self.pump_step(now_ms, granted);
     }
 }

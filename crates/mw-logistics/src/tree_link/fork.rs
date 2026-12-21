@@ -44,8 +44,15 @@ impl ItemStore for ForkIn {
 pub(super) struct ForkOut(pub(super) ForkBuf, pub(super) usize);
 
 impl ItemStore for ForkOut {
-    fn give(&mut self, _: Stack) -> u32 {
-        0
+    /// Hands back what a limiter did not let through, so the fork keeps it for another exit.
+    fn give(&mut self, stack: Stack) -> u32 {
+        let mut b = lock(&self.0);
+        if b.held.is_some() {
+            return 0;
+        }
+        b.held = Some(stack);
+        b.choice = None;
+        stack.count
     }
     fn take(&mut self, max: u32, filter: &dyn Fn(ItemId) -> bool) -> Option<Stack> {
         let mut b = lock(&self.0);
@@ -72,6 +79,9 @@ impl ItemStore for Ref {
             .write()
             .unwrap_or_else(|e| e.into_inner())
             .give(stack)
+    }
+    fn held(&self, item: ItemId) -> Option<u32> {
+        self.0.read().unwrap_or_else(|e| e.into_inner()).held(item)
     }
     fn take(&mut self, max: u32, filter: &dyn Fn(ItemId) -> bool) -> Option<Stack> {
         self.0

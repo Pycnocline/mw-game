@@ -15,7 +15,7 @@ pub(super) type TreeKey = (BlockPos, Vec<BlockPos>, Vec<(BlockPos, u8)>);
 
 /// 一棵在跑的树和它接的两端。
 pub(super) struct TreeRun {
-    key: TreeKey,
+    pub(super) key: TreeKey,
     /// 第 0 项是源端，其余按 `TreeLink::target_cells` 的顺序。
     ends: Vec<End>,
     pub(super) tree: Tree,
@@ -31,8 +31,7 @@ pub(super) struct Trees {
 }
 
 impl Trees {
-    pub(super) fn new(factory: &mut Factory) -> Self {
-        let set: Shared<TreeSet> = Arc::new(RwLock::new(TreeSet::default()));
+    pub(super) fn new(factory: &mut Factory, set: Shared<TreeSet>) -> Self {
         factory.plant.add_client(Box::new(SharedTrees(set.clone())));
         Self {
             set,
@@ -119,6 +118,7 @@ impl Pipes {
             .zip(old_links)
             .map(Some)
             .collect();
+        self.keep_tree_drives(&old);
         let now = factory.plant.now_ms();
         let (mut runs, mut links, mut back) = (Vec::new(), Vec::new(), Vec::new());
         for (tree, ends, src, faces) in built {
@@ -176,6 +176,7 @@ impl Pipes {
             .unwrap_or_else(|e| e.into_inner())
             .replace(links);
         self.apply_lists();
+        self.apply_tree_settings(factory);
         back
     }
 

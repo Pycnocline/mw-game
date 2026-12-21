@@ -75,6 +75,10 @@ impl Pipes {
                 .find_map(|c| self.filters.get(c))
                 .cloned()
                 .unwrap_or_default();
+            // 有泵时线不自己取货，名单要给泵。
+            if let Some(pump) = &mut link.pump {
+                pump.whitelist = link.line.whitelist.clone();
+            }
         }
         drop(links);
         self.apply_limits();

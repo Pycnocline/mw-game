@@ -9,6 +9,7 @@ use super::*;
 use mw_logistics::conduit::Part;
 use mw_logistics::grid::MotorPort;
 use mw_logistics::links::LinkSet;
+use mw_logistics::tree_set::TreeSet;
 use mw_machine::{SiteKind, SiteSpec};
 use mw_power::{ChargeMode, Grid, LoadReq, Power as Watts, PowerClient};
 
@@ -24,24 +25,36 @@ pub(super) type MotorSlots = Shared<Vec<Option<usize>>>;
 pub(super) struct MotorPorts {
     pub links: Shared<LinkSet>,
     pub slots: MotorSlots,
+    /// 分叉管网：口序号与树一一对应。
+    pub trees: Shared<TreeSet>,
+    pub tree_slots: MotorSlots,
 }
 
 /// 动力机的电网状态：每条线的口序号，和上次登记到电网的口。
 pub(super) struct Motors {
     pub slots: MotorSlots,
+    pub tree_slots: MotorSlots,
     want: Vec<(BlockPos, SiteSpec)>,
 }
 
 impl Motors {
     /// 把端口刷新客户端挂到工厂上。
-    pub(super) fn attach(factory: &mut Factory, links: &Shared<LinkSet>) -> Self {
+    pub(super) fn attach(
+        factory: &mut Factory,
+        links: &Shared<LinkSet>,
+        trees: &Shared<TreeSet>,
+    ) -> Self {
         let slots: MotorSlots = Arc::new(RwLock::new(Vec::new()));
+        let tree_slots: MotorSlots = Arc::new(RwLock::new(Vec::new()));
         factory.plant.add_client(Box::new(MotorPorts {
             links: links.clone(),
             slots: slots.clone(),
+            trees: trees.clone(),
+            tree_slots: tree_slots.clone(),
         }));
         Self {
             slots,
+            tree_slots,
             want: Vec::new(),
         }
     }
@@ -54,6 +67,13 @@ impl PowerClient for MotorPorts {
         let stores = &grid.spec().stores;
         for (link, slot) in links.items.iter_mut().zip(slots.iter()) {
             if let (Some(m), Some(store)) = (&mut link.motor, slot.and_then(|i| stores.get(i))) {
+                m.port = store.port;
+            }
+        }
+        let slots = self.tree_slots.read().unwrap_or_else(|e| e.into_inner());
+        let mut trees = self.trees.write().unwrap_or_else(|e| e.into_inner());
+        for (link, slot) in trees.items.iter_mut().zip(slots.iter()) {
+            if let (Some(m), Some(store)) = (link.motor_mut(), slot.and_then(|i| stores.get(i))) {
                 m.port = store.port;
             }
         }
@@ -107,7 +127,11 @@ impl Pipes {
 
     /// 这条线的动力机端口和它的口序号，没有动力机或口还没登记时返回 `None`。
     pub(super) fn motor_for(&self, run: &Run, factory: &Factory) -> Option<(MotorPort, usize)> {
-        let head = *run.chain.cells.first()?;
+        self.motor_at(*run.chain.cells.first()?, factory)
+    }
+
+    /// 以 `head` 为源端第一格的动力机端口，直链和分叉管网共用。
+    pub(super) fn motor_at(&self, head: BlockPos, factory: &Factory) -> Option<(MotorPort, usize)> {
         let (pos, part) = self.drive_cell(head)?;
         if part != Part::SmallDriver {
             return None;

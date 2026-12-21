@@ -7,6 +7,7 @@ use mw_logistics::client::Shared;
 use mw_logistics::conduit::ConduitBlocks;
 use mw_logistics::net::BlockKinds;
 use mw_logistics::net_tree::{scan_tree, Tree};
+use mw_logistics::pump::{Drive, Pump};
 use mw_logistics::store::{Chest, ItemStore};
 use mw_logistics::tag::TagMap;
 use mw_logistics::tree_link::TreeLink;
@@ -68,9 +69,13 @@ struct Run {
 }
 
 fn run(items: u32, b_slots: usize) -> Run {
+    run_src(1, items, b_slots)
+}
+
+fn run_src(src_slots: usize, items: u32, b_slots: usize) -> Run {
     let tree = tee();
     assert_eq!(TreeLink::target_cells(&tree), vec![at(3, 2), at(5, 0)]);
-    let (src, a, b) = (chest(1), chest(4), chest(b_slots));
+    let (src, a, b) = (chest(src_slots), chest(4), chest(b_slots));
     src.write().unwrap().give(Stack {
         item: 1,
         count: items,
@@ -176,4 +181,88 @@ fn draining_returns_every_item_in_the_run() {
     let got = count(&r.a, 1) + count(&r.b, 1) + count(&r.src, 1);
     assert_eq!(out + got, 20);
     assert_eq!(r.link.in_transit(), 0);
+}
+
+#[test]
+fn the_root_filter_keeps_other_items_in_the_source() {
+    // 源箱有物品 1 和 2 各 8 件，入口只取 {2}：2 全部送到，1 一件不动。
+    let mut r = run_src(2, 0, 4);
+    r.src
+        .write()
+        .unwrap()
+        .set_slot(0, Some(Stack { item: 1, count: 8 }));
+    r.src
+        .write()
+        .unwrap()
+        .set_slot(1, Some(Stack { item: 2, count: 8 }));
+    r.link.set_root_filter(vec![2]);
+    r.link.deliver(90_000);
+    assert_eq!(count(&r.a, 2) + count(&r.b, 2), 8);
+    assert_eq!(count(&r.src, 1), 8);
+    assert_eq!(count(&r.a, 1) + count(&r.b, 1) + r.link.in_transit(), 0);
+}
+
+#[test]
+fn a_limiter_on_an_exit_sends_the_rest_the_other_way() {
+    // 出口 A（段 1）上限 4：第一包 4 件进 A 后 A 已满，其余 16 件全部改走 B。
+    let mut r = run(20, 4);
+    assert!(r.link.set_limit(1, Some(4)));
+    assert!(!r.link.set_limit(9, Some(4)));
+    r.link.deliver(90_000);
+    assert_eq!((count(&r.a, 1), count(&r.b, 1)), (4, 16));
+    assert_eq!(r.link.in_transit() + count(&r.src, 1), 0);
+}
+
+#[test]
+fn a_cap_that_is_not_a_whole_packet_loses_nothing() {
+    // 上限 6、每包 4：A 收 4 + 2，包里剩下的 2 件退回岔口，随后改走 B；共 6 + 14。
+    let mut r = run(20, 4);
+    r.link.set_limit(1, Some(6));
+    r.link.deliver(90_000);
+    assert_eq!((count(&r.a, 1), count(&r.b, 1)), (6, 14));
+    assert_eq!(r.link.in_transit() + count(&r.src, 1), 0);
+}
+
+#[test]
+fn a_hand_pump_moves_cargo_only_when_used() {
+    let mut r = run(20, 4);
+    r.link.set_pump(Some(Pump::started(Drive::Hand, 0)), None);
+    r.link.deliver(60_000);
+    assert_eq!(count(&r.src, 1), 20, "没人摇，货不动");
+    assert!(r.link.hand_pulse(60_000));
+    r.link.deliver(120_000);
+    let moved = 20 - count(&r.src, 1);
+    assert!(moved > 0 && moved <= 4);
+    assert_eq!(count(&r.a, 1) + count(&r.b, 1), moved);
+}
+
+#[test]
+fn a_clockwork_pump_pulses_once_per_turn_and_the_filter_applies() {
+    // 三圈发条每秒一次，共三包；名单 {2} 时源箱里的 1 不会被抽走。
+    let mut r = run_src(2, 0, 4);
+    r.src
+        .write()
+        .unwrap()
+        .set_slot(0, Some(Stack { item: 1, count: 40 }));
+    r.src
+        .write()
+        .unwrap()
+        .set_slot(1, Some(Stack { item: 2, count: 40 }));
+    r.link
+        .set_pump(Some(Pump::started(Drive::Clockwork { turns: 3 }, 0)), None);
+    r.link.set_root_filter(vec![2]);
+    let mut now = 0;
+    while let Some(t) = r.link.next_event_ms(now).filter(|&t| t <= 60_000) {
+        r.link.step(t, &[]);
+        now = t;
+    }
+    r.link.deliver(60_000);
+    let pulled = 40 - count(&r.src, 2);
+    assert!(pulled > 0 && pulled % 3 == 0, "三次脉冲各一包：{pulled}");
+    assert_eq!(count(&r.src, 1), 40);
+    assert_eq!(count(&r.a, 2) + count(&r.b, 2), pulled);
+    assert_eq!(
+        r.link.pump().map(|p| p.drive),
+        Some(Drive::Clockwork { turns: 0 })
+    );
 }

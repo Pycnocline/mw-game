@@ -12,14 +12,14 @@ use mw_power::PowerClient;
 
 const DRIVE_VERSION: u8 = 1;
 const HAND: u8 = 0;
-const CLOCKWORK: u8 = 1;
+pub(super) const CLOCKWORK: u8 = 1;
 
 /// 一台驱动的可存状态。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct DriveState {
-    kind: u8,
-    turns: u32,
-    next_ms: u64,
+    pub(super) kind: u8,
+    pub(super) turns: u32,
+    pub(super) next_ms: u64,
 }
 
 pub(super) fn neighbours(p: BlockPos) -> [BlockPos; 6] {
@@ -54,7 +54,11 @@ impl Pipes {
 
     /// 这条线的泵：源端第一格是抽取管才有。没有驱动件或动力机未接电时是不会脉冲的手动泵。
     pub(super) fn pump_for(&self, run: &Run, now_ms: u64) -> Option<Pump> {
-        let head = *run.chain.cells.first()?;
+        self.pump_at(*run.chain.cells.first()?, now_ms)
+    }
+
+    /// 以 `head` 为源端第一格的泵：该格是抽取管才有。直链和分叉管网共用。
+    pub(super) fn pump_at(&self, head: BlockPos, now_ms: u64) -> Option<Pump> {
         if self.specials.get(&head) != Some(&Special::Extractor) {
             return None;
         }
@@ -126,7 +130,8 @@ impl Pipes {
             };
             link.pump = Some(pump);
         }
-        done
+        drop(links);
+        done | self.actuate_trees(part, kind, now_ms)
     }
 
     /// 保存所有驱动状态：线上正在跑的泵，加上暂存的。
@@ -141,6 +146,8 @@ impl Pipes {
                 rows.insert(head, s);
             }
         }
+        drop(links);
+        rows.extend(self.tree_drive_rows());
         let mut out = vec![DRIVE_VERSION];
         out.extend((rows.len() as u32).to_le_bytes());
         for (p, s) in rows {
@@ -209,12 +216,13 @@ impl Pipes {
             }
         }
         drop(links);
+        self.load_tree_drives();
         self.dirty = true;
         Ok(())
     }
 }
 
-fn state_of(pump: &Pump) -> Option<DriveState> {
+pub(super) fn state_of(pump: &Pump) -> Option<DriveState> {
     match pump.drive {
         Drive::Clockwork { turns } => Some(DriveState {
             kind: CLOCKWORK,
