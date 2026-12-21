@@ -1,4 +1,5 @@
-//! 联机发布规模曲线：服务端每刻把 N 个生物的位姿增量编码入帧并供客户端追赶。
+//! 联机与熔炼规则的规模曲线。`network_publish`：每刻把 N 个生物的位姿增量编码入帧并供客户端追赶；
+//! `furnaces`：N 座熔炉逐刻推进熔炼规则，不含服务端的补算调度。
 //! cargo run --release --locked --example publish_curve -- [--ticks 400] [--out 文件.json]
 //! 输出的 `cases` 条目与根工作区 `scale_curve` 同形，统计由 `tools/` 下的脚本完成。
 #![deny(missing_docs, unsafe_code)]
@@ -6,11 +7,13 @@
 #[allow(dead_code)]
 mod scale_curve {
     pub(super) mod alloc;
+    pub(super) mod furnaces;
     pub(super) mod tick;
 }
 
 use scale_curve::alloc;
-use scale_curve::tick::{case_json, report_json, tier, Plan};
+use scale_curve::furnaces::Furnaces;
+use scale_curve::tick::{case_json, report_json, tier, Plan, Tier};
 
 use mw_network::sync::{ActorPublication, MAX_REPLY_BYTES};
 use mw_runtime::{ActorDelta, ActorPose, NameTable};
@@ -18,7 +21,25 @@ use mw_runtime::{ActorDelta, ActorPose, NameTable};
 #[global_allocator]
 static GLOBAL: alloc::CountingAlloc = alloc::CountingAlloc;
 
+type Case = (
+    &'static str,
+    &'static str,
+    &'static str,
+    fn(usize, Plan) -> Tier,
+);
+
 const SIZES: [usize; 3] = [1_000, 10_000, 40_000];
+const CASES: [Case; 2] = [
+    (
+        "network_publish",
+        "actors",
+        "单帧受协议体积上限限制，十万个增量单批会被拒绝（TooLarge）；默认上限 4 万，分片发布见 1073。",
+        |n, plan| tier(n, plan, scene, step, |s| s.digest),
+    ),
+    ("furnaces", "furnaces", "", |n, plan| {
+        tier(n, plan, Furnaces::build, Furnaces::step, Furnaces::digest)
+    }),
+];
 
 struct Scene {
     publication: ActorPublication,
@@ -58,7 +79,7 @@ fn step(s: &mut Scene) {
 
 fn main() {
     let (mut warmup, mut ticks, mut out) = (40_usize, 400_usize, None);
-    let (mut max_n, mut time_only) = (usize::MAX, false);
+    let (mut max_n, mut time_only, mut only) = (usize::MAX, false, None::<String>);
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         let mut number = || args.next().unwrap().parse::<usize>().unwrap();
@@ -68,8 +89,13 @@ fn main() {
             "--max-n" => max_n = number(),
             "--time-only" => time_only = true,
             "--full" => {} // 不追加档位，只为与其他工作区的参数一致。
-            "--list" => return println!("network_publish actors {SIZES:?} full+[]"),
-            "--only" => assert_eq!(args.next().as_deref(), Some("network_publish")),
+            "--list" => {
+                for (name, unit, ..) in CASES {
+                    println!("{name} {unit} {SIZES:?} full+[]");
+                }
+                return;
+            }
+            "--only" => only = args.next(),
             "--out" => out = args.next(),
             _ => panic!("unknown option {arg}"),
         }
@@ -79,13 +105,20 @@ fn main() {
         ticks,
         time_only,
     };
-    let tiers: Vec<_> = SIZES
-        .into_iter()
-        .filter(|&n| n <= max_n)
-        .map(|n| tier(n, plan, scene, step, |s| s.digest))
+    let picked = |name: &str| {
+        only.as_ref()
+            .is_none_or(|o| o.split(',').any(|x| x == name))
+    };
+    let cases: Vec<String> = CASES
+        .iter()
+        .filter(|(name, ..)| picked(name))
+        .map(|(name, unit, note, run)| {
+            let sizes = SIZES.into_iter().filter(|&n| n <= max_n);
+            let tiers: Vec<_> = sizes.map(|n| run(n, plan)).collect();
+            case_json(name, unit, note, &tiers)
+        })
         .collect();
-    let note = "单帧受协议体积上限限制，十万个增量单批会被拒绝（TooLarge）；默认上限 4 万，分片发布见 1073。";
-    let json = report_json(&[case_json("network_publish", "actors", note, &tiers)]);
+    let json = report_json(&cases);
     match out {
         Some(path) => std::fs::write(path, json).unwrap(),
         None => println!("{json}"),

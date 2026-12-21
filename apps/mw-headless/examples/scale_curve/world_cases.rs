@@ -1,4 +1,4 @@
-//! 物流链路、电网储能与存档：全部走世界命令，与真实宿主同一路径。
+//! 物流链路、电网储能与存档：全部走世界命令，与无界面宿主同一路径。
 use super::tick::{SEED, TICK_MS};
 use mw_mod_gridstore::{GridStoreModule, GRIDSTORE_ID};
 use mw_mod_logistics::{LogisticsModule, LOGISTICS_ID};

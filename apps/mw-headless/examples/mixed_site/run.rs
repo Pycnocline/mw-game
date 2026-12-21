@@ -81,7 +81,7 @@ fn fnv(domains: &BTreeMap<String, Vec<u8>>) -> u64 {
 }
 
 /// 一步：喂事件，再按游戏时间推进，各分项累加到 `ns`。
-fn step(site: &mut Site, pool: Option<&SimPool>, ns: &mut [u64; 7]) -> Result<(), String> {
+pub fn step(site: &mut Site, pool: Option<&SimPool>, ns: &mut [u64; 7]) -> Result<(), String> {
     let start = Instant::now();
     let events = site.world.drain_events();
     let mut lost = site.chests.on_events(&site.world, &events);
@@ -112,6 +112,17 @@ fn step(site: &mut Site, pool: Option<&SimPool>, ns: &mut [u64; 7]) -> Result<()
         })?;
     ns[6] += start.elapsed().as_nanos() as u64;
     Ok(())
+}
+
+/// 全部存档域的摘要。
+pub fn digest(site: &mut Site) -> Result<u64, String> {
+    let mut store = Mem::default();
+    let failed = site.state.save_domains(&mut store);
+    if failed.is_empty() {
+        Ok(fnv(&store.0))
+    } else {
+        Err(format!("存档失败 {failed:?}"))
+    }
 }
 
 /// 跑 `warmup` 步预热和 `steps` 步测量，再存档 `saves` 次。
@@ -171,6 +182,7 @@ pub fn run(
             .map(|i| u64::from(chest.count_of(i)))
             .sum::<u64>();
     }
+    let digest = digest(&mut site)?;
     let run = Run {
         threads,
         phases: samples.iter().map(|v| dist(v)).collect::<Result<_, _>>()?,
@@ -179,7 +191,7 @@ pub fn run(
         live_bytes: after.live - before.live,
         save: dist(&save)?,
         save_bytes: store.0.values().map(|v| v.len() as u64).sum(),
-        digest: fnv(&store.0),
+        digest,
         worked,
         in_transit: site.state.industry.pipes().in_transit(),
         delivered,

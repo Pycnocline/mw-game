@@ -15,11 +15,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 FORMAT = "mw-game/scale-samples/v1"
-# 工作区目录、包名、示例名、场景源码（对照版本默认换成当前版本的这些文件）。
+# 工作区目录、包名、示例名、示例所在目录。
 SUITES = [
     (".", "mw-headless", "scale_curve", "apps/mw-headless/examples"),
     ("network", "mw-network", "publish_curve", "network/examples"),
+    (".", "mw-headless", "mixed_curve", "apps/mw-headless/examples"),
+    (".", "mw-headless", "site_curve", "apps/mw-headless/examples"),
 ]
+# 各示例共用的场景源码子目录。对照版本默认换成当前版本的示例与这些目录。
+SCENES = ("scale_curve", "mixed_site")
 
 
 def run(cmd, **kwargs):
@@ -49,8 +53,9 @@ def cpu_set(text):
 class Side:
     """一个待测版本：源码树加构建好的示例。给了 only 时，凑齐这些场景就不再构建其余工作区。"""
 
-    def __init__(self, label, tree, suites=SUITES, only=None):
-        self.label, self.tree, self.cases = label, Path(tree), {}
+    def __init__(self, label, tree, suites=SUITES, only=None, optional=False):
+        """optional：某组场景在这个版本上构建不了就记进 broken 并跳过，不中断其余各组。"""
+        self.label, self.tree, self.cases, self.broken = label, Path(tree), {}, []
         for workspace, package, example, _ in suites:
             if only and set(only) <= self.cases.keys():
                 break
@@ -58,7 +63,13 @@ class Side:
             # 当成最新的直接复用，于是拿同一个二进制自己比自己。
             target = (self.tree / workspace / "target").resolve()
             cmd = ["cargo", "build", "--release", "--locked", "-p", package, "--example", example]
-            run([*cmd, "--target-dir", str(target)], cwd=self.tree / workspace)
+            try:
+                run([*cmd, "--target-dir", str(target)], cwd=self.tree / workspace)
+            except subprocess.CalledProcessError:
+                if not optional:
+                    raise
+                self.broken.append(example)
+                continue
             built = target / "release" / "examples" / (example + (".exe" if os.name == "nt" else ""))
             listed = subprocess.run([built, "--list"], check=True, capture_output=True, text=True, encoding="utf-8")
             for line in listed.stdout.splitlines():
@@ -140,8 +151,10 @@ def checkout(ref, where, overlay=True, suites=SUITES):
     for *_, example, source in suites if overlay else []:
         (where / source).mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / source / f"{example}.rs", where / source / f"{example}.rs")
-        shutil.rmtree(where / source / "scale_curve", ignore_errors=True)
-        shutil.copytree(ROOT / source / "scale_curve", where / source / "scale_curve")
+        for scene in SCENES:
+            if (ROOT / source / scene).is_dir():
+                shutil.rmtree(where / source / scene, ignore_errors=True)
+                shutil.copytree(ROOT / source / scene, where / source / scene)
     return commit
 
 

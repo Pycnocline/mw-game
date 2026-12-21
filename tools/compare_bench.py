@@ -6,7 +6,7 @@
   python3 -B tools/compare_bench.py --self-check                  判定器自检
 
 退出码：0 没有退化，1 有确认的退化，2 自检不符合预期或参数错误，3 有变慢但不确定，
-4 没测完（构建失败、取不到基线等）。读法见 docs/guides/scale-bench.md。
+4 没测完（构建失败、取不到基线、有场景在基线上构建不了等）。读法见 docs/guides/scale-bench.md。
 """
 
 import argparse
@@ -50,12 +50,21 @@ def self_check(rounds, cpus):
 
 
 def pick_cases(base, head, only):
-    """两侧都有的场景。点名的场景缺了要报错，不能静默少测。"""
-    both = [c for c in head.cases if c in base.cases]
-    missing = sorted(set(only or []) - set(both))
-    if missing:
-        raise ValueError("没有这些场景：" + "、".join(missing))
-    return [c for c in both if not only or c in only]
+    """返回 (能测的场景, 基线上没有因而测不了的场景)。当前版本里没有的名字算写错，直接报错。"""
+    unknown = sorted(set(only or []) - head.cases.keys())
+    if unknown:
+        raise ValueError("没有这些场景：" + "、".join(unknown))
+    wanted = [c for c in head.cases if not only or c in only]
+    return [c for c in wanted if c in base.cases], [c for c in wanted if c not in base.cases]
+
+
+def exit_code(doc):
+    """确认的退化优先；有场景没测成就不能算通过。"""
+    if bench_judge.regressions(doc["rows"]):
+        return 1
+    if doc["skipped"] or doc["empty"] or not doc["rows"]:
+        return 4
+    return 3 if bench_judge.listed(doc["rows"], "maybe-slower") else 0
 
 
 def measure(args, cpus, reason, out):
@@ -67,20 +76,27 @@ def measure(args, cpus, reason, out):
         where = Path(tmp) / "tree"
         try:
             commit = bench_exec.checkout(ref, where, overlay=not args.base_scenes)
-            sides = [bench_exec.Side("base", where, only=only), bench_exec.Side("head", bench_exec.ROOT, only=only)]
+            sides = [
+                bench_exec.Side("base", where, only=only, optional=True),
+                bench_exec.Side("head", bench_exec.ROOT, only=only),
+            ]
+            cases, skipped = pick_cases(*sides, only)
             doc = {
                 "format": FORMAT, "base": commit, "head": bench_exec.git("rev-parse", "HEAD"),
                 "head_dirty": bool(bench_exec.git("status", "--porcelain", "--untracked-files=no")),
                 "full": args.full, "rounds": args.rounds, "system": bench_exec.machine(cpus, reason),
+                "skipped": skipped, "empty": [],
                 "rows": [], "base_cases": [], "cases": [],
             }
-            for case in pick_cases(*sides, only):
+            for case in cases:
                 print(f"测量 {case}（每侧 {args.rounds} 轮）", flush=True)
                 pair, rows = bench_judge.measure_pair(sides, case, args.rounds, flags, cpus)
                 if sides[0].same_binary(sides[1], case):
                     for row in rows:
                         row["note"] += " 两侧二进制相同"
                 doc["rows"] += rows
+                if only and not rows:
+                    doc["empty"].append(case)
                 for key, series in zip(("base_cases", "cases"), pair, strict=True):
                     doc[key].append(bench_judge.curve_case(series))
                 save(doc, out)
@@ -103,7 +119,9 @@ def render(doc):
     return "\n\n".join([
         "# 性能对比", f"基线 `{doc['base'][:12]}`，当前 `{doc['head'][:12]}`{'（含未提交改动）' if doc['head_dirty'] else ''}，"
         f"每批每侧 {doc['rounds']} 轮，{pinned}，{system['cpu']}，{system['rustc']}。",
-        "判定：" + bench_judge.headline(doc["rows"]),
+        *(["**没测完**：基线上构建不了 " + "、".join(doc["skipped"]) + "，构建错误见日志。"] if doc["skipped"] else []),
+        *(["**没测完**：点名的 " + "、".join(doc["empty"]) + " 没有不超过 --max-n 的档位。"] if doc["empty"] else []),
+        "判定：" + (bench_judge.headline(doc["rows"]) if doc["rows"] else "没有测到任何场景。"),
         bench_judge.render_compare(doc["rows"]), "## 当前版本的分布", bench_judge.render_curve(doc["cases"]),
         "## 规模斜率", check_scale_slope.render(slopes),
     ]) + "\n"
@@ -131,9 +149,7 @@ def main(argv=None):
     doc = measure(args, cpus, reason, bench_exec.ROOT / args.out_dir)
     print(render(doc))
     print(f"报告目录：{bench_exec.ROOT / args.out_dir}")
-    if bench_judge.regressions(doc["rows"]):
-        return 1
-    return 3 if bench_judge.listed(doc["rows"], "maybe-slower") else 0
+    return exit_code(doc)
 
 
 if __name__ == "__main__":
