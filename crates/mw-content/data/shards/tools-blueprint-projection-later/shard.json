@@ -1,0 +1,15 @@
+{
+ "group": "tools-blueprint-projection-later",
+ "entries": [
+  {"id": "base:blueprint_sheet", "kind": "item", "tier": 0, "fields": {"class": "blueprint", "records": ["size", "palette", "cell_ids", "machine_config_optional"], "format": "text"}},
+  {"id": "base:blueprint_scanner", "kind": "item", "tier": 1, "fields": {"class": "tool", "saves": "selection_as_blueprint", "format_version": 1}},
+  {"id": "base:projection_marker", "kind": "block", "tier": 1, "fields": {"class": "marker", "saved_with_world": true, "team_shared": true, "view_modes": ["all", "current_layer", "errors_only"]}},
+  {"id": "base:blueprint_book", "kind": "item", "tier": 1, "fields": {"class": "blueprint", "capacity": 16, "switch_by": "name", "team_share_keeps_author": true}},
+  {"id": "base:ui_blueprint_transform", "kind": "data", "fields": {"rotate_step_degrees": 90, "mirror": "left_right", "translate": true, "machine_facing_follows": true}},
+  {"id": "base:ui_blueprint_materials", "kind": "data", "fields": {"columns": ["need", "placed", "in_backpack", "in_warehouse"], "export": "purchase_list_for_recipe_query"}},
+  {"id": "base:ui_blueprint_selection", "kind": "data", "fields": {"markers": 2, "save": ["overwrite", "save_as"], "named": true}},
+  {"id": "base:ui_blueprint_unload", "kind": "data", "fields": {"unload_current": true, "keeps_position_record": true, "reload_to_same_place": true}},
+  {"id": "base:ui_blueprint_showhide", "kind": "data", "fields": {"settings": ["visible", "opacity", "highlight_missing"], "local_only": true, "changes_world": false}},
+  {"id": "base:ui_blueprint_layers", "kind": "data", "fields": {"modes": ["all", "current_layer", "errors_only"], "layer_keys": "up_down", "shortfall_per_block": true}}
+ ]
+}

@@ -15,6 +15,7 @@ pub mod magic_wand_industrial_assembly;
 pub mod material;
 pub mod tool;
 pub mod tools_accessory_slots;
+pub mod tools_blueprint_projection_later;
 pub mod tools_modular_tools_1;
 pub mod tools_modular_tools_2;
 pub mod tools_modular_tools_3;
