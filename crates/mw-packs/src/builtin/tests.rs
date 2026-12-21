@@ -124,15 +124,16 @@ fn open_variants_are_appended_after_every_placeholder() {
     let mut with = Registry::new();
     reg.register_blocks_at(&plan, crate::BlockStage::Tail, &mut with)
         .unwrap();
-    let names = mw_mod_blocks::open_blocks();
     let end = with.lookup("base:freq_chest").unwrap().0 as usize;
     assert_eq!(end + 1, with.len());
     assert_eq!(crate::register_frequency_chest(&mut with).unwrap(), 0);
+    let names = mw_mod_blocks::open_blocks();
+    let len = with.len();
     for (i, name) in names.iter().enumerate() {
         let id = with.lookup(name).unwrap_or_else(|| panic!("缺少 {name}"));
         assert_eq!(
             id.0 as usize,
-            end - names.len() + i,
+            len - 1 - names.len() + i,
             "{name} 在同频箱之前的原有编号不能移动"
         );
     }
