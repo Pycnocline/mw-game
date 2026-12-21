@@ -10,6 +10,8 @@
 mod codec;
 mod store;
 mod store_codec;
+mod table;
+mod table_codec;
 mod tuning;
 use mw_magic::{cauldron, Essence, Infusion, Spectrum, CAULDRON_MS, ESSENCE_COUNT};
 use mw_rites::{check_circle, feed_finish_ms, FeedPlan, Source};
@@ -17,7 +19,11 @@ use mw_runtime::{BuildError, Builder, Context, Module, System, Wake};
 use std::collections::BTreeMap;
 
 pub use store::{EssenceStore, StoreView, STORE_ID};
-pub use tuning::MAX_CELLS;
+pub use table::{InfusionTable, TableView, TABLE_ID};
+pub use tuning::{MAX_CELLS, TABLE_TANK_T1, TABLE_TANK_T2};
+
+/// 一级与二级注谐台方块。
+pub const TABLE_BLOCKS: [&str; 2] = ["base:infusion_table_t1", "base:infusion_table_t2"];
 
 /// 谐质存储终端方块。
 pub const STORE_BLOCK: &str = "base:essence_terminal";
@@ -261,7 +267,7 @@ pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
     deps: &[],
     conflicts: &[],
     namespaces: &["magic"],
-    domains: &[MAGIC_ID, STORE_ID],
+    domains: &[MAGIC_ID, STORE_ID, TABLE_ID],
 };
 
 /// 谐质存储终端站点模块，供站点宿主装入。
@@ -275,5 +281,19 @@ impl Module for EssenceStoreModule {
         reg.kind("block");
         reg.ids("block", [STORE_BLOCK.to_owned()])?;
         b.system(mw_runtime::sites::Sites::<EssenceStore>::new(b.seed()))
+    }
+}
+
+/// 注谐台站点模块，供站点宿主装入。
+pub struct InfusionTableModule;
+impl Module for InfusionTableModule {
+    fn id(&self) -> &'static str {
+        TABLE_ID
+    }
+    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
+        let reg = b.registry();
+        reg.kind("block");
+        reg.ids("block", TABLE_BLOCKS.map(str::to_owned))?;
+        b.system(mw_runtime::sites::Sites::<InfusionTable>::new(b.seed()))
     }
 }
