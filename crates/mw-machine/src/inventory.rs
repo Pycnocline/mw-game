@@ -15,7 +15,7 @@ impl Slot {
     }
 }
 
-// Keep a single item inline. Slots persist even when their count reaches zero.
+// Keep a single item inline. A drained slot stays in memory but is not saved.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 enum Slots {
     #[default]
@@ -49,16 +49,12 @@ impl Slots {
 pub struct Inventory {
     slots: Slots,
     default_cap: u32,
-    // Legacy machine faces touched every id up to the first match. Retain
-    // those empty default slots for saves without building a tree of misses.
-    probed: u32,
 }
 
 impl PartialEq for Inventory {
     fn eq(&self, other: &Self) -> bool {
         self.default_cap == other.default_cap
-            && ((self.probed == other.probed && self.slots == other.slots)
-                || self.raw_slots() == other.raw_slots())
+            && (self.slots == other.slots || self.raw_slots() == other.raw_slots())
     }
 }
 
@@ -67,7 +63,6 @@ impl Inventory {
         Self {
             slots: Slots::Empty,
             default_cap,
-            probed: 0,
         }
     }
 
@@ -146,8 +141,8 @@ impl Inventory {
         taken
     }
 
-    // Equivalent to trying extract(id, max) for every id in 0..end until
-    // the first success, including its observable effect on saved empty slots.
+    // Take from the lowest id below `end` that has stock, without creating
+    // slots for the ids in between.
     pub(crate) fn take_first(&mut self, end: ItemId, max: u32) -> Option<(ItemId, u32)> {
         let first = self
             .slots
@@ -155,22 +150,21 @@ impl Inventory {
             .take_while(|&(&id, _)| id < end)
             .find(|(_, slot)| slot.count > 0 && max > 0)
             .map(|(&id, _)| id);
-        self.probed = self.probed.max(first.unwrap_or(end));
         first.map(|id| (id, self.extract(id, max)))
     }
 
-    /// Every slot as `(item, count, reserved, cap)`, ascending by item, for saving.
+    fn is_blank(&self, count: u32, reserved: u32, cap: u32) -> bool {
+        count == 0 && reserved == 0 && cap == self.default_cap
+    }
+
+    /// Slots worth saving as `(item, count, reserved, cap)`, ascending by item.
+    /// An empty slot at the default capacity says nothing and is left out.
     pub(crate) fn raw_slots(&self) -> Vec<(ItemId, u32, u32, u32)> {
-        let mut out = Vec::with_capacity(self.probed as usize);
-        let mut gaps = 0..self.probed;
-        for (&id, slot) in self.slots.iter() {
-            let until = id.min(self.probed);
-            out.extend((gaps.start..until).map(|i| (i, 0, 0, self.default_cap)));
-            gaps.start = id.saturating_add(1);
-            out.push((id, slot.count, slot.reserved, slot.cap));
-        }
-        out.extend(gaps.map(|i| (i, 0, 0, self.default_cap)));
-        out
+        self.slots
+            .iter()
+            .filter(|(_, s)| !self.is_blank(s.count, s.reserved, s.cap))
+            .map(|(&id, s)| (id, s.count, s.reserved, s.cap))
+            .collect()
     }
 
     /// Put a slot back exactly as saved. Stock plus reservation is clamped to the
@@ -178,17 +172,9 @@ impl Inventory {
     pub(crate) fn restore_slot(&mut self, item: ItemId, count: u32, reserved: u32, cap: u32) {
         let reserved = reserved.min(cap);
         let count = count.min(cap - reserved);
-        // Saved slots arrive in id order. Keep a dense default prefix
-        // compact across reloads, but always overwrite existing real slots.
-        if item == self.probed && item < u32::MAX {
-            self.probed += 1;
-            if count == 0
-                && reserved == 0
-                && cap == self.default_cap
-                && self.slots.get(item).is_none()
-            {
-                return;
-            }
+        // Older saves listed every blank slot; do not rebuild them.
+        if self.is_blank(count, reserved, cap) && self.slots.get(item).is_none() {
+            return;
         }
         *self.slot(item) = Slot {
             count,
@@ -259,24 +245,23 @@ mod tests {
     }
 
     #[test]
-    fn lazy_prefix_stays_sparse_across_save_and_preserves_reservations() {
+    fn blank_slots_are_neither_saved_nor_rebuilt() {
         let mut inv = Inventory::new(10);
         inv.reserve(500, 3);
         assert_eq!(inv.take_first(1024, 1), None);
-        assert!(matches!(inv.slots, Slots::One(500, _)));
-        let saved = inv.raw_slots();
-        assert_eq!(saved.len(), 1024);
-        assert_eq!(saved[500], (500, 0, 3, 10));
+        assert_eq!(inv.extract(7, 1), 0);
+        assert_eq!(inv.raw_slots(), [(500, 0, 3, 10)]);
         let mut restored = Inventory::new(10);
-        for (id, count, reserved, cap) in saved {
+        restored.restore_slot(2, 0, 0, 10);
+        assert!(matches!(restored.slots, Slots::Empty));
+        for (id, count, reserved, cap) in inv.raw_slots() {
             restored.restore_slot(id, count, reserved, cap);
         }
         assert_eq!(restored, inv);
-        assert!(matches!(restored.slots, Slots::One(500, _)));
         restored.commit(500, 3);
         assert_eq!(restored.take_first(500, 1), None);
         assert_eq!(restored.take_first(501, 1), Some((500, 1)));
-        assert_eq!(restored.raw_slots()[500], (500, 2, 0, 10));
+        assert_eq!(restored.raw_slots(), [(500, 2, 0, 10)]);
     }
 
     #[test]
@@ -287,7 +272,7 @@ mod tests {
         inv.restore_slot(0, 5, 7, 3);
         assert_eq!(inv.raw_slots(), [(0, 0, 3, 3)]);
         assert_eq!(inv.extract(9, 1), 0);
-        assert_eq!(inv.raw_slots(), [(0, 0, 3, 3), (9, 0, 0, 0)]);
+        assert_eq!(inv.raw_slots(), [(0, 0, 3, 3)]);
         inv.restore_slot(9, 3, 4, 6);
         assert_eq!(inv.raw_slots(), [(0, 0, 3, 3), (9, 2, 4, 6)]);
         assert_eq!(inv.space(1), 0);

@@ -261,7 +261,8 @@ fn catalog_pulls_observe_filters_and_shared_priority_at_the_same_instant() {
     let mut source = range.write().unwrap();
     let mut sink = Chest::new(1, 64);
     line.advance(0, &mut *source, &mut sink);
-    assert_eq!(factory.plant.machine(id).capture().output.len(), 64);
+    // 取货探过的空格子不进存档。
+    assert!(factory.plant.machine(id).capture().output.is_empty());
     for item in [15, 41, 63] {
         factory.plant.machine_mut(id).output.insert(item, 1);
     }
