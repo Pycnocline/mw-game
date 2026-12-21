@@ -89,18 +89,48 @@ pub enum DrawCmd {
 #[derive(Clone, Debug, Default)]
 pub struct DrawList {
     pub cmds: Vec<DrawCmd>,
+    /// 按容器窗口的浅色外观画，见 [`crate::skin`]。
+    pub(crate) light: bool,
 }
 
 impl DrawList {
     pub fn fill(&mut self, rect: Rect, color: Color) {
+        let color = if self.light {
+            crate::skin::fill(color)
+        } else {
+            color
+        };
         self.cmds.push(DrawCmd::Fill { rect, color });
     }
 
     pub fn frame(&mut self, rect: Rect, color: Color, width: f32) {
+        let color = if self.light {
+            crate::skin::frame(color)
+        } else {
+            color
+        };
         self.cmds.push(DrawCmd::Frame { rect, color, width });
     }
 
     pub fn text(
+        &mut self,
+        x: f32,
+        y: f32,
+        text: impl Into<String>,
+        size: f32,
+        color: Color,
+        align: Align,
+    ) {
+        let color = if self.light {
+            crate::skin::text(color)
+        } else {
+            color
+        };
+        self.plain_text(x, y, text, size, color, align);
+    }
+
+    /// 不随外观换色的文字：格子上的数量、深底提示框。
+    pub(crate) fn plain_text(
         &mut self,
         x: f32,
         y: f32,

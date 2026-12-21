@@ -1,25 +1,24 @@
-//! 查询栏的输入：点物品看配方、滚轮翻列表、搜索框打字。
+//! 查询栏的输入：点物品看配方、翻页、搜索框打字、书签。
 
-use mw_items::ItemId;
+use mw_items::{ItemId, ItemRegistry};
 
-use super::{DockMode, LookupDock};
+use super::{DockMode, LookupDock, Placement};
 use crate::action::UiAction;
-use crate::draw::Rect;
 use crate::input::{Button, Key, UiEvent};
-use crate::Data;
+use crate::recipe_window::Target;
 
 impl LookupDock {
     /// 处理一个事件。返回 `None` 表示查询栏不要它，交给下面的窗口；
-    /// 返回 `Some` 表示已被查询栏吃掉。`rect` 是查询栏位置，`data` 的配方表已按范围过滤。
-    /// `marks` 是收藏的物品标识，Shift 点或中键点物品格时改它。
-    pub fn event(
+    /// 返回 `Some` 表示已被吃掉。`marks` 是收藏的物品标识，Shift 点或中键点物品格时改它。
+    pub(crate) fn event(
         &mut self,
-        rect: Rect,
+        place: Placement,
         ev: &UiEvent,
-        data: &Data,
+        reg: &ItemRegistry,
         marks: &mut Vec<String>,
     ) -> Option<Vec<UiAction>> {
-        let inside = rect.contains(self.pointer.0, self.pointer.1);
+        let (x, y) = self.pointer;
+        let inside = place.rect.contains(x, y) || place.mark.contains(x, y);
         match *ev {
             UiEvent::Move { x, y } => {
                 self.pointer = (x, y);
@@ -39,22 +38,15 @@ impl LookupDock {
                 self.focus = false;
                 Some(vec![])
             }
-            UiEvent::Key(Key::Tab) if self.focus => {
-                self.flip();
-                Some(vec![])
-            }
             UiEvent::Scroll(d) if inside => {
-                let total = self.cache.order(data.items, &self.query, marks).len();
-                let max = total
-                    .div_ceil(Self::cols(rect))
-                    .saturating_sub(Self::rows(rect));
-                self.scroll = (self.scroll as i32 + d).clamp(0, max as i32) as usize;
+                let pages = self.pages(place.rect, reg, marks);
+                self.turn(d.signum(), pages);
                 Some(vec![])
             }
             UiEvent::Press { button, shift } if inside => {
                 let bookmark = shift || button == Button::Middle;
-                if !(bookmark && self.toggle_mark(rect, data, marks)) {
-                    self.press(rect, button, data, marks);
+                if !(bookmark && self.toggle_mark(place, reg, marks)) {
+                    self.press(place, button, reg, marks);
                 }
                 Some(vec![])
             }
@@ -67,20 +59,25 @@ impl LookupDock {
         }
     }
 
-    fn cell_at(&self, rect: Rect, data: &Data, marks: &[String]) -> Option<ItemId> {
+    fn cell_at(&self, place: Placement, reg: &ItemRegistry, marks: &[String]) -> Option<ItemId> {
         let (x, y) = self.pointer;
-        self.cells(rect, data.items, marks)
+        self.cells(place.rect, reg, marks)
             .into_iter()
             .find(|(r, _)| r.contains(x, y))
             .map(|(_, id)| id)
     }
 
     /// 指针下有物品格时切换它的收藏状态。
-    fn toggle_mark(&mut self, rect: Rect, data: &Data, marks: &mut Vec<String>) -> bool {
-        let Some(id) = self.cell_at(rect, data, marks) else {
+    fn toggle_mark(
+        &mut self,
+        place: Placement,
+        reg: &ItemRegistry,
+        marks: &mut Vec<String>,
+    ) -> bool {
+        let Some(id) = self.cell_at(place, reg, marks) else {
             return false;
         };
-        let key = &data.items.get(id).key;
+        let key = &reg.get(id).key;
         match marks.iter().position(|k| k == key) {
             Some(i) => {
                 marks.remove(i);
@@ -90,43 +87,30 @@ impl LookupDock {
         true
     }
 
-    fn press(&mut self, rect: Rect, button: Button, data: &Data, marks: &[String]) {
+    fn press(&mut self, place: Placement, button: Button, reg: &ItemRegistry, marks: &[String]) {
         let (x, y) = self.pointer;
-        self.focus = Self::search_box(rect).contains(x, y);
-        if let Some(id) = self.cell_at(rect, data, marks) {
-            // 左键看怎么做，右键看能用来做什么；流体页里只换筛选的物品。
-            let mode = if self.mode == DockMode::Fluids {
-                DockMode::Fluids
-            } else if button == Button::Right {
+        let rect = place.rect;
+        self.focus = Self::search_box(rect, place.mark).contains(x, y);
+        let (prev, next) = Self::arrows(rect);
+        if place.mark.contains(x, y) {
+            self.only_marks = !self.only_marks;
+            self.page = 0;
+        } else if let Some(id) = self.cell_at(place, reg, marks) {
+            // 左键看怎么做，右键看能用来做什么。
+            let mode = if button == Button::Right {
                 DockMode::UsedFor
             } else {
                 DockMode::HowToMake
             };
             self.show(id, mode);
-        } else if Self::tab(rect, 0).contains(x, y) {
-            (self.mode, self.page) = (DockMode::HowToMake, 0);
-        } else if Self::tab(rect, 1).contains(x, y) {
-            (self.mode, self.page) = (DockMode::UsedFor, 0);
-        } else if Self::tab(rect, 2).contains(x, y) {
-            // 再点一次流体页签取消选中物品，回到全部流体配方。
-            if self.mode == DockMode::Fluids {
-                self.selected = None;
-            }
-            (self.mode, self.page) = (DockMode::Fluids, 0);
-        } else if (self.selected.is_some() || self.mode == DockMode::Fluids)
-            && button == Button::Left
-        {
-            // 点在卡片区：翻到下一条配方。
-            self.page += 1;
+        } else if prev.contains(x, y) {
+            let pages = self.pages(rect, reg, marks);
+            self.turn(-1, pages);
+        } else if next.contains(x, y) {
+            let pages = self.pages(rect, reg, marks);
+            self.turn(1, pages);
+        } else if Self::fluids_button(rect).contains(x, y) {
+            self.window.open(Target::AllFluids);
         }
-    }
-
-    fn flip(&mut self) {
-        self.mode = match self.mode {
-            DockMode::HowToMake => DockMode::UsedFor,
-            DockMode::UsedFor => DockMode::Fluids,
-            DockMode::Fluids => DockMode::HowToMake,
-        };
-        self.page = 0;
     }
 }

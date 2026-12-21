@@ -48,6 +48,13 @@ pub fn item_lines(reg: &ItemRegistry, item: ItemId) -> Vec<String> {
     lines
 }
 
+/// 配方界面里的提示行：名字下面再标一行来源。
+pub(crate) fn sourced_lines(reg: &ItemRegistry, item: ItemId) -> Vec<String> {
+    let mut lines = item_lines(reg, item);
+    lines.push(crate::i18n::tr("ui.tips.source"));
+    lines
+}
+
 /// 一堆物品的提示行：在 [`item_lines`] 基础上，为工具追加当前与最大耐久。
 pub fn stack_lines(reg: &ItemRegistry, stack: ItemStack) -> Vec<String> {
     let mut lines = item_lines(reg, stack.item);

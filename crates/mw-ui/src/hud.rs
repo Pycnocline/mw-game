@@ -7,12 +7,12 @@ use mw_items::player::HOTBAR;
 use mw_items::{ItemRegistry, ItemStack, PlayerInv};
 
 use crate::draw::{Align, Color, DrawList, Rect};
+use crate::pixel::bevel;
 use crate::theme::*;
 use crate::widgets::durability_bar;
 use crate::Data;
 
-/// 一个美术像素的边长，界面单位。
-pub const ART: f32 = 2.0;
+pub use crate::pixel::ART;
 /// 快捷栏格子边长，格子之间没有缝。
 pub const HOTBAR_SLOT: f32 = 20.0 * ART;
 /// 经验槽顶端到快捷栏格子顶端的距离。
@@ -82,17 +82,7 @@ fn crosshair(size: (f32, f32), out: &mut DrawList) {
 fn well(out: &mut DrawList, r: Rect) {
     out.fill(r, WELL_FILL);
     out.frame(r, RIM, ART);
-    let i = r.inset(ART);
-    out.fill(Rect::new(i.x, i.y, i.w, ART), BEVEL_SHADE);
-    out.fill(Rect::new(i.x, i.y + ART, ART, i.h - ART), BEVEL_SHADE);
-    out.fill(
-        Rect::new(i.x + ART, i.bottom() - ART, i.w - ART, ART),
-        BEVEL_LIGHT,
-    );
-    out.fill(
-        Rect::new(i.right() - ART, i.y + ART, ART, i.h - 2.0 * ART),
-        BEVEL_LIGHT,
-    );
+    bevel(out, r.inset(ART), BEVEL_SHADE, BEVEL_LIGHT);
 }
 
 /// 选中框比格子大一圈，亮而粗，压在相邻格子上。
