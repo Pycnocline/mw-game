@@ -46,6 +46,28 @@ def plate(size, metal):
     return c.image()
 
 
+def rod(size, metal):
+    """A round bar lying on the diagonal, lit from the top left."""
+    r, c = _r(metal), Canvas(size)
+    c.line((2.5, 13.5), (13.5, 2.5), 2.4, r[1])
+    c.line((2.5, 13.2), (13.2, 2.5), 1.8, r[2])
+    c.line((2.5, 12.9), (12.9, 2.5), 0.9, r[3])
+    c.line((3.4, 12.2), (11.6, 4.0), 0.4, r[4])
+    return c.image()
+
+
+def tube(size, metal):
+    """A short pipe seen from an angle: open mouth at the upper left, bore showing."""
+    r, c = _r(metal), Canvas(size)
+    c.line((4, 12), (12.5, 3.5), 4.2, r[1])
+    c.line((4, 11.6), (12.1, 3.5), 3.4, r[2])
+    c.line((4, 11.2), (11.7, 3.5), 1.6, r[3])
+    c.poly(_ring(4.2, 11.8, 2.2, 18, 1.0), r[0])
+    c.poly(_ring(4.0, 11.6, 1.5, 18, 1.0), r[4])
+    c.poly(_ring(3.8, 11.4, 0.9, 14, 1.0), r[0])
+    return c.image()
+
+
 def bucket(size, liquid=None):
     """Steel pail; `liquid` is (dark, mid, light) hex colors, or None for empty."""
     s, c = RAMPS["steel"], Canvas(size)
@@ -180,12 +202,14 @@ def kit_icons(size):
     icons = {"stick": stick(size), "gear": gear(size), "wire": wire(size), "circuit": circuit(size),
              "coal": lump(size, "coal"), "charcoal": lump(size, "bark"),
              "sulfur": lump(size, "sulfur"), "quartz": lump(size, "quartz"),
-             "bucket": bucket(size), "plate": plate(size, "iron")}
+             "bucket": bucket(size), "plate": plate(size, "iron"), "iron_tube": tube(size, "iron")}
     for name, liquid in BUCKET_LIQUIDS.items():
         icons[name] = bucket(size, liquid)
     for metal in ("copper", "iron", "tin", "zinc", "nickel"):
         icons[metal + "_ore"] = lump(size, "slate", (metal,))
     for metal in ("copper", "iron"):
+        icons.update({f"{metal}_dust": dust(size, metal), f"{metal}_plate": plate(size, metal),
+                      f"{metal}_rod": rod(size, metal)})
         icons[metal + "_ingot"] = ingot(size, metal)
         icons[metal + "_pick"] = pick(size, metal)
     icons["wooden_pick"] = pick(size, "wood")

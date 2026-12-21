@@ -27,7 +27,6 @@ from pack_machines import machine_tiles
 from pack_machines_heavy import heavy_machine_tiles
 from pack_icons_index import write_icons
 from pack_manifest import ICON_SOURCES, write_manifests
-from pack_compose import compose
 from pack_palette import TILE, save, upscale
 from pack_plant_parts import plant_part_tiles
 from pack_templates import templates
@@ -40,12 +39,6 @@ from pack_terrain_hd import terrain_tiles_hd
 from pack_world_hd import world_tiles_hd
 from pack_site_hd import site_tiles_hd
 from pack_frontier_hd import frontier_tiles_hd
-
-
-# Item keys whose icon is a form template tinted with a material ramp.
-COMPOSED_ITEMS = {"copper_dust": ("dust", "copper"), "iron_dust": ("dust", "iron"),
-                  "copper_plate": ("plate", "copper"), "iron_plate": ("plate", "iron"),
-                  "iron_rod": ("rod", "iron"), "copper_rod": ("rod", "copper"), "iron_tube": ("tube", "iron")}
 
 
 def registered_items():
@@ -84,7 +77,7 @@ def generate(out, size=16):
         native.update(conduit_icons(icon_tiles))
     for name in native:
         drawn.pop(name, None)
-    hand_drawn = set(drawn) | set(native) | set(COMPOSED_ITEMS) | set(ICON_SOURCES)
+    hand_drawn = set(drawn) | set(native) | set(ICON_SOURCES)
     # Hand-drawn icons win; registered items still without one get a category fallback.
     drawn.update(fallback_icons(registered_items(), hand_drawn, size))
     for name, img in drawn.items():  # 16-native icons are enlarged, native-size ones are kept
@@ -96,8 +89,6 @@ def generate(out, size=16):
     atlas, advance = build_font()
     save(upscale(atlas, k), out / "font" / "default.png")
     write_manifests(out, advance, size, templates())
-    for item, (form, material) in COMPOSED_ITEMS.items():  # composed from form template and material ramp
-        save(compose(out, form, material), out / "textures" / "item" / (item + ".png"))
     # Block items without a hand-drawn icon: an isometric cube of the block's own tiles.
     for name, img in block_icons(out, registered_items(), hand_drawn, size).items():
         save(upscale(img, size // img.width), out / "textures" / "item" / (name + ".png"))
