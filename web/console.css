@@ -7,3 +7,7 @@ section, table { margin-top: 16px; }
 output { color: var(--ok); }
 #status { color: var(--dim); }
 .map-bar label{display:inline-block;margin-right:12px}
+select { padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; font: inherit; color: var(--fg); background: var(--bg); }
+button:disabled { opacity:.5; cursor:default; }
+.card label { display:block; margin:6px 0; }
+.card + .card, form.card + section { margin-top:12px; }

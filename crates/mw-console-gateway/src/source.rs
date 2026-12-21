@@ -9,6 +9,13 @@ pub trait ViewSource: Send + Sync {
     /// Overview visible to `account`, or `None` if the account sees nothing.
     /// The JSON shape is the one in `web/mock/views.json`.
     fn overview(&self, account: u64) -> Option<Value>;
+    /// Encoded factory snapshot (`mw-rehearsal` format) for the browser's
+    /// offline rehearsal. The host must only include what `account` may see.
+    /// May block while the simulation thread builds it. The error is a short
+    /// reason shown to the browser.
+    fn snapshot(&self, _account: u64) -> Result<Vec<u8>, String> {
+        Err("not_supported".to_owned())
+    }
 }
 
 /// Serves one JSON file (re-read on every call) to every account. It is meant

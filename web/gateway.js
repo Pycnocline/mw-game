@@ -1,8 +1,18 @@
 // 网关页：配对登录，然后经 WebSocket 订阅只读总览。令牌只放在 localStorage，不进地址栏。
 import { overview, base } from "./views.js";
 import { mountMap } from "./map.js";
+import { createQueue } from "./intents.js";
+import { mountCommands } from "./commands.js";
+import { mountRehearsal } from "./rehearsal.js";
 
 const KEY = "mw-console-token";
+const WHO = "mw-console-who";
+const queue = createQueue(localStorage, (path, init) => fetch(path, init));
+const who = () => {
+  const token = localStorage.getItem(KEY);
+  const saved = JSON.parse(localStorage.getItem(WHO) || "null");
+  return token && saved ? { ...saved, token } : null;
+};
 const app = document.getElementById("app");
 const where = document.getElementById("where");
 const logout = document.getElementById("logout");
@@ -13,10 +23,18 @@ let socket = null;
 let unmount = null;
 
 function render(pushed = false) {
-  if (!data) return;
   const parts = location.hash.replace(/^#\/?/, "").split("/");
-  if (pushed && parts[0] === "map") return; // 总览推送不重置地图
+  // 指令和预演不靠总览数据，游戏没开也能用。
+  const offline = parts[0] === "orders" || parts[0] === "rehearsal";
+  if (pushed && (parts[0] === "map" || offline)) return; // 总览推送不重置地图和表单
+  if (!data && !(offline && who())) return;
   if (unmount) { unmount(); unmount = null; }
+  if (offline) {
+    where.textContent = parts[0] === "orders" ? "指令" : "离线预演";
+    if (!who()) { app.textContent = "这个登录缺少设备信息，请退出后重新配对。"; return; }
+    unmount = (parts[0] === "orders" ? mountCommands(app, queue, who) : mountRehearsal(app, queue, who)) || null;
+    return;
+  }
   if (parts[0] === "map") {
     where.textContent = "地图";
     app.textContent = "加载地图…";
@@ -52,7 +70,9 @@ function showPair(message) {
       body: JSON.stringify({ code: event.target.code.value.trim(), name: event.target.name.value })
     });
     if (!res.ok) return showPair(await res.text());
-    localStorage.setItem(KEY, (await res.json()).token);
+    const paired = await res.json();
+    localStorage.setItem(KEY, paired.token);
+    localStorage.setItem(WHO, JSON.stringify({ account: paired.account, device: paired.device }));
     start();
   });
 }
@@ -65,7 +85,11 @@ function connect(token, delay = 1000) {
   closeSocket();
   const ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
   socket = ws;
-  ws.onopen = () => ws.send(JSON.stringify({ token }));
+  ws.onopen = () => {
+    ws.send(JSON.stringify({ token }));
+    delay = 1000;
+    queue.flush(who());
+  };
   ws.onmessage = event => {
     const msg = JSON.parse(event.data);
     if (msg.type === "view") {
@@ -82,7 +106,16 @@ function connect(token, delay = 1000) {
 async function start() {
   const token = localStorage.getItem(KEY);
   if (!token) return showPair();
-  const res = await fetch("/api/overview", { headers: { Authorization: "Bearer " + token }, cache: "no-store" });
+  let res;
+  try {
+    res = await fetch("/api/overview", { headers: { Authorization: "Bearer " + token }, cache: "no-store" });
+  } catch {
+    app.innerHTML = `<p class="card">连不上游戏。可以到<a href="#/orders">指令</a>页先记下要做的事，或到<a href="#/rehearsal">预演</a>页用上次的快照推演。</p>`;
+    logout.hidden = false;
+    if (/^#\/(orders|rehearsal)/.test(location.hash)) render();
+    setTimeout(() => { if (!data) start(); }, 10000);
+    return;
+  }
   if (res.status === 401) {
     localStorage.removeItem(KEY);
     return showPair("登录已失效，请重新配对。");
@@ -97,9 +130,12 @@ async function start() {
 logout.addEventListener("click", async () => {
   const token = localStorage.getItem(KEY);
   localStorage.removeItem(KEY);
+  localStorage.removeItem(WHO);
   closeSocket();
   if (token) await fetch("/api/logout", { method: "POST", headers: { Authorization: "Bearer " + token } });
   showPair();
 });
 window.addEventListener("hashchange", () => render());
+// 只有回环地址和 HTTPS 允许 Service Worker；其他情况下页面照常用，只是游戏关了打不开。
+navigator.serviceWorker?.register("sw.js").catch(() => {});
 start().catch(e => { app.textContent = String(e); });

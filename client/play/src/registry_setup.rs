@@ -145,7 +145,7 @@ pub(crate) fn build_with(
 
 /// 工厂线（及库网）在注册表里的装配计划；两者都是静态清单，不做依赖解析。
 #[cfg(feature = "factory")]
-fn factory_plan(enable_factory: bool, enable_vault: bool) -> mw_runtime::PackPlan {
+pub(crate) fn factory_plan(enable_factory: bool, enable_vault: bool) -> mw_runtime::PackPlan {
     // 终局与魔法随工厂开关一起装配：它们的分片物品与占位方块接在工业分片之后。
     const FACTORY: [&str; 8] = [
         "machine",

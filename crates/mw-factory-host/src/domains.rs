@@ -1,0 +1,19 @@
+//! 工厂状态在存档里的域名。
+
+/// 工厂热力站点在存档里的域名。
+pub const THERMAL: &str = "workshop_thermal";
+/// 冶炼炉的物料状态域；旧存档没有它，按没有在制货物读入。
+pub const SMELTER_IO: &str = "workshop_smelter_io";
+/// 大型发电设备（焚烧炉等）的状态域；旧存档没有它，按没有设备读入。
+pub const POWERPLANTS: &str = "workshop_powerplants";
+
+/// 巨型工厂厂房域。
+pub const PLANT_HALLS: &str = "workshop_plant_halls";
+/// 储能阵列的存量域；旧存档没有它，按没有阵列读入。
+pub const STORAGE: &str = "workshop_storage";
+
+/// 终局设备（微粒收集器）的状态域；旧存档没有它，按没有设备读入。
+pub const ENDGAME_SITE: &str = "workshop_endgame_site";
+
+/// 分层储能塔的存量域；旧存档没有它，按没有塔读入。
+pub const VAULT_TOWER: &str = "workshop_vault_tower";

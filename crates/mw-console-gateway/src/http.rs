@@ -75,10 +75,21 @@ pub(crate) fn reply(s: &mut TcpStream, status: &str, mime: &str, body: &str) -> 
         s,
         "HTTP/1.1 {status}\r\nContent-Type: {mime}; charset=utf-8\r\nContent-Length: {}\r\n\
          Connection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n\
-         Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; \
+         Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; \
          base-uri 'none'; form-action 'none'\r\n\r\n{body}",
         body.len()
     )
+}
+
+/// The rehearsal module. Browsers only stream-compile `application/wasm`.
+pub(crate) fn reply_wasm(s: &mut TcpStream, body: &[u8]) -> io::Result<()> {
+    write!(
+        s,
+        "HTTP/1.1 200 OK\r\nContent-Type: application/wasm\r\nContent-Length: {}\r\n\
+         Connection: close\r\nCache-Control: no-cache\r\nX-Content-Type-Options: nosniff\r\n\r\n",
+        body.len()
+    )?;
+    s.write_all(body)
 }
 
 /// Binary reply with an entity tag, for tiles.

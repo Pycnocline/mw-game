@@ -16,7 +16,8 @@ const NODE_POS: [i32; 3] = [POS.x, POS.y, POS.z];
 
 fn state() -> AuthorityState {
     let (items, recipes) = pack_wire::build(&plan()).unwrap();
-    let host = FactoryHost::open(&registry(), items, &recipes, 1, None, 0).unwrap();
+    let mut host = FactoryHost::open(&registry(), items, &recipes, 1, None, 0).unwrap();
+    host.set_plan(plan());
     let mut st = host_state_with(Some(host), &[("base:route_node", NODE)]);
     st.sync_factory().unwrap();
     st
@@ -169,4 +170,20 @@ fn the_journal_replays_web_ops_to_the_same_factory_state() {
     assert_eq!(redone as u64, rev, "one journal record per applied change");
     assert_eq!(replay.factory.as_ref().unwrap().rev(), rev);
     assert_eq!(config(&replay), lines);
+}
+
+#[test]
+fn a_snapshot_needs_write_access_and_loads_into_a_rehearsal() {
+    let mut st = state();
+    let err = |st: &mut AuthorityState| st.web_snapshot(PLAYER).unwrap_err().to_string();
+    assert_eq!(err(&mut st), "no_access");
+    st.grants.grant_command(PLAYER, CommandPerm::Web);
+    assert_eq!(err(&mut st), "partial_access");
+    allowed(&mut st);
+    run(&mut st, PLAYER, op(Kind::Configure, "route:add:desk")).unwrap();
+    let bytes = st.web_snapshot(PLAYER).unwrap();
+    let snap = mw_rehearsal::Snapshot::decode(&bytes).unwrap();
+    let preview = mw_rehearsal::Rehearsal::load(&snap).unwrap();
+    let routes = preview.report().routes;
+    assert_eq!(routes, [(NODE_POS, config(&st))]);
 }

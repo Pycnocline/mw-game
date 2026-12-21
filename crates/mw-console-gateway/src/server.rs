@@ -1,7 +1,7 @@
-use crate::assets::asset;
+use crate::assets::{self, asset};
 use crate::command::CommandSink;
 use crate::gateway::{Gateway, GatewayError};
-use crate::http::{read_request, reply, Request};
+use crate::http::{read_request, reply, reply_bytes, reply_wasm, Request};
 use crate::map::MapService;
 use crate::map_http;
 use crate::source::ViewSource;
@@ -205,6 +205,23 @@ fn handle(
                 None => reply(socket, "404 Not Found", "text/plain", "没有可见的内容"),
             },
             Err(e) => fail(socket, e),
+        },
+        ("GET", "/api/snapshot") => match auth(g, &req) {
+            Ok((account, _)) if !g.commands.snapshot_allowed(account, now_ms()) => reply(
+                socket,
+                "429 Too Many Requests",
+                "text/plain",
+                "too_frequent",
+            ),
+            Ok((account, _)) => match src.snapshot(account) {
+                Ok(bytes) => reply_bytes(socket, "\"snapshot\"", &bytes),
+                Err(reason) => reply(socket, "409 Conflict", "text/plain", &reason),
+            },
+            Err(e) => fail(socket, e),
+        },
+        ("GET", "/rehearsal.wasm") => match assets::rehearsal_wasm() {
+            Some(bytes) => reply_wasm(socket, &bytes),
+            None => reply(socket, "404 Not Found", "text/plain", "没有预演模块"),
         },
         ("POST", "/api/command") => command(socket, g, svc, &req, None),
         ("POST", "/api/command/confirm") => {

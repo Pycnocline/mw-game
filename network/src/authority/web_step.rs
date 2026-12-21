@@ -51,6 +51,7 @@ impl AuthorityState {
             feed.tick(&snap.chunks, &players);
         }
         self.run_web_jobs();
+        self.run_web_snapshots();
         Ok(())
     }
 }

@@ -1,6 +1,8 @@
 //! 工厂运行态在单机的接线：底座箱子到物流 `ChestAccess` 的适配，与掉落载荷转换。
 //! 工厂状态本身由 `mw-factory-host` 持有，单机与服务端共用。
 
+mod rehearsal;
+
 use crate::chests::{ChestStack, Chests, SharedChest};
 use crate::dropped::Dropped;
 use crate::hub_store::HubStore;

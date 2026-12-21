@@ -47,15 +47,20 @@ enum Action {
     },
 }
 
+/// 快照结果的回送端。
+type SnapshotReply = Sender<Result<Vec<u8>, String>>;
+
 /// 游戏线程和网关线程共享的订单队列。
 #[derive(Default)]
 pub(super) struct Orders {
     queue: Mutex<VecDeque<Job>>,
+    snapshots: Mutex<Vec<SnapshotReply>>,
 }
 
 impl Orders {
     /// 游戏线程每帧调用：执行排队的订单并回复等待的网关线程。
     pub(super) fn run(&self, game: &mut VoxelGame) {
+        self.run_snapshots(game);
         let jobs: Vec<Job> = match self.queue.lock() {
             Ok(mut q) => q.drain(..).collect(),
             Err(_) => return,
@@ -66,6 +71,39 @@ impl Orders {
             }
             let result = execute(game, &job);
             let _ = job.reply.send(result);
+        }
+    }
+}
+
+impl Orders {
+    /// 网关线程请求一份预演快照，等游戏线程在帧内拍好。
+    pub(super) fn snapshot(&self) -> Result<Vec<u8>, String> {
+        let (reply, wait) = channel();
+        {
+            let mut q = self.snapshots.lock().map_err(|_| "unavailable")?;
+            if !q.is_empty() {
+                return Err("busy".to_owned());
+            }
+            q.push(reply);
+        }
+        wait.recv_timeout(WAIT)
+            .unwrap_or_else(|_| Err("timeout".to_owned()))
+    }
+
+    fn run_snapshots(&self, game: &mut VoxelGame) {
+        let waiting = match self.snapshots.lock() {
+            Ok(mut q) => std::mem::take(&mut *q),
+            Err(_) => return,
+        };
+        for reply in waiting {
+            #[cfg(feature = "factory")]
+            let result = game.rehearsal_snapshot();
+            #[cfg(not(feature = "factory"))]
+            let result = {
+                let _ = &game;
+                Err("not_supported".to_owned())
+            };
+            let _ = reply.send(result);
         }
     }
 }

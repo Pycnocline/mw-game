@@ -11,12 +11,14 @@ mod marks;
 mod provider;
 mod receipt;
 mod shared;
+mod snapshot;
 
 pub use commands::{Action, Job, WebOps};
 pub use fog::FogStore;
 pub use marks::{Mark, MarkStore};
 pub use receipt::WebReceipt;
 pub use shared::{Shared, WebSetup};
+pub use snapshot::{SnapshotJob, Snapshots};
 
 use blocks::{Loaded, NamedRegistry};
 use mw_session::PlayerId;

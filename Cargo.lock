@@ -1400,6 +1400,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-rehearsal"
+version = "0.2.0"
+dependencies = [
+ "mw-content",
+ "mw-factory-host",
+ "mw-items",
+ "mw-logistics",
+ "mw-machine",
+ "mw-mod-logistics",
+ "mw-mod-structure",
+ "mw-packs",
+ "mw-runtime",
+ "mw-sandbox",
+ "mw-save",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-rehearsal-web"
+version = "0.2.0"
+dependencies = [
+ "mw-rehearsal",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-research"
 version = "0.2.0"
 

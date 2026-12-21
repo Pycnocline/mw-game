@@ -2,6 +2,7 @@
 
 use super::fog::FogStore;
 use super::marks::MarkStore;
+use super::snapshot::Snapshots;
 use mw_console_gateway::{MapProvider, ViewSource};
 use mw_map::Column;
 use mw_map_world::ColumnStore;
@@ -60,9 +61,15 @@ impl MapProvider for ServerMap {
 pub struct Overview {
     /// 与 [`ServerMap::version`] 共用的计数。
     pub version: Arc<AtomicU64>,
+    /// 离线预演快照的请求队列。
+    pub snapshots: Arc<Snapshots>,
 }
 
 impl ViewSource for Overview {
+    fn snapshot(&self, account: u64) -> Result<Vec<u8>, String> {
+        self.snapshots.request(account)
+    }
+
     fn version(&self) -> u64 {
         self.version.load(Ordering::Relaxed)
     }

@@ -231,3 +231,10 @@ fn a_restored_operation_is_not_applied_again() {
     assert!(again.1.contains(r#""done":true"#), "{}", again.1);
     assert_eq!(s.applied.load(Ordering::SeqCst), 0);
 }
+
+#[test]
+fn tickets_survive_a_browser_number() {
+    for _ in 0..64 {
+        assert!(random_ticket().unwrap() < 1 << 53);
+    }
+}

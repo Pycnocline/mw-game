@@ -33,6 +33,8 @@ pub(super) struct FactoryHost {
     resume: Vec<ChunkPos>,
     /// 物品管借用服务端箱子的同步记录。
     sync_chests: mw_factory_host::ChestSync,
+    /// 拍预演快照时带给浏览器的装配信息。
+    origin: rehearsal::Origin,
 }
 
 impl FactoryHost {
@@ -52,6 +54,7 @@ impl FactoryHost {
         let clock = clock::load(store)?.unwrap_or(now_ms);
         let mut host = Self::open_checked(registry, items, &recipes, seed, Some(store), clock)?;
         if let Some(h) = host.as_mut() {
+            h.origin.plan = plan.clone();
             h.rev = rev;
             h.resume = match saved_chunks {
                 Some(list) => list,
@@ -105,6 +108,7 @@ impl FactoryHost {
             lost_fluids: 0,
             resume: Vec::new(),
             sync_chests: Default::default(),
+            origin: rehearsal::Origin::new(registry, seed),
         };
         if let Some(store) = store {
             host.load_returns(store)?;
@@ -113,14 +117,6 @@ impl FactoryHost {
                 .map_err(|e| anyhow!("工厂状态对齐失败：{e}"))?;
         }
         Ok(Some(host))
-    }
-
-    /// 刚提交的使用方块留下的提示编码；没有提示为 0。联机回执借 `placements` 位带给客户端。
-    pub(super) fn take_use_notice(&mut self) -> u64 {
-        self.state
-            .industry
-            .take_notice()
-            .map_or(0, mw_mod_factory::use_notice_code)
     }
 
     #[cfg(test)]
@@ -234,10 +230,11 @@ impl FactoryHost {
 }
 
 pub(super) mod card;
-mod chest_source;
+pub(super) mod chest_source;
 mod chunks;
 mod clock;
 mod domain;
+mod rehearsal;
 mod replayed_returns;
 mod sites;
 mod vacuum;

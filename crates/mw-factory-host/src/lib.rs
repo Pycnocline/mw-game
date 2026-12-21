@@ -7,6 +7,7 @@
 #![forbid(unsafe_code)]
 
 mod alarms;
+mod blueprints;
 mod camera;
 mod camera_power;
 mod cargo_mark;
@@ -19,6 +20,7 @@ mod cover_text;
 mod craft_pump;
 mod crank;
 mod creative_use;
+mod domains;
 mod drive;
 mod drive_chests;
 mod endgame_drain;
@@ -45,6 +47,7 @@ mod site_prefix;
 mod site_press;
 mod site_store;
 mod slices;
+mod source;
 mod state;
 mod switch_use;
 mod tank_window;
@@ -54,8 +57,10 @@ mod window;
 mod window_codec;
 mod world_pump;
 
+pub use blueprints::structure_blueprints;
 pub use cargo_mark::{item_color, CargoMark};
 pub use chest_sync::{ChestSource, ChestSync, SourceSlot, WriteBack};
+pub use domains::{ENDGAME_SITE, SMELTER_IO, THERMAL, VAULT_TOWER};
 pub use fuel::GeneratorFuel;
 pub use industry::Industry;
 pub use machine_window::{
@@ -69,8 +74,7 @@ pub use mw_mod_plant::{HallView, PortKind as PlantPort};
 pub use pipe_window::PipeWindow;
 pub use site_host::{Dismantled, SiteBinding, SiteHost, DOMAIN_PREFIX};
 pub use site_press::{SiteCommand, SiteResolver, SITE_SPEC};
-pub use state::structure_blueprints;
-pub use state::{FactoryState, ENDGAME_SITE, SMELTER_IO, THERMAL, VAULT_TOWER};
+pub use state::FactoryState;
 pub use tank_window::{TankCell, TankWindow};
 pub use use_block::UseHandler;
 pub use vacuum::{

@@ -8,7 +8,9 @@ DATA_ROOTS = {"mw-world", "mw-worldgen", "mw-items"}
 EXTENSIONS = {"mw-machine", "mw-logistics", "mw-power", "mw-vault", "mw-vault-site", "mw-content"}
 RUNTIME = "mw-runtime"
 # 编排层：可依赖底座、接线模块与规则库，自身不得被接线模块或规则库引用。
-ORCHESTRATION = {"mw-actions", "mw-packs", "mw-factory-host"}
+ORCHESTRATION = {"mw-actions", "mw-packs", "mw-factory-host", "mw-rehearsal"}
+# 离线预演把工厂宿主整个搬到浏览器，是唯一叠在其他编排层之上的编排层。
+STACKED = {"mw-rehearsal": {"mw-factory-host", "mw-packs"}}
 RUNTIME_SUPPORT = {"mw-save", "mw-migrate", "mw-telemetry"}
 HOST_SERVICES = {"mw-bench", "mw-session", "mw-console-gateway"}
 TIMING_TOOLS = {"mw-telemetry", "mw-bench"}
@@ -41,6 +43,8 @@ def layer_error(owner, parent, name, packages):
             or ((owner in DATA_ROOTS or owner == "mw-sandbox") and name in EXTENSIONS)):
         return f"{owner} 不得经 {parent} 引入内容包 {name}"
     if orchestrator(owner):
+        if name in STACKED.get(owner, ()):
+            return None
         # 编排层是接线模块之上的一层：底座、接线模块、规则库都可达，宿主与客户端不可达。
         if name.startswith("mw-") and name != RUNTIME and not adapter(name):
             if not library(name, packages) or name in HOST_SERVICES:

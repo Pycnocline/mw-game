@@ -65,8 +65,14 @@ impl MapProvider for Provider {
 }
 
 /// 单机还没有基地总览数据，先给一份空视图，网页的地图页可用。
-struct EmptyOverview;
+struct EmptyOverview(Arc<orders::Orders>);
 impl ViewSource for EmptyOverview {
+    fn snapshot(&self, account: u64) -> Result<Vec<u8>, String> {
+        if account != ACCOUNT {
+            return Err("no_access".to_owned());
+        }
+        self.0.snapshot()
+    }
     fn version(&self) -> u64 {
         1
     }
@@ -149,7 +155,7 @@ impl WebConsole {
         let gw = gateway.clone();
         let orders = Arc::new(orders::Orders::default());
         let services = Arc::new(Services {
-            view: Arc::new(EmptyOverview),
+            view: Arc::new(EmptyOverview(orders.clone())),
             map: Some(map.clone()),
             commands: Some(Arc::new(orders::OrderSink {
                 orders: orders.clone(),
@@ -266,3 +272,6 @@ mod tests;
 
 #[cfg(all(test, feature = "factory"))]
 mod tests_orders;
+
+#[cfg(all(test, feature = "factory"))]
+mod tests_snapshot;

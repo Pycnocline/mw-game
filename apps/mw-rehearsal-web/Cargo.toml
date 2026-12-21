@@ -1,0 +1,13 @@
+[package]
+name = "mw-rehearsal-web"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+mw-rehearsal = { path = "../../crates/mw-rehearsal" }
+serde_json.workspace = true

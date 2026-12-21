@@ -15,7 +15,7 @@ impl super::FactoryHost {
 }
 
 /// 借用服务端容器域的箱子来源。
-pub(super) struct ServerChests<'a>(pub(super) &'a mut Containers);
+pub(in crate::authority) struct ServerChests<'a>(pub(in crate::authority) &'a mut Containers);
 
 impl ChestSource for ServerChests<'_> {
     fn slots(&self, pos: [i32; 3]) -> Option<Vec<Option<SourceSlot>>> {

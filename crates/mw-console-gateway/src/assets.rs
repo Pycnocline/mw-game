@@ -1,7 +1,32 @@
+/// The rehearsal module is a build product (`tools/build_rehearsal.py`), too
+/// large to compile into every host, so it is read from `MW_REHEARSAL_WASM` or
+/// `rehearsal.wasm` next to the executable.
+pub(crate) fn rehearsal_wasm() -> Option<Vec<u8>> {
+    let path = std::env::var_os("MW_REHEARSAL_WASM")
+        .map(std::path::PathBuf::from)
+        .or_else(|| {
+            Some(
+                std::env::current_exe()
+                    .ok()?
+                    .parent()?
+                    .join("rehearsal.wasm"),
+            )
+        })?;
+    std::fs::read(path).ok()
+}
+
 pub(crate) fn asset(path: &str) -> Option<(&'static str, &'static str)> {
     Some(match path {
         "/" | "/index.html" => ("text/html", include_str!("../../../web/gateway.html")),
         "/gateway.js" => ("text/javascript", include_str!("../../../web/gateway.js")),
+        "/commands.js" => ("text/javascript", include_str!("../../../web/commands.js")),
+        "/intents.js" => ("text/javascript", include_str!("../../../web/intents.js")),
+        "/rehearsal.js" => ("text/javascript", include_str!("../../../web/rehearsal.js")),
+        "/rehearsal-worker.js" => (
+            "text/javascript",
+            include_str!("../../../web/rehearsal-worker.js"),
+        ),
+        "/sw.js" => ("text/javascript", include_str!("../../../web/sw.js")),
         "/map.js" => ("text/javascript", include_str!("../../../web/map.js")),
         "/map-tiles.js" => ("text/javascript", include_str!("../../../web/map-tiles.js")),
         "/views.js" => ("text/javascript", include_str!("../../../web/views.js")),

@@ -1,0 +1,22 @@
+[package]
+name = "mw-rehearsal"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+mw-content.workspace = true
+mw-factory-host.workspace = true
+mw-items.workspace = true
+mw-machine.workspace = true
+mw-mod-logistics.workspace = true
+mw-packs = { workspace = true, features = ["factory", "vault", "endgame", "magic", "blocks"] }
+mw-runtime.workspace = true
+mw-sandbox.workspace = true
+mw-save.workspace = true
+mw-world.workspace = true
+
+[dev-dependencies]
+mw-logistics.workspace = true
+mw-mod-structure.workspace = true
