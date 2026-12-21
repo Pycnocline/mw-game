@@ -6,7 +6,7 @@ use crate::kind::{port_rating, Kind};
 use crate::ports::{PortBlocks, Ports, Role};
 use crate::well::Well;
 use mw_machine::{Factory, SiteKind, SiteSpec};
-use mw_power::MAX_TIER;
+use mw_power::{ChargeMode, MAX_TIER};
 use mw_structure::Formed;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World, WorldEvent, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet};
@@ -142,6 +142,7 @@ impl PowerPlantSite {
                         pos: p,
                         tier: t.min(tier).min(MAX_TIER),
                         index: None,
+                        port: None,
                     }),
                     _ => None,
                 })
@@ -160,9 +161,9 @@ impl PowerPlantSite {
                                 refill.push((pos, s.buffered));
                                 (d, s.last_ms.min(now))
                             }
-                            None => (kind.new_device(), now),
+                            None => (kind.new_device(tier), now),
                         },
-                        _ => (kind.new_device(), now),
+                        _ => (kind.new_device(tier), now),
                     };
                     rows.insert(
                         pos,
@@ -172,6 +173,7 @@ impl PowerPlantSite {
                             ports,
                             outlets,
                             last_ms,
+                            granted: 0,
                         },
                     );
                 }
@@ -194,9 +196,18 @@ impl PowerPlantSite {
                             tier: o.tier,
                             width: 1,
                             priority: PRIORITY,
-                            kind: SiteKind::Source {
-                                kind: p.kind.source_kind(),
-                                max_output: port_rating(o.tier),
+                            kind: if p.kind.is_load() {
+                                // 负载设备的口只要一个电网节点当锚点：零容量、不漏电、只收免费电源的余电。
+                                SiteKind::Store {
+                                    capacity: 0,
+                                    leak: 0,
+                                    charge: ChargeMode::FreeOnly,
+                                }
+                            } else {
+                                SiteKind::Source {
+                                    kind: p.kind.source_kind(),
+                                    max_output: port_rating(o.tier),
+                                }
                             },
                         },
                     )
@@ -206,12 +217,16 @@ impl PowerPlantSite {
         factory.set_site_terminals_for("powerplant", &want);
         for plant in rows.values_mut() {
             for o in &mut plant.outlets {
-                o.index = factory.power.site_source(o.pos);
+                o.index = if plant.kind.is_load() {
+                    factory.power.site_store(o.pos)
+                } else {
+                    factory.power.site_source(o.pos)
+                };
             }
         }
         // 刚从存档接手的设备把发电缓冲装回去，按口的顺序，装不下的丢弃。
         for (pos, buffered) in refill {
-            let Some(plant) = rows.get(&pos) else {
+            let Some(plant) = rows.get(&pos).filter(|p| !p.kind.is_load()) else {
                 continue;
             };
             for (o, mu) in plant.outlets.iter().zip(buffered) {
@@ -259,5 +274,11 @@ impl PowerPlantSite {
     pub fn fission_life(&self, pos: BlockPos, row: usize, col: usize) -> Option<u64> {
         let rows = self.plants.rows.read().unwrap_or_else(|e| e.into_inner());
         rows.get(&pos)?.device.rod_life(row, col)
+    }
+
+    /// 聚变环的充能进度，按控制器位置：缓冲能量（毫单位）与是否已启动；不是聚变环返回 `None`。
+    pub fn fusion_charge(&self, pos: BlockPos) -> Option<(u64, bool)> {
+        let rows = self.plants.rows.read().unwrap_or_else(|e| e.into_inner());
+        rows.get(&pos)?.device.charge()
     }
 }

@@ -3,6 +3,7 @@
 use crate::device::{Device, Ids};
 use crate::enriched::EnrichedReactor;
 use crate::fission::FissionCore;
+use crate::fusion::FusionRing;
 use crate::incinerator::Incinerator;
 use crate::plasma::PlasmaTurbine;
 use crate::ports::{Ports, Role};
@@ -27,15 +28,18 @@ pub enum Kind {
     Enriched,
     /// 等离子涡轮。
     Plasma,
+    /// 聚变环。
+    Fusion,
 }
 
 /// 全部种类，存档标签按此顺序编号。
-pub const ALL: [Kind; 5] = [
+pub const ALL: [Kind; 6] = [
     Kind::Incinerator,
     Kind::Turbine,
     Kind::Fission,
     Kind::Enriched,
     Kind::Plasma,
+    Kind::Fusion,
 ];
 
 impl Kind {
@@ -57,6 +61,7 @@ impl Kind {
             Self::Fission => bp::FISSION_ID,
             Self::Enriched => bp::ENRICHED_ID,
             Self::Plasma => bp::PLASMA_ID,
+            Self::Fusion => bp::FUSION_ID,
         }
     }
 
@@ -68,15 +73,26 @@ impl Kind {
             Self::Fission => vec![("base:fission_core_controller_t3".to_owned(), 3)],
             Self::Enriched => vec![("base:enriched_reactor_controller_t4".to_owned(), 4)],
             Self::Plasma => vec![("base:plasma_turbine_controller_t5".to_owned(), 5)],
+            Self::Fusion => (5..=7)
+                .map(|t| (format!("base:fusion_ring_controller_t{t}"), t))
+                .collect(),
         }
+    }
+
+    /// 设备是不是向电网取电的负载（能量口登记成零容量的储能口当锚点，设备按口申请功率）。
+    pub fn is_load(self) -> bool {
+        self == Self::Fusion
     }
 
     /// 发电口在电网里是缓冲发电源还是常开的发电源。
     pub fn source_kind(self) -> SourceKind {
         match self {
-            Self::Incinerator | Self::Turbine | Self::Fission | Self::Enriched | Self::Plasma => {
-                SourceKind::Fuel
-            }
+            Self::Incinerator
+            | Self::Turbine
+            | Self::Fission
+            | Self::Enriched
+            | Self::Plasma
+            | Self::Fusion => SourceKind::Fuel,
         }
     }
 
@@ -90,6 +106,7 @@ impl Kind {
                 Self::Turbine => has(Role::SteamIn) && has(Role::Condensate),
                 Self::Fission => true,
                 Self::Plasma => has(Role::FluidIn) && has(Role::Plasma),
+                Self::Fusion => has(Role::FusionFuel) && has(Role::Plasma),
                 Self::Enriched => has(Role::FluidIn) && has(Role::Coolant) && has(Role::Waste),
             }
     }
@@ -112,14 +129,15 @@ impl Kind {
         });
     }
 
-    /// 空的新设备。
-    pub fn new_device(self) -> Box<dyn Device> {
+    /// 空的新设备，`tier` 是控制器档位。
+    pub fn new_device(self, tier: u8) -> Box<dyn Device> {
         match self {
             Self::Incinerator => Box::new(Incinerator::new()),
             Self::Turbine => Box::new(SteamTurbine::new()),
             Self::Fission => Box::new(FissionCore::new()),
             Self::Enriched => Box::new(EnrichedReactor::new()),
             Self::Plasma => Box::new(PlasmaTurbine::new()),
+            Self::Fusion => Box::new(FusionRing::new(tier)),
         }
     }
 
@@ -131,6 +149,7 @@ impl Kind {
             Self::Fission => Some(Box::new(FissionCore::restore(bytes)?)),
             Self::Enriched => Some(Box::new(EnrichedReactor::restore(bytes)?)),
             Self::Plasma => Some(Box::new(PlasmaTurbine::restore(bytes)?)),
+            Self::Fusion => Some(Box::new(FusionRing::restore(bytes)?)),
         }
     }
 

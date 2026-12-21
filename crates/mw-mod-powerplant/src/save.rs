@@ -61,7 +61,11 @@ impl PowerPlantSite {
             let buffered: Vec<u64> = p
                 .outlets
                 .iter()
-                .map(|o| o.index.map_or(0, |i| factory.plant.grid().fuel(i)))
+                .map(|o| {
+                    o.index
+                        .filter(|_| !p.kind.is_load())
+                        .map_or(0, |i| factory.plant.grid().fuel(i))
+                })
                 .collect();
             put(pos, p.kind, p.last_ms, &buffered, &p.device.save());
         }

@@ -35,6 +35,8 @@ pub const FLUID_KEYS: &[&str] = &[
     "inert_waste_liquid",
     "hot_plasma",
     "cooled_plasma",
+    "fusion_feed_a",
+    "fusion_feed_b",
 ];
 
 impl Ids {
@@ -83,6 +85,8 @@ pub struct Run<'a> {
     pub room_mu: u64,
     /// 全部发电口合计的输出上限（单位/秒）。
     pub cap: u64,
+    /// 电网在上次求解授予这座设备的功率（单位/秒），只有向电网取电的设备（聚变环）用。
+    pub grid_units: u64,
     /// 设备的口。
     pub ports: &'a Ports,
     /// 物品与流体编号。
@@ -96,6 +100,16 @@ pub trait Device: Send + Sync {
 
     /// 设备自己需要电网在何时重新求解（例如到时降功率、燃料棒耗尽），没有则 `None`。
     fn next_event_ms(&self, _now_ms: u64) -> Option<u64> {
+        None
+    }
+
+    /// 设备现在想从电网取多少功率（单位/秒），`cap` 是全部能量口的额定合计；不取电的设备为 0。
+    fn demand(&self, _cap: u64) -> u64 {
+        0
+    }
+
+    /// 聚变环的充能进度：缓冲能量（毫单位）与是否已启动运转；别的设备为 `None`。界面与测试读。
+    fn charge(&self) -> Option<(u64, bool)> {
         None
     }
 
