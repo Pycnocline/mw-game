@@ -12,6 +12,8 @@ pub struct Containers {
     items: Arc<ItemRegistry>,
     pub(crate) chests: BTreeMap<[i32; 3], Chest>,
     revs: BTreeMap<[i32; 3], u64>,
+    /// 与普通箱子隔离的手动弃置记录。
+    pub disposals: crate::disposal::Disposals,
 }
 
 impl Containers {
@@ -21,6 +23,7 @@ impl Containers {
             items,
             chests: BTreeMap::new(),
             revs: BTreeMap::new(),
+            disposals: Default::default(),
         }
     }
 
@@ -94,7 +97,9 @@ impl Containers {
 pub fn commit(state: &mut Containers, stage: ContainersStage, _now_ms: u64) {
     for (pos, write) in stage.writes {
         match write {
+            Write::Disposal(site) => state.disposals.set(pos, Some(site)),
             Write::Remove => {
+                state.disposals.set(pos, None);
                 state.chests.remove(&pos);
             }
             Write::Furnace(slots) => {

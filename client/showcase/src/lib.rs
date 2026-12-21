@@ -25,6 +25,7 @@
 pub mod apiary;
 pub mod coverage;
 pub mod ctx;
+pub mod disposal;
 pub mod factory;
 pub mod fauna;
 pub mod fluid_cells;

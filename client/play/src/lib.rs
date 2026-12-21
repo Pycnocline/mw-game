@@ -42,6 +42,7 @@ mod creative;
 mod debug_probe;
 pub mod dimension;
 mod dimension_api;
+pub mod disposal;
 #[cfg(feature = "factory")]
 mod pipe_cargo;
 #[cfg(feature = "factory")]

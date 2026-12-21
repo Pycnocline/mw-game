@@ -88,3 +88,39 @@ fn furnaces_v2_bytes_are_read_and_rewritten_identically_by_the_domain() {
         "域重写出同样的字节"
     );
 }
+
+#[test]
+#[ignore = "单机容器快照对照计时，不在普通测试中断言速度"]
+fn container_snapshot_cost() {
+    use super::{Aim, SpecTable, TerrainSnap};
+    use mw_mod_terrain::{TerrainRead, TerrainState};
+    use mw_world::{BlockRegistry, Chunk, ChunkPos, World};
+    use std::{hint::black_box, time::Instant};
+    let game = crate::VoxelGame::new(7, Default::default()).unwrap();
+    let reg = game.registry();
+    let specs = Arc::new(SpecTable::build(reg, game.items(), game.bindings()));
+    let mut world = World::new();
+    let pos = [8, 8, 8];
+    let block = reg.lookup("base:chest").unwrap();
+    world.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(block));
+    let state = TerrainState::default();
+    let full = || TerrainSnap::capture(&world, reg, specs.clone(), &state, pos, Aim::Block(pos));
+    let one = || TerrainSnap::container(&world, specs.clone(), pos);
+    let a = full();
+    let b = one();
+    assert_eq!(b.block(pos), Some(block));
+    assert_eq!(a.block(pos), b.block(pos));
+    for x in 1..=15 {
+        assert_eq!(a.solid([x, 8, 8]), b.solid([x, 8, 8]));
+    }
+    for (name, f, n) in [
+        ("full", &full as &dyn Fn() -> TerrainSnap, 100),
+        ("one", &one, 100_000),
+    ] {
+        let start = Instant::now();
+        for _ in 0..n {
+            black_box(f());
+        }
+        eprintln!("{name} {} ns/op", start.elapsed().as_nanos() / n);
+    }
+}

@@ -9,6 +9,7 @@ use std::sync::Arc;
 
 /// 目标坐标处容器与修订的副本。没有拷贝的坐标视为没有容器、修订为 0。
 pub(super) struct ChestSnap {
+    disposals: mw_mod_containers::disposal::Disposals,
     items: Arc<ItemRegistry>,
     chests: BTreeMap<[i32; 3], Chest>,
     revs: BTreeMap<[i32; 3], u64>,
@@ -17,6 +18,7 @@ pub(super) struct ChestSnap {
 impl ChestSnap {
     pub(super) fn copy(src: &Containers, cells: &[[i32; 3]]) -> Self {
         let mut out = Self {
+            disposals: Default::default(),
             items: src.items().clone(),
             chests: BTreeMap::new(),
             revs: BTreeMap::new(),
@@ -25,6 +27,7 @@ impl ChestSnap {
             if let Some(chest) = src.get(pos) {
                 out.chests.insert(pos, chest.clone());
             }
+            out.disposals.set(pos, src.disposals.get(pos).cloned());
             out.revs.insert(pos, src.revision(pos));
         }
         out
@@ -46,6 +49,10 @@ impl ChestSnap {
 }
 
 impl ContainersRead for ChestSnap {
+    fn disposal(&self, pos: [i32; 3]) -> Option<&mw_mod_containers::disposal::Disposal> {
+        self.disposals.get(pos)
+    }
+
     fn chest(&self, pos: [i32; 3]) -> Option<&Chest> {
         self.chests.get(&pos)
     }

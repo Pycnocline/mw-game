@@ -54,6 +54,7 @@ pub(crate) fn output(req: &Request, plans: &BasePlans) -> Vec<u8> {
 pub(crate) fn handoff(req: &Request, plans: &BasePlans) -> Option<HandoffKind> {
     match req.action {
         Action::Pickup { .. } => Some(HandoffKind::Pickup),
+        Action::Break { .. } if plans.disposal.is_some() => Some(HandoffKind::BreakContainer),
         Action::Break { .. } => plans
             .containers
             .as_ref()

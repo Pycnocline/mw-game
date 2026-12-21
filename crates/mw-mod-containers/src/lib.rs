@@ -1,6 +1,6 @@
 //! 箱子与遗物箱领域：槽位、转移、清空与 `chests` v3 存档编码。
 //!
-//! 仅依赖 `mw-runtime` 与 `mw-items`，不读地形：容器是否存在由编排层经意图传入。
+//! 依赖 `mw-runtime`、`mw-items` 和 `mw-logistics` 的弃置规则，不读地形：容器是否存在由编排层经意图传入。
 //! 自 `client/play` 的箱子实现复制抽出，原实现暂时保留，切换由后续 PR 完成。
 //! 熔炉段：同一张坐标表里带燃烧状态的四槽容器，见 [`Burn`]、[`Containers::encode_furnaces`]。
 //!
@@ -14,6 +14,7 @@
 #![forbid(unsafe_code)]
 
 mod chest;
+pub mod disposal;
 mod domain;
 mod furnace;
 mod furnace_save;

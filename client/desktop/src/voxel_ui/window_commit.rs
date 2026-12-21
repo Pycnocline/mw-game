@@ -29,6 +29,8 @@ pub(super) struct Local {
     swallow_drops: bool,
     /// 联机局：右键箱子不直接开窗，先记下坐标等宿主向服务端查询内容。
     pub(super) online: bool,
+    pub(super) disposal: Option<super::disposal::Pending>,
+    pub(super) disposal_action: Option<mw_play::Action>,
     pub(super) chest_request: Option<BlockPos>,
     /// 联机局：右键机器先记下坐标，宿主向服务端查询窗口内容。
     #[cfg(feature = "factory")]

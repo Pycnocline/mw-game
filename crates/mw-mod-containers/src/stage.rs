@@ -13,6 +13,8 @@ pub type Slot = Option<(ResKey, u32)>;
 pub enum Write {
     /// 移除该容器。
     Remove,
+    /// 手动弃置的绝对写入，空内容清除记录。
+    Disposal(crate::disposal::Disposal),
     /// 整个容器的新内容，格数即长度。原本不存在则同时创建。
     Image(Vec<Slot>),
     /// 新建一座熔炉：四格内容，燃烧状态为空。只用于创建，已有容器不会收到它。
@@ -36,6 +38,11 @@ impl ContainersStage {
         self.writes.iter()
     }
 
+    /// 将已核对的手动弃置点写入同一份交接差量。
+    pub fn set_disposal(&mut self, pos: [i32; 3], site: crate::disposal::Disposal) {
+        self.put(pos, Write::Disposal(site));
+    }
+
     pub(crate) fn put(&mut self, pos: [i32; 3], write: Write) {
         self.writes.insert(pos, write);
     }
@@ -52,6 +59,10 @@ fn encode_into(stage: &ContainersStage, out: &mut Vec<u8>) -> Result<(), String>
         }
         match write {
             Write::Remove => out.push(0),
+            Write::Disposal(site) => {
+                out.push(3);
+                site.encode(out)?;
+            }
             Write::Image(slots) | Write::Furnace(slots) => {
                 out.push(if matches!(write, Write::Furnace(_)) {
                     2
@@ -90,6 +101,7 @@ impl Stage for ContainersStage {
             let pos = r.pos()?;
             let write = match r.take(1)?[0] {
                 0 => Write::Remove,
+                3 => Write::Disposal(crate::disposal::Disposal::read(&mut r)?),
                 tag @ (1 | 2) => {
                     let n = r.word()?;
                     if !(1..=MAX_SLOTS).contains(&n) || n as usize > r.0.len() / 2 {

@@ -20,7 +20,7 @@ fn scope(pos: [i32; 3]) -> Scope {
 /// 有效镜像：视图加本组已暂存差量。`None` 表示该坐标没有容器。
 fn image(view: &dyn ContainersRead, stage: &ContainersStage, pos: [i32; 3]) -> Option<Vec<Slot>> {
     match stage.write(pos) {
-        Some(Write::Remove) => None,
+        Some(Write::Remove | Write::Disposal(_)) => None,
         Some(Write::Image(slots) | Write::Furnace(slots)) => Some(slots.clone()),
         None => view.chest(pos).map(|c| c.keyed()),
     }

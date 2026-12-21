@@ -40,6 +40,7 @@ impl VoxelGame {
             .base
             .chests
             .is_chest(self.dim.streamer.world(), at)
+            || self.is_disposal(at)
         {
             ask.chest = Some(at);
         } else if self

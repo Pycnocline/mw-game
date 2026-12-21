@@ -99,6 +99,8 @@ pub enum OpKind {
     Inv,
     /// 箱包互转。
     Container,
+    /// 确认弃置或取回，限专用方块。
+    Disposal,
     /// 丢出。
     Throw,
     /// 创造物品栏取物。
@@ -115,6 +117,9 @@ impl Action {
             Self::UseBlock { .. } => OpKind::UseBlock,
             Self::Pickup { .. } => OpKind::Pickup,
             Self::Inv(_) => OpKind::Inv,
+            Self::Container { op, .. } if crate::base::disposal::handles(op.kind) => {
+                OpKind::Disposal
+            }
             Self::Container { .. } => OpKind::Container,
             Self::Throw { .. } => OpKind::Throw,
             Self::Palette { .. } => OpKind::Palette,

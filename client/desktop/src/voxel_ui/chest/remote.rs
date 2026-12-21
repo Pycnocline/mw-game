@@ -34,7 +34,16 @@ impl VoxelUi {
         data: &[u8],
         open: bool,
     ) -> Result<(), String> {
-        if game.is_furnace_block(pos) {
+        if game.is_disposal(pos) {
+            let summary = if data.is_empty() {
+                Default::default()
+            } else {
+                mw_play::disposal::DisposalSummary::decode(data).ok_or("弃置记录摘要无效")?
+            };
+            if open {
+                self.show_disposal(pos, summary);
+            }
+        } else if game.is_furnace_block(pos) {
             game.install_remote_furnace(pos, data)?;
             if open {
                 self.open_furnace(game, pos);

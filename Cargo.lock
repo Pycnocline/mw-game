@@ -788,6 +788,7 @@ name = "mw-mod-containers"
 version = "0.2.0"
 dependencies = [
  "mw-items",
+ "mw-logistics",
  "mw-runtime",
 ]
 

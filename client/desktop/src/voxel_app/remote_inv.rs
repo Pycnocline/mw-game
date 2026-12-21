@@ -130,6 +130,7 @@ impl Play {
         }
         let mut cmds: Vec<RemoteCmd> = actions
             .into_iter()
+            .chain(self.vui.take_disposal())
             .filter_map(|action| match action {
                 Action::Inv(op) => Some(RemoteCmd::Inv {
                     kind: op.kind,

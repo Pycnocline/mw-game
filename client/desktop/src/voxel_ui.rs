@@ -3,6 +3,7 @@
 use crate::{gameui::GameUi, storage};
 
 mod chest;
+mod disposal;
 mod frame;
 mod furnace;
 #[cfg(feature = "factory")]

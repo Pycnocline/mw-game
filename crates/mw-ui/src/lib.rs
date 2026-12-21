@@ -5,6 +5,7 @@
 pub mod action;
 mod creative_ops;
 pub mod creative_screen;
+mod disposal_screen;
 pub mod draw;
 mod grid_buttons;
 pub mod hud;

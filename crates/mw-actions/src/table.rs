@@ -70,6 +70,14 @@ static CONTAINER: OpSpec = OpSpec {
     allowed: &[],
 };
 
+// 弃置记消耗，撤销按服务端的记录恢复。普通箱包互转仍不允许生成和消耗。
+static DISPOSAL: OpSpec = OpSpec {
+    kind: OpKind::Disposal,
+    check: &[CONTAINERS, PLAYER],
+    apply: &[CONTAINERS, PLAYER],
+    allowed: &[Reason::Consume, Reason::Spawn],
+};
+
 static THROW: OpSpec = OpSpec {
     kind: OpKind::Throw,
     check: &[PLAYER, DROPS],
@@ -85,6 +93,7 @@ pub fn spec(kind: OpKind) -> &'static OpSpec {
         OpKind::UseBlock => &USE_BLOCK,
         OpKind::Pickup => &PICKUP,
         OpKind::Inv => &INV,
+        OpKind::Disposal => &DISPOSAL,
         OpKind::Container => &CONTAINER,
         OpKind::Throw => &THROW,
         OpKind::Palette => &PALETTE,

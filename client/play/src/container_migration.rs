@@ -33,7 +33,7 @@ impl Migration for Step {
     }
 }
 
-fn read(store: &DirStore, dir: &Path, key: &str) -> Result<Option<Vec<u8>>, String> {
+pub(crate) fn read(store: &DirStore, dir: &Path, key: &str) -> Result<Option<Vec<u8>>, String> {
     let data = store
         .read_state_checked(key)
         .map_err(|e| format!("{key}：{e}"))?;
