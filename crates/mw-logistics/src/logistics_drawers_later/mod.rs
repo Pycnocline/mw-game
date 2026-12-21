@@ -18,6 +18,30 @@ use std::collections::BTreeMap;
 /// Cells one hub relay adds to the hub reach.
 pub const RELAY_EXTENSION: i32 = 6;
 
+/// Hub reach for a hub at `origin`: relays touching the hub by a face, or
+/// touching another counted relay, each add [`RELAY_EXTENSION`] cells.
+/// `is_relay` says whether a cell holds a relay. Count is capped by the
+/// search bound so a huge relay wall cannot stall the caller.
+pub fn relay_reach(origin: Cell, is_relay: impl Fn(Cell) -> bool) -> i32 {
+    const SEARCH_CAP: usize = 64;
+    let mut seen: Vec<Cell> = vec![origin];
+    let mut next = 0;
+    let mut relays = 0;
+    while next < seen.len() && relays < SEARCH_CAP {
+        let c = seen[next];
+        next += 1;
+        for (axis, d) in (0..3).flat_map(|a| [(a, -1), (a, 1)]) {
+            let mut n = c;
+            n[axis] += d;
+            if !seen.contains(&n) && is_relay(n) {
+                seen.push(n);
+                relays += 1;
+            }
+        }
+    }
+    HUB_RANGE + RELAY_EXTENSION * relays as i32
+}
+
 /// A cabinet a hub can feed: only slots that already hold the kind.
 pub trait HubCabinet {
     /// Puts items into slots already holding `item`; returns items taken.

@@ -162,6 +162,9 @@ pub struct Chests {
     pub(crate) kinds: Vec<(BlockId, usize, Option<u32>)>,
     buffers: Vec<(BlockId, u8)>,
     pub(crate) hub: Option<BlockId>,
+    /// 联柜延伸件：贴着联柜器（或另一个延伸件）时各加 6 格范围。
+    #[cfg_attr(not(feature = "factory"), allow(dead_code))]
+    pub(crate) relay: Option<BlockId>,
     /// 管线接过的联柜器位置，用来稳定地给出端点身份。
     #[cfg_attr(not(feature = "factory"), allow(dead_code))]
     pub(crate) hubs_seen: std::collections::BTreeSet<BlockPos>,
@@ -183,6 +186,7 @@ impl Chests {
                 })
                 .collect(),
             hub: registry.lookup("base:drawer_hub"),
+            relay: registry.lookup("base:drawer_hub_relay"),
             hubs_seen: Default::default(),
             items,
             chests: BTreeMap::new(),

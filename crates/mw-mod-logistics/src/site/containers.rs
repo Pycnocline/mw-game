@@ -108,6 +108,7 @@ pub struct Containers {
     pub(super) vacuum: Option<BlockId>,
     /// 联柜器方块。
     pub(super) hub: Option<BlockId>,
+    pub(super) relay: Option<BlockId>,
     /// 管线接过的联柜器位置，用来稳定地给出端点身份。
     pub(super) hubs_seen: std::collections::BTreeSet<BlockPos>,
     /// 抽屉柜型号：方块、格数、每格容量。
@@ -127,6 +128,7 @@ impl Containers {
         Self {
             vacuum: registry.lookup("base:chest_vacuum"),
             hub: registry.lookup("base:drawer_hub"),
+            relay: registry.lookup("base:drawer_hub_relay"),
             hubs_seen: Default::default(),
             kinds: CHEST_KINDS
                 .iter()

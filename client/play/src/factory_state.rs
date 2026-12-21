@@ -250,6 +250,41 @@ mod hub_tests {
         assert!(a_take(&mut chests, &world, hub).is_none());
     }
 
+    #[test]
+    fn a_relay_next_to_the_hub_reaches_six_cells_further() {
+        let mut reg = Registry::new();
+        mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
+        let (items, _) = mw_content::default_items().unwrap();
+        let mut chests = Chests::new(&reg, Arc::new(items));
+        let mut world = World::new();
+        world.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(AIR));
+        world.insert_chunk(ChunkPos::new(1, 0, 0), Chunk::filled(AIR));
+        let (hub, relay, near, far) = (
+            BlockPos::new(1, 1, 1),
+            BlockPos::new(1, 2, 1),
+            BlockPos::new(15, 1, 1),
+            BlockPos::new(21, 1, 1),
+        );
+        world.set_block(hub, reg.lookup("base:drawer_hub").unwrap());
+        world.set_block(relay, reg.lookup("base:drawer_hub_relay").unwrap());
+        for p in [near, far] {
+            world.set_block(p, reg.lookup("base:drawer_1").unwrap());
+            let c = chests.chest_at(&world, p).unwrap();
+            c.write()
+                .unwrap()
+                .give(ChestStack::new(mw_items::ItemId(3), 1));
+        }
+        // 手算：范围 12 + 6 = 18。x=15 距枢纽 14 够得着，x=21 距 20 够不着。
+        let mut a = ChestsAdapter {
+            chests: &mut chests,
+            vacuum: None,
+        };
+        let (_, store) = a.chest_endpoint(&world, hub).unwrap();
+        assert_eq!(store.write().unwrap().give(Stack { item: 3, count: 5 }), 5);
+        let n = |c: &mut Chests, p| c.chest_at(&world, p).unwrap().read().unwrap().count_of(3);
+        assert_eq!((n(&mut chests, near), n(&mut chests, far)), (6, 1));
+    }
+
     fn a_take(chests: &mut Chests, world: &World, hub: BlockPos) -> Option<Stack> {
         let mut a = ChestsAdapter {
             chests,

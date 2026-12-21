@@ -5,9 +5,6 @@ use mw_world::{BlockAccess, BlockPos, World};
 
 /// 一个抽屉柜最多装几个加深件。
 pub(crate) const MAX_DEPTH_KITS: u32 = 3;
-/// 联柜器的连接范围（格）。
-#[cfg(feature = "factory")]
-pub(crate) const HUB_RANGE: i32 = 12;
 /// 一个联柜器最多连接的抽屉柜数。
 #[cfg(feature = "factory")]
 pub(crate) const HUB_MAX_CABINETS: usize = 32;
@@ -18,16 +15,20 @@ impl Chests {
         self.hub.is_some() && world.block(pos) == self.hub
     }
 
-    /// 联柜器连接的抽屉柜：三轴最大距离不超过 [`HUB_RANGE`] 格，最多 [`HUB_MAX_CABINETS`] 个，按坐标顺序。
+    /// 联柜器连接的抽屉柜：三轴最大距离不超过 12 格加延伸件（每个 6 格），最多 [`HUB_MAX_CABINETS`] 个，按坐标顺序。
     /// 只算已经建立过存储的抽屉柜（空柜也会在第一次被用到时建立）。
     #[cfg(feature = "factory")]
     pub(crate) fn hub_members(&self, world: &World, hub: BlockPos) -> Vec<SharedChest> {
+        let reach =
+            mw_logistics::logistics_drawers_later::relay_reach([hub.x, hub.y, hub.z], |c| {
+                self.relay.is_some() && world.block(BlockPos::new(c[0], c[1], c[2])) == self.relay
+            });
         let near = |p: &BlockPos| {
             (p.x - hub.x)
                 .abs()
                 .max((p.y - hub.y).abs())
                 .max((p.z - hub.z).abs())
-                <= HUB_RANGE
+                <= reach
         };
         self.chests
             .iter()

@@ -2,7 +2,8 @@
 
 use super::containers::{ChestAccess, Containers};
 use mw_logistics::client::Shared;
-use mw_logistics::logistics_drawers::{HUB_MAX_CABINETS, HUB_RANGE};
+use mw_logistics::logistics_drawers::HUB_MAX_CABINETS;
+use mw_logistics::logistics_drawers_later::relay_reach;
 use mw_logistics::store::{Chest, ItemStore};
 use mw_logistics::Stack;
 use mw_world::{BlockAccess, BlockId, BlockPos, World};
@@ -60,12 +61,15 @@ impl Containers {
     /// 联柜器的端点：三轴最大距离不超过 [`HUB_RANGE`] 格、最多 [`HUB_MAX_CABINETS`] 个、
     /// 已建立存储的抽屉柜（按坐标顺序）。
     fn hub_endpoint(&self, world: &World, hub: BlockPos) -> Shared<dyn ItemStore> {
+        let reach = relay_reach([hub.x, hub.y, hub.z], |c| {
+            self.relay.is_some() && world.block(BlockPos::new(c[0], c[1], c[2])) == self.relay
+        });
         let near = |p: &BlockPos| {
             (p.x - hub.x)
                 .abs()
                 .max((p.y - hub.y).abs())
                 .max((p.z - hub.z).abs())
-                <= HUB_RANGE
+                <= reach
         };
         let members = self
             .chests

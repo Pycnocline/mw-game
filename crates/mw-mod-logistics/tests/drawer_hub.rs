@@ -7,7 +7,7 @@ use mw_world::{BlockDef, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, Wor
 
 fn world_with(blocks: &[(&str, (i32, i32, i32))]) -> (Registry, World) {
     let mut reg = Registry::new();
-    for name in ["base:drawer_1", "base:drawer_hub"] {
+    for name in ["base:drawer_1", "base:drawer_hub", "base:drawer_hub_relay"] {
         reg.register(BlockDef::solid(name, 1)).unwrap();
     }
     let mut world = World::new();
@@ -63,4 +63,28 @@ fn a_hub_fills_only_nearby_cabinets_that_already_hold_the_item() {
     assert_eq!(count(&mut c, &world, near_a), 2048);
     assert_eq!(count(&mut c, &world, near_b), 0, "空柜不接");
     assert_eq!(count(&mut c, &world, far), 1, "范围外不接");
+}
+
+#[test]
+fn a_relay_touching_the_hub_adds_six_cells_of_reach() {
+    // 手算：12 + 6 = 18，所以 x=17 的柜子够得着，x=19 不行。
+    let (reg, world) = world_with(&[
+        ("base:drawer_hub", (0, 0, 0)),
+        ("base:drawer_hub_relay", (0, 1, 0)),
+        ("base:drawer_1", (17, 0, 0)),
+        ("base:drawer_1", (19, 0, 0)),
+    ]);
+    let mut c = Containers::new(&reg, 64);
+    let (in_reach, out_of_reach) = (BlockPos::new(17, 0, 0), BlockPos::new(19, 0, 0));
+    for p in [in_reach, out_of_reach] {
+        c.chest_at(&world, p)
+            .unwrap()
+            .write()
+            .unwrap()
+            .give(Stack { item: 5, count: 1 });
+    }
+    let (_, hub) = c.chest_endpoint(&world, BlockPos::new(0, 0, 0)).unwrap();
+    assert_eq!(hub.write().unwrap().give(Stack { item: 5, count: 10 }), 10);
+    assert_eq!(count(&mut c, &world, in_reach), 11);
+    assert_eq!(count(&mut c, &world, out_of_reach), 1);
 }
