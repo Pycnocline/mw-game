@@ -6,6 +6,7 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod chunks;
 mod drive;
 mod drive_chests;
 mod fuel;

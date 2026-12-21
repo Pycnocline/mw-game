@@ -62,6 +62,11 @@ impl Tanks {
         }
     }
 
+    /// 这个方块是不是储罐型号。
+    pub fn is_tank_block(&self, block: BlockId) -> bool {
+        self.kinds.iter().any(|k| k.0 == block)
+    }
+
     /// 这一格是不是储罐方块。
     pub fn is_tank(&self, world: &World, pos: BlockPos) -> bool {
         self.capacity_of(world, pos).is_some()

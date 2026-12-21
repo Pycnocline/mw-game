@@ -88,6 +88,11 @@ impl Containers {
         }
     }
 
+    /// 这个方块是不是箱子或储罐型号，只看方块不看位置。
+    pub fn is_container_block(&self, block: BlockId) -> bool {
+        self.kinds.iter().any(|k| k.0 == block) || self.tanks.is_tank_block(block)
+    }
+
     /// 这一格是不是箱子方块。
     pub fn is_chest(&self, world: &World, pos: BlockPos) -> bool {
         self.slots_of(world, pos).is_some()
