@@ -166,14 +166,35 @@ def without_credits(text, *, commit=False):
     if len(lines) >= start + 2 and request_header(lines[start].strip(), lines[start + 1].strip()):
         lines[start:start + 2] = ["\n", "\n"]
     # 其他提交尾部字段保持原文，不能因它们紧跟在共同作者之后而漏查。
+    removed = False
     for i in reversed(range(start, len(lines))):
         line = lines[i].strip()
         if not line:
             continue
         if tool_credit(line) or session_credit(line, BODY_SESSION_PREFIXES) or (commit and commit_credit(line)):
             lines[i] = "\n"
+            removed = True
+        elif removed and not commit and line == "---":
+            # 署名尾注前可以有一条单独的分隔线（会话链接、分隔线、工具署名）。
+            lines[i] = "\n"
         elif not (commit and re.fullmatch(r"[A-Za-z][\w-]*:\s+.+", line)):
             break
+    if commit:
+        # 压缩合并的提交信息把各子提交的尾注留在中间：只略过后面紧跟下一条子提交（以“* ”开头）的署名行。
+        i = start
+        while i < len(lines):
+            if not commit_credit(lines[i].strip()):
+                i += 1
+                continue
+            j = i
+            while j < len(lines) and commit_credit(lines[j].strip()):
+                j += 1
+            k = j
+            while k < len(lines) and not lines[k].strip():
+                k += 1
+            if k < len(lines) and lines[k].startswith("* "):
+                lines[i:j] = ["\n"] * (j - i)
+            i = j
     return "".join(lines)
 
 

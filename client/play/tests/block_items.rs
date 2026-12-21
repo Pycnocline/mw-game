@@ -8,6 +8,9 @@ use mw_world::{BlockId, BlockRegistry};
 /// 地貌装饰由世界线程负责物品绑定，这里先不查。
 const OWNED_ELSEWHERE: [&str; 3] = ["base:panel", "gas_vent", "base:spring"];
 
+/// 整板外观方块只给网格当贴图用，从不出现在世界里（见 mw-content 的 `PLATE_BLOCK`、`PLATE_BRICK_BLOCK`），没有物品。
+const APPEARANCE_ONLY: [&str; 2] = ["base:plate_casing", "base:plate_brick"];
+
 /// 农耕玩法包的耕地与作物阶段通过 `FarmPack::on_break_block` 动态结算掉落。
 #[cfg(feature = "farm")]
 const FARM_DYNAMIC_DROPS: [&str; 5] = [
@@ -58,7 +61,9 @@ fn every_breakable_block_drops_an_item() {
         if def.liquid || reg.break_ms(id) == mw_world::UNBREAKABLE {
             continue;
         }
-        if OWNED_ELSEWHERE.iter().any(|x| def.name.contains(x)) {
+        if OWNED_ELSEWHERE.iter().any(|x| def.name.contains(x))
+            || APPEARANCE_ONLY.contains(&def.name.as_str())
+        {
             continue;
         }
         #[cfg(feature = "farm")]

@@ -148,6 +148,15 @@ class AttributionTests(unittest.TestCase):
         mixed = "修复\n\n" + self.author + "\nSigned-off-by: User <test@example.test>"
         self.assertEqual(commit(mixed), [])
         self.assertEqual(commit(mixed + "\nNotes: zq403x"), ["提交 第 5 行需复核独立命名"])
+        # 压缩合并的提交：子提交的署名尾注后面紧跟下一条子提交，放行；后面跟普通正文仍然检查。
+        squash = "合并\n\n* 一\n\n正文\n\n" + self.author + "\n" + self.session + "ab12\n\n* 二\n\n正文"
+        self.assertEqual(commit(squash), [])
+        self.assertTrue(commit(squash.replace("* 二", "后记")))
+        self.assertTrue(commit(squash + " zq403x"))
+        # 正文末尾的会话链接、分隔线、工具署名。
+        link = "https://example.test/s_ab12"
+        self.assertEqual(self.reports({"pull_request": {"body": "修订\n\n" + link + "\n\n---\n" + self.footer}}), [])
+        self.assertTrue(self.reports({"pull_request": {"body": "zq403x\n---\n" + self.footer}}))
         for bad in (self.author, self.footer, "内容\n" + self.author + "\n后记",
                     "内容\n" + self.author + " 附言", "内容\n" + self.session + "ab?x=1"):
             self.assertTrue(commit(bad))

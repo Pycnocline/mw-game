@@ -64,6 +64,13 @@ fn every_compiled_selection_matches_the_standalone_catalog() {
 
 /// 清单的 `domains` 是各模块自己登记的标识（`base:*`）；写盘的域名由宿主适配层持有，
 /// 沿用历史取值，旧档照读。存档的包记录只含标识与版本。
+#[cfg(all(
+    feature = "factory",
+    feature = "vault",
+    feature = "farm",
+    feature = "husbandry",
+    feature = "combat"
+))]
 #[test]
 fn manifests_come_from_the_modules_and_disk_domains_keep_their_names() {
     let plan = resolve_packs(ENGINE_VERSION, &builtin().manifests()).unwrap();
@@ -95,6 +102,13 @@ fn manifests_come_from_the_modules_and_disk_domains_keep_their_names() {
     }
 }
 
+#[cfg(all(
+    feature = "factory",
+    feature = "vault",
+    feature = "farm",
+    feature = "husbandry",
+    feature = "combat"
+))]
 #[test]
 fn profile_groups_factory_but_requirements_keep_all_eleven_manifests() {
     let plan = resolve_packs(ENGINE_VERSION, &builtin().manifests()).unwrap();

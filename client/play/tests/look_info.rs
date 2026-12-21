@@ -68,8 +68,11 @@ fn plain_blocks_show_only_title_and_id_until_expanded() {
     let stone = g.registry().lookup("base:stone").unwrap();
     g.set_block(at, stone);
     let info = g.look_info(hit_at(at), false).unwrap();
-    assert_eq!(info.lines.len(), 2);
+    // 简要视图：标题行、标识行，再加石头的采集需求行（需要镐，见 look_harvest）；挖掘与属性行要展开才有。
+    assert_eq!(info.lines.len(), 3);
     assert_eq!(info.lines[1], "base:stone · 来源 base");
+    assert!(info.lines[2].starts_with("采集："));
+    assert!(!info.lines.iter().any(|l| l.starts_with("挖掘")));
     assert!(g.look_info(hit_at(at), true).unwrap().lines.len() > 2);
 }
 
