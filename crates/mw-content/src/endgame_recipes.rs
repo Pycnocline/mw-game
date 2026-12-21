@@ -1,0 +1,105 @@
+//! 终局机器配方的暂定接入（待平衡、待设计）：致密压缩机与星核燃料合成器。
+//!
+//! 数量与工时取自分片（`endgame-cls-dense-core`、`endgame-cls-component-1`）；分片没给的由本文件补，全部暂定：
+//! - 吸收的物品形态：金属取锭，石英、硫、煤、树脂取粉，红晶取红晶本体，一份对应一个物品；
+//!   玄武岩粉没有登记物品，暂不接入。
+//! - 合成器耗时分片写 `pending`，这里取 20 秒；功率档见 `balance`。机器的电口档位按五档（电网最高有电源的一档，
+//!   与洁净车间高档控制器同样的做法），分片写的六档没有同档电源。
+//! - 压缩机按一整批（目标份数）一次吸入再出一颗核；分片的“每秒吸收 100 份、轮转”规则（`Compressor`）
+//!   留待规则接线，因此输入口容量按批量放大（见 `shell_machines.json`）。
+//!
+//! 配方编号带 `shardm_endgame_` 前缀，便于整体检索与替换。
+
+use crate::shard::load_shard;
+use crate::shard_items::{energy_for, station_balance, ENDGAME_GROUPS, PROVISIONAL_PREFIX};
+use mw_items::{Catalog, DataError};
+use serde_json::{json, Value};
+
+/// 致密压缩机工位名。
+pub const COMPRESSOR_STATION: &str = "dense_compressor";
+/// 星核燃料合成器工位名。
+pub const SYNTH_STATION: &str = "star_fuel_synthesizer";
+/// 合成器的暂定工时，毫秒（分片写 `pending`）。
+const SYNTH_MS: u64 = 20_000;
+
+/// 材料名到吸收物品键；没有对应物品的返回 `None`。
+fn absorbed_item(material: &str) -> Option<String> {
+    match material {
+        "iron" | "copper" | "tin" | "zinc" | "lead" | "nickel" | "gold" => {
+            Some(format!("ingot_{material}"))
+        }
+        "quartz" | "sulfur" | "coal" | "resin" => Some(format!("powder_{material}")),
+        "red_crystal" => Some("item_red_crystal".to_owned()),
+        _ => None,
+    }
+}
+
+fn stack(key: &str, n: u64) -> Value {
+    json!({"item": key, "count": n})
+}
+
+/// 终局机器配方，输入物品须已登记（调用方保证终局物品已追加）。
+pub fn endgame_recipes() -> Result<Vec<Value>, DataError> {
+    let mut out = Vec::new();
+    let group = ENDGAME_GROUPS
+        .iter()
+        .find(|g| g.name == "endgame-cls-dense-core")
+        .ok_or_else(|| DataError("缺少 endgame-cls-dense-core 分组".into()))?;
+    let shard = load_shard(group.json).map_err(|e| DataError(e.to_string()))?;
+    if let Some(b) = station_balance(COMPRESSOR_STATION) {
+        for e in shard.entries.iter().filter(|e| e.kind == "item") {
+            let Some(r) = e
+                .fields
+                .get("recipes")
+                .and_then(Value::as_array)
+                .and_then(|l| l.first())
+            else {
+                continue;
+            };
+            let input = r["inputs"].get(0);
+            let (Some(material), Some(n), Some(ms)) = (
+                input.and_then(|i| i.get(0)).and_then(Value::as_str),
+                input.and_then(|i| i.get(1)).and_then(Value::as_u64),
+                r["ms"].as_u64(),
+            ) else {
+                continue;
+            };
+            let Some(item) = absorbed_item(material) else {
+                continue;
+            };
+            let core = e.id.trim_start_matches("base:");
+            out.push(json!({
+                "id": format!("{PROVISIONAL_PREFIX}endgame_dense_{core}"),
+                "station": COMPRESSOR_STATION,
+                "output": stack(core, 1),
+                "inputs": [stack(&item, n)],
+                "time_ms": ms,
+                "energy": energy_for(b, ms),
+            }));
+        }
+    }
+    // 同一工位里工时短的排前面：展示世界与窗口默认先看到跑得快的配方。
+    out.sort_by_key(|r: &Value| r["time_ms"].as_u64().unwrap_or(0));
+    if let Some(b) = station_balance(SYNTH_STATION) {
+        out.push(json!({
+            "id": format!("{PROVISIONAL_PREFIX}endgame_star_fuel"),
+            "station": SYNTH_STATION,
+            "output": stack("star_core_fuel", 50),
+            "inputs": [stack("star_fuel_feedstock", 100), stack("stellar_particle", 1)],
+            "time_ms": SYNTH_MS,
+            "energy": energy_for(b, SYNTH_MS),
+        }));
+    }
+    Ok(out)
+}
+
+/// 把终局机器配方追加到物品表；终局物品须已先追加。返回追加的配方数。
+pub fn append_endgame_recipes(catalog: &mut Catalog) -> Result<usize, DataError> {
+    let recipes = endgame_recipes()?;
+    let n = recipes.len();
+    catalog.append(
+        &json!({ "items": [] }).to_string(),
+        &json!({ "recipes": recipes }).to_string(),
+    )?;
+    Ok(n)
+}

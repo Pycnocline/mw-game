@@ -47,6 +47,10 @@ fn item_order_matches_direct_calls() {
         mw_content::shard_items::MAGIC_GROUPS,
     ] {
         mw_content::shard_extra::append_extra_items(&mut direct, &known, groups).unwrap();
+        // 终局的机器配方紧跟终局物品，引用刚追加的物品。
+        if groups.len() == mw_content::shard_items::ENDGAME_GROUPS.len() {
+            mw_content::endgame_recipes::append_endgame_recipes(&mut direct).unwrap();
+        }
     }
 
     let plan = plan();

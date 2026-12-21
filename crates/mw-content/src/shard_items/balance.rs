@@ -109,6 +109,19 @@ pub const STATION_BALANCE: &[StationBalance] = &[
         power: 2,
         default_ms: 4000,
     },
+    // 终局机器（分片只给批量与工时，功率全部暂定）：致密压缩机五档、星核燃料合成器六档。
+    StationBalance {
+        station: "dense_compressor",
+        tier: 5,
+        power: 4,
+        default_ms: 100_000,
+    },
+    StationBalance {
+        station: "star_fuel_synthesizer",
+        tier: 6,
+        power: 6,
+        default_ms: 20_000,
+    },
 ];
 
 /// 查工位的暂定参数。

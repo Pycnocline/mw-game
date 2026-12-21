@@ -15,6 +15,12 @@ fn registry(with_shells: bool) -> Registry {
     mw_machine::register_machine_blocks(&mut reg).unwrap();
     if with_shells {
         register_shell_blocks(&mut reg).unwrap();
+        // 终局机器（致密压缩机、星核燃料合成器）的方块来自终局包，随工厂线一起装。
+        mw_content::shard_extra::register_extra_blocks(
+            &mut reg,
+            mw_content::shard_items::ENDGAME_GROUPS,
+        )
+        .unwrap();
     }
     reg
 }
@@ -143,6 +149,8 @@ fn recipe_split_follows_machine_families() {
     for k in ["item_in", "item_out", "fluid_in_t1", "supply", "exhaust"] {
         want_mapped.insert(format!("port_{k}"));
     }
+    // 终局包的两台配方机器（不在机器壳分片里，方块由终局分片登记）。
+    want_mapped.extend(["dense_compressor", "star_fuel_synthesizer"].map(String::from));
     assert_eq!(mapped_shell_keys(), want_mapped.into_iter().collect());
 }
 
@@ -240,10 +248,13 @@ fn shell_behaviors_install_on_the_full_registry_and_skip_on_old_ones() {
     // 只装旧方块的宿主不报错，只跳过。
     let old = registry(false);
     let c = Content::load_shell(&items, &recipes, &old).unwrap();
-    // 跳过的恰为映射里的 56 台壳：38 台加工机、2 块光伏、2 块电池，洁净车间 4、装配线 5，
+    // 跳过的恰为映射里的 58 台壳：38 台加工机、2 块光伏、2 块电池，洁净车间 4、装配线 5，
     // 再加无配方口 5 个；电缆与二档冷却器旧表已有。
-    // 38 = 原 26 台，加洗选机 4、分离机 4、熔炉 2、冷却器 3 至 4 档 2 台。
-    assert_eq!(c.skipped_blocks().len(), 38 + 2 + 2 + 4 + 5 + 5 + 5 + 4 + 6);
+    // 38 = 原 26 台，加洗选机 4、分离机 4、熔炉 2、冷却器 3 至 4 档 2 台；再加终局两台（致密压缩机、星核燃料合成器）。
+    assert_eq!(
+        c.skipped_blocks().len(),
+        38 + 2 + 2 + 4 + 5 + 5 + 5 + 4 + 6 + 2
+    );
 }
 
 #[test]

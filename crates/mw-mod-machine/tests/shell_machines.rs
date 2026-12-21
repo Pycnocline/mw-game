@@ -12,6 +12,12 @@ fn blocks() -> Registry {
     let mut reg = Registry::new();
     register_machine_blocks(&mut reg).unwrap();
     register_shell_blocks(&mut reg).unwrap();
+    // 终局包的两台配方机器（致密压缩机、星核燃料合成器）也在机器壳映射里，方块来自终局分片。
+    mw_content::shard_extra::register_extra_blocks(
+        &mut reg,
+        mw_content::shard_items::ENDGAME_GROUPS,
+    )
+    .unwrap();
     reg
 }
 
@@ -134,8 +140,8 @@ fn every_mapped_shell_becomes_a_machine_or_a_power_terminal() {
     let keys = mw_content::shard_items::mapped_shell_keys();
     // 主线基线 40 + 4 + 5 = 49（40 台加工机与电力端子，4 台洁净车间，5 台装配线），
     // 本分支增量为冷却器 2 至 4 档 3 台，再加物料入口、出料口、一档流体入口、耗材口与排放口 5 个，共 57。
-    // 再加合金炉 1 至 5 档 5 台，回收机 2 至 5 档 4 台，混合机与离心机 2 至 4 档各 3 台共 6 台。
-    assert_eq!(keys.len(), 40 + 3 + 4 + 5 + 5 + 5 + 4 + 6);
+    // 再加合金炉 1 至 5 档 5 台，回收机 2 至 5 档 4 台，混合机与离心机 2 至 4 档各 3 台共 6 台，终局两台（致密压缩机、星核燃料合成器）。
+    assert_eq!(keys.len(), 40 + 3 + 4 + 5 + 5 + 5 + 4 + 6 + 2);
     for (i, key) in keys.iter().enumerate() {
         let spot = BlockPos::new(i as i32 % 16, 1 + (i as i32 / 16) * 2, 1);
         world.set_block(spot, reg.lookup(&format!("base:{key}")).unwrap());
@@ -152,6 +158,6 @@ fn every_mapped_shell_becomes_a_machine_or_a_power_terminal() {
         .count();
     // 加工机 20 台、冶炼线 10 台（洗选 4、分离 4、熔炉 2）、冷却器 3 台与装配机 6 台是机器，
     // 再加洁净车间 4 台、装配线 5 台与口 5 个（物料入口、出料口、流体入口、耗材口、排放口）；电池 2 块、光伏 2 块是电力端子。
-    // 合金炉 5 台、回收机 4 台、混合机与离心机共 6 台也是机器。
-    assert_eq!(machines, 36 + 3 + 4 + 5 + 5 + 5 + 4 + 6);
+    // 合金炉 5 台、回收机 4 台、混合机与离心机共 6 台、终局两台也是机器。
+    assert_eq!(machines, 36 + 3 + 4 + 5 + 5 + 5 + 4 + 6 + 2);
 }
