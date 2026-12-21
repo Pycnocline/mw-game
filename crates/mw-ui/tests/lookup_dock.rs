@@ -198,3 +198,28 @@ fn fill_button_places_recipe_through_recorded_slot_clicks() {
     assert!(p.cursor.0.is_none());
     assert!(!ui.take_slot_ops().is_empty());
 }
+
+#[test]
+fn card_follows_inventory_and_recipe_scope_after_caching() {
+    let w = world();
+    let d = Data {
+        items: &w.items,
+        recipes: &w.recipes,
+    };
+    let (mut ui, mut p) = (Ui::new(WIDE, Settings::default()), PlayerInv::new());
+    ui.enable_recipes();
+    ui.open_inventory(true);
+    let gear = w.items.id("gear").unwrap();
+    ui.dock_mut()
+        .show(gear, mw_ui::lookup_dock::DockMode::HowToMake);
+    let draw = |ui: &Ui, p: &PlayerInv| {
+        let mut list = DrawList::default();
+        ui.draw_screen(&d, p, None, &mut list);
+        list.texts().map(str::to_owned).collect::<Vec<_>>()
+    };
+    // 同一状态画两次结果一致，背包变了卡片跟着变。
+    assert_eq!(draw(&ui, &p), draw(&ui, &p));
+    assert!(draw(&ui, &p).iter().any(|t| t == "缺少材料"));
+    p.inv.set(0, Some(stack(&w, "iron_ingot", 4)));
+    assert!(draw(&ui, &p).iter().any(|t| t == "材料齐全"));
+}

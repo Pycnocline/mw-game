@@ -21,6 +21,23 @@ impl Deref for ScopedRecipes<'_> {
     }
 }
 
+/// 查询栏用的配方表：原表，或缓存下来的过滤表。
+pub(crate) enum CachedRecipes<'a> {
+    Borrowed(&'a RecipeRegistry),
+    Shared(std::rc::Rc<RecipeRegistry>),
+}
+
+impl Deref for CachedRecipes<'_> {
+    type Target = RecipeRegistry;
+
+    fn deref(&self) -> &Self::Target {
+        match self {
+            Self::Borrowed(r) => r,
+            Self::Shared(r) => r,
+        }
+    }
+}
+
 /// 宿主注入给 [`crate::Ui`] 的玩法包界面范围。默认值对应纯基础沙盒。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct UiScope {
@@ -76,6 +93,25 @@ impl UiScope {
     /// 允许配方查询面板展示全部已登记配方站。
     pub fn allow_all_stations(&mut self) {
         self.stations = None;
+    }
+
+    /// 同 [`Self::scoped_recipes`]，过滤出来的表存进 `cache`，下一帧直接用。
+    pub(crate) fn cached_recipes<'a>(
+        &self,
+        recipes: &'a RecipeRegistry,
+        cache: &crate::lookup_dock::cache::Cache,
+    ) -> CachedRecipes<'a> {
+        let Some(allowed) = self.stations.as_ref() else {
+            return CachedRecipes::Borrowed(recipes);
+        };
+        CachedRecipes::Shared(cache.scoped(
+            recipes,
+            allowed,
+            || match self.scoped_recipes(recipes) {
+                ScopedRecipes::Owned(r) => r,
+                ScopedRecipes::Borrowed(_) => RecipeRegistry::default(),
+            },
+        ))
     }
 
     pub(crate) fn scoped_recipes<'a>(&self, recipes: &'a RecipeRegistry) -> ScopedRecipes<'a> {
