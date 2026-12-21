@@ -9,3 +9,4 @@ publish.workspace = true
 mw-world.workspace = true
 mw-worldgen.workspace = true
 mw-items.workspace = true
+serde_json.workspace = true

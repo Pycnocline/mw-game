@@ -1,4 +1,4 @@
-use mw_vault::channels::{DeviceKind, Layout, LineKind, Verdict};
+use mw_vault::channels::{Capacity, DeviceKind, Layout, LineKind, Rules, Verdict};
 use mw_vault::power::{shed, Consumer};
 
 fn line_row(l: &mut Layout, kind: LineKind, xs: std::ops::Range<i32>) {
@@ -47,25 +47,15 @@ fn small_net_without_controller_takes_six_devices() {
 }
 
 #[test]
-fn a_light_segment_is_the_bottleneck_and_diagnostics_name_it() {
+fn a_thin_cable_carries_any_number_of_devices() {
     let mut l = Layout::default();
     l.cores.insert([0, 0, 0]);
-    line_row(&mut l, LineKind::Trunk, 1..3);
-    l.lines.insert([3, 0, 0], LineKind::Light);
-    for (id, at) in [
-        (10, [3, 1, 0]),
-        (11, [3, -1, 0]),
-        (12, [3, 0, 1]),
-        (13, [3, 0, -1]),
-        (14, [4, 0, 0]),
-    ] {
-        dev(&mut l, id, at);
+    line_row(&mut l, LineKind::Light, 1..9);
+    for x in 1..9 {
+        dev(&mut l, x as u32, [x, 1, 0]);
+        dev(&mut l, x as u32 + 8, [x, -1, 0]);
     }
-    let m = l.allocate();
-    assert_eq!(online(&m), [10, 11, 12, 13]);
-    assert_eq!(m[&14], Verdict::LineFull { cell: [3, 0, 0] });
-    l.lines.insert([3, 0, 0], LineKind::Trunk);
-    assert_eq!(online(&l.allocate()), [10, 11, 12, 13, 14]);
+    assert_eq!(online(&l.allocate()).len(), 16);
 }
 
 /// A core with six trunk spokes; every spoke cell has four free faces for devices.
@@ -103,68 +93,80 @@ fn spokes(l: &mut Layout, count: u32) {
 }
 
 #[test]
-fn each_control_core_adds_32_channels() {
+fn each_control_core_adds_32_channels_and_there_is_no_core_limit() {
     let mut l = Layout::default();
     l.cores.insert([0, 0, 0]);
     spokes(&mut l, 40);
-    let m = l.allocate();
-    assert_eq!(online(&m).len(), 32);
-    assert_eq!(m.values().filter(|v| **v == Verdict::NoChannel).count(), 8);
-    // A second core of the same controller adds 32 more.
-    l.cores.insert([0, 0, 0]);
-    l.cores.insert([0, 0, -1]);
-    l.lines.remove(&[0, 0, -1]);
-    for (id, v) in l.allocate() {
-        assert!(v.online() || id > 32, "{id} {v:?}");
+    let out = l.allocate_nets();
+    assert_eq!(online(&out.verdicts).len(), 32);
+    assert_eq!((out.nets[0].used, out.nets[0].total), (32, 32));
+    assert_eq!(out.nets[0].offline.len(), 8);
+    let first = out.nets[0].offline[0];
+    assert_eq!(out.verdicts[&first], Verdict::NoChannel);
+    // A second core anywhere on the same network adds 32 more.
+    l.cores.insert([40, 0, 0]);
+    assert_eq!(l.allocate_nets().nets.len(), 2, "not touching yet");
+    for x in 4..40 {
+        l.lines.insert([x, 0, 0], LineKind::Light);
     }
+    let out = l.allocate_nets();
+    assert_eq!((out.nets[0].used, out.nets[0].total), (40, 64));
+    assert!(out.nets[0].offline.is_empty());
+    for x in 41..49 {
+        l.cores.insert([x, 0, 0]);
+    }
+    assert_eq!(l.allocate_nets().nets[0].total, 32 * 10);
 }
 
 #[test]
 fn nearest_devices_win_and_ties_go_to_the_lower_id() {
     let mut l = Layout::default();
+    l.rules.per_core = 2;
     l.cores.insert([0, 0, 0]);
-    l.lines.insert([1, 0, 0], LineKind::Light);
-    // Four near devices on the first light cell fill it, so device 1 (far) is cut off
-    // even though it has the lowest id.
-    for (id, at) in [
-        (5, [1, 1, 0]),
-        (6, [1, -1, 0]),
-        (7, [1, 0, 1]),
-        (8, [1, 0, -1]),
-    ] {
-        dev(&mut l, id, at);
-    }
-    l.lines.insert([2, 0, 0], LineKind::Light);
+    line_row(&mut l, LineKind::Light, 1..3);
     dev(&mut l, 1, [3, 0, 0]);
+    dev(&mut l, 6, [1, 1, 0]);
+    dev(&mut l, 5, [1, -1, 0]);
+    dev(&mut l, 7, [1, 0, 1]);
     let m = l.allocate();
-    assert_eq!(online(&m), [5, 6, 7, 8]);
-    assert_eq!(m[&1], Verdict::LineFull { cell: [1, 0, 0] });
+    assert_eq!(online(&m), [5, 6]);
+    assert_eq!(m[&5], Verdict::Online { hops: 2 });
+    assert_eq!(m[&1], Verdict::NoChannel);
 }
 
 #[test]
-fn two_controllers_on_one_network_take_everything_offline() {
+fn loose_devices_are_unreachable() {
     let mut l = Layout::default();
     l.cores.insert([0, 0, 0]);
-    l.cores.insert([6, 0, 0]);
-    line_row(&mut l, LineKind::Trunk, 1..6);
-    dev(&mut l, 1, [3, 1, 0]);
-    assert_eq!(l.allocate()[&1], Verdict::Conflict);
-    // Remove the second core: back to normal.
-    l.cores.remove(&[6, 0, 0]);
-    assert!(l.allocate()[&1].online());
+    dev(&mut l, 2, [50, 50, 50]);
+    assert_eq!(l.allocate()[&2], Verdict::Unreachable);
 }
 
 #[test]
-fn five_adjacent_cores_are_too_many_and_loose_devices_are_unreachable() {
-    let mut l = Layout::default();
-    for z in 0..5 {
-        l.cores.insert([0, 0, z]);
+fn capacity_values_come_from_data_and_the_rule_can_be_replaced() {
+    assert_eq!(
+        Rules::default(),
+        Rules {
+            per_core: 32,
+            small_net: 6
+        }
+    );
+    assert_eq!(
+        Rules::parse(r#"{"per_core":8,"small_net":2}"#).map(|r| r.total(3)),
+        Ok(24)
+    );
+    assert!(Rules::parse(r#"{"per_core":8}"#).is_err());
+    struct One;
+    impl Capacity for One {
+        fn total(&self, _: u32) -> u32 {
+            1
+        }
     }
+    let mut l = Layout::default();
+    l.lines.insert([0, 0, 0], LineKind::Light);
     dev(&mut l, 1, [1, 0, 0]);
-    dev(&mut l, 2, [50, 50, 50]);
-    let m = l.allocate();
-    assert_eq!(m[&1], Verdict::TooManyCores);
-    assert_eq!(m[&2], Verdict::Unreachable);
+    dev(&mut l, 2, [-1, 0, 0]);
+    assert_eq!(online(&l.allocate_with(&One).verdicts), [1]);
 }
 
 #[test]

@@ -184,3 +184,19 @@ fn a_terminal_sees_only_the_online_racks_of_its_own_network() {
         "the cut leaves only the near rack"
     );
 }
+
+#[test]
+fn usage_names_the_devices_left_off_from_any_block_of_the_network() {
+    let mut r = Rig::new();
+    for x in 0..8 {
+        r.put("line_light", [x, 0, 0]);
+    }
+    let terms: Vec<_> = (0..7).map(|x| r.put("term", [x, 1, 0])).collect();
+    let usage = r.site.usage_at(BlockPos::new(3, 0, 0)).unwrap();
+    assert_eq!((usage.used, usage.total), (6, 6));
+    assert_eq!(r.site.device_pos(usage.offline[0]), Some(terms[6]));
+    assert_eq!(r.site.usage_at(terms[6]), Some(usage));
+    r.put("hub_core", [8, 0, 0]);
+    let usage = r.site.usage_at(terms[0]).unwrap();
+    assert_eq!((usage.used, usage.total, usage.offline.len()), (7, 32, 0));
+}

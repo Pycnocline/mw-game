@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use mw_vault::roster::{Roster, TunnelError};
-use mw_vault::tunnel::{channel_split, split_power, Kind};
+use mw_vault::tunnel::{split_power, Kind};
 
 fn none() -> BTreeSet<u32> {
     BTreeSet::new()
@@ -15,13 +15,6 @@ fn item_tunnel(outputs: usize) -> Roster {
             .unwrap();
     }
     r
-}
-
-#[test]
-fn channel_tunnels_share_24_channels_among_all_exits() {
-    assert_eq!(channel_split(&[25]), [24]);
-    assert_eq!(channel_split(&[16, 16]), [16, 8], "never 24 per exit");
-    assert_eq!(channel_split(&[3, 4]), [3, 4]);
 }
 
 #[test]

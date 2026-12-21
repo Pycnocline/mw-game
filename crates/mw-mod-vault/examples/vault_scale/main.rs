@@ -1,7 +1,7 @@
 //! 库网规模基准：核心存取、终端存取、下单到完工，固定种子，逐次记录耗时分布。
 //!
-//! `cargo run --release -p mw-mod-vault --example vault_scale -- <core|net|jobs|soak> <规模> [次数]`
-//! 规模依次是磁盘数、磁盘数、任务数、任务数。每档单独起进程，避免互相影响内存读数。
+//! `cargo run --release -p mw-mod-vault --example vault_scale -- <core|net|big|jobs|soak> <规模> [次数]`
+//! 规模依次是磁盘数、磁盘数、磁盘数、任务数、任务数。`big` 把所有分支接成一张网。每档单独起进程，避免互相影响内存读数。
 
 mod crafting;
 
@@ -15,7 +15,7 @@ use mw_vault::vault::Vault;
 use mw_world::{BlockPos, BlockRegistry, Registry, World, WorldEvent, AIR};
 
 const ITEM: Medium = Medium::Item;
-/// 单个控制器最多 4 块控制核、128 条通道，留 1 条给终端。
+/// 每个分支 4 块控制核、128 条通道，留 1 条给终端。
 const RACKS_PER_NET: usize = 127;
 /// 网络场景里每张盘的种类数，取 4 级盘的上限。
 const KINDS: usize = 96;
@@ -110,6 +110,23 @@ impl Nets {
     }
 }
 
+/// 把各分支用一根总线接成一张网，总线上下挂外部接口，让设备数到几千。
+fn join(s: &mut Nets, branches: usize) {
+    for z in 0..=(branches as i32 - 1) * 64 {
+        let c = BlockPos::new(-1, 0, z);
+        s.put(c, "base:vault_line_light");
+        for dy in [-1, 1] {
+            s.put(c.offset([0, dy, 0]), "base:vault_port_ext");
+        }
+        // 每 4 格一块控制核，容量管够这些接口。
+        if z % 4 == 0 {
+            for x in [-2, -3, -4, -5] {
+                s.put(BlockPos::new(x, 0, z), "base:vault_hub_core");
+            }
+        }
+    }
+}
+
 /// 若干张互不相连的满配网络。盘架贴在干线上下两侧，每条干线挂 16 台。
 fn nets(disks: usize) -> (Nets, Vec<BlockPos>) {
     let mut blocks = Registry::new();
@@ -160,8 +177,14 @@ fn nets(disks: usize) -> (Nets, Vec<BlockPos>) {
     (s, terms)
 }
 
-fn net(disks: usize, rounds: usize) {
+fn net(disks: usize, rounds: usize, single: bool) {
     let (mut s, terms) = nets(disks);
+    if single {
+        join(&mut s, terms.len());
+    }
+    let t = Instant::now();
+    s.net.put(terms[0], ITEM, 1, 1);
+    println!("首次建网建索引 {:.1}ms", t.elapsed().as_secs_f64() * 1e3);
     let online = s
         .net
         .site()
@@ -169,7 +192,7 @@ fn net(disks: usize, rounds: usize) {
         .values()
         .filter(|v| v.online())
         .count();
-    println!("网络 {} 张，在线设备 {online} 台", terms.len());
+    println!("分支 {} 个，在线设备 {online} 台", terms.len());
     let kinds = (disks as u64 * KINDS as u64).min(100_000);
     let mut i = 0;
     let t = mixed(rounds, kinds, |put, key, n| {
@@ -247,9 +270,10 @@ fn main() {
     let (scale, rounds) = (num(1, 1_000), num(2, 1_000));
     match a.first().map(String::as_str) {
         Some("core") => core(scale, rounds),
-        Some("net") => net(scale, rounds),
+        Some("net") => net(scale, rounds, false),
+        Some("big") => net(scale, rounds, true),
         Some("jobs") => crafting::jobs(scale),
         Some("soak") => crafting::soak(scale),
-        _ => eprintln!("用法：vault_scale <core|net|jobs|soak> <规模> [次数]"),
+        _ => eprintln!("用法：vault_scale <core|net|big|jobs|soak> <规模> [次数]"),
     }
 }

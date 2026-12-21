@@ -64,7 +64,7 @@ python3 -B -m unittest discover -s tools
 | `mw-steward` | 无 |
 | `mw-logistics` | `mw-world`、`mw-power`、`mw-payload` |
 | `mw-pathfind` | 无，仅测试可引用 `mw-logistics` |
-| `mw-vault` | `mw-world`、`mw-worldgen`、`mw-items` |
+| `mw-vault` | `mw-world`、`mw-worldgen`、`mw-items`、`serde_json` |
 | `mw-culture` | `mw-genome` |
 | `mw-console` | 无 |
 | `mw-endgame` | 无，仅测试可引用 `mw-content` 与 `serde_json` |

@@ -1,32 +1,70 @@
-//! 通道分配：线缆段限额、控制核总额，以及没有控制器的小网。
+//! 通道分配：线缆只管连通，容量由控制核提供，没有控制核的小网有一个固定上限。
 //!
-//! 首版用最近优先，算法放在本模块里，更换时需重新评审路径与竞争样例。
+//! 一张网是一组相连的线缆与控制核。网里的控制核无论是否相邻，容量都合并计算，
+//! 核数不设上限。容量不够时离控制核近的设备先接入，同距离按设备编号升序。
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::OnceLock;
 
-use crate::routing::{distances, neighbors, route};
+use crate::routing::{distances, neighbors};
 use crate::{Cell, DeviceId};
 
-pub const LIGHT_CAP: u32 = 4;
-pub const TRUNK_CAP: u32 = 24;
-pub const CORE_CHANNELS: u32 = 32;
-pub const MAX_CORES: usize = 4;
-/// 没有控制器的小网最多接入的占通道设备数。
-pub const SMALL_NET_MAX: usize = 6;
+/// 一张网能接多少台占通道设备。容量算法只经过这个接口，换一种算法不用动分配和连通。
+pub trait Capacity {
+    /// `cores` 是这张网里控制核的块数，零表示没有控制核的小网。
+    fn total(&self, cores: u32) -> u32;
+}
 
+/// 容量数值，默认值读自 `data/vault_channels.json`。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Rules {
+    /// 每块控制核提供的通道数。
+    pub per_core: u32,
+    /// 没有控制核的小网最多接入的占通道设备数。
+    pub small_net: u32,
+}
+
+impl Default for Rules {
+    fn default() -> Self {
+        static RULES: OnceLock<Rules> = OnceLock::new();
+        *RULES.get_or_init(|| {
+            Rules::parse(include_str!("../data/vault_channels.json")).expect("内置通道数值合法")
+        })
+    }
+}
+
+impl Capacity for Rules {
+    fn total(&self, cores: u32) -> u32 {
+        match cores {
+            0 => self.small_net,
+            n => self.per_core.saturating_mul(n),
+        }
+    }
+}
+
+impl Rules {
+    /// 解析数据文件。两个字段都必填。
+    pub fn parse(text: &str) -> Result<Self, String> {
+        let value: serde_json::Value = serde_json::from_str(text).map_err(|e| e.to_string())?;
+        let field = |name: &str| {
+            value
+                .get(name)
+                .and_then(serde_json::Value::as_u64)
+                .and_then(|n| u32::try_from(n).ok())
+                .ok_or_else(|| format!("通道数值缺少 {name}"))
+        };
+        Ok(Self {
+            per_core: field("per_core")?,
+            small_net: field("small_net")?,
+        })
+    }
+}
+
+/// 线缆外观。两种线缆在通道上没有区别。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LineKind {
     Light,
     Trunk,
-}
-
-impl LineKind {
-    pub fn cap(self) -> u32 {
-        match self {
-            LineKind::Light => LIGHT_CAP,
-            LineKind::Trunk => TRUNK_CAP,
-        }
-    }
 }
 
 /// 占 1 条通道的设备种类：终端、驱动器、外部存储接口、供料口、隔离口。
@@ -45,31 +83,47 @@ pub struct Layout {
     pub lines: BTreeMap<Cell, LineKind>,
     pub cores: BTreeSet<Cell>,
     pub devices: BTreeMap<DeviceId, (DeviceKind, Cell)>,
+    pub rules: Rules,
 }
 
 /// 每台设备的结果，可直接显示给玩家。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Verdict {
-    /// 在线，附分配路径（从设备一侧到控制器一侧经过的导电格）。
-    Online { path: Vec<Cell> },
-    /// 路径上这一段线缆已占满。
-    LineFull { cell: Cell },
-    /// 控制核的通道总额用完。
+    /// 在线，附到最近控制核（小网则到起点设备）经过的导电格数。
+    Online { hops: u32 },
+    /// 全网的通道总量用完。
     NoChannel,
-    /// 小网设备超过 6 台，需要控制器。
+    /// 小网设备超过上限，需要控制核。
     NeedsController,
     /// 没有挨着任何线缆或控制核。
     Unreachable,
-    /// 网络里有两个互不相连的控制器结构，整体离线。
-    Conflict,
-    /// 控制器超过 4 块控制核。
-    TooManyCores,
 }
 
 impl Verdict {
     pub fn online(&self) -> bool {
         matches!(self, Verdict::Online { .. })
     }
+}
+
+/// 一张网的通道账。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct NetUsage {
+    /// 已接入的设备数。
+    pub used: u32,
+    /// 通道总量。
+    pub total: u32,
+    /// 挂在这张网上但没接上的设备，编号升序。
+    pub offline: Vec<DeviceId>,
+}
+
+/// 一次分配的全部结果。
+#[derive(Clone, Debug, Default)]
+pub struct Allocation {
+    pub verdicts: BTreeMap<DeviceId, Verdict>,
+    /// 每个导电格所属网络的序号。
+    pub labels: BTreeMap<Cell, usize>,
+    /// 按网络序号排列。
+    pub nets: Vec<NetUsage>,
 }
 
 impl Layout {
@@ -103,150 +157,101 @@ impl Layout {
 
     /// 给每台设备算出结果。互不相连的网络分别计算。
     pub fn allocate(&self) -> BTreeMap<DeviceId, Verdict> {
-        self.allocate_labelled().0
+        self.allocate_nets().verdicts
     }
 
-    /// 同 [`Layout::allocate`]，另给出每个导电格所属网络的序号。
-    pub fn allocate_labelled(&self) -> (BTreeMap<DeviceId, Verdict>, BTreeMap<Cell, usize>) {
-        let mut out = BTreeMap::new();
-        let (comps, label) = self.components();
+    /// 同 [`Layout::allocate`]，另给出网络划分和每张网的通道账。
+    pub fn allocate_nets(&self) -> Allocation {
+        self.allocate_with(&self.rules)
+    }
+
+    /// 用给定的容量算法分配。
+    pub fn allocate_with(&self, capacity: &dyn Capacity) -> Allocation {
+        let mut verdicts = BTreeMap::new();
+        let (comps, labels) = self.components();
         // 设备夹在几张网之间时归先发现的那张。
-        let owner = |at: Cell| neighbors(at).iter().filter_map(|n| label.get(n)).min();
+        let owner = |at: Cell| neighbors(at).iter().filter_map(|n| labels.get(n)).min();
         let mut members: Vec<Vec<DeviceId>> = vec![Vec::new(); comps.len()];
         for (&id, &(_, at)) in &self.devices {
             match owner(at) {
                 Some(&i) => members[i].push(id),
                 None => {
-                    out.insert(id, Verdict::Unreachable);
+                    verdicts.insert(id, Verdict::Unreachable);
                 }
             }
         }
-        for (comp, ids) in comps.iter().zip(members) {
-            self.allocate_net(comp, &ids, &mut out);
+        let nets = comps
+            .iter()
+            .zip(members)
+            .map(|(comp, ids)| self.allocate_net(capacity, comp, &ids, &mut verdicts))
+            .collect();
+        Allocation {
+            verdicts,
+            labels,
+            nets,
         }
-        (out, label)
     }
 
+    /// `ids` 按编号升序。
     fn allocate_net(
         &self,
+        capacity: &dyn Capacity,
         comp: &BTreeSet<Cell>,
         ids: &[DeviceId],
         out: &mut BTreeMap<DeviceId, Verdict>,
-    ) {
+    ) -> NetUsage {
         let cores: BTreeSet<Cell> = comp
             .iter()
             .filter(|c| self.cores.contains(*c))
             .copied()
             .collect();
-        if cores.is_empty() {
-            return self.allocate_small(comp, ids, out);
-        }
-        let mut groups = 0;
-        let mut seen: BTreeSet<Cell> = BTreeSet::new();
-        let mut biggest = 0;
-        for &c in &cores {
-            if seen.contains(&c) {
-                continue;
-            }
-            groups += 1;
-            let mut n = 0;
-            let mut stack = vec![c];
-            seen.insert(c);
-            while let Some(x) = stack.pop() {
-                n += 1;
-                for y in neighbors(x) {
-                    if cores.contains(&y) && seen.insert(y) {
-                        stack.push(y);
-                    }
-                }
-            }
-            biggest = biggest.max(n);
-        }
-        let fail = if groups > 1 {
-            Some(Verdict::Conflict)
-        } else if biggest > MAX_CORES {
-            Some(Verdict::TooManyCores)
-        } else {
-            None
-        };
-        if let Some(v) = fail {
-            return ids.iter().for_each(|&id| {
-                out.insert(id, v.clone());
+        let small = cores.is_empty();
+        let total = capacity.total(u32::try_from(cores.len()).unwrap_or(u32::MAX));
+        let (sources, full) = if small {
+            // 小网以编号最小的设备为起点。
+            let start = ids.first().map_or_else(BTreeSet::new, |id| {
+                neighbors(self.devices[id].1)
+                    .into_iter()
+                    .filter(|n| comp.contains(n))
+                    .collect()
             });
-        }
-        let dist = distances(comp, &cores);
-        let mut budget = CORE_CHANNELS * cores.len() as u32;
-        let mut used: BTreeMap<Cell, u32> = BTreeMap::new();
-        let mut order: Vec<(usize, DeviceId, Vec<Cell>)> = Vec::new();
-        for &id in ids {
-            let path = route(&dist, self.devices[&id].1).expect("device is attached");
-            order.push((path.len(), id, path));
-        }
-        order.sort_by_key(|(hops, id, _)| (*hops, *id));
-        for (_, id, path) in order {
-            out.insert(id, self.take(&mut budget, &mut used, path));
-        }
-    }
-
-    /// 一次占用：线缆段限额与控制核总额都够才扣，失败时都不扣。
-    fn take(&self, budget: &mut u32, used: &mut BTreeMap<Cell, u32>, path: Vec<Cell>) -> Verdict {
-        let lines: Vec<Cell> = path
+            (start, Verdict::NeedsController)
+        } else {
+            (cores, Verdict::NoChannel)
+        };
+        let dist = distances(comp, &sources);
+        // 夹在两张网之间的小网起点可能连不上本网的某些格，按不可达处理。
+        let mut order: Vec<(u32, DeviceId)> = ids
             .iter()
-            .filter(|c| self.lines.contains_key(*c))
-            .copied()
-            .collect();
-        if let Some(&cell) = lines
-            .iter()
-            .find(|c| used.get(*c).copied().unwrap_or(0) >= self.lines[*c].cap())
-        {
-            return Verdict::LineFull { cell };
-        }
-        if *budget == 0 {
-            return Verdict::NoChannel;
-        }
-        *budget -= 1;
-        for c in lines {
-            *used.entry(c).or_insert(0) += 1;
-        }
-        Verdict::Online { path }
-    }
-
-    /// 无控制器：以编号最小的设备为起点，按编号升序逐台核对路径，最多接入 6 台。
-    fn allocate_small(
-        &self,
-        comp: &BTreeSet<Cell>,
-        ids: &[DeviceId],
-        out: &mut BTreeMap<DeviceId, Verdict>,
-    ) {
-        let mut ids = ids.to_vec();
-        ids.sort_unstable();
-        let Some(&origin) = ids.first() else { return };
-        let start: BTreeSet<Cell> = neighbors(self.devices[&origin].1)
-            .into_iter()
-            .filter(|n| comp.contains(n))
-            .collect();
-        let dist = distances(comp, &start);
-        let mut used: BTreeMap<Cell, u32> = BTreeMap::new();
-        let mut online = 0;
-        for id in ids {
-            if online >= SMALL_NET_MAX {
-                out.insert(id, Verdict::NeedsController);
-                continue;
-            }
-            let path = if id == origin {
-                Some(Vec::new())
-            } else {
-                route(&dist, self.devices[&id].1)
-            };
-            let verdict = match path {
-                None => Verdict::Unreachable,
-                Some(path) => {
-                    let mut budget = u32::MAX;
-                    self.take(&mut budget, &mut used, path)
+            .filter_map(|&id| {
+                let near = neighbors(self.devices[&id].1)
+                    .iter()
+                    .filter_map(|n| dist.get(n))
+                    .min()
+                    .copied();
+                if near.is_none() {
+                    out.insert(id, Verdict::Unreachable);
                 }
-            };
-            online += usize::from(verdict.online());
-            out.insert(id, verdict);
+                near.map(|d| (d + 1, id))
+            })
+            .collect();
+        if !small {
+            order.sort_unstable();
         }
+        let mut usage = NetUsage {
+            total,
+            ..NetUsage::default()
+        };
+        for (hops, id) in order {
+            if usage.used < total {
+                usage.used += 1;
+                out.insert(id, Verdict::Online { hops });
+            } else {
+                usage.offline.push(id);
+                out.insert(id, full.clone());
+            }
+        }
+        usage.offline.sort_unstable();
+        usage
     }
 }

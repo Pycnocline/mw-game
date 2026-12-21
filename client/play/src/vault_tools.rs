@@ -20,26 +20,13 @@ const CRYSTALS: [&str; 3] = [
 
 fn verdict_text(v: &Verdict) -> String {
     match v {
-        Verdict::Online { path } => {
-            let count = path.len().to_string();
+        Verdict::Online { hops } => {
+            let count = hops.to_string();
             crate::i18n::tr_args("play.vault.probe.online", &[("count", &count)])
-        }
-        Verdict::LineFull { cell } => {
-            let (x, y, z) = (
-                cell[0].to_string(),
-                cell[1].to_string(),
-                cell[2].to_string(),
-            );
-            crate::i18n::tr_args(
-                "play.vault.probe.line_full",
-                &[("x", &x), ("y", &y), ("z", &z)],
-            )
         }
         Verdict::NoChannel => crate::i18n::tr("play.vault.probe.no_channel"),
         Verdict::NeedsController => crate::i18n::tr("play.vault.probe.needs_ctrl"),
         Verdict::Unreachable => crate::i18n::tr("play.vault.probe.unreachable"),
-        Verdict::Conflict => crate::i18n::tr("play.vault.probe.conflict"),
-        Verdict::TooManyCores => crate::i18n::tr("play.vault.probe.too_many_cores"),
     }
 }
 
@@ -67,16 +54,38 @@ impl Frame<'_> {
     }
 
     fn probe(vault: &crate::VaultNet, at: BlockPos) -> String {
-        let Some(role) = vault.site().role_at(at) else {
+        if vault.site().role_at(at).is_none() {
             return crate::i18n::tr("play.vault.probe.not_vault");
-        };
-        match vault.verdict(at) {
-            Some(v) => verdict_text(&v),
-            None => {
-                let role_s = format!("{role:?}");
-                crate::i18n::tr_args("play.vault.probe.no_channel_role", &[("role", &role_s)])
-            }
         }
+        let mut lines: Vec<String> = vault.verdict(at).iter().map(verdict_text).collect();
+        if let Some(usage) = vault.site().usage_at(at) {
+            let (used, total) = (usage.used.to_string(), usage.total.to_string());
+            lines.push(crate::i18n::tr_args(
+                "play.vault.probe.usage",
+                &[("used", &used), ("total", &total)],
+            ));
+            lines.extend(Self::offline_list(vault, &usage.offline));
+        }
+        lines.join(" · ")
+    }
+
+    /// 没接上通道的设备位置，最多列出几台，其余只给数量。
+    fn offline_list(vault: &crate::VaultNet, offline: &[u32]) -> Option<String> {
+        const SHOWN: usize = 4;
+        if offline.is_empty() {
+            return None;
+        }
+        let places: Vec<String> = offline
+            .iter()
+            .take(SHOWN)
+            .filter_map(|&id| vault.site().device_pos(id))
+            .map(|p| format!("({}, {}, {})", p.x, p.y, p.z))
+            .collect();
+        let count = offline.len().to_string();
+        Some(crate::i18n::tr_args(
+            "play.vault.probe.offline",
+            &[("count", &count), ("places", &places.join(" "))],
+        ))
     }
 
     /// 拆下库网方块收进背包。背包放不下就不拆。

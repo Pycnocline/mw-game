@@ -6,14 +6,14 @@
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
-use mw_vault::channels::{Layout, Verdict};
+use mw_vault::channels::{Layout, NetUsage, Verdict};
 use mw_vault::DeviceId;
 use mw_world::{
     BlockAccess, BlockId, BlockPos, BlockRegistry, ChunkPos, World, WorldEvent, CHUNK_SIZE,
 };
 
 use crate::role::{classify, Role};
-use crate::topology::{RackList, Topology};
+use crate::topology::{around, RackList, Topology};
 
 #[derive(Clone, Debug, Default)]
 pub struct Site {
@@ -180,6 +180,25 @@ impl Site {
     /// 全部在线终端的盘架名单，可能重复。
     pub fn nets(&self) -> impl Iterator<Item = &RackList> {
         self.topology().nets.values()
+    }
+
+    /// `pos` 所在网络的通道账。线缆和控制核看自己那张网，设备看它归属的那张。
+    pub fn usage_at(&self, pos: BlockPos) -> Option<NetUsage> {
+        let topology = self.topology();
+        let cell = cell(pos);
+        let label = match self.placed.get(&pos)? {
+            Role::Device(_) => around(pos)
+                .iter()
+                .filter_map(|n| topology.labels.get(n))
+                .min()?,
+            Role::Line(_) | Role::Core => topology.labels.get(&cell)?,
+        };
+        topology.usage.get(*label).cloned()
+    }
+
+    /// 编号对应的设备位置。
+    pub fn device_pos(&self, id: DeviceId) -> Option<BlockPos> {
+        self.ids.iter().find(|&(_, &i)| i == id).map(|(&p, _)| p)
     }
 
     pub fn online(&self, pos: BlockPos) -> bool {
