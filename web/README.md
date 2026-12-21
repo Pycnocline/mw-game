@@ -49,3 +49,9 @@ cargo run -p mw-console-server -- --account 1 --views web/mock/views.json --stat
 启动时在标准错误打印 8 位配对码（5 分钟内有效，只能用一次），打开 `http://127.0.0.1:8088/` 填入即可。接口：`POST /api/pair`、`GET /api/overview`（`Authorization: Bearer`）、`POST /api/logout`、`GET /ws`（升级后首帧发 `{"token": "..."}`，随后收到 `view` 快照，版本变化即推送）。默认只绑定回环地址，只有明文 HTTP；对外开放须放在带 TLS 的反向代理后面。
 
 宿主进程内嵌用法：实现 `ViewSource`，用 `Gateway::open` 与 `serve` 在回环端口上启动，用 `Gateway::issue_code` 给玩家显示配对码。尚未做：增量推送（现在每次发整份快照）、指令、历史曲线。`--views` 的文件源仅用于样例与联调，真实视图由服务端接线层提供。
+
+### 世界地图
+
+网关带 `MapService` 时开放 `/api/map/...`（只读，同样要令牌）：`GET /api/map/dims`、`/api/map/{dim}/meta`、`/api/map/{dim}/tile/{level}/{tx}/{tz}`（列数据瓦片，`ETag` 加 `If-None-Match` 走 304）、`/api/map/{dim}/layer/{kind}`。WebSocket 首帧加 `"map": "<维度>"` 后，瓦片变化时收到 `{"type":"tile","dim":..,"tile":[级别,tx,tz,修订号]}`。宿主实现 `MapProvider`（按列读已加载或已落盘的地表，绝不触发生成；可选提供迷雾与图层），区块变化时调用 `MapService::invalidate_chunk`，瓦片由限速队列（默认每秒 8 块）重算。
+
+试用：`cargo run -p mw-console-server -- --account 1 --views web/mock/views.json --demo-map`，配对后点“地图”。`--demo-map` 是合成地形，只用于联调。网页瓦片目前只缓存在内存里，离线缓存、机器与线网图层留待后续。

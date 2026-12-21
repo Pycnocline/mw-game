@@ -447,6 +447,8 @@ dependencies = [
  "getrandom",
  "mw-console",
  "mw-console-auth",
+ "mw-map",
+ "mw-maptile",
  "serde_json",
 ]
 
@@ -730,6 +732,14 @@ dependencies = [
 [[package]]
 name = "mw-map"
 version = "0.2.0"
+
+[[package]]
+name = "mw-map-world"
+version = "0.2.0"
+dependencies = [
+ "mw-map",
+ "mw-world",
+]
 
 [[package]]
 name = "mw-maptile"

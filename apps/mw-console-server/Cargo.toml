@@ -10,3 +10,5 @@ serde_json.workspace = true
 getrandom = "0.4"
 mw-console = { path = "../../crates/mw-console" }
 mw-console-auth = { path = "../../crates/mw-console-auth" }
+mw-map = { path = "../../crates/mw-map" }
+mw-maptile = { path = "../../crates/mw-maptile" }

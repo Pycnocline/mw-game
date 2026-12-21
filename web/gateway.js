@@ -1,5 +1,6 @@
 // 网关页：配对登录，然后经 WebSocket 订阅只读总览。令牌只放在 localStorage，不进地址栏。
 import { overview, base } from "./views.js";
+import { mountMap } from "./map.js";
 
 const KEY = "mw-console-token";
 const app = document.getElementById("app");
@@ -9,9 +10,19 @@ document.getElementById("tz").textContent = Intl.DateTimeFormat().resolvedOption
 let data = null;
 let socket = null;
 
-function render() {
+let unmount = null;
+
+function render(pushed = false) {
   if (!data) return;
   const parts = location.hash.replace(/^#\/?/, "").split("/");
+  if (pushed && parts[0] === "map") return; // 总览推送不重置地图
+  if (unmount) { unmount(); unmount = null; }
+  if (parts[0] === "map") {
+    where.textContent = "地图";
+    app.textContent = "加载地图…";
+    mountMap(app, localStorage.getItem(KEY)).then(u => { unmount = u; }, () => { app.textContent = "这个网关没有开放地图。"; });
+    return;
+  }
   if (parts[0] === "base") {
     app.innerHTML = base(data, Number(parts[1]), Number(parts[2]));
     where.textContent = "基地";
@@ -59,7 +70,7 @@ function connect(token, delay = 1000) {
     const msg = JSON.parse(event.data);
     if (msg.type === "view") {
       data = msg.data;
-      render();
+      render(true);
     } else if (msg.type === "error") {
       localStorage.removeItem(KEY);
       showPair("登录已失效，请重新配对。");
@@ -90,5 +101,5 @@ logout.addEventListener("click", async () => {
   if (token) await fetch("/api/logout", { method: "POST", headers: { Authorization: "Bearer " + token } });
   showPair();
 });
-window.addEventListener("hashchange", render);
+window.addEventListener("hashchange", () => render());
 start().catch(e => { app.textContent = String(e); });

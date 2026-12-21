@@ -6,3 +6,4 @@ button { background: var(--ok); color: var(--bg); cursor: pointer; font-weight: 
 section, table { margin-top: 16px; }
 output { color: var(--ok); }
 #status { color: var(--dim); }
+.map-bar label{display:inline-block;margin-right:12px}
