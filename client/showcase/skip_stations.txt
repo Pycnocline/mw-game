@@ -6,3 +6,5 @@ vault_grinder 属库网玩法包，随库网分区做
 vault_growth_booster 属库网玩法包，随库网分区做
 vault_stamper 属库网玩法包，随库网分区做
 hand 徒手配方，不是设备
+charge_pad_t1 充电慢（一档垫充一件要约 100 秒，远超单元运行时长），展示世界另做充电分区
+charge_pad_t3 充电慢且配方顺序里排第一的是三级电池（约 430 秒），展示世界另做充电分区

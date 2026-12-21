@@ -131,6 +131,17 @@
    "tier": 1
   },
   {
+   "id": "base:cell_t1_empty",
+   "kind": "item",
+   "fields": {
+    "class": "storage",
+    "handheld": true,
+    "capacity_units": 0,
+    "charges_into": "base:cell_t1"
+   },
+   "tier": 1
+  },
+  {
    "id": "base:cell_t2",
    "kind": "item",
    "fields": {
@@ -141,12 +152,34 @@
    "tier": 2
   },
   {
+   "id": "base:cell_t2_empty",
+   "kind": "item",
+   "fields": {
+    "class": "storage",
+    "handheld": true,
+    "capacity_units": 0,
+    "charges_into": "base:cell_t2"
+   },
+   "tier": 2
+  },
+  {
    "id": "base:cell_t3",
    "kind": "item",
    "fields": {
     "class": "storage",
     "handheld": true,
     "capacity_units": 120000
+   },
+   "tier": 3
+  },
+  {
+   "id": "base:cell_t3_empty",
+   "kind": "item",
+   "fields": {
+    "class": "storage",
+    "handheld": true,
+    "capacity_units": 0,
+    "charges_into": "base:cell_t3"
    },
    "tier": 3
   },

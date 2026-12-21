@@ -16,18 +16,18 @@ fn power_catalog_is_complete() {
         "power",
         "power",
         Counts {
-            rows: 288,
-            first: 183,
+            rows: 291,
+            first: 186,
             later: 95,
             skip: 3,
             refs: 7,
-            entries: 288,
+            entries: 291,
         },
     );
     let batches = files("power");
     assert_eq!(
         batches.iter().map(|b| b.entries.len()).collect::<Vec<_>>(),
-        [99, 93, 96]
+        [99, 96, 96]
     );
 }
 

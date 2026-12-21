@@ -15,6 +15,7 @@ use serde_json::{json, Value};
 
 mod alloy_recipes;
 mod balance;
+mod charge_recipes;
 pub mod cleanroom_recipes;
 mod comb_recipes;
 mod cooler;
@@ -33,6 +34,7 @@ pub use balance::{
     station_balance, warm_return as warm_return_balance, AssembledCost, StationBalance,
     PROVISIONAL_PREFIX, STATION_BALANCE, STEP_MS, UPGRADE_PARTS,
 };
+pub use charge_recipes::charge_recipes;
 pub use comb_recipes::{comb_byproducts, comb_recipes, COMB_STATION};
 pub use cooler::{
     cooler_timing, hot_item_rows, CoolerTiming, HOT_INGOTS, LINERS, SMELT_BRICK, SMELT_ORES,
@@ -264,6 +266,9 @@ pub fn append_shard_items(
     let farmed = farm_recipes(&all_known);
     report.farm_recipes = farmed.len();
     recipes.extend(farmed);
+    let charged = charge_recipes(&all_known);
+    report.charge_recipes = charged.len();
+    recipes.extend(charged);
     recipes.extend(shell);
     report.shell_recipes = count;
     catalog.append(

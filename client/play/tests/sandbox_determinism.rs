@@ -60,6 +60,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + EXTRA
             + 1 // 同频箱单独追加一个放置物品，配方数不变。
             + 1 // 监控探头的放置物品（方块状态包）
+            + 3 // 空电池一至三级（充电垫配方的输入）
             + 3 * usize::from(farm)
             + 5 * usize::from(husb)
             + 3 * usize::from(comb)
@@ -80,6 +81,7 @@ fn default_features_preserve_deterministic_seed_behavior() {
             + 14
             + 8
             + 1
+            + 4 // 充电垫配方（一档 1、三档 3）
             + packs // 1 为监控探头的暂定配方； 63 为回收机拆解配方（21 种材料各板、齿轮、杆三种）；洁净车间只剩 4 条切片配方（制芯片改走化工表）；14 为蜂巢离心配方（分片 17 条，乳白、油润、酒香三条产出未登记）；8 为农业物品机器配方（锯木台 2、晾晒架 2、纺车 3、织机 1）；24 为终局机器 13、铸造控制器 5、混合 3、离心分离 3 条暂定配方（按配方编号前缀 shardm_endgame、shardm_foundry、shardm_mix、shardm_unmix 统计）
     );
     assert_eq!(a.registry().len(), b.registry().len());

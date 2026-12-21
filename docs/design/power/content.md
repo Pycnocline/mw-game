@@ -169,6 +169,9 @@
 | `cell_t1` | 一级电池 | 1 | 手持电池，容量 2,000 | energy-storage.md |
 | `cell_t2` | 二级电池 | 2 | 手持电池，容量 16,000 | energy-storage.md |
 | `cell_t3` | 三级电池 | 3 | 手持电池，容量 120,000 | energy-storage.md |
+| `cell_t1_empty` | 一级电池（空） | 1 | 空电池，放进充电垫充成同级满电池（容量 2,000） | energy-storage.md |
+| `cell_t2_empty` | 二级电池（空） | 2 | 空电池，放进充电垫充成同级满电池（容量 16,000） | energy-storage.md |
+| `cell_t3_empty` | 三级电池（空） | 3 | 空电池，放进充电垫充成同级满电池（容量 120,000） | energy-storage.md |
 | `battery_pack_t1` | 一级电池组 | 1 | 储能柜配方部件，一级柜用 4 个 | energy-storage.md |
 | `battery_pack_t2` | 二级电池组 | 2 | 储能柜配方部件，二级柜用 8 个 | energy-storage.md |
 | `capacitor_pack_t3` | 三级电容组 | 3 | 三级储能柜配方部件，用 8 个 | energy-storage.md |

@@ -143,6 +143,8 @@ fn recipe_split_follows_machine_families() {
         "drying_rack",
         "spinner",
         "loom",
+        "charge_pad_t1",
+        "charge_pad_t3",
         "centrifuge_t2",
     ] {
         want_mapped.insert(k.to_string());
@@ -272,7 +274,7 @@ fn shell_behaviors_install_on_the_full_registry_and_skip_on_old_ones() {
     // 再加一档离心机（蜂巢离心）1 台，农业物品机器 4 台（锯木台、晾晒架、纺车、织机）。
     assert_eq!(
         c.skipped_blocks().len(),
-        38 + 2 + 2 + 5 + 5 + 5 + 4 + 6 + 3 + 1 + 4 + 10
+        38 + 2 + 2 + 5 + 5 + 5 + 4 + 6 + 3 + 1 + 4 + 2 + 10
     );
 }
 
