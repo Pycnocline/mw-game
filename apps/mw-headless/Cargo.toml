@@ -56,6 +56,8 @@ rayon = "1"
 # 混合工厂基准（examples/mixed_factory）经生产宿主布置和推进。
 mw-factory-host.workspace = true
 mw-logistics.workspace = true
+# 分区排队开销（examples/zone_bench）。
+mw-zone = { path = "../../crates/mw-zone" }
 
 [features]
 # 仅开发与测试：时间加速压测（--time-scale）。默认关，发布构建不启用。

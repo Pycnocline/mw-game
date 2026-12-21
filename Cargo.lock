@@ -735,6 +735,7 @@ dependencies = [
  "mw-telemetry",
  "mw-world",
  "mw-worldgen",
+ "mw-zone",
  "rayon",
  "serde_json",
 ]
@@ -1615,6 +1616,10 @@ dependencies = [
  "mw-fluidfield",
  "mw-world",
 ]
+
+[[package]]
+name = "mw-zone"
+version = "0.2.0"
 
 [[package]]
 name = "nix"
