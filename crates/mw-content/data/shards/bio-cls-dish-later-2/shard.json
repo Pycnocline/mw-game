@@ -1,0 +1,1323 @@
+{
+ "group": "bio-cls-dish-later-2",
+ "entries": [
+  {
+   "id": "base:dish_skewer_tofu_leek",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "串",
+    "processes": [
+     "切",
+     "烤"
+    ],
+    "satiety": 3,
+    "groups": [
+     "meat_egg",
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:tofu",
+        1
+       ],
+       [
+        "base:produce_leek",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_skewer_tofu_leek",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_earth_oven"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_burger_meat",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "夹",
+    "processes": [
+     "切",
+     "煎",
+     "烤"
+    ],
+    "satiety": 11,
+    "groups": [
+     "grain",
+     "meat_egg",
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:flour_wheat",
+        2
+       ],
+       [
+        "base:meat_raw",
+        1
+       ],
+       [
+        "base:produce_cabbage",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_burger_meat",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_pan",
+       "base:cookware_earth_oven"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_burger_egg",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "夹",
+    "processes": [
+     "切",
+     "煎",
+     "烤"
+    ],
+    "satiety": 10,
+    "groups": [
+     "grain",
+     "meat_egg",
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:flour_wheat",
+        2
+       ],
+       [
+        "base:egg",
+        1
+       ],
+       [
+        "base:produce_cabbage",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_burger_egg",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_pan",
+       "base:cookware_earth_oven"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_burger_meat_cheese",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "夹",
+    "processes": [
+     "切",
+     "煎",
+     "烤"
+    ],
+    "satiety": 15,
+    "groups": [
+     "grain",
+     "meat_egg",
+     "produce",
+     "dairy"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:flour_wheat",
+        2
+       ],
+       [
+        "base:meat_raw",
+        1
+       ],
+       [
+        "base:produce_cabbage",
+        1
+       ],
+       [
+        "base:cheese",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_burger_meat_cheese",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_pan",
+       "base:cookware_earth_oven"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_burger_tofu",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "夹",
+    "processes": [
+     "切",
+     "煎",
+     "烤"
+    ],
+    "satiety": 10,
+    "groups": [
+     "grain",
+     "meat_egg",
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:flour_wheat",
+        2
+       ],
+       [
+        "base:tofu",
+        1
+       ],
+       [
+        "base:produce_cabbage",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_burger_tofu",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_pan",
+       "base:cookware_earth_oven"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_flatbread_cheese",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "薄饼",
+    "processes": [
+     "切",
+     "烤"
+    ],
+    "satiety": 10,
+    "groups": [
+     "grain",
+     "produce",
+     "dairy"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:flour_wheat",
+        2
+       ],
+       [
+        "base:produce_tomato",
+        1
+       ],
+       [
+        "base:cheese",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_flatbread_cheese",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_earth_oven"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_flatbread_meat",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "薄饼",
+    "processes": [
+     "切",
+     "烤"
+    ],
+    "satiety": 14,
+    "groups": [
+     "grain",
+     "produce",
+     "dairy",
+     "meat_egg"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:flour_wheat",
+        2
+       ],
+       [
+        "base:produce_tomato",
+        1
+       ],
+       [
+        "base:cheese",
+        1
+       ],
+       [
+        "base:meat_raw",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_flatbread_meat",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_earth_oven"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_flatbread_shroom",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "薄饼",
+    "processes": [
+     "切",
+     "烤"
+    ],
+    "satiety": 11,
+    "groups": [
+     "grain",
+     "produce",
+     "dairy"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:flour_wheat",
+        2
+       ],
+       [
+        "base:produce_tomato",
+        1
+       ],
+       [
+        "base:cheese",
+        1
+       ],
+       [
+        "base:produce_shroom",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_flatbread_shroom",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_earth_oven"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_rice_egg_leek",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饭",
+    "processes": [
+     "煮",
+     "煎"
+    ],
+    "satiety": 9,
+    "groups": [
+     "grain",
+     "meat_egg",
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_rice",
+        2
+       ],
+       [
+        "base:egg",
+        1
+       ],
+       [
+        "base:produce_leek",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_rice_egg_leek",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_clay_pot",
+       "base:cookware_pan"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_rice_meat",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饭",
+    "processes": [
+     "煮",
+     "煎"
+    ],
+    "satiety": 9,
+    "groups": [
+     "grain",
+     "meat_egg"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_rice",
+        2
+       ],
+       [
+        "base:meat_raw",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_rice_meat",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_clay_pot",
+       "base:cookware_pan"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_rice_bean",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饭",
+    "processes": [
+     "煮",
+     "煎"
+    ],
+    "satiety": 7,
+    "groups": [
+     "grain",
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_rice",
+        2
+       ],
+       [
+        "base:produce_bean",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_rice_bean",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_clay_pot",
+       "base:cookware_pan"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_rice_fish",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "饭",
+    "processes": [
+     "煮",
+     "煎"
+    ],
+    "satiety": 7,
+    "groups": [
+     "grain",
+     "meat_egg"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_rice",
+        2
+       ],
+       [
+        "base:fish_raw",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_rice_fish",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_clay_pot",
+       "base:cookware_pan"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_fry_tofu",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "煎",
+    "processes": [
+     "煎"
+    ],
+    "satiety": 2,
+    "groups": [
+     "meat_egg"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:tofu",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_fry_tofu",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_pan"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_fry_tofu_chili",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "煎",
+    "processes": [
+     "煎"
+    ],
+    "satiety": 3,
+    "groups": [
+     "meat_egg",
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:tofu",
+        1
+       ],
+       [
+        "base:produce_chili",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_fry_tofu_chili",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_pan"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_salad_berry_fruit",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "沙拉",
+    "processes": [
+     "切"
+    ],
+    "satiety": 2,
+    "groups": [
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_berry",
+        1
+       ],
+       [
+        "base:wild_fruit",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_salad_berry_fruit",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_salad_citrus_nut",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "沙拉",
+    "processes": [
+     "切"
+    ],
+    "satiety": 3,
+    "groups": [
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:citrus",
+        1
+       ],
+       [
+        "base:nut",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_salad_citrus_nut",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_brew_grape",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "酿",
+    "processes": [
+     "发酵"
+    ],
+    "satiety": 2,
+    "groups": [
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_grape",
+        2
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_brew_grape",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_ferment_jar"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_brew_hops",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "酿",
+    "processes": [
+     "发酵"
+    ],
+    "satiety": 4,
+    "groups": [
+     "grain"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_barley",
+        2
+       ],
+       [
+        "base:produce_hops",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_brew_hops",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_ferment_jar"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_soup_bamboo",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "汤",
+    "processes": [
+     "切",
+     "煮"
+    ],
+    "satiety": 2,
+    "groups": [
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_bamboo",
+        2
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_soup_bamboo",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_clay_pot"
+      ],
+      "needs_water": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_soup_cactus",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "汤",
+    "processes": [
+     "切",
+     "煮"
+    ],
+    "satiety": 2,
+    "groups": [
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_cactus",
+        2
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_soup_cactus",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_clay_pot"
+      ],
+      "needs_water": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_sweet_grape",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "糖点",
+    "processes": [
+     "煮"
+    ],
+    "satiety": 2,
+    "groups": [
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:sugar",
+        1
+       ],
+       [
+        "base:dried_grape",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_sweet_grape",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_clay_pot"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_sweet_citrus",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "糖点",
+    "processes": [
+     "煮"
+    ],
+    "satiety": 2,
+    "groups": [
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:sugar",
+        1
+       ],
+       [
+        "base:citrus",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_sweet_citrus",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_clay_pot"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_sweet_nut",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "糖点",
+    "processes": [
+     "煮"
+    ],
+    "satiety": 3,
+    "groups": [
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:sugar",
+        1
+       ],
+       [
+        "base:nut",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_sweet_nut",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_clay_pot"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_steam_wheat_bamboo",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "蒸点",
+    "processes": [
+     "切",
+     "蒸"
+    ],
+    "satiety": 6,
+    "groups": [
+     "grain",
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:flour_wheat",
+        2
+       ],
+       [
+        "base:produce_bamboo",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_steam_wheat_bamboo",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_steamer"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_soup_pumpkin",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "汤",
+    "processes": [
+     "切",
+     "煮"
+    ],
+    "satiety": 5,
+    "groups": [
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_pumpkin",
+        2
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_soup_pumpkin",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_clay_pot"
+      ],
+      "needs_water": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_soup_potato",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "汤",
+    "processes": [
+     "切",
+     "煮"
+    ],
+    "satiety": 5,
+    "groups": [
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_potato",
+        2
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_soup_potato",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_clay_pot"
+      ],
+      "needs_water": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_soup_tomato",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "汤",
+    "processes": [
+     "切",
+     "煮"
+    ],
+    "satiety": 2,
+    "groups": [
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_tomato",
+        2
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_soup_tomato",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_clay_pot"
+      ],
+      "needs_water": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_soup_shroom",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "汤",
+    "processes": [
+     "切",
+     "煮"
+    ],
+    "satiety": 2,
+    "groups": [
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_shroom",
+        2
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_soup_shroom",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board",
+       "base:cookware_clay_pot"
+      ],
+      "needs_water": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_salad_tomato_cabbage",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "沙拉",
+    "processes": [
+     "切"
+    ],
+    "satiety": 2,
+    "groups": [
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_tomato",
+        1
+       ],
+       [
+        "base:produce_cabbage",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_salad_tomato_cabbage",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "base:dish_salad_carrot_leek",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "dish",
+    "role": "dish",
+    "craft": "沙拉",
+    "processes": [
+     "切"
+    ],
+    "satiety": 2,
+    "groups": [
+     "produce"
+    ],
+    "recipes": [
+     {
+      "inputs": [
+       [
+        "base:produce_carrot",
+        1
+       ],
+       [
+        "base:produce_leek",
+        1
+       ]
+      ],
+      "outputs": [
+       [
+        "base:dish_salad_carrot_leek",
+        1
+       ]
+      ],
+      "machines": [
+       "base:cookware_board"
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}
