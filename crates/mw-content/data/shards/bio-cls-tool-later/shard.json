@@ -1,0 +1,117 @@
+{
+ "group": "bio-cls-tool-later",
+ "entries": [
+  {
+   "id": "base:tool_hive_locator",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "tool",
+    "role": "tool",
+    "hand_held": true,
+    "range": 128,
+    "target": "base:wild_hive",
+    "filter": "identified_breed",
+    "none_message": "范围内没有"
+   }
+  },
+  {
+   "id": "base:tool_soil_probe",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "tool",
+    "role": "tool",
+    "hand_held": true,
+    "targets": [
+     "base:farmland",
+     "base:greenhouse_slot"
+    ],
+    "shows": [
+     "nutrient",
+     "moist",
+     "substrate",
+     "light"
+    ]
+   }
+  },
+  {
+   "id": "base:tool_grafter",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "tool",
+    "role": "tool",
+    "hand_held": true,
+    "target": "leaves",
+    "pollinated": {
+     "drop": "mixed_sapling",
+     "chance_bp": 10000,
+     "leaves_kept": true
+    },
+    "unpollinated": {
+     "drop": "native_sapling",
+     "chance_bp": 500
+    }
+   }
+  },
+  {
+   "id": "base:tool_watering_can",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "tool",
+    "role": "tool",
+    "hand_held": true,
+    "area": {
+     "w": 3,
+     "d": 3
+    },
+    "target": "base:farmland",
+    "moist_ms": 600000,
+    "source": "water",
+    "note": "不替代水源或照料器"
+   }
+  },
+  {
+   "id": "base:tool_hive_scoop",
+   "kind": "item",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "tool",
+    "role": "tool",
+    "hand_held": true,
+    "target": "base:wild_hive",
+    "hive_kept": true,
+    "regen_ms": 900000,
+    "yield": {
+     "queen": 1,
+     "drones": "several"
+    }
+   }
+  },
+  {
+   "id": "base:tool_basket",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "tool",
+    "role": "tool",
+    "hand_held": true,
+    "slots": 12,
+    "accepts": [
+     "seed",
+     "ingredient",
+     "feed"
+    ],
+    "auto_pickup": "harvest"
+   }
+  }
+ ]
+}
