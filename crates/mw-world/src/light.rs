@@ -6,12 +6,14 @@
 //! 唯一的例外是天光竖直贯穿：范围边界上的值若变了，就把外侧区块再标为脏，逐块向下接力。
 //! 结果与处理顺序无关。
 //!
-//! 编辑过的区块有“上次计算时的方块”作基线，走 `incremental` 的先移除再补光，结果与整区泛洪逐格一致；
+//! 编辑过的区块有“上次计算时的方块”作基线，走 `incremental` 的先移除再补光，结果与整区泛洪逐格一致，
+//! 而且只载入光照真正走到的区块，其余区块不读也不写；
 //! 初次加载和边界光照待重算的区块没有基线，整区泛洪。
 
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
 
+mod apply;
 mod estimate;
 #[cfg(test)]
 mod incr_tests;
@@ -19,14 +21,16 @@ mod incremental;
 mod plain;
 mod scratch;
 mod seed;
+pub use apply::apply_region;
 pub use estimate::estimate_sky;
 pub use plain::PlainLight;
-use scratch::with_scratch;
+use scratch::{with_scratch, LightScratch};
 use seed::{flood, seed_from_outside};
 
-use crate::block::{BlockId, BlockRegistry};
-use crate::coords::{BlockPos, ChunkPos, Face, LocalPos, CHUNK_SIZE, CHUNK_VOLUME};
-use crate::world::{LightData, World};
+use crate::block::BlockRegistry;
+use crate::coords::{ChunkPos, CHUNK_SIZE};
+use crate::light_rows::LightRows;
+use crate::world::World;
 
 /// 光照引擎接口，可换成更快的增量实现。
 pub trait LightEngine {
@@ -88,8 +92,8 @@ fn spread(level: u8, sky: bool, down: bool, filter: u8) -> u8 {
 
 /// 一个区块范围的新光照，下标为 `x + 3z + 9y`（相对范围最小角的区块）。
 pub struct RegionLight {
-    /// 各区块的新光照，未加载的区块为 `None`。
-    pub levels: [Option<LightData>; 27],
+    /// 各区块的新光照。未加载，或与算时世界里已存的光照相同的区块为 `None`。
+    pub levels: [Option<LightRows>; 27],
     /// 算光照时各区块的 [`World::light_revision`]，写回前与世界当前值核对。
     pub revisions: [u64; 27],
 }
@@ -113,98 +117,80 @@ pub fn compute_region(
     registry: &dyn BlockRegistry,
     center: ChunkPos,
 ) -> RegionLight {
+    let base = ChunkPos::new(center.x - 1, center.y - 1, center.z - 1);
+    let loaded: [bool; 27] = std::array::from_fn(|n| world.is_loaded(chunk_at(base, n)));
     with_scratch(|sc| {
-        let base_chunk = ChunkPos::new(center.x - 1, center.y - 1, center.z - 1);
-        let base = base_chunk.origin();
-        let opaque = &mut sc.opaque;
-        let emit = &mut sc.emit;
-        let filter = &mut sc.filter;
-        let mut loaded = [false; 27];
-        for (n, is_loaded) in loaded.iter_mut().enumerate() {
-            let cp = chunk_at(base_chunk, n);
-            let Some(chunk) = world.chunk(cp) else {
-                continue;
-            };
-            *is_loaded = true;
-            let (ox, oy, oz) = ((n % 3) * 16, (n / 9) * 16, ((n / 3) % 3) * 16);
-            if let Some(id) = chunk.uniform() {
-                let (o, e, f) = (
-                    registry.is_opaque(id),
-                    registry.emission(id),
-                    registry.light_filter(id),
-                );
-                for y in 0..16 {
-                    for z in 0..16 {
-                        let row = idx(ox, oy + y, oz + z);
-                        opaque[row..row + 16].fill(o);
-                        emit[row..row + 16].fill(e);
-                        filter[row..row + 16].fill(f);
-                    }
-                }
-                continue;
-            }
-            let mut last = (BlockId(u32::MAX), false, 0u8, 0u8);
-            for (p, id) in chunk.iter() {
-                if id != last.0 {
-                    last = (
-                        id,
-                        registry.is_opaque(id),
-                        registry.emission(id),
-                        registry.light_filter(id),
-                    );
-                }
-                let i = idx(ox + p.x as usize, oy + p.y as usize, oz + p.z as usize);
-                opaque[i] = last.1;
-                emit[i] = last.2;
-                filter[i] = last.3;
-            }
-        }
         // 编辑过的区块只对变化格增量补光，其余（初次加载、边界光照待重算）整区泛洪。
-        if let Some(changed) = incremental::changed_cells(world, registry, base_chunk, &loaded) {
-            incremental::relight(sc, world, base, &loaded, &changed);
-        } else {
-            // 范围内全是不透明、不发光的方块时，没有光可传。
-            let dark = (0..N3).all(|i| opaque[i] && emit[i] == 0);
-            // 没有任何遮挡或过滤（水等会衰减天光）才可能整块 15。
-            let open = !opaque.iter().any(|o| *o) && filter.iter().all(|f| *f == 0);
-            let queue = &mut sc.queue;
-            for (ch, lv) in [(&mut sc.sky, true), (&mut sc.block, false)] {
-                if dark {
-                    break;
-                }
-                queue.clear();
-                if !lv {
-                    for i in (0..N3).filter(|&i| emit[i] > 0) {
-                        ch[i] = emit[i];
-                        queue.push_back(i);
-                    }
-                }
-                seed_from_outside(world, opaque, filter, ch, lv, base, &loaded, queue);
-                // 全是空气、顶面天光已满：天光竖直向下不衰减，整个范围都是 15，无需泛洪。
-                if lv && open && (0..N * N).all(|k| ch[idx(k % N, N - 1, k / N)] == 15) {
-                    ch.fill(15);
-                    continue;
-                }
-                flood(ch, opaque, filter, lv, queue);
+        let touched = match incremental::changed_cells(world, registry, base, &loaded) {
+            Some(changed) => incremental::relight(sc, (world, registry), base, &loaded, &changed),
+            None => {
+                flood_all(sc, world, registry, base, &loaded);
+                [true; 27]
             }
-        }
+        };
         let mut out = RegionLight {
             levels: std::array::from_fn(|_| None),
             revisions: [0; 27],
         };
         for n in (0..27usize).filter(|&n| loaded[n]) {
-            let (ox, oy, oz) = ((n % 3) * 16, (n / 9) * 16, ((n / 3) % 3) * 16);
-            let mut data: LightData = Box::new([0u8; CHUNK_VOLUME]);
-            for (i, v) in data.iter_mut().enumerate() {
-                let p = LocalPos::from_index(i);
-                let g = idx(ox + p.x as usize, oy + p.y as usize, oz + p.z as usize);
-                *v = (sc.sky[g] << 4) | sc.block[g];
+            let pos = chunk_at(base, n);
+            out.revisions[n] = world.light_revision(pos);
+            if !touched[n] {
+                continue;
             }
-            out.levels[n] = Some(data);
-            out.revisions[n] = world.light_revision(chunk_at(base_chunk, n));
+            let cells = sc.light_cells(n);
+            let same = |old: &LightRows| {
+                let mut rows = cells.chunks_exact(16).enumerate();
+                rows.all(|(r, row)| old.row(r) == row)
+            };
+            if !world.light_chunk(pos).is_some_and(same) {
+                out.levels[n] = Some(LightRows::new(&cells));
+            }
         }
         out
     })
+}
+
+/// 整区泛洪：载入全部 27 个区块，从发光体和范围外边界算起，不看已存的光照。
+fn flood_all(
+    sc: &mut LightScratch,
+    world: &World,
+    registry: &dyn BlockRegistry,
+    base: ChunkPos,
+    loaded: &[bool; 27],
+) {
+    (0..27).for_each(|n| sc.load_blocks(world, registry, base, n));
+    sc.clear_light();
+    let (opaque, emit, filter) = (&sc.opaque, &sc.emit, &sc.filter);
+    // 范围内全是不透明、不发光的方块时，没有光可传。
+    if (0..N3).all(|i| opaque[i] && emit[i] == 0) {
+        return;
+    }
+    // 没有任何遮挡或过滤（水等会衰减天光）才可能整块 15。
+    let open = !opaque.iter().any(|o| *o) && filter.iter().all(|f| *f == 0);
+    let queue = &mut sc.queue;
+    for (ch, sky) in [(&mut sc.sky, true), (&mut sc.block, false)] {
+        queue.clear();
+        if !sky {
+            for i in (0..N3).filter(|&i| emit[i] > 0) {
+                ch[i] = emit[i];
+                queue.push_back(i);
+            }
+        }
+        seed_from_outside(world, opaque, filter, ch, sky, base.origin(), loaded, queue);
+        // 全是空气、顶面天光已满：天光竖直向下不衰减，整个范围都是 15，无需泛洪。
+        if sky && open && (0..N * N).all(|k| ch[idx(k % N, N - 1, k / N)] == 15) {
+            ch.fill(15);
+            continue;
+        }
+        let missing = flood::<false>(ch, opaque, filter, sky, &[true; 27], queue);
+        debug_assert!(missing.is_none(), "整区已全部载入");
+    }
+}
+
+/// 范围内第 `n` 个区块最小角的范围内坐标 `(x, y, z)`。
+fn origin(n: usize) -> (usize, usize, usize) {
+    ((n % 3) * 16, (n / 9) * 16, ((n / 3) % 3) * 16)
 }
 
 /// 范围内下标 `n` 对应的区块。
@@ -214,67 +200,4 @@ fn chunk_at(base: ChunkPos, n: usize) -> ChunkPos {
         base.y + (n / 9) as i32,
         base.z + ((n / 3) % 3) as i32,
     )
-}
-
-/// 把 [`compute_region`] 的结果原子写回已加载的区块，返回光照实际改变的区块。
-/// 写入前先校验范围内全部 27 个区块的修订号均与当前世界匹配；任何一个过期就整份丢弃，
-/// 不产生部分写入，并把 `center` 重新标为待算。
-/// 与世界里现有光照比较：范围边界上的格子若有变化，外侧区块也要重算（天光向下接力）。
-/// 范围里已卸载的区块直接忽略。
-pub fn apply_region(world: &mut World, center: ChunkPos, levels: RegionLight) -> Vec<ChunkPos> {
-    let base_chunk = ChunkPos::new(center.x - 1, center.y - 1, center.z - 1);
-    for (n, &rev) in levels.revisions.iter().enumerate() {
-        let cp = chunk_at(base_chunk, n);
-        if world.is_loaded(cp) && world.light_revision(cp) != rev {
-            world.retry_light_dirty(center);
-            return Vec::new();
-        }
-    }
-    // 全部校验通过：此刻的方块就是这份光照对应的方块，记作下次增量的基线。
-    for n in 0..27 {
-        world.refresh_lit(chunk_at(base_chunk, n), n == 13);
-    }
-    let base = base_chunk.origin();
-    let mut changed = Vec::new();
-    let mut surface_changed: Vec<BlockPos> = Vec::new();
-    for (n, data) in levels.levels.into_iter().enumerate() {
-        let Some(data) = data else { continue };
-        let cp = chunk_at(base_chunk, n);
-        if !world.is_loaded(cp) {
-            continue;
-        }
-        let (ox, oy, oz) = ((n % 3) * 16, (n / 9) * 16, ((n / 3) % 3) * 16);
-        let old = world.light_chunk(cp).copied();
-        if old.is_some_and(|o| o == *data) {
-            continue;
-        }
-        changed.push(cp);
-        // 只有范围最外层区块的外表面格子变化，才会波及范围外。
-        if [n % 3, (n / 3) % 3, n / 9].iter().any(|&c| c != 1) {
-            for (i, v) in data.iter().enumerate() {
-                let p = LocalPos::from_index(i);
-                let on_surface = [ox + p.x as usize, oy + p.y as usize, oz + p.z as usize]
-                    .iter()
-                    .any(|&c| c == 0 || c == N - 1);
-                if on_surface && old.is_none_or(|o| o[i] != *v) {
-                    surface_changed.push(base.offset([
-                        (ox + p.x as usize) as i32,
-                        (oy + p.y as usize) as i32,
-                        (oz + p.z as usize) as i32,
-                    ]));
-                }
-            }
-        }
-        world.set_light_chunk(cp, data);
-    }
-    for p in surface_changed {
-        for f in Face::ALL {
-            let q = p.neighbor(f);
-            let rel = [q.x - base.x, q.y - base.y, q.z - base.z];
-            if rel.iter().any(|&c| !(0..N as i32).contains(&c)) {
-                world.mark_light_dirty(q.chunk());
-            }
-        }
-    }
-    changed
 }

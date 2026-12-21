@@ -8,14 +8,15 @@ use super::spread;
 use crate::block::{BlockId, BlockRegistry};
 use crate::chunk::Chunk;
 use crate::coords::{ChunkPos, Face, LocalPos, CHUNK_SIZE, CHUNK_VOLUME};
+use crate::light_rows::LightRows;
 use crate::world::World;
 
 /// 满天光、无方块光。
 const OPEN: u8 = 0xF0;
-static DARK_CELLS: LazyLock<Arc<[u8; CHUNK_VOLUME]>> =
-    LazyLock::new(|| Arc::new([0; CHUNK_VOLUME]));
-static OPEN_CELLS: LazyLock<Arc<[u8; CHUNK_VOLUME]>> =
-    LazyLock::new(|| Arc::new([OPEN; CHUNK_VOLUME]));
+static DARK_CELLS: LazyLock<Arc<LightRows>> =
+    LazyLock::new(|| Arc::new(LightRows::new(&[0; CHUNK_VOLUME])));
+static OPEN_CELLS: LazyLock<Arc<LightRows>> =
+    LazyLock::new(|| Arc::new(LightRows::new(&[OPEN; CHUNK_VOLUME])));
 
 /// [`World::settle_plain_light`] 的结果。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -72,7 +73,7 @@ impl World {
             return PlainLight::No;
         }
         // 留着旧的方块光：光源刚撤走，四周可能也有残光，要整区重算才能一起清掉。
-        let lamplit = |l: &Arc<[u8; CHUNK_VOLUME]>| l.iter().any(|&v| v & 15 != 0);
+        let lamplit = |l: &Arc<LightRows>| l.iter().any(|&v| v & 15 != 0);
         if self.light.get(&pos).is_some_and(lamplit) {
             return PlainLight::No;
         }
@@ -84,7 +85,7 @@ impl World {
             match self.light.get(&above) {
                 None => return PlainLight::Waiting,
                 // 底层（下标最低的 256 格）天光要全满。
-                Some(l) if l[..256].iter().any(|v| v >> 4 != 15) => return PlainLight::No,
+                Some(l) if l.iter().take(256).any(|v| v >> 4 != 15) => return PlainLight::No,
                 Some(_) => {}
             }
         }
@@ -112,11 +113,8 @@ impl World {
         PlainLight::Settled
     }
 
-    fn settle(&mut self, pos: ChunkPos, cells: &Arc<[u8; CHUNK_VOLUME]>) {
-        if self.light.get(&pos).is_none_or(|old| old != cells) {
-            self.bump_light_revision(pos);
-        }
-        self.light.insert(pos, Arc::clone(cells));
+    fn settle(&mut self, pos: ChunkPos, cells: &Arc<LightRows>) {
+        self.store_light(pos, Arc::clone(cells));
         self.refresh_lit(pos, true);
     }
 

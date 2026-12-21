@@ -9,6 +9,7 @@ use super::spread;
 use crate::block::BlockRegistry;
 use crate::chunk::Chunk;
 use crate::coords::{ChunkPos, CHUNK_VOLUME};
+use crate::light_rows::LightRows;
 use crate::world_share::SharedChunk;
 
 /// 一层 16×16 格的天光。
@@ -77,14 +78,16 @@ pub fn estimate_sky(
                 descend(chunk, registry, &mut sky, |_, _| {});
                 continue;
             };
-            let mut light = parts[i].light.as_deref().copied();
-            let cells = light.get_or_insert([0; CHUNK_VOLUME]);
+            let mut cells = [0u8; CHUNK_VOLUME];
+            if let Some(old) = &parts[i].light {
+                cells.iter_mut().zip(old.iter()).for_each(|(c, &v)| *c = v);
+            }
             descend(chunk, registry, &mut sky, |y, layer| {
                 for (cell, &level) in cells[y * 256..][..256].iter_mut().zip(layer) {
                     *cell = (*cell & 15) | ((*cell >> 4).max(level) << 4);
                 }
             });
-            parts[i].light = light.map(Arc::new);
+            parts[i].light = Some(Arc::new(LightRows::new(&cells)));
         }
     }
 }

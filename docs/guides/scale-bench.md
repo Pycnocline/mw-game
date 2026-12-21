@@ -82,6 +82,7 @@ python3 -B tools/compare_bench.py --base origin/main --only machines_trunk --ful
 | `machines_trunk` | 机器台数 | 100 / 500 / 2k（`--full` 到 8k） | 同上 |
 | `logistics_links`、`logistics_command`、`save_world` | 物流链路数 | 1k / 10k / 100k | 同上 |
 | `storage_cabinets` | 储能柜数 | 1k / 5k / 20k（`--full` 到 50k） | 同上 |
+| `light_edit`、`light_reload` | 区块数 | 300 / 1200 / 5k | 同上，每刻改一格方块或换入一个区块，再把光照算完 |
 | `network_publish` | 生物数 | 1k / 10k / 40k | `network/examples/publish_curve.rs` |
 
 - 安全上限写在报告的 `cap_note`：长干线和储能柜的布置随规模明显变慢，网络单帧有体积上限。

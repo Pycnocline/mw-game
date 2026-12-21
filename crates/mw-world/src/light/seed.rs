@@ -5,6 +5,23 @@ use crate::coords::{BlockPos, Face, CHUNK_SIZE};
 use crate::world::{BlockAccess, World};
 use std::collections::VecDeque;
 
+/// 六个方向：(坐标轴, 正向)。轴 1 是竖直，负向是向下。
+pub(super) const DIRS: [(usize, bool); 6] = [
+    (0, true),
+    (0, false),
+    (1, true),
+    (1, false),
+    (2, true),
+    (2, false),
+];
+/// 沿各轴走一格的下标差。
+pub(super) const STRIDE: [usize; 3] = [1, N * N, N];
+
+/// 下标对应的范围内坐标 `[x, y, z]`。
+pub(super) fn coords(i: usize) -> [usize; 3] {
+    [i % N, i / (N * N), (i / N) % N]
+}
+
 /// 已加载区块里与外部相邻的格子从外部取光。外部指范围之外，或范围内尚未加载的区块。
 /// 外部区块已加载时读它保存的光照；未加载时只有上方视为开阔天空。
 /// 只需检查朝向“外部”的区块面：与已加载邻区相邻的格子由泛洪覆盖。
@@ -81,26 +98,29 @@ pub(super) fn seed_face(
     }
 }
 
-pub(super) fn flood(
+/// 把队列里各格的光传开。`LAZY` 为真时只允许读写 `ready` 标出的区块：要走进别的区块时
+/// 停下，把当前格放回队首，返回那个区块在范围内的下标，调用方载入后再次调用即可接着算。
+pub(super) fn flood<const LAZY: bool>(
     lv: &mut [u8],
     opaque: &[bool],
     filter: &[u8],
     sky: bool,
+    ready: &[bool; 27],
     queue: &mut VecDeque<usize>,
-) {
-    // 六个方向：(坐标轴, 正向)。轴 1 是竖直，负向是向下。
-    const DIRS: [(usize, bool); 6] = [
-        (0, true),
-        (0, false),
-        (1, true),
-        (1, false),
-        (2, true),
-        (2, false),
-    ];
-    const STRIDE: [usize; 3] = [1, N * N, N];
+) -> Option<usize> {
     while let Some(i) = queue.pop_front() {
-        let c = [i % N, i / (N * N), (i / N) % N];
         let level = lv[i];
+        // 亮度 1 传出去就是 0。
+        if level <= 1 {
+            continue;
+        }
+        let c = coords(i);
+        if LAZY {
+            if let Some(n) = missing_neighbor(c, ready) {
+                queue.push_front(i);
+                return Some(n);
+            }
+        }
         for (axis, positive) in DIRS {
             if (positive && c[axis] == N - 1) || (!positive && c[axis] == 0) {
                 continue;
@@ -117,4 +137,25 @@ pub(super) fn flood(
             }
         }
     }
+    None
+}
+
+/// 坐标 `c` 所在区块在范围内的下标。
+pub(super) fn chunk_of(c: [usize; 3]) -> usize {
+    c[0] / 16 + c[2] / 16 * 3 + c[1] / 16 * 9
+}
+
+/// 与格子 `c` 相邻、在范围内但还没载入的区块，返回其中一个的下标。
+pub(super) fn missing_neighbor(c: [usize; 3], ready: &[bool; 27]) -> Option<usize> {
+    DIRS.into_iter().find_map(|(axis, positive)| {
+        let v = c[axis];
+        let mut next = c;
+        next[axis] = match positive {
+            true if v % 16 == 15 && v < N - 1 => v + 1,
+            false if v % 16 == 0 && v > 0 => v - 1,
+            _ => return None,
+        };
+        let n = chunk_of(next);
+        (!ready[n]).then_some(n)
+    })
 }

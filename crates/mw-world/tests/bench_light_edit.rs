@@ -1,6 +1,7 @@
 //! 单格编辑光照耗时参考，手动运行：
 //! `cargo test --release -p mw-world --test bench_light_edit -- --ignored --nocapture`。
-//! 稳定世界里反复编辑一格并同步更新光照，报告每次 `FloodLight::update` 的中位数与 P95。
+//! 稳定世界里反复编辑并同步更新光照，报告每次 `FloodLight::update` 的中位数与 P95：
+//! 单格放置与破坏、逐格铺一条线、一次开挖一大片。末尾的光照摘要用来核对前后结果相同。
 use mw_world::*;
 use std::time::Instant;
 
@@ -90,5 +91,65 @@ fn bench_single_cell_edit() {
             us.push(t.elapsed().as_micros());
         }
         report(name, us);
+    }
+    eprintln!("BENCH light digest={:016x}", digest(&w));
+}
+
+/// 全部区块光照的逐格摘要。
+fn digest(w: &World) -> u64 {
+    let mut list: Vec<ChunkPos> = w.loaded().collect();
+    list.sort_unstable();
+    let mut hash = 0xcbf2_9ce4_8422_2325u64;
+    for p in list {
+        for &v in w.light_chunk(p).expect("已算过光照").iter() {
+            hash = (hash ^ u64::from(v)).wrapping_mul(0x0100_0000_01b3);
+        }
+    }
+    hash
+}
+
+/// 沿 x 方向贴地逐格铺石头，再逐格拆掉，每格更新一次光照。
+#[test]
+#[ignore]
+fn bench_line_edit() {
+    let (reg, water) = registry();
+    let mut w = build(water);
+    FloodLight.update(&mut w, &reg);
+    let mut us = Vec::new();
+    for round in 0..4 {
+        for x in 0..48 {
+            let p = BlockPos::new(x, 7, round / 2 * 5);
+            w.set_block_with(p, if round % 2 == 0 { STONE } else { AIR }, &reg);
+            let t = Instant::now();
+            FloodLight.update(&mut w, &reg);
+            us.push(t.elapsed().as_micros());
+        }
+    }
+    report("line", us);
+    eprintln!("BENCH light digest={:016x}", digest(&w));
+}
+
+/// 一次挖掉或填回地下的一整块，更新一次光照。8³ 走增量，16³ 超过增量上限走整区泛洪。
+#[test]
+#[ignore]
+fn bench_bulk_edit() {
+    let (reg, water) = registry();
+    for side in [8, 16] {
+        let mut w = build(water);
+        FloodLight.update(&mut w, &reg);
+        let mut us = Vec::new();
+        for round in 0..40 {
+            let id = if round % 2 == 0 { AIR } else { STONE };
+            let x0 = 4 + round / 2 % 5;
+            for i in 0..side * side * side {
+                let d = [i % side, -(i / side % side), i / (side * side)];
+                w.set_block_with(BlockPos::new(x0, 0, 2).offset(d), id, &reg);
+            }
+            let t = Instant::now();
+            FloodLight.update(&mut w, &reg);
+            us.push(t.elapsed().as_micros());
+        }
+        report(&format!("bulk-{side}"), us);
+        eprintln!("BENCH light digest={:016x}", digest(&w));
     }
 }

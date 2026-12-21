@@ -149,11 +149,7 @@ fn set_block_with_matches_conservative_light_under_random_edits() {
             chunks.sort();
             for cp in chunks {
                 let (a, b) = (w_opt.light_chunk(cp), w_ref.light_chunk(cp));
-                assert_eq!(
-                    a.map(|l| l.to_vec()),
-                    b.map(|l| l.to_vec()),
-                    "{step} {cp:?}"
-                );
+                assert_eq!(a, b, "{step} {cp:?}");
             }
         }
     }

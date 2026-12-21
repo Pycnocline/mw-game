@@ -71,20 +71,20 @@ fn apply_region_is_atomic_when_last_chunk_revision_is_stale() {
                 (n / 9) as i32 - 1,
                 ((n / 3) % 3) as i32 - 1,
             );
-            (cp, w.light_chunk(cp).copied())
+            (cp, w.light_chunk(cp).cloned())
         })
         .collect();
     let _ = w.take_light_dirty();
 
     // 确认 region 对 first 确实有新值（否则测试没有区分度）。
-    assert_ne!(region.levels[0].as_deref(), w.light_chunk(first));
+    assert_ne!(region.levels[0].as_ref(), w.light_chunk(first));
 
     let changed = apply_region(&mut w, center, region);
     assert!(changed.is_empty(), "任何一项过期都必须整份丢弃");
     assert!(w.light_dirty(center), "丢弃后必须重排 center");
     for (cp, old) in before_all {
         assert_eq!(
-            w.light_chunk(cp).copied(),
+            w.light_chunk(cp).cloned(),
             old,
             "区块 {cp:?} 不应被部分写入"
         );

@@ -4,7 +4,8 @@
 //! (u16 count, u16 slot), and ends in a CRC32 of the preceding bytes.
 //! Coordinates and palette slots are local to the record, never registry ids.
 
-use super::{bits_for, Chunk, Packed};
+use super::cells::{Cells, Packed};
+use super::{bits_for, Chunk};
 use crate::{BlockId, BlockRegistry, ChunkPos, NameTable, AIR, CHUNK_VOLUME};
 use std::collections::{HashMap, HashSet};
 use std::io::{self, ErrorKind, Read};
@@ -188,7 +189,7 @@ pub fn decode(bytes: &[u8], registry: &dyn BlockRegistry) -> io::Result<Loaded> 
         for (i, slot) in indices.into_iter().enumerate() {
             data.set(i, slot as usize);
         }
-        data
+        Cells::Packed(data)
     });
     Ok(Loaded {
         pos,

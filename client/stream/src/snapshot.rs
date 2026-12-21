@@ -1,16 +1,12 @@
 //! 网格任务用的世界快照：目标区块与其 26 个邻居的方块和光照副本。
 
 use mw_world::{
-    BlockAccess, BlockId, BlockPos, Chunk, ChunkCuts, ChunkPos, Light, SharedChunk, CHUNK_VOLUME,
+    BlockAccess, BlockId, BlockPos, Chunk, ChunkCuts, ChunkPos, Light, LightRows, SharedChunk,
 };
 use std::collections::HashMap;
 use std::sync::Arc;
 
-type Entry = (
-    Arc<Chunk>,
-    Option<Arc<[u8; CHUNK_VOLUME]>>,
-    Option<ChunkCuts>,
-);
+type Entry = (Arc<Chunk>, Option<Arc<LightRows>>, Option<ChunkCuts>);
 
 /// 网格任务用的世界快照：目标区块与其 26 个邻居。数据与世界共享（写时复制），
 /// 主线程只收集指针，由工作线程用 [`Snapshot::from_shared`] 拼出来。
@@ -68,7 +64,7 @@ impl BlockAccess for Snapshot {
         self.chunks.get(&pos).map(|(c, ..)| &**c)
     }
 
-    fn light_ref(&self, pos: ChunkPos) -> Option<&[u8; CHUNK_VOLUME]> {
+    fn light_ref(&self, pos: ChunkPos) -> Option<&LightRows> {
         self.chunks.get(&pos).and_then(|(_, l, _)| l.as_deref())
     }
 }

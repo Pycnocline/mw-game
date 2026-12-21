@@ -6,7 +6,8 @@
 
 use crate::block::{BlockId, AIR};
 use crate::chunk::Chunk;
-use crate::coords::{BlockPos, ChunkPos, CHUNK_VOLUME};
+use crate::coords::{BlockPos, ChunkPos};
+use crate::light_rows::LightRows;
 use crate::world::{BlockAccess, Light};
 
 /// 把指定区块当作空气的只读世界视图，光照照常转发。
@@ -43,7 +44,7 @@ impl BlockAccess for CoarseView<'_> {
         }
     }
 
-    fn light_ref(&self, pos: ChunkPos) -> Option<&[u8; CHUNK_VOLUME]> {
+    fn light_ref(&self, pos: ChunkPos) -> Option<&LightRows> {
         self.world.light_ref(pos)
     }
 

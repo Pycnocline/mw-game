@@ -22,10 +22,12 @@ pub mod glow;
 pub mod gravity;
 pub mod greedy;
 pub mod light;
+mod light_rows;
 mod links;
 pub mod loader;
 pub mod lod;
 pub mod lod_view;
+mod memory;
 pub mod mesh;
 pub mod model;
 mod model_frame;
@@ -36,6 +38,7 @@ pub mod names;
 pub mod parts;
 mod placement_code;
 mod registry_edit;
+mod rows;
 pub mod selection;
 pub mod shape_mesh;
 pub mod special;
@@ -60,10 +63,12 @@ pub use greedy::GreedyMesher;
 pub use light::{
     apply_region, compute_region, estimate_sky, FloodLight, LightEngine, PlainLight, RegionLight,
 };
+pub use light_rows::LightRows;
 pub use links::ChunkCuts;
 pub use loader::{ChunkLoader, ChunkSource, LoadPlan};
 pub use lod::LodMesher;
 pub use lod_view::CoarseView;
+pub use memory::WorldMemory;
 pub use mesh::{
     ChunkMesh, ChunkMesher, FaceCullMesher, MeshData, Vertex, FLAG_EMISSIVE, FLAG_LIQUID_SURFACE,
     FLAG_WAVING,

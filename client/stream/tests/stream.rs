@@ -149,8 +149,8 @@ fn threaded_light_equals_synchronous_relight_of_the_same_chunks() {
         mw_world::FloodLight.update(&mut reference, &reg);
         for p in order {
             assert_eq!(
-                s.world().light_chunk(p).map(|l| l.to_vec()),
-                reference.light_chunk(p).map(|l| l.to_vec()),
+                s.world().light_chunk(p),
+                reference.light_chunk(p),
                 "light differs at {p:?} (threads={threads})"
             );
         }

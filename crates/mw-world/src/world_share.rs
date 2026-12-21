@@ -6,7 +6,8 @@
 use std::sync::Arc;
 
 use crate::chunk::Chunk;
-use crate::coords::{ChunkPos, CHUNK_VOLUME};
+use crate::coords::ChunkPos;
+use crate::light_rows::LightRows;
 use crate::world::World;
 
 /// 一个区块的共享句柄：方块、光照和光照修订号。
@@ -14,7 +15,7 @@ use crate::world::World;
 pub struct SharedChunk {
     pub pos: ChunkPos,
     pub chunk: Arc<Chunk>,
-    pub light: Option<Arc<[u8; CHUNK_VOLUME]>>,
+    pub light: Option<Arc<LightRows>>,
     pub light_revision: u64,
     /// 区块参与上次光照计算时的方块内容，供增量光照比对编辑。
     pub lit: Option<Arc<Chunk>>,

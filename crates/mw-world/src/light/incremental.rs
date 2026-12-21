@@ -2,35 +2,26 @@
 //!
 //! 起点是区块已存的光照（上次泛洪的结果），所以结果与整区泛洪逐格一致：
 //! 先把变化格以及可能由它们供光的格子清零（保守判定，相等即清），再从剩余的亮格、
-//! 发光体和范围外边界重新泛洪。初次加载、边界光照待重算的区块没有基线，走整区泛洪。
+//! 发光体和范围外边界重新泛洪。区块在光走到时才载入缓冲，多数编辑只碰一两个。初次加载、边界光照待重算的区块没有基线，走整区泛洪。
 
 use std::collections::VecDeque;
 use std::sync::Arc;
 
 use super::scratch::LightScratch;
-use super::{flood, idx, spread, N};
+use super::seed::{chunk_of, coords, flood, missing_neighbor, DIRS, STRIDE};
+use super::{idx, origin, spread, N};
 use crate::block::BlockRegistry;
 use crate::chunk::Chunk;
 use crate::coords::{BlockPos, ChunkPos, Face, LocalPos};
 use crate::world::World;
 
-/// 变化格超过这个数就放弃增量：编辑成片时整区泛洪更划算。
-const MAX_CHANGED: usize = 1024;
-
-/// 轴向与方向：(坐标轴, 正向)。轴 1 是竖直。
-const DIRS: [(usize, bool); 6] = [
-    (0, true),
-    (0, false),
-    (1, true),
-    (1, false),
-    (2, true),
-    (2, false),
-];
-const STRIDE: [usize; 3] = [1, N * N, N];
-
-fn coords(i: usize) -> [usize; 3] {
-    [i % N, i / (N * N), (i / N) % N]
-}
+/// 变化格超过这个数就放弃增量，整区泛洪更划算。约等于两个区块全部改掉。
+pub(super) const MAX_CHANGED: usize = 8192;
+/// 变化格不超过这个数时，不论散布多广都走增量。
+const FEW_CHANGED: usize = 1024;
+/// 更多的变化格要挤在每边不超过这么多格的范围里才走增量（如一次开挖）：
+/// 散布得广时光会重走大半个计算范围，比整区泛洪慢几倍。
+const COMPACT_SPAN: usize = 20;
 
 /// 找出 `base` 起 3×3×3 区块范围里自上次光照计算以来光学属性变了的格子（范围内下标）。
 /// 任一已加载区块缺少基线或已存光照、或变化太多时返回 `None`。
@@ -48,20 +39,31 @@ pub(super) fn changed_cells(
         if Arc::ptr_eq(old, cur) {
             continue;
         }
-        let (ox, oy, oz) = ((n % 3) * 16, (n / 9) * 16, ((n / 3) % 3) * 16);
-        diff_chunk(registry, old, cur, [ox, oy, oz], &mut out);
+        diff_chunk(registry, old, cur, origin(n), &mut out);
         if out.len() > MAX_CHANGED {
             return None;
         }
     }
-    Some(out)
+    (out.len() <= FEW_CHANGED || compact(&out)).then_some(out)
+}
+
+/// 这些格子的包围盒每边是否都不超过 [`COMPACT_SPAN`]。
+fn compact(cells: &[usize]) -> bool {
+    let (mut lo, mut hi) = ([N; 3], [0; 3]);
+    for c in cells.iter().map(|&i| coords(i)) {
+        for a in 0..3 {
+            lo[a] = lo[a].min(c[a]);
+            hi[a] = hi[a].max(c[a]);
+        }
+    }
+    (0..3).all(|a| hi[a] < lo[a] + COMPACT_SPAN)
 }
 
 fn diff_chunk(
     registry: &dyn BlockRegistry,
     old: &Chunk,
     cur: &Chunk,
-    [ox, oy, oz]: [usize; 3],
+    (ox, oy, oz): (usize, usize, usize),
     out: &mut Vec<usize>,
 ) {
     let props = |id| {
@@ -76,86 +78,93 @@ fn diff_chunk(
             return;
         }
     }
-    for i in 0..crate::coords::CHUNK_VOLUME {
-        let p = LocalPos::from_index(i);
-        let (a, b) = (old.get(p), cur.get(p));
-        if a != b && props(a) != props(b) {
+    old.differences(cur, |i, a, b| {
+        if props(a) != props(b) {
+            let p = LocalPos::from_index(i);
             out.push(idx(ox + p.x as usize, oy + p.y as usize, oz + p.z as usize));
         }
-    }
+    });
 }
 
-/// 把已存光照载入缓冲，对天光和方块光各做一遍移除再补光。
+/// 对天光和方块光各做一遍移除再补光。光走到哪个区块才载入哪个，返回载入过的区块，
+/// 其余区块的光照没有变化。
 pub(super) fn relight(
     sc: &mut LightScratch,
-    world: &World,
-    base: BlockPos,
+    (world, registry): (&World, &dyn BlockRegistry),
+    base: ChunkPos,
     loaded: &[bool; 27],
     changed: &[usize],
-) {
-    load_stored(sc, world, base.chunk(), loaded);
-    let LightScratch {
-        opaque,
-        emit,
-        filter,
-        sky,
-        block,
-        queue,
-    } = sc;
-    for (lv, is_sky) in [(sky, true), (block, false)] {
-        queue.clear();
-        let removed = remove(lv, opaque, filter, is_sky, changed, queue);
-        reseed(
-            lv,
-            opaque,
-            emit,
-            filter,
-            is_sky,
-            (world, base, loaded),
-            (&removed, changed),
-            queue,
-        );
-        flood(lv, opaque, filter, is_sky, queue);
-    }
-}
-
-fn load_stored(sc: &mut LightScratch, world: &World, base: ChunkPos, loaded: &[bool; 27]) {
-    for n in (0..27usize).filter(|&n| loaded[n]) {
-        let Some(data) = world.light_chunk(super::chunk_at(base, n)) else {
-            continue;
-        };
-        let (ox, oy, oz) = ((n % 3) * 16, (n / 9) * 16, ((n / 3) % 3) * 16);
-        for (i, v) in data.iter().enumerate() {
-            let p = LocalPos::from_index(i);
-            let g = idx(ox + p.x as usize, oy + p.y as usize, oz + p.z as usize);
-            sc.sky[g] = v >> 4;
-            sc.block[g] = v & 15;
+) -> [bool; 27] {
+    sc.poison();
+    let mut ready = [false; 27];
+    let load = |sc: &mut LightScratch, ready: &mut [bool; 27], n: usize| {
+        if !ready[n] {
+            sc.load_blocks(world, registry, base, n);
+            sc.load_light(world, base, n);
+            ready[n] = true;
+        }
+    };
+    // 变化格与它们的邻居一定会读到。
+    for c in changed.iter().map(|&i| coords(i)) {
+        load(sc, &mut ready, chunk_of(c));
+        while let Some(n) = missing_neighbor(c, &ready) {
+            load(sc, &mut ready, n);
         }
     }
+    for sky in [true, false] {
+        sc.queue.clear();
+        let mut work = start_removal(if sky { &mut sc.sky } else { &mut sc.block }, changed);
+        let mut head = 0;
+        while let Some(n) = remove(sc, sky, &ready, &mut work, &mut head) {
+            load(sc, &mut ready, n);
+        }
+        reseed(
+            sc,
+            sky,
+            (world, base.origin(), loaded),
+            work.iter().map(|w| w.0),
+            changed,
+        );
+        loop {
+            let lv = if sky { &mut sc.sky } else { &mut sc.block };
+            let next = flood::<true>(lv, &sc.opaque, &sc.filter, sky, &ready, &mut sc.queue);
+            let Some(n) = next else { break };
+            load(sc, &mut ready, n);
+        }
+    }
+    ready
 }
 
-/// 清零变化格，并沿“可能由它供光”的格子扩散清零。邻居的值大于经过它传来的值，
-/// 说明另有来源，不清零，只把它排进补光队列。返回被清零的格子。
-fn remove(
-    lv: &mut [u8],
-    opaque: &[bool],
-    filter: &[u8],
-    sky: bool,
-    changed: &[usize],
-    relight_q: &mut VecDeque<usize>,
-) -> Vec<usize> {
-    let mut work: Vec<(usize, u8)> = Vec::new();
+/// 清零变化格，返回它们和原来的亮度，作为移除的起点。
+fn start_removal(lv: &mut [u8], changed: &[usize]) -> Vec<(usize, u8)> {
+    let mut work = Vec::new();
     for &e in changed {
         if lv[e] > 0 {
             work.push((e, lv[e]));
             lv[e] = 0;
         }
     }
-    let mut head = 0;
-    while head < work.len() {
-        let (i, old) = work[head];
-        head += 1;
+    work
+}
+
+/// 从 `work[head..]` 起，沿“可能由它供光”的格子扩散清零。邻居的值大于经过它传来的值，
+/// 说明另有来源，不清零，只把它排进补光队列。被清零的格子都追加到 `work`。
+/// 要走进没载入的区块时停下并返回它的下标，载入后再次调用接着算。
+fn remove(
+    sc: &mut LightScratch,
+    sky: bool,
+    ready: &[bool; 27],
+    work: &mut Vec<(usize, u8)>,
+    head: &mut usize,
+) -> Option<usize> {
+    let lv = if sky { &mut sc.sky } else { &mut sc.block };
+    while *head < work.len() {
+        let (i, old) = work[*head];
         let c = coords(i);
+        if let Some(n) = missing_neighbor(c, ready) {
+            return Some(n);
+        }
+        *head += 1;
         for (axis, positive) in DIRS {
             if (positive && c[axis] == N - 1) || (!positive && c[axis] == 0) {
                 continue;
@@ -169,31 +178,36 @@ fn remove(
             if v == 0 {
                 continue;
             }
-            if !opaque[j] && v <= spread(old, sky, axis == 1 && !positive, filter[j]) {
+            let down = axis == 1 && !positive;
+            if !sc.opaque[j] && v <= spread(old, sky, down, sc.filter[j]) {
                 lv[j] = 0;
                 work.push((j, v));
             } else {
-                relight_q.push_back(j);
+                sc.queue.push_back(j);
             }
         }
     }
-    work.into_iter().map(|(i, _)| i).collect()
+    None
 }
 
 /// 为被清零的格子和变化格重新找光源：发光体、范围外边界；
 /// 变化格的邻居可能把光灌进来（方块变透明或不再过滤），一并排队。
-#[allow(clippy::too_many_arguments)]
 fn reseed(
-    lv: &mut [u8],
-    opaque: &[bool],
-    emit: &[u8],
-    filter: &[u8],
+    sc: &mut LightScratch,
     sky: bool,
     (world, base, loaded): (&World, BlockPos, &[bool; 27]),
-    (removed, changed): (&[usize], &[usize]),
-    queue: &mut VecDeque<usize>,
+    removed: impl Iterator<Item = usize>,
+    changed: &[usize],
 ) {
-    for &i in removed.iter().chain(changed) {
+    let LightScratch {
+        opaque,
+        emit,
+        filter,
+        queue,
+        ..
+    } = sc;
+    let lv = if sky { &mut sc.sky } else { &mut sc.block };
+    for i in removed.chain(changed.iter().copied()) {
         if !sky && emit[i] > lv[i] {
             lv[i] = emit[i];
         }

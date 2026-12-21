@@ -7,6 +7,11 @@ use mw_player::Player;
 use mw_stream::StreamStats;
 
 impl VoxelGame {
+    /// 当前维度已加载区块的方块与光照常驻字节，供监控与基准使用。遍历全部区块，不要每帧调用。
+    pub fn chunk_memory(&self) -> mw_world::WorldMemory {
+        self.dim.streamer.world().memory()
+    }
+
     /// 区块流统计信息。
     pub fn stats(&self) -> StreamStats {
         self.dim.streamer.stats()

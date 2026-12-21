@@ -5,6 +5,7 @@
 mod scale_curve {
     pub(super) mod alloc;
     pub(super) mod joint;
+    pub(super) mod light_cases;
     pub(super) mod machines;
     pub(super) mod probe;
     pub(super) mod tick;
@@ -13,7 +14,7 @@ mod scale_curve {
 
 use scale_curve::probe::{Degrade, Probe};
 use scale_curve::tick::{case_json, report_json, tier, Plan, Tier};
-use scale_curve::{machines::*, world_cases::*};
+use scale_curve::{light_cases::Lit, machines::*, world_cases::*};
 
 #[global_allocator]
 static GLOBAL: scale_curve::alloc::CountingAlloc = scale_curve::alloc::CountingAlloc;
@@ -84,6 +85,24 @@ const CASES: &[Case] = &[
         cap_note: "存档对象为物流世界，规模与 logistics_links 相同。",
         ticks: 120,
         run: |n, plan| tier(n, plan, Chain::build, Chain::save, Chain::digest),
+    },
+    Case {
+        name: "light_edit",
+        unit: "chunks",
+        tiers: &[300, 1_200, 5_000],
+        full: &[],
+        cap_note: "",
+        ticks: 400,
+        run: |n, plan| tier(n, plan, Lit::build, Lit::edit, Lit::digest),
+    },
+    Case {
+        name: "light_reload",
+        unit: "chunks",
+        tiers: &[300, 1_200, 5_000],
+        full: &[],
+        cap_note: "",
+        ticks: 400,
+        run: |n, plan| tier(n, plan, Lit::build, Lit::reload, Lit::digest),
     },
 ];
 

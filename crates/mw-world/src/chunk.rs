@@ -1,39 +1,12 @@
 //! 区块存储：调色板加定宽位压缩。整块同一方块时不占数据数组。
+//! 近期没有写入的区块可以收拢（[`Chunk::condense`]）：相同的行只存一份，读法不变，写入时自动展开。
 pub mod archive;
+mod cells;
+
+use cells::{Cells, Packed};
 
 use crate::block::{BlockId, AIR};
 use crate::coords::{LocalPos, CHUNK_VOLUME};
-
-/// 每项占 1、2、4、8 或 16 位的压缩数组，项不跨字。
-#[derive(Clone, Debug, PartialEq, Eq)]
-struct Packed {
-    bits: u32,
-    words: Vec<u64>,
-}
-
-impl Packed {
-    fn new(bits: u32) -> Self {
-        let per_word = 64 / bits as usize;
-        Self {
-            bits,
-            words: vec![0; CHUNK_VOLUME.div_ceil(per_word)],
-        }
-    }
-
-    fn get(&self, i: usize) -> usize {
-        let per_word = 64 / self.bits as usize;
-        let shift = (i % per_word) as u32 * self.bits;
-        ((self.words[i / per_word] >> shift) & ((1u64 << self.bits) - 1)) as usize
-    }
-
-    fn set(&mut self, i: usize, v: usize) {
-        let per_word = 64 / self.bits as usize;
-        let shift = (i % per_word) as u32 * self.bits;
-        let mask = ((1u64 << self.bits) - 1) << shift;
-        let w = &mut self.words[i / per_word];
-        *w = (*w & !mask) | ((v as u64) << shift);
-    }
-}
 
 /// 一个 16³ 区块。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -43,7 +16,7 @@ pub struct Chunk {
     /// 各调色板项当前的方块数。
     counts: Vec<u32>,
     /// 只有一种方块时为 `None`。
-    data: Option<Packed>,
+    data: Option<Cells>,
     revision: u64,
 }
 
@@ -90,6 +63,7 @@ impl Chunk {
         let new_idx = self.index_of(id);
         let i = p.index();
         let data = self.data.as_mut().expect("调色板多于一项时必有数据");
+        let data = data.writable();
         let old_idx = data.get(i);
         data.set(i, new_idx);
         self.counts[old_idx] -= 1;
@@ -107,11 +81,11 @@ impl Chunk {
         self.counts.push(0);
         let need = bits_for(self.palette.len());
         match &mut self.data {
-            None => self.data = Some(Packed::new(need)),
-            Some(d) if d.bits < need => {
+            None => self.data = Some(Cells::Packed(Packed::new(need))),
+            Some(d) if d.bits() < need => {
                 let mut bigger = Packed::new(need);
                 (0..CHUNK_VOLUME).for_each(|i| bigger.set(i, d.get(i)));
-                *d = bigger;
+                *d = Cells::Packed(bigger);
             }
             _ => {}
         }
@@ -134,10 +108,46 @@ impl Chunk {
         if palette.len() > 1 {
             let mut data = Packed::new(bits_for(palette.len()));
             (0..CHUNK_VOLUME).for_each(|i| data.set(i, remap[old.get(i)]));
-            self.data = Some(data);
+            self.data = Some(Cells::Packed(data));
         }
         self.palette = palette;
         self.counts = counts;
+    }
+
+    /// 收拢逐格数据：相同的行只存一份，返回是否有变化。内容、修订号和读法都不变，
+    /// 下次写入时自动展开。省不下空间的区块保持原样。
+    pub fn condense(&mut self) -> bool {
+        self.data.as_mut().is_some_and(Cells::condense)
+    }
+
+    /// 逐格数据当前是否为收拢形式。
+    pub fn is_condensed(&self) -> bool {
+        matches!(self.data, Some(Cells::Condensed(_)))
+    }
+
+    /// 第 `r` 行（`y * 16 + z`）各格在调色板里的位置，按 x 升序。
+    pub(crate) fn palette_row(&self, r: usize) -> [u16; 16] {
+        self.data.as_ref().map_or([0; 16], |d| d.decode_row(r))
+    }
+
+    /// 按线性下标升序，对与 `now` 方块不同的每一格调用 `f(下标, 本区块的方块, now 的方块)`。
+    /// 两边位宽与调色板前段一致时（只编辑过几格的常见情形）整行整行地跳过相同内容。
+    pub(crate) fn differences(&self, now: &Chunk, mut f: impl FnMut(usize, BlockId, BlockId)) {
+        let same_codes = self.palette.iter().zip(&now.palette).all(|(a, b)| a == b);
+        for r in 0..CHUNK_VOLUME / 16 {
+            if let (true, Some(a), Some(b)) = (same_codes, &self.data, &now.data) {
+                if a.bits() == b.bits() && a.row(r) == b.row(r) {
+                    continue;
+                }
+            }
+            let (a, b) = (self.palette_row(r), now.palette_row(r));
+            for x in 0..16 {
+                let (old, new) = (self.palette[a[x] as usize], now.palette[b[x] as usize]);
+                if old != new {
+                    f(r * 16 + x, old, new);
+                }
+            }
+        }
     }
 
     /// 调色板：区块里出现过的方块（可能含已无方块的旧项，用 [`Chunk::compact`] 清理）。
@@ -205,7 +215,7 @@ impl Chunk {
 
     /// 内存占用的粗略字节数，供监控使用。
     pub fn heap_bytes(&self) -> usize {
-        self.palette.len() * 6 + self.data.as_ref().map_or(0, |d| d.words.len() * 8)
+        self.palette.len() * 6 + self.data.as_ref().map_or(0, Cells::heap_bytes)
     }
 
     /// 按线性下标顺序给出全部方块。

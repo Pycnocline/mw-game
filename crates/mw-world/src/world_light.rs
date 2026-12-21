@@ -3,7 +3,8 @@
 use std::sync::Arc;
 
 use crate::chunk::Chunk;
-use crate::coords::{ChunkPos, CHUNK_VOLUME};
+use crate::coords::{BlockPos, ChunkPos, CHUNK_SIZE};
+use crate::light_rows::LightRows;
 use crate::world::{LightData, World};
 
 impl World {
@@ -53,18 +54,23 @@ impl World {
         }
     }
 
-    /// 读取区块光照数组。
-    pub fn light_chunk(&self, pos: ChunkPos) -> Option<&[u8; CHUNK_VOLUME]> {
+    /// 读取区块光照。
+    pub fn light_chunk(&self, pos: ChunkPos) -> Option<&LightRows> {
         self.light.get(&pos).map(|d| &**d)
     }
 
     /// 写入一个区块的光照。区块未加载时忽略。
     pub fn set_light_chunk(&mut self, pos: ChunkPos, data: LightData) {
+        self.store_light(pos, Arc::new(LightRows::new(&data)));
+    }
+
+    /// 写入已按行去重的光照，内容有变时更新修订号。区块未加载时忽略。
+    pub(crate) fn store_light(&mut self, pos: ChunkPos, data: Arc<LightRows>) {
         if self.chunks.contains_key(&pos) {
-            if self.light.get(&pos).is_none_or(|old| **old != *data) {
+            if self.light.get(&pos) != Some(&data) {
                 self.bump_light_revision(pos);
             }
-            self.light.insert(pos, Arc::new(*data));
+            self.light.insert(pos, data);
         }
     }
 
@@ -90,6 +96,33 @@ impl World {
     pub fn mark_mesh_dirty(&mut self, pos: ChunkPos) {
         if self.chunks.contains_key(&pos) {
             self.dirty.insert(pos);
+        }
+    }
+
+    /// 一格方块变了：标记本区块，以及会采样到这一格的贴边相邻区块需要重建网格。
+    pub(crate) fn mark_dirty_around(&mut self, pos: BlockPos) {
+        let c = pos.chunk();
+        self.dirty.insert(c);
+        let l = pos.local();
+        // 每个轴上：落在区块边缘的方块，其环境遮蔽会被该方向上的邻居区块采样到。
+        let reach = |v: u8| -> Vec<i32> {
+            let mut r = vec![0];
+            if v == 0 {
+                r.push(-1);
+            } else if v as i32 == CHUNK_SIZE - 1 {
+                r.push(1);
+            }
+            r
+        };
+        for dx in reach(l.x) {
+            for dy in reach(l.y) {
+                for dz in reach(l.z) {
+                    let n = ChunkPos::new(c.x + dx, c.y + dy, c.z + dz);
+                    if n != c && self.chunks.contains_key(&n) {
+                        self.dirty.insert(n);
+                    }
+                }
+            }
         }
     }
 }
