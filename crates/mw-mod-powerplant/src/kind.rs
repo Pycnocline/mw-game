@@ -3,6 +3,7 @@
 use crate::device::{Device, Ids};
 use crate::incinerator::Incinerator;
 use crate::ports::{Ports, Role};
+use crate::turbine::{SteamTurbine, ROTOR_KEYS};
 use mw_power::{rated_power, SourceKind};
 use mw_structure::power_plants as bp;
 use mw_world::BlockRegistry;
@@ -15,10 +16,12 @@ const PORT_ITEM_CAP: u32 = 64;
 pub enum Kind {
     /// 大型焚烧炉。
     Incinerator,
+    /// 大型汽轮机。
+    Turbine,
 }
 
 /// 全部种类，存档标签按此顺序编号。
-pub const ALL: [Kind; 1] = [Kind::Incinerator];
+pub const ALL: [Kind; 2] = [Kind::Incinerator, Kind::Turbine];
 
 impl Kind {
     /// 存档标签。
@@ -35,6 +38,7 @@ impl Kind {
     pub fn blueprint_id(self) -> &'static str {
         match self {
             Self::Incinerator => bp::INCINERATOR_ID,
+            Self::Turbine => bp::TURBINE_ID,
         }
     }
 
@@ -42,13 +46,14 @@ impl Kind {
     pub fn controllers(self) -> Vec<(String, u8)> {
         match self {
             Self::Incinerator => vec![("base:incinerator_large_controller_t3".to_owned(), 3)],
+            Self::Turbine => vec![("base:turbine_controller_t3".to_owned(), 3)],
         }
     }
 
     /// 发电口在电网里是缓冲发电源还是常开的发电源。
     pub fn source_kind(self) -> SourceKind {
         match self {
-            Self::Incinerator => SourceKind::Fuel,
+            Self::Incinerator | Self::Turbine => SourceKind::Fuel,
         }
     }
 
@@ -59,26 +64,33 @@ impl Kind {
         power
             && match self {
                 Self::Incinerator => has(Role::ItemIn) || has(Role::FluidIn),
+                Self::Turbine => has(Role::SteamIn) && has(Role::Condensate),
             }
     }
 
     /// 一个口机器新接上时，给它开设备要收的物品容量。
     pub(crate) fn open_port(self, role: Role, pos: mw_world::BlockPos, ports: &Ports, ids: &Ids) {
-        if let (Self::Incinerator, Role::ItemIn) = (self, role) {
-            ports.at(pos, |m| {
-                for key in ["straw", "tar_residue", "plastic_scrap"] {
-                    if let Some(item) = ids.item(key) {
-                        m.input.set_capacity(item, PORT_ITEM_CAP);
-                    }
+        let (keys, cap): (&[&str], u32) = match (self, role) {
+            (Self::Incinerator, Role::ItemIn) => {
+                (&["straw", "tar_residue", "plastic_scrap"], PORT_ITEM_CAP)
+            }
+            (Self::Turbine, Role::Controller) => (&ROTOR_KEYS, 1),
+            _ => return,
+        };
+        ports.at(pos, |m| {
+            for key in keys {
+                if let Some(item) = ids.item(key) {
+                    m.input.set_capacity(item, cap);
                 }
-            });
-        }
+            }
+        });
     }
 
     /// 空的新设备。
     pub fn new_device(self) -> Box<dyn Device> {
         match self {
             Self::Incinerator => Box::new(Incinerator::new()),
+            Self::Turbine => Box::new(SteamTurbine::new()),
         }
     }
 
@@ -86,6 +98,7 @@ impl Kind {
     pub fn restore(self, bytes: &[u8]) -> Option<Box<dyn Device>> {
         match self {
             Self::Incinerator => Some(Box::new(Incinerator::restore(bytes)?)),
+            Self::Turbine => Some(Box::new(SteamTurbine::restore(bytes)?)),
         }
     }
 

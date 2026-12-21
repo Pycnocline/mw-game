@@ -1,4 +1,4 @@
-//! 大型多方块发电设备的接线模块：大型焚烧炉（其余设备随后接入）。
+//! 大型多方块发电设备的接线模块：大型焚烧炉、大型汽轮机（其余设备随后接入）。
 //!
 //! 设备的结构由 `mw-structure` 的 [`mw_structure::power_plants`] 蓝图识别，成形后这里负责运转：
 //!
@@ -21,6 +21,7 @@ mod kind;
 mod ports;
 mod save;
 mod site;
+mod turbine;
 
 pub use client::BUFFER_SECONDS;
 pub use device::{Device, Ids, Run, Supply, FLUID_KEYS, ITEM_KEYS};
@@ -28,6 +29,7 @@ pub use incinerator::Incinerator;
 pub use kind::{port_rating, Kind, ALL as KINDS};
 pub use ports::{PortBlocks, Ports, Role};
 pub use site::PowerPlantSite;
+pub use turbine::SteamTurbine;
 
 /// 玩法包静态清单，供依赖解析与离线冲突检查使用。
 pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {

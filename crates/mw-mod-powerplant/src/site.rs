@@ -120,6 +120,10 @@ impl PowerPlantSite {
                 .iter()
                 .filter_map(|&(p, _)| Some((self.port_blocks.role(world.block(p)?)?, p)))
                 .collect();
+            let mut ports = ports;
+            if kind == Kind::Turbine {
+                ports.push((Role::Controller, pos));
+            }
             let ports = Ports::new(ports);
             if !kind.ready(&ports) {
                 continue;

@@ -11,9 +11,18 @@ pub struct Ids {
 }
 
 /// 设备认识的物品键（不带 `base:` 前缀）。
-pub const ITEM_KEYS: &[&str] = &["straw", "tar_residue", "plastic_scrap", "ash"];
+pub const ITEM_KEYS: &[&str] = &[
+    "straw",
+    "tar_residue",
+    "plastic_scrap",
+    "ash",
+    "turbine_rotor_iron",
+    "turbine_rotor_steel",
+    "turbine_rotor_titanium",
+    "turbine_rotor_refractory",
+];
 /// 设备认识的流体键（不带 `base:` 前缀）。
-pub const FLUID_KEYS: &[&str] = &["waste_solvent"];
+pub const FLUID_KEYS: &[&str] = &["waste_solvent", "steam", "water"];
 
 impl Ids {
     /// 用宿主的名称表解析全部键。
