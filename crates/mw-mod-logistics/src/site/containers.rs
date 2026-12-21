@@ -36,40 +36,6 @@ pub trait ChestAccess {
     }
 }
 
-impl ChestAccess for Containers {
-    fn ports(&self) -> Option<&mw_logistics::logistics_x_later::Ports> {
-        Some(&self.tanks.ports)
-    }
-    fn buffer_tier(&self, block: BlockId) -> Option<u8> {
-        self.buffers.iter().find(|b| b.0 == block).map(|b| b.1)
-    }
-
-    fn is_chest_block(&self, world: &World, pos: BlockPos) -> bool {
-        self.is_chest(world, pos) && world.block(pos) != self.vacuum
-    }
-
-    fn chest_endpoint(
-        &mut self,
-        world: &World,
-        pos: BlockPos,
-    ) -> Option<(usize, Shared<dyn ItemStore>)> {
-        // 吸物箱只有掉落入口与手动存取。不能被缓冲箱、面件或物品管接管。
-        if self.vacuum.is_some() && world.block(pos) == self.vacuum {
-            return None;
-        }
-        let chest = self.chest_at(world, pos)?;
-        let identity = Arc::as_ptr(&chest) as *const () as usize;
-        let store: Shared<dyn ItemStore> = chest;
-        Some((identity, store))
-    }
-
-    fn chest_identity(&self, pos: BlockPos) -> Option<usize> {
-        self.chests
-            .get(&pos)
-            .map(|c| Arc::as_ptr(c) as *const () as usize)
-    }
-}
-
 /// 普通箱子的格数。
 pub const CHEST_SLOTS: usize = 27;
 /// 箱子方块的名字和格数，由小到大。更大的型号用更好的材料做，格数止于设计里的上限。
@@ -139,14 +105,18 @@ pub fn buffer_kinds(registry: &dyn BlockRegistry) -> Vec<(BlockId, u8)> {
 pub struct Containers {
     /// 各箱子方块和它的格数；注册表里没有的型号不在其中。
     kinds: Vec<(BlockId, usize)>,
-    vacuum: Option<BlockId>,
+    pub(super) vacuum: Option<BlockId>,
+    /// 联柜器方块。
+    pub(super) hub: Option<BlockId>,
+    /// 管线接过的联柜器位置，用来稳定地给出端点身份。
+    pub(super) hubs_seen: std::collections::BTreeSet<BlockPos>,
     /// 抽屉柜型号：方块、格数、每格容量。
-    drawers: Vec<(BlockId, usize, u32)>,
+    pub(super) drawers: Vec<(BlockId, usize, u32)>,
     /// 每格最多放多少，取物品表里最大的堆叠，免得管线放进去的东西被截断。
     limit: u32,
     /// 缓冲箱方块和它的档位。
-    buffers: Vec<(BlockId, u8)>,
-    chests: BTreeMap<BlockPos, Shared<Chest>>,
+    pub(super) buffers: Vec<(BlockId, u8)>,
+    pub(super) chests: BTreeMap<BlockPos, Shared<Chest>>,
     /// 储罐，和箱子同一个入口。
     pub(crate) tanks: Tanks,
 }
@@ -156,6 +126,8 @@ impl Containers {
     pub fn new(registry: &dyn BlockRegistry, stack_limit: u32) -> Self {
         Self {
             vacuum: registry.lookup("base:chest_vacuum"),
+            hub: registry.lookup("base:drawer_hub"),
+            hubs_seen: Default::default(),
             kinds: CHEST_KINDS
                 .iter()
                 .filter_map(|&(name, n)| registry.lookup(name).map(|b| (b, n)))

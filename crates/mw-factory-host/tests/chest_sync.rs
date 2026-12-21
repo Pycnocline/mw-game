@@ -162,3 +162,67 @@ fn a_new_chest_the_server_has_not_created_yet_is_created_on_write() {
     assert!(out.touched);
     assert_eq!(src.chests[&[AT.x, AT.y, AT.z]].len(), 27);
 }
+
+/// 抽屉柜：服务端容器带每格容量，刷新沿用它，管线放进的 1500 件整格写回，不被物品堆叠上限截断。
+struct DrawerFake(Fake);
+
+impl ChestSource for DrawerFake {
+    fn slots(&self, pos: [i32; 3]) -> Option<Vec<Option<SourceSlot>>> {
+        self.0.slots(pos)
+    }
+    fn slot_cap(&self, _pos: [i32; 3]) -> Option<u32> {
+        Some(2048)
+    }
+    fn write(
+        &mut self,
+        pos: [i32; 3],
+        len: usize,
+        changes: &[(usize, Option<(u32, u32)>)],
+    ) -> Vec<(u32, u32)> {
+        let slots = self.0.chests.entry(pos).or_insert_with(|| vec![None; len]);
+        for &(i, new) in changes {
+            slots[i] = new.map(|(item, count)| SourceSlot::Plain(item, count.min(2048)));
+        }
+        Vec::new()
+    }
+}
+
+#[test]
+fn a_drawer_keeps_its_own_capacity_through_refresh_and_write_back() {
+    let (mut world, mut cache) = site();
+    let mut reg = Registry::new();
+    mw_machine::register_machine_blocks(&mut reg).unwrap();
+    mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
+    mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
+    world.set_block(
+        AT,
+        mw_world::BlockRegistry::lookup(&reg, "base:drawer_1").unwrap(),
+    );
+    let h = handle(&world, &mut cache);
+    let mut src = DrawerFake(Fake::default());
+    src.0.chests.insert([AT.x, AT.y, AT.z], vec![None]);
+    let mut sync = ChestSync::default();
+    sync.refresh(&cache, &src);
+    assert_eq!(
+        h.write().unwrap().give(Stack {
+            item: 5,
+            count: 1500
+        }),
+        1500
+    );
+    let out = sync.write_back(&cache, &mut src);
+    assert!(out.touched && out.overflow.is_empty());
+    assert_eq!(
+        src.0.chests[&[AT.x, AT.y, AT.z]][0],
+        Some(SourceSlot::Plain(5, 1500))
+    );
+    // 下一轮刷新后容量仍是 2048：再放 1000 只收 548。
+    sync.refresh(&cache, &src);
+    assert_eq!(
+        h.write().unwrap().give(Stack {
+            item: 5,
+            count: 1000
+        }),
+        548
+    );
+}

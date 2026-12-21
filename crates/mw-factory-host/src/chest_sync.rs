@@ -33,6 +33,12 @@ pub trait ChestSource {
     /// 该坐标箱子的全部格子；没有这个箱子为 `None`。
     fn slots(&self, pos: [i32; 3]) -> Option<Vec<Option<SourceSlot>>>;
 
+    /// 该坐标容器的每格容量覆盖值（抽屉柜）；普通箱子为 `None`，按物品堆叠上限。
+    /// 宿主在 [`ChestSource::write`] 里也应按它判断放不下的部分。
+    fn slot_cap(&self, _pos: [i32; 3]) -> Option<u32> {
+        None
+    }
+
     /// 写回变化的格子：`(格号, 新内容)`，`None` 为清空；箱子不存在则按 `len` 格新建。
     /// 放不下的部分（超过物品单格上限或越界）作为 `(物品编号, 件数)` 返回。
     fn write(
@@ -88,10 +94,12 @@ impl ChestSync {
                 continue;
             };
             // 抽屉柜每格容量与普通箱不同，沿用句柄原有的格容量。
-            let limit = handle
-                .read()
-                .unwrap_or_else(|e| e.into_inner())
-                .stack_limit();
+            let limit = source.slot_cap(arr(pos)).unwrap_or_else(|| {
+                handle
+                    .read()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .stack_limit()
+            });
             let mut chest = Chest::new(slots.len(), limit);
             for (i, slot) in slots.iter().enumerate() {
                 let stack = match slot {
