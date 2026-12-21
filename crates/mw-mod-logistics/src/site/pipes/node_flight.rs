@@ -237,7 +237,7 @@ impl Pipes {
             return Err("节点在途货物存档有多余数据".into());
         }
         self.node_flights = map;
-        self.dirty = true;
+        self.mark_dirty();
         Ok(())
     }
 

@@ -1,11 +1,12 @@
 //! 世界里的物品管：把两台机器之间的直链建成线，货物随工厂时钟搬运。
 //!
 //! 扫描和方向规则在 `mw-logistics::net`，运行在 `mw-logistics::links`。本模块只做接线：
-//! 记着世界里有哪些物品管格子，格子、端点或标签变了就重新扫描、换线。
+//! 记着世界里有哪些物品管格子，格子、端点或标签变了就重新扫描受影响的管网、换线（`rebuild.rs`）。
 //! 重建时在途货物先退回源机器，放不下的交还调用方，不会消失。
 
 use super::conduits::Conduits;
 use super::containers::{ChestAccess, Containers};
+use super::nets::{Nets, Rescan, Scope};
 use super::track;
 use super::transit::{self, Parked, Payload, Route};
 use mw_logistics::arrow::WithArrows;
@@ -30,6 +31,10 @@ enum End {
 
 /// 一条在跑的线和它接的两端，加上两端的存储句柄。比较只看链和两端的身份。
 struct Run {
+    /// 所在分组的身份，线按它升序排。
+    head: BlockPos,
+    /// 这次重建碰过，设置要重新落一遍。
+    fresh: bool,
     chain: Chain,
     ends: (End, End),
     faces: (Shared<dyn ItemStore>, Shared<dyn ItemStore>),
@@ -46,7 +51,11 @@ pub struct Pipes {
     links: Shared<LinkSet>,
     runs: Vec<Run>,
     cells: BTreeSet<BlockPos>,
+    nets: Nets,
+    /// 有事件要求重建。
     dirty: bool,
+    /// 重建时要重扫的范围。区块卸载只记范围，不触发重建。
+    scope: Scope,
     parked: Parked<mw_logistics::belt::LineState>,
     /// 源机器里值得取的物品编号。
     item_count: u32,
@@ -96,7 +105,9 @@ impl Pipes {
             links,
             runs: Vec::new(),
             cells: BTreeSet::new(),
+            nets: Nets::default(),
             dirty: false,
+            scope: Scope::default(),
             parked: Parked::new(),
             item_count: item_count as u32,
             filters: BTreeMap::new(),
@@ -112,151 +123,6 @@ impl Pipes {
             node_cfg: BTreeMap::new(),
             node_flights: BTreeMap::new(),
         }
-    }
-
-    /// 有变化才重建，没变的线原样沿用，货物不动。返回放不下的在途货物。
-    pub fn rebuild(
-        &mut self,
-        world: &World,
-        conduits: &Conduits,
-        factory: &Factory,
-        containers: &mut Containers,
-    ) -> Vec<Dropped> {
-        self.rebuild_with_chests(world, conduits, factory, containers)
-    }
-
-    /// 同 [`Self::rebuild`]，允许宿主注入底座箱子存储。
-    pub fn rebuild_with_chests<C: ChestAccess>(
-        &mut self,
-        world: &World,
-        conduits: &Conduits,
-        factory: &Factory,
-        chests: &mut C,
-    ) -> Vec<Dropped> {
-        if !std::mem::take(&mut self.dirty) {
-            return Vec::new();
-        }
-        let mut covered = self.node_covered(world, conduits, factory, chests);
-        covered.extend(self.route_covered(world, conduits, factory, chests));
-        let mut chains: Vec<Chain> = Vec::new();
-        let mut branches = Vec::new();
-        let mut seen = BTreeSet::new();
-        for &seed in &self.cells {
-            if !seen.insert(seed) {
-                continue;
-            }
-            let ends = WorldEnds {
-                factory,
-                chests,
-                world,
-            };
-            let chain = match scan(
-                world,
-                conduits.blocks(),
-                conduits.tags(),
-                &ends,
-                &WithArrows(conduits.arrows()),
-                seed,
-            ) {
-                Ok(chain) => chain,
-                Err(Skipped::Branch(_)) => {
-                    branches.push(seed);
-                    continue;
-                }
-                Err(_) => continue,
-            };
-            seen.extend(chain.cells.iter().copied());
-            if self.chain_blocked(&chain, &covered, conduits) {
-                continue;
-            }
-            chains.push(chain);
-        }
-        let mut found: Vec<Run> = Vec::new();
-        for chain in chains {
-            let source = self.open_end(factory, chests, world, chain.source, chain.cells[0], true);
-            let target = self.open_end(
-                factory,
-                chests,
-                world,
-                chain.target,
-                *chain.cells.last().expect("非空管线"),
-                false,
-            );
-            if let (Some((a, fa)), Some((b, fb))) = (source, target) {
-                found.push(Run {
-                    chain,
-                    ends: (a, b),
-                    faces: (fa, fb),
-                });
-            }
-        }
-        let (old_links, _) = self
-            .links
-            .write()
-            .unwrap_or_else(|e| e.into_inner())
-            .replace(Vec::new(), Vec::new());
-        let mut old: Vec<Option<(Run, ItemLink)>> = std::mem::take(&mut self.runs)
-            .into_iter()
-            .zip(old_links)
-            .map(Some)
-            .collect();
-        self.keep_drives(&old);
-        let by_head = track::head_index(
-            old.iter()
-                .map(|o| o.as_ref().and_then(|(r, _)| r.chain.cells.first().copied())),
-        );
-        let (mut runs, mut items) = (Vec::new(), Vec::new());
-        for run in found {
-            let same = run
-                .chain
-                .cells
-                .first()
-                .and_then(|head| by_head.get(head))
-                .and_then(|&i| {
-                    if old[i]
-                        .as_ref()
-                        .is_some_and(|(r, l)| *r == run && self.pump_fits(&run, l))
-                    {
-                        old[i].take()
-                    } else {
-                        None
-                    }
-                });
-            let link = match same {
-                Some((_, link)) => Some(link),
-                None => {
-                    let mut link = self.link_for(&run, factory);
-                    if let Some(link) = &mut link {
-                        let mut state = self
-                            .parked
-                            .remove(&Route::of(&run.chain))
-                            .unwrap_or_else(|| link.line.capture());
-                        state.now_ms = factory.plant.now_ms();
-                        link.line.restore(state).expect("路径已匹配");
-                    }
-                    link
-                }
-            };
-            if let Some(link) = link {
-                runs.push(run);
-                items.push(link);
-            }
-        }
-        let mut back = transit::release(&mut self.parked, world);
-        for (run, mut link) in old.into_iter().flatten() {
-            give_back(chests, &run, &mut link, &mut back);
-        }
-        self.runs = runs;
-        self.links
-            .write()
-            .unwrap_or_else(|e| e.into_inner())
-            .replace(items, Vec::new());
-        self.record_motor_slots(factory);
-        self.apply_filters();
-        back.extend(self.rebuild_trees(&branches, world, conduits, factory, chests));
-        back.extend(self.rebuild_nodes(world, conduits, factory, chests));
-        back.extend(self.rebuild_routes(world, conduits, factory, chests));
-        back
     }
 }
 
@@ -274,6 +140,7 @@ mod node_flight;
 mod node_net;
 mod node_run;
 mod node_save;
+mod rebuild;
 mod route;
 mod route_api;
 mod route_codec;

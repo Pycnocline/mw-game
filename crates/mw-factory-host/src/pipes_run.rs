@@ -22,9 +22,9 @@ impl Industry {
     ) -> Vec<Dropped> {
         self.pipes.note(world, conduits, events);
         self.fluid_pipes.note(world, conduits, events);
-        if conduits.take_changed() {
-            self.pipes.mark_dirty();
-            self.fluid_pipes.mark_dirty();
+        if let Some(scope) = conduits.take_changes() {
+            self.pipes.mark(&scope);
+            self.fluid_pipes.mark(&scope);
         }
         self.pipes.sync_drivers(&mut self.shop.factory);
         self.covers.note(events);
@@ -55,9 +55,9 @@ impl Industry {
     ) -> Vec<Dropped> {
         self.pipes.note(world, conduits, events);
         self.fluid_pipes.note(world, conduits, events);
-        if conduits.take_changed() {
-            self.pipes.mark_dirty();
-            self.fluid_pipes.mark_dirty();
+        if let Some(scope) = conduits.take_changes() {
+            self.pipes.mark(&scope);
+            self.fluid_pipes.mark(&scope);
         }
         self.pipes.sync_drivers(&mut self.shop.factory);
         self.covers.note(events);

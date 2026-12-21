@@ -1,6 +1,6 @@
 //! 管线对世界事件的筛选：无关方块变化不触发整网重建。
 use mw_world::BlockPos;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 /// `p` 的六个邻格里有没有已知的管格。
 pub(super) fn touches(cells: &BTreeSet<BlockPos>, p: BlockPos) -> bool {
@@ -34,14 +34,43 @@ pub(super) fn track(
     }
 }
 
-/// 各线的格子互不相交，首格唯一：按首格索引旧线，避免重建时逐条线性查找。
-pub(super) fn head_index(
-    heads: impl Iterator<Item = Option<BlockPos>>,
-) -> BTreeMap<BlockPos, usize> {
-    heads
-        .enumerate()
-        .filter_map(|(i, h)| Some((h?, i)))
+/// 作废分组在线表里的下标，升序。线表按分组身份升序。
+pub(super) fn positions<T>(
+    gone: &BTreeSet<BlockPos>,
+    runs: &[T],
+    head: impl Fn(&T) -> BlockPos,
+) -> Vec<usize> {
+    gone.iter()
+        .filter_map(|h| runs.binary_search_by_key(h, &head).ok())
         .collect()
+}
+
+/// 从有序的 `old` 里取出下标在 `dead` 里的项，再把有序的 `fresh` 按身份插进去。
+/// 返回新表和取出的项，都保持升序。
+pub(super) fn splice<T>(
+    old: impl Iterator<Item = T>,
+    dead: &[usize],
+    fresh: Vec<T>,
+    head: impl Fn(&T) -> BlockPos,
+) -> (Vec<T>, Vec<T>) {
+    let (mut out, mut retired) = (
+        Vec::with_capacity(old.size_hint().0 + fresh.len()),
+        Vec::new(),
+    );
+    let mut dead = dead.iter().peekable();
+    let mut fresh = fresh.into_iter().peekable();
+    for (i, item) in old.enumerate() {
+        if dead.next_if_eq(&&i).is_some() {
+            retired.push(item);
+            continue;
+        }
+        while let Some(new) = fresh.next_if(|f| head(f) < head(&item)) {
+            out.push(new);
+        }
+        out.push(item);
+    }
+    out.extend(fresh);
+    (out, retired)
 }
 
 #[cfg(test)]

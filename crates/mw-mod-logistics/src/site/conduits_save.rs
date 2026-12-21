@@ -71,6 +71,7 @@ impl Conduits {
 
     /// 从存储还原。没存过的域保持原样，读不出的域记在返回值里，那张表不变。
     pub fn load_state(&mut self, store: &mut dyn StateStore) -> Vec<String> {
+        self.tables_replaced();
         let (tags, looks, arrows) = self.tables_mut();
         let (mut tags, mut looks, mut arrows) =
             (TagsDomain(tags), LooksDomain(looks), ArrowsDomain(arrows));

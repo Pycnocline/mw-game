@@ -9,7 +9,10 @@ mod covers;
 mod endpoint;
 mod fluid_pipes;
 mod inline;
+mod nets;
 mod pipes;
+#[cfg(test)]
+mod rescan_tests;
 pub(crate) mod tanks;
 mod tanks_save;
 mod track;
@@ -30,6 +33,7 @@ pub use mw_pathfind::logistics_routed_pipes::Module;
 pub use mw_pathfind::logistics_routed_pipes_later::{
     Failure, Plug, WideNode, BASE_SLOTS, SLOT_KITS_MAX,
 };
+pub use nets::Scope;
 pub use pipes::{
     CargoPlace, FilterError, NodeCargo, Pipes, RouteError, RouteReport, MAX_EXITS, MAX_ITEMS,
     MAX_ORDERS, ROUTE_INTERVAL_MS,

@@ -55,7 +55,9 @@ impl Pipes {
 
     /// 现在所有在途货的位置：直链上的按线分段算，节点的按到站时间算。
     pub fn cargo_places(&self, now_ms: u64) -> Vec<CargoPlace> {
-        let links = self.links.read().unwrap_or_else(|e| e.into_inner());
+        let mut links = self.links.write().unwrap_or_else(|e| e.into_inner());
+        // 休眠的线平时不走时钟，先补齐，否则画面上的货会停住再跳。
+        links.materialize();
         let mut out = Vec::new();
         for (run, link) in self.runs.iter().zip(&links.items) {
             let route: Vec<[i32; 3]> = run.chain.cells.iter().copied().map(arr).collect();

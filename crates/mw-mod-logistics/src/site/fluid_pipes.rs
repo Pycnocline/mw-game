@@ -1,12 +1,13 @@
 //! 世界里的流体管：把储罐和机器的流体口连成线，液体随工厂时钟流动。
 //!
 //! 和物品管（`pipes.rs`）同一套做法：记着世界里有哪些流体管格子，格子、端点、标签
-//! 或箭头变了就重新扫描、换线，没变的线原样沿用。重建时管里的液体先退回源端，
+//! 或箭头变了就重新扫描受影响的管网、换线（`rebuild.rs`），没变的线原样沿用。重建时管里的液体先退回源端，
 //! 放不下的交还调用方，不会消失。端点是储罐方块和机器；机器取第一个输出罐当源、
 //! 第一个输入罐当目标。
 
 use super::conduits::Conduits;
 use super::containers::Containers;
+use super::nets::{slab, Nets, Rescan, Scope};
 use super::track;
 use super::transit::{self, Parked, Payload, Route};
 use mw_logistics::arrow::WithArrows;
@@ -18,7 +19,7 @@ use mw_logistics::net::{scan, Chain, Ends};
 use mw_logistics::store::Tank;
 use mw_logistics::tier::{Class, Material, PipeRules, Size, TierRules};
 use mw_machine::{Dropped, Factory};
-use mw_world::{BlockId, BlockPos, World, WorldEvent};
+use mw_world::{BlockId, BlockPos, ChunkPos, World, WorldEvent};
 use std::collections::BTreeSet;
 use std::sync::{Arc, RwLock};
 
@@ -30,6 +31,8 @@ enum End {
 }
 
 struct Run {
+    /// 所在分组的身份，线按它升序排。
+    head: BlockPos,
     chain: Chain,
     ends: (End, End),
     tanks: (Shared<Tank>, Shared<Tank>),
@@ -63,7 +66,11 @@ pub struct FluidPipes {
     links: Shared<LinkSet>,
     runs: Vec<Run>,
     cells: BTreeSet<BlockPos>,
+    nets: Nets,
+    /// 有事件要求重建。
     dirty: bool,
+    /// 重建时要重扫的范围。区块卸载只记范围，不触发重建。
+    scope: Scope,
     parked: Parked<mw_logistics::fluid::FluidLineState>,
 }
 
@@ -78,7 +85,9 @@ impl FluidPipes {
             links,
             runs: Vec::new(),
             cells: BTreeSet::new(),
+            nets: Nets::default(),
             dirty: false,
+            scope: Scope::default(),
             parked: Parked::new(),
         }
     }
@@ -94,164 +103,47 @@ impl FluidPipes {
         for event in events {
             match *event {
                 WorldEvent::BlockChanged { pos, old, new } => {
-                    self.dirty |= track::track(&mut self.cells, pos, is_pipe(old), is_pipe(new));
+                    if track::track(&mut self.cells, pos, is_pipe(old), is_pipe(new)) {
+                        self.dirty = true;
+                        self.scope.add(pos);
+                    }
                 }
                 WorldEvent::ChunkLoaded(c) => {
                     transit::scan_chunk(world, c, &mut self.cells, &is_pipe);
+                    self.touch_chunk(c);
                     self.dirty = true;
                 }
-                _ => {}
+                // 不因卸载重建，下次重建时再退液。
+                WorldEvent::ChunkUnloaded(c) => self.touch_chunk(c),
             }
         }
     }
 
-    /// 标签、箭头或端点变了也要重建。
+    fn touch_chunk(&mut self, chunk: ChunkPos) {
+        self.scope
+            .add_chunk(chunk, self.cells.range(slab(chunk)).copied());
+    }
+
+    /// 要重建，并且重扫全部管网。
     pub fn mark_dirty(&mut self) {
+        self.mark(&Scope::everything());
+    }
+
+    /// 标签或箭头在这个范围里变了，要重建。
+    pub fn mark(&mut self, scope: &Scope) {
         self.dirty = true;
+        self.scope.merge(scope);
     }
 
-    /// 有变化才重建，没变的线原样沿用。返回放不下的在途液体。
-    pub fn rebuild(
-        &mut self,
-        world: &World,
-        conduits: &Conduits,
-        factory: &Factory,
-        containers: &mut Containers,
-    ) -> Vec<Dropped> {
-        self.rebuild_with_tanks(world, conduits, factory, containers.tanks())
-    }
-
-    /// 同 [`Self::rebuild`]，直接借用储罐表而不依赖箱子存储。
-    pub fn rebuild_with_tanks(
-        &mut self,
-        world: &World,
-        conduits: &Conduits,
-        factory: &Factory,
-        tanks_store: &mut super::tanks::Tanks,
-    ) -> Vec<Dropped> {
-        if !std::mem::take(&mut self.dirty) {
-            return Vec::new();
-        }
-        let mut chains: Vec<Chain> = Vec::new();
-        let mut seen = BTreeSet::new();
-        for &seed in &self.cells {
-            if !seen.insert(seed) {
-                continue;
-            }
-            let ends = WorldEnds {
-                factory,
-                tanks: tanks_store,
-                world,
-            };
-            let Ok(chain) = scan(
-                world,
-                conduits.blocks(),
-                conduits.tags(),
-                &ends,
-                &WithArrows(conduits.arrows()),
-                seed,
-            ) else {
-                continue;
-            };
-            seen.extend(chain.cells.iter().copied());
-            chains.push(chain);
-        }
-        let mut found: Vec<Run> = Vec::new();
-        for chain in chains {
-            let source = open_end(factory, tanks_store, world, chain.source, true);
-            let target = open_end(factory, tanks_store, world, chain.target, false);
-            if let (Some((a, ta)), Some((b, tb))) = (source, target) {
-                found.push(Run {
-                    chain,
-                    ends: (a, b),
-                    tanks: (ta, tb),
-                });
-            }
-        }
-        let (_, old_links) = self
-            .links
-            .write()
-            .unwrap_or_else(|e| e.into_inner())
-            .replace(Vec::new(), Vec::new());
-        let mut old: Vec<Option<(Run, FluidLink)>> = std::mem::take(&mut self.runs)
-            .into_iter()
-            .zip(old_links)
-            .map(Some)
-            .collect();
-        let by_head = track::head_index(
-            old.iter()
-                .map(|o| o.as_ref().and_then(|(r, _)| r.chain.cells.first().copied())),
-        );
-        let (mut runs, mut links) = (Vec::new(), Vec::new());
-        for run in found {
-            let same = run
-                .chain
-                .cells
-                .first()
-                .and_then(|head| by_head.get(head))
-                .and_then(|&i| {
-                    if old[i].as_ref().is_some_and(|(r, _)| *r == run) {
-                        old[i].take()
-                    } else {
-                        None
-                    }
-                });
-            let link = match same {
-                Some((_, link)) => link,
-                None => {
-                    let mut link = link_for(&run, tanks_store);
-                    let mut state = self
-                        .parked
-                        .remove(&Route::of(&run.chain))
-                        .unwrap_or_else(|| link.line.capture());
-                    state.now_ms = factory.plant.now_ms().saturating_sub(state.pending_ms);
-                    link.line.restore(state).expect("路径已匹配");
-                    link
-                }
-            };
-            runs.push(run);
-            links.push(link);
-        }
-        let mut back = transit::release(&mut self.parked, world);
-        for (run, mut link) in old.into_iter().flatten() {
-            let Some((fluid, ml)) = link.line.drain() else {
-                continue;
-            };
-            // 源储罐已经拆掉：它的存储没人认领了，液体不能退进去，要交给调用方。
-            let alive = match run.ends.0 {
-                End::Tank(pos, id) => tanks_store
-                    .all()
-                    .get(&pos)
-                    .is_some_and(|t| Arc::as_ptr(t) as *const () as usize == id),
-                End::Machine(_) => true,
-            };
-            let taken = if alive && link.line.source_open() {
-                link.src
-                    .write()
-                    .unwrap_or_else(|e| e.into_inner())
-                    .fill(fluid, ml)
-                    .unwrap_or(0)
-            } else {
-                0
-            };
-            if taken < ml {
-                back.push(Dropped {
-                    pos: run.chain.source,
-                    items: Vec::new(),
-                    fluids: vec![(fluid, ml - taken)],
-                });
-            }
-        }
-        self.runs = runs;
-        self.links
-            .write()
-            .unwrap_or_else(|e| e.into_inner())
-            .replace(Vec::new(), links);
-        back
+    /// 下次重建时重扫全部，但不因此触发重建。给增量重扫当对照。
+    #[cfg(test)]
+    pub(in crate::site) fn rescan_all(&mut self) {
+        self.scope = Scope::everything();
     }
 }
 
 mod fluid_transit;
 
 mod ends;
+mod rebuild;
 use ends::{link_for, open_end};

@@ -34,7 +34,7 @@ pub(super) struct MotorPorts {
 pub(super) struct Motors {
     pub slots: MotorSlots,
     pub tree_slots: MotorSlots,
-    want: Vec<(BlockPos, SiteSpec)>,
+    pub(super) want: Vec<(BlockPos, SiteSpec)>,
 }
 
 impl Motors {
@@ -143,11 +143,16 @@ impl Pipes {
 
     /// 线重建后记下每条线的口序号，供 [`MotorPorts`] 刷新端口。
     pub(super) fn record_motor_slots(&self, factory: &Factory) {
-        let slots = self
+        let mut slots = self.motors.slots.write().unwrap_or_else(|e| e.into_inner());
+        // 口的序号会随别的口增减而变，有动力机时每次都全部重查。
+        if self.motors.want.is_empty() {
+            slots.clear();
+            return;
+        }
+        *slots = self
             .runs
             .iter()
             .map(|run| self.motor_for(run, factory).map(|(_, i)| i))
             .collect();
-        *self.motors.slots.write().unwrap_or_else(|e| e.into_inner()) = slots;
     }
 }
