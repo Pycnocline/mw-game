@@ -1,0 +1,19 @@
+{
+ "group": "tools-base-turrets-later",
+ "entries": [
+  {"id": "base:spike_stake", "kind": "block", "tier": 0, "fields": {"class": "combat", "affects": ["surface", "cave", "elite"], "ignores": ["player", "neutral"], "effects": ["damage", "slow"], "retrieve_with": "wrench"}},
+  {"id": "base:barricade", "kind": "block", "tier": 1, "fields": {"class": "combat", "materials": ["wood", "steel"], "blocks": "hostile_path", "damaged_by_attacks": true, "repairable": true}},
+  {"id": "base:guard_turret_t3", "kind": "block", "tier": 3, "fields": {"class": "combat", "range_cells": 32, "damage": 16, "energy_per_shot": 800, "interval_ms": 1000, "attacks": "hostile_only"}},
+  {"id": "base:turret_upgrade_rate", "kind": "item", "tier": 3, "fields": {"class": "combat", "slot": "rate", "rate_percent": 25, "max_per_tower": 2, "stacks": false}},
+  {"id": "base:turret_upgrade_range", "kind": "item", "tier": 3, "fields": {"class": "combat", "slot": "range", "range_add_cells": 8, "max_per_tower": 2, "stacks": false}},
+  {"id": "base:turret_upgrade_efficiency", "kind": "item", "tier": 3, "fields": {"class": "combat", "slot": "efficiency", "energy_percent": -25, "max_per_tower": 2, "stacks": false}},
+  {"id": "base:turret_power_expander", "kind": "item", "tier": 2, "fields": {"class": "combat", "attaches_to": "tower_base", "extra_shots_without_power": 20}},
+  {"id": "base:turret_wall", "kind": "block", "tier": 2, "fields": {"class": "combat", "surrounds": "tower", "absorbs_attacks": true, "tower_takes_damage": false, "repairable": true}},
+  {"id": "base:ui_turret_targets", "kind": "data", "fields": {"class": "combat", "categories": ["surface", "cave", "elite"], "locked_off": ["player", "neutral"]}},
+  {"id": "base:guard_turret_t1", "kind": "block", "tier": 1, "fields": {"class": "combat", "range_cells": 16, "damage": 6, "energy_per_shot": 200, "interval_ms": 1000, "attacks": "hostile_only"}},
+  {"id": "base:guard_turret_t2", "kind": "block", "tier": 2, "provisional": true, "fields": {"class": "combat", "range_cells": 24, "damage": 10, "energy_per_shot": 400, "interval_ms": 1000, "interval_provisional": true, "attacks": "hostile_only"}},
+  {"id": "base:turret_range_overlay", "kind": "data", "fields": {"class": "combat", "shows": "range_ground_projection", "when": "placing"}},
+  {"id": "base:alarm_siren", "kind": "block", "tier": 1, "fields": {"class": "combat", "range_cells": 32, "on_signal": ["sound", "screen_notice"], "affects_creatures": false}},
+  {"id": "base:snare_trap", "kind": "block", "tier": 0, "fields": {"class": "combat", "damage": 4, "root_ms": 3000, "rearm_with": "wrench", "affects": ["surface", "cave", "elite"], "ignores": ["player", "neutral"]}}
+ ]
+}
