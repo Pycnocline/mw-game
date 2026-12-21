@@ -73,6 +73,7 @@ impl Later {
                 w.str(item).u8(u8::from(*few));
             }
         }
+        self.sites.encode(w);
     }
     pub(super) fn decode(r: &mut Reader<'_>) -> Result<Self, String> {
         let mut l = Later::default();
@@ -134,6 +135,7 @@ impl Later {
                 items,
             });
         }
+        l.sites = crate::sites::Sites::decode(r)?;
         Ok(l)
     }
 }

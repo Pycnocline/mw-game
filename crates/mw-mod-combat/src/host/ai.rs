@@ -44,6 +44,8 @@ pub struct AiOutput {
     pub poses: Vec<(u64, ActorPose)>,
     /// 近战命中。
     pub hits: Vec<MobHit>,
+    /// 被敌怪打垮的路障或护墙所在方块，宿主把它们从世界里拿掉。
+    pub broken: Vec<[i32; 3]>,
 }
 
 impl CombatHost {
@@ -58,8 +60,20 @@ impl CombatHost {
         g: &dyn Ground,
     ) -> AiOutput {
         let mut out = AiOutput::default();
+        // 新手保护期内的玩家不是目标，敌怪不会盯上他。
+        let targets: Vec<Target> = targets
+            .iter()
+            .copied()
+            .filter(|t| self.admit(now_ms, t.key))
+            .collect();
+        let sites = self.view().later.sites.clone();
         for &(id, pose) in mobs {
             self.adopt_default(now_ms, id, &pose);
+            let cell = pose.pos_mm.map(|v| v.div_euclid(1_000));
+            if self.view().enemies.get(&id).is_some_and(|m| m.pos != cell) {
+                let [x, y, z] = cell;
+                self.send(now_ms, &format!("move {id} {x} {y} {z}"));
+            }
             let Some(mob) = self.view().enemies.get(&id) else {
                 continue;
             };
@@ -104,8 +118,11 @@ impl CombatHost {
             } else {
                 0
             };
-            if dt_ms > 0 && (heading != 0 || archer) {
-                let speed_pct = elite.as_ref().map_or(100, Elite::speed_percent) as i64;
+            let rooted = sites.rooted(id, now_ms);
+            if dt_ms > 0 && !rooted && (heading != 0 || archer) {
+                let speed_pct = elite.as_ref().map_or(100, Elite::speed_percent) as i64
+                    * i64::from(sites.speed_percent(id, now_ms))
+                    / 100;
                 let step =
                     heading * (MOB_CHASE_SPEED_MM_S * speed_pct / 100) * (dt_ms as i64) / 1_000;
                 let move_x = (dx as f64 / dist * step as f64).round() as i32;
@@ -117,22 +134,46 @@ impl CombatHost {
                 let nz = pose.pos_mm[2].saturating_add(move_z);
                 // 跟随地形：最多上一格、下两格；前方是墙或悬崖则原地转向不前进。
                 let cur_y = pose.pos_mm[1].div_euclid(1_000);
-                let next = match standable_feet(
-                    g,
-                    nx.div_euclid(1_000),
-                    nz.div_euclid(1_000),
-                    cur_y + 1,
-                    3,
-                ) {
-                    Some(ground) => ActorPose {
-                        pos_mm: [nx, ground[1] * 1_000, nz],
-                        vel_mm_s: [0; 3],
-                        yaw_mdeg: yaw,
-                    },
-                    None => ActorPose {
+                let (cx, cz) = (nx.div_euclid(1_000), nz.div_euclid(1_000));
+                let blocker = [cur_y, cur_y + 1]
+                    .into_iter()
+                    .map(|y| [cx, y, cz])
+                    .find(|&p| sites.has_durable(p));
+                let next = if let Some(at) = blocker {
+                    // 路障与护墙挡路：敌怪停下来打它，冷却与对玩家的近战共用。
+                    if now_ms >= last_attack_ms.saturating_add(cooldown_ms) {
+                        let pct = elite.as_ref().map_or(100, Elite::damage_percent);
+                        let dmg = (BASE_MOB_DAMAGE * pct / 100).max(1);
+                        let [bx, by, bz] = at;
+                        let down = self.send_n(now_ms, &format!("site_hit {bx} {by} {bz} {dmg}"));
+                        self.send(now_ms, &format!("attacked {id} {now_ms}"));
+                        if down == Some(1) {
+                            self.send(now_ms, &format!("site_remove {bx} {by} {bz}"));
+                            out.broken.push(at);
+                        }
+                    }
+                    ActorPose {
                         yaw_mdeg: yaw,
                         ..pose
-                    },
+                    }
+                } else {
+                    match standable_feet(
+                        g,
+                        nx.div_euclid(1_000),
+                        nz.div_euclid(1_000),
+                        cur_y + 1,
+                        3,
+                    ) {
+                        Some(ground) => ActorPose {
+                            pos_mm: [nx, ground[1] * 1_000, nz],
+                            vel_mm_s: [0; 3],
+                            yaw_mdeg: yaw,
+                        },
+                        None => ActorPose {
+                            yaw_mdeg: yaw,
+                            ..pose
+                        },
+                    }
                 };
                 out.poses.push((id, next));
             }

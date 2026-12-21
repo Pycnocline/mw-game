@@ -55,6 +55,18 @@ pub fn make_save(dir: &Path) -> Result<Registry> {
         store.put(pos, &chunk());
     }
     write_night(&mut store)?;
+    // 新手保护期内敌怪不索敌；这里考察追击与受伤，所以玩家 7 先出过手，保护已结束。
+    struct Nobody;
+    impl mw_mod_combat::host::ActorLookup for Nobody {
+        fn actor(&self, _: u64) -> Option<mw_mod_combat::host::ActorInfo> {
+            None
+        }
+    }
+    let mut host = mw_mod_combat::host::CombatHost::open(SEED as u64, 0, None, &Nobody)
+        .unwrap()
+        .0;
+    host.player_struck(0, 7);
+    store.write_state(mw_mod_combat::host::COMBAT_STATE_DOMAIN, &host.save())?;
     let mut modules = ModuleSet::new();
     modules.add(mw_mod_drops::DropsModule);
     let world = modules.build(WorldConfig::default()).unwrap();

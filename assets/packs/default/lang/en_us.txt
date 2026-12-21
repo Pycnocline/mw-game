@@ -857,6 +857,7 @@ play.combat.elite_wanderer = Elite Zombie
 play.combat.archer = Skeleton
 play.combat.wanderer = Zombie
 play.combat.hp = HP {hp}/{max}
+play.combat.siren = Alarm siren sounds
 play.vault.rack_full = Drive rack is full
 play.vault.disk_inserted = Disk inserted
 play.vault.disk_ejected = Ejected a disk

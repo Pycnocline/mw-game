@@ -9,7 +9,7 @@ use super::state::AuthorityState;
 use super::terrain::TERRAIN_ID;
 use mw_runtime::RawCmd;
 use mw_session::{Digest, OpId, PlayerId};
-use mw_world::{ChunkPos, CHUNK_SIZE};
+use mw_world::{BlockPos, ChunkPos, CHUNK_SIZE};
 use std::collections::BTreeSet;
 
 impl AuthorityState {
@@ -18,6 +18,12 @@ impl AuthorityState {
         let Some(edits) = self.factory.as_mut().map(|f| f.take_looks()) else {
             return;
         };
+        self.land_block_edits(edits);
+    }
+
+    /// 把一批“某格换成某方块”写进当前维度的地形，先写交接日志；写不成只记一行，调用方下一刻重来。
+    /// 战斗的路障被打垮也走这里。
+    pub(super) fn land_block_edits(&mut self, edits: Vec<(BlockPos, mw_world::BlockId)>) {
         let mut lines = Vec::new();
         let mut chunks = BTreeSet::new();
         for (pos, id) in edits {

@@ -11,6 +11,7 @@
 
 pub(in crate::authority) mod attack;
 mod ground;
+mod sites;
 mod step;
 #[cfg(test)]
 mod tests;
@@ -43,6 +44,8 @@ pub(in crate::authority) struct CombatServer {
     weather: WeatherRegistry,
     /// 创造模式玩家：敌怪不索敌、不追击，但仍可在其附近刷怪。
     passive: BTreeSet<PlayerId>,
+    /// 地面设施的扫描状态与待落地的路障损毁。
+    sites: sites::SiteScan,
 }
 
 /// 生物台账读数，导入旧布局用。
@@ -90,6 +93,7 @@ pub(in crate::authority) fn open(
         flags: ground::flag_table(block_names)?,
         weather: WeatherRegistry::new(),
         passive: BTreeSet::new(),
+        sites: sites::SiteScan::new(block_names),
     }))
 }
 
@@ -104,6 +108,7 @@ impl CombatServer {
             flags: Vec::new(),
             weather: WeatherRegistry::new(),
             passive: BTreeSet::new(),
+            sites: sites::SiteScan::new(&[]),
         }
     }
 

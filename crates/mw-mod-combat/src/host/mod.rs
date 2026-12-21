@@ -7,11 +7,14 @@ mod data;
 mod driver;
 mod ground;
 mod save;
+mod sites;
 mod spawn;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod tests_kinds;
+#[cfg(test)]
+mod tests_sites;
 
 pub use ai::{AiOutput, MobHit, Target};
 pub use data::*;
@@ -20,4 +23,5 @@ pub use ground::{
     line_clear, open_above, sky_penalty, standable_feet, Cell, Ground, NIGHT_SKY_PENALTY,
 };
 pub use save::{is_current_layout, validate, version_of};
+pub use sites::{site_of, Settled, SiteKind, MAX_CATCH_UP_STEPS};
 pub use spawn::{roll_elite, SpawnPlan};

@@ -127,4 +127,5 @@ pub(crate) fn step_mob_ai(host: &mut CombatHost, dt_ms: u64, ctx: &mut PackConte
     for hit in out.hits {
         ctx.damage_player(DamageSource::Mob(hit.mob as u32), hit.damage);
     }
+    super::combat_sites::clear_broken(ctx, &out.broken);
 }

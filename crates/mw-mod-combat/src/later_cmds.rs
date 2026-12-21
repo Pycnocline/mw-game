@@ -204,51 +204,13 @@ impl CombatSystem {
                 self.state.later.loot.clear();
                 Ok(n as u32)
             }
-            _ => Err("战斗命令无效".into()),
+            _ => self.apply_sites(words),
         }
     }
-    /// 整秒结算：后期守卫塔按目标名单与射程选敌，捕兽夹对踩上的敌人结算伤害。
+    /// 运行期的整秒结算：交给 [`CombatSystem::settle`]，命中作为通知发出。
     pub(super) fn tick_later(&mut self, ctx: &mut Context<'_>) {
-        let now = ctx.now_ms();
-        let s = &mut self.state;
-        for origin in s.later.rigs.keys().copied().collect::<Vec<_>>() {
-            let seen = crate::later::creatures(&self.table, &s.enemies);
-            let shots = s
-                .later
-                .rigs
-                .get_mut(&origin)
-                .expect("键来自表")
-                .tick(1000, origin, &seen);
-            for shot in shots {
-                if !s.enemies.contains_key(&shot.target) {
-                    break;
-                }
-                let (damage, killed) = s.damage(&self.table, shot.target, shot.damage, false);
-                ctx.emit(TowerHit {
-                    at_ms: now,
-                    origin,
-                    target: shot.target,
-                    damage,
-                    killed,
-                });
-            }
-        }
-        for at in s.later.snares.keys().copied().collect::<Vec<_>>() {
-            let seen = crate::later::creatures(&self.table, &s.enemies);
-            let Some(c) = seen.iter().find(|c| c.pos == at) else {
-                continue;
-            };
-            let trap = s.later.snares.get_mut(&at).expect("键来自表");
-            if let Some(hit) = trap.step_on(c.kind) {
-                let (damage, killed) = s.damage(&self.table, c.id, hit.damage, false);
-                ctx.emit(TowerHit {
-                    at_ms: now,
-                    origin: at,
-                    target: c.id,
-                    damage,
-                    killed,
-                });
-            }
+        for hit in self.settle(ctx.now_ms()) {
+            ctx.emit(hit);
         }
     }
     fn rig(&mut self, pos: [i32; 3]) -> Result<&mut Tower, String> {

@@ -18,6 +18,8 @@
 //! `join 玩家 时刻`、`strike 玩家 时刻`、`may_target 玩家 时刻` 为新手保护；
 //! `rig x y z 等级 容量`、`rig_up`、`rig_expander`、`rig_target`、`rig_charge` 操作后期守卫塔；
 //! `snare x y z`、`rearm x y z` 操作捕兽夹；`take_loot` 清空已读走的掉落。
+//! 地面设施（见 [`sites`]）：`spike|barricade|wall|siren x y z`、`siren_power`、`site_remove`、`site_hit`、`site_repair`，
+//! `root`、`slow` 记敌人的定身与减速；宿主每整秒调 [`CombatSystem::settle`] 结算尖桩、捕兽夹与守卫塔。
 #![warn(missing_docs)]
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
@@ -29,6 +31,8 @@ pub mod host;
 pub mod later;
 mod later_cmds;
 mod later_codec;
+pub mod sites;
+mod sites_cmds;
 use mw_combat::{
     can_spawn_hostile, elite_roll, judge, pick_affixes, Affix, Elite, Fighter, MobTable, Target,
     Turret, TurretStatus, MOBS_JSON,

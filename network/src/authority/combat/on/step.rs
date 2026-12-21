@@ -67,6 +67,12 @@ impl AuthorityState {
             &players,
             now,
         );
+        let killed = combat.sync_and_settle(snap, &self.chunk_revs, &players, now);
+        let edits = combat.sites.take_broken();
+        for id in killed {
+            self.wildlife.despawn(id);
+        }
+        self.land_block_edits(edits);
         Ok(())
     }
 
@@ -131,6 +137,7 @@ pub(super) fn advance(
     for (id, pose) in out.poses {
         wildlife.set_pose(id, pose);
     }
+    combat.sites.note_broken(&out.broken);
     for hit in out.hits {
         combat.push_hit(MobHit {
             at_ms: now,

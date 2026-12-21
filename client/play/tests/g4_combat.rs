@@ -48,6 +48,19 @@ fn warp(game: &mut VoxelGame, x: f32, y: f32, z: f32) {
     }
 }
 
+/// 让玩家看向敌怪的胸口。
+fn aim_at(g: &mut VoxelGame, pos_mm: [i32; 3]) -> glam::Vec3 {
+    let aim = glam::Vec3::new(
+        pos_mm[0] as f32 / 1_000.0,
+        pos_mm[1] as f32 / 1_000.0 + 0.9,
+        pos_mm[2] as f32 / 1_000.0,
+    );
+    let look_dir = (aim - g.player().camera().eye).normalize();
+    g.player_mut().look.yaw = look_dir.x.atan2(-look_dir.z);
+    g.player_mut().look.pitch = look_dir.y.clamp(-1.0, 1.0).asin();
+    look_dir
+}
+
 fn build_combat_items() -> mw_items::ItemRegistry {
     let mut cat = Catalog::default();
     mw_sandbox::append_items(&mut cat).unwrap();
@@ -99,6 +112,33 @@ fn combat_chase_damage_melee_kill_loot_and_residency() {
         let sword = g.items().id(IRON_SWORD).unwrap();
         let bone = g.items().id(BONE_ITEM).unwrap();
         inv.inv.set(0, Some(ItemStack::new(sword, 1)));
+
+        // 0. 新手保护：玩家还没出手，敌怪不追击也不伤人；第一击（铁剑 7 点，生命 10 剩 3）提前结束保护。
+        for _ in 0..40 {
+            let mut s = Survival {
+                inv: &mut inv,
+                items: &items,
+                mode: Mode::Survival,
+            };
+            g.frame_with(&FrameInput::default(), 0.05, &mut s);
+        }
+        let idle = g.actor_record(mob_id).expect("mob still active");
+        assert_eq!(idle.pose.pos_mm[..3], mob_pos[..3], "受保护的玩家不被追击");
+        assert!(g.vitals_view().health >= hp_before, "受保护的玩家不受伤");
+        aim_at(&mut g, idle.pose.pos_mm);
+        for attack in [true, false] {
+            let mut s = Survival {
+                inv: &mut inv,
+                items: &items,
+                mode: Mode::Survival,
+            };
+            let input = FrameInput {
+                attack_held: attack,
+                ..FrameInput::default()
+            };
+            g.frame_with(&input, if attack { 0.016 } else { 0.45 }, &mut s);
+        }
+        assert!(g.actor_record(mob_id).is_some(), "一击打不死生命 10 的敌怪");
         for _ in 0..80 {
             let mut s = Survival {
                 inv: &mut inv,
@@ -119,16 +159,9 @@ fn combat_chase_damage_melee_kill_loot_and_residency() {
             "mob should damage player via DamageSource::Mob"
         );
 
-        // 2. 准星对准敌怪并持铁剑（伤害 7，生命 10 -> 2 次攻击击杀并掉骨头）。
+        // 2. 准星对准敌怪并持铁剑（伤害 7，生命 10，第 1 击已在保护测试里打出，再打 1 次击杀并掉骨头）。
         let target_pos = moved_rec.pose.pos_mm;
-        let aim = glam::Vec3::new(
-            target_pos[0] as f32 / 1_000.0,
-            target_pos[1] as f32 / 1_000.0 + 0.9,
-            target_pos[2] as f32 / 1_000.0,
-        );
-        let look_dir = (aim - g.player().camera().eye).normalize();
-        g.player_mut().look.yaw = look_dir.x.atan2(-look_dir.z);
-        g.player_mut().look.pitch = look_dir.y.clamp(-1.0, 1.0).asin();
+        let look_dir = aim_at(&mut g, target_pos);
         let info = g
             .look_actor(
                 g.player().camera().eye.to_array(),
@@ -139,7 +172,7 @@ fn combat_chase_damage_melee_kill_loot_and_residency() {
             .expect("look_actor sees mob");
         assert!(info.lines.iter().any(|l| l.contains("生命")));
 
-        for _ in 0..2 {
+        for _ in 0..1 {
             let mut s = Survival {
                 inv: &mut inv,
                 items: &items,
@@ -157,7 +190,7 @@ fn combat_chase_damage_melee_kill_loot_and_residency() {
         }
         assert!(
             g.actor_record(mob_id).is_none(),
-            "mob should die after 2 iron sword hits"
+            "mob should die after the second iron sword hit"
         );
         let has_bone = g.loose_items().any(|d| d.item == bone.0)
             || inv.inv.slots().iter().flatten().any(|st| st.item == bone);

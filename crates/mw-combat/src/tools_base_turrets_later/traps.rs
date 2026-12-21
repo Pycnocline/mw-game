@@ -8,6 +8,16 @@ pub const SNARE_DAMAGE: u32 = 4;
 pub const SNARE_ROOT_MS: u64 = 3000;
 /// 警报器范围（格）。
 pub const SIREN_RANGE: u32 = 32;
+/// 尖桩每次踩踏的伤害（待平衡：设计未给数值）。
+pub const SPIKE_DAMAGE: u32 = 2;
+/// 尖桩的减速百分比（待平衡）。
+pub const SPIKE_SLOW_PERCENT: u32 = 40;
+/// 尖桩减速持续时长，毫秒（待平衡）。
+pub const SPIKE_SLOW_MS: u64 = 2000;
+/// 路障满耐久（待平衡）。
+pub const BARRICADE_HP: u32 = 40;
+/// 炮台护墙满耐久（待平衡）。
+pub const WALL_HP: u32 = 60;
 
 /// 陷阱触发的效果；数值由陷阱自带，调用方负责结算。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -65,6 +75,13 @@ pub struct SpikeStake {
 }
 
 impl SpikeStake {
+    /// 规则常量给出的标准尖桩。
+    pub const fn standard() -> Self {
+        Self {
+            damage: SPIKE_DAMAGE,
+            slow_percent: SPIKE_SLOW_PERCENT,
+        }
+    }
     /// 生物踩上：敌对受伤并减速，玩家与中立不触发。
     pub fn step_on(&self, kind: Kind) -> Option<TrapHit> {
         kind.is_hostile().then_some(TrapHit {
@@ -90,6 +107,17 @@ impl Durable {
     /// 当前耐久。
     pub fn hp(&self) -> u32 {
         self.hp
+    }
+    /// 耐久上限。
+    pub fn max_hp(&self) -> u32 {
+        self.max_hp
+    }
+    /// 从存档的当前与上限耐久重建；当前值超过上限时夹到上限。
+    pub fn from_parts(hp: u32, max_hp: u32) -> Self {
+        Self {
+            hp: hp.min(max_hp),
+            max_hp,
+        }
     }
     /// 是否仍立着（耐久大于 0）；路障立着才挡路。
     pub fn standing(&self) -> bool {

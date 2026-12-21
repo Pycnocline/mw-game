@@ -8,6 +8,7 @@ use crate::packs::combat_data::{
     actor_regs, BONE_ITEM, COMBAT_PACK_ID, COMBAT_STATE_DOMAIN, MOB_ARCHER_KIND, MOB_KINDS,
 };
 use crate::packs::combat_ops::{step_mob_ai, try_spawn_mob, ActorBook};
+use crate::packs::combat_sites;
 use mw_items::{Catalog, DataError, ItemRegistry};
 use mw_mod_combat::host::{is_current_layout, validate, CombatHost, Strike};
 use mw_runtime::local::Interval;
@@ -107,13 +108,15 @@ impl GameplayPack for CombatPack {
     fn step_ctx(
         &mut self,
         ctx: &mut PackContext<'_>,
-        _events: &[WorldEvent],
+        events: &[WorldEvent],
         time: Interval,
     ) -> bool {
         let dt_ms = time.to.saturating_sub(time.from);
         let host = self.core(ctx);
+        combat_sites::sync_sites(host, ctx, events);
         try_spawn_mob(host, ctx);
         step_mob_ai(host, dt_ms, ctx);
+        combat_sites::settle_sites(host, ctx);
         dt_ms > 0
     }
 
@@ -131,6 +134,7 @@ impl GameplayPack for CombatPack {
         let held = ctx.held_key().map(str::to_owned);
         let now = ctx.now_ms;
         let host = self.core(ctx);
+        host.player_struck(now, 0);
         if let Strike::Killed { loot } = host.strike(now, actor_id, &rec.pose, held.as_deref()) {
             ctx.actors.remove(actor_id);
             let drop_pos = BlockPos::new(

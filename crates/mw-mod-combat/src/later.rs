@@ -36,6 +36,8 @@ pub struct Later {
     pub snares: BTreeMap<[i32; 3], SnareTrap>,
     /// 待取走的掉落。
     pub loot: Vec<Loot>,
+    /// 尖桩、路障、护墙、警报器与敌人的移动限制。
+    pub sites: crate::sites::Sites,
 }
 
 impl Later {
@@ -58,7 +60,7 @@ impl Later {
     }
     /// 有会在结算时动作的后期设施。
     pub fn armed(&self) -> bool {
-        !self.rigs.is_empty() || !self.snares.is_empty()
+        !self.rigs.is_empty() || !self.snares.is_empty() || self.sites.armed()
     }
     /// 倒下的敌人按掉落表出货；种类按变种回溯到所属生物。
     pub fn drop_loot(&mut self, table: &MobTable, entity: u64, kind: &str, pos: [i32; 3]) {

@@ -15,6 +15,13 @@ impl ActorLookup for Nobody {
     }
 }
 
+/// 新手保护期内敌怪不索敌；这些测试考察追击与攻击，所以让玩家 7 先出过手，保护已结束。
+fn struck_state() -> Vec<u8> {
+    let mut host = CombatHost::open(SEED as u64, 0, None, &Nobody).unwrap().0;
+    host.player_struck(0, 7);
+    host.save()
+}
+
 /// 玩家站在出生点，等一只敌怪走到身边。
 async fn mob_next_to_player(r: &Rig) -> Result<u64> {
     r.join().await?;
@@ -33,7 +40,7 @@ async fn mob_next_to_player(r: &Rig) -> Result<u64> {
 
 #[tokio::test]
 async fn hostile_mobs_spawn_on_world_time_are_visible_and_chase_the_player() -> Result<()> {
-    let r = rig(None, true).await?;
+    let r = rig(Some(struck_state()), true).await?;
     r.join().await?;
     r.tick(4)?;
     assert!(r.mobs().await?.is_empty(), "间隔没到不刷");
@@ -51,7 +58,7 @@ async fn hostile_mobs_spawn_on_world_time_are_visible_and_chase_the_player() -> 
 
 #[tokio::test]
 async fn attack_command_reduces_health_exactly_like_the_shared_host() -> Result<()> {
-    let r = rig(None, true).await?;
+    let r = rig(Some(struck_state()), true).await?;
     let id = mob_next_to_player(&r).await?;
     let before = r.combat()?;
     let mob = &before.view().enemies[&id];
@@ -78,7 +85,7 @@ async fn attack_command_reduces_health_exactly_like_the_shared_host() -> Result<
 
 #[tokio::test]
 async fn killing_a_mob_removes_it_counts_the_kill_and_hands_over_bones() -> Result<()> {
-    let r = rig(None, true).await?;
+    let r = rig(Some(struck_state()), true).await?;
     let id = mob_next_to_player(&r).await?;
     r.give("iron_sword", 1).await?;
     r.select(0).await?;

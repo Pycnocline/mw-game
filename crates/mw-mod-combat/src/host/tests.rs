@@ -24,6 +24,14 @@ impl Ground for Flat {
     }
 }
 
+pub(super) struct NoBook;
+
+impl ActorLookup for NoBook {
+    fn actor(&self, _: u64) -> Option<ActorInfo> {
+        None
+    }
+}
+
 struct Book(Vec<(u64, ActorInfo)>);
 
 impl ActorLookup for Book {
@@ -40,7 +48,17 @@ pub(super) fn at(x: i32, z: i32) -> ActorPose {
     }
 }
 
+/// 空宿主，玩家 0 至 9 的新手保护已结束（这些测试考察追击本身，保护另有测试）。
 pub(super) fn open_empty(seed: u64) -> CombatHost {
+    let mut host = open_fresh(seed);
+    for key in 0..10 {
+        host.player_struck(0, key);
+    }
+    host
+}
+
+/// 空宿主，保护期照常。
+pub(super) fn open_fresh(seed: u64) -> CombatHost {
     CombatHost::open(seed, 0, None, &Book(vec![])).unwrap().0
 }
 

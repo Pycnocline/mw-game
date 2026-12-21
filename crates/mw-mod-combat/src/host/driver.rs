@@ -37,8 +37,10 @@ pub enum Strike {
 
 /// 战斗宿主。单机与服务端共用，规则没有第二份。
 pub struct CombatHost {
-    sys: CombatSystem,
+    pub(super) sys: CombatSystem,
     seed: u64,
+    /// 已结算到的游戏时刻（毫秒），整秒推进；不入存档，开档时取开档时刻。
+    pub(super) settled_ms: u64,
 }
 
 impl CombatHost {
@@ -47,6 +49,7 @@ impl CombatHost {
         let mut host = Self {
             sys: CombatSystem::new(seed).expect("built-in mob table parses"),
             seed,
+            settled_ms: 0,
         };
         host.send(0, "mode regen_on_hit 1");
         host
@@ -61,6 +64,7 @@ impl CombatHost {
         actors: &dyn ActorLookup,
     ) -> Result<(Self, Option<String>), String> {
         let mut host = Self::new(seed);
+        host.settled_ms = now_ms;
         let Some(bytes) = bytes else {
             return Ok((host, None));
         };
@@ -70,10 +74,11 @@ impl CombatHost {
                     host.sys = restored;
                     Ok((host, None))
                 }
-                Err(e) => Ok((
-                    Self::new(seed),
-                    Some(format!("combat state unreadable: {e}")),
-                )),
+                Err(e) => {
+                    let mut empty = Self::new(seed);
+                    empty.settled_ms = now_ms;
+                    Ok((empty, Some(format!("combat state unreadable: {e}"))))
+                }
             },
             Stored::Legacy(data) => {
                 host.import_legacy(data, now_ms, actors);
@@ -90,6 +95,7 @@ impl CombatHost {
         Self {
             sys,
             seed: self.seed,
+            settled_ms: self.settled_ms,
         }
     }
 
@@ -112,6 +118,19 @@ impl CombatHost {
     pub(super) fn send(&mut self, now_ms: u64, text: &str) {
         if let Err(e) = self.sys.command(now_ms, text.as_bytes()) {
             eprintln!("combat system rejected command '{text}': {e}");
+        }
+    }
+
+    /// 同 [`Self::send`]，返回命令的数值输出；被拒返回 `None`。
+    pub(super) fn send_n(&mut self, now_ms: u64, text: &str) -> Option<u32> {
+        match self.sys.command(now_ms, text.as_bytes()) {
+            Ok(out) => out
+                .get(..4)
+                .map(|b| u32::from_le_bytes(b.try_into().expect("四字节"))),
+            Err(e) => {
+                eprintln!("combat system rejected command '{text}': {e}");
+                None
+            }
         }
     }
 
