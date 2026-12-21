@@ -19,8 +19,8 @@ mod view;
 
 pub use domain::{apply_in, check_in, FactoryDomain, Plan};
 pub use notice::{
-    use_notice_code, use_notice_key, REMOTE_CANCELLED, REMOTE_FAILED, REMOTE_PAIRED,
-    REMOTE_SELECTED, REMOTE_UNPAIRED, USE_NOTICES,
+    use_notice_code, use_notice_key, KIT_NOTICES, LIMIT_NOTICES, LIMIT_STEPS, REMOTE_CANCELLED,
+    REMOTE_FAILED, REMOTE_PAIRED, REMOTE_SELECTED, REMOTE_UNPAIRED, USE_NOTICES,
 };
 pub use op::{
     filter_item, limit_item, list_item, node_item, parse_filter, parse_limit, parse_list,

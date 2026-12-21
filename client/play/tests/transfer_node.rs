@@ -107,7 +107,11 @@ fn the_node_lists_destinations_nearest_first_and_hands_packets_out_in_turn() {
     assert_eq!(list, [z(2, 0), z(3, 0), z(5, 1)]);
     fx.give(dust, 24);
     fx.run(3.5);
-    assert_eq!(fx.at_dests(dust), [4, 0, 0], "前三秒各抽一包，只有最近的一包走完了");
+    assert_eq!(
+        fx.at_dests(dust),
+        [4, 0, 0],
+        "前三秒各抽一包，只有最近的一包走完了"
+    );
     assert_eq!(fx.ind.pipes().in_transit(), 8, "另两包还在管里");
     fx.run(6.5);
     assert_eq!(fx.at_dests(dust), [8, 8, 8], "指针回到第一个继续轮");
@@ -250,7 +254,11 @@ fn boost_kits_also_make_the_cargo_travel_faster() {
     fx.ind.pipes.set_node_kits(z(1, 1), 3).unwrap();
     fx.settle();
     fx.run(0.45);
-    assert_eq!(fx.at_dests(dust), [0, 0, 0], "250 毫秒抽出，250 毫秒走完，还差一点");
+    assert_eq!(
+        fx.at_dests(dust),
+        [0, 0, 0],
+        "250 毫秒抽出，250 毫秒走完，还差一点"
+    );
     assert_eq!(fx.ind.pipes().in_transit(), 4);
     fx.run(0.1);
     assert_eq!(fx.at_dests(dust), [4, 0, 0]);
@@ -287,5 +295,6 @@ fn a_destination_removed_mid_flight_sends_the_cargo_back_not_into_thin_air() {
     fx.settle();
     fx.run(5.0);
     let total = fx.count(z(3, 0), dust) + fx.count(z(5, 1), dust);
-    assert_eq!(total + fx.count(z(0, 1), dust) + fx.ind.pipes().in_transit(), 4);
+    let all = total + fx.count(z(0, 1), dust) + fx.ind.pipes().in_transit();
+    assert_eq!(all, 4);
 }

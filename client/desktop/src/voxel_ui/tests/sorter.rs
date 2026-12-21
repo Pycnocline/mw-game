@@ -86,3 +86,34 @@ fn online_the_server_content_opens_the_list_page_and_apply_becomes_commands() {
     // 联机时本机工厂不动：单机路径没有写入。
     assert_eq!(g.pipe_config(at), vec!["filter:".to_owned()]);
 }
+
+#[test]
+fn the_filter_pipe_window_has_one_row_and_takes_nine_items() {
+    let mut g = game();
+    let feet = g.player().body.pos;
+    let at = BlockPos::new(feet.x as i32 + 2, feet.y as i32, feet.z as i32);
+    let filter = g.registry().lookup("base:pipe_filter").unwrap();
+    g.set_block(at, filter);
+    g.frame(&FrameInput::default(), 0.016);
+    assert!(g.is_filter_pipe(at));
+    let mut vui = VoxelUi::new(&g).unwrap();
+    vui.open_sorter(&mut g, at);
+    assert!(matches!(vui.ui.ui.screen, mw_ui::Screen::List(_)));
+    let names = [
+        "coal",
+        "stick",
+        "iron_dust",
+        "copper_dust",
+        "iron_ingot",
+        "copper_ingot",
+        "gear",
+        "iron_plate",
+        "wire",
+    ];
+    let ids: Vec<_> = names.iter().filter_map(|n| vui.ui.items().id(n)).collect();
+    assert_eq!(ids.len(), 9, "九种物品都在物品表里");
+    let note = vui.apply_lists(&mut g, ListChoice { rows: vec![ids] });
+    assert_eq!(note, mw_ui::i18n::tr("desk.vui.sorter_applied"));
+    let line = g.pipe_config(at).remove(0);
+    assert_eq!(line.matches(',').count(), 8, "九项都写进去了：{line}");
+}

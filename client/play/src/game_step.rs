@@ -140,10 +140,13 @@ impl VoxelGame {
                     }
                     #[cfg(feature = "factory")]
                     {
-                        let sorter_id = self.registry.lookup("base:pipe_sorter");
-                        sorter = sorter_id
-                            .filter(|&id| self.dim.streamer.world().block(p) == Some(id))
-                            .map(|_| p);
+                        // 分拣管和筛管都开名单窗口（筛管只有入口过滤一行）。
+                        let here = self.dim.streamer.world().block(p);
+                        sorter = ["base:pipe_sorter", "base:pipe_filter"]
+                            .iter()
+                            .filter_map(|n| self.registry.lookup(n))
+                            .any(|id| here == Some(id))
+                            .then_some(p);
                     }
                     chest = Some(p).filter(|&p| {
                         self.dim

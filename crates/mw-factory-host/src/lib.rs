@@ -15,6 +15,7 @@ mod drive_chests;
 mod fuel;
 mod industry;
 mod machine_window;
+mod pipe_cycle;
 mod pipe_window;
 mod pipes_run;
 mod power_view;

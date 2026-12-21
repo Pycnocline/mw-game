@@ -97,13 +97,14 @@ pub fn register_logistics_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, Str
                 d
             }
         };
+        // 筛管开名单窗口，限量管右键换档，所以这两个单块管件可用；普通管不可用。
         def.usable = matches!(
             b.look,
             LogisticsLook::Chest
                 | LogisticsLook::Tank
                 | LogisticsLook::Part
                 | LogisticsLook::Sorter
-        );
+        ) || matches!(b.key.as_str(), "pipe_filter" | "pipe_limiter");
         ids.push(reg.register(def)?);
     }
     Ok(ids)

@@ -44,7 +44,11 @@ impl Industry {
             wells: None,
             pipes,
             fluid_pipes,
-            uses: vec![crate::crank::HANDLER, crate::pump_drive::HANDLER],
+            uses: vec![
+                crate::crank::HANDLER,
+                crate::pump_drive::HANDLER,
+                crate::pipe_cycle::HANDLER,
+            ],
             pending_remote: None,
             notice: None,
         }

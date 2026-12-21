@@ -4,7 +4,7 @@
 //! 单机与联机共用同一套文本。
 
 use crate::game::VoxelGame;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, BlockRegistry};
 
 const NEIGHBOURS: [[i32; 3]; 6] = [
     [1, 0, 0],
@@ -29,6 +29,13 @@ impl VoxelGame {
             })
             .count();
         pipes.saturating_sub(1).max(1)
+    }
+
+    /// 这一格是不是筛管：窗口只有入口过滤一行，名单可到 9 项。
+    pub fn is_filter_pipe(&self, p: BlockPos) -> bool {
+        self.registry()
+            .lookup("base:pipe_filter")
+            .is_some_and(|id| self.block(p) == Some(id))
     }
 
     /// 一格管件现有的设置文本：第一行入口过滤，之后每个设过的出口一行。

@@ -10,8 +10,9 @@ use mw_ui::i18n::{tr, tr_args};
 use mw_ui::{ListChoice, ListRow, UiAction};
 use mw_world::BlockPos;
 
-/// 一份名单至多几项，与引擎一致（过滤与分拣同一个上限）。
+/// 一份名单至多几项，与引擎一致：分拣管 6 项，筛管 9 项。
 const CAP: usize = 6;
+const FILTER_CAP: usize = 9;
 
 /// 分拣管至多这么多出口行，对应引擎的出口序号上限。
 const MAX_EXITS: usize = 5;
@@ -25,7 +26,12 @@ impl VoxelUi {
 
     /// 摆出名单页：`config` 是这一格现有的设置文本行（单机读本机，联机由服务端给）。
     pub(super) fn show_sorter(&mut self, game: &VoxelGame, pos: BlockPos, config: &[String]) {
-        let exits = game.sorter_exits(pos).min(MAX_EXITS);
+        let filter_pipe = game.is_filter_pipe(pos);
+        let exits = if filter_pipe {
+            0
+        } else {
+            game.sorter_exits(pos).min(MAX_EXITS)
+        };
         let items = self.ui.items();
         let lookup =
             |keys: &str| -> Vec<ItemId> { keys.split(',').filter_map(|k| items.id(k)).collect() };
@@ -58,9 +64,16 @@ impl VoxelUi {
                 candidates.push(id);
             }
         }
-        self.ui
-            .ui
-            .open_list(tr("ui.list.title.sorter"), rows, candidates, CAP);
+        self.ui.ui.open_list(
+            tr(if filter_pipe {
+                "ui.list.title.filter"
+            } else {
+                "ui.list.title.sorter"
+            }),
+            rows,
+            candidates,
+            if filter_pipe { FILTER_CAP } else { CAP },
+        );
         self.sorter_at = Some((pos, exits));
         self.ui.notify(UiAction::Opened);
     }

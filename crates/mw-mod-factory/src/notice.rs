@@ -13,13 +13,44 @@ pub const REMOTE_UNPAIRED: &str = "play.factory.remote.unpaired";
 /// 配对没有成功。
 pub const REMOTE_FAILED: &str = "play.factory.remote.failed";
 
+/// 限量管每右键一次换一档上限：关、1、4、8、16、32、64（表尾追加，顺序即档位）。
+pub const LIMIT_STEPS: [u32; 7] = [0, 1, 4, 8, 16, 32, 64];
+/// 限量管各档的提示语键，与 [`LIMIT_STEPS`] 同序。
+pub const LIMIT_NOTICES: [&str; 7] = [
+    "play.factory.limit.off",
+    "play.factory.limit.1",
+    "play.factory.limit.4",
+    "play.factory.limit.8",
+    "play.factory.limit.16",
+    "play.factory.limit.32",
+    "play.factory.limit.64",
+];
+/// 传输节点每右键一次多装一个提速件，满了回到 0；各档的提示语键。
+pub const KIT_NOTICES: [&str; 4] = [
+    "play.factory.node.kits0",
+    "play.factory.node.kits1",
+    "play.factory.node.kits2",
+    "play.factory.node.kits3",
+];
+
 /// 全部使用提示语键，顺序即编码。
-pub const USE_NOTICES: [&str; 5] = [
+pub const USE_NOTICES: [&str; 16] = [
     REMOTE_SELECTED,
     REMOTE_CANCELLED,
     REMOTE_PAIRED,
     REMOTE_UNPAIRED,
     REMOTE_FAILED,
+    LIMIT_NOTICES[0],
+    LIMIT_NOTICES[1],
+    LIMIT_NOTICES[2],
+    LIMIT_NOTICES[3],
+    LIMIT_NOTICES[4],
+    LIMIT_NOTICES[5],
+    LIMIT_NOTICES[6],
+    KIT_NOTICES[0],
+    KIT_NOTICES[1],
+    KIT_NOTICES[2],
+    KIT_NOTICES[3],
 ];
 
 /// 提示语键对应的回执编码；不在表里为 0。
