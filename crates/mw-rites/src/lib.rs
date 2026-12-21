@@ -7,6 +7,7 @@ mod data;
 mod feed;
 mod life;
 pub mod magic_life_essence_altar;
+pub mod magic_ritual_circles_1;
 pub mod magic_ritual_circles_2;
 mod node;
 mod overcharge;

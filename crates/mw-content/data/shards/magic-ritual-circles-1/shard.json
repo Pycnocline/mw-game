@@ -1,0 +1,350 @@
+{
+ "group": "magic-ritual-circles-1",
+ "entries": [
+  {
+   "id": "base:ritual_altar",
+   "kind": "block",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "scan_radius": 8,
+    "derives": [
+     "capacity",
+     "regen"
+    ]
+   }
+  },
+  {
+   "id": "base:ritual_circle_r3",
+   "kind": "block",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "radius": 3,
+    "ritual_tier": 1
+   }
+  },
+  {
+   "id": "base:ritual_circle_r5",
+   "kind": "block",
+   "tier": 2,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "radius": 5,
+    "ritual_tier": 2
+   }
+  },
+  {
+   "id": "base:ritual_circle_r7",
+   "kind": "block",
+   "tier": 3,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "radius": 7,
+    "ritual_tier": 3
+   }
+  },
+  {
+   "id": "base:ritual_circle_mark",
+   "kind": "block",
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "tier_range": "t1-t3",
+    "count_by_radius": "pending"
+   }
+  },
+  {
+   "id": "base:brew_cauldron",
+   "kind": "block",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "machine",
+    "capacity_points": 6,
+    "bases_per_brew": 1,
+    "can_fail": false
+   }
+  },
+  {
+   "id": "base:ritual_growth",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "rule",
+    "tier_range": "t1-t3",
+    "ritual_tier": 1,
+    "effect": "crop_growth_boost"
+   }
+  },
+  {
+   "id": "base:ritual_refill",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "rule",
+    "tier_range": "t1-t3",
+    "ritual_tier": 2,
+    "effect": "refill_harmony_tank_once"
+   }
+  },
+  {
+   "id": "base:ritual_harvest_boost",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "rule",
+    "tier_range": "t1-t3",
+    "ritual_tier": 3,
+    "effect": "next_harvest_yield_up"
+   }
+  },
+  {
+   "id": "base:ritual_offering_stand",
+   "kind": "block",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "class": "machine",
+    "max_per_circle": 4,
+    "consumed_at": "ritual_start"
+   }
+  },
+  {
+   "id": "base:ritual_trigger",
+   "kind": "item",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "class": "tool",
+    "hand_held": true,
+    "spends_from": "base:ritual_altar",
+    "preview": [
+     "cost",
+     "missing"
+    ]
+   }
+  },
+  {
+   "id": "base:ritual_calm",
+   "kind": "data",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "class": "rule",
+    "ritual_tier": 1,
+    "duration_ms": 600000,
+    "affects": "area_only"
+   }
+  },
+  {
+   "id": "base:ritual_irrigate",
+   "kind": "data",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "class": "rule",
+    "ritual_tier": 1,
+    "effect": "farmland_moist_and_irrigation_full"
+   }
+  },
+  {
+   "id": "base:ritual_attune",
+   "kind": "data",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "rule",
+    "ritual_tier": 2,
+    "effect": "refill_carried_wands_once"
+   }
+  },
+  {
+   "id": "base:ritual_tempo",
+   "kind": "data",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "class": "rule",
+    "ritual_tier": 2,
+    "duration_ms": 60000,
+    "speed_pct_delta": 10,
+    "extra_power": 0
+   }
+  },
+  {
+   "id": "base:ritual_field_echo",
+   "kind": "data",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "class": "rule",
+    "ritual_tier": 3,
+    "restore_pct_of_cap": 25,
+    "cooldown_ms": 1800000,
+    "per": "zone"
+   }
+  },
+  {
+   "id": "base:research_ritual_adv",
+   "kind": "data",
+   "provisional": false,
+   "fields": {
+    "class": "rule",
+    "unlocks": [
+     "base:ritual_circle_r5",
+     "base:ritual_circle_r7",
+     "base:ritual_refill",
+     "base:ritual_attune",
+     "base:ritual_tempo",
+     "base:ritual_harvest_boost",
+     "base:ritual_field_echo"
+    ]
+   }
+  },
+  {
+   "id": "base:brew_base_swift",
+   "kind": "item",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "points": 2,
+    "potion": "base:potion_swift"
+   }
+  },
+  {
+   "id": "base:brew_base_light",
+   "kind": "item",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "points": 2,
+    "potion": "base:potion_light"
+   }
+  },
+  {
+   "id": "base:brew_base_hardy",
+   "kind": "item",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "points": 2,
+    "potion": "base:potion_hardy"
+   }
+  },
+  {
+   "id": "base:brew_base_keen",
+   "kind": "item",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "points": 2,
+    "potion": "base:potion_keen"
+   }
+  },
+  {
+   "id": "base:brew_mod_extend",
+   "kind": "item",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "points": 1,
+    "duration_mult": 2
+   }
+  },
+  {
+   "id": "base:brew_mod_amplify",
+   "kind": "item",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "points": 2,
+    "strength_delta": 1
+   }
+  },
+  {
+   "id": "base:brew_mod_spread",
+   "kind": "item",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "points": 2,
+    "effect": "area"
+   }
+  },
+  {
+   "id": "base:potion_swift",
+   "kind": "item",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "family": "work_efficiency"
+   }
+  },
+  {
+   "id": "base:potion_light",
+   "kind": "item",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "family": "work_efficiency"
+   }
+  },
+  {
+   "id": "base:potion_hardy",
+   "kind": "item",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "family": "work_efficiency"
+   }
+  },
+  {
+   "id": "base:potion_keen",
+   "kind": "item",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "family": "work_efficiency"
+   }
+  },
+  {
+   "id": "base:potion_bottle",
+   "kind": "item",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "class": "supply",
+    "bottles_per_brew": 1,
+    "empty_recyclable": true
+   }
+  },
+  {
+   "id": "base:brew_base_deft",
+   "kind": "item",
+   "tier": 1,
+   "provisional": false,
+   "fields": {
+    "class": "supply",
+    "points": 2,
+    "potion": "base:potion_deft",
+    "craft_time_pct_delta": -20
+   }
+  }
+ ]
+}
