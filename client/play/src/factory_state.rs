@@ -47,6 +47,15 @@ impl ItemStore for ChestBridge {
             })
     }
 
+    fn held(&self, item: u32) -> Option<u32> {
+        Some(
+            self.0
+                .read()
+                .unwrap_or_else(|e| e.into_inner())
+                .count_of(item),
+        )
+    }
+
     fn peek(&self, filter: &dyn Fn(u32) -> bool) -> Option<Stack> {
         self.0
             .read()

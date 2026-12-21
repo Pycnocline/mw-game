@@ -86,11 +86,64 @@ pub fn variant_name(variant: Variant, tier: u8) -> String {
     format!("{}_t{}", variant.stem(), tier)
 }
 
+/// Single-block item pipe parts with a job of their own. They link and route
+/// like the open tier 0 pipe; the job is applied by the world wiring.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Special {
+    /// `base:pipe_filter`: only whitelisted items (at most nine) pass.
+    Filter,
+    /// `base:pipe_limiter`: the container behind keeps at most a set count of each item.
+    Limiter,
+    /// `base:pipe_extractor`: pulls from the container it touches, driven by a power part.
+    Extractor,
+}
+
+impl Special {
+    /// Every special part.
+    pub const ALL: [Special; 3] = [Special::Filter, Special::Limiter, Special::Extractor];
+
+    /// The block name.
+    pub fn block(self) -> &'static str {
+        match self {
+            Special::Filter => "base:pipe_filter",
+            Special::Limiter => "base:pipe_limiter",
+            Special::Extractor => "base:pipe_extractor",
+        }
+    }
+}
+
+/// Parts that sit beside an extractor and drive it. They are not pipes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Part {
+    /// `base:hand_crank`: one pulse per right click.
+    HandCrank,
+    /// `base:clockwork_box`: wound by hand, one pulse per second until the turns run out.
+    ClockworkBox,
+    /// `base:small_driver`: one pulse per second on grid power.
+    SmallDriver,
+}
+
+impl Part {
+    /// Every drive part.
+    pub const ALL: [Part; 3] = [Part::HandCrank, Part::ClockworkBox, Part::SmallDriver];
+
+    /// The block name.
+    pub fn block(self) -> &'static str {
+        match self {
+            Part::HandCrank => "base:hand_crank",
+            Part::ClockworkBox => "base:clockwork_box",
+            Part::SmallDriver => "base:small_driver",
+        }
+    }
+}
+
 /// Which registered blocks are conduits, and what each one is.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ConduitBlocks {
     by_id: BTreeMap<BlockId, (Family, u8)>,
     variants: BTreeMap<BlockId, Variant>,
+    specials: BTreeMap<BlockId, Special>,
+    parts: BTreeMap<BlockId, Part>,
 }
 
 impl ConduitBlocks {
@@ -116,12 +169,40 @@ impl ConduitBlocks {
                 }
             }
         }
-        Self { by_id, variants }
+        let mut specials = BTreeMap::new();
+        for sp in Special::ALL {
+            if let Some(id) = reg.lookup(sp.block()) {
+                by_id.insert(id, (Family::ItemPipe, 0));
+                specials.insert(id, sp);
+            }
+        }
+        let mut parts = BTreeMap::new();
+        for p in Part::ALL {
+            if let Some(id) = reg.lookup(p.block()) {
+                parts.insert(id, p);
+            }
+        }
+        Self {
+            by_id,
+            variants,
+            specials,
+            parts,
+        }
     }
 
     /// Build variant of an item pipe block; plain pipes are [`Variant::Open`].
     pub fn variant(&self, id: BlockId) -> Variant {
         self.variants.get(&id).copied().unwrap_or(Variant::Open)
+    }
+
+    /// The special part a block is, if any.
+    pub fn special(&self, id: BlockId) -> Option<Special> {
+        self.specials.get(&id).copied()
+    }
+
+    /// The drive part a block is, if any. Parts are not conduits.
+    pub fn part(&self, id: BlockId) -> Option<Part> {
+        self.parts.get(&id).copied()
     }
 
     pub fn get(&self, id: BlockId) -> Option<(Family, u8)> {

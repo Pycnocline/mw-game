@@ -962,6 +962,15 @@
       },
       "model": "faces"
     },
+    "base:clockwork_box": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
     "base:clump_crust": {
       "faces": {
         "all": "clump_crust"
@@ -2127,6 +2136,15 @@
       },
       "model": "faces"
     },
+    "base:hand_crank": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
+      },
+      "model": "faces"
+    },
     "base:hand_crank_t0": {
       "faces": {
         "down": "generator_top",
@@ -2719,6 +2737,99 @@
       "texture": "pine_sprout"
     },
     "base:pipe": {
+      "arm": "pipe_t0_arm",
+      "core": "pipe_t0_core",
+      "feature": "factory",
+      "model": "connector",
+      "parts": {
+        "params": {
+          "bar": 5,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "pipe_t0_cube",
+          "glow": "pipe_t0_glow",
+          "hi": 12,
+          "hit": 11.0,
+          "lo": 4,
+          "lot": 5.0,
+          "rail": "pipe_t0_rail",
+          "ring": "tube_ring_t0"
+        },
+        "template": "conduit_1"
+      },
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
+    },
+    "base:pipe_extractor": {
+      "arm": "pipe_t0_arm",
+      "core": "pipe_t0_core",
+      "feature": "factory",
+      "model": "connector",
+      "parts": {
+        "params": {
+          "bar": 5,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "pipe_t0_cube",
+          "glow": "pipe_t0_glow",
+          "hi": 12,
+          "hit": 11.0,
+          "lo": 4,
+          "lot": 5.0,
+          "rail": "pipe_t0_rail",
+          "ring": "tube_ring_t0"
+        },
+        "template": "conduit_1"
+      },
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
+    },
+    "base:pipe_filter": {
+      "arm": "pipe_t0_arm",
+      "core": "pipe_t0_core",
+      "feature": "factory",
+      "model": "connector",
+      "parts": {
+        "params": {
+          "bar": 5,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "pipe_t0_cube",
+          "glow": "pipe_t0_glow",
+          "hi": 12,
+          "hit": 11.0,
+          "lo": 4,
+          "lot": 5.0,
+          "rail": "pipe_t0_rail",
+          "ring": "tube_ring_t0"
+        },
+        "template": "conduit_1"
+      },
+      "radius_px": 4,
+      "tag_overlay": {
+        "params": {
+          "edge": "tag_plate_edge",
+          "hi": 12,
+          "lo": 4
+        },
+        "template": "tag_plate"
+      }
+    },
+    "base:pipe_limiter": {
       "arm": "pipe_t0_arm",
       "core": "pipe_t0_core",
       "feature": "factory",
@@ -4522,6 +4633,15 @@
       "light": {
         "color": "#ff9a4a",
         "level": 3
+      },
+      "model": "faces"
+    },
+    "base:small_driver": {
+      "faces": {
+        "down": "generator_top",
+        "front": "generator_front",
+        "side": "generator_side",
+        "up": "generator_top"
       },
       "model": "faces"
     },

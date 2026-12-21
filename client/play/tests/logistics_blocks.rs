@@ -94,8 +94,8 @@ fn sealed_and_wide_pipes_are_registered_after_the_old_blocks_with_items() {
     register_machine_blocks(&mut reg).unwrap();
     let old = reg.len();
     let ids = register_logistics_blocks(&mut reg).unwrap();
-    // 三档箱 + 两档罐 + 八档大容量罐 + 三种管各八档。
-    assert_eq!(ids.len(), 3 + 2 + 8 + 24);
+    // 三档箱 + 两档罐 + 八档大容量罐 + 三种管各八档 + 筛管、限量管、抽取管。
+    assert_eq!(ids.len(), 3 + 2 + 8 + 24 + 6);
     assert_eq!(reg.len(), old + ids.len());
     assert!(register_logistics_blocks(&mut reg).unwrap().is_empty());
     let (items, _) = mw_content::default_items().unwrap();

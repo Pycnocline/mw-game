@@ -46,6 +46,9 @@ pub struct PacketView {
 pub struct Line {
     /// Items the entry may pull. Empty means anything.
     pub whitelist: Vec<ItemId>,
+    /// Most of one item kind the far end may hold, counting what is already
+    /// in the line. `None` means no limit. A limiter pipe sets it.
+    pub limit: Option<u32>,
     segs: Vec<Segment>,
     slots: Vec<Option<Slot>>,
     now_ms: u64,
@@ -57,6 +60,7 @@ impl Line {
         let slots = vec![None; segs.len()];
         Self {
             whitelist: Vec::new(),
+            limit: None,
             segs,
             slots,
             now_ms: 0,
@@ -207,10 +211,29 @@ impl Line {
         if self.slots[0].is_none() {
             let wl = &self.whitelist;
             let max = self.segs[0].packet;
-            let packet = if wl.is_empty() {
-                src.take_any(max)
-            } else {
-                src.take(max, &|i| wl.contains(&i))
+            let packet = match self.limit {
+                None if wl.is_empty() => src.take_any(max),
+                None => src.take(max, &|i| wl.contains(&i)),
+                Some(cap) => {
+                    // Only items the far end still has room for are pulled, so an item
+                    // that hit its cap never keeps the others from entering.
+                    let room = |i: ItemId| {
+                        cap.saturating_sub(
+                            dst.held(i).unwrap_or(0).saturating_add(self.cargo_of(i)),
+                        )
+                    };
+                    let got = src.take(max, &|i| (wl.is_empty() || wl.contains(&i)) && room(i) > 0);
+                    got.and_then(|st| {
+                        let keep = st.count.min(room(st.item));
+                        if keep < st.count {
+                            src.give(Stack {
+                                item: st.item,
+                                count: st.count - keep,
+                            });
+                        }
+                        (keep > 0).then_some(Stack { count: keep, ..st })
+                    })
+                }
             };
             if let Some(st) = packet {
                 self.slots[0] = Some(Slot {
@@ -221,61 +244,16 @@ impl Line {
         }
     }
 
-    /// Snapshot in-transit slots and clock without cloning fixed segment speeds.
-    pub fn capture(&self) -> LineState {
-        LineState {
-            whitelist: self.whitelist.clone(),
-            slots: self
-                .slots
-                .iter()
-                .map(|o| {
-                    o.map(|s| SlotState {
-                        item: s.stack.item,
-                        count: s.stack.count,
-                        elapsed: s.elapsed,
-                    })
-                })
-                .collect(),
-            now_ms: self.now_ms,
-        }
-    }
-
-    /// Restore in-transit slots and clock when segment lengths match.
-    pub fn restore(&mut self, s: LineState) -> Result<(), &'static str> {
-        if s.slots.len() != self.segs.len() {
-            return Err("segment count mismatch");
-        }
-        self.whitelist = s.whitelist;
-        self.slots = s
-            .slots
-            .into_iter()
-            .map(|o| {
-                o.map(|st| Slot {
-                    stack: Stack {
-                        item: st.item,
-                        count: st.count,
-                    },
-                    elapsed: st.elapsed,
-                })
-            })
-            .collect();
-        self.now_ms = s.now_ms;
-        Ok(())
+    /// Cargo of `item` anywhere in the line.
+    pub fn cargo_of(&self, item: ItemId) -> u32 {
+        self.slots
+            .iter()
+            .flatten()
+            .filter(|s| s.stack.item == item)
+            .map(|s| s.stack.count)
+            .sum()
     }
 }
 
-/// Captured state of one active slot inside a [`Line`].
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SlotState {
-    pub item: ItemId,
-    pub count: u32,
-    pub elapsed: u32,
-}
-
-/// Captured in-transit state and clock of a [`Line`].
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct LineState {
-    pub whitelist: Vec<ItemId>,
-    pub slots: Vec<Option<SlotState>>,
-    pub now_ms: u64,
-}
+mod state;
+pub use state::{LineState, SlotState};

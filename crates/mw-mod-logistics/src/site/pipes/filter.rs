@@ -4,6 +4,8 @@
 //! 管线入口拒收的物品根本不进管子，也就不会停在末端挡住后面的货。已经在管里的货不受影响。
 
 use super::*;
+use mw_logistics::conduit::Special;
+use mw_logistics::logistics_transfer_nodes::FILTER_MAX;
 use mw_logistics::tag::MAX_FILTER;
 
 /// 设置过滤时被拒绝的原因。
@@ -34,7 +36,12 @@ impl Pipes {
                 list.push(i);
             }
         }
-        if list.len() > MAX_FILTER {
+        let max = if self.special_at(cell) == Some(Special::Filter) {
+            FILTER_MAX
+        } else {
+            MAX_FILTER
+        };
+        if list.len() > max {
             return Err(FilterError::TooLong);
         }
         let changed = if list.is_empty() {
@@ -54,6 +61,7 @@ impl Pipes {
     /// 管子被拆掉时一并清掉它的名单。
     pub(super) fn forget_filter(&mut self, cell: BlockPos) {
         self.filters.remove(&cell);
+        self.limits.remove(&cell);
     }
 
     /// 重建后把名单落到各线的入口上。一条线里多格有名单时取最先扫到的那一格。
@@ -68,6 +76,8 @@ impl Pipes {
                 .cloned()
                 .unwrap_or_default();
         }
+        drop(links);
+        self.apply_limits();
     }
 
     /// 保存所有名单，物品用稳定名称。
@@ -129,7 +139,7 @@ impl Pipes {
                     list.push(i);
                 }
             }
-            list.truncate(MAX_FILTER);
+            list.truncate(FILTER_MAX);
             if !list.is_empty() {
                 map.insert(BlockPos::new(c[0], c[1], c[2]), list);
             }

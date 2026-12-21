@@ -17,6 +17,11 @@ pub trait ItemStore: Send + Sync {
     fn peek(&self, _filter: &dyn Fn(ItemId) -> bool) -> Option<Stack> {
         None
     }
+    /// How many of `item` the store holds right now. Stores that cannot tell
+    /// say `None`; a limiter then counts only the cargo already in the pipe.
+    fn held(&self, _item: ItemId) -> Option<u32> {
+        None
+    }
 }
 
 /// Fixed slot chest. Each slot holds one item kind up to `stack_limit`.
@@ -88,6 +93,10 @@ impl Chest {
 }
 
 impl ItemStore for Chest {
+    fn held(&self, item: ItemId) -> Option<u32> {
+        Some(self.count_of(item))
+    }
+
     /// Tops up matching stacks first, then fills empty slots in index order.
     fn give(&mut self, stack: Stack) -> u32 {
         let mut left = stack.count;

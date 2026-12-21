@@ -10,6 +10,8 @@ use mw_save::StateStore;
 const ITEMS: &str = "pipes_items";
 const FLUIDS: &str = "pipes_fluids";
 const FILTERS: &str = "pipes_filters";
+const LIMITS: &str = "pipes_limits";
+const DRIVES: &str = "pipes_drives";
 
 impl Industry {
     /// 各管网保存跨区块在途包裹和速率余量，物品与流体使用工场登记名。
@@ -26,6 +28,12 @@ impl Industry {
         });
         store
             .write_state(FILTERS, &filters)
+            .map_err(|e| e.to_string())?;
+        store
+            .write_state(LIMITS, &self.pipes.save_limits())
+            .map_err(|e| e.to_string())?;
+        store
+            .write_state(DRIVES, &self.pipes.save_drives())
             .map_err(|e| e.to_string())?;
         store
             .write_state(ITEMS, &packets)
@@ -58,6 +66,24 @@ impl Industry {
             }
             Ok(None) => {}
             Err(e) => eprintln!("存档里的管线入口过滤读取失败，已跳过：{e}"),
+        }
+        match store.read_state(LIMITS) {
+            Ok(Some(bytes)) => {
+                if let Err(e) = self.pipes.load_limits(&bytes) {
+                    eprintln!("存档里的管线限量读不出，已跳过：{e}");
+                }
+            }
+            Ok(None) => {}
+            Err(e) => eprintln!("存档里的管线限量读取失败，已跳过：{e}"),
+        }
+        match store.read_state(DRIVES) {
+            Ok(Some(bytes)) => {
+                if let Err(e) = self.pipes.load_drives(&bytes) {
+                    eprintln!("存档里的管线驱动读不出，已跳过：{e}");
+                }
+            }
+            Ok(None) => {}
+            Err(e) => eprintln!("存档里的管线驱动读取失败，已跳过：{e}"),
         }
         match store.read_state(FLUIDS) {
             Ok(Some(bytes)) => {

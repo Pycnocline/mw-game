@@ -15,6 +15,7 @@ mod industry;
 mod machine_window;
 mod pipes_run;
 mod power_view;
+mod pump_drive;
 mod remote_use;
 mod residency;
 mod save;

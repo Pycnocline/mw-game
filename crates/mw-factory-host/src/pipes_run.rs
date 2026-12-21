@@ -100,6 +100,16 @@ impl Industry {
         self.pipes.set_filter(cell, &ids)
     }
 
+    /// 设一格限量管的每种物品上限，0 清除。
+    pub fn set_pipe_limit(&mut self, cell: BlockPos, cap: u32) -> Result<(), FilterError> {
+        self.pipes.set_limit(cell, cap)
+    }
+
+    /// 一格限量管上的上限。
+    pub fn pipe_limit(&self, cell: BlockPos) -> Option<u32> {
+        self.pipes.limit_at(cell)
+    }
+
     /// 一格物品管上的入口白名单，物品用登记键。
     pub fn pipe_filter(&self, cell: BlockPos) -> Vec<String> {
         let items = self.items();

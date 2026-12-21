@@ -2,7 +2,7 @@
 use super::*;
 
 impl Pipes {
-    pub(super) fn link_for(&self, run: &Run) -> Option<ItemLink> {
+    pub(super) fn link_for(&self, run: &Run, now_ms: u64) -> Option<ItemLink> {
         let segs = run
             .chain
             .tiers
@@ -18,7 +18,7 @@ impl Pipes {
             .collect();
         Some(ItemLink {
             line: Line::new(segs),
-            pump: None,
+            pump: self.pump_for(run, now_ms),
             motor: None,
             src: run.faces.0.clone(),
             dst: run.faces.1.clone(),

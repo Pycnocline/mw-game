@@ -44,6 +44,26 @@ impl Pump {
         }
     }
 
+    /// A pump of this drive created at game time `now_ms`: the first timed
+    /// pulse comes one interval later, never in the past.
+    pub fn started(drive: Drive, now_ms: u64) -> Self {
+        Self {
+            drive,
+            whitelist: Vec::new(),
+            next_ms: now_ms + PULSE_MS,
+        }
+    }
+
+    /// Time of the next timed pulse, for saving.
+    pub fn next_ms(&self) -> u64 {
+        self.next_ms
+    }
+
+    /// Puts a saved pulse time back.
+    pub fn set_next_ms(&mut self, next_ms: u64) {
+        self.next_ms = next_ms;
+    }
+
     /// Adds turns up to the limit and starts counting from `now_ms`.
     /// Returns the turns actually added.
     pub fn wind(&mut self, turns: u32, now_ms: u64) -> u32 {

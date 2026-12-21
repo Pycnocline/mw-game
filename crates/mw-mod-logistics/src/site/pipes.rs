@@ -11,7 +11,7 @@ use super::transit::{self, Parked, Payload, Route};
 use mw_logistics::arrow::WithArrows;
 use mw_logistics::belt::Line;
 use mw_logistics::client::{ItemLink, Shared};
-use mw_logistics::conduit::Family;
+use mw_logistics::conduit::{Family, Special};
 use mw_logistics::links::{LinkSet, SharedLinks};
 use mw_logistics::net::{scan, Chain, Ends};
 use mw_logistics::store::ItemStore;
@@ -41,23 +41,6 @@ impl PartialEq for Run {
     }
 }
 
-/// 机器和箱子都是端点，箱子是容器：从箱子流向机器。
-struct WorldEnds<'a, C> {
-    factory: &'a Factory,
-    chests: &'a C,
-    world: &'a World,
-}
-
-impl<C: ChestAccess> Ends for WorldEnds<'_, C> {
-    fn is_endpoint(&self, p: BlockPos) -> bool {
-        self.factory.machines.machine_at(p).is_some() || self.is_container(p)
-    }
-
-    fn is_container(&self, p: BlockPos) -> bool {
-        self.chests.is_chest_block(self.world, p)
-    }
-}
-
 /// 在世界方块上维护端点和在途运输的线集。
 pub struct Pipes {
     links: Shared<LinkSet>,
@@ -69,6 +52,14 @@ pub struct Pipes {
     item_count: u32,
     /// 管格上设的入口白名单。
     filters: BTreeMap<BlockPos, Vec<u32>>,
+    /// 特殊管件的种类（过滤管、限量管、抽取管）。
+    specials: BTreeMap<BlockPos, Special>,
+    /// 限量管上设的每种物品上限。
+    limits: BTreeMap<BlockPos, u32>,
+    /// 驱动件（手摇柄、发条盒、小型动力机）的位置。
+    parts: BTreeMap<BlockPos, mw_logistics::conduit::Part>,
+    /// 抽取管源端泵的状态，线重建后接着用。
+    drive_state: BTreeMap<BlockPos, drive::DriveState>,
 }
 
 impl Pipes {
@@ -86,6 +77,10 @@ impl Pipes {
             parked: Parked::new(),
             item_count: item_count as u32,
             filters: BTreeMap::new(),
+            specials: BTreeMap::new(),
+            limits: BTreeMap::new(),
+            parts: BTreeMap::new(),
+            drive_state: BTreeMap::new(),
         }
     }
 
@@ -97,6 +92,7 @@ impl Pipes {
                 .get(id)
                 .is_some_and(|(f, _)| f == Family::ItemPipe)
         };
+        self.note_specials(world, conduits, events);
         for event in events {
             match *event {
                 WorldEvent::BlockChanged { pos, old, new } => {
@@ -187,6 +183,7 @@ impl Pipes {
             .zip(old_links)
             .map(Some)
             .collect();
+        self.keep_drives(&old);
         let by_head = track::head_index(
             old.iter()
                 .map(|o| o.as_ref().and_then(|(r, _)| r.chain.cells.first().copied())),
@@ -199,7 +196,10 @@ impl Pipes {
                 .first()
                 .and_then(|head| by_head.get(head))
                 .and_then(|&i| {
-                    if old[i].as_ref().is_some_and(|(r, _)| *r == run) {
+                    if old[i]
+                        .as_ref()
+                        .is_some_and(|(r, l)| *r == run && self.pump_fits(&run, l))
+                    {
                         old[i].take()
                     } else {
                         None
@@ -208,7 +208,7 @@ impl Pipes {
             let link = match same {
                 Some((_, link)) => Some(link),
                 None => {
-                    let mut link = self.link_for(&run);
+                    let mut link = self.link_for(&run, factory.plant.now_ms());
                     if let Some(link) = &mut link {
                         let mut state = self
                             .parked
@@ -277,7 +277,11 @@ impl Pipes {
     }
 }
 
+mod drive;
+mod ends;
 mod filter;
 mod item_transit;
 mod link;
+mod special;
+use ends::WorldEnds;
 pub use filter::FilterError;

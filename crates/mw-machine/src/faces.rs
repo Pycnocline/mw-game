@@ -79,6 +79,12 @@ impl ItemStore for MachineFace {
         Some(Stack { item, count })
     }
 
+    fn held(&self, item: ItemId) -> Option<u32> {
+        let machine = self.machine.upgrade()?;
+        let machine = machine.read().unwrap_or_else(|e| e.into_inner());
+        Some(machine.input.count(item))
+    }
+
     fn peek(&self, filter: &dyn Fn(ItemId) -> bool) -> Option<Stack> {
         let machine = self.machine.upgrade()?;
         let machine = machine.read().unwrap_or_else(|e| e.into_inner());
