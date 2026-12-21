@@ -29,6 +29,8 @@ pub enum Fit {
     Tile,
     /// 合并成板，贴图拉伸铺满整块板。需要专门画给整板的贴图。
     Stretch,
+    /// 合并成板，四周是固定宽度的边框，中间拉伸（见 `model_frame`）。贴图外圈要画出边框。
+    Frame,
 }
 
 #[derive(Default)]
@@ -73,7 +75,7 @@ impl ModelSet {
 pub struct ModelLayer {
     pub(crate) set: Arc<RwLock<ModelSet>>,
     fit: Fit,
-    plates: Option<Arc<BTreeMap<BlockId, BlockId>>>,
+    plates: Option<Arc<BTreeMap<BlockId, (BlockId, Fit)>>>,
 }
 
 impl ModelLayer {
@@ -85,9 +87,9 @@ impl ModelLayer {
         }
     }
 
-    /// 只让表里的方块参与蒙皮，板上用表里对应方块的贴图（专给整板画的外观）；
-    /// 不在表里的方块（控制器、端口等）照常逐格画。不调用时所有不透明整格方块都参与，贴图用自己的。
-    pub fn with_plates(mut self, plates: BTreeMap<BlockId, BlockId>) -> Self {
+    /// 只让表里的方块参与蒙皮，板上用表里对应方块的贴图（专给整板画的外观）和各自的贴图铺法；
+    /// 不在表里的方块（控制器、端口等）照常逐格画。不调用时所有不透明整格方块都参与，贴图用自己的，铺法用 `new` 给的。
+    pub fn with_plates(mut self, plates: BTreeMap<BlockId, (BlockId, Fit)>) -> Self {
         self.plates = Some(Arc::new(plates));
         self
     }
@@ -199,7 +201,7 @@ impl ChunkMesher for ModelMesher {
 }
 
 /// 一块板的面属性，键是（面下标，层，板内行）。
-type Plates = BTreeMap<(usize, i32, i32), BTreeMap<i32, FaceInfo>>;
+type Plates = BTreeMap<(usize, i32, i32), BTreeMap<i32, (FaceInfo, Fit)>>;
 
 fn skin(
     world: &dyn BlockAccess,
@@ -217,12 +219,12 @@ fn skin(
         if !layer.skinnable(registry, id) {
             continue;
         }
-        let look = layer
+        let (look, fit) = layer
             .plates
             .as_ref()
             .and_then(|p| p.get(&id))
             .copied()
-            .unwrap_or(id);
+            .unwrap_or((id, layer.fit));
         let at = [pos.x - origin.x, pos.y - origin.y, pos.z - origin.z];
         for (fi, face) in Face::ALL.into_iter().enumerate() {
             let Some(info) = s.face_info_for(pos, look, face) else {
@@ -232,10 +234,10 @@ fn skin(
             plates
                 .entry((fi, at[an], at[av]))
                 .or_default()
-                .insert(at[au], info);
+                .insert(at[au], (info, fit));
         }
     }
-    emit_plates(plates, layer.fit, out);
+    emit_plates(plates, out);
 }
 
 fn axes(face: Face) -> (usize, usize, usize) {
@@ -245,16 +247,18 @@ fn axes(face: Face) -> (usize, usize, usize) {
 }
 
 /// 同一层里先沿 u 再沿 v 合并属性相同且四角一致的格，每块板发一个四边形。
-fn emit_plates(mut plates: Plates, fit: Fit, out: &mut MeshData) {
+fn emit_plates(mut plates: Plates, out: &mut MeshData) {
     let keys: Vec<_> = plates.keys().copied().collect();
     for (fi, layer, j) in keys {
         let face = Face::ALL[fi];
         let (an, au, av) = axes(face);
-        while let Some((&i, &info)) = plates.get(&(fi, layer, j)).and_then(|r| r.iter().next()) {
+        while let Some((&i, &(info, fit))) =
+            plates.get(&(fi, layer, j)).and_then(|r| r.iter().next())
+        {
             let uniform = info.uniform();
             let (mut w, mut h) = (1, 1);
             let has = |plates: &Plates, row: i32, col: i32| {
-                plates.get(&(fi, layer, row)).and_then(|r| r.get(&col)) == Some(&info)
+                plates.get(&(fi, layer, row)).and_then(|r| r.get(&col)) == Some(&(info, fit))
             };
             while uniform && has(&plates, j, i + w) {
                 w += 1;
@@ -271,6 +275,10 @@ fn emit_plates(mut plates: Plates, fit: Fit, out: &mut MeshData) {
             }
             let mut c = [0i32; 3];
             (c[an], c[au], c[av]) = (layer, i, j);
+            if fit == Fit::Frame {
+                crate::model_frame::emit_frame(out, c, face, &info, w, h);
+                continue;
+            }
             let first = out.vertices.len();
             emit_quad(out, c, face, &info, w, h);
             if fit == Fit::Stretch {

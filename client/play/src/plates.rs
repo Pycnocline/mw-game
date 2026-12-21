@@ -33,16 +33,16 @@ impl Models {
             let name = reg.def(id).map_or("", |d| d.name.as_str());
             let key = name.strip_prefix("base:").unwrap_or("");
             if CASING_PREFIXES.iter().any(|p| key.starts_with(p)) {
-                table.insert(id, plate);
+                table.insert(id, (plate, Fit::Frame));
             } else if let (Some(b), true) = (
                 brick_plate,
                 BRICK_PREFIXES.iter().any(|p| key.starts_with(p)),
             ) {
-                table.insert(id, b);
+                table.insert(id, (b, Fit::Tile));
             }
         }
         Some(Self {
-            layer: ModelLayer::new(Fit::Stretch).with_plates(table),
+            layer: ModelLayer::new(Fit::Frame).with_plates(table),
             seen: u64::MAX,
             site: None,
         })

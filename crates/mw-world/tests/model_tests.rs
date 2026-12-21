@@ -127,7 +127,8 @@ fn a_plate_table_limits_the_skin_to_listed_blocks_and_swaps_their_texture() {
     r.register(BlockDef::solid("base:plate", 9)).unwrap();
     let (mut w, cells) = wall();
     w.set_block(BlockPos::new(1, 1, 5), BlockId(3));
-    let layer = ModelLayer::new(Fit::Stretch).with_plates([(BlockId(1), BlockId(4))].into());
+    let layer = ModelLayer::new(Fit::Stretch)
+        .with_plates([(BlockId(1), (BlockId(4), Fit::Stretch))].into());
     let m = ModelMesher::new(Arc::new(GreedyMesher), layer.clone());
     layer.set(1, &cells);
     let v = m.mesh(&w, &r, ChunkPos::new(0, 0, 0)).opaque.vertices;
@@ -166,4 +167,32 @@ fn sync_changes_only_what_differs() {
         m.mesh(&w, &registry(), ChunkPos::new(0, 0, 0)),
         GreedyMesher.mesh(&w, &registry(), ChunkPos::new(0, 0, 0))
     );
+}
+
+#[test]
+fn a_framed_plate_keeps_a_fixed_width_border_whatever_its_size() {
+    // 同一堵 4×3 的墙：六块板各切成 3×3 共 16 个顶点，边框固定 1/8 格，贴图坐标只取 0、1/8、7/8、1。
+    let (w, cells) = wall();
+    let mut r = registry();
+    r.register(BlockDef::solid("base:plate", 9)).unwrap();
+    let layer =
+        ModelLayer::new(Fit::Tile).with_plates([(BlockId(1), (BlockId(3), Fit::Frame))].into());
+    let m = ModelMesher::new(Arc::new(GreedyMesher), layer.clone());
+    layer.set(1, &cells);
+    let mesh = m.mesh(&w, &r, ChunkPos::new(0, 0, 0)).opaque;
+    assert_eq!(mesh.vertices.len(), 6 * 16);
+    assert_eq!(mesh.indices.len(), 6 * 9 * 6);
+    let steps = [0.0, 0.125, 0.875, 1.0];
+    assert!(mesh
+        .vertices
+        .iter()
+        .all(|v| v.uv.iter().all(|c| steps.contains(c))));
+    // 前后两面宽 4：沿 x 的切点在 0、1/8、3 又 7/8、4；左右两面宽 1：切点在 0、1/8、7/8、1。
+    let xs: std::collections::BTreeSet<_> = mesh
+        .vertices
+        .iter()
+        .filter(|v| v.face == 4 || v.face == 5)
+        .map(|v| (v.pos[0] * 1000.0) as i32)
+        .collect();
+    assert_eq!(xs.into_iter().collect::<Vec<_>>(), [0, 125, 3875, 4000]);
 }
