@@ -212,7 +212,7 @@ pub use packs::{
 pub use physics_api::PhysicsProgress;
 pub use pick::Pick;
 #[cfg(feature = "factory")]
-pub use pipes::Pipes;
+pub use pipes::{FilterError, Pipes};
 pub use player_host::{PlayerHost, PlayerLoadError};
 pub use player_record::{PlayerRecord, PlayerRecordLoad, RecordSource, PLAYER_DOMAIN};
 #[cfg(feature = "factory")]

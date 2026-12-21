@@ -9,6 +9,7 @@ use mw_save::StateStore;
 
 const ITEMS: &str = "pipes_items";
 const FLUIDS: &str = "pipes_fluids";
+const FILTERS: &str = "pipes_filters";
 
 impl Industry {
     /// 各管网保存跨区块在途包裹和速率余量，物品与流体使用工场登记名。
@@ -20,6 +21,12 @@ impl Industry {
         let fluid = self
             .fluid_pipes
             .save_transit(|i| self.fluid_key(i).map(String::from))?;
+        let filters = self.pipes.save_filters(|i| {
+            ((i as usize) < items.len()).then(|| items.get(mw_items::ItemId(i)).key.clone())
+        });
+        store
+            .write_state(FILTERS, &filters)
+            .map_err(|e| e.to_string())?;
         store
             .write_state(ITEMS, &packets)
             .map_err(|e| e.to_string())?;
@@ -39,6 +46,18 @@ impl Industry {
             }
             Ok(None) => {}
             Err(e) => eprintln!("存档里的物品管线在途状态读取失败，已跳过：{e}"),
+        }
+        match store.read_state(FILTERS) {
+            Ok(Some(bytes)) => {
+                if let Err(e) = self
+                    .pipes
+                    .load_filters(&bytes, |key| self.shop.items().id(key).map(|i| i.0))
+                {
+                    eprintln!("存档里的管线入口过滤读不出，已跳过：{e}");
+                }
+            }
+            Ok(None) => {}
+            Err(e) => eprintln!("存档里的管线入口过滤读取失败，已跳过：{e}"),
         }
         match store.read_state(FLUIDS) {
             Ok(Some(bytes)) => {

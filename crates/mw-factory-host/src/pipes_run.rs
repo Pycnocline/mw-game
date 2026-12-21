@@ -4,10 +4,11 @@ use crate::industry::Industry;
 use mw_machine::Dropped;
 use mw_mod_logistics::site::Conduits;
 use mw_mod_logistics::site::Containers;
+use mw_mod_logistics::site::FilterError;
 use mw_mod_logistics::site::FluidPipes;
 use mw_mod_logistics::site::Pipes;
 use mw_mod_logistics::site::{ChestAccess, Tanks};
-use mw_world::{World, WorldEvent};
+use mw_world::{BlockPos, World, WorldEvent};
 
 impl Industry {
     /// 处理本帧的世界事件和标签变化，必要时重建管线。必须在 [`Industry::apply`] 之后调用，
@@ -83,5 +84,29 @@ impl Industry {
     /// 管线状态，测试和界面读。
     pub fn pipes(&self) -> &Pipes {
         &self.pipes
+    }
+
+    /// 设一格物品管的入口白名单（物品用登记键，带 `base:` 前缀也认）。空名单清除过滤。
+    /// 单机与服务端共用这一个入口，规则只在这里写一次。
+    pub fn set_pipe_filter(&mut self, cell: BlockPos, items: &[&str]) -> Result<(), FilterError> {
+        let ids = items
+            .iter()
+            .map(|n| {
+                let key = n.strip_prefix("base:").unwrap_or(n);
+                self.items().id(key).map(|i| i.0)
+            })
+            .collect::<Option<Vec<u32>>>()
+            .ok_or(FilterError::UnknownItem)?;
+        self.pipes.set_filter(cell, &ids)
+    }
+
+    /// 一格物品管上的入口白名单，物品用登记键。
+    pub fn pipe_filter(&self, cell: BlockPos) -> Vec<String> {
+        let items = self.items();
+        self.pipes
+            .filter_at(cell)
+            .iter()
+            .map(|&i| items.get(mw_items::ItemId(i)).key.clone())
+            .collect()
     }
 }

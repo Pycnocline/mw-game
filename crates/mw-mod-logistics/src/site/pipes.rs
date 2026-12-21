@@ -18,7 +18,7 @@ use mw_logistics::store::ItemStore;
 use mw_logistics::tier::{Class, Material, PipeRules, Size, TierRules};
 use mw_machine::{Dropped, Factory};
 use mw_world::{BlockId, BlockPos, World, WorldEvent};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, RwLock};
 
 /// 线的一端接的是什么。箱子带上存储的身份，拆了重放的新箱子不会被当成旧的。
@@ -67,6 +67,8 @@ pub struct Pipes {
     parked: Parked<mw_logistics::belt::LineState>,
     /// 源机器里值得取的物品编号。
     item_count: u32,
+    /// 管格上设的入口白名单。
+    filters: BTreeMap<BlockPos, Vec<u32>>,
 }
 
 impl Pipes {
@@ -83,6 +85,7 @@ impl Pipes {
             dirty: false,
             parked: Parked::new(),
             item_count: item_count as u32,
+            filters: BTreeMap::new(),
         }
     }
 
@@ -97,6 +100,9 @@ impl Pipes {
         for event in events {
             match *event {
                 WorldEvent::BlockChanged { pos, old, new } => {
+                    if !is_pipe(new) {
+                        self.forget_filter(pos);
+                    }
                     self.dirty |= track::track(&mut self.cells, pos, is_pipe(old), is_pipe(new));
                 }
                 WorldEvent::ChunkLoaded(c) => {
@@ -249,6 +255,7 @@ impl Pipes {
             .write()
             .unwrap_or_else(|e| e.into_inner())
             .replace(items, Vec::new());
+        self.apply_filters();
         back
     }
 
@@ -268,29 +275,9 @@ impl Pipes {
         let (identity, store) = chests.chest_endpoint(world, pos)?;
         Some((End::Chest(pos, identity), store))
     }
-
-    fn link_for(&self, run: &Run) -> Option<ItemLink> {
-        let segs = run
-            .chain
-            .tiers
-            .iter()
-            .zip(&run.chain.wide)
-            .map(|(&t, &wide)| {
-                let m = Material {
-                    class: Class::Metal,
-                    tier: u32::from(t),
-                };
-                TierRules.item_segment(m, if wide { Size::Wide } else { Size::Standard })
-            })
-            .collect();
-        Some(ItemLink {
-            line: Line::new(segs),
-            pump: None,
-            motor: None,
-            src: run.faces.0.clone(),
-            dst: run.faces.1.clone(),
-        })
-    }
 }
 
+mod filter;
 mod item_transit;
+mod link;
+pub use filter::FilterError;
