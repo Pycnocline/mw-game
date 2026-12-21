@@ -86,11 +86,11 @@ pub(super) fn open(
     let husbandry = husbandry::open(plan, store, items, block_names, &mut table, now)?;
     if plan.contains("machine") && plan.contains("logistics") {
         let name = mw_factory_host::VACUUM_BLOCK;
-        let id = registry
-            .lookup(name)
-            .ok_or_else(|| anyhow::anyhow!("missing {name}"))?;
-        if let Some(spec) = mw_mod_terrain::break_spec_from(registry, id, |block| {
-            mw_sandbox::mapping::drop_for_block(items, block)
+        // 旧底座存档可以显式启用全包，但方块表没有工业/物流内容，沿用原有编号。
+        if let Some(spec) = registry.lookup(name).and_then(|id| {
+            mw_mod_terrain::break_spec_from(registry, id, |block| {
+                mw_sandbox::mapping::drop_for_block(items, block)
+            })
         }) {
             table.override_block(name, spec, true);
         }
@@ -102,9 +102,15 @@ pub(super) fn open(
 pub(super) fn add_drops(
     set: &mut mw_runtime::ModuleSet,
     plan: Option<&PackPlan>,
+    names: &mw_world::NameTable,
     legacy: Option<Vec<u8>>,
 ) {
-    if plan.is_some_and(|p| p.contains("machine") && p.contains("logistics")) {
+    if plan.is_some_and(|p| p.contains("machine") && p.contains("logistics"))
+        && names
+            .names()
+            .iter()
+            .any(|n| n == mw_factory_host::VACUUM_BLOCK)
+    {
         set.add(mw_mod_drops::FixedDrops(legacy));
     } else if let Some(bytes) = legacy {
         set.add(mw_mod_drops::ImportedDrops(bytes));

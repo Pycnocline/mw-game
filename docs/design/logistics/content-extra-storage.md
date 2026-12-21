@@ -16,7 +16,7 @@
 | `base:chest_display` | 展示箱 | 单档 | 24 格透明箱，正面显示前 9 种物品图标，容量与木箱相同，不提供升级路径 | tiered-chests，查漏新增，待补设计 |
 | `base:chest_blast` | 防爆柜 | 单档 | 54 格，被爆炸波及时箱体与内容完好、不散落，造价高于铁皮箱，抗爆规则以工业核心类为准 | tiered-chests，查漏新增，待补设计 |
 | `base:tank_blast` | 防爆罐 | 单档 | 36,000 毫升，耐中温，抗爆规则同防爆柜，不能与别的型号连罐 | tiered-tanks，查漏新增，待补设计 |
-| `base:chest_vacuum` | 吸物箱 | 单档 | 27 格，每 500 毫秒吸取 6 格内的掉落物，可用过滤卡限定品种，满了就停吸，不向外喷物 | early-pipes、bulk-barrels，运行方式见下文 #1637 |
+| `base:chest_vacuum` | 吸物箱 | 单档 | 27 格，每 500 毫秒吸取 6 格内的掉落物，可插过滤卡限定品种，满了就停吸，不向外喷物 | early-pipes、bulk-barrels，查漏新增，待补设计 |
 | `base:disposal_bin` | 弃物槽 | 单档 | 玩家手动投入即销毁，不接管道和面件；投入前对物品种类逐次确认，最近 10 件在 60 秒内可取回 | bulk-barrels，查漏新增，待补设计 |
 | `base:disposal_sink` | 弃液槽 | 单档 | 手动倒入液体即销毁，同样不接管道，需对液种确认，累计损耗显示在界面 | tiered-tanks，查漏新增，待补设计 |
 | `base:buffer_chest_t{0..3}` | 缓冲箱 | t0 至 t3 | 容量 1、2、4、9 组（每组 64 件），一进一出，按设定每秒放出 4、8、16、32 件，用来隔开上下游的速率差 | transfer-nodes、early-pipes，查漏新增，待补设计 |

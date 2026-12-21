@@ -83,7 +83,7 @@ impl FactoryHost {
         now_ms: u64,
     ) -> Result<Option<Self>> {
         let mut store = store;
-        let (state, _) =
+        let (state, industrial_ms) =
             match FactoryState::open(registry, items, recipes, seed, store.as_deref_mut()) {
                 Ok(v) => v,
                 Err(e) => {
@@ -107,7 +107,7 @@ impl FactoryHost {
         if let Some(store) = store {
             host.load_returns(store)?;
             host.state
-                .align(now_ms, store)
+                .align(now_ms.max(industrial_ms), store)
                 .map_err(|e| anyhow!("工厂状态对齐失败：{e}"))?;
         }
         Ok(Some(host))

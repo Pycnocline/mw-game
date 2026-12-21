@@ -127,7 +127,7 @@ pub(super) fn build_state(
             .then(|| store.read_state("drops"))
             .transpose()?
             .flatten();
-        super::pack_wire::add_drops(&mut set, Some(&packs.plan), legacy);
+        super::pack_wire::add_drops(&mut set, Some(&packs.plan), &blocks, legacy);
     }
     set.with_pack_plan(packs.plan.clone());
     let (budget, world_threads) = prepare_world(&mut set, &save.meta, cfg.thread_mode)?;

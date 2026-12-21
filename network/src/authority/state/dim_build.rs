@@ -79,7 +79,7 @@ fn build_slot(
     // 玩法包与主维度同一份装配计划：每个维度的世界里各有一份玩法域状态。
     let plan = st.world.pack_plan().cloned();
     if st.drops_enabled {
-        crate::authority::pack_wire::add_drops(&mut set, plan.as_ref(), None);
+        crate::authority::pack_wire::add_drops(&mut set, plan.as_ref(), &st.blocks, None);
     }
     if let Some(plan) = &plan {
         set.with_pack_plan(plan.clone());

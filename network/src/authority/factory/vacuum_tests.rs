@@ -45,7 +45,7 @@ pub(super) fn server(positions: &[[i32; 3]], tick_ms: u32, threads: usize) -> Au
         (*blocks).clone(),
         [(ChunkPos::new(0, 0, 0), chunk)].into(),
     ));
-    pack_wire::add_drops(&mut set, Some(&plan()), None);
+    pack_wire::add_drops(&mut set, Some(&plan()), &blocks, None);
     let world = set
         .build(WorldConfig {
             tick_ms,

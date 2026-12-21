@@ -32,9 +32,9 @@ impl AuthorityState {
     pub(in crate::authority) fn track_vacuum_block(&mut self, pos: [i32; 3], placed: bool) {
         if let Some(host) = self.factory.as_mut() {
             if placed {
-                host.state
-                    .vacuum
-                    .place(pos, host.last_ms.max(self.world.now_ms()));
+                let dt = self.world.now_ms().saturating_sub(host.last_ms);
+                let now = host.state.industry.now_ms().saturating_add(dt);
+                host.state.vacuum.place(pos, now);
             } else {
                 host.state.vacuum.remove(pos);
             }
@@ -52,7 +52,7 @@ impl AuthorityState {
         while let Some(at) = self
             .factory
             .as_ref()
-            .and_then(|h| h.state.vacuum.next_due_ms())
+            .and_then(|h| h.next_world_pulse())
             .filter(|&ms| ms < end)
         {
             if self
@@ -74,10 +74,11 @@ impl AuthorityState {
         Ok(())
     }
 
-    pub(in crate::authority) fn step_vacuum(&mut self, now: u64) -> Result<()> {
+    pub(in crate::authority) fn step_vacuum(&mut self) -> Result<()> {
         let Some(host) = self.factory.as_mut() else {
             return Ok(());
         };
+        let now = host.state.industry.now_ms();
         let site = &mut host.state.vacuum;
         if site.next_due_ms().is_none_or(|ms| ms > now) {
             return Ok(());
@@ -224,8 +225,16 @@ impl AuthorityState {
 }
 
 impl super::FactoryHost {
+    /// 单机转服时，工业钟可能比服务端世界钟多走了若干小时。存档按工业钟记录拍期，
+    /// 将剩余时间加到工厂上次对应的世界时刻，重放领先时仍等世界追上才继续。
+    pub(super) fn next_world_pulse(&self) -> Option<u64> {
+        let due = self.state.vacuum.next_due_ms()?;
+        let remaining = due.saturating_sub(self.state.industry.now_ms());
+        self.last_ms.checked_add(remaining)
+    }
+
     /// 重放时只消费拍期，实际吸取由交接日志重做。
     pub(in crate::authority) fn replay_pulses(&mut self) {
-        self.state.vacuum.skip_to(self.last_ms);
+        self.state.vacuum.skip_to(self.state.industry.now_ms());
     }
 }

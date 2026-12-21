@@ -37,7 +37,7 @@ impl AuthorityState {
             }
             None => return Ok(()),
         }
-        self.step_vacuum(now)
+        self.step_vacuum()
     }
 
     /// 崩溃重放用：把各维度的工厂推进到 `ms`。工厂钟只前进，早于工厂钟的时间点什么也不做。
