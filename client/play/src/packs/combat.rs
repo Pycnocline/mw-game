@@ -5,8 +5,8 @@ use crate::look_extra::LookLine;
 use crate::pack::{ActorTypeReg, GameplayPack};
 use crate::pack_ctx::{InteractionOutcome, PackContext};
 use crate::packs::combat_data::{
-    actor_regs, BONE_ITEM, COMBAT_PACK_ID, COMBAT_STATE_DOMAIN, MOB_ARCHER_KIND, MOB_KINDS,
-    MOB_SHOCKER_KIND, SHOCK_POWDER_ITEM,
+    actor_regs, BONE_ITEM, COMBAT_PACK_ID, COMBAT_STATE_DOMAIN, MOB_ARCHER_KIND, MOB_BLINKER_KIND,
+    MOB_KINDS, MOB_SHOCKER_KIND, SHOCK_POWDER_ITEM,
 };
 use crate::packs::combat_ops::{step_mob_ai, try_spawn_mob, ActorBook};
 use crate::packs::combat_sites;
@@ -168,6 +168,8 @@ impl GameplayPack for CombatPack {
         {
             Some(mob) => {
                 let title = crate::i18n::tr(match (kind_name, mob.elite.is_some()) {
+                    (MOB_BLINKER_KIND, true) => "play.combat.elite_blinker",
+                    (MOB_BLINKER_KIND, false) => "play.combat.blinker",
                     (MOB_SHOCKER_KIND, true) => "play.combat.elite_shocker",
                     (MOB_SHOCKER_KIND, false) => "play.combat.shocker",
                     (MOB_ARCHER_KIND, true) => "play.combat.elite_archer",

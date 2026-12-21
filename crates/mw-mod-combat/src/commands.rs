@@ -24,6 +24,7 @@ fn pos(x: &str, y: &str, z: &str) -> Result<[i32; 3], String> {
 impl CombatSystem {
     pub(super) fn known(&self, key: &str) -> bool {
         key == crate::later::SHOCKER_KIND
+            || key == crate::later::BLINKER_KIND
             || self
                 .table
                 .kinds

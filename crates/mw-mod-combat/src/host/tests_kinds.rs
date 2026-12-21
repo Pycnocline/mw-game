@@ -67,7 +67,7 @@ fn zombie_has_no_ranged_attack_and_spawns_include_every_kind() {
     assert_eq!(out.poses[0].1.pos_mm, [4_300, 5_000, 0]);
 
     let mut kinds = BTreeSet::new();
-    for i in 0..40u64 {
+    for i in 0..200u64 {
         let now = 5_000 * (i + 1);
         let plan = host
             .plan_spawn(now, 0, [0.5, 5.0, 0.5], &Flat { light: 0 })
@@ -79,7 +79,12 @@ fn zombie_has_no_ranged_attack_and_spawns_include_every_kind() {
     }
     assert_eq!(
         kinds,
-        BTreeSet::from([MOB_WANDERER_KIND, MOB_ARCHER_KIND, MOB_SHOCKER_KIND])
+        BTreeSet::from([
+            MOB_WANDERER_KIND,
+            MOB_ARCHER_KIND,
+            MOB_SHOCKER_KIND,
+            MOB_BLINKER_KIND
+        ])
     );
 }
 
