@@ -21,7 +21,13 @@ fn table_holds_fuel_generators_and_transformers() {
         ]
     );
     // 能量口：一至七级、宽 1、2、4 共 21 个，上限为该级额定功率 10×3^级 乘宽度。
-    let ports = d["cables"].as_array().unwrap();
+    // 另有线缆支架、分线盒与线路开关三件输电部件，不算口。
+    let all = d["cables"].as_array().unwrap();
+    assert_eq!(all.len(), 21 + 3);
+    let ports: Vec<_> = all
+        .iter()
+        .filter(|c| c["block"].as_str().unwrap().contains("energy_port"))
+        .collect();
     assert_eq!(ports.len(), 21);
     let p = ports
         .iter()
@@ -79,8 +85,11 @@ fn fluid_ids_match_the_chemistry_content() {
             "base:gas_generator_t1",
             "base:gas_generator_t2",
             "base:steam_engine_t0",
+            "base:steam_engine_t1",
+            "base:steam_engine_t2",
             "base:enriched_reactor_controller_t4",
-            "base:plasma_turbine_controller_t5"
+            "base:plasma_turbine_controller_t5",
+            "base:fuel_cell_controller_t3"
         ]
     );
 }

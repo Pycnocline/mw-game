@@ -73,3 +73,10 @@ impl crate::production::PlayState {
         }
     }
 }
+
+/// 箱子被挖掉或换成别的方块后，清掉它在同频入口名单里的登记。
+pub(crate) fn forget_entries(simulation: &mut crate::host::Host, events: &[mw_world::WorldEvent]) {
+    if let Some(state) = simulation.edit(mw_mod_machine::MACHINE_ID) {
+        state.remove_frequency_entries(events);
+    }
+}

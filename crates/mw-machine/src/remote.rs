@@ -65,6 +65,14 @@ impl Factory {
         cut
     }
 
+    /// Flip the line switch at `pos` and rebuild the network at once; returns whether it is
+    /// open now, `None` when no switch stands there.
+    pub fn toggle_switch(&mut self, pos: BlockPos) -> Option<bool> {
+        let open = self.cables.toggle_switch(pos)?;
+        self.rewire_all();
+        Some(open)
+    }
+
     pub(crate) fn rewire_all(&mut self) {
         let mut all = self.machines.positions();
         all.extend(self.power.positions());

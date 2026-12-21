@@ -1,0 +1,197 @@
+//! 仪式祭台站点：环境谐能储量、供奉台上的供奉物、按法阵阶启动仪式，随方块独立存档。
+//!
+//! 规则取自 `mw-rites::magic_ritual_circles_1`（阶与半径、启动先核对后一次扣除、预览不扣东西）。
+//! 储量上限是植物评分的 100 倍、每秒回复评分点，评分由宿主扫描周围植物后喂入。
+//! 仪式的成本与供奉物清单登记册没有给出，由宿主按配方传入。
+//! 仪式对世界的效果（生长、安宁、灌溉等）不在站点内：站点只做扣费并记下“第几次、哪种”，
+//! 世界一侧的效果系统读视图执行。
+//!
+//! 站点命令（宿主发 `<操作> x y z <参数>`）：
+//! - `plants 数量 权重 …`：重新喂入周围植物评分，成对给出；空参数表示没有植物；
+//! - `offer 物品 数量`：供奉台放入供奉物；
+//! - `preview 仪式 成本 [物品 数量 …]`：只读检查，不扣；缺项写进错误；
+//! - `launch 仪式 半径 供奉台数 成本 [物品 数量 …]`：启动，失败不扣任何东西。
+
+use crate::rite_codec::{decode_altar, encode_altar};
+use crate::tuning::MAX_OFFERING_KINDS;
+use mw_rites::magic_ritual_circles_1::{launch, preview};
+use mw_rites::{EnvAltar, Plant};
+use mw_runtime::sites::{next_second, parse, Site};
+use std::collections::BTreeMap;
+use std::num::NonZeroU64;
+
+/// 站点系统与存档域标识。
+pub const ALTAR_ID: &str = "base:ritual_altar_site";
+
+/// 祭台的只读视图。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AltarView {
+    /// 当前储量。
+    pub cur: u32,
+    /// 储量上限。
+    pub cap: u32,
+    /// 每秒回复。
+    pub regen_per_s: u32,
+    /// 供奉台上的供奉物。
+    pub offerings: BTreeMap<String, u32>,
+    /// 累计启动次数；效果系统据此认出新的一次。
+    pub launched: u32,
+    /// 最近一次启动的仪式标识。
+    pub last: Option<String>,
+}
+
+/// 一座仪式祭台。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RiteAltar {
+    pub(crate) env: EnvAltar,
+    pub(crate) offerings: BTreeMap<String, u32>,
+    pub(crate) launched: u32,
+    pub(crate) last: Option<String>,
+}
+
+fn pairs(words: &[&str]) -> Result<Vec<(String, u32)>, String> {
+    if words.len() % 2 != 0 {
+        return Err("物品与数量应成对".into());
+    }
+    words
+        .chunks_exact(2)
+        .map(|p| {
+            let n: u32 = parse(p[1])?;
+            if n == 0 || !mw_runtime::valid_id(p[0]) {
+                return Err("物品标识无效或数量为零".to_owned());
+            }
+            Ok((p[0].to_owned(), n))
+        })
+        .collect()
+}
+
+fn plants(words: &[&str]) -> Result<Vec<Plant>, String> {
+    if words.len() % 2 != 0 {
+        return Err("植物应为 数量 权重 成对".into());
+    }
+    words
+        .chunks_exact(2)
+        .map(|p| {
+            Ok(Plant {
+                count: parse(p[0])?,
+                weight: parse(p[1])?,
+            })
+        })
+        .collect()
+}
+
+impl Site for RiteAltar {
+    const ID: &'static str = ALTAR_ID;
+    type View = AltarView;
+
+    fn place(args: &[&str]) -> Result<Self, String> {
+        if !args.is_empty() {
+            return Err("放置不带参数".into());
+        }
+        Ok(Self {
+            env: EnvAltar::new(&[]),
+            offerings: BTreeMap::new(),
+            launched: 0,
+            last: None,
+        })
+    }
+
+    fn edit(&mut self, op: &str, args: &[&str]) -> Result<Vec<u8>, String> {
+        match (op, args) {
+            ("plants", words) => {
+                self.env.update(&plants(words)?);
+                Ok(Vec::new())
+            }
+            ("offer", [item, n]) => {
+                let n: u32 = parse(n)?;
+                if n == 0 || !mw_runtime::valid_id(item) {
+                    return Err("物品标识无效或数量为零".into());
+                }
+                if !self.offerings.contains_key(*item) && self.offerings.len() >= MAX_OFFERING_KINDS
+                {
+                    return Err("供奉物种类已满".into());
+                }
+                let slot = self.offerings.entry((*item).to_owned()).or_insert(0);
+                *slot = slot.checked_add(n).ok_or("数量溢出")?;
+                Ok(Vec::new())
+            }
+            ("preview", [_ritual, cost, rest @ ..]) => {
+                let p = preview(&self.env, parse(cost)?, &self.offerings, &pairs(rest)?);
+                if p.missing_env == 0 && p.missing_offerings.is_empty() {
+                    return Ok(Vec::new());
+                }
+                let items: Vec<String> = p
+                    .missing_offerings
+                    .iter()
+                    .map(|(i, n)| format!("{i}={n}"))
+                    .collect();
+                Err(format!(
+                    "缺储量 {}；缺供奉 {}",
+                    p.missing_env,
+                    items.join(",")
+                ))
+            }
+            ("launch", [ritual, radius, stands, cost, rest @ ..]) => {
+                let need = pairs(rest)?;
+                let mut env = self.env.clone();
+                let mut have = self.offerings.clone();
+                launch(
+                    &mut env,
+                    parse(radius)?,
+                    ritual,
+                    parse(cost)?,
+                    parse(stands)?,
+                    &mut have,
+                    &need,
+                )
+                .map_err(|e| e.to_string())?;
+                have.retain(|_, n| *n > 0);
+                (self.env, self.offerings) = (env, have);
+                self.launched = self.launched.checked_add(1).ok_or("次数溢出")?;
+                self.last = Some((*ritual).to_owned());
+                Ok(self.launched.to_le_bytes().to_vec())
+            }
+            _ => Err("不认识的操作或参数".into()),
+        }
+    }
+
+    fn dismantle(&mut self, _: Option<u64>) -> Result<Vec<u8>, String> {
+        let list: Vec<String> = self
+            .offerings
+            .iter()
+            .map(|(i, n)| format!("{i}={n}"))
+            .collect();
+        Ok(format!("offerings:{}", list.join(",")).into_bytes())
+    }
+
+    fn delay_ms(&self, now: u64) -> Option<NonZeroU64> {
+        (self.env.regen_per_s() > 0 && self.env.cur() < self.env.cap())
+            .then(|| next_second(now))
+            .flatten()
+    }
+
+    fn advance(&mut self, from: u64, to: u64, _: u64) -> bool {
+        let before = self.env.cur();
+        self.env.step(to - from);
+        self.env.cur() != before
+    }
+
+    fn view(&self) -> AltarView {
+        AltarView {
+            cur: self.env.cur(),
+            cap: self.env.cap(),
+            regen_per_s: self.env.regen_per_s(),
+            offerings: self.offerings.clone(),
+            launched: self.launched,
+            last: self.last.clone(),
+        }
+    }
+
+    fn encode(&self) -> Vec<u8> {
+        encode_altar(self)
+    }
+
+    fn decode(bytes: &[u8]) -> Result<Self, String> {
+        decode_altar(bytes)
+    }
+}

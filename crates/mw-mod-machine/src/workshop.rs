@@ -212,7 +212,7 @@ impl Workshop {
 }
 
 use mw_items::ItemId as Item;
-use mw_machine::{ItemId, ItemNames, MachinesSave, PowerSave, RemoteLinksSave};
+use mw_machine::{ItemId, ItemNames, MachinesSave, PowerSave};
 use mw_runtime::{load_all, save_all, StateStore, StoreError};
 
 struct Names<'a>(&'a ItemRegistry);
@@ -241,10 +241,7 @@ impl Workshop {
             factory: &mut self.factory,
         };
         failed.extend(save_all(store, &[&power]));
-        let links = RemoteLinksSave {
-            factory: &mut self.factory,
-        };
-        failed.extend(save_all(store, &[&links]));
+        failed.extend(self.save_wires(store));
         failed
     }
     /// 区块加载之前读取旧域，等待相应的方块到位。
@@ -259,10 +256,7 @@ impl Workshop {
             factory: &mut self.factory,
         };
         problems.extend(load_all(store, &mut [&mut power]));
-        let mut links = RemoteLinksSave {
-            factory: &mut self.factory,
-        };
-        problems.extend(load_all(store, &mut [&mut links]));
+        problems.extend(self.load_wires(store));
         problems
     }
 }

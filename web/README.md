@@ -40,7 +40,7 @@ cargo run --locked -p mw-headless -- --modules all --steps 60 \
 
 ## 网关（apps/mw-console-server）
 
-网关是单独的进程，网页只经它取数据。它做配对登录、设备令牌、限流，并经 `ViewSource` 接口取只读视图，不写世界，也没有指令接口。
+网关是单独的进程，网页只经它取数据。它做配对登录、设备令牌、限流，并经 `ViewSource` 接口取只读视图，不写世界；指令经可选的 `CommandSink`（见文末“指令通道”）。
 
 ```sh
 cargo run -p mw-console-server -- --account 1 --views web/mock/views.json --state /tmp/mw-console-state
@@ -48,7 +48,7 @@ cargo run -p mw-console-server -- --account 1 --views web/mock/views.json --stat
 
 启动时在标准错误打印 8 位配对码（5 分钟内有效，只能用一次），打开 `http://127.0.0.1:8088/` 填入即可。接口：`POST /api/pair`、`GET /api/overview`（`Authorization: Bearer`）、`POST /api/logout`、`GET /ws`（升级后首帧发 `{"token": "..."}`，随后收到 `view` 快照，版本变化即推送）。默认只绑定回环地址，只有明文 HTTP；对外开放须放在带 TLS 的反向代理后面。
 
-宿主进程内嵌用法：实现 `ViewSource`，用 `Gateway::open` 与 `serve` 在回环端口上启动，用 `Gateway::issue_code` 给玩家显示配对码。尚未做：增量推送（现在每次发整份快照）、指令、历史曲线。`--views` 的文件源仅用于样例与联调，真实视图由服务端接线层提供。
+宿主进程内嵌用法：实现 `ViewSource`，用 `Gateway::open` 与 `serve` 在回环端口上启动，用 `Gateway::issue_code` 给玩家显示配对码。尚未做：增量推送（现在每次发整份快照）、历史曲线。`--views` 的文件源仅用于样例与联调，真实视图由服务端接线层提供。
 
 ### 世界地图
 
@@ -59,3 +59,11 @@ cargo run -p mw-console-server -- --account 1 --views web/mock/views.json --stat
 ### 种子预览（浏览器内生成）
 
 `python3 -B tools/build_seed_preview.py` 把 `apps/mw-seed-preview` 编成 `web/seed-preview.wasm`（不入库），在 `web/` 下 `python3 -m http.server 8080`，打开 `seed.html`，输入种子即可看地形俯视图。不需要服务端。实测数据见 `docs/design/web/browser-play.md` 的“A0 实测”。
+
+### 单机本机网关
+
+桌面客户端设置环境变量 `MW_WEB_CONSOLE_PORT`（0 表示系统选端口）后，进游戏时在进程内开一个只监听回环地址的网关：标准错误打印地址和 8 位配对码（5 分钟内有效，只能用一次，过期重进游戏），浏览器打开后配对，点“地图”看当前世界。游戏线程每 100 毫秒最多发布 6 个区块列的地表到共享的 `ColumnStore`，网关线程只读这份存储，不碰世界，也不让世界生成新区块。回标题或退出游戏时网关关闭，端口释放。已探索的地表每 30 秒（离开游戏时也会）写进存档目录的 `web_map.bin`，下次进同一个世界地图还在，文件损坏时从空白开始。目前总览是空的，路标图层有数据，领地图层为空，团队迷雾（#1703 的服务端部分）没做。
+
+## 指令通道（网关）
+
+`POST /api/command` 接收一份 `Envelope`（见 `mw-console` 的指令白名单），需要设备令牌。网关先核对信封里的账户和设备与令牌一致、操作号在 40 位内、每台设备每分钟 60 条（突发 20）、`expect` 与当前视图版本一致、角色够用，再交给宿主的 `CommandSink` 执行。同一操作号重试返回原回执，内容不同则 409。宿主拒绝的指令不记账，可用同一编号重试。宿主不提供 `CommandSink` 时该路径返回 404。回执目前只存内存，重启后丢失。

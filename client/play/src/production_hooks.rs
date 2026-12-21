@@ -81,7 +81,7 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
         f.times.lap("disks");
         changed
     }));
-    hooks.push(Hook(DROPS_ID, PostSim, |p, f, _| {
+    hooks.push(Hook(DROPS_ID, PostSim, |p, f, _t| {
         if let Some(s) = f.survival.as_ref() {
             let drops = std::mem::take(&mut f.drops);
             f.drops = if s.mode == Mode::Creative {
@@ -91,6 +91,11 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
             };
         }
         let active = p.base.loose.all().iter().next().is_some();
+        #[cfg(feature = "factory")]
+        if f.vacuum_enabled && crate::actions::vacuum::advance(p, f, _t) {
+            f.times.lap("loose");
+            return active;
+        }
         p.base.loose.step(
             f.streamer.world(),
             f.registry,
@@ -101,11 +106,15 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
         f.times.lap("loose");
         active
     }));
+    // 普通物理帧不应使箱子视图失效，只标记真正入箱的那一帧。
+    #[cfg(feature = "factory")]
+    hooks.push(Hook(CHESTS_ID, PostSim, |_, f, _| f.vacuum_changed));
     hooks
 }
 
 #[cfg(feature = "factory")]
 fn push_factory_hooks(hooks: &mut Vec<Hook<PlayState>>) {
+    use mw_world::BlockRegistry;
     use Stage::*;
     // 世界事件一次交给工厂：管线标签、储罐、机器入账、结构成形、热力与管线重建，
     // 顺序由 `FactoryState::on_events_with_chests` 保证；箱子钩子已在前面提交。
@@ -117,7 +126,10 @@ fn push_factory_hooks(hooks: &mut Vec<Hook<PlayState>>) {
             f.streamer.world(),
             f.events,
             f.terrain_events,
-            &mut crate::factory_state::ChestsAdapter(&mut p.base.chests),
+            &mut crate::factory_state::ChestsAdapter {
+                chests: &mut p.base.chests,
+                vacuum: f.registry.lookup(mw_factory_host::VACUUM_BLOCK),
+            },
         );
         let changed = !back.is_empty();
         f.drops.extend(crate::factory_state::into_base_drops(back));

@@ -39,7 +39,17 @@ mod tests {
         }
         let feet = g.player().body.pos;
         let at = BlockPos::new(feet.x as i32 + 2, feet.y as i32 + 3, feet.z as i32);
-        for name in ["base:chest", "base:furnace", "base:press", "base:assembler"] {
+        let names = [
+            "base:chest",
+            "base:furnace",
+            #[cfg(feature = "factory")]
+            "base:press",
+            #[cfg(feature = "factory")]
+            "base:assembler",
+            #[cfg(feature = "factory")]
+            "base:chest_vacuum",
+        ];
+        for name in names {
             g.set_block(at, g.registry().lookup(name).unwrap());
             let shown = title(&g, at);
             assert!(!shown.contains(':'), "{name} 的窗口标题是 {shown}");

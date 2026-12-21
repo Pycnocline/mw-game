@@ -85,6 +85,11 @@ pub enum RemoteCmd {
         /// 床的世界坐标。
         bed: [i32; 3],
     },
+    /// 用手持名单卡切换吸物箱过滤。服务端重新校验主手和目标。
+    VacuumCard {
+        /// 被点击的吸物箱坐标。
+        pos: [i32; 3],
+    },
     /// 死后重生。
     Respawn,
 }
@@ -100,6 +105,8 @@ pub enum Tell {
     Slept,
     /// 被拒时提示原因，并让本机重新允许按键重试；成功时收起死亡画面。
     Respawn,
+    /// 名单切换由服务端确认，客户端不预测箱内样品。
+    VacuumCard,
     /// 使用方块（工厂命令）：被拒时不提示；成功时按回执里的编码提示结果。
     Use,
 }
@@ -110,6 +117,7 @@ impl RemoteCmd {
         match self {
             Self::Eat { .. } | Self::Door { .. } => Tell::Fail,
             Self::Sleep { .. } => Tell::Slept,
+            Self::VacuumCard { .. } => Tell::VacuumCard,
             Self::Respawn => Tell::Respawn,
             _ => Tell::Quiet,
         }

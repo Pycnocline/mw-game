@@ -35,6 +35,7 @@ impl DropsSystem {
         DropsSystem {
             items: self.items.clone(),
             field: self.field.clone(),
+            fixed: self.fixed,
             ground_y: self.ground_y,
             max_stack: self.max_stack,
             ..DropsSystem::empty()

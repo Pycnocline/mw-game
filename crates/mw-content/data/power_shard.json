@@ -285,6 +285,22 @@
    "block": "base:energy_port_t7_w4",
    "tier": 7,
    "capacity": 87480
+  },
+  {
+   "block": "base:cable_support",
+   "tier": 7,
+   "capacity": 81000
+  },
+  {
+   "block": "base:cable_junction",
+   "tier": 7,
+   "capacity": 81000
+  },
+  {
+   "block": "base:grid_switch",
+   "tier": 7,
+   "capacity": 81000,
+   "switch": true
   }
  ],
  "fluid_generators": [
@@ -324,6 +340,28 @@
    }
   },
   {
+   "block": "base:steam_engine_t1",
+   "tier": 1,
+   "width": 1,
+   "max_output": 30,
+   "priority": 3,
+   "tank_ml": 4000,
+   "fuels": {
+    "steam": 250
+   }
+  },
+  {
+   "block": "base:steam_engine_t2",
+   "tier": 2,
+   "width": 1,
+   "max_output": 90,
+   "priority": 3,
+   "tank_ml": 16000,
+   "fuels": {
+    "steam": 250
+   }
+  },
+  {
    "block": "base:enriched_reactor_controller_t4",
    "tier": 4,
    "width": 3,
@@ -346,6 +384,26 @@
    "tank_ml": 20000,
    "fuels": {
     "hot_plasma": 720000
+   }
+  },
+  {
+   "block": "base:fuel_cell_controller_t3",
+   "tier": 3,
+   "width": 1,
+   "max_output": 270,
+   "priority": 2,
+   "tank_ml": 20000,
+   "out_ml": 20000,
+   "fuels": {
+    "hydrogen": 1000
+   },
+   "oxidizer": {
+    "fluid": "oxygen",
+    "permille": 500
+   },
+   "product": {
+    "fluid": "water",
+    "permille": 500
    }
   }
  ],

@@ -50,6 +50,8 @@ mod sorter_api;
 #[cfg(feature = "factory")]
 mod tank_api;
 #[cfg(feature = "factory")]
+mod vacuum;
+#[cfg(feature = "factory")]
 mod valve_api;
 pub use dimension_api::main_dimension_slug;
 #[cfg(feature = "factory")]

@@ -114,25 +114,28 @@ impl VoxelGame {
         #[cfg_attr(not(feature = "vault"), allow(unused_mut))]
         let mut opened_vault = None;
         let mut bench = false;
-        let mut used_door = used_actor;
-        let mut used_bed = false;
-        // 床铺提示先攒着：此时 `notices` 还被步进上下文借着，帧末再并进去。
-        let mut bed_notes: Vec<String> = Vec::new();
+        let mut used_block = used_actor;
+        // 交互提示先攒着：此时 `notices` 还被步进上下文借着，帧末再并进去。
+        let mut use_notes: Vec<String> = Vec::new();
         if !used_actor {
             if let Some(UseAction::Use(cell)) = out.action {
                 let p = pos(cell);
-                used_door = self.life_toggle_door(p)
-                    || self.use_openable(p, survival.as_deref(), &mut bed_notes)
-                    || self.use_puzzle(p, survival.as_deref(), &mut bed_notes);
-                if !used_door
+                used_block = self.life_toggle_door(p)
+                    || self.use_openable(p, survival.as_deref(), &mut use_notes)
+                    || self.use_puzzle(p, survival.as_deref(), &mut use_notes);
+                if !used_block
                     && self.registry.lookup(mw_sandbox::bed::BED_BLOCK).is_some()
                     && self.dim.streamer.world().block(p)
                         == self.registry.lookup(mw_sandbox::bed::BED_BLOCK)
                 {
-                    used_bed = true;
-                    bed_notes.extend(self.life_sleep(p));
+                    used_block = true;
+                    use_notes.extend(self.life_sleep(p));
                 }
-                if !used_door && !used_bed {
+                #[cfg(feature = "factory")]
+                if !used_block {
+                    used_block = self.use_vacuum_card(p, survival.as_deref(), &mut use_notes);
+                }
+                if !used_block {
                     #[cfg(feature = "factory")]
                     {
                         opened = self.factory_window_target(p);
@@ -146,8 +149,8 @@ impl VoxelGame {
                     {
                         tank = Some(p).filter(|&p| self.is_tank_at(p));
                     }
-                    let world = self.dim.streamer.world();
                     let base = &self.dim.simulation.state().base;
+                    let world = self.dim.streamer.world();
                     chest = (base.chests.is_chest(world, p) || self.is_disposal(p)).then_some(p);
                     furnace = base.furnaces.is_furnace(world, p).then_some(p);
                     #[cfg(feature = "vault")]
@@ -166,12 +169,12 @@ impl VoxelGame {
                     // 通用“使用方块”：工业线登记的右键交互（转动之类），不开窗口。
                     #[cfg(feature = "factory")]
                     if opened.is_none() {
-                        used_door = self.industry().is_some_and(|i| i.use_block(p));
+                        used_block = self.industry().is_some_and(|i| i.use_block(p));
                         if let Some(key) = self.industry().and_then(|i| i.take_notice()) {
-                            bed_notes.push(crate::i18n::tr(key));
+                            use_notes.push(crate::i18n::tr(key));
                         }
                     }
-                    if !used_door
+                    if !used_block
                         && opened.is_none()
                         && chest.is_none()
                         && furnace.is_none()
@@ -182,13 +185,13 @@ impl VoxelGame {
                     {
                         let normal = out.target.map_or(IVec3::Y, |h| h.normal);
                         let mut io = fx.io(survival.as_deref_mut());
-                        used_door = self.dispatch_use_block(p, normal, &mut io);
+                        used_block = self.dispatch_use_block(p, normal, &mut io);
                     }
                 }
             } else if input.use_pressed && out.action.is_none() && held.is_none() {
                 if let Some(hit) = out.target {
                     let mut io = fx.io(survival.as_deref_mut());
-                    used_door = self.dispatch_use_block(pos(hit.cell), hit.normal, &mut io);
+                    used_block = self.dispatch_use_block(pos(hit.cell), hit.normal, &mut io);
                 }
             }
         }
@@ -228,6 +231,10 @@ impl VoxelGame {
             drops: pack_drops,
             notices: &mut notices,
             #[cfg(feature = "factory")]
+            vacuum_enabled: crate::actions::vacuum::enabled(&self.dim.simulation),
+            #[cfg(feature = "factory")]
+            vacuum_changed: false,
+            #[cfg(feature = "factory")]
             industry_pool: self.industry_pool.as_ref(),
             times: &mut self.times,
             requests,
@@ -245,7 +252,7 @@ impl VoxelGame {
         self.advance_environment();
         let (autosave_due, save_notices) = self.tick_saving(update.evicted, dt);
         self.times.lap("save");
-        notices.extend(bed_notes);
+        notices.extend(use_notes);
         let name = self.holding_name(survival.as_deref(), held);
         (
             FrameOutput {
@@ -276,7 +283,7 @@ impl VoxelGame {
                 environment: self.environment_view(),
                 actors: self.dim.actors.instances(1.0),
             },
-            used_door || used_bed,
+            used_block,
         )
     }
 }

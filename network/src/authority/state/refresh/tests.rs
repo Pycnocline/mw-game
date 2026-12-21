@@ -59,6 +59,7 @@ pub(super) fn make_drop(id: u64, pos: [f32; 3], item: u32, count: u32) -> DropVi
         pos,
         vel: [0.0; 3],
         item,
+        data: 0,
         count,
         age: 0.0,
         delay: 0.0,

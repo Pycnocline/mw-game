@@ -38,6 +38,8 @@ pub const STORAGE: &str = "workshop_storage";
 pub struct FactoryState {
     /// 机器、电网与井口。
     pub industry: Industry,
+    /// 吸物箱的拍期与名单。物品只由宿主的容器域保管。
+    pub vacuum: crate::VacuumSite,
     /// 管线标签。
     pub conduits: Conduits,
     /// 储罐。
@@ -69,6 +71,7 @@ impl FactoryState {
         let shop = Workshop::with_catalog(registry, items, recipes)?;
         let mut industry = Industry::from_workshop(shop).with_wells(seed);
         industry.register_remote_use();
+        industry.register_switch_use();
         let mut conduits = Conduits::new(registry);
         let mut tanks = Tanks::new(registry);
         let mut frequencies = crate::frequency::Frequencies::new(registry);
@@ -102,6 +105,7 @@ impl FactoryState {
         Ok((
             Self {
                 industry,
+                vacuum: crate::VacuumSite::new(registry),
                 conduits,
                 tanks,
                 frequencies,
@@ -171,12 +175,15 @@ impl FactoryState {
             Ok(None) => {}
             Err(e) => eprintln!("存档里的冶炼物料状态读取失败，已跳过：{e}"),
         }
-        Ok(())
+        self.vacuum.restore(store)
     }
 
     /// 保存全部工厂域，返回失败的域与原因。
     pub fn save_domains(&mut self, store: &mut dyn StateStore) -> Vec<String> {
         let mut failed = self.industry.save_state(store);
+        if let Err(e) = self.vacuum.persist(store) {
+            failed.push(e);
+        }
         if let Err(e) = residency::save(&self.industry.shop.factory, store) {
             failed.push(e);
         }

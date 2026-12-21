@@ -114,12 +114,14 @@ impl AuthorityState {
     /// 世界账本里的去重记录与崩溃前一致。
     pub(super) fn world_part(&self, name: &str, writer: (u64, u64), payload: &[u8]) -> Part {
         let pre = self.world.revision(name).unwrap_or(0);
-        let name = super::state::qualify(name, &self.cur_dim);
         let mut stage = writer.0.to_le_bytes().to_vec();
         stage.extend_from_slice(&writer.1.to_le_bytes());
+        if name == mw_mod_drops::DROPS_ID {
+            super::drop_replay::header(self, &mut stage);
+        }
         stage.extend_from_slice(payload);
         Part {
-            name,
+            name: super::state::qualify(name, &self.cur_dim),
             pre,
             post: pre + 1,
             stage,

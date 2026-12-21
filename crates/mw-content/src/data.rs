@@ -35,6 +35,9 @@ pub struct CableDef {
     pub tier: u8,
     /// Units per second.
     pub capacity: u64,
+    /// A line switch: a cable that can be opened and closed by hand.
+    #[serde(default)]
+    pub switch: bool,
 }
 
 /// A generator that burns fluid from its own input tank, fed by pipes.
@@ -49,6 +52,22 @@ pub struct FluidGeneratorDef {
     pub tank_ml: u32,
     /// Fluid key to milliunits of energy per millilitre.
     pub fuels: BTreeMap<String, u64>,
+    /// Second input tank: drawn alongside the fuel (fuel cells).
+    #[serde(default)]
+    pub oxidizer: Option<ReagentDef>,
+    /// First output tank: filled as the fuel burns (fuel cells make water).
+    #[serde(default)]
+    pub product: Option<ReagentDef>,
+    /// Size of the output tank in millilitres; needed with `product`.
+    #[serde(default)]
+    pub out_ml: u32,
+}
+
+/// A fluid taken or made per millilitre of fuel, in thousandths of a millilitre.
+#[derive(Deserialize)]
+pub struct ReagentDef {
+    pub fluid: String,
+    pub permille: u64,
 }
 
 /// A block that joins cables of `high_tier` and the tier below.

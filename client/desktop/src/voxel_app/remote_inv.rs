@@ -23,8 +23,8 @@ pub(super) struct RemoteInv {
     latest: Option<(bool, Vec<u8>)>,
     /// 已经问过服务端、等着开窗的箱子。
     awaiting_chest: Option<BlockPos>,
-    /// 窗口开着的箱子或熔炉发过命令，等命令落定后重新取一次服务端内容。
-    chest_dirty: bool,
+    /// 箱子或熔炉发过命令、吸物箱附近的掉落减少，等命令落定后重新取一次服务端内容。
+    pub(super) chest_dirty: bool,
     /// 距上次向服务端取容器内容过去的秒数。
     box_poll: f32,
     /// 结论要告诉玩家的命令（进食、开门、睡觉）。
@@ -39,13 +39,24 @@ impl RemoteInv {
         self.latest = Some((creative, data));
     }
 
-    /// 服务端箱子内容到了。返回是否要开窗（本机正等着这一格）；窗口里已开着的箱子是刷新。
-    pub(super) fn chest_arrived(&mut self, pos: BlockPos) -> Option<bool> {
+    /// 返回开窗、刷新或忽略。有命令在途时保留刷新标记，等预测落定再取一次，避免错过最后一份发布。
+    pub(super) fn chest_arrived(
+        &mut self,
+        pos: BlockPos,
+        current: Option<BlockPos>,
+    ) -> Option<bool> {
         if self.awaiting_chest == Some(pos) {
             self.awaiting_chest = None;
             return Some(true);
         }
-        None
+        if current != Some(pos) {
+            return None;
+        }
+        if !self.settled() {
+            self.chest_dirty = true;
+            return None;
+        }
+        Some(false)
     }
 
     /// 没有命令在途。
@@ -100,6 +111,12 @@ fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
             slot,
             count,
             expect_rev: 0,
+        },
+        // 只使用原格；与放置共用线上的主手命令，命中面不参与名单判定。
+        RemoteCmd::VacuumCard { pos } => SessionCmd::UseBlock {
+            pos,
+            face: 2,
+            look: mw_world::LOOK_NONE,
         },
         RemoteCmd::Eat { slot } => SessionCmd::Eat { slot },
         RemoteCmd::Door { lower } => SessionCmd::Door { lower },
@@ -168,8 +185,9 @@ impl Play {
         {
             self.remote_inv.chest_dirty = true;
         }
-        cmds.extend(self.game.remote_use_cmds());
+        // 同帧切换到名单卡并右键时，让服务端先看到正确的主手。
         cmds.extend(self.game.remote_select_cmd());
+        cmds.extend(self.game.remote_use_cmds());
         cmds.extend(self.game.remote_attack_cmd());
         cmds.extend(self.game.remote_pickups((dt * 1000.) as u32));
         for cmd in cmds {
@@ -221,5 +239,26 @@ impl Play {
             Ok(selected) => self.game.adopt_server_selection(selected),
             Err(e) => eprintln!("服务端背包无法装入：{e}"),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn chest_reply_during_pending_command_defers_refresh_without_opening_a_closed_window() {
+        let mut inv = RemoteInv::default();
+        let at = BlockPos::new(2, 3, 4);
+        let key = PredictionId(std::num::NonZeroU64::MIN);
+        inv.pending.insert(key);
+        assert_eq!(inv.chest_arrived(at, None), None);
+        assert!(!inv.chest_dirty);
+        assert_eq!(inv.chest_arrived(at, Some(at)), None);
+        assert!(inv.chest_dirty);
+        assert!(inv.settle(key));
+        assert_eq!(inv.chest_arrived(at, Some(at)), Some(false));
+        inv.awaiting_chest = Some(at);
+        assert_eq!(inv.chest_arrived(at, None), Some(true));
     }
 }

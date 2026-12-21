@@ -78,7 +78,7 @@ impl Play {
         chunk: Chunk,
         drops: Vec<SceneDrop>,
     ) {
-        self.game.apply_remote_scene(
+        if self.game.apply_remote_scene_for_box(
             pos,
             revision,
             chunk,
@@ -88,7 +88,10 @@ impl Play {
                 pos_mm: d.pos_mm,
                 count: d.count,
             }),
-        );
+            self.vui.open_box_pos(),
+        ) {
+            self.remote_inv.chest_dirty = true;
+        }
     }
     pub(super) fn install_wildlife(&mut self, view: WildlifeView) {
         self.game.apply_remote_wildlife(

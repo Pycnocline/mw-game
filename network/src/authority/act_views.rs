@@ -80,6 +80,10 @@ pub(super) fn stack_of(
     names: &NameTable,
     items: &ItemRegistry,
 ) -> Option<DropStack> {
+    // 服务端未接入原存档的数据号表，不能把有数据的物品降为普通物品。
+    if view.data != 0 {
+        return None;
+    }
     let name = names.names().get(view.item as usize)?;
     let bare = name.strip_prefix("base:").unwrap_or(name);
     let key = [name.as_str(), bare]
@@ -154,10 +158,12 @@ mod tests {
             pos: [1.0, 2.0, 3.0],
             vel: [0.0; 3],
             item,
+            data: 0,
             count: 3,
             age: 0.0,
             delay: 0.0004,
         };
+        assert!(stack_of(&DropView { data: 1, ..view(0) }, &names, &items).is_none());
         let pile = stack_of(&view(0), &names, &items).unwrap();
         assert_eq!(pile.key, ResKey::plain("sand"));
         assert_eq!((pile.count, pile.delay_ms), (3, 1));

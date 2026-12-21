@@ -128,13 +128,13 @@ const ENRICHED_T1: u32 = 17;
 const HOT_PLASMA: u32 = 21;
 
 /// 高档电源带同档压碎机：`source` 在 x=0，同档电缆在 x=1、2，压碎机在 x=3。
-fn high_tier_run(source: &str, cable: &str, crusher: &str, fluid: u32) -> (u64, u32) {
+fn high_tier_run(source: &str, cable: &str, crusher: &str, fluid: u32, ml: u32) -> (u64, u32) {
     let g = game();
     let mut ind = Industry::new(g.registry()).unwrap();
     let (world, events) = row(&g, &[(0, source), (1, cable), (2, cable), (3, crusher)]);
     ind.apply(&world, &events);
     ind.with_machine(at(0), |m| {
-        m.tanks_in[0].write().unwrap().fill(fluid, 100).unwrap()
+        m.tanks_in[0].write().unwrap().fill(fluid, ml).unwrap()
     })
     .unwrap();
     let ore = ind.items().id("copper_ore").unwrap().0;
@@ -154,6 +154,7 @@ fn enriched_reactor_is_a_stable_tier4_source() {
         "base:cable_t4",
         "base:crusher_t4",
         ENRICHED_T1,
+        100,
     );
     assert_eq!(max, 2430, "三个四级发电口共 2430");
     assert!(made > 0, "四档压碎机应有产出");
@@ -166,7 +167,31 @@ fn plasma_turbine_is_a_tier5_source() {
         "base:cable_t5",
         "base:crusher_t5",
         HOT_PLASMA,
+        100,
     );
     assert_eq!(max, 4860);
     assert!(made > 0, "五档压碎机应有产出");
+}
+
+#[test]
+fn medium_and_large_steam_engines_are_tier1_and_tier2_sources() {
+    // 额定输出来自分片表（待平衡）：中型 30、大型 90；同档电缆与压碎机能被带动。
+    let (max, made) = high_tier_run(
+        "base:steam_engine_t1",
+        "base:cable_t1",
+        "base:crusher",
+        STEAM,
+        2000,
+    );
+    assert_eq!(max, 30);
+    assert!(made > 0, "一档压碎机应有产出");
+    let (max, made) = high_tier_run(
+        "base:steam_engine_t2",
+        "base:cable_t2",
+        "base:crusher_t2",
+        STEAM,
+        2000,
+    );
+    assert_eq!(max, 90);
+    assert!(made > 0, "二档压碎机应有产出");
 }

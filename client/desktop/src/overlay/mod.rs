@@ -30,6 +30,7 @@ mod say;
 mod stage;
 mod status_draw;
 mod vitals_draw;
+mod web_console;
 
 pub use clock::DayClock;
 pub use hud::HudInfo;
@@ -44,6 +45,8 @@ pub struct Overlay {
     pub clock: DayClock,
     pub waypoints: Waypoints,
     waypoints_ready: bool,
+    /// 本机网页控制台，设置了 `MW_WEB_CONSOLE_PORT` 才有。
+    web: Option<web_console::WebConsole>,
     /// F1 隐藏全部 HUD。
     pub shown: bool,
     /// F3 调试信息。
@@ -96,6 +99,7 @@ impl Overlay {
             clock: DayClock::default(),
             waypoints: Waypoints::default(),
             waypoints_ready: false,
+            web: web_console::WebConsole::from_env(world.clone()),
             shown: true,
             debug: false,
             probe_panel: false,
@@ -236,6 +240,9 @@ impl Overlay {
         self.follow_dimension(game);
         self.clock.sync_from_environment(&game.environment_view());
         self.clock.freeze(game.time_frozen());
+        if let Some(web) = &mut self.web {
+            web.tick(game, &self.waypoints);
+        }
         if self.minimap || self.map.open {
             let p = game.player().body.pos;
             let src = map_source::WorldColumns(game);

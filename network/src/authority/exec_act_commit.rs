@@ -94,7 +94,8 @@ pub(super) fn commit(
         Some(HandoffKind::Relic) => Handoff::Relic,
         None => Handoff::None,
     };
-    let logged = st.log_parts(Ledger::Command, who, handoff, parts, &expected.encode())?;
+    let game_op = (player, op, st.world.now_ms(), who.3);
+    let logged = st.log_parts(Ledger::Command, game_op, handoff, parts, &expected.encode())?;
     let mut receipt = expected;
     if let Some((target, payload)) = world_write {
         let expected_revision = st.world.revision(target).unwrap_or(0);
@@ -115,6 +116,12 @@ pub(super) fn commit(
     // 世界写者已成功；玩家表与容器的提交对已核对的修订不可失败。
     st.players.commit_stage(player_stage, st.world.now_ms());
     st.chests.commit(containers, st.world.now_ms());
+    for (pos, block) in terrain.iter() {
+        st.track_vacuum_block(
+            pos,
+            Some(block) == st.block_table.id(mw_factory_host::VACUUM_BLOCK),
+        );
+    }
     let touched: std::collections::BTreeSet<ChunkPos> =
         terrain.iter().map(|(p, _)| chunk_of_cell(p)).collect();
     for pos in touched {

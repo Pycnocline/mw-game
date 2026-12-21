@@ -27,6 +27,7 @@ impl Field for FlatField {
 /// 管理世界掉落物重力沉降、同种合并与玩家靠近拾取的运行时系统。
 pub struct DropsSystem {
     pub(crate) now_ms: u64,
+    pub(crate) fixed: bool,
     pub(crate) ground_y: i32,
     pub(crate) max_stack: u32,
     pub(crate) total_spawned: u64,
@@ -50,6 +51,7 @@ impl DropsSystem {
     pub fn empty() -> Self {
         Self {
             now_ms: 0,
+            fixed: false,
             ground_y: 0,
             max_stack: 64,
             total_spawned: 0,
@@ -77,6 +79,59 @@ impl DropsSystem {
 
     pub(crate) fn item_sum(&self) -> u64 {
         self.drops.iter().map(|d| u64::from(d.count)).sum()
+    }
+
+    /// 两端点量化到同一个绝对时间网格，分段推进不会产生浮点余量。
+    fn motion(&mut self, from_ms: u64, to_ms: u64) {
+        if !self.drops.is_empty() && to_ms > from_ms {
+            let (steps, dt) = if self.fixed {
+                let frame = |ms| u128::from(ms) * 64 / 1000;
+                (frame(to_ms) - frame(from_ms), 1.0 / 64.0)
+            } else {
+                (1, (to_ms - from_ms) as f32 / 1000.0)
+            };
+            let flat = FlatField {
+                ground_y: self.ground_y,
+            };
+            let field: &dyn Field = match &self.field {
+                Some(f) => f.as_ref(),
+                None => &flat,
+            };
+            let (items, fallback) = (self.items.as_deref(), self.max_stack);
+            let limit = |item: u32| match items {
+                Some(r) if (item as usize) < r.len() => r.max_stack(mw_items::ItemId(item)),
+                _ => fallback,
+            };
+            for _ in 0..steps {
+                self.drops.tick(dt, field, &limit);
+                if self.drops.is_empty() {
+                    break;
+                }
+            }
+        }
+    }
+
+    /// 将掉落物推进到当前游戏毫秒（可位于两个世界刻中间）。不推进其他系统。
+    pub fn sample_now(world: &mut mw_runtime::World) -> Result<(), mw_runtime::CommandError> {
+        let Some((_, snap)) = world.snapshot_of::<DropsSnapshot>(DROPS_ID) else {
+            return Ok(());
+        };
+        if snap.drop_count == 0 || snap.now_ms >= world.now_ms() {
+            return Ok(());
+        }
+        world.install_host_result(DROPS_ID, vec![0]).map(|_| ())
+    }
+
+    /// 独立服重放交接前补一刻物理。保持世界钟不动，也不重发已消费的通知。
+    pub fn replay_physics_tick(
+        world: &mut mw_runtime::World,
+        from_ms: u64,
+        to_ms: u64,
+    ) -> Result<(), mw_runtime::CommandError> {
+        let mut payload = vec![0];
+        payload.extend_from_slice(&from_ms.to_le_bytes());
+        payload.extend_from_slice(&to_ms.to_le_bytes());
+        world.install_host_result(DROPS_ID, payload).map(|_| ())
     }
 
     fn wake(&self) -> Wake {
@@ -110,22 +165,7 @@ impl System for DropsSystem {
     fn tick(&mut self, ctx: &mut Context<'_>) -> Wake {
         let moving = !self.drops.is_empty();
         let now = ctx.now_ms();
-        if !self.drops.is_empty() && now > self.now_ms {
-            let dt = (now - self.now_ms) as f32 / 1000.0;
-            let flat = FlatField {
-                ground_y: self.ground_y,
-            };
-            let field: &dyn Field = match &self.field {
-                Some(f) => f.as_ref(),
-                None => &flat,
-            };
-            let (items, fallback) = (self.items.as_deref(), self.max_stack);
-            let limit = |item: u32| match items {
-                Some(r) if (item as usize) < r.len() => r.max_stack(mw_items::ItemId(item)),
-                _ => fallback,
-            };
-            self.drops.tick(dt, field, &limit);
-        }
+        self.motion(self.now_ms, now);
         self.now_ms = now;
         for ev in self.queued.drain(..) {
             ctx.emit(ev);
@@ -153,7 +193,27 @@ impl System for DropsSystem {
 
     /// 载荷以 `0x01` 开头时是 [`crate::DropsStage`] 的编码，由编排层核对后提交，
     /// 回执输出是新的域修订（u64 小端）；否则按旧文本命令处理。
-    fn command_as(&mut self, _player: u64, now_ms: u64, payload: &[u8]) -> Result<Vec<u8>, String> {
+    fn command_as(&mut self, player: u64, now_ms: u64, payload: &[u8]) -> Result<Vec<u8>, String> {
+        // 仅宿主零号写者可提交物理采样和重放。网络命令只接受动作或文本。
+        if player == 0 && payload.first() == Some(&0) {
+            if payload.len() == 1 && self.fixed && self.now_ms < now_ms {
+                self.motion(self.now_ms, now_ms);
+            } else {
+                if payload.len() != 17 || (!self.dirty && self.drops.is_empty()) {
+                    return Err("掉落物物理步非法".into());
+                }
+                let from = u64::from_le_bytes(payload[1..9].try_into().unwrap());
+                let to = u64::from_le_bytes(payload[9..].try_into().unwrap());
+                if to <= from {
+                    return Err("掉落物物理步非法".into());
+                }
+                self.motion(from, to);
+                self.queued.clear();
+                self.dirty = false;
+            }
+            self.now_ms = now_ms;
+            return Ok(Vec::new());
+        }
         if payload.first() != Some(&1) {
             return self.command(now_ms, payload);
         }
@@ -172,6 +232,7 @@ impl System for DropsSystem {
                 pos: d.pos,
                 vel: d.vel,
                 item: d.item,
+                data: self.drops.data_of(d.id),
                 count: d.count,
                 age: d.age,
                 delay: d.delay,

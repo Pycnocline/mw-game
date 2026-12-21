@@ -55,7 +55,13 @@ fn check(
     let loaded = st
         .world
         .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
-        .is_some_and(|(_, t)| t.chunks.contains_key(&target));
+        .and_then(|(_, t)| t.chunks.get(&target))
+        .is_some_and(|chunk| {
+            let cell = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
+            let old = chunk.get(cell.local());
+            Some(old) != st.block_table.id(mw_factory_host::VACUUM_BLOCK)
+                && (block != mw_factory_host::VACUUM_BLOCK || old == mw_world::AIR)
+        });
     if !st.block_names.contains(block) || st.grants.can_edit(ticket, target).is_none() || !loaded {
         return Err(anyhow!("place not allowed"));
     }
@@ -139,7 +145,7 @@ fn submit(
     let logged = st
         .log_parts(
             Ledger::Command,
-            who,
+            (player, op, st.world.now_ms(), who.3),
             Handoff::None,
             parts,
             &expected.encode(),
@@ -169,6 +175,9 @@ fn submit(
     // 地形已写入，玩家扣料对已核对的修订不可失败。
     st.players.commit_stage(take, st.world.now_ms());
     st.chests.commit(boxes, st.world.now_ms());
+    if let AuthorityCommand::PlaceBlock { pos, block } = cmd {
+        st.track_vacuum_block(*pos, block == mw_factory_host::VACUUM_BLOCK);
+    }
     st.sessions
         .commit(player, op, receipt.encode().to_vec())
         .map_err(|_| anyhow!("session commit failed"))?;

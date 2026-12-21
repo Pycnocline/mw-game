@@ -55,7 +55,10 @@ pub(super) fn current_rev(st: &mut AuthorityState, rec: &Record, name: &str) -> 
     } else if super::state::split_qualified(name)?.0 == CONTAINERS_ID {
         let (_, dim) = super::state::split_qualified(name)?;
         Ok(st.in_dim(&dim, |st| st.chests.rev())?)
-    } else if super::state::split_qualified(name)?.0 == FACTORY_ID {
+    } else if matches!(
+        super::state::split_qualified(name)?.0,
+        FACTORY_ID | super::factory::card::DOMAIN
+    ) {
         super::factory::current_rev(st, name)
     } else {
         // 世界里的域（地形、掉落，以及之后注册的容器等）：修订由该维度的世界给出，

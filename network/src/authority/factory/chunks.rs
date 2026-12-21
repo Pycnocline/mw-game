@@ -1,11 +1,11 @@
-//! 工厂占用的区块清单：存档边界写出，开服时先登记为常驻，工厂才不会因为没人走近而停转，
+//! 工厂镜像同步与占用的区块清单：存档边界写出，开服时先登记为常驻，工厂才不会因为没人走近而停转，
 //! 也不会与崩溃重放对不上账（见 `docs/design/foundation/tick-input-log.md` 第 9 节）。
 
-use super::FactoryHost;
+use super::{FactoryHost, TerrainSnapshot};
 use anyhow::{anyhow, bail, Result};
 use mw_save::StateStore;
-use mw_world::ChunkPos;
-use std::collections::BTreeSet;
+use mw_world::{BlockPos, ChunkPos, LocalPos, CHUNK_SIZE};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// 清单的存档域名；额外维度写在各自的维度命名空间里。
 pub(super) const CHUNKS_STATE: &str = "authority-factory-chunks";
@@ -70,6 +70,34 @@ fn region_files(dir: &std::path::Path) -> Vec<[i32; 3]> {
 }
 
 impl FactoryHost {
+    /// 把快照里的新区块与已变区块同步进镜像，再处理产生的方块事件。
+    pub(super) fn sync(&mut self, snap: &TerrainSnapshot, revs: &BTreeMap<[i32; 3], u64>) {
+        for (&pos, chunk) in &snap.chunks {
+            let rev = revs.get(&[pos.x, pos.y, pos.z]).copied().unwrap_or(0);
+            if self.mirror.chunk(pos).is_none() {
+                self.mirror.insert_chunk(pos, chunk.clone());
+            } else if self.seen.get(&pos) != Some(&rev) {
+                for x in 0..CHUNK_SIZE as u8 {
+                    for y in 0..CHUNK_SIZE as u8 {
+                        for z in 0..CHUNK_SIZE as u8 {
+                            let local = LocalPos::new(x, y, z);
+                            let new = chunk.get(local);
+                            let at = BlockPos::new(
+                                pos.x * CHUNK_SIZE + i32::from(x),
+                                pos.y * CHUNK_SIZE + i32::from(y),
+                                pos.z * CHUNK_SIZE + i32::from(z),
+                            );
+                            if self.mirror.chunk(pos).is_some_and(|c| c.get(local) != new) {
+                                self.mirror.set_block(at, new);
+                            }
+                        }
+                    }
+                }
+            }
+            self.seen.insert(pos, rev);
+        }
+    }
+
     /// 存档里没有区块清单时（单机存档第一次交给服务端）扫一遍区域文件，找出含工厂方块的区块。
     /// 只看调色板，不逐格扫描；读不出的区块跳过，不挡开服。
     pub(super) fn scan_saved(&self, store: &mut mw_save::DirStore) -> Vec<ChunkPos> {
@@ -98,9 +126,16 @@ fn region_offsets() -> impl Iterator<Item = (i32, i32, i32)> {
 impl FactoryHost {
     /// 把当前含工厂方块的区块清单写进当前批次。
     pub(super) fn save_chunks(&self, store: &mut dyn StateStore) -> Result<()> {
-        let list = self
+        let mut list = self
             .state
             .factory_chunks(&self.mirror, &|id| self.containers.is_container_block(id));
+        // 新放置的吸物箱可能在区块镜像下次同步前就遇到保存。
+        list.extend(
+            self.state
+                .vacuum
+                .positions()
+                .map(|[x, y, z]| mw_world::BlockPos::new(x, y, z).chunk()),
+        );
         store.write_state(CHUNKS_STATE, &encode(&list))?;
         Ok(())
     }

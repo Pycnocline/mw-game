@@ -62,6 +62,7 @@ fn run() -> Result<(), String> {
     let services = Arc::new(Services {
         view: Arc::new(FileSource::new(views)),
         map,
+        commands: None,
     });
     serve_with(listener, gateway, services, ServeConfig::default()).map_err(|e| e.to_string())
 }

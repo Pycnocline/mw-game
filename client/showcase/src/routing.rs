@@ -122,6 +122,10 @@ pub fn check(game: &mut VoxelGame, label: &str) -> Result<Vec<String>, String> {
 /// 读档后从请求箱取走几件，调度网应补回目标数。
 pub fn verify(game: &mut VoxelGame) -> Result<Vec<String>, String> {
     goto(game, at(1))?;
+    // 两个请求箱分属主管北侧和东侧的区块。存档能直接读到库存，补货还要等管网接通。
+    for (dx, dz, _) in ASKERS {
+        wait_loaded(game, asker(dx, dz).1)?;
+    }
     settle(game, 30);
     let (_, chest) = asker(ASKERS[0].0, ASKERS[0].1);
     let id = item(game, ASKERS[0].2)?;
