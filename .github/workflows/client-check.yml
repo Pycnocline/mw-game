@@ -77,21 +77,29 @@ jobs:
       - name: 安装声卡开发包
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev pkg-config
+          sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev pkg-config sccache
       - name: 准备工具链
         run: |
           rustup toolchain install 1.85.1 --profile minimal
           rustup default 1.85.1
+      # 工作区自己的包每次检出后文件时间戳都变，cargo 的目标目录缓存挡不住整体重编；
+      # 改用 sccache 按内容缓存编译结果（本地磁盘模式，缓存目录交给 actions/cache）。
       - uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            client/target
-          key: cargo-${{ runner.os }}-client-play-tests-${{ hashFiles('client/Cargo.lock') }}
-          restore-keys: cargo-${{ runner.os }}-client-play-tests-
+            ~/.cache/sccache
+          key: sccache-${{ runner.os }}-client-play-tests-${{ github.sha }}
+          restore-keys: sccache-${{ runner.os }}-client-play-tests-
       # 地形流式加载的测试在调试配置、双核运行器上会超时，所以不用调试配置；
       # 用 ci-test（发布配置降到 opt-level 1）省编译时间。
       - name: mw-play 测试
         working-directory: client
-        run: cargo test -p mw-play --locked --profile ci-test
+        env:
+          RUSTC_WRAPPER: sccache
+          SCCACHE_DIR: /home/runner/.cache/sccache
+          SCCACHE_CACHE_SIZE: 2G
+        run: |
+          cargo test -p mw-play --locked --profile ci-test
+          sccache --show-stats
