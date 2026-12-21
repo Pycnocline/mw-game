@@ -6,7 +6,7 @@
 
 use crate::FactoryState;
 use mw_gridstore::power_monitoring_later::OutageReason;
-use mw_machine::{Block, MachineView, Status};
+use mw_machine::{Diagnosis, MachineView, Resource};
 use mw_power::{LinkKind, TermStatus, Wait};
 use mw_world::BlockPos;
 
@@ -29,10 +29,12 @@ pub struct MachineWindow {
     /// 状态大类。
     pub state: WindowState,
     /// 原因编码：停摆时 1 过压、2 档位不符、3 无供电、4 电量不足、5 端口限流、6 线路过载；
-    /// 闲置时 1 无订单、2 档位太低、3 缺输入、4 输出满、5 槽位忙、6 缺流体、7 流体满；0 为无。
+    /// 闲置时 1 没有配方、2 档位太低、3 缺料、4 输出满、5 输出罐满、6 开关件停机；0 为无。
     pub reason: u8,
-    /// 原因涉及的物品键（缺输入、输出满时），否则空。
+    /// 放不下的产物：物品键（输出满）或流体键（输出罐满），否则空。
     pub reason_item: String,
+    /// 缺料时缺哪几种、差多少。
+    pub missing: Vec<MissingRow>,
     /// 最靠前批次的进度与总时长（毫秒），没有批次为 `(0, 0)`。
     pub progress: (u64, u64),
     /// 已耗能量（毫单位）。
@@ -64,6 +66,19 @@ pub struct OutageRow {
     pub pos: [i32; 3],
     /// 是断电（无供电、无路径）；否则是其他原因的暂停。
     pub blackout: bool,
+}
+
+/// 缺的一种料。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MissingRow {
+    /// 物品键或流体键。
+    pub key: String,
+    /// 是否为流体（量的单位是毫升）。
+    pub fluid: bool,
+    /// 现有量。
+    pub have: u32,
+    /// 做一批需要的量。
+    pub need: u32,
 }
 
 /// 窗口里列出的一条配方：编号、需要的与产出的物品（稳定物品键与件数）。
@@ -130,36 +145,44 @@ impl FactoryState {
                 .filter_map(|(id, e)| Some((name(*id)?, *e)))
                 .collect(),
         });
+        let diagnosis = ind.shop.diagnose(pos);
+        let fluid = |id: u32| ind.fluid_key(id).unwrap_or_default().to_owned();
+        let (state, reason, reason_item, missing) = match diagnosis {
+            None | Some(Diagnosis::NoRecipe) => (WindowState::Idle, 1, None, vec![]),
+            Some(Diagnosis::Running) => (WindowState::Running, 0, None, vec![]),
+            Some(Diagnosis::NoPower(w)) => {
+                let code = wait_code(w, |i| ind.link_kind(i));
+                (WindowState::Paused, code, None, vec![])
+            }
+            Some(Diagnosis::TierTooLow) => (WindowState::Idle, 2, None, vec![]),
+            Some(Diagnosis::Missing(list)) => {
+                let rows = list
+                    .into_iter()
+                    .filter_map(|s| {
+                        let (key, is_fluid) = match s.what {
+                            Resource::Item(i) => (name(i)?, false),
+                            Resource::Fluid(f) => (fluid(f), true),
+                        };
+                        Some(MissingRow {
+                            key,
+                            fluid: is_fluid,
+                            have: s.have,
+                            need: s.need,
+                        })
+                    })
+                    .collect();
+                (WindowState::Idle, 3, None, rows)
+            }
+            Some(Diagnosis::OutputBlocked(i)) => (WindowState::Idle, 4, name(i), vec![]),
+            Some(Diagnosis::FluidBlocked(f)) => (WindowState::Idle, 5, Some(fluid(f)), vec![]),
+            Some(Diagnosis::Switched) => (WindowState::Idle, 6, None, vec![]),
+        };
         let machine = ind.read_machine(pos, |m| {
-            let (state, reason, item) = match m.status() {
-                Status::Running => (WindowState::Running, 0, None),
-                Status::Paused(w) => (
-                    WindowState::Paused,
-                    wait_code(w, |i| ind.link_kind(i)),
-                    None,
-                ),
-                Status::Idle(b) => {
-                    let (code, item) = match b {
-                        Block::NoOrder => (1, None),
-                        Block::TierTooLow => (2, None),
-                        Block::MissingInput(i) => (3, Some(i)),
-                        Block::OutputFull(i) => (4, Some(i)),
-                        Block::SlotsBusy => (5, None),
-                        Block::MissingFluid(_) => (6, None),
-                        Block::FluidFull(_) => (7, None),
-                        Block::Switched => (8, None),
-                    };
-                    (WindowState::Idle, code, item)
-                }
-            };
             let progress = m
                 .batches()
                 .first()
                 .map_or((0, 0), |b| (b.progress_ms, b.duration_ms));
             (
-                state,
-                reason,
-                item.and_then(name).unwrap_or_default(),
                 progress,
                 m.energy_used(),
                 stacks(m.input.items()),
@@ -191,20 +214,15 @@ impl FactoryState {
             })
             .collect();
         let choice = ind.read_machine(pos, |m| m.recipe_choice()).flatten();
-        let (state, reason, reason_item, progress, energy, inputs, outputs) = machine.unwrap_or((
-            WindowState::Idle,
-            0,
-            String::new(),
-            (0, 0),
-            0,
-            vec![],
-            vec![],
-        ));
+        // 发电机没有机器诊断，保持闲置且不给原因。
+        let reason = if machine.is_some() { reason } else { 0 };
+        let (progress, energy, inputs, outputs) = machine.unwrap_or_default();
         Some(MachineWindow {
             rev,
             state,
             reason,
-            reason_item,
+            reason_item: reason_item.unwrap_or_default(),
+            missing,
             progress,
             energy,
             inputs,

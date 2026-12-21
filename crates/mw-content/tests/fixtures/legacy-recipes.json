@@ -15,7 +15,7 @@
 {"id":"chest_iron","station":"workbench","shape":["I I"," X ","I I"],"key":{"I":"iron_plate","X":"chest_copper"},"output":{"item":"chest_iron","count":1}},
 {"id":"gear","station":"workbench","shape":[" I ","I I"," I "],"key":{"I":"iron_ingot"},"output":{"item":"gear","count":1}},
 {"id":"labeler","station":"workbench","shape":["IC"," P"],"key":{"I":"iron_ingot","C":"circuit","P":"iron_plate"},"output":{"item":"labeler","count":1}},
-{"id":"flow_tool","station":"workbench","shape":["IG"," P"],"key":{"I":"iron_ingot","G":"gear","P":"iron_plate"},"output":{"item":"flow_tool","count":1}},
+{"id":"flow_tool","station":"workbench","shape":["I","S"],"key":{"I":"iron_ingot","S":"stick"},"output":{"item":"flow_tool","count":1}},
 {"id":"fluid_pipe","station":"workbench","shape":["TTT"],"key":{"T":"iron_tube"},"output":{"item":"fluid_pipe","count":3}},
 {"id":"tank","station":"workbench","shape":["G G","G G","GGG"],"key":{"G":"glass"},"output":{"item":"tank","count":1}},
 {"id":"pipe_t1","station":"workbench","shape":["PX"],"key":{"P":"pipe","X":"copper_plate"},"output":{"item":"pipe_t1","count":1}},

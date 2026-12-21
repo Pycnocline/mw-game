@@ -77,13 +77,12 @@
    "id": "flow_tool",
    "station": "workbench",
    "shape": [
-    "IG",
-    " P"
+    "I",
+    "S"
    ],
    "key": {
     "I": "iron_ingot",
-    "G": "gear",
-    "P": "iron_plate"
+    "S": "stick"
    },
    "output": {
     "item": "flow_tool",

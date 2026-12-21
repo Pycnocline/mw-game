@@ -38,6 +38,8 @@ pub(super) struct NodeRun {
     pub(super) dests: Vec<Dest>,
     pub(super) cfg: NodeCfg,
     pub(super) waiting: Option<Blocked>,
+    /// 上一包到站时目的地没收完。只给堵塞提示用，不存档。
+    pub(super) refused: bool,
     pub(super) flights: Vec<Flight>,
 }
 
@@ -91,7 +93,8 @@ impl NodeRun {
                 return;
             }
         }
-        self.waiting = Some(if saw_cargo {
+        // 目的地全满时上面一件也不会抽，要看源里到底有没有货。
+        self.waiting = Some(if saw_cargo || src.peek(&|_| true).is_some() {
             Blocked::ReceiverFull
         } else {
             Blocked::SourceEmpty
@@ -125,7 +128,8 @@ impl NodeRun {
                 }),
             _ => 0,
         };
-        if took < f.stack.count {
+        self.refused = took < f.stack.count;
+        if self.refused {
             let rest = Stack {
                 count: f.stack.count - took,
                 ..f.stack

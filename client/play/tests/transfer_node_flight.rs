@@ -91,3 +91,22 @@ fn cargo_places_cover_node_and_plain_pipe_cargo_with_neighbours() {
     assert_eq!(p.to, Some([2, 1, 0]), "只有一格时往目的地去");
     assert_eq!((p.permille, p.count), (500, 4));
 }
+
+#[test]
+fn a_node_whose_destinations_are_all_full_is_reported_as_jammed() {
+    let mut fx = build();
+    let (dust, ore) = (fx.id("copper_dust"), fx.id("copper_ore"));
+    for pos in [z(2, 0), z(3, 0), z(5, 1)] {
+        let chest = fx.cont.chest_at(&fx.world, pos).unwrap();
+        let fill = mw_logistics::Stack {
+            item: ore,
+            count: 1_000_000,
+        };
+        while chest.write().unwrap().give(fill) > 0 {}
+    }
+    fx.run(0.5);
+    assert!(fx.ind.pipes().jammed_cells().is_empty(), "没货可抽不算堵");
+    fx.give(dust, 4);
+    fx.run(3.0);
+    assert_eq!(fx.ind.pipes().jammed_cells(), vec![z(1, 1)]);
+}

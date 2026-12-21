@@ -56,6 +56,7 @@ impl VoxelUi {
         let valve = game
             .turbine_valve(pos)
             .map(|(now, default, max)| ValveSetting { now, default, max });
+        let status = game.machine_status(pos, self.ui.items());
         let ui = &mut self.ui;
         let mut valve_set = None;
         let ran = game.industry().and_then(|ind| {
@@ -74,7 +75,8 @@ impl VoxelUi {
             let ran = ind.with_machine(pos, |m| {
                 let mut adapter = MachineAdapter::new(m, ui.items(), &name)
                     .with_recipes(pick)
-                    .with_valve(valve);
+                    .with_valve(valve)
+                    .with_status(status);
                 let input = raw.take().unwrap_or_default();
                 let full = ctx.run_ui(input, |root| {
                     let c = root.ctx();

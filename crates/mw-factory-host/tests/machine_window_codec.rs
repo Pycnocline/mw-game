@@ -1,6 +1,6 @@
 //! 机器窗口内容的规范编码：往返、拒绝截断与多余字节、拒绝未知版本。
 
-use mw_factory_host::{GeneratorWindow, MachineWindow, RecipeRow, WindowState};
+use mw_factory_host::{GeneratorWindow, MachineWindow, MissingRow, RecipeRow, WindowState};
 
 fn sample() -> MachineWindow {
     MachineWindow {
@@ -8,6 +8,12 @@ fn sample() -> MachineWindow {
         state: WindowState::Idle,
         reason: 3,
         reason_item: "copper_ore".into(),
+        missing: vec![MissingRow {
+            key: "water".into(),
+            fluid: true,
+            have: 1,
+            need: 500,
+        }],
         progress: (40, 100),
         energy: 12_345,
         inputs: vec![("copper_ore".into(), 3)],

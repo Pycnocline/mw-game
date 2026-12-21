@@ -125,6 +125,7 @@ mod puzzle;
 mod trinket_effects;
 mod utility;
 pub use overlap::FrameTiming;
+pub mod first_line;
 mod pack;
 mod pack_ctx;
 mod pack_dispatch;
@@ -146,6 +147,8 @@ mod registry_setup;
 mod remote;
 mod remote_life;
 mod remote_step;
+#[cfg(feature = "factory")]
+pub mod stall_marks;
 #[cfg(feature = "factory")]
 pub mod window_text;
 pub use remote::{decode_server_inventory, RemoteClick, RemoteCmd, Tell};
@@ -220,9 +223,12 @@ pub use mw_diet::Intensity;
 #[cfg(feature = "factory")]
 pub use mw_factory_host::{
     filter_item, list_item, recipe_item, use_notice_key, valve_item, GeneratorFuel,
-    GeneratorWindow, Industry, MachineWindow, PipeWindow, RecipeRow, TankCell, TankWindow,
-    WindowState, FILTER_PREFIX, LIST_PREFIX,
+    GeneratorWindow, Industry, MachineWindow, MissingRow, PipeWindow, RecipeRow, TankCell,
+    TankWindow, WindowState, FILTER_PREFIX, LIST_PREFIX,
 };
+/// 管线标签名称的最大长度，界面据此限制输入。
+#[cfg(feature = "factory")]
+pub use mw_logistics::tag_look::{TagLook, NAME_MAX};
 pub use mw_mod_containers::Access as LockWindow;
 #[cfg(feature = "husbandry")]
 pub use mw_mod_husbandry::{HusbandrySnapshot, APIARY_SITES_ID, INDUSTRIAL_BLOCK, WOOD_BLOCK};
@@ -293,7 +299,3 @@ pub use vault_disks::{disk_stack, stack_disk, RackUse, DISK_ENTRY};
 pub use vault_drive::DriveSlot;
 #[cfg(feature = "vault")]
 pub use vault_region::REGION_ENTRY;
-
-/// 管线标签名称的最大长度，界面据此限制输入。
-#[cfg(feature = "factory")]
-pub use mw_logistics::tag_look::{TagLook, NAME_MAX};

@@ -2,6 +2,7 @@
 
 use super::*;
 use mw_logistics::view::place;
+use mw_logistics::Blocked;
 
 /// 一包在途货在某格管里的位置，纯整数，客户端自己换算成坐标。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -27,6 +28,31 @@ fn arr(p: BlockPos) -> [i32; 3] {
 }
 
 impl Pipes {
+    /// 堵住的位置，按坐标排序：普通管线上顶在末端进不去的那一格，以及目的地收不下
+    /// （到站退货或一件都发不出去）的传输节点。
+    pub fn jammed_cells(&self) -> Vec<BlockPos> {
+        let links = self.links.read().unwrap_or_else(|e| e.into_inner());
+        let mut out = Vec::new();
+        for (run, link) in self.runs.iter().zip(&links.items) {
+            let route: Vec<[i32; 3]> = run.chain.cells.iter().copied().map(arr).collect();
+            let stuck = place(&link.line, &route)
+                .into_iter()
+                .filter(|p| p.to.is_none() && p.permille >= 1000);
+            out.extend(stuck.map(|p| BlockPos::new(p.cell[0], p.cell[1], p.cell[2])));
+        }
+        let nodes = self.nodes.read().unwrap_or_else(|e| e.into_inner());
+        out.extend(
+            nodes
+                .runs
+                .iter()
+                .filter(|r| r.refused || r.waiting == Some(Blocked::ReceiverFull))
+                .map(|r| r.pos),
+        );
+        out.sort();
+        out.dedup();
+        out
+    }
+
     /// 现在所有在途货的位置：直链上的按线分段算，节点的按到站时间算。
     pub fn cargo_places(&self, now_ms: u64) -> Vec<CargoPlace> {
         let links = self.links.read().unwrap_or_else(|e| e.into_inner());

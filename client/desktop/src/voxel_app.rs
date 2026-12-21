@@ -125,6 +125,7 @@ impl Play {
         view::set_environment(&mut self.gpu, &out.environment);
         let stats = self.game.stats();
         self.sync_overlay();
+        self.update_goal();
         let notice = self.notices.current(now).map(str::to_owned);
         self.update_look(&out, input.movement.sneak);
         let cargo = self.cargo_marks();

@@ -9,6 +9,7 @@ fn window(state: WindowState) -> MachineWindow {
         state,
         reason: 0,
         reason_item: String::new(),
+        missing: Vec::new(),
         progress: (0, 0),
         energy: 0,
         inputs: vec![],

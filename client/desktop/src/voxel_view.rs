@@ -59,6 +59,31 @@ pub fn marks(out: &FrameOutput, game: &mw_play::VoxelGame) -> Vec<Cube> {
     cubes
 }
 
+/// 停工机器头顶的小色块：红缺电、黄缺料、橙输出堵塞、紫等级不够、灰没配方、蓝开关停机。
+#[cfg(feature = "factory")]
+pub fn stall_cubes(stalls: &[(mw_world::BlockPos, mw_play::stall_marks::StallKind)]) -> Vec<Cube> {
+    use mw_play::stall_marks::StallKind as K;
+    stalls
+        .iter()
+        .map(|&(p, kind)| {
+            let color = match kind {
+                K::NoPower => 0xff4a3c,
+                K::Missing => 0xffd23c,
+                K::Blocked | K::PipeJam => 0xff8a1e,
+                K::TierTooLow => 0xb46cff,
+                K::Idle => 0x9aa4ad,
+                K::Switched => 0x4aa8ff,
+            };
+            Cube {
+                center: [p.x as f32 + 0.5, p.y as f32 + 1.3, p.z as f32 + 0.5],
+                size: [0.18; 3],
+                color,
+                glow: 1.,
+            }
+        })
+        .collect()
+}
+
 /// 把环境快照转换为天空与日光参数交给体素渲染器。
 pub fn set_environment(gpu: &mut Renderer, env: &mw_world::environment::EnvironmentView) {
     if let Some((voxels, _)) = gpu.voxels() {

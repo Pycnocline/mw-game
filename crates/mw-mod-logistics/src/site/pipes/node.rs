@@ -230,6 +230,7 @@ impl Pipes {
                 dests,
                 cfg,
                 waiting: None,
+                refused: false,
                 flights: self.node_flights.remove(&cell).unwrap_or_default(),
             });
         }
