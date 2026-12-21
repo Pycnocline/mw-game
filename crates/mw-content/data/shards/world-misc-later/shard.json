@@ -1,0 +1,441 @@
+{
+ "group": "world-misc-later",
+ "entries": [
+  {
+   "id": "base:miner_tunnel_t1",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "block_ms": 4000,
+    "mines": [
+     "deposit",
+     "scatter_point"
+    ],
+    "no_power": "pause_keep_progress"
+   }
+  },
+  {
+   "id": "base:miner_tunnel_t2",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "block_ms": 2000,
+    "mines": [
+     "deposit",
+     "scatter_point"
+    ],
+    "no_power": "pause_keep_progress"
+   }
+  },
+  {
+   "id": "base:miner_tunnel_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "block_ms": 1000,
+    "mines": [
+     "deposit",
+     "scatter_point"
+    ],
+    "no_power": "pause_keep_progress"
+   }
+  },
+  {
+   "id": "base:miner_tunnel_mount",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "fixes": [
+     "facing",
+     "origin"
+    ],
+    "output_port": true
+   }
+  },
+  {
+   "id": "base:rig_power_port",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "no_power": "pause_keep_progress"
+   }
+  },
+  {
+   "id": "base:trophy_world_first_rig",
+   "kind": "trigger",
+   "tier": 2,
+   "fields": {
+    "condition": "rig_cleared_layer_and_backfilled"
+   }
+  },
+  {
+   "id": "base:reef_core_crystal",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "theme": "crystal",
+    "breakable": false,
+    "no_large_device_radius": 4
+   }
+  },
+  {
+   "id": "base:reef_core_slag",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "theme": "slag",
+    "breakable": false,
+    "no_large_device_radius": 4
+   }
+  },
+  {
+   "id": "base:reef_core_tundra",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "theme": "tundra",
+    "breakable": false,
+    "no_large_device_radius": 4
+   }
+  },
+  {
+   "id": "base:reef_core_gauge",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "shows": [
+     "theme",
+     "radius",
+     "specialties",
+     "cluster_capacity",
+     "cluster_recovery"
+    ]
+   }
+  },
+  {
+   "id": "base:trophy_world_first_reef",
+   "kind": "trigger",
+   "tier": 4,
+   "fields": {
+    "condition": "arrive_reef_and_place_device"
+   }
+  },
+  {
+   "id": "base:drill_power_port",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "level_follows_device_tier": true,
+    "no_power": "pause_keep_progress"
+   }
+  },
+  {
+   "id": "base:hab_shield_field_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "radius": 8,
+    "cancels_irradiation_level": 1,
+    "outdoor_range": true,
+    "no_power": "stop_and_notify"
+   }
+  },
+  {
+   "id": "base:hab_shield_field_t4",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "radius": 16,
+    "cancels_irradiation_level": 2,
+    "outdoor_range": true,
+    "no_power": "stop_and_notify"
+   }
+  },
+  {
+   "id": "base:hab_shield_field_pylon",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "extend": 2,
+    "max": 4
+   }
+  },
+  {
+   "id": "base:slag_pool",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "hurts": false,
+    "blocks": [
+     "placement",
+     "passage"
+    ],
+    "sampling_point": "thermal_material"
+   }
+  },
+  {
+   "id": "base:env_scanner",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "shows": [
+     "temperature_band",
+     "pressure",
+     "irradiation"
+    ],
+    "computes": "unprotected_level"
+   }
+  },
+  {
+   "id": "base:suit_headlamp",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "uses_quota": false,
+    "for": "dark_regions"
+   }
+  },
+  {
+   "id": "base:region_surface_near_spore",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "pairs_with": "base:item_specialty_near_spore"
+   }
+  },
+  {
+   "id": "base:region_surface_near_rime",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "pairs_with": "base:item_specialty_near_rime"
+   }
+  },
+  {
+   "id": "base:region_surface_far_ash",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "pairs_with": "base:item_specialty_far_ash"
+   }
+  },
+  {
+   "id": "base:region_surface_far_slag",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "pairs_with": "base:item_specialty_far_slag"
+   }
+  },
+  {
+   "id": "base:region_surface_deep_glow",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "pairs_with": "base:item_specialty_deep_glow"
+   }
+  },
+  {
+   "id": "base:item_specialty_near_spore",
+   "kind": "item",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "role": "specialty_pickup"
+   }
+  },
+  {
+   "id": "base:item_specialty_near_rime",
+   "kind": "item",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "role": "specialty_pickup"
+   }
+  },
+  {
+   "id": "base:item_specialty_far_ash",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "role": "specialty_pickup"
+   }
+  },
+  {
+   "id": "base:item_specialty_far_slag",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "role": "specialty_pickup"
+   }
+  },
+  {
+   "id": "base:item_specialty_deep_glow",
+   "kind": "item",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "role": "specialty_pickup"
+   }
+  },
+  {
+   "id": "base:item_specialty_reef_crystal",
+   "kind": "item",
+   "tier": 4,
+   "provisional": true,
+   "fields": {
+    "role": "specialty_pickup"
+   }
+  },
+  {
+   "id": "base:item_specialty_reef_slag",
+   "kind": "item",
+   "tier": 4,
+   "provisional": true,
+   "fields": {
+    "role": "specialty_pickup"
+   }
+  },
+  {
+   "id": "base:item_specialty_reef_tundra",
+   "kind": "item",
+   "tier": 4,
+   "provisional": true,
+   "fields": {
+    "role": "specialty_pickup"
+   }
+  },
+  {
+   "id": "base:extractor_filter_panel",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "modes": [
+     "whitelist",
+     "blacklist"
+    ],
+    "excluded_take_no_position": true
+   }
+  },
+  {
+   "id": "base:extractor_status_panel",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "lists": [
+     "counted_types",
+     "weights",
+     "medium_remaining",
+     "missing_survey_level"
+    ]
+   }
+  },
+  {
+   "id": "base:trophy_world_first_extractor",
+   "kind": "trigger",
+   "tier": 6,
+   "fields": {
+    "condition": "extractor_first_output_stored"
+   }
+  },
+  {
+   "id": "base:surface_vent_near",
+   "kind": "block",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "fluid": "brine",
+    "decay": false,
+    "hurts": false
+   }
+  },
+  {
+   "id": "base:surface_vent_far",
+   "kind": "block",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "fluid": "geothermal_water",
+    "decay": false,
+    "hurts": false
+   }
+  },
+  {
+   "id": "base:surface_vent_deep",
+   "kind": "block",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "fluid": "deep_region_fluid",
+    "decay": false,
+    "hurts": false
+   }
+  },
+  {
+   "id": "base:vent_cap",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "period_ms": 10000,
+    "units": 1,
+    "counts_as_field_device": false
+   }
+  },
+  {
+   "id": "base:fluid_probe_t1",
+   "kind": "fluid",
+   "tier": 1,
+   "fields": {
+    "range": 48,
+    "reveal_level": 1,
+    "writes": "survey_layer"
+   }
+  },
+  {
+   "id": "base:fluid_probe_t2",
+   "kind": "fluid",
+   "tier": 2,
+   "fields": {
+    "range": 96,
+    "reveal_level": 2,
+    "writes": "survey_layer"
+   }
+  },
+  {
+   "id": "base:fluid_probe_t3",
+   "kind": "fluid",
+   "tier": 3,
+   "fields": {
+    "range": 160,
+    "reveal_level": 3,
+    "writes": "survey_layer"
+   }
+  },
+  {
+   "id": "base:item_fluid_canister",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "capacity": 100,
+    "fill_from": [
+     "hand_pump",
+     "vent_cap"
+    ],
+    "empty_into": [
+     "filler",
+     "rover"
+    ]
+   }
+  },
+  {
+   "id": "base:trophy_world_first_pump",
+   "kind": "trigger",
+   "tier": 1,
+   "fields": {
+    "condition": "field_pump_one_decay_period"
+   }
+  }
+ ]
+}

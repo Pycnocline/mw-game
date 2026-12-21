@@ -1,0 +1,124 @@
+{
+ "group": "world-survey-map-later",
+ "entries": [
+  {
+   "id": "base:tool_probe_rod",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "range": 3,
+    "detects": [
+     "water",
+     "void",
+     "ore"
+    ],
+    "writes_knowledge": false
+   }
+  },
+  {
+   "id": "base:survey_waypoint",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "targets": [
+     "deposit",
+     "fluid_field",
+     "ruin"
+    ],
+    "toggle_on_click": true,
+    "merges_with_layer": true,
+    "changes_knowledge": false
+   }
+  },
+  {
+   "id": "base:survey_filter_panel",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "multi_select": true,
+    "unselected": "dim",
+    "stored": "local_ui_only",
+    "shared": false
+   }
+  },
+  {
+   "id": "base:survey_depleted_mark",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "auto_when_remaining": 0,
+    "manual_cancel": true,
+    "effect": "dim"
+   }
+  },
+  {
+   "id": "base:survey_layer_reset",
+   "kind": "data",
+   "tier": 0,
+   "fields": {
+    "needs_confirm": true,
+    "team_merged_unaffected": true,
+    "warn_team_kept": true
+   }
+  },
+  {
+   "id": "base:trophy_world_first_drill",
+   "kind": "trigger",
+   "tier": 1,
+   "fields": {
+    "condition": "root_drill_continuous_run",
+    "run_ms": 600000
+   }
+  },
+  {
+   "id": "base:outcrop_titanium",
+   "kind": "block",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "role": "outer_region_outcrop",
+    "first_survey_starts_from_seeing": true
+   }
+  },
+  {
+   "id": "base:outcrop_tungsten",
+   "kind": "block",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "role": "outer_region_outcrop",
+    "first_survey_starts_from_seeing": true
+   }
+  },
+  {
+   "id": "base:outcrop_iridium",
+   "kind": "block",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "role": "outer_region_outcrop",
+    "first_survey_starts_from_seeing": true
+   }
+  },
+  {
+   "id": "base:outcrop_reef_crystal",
+   "kind": "block",
+   "tier": 4,
+   "provisional": true,
+   "fields": {
+    "role": "outer_region_outcrop",
+    "first_survey_starts_from_seeing": true
+   }
+  },
+  {
+   "id": "base:outcrop_reef_slag",
+   "kind": "block",
+   "tier": 4,
+   "provisional": true,
+   "fields": {
+    "role": "outer_region_outcrop",
+    "first_survey_starts_from_seeing": true
+   }
+  }
+ ]
+}

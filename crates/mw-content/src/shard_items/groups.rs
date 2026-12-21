@@ -96,4 +96,16 @@ pub const INDUSTRY_GROUPS: &[ShardGroup] = &[
     group!("logistics-misc-later"),
     group!("logistics-routed-pipes-later"),
     group!("logistics-x-later"),
+    // 世界类后期分组：物品进物品表，方块与触发暂不登记（与 world- 前期分组一致）。
+    group!("world-biome-catalog-later"),
+    group!("world-deep-ruins-later"),
+    group!("world-gate-network-later"),
+    group!("world-gated-realm-later"),
+    group!("world-misc-later"),
+    group!("world-mobile-stations-later"),
+    group!("world-orbital-mining-later"),
+    group!("world-pocket-plots-later"),
+    group!("world-region-access-later"),
+    group!("world-survey-map-later"),
+    group!("world-terrain-generation-later"),
 ];

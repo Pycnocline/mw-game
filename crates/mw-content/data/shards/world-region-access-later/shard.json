@@ -1,0 +1,204 @@
+{
+ "group": "world-region-access-later",
+ "entries": [
+  {
+   "id": "base:region_map_panel",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "lists": [
+     "clearance",
+     "temperature_band",
+     "pressure",
+     "radiation",
+     "segments",
+     "survey_progress"
+    ],
+    "on_select": "write_destination_to_console"
+   }
+  },
+  {
+   "id": "base:capsule_workbench",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "parts": [
+     "hull",
+     "core",
+     "fuel_tank",
+     "hold"
+    ],
+    "reports": [
+     "missing_part",
+     "level_shortfall"
+    ]
+   }
+  },
+  {
+   "id": "base:capsule_fuel_loader",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "adjacent_to": "launch_pad",
+    "loads": [
+     "fuel",
+     "oxidizer"
+    ],
+    "scaled_by": "segments",
+    "reports": "missing_amount"
+   }
+  },
+  {
+   "id": "base:capsule_cargo_loader",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "adjacent_to": "launch_pad",
+    "direction": "into_hold",
+    "notices": [
+     "hold_full",
+     "no_target"
+    ]
+   }
+  },
+  {
+   "id": "base:capsule_cargo_unloader",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "adjacent_to": "launch_pad",
+    "direction": "out_of_hold",
+    "notices": [
+     "hold_empty",
+     "no_target"
+    ]
+   }
+  },
+  {
+   "id": "base:landing_flag",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "placed_on": "first_arrival",
+    "at": "default_landing_point",
+    "marks_survey_layer": true,
+    "affects_production": false
+   }
+  },
+  {
+   "id": "base:rover_part_chassis",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "decides": "rover_tier"
+   }
+  },
+  {
+   "id": "base:rover_part_wheel",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "part_of": "rover"
+   }
+  },
+  {
+   "id": "base:rover_part_cargo_box",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "part_of": "rover"
+   }
+  },
+  {
+   "id": "base:rover_refuel_pad",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "refills": [
+     "fuel",
+     "power"
+    ],
+    "never_traps": true
+   }
+  },
+  {
+   "id": "base:trophy_world_first_capsule",
+   "kind": "trigger",
+   "tier": 2,
+   "fields": {
+    "on": "reach_any_outer_region_and_return_safe"
+   }
+  },
+  {
+   "id": "base:survey_progress_panel",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "shows": [
+     "surveyed_deposits_per_region",
+     "gap_to_next_capsule_blueprint"
+    ]
+   }
+  },
+  {
+   "id": "base:capsule_console",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "selects": [
+     "destination",
+     "beacon"
+    ],
+    "previews": [
+     "round_trip_fuel",
+     "cargo",
+     "fuel_shortfall"
+    ]
+   }
+  },
+  {
+   "id": "base:cargo_fuel_port",
+   "kind": "block",
+   "tier": 4,
+   "fields": {
+    "part_of": "cargo_launch_pad",
+    "when_short": "hold_shipment",
+    "reports": "missing_amount"
+   }
+  },
+  {
+   "id": "base:vehicle_rover_t2",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "region": "near_outer",
+    "built_from": [
+     "base:rover_part_chassis",
+     "base:rover_part_wheel",
+     "base:rover_part_cargo_box"
+    ],
+    "cargo_box": true,
+    "fall_damage": false,
+    "parkable_in_sealed_cabin": true
+   }
+  },
+  {
+   "id": "base:vehicle_rover_t3",
+   "kind": "item",
+   "tier": 3,
+   "provisional": true,
+   "fields": {
+    "region": "far_outer",
+    "built_from": [
+     "base:rover_part_chassis",
+     "base:rover_part_wheel",
+     "base:rover_part_cargo_box"
+    ],
+    "cargo_box": true,
+    "fall_damage": false,
+    "parkable_in_sealed_cabin": true
+   }
+  }
+ ]
+}

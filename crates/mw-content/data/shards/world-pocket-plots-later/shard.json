@@ -1,0 +1,129 @@
+{
+ "group": "world-pocket-plots-later",
+ "entries": [
+  {
+   "id": "base:plot_sky_panel",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "options": [
+     "day",
+     "dusk",
+     "stars"
+    ],
+    "changes_rules": false
+   }
+  },
+  {
+   "id": "base:plot_weather_panel",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "options": [
+     "clear",
+     "rain",
+     "snow"
+    ],
+    "outside_plot": false
+   }
+  },
+  {
+   "id": "base:plot_center_marker",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "position": "plot_center",
+    "purpose": "align_blueprint_origin"
+   }
+  },
+  {
+   "id": "base:plot_layer_editor",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "max_layers": 8,
+    "allowed": "registered_plot_layers",
+    "saves_as": "preset"
+   }
+  },
+  {
+   "id": "base:plot_preset_table",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "stores": [
+     "layers",
+     "environment"
+    ],
+    "exports_with_blueprint": true
+   }
+  },
+  {
+   "id": "base:plot_void_switch",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "mode": "void",
+    "keeps": "boundary"
+   }
+  },
+  {
+   "id": "base:plot_door_relink",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "relinks_to": "original_plot",
+    "keeps_contents": true
+   }
+  },
+  {
+   "id": "base:plot_layer_stone",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "material": "stone",
+    "choose_on": "first_entry"
+   }
+  },
+  {
+   "id": "base:plot_layer_dirt",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "material": "dirt",
+    "choose_on": "first_entry"
+   }
+  },
+  {
+   "id": "base:plot_layer_sand",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "material": "sand",
+    "choose_on": "first_entry"
+   }
+  },
+  {
+   "id": "base:plot_layer_water",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "material": "shallow_water",
+    "choose_on": "first_entry"
+   }
+  },
+  {
+   "id": "base:plot_reset_switch",
+   "kind": "block",
+   "tier": 1,
+   "fields": {
+    "clears": "devices",
+    "then": "choose_layer_again",
+    "keeps": [
+     "main_world",
+     "blueprints"
+    ]
+   }
+  }
+ ]
+}

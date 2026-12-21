@@ -1,0 +1,224 @@
+{
+ "group": "world-gated-realm-later",
+ "entries": [
+  {
+   "id": "base:realm_pedestal",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "holds": [
+     "refined",
+     "specialty_item"
+    ],
+    "shows": [
+     "source_zone",
+     "count"
+    ],
+    "display_only": true
+   }
+  },
+  {
+   "id": "base:realm_progress_stele",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "facets": 6,
+    "lights_on": "zone_unsealed",
+    "placed_at": "realm_entrance"
+   }
+  },
+  {
+   "id": "base:trophy_world_realm_first",
+   "kind": "trigger",
+   "tier": 3,
+   "fields": {
+    "on": "first_zone_trial_done"
+   }
+  },
+  {
+   "id": "base:trophy_world_realm_all",
+   "kind": "trigger",
+   "tier": 3,
+   "fields": {
+    "on": "all_six_zones_unsealed",
+    "base_shows": "six_unseal_times"
+   }
+  },
+  {
+   "id": "base:realm_activator",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "one_shot": true,
+    "consumed_on_use": true,
+    "effect": "entrance_open_forever",
+    "energy_level": 3
+   }
+  },
+  {
+   "id": "base:realm_map",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "shows": [
+     "zone_positions",
+     "unseal_state",
+     "trial_requirements"
+    ]
+   }
+  },
+  {
+   "id": "base:realm_trophy_1",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "zone": 1,
+    "appears_on": "unseal",
+    "inscribes": [
+     "unseal_time",
+     "window_total"
+    ],
+    "window_secs": 300
+   }
+  },
+  {
+   "id": "base:realm_trophy_2",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "zone": 2,
+    "appears_on": "unseal",
+    "inscribes": [
+     "unseal_time",
+     "window_total"
+    ],
+    "window_secs": 300
+   }
+  },
+  {
+   "id": "base:realm_trophy_3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "zone": 3,
+    "appears_on": "unseal",
+    "inscribes": [
+     "unseal_time",
+     "window_total"
+    ],
+    "window_secs": 300
+   }
+  },
+  {
+   "id": "base:realm_trophy_4",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "zone": 4,
+    "appears_on": "unseal",
+    "inscribes": [
+     "unseal_time",
+     "window_total"
+    ],
+    "window_secs": 300
+   }
+  },
+  {
+   "id": "base:realm_trophy_5",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "zone": 5,
+    "appears_on": "unseal",
+    "inscribes": [
+     "unseal_time",
+     "window_total"
+    ],
+    "window_secs": 300
+   }
+  },
+  {
+   "id": "base:realm_trophy_6",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "zone": 6,
+    "appears_on": "unseal",
+    "inscribes": [
+     "unseal_time",
+     "window_total"
+    ],
+    "window_secs": 300
+   }
+  },
+  {
+   "id": "base:trial_record_panel",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "shows": "best_window_total",
+    "window_secs": 300
+   }
+  },
+  {
+   "id": "base:item_specialty_realm_1",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "zone": 1,
+    "harvested_from": "base:ore_realm_1",
+    "used_by": "zone_material_recipes"
+   }
+  },
+  {
+   "id": "base:item_specialty_realm_2",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "zone": 2,
+    "harvested_from": "base:ore_realm_2",
+    "used_by": "zone_material_recipes"
+   }
+  },
+  {
+   "id": "base:item_specialty_realm_3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "zone": 3,
+    "harvested_from": "base:ore_realm_3",
+    "used_by": "zone_material_recipes"
+   }
+  },
+  {
+   "id": "base:item_specialty_realm_4",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "zone": 4,
+    "harvested_from": "base:ore_realm_4",
+    "used_by": "zone_material_recipes"
+   }
+  },
+  {
+   "id": "base:item_specialty_realm_5",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "zone": 5,
+    "harvested_from": "base:ore_realm_5",
+    "used_by": "zone_material_recipes"
+   }
+  },
+  {
+   "id": "base:item_specialty_realm_6",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "zone": 6,
+    "harvested_from": "base:ore_realm_6",
+    "used_by": "zone_material_recipes"
+   }
+  }
+ ]
+}

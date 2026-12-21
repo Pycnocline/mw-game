@@ -1,0 +1,70 @@
+{
+ "group": "world-deep-ruins-later",
+ "entries": [
+  {
+   "id": "base:ruin_map_item",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "shows": "layer_layout_and_doors",
+    "shows_contents": false,
+    "per_layer": 1,
+    "comes_with": "layer_archive"
+   }
+  },
+  {
+   "id": "base:ruin_hidden_door",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "min_layer": 2,
+    "found_by": "probe_rod_click",
+    "look": "ruin_brick",
+    "exclusive_reward": false
+   }
+  },
+  {
+   "id": "base:trophy_world_ruin_deep",
+   "kind": "trigger",
+   "tier": 3,
+   "fields": {
+    "on": "open_layer_4_door_and_take_archive",
+    "once": true,
+    "layer": 4
+   }
+  },
+  {
+   "id": "base:ruin_compass",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "range": 256,
+    "target": "tower_base_remnant",
+    "no_target": "no_pointer",
+    "gives_layer": false
+   }
+  },
+  {
+   "id": "base:ruin_archive_far",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "layer": 3,
+    "marks": 3,
+    "min_dist": 1024,
+    "max_dist": 2048,
+    "shows": "position_and_main_ore"
+   }
+  },
+  {
+   "id": "base:ruin_archive_deep",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "layer": 4,
+    "upgrades": 1,
+    "to_knowledge_level": 2
+   }
+  }
+ ]
+}

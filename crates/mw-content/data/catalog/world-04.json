@@ -52,7 +52,10 @@
       "tier": "0",
       "role": "点击岩块，提示该方向 3 格内有水、空洞或矿体；不写入知识等级，只用于挖隧道时避让。",
       "origin": "survey-map",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:tool_probe_rod"
+      ]
     },
     {
       "file": "content-added-a",
@@ -69,7 +72,12 @@
       "tier": "1–3",
       "role": "完整采下整块岩体而不碎成碎石，用于造景；一、二、三级分别能切浅层、中层、深层岩。",
       "origin": "terrain-generation",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:tool_rock_saw_t1",
+        "base:tool_rock_saw_t2",
+        "base:tool_rock_saw_t3"
+      ]
     },
     {
       "file": "content-added-a",
@@ -86,7 +94,12 @@
       "tier": "0–2",
       "role": "一次割取 3 × 3 范围内的植物特产与芦苇，档位越高越不易损耗；晶簇类特产不受影响。",
       "origin": "biome-catalog",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:tool_sickle_t0",
+        "base:tool_sickle_t1",
+        "base:tool_sickle_t2"
+      ]
     },
     {
       "file": "content-added-a",
@@ -101,7 +114,10 @@
       "tier": "0",
       "role": "先选一个已见过的地貌带，指针指向最近的该带，找不到时不指向；保底检查失败时给出方向。",
       "origin": "biome-catalog",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:biome_compass"
+      ]
     },
     {
       "file": "content-added-a",
@@ -116,7 +132,10 @@
       "tier": "0",
       "role": "物品，列出全部地貌带、气候格、特产与已发现状态；未发现的条目只显示气候格。",
       "origin": "biome-catalog",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:biome_guide"
+      ]
     },
     {
       "file": "content-added-a",
@@ -191,7 +210,10 @@
       "tier": "0",
       "role": "读取后显示该遗迹当前层的格局与封门位置，不显示箱内物品；每层各一张，由该层档案附带。",
       "origin": "deep-ruins",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:ruin_map_item"
+      ]
     },
     {
       "file": "content-added-a",
@@ -379,7 +401,10 @@
       "tier": "5",
       "role": "门框架的必需件，由门格材料与外域特产合成；缺失时框架只显示轮廓。",
       "origin": "gate-network",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:gate_core_crystal"
+      ]
     },
     {
       "file": "content-added-b",
@@ -394,7 +419,10 @@
       "tier": "5",
       "role": "门控制器的必需件，决定可存多少条地址（建议 12 条），升级只增加条数。",
       "origin": "gate-network",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:gate_dial_crystal"
+      ]
     },
     {
       "file": "content-added-b",
@@ -409,7 +437,10 @@
       "tier": "5",
       "role": "记录一个门地址的物品，可复制，交给他人即可写入其地址簿；是否允许在多人游戏中使用见设计篇待确认。",
       "origin": "gate-network",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:gate_address_card"
+      ]
     },
     {
       "file": "content-added-b",
@@ -439,7 +470,10 @@
       "tier": "5",
       "role": "底座贴图可替换成任意本类建材，纯外观。",
       "origin": "gate-network",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:gate_base_camo"
+      ]
     },
     {
       "file": "content-added-b",
@@ -544,7 +578,10 @@
       "tier": "1",
       "role": "地块门被拆除后，在新位置重新连回原地块，不会丢失地块内容。",
       "origin": "pocket-plots",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:plot_door_relink"
+      ]
     },
     {
       "file": "content-added-b",
@@ -998,7 +1035,10 @@
       "tier": "0",
       "role": "指向 256 格内最近的塔基残标，找不到时不指向，只给方向不给层数。",
       "origin": "deep-ruins",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:ruin_compass"
+      ]
     },
     {
       "file": "content-extra",
@@ -1197,7 +1237,10 @@
       "tier": "2",
       "role": "手持，显示当前区域的温度带、气压与辐照，并算出当前装备的未防护等级。",
       "origin": "region-environments",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:env_scanner"
+      ]
     },
     {
       "file": "content-extra",
@@ -1212,7 +1255,10 @@
       "tier": "2",
       "role": "防护服的照明件，用于无光照的外域与深层溶洞，不占额度。",
       "origin": "region-environments",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:suit_headlamp"
+      ]
     },
     {
       "file": "content-extra",
@@ -1242,7 +1288,10 @@
       "tier": "3",
       "role": "物品，显示六个封印区的位置、解封状态与各区试炼要求。",
       "origin": "gated-realm",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:realm_map"
+      ]
     },
     {
       "file": "content-extra",
@@ -1262,7 +1311,15 @@
       "tier": "3",
       "role": "解封当刻出现在入口旁的外观台座，刻有解封时刻与达成的 300 秒累计量。",
       "origin": "gated-realm",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:realm_trophy_1",
+        "base:realm_trophy_2",
+        "base:realm_trophy_3",
+        "base:realm_trophy_4",
+        "base:realm_trophy_5",
+        "base:realm_trophy_6"
+      ]
     },
     {
       "file": "content-extra",
@@ -1332,7 +1389,17 @@
       "tier": "1",
       "role": "八种外域特产方块对应的采集物，进配方时的实际物品，档位 1 至 4。",
       "origin": "region-ore-tables",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:item_specialty_deep_glow",
+        "base:item_specialty_far_ash",
+        "base:item_specialty_far_slag",
+        "base:item_specialty_near_rime",
+        "base:item_specialty_near_spore",
+        "base:item_specialty_reef_crystal",
+        "base:item_specialty_reef_slag",
+        "base:item_specialty_reef_tundra"
+      ]
     },
     {
       "file": "content-extra",
@@ -1352,7 +1419,15 @@
       "tier": "3",
       "role": "六个封印区特产的采集物，供各自的材料配方使用。",
       "origin": "gated-realm",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:item_specialty_realm_1",
+        "base:item_specialty_realm_2",
+        "base:item_specialty_realm_3",
+        "base:item_specialty_realm_4",
+        "base:item_specialty_realm_5",
+        "base:item_specialty_realm_6"
+      ]
     },
     {
       "file": "content-extra",
@@ -1368,7 +1443,11 @@
       "tier": "2–3",
       "role": "近外域与远外域的地面载具，自带小型货箱；密封舱内可停放，不受环境额度外的限制，无坠落惩罚。",
       "origin": "region-access",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:vehicle_rover_t2",
+        "base:vehicle_rover_t3"
+      ]
     }
   ]
 }

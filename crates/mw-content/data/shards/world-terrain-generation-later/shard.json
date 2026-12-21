@@ -1,0 +1,197 @@
+{
+ "group": "world-terrain-generation-later",
+ "entries": [
+  {
+   "id": "base:tool_rock_saw_t1",
+   "kind": "item",
+   "tier": 1,
+   "fields": {
+    "cuts_up_to": "shallow",
+    "drops": "whole_block"
+   }
+  },
+  {
+   "id": "base:tool_rock_saw_t2",
+   "kind": "item",
+   "tier": 2,
+   "fields": {
+    "cuts_up_to": "mid",
+    "drops": "whole_block"
+   }
+  },
+  {
+   "id": "base:tool_rock_saw_t3",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "cuts_up_to": "deep",
+    "drops": "whole_block"
+   }
+  },
+  {
+   "id": "base:mud",
+   "kind": "block",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "where": "wetland_low_lying",
+    "speed_permille": 600,
+    "hurts": false,
+    "traps": false,
+    "drops": "base:clay"
+   }
+  },
+  {
+   "id": "base:stalagmite",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "on": "cave_floor",
+    "pairs_with": "base:stalactite",
+    "decor_only": true
+   }
+  },
+  {
+   "id": "base:crag_rock",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "where": "cliff_and_canyon_wall",
+    "drops": "base:stone"
+   }
+  },
+  {
+   "id": "base:flora_cattail",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "decor_only": true,
+    "indicates": "shallow_shore"
+   }
+  },
+  {
+   "id": "base:flora_kelp",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "decor_only": true,
+    "indicates": "deep_water"
+   }
+  },
+  {
+   "id": "base:flora_leaf_pile",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "decor_only": true,
+    "indicates": "mature_forest"
+   }
+  },
+  {
+   "id": "base:landmark_boulder",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "where": [
+     "mesa",
+     "canyon"
+    ],
+    "breakable": false
+   }
+  },
+  {
+   "id": "base:landmark_spire",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "where": [
+     "mesa",
+     "canyon"
+    ],
+    "breakable": false
+   }
+  },
+  {
+   "id": "base:landmark_arch",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "where": [
+     "mesa",
+     "canyon"
+    ],
+    "breakable": false
+   }
+  },
+  {
+   "id": "base:cave_crystal",
+   "kind": "block",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "light": 6,
+    "harvestable": true,
+    "in_recipes": false
+   }
+  },
+  {
+   "id": "base:cave_moss",
+   "kind": "block",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "light": 2,
+    "harvestable": false
+   }
+  },
+  {
+   "id": "base:glow_mushroom",
+   "kind": "block",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "light": 4,
+    "harvestable": true
+   }
+  },
+  {
+   "id": "base:stalactite",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "on": "cave_ceiling",
+    "pairs_with": "base:stalagmite",
+    "decor_only": true
+   }
+  },
+  {
+   "id": "base:stone_banded",
+   "kind": "block",
+   "tier": 0,
+   "fields": {
+    "band": "mid",
+    "variant_of": "stone"
+   }
+  },
+  {
+   "id": "base:flora_water_lily",
+   "kind": "block",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "decor_only": true,
+    "indicates": "shallow_water"
+   }
+  },
+  {
+   "id": "base:flora_water_weed",
+   "kind": "block",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "decor_only": true,
+    "indicates": "water_source"
+   }
+  }
+ ]
+}

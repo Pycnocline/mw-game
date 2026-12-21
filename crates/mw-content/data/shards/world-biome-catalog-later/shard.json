@@ -1,0 +1,196 @@
+{
+ "group": "world-biome-catalog-later",
+ "entries": [
+  {
+   "id": "base:tool_sickle_t0",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "area": "3x3",
+    "targets": [
+     "plant_specialty",
+     "reed"
+    ],
+    "excludes": [
+     "crystal_cluster"
+    ],
+    "wear_per_use": 4
+   }
+  },
+  {
+   "id": "base:tool_sickle_t1",
+   "kind": "item",
+   "tier": 1,
+   "provisional": true,
+   "fields": {
+    "area": "3x3",
+    "targets": [
+     "plant_specialty",
+     "reed"
+    ],
+    "excludes": [
+     "crystal_cluster"
+    ],
+    "wear_per_use": 2
+   }
+  },
+  {
+   "id": "base:tool_sickle_t2",
+   "kind": "item",
+   "tier": 2,
+   "provisional": true,
+   "fields": {
+    "area": "3x3",
+    "targets": [
+     "plant_specialty",
+     "reed"
+    ],
+    "excludes": [
+     "crystal_cluster"
+    ],
+    "wear_per_use": 1
+   }
+  },
+  {
+   "id": "base:biome_compass",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "select": "seen_biome",
+    "points_to": "nearest",
+    "none_found": "no_pointer",
+    "guarantee_failure": "show_direction"
+   }
+  },
+  {
+   "id": "base:biome_guide",
+   "kind": "item",
+   "tier": 0,
+   "fields": {
+    "lists": [
+     "biome",
+     "climate_cell",
+     "specialty",
+     "discovered"
+    ],
+    "undiscovered_shows": "climate_cell_only"
+   }
+  },
+  {
+   "id": "base:hardpan",
+   "kind": "block",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "under": [
+     "scrub",
+     "red_sand"
+    ],
+    "break_speed": "slow",
+    "drops": "base:dirt",
+    "slowdown": 2
+   }
+  },
+  {
+   "id": "base:sapling_oak",
+   "kind": "block",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "grows": "base:log",
+    "renewable_wood": true
+   }
+  },
+  {
+   "id": "base:sapling_birch",
+   "kind": "block",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "grows": "base:log_birch",
+    "renewable_wood": true
+   }
+  },
+  {
+   "id": "base:sapling_pine",
+   "kind": "block",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "grows": "base:log_pine",
+    "renewable_wood": true
+   }
+  },
+  {
+   "id": "base:sapling_steam",
+   "kind": "block",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "grows": "base:log_steam",
+    "renewable_wood": true
+   }
+  },
+  {
+   "id": "base:flora_meadow",
+   "kind": "block",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "decor_only": true,
+    "indicates_biome": "meadow"
+   }
+  },
+  {
+   "id": "base:flora_heath",
+   "kind": "block",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "decor_only": true,
+    "indicates_biome": "highland"
+   }
+  },
+  {
+   "id": "base:flora_marsh",
+   "kind": "block",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "decor_only": true,
+    "indicates_biome": "wetland"
+   }
+  },
+  {
+   "id": "base:flora_dune",
+   "kind": "block",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "decor_only": true,
+    "indicates_biome": "red_sand"
+   }
+  },
+  {
+   "id": "base:flora_frost",
+   "kind": "block",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "decor_only": true,
+    "indicates_biome": "tundra"
+   }
+  },
+  {
+   "id": "base:flora_steam",
+   "kind": "block",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "decor_only": true,
+    "indicates_biome": "steam_forest"
+   }
+  }
+ ]
+}

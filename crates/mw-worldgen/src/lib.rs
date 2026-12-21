@@ -37,7 +37,10 @@ pub mod support;
 pub mod terrain;
 pub mod trees;
 pub mod versioning;
+pub mod world_biome_catalog_later;
+pub mod world_misc_later;
 pub mod world_region_environments;
+pub mod world_terrain_generation_later;
 
 pub use access::{digest, ChunkAccess, Slab};
 pub use dispatch::{SerialDispatch, WorkDispatch};

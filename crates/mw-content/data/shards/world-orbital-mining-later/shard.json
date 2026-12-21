@@ -1,0 +1,158 @@
+{
+ "group": "world-orbital-mining-later",
+ "entries": [
+  {
+   "id": "base:station_siphon_t1",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "requires": "gas_giant_orbit_slot",
+    "same_yield_across_tiers": true,
+    "energy": "differs_by_tier"
+   }
+  },
+  {
+   "id": "base:station_siphon_t2",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "requires": "gas_giant_orbit_slot",
+    "same_yield_across_tiers": true,
+    "energy": "differs_by_tier"
+   }
+  },
+  {
+   "id": "base:station_siphon_pipe",
+   "kind": "block",
+   "tier": 6,
+   "provisional": true,
+   "fields": {
+    "per_depth": 4,
+    "total": "4*depth",
+    "short_hint": "missing_count"
+   }
+  },
+  {
+   "id": "base:station_siphon_casing",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "decides": "fluid_port_count"
+   }
+  },
+  {
+   "id": "base:siphon_depth_panel",
+   "kind": "block",
+   "tier": 6,
+   "fields": {
+    "depth_min": 1,
+    "depth_max": 4,
+    "lists": [
+     "fluid",
+     "per_cycle"
+    ]
+   }
+  },
+  {
+   "id": "base:lift_motor_t1",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "module_slots": 4
+   }
+  },
+  {
+   "id": "base:lift_motor_t2",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "module_slots": 8
+   }
+  },
+  {
+   "id": "base:lift_motor_t3",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "module_slots": 12
+   }
+  },
+  {
+   "id": "base:lift_cable",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "missing_blocks_tower": "not_formed"
+   }
+  },
+  {
+   "id": "base:lift_casing_base",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "required_for": "tower_formed"
+   }
+  },
+  {
+   "id": "base:lift_casing_support",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "required_for": "tower_formed"
+   }
+  },
+  {
+   "id": "base:lift_casing_inner",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "required_for": "tower_formed"
+   }
+  },
+  {
+   "id": "base:lift_filter_panel",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "modes": [
+     "allow",
+     "deny"
+    ],
+    "excluded": "out_of_sequence",
+    "resets_sequence_position": true
+   }
+  },
+  {
+   "id": "base:lift_booster_port",
+   "kind": "block",
+   "tier": 7,
+   "provisional": true,
+   "fields": {
+    "input": "directional_medium",
+    "changes_sequence_order": false,
+    "bonus": "pending_review"
+   }
+  },
+  {
+   "id": "base:lift_drone_dock",
+   "kind": "block",
+   "tier": 7,
+   "fields": {
+    "shows": [
+     "in_flight",
+     "docked",
+     "to_replenish"
+    ]
+   }
+  },
+  {
+   "id": "base:trophy_world_first_lift",
+   "kind": "trigger",
+   "tier": 7,
+   "fields": {
+    "when": "first_round_trip_with_blocks",
+    "once": true
+   }
+  }
+ ]
+}

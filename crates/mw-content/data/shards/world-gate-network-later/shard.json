@@ -1,0 +1,83 @@
+{
+ "group": "world-gate-network-later",
+ "entries": [
+  {
+   "id": "base:gate_core_crystal",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "required_by": "base:gate_frame_t5",
+    "missing_effect": "outline_only",
+    "crafted_from": [
+     "base:mat_gate_lattice",
+     "outer_specialty"
+    ]
+   }
+  },
+  {
+   "id": "base:gate_dial_crystal",
+   "kind": "item",
+   "tier": 5,
+   "provisional": true,
+   "fields": {
+    "required_by": "base:gate_controller",
+    "book_slots": 12,
+    "upgrade": "adds_slots_only"
+   }
+  },
+  {
+   "id": "base:gate_address_card",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "records": "one_gate_address",
+    "copyable": true,
+    "hand_over_writes_book": true,
+    "multiplayer_allowed": "pending"
+   }
+  },
+  {
+   "id": "base:gate_signal_port",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "signals": [
+     "open",
+     "incoming",
+     "closed"
+    ],
+    "can_dial": false,
+    "can_change_rules": false
+   }
+  },
+  {
+   "id": "base:gate_base_camo",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "cosmetic_only": true,
+    "replaces": "gate_base_texture",
+    "source": "building_materials_of_this_class"
+   }
+  },
+  {
+   "id": "base:trophy_world_first_gate",
+   "kind": "trigger",
+   "tier": 5,
+   "fields": {
+    "on": "first_pass_through_gate",
+    "both_ends_player_built": true
+   }
+  },
+  {
+   "id": "base:gate_access_panel",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "set_on": "callee",
+    "allows": "listed_addresses",
+    "rejected_charge": 0
+   }
+  }
+ ]
+}

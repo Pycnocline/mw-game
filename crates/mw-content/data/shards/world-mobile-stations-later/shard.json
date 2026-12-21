@@ -1,0 +1,76 @@
+{
+ "group": "world-mobile-stations-later",
+ "entries": [
+  {
+   "id": "base:station_mass_scale",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "shows": "mass_of_block_above",
+    "mass_per_block": 1,
+    "purpose": "estimate_before_build"
+   }
+  },
+  {
+   "id": "base:station_config_terminal",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "sets": [
+     "name",
+     "map_icon",
+     "map_color"
+    ],
+    "shares_list_with": "base:station_permission_panel",
+    "name_max_chars": 32
+   },
+   "provisional": true
+  },
+  {
+   "id": "base:trophy_world_first_station",
+   "kind": "trigger",
+   "tier": 5,
+   "fields": {
+    "when": "first_leg_completed",
+    "once": true
+   }
+  },
+  {
+   "id": "base:station_nav_console",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "shows": [
+     "mass",
+     "total_thrust",
+     "fuel_per_leg"
+    ],
+    "selects": "target_orbit_position"
+   }
+  },
+  {
+   "id": "base:station_permission_panel",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "modes": [
+     "everyone",
+     "listed",
+     "owner_only"
+    ],
+    "default": "owner_only",
+    "scope": "cargo_and_docking"
+   }
+  },
+  {
+   "id": "base:station_window",
+   "kind": "block",
+   "tier": 5,
+   "fields": {
+    "mass": 1,
+    "translucent": true,
+    "decor": true
+   }
+  }
+ ]
+}

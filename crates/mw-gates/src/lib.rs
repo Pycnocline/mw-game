@@ -10,8 +10,11 @@ pub mod pocket;
 pub mod realm;
 pub mod station;
 pub mod world_gate_network;
+pub mod world_gate_network_later;
 pub mod world_gated_realm;
+pub mod world_gated_realm_later;
 pub mod world_region_access;
+pub mod world_region_access_later;
 
 pub use access::*;
 pub use address::*;

@@ -8,6 +8,7 @@ mod query;
 mod scan;
 mod seen;
 pub mod world_survey_map;
+pub mod world_survey_map_later;
 
 pub use layer::*;
 pub use persist::{SurveySave, DOMAIN};

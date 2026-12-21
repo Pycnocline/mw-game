@@ -1434,7 +1434,10 @@
       "tier": "1",
       "role": "手持，容量 100 份，可从手动泵、喷口集气罩灌装，也可倒入加注机与探索车；只负责手搬，批量运输仍用管道。",
       "origin": "underground-fluids",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:item_fluid_canister"
+      ]
     },
     {
       "file": "content-added-a",
@@ -1466,7 +1469,12 @@
       "tier": "2",
       "role": "地面载具的底盘、轮组、货箱三类组件，在装配台合成整车；车型档位由底盘决定。",
       "origin": "region-access",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:rover_part_cargo_box",
+        "base:rover_part_chassis",
+        "base:rover_part_wheel"
+      ]
     },
     {
       "file": "content-added-a",
