@@ -104,13 +104,14 @@ fn falling_into_the_void_kills() {
     let mut g = VoxelGame::new(7, cfg()).unwrap();
     settle(&mut g);
     let at = g.player().body.pos;
-    g.teleport(glam::Vec3::new(at.x, -40.0, at.z));
-    // 传送目标处的区块在后台生成，按墙钟等待；固定跑几帧在繁忙的机器上不够。
-    let deadline = Instant::now() + Duration::from_secs(60);
+    // 传送时若落点是实心，会最多往上抬 96 格。起点取得足够深，区块加载与否都停在虚空线以下。
+    g.teleport(glam::Vec3::new(at.x, -200.0, at.z));
     let mut dead = false;
-    while !dead && Instant::now() < deadline {
+    for _ in 0..600 {
         dead |= g.frame(&FrameInput::default(), 0.05).vitals.dead;
-        std::thread::sleep(Duration::from_millis(2));
+        if dead {
+            break;
+        }
     }
     assert!(dead, "掉出世界应当致死");
 }
