@@ -48,6 +48,8 @@ pub struct MachineWindow {
     pub choice: Option<u32>,
     /// 汽轮机的进汽阀：有效值、叶轮默认值与上限（毫升/秒）；不是装着叶轮的汽轮机为 `None`。
     pub valve: Option<(u64, u64, u64)>,
+    /// 电网计量表的通过功率（单位/秒）；不是计量表为 `None`。
+    pub meter: Option<u64>,
 }
 
 /// 窗口里列出的一条配方：编号、需要的与产出的物品（稳定物品键与件数）。
@@ -150,7 +152,8 @@ impl FactoryState {
                 stacks(m.output.items()),
             )
         });
-        if machine.is_none() && generator.is_none() {
+        let meter = ind.shop.factory.meter_power(pos);
+        if machine.is_none() && generator.is_none() && meter.is_none() {
             return None;
         }
         let recipes = ind
@@ -186,6 +189,7 @@ impl FactoryState {
             recipes,
             choice,
             valve: self.powerplants.valve_range(pos),
+            meter,
         })
     }
 }

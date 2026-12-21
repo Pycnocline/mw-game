@@ -41,6 +41,9 @@ pub struct CableDef {
     /// A line switch: a cable that can be opened and closed by hand.
     #[serde(default)]
     pub switch: bool,
+    /// An in-line grid meter: a cable whose window shows the power passing through.
+    #[serde(default)]
+    pub meter: bool,
 }
 
 /// A generator that burns fluid from its own input tank, fed by pipes.

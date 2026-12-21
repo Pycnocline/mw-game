@@ -45,6 +45,15 @@ fn tank_rows(m: &Machine) -> Vec<TankRow> {
 }
 
 impl VoxelGame {
+    /// 单机读计量表的窗口内容；那里不是计量表为 `None`。
+    pub fn meter_window(&self, pos: BlockPos) -> Option<crate::MachineWindow> {
+        let factory = self.dim.simulation.state().factory.as_ref()?;
+        factory
+            .industry
+            .is_meter(pos)
+            .then(|| factory.machine_window(pos, 0))?
+    }
+
     /// 只读读取机器的准星摘要行；工厂未启用或模块停用时返回空列表。
     pub(crate) fn factory_machine_lines(
         &self,
@@ -77,6 +86,9 @@ impl VoxelGame {
                 .map_or_else(|| key.to_owned(), crate::i18n::item_def_name)
         };
         let mut rows = vec![LookLine::brief(status_text(&w, &item_name))];
+        if w.meter.is_some() {
+            return rows;
+        }
         rows.extend(progress_text(&w).map(LookLine::detail));
         if let Some(g) = &w.generator {
             let (now, max) = (g.output.0.to_string(), g.output.1.to_string());

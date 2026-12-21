@@ -17,7 +17,10 @@ impl VoxelGame {
             .factory
             .as_ref()
             .filter(|f| {
-                f.industry.is_machine(p) || f.industry.is_generator(p) || self.is_frequency_chest(p)
+                f.industry.is_machine(p)
+                    || f.industry.is_generator(p)
+                    || f.industry.is_meter(p)
+                    || self.is_frequency_chest(p)
             })
             .map(|_| p)
     }

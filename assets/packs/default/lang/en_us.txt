@@ -898,6 +898,7 @@ play.factory.block.switched_off = Switched off: signal too weak
 play.factory.block.missing_fluid = Missing fluid
 play.factory.block.fluid_full = Fluid tank full
 play.factory.gen_output = Output {now} / {max}
+play.factory.meter = Passing {now}
 play.factory.gen_fuel = Fuel {fuel} / {cap}
 play.farm.nutrient = Soil nutrient {value}/100
 play.farm.wheat_mature = Wheat: mature (right-click to harvest)

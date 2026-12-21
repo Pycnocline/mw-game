@@ -82,3 +82,23 @@ fn clicking_a_one_way_valve_flips_it() {
     assert!(ind.use_block(at));
     assert_eq!(ind.take_notice(), Some("play.factory.diode.default"));
 }
+
+#[test]
+fn a_grid_meter_opens_a_window_with_only_a_reading() {
+    let reg = registry();
+    let (items, recipes) = mw_content::default_items().unwrap();
+    let (mut state, _) = FactoryState::open(&reg, items, &recipes, 1, None).unwrap();
+    let meter = reg.lookup("base:grid_meter").expect("meter block");
+    let mut world = World::new();
+    let at = BlockPos::new(1, 1, 1);
+    world.insert_chunk(at.chunk(), Chunk::filled(AIR));
+    world.set_block(at, meter);
+    let events = world.drain_events();
+    state.industry.apply(&world, &events);
+    assert!(state.industry.is_meter(at));
+    let window = state.machine_window(at, 7).expect("window");
+    assert_eq!(window.meter, Some(0));
+    assert!(window.inputs.is_empty() && window.recipes.is_empty());
+    let back = mw_factory_host::MachineWindow::decode(&window.encode()).unwrap();
+    assert_eq!(back, window);
+}

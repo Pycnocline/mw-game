@@ -1,3 +1,4 @@
+use crate::content_lines::LineParts;
 use crate::content_recipes::machine_recipes;
 use crate::data::*;
 use mw_items::{ItemRegistry, RecipeRegistry};
@@ -43,8 +44,7 @@ pub struct Content {
     cables: Vec<(BlockId, CableKind)>,
     generators: Vec<(BlockId, GeneratorKind)>,
     pub(crate) transformers: Vec<(BlockId, u8)>,
-    switches: Vec<BlockId>,
-    diodes: Vec<BlockId>,
+    lines: LineParts,
     pub(crate) bus: Vec<(BlockId, mw_machine::BusBlock)>,
     pub(crate) liquids: Vec<BlockId>,
     pub(crate) manual: Vec<(BlockId, u64)>,
@@ -122,8 +122,7 @@ impl Content {
             cables: vec![],
             generators: vec![],
             transformers: vec![],
-            switches: vec![],
-            diodes: vec![],
+            lines: Default::default(),
             bus: vec![],
             liquids: vec![],
             manual: vec![],
@@ -148,12 +147,10 @@ impl Content {
                 capacity: c.capacity,
             };
             out.cables.push((block(&c.block)?, kind));
-            if c.switch {
-                out.switches.push(block(&c.block)?);
-            }
+            out.lines.cable(c, block(&c.block)?);
         }
         for name in &d.diodes {
-            out.diodes.push(block(name)?);
+            out.lines.diodes.push(block(name)?);
         }
         for g in &d.generators {
             let fuel = match &g.fuel {
@@ -271,12 +268,7 @@ impl Content {
         self.cables
             .iter()
             .for_each(|&(b, k)| factory.cables.register(b, k));
-        self.switches
-            .iter()
-            .for_each(|&b| factory.cables.register_switch(b));
-        self.diodes
-            .iter()
-            .for_each(|&b| factory.cables.register_diode(b));
+        self.lines.install(factory);
         self.machines
             .iter()
             .for_each(|(b, k)| factory.machines.register(*b, k.clone()));

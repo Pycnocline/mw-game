@@ -31,6 +31,10 @@ pub(super) enum Shape {
 }
 
 pub(super) fn shape(win: &MachineWindow) -> Shape {
+    // 计量表没有格子，和免费电源一样只有读数。
+    if win.meter.is_some() {
+        return Shape::Free;
+    }
     match &win.generator {
         None => Shape::Machine,
         Some(g) if g.free => Shape::Free,
@@ -75,6 +79,15 @@ impl Adapter {
         let mut status = status_text(win, &item_name);
         let mut slots = Inventory::new(IN_SLOTS + OUT_SLOTS);
         let (spec, shown_in, shown_out, fuels, gauges) = match (shape, &win.generator) {
+            _ if win.meter.is_some() => {
+                let spec = MachineSpec {
+                    title: name.to_owned(),
+                    height: 24.0,
+                    slots: Vec::new(),
+                    gauges: Vec::new(),
+                };
+                (spec, BTreeMap::new(), BTreeMap::new(), Vec::new(), [(0, 1); 2])
+            }
             (Shape::Machine, _) | (_, None) => {
                 let shown_in = fill(items, &mut slots, 0..IN_SLOTS, ids(items, &win.inputs));
                 let shown_out = fill(

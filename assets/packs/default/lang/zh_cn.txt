@@ -898,6 +898,7 @@ play.factory.block.switched_off = 开关件信号不够，已停机
 play.factory.block.missing_fluid = 缺少流体
 play.factory.block.fluid_full = 流体槽满了
 play.factory.gen_output = 出力 {now} / {max}
+play.factory.meter = 通过功率 {now}
 play.factory.gen_fuel = 燃料 {fuel} / {cap}
 play.farm.nutrient = 土壤养分 {value}/100
 play.farm.wheat_mature = 小麦：已成熟（右键收割）
