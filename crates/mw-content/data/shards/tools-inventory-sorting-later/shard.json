@@ -1,0 +1,11 @@
+{
+ "group": "tools-inventory-sorting-later",
+ "entries": [
+  {"id": "base:ui_sort_profiles", "kind": "data", "fields": {"class": "wear", "rules_saved": "many", "chosen_by": "container_kind", "per_container_override": true}},
+  {"id": "base:ui_move_hotkeys", "kind": "data", "fields": {"class": "wear", "actions": ["same_kind", "all", "one", "drop"], "rebindable": true}},
+  {"id": "base:ui_compress_item", "kind": "data", "fields": {"class": "wear", "ratio": 9, "compress_from": "ingot", "compress_to": "block", "reverse": "inverse_of_recipe", "lossless": true}},
+  {"id": "base:ui_grid_rotate", "kind": "data", "fields": {"class": "wear", "rotates": "crafting_grid", "for": "symmetric_recipes"}},
+  {"id": "base:ui_drag_distribute", "kind": "data", "fields": {"class": "wear", "right_drag": "split_evenly", "left_drag": "merge_same_kind_into_cursor"}},
+  {"id": "base:ui_wheel_move", "kind": "data", "fields": {"class": "wear", "wheel": "move_one_per_notch", "target": "other_side"}}
+ ]
+}

@@ -27,6 +27,7 @@ pub mod tools_expedition_pack_later;
 pub mod tools_block_variants_later_2;
 pub mod tools_block_variants_later_1;
 pub mod tools_inventory_sorting;
+pub mod tools_inventory_sorting_later;
 pub mod tools_map_waypoints;
 pub mod tools_misc;
 pub mod transfer;
