@@ -48,6 +48,7 @@ impl Pipes {
                 .iter()
                 .map(|l| l.line.in_transit())
                 .sum::<u32>()
+            + self.node_in_transit()
     }
 
     /// 在跑的线数。

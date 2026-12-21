@@ -22,6 +22,8 @@ pub(super) struct Reach {
     pub allow: Vec<Vec<u32>>,
     /// 路上最小的每种物品上限。
     pub cap: Option<u32>,
+    /// 货走过的管格，从贴着节点的一格到贴着目的地的一格，带各格的档位。
+    pub path: Vec<(BlockPos, u8)>,
 }
 
 /// 搜索结果：源容器的位置和有序的目的地。
@@ -75,7 +77,14 @@ impl Pipes {
             }
             t
         };
+        let tier_at = |p: BlockPos| {
+            world
+                .block(p)
+                .and_then(|id| conduits.blocks().get(id))
+                .map_or(0, |(_, t)| t)
+        };
         let mut seen: BTreeMap<BlockPos, Trail> = BTreeMap::new();
+        let mut parent: BTreeMap<BlockPos, Option<BlockPos>> = BTreeMap::new();
         let mut level: Vec<BlockPos> = STEPS
             .iter()
             .map(|s| node.offset(*s))
@@ -85,6 +94,7 @@ impl Pipes {
         level.dedup();
         for &c in &level {
             seen.insert(c, trail_into(None, c));
+            parent.insert(c, None);
         }
         let mut found: BTreeMap<BlockPos, Reach> = BTreeMap::new();
         let mut order: Vec<BlockPos> = Vec::new();
@@ -101,10 +111,18 @@ impl Pipes {
                 ends.sort();
                 for e in ends {
                     if let std::collections::btree_map::Entry::Vacant(v) = found.entry(e) {
+                        let mut path = Vec::new();
+                        let mut at = Some(cell);
+                        while let Some(c) = at {
+                            path.push((c, tier_at(c)));
+                            at = parent.get(&c).copied().flatten();
+                        }
+                        path.reverse();
                         v.insert(Reach {
                             pos: e,
                             allow: trail.allow.clone(),
                             cap: trail.cap,
+                            path,
                         });
                         order.push(e);
                     }
@@ -113,6 +131,7 @@ impl Pipes {
                     let n = cell.offset(s);
                     if is_pipe(n) && tags.tag_at(n) == tag && !seen.contains_key(&n) {
                         seen.insert(n, trail_into(Some(&trail), n));
+                        parent.insert(n, Some(cell));
                         next.push(n);
                     }
                 }

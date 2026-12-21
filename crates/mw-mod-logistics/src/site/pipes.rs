@@ -67,6 +67,8 @@ pub struct Pipes {
     /// 传输节点的运行集，和它们的设置与进度。
     nodes: Shared<node::NodeSet>,
     node_cfg: BTreeMap<BlockPos, node::NodeCfg>,
+    /// 暂时没有运行集的节点（区块没载入、源箱缺失）管里的在途货。
+    node_flights: BTreeMap<BlockPos, Vec<node_flight::Flight>>,
 }
 
 impl Pipes {
@@ -96,6 +98,7 @@ impl Pipes {
             trees: trees::Trees::new(factory),
             nodes,
             node_cfg: BTreeMap::new(),
+            node_flights: BTreeMap::new(),
         }
     }
 
@@ -262,7 +265,7 @@ impl Pipes {
             .replace(items, Vec::new());
         self.apply_filters();
         back.extend(self.rebuild_trees(&branches, world, conduits, factory, chests));
-        self.rebuild_nodes(world, conduits, factory, chests);
+        back.extend(self.rebuild_nodes(world, conduits, factory, chests));
         back
     }
 }
@@ -274,7 +277,9 @@ mod item_transit;
 mod link;
 mod lists;
 mod node;
+mod node_flight;
 mod node_net;
+mod node_run;
 mod node_save;
 mod special;
 mod trees;
@@ -282,3 +287,4 @@ mod trees_codec;
 use ends::{give_back, WorldEnds};
 pub use filter::FilterError;
 pub use lists::{MAX_EXITS, MAX_ITEMS};
+pub use node_flight::NodeCargo;

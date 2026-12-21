@@ -2,13 +2,15 @@
 //!
 //! 目的地列表在拓扑、名单或上限变化时重算（见 `node_net`），之后每次抽取从指针位置开始，
 //! 找第一个能收这包货的目的地，并把指针移到它的下一个；找不到时不扣货、不动指针。
-//! 第一版投递是即时的：货从箱子直接进目的地，不在管里行进，管里行进时间留给后续。
+//! 抽出的货不直接进目的地：它成为一包在途货，按路径和管档在管里走（见 `node_flight`），
+//! 到点才进目的地；途中占着目的地的限量额度，到点放不下的退回源箱。
 
+use super::node_run::{Dest, NodeRun};
 use super::*;
-use mw_logistics::belt::PACKET;
 use mw_logistics::conduit::Part;
 use mw_logistics::logistics_transfer_nodes::{interval_ms, BOOST_MAX};
-use mw_logistics::{Blocked, Stack};
+use mw_logistics::Blocked;
+use mw_machine::Dropped;
 use mw_power::{LoadReq, Power as Watts, PowerClient};
 
 pub(super) const NODE_VERSION: u8 = 1;
@@ -20,84 +22,6 @@ pub(super) struct NodeCfg {
     pub ptr: u32,
     /// 下一次抽取的时间；0 表示还没排过，新建时按当前时间排。
     pub next_ms: u64,
-}
-
-struct Dest {
-    pos: BlockPos,
-    store: Shared<dyn ItemStore>,
-    allow: Vec<Vec<u32>>,
-    cap: Option<u32>,
-}
-
-impl Dest {
-    /// 这件物品还能送几件：不在名单里是 0，限量管按已有数量算剩余。
-    fn room(&self, item: u32) -> u32 {
-        if self.allow.iter().any(|l| !l.contains(&item)) {
-            return 0;
-        }
-        let Some(cap) = self.cap else { return u32::MAX };
-        let held = self
-            .store
-            .read()
-            .unwrap_or_else(|e| e.into_inner())
-            .held(item)
-            .unwrap_or(0);
-        cap.saturating_sub(held)
-    }
-}
-
-pub(super) struct NodeRun {
-    pub(super) pos: BlockPos,
-    source: Shared<dyn ItemStore>,
-    dests: Vec<Dest>,
-    pub(super) cfg: NodeCfg,
-    waiting: Option<Blocked>,
-}
-
-impl NodeRun {
-    fn pull(&mut self) {
-        let n = self.dests.len();
-        let mut src = self.source.write().unwrap_or_else(|e| e.into_inner());
-        if n == 0 {
-            self.waiting = Some(Blocked::ReceiverFull);
-            return;
-        }
-        let mut saw_cargo = false;
-        for k in 0..n {
-            let at = (self.cfg.ptr as usize + k) % n;
-            let d = &self.dests[at];
-            let Some(got) = src.take(PACKET, &|i| d.room(i) > 0) else {
-                continue;
-            };
-            saw_cargo = true;
-            let room = d.room(got.item);
-            let send = Stack {
-                count: got.count.min(room),
-                ..got
-            };
-            let took = d
-                .store
-                .write()
-                .unwrap_or_else(|e| e.into_inner())
-                .give(send);
-            if took < got.count {
-                src.give(Stack {
-                    count: got.count - took,
-                    ..got
-                });
-            }
-            if took > 0 {
-                self.cfg.ptr = ((at + 1) % n) as u32;
-                self.waiting = None;
-                return;
-            }
-        }
-        self.waiting = Some(if saw_cargo {
-            Blocked::ReceiverFull
-        } else {
-            Blocked::SourceEmpty
-        });
-    }
 }
 
 /// 所有节点，作为一个工厂时钟客户端。
@@ -114,7 +38,11 @@ impl PowerClient for NodeSet {
     fn next_event_ms(&self, now_ms: u64) -> Option<u64> {
         self.runs
             .iter()
-            .map(|r| r.cfg.next_ms)
+            .flat_map(|r| {
+                let next = (r.cfg.next_ms != 0).then_some(r.cfg.next_ms);
+                next.into_iter()
+                    .chain(r.flights.iter().map(|f| f.arrive_ms))
+            })
             .filter(|&t| t > now_ms)
             .min()
     }
@@ -123,9 +51,19 @@ impl PowerClient for NodeSet {
 
     fn step(&mut self, now_ms: u64, _: &[Watts]) {
         for r in &mut self.runs {
-            while r.cfg.next_ms != 0 && r.cfg.next_ms <= now_ms {
-                r.cfg.next_ms += interval_ms(r.cfg.kits.min(BOOST_MAX));
-                r.pull();
+            loop {
+                let arrival = r
+                    .next_arrival()
+                    .filter(|&i| r.flights[i].arrive_ms <= now_ms);
+                let pull = (r.cfg.next_ms != 0 && r.cfg.next_ms <= now_ms).then_some(r.cfg.next_ms);
+                match (arrival, pull) {
+                    (Some(i), p) if p.is_none_or(|t| r.flights[i].arrive_ms <= t) => r.land(i),
+                    (_, Some(t)) => {
+                        r.cfg.next_ms += interval_ms(r.cfg.kits.min(BOOST_MAX));
+                        r.pull(t);
+                    }
+                    _ => break,
+                }
             }
         }
     }
@@ -237,10 +175,14 @@ impl Pipes {
         conduits: &Conduits,
         factory: &Factory,
         chests: &mut C,
-    ) {
+    ) -> Vec<Dropped> {
         let mut set = self.nodes.write().unwrap_or_else(|e| e.into_inner());
         for r in set.runs.drain(..) {
             self.node_cfg.insert(r.pos, r.cfg);
+            self.node_flights
+                .entry(r.pos)
+                .or_default()
+                .extend(r.flights);
         }
         drop(set);
         let now = factory.plant.now_ms();
@@ -265,6 +207,7 @@ impl Pipes {
                         store,
                         allow: r.allow,
                         cap: r.cap,
+                        path: r.path,
                     });
                 }
             }
@@ -281,10 +224,12 @@ impl Pipes {
                 dests,
                 cfg,
                 waiting: None,
+                flights: self.node_flights.remove(&cell).unwrap_or_default(),
             });
         }
         self.node_cfg
             .retain(|c, _| self.parts.get(c) == Some(&Part::TransferNode));
         self.nodes.write().unwrap_or_else(|e| e.into_inner()).runs = runs;
+        self.settle_flights()
     }
 }
