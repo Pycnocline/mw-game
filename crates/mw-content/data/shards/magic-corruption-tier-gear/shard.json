@@ -1,0 +1,98 @@
+{
+ "group": "magic-corruption-tier-gear",
+ "entries": [
+  {
+   "id": "base:essence_free",
+   "kind": "data",
+   "fields": {
+    "class": "essence",
+    "storable": true,
+    "transportable": true,
+    "uses": [
+     "endgame_material",
+     "fuel"
+    ],
+    "affects_player": false
+   }
+  },
+  {
+   "id": "base:decay_steel_pickaxe_t4",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "class": "gear",
+    "shape": "pickaxe",
+    "chain_limit": 9,
+    "extra_wear_per_block": 1
+   }
+  },
+  {
+   "id": "base:decay_steel_axe_t4",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "class": "gear",
+    "shape": "axe",
+    "chain_limit": 9,
+    "extra_wear_per_block": 1
+   }
+  },
+  {
+   "id": "base:decay_steel_shovel_t4",
+   "kind": "item",
+   "tier": 4,
+   "fields": {
+    "class": "gear",
+    "shape": "shovel",
+    "chain_limit": 9,
+    "extra_wear_per_block": 1
+   }
+  },
+  {
+   "id": "base:decay_steel_pickaxe_t5",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "class": "gear",
+    "shape": "pickaxe",
+    "chain_limit": 9,
+    "extra_wear_per_block": 1
+   }
+  },
+  {
+   "id": "base:decay_steel_axe_t5",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "class": "gear",
+    "shape": "axe",
+    "chain_limit": 9,
+    "extra_wear_per_block": 1
+   }
+  },
+  {
+   "id": "base:decay_steel_shovel_t5",
+   "kind": "item",
+   "tier": 5,
+   "fields": {
+    "class": "gear",
+    "shape": "shovel",
+    "chain_limit": 9,
+    "extra_wear_per_block": 1
+   }
+  },
+  {
+   "id": "base:decay_steel_ingot",
+   "kind": "item",
+   "tier": 3,
+   "fields": {
+    "class": "component",
+    "produced_by": "infusion",
+    "stability": 80,
+    "byproduct": {
+     "base:essence_free": 2
+    }
+   }
+  }
+ ]
+}
