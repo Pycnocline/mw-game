@@ -19,6 +19,10 @@ pub struct ShardReport {
     pub ore_recipes: usize,
     /// 合金炉的暂定合金配方数，见 `alloy_recipes`。
     pub alloy_recipes: usize,
+    /// 组件配方数（装配机与组件线各半），见 `component_recipes`。
+    pub component_recipes: usize,
+    /// 首件菌种样本的手工配方数。
+    pub culture_recipes: usize,
     /// 回收机的暂定拆解配方数，见 `recycle_recipes`。
     pub recycle_recipes: usize,
     /// 混合机与离心机的暂定配方数，见 `mix_recipes`。

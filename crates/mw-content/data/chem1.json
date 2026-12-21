@@ -56,7 +56,8 @@
   "fuel_oil",
   "plant_oil",
   "ethanol",
-  "fresh_milk"
+  "fresh_milk",
+  "nutrient"
  ],
  "machines": [
   {

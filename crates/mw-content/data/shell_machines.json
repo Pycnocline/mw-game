@@ -947,6 +947,141 @@
    "width": 1,
    "input_cap": 0,
    "output_cap": 64
+  },
+  {
+   "block": "base:component_line_controller_t3",
+   "station": "component_line_controller_t3",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:component_line_controller_t4",
+   "station": "component_line_controller_t4",
+   "tier": 4,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64,
+   "also": [
+    "component_line_controller_t3"
+   ]
+  },
+  {
+   "block": "base:component_line_controller_t5",
+   "station": "component_line_controller_t5",
+   "tier": 5,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64,
+   "also": [
+    "component_line_controller_t3",
+    "component_line_controller_t4"
+   ]
+  },
+  {
+   "block": "base:component_line_controller_t6",
+   "station": "component_line_controller_t6",
+   "tier": 5,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64,
+   "also": [
+    "component_line_controller_t3",
+    "component_line_controller_t4",
+    "component_line_controller_t5"
+   ]
+  },
+  {
+   "block": "base:component_line_controller_t7",
+   "station": "component_line_controller_t7",
+   "tier": 5,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64,
+   "also": [
+    "component_line_controller_t3",
+    "component_line_controller_t4",
+    "component_line_controller_t5",
+    "component_line_controller_t6"
+   ]
+  },
+  {
+   "block": "base:port_fluid_in_t2",
+   "station": "smelter_port",
+   "tier": 2,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [
+    4000
+   ]
+  },
+  {
+   "block": "base:port_fluid_in_t3",
+   "station": "smelter_port",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [
+    6000
+   ]
+  },
+  {
+   "block": "base:port_fluid_in_t4",
+   "station": "smelter_port",
+   "tier": 4,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [
+    8000
+   ]
+  },
+  {
+   "block": "base:port_fluid_in_t5",
+   "station": "smelter_port",
+   "tier": 5,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [
+    10000
+   ]
+  },
+  {
+   "block": "base:port_fluid_in_t6",
+   "station": "smelter_port",
+   "tier": 6,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [
+    12000
+   ]
+  },
+  {
+   "block": "base:port_fluid_in_t7",
+   "station": "smelter_port",
+   "tier": 7,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 0,
+   "output_cap": 0,
+   "tanks_in": [
+    14000
+   ]
   }
  ],
  "fluids": [
