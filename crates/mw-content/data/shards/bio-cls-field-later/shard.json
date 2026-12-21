@@ -1,0 +1,426 @@
+{
+ "group": "bio-cls-field-later",
+ "entries": [
+  {
+   "id": "base:log_nut",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "log",
+    "tree": "nut",
+    "sapling": "base:sapling_nut",
+    "processing": [
+     "planks",
+     "fuel"
+    ],
+    "hard": true
+   }
+  },
+  {
+   "id": "base:leaves_nut",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "leaves",
+    "tree": "nut",
+    "sapling": "base:sapling_nut",
+    "pollinated_next_harvest_drop": "mixed_sapling"
+   }
+  },
+  {
+   "id": "base:log_citrus",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "log",
+    "tree": "citrus",
+    "sapling": "base:sapling_citrus",
+    "processing": [
+     "planks",
+     "fuel"
+    ]
+   }
+  },
+  {
+   "id": "base:leaves_citrus",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "leaves",
+    "tree": "citrus",
+    "sapling": "base:sapling_citrus",
+    "pollinated_next_harvest_drop": "mixed_sapling"
+   }
+  },
+  {
+   "id": "base:log_maple",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "log",
+    "tree": "maple",
+    "sapling": "base:sapling_maple",
+    "processing": [
+     "planks",
+     "fuel"
+    ]
+   }
+  },
+  {
+   "id": "base:leaves_maple",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "leaves",
+    "tree": "maple",
+    "sapling": "base:sapling_maple",
+    "pollinated_next_harvest_drop": "mixed_sapling"
+   }
+  },
+  {
+   "id": "base:log_giant",
+   "kind": "block",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "field",
+    "role": "log",
+    "tree": "giant",
+    "sapling": "base:sapling_giant",
+    "processing": [
+     "planks",
+     "fuel"
+    ],
+    "timber_percent_of_native": 300
+   }
+  },
+  {
+   "id": "base:leaves_giant",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "leaves",
+    "tree": "giant",
+    "sapling": "base:sapling_giant",
+    "pollinated_next_harvest_drop": "mixed_sapling"
+   }
+  },
+  {
+   "id": "base:wild_nut_tree",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "wild_tree",
+    "tree": "nut",
+    "drops": [
+     "base:nut",
+     "base:sapling_nut"
+    ],
+    "temp_from": 1,
+    "temp_to": 3,
+    "starter_source": true
+   }
+  },
+  {
+   "id": "base:wild_citrus_tree",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "wild_tree",
+    "tree": "citrus",
+    "drops": [
+     "base:citrus",
+     "base:sapling_citrus"
+    ],
+    "temp_from": 3,
+    "temp_to": 4,
+    "starter_source": true
+   }
+  },
+  {
+   "id": "base:wild_hive_marsh",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "wild_hive",
+    "species": "marsh",
+    "habitat": "wet_lowland",
+    "world_block": true,
+    "princess": [
+     "base:bee_princess",
+     1
+    ],
+    "princess_species": "marsh",
+    "drones": "some",
+    "regen_ms": 900000,
+    "hive_persists": true
+   }
+  },
+  {
+   "id": "base:wild_hive_deep",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "wild_hive",
+    "species": "deep",
+    "habitat": "deep_cave",
+    "world_block": true,
+    "princess": [
+     "base:bee_princess",
+     1
+    ],
+    "princess_species": "deep",
+    "drones": "some",
+    "regen_ms": 900000,
+    "hive_persists": true
+   }
+  },
+  {
+   "id": "base:wild_hive_frost",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "wild_hive",
+    "species": "frost",
+    "habitat": "cold_zone",
+    "world_block": true,
+    "princess": [
+     "base:bee_princess",
+     1
+    ],
+    "princess_species": "frost",
+    "drones": "some",
+    "regen_ms": 900000,
+    "hive_persists": true
+   }
+  },
+  {
+   "id": "base:wild_cactus",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "wild_plant",
+    "habitat": "dry_zone",
+    "temp_from": 3,
+    "temp_to": 4,
+    "yield": [
+     "base:produce_cactus",
+     2
+    ],
+    "yield_fluid": [
+     "base:water",
+     [
+      1,
+      8
+     ]
+    ],
+    "regen_ms": 600000,
+    "dig_tool": "base:tool_transplant_spade",
+    "dig_result": "base:seed_cactus"
+   }
+  },
+  {
+   "id": "base:wild_cane_patch",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "wild_plant",
+    "habitat": "waterside",
+    "yield": [
+     "base:produce_cane",
+     2
+    ],
+    "regen_ms": 900000,
+    "dig_tool": "base:tool_transplant_spade",
+    "dig_result": "base:seed_cane"
+   }
+  },
+  {
+   "id": "base:wild_bamboo_grove",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "wild_plant",
+    "habitat": "humid_zone",
+    "temp_from": 3,
+    "temp_to": 4,
+    "yield": [
+     "base:produce_bamboo",
+     2
+    ],
+    "occasional_drop": "bamboo_pole",
+    "regen_ms": 720000
+   }
+  },
+  {
+   "id": "base:wild_grape_vine",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "wild_plant",
+    "habitat": "temperate_zone",
+    "temp_from": 2,
+    "temp_to": 2,
+    "climbing": true,
+    "yield": [
+     "base:produce_grape",
+     3
+    ],
+    "regen_ms": 600000,
+    "dig_tool": "base:tool_transplant_spade",
+    "dig_result": "base:seed_grape"
+   }
+  },
+  {
+   "id": "base:soil_humus",
+   "kind": "block",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "field",
+    "role": "soil",
+    "replaces": "base:farmland",
+    "made_from": {
+     "machine": "base:composter",
+     "inputs": [
+      [
+       "base:biomass",
+       1
+      ],
+      [
+       "base:dirt",
+       4
+      ]
+     ]
+    },
+    "nutrient_cap": 150,
+    "water_radius": 6,
+    "water_radius_base": 4
+   }
+  },
+  {
+   "id": "base:soil_bog",
+   "kind": "block",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "field",
+    "role": "soil",
+    "replaces": "base:farmland",
+    "made_from_items": [
+     "base:peat",
+     "base:dirt"
+    ],
+    "humid_band_shift": 1,
+    "humid_band_max": 2,
+    "nutrient_cap": 100
+   }
+  },
+  {
+   "id": "base:wild_maple",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "wild_tree",
+    "tree": "maple",
+    "drops": [
+     "base:sapling_maple"
+    ],
+    "tap": "base:sap_tap",
+    "tap_yield": "base:fluid_maple_sap",
+    "temp_from": 1,
+    "temp_to": 2,
+    "starter_source": true
+   }
+  },
+  {
+   "id": "base:wild_giant_tree",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "wild_tree",
+    "tree": "giant",
+    "rare": true,
+    "drops": [
+     "base:sapling_giant",
+     "base:log_giant"
+    ],
+    "temp_from": 0,
+    "temp_to": 1,
+    "habitat": "humid_zone"
+   }
+  },
+  {
+   "id": "base:wild_mushroom_patch",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "wild_plant",
+    "habitat": "cave_or_dark",
+    "yield": [
+     "base:produce_shroom",
+     2
+    ],
+    "regen_ms": 720000,
+    "dig_tool": "base:tool_transplant_spade",
+    "dig_result": "base:seed_shroom"
+   }
+  },
+  {
+   "id": "base:wild_herb_patch",
+   "kind": "block",
+   "tier": 0,
+   "provisional": false,
+   "fields": {
+    "class": "field",
+    "role": "wild_plant",
+    "habitat": "grassland",
+    "yield": [
+     "base:produce_herb",
+     2
+    ],
+    "regen_ms": 600000,
+    "dig_tool": "base:tool_transplant_spade",
+    "dig_result": "base:seed_herb"
+   }
+  }
+ ]
+}
