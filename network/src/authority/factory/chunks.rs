@@ -98,9 +98,16 @@ fn region_offsets() -> impl Iterator<Item = (i32, i32, i32)> {
 impl FactoryHost {
     /// 把当前含工厂方块的区块清单写进当前批次。
     pub(super) fn save_chunks(&self, store: &mut dyn StateStore) -> Result<()> {
-        let list = self
+        let mut list = self
             .state
             .factory_chunks(&self.mirror, &|id| self.containers.is_container_block(id));
+        // 新放置的吸物箱可能在区块镜像下次同步前就遇到保存。
+        list.extend(
+            self.state
+                .vacuum
+                .positions()
+                .map(|[x, y, z]| mw_world::BlockPos::new(x, y, z).chunk()),
+        );
         store.write_state(CHUNKS_STATE, &encode(&list))?;
         Ok(())
     }

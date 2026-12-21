@@ -17,7 +17,7 @@ use super::wildlife::Wildlife;
 use crate::save_read::load_consistent_save;
 use crate::sync::{Entity, Publication};
 use anyhow::{anyhow, Context, Result};
-use mw_mod_drops::{DropsModule, DropsSnapshot, DROPS_ID};
+use mw_mod_drops::{DropsSnapshot, DROPS_ID};
 use mw_runtime::{ModuleSet, SavedPacks, World, WorldConfig};
 use mw_save::{DirStore, StateStore};
 use mw_session::{Config as SessionConfig, PlayerId, Server as SessionServer};
@@ -123,15 +123,11 @@ pub(super) fn build_state(
     let mut set = ModuleSet::new();
     set.add(TerrainModule::new((*blocks).clone(), initial_chunks));
     if drops_enabled {
-        if let Some(legacy) = (!has_runtime)
+        let legacy = (!has_runtime)
             .then(|| store.read_state("drops"))
             .transpose()?
-            .flatten()
-        {
-            set.add(mw_mod_drops::ImportedDrops(legacy));
-        } else {
-            set.add(DropsModule);
-        }
+            .flatten();
+        super::pack_wire::add_drops(&mut set, Some(&packs.plan), legacy);
     }
     set.with_pack_plan(packs.plan.clone());
     let (budget, world_threads) = prepare_world(&mut set, &save.meta, cfg.thread_mode)?;
@@ -168,6 +164,7 @@ pub(super) fn build_state(
         &mut store,
         &item_reg,
         &block_names,
+        &save.blocks,
         save.meta.seed,
         world.now_ms(),
     )?;

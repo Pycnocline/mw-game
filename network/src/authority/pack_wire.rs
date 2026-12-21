@@ -6,7 +6,7 @@ use super::{farm, husbandry};
 use anyhow::Result;
 use mw_items::{Catalog, ItemRegistry, RecipeRegistry};
 use mw_runtime::{ActorSpec, PackPlan, StateStore};
-use mw_world::Registry;
+use mw_world::{BlockRegistry, Registry};
 use std::sync::Arc;
 
 /// 玩家背包用的物品表与合成配方表：显式给定物品表时没有配方（合成一律拒绝，配方编号只对同一次构建的物品表有效）；
@@ -78,10 +78,37 @@ pub(super) fn open(
     store: &mut dyn StateStore,
     items: &ItemRegistry,
     block_names: &[String],
+    registry: &Registry,
     seed: i64,
     now: u64,
 ) -> Result<(Hosts, Arc<BlockTable>)> {
     let (farm, mut table) = farm::open(plan, store, items, block_names, seed, now)?;
     let husbandry = husbandry::open(plan, store, items, block_names, &mut table, now)?;
+    if plan.contains("machine") && plan.contains("logistics") {
+        let name = mw_factory_host::VACUUM_BLOCK;
+        let id = registry
+            .lookup(name)
+            .ok_or_else(|| anyhow::anyhow!("missing {name}"))?;
+        if let Some(spec) = mw_mod_terrain::break_spec_from(registry, id, |block| {
+            mw_sandbox::mapping::drop_for_block(items, block)
+        }) {
+            table.override_block(name, spec, true);
+        }
+    }
     Ok((Hosts { farm, husbandry }, Arc::new(table)))
+}
+
+/// 工厂物流包的世界以固定步推进掉落，允许在两个服务端世界刻之间取样。
+pub(super) fn add_drops(
+    set: &mut mw_runtime::ModuleSet,
+    plan: Option<&PackPlan>,
+    legacy: Option<Vec<u8>>,
+) {
+    if plan.is_some_and(|p| p.contains("machine") && p.contains("logistics")) {
+        set.add(mw_mod_drops::FixedDrops(legacy));
+    } else if let Some(bytes) = legacy {
+        set.add(mw_mod_drops::ImportedDrops(bytes));
+    } else {
+        set.add(mw_mod_drops::DropsModule);
+    }
 }

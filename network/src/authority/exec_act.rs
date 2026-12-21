@@ -38,8 +38,7 @@ pub(super) fn run_act(
     super::husbandry::plan::begin(st);
     let broken = super::farm::plan::peek_break(st, cmd);
     let pen_broken = super::husbandry::plan::peek_break(st, cmd);
-    let done = plan(st, ticket, player, op, cmd, now)
-        .and_then(|p| super::exec_act_commit::commit(st, (player, op, now, digest), cmd, p));
+    let done = check_and_commit(st, ticket, (player, op, now, digest), cmd);
     match done {
         Ok(receipt) => {
             super::farm::plan::settle(st, broken, st.world.now_ms());
@@ -82,14 +81,13 @@ fn neighbor(pos: [i32; 3], face: u8) -> Option<[i32; 3]> {
     Some(out)
 }
 
-fn plan(
+fn check_and_commit(
     st: &mut AuthorityState,
     ticket: &[u8; 32],
-    player: PlayerId,
-    op: OpId,
+    who: (PlayerId, OpId, u64, Digest),
     cmd: &AuthorityCommand,
-    now: u64,
-) -> Result<Planned> {
+) -> Result<CommandReceipt> {
+    let (player, op, now, _) = who;
     st.ensure_player(player, ticket, now)?;
     let snap = st.players.snap(player, st.player_position(player));
     let feet = mw_mod_player::PlayerRead::core(&snap, player.0)
@@ -236,14 +234,17 @@ fn plan(
             } => expect_chunk_rev,
             _ => 0,
         };
+        if let Some(key) = super::factory::card::check(&views, player, pos, expect_rev)? {
+            return st.apply_card(who, pos, key);
+        }
         let now_ms = st.world.now_ms();
         if let Some(p) = super::farm::plan::plan_use(st, &views, player, pos, expect_rev, now_ms)? {
-            return Ok(p);
+            return super::exec_act_commit::commit(st, who, cmd, p);
         }
         if let Some(p) =
             super::husbandry::plan::plan_use(st, &views, player, pos, expect_rev, now_ms)?
         {
-            return Ok(p);
+            return super::exec_act_commit::commit(st, who, cmd, p);
         }
     }
     let req = Request {
@@ -260,7 +261,7 @@ fn plan(
         st.chests
             .create_placed(&st.block_table, &placed, &mut outcome.stages.containers)?;
     }
-    Ok(Planned { outcome, chunk })
+    super::exec_act_commit::commit(st, who, cmd, Planned { outcome, chunk })
 }
 
 fn drops_rev(st: &AuthorityState) -> u64 {

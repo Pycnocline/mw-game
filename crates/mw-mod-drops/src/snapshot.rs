@@ -20,6 +20,8 @@ pub struct DropView {
     pub vel: [f32; 3],
     /// 物品编号。
     pub item: u32,
+    /// 原存档中的数据号（0 表示无数据）。没有原始数据表的宿主不能将它当作普通物品拾取。
+    pub data: u32,
     /// 堆叠数量。
     pub count: u32,
     /// 已存在时长，单位秒。
