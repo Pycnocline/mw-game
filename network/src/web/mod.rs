@@ -2,16 +2,18 @@
 //!
 //! 权威线程每刻调用 [`Feed::tick`]：限量把已加载区块的地表列写进共享存储，并把在线玩家
 //! 周围的区块记进所属队伍的迷雾。网关线程只读这份存储，不碰世界，也不会让世界生成区块。
-//! 数据都放在存档目录的 `web/` 下：`gateway/`（设备令牌）、`columns.bin`、`fog.bin`。
+//! 数据都放在存档目录的 `web/` 下：`gateway/`（设备令牌与指令回执）、`columns.bin`、`fog.bin`。
 
 mod blocks;
 mod commands;
 mod fog;
 mod provider;
+mod receipt;
 mod shared;
 
 pub use commands::{Action, Job, WebOps};
 pub use fog::FogStore;
+pub use receipt::WebReceipt;
 pub use shared::{Shared, WebSetup};
 
 use blocks::{Loaded, NamedRegistry};

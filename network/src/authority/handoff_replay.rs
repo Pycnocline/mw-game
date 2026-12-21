@@ -69,6 +69,7 @@ pub(super) fn recover(st: &mut AuthorityState, applied_upto: u64) -> Result<Repl
                 out.sealed += 1;
             }
             Kind::Applied => {
+                super::web_step::collect(st, rec)?;
                 // 记录是在这个游戏时刻作用于工厂的：先把工厂推进到那一刻，再重做。
                 st.replay_factory_to(rec.now_ms)?;
                 match redo(st, rec, &mut clocks)
@@ -201,11 +202,13 @@ fn redo(
         }
     }
     // 回执在写日志时就已确定，重放原样放回，所以原号重试得到崩溃前的结果。
-    if !logged_receipt.is_empty() {
-        let sessions = match ledger {
-            Ledger::Command => &mut st.sessions,
-            Ledger::Server => &mut st.srv_sessions,
-        };
+    let sessions = match ledger {
+        Ledger::Command => Some(&mut st.sessions),
+        Ledger::Server => Some(&mut st.srv_sessions),
+        // 网页回执归网关，已在 `recover` 里收集。
+        Ledger::Web => None,
+    };
+    if let Some(sessions) = sessions.filter(|_| !logged_receipt.is_empty()) {
         sessions.replay_commit(
             PlayerId(rec.player),
             OpId(rec.op),

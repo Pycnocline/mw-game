@@ -4,12 +4,14 @@
 //! device binding, rate, idempotency, view version, role) and hands the
 //! accepted command to the host's [`CommandSink`]. The sink applies it through
 //! the same validation as in-game input; the gateway never writes the world.
+use crate::receipts::Receipts;
 use mw_console::{
-    authorize, risk, Envelope, Ledger, LedgerCheck, Limiter, ParseError, Risk, RiskCtx, Role,
-    Scope, TicketError, Tickets, TICKET_MS,
+    authorize, risk, Envelope, LedgerCheck, Limiter, ParseError, Risk, RiskCtx, Role, Scope,
+    TicketError, Tickets, TICKET_MS,
 };
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 use std::sync::Mutex;
 
 /// Why the host refused an otherwise valid command.
@@ -37,6 +39,7 @@ pub trait CommandSink: Send + Sync {
 
 const PER_MINUTE: u32 = 60;
 const BURST: u32 = 20;
+/// Operation numbers stay below this so browsers can count in plain numbers.
 const OP_BITS: u32 = 40;
 
 pub(crate) struct Commands {
@@ -45,7 +48,7 @@ pub(crate) struct Commands {
 
 #[derive(Default)]
 struct State {
-    ledger: Ledger,
+    receipts: Receipts,
     tickets: BTreeMap<u64, Tickets>,
     limits: BTreeMap<(u64, u32), Limiter>,
 }
@@ -53,10 +56,18 @@ struct State {
 /// HTTP status line and JSON body.
 pub(crate) type Outcome = (&'static str, String);
 
-fn fnv(text: &str) -> u64 {
+/// Digest of a command's content. A host that keeps its own journal stores it
+/// with the operation and hands it back to
+/// [`Gateway::restore_command`](crate::Gateway::restore_command).
+pub fn fingerprint(envelope: &Envelope) -> u64 {
+    let text = envelope.to_json();
     text.bytes().fold(0xcbf29ce484222325, |h, b| {
         (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
     })
+}
+
+fn accepted(result: &Value) -> String {
+    json!({"ok": true, "result": result}).to_string()
 }
 
 fn random_ticket() -> Option<u64> {
@@ -70,10 +81,30 @@ fn no(status: &'static str, reason: &str) -> Outcome {
 }
 
 impl Commands {
-    pub(crate) fn new() -> Self {
-        Self {
-            state: Mutex::new(State::default()),
-        }
+    /// With `dir`, receipts survive restarts.
+    pub(crate) fn open(dir: Option<PathBuf>) -> Result<Self, String> {
+        Ok(Self {
+            state: Mutex::new(State {
+                receipts: Receipts::open(dir)?,
+                ..State::default()
+            }),
+        })
+    }
+
+    /// Records an operation the host knows it has applied, as if it had just
+    /// been answered. An existing receipt is kept.
+    pub(crate) fn restore(
+        &self,
+        who: (u64, u32),
+        op: u64,
+        hash: u64,
+        result: &Value,
+        now_ms: u64,
+    ) -> bool {
+        self.state.lock().is_ok_and(|mut st| {
+            let body = accepted(result).into_bytes();
+            st.receipts.commit(who, op, hash, body, now_ms)
+        })
     }
 
     /// Runs one command for the paired `(account, device)`. `version` is the
@@ -103,14 +134,11 @@ impl Commands {
         if env.op >> OP_BITS != 0 {
             return no("400 Bad Request", "bad_op");
         }
-        // Operation numbers are per device; the ledger wants one number space
-        // per account, so the device id goes in the high bits.
-        let op = (u64::from(env.device) << OP_BITS) | env.op;
-        let hash = fnv(&env.to_json());
+        let hash = fingerprint(&env);
         let Ok(mut st) = self.state.lock() else {
             return no("500 Internal Server Error", "unavailable");
         };
-        match st.ledger.check(env.account, op, hash) {
+        match st.receipts.check(who, env.op, hash) {
             LedgerCheck::Replay(bytes) => {
                 return ("200 OK", String::from_utf8_lossy(&bytes).into_owned())
             }
@@ -161,9 +189,12 @@ impl Commands {
         }
         match sink.apply(&env) {
             Ok(result) => {
-                let body = json!({"ok": true, "result": result}).to_string();
-                st.ledger
-                    .commit(env.account, op, hash, body.clone().into_bytes(), now_ms);
+                let body = accepted(&result);
+                // The command has run, so a failed write is not an error here.
+                let bytes = body.clone().into_bytes();
+                if !st.receipts.commit(who, env.op, hash, bytes, now_ms) {
+                    eprintln!("web console: could not save the command receipt");
+                }
                 ("200 OK", body)
             }
             Err(r) => no("422 Unprocessable Entity", &r.reason),
