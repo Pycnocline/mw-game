@@ -11,6 +11,7 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod cover_spec;
 mod domain;
 pub mod frequency;
 mod notice;
@@ -21,6 +22,7 @@ mod route_remote;
 mod stage;
 mod view;
 
+pub use cover_spec::{cover_item, parse_cover, CoverSpec, CoverWant, COVER_PREFIX};
 pub use domain::{apply_in, check_in, FactoryDomain, Plan};
 pub use notice::{
     use_notice_code, use_notice_key, CREATIVE_NOTICES, DIODE_DEFAULT, DIODE_FLIPPED, KIT_NOTICES,
@@ -28,10 +30,9 @@ pub use notice::{
     REMOTE_UNPAIRED, SWITCH_CLOSED, SWITCH_OPEN, USE_NOTICES,
 };
 pub use op::{
-    cover_item, cover_meter_item, cover_off_item, cover_pump_item, filter_item, limit_item,
-    list_item, node_item, parse_cover, parse_filter, parse_limit, parse_list, parse_node,
-    parse_recipe, parse_valve, recipe_item, valve_item, CoverSpec, FactoryOp, Intent, Kind,
-    COVER_PREFIX, FILTER_PREFIX, LIMIT_PREFIX, LIST_PREFIX, NODE_PREFIX, USE_ITEM, VALVE_PREFIX,
+    filter_item, limit_item, list_item, node_item, parse_filter, parse_limit, parse_list,
+    parse_node, parse_recipe, parse_valve, recipe_item, valve_item, FactoryOp, Intent, Kind,
+    FILTER_PREFIX, LIMIT_PREFIX, LIST_PREFIX, NODE_PREFIX, USE_ITEM, VALVE_PREFIX,
 };
 pub use route_op::{parse_route, route_keys, RouteAdd, RouteOp, ROUTE_PREFIX};
 pub use route_program::{

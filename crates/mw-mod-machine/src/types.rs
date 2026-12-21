@@ -150,6 +150,7 @@ pub(crate) fn format_block(block: Block) -> String {
         Block::MissingInput(id) => format!("missing_input:{id}"),
         Block::OutputFull(id) => format!("output_full:{id}"),
         Block::SlotsBusy => "slots_busy".to_string(),
+        Block::Switched => "switched_off".to_string(),
         Block::MissingFluid(id) => format!("missing_fluid:{id}"),
         Block::FluidFull(id) => format!("fluid_full:{id}"),
     }
