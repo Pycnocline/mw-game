@@ -210,6 +210,38 @@ pub(crate) fn run_op(
             l.push(key.clone(), Place::Inventory(player), -n);
             l.push(key.clone(), Place::Burn(Reason::Consume), n);
         }
+        Op::RewriteSlot { slot, from, to } => {
+            let i = usize::from(*slot);
+            let p = core.active_mut();
+            let old = p.inv.get(i).ok_or(Reject::Missing)?;
+            if from.item != to.item || res_key(reg, old) != *from || old.count == 0 {
+                return Err(Reject::Conflict);
+            }
+            if to.data.len() > crate::rec::MAX_FIELDS || from == to {
+                return Err(Reject::Invalid("物品附加数据过多或未变化"));
+            }
+            let new = resolve(reg, to, 1)?;
+            if res_key(reg, new) != *to {
+                return Err(Reject::Invalid("物品附加数据不规范"));
+            }
+            p.inv.set(i, Some(new));
+            if old.count > 1 {
+                let rest = ItemStack {
+                    count: old.count - 1,
+                    ..old
+                };
+                if let Some(rest) = p.give(reg, rest) {
+                    return Err(Reject::NoSpace {
+                        key: from.clone(),
+                        short: rest.count,
+                    });
+                }
+            }
+            l.push(from.clone(), Place::Inventory(player), -1);
+            l.push(from.clone(), Place::Burn(Reason::Consume), 1);
+            l.push(to.clone(), Place::Mint(Reason::Spawn), -1);
+            l.push(to.clone(), Place::Inventory(player), 1);
+        }
         Op::Palette { key, button } => {
             return crate::palette_ops::run(reg, core, player, key, *button);
         }

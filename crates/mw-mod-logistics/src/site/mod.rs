@@ -20,7 +20,9 @@ pub use covers::{CoverCfg, CoverError, Covers, FACES, WHITELIST_MAX};
 pub use fluid_pipes::FluidPipes;
 /// 调度网的模块与扩位件规则，设置调度节点时用。
 pub use mw_pathfind::logistics_routed_pipes::Module;
-pub use mw_pathfind::logistics_routed_pipes_later::{Failure, Plug, BASE_SLOTS, SLOT_KITS_MAX};
+pub use mw_pathfind::logistics_routed_pipes_later::{
+    Failure, Plug, WideNode, BASE_SLOTS, SLOT_KITS_MAX,
+};
 pub use pipes::{
     CargoPlace, FilterError, NodeCargo, Pipes, RouteError, RouteReport, MAX_EXITS, MAX_ITEMS,
     MAX_ORDERS, ROUTE_INTERVAL_MS,

@@ -47,6 +47,10 @@ impl FactoryRead for FactoryView<'_> {
         self.state.industry.usable(at(pos))
     }
 
+    fn disk_program(&self, pos: [i32; 3], source: Option<&[u8]>) -> Option<Vec<u8>> {
+        self.state.industry.disk_program(at(pos), source)
+    }
+
     fn configurable(&self, pos: [i32; 3], spec: &str) -> bool {
         if parse_valve(spec).is_some() {
             return self.state.powerplants.kind_at(at(pos)) == Some(PlantKind::Turbine);

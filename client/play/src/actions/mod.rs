@@ -14,6 +14,8 @@
 //! 第 5 节 D1 的补注：状态族变体放置、工具不足的挖掘、玩法包接管的方块。熔炉与箱子一样借进容器域，见 `bridge`。
 
 mod bridge;
+#[cfg(feature = "factory")]
+mod held;
 mod pickup;
 mod run;
 mod snapshot;

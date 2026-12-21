@@ -4,7 +4,7 @@ use mw_items::{ItemData, ItemRegistry, ItemStack};
 use mw_runtime::{Reader, ResKey, Writer};
 
 /// 单元格内容的上限，防止损坏数据撑爆内存。
-const MAX_FIELDS: usize = 1024;
+pub(crate) const MAX_FIELDS: usize = 1024;
 
 /// 稳定物品堆记录。数据按键升序。
 #[derive(Clone, Debug, PartialEq, Eq)]

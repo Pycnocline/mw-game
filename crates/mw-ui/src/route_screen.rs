@@ -11,6 +11,8 @@ use crate::theme::*;
 use crate::widgets::{button, grid_rects, grid_width, panel, slot};
 use mw_items::{ItemId, ItemRegistry, ItemStack};
 
+mod hand;
+
 const COLS: usize = 9;
 const ROW_H: f32 = 18.0;
 const ADDS: [&str; 7] = [
@@ -18,7 +20,7 @@ const ADDS: [&str; 7] = [
 ];
 const STEPS: [i64; 4] = [-10, -1, 1, 10];
 
-/// 玩家点了“应用”之后的完整设置行，第一条是 `route:clear`。
+/// “应用”提交从清空开始的完整设置，手持物品按钮只提交一条命令。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RouteChoice {
     pub lines: Vec<String>,
@@ -26,6 +28,7 @@ pub struct RouteChoice {
 
 pub struct RouteScreen {
     title: String,
+    hand: Option<hand::Hand>,
     mods: Vec<String>,
     kits: u8,
     slots: usize,
@@ -72,6 +75,7 @@ impl RouteScreen {
         );
         Self {
             title,
+            hand: None,
             mods,
             kits,
             slots,
@@ -196,6 +200,9 @@ impl RouteScreen {
 
     fn click(&mut self) -> Vec<UiAction> {
         let (x, y) = self.pointer;
+        if let Some(cmd) = self.hand_click(x, y) {
+            return cmd;
+        }
         if let Some(i) = (0..self.mods.len()).find(|&i| self.del_btn(i).contains(x, y)) {
             self.mods.remove(i);
         } else if let Some(i) = self.step_btns().iter().position(|r| r.contains(x, y)) {
@@ -265,6 +272,7 @@ impl RouteScreen {
         );
         button(out, minus, "-", hover(minus), true);
         button(out, plus, "+", hover(plus), true);
+        self.draw_hand(out);
         let (apply, cancel) = self.bottom_btns();
         button(
             out,

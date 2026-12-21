@@ -195,6 +195,8 @@ pub use look_extra::{LookLine, LookProvider, LookTarget};
 pub use look_info::LookInfo;
 pub use models::conduit_group;
 pub use mw_actions::base::locks as lock_ops;
+#[cfg(feature = "factory")]
+pub use mw_actions::factory::PROGRAM_KEY;
 pub use mw_diet::Intensity;
 #[cfg(feature = "factory")]
 pub use mw_factory_host::{

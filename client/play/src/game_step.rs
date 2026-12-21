@@ -145,12 +145,7 @@ impl VoxelGame {
                     #[cfg(feature = "factory")]
                     {
                         // 分拣管和筛管都开名单窗口（筛管只有入口过滤一行）。
-                        let here = self.dim.streamer.world().block(p);
-                        sorter = ["base:pipe_sorter", "base:pipe_filter", "base:route_node"]
-                            .iter()
-                            .filter_map(|n| self.registry.lookup(n))
-                            .any(|id| here == Some(id))
-                            .then_some(p);
+                        sorter = self.opens_pipe_settings(p).then_some(p);
                     }
                     #[cfg(feature = "factory")]
                     {

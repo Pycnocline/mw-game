@@ -26,9 +26,31 @@ impl VoxelUi {
                 candidates.push((id, items.get(id).key.clone()));
             }
         }
+        let player = self.ui.player();
+        let disk = player
+            .held()
+            .filter(|s| items.get(s.item).key == "dispatch_disk")
+            .map(|s| {
+                let has_program = |s: mw_items::ItemStack| {
+                    s.data
+                        .and_then(|d| items.try_item_data(d))
+                        .is_some_and(|d| d.contains_key(mw_play::PROGRAM_KEY))
+                };
+                let blank = bag.slots().iter().enumerate().find_map(|(i, stack)| {
+                    let target = (*stack)?;
+                    (i != player.selected && target.item == s.item && !has_program(target))
+                        .then_some(i)
+                });
+                (has_program(s), blank)
+            });
         self.ui
             .ui
             .open_route(tr("ui.route.title"), config, game.route_slots(), candidates);
+        if let (mw_ui::Screen::Route(screen), Some((loaded, blank))) =
+            (&mut self.ui.ui.screen, disk)
+        {
+            screen.show_disk(loaded, blank);
+        }
         self.route_at = Some(pos);
         self.ui.notify(UiAction::Opened);
     }
@@ -46,10 +68,22 @@ impl VoxelUi {
                     item: spec,
                     count: 1,
                 });
-            } else if let Err(e) = game.configure_pipe(pos, &spec) {
-                return tr_args("desk.vui.route_failed", &[("err", &e)]);
+            } else {
+                let result = if spec.starts_with("disk:") {
+                    self.ui
+                        .with_survival(|s| game.configure_held(s, pos, &spec))
+                } else {
+                    game.configure_pipe(pos, &spec)
+                };
+                if let Err(e) = result {
+                    return tr_args("desk.vui.route_failed", &[("err", &e)]);
+                }
             }
         }
-        tr("desk.vui.route_applied")
+        tr(if self.local.online {
+            "desk.vui.route_sent"
+        } else {
+            "desk.vui.route_applied"
+        })
     }
 }

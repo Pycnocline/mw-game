@@ -68,6 +68,22 @@ impl Pipes {
         })
     }
 
+    /// 在空节点上或已试装的节点上调整扩位件，失败时不改原节点。
+    pub fn route_with_kits(node: &WideNode, kits: u8) -> Result<WideNode, RouteError> {
+        rebuilt(BASE_SLOTS + usize::from(kits), node.plugs().to_vec())
+    }
+
+    /// 整盘载入：用已试装完的配置一次替换模块与扩位件，和清空操作一样移除旧下单。
+    pub fn route_replace(&mut self, cell: BlockPos, node: WideNode) -> Result<(), RouteError> {
+        self.with_route(cell, |c, _| {
+            *c = RouteCfg {
+                node,
+                orders: Vec::new(),
+            };
+            Ok(())
+        })
+    }
+
     /// 清空模块、扩位件和下单。
     pub fn route_clear(&mut self, cell: BlockPos) -> Result<(), RouteError> {
         self.with_route(cell, |c, _| {
@@ -96,6 +112,14 @@ impl Pipes {
             }
             Ok(())
         })
+    }
+
+    /// 查询单个节点的待交付清单。窗口不必为此遍历运行节点或统计全网账本。
+    pub fn route_orders(&self, cell: BlockPos) -> Vec<(u32, u32)> {
+        let set = self.routes.read().unwrap_or_else(|e| e.into_inner());
+        set.cfgs
+            .get(&cell)
+            .map_or_else(Vec::new, |c| c.orders.clone())
     }
 
     /// 一个节点现在的连通和在途情况；不是调度节点或还没运行为 `None`。

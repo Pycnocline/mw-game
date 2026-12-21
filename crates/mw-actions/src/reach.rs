@@ -63,22 +63,25 @@ impl VoxelView for Solid<'_> {
 /// 所以任一采样点的射线首个命中符合要求就算通过。
 fn samples(target: [i32; 3]) -> impl Iterator<Item = Vec3> {
     let base = IVec3::from_array(target).as_vec3();
-    let mut pts = vec![Vec3::splat(0.5)];
-    for axis in 0..3 {
-        for side in [0.1_f32, 0.9] {
-            let mut p = Vec3::splat(0.5);
-            p[axis] = side;
-            pts.push(p);
-        }
-    }
-    for x in [0.1_f32, 0.9] {
-        for y in [0.1_f32, 0.9] {
-            for z in [0.1_f32, 0.9] {
-                pts.push(Vec3::new(x, y, z));
-            }
-        }
-    }
-    pts.into_iter().map(move |p| base + p)
+    // 保持原来的采样次序。常见的第一条射线命中时不构造余下十四个点，也不分配堆内存。
+    const OFFSETS: [[f32; 3]; 15] = [
+        [0.5, 0.5, 0.5],
+        [0.1, 0.5, 0.5],
+        [0.9, 0.5, 0.5],
+        [0.5, 0.1, 0.5],
+        [0.5, 0.9, 0.5],
+        [0.5, 0.5, 0.1],
+        [0.5, 0.5, 0.9],
+        [0.1, 0.1, 0.1],
+        [0.1, 0.1, 0.9],
+        [0.1, 0.9, 0.1],
+        [0.1, 0.9, 0.9],
+        [0.9, 0.1, 0.1],
+        [0.9, 0.1, 0.9],
+        [0.9, 0.9, 0.1],
+        [0.9, 0.9, 0.9],
+    ];
+    OFFSETS.iter().map(move |&p| base + Vec3::from_array(p))
 }
 
 /// 视线：从眼位沿射线走 `solid`，首个命中符合 `mode` 才通过，否则 `NoLineOfSight`。

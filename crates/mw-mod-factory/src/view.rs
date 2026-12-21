@@ -23,6 +23,12 @@ pub trait FactoryRead {
         false
     }
 
+    /// 在调度节点上写盘。没有源程序时取节点的当前配置，有源程序时校验并复制。
+    /// 不是节点、模块不合规或物品未登记时返回 `None`。
+    fn disk_program(&self, _pos: [i32; 3], _source: Option<&[u8]>) -> Option<Vec<u8>> {
+        None
+    }
+
     /// 该坐标上的管件能否接受设置 `spec`（[`Kind::Configure`] 的物品名）。默认都不能。
     fn configurable(&self, _pos: [i32; 3], _spec: &str) -> bool {
         false
