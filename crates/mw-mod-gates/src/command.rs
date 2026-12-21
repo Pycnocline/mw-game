@@ -83,6 +83,7 @@ impl Gates {
                     .map_err(|e| format!("拨号失败 {e:?}"))?,
                 );
                 self.due = now.checked_add(rules.dial_ms);
+                self.last_phase = Some(LinkPhase::Dialing);
                 Ok(vec![])
             }
             ["accept", people, cargo] => {
@@ -99,8 +100,10 @@ impl Gates {
                     .ok_or("没有链路")?
                     .close(&mut self.view.ends)?;
                 self.due = None;
+                self.sig_at = Some(now + 1);
                 Ok(vec![])
             }
+            ["entrance"] => Ok(self.activate_entrance()),
             ["pass", level] => {
                 let l = self
                     .link

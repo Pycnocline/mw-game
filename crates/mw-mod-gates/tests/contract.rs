@@ -107,3 +107,17 @@ fn trial_expires_at_left_edge_and_unlocks_only_once() {
     assert_eq!(snap(&w).trials[&1].1, 1);
     assert!(snap(&w).trials[&2].0.unlocked);
 }
+
+#[test]
+fn entrance_and_record_survive_reload() {
+    let mut w = build(1, true);
+    assert_eq!(run(&mut w, 1, "entrance").unwrap(), vec![1]);
+    assert_eq!(run(&mut w, 1, "entrance").unwrap(), vec![0]);
+    run(&mut w, 1, "trial 1 30").unwrap();
+    w.advance(300000).unwrap();
+    run(&mut w, 1, "trial 1 10").unwrap();
+    assert_eq!(snap(&w).records[&1], 30);
+    let w = reload(&w, 4);
+    assert!(snap(&w).entrance_open);
+    assert_eq!(snap(&w).records[&1], 30);
+}

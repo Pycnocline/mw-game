@@ -134,3 +134,30 @@ fn measurements_belong_to_the_layer_not_the_personal_map() {
         assert_eq!(expected, play(n, &[3, 18, 79]));
     }
 }
+
+#[test]
+fn probe_reset_and_drill_trophy_survive_reload() {
+    let mut w = build(1, true);
+    assert_eq!(
+        run(&mut w, 1, "probe solid solid ore water").unwrap(),
+        vec![3, 3]
+    );
+    assert_eq!(
+        run(&mut w, 1, "probe solid solid solid ore").unwrap(),
+        Vec::<u8>::new()
+    );
+    assert!(run(&mut w, 1, "probe moss").is_err());
+    run(&mut w, 1, "discover deposit 1 2 3").unwrap();
+    assert!(run(&mut w, 1, "reset 0").is_err());
+    assert_eq!(snap(&w).count(1, SiteKind::Deposit), 1);
+    run(&mut w, 1, "reset 1").unwrap();
+    assert_eq!(snap(&w).count(1, SiteKind::Deposit), 0);
+    assert_eq!(run(&mut w, 1, "drill 1").unwrap(), vec![0]);
+    w.advance(599_999).unwrap();
+    let mut w = reload(&w, 2);
+    assert_eq!(run(&mut w, 1, "drill 1").unwrap(), vec![0]);
+    w.advance(1).unwrap();
+    assert_eq!(run(&mut w, 1, "drill 1").unwrap(), vec![1]);
+    let mut w = reload(&w, 4);
+    assert_eq!(run(&mut w, 1, "drill 0").unwrap(), vec![1]);
+}

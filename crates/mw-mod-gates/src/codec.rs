@@ -33,6 +33,18 @@ impl Gates {
         for &z in &self.unlocked {
             w.u8(z);
         }
+        w.u64(self.sig_at.unwrap_or(0))
+            .u8(match self.last_phase {
+                None => 0,
+                Some(LinkPhase::Dialing) => 1,
+                Some(LinkPhase::Open) => 2,
+                Some(LinkPhase::Closed) => 3,
+            })
+            .u8(u8::from(self.entrance.is_open()))
+            .u32(self.records.len() as u32);
+        for (&z, r) in &self.records {
+            w.u8(z).u32(r.best());
+        }
         w.finish()
     }
     pub(super) fn decode(seed: u64, bytes: &[u8]) -> Result<Self, String> {
@@ -103,6 +115,25 @@ impl Gates {
         s.notify = Some(r.u64()?).filter(|&v| v > 0);
         for _ in 0..r.u32()? {
             s.unlocked.insert(r.u8()?);
+        }
+        s.sig_at = Some(r.u64()?).filter(|&v| v > 0);
+        s.last_phase = match r.u8()? {
+            0 => None,
+            1 => Some(LinkPhase::Dialing),
+            2 => Some(LinkPhase::Open),
+            3 => Some(LinkPhase::Closed),
+            _ => return Err("门相位无效".into()),
+        };
+        if r.u8()? == 1 {
+            s.entrance.activate();
+        }
+        for _ in 0..r.u32()? {
+            let zone = r.u8()?;
+            let mut rec = RecordPanel::default();
+            rec.observe(r.u32()?);
+            if Trial::for_zone(zone).is_none() || s.records.insert(zone, rec).is_some() {
+                return Err("试炼纪录无效".into());
+            }
         }
         if !r.is_empty() || s.notify.is_some() == s.unlocked.is_empty() || s.encode() != bytes {
             return Err("区域存档校验失败".into());
