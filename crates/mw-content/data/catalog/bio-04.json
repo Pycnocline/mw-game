@@ -1099,7 +1099,10 @@
       "tier": "3",
       "role": "1 份提取液加 1 份痕量碎粉，40 秒合成 1 份诱变剂，功率每秒 32；让诱变剂不再靠手工调配；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:mutagen_maker_t3"
+      ]
     },
     {
       "file": "content-extra-bees",
@@ -1114,7 +1117,10 @@
       "tier": "2",
       "role": "生肉、鸡蛋、骨片或鲜鱼打成蛋白液，20 秒周期，功率每秒 16；每份食材折 2 份蛋白液；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:liquefier_t2"
+      ]
     },
     {
       "file": "content-extra-bees",
@@ -1144,7 +1150,10 @@
       "tier": "3",
       "role": "一次注入至多 3 个基因位，消耗 1.5 份载体液，150 秒，功率每秒 48，比三次单注省 20% 的载体液；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:injector_array_t3"
+      ]
     },
     {
       "file": "content-extra-bees",
@@ -1159,7 +1168,10 @@
       "tier": "0",
       "role": "装饰方块：烧制的釉面砖，可用 12 色染料染色；不参与任何循环",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:tile_ceramic"
+      ]
     },
     {
       "file": "content-extra-bees",
@@ -1174,7 +1186,10 @@
       "tier": "0",
       "role": "装饰方块：在现有玻璃上染色，可用 12 色染料染色；不参与任何循环",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:glass_pigmented"
+      ]
     },
     {
       "file": "content-extra-bees",

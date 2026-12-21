@@ -2,7 +2,7 @@
 
 Mirrors `mw_content::shard_blocks`: `block` entries of the `industry-` and `power-` groups listed in
 `shard_items/groups.rs`, minus those with a `placement` field (outcrops), plus the `block` entries of the
-`logistics-*-later` and `tools-*-later` groups (`mw_content::logistics_blocks::later_blocks`), plus every `block` entry of the
+`logistics-*-later`, `tools-*-later` and `bio-cls-*-later` groups (`mw_content::logistics_blocks::later_blocks`), plus every `block` entry of the
 `ENDGAME_GROUPS` and `MAGIC_GROUPS` tables (`mw_content::shard_extra`). Every shell reuses one of
 four existing machine texture sets; parts of the large power plants use the role sets of `pack_plant_parts`.
 """
@@ -18,7 +18,7 @@ CONTENT = ROOT / "crates" / "mw-content"
 
 
 def look_of(group):
-    if group.startswith(("logistics-", "tools-")):  # later logistics blocks are placeholder cubes (`mw_content::logistics_blocks::later_blocks`)
+    if group.startswith(("logistics-", "tools-", "bio-cls-")):  # later blocks are placeholder cubes (`mw_content::logistics_blocks::later_blocks`)
         return "cooling_rack"
     if group.startswith("industry-structures"):
         return "cooling_rack"
@@ -55,7 +55,7 @@ def shell_blocks():
     groups = table(source, "INDUSTRY_GROUPS")
     out = {}
     for group in groups:
-        later_logistics = group.startswith(("logistics-", "tools-")) and "-later" in group
+        later_logistics = group.startswith(("logistics-", "tools-", "bio-cls-")) and "-later" in group
         if not (group.startswith(("industry-", "power-")) or later_logistics):
             continue
         shard = json.loads((CONTENT / "data/shards" / group / "shard.json").read_text(encoding="utf-8"))

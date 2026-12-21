@@ -738,7 +738,10 @@
       "tier": "0",
       "role": "坚果树的原木，质地硬，可加工为木板与燃料",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:log_nut"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -753,7 +756,10 @@
       "tier": "0",
       "role": "坚果树的树叶；被授粉后下次收获掉落混合树苗",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:leaves_nut"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -804,7 +810,10 @@
       "tier": "0",
       "role": "柑橘树的原木，可加工为木板与燃料",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:log_citrus"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -819,7 +828,10 @@
       "tier": "0",
       "role": "柑橘树的树叶；被授粉后下次收获掉落混合树苗",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:leaves_citrus"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -852,7 +864,10 @@
       "tier": "0",
       "role": "野外成树，掉落坚果与树苗；凉至暖区域的起始来源",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:wild_nut_tree"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -867,7 +882,10 @@
       "tier": "0",
       "role": "野外成树，掉落柑橘与树苗；暖至炽区域的起始来源",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:wild_citrus_tree"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -882,7 +900,10 @@
       "tier": "0",
       "role": "湿润低地的野外世界方块，采集得 1 只沼蜂母蜂与若干雄蜂；巢保留，15 分钟后可再采",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:wild_hive_marsh"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -897,7 +918,10 @@
       "tier": "0",
       "role": "洞穴深处的野外世界方块，采集得 1 只洞蜂母蜂与若干雄蜂；巢保留，15 分钟后可再采",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:wild_hive_deep"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -912,7 +936,10 @@
       "tier": "0",
       "role": "寒带的野外世界方块，采集得 1 只霜蜂母蜂与若干雄蜂；巢保留，15 分钟后可再采",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:wild_hive_frost"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -927,7 +954,10 @@
       "tier": "0",
       "role": "炽至暖的干燥区野外方块，采得 2 个仙人掌果与 1/8 份水，采后 10 分钟再长；可用移栽铲挖回",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:wild_cactus"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -942,7 +972,10 @@
       "tier": "0",
       "role": "水边野外方块，割得 2 份甘蔗，15 分钟长回；可用移栽铲挖回",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:wild_cane_patch"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -957,7 +990,10 @@
       "tier": "0",
       "role": "暖至炽湿润区的野外方块，采得 2 个竹笋，偶得竹竿，12 分钟再长",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:wild_bamboo_grove"
+      ]
     },
     {
       "file": "content-extra-crops",
@@ -972,7 +1008,10 @@
       "tier": "0",
       "role": "温带的野外攀藤，采得 3 串葡萄，采后 10 分钟再长；可用移栽铲挖回",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:wild_grape_vine"
+      ]
     }
   ]
 }

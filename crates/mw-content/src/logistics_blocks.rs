@@ -88,15 +88,16 @@ pub fn logistics_blocks() -> Vec<LogisticsBlock> {
     out
 }
 
-/// 后期物流与工具分组（目录名以 `logistics-` 或 `tools-` 开头、`-later` 结尾，含 `-later-N` 编号分组）里的 `block` 条目，按分组表顺序与组内顺序。
+/// 后期物流、工具与生物类分组（目录名以 `logistics-`、`tools-` 或 `bio-cls-` 开头、含 `-later`，含 `-later-N` 编号分组）里的 `block` 条目，按分组表顺序与组内顺序。
 ///
 /// 全部是占位外观的整格方块，只能放置，机器行为待规则模块接线。与已列名单同名的条目跳过。
 pub fn later_blocks() -> Vec<LogisticsBlock> {
     let mut out: Vec<LogisticsBlock> = Vec::new();
     for g in INDUSTRY_GROUPS {
-        if !((g.name.starts_with("logistics-") || g.name.starts_with("tools-"))
-            && g.name.contains("-later"))
-        {
+        let wanted = g.name.starts_with("logistics-")
+            || g.name.starts_with("tools-")
+            || g.name.starts_with("bio-cls-");
+        if !(wanted && g.name.contains("-later")) {
             continue;
         }
         let shard = load_shard(g.json).expect("内置分片应能解析");

@@ -1267,7 +1267,10 @@
       "tier": "0",
       "role": "耕地替代方块：1 份生物质加 4 块泥土在堆肥桶里腐熟所得；养分库存上限 150 点，湿润判定距离由 4 格增至 6 格；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:soil_humus"
+      ]
     },
     {
       "file": "content-extra-field",
@@ -1282,7 +1285,10 @@
       "tier": "0",
       "role": "耕地替代方块：泥炭加泥土制成；种在其上的作物视为所在格湿度带上调一档（至多到湿），养分库存上限 100 点；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:soil_bog"
+      ]
     },
     {
       "file": "content-extra-field",
@@ -1438,7 +1444,10 @@
       "tier": "0",
       "role": "手工方块：罩住 3×3 范围的作物，使光照要求“夜”的作物在白天也算满足；不耗能",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:shade_hood"
+      ]
     },
     {
       "file": "content-extra-field",
@@ -1453,7 +1462,10 @@
       "tier": "1",
       "role": "半径 3 格内视为昼间光照，供洞穴与夜间种植；功率每秒 2",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:grow_lamp_t1"
+      ]
     },
     {
       "file": "content-extra-field",
@@ -1468,7 +1480,10 @@
       "tier": "0",
       "role": "纯装饰方块：把树苗种进浅盆，不生长、不产出、不参与授粉与杂交",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:bonsai"
+      ]
     },
     {
       "file": "content-extra-field",
@@ -1483,7 +1498,10 @@
       "tier": "1",
       "role": "原木加水锯成木板，出板量比手工多 25%，副产锯末；12 秒周期，功率每秒 4；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:sawmill_t1"
+      ]
     },
     {
       "file": "content-extra-field",
@@ -1498,7 +1516,10 @@
       "tier": "2",
       "role": "放入两棵不同品种树苗与 1/4 份水，3 分钟按遗传规则产出 1 棵混合树苗，不需要蜂群与成树；功率每秒 8；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:nursery_t2"
+      ]
     },
     {
       "file": "content-extra-field",
@@ -1513,7 +1534,10 @@
       "tier": "1",
       "role": "放入 1 份成熟收获物，10 秒得 1 个同种种子，性状为 0、0、0；保证品种不会因没种子而绝；功率每秒 2；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:seed_extractor_t1"
+      ]
     },
     {
       "file": "content-extra-field",
@@ -1528,7 +1552,10 @@
       "tier": "3",
       "role": "放入两种亲本种子与 1/4 份肥料，90 秒按杂交表与数值性状规则产出 1 个子代种子；亲本不消耗；功率每秒 16；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:crop_breeder_t3"
+      ]
     },
     {
       "file": "content-extra-field",
@@ -1543,7 +1570,10 @@
       "tier": "4",
       "role": "放入两个亲本种子与 1/2 份浓肥，300 秒产出 1 个子代种子：品种取杂交表所列，性状逐项取亲本较大值减 1，没有随机；功率每秒 32；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:crop_synth_t4"
+      ]
     },
     {
       "file": "content-extra-field",
@@ -1627,7 +1657,10 @@
       "tier": "3",
       "role": "围出 5×5 水域，吃 1/2 份配合饲料，每 2 分钟产 1 条鲜鱼，功率每秒 16，可接管道与物流；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:fish_pond_t3"
+      ]
     },
     {
       "file": "content-extra-kitchen",
@@ -1786,7 +1819,10 @@
       "tier": "1",
       "role": "提供“冻”并储物 18 格，可标为“保留”，计入厨房连接；不消耗冰屑，功率每秒 4；提议",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:cold_cabinet_t1"
+      ]
     },
     {
       "file": "content-extra-kitchen",
@@ -1801,7 +1837,10 @@
       "tier": "0",
       "role": "装饰与连接方块：把相隔不超过 4 格的厨房方块视为相连，仍计入 32 个方块上限；可用 12 色染料染色",
       "origin": "覆盖核对",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:kitchen_floor"
+      ]
     },
     {
       "file": "content-extra-kitchen",
