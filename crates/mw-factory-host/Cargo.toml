@@ -21,3 +21,4 @@ mw-world.workspace = true
 
 [dev-dependencies]
 mw-content.workspace = true
+mw-logistics.workspace = true
