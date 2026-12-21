@@ -60,6 +60,13 @@ pub fn status_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
         let n = rows.len().to_string();
         return crate::i18n::tr_args("play.factory.outage.title", &[("count", &n)]);
     }
+    if let Some(p) = &w.pumped {
+        if !p.formed {
+            return crate::i18n::tr("play.factory.pumped.unformed");
+        }
+        let (now, max) = (p.stored_units.to_string(), p.max_units.to_string());
+        return crate::i18n::tr_args("play.factory.pumped.stored", &[("now", &now), ("max", &max)]);
+    }
     if let Some(power) = w.meter {
         let now = power.to_string();
         return crate::i18n::tr_args("play.factory.meter", &[("now", &now)]);
@@ -86,6 +93,22 @@ pub fn progress_text(w: &MachineWindow) -> Option<String> {
             &[("cur", &cur), ("total", &total)],
         )
     })
+}
+
+/// 蓄能站的水头、水量与往返效率；别的设备为空。
+pub fn pumped_lines(w: &MachineWindow) -> Vec<String> {
+    let Some(p) = &w.pumped else {
+        return Vec::new();
+    };
+    let (head, water) = (p.head.to_string(), p.water.to_string());
+    let percent = (p.round_trip_permille / 10).to_string();
+    vec![
+        crate::i18n::tr_args(
+            "play.factory.pumped.water",
+            &[("head", &head), ("water", &water)],
+        ),
+        crate::i18n::tr_args("play.factory.pumped.round_trip", &[("percent", &percent)]),
+    ]
 }
 
 /// 断电记录仪的逐条文字，最新在前；没有记录时给一行说明，别的设备为空。

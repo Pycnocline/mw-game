@@ -12,7 +12,7 @@ use mw_mod_logistics::site::{Conduits, Tanks};
 use mw_mod_machine::{ThermalSite, Workshop};
 use mw_mod_plant::PlantFactory;
 use mw_mod_powerplant::{Ids, PowerPlantSite};
-use mw_mod_storage::StorageSite;
+use mw_mod_storage::{PumpedSite, StorageSite};
 use mw_mod_structure::StructureSite;
 use mw_save::{DirStore, StateStore};
 use mw_world::Registry;
@@ -41,6 +41,8 @@ pub struct FactoryState {
     pub alarms: crate::alarms::Alarms,
     /// 储能阵列。
     pub storage: StorageSite,
+    /// 抽水蓄能站。
+    pub pumped: PumpedSite,
     /// 终局设备（微粒收集器）。
     pub endgame: EndgameSite,
     /// 机房控制器位置。
@@ -131,6 +133,7 @@ impl FactoryState {
             |k| industry.shop.fluid_id(k),
         );
         let powerplants = PowerPlantSite::install(&mut industry.shop.factory, registry, ids);
+        let pumped = PumpedSite::install(&mut industry.shop.factory, registry);
         let endgame = EndgameSite::install(&mut industry.shop.factory, registry);
         let catalog = crate::plant_catalog::catalog(registry, &industry);
         let plant = PlantFactory::install(&mut industry.shop.factory, catalog);
@@ -148,6 +151,7 @@ impl FactoryState {
                 plant,
                 alarms: crate::alarms::Alarms::new(registry),
                 storage: StorageSite::new(registry),
+                pumped,
                 endgame,
                 compute: crate::compute::ComputeRooms::new(registry),
                 vault_towers: VaultSite::new(registry),
@@ -213,6 +217,7 @@ impl FactoryState {
         }
         self.load_endgame(store);
         self.load_outage(store);
+        self.load_pumped(store);
         if let Some(sites) = &mut self.sites {
             if let Err(e) = sites.load(store) {
                 eprintln!("存档里的站点状态读不出，已跳过：{e}");
@@ -261,6 +266,7 @@ impl FactoryState {
         }
         self.save_endgame(store, &mut failed);
         self.save_outage(store, &mut failed);
+        self.save_pumped(store, &mut failed);
         if let Some(sites) = &self.sites {
             if let Err(e) = sites.save(store) {
                 failed.push(e);

@@ -21,15 +21,24 @@ impl VoxelGame {
                     || f.industry.is_generator(p)
                     || f.industry.is_meter(p)
                     || f.is_outage_recorder(p)
+                    || f.pumped_at(p).is_some()
                     || self.is_frequency_chest(p)
             })
             .map(|_| p)
+            // 联机局的本地工厂不一定认得蓄能站，按方块名放行，内容向服务端查。
+            .or_else(|| self.is_pumped_controller(p).then_some(p))
     }
 
     /// 方块判断不依赖本地工厂，远端局也可使用。
     pub fn is_frequency_chest(&self, p: BlockPos) -> bool {
         self.registry()
             .lookup("base:freq_chest")
+            .is_some_and(|id| self.block(p) == Some(id))
+    }
+
+    fn is_pumped_controller(&self, p: BlockPos) -> bool {
+        self.registry()
+            .lookup("base:pumped_station_controller_t2")
             .is_some_and(|id| self.block(p) == Some(id))
     }
 

@@ -31,6 +31,7 @@ fn window(state: WindowState) -> MachineWindow {
         valve: None,
         meter: None,
         outages: None,
+        pumped: None,
     }
 }
 

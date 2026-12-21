@@ -44,6 +44,8 @@ impl FactoryState {
             .apply(&mut self.industry.shop.factory, world, events, |pos| {
                 structures.formed_info(pos)
             });
+        self.pumped
+            .apply(&mut self.industry.shop.factory, world, events, events);
         self.vault_towers
             .apply(&mut self.industry.shop.factory, world, events, |pos| {
                 structures.formed_info(pos)

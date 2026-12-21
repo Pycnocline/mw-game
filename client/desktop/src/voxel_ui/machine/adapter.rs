@@ -3,7 +3,7 @@
 use super::generator::layout as generator_layout;
 use mw_items::{Inventory, ItemId, ItemRegistry};
 use mw_machine_ui::{fill, layout, recipe_pick, totals, IN_SLOTS, OUT_SLOTS};
-use mw_play::window_text::{outage_lines, status_text};
+use mw_play::window_text::{outage_lines, pumped_lines, status_text};
 use mw_play::{MachineWindow, WindowState};
 use mw_ui::i18n::{item_def_name, tr_args};
 use mw_ui::machine::{MachineModel, MachineSpec, ROW_HEIGHT};
@@ -31,8 +31,8 @@ pub(super) enum Shape {
 }
 
 pub(super) fn shape(win: &MachineWindow) -> Shape {
-    // 计量表和断电记录仪没有格子，和免费电源一样只有读数。
-    if win.meter.is_some() || win.outages.is_some() {
+    // 计量表、断电记录仪和蓄能站没有格子，和免费电源一样只有读数。
+    if readout_only(win) {
         return Shape::Free;
     }
     match &win.generator {
@@ -40,6 +40,10 @@ pub(super) fn shape(win: &MachineWindow) -> Shape {
         Some(g) if g.free => Shape::Free,
         Some(_) => Shape::Fuel,
     }
+}
+
+fn readout_only(win: &MachineWindow) -> bool {
+    win.meter.is_some() || win.outages.is_some() || win.pumped.is_some()
 }
 
 pub(super) struct Adapter {
@@ -80,9 +84,10 @@ impl Adapter {
         // 进度条已经画出进度，状态行只说运转、停摆或闲置的原因。
         let mut status = status_text(win, &item_name);
         let mut slots = Inventory::new(IN_SLOTS + OUT_SLOTS);
-        let lines = outage_lines(win);
+        let mut lines = outage_lines(win);
+        lines.extend(pumped_lines(win));
         let (spec, shown_in, shown_out, fuels, gauges) = match (shape, &win.generator) {
-            _ if win.meter.is_some() || win.outages.is_some() => {
+            _ if readout_only(win) => {
                 let spec = MachineSpec {
                     title: name.to_owned(),
                     height: 24.0_f32.max(lines.len() as f32 * ROW_HEIGHT),

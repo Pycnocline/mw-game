@@ -59,11 +59,13 @@ impl VoxelGame {
         Some(status_text(&w, &|key| item_name(items, key)))
     }
 
-    /// 单机读计量表或断电记录仪的窗口内容；两者都不是为 `None`。
+    /// 单机读计量表、断电记录仪或蓄能站的窗口内容；都不是为 `None`。
     pub fn readout_window(&self, pos: BlockPos) -> Option<crate::MachineWindow> {
         let factory = self.dim.simulation.state().factory.as_ref()?;
-        (factory.industry.is_meter(pos) || factory.is_outage_recorder(pos))
-            .then(|| factory.machine_window(pos, 0))?
+        (factory.industry.is_meter(pos)
+            || factory.is_outage_recorder(pos)
+            || factory.pumped_at(pos).is_some())
+        .then(|| factory.machine_window(pos, 0))?
     }
 
     /// 只读读取机器的准星摘要行；工厂未启用或模块停用时返回空列表。
@@ -93,7 +95,12 @@ impl VoxelGame {
             .unwrap_or_default();
         let item_name = |key: &str| item_name(items, key);
         let mut rows = vec![LookLine::brief(status_text(&w, &item_name))];
-        if w.meter.is_some() || w.outages.is_some() {
+        rows.extend(
+            crate::window_text::pumped_lines(&w)
+                .into_iter()
+                .map(LookLine::detail),
+        );
+        if w.meter.is_some() || w.outages.is_some() || w.pumped.is_some() {
             return rows;
         }
         rows.extend(progress_text(&w).map(LookLine::detail));

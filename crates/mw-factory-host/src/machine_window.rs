@@ -7,6 +7,7 @@
 use crate::FactoryState;
 use mw_gridstore::power_monitoring_later::OutageReason;
 use mw_machine::{Diagnosis, MachineView, Resource};
+use mw_mod_storage::PumpedReadout;
 use mw_power::{LinkKind, TermStatus, Wait};
 use mw_world::BlockPos;
 
@@ -55,6 +56,8 @@ pub struct MachineWindow {
     pub meter: Option<u64>,
     /// 断电记录仪最近的记录（最新在前，最多 8 条）；不是记录仪为 `None`。
     pub outages: Option<Vec<OutageRow>>,
+    /// 抽水蓄能站的读数；不是蓄能站为 `None`。
+    pub pumped: Option<PumpedReadout>,
 }
 
 /// 窗口里列出的一条停摆记录。
@@ -200,7 +203,9 @@ impl FactoryState {
                 })
                 .collect()
         });
-        if machine.is_none() && generator.is_none() && meter.is_none() && outages.is_none() {
+        let pumped = self.pumped_at(pos);
+        let bare = machine.is_none() && generator.is_none() && meter.is_none();
+        if bare && outages.is_none() && pumped.is_none() {
             return None;
         }
         let recipes = ind
@@ -233,6 +238,7 @@ impl FactoryState {
             valve: self.powerplants.valve_range(pos),
             meter,
             outages,
+            pumped,
         })
     }
 }

@@ -1,5 +1,6 @@
 //! 机器窗口内容的规范编码：往返、拒绝截断与多余字节、拒绝未知版本。
 
+use mw_factory_host::PumpedReadout;
 use mw_factory_host::{GeneratorWindow, MachineWindow, MissingRow, RecipeRow, WindowState};
 
 fn sample() -> MachineWindow {
@@ -40,6 +41,7 @@ fn sample() -> MachineWindow {
         valve: Some((200_000, 200_000, 300_000)),
         meter: None,
         outages: None,
+        pumped: None,
     }
 }
 
@@ -62,7 +64,7 @@ fn a_window_round_trips_with_and_without_a_generator() {
 #[test]
 fn the_header_is_version_state_reason_then_the_revision() {
     let bytes = sample().encode();
-    assert_eq!(&bytes[..3], &[5, 2, 3]);
+    assert_eq!(&bytes[..3], &[6, 2, 3]);
     assert_eq!(&bytes[3..11], &0x0102_0304_0506_0708u64.to_le_bytes());
 }
 
@@ -93,10 +95,10 @@ fn the_recipe_choice_flag_is_zero_or_one() {
     };
     let mut bytes = plain.encode();
     // 尾部依次是：选择标记（1）、选择编号（4）、配方条数（2）、阀门标记（1）、阀门三个数（24）、
-    // 计量表标记（1）、读数（8）、断电记录标记（1）、条数（1）；
-    // 没有配方、阀门、计量表和记录仪时尾部正好 43 字节。
-    let flag = bytes.len() - 43;
-    assert_eq!(&bytes[flag..], &[0; 43]);
+    // 计量表标记（1）、读数（8）、断电记录标记（1）、条数（1）、蓄能站标记（1）；
+    // 没有配方、阀门、计量表和记录仪时尾部正好 44 字节。
+    let flag = bytes.len() - 44;
+    assert_eq!(&bytes[flag..], &[0; 44]);
     bytes[flag] = 2;
     assert!(MachineWindow::decode(&bytes).is_err());
 }
@@ -109,7 +111,7 @@ fn the_valve_flag_is_zero_or_one() {
         ..sample()
     }
     .encode();
-    let flag = bytes.len() - 36;
+    let flag = bytes.len() - 37;
     assert_eq!(bytes[flag], 0);
     bytes[flag] = 2;
     assert!(MachineWindow::decode(&bytes).is_err());
@@ -122,7 +124,7 @@ fn the_meter_flag_is_zero_or_one() {
         ..sample()
     }
     .encode();
-    let flag = bytes.len() - 11;
+    let flag = bytes.len() - 12;
     assert_eq!(bytes[flag], 0);
     bytes[flag] = 2;
     assert!(MachineWindow::decode(&bytes).is_err());
@@ -147,4 +149,20 @@ fn outage_rows_round_trip_and_bad_flags_are_rejected() {
         ..sample()
     };
     assert!(MachineWindow::decode(&too_many.encode()).is_err());
+}
+
+#[test]
+fn pumped_readout_round_trips() {
+    let w = MachineWindow {
+        pumped: Some(PumpedReadout {
+            formed: true,
+            water: 100,
+            head: 10,
+            stored_units: 720,
+            max_units: 9_000,
+            round_trip_permille: 720,
+        }),
+        ..sample()
+    };
+    assert_eq!(MachineWindow::decode(&w.encode()).unwrap(), w);
 }
