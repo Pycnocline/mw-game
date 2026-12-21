@@ -142,6 +142,15 @@ impl CardBook {
         }
     }
 
+    /// 有可用卡能做出来的全部资源。
+    pub fn outputs(&self) -> impl Iterator<Item = (Medium, Key)> + '_ {
+        let usable = |ids: &MakerOrder| ids.iter().any(|(_, id)| self.cards[id].usable());
+        self.by_output
+            .iter()
+            .filter(move |(_, ids)| usable(ids))
+            .map(|(&res, _)| res)
+    }
+
     /// 能做出某资源的卡，按优先级从高到低、再按卡编号。
     pub fn makers(&self, medium: Medium, key: Key) -> Vec<&Card> {
         self.by_output

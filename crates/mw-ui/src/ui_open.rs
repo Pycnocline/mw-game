@@ -3,6 +3,9 @@
 use crate::drive_screen::{DriveDisk, DriveScreen};
 use crate::label_screen::{LabelScreen, TagChoice, TagPalette};
 use crate::list_screen::{ListRow, ListScreen};
+use crate::order_screen::OrderScreen;
+use crate::pattern_screen::{PatternScreen, PatternStatus};
+use crate::provider_screen::{CardGroup, ProviderScreen};
 use crate::recipe_view::RecipeScreen;
 use crate::route_screen::RouteScreen;
 use crate::tank_screen::{TankRow, TankScreen};
@@ -121,6 +124,45 @@ impl Ui {
     pub fn set_vault_preview(&mut self, preview: Option<VaultPreview>) {
         if let Screen::Vault(s) = &mut self.screen {
             s.set_preview(preview);
+        }
+    }
+
+    /// 打开下单窗口，停在选数量。
+    pub fn open_order(&mut self, item: u32) {
+        self.dock.window.close();
+        self.screen = Screen::Order(Box::new(OrderScreen::new(self.size, item)));
+    }
+
+    /// 下单窗口开着时取它，换计划或订单列表。
+    pub fn order_screen(&mut self) -> Option<&mut OrderScreen> {
+        match &mut self.screen {
+            Screen::Order(s) => Some(s),
+            _ => None,
+        }
+    }
+
+    /// 打开工艺卡编码终端。
+    pub fn open_pattern(&mut self, items: &mw_items::ItemRegistry, status: PatternStatus) {
+        self.dock.window.close();
+        self.screen = Screen::Pattern(Box::new(PatternScreen::new(self.size, items, status)));
+    }
+
+    /// 换上成品预览、空白卡数量和提示。编码终端没开着时什么也不做。
+    pub fn set_pattern_status(&mut self, status: PatternStatus) {
+        if let Screen::Pattern(s) = &mut self.screen {
+            s.set_status(status);
+        }
+    }
+
+    /// 打开供料终端。
+    pub fn open_providers(&mut self, groups: Vec<CardGroup>) {
+        self.screen = Screen::Providers(Box::new(ProviderScreen::new(self.size, groups)));
+    }
+
+    /// 换上处理后的分组。供料终端没开着时什么也不做。
+    pub fn set_card_groups(&mut self, groups: Vec<CardGroup>) {
+        if let Screen::Providers(s) = &mut self.screen {
+            s.set_groups(groups);
         }
     }
 

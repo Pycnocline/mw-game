@@ -20,6 +20,14 @@ fn area(place: Placement, size: (f32, f32)) -> Rect {
 impl Ui {
     /// 背包界面里这页每张卡的“摆进合成格”状态。
     fn fill_states(&self, data: &Data, player: &PlayerInv, page: &Page) -> Vec<Option<FillState>> {
+        // 编码终端里任何查得到的配方都能填成工艺卡。
+        if matches!(self.screen, Screen::Pattern(_)) {
+            let ready = |c: &crate::recipe_window::Card| {
+                let known = data.recipes.get(c.recipe.as_ref()?);
+                known.map(|_| FillState::Ready)
+            };
+            return page.cards.iter().map(ready).collect();
+        }
         let Screen::Inventory(s) = &self.screen else {
             return Vec::new();
         };
@@ -98,6 +106,10 @@ impl Ui {
     ) -> Vec<UiAction> {
         let recipe = page.cards.get(i).and_then(|c| c.recipe.as_ref());
         let recipe = recipe.and_then(|id| data.recipes.get(id));
+        if let (Screen::Pattern(s), Some(recipe)) = (&mut self.screen, recipe) {
+            self.dock.window.close();
+            return s.fill_recipe(recipe);
+        }
         let (Screen::Inventory(s), Some(recipe)) = (&mut self.screen, recipe) else {
             return vec![];
         };

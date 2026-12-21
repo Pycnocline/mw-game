@@ -62,6 +62,8 @@ const SIDE: f32 = 28.0;
 const BAR_W: f32 = 12.0;
 const STACK: u64 = 64;
 const BUCKET_ML: u64 = 1_000;
+/// 左侧栏里打开订单进度的按钮。
+const JOBS_BUTTON: usize = 4;
 
 pub struct VaultScreen {
     pub query: VaultQuery,
@@ -181,6 +183,14 @@ impl VaultScreen {
         self.rows.get(self.first * COLS + i)
     }
 
+    fn over_craftable(&self) -> bool {
+        let (x, y) = self.pointer;
+        (0..COLS * VISIBLE_ROWS)
+            .find(|&i| self.cell_rect(i).contains(x, y))
+            .and_then(|i| self.row_at(i))
+            .is_some_and(|r| r.craftable)
+    }
+
     fn changed(&self) -> Vec<UiAction> {
         vec![UiAction::VaultQuery(self.query.clone())]
     }
@@ -191,6 +201,10 @@ impl VaultScreen {
             let Some(row) = self.row_at(i) else {
                 return vec![];
             };
+            // 能做的物品：库里没有时点一下下单，有库存时中键下单。
+            if row.craftable && (row.count == 0 || button == Button::Middle) {
+                return vec![UiAction::OrderOpen { item: row.key }];
+            }
             let unit = if row.fluid { BUCKET_ML } else { STACK };
             let amount = match (button, shift) {
                 (_, true) => row.count,
@@ -202,6 +216,9 @@ impl VaultScreen {
                 key: row.key,
                 amount: amount.min(row.count),
             }];
+        }
+        if self.side_rect(JOBS_BUTTON).contains(x, y) {
+            return vec![UiAction::OrderJobs];
         }
         if let Some(i) = (0..3).find(|&i| self.side_rect(i).contains(x, y)) {
             match i {
@@ -259,8 +276,13 @@ impl VaultScreen {
             }
             UiEvent::Press {
                 button: Button::Middle,
-                ..
-            } => self.pick_ghost(),
+                shift,
+            } => {
+                if self.over_craftable() {
+                    return self.click(shift, Button::Middle);
+                }
+                self.pick_ghost()
+            }
             UiEvent::Press { button, shift } => return self.click(shift, button),
             _ => {}
         }

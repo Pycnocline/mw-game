@@ -17,7 +17,11 @@ mod voxel_app;
 mod voxel_craft_tests;
 #[cfg(feature = "vault")]
 mod voxel_drive;
+#[cfg(feature = "vault")]
+mod voxel_order;
 mod voxel_pack;
+#[cfg(feature = "vault")]
+mod voxel_pattern;
 mod voxel_shot;
 mod voxel_ui;
 #[cfg(feature = "vault")]

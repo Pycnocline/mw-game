@@ -69,7 +69,9 @@ impl VoxelUi {
             .iter()
             .map(|a| match transfer(&a.key) {
                 Some((label, item, n)) => {
-                    let name = items.id(item).map(|i| mw_ui::i18n::item_def_name(items.get(i)));
+                    let name = items
+                        .id(item)
+                        .map(|i| mw_ui::i18n::item_def_name(items.get(i)));
                     let name = name.unwrap_or_else(|| item.to_owned());
                     tr_args(label, &[("item", &name), ("n", &n.to_string())])
                 }

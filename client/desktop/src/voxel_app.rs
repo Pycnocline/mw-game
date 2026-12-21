@@ -15,6 +15,7 @@ use winit::{
 };
 
 mod binds;
+mod debug_hud;
 mod flow;
 mod flow_pad;
 mod gamepad;

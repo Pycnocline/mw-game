@@ -111,7 +111,7 @@ impl Site {
         self.revision
     }
 
-    fn topology(&self) -> &Topology {
+    pub(crate) fn topology(&self) -> &Topology {
         self.topology
             .get_or_init(|| Topology::compute(&self.placed, &self.ids, &self.layout()))
     }

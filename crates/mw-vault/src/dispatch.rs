@@ -123,6 +123,28 @@ impl Dispatch {
         }
     }
 
+    /// 正在占用着机器（料已送进去、产物没收齐）的机器。
+    pub fn holding<'a>(&'a self, engine: &'a Engine) -> impl Iterator<Item = MachineId> + 'a {
+        engine
+            .flights()
+            .filter(|(job, f, _)| self.fed(*job, f.batch))
+            .filter_map(|(_, f, _)| f.machine)
+    }
+
+    /// 放弃已撤单任务里还挂着的批次：没送出的料退回公共存储，已在机器里的不再等。
+    pub fn abandon(&mut self, engine: &mut Engine, job: JobId, vault: &mut dyn Stock) {
+        let left: Vec<u64> = engine
+            .flights()
+            .filter(|f| f.0 == job)
+            .map(|(_, f, _)| f.batch)
+            .collect();
+        for batch in left {
+            if engine.abort(job, batch, !self.fed(job, batch), vault) {
+                self.forget((job, batch));
+            }
+        }
+    }
+
     fn forget(&mut self, id: (JobId, u64)) {
         self.sent.remove(&id);
         self.blocked.remove(&id);

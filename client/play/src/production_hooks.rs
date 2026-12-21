@@ -67,10 +67,15 @@ pub(crate) fn build_hooks() -> Vec<Hook<PlayState>> {
         dirty
     }));
     #[cfg(feature = "vault")]
-    hooks.push(Hook(mw_mod_vault::VAULT_ID, PostSim, |p, f, _| {
+    hooks.push(Hook(mw_mod_vault::VAULT_ID, PostSim, |p, f, t| {
         let Some(vault) = p.vault.as_mut() else {
             return false;
         };
+        // 订单按游戏时间推进；创造模式也照常生产。
+        let world = f.streamer.world();
+        let factory = p.factory.as_mut();
+        crate::vault::order::tick(vault, factory, world, &p.base.items, t.to - t.from);
+        f.times.lap("orders");
         let Some(mut s) = f.survival.take() else {
             f.times.lap("disks");
             return false;

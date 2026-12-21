@@ -37,10 +37,11 @@ impl VoxelUi {
         if let Some(pos) = at {
             self.open_terminal(game, pos);
         }
+        self.refresh_orders(game);
     }
 
     pub(crate) fn open_terminal(&mut self, game: &mut VoxelGame, pos: BlockPos) {
-        if self.open_drive(game, pos) {
+        if self.open_drive(game, pos) || self.open_card_window(game, pos) {
             return;
         }
         let f = VaultFilter {
@@ -89,6 +90,8 @@ impl VoxelUi {
     /// 处理终端页和驱动器窗口的动作。其他动作不看。
     pub(crate) fn vault_action(&mut self, game: &mut VoxelGame, action: &UiAction) {
         self.drive_action(game, action);
+        self.card_action(game, action);
+        self.order_action(game, action);
         let Some((pos, _)) = self.terminal.as_ref() else {
             return;
         };

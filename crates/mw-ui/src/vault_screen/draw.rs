@@ -36,6 +36,14 @@ impl VaultScreen {
             let r = self.side_rect(i);
             side_button(out, r, g, hover(r), false);
         }
+        let jobs = self.side_rect(JOBS_BUTTON);
+        side_button(
+            out,
+            jobs,
+            &crate::i18n::tr("ui.vault.side.jobs"),
+            hover(jobs),
+            false,
+        );
         for i in 0..COLS * VISIBLE_ROWS {
             let r = self.cell_rect(i);
             well(out, r, hover(r) && self.row_at(i).is_some());
@@ -93,6 +101,7 @@ impl VaultScreen {
         }
         // 流体按桶显示，不足一桶写毫升。
         let label = match (row.fluid, row.count) {
+            (_, 0) if row.craftable => crate::i18n::tr("ui.vault.make"),
             (true, n) if n < BUCKET_ML => format!("{n}mL"),
             (true, n) => format!("{}B", short_count(n / BUCKET_ML)),
             (false, n) => short_count(n),
@@ -107,6 +116,11 @@ impl VaultScreen {
     fn draw_tip(&self, items: &ItemRegistry, out: &mut DrawList) {
         let (x, y) = self.pointer;
         if self.craft_tip(items, out) {
+            return;
+        }
+        if self.side_rect(JOBS_BUTTON).contains(x, y) {
+            let tip = crate::i18n::tr("ui.order.title.jobs");
+            tooltip_lines(out, &[&tip], x, y, self.size);
             return;
         }
         for i in 0..3 {
@@ -130,6 +144,11 @@ impl VaultScreen {
         let stored = crate::i18n::tr_args("ui.vault.tip.stored", &[("n", &amount)]);
         let hint = crate::i18n::tr("ui.vault.tip.take");
         let pick = crate::i18n::tr("ui.vault.tip.pick");
-        tooltip_lines(out, &[&row.name, &stored, &hint, &pick], x, y, self.size);
+        let order = crate::i18n::tr("ui.vault.tip.order");
+        let mut lines = vec![row.name.as_str(), &stored, &hint, &pick];
+        if row.craftable {
+            lines.push(&order);
+        }
+        tooltip_lines(out, &lines, x, y, self.size);
     }
 }

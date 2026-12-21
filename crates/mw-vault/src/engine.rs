@@ -35,6 +35,8 @@ pub enum Stall {
     NoPower,
     OutputFull,
     Isolated,
+    /// 机器正在做另一张订单。
+    Busy,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

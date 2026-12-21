@@ -1,5 +1,7 @@
 //! 库网分区：盘架、线路和终端联网，盘里存着物品。终端要在线、盘要读得出来，
-//! 存档重读后依然如此。
+//! 存档重读后依然如此。旁边接一条能直接下单的小产线，见 `vault/orders.rs`。
+
+mod orders;
 
 use crate::ctx::{goto, put, revive, settle};
 use crate::ZoneReport;
@@ -26,7 +28,7 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
     let mut report = ZoneReport {
         id: "vault".into(),
         center: [AT.x, AT.y, AT.z],
-        title: "盘架、线路、终端联网，盘里有物品".into(),
+        title: "库网终端：存取物品，点“制作”下单".into(),
         lines: Vec::new(),
     };
     revive(game);
@@ -54,6 +56,8 @@ pub fn build(game: &mut VoxelGame) -> Result<ZoneReport, String> {
         .insert(AT, SLOT, disk)
         .map_err(|e| format!("放盘失败：{e:?}"))?;
     report.lines.push(check(game, ""));
+    orders::build(game)?;
+    report.lines.push(orders::check(game, ""));
     Ok(report)
 }
 
@@ -76,5 +80,11 @@ pub fn check(game: &mut VoxelGame, label: &str) -> String {
 pub fn verify(game: &mut VoxelGame) -> Result<String, String> {
     goto(game, AT)?;
     settle(game, 60);
-    Ok(check(game, "读档后："))
+    let first = check(game, "读档后：");
+    let second = orders::check(game, "读档后：");
+    Ok(if second.starts_with("ok") {
+        first
+    } else {
+        second
+    })
 }

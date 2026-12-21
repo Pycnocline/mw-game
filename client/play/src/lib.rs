@@ -261,7 +261,7 @@ pub use tank_api::fluid_label;
 #[cfg(feature = "factory")]
 pub use tanks::{Cell, Tanks, COLUMN_MAX};
 #[cfg(feature = "vault")]
-pub use vault::{disk_for, VaultNet};
+pub use vault::{disk_for, order::*, pattern::*, VaultNet};
 #[cfg(feature = "vault")]
 pub use vault_api::{VaultFilter, VaultLine};
 #[cfg(feature = "vault")]

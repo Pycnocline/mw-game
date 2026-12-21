@@ -205,7 +205,9 @@ impl crate::production::Frame<'_> {
         target: Option<mw_player::Hit>,
         pressed: bool,
     ) -> Option<String> {
-        let disks = vault.reap_loaded(s.items, |p| self.streamer.world().block(p).is_some());
+        let mut disks = vault.reap_loaded(s.items, |p| self.streamer.world().block(p).is_some());
+        let cards = crate::vault::pattern::reap_cards(vault, s.items, self.streamer.world());
+        disks.extend(cards);
         let left = s.give_all(disks);
         vault.park_disks(s.items, left);
         let on_block = match action {
