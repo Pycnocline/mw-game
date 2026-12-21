@@ -30,13 +30,44 @@ pub fn slots(registry: &Registry, models: &Models) -> Result<TextureSlots, Strin
     TextureSlots::from_blocks_and(&block_slots(registry), models.textures().map(|t| t.0))
 }
 
-/// 管线方块的连接组：同组的互相连接。电缆 0，物品管 1，流体管 2。
+/// 管线方块的连接组：同组的互相连接。电缆 0，物品管 1，流体管 2，
+/// 库网线缆没染色是 3，染色的从 4 起每色一组。
 pub fn conduit_group(name: &str) -> u8 {
+    #[cfg(feature = "vault")]
+    if let Some((_, color)) = mw_vault::channels::line_color(name) {
+        return VAULT_GROUP + color;
+    }
     if name.contains("fluid_pipe") {
         2
     } else {
         u8::from(name.contains("pipe"))
     }
+}
+
+#[cfg(feature = "vault")]
+const VAULT_GROUP: u8 = 3;
+/// 上面全部连接组的掩码。
+#[cfg(feature = "factory")]
+const ALL_GROUPS: u32 = 0b11_1111_1111;
+
+/// 没染色的库网线缆接受任何颜色的臂，染色的另外接受没染色的。
+#[cfg(feature = "vault")]
+pub fn link_vault_lines(registry: &mut Registry) -> Result<(), String> {
+    use mw_vault::channels::{line_color, LINE_COLORS};
+    let any_color = ((1u32 << LINE_COLORS.len()) - 1) << (VAULT_GROUP + 1);
+    for i in 0..registry.len() {
+        let id = mw_world::BlockId(i as u32);
+        let Some((_, color)) = registry.def(id).and_then(|d| line_color(&d.name)) else {
+            continue;
+        };
+        let groups = if color == 0 {
+            any_color
+        } else {
+            1 << VAULT_GROUP
+        };
+        registry.set_link_groups(id, groups)?;
+    }
+    Ok(())
 }
 
 /// 机器壳接受全部连接组的臂：线缆和管道朝相邻机器伸出连接。管线方块自己有臂，不在此列。
@@ -55,7 +86,7 @@ pub fn link_machines(
             None => false,
         };
         if is_machine {
-            registry.set_link_groups(id, 0b111)?;
+            registry.set_link_groups(id, ALL_GROUPS)?;
         }
     }
     Ok(())
@@ -173,8 +204,27 @@ mod tests {
                 .unwrap()
                 .link_groups
         };
-        assert_eq!(groups("base:press"), 0b111);
-        assert_eq!(groups("base:generator"), 0b111);
+        assert_eq!(groups("base:press"), super::ALL_GROUPS);
+        assert_eq!(groups("base:generator"), super::ALL_GROUPS);
         assert_eq!(groups("base:cable"), 0);
+    }
+
+    #[cfg(feature = "vault")]
+    #[test]
+    fn dyed_vault_lines_show_arms_only_to_the_same_color_or_undyed() {
+        let models = pack_models();
+        let (registry, _, _) = crate::registry_setup::build_with(&models, true, true, &[]).unwrap();
+        let def = |n: &str| registry.def(registry.lookup(n).unwrap()).unwrap();
+        let shows = |a: &str, b: &str| {
+            let group = |n: &str| match &def(n).shape {
+                mw_world::Shape::Parts(p) => p.arms().unwrap().group,
+                _ => panic!("{n} 不是连接件"),
+            };
+            group(a) == group(b) || def(b).link_groups & (1 << group(a)) != 0
+        };
+        let (plain, red) = ("base:vault_line_light", "base:vault_line_light_red");
+        let (red_trunk, blue) = ("base:vault_line_trunk_red", "base:vault_line_light_blue");
+        assert!(shows(plain, red) && shows(red, plain) && shows(red, red_trunk));
+        assert!(!shows(red, blue) && !shows(blue, red));
     }
 }

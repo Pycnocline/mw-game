@@ -3,7 +3,7 @@
 use crate::system::{VaultChanged, VaultSystem};
 use mw_runtime::{Reader, Writer};
 use mw_vault::access::{Acl, Perm, PlayerId};
-use mw_vault::channels::{DeviceKind, LineKind};
+use mw_vault::channels::{DeviceKind, LineKind, LINE_COLORS};
 use mw_vault::media::Medium;
 use mw_vault::{Key, Key as VaultKey};
 use mw_vault_site::{Racks, Role, Site};
@@ -11,8 +11,12 @@ use mw_world::BlockPos;
 
 fn role_to_code(role: Role) -> u32 {
     match role {
-        Role::Line(LineKind::Light) => 0,
-        Role::Line(LineKind::Trunk) => 1,
+        Role::Line(LineKind::Light, 0) => 0,
+        Role::Line(LineKind::Trunk, 0) => 1,
+        // 染色线缆从 8 起，每色两个编号。
+        Role::Line(kind, color) => {
+            8 + 2 * u32::from(color - 1) + u32::from(kind == LineKind::Trunk)
+        }
         Role::Core => 2,
         Role::Device(DeviceKind::Terminal) => 3,
         Role::Device(DeviceKind::Rack) => 4,
@@ -24,14 +28,22 @@ fn role_to_code(role: Role) -> u32 {
 
 fn code_to_role(code: u32) -> Result<Role, String> {
     match code {
-        0 => Ok(Role::Line(LineKind::Light)),
-        1 => Ok(Role::Line(LineKind::Trunk)),
+        0 => Ok(Role::Line(LineKind::Light, 0)),
+        1 => Ok(Role::Line(LineKind::Trunk, 0)),
         2 => Ok(Role::Core),
         3 => Ok(Role::Device(DeviceKind::Terminal)),
         4 => Ok(Role::Device(DeviceKind::Rack)),
         5 => Ok(Role::Device(DeviceKind::ExtPort)),
         6 => Ok(Role::Device(DeviceKind::Feed)),
         7 => Ok(Role::Device(DeviceKind::Gate)),
+        c if c >= 8 && (c - 8) / 2 < LINE_COLORS.len() as u32 => {
+            let kind = if c % 2 == 0 {
+                LineKind::Light
+            } else {
+                LineKind::Trunk
+            };
+            Ok(Role::Line(kind, ((c - 8) / 2 + 1) as u8))
+        }
         _ => Err(format!("库网存档角色编号非法：{code}")),
     }
 }
@@ -210,4 +222,20 @@ pub(crate) fn restore_state(
         dirty: dirty_flag == 1,
         queued,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_line_color_survives_a_round_trip() {
+        for kind in [LineKind::Light, LineKind::Trunk] {
+            for color in 0..=LINE_COLORS.len() as u8 {
+                let role = Role::Line(kind, color);
+                assert_eq!(code_to_role(role_to_code(role)), Ok(role));
+            }
+        }
+        assert!(code_to_role(20).is_err());
+    }
 }

@@ -4,6 +4,7 @@ from pack_machines import AMBER, STEEL, TEAL, casing
 from pack_decor import decor_tiles
 from pack_fluid_fields import fluid_field_tiles
 from pack_parts import VAULT_LINES
+from vault_blocks_data import DYED_LINES
 from pack_tags import tag_tiles
 from pack_fluids import fluid_tiles
 from pack_frontier import frontier_tiles
@@ -16,6 +17,10 @@ from pack_palette import RAMPS, TILE, fbm, h, new_tile, noise_tile, pick
 from pack_terrain import ORES, ore, stone
 
 ROOT_COLORS = ("iron", "copper", "coal", "tin", "quartz")
+
+
+LINE_RAMPS = {**{key: "violet" for key in VAULT_LINES},
+              **{"vault_" + key: ramp for key, ramp in DYED_LINES}}
 
 
 def bedrock():
@@ -167,10 +172,12 @@ def tube_tiles(size=16):
     for tier in range(TIERS):
         tiles[f"tube_ring_t{tier}"] = tube_ring(size, tier)
     tiles["flow_arrow"] = flow_arrow(size)
-    for key, (kind, tier) in VAULT_LINES.items():  # storage lines: violet core, same black-steel lattice
-        tiles[key + "_core"] = tube_core(size, RAMPS["violet"], tier, kind)
-        tiles[key + "_arm"] = tube_arm(size, RAMPS["violet"], tier, kind)
-        tiles.update(_solid(key, size, RAMPS["violet"], tier))
+    for key, color in LINE_RAMPS.items():  # storage lines: violet or dyed core, same black-steel lattice
+        kind, tier = VAULT_LINES["_".join(key.split("_")[:3])]
+        ramp = RAMPS[color]
+        tiles[key + "_core"] = tube_core(size, ramp, tier, kind)
+        tiles[key + "_arm"] = tube_arm(size, ramp, tier, kind)
+        tiles.update(_solid(key, size, ramp, tier))
     tiles.update(tag_tiles(size))
     tiles.update(solar_tiles(size))
     return tiles

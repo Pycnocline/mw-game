@@ -12,7 +12,7 @@ impl Site {
     /// 断开或接回 `pos` 朝 `face` 的连接。任一侧已断开就两侧一起接回。
     /// 只有线缆能断面。返回操作后是否处于断开状态。
     pub fn toggle_cut(&mut self, pos: BlockPos, face: Face) -> Option<bool> {
-        if !matches!(self.role_at(pos), Some(Role::Line(_))) {
+        if !matches!(self.role_at(pos), Some(Role::Line(..))) {
             return None;
         }
         let other = pos.neighbor(face);

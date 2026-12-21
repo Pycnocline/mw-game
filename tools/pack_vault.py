@@ -5,7 +5,7 @@ which network a block belongs to (violet storage, cyan processing, green items,
 blue fluids, amber power) and a small symmetric glyph on the display, derived
 from the block name, tells blocks of one family apart."""
 from pack_palette import RAMPS, TILE, h, new_tile, noise_tile
-from vault_blocks_data import (DEVICES, FAMILIES, GLASS, LINES, ORES, PLAIN, SHAPED, TIERS)
+from vault_blocks_data import (DEVICES, DYED_LINES, FAMILIES, GLASS, LINES, ORES, PLAIN, SHAPED, TIERS)
 
 PEARL, HULL = RAMPS["pearl"], RAMPS["hull"]
 
@@ -83,7 +83,7 @@ def tier_of(key):
 
 def line_tiles(key, accent_name):
     a = accent_ramp(accent_name)
-    trunk = key.endswith("trunk")
+    trunk = "trunk" in key
     lo, hi = (4, 12) if trunk else (5, 11)
     arm, core = new_tile(), new_tile()
     mid = (lo + hi) // 2
@@ -136,6 +136,8 @@ def vault_tiles():
         tiles[f"vault_{key}_side"] = side
     for key, _, accent in LINES:
         tiles.update(line_tiles("vault_" + key, accent))
+    for key, ramp in DYED_LINES:
+        tiles.update(line_tiles("vault_" + key, ramp))
     for key, _, accent in ORES:
         img = plain_tile("slate", seed_of(key))
         for p in ((4, 5), (9, 4), (7, 9), (11, 11), (3, 11)):
@@ -161,9 +163,9 @@ def vault_blocks():
     for key, _, _, accent, _ in TIERS:
         b["vault_" + key] = {"model": "faces", "faces": {
             "side": f"vault_{key}_side", "up": f"vault_top_{accent}", "down": f"vault_top_{accent}"}}
-    for key, _, _ in LINES:
+    for key in [l[0] for l in LINES] + [d[0] for d in DYED_LINES]:
         b["vault_" + key] = {"model": "connector", "core": f"vault_{key}_core",
-                             "arm": f"vault_{key}_arm", "radius_px": 4 if key.endswith("trunk") else 3}
+                             "arm": f"vault_{key}_arm", "radius_px": 4 if "trunk" in key else 3}
     cube = lambda n, **x: {"model": "faces", "faces": {"all": "vault_" + n}, **x}
     for key, _, _ in ORES:
         b["vault_" + key] = cube(key)

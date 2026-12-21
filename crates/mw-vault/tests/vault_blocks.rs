@@ -22,6 +22,8 @@ fn every_name_is_a_pack_block_and_an_item() {
             "not in the pack: {name}"
         );
         let key = name.strip_prefix("base:").unwrap();
+        // 染色线缆用没染色的那件物品。
+        let key = mw_vault::channels::line_color(key).map_or(key, |(base, _)| base);
         assert!(items.contains(&format!("\"{key}\"")), "no item: {key}");
     }
 }

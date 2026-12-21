@@ -108,11 +108,12 @@ def conduit_parts(kind, tier, name=None):
 
 
 # Storage network lines reuse the conduit look: (shape kind, tier) per block key.
+
 VAULT_LINES = {"vault_line_light": ("cable", 1), "vault_line_trunk": ("pipe", 6)}
 
 
 def vault_line_parts(key):
-    kind, tier = VAULT_LINES[key]
+    kind, tier = VAULT_LINES["_".join(key.split("_")[:3])]  # dyed lines keep the shape
     return conduit_parts(kind, tier, name=key)
 
 

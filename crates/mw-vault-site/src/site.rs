@@ -77,7 +77,10 @@ impl Site {
             return;
         }
         // 读档后第一次扫到方块时保留断面，换掉或拆掉才清除。
-        if self.placed.contains_key(&pos) {
+        // 线缆换颜色不算换掉，断面保留。
+        let repaint = matches!(role, Some(Role::Line(..)))
+            && matches!(self.placed.get(&pos), Some(Role::Line(..)));
+        if self.placed.contains_key(&pos) && !repaint {
             self.drop_cuts(pos);
         }
         self.touch();
@@ -156,8 +159,11 @@ impl Site {
         };
         for (&pos, &role) in &self.placed {
             match role {
-                Role::Line(kind) => {
+                Role::Line(kind, color) => {
                     out.lines.insert(cell(pos), kind);
+                    if color != 0 {
+                        out.colors.insert(cell(pos), color);
+                    }
                 }
                 Role::Core => {
                     out.cores.insert(cell(pos));
@@ -201,7 +207,7 @@ impl Site {
                 .around(cell(pos))
                 .filter_map(|n| topology.labels.get(&n).copied())
                 .min()?,
-            Role::Line(_) | Role::Core => *topology.labels.get(&cell(pos))?,
+            Role::Line(..) | Role::Core => *topology.labels.get(&cell(pos))?,
         };
         topology.usage.get(label).cloned()
     }

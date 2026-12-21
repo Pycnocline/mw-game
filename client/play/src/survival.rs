@@ -87,6 +87,19 @@ impl Bindings {
                 }
             }
         }
+        // 染色线缆不是单独的物品，拆了掉没染色的那种。
+        #[cfg(feature = "vault")]
+        for i in 0..blocks.len() {
+            let block = BlockId(i as u32);
+            let Some(def) = blocks.def(block) else {
+                continue;
+            };
+            let base = mw_vault::channels::line_color(&def.name).filter(|&(_, c)| c != 0);
+            let item = base.and_then(|(n, _)| blocks.lookup(n));
+            if let Some(&item) = item.and_then(|id| b.to_item.get(&id)) {
+                b.to_item.insert(block, item);
+            }
+        }
         // 状态族里的每个变体（贴墙的火把）拆了都掉同一个物品。
         let bound: Vec<_> = b.to_item.iter().map(|(&k, &v)| (k, v)).collect();
         for (block, item) in bound {

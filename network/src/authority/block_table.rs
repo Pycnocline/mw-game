@@ -53,7 +53,10 @@ fn unregistered_sight(name: &str) -> Aabb {
         "vault_line_light",
         "vault_line_trunk",
     ]
-    .contains(&family);
+    .contains(&family)
+        || ["vault_line_light_", "vault_line_trunk_"]
+            .iter()
+            .any(|p| short.starts_with(p));
     if conduit {
         Aabb::new([11; 3], [21; 3])
     } else if short == "solar_panel_t1" {
@@ -61,6 +64,17 @@ fn unregistered_sight(name: &str) -> Aabb {
     } else {
         Aabb::FULL
     }
+}
+
+/// 染色的库网线缆不是单独的物品，掉落按没染色的名字查。
+fn undyed(name: &str) -> &str {
+    let base = ["vault_line_light", "vault_line_trunk"];
+    base.iter()
+        .find_map(|b| {
+            let at = name.find(b)? + b.len();
+            name[at..].starts_with('_').then(|| &name[..at])
+        })
+        .unwrap_or(name)
 }
 
 /// 按存档方块编号索引的规则表。
@@ -90,7 +104,7 @@ impl BlockTable {
             let known = reference.lookup(name);
             let spec = known.and_then(|id| {
                 break_spec_from(reference, id, |b| {
-                    mw_sandbox::mapping::drop_for_block(items, b)
+                    mw_sandbox::mapping::drop_for_block(items, undyed(b))
                 })
             });
             table.specs.push(spec);

@@ -57,7 +57,7 @@ fn racks_from_scratch(site: &Site, term: BlockPos) -> Vec<BlockPos> {
     if !is(term, DeviceKind::Terminal) || !online(term) {
         return Vec::new();
     }
-    let conducts = |p: &BlockPos| matches!(site.role_at(*p), Some(Role::Line(_) | Role::Core));
+    let conducts = |p: &BlockPos| matches!(site.role_at(*p), Some(Role::Line(..) | Role::Core));
     let mut seen = BTreeSet::new();
     let mut stack = vec![term];
     let mut racks = BTreeSet::new();
@@ -91,10 +91,10 @@ fn contents(d: Option<&Store>) -> Option<Vec<(u32, u64)>> {
 }
 
 const ROLES: [Role; 10] = [
-    Role::Line(LineKind::Light),
-    Role::Line(LineKind::Light),
-    Role::Line(LineKind::Trunk),
-    Role::Line(LineKind::Trunk),
+    Role::Line(LineKind::Light, 0),
+    Role::Line(LineKind::Light, 0),
+    Role::Line(LineKind::Trunk, 0),
+    Role::Line(LineKind::Trunk, 0),
     Role::Core,
     Role::Device(DeviceKind::Rack),
     Role::Device(DeviceKind::Rack),
@@ -183,9 +183,9 @@ fn every_step_matches_a_fresh_computation() {
 fn unrelated_blocks_keep_the_cache_and_far_apart_racks_never_share_a_store() {
     let mut site = Site::default();
     let at = |x, y, z| BlockPos::new(x, y, z);
-    site.set_role(at(0, 0, 0), Some(Role::Line(LineKind::Trunk)));
+    site.set_role(at(0, 0, 0), Some(Role::Line(LineKind::Trunk, 0)));
     let before = site.revision();
-    site.set_role(at(0, 0, 0), Some(Role::Line(LineKind::Trunk)));
+    site.set_role(at(0, 0, 0), Some(Role::Line(LineKind::Trunk, 0)));
     site.set_role(at(9, 9, 9), None);
     assert_eq!(site.revision(), before, "没有变化就不重算");
     let mut racks = Racks::new();

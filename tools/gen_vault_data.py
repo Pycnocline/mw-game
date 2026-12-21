@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import vault_recipes_blocks
 import vault_recipes_data as rd
 from pack_palette import RAMPS
-from vault_blocks_data import DEVICES, FAMILIES, GLASS, LINES, ORES, PLAIN, SHAPED, TIERS
+from vault_blocks_data import DEVICES, DYED_LINES, FAMILIES, GLASS, LINES, ORES, PLAIN, SHAPED, TIERS
 from vault_items_data import ITEMS
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -53,6 +53,7 @@ def block_rows():
     for key, _, _, level in PLAIN:
         rows.append((key, "Cube", True, True, False, level, 1000))
     rows += [(k, "Cube", True, False, False, 0, 600) for k, _, _ in GLASS]
+    rows += [(k, "Cube", True, False, False, 0, 800) for k, _ in DYED_LINES]
     return rows
 
 

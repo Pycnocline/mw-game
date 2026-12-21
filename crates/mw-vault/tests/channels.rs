@@ -220,3 +220,18 @@ fn protected_devices_go_last_and_the_controller_after_everything() {
     let s = shed(1, &devices, 1);
     assert!(s.controller_offline && s.offline.len() == 4 && s.load == 0);
 }
+
+#[test]
+fn different_colors_do_not_connect_and_undyed_joins_any() {
+    let mut l = Layout::default();
+    line_row(&mut l, LineKind::Light, 0..3);
+    l.colors.insert([0, 0, 0], 1);
+    l.colors.insert([1, 0, 0], 2);
+    let nets = l.allocate_nets().labels;
+    assert_ne!(nets[&[0, 0, 0]], nets[&[1, 0, 0]]);
+    // 第三格没染色，跟着第二格走。
+    assert_eq!(nets[&[1, 0, 0]], nets[&[2, 0, 0]]);
+    l.colors.remove(&[1, 0, 0]);
+    let nets = l.allocate_nets().labels;
+    assert_eq!(nets[&[0, 0, 0]], nets[&[2, 0, 0]]);
+}

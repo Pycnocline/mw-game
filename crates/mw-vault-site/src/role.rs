@@ -2,13 +2,14 @@
 
 use std::collections::BTreeMap;
 
-use mw_vault::channels::{DeviceKind, LineKind};
+use mw_vault::channels::{line_color, DeviceKind, LineKind};
 use mw_world::{BlockId, BlockRegistry};
 
 /// 一个库网方块在网络里的身份。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Role {
-    Line(LineKind),
+    /// 线缆和它的颜色编号，0 表示没染色。
+    Line(LineKind, u8),
     Core,
     /// 占 1 条通道的设备。
     Device(DeviceKind),
@@ -17,9 +18,15 @@ pub enum Role {
 /// 方块名（不含 `base:`）对应的角色。不是网络方块返回 `None`。
 pub fn role_of(name: &str) -> Option<Role> {
     let name = name.strip_prefix("base:").unwrap_or(name);
+    if let Some((base, color)) = line_color(name) {
+        let kind = if base.ends_with("trunk") {
+            LineKind::Trunk
+        } else {
+            LineKind::Light
+        };
+        return Some(Role::Line(kind, color));
+    }
     Some(match name {
-        "vault_line_light" => Role::Line(LineKind::Light),
-        "vault_line_trunk" => Role::Line(LineKind::Trunk),
         "vault_hub_core" => Role::Core,
         "vault_rack" => Role::Device(DeviceKind::Rack),
         "vault_port_ext" | "vault_port_ext_fluid" => Role::Device(DeviceKind::ExtPort),

@@ -135,6 +135,8 @@ pub(crate) fn build_with(
         &[foundation_start..foundation_end, tail_start..tail_end],
     )?;
     #[cfg(feature = "vault")]
+    crate::models::link_vault_lines(&mut registry)?;
+    #[cfg(feature = "vault")]
     let palette = if enable_vault {
         palette.with_rare_ores(mw_vault::vault_ores(&registry)?)
     } else {

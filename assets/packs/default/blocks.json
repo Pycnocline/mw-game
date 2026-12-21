@@ -15383,6 +15383,144 @@
       },
       "radius_px": 3
     },
+    "base:vault_line_light_blue": {
+      "arm": "vault_line_light_blue_arm",
+      "core": "vault_line_light_blue_core",
+      "feature": "vault",
+      "model": "connector",
+      "parts": {
+        "params": {
+          "bar": 6.5,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "vault_line_light_blue_cube",
+          "glow": "vault_line_light_blue_glow",
+          "hi": 11,
+          "hit": 10.0,
+          "lo": 5,
+          "lot": 6.0,
+          "rail": "vault_line_light_blue_rail",
+          "ring": "tube_ring_t1"
+        },
+        "template": "conduit_1"
+      },
+      "radius_px": 3
+    },
+    "base:vault_line_light_cyan": {
+      "arm": "vault_line_light_cyan_arm",
+      "core": "vault_line_light_cyan_core",
+      "feature": "vault",
+      "model": "connector",
+      "parts": {
+        "params": {
+          "bar": 6.5,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "vault_line_light_cyan_cube",
+          "glow": "vault_line_light_cyan_glow",
+          "hi": 11,
+          "hit": 10.0,
+          "lo": 5,
+          "lot": 6.0,
+          "rail": "vault_line_light_cyan_rail",
+          "ring": "tube_ring_t1"
+        },
+        "template": "conduit_1"
+      },
+      "radius_px": 3
+    },
+    "base:vault_line_light_green": {
+      "arm": "vault_line_light_green_arm",
+      "core": "vault_line_light_green_core",
+      "feature": "vault",
+      "model": "connector",
+      "parts": {
+        "params": {
+          "bar": 6.5,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "vault_line_light_green_cube",
+          "glow": "vault_line_light_green_glow",
+          "hi": 11,
+          "hit": 10.0,
+          "lo": 5,
+          "lot": 6.0,
+          "rail": "vault_line_light_green_rail",
+          "ring": "tube_ring_t1"
+        },
+        "template": "conduit_1"
+      },
+      "radius_px": 3
+    },
+    "base:vault_line_light_orange": {
+      "arm": "vault_line_light_orange_arm",
+      "core": "vault_line_light_orange_core",
+      "feature": "vault",
+      "model": "connector",
+      "parts": {
+        "params": {
+          "bar": 6.5,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "vault_line_light_orange_cube",
+          "glow": "vault_line_light_orange_glow",
+          "hi": 11,
+          "hit": 10.0,
+          "lo": 5,
+          "lot": 6.0,
+          "rail": "vault_line_light_orange_rail",
+          "ring": "tube_ring_t1"
+        },
+        "template": "conduit_1"
+      },
+      "radius_px": 3
+    },
+    "base:vault_line_light_red": {
+      "arm": "vault_line_light_red_arm",
+      "core": "vault_line_light_red_core",
+      "feature": "vault",
+      "model": "connector",
+      "parts": {
+        "params": {
+          "bar": 6.5,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "vault_line_light_red_cube",
+          "glow": "vault_line_light_red_glow",
+          "hi": 11,
+          "hit": 10.0,
+          "lo": 5,
+          "lot": 6.0,
+          "rail": "vault_line_light_red_rail",
+          "ring": "tube_ring_t1"
+        },
+        "template": "conduit_1"
+      },
+      "radius_px": 3
+    },
+    "base:vault_line_light_yellow": {
+      "arm": "vault_line_light_yellow_arm",
+      "core": "vault_line_light_yellow_core",
+      "feature": "vault",
+      "model": "connector",
+      "parts": {
+        "params": {
+          "bar": 6.5,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "vault_line_light_yellow_cube",
+          "glow": "vault_line_light_yellow_glow",
+          "hi": 11,
+          "hit": 10.0,
+          "lo": 5,
+          "lot": 6.0,
+          "rail": "vault_line_light_yellow_rail",
+          "ring": "tube_ring_t1"
+        },
+        "template": "conduit_1"
+      },
+      "radius_px": 3
+    },
     "base:vault_line_trunk": {
       "arm": "vault_line_trunk_arm",
       "core": "vault_line_trunk_core",
@@ -15400,6 +15538,144 @@
           "lo": 4,
           "lot": 6.0,
           "rail": "vault_line_trunk_rail",
+          "ring": "tube_ring_t6"
+        },
+        "template": "conduit_3"
+      },
+      "radius_px": 4
+    },
+    "base:vault_line_trunk_blue": {
+      "arm": "vault_line_trunk_blue_arm",
+      "core": "vault_line_trunk_blue_core",
+      "feature": "vault",
+      "model": "connector",
+      "parts": {
+        "params": {
+          "bar": 9,
+          "c0": 6.0,
+          "c1": 10.0,
+          "core": "vault_line_trunk_blue_cube",
+          "glow": "vault_line_trunk_blue_glow",
+          "hi": 12,
+          "hit": 10.0,
+          "lo": 4,
+          "lot": 6.0,
+          "rail": "vault_line_trunk_blue_rail",
+          "ring": "tube_ring_t6"
+        },
+        "template": "conduit_3"
+      },
+      "radius_px": 4
+    },
+    "base:vault_line_trunk_cyan": {
+      "arm": "vault_line_trunk_cyan_arm",
+      "core": "vault_line_trunk_cyan_core",
+      "feature": "vault",
+      "model": "connector",
+      "parts": {
+        "params": {
+          "bar": 9,
+          "c0": 6.0,
+          "c1": 10.0,
+          "core": "vault_line_trunk_cyan_cube",
+          "glow": "vault_line_trunk_cyan_glow",
+          "hi": 12,
+          "hit": 10.0,
+          "lo": 4,
+          "lot": 6.0,
+          "rail": "vault_line_trunk_cyan_rail",
+          "ring": "tube_ring_t6"
+        },
+        "template": "conduit_3"
+      },
+      "radius_px": 4
+    },
+    "base:vault_line_trunk_green": {
+      "arm": "vault_line_trunk_green_arm",
+      "core": "vault_line_trunk_green_core",
+      "feature": "vault",
+      "model": "connector",
+      "parts": {
+        "params": {
+          "bar": 9,
+          "c0": 6.0,
+          "c1": 10.0,
+          "core": "vault_line_trunk_green_cube",
+          "glow": "vault_line_trunk_green_glow",
+          "hi": 12,
+          "hit": 10.0,
+          "lo": 4,
+          "lot": 6.0,
+          "rail": "vault_line_trunk_green_rail",
+          "ring": "tube_ring_t6"
+        },
+        "template": "conduit_3"
+      },
+      "radius_px": 4
+    },
+    "base:vault_line_trunk_orange": {
+      "arm": "vault_line_trunk_orange_arm",
+      "core": "vault_line_trunk_orange_core",
+      "feature": "vault",
+      "model": "connector",
+      "parts": {
+        "params": {
+          "bar": 9,
+          "c0": 6.0,
+          "c1": 10.0,
+          "core": "vault_line_trunk_orange_cube",
+          "glow": "vault_line_trunk_orange_glow",
+          "hi": 12,
+          "hit": 10.0,
+          "lo": 4,
+          "lot": 6.0,
+          "rail": "vault_line_trunk_orange_rail",
+          "ring": "tube_ring_t6"
+        },
+        "template": "conduit_3"
+      },
+      "radius_px": 4
+    },
+    "base:vault_line_trunk_red": {
+      "arm": "vault_line_trunk_red_arm",
+      "core": "vault_line_trunk_red_core",
+      "feature": "vault",
+      "model": "connector",
+      "parts": {
+        "params": {
+          "bar": 9,
+          "c0": 6.0,
+          "c1": 10.0,
+          "core": "vault_line_trunk_red_cube",
+          "glow": "vault_line_trunk_red_glow",
+          "hi": 12,
+          "hit": 10.0,
+          "lo": 4,
+          "lot": 6.0,
+          "rail": "vault_line_trunk_red_rail",
+          "ring": "tube_ring_t6"
+        },
+        "template": "conduit_3"
+      },
+      "radius_px": 4
+    },
+    "base:vault_line_trunk_yellow": {
+      "arm": "vault_line_trunk_yellow_arm",
+      "core": "vault_line_trunk_yellow_core",
+      "feature": "vault",
+      "model": "connector",
+      "parts": {
+        "params": {
+          "bar": 9,
+          "c0": 6.0,
+          "c1": 10.0,
+          "core": "vault_line_trunk_yellow_cube",
+          "glow": "vault_line_trunk_yellow_glow",
+          "hi": 12,
+          "hit": 10.0,
+          "lo": 4,
+          "lot": 6.0,
+          "rail": "vault_line_trunk_yellow_rail",
           "ring": "tube_ring_t6"
         },
         "template": "conduit_3"

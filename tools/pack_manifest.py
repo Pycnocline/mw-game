@@ -15,6 +15,7 @@ from pack_steam import steam_blocks
 from pack_steam_parts import steam_templates
 from pack_biomes import biome_blocks
 from pack_world import world_blocks
+from vault_blocks_data import DYED_LINES
 from pack_parts import (MACHINES, VAULT_LINES, conduit_parts, machine_parts, slab_parts, tag_overlay,
                         templates as part_templates, vault_line_parts)
 from pack_tags import tags_json
@@ -148,7 +149,8 @@ def blocks():
     b.update(ruin_blocks())
     b.update(fluid_blocks())
     b.update(frontier_blocks())
-    for key in VAULT_LINES:  # storage lines share the conduit geometry; 2D faces remain the fallback
+    # storage lines share the conduit geometry; 2D faces remain the fallback
+    for key in [*VAULT_LINES, *("vault_" + k for k, _ in DYED_LINES)]:
         b[key]["feature"] = "vault"
         b[key]["parts"] = vault_line_parts(key)
     b["solar_panel_t1"] = {"feature": "factory", "model": "faces", "faces": {

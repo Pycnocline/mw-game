@@ -1,6 +1,6 @@
-//! 库网工具在世界里的用法：线路扳手、网络检测仪、矿脉罗盘、晶体切割刀。
+//! 库网工具在世界里的用法：线路扳手、染色器、网络检测仪、矿脉罗盘、晶体切割刀。
 //!
-//! 都是手持工具右键方块触发，返回要给玩家的提示。染色器、记忆卡、熵变臂、压缩炮和充能手杖
+//! 都是手持工具右键方块触发，返回要给玩家的提示。记忆卡、熵变臂、压缩炮和充能手杖
 //! 的行为还没做。
 
 use crate::production::Frame;
@@ -65,6 +65,7 @@ impl Frame<'_> {
             "vault_tool_probe" => Some(Self::probe(vault, at)),
             "vault_tool_wrench" => self.toggle_face(vault, at).or_else(|| self.wrench(s, at)),
             "vault_tool_cutter" => self.cut(at),
+            "vault_tool_painter" => self.paint(at),
             "vault_tool_compass" => Some(self.compass()),
             _ => None,
         }
@@ -160,6 +161,24 @@ impl Frame<'_> {
             .set_block_with(at, next, self.registry);
         self.streamer.mark_interactive(at);
         Some(crate::i18n::tr("play.vault.cutter.done"))
+    }
+
+    /// 染色器右键线缆：换成下一种颜色，最后一种之后回到没染色。
+    fn paint(&mut self, at: BlockPos) -> Option<String> {
+        use mw_vault::channels::{line_color, LINE_COLORS};
+        let name = self.name_at(at)?;
+        let (base, color) = line_color(&name)?;
+        let next = usize::from(color + 1) % (LINE_COLORS.len() + 1);
+        let (block, shade) = match next.checked_sub(1) {
+            Some(i) => (format!("{base}_{}", LINE_COLORS[i]), LINE_COLORS[i]),
+            None => (base.to_owned(), "none"),
+        };
+        let block = self.registry.lookup(&block)?;
+        self.streamer
+            .world_mut()
+            .set_block_with(at, block, self.registry);
+        self.streamer.mark_interactive(at);
+        Some(crate::i18n::tr(&format!("play.vault.paint.{shade}")))
     }
 
     /// 在玩家周围找最近的共鸣矿，只看已加载的区块。
