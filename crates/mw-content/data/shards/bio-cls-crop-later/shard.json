@@ -1,0 +1,409 @@
+{
+ "group": "bio-cls-crop-later",
+ "entries": [
+  {
+   "id": "base:crop_coffee",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "window": {
+     "temp": 3,
+     "temp_tol": 1,
+     "humid": 1,
+     "humid_tol": 1
+    },
+    "stages": 4,
+    "stage_ms": 60000,
+    "rate_milli": 1000,
+    "produce": "base:produce_coffee"
+   }
+  },
+  {
+   "id": "base:crop_tea",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "window": {
+     "temp": 1,
+     "temp_tol": 1,
+     "humid": 2,
+     "humid_tol": 1
+    },
+    "stages": 3,
+    "stage_ms": 54000,
+    "rate_milli": 1200,
+    "produce": "base:produce_tea"
+   }
+  },
+  {
+   "id": "base:crop_hops",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "window": {
+     "temp": 1,
+     "temp_tol": 1,
+     "humid": 1,
+     "humid_tol": 1
+    },
+    "stages": 3,
+    "stage_ms": 54000,
+    "rate_milli": 1000,
+    "produce": "base:produce_hops"
+   }
+  },
+  {
+   "id": "base:crop_grape",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "window": {
+     "temp": 2,
+     "temp_tol": 1,
+     "humid": 1,
+     "humid_tol": 1
+    },
+    "stages": 4,
+    "stage_ms": 60000,
+    "rate_milli": 1200,
+    "produce": "base:produce_grape"
+   }
+  },
+  {
+   "id": "base:crop_cane",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "window": {
+     "temp": 3,
+     "temp_tol": 1,
+     "humid": 2,
+     "humid_tol": 1
+    },
+    "stages": 3,
+    "stage_ms": 50000,
+    "rate_milli": 1500,
+    "produce": "base:produce_cane"
+   }
+  },
+  {
+   "id": "base:crop_flax",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "window": {
+     "temp": 1,
+     "temp_tol": 1,
+     "humid": 1,
+     "humid_tol": 1
+    },
+    "stages": 4,
+    "stage_ms": 60000,
+    "rate_milli": 1100,
+    "produce": "base:produce_flax"
+   }
+  },
+  {
+   "id": "base:crop_bamboo",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "window": {
+     "temp": 3,
+     "temp_tol": 1,
+     "humid": 2,
+     "humid_tol": 1
+    },
+    "stages": 3,
+    "stage_ms": 40000,
+    "rate_milli": 1800,
+    "produce": "base:produce_bamboo"
+   }
+  },
+  {
+   "id": "base:crop_cactus",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "window": {
+     "temp": 4,
+     "temp_tol": 1,
+     "humid": 0,
+     "humid_tol": 1
+    },
+    "stages": 4,
+    "stage_ms": 60000,
+    "rate_milli": 1000,
+    "produce": "base:produce_cactus"
+   }
+  },
+  {
+   "id": "base:crop_glowcap",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "window": {
+     "temp": 1,
+     "temp_tol": 1,
+     "humid": 2,
+     "humid_tol": 1
+    },
+    "stages": 3,
+    "stage_ms": 50000,
+    "rate_milli": 800,
+    "produce": "base:produce_glowcap",
+    "light": "night",
+    "greenhouse_slot_light_met": true
+   }
+  },
+  {
+   "id": "base:crop_cocoa",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "window": {
+     "temp": 4,
+     "temp_tol": 1,
+     "humid": 2,
+     "humid_tol": 1
+    },
+    "stages": 4,
+    "stage_ms": 60000,
+    "rate_milli": 1000,
+    "produce": "base:produce_cocoa"
+   }
+  },
+  {
+   "id": "base:crop_peanut",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "window": {
+     "temp": 2,
+     "temp_tol": 1,
+     "humid": 1,
+     "humid_tol": 1
+    },
+    "stages": 4,
+    "stage_ms": 60000,
+    "rate_milli": 1100,
+    "produce": "base:produce_peanut"
+   }
+  },
+  {
+   "id": "base:crop_cucumber",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "window": {
+     "temp": 2,
+     "temp_tol": 1,
+     "humid": 1,
+     "humid_tol": 1
+    },
+    "stages": 3,
+    "stage_ms": 50000,
+    "rate_milli": 1500,
+    "produce": "base:produce_cucumber"
+   }
+  },
+  {
+   "id": "base:crop_garlic",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "window": {
+     "temp": 1,
+     "temp_tol": 1,
+     "humid": 0,
+     "humid_tol": 1
+    },
+    "stages": 3,
+    "stage_ms": 54000,
+    "rate_milli": 1200,
+    "produce": "base:produce_garlic"
+   }
+  },
+  {
+   "id": "base:crop_leek",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "window": {
+     "temp": 1,
+     "temp_tol": 1,
+     "humid": 1,
+     "humid_tol": 1
+    },
+    "stages": 3,
+    "stage_ms": 54000,
+    "rate_milli": 1400,
+    "produce": "base:produce_leek"
+   }
+  },
+  {
+   "id": "base:crop_beet",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "window": {
+     "temp": 1,
+     "temp_tol": 1,
+     "humid": 1,
+     "humid_tol": 1
+    },
+    "stages": 4,
+    "stage_ms": 60000,
+    "rate_milli": 1300,
+    "produce": "base:produce_beet"
+   }
+  },
+  {
+   "id": "base:crop_barley",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "window": {
+     "temp": 1,
+     "temp_tol": 1,
+     "humid": 0,
+     "humid_tol": 1
+    },
+    "stages": 4,
+    "stage_ms": 60000,
+    "rate_milli": 1400,
+    "produce": "base:produce_barley"
+   }
+  },
+  {
+   "id": "base:crop_cotton",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "window": {
+     "temp": 3,
+     "temp_tol": 1,
+     "humid": 1,
+     "humid_tol": 1
+    },
+    "stages": 4,
+    "stage_ms": 60000,
+    "rate_milli": 1000,
+    "produce": "base:produce_cotton"
+   }
+  },
+  {
+   "id": "base:crop_sunseed",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "window": {
+     "temp": 2,
+     "temp_tol": 1,
+     "humid": 1,
+     "humid_tol": 1
+    },
+    "stages": 4,
+    "stage_ms": 60000,
+    "rate_milli": 1100,
+    "produce": "base:produce_sunseed"
+   }
+  },
+  {
+   "id": "base:crop_herb",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "window": {
+     "temp": 2,
+     "temp_tol": 2,
+     "humid": 1,
+     "humid_tol": 1
+    },
+    "stages": 3,
+    "stage_ms": 50000,
+    "rate_milli": 1200,
+    "produce": "base:produce_herb"
+   }
+  },
+  {
+   "id": "base:crop_shroom",
+   "kind": "item",
+   "tier": 0,
+   "provisional": true,
+   "fields": {
+    "class": "crop",
+    "role": "crop",
+    "window": {
+     "temp": 1,
+     "temp_tol": 1,
+     "humid": 2,
+     "humid_tol": 1
+    },
+    "stages": 3,
+    "stage_ms": 50000,
+    "rate_milli": 1500,
+    "produce": "base:produce_shroom",
+    "light": "night",
+    "greenhouse_slot_light_met": true
+   }
+  }
+ ]
+}
