@@ -41,6 +41,11 @@ pub struct Group {
 }
 
 impl Group {
+    /// 单批每秒用电。
+    pub fn power(&self) -> u64 {
+        self.mode.power
+    }
+
     /// 组内台数。
     pub fn devices(&self) -> u64 {
         self.devices.len() as u64

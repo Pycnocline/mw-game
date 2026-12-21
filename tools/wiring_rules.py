@@ -93,6 +93,9 @@ WIRING = {
     "mw-mod-magic": ("crates/mw-mod-magic", {
         "mw-magic", "mw-rites", "mw-runtime",
     }),
+    "mw-mod-plant": ("crates/mw-mod-plant", {
+        "mw-enclosure", "mw-machine", "mw-plant-hall", "mw-plant-line", "mw-runtime", "mw-world",
+    }),
     "mw-mod-powerplant": ("crates/mw-mod-powerplant", {
         "mw-machine", "mw-power", "mw-runtime", "mw-reactor", "mw-structure", "mw-thermal", "mw-world",
     }),

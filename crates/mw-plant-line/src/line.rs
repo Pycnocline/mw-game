@@ -27,7 +27,7 @@ type Open = (DeviceKey, GroupId, Vec<(Res, u64)>);
 /// 一间厂房的工位组与物料账。
 #[derive(Clone, Debug, Default)]
 pub struct Line {
-    groups: BTreeMap<GroupId, Group>,
+    pub(crate) groups: BTreeMap<GroupId, Group>,
     /// 物料账。
     pub ledger: Ledger,
     /// 入口合计吞吐。
@@ -53,6 +53,24 @@ impl Line {
         }
     }
 
+    pub(crate) fn counters(&self) -> [u64; 4] {
+        [
+            self.intake_credit,
+            self.output_credit,
+            self.remainder_ms,
+            self.tick,
+        ]
+    }
+
+    pub(crate) fn set_counters(&mut self, v: [u64; 4]) {
+        [
+            self.intake_credit,
+            self.output_credit,
+            self.remainder_ms,
+            self.tick,
+        ] = v;
+    }
+
     /// 读取工位组。
     pub fn group(&self, id: &GroupId) -> Option<&Group> {
         self.groups.get(id)
@@ -66,6 +84,11 @@ impl Line {
     /// 交给入口。
     pub fn offer(&mut self, res: Res, n: u64) {
         add(&mut self.ledger.inbound, res, n);
+    }
+
+    /// 宿主取走已交付的货。
+    pub fn collect(&mut self, res: Res, n: u64) {
+        take(&mut self.ledger.delivered, res, n);
     }
 
     /// 装一台设备。坐标已在任何组中时先移走。配方取第 `mode` 档速度。
