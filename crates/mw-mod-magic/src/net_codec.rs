@@ -10,6 +10,8 @@ use mw_runtime::sites::Site;
 use mw_runtime::BlockPos;
 
 const VERSION: u8 = 2;
+/// 没有谐罐段、端口不带罐位置的旧格式，读入后下次写成当前版本。
+const NO_TANKS: u8 = 1;
 const NONE: u8 = 254;
 
 fn put_pos(out: &mut Vec<u8>, p: BlockPos) {
@@ -75,14 +77,14 @@ fn encode_port(p: &Port) -> Vec<u8> {
     out
 }
 
-fn decode_port(bytes: &[u8]) -> Result<Port, String> {
+fn decode_port(bytes: &[u8], version: u8) -> Result<Port, String> {
     let mut r = Reader(bytes);
     let mut p = Port::new(code_kind(r.u8()?)?);
     if r.u8()? == 1 {
         p.link = Some(get_pos(&mut r)?);
     }
     p.buf = r.amounts()?;
-    if r.u8()? == 1 {
+    if version != NO_TANKS && r.u8()? == 1 {
         p.tank = Some(get_pos(&mut r)?);
     }
     let o = r.u8()?;
@@ -164,7 +166,8 @@ impl EssenceNet {
 
     pub(crate) fn decode(bytes: &[u8]) -> Result<Self, String> {
         let mut r = Reader(bytes);
-        if r.u8()? != VERSION {
+        let version = r.u8()?;
+        if version != VERSION && version != NO_TANKS {
             return Err("存档版本不符".into());
         }
         let mut out = Self {
@@ -180,7 +183,8 @@ impl EssenceNet {
             }
             out.terminals.insert(p, t);
         }
-        for _ in 0..r.u32()? {
+        let tanks = if version == NO_TANKS { 0 } else { r.u32()? };
+        for _ in 0..tanks {
             let p = get_pos(&mut r)?;
             let t = get_tank(&mut r)?;
             if out.occupied(p) {
@@ -190,7 +194,7 @@ impl EssenceNet {
         }
         for _ in 0..r.u32()? {
             let p = get_pos(&mut r)?;
-            let port = decode_port(&get_block(&mut r)?)?;
+            let port = decode_port(&get_block(&mut r)?, version)?;
             if out.occupied(p) {
                 return Err("存档重复占用同一位置".into());
             }
@@ -205,5 +209,34 @@ impl EssenceNet {
             return Err("存档尾部有多余数据".into());
         }
         Ok(out)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 谐罐之前的 v1 字节手工拼出：一个没连任何东西的转换口。
+    #[test]
+    fn a_save_without_tanks_still_loads() {
+        let none = Default::default();
+        let mut port = vec![kind_code(PortKind::Converter), 0];
+        put_amounts(&mut port, &none);
+        port.extend([NONE, 0]);
+        put_amounts(&mut port, &none);
+        put_amounts(&mut port, &none);
+        port.push(0);
+        let mut bytes = vec![NO_TANKS];
+        bytes.extend(7u64.to_le_bytes());
+        bytes.push(0);
+        bytes.extend(0u32.to_le_bytes());
+        bytes.extend(1u32.to_le_bytes());
+        put_pos(&mut bytes, BlockPos::new(1, 2, 3));
+        put_block(&mut bytes, &port);
+
+        let net = EssenceNet::decode(&bytes).unwrap();
+        assert_eq!((net.settled, net.ports.len(), net.tanks.len()), (7, 1, 0));
+        let again = EssenceNet::decode(&net.encode()).unwrap();
+        assert_eq!(again.ports.len(), 1);
     }
 }

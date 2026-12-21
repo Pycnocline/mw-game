@@ -28,6 +28,7 @@ impl Host {
             #[cfg(feature = "vault")]
             vault: None,
             packs: config.packs,
+            unreadable: Default::default(),
             #[cfg(feature = "factory")]
             models: crate::plates::Models::open_remote(registry),
         })))

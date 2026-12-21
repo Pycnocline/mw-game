@@ -31,6 +31,7 @@ mod remote_use;
 mod residency;
 mod save;
 mod site_host;
+mod site_store;
 mod state;
 mod switch_use;
 mod tank_window;

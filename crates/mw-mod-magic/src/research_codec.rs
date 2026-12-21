@@ -47,7 +47,13 @@ impl Reader<'_> {
     }
 }
 
+/// 逐站研究台改团队研究之前的空集合：四字节的零条记录。非空的旧档归属不明，仍拒绝。
+const OLD_EMPTY_STATIONS: [u8; 4] = [0; 4];
+
 pub(crate) fn decode_research(bytes: &[u8]) -> Result<Research, String> {
+    if bytes == OLD_EMPTY_STATIONS {
+        return Ok(Research::restore(BTreeMap::new(), BTreeSet::new()));
+    }
     let mut r = Reader(bytes);
     if r.take(1)?[0] != VERSION {
         return Err("存档版本不符".into());
@@ -73,4 +79,16 @@ pub(crate) fn decode_research(bytes: &[u8]) -> Result<Research, String> {
         return Err("存档有多余字节".into());
     }
     Ok(Research::restore(samples, unlocked))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_empty_station_set_from_before_team_research_loads() {
+        let empty = decode_research(&[0; 4]).unwrap();
+        assert!(empty.samples().is_empty() && empty.unlocked().is_empty());
+        assert!(decode_research(&[1, 0, 0, 0]).is_err());
+    }
 }

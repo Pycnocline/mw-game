@@ -4,7 +4,7 @@
 
 use mw_factory_host::{SiteBinding, SiteHost};
 use mw_runtime::sites::{next_second, parse, Site, SiteViews, Sites};
-use mw_runtime::{BuildError, Builder, MemoryStore, Module, ModuleSet};
+use mw_runtime::{BuildError, Builder, MemoryStore, Module, ModuleSet, StateStore};
 use mw_world::{BlockDef, BlockId, BlockPos, Chunk, ChunkPos, Registry, World, WorldEvent, AIR};
 use std::num::NonZeroU64;
 
@@ -128,4 +128,41 @@ fn chunk_load_places_stations_for_blocks_already_in_the_world() {
     assert_eq!(count(&h), Some(2));
     h.apply(&world, &events);
     assert_eq!(count(&h), Some(2));
+}
+
+#[test]
+fn an_unreadable_domain_disables_the_host_and_leaves_the_store_untouched() {
+    let mut reg = Registry::new();
+    let block = reg.register(BlockDef::solid(BINDING.block, 0)).unwrap();
+    let mut h = host(&reg);
+    h.apply(&World::new(), &changed(AIR, block));
+    h.command(Counter::ID, "add", POS, "5").unwrap();
+    let mut store = MemoryStore::default();
+    h.save(&mut store).unwrap();
+
+    const DOMAIN: &str = "workshop_sites_test_counter";
+    let good = store.read_state(DOMAIN).unwrap().unwrap();
+    store.write_state(DOMAIN, b"broken").unwrap();
+    let mut back = host(&reg);
+    assert!(back.load(&mut store).is_err());
+
+    // 停用后命令被拒，事件与推进不生效，连续两次写档都不动盘上的域。
+    assert!(back.command(Counter::ID, "add", POS, "1").is_err());
+    back.apply(&World::new(), &changed(AIR, block));
+    back.advance(5000).unwrap();
+    assert_eq!(count(&back), None);
+    let meta = store.read_state("workshop_sites_runtime_meta").unwrap();
+    back.save(&mut store).unwrap();
+    back.save(&mut store).unwrap();
+    assert_eq!(store.read_state(DOMAIN).unwrap().unwrap(), b"broken");
+    assert_eq!(
+        store.read_state("workshop_sites_runtime_meta").unwrap(),
+        meta
+    );
+
+    // 数据恢复可读后原样读回。
+    store.write_state(DOMAIN, &good).unwrap();
+    let mut fixed = host(&reg);
+    fixed.load(&mut store).unwrap();
+    assert_eq!(count(&fixed), Some(5));
 }
